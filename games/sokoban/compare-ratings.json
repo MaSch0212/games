@@ -166,5 +166,45 @@
  "generator-6": {
   "score": 5,
   "notes": "Five boxes plus a single ice tile in front of the hole; the ice barely earns its place and much of the difficulty is box count and walking. The open left side and the pocket behind the hole make it feel unfocused."
+ },
+ "skill-1": {
+  "score": 7,
+  "notes": "Tight 7x6 room with a real idea the best solution uses: the box starting on the left target has to move to the right target, then drop into the pocket below it so the player can push the middle box left, and come back up later. Small and clear, though once you see the pocket there is not much more to it."
+ },
+ "skill-2": {
+  "score": 6,
+  "notes": "Stacking A over b in the left shaft is a sound colour-order puzzle, and getting B in from below takes some planning. The C box sits one push from its target and only acts as a gate the player must push down and back, which reads as filler."
+ },
+ "skill-3": {
+  "score": 5,
+  "notes": "The ice stopper idea is real: a parked box makes the slid box stop on the ice above the shaft. But the room is roomy for 3 boxes, the top box is just a straight push into its target, and much of the 54 moves is walking around the long right column."
+ },
+ "skill-4": {
+  "score": 7,
+  "notes": "A compact 6x7 swap: A hides in the niche while B passes, and the up-only arrow makes the left column a climb and not a parking spot. It takes a lot of thought for two boxes, though the shuffling of the same two boxes gets a bit repetitive."
+ },
+ "skill-5": {
+  "score": 6,
+  "notes": "Nice touch: the teleporter pad blocks walking up the left shaft, so the only way above the box is to arrive by teleport. The right room is a busy shuffle of three boxes that adds pushes more than ideas."
+ },
+ "skill-6": {
+  "score": 5,
+  "notes": "Holding the door with the box that starts on its target, then sending it home at the end, is a pleasant twist. Otherwise it plays almost forced (each push is the only sensible one), the bottom-left box is a single push, and a lot of wall is spent on a thin, irregular shape."
+ },
+ "skill-7": {
+  "score": 8,
+  "notes": "The best idea of the set: the middle box has to stay put because sliding up the ice and stopping under it is the only way behind the plate box, so all three boxes rotate targets with the middle one going home last. Compact and the solution really runs on that discovery."
+ },
+ "skill-8": {
+  "score": 5,
+  "notes": "Three A boxes for one a target, with the spares filling the holes, is a reasonable resource idea, but the board is a ragged shape with odd wall stubs, and the 69 moves come largely from walking and long pushes around it."
+ },
+ "skill-9": {
+  "score": 6,
+  "notes": "Teleporting into the walled-in corner and dropping down the arrow to free the boxes from below is a fun opening, but it is the only move available, so there is little to discover. After that the open right side turns into a fairly plain sort with a lot of walking."
+ },
+ "skill-10": {
+  "score": 6,
+  "notes": "Earns its Master rating with real interlocking steps (the box parked on the plate is also a target box, the hole must be filled to let the far-left box through, the home box steps aside). But it is several ideas chained together, not one clear one, and the stray wall pillars and 94 moves make it feel sprawling."
  }
 }
