@@ -264,7 +264,7 @@ function setStat(id, v) {
 }
 
 function updateHUD() {
-  $('level-num').textContent = mode === 'endless' ? `#${def.n}` : `${index + 1} / ${LEVELS.length}`;
+  $('level-num').textContent = mode === 'compare' ? def.id : mode === 'endless' ? `#${def.n}` : `${index + 1} / ${LEVELS.length}`;
   setStat('moves', moves);
   const b = save.best[def.id];
   $('best').textContent = b == null ? '–' : b;
@@ -733,6 +733,7 @@ $('win-again').addEventListener('click', () => startLevel(def));
 // Next level: the following campaign level, or a freshly generated endless one.
 function nextLevel() {
   if (mode === 'campaign') { loadLevel(index + 1); return; }
+  if (mode === 'compare') { location.hash = `t=${LEVELS[(LEVELS.findIndex((l) => l.id === def.id) + 1) % LEVELS.length].id}`; return; }
   $('gen').hidden = false;
   const job = generateNew(getSettings());
   let cancelled = false;
@@ -758,7 +759,13 @@ applyI18n();
 const query = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : location.search);
 window.addEventListener('hashchange', () => location.reload());
 try {
-  if (query.has('e')) {
+  if (query.has('t')) { // TEMPORARY: AI level comparison (compare.html)
+    mode = 'compare';
+    $('back').href = 'compare.html';
+    $('back-label').textContent = 'Compare';
+    LEVELS = (await (await fetch('compare-levels.json')).json()).levels.filter((l) => !l.broken);
+    startLevel(LEVELS.find((l) => l.id === query.get('t')) ?? LEVELS[0]);
+  } else if (query.has('e')) {
     mode = 'endless';
     $('back').href = './#endless';
     $('back-label').textContent = t('tabEndless');
