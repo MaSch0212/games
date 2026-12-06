@@ -51,7 +51,7 @@ Besides pushing boxes onto targets, levels can use special tiles:
 Stuck detection: after every move the game checks whether the level can still be solved (dead corners instantly, everything else by a full search in a web worker, `stuck-worker.js`) and warns with an "Undo to safe point" button. It only warns when the search has proven there is no solution. A plain web worker needs no HTTPS, but the page must be served over HTTP, not opened as a file.
 
 Stars: 3 for finishing within about 20% of the optimal number of moves, 2 within about 60%, otherwise 1.
-A level solved with 3 stars and without using undo (restarting is allowed) also earns a gold "flawless" badge.
+A level solved with 3 stars and without using undo (restarting is allowed) also earns a gold "Flawless" badge.
 Every level shows a difficulty (Easy to Master) computed by the classifier.
 
 ### Level pipeline

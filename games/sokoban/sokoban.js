@@ -32,6 +32,7 @@ function starsHTML(n, big = false) {
   }
   return h;
 }
+const badgeHTML = () => `<svg class="badge" role="img" aria-label="Flawless"><use href="${ICON}#badge-check"/></svg>`;
 const isDone = (lv) => save.best[lv.id] != null;
 // A level is playable once every level before it has been completed.
 function maxUnlocked() {
@@ -236,11 +237,11 @@ function win() {
   const flawless = !usedUndo && stars === 3;
   if (flawless && !save.flawless[def.id]) { save.flawless[def.id] = true; persist(); }
   $('win-stars').innerHTML = starsHTML(stars);
-  $('win-stars').classList.toggle('flawless', flawless);
+  $('win-badge').hidden = !flawless;
   const lim = starLimits(def.par);
   let text = `${moves} moves (par ${def.par}).`;
   if (stars < 3) text += ` 3 stars need ${lim.three} or fewer.`;
-  else if (flawless) text = `Flawless! ${text} No undo needed.`;
+  else if (flawless) text += ' No undo needed!';
   else if (!save.flawless[def.id]) text += ' Solve it without undo for the flawless badge.';
   if (isBest && prev != null) text += ' New best!';
   $('win-text').textContent = text;
@@ -283,8 +284,7 @@ function updateHUD() {
   setStat('moves', moves);
   const b = save.best[def.id];
   $('best').textContent = b == null ? '–' : b;
-  $('best-stars').innerHTML = b == null ? '' : starsHTML(starsOf(def));
-  $('best-stars').classList.toggle('flawless', !!save.flawless[def.id]);
+  $('best-stars').innerHTML = b == null ? '' : starsHTML(starsOf(def)) + (save.flawless[def.id] ? badgeHTML() : '');
   const chip = $('diff');
   chip.dataset.tier = def.tier;
   chip.innerHTML = `${def.label} <span class="pips">${[1, 2, 3, 4, 5].map((i) => `<i class="pip${i <= def.tier ? ' on' : ''}"></i>`).join('')}</span>`;
@@ -704,7 +704,7 @@ function openLevels() {
         const n = starsOf(lv);
         b.innerHTML = `<span>${i + 1}</span><span class="stars">${starsHTML(n)}</span>`;
         if (n) b.classList.add('done');
-        if (save.flawless[lv.id]) { b.classList.add('flawless'); b.title = 'Flawless'; }
+        if (save.flawless[lv.id]) { b.insertAdjacentHTML('beforeend', badgeHTML()); b.title = 'Flawless'; }
         b.addEventListener('click', () => { $('levels').hidden = true; loadLevel(i); });
       }
       if (i === index) { b.classList.add('current'); currentBtn = b; }
