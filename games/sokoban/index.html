@@ -25,10 +25,16 @@
     <button id="tab-endless" role="tab" type="button" aria-selected="false"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#infinity"/></svg> <span data-i18n="tabEndless">Endless</span></button>
   </nav>
 
+  <div class="filters" role="group" data-i18n-aria="filters" aria-label="Filter">
+    <button id="f-stars" type="button" aria-pressed="false" data-i18n="fNotThree">Not 3 stars</button>
+    <button id="f-badge" type="button" aria-pressed="false" data-i18n="fNoBadge">No badge</button>
+  </div>
+
   <main>
     <section id="panel-levels" role="tabpanel">
       <a id="continue" class="continue" href="play.html" hidden></a>
       <div id="level-list" class="level-grid"></div>
+      <p id="levels-nomatch" class="muted center" data-i18n="noMatch" hidden></p>
     </section>
 
     <section id="panel-endless" role="tabpanel" hidden>
@@ -40,6 +46,7 @@
       <p id="settings-summary" class="muted center"></p>
       <p id="endless-empty" class="muted center" data-i18n="endlessEmpty" hidden></p>
       <div id="endless-list" class="level-grid"></div>
+      <p id="endless-nomatch" class="muted center" data-i18n="noMatch" hidden></p>
       <div id="sentinel" aria-hidden="true"></div>
     </section>
   </main>

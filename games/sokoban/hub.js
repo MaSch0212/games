@@ -19,6 +19,27 @@ function showTab(name) {
 $('tab-levels').addEventListener('click', () => showTab('levels'));
 $('tab-endless').addEventListener('click', () => showTab('endless'));
 
+// ---------- filters (shared by both tabs, remembered) ----------
+const FKEY = 'sokoban.filters';
+const filters = { stars: false, badge: false, ...(() => { try { return JSON.parse(localStorage.getItem(FKEY)) || {}; } catch { return {}; } })() };
+const passes = (lv) => (!filters.stars || starsOf(lv) < 3) && (!filters.badge || !save.flawless[lv.id]);
+const filtering = () => filters.stars || filters.badge;
+function syncFilterUI() {
+  $('f-stars').setAttribute('aria-pressed', String(filters.stars));
+  $('f-badge').setAttribute('aria-pressed', String(filters.badge));
+}
+function toggleFilter(key) {
+  filters[key] = !filters[key];
+  try { localStorage.setItem(FKEY, JSON.stringify(filters)); } catch {}
+  syncFilterUI();
+  if (levelsData) renderLevels(levelsData);
+  if (!$('panel-endless').hidden) renderEndless();
+}
+$('f-stars').addEventListener('click', () => toggleFilter('stars'));
+$('f-badge').addEventListener('click', () => toggleFilter('badge'));
+syncFilterUI();
+let levelsData = null;
+
 // ---------- levels tab ----------
 function levelButton(lv, number, href, locked) {
   const el = document.createElement(locked ? 'button' : 'a');
@@ -34,11 +55,13 @@ function levelButton(lv, number, href, locked) {
   const n = starsOf(lv);
   el.innerHTML = `<span>${number}</span><span class="stars">${starsHTML(n)}</span>`;
   if (n) el.classList.add('done');
+  el.insertAdjacentHTML('beforeend', `<span class="tier-dot" title="${tr('label.', lv.label)}"></span>`);
   if (save.flawless[lv.id]) { el.insertAdjacentHTML('beforeend', badgeHTML()); el.title = t('flawless'); }
   return el;
 }
 
 function renderLevels(levels) {
+  levelsData = levels;
   const unlocked = maxUnlocked(levels);
   const doneCount = levels.filter(isDone).length;
   const next = levels[unlocked];
@@ -61,14 +84,16 @@ function renderLevels(levels) {
       <div class="c-go"><svg class="i" aria-hidden="true"><use href="${ICON}#play"/></svg> ${t('play')}</div>`;
   }
 
-  // one grid, in play order; the difficulty of a level is shown on the level itself
+  // one grid, in play order; the difficulty is the coloured dot on each level
   const grid = $('level-list');
   grid.replaceChildren();
   levels.forEach((lv, i) => {
+    if (filtering() && (i > unlocked || !passes(lv))) return; // locked levels have nothing to filter on
     const b = levelButton(lv, i + 1, `play.html#l=${i + 1}`, i > unlocked);
     if (i === unlocked) b.classList.add('current');
     grid.append(b);
   });
+  $('levels-nomatch').hidden = grid.children.length > 0;
 }
 
 // ---------- endless tab ----------
@@ -89,17 +114,18 @@ function renderEndless() {
   $('endless-list').replaceChildren();
   shown = 0;
   $('endless-empty').hidden = levelCount() > 0;
+  $('endless-nomatch').hidden = true;
   loadMore();
 }
 
 function loadMore() {
   if ($('panel-endless').hidden) return;
   const page = getPage(shown, PAGE);
-  if (!page.length) return;
+  if (!page.length) { $('endless-nomatch').hidden = !(filtering() && levelCount() > 0 && !$('endless-list').children.length); return; }
   const list = $('endless-list');
   for (const lv of page) {
+    if (!passes(lv)) continue;
     const b = levelButton(lv, lv.n, `play.html#e=${lv.id}`, false);
-    b.insertAdjacentHTML('beforeend', `<span class="tier-dot" title="${tr('label.', lv.label)}"></span>`);
     list.append(b);
   }
   shown += page.length;
