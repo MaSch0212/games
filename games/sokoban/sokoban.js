@@ -92,6 +92,7 @@ function loadLevel(i) {
   $('win').hidden = true;
   updateStats();
   resize();
+  kick(); // run the intro fade; resize() alone only draws one frame
 }
 
 function tryMove(dirName) {
