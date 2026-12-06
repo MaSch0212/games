@@ -1,0 +1,231 @@
+---
+name: sokoban-level-design
+description: Use when designing, generating or improving Sokoban levels for the game in games/sokoban (hand-built chapter levels in tools/levels/*.json, levels for a given difficulty or mechanic, or polishing generator output). Covers the lab.mjs workflow, design principles, per-mechanic idioms, difficulty tuning and a delivery checklist.
+---
+
+# Designing Sokoban levels
+
+Read first, once: `tools/levels/DESIGN.md` (file format, rules, score table), the top comments of
+`games/sokoban/engine.js` (characters) and `tools/lab.mjs` (commands). A good level is **one discoverable idea,
+on a compact board, that the best solution really uses**. Everything below serves that.
+
+## Format in one glance
+
+A level file is a JSON array of `{ "idea": "...", "want": "Hard", "rows": ["#####", ...] }`.
+`#` wall, space floor, `@` player, `+` player on target, `$` box, `.` target, `*` box on target,
+`A B C` / `a b c` coloured boxes / targets, `~` ice, `^ v < >` arrows, `O` hole, `x y z` plates, `X Y Z` doors,
+`1 2 3` teleporters (each exactly twice). No character for a coloured box on its target. Fill outside the room with `#`.
+Size limit 14 x 12; most levels fit 10 x 9. Labels: Easy < 14 <= Medium < 27 <= Hard < 42 <= Expert < 55 <= Master.
+
+## The commands
+
+Work in a scratch file (e.g. `tools/out/wip.json`), never straight in a chapter file until the level is done.
+
+```
+node tools/lab.mjs check FILE.json [--only 2,3] --show --solution   # verdict, score parts, mechanic use, solution
+node tools/lab.mjs goals FILE.json --only N [--min 12] [--max 40] [--prefer tricky|plain] [--count 5]
+node tools/lab.mjs starts FILE.json --only N [--tries 400] [--count 5]
+node tools/lab.mjs gen --size small|medium|large|xlarge --tier Easy|Medium|Hard|Expert|Master \
+    [--feats color,ice,arrow,tele,hole,door] [--count 3] [--seed 1]
+```
+
+After putting levels into `tools/levels/*.json` (see AGENTS.md):
+
+```
+node tools/test/solver.test.mjs
+node tools/build-levels.mjs --master 32
+node tools/verify.mjs
+```
+
+### Reading `check` output
+
+```
+Hard (score 38)   best possible 61 moves, 17 pushes, 7 box sessions, detour 8, greedy 79, traps .21, lost .36
+score parts 0-1: length .50 (36%)  tricks .47 (30%)  search .20 (14%)  danger .26 (12%)  mechanics .00 (8%)
+ice: matters (without it: 25 moves)
+7x7, 3 boxes, mechanics used: []  =>  OK
+solution: luuulldRDrddlluRRuluurDurrdLLDlUruLddddrUUUluRRdldddrruLdlUUU
+```
+
+- `=> OK` means valid, solvable, rated as `want`, and no decorative mechanic. `CHECK: ...` says what is wrong.
+  `BROKEN: NOT SOLVABLE` can also mean too big to solve: shrink the level.
+- Solution letters: lower case = walk, UPPER case = push. Long lower-case runs = walking. Long runs of the same
+  upper-case letter = straight pushes (tedium). Look for the moment where the solution does the clever thing.
+- `detour` drives `tricks`, `box sessions`/`pushes` drive `length`, `greedy` drives `search`, `traps`/`lost` drive `danger`.
+- `X: NOT USED` = the tile type is on the map but the best solution ignores it. `X: DOES NOT MATTER` = same
+  solution length with it stripped (colours recoloured to plain). Both fail the level.
+- `X: matters` only proves the solution changes without it. It is necessary, not sufficient: a mechanic that just
+  makes the walk longer also "matters". Read the solution to see that it is the point of the level.
+- **Blind spot:** a box that waits on a plate, or that serves as a stopper on its own route, is not counted as a
+  detour. Door and ice-stopper levels are rated lower than they play. Do not pad them with walking to hit the label;
+  add a real extra decision (a second keeper, an order constraint) or accept a lower label if the spec allows.
+
+## Workflow A: design from scratch around an idea
+
+1. **Write the idea first**, as one sentence about what the player must work out ("the box at home must leave
+   to act as a stopper"). Not "boxes must reach targets", not "colours must be sorted".
+2. **Draw the smallest room that forces it.** Start with the key spot (the neck, the shaft, the ice lane, the
+   door), put targets where the idea bites, then add only the walls and floor needed to reach it. 2-3 boxes are
+   usually enough up to Hard; difficulty comes from order and parking, not box count.
+3. Save to the scratch file and run `check --show --solution`.
+4. **Read the solution.** Does it do the idea? If there is a boring shortcut, close it with a wall or move a box.
+   If a mechanic is NOT USED / DOES NOT MATTER, either make the idea depend on it or remove it.
+5. **Strip.** For every floor cell, tile and box ask "does the solution or a tempting wrong move need this?".
+   Wall off empty corners and halls, replace unused holes/ice/arrows with walls or floor, re-check. A cut that
+   leaves the solution identical proves the cell was decoration: keep the cut.
+6. **Tune** the rating (see below), using `goals` / `starts` if you want proposals for target or start cells
+   once the walls are right. Treat their proposals as candidates, then re-check that the idea still holds.
+7. **Rewrite the idea** from the real solution, and run the checklist.
+
+## Workflow B: improve a generated level
+
+Generated levels are rated correctly but have no idea: loose rooms, random tile sprinkles, difficulty from
+walking. Use them as a quarry, not as finished work.
+
+1. Generate several candidates into a scratch file, ready for `check`:
+
+   ```
+   node tools/lab.mjs gen --size medium --tier Hard --feats door --count 5 --seed 7 | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const L=[...s.matchAll(/\"rows\": (\[.*\])/g)].map(m=>({idea:'TODO',want:'Hard',rows:JSON.parse(m[1])}));require('fs').writeFileSync(process.argv[1],JSON.stringify(L,null,1))})" tools/out/raw.json
+   node tools/lab.mjs check tools/out/raw.json --show --solution
+   ```
+
+   (`gen` prints each level as a board plus a `"rows": [...]` line; any of those lines pasted into
+   `{ "idea": "...", "want": "...", "rows": ... }` inside `[ ]` is a checkable file too. Try a few seeds;
+   "nothing found" means try another seed or tier.)
+2. **Pick by solution, not by score.** Choose the candidate whose solution contains a surprising moment: a box
+   pushed away from its target, a box parked and fetched later, a keeper left on a plate, a stopper. Skip ones
+   whose solution is mostly walking or straight runs.
+3. **Name the idea** that moment suggests, in one sentence. If you cannot, take another candidate.
+4. **Strip decoration:** every tile that the solution never touches and that tempts no wrong move becomes wall.
+   Unused special tiles go. Duplicated plates/doors or teleporter pairs that only shorten walks go.
+5. **Tighten the room** until the idea is the only way: close side routes that bypass it, remove alternative
+   parking spots so the right one must be found, cut empty rows/columns. Re-check after each cut; a cut that makes
+   it unsolvable shows a cell the idea needs.
+6. **Move boxes/targets** so the idea becomes discoverable and necessary: put the target where the box cannot
+   go straight, start the "obvious" box where pushing it first locks the level, put a keeper box near its plate.
+7. Re-check, tune to the wanted label, rewrite the idea from the final solution, run the checklist. The result
+   should look designed: if someone could not tell why each wall is there, keep going.
+
+## Design principles (from a scored comparison of 30 AI levels)
+
+Best scored (7-8/10): tiny boards where every tile counts and the solution does exactly the stated idea.
+
+```
+opus-2, Hard, 8/10                      opus-1, Medium, 7/10
+#######                                 #######
+#. . .#   three targets above a          #..  ##   two boxes side by side under the
+# $ $ #   two-wide neck: each box        #. $$##   ceiling can only be split from above
+##$ ###   must be parked below and       ##  $ #
+#   @ #   lined up under its own         ##  @ #
+#     #   target before it goes up       #######
+#######
+```
+
+Worst scored (2-3/10):
+
+```
+haiku-9, wanted Expert, 2/10           Why it failed: a lattice of one-wide corridors, long rather
+#############                           than clever; colours DOES NOT MATTER (made by recolouring a
+#    O a #a##                           plain layout at random); holes sprinkled, no plan.
+# ## ## ## ##
+#  $   A  O##                           haiku-6 (3/10): three teleporter pairs in a wall maze,
+# # ### ## ##                           82 moves of travel, teleporting saves only 14 moves.
+#  O A     ##                           haiku-10 (2/10): missed its label; doors and teleporters
+# ## ## ### #                           scattered on a cluttered board.
+# b B @    ##
+#############
+```
+
+What separated them:
+
+- **Compact.** No empty halls, no open floor beside the puzzle, no thick wall filler that makes a big board
+  for a small idea. Sonnet's levels lost points almost every time for "the empty room on the left".
+- **The idea is in the solution.** Ideas written as placeholders ("colours must be sorted") scored low; ideas
+  written after reading the solution ("the A must go up the shared shaft before any B") scored high.
+- **Hard because of thinking, not walking.** Expert by repeating one push pattern three times, by box count,
+  or by a long corridor network is weak. Opus's large levels lost points for long straight pushes across the map:
+  a good idea stretched into tedium. If the solution has runs like `RRRRRR` or `uuuuuuu`, shorten the board.
+- **No search-scripted levels.** Scripting box/player positions in a drawn room until the label fits gives
+  correctly rated, idea-less levels. Hand-designed levels beat them. Use `goals`/`starts` only after the idea
+  and walls are fixed.
+- **Every special tile earns its place.** One teleporter pair with a clear job beats three.
+- **Same rooms, different job.** Levels in a chapter must look and play differently.
+- **Original:** no copies or variations of published Sokoban levels.
+
+Before/after (Sonnet's level 1, Medium): the bottom-left floor is never used.
+
+```
+before                after (walls in the unused corner)
+########              ########
+#  .   #              #  .   #
+#    # #              #    # #
+#@ #.$ #              #@ #.$ #
+#   $$.#              #   $$.#
+#  ##  #              #####  #
+########              ########
+```
+
+Same solution, same score: the cells were decoration, so cut them. Cutting the free left column as well
+(7 wide) changes the solution and pushes the level from Medium 25 to Hard 29: removing slack raises difficulty.
+
+## Mechanics: idioms that work, traps that make them decorative
+
+**Colours** (`A B C` on `a b c`). Works: an order constraint (two colours share one shaft or lane, so one must go
+first; a lane that takes b, a, b, a from the far end), a box one push from home that must leave first because it
+blocks the way. Trap: colour that only adds distance; random recolouring of a plain layout -> DOES NOT MATTER.
+
+**Ice** (`~`). Works: stoppers (park one box at the wall so the next one halts one cell short; a box already home
+leaves to be a stopper and returns), the player sliding past where they want to stop, a lane that carries a box past
+pockets so it must come back. Trap: sprinkled ice patches that the solution never slides on; an ice field much bigger
+than the idea needs.
+
+**Arrows** (`^ v < >`). Works: a one-way gate with no way back (finish this side first), a box that must go once
+round a loop to reach a target next to it, an arrow as the only ramp onto ice. Trap: arrows that only lengthen the
+walk round; arrows on cells the solution never crosses.
+
+**Teleporters** (`1 2 3`). Works: the back door to get behind a box on the far side of a wall; a box parked on a
+pad shuts it (plug it on purpose, or avoid plugging the one you still need); choosing which pad puts you behind the
+right box. Trap: teleporters as shortcuts that only save walking (haiku-6); several pairs in a maze.
+
+**Holes** (`O`). Works: choosing which box to sacrifice and into which hole (the tempting hole next to the target is
+the wrong one), filling a hole to stand on it and push from there, the box already home must go in. Trap: holes with
+an obvious spare box and no choice; holes off the route.
+
+**Doors and plates** (`x y z` / `X Y Z`). Works: a keeper box held on a plate while another passes, then taken off
+again; relays where each box takes over the plate for the next; a plate behind the door it opens; standing on a plate
+yourself only helps for one step. Trap: duplicated plates and doors that add walking; a door that the solution passes
+once with a box that has nothing better to do. Remember the blind spot: rated lower than it plays.
+
+Two-mechanic levels (finale): the mechanics must interlock (the box on plate y is also the stopper on the ice; the
+arrow is the only way in, the teleporter the only way back). Two separate mini-puzzles side by side is weak.
+
+First levels of a chapter teach the tile in a few moves: one rule at a time, no accidental way to get stuck.
+
+## Reaching a target difficulty
+
+| Ingredient (weight) | Raise it | Lower it |
+|---|---|---|
+| length (36) | more box sessions: make boxes be revisited (park and fetch), targets that need several approaches | fewer boxes, boxes start nearer home, one session per box |
+| tricks (30) | detours: a box must leave its target, be parked aside, go the long way round; involve 3+ boxes | open the direct route, give parking space for free |
+| search (14) | the greedy "push towards target" order fails: block the obvious first box, put the near box in the way | make the natural order correct |
+| danger (12) | non-obvious dead pushes: a tempting hole, a corner that seals a lane, a box that plugs a pad | wider rooms, no corner traps |
+| mechanics (8) | the solution uses more tile types | fewer tile types |
+
+- Search and danger count less in short levels. Length alone is a poor lever: raise tricks first.
+- Tightening a room usually raises the score (fewer free routes). Adding a box raises length, but adding walking
+  or a longer corridor makes it worse to play without much score: avoid.
+- Too high: give one box a free parking spot, move a target one cell closer, remove a box.
+- Master (>= 55) needs everything at once: several interlocking decisions, 3-4 boxes, two mechanics, real danger.
+  It is hard to reach without padding; Haiku could not. Build the idea first, then add a second layer that the
+  first depends on (a keeper that is also needed elsewhere, a pad that must stay free), not more distance.
+
+## Checklist before delivering
+
+- [ ] `check` prints `=> OK`: valid, solvable, rated exactly as `want`.
+- [ ] No `NOT USED` or `DOES NOT MATTER`; every required mechanic is used and is the point, not a detour.
+- [ ] Within the size limit (14 x 12, or the spec's limit; 10 x 9 is typical). Outside the room is `#`.
+- [ ] No empty areas: every floor cell is on the solution or holds a tempting wrong move. No unused tiles or boxes.
+- [ ] No long walking stretches or long straight push runs in the solution.
+- [ ] The `idea` was written after reading the real `--solution` and describes what the solution actually does.
+- [ ] Differs from the other levels in its chapter; not a copy of a published level.
+- [ ] For chapter files: right count and `want` order per DESIGN.md, then the three AGENTS.md commands pass.
