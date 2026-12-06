@@ -16,9 +16,14 @@ const pad = (rows) => { const w = Math.max(...rows.map((r) => r.length)); return
 // round 2: the same size/feature/difficulty table in specs2.md, one set made from scratch, one from generator output
 const SPECS2 = [['small', 'plain', 'Hard'], ['medium', 'colours', 'Expert'], ['medium', 'ice + arrows', 'Hard'], ['medium', 'teleporters + holes', 'Hard'],
   ['medium', 'doors + colours', 'Expert'], ['large', 'holes + ice', 'Expert']].map(([size, feats, want]) => ({ size, feats, want }));
+// round 3: ten levels made with the level-design skill (specs3.md)
+const SPECS3 = [['small', 'plain', 'Hard'], ['small', 'colours', 'Hard'], ['medium', 'ice', 'Expert'], ['medium', 'arrows + colours', 'Hard'],
+  ['medium', 'teleporters', 'Expert'], ['medium', 'holes + doors', 'Hard'], ['medium', 'doors + ice', 'Expert'], ['medium', 'holes + colours', 'Expert'],
+  ['large', 'teleporters + arrows', 'Expert'], ['large', 'doors + holes', 'Master']].map(([size, feats, want]) => ({ size, feats, want }));
 const SETS = [
   { key: 'main', specs: SPECS, columns: MODELS.map((m) => ({ id: m, label: m[0].toUpperCase() + m.slice(1), file: m + '.json' })), title: 'Round 1: Haiku, Sonnet and Opus' },
   { key: 'round2', specs: SPECS2, columns: [{ id: 'scratch', label: 'Opus, from scratch', file: 'approach-a.json' }, { id: 'generator', label: 'Opus, from generator', file: 'approach-b.json' }], title: 'Round 2: from scratch vs from generator output (Opus, with the level-design skill)' },
+  { key: 'round3', specs: SPECS3, columns: [{ id: 'skill', label: 'Opus, with the updated skill', file: 'round3.json' }], title: 'Round 3: ten levels made with the updated skill (Opus)' },
 ];
 const out = { sets: [] };
 for (const set of SETS) {
