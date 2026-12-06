@@ -6,12 +6,5 @@
     "i18n": { "de": { "description": "Schiebe jede Kiste auf ein Ziel. Fahr dich nicht fest!" } },
     "path": "games/sokoban/",
     "icon": "package"
-  },
-  {
-    "id": "sokoban-compare",
-    "title": "Sokoban: AI level lab",
-    "description": "Temporary: levels designed by Haiku, Sonnet and Opus, side by side with ratings.",
-    "path": "games/sokoban/compare.html",
-    "icon": "layout-grid"
   }
 ]
