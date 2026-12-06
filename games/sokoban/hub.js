@@ -55,7 +55,7 @@ function levelButton(lv, number, href, locked) {
   const n = starsOf(lv);
   el.innerHTML = `<span>${number}</span><span class="stars">${starsHTML(n)}</span>`;
   if (n) el.classList.add('done');
-  el.insertAdjacentHTML('beforeend', `<span class="tier-dot" title="${tr('label.', lv.label)}"></span>`);
+  el.insertAdjacentHTML('beforeend', `<span class="pips" title="${tr('label.', lv.label)}">${pipsHTML(lv.tier)}</span>`);
   if (save.flawless[lv.id]) { el.insertAdjacentHTML('beforeend', badgeHTML()); el.title = t('flawless'); }
   return el;
 }

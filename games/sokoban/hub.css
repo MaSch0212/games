@@ -28,7 +28,7 @@ a.continue:hover { text-decoration: none; border-color: var(--accent); transform
 .c-go { display: inline-flex; align-items: center; gap: 0.4rem; background: var(--accent); color: #1a1300; font-weight: 700; border-radius: 999px; padding: 0.6rem 1.1rem; }
 
 /* level tiles (links in the overview; same look as the old popup's buttons) */
-.lvl { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; line-height: 1.1; padding: 0.4rem 0 0.3rem; min-height: 46px;
+.lvl { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; line-height: 1.1; padding: 0.7rem 0 0.3rem; min-height: 52px;
   color: var(--text); background: var(--panel); border: 1px solid #2d3448; border-radius: 8px; font: inherit; }
 a.lvl:hover { background: var(--panel-hover); text-decoration: none; }
 .lvl.current { outline: 2px solid var(--accent); }
@@ -37,7 +37,9 @@ a.lvl:hover { background: var(--panel-hover); text-decoration: none; }
 .lvl .stars { font-size: 0.6rem; gap: 1px; }
 .lvl .i { width: 1em; height: 1em; }
 .lvl .badge { position: absolute; top: -6px; right: -6px; width: 1.1rem; height: 1.1rem; margin: 0; background: var(--panel); border-radius: 50%; }
-.lvl .tier-dot { position: absolute; left: 5px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--tier, #888); }
+.lvl .pips { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; }
+.lvl .pip { width: 4px; height: 4px; border-radius: 50%; background: #3a4156; }
+.lvl .pip.on { background: var(--tier, var(--accent)); }
 .lvl[data-tier="1"] { --tier: #5ed39a; } .lvl[data-tier="2"] { --tier: #7ec8ff; } .lvl[data-tier="3"] { --tier: #ffb547; }
 .lvl[data-tier="4"] { --tier: #ff7b7b; } .lvl[data-tier="5"] { --tier: #c58bff; }
 .level-grid { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
