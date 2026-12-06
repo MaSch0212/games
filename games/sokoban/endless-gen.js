@@ -6,7 +6,7 @@ import { makeRng, randInt, layout, proposeGoals } from './generator.js';
 import { solve, measure } from './analyze.js';
 import { classify } from './classify.js';
 
-export const SIZES = ['small', 'medium', 'large'];
+export const SIZES = ['small', 'medium', 'large', 'xlarge'];
 export const FEATURES = ['color', 'ice', 'arrow', 'tele', 'hole', 'door'];
 export const DIFFICULTIES = ['mixed', 'easy', 'medium', 'hard', 'expert', 'master']; // 'mixed' prefers hard to master
 export const DEFAULTS = { size: 'medium', difficulty: 'mixed', feats: [] };
@@ -15,6 +15,7 @@ const SIZE_CFG = {
   small: { w: [7, 8], h: [6, 8], boxes: [2, 3], maxStates: 30000 },
   medium: { w: [8, 10], h: [7, 9], boxes: [3, 4], maxStates: 50000 },
   large: { w: [10, 12], h: [9, 11], boxes: [4, 5], maxStates: 70000 },
+  xlarge: { w: [12, 14], h: [10, 12], boxes: [4, 5], maxStates: 150000 },
 };
 // what to look for in the push graph for each target tier (Easy..Master)
 export const WANT = [
@@ -47,7 +48,7 @@ export function configFor(rng, { size, feats }, target = 3) {
   } else {
     const pool = ['ice', 'ice', 'arrow', 'arrow', 'hole', 'hole', 'door', 'door', 'door', 'tele'];
     mech = [];
-    const n = pick(rng, [0, 0, 1, 1, 1, 2, 2]);
+    const n = pick(rng, [0, 0, 1, 1, 1, 2, 2, 3]);
     for (let tries = 0; tries < 20 && mech.length < n; tries++) { const m = pick(rng, pool); if (!mech.includes(m)) mech.push(m); }
     colors = boxes >= 2 && rng() < 0.3 ? randInt(rng, 2, Math.min(3, boxes)) : 0;
   }
