@@ -9,7 +9,7 @@
 // Usage: node tools/build-levels.mjs [--cap 450]
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseLevel } from '../games/sokoban/engine.js';
-import { solve, replay } from './solver.mjs';
+import { solve, replay, guidedEffort } from './solver.mjs';
 import { classify, LABELS } from './classify.mjs';
 import { HANDMADE } from './handmade.mjs';
 import { INTROS } from './intros.mjs';
@@ -38,7 +38,7 @@ function add(id, rows, metrics, extra = {}) {
   const r = metrics ?? solve(L, { maxStates: 3000000 });
   if (!r.solvable && !metrics) throw new Error(`level ${id} is not solvable`);
   const m = metrics ?? { par: r.moves, pushes: r.pushes, states: r.states, used: r.used };
-  entries.push({ id, rows, par: m.par, pushes: m.pushes, states: m.states, boxes: L.start.bp.length, used: m.used, feat: L.mech, ...extra });
+  entries.push({ id, rows, par: m.par, pushes: m.pushes, states: m.states, guided: guidedEffort(L).expanded, boxes: L.start.bp.length, used: m.used, feat: L.mech, ...extra });
 }
 
 HANDMADE.forEach((rows, i) => add('h' + String(i + 1).padStart(2, '0'), rows, null, { classic: true }));
@@ -83,7 +83,7 @@ function intro(feature, chapter) {
     if (L.errors.length) throw new Error(id + ': ' + L.errors.join(', '));
     const r = solve(L, { maxStates: 3000000 });
     if (!r.solvable) throw new Error(id + ' is not solvable');
-    const e = { id, rows, par: r.moves, pushes: r.pushes, states: r.states, boxes: L.start.bp.length, used: r.used, feat: L.mech };
+    const e = { id, rows, par: r.moves, pushes: r.pushes, states: r.states, guided: guidedEffort(L).expanded, boxes: L.start.bp.length, used: r.used, feat: L.mech };
     Object.assign(e, classify(e));
     seen.add(rows.join('\n'));
     take(e, chapter);
