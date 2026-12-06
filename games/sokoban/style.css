@@ -111,3 +111,16 @@ button.primary:hover:not(:disabled) { background: #ffc468; }
 .tut .new { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: #1a1300; background: var(--accent); border-radius: 999px; padding: 0.1rem 0.55rem; }
 .level-grid button:disabled { opacity: 0.35; }
 .level-grid button .i { width: 1em; height: 1em; }
+
+/* ---- stuck detection ---- */
+.stuck { display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; justify-content: center; color: #ff8a8a; font-weight: 600; }
+.stuck[hidden] { display: none; }
+.stuck .i { color: #ff6b6b; }
+.stuck button { border-color: #ff6b6b; color: #ffd0d0; padding: 0.25rem 0.7rem; min-height: 0; font-size: 0.85rem; }
+button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-in-out infinite; }
+@keyframes nudge { 50% { box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.25); } }
+@media (prefers-reduced-motion: reduce) { button.alert { animation: none; } }
+.meta { min-height: 2.3rem; }
+.chip[hidden] { display: none; }
+.controls { flex-wrap: wrap; justify-content: center; max-width: 100%; }
+@media (max-width: 440px) { .controls .lbl { display: none; } .controls button { padding-inline: 0.7rem; } }

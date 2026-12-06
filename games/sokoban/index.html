@@ -27,6 +27,11 @@
   <div class="meta">
     <span id="diff" class="chip"></span>
     <span id="goal"></span>
+    <span id="stuck" class="stuck" role="alert" hidden>
+      <svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#alert"/></svg>
+      <span>Stuck: no solution from here</span>
+      <button id="stuck-undo" type="button">Undo to safe point</button>
+    </span>
   </div>
 
   <div id="stage"><canvas id="board"></canvas></div>
@@ -34,7 +39,7 @@
   <div class="controls">
     <button id="undo" type="button"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#undo-2"/></svg> Undo</button>
     <button id="restart" type="button"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#rotate-ccw"/></svg> Restart</button>
-    <button id="help" type="button" aria-label="How to play"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#help"/></svg> Help</button>
+    <button id="help" type="button" aria-label="How to play"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#help"/></svg><span class="lbl"> Help</span></button>
     <button id="next" type="button" disabled>Next <svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#arrow-right"/></svg></button>
   </div>
 

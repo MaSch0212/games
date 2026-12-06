@@ -1,4 +1,5 @@
-import { parseLevel, step, isWon, pressedPlates, starsFor, starLimits, K, DIR_LIST } from './engine.js';
+import { search } from './solver.js';
+import { parseLevel, step, isWon, stateKey, pressedPlates, starsFor, starLimits, K, DIR_LIST } from './engine.js';
 
 const STORE_KEY = 'games.sokoban.v2';
 const ICON = '../../shared/icons.svg';
@@ -87,6 +88,15 @@ function loadLevel(i) {
   anim = pop = null;
   particles = [];
   clearTimeout(winTimer);
+  clearTimeout(checkTimer);
+  levelToken++;
+  verdicts.clear();
+  verdicts.set(stateKey(S), 'ok'); // every shipped level is verified solvable
+  stuck = false;
+  $('stuck').hidden = true;
+  $('diff').hidden = $('goal').hidden = false;
+  $('undo').classList.remove('alert');
+  worker?.postMessage({ type: 'init', lvl: levelToken, rows: def.rows });
   save.current = def.id;
   persist();
   introT0 = REDUCED ? 0 : now();
@@ -98,12 +108,90 @@ function loadLevel(i) {
   if (fresh.length) showTutorial(fresh);
 }
 
+// ---------- stuck detection ----------
+// After every move the current state is checked for solvability: instantly for the obvious dead corners,
+// otherwise by a full search in a web worker. A level is only declared stuck when the search has
+// exhausted every reachable state (a proof), never on a guess.
+let worker = null, workerFailed = false;
+try { worker = new Worker(new URL('./stuck-worker.js', import.meta.url), { type: 'module' }); }
+catch { worker = null; }
+let stuck = false, checkTimer = 0, checkId = 0, levelToken = 0;
+const verdicts = new Map(); // state key -> 'ok' | 'stuck' | 'unknown' (per level)
+
+if (worker) {
+  worker.onmessage = (e) => {
+    const m = e.data;
+    if (m.lvl !== levelToken) return;
+    verdicts.set(m.key, m.result);
+    if (m.key === stateKey(S)) setStuck(m.result === 'stuck');
+  };
+  worker.onerror = () => { worker = null; };
+}
+
+// A box in a corner can never move again. Only valid on levels without special tiles.
+function cornerDead(st) {
+  if (L.mech.length) return false;
+  const wall = (x, y) => x < 0 || y < 0 || x >= L.w || y >= L.h || L.kind[y * L.w + x] === K.WALL;
+  for (let i = 0; i < st.bp.length; i++) {
+    const k = st.bp[i], x = k % L.w, y = (k / L.w) | 0;
+    if (L.target[k] === st.bc[i] + 1) continue;
+    if ((wall(x - 1, y) || wall(x + 1, y)) && (wall(x, y - 1) || wall(x, y + 1))) return true;
+  }
+  return false;
+}
+
+function setStuck(v) {
+  if (stuck === v) return;
+  stuck = v;
+  $('stuck').hidden = !v;
+  $('diff').hidden = $('goal').hidden = v;
+  $('undo').classList.toggle('alert', v);
+  kick();
+}
+
+function checkStuck(parentWasStuck = false) {
+  clearTimeout(checkTimer);
+  if (won) { setStuck(false); return; }
+  const key = stateKey(S);
+  if (parentWasStuck) verdicts.set(key, 'stuck'); // anything reachable from a dead state is dead
+  const known = verdicts.get(key);
+  if (known) { setStuck(known === 'stuck'); return; }
+  if (cornerDead(S)) { verdicts.set(key, 'stuck'); setStuck(true); return; }
+  setStuck(false);
+  if (!worker) return;
+  const id = ++checkId, state = S, lvl = levelToken;
+  checkTimer = setTimeout(() => worker?.postMessage({ type: 'check', lvl, id, key, state }), 120);
+}
+
+// Verdict for any state, computed on the spot if the worker has not reported it yet.
+function verdictOf(st) {
+  const key = stateKey(st);
+  let v = verdicts.get(key);
+  if (!v) {
+    if (cornerDead(st)) v = 'stuck';
+    else { const r = search(L, st, { maxStates: 300000 }); v = r.solvable ? 'ok' : r.exhausted ? 'stuck' : 'unknown'; }
+    verdicts.set(key, v);
+  }
+  return v;
+}
+
+// Undo back to the most recent state that can still be solved.
+function undoToSafe() {
+  if (won) return;
+  while (history.length && verdictOf(S) === 'stuck') { S = history.pop(); moves--; }
+  anim = null;
+  updateHUD();
+  checkStuck();
+  kick();
+}
+
 function tryMove(dirName) {
   if (won || !$('tutorial').hidden) return;
   const r = step(L, S, DIR_LIST.indexOf(dirName));
   if (!r) return;
   history.push(S);
   const ev = r.ev;
+  const parentStuck = stuck;
   S = r.state;
   moves++;
   startAnim(ev);
@@ -113,7 +201,7 @@ function tryMove(dirName) {
   }
   updateHUD();
   kick();
-  if (isWon(L, S)) win();
+  if (isWon(L, S)) win(); else checkStuck(parentStuck);
 }
 
 function startAnim(ev) {
@@ -132,6 +220,7 @@ function undo() {
   moves--;
   anim = null;
   updateHUD();
+  checkStuck();
   kick();
 }
 
@@ -444,6 +533,13 @@ function draw() {
     }
   }
   drawPlayer(px, py, t, pScale);
+  if (stuck && !won) { // red wash and frame: this position can no longer be solved
+    ctx.fillStyle = 'rgba(255, 70, 70, 0.10)';
+    ctx.fillRect(0, 0, L.w * t, L.h * t);
+    ctx.strokeStyle = '#ff5c5c';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(1.5, 1.5, L.w * t - 3, L.h * t - 3);
+  }
   ctx.restore();
 
   for (const p of particles) {
@@ -681,6 +777,7 @@ document.querySelectorAll('.dpad [data-dir]').forEach((b) => {
 window.addEventListener('blur', stopHold);
 
 $('undo').addEventListener('click', undo);
+$('stuck-undo').addEventListener('click', undoToSafe);
 $('restart').addEventListener('click', () => loadLevel(index));
 $('levels-btn').addEventListener('click', openLevels);
 $('levels-close').addEventListener('click', () => { $('levels').hidden = true; });
