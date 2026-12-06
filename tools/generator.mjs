@@ -186,3 +186,22 @@ export function randomConfig(rng) {
     density: 0.04 + rng() * 0.16,
   };
 }
+
+// Focused configs for the teaching curriculum: small rooms and one feature (sometimes two), so that
+// there are plenty of graded levels that only use the features introduced so far.
+export function randomConfigFocused(rng) {
+  const all = ['color', 'ice', 'arrow', 'tele', 'hole', 'door'];
+  const feats = [pick(rng, all)];
+  if (rng() < 0.3) { const f = pick(rng, all); if (!feats.includes(f)) feats.push(f); }
+  const boxes = pick(rng, [1, 2, 2, 3, 3, 4]);
+  const mech = feats.filter((f) => f !== 'color');
+  const wantColors = feats.includes('color') && boxes >= 2;
+  const w = randInt(rng, 6, Math.min(10, 6 + boxes));
+  const h = randInt(rng, 6, Math.min(9, 6 + boxes));
+  return {
+    w, h, boxes, mech,
+    colors: wantColors ? randInt(rng, 2, Math.min(3, boxes)) : 0,
+    pulls: randInt(rng, 4 + boxes * 2, 8 + boxes * 8),
+    density: 0.03 + rng() * 0.12,
+  };
+}

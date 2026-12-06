@@ -140,6 +140,7 @@ export function step(L, S, di) {
     } else bp[bi] = cur;
     if ((dx !== 0 ? Math.abs(cur - n) : Math.abs(cur - n) / w) > 1) ev.slide = true;
     if (kind[cur] === K.DOOR || kind[n] === K.DOOR) ev.door = true;
+    if (kind[cur] === K.ARROW) ev.arrow = true;
   }
 
   let pos = n;

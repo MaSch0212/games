@@ -2,9 +2,9 @@
 // Every level is re-verified here, so the shipped file never contains an unsolvable level.
 //
 // Order of the final list (the game unlocks levels one after another):
-//   1. "Basics": a few levels with plain boxes only
-//   2. one chapter per special mechanic, in ORDER. Each chapter has 3 levels: the first uses only that new
-//      mechanic, the others may mix in mechanics introduced earlier
+//   1. "Basics": 3 hand-built intros + plain levels that get harder
+//   2. one chapter per special mechanic, in ORDER: 3 hand-built intros (tools/intros.mjs), then PER_CHAPTER generated
+//      levels that use this mechanic plus earlier ones, evenly spread from easy to Hard
 //   3. everything else, sorted by difficulty, in chapters named after the difficulty label
 // Usage: node tools/build-levels.mjs [--cap 450]
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -12,13 +12,14 @@ import { parseLevel } from '../games/sokoban/engine.js';
 import { solve, replay } from './solver.mjs';
 import { classify, LABELS } from './classify.mjs';
 import { HANDMADE } from './handmade.mjs';
+import { INTROS } from './intros.mjs';
 import { makeRng } from './generator.mjs';
 
 const capArg = process.argv.indexOf('--cap');
 const CAP = capArg > 0 ? Number(process.argv[capArg + 1]) : 450;
 const ORDER = ['color', 'ice', 'arrow', 'tele', 'hole', 'door'];
 const CHAPTER = { color: 'Colours', ice: 'Ice', arrow: 'Arrows', tele: 'Teleporters', hole: 'Holes', door: 'Doors' };
-const PLAIN_LEVELS = 6, PER_CHAPTER = 3;
+const BASIC_EXTRA = 12, PER_CHAPTER = 14, REST_MIN = 30;
 
 const hash = (s) => {
   let h = 2166136261;
@@ -64,32 +65,50 @@ const final = [];
 const taken = new Set();
 function take(e, chapter) { taken.add(e); final.push({ ...e, chapter }); }
 
-// 1. basics: plain levels spread over the easiest part of the plain pool
-const plain = available().filter((e) => e.feat.length === 0).sort(bySimple);
-for (let i = 0; i < PLAIN_LEVELS && plain.length; i++) {
-  const idx = Math.floor((i * Math.max(PLAIN_LEVELS, plain.length * 0.12)) / PLAIN_LEVELS);
-  const e = plain.filter((p) => !taken.has(p))[Math.min(idx, plain.length - 1 - taken.size)];
-  if (e) take(e, 'Basics');
+// Pick n levels spread evenly over the score range of the candidates, so they get progressively harder.
+function spread(cands, n) {
+  if (cands.length <= n) return cands;
+  const out = [];
+  for (let i = 0; i < n; i++) out.push(cands[Math.round((i * (cands.length - 1)) / (n - 1))]);
+  return [...new Set(out)];
+}
+const MAX_SCORE = 44; // never above Hard in the learning chapters
+const learn = () => available().filter((e) => !taken.has(e) && e.score <= MAX_SCORE && e.boxes <= 4 && e.par >= 5);
+
+// Hand-built introductions come first in each chapter.
+function intro(feature, chapter) {
+  INTROS[feature].forEach((rows, i) => {
+    const id = `i-${feature}-${i + 1}`;
+    const L = parseLevel(rows);
+    if (L.errors.length) throw new Error(id + ': ' + L.errors.join(', '));
+    const r = solve(L, { maxStates: 3000000 });
+    if (!r.solvable) throw new Error(id + ' is not solvable');
+    const e = { id, rows, par: r.moves, pushes: r.pushes, states: r.states, boxes: L.start.bp.length, used: r.used, feat: L.mech };
+    Object.assign(e, classify(e));
+    seen.add(rows.join('\n'));
+    take(e, chapter);
+  });
 }
 
-// 2. one chapter per mechanic
+// 1. basics: the three hand-built levels, then plain levels that get harder
+intro('basic', 'Basics');
+const plain = learn().filter((e) => e.feat.length === 0).sort(bySimple);
+for (const e of spread(plain, BASIC_EXTRA)) take(e, 'Basics');
+
+// 2. one chapter per mechanic: intros, then levels using only this and earlier mechanics
 ORDER.forEach((m, k) => {
   const allowed = new Set(ORDER.slice(0, k + 1));
-  const cand = () => available()
-    .filter((e) => !taken.has(e) && e.feat.includes(m) && e.feat.every((f) => allowed.has(f)) && (m === 'color' || e.used.includes(m)))
+  intro(m, CHAPTER[m]);
+  const cand = learn()
+    .filter((e) => e.feat.includes(m) && e.feat.every((f) => allowed.has(f)) && (m === 'color' || e.used.includes(m)))
     .sort(bySimple);
-  const first = cand().filter((e) => e.feat.length === 1 && e.boxes <= 3)[0];
-  if (!first) { console.warn('no pure level for', m); return; }
-  take(first, CHAPTER[m]);
-  for (let j = 1; j < PER_CHAPTER; j++) {
-    const c = cand().filter((e) => e.boxes <= 4);
-    if (!c.length) break;
-    take(c[Math.min(c.length - 1, Math.floor(c.length * (0.08 + 0.12 * j)))], CHAPTER[m]);
-  }
+  const picked = spread(cand, PER_CHAPTER);
+  if (picked.length < PER_CHAPTER) console.warn(`chapter ${m}: only ${picked.length} levels available`);
+  for (const e of picked) take(e, CHAPTER[m]);
 });
 
-// 3. the rest, easiest first
-for (const e of pool.filter((e) => !taken.has(e)).sort(bySimple)) take(e, e.label);
+// 3. the rest, easiest first (skipping levels that would feel like a step back)
+for (const e of pool.filter((e) => !taken.has(e) && e.score >= REST_MIN).sort(bySimple)) take(e, e.label);
 
 // final safety net: re-verify every level and its par
 for (const e of final) {
@@ -106,4 +125,4 @@ for (const l of levels) hist[l.label] = (hist[l.label] || 0) + 1;
 const mech = {};
 for (const l of levels) for (const m of l.mech) mech[m] = (mech[m] || 0) + 1;
 console.log(`wrote ${levels.length} levels`, hist, 'mechanics used:', mech);
-console.log(levels.slice(0, PLAIN_LEVELS + ORDER.length * PER_CHAPTER).map((l, i) => `${i + 1}. ${l.chapter} (${l.label}, par ${l.par}, ${l.rows.length} rows)`).join('\n'));
+console.log(levels.filter((l) => !['Easy','Medium','Hard','Expert','Master'].includes(l.chapter)).map((l, i) => `${i + 1}. ${l.chapter} ${l.id} (${l.label}, par ${l.par})`).join('\n'));

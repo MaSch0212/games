@@ -3,7 +3,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { parseLevel } from '../games/sokoban/engine.js';
 import { solve } from './solver.mjs';
-import { makeRng, generateCandidate, randomConfig } from './generator.mjs';
+import { makeRng, generateCandidate, randomConfig, randomConfigFocused } from './generator.mjs';
 
 const arg = (name, def) => {
   const i = process.argv.indexOf('--' + name);
@@ -13,6 +13,7 @@ const seed = arg('seed', 1);
 const count = arg('count', 100);
 const maxStates = arg('max-states', 300000);
 const timeLimit = arg('time', 900) * 1000;
+const focus = arg('focus', 0) === 1;
 
 const rng = makeRng(seed * 7919);
 const seen = new Set();
@@ -21,7 +22,7 @@ const stats = { tried: 0, invalid: 0, unsolvable: 0, capped: 0, trivial: 0, deco
 const t0 = Date.now();
 
 while (out.length < count && Date.now() - t0 < timeLimit) {
-  const cfg = randomConfig(rng);
+  const cfg = focus ? randomConfigFocused(rng) : randomConfig(rng);
   const rows = generateCandidate(rng, cfg);
   stats.tried++;
   if (!rows) { stats.invalid++; continue; }

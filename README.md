@@ -64,7 +64,8 @@ The rules live in `games/sokoban/engine.js` and are used by the game *and* the t
 | `tools/solver.mjs` | Verifier: breadth-first search for the shortest solution (stored as `par` in the code, shown to players as "best possible") |
 | `tools/classify.mjs` | Classifier: score 0-100 from search effort, pushes, boxes and mechanics used, then a label |
 | `tools/generate.mjs` | Runs generator + verifier, keeps only solvable levels whose special tiles are really needed |
-| `tools/build-levels.mjs` | Merges hand-made and generated levels into `games/sokoban/levels.json`, sorted by difficulty |
+| `tools/intros.mjs` | Hand-built introduction levels (3 per mechanic and for the basics); `node tools/check-intros.mjs` checks them |
+| `tools/build-levels.mjs` | Builds `games/sokoban/levels.json`: per chapter the hand-built intros, then ~14 generated levels using only the new and earlier mechanics, getting steadily harder (capped at Hard); the rest follows by difficulty |
 | `tools/verify.mjs` | Re-checks every level in `levels.json` |
 
 ```powershell
@@ -73,7 +74,7 @@ node tools/build-levels.mjs --cap 450          # rebuilds games/sokoban/levels.j
 node tools/verify.mjs                          # sanity check
 ```
 
-Hand-made levels live in `tools/handmade.mjs` (text format described at the top of `engine.js`).
+Hand-made levels live in `tools/handmade.mjs` and `tools/intros.mjs` (text format described at the top of `engine.js`).
 Difficulty thresholds are in `tools/classify.mjs`; after changing them, rerun `build-levels` (no regeneration needed).
 
 ## Icons
