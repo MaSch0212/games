@@ -48,12 +48,19 @@
 </head>
 <body>
   <main>
-    <h1><svg class="i" aria-hidden="true"><use href="shared/icons.svg#gamepad-2"/></svg> Games</h1>
-    <p class="sub">Pick a game to play.</p>
+    <h1><svg class="i" aria-hidden="true"><use href="shared/icons.svg#gamepad-2"/></svg> <span data-i18n="title">Games</span></h1>
+    <p class="sub" data-i18n="sub">Pick a game to play.</p>
     <div id="grid"></div>
     <p id="error" hidden></p>
   </main>
   <script type="module">
+    import { createI18n } from './shared/i18n.js';
+    const { lang, t, apply } = createI18n({
+      en: { title: 'Games', sub: 'Pick a game to play.', err: 'Could not load games.json ({msg}). Serve this folder over HTTP instead of opening the file directly.' },
+      de: { title: 'Spiele', sub: 'Wähle ein Spiel.', err: 'games.json konnte nicht geladen werden ({msg}). Den Ordner über HTTP bereitstellen, statt die Datei direkt zu öffnen.' },
+    });
+    apply();
+    document.title = t('title');
     const grid = document.getElementById('grid');
     const error = document.getElementById('error');
     try {
@@ -68,15 +75,16 @@
         icon.className = 'icon';
         icon.innerHTML = '<svg class="i" aria-hidden="true"><use href="shared/icons.svg#' + (g.icon || 'gamepad-2') + '"/></svg>';
         const h = document.createElement('h2');
-        h.textContent = g.title;
+        const tx = g.i18n?.[lang] || {};
+        h.textContent = tx.title || g.title;
         const p = document.createElement('p');
-        p.textContent = g.description || '';
+        p.textContent = tx.description || g.description || '';
         a.append(icon, h, p);
         grid.append(a);
       }
     } catch (e) {
       error.hidden = false;
-      error.textContent = 'Could not load games.json (' + e.message + '). Serve this folder over HTTP instead of opening the file directly.';
+      error.textContent = t('err', { msg: e.message });
     }
   </script>
 </body>

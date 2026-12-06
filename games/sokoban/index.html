@@ -14,43 +14,43 @@
 </head>
 <body>
   <header>
-    <a href="../../" class="back"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#arrow-left"/></svg> Games</a>
+    <a href="../../" class="back"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#arrow-left"/></svg> <span data-i18n="back">Games</span></a>
     <h1>Sokoban</h1>
-    <button id="levels-btn" type="button"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#layout-grid"/></svg> Levels</button>
+    <button id="levels-btn" type="button"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#layout-grid"/></svg> <span data-i18n="levels">Levels</span></button>
   </header>
 
   <div class="stats">
-    <span>Level <b id="level-num">1</b></span>
-    <span>Moves <b id="moves">0</b></span>
-    <span>Best <b id="best">–</b> <span id="best-stars" class="stars small"></span></span>
+    <span><span data-i18n="level">Level</span> <b id="level-num">1</b></span>
+    <span><span data-i18n="moves">Moves</span> <b id="moves">0</b></span>
+    <span><span data-i18n="best">Best</span> <b id="best">–</b> <span id="best-stars" class="stars small"></span></span>
   </div>
   <div class="meta">
     <span id="diff" class="chip"></span>
     <span id="goal"></span>
     <span id="stuck" class="stuck" role="alert" hidden>
       <svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#alert"/></svg>
-      <span>Stuck: no solution from here</span>
-      <button id="stuck-undo" type="button">Undo to safe point</button>
+      <span data-i18n="stuck">Stuck: no solution from here</span>
+      <button id="stuck-undo" type="button" data-i18n="stuckUndo">Undo to safe point</button>
     </span>
   </div>
 
   <div id="stage"><canvas id="board"></canvas></div>
 
   <div class="controls">
-    <button id="undo" type="button"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#undo-2"/></svg> Undo</button>
-    <button id="restart" type="button"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#rotate-ccw"/></svg> Restart</button>
-    <button id="help" type="button" aria-label="How to play"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#help"/></svg><span class="lbl"> Help</span></button>
-    <button id="next" type="button" disabled>Next <svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#arrow-right"/></svg></button>
+    <button id="undo" type="button"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#undo-2"/></svg> <span data-i18n="undo">Undo</span></button>
+    <button id="restart" type="button"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#rotate-ccw"/></svg> <span data-i18n="restart">Restart</span></button>
+    <button id="help" type="button" data-i18n-aria="howTo" aria-label="How to play"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#help"/></svg><span class="lbl"> <span data-i18n="help">Help</span></span></button>
+    <button id="next" type="button" disabled><span data-i18n="next">Next</span> <svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#arrow-right"/></svg></button>
   </div>
 
-  <div class="dpad" aria-label="Touch controls">
-    <button data-dir="up" type="button" aria-label="Up"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#chevron-up"/></svg></button>
-    <button data-dir="left" type="button" aria-label="Left"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#chevron-left"/></svg></button>
-    <button data-dir="down" type="button" aria-label="Down"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#chevron-down"/></svg></button>
-    <button data-dir="right" type="button" aria-label="Right"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#chevron-right"/></svg></button>
+  <div class="dpad" data-i18n-aria="touch" aria-label="Touch controls">
+    <button data-dir="up" type="button" data-i18n-aria="dir.up" aria-label="Up"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#chevron-up"/></svg></button>
+    <button data-dir="left" type="button" data-i18n-aria="dir.left" aria-label="Left"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#chevron-left"/></svg></button>
+    <button data-dir="down" type="button" data-i18n-aria="dir.down" aria-label="Down"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#chevron-down"/></svg></button>
+    <button data-dir="right" type="button" data-i18n-aria="dir.right" aria-label="Right"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#chevron-right"/></svg></button>
   </div>
 
-  <p class="hint">Arrow keys / WASD to move · Z or Backspace to undo · R to restart · swipe on touch</p>
+  <p class="hint" data-i18n="hint">Arrow keys / WASD to move · Z or Backspace to undo · R to restart · swipe on touch</p>
 
   <div id="win" class="overlay" hidden>
     <div id="win-dialog" class="dialog win-dialog">
@@ -58,19 +58,19 @@
       <div class="win-rating">
         <div id="win-stars" class="stars big"></div>
         <div id="win-badge" class="win-badge" hidden>
-          <svg class="badge" role="img" aria-label="Flawless"><use href="../../shared/icons.svg#badge-check"/></svg>
+          <svg class="badge" role="img" data-i18n-aria="flawless" aria-label="Flawless"><use href="../../shared/icons.svg#badge-check"/></svg>
         </div>
       </div>
       <div class="win-stats">
-        <div class="stat"><b id="win-moves">0</b><span>Moves</span></div>
-        <div class="stat"><b id="win-best">0</b><span>Best possible</span></div>
-        <div class="stat" id="win-goal-stat"><b id="win-goal">0</b><span>For 3 stars</span></div>
+        <div class="stat"><b id="win-moves">0</b><span data-i18n="moves">Moves</span></div>
+        <div class="stat"><b id="win-best">0</b><span data-i18n="bestPossible">Best possible</span></div>
+        <div class="stat" id="win-goal-stat"><b id="win-goal">0</b><span data-i18n="for3">For 3 stars</span></div>
       </div>
-      <div id="win-tag" class="win-tag" hidden>New best!</div>
+      <div id="win-tag" class="win-tag" hidden data-i18n="newBest">New best!</div>
       <p id="win-text"></p>
       <div class="row">
-        <button id="win-again" type="button">Replay</button>
-        <button id="win-next" type="button" class="primary">Next level</button>
+        <button id="win-again" type="button" data-i18n="replay">Replay</button>
+        <button id="win-next" type="button" class="primary" data-i18n="nextLevel">Next level</button>
       </div>
     </div>
   </div>
@@ -85,9 +85,9 @@
 
   <div id="levels" class="overlay" hidden>
     <div class="dialog wide">
-      <h2>Select level</h2>
+      <h2 data-i18n="selectLevel">Select level</h2>
       <div id="level-list"></div>
-      <div class="row"><button id="levels-close" type="button">Close</button></div>
+      <div class="row"><button id="levels-close" type="button" data-i18n="close">Close</button></div>
     </div>
   </div>
 

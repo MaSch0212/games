@@ -1,9 +1,14 @@
 import { search } from './solver.js';
+import { createI18n } from '../../shared/i18n.js';
+import { STRINGS } from './strings.js';
 import { parseLevel, step, isWon, stateKey, pressedPlates, starsFor, starLimits, K, DIR_LIST } from './engine.js';
 
 const STORE_KEY = 'games.sokoban.v2';
 const ICON = '../../shared/icons.svg';
 const $ = (id) => document.getElementById(id);
+const { t, apply: applyI18n } = createI18n(STRINGS);
+applyI18n();
+const tr = (prefix, name) => t(prefix + name) === prefix + name ? name : t(prefix + name); // translated name, or the name itself
 const canvas = $('board');
 let ctx = canvas.getContext('2d'); // reassigned briefly when drawing tutorial illustrations
 
@@ -32,7 +37,7 @@ function starsHTML(n, big = false) {
   }
   return h;
 }
-const badgeHTML = () => `<svg class="badge" role="img" aria-label="Flawless"><use href="${ICON}#badge-check"/></svg>`;
+const badgeHTML = () => `<svg class="badge" role="img" aria-label="${t('flawless')}"><use href="${ICON}#badge-check"/></svg>`;
 const isDone = (lv) => save.best[lv.id] != null;
 // A level is playable once every level before it has been completed.
 function maxUnlocked() {
@@ -239,16 +244,16 @@ function win() {
   $('win-stars').innerHTML = starsHTML(stars);
   $('win-badge').hidden = !flawless;
   const lim = starLimits(def.par);
-  $('win-title').textContent = flawless ? 'Flawless!' : stars === 3 ? 'Perfect!' : stars === 2 ? 'Great job!' : 'Level complete!';
+  $('win-title').textContent = t(flawless ? 'win.flawless' : 'win.' + stars);
   $('win-dialog').dataset.stars = stars;
   $('win-moves').textContent = REDUCED ? moves : '0';
   $('win-best').textContent = def.par;
   $('win-goal').textContent = '≤ ' + lim.three;
   $('win-goal-stat').classList.toggle('ok', stars === 3);
   $('win-tag').hidden = !(isBest && prev != null);
-  $('win-text').textContent = flawless ? 'No undo needed. Impressive!'
-    : stars === 3 && !save.flawless[def.id] ? 'Solve it without undo for the Flawless badge.'
-    : stars < 3 ? `Finish in ${lim.three} moves or fewer for 3 stars.` : '';
+  $('win-text').textContent = flawless ? t('win.textFlawless')
+    : stars === 3 && !save.flawless[def.id] ? t('win.textBadge')
+    : stars < 3 ? t('win.textStars', { n: lim.three }) : '';
   const last = index >= LEVELS.length - 1;
   $('win-next').hidden = last;
   updateHUD();
@@ -304,10 +309,10 @@ function updateHUD() {
   $('best-stars').innerHTML = b == null ? '' : starsHTML(starsOf(def)) + (save.flawless[def.id] ? badgeHTML() : '');
   const chip = $('diff');
   chip.dataset.tier = def.tier;
-  chip.innerHTML = `${def.label} <span class="pips">${[1, 2, 3, 4, 5].map((i) => `<i class="pip${i <= def.tier ? ' on' : ''}"></i>`).join('')}</span>`;
-  chip.title = `Difficulty ${def.score}/100`;
+  chip.innerHTML = `${tr('label.', def.label)} <span class="pips">${[1, 2, 3, 4, 5].map((i) => `<i class="pip${i <= def.tier ? ' on' : ''}"></i>`).join('')}</span>`;
+  chip.title = t('difficulty', { n: def.score });
   const lim = starLimits(def.par);
-  $('goal').innerHTML = `<svg class="i star on" aria-hidden="true"><use href="${ICON}#star"/></svg> ≤ ${lim.three} moves`;
+  $('goal').innerHTML = `<svg class="i star on" aria-hidden="true"><use href="${ICON}#star"/></svg> ${t('goal', { n: lim.three })}`;
   $('undo').disabled = !history.length || won;
   $('next').disabled = !isDone(def) || index >= LEVELS.length - 1;
 }
@@ -583,14 +588,14 @@ function draw() {
 // Every special tile type is explained the first time a level contains it ("basic" is shown on the very first level).
 const FEATURES = {
   basic: {
-    title: 'Push the boxes',
-    text: 'Push every box onto a target dot. You can only push, never pull, and only one box at a time. Stuck? Undo or restart.',
+    title: 'f.basic.title',
+    text: 'f.basic.text',
     cols: 5, rows: 1,
     draw: (t) => { floorGrid(5, 1, t); drawTarget(t * 3, 0, t, 0); drawBox(t, 0, t, 0, false); drawPlayer(t * 0.5, t / 2, t); },
   },
   color: {
-    title: 'Coloured boxes',
-    text: 'A coloured box only counts on a target ring of the same colour. Plain boxes go on plain dots.',
+    title: 'f.color.title',
+    text: 'f.color.text',
     cols: 5, rows: 2,
     draw: (t) => {
       floorGrid(5, 2, t);
@@ -599,8 +604,8 @@ const FEATURES = {
     },
   },
   ice: {
-    title: 'Ice',
-    text: 'Ice is slippery: once you step onto it you keep sliding until something stops you. Boxes you push onto ice slide too.',
+    title: 'f.ice.title',
+    text: 'f.ice.text',
     cols: 5, rows: 1,
     draw: (t) => {
       floorGrid(5, 1, t);
@@ -610,26 +615,26 @@ const FEATURES = {
     },
   },
   arrow: {
-    title: 'One-way arrows',
-    text: 'Arrow tiles can only be entered and left in the direction of the arrow. This is true for you and for boxes.',
+    title: 'f.arrow.title',
+    text: 'f.arrow.text',
     cols: 5, rows: 1,
     draw: (t) => { floorGrid(5, 1, t); drawArrow(t, 0, t, 3); drawArrow(t * 2, 0, t, 3); drawArrow(t * 3, 0, t, 3); drawPlayer(t * 0.5, t / 2, t); },
   },
   tele: {
-    title: 'Teleporters',
-    text: 'Step onto a teleporter to jump to its twin. Boxes do not teleport, and a box standing on the exit blocks it.',
+    title: 'f.tele.title',
+    text: 'f.tele.text',
     cols: 5, rows: 1,
     draw: (t) => { floorGrid(5, 1, t); drawTele(0, 0, t, 0); drawTele(t * 4, 0, t, 0); drawPlayer(t / 2, t / 2, t); },
   },
   hole: {
-    title: 'Holes',
-    text: 'You cannot walk over a hole. Push a box into it: the box and the hole both disappear, leaving normal floor. There are spare boxes for this.',
+    title: 'f.hole.title',
+    text: 'f.hole.text',
     cols: 5, rows: 1,
     draw: (t) => { floorGrid(5, 1, t); drawBox(t, 0, t, 0, false); drawHole(t * 2, 0, t); drawPlayer(t * 0.5, t / 2, t); drawFilled(t * 4, 0, t); },
   },
   door: {
-    title: 'Doors and plates',
-    text: 'A door is open only while a box or you stand on the plate of the same colour. Park a box on the plate to keep the door open.',
+    title: 'f.door.title',
+    text: 'f.door.text',
     cols: 5, rows: 1,
     draw: (t) => {
       floorGrid(5, 1, t);
@@ -667,19 +672,19 @@ function showTutorial(ids, { review = false } = {}) {
   tutorialFeatures = ids;
   const body = $('tut-body');
   body.replaceChildren();
-  $('tut-title').textContent = review ? 'How to play'
-    : ids.length === 1 && ids[0] === 'basic' ? 'Welcome!'
-    : ids.length === 1 ? 'New feature' : 'New features';
+  $('tut-title').textContent = review ? t('howTo')
+    : ids.length === 1 && ids[0] === 'basic' ? t('tutWelcome')
+    : ids.length === 1 ? t('tutNew1') : t('tutNewN');
   for (const id of ids) {
     const f = FEATURES[id];
     const el = document.createElement('div');
     el.className = 'tut';
-    el.innerHTML = `${review || ids.length === 1 ? '' : '<span class="new">New</span>'}<h3>${f.title}</h3><canvas></canvas><p></p>`;
-    el.querySelector('p').textContent = f.text;
+    el.innerHTML = `${review || ids.length === 1 ? '' : `<span class="new">${t('tutNewTag')}</span>`}<h3>${t(f.title)}</h3><canvas></canvas><p></p>`;
+    el.querySelector('p').textContent = t(f.text);
     body.append(el);
     drawIllustration(el.querySelector('canvas'), f);
   }
-  $('tut-ok').textContent = review ? 'Close' : "Let's go";
+  $('tut-ok').textContent = review ? t('close') : t('tutGo');
   $('tutorial').hidden = false;
   $('tut-ok').focus();
 }
@@ -706,7 +711,7 @@ function openLevels() {
   for (const g of groups) {
     const done = g.idxs.filter((i) => isDone(LEVELS[i])).length;
     const h = document.createElement('h3');
-    h.innerHTML = `<span>${g.name}</span><span>${done} / ${g.idxs.length}</span>`;
+    h.innerHTML = `<span>${tr('chapter.', g.name)}</span><span>${done} / ${g.idxs.length}</span>`;
     const grid = document.createElement('div');
     grid.className = 'level-grid';
     for (const i of g.idxs) {
@@ -715,13 +720,13 @@ function openLevels() {
       b.type = 'button';
       if (i > unlocked) {
         b.disabled = true;
-        b.setAttribute('aria-label', `Level ${i + 1}, locked`);
+        b.setAttribute('aria-label', t('levelLocked', { n: i + 1 }));
         b.innerHTML = `<span>${i + 1}</span><svg class="i" aria-hidden="true"><use href="${ICON}#lock"/></svg>`;
       } else {
         const n = starsOf(lv);
         b.innerHTML = `<span>${i + 1}</span><span class="stars">${starsHTML(n)}</span>`;
         if (n) b.classList.add('done');
-        if (save.flawless[lv.id]) { b.insertAdjacentHTML('beforeend', badgeHTML()); b.title = 'Flawless'; }
+        if (save.flawless[lv.id]) { b.insertAdjacentHTML('beforeend', badgeHTML()); b.title = t('flawless'); }
         b.addEventListener('click', () => { $('levels').hidden = true; loadLevel(i); });
       }
       if (i === index) { b.classList.add('current'); currentBtn = b; }
@@ -824,5 +829,5 @@ try {
   const saved = LEVELS.findIndex((l) => l.id === save.current);
   loadLevel(saved >= 0 ? saved : 0);
 } catch (e) {
-  $('stage').textContent = 'Could not load levels.json (' + e.message + '). Serve this folder over HTTP instead of opening the file directly.';
+  $('stage').textContent = t('loadError', { msg: e.message });
 }

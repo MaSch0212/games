@@ -79,6 +79,7 @@ button.primary:hover:not(:disabled) { background: #ffc468; }
 .chip .pip.on { background: var(--tier, var(--accent)); }
 .chip[data-tier="1"] { --tier: #5ed39a; } .chip[data-tier="2"] { --tier: #7ec8ff; }
 .chip[data-tier="3"] { --tier: #ffb547; } .chip[data-tier="4"] { --tier: #ff7b7b; } .chip[data-tier="5"] { --tier: #c58bff; }
+#goal { white-space: nowrap; }
 #goal .star { width: 1.1em; height: 1.1em; vertical-align: -0.2em; }
 
 .star { width: 1em; height: 1em; color: #3a4156; fill: none; }
