@@ -239,12 +239,16 @@ function win() {
   $('win-stars').innerHTML = starsHTML(stars);
   $('win-badge').hidden = !flawless;
   const lim = starLimits(def.par);
-  let text = `${moves} moves (best possible: ${def.par}).`;
-  if (stars < 3) text += ` 3 stars need ${lim.three} or fewer.`;
-  else if (flawless) text = `Flawless! ${text} No undo needed.`;
-  else if (!save.flawless[def.id]) text += ' Solve it without undo for the flawless badge.';
-  if (isBest && prev != null) text += ' New best!';
-  $('win-text').textContent = text;
+  $('win-title').textContent = flawless ? 'Flawless!' : stars === 3 ? 'Perfect!' : stars === 2 ? 'Great job!' : 'Level complete!';
+  $('win-dialog').dataset.stars = stars;
+  $('win-moves').textContent = REDUCED ? moves : '0';
+  $('win-best').textContent = def.par;
+  $('win-goal').textContent = '≤ ' + lim.three;
+  $('win-goal-stat').classList.toggle('ok', stars === 3);
+  $('win-tag').hidden = !(isBest && prev != null);
+  $('win-text').textContent = flawless ? 'No undo needed. Impressive!'
+    : stars === 3 && !save.flawless[def.id] ? 'Solve it without undo for the Flawless badge.'
+    : stars < 3 ? `Finish in ${lim.three} moves or fewer for 3 stars.` : '';
   const last = index >= LEVELS.length - 1;
   $('win-next').hidden = last;
   updateHUD();
@@ -253,7 +257,20 @@ function win() {
   winTimer = setTimeout(() => {
     $('win').hidden = false;
     $(last ? 'win-again' : 'win-next').focus();
+    countUp($('win-moves'), moves);
   }, REDUCED ? 0 : 700);
+}
+
+// Counts a number up from 0 so the result feels earned.
+function countUp(el, to, ms = 700) {
+  if (REDUCED || to <= 1) { el.textContent = to; return; }
+  const t0 = now();
+  const tick = () => {
+    const p = clamp01((now() - t0) / ms);
+    el.textContent = Math.round(to * ease(p));
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  tick();
 }
 
 function spawnConfetti(stars) {

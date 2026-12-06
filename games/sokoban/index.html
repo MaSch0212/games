@@ -53,14 +53,20 @@
   <p class="hint">Arrow keys / WASD to move · Z or Backspace to undo · R to restart · swipe on touch</p>
 
   <div id="win" class="overlay" hidden>
-    <div class="dialog">
-      <h2>Level complete! <svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#party-popper"/></svg></h2>
+    <div id="win-dialog" class="dialog win-dialog">
+      <h2 class="win-title" id="win-title">Level complete!</h2>
       <div class="win-rating">
         <div id="win-stars" class="stars big"></div>
         <div id="win-badge" class="win-badge" hidden>
           <svg class="badge" role="img" aria-label="Flawless"><use href="../../shared/icons.svg#badge-check"/></svg>
         </div>
       </div>
+      <div class="win-stats">
+        <div class="stat"><b id="win-moves">0</b><span>Moves</span></div>
+        <div class="stat"><b id="win-best">0</b><span>Best possible</span></div>
+        <div class="stat" id="win-goal-stat"><b id="win-goal">0</b><span>For 3 stars</span></div>
+      </div>
+      <div id="win-tag" class="win-tag" hidden>New best!</div>
       <p id="win-text"></p>
       <div class="row">
         <button id="win-again" type="button">Replay</button>
