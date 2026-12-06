@@ -35,7 +35,7 @@
 </head>
 <body>
   <a href="./">← Sokoban</a>
-  <h1>AI level comparison <span class="muted small">(temporary)</span></h1>
+  <h1>AI level lab <span class="muted small">(temporary)</span></h1>
   <p class="muted small">Same ten constraints for each model. "Rated" is what the game's classifier says; "Wanted" is the constraint. Click Play to try a level; Next goes to the following level in the list.</p>
   <div id="sum"></div>
   <div id="out">Loading…</div>
@@ -68,39 +68,44 @@ const pips = (t) => [1, 2, 3, 4, 5].map((i) => `<i class="pip${i <= t ? ' on' : 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const data = await (await fetch('compare-levels.json')).json();
 const ratings = await fetch('compare-ratings.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
-const by = (m, n) => data.levels.find((l) => l.model === m && l.n === n);
+const root = document.getElementById('out');
+document.getElementById('sum').remove();
+root.textContent = '';
 
-// summary: how many levels per model are solvable / hit the wanted difficulty / average rater score
-let sum = '<table class="sum"><tr><th></th>' + data.models.map((m) => `<th>${cap(m)}</th>`).join('') + '</tr>';
-const row = (name, f) => (sum += `<tr><th>${name}</th>` + data.models.map((m) => `<td>${f(data.levels.filter((l) => l.model === m))}</td>`).join('') + '</tr>');
-row('Levels', (ls) => ls.length);
-row('Solvable', (ls) => ls.filter((l) => !l.broken).length);
-row('Rated as wanted', (ls) => ls.filter((l) => !l.broken && l.label === l.want).length);
-row('Rater score (avg of 10)', (ls) => { const v = ls.map((l) => ratings[l.id]?.score).filter((x) => x != null); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : '–'; });
-document.getElementById('sum').innerHTML = sum + '</table>';
-
-const out = document.getElementById('out');
-out.textContent = '';
-data.specs.forEach((sp, i) => {
-  const sec = document.createElement('section');
-  sec.className = 'spec';
-  sec.innerHTML = `<h2>#${i + 1}<span>${cap(sp.size)} · ${sp.feats} · wanted ${sp.want}</span></h2><div class="cols"></div>`;
-  for (const m of data.models) {
-    const l = by(m, i + 1), card = document.createElement('div');
-    card.className = 'card';
-    if (!l) { card.innerHTML = `<h3>${cap(m)}</h3><span class="muted">no level</span>`; sec.lastChild.append(card); continue; }
-    const rt = ratings[l.id];
-    card.innerHTML = `<h3>${cap(m)} ${l.broken ? '<span class="bad">unsolvable</span>' : `<span class="chip" data-tier="${l.tier}">${l.label} <span>${pips(l.tier)}</span></span>`}</h3>
-      <div class="board"></div>
-      <div class="stats">${l.broken ? '' : `<span class="${l.label === l.want ? 'ok' : 'bad'}">${l.label === l.want ? '✓ as wanted' : '✗ wanted ' + l.want}</span><span class="muted">${l.par} moves · ${l.pushes} pushes · ${l.boxes} boxes · ${l.rows[0].length}×${l.rows.length} · score ${l.score}${l.mech.length ? ' · ' + l.mech.join(', ') : ''}</span>`}</div>
-      <div class="idea">${l.idea}</div>
-      ${rt ? `<div class="rating"><b>${rt.score}/10</b> ${rt.notes}</div>` : ''}
-      ${l.broken ? '' : `<a class="btn" href="play.html#t=${l.id}">Play</a>`}`;
-    card.querySelector('.board').append(draw(l.rows));
-    sec.lastChild.append(card);
-  }
-  out.append(sec);
-});
+for (const set of data.sets) {
+  const by = (m, n) => set.levels.find((l) => l.model === m && l.n === n);
+  const wrap = document.createElement('div');
+  wrap.innerHTML = `<h1 style="margin-top:2.5rem">${set.title}</h1>`;
+  const cols = set.columns;
+  let sum = '<table class="sum"><tr><th></th>' + cols.map((c) => `<th>${c.label}</th>`).join('') + '</tr>';
+  const row = (name, f) => (sum += `<tr><th>${name}</th>` + cols.map((c) => `<td>${f(set.levels.filter((l) => l.model === c.id))}</td>`).join('') + '</tr>');
+  row('Levels', (ls) => ls.length);
+  row('Solvable', (ls) => ls.filter((l) => !l.broken).length);
+  row('Rated as wanted', (ls) => ls.filter((l) => !l.broken && l.label === l.want).length);
+  row('Rater score (average)', (ls) => { const v = ls.map((l) => ratings[l.id]?.score).filter((x) => x != null); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : '–'; });
+  wrap.insertAdjacentHTML('beforeend', sum + '</table>');
+  set.specs.forEach((sp, i) => {
+    const sec = document.createElement('section');
+    sec.className = 'spec';
+    sec.innerHTML = `<h2>#${i + 1}<span>${cap(sp.size)} · ${sp.feats} · wanted ${sp.want}</span></h2><div class="cols"></div>`;
+    for (const c of cols) {
+      const l = by(c.id, i + 1), card = document.createElement('div');
+      card.className = 'card';
+      if (!l) { card.innerHTML = `<h3>${c.label}</h3><span class="muted">no level</span>`; sec.lastChild.append(card); continue; }
+      const rt = ratings[l.id];
+      card.innerHTML = `<h3>${c.label} ${l.broken ? '<span class="bad">unsolvable</span>' : `<span class="chip" data-tier="${l.tier}">${l.label} <span>${pips(l.tier)}</span></span>`}</h3>
+        <div class="board"></div>
+        <div class="stats">${l.broken ? '' : `<span class="${l.label === l.want ? 'ok' : 'bad'}">${l.label === l.want ? '✓ as wanted' : '✗ wanted ' + l.want}</span><span class="muted">${l.par} moves · ${l.pushes} pushes · ${l.boxes} boxes · ${l.rows[0].length}×${l.rows.length} · score ${l.score}${l.mech.length ? ' · ' + l.mech.join(', ') : ''}</span>`}</div>
+        <div class="idea">${l.idea}</div>
+        ${rt ? `<div class="rating"><b>${rt.score}/10</b> ${rt.notes}</div>` : ''}
+        ${l.broken ? '' : `<a class="btn" href="play.html#t=${l.id}">Play</a>`}`;
+      card.querySelector('.board').append(draw(l.rows));
+      sec.lastChild.append(card);
+    }
+    wrap.append(sec);
+  });
+  root.append(wrap);
+}
 </script>
 </body>
 </html>

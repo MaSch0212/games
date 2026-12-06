@@ -13,16 +13,28 @@ const SPECS = [
 ].map(([size, feats, want]) => ({ size, feats, want }));
 const pad = (rows) => { const w = Math.max(...rows.map((r) => r.length)); return rows.map((r) => r.padEnd(w, '#')); };
 
-const out = { specs: SPECS, models: MODELS, levels: [] };
-for (const m of MODELS) {
-  const f = new URL(m + '.json', DIR);
+// round 2: the same size/feature/difficulty table in specs2.md, one set made from scratch, one from generator output
+const SPECS2 = [['small', 'plain', 'Hard'], ['medium', 'colours', 'Expert'], ['medium', 'ice + arrows', 'Hard'], ['medium', 'teleporters + holes', 'Hard'],
+  ['medium', 'doors + colours', 'Expert'], ['large', 'holes + ice', 'Expert']].map(([size, feats, want]) => ({ size, feats, want }));
+const SETS = [
+  { key: 'main', specs: SPECS, columns: MODELS.map((m) => ({ id: m, label: m[0].toUpperCase() + m.slice(1), file: m + '.json' })), title: 'Round 1: Haiku, Sonnet and Opus' },
+  { key: 'round2', specs: SPECS2, columns: [{ id: 'scratch', label: 'Opus, from scratch', file: 'approach-a.json' }, { id: 'generator', label: 'Opus, from generator', file: 'approach-b.json' }], title: 'Round 2: from scratch vs from generator output (Opus, with the level-design skill)' },
+];
+const out = { sets: [] };
+for (const set of SETS) {
+const levels = [];
+for (const col of set.columns) {
+  const m = col.id;
+  const f = new URL(col.file, DIR);
   if (!existsSync(f)) continue;
   JSON.parse(readFileSync(f, 'utf8')).forEach((e, i) => {
     const rows = pad(e.rows);
     const r = rate(rows, 1500000);
-    out.levels.push({ id: `${m}-${i + 1}`, model: m, n: i + 1, idea: e.idea || '', want: e.want || SPECS[i]?.want, rows,
+    levels.push({ id: `${m}-${i + 1}`, model: m, n: i + 1, idea: e.idea || '', want: e.want || set.specs[i]?.want, rows,
       ...(r ? { par: r.par, pushes: r.pushes, boxes: r.boxes, score: r.score, tier: r.tier, label: r.label, mech: r.used } : { broken: true, par: 0, score: 0, tier: 1, label: 'Easy', mech: [] }) });
   });
 }
+out.sets.push({ key: set.key, title: set.title, specs: set.specs, columns: set.columns.map(({ id, label }) => ({ id, label })), levels });
+}
 writeFileSync(new URL('../games/sokoban/compare-levels.json', import.meta.url), JSON.stringify(out));
-console.log(`wrote ${out.levels.length} levels`, out.levels.filter((l) => l.broken).length, 'broken');
+for (const s of out.sets) console.log(`${s.key}: wrote ${s.levels.length} levels`, s.levels.filter((l) => l.broken).length, 'broken');

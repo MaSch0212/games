@@ -763,7 +763,7 @@ try {
     mode = 'compare';
     $('back').href = 'compare.html';
     $('back-label').textContent = 'Compare';
-    LEVELS = (await (await fetch('compare-levels.json')).json()).levels.filter((l) => !l.broken);
+    LEVELS = (await (await fetch('compare-levels.json')).json()).sets.flatMap((s) => s.levels).filter((l) => !l.broken);
     startLevel(LEVELS.find((l) => l.id === query.get('t')) ?? LEVELS[0]);
   } else if (query.has('e')) {
     mode = 'endless';
