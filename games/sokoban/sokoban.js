@@ -193,8 +193,8 @@ function updateStats() {
 function resize() {
   const stage = $('stage');
   const maxW = stage.clientWidth;
-  const maxH = Math.max(200, window.innerHeight - stage.getBoundingClientRect().top - 190);
-  tile = Math.max(16, Math.min(64, Math.floor(Math.min(maxW / level.w, maxH / level.h))));
+  const maxH = stage.clientHeight;
+  tile = Math.max(12, Math.min(64, Math.floor(Math.min(maxW / level.w, maxH / level.h))));
   const dpr = window.devicePixelRatio || 1;
   const cw = tile * level.w, ch = tile * level.h;
   canvas.style.width = cw + 'px';
@@ -350,25 +350,61 @@ window.addEventListener('keydown', (e) => {
   else if (e.key === 'r' || e.key === 'R') loadLevel(level.index);
 });
 
-let touch = null;
-canvas.addEventListener('pointerdown', (e) => { touch = { x: e.clientX, y: e.clientY }; });
-canvas.addEventListener('pointerup', (e) => {
-  if (!touch) return;
-  const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
-  touch = null;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
-  tryMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
-});
-canvas.addEventListener('pointercancel', () => { touch = null; });
+const dirOf = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
 
-document.querySelectorAll('.dpad [data-dir]').forEach((b) =>
-  b.addEventListener('click', () => tryMove(b.dataset.dir)));
+// Touch / pen / mouse on the board:
+//  - drag: one step per tile-ish of finger travel, so a long drag walks several steps
+//  - tap: one step toward the tapped side of the player
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => {
+  if (!e.isPrimary) return;
+  canvas.setPointerCapture(e.pointerId);
+  drag = { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, moved: false };
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  const step = Math.max(24, tile * 0.7);
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < step) return;
+  drag.moved = true;
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+  tryMove(dirOf(dx, dy));
+});
+canvas.addEventListener('pointerup', (e) => {
+  const d = drag;
+  drag = null;
+  if (!d || d.moved) return;
+  if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 12) return;
+  const r = canvas.getBoundingClientRect();
+  const dx = e.clientX - (r.left + cellX(player) + tile / 2);
+  const dy = e.clientY - (r.top + cellY(player) + tile / 2);
+  if (Math.hypot(dx, dy) < tile * 0.4) return; // tapped the player itself
+  tryMove(dirOf(dx, dy));
+});
+canvas.addEventListener('pointercancel', () => { drag = null; });
+
+// D-pad: press to step, hold to repeat
+let holdTimer = 0, holdInterval = 0;
+function stopHold() { clearTimeout(holdTimer); clearInterval(holdInterval); holdTimer = holdInterval = 0; }
+document.querySelectorAll('.dpad [data-dir]').forEach((b) => {
+  b.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    stopHold();
+    tryMove(b.dataset.dir);
+    holdTimer = setTimeout(() => { holdInterval = setInterval(() => tryMove(b.dataset.dir), 130); }, 300);
+  });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, stopHold);
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+});
+window.addEventListener('blur', stopHold);
 $('undo').addEventListener('click', undo);
 $('restart').addEventListener('click', () => loadLevel(level.index));
 $('levels-btn').addEventListener('click', openLevels);
 $('levels-close').addEventListener('click', () => { $('levels').hidden = true; });
 $('win-again').addEventListener('click', () => loadLevel(level.index));
 $('win-next').addEventListener('click', () => loadLevel(level.index + 1));
-window.addEventListener('resize', () => level && resize());
+// Observe the stage itself: covers rotation, iOS toolbar show/hide and split-screen resizes.
+new ResizeObserver(() => level && resize()).observe($('stage'));
 
 loadLevel(save.current);
