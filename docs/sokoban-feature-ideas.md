@@ -1,0 +1,54 @@
+# Sokoban: ideas for new features
+
+Collected on 2026-12-06. Nothing here is implemented or decided; it is a list to pick from.
+
+The ideas are grouped by what they cost the level pipeline. The game state is `{p, bp, bc, fl}` (player, box
+positions, box colours, filled holes; see `games/sokoban/engine.js`), and the solver, the classifier, the generator and
+the stuck detection all pay for every bit that is added to it (`games/sokoban/fast.js`).
+
+A new tile type touches: `engine.js` (rules), `fast.js` (search core, dead-position pruning), `generator.js` (placing
+the tile), `endless-gen.js` (feature list), `strings.js` (names, tutorial text), the renderer in `sokoban.js`, the
+`STRIP` table in `tools/lab.mjs`, and a new chapter of hand-built levels in `tools/levels/`.
+
+## No new state (static tiles)
+
+These leave the state key unchanged, so the solver's state space barely grows.
+
+- **Conveyor belts**: anything that ends a move on one is carried along until it leaves the belt. It is "ice with a
+  fixed direction" and sits naturally beside arrows, which restrict where conveyors transport.
+- **Deflectors**: a diagonal bumper that turns a sliding box or player 90°. It only matters on ice, but it turns ice
+  from straight shots into routing puzzles.
+- **Fences (player-only tiles)**: the player can cross, boxes cannot. This is the cheapest way to build "the box has to
+  go the long way round" puzzles.
+- **Sticky targets**: a box pushed onto one locks in place. It punishes filling targets in the wrong order and actually
+  shrinks the search space.
+- **Box teleporters**: a teleporter pair that moves boxes instead of the player.
+
+## Derived state (computed like doors are now)
+
+- **Inverted doors**: closed while the plate is pressed. A box that starts on the plate has to be moved off, which
+  pairs well with the "who stays behind" puzzles.
+- **AND doors**: open only when all plates of that letter are held, where today any one plate is enough.
+- **Laser beams**: an emitter fires along a row or column; the beam blocks the player, and boxes block the beam. It is
+  the opposite of a plate: you park a box to make a path safe.
+
+## Small new state
+
+- **Paint tiles**: a box pushed onto one takes that colour. It reuses `bc`, so the engine change is tiny, and it makes
+  colour a resource you manage instead of a fixed label.
+- **Crumbling floor**: walkable once, then it becomes a hole (which a box can refill). It makes the player's own path
+  the puzzle and combines well with holes.
+- **Latching switches**: stepping on one flips a door permanently, one bit each. It contrasts nicely with plates, which
+  only hold while occupied.
+- **Keys and locks**: pick up a key, open a lock for good. Players already understand it, so it needs almost no
+  teaching.
+- **Limited pulls**: a pickup that grants one pull. A single pull can undo a deadlock, so levels can be built around
+  where to spend it.
+- **Exit tile**: after the last box, the player must still reach an exit. It adds no state, but it changes the win
+  check and makes "don't wall yourself in" part of every level.
+
+## Expensive
+
+- **A second character you switch to**: it makes door-holding literal, but it multiplies the state space by the number
+  of floor cells. The original note said to wait for the faster solver; that solver (`fast.js`) exists now, but it
+  merges positions by the area the player can reach, which a second character would complicate.
