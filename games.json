@@ -1,0 +1,9 @@
+[
+  {
+    "id": "sokoban",
+    "title": "Sokoban",
+    "description": "Push every box onto a target. Don't get stuck!",
+    "path": "games/sokoban/",
+    "icon": "📦"
+  }
+]

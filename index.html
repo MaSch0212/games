@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Games</title>
+  <link rel="stylesheet" href="shared/style.css">
+  <style>
+    main { max-width: 960px; margin: 0 auto; padding: 2rem 1rem; }
+    h1 { margin: 0 0 0.25rem; }
+    .sub { color: var(--muted); margin: 0 0 2rem; }
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+    .card {
+      display: block;
+      background: var(--panel);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      color: var(--text);
+      border: 1px solid transparent;
+      transition: transform 0.12s, background 0.12s, border-color 0.12s;
+    }
+    .card:hover, .card:focus-visible {
+      background: var(--panel-hover);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      text-decoration: none;
+    }
+    .card .icon { font-size: 2.5rem; }
+    .card h2 { margin: 0.5rem 0 0.25rem; font-size: 1.2rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    #error { color: #ff7b7b; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>🎮 Games</h1>
+    <p class="sub">Pick a game to play.</p>
+    <div id="grid"></div>
+    <p id="error" hidden></p>
+  </main>
+  <script type="module">
+    const grid = document.getElementById('grid');
+    const error = document.getElementById('error');
+    try {
+      const res = await fetch('games.json');
+      if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+      for (const g of await res.json()) {
+        const a = document.createElement('a');
+        a.className = 'card';
+        a.href = g.path;
+        const icon = document.createElement('div');
+        icon.className = 'icon';
+        icon.textContent = g.icon || '🎲';
+        const h = document.createElement('h2');
+        h.textContent = g.title;
+        const p = document.createElement('p');
+        p.textContent = g.description || '';
+        a.append(icon, h, p);
+        grid.append(a);
+      }
+    } catch (e) {
+      error.hidden = false;
+      error.textContent = 'Could not load games.json (' + e.message + '). Serve this folder over HTTP instead of opening the file directly.';
+    }
+  </script>
+</body>
+</html>
