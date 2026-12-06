@@ -124,3 +124,9 @@ button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-
 .chip[hidden] { display: none; }
 .controls { flex-wrap: wrap; justify-content: center; max-width: 100%; }
 @media (max-width: 440px) { .controls .lbl { display: none; } .controls button { padding-inline: 0.7rem; } }
+
+/* ---- flawless badge: solved with 3 stars and no undo ---- */
+.stars.flawless { padding: 0.1em 0.45em; border-radius: 999px; box-shadow: 0 0 0 1.5px #ffc13d, 0 0 10px rgba(255, 193, 61, 0.45); }
+.stars.big.flawless { padding: 0.12em 0.4em; }
+.level-grid button.flawless { border-color: #ffc13d; box-shadow: 0 0 6px rgba(255, 193, 61, 0.45); }
+.level-grid .stars.flawless { box-shadow: none; padding: 0; }

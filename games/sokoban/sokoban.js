@@ -15,9 +15,9 @@ const ID_COL = ['#ffb547', '#38d0e0', '#ff7eb6'];
 function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY));
-    if (s && typeof s === 'object') return { current: s.current || null, best: s.best || {}, seen: Array.isArray(s.seen) ? s.seen : [] };
+    if (s && typeof s === 'object') return { current: s.current || null, best: s.best || {}, flawless: s.flawless || {}, seen: Array.isArray(s.seen) ? s.seen : [] };
   } catch { /* ignore */ }
-  return { current: null, best: {}, seen: [] };
+  return { current: null, best: {}, flawless: {}, seen: [] };
 }
 const save = loadSave();
 function persist() {
@@ -44,6 +44,7 @@ const starsOf = (def) => (save.best[def.id] == null ? 0 : starsFor(save.best[def
 // ---------- game state ----------
 let LEVELS = [];
 let index = 0, def, L, S, history, moves, won, tile, inside;
+let usedUndo = false; // set when undo is used in this attempt; restart or a new level clears it
 
 // ---------- animation state ----------
 const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -84,6 +85,7 @@ function loadLevel(i) {
   inside = computeInside();
   history = [];
   moves = 0;
+  usedUndo = false;
   won = false;
   anim = pop = null;
   particles = [];
@@ -178,7 +180,7 @@ function verdictOf(st) {
 // Undo back to the most recent state that can still be solved.
 function undoToSafe() {
   if (won) return;
-  while (history.length && verdictOf(S) === 'stuck') { S = history.pop(); moves--; }
+  while (history.length && verdictOf(S) === 'stuck') { S = history.pop(); moves--; usedUndo = true; }
   anim = null;
   updateHUD();
   checkStuck();
@@ -216,6 +218,7 @@ function startAnim(ev) {
 
 function undo() {
   if (won || !history.length) return;
+  usedUndo = true;
   S = history.pop();
   moves--;
   anim = null;
@@ -230,11 +233,15 @@ function win() {
   const isBest = prev == null || moves < prev;
   if (isBest) { save.best[def.id] = moves; persist(); }
   const stars = starsFor(moves, def.par);
+  const flawless = !usedUndo && stars === 3;
+  if (flawless && !save.flawless[def.id]) { save.flawless[def.id] = true; persist(); }
   $('win-stars').innerHTML = starsHTML(stars);
+  $('win-stars').classList.toggle('flawless', flawless);
   const lim = starLimits(def.par);
   let text = `${moves} moves (par ${def.par}).`;
   if (stars < 3) text += ` 3 stars need ${lim.three} or fewer.`;
-  else if (moves === def.par) text += ' A perfect solution!';
+  else if (flawless) text = `Flawless! ${text} No undo needed.`;
+  else if (!save.flawless[def.id]) text += ' Solve it without undo for the flawless badge.';
   if (isBest && prev != null) text += ' New best!';
   $('win-text').textContent = text;
   const last = index >= LEVELS.length - 1;
@@ -277,6 +284,7 @@ function updateHUD() {
   const b = save.best[def.id];
   $('best').textContent = b == null ? '–' : b;
   $('best-stars').innerHTML = b == null ? '' : starsHTML(starsOf(def));
+  $('best-stars').classList.toggle('flawless', !!save.flawless[def.id]);
   const chip = $('diff');
   chip.dataset.tier = def.tier;
   chip.innerHTML = `${def.label} <span class="pips">${[1, 2, 3, 4, 5].map((i) => `<i class="pip${i <= def.tier ? ' on' : ''}"></i>`).join('')}</span>`;
@@ -696,6 +704,7 @@ function openLevels() {
         const n = starsOf(lv);
         b.innerHTML = `<span>${i + 1}</span><span class="stars">${starsHTML(n)}</span>`;
         if (n) b.classList.add('done');
+        if (save.flawless[lv.id]) { b.classList.add('flawless'); b.title = 'Flawless'; }
         b.addEventListener('click', () => { $('levels').hidden = true; loadLevel(i); });
       }
       if (i === index) { b.classList.add('current'); currentBtn = b; }
