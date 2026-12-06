@@ -22,8 +22,11 @@ html, body {
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
+.i { width: 1.1em; height: 1.1em; vertical-align: -0.2em; flex: none; }
+
 button {
   font: inherit;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
   color: var(--text);
   background: var(--panel);
   border: 1px solid #2d3448;

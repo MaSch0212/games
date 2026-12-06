@@ -32,7 +32,7 @@ paths, so it also works from a sub-folder like `https://nas.local/games/`.
 1. Create `games/<name>/` with an `index.html` (link back with `<a href="../../">`).
 2. Add an entry to `games.json`:
    ```json
-   { "id": "name", "title": "Name", "description": "One line.", "path": "games/name/", "icon": "🎲" }
+   { "id": "name", "title": "Name", "description": "One line.", "path": "games/name/", "icon": "gamepad-2" }
    ```
 
 ## Sokoban levels
@@ -44,3 +44,8 @@ After editing, check that every level is solvable:
 ```powershell
 node tools/solve.mjs
 ```
+
+## Icons
+
+Icons come from [Lucide](https://lucide.dev) (ISC license, see `shared/icons-LICENSE.txt`) and are bundled in the sprite `shared/icons.svg`, so nothing is loaded from the internet.
+Use one with `<svg class="i"><use href="../../shared/icons.svg#undo-2"/></svg>`. To add an icon, copy its `<symbol>` contents from the Lucide SVG into the sprite with the same attributes as the existing entries. The `icon` field in `games.json` is a sprite id.

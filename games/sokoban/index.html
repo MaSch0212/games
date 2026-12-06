@@ -14,9 +14,9 @@
 </head>
 <body>
   <header>
-    <a href="../../" class="back">← Games</a>
+    <a href="../../" class="back"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#arrow-left"/></svg> Games</a>
     <h1>Sokoban</h1>
-    <button id="levels-btn" type="button">Levels</button>
+    <button id="levels-btn" type="button"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#layout-grid"/></svg> Levels</button>
   </header>
 
   <div class="stats">
@@ -29,22 +29,22 @@
   <div id="stage"><canvas id="board"></canvas></div>
 
   <div class="controls">
-    <button id="undo" type="button">↶ Undo</button>
-    <button id="restart" type="button">⟲ Restart</button>
+    <button id="undo" type="button"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#undo-2"/></svg> Undo</button>
+    <button id="restart" type="button"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#rotate-ccw"/></svg> Restart</button>
   </div>
 
   <div class="dpad" aria-label="Touch controls">
-    <button data-dir="up" type="button" aria-label="Up">▲</button>
-    <button data-dir="left" type="button" aria-label="Left">◀</button>
-    <button data-dir="down" type="button" aria-label="Down">▼</button>
-    <button data-dir="right" type="button" aria-label="Right">▶</button>
+    <button data-dir="up" type="button" aria-label="Up"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#chevron-up"/></svg></button>
+    <button data-dir="left" type="button" aria-label="Left"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#chevron-left"/></svg></button>
+    <button data-dir="down" type="button" aria-label="Down"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#chevron-down"/></svg></button>
+    <button data-dir="right" type="button" aria-label="Right"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#chevron-right"/></svg></button>
   </div>
 
   <p class="hint">Arrow keys / WASD to move · Z or Backspace to undo · R to restart · swipe on touch</p>
 
   <div id="win" class="overlay" hidden>
     <div class="dialog">
-      <h2>Level complete! 🎉</h2>
+      <h2>Level complete! <svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#party-popper"/></svg></h2>
       <p id="win-text"></p>
       <div class="row">
         <button id="win-again" type="button">Replay</button>

@@ -48,7 +48,7 @@
 </head>
 <body>
   <main>
-    <h1>🎮 Games</h1>
+    <h1><svg class="i" aria-hidden="true"><use href="shared/icons.svg#gamepad-2"/></svg> Games</h1>
     <p class="sub">Pick a game to play.</p>
     <div id="grid"></div>
     <p id="error" hidden></p>
@@ -66,7 +66,7 @@
         a.href = g.path;
         const icon = document.createElement('div');
         icon.className = 'icon';
-        icon.textContent = g.icon || '🎲';
+        icon.innerHTML = '<svg class="i" aria-hidden="true"><use href="shared/icons.svg#' + (g.icon || 'gamepad-2') + '"/></svg>';
         const h = document.createElement('h2');
         h.textContent = g.title;
         const p = document.createElement('p');
