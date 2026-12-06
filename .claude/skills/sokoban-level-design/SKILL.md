@@ -60,6 +60,22 @@ solution: luuulldRDrddlluRRuluurDurrdLLDlUruLddddrUUUluRRdldddrruLdlUUU
   detour. Door and ice-stopper levels are rated lower than they play. Do not pad them with walking to hit the label;
   add a real extra decision (a second keeper, an order constraint) or accept a lower label if the spec allows.
 
+## Which workflow to use
+
+Default to **B (improve a generated level)**. In a blind test (6 constraints, Opus designer, Opus rater) B averaged
+6.5/10 and A 5.8/10; B won 5 of 6 constraints, each by one point. B's levels were denser with a clearer idea, and B
+needed fewer checks (about 25 against about 35). The sample is small, so treat it as a lean, not proof.
+
+- **Use B first:** generate 2-4 seeds per constraint, pick by solution, then strip and tighten (below). Most of the
+  generated level should survive: the gain comes from choosing the right candidate and cutting unused cells.
+- **Use A when B finds nothing:** no candidate has a surprising moment, or the constraint combines mechanics the
+  generator rarely interlocks, or you want a specific teaching level. A is also the way to get a level you could not
+  get otherwise, but expect many unsolvable or too-easy drafts (levels with a shaft-and-lane idea needed about a
+  dozen) and levels that land on the lower edge of their label.
+- **Large boards are the weak spot for both:** the best large level scored 5-6. Keep them as small as the idea
+  allows and check the solution for long straight runs.
+- Either way, a separate review of the final levels pays off: neither approach reached 8/10 in the test.
+
 ## Workflow A: design from scratch around an idea
 
 1. **Write the idea first**, as one sentence about what the player must work out ("the box at home must leave
@@ -101,10 +117,20 @@ walking. Use them as a quarry, not as finished work.
 5. **Tighten the room** until the idea is the only way: close side routes that bypass it, remove alternative
    parking spots so the right one must be found, cut empty rows/columns. Re-check after each cut; a cut that makes
    it unsolvable shows a cell the idea needs.
-6. **Move boxes/targets** so the idea becomes discoverable and necessary: put the target where the box cannot
-   go straight, start the "obvious" box where pushing it first locks the level, put a keeper box near its plate.
+6. **Move boxes/targets only lightly, and only after the cuts.** Moving them to sharpen an idea usually made the
+   level unsolvable or changed its label in the test, so make one small move at a time and re-check. Good moves:
+   put the target where the box cannot go straight, start the "obvious" box where pushing it first locks the level,
+   put a keeper box near its plate. If a move breaks it, undo it and pick another candidate instead.
 7. Re-check, tune to the wanted label, rewrite the idea from the final solution, run the checklist. The result
    should look designed: if someone could not tell why each wall is there, keep going.
+
+### Strip scan (both workflows)
+
+Wall off every floor cell one at a time, run `check`, and keep every cut that leaves the solution and the label
+unchanged: those cells were decoration (the from-scratch agent found two decorative holes and a lot of floor this
+way). A cut that makes the level unsolvable marks a cell the idea needs. A cut that changes the solution but keeps
+a good idea is a design choice, not a free cut. Watch the label after cutting: removing slack raises the score, and
+a level can be pushed from Hard to Expert, or just across a threshold by a cut.
 
 ## Design principles (from a scored comparison of 30 AI levels)
 
@@ -151,6 +177,12 @@ What separated them:
 - **Every special tile earns its place.** One teleporter pair with a clear job beats three.
 - **Same rooms, different job.** Levels in a chapter must look and play differently.
 - **Original:** no copies or variations of published Sokoban levels.
+- **Not on the edge of the label.** A level rated 42 is Expert and one rated 41 is Hard; 28 is nearly Medium. Levels
+  that only just make their label were rated lower in review. Aim for the middle of the band, and check the board
+  still plays at that difficulty and is not only above a number.
+- **Short can be a flaw.** A Hard level solved in 19 moves felt thin even though it was rated correctly.
+- **Walking repeated.** A level where the player walks through the same teleporter or corridor twice scores lower:
+  find a way to use the second pass for something else.
 
 Before/after (Sonnet's level 1, Medium): the bottom-left floor is never used.
 
@@ -225,7 +257,9 @@ First levels of a chapter teach the tile in a few moves: one rule at a time, no 
 - [ ] No `NOT USED` or `DOES NOT MATTER`; every required mechanic is used and is the point, not a detour.
 - [ ] Within the size limit (14 x 12, or the spec's limit; 10 x 9 is typical). Outside the room is `#`.
 - [ ] No empty areas: every floor cell is on the solution or holds a tempting wrong move. No unused tiles or boxes.
-- [ ] No long walking stretches or long straight push runs in the solution.
+- [ ] No long walking stretches or long straight push runs in the solution, and no walk repeated twice.
+- [ ] The rating is not on the very edge of its label (e.g. 42 for Expert, 27 for Hard).
+- [ ] Strip scan done: no cut leaves the solution unchanged.
 - [ ] The `idea` was written after reading the real `--solution` and describes what the solution actually does.
 - [ ] Differs from the other levels in its chapter; not a copy of a published level.
 - [ ] For chapter files: right count and `want` order per DESIGN.md, then the three AGENTS.md commands pass.
