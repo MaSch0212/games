@@ -35,15 +35,43 @@ paths, so it also works from a sub-folder like `https://nas.local/games/`.
    { "id": "name", "title": "Name", "description": "One line.", "path": "games/name/", "icon": "gamepad-2" }
    ```
 
-## Sokoban levels
+## Sokoban
 
-Levels live in `games/sokoban/levels.js` as text rows
-(`#` wall, `@` player, `$` box, `.` target, `*` box on target, `+` player on target).
-After editing, check that every level is solvable:
+Besides pushing boxes onto targets, levels can use special tiles:
+
+| Tile | Behaviour |
+|------|-----------|
+| Coloured boxes and targets | A box only counts on a target of its own colour |
+| Holes | Push a box in to fill it. You can't cross an open hole |
+| Ice | You and pushed boxes slide until something blocks the way |
+| One-way arrows | Can only be entered and left in the arrow's direction |
+| Plates and doors | A door is open while a box or you stand on the plate of the same colour |
+| Teleporters | Ending a move on one sends you to its twin |
+
+Stars: 3 for finishing within about 20% of the optimal number of moves, 2 within about 60%, otherwise 1.
+Every level shows a difficulty (Easy to Master) computed by the classifier.
+
+### Level pipeline
+
+The rules live in `games/sokoban/engine.js` and are used by the game *and* the tools, so the solver and the game can never disagree.
+
+| Tool | What it does |
+|------|--------------|
+| `tools/generator.mjs` | Carves a random room, scrambles it backwards from the solved state, and adds special tiles |
+| `tools/solver.mjs` | Verifier: breadth-first search for the shortest solution (the "par") |
+| `tools/classify.mjs` | Classifier: score 0-100 from search effort, pushes, boxes and mechanics used, then a label |
+| `tools/generate.mjs` | Runs generator + verifier, keeps only solvable levels whose special tiles are really needed |
+| `tools/build-levels.mjs` | Merges hand-made and generated levels into `games/sokoban/levels.json`, sorted by difficulty |
+| `tools/verify.mjs` | Re-checks every level in `levels.json` |
 
 ```powershell
-node tools/solve.mjs
+node tools/generate.mjs --seed 9 --count 200   # writes tools/out/gen-9.json (run several seeds in parallel)
+node tools/build-levels.mjs --cap 450          # rebuilds games/sokoban/levels.json
+node tools/verify.mjs                          # sanity check
 ```
+
+Hand-made levels live in `tools/handmade.mjs` (text format described at the top of `engine.js`).
+Difficulty thresholds are in `tools/classify.mjs`; after changing them, rerun `build-levels` (no regeneration needed).
 
 ## Icons
 

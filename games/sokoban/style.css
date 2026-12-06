@@ -70,3 +70,44 @@ button.primary:hover:not(:disabled) { background: #ffc468; }
 #level-grid button { padding: 0.6rem 0; position: relative; }
 #level-grid button.solved { border-color: var(--ok); color: var(--ok); }
 #level-grid button.current { outline: 2px solid var(--accent); }
+
+/* ---- difficulty chip, stars, level list ---- */
+.meta { display: flex; gap: 0.9rem; align-items: center; color: var(--muted); font-size: 0.9rem; min-height: 1.6rem; }
+.chip { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--panel); border: 1px solid #2d3448; color: var(--text); font-size: 0.85rem; }
+.chip .pips { display: inline-flex; gap: 3px; }
+.chip .pip { width: 7px; height: 7px; border-radius: 50%; background: #3a4156; }
+.chip .pip.on { background: var(--tier, var(--accent)); }
+.chip[data-tier="1"] { --tier: #5ed39a; } .chip[data-tier="2"] { --tier: #7ec8ff; }
+.chip[data-tier="3"] { --tier: #ffb547; } .chip[data-tier="4"] { --tier: #ff7b7b; } .chip[data-tier="5"] { --tier: #c58bff; }
+#goal .star { width: 1.1em; height: 1.1em; vertical-align: -0.2em; }
+
+.star { width: 1em; height: 1em; color: #3a4156; fill: none; }
+.star.on { color: #ffc13d; fill: #ffc13d; }
+.stars { display: inline-flex; gap: 2px; vertical-align: -0.15em; }
+.stars.small { font-size: 0.95rem; }
+.stars.big { font-size: 3rem; gap: 6px; margin: 0.25rem 0 0.5rem; }
+.stars.big .star.on { animation: star-in 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) backwards; animation-delay: calc(var(--n) * 0.18s + 0.1s); filter: drop-shadow(0 0 8px rgba(255, 193, 61, 0.6)); }
+@keyframes star-in { from { transform: scale(0) rotate(-90deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .stars.big .star.on { animation: none; } }
+
+.dialog.wide { max-width: 560px; text-align: left; display: flex; flex-direction: column; }
+.dialog.wide h2 { text-align: center; }
+#level-list { overflow-y: auto; flex: 1; min-height: 0; padding-right: 0.25rem; }
+#level-list h3 { margin: 1rem 0 0.5rem; font-size: 0.95rem; color: var(--muted); display: flex; justify-content: space-between; }
+#level-list h3:first-child { margin-top: 0; }
+.level-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 0.4rem; }
+.level-grid button { padding: 0.35rem 0 0.25rem; flex-direction: column; gap: 0.1rem; line-height: 1.1; }
+.level-grid button.current { outline: 2px solid var(--accent); }
+.level-grid .stars { font-size: 0.6rem; gap: 1px; }
+.level-grid button.done { border-color: #2f6b52; }
+
+/* ---- tutorial ---- */
+#tut-body { overflow-y: auto; min-height: 0; }
+.tut { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; text-align: center; padding: 0.5rem 0 1rem; }
+.tut + .tut { border-top: 1px solid #2d3448; padding-top: 1rem; }
+.tut h3 { margin: 0; font-size: 1.15rem; color: var(--accent); }
+.tut p { margin: 0; color: var(--text); line-height: 1.45; max-width: 36ch; }
+.tut canvas { border-radius: 8px; background: #1a1e2b; }
+.tut .new { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: #1a1300; background: var(--accent); border-radius: 999px; padding: 0.1rem 0.55rem; }
+.level-grid button:disabled { opacity: 0.35; }
+.level-grid button .i { width: 1em; height: 1em; }

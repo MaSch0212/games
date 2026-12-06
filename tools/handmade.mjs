@@ -1,5 +1,5 @@
-// Legend: # wall, @ player, + player on target, $ box, * box on target, . target, space floor
-export const LEVELS = [
+// Hand-made classic levels (plain boxes and targets). See games/sokoban/engine.js for the text format.
+export const HANDMADE = [
   [
     "######",
     "#    #",

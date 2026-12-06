@@ -1,0 +1,192 @@
+// Sokoban rules engine. Pure functions, no DOM: shared by the game UI and the Node tools
+// (solver, generator, classifier), so a level is solvable in the tools exactly when it is in the game.
+//
+// Level text format (one string per row):
+//   #  wall            (space) floor          @  player start       +  player on plain target
+//   $  box             A B C   coloured box 1-3
+//   .  target          a b c   coloured target 1-3        *  plain box on plain target
+//   O  hole            ~  ice
+//   ^ v < >  one-way arrow
+//   x y z    pressure plate     X Y Z  door that is open only while the matching plate is occupied
+//   1 2 3    teleporter (each digit appears exactly twice)
+//
+// Rules
+//   - A box only counts on a target of its own colour. Extra boxes may exist (they fill holes).
+//   - A box pushed into a hole fills it (box and hole disappear, the cell becomes floor). The player cannot cross an open hole.
+//   - Ice: a player or pushed box keeps sliding in its direction while it stands on ice. Sliding stops before obstacles.
+//   - Arrows can only be entered, and only be left, in the arrow's direction (players and boxes).
+//   - A door is passable while a box or the player stands on a plate with the same letter. Evaluated before each move.
+//   - Teleporter: the player ending a move on one is moved to its twin (unless a box sits on the twin).
+
+export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+export const DIR_LIST = ['up', 'down', 'left', 'right'];
+export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7 };
+
+const ARROW_CH = { '^': 0, v: 1, '<': 2, '>': 3 };
+const BOX_CH = { $: 0, A: 1, B: 2, C: 3 };
+const TARGET_CH = { '.': 0, a: 1, b: 2, c: 3 };
+const PLATE_CH = { x: 0, y: 1, z: 2 };
+const DOOR_CH = { X: 0, Y: 1, Z: 2 };
+
+export function parseLevel(rows) {
+  const h = rows.length;
+  const w = Math.max(...rows.map((r) => r.length));
+  const n = w * h;
+  const L = {
+    w, h, n,
+    kind: new Uint8Array(n).fill(K.WALL),
+    aux: new Uint8Array(n),          // arrow direction index / door id / plate id / teleporter id
+    target: new Uint8Array(n),       // 0 = none, else colour + 1
+    targets: [],
+    plates: [[], [], []],
+    twin: new Int16Array(n).fill(-1),
+    start: { p: -1, bp: [], bc: [], fl: [] },
+    errors: [],
+    mech: [],
+  };
+  const tele = {};
+  const has = new Set();
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const c = x < rows[y].length ? rows[y][x] : '#';
+      const i = y * w + x;
+      if (c === '#') continue;
+      L.kind[i] = K.FLOOR;
+      if (c === ' ') continue;
+      if (c === '@' || c === '+') L.start.p = i;
+      if (c === '+') L.target[i] = 1;
+      if (c in BOX_CH) { L.start.bp.push(i); L.start.bc.push(BOX_CH[c]); if (BOX_CH[c]) has.add('color'); }
+      else if (c === '*') { L.start.bp.push(i); L.start.bc.push(0); L.target[i] = 1; }
+      else if (c in TARGET_CH) { L.target[i] = TARGET_CH[c] + 1; if (TARGET_CH[c]) has.add('color'); }
+      else if (c === 'O') { L.kind[i] = K.HOLE; has.add('hole'); }
+      else if (c === '~') { L.kind[i] = K.ICE; has.add('ice'); }
+      else if (c in ARROW_CH) { L.kind[i] = K.ARROW; L.aux[i] = ARROW_CH[c]; has.add('arrow'); }
+      else if (c in PLATE_CH) { L.kind[i] = K.PLATE; L.aux[i] = PLATE_CH[c]; L.plates[PLATE_CH[c]].push(i); has.add('door'); }
+      else if (c in DOOR_CH) { L.kind[i] = K.DOOR; L.aux[i] = DOOR_CH[c]; has.add('door'); }
+      else if (c >= '1' && c <= '3') { L.kind[i] = K.TELE; L.aux[i] = +c; (tele[c] ||= []).push(i); has.add('tele'); }
+      else if (!'@+*'.includes(c)) L.errors.push(`unknown tile '${c}' at ${x},${y}`);
+    }
+  }
+  for (let i = 0; i < n; i++) if (L.target[i]) L.targets.push({ pos: i, col: L.target[i] - 1 });
+  for (const [id, cells] of Object.entries(tele)) {
+    if (cells.length !== 2) L.errors.push(`teleporter ${id} needs exactly 2 tiles`);
+    else { L.twin[cells[0]] = cells[1]; L.twin[cells[1]] = cells[0]; }
+  }
+  if (L.start.p < 0) L.errors.push('no player');
+  if (!L.targets.length) L.errors.push('no targets');
+  for (let col = 0; col < 4; col++) {
+    const t = L.targets.filter((q) => q.col === col).length;
+    const b = L.start.bc.filter((q) => q === col).length;
+    if (t > b) L.errors.push(`colour ${col}: ${t} targets but ${b} boxes`);
+  }
+  L.mech = [...has];
+  return L;
+}
+
+export function pressedPlates(L, S) {
+  const r = [false, false, false];
+  for (let id = 0; id < 3; id++) {
+    for (const c of L.plates[id]) if (c === S.p || S.bp.includes(c)) { r[id] = true; break; }
+  }
+  return r;
+}
+
+function canEnter(L, S, pr, c, di, isBox) {
+  switch (L.kind[c]) {
+    case K.WALL: return false;
+    case K.HOLE: return isBox || S.fl.includes(c);
+    case K.DOOR: return pr[L.aux[c]];
+    case K.ARROW: return L.aux[c] === di;
+    default: return true;
+  }
+}
+
+// Returns null when the move is blocked, else { state, ev }.
+export function step(L, S, di) {
+  const [dx, dy] = DIRS[DIR_LIST[di]];
+  const { w, h, kind } = L;
+  const p = S.p;
+  if (kind[p] === K.ARROW && L.aux[p] !== di) return null;
+  const nx = (p % w) + dx, ny = ((p / w) | 0) + dy;
+  if (nx < 0 || ny < 0 || nx >= w || ny >= h) return null;
+  const n = ny * w + nx;
+  const pr = pressedPlates(L, S);
+  if (!canEnter(L, S, pr, n, di, false)) return null;
+
+  let bp = S.bp, bc = S.bc, fl = S.fl;
+  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, teleport: false };
+
+  const bi = bp.indexOf(n);
+  if (bi >= 0) {
+    let cx = nx, cy = ny, cur = n, consumed = false;
+    for (;;) {
+      cx += dx; cy += dy;
+      if (cx < 0 || cy < 0 || cx >= w || cy >= h) break;
+      const c = cy * w + cx;
+      if (!canEnter(L, S, pr, c, di, true) || bp.includes(c)) break;
+      cur = c;
+      if (kind[c] === K.HOLE && !S.fl.includes(c)) { consumed = true; break; }
+      if (kind[c] !== K.ICE) break;
+    }
+    if (cur === n) return null;
+    const color = bc[bi];
+    bp = bp.slice(); bc = bc.slice();
+    ev.box = { from: n, to: cur, color, consumed };
+    ev.push = true;
+    if (consumed) {
+      fl = [...fl, cur].sort((a, b) => a - b);
+      bp.splice(bi, 1); bc.splice(bi, 1);
+      ev.fill = true;
+    } else bp[bi] = cur;
+    if ((dx !== 0 ? Math.abs(cur - n) : Math.abs(cur - n) / w) > 1) ev.slide = true;
+    if (kind[cur] === K.DOOR || kind[n] === K.DOOR) ev.door = true;
+  }
+
+  let pos = n;
+  if (kind[n] === K.ARROW) ev.arrow = true;
+  if (kind[n] === K.DOOR) ev.door = true;
+  if (kind[n] === K.ICE) {
+    for (;;) {
+      const cx = (pos % w) + dx, cy = ((pos / w) | 0) + dy;
+      if (cx < 0 || cy < 0 || cx >= w || cy >= h) break;
+      const c = cy * w + cx;
+      if (!canEnter(L, S, pr, c, di, false) || bp.includes(c)) break;
+      pos = c; ev.slide = true;
+      if (kind[c] === K.DOOR) ev.door = true;
+      if (kind[c] !== K.ICE) break;
+    }
+  }
+  ev.walkEnd = pos;
+  if (kind[pos] === K.TELE) {
+    const t = L.twin[pos];
+    if (t >= 0 && !bp.includes(t)) { pos = t; ev.teleport = true; }
+  }
+  ev.to = pos;
+  return { state: { p: pos, bp, bc, fl }, ev };
+}
+
+export function isWon(L, S) {
+  for (const t of L.targets) {
+    let ok = false;
+    for (let i = 0; i < S.bp.length; i++) if (S.bp[i] === t.pos && S.bc[i] === t.col) { ok = true; break; }
+    if (!ok) return false;
+  }
+  return true;
+}
+
+export function stateKey(S) {
+  const boxes = S.bp.map((q, i) => q * 4 + S.bc[i]).sort((a, b) => a - b).join(',');
+  return S.p + '|' + boxes + '|' + S.fl.join(',');
+}
+
+// Star rating from the number of moves versus the optimal ("par") number of moves.
+export function starLimits(par) {
+  return {
+    three: par + Math.max(1, Math.round(par * 0.2)),
+    two: par + Math.max(3, Math.round(par * 0.6)),
+  };
+}
+export function starsFor(moves, par) {
+  const l = starLimits(par);
+  return moves <= l.three ? 3 : moves <= l.two ? 2 : 1;
+}
