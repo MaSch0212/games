@@ -239,7 +239,7 @@ function win() {
   $('win-stars').innerHTML = starsHTML(stars);
   $('win-badge').hidden = !flawless;
   const lim = starLimits(def.par);
-  let text = `${moves} moves (par ${def.par}).`;
+  let text = `${moves} moves (best possible: ${def.par}).`;
   if (stars < 3) text += ` 3 stars need ${lim.three} or fewer.`;
   else if (flawless) text = `Flawless! ${text} No undo needed.`;
   else if (!save.flawless[def.id]) text += ' Solve it without undo for the flawless badge.';

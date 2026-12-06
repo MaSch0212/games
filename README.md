@@ -61,7 +61,7 @@ The rules live in `games/sokoban/engine.js` and are used by the game *and* the t
 | Tool | What it does |
 |------|--------------|
 | `tools/generator.mjs` | Carves a random room, scrambles it backwards from the solved state, and adds special tiles |
-| `tools/solver.mjs` | Verifier: breadth-first search for the shortest solution (the "par") |
+| `tools/solver.mjs` | Verifier: breadth-first search for the shortest solution (stored as `par` in the code, shown to players as "best possible") |
 | `tools/classify.mjs` | Classifier: score 0-100 from search effort, pushes, boxes and mechanics used, then a label |
 | `tools/generate.mjs` | Runs generator + verifier, keeps only solvable levels whose special tiles are really needed |
 | `tools/build-levels.mjs` | Merges hand-made and generated levels into `games/sokoban/levels.json`, sorted by difficulty |
