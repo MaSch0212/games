@@ -49,7 +49,7 @@ function renderLevels(levels) {
     cont.removeAttribute('href');
     cont.innerHTML = `<div class="c-main"><div class="c-kicker">${t('progress', { done: doneCount, total: levels.length })}</div><div class="c-title">${t('allDone')}</div><div class="muted">${t('allDoneText')}</div></div>`;
   } else {
-    cont.href = `play.html?l=${unlocked + 1}`;
+    cont.href = `play.html#l=${unlocked + 1}`;
     cont.dataset.tier = next.tier;
     cont.innerHTML = `
       <div class="c-main">
@@ -65,7 +65,7 @@ function renderLevels(levels) {
   const grid = $('level-list');
   grid.replaceChildren();
   levels.forEach((lv, i) => {
-    const b = levelButton(lv, i + 1, `play.html?l=${i + 1}`, i > unlocked);
+    const b = levelButton(lv, i + 1, `play.html#l=${i + 1}`, i > unlocked);
     if (i === unlocked) b.classList.add('current');
     grid.append(b);
   });
@@ -98,7 +98,7 @@ function loadMore() {
   if (!page.length) return;
   const list = $('endless-list');
   for (const lv of page) {
-    const b = levelButton(lv, lv.n, `play.html?e=${lv.id}`, false);
+    const b = levelButton(lv, lv.n, `play.html#e=${lv.id}`, false);
     b.insertAdjacentHTML('beforeend', `<span class="tier-dot" title="${tr('label.', lv.label)}"></span>`);
     list.append(b);
   }
@@ -114,7 +114,7 @@ function generateAndPlay() {
   let cancelled = false;
   $('gen-cancel').onclick = () => { cancelled = true; job.cancel(); $('gen').hidden = true; };
   job.promise.then((d) => {
-    if (d) location.href = `play.html?e=${d.id}`;
+    if (d) location.href = `play.html#e=${d.id}`;
     else { $('gen').hidden = true; if (!cancelled) alert(t('genFailed')); }
   });
 }

@@ -42,7 +42,7 @@ Clicking Sokoban opens the overview (`games/sokoban/index.html`) with two tabs:
 - **Levels**: the next level to play on top, below it all levels as one grid in play order. A level unlocks when every level before it is completed. Each level shows its difficulty (Easy to Master) when you play it.
 - **Endless**: randomly generated levels in your browser (a web worker, `endless-worker.js`), newest first, loaded lazily so the list can grow long, with all generated levels kept for replaying. "New level" prefers hard to master levels with the occasional easy or medium one. "Customize" sets size, difficulty and required features. Levels are stored in `localStorage` (the newest 1500 are kept); each one is solvable by construction and verified before you get it.
 
-The game itself is `play.html?l=<level number>` or `play.html?e=<endless id>`.
+The game itself is `play.html#l=<level number>` or `play.html#e=<endless id>` (after the `#`, so it survives servers that redirect `play.html` to `play`).
 
 Besides pushing boxes onto targets, levels can use special tiles:
 

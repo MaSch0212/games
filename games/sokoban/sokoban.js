@@ -51,7 +51,7 @@ function computeInside() {
 function loadLevel(i) {
   index = Math.max(0, Math.min(maxUnlocked(LEVELS), i));
   startLevel(LEVELS[index]);
-  window.history.replaceState(null, '', `?l=${index + 1}`);
+  window.history.replaceState(null, '', `${location.pathname}#l=${index + 1}`);
 }
 
 // Start (or restart) a level definition.
@@ -739,7 +739,7 @@ function nextLevel() {
   $('gen-cancel').onclick = () => { cancelled = true; job.cancel(); $('gen').hidden = true; };
   job.promise.then((d) => {
     $('gen').hidden = true;
-    if (d) { startLevel(d); window.history.replaceState(null, '', `?e=${d.id}`); }
+    if (d) { startLevel(d); window.history.replaceState(null, '', `${location.pathname}#e=${d.id}`); }
     else if (!cancelled) alert(t('genFailed'));
   });
 }
@@ -753,7 +753,10 @@ new ResizeObserver(resize).observe($('stage'));
 
 // ---------- start ----------
 applyI18n();
-const query = new URLSearchParams(location.search);
+// The level is named after the '#', not in a query: static servers with "clean URLs" (npx serve) redirect
+// play.html to play and drop the query on the way, but the browser keeps the part after the '#'.
+const query = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : location.search);
+window.addEventListener('hashchange', () => location.reload());
 try {
   if (query.has('e')) {
     mode = 'endless';
