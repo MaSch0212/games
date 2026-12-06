@@ -21,7 +21,19 @@ function persist() {
 }
 
 // ---------- game state ----------
-let level, walls, targets, boxes, player, history, moves, pushes, won, tile, offX, offY;
+let level, walls, targets, boxes, player, history, moves, pushes, won, tile;
+
+// ---------- animation state ----------
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MOVE_MS = REDUCED ? 0 : 110;
+let slide = null;      // { t0, pFrom, bFrom, bTo }  player (and pushed box) sliding between cells
+let pop = null;        // { t0, k }                  box landed on a target
+let introT0 = 0;       // level fade-in start
+let particles = [];    // win confetti
+let winTimer = 0;
+let raf = 0;
+const now = () => performance.now();
+const ease = (p) => 1 - Math.pow(1 - p, 3);
 
 function parse(rows) {
   const w = Math.max(...rows.map((r) => r.length));
@@ -73,6 +85,10 @@ function loadLevel(i) {
   moves = 0;
   pushes = 0;
   won = false;
+  slide = pop = null;
+  particles = [];
+  clearTimeout(winTimer);
+  introT0 = REDUCED ? 0 : now();
   $('win').hidden = true;
   updateStats();
   resize();
@@ -91,21 +107,28 @@ function tryMove(dirName) {
     pushed = { from: nk, to: bk };
   }
   history.push({ player, pushed });
+  startSlide(player, pushed);
   if (pushed) {
     boxes.delete(pushed.from);
     boxes.add(pushed.to);
     pushes++;
+    if (targets.has(pushed.to) && !targets.has(pushed.from)) pop = { t0: now(), k: pushed.to };
   }
   player = nk;
   moves++;
   updateStats();
-  draw();
+  kick();
   if ([...boxes].every((b) => targets.has(b))) win();
+}
+
+function startSlide(pFrom, pushed) {
+  slide = MOVE_MS ? { t0: now(), pFrom, bFrom: pushed?.from ?? null, bTo: pushed?.to ?? null } : null;
 }
 
 function undo() {
   if (won || !history.length) return;
   const h = history.pop();
+  startSlide(player, h.pushed && { from: h.pushed.to, to: h.pushed.from });
   if (h.pushed) {
     boxes.delete(h.pushed.to);
     boxes.add(h.pushed.from);
@@ -114,7 +137,20 @@ function undo() {
   player = h.player;
   moves--;
   updateStats();
-  draw();
+  kick();
+}
+
+function spawnConfetti() {
+  const colors = ['#ffb547', '#5ed39a', '#5aa9ff', '#ff7b9c', '#e8ebf3'];
+  const cx = canvas.clientWidth / 2, cy = canvas.clientHeight / 2;
+  for (let i = 0; i < 90; i++) {
+    const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * 380;
+    particles.push({
+      x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 150,
+      rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14,
+      size: 4 + Math.random() * 5, color: colors[i % colors.length], t0: now(), life: 1100 + Math.random() * 600,
+    });
+  }
 }
 
 function win() {
@@ -126,14 +162,27 @@ function win() {
   $('win-text').textContent =
     `${moves} moves, ${pushes} pushes.` + (isBest ? (prev == null ? '' : ' New best!') : ` Best: ${prev}.`);
   $('win-next').hidden = level.index >= LEVELS.length - 1;
-  $('win').hidden = false;
-  $(level.index >= LEVELS.length - 1 ? 'win-again' : 'win-next').focus();
+  if (!REDUCED) spawnConfetti();
+  kick();
+  winTimer = setTimeout(() => {
+    $('win').hidden = false;
+    $(level.index >= LEVELS.length - 1 ? 'win-again' : 'win-next').focus();
+  }, REDUCED ? 0 : 700);
+}
+
+function setStat(id, v) {
+  const el = $(id);
+  if (el.textContent === String(v)) return;
+  el.textContent = v;
+  el.classList.remove('bump');
+  void el.offsetWidth; // restart the CSS animation
+  el.classList.add('bump');
 }
 
 function updateStats() {
   $('level-num').textContent = `${level.index + 1} / ${LEVELS.length}`;
-  $('moves').textContent = moves;
-  $('pushes').textContent = pushes;
+  setStat('moves', moves);
+  setStat('pushes', pushes);
   const b = save.best[level.index];
   $('best').textContent = b == null ? '–' : b;
   $('undo').disabled = !history.length || won;
@@ -155,9 +204,36 @@ function resize() {
   draw();
 }
 
+function kick() {
+  if (!raf) raf = requestAnimationFrame(frame);
+}
+
+function frame() {
+  raf = 0;
+  const t = now();
+  if (slide && t - slide.t0 >= MOVE_MS) slide = null;
+  if (pop && t - pop.t0 >= 300) pop = null;
+  particles = particles.filter((p) => t - p.t0 < p.life);
+  draw();
+  if (slide || pop || particles.length || t - introT0 < 400) kick();
+}
+
+const cellX = (k) => (k % level.w) * tile;
+const cellY = (k) => ((k / level.w) | 0) * tile;
+
 function draw() {
   const t = tile;
+  const tNow = now();
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  const intro = Math.min(1, (tNow - introT0) / 400);
+  if (intro < 1) {
+    const e = ease(intro);
+    ctx.globalAlpha = e;
+    ctx.translate(canvas.clientWidth / 2, canvas.clientHeight / 2);
+    ctx.scale(0.92 + 0.08 * e, 0.92 + 0.08 * e);
+    ctx.translate(-canvas.clientWidth / 2, -canvas.clientHeight / 2);
+  }
   for (let y = 0; y < level.h; y++) {
     for (let x = 0; x < level.w; x++) {
       const k = y * level.w + x;
@@ -181,9 +257,21 @@ function draw() {
       }
     }
   }
+  const sp = slide ? ease(Math.min(1, (tNow - slide.t0) / MOVE_MS)) : 1;
   for (const k of boxes) {
-    const x = (k % level.w) * t, y = ((k / level.w) | 0) * t;
+    let x = cellX(k), y = cellY(k);
+    if (slide && k === slide.bTo) {
+      x = cellX(slide.bFrom) + (x - cellX(slide.bFrom)) * sp;
+      y = cellY(slide.bFrom) + (y - cellY(slide.bFrom)) * sp;
+    }
     const on = targets.has(k);
+    ctx.save();
+    if (pop && pop.k === k) {
+      const s = 1 + 0.25 * Math.sin(Math.PI * Math.min(1, (tNow - pop.t0) / 300));
+      ctx.translate(x + t / 2, y + t / 2);
+      ctx.scale(s, s);
+      ctx.translate(-(x + t / 2), -(y + t / 2));
+    }
     const m = t * 0.1;
     ctx.fillStyle = on ? '#3fae7c' : '#b9783a';
     ctx.fillRect(x + m, y + m, t - 2 * m, t - 2 * m);
@@ -196,8 +284,13 @@ function draw() {
     ctx.moveTo(x + t - m * 1.8, y + m * 1.8);
     ctx.lineTo(x + m * 1.8, y + t - m * 1.8);
     ctx.stroke();
+    ctx.restore();
   }
-  const px = (player % level.w) * t + t / 2, py = ((player / level.w) | 0) * t + t / 2;
+  let px = cellX(player) + t / 2, py = cellY(player) + t / 2;
+  if (slide) {
+    px = cellX(slide.pFrom) + t / 2 + (px - cellX(slide.pFrom) - t / 2) * sp;
+    py = cellY(slide.pFrom) + t / 2 + (py - cellY(slide.pFrom) - t / 2) * sp;
+  }
   ctx.fillStyle = '#5aa9ff';
   ctx.beginPath();
   ctx.arc(px, py, t * 0.33, 0, Math.PI * 2);
@@ -207,6 +300,17 @@ function draw() {
     ctx.beginPath();
     ctx.arc(px + ex * t * 0.11, py - t * 0.05, t * 0.045, 0, Math.PI * 2);
     ctx.fill();
+  }
+  ctx.restore();
+  for (const p of particles) {
+    const s = (tNow - p.t0) / 1000;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - (tNow - p.t0) / p.life);
+    ctx.translate(p.x + p.vx * s, p.y + p.vy * s + 500 * s * s);
+    ctx.rotate(p.rot + p.vr * s);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+    ctx.restore();
   }
 }
 
