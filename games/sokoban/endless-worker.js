@@ -1,0 +1,9 @@
+// Web worker: generates one endless-mode level without blocking the page.
+// In:  { params: { size, difficulty, feats }, budgetMs }    Out: { type: 'progress', tries } ... { type: 'done', level | null }
+import { generateLevel } from './endless-gen.js';
+
+onmessage = (e) => {
+  const { params, budgetMs } = e.data;
+  const level = generateLevel(params, { budgetMs, onProgress: (tries) => postMessage({ type: 'progress', tries }) });
+  postMessage({ type: 'done', level });
+};

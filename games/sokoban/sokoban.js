@@ -1,14 +1,8 @@
 import { search } from './solver.js';
-import { createI18n } from '../../shared/i18n.js';
-import { STRINGS } from './strings.js';
+import { $, t, tr, applyI18n, save, persist, isDone, starsOf, starsHTML, badgeHTML, ICON, pipsHTML, loadCampaign, maxUnlocked } from './common.js';
+import { findLevel, generateNew, getSettings } from './endless.js';
 import { parseLevel, step, isWon, stateKey, pressedPlates, starsFor, starLimits, K, DIR_LIST } from './engine.js';
 
-const STORE_KEY = 'games.sokoban.v2';
-const ICON = '../../shared/icons.svg';
-const $ = (id) => document.getElementById(id);
-const { t, apply: applyI18n } = createI18n(STRINGS);
-applyI18n();
-const tr = (prefix, name) => t(prefix + name) === prefix + name ? name : t(prefix + name); // translated name, or the name itself
 const canvas = $('board');
 let ctx = canvas.getContext('2d'); // reassigned briefly when drawing tutorial illustrations
 
@@ -16,39 +10,9 @@ let ctx = canvas.getContext('2d'); // reassigned briefly when drawing tutorial i
 const BOX = [['#b9783a', '#7d4c1d'], ['#d9505e', '#8f2633'], ['#3f8cf0', '#1f5aa8'], ['#9b6cf2', '#5f3bb0']];
 const ID_COL = ['#ffb547', '#38d0e0', '#ff7eb6'];
 
-// ---------- persistence ----------
-function loadSave() {
-  try {
-    const s = JSON.parse(localStorage.getItem(STORE_KEY));
-    if (s && typeof s === 'object') return { current: s.current || null, best: s.best || {}, flawless: s.flawless || {}, seen: Array.isArray(s.seen) ? s.seen : [] };
-  } catch { /* ignore */ }
-  return { current: null, best: {}, flawless: {}, seen: [] };
-}
-const save = loadSave();
-function persist() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(save)); } catch { /* storage unavailable */ }
-}
-
-// ---------- small helpers ----------
-function starsHTML(n, big = false) {
-  let h = '';
-  for (let i = 0; i < 3; i++) {
-    h += `<svg class="star${i < n ? ' on' : ''}" style="--n:${i}" aria-hidden="true"><use href="${ICON}#star"/></svg>`;
-  }
-  return h;
-}
-const badgeHTML = () => `<svg class="badge" role="img" aria-label="${t('flawless')}"><use href="${ICON}#badge-check"/></svg>`;
-const isDone = (lv) => save.best[lv.id] != null;
-// A level is playable once every level before it has been completed.
-function maxUnlocked() {
-  let i = 0;
-  while (i < LEVELS.length - 1 && isDone(LEVELS[i])) i++;
-  return i;
-}
-const starsOf = (def) => (save.best[def.id] == null ? 0 : starsFor(save.best[def.id], def.par));
-
 // ---------- game state ----------
 let LEVELS = [];
+let mode = 'campaign'; // 'campaign' (levels.json, played in order) or 'endless' (generated levels)
 let index = 0, def, L, S, history, moves, won, tile, inside;
 let usedUndo = false; // set when undo is used in this attempt; restart or a new level clears it
 
@@ -83,9 +47,16 @@ function computeInside() {
   return set;
 }
 
+// Campaign: open level number i (clamped to what is unlocked).
 function loadLevel(i) {
-  index = Math.max(0, Math.min(maxUnlocked(), i));
-  def = LEVELS[index];
+  index = Math.max(0, Math.min(maxUnlocked(LEVELS), i));
+  startLevel(LEVELS[index]);
+  window.history.replaceState(null, '', `?l=${index + 1}`);
+}
+
+// Start (or restart) a level definition.
+function startLevel(d) {
+  def = d;
   L = parseLevel(def.rows);
   S = L.start;
   inside = computeInside();
@@ -105,13 +76,13 @@ function loadLevel(i) {
   $('diff').hidden = $('goal').hidden = false;
   $('undo').classList.remove('alert');
   worker?.postMessage({ type: 'init', lvl: levelToken, rows: def.rows });
-  save.current = def.id;
-  persist();
   introT0 = REDUCED ? 0 : now();
   $('win').hidden = true;
   updateHUD();
   resize();
   kick();
+  $('win-next').textContent = t(mode === 'endless' ? 'newLevel' : 'nextLevel');
+  $('next-label').textContent = t(mode === 'endless' ? 'newLevel' : 'next');
   const fresh = ['basic', ...L.mech].filter((f) => !save.seen.includes(f));
   if (fresh.length) showTutorial(fresh);
 }
@@ -254,7 +225,7 @@ function win() {
   $('win-text').textContent = flawless ? t('win.textFlawless')
     : stars === 3 && !save.flawless[def.id] ? t('win.textBadge')
     : stars < 3 ? t('win.textStars', { n: lim.three }) : '';
-  const last = index >= LEVELS.length - 1;
+  const last = mode === 'campaign' && index >= LEVELS.length - 1;
   $('win-next').hidden = last;
   updateHUD();
   if (!REDUCED) spawnConfetti(stars);
@@ -302,7 +273,7 @@ function setStat(id, v) {
 }
 
 function updateHUD() {
-  $('level-num').textContent = `${index + 1} / ${LEVELS.length}`;
+  $('level-num').textContent = mode === 'endless' ? `#${def.n}` : `${index + 1} / ${LEVELS.length}`;
   setStat('moves', moves);
   const b = save.best[def.id];
   $('best').textContent = b == null ? '–' : b;
@@ -314,7 +285,7 @@ function updateHUD() {
   const lim = starLimits(def.par);
   $('goal').innerHTML = `<svg class="i star on" aria-hidden="true"><use href="${ICON}#star"/></svg> ${t('goal', { n: lim.three })}`;
   $('undo').disabled = !history.length || won;
-  $('next').disabled = !isDone(def) || index >= LEVELS.length - 1;
+  $('next').disabled = !isDone(def) || (mode === 'campaign' && index >= LEVELS.length - 1);
 }
 
 // ---------- rendering ----------
@@ -695,49 +666,6 @@ function closeTutorial() {
   $('tutorial').hidden = true;
 }
 
-// ---------- level select ----------
-function openLevels() {
-  const list = $('level-list');
-  list.replaceChildren();
-  const unlocked = maxUnlocked();
-  // consecutive levels with the same chapter name form one group
-  const groups = [];
-  LEVELS.forEach((lv, i) => {
-    const last = groups[groups.length - 1];
-    if (last && last.name === lv.chapter) last.idxs.push(i);
-    else groups.push({ name: lv.chapter, idxs: [i] });
-  });
-  let currentBtn = null;
-  for (const g of groups) {
-    const done = g.idxs.filter((i) => isDone(LEVELS[i])).length;
-    const h = document.createElement('h3');
-    h.innerHTML = `<span>${tr('chapter.', g.name)}</span><span>${done} / ${g.idxs.length}</span>`;
-    const grid = document.createElement('div');
-    grid.className = 'level-grid';
-    for (const i of g.idxs) {
-      const lv = LEVELS[i];
-      const b = document.createElement('button');
-      b.type = 'button';
-      if (i > unlocked) {
-        b.disabled = true;
-        b.setAttribute('aria-label', t('levelLocked', { n: i + 1 }));
-        b.innerHTML = `<span>${i + 1}</span><svg class="i" aria-hidden="true"><use href="${ICON}#lock"/></svg>`;
-      } else {
-        const n = starsOf(lv);
-        b.innerHTML = `<span>${i + 1}</span><span class="stars">${starsHTML(n)}</span>`;
-        if (n) b.classList.add('done');
-        if (save.flawless[lv.id]) { b.insertAdjacentHTML('beforeend', badgeHTML()); b.title = t('flawless'); }
-        b.addEventListener('click', () => { $('levels').hidden = true; loadLevel(i); });
-      }
-      if (i === index) { b.classList.add('current'); currentBtn = b; }
-      grid.append(b);
-    }
-    list.append(h, grid);
-  }
-  $('levels').hidden = false;
-  currentBtn?.scrollIntoView({ block: 'center' });
-}
-
 // ---------- input ----------
 const KEYS = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
@@ -746,16 +674,16 @@ const KEYS = {
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || !L) return;
   if (!$('tutorial').hidden) { if (e.key === 'Escape') closeTutorial(); return; } // Enter/Space activate the focused button
-  if (!$('levels').hidden) { if (e.key === 'Escape') $('levels').hidden = true; return; }
+  if (!$('gen').hidden) return;
   if (!$('win').hidden) {
     if (e.key === 'Enter' || e.key === ' ') return; // let focused button handle it
-    if (e.key === 'r' || e.key === 'R') loadLevel(index);
+    if (e.key === 'r' || e.key === 'R') startLevel(def);
     return;
   }
   const dir = KEYS[e.key];
   if (dir) { e.preventDefault(); tryMove(dir); }
   else if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { e.preventDefault(); undo(); }
-  else if (e.key === 'r' || e.key === 'R') loadLevel(index);
+  else if (e.key === 'r' || e.key === 'R') startLevel(def);
 });
 
 const dirOf = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
@@ -809,12 +737,23 @@ window.addEventListener('blur', stopHold);
 
 $('undo').addEventListener('click', undo);
 $('stuck-undo').addEventListener('click', undoToSafe);
-$('restart').addEventListener('click', () => loadLevel(index));
-$('levels-btn').addEventListener('click', openLevels);
-$('levels-close').addEventListener('click', () => { $('levels').hidden = true; });
-$('win-again').addEventListener('click', () => loadLevel(index));
-$('win-next').addEventListener('click', () => loadLevel(index + 1));
-$('next').addEventListener('click', () => { if (isDone(def)) loadLevel(index + 1); });
+$('restart').addEventListener('click', () => startLevel(def));
+$('win-again').addEventListener('click', () => startLevel(def));
+// Next level: the following campaign level, or a freshly generated endless one.
+function nextLevel() {
+  if (mode === 'campaign') { loadLevel(index + 1); return; }
+  $('gen').hidden = false;
+  const job = generateNew(getSettings());
+  let cancelled = false;
+  $('gen-cancel').onclick = () => { cancelled = true; job.cancel(); $('gen').hidden = true; };
+  job.promise.then((d) => {
+    $('gen').hidden = true;
+    if (d) { startLevel(d); window.history.replaceState(null, '', `?e=${d.id}`); }
+    else if (!cancelled) alert(t('genFailed'));
+  });
+}
+$('win-next').addEventListener('click', nextLevel);
+$('next').addEventListener('click', () => { if (isDone(def)) nextLevel(); });
 $('help').addEventListener('click', () => showTutorial(['basic', ...L.mech], { review: true }));
 $('tut-ok').addEventListener('click', closeTutorial);
 
@@ -822,12 +761,21 @@ $('tut-ok').addEventListener('click', closeTutorial);
 new ResizeObserver(resize).observe($('stage'));
 
 // ---------- start ----------
+applyI18n();
+const query = new URLSearchParams(location.search);
 try {
-  const res = await fetch('levels.json');
-  if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
-  LEVELS = (await res.json()).levels;
-  const saved = LEVELS.findIndex((l) => l.id === save.current);
-  loadLevel(saved >= 0 ? saved : 0);
+  if (query.has('e')) {
+    mode = 'endless';
+    $('back').href = './#endless';
+    $('back-label').textContent = t('tabEndless');
+    const d = findLevel(query.get('e'));
+    if (!d) location.replace('./#endless');
+    else startLevel(d);
+  } else {
+    LEVELS = await loadCampaign();
+    const n = parseInt(query.get('l'), 10);
+    loadLevel(n >= 1 ? n - 1 : maxUnlocked(LEVELS));
+  }
 } catch (e) {
   $('stage').textContent = t('loadError', { msg: e.message });
 }

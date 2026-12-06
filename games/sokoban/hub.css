@@ -1,0 +1,56 @@
+/* Level overview page (index.html): scrolls normally, unlike the game page */
+html, body { height: auto; overflow: visible; overscroll-behavior: auto; }
+body.hub { display: block; max-width: 760px; margin: 0 auto; min-height: 100vh; -webkit-user-select: auto; user-select: auto; }
+.hub header { margin: 0 auto 0.75rem; }
+.head-spacer { width: 4.5rem; }
+.muted { color: var(--muted); }
+.muted.small { font-size: 0.85rem; }
+.center { text-align: center; }
+
+/* tabs */
+.tabs { display: flex; gap: 0.4rem; justify-content: center; margin-bottom: 1rem; }
+.tabs button { flex: 1; max-width: 220px; border-radius: 999px; }
+.tabs button[aria-selected="true"] { background: var(--accent); color: #1a1300; border-color: var(--accent); font-weight: 600; }
+[hidden] { display: none !important; }
+
+/* next level card */
+.continue { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; padding: 1rem 1.25rem; border-radius: var(--radius); color: var(--text);
+  background: linear-gradient(135deg, #2b3350 0%, var(--panel) 70%); border: 1px solid rgba(255, 181, 71, 0.35); box-shadow: 0 0 40px rgba(255, 181, 71, 0.08); }
+a.continue:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); }
+.c-kicker { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); }
+.c-title { font-size: 1.6rem; font-weight: 700; margin: 0.1rem 0 0.4rem; }
+.c-meta { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; font-size: 0.9rem; }
+.c-go { display: inline-flex; align-items: center; gap: 0.4rem; background: var(--accent); color: #1a1300; font-weight: 700; border-radius: 999px; padding: 0.6rem 1.1rem; }
+
+/* difficulty groups */
+.group-title { display: flex; align-items: center; justify-content: space-between; margin: 1.25rem 0 0.5rem; font-size: 0.95rem; font-weight: 400; }
+
+/* level tiles (links in the overview; same look as the old popup's buttons) */
+.lvl { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; line-height: 1.1; padding: 0.4rem 0 0.3rem; min-height: 46px;
+  color: var(--text); background: var(--panel); border: 1px solid #2d3448; border-radius: 8px; font: inherit; }
+a.lvl:hover { background: var(--panel-hover); text-decoration: none; }
+.lvl.current { outline: 2px solid var(--accent); }
+.lvl.done { border-color: #2f6b52; }
+.lvl:disabled { opacity: 0.35; }
+.lvl .stars { font-size: 0.6rem; gap: 1px; }
+.lvl .i { width: 1em; height: 1em; }
+.lvl .badge { position: absolute; top: -6px; right: -6px; width: 1.1rem; height: 1.1rem; margin: 0; background: var(--panel); border-radius: 50%; }
+.lvl .tier-dot { position: absolute; left: 5px; top: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--tier, #888); }
+.lvl[data-tier="1"] { --tier: #5ed39a; } .lvl[data-tier="2"] { --tier: #7ec8ff; } .lvl[data-tier="3"] { --tier: #ffb547; }
+.lvl[data-tier="4"] { --tier: #ff7b7b; } .lvl[data-tier="5"] { --tier: #c58bff; }
+.level-grid { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
+#sentinel { height: 1px; }
+
+/* endless */
+.endless-bar { display: flex; gap: 0.5rem; justify-content: center; margin: 0.75rem 0 0.4rem; }
+.endless-bar .primary { padding: 0.65rem 1.4rem; font-size: 1.05rem; }
+#settings-summary { margin: 0 0 1rem; font-size: 0.9rem; }
+.settings-body h3 { margin: 1rem 0 0.4rem; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.settings-body h3:first-child { margin-top: 0; }
+.seg { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.seg button { border-radius: 999px; padding: 0.35rem 0.85rem; }
+.seg button[aria-checked="true"] { background: var(--accent); color: #1a1300; border-color: var(--accent); font-weight: 600; }
+.dialog.wide .row { justify-content: flex-end; }
+.spinner { width: 2.4rem; height: 2.4rem; margin: 0.25rem auto 0.75rem; border-radius: 50%; border: 3px solid #2d3448; border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } .continue { transition: none; } }

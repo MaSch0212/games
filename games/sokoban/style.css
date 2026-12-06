@@ -181,3 +181,9 @@ button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-
 #win-text { margin: 0.2rem 0 0; color: var(--muted); min-height: 1.2em; }
 #win-text:empty { display: none; }
 @media (prefers-reduced-motion: reduce) { .win-title, .stat, .win-tag, .win-rating::before { animation: none; } }
+
+/* ---- shared by both pages ---- */
+.head-spacer { width: 4.5rem; }
+.muted { color: var(--muted); }
+.spinner { width: 2.4rem; height: 2.4rem; margin: 0.25rem auto 0.75rem; border-radius: 50%; border: 3px solid #2d3448; border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

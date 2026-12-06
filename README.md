@@ -37,6 +37,13 @@ paths, so it also works from a sub-folder like `https://nas.local/games/`.
 
 ## Sokoban
 
+Clicking Sokoban opens the overview (`games/sokoban/index.html`) with two tabs:
+
+- **Levels**: the next level to play on top, below it all levels grouped by difficulty (Easy to Master). A level unlocks when every level before it (in play order) is completed.
+- **Endless**: randomly generated levels in your browser (a web worker, `endless-worker.js`), newest first, loaded lazily so the list can grow long, with all generated levels kept for replaying. "New level" prefers hard to master levels with the occasional easy or medium one. "Customize" sets size, difficulty and required features. Levels are stored in `localStorage` (the newest 1500 are kept) and each one is verified solvable before you get it.
+
+The game itself is `play.html?l=<level number>` or `play.html?e=<endless id>`.
+
 Besides pushing boxes onto targets, levels can use special tiles:
 
 | Tile | Behaviour |
@@ -56,13 +63,13 @@ Every level shows a difficulty (Easy to Master) computed by the classifier.
 
 ### Level pipeline
 
-The rules live in `games/sokoban/engine.js` and are used by the game *and* the tools, so the solver and the game can never disagree.
+The rules live in `games/sokoban/engine.js`; generator, verifier and classifier live next to it because the browser's endless mode uses them too (`endless-gen.js`). The `tools/*.mjs` scripts re-export them for Node. Rules, solver and tools are shared, so the solver and the game can never disagree.
 
 | Tool | What it does |
 |------|--------------|
-| `tools/generator.mjs` | Carves a random room, scrambles it backwards from the solved state, and adds special tiles |
-| `tools/solver.mjs` | Verifier: breadth-first search for the shortest solution (stored as `par` in the code, shown to players as "best possible") |
-| `tools/classify.mjs` | Classifier: score 0-100 from how obvious the solution is (a greedy, human-like search) plus full search effort, pushes, boxes and mechanics used, then a label |
+| `games/sokoban/generator.js` | Carves a random room, scrambles it backwards from the solved state, and adds special tiles |
+| `games/sokoban/analyze.js` | Verifier: breadth-first search for the shortest solution (stored as `par` in the code, shown to players as "best possible") |
+| `games/sokoban/classify.js` | Classifier: score 0-100 from how obvious the solution is (a greedy, human-like search) plus full search effort, pushes, boxes and mechanics used, then a label |
 | `tools/generate.mjs` | Runs generator + verifier, keeps only solvable levels whose special tiles are really needed |
 | `tools/intros.mjs` | Hand-built introduction levels (3 per mechanic and for the basics); `node tools/check-intros.mjs` checks them |
 | `tools/build-levels.mjs` | Builds `games/sokoban/levels.json`: per chapter the hand-built intros, then ~14 generated levels using only the new and earlier mechanics, getting steadily harder (capped at Hard); the rest follows by difficulty |
