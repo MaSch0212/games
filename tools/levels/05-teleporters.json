@@ -1,0 +1,104 @@
+[
+  { "idea": "Step on the pad and you are in the other room: the two rooms are only connected by the teleporter.", "want": "Easy", "rows": [
+    "#########",
+    "#   #. ##",
+    "# @ # $ #",
+    "#  1#1  #",
+    "#########"
+  ] },
+  { "idea": "Boxes do not travel: the box rolls across the pad to its target, only you are sent back.", "want": "Easy", "rows": [
+    "##########",
+    "#   ##   #",
+    "# @ ##   #",
+    "#  1#.1$ #",
+    "##########"
+  ] },
+  { "idea": "A box on the pad blocks it: push the box onto the pad, then the twin in the corridor is plain floor and you can walk round to push the box down.", "want": "Easy", "rows": [
+    "########",
+    "#  1  ##",
+    "# ###@##",
+    "#  $ 1##",
+    "#####.##",
+    "########"
+  ] },
+  { "idea": "Back door: the box you had to push up against the wall can only be brought back from the niche behind it.", "want": "Medium", "rows": [
+    "#######",
+    "###1###",
+    "##   ##",
+    "#.$$. #",
+    "#@ $.1#",
+    "#######"
+  ] },
+  { "idea": "A box can only be pushed down the shaft from the pad above it, and the box rolling over the left pad carries you there.", "want": "Medium", "rows": [
+    "#######",
+    "# @ #1#",
+    "# $$$.#",
+    "#1  # #",
+    "#.  #.#",
+    "#######"
+  ] },
+  { "idea": "A pad is no place to stand unless you arrive on it: bounce through the closet to stand on the pad and keep pushing.", "want": "Medium", "rows": [
+    "########",
+    "#1 #####",
+    "###   .#",
+    "#.@$1$##",
+    "###   ##",
+    "########"
+  ] },
+  { "idea": "Push one box past a pad, then the pad drops you behind the next box: one shove starts a chain through all three pairs.", "want": "Medium", "rows": [
+    "#########",
+    "#####3###",
+    "#. $   1#",
+    "#  ##1###",
+    "#. $   2#",
+    "#@ ##2###",
+    "#. $   3#",
+    "#########"
+  ] },
+  { "idea": "The gate lets you and the boxes through one way only; the pad is the way back, and a box resting on a pad shuts it.", "want": "Hard", "rows": [
+    "#########",
+    "#   # $.#",
+    "# 1 >$  #",
+    "# $ #.1.#",
+    "#  @#   #",
+    "#########"
+  ] },
+  { "idea": "Everything on the ice slides into the hub: a box stops on the pad, you are sent to the twin. Bounce off the twin to stand in the middle and push outwards.", "want": "Hard", "rows": [
+    "#########",
+    "####.@  #",
+    "####$## #",
+    "####~## #",
+    "#. ~1~$ #",
+    "#$##~####",
+    "#.## ####",
+    "#1   ####",
+    "#########"
+  ] },
+  { "idea": "Two pairs form a loop through four chambers: shove the door box through, travel round the loop and push it back from behind.", "want": "Hard", "rows": [
+    "#########",
+    "#1$.#  2#",
+    "# $ $ ###",
+    "#. .#####",
+    "#########",
+    "#2  #  1#",
+    "#@ .$   #",
+    "#   #   #",
+    "#########"
+  ] },
+  { "idea": "A row of boxes plugs the doorway; each pad drops you into a different corner, so choose the pad that puts you behind the box you need.", "want": "Hard", "rows": [
+    "#########",
+    "#1. # .2#",
+    "#  $$$$ #",
+    "#2  #@ 1#",
+    "#.  # . #",
+    "#########"
+  ] },
+  { "idea": "The left room is jammed: boxes have to be shoved through the doorway and fetched back, changing sides with both pairs again and again.", "want": "Expert", "rows": [
+    "#########",
+    "#1. #  2#",
+    "#$$. @  #",
+    "#2$$#  1#",
+    "#.. #   #",
+    "#########"
+  ] }
+]

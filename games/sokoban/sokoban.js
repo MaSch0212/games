@@ -88,9 +88,9 @@ function startLevel(d) {
 }
 
 // ---------- stuck detection ----------
-// After every move the current state is checked for solvability: instantly for the obvious dead corners,
-// otherwise by a full search in a web worker. A level is only declared stuck when the search has
-// exhausted every reachable state (a proof), never on a guess.
+// After every move the current state is checked for solvability: a short search right away (enough for most
+// positions), otherwise a long one in a web worker. A level is only declared stuck when the search has
+// covered everything that can still be reached (a proof), never on a guess.
 let worker = null, workerFailed = false;
 try { worker = new Worker(new URL('./stuck-worker.js', import.meta.url), { type: 'module' }); }
 catch { worker = null; }
@@ -107,16 +107,10 @@ if (worker) {
   worker.onerror = () => { worker = null; };
 }
 
-// A box in a corner can never move again. Only valid on levels without special tiles.
-function cornerDead(st) {
-  if (L.mech.length) return false;
-  const wall = (x, y) => x < 0 || y < 0 || x >= L.w || y >= L.h || L.kind[y * L.w + x] === K.WALL;
-  for (let i = 0; i < st.bp.length; i++) {
-    const k = st.bp[i], x = k % L.w, y = (k / L.w) | 0;
-    if (L.target[k] === st.bc[i] + 1) continue;
-    if ((wall(x - 1, y) || wall(x + 1, y)) && (wall(x, y - 1) || wall(x, y + 1))) return true;
-  }
-  return false;
+// 'ok' | 'stuck' | 'unknown' (the search gave up) for a state, looking at no more than maxStates positions.
+function judge(st, maxStates) {
+  const r = search(L, st, { mode: 'any', maxStates });
+  return r.solvable ? 'ok' : r.exhausted ? 'stuck' : 'unknown';
 }
 
 function setStuck(v) {
@@ -135,7 +129,8 @@ function checkStuck(parentWasStuck = false) {
   if (parentWasStuck) verdicts.set(key, 'stuck'); // anything reachable from a dead state is dead
   const known = verdicts.get(key);
   if (known) { setStuck(known === 'stuck'); return; }
-  if (cornerDead(S)) { verdicts.set(key, 'stuck'); setStuck(true); return; }
+  const quick = judge(S, 2500);
+  if (quick !== 'unknown') { verdicts.set(key, quick); setStuck(quick === 'stuck'); return; }
   setStuck(false);
   if (!worker) return;
   const id = ++checkId, state = S, lvl = levelToken;
@@ -146,11 +141,7 @@ function checkStuck(parentWasStuck = false) {
 function verdictOf(st) {
   const key = stateKey(st);
   let v = verdicts.get(key);
-  if (!v) {
-    if (cornerDead(st)) v = 'stuck';
-    else { const r = search(L, st, { maxStates: 300000 }); v = r.solvable ? 'ok' : r.exhausted ? 'stuck' : 'unknown'; }
-    verdicts.set(key, v);
-  }
+  if (!v) { v = judge(st, 300000); verdicts.set(key, v); }
   return v;
 }
 

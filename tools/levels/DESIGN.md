@@ -1,0 +1,84 @@
+# Hand-built campaign levels
+
+The first 98 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
+puts them into `games/sokoban/levels.json` in file order, followed by generated levels.
+
+## Files
+
+| File | Levels | Wanted difficulty, in order | Mechanics allowed |
+|------|--------|-----------------------------|-------------------|
+| `01-basics.json` | 14 | 4 Easy, 4 Medium, 4 Hard, 2 Expert | none (plain boxes and targets) |
+| `02-colours.json` | 10 | 2 Easy, 2 Medium, 2 Hard, 4 Expert | colours |
+| `03-ice.json` | 12 | 4 Easy, 3 Medium, 5 Hard | ice (+ colours) |
+| `04-arrows.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | arrows (+ colours, ice) |
+| `05-teleporters.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | teleporters (+ earlier ones) |
+| `06-holes.json` | 12 | 4 Easy, 5 Medium, 3 Hard | holes (+ earlier ones) |
+| `07-doors.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | doors (+ earlier ones) |
+| `08-finale-a.json` | 8 | 1 Medium, 5 Hard, 2 Expert | everything, at least two mechanics per level |
+| `09-finale-b.json` | 6 | 4 Expert, 2 Master | everything, at least two mechanics per level |
+
+## File format
+
+A JSON array. One entry per level, in play order:
+
+```json
+{ "idea": "Park the first box in the alcove so the second one can pass.", "want": "Hard", "rows": ["#######", "#  .  #", "..."] }
+```
+
+- `rows`: the level text, format and rules at the top of `games/sokoban/engine.js`. Fill everything outside the room with `#`.
+- `want`: the difficulty the level must be rated at (`Easy`, `Medium`, `Hard`, `Expert`, `Master`).
+- `idea`: one sentence on what the player has to work out. Not shown in the game; it keeps the design honest.
+
+## Rules of the format worth knowing
+
+- A box of colour `A` only counts on target `a` (same for `B`/`b`, `C`/`c`); plain `$` goes on plain `.`.
+  There is no character for a coloured box standing on a target, or for the player standing on a coloured target.
+- Ice `~`: the player and a pushed box keep sliding while they stand on ice and stop in front of an obstacle. A sliding
+  player does not push.
+- Arrows `^ v < >`: a tile that can only be entered moving in the arrow's direction and only be left in that direction
+  (player and boxes).
+- Teleporters `1 2 3` (each digit exactly twice): the player ending a move on one appears on its twin, unless a box
+  stands on the twin. Boxes are never teleported, but a box may stand on a teleporter and block it.
+- Holes `O`: the player cannot cross an open hole. A box pushed in fills it for good (the box is gone), so a level with
+  holes needs spare boxes.
+- Plates `x y z` and doors `X Y Z`: a door is open while a box or the player stands on a plate of the same letter.
+  This is decided before each move, so the player can step from a plate into the door next to it.
+
+## Checking
+
+```powershell
+node tools/lab.mjs check tools/levels/03-ice.json --show --solution
+```
+
+It reports for every level whether it is solvable, the best possible number of moves, the difficulty with its
+ingredients, and for every special tile type on the map whether the best solution uses it and whether it matters.
+`node tools/lab.mjs goals` and `starts` propose target or start positions for a room you drew (see the top of
+`tools/lab.mjs`).
+
+How the difficulty is made up (`games/sokoban/classify.js`):
+
+| Ingredient | Weight | Rises with |
+|------------|--------|-----------|
+| length | 36 | box sessions (runs of pushes on the same box) and pushes. Sessions count at most once per two pushes |
+| tricks | 30 | detour pushes: pushes beyond what the distances from boxes to targets and to the holes that get filled suggest. Parking a box, moving one out of the way, taking a box the long way round. Counts less when only one or two boxes are involved |
+| search | 14 | positions a greedy "push every box towards its target" player tries before it finds a solution |
+| danger | 12 | pushes that lose the level without it being obvious |
+| mechanics | 8 | special tile types the solution uses |
+
+Search and danger count less in short levels, where the dead ends are in plain sight.
+
+Score below 14 is Easy, below 27 Medium, below 42 Hard, below 55 Expert, from 55 Master.
+
+Known blind spot: a box that waits on a plate or as a stopper on its own route is no detour for the classifier, so
+levels built on that are rated lower than they play.
+
+## What a good level looks like
+
+- It is built around one idea that the player can discover, and the best solution actually uses that idea
+  (read the printed solution; if there is a boring shortcut, close it).
+- Compact and deliberate: no empty halls, no walls, boxes or tiles without a purpose. Small rooms are fine;
+  most levels fit in 10 x 9, none is larger than 14 x 12.
+- Hard because of thinking (order, parking, getting behind a box), not because of walking distance or box count.
+- The first levels of a chapter teach the new tile in a few moves: one rule at a time, no way to get stuck by accident.
+- Every level in a chapter looks and plays differently from the others.
+- Original work: not a copy or variation of a published Sokoban level.

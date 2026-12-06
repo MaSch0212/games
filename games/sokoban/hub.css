@@ -22,9 +22,6 @@ a.continue:hover { text-decoration: none; border-color: var(--accent); transform
 .c-meta { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; font-size: 0.9rem; }
 .c-go { display: inline-flex; align-items: center; gap: 0.4rem; background: var(--accent); color: #1a1300; font-weight: 700; border-radius: 999px; padding: 0.6rem 1.1rem; }
 
-/* difficulty groups */
-.group-title { display: flex; align-items: center; justify-content: space-between; margin: 1.25rem 0 0.5rem; font-size: 0.95rem; font-weight: 400; }
-
 /* level tiles (links in the overview; same look as the old popup's buttons) */
 .lvl { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; line-height: 1.1; padding: 0.4rem 0 0.3rem; min-height: 46px;
   color: var(--text); background: var(--panel); border: 1px solid #2d3448; border-radius: 8px; font: inherit; }

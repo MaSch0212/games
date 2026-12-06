@@ -1,0 +1,22 @@
+[
+  { "idea": "Each box stands next to the other colour's target: both have to cross the room to their own corner.", "want": "Easy",
+    "rows": ["#######", "#a    #", "# B   #", "#  @A #", "#    b#", "#######"] },
+  { "idea": "The box in front of the pocket has the wrong colour: send it home first, then the other one can go in.", "want": "Easy",
+    "rows": ["######", "###b##", "#a A #", "## B #", "## @ #", "######"] },
+  { "idea": "Three boxes, three pockets, every box stands above a wrong one: sort them.", "want": "Medium",
+    "rows": ["#########", "#   @   #", "# A B C #", "#       #", "##c#a#b##", "#########"] },
+  { "idea": "B's target is behind your back and the far one belongs to A: push B into the bay, walk round it and push it back, then fetch A out of the lower bay.", "want": "Medium",
+    "rows": ["#########", "###   ###", "#b@B   a#", "### A ###", "####  ###", "#########"] },
+  { "idea": "Each lane wants its far box first; the second box for each lane waits in front of the other lane, so one is parked and the two swap.", "want": "Hard",
+    "rows": ["#######", "####  #", "#baBB@#", "####  #", "#abAA #", "####  #", "####  #", "#######"] },
+  { "idea": "Exchange through a gap one box wide: the A boxes belong on the right wall, the B boxes on the left, and they have to make room for each other.", "want": "Hard",
+    "rows": ["#########", "##      #", "#b  #  a#", "#bA ABBa#", "#   #@  #", "#########"] },
+  { "idea": "Checkerboard in the corner: the far cells are filled first, the corner one only along the top row, so the boxes standing right at the block must be parked outside and brought back in the right order.", "want": "Expert",
+    "rows": ["########", "#abB@ ##", "#baA# ##", "#BA    #", "#      #", "########"] },
+  { "idea": "City blocks: A is one push from home, but the top-left corner is the only way to get behind C, so A must first be pushed away from its target and come back last but one.", "want": "Expert",
+    "rows": ["#######", "#aA  b#", "# #B# #", "#@C   #", "# # # #", "#c    #", "#######"] },
+  { "idea": "The lane takes b, a, b, a from the far end, so the boxes have to be shunted into that order round the pillar of a tight yard.", "want": "Expert",
+    "rows": ["###########", "#  @ ######", "# A B #####", "# #AB abab#", "#     #####", "###########"] },
+  { "idea": "The corner target can only be reached by a box coming up through the doorway: the plain box that is already home has to leave it, B must go downstairs before it can come up again, and the plain box returns last.", "want": "Expert",
+    "rows": ["#######", "#b @a##", "# B  ##", "##*####", "#    ##", "#  A ##", "#    ##", "#######"] }
+]

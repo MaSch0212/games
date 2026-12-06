@@ -1,0 +1,114 @@
+[
+  { "idea": "The short way to get behind the box is against the arrow; walk round the ring through the arrow that points your way.", "want": "Easy",
+    "rows": [
+      "########",
+      "# $  .##",
+      "# ######",
+      "# >@   #",
+      "# #### #",
+      "#  <   #",
+      "########"
+    ] },
+  { "idea": "Boxes obey arrows too: the box cannot go up through the down arrow, so push it over to the up arrow and bring it back on top.", "want": "Easy",
+    "rows": [
+      "#######",
+      "#.    #",
+      "#     #",
+      "##v#^##",
+      "# $   #",
+      "#  @  #",
+      "#######"
+    ] },
+  { "idea": "The gate is right next to you, but there is no way back: push the box on this side home before you step through.", "want": "Easy",
+    "rows": [
+      "##########",
+      "#.   $@> #",
+      "######.$ #",
+      "##########"
+    ] },
+  { "idea": "The first box is in your way: push it through the gate and park it, deliver the second one through the return gate, walk the loop again and bring the first one round.", "want": "Medium",
+    "rows": [
+      "#########",
+      "######  #",
+      "#@$ >   #",
+      "### #   #",
+      "#..$<   #",
+      "#########"
+    ] },
+  { "idea": "Each box sits next to a target it cannot reach: they have to swap rooms, each through its own door, and the last push leaves you standing on the arrow.", "want": "Medium",
+    "rows": [
+      "#######",
+      "#  #  #",
+      "# $>  #",
+      "#@.<$ #",
+      "#  # .#",
+      "#######"
+    ] },
+  { "idea": "A box pushed through a gate drags you along and lands too far: push it on into the room, walk round it and bring it back to the target behind the gate.", "want": "Medium",
+    "rows": [
+      "##########",
+      "#  $>.   #",
+      "# ####$@ #",
+      "#   < .  #",
+      "##########"
+    ] },
+  { "idea": "The box is one step from its target, but you can never get behind it: take it once round the whole loop.", "want": "Medium",
+    "rows": [
+      "#########",
+      "#####  ##",
+      "#.$ >  ##",
+      "#@####  #",
+      "#   <   #",
+      "#  ######",
+      "#########"
+    ] },
+  { "idea": "Three rooms that can only be visited in a circle (right, down, up): plan which box each lap takes along.", "want": "Hard",
+    "rows": [
+      "#########",
+      "# .$>.  #",
+      "#   #   #",
+      "##^###v##",
+      "#@$     #",
+      "# .  $  #",
+      "#########"
+    ] },
+  { "idea": "Tidy the right room first, then push the last box out through the left gate, turn it round to seal that gate, and finish with the box that plugs the slot behind the top gate.", "want": "Hard",
+    "rows": [
+      "############",
+      "###  $>.####",
+      "#   ### .$@#",
+      "#   .< $ $ #",
+      "#######.   #",
+      "############"
+    ] },
+  { "idea": "Up only through the side gates, down only through the middle: two boxes go down, one goes up, and every crossing takes you along.", "want": "Hard",
+    "rows": [
+      "#######",
+      "#.    #",
+      "# $$  #",
+      "#^#v#^#",
+      "#  $  #",
+      "#@  ..#",
+      "#######"
+    ] },
+  { "idea": "Box A must go once round the loop to reach the target right behind it; box B stands in the corner of its way and its own target lies on A's track, so the order matters.", "want": "Hard",
+    "rows": [
+      "##########",
+      "#####    #",
+      "#aA > b@ #",
+      "# ####B  #",
+      "#   <    #",
+      "#  #######",
+      "##########"
+    ] },
+  { "idea": "One box has to make it home round the loop while two more are shuffled out of its way in the right room: several laps, and nothing may be left standing on the track.", "want": "Expert",
+    "rows": [
+      "##########",
+      "#####    #",
+      "#.$ > $. #",
+      "# ####$@ #",
+      "#   <  . #",
+      "#  #######",
+      "##########"
+    ] }
+]

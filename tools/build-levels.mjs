@@ -1,128 +1,87 @@
-// Merges hand-made and generated levels into games/sokoban/levels.json.
-// Every level is re-verified here, so the shipped file never contains an unsolvable level.
-//
-// Order of the final list (the game unlocks levels one after another):
-//   1. "Basics": 3 hand-built intros + plain levels that get harder
-//   2. one chapter per special mechanic, in ORDER: 3 hand-built intros (tools/intros.mjs), then PER_CHAPTER generated
-//      levels that use this mechanic plus earlier ones, evenly spread from easy to Hard
-//   3. everything else, sorted by difficulty, in chapters named after the difficulty label
-// Usage: node tools/build-levels.mjs [--cap 450]
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { parseLevel } from '../games/sokoban/engine.js';
-import { solve, replay, guidedEffort } from './solver.mjs';
-import { classify, LABELS } from './classify.mjs';
-import { HANDMADE } from './handmade.mjs';
-import { INTROS } from './intros.mjs';
-import { makeRng } from './generator.mjs';
+// Builds games/sokoban/levels.json. Order of the list (the game unlocks levels one after another):
+//   1. the hand-built levels from tools/levels/NN-*.json, in file order (see tools/levels/DESIGN.md): one chapter per
+//      feature, so a new feature only shows up after a good number of levels with the ones known so far
+//   2. generated levels from tools/out/gen-*.json: a fixed number per difficulty, mixed (not sorted by difficulty)
+// Every level is verified and rated here, so the shipped file never contains an unsolvable level.
+// Usage: node tools/build-levels.mjs [--hard 30] [--expert 40] [--master 30]
+import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { rate } from '../games/sokoban/endless-gen.js';
+import { makeRng } from '../games/sokoban/generator.js';
 
-const capArg = process.argv.indexOf('--cap');
-const CAP = capArg > 0 ? Number(process.argv[capArg + 1]) : 450;
-const ORDER = ['color', 'ice', 'arrow', 'tele', 'hole', 'door'];
-const CHAPTER = { color: 'Colours', ice: 'Ice', arrow: 'Arrows', tele: 'Teleporters', hole: 'Holes', door: 'Doors' };
-const BASIC_EXTRA = 12, PER_CHAPTER = 14, REST_MIN = 30;
+const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? Number(process.argv[i + 1]) : def; };
+const QUOTA = { Hard: arg('hard', 30), Expert: arg('expert', 40), Master: arg('master', 30) };
+const CHAPTER = { basics: 'Basics', colours: 'Colours', ice: 'Ice', arrows: 'Arrows', teleporters: 'Teleporters', holes: 'Holes', doors: 'Doors', finale: 'Finale' };
+const MAX_STATES = 1500000;
 
 const hash = (s) => {
   let h = 2166136261;
   for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   return h.toString(36);
 };
+const pad = (rows) => { const w = Math.max(...rows.map((r) => r.length)); return rows.map((r) => r.padEnd(w, '#')); };
+const entry = (id, r, chapter) => ({ id, rows: r.rows, par: r.par, score: r.score, tier: r.tier, label: r.label, chapter, mech: r.used });
 
-const entries = [];
-const seen = new Set();
-function add(id, rows, metrics, extra = {}) {
-  const key = rows.join('\n');
-  if (seen.has(key)) return;
-  seen.add(key);
-  const L = parseLevel(rows);
-  if (L.errors.length) throw new Error(`level ${id}: ${L.errors.join(', ')}`);
-  const r = metrics ?? solve(L, { maxStates: 3000000 });
-  if (!r.solvable && !metrics) throw new Error(`level ${id} is not solvable`);
-  const m = metrics ?? { par: r.moves, pushes: r.pushes, states: r.states, used: r.used };
-  entries.push({ id, rows, par: m.par, pushes: m.pushes, states: m.states, guided: guidedEffort(L).expanded, boxes: L.start.bp.length, used: m.used, feat: L.mech, ...extra });
-}
+const levels = [], seen = new Set();
+let warnings = 0;
 
-HANDMADE.forEach((rows, i) => add('h' + String(i + 1).padStart(2, '0'), rows, null, { classic: true }));
-const dir = new URL('./out/', import.meta.url);
-for (const f of readdirSync(dir).filter((f) => /^gen-.*\.json$/.test(f))) {
-  for (const g of JSON.parse(readFileSync(new URL(f, dir), 'utf8'))) add('g' + hash(g.rows.join('\n')), g.rows, g);
-}
-for (const e of entries) Object.assign(e, classify(e));
-const bySimple = (a, b) => a.score - b.score || a.par - b.par;
-
-// Spread the pool over the five difficulty labels so the shipped set is balanced.
-const rng = makeRng(12345);
-const quota = [0.22, 0.28, 0.24, 0.16, 0.1].map((q) => Math.round(q * CAP));
-let pool = entries.filter((e) => e.classic);
-LABELS.forEach((_, i) => {
-  const list = entries.filter((e) => e.tier === i + 1 && !e.classic).sort(() => rng() - 0.5);
-  pool.push(...list.slice(0, quota[i]));
-});
-// the curriculum may need levels outside the balanced sample (e.g. very easy ones for a rare mechanic)
-const extra = entries.filter((e) => !pool.includes(e));
-const available = () => [...pool, ...extra];
-
-const final = [];
-const taken = new Set();
-function take(e, chapter) { taken.add(e); final.push({ ...e, chapter }); }
-
-// Pick n levels spread evenly over the score range of the candidates, so they get progressively harder.
-function spread(cands, n) {
-  if (cands.length <= n) return cands;
-  const out = [];
-  for (let i = 0; i < n; i++) out.push(cands[Math.round((i * (cands.length - 1)) / (n - 1))]);
-  return [...new Set(out)];
-}
-const MAX_SCORE = 44; // never above Hard in the learning chapters
-const learn = () => available().filter((e) => !taken.has(e) && e.score <= MAX_SCORE && e.boxes <= 4 && e.par >= 5);
-
-// Hand-built introductions come first in each chapter.
-function intro(feature, chapter) {
-  INTROS[feature].forEach((rows, i) => {
-    const id = `i-${feature}-${i + 1}`;
-    const L = parseLevel(rows);
-    if (L.errors.length) throw new Error(id + ': ' + L.errors.join(', '));
-    const r = solve(L, { maxStates: 3000000 });
-    if (!r.solvable) throw new Error(id + ' is not solvable');
-    const e = { id, rows, par: r.moves, pushes: r.pushes, states: r.states, guided: guidedEffort(L).expanded, boxes: L.start.bp.length, used: r.used, feat: L.mech };
-    Object.assign(e, classify(e));
+// 1. hand-built
+const dir = new URL('./levels/', import.meta.url);
+const counters = {};
+for (const f of readdirSync(dir).filter((f) => /^\d\d-.*\.json$/.test(f)).sort()) {
+  const slug = f.replace(/^\d\d-/, '').replace(/(-[a-z])?\.json$/, '');
+  if (!CHAPTER[slug]) throw new Error(`${f}: unknown chapter`);
+  for (const e of JSON.parse(readFileSync(new URL(f, dir), 'utf8'))) {
+    const n = (counters[slug] = (counters[slug] || 0) + 1);
+    const id = `${slug}-${String(n).padStart(2, '0')}`;
+    const rows = pad(Array.isArray(e) ? e : e.rows);
+    const r = rate(rows, MAX_STATES);
+    if (!r) throw new Error(`${f} level ${n}: invalid or not solvable`);
+    if (seen.has(rows.join('\n'))) throw new Error(`${f} level ${n}: duplicate of an earlier level`);
     seen.add(rows.join('\n'));
-    take(e, chapter);
-  });
+    if (e.want && e.want !== r.label) { warnings++; console.warn(`${id}: wanted ${e.want}, rated ${r.label} (${r.score})`); }
+    levels.push(entry(id, r, CHAPTER[slug]));
+  }
 }
+const handBuilt = levels.length;
 
-// 1. basics: the three hand-built levels, then plain levels that get harder
-intro('basic', 'Basics');
-const plain = learn().filter((e) => e.feat.length === 0).sort(bySimple);
-for (const e of spread(plain, BASIC_EXTRA)) take(e, 'Basics');
-
-// 2. one chapter per mechanic: intros, then levels using only this and earlier mechanics
-ORDER.forEach((m, k) => {
-  const allowed = new Set(ORDER.slice(0, k + 1));
-  intro(m, CHAPTER[m]);
-  const cand = learn()
-    .filter((e) => e.feat.includes(m) && e.feat.every((f) => allowed.has(f)) && (m === 'color' || e.used.includes(m)))
-    .sort(bySimple);
-  const picked = spread(cand, PER_CHAPTER);
-  if (picked.length < PER_CHAPTER) console.warn(`chapter ${m}: only ${picked.length} levels available`);
-  for (const e of picked) take(e, CHAPTER[m]);
-});
-
-// 3. the rest, easiest first (skipping levels that would feel like a step back)
-for (const e of pool.filter((e) => !taken.has(e) && e.score >= REST_MIN).sort(bySimple)) take(e, e.label);
-
-// final safety net: re-verify every level and its par
-for (const e of final) {
-  const L = parseLevel(e.rows);
-  const r = solve(L, { maxStates: 3000000 });
-  if (!r.solvable || r.moves !== e.par || !replay(L, r.path)) throw new Error('verification failed for ' + e.id);
+// 2. generated: per difficulty the levels with the most variety in features, then mixed
+const out = new URL('./out/', import.meta.url);
+const pool = [];
+if (existsSync(out)) {
+  for (const f of readdirSync(out).filter((f) => /^gen-.*\.json$/.test(f)).sort()) {
+    for (const g of JSON.parse(readFileSync(new URL(f, out), 'utf8'))) {
+      if (seen.has(g.rows.join('\n'))) continue;
+      seen.add(g.rows.join('\n'));
+      const r = rate(g.rows, MAX_STATES);
+      if (r) pool.push(r);
+    }
+  }
 }
+const picked = [];
+for (const [label, quota] of Object.entries(QUOTA)) {
+  // round-robin over the feature combinations, the highest rated of each first
+  const groups = new Map();
+  for (const r of pool.filter((r) => r.label === label).sort((a, b) => b.score - a.score)) {
+    const key = r.used.slice().sort().join('+');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+  const take = [];
+  while (take.length < quota && [...groups.values()].some((g) => g.length)) {
+    for (const g of groups.values()) if (g.length && take.length < quota) take.push(g.shift());
+  }
+  if (take.length < quota) { warnings++; console.warn(`only ${take.length} of ${quota} generated ${label} levels available`); }
+  picked.push(...take);
+}
+// a fixed shuffle, so rebuilding with the same pool keeps the order
+picked.sort((a, b) => (a.rows.join('') < b.rows.join('') ? -1 : 1));
+const rng = makeRng(2026);
+for (let i = picked.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [picked[i], picked[j]] = [picked[j], picked[i]]; }
+for (const r of picked) levels.push(entry('g' + hash(r.rows.join('\n')), r, r.label));
 
-const levels = final.map((e) => ({ id: e.id, rows: e.rows, par: e.par, score: e.score, tier: e.tier, label: e.label, chapter: e.chapter, mech: e.used }));
-writeFileSync(new URL('../games/sokoban/levels.json', import.meta.url), JSON.stringify({ version: 2, levels }));
+writeFileSync(new URL('../games/sokoban/levels.json', import.meta.url), JSON.stringify({ version: 3, levels }));
 
-const hist = {};
-for (const l of levels) hist[l.label] = (hist[l.label] || 0) + 1;
-const mech = {};
-for (const l of levels) for (const m of l.mech) mech[m] = (mech[m] || 0) + 1;
-console.log(`wrote ${levels.length} levels`, hist, 'mechanics used:', mech);
-console.log(levels.filter((l) => !['Easy','Medium','Hard','Expert','Master'].includes(l.chapter)).map((l, i) => `${i + 1}. ${l.chapter} ${l.id} (${l.label}, par ${l.par})`).join('\n'));
+const hist = {}, mech = {};
+for (const l of levels) { hist[l.label] = (hist[l.label] || 0) + 1; for (const m of l.mech) mech[m] = (mech[m] || 0) + 1; }
+console.log(`wrote ${levels.length} levels (${handBuilt} hand-built, ${levels.length - handBuilt} generated)`, hist, 'mechanics used:', mech);
+if (warnings) console.log(`${warnings} warning(s)`);

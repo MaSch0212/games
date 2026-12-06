@@ -1,0 +1,518 @@
+// Fast Sokoban search core, shared by the verifier, the classifier, the generator and the game's stuck detection.
+//
+// The simple way to search (one player step per node) drowns in states: most of them only differ in where the player
+// stands. This core searches push by push instead:
+//   - a node is the situation right after a push: box positions, filled holes and the player position
+//   - expanding a node floods the cells the player can walk to and tries every push available from there
+//   - positions that are provably lost are never stored (see "dead positions" below)
+//   - nodes live in flat typed arrays with an open-addressing hash table, not in objects and strings
+// The rules are re-implemented here on precomputed tables. They must match engine.step() exactly; every solution is
+// replayed through the engine by analyze.js, and tools/test/solver.test.mjs compares both on thousands of levels.
+//
+// Dead positions (pruned, each rule is sound even with spare boxes, coloured boxes and the special tiles):
+//   - a box that can never reach a target of its colour (ignoring all other boxes) is useless,
+//     as is a box that is frozen (immovable on both axes because of walls and other frozen boxes) off its target
+//   - the position is lost when a colour has fewer useful boxes than targets,
+//     or when a frozen box blocks a target of another colour
+import { K } from './engine.js';
+
+const INF = 0xffff;
+const OPP = [1, 0, 3, 2]; // direction indices follow engine.DIR_LIST: up, down, left, right
+const cache = new WeakMap();
+
+// Static tables for one level.
+export function compile(L) {
+  let C = cache.get(L);
+  if (C) return C;
+  const { w, h, n, kind, aux } = L;
+  const nb = new Int32Array(n * 4).fill(-1);
+  for (let i = 0; i < n; i++) {
+    const x = i % w, y = (i / w) | 0;
+    if (y > 0) nb[i * 4] = i - w;
+    if (y < h - 1) nb[i * 4 + 1] = i + w;
+    if (x > 0) nb[i * 4 + 2] = i - 1;
+    if (x < w - 1) nb[i * 4 + 3] = i + 1;
+  }
+  const holes = [];
+  const has = { ice: false, arrow: false, door: false, tele: false };
+  for (let i = 0; i < n; i++) {
+    if (kind[i] === K.HOLE) holes.push(i);
+    else if (kind[i] === K.ICE) has.ice = true;
+    else if (kind[i] === K.ARROW) has.arrow = true;
+    else if (kind[i] === K.DOOR) has.door = true;
+    else if (kind[i] === K.TELE) has.tele = true;
+  }
+  // Single-box pushes that could ever be possible: all doors open, every hole filled or not, a sliding box may stop early.
+  // Used backwards from each target to get a lower bound on the pushes a box needs (INF = it can never get there).
+  const rev = Array.from({ length: n }, () => []);
+  for (let x = 0; x < n; x++) {
+    if (kind[x] === K.WALL) continue;
+    for (let di = 0; di < 4; di++) {
+      const p = nb[x * 4 + OPP[di]];
+      if (p < 0 || kind[p] === K.WALL) continue;
+      if (kind[p] === K.ARROW && aux[p] !== di) continue;
+      if (kind[x] === K.ARROW && aux[x] !== di) continue;
+      for (let cur = x; ;) {
+        const c = nb[cur * 4 + di];
+        if (c < 0 || kind[c] === K.WALL || (kind[c] === K.ARROW && aux[c] !== di)) break;
+        rev[c].push(x);
+        cur = c;
+        if (kind[c] !== K.ICE) break;
+      }
+    }
+  }
+  const distTo = (cell) => {
+    const d = new Uint16Array(n).fill(INF);
+    const queue = [cell];
+    d[cell] = 0;
+    for (let qi = 0; qi < queue.length; qi++) {
+      const c = queue[qi];
+      for (const x of rev[c]) if (d[x] === INF) { d[x] = d[c] + 1; queue.push(x); }
+    }
+    return d;
+  };
+  const tdist = L.targets.map((t) => distTo(t.pos));
+  const hdist = holes.map(distTo); // pushes to get a box into each hole
+  const reach = [0, 1, 2, 3].map((col) => {
+    const r = new Uint8Array(n);
+    L.targets.forEach((t, ti) => { if (t.col === col) for (let i = 0; i < n; i++) if (tdist[ti][i] !== INF) r[i] = 1; });
+    return r;
+  });
+  C = {
+    L, n, w, nb, holes, has, tdist, hdist, reach,
+    symmetric: !has.ice && !has.arrow && !has.door && !has.tele, // walking is reversible: positions with the same reachable area are equal
+    tcount: [0, 1, 2, 3].map((col) => L.targets.filter((t) => t.col === col).length),
+  };
+  cache.set(L, C);
+  return C;
+}
+
+// One search from one start state { p, bp, bc, fl } (the engine's state format).
+//   exact   keep the exact player position in every node (needed for move-optimal search); otherwise, where walking is
+//           reversible, nodes that only differ in where the player stands inside the same area are merged
+//   noGoal  ignore targets: nothing is won, nothing is dead (the generator explores this way before it places targets)
+export class Search {
+  constructor(L, start, { exact = false, noGoal = false } = {}) {
+    const C = compile(L);
+    this.C = C; this.L = L; this.noGoal = noGoal;
+    this.canon = !exact && C.symmetric;
+    const n = C.n;
+    // box slots: grouped by colour, sorted by cell inside a group, INF = swallowed by a hole
+    const order = start.bp.map((_, i) => i).sort((a, b) => start.bc[a] - start.bc[b] || start.bp[a] - start.bp[b]);
+    this.nB = order.length;
+    this.slotCol = order.map((i) => start.bc[i]);
+    this.gs = this.slotCol.map((c) => this.slotCol.indexOf(c));
+    this.ge = this.slotCol.map((c) => this.slotCol.lastIndexOf(c) + 1);
+    this.HW = Math.max(1, Math.ceil(C.holes.length / 16));
+    this.B0 = 1 + this.HW;
+    this.R = this.B0 + this.nB;
+    this.startP = start.p;
+    // working position
+    this.occ = new Uint8Array(n);      // colour + 1 of the box on a cell
+    this.slotAt = new Int16Array(n);
+    this.fill = new Uint8Array(n);     // 1 = hole has been filled
+    this.pb = [0, 0, 0];               // plate pressed by a box
+    this.cur = new Uint16Array(this.R).fill(INF);
+    this.tmp = new Uint16Array(this.R);
+    // player flood
+    this.seen = new Int32Array(n); this.stamp = 0;
+    this.dist = new Int32Array(n); this.prev = new Int32Array(n); this.prevDir = new Int8Array(n);
+    this.queue = new Int32Array(n);
+    this.pushQ = new Int32Array(n * 4); this.pushD = new Int8Array(n * 4); this.pushN = new Int32Array(n * 4); this.pushC = new Int32Array(n * 4);
+    this.cseen = new Int32Array(n); this.cstamp = 0; this.cqueue = new Int32Array(n);
+    this.fmark = new Uint8Array(n);
+    // node store
+    this.cap = 1024; this.count = 0;
+    this.pool = new Uint16Array(this.cap * this.R);
+    this.g = new Int32Array(this.cap); this.parent = new Int32Array(this.cap); this.pinfo = new Int32Array(this.cap);
+    this.hv = new Uint16Array(this.cap); this.won = new Uint8Array(this.cap);
+    this.RW = this.canon ? Math.ceil(n / 32) : 0; // per node: bit set of the cells the player can walk to (merged nodes only)
+    this.region = new Uint32Array(this.cap * this.RW); this.tmpRegion = new Uint32Array(this.RW);
+    this.tcap = 4096; this.table = new Int32Array(this.tcap).fill(-1);
+    // start node
+    const rec = this.tmp;
+    rec.fill(0);
+    rec[0] = start.p;
+    start.fl.forEach((c) => { const j = C.holes.indexOf(c); if (j >= 0) rec[1 + (j >> 4)] |= 1 << (j & 15); });
+    order.forEach((i, s) => { rec[this.B0 + s] = start.bp[i]; });
+    this.setWorking(rec, 0);
+    this.tmpH = this.heuristic();
+    this.startDead = !noGoal && (this.tmpH < 0 || this.deadCheck(true, -1));
+    if (this.tmpH < 0) this.tmpH = 0;
+    this.tmpWon = this.isWon();
+    this.root = this.intern(rec);
+  }
+
+  // ----- working position -----
+  setWorking(buf, off) {
+    const { occ, cur, B0, nB, R, slotAt, slotCol, fill, C } = this;
+    for (let k = 0; k < nB; k++) { const c = cur[B0 + k]; if (c !== INF) occ[c] = 0; }
+    for (let k = 0; k < R; k++) cur[k] = buf[off + k];
+    for (let k = 0; k < nB; k++) { const c = cur[B0 + k]; if (c !== INF) { occ[c] = slotCol[k] + 1; slotAt[c] = k; } }
+    const holes = C.holes;
+    for (let j = 0; j < holes.length; j++) fill[holes[j]] = (cur[1 + (j >> 4)] >> (j & 15)) & 1;
+    if (C.has.door) {
+      const plates = this.L.plates;
+      for (let id = 0; id < 3; id++) {
+        let on = 0;
+        for (const c of plates[id]) if (occ[c]) { on = 1; break; }
+        this.pb[id] = on;
+      }
+    }
+  }
+  load(i) { this.setWorking(this.pool, i * this.R); }
+
+  // May something enter cell c moving in direction di? q = where the player stood when the move started (it may hold a plate down).
+  enter(c, di, isBox, q) {
+    const { kind, aux } = this.L;
+    switch (kind[c]) {
+      case K.WALL: return false;
+      case K.HOLE: return isBox || this.fill[c] === 1;
+      case K.DOOR: return this.pb[aux[c]] === 1 || (kind[q] === K.PLATE && aux[q] === aux[c]);
+      case K.ARROW: return aux[c] === di;
+      default: return true;
+    }
+  }
+
+  // One player step without pushing: the cell the player ends on, -1 if blocked, -2 if a box is in the way (this.pn = its cell).
+  move(q, di) {
+    const { kind, aux, twin } = this.L, { nb } = this.C, occ = this.occ;
+    if (kind[q] === K.ARROW && aux[q] !== di) return -1;
+    const n = nb[q * 4 + di];
+    if (n < 0 || !this.enter(n, di, false, q)) return -1;
+    if (occ[n]) { this.pn = n; return -2; }
+    let pos = n;
+    if (kind[n] === K.ICE) {
+      for (;;) {
+        const c = nb[pos * 4 + di];
+        if (c < 0 || !this.enter(c, di, false, q) || occ[c]) break;
+        pos = c;
+        if (kind[c] !== K.ICE) break;
+      }
+    }
+    if (kind[pos] === K.TELE) { const t = twin[pos]; if (t >= 0 && !occ[t]) pos = t; }
+    return pos;
+  }
+
+  // Floods the player's walk from p; fills dist/prev/prevDir and the list of available pushes. Returns the number of pushes.
+  walk(p) {
+    const { seen, dist, prev, prevDir, queue, pushQ, pushD, pushN, pushC } = this;
+    const stamp = ++this.stamp;
+    let qh = 0, qt = 0, np = 0;
+    queue[qt++] = p; seen[p] = stamp; dist[p] = 0;
+    while (qh < qt) {
+      const q = queue[qh++], d = dist[q];
+      for (let di = 0; di < 4; di++) {
+        const r = this.move(q, di);
+        if (r === -2) { pushQ[np] = q; pushD[np] = di; pushN[np] = this.pn; pushC[np] = d; np++; }
+        else if (r >= 0 && seen[r] !== stamp) { seen[r] = stamp; dist[r] = d + 1; prev[r] = q; prevDir[r] = di; queue[qt++] = r; }
+      }
+    }
+    return np;
+  }
+
+  // The area the player can walk to from p, as a bit set in tmpRegion; returns its smallest cell
+  // (only used where walking is reversible).
+  area(p) {
+    const { cseen, cqueue, occ, fill, tmpRegion } = this, { nb } = this.C, { kind } = this.L;
+    const stamp = ++this.cstamp;
+    let qh = 0, qt = 0, min = p;
+    tmpRegion.fill(0);
+    cqueue[qt++] = p; cseen[p] = stamp; tmpRegion[p >> 5] |= 1 << (p & 31);
+    while (qh < qt) {
+      const q = cqueue[qh++] * 4;
+      for (let di = 0; di < 4; di++) {
+        const c = nb[q + di];
+        if (c < 0 || cseen[c] === stamp || occ[c] || kind[c] === K.WALL || (kind[c] === K.HOLE && !fill[c])) continue;
+        cseen[c] = stamp; cqueue[qt++] = c; tmpRegion[c >> 5] |= 1 << (c & 31);
+        if (c < min) min = c;
+      }
+    }
+    return min;
+  }
+
+  // Pushes the box on cell n in direction di, the player standing on q (working position = the parent node).
+  // Returns the index of the child node (this.isNew, exactPos and boxTo describe it), or -1 if the push is blocked or dead.
+  tryPush(q, di, n) {
+    const { kind, twin } = this.L, { nb } = this.C, { occ, fill, tmp, B0 } = this;
+    let cur = n, consumed = false;
+    for (;;) {
+      const c = nb[cur * 4 + di];
+      if (c < 0 || !this.enter(c, di, true, q) || occ[c]) break;
+      cur = c;
+      if (kind[c] === K.HOLE && !fill[c]) { consumed = true; break; }
+      if (kind[c] !== K.ICE) break;
+    }
+    if (cur === n) return -1;
+    const slot = this.slotAt[n], col = this.slotCol[slot];
+    occ[n] = 0;
+    if (!consumed) occ[cur] = col + 1;
+    // the player follows (and slides on ice; doors and holes still count as they were before the push)
+    let pos = n;
+    if (kind[n] === K.ICE) {
+      for (;;) {
+        const c = nb[pos * 4 + di];
+        if (c < 0 || !this.enter(c, di, false, q) || occ[c]) break;
+        pos = c;
+        if (kind[c] !== K.ICE) break;
+      }
+    }
+    if (kind[pos] === K.TELE) { const t = twin[pos]; if (t >= 0 && !occ[t]) pos = t; }
+    // child record
+    tmp.set(this.cur);
+    let k = B0 + slot;
+    const v = consumed ? INF : cur, lo = B0 + this.gs[slot], hi = B0 + this.ge[slot] - 1;
+    while (k > lo && tmp[k - 1] > v) { tmp[k] = tmp[k - 1]; k--; }
+    while (k < hi && tmp[k + 1] < v) { tmp[k] = tmp[k + 1]; k++; }
+    tmp[k] = v;
+    let ok = true;
+    if (!this.noGoal) {
+      if (this.deadCheck(false, consumed ? -1 : cur, col)) ok = false;
+      else {
+        const hval = this.heuristic();
+        if (hval < 0) ok = false;
+        else { this.tmpH = hval; this.tmpWon = this.isWon(); }
+      }
+    } else { this.tmpH = 0; this.tmpWon = 0; }
+    let child = -1;
+    if (ok) {
+      this.exactPos = pos; this.boxTo = cur;
+      if (consumed) { const j = this.C.holes.indexOf(cur); tmp[1 + (j >> 4)] |= 1 << (j & 15); fill[cur] = 1; }
+      tmp[0] = pos;
+      child = this.intern(tmp);
+      if (consumed) fill[cur] = 0;
+    }
+    if (!consumed) occ[cur] = 0;
+    occ[n] = col + 1;
+    return child;
+  }
+
+  // ----- goal, heuristic, dead positions (all read this.occ and the box list in this.tmp) -----
+  isWon() {
+    if (this.noGoal) return 0;
+    const occ = this.occ;
+    for (const t of this.L.targets) if (occ[t.pos] !== t.col + 1) return 0;
+    return 1;
+  }
+
+  // Lower bound on the pushes still needed: every target needs its nearest box of the right colour. -1 = a target cannot be served.
+  heuristic() {
+    if (this.noGoal) return 0;
+    const { tmp, B0, nB, slotCol } = this, { tdist } = this.C, targets = this.L.targets;
+    let sum = 0;
+    for (let ti = 0; ti < targets.length; ti++) {
+      const d = tdist[ti], col = targets[ti].col;
+      let best = INF;
+      for (let k = 0; k < nB; k++) {
+        if (slotCol[k] !== col) continue;
+        const c = tmp[B0 + k];
+        if (c !== INF && d[c] < best) best = d[c];
+      }
+      if (best === INF) return -1;
+      sum += best;
+    }
+    return sum;
+  }
+
+  // Is the box on cell x frozen? Boxes on the current recursion path count as walls.
+  frozen(x) {
+    const nb = this.C.nb, fmark = this.fmark;
+    fmark[x] = 1;
+    const r = (this.blocks(nb[x * 4 + 2]) || this.blocks(nb[x * 4 + 3])) && (this.blocks(nb[x * 4]) || this.blocks(nb[x * 4 + 1]));
+    fmark[x] = 0;
+    return r;
+  }
+  blocks(c) {
+    return c < 0 || this.L.kind[c] === K.WALL || (this.occ[c] !== 0 && (this.fmark[c] === 1 || this.frozen(c)));
+  }
+
+  // all = check every box for freezing (start positions); otherwise only the box just pushed to `moved` (-1 = it fell into a hole).
+  deadCheck(all, moved, movedCol) {
+    const { tmp, B0, nB, slotCol } = this, { reach, tcount } = this.C, target = this.L.target;
+    const anyFrozen = all || (moved >= 0 && this.frozen(moved));
+    if (!anyFrozen) {
+      // only the moved box changed: it matters if it is now useless (or gone)
+      if (moved >= 0 && reach[movedCol][moved]) return false;
+      let useful = 0;
+      for (let k = 0; k < nB; k++) if (slotCol[k] === movedCol) { const c = tmp[B0 + k]; if (c !== INF && reach[movedCol][c]) useful++; }
+      return useful < tcount[movedCol];
+    }
+    const useful = [0, 0, 0, 0];
+    for (let k = 0; k < nB; k++) {
+      const c = tmp[B0 + k], col = slotCol[k];
+      if (c === INF) continue;
+      const home = target[c] === col + 1;
+      if (!home && this.frozen(c)) {
+        if (target[c]) return true; // blocks a target of another colour for good
+        continue;
+      }
+      if (reach[col][c]) useful[col]++;
+    }
+    for (let col = 0; col < 4; col++) if (useful[col] < tcount[col]) return true;
+    return false;
+  }
+
+  // ----- node store -----
+  // Merged nodes are found by their boxes alone (the player position is compared through the node's area).
+  hash(buf, off) {
+    let h = 2166136261;
+    for (let i = this.canon ? 1 : 0; i < this.R; i++) h = Math.imul(h ^ buf[off + i], 16777619);
+    return (h ^ (h >>> 15)) >>> 0;
+  }
+  // Returns the index of the node equal to rec; this.isNew tells whether it was just added.
+  // The working position (occ, fill) must be the one rec describes.
+  intern(rec) {
+    const R = this.R, RW = this.RW, first = this.canon ? 1 : 0, p = rec[0];
+    if (this.count * 2 >= this.tcap) this.growTable();
+    const mask = this.tcap - 1, pool = this.pool, table = this.table;
+    let slot = this.hash(rec, 0) & mask;
+    for (;;) {
+      const i = table[slot];
+      if (i < 0) break;
+      let same = true;
+      for (let k = first, o = i * R; k < R; k++) if (pool[o + k] !== rec[k]) { same = false; break; }
+      if (same && (!first || (this.region[i * RW + (p >> 5)] >>> (p & 31)) & 1)) { this.isNew = false; return i; }
+      slot = (slot + 1) & mask;
+    }
+    if (this.count === this.cap) this.growPool();
+    const i = this.count++;
+    if (first) { rec[0] = this.area(p); this.region.set(this.tmpRegion, i * RW); }
+    this.pool.set(rec, i * R);
+    table[slot] = i;
+    this.hv[i] = this.tmpH; this.won[i] = this.tmpWon;
+    this.isNew = true;
+    return i;
+  }
+  growTable() {
+    this.tcap *= 2;
+    const table = new Int32Array(this.tcap).fill(-1), mask = this.tcap - 1;
+    for (let i = 0; i < this.count; i++) {
+      let slot = this.hash(this.pool, i * this.R) & mask;
+      while (table[slot] >= 0) slot = (slot + 1) & mask;
+      table[slot] = i;
+    }
+    this.table = table;
+  }
+  growPool() {
+    const grow = (a, len) => { const b = new a.constructor(len); b.set(a); return b; };
+    this.cap *= 2;
+    this.pool = grow(this.pool, this.cap * this.R);
+    this.region = grow(this.region, this.cap * this.RW);
+    for (const k of ['g', 'parent', 'pinfo', 'hv', 'won']) this[k] = grow(this[k], this.cap);
+  }
+
+  // ----- best-first search -----
+  // mode  'moves'   fewest player moves (needs exact: true)
+  //       'pushes'  fewest pushes
+  //       'any'     some solution as fast as possible (greedy on the heuristic); still proves unsolvability when it runs dry
+  // Generator: yields the number of expanded nodes every `chunk` expansions, returns
+  //   { solvable, exhausted, moves, pushes, path, states, expanded }   path = direction indices for engine.step()
+  *run({ mode = 'moves', maxStates = 250000, chunk = 5000 } = {}) {
+    const root = this.root;
+    if (this.won[root]) return { solvable: true, exhausted: true, moves: 0, pushes: 0, path: [], states: 1, expanded: 0 };
+    if (this.startDead) return { solvable: false, exhausted: true, states: 1, expanded: 0 };
+    const greedy = mode === 'any', byMoves = mode === 'moves';
+    const buckets = [];
+    const put = (i, f) => { (buckets[f] ||= []).push(i); if (f < fmin) fmin = f; };
+    let fmin = 0, expanded = 0;
+    let done = new Int32Array(this.cap).fill(-1); // g a node was last expanded with
+    this.g[root] = 0; this.parent[root] = -1;
+    put(root, this.hv[root]);
+    for (;;) {
+      while (fmin < buckets.length && !(buckets[fmin]?.length)) fmin++;
+      if (fmin >= buckets.length) return { solvable: false, exhausted: true, states: this.count, expanded };
+      const i = buckets[fmin].pop(), gi = this.g[i];
+      if (done.length < this.cap) { const d = new Int32Array(this.cap).fill(-1); d.set(done); done = d; }
+      if (done[i] === gi || (!greedy && fmin !== gi + this.hv[i])) continue; // already expanded, or an outdated queue entry
+      if (this.won[i]) return this.finish(i, expanded);
+      done[i] = gi;
+      this.load(i);
+      const np = this.walk(this.pool[i * this.R]);
+      for (let k = 0; k < np; k++) {
+        const j = this.tryPush(this.pushQ[k], this.pushD[k], this.pushN[k]);
+        if (j < 0) continue;
+        const gj = gi + (byMoves ? this.pushC[k] + 1 : 1);
+        if (!this.isNew && (greedy || gj >= this.g[j])) continue;
+        this.g[j] = gj; this.parent[j] = i; this.pinfo[j] = this.pushQ[k] * 4 + this.pushD[k];
+        if (greedy && this.won[j]) return this.finish(j, expanded);
+        put(j, greedy ? this.hv[j] : gj + this.hv[j]);
+      }
+      if (this.count >= maxStates) return { solvable: false, exhausted: false, states: this.count, expanded };
+      if (++expanded % chunk === 0) yield expanded;
+    }
+  }
+
+  // Rebuilds the move sequence that leads to node i.
+  finish(i, expanded) {
+    const chain = [];
+    for (let k = i; k >= 0; k = this.parent[k]) chain.push(k);
+    chain.reverse();
+    const path = [];
+    let p = this.startP;
+    for (let c = 1; c < chain.length; c++) {
+      const info = this.pinfo[chain[c]], q = info >> 2, di = info & 3;
+      this.load(chain[c - 1]);
+      this.walk(p);
+      const steps = [];
+      for (let x = q; x !== p; x = this.prev[x]) steps.push(this.prevDir[x]);
+      for (let s = steps.length - 1; s >= 0; s--) path.push(steps[s]);
+      path.push(di);
+      this.tryPush(q, di, this.C.nb[q * 4 + di]);
+      p = this.exactPos;
+    }
+    return { solvable: true, exhausted: false, moves: path.length, pushes: chain.length - 1, path, states: this.count, expanded };
+  }
+
+  // ----- whole push graph -----
+  // Breadth-first over pushes from the start node. Nodes are numbered in the order they are found, so depth never decreases
+  // with the index and the edges of node i are edgeTo[edgeStart[i] .. edgeStart[i + 1]).
+  // Won nodes are not expanded. Stops expanding once maxStates nodes exist (complete = false).
+  //   { count, expanded, complete, depth, edgeStart, edgeTo, edgeFrom, edgeDest }   edgeFrom/edgeDest = cells of the pushed box
+  explore({ maxStates = 200000 } = {}) {
+    let ecap = 4096, ne = 0;
+    let edgeTo = new Int32Array(ecap), edgeFrom = new Uint16Array(ecap), edgeDest = new Uint16Array(ecap);
+    const starts = [0];
+    let i = 0;
+    this.g[this.root] = 0;
+    if (!this.startDead) {
+      for (; i < this.count && this.count < maxStates; i++) {
+        if (!this.won[i]) {
+          this.load(i);
+          const np = this.walk(this.pool[i * this.R]), gi = this.g[i];
+          for (let k = 0; k < np; k++) {
+            const from = this.pushN[k];
+            const j = this.tryPush(this.pushQ[k], this.pushD[k], from);
+            if (j < 0) continue;
+            if (this.isNew) this.g[j] = gi + 1;
+            if (ne === ecap) {
+              ecap *= 2;
+              const a = new Int32Array(ecap), b = new Uint16Array(ecap), c = new Uint16Array(ecap);
+              a.set(edgeTo); b.set(edgeFrom); c.set(edgeDest);
+              edgeTo = a; edgeFrom = b; edgeDest = c;
+            }
+            edgeTo[ne] = j; edgeFrom[ne] = from; edgeDest[ne] = this.boxTo; ne++;
+          }
+        }
+        starts.push(ne);
+      }
+    }
+    return {
+      count: this.count, expanded: i, complete: i === this.count, depth: this.g,
+      edgeStart: Int32Array.from(starts), edgeTo: edgeTo.subarray(0, ne), edgeFrom: edgeFrom.subarray(0, ne), edgeDest: edgeDest.subarray(0, ne),
+    };
+  }
+
+  // Box cells of node i as [{ pos, col }] (boxes swallowed by holes are left out), and the engine state of node i.
+  boxesOf(i) {
+    const out = [];
+    for (let k = 0; k < this.nB; k++) { const c = this.pool[i * this.R + this.B0 + k]; if (c !== INF) out.push({ pos: c, col: this.slotCol[k] }); }
+    return out;
+  }
+  stateOf(i) {
+    const b = this.boxesOf(i), holes = this.C.holes, o = i * this.R;
+    return {
+      p: this.pool[o], bp: b.map((x) => x.pos), bc: b.map((x) => x.col),
+      fl: holes.filter((_, j) => (this.pool[o + 1 + (j >> 4)] >> (j & 15)) & 1),
+    };
+  }
+}

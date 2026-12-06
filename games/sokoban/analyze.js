@@ -1,99 +1,190 @@
-// Level verifier: finds the shortest solution ("par") and which mechanics it uses.
-// The search itself lives in games/sokoban/solver.js (shared with the game's stuck detection).
-import { step, isWon, stateKey } from './engine.js';
+// Level verifier and measurements for the difficulty classifier.
+//   solve()    the shortest solution in moves ("par", shown to players as "best possible") and the mechanics it uses
+//   measure()  what makes the level hard for a person (see classify.js for how the numbers become a difficulty)
+import { step, isWon } from './engine.js';
 import { search } from './solver.js';
+import { Search, compile } from './fast.js';
 
-// Returns { solvable, exhausted, moves, pushes, states, path, used }
-//   used  which mechanics the optimal solution actually uses
-export function solve(L, { maxStates = 250000 } = {}) {
-  const r = search(L, L.start, { maxStates });
-  if (!r.solvable) return r;
-  let S = L.start, pushes = 0;
-  const used = new Set();
-  for (const di of r.path) {
-    const { state, ev } = step(L, S, di);
-    if (ev.push) pushes++;
+const INF = 0xffff;
+
+// Plays a solution (direction indices) in the real engine: { won, pushes, used, boxes, filled } or null if a move is illegal.
+//   used   which mechanics the solution actually uses
+//   boxes  for every push the cell the box left and the cell it ended on
+//   filled the holes that were filled
+export function trace(L, path, start = L.start) {
+  let S = start, pushes = 0;
+  const used = new Set(), boxes = [];
+  for (const di of path) {
+    const r = step(L, S, di);
+    if (!r) return null;
+    const ev = r.ev;
+    if (ev.push) { pushes++; boxes.push([ev.box.from, ev.box.to]); }
     if (ev.slide) used.add('ice');
     if (ev.arrow) used.add('arrow');
     if (ev.fill) used.add('hole');
     if (ev.door) used.add('door');
     if (ev.teleport) used.add('tele');
-    S = state;
+    S = r.state;
   }
   if (L.mech.includes('color') && new Set(L.targets.map((t) => t.col)).size > 1) used.add('color');
-  return { ...r, pushes, used: [...used] };
+  return { won: isWon(L, S), pushes, used: [...used], boxes, filled: S.fl };
+}
+
+// Returns { solvable, exhausted, moves, pushes, states, path, used }. Every solution is checked against the engine.
+export function solve(L, { maxStates = 2000000, mode = 'moves' } = {}) {
+  const r = search(L, L.start, { mode, maxStates });
+  if (!r.solvable) return r;
+  const t = trace(L, r.path);
+  if (!t?.won || t.pushes !== r.pushes) throw new Error('solver and engine disagree on a solution');
+  return { ...r, used: t.used };
 }
 
 // Replays a solution (array of direction indices) and returns true if it solves the level.
 export function replay(L, path) {
-  let S = L.start;
-  for (const di of path) {
-    const r = step(L, S, di);
-    if (!r) return false;
-    S = r.state;
-  }
-  return isWon(L, S);
+  return trace(L, path)?.won === true;
 }
 
-// "Obviousness" of a level: how many states a greedy player-like search expands before it finds *a* solution.
-// The search always continues with the state whose boxes are closest to their targets (Manhattan distance),
-// which is roughly what a human tries first. Few expansions = the solution is easy to see.
-// Returns { found, expanded } (expanded is capped at maxExpand).
-export function guidedEffort(L, { maxExpand = 60000 } = {}) {
-  const { w } = L;
-  const dist = (a, b) => Math.abs((a % w) - (b % w)) + Math.abs(((a / w) | 0) - ((b / w) | 0));
-  const h = (S) => {
+// Lower bound on the pushes a level needs if the boxes did not get in each other's way:
+// the cheapest way to give every target its own box (min-cost assignment over single-box push distances).
+export function assignmentBound(L, S = L.start) {
+  const { tdist } = compile(L), nB = S.bp.length, targets = L.targets;
+  if (nB > 14) { // too many boxes for the exact assignment: nearest box per target
     let sum = 0;
-    for (const t of L.targets) {
-      let best = 99;
-      for (let i = 0; i < S.bp.length; i++) if (S.bc[i] === t.col) best = Math.min(best, dist(S.bp[i], t.pos));
-      sum += best;
-    }
+    targets.forEach((t, ti) => { sum += Math.min(...S.bp.map((c, b) => (S.bc[b] === t.col ? tdist[ti][c] : INF))); });
     return sum;
-  };
-  const heap = [];
-  const push = (item) => {
-    heap.push(item);
-    let i = heap.length - 1;
-    while (i > 0) {
-      const p = (i - 1) >> 1;
-      if (heap[p][0] <= heap[i][0]) break;
-      [heap[p], heap[i]] = [heap[i], heap[p]];
-      i = p;
-    }
-  };
-  const pop = () => {
-    const top = heap[0], last = heap.pop();
-    if (heap.length) {
-      heap[0] = last;
-      let i = 0;
-      for (;;) {
-        let m = i;
-        const l = 2 * i + 1, r = l + 1;
-        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
-        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
-        if (m === i) break;
-        [heap[m], heap[i]] = [heap[i], heap[m]];
-        i = m;
+  }
+  let dp = new Map([[0, 0]]);
+  targets.forEach((t, ti) => {
+    const next = new Map();
+    for (const [mask, cost] of dp) {
+      for (let b = 0; b < nB; b++) {
+        if (mask & (1 << b) || S.bc[b] !== t.col) continue;
+        const d = tdist[ti][S.bp[b]];
+        if (d === INF) continue;
+        const m = mask | (1 << b);
+        if (!next.has(m) || next.get(m) > cost + d) next.set(m, cost + d);
       }
     }
-    return top;
-  };
-  const seen = new Set([stateKey(L.start)]);
-  push([h(L.start) * 1000, 0, L.start]);
-  let expanded = 0;
-  while (heap.length && expanded < maxExpand) {
-    const [, g, S] = pop();
-    expanded++;
-    if (isWon(L, S)) return { found: true, expanded };
-    for (let di = 0; di < 4; di++) {
-      const r = step(L, S, di);
-      if (!r) continue;
-      const k = stateKey(r.state);
-      if (seen.has(k)) continue;
-      seen.add(k);
-      push([h(r.state) * 1000 + g + 1, g + 1, r.state]);
+    dp = next;
+  });
+  return dp.size ? Math.min(...dp.values()) : Infinity;
+}
+
+// Pushes it takes at least to fill the given holes (each by the box nearest to it at the start). Filling a hole is
+// honest work, not a trick, so it does not count as a detour.
+function fillBound(L, filled) {
+  const { holes, hdist } = compile(L);
+  let sum = 0;
+  for (const cell of filled) sum += Math.max(1, Math.min(...L.start.bp.map((c) => hdist[holes.indexOf(cell)][c])));
+  return sum;
+}
+
+// Measures a level. Returns null when it is not solvable (or too big to tell), else
+//   pushes     fewest pushes that solve it
+//   sessions   fewest "box sessions" among those solutions: a session is a run of pushes on the same box
+//   detour     pushes beyond the assignment bound (and beyond what filling the holes takes): forced by boxes blocking
+//              each other, parking and fetching
+//   greedy     positions a greedy "push every box towards its target" search looks at before it finds a solution
+//   traps      along the solution: share of the available pushes that lose the level without it being obvious
+//   lost       share of all reachable, not obviously lost positions that are lost anyway
+//   states     reachable positions (pushes only), boxes, exact (false = level too big, traps and lost are estimates)
+export function measure(L, { maxStates = 300000, greedyCap = 20000 } = {}) {
+  const S = new Search(L, L.start);
+  if (S.startDead) return null;
+  const G = S.explore({ maxStates });
+  const { count, edgeStart, edgeTo, edgeFrom, edgeDest } = G;
+  const bound = assignmentBound(L);
+  const greedy = search(L, L.start, { mode: 'any', maxStates: greedyCap });
+  const base = { boxes: L.start.bp.length, states: count, greedy: greedy.solvable ? greedy.expanded + 1 : greedyCap };
+
+  // remaining pushes for every node, backwards from the won nodes
+  const expanded = G.expanded, ne = edgeTo.length;
+  const rstart = new Int32Array(count + 1), rfrom = new Int32Array(ne);
+  for (let e = 0; e < ne; e++) rstart[edgeTo[e] + 1]++;
+  for (let i = 0; i < count; i++) rstart[i + 1] += rstart[i];
+  const fillPos = rstart.slice(0, count);
+  for (let i = 0; i < expanded; i++) for (let e = edgeStart[i]; e < edgeStart[i + 1]; e++) rfrom[fillPos[edgeTo[e]]++] = i;
+  const left = new Int32Array(count).fill(-1);
+  const queue = new Int32Array(count);
+  let qt = 0;
+  for (let i = 0; i < count; i++) if (S.won[i]) { left[i] = 0; queue[qt++] = i; }
+  for (let qh = 0; qh < qt; qh++) {
+    const i = queue[qh];
+    for (let k = rstart[i]; k < rstart[i + 1]; k++) { const j = rfrom[k]; if (left[j] < 0) { left[j] = left[i] + 1; queue[qt++] = j; } }
+  }
+
+  if (left[S.root] < 0) {
+    if (G.complete) return null;
+    return measureBig(L, base, bound, maxStates);
+  }
+  const pushes = left[S.root];
+  if (pushes === 0) return { ...base, pushes: 0, sessions: 0, detour: 0, traps: 0, lost: 0, exact: true };
+
+  // fewest box sessions over all push-optimal solutions: rest[e] = further box changes after taking edge e
+  const rest = new Int32Array(ne);
+  const optimal = (i, e) => left[edgeTo[e]] === left[i] - 1;
+  for (let q = 0; q < qt; q++) { // nodes in order of increasing remaining pushes, so the edges out of a target are done first
+    const i = queue[q];
+    if (i >= expanded) continue;
+    for (let e = edgeStart[i]; e < edgeStart[i + 1]; e++) {
+      if (!optimal(i, e)) continue;
+      const t = edgeTo[e];
+      let best = left[t] === 0 ? 0 : 1 << 30;
+      if (t < expanded) for (let f = edgeStart[t]; f < edgeStart[t + 1]; f++) if (optimal(t, f)) best = Math.min(best, rest[f] + (edgeFrom[f] === edgeDest[e] ? 0 : 1));
+      rest[e] = best;
     }
   }
-  return { found: false, expanded };
+  // walk one such solution and look at the pushes it could have made instead
+  let sessions = 0, trapSum = 0, steps = 0, end = S.root;
+  for (let i = S.root, last = -1; left[i] > 0; end = i) {
+    let pick = -1, cost = 1 << 30, total = 0, dead = 0;
+    const seenTo = new Set();
+    for (let e = edgeStart[i]; e < edgeStart[i + 1]; e++) {
+      const t = edgeTo[e];
+      if (!seenTo.has(t)) { seenTo.add(t); total++; if (left[t] < 0) dead++; }
+      if (!optimal(i, e)) continue;
+      const c = rest[e] + (edgeFrom[e] === last ? 0 : 1);
+      if (c < cost) { cost = c; pick = e; }
+    }
+    if (i === S.root) sessions = cost;
+    trapSum += dead / total; steps++;
+    last = edgeDest[pick];
+    i = edgeTo[pick];
+  }
+  if (!G.complete) { // nodes past the cap are unknown, so "lost" cannot be counted: estimate by sampling instead
+    const big = measureBig(L, base, bound, maxStates, { pushes, sessions });
+    return big;
+  }
+  let lost = 0;
+  for (let i = 0; i < count; i++) if (left[i] < 0) lost++;
+  const detour = Math.max(0, pushes - bound - fillBound(L, S.stateOf(end).fl));
+  return { ...base, pushes, sessions, detour, traps: trapSum / steps, lost: lost / count, exact: true };
+}
+
+// Levels whose push graph does not fit: solve for pushes, then test the positions next to the solution one by one.
+function measureBig(L, base, bound, maxStates, known = {}) {
+  const r = search(L, L.start, { mode: 'pushes', maxStates: maxStates * 10 });
+  const sol = r.solvable ? r : search(L, L.start, { mode: 'any', maxStates: maxStates * 10 });
+  if (!sol.solvable) return null;
+  const t = trace(L, sol.path);
+  let sessions = 0;
+  t.boxes.forEach(([from], k) => { if (k === 0 || t.boxes[k - 1][1] !== from) sessions++; });
+  // sample positions along the solution: which of the pushes available there lose the level?
+  const states = [L.start];
+  for (const di of sol.path) { const s = step(L, states[states.length - 1], di); if (s.ev.push) states.push(s.state); else states[states.length - 1] = s.state; }
+  const every = Math.max(1, Math.ceil(states.length / 20));
+  let trapSum = 0, steps = 0;
+  for (let k = 0; k < states.length - 1; k += every) {
+    const P = new Search(L, states[k], { exact: true });
+    P.load(P.root);
+    const np = P.walk(states[k].p);
+    const kids = new Map();
+    for (let j = 0; j < np; j++) { const id = P.tryPush(P.pushQ[j], P.pushD[j], P.pushN[j]); if (id >= 0) kids.set(id, P.stateOf(id)); }
+    let dead = 0;
+    for (const st of kids.values()) { const c = search(L, st, { mode: 'any', maxStates: 15000 }); if (!c.solvable && c.exhausted) dead++; }
+    if (kids.size) { trapSum += dead / kids.size; steps++; }
+  }
+  const traps = steps ? trapSum / steps : 0;
+  const pushes = known.pushes ?? sol.pushes;
+  return { ...base, pushes, sessions: known.sessions ?? sessions, detour: Math.max(0, pushes - bound - fillBound(L, t.filled)), traps, lost: traps, exact: false };
 }

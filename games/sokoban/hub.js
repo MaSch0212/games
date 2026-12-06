@@ -1,4 +1,4 @@
-// Sokoban overview: "Levels" tab (next level on top, then all levels grouped by difficulty) and
+// Sokoban overview: "Levels" tab (next level on top, then all levels as one grid in play order) and
 // "Endless" tab (generated levels, newest first, loaded lazily, plus buttons to generate new ones).
 import { $, t, tr, applyI18n, save, isDone, starsOf, starsHTML, badgeHTML, pipsHTML, loadCampaign, maxUnlocked, ICON } from './common.js';
 import { getSettings, setSettings, getPage, levelCount, generateNew } from './endless.js';
@@ -20,8 +20,6 @@ $('tab-levels').addEventListener('click', () => showTab('levels'));
 $('tab-endless').addEventListener('click', () => showTab('endless'));
 
 // ---------- levels tab ----------
-const LABELS = ['Easy', 'Medium', 'Hard', 'Expert', 'Master'];
-
 function levelButton(lv, number, href, locked) {
   const el = document.createElement(locked ? 'button' : 'a');
   el.className = 'lvl';
@@ -63,25 +61,13 @@ function renderLevels(levels) {
       <div class="c-go"><svg class="i" aria-hidden="true"><use href="${ICON}#play"/></svg> ${t('play')}</div>`;
   }
 
-  // grouped by difficulty; inside a group in play order. Numbers stay the global level numbers.
-  const host = $('level-groups');
-  host.replaceChildren();
-  LABELS.forEach((label, ti) => {
-    const idxs = levels.map((l, i) => i).filter((i) => levels[i].tier === ti + 1);
-    if (!idxs.length) return;
-    const done = idxs.filter((i) => isDone(levels[i])).length;
-    const h = document.createElement('h3');
-    h.className = 'group-title';
-    h.dataset.tier = ti + 1;
-    h.innerHTML = `<span class="chip" data-tier="${ti + 1}">${tr('label.', label)} <span class="pips">${pipsHTML(ti + 1)}</span></span><span class="muted">${done} / ${idxs.length}</span>`;
-    const grid = document.createElement('div');
-    grid.className = 'level-grid';
-    for (const i of idxs) {
-      const b = levelButton(levels[i], i + 1, `play.html?l=${i + 1}`, i > unlocked);
-      if (i === unlocked) b.classList.add('current');
-      grid.append(b);
-    }
-    host.append(h, grid);
+  // one grid, in play order; the difficulty of a level is shown on the level itself
+  const grid = $('level-list');
+  grid.replaceChildren();
+  levels.forEach((lv, i) => {
+    const b = levelButton(lv, i + 1, `play.html?l=${i + 1}`, i > unlocked);
+    if (i === unlocked) b.classList.add('current');
+    grid.append(b);
   });
 }
 
@@ -165,6 +151,6 @@ window.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('settings'
 try {
   renderLevels(await loadCampaign());
 } catch (e) {
-  $('level-groups').textContent = t('loadError', { msg: e.message });
+  $('level-list').textContent = t('loadError', { msg: e.message });
 }
 if (location.hash === '#endless') showTab('endless');

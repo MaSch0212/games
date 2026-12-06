@@ -11,7 +11,7 @@ onmessage = async (e) => {
   if (m.type === 'init') { L = parseLevel(m.rows); lvl = m.lvl; latest = 0; return; }
   if (!L || m.lvl !== lvl) return;
   latest = m.id;
-  const g = searchGen(L, m.state, { maxStates: 600000, chunk: 4000 });
+  const g = searchGen(L, m.state, { mode: 'any', maxStates: 1500000, chunk: 2000 });
   let r;
   while (!(r = g.next()).done) {
     await new Promise((res) => setTimeout(res, 0)); // let newer requests arrive

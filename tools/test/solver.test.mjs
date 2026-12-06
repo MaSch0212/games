@@ -1,0 +1,93 @@
+// Compares the fast solver with the simple reference solver on the shipped levels and on random levels with all mechanics.
+// Usage: node tools/test/solver.test.mjs [--random 3000] [--seed 1]
+import { readFileSync } from 'node:fs';
+import { parseLevel, step, isWon } from '../../games/sokoban/engine.js';
+import { search } from '../../games/sokoban/solver.js';
+import { measure } from '../../games/sokoban/analyze.js';
+import { refSearch } from './ref-solver.mjs';
+
+const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? Number(process.argv[i + 1]) : def; };
+let seed = arg('seed', 1);
+const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+
+// A random small level: any mix of tiles, not necessarily solvable (unsolvable ones test the dead-position rules).
+function randomLevel() {
+  const w = ri(5, 8), h = ri(5, 7);
+  const g = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => (x === 0 || y === 0 || x === w - 1 || y === h - 1 ? '#' : ' ')));
+  const free = () => { for (let t = 0; t < 200; t++) { const x = ri(1, w - 2), y = ri(1, h - 2); if (g[y][x] === ' ') return [x, y]; } return null; };
+  const put = (ch) => { const c = free(); if (c) g[c[1]][c[0]] = ch; return !!c; };
+  for (let i = ri(0, 5); i > 0; i--) put('#');
+  const colours = rnd() < 0.35 ? ri(1, 2) : 0;
+  const boxes = ri(1, 3);
+  for (let i = 0; i < boxes; i++) {
+    const col = colours ? ri(0, colours) : 0;
+    put('$ABC'[col]);
+    if (rnd() < 0.9) put('.abc'[col]); // sometimes a spare box without a target
+  }
+  if (rnd() < 0.15) put('*');
+  if (rnd() < 0.3) for (let i = ri(1, 4); i > 0; i--) put('~');
+  if (rnd() < 0.3) for (let i = ri(1, 3); i > 0; i--) put('^v<>'[ri(0, 3)]);
+  if (rnd() < 0.3) { for (let i = ri(1, 2); i > 0; i--) put('O'); if (rnd() < 0.8) put('$'); }
+  if (rnd() < 0.3) { const id = ri(0, 1); put('xy'[id]); put('XY'[id]); if (rnd() < 0.3) put('xy'[id]); }
+  if (rnd() < 0.25) { put('1'); put('1'); }
+  put(rnd() < 0.1 ? '+' : '@');
+  return g.map((r) => r.join(''));
+}
+
+function replays(L, start, path) {
+  let S = start;
+  for (const di of path) { const r = step(L, S, di); if (!r) return false; S = r.state; }
+  return isWon(L, S);
+}
+const countPushes = (L, start, path) => { let S = start, n = 0; for (const di of path) { const r = step(L, S, di); if (r.ev.push) n++; S = r.state; } return n; };
+
+let checked = 0, solvable = 0, bad = 0;
+function check(name, rows, start) {
+  const L = parseLevel(rows);
+  if (L.start.p < 0 || !L.targets.length) return;
+  const S = start ?? L.start;
+  const ref = refSearch(L, S, { maxStates: 400000 });
+  if (!ref.solvable && !ref.exhausted) return; // too big for the reference
+  checked++;
+  const fail = (msg) => { bad++; console.log(`FAIL ${name}: ${msg}\n${rows.join('\n')}\nstate ${JSON.stringify(S)}`); };
+  for (const mode of ['moves', 'pushes', 'any']) {
+    const r = search(L, S, { mode, maxStates: 4000000 });
+    if (r.solvable !== ref.solvable) return fail(`${mode}: solvable ${r.solvable}, reference ${ref.solvable}`);
+    if (!r.solvable) { if (!r.exhausted) fail(`${mode}: not exhausted`); continue; }
+    if (!replays(L, S, r.path)) return fail(`${mode}: path does not solve the level in the engine`);
+    if (r.moves !== r.path.length) return fail(`${mode}: moves ${r.moves} but path has ${r.path.length}`);
+    if (r.pushes !== countPushes(L, S, r.path)) return fail(`${mode}: push count is wrong`);
+    if (mode === 'moves' && r.moves !== ref.moves) return fail(`moves ${r.moves}, reference ${ref.moves}`);
+    if (mode === 'pushes' && r.pushes > countPushes(L, S, ref.path)) return fail(`pushes ${r.pushes} is more than the reference solution needs`);
+  }
+  // the classifier's measurements come from the whole push graph: they must agree with the searches
+  if (!start) {
+    const m = measure(L, { maxStates: 400000 });
+    if (!!m !== ref.solvable) return fail(`measure says ${m ? 'solvable' : 'unsolvable'}, reference ${ref.solvable}`);
+    if (m && m.pushes !== search(L, S, { mode: 'pushes', maxStates: 4000000 }).pushes) return fail(`measure counts ${m.pushes} pushes, the search another number`);
+    if (m && (m.sessions > m.pushes || m.detour < 0 || m.traps < 0 || m.traps > 1 || m.lost < 0 || m.lost > 1)) return fail('measurements out of range ' + JSON.stringify(m));
+  }
+  if (ref.solvable) solvable++;
+  return ref;
+}
+
+const { levels } = JSON.parse(readFileSync(new URL('../../games/sokoban/levels.json', import.meta.url), 'utf8'));
+levels.forEach((lv, i) => check('level ' + (i + 1), lv.rows));
+console.log(`shipped levels: ${checked} checked, ${bad} failed`);
+
+const N = arg('random', 3000);
+for (let i = 0; i < N; i++) {
+  const rows = randomLevel();
+  const ref = check('random ' + i, rows);
+  // also from a position in the middle of a game (stuck detection starts there)
+  if (ref?.solvable && ref.path.length > 3) {
+    const L = parseLevel(rows);
+    let S = L.start;
+    for (let k = 0; k < ref.path.length >> 1; k++) S = step(L, S, ref.path[k]).state;
+    for (let k = 0; k < 3; k++) { const r = step(L, S, ri(0, 3)); if (r) S = r.state; }
+    check('random ' + i + ' mid-game', rows, S);
+  }
+}
+console.log(`total: ${checked} checked (${solvable} solvable), ${bad} failed`);
+process.exit(bad ? 1 : 0);

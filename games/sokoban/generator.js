@@ -1,12 +1,14 @@
 // Level generator.
 //
-// 1. Carve a random room (border walls plus random inner walls, kept connected).
-// 2. Put the boxes on their targets (solved state), optionally with colours.
-// 3. Scramble backwards by playing random "pulls" (the reverse of a push). Without special tiles this
-//    guarantees the level is solvable.
-// 4. Sprinkle special tiles (ice, arrows, holes, doors, teleporters). That can break solvability, so every
-//    candidate is verified by the solver afterwards (see generate.mjs).
-import { DIRS, DIR_LIST } from './engine.js';
+// 1. Carve a room out of overlapping rectangles and corridors, so it has corners, bottlenecks and side rooms.
+// 2. Put special tiles where they matter (doors and holes in bottlenecks, arrows in corridors, ...), then boxes and the player.
+// 3. Explore every position the boxes can be pushed into from there (the push graph, see fast.js).
+// 4. Choose one of those positions as the goal and put the targets under its boxes. The number of pushes needed is then
+//    known exactly, and the level is solvable by construction: far away positions give long solutions, and positions
+//    that need many more pushes than the boxes' distances suggest ("detours") give tricky ones.
+// The caller (endless-gen.js, tools/generate.mjs) verifies and rates the proposals.
+import { DIRS, parseLevel } from './engine.js';
+import { Search, compile } from './fast.js';
 
 export function makeRng(seed) {
   let a = seed >>> 0;
@@ -27,181 +29,221 @@ function shuffle(rng, arr) {
   }
   return arr;
 }
+const NEIGH = Object.values(DIRS);
 
-function connected(grid, w, h) {
-  const floors = [];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (grid[y][x] !== '#') floors.push(y * w + x);
-  if (!floors.length) return false;
-  const seen = new Set([floors[0]]);
-  const stack = [floors[0]];
-  while (stack.length) {
-    const c = stack.pop();
-    for (const [dx, dy] of Object.values(DIRS)) {
-      const x = (c % w) + dx, y = ((c / w) | 0) + dy;
-      const k = y * w + x;
-      if (grid[y][x] !== '#' && !seen.has(k)) { seen.add(k); stack.push(k); }
+// ----- 1. room -----
+// Returns a grid (array of arrays of '#' and ' ') no larger than w x h, or null if the attempt went wrong.
+export function carveRoom(rng, w, h, { fill = 0.6 } = {}) {
+  const g = Array.from({ length: h }, () => Array(w).fill('#'));
+  const floor = [];
+  const carve = (x, y) => { if (x >= 1 && y >= 1 && x < w - 1 && y < h - 1 && g[y][x] === '#') { g[y][x] = ' '; floor.push([x, y]); } };
+  const want = Math.round((w - 2) * (h - 2) * fill);
+  for (let tries = 0; tries < 300 && floor.length < want; tries++) {
+    // a room (2-4 x 2-3) or a corridor (1 x 2-5), always overlapping what is already there
+    let rw, rh;
+    if (rng() < 0.35) { rw = 1; rh = randInt(rng, 2, 5); } else { rw = randInt(rng, 2, 4); rh = randInt(rng, 2, 3); }
+    if (rng() < 0.5) [rw, rh] = [rh, rw];
+    const [ax, ay] = floor.length ? pick(rng, floor) : [randInt(rng, 1, w - 2), randInt(rng, 1, h - 2)];
+    const x0 = ax - randInt(rng, 0, rw - 1), y0 = ay - randInt(rng, 0, rh - 1);
+    for (let y = y0; y < y0 + rh; y++) for (let x = x0; x < x0 + rw; x++) carve(x, y);
+  }
+  if (floor.length < want * 0.8) return null;
+  const open = (x, y) => g[y]?.[x] === ' ';
+  // pillars break up open squares (a cell whose 8 neighbours are floor can become a wall without cutting anything off)
+  for (const [x, y] of shuffle(rng, floor.slice())) {
+    let all = true;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!open(x + dx, y + dy)) all = false;
+    if (all && rng() < 0.6) g[y][x] = '#';
+  }
+  // no big empty halls: they make levels long-winded, not interesting
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    for (const [bw, bh] of [[3, 4], [4, 3]]) {
+      let all = true;
+      for (let dy = 0; dy < bh && all; dy++) for (let dx = 0; dx < bw; dx++) if (!open(x + dx, y + dy)) { all = false; break; }
+      if (all) return null;
     }
   }
-  return seen.size === floors.length;
+  // trim to the used area
+  let x0 = w, x1 = 0, y0 = h, y1 = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (g[y][x] === ' ') { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return g.slice(y0 - 1, y1 + 2).map((r) => r.slice(x0 - 1, x1 + 2));
 }
 
-// cfg: { w, h, boxes, pulls, density, colors (0 = plain, else number of colours), mech: [...] }
-// Returns an array of row strings or null if this attempt failed.
-export function generateCandidate(rng, cfg) {
-  const { w, h } = cfg;
-  const grid = Array.from({ length: h }, (_, y) =>
-    Array.from({ length: w }, (_, x) => (x === 0 || y === 0 || x === w - 1 || y === h - 1 ? '#' : ' ')));
-  const interior = [];
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) interior.push([x, y]);
-
-  // inner walls: single stones and short bars
-  const wallCount = Math.round(cfg.density * interior.length);
-  for (let i = 0; i < wallCount; i++) {
-    const [x, y] = pick(rng, interior);
-    grid[y][x] = '#';
-    if (rng() < 0.35) {
-      const [dx, dy] = rng() < 0.5 ? [1, 0] : [0, 1];
-      if (x + dx < w - 1 && y + dy < h - 1) grid[y + dy][x + dx] = '#';
-    }
-  }
-  if (!connected(grid, w, h)) return null;
-
+// ----- 2. tiles, boxes, player -----
+// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'tele'], fill }
+// Returns the rows of a level without targets, or null.
+export function layout(rng, cfg) {
+  const g = carveRoom(rng, cfg.w, cfg.h, { fill: cfg.fill ?? 0.6 });
+  if (!g) return null;
+  const h = g.length, w = g[0].length;
+  const at = (x, y) => g[y]?.[x] ?? '#';
   const free = () => {
     const out = [];
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (grid[y][x] === ' ') out.push([x, y]);
-    return out;
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (g[y][x] === ' ') out.push([x, y]);
+    return shuffle(rng, out);
   };
-  const floors = free();
-  if (floors.length < cfg.boxes * 4 + 4) return null;
-
-  // targets (+ boxes standing on them)
-  shuffle(rng, floors);
-  const boxes = []; // { x, y, col }
-  const targets = new Map();
-  for (let i = 0; i < cfg.boxes; i++) {
-    const [x, y] = floors[i];
-    const col = cfg.colors ? randInt(rng, 0, cfg.colors - 1) : 0;
-    boxes.push({ x, y, col });
-    targets.set(y * w + x, col);
-  }
-  let px, py;
-  {
-    const rest = floors.slice(cfg.boxes);
-    [px, py] = rest[0];
-  }
-
-  // scramble backwards with random pulls
-  const boxAt = (x, y) => boxes.find((b) => b.x === x && b.y === y);
-  let pulls = 0;
-  for (let steps = 0; steps < 4000 && pulls < cfg.pulls; steps++) {
-    const dirs = shuffle(rng, DIR_LIST.map((d) => DIRS[d]));
-    for (const [dx, dy] of dirs) {
-      const qx = px + dx, qy = py + dy;
-      if (grid[qy][qx] === '#' || boxAt(qx, qy)) continue;
-      const b = boxAt(px - dx, py - dy);
-      if (b && rng() < 0.75) { b.x = px; b.y = py; pulls++; }
-      px = qx; py = qy;
-      break;
-    }
-  }
-  if (!pulls) return null;
-  // the player may not start on a target (not representable for coloured targets)
-  if (targets.has(py * w + px)) return null;
-
-  // draw rows
-  const TARGET_CHARS = ['.', 'a', 'b', 'c'];
-  const BOX_CHARS = ['$', 'A', 'B', 'C'];
-  const out = grid.map((r) => r.slice());
-  for (const [k, col] of targets) out[(k / w) | 0][k % w] = TARGET_CHARS[col];
-  for (const b of boxes) {
-    const t = targets.get(b.y * w + b.x);
-    if (t !== undefined) {
-      if (t === b.col && b.col === 0) out[b.y][b.x] = '*';
-      else if (t === b.col) return null; // coloured box already home: not representable
-      else out[b.y][b.x] = BOX_CHARS[b.col]; // box on a target of another colour hides the target
-    } else out[b.y][b.x] = BOX_CHARS[b.col];
-  }
-  out[py][px] = '@';
-  // a hidden target would corrupt the level: make sure every target is still visible
-  for (const [k, col] of targets) {
-    const c = out[(k / w) | 0][k % w];
-    if (c !== TARGET_CHARS[col] && c !== '*') return null;
-  }
-
-  // special tiles
-  const spots = () => {
-    const s = [];
-    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (out[y][x] === ' ') s.push([x, y]);
-    return shuffle(rng, s);
+  const passable = (x, y) => at(x, y) !== '#';
+  // corridor cells: floor on two opposite sides, walls on the other two; returns 'h', 'v' or null
+  const corridor = (x, y) => {
+    const l = passable(x - 1, y), r = passable(x + 1, y), u = passable(x, y - 1), d = passable(x, y + 1);
+    return l && r && !u && !d ? 'h' : u && d && !l && !r ? 'v' : null;
   };
-  for (const m of cfg.mech) {
-    const s = spots();
-    if (m === 'ice') {
-      const [x, y] = s[0];
-      const [dx, dy] = rng() < 0.5 ? [1, 0] : [0, 1];
-      const len = randInt(rng, 2, 4);
-      let placed = 0;
-      for (let i = 0; i < len; i++) {
-        const cx = x + dx * i, cy = y + dy * i;
-        if (cx < w - 1 && cy < h - 1 && out[cy][cx] === ' ') { out[cy][cx] = '~'; placed++; } else break;
+  // bottlenecks: floor cells that split the room when blocked
+  const bottlenecks = () => {
+    const cells = [];
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (passable(x, y)) cells.push([x, y]);
+    return free().filter(([bx, by]) => {
+      const start = cells.find(([x, y]) => x !== bx || y !== by);
+      const seen = new Set([start[1] * w + start[0]]);
+      const stack = [start];
+      while (stack.length) {
+        const [x, y] = stack.pop();
+        for (const [dx, dy] of NEIGH) {
+          const nx = x + dx, ny = y + dy, k = ny * w + nx;
+          if (!passable(nx, ny) || (nx === bx && ny === by) || seen.has(k)) continue;
+          seen.add(k); stack.push([nx, ny]);
+        }
       }
-      if (!placed) return null;
+      return seen.size < cells.length - 1;
+    });
+  };
+  let boxes = cfg.boxes;
+  for (const m of cfg.mech) {
+    if (m === 'ice') {
+      for (let strips = randInt(rng, 1, 2); strips > 0; strips--) {
+        const s = free();
+        if (!s.length) return null;
+        const [x, y] = s[0], [dx, dy] = rng() < 0.5 ? [1, 0] : [0, 1];
+        for (let i = 0, len = randInt(rng, 2, 5); i < len && at(x + dx * i, y + dy * i) === ' '; i++) g[y + dy * i][x + dx * i] = '~';
+      }
     } else if (m === 'arrow') {
-      const n = randInt(rng, 1, 3);
-      for (let i = 0; i < n && i < s.length; i++) out[s[i][1]][s[i][0]] = pick(rng, ['^', 'v', '<', '>']);
+      const s = free(), inCorridor = s.filter(([x, y]) => corridor(x, y));
+      for (let i = 0, count = randInt(rng, 1, 3); i < count && s.length; i++) {
+        const [x, y] = inCorridor.length && rng() < 0.7 ? inCorridor.pop() : s.pop();
+        if (g[y][x] !== ' ') continue;
+        const c = corridor(x, y);
+        g[y][x] = c === 'h' ? pick(rng, ['<', '>']) : c === 'v' ? pick(rng, ['^', 'v']) : pick(rng, ['^', 'v', '<', '>']);
+      }
     } else if (m === 'hole') {
-      const n = randInt(rng, 1, Math.min(2, cfg.boxes));
-      if (s.length < n * 2) return null;
-      for (let i = 0; i < n; i++) {
-        out[s[i][1]][s[i][0]] = 'O';
-        out[s[n + i][1]][s[n + i][0]] = '$'; // spare box to fill the hole
+      const s = free(), narrow = bottlenecks();
+      const count = randInt(rng, 1, 2);
+      for (let i = 0; i < count && s.length; i++) {
+        const [x, y] = narrow.length && rng() < 0.75 ? narrow.pop() : s.pop();
+        if (g[y][x] !== ' ') continue;
+        g[y][x] = 'O';
+        boxes++; // a spare box to fill it
       }
     } else if (m === 'door') {
+      const narrow = bottlenecks(), s = free();
       if (s.length < 2) return null;
-      const id = randInt(rng, 0, 1);
-      out[s[0][1]][s[0][0]] = 'xyz'[id];
-      out[s[1][1]][s[1][0]] = 'XYZ'[id];
+      const [dx, dy] = narrow.length && rng() < 0.85 ? narrow[0] : s[0];
+      g[dy][dx] = 'X';
+      const [px, py] = free().find(([x, y]) => Math.abs(x - dx) + Math.abs(y - dy) > 1) ?? [0, 0];
+      if (!px) return null;
+      g[py][px] = 'x';
     } else if (m === 'tele') {
+      const s = free();
       if (s.length < 2) return null;
-      const d = randInt(rng, 1, 2);
-      out[s[0][1]][s[0][0]] = String(d);
-      out[s[1][1]][s[1][0]] = String(d);
+      const [ax, ay] = s[0];
+      const far = s.slice(1).sort((p, q) => Math.abs(q[0] - ax) + Math.abs(q[1] - ay) - Math.abs(p[0] - ax) - Math.abs(p[1] - ay));
+      const [bx, by] = far[randInt(rng, 0, Math.min(3, far.length - 1))];
+      g[ay][ax] = '1'; g[by][bx] = '1';
     }
   }
-  return out.map((r) => r.join('').replace(/\s+$/, ''));
+  // boxes: not where they could never be pushed (wall on one side horizontally and on one side vertically)
+  const spots = free().filter(([x, y]) => !((at(x - 1, y) === '#' || at(x + 1, y) === '#') && (at(x, y - 1) === '#' || at(x, y + 1) === '#')));
+  if (spots.length < boxes) return null;
+  for (let i = 0; i < boxes; i++) {
+    const [x, y] = spots[i];
+    g[y][x] = '$ABC'[cfg.colors ? randInt(rng, 1, cfg.colors) : 0];
+  }
+  const rest = free();
+  if (rest.length < boxes + 2) return null; // room for the targets and to move
+  const [px, py] = rest[0];
+  g[py][px] = '@';
+  return g.map((r) => r.join(''));
 }
 
-export function randomConfig(rng) {
-  const boxes = pick(rng, [1, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6]);
-  const w = randInt(rng, 6, Math.min(12, 7 + boxes));
-  const h = randInt(rng, 6, Math.min(11, 6 + boxes));
-  const mechPool = ['ice', 'ice', 'arrow', 'arrow', 'arrow', 'hole', 'hole', 'door', 'door', 'door', 'door', 'tele'];
-  const mech = [];
-  const nMech = pick(rng, [0, 1, 1, 1, 2, 2, 2, 3]);
-  for (const m of shuffle(rng, mechPool.slice())) if (mech.length < nMech && !mech.includes(m)) mech.push(m);
-  const colors = boxes >= 2 && rng() < 0.3 ? randInt(rng, 2, Math.min(3, boxes)) : 0;
-  return {
-    w, h, boxes, colors, mech,
-    pulls: randInt(rng, 4 + boxes * 2, 12 + boxes * 9),
-    density: 0.04 + rng() * 0.16,
-  };
+// ----- 3 + 4. explore, then choose goals -----
+// Push distances for a single box from cell `from` to every cell (other boxes ignored, same relaxation as fast.js).
+function boxDistances(L, from) {
+  const C = compile(L), { nb, n } = C, { kind, aux } = L;
+  const d = new Uint16Array(n).fill(0xffff);
+  const queue = [from];
+  d[from] = 0;
+  for (let qi = 0; qi < queue.length; qi++) {
+    const x = queue[qi];
+    for (let di = 0; di < 4; di++) {
+      const p = nb[x * 4 + (di ^ 1)];
+      if (p < 0 || kind[p] === 1 || (kind[p] === 4 && aux[p] !== di) || (kind[x] === 4 && aux[x] !== di)) continue;
+      for (let cur = x; ;) {
+        const c = nb[cur * 4 + di];
+        if (c < 0 || kind[c] === 1 || (kind[c] === 4 && aux[c] !== di)) break;
+        if (d[c] === 0xffff) { d[c] = d[x] + 1; queue.push(c); }
+        cur = c;
+        if (kind[c] !== 3) break;
+      }
+    }
+  }
+  return d;
 }
 
-// Focused configs for the teaching curriculum: small rooms and one feature (sometimes two), so that
-// there are plenty of graded levels that only use the features introduced so far.
-export function randomConfigFocused(rng) {
-  const all = ['color', 'ice', 'arrow', 'tele', 'hole', 'door'];
-  const feats = [pick(rng, all)];
-  if (rng() < 0.3) { const f = pick(rng, all); if (!feats.includes(f)) feats.push(f); }
-  const boxes = pick(rng, [1, 2, 2, 3, 3, 4]);
-  const mech = feats.filter((f) => f !== 'color');
-  const wantColors = feats.includes('color') && boxes >= 2;
-  const w = randInt(rng, 6, Math.min(10, 6 + boxes));
-  const h = randInt(rng, 6, Math.min(9, 6 + boxes));
-  return {
-    w, h, boxes, mech,
-    colors: wantColors ? randInt(rng, 2, Math.min(3, boxes)) : 0,
-    pulls: randInt(rng, 4 + boxes * 2, 8 + boxes * 8),
-    density: 0.03 + rng() * 0.12,
-  };
+// rows: a level without targets. want: { minPushes, maxPushes, prefer: 'tricky' | 'plain' }, count: how many proposals.
+// Returns proposals [{ rows, pushes, detour }], most promising first. pushes is exact unless a spare box makes a shortcut possible.
+export function proposeGoals(rng, rows, want, { count = 3, maxStates = 60000 } = {}) {
+  const L = parseLevel(rows);
+  if (L.start.p < 0 || !L.start.bp.length) return [];
+  const S = new Search(L, L.start, { noGoal: true });
+  const G = S.explore({ maxStates });
+  const { w } = L, startBoxes = S.boxesOf(S.root);
+  const startAt = new Map(startBoxes.map((b) => [b.pos, b.col]));
+  const dists = startBoxes.map((b) => boxDistances(L, b.pos));
+  const lo = want.minPushes ?? 1, hi = want.maxPushes ?? 1e9;
+  const seenCfg = new Set(), cands = [];
+  for (let i = 1; i < G.count; i++) {
+    const depth = G.depth[i];
+    if (depth > hi) break; // nodes are in order of depth
+    const boxes = S.boxesOf(i);
+    const key = boxes.map((b) => b.pos * 4 + b.col).join(',');
+    if (seenCfg.has(key)) continue; // same boxes, other player area: the first one found is the nearest
+    seenCfg.add(key);
+    if (depth < lo) continue;
+    // targets must be drawable: on plain floor, and only a plain box or the player may start on a (plain) target
+    let ok = boxes.length > 0, moved = 0;
+    for (const b of boxes) {
+      if (L.kind[b.pos] !== 0) { ok = false; break; }
+      if (b.pos === L.start.p && b.col !== 0) { ok = false; break; }
+      const sc = startAt.get(b.pos);
+      if (sc === undefined) moved++;
+      else if (sc !== 0 || b.col !== 0) { ok = false; break; }
+    }
+    if (!ok || moved < Math.min(boxes.length, 2) || moved < boxes.length - 1) continue;
+    // cheapest assignment of start boxes to these cells = pushes needed if boxes never got in each other's way
+    let dp = new Map([[0, 0]]);
+    for (const b of boxes) {
+      const next = new Map();
+      for (const [mask, cost] of dp) {
+        for (let s = 0; s < startBoxes.length; s++) {
+          if (mask & (1 << s) || startBoxes[s].col !== b.col) continue;
+          const d = dists[s][b.pos];
+          if (d === 0xffff) continue;
+          const m = mask | (1 << s);
+          if (!next.has(m) || next.get(m) > cost + d) next.set(m, cost + d);
+        }
+      }
+      dp = next;
+    }
+    if (!dp.size) continue;
+    const detour = depth - Math.min(...dp.values());
+    cands.push({ i, depth, detour, boxes, rank: (want.prefer === 'plain' ? -detour : 2 * detour + depth * 0.5) + rng() * 2 });
+  }
+  cands.sort((a, b) => b.rank - a.rank);
+  return cands.slice(0, count).map((c) => {
+    const g = rows.map((r) => r.split(''));
+    for (const b of c.boxes) {
+      const x = b.pos % w, y = (b.pos / w) | 0;
+      g[y][x] = g[y][x] === '$' ? '*' : g[y][x] === '@' ? '+' : '.abc'[b.col];
+    }
+    return { rows: g.map((r) => r.join('')), pushes: c.depth, detour: c.detour };
+  });
 }
