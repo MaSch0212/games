@@ -27,6 +27,16 @@ const BACK = {
   lab: { href: '/sokoban#lab', label: 'tabLab' },
 };
 
+export function GameHeader(props: { mode: keyof typeof BACK }) {
+  return (
+    <header>
+      <A href={BACK[props.mode].href} class="back" end><Icon name="arrow-left" /> <span>{t(BACK[props.mode].label)}</span></A>
+      <h1>Sokoban</h1>
+      <span class="head-spacer" aria-hidden="true" />
+    </header>
+  );
+}
+
 export function Game(props: { level: GameLevel }) {
   const level = props.level;
   const def = level.def;
@@ -126,11 +136,7 @@ export function Game(props: { level: GameLevel }) {
 
   return (
     <>
-      <header>
-        <A href={BACK[level.mode].href} class="back" end><Icon name="arrow-left" /> <span>{t(BACK[level.mode].label)}</span></A>
-        <h1>Sokoban</h1>
-        <span class="head-spacer" aria-hidden="true" />
-      </header>
+      <GameHeader mode={level.mode} />
 
       <div class="stats">
         <span><span>{t('level')}</span> <b id="level-num">{number}</b></span>

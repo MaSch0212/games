@@ -7,7 +7,7 @@ import { endless } from '../state/endless';
 import { loadCampaign, loadLab } from '../state/levels';
 import { save } from '../state/save';
 import type { LevelDef } from '../state/types';
-import { Game, type GameLevel } from './Game';
+import { Game, GameHeader, type GameLevel } from './Game';
 
 export function GamePage() {
   usePageClass('game', 'Sokoban');
@@ -35,8 +35,16 @@ export function GamePage() {
     return { mode: 'campaign', def: list[index], list, index };
   });
 
+  // the installed app has no browser buttons, so the error needs its own way out
+  const failed = () => (
+    <>
+      <GameHeader mode={location.pathname.includes('/lab/') ? 'lab' : 'campaign'} />
+      <div id="stage">{t('loadError', { msg: (level.error as Error).message })}</div>
+    </>
+  );
+
   return (
-    <Show when={!level.error} fallback={<div id="stage">{t('loadError', { msg: (level.error as Error).message })}</div>}>
+    <Show when={!level.error} fallback={failed()}>
       <Show when={!level.loading && level()} keyed>{(l) => <Game level={l} />}</Show>
     </Show>
   );

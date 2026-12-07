@@ -54,3 +54,10 @@ test('an unknown lab level opens the first lab level', async () => {
   open('/sokoban/lab/nope');
   await vi.waitFor(() => expect(document.getElementById('level-num')?.textContent).toBe('First lab level'));
 });
+
+test('when the levels cannot be loaded there is still a way back', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+  open('/sokoban/level/1');
+  await screen.findByText(/offline/);
+  expect(screen.getByRole('link', { name: /Levels/ }).getAttribute('href')).toBe('/sokoban');
+});
