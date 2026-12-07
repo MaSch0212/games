@@ -15,6 +15,9 @@ importers:
         specifier: ^1.9.20
         version: 1.9.20
     devDependencies:
+      '@questkeep/changeset':
+        specifier: ^1.0.0
+        version: 1.0.0
       '@solidjs/testing-library':
         specifier: ^0.8.10
         version: 0.8.10(@solidjs/router@1.0.3(solid-js@1.9.20))(solid-js@1.9.20)
@@ -599,6 +602,11 @@ packages:
 
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
+
+  '@questkeep/changeset@1.0.0':
+    resolution: {integrity: sha512-4Vn4sMkNsGFpXPalX1WEBLoGSQxpiNwp4IKE914aDAP/XQ1/PFYeeAubCvOev1Du7IKA7yLx0+WrTjd87XS4RQ==}
+    engines: {node: '>=22'}
+    hasBin: true
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     resolution: {integrity: sha512-xCW8CkL/ualx/SbYqeG9iK87lJCZGDQ0soE+kaORJ0Bd+pHALyE4qK7BStmEAyYWLEzZ3/biSIpA6/7GDFvzIg==}
@@ -3087,6 +3095,8 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   '@oxc-project/types@0.160.0': {}
+
+  '@questkeep/changeset@1.0.0': {}
 
   '@rolldown/binding-android-arm-eabi@1.3.4':
     optional: true

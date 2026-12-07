@@ -19,6 +19,7 @@
     "solid-js": "^1.9.20"
   },
   "devDependencies": {
+    "@questkeep/changeset": "^1.0.0",
     "@solidjs/testing-library": "^0.8.10",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.0.1",
