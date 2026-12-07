@@ -18,6 +18,7 @@ import { K } from './engine.js';
 
 const INF = 0xffff;
 const OPP = [1, 0, 3, 2]; // direction indices follow engine.DIR_LIST: up, down, left, right
+const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE } = K; // plain numbers: hot loops should not look them up on K
 const cache = new WeakMap();
 
 // Static tables for one level.
@@ -78,8 +79,16 @@ export function compile(L) {
     L.targets.forEach((t, ti) => { if (t.col === col) for (let i = 0; i < n; i++) if (tdist[ti][i] !== INF) r[i] = 1; });
     return r;
   });
+  // how the player's flood treats a cell (walk() takes a shortcut for walls and plain cells):
+  // 0 = wall, never entered; 1 = plain (floor or plate: nothing decides about entering it, nothing happens on it);
+  // 2 = the rules decide (move())
+  const plain = new Uint8Array(n);
+  for (let i = 0; i < n; i++) plain[i] = kind[i] === WALL ? 0 : kind[i] === K.FLOOR || kind[i] === PLATE ? 1 : 2;
+  const holeIndex = new Int16Array(n).fill(-1);
+  holes.forEach((c, j) => { holeIndex[c] = j; });
   C = {
-    L, n, w, nb, holes, has, tdist, hdist, reach,
+    L, n, w, nb, holes, holeIndex, has, tdist, hdist, reach, plain,
+    tpos: Int32Array.from(L.targets, (t) => t.pos), tcol: Uint8Array.from(L.targets, (t) => t.col),
     symmetric: !has.ice && !has.arrow && !has.door && !has.tele, // walking is reversible: positions with the same reachable area are equal
     tcount: [0, 1, 2, 3].map((col) => L.targets.filter((t) => t.col === col).length),
   };
@@ -95,14 +104,19 @@ export class Search {
   constructor(L, start, { exact = false, noGoal = false } = {}) {
     const C = compile(L);
     this.C = C; this.L = L; this.noGoal = noGoal;
+    // every field is created here, in the same order, so all searches share one object shape (engines optimise for that)
+    this.pn = 0; this.isNew = false; this.exactPos = 0; this.boxTo = 0; this.tmpH = 0; this.tmpWon = 0;
+    this.root = 0; this.startDead = false;
     this.canon = !exact && C.symmetric;
     const n = C.n;
     // box slots: grouped by colour, sorted by cell inside a group, INF = swallowed by a hole
     const order = start.bp.map((_, i) => i).sort((a, b) => start.bc[a] - start.bc[b] || start.bp[a] - start.bp[b]);
     this.nB = order.length;
-    this.slotCol = order.map((i) => start.bc[i]);
-    this.gs = this.slotCol.map((c) => this.slotCol.indexOf(c));
-    this.ge = this.slotCol.map((c) => this.slotCol.lastIndexOf(c) + 1);
+    this.slotCol = Uint8Array.from(order, (i) => start.bc[i]);
+    this.gs = Int32Array.from(this.slotCol, (c) => this.slotCol.indexOf(c));
+    this.ge = Int32Array.from(this.slotCol, (c) => this.slotCol.lastIndexOf(c) + 1);
+    this.colLo = new Int32Array(4); this.colHi = new Int32Array(4); // the slots of colour c are colLo[c] .. colHi[c] - 1
+    this.slotCol.forEach((c, k) => { this.colLo[c] = this.gs[k]; this.colHi[c] = this.ge[k]; });
     this.HW = Math.max(1, Math.ceil(C.holes.length / 16));
     this.B0 = 1 + this.HW;
     this.R = this.B0 + this.nB;
@@ -166,10 +180,10 @@ export class Search {
   enter(c, di, isBox, q) {
     const { kind, aux } = this.L;
     switch (kind[c]) {
-      case K.WALL: return false;
-      case K.HOLE: return isBox || this.fill[c] === 1;
-      case K.DOOR: return this.pb[aux[c]] === 1 || (kind[q] === K.PLATE && aux[q] === aux[c]);
-      case K.ARROW: return aux[c] === di;
+      case WALL: return false;
+      case HOLE: return isBox || this.fill[c] === 1;
+      case DOOR: return this.pb[aux[c]] === 1 || (kind[q] === PLATE && aux[q] === aux[c]);
+      case ARROW: return aux[c] === di;
       default: return true;
     }
   }
@@ -177,33 +191,41 @@ export class Search {
   // One player step without pushing: the cell the player ends on, -1 if blocked, -2 if a box is in the way (this.pn = its cell).
   move(q, di) {
     const { kind, aux, twin } = this.L, { nb } = this.C, occ = this.occ;
-    if (kind[q] === K.ARROW && aux[q] !== di) return -1;
+    if (kind[q] === ARROW && aux[q] !== di) return -1;
     const n = nb[q * 4 + di];
     if (n < 0 || !this.enter(n, di, false, q)) return -1;
     if (occ[n]) { this.pn = n; return -2; }
     let pos = n;
-    if (kind[n] === K.ICE) {
+    if (kind[n] === ICE) {
       for (;;) {
         const c = nb[pos * 4 + di];
         if (c < 0 || !this.enter(c, di, false, q) || occ[c]) break;
         pos = c;
-        if (kind[c] !== K.ICE) break;
+        if (kind[c] !== ICE) break;
       }
     }
-    if (kind[pos] === K.TELE) { const t = twin[pos]; if (t >= 0 && !occ[t]) pos = t; }
+    if (kind[pos] === TELE) { const t = twin[pos]; if (t >= 0 && !occ[t]) pos = t; }
     return pos;
   }
 
   // Floods the player's walk from p; fills dist/prev/prevDir and the list of available pushes. Returns the number of pushes.
+  // A step from an ordinary cell onto a plain one (see compile) is taken here directly; the rest goes through move().
   walk(p) {
-    const { seen, dist, prev, prevDir, queue, pushQ, pushD, pushN, pushC } = this;
+    const { seen, dist, prev, prevDir, queue, pushQ, pushD, pushN, pushC, occ } = this, { nb, plain } = this.C, kind = this.L.kind;
     const stamp = ++this.stamp;
     let qh = 0, qt = 0, np = 0;
     queue[qt++] = p; seen[p] = stamp; dist[p] = 0;
     while (qh < qt) {
-      const q = queue[qh++], d = dist[q];
+      const q = queue[qh++], d = dist[q], q4 = q * 4, fromArrow = kind[q] === ARROW;
       for (let di = 0; di < 4; di++) {
-        const r = this.move(q, di);
+        let r;
+        const c = nb[q4 + di];
+        if (c < 0) continue;
+        const pc = plain[c];
+        if (fromArrow || pc === 2) r = this.move(q, di);
+        else if (pc === 0) continue;
+        else if (occ[c]) r = -2, this.pn = c;
+        else r = c;
         if (r === -2) { pushQ[np] = q; pushD[np] = di; pushN[np] = this.pn; pushC[np] = d; np++; }
         else if (r >= 0 && seen[r] !== stamp) { seen[r] = stamp; dist[r] = d + 1; prev[r] = q; prevDir[r] = di; queue[qt++] = r; }
       }
@@ -223,7 +245,7 @@ export class Search {
       const q = cqueue[qh++] * 4;
       for (let di = 0; di < 4; di++) {
         const c = nb[q + di];
-        if (c < 0 || cseen[c] === stamp || occ[c] || kind[c] === K.WALL || (kind[c] === K.HOLE && !fill[c])) continue;
+        if (c < 0 || cseen[c] === stamp || occ[c] || kind[c] === WALL || (kind[c] === HOLE && !fill[c])) continue;
         cseen[c] = stamp; cqueue[qt++] = c; tmpRegion[c >> 5] |= 1 << (c & 31);
         if (c < min) min = c;
       }
@@ -240,8 +262,8 @@ export class Search {
       const c = nb[cur * 4 + di];
       if (c < 0 || !this.enter(c, di, true, q) || occ[c]) break;
       cur = c;
-      if (kind[c] === K.HOLE && !fill[c]) { consumed = true; break; }
-      if (kind[c] !== K.ICE) break;
+      if (kind[c] === HOLE && !fill[c]) { consumed = true; break; }
+      if (kind[c] !== ICE) break;
     }
     if (cur === n) return -1;
     const slot = this.slotAt[n], col = this.slotCol[slot];
@@ -249,15 +271,15 @@ export class Search {
     if (!consumed) occ[cur] = col + 1;
     // the player follows (and slides on ice; doors and holes still count as they were before the push)
     let pos = n;
-    if (kind[n] === K.ICE) {
+    if (kind[n] === ICE) {
       for (;;) {
         const c = nb[pos * 4 + di];
         if (c < 0 || !this.enter(c, di, false, q) || occ[c]) break;
         pos = c;
-        if (kind[c] !== K.ICE) break;
+        if (kind[c] !== ICE) break;
       }
     }
-    if (kind[pos] === K.TELE) { const t = twin[pos]; if (t >= 0 && !occ[t]) pos = t; }
+    if (kind[pos] === TELE) { const t = twin[pos]; if (t >= 0 && !occ[t]) pos = t; }
     // child record
     tmp.set(this.cur);
     let k = B0 + slot;
@@ -277,7 +299,7 @@ export class Search {
     let child = -1;
     if (ok) {
       this.exactPos = pos; this.boxTo = cur;
-      if (consumed) { const j = this.C.holes.indexOf(cur); tmp[1 + (j >> 4)] |= 1 << (j & 15); fill[cur] = 1; }
+      if (consumed) { const j = this.C.holeIndex[cur]; tmp[1 + (j >> 4)] |= 1 << (j & 15); fill[cur] = 1; }
       tmp[0] = pos;
       child = this.intern(tmp);
       if (consumed) fill[cur] = 0;
@@ -290,22 +312,21 @@ export class Search {
   // ----- goal, heuristic, dead positions (all read this.occ and the box list in this.tmp) -----
   isWon() {
     if (this.noGoal) return 0;
-    const occ = this.occ;
-    for (const t of this.L.targets) if (occ[t.pos] !== t.col + 1) return 0;
+    const occ = this.occ, { tpos, tcol } = this.C;
+    for (let t = 0; t < tpos.length; t++) if (occ[tpos[t]] !== tcol[t] + 1) return 0;
     return 1;
   }
 
   // Lower bound on the pushes still needed: every target needs its nearest box of the right colour. -1 = a target cannot be served.
   heuristic() {
     if (this.noGoal) return 0;
-    const { tmp, B0, nB, slotCol } = this, { tdist } = this.C, targets = this.L.targets;
+    const { tmp, B0, colLo, colHi } = this, { tdist, tcol } = this.C;
     let sum = 0;
-    for (let ti = 0; ti < targets.length; ti++) {
-      const d = tdist[ti], col = targets[ti].col;
+    for (let ti = 0; ti < tcol.length; ti++) {
+      const d = tdist[ti], col = tcol[ti];
       let best = INF;
-      for (let k = 0; k < nB; k++) {
-        if (slotCol[k] !== col) continue;
-        const c = tmp[B0 + k];
+      for (let k = B0 + colLo[col], e = B0 + colHi[col]; k < e; k++) {
+        const c = tmp[k];
         if (c !== INF && d[c] < best) best = d[c];
       }
       if (best === INF) return -1;
@@ -323,7 +344,7 @@ export class Search {
     return r;
   }
   blocks(c) {
-    return c < 0 || this.L.kind[c] === K.WALL || (this.occ[c] !== 0 && (this.fmark[c] === 1 || this.frozen(c)));
+    return c < 0 || this.L.kind[c] === WALL || (this.occ[c] !== 0 && (this.fmark[c] === 1 || this.frozen(c)));
   }
 
   // all = check every box for freezing (start positions); otherwise only the box just pushed to `moved` (-1 = it fell into a hole).
