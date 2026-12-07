@@ -73,7 +73,8 @@ export function rate(rows, maxStates = 300000) {
   return { rows, par: r.moves, pushes: m.pushes, states: m.states, boxes: m.boxes, used: r.used, feat: L.mech, measures: m, score: c.score, tier: c.tier, label: c.label };
 }
 
-// params: { size, difficulty, feats }, opts: { seed, target (1-5, else drawn from the seed), budgetMs, shouldStop(), onProgress(tries) }
+// params: { size, difficulty, feats }, opts: { seed, target (1-5, else drawn from the seed), budgetMs, maxTries, shouldStop(), onProgress(tries) }
+// (maxTries: stop after that many rooms, for repeatable benchmarks and tests)
 // Returns { rows, par, pushes, states, boxes, used, score, tier, label, exact, tries } or null when stopped early.
 export function generateLevel(params, opts = {}) {
   const p = { ...DEFAULTS, ...params };
@@ -87,6 +88,7 @@ export function generateLevel(params, opts = {}) {
   while (!(best?.exact) && (Date.now() - t0 < budget || !best)) {
     if (opts.shouldStop?.()) return null;
     if (Date.now() - t0 > budget * 3) break; // never hang when nothing valid shows up
+    if (tries === opts.maxTries) break;
     tries++;
     if (tries % 5 === 0) opts.onProgress?.(tries);
     const cfg = configFor(rng, p, target);

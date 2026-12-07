@@ -5,7 +5,8 @@
 //   solve     solve() for par on every shipped level (what build-levels and verify do), hardest ones listed separately
 //   classify  measure() on every shipped level (the push graph and its analysis)
 //   stuck     "can this still be solved?" searches that run dry: dead positions next to the solutions of the hard levels
-//   generate  endless generation with fixed seeds and a fixed number of tries (layout, proposeGoals, rate)
+//   propose   the generator's push graphs: rooms (layout) and the goals proposed for them (proposeGoals)
+//   generate  endless generation (generateLevel) with fixed seeds and a fixed number of tries instead of a time budget
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { parseLevel, step, stateKey } from '../web/src/sokoban/core/engine.js';
@@ -13,13 +14,13 @@ import { search } from '../web/src/sokoban/core/solver.js';
 import { solve, measure } from '../web/src/sokoban/core/analyze.js';
 import { Search } from '../web/src/sokoban/core/fast.js';
 import { makeRng, layout, proposeGoals } from '../web/src/sokoban/core/generator.js';
-import { configFor, rate, WANT, SIZE_CFG } from '../web/src/sokoban/core/endless-gen.js';
+import { configFor, generateLevel, WANT, SIZE_CFG } from '../web/src/sokoban/core/endless-gen.js';
 
 const argv = process.argv;
 const arg = (name, def) => { const i = argv.indexOf('--' + name); return i > 0 ? argv[i + 1] : def; };
 const quick = argv.includes('--quick');
 const runs = Number(arg('runs', quick ? 1 : 3));
-const only = arg('only', 'solve,classify,stuck,generate').split(',');
+const only = arg('only', 'solve,classify,stuck,propose,generate').split(',');
 
 const { levels } = JSON.parse(readFileSync(new URL('../server/internal/catalog/data/levels.json', import.meta.url), 'utf8'));
 const shipped = levels.map((l) => ({ id: l.id, L: parseLevel(l.rows) }));
@@ -53,29 +54,31 @@ function deadPositions() {
   return out.sort((a, b) => b.expanded - a.expanded).slice(0, quick ? 6 : 24);
 }
 
-const GEN = [ // size, difficulty tier (1-5), seeds, tries per seed
-  ['xlarge', 5, [1, 2, 3, 4], 12],
-  ['xlarge', 4, [5, 6], 12],
-  ['large', 5, [7, 8, 9], 12],
-  ['medium', 4, [10, 11], 12],
+// generateLevel() with fixed seeds and at most `tries` rooms each instead of a time budget, so every run does the same work
+const GEN = [ // size, difficulty, required features, seeds, tries
+  ['xlarge', 'master', [], [1, 2, 3, 4], 15],
+  ['xlarge', 'expert', [], [5, 6], 15],
+  ['large', 'master', ['door'], [7, 8], 15],
+  ['large', 'mixed', ['color'], [9, 10], 15],
+  ['medium', 'hard', ['ice', 'hole'], [11, 12], 15],
 ];
 function generate(record) {
-  let tries = 0;
-  for (const [size, target, seeds, n] of GEN) {
+  for (const [size, difficulty, feats, seeds, maxTries] of GEN) {
     for (const seed of quick ? seeds.slice(0, 1) : seeds) {
-      const rng = makeRng(seed), sc = SIZE_CFG[size];
-      for (let t = 0; t < n; t++) {
-        tries++;
-        const base = layout(rng, configFor(rng, { size, feats: [] }, target));
-        if (!base) { record('-'); continue; }
-        for (const prop of proposeGoals(rng, base, WANT[target - 1], { count: 2, maxStates: sc.maxStates })) {
-          const r = rate(prop.rows, sc.maxStates * 2);
-          record(r ? [prop.rows.join('/'), r.par, r.pushes, r.score, r.label, r.states] : [prop.rows.join('/'), null]);
-        }
-      }
+      const r = generateLevel({ size, difficulty, feats }, { seed, maxTries, budgetMs: Infinity });
+      record(r && [r.rows, r.par, r.score, r.label, r.exact, r.tries]);
     }
   }
-  return tries;
+}
+// the generator's own search: rooms and their push graphs (layout and proposeGoals)
+function propose(record) {
+  for (const [size, target, seed] of quick ? [['xlarge', 5, 1]] : [['xlarge', 5, 1], ['xlarge', 4, 2], ['large', 5, 3]]) {
+    const rng = makeRng(seed);
+    for (let t = 0; t < 12; t++) {
+      const base = layout(rng, configFor(rng, { size, feats: [] }, target));
+      record(base && proposeGoals(rng, base, WANT[target - 1], { count: 2, maxStates: SIZE_CFG[size].maxStates }));
+    }
+  }
 }
 
 const sections = {
@@ -92,7 +95,8 @@ const sections = {
     for (const { L } of HARD) record(measure(L, { maxStates: 1500000 }));
   },
   stuck: null, // filled in below, after the dead positions are known
-  generate: (record) => { generate(record); },
+  propose,
+  generate,
 };
 if (only.includes('stuck')) {
   const t = performance.now();
