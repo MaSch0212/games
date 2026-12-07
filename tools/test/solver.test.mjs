@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { parseLevel, step, isWon } from '../../web/src/sokoban/core/engine.js';
 import { search } from '../../web/src/sokoban/core/solver.js';
+import { Search } from '../../web/src/sokoban/core/fast.js';
 import { measure } from '../../web/src/sokoban/core/analyze.js';
 import { refSearch } from './ref-solver.mjs';
 
@@ -72,14 +73,37 @@ function check(name, rows, start) {
   return ref;
 }
 
+// area() floods whole rows as bit masks: it must give the same area as the cell by cell flood, from any cell of it
+let areas = 0;
+function checkAreas(name, rows) {
+  const L = parseLevel(rows);
+  if (L.start.p < 0) return;
+  const S = new Search(L, L.start, { noGoal: true });
+  if (!S.canon) return;
+  S.explore({ maxStates: 2000 });
+  for (let i = 0; i < S.count; i++) {
+    S.load(i);
+    const rec = S.pool.subarray(i * S.R, (i + 1) * S.R), min = rec[0];
+    const want = S.areaByCell(min), wantBits = S.tmpRegion.slice();
+    let last = min;
+    for (let c = 0; c < L.n; c++) if ((wantBits[c >> 5] >>> (c & 31)) & 1) last = c;
+    for (const p of [min, last]) {
+      const got = S.area(p, rec);
+      areas++;
+      if (got !== want || S.tmpRegion.some((v, k) => v !== wantBits[k])) { bad++; console.log(`FAIL ${name}: area of node ${i} from ${p}\n${rows.join('\n')}`); return; }
+    }
+  }
+}
+
 const { levels } = JSON.parse(readFileSync(new URL('../../server/internal/catalog/data/levels.json', import.meta.url), 'utf8'));
-levels.forEach((lv, i) => check('level ' + (i + 1), lv.rows));
+levels.forEach((lv, i) => { check('level ' + (i + 1), lv.rows); checkAreas('level ' + (i + 1), lv.rows); });
 console.log(`shipped levels: ${checked} checked, ${bad} failed`);
 
 const N = arg('random', 3000);
 for (let i = 0; i < N; i++) {
   const rows = randomLevel();
   const ref = check('random ' + i, rows);
+  checkAreas('random ' + i, rows);
   // also from a position in the middle of a game (stuck detection starts there)
   if (ref?.solvable && ref.path.length > 3) {
     const L = parseLevel(rows);
@@ -89,5 +113,5 @@ for (let i = 0; i < N; i++) {
     check('random ' + i + ' mid-game', rows, S);
   }
 }
-console.log(`total: ${checked} checked (${solvable} solvable), ${bad} failed`);
+console.log(`total: ${checked} checked (${solvable} solvable), ${areas} areas compared, ${bad} failed`);
 process.exit(bad ? 1 : 0);

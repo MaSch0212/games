@@ -91,10 +91,13 @@ export function compile(L) {
     for (let di = 0; di < 4; di++) { const c = nb[i * 4 + di]; if (c >= 0 && kind[c] !== WALL) adjList.push(c * 4 + di); }
   }
   adjStart[n] = adjList.length;
+  // the cells that are not walls, one bit mask per row (for area(); only used for levels up to 32 cells wide)
+  const rowOpen = new Int32Array(h);
+  if (w <= 32) for (let i = 0; i < n; i++) if (kind[i] !== WALL) rowOpen[(i / w) | 0] |= 1 << (i % w);
   const holeIndex = new Int16Array(n).fill(-1);
   holes.forEach((c, j) => { holeIndex[c] = j; });
   C = {
-    L, n, w, nb, holes, holeIndex, has, tdist, hdist, reach, plain, adjStart, adj: Int32Array.from(adjList),
+    L, n, w, h, rowOpen, nb, holes, holeIndex, has, tdist, hdist, reach, plain, adjStart, adj: Int32Array.from(adjList),
     tpos: Int32Array.from(L.targets, (t) => t.pos), tcol: Uint8Array.from(L.targets, (t) => t.col),
     symmetric: !has.ice && !has.arrow && !has.door && !has.tele, // walking is reversible: positions with the same reachable area are equal
     tcount: [0, 1, 2, 3].map((col) => L.targets.filter((t) => t.col === col).length),
@@ -141,6 +144,7 @@ export class Search {
     this.queue = new Int32Array(n);
     this.pushQ = new Int32Array(n * 4); this.pushD = new Int8Array(n * 4); this.pushN = new Int32Array(n * 4); this.pushC = new Int32Array(n * 4);
     this.cseen = new Int32Array(n); this.cstamp = 0; this.cqueue = new Int32Array(n);
+    this.rows = new Int32Array(C.h); this.free = new Int32Array(C.h); // area(): reached and enterable cells per row
     this.fmark = new Uint8Array(n);
     // node store
     this.cap = 1024; this.count = 0;
@@ -239,8 +243,47 @@ export class Search {
   }
 
   // The area the player can walk to from p, as a bit set in tmpRegion; returns its smallest cell
-  // (only used where walking is reversible).
-  area(p) {
+  // (only used where walking is reversible). Floods whole rows at a time as bit masks; levels wider than 32 cells
+  // take the cell by cell flood (areaByCell).
+  // rec: the record of the working position (its box cells; holes are read from this.fill).
+  area(p, rec) {
+    const { w, h, rowOpen, holes } = this.C;
+    if (w > 32) return this.areaByCell(p);
+    const { rows, free, fill, tmpRegion, B0, R } = this;
+    free.set(rowOpen);
+    for (let j = 0; j < holes.length; j++) { const c = holes[j]; if (!fill[c]) free[(c / w) | 0] &= ~(1 << (c % w)); }
+    for (let k = B0; k < R; k++) { const c = rec[k]; if (c !== INF) free[(c / w) | 0] &= ~(1 << (c % w)); }
+    rows.fill(0);
+    const py = (p / w) | 0, f0 = free[py];
+    let r0 = 1 << (p - py * w);
+    for (let prev = 0; prev !== r0;) { prev = r0; r0 |= ((r0 << 1) | (r0 >>> 1)) & f0; }
+    rows[py] = r0;
+    // spread up and down between rows and sideways inside each row until nothing changes
+    for (let changed = true; changed;) {
+      changed = false;
+      for (let y = 0; y < h; y++) {
+        const f = free[y];
+        let r = rows[y];
+        if (y > 0) r |= rows[y - 1] & f;
+        if (y < h - 1) r |= rows[y + 1] & f;
+        if (r === rows[y]) continue;
+        for (let prev = 0; prev !== r;) { prev = r; r |= ((r << 1) | (r >>> 1)) & f; }
+        rows[y] = r; changed = true;
+      }
+    }
+    tmpRegion.fill(0);
+    let min = -1;
+    for (let y = 0; y < h; y++) {
+      const r = rows[y];
+      if (!r) continue;
+      const base = y * w, word = base >> 5, sh = base & 31;
+      if (min < 0) min = base + 31 - Math.clz32(r & -r);
+      tmpRegion[word] |= r << sh;
+      if (sh && sh + w > 32) tmpRegion[word + 1] |= r >>> (32 - sh);
+    }
+    return min;
+  }
+  areaByCell(p) {
     const { cseen, cqueue, occ, fill, tmpRegion } = this, { adj, adjStart } = this.C, { kind } = this.L;
     const stamp = ++this.cstamp;
     let qh = 0, qt = 0, min = p;
@@ -402,7 +445,7 @@ export class Search {
     }
     if (this.count === this.cap) this.growPool();
     const i = this.count++;
-    if (first) { rec[0] = this.area(p); this.region.set(this.tmpRegion, i * RW); }
+    if (first) { rec[0] = this.area(p, rec); this.region.set(this.tmpRegion, i * RW); }
     this.pool.set(rec, i * R);
     table[slot] = i;
     this.hv[i] = this.tmpH; this.won[i] = this.tmpWon;
