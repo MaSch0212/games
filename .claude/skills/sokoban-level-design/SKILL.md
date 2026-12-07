@@ -1,6 +1,6 @@
 ---
 name: sokoban-level-design
-description: Use when designing, generating or improving Sokoban levels for the game in games/sokoban (hand-built chapter levels in tools/levels/*.json, levels for a given difficulty or mechanic, or polishing generator output). Covers the lab.mjs workflow, design principles, per-mechanic idioms, difficulty tuning and a delivery checklist.
+description: Use when designing, generating or improving Sokoban levels for the game in web/src/sokoban (hand-built chapter levels in tools/levels/*.json, levels for a given difficulty or mechanic, or polishing generator output). Covers the lab.mjs workflow, design principles, per-mechanic idioms, difficulty tuning and a delivery checklist.
 ---
 
 # Designing Sokoban levels

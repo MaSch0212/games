@@ -1,48 +1,44 @@
 # Games
 
-A collection of small browser games, written in plain HTML, CSS and JavaScript.
-No build step and no dependencies: serve the folder with any static web server.
+A collection of small browser games, built as one [SolidJS](https://www.solidjs.com) app with Vite.
 
 ## Games
 
 | Game | Folder |
 |------|--------|
-| Sokoban | `games/sokoban/` |
+| Sokoban | `web/src/sokoban/` |
 
 ## Running locally
 
-ES modules and `fetch` need HTTP, so don't open the files via `file://`.
+Node and pnpm as pinned in `mise.toml` (`mise install`).
 
 ```powershell
-npx serve .
-# or
-python -m http.server 8080
+pnpm install
+pnpm dev        # http://localhost:5173
+pnpm check      # typecheck, tests, solver test, build
 ```
 
-Then open <http://localhost:8080>.
+## Hosting
 
-## Hosting on a NAS
-
-Copy or `git clone` this folder into your NAS web root (Synology Web Station,
-nginx, Caddy, Apache, ...) and point the server at it. Everything uses relative
-paths, so it also works from a sub-folder like `https://nas.local/games/`.
+`pnpm build` writes the app to `dist/`. It is a single-page app served at the root of a host name; a Docker image
+with the server comes with stage 5 of `docs/superpowers/specs/2026-12-07-nas-hosting-pwa-ratings-design.md`.
 
 ## Adding a game
 
-1. Create `games/<name>/` with an `index.html` (link back with `<a href="../../">`).
-2. Add an entry to `games.json`:
+1. Add the pages under `web/src/<name>/` and their routes in `web/src/App.tsx`.
+2. Add an entry to `web/public/games.json`:
    ```json
-   { "id": "name", "title": "Name", "description": "One line.", "i18n": { "de": { "description": "Eine Zeile." } }, "path": "games/name/", "icon": "gamepad-2" }
+   { "id": "name", "title": "Name", "description": "One line.", "i18n": { "de": { "description": "Eine Zeile." } }, "path": "/name", "icon": "gamepad-2" }
    ```
 
 ## Sokoban
 
-Clicking Sokoban opens the overview (`games/sokoban/index.html`) with two tabs:
+Clicking Sokoban opens the overview (`/sokoban`) with two tabs (and a temporary AI lab tab):
 
 - **Levels**: the next level to play on top, below it all levels as one grid in play order. A level unlocks when every level before it is completed. Each level shows its difficulty (Easy to Master) when you play it.
 - **Endless**: randomly generated levels in your browser (a web worker, `endless-worker.js`), newest first, loaded lazily so the list can grow long, with all generated levels kept for replaying. "New level" prefers hard to master levels with the occasional easy or medium one. "Customize" sets size, difficulty and required features. Levels are stored in `localStorage` (the newest 1500 are kept); each one is solvable by construction and verified before you get it.
 
-The game itself is `play.html#l=<level number>` or `play.html#e=<endless id>` (after the `#`, so it survives servers that redirect `play.html` to `play`).
+The game itself is `/sokoban/level/<number>`, `/sokoban/endless/<id>` or `/sokoban/lab/<id>`.
 
 Besides pushing boxes onto targets, levels can use special tiles:
 
@@ -55,7 +51,7 @@ Besides pushing boxes onto targets, levels can use special tiles:
 | Plates and doors | A door is open while a box or you stand on the plate of the same colour |
 | Teleporters | Ending a move on one sends you to its twin |
 
-Stuck detection: after every move the game checks whether the level can still be solved (a short search right away, which settles most positions, otherwise a longer one in a web worker, `stuck-worker.js`) and warns with an "Undo to safe point" button. It only warns when the search has proven there is no solution. A plain web worker needs no HTTPS, but the page must be served over HTTP, not opened as a file.
+Stuck detection: after every move the game checks whether the level can still be solved (a short search right away, which settles most positions, otherwise a longer one in a web worker, `workers/stuck-worker.js`) and warns with an "Undo to safe point" button. It only warns when the search has proven there is no solution. A plain web worker needs no HTTPS.
 
 Stars: 3 for finishing within about 20% of the optimal number of moves, 2 within about 60%, otherwise 1.
 A level solved with 3 stars and without using undo (restarting is allowed) also earns a gold "Flawless" badge.
@@ -67,7 +63,7 @@ The first 98 levels are designed by hand, chapter by chapter: Basics, Colours, I
 
 ### Level pipeline
 
-The rules live in `web/src/sokoban/core/engine.js`. Solver, classifier and generator live next to it because the browser uses them too (stuck detection and endless mode); the `tools/*.mjs` scripts use the same modules in Node.
+The rules live in `web/src/sokoban/core/engine.js`. Solver, classifier and generator live next to it (plain JavaScript) because the browser uses them too (stuck detection and endless mode); the `tools/*.mjs` scripts use the same modules in Node.
 
 | File | What it does |
 |------|--------------|
@@ -95,9 +91,9 @@ Difficulty weights and thresholds are in `web/src/sokoban/core/classify.js`; aft
 
 ## Icons
 
-Icons come from [Lucide](https://lucide.dev) (ISC license, see `shared/icons-LICENSE.txt`) and are bundled in the sprite `shared/icons.svg`, so nothing is loaded from the internet.
-Use one with `<svg class="i"><use href="../../shared/icons.svg#undo-2"/></svg>`. To add an icon, copy its `<symbol>` contents from the Lucide SVG into the sprite with the same attributes as the existing entries. The `icon` field in `games.json` is a sprite id.
+Icons come from [Lucide](https://lucide.dev) (ISC license, see `web/public/icons-LICENSE.txt`) and are bundled in the sprite `web/public/icons.svg`, so nothing is loaded from the internet.
+Use one with `<Icon name="undo-2" />`. To add an icon, copy its `<symbol>` contents from the Lucide SVG into the sprite with the same attributes as the existing entries. The `icon` field in `games.json` is a sprite id.
 
 ## Languages
 
-The UI is available in English and German and follows the browser language automatically. Add `?lang=de` or `?lang=en` to a URL to force one (it is remembered). Texts live in `games/sokoban/strings.js` and in `index.html`; the helper is `shared/i18n.js`. Game descriptions in `games.json` can carry an optional `i18n` block per language.
+The UI is available in English and German and follows the browser language automatically. Add `?lang=de` or `?lang=en` to a URL to force one (it is remembered). Texts live in `web/src/sokoban/strings.ts` and `web/src/home/HomePage.tsx`; the helper is `web/src/shared/i18n.ts`. Game descriptions in `games.json` can carry an optional `i18n` block per language.

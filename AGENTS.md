@@ -1,9 +1,11 @@
 # Notes for coding agents
 
-Plain HTML, CSS and JavaScript browser games. No build step, no dependencies; `README.md` explains the layout and how
-to serve the folder.
+Browser games as one SolidJS app (`web/`), built with Vite; `README.md` explains the layout. Run `pnpm check` before
+you call a change done.
 
-## Sokoban (`games/sokoban/`)
+## Sokoban (`web/src/sokoban/`)
+
+`core/` (rules, solver, classifier, generator) stays plain JavaScript: `tools/*.mjs` import it without a build.
 
 - How the game, the level pipeline and the tools fit together: the Sokoban section of `README.md`.
 - Hand-built levels, their file format and how to check them: `tools/levels/DESIGN.md`.
