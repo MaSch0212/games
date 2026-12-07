@@ -1,25 +1,29 @@
 // Sokoban overview: "Levels" tab (next level on top, then all levels as one grid in play order) and
 // "Endless" tab (generated levels, newest first, loaded lazily, plus buttons to generate new ones).
+// The temporary "AI lab" tab lives in lab.js.
 import { $, t, tr, applyI18n, save, isDone, starsOf, starsHTML, badgeHTML, pipsHTML, loadCampaign, maxUnlocked, ICON } from './common.js';
 import { getSettings, setSettings, getPage, levelCount, generateNew } from './endless.js';
 import { SIZES, FEATURES, DIFFICULTIES } from './endless-gen.js';
+import { renderLab } from './lab.js';
 
 applyI18n();
 
 // ---------- tabs ----------
+const TABS = ['levels', 'endless', 'lab'];
 function showTab(name) {
-  const endless = name === 'endless';
-  $('panel-levels').hidden = endless;
-  $('panel-endless').hidden = !endless;
-  $('tab-levels').setAttribute('aria-selected', String(!endless));
-  $('tab-endless').setAttribute('aria-selected', String(endless));
-  if (endless) renderEndless();
-  window.history.replaceState(null, '', endless ? '#endless' : location.pathname + location.search);
+  for (const tab of TABS) {
+    $('panel-' + tab).hidden = tab !== name;
+    $('tab-' + tab).setAttribute('aria-selected', String(tab === name));
+  }
+  if (name === 'endless') renderEndless();
+  if (name === 'lab') renderLab(passes);
+  window.history.replaceState(null, '', name === 'levels' ? location.pathname + location.search : '#' + name);
 }
 $('tab-levels').addEventListener('click', () => showTab('levels'));
 $('tab-endless').addEventListener('click', () => showTab('endless'));
+$('tab-lab').addEventListener('click', () => showTab('lab'));
 
-// ---------- filters (shared by both tabs, remembered) ----------
+// ---------- filters (shared by all tabs, remembered) ----------
 const FKEY = 'sokoban.filters';
 const filters = { stars: false, badge: false, ...(() => { try { return JSON.parse(localStorage.getItem(FKEY)) || {}; } catch { return {}; } })() };
 const passes = (lv) => (!filters.stars || starsOf(lv) < 3) && (!filters.badge || !save.flawless[lv.id]);
@@ -34,6 +38,7 @@ function toggleFilter(key) {
   syncFilterUI();
   if (levelsData) renderLevels(levelsData);
   if (!$('panel-endless').hidden) renderEndless();
+  if (!$('panel-lab').hidden) renderLab(passes);
 }
 $('f-stars').addEventListener('click', () => toggleFilter('stars'));
 $('f-badge').addEventListener('click', () => toggleFilter('badge'));
@@ -180,3 +185,4 @@ try {
   $('level-list').textContent = t('loadError', { msg: e.message });
 }
 if (location.hash === '#endless') showTab('endless');
+if (location.hash === '#lab') showTab('lab');

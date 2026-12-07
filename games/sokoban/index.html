@@ -25,6 +25,7 @@
   <nav class="tabs" role="tablist">
     <button id="tab-levels" role="tab" type="button" aria-selected="true"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#layout-grid"/></svg> <span data-i18n="tabLevels">Levels</span></button>
     <button id="tab-endless" role="tab" type="button" aria-selected="false"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#infinity"/></svg> <span data-i18n="tabEndless">Endless</span></button>
+    <button id="tab-lab" role="tab" type="button" aria-selected="false"><svg class="i" aria-hidden="true"><use href="../../shared/icons.svg#flask-conical"/></svg> <span data-i18n="tabLab">AI lab</span></button>
   </nav>
 
   <div class="filters" role="group" data-i18n-aria="filters" aria-label="Filter">
@@ -51,9 +52,13 @@
       <p id="endless-nomatch" class="muted center" data-i18n="noMatch" hidden></p>
       <div id="sentinel" aria-hidden="true"></div>
     </section>
-  </main>
 
-  <footer class="lab-link"><a href="compare.html" data-i18n="labLink">AI level lab (temporary)</a></footer>
+    <section id="panel-lab" role="tabpanel" hidden>
+      <p class="muted center" data-i18n="labIntro">AI-designed test levels (temporary). Point at a level for preview and notes.</p>
+      <div id="lab-list"></div>
+      <p id="lab-nomatch" class="muted center" data-i18n="noMatch" hidden></p>
+    </section>
+  </main>
 
   <div id="settings" class="overlay" hidden>
     <div class="dialog wide">

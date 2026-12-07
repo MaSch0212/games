@@ -759,10 +759,10 @@ applyI18n();
 const query = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : location.search);
 window.addEventListener('hashchange', () => location.reload());
 try {
-  if (query.has('t')) { // TEMPORARY: AI level comparison (compare.html)
+  if (query.has('t')) { // TEMPORARY: AI lab levels (lab.js)
     mode = 'compare';
-    $('back').href = 'compare.html';
-    $('back-label').textContent = 'Compare';
+    $('back').href = './#lab';
+    $('back-label').textContent = t('tabLab');
     LEVELS = (await (await fetch('compare-levels.json')).json()).sets.flatMap((s) => s.levels).filter((l) => !l.broken);
     startLevel(LEVELS.find((l) => l.id === query.get('t')) ?? LEVELS[0]);
   } else if (query.has('e')) {
