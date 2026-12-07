@@ -9,10 +9,12 @@
     "build": "vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "changeset": "questkeep-changeset",
+    "test:release": "node tools/test/changelog.test.mjs && questkeep-changeset check",
     "test:solver": "node tools/test/solver.test.mjs",
     "test:go": "cd server && go vet ./... && go test ./...",
     "test:levels": "node tools/test/ids.test.mjs && node tools/verify.mjs",
-    "check": "pnpm typecheck && pnpm test && pnpm test:solver && pnpm test:levels && pnpm test:go && pnpm build"
+    "check": "pnpm typecheck && pnpm test && pnpm test:solver && pnpm test:levels && pnpm test:go && pnpm test:release && pnpm build"
   },
   "dependencies": {
     "@solidjs/router": "^1.0.3",

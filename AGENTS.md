@@ -3,6 +3,10 @@
 Browser games as one SolidJS app (`web/`), built with Vite; `README.md` explains the layout. Run `pnpm check` before
 you call a change done.
 
+A change that players or whoever runs the server will notice also gets a changeset, in the same commit:
+`pnpm changeset add <major|minor|patch> "<what changed, for them>"` (see `.changeset/README.md`). Do not edit the
+version or `CHANGELOG.md` by hand; the Release workflow does that.
+
 ## Sokoban (`web/src/sokoban/`)
 
 `core/` (rules, solver, classifier, generator) stays plain JavaScript: `tools/*.mjs` import it without a build.
