@@ -6,7 +6,9 @@
     "size": "6x6",
     "rows": ["######", "#  $.#", "#  $ #", "##$ .#", "## @.#", "######"],
     "difficulty": "Medium",
-    "par": 32
+    "par": 32,
+    "rating": 6,
+    "ratingNote": "A tight 6x6 with a pleasing small twist (the top box goes away from its target to come back), and the description matches the solution move for move. The rest is routine untangling of the two lower boxes."
   },
   {
     "name": "Fill the Step",
@@ -15,7 +17,9 @@
     "size": "8x8",
     "rows": ["########", "#.##  ##", "#O   $ #", "#  #.$@#", "#### $##", "####   #", "####  ##", "########"],
     "difficulty": "Hard",
-    "par": 28
+    "par": 28,
+    "rating": 5,
+    "ratingNote": "Accurate description, but the hole fill is obvious (straight haul along the top row) and the push-down-to-get-beneath step is the only trick; the paving idea repeats campaign 06-holes #1/#5, and the right-hand target box is a one-push freebie."
   },
   {
     "name": "Wrong Plug",
@@ -24,7 +28,9 @@
     "size": "8x8",
     "rows": ["########", "#  #   #", "#a O B #", "#b # A #", "####   #", "####A  #", "####@###", "########"],
     "difficulty": "Hard",
-    "par": 42
+    "par": 42,
+    "rating": 6,
+    "ratingNote": "Good economy: every box has a role and the drop-B-so-you-can-stand-there chain is a real insight. The premise is campaign 06-holes #2 (ready box is needed elsewhere, the other colour plugs the hole) made harder, and B is two pushes from the hole, not one."
   },
   {
     "name": "Drop Through",
@@ -33,7 +39,9 @@
     "size": "7x7",
     "rows": ["#######", "###  ##", "#  c ##", "#  CB #", "##A @##", "#  ab##", "#######"],
     "difficulty": "Expert",
-    "par": 40
+    "par": 40,
+    "rating": 7,
+    "ratingNote": "Best of this file: in a 7x7 the coloured boxes must thread through each other, A climbs the left and drops through c's square while C steps aside, and the solution matches the description. C actually moves aside, back, then aside again, but the gist is right."
   },
   {
     "name": "Cellar Stairs",
@@ -42,6 +50,8 @@
     "size": "9x8",
     "rows": ["#########", "##  #   #", "#@$ O $.#", "#   #.###", "## ######", "##$$    #", "#.  #   #", "#########"],
     "difficulty": "Expert",
-    "par": 41
+    "par": 41,
+    "rating": 4,
+    "ratingNote": "Matches the description, but it is essentially campaign 06-holes #5 (fill the hole, fetch a box from behind and bring it back across) plus a bolt-on cellar; the Expert rating comes from long hauls round the loop and along the top row, and the wrong-side box repeats #1 Backhand."
   }
 ]

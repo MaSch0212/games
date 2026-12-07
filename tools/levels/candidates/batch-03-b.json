@@ -15,7 +15,9 @@
       "#######"
     ],
     "difficulty": "Easy",
-    "par": 5
+    "par": 5,
+    "rating": 4,
+    "ratingNote": "Correct and accurately described, but it is campaign 03-ice #2 and #3 stuck together (box as stopper, you slide and are stopped by it) and repeats batch-01 Rink's box-as-brake lesson; 5 moves with nothing new to learn."
   },
   {
     "name": "Between Two Boxes",
@@ -35,7 +37,9 @@
       "#######"
     ],
     "difficulty": "Medium",
-    "par": 16
+    "par": 16,
+    "rating": 6,
+    "ratingNote": "Playful: the centre pad that hijacks you back to the corner is a fresh use of a teleporter on ice, and the description matches the solution. Light for its tile count; the left box is a straight delivery."
   },
   {
     "name": "No U-Turn",
@@ -53,7 +57,9 @@
       "#######"
     ],
     "difficulty": "Hard",
-    "par": 31
+    "par": 31,
+    "rating": 6,
+    "ratingNote": "Compact 7x6 with a crisp arrow insight (the box beside its target can never be pushed left, so it goes right through the gate), accurately described. The remaining shuffle of the two lower boxes is routine."
   },
   {
     "name": "Revolving Door",
@@ -71,7 +77,9 @@
       "########"
     ],
     "difficulty": "Hard",
-    "par": 30
+    "par": 30,
+    "rating": 6,
+    "ratingNote": "The teleporter-as-doorway with the niche twin is a neat, discoverable rule game and the description is accurate, including the step-into-the-niche-to-return trick. It leans on campaign 05-teleporters #4 (push back from the niche) and #12 (shove through the doorway, fetch back)."
   },
   {
     "name": "Island Hub",
@@ -92,6 +100,8 @@
       "#########"
     ],
     "difficulty": "Expert",
-    "par": 40
+    "par": 40,
+    "rating": 7,
+    "ratingNote": "Inventive: the 3x3 ice ring where boxes only stop on the island makes the island a parking spot, and the out-and-back routing through the two arrows is real thinking; description accurate. A little busy to read at first, and the opening bump-up-and-back is fiddly."
   }
 ]
