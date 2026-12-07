@@ -75,4 +75,5 @@ export function watchForUpdates(): () => void {
 export function forgetCatalog() {
   loading = null;
   failed = false;
+  setCatalogVersion('');
 }
