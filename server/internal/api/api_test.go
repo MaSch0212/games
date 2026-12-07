@@ -27,7 +27,7 @@ func server(t *testing.T) (http.Handler, func()) {
 		"assets/app-1a.js": {Data: []byte("js")},
 	}
 	doc := catalog.Document{Version: "v1"}
-	return New(d, doc, []byte(`{"version":"v1","campaign":[]}`), web), func() { d.Close() }
+	return New(d, doc, []byte(`{"version":"v1","campaign":[]}`), web, ""), func() { d.Close() }
 }
 
 func get(h http.Handler, path string, headers ...string) *httptest.ResponseRecorder {
@@ -103,8 +103,79 @@ func TestManifestType(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer d.Close()
-	h := New(d, catalog.Document{}, nil, fstest.MapFS{"manifest.webmanifest": {Data: []byte("{}")}})
+	h := New(d, catalog.Document{}, nil, fstest.MapFS{"manifest.webmanifest": {Data: []byte("{}")}}, "")
 	if got := get(h, "/manifest.webmanifest").Header().Get("Content-Type"); got != "application/manifest+json" {
 		t.Fatalf("manifest content type %q", got)
+	}
+}
+
+func ratingServer(t *testing.T, token string) http.Handler {
+	t.Helper()
+	d, err := db.Open(filepath.Join(t.TempDir(), "games.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Close() })
+	return New(d, catalog.Document{}, nil, fstest.MapFS{}, token)
+}
+
+func post(h http.Handler, contentType, body string) int {
+	req := httptest.NewRequest(http.MethodPost, "/api/ratings", strings.NewReader(body))
+	req.Header.Set("Content-Type", contentType)
+	res := httptest.NewRecorder()
+	h.ServeHTTP(res, req)
+	return res.Code
+}
+
+const submission = `{"level":"22222222-2222-4222-8222-222222222222","stars":4,"rows":["@##","#$.","###"],"app":"1.0.0"}`
+
+func TestSubmitRating(t *testing.T) {
+	h := ratingServer(t, "")
+	cases := []struct {
+		name, contentType, body string
+		status                  int
+	}{
+		{"accepted", "application/json", submission, 204},
+		{"with charset", "application/json; charset=utf-8", submission, 204},
+		{"form post from another site", "text/plain", submission, 415},
+		{"not json", "application/json", "stars=4", 400},
+		{"unknown field", "application/json", `{"level":"x","stars":4,"ip":"1"}`, 400},
+		{"six stars", "application/json", strings.Replace(submission, `"stars":4`, `"stars":6`, 1), 400},
+		{"unknown level", "application/json", `{"level":"33333333-3333-4333-8333-333333333333","stars":4}`, 404},
+		{"huge body", "application/json", `{"app":"` + strings.Repeat("a", 5000) + `"}`, 413},
+	}
+	for _, c := range cases {
+		if got := post(h, c.contentType, c.body); got != c.status {
+			t.Errorf("%s: %d, want %d", c.name, got, c.status)
+		}
+	}
+}
+
+func TestExport(t *testing.T) {
+	if r := get(ratingServer(t, ""), "/api/admin/ratings", "Authorization", "Bearer "); r.Code != 404 {
+		t.Fatalf("export without ADMIN_TOKEN %d", r.Code)
+	}
+	h := ratingServer(t, "secret")
+	post(h, "application/json", submission)
+	for _, auth := range []string{"", "Bearer wrong", "secret", "Bearer secret2"} {
+		if r := get(h, "/api/admin/ratings", "Authorization", auth); r.Code != 401 || strings.Contains(r.Body.String(), "stars") {
+			t.Fatalf("authorization %q: %d %s", auth, r.Code, r.Body)
+		}
+	}
+	r := get(h, "/api/admin/ratings", "Authorization", "Bearer secret")
+	if r.Code != 200 || r.Header().Get("Cache-Control") != "no-store" || !strings.Contains(r.Body.String(), `"rows":["@##","#$.","###"]`) {
+		t.Fatalf("json export %d %s", r.Code, r.Body)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/api/admin/ratings?format=csv", nil)
+	req.Header.Set("Authorization", "Bearer secret")
+	res := httptest.NewRecorder()
+	h.ServeHTTP(res, req)
+	lines := strings.Split(strings.TrimSpace(res.Body.String()), "\n")
+	if res.Header().Get("Content-Type") != "text/csv; charset=utf-8" || len(lines) != 2 || !strings.HasPrefix(lines[0], "id,level,collection,") {
+		t.Fatalf("csv %q %s", res.Header().Get("Content-Type"), res.Body)
+	}
+	// a layout may start with @, which spreadsheets would read as a formula
+	if !strings.Contains(lines[1], ",|@##|#$.|###|") {
+		t.Fatalf("csv layout %s", lines[1])
 	}
 }

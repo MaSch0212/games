@@ -68,7 +68,7 @@ func run(port, dataDir, webDir string) error {
 
 	server := &http.Server{
 		Addr:              net.JoinHostPort("", port),
-		Handler:           api.New(database, doc, body, os.DirFS(webDir)),
+		Handler:           api.New(database, doc, body, os.DirFS(webDir), os.Getenv("ADMIN_TOKEN")),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

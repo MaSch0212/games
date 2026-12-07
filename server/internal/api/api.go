@@ -34,7 +34,7 @@ func writeError(w http.ResponseWriter, status int, message string) {
 }
 
 // New builds the handler. The catalog only changes with a new image, so it is prepared once.
-func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS) http.Handler {
+func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken string) http.Handler {
 	var zipped bytes.Buffer
 	zw := gzip.NewWriter(&zipped)
 	zw.Write(body)
@@ -72,6 +72,8 @@ func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS) http.Handler {
 		}
 		w.Write(body)
 	})
+	mux.HandleFunc("POST /api/ratings", submitRating(d))
+	mux.HandleFunc("GET /api/admin/ratings", exportRatings(d, adminToken))
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})
