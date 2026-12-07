@@ -5,6 +5,7 @@ import { For, Match, Switch } from 'solid-js';
 import { Icon } from '../../shared/Icon';
 import { usePageClass } from '../../shared/page';
 import { t } from '../i18n';
+import { LabTab } from '../lab/LabTab';
 import { EndlessTab } from './EndlessTab';
 import { createFilters, Filters } from './Filters';
 import { LevelsTab } from './LevelsTab';
@@ -45,6 +46,7 @@ export function HubPage() {
           <Switch>
             <Match when={tab() === 'levels'}><LevelsTab filters={filters} /></Match>
             <Match when={tab() === 'endless'}><EndlessTab filters={filters} /></Match>
+            <Match when={tab() === 'lab'}><LabTab filters={filters} /></Match>
           </Switch>
         </section>
       </main>
