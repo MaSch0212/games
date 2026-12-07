@@ -1,0 +1,55 @@
+import { render, screen, fireEvent } from '@solidjs/testing-library';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { App } from '../../App';
+import { save } from '../state/save';
+
+const level = (id: string) => ({ id, rows: ['########', '#@ $  .#', '########'], par: 4, score: 1, tier: 1, label: 'Easy', mech: [] });
+const workers: { terminated: boolean }[] = [];
+
+beforeEach(() => {
+  workers.length = 0;
+  vi.stubGlobal('Worker', class {
+    terminated = false;
+    onmessage = null;
+    onerror = null;
+    constructor() { workers.push(this); }
+    postMessage() {}
+    terminate() { this.terminated = true; }
+  });
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(
+    String(url).includes('compare-levels') ? { sets: [{ key: 'k', title: 'T', columns: [], levels: [level('c1-1')] }] }
+      : String(url).includes('ratings') ? {} : { levels: [level('a'), level('b')] },
+  ))));
+  save.markSeen(['basic']);
+});
+
+const open = (path: string) => { window.history.replaceState(null, '', path); return render(() => <App />); };
+const moves = () => document.getElementById('moves')?.textContent;
+
+test('after leaving and reopening a level one key press is one move and the old worker is gone', async () => {
+  open('/sokoban/level/1');
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  fireEvent.click(screen.getByRole('link', { name: /Levels/ }));
+  await vi.waitFor(() => expect(document.querySelector('#level-list a')).toBeTruthy());
+  expect(workers.map((w) => w.terminated)).toEqual([true]);
+  fireEvent.click(document.querySelector('#level-list a')!);
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  fireEvent.keyDown(window, { key: 'ArrowRight' });
+  expect(moves()).toBe('1');
+});
+
+test.each(['/sokoban/level/99', '/sokoban/level/abc'])('%s opens the highest unlocked level', async (path) => {
+  open(path);
+  await vi.waitFor(() => expect(location.pathname).toBe('/sokoban/level/1'));
+  await vi.waitFor(() => expect(document.getElementById('level-num')?.textContent).toBe('1 / 2'));
+});
+
+test('an unknown endless level goes back to the endless tab', async () => {
+  open('/sokoban/endless/nope');
+  await vi.waitFor(() => expect(location.pathname + location.hash).toBe('/sokoban#endless'));
+});
+
+test('an unknown lab level opens the first lab level', async () => {
+  open('/sokoban/lab/nope');
+  await vi.waitFor(() => expect(document.getElementById('level-num')?.textContent).toBe('c1-1'));
+});

@@ -1,0 +1,235 @@
+// Canvas drawing of the tiles, boxes and player, shared by the board and the tutorial illustrations.
+// `ctx` is the context currently drawn on: the board sets it with use() before every frame.
+let ctx = null;
+export const use = (c) => { ctx = c; };
+
+const BOX = [['#b9783a', '#7d4c1d'], ['#d9505e', '#8f2633'], ['#3f8cf0', '#1f5aa8'], ['#9b6cf2', '#5f3bb0']];
+const ID_COL = ['#ffb547', '#38d0e0', '#ff7eb6'];
+
+export function drawWall(px, py, t) {
+  ctx.fillStyle = '#3a4156';
+  ctx.fillRect(px, py, t, t);
+  ctx.fillStyle = '#4b546e';
+  ctx.fillRect(px + 2, py + 2, t - 4, t / 2 - 3);
+  ctx.fillStyle = '#2b3042';
+  ctx.fillRect(px + 2, py + t / 2 + 1, t - 4, t / 2 - 3);
+}
+
+export function drawIce(px, py, t, k) {
+  ctx.fillStyle = (k % 2) ? '#2d5877' : '#2a5270';
+  ctx.fillRect(px, py, t, t);
+  ctx.strokeStyle = 'rgba(190, 235, 255, 0.55)';
+  ctx.lineWidth = Math.max(1.5, t * 0.05);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(px + t * 0.2, py + t * 0.45); ctx.lineTo(px + t * 0.45, py + t * 0.2);
+  ctx.moveTo(px + t * 0.5, py + t * 0.8); ctx.lineTo(px + t * 0.8, py + t * 0.5);
+  ctx.stroke();
+}
+
+export function drawArrow(px, py, t, dir) {
+  ctx.save();
+  ctx.translate(px + t / 2, py + t / 2);
+  ctx.rotate([-Math.PI / 2, Math.PI / 2, Math.PI, 0][dir]);
+  ctx.strokeStyle = 'rgba(143, 180, 255, 0.9)';
+  ctx.lineWidth = Math.max(2, t * 0.09);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-t * 0.22, 0); ctx.lineTo(t * 0.22, 0);
+  ctx.moveTo(t * 0.04, -t * 0.2); ctx.lineTo(t * 0.24, 0); ctx.lineTo(t * 0.04, t * 0.2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function drawHole(px, py, t) {
+  const cx = px + t / 2, cy = py + t / 2;
+  const g = ctx.createRadialGradient(cx, cy, t * 0.05, cx, cy, t * 0.42);
+  g.addColorStop(0, '#05070b'); g.addColorStop(0.8, '#0b0e15'); g.addColorStop(1, '#2a3042');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(cx, cy, t * 0.4, 0, Math.PI * 2); ctx.fill();
+}
+
+export function drawFilled(px, py, t) {
+  ctx.fillStyle = '#383e52';
+  ctx.beginPath(); ctx.roundRect(px + t * 0.15, py + t * 0.15, t * 0.7, t * 0.7, t * 0.12); ctx.fill();
+}
+
+export function drawPlate(px, py, t, id, pressed) {
+  ctx.strokeStyle = ID_COL[id];
+  ctx.fillStyle = ID_COL[id];
+  ctx.lineWidth = Math.max(2, t * 0.07);
+  ctx.globalAlpha = pressed ? 1 : 0.8;
+  ctx.beginPath(); ctx.roundRect(px + t * 0.22, py + t * 0.22, t * 0.56, t * 0.56, t * 0.1); ctx.stroke();
+  ctx.globalAlpha = pressed ? 0.85 : 0.18;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+export function drawDoor(px, py, t, id, open) {
+  const col = ID_COL[id];
+  if (open) {
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = 0.45;
+    ctx.lineWidth = Math.max(2, t * 0.06);
+    ctx.setLineDash([t * 0.14, t * 0.12]);
+    ctx.strokeRect(px + t * 0.12, py + t * 0.12, t * 0.76, t * 0.76);
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+    return;
+  }
+  ctx.fillStyle = '#242a3b';
+  ctx.fillRect(px + 2, py + 2, t - 4, t - 4);
+  ctx.fillStyle = col;
+  for (let i = 0; i < 3; i++) ctx.fillRect(px + 4, py + t * (0.2 + i * 0.28), t - 8, t * 0.12);
+}
+
+export function drawTele(px, py, t, id) {
+  const cx = px + t / 2, cy = py + t / 2;
+  const col = ID_COL[id % 3];
+  ctx.strokeStyle = col;
+  ctx.lineWidth = Math.max(2, t * 0.07);
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 3; i++) {
+    ctx.globalAlpha = 1 - i * 0.28;
+    ctx.beginPath();
+    ctx.arc(cx, cy, t * (0.38 - i * 0.12), i * 1.1, i * 1.1 + Math.PI * 1.5);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+export function drawTarget(px, py, t, col) {
+  const cx = px + t / 2, cy = py + t / 2;
+  if (col === 0) {
+    ctx.fillStyle = '#ffb547';
+    ctx.beginPath(); ctx.arc(cx, cy, t * 0.14, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.strokeStyle = BOX[col][0];
+    ctx.fillStyle = BOX[col][0];
+    ctx.lineWidth = Math.max(2, t * 0.07);
+    ctx.beginPath(); ctx.arc(cx, cy, t * 0.24, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 0.3;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+export function drawBox(x, y, t, col, home, scale = 1, alpha = 1) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (scale !== 1) {
+    ctx.translate(x + t / 2, y + t / 2);
+    ctx.scale(scale, scale);
+    ctx.translate(-(x + t / 2), -(y + t / 2));
+  }
+  const m = t * 0.1;
+  if (home) { ctx.shadowColor = '#5ed39a'; ctx.shadowBlur = t * 0.3; }
+  ctx.fillStyle = BOX[col][0];
+  ctx.fillRect(x + m, y + m, t - 2 * m, t - 2 * m);
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = home ? '#5ed39a' : BOX[col][1];
+  ctx.lineWidth = Math.max(2, t * 0.07);
+  ctx.strokeRect(x + m * 1.8, y + m * 1.8, t - 3.6 * m, t - 3.6 * m);
+  ctx.beginPath();
+  ctx.moveTo(x + m * 1.8, y + m * 1.8); ctx.lineTo(x + t - m * 1.8, y + t - m * 1.8);
+  ctx.moveTo(x + t - m * 1.8, y + m * 1.8); ctx.lineTo(x + m * 1.8, y + t - m * 1.8);
+  ctx.stroke();
+  ctx.restore();
+}
+
+export function drawPlayer(px, py, t, pScale = 1) {
+  ctx.fillStyle = '#5aa9ff';
+  ctx.beginPath();
+  ctx.arc(px, py, t * 0.33 * pScale, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#0d1b2e';
+  for (const ex of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(px + ex * t * 0.11 * pScale, py - t * 0.05 * pScale, t * 0.045 * pScale, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+export const FEATURES = {
+  basic: {
+    title: 'f.basic.title',
+    text: 'f.basic.text',
+    cols: 5, rows: 1,
+    draw: (t) => { floorGrid(5, 1, t); drawTarget(t * 3, 0, t, 0); drawBox(t, 0, t, 0, false); drawPlayer(t * 0.5, t / 2, t); },
+  },
+  color: {
+    title: 'f.color.title',
+    text: 'f.color.text',
+    cols: 5, rows: 2,
+    draw: (t) => {
+      floorGrid(5, 2, t);
+      drawBox(t, 0, t, 1, false); drawTarget(t * 3, 0, t, 1);
+      drawBox(t, t, t, 2, false); drawTarget(t * 3, t, t, 2);
+    },
+  },
+  ice: {
+    title: 'f.ice.title',
+    text: 'f.ice.text',
+    cols: 5, rows: 1,
+    draw: (t) => {
+      floorGrid(5, 1, t);
+      for (const x of [1, 2, 3]) drawIce(x * t, 0, t, x);
+      drawBox(t, 0, t, 0, false); drawPlayer(t * 0.5, t / 2, t);
+      drawTarget(t * 4, 0, t, 0);
+    },
+  },
+  arrow: {
+    title: 'f.arrow.title',
+    text: 'f.arrow.text',
+    cols: 5, rows: 1,
+    draw: (t) => { floorGrid(5, 1, t); drawArrow(t, 0, t, 3); drawArrow(t * 2, 0, t, 3); drawArrow(t * 3, 0, t, 3); drawPlayer(t * 0.5, t / 2, t); },
+  },
+  tele: {
+    title: 'f.tele.title',
+    text: 'f.tele.text',
+    cols: 5, rows: 1,
+    draw: (t) => { floorGrid(5, 1, t); drawTele(0, 0, t, 0); drawTele(t * 4, 0, t, 0); drawPlayer(t / 2, t / 2, t); },
+  },
+  hole: {
+    title: 'f.hole.title',
+    text: 'f.hole.text',
+    cols: 5, rows: 1,
+    draw: (t) => { floorGrid(5, 1, t); drawBox(t, 0, t, 0, false); drawHole(t * 2, 0, t); drawPlayer(t * 0.5, t / 2, t); drawFilled(t * 4, 0, t); },
+  },
+  door: {
+    title: 'f.door.title',
+    text: 'f.door.text',
+    cols: 5, rows: 1,
+    draw: (t) => {
+      floorGrid(5, 1, t);
+      drawPlate(0, 0, t, 0, true); drawBox(0, 0, t, 0, false);
+      drawDoor(t * 2, 0, t, 0, true); drawDoor(t * 4, 0, t, 0, false);
+      drawPlayer(t * 1.5, t / 2, t);
+    },
+  },
+};
+
+function floorGrid(cols, rows, t) {
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      ctx.fillStyle = (x + y) % 2 ? '#2d3550' : '#283048';
+      ctx.fillRect(x * t, y * t, t, t);
+    }
+  }
+}
+
+export function drawIllustration(cv, id) {
+  const feat = FEATURES[id];
+  const t = 46, dpr = window.devicePixelRatio || 1;
+  cv.width = feat.cols * t * dpr;
+  cv.height = feat.rows * t * dpr;
+  cv.style.width = feat.cols * t + 'px';
+  cv.style.height = feat.rows * t + 'px';
+  const saved = ctx;
+  ctx = cv.getContext('2d');
+  if (!ctx) { ctx = saved; return; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  feat.draw(t);
+  ctx = saved;
+}
+

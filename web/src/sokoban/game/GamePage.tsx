@@ -1,0 +1,43 @@
+// The game: a campaign level by number, a generated endless level or an AI lab level.
+import { useLocation, useNavigate, useParams } from '@solidjs/router';
+import { createResource, Show } from 'solid-js';
+import { usePageClass } from '../../shared/page';
+import { t } from '../i18n';
+import { endless } from '../state/endless';
+import { loadCampaign, loadLab } from '../state/levels';
+import { save } from '../state/save';
+import type { LevelDef } from '../state/types';
+import { Game, type GameLevel } from './Game';
+
+export function GamePage() {
+  usePageClass('game', 'Sokoban');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const params = useParams();
+  const redirect = (to: string) => { queueMicrotask(() => navigate(to, { replace: true })); return null; };
+
+  // Resolved once per address: winning must not reload the level (it changes what is unlocked).
+  const [level] = createResource(() => location.pathname, async (path): Promise<GameLevel | null> => {
+    const [, , kind] = path.split('/');
+    if (kind === 'endless') {
+      const def = endless.find(params.id!) as LevelDef | null;
+      return def ? { mode: 'endless', def } : redirect('/sokoban#endless');
+    }
+    if (kind === 'lab') {
+      const list = (await loadLab()).sets.flatMap((s) => s.levels).filter((l) => !l.broken);
+      return { mode: 'lab', def: list.find((l) => l.id === params.id) ?? list[0], list };
+    }
+    const list = await loadCampaign();
+    const wanted = Number(params.n);
+    const max = save.maxUnlocked(list);
+    const index = Number.isInteger(wanted) && wanted >= 1 ? Math.min(max, wanted - 1) : max;
+    if (String(index + 1) !== params.n) return redirect(`/sokoban/level/${index + 1}`);
+    return { mode: 'campaign', def: list[index], list, index };
+  });
+
+  return (
+    <Show when={!level.error} fallback={<div id="stage">{t('loadError', { msg: (level.error as Error).message })}</div>}>
+      <Show when={!level.loading && level()} keyed>{(l) => <Game level={l} />}</Show>
+    </Show>
+  );
+}

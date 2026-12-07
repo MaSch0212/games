@@ -1,0 +1,186 @@
+// One level on screen. A new level is a new instance, so everything is set up on mount and released on cleanup.
+import { A, useNavigate } from '@solidjs/router';
+import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
+import { Icon } from '../../shared/Icon';
+import { starLimits } from '../core/engine.js';
+import { GeneratingDialog } from '../GeneratingDialog';
+import { t, tr } from '../i18n';
+import { Badge, Pips, Stars } from '../Stars';
+import { endless } from '../state/endless';
+import { save } from '../state/save';
+import type { LevelDef } from '../state/types';
+import { bindInput } from './input';
+import { createRenderer, reducedMotion } from './renderer.js';
+import { createSession, type Dir } from './session';
+import { createStuckDetector } from './stuck';
+import { TutorialDialog } from './TutorialDialog';
+import { WinDialog, type Win } from './WinDialog';
+
+export type GameLevel =
+  | { mode: 'campaign'; def: LevelDef; list: LevelDef[]; index: number }
+  | { mode: 'endless'; def: LevelDef }
+  | { mode: 'lab'; def: LevelDef; list: LevelDef[] };
+
+const BACK = {
+  campaign: { href: '/sokoban', label: 'tabLevels' },
+  endless: { href: '/sokoban#endless', label: 'tabEndless' },
+  lab: { href: '/sokoban#lab', label: 'tabLab' },
+};
+
+export function Game(props: { level: GameLevel }) {
+  const level = props.level;
+  const def = level.def;
+  const navigate = useNavigate();
+  const session = createSession(def);
+  const [stuck, setStuck] = createSignal(false);
+  const [tutorial, setTutorial] = createSignal<{ features: string[]; review?: boolean } | null>(null);
+  const [win, setWin] = createSignal<Win | null>(null);
+  const [generating, setGenerating] = createSignal(false);
+  let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, dpad!: HTMLDivElement, movesEl!: HTMLElement;
+  let renderer: ReturnType<typeof createRenderer> | undefined;
+  let winTimer: ReturnType<typeof setTimeout> | undefined;
+  const detector = createStuckDetector((v) => { setStuck(v); renderer?.setStuck(v); });
+
+  const last = level.mode === 'campaign' && level.index >= level.list.length - 1;
+  const nextLabel = t(level.mode === 'endless' ? 'newLevel' : 'nextLevel');
+
+  function start() {
+    clearTimeout(winTimer);
+    setWin(null);
+    session.restart();
+    detector.init(session.L, def.rows);
+    renderer!.load(session.L, session.state());
+    const fresh = ['basic', ...session.L.mech].filter((f) => !save.seen(f));
+    if (fresh.length) setTutorial({ features: fresh });
+  }
+
+  function won() {
+    const result = save.recordWin(def, session.moves(), session.usedUndo());
+    const hadBadge = save.flawless(def.id);
+    detector.check(session.state(), false, true);
+    renderer!.win(result.stars);
+    winTimer = setTimeout(() => setWin({
+      moves: session.moves(), par: def.par, stars: result.stars, flawless: result.flawless, hadBadge,
+      newBest: result.isBest && result.hadBest, last, nextLabel,
+    }), reducedMotion ? 0 : 700);
+  }
+
+  function move(dir: Dir) {
+    if (tutorial()) return;
+    const parentStuck = detector.isStuck();
+    const ev = session.move(dir);
+    if (!ev) return;
+    renderer!.show(session.state(), ev);
+    if (session.won()) won();
+    else detector.check(session.state(), parentStuck, false);
+  }
+
+  const afterUndo = () => {
+    renderer!.show(session.state());
+    detector.check(session.state(), false, false);
+  };
+  const undo = () => { if (session.canUndo()) { session.undo(); afterUndo(); } };
+  const undoToSafe = () => { session.undoWhile((s) => detector.verdictOf(s) === 'stuck'); afterUndo(); };
+
+  function next() {
+    if (level.mode === 'campaign') navigate(`/sokoban/level/${level.index + 2}`);
+    else if (level.mode === 'lab') {
+      const i = level.list.findIndex((l) => l.id === def.id);
+      navigate(`/sokoban/lab/${level.list[(i + 1) % level.list.length].id}`);
+    } else { setWin(null); setGenerating(true); }
+  }
+
+  const closeTutorial = () => {
+    save.markSeen(tutorial()?.features ?? []);
+    setTutorial(null);
+  };
+
+  onMount(() => {
+    renderer = createRenderer(canvas, stage);
+    const unbind = bindInput(canvas, dpad, {
+      front: () => (tutorial() ? 'tutorial' : generating() ? 'generating' : win() ? 'win' : 'board'),
+      move,
+      undo,
+      restart: start,
+      closeTutorial,
+      player: () => renderer!.player(),
+    });
+    start();
+    onCleanup(() => {
+      unbind();
+      clearTimeout(winTimer);
+      detector.destroy();
+      renderer!.destroy();
+    });
+  });
+
+  // a small bump whenever the move counter changes
+  createEffect(on(session.moves, () => {
+    movesEl.classList.remove('bump');
+    void movesEl.offsetWidth; // restart the CSS animation
+    movesEl.classList.add('bump');
+  }, { defer: true }));
+
+  const number = level.mode === 'lab' ? def.id : level.mode === 'endless' ? `#${def.n}` : `${level.index + 1} / ${level.list.length}`;
+  const stars = () => save.starsOf(def);
+
+  return (
+    <>
+      <header>
+        <A href={BACK[level.mode].href} class="back" end><Icon name="arrow-left" /> <span>{t(BACK[level.mode].label)}</span></A>
+        <h1>Sokoban</h1>
+        <span class="head-spacer" aria-hidden="true" />
+      </header>
+
+      <div class="stats">
+        <span><span>{t('level')}</span> <b id="level-num">{number}</b></span>
+        <span><span>{t('moves')}</span> <b id="moves" ref={movesEl}>{session.moves()}</b></span>
+        <span><span>{t('best')}</span> <b id="best">{save.best(def.id) ?? '–'}</b>{' '}
+          <span class="stars small">
+            <Show when={save.best(def.id) != null}><Stars n={stars()} /><Show when={save.flawless(def.id)}><Badge /></Show></Show>
+          </span>
+        </span>
+      </div>
+      <div class="meta">
+        <Show when={!stuck()}>
+          <span class="chip" data-tier={def.tier} title={t('difficulty', { n: def.score })}>{tr('label.', def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
+          <span id="goal"><Icon name="star" class="i star on" /> {t('goal', { n: starLimits(def.par).three })}</span>
+        </Show>
+        <Show when={stuck()}>
+          <span class="stuck" role="alert">
+            <Icon name="alert" />
+            <span>{t('stuck')}</span>
+            <button type="button" onClick={undoToSafe}>{t('stuckUndo')}</button>
+          </span>
+        </Show>
+      </div>
+
+      <div id="stage" ref={stage}><canvas id="board" ref={canvas} /></div>
+
+      <div class="controls">
+        <button type="button" classList={{ alert: stuck() }} disabled={!session.canUndo()} onClick={undo}><Icon name="undo-2" /> <span>{t('undo')}</span></button>
+        <button type="button" onClick={start}><Icon name="rotate-ccw" /> <span>{t('restart')}</span></button>
+        <button type="button" aria-label={t('howTo')} onClick={() => setTutorial({ features: ['basic', ...session.L.mech], review: true })}>
+          <Icon name="help" /><span class="lbl"> <span>{t('help')}</span></span>
+        </button>
+        <button type="button" disabled={!save.isDone(def) || last} onClick={next}>
+          <span>{t(level.mode === 'endless' ? 'newLevel' : 'next')}</span> <Icon name="arrow-right" />
+        </button>
+      </div>
+
+      <div class="dpad" ref={dpad} aria-label={t('touch')}>
+        {(['up', 'left', 'down', 'right'] as const).map((d) => (
+          <button type="button" data-dir={d} aria-label={t('dir.' + d)}><Icon name={`chevron-${d}`} /></button>
+        ))}
+      </div>
+
+      <p class="hint">{t('hint')}</p>
+
+      <Show when={win()} keyed>{(w) => <WinDialog win={w} onAgain={start} onNext={next} />}</Show>
+      <Show when={tutorial()} keyed>{(x) => <TutorialDialog features={x.features} review={x.review} onClose={closeTutorial} />}</Show>
+      <Show when={generating()}>
+        <GeneratingDialog settings={endless.settings()} onDone={(d) => navigate(`/sokoban/endless/${d.id}`)} onClose={() => setGenerating(false)} />
+      </Show>
+    </>
+  );
+}
