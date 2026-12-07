@@ -60,13 +60,24 @@ export function configFor(rng, { size, feats }, target = 3) {
   };
 }
 
+// The mechanics a solution uses when it uses every special tile on the map (and 'color' when the targets have more than
+// one colour). A solution cannot use any others, so this is `used` for every level generateLevel accepts.
+export function fullUse(L) {
+  const used = L.mech.filter((m) => m !== 'color');
+  if (L.mech.includes('color') && new Set(L.targets.map((t) => t.col)).size > 1) used.push('color');
+  return used;
+}
+
 // Verifies and rates one finished level:
 //   { rows, par, pushes, states, boxes, used, feat, measures, score, tier, label }   or null if it cannot be solved
-export function rate(rows, maxStates = 300000) {
+// worth(rating): optional; called with the rating the level gets if its solution uses every special tile (fullUse),
+// before solving it for par, the slower part. Returning false skips the level (rate returns null).
+export function rate(rows, maxStates = 300000, worth) {
   const L = parseLevel(rows);
   if (L.errors.length) return null;
   const m = measure(L, { maxStates });
   if (!m || m.pushes < 1) return null;
+  if (worth && !worth(classify(m, fullUse(L)))) return null;
   const r = solve(L, { maxStates: maxStates * 4 });
   if (!r.solvable) return null;
   const c = classify(m, r.used);
@@ -85,6 +96,12 @@ export function generateLevel(params, opts = {}) {
   const t0 = Date.now();
   const seen = new Set();
   let best = null, tries = 0;
+  const distance = (tier) => Math.abs(tier - target);
+  const isExact = (tier) => (p.difficulty === 'mixed' ? tier >= target && tier <= target + 1 : tier === target);
+  const better = (tier, score) => !best || distance(tier) < best.dist || (distance(tier) === best.dist && target >= 3 && score > best.score);
+  // A level is only kept when its solution uses every special tile, so its rating is known before it is solved for par:
+  // levels that would neither be better than the best so far nor hit the target are not solved at all.
+  const worth = (c) => better(c.tier, c.score) || isExact(c.tier);
   while (!(best?.exact) && (Date.now() - t0 < budget || !best)) {
     if (opts.shouldStop?.()) return null;
     if (Date.now() - t0 > budget * 3) break; // never hang when nothing valid shows up
@@ -98,14 +115,13 @@ export function generateLevel(params, opts = {}) {
       const key = prop.rows.join('\n');
       if (seen.has(key)) continue;
       seen.add(key);
-      const r = rate(prop.rows, sc.maxStates * 2);
+      const r = rate(prop.rows, sc.maxStates * 2, worth);
       if (!r || r.par < 3) continue;
       // the requested features, and every special tile on the map, must really be used by the solution
       if (r.feat.some((m) => m !== 'color' && !r.used.includes(m))) continue;
       if (p.feats.some((f) => !r.used.includes(f))) continue;
-      const dist = Math.abs(r.tier - target);
-      const exact = p.difficulty === 'mixed' ? r.tier >= target && r.tier <= target + 1 : dist === 0;
-      if (!best || dist < best.dist || (dist === best.dist && target >= 3 && r.score > best.score)) best = { ...r, dist, exact };
+      const exact = isExact(r.tier);
+      if (better(r.tier, r.score)) best = { ...r, dist: distance(r.tier), exact };
       if (exact) break;
     }
   }
