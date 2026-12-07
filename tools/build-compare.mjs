@@ -69,5 +69,11 @@ for (const col of set.columns) {
 }
 out.sets.push({ key: set.key, title: set.title, specs: set.specs, columns: set.columns.map(({ id, label }) => ({ id, label })), levels });
 }
+// the rounds' input is not committed: without it the levels shipped for them would silently go
+const ids = new Set(out.sets.flatMap((s) => s.levels.map((l) => l.id)));
+const lost = [...previous.values()].filter((id) => !ids.has(id));
+if (lost.length && !process.argv.includes('--drop')) {
+  throw new Error(`${lost.length} shipped levels would disappear (is tools/out/ai-compare/ missing?). Pass --drop if that is meant.`);
+}
 writeFileSync(target, JSON.stringify(out));
 for (const s of out.sets) console.log(`${s.key}: wrote ${s.levels.length} levels`, s.levels.filter((l) => l.broken).length, 'broken');

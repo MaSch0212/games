@@ -13,7 +13,7 @@
     "test:release": "node tools/test/changelog.test.mjs && questkeep-changeset check",
     "test:solver": "node tools/test/solver.test.mjs",
     "test:go": "cd server && go vet ./... && go test ./...",
-    "test:levels": "node tools/test/ids.test.mjs && node tools/verify.mjs",
+    "test:levels": "node tools/test/ids.test.mjs && node tools/test/rebuild.test.mjs && node tools/verify.mjs",
     "check": "pnpm typecheck && pnpm test && pnpm test:solver && pnpm test:levels && pnpm test:go && pnpm test:release && pnpm build"
   },
   "dependencies": {

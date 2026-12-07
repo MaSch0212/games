@@ -21,7 +21,7 @@ After changing the solver, the classifier or the levels, run:
 ```
 node tools/assign-ids.mjs          # after adding levels: every level needs its permanent id
 node tools/test/solver.test.mjs
-node tools/build-levels.mjs --master 32
+node tools/build-levels.mjs --master 32   # keeps the shipped generated levels; never pass --fresh unasked
 node tools/test/ids.test.mjs
 node tools/verify.mjs
 ```

@@ -1,11 +1,13 @@
 // Builds server/internal/catalog/data/levels.json. Order of the list (the game unlocks levels one after another):
 //   1. the hand-built levels from tools/levels/NN-*.json, in file order (see tools/levels/DESIGN.md): one chapter per
 //      feature, so a new feature only shows up after a good number of levels with the ones known so far
-//   2. generated levels from tools/out/gen-*.json: a fixed number per difficulty, mixed (not sorted by difficulty)
+//   2. generated levels: those already shipped stay, in their order (tools/out/ is not committed, so levels.json is
+//      the only copy of them); new ones from tools/out/gen-*.json fill each difficulty up to its number, mixed (not
+//      sorted by difficulty), at the end. --fresh picks them all anew, which takes levels away from players.
 // Every level is verified and rated here, so the shipped file never contains an unsolvable level.
 // Ids are permanent: hand-built levels bring theirs (tools/assign-ids.mjs), generated ones keep the id the previous
 // levels.json had for the same layout.
-// Usage: node tools/build-levels.mjs [--hard 30] [--expert 40] [--master 30]
+// Usage: node tools/build-levels.mjs [--hard 30] [--expert 40] [--master 30] [--fresh]
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { rate } from '../web/src/sokoban/core/endless-gen.js';
@@ -20,7 +22,10 @@ const pad = (rows) => { const w = Math.max(...rows.map((r) => r.length)); return
 const entry = (id, r, chapter) => ({ id, rows: r.rows, par: r.par, score: r.score, tier: r.tier, label: r.label, chapter, mech: r.used });
 
 const target = new URL('../server/internal/catalog/data/levels.json', import.meta.url);
-const previous = new Map(existsSync(target) ? JSON.parse(readFileSync(target, 'utf8')).levels.map((l) => [l.rows.join('\n'), l.id]) : []);
+const shipped = existsSync(target) ? JSON.parse(readFileSync(target, 'utf8')).levels : [];
+const previous = new Map(shipped.map((l) => [l.rows.join('\n'), l.id]));
+const handChapters = new Set(Object.values(CHAPTER));
+const keep = process.argv.includes('--fresh') ? [] : shipped.filter((l) => !handChapters.has(l.chapter));
 
 const levels = [], seen = new Set();
 let warnings = 0;
@@ -46,7 +51,18 @@ for (const f of readdirSync(dir).filter((f) => /^\d\d-.*\.json$/.test(f)).sort()
 }
 const handBuilt = levels.length;
 
-// 2. generated: per difficulty the levels with the most variety in features, then mixed
+// 2. generated: first the shipped ones, rated again
+const kept = [];
+for (const l of keep) {
+  const layout = l.rows.join('\n');
+  if (seen.has(layout)) { warnings++; console.warn(`shipped level ${l.id} now repeats a hand-built one, left out`); continue; }
+  seen.add(layout);
+  const r = rate(l.rows, MAX_STATES);
+  if (!r) throw new Error(`shipped level ${l.id}: no longer rated as solvable`);
+  kept.push({ id: l.id, r });
+}
+
+// then new ones: per difficulty the levels with the most variety in features, then mixed
 const out = new URL('./out/', import.meta.url);
 const pool = [];
 if (existsSync(out)) {
@@ -60,7 +76,9 @@ if (existsSync(out)) {
   }
 }
 const picked = [];
-for (const [label, quota] of Object.entries(QUOTA)) {
+for (const [label, wanted] of Object.entries(QUOTA)) {
+  const have = kept.filter((k) => k.r.label === label).length;
+  const quota = Math.max(0, wanted - have);
   // round-robin over the feature combinations, the highest rated of each first
   const groups = new Map();
   for (const r of pool.filter((r) => r.label === label).sort((a, b) => b.score - a.score)) {
@@ -72,13 +90,14 @@ for (const [label, quota] of Object.entries(QUOTA)) {
   while (take.length < quota && [...groups.values()].some((g) => g.length)) {
     for (const g of groups.values()) if (g.length && take.length < quota) take.push(g.shift());
   }
-  if (take.length < quota) { warnings++; console.warn(`only ${take.length} of ${quota} generated ${label} levels available`); }
+  if (take.length < quota) { warnings++; console.warn(`only ${have + take.length} of ${wanted} generated ${label} levels available`); }
   picked.push(...take);
 }
 // a fixed shuffle, so rebuilding with the same pool keeps the order
 picked.sort((a, b) => (a.rows.join('') < b.rows.join('') ? -1 : 1));
 const rng = makeRng(2026);
 for (let i = picked.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [picked[i], picked[j]] = [picked[j], picked[i]]; }
+for (const k of kept) levels.push(entry(k.id, k.r, k.r.label));
 for (const r of picked) levels.push(entry(previous.get(r.rows.join('\n')) ?? randomUUID(), r, r.label));
 
 writeFileSync(target, JSON.stringify({ version: 4, levels }));
