@@ -1,0 +1,97 @@
+[
+  {
+    "name": "Tailgate",
+    "description": "Push the left box onto the ice: it slides to the wall, and when you step onto the ice after it you slide too and stop right behind it, directly above the lower box. Push that box down onto its target, then step round and push the first box up into the corner. Without the first box as a brake you could never stop above the second.",
+    "features": [
+      "ice"
+    ],
+    "size": "7x6",
+    "rows": [
+      "#######",
+      "#####.#",
+      "#@$~~~#",
+      "####$ #",
+      "####.##",
+      "#######"
+    ],
+    "difficulty": "Easy",
+    "par": 5
+  },
+  {
+    "name": "Between Two Boxes",
+    "description": "A teleporter sits between two boxes in the middle of the ice, so every time you step off an island towards the middle you are thrown into the bottom-left corner. Drop the left box to the bottom row and walk it home, then push the right box up to the top lane, let the middle pad throw you back to the corner, slide up and across to push it right, and finish by pushing it up into the top-right niche.",
+    "features": [
+      "ice",
+      "tele"
+    ],
+    "size": "7x7",
+    "rows": [
+      "#######",
+      "## @#.#",
+      "#~~~~~#",
+      "#~$1$~#",
+      "#~~~~##",
+      "#1   .#",
+      "#######"
+    ],
+    "difficulty": "Medium",
+    "par": 16
+  },
+  {
+    "name": "No U-Turn",
+    "description": "The arrow only lets things pass to the right, so the box beside the top-left target can never be pushed onto it: it belongs on the far right target. Lift the right box out of the middle passage, shove the middle box to the left wall, slip round behind the top box and send it through the arrow. The middle box then goes up into the top-left corner, and the lifted box comes back down and travels left to the bottom-left target.",
+    "features": [
+      "arrow"
+    ],
+    "size": "7x6",
+    "rows": [
+      "#######",
+      "#.$>@.#",
+      "#  #  #",
+      "#  $$ #",
+      "#. #  #",
+      "#######"
+    ],
+    "difficulty": "Hard",
+    "par": 31
+  },
+  {
+    "name": "Revolving Door",
+    "description": "The only doorway between the rooms is a teleporter whose twin is in a niche at the top of the right room. Following a box through the doorway always throws you into the niche, and stepping into the niche puts you back on the doorway. To get in at all you shove the left box through and then back again from the niche side; then fill the right target and bring the boxes for the left targets out through the doorway, each time stepping into the niche to push them from behind.",
+    "features": [
+      "tele"
+    ],
+    "size": "8x6",
+    "rows": [
+      "########",
+      "#  ##1##",
+      "#.$1 $ #",
+      "#@ #$ .#",
+      "#. #   #",
+      "########"
+    ],
+    "difficulty": "Hard",
+    "par": 30
+  },
+  {
+    "name": "Island Hub",
+    "description": "Boxes can enter the ice ring only through the right-pointing arrow and leave its bottom row only through the left-pointing one, and inside the ring a box stops only on the middle island. You start shut in below two boxes: bump one up onto the island, nudge the left-room box aside, and push the island box back down to the bottom row. Then send the other box out through the bottom arrow and round the left room onto the island, finish the bottom-right corner, push the island box off to the top target, and bring the last box in to stay on the island.",
+    "features": [
+      "ice",
+      "arrow"
+    ],
+    "size": "9x8",
+    "rows": [
+      "#########",
+      "######. #",
+      "##   ~~~#",
+      "#   >~.~#",
+      "#   $~~~#",
+      "##  <$$##",
+      "##  #@ .#",
+      "#########"
+    ],
+    "difficulty": "Expert",
+    "par": 40
+  }
+]
