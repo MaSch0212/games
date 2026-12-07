@@ -1,6 +1,53 @@
+// Sokoban overview: "Levels" tab (next level on top, then all levels as one grid in play order), "Endless" tab
+// (generated levels, newest first, loaded lazily) and the temporary "AI lab" tab.
+import { A, useLocation, useNavigate } from '@solidjs/router';
+import { For, Match, Switch } from 'solid-js';
+import { Icon } from '../../shared/Icon';
 import { usePageClass } from '../../shared/page';
+import { t } from '../i18n';
+import { EndlessTab } from './EndlessTab';
+import { createFilters, Filters } from './Filters';
+import { LevelsTab } from './LevelsTab';
+
+const TABS = [
+  { id: 'levels', icon: 'layout-grid', label: 'tabLevels' },
+  { id: 'endless', icon: 'infinity', label: 'tabEndless' },
+  { id: 'lab', icon: 'flask-conical', label: 'tabLab' },
+];
 
 export function HubPage() {
   usePageClass('hub', 'Sokoban');
-  return <main />;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const filters = createFilters();
+  const tab = () => (location.hash === '#endless' ? 'endless' : location.hash === '#lab' ? 'lab' : 'levels');
+  return (
+    <>
+      <header>
+        <A href="/" class="back" end><Icon name="arrow-left" /> <span>{t('back')}</span></A>
+        <h1>Sokoban</h1>
+        <span class="head-spacer" aria-hidden="true" />
+      </header>
+      <p class="alpha-note" role="note"><span class="alpha-tag">Alpha</span> <span>{t('alphaNote')}</span></p>
+      <nav class="tabs" role="tablist">
+        <For each={TABS}>
+          {(x) => (
+            <button type="button" role="tab" aria-selected={tab() === x.id ? 'true' : 'false'}
+              onClick={() => navigate(x.id === 'levels' ? '/sokoban' : `/sokoban#${x.id}`, { replace: true, scroll: false })}>
+              <Icon name={x.icon} /> <span>{t(x.label)}</span>
+            </button>
+          )}
+        </For>
+      </nav>
+      <Filters filters={filters} />
+      <main>
+        <section role="tabpanel">
+          <Switch>
+            <Match when={tab() === 'levels'}><LevelsTab filters={filters} /></Match>
+            <Match when={tab() === 'endless'}><EndlessTab filters={filters} /></Match>
+          </Switch>
+        </section>
+      </main>
+    </>
+  );
 }
