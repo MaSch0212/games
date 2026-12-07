@@ -1,0 +1,8 @@
+[
+ {"name": "Brake Gate", "description": "", "features": ["ice","door"], "size": "9x6",
+  "rows": ["#########","####  ###","#@ $~~X.#","# $##.###","# $x ####","#########"], "difficulty": "", "par": 0},
+ {"name": "Key From the Far Side", "description": "", "features": ["door"], "size": "8x7",
+  "rows": ["########","#@$x   #","####   #","####$###","####X###","####.###","########"], "difficulty": "", "par": 0},
+ {"name": "Crossed Keys", "description": "", "features": ["door","color"], "size": "7x7",
+  "rows": ["#######","#a###b#","#X# #Y#","#y   x#","# B$A #","#  @  #","#######"], "difficulty": "", "par": 0}
+]
