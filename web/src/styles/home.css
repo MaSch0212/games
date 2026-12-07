@@ -1,4 +1,4 @@
-body.home main { max-width: 960px; margin: 0 auto; padding: max(2rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+body.home main { max-width: 960px; margin: 0 auto; padding: max(2rem, var(--app-top)) max(1rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
 html { -webkit-tap-highlight-color: transparent; }
 body.home h1 { margin: 0 0 0.25rem; }
 body.home .sub { color: var(--muted); margin: 0 0 2rem; }

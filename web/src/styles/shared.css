@@ -11,6 +11,19 @@
 
 * { box-sizing: border-box; }
 
+/*
+ * iOS 27 draws a progressive blur over the top ~40pt of home screen apps unless an opaque fixed or stuck element covers
+ * the top edge. The strip (index.html) is that element and pages start below it; 12px beyond the status bar is enough
+ * (tested on a device, taken from masch-notes).
+ */
+:root { --app-top: env(safe-area-inset-top, 0px); }
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    :root { --app-top: calc(env(safe-area-inset-top, 0px) + 12px); }
+  }
+}
+.top-strip { position: fixed; top: 0; left: 0; right: 0; height: var(--app-top); z-index: 1; background: var(--bg); pointer-events: none; }
+
 html, body {
   margin: 0;
   min-height: 100%;
