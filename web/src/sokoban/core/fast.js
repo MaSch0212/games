@@ -487,16 +487,17 @@ export class Search {
   // ----- whole push graph -----
   // Breadth-first over pushes from the start node. Nodes are numbered in the order they are found, so depth never decreases
   // with the index and the edges of node i are edgeTo[edgeStart[i] .. edgeStart[i + 1]).
-  // Won nodes are not expanded. Stops expanding once maxStates nodes exist (complete = false).
+  // Won nodes are not expanded. Stops expanding once maxStates nodes exist, or at the first node maxDepth pushes deep
+  // (complete = false; every node up to maxDepth is there, numbered as without the limit).
   //   { count, expanded, complete, depth, edgeStart, edgeTo, edgeFrom, edgeDest }   edgeFrom/edgeDest = cells of the pushed box
-  explore({ maxStates = 200000 } = {}) {
+  explore({ maxStates = 200000, maxDepth = Infinity } = {}) {
     let ecap = 4096, ne = 0;
     let edgeTo = new Int32Array(ecap), edgeFrom = new Uint16Array(ecap), edgeDest = new Uint16Array(ecap);
     const starts = [0];
     let i = 0;
     this.g[this.root] = 0;
     if (!this.startDead) {
-      for (; i < this.count && this.count < maxStates; i++) {
+      for (; i < this.count && this.count < maxStates && this.g[i] < maxDepth; i++) {
         if (!this.won[i]) {
           this.load(i);
           const np = this.walk(this.pool[i * this.R]), gi = this.g[i];

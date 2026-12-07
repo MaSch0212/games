@@ -188,59 +188,92 @@ function boxDistances(L, from) {
   return d;
 }
 
+// Returns first(i): true the first time it is called for a node with node i's boxes (a typed hash set over the box slots
+// of S's nodes; filled holes and the player do not count). Up to `count` nodes.
+const INF = 0xffff;
+function boxSet(S, count) {
+  const { pool, R, B0 } = S;
+  let cap = 16;
+  while (cap < count * 2) cap *= 2;
+  const table = new Int32Array(cap).fill(-1), mask = cap - 1;
+  return (i) => {
+    const o = i * R;
+    let h = 2166136261;
+    for (let k = B0; k < R; k++) h = Math.imul(h ^ pool[o + k], 16777619);
+    for (let slot = (h ^ (h >>> 15)) & mask; ; slot = (slot + 1) & mask) {
+      const j = table[slot];
+      if (j < 0) { table[slot] = i; return true; }
+      let same = true;
+      for (let k = B0, oj = j * R; k < R; k++) if (pool[oj + k] !== pool[o + k]) { same = false; break; }
+      if (same) return false;
+    }
+  };
+}
+
 // rows: a level without targets. want: { minPushes, maxPushes, prefer: 'tricky' | 'plain' }, count: how many proposals.
 // Returns proposals [{ rows, pushes, detour }], most promising first. pushes is exact unless a spare box makes a shortcut possible.
 export function proposeGoals(rng, rows, want, { count = 3, maxStates = 60000 } = {}) {
   const L = parseLevel(rows);
   if (L.start.p < 0 || !L.start.bp.length) return [];
-  const S = new Search(L, L.start, { noGoal: true });
-  const G = S.explore({ maxStates });
-  const { w } = L, startBoxes = S.boxesOf(S.root);
-  const startAt = new Map(startBoxes.map((b) => [b.pos, b.col]));
-  const dists = startBoxes.map((b) => boxDistances(L, b.pos));
   const lo = want.minPushes ?? 1, hi = want.maxPushes ?? 1e9;
-  const seenCfg = new Set(), cands = [];
+  const S = new Search(L, L.start, { noGoal: true });
+  const G = S.explore({ maxStates, maxDepth: hi }); // deeper nodes are never proposed
+  const { w, kind } = L, startBoxes = S.boxesOf(S.root), nS = startBoxes.length;
+  const startCol = new Int8Array(L.n).fill(-1); // colour of the box that starts on a cell, -1 = none
+  for (const b of startBoxes) startCol[b.pos] = b.col;
+  const dists = startBoxes.map((b) => boxDistances(L, b.pos));
+  const { pool, R, B0, nB, slotCol } = S;
+  const firstOfBoxes = boxSet(S, G.count);
+  // cheapest assignment of start boxes to the boxes of a node (dynamic programming over sets of start boxes)
+  const BIG = 0x7fffffff, full = 1 << nS;
+  let dp = new Int32Array(full), next = new Int32Array(full);
+  const cands = [];
   for (let i = 1; i < G.count; i++) {
     const depth = G.depth[i];
     if (depth > hi) break; // nodes are in order of depth
-    const boxes = S.boxesOf(i);
-    const key = boxes.map((b) => b.pos * 4 + b.col).join(',');
-    if (seenCfg.has(key)) continue; // same boxes, other player area: the first one found is the nearest
-    seenCfg.add(key);
+    if (!firstOfBoxes(i)) continue; // same boxes, other player area: the first one found is the nearest
     if (depth < lo) continue;
     // targets must be drawable: on plain floor, and only a plain box or the player may start on a (plain) target
-    let ok = boxes.length > 0, moved = 0;
-    for (const b of boxes) {
-      if (L.kind[b.pos] !== 0) { ok = false; break; }
-      if (b.pos === L.start.p && b.col !== 0) { ok = false; break; }
-      const sc = startAt.get(b.pos);
-      if (sc === undefined) moved++;
-      else if (sc !== 0 || b.col !== 0) { ok = false; break; }
+    const o = i * R + B0;
+    let ok = true, moved = 0, boxes = 0;
+    for (let k = 0; k < nB && ok; k++) {
+      const pos = pool[o + k], col = slotCol[k];
+      if (pos === INF) continue;
+      boxes++;
+      if (kind[pos] !== 0 || (pos === L.start.p && col !== 0)) ok = false;
+      else if (startCol[pos] < 0) moved++;
+      else if (startCol[pos] !== 0 || col !== 0) ok = false;
     }
-    if (!ok || moved < Math.min(boxes.length, 2) || moved < boxes.length - 1) continue;
-    // cheapest assignment of start boxes to these cells = pushes needed if boxes never got in each other's way
-    let dp = new Map([[0, 0]]);
-    for (const b of boxes) {
-      const next = new Map();
-      for (const [mask, cost] of dp) {
-        for (let s = 0; s < startBoxes.length; s++) {
-          if (mask & (1 << s) || startBoxes[s].col !== b.col) continue;
-          const d = dists[s][b.pos];
+    if (!ok || !boxes || moved < Math.min(boxes, 2) || moved < boxes - 1) continue;
+    // pushes needed if boxes never got in each other's way
+    dp.fill(BIG); dp[0] = 0;
+    for (let k = 0; k < nB; k++) {
+      const pos = pool[o + k], col = slotCol[k];
+      if (pos === INF) continue;
+      next.fill(BIG);
+      for (let mask = 0; mask < full; mask++) {
+        const cost = dp[mask];
+        if (cost === BIG) continue;
+        for (let s = 0; s < nS; s++) {
+          if (mask & (1 << s) || startBoxes[s].col !== col) continue;
+          const d = dists[s][pos];
           if (d === 0xffff) continue;
           const m = mask | (1 << s);
-          if (!next.has(m) || next.get(m) > cost + d) next.set(m, cost + d);
+          if (next[m] > cost + d) next[m] = cost + d;
         }
       }
-      dp = next;
+      [dp, next] = [next, dp];
     }
-    if (!dp.size) continue;
-    const detour = depth - Math.min(...dp.values());
-    cands.push({ i, depth, detour, boxes, rank: (want.prefer === 'plain' ? -detour : 2 * detour + depth * 0.5) + rng() * 2 });
+    let bound = BIG;
+    for (let mask = 0; mask < full; mask++) if (dp[mask] < bound) bound = dp[mask];
+    if (bound === BIG) continue;
+    const detour = depth - bound;
+    cands.push({ i, depth, detour, rank: (want.prefer === 'plain' ? -detour : 2 * detour + depth * 0.5) + rng() * 2 });
   }
   cands.sort((a, b) => b.rank - a.rank);
   return cands.slice(0, count).map((c) => {
     const g = rows.map((r) => r.split(''));
-    for (const b of c.boxes) {
+    for (const b of S.boxesOf(c.i)) {
       const x = b.pos % w, y = (b.pos / w) | 0;
       g[y][x] = g[y][x] === '$' ? '*' : g[y][x] === '@' ? '+' : '.abc'[b.col];
     }
