@@ -1,0 +1,125 @@
+[
+  {
+    "name": "Drop and Roll",
+    "description": "You cannot get behind the right box from below. Walk round over the top and push it down into the bottom row. Then push the left box left and up into the top pocket, and roll the dropped box along the bottom row to the lower target.",
+    "features": [],
+    "size": "6x5",
+    "rows": [
+      "######",
+      "#.#  #",
+      "# $$ #",
+      "#.  @#",
+      "######"
+    ],
+    "difficulty": "Easy",
+    "par": 14
+  },
+  {
+    "name": "Shove Aside",
+    "description": "Push the box in front of you up and then left into the top corner. To get behind the second box you first shove it right, away from its target, and then push it all the way back left along the middle row.",
+    "features": [],
+    "size": "7x5",
+    "rows": [
+      "#######",
+      "#.    #",
+      "#.$$  #",
+      "##@####",
+      "#######"
+    ],
+    "difficulty": "Medium",
+    "par": 11
+  },
+  {
+    "name": "Sideways Plug",
+    "description": "The hole cuts you off from the right side of the room. Push the box below you down one and then right into the hole from the side, which opens the way round. Next nudge the middle box left, push the top box left into the corner, and push the middle box down twice onto the bottom target.",
+    "features": [
+      "hole"
+    ],
+    "size": "6x6",
+    "rows": [
+      "######",
+      "#.@$ #",
+      "# $$ #",
+      "#  O #",
+      "# .###",
+      "######"
+    ],
+    "difficulty": "Medium",
+    "par": 14
+  },
+  {
+    "name": "Pinwheel",
+    "description": "Four boxes box you in. First drop the bottom box onto its target. The right box goes up and straight back down so you can get round behind the top box, which you push to the left wall. The right box then moves into the middle. The two left boxes go up, the top-left one into the corner, and the other is pushed back right to the far target. The middle box goes home last.",
+    "features": [],
+    "size": "7x7",
+    "rows": [
+      "#######",
+      "#. #  #",
+      "#  $ .#",
+      "#.$@$ #",
+      "## $ ##",
+      "## . ##",
+      "#######"
+    ],
+    "difficulty": "Hard",
+    "par": 27
+  },
+  {
+    "name": "Past the Post",
+    "description": "B starts next to C's corner and has to go up and then left past its own target to the far end, so it can come back home last. A drops down out of the way. C then slides into B's old column and goes up and right into its corner. A takes the long way round the bottom and climbs the left wall, and finally B is pushed back right onto its target.",
+    "features": [
+      "color"
+    ],
+    "size": "8x7",
+    "rows": [
+      "########",
+      "#a# ####",
+      "#@  b c#",
+      "# #ACB #",
+      "#     ##",
+      "#  # ###",
+      "########"
+    ],
+    "difficulty": "Hard",
+    "par": 32
+  },
+  {
+    "name": "Plug and Pass",
+    "description": "Each target lies behind a hole, and each colour has two boxes: one plugs its own lane and the other crosses over it. The lower A goes into the right hole straight away. The top A must step aside so the left B can climb its column to the left hole. Then that A comes down to its lane, and the second B travels left along the middle row and up the same column.",
+    "features": [
+      "hole",
+      "color"
+    ],
+    "size": "10x7",
+    "rows": [
+      "##########",
+      "#bO   ####",
+      "### A ####",
+      "### @ B  #",
+      "###B A Oa#",
+      "###   ####",
+      "##########"
+    ],
+    "difficulty": "Hard",
+    "par": 34
+  },
+  {
+    "name": "Wrong Neighbour",
+    "description": "Fill both holes right away, the top one from the left and the left one from the middle. That knocks a box down next to the box beside the right target. The box beside the target is the wrong one, because you can no longer get behind it. It goes up and round to the far top-left corner, while the box you knocked down is pushed right onto the target.",
+    "features": [
+      "hole"
+    ],
+    "size": "8x7",
+    "rows": [
+      "########",
+      "#. # ###",
+      "#@$ O# #",
+      "#O $$  #",
+      "# #  $.#",
+      "### #  #",
+      "########"
+    ],
+    "difficulty": "Expert",
+    "par": 38
+  }
+]

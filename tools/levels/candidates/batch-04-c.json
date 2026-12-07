@@ -1,8 +1,8 @@
 [
- {"name": "Brake Gate", "description": "", "features": ["ice","door"], "size": "9x6",
-  "rows": ["#########","####  ###","#@ $~~X.#","# $##.###","# $x ####","#########"], "difficulty": "", "par": 0},
- {"name": "Key From the Far Side", "description": "", "features": ["door"], "size": "8x7",
-  "rows": ["########","#@$x   #","####   #","####$###","####X###","####.###","########"], "difficulty": "", "par": 0},
- {"name": "Crossed Keys", "description": "", "features": ["door","color"], "size": "7x7",
-  "rows": ["#######","#a###b#","#X# #Y#","#y   x#","# B$A #","#  @  #","#######"], "difficulty": "", "par": 0}
+ {"name": "Brake Gate", "description": "While the door is still shut it acts as a brake. Slide the top box along the ice so it stops in front of the door, then step up into the nook and push it down onto its target. Only after that push the bottom box into the corner plate, where it stays for good. Then the last box, pushed up into the lane, slides into the open doorway and goes on to the target behind it. Use the plate too early and every box slides into the doorway.", "features": ["ice","door"], "size": "9x6",
+  "rows": ["#########","####  ###","#@ $~~X.#","# $##.###","# $x ####","#########"], "difficulty": "Medium", "par": 19},
+ {"name": "Key From the Far Side", "description": "The plate sits in the one-square gap between you and the room with the door. If you push the key box straight onto the plate, it plugs the gap and you are shut out. Push it through to the far wall, walk round it and push it back onto the plate from the room side. Then push the other box down through the open door.", "features": ["door"], "size": "8x7",
+  "rows": ["########","#@$x   #","####   #","####$###","####X###","####.###","########"], "difficulty": "Medium", "par": 12},
+ {"name": "Crossed Keys", "description": "Each plate lies right in front of the other plate's door, so a box holding one door stands in the way of the other. Park B on plate x first. A then travels up over plate y and through door X to its target. Next the plain box takes over plate y, and B, which was holding X, goes straight up through Y.", "features": ["door","color"], "size": "7x7",
+  "rows": ["#######","#a###b#","#X# #Y#","#y   x#","# B$A #","#  @  #","#######"], "difficulty": "Hard", "par": 39}
 ]
