@@ -6,7 +6,7 @@ const level = { rows: ['###'], used: ['ice'], par: 5, score: 9, tier: 2, label: 
 
 test('a finished generation stores the level under the next number', async () => {
   const worker = fake();
-  const e = createEndless(localStorage, () => worker);
+  const e = createEndless(localStorage, () => worker, 1);
   const job = e.generate(e.settings());
   worker.onmessage({ data: { type: 'done', level } });
   expect(await job.promise).toMatchObject({ id: 'e1', n: 1, rows: ['###'], mech: ['ice'], tier: 2 });
@@ -16,7 +16,7 @@ test('a finished generation stores the level under the next number', async () =>
 
 test('a cancelled generation stores nothing and resolves null', async () => {
   const worker = fake();
-  const e = createEndless(localStorage, () => worker);
+  const e = createEndless(localStorage, () => worker, 1);
   const job = e.generate(e.settings());
   job.cancel();
   worker.onmessage?.({ data: { type: 'done', level } });
@@ -29,4 +29,42 @@ test('garbage in storage starts empty with default settings', () => {
   localStorage.setItem('games.sokoban.endless.v1', '{"levels":"x"');
   const e = createEndless(localStorage, fake);
   expect([e.count(), e.settings().size]).toEqual([0, 'medium']);
+});
+
+const reply = (w: ReturnType<typeof fake>, tier: number, exact: boolean, score = 10) =>
+  w.onmessage({ data: { type: 'done', level: { ...level, tier, exact, score } } });
+const pool = () => {
+  const workers: ReturnType<typeof fake>[] = [];
+  const e = createEndless(localStorage, () => { const w = fake(); workers.push(w); return w; }, 3);
+  return { e, workers };
+};
+const targetOf = (w: ReturnType<typeof fake>) => w.postMessage.mock.calls[0][0].target;
+
+test('all workers aim for the same difficulty and the first exact level wins', async () => {
+  const { e, workers } = pool();
+  const job = e.generate(e.settings());
+  expect(workers.map(targetOf)).toEqual([targetOf(workers[0]), targetOf(workers[0]), targetOf(workers[0])]);
+  expect([1, 2, 3, 4, 5]).toContain(targetOf(workers[0]));
+  reply(workers[1], 3, true);
+  expect((await job.promise)?.tier).toBe(3);
+  expect(e.count()).toBe(1);
+  expect(workers.every((w) => w.terminate.mock.calls.length > 0)).toBe(true);
+});
+
+test('without an exact level the one closest to the target is kept', async () => {
+  const { e, workers } = pool();
+  const job = e.generate({ size: 'medium', difficulty: 'expert', feats: [] });
+  expect(targetOf(workers[0])).toBe(4);
+  reply(workers[0], 2, false);
+  reply(workers[1], 4, false);
+  reply(workers[2], 3, false);
+  expect((await job.promise)?.tier).toBe(4);
+});
+
+test('cancel stops every worker', async () => {
+  const { e, workers } = pool();
+  const job = e.generate(e.settings());
+  job.cancel();
+  expect(await job.promise).toBeNull();
+  expect(workers.map((w) => w.terminate.mock.calls.length > 0)).toEqual([true, true, true]);
 });

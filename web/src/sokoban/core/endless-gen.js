@@ -73,14 +73,14 @@ export function rate(rows, maxStates = 300000) {
   return { rows, par: r.moves, pushes: m.pushes, states: m.states, boxes: m.boxes, used: r.used, feat: L.mech, measures: m, score: c.score, tier: c.tier, label: c.label };
 }
 
-// params: { size, difficulty, feats }, opts: { seed, budgetMs, shouldStop(), onProgress(tries) }
+// params: { size, difficulty, feats }, opts: { seed, target (1-5, else drawn from the seed), budgetMs, shouldStop(), onProgress(tries) }
 // Returns { rows, par, pushes, states, boxes, used, score, tier, label, exact, tries } or null when stopped early.
 export function generateLevel(params, opts = {}) {
   const p = { ...DEFAULTS, ...params };
   const rng = makeRng(opts.seed ?? (Math.random() * 2 ** 32) >>> 0);
   const budget = opts.budgetMs ?? 7000;
   const sc = SIZE_CFG[p.size] ?? SIZE_CFG.medium;
-  const target = targetTier(rng, p.difficulty);
+  const target = opts.target ?? targetTier(rng, p.difficulty);
   const t0 = Date.now();
   const seen = new Set();
   let best = null, tries = 0;
