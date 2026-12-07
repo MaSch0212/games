@@ -1,0 +1,40 @@
+import { A } from '@solidjs/router';
+import { createResource, For, Show } from 'solid-js';
+import { createI18n } from '../shared/i18n';
+import { Icon } from '../shared/Icon';
+import { usePageClass } from '../shared/page';
+
+type Game = { id: string; title: string; description?: string; path: string; icon?: string; i18n?: Record<string, { title?: string; description?: string }> };
+
+const { lang, t } = createI18n({
+  en: { title: 'Games', sub: 'Pick a game to play.', err: 'Could not load games.json ({msg}).' },
+  de: { title: 'Spiele', sub: 'Wähle ein Spiel.', err: 'games.json konnte nicht geladen werden ({msg}).' },
+});
+
+export function HomePage() {
+  usePageClass('home', t('title'));
+  const [games] = createResource(async (): Promise<Game[]> => {
+    const res = await fetch('/games.json');
+    if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+    return res.json();
+  });
+  return (
+    <main>
+      <h1><Icon name="gamepad-2" /> <span>{t('title')}</span></h1>
+      <p class="sub">{t('sub')}</p>
+      <Show when={!games.error} fallback={<p id="error">{t('err', { msg: (games.error as Error).message })}</p>}>
+        <div id="grid">
+          <For each={games()}>
+            {(g, i) => (
+              <A class="card" href={g.path} style={{ '--i': i() }}>
+                <div class="icon"><Icon name={g.icon ?? 'gamepad-2'} /></div>
+                <h2>{g.i18n?.[lang]?.title ?? g.title}</h2>
+                <p>{g.i18n?.[lang]?.description ?? g.description}</p>
+              </A>
+            )}
+          </For>
+        </div>
+      </Show>
+    </main>
+  );
+}

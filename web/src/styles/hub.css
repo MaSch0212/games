@@ -1,0 +1,84 @@
+/* Level overview page (index.html): scrolls normally, unlike the game page */
+html:has(body.hub), body.hub { height: auto; overflow: visible; overscroll-behavior: auto; }
+body.hub { display: block; max-width: 760px; margin: 0 auto; min-height: 100vh; -webkit-user-select: auto; user-select: auto; }
+.hub header { margin: 0 auto 0.75rem; }
+.head-spacer { width: 4.5rem; }
+.muted { color: var(--muted); }
+.muted.small { font-size: 0.85rem; }
+.center { text-align: center; }
+
+/* alpha notice */
+.alpha-note { margin: 0 auto 1rem; max-width: 560px; text-align: center; font-size: 0.85rem; color: var(--muted); }
+.alpha-tag { display: inline-block; margin-right: 0.35rem; padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid rgba(255, 181, 71, 0.5); color: var(--accent); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* tabs */
+.tabs { display: flex; gap: 0.4rem; justify-content: center; margin-bottom: 1rem; }
+.tabs button { flex: 1; max-width: 220px; border-radius: 999px; }
+.tabs button[aria-selected="true"] { background: var(--accent); color: #1a1300; border-color: var(--accent); font-weight: 600; }
+[hidden] { display: none !important; }
+
+/* filters */
+.filters { display: flex; gap: 0.4rem; justify-content: center; margin-bottom: 1rem; }
+.filters button { border-radius: 999px; padding: 0.3rem 0.9rem; font-size: 0.85rem; }
+.filters button[aria-pressed="true"] { background: var(--accent); color: #1a1300; border-color: var(--accent); font-weight: 600; }
+
+/* next level card */
+.continue { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; padding: 1rem 1.25rem; border-radius: var(--radius); color: var(--text);
+  background: linear-gradient(135deg, #2b3350 0%, var(--panel) 70%); border: 1px solid rgba(255, 181, 71, 0.35); box-shadow: 0 0 40px rgba(255, 181, 71, 0.08); }
+a.continue:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); }
+.c-kicker { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); }
+.c-title { font-size: 1.6rem; font-weight: 700; margin: 0.1rem 0 0.4rem; }
+.c-meta { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; font-size: 0.9rem; }
+.c-go { display: inline-flex; align-items: center; gap: 0.4rem; background: var(--accent); color: #1a1300; font-weight: 700; border-radius: 999px; padding: 0.6rem 1.1rem; }
+
+/* level tiles (links in the overview; same look as the old popup's buttons) */
+.lvl { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; line-height: 1.1; padding: 0.7rem 0 0.3rem; min-height: 52px;
+  color: var(--text); background: var(--panel); border: 1px solid #2d3448; border-radius: 8px; font: inherit; }
+a.lvl:hover { background: var(--panel-hover); text-decoration: none; }
+.lvl.current { outline: 2px solid var(--accent); }
+.lvl.done { border-color: #2f6b52; }
+.lvl:disabled { opacity: 0.35; }
+.lvl .stars { font-size: 0.6rem; gap: 1px; }
+.lvl .i { width: 1em; height: 1em; }
+.lvl .badge { position: absolute; top: -6px; right: -6px; width: 1.1rem; height: 1.1rem; margin: 0; background: var(--panel); border-radius: 50%; }
+.lvl .pips { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; }
+.lvl .pip { width: 4px; height: 4px; border-radius: 50%; background: #3a4156; }
+.lvl .pip.on { background: var(--tier, var(--accent)); }
+.lvl[data-tier="1"] { --tier: #5ed39a; } .lvl[data-tier="2"] { --tier: #7ec8ff; } .lvl[data-tier="3"] { --tier: #ffb547; }
+.lvl[data-tier="4"] { --tier: #ff7b7b; } .lvl[data-tier="5"] { --tier: #c58bff; }
+.level-grid { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
+#level-list { overflow: visible; padding-right: 0; } /* the game page's popup scrolls this list; here the badges must stick out */
+#sentinel { height: 1px; }
+
+/* endless */
+.endless-bar { display: flex; gap: 0.5rem; justify-content: center; margin: 0.75rem 0 0.4rem; }
+.endless-bar .primary { padding: 0.65rem 1.4rem; font-size: 1.05rem; }
+#settings-summary { margin: 0 0 1rem; font-size: 0.9rem; }
+.settings-body h3 { margin: 1rem 0 0.4rem; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.settings-body h3:first-child { margin-top: 0; }
+.seg { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.seg button { border-radius: 999px; padding: 0.35rem 0.85rem; }
+.seg button[aria-checked="true"] { background: var(--accent); color: #1a1300; border-color: var(--accent); font-weight: 600; }
+.dialog.wide .row { justify-content: flex-end; }
+.spinner { width: 2.4rem; height: 2.4rem; margin: 0.25rem auto 0.75rem; border-radius: 50%; border: 3px solid #2d3448; border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } .continue { transition: none; } }
+
+/* AI lab (temporary) */
+.lab-set h2 { display: flex; align-items: center; gap: 0.4rem; margin: 1.5rem 0 0.5rem; font-size: 1rem; }
+.lab-set h3 { margin: 0.75rem 0 0.4rem; font-size: 0.85rem; font-weight: 600; color: var(--muted); }
+.lab-set .level-grid { overflow: visible; padding-right: 0; }
+.lab-about { display: inline-flex; padding: 0.2rem; background: none; border: 0; color: var(--muted); }
+.lab-cell { position: relative; display: grid; }
+.lab-more { display: none; justify-content: center; align-items: center; min-height: 0; height: 1.7rem; padding: 0; background: none; border: 0; color: var(--muted); }
+@media (hover: none) { .lab-more { display: flex; } }
+.lab-tip { position: fixed; z-index: 20; display: flex; flex-direction: column; gap: 0.45rem; width: max-content; max-width: min(320px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto;
+  padding: 0.75rem; border-radius: 12px; background: var(--panel); border: 1px solid #3a4156; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6); font-size: 0.82rem; line-height: 1.4; pointer-events: none; }
+@media (hover: none) { .lab-tip { pointer-events: auto; } }
+.lab-tip canvas { align-self: center; max-width: 100%; border-radius: 6px; }
+.lab-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; font-size: 0.95rem; }
+.lab-rating { border-top: 1px solid #2d3448; padding-top: 0.45rem; }
+.lab-rating b { color: var(--accent); }
+.lab-sum { border-collapse: collapse; }
+.lab-sum th, .lab-sum td { border: 1px solid #2d3448; padding: 0.25rem 0.5rem; text-align: center; font-weight: 400; }
+.lab-sum th { color: var(--muted); }

@@ -1,0 +1,34 @@
+body.home main { max-width: 960px; margin: 0 auto; padding: max(2rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+html { -webkit-tap-highlight-color: transparent; }
+body.home h1 { margin: 0 0 0.25rem; }
+body.home .sub { color: var(--muted); margin: 0 0 2rem; }
+body.home #grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+}
+.card {
+  display: block;
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  color: var(--text);
+  border: 1px solid transparent;
+  transition: transform 0.12s, background 0.12s, border-color 0.12s;
+}
+.card:hover, .card:focus-visible {
+  background: var(--panel-hover);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  text-decoration: none;
+}
+.card .icon { font-size: 2.5rem; }
+.card h2 { margin: 0.5rem 0 0.25rem; font-size: 1.2rem; }
+.card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+body.home #error { color: #ff7b7b; }
+.card { animation: rise 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
+.card .icon { display: inline-block; transition: transform 0.2s; }
+.card:hover .icon, .card:focus-visible .icon { transform: scale(1.2) rotate(-6deg); }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+@media (prefers-reduced-motion: reduce) { .card { animation: none; } .card, .card .icon { transition: none; } }
+
