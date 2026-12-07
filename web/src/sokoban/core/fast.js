@@ -79,15 +79,22 @@ export function compile(L) {
     L.targets.forEach((t, ti) => { if (t.col === col) for (let i = 0; i < n; i++) if (tdist[ti][i] !== INF) r[i] = 1; });
     return r;
   });
-  // how the player's flood treats a cell (walk() takes a shortcut for walls and plain cells):
-  // 0 = wall, never entered; 1 = plain (floor or plate: nothing decides about entering it, nothing happens on it);
-  // 2 = the rules decide (move())
+  // plain cells: floor or plate, nothing decides about entering them and nothing happens there (walk() steps onto them
+  // directly, everything else goes through move())
   const plain = new Uint8Array(n);
-  for (let i = 0; i < n; i++) plain[i] = kind[i] === WALL ? 0 : kind[i] === K.FLOOR || kind[i] === PLATE ? 1 : 2;
+  for (let i = 0; i < n; i++) plain[i] = kind[i] === K.FLOOR || kind[i] === PLATE ? 1 : 0;
+  // the neighbours of each cell that are not walls, in direction order: adj[adjStart[i] .. adjStart[i + 1]), as cell * 4 + direction
+  const adjStart = new Int32Array(n + 1), adjList = [];
+  for (let i = 0; i < n; i++) {
+    adjStart[i] = adjList.length;
+    if (kind[i] === WALL) continue;
+    for (let di = 0; di < 4; di++) { const c = nb[i * 4 + di]; if (c >= 0 && kind[c] !== WALL) adjList.push(c * 4 + di); }
+  }
+  adjStart[n] = adjList.length;
   const holeIndex = new Int16Array(n).fill(-1);
   holes.forEach((c, j) => { holeIndex[c] = j; });
   C = {
-    L, n, w, nb, holes, holeIndex, has, tdist, hdist, reach, plain,
+    L, n, w, nb, holes, holeIndex, has, tdist, hdist, reach, plain, adjStart, adj: Int32Array.from(adjList),
     tpos: Int32Array.from(L.targets, (t) => t.pos), tcol: Uint8Array.from(L.targets, (t) => t.col),
     symmetric: !has.ice && !has.arrow && !has.door && !has.tele, // walking is reversible: positions with the same reachable area are equal
     tcount: [0, 1, 2, 3].map((col) => L.targets.filter((t) => t.col === col).length),
@@ -209,21 +216,19 @@ export class Search {
   }
 
   // Floods the player's walk from p; fills dist/prev/prevDir and the list of available pushes. Returns the number of pushes.
-  // A step from an ordinary cell onto a plain one (see compile) is taken here directly; the rest goes through move().
+  // Walls are left out (compile's adjacency lists), a step from an ordinary cell onto a plain one is taken here directly,
+  // the rest goes through move().
   walk(p) {
-    const { seen, dist, prev, prevDir, queue, pushQ, pushD, pushN, pushC, occ } = this, { nb, plain } = this.C, kind = this.L.kind;
+    const { seen, dist, prev, prevDir, queue, pushQ, pushD, pushN, pushC, occ } = this, { adj, adjStart, plain } = this.C, kind = this.L.kind;
     const stamp = ++this.stamp;
     let qh = 0, qt = 0, np = 0;
     queue[qt++] = p; seen[p] = stamp; dist[p] = 0;
     while (qh < qt) {
-      const q = queue[qh++], d = dist[q], q4 = q * 4, fromArrow = kind[q] === ARROW;
-      for (let di = 0; di < 4; di++) {
+      const q = queue[qh++], d = dist[q], fromArrow = kind[q] === ARROW;
+      for (let a = adjStart[q], e = adjStart[q + 1]; a < e; a++) {
         let r;
-        const c = nb[q4 + di];
-        if (c < 0) continue;
-        const pc = plain[c];
-        if (fromArrow || pc === 2) r = this.move(q, di);
-        else if (pc === 0) continue;
+        const c = adj[a] >> 2, di = adj[a] & 3;
+        if (fromArrow || plain[c] === 0) r = this.move(q, di);
         else if (occ[c]) r = -2, this.pn = c;
         else r = c;
         if (r === -2) { pushQ[np] = q; pushD[np] = di; pushN[np] = this.pn; pushC[np] = d; np++; }
@@ -236,16 +241,16 @@ export class Search {
   // The area the player can walk to from p, as a bit set in tmpRegion; returns its smallest cell
   // (only used where walking is reversible).
   area(p) {
-    const { cseen, cqueue, occ, fill, tmpRegion } = this, { nb } = this.C, { kind } = this.L;
+    const { cseen, cqueue, occ, fill, tmpRegion } = this, { adj, adjStart } = this.C, { kind } = this.L;
     const stamp = ++this.cstamp;
     let qh = 0, qt = 0, min = p;
     tmpRegion.fill(0);
     cqueue[qt++] = p; cseen[p] = stamp; tmpRegion[p >> 5] |= 1 << (p & 31);
     while (qh < qt) {
-      const q = cqueue[qh++] * 4;
-      for (let di = 0; di < 4; di++) {
-        const c = nb[q + di];
-        if (c < 0 || cseen[c] === stamp || occ[c] || kind[c] === WALL || (kind[c] === HOLE && !fill[c])) continue;
+      const q = cqueue[qh++];
+      for (let a = adjStart[q], e = adjStart[q + 1]; a < e; a++) {
+        const c = adj[a] >> 2;
+        if (cseen[c] === stamp || occ[c] || (kind[c] === HOLE && !fill[c])) continue;
         cseen[c] = stamp; cqueue[qt++] = c; tmpRegion[c >> 5] |= 1 << (c & 31);
         if (c < min) min = c;
       }
