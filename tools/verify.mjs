@@ -1,10 +1,10 @@
-// Verifies every level in games/sokoban/levels.json: parses, solves, and matches its stored best solution and rating.
+// Verifies every level in web/public/data/levels.json: parses, solves, and matches its stored best solution and rating.
 // Usage: node tools/verify.mjs
 import { readFileSync } from 'node:fs';
-import { parseLevel } from '../games/sokoban/engine.js';
-import { rate } from '../games/sokoban/endless-gen.js';
+import { parseLevel } from '../web/src/sokoban/core/engine.js';
+import { rate } from '../web/src/sokoban/core/endless-gen.js';
 
-const { levels } = JSON.parse(readFileSync(new URL('../games/sokoban/levels.json', import.meta.url), 'utf8'));
+const { levels } = JSON.parse(readFileSync(new URL('../web/public/data/levels.json', import.meta.url), 'utf8'));
 const ids = new Set();
 let bad = 0;
 levels.forEach((lv, i) => {

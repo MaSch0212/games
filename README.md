@@ -67,31 +67,31 @@ The first 98 levels are designed by hand, chapter by chapter: Basics, Colours, I
 
 ### Level pipeline
 
-The rules live in `games/sokoban/engine.js`. Solver, classifier and generator live next to it because the browser uses them too (stuck detection and endless mode); the `tools/*.mjs` scripts use the same modules in Node.
+The rules live in `web/src/sokoban/core/engine.js`. Solver, classifier and generator live next to it because the browser uses them too (stuck detection and endless mode); the `tools/*.mjs` scripts use the same modules in Node.
 
 | File | What it does |
 |------|--------------|
-| `games/sokoban/fast.js` | Search core. Searches push by push instead of step by step, never stores positions that are provably lost (boxes that cannot reach a target, frozen boxes), and keeps positions in typed arrays |
-| `games/sokoban/solver.js` | Entry points: fewest moves, fewest pushes, or "can this still be solved?" |
-| `games/sokoban/analyze.js` | Verifier (`solve`: the shortest solution, stored as `par` and shown to players as "best possible"; every solution is replayed in the engine) and the measurements for the classifier (`measure`) |
-| `games/sokoban/classify.js` | Classifier: score 0-100 from how long the plan is (box sessions, pushes), how many detour pushes it needs (parking boxes, moving them out of the way), how far a greedy player gets, how easy it is to lose without noticing, and the mechanics used. Not from the size of the search space |
-| `games/sokoban/generator.js` | Generator: carves a room, places tiles and boxes, explores every position the boxes can be pushed into and puts the targets where the solution is long and tricky. Solvable by construction |
-| `games/sokoban/endless-gen.js` | Generates a level for a wanted size, difficulty and feature set (endless mode and `tools/generate.mjs`) |
+| `web/src/sokoban/core/fast.js` | Search core. Searches push by push instead of step by step, never stores positions that are provably lost (boxes that cannot reach a target, frozen boxes), and keeps positions in typed arrays |
+| `web/src/sokoban/core/solver.js` | Entry points: fewest moves, fewest pushes, or "can this still be solved?" |
+| `web/src/sokoban/core/analyze.js` | Verifier (`solve`: the shortest solution, stored as `par` and shown to players as "best possible"; every solution is replayed in the engine) and the measurements for the classifier (`measure`) |
+| `web/src/sokoban/core/classify.js` | Classifier: score 0-100 from how long the plan is (box sessions, pushes), how many detour pushes it needs (parking boxes, moving them out of the way), how far a greedy player gets, how easy it is to lose without noticing, and the mechanics used. Not from the size of the search space |
+| `web/src/sokoban/core/generator.js` | Generator: carves a room, places tiles and boxes, explores every position the boxes can be pushed into and puts the targets where the solution is long and tricky. Solvable by construction |
+| `web/src/sokoban/core/endless-gen.js` | Generates a level for a wanted size, difficulty and feature set (endless mode and `tools/generate.mjs`) |
 | `tools/lab.mjs` | Workbench for hand-made levels: checks a level file and proposes target or start positions for a room |
 | `tools/generate.mjs` | Writes generated, rated levels to `tools/out/` |
-| `tools/build-levels.mjs` | Builds `games/sokoban/levels.json`: the hand-built levels in order, then the generated ones in mixed order |
+| `tools/build-levels.mjs` | Builds `web/public/data/levels.json`: the hand-built levels in order, then the generated ones in mixed order |
 | `tools/verify.mjs` | Re-checks every level in `levels.json` |
 | `tools/test/solver.test.mjs` | Compares the fast solver with a simple reference solver on the shipped levels and on thousands of random ones |
 
 ```powershell
 node tools/lab.mjs check tools/levels/03-ice.json --show --solution   # check hand-built levels
 node tools/generate.mjs --seed 1 --count 50    # writes tools/out/gen-1.json (about a minute; run several seeds)
-node tools/build-levels.mjs                    # rebuilds games/sokoban/levels.json
+node tools/build-levels.mjs                    # rebuilds web/public/data/levels.json
 node tools/verify.mjs                          # sanity check
 node tools/test/solver.test.mjs                # after touching engine.js or fast.js
 ```
 
-Difficulty weights and thresholds are in `games/sokoban/classify.js`; after changing them, rerun `build-levels`.
+Difficulty weights and thresholds are in `web/src/sokoban/core/classify.js`; after changing them, rerun `build-levels`.
 
 ## Icons
 

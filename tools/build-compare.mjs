@@ -1,9 +1,9 @@
-// TEMPORARY: builds games/sokoban/compare-levels.json for compare.html from the AI-designed level sets in
+// TEMPORARY: builds web/public/data/compare-levels.json for compare.html from the AI-designed level sets in
 // tools/out/ai-compare/<model>.json (see specs.md there). Every level is rated with the normal classifier.
 // The candidate levels in tools/levels/candidates/batch-NN-x.json are added as one more set, one group per batch.
 //   node tools/build-compare.mjs
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
-import { rate } from '../games/sokoban/endless-gen.js';
+import { rate } from '../web/src/sokoban/core/endless-gen.js';
 
 const DIR = new URL('./out/ai-compare/', import.meta.url);
 const MODELS = ['haiku', 'sonnet', 'opus'];
@@ -61,5 +61,5 @@ for (const col of set.columns) {
 }
 out.sets.push({ key: set.key, title: set.title, specs: set.specs, columns: set.columns.map(({ id, label }) => ({ id, label })), levels });
 }
-writeFileSync(new URL('../games/sokoban/compare-levels.json', import.meta.url), JSON.stringify(out));
+writeFileSync(new URL('../web/public/data/compare-levels.json', import.meta.url), JSON.stringify(out));
 for (const s of out.sets) console.log(`${s.key}: wrote ${s.levels.length} levels`, s.levels.filter((l) => l.broken).length, 'broken');

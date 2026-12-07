@@ -1,6 +1,6 @@
 // The original, simple move-by-move breadth-first solver. Slow, but obviously correct: it only uses engine.step().
-// Kept as the reference that the fast solver (games/sokoban/fast.js) is tested against.
-import { step, isWon, stateKey } from '../../games/sokoban/engine.js';
+// Kept as the reference that the fast solver (web/src/sokoban/core/fast.js) is tested against.
+import { step, isWon, stateKey } from '../../web/src/sokoban/core/engine.js';
 
 // Returns { solvable, exhausted, moves, path, states }.
 export function refSearch(L, start, { maxStates = 2000000 } = {}) {

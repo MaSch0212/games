@@ -1,12 +1,12 @@
-// Builds games/sokoban/levels.json. Order of the list (the game unlocks levels one after another):
+// Builds web/public/data/levels.json. Order of the list (the game unlocks levels one after another):
 //   1. the hand-built levels from tools/levels/NN-*.json, in file order (see tools/levels/DESIGN.md): one chapter per
 //      feature, so a new feature only shows up after a good number of levels with the ones known so far
 //   2. generated levels from tools/out/gen-*.json: a fixed number per difficulty, mixed (not sorted by difficulty)
 // Every level is verified and rated here, so the shipped file never contains an unsolvable level.
 // Usage: node tools/build-levels.mjs [--hard 30] [--expert 40] [--master 30]
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { rate } from '../games/sokoban/endless-gen.js';
-import { makeRng } from '../games/sokoban/generator.js';
+import { rate } from '../web/src/sokoban/core/endless-gen.js';
+import { makeRng } from '../web/src/sokoban/core/generator.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? Number(process.argv[i + 1]) : def; };
 const QUOTA = { Hard: arg('hard', 30), Expert: arg('expert', 40), Master: arg('master', 30) };
@@ -79,7 +79,7 @@ const rng = makeRng(2026);
 for (let i = picked.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [picked[i], picked[j]] = [picked[j], picked[i]]; }
 for (const r of picked) levels.push(entry('g' + hash(r.rows.join('\n')), r, r.label));
 
-writeFileSync(new URL('../games/sokoban/levels.json', import.meta.url), JSON.stringify({ version: 3, levels }));
+writeFileSync(new URL('../web/public/data/levels.json', import.meta.url), JSON.stringify({ version: 3, levels }));
 
 const hist = {}, mech = {};
 for (const l of levels) { hist[l.label] = (hist[l.label] || 0) + 1; for (const m of l.mech) mech[m] = (mech[m] || 0) + 1; }

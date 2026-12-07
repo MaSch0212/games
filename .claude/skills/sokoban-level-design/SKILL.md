@@ -6,7 +6,7 @@ description: Use when designing, generating or improving Sokoban levels for the 
 # Designing Sokoban levels
 
 Read first, once: `tools/levels/DESIGN.md` (file format, rules, score table), the top comments of
-`games/sokoban/engine.js` (characters) and `tools/lab.mjs` (commands). A good level is **one discoverable idea,
+`web/src/sokoban/core/engine.js` (characters) and `tools/lab.mjs` (commands). A good level is **one discoverable idea,
 on a compact board, that the best solution really uses**. Everything below serves that.
 
 ## Format in one glance

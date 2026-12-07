@@ -1,0 +1,5 @@
+# Toolchain, installed by `mise install` (https://mise.jdx.dev). CI and the Docker build use the same versions.
+[tools]
+node = "26.14.0"
+pnpm = "12.26.0"
+go = "1.27.2"

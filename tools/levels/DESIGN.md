@@ -1,7 +1,7 @@
 # Hand-built campaign levels
 
 The first 98 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
-puts them into `games/sokoban/levels.json` in file order, followed by generated levels.
+puts them into `web/public/data/levels.json` in file order, followed by generated levels.
 
 ## Files
 
@@ -25,7 +25,7 @@ A JSON array. One entry per level, in play order:
 { "idea": "Park the first box in the alcove so the second one can pass.", "want": "Hard", "rows": ["#######", "#  .  #", "..."] }
 ```
 
-- `rows`: the level text, format and rules at the top of `games/sokoban/engine.js`. Fill everything outside the room with `#`.
+- `rows`: the level text, format and rules at the top of `web/src/sokoban/core/engine.js`. Fill everything outside the room with `#`.
 - `want`: the difficulty the level must be rated at (`Easy`, `Medium`, `Hard`, `Expert`, `Master`).
 - `idea`: one sentence on what the player has to work out. Not shown in the game; it keeps the design honest.
 
@@ -55,7 +55,7 @@ ingredients, and for every special tile type on the map whether the best solutio
 `node tools/lab.mjs goals` and `starts` propose target or start positions for a room you drew (see the top of
 `tools/lab.mjs`).
 
-How the difficulty is made up (`games/sokoban/classify.js`):
+How the difficulty is made up (`web/src/sokoban/core/classify.js`):
 
 | Ingredient | Weight | Rises with |
 |------------|--------|-----------|

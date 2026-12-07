@@ -1,4 +1,4 @@
-import { generateLevel } from '../games/sokoban/endless-gen.js';
+import { generateLevel } from '../web/src/sokoban/core/endless-gen.js';
 const [size = 'medium', difficulty = 'mixed', feats = '', n = '6'] = process.argv.slice(2);
 const times = [];
 for (let i = 0; i < +n; i++) {

@@ -1,9 +1,9 @@
 // Compares the fast solver with the simple reference solver on the shipped levels and on random levels with all mechanics.
 // Usage: node tools/test/solver.test.mjs [--random 3000] [--seed 1]
 import { readFileSync } from 'node:fs';
-import { parseLevel, step, isWon } from '../../games/sokoban/engine.js';
-import { search } from '../../games/sokoban/solver.js';
-import { measure } from '../../games/sokoban/analyze.js';
+import { parseLevel, step, isWon } from '../../web/src/sokoban/core/engine.js';
+import { search } from '../../web/src/sokoban/core/solver.js';
+import { measure } from '../../web/src/sokoban/core/analyze.js';
 import { refSearch } from './ref-solver.mjs';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? Number(process.argv[i + 1]) : def; };
@@ -72,7 +72,7 @@ function check(name, rows, start) {
   return ref;
 }
 
-const { levels } = JSON.parse(readFileSync(new URL('../../games/sokoban/levels.json', import.meta.url), 'utf8'));
+const { levels } = JSON.parse(readFileSync(new URL('../../web/public/data/levels.json', import.meta.url), 'utf8'));
 levels.forEach((lv, i) => check('level ' + (i + 1), lv.rows));
 console.log(`shipped levels: ${checked} checked, ${bad} failed`);
 

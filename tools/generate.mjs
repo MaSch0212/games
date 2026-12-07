@@ -2,8 +2,8 @@
 // Uses the same generator as the game's endless mode, with more time per level and a fixed mix of sizes and features.
 // Usage: node tools/generate.mjs --seed 1 --count 50 [--tiers 3,4,4,5,5] [--budget 5000]
 import { writeFileSync, mkdirSync } from 'node:fs';
-import { generateLevel } from '../games/sokoban/endless-gen.js';
-import { makeRng } from '../games/sokoban/generator.js';
+import { generateLevel } from '../web/src/sokoban/core/endless-gen.js';
+import { makeRng } from '../web/src/sokoban/core/generator.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? process.argv[i + 1] : def; };
 const seed = Number(arg('seed', 1)), count = Number(arg('count', 50)), budgetMs = Number(arg('budget', 5000));
