@@ -2,6 +2,7 @@ import { A } from '@solidjs/router';
 import { createResource, For, Show } from 'solid-js';
 import { createI18n } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
+import { InstallHint } from '../shared/InstallHint';
 import { usePageClass } from '../shared/page';
 
 type Game = { id: string; title: string; description?: string; path: string; icon?: string; i18n?: Record<string, { title?: string; description?: string }> };
@@ -22,6 +23,7 @@ export function HomePage() {
     <main>
       <h1><Icon name="gamepad-2" /> <span>{t('title')}</span></h1>
       <p class="sub">{t('sub')}</p>
+      <InstallHint />
       <Show when={!games.error} fallback={<p id="error">{t('err', { msg: (games.error as Error).message })}</p>}>
         <div id="grid">
           <For each={games()}>

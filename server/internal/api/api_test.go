@@ -96,3 +96,15 @@ func TestWebFiles(t *testing.T) {
 		t.Errorf("missing asset %d", r.Code)
 	}
 }
+
+func TestManifestType(t *testing.T) {
+	d, err := db.Open(filepath.Join(t.TempDir(), "games.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	h := New(d, catalog.Document{}, nil, fstest.MapFS{"manifest.webmanifest": {Data: []byte("{}")}})
+	if got := get(h, "/manifest.webmanifest").Header().Get("Content-Type"); got != "application/manifest+json" {
+		t.Fatalf("manifest content type %q", got)
+	}
+}

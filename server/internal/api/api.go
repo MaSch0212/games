@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"io/fs"
+	"mime"
 	"net/http"
 	"path"
 	"strings"
@@ -15,6 +16,11 @@ import (
 
 	"github.com/MaSch0212/games/server/internal/catalog"
 )
+
+// the runtime image has no system MIME table, and Go's own list lacks the web app manifest
+func init() {
+	mime.AddExtensionType(".webmanifest", "application/manifest+json")
+}
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
 	raw, _ := json.Marshal(body)

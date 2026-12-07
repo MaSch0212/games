@@ -26,8 +26,18 @@ pnpm check      # typecheck, tests, level checks, Go tests, build
 development `pnpm server` uses `.data/` and `dist/` instead.
 
 The levels are embedded in the server from `server/internal/catalog/data/` and imported at every start.
- It is a single-page app served at the root of a host name; a Docker image
-with the server comes with stage 5 of `docs/superpowers/specs/2026-12-07-nas-hosting-pwa-ratings-design.md`.
+It is a single-page app served at the root of a host name.
+
+### Installing and offline play
+
+The app can be put on the home screen (iOS: Share, then "Add to Home Screen") and then plays without a network. It
+keeps the app and all levels on the device, looks for new levels when it starts or comes back to the front, and uses a
+new app version from the next start on.
+
+**This needs HTTPS.** Browsers run service workers only on HTTPS or `localhost`; over plain `http://nas:8080` the
+game plays but cannot be used offline. Put a reverse proxy with a certificate (or Tailscale) in front of the server.
+
+The icons in `web/public/` are drawn by `node tools/make-icons.mjs`.
 
 ## Adding a game
 
