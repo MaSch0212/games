@@ -3,11 +3,14 @@ import { Icon } from '../../shared/Icon';
 import { starLimits } from '../core/engine.js';
 import { t } from '../i18n';
 import { Stars } from '../Stars';
+import { canRate } from '../state/ratings';
+import type { LevelDef } from '../state/types';
+import { RateLevel } from './RateLevel';
 import { reducedMotion } from './renderer.js';
 
 export type Win = { moves: number; par: number; stars: number; flawless: boolean; hadBadge: boolean; newBest: boolean; last: boolean; nextLabel: string };
 
-export function WinDialog(props: { win: Win; onAgain: () => void; onNext: () => void }) {
+export function WinDialog(props: { win: Win; level: LevelDef; onAgain: () => void; onNext: () => void }) {
   const w = props.win;
   const lim = starLimits(w.par);
   const [count, setCount] = createSignal(reducedMotion || w.moves <= 1 ? w.moves : 0);
@@ -43,6 +46,7 @@ export function WinDialog(props: { win: Win; onAgain: () => void; onNext: () => 
         </div>
         <Show when={w.newBest}><div class="win-tag">{t('newBest')}</div></Show>
         <p id="win-text">{text}</p>
+        <Show when={canRate(props.level.id)}><RateLevel level={props.level} /></Show>
         <div class="row">
           <button ref={again} type="button" onClick={() => props.onAgain()}>{t('replay')}</button>
           <Show when={!w.last}><button ref={next} type="button" class="primary" onClick={() => props.onNext()}>{w.nextLabel}</button></Show>

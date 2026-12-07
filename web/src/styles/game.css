@@ -188,3 +188,11 @@ button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-
 .muted { color: var(--muted); }
 .spinner { width: 2.4rem; height: 2.4rem; margin: 0.25rem auto 0.75rem; border-radius: 50%; border: 3px solid #2d3448; border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---- the player's rating of the level, in the win dialog ---- */
+.rate { margin: 0 0 0.9rem; font-size: 0.85rem; }
+.rate-stars { display: flex; justify-content: center; }
+.rate-stars button { width: 2.5rem; height: 2.5rem; padding: 0; background: transparent; border: 0; font-size: 1.6rem; cursor: pointer; }
+.rate-stars button:disabled { cursor: default; opacity: 1; }
+.rate-stars button.on .star, .rate-stars button:not(:disabled):is(:hover, :focus-visible) .star,
+.rate-stars button:not(:disabled):has(~ button:is(:hover, :focus-visible)) .star { fill: #ffc13d; color: #ffc13d; }

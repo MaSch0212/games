@@ -1,9 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import solid from 'vite-plugin-solid';
 import { VitePWA } from 'vite-plugin-pwa';
+import pkg from './package.json' with { type: 'json' };
 
 export default defineConfig({
   root: 'web',
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     solid(),
     VitePWA({

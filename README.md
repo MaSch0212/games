@@ -28,6 +28,17 @@ development `pnpm server` uses `.data/` and `dist/` instead.
 The levels are embedded in the server from `server/internal/catalog/data/` and imported at every start.
 It is a single-page app served at the root of a host name.
 
+### Ratings
+
+After solving a level, players can give it one to five stars. The votes are anonymous: the server stores the level,
+the layout that was played, the stars, the app version and the time. A vote given offline is sent later.
+
+Set `ADMIN_TOKEN` to download them (without it the address does not exist). Add `?format=csv` for a spreadsheet:
+
+```powershell
+curl.exe -H "Authorization: Bearer $env:ADMIN_TOKEN" "https://games.example.com/api/admin/ratings?format=csv" -o ratings.csv
+```
+
 ### Installing and offline play
 
 The app can be put on the home screen (iOS: Share, then "Add to Home Screen") and then plays without a network. It

@@ -176,7 +176,7 @@ export function Game(props: { level: GameLevel }) {
 
       <p class="hint">{t('hint')}</p>
 
-      <Show when={win()} keyed>{(w) => <WinDialog win={w} onAgain={start} onNext={next} />}</Show>
+      <Show when={win()} keyed>{(w) => <WinDialog win={w} level={def} onAgain={start} onNext={next} />}</Show>
       <Show when={tutorial()} keyed>{(x) => <TutorialDialog features={x.features} review={x.review} onClose={closeTutorial} />}</Show>
       <Show when={generating()}>
         <GeneratingDialog settings={endless.settings()} onDone={(d) => navigate(`/sokoban/endless/${d.id}`)} onClose={() => setGenerating(false)} />
