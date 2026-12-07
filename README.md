@@ -124,6 +124,8 @@ The rules live in `web/src/sokoban/core/engine.js`. Solver, classifier and gener
 | `tools/build-levels.mjs` | Builds `server/internal/catalog/data/levels.json`: the hand-built levels in order, then the generated ones in mixed order |
 | `tools/verify.mjs` | Re-checks every level in `levels.json` |
 | `tools/test/solver.test.mjs` | Compares the fast solver with a simple reference solver on the shipped levels and on thousands of random ones |
+| `tools/test/generate.test.mjs` | Compares the generator's shortcuts (`proposeGoals`, `generateLevel`) with the straightforward versions |
+| `tools/bench.mjs` | Benchmark: times solving, classifying, stuck checks and generating on a fixed workload and prints a fingerprint of the results, which a speed-up must leave unchanged |
 
 ```powershell
 node tools/lab.mjs check tools/levels/03-ice.json --show --solution   # check hand-built levels
@@ -131,9 +133,12 @@ node tools/generate.mjs --seed 1 --count 50    # writes tools/out/gen-1.json (ab
 node tools/build-levels.mjs                    # rebuilds server/internal/catalog/data/levels.json
 node tools/verify.mjs                          # sanity check
 node tools/test/solver.test.mjs                # after touching engine.js or fast.js
+node tools/bench.mjs                           # before and after a change meant to make the core faster
 ```
 
 Difficulty weights and thresholds are in `web/src/sokoban/core/classify.js`; after changing them, rerun `build-levels`.
+
+The core stays plain JavaScript on purpose: a port of `fast.js` to Go compiled to WebAssembly gave the same results but ran about 1.8x slower than the JavaScript (see the commit "Experiment: the search core in Go, compiled to WebAssembly").
 
 ## Icons
 
