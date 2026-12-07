@@ -39,8 +39,7 @@ volumes:
 ```
 
 - Serve it at the root of a host name (not in a sub-folder), behind HTTPS (see below).
-- The server runs as user `65532`. A named volume works as is; a folder of the NAS mounted to `/data` must be writable
-  for that user (`chown 65532:65532`).
+- A named volume or a folder of the NAS mounted to `/data` works as is: the container runs as `root`.
 - Back up by stopping the container and copying `/data`. Update with `docker compose pull` and `docker compose up -d`.
 - `latest` is the newest release, `X.Y.Z` a particular one, `edge` the current state of `main`.
 

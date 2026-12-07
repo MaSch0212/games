@@ -116,8 +116,9 @@ replay; clearing storage allows another vote, which is accepted.
 
 ### Image, CI and releases
 
-- Multi-stage Dockerfile (build web, build Go, minimal non-root runtime), port 8080, volume `/data`, health check,
-  amd64 and arm64.
+- Multi-stage Dockerfile (build web, build Go, minimal runtime), port 8080, volume `/data`, health check,
+  amd64 and arm64. The container runs as root (owner's decision after the first NAS setup: a non-root user needed the
+  data folder's owner changed by hand, and the container only sees its own volume).
 - CI on pull requests and `main`: web tests and build, solver tests, level verification, `go test`, image build. On
   `main` it then pushes `masch0212/games:edge`.
 - **Release** workflow (`workflow_dispatch`, with dry run), modelled on `questkeep/changeset`: plan the version from

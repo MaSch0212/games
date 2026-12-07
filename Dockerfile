@@ -17,15 +17,13 @@ COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server ./
 ARG TARGETOS TARGETARCH
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/games-server . \
- && mkdir /out/data
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/games-server .
 
-FROM gcr.io/distroless/static-debian12:nonroot
+# runs as root (the owner's choice): any folder mounted to /data is writable without setting permissions up
+FROM gcr.io/distroless/static-debian12
 LABEL org.opencontainers.image.source="https://github.com/MaSch0212/games"
 WORKDIR /app
 COPY --from=server /out/games-server ./
-# a new named volume takes over this folder's owner, so the server can write to it
-COPY --from=server --chown=nonroot:nonroot /out/data /data
 COPY --from=web /src/dist ./web
 VOLUME /data
 EXPOSE 8080
