@@ -11,7 +11,7 @@ export const FEATURES = ['color', 'ice', 'arrow', 'tele', 'hole', 'door'];
 export const DIFFICULTIES = ['mixed', 'easy', 'medium', 'hard', 'expert', 'master']; // 'mixed' prefers hard to master
 export const DEFAULTS = { size: 'medium', difficulty: 'mixed', feats: [] };
 
-const SIZE_CFG = {
+export const SIZE_CFG = {
   small: { w: [7, 8], h: [6, 8], boxes: [2, 3], maxStates: 30000 },
   medium: { w: [8, 10], h: [7, 9], boxes: [3, 4], maxStates: 50000 },
   large: { w: [10, 12], h: [9, 11], boxes: [4, 5], maxStates: 70000 },

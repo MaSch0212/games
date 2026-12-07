@@ -1,0 +1,125 @@
+// Benchmark for the Sokoban core (fast.js and what is built on it): solving, classifying, stuck checks and generating,
+// on a fixed workload, so two versions of the code can be compared. Prints the time per section (median, min and max
+// over the runs) and a fingerprint of every result: a speed-up must leave the fingerprint unchanged.
+//   node tools/bench.mjs [--runs 3] [--only solve,classify,stuck,generate] [--quick]
+//   solve     solve() for par on every shipped level (what build-levels and verify do), hardest ones listed separately
+//   classify  measure() on every shipped level (the push graph and its analysis)
+//   stuck     "can this still be solved?" searches that run dry: dead positions next to the solutions of the hard levels
+//   generate  endless generation with fixed seeds and a fixed number of tries (layout, proposeGoals, rate)
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { parseLevel, step, stateKey } from '../web/src/sokoban/core/engine.js';
+import { search } from '../web/src/sokoban/core/solver.js';
+import { solve, measure } from '../web/src/sokoban/core/analyze.js';
+import { Search } from '../web/src/sokoban/core/fast.js';
+import { makeRng, layout, proposeGoals } from '../web/src/sokoban/core/generator.js';
+import { configFor, rate, WANT, SIZE_CFG } from '../web/src/sokoban/core/endless-gen.js';
+
+const argv = process.argv;
+const arg = (name, def) => { const i = argv.indexOf('--' + name); return i > 0 ? argv[i + 1] : def; };
+const quick = argv.includes('--quick');
+const runs = Number(arg('runs', quick ? 1 : 3));
+const only = arg('only', 'solve,classify,stuck,generate').split(',');
+
+const { levels } = JSON.parse(readFileSync(new URL('../server/internal/catalog/data/levels.json', import.meta.url), 'utf8'));
+const shipped = levels.map((l) => ({ id: l.id, L: parseLevel(l.rows) }));
+// the slowest shipped levels to solve and measure (large Master/Expert levels with doors, holes, colours)
+const HARD = ['102', '124', '97', '93', '162', '129', '178', '120', '135', '116'].map(Number).map((i) => shipped[i]);
+
+// Dead positions: the children of positions along the solution of a hard level that lose it, but take a real search to
+// prove so (more than the 2500 positions the game tries on the main thread). Derived once, outside the timing.
+function deadPositions() {
+  const out = [], seen = new Set();
+  for (const { L } of HARD) {
+    const r = search(L, L.start, { mode: 'pushes', maxStates: 2000000 });
+    let S = L.start;
+    const states = [S];
+    for (const di of r.path) { const s = step(L, S, di); S = s.state; if (s.ev.push) states.push(S); }
+    for (let k = 0; k < states.length - 1; k++) {
+      const P = new Search(L, states[k], { exact: true });
+      P.load(P.root);
+      const np = P.walk(states[k].p);
+      for (let j = 0; j < np; j++) {
+        const id = P.tryPush(P.pushQ[j], P.pushD[j], P.pushN[j]);
+        if (id < 0 || !P.isNew) continue;
+        const st = P.stateOf(id), key = stateKey({ ...st, p: 0 }); // same boxes: usually the same search
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const c = search(L, st, { mode: 'any', maxStates: 1500000 });
+        if (!c.solvable && c.exhausted && c.expanded > 2500) out.push({ L, st, expanded: c.expanded });
+      }
+    }
+  }
+  return out.sort((a, b) => b.expanded - a.expanded).slice(0, quick ? 6 : 24);
+}
+
+const GEN = [ // size, difficulty tier (1-5), seeds, tries per seed
+  ['xlarge', 5, [1, 2, 3, 4], 12],
+  ['xlarge', 4, [5, 6], 12],
+  ['large', 5, [7, 8, 9], 12],
+  ['medium', 4, [10, 11], 12],
+];
+function generate(record) {
+  let tries = 0;
+  for (const [size, target, seeds, n] of GEN) {
+    for (const seed of quick ? seeds.slice(0, 1) : seeds) {
+      const rng = makeRng(seed), sc = SIZE_CFG[size];
+      for (let t = 0; t < n; t++) {
+        tries++;
+        const base = layout(rng, configFor(rng, { size, feats: [] }, target));
+        if (!base) { record('-'); continue; }
+        for (const prop of proposeGoals(rng, base, WANT[target - 1], { count: 2, maxStates: sc.maxStates })) {
+          const r = rate(prop.rows, sc.maxStates * 2);
+          record(r ? [prop.rows.join('/'), r.par, r.pushes, r.score, r.label, r.states] : [prop.rows.join('/'), null]);
+        }
+      }
+    }
+  }
+  return tries;
+}
+
+const sections = {
+  solve: (record) => {
+    for (const { L } of shipped) { const r = solve(L); record([r.moves, r.pushes, r.states, r.expanded]); }
+  },
+  'solve (hard)': (record) => {
+    for (const { L } of HARD) { const r = solve(L); record([r.moves, r.states]); }
+  },
+  classify: (record) => {
+    for (const { L } of shipped) record(measure(L, { maxStates: 1500000 }));
+  },
+  'classify (hard)': (record) => {
+    for (const { L } of HARD) record(measure(L, { maxStates: 1500000 }));
+  },
+  stuck: null, // filled in below, after the dead positions are known
+  generate: (record) => { generate(record); },
+};
+if (only.includes('stuck')) {
+  const t = performance.now();
+  const dead = deadPositions();
+  console.log(`(stuck: ${dead.length} dead positions, ${dead.map((d) => d.expanded).join(' ')} expansions; found in ${((performance.now() - t) / 1000).toFixed(1)} s)`);
+  sections.stuck = (record) => {
+    for (const { L, st } of dead) { const r = search(L, st, { mode: 'any', maxStates: 1500000 }); record([r.solvable, r.exhausted, r.expanded]); }
+  };
+}
+
+console.log(`node ${process.version}, ${runs} run(s)`);
+const results = [];
+for (const [name, fn] of Object.entries(sections)) {
+  if (!fn || !only.includes(name.split(' ')[0])) continue;
+  const times = [];
+  let print = '';
+  for (let k = 0; k < runs; k++) {
+    const hash = createHash('sha256');
+    const t = performance.now();
+    fn((v) => hash.update(JSON.stringify(v) + '\n'));
+    times.push(performance.now() - t);
+    const fp = hash.digest('hex').slice(0, 12);
+    if (print && fp !== print) throw new Error(`${name}: results differ between runs`);
+    print = fp;
+  }
+  times.sort((a, b) => a - b);
+  const med = times[times.length >> 1];
+  results.push({ name, med, min: times[0], max: times[times.length - 1], print });
+  console.log(`${name.padEnd(16)} median ${med.toFixed(0).padStart(6)} ms   min ${times[0].toFixed(0).padStart(6)}   max ${times[times.length - 1].toFixed(0).padStart(6)}   fingerprint ${print}`);
+}
