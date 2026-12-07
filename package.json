@@ -20,10 +20,14 @@
   },
   "devDependencies": {
     "@solidjs/testing-library": "^0.8.10",
+    "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
+    "vite-plugin-pwa": "^2.0.0",
     "vite-plugin-solid": "^2.11.17",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "workbox-build": "^7.4.1",
+    "workbox-window": "^7.4.1"
   }
 }

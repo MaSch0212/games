@@ -3,13 +3,13 @@ import { createMemo, createResource, For, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
 import { t, tr } from '../i18n';
 import { Pips } from '../Stars';
-import { loadCampaign } from '../state/levels';
+import { catalogVersion, loadCampaign } from '../state/levels';
 import { save } from '../state/save';
 import type { LevelFilters } from './Filters';
 import { LevelTile } from './LevelTile';
 
 export function LevelsTab(props: { filters: LevelFilters }) {
-  const [levels] = createResource(loadCampaign);
+  const [levels] = createResource(catalogVersion, loadCampaign);
   const list = () => (levels.error ? [] : levels() ?? []);
   const unlocked = createMemo(() => save.maxUnlocked(list()));
   const done = createMemo(() => list().filter((l) => save.isDone(l)).length);

@@ -11,7 +11,7 @@ const lab = {
   }],
 };
 const stub = (ok: boolean) => vi.stubGlobal('fetch', vi.fn(async () =>
-  new Response(JSON.stringify({ version: 'v', campaign: [], lab }), { status: ok ? 200 : 500, statusText: 'Broken' })));
+  new Response(JSON.stringify({ version: 'v', campaign: [{ id: 'a' }], lab }), { status: ok ? 200 : 500, statusText: 'Broken' })));
 const open = () => render(() => (<Router><Route path="*" component={() => <LabTab filters={createFilters()} />} /></Router>));
 
 test('details only appear on focus of the info button and Escape removes them', async () => {

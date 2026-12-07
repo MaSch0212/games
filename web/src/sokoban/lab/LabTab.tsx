@@ -6,7 +6,7 @@ import { Icon } from '../../shared/Icon';
 import type { LevelFilters } from '../hub/Filters';
 import { t, tr } from '../i18n';
 import { Badge, Pips, Stars } from '../Stars';
-import { loadLab } from '../state/levels';
+import { catalogVersion, loadLab } from '../state/levels';
 import { save } from '../state/save';
 import type { LabLevel, LabRating, LabSet } from '../state/types';
 import { createTip } from './LabTip';
@@ -58,7 +58,7 @@ function RoundInfo(props: { set: LabSet }) {
 }
 
 export function LabTab(props: { filters: LevelFilters }) {
-  const [lab] = createResource(loadLab);
+  const [lab] = createResource(catalogVersion, loadLab);
   const tip = createTip();
   const sets = () => (lab.error ? [] : lab()?.sets ?? []);
   const shownIn = (set: LabSet, column: string) => set.levels.filter((l) => l.model === column && props.filters.passes(l));
