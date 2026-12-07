@@ -1,0 +1,152 @@
+[
+  {
+    "name": "Swap Seats",
+    "description": "Each box stands right next to the other colour's target. Move one aside first so the two can trade places without blocking each other.",
+    "features": [
+      "color"
+    ],
+    "size": "6x5",
+    "rows": [
+      "######",
+      "#a  b#",
+      "# BA #",
+      "#  @ #",
+      "######"
+    ],
+    "difficulty": "Easy",
+    "par": 16
+  },
+  {
+    "name": "Three Pegs",
+    "description": "Once a box reaches the top row it can only slide sideways. Lift the boxes up in an order that still lets you get beside each one and slide it onto its target.",
+    "features": [],
+    "size": "7x6",
+    "rows": [
+      "#######",
+      "#. . .#",
+      "# $$$ #",
+      "#  #  #",
+      "#  @  #",
+      "#######"
+    ],
+    "difficulty": "Easy",
+    "par": 32
+  },
+  {
+    "name": "Queue Jumper",
+    "description": "The far end of the corridor belongs to B, but A stands nearer to the door. Step A aside in the little room so B can go in first.",
+    "features": [
+      "color"
+    ],
+    "size": "10x6",
+    "rows": [
+      "##########",
+      "#    #####",
+      "#  BA  ab#",
+      "#    #####",
+      "#@   #####",
+      "##########"
+    ],
+    "difficulty": "Medium",
+    "par": 29
+  },
+  {
+    "name": "The Slot",
+    "description": "The only way down from the top row is the gap under the left box. Use that slot to park boxes one after another so the others can pass, and lift the box that is already home into the corner first.",
+    "features": [],
+    "size": "8x8",
+    "rows": [
+      "########",
+      "#  .# .#",
+      "# $.  *#",
+      "## #$# #",
+      "#  @   #",
+      "# $## ##",
+      "#    ###",
+      "########"
+    ],
+    "difficulty": "Hard",
+    "par": 66
+  },
+  {
+    "name": "Exchange",
+    "description": "Each room holds the other room's boxes, and only one doorway joins them. Bring the boxes across one at a time without blocking the door or each other.",
+    "features": [
+      "color"
+    ],
+    "size": "9x7",
+    "rows": [
+      "#########",
+      "#b  #  a#",
+      "# A # B #",
+      "#  A  B #",
+      "#   #  @#",
+      "#b  #  a#",
+      "#########"
+    ],
+    "difficulty": "Hard",
+    "par": 62
+  },
+  {
+    "name": "Off and On Again",
+    "description": "The box already sitting on the bottom target blocks the way into the middle. Push it off, feed the centre column through the narrow shaft, and put it back at the end.",
+    "features": [],
+    "size": "10x9",
+    "rows": [
+      "##########",
+      "#    #   #",
+      "# $$.# $ #",
+      "#  # #   #",
+      "##.#. .###",
+      "#   $ #  #",
+      "# #  *   #",
+      "#  @##   #",
+      "##########"
+    ],
+    "difficulty": "Expert",
+    "par": 65
+  },
+  {
+    "name": "Stepping Stone",
+    "description": "The B pocket can only be filled from above, through the cell next to an A target. Park a B on that A target for a moment, then the lower A has to climb all the way up the left side.",
+    "features": [
+      "color"
+    ],
+    "size": "10x10",
+    "rows": [
+      "##########",
+      "###  #####",
+      "#   A a###",
+      "# #  #a  #",
+      "#  B   B #",
+      "## # #bb##",
+      "#   A #  #",
+      "#  #   @ #",
+      "##   #####",
+      "##########"
+    ],
+    "difficulty": "Expert",
+    "par": 81
+  },
+  {
+    "name": "Wrong Rooms",
+    "description": "The As crowd the left chamber, standing on and next to the wrong targets, and the only link to the right is a narrow middle row. Use wrong-colour targets as temporary parking so every box can cross in the right order.",
+    "features": [
+      "color"
+    ],
+    "size": "12x9",
+    "rows": [
+      "############",
+      "#####   ####",
+      "#   # A a  #",
+      "#bAa b## # #",
+      "# # A  B   #",
+      "#  a##  #  #",
+      "### #  B ###",
+      "###   @  ###",
+      "############"
+    ],
+    "difficulty": "Master",
+    "par": 174
+  }
+]
