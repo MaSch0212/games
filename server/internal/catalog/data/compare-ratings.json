@@ -1,209 +1,209 @@
 {
- "haiku-1": {
+ "b14fc1e4-c9df-4852-9d8a-f7310c436f71": {
   "score": 4,
   "notes": "Two boxes in a ring of corridors; most of the 43 moves are walking round the wall block, and the stated idea is just 'go round'. Little to think about."
  },
- "haiku-2": {
+ "43177948-c1d2-4ba3-8d90-716a121a541a": {
   "score": 5,
   "notes": "There is a real parking step (one box steps aside so the other can pass), but the room is loose with spare corners and the idea is easy to stumble into."
  },
- "haiku-3": {
+ "b16c57f1-2f4f-4e13-a41a-4157ab6f6679": {
   "score": 4,
   "notes": "Open room with scattered walls and a b target in a dead-end notch; colours matter, but the 66-move solution is mostly routing and walking, not a clear idea."
  },
- "haiku-4": {
+ "e5e9113a-dfb7-4e68-815f-3125f35b3cca": {
   "score": 4,
   "notes": "Ice patches look sprinkled at random and several do nothing; the solution is short and the slide never feels like the point of the level."
  },
- "haiku-5": {
+ "d3e861a0-12fc-4d7f-9f9f-a48ea9c75e79": {
   "score": 4,
   "notes": "One up and one right arrow plus odd bits of ice and a walled-off corner pocket; both mechanics matter technically, but there is no readable idea tying them together."
  },
- "haiku-6": {
+ "3048ade4-d9c7-448e-8240-0f48118689dc": {
   "score": 3,
   "notes": "Three teleporter pairs in a maze of walls and 82 moves of travel; teleporting saves only 14 moves, so it plays as a long walk rather than a puzzle."
  },
- "haiku-7": {
+ "c4951173-40f3-4073-9cb6-daa7baea63c3": {
   "score": 5,
   "notes": "Choosing which box fills which of four holes is a decent idea with real danger, but the board is irregular and some holes and walls feel arbitrary."
  },
- "haiku-8": {
+ "dbcb6d20-e7dc-4876-a9c1-5de5cbdf1608": {
   "score": 4,
   "notes": "Reaches Expert mostly by length: the solution repeats the same push-up pattern three times through one channel, and the duplicated doors and plates add walking more than insight."
  },
- "haiku-9": {
+ "7169c105-9493-4bcf-b9f1-4f19db70cb24": {
   "score": 2,
   "notes": "Fails its constraint: colour does not matter at all. The board is a lattice of one-wide corridors that makes it long rather than clever."
  },
- "haiku-10": {
+ "0e72bc18-de69-44cf-aaa1-f83265fb958f": {
   "score": 2,
   "notes": "Fails its constraint: only Hard instead of Master. Two doors and two teleporter pairs are scattered over a cluttered board with no clear plan."
  },
- "sonnet-1": {
+ "6ecee9fe-d613-44d6-81f3-2c65d06c6685": {
   "score": 5,
   "notes": "Compact and correct for Medium, with a small order-of-pushes moment near the right wall, but the empty top-left area adds nothing and the idea is vague."
  },
- "sonnet-2": {
+ "910d98a1-4d69-4f7e-b3de-c8a9271aad1b": {
   "score": 5,
   "notes": "Five boxes crammed into a small room; it is Hard because of easy-to-miss deadlocks, not because of a single idea, and most boxes start next to their targets."
  },
- "sonnet-3": {
+ "3f21d577-82a8-40ed-a8ee-bfb2e7130c11": {
   "score": 4,
   "notes": "Three colour pairs in a mostly open room; colour adds distance but no ordering puzzle, and the large empty floor at the bottom is padding."
  },
- "sonnet-4": {
+ "1758c6bf-868d-430c-bf70-4a78fa453b73": {
   "score": 5,
   "notes": "Two ice rows carry boxes to the targets, but there is a third box with no target and dead floor in the lower corners, so the level feels unfinished."
  },
- "sonnet-5": {
+ "310ad202-f338-4405-ae99-f6478512ec8d": {
   "score": 6,
   "notes": "The arrow acts as a one-way gate onto the ice and there are real traps; the empty bottom row and right side weaken an otherwise interesting mix."
  },
- "sonnet-6": {
+ "f8fc2f30-2f73-4627-be1f-d96eb6a37d0c": {
   "score": 6,
   "notes": "A clean single teleporter pair whose job is to get you behind a box on the far side of a wall; short and readable, though the top-right space is unused."
  },
- "sonnet-7": {
+ "78b1da29-11d5-4d44-b52a-76c94106be7e": {
   "score": 6,
   "notes": "Two holes guard the targets and you must decide which two of four boxes to sacrifice; a fair idea, but the right half is open floor with little purpose."
  },
- "sonnet-8": {
+ "09273a0b-e8ec-4efa-9c33-1037d9ce073d": {
   "score": 6,
   "notes": "Good idea of leaving boxes on plates for good to hold doors open, but the room behind the first door is an empty hall you only walk through."
  },
- "sonnet-9": {
+ "eb4f03d8-94a9-4c07-accf-8d1a37e748df": {
   "score": 5,
   "notes": "Both mechanics matter and choosing which box plugs which hole is sound, but the large empty left room and the unused bottom-right corridor make it sprawling."
  },
- "sonnet-10": {
+ "d4d10caf-161e-4030-bf69-fdb2aa50154c": {
   "score": 5,
   "notes": "Reaches Master with a real idea (two sacrificed plate boxes and a teleporter as the only way back), but the target vault is a huge empty room that adds pure walking."
  },
- "opus-1": {
+ "760bf910-c83d-4750-8f38-eca4d41cab91": {
   "score": 7,
   "notes": "Tiny 7x6 room with a pleasing trick: the box pair under the ceiling can only be split from above. Compact and every tile counts, though it is light for its label."
  },
- "opus-2": {
+ "27b650d6-9d2e-4abc-8ad6-1ad4c3b84ee1": {
   "score": 8,
   "notes": "Excellent compact design: three targets above a two-wide neck, so each box must be parked and lined up below its own target before it goes up. Pure thinking, no padding."
  },
- "opus-3": {
+ "2532fd1c-6879-4802-8514-001e51d469fd": {
   "score": 7,
   "notes": "A clear order puzzle: the A must go up the shared shaft before the B, and the solution really does it. Some open floor on the right is not needed."
  },
- "opus-4": {
+ "c0da2a19-1914-436b-aa96-27f5d88d0f9b": {
   "score": 7,
   "notes": "Nice ice lesson: push one box to the corner first so it becomes the stopper for the second slide. Clean and short, though the ice field is larger than the idea needs."
  },
- "opus-5": {
+ "928d3a46-6d1f-4cc6-8e00-2edc0acfaa72": {
   "score": 7,
   "notes": "Symmetric ice field where one box becomes the stopper and the up-arrow is the only ramp to the top target; both mechanics are essential and the layout reads well."
  },
- "opus-6": {
+ "e7903ae0-3d24-4fc4-b937-b5d625f30ed5": {
   "score": 6,
   "notes": "The teleporter as back door into the cellar is a good idea and the level is unsolvable without it, but thick wall filler and long straight pushes down the shaft make it mostly execution."
  },
- "opus-7": {
+ "cd657b0b-8d00-43ca-9f4d-94f7a2224a58": {
   "score": 6,
   "notes": "Smart twist that the right hole must be filled to stand below the target corridor, and the other hole is a tempting trap; but 81 moves of repeated shuffling is long for the idea."
  },
- "opus-8": {
+ "8f03b5e3-d44d-49dd-aae8-e4d44ba9c42f": {
   "score": 7,
   "notes": "A real relay: a box on y opens the way to plate x, which opens the upper door, and the plate boxes must be brought home at the end. Compact and earns Expert by planning."
  },
- "opus-9": {
+ "cf7e31f0-90da-477f-988b-0dd1847ba3da": {
   "score": 6,
   "notes": "Sensible colour-order idea (only an A can fill the hole, and both A boxes go before the Bs), but long push runs across the board make it tedious more than tricky."
  },
- "opus-10": {
+ "198edad0-2800-4aff-a44b-33c8c4b04705": {
   "score": 6,
   "notes": "Layered Master idea (teleport into the locked room, hold two doors, send the plate box last) that genuinely uses both mechanics, but the 105 moves include many long straight pushes across the map."
  },
- "scratch-1": {
+ "b955035c-92ce-448c-b042-3fbfd6180b6d": {
   "score": 6,
   "notes": "Two boxes start on their targets and must be pushed off so the third can pass, which is a fair idea. The open left side gives a lot of slack, so it feels loose for a small Hard level."
  },
- "scratch-2": {
+ "93afb06d-eac5-4ab5-a706-ab90d8fe3681": {
   "score": 6,
   "notes": "The dead-end row of targets c-b-a forces a clear order (C first, then B, then A), but that order is obvious at a glance. Only 3 boxes and some idle floor on the right; it only just reaches Expert."
  },
- "scratch-3": {
+ "3ddf1cac-2fa0-4aa4-8cdc-c58f36a6ccce": {
   "score": 5,
   "notes": "Ice and the down-arrow both matter, but the boxes mostly go straight to their targets (almost no detour). The difficulty comes from easy-to-miss dead pushes, not from a plan."
  },
- "scratch-4": {
+ "01d1661b-dd50-457f-bb11-5d5c1b32a604": {
   "score": 6,
   "notes": "Filling the hole and teleporting back to the left half is a sensible combination, and the solution is short and clean. The top-right nook and the bottom-right corner are never used, and the right room is roomy for what it asks."
  },
- "scratch-5": {
+ "a9a59e15-827f-450b-8061-e7ad8d4a1714": {
   "score": 6,
   "notes": "Plates on both sides of the door give a real question of which box holds it open, and colours fix where each box goes. The board is a wide strip with a fair amount of walking back and forth through the door."
  },
- "scratch-6": {
+ "694ea714-83b9-43de-87ed-82bbf33f120f": {
   "score": 6,
   "notes": "The ice corridors and the hole at the end of the top lane shape the routes well, and wrong pushes are punished hard. It sprawls with interior wall blocks and long walks, and the idea is harder to see than to execute."
  },
- "generator-1": {
+ "46349965-ea2f-452b-af5d-c7ebe2077319": {
   "score": 7,
   "notes": "Very tight 7x6 room where every square is used; the pre-placed box has to be moved aside and put back while the other two are threaded in. Good small Hard level, though the idea is a familiar one."
  },
- "generator-2": {
+ "6147eb4a-d001-4239-8a04-330748ab38fb": {
   "score": 7,
   "notes": "A stacked column of targets (a, c, b, c) fed from the side makes the filling order the whole puzzle, and the two C boxes add a nice choice. The right half is mostly wall padding, but the play area is compact."
  },
- "generator-3": {
+ "e0ab2ebd-af11-483d-a4aa-02705c0765f5": {
   "score": 6,
   "notes": "Dense 7x7 board where the arrows and the ice column at the right really drive the solution (without arrows it would be 7 moves). At 19 moves it is very short for Hard; it is clever but over quickly."
  },
- "generator-4": {
+ "11271f60-cc82-4392-999b-43832feb6c5b": {
   "score": 7,
   "notes": "Pushing a box up into the hole to open the way to the teleporter, then using it to get behind the bottom boxes, is a clear discoverable idea; neither mechanic can be removed. The thick wall filling around the top shaft looks a bit artificial."
  },
- "generator-5": {
+ "f4617c9c-3d74-43e1-a0dd-ecaa34b2ef3e": {
   "score": 7,
   "notes": "Packed 7x7 room in which the door, the plate and three B boxes interlock, so every push has to be planned. Very cramped and long (73 moves) for its size, which can feel fiddly rather than elegant."
  },
- "generator-6": {
+ "fafd893d-f231-405c-9bfe-5d221b4e3288": {
   "score": 5,
   "notes": "Five boxes plus a single ice tile in front of the hole; the ice barely earns its place and much of the difficulty is box count and walking. The open left side and the pocket behind the hole make it feel unfocused."
  },
- "skill-1": {
+ "da6f83be-bf70-4f6f-b6e3-ad34091a84f2": {
   "score": 7,
   "notes": "Tight 7x6 room with a real idea the best solution uses: the box starting on the left target has to move to the right target, then drop into the pocket below it so the player can push the middle box left, and come back up later. Small and clear, though once you see the pocket there is not much more to it."
  },
- "skill-2": {
+ "d0d63842-51ba-4416-b0fa-5c0c9b539f38": {
   "score": 6,
   "notes": "Stacking A over b in the left shaft is a sound colour-order puzzle, and getting B in from below takes some planning. The C box sits one push from its target and only acts as a gate the player must push down and back, which reads as filler."
  },
- "skill-3": {
+ "beec0396-8e70-4042-aea5-21ea55fbc527": {
   "score": 5,
   "notes": "The ice stopper idea is real: a parked box makes the slid box stop on the ice above the shaft. But the room is roomy for 3 boxes, the top box is just a straight push into its target, and much of the 54 moves is walking around the long right column."
  },
- "skill-4": {
+ "712f868b-f588-41b4-89fd-50dd920474b6": {
   "score": 7,
   "notes": "A compact 6x7 swap: A hides in the niche while B passes, and the up-only arrow makes the left column a climb and not a parking spot. It takes a lot of thought for two boxes, though the shuffling of the same two boxes gets a bit repetitive."
  },
- "skill-5": {
+ "06ddd5fa-45fa-4e10-a86d-b9bae9f13aff": {
   "score": 6,
   "notes": "Nice touch: the teleporter pad blocks walking up the left shaft, so the only way above the box is to arrive by teleport. The right room is a busy shuffle of three boxes that adds pushes more than ideas."
  },
- "skill-6": {
+ "43694b20-b666-4806-b2a1-b75f54e5e2c7": {
   "score": 5,
   "notes": "Holding the door with the box that starts on its target, then sending it home at the end, is a pleasant twist. Otherwise it plays almost forced (each push is the only sensible one), the bottom-left box is a single push, and a lot of wall is spent on a thin, irregular shape."
  },
- "skill-7": {
+ "7559c8bf-d33d-427d-b138-50a95beff996": {
   "score": 8,
   "notes": "The best idea of the set: the middle box has to stay put because sliding up the ice and stopping under it is the only way behind the plate box, so all three boxes rotate targets with the middle one going home last. Compact and the solution really runs on that discovery."
  },
- "skill-8": {
+ "c9cf2f67-8957-4f98-89d7-6fe7427cd8ce": {
   "score": 5,
   "notes": "Three A boxes for one a target, with the spares filling the holes, is a reasonable resource idea, but the board is a ragged shape with odd wall stubs, and the 69 moves come largely from walking and long pushes around it."
  },
- "skill-9": {
+ "04278170-be9b-42c4-a460-4ddbb8cc970f": {
   "score": 6,
   "notes": "Teleporting into the walled-in corner and dropping down the arrow to free the boxes from below is a fun opening, but it is the only move available, so there is little to discover. After that the open right side turns into a fairly plain sort with a lot of walking."
  },
- "skill-10": {
+ "f4de520d-595c-45b5-8de2-44eb61d61570": {
   "score": 6,
   "notes": "Earns its Master rating with real interlocking steps (the box parked on the plate is also a target box, the hole must be filled to let the far-left box through, the home box steps aside). But it is several ideas chained together, not one clear one, and the stray wall pillars and 94 moves make it feel sprawling."
  }

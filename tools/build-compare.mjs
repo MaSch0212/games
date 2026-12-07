@@ -1,7 +1,8 @@
-// TEMPORARY: builds web/public/data/compare-levels.json for compare.html from the AI-designed level sets in
+// TEMPORARY: builds server/internal/catalog/data/compare-levels.json for compare.html from the AI-designed level sets in
 // tools/out/ai-compare/<model>.json (see specs.md there). Every level is rated with the normal classifier.
 // The candidate levels in tools/levels/candidates/batch-NN-x.json are added as one more set, one group per batch.
 //   node tools/build-compare.mjs
+import { randomUUID } from 'node:crypto';
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { rate } from '../web/src/sokoban/core/endless-gen.js';
 
@@ -32,6 +33,12 @@ const measure = (rows) => {
     : { broken: true, par: 0, score: 0, tier: 1, label: 'Easy', mech: [] };
 };
 
+// Ids are permanent: candidates bring theirs, the rounds (whose input is not committed) keep the one the previous
+// output had for the same model and layout.
+const target = new URL('../server/internal/catalog/data/compare-levels.json', import.meta.url);
+const previous = new Map(existsSync(target)
+  ? JSON.parse(readFileSync(target, 'utf8')).sets.flatMap((s) => s.levels.map((l) => [`${l.model}\n${l.rows.join('\n')}`, l.id])) : []);
+
 function candidates() {
   const dir = new URL('./levels/candidates/', import.meta.url);
   const columns = [], levels = [];
@@ -40,7 +47,8 @@ function candidates() {
     if (!columns.some((c) => c.id === id)) columns.push({ id, label: `Batch ${batch}` });
     for (const e of JSON.parse(readFileSync(new URL(file, dir), 'utf8'))) {
       const n = levels.filter((l) => l.model === id).length + 1, rows = pad(e.rows);
-      levels.push({ id: `${id}-${n}`, model: id, n, name: e.name, idea: e.description || '', rows, ...measure(rows),
+      if (!e.id) throw new Error(`${file} "${e.name}": no "id" (run node tools/assign-ids.mjs)`);
+      levels.push({ id: e.id, model: id, n, name: e.name, idea: e.description || '', rows, ...measure(rows),
         ...(e.rating != null && { rating: { score: e.rating, notes: e.ratingNote || '' } }) });
     }
   }
@@ -56,10 +64,10 @@ for (const col of set.columns) {
   if (!existsSync(f)) continue;
   JSON.parse(readFileSync(f, 'utf8')).forEach((e, i) => {
     const rows = pad(e.rows);
-    levels.push({ id: `${m}-${i + 1}`, model: m, n: i + 1, idea: e.idea || '', want: e.want || set.specs[i]?.want, rows, ...measure(rows) });
+    levels.push({ id: previous.get(`${m}\n${rows.join('\n')}`) ?? randomUUID(), model: m, n: i + 1, idea: e.idea || '', want: e.want || set.specs[i]?.want, rows, ...measure(rows) });
   });
 }
 out.sets.push({ key: set.key, title: set.title, specs: set.specs, columns: set.columns.map(({ id, label }) => ({ id, label })), levels });
 }
-writeFileSync(new URL('../web/public/data/compare-levels.json', import.meta.url), JSON.stringify(out));
+writeFileSync(target, JSON.stringify(out));
 for (const s of out.sets) console.log(`${s.key}: wrote ${s.levels.length} levels`, s.levels.filter((l) => l.broken).length, 'broken');

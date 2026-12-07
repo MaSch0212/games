@@ -1,19 +1,19 @@
 [
-  { "idea": "Step on the pad and you are in the other room: the two rooms are only connected by the teleporter.", "want": "Easy", "rows": [
+  { "id": "aeeee60e-0e8d-464a-87e9-4f751c6422ab", "idea": "Step on the pad and you are in the other room: the two rooms are only connected by the teleporter.", "want": "Easy", "rows": [
     "#########",
     "#   #. ##",
     "# @ # $ #",
     "#  1#1  #",
     "#########"
   ] },
-  { "idea": "Boxes do not travel: the box rolls across the pad to its target, only you are sent back.", "want": "Easy", "rows": [
+  { "id": "9115847f-3a7c-4482-9737-5809560f8f66", "idea": "Boxes do not travel: the box rolls across the pad to its target, only you are sent back.", "want": "Easy", "rows": [
     "##########",
     "#   ##   #",
     "# @ ##   #",
     "#  1#.1$ #",
     "##########"
   ] },
-  { "idea": "A box on the pad blocks it: push the box onto the pad, then the twin in the corridor is plain floor and you can walk round to push the box down.", "want": "Easy", "rows": [
+  { "id": "1abd79f0-e323-411b-9d24-68a56e4c880b", "idea": "A box on the pad blocks it: push the box onto the pad, then the twin in the corridor is plain floor and you can walk round to push the box down.", "want": "Easy", "rows": [
     "########",
     "#  1  ##",
     "# ###@##",
@@ -21,7 +21,7 @@
     "#####.##",
     "########"
   ] },
-  { "idea": "Back door: the box you had to push up against the wall can only be brought back from the niche behind it.", "want": "Medium", "rows": [
+  { "id": "d9b02020-4367-49d3-a4c2-a896900b120f", "idea": "Back door: the box you had to push up against the wall can only be brought back from the niche behind it.", "want": "Medium", "rows": [
     "#######",
     "###1###",
     "##   ##",
@@ -29,7 +29,7 @@
     "#@ $.1#",
     "#######"
   ] },
-  { "idea": "A box can only be pushed down the shaft from the pad above it, and the box rolling over the left pad carries you there.", "want": "Medium", "rows": [
+  { "id": "39cc4208-063d-4896-92a5-6509e84761bc", "idea": "A box can only be pushed down the shaft from the pad above it, and the box rolling over the left pad carries you there.", "want": "Medium", "rows": [
     "#######",
     "# @ #1#",
     "# $$$.#",
@@ -37,7 +37,7 @@
     "#.  #.#",
     "#######"
   ] },
-  { "idea": "A pad is no place to stand unless you arrive on it: bounce through the closet to stand on the pad and keep pushing.", "want": "Medium", "rows": [
+  { "id": "532f8a4c-3999-4f7f-b769-af8ff8772051", "idea": "A pad is no place to stand unless you arrive on it: bounce through the closet to stand on the pad and keep pushing.", "want": "Medium", "rows": [
     "########",
     "#1 #####",
     "###   .#",
@@ -45,7 +45,7 @@
     "###   ##",
     "########"
   ] },
-  { "idea": "Push one box past a pad, then the pad drops you behind the next box: one shove starts a chain through all three pairs.", "want": "Medium", "rows": [
+  { "id": "2773183e-4243-45ca-b753-331395ebfd9a", "idea": "Push one box past a pad, then the pad drops you behind the next box: one shove starts a chain through all three pairs.", "want": "Medium", "rows": [
     "#########",
     "#####3###",
     "#. $   1#",
@@ -55,7 +55,7 @@
     "#. $   3#",
     "#########"
   ] },
-  { "idea": "The gate lets you and the boxes through one way only; the pad is the way back, and a box resting on a pad shuts it.", "want": "Hard", "rows": [
+  { "id": "96ca4975-aac5-4750-9159-b268c256588e", "idea": "The gate lets you and the boxes through one way only; the pad is the way back, and a box resting on a pad shuts it.", "want": "Hard", "rows": [
     "#########",
     "#   # $.#",
     "# 1 >$  #",
@@ -63,7 +63,7 @@
     "#  @#   #",
     "#########"
   ] },
-  { "idea": "Everything on the ice slides into the hub: a box stops on the pad, you are sent to the twin. Bounce off the twin to stand in the middle and push outwards.", "want": "Hard", "rows": [
+  { "id": "c81863b6-bc8d-4a22-b664-ac16c7c963a5", "idea": "Everything on the ice slides into the hub: a box stops on the pad, you are sent to the twin. Bounce off the twin to stand in the middle and push outwards.", "want": "Hard", "rows": [
     "#########",
     "####.@  #",
     "####$## #",
@@ -74,7 +74,7 @@
     "#1   ####",
     "#########"
   ] },
-  { "idea": "Two pairs form a loop through four chambers: shove the door box through, travel round the loop and push it back from behind.", "want": "Hard", "rows": [
+  { "id": "0ed991d2-985d-4a62-9f32-d88b9c7fcde1", "idea": "Two pairs form a loop through four chambers: shove the door box through, travel round the loop and push it back from behind.", "want": "Hard", "rows": [
     "#########",
     "#1$.#  2#",
     "# $ $ ###",
@@ -85,7 +85,7 @@
     "#   #   #",
     "#########"
   ] },
-  { "idea": "A row of boxes plugs the doorway; each pad drops you into a different corner, so choose the pad that puts you behind the box you need.", "want": "Hard", "rows": [
+  { "id": "71103370-1b00-4a8e-ac58-de81985fca73", "idea": "A row of boxes plugs the doorway; each pad drops you into a different corner, so choose the pad that puts you behind the box you need.", "want": "Hard", "rows": [
     "#########",
     "#1. # .2#",
     "#  $$$$ #",
@@ -93,7 +93,7 @@
     "#.  # . #",
     "#########"
   ] },
-  { "idea": "The left room is jammed: boxes have to be shoved through the doorway and fetched back, changing sides with both pairs again and again.", "want": "Expert", "rows": [
+  { "id": "56e52b03-8c70-435b-95ed-a2828c5654d5", "idea": "The left room is jammed: boxes have to be shoved through the doorway and fetched back, changing sides with both pairs again and again.", "want": "Expert", "rows": [
     "#########",
     "#1. #  2#",
     "#$$. @  #",

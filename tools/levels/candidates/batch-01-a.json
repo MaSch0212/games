@@ -1,5 +1,6 @@
 [
   {
+    "id": "44985188-2785-49ce-9b07-bdf74315c0eb",
     "name": "Swap Seats",
     "description": "Each box stands right next to the other colour's target. Move one aside first so the two can trade places without blocking each other.",
     "features": [
@@ -19,6 +20,7 @@
     "ratingNote": "Colour intro that works but is trivial: each box goes straight to its target in two short sessions and nothing gets in the way. The description oversells it: the boxes stand diagonal to the targets and never need to trade places or move aside."
   },
   {
+    "id": "e01beaeb-8e72-45de-ad53-d5e19a83a2eb",
     "name": "Three Pegs",
     "description": "Once a box reaches the top row it can only slide sideways. Lift the boxes up in an order that still lets you get beside each one and slide it onto its target.",
     "features": [],
@@ -37,6 +39,7 @@
     "ratingNote": "Plain warm-up with little to discover; the solution just lifts the boxes one by one and the 'order' barely matters. Filler-grade."
   },
   {
+    "id": "64b2bec5-3fe1-45f6-965a-08ae4e2589ce",
     "name": "Queue Jumper",
     "description": "The far end of the corridor belongs to B, but A stands nearer to the door. Step A aside in the little room so B can go in first.",
     "features": [
@@ -57,6 +60,7 @@
     "ratingNote": "Clean one-idea level (step A aside, send B to the far end first), and the description matches. But it is a textbook pattern, the 4x3 left room is mostly empty, and it is close to Swap Seats."
   },
   {
+    "id": "f236b50a-514c-4fca-89c1-e799494dc955",
     "name": "The Slot",
     "description": "The only way down from the top row is the gap under the left box. Use that slot to park boxes one after another so the others can pass, and lift the box that is already home into the corner first.",
     "features": [],
@@ -77,6 +81,7 @@
     "ratingNote": "A good compact level: lifting the home box into the corner and using the slot under the left box to park is a real idea, the solution does exactly that, and it needs thought rather than walking. The description is accurate."
   },
   {
+    "id": "94e8378b-caf9-402c-bb2f-f63772e35dc3",
     "name": "Exchange",
     "description": "Each room holds the other room's boxes, and only one doorway joins them. Bring the boxes across one at a time without blocking the door or each other.",
     "features": [
@@ -98,6 +103,7 @@
     "ratingNote": "The mirrored rooms look nice, but the 33 pushes are mostly long straight hauls through the doorway, so most of the length is walking and pushing rather than thinking. The description is accurate; the room-swap concept overlaps with Wrong Rooms."
   },
   {
+    "id": "6497cd8e-24f7-4e45-94cc-4e97449cbad2",
     "name": "Off and On Again",
     "description": "The box already sitting on the bottom target blocks the way into the middle. Push it off, feed the centre column through the narrow shaft, and put it back at the end.",
     "features": [],
@@ -119,6 +125,7 @@
     "ratingNote": "Good premise: take the home box off, feed the column up the shaft, put it back last, and the solution follows the description. The top-right room with its own box feels bolted on."
   },
   {
+    "id": "987b2310-ad9f-4a0f-89af-a1b9a307f6d1",
     "name": "Stepping Stone",
     "description": "The B pocket can only be filled from above, through the cell next to an A target. Park a B on that A target for a moment, then the lower A has to climb all the way up the left side.",
     "features": [
@@ -143,6 +150,7 @@
     "ratingNote": "There is real search depth and the parking trick (B on an a target) does happen in the solution. But the 10x10 room with scattered pillars is messy, and the A that climbs goes up the centre-left column, not 'the left side'."
   },
   {
+    "id": "570c339c-fc2d-4457-93fe-c90d2829a04e",
     "name": "Wrong Rooms",
     "description": "The As crowd the left chamber, standing on and next to the wrong targets, and the only link to the right is a narrow middle row. Use wrong-colour targets as temporary parking so every box can cross in the right order.",
     "features": [

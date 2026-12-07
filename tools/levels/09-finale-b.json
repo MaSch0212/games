@@ -1,5 +1,6 @@
 [
  {
+  "id": "5feb7ccf-0f60-454d-88f5-b9dae21ca7e4",
   "idea": "Box A has to make a round trip: out through the one-way arrow to hold the plate, then back through the door once a B box has taken over the plate.",
   "want": "Expert",
   "rows": [
@@ -12,6 +13,7 @@
   ]
  },
  {
+  "id": "aa5705cc-c7d6-4879-8133-7fe032382cc5",
   "idea": "A box can only be pushed deep into a corridor while another box plugs the twin teleporter at the other corridor's mouth, and the teleporter is the only way to get behind the box that blocks the lower mouth.",
   "want": "Expert",
   "rows": [
@@ -25,6 +27,7 @@
   ]
  },
  {
+  "id": "06afc4c6-ac45-4391-a6f2-8e3c80058af4",
   "idea": "Pass the two doors like a relay: a box holds each plate while the next one goes through, and on the ice the box on plate y is also the stopper that lets the next box halt above the lower door.",
   "want": "Expert",
   "rows": [
@@ -40,6 +43,7 @@
   ]
  },
  {
+  "id": "6e03c3be-e993-4123-806c-a1a55ed814b4",
   "idea": "In the right room a box can only be pushed right by coming in through the arrow, and the teleporter is the only way back: shuffle the boxes lap by lap without parking one on the teleporter you still need.",
   "want": "Master",
   "rows": [
@@ -52,6 +56,7 @@
   ]
  },
  {
+  "id": "bf6e8a37-c931-440d-a1e1-869dd693d078",
   "idea": "The door only stays open while a box sits on a plate: sacrifice the spare A to the hole, hand the plate over to the B box on the far side, then fetch the box from the first plate.",
   "want": "Expert",
   "rows": [
@@ -64,6 +69,7 @@
   ]
  },
  {
+  "id": "120d96b2-9f42-4b7c-9cfc-ebf2f9ad36d0",
   "idea": "One B slides the whole lane to fill the hole, C goes up the shaft as a backstop, the second B waits in the lane as a stopper so that A halts under its alcove, and only then slides on to its target.",
   "want": "Master",
   "rows": [

@@ -1,48 +1,48 @@
 [
-  { "idea": "Push the box into the hole, walk across it and push the second box home.", "want": "Easy", "rows": [
+  { "id": "df856216-0ea8-48b8-944f-b27528250731", "idea": "Push the box into the hole, walk across it and push the second box home.", "want": "Easy", "rows": [
     "#######",
     "#@$O  #",
     "##### #",
     "#. $  #",
     "#######"] },
-  { "idea": "The red box stands ready above the hole, but it is needed for the target: the plain one has to go in.", "want": "Easy", "rows": [
+  { "id": "16593d7b-64dc-437e-b739-fd6a0cd9aaa4", "idea": "The red box stands ready above the hole, but it is needed for the target: the plain one has to go in.", "want": "Easy", "rows": [
     "#######",
     "#  @###",
     "#  A###",
     "# $O a#",
     "#######"] },
-  { "idea": "Which box do I sacrifice? The one in the corner column, because the other can only be pushed home from where the hole is.", "want": "Easy", "rows": [
+  { "id": "e37371af-f29a-43c9-8077-3714b902b6fd", "idea": "Which box do I sacrifice? The one in the corner column, because the other can only be pushed home from where the hole is.", "want": "Easy", "rows": [
     "######",
     "#@   #",
     "#   $#",
     "#. $O#",
     "######"] },
-  { "idea": "Two holes, one spare box: fill the hole that leads behind the box, not the one next to the target.", "want": "Easy", "rows": [
+  { "id": "ad8ce1ce-b3d6-4a6e-b2a9-98386d0a46ec", "idea": "Two holes, one spare box: fill the hole that leads behind the box, not the one next to the target.", "want": "Easy", "rows": [
     "#########",
     "#.  $   #",
     "# ##### #",
     "# # @ # #",
     "# O $ O #",
     "#########"] },
-  { "idea": "Fill the hole with the box in the doorway, fetch the box from behind it and bring it back across.", "want": "Medium", "rows": [
+  { "id": "83cc6dbe-0741-43d5-8636-ea76915dc193", "idea": "Fill the hole with the box in the doorway, fetch the box from behind it and bring it back across.", "want": "Medium", "rows": [
     "##########",
     "#@  ##   #",
     "#   $O $ #",
     "# . ##   #",
     "##########"] },
-  { "idea": "Build the bridge from both ends: the teleporter carries you over to push the far box into the second hole, the red box must not fall in.", "want": "Medium", "rows": [
+  { "id": "449b84e3-cf71-4a5b-9a8c-755f9e5fcf90", "idea": "Build the bridge from both ends: the teleporter carries you over to push the far box into the second hole, the red box must not fall in.", "want": "Medium", "rows": [
     "##########",
     "#1   ###1#",
     "#   $### #",
     "#@A OO$ a#",
     "##########"] },
-  { "idea": "The only box at hand already sits on its target: it has to go into the hole anyway, and one from behind takes its place.", "want": "Medium", "rows": [
+  { "id": "adf4e356-09bb-4ac9-be9e-1e7a432ce45e", "idea": "The only box at hand already sits on its target: it has to go into the hole anyway, and one from behind takes its place.", "want": "Medium", "rows": [
     "#########",
     "#   #   #",
     "#@* O $ #",
     "#   # $.#",
     "#########"] },
-  { "idea": "Two holes, one spare: the right hole lets you push the plug box out of the crossing from behind, which also opens the way to the upper room.", "want": "Medium", "rows": [
+  { "id": "83027a5a-75ac-4ab1-b4e6-5c2d684a2363", "idea": "Two holes, one spare: the right hole lets you push the plug box out of the crossing from behind, which also opens the way to the upper room.", "want": "Medium", "rows": [
     "########",
     "###.$ ##",
     "#O    ##",
@@ -52,21 +52,21 @@
     "#  $   #",
     "#   @  #",
     "########"] },
-  { "idea": "Two holes in a row need two boxes before the third can walk over both; bring them into the lane one after the other.", "want": "Medium", "rows": [
+  { "id": "df823141-7546-48ad-9524-5c5ac9e4a259", "idea": "Two holes in a row need two boxes before the third can walk over both; bring them into the lane one after the other.", "want": "Medium", "rows": [
     "########",
     "#@  ####",
     "#  $OO.#",
     "# $$####",
     "#   ####",
     "########"] },
-  { "idea": "The red box is first in line, but the plain one has to reach the hole first: park the red box in the side bay.", "want": "Hard", "rows": [
+  { "id": "8b69322e-e5f3-41ca-9c9f-c79b4683dad9", "idea": "The red box is first in line, but the plain one has to reach the hole first: park the red box in the side bay.", "want": "Hard", "rows": [
     "##########",
     "#   #  ###",
     "#@$ A  Oa#",
     "#   #  ###",
     "#####  ###",
     "##########"] },
-  { "idea": "The box that is already home must be sacrificed, and into the hole that hides two more boxes: one of them bridges the second hole, the other takes the free target.", "want": "Hard", "rows": [
+  { "id": "14677175-f34d-4ac0-8cb0-90999fb07834", "idea": "The box that is already home must be sacrificed, and into the hole that hides two more boxes: one of them bridges the second hole, the other takes the free target.", "want": "Hard", "rows": [
     "#########",
     "#####  @#",
     "# $ O*  #",
@@ -75,7 +75,7 @@
     "#####$###",
     "#####.###",
     "#########"] },
-  { "idea": "Every box slides off the ice into the hole: the first fills it, the second comes to rest on it as a stopper, so the third stops on the ice above its target.", "want": "Hard", "rows": [
+  { "id": "0657515e-4fe8-48da-8d0d-0fba45c90a04", "idea": "Every box slides off the ice into the hole: the first fills it, the second comes to rest on it as a stopper, so the third stops on the ice above its target.", "want": "Hard", "rows": [
     "##########",
     "#        #",
     "# $ $ ~~O#",

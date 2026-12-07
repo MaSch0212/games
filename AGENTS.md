@@ -15,7 +15,9 @@ you call a change done.
 After changing the solver, the classifier or the levels, run:
 
 ```
+node tools/assign-ids.mjs          # after adding levels: every level needs its permanent id
 node tools/test/solver.test.mjs
 node tools/build-levels.mjs --master 32
+node tools/test/ids.test.mjs
 node tools/verify.mjs
 ```

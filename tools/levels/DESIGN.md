@@ -1,7 +1,7 @@
 # Hand-built campaign levels
 
 The first 98 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
-puts them into `web/public/data/levels.json` in file order, followed by generated levels.
+puts them into `server/internal/catalog/data/levels.json` in file order, followed by generated levels.
 
 ## Files
 
@@ -82,3 +82,6 @@ levels built on that are rated lower than they play.
 - The first levels of a chapter teach the new tile in a few moves: one rule at a time, no way to get stuck by accident.
 - Every level in a chapter looks and plays differently from the others.
 - Original work: not a copy or variation of a published Sokoban level.
+
+Every level carries a permanent `id` (a UUID), added by `node tools/assign-ids.mjs`. Keep it when you edit a level;
+ratings and saved progress are stored under it.

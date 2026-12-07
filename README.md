@@ -75,14 +75,14 @@ The rules live in `web/src/sokoban/core/engine.js`. Solver, classifier and gener
 | `web/src/sokoban/core/endless-gen.js` | Generates a level for a wanted size, difficulty and feature set (endless mode and `tools/generate.mjs`) |
 | `tools/lab.mjs` | Workbench for hand-made levels: checks a level file and proposes target or start positions for a room |
 | `tools/generate.mjs` | Writes generated, rated levels to `tools/out/` |
-| `tools/build-levels.mjs` | Builds `web/public/data/levels.json`: the hand-built levels in order, then the generated ones in mixed order |
+| `tools/build-levels.mjs` | Builds `server/internal/catalog/data/levels.json`: the hand-built levels in order, then the generated ones in mixed order |
 | `tools/verify.mjs` | Re-checks every level in `levels.json` |
 | `tools/test/solver.test.mjs` | Compares the fast solver with a simple reference solver on the shipped levels and on thousands of random ones |
 
 ```powershell
 node tools/lab.mjs check tools/levels/03-ice.json --show --solution   # check hand-built levels
 node tools/generate.mjs --seed 1 --count 50    # writes tools/out/gen-1.json (about a minute; run several seeds)
-node tools/build-levels.mjs                    # rebuilds web/public/data/levels.json
+node tools/build-levels.mjs                    # rebuilds server/internal/catalog/data/levels.json
 node tools/verify.mjs                          # sanity check
 node tools/test/solver.test.mjs                # after touching engine.js or fast.js
 ```

@@ -1,5 +1,6 @@
 [
   {
+    "id": "fbf29e1c-d353-4798-bb32-18ca0cd8beef",
     "name": "Backhand",
     "description": "The top box stands right next to its target, but on the wrong side to push it home: shove it left, walk round and push it two squares back home. Meanwhile the second box drops into the middle; then the lower-left box goes up out of the way, the middle box goes right onto the middle target, and the box you moved up comes across, down the middle column and right onto the bottom target.",
     "features": [],
@@ -11,6 +12,7 @@
     "ratingNote": "A tight 6x6 with a pleasing small twist (the top box goes away from its target to come back), and the description matches the solution move for move. The rest is routine untangling of the two lower boxes."
   },
   {
+    "id": "2d431821-6b2b-428a-b506-24ab6004e253",
     "name": "Fill the Step",
     "description": "The top-left target sits behind a hole and can only be filled by a push from below. Push one box into the hole to pave the step, then bring a second box across the patch and up. That second box waits in the bottom shaft: push it down first so you can walk round beneath it and drive it up.",
     "features": ["hole"],
@@ -22,6 +24,7 @@
     "ratingNote": "Accurate description, but the hole fill is obvious (straight haul along the top row) and the push-down-to-get-beneath step is the only trick; the paving idea repeats campaign 06-holes #1/#5, and the right-hand target box is a one-push freebie."
   },
   {
+    "id": "ba5490ea-d169-4dc5-bbe6-fd3ba615266f",
     "name": "Wrong Plug",
     "description": "B is one push away from filling the hole, but B is needed on the far side. Push an A up beside the hole instead; to tip it in you must stand where B is, so first nudge the other A aside and drop B a square, then bring B back up and across the filled hole before the last A follows.",
     "features": ["hole", "color"],
@@ -33,6 +36,7 @@
     "ratingNote": "Good economy: every box has a role and the drop-B-so-you-can-stand-there chain is a real insight. The premise is campaign 06-holes #2 (ready box is needed elsewhere, the other colour plugs the hole) made harder, and B is two pushes from the hole, not one."
   },
   {
+    "id": "6c7029ba-adf2-46ea-bee9-92dd0e9983f5",
     "name": "Drop Through",
     "description": "A can only reach its target by dropping down the middle column from c's square, so A has to pass over c. C must step aside twice: first so you can get above B and send it down to b, then so that A can drop through, and C goes onto c last.",
     "features": ["color"],
@@ -44,6 +48,7 @@
     "ratingNote": "Best of this file: in a 7x7 the coloured boxes must thread through each other, A climbs the left and drops through c's square while C steps aside, and the solution matches the description. C actually moves aside, back, then aside again, but the gist is right."
   },
   {
+    "id": "921ae677-555c-49e5-88fd-ded9031f7dbb",
     "name": "Cellar Stairs",
     "description": "Push the first box into the hole to build a bridge. The box beside the right-hand target is on the wrong side: push it left and down onto the middle target. Its replacement is in the cellar: park one cellar box on the cellar target, send the other round the loop so you can get behind it, then push it up the shaft and across the bridge.",
     "features": ["hole"],

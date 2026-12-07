@@ -1,9 +1,12 @@
-// Builds web/public/data/levels.json. Order of the list (the game unlocks levels one after another):
+// Builds server/internal/catalog/data/levels.json. Order of the list (the game unlocks levels one after another):
 //   1. the hand-built levels from tools/levels/NN-*.json, in file order (see tools/levels/DESIGN.md): one chapter per
 //      feature, so a new feature only shows up after a good number of levels with the ones known so far
 //   2. generated levels from tools/out/gen-*.json: a fixed number per difficulty, mixed (not sorted by difficulty)
 // Every level is verified and rated here, so the shipped file never contains an unsolvable level.
+// Ids are permanent: hand-built levels bring theirs (tools/assign-ids.mjs), generated ones keep the id the previous
+// levels.json had for the same layout.
 // Usage: node tools/build-levels.mjs [--hard 30] [--expert 40] [--master 30]
+import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { rate } from '../web/src/sokoban/core/endless-gen.js';
 import { makeRng } from '../web/src/sokoban/core/generator.js';
@@ -13,13 +16,11 @@ const QUOTA = { Hard: arg('hard', 30), Expert: arg('expert', 40), Master: arg('m
 const CHAPTER = { basics: 'Basics', colours: 'Colours', ice: 'Ice', arrows: 'Arrows', teleporters: 'Teleporters', holes: 'Holes', doors: 'Doors', finale: 'Finale' };
 const MAX_STATES = 1500000;
 
-const hash = (s) => {
-  let h = 2166136261;
-  for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
-  return h.toString(36);
-};
 const pad = (rows) => { const w = Math.max(...rows.map((r) => r.length)); return rows.map((r) => r.padEnd(w, '#')); };
 const entry = (id, r, chapter) => ({ id, rows: r.rows, par: r.par, score: r.score, tier: r.tier, label: r.label, chapter, mech: r.used });
+
+const target = new URL('../server/internal/catalog/data/levels.json', import.meta.url);
+const previous = new Map(existsSync(target) ? JSON.parse(readFileSync(target, 'utf8')).levels.map((l) => [l.rows.join('\n'), l.id]) : []);
 
 const levels = [], seen = new Set();
 let warnings = 0;
@@ -32,13 +33,14 @@ for (const f of readdirSync(dir).filter((f) => /^\d\d-.*\.json$/.test(f)).sort()
   if (!CHAPTER[slug]) throw new Error(`${f}: unknown chapter`);
   for (const e of JSON.parse(readFileSync(new URL(f, dir), 'utf8'))) {
     const n = (counters[slug] = (counters[slug] || 0) + 1);
-    const id = `${slug}-${String(n).padStart(2, '0')}`;
+    const id = e.id, name = `${slug}-${String(n).padStart(2, '0')}`;
+    if (!id) throw new Error(`${f} level ${n}: no "id" (run node tools/assign-ids.mjs)`);
     const rows = pad(Array.isArray(e) ? e : e.rows);
     const r = rate(rows, MAX_STATES);
     if (!r) throw new Error(`${f} level ${n}: invalid or not solvable`);
     if (seen.has(rows.join('\n'))) throw new Error(`${f} level ${n}: duplicate of an earlier level`);
     seen.add(rows.join('\n'));
-    if (e.want && e.want !== r.label) { warnings++; console.warn(`${id}: wanted ${e.want}, rated ${r.label} (${r.score})`); }
+    if (e.want && e.want !== r.label) { warnings++; console.warn(`${name}: wanted ${e.want}, rated ${r.label} (${r.score})`); }
     levels.push(entry(id, r, CHAPTER[slug]));
   }
 }
@@ -77,9 +79,9 @@ for (const [label, quota] of Object.entries(QUOTA)) {
 picked.sort((a, b) => (a.rows.join('') < b.rows.join('') ? -1 : 1));
 const rng = makeRng(2026);
 for (let i = picked.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [picked[i], picked[j]] = [picked[j], picked[i]]; }
-for (const r of picked) levels.push(entry('g' + hash(r.rows.join('\n')), r, r.label));
+for (const r of picked) levels.push(entry(previous.get(r.rows.join('\n')) ?? randomUUID(), r, r.label));
 
-writeFileSync(new URL('../web/public/data/levels.json', import.meta.url), JSON.stringify({ version: 3, levels }));
+writeFileSync(target, JSON.stringify({ version: 4, levels }));
 
 const hist = {}, mech = {};
 for (const l of levels) { hist[l.label] = (hist[l.label] || 0) + 1; for (const m of l.mech) mech[m] = (mech[m] || 0) + 1; }

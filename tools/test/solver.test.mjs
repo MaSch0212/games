@@ -72,7 +72,7 @@ function check(name, rows, start) {
   return ref;
 }
 
-const { levels } = JSON.parse(readFileSync(new URL('../../web/public/data/levels.json', import.meta.url), 'utf8'));
+const { levels } = JSON.parse(readFileSync(new URL('../../server/internal/catalog/data/levels.json', import.meta.url), 'utf8'));
 levels.forEach((lv, i) => check('level ' + (i + 1), lv.rows));
 console.log(`shipped levels: ${checked} checked, ${bad} failed`);
 

@@ -1,5 +1,6 @@
 [
   {
+    "id": "57a1c33b-e6a5-4f05-932f-539665cdd333",
     "idea": "A box only stops on the ice where something blocks it: one box has to be the bumper for the next, and the hole wants a box before anything can cross it.",
     "want": "Medium",
     "rows": [
@@ -14,6 +15,7 @@
     ]
   },
   {
+    "id": "b5e41bba-a05c-4f8a-9fb2-dc4ac5d909bb",
     "idea": "Each box stands in front of the other one's target and the entrance is one-way: B steps aside, A leaves through the lower gate, then B can go home.",
     "want": "Hard",
     "rows": [
@@ -27,6 +29,7 @@
     ]
   },
   {
+    "id": "be096272-8ad5-4080-b763-5f07c5755fd8",
     "idea": "The teleporter is the only way behind the door: jump in, put the box there on the plate, jump back and bring the other box through.",
     "want": "Hard",
     "rows": [
@@ -39,6 +42,7 @@
     ]
   },
   {
+    "id": "7cf6914f-274d-4282-a109-80dc2b878fe2",
     "idea": "The plate is an island in the ice: a box resting on it holds the door open and stops whatever slides against it, even the player.",
     "want": "Hard",
     "rows": [
@@ -52,6 +56,7 @@
     ]
   },
   {
+    "id": "2add544a-b238-4034-9b7d-abd282412eb9",
     "idea": "The gate is one-way and the teleporter drops you behind the hole: fill it before you leave, then fetch A from the far side because its target is the deepest.",
     "want": "Hard",
     "rows": [
@@ -68,6 +73,7 @@
     ]
   },
   {
+    "id": "26d6d26a-9833-4895-9023-b967dfefc3e2",
     "idea": "Three boxes, three jobs: one fills the hole, one crosses it to hold the plate while the third goes through the door, and the keeper then moves on to its own target.",
     "want": "Hard",
     "rows": [
@@ -82,6 +88,7 @@
     ]
   },
   {
+    "id": "04b6e22a-e163-484e-9afe-c03e8e642e9e",
     "idea": "Every box starts in the wrong lane and only the teleporter island lets you stand on the ice: use the boxes as bumpers for each other and keep the island free when you need to land on it.",
     "want": "Expert",
     "rows": [
@@ -95,6 +102,7 @@
     ]
   },
   {
+    "id": "a8520342-21aa-4d17-af7b-865812e2fd2a",
     "idea": "The door is the only way in and the arrow the only way out: one box holds the outer plate, the next hands over on the inner plate, so that the first keeper can follow.",
     "want": "Expert",
     "rows": [

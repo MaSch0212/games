@@ -1,37 +1,37 @@
 [
-  { "idea": "A box on the plate opens the door: push the spare box onto the plate, then the other one through the door.", "want": "Easy", "rows": [
+  { "id": "f6ff54a9-2b82-4bcc-880c-1b71de91cfcb", "idea": "A box on the plate opens the door: push the spare box onto the plate, then the other one through the door.", "want": "Easy", "rows": [
     "########",
     "# $x####",
     "#@$  X.#",
     "########"] },
-  { "idea": "Standing on a plate yourself only helps for one step: from the far plate you can push the box into the doorway but not follow it, so walk round to the plate right next to the door and push it out sideways.", "want": "Easy", "rows": [
+  { "id": "45fb29db-e83e-4a84-8cf5-f6bd1f23a479", "idea": "Standing on a plate yourself only helps for one step: from the far plate you can push the box into the doorway but not follow it, so walk round to the plate right next to the door and push it out sideways.", "want": "Easy", "rows": [
     "########",
     "####x ##",
     "#@x$X .#",
     "###    #",
     "#####  #",
     "########"] },
-  { "idea": "The box on the plate has to stay there: leave the box that is stuck along the bottom wall on the plate, not the free one, because only the free one can reach the door.", "want": "Easy", "rows": [
+  { "id": "5fe408bf-128e-4add-ac47-b4497877470b", "idea": "The box on the plate has to stay there: leave the box that is stuck along the bottom wall on the plate, not the free one, because only the free one can reach the door.", "want": "Easy", "rows": [
     "########",
     "###   @#",
     "#.X  $ #",
     "###x$  #",
     "########"] },
-  { "idea": "The plate lies two steps before the door, so a box only gets into the doorway. The first box needs the second one parked on the plate to get through; the last box has nobody left and must turn the corner in the doorway from the side plate.", "want": "Medium", "rows": [
+  { "id": "b946816a-f5fe-40e4-9fc7-318689f29975", "idea": "The plate lies two steps before the door, so a box only gets into the doorway. The first box needs the second one parked on the plate to get through; the last box has nobody left and must turn the corner in the doorway from the side plate.", "want": "Medium", "rows": [
     "##########",
     "###   x###",
     "#@$ x X .#",
     "# $ ##.###",
     "##  ######",
     "##########"] },
-  { "idea": "The plate is behind the door it opens: walk the long way round, push the inner box onto the plate, bring the outer box in, and only then take the inner box off the plate to its own target.", "want": "Medium", "rows": [
+  { "id": "90492dda-99ac-4e7b-88f6-823bbb9f5ef4", "idea": "The plate is behind the door it opens: walk the long way round, push the inner box onto the plate, bring the outer box in, and only then take the inner box off the plate to its own target.", "want": "Medium", "rows": [
     "##########",
     "#####.$y #",
     "#@ $Y    #",
     "# ### .###",
     "#     ####",
     "##########"] },
-  { "idea": "Two doors, one free box: the box on the left wall can only ever reach the corner plate, so the free box must hold the first door before it leaves through the second one itself.", "want": "Medium", "rows": [
+  { "id": "0e60e021-c579-4a13-ae29-b34d6a521088", "idea": "Two doors, one free box: the box on the left wall can only ever reach the corner plate, so the free box must hold the first door before it leaves through the second one itself.", "want": "Medium", "rows": [
     "########",
     "#y  ####",
     "#$ $$X.#",
@@ -39,14 +39,14 @@
     "##Y#####",
     "##.#####",
     "########"] },
-  { "idea": "Open the vault with one box, fetch the box inside, then take the keeper off the plate again: both boxes are needed on the targets.", "want": "Medium", "rows": [
+  { "id": "be3a3a40-64dc-4422-94f0-9e197121ecc3", "idea": "Open the vault with one box, fetch the box inside, then take the keeper off the plate again: both boxes are needed on the targets.", "want": "Medium", "rows": [
     "#########",
     "#   #  .#",
     "# $ X $.#",
     "##### x #",
     "###### @#",
     "#########"] },
-  { "idea": "Two doors in a row and one keeper: hold the first door, push the box into the lock, move the keeper to the corner plate (it cannot leave again) and take the teleporter to get behind the box once more.", "want": "Hard", "rows": [
+  { "id": "f65b7e87-4ea1-497e-9269-bc9e8b9d00d3", "idea": "Two doors in a row and one keeper: hold the first door, push the box into the lock, move the keeper to the corner plate (it cannot leave again) and take the teleporter to get behind the box once more.", "want": "Hard", "rows": [
     "##########",
     "#1 @######",
     "#  $X1 Y.#",
@@ -54,7 +54,7 @@
     "# $ ######",
     "#y  ######",
     "##########"] },
-  { "idea": "The only box that can hold the exit door is locked in the closet: use the target box as a temporary keeper to free it, park the freed box on the wall plate, and take the first box off its plate again.", "want": "Hard", "rows": [
+  { "id": "dddb7314-81e1-4874-988e-aa0e61cea60e", "idea": "The only box that can hold the exit door is locked in the closet: use the target box as a temporary keeper to free it, park the freed box on the wall plate, and take the first box off its plate again.", "want": "Hard", "rows": [
     "#########",
     "#@  Y.###",
     "#y  #####",
@@ -62,7 +62,7 @@
     "# $ X $ #",
     "#  ##   #",
     "#########"] },
-  { "idea": "Leapfrog: no spare box. One box holds the door from above while the other goes through and takes over on the plate below, so the first can follow.", "want": "Hard", "rows": [
+  { "id": "e4207f2f-3e3b-43ec-b05b-18184d7fe7a0", "idea": "Leapfrog: no spare box. One box holds the door from above while the other goes through and takes over on the plate below, so the first can follow.", "want": "Hard", "rows": [
     "#######",
     "##   @#",
     "#  $y #",
@@ -72,7 +72,7 @@
     "# y  .#",
     "#  .###",
     "#######"] },
-  { "idea": "Both boxes are needed below, one to fill the hole and one for the target, but one of them is locked in the vault: the outer box has to hold the vault door first and comes off the plate again afterwards.", "want": "Hard", "rows": [
+  { "id": "8b406937-2314-408d-8f04-8ffa3f1e25c6", "idea": "Both boxes are needed below, one to fill the hole and one for the target, but one of them is locked in the vault: the outer box has to hold the vault door first and comes off the plate again afterwards.", "want": "Hard", "rows": [
     "##########",
     "##   #   #",
     "# x  X $ #",
@@ -81,7 +81,7 @@
     "###O######",
     "###.######",
     "##########"] },
-  { "idea": "Everything together: one box holds the first door so the other can go in and take over from the inside, then moves on to the second plate; the first box follows through both doors and takes over below, and the freed keeper drops into the hole.", "want": "Expert", "rows": [
+  { "id": "5b985f8a-ad81-45cf-9286-9e54905ae446", "idea": "Everything together: one box holds the first door so the other can go in and take over from the inside, then moves on to the second plate; the first box follows through both doors and takes over below, and the freed keeper drops into the hole.", "want": "Expert", "rows": [
     "##########",
     "#  ##    #",
     "#@$$X  x #",
