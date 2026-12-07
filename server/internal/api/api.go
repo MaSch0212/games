@@ -1,0 +1,113 @@
+// Package api serves the JSON API and the built web app.
+package api
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"database/sql"
+	"encoding/json"
+	"io/fs"
+	"net/http"
+	"path"
+	"strings"
+	"time"
+
+	"github.com/MaSch0212/games/server/internal/catalog"
+)
+
+func writeJSON(w http.ResponseWriter, status int, body any) {
+	raw, _ := json.Marshal(body)
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	w.Write(raw)
+}
+
+func writeError(w http.ResponseWriter, status int, message string) {
+	writeJSON(w, status, map[string]string{"error": message})
+}
+
+// New builds the handler. The catalog only changes with a new image, so it is prepared once.
+func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS) http.Handler {
+	var zipped bytes.Buffer
+	zw := gzip.NewWriter(&zipped)
+	zw.Write(body)
+	zw.Close()
+	etag := `"` + doc.Version + `"`
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		if err := d.PingContext(ctx); err != nil {
+			writeError(w, http.StatusServiceUnavailable, "database unavailable")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+	})
+	mux.HandleFunc("GET /api/catalog/version", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, map[string]string{"version": doc.Version})
+	})
+	mux.HandleFunc("GET /api/catalog", func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("ETag", etag)
+		h.Set("Cache-Control", "no-cache")
+		h.Set("Vary", "Accept-Encoding")
+		if strings.Contains(r.Header.Get("If-None-Match"), etag) {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		h.Set("Content-Type", "application/json")
+		if strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			h.Set("Content-Encoding", "gzip")
+			w.Write(zipped.Bytes())
+			return
+		}
+		w.Write(body)
+	})
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		writeError(w, http.StatusNotFound, "not found")
+	})
+
+	files := static(web)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// the mux would redirect unclean paths; the web files are looked up from a cleaned one instead
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			mux.ServeHTTP(w, r)
+			return
+		}
+		files(w, r)
+	})
+}
+
+// static serves the app: the file if there is one, otherwise index.html (the app routes on the client).
+func static(web fs.FS) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+			return
+		}
+		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+		info, err := fs.Stat(web, name)
+		found := name != "" && fs.ValidPath(name) && err == nil && !info.IsDir()
+		switch {
+		case found && strings.HasPrefix(name, "assets/"):
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable") // file names carry a content hash
+		case !found && strings.HasPrefix(name, "assets/"):
+			http.NotFound(w, r)
+			return
+		default:
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+		if !found {
+			name = "index.html"
+		}
+		raw, err := fs.ReadFile(web, name)
+		if err != nil {
+			http.Error(w, "the web app is not installed (WEB_DIR)", http.StatusNotFound)
+			return
+		}
+		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(raw))
+	}
+}
