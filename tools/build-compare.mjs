@@ -1,7 +1,8 @@
 // TEMPORARY: builds games/sokoban/compare-levels.json for compare.html from the AI-designed level sets in
 // tools/out/ai-compare/<model>.json (see specs.md there). Every level is rated with the normal classifier.
+// The candidate levels in tools/levels/candidates/batch-NN-x.json are added as one more set, one group per batch.
 //   node tools/build-compare.mjs
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { rate } from '../games/sokoban/endless-gen.js';
 
 const DIR = new URL('./out/ai-compare/', import.meta.url);
@@ -25,7 +26,28 @@ const SETS = [
   { key: 'round2', specs: SPECS2, columns: [{ id: 'scratch', label: 'Opus, from scratch', file: 'approach-a.json' }, { id: 'generator', label: 'Opus, from generator', file: 'approach-b.json' }], title: 'Round 2: from scratch vs from generator output (Opus, with the level-design skill)' },
   { key: 'round3', specs: SPECS3, columns: [{ id: 'skill', label: 'Opus, with the updated skill', file: 'round3.json' }], title: 'Round 3: ten levels made with the updated skill (Opus)' },
 ];
-const out = { sets: [] };
+const measure = (rows) => {
+  const r = rate(rows, 1500000);
+  return r ? { par: r.par, pushes: r.pushes, boxes: r.boxes, score: r.score, tier: r.tier, label: r.label, mech: r.used }
+    : { broken: true, par: 0, score: 0, tier: 1, label: 'Easy', mech: [] };
+};
+
+function candidates() {
+  const dir = new URL('./levels/candidates/', import.meta.url);
+  const columns = [], levels = [];
+  for (const file of readdirSync(dir).filter((f) => /^batch-\d+-\w+\.json$/.test(f)).sort()) {
+    const batch = Number(file.split('-')[1]), id = `c${batch}`;
+    if (!columns.some((c) => c.id === id)) columns.push({ id, label: `Batch ${batch}` });
+    for (const e of JSON.parse(readFileSync(new URL(file, dir), 'utf8'))) {
+      const n = levels.filter((l) => l.model === id).length + 1, rows = pad(e.rows);
+      levels.push({ id: `${id}-${n}`, model: id, n, name: e.name, idea: e.description || '', rows, ...measure(rows),
+        ...(e.rating != null && { rating: { score: e.rating, notes: e.ratingNote || '' } }) });
+    }
+  }
+  return { key: 'candidates', title: 'Candidate levels', columns, levels };
+}
+
+const out = { sets: [candidates()] }; // newest first: the page and the "next" button follow this order
 for (const set of SETS) {
 const levels = [];
 for (const col of set.columns) {
@@ -34,9 +56,7 @@ for (const col of set.columns) {
   if (!existsSync(f)) continue;
   JSON.parse(readFileSync(f, 'utf8')).forEach((e, i) => {
     const rows = pad(e.rows);
-    const r = rate(rows, 1500000);
-    levels.push({ id: `${m}-${i + 1}`, model: m, n: i + 1, idea: e.idea || '', want: e.want || set.specs[i]?.want, rows,
-      ...(r ? { par: r.par, pushes: r.pushes, boxes: r.boxes, score: r.score, tier: r.tier, label: r.label, mech: r.used } : { broken: true, par: 0, score: 0, tier: 1, label: 'Easy', mech: [] }) });
+    levels.push({ id: `${m}-${i + 1}`, model: m, n: i + 1, idea: e.idea || '', want: e.want || set.specs[i]?.want, rows, ...measure(rows) });
   });
 }
 out.sets.push({ key: set.key, title: set.title, specs: set.specs, columns: set.columns.map(({ id, label }) => ({ id, label })), levels });
