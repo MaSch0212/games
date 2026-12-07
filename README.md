@@ -21,12 +21,31 @@ pnpm check      # typecheck, tests, level checks, Go tests, build
 
 ## Hosting
 
-`pnpm build` writes the app to `dist/`; the server in `server/` serves it together with the API. It reads `PORT`
-(8080), `DATA_DIR` (`/data`, the SQLite database) and `WEB_DIR` (`web`, the built app). For
-development `pnpm server` uses `.data/` and `dist/` instead.
+The Docker image `masch0212/games` (amd64 and arm64) holds the app and the server. As a Compose file:
 
-The levels are embedded in the server from `server/internal/catalog/data/` and imported at every start.
-It is a single-page app served at the root of a host name.
+```yaml
+services:
+  games:
+    image: masch0212/games:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - games-data:/data # the SQLite database: levels and ratings
+    environment:
+      ADMIN_TOKEN: ${ADMIN_TOKEN} # a long random text; leave empty to switch the export off
+volumes:
+  games-data:
+```
+
+- Serve it at the root of a host name (not in a sub-folder), behind HTTPS (see below).
+- The server runs as user `65532`. A named volume works as is; a folder of the NAS mounted to `/data` must be writable
+  for that user (`chown 65532:65532`).
+- Back up by stopping the container and copying `/data`. Update with `docker compose pull` and `docker compose up -d`.
+- `latest` is the newest release, `X.Y.Z` a particular one, `edge` the current state of `main`.
+
+The levels are embedded in the server from `server/internal/catalog/data/` and imported at every start. Besides
+`ADMIN_TOKEN` the server reads `PORT` (8080), `DATA_DIR` (`/data`) and `WEB_DIR` (`web`, the built app).
 
 ### Ratings
 
