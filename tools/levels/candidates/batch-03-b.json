@@ -1,0 +1,107 @@
+[
+  {
+    "name": "Tailgate",
+    "description": "Push the left box onto the ice: it slides to the wall, and when you step onto the ice after it you slide too and stop right behind it, directly above the lower box. Push that box down onto its target, then step round and push the first box up into the corner. Without the first box as a brake you could never stop above the second.",
+    "features": [
+      "ice"
+    ],
+    "size": "7x6",
+    "rows": [
+      "#######",
+      "#####.#",
+      "#@$~~~#",
+      "####$ #",
+      "####.##",
+      "#######"
+    ],
+    "difficulty": "Easy",
+    "par": 5,
+    "rating": 4,
+    "ratingNote": "Correct and accurately described, but it is campaign 03-ice #2 and #3 stuck together (box as stopper, you slide and are stopped by it) and repeats batch-01 Rink's box-as-brake lesson; 5 moves with nothing new to learn."
+  },
+  {
+    "name": "Between Two Boxes",
+    "description": "A teleporter sits between two boxes in the middle of the ice, so every time you step off an island towards the middle you are thrown into the bottom-left corner. Drop the left box to the bottom row and walk it home, then push the right box up to the top lane, let the middle pad throw you back to the corner, slide up and across to push it right, and finish by pushing it up into the top-right niche.",
+    "features": [
+      "ice",
+      "tele"
+    ],
+    "size": "7x7",
+    "rows": [
+      "#######",
+      "## @#.#",
+      "#~~~~~#",
+      "#~$1$~#",
+      "#~~~~##",
+      "#1   .#",
+      "#######"
+    ],
+    "difficulty": "Medium",
+    "par": 16,
+    "rating": 6,
+    "ratingNote": "Playful: the centre pad that hijacks you back to the corner is a fresh use of a teleporter on ice, and the description matches the solution. Light for its tile count; the left box is a straight delivery."
+  },
+  {
+    "name": "No U-Turn",
+    "description": "The arrow only lets things pass to the right, so the box beside the top-left target can never be pushed onto it: it belongs on the far right target. Lift the right box out of the middle passage, shove the middle box to the left wall, slip round behind the top box and send it through the arrow. The middle box then goes up into the top-left corner, and the lifted box comes back down and travels left to the bottom-left target.",
+    "features": [
+      "arrow"
+    ],
+    "size": "7x6",
+    "rows": [
+      "#######",
+      "#.$>@.#",
+      "#  #  #",
+      "#  $$ #",
+      "#. #  #",
+      "#######"
+    ],
+    "difficulty": "Hard",
+    "par": 31,
+    "rating": 6,
+    "ratingNote": "Compact 7x6 with a crisp arrow insight (the box beside its target can never be pushed left, so it goes right through the gate), accurately described. The remaining shuffle of the two lower boxes is routine."
+  },
+  {
+    "name": "Revolving Door",
+    "description": "The only doorway between the rooms is a teleporter whose twin is in a niche at the top of the right room. Following a box through the doorway always throws you into the niche, and stepping into the niche puts you back on the doorway. To get in at all you shove the left box through and then back again from the niche side; then fill the right target and bring the boxes for the left targets out through the doorway, each time stepping into the niche to push them from behind.",
+    "features": [
+      "tele"
+    ],
+    "size": "8x6",
+    "rows": [
+      "########",
+      "#  ##1##",
+      "#.$1 $ #",
+      "#@ #$ .#",
+      "#. #   #",
+      "########"
+    ],
+    "difficulty": "Hard",
+    "par": 30,
+    "rating": 6,
+    "ratingNote": "The teleporter-as-doorway with the niche twin is a neat, discoverable rule game and the description is accurate, including the step-into-the-niche-to-return trick. It leans on campaign 05-teleporters #4 (push back from the niche) and #12 (shove through the doorway, fetch back)."
+  },
+  {
+    "name": "Island Hub",
+    "description": "Boxes can enter the ice ring only through the right-pointing arrow and leave its bottom row only through the left-pointing one, and inside the ring a box stops only on the middle island. You start shut in below two boxes: bump one up onto the island, nudge the left-room box aside, and push the island box back down to the bottom row. Then send the other box out through the bottom arrow and round the left room onto the island, finish the bottom-right corner, push the island box off to the top target, and bring the last box in to stay on the island.",
+    "features": [
+      "ice",
+      "arrow"
+    ],
+    "size": "9x8",
+    "rows": [
+      "#########",
+      "######. #",
+      "##   ~~~#",
+      "#   >~.~#",
+      "#   $~~~#",
+      "##  <$$##",
+      "##  #@ .#",
+      "#########"
+    ],
+    "difficulty": "Expert",
+    "par": 40,
+    "rating": 7,
+    "ratingNote": "Inventive: the 3x3 ice ring where boxes only stop on the island makes the island a parking spot, and the out-and-back routing through the two arrows is real thinking; description accurate. A little busy to read at first, and the opening bump-up-and-back is fiddly."
+  }
+]
