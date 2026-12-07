@@ -2,6 +2,7 @@
 // generation through a web worker. Best scores and the flawless flag live in the normal save, keyed by level id.
 import { createSignal } from 'solid-js';
 import { DEFAULTS, generateLevel, targetTier } from '../core/endless-gen.js';
+import { uuid } from '../../shared/uuid';
 import type { EndlessSettings, LevelDef } from './types';
 
 const KEY = 'games.sokoban.endless.v1';
@@ -38,7 +39,7 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
 
   function add(gen: any): LevelDef {
     const n = ++store.n;
-    const def = { id: 'e' + n, n, rows: gen.rows, par: gen.par, score: gen.score, tier: gen.tier, label: gen.label, mech: gen.used, ts: Date.now() };
+    const def = { id: uuid(), n, rows: gen.rows, par: gen.par, score: gen.score, tier: gen.tier, label: gen.label, mech: gen.used, ts: Date.now() };
     store.levels.push(def);
     if (store.levels.length > MAX_LEVELS) store.levels.splice(0, store.levels.length - MAX_LEVELS);
     persist();

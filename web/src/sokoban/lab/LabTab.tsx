@@ -35,10 +35,10 @@ function LevelInfo(props: { set: LabSet; level: LabLevel; rating?: LabRating }) 
   );
 }
 
-function RoundInfo(props: { set: LabSet; ratings: Record<string, LabRating> }) {
+function RoundInfo(props: { set: LabSet }) {
   const of = (id: string) => props.set.levels.filter((l) => l.model === id);
   const average = (ls: LabLevel[]) => {
-    const v = ls.map((l) => (l.rating ?? props.ratings[l.id])?.score).filter((x): x is number => x != null);
+    const v = ls.map((l) => l.rating?.score).filter((x): x is number => x != null);
     return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : '–';
   };
   const rows: [string, (c: { id: string; label: string }) => string | number][] = [
@@ -66,7 +66,7 @@ export function LabTab(props: { filters: LevelFilters }) {
 
   const Tile = (p: { set: LabSet; level: LabLevel }) => {
     const lv = p.level;
-    const info = () => <LevelInfo set={p.set} level={lv} rating={lv.rating ?? lab()!.ratings[lv.id]} />;
+    const info = () => <LevelInfo set={p.set} level={lv} rating={lv.rating} />;
     const stars = () => save.starsOf(lv);
     const inner = () => (
       <>
@@ -94,7 +94,7 @@ export function LabTab(props: { filters: LevelFilters }) {
         <Show when={!lab.error} fallback={t('loadError', { msg: (lab.error as Error).message })}>
           <For each={visible()}>
             {(set) => {
-              const results = () => <RoundInfo set={set} ratings={lab()!.ratings} />;
+              const results = () => <RoundInfo set={set} />;
               return (
                 <section class="lab-set">
                   <h2>

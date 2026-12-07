@@ -121,7 +121,7 @@ export function Game(props: { level: GameLevel }) {
     movesEl.classList.add('bump');
   }, { defer: true }));
 
-  const number = level.mode === 'lab' ? def.id : level.mode === 'endless' ? `#${def.n}` : `${level.index + 1} / ${level.list.length}`;
+  const number = level.mode === 'lab' ? def.name ?? `#${def.n}` : level.mode === 'endless' ? `#${def.n}` : `${level.index + 1} / ${level.list.length}`;
   const stars = () => save.starsOf(def);
 
   return (

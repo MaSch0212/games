@@ -4,7 +4,7 @@ import { App } from './App';
 
 test('the page class follows the route', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(
-    String(url).includes('games.json') ? [{ id: 'sokoban', title: 'Sokoban', description: 'd', path: 'sokoban', icon: 'package' }] : { levels: [] },
+    String(url).includes('games.json') ? [{ id: 'sokoban', title: 'Sokoban', description: 'd', path: 'sokoban', icon: 'package' }] : { version: 'v', campaign: [], lab: { sets: [] } },
   ))));
   window.history.replaceState(null, '', '/');
   render(() => <App />);

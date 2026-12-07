@@ -28,8 +28,14 @@ func env(name, fallback string) string {
 
 func main() {
 	healthcheck := flag.Bool("healthcheck", false, "ask the running server for its health and exit")
+	dev := flag.Bool("dev", false, "local development from server/: database in ../.data, web app from ../dist")
 	flag.Parse()
 	port := env("PORT", "8080")
+	dataDir, webDir := "/data", "web"
+	if *dev {
+		dataDir, webDir = "../.data", "../dist"
+	}
+	dataDir, webDir = env("DATA_DIR", dataDir), env("WEB_DIR", webDir)
 	if *healthcheck {
 		client := http.Client{Timeout: 3 * time.Second}
 		res, err := client.Get("http://127.0.0.1:" + port + "/api/health")
@@ -38,16 +44,16 @@ func main() {
 		}
 		return
 	}
-	if err := run(port); err != nil {
+	if err := run(port, dataDir, webDir); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(port string) error {
+func run(port, dataDir, webDir string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	database, err := db.Open(filepath.Join(env("DATA_DIR", "/data"), "games.db"))
+	database, err := db.Open(filepath.Join(dataDir, "games.db"))
 	if err != nil {
 		return err
 	}
@@ -62,7 +68,7 @@ func run(port string) error {
 
 	server := &http.Server{
 		Addr:              net.JoinHostPort("", port),
-		Handler:           api.New(database, doc, body, os.DirFS(env("WEB_DIR", "web"))),
+		Handler:           api.New(database, doc, body, os.DirFS(webDir)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

@@ -14,13 +14,19 @@ Node and pnpm as pinned in `mise.toml` (`mise install`).
 
 ```powershell
 pnpm install
-pnpm dev        # http://localhost:5173
-pnpm check      # typecheck, tests, solver test, build
+pnpm server     # the Go server on :8080, database in .data/, serves dist/ if built
+pnpm dev        # http://localhost:5173, passes /api to the server
+pnpm check      # typecheck, tests, level checks, Go tests, build
 ```
 
 ## Hosting
 
-`pnpm build` writes the app to `dist/`. It is a single-page app served at the root of a host name; a Docker image
+`pnpm build` writes the app to `dist/`; the server in `server/` serves it together with the API. It reads `PORT`
+(8080), `DATA_DIR` (`/data`, the SQLite database) and `WEB_DIR` (`web`, the built app). For
+development `pnpm server` uses `.data/` and `dist/` instead.
+
+The levels are embedded in the server from `server/internal/catalog/data/` and imported at every start.
+ It is a single-page app served at the root of a host name; a Docker image
 with the server comes with stage 5 of `docs/superpowers/specs/2026-12-07-nas-hosting-pwa-ratings-design.md`.
 
 ## Adding a game

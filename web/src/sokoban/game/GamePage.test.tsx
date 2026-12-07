@@ -16,10 +16,11 @@ beforeEach(() => {
     postMessage() {}
     terminate() { this.terminated = true; }
   });
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(
-    String(url).includes('compare-levels') ? { sets: [{ key: 'k', title: 'T', columns: [], levels: [level('c1-1')] }] }
-      : String(url).includes('ratings') ? {} : { levels: [level('a'), level('b')] },
-  ))));
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+    version: 'v',
+    campaign: [level('a'), level('b')],
+    lab: { sets: [{ key: 'k', title: 'T', columns: [], levels: [{ ...level('c1'), name: 'First lab level' }] }] },
+  }))));
   save.markSeen(['basic']);
 });
 
@@ -51,5 +52,5 @@ test('an unknown endless level goes back to the endless tab', async () => {
 
 test('an unknown lab level opens the first lab level', async () => {
   open('/sokoban/lab/nope');
-  await vi.waitFor(() => expect(document.getElementById('level-num')?.textContent).toBe('c1-1'));
+  await vi.waitFor(() => expect(document.getElementById('level-num')?.textContent).toBe('First lab level'));
 });

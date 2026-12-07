@@ -5,11 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "server": "cd server && go run . -dev",
     "build": "vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "test:solver": "node tools/test/solver.test.mjs",
-    "check": "pnpm typecheck && pnpm test && pnpm test:solver && pnpm build"
+    "test:go": "cd server && go vet ./... && go test ./...",
+    "test:levels": "node tools/test/ids.test.mjs && node tools/verify.mjs",
+    "check": "pnpm typecheck && pnpm test && pnpm test:solver && pnpm test:levels && pnpm test:go && pnpm build"
   },
   "dependencies": {
     "@solidjs/router": "^1.0.3",

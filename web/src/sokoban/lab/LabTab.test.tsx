@@ -10,8 +10,8 @@ const lab = {
     levels: [{ id: 'c1-1', model: 'c1', n: 1, name: 'Swap Seats', idea: 'A secret idea', rows: ['###', '#@#', '###'], par: 3, pushes: 1, boxes: 1, score: 1, tier: 1, label: 'Easy', mech: [] }],
   }],
 };
-const stub = (ok: boolean) => vi.stubGlobal('fetch', vi.fn(async (url: string) =>
-  new Response(JSON.stringify(String(url).includes('ratings') ? {} : lab), { status: ok ? 200 : 500, statusText: 'Broken' })));
+const stub = (ok: boolean) => vi.stubGlobal('fetch', vi.fn(async () =>
+  new Response(JSON.stringify({ version: 'v', campaign: [], lab }), { status: ok ? 200 : 500, statusText: 'Broken' })));
 const open = () => render(() => (<Router><Route path="*" component={() => <LabTab filters={createFilters()} />} /></Router>));
 
 test('details only appear on focus of the info button and Escape removes them', async () => {

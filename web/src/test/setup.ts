@@ -1,8 +1,10 @@
 import { afterEach } from 'vitest';
 import { cleanup } from '@solidjs/testing-library';
+import { forgetCatalog } from '../sokoban/state/levels';
 
 afterEach(() => {
   cleanup();
+  forgetCatalog();
   localStorage.clear();
   document.body.className = '';
 });

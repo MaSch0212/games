@@ -6,5 +6,6 @@ export default defineConfig({
   plugins: [solid()],
   build: { outDir: '../dist', emptyOutDir: true },
   worker: { format: 'es' },
+  server: { proxy: { '/api': 'http://localhost:8080' } },
   test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'], restoreMocks: true, setupFiles: ['src/test/setup.ts'] },
 });

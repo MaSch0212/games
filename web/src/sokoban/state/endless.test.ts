@@ -9,8 +9,10 @@ test('a finished generation stores the level under the next number', async () =>
   const e = createEndless(localStorage, () => worker, 1);
   const job = e.generate(e.settings());
   worker.onmessage({ data: { type: 'done', level } });
-  expect(await job.promise).toMatchObject({ id: 'e1', n: 1, rows: ['###'], mech: ['ice'], tier: 2 });
-  expect([e.count(), e.find('e1')?.par, e.page(0, 10).length]).toEqual([1, 5, 1]);
+  const def = (await job.promise)!;
+  expect(def).toMatchObject({ n: 1, rows: ['###'], mech: ['ice'], tier: 2 });
+  expect(def.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  expect([e.count(), e.find(def.id)?.par, e.page(0, 10).length]).toEqual([1, 5, 1]);
   expect(createEndless(localStorage, fake).count()).toBe(1);
 });
 
@@ -67,4 +69,9 @@ test('cancel stops every worker', async () => {
   job.cancel();
   expect(await job.promise).toBeNull();
   expect(workers.map((w) => w.terminate.mock.calls.length > 0)).toEqual([true, true, true]);
+});
+
+test('levels stored under the old numbered ids are still found', () => {
+  localStorage.setItem('games.sokoban.endless.v1', JSON.stringify({ n: 1, levels: [{ id: 'e1', n: 1, rows: ['#'] }] }));
+  expect(createEndless(localStorage, fake, 1).find('e1')?.n).toBe(1);
 });

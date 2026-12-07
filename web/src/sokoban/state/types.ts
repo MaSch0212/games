@@ -20,6 +20,6 @@ export type LabSet = {
   columns: { id: string; label: string }[];
   levels: LabLevel[];
 };
-export type Lab = { sets: LabSet[]; ratings: Record<string, LabRating> };
+export type Lab = { sets: LabSet[] };
 
 export type EndlessSettings = { size: string; difficulty: string; feats: string[] };
