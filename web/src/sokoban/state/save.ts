@@ -1,0 +1,57 @@
+// Saved progress (campaign, endless and lab levels share one record, keyed by level id).
+import { createStore, unwrap } from 'solid-js/store';
+import { starsFor } from '../core/engine.js';
+import type { LevelDef } from './types';
+
+const KEY = 'games.sokoban.v2';
+type Data = { best: Record<string, number>; flawless: Record<string, boolean>; seen: string[] };
+
+export function createSave(storage?: Storage) {
+  const read = (): Data => {
+    try {
+      const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
+      if (s && typeof s === 'object') return { best: s.best || {}, flawless: s.flawless || {}, seen: Array.isArray(s.seen) ? s.seen : [] };
+    } catch { /* ignore */ }
+    return { best: {}, flawless: {}, seen: [] };
+  };
+  const [data, setData] = createStore<Data>(read());
+  const persist = () => {
+    try { (storage ?? localStorage).setItem(KEY, JSON.stringify(unwrap(data))); } catch { /* storage unavailable */ }
+  };
+
+  const isDone = (lv: { id: string }) => data.best[lv.id] != null;
+  const starsOf = (def: { id: string; par: number }): number => (data.best[def.id] == null ? 0 : starsFor(data.best[def.id], def.par));
+
+  return {
+    best: (id: string): number | undefined => data.best[id],
+    flawless: (id: string) => !!data.flawless[id],
+    seen: (feature: string) => data.seen.includes(feature),
+    markSeen(features: string[]) {
+      const fresh = features.filter((f) => !data.seen.includes(f));
+      if (!fresh.length) return;
+      setData('seen', [...data.seen, ...fresh]);
+      persist();
+    },
+    recordWin(def: LevelDef, moves: number, usedUndo: boolean) {
+      const prev = data.best[def.id];
+      const isBest = prev == null || moves < prev;
+      const stars: number = starsFor(moves, def.par);
+      const flawless = !usedUndo && stars === 3;
+      if (isBest) setData('best', def.id, moves);
+      if (flawless) setData('flawless', def.id, true);
+      persist();
+      return { isBest, hadBest: prev != null, stars, flawless };
+    },
+    isDone,
+    starsOf,
+    /** A campaign level is playable once every level before it has been completed. */
+    maxUnlocked(levels: { id: string }[]) {
+      let i = 0;
+      while (i < levels.length - 1 && isDone(levels[i])) i++;
+      return i;
+    },
+  };
+}
+
+export type Save = ReturnType<typeof createSave>;
+export const save = createSave();
