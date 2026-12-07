@@ -15,7 +15,9 @@
       "######"
     ],
     "difficulty": "Easy",
-    "par": 9
+    "par": 9,
+    "rating": 6,
+    "ratingNote": "A tidy 9-move hole lesson with a real (small) insight about which hole opens the way round. The description is accurate."
   },
   {
     "name": "Doorstop",
@@ -33,7 +35,9 @@
       "#######"
     ],
     "difficulty": "Easy",
-    "par": 10
+    "par": 10,
+    "rating": 5,
+    "ratingNote": "A fine door intro that matches the plate-then-door idea. But the description's 'side passage on the left is a trap' does not exist in the layout: there is no left passage."
   },
   {
     "name": "Doorman",
@@ -52,7 +56,9 @@
       "#######"
     ],
     "difficulty": "Medium",
-    "par": 18
+    "par": 18,
+    "rating": 6,
+    "ratingNote": "Compact and honest: one box holds the plate while the other is fed sideways into the doorway and up, as described, with real dead ends to avoid. A good Medium."
   },
   {
     "name": "Toll Road",
@@ -71,7 +77,9 @@
       "#########"
     ],
     "difficulty": "Hard",
-    "par": 18
+    "par": 18,
+    "rating": 7,
+    "ratingNote": "An elegant chain in a tiny 9x5 room: the first box pays the toll, the second stops on the filled hole and goes onto the plate, then you go through the door. It is accurate and every tile has a purpose, but it is quite linear for 'Hard'."
   },
   {
     "name": "Waiting in the Doorway",
@@ -91,7 +99,9 @@
       "#########"
     ],
     "difficulty": "Hard",
-    "par": 39
+    "par": 39,
+    "rating": 7,
+    "ratingNote": "A clever and discoverable rule insight (a box can wait in an open doorway while you fetch a plate box), and the solution follows the description step by step. The left and top-right areas are a little roomier than needed."
   },
   {
     "name": "Back Door",
@@ -112,7 +122,9 @@
       "###########"
     ],
     "difficulty": "Expert",
-    "par": 53
+    "par": 53,
+    "rating": 6,
+    "ratingNote": "Good economy: every box has a job (plate x, plate y, hole, target), and the description matches the solution. But it is busy, very easy to lose (lost .93), the teleporter is only a one-way entrance, and the name duplicates batch-01-b #2."
   },
   {
     "name": "One-Way Gate",
@@ -133,7 +145,9 @@
       "#########"
     ],
     "difficulty": "Expert",
-    "par": 57
+    "par": 57,
+    "rating": 6,
+    "ratingNote": "A clean untangle-then-feed level: plain box into the hole, then B, then A, exactly as described. Good use of the hole as an order constraint, though the left-room shuffle is modest."
   },
   {
     "name": "Two Keys",
@@ -158,6 +172,8 @@
       "############"
     ],
     "difficulty": "Master",
-    "par": 75
+    "par": 75,
+    "rating": 7,
+    "ratingNote": "An ambitious 4-mechanic finale where every element pulls its weight (two x plates, chute hand-off, hole fill, the swap on y), and the solution matches the long description. It is heavy to read, and the 12x10 room has some slack in the lower-left and right halves."
   }
 ]

@@ -14,7 +14,9 @@
       "######"
     ],
     "difficulty": "Easy",
-    "par": 16
+    "par": 16,
+    "rating": 4,
+    "ratingNote": "Colour intro that works but is trivial: each box goes straight to its target in two short sessions and nothing gets in the way. The description oversells it: the boxes stand diagonal to the targets and never need to trade places or move aside."
   },
   {
     "name": "Three Pegs",
@@ -30,7 +32,9 @@
       "#######"
     ],
     "difficulty": "Easy",
-    "par": 32
+    "par": 32,
+    "rating": 4,
+    "ratingNote": "Plain warm-up with little to discover; the solution just lifts the boxes one by one and the 'order' barely matters. Filler-grade."
   },
   {
     "name": "Queue Jumper",
@@ -48,7 +52,9 @@
       "##########"
     ],
     "difficulty": "Medium",
-    "par": 29
+    "par": 29,
+    "rating": 5,
+    "ratingNote": "Clean one-idea level (step A aside, send B to the far end first), and the description matches. But it is a textbook pattern, the 4x3 left room is mostly empty, and it is close to Swap Seats."
   },
   {
     "name": "The Slot",
@@ -66,7 +72,9 @@
       "########"
     ],
     "difficulty": "Hard",
-    "par": 66
+    "par": 66,
+    "rating": 7,
+    "ratingNote": "A good compact level: lifting the home box into the corner and using the slot under the left box to park is a real idea, the solution does exactly that, and it needs thought rather than walking. The description is accurate."
   },
   {
     "name": "Exchange",
@@ -85,7 +93,9 @@
       "#########"
     ],
     "difficulty": "Hard",
-    "par": 62
+    "par": 62,
+    "rating": 5,
+    "ratingNote": "The mirrored rooms look nice, but the 33 pushes are mostly long straight hauls through the doorway, so most of the length is walking and pushing rather than thinking. The description is accurate; the room-swap concept overlaps with Wrong Rooms."
   },
   {
     "name": "Off and On Again",
@@ -104,7 +114,9 @@
       "##########"
     ],
     "difficulty": "Expert",
-    "par": 65
+    "par": 65,
+    "rating": 7,
+    "ratingNote": "Good premise: take the home box off, feed the column up the shaft, put it back last, and the solution follows the description. The top-right room with its own box feels bolted on."
   },
   {
     "name": "Stepping Stone",
@@ -126,7 +138,9 @@
       "##########"
     ],
     "difficulty": "Expert",
-    "par": 81
+    "par": 81,
+    "rating": 6,
+    "ratingNote": "There is real search depth and the parking trick (B on an a target) does happen in the solution. But the 10x10 room with scattered pillars is messy, and the A that climbs goes up the centre-left column, not 'the left side'."
   },
   {
     "name": "Wrong Rooms",
@@ -147,6 +161,8 @@
       "############"
     ],
     "difficulty": "Master",
-    "par": 174
+    "par": 174,
+    "rating": 5,
+    "ratingNote": "The description is accurate (wrong-colour targets are used as parking), but at 174 moves and 53 pushes it plays as a long shuffle rather than one clear idea, the empty right-hand loop is only for walking, and it repeats the Exchange theme."
   }
 ]
