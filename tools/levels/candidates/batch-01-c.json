@@ -1,0 +1,163 @@
+[
+  {
+    "name": "Two Holes",
+    "description": "The right hole is the only way round to the far side of the top box, and the box that could fill it is stuck behind its neighbour. Drop the left box into its hole first, then push the other one right and up into the second hole.",
+    "features": [
+      "hole"
+    ],
+    "size": "6x6",
+    "rows": [
+      "######",
+      "#.$  #",
+      "##O#O#",
+      "# $$ #",
+      "# @  #",
+      "######"
+    ],
+    "difficulty": "Easy",
+    "par": 9
+  },
+  {
+    "name": "Doorstop",
+    "description": "The target box can only be pushed home from the right, and the only way there is the door. Push the other box onto the plate first; the side passage on the left is a trap.",
+    "features": [
+      "door"
+    ],
+    "size": "7x6",
+    "rows": [
+      "#######",
+      "#    @#",
+      "#x$  ##",
+      "####X##",
+      "#. $  #",
+      "#######"
+    ],
+    "difficulty": "Easy",
+    "par": 10
+  },
+  {
+    "name": "Doorman",
+    "description": "One box has to stay on the plate while the other goes through the door. Line them up so the door box can be pushed into the doorway from the side and then up to the target.",
+    "features": [
+      "door"
+    ],
+    "size": "7x7",
+    "rows": [
+      "#######",
+      "##.####",
+      "##X  ##",
+      "#  $ x#",
+      "# $ @ #",
+      "#  ####",
+      "#######"
+    ],
+    "difficulty": "Medium",
+    "par": 18
+  },
+  {
+    "name": "Toll Road",
+    "description": "The ice lane ends in a hole: the first box sliding down it pays the toll. The second box then stops on the filled hole and needs one more push onto the plate, so you can go down through the door behind the last box.",
+    "features": [
+      "ice",
+      "hole",
+      "door"
+    ],
+    "size": "9x5",
+    "rows": [
+      "#########",
+      "#  $~~Ox#",
+      "#@$###X##",
+      "#  #.$ ##",
+      "#########"
+    ],
+    "difficulty": "Hard",
+    "par": 18
+  },
+  {
+    "name": "Waiting in the Doorway",
+    "description": "Standing on the plate yourself lets you push a box into the doorway but not follow it. Fill the gap, park the box in the open doorway, then bring a second box onto the plate before you push the first one home.",
+    "features": [
+      "hole",
+      "door"
+    ],
+    "size": "9x7",
+    "rows": [
+      "#########",
+      "#   #   #",
+      "# $$O x #",
+      "#  $#   #",
+      "#@  ##X##",
+      "######.##",
+      "#########"
+    ],
+    "difficulty": "Hard",
+    "par": 39
+  },
+  {
+    "name": "Back Door",
+    "description": "Door X needs a box on its plate, door Y needs one on plate y in the far room. Teleport in first to move the far room's box out of the lane; then a box from the left takes plate y, the far box drops through Y into the hole, and one more box follows through both doors to the target.",
+    "features": [
+      "tele",
+      "door",
+      "hole"
+    ],
+    "size": "11x7",
+    "rows": [
+      "###########",
+      "#  1 #    #",
+      "#  $ X $y #",
+      "# $x #  1 #",
+      "#@ $ ##Y###",
+      "####   O .#",
+      "###########"
+    ],
+    "difficulty": "Expert",
+    "par": 53
+  },
+  {
+    "name": "One-Way Gate",
+    "description": "Every box has to enter the right room through the single arrow, and the hole in front of target a takes the first one in. Untangle the left room so the plain box goes first, B second (turned down to its target), and A last.",
+    "features": [
+      "arrow",
+      "hole",
+      "color"
+    ],
+    "size": "9x7",
+    "rows": [
+      "#########",
+      "#  ##  ##",
+      "# A > Oa#",
+      "# $ #  ##",
+      "#@ B<  b#",
+      "#   #####",
+      "#########"
+    ],
+    "difficulty": "Expert",
+    "par": 57
+  },
+  {
+    "name": "Two Keys",
+    "description": "Both x plates open door X, one above and one below the one-way chute. B holds the upper plate while the plain box crosses and A rides plate y, then B drops down the chute onto the lower plate to keep X open. Fill the hole, take A off plate y, swap the plain box onto y, and bring A back round through X and down the chute.",
+    "features": [
+      "door",
+      "arrow",
+      "hole",
+      "color"
+    ],
+    "size": "12x10",
+    "rows": [
+      "############",
+      "#    #     #",
+      "# B$ X  A  #",
+      "#@ x #  y  #",
+      "###v####^###",
+      "#    #     #",
+      "# b  Y O  a#",
+      "#  x #  $  #",
+      "#    #     #",
+      "############"
+    ],
+    "difficulty": "Master",
+    "par": 75
+  }
+]
