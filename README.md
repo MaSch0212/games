@@ -61,8 +61,8 @@ curl.exe -H "Authorization: Bearer $env:ADMIN_TOKEN" "https://games.example.com/
 ### Installing and offline play
 
 The app can be put on the home screen (iOS: Share, then "Add to Home Screen") and then plays without a network. It
-keeps the app and all levels on the device, looks for new levels when it starts or comes back to the front, and uses a
-new app version from the next start on.
+keeps the app and all levels on the device, looks for new levels when it starts or comes back to the front, and downloads a
+new app version in the background: the overview then offers "Reload", and otherwise the next start uses it.
 
 **This needs HTTPS.** Browsers run service workers only on HTTPS or `localhost`; over plain `http://nas:8080` the
 game plays but cannot be used offline. Put a reverse proxy with a certificate (or Tailscale) in front of the server.

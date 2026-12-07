@@ -5,6 +5,7 @@ import { For, Match, Switch } from 'solid-js';
 import { Icon } from '../../shared/Icon';
 import { InstallHint } from '../../shared/InstallHint';
 import { usePageClass } from '../../shared/page';
+import { UpdateNotice } from '../../shared/UpdateNotice';
 import { t } from '../i18n';
 import { LabTab } from '../lab/LabTab';
 import { EndlessTab } from './EndlessTab';
@@ -31,6 +32,7 @@ export function HubPage() {
         <span class="head-spacer" aria-hidden="true" />
       </header>
       <p class="alpha-note" role="note"><span class="alpha-tag">Alpha</span> <span>{t('alphaNote')}</span></p>
+      <UpdateNotice />
       <InstallHint />
       <nav class="tabs" role="tablist">
         <For each={TABS}>

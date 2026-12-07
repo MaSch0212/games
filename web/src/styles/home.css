@@ -32,3 +32,5 @@ body.home #error { color: #ff7b7b; }
 @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) { .card { animation: none; } .card, .card .icon { transition: none; } }
 
+/* the notices line up with the heading and the cards */
+body.home .update-notice, body.home .install-hint { margin-left: 0; }
