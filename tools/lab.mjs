@@ -18,7 +18,7 @@ import { parseLevel, step } from '../web/src/sokoban/core/engine.js';
 import { search } from '../web/src/sokoban/core/solver.js';
 import { trace, assignmentBound } from '../web/src/sokoban/core/analyze.js';
 import { classify, WEIGHTS } from '../web/src/sokoban/core/classify.js';
-import { rate, generateLevel } from '../web/src/sokoban/core/endless-gen.js';
+import { rate, generateLevel, STRIP } from '../web/src/sokoban/core/endless-gen.js';
 import { makeRng, proposeGoals } from '../web/src/sokoban/core/generator.js';
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -34,16 +34,6 @@ function loadFile() {
 }
 const pad = (rows) => { const w = Math.max(...rows.map((r) => r.length)); return rows.map((r) => r.padEnd(w, '#')); };
 
-// What the level becomes without one mechanic (to see whether the mechanic matters).
-const STRIP = {
-  ice: (r) => r.replace(/~/g, ' '),
-  arrow: (r) => r.replace(/[\^v<>]/g, ' '),
-  tele: (r) => r.replace(/[123]/g, ' '),
-  door: (r) => r.replace(/[xyzXYZ]/g, ' '),
-  hole: (r) => r.replace(/O/g, ' '),
-  fence: (r) => r.replace(/=/g, ' '),
-  color: (r) => r.replace(/[ABC]/g, '$').replace(/[abc]/g, '.'),
-};
 // The solution as letters: lower case = walk, upper case = push.
 function solutionText(L, path) {
   let out = '', S = L.start;

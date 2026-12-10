@@ -68,6 +68,28 @@ export function fullUse(L) {
   return used;
 }
 
+// What a level becomes without one mechanic (to see whether the mechanic matters). Takes and returns one row.
+export const STRIP = {
+  ice: (r) => r.replace(/~/g, ' '),
+  arrow: (r) => r.replace(/[\^v<>]/g, ' '),
+  tele: (r) => r.replace(/[123]/g, ' '),
+  door: (r) => r.replace(/[xyzXYZ]/g, ' '),
+  hole: (r) => r.replace(/O/g, ' '),
+  fence: (r) => r.replace(/=/g, ' '),
+  color: (r) => r.replace(/[ABC]/g, '$').replace(/[abc]/g, '.'),
+};
+// Mechanics that count as used whenever they are on the map (they work by keeping boxes out): a generated level only
+// keeps them when the level without them has another solution.
+const PROVE = ['fence'];
+export function decorative(r, maxStates) {
+  for (const m of r.feat) {
+    if (!PROVE.includes(m)) continue;
+    const r2 = rate(r.rows.map(STRIP[m]), maxStates);
+    if (r2 && r2.par === r.par && r2.pushes === r.pushes) return true;
+  }
+  return false;
+}
+
 // Verifies and rates one finished level:
 //   { rows, par, pushes, states, boxes, used, feat, measures, score, tier, label }   or null if it cannot be solved
 // worth(rating): optional; called with the rating the level gets if its solution uses every special tile (fullUse),
@@ -120,6 +142,7 @@ export function generateLevel(params, opts = {}) {
       // the requested features, and every special tile on the map, must really be used by the solution
       if (r.feat.some((m) => m !== 'color' && !r.used.includes(m))) continue;
       if (p.feats.some((f) => !r.used.includes(f))) continue;
+      if (decorative(r, sc.maxStates * 2)) continue;
       const exact = isExact(r.tier);
       if (better(r.tier, r.score)) best = { ...r, dist: distance(r.tier), exact };
       if (exact) break;

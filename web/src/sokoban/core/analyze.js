@@ -24,10 +24,10 @@ export function trace(L, path, start = L.start) {
     if (ev.fill) used.add('hole');
     if (ev.door) used.add('door');
     if (ev.teleport) used.add('tele');
-    if (ev.fence) used.add('fence');
     S = r.state;
   }
   if (L.mech.includes('color') && new Set(L.targets.map((t) => t.col)).size > 1) used.add('color');
+  if (L.mech.includes('fence')) used.add('fence'); // a fence works by keeping boxes out, whether or not you cross it
   return { won: isWon(L, S), pushes, used: [...used], boxes, filled: S.fl };
 }
 

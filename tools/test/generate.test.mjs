@@ -6,7 +6,7 @@
 import { parseLevel } from '../../web/src/sokoban/core/engine.js';
 import { Search } from '../../web/src/sokoban/core/fast.js';
 import { makeRng, layout, proposeGoals } from '../../web/src/sokoban/core/generator.js';
-import { configFor, generateLevel, rate, WANT, SIZE_CFG, DEFAULTS, targetTier } from '../../web/src/sokoban/core/endless-gen.js';
+import { configFor, decorative, generateLevel, rate, WANT, SIZE_CFG, DEFAULTS, targetTier } from '../../web/src/sokoban/core/endless-gen.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? Number(process.argv[i + 1]) : def; };
 let bad = 0;
@@ -111,6 +111,7 @@ function refGenerateLevel(params, opts) {
       if (!r || r.par < 3) continue;
       if (r.feat.some((m) => m !== 'color' && !r.used.includes(m))) continue;
       if (p.feats.some((f) => !r.used.includes(f))) continue;
+      if (decorative(r, sc.maxStates * 2)) continue;
       const dist = Math.abs(r.tier - target);
       const exact = p.difficulty === 'mixed' ? r.tier >= target && r.tier <= target + 1 : dist === 0;
       if (!best || dist < best.dist || (dist === best.dist && target >= 3 && r.score > best.score)) best = { ...r, dist, exact };

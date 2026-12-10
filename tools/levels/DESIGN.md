@@ -14,8 +14,11 @@ puts them into `server/internal/catalog/data/levels.json` in file order, followe
 | `05-teleporters.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | teleporters (+ earlier ones) |
 | `06-holes.json` | 12 | 4 Easy, 5 Medium, 3 Hard | holes (+ earlier ones) |
 | `07-doors.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | doors (+ earlier ones) |
-| `08-finale-a.json` | 8 | 1 Medium, 5 Hard, 2 Expert | everything, at least two mechanics per level |
-| `09-finale-b.json` | 6 | 4 Expert, 2 Master | everything, at least two mechanics per level |
+| `08-fences.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | fences (+ earlier ones) |
+| `11-finale-a.json` | 8 | 1 Medium, 5 Hard, 2 Expert | everything up to doors, at least two mechanics per level |
+| `12-finale-b.json` | 6 | 4 Expert, 2 Master | everything up to doors, at least two mechanics per level |
+
+The finale was built before fences, sticky targets and lasers existed; the chapters for those come right before it.
 
 ## File format
 
@@ -43,6 +46,8 @@ A JSON array. One entry per level, in play order:
   holes needs spare boxes.
 - Plates `x y z` and doors `X Y Z`: a door is open while a box or the player stands on a plate of the same letter.
   This is decided before each move, so the player can step from a plate into the door next to it.
+- Fences `=`: the player walks over them like floor, a box can never enter one. A fence always counts as used; `check`
+  reports it as decorative when the level without it (fences turned into floor) has the same solution length.
 
 ## Checking
 
