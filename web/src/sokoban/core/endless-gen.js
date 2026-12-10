@@ -46,7 +46,7 @@ export function configFor(rng, { size, feats }, target = 3) {
     mech = feats.filter((f) => f !== 'color');
     colors = feats.includes('color') ? randInt(rng, 2, Math.min(3, Math.max(2, boxes))) : 0;
   } else {
-    const pool = ['ice', 'ice', 'arrow', 'arrow', 'hole', 'hole', 'door', 'door', 'door', 'tele'];
+    const pool = ['ice', 'ice', 'arrow', 'arrow', 'hole', 'hole', 'door', 'door', 'door', 'tele', 'fence', 'fence', 'sticky', 'laser', 'laser'];
     mech = [];
     const n = pick(rng, [0, 0, 1, 1, 1, 2, 2, 3]);
     for (let tries = 0; tries < 20 && mech.length < n; tries++) { const m = pick(rng, pool); if (!mech.includes(m)) mech.push(m); }

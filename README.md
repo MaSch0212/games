@@ -80,7 +80,7 @@ The icons in `web/public/` are drawn by `node tools/make-icons.mjs`.
 
 Clicking Sokoban opens the overview (`/sokoban`) with two tabs (and a temporary AI lab tab):
 
-- **Levels**: the next level to play on top, below it all levels as one grid in play order. A level unlocks when every level before it is completed. Each level shows its difficulty (Easy to Master) when you play it.
+- **Levels**: the next level to play on top, below it all levels as one grid in play order. A level can be played once the level before it is completed (or when it was completed itself), so levels added in the middle of the campaign never lock levels a player already reached. Each level shows its difficulty (Easy to Master) when you play it.
 - **Endless**: randomly generated levels in your browser (a web worker, `endless-worker.js`), newest first, loaded lazily so the list can grow long, with all generated levels kept for replaying. "New level" prefers hard to master levels with the occasional easy or medium one. "Customize" sets size, difficulty and required features. Levels are stored in `localStorage` (the newest 1500 are kept); each one is solvable by construction and verified before you get it.
 
 The game itself is `/sokoban/level/<number>`, `/sokoban/endless/<id>` or `/sokoban/lab/<id>`.
@@ -95,6 +95,9 @@ Besides pushing boxes onto targets, levels can use special tiles:
 | One-way arrows | Can only be entered and left in the arrow's direction |
 | Plates and doors | A door is open while a box or you stand on the plate of the same colour |
 | Teleporters | Ending a move on one sends you to its twin |
+| Fences | You can cross them, boxes cannot |
+| Sticky targets | A box pushed onto one is glued there for good |
+| Lasers | You cannot step into a beam; boxes block it |
 
 Stuck detection: after every move the game checks whether the level can still be solved (a short search right away, which settles most positions, otherwise a longer one in a web worker, `workers/stuck-worker.js`) and warns with an "Undo to safe point" button. It only warns when the search has proven there is no solution. A plain web worker needs no HTTPS.
 
@@ -104,7 +107,7 @@ Every level shows a difficulty (Easy to Master) computed by the classifier.
 
 ### Campaign
 
-The first 98 levels are designed by hand, chapter by chapter: Basics, Colours, Ice, Arrows, Teleporters, Holes, Doors (each starts with a few easy levels that teach the new tile and ends on Hard to Expert) and a Finale that combines everything up to Master. They live in `tools/levels/`, one JSON file per chapter; `tools/levels/DESIGN.md` describes the format and what a good level looks like. A new feature is only introduced once its predecessor's chapter (10 to 14 levels) is done. After them come 102 generated levels, Hard to Master in mixed order.
+The first 134 levels are designed by hand, chapter by chapter: Basics, Colours, Ice, Arrows, Teleporters, Holes, Doors, Fences, Sticky targets, Lasers (each starts with a few easy levels that teach the new tile and ends on Hard to Expert) and a Finale that combines the tiles up to doors, up to Master. They live in `tools/levels/`, one JSON file per chapter; `tools/levels/DESIGN.md` describes the format and what a good level looks like. A new feature is only introduced once its predecessor's chapter (10 to 14 levels) is done. After them come 102 generated levels, Hard to Master in mixed order.
 
 ### Level pipeline
 

@@ -1,6 +1,6 @@
 # Hand-built campaign levels
 
-The first 98 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
+The first 134 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
 puts them into `server/internal/catalog/data/levels.json` in file order, followed by generated levels.
 
 ## Files
@@ -16,6 +16,7 @@ puts them into `server/internal/catalog/data/levels.json` in file order, followe
 | `07-doors.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | doors (+ earlier ones) |
 | `08-fences.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | fences (+ earlier ones) |
 | `09-sticky.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | sticky targets (+ earlier ones) |
+| `10-lasers.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | lasers (+ earlier ones) |
 | `11-finale-a.json` | 8 | 1 Medium, 5 Hard, 2 Expert | everything up to doors, at least two mechanics per level |
 | `12-finale-b.json` | 6 | 4 Expert, 2 Master | everything up to doors, at least two mechanics per level |
 
@@ -52,6 +53,11 @@ A JSON array. One entry per level, in play order:
 - Sticky targets `_`: plain targets; a box that ends a push on one can never be pushed again (a coloured box glued there
   loses the level). There is no character for a box that starts on one. They matter when the best solution without
   them pushes a box over a target or parks it on one, so most sticky levels are about the order of filling.
+- Lasers `U D L R`: an emitter is a wall that fires a beam up, down, left or right. The beam runs until a wall, a door
+  or a box. The player can never stand in a beam: not by walking or sliding into it, not after a push (a box pushed
+  sideways out of the beam you stand behind is a push you cannot make), not by teleporting onto a lit pad. Boxes may
+  stand in beams. A level where the player starts in a beam is invalid. In `check` the level without lasers has walls
+  in place of the emitters.
 
 ## Checking
 

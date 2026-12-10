@@ -84,7 +84,7 @@ function check(name, rows, start) {
 let areas = 0;
 function checkAreas(name, rows) {
   const L = parseLevel(rows);
-  if (L.start.p < 0) return;
+  if (L.start.p < 0 || L.errors.some((e) => e.includes('laser'))) return;
   const S = new Search(L, L.start, { noGoal: true });
   if (!S.canon) return;
   S.explore({ maxStates: 2000 });

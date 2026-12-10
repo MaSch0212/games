@@ -1,6 +1,13 @@
 # Sokoban: ideas for new features
 
-Collected on 2026-12-06. Nothing here is implemented or decided; it is a list to pick from.
+Collected on 2026-12-06. A list to pick from.
+
+**Implemented (2026-12-10):** fences, sticky targets (plain targets only) and laser beams, each with a campaign chapter
+after Doors. They are marked below. Why the others waited: paint tiles change box colours, which the search core
+groups its box slots by; crumbling floor, latching switches, keys and limited pulls add state that depends on where
+the player has been, which breaks merging positions by the player's area; the exit tile changes the win check and with
+it the move-optimal search and the solution rebuild; conveyors and deflectors are new kinds of sliding with loops to
+rule out. Inverted doors, AND doors and box teleporters are cheap and the natural next candidates.
 
 The ideas are grouped by what they cost the level pipeline. The game state is `{p, bp, bc, fl}` (player, box
 positions, box colours, filled holes; see `games/sokoban/engine.js`), and the solver, the classifier, the generator and
@@ -18,9 +25,9 @@ These leave the state key unchanged, so the solver's state space barely grows.
   fixed direction" and sits naturally beside arrows, which restrict where conveyors transport.
 - **Deflectors**: a diagonal bumper that turns a sliding box or player 90°. It only matters on ice, but it turns ice
   from straight shots into routing puzzles.
-- **Fences (player-only tiles)**: the player can cross, boxes cannot. This is the cheapest way to build "the box has to
+- **Fences (player-only tiles)** (implemented, `=`): the player can cross, boxes cannot. This is the cheapest way to build "the box has to
   go the long way round" puzzles.
-- **Sticky targets**: a box pushed onto one locks in place. It punishes filling targets in the wrong order and actually
+- **Sticky targets** (implemented for plain targets, `_`): a box pushed onto one locks in place. It punishes filling targets in the wrong order and actually
   shrinks the search space.
 - **Box teleporters**: a teleporter pair that moves boxes instead of the player.
 
@@ -29,7 +36,7 @@ These leave the state key unchanged, so the solver's state space barely grows.
 - **Inverted doors**: closed while the plate is pressed. A box that starts on the plate has to be moved off, which
   pairs well with the "who stays behind" puzzles.
 - **AND doors**: open only when all plates of that letter are held, where today any one plate is enough.
-- **Laser beams**: an emitter fires along a row or column; the beam blocks the player, and boxes block the beam. It is
+- **Laser beams** (implemented, emitters `U D L R`; doors stop beams too): an emitter fires along a row or column; the beam blocks the player, and boxes block the beam. It is
   the opposite of a plate: you park a box to make a path safe.
 
 ## Small new state
