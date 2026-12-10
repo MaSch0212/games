@@ -34,7 +34,20 @@ test('a win keeps the best result and awards flawless only without undo', () => 
 test('levels unlock one after another', () => {
   const s = createSave(localStorage);
   const levels = [{ id: 'a', par: 3 }, { id: 'b', par: 3 }, { id: 'c', par: 3 }] as LevelDef[];
-  expect(s.maxUnlocked(levels)).toBe(0);
+  expect(s.nextUp(levels)).toBe(0);
+  expect(levels.map((_, i) => s.isPlayable(levels, i))).toEqual([true, false, false]);
   s.recordWin(levels[0], 3, false);
-  expect(s.maxUnlocked(levels)).toBe(1);
+  expect(s.nextUp(levels)).toBe(1);
+  expect(levels.map((_, i) => s.isPlayable(levels, i))).toEqual([true, true, false]);
+});
+
+test('levels inserted before completed ones do not lock them', () => {
+  const s = createSave(localStorage);
+  const old = [{ id: 'p1', par: 3 }, { id: 'p2', par: 3 }, { id: 'p3', par: 3 }, { id: 'p4', par: 3 }] as LevelDef[];
+  for (const l of old.slice(0, 3)) s.recordWin(l, 3, false);
+  // two new levels arrive between p1 and p2
+  const levels = [old[0], { id: 'n1', par: 3 }, { id: 'n2', par: 3 }, old[1], old[2], old[3]] as LevelDef[];
+  expect(levels.map((_, i) => s.isPlayable(levels, i))).toEqual([true, true, false, true, true, true]);
+  expect(s.nextUp(levels)).toBe(1);
+  expect(s.isPlayable(levels, 99)).toBe(false);
 });

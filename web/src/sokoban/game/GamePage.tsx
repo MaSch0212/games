@@ -29,8 +29,7 @@ export function GamePage() {
     }
     const list = await loadCampaign();
     const wanted = Number(params.n);
-    const max = save.maxUnlocked(list);
-    const index = Number.isInteger(wanted) && wanted >= 1 ? Math.min(max, wanted - 1) : max;
+    const index = Number.isInteger(wanted) && save.isPlayable(list, wanted - 1) ? wanted - 1 : save.nextUp(list);
     if (String(index + 1) !== params.n) return redirect(`/sokoban/level/${index + 1}`);
     return { mode: 'campaign', def: list[index], list, index };
   });

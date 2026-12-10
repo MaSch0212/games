@@ -44,11 +44,17 @@ export function createSave(storage?: Storage) {
     },
     isDone,
     starsOf,
-    /** A campaign level is playable once every level before it has been completed. */
-    maxUnlocked(levels: { id: string }[]) {
-      let i = 0;
-      while (i < levels.length - 1 && isDone(levels[i])) i++;
-      return i;
+    /**
+     * A campaign level is playable when it is the first one, when the level before it is completed, or when it was
+     * completed itself. Levels added in the middle of the campaign therefore never lock levels a player already reached.
+     */
+    isPlayable(levels: { id: string }[], i: number) {
+      return i === 0 || (i > 0 && i < levels.length && (isDone(levels[i - 1]) || isDone(levels[i])));
+    },
+    /** The level to play next: the first playable one that is not completed (the last one when all are). */
+    nextUp(levels: { id: string }[]) {
+      for (let i = 0; i < levels.length; i++) if (!isDone(levels[i]) && (i === 0 || isDone(levels[i - 1]))) return i;
+      return Math.max(0, levels.length - 1);
     },
   };
 }

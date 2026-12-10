@@ -11,12 +11,12 @@ import { LevelTile } from './LevelTile';
 export function LevelsTab(props: { filters: LevelFilters }) {
   const [levels] = createResource(catalogVersion, loadCampaign);
   const list = () => (levels.error ? [] : levels() ?? []);
-  const unlocked = createMemo(() => save.maxUnlocked(list()));
+  const next = createMemo(() => save.nextUp(list()));
   const done = createMemo(() => list().filter((l) => save.isDone(l)).length);
   // locked levels have nothing to filter on
   const shown = createMemo(() => list()
     .map((level, i) => ({ level, i }))
-    .filter(({ level, i }) => !props.filters.active() || (i <= unlocked() && props.filters.passes(level))));
+    .filter(({ level, i }) => !props.filters.active() || (save.isPlayable(list(), i) && props.filters.passes(level))));
   const progress = () => t('progress', { done: done(), total: list().length });
   return (
     <>
@@ -29,12 +29,12 @@ export function LevelsTab(props: { filters: LevelFilters }) {
             </a>
           }
         >
-          <A class="continue" href={`/sokoban/level/${unlocked() + 1}`} data-tier={list()[unlocked()].tier}>
+          <A class="continue" href={`/sokoban/level/${next() + 1}`} data-tier={list()[next()].tier}>
             <div class="c-main">
               <div class="c-kicker">{t('nextUp')}</div>
-              <div class="c-title">{t('levelNo', { n: unlocked() + 1 })}</div>
+              <div class="c-title">{t('levelNo', { n: next() + 1 })}</div>
               <div class="c-meta">
-                <span class="chip" data-tier={list()[unlocked()].tier}>{tr('label.', list()[unlocked()].label)} <span class="pips"><Pips tier={list()[unlocked()].tier} /></span></span>
+                <span class="chip" data-tier={list()[next()].tier}>{tr('label.', list()[next()].label)} <span class="pips"><Pips tier={list()[next()].tier} /></span></span>
                 <span class="muted">{progress()}</span>
               </div>
             </div>
@@ -45,7 +45,7 @@ export function LevelsTab(props: { filters: LevelFilters }) {
       <div id="level-list" class="level-grid">
         <Show when={!levels.error} fallback={t('loadError', { msg: (levels.error as Error).message })}>
           <For each={shown()}>
-            {({ level, i }) => <LevelTile level={level} number={i + 1} href={`/sokoban/level/${i + 1}`} locked={i > unlocked()} current={i === unlocked()} />}
+            {({ level, i }) => <LevelTile level={level} number={i + 1} href={`/sokoban/level/${i + 1}`} locked={!save.isPlayable(list(), i)} current={i === next()} />}
           </For>
         </Show>
       </div>

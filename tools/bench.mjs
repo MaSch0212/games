@@ -1,7 +1,8 @@
 // Benchmark for the Sokoban core (fast.js and what is built on it): solving, classifying, stuck checks and generating,
 // on a fixed workload, so two versions of the code can be compared. Prints the time per section (median, min and max
 // over the runs) and a fingerprint of every result: a speed-up must leave the fingerprint unchanged.
-//   node tools/bench.mjs [--runs 3] [--only solve,classify,stuck,generate] [--quick]
+//   node tools/bench.mjs [--runs 3] [--only solve,classify,stuck,generate] [--quick] [--levels other-levels.json]
+//   (--levels: a copy of an older levels.json, to time two versions of the code on the same levels)
 //   solve     solve() for par on every shipped level (what build-levels and verify do), hardest ones listed separately
 //   classify  measure() on every shipped level (the push graph and its analysis)
 //   stuck     "can this still be solved?" searches that run dry: dead positions next to the solutions of the hard levels
@@ -22,10 +23,16 @@ const quick = argv.includes('--quick');
 const runs = Number(arg('runs', quick ? 1 : 3));
 const only = arg('only', 'solve,classify,stuck,propose,generate').split(',');
 
-const { levels } = JSON.parse(readFileSync(new URL('../server/internal/catalog/data/levels.json', import.meta.url), 'utf8'));
+const { levels } = JSON.parse(readFileSync(arg('levels') ?? new URL('../server/internal/catalog/data/levels.json', import.meta.url), 'utf8'));
 const shipped = levels.map((l) => ({ id: l.id, L: parseLevel(l.rows) }));
-// the slowest shipped levels to solve and measure (large Master/Expert levels with doors, holes, colours)
-const HARD = ['102', '124', '97', '93', '162', '129', '178', '120', '135', '116'].map(Number).map((i) => shipped[i]);
+// the slowest shipped levels to solve and measure (large Master/Expert levels with doors, holes, colours), by id so
+// that levels added to the campaign do not change the workload
+const HARD = [
+  '602a9200-2267-4700-9f1b-e323c8225f8c', 'e83ed644-dc53-4884-b7bf-54e233b1fa21', '120d96b2-9f42-4b7c-9cfc-ebf2f9ad36d0',
+  'aa5705cc-c7d6-4879-8133-7fe032382cc5', '16a0c997-d467-4b6e-bf6d-b01bc9dfbaae', '49dbc9d7-cf02-4b47-9164-419a71614bff',
+  '766c0d1c-f02c-4148-9931-15cb76c49972', '87ee159a-141a-4f60-af69-5198b8f69fcf', '816545ae-7ad8-4895-83dd-45295e4ac08d',
+  '91a4a68c-72b2-4516-84ef-2d3bddccfa3a',
+].map((id) => shipped.find((l) => l.id === id));
 
 // Dead positions: the children of positions along the solution of a hard level that lose it, but take a real search to
 // prove so (more than the 2500 positions the game tries on the main thread). Derived once, outside the timing.
