@@ -126,6 +126,33 @@ export function drawSticky(px, py, t) {
   }
 }
 
+// A laser emitter (on a wall cell) firing in direction dir (engine direction index).
+export function drawEmitter(px, py, t, dir) {
+  ctx.save();
+  ctx.translate(px + t / 2, py + t / 2);
+  ctx.rotate([-Math.PI / 2, Math.PI / 2, Math.PI, 0][dir]);
+  ctx.fillStyle = '#1b1f2c';
+  ctx.beginPath(); ctx.roundRect(-t * 0.34, -t * 0.3, t * 0.6, t * 0.6, t * 0.1); ctx.fill();
+  ctx.fillStyle = '#ff4d5e';
+  ctx.shadowColor = '#ff4d5e'; ctx.shadowBlur = t * 0.3;
+  ctx.beginPath(); ctx.arc(t * 0.26, 0, t * 0.13, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+// A beam crossing a cell, horizontal or vertical; `from` and `to` (0-1) cut it short at the emitter or a box.
+export function drawBeam(px, py, t, vertical, from = 0, to = 1) {
+  ctx.save();
+  ctx.lineCap = 'butt';
+  for (const [w, col] of [[t * 0.26, 'rgba(255, 77, 94, 0.18)'], [t * 0.1, 'rgba(255, 77, 94, 0.55)'], [t * 0.04, '#ffd0d5']]) {
+    ctx.strokeStyle = col; ctx.lineWidth = w;
+    ctx.beginPath();
+    if (vertical) { ctx.moveTo(px + t / 2, py + t * from); ctx.lineTo(px + t / 2, py + t * to); }
+    else { ctx.moveTo(px + t * from, py + t / 2); ctx.lineTo(px + t * to, py + t / 2); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function drawTarget(px, py, t, col) {
   const cx = px + t / 2, cy = py + t / 2;
   if (col === 0) {
@@ -235,6 +262,16 @@ export const FEATURES = {
     text: 'f.sticky.text',
     cols: 5, rows: 1,
     draw: (t) => { floorGrid(5, 1, t); drawSticky(t * 3, 0, t); drawTarget(t * 3, 0, t, 0); drawBox(t * 2, 0, t, 0, false); drawPlayer(t * 1.5, t / 2, t); },
+  },
+  laser: {
+    title: 'f.laser.title',
+    text: 'f.laser.text',
+    cols: 5, rows: 1,
+    draw: (t) => {
+      floorGrid(5, 1, t); drawWall(0, 0, t); drawEmitter(0, 0, t, 3);
+      drawBeam(t, 0, t, false); drawBeam(t * 2, 0, t, false, 0, 0.5);
+      drawBox(t * 2, 0, t, 0, false); drawPlayer(t * 3.5, t / 2, t);
+    },
   },
   door: {
     title: 'f.door.title',

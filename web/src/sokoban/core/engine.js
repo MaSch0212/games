@@ -11,6 +11,7 @@
 //   1 2 3    teleporter (each digit appears exactly twice)
 //   =        fence: the player can cross it, boxes cannot
 //   _        sticky target (plain): a box pushed onto it is stuck there for good
+//   U D L R  laser emitter (a wall) firing up / down / left / right
 //
 // Rules
 //   - A box only counts on a target of its own colour. Extra boxes may exist (they fill holes).
@@ -21,6 +22,9 @@
 //   - Teleporter: the player ending a move on one is moved to its twin (unless a box sits on the twin).
 //   - Fence: the player walks over it like floor; a box can never enter it.
 //   - Sticky target: a plain target; a box that ends a push on it can never be pushed again.
+//   - Laser: an emitter is a wall that fires a beam in its direction. The beam runs until a wall, a door or a box stops
+//     it. The player can never stand in a beam: not walking or sliding into it, not after a push, not by teleporting.
+//     Beams are evaluated with the boxes where they are at that moment (for a push: after the box has moved).
 
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_LIST = ['up', 'down', 'left', 'right'];
@@ -31,6 +35,7 @@ const BOX_CH = { $: 0, A: 1, B: 2, C: 3 };
 const TARGET_CH = { '.': 0, a: 1, b: 2, c: 3 };
 const PLATE_CH = { x: 0, y: 1, z: 2 };
 const DOOR_CH = { X: 0, Y: 1, Z: 2 };
+const EMIT_CH = { U: 0, D: 1, L: 2, R: 3 };
 
 export function parseLevel(rows) {
   const h = rows.length;
@@ -45,6 +50,9 @@ export function parseLevel(rows) {
     targets: [],
     plates: [[], [], []],
     twin: new Int16Array(n).fill(-1),
+    beams: [],                       // laser beams: the cells each one crosses when nothing stands in its way, emitter first
+    beamCell: new Uint8Array(n),     // 1 = some beam can cross this cell
+    emit: new Int8Array(n).fill(-1), // direction of the laser emitter on a cell
     start: { p: -1, bp: [], bc: [], fl: [] },
     errors: [],
     mech: [],
@@ -56,6 +64,7 @@ export function parseLevel(rows) {
       const c = x < rows[y].length ? rows[y][x] : '#';
       const i = y * w + x;
       if (c === '#') continue;
+      if (c in EMIT_CH) { L.emit[i] = EMIT_CH[c]; has.add('laser'); continue; } // an emitter is a wall
       L.kind[i] = K.FLOOR;
       if (c === ' ') continue;
       if (c === '@' || c === '+') L.start.p = i;
@@ -79,7 +88,18 @@ export function parseLevel(rows) {
     if (cells.length !== 2) L.errors.push(`teleporter ${id} needs exactly 2 tiles`);
     else { L.twin[cells[0]] = cells[1]; L.twin[cells[1]] = cells[0]; }
   }
+  for (let i = 0; i < n; i++) {
+    if (L.emit[i] < 0) continue;
+    const [dx, dy] = DIRS[DIR_LIST[L.emit[i]]], cells = [];
+    for (let x = (i % w) + dx, y = ((i / w) | 0) + dy; x >= 0 && y >= 0 && x < w && y < h; x += dx, y += dy) {
+      const c = y * w + x;
+      if (L.kind[c] === K.WALL || L.kind[c] === K.DOOR) break;
+      cells.push(c); L.beamCell[c] = 1;
+    }
+    L.beams.push(cells);
+  }
   if (L.start.p < 0) L.errors.push('no player');
+  else if (litCells(L, L.start.bp)?.[L.start.p]) L.errors.push('the player starts in a laser beam');
   if (!L.targets.length) L.errors.push('no targets');
   for (let col = 0; col < 4; col++) {
     const t = L.targets.filter((q) => q.col === col).length;
@@ -88,6 +108,14 @@ export function parseLevel(rows) {
   }
   L.mech = [...has];
   return L;
+}
+
+// The cells lit by laser beams while the boxes stand on bp (null when the level has no lasers).
+export function litCells(L, bp) {
+  if (!L.beams.length) return null;
+  const lit = new Uint8Array(L.n);
+  for (const cells of L.beams) for (const c of cells) { if (bp.includes(c)) break; lit[c] = 1; }
+  return lit;
 }
 
 export function pressedPlates(L, S) {
@@ -120,11 +148,13 @@ export function step(L, S, di) {
   const n = ny * w + nx;
   const pr = pressedPlates(L, S);
   if (!canEnter(L, S, pr, n, di, false)) return null;
+  let lit = litCells(L, S.bp);
 
   let bp = S.bp, bc = S.bc, fl = S.fl;
-  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, teleport: false, fence: false, sticky: false };
+  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, teleport: false, fence: false, sticky: false, laser: false };
 
   const bi = bp.indexOf(n);
+  if (bi < 0 && lit?.[n]) return null;
   if (bi >= 0) {
     if (L.sticky[n]) return null; // stuck on a sticky target
     let cx = nx, cy = ny, cur = n, consumed = false;
@@ -151,19 +181,22 @@ export function step(L, S, di) {
     if (kind[cur] === K.DOOR || kind[n] === K.DOOR) ev.door = true;
     if (kind[cur] === K.ARROW) ev.arrow = true;
     if (!consumed && L.sticky[cur]) ev.sticky = true;
+    if (lit) { lit = litCells(L, bp); if (lit[n]) return null; } // the player must not end up in a beam
   }
 
   let pos = n;
   if (kind[n] === K.ARROW) ev.arrow = true;
   if (kind[n] === K.DOOR) ev.door = true;
   if (kind[n] === K.FENCE) ev.fence = true;
+  if (L.beamCell[n]) ev.laser = true;
   if (kind[n] === K.ICE) {
     for (;;) {
       const cx = (pos % w) + dx, cy = ((pos / w) | 0) + dy;
       if (cx < 0 || cy < 0 || cx >= w || cy >= h) break;
       const c = cy * w + cx;
-      if (!canEnter(L, S, pr, c, di, false) || bp.includes(c)) break;
+      if (!canEnter(L, S, pr, c, di, false) || bp.includes(c) || lit?.[c]) break;
       pos = c; ev.slide = true;
+      if (L.beamCell[c]) ev.laser = true;
       if (kind[c] === K.DOOR) ev.door = true;
       if (kind[c] === K.FENCE) ev.fence = true;
       if (kind[c] !== K.ICE) break;
@@ -172,7 +205,7 @@ export function step(L, S, di) {
   ev.walkEnd = pos;
   if (kind[pos] === K.TELE) {
     const t = L.twin[pos];
-    if (t >= 0 && !bp.includes(t)) { pos = t; ev.teleport = true; }
+    if (t >= 0 && !bp.includes(t) && !lit?.[t]) { pos = t; ev.teleport = true; if (L.beamCell[t]) ev.laser = true; }
   }
   ev.to = pos;
   return { state: { p: pos, bp, bc, fl }, ev };

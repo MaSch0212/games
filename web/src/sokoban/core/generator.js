@@ -156,6 +156,23 @@ export function layout(rng, cfg) {
         const [x, y] = gaps.length && rng() < 0.55 ? gaps.pop() : narrow.length ? narrow.pop() : free()[0] ?? [0, 0];
         if (x && (g[y][x] === ' ' || g[y][x] === '#')) g[y][x] = '=';
       }
+    } else if (m === 'laser') {
+      // an emitter in a wall, firing into the room across at least two cells
+      const cands = [];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (g[y][x] !== '#') continue;
+        NEIGH.forEach(([dx, dy], di) => {
+          let len = 0;
+          for (let cx = x + dx, cy = y + dy; at(cx, cy) !== '#' && at(cx, cy) !== 'X' && !'UDLR'.includes(at(cx, cy)); cx += dx, cy += dy) len++;
+          if (len >= 2) cands.push([x, y, di, len]);
+        });
+      }
+      if (!cands.length) return null;
+      shuffle(rng, cands);
+      for (let i = 0, count = randInt(rng, 1, 2); i < count && i < cands.length; i++) {
+        const [x, y, di] = cands[i];
+        if (g[y][x] === '#') g[y][x] = 'UDLR'[di];
+      }
     } else if (m === 'tele') {
       const s = free();
       if (s.length < 2) return null;
@@ -172,7 +189,15 @@ export function layout(rng, cfg) {
     const [x, y] = spots[i];
     g[y][x] = '$ABC'[cfg.colors ? randInt(rng, 1, cfg.colors) : 0];
   }
-  const rest = free();
+  // the player never starts in a laser beam
+  const lit = new Set();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const di = 'UDLR'.indexOf(g[y][x]);
+    if (di < 0) continue;
+    const [dx, dy] = NEIGH[di];
+    for (let cx = x + dx, cy = y + dy; at(cx, cy) !== '#' && at(cx, cy) !== 'X' && !'UDLR'.includes(at(cx, cy)) && !'$ABC'.includes(at(cx, cy)); cx += dx, cy += dy) lit.add(cy * w + cx);
+  }
+  const rest = free().filter(([x, y]) => !lit.has(y * w + x));
   if (rest.length < boxes + 2) return null; // room for the targets and to move
   const [px, py] = rest[0];
   g[py][px] = '@';

@@ -1,6 +1,6 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
-import { K, pressedPlates } from '../core/engine.js';
-import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawTarget, drawBox, drawPlayer } from './paint.js';
+import { K, pressedPlates, DIRS, DIR_LIST } from '../core/engine.js';
+import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -127,7 +127,7 @@ function draw() {
       const k = y * L.w + x;
       const px = x * t, py = y * t;
       const kind = L.kind[k];
-      if (kind === K.WALL) { drawWall(px, py, t); continue; }
+      if (kind === K.WALL) { drawWall(px, py, t); if (L.emit[k] >= 0) drawEmitter(px, py, t, L.emit[k]); continue; }
       if (!inside.has(k)) continue;
       if (kind === K.ICE) drawIce(px, py, t, x + y);
       else {
@@ -143,6 +143,22 @@ function draw() {
       else if (kind === K.FENCE) drawFence(px, py, t);
       if (L.sticky[k]) drawSticky(px, py, t);
       if (L.target[k]) drawTarget(px, py, t, L.target[k] - 1);
+    }
+  }
+
+  // laser beams: from the emitter to the first box (drawn for the current position)
+  if (L.beams.length) {
+    for (let k = 0; k < L.n; k++) if (L.emit[k] >= 0) {
+      const [dx, dy] = DIRS[DIR_LIST[L.emit[k]]];
+      for (let x = (k % L.w) + dx, y = ((k / L.w) | 0) + dy; x >= 0 && y >= 0 && x < L.w && y < L.h; x += dx, y += dy) {
+        const c = y * L.w + x;
+        if (L.kind[c] === K.WALL || L.kind[c] === K.DOOR) break;
+        const blocked = S.bp.includes(c);
+        // a box stops the beam at its near edge
+        const half = blocked ? (dx + dy > 0 ? [0, 0.12] : [0.88, 1]) : [0, 1];
+        drawBeam(x * t, y * t, t, dx === 0, half[0], half[1]);
+        if (blocked) break;
+      }
     }
   }
 

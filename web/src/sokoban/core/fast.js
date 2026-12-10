@@ -82,10 +82,21 @@ export function compile(L) {
     L.targets.forEach((t, ti) => { if (t.col === col) for (let i = 0; i < n; i++) if (tdist[ti][i] !== INF) r[i] = 1; });
     return r;
   });
-  // plain cells: floor, plate or fence (no box ever stands on a fence), nothing decides about entering them and nothing happens there (walk() steps onto them
+  // laser beams as flat lists: beamCells[beamStart[b] .. beamStart[b + 1]) are the cells of beam b, emitter first;
+  // cover[coverStart[c] .. coverStart[c + 1]) holds for every beam crossing cell c the pair (start of the beam, c's index)
+  const beamStart = [0], beamCells = [];
+  for (const cells of L.beams) { beamCells.push(...cells); beamStart.push(beamCells.length); }
+  const coverStart = new Int32Array(n + 1), coverList = [];
+  for (let c = 0; c < n; c++) {
+    coverStart[c] = coverList.length;
+    if (!L.beamCell[c]) continue;
+    for (let b = 0; b < L.beams.length; b++) for (let k = beamStart[b]; k < beamStart[b + 1]; k++) if (beamCells[k] === c) coverList.push(beamStart[b], k);
+  }
+  coverStart[n] = coverList.length;
+  // plain cells: floor, plate or fence (no box ever stands on a fence) outside all beams, nothing decides about entering them and nothing happens there (walk() steps onto them
   // directly, everything else goes through move())
   const plain = new Uint8Array(n);
-  for (let i = 0; i < n; i++) plain[i] = kind[i] === K.FLOOR || kind[i] === PLATE || kind[i] === FENCE ? 1 : 0;
+  for (let i = 0; i < n; i++) plain[i] = (kind[i] === K.FLOOR || kind[i] === PLATE || kind[i] === FENCE) && !L.beamCell[i] ? 1 : 0;
   // the neighbours of each cell that are not walls, in direction order: adj[adjStart[i] .. adjStart[i + 1]), as cell * 4 + direction
   const adjStart = new Int32Array(n + 1), adjList = [];
   for (let i = 0; i < n; i++) {
@@ -103,6 +114,8 @@ export function compile(L) {
     L, n, w, h, rowOpen, nb, holes, holeIndex, has, tdist, hdist, reach, plain, adjStart, adj: Int32Array.from(adjList),
     tpos: Int32Array.from(L.targets, (t) => t.pos), tcol: Uint8Array.from(L.targets, (t) => t.col),
     sticky: L.mech.includes('sticky') ? L.sticky : null,
+    laser: L.beams.length > 0, beamCell: L.beamCell, beamStart: Int32Array.from(beamStart), beamCells: Int32Array.from(beamCells),
+    coverStart, coverList: Int32Array.from(coverList),
     symmetric: !has.ice && !has.arrow && !has.door && !has.tele, // walking is reversible: positions with the same reachable area are equal
     tcount: [0, 1, 2, 3].map((col) => L.targets.filter((t) => t.col === col).length),
   };
@@ -121,6 +134,7 @@ export class Search {
     // every field is created here, in the same order, so all searches share one object shape (engines optimise for that)
     this.pn = 0; this.isNew = false; this.exactPos = 0; this.boxTo = 0; this.tmpH = 0; this.tmpWon = 0;
     this.root = 0; this.startDead = false;
+    this.laser = C.laser;
     this.fence = C.has.fence;
     this.canon = !exact && C.symmetric;
     const n = C.n;
@@ -205,6 +219,19 @@ export class Search {
     }
   }
 
+  // Is cell c lit by a laser beam in the working position? (Only called for levels with lasers.)
+  lit(c) {
+    const { beamCell, coverStart, coverList, beamCells } = this.C, occ = this.occ;
+    if (beamCell[c] === 0) return false;
+    for (let j = coverStart[c], e = coverStart[c + 1]; j < e; j += 2) {
+      let k = coverList[j];
+      const end = coverList[j + 1];
+      while (k < end && occ[beamCells[k]] === 0) k++;
+      if (k === end) return true;
+    }
+    return false;
+  }
+
   // One player step without pushing: the cell the player ends on, -1 if blocked, -2 if a box is in the way (this.pn = its cell).
   move(q, di) {
     const { kind, aux, twin } = this.L, { nb } = this.C, occ = this.occ;
@@ -212,16 +239,18 @@ export class Search {
     const n = nb[q * 4 + di];
     if (n < 0 || !this.enter(n, di, false, q)) return -1;
     if (occ[n]) { this.pn = n; return -2; }
+    const laser = this.laser;
+    if (laser && this.lit(n)) return -1;
     let pos = n;
     if (kind[n] === ICE) {
       for (;;) {
         const c = nb[pos * 4 + di];
-        if (c < 0 || !this.enter(c, di, false, q) || occ[c]) break;
+        if (c < 0 || !this.enter(c, di, false, q) || occ[c] || (laser && this.lit(c))) break;
         pos = c;
         if (kind[c] !== ICE) break;
       }
     }
-    if (kind[pos] === TELE) { const t = twin[pos]; if (t >= 0 && !occ[t]) pos = t; }
+    if (kind[pos] === TELE) { const t = twin[pos]; if (t >= 0 && !occ[t] && !(laser && this.lit(t))) pos = t; }
     return pos;
   }
 
@@ -259,6 +288,12 @@ export class Search {
     free.set(rowOpen);
     for (let j = 0; j < holes.length; j++) { const c = holes[j]; if (!fill[c]) free[(c / w) | 0] &= ~(1 << (c % w)); }
     for (let k = B0; k < R; k++) { const c = rec[k]; if (c !== INF) free[(c / w) | 0] &= ~(1 << (c % w)); }
+    if (this.laser) { // lit cells (this.occ is the position of rec)
+      const { beamStart, beamCells } = this.C, occ = this.occ;
+      for (let b = 0; b + 1 < beamStart.length; b++) {
+        for (let k = beamStart[b]; k < beamStart[b + 1]; k++) { const c = beamCells[k]; if (occ[c]) break; free[(c / w) | 0] &= ~(1 << (c % w)); }
+      }
+    }
     rows.fill(0);
     const py = (p / w) | 0, f0 = free[py];
     let r0 = 1 << (p - py * w);
@@ -299,7 +334,7 @@ export class Search {
       const q = cqueue[qh++];
       for (let a = adjStart[q], e = adjStart[q + 1]; a < e; a++) {
         const c = adj[a] >> 2;
-        if (cseen[c] === stamp || occ[c] || (kind[c] === HOLE && !fill[c])) continue;
+        if (cseen[c] === stamp || occ[c] || (kind[c] === HOLE && !fill[c]) || (this.laser && this.lit(c))) continue;
         cseen[c] = stamp; cqueue[qt++] = c; tmpRegion[c >> 5] |= 1 << (c & 31);
         if (c < min) min = c;
       }
@@ -324,17 +359,23 @@ export class Search {
     const slot = this.slotAt[n], col = this.slotCol[slot];
     occ[n] = 0;
     if (!consumed) occ[cur] = col + 1;
-    // the player follows (and slides on ice; doors and holes still count as they were before the push)
+    // the player follows (and slides on ice; doors and holes still count as they were before the push, beams as after it)
+    const laser = this.laser;
+    if (laser && this.lit(n)) { // the player would stand in a beam
+      if (!consumed) occ[cur] = 0;
+      occ[n] = col + 1;
+      return -1;
+    }
     let pos = n;
     if (kind[n] === ICE) {
       for (;;) {
         const c = nb[pos * 4 + di];
-        if (c < 0 || !this.enter(c, di, false, q) || occ[c]) break;
+        if (c < 0 || !this.enter(c, di, false, q) || occ[c] || (laser && this.lit(c))) break;
         pos = c;
         if (kind[c] !== ICE) break;
       }
     }
-    if (kind[pos] === TELE) { const t = twin[pos]; if (t >= 0 && !occ[t]) pos = t; }
+    if (kind[pos] === TELE) { const t = twin[pos]; if (t >= 0 && !occ[t] && !(laser && this.lit(t))) pos = t; }
     // child record
     tmp.set(this.cur);
     let k = B0 + slot;

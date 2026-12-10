@@ -25,6 +25,7 @@ export function trace(L, path, start = L.start) {
     if (ev.door) used.add('door');
     if (ev.teleport) used.add('tele');
     if (ev.sticky) used.add('sticky');
+    if (ev.laser) used.add('laser');
     S = r.state;
   }
   if (L.mech.includes('color') && new Set(L.targets.map((t) => t.col)).size > 1) used.add('color');

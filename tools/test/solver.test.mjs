@@ -18,6 +18,11 @@ function randomLevel() {
   const g = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => (x === 0 || y === 0 || x === w - 1 || y === h - 1 ? '#' : ' ')));
   const free = () => { for (let t = 0; t < 200; t++) { const x = ri(1, w - 2), y = ri(1, h - 2); if (g[y][x] === ' ') return [x, y]; } return null; };
   const put = (ch) => { const c = free(); if (c) g[c[1]][c[0]] = ch; return !!c; };
+  // a laser emitter in the outer wall, firing into the room
+  const emitter = () => {
+    const side = ri(0, 3), x = side < 2 ? ri(1, w - 2) : side === 2 ? 0 : w - 1, y = side >= 2 ? ri(1, h - 2) : side === 0 ? 0 : h - 1;
+    g[y][x] = 'DULR'[side];
+  };
   for (let i = ri(0, 5); i > 0; i--) put('#');
   const colours = rnd() < 0.35 ? ri(1, 2) : 0;
   const boxes = ri(1, 3);
@@ -33,6 +38,7 @@ function randomLevel() {
   if (rnd() < 0.3) { const id = ri(0, 1); put('xy'[id]); put('XY'[id]); if (rnd() < 0.3) put('xy'[id]); }
   if (rnd() < 0.25) { put('1'); put('1'); }
   if (rnd() < 0.3) for (let i = ri(1, 4); i > 0; i--) put('=');
+  if (rnd() < 0.3) for (let i = ri(1, 2); i > 0; i--) emitter();
   put(rnd() < 0.1 ? '+' : '@');
   return g.map((r) => r.join(''));
 }
@@ -47,7 +53,7 @@ const countPushes = (L, start, path) => { let S = start, n = 0; for (const di of
 let checked = 0, solvable = 0, bad = 0;
 function check(name, rows, start) {
   const L = parseLevel(rows);
-  if (L.start.p < 0 || !L.targets.length) return;
+  if (L.start.p < 0 || !L.targets.length || L.errors.some((e) => e.includes('laser'))) return;
   const S = start ?? L.start;
   const ref = refSearch(L, S, { maxStates: 400000 });
   if (!ref.solvable && !ref.exhausted) return; // too big for the reference

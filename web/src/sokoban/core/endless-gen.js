@@ -7,7 +7,7 @@ import { solve, measure } from './analyze.js';
 import { classify } from './classify.js';
 
 export const SIZES = ['small', 'medium', 'large', 'xlarge'];
-export const FEATURES = ['color', 'ice', 'arrow', 'fence', 'sticky', 'tele', 'hole', 'door'];
+export const FEATURES = ['color', 'ice', 'arrow', 'fence', 'sticky', 'tele', 'hole', 'door', 'laser'];
 export const DIFFICULTIES = ['mixed', 'easy', 'medium', 'hard', 'expert', 'master']; // 'mixed' prefers hard to master
 export const DEFAULTS = { size: 'medium', difficulty: 'mixed', feats: [] };
 
@@ -77,11 +77,13 @@ export const STRIP = {
   hole: (r) => r.replace(/O/g, ' '),
   fence: (r) => r.replace(/=/g, ' '),
   sticky: (r) => r.replace(/_/g, '.'),
+  laser: (r) => r.replace(/[UDLR]/g, '#'),
   color: (r) => r.replace(/[ABC]/g, '$').replace(/[abc]/g, '.'),
 };
-// Mechanics that count as used whenever they are on the map (they work by keeping boxes out): a generated level only
-// keeps them when the level without them has another solution.
-const PROVE = ['fence', 'sticky'];
+// Mechanics that are easily on the map without changing anything: fences and sticky targets count as used whenever they
+// are there, and a laser is used as soon as you walk in a shadow. A generated level only keeps them when the level
+// without them has another solution.
+const PROVE = ['fence', 'sticky', 'laser'];
 export function decorative(r, maxStates) {
   for (const m of r.feat) {
     if (!PROVE.includes(m)) continue;
