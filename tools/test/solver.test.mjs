@@ -32,6 +32,7 @@ function randomLevel() {
   if (rnd() < 0.3) { for (let i = ri(1, 2); i > 0; i--) put('O'); if (rnd() < 0.8) put('$'); }
   if (rnd() < 0.3) { const id = ri(0, 1); put('xy'[id]); put('XY'[id]); if (rnd() < 0.3) put('xy'[id]); }
   if (rnd() < 0.25) { put('1'); put('1'); }
+  if (rnd() < 0.3) for (let i = ri(1, 4); i > 0; i--) put('=');
   put(rnd() < 0.1 ? '+' : '@');
   return g.map((r) => r.join(''));
 }

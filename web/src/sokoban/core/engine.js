@@ -9,6 +9,7 @@
 //   ^ v < >  one-way arrow
 //   x y z    pressure plate     X Y Z  door that is open only while the matching plate is occupied
 //   1 2 3    teleporter (each digit appears exactly twice)
+//   =        fence: the player can cross it, boxes cannot
 //
 // Rules
 //   - A box only counts on a target of its own colour. Extra boxes may exist (they fill holes).
@@ -17,10 +18,11 @@
 //   - Arrows can only be entered, and only be left, in the arrow's direction (players and boxes).
 //   - A door is passable while a box or the player stands on a plate with the same letter. Evaluated before each move.
 //   - Teleporter: the player ending a move on one is moved to its twin (unless a box sits on the twin).
+//   - Fence: the player walks over it like floor; a box can never enter it.
 
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_LIST = ['up', 'down', 'left', 'right'];
-export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7 };
+export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7, FENCE: 8 };
 
 const ARROW_CH = { '^': 0, v: 1, '<': 2, '>': 3 };
 const BOX_CH = { $: 0, A: 1, B: 2, C: 3 };
@@ -63,6 +65,7 @@ export function parseLevel(rows) {
       else if (c in ARROW_CH) { L.kind[i] = K.ARROW; L.aux[i] = ARROW_CH[c]; has.add('arrow'); }
       else if (c in PLATE_CH) { L.kind[i] = K.PLATE; L.aux[i] = PLATE_CH[c]; L.plates[PLATE_CH[c]].push(i); has.add('door'); }
       else if (c in DOOR_CH) { L.kind[i] = K.DOOR; L.aux[i] = DOOR_CH[c]; has.add('door'); }
+      else if (c === '=') { L.kind[i] = K.FENCE; has.add('fence'); }
       else if (c >= '1' && c <= '3') { L.kind[i] = K.TELE; L.aux[i] = +c; (tele[c] ||= []).push(i); has.add('tele'); }
       else if (!'@+*'.includes(c)) L.errors.push(`unknown tile '${c}' at ${x},${y}`);
     }
@@ -97,6 +100,7 @@ function canEnter(L, S, pr, c, di, isBox) {
     case K.HOLE: return isBox || S.fl.includes(c);
     case K.DOOR: return pr[L.aux[c]];
     case K.ARROW: return L.aux[c] === di;
+    case K.FENCE: return !isBox;
     default: return true;
   }
 }
@@ -114,7 +118,7 @@ export function step(L, S, di) {
   if (!canEnter(L, S, pr, n, di, false)) return null;
 
   let bp = S.bp, bc = S.bc, fl = S.fl;
-  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, teleport: false };
+  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, teleport: false, fence: false };
 
   const bi = bp.indexOf(n);
   if (bi >= 0) {
@@ -146,6 +150,7 @@ export function step(L, S, di) {
   let pos = n;
   if (kind[n] === K.ARROW) ev.arrow = true;
   if (kind[n] === K.DOOR) ev.door = true;
+  if (kind[n] === K.FENCE) ev.fence = true;
   if (kind[n] === K.ICE) {
     for (;;) {
       const cx = (pos % w) + dx, cy = ((pos / w) | 0) + dy;
@@ -154,6 +159,7 @@ export function step(L, S, di) {
       if (!canEnter(L, S, pr, c, di, false) || bp.includes(c)) break;
       pos = c; ev.slide = true;
       if (kind[c] === K.DOOR) ev.door = true;
+      if (kind[c] === K.FENCE) ev.fence = true;
       if (kind[c] !== K.ICE) break;
     }
   }

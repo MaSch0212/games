@@ -11,14 +11,14 @@
 //
 // Dead positions (pruned, each rule is sound even with spare boxes, coloured boxes and the special tiles):
 //   - a box that can never reach a target of its colour (ignoring all other boxes) is useless,
-//     as is a box that is frozen (immovable on both axes because of walls and other frozen boxes) off its target
+//     as is a box that is frozen (immovable on both axes because of walls, fences and other frozen boxes) off its target
 //   - the position is lost when a colour has fewer useful boxes than targets,
 //     or when a frozen box blocks a target of another colour
 import { K } from './engine.js';
 
 const INF = 0xffff;
 const OPP = [1, 0, 3, 2]; // direction indices follow engine.DIR_LIST: up, down, left, right
-const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE } = K; // plain numbers: hot loops should not look them up on K
+const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE } = K; // plain numbers: hot loops should not look them up on K
 const cache = new WeakMap();
 
 // Static tables for one level.
@@ -35,19 +35,21 @@ export function compile(L) {
     if (x < w - 1) nb[i * 4 + 3] = i + 1;
   }
   const holes = [];
-  const has = { ice: false, arrow: false, door: false, tele: false };
+  const has = { ice: false, arrow: false, door: false, tele: false, fence: false };
   for (let i = 0; i < n; i++) {
     if (kind[i] === K.HOLE) holes.push(i);
     else if (kind[i] === K.ICE) has.ice = true;
     else if (kind[i] === K.ARROW) has.arrow = true;
     else if (kind[i] === K.DOOR) has.door = true;
     else if (kind[i] === K.TELE) has.tele = true;
+    else if (kind[i] === K.FENCE) has.fence = true;
   }
   // Single-box pushes that could ever be possible: all doors open, every hole filled or not, a sliding box may stop early.
+  // A box never enters a fence (the player may stand on one to push).
   // Used backwards from each target to get a lower bound on the pushes a box needs (INF = it can never get there).
   const rev = Array.from({ length: n }, () => []);
   for (let x = 0; x < n; x++) {
-    if (kind[x] === K.WALL) continue;
+    if (kind[x] === K.WALL || kind[x] === K.FENCE) continue;
     for (let di = 0; di < 4; di++) {
       const p = nb[x * 4 + OPP[di]];
       if (p < 0 || kind[p] === K.WALL) continue;
@@ -55,7 +57,7 @@ export function compile(L) {
       if (kind[x] === K.ARROW && aux[x] !== di) continue;
       for (let cur = x; ;) {
         const c = nb[cur * 4 + di];
-        if (c < 0 || kind[c] === K.WALL || (kind[c] === K.ARROW && aux[c] !== di)) break;
+        if (c < 0 || kind[c] === K.WALL || kind[c] === K.FENCE || (kind[c] === K.ARROW && aux[c] !== di)) break;
         rev[c].push(x);
         cur = c;
         if (kind[c] !== K.ICE) break;
@@ -79,10 +81,10 @@ export function compile(L) {
     L.targets.forEach((t, ti) => { if (t.col === col) for (let i = 0; i < n; i++) if (tdist[ti][i] !== INF) r[i] = 1; });
     return r;
   });
-  // plain cells: floor or plate, nothing decides about entering them and nothing happens there (walk() steps onto them
+  // plain cells: floor, plate or fence (no box ever stands on a fence), nothing decides about entering them and nothing happens there (walk() steps onto them
   // directly, everything else goes through move())
   const plain = new Uint8Array(n);
-  for (let i = 0; i < n; i++) plain[i] = kind[i] === K.FLOOR || kind[i] === PLATE ? 1 : 0;
+  for (let i = 0; i < n; i++) plain[i] = kind[i] === K.FLOOR || kind[i] === PLATE || kind[i] === FENCE ? 1 : 0;
   // the neighbours of each cell that are not walls, in direction order: adj[adjStart[i] .. adjStart[i + 1]), as cell * 4 + direction
   const adjStart = new Int32Array(n + 1), adjList = [];
   for (let i = 0; i < n; i++) {
@@ -117,6 +119,7 @@ export class Search {
     // every field is created here, in the same order, so all searches share one object shape (engines optimise for that)
     this.pn = 0; this.isNew = false; this.exactPos = 0; this.boxTo = 0; this.tmpH = 0; this.tmpWon = 0;
     this.root = 0; this.startDead = false;
+    this.fence = C.has.fence;
     this.canon = !exact && C.symmetric;
     const n = C.n;
     // box slots: grouped by colour, sorted by cell inside a group, INF = swallowed by a hole
@@ -195,6 +198,7 @@ export class Search {
       case HOLE: return isBox || this.fill[c] === 1;
       case DOOR: return this.pb[aux[c]] === 1 || (kind[q] === PLATE && aux[q] === aux[c]);
       case ARROW: return aux[c] === di;
+      case FENCE: return !isBox;
       default: return true;
     }
   }
@@ -383,13 +387,21 @@ export class Search {
     return sum;
   }
 
-  // Is the box on cell x frozen? Boxes on the current recursion path count as walls.
+  // Is the box on cell x frozen? Boxes on the current recursion path count as walls. An axis is blocked by a wall or
+  // frozen box on either side (no room to push from, or nowhere to go), or by fences on both sides (the player may
+  // stand on a fence, but the box cannot enter one).
   frozen(x) {
     const nb = this.C.nb, fmark = this.fmark;
     fmark[x] = 1;
-    const r = (this.blocks(nb[x * 4 + 2]) || this.blocks(nb[x * 4 + 3])) && (this.blocks(nb[x * 4]) || this.blocks(nb[x * 4 + 1]));
+    const l = nb[x * 4 + 2], r = nb[x * 4 + 3], u = nb[x * 4], d = nb[x * 4 + 1];
+    const res = (this.blocks(l) || this.blocks(r) || (this.fence && this.fences(l, r))) &&
+      (this.blocks(u) || this.blocks(d) || (this.fence && this.fences(u, d)));
     fmark[x] = 0;
-    return r;
+    return res;
+  }
+  fences(a, b) {
+    const kind = this.L.kind;
+    return kind[a] === FENCE && kind[b] === FENCE;
   }
   blocks(c) {
     return c < 0 || this.L.kind[c] === WALL || (this.occ[c] !== 0 && (this.fmark[c] === 1 || this.frozen(c)));

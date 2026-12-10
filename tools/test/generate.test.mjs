@@ -25,7 +25,7 @@ function boxDistances(L, from) {
       if (p < 0 || kind[p] === 1 || (kind[p] === 4 && aux[p] !== di) || (kind[x] === 4 && aux[x] !== di)) continue;
       for (let cur = x; ;) {
         const c = nb(cur, di);
-        if (c < 0 || kind[c] === 1 || (kind[c] === 4 && aux[c] !== di)) break;
+        if (c < 0 || kind[c] === 1 || kind[c] === 8 || (kind[c] === 4 && aux[c] !== di)) break;
         if (d[c] === 0xffff) { d[c] = d[x] + 1; queue.push(c); }
         cur = c;
         if (kind[c] !== 3) break;
@@ -139,7 +139,7 @@ console.log(`proposeGoals: ${compared} rooms compared`);
 
 // generateLevel with a fixed number of tries
 const runs = arg('levels', 40);
-const FEATS = [[], ['color'], ['door'], ['ice', 'hole'], ['arrow'], ['tele']];
+const FEATS = [[], ['color'], ['door'], ['ice', 'hole'], ['arrow'], ['tele'], ['fence']];
 for (let k = 0; k < runs; k++) {
   const params = { size: ['small', 'medium'][k % 2], difficulty: ['mixed', 'easy', 'medium', 'hard', 'expert', 'master'][k % 6], feats: FEATS[k % FEATS.length] };
   const opts = { seed: 500 + k, maxTries: 6 };

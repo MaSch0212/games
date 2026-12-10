@@ -7,7 +7,7 @@ import { solve, measure } from './analyze.js';
 import { classify } from './classify.js';
 
 export const SIZES = ['small', 'medium', 'large', 'xlarge'];
-export const FEATURES = ['color', 'ice', 'arrow', 'tele', 'hole', 'door'];
+export const FEATURES = ['color', 'ice', 'arrow', 'fence', 'tele', 'hole', 'door'];
 export const DIFFICULTIES = ['mixed', 'easy', 'medium', 'hard', 'expert', 'master']; // 'mixed' prefers hard to master
 export const DEFAULTS = { size: 'medium', difficulty: 'mixed', feats: [] };
 

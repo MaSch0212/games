@@ -98,6 +98,22 @@ export function drawTele(px, py, t, id) {
   ctx.globalAlpha = 1;
 }
 
+export function drawFence(px, py, t) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#a7835a';
+  ctx.lineWidth = Math.max(2, t * 0.08);
+  ctx.beginPath(); // two rails
+  for (const y of [0.38, 0.66]) { ctx.moveTo(px + t * 0.08, py + t * y); ctx.lineTo(px + t * 0.92, py + t * y); }
+  ctx.stroke();
+  ctx.strokeStyle = '#d0a878';
+  ctx.lineWidth = Math.max(2, t * 0.1);
+  ctx.beginPath(); // three posts
+  for (const x of [0.2, 0.5, 0.8]) { ctx.moveTo(px + t * x, py + t * 0.24); ctx.lineTo(px + t * x, py + t * 0.8); }
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function drawTarget(px, py, t, col) {
   const cx = px + t / 2, cy = py + t / 2;
   if (col === 0) {
@@ -195,6 +211,12 @@ export const FEATURES = {
     text: 'f.hole.text',
     cols: 5, rows: 1,
     draw: (t) => { floorGrid(5, 1, t); drawBox(t, 0, t, 0, false); drawHole(t * 2, 0, t); drawPlayer(t * 0.5, t / 2, t); drawFilled(t * 4, 0, t); },
+  },
+  fence: {
+    title: 'f.fence.title',
+    text: 'f.fence.text',
+    cols: 5, rows: 1,
+    draw: (t) => { floorGrid(5, 1, t); drawFence(t * 2, 0, t); drawBox(t, 0, t, 0, false); drawPlayer(t * 3.5, t / 2, t); },
   },
   door: {
     title: 'f.door.title',

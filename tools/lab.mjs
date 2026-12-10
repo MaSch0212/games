@@ -41,6 +41,7 @@ const STRIP = {
   tele: (r) => r.replace(/[123]/g, ' '),
   door: (r) => r.replace(/[xyzXYZ]/g, ' '),
   hole: (r) => r.replace(/O/g, ' '),
+  fence: (r) => r.replace(/=/g, ' '),
   color: (r) => r.replace(/[ABC]/g, '$').replace(/[abc]/g, '.'),
 };
 // The solution as letters: lower case = walk, upper case = push.

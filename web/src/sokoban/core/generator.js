@@ -70,7 +70,7 @@ export function carveRoom(rng, w, h, { fill = 0.6 } = {}) {
 }
 
 // ----- 2. tiles, boxes, player -----
-// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'tele'], fill }
+// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'tele', 'fence'], fill }
 // Returns the rows of a level without targets, or null.
 export function layout(rng, cfg) {
   const g = carveRoom(rng, cfg.w, cfg.h, { fill: cfg.fill ?? 0.6 });
@@ -141,6 +141,21 @@ export function layout(rng, cfg) {
       const [px, py] = free().find(([x, y]) => Math.abs(x - dx) + Math.abs(y - dy) > 1) ?? [0, 0];
       if (!px) return null;
       g[py][px] = 'x';
+    } else if (m === 'fence') {
+      // a fence is a door for the player only: in a wall between two parts of the room (a shortcut the boxes cannot
+      // take) or in a bottleneck (the boxes have to go round)
+      const gaps = [];
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+        if (g[y][x] !== '#') continue;
+        if ((at(x - 1, y) === ' ' && at(x + 1, y) === ' ' && at(x, y - 1) === '#' && at(x, y + 1) === '#') ||
+          (at(x, y - 1) === ' ' && at(x, y + 1) === ' ' && at(x - 1, y) === '#' && at(x + 1, y) === '#')) gaps.push([x, y]);
+      }
+      shuffle(rng, gaps);
+      const narrow = bottlenecks();
+      for (let i = 0, count = randInt(rng, 1, 3); i < count; i++) {
+        const [x, y] = gaps.length && rng() < 0.55 ? gaps.pop() : narrow.length ? narrow.pop() : free()[0] ?? [0, 0];
+        if (x && (g[y][x] === ' ' || g[y][x] === '#')) g[y][x] = '=';
+      }
     } else if (m === 'tele') {
       const s = free();
       if (s.length < 2) return null;
@@ -178,7 +193,7 @@ function boxDistances(L, from) {
       if (p < 0 || kind[p] === 1 || (kind[p] === 4 && aux[p] !== di) || (kind[x] === 4 && aux[x] !== di)) continue;
       for (let cur = x; ;) {
         const c = nb[cur * 4 + di];
-        if (c < 0 || kind[c] === 1 || (kind[c] === 4 && aux[c] !== di)) break;
+        if (c < 0 || kind[c] === 1 || kind[c] === 8 || (kind[c] === 4 && aux[c] !== di)) break;
         if (d[c] === 0xffff) { d[c] = d[x] + 1; queue.push(c); }
         cur = c;
         if (kind[c] !== 3) break;
