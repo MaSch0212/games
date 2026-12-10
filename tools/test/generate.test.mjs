@@ -5,7 +5,7 @@
 // Usage: node tools/test/generate.test.mjs [--rooms 300] [--levels 40]
 import { parseLevel } from '../../web/src/sokoban/core/engine.js';
 import { Search } from '../../web/src/sokoban/core/fast.js';
-import { makeRng, layout, proposeGoals } from '../../web/src/sokoban/core/generator.js';
+import { makeRng, layout, proposeGoals, stickify } from '../../web/src/sokoban/core/generator.js';
 import { configFor, decorative, generateLevel, rate, WANT, SIZE_CFG, DEFAULTS, targetTier } from '../../web/src/sokoban/core/endless-gen.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? Number(process.argv[i + 1]) : def; };
@@ -101,13 +101,15 @@ function refGenerateLevel(params, opts) {
   while (!(best?.exact)) {
     if (tries === opts.maxTries) break;
     tries++;
-    const base = layout(rng, configFor(rng, p, target));
+    const cfg = configFor(rng, p, target);
+    const base = layout(rng, cfg);
     if (!base) continue;
     for (const prop of proposeGoals(rng, base, WANT[target - 1], { count: 2, maxStates: sc.maxStates })) {
-      const key = prop.rows.join('\n');
+      const rows = cfg.mech.includes('sticky') ? stickify(rng, prop.rows) : prop.rows;
+      const key = rows.join('\n');
       if (seen.has(key)) continue;
       seen.add(key);
-      const r = rate(prop.rows, sc.maxStates * 2);
+      const r = rate(rows, sc.maxStates * 2);
       if (!r || r.par < 3) continue;
       if (r.feat.some((m) => m !== 'color' && !r.used.includes(m))) continue;
       if (p.feats.some((f) => !r.used.includes(f))) continue;
@@ -140,7 +142,7 @@ console.log(`proposeGoals: ${compared} rooms compared`);
 
 // generateLevel with a fixed number of tries
 const runs = arg('levels', 40);
-const FEATS = [[], ['color'], ['door'], ['ice', 'hole'], ['arrow'], ['tele'], ['fence']];
+const FEATS = [[], ['color'], ['door'], ['ice', 'hole'], ['arrow'], ['tele'], ['fence'], ['sticky']];
 for (let k = 0; k < runs; k++) {
   const params = { size: ['small', 'medium'][k % 2], difficulty: ['mixed', 'easy', 'medium', 'hard', 'expert', 'master'][k % 6], feats: FEATS[k % FEATS.length] };
   const opts = { seed: 500 + k, maxTries: 6 };

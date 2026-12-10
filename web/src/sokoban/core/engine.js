@@ -10,6 +10,7 @@
 //   x y z    pressure plate     X Y Z  door that is open only while the matching plate is occupied
 //   1 2 3    teleporter (each digit appears exactly twice)
 //   =        fence: the player can cross it, boxes cannot
+//   _        sticky target (plain): a box pushed onto it is stuck there for good
 //
 // Rules
 //   - A box only counts on a target of its own colour. Extra boxes may exist (they fill holes).
@@ -19,6 +20,7 @@
 //   - A door is passable while a box or the player stands on a plate with the same letter. Evaluated before each move.
 //   - Teleporter: the player ending a move on one is moved to its twin (unless a box sits on the twin).
 //   - Fence: the player walks over it like floor; a box can never enter it.
+//   - Sticky target: a plain target; a box that ends a push on it can never be pushed again.
 
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_LIST = ['up', 'down', 'left', 'right'];
@@ -39,6 +41,7 @@ export function parseLevel(rows) {
     kind: new Uint8Array(n).fill(K.WALL),
     aux: new Uint8Array(n),          // arrow direction index / door id / plate id / teleporter id
     target: new Uint8Array(n),       // 0 = none, else colour + 1
+    sticky: new Uint8Array(n),       // 1 = sticky target
     targets: [],
     plates: [[], [], []],
     twin: new Int16Array(n).fill(-1),
@@ -59,6 +62,7 @@ export function parseLevel(rows) {
       if (c === '+') L.target[i] = 1;
       if (c in BOX_CH) { L.start.bp.push(i); L.start.bc.push(BOX_CH[c]); if (BOX_CH[c]) has.add('color'); }
       else if (c === '*') { L.start.bp.push(i); L.start.bc.push(0); L.target[i] = 1; }
+      else if (c === '_') { L.target[i] = 1; L.sticky[i] = 1; has.add('sticky'); }
       else if (c in TARGET_CH) { L.target[i] = TARGET_CH[c] + 1; if (TARGET_CH[c]) has.add('color'); }
       else if (c === 'O') { L.kind[i] = K.HOLE; has.add('hole'); }
       else if (c === '~') { L.kind[i] = K.ICE; has.add('ice'); }
@@ -118,10 +122,11 @@ export function step(L, S, di) {
   if (!canEnter(L, S, pr, n, di, false)) return null;
 
   let bp = S.bp, bc = S.bc, fl = S.fl;
-  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, teleport: false, fence: false };
+  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, teleport: false, fence: false, sticky: false };
 
   const bi = bp.indexOf(n);
   if (bi >= 0) {
+    if (L.sticky[n]) return null; // stuck on a sticky target
     let cx = nx, cy = ny, cur = n, consumed = false;
     for (;;) {
       cx += dx; cy += dy;
@@ -145,6 +150,7 @@ export function step(L, S, di) {
     if ((dx !== 0 ? Math.abs(cur - n) : Math.abs(cur - n) / w) > 1) ev.slide = true;
     if (kind[cur] === K.DOOR || kind[n] === K.DOOR) ev.door = true;
     if (kind[cur] === K.ARROW) ev.arrow = true;
+    if (!consumed && L.sticky[cur]) ev.sticky = true;
   }
 
   let pos = n;

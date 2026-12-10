@@ -2,12 +2,12 @@
 // Picks a target difficulty, then builds rooms and chooses goals (generator.js) until a level uses the requested
 // features and is rated at the target difficulty. After the time budget the closest level found is returned.
 import { parseLevel } from './engine.js';
-import { makeRng, randInt, layout, proposeGoals } from './generator.js';
+import { makeRng, randInt, layout, proposeGoals, stickify } from './generator.js';
 import { solve, measure } from './analyze.js';
 import { classify } from './classify.js';
 
 export const SIZES = ['small', 'medium', 'large', 'xlarge'];
-export const FEATURES = ['color', 'ice', 'arrow', 'fence', 'tele', 'hole', 'door'];
+export const FEATURES = ['color', 'ice', 'arrow', 'fence', 'sticky', 'tele', 'hole', 'door'];
 export const DIFFICULTIES = ['mixed', 'easy', 'medium', 'hard', 'expert', 'master']; // 'mixed' prefers hard to master
 export const DEFAULTS = { size: 'medium', difficulty: 'mixed', feats: [] };
 
@@ -76,11 +76,12 @@ export const STRIP = {
   door: (r) => r.replace(/[xyzXYZ]/g, ' '),
   hole: (r) => r.replace(/O/g, ' '),
   fence: (r) => r.replace(/=/g, ' '),
+  sticky: (r) => r.replace(/_/g, '.'),
   color: (r) => r.replace(/[ABC]/g, '$').replace(/[abc]/g, '.'),
 };
 // Mechanics that count as used whenever they are on the map (they work by keeping boxes out): a generated level only
 // keeps them when the level without them has another solution.
-const PROVE = ['fence'];
+const PROVE = ['fence', 'sticky'];
 export function decorative(r, maxStates) {
   for (const m of r.feat) {
     if (!PROVE.includes(m)) continue;
@@ -134,10 +135,11 @@ export function generateLevel(params, opts = {}) {
     const base = layout(rng, cfg);
     if (!base) continue;
     for (const prop of proposeGoals(rng, base, WANT[target - 1], { count: 2, maxStates: sc.maxStates })) {
-      const key = prop.rows.join('\n');
+      const rows = cfg.mech.includes('sticky') ? stickify(rng, prop.rows) : prop.rows;
+      const key = rows.join('\n');
       if (seen.has(key)) continue;
       seen.add(key);
-      const r = rate(prop.rows, sc.maxStates * 2, worth);
+      const r = rate(rows, sc.maxStates * 2, worth);
       if (!r || r.par < 3) continue;
       // the requested features, and every special tile on the map, must really be used by the solution
       if (r.feat.some((m) => m !== 'color' && !r.used.includes(m))) continue;

@@ -24,7 +24,7 @@ function randomLevel() {
   for (let i = 0; i < boxes; i++) {
     const col = colours ? ri(0, colours) : 0;
     put('$ABC'[col]);
-    if (rnd() < 0.9) put('.abc'[col]); // sometimes a spare box without a target
+    if (rnd() < 0.9) put(col === 0 && rnd() < 0.25 ? '_' : '.abc'[col]); // sometimes a spare box without a target
   }
   if (rnd() < 0.15) put('*');
   if (rnd() < 0.3) for (let i = ri(1, 4); i > 0; i--) put('~');

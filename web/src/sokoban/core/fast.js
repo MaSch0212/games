@@ -11,7 +11,8 @@
 //
 // Dead positions (pruned, each rule is sound even with spare boxes, coloured boxes and the special tiles):
 //   - a box that can never reach a target of its colour (ignoring all other boxes) is useless,
-//     as is a box that is frozen (immovable on both axes because of walls, fences and other frozen boxes) off its target
+//     as is a box that is frozen (immovable on both axes because of walls, fences and other frozen boxes, or stuck on a
+//     sticky target) off its target
 //   - the position is lost when a colour has fewer useful boxes than targets,
 //     or when a frozen box blocks a target of another colour
 import { K } from './engine.js';
@@ -45,11 +46,11 @@ export function compile(L) {
     else if (kind[i] === K.FENCE) has.fence = true;
   }
   // Single-box pushes that could ever be possible: all doors open, every hole filled or not, a sliding box may stop early.
-  // A box never enters a fence (the player may stand on one to push).
+  // A box never enters a fence (the player may stand on one to push), and a box on a sticky target never moves again.
   // Used backwards from each target to get a lower bound on the pushes a box needs (INF = it can never get there).
   const rev = Array.from({ length: n }, () => []);
   for (let x = 0; x < n; x++) {
-    if (kind[x] === K.WALL || kind[x] === K.FENCE) continue;
+    if (kind[x] === K.WALL || kind[x] === K.FENCE || L.sticky[x]) continue;
     for (let di = 0; di < 4; di++) {
       const p = nb[x * 4 + OPP[di]];
       if (p < 0 || kind[p] === K.WALL) continue;
@@ -101,6 +102,7 @@ export function compile(L) {
   C = {
     L, n, w, h, rowOpen, nb, holes, holeIndex, has, tdist, hdist, reach, plain, adjStart, adj: Int32Array.from(adjList),
     tpos: Int32Array.from(L.targets, (t) => t.pos), tcol: Uint8Array.from(L.targets, (t) => t.col),
+    sticky: L.mech.includes('sticky') ? L.sticky : null,
     symmetric: !has.ice && !has.arrow && !has.door && !has.tele, // walking is reversible: positions with the same reachable area are equal
     tcount: [0, 1, 2, 3].map((col) => L.targets.filter((t) => t.col === col).length),
   };
@@ -309,6 +311,7 @@ export class Search {
   // Returns the index of the child node (this.isNew, exactPos and boxTo describe it), or -1 if the push is blocked or dead.
   tryPush(q, di, n) {
     const { kind, twin } = this.L, { nb } = this.C, { occ, fill, tmp, B0 } = this;
+    if (this.C.sticky !== null && this.C.sticky[n] === 1) return -1; // stuck on a sticky target
     let cur = n, consumed = false;
     for (;;) {
       const c = nb[cur * 4 + di];
@@ -392,6 +395,7 @@ export class Search {
   // stand on a fence, but the box cannot enter one).
   frozen(x) {
     const nb = this.C.nb, fmark = this.fmark;
+    if (this.C.sticky !== null && this.C.sticky[x] === 1) return true;
     fmark[x] = 1;
     const l = nb[x * 4 + 2], r = nb[x * 4 + 3], u = nb[x * 4], d = nb[x * 4 + 1];
     const res = (this.blocks(l) || this.blocks(r) || (this.fence && this.fences(l, r))) &&

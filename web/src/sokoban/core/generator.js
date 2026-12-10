@@ -179,6 +179,18 @@ export function layout(rng, cfg) {
   return g.map((r) => r.join(''));
 }
 
+// Sticky targets: turns some of the plain targets of a finished level (not those under a box or the player) sticky.
+// Whether the level is still solvable, and whether they matter, is for the caller to check.
+export function stickify(rng, rows) {
+  const cells = [];
+  rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === '.') cells.push([x, y]); });
+  if (!cells.length) return rows;
+  const g = rows.map((r) => r.split(''));
+  shuffle(rng, cells);
+  for (const [x, y] of cells.slice(0, randInt(rng, 1, cells.length))) g[y][x] = '_';
+  return g.map((r) => r.join(''));
+}
+
 // ----- 3 + 4. explore, then choose goals -----
 // Push distances for a single box from cell `from` to every cell (other boxes ignored, same relaxation as fast.js).
 function boxDistances(L, from) {
@@ -190,7 +202,7 @@ function boxDistances(L, from) {
     const x = queue[qi];
     for (let di = 0; di < 4; di++) {
       const p = nb[x * 4 + (di ^ 1)];
-      if (p < 0 || kind[p] === 1 || (kind[p] === 4 && aux[p] !== di) || (kind[x] === 4 && aux[x] !== di)) continue;
+      if (p < 0 || kind[p] === 1 || (kind[p] === 4 && aux[p] !== di) || (kind[x] === 4 && aux[x] !== di) || L.sticky[x]) continue;
       for (let cur = x; ;) {
         const c = nb[cur * 4 + di];
         if (c < 0 || kind[c] === 1 || kind[c] === 8 || (kind[c] === 4 && aux[c] !== di)) break;

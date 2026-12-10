@@ -114,6 +114,18 @@ export function drawFence(px, py, t) {
   ctx.restore();
 }
 
+// A sticky target: a plain target in a ring of glue drops.
+export function drawSticky(px, py, t) {
+  const cx = px + t / 2, cy = py + t / 2;
+  ctx.fillStyle = 'rgba(126, 214, 104, 0.22)';
+  ctx.beginPath(); ctx.arc(cx, cy, t * 0.36, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#7ed668';
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * t * 0.33, cy + Math.sin(a) * t * 0.33, t * 0.045, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
 export function drawTarget(px, py, t, col) {
   const cx = px + t / 2, cy = py + t / 2;
   if (col === 0) {
@@ -217,6 +229,12 @@ export const FEATURES = {
     text: 'f.fence.text',
     cols: 5, rows: 1,
     draw: (t) => { floorGrid(5, 1, t); drawFence(t * 2, 0, t); drawBox(t, 0, t, 0, false); drawPlayer(t * 3.5, t / 2, t); },
+  },
+  sticky: {
+    title: 'f.sticky.title',
+    text: 'f.sticky.text',
+    cols: 5, rows: 1,
+    draw: (t) => { floorGrid(5, 1, t); drawSticky(t * 3, 0, t); drawTarget(t * 3, 0, t, 0); drawBox(t * 2, 0, t, 0, false); drawPlayer(t * 1.5, t / 2, t); },
   },
   door: {
     title: 'f.door.title',
