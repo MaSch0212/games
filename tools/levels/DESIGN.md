@@ -15,6 +15,7 @@ puts them into `server/internal/catalog/data/levels.json` in file order, followe
 | `06-holes.json` | 12 | 4 Easy, 5 Medium, 3 Hard | holes (+ earlier ones) |
 | `07-doors.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | doors (+ earlier ones) |
 | `08-fences.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | fences (+ earlier ones) |
+| `09-sticky.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | sticky targets (+ earlier ones) |
 | `11-finale-a.json` | 8 | 1 Medium, 5 Hard, 2 Expert | everything up to doors, at least two mechanics per level |
 | `12-finale-b.json` | 6 | 4 Expert, 2 Master | everything up to doors, at least two mechanics per level |
 
@@ -48,6 +49,9 @@ A JSON array. One entry per level, in play order:
   This is decided before each move, so the player can step from a plate into the door next to it.
 - Fences `=`: the player walks over them like floor, a box can never enter one. A fence always counts as used; `check`
   reports it as decorative when the level without it (fences turned into floor) has the same solution length.
+- Sticky targets `_`: plain targets; a box that ends a push on one can never be pushed again (a coloured box glued there
+  loses the level). There is no character for a box that starts on one. They matter when the best solution without
+  them pushes a box over a target or parks it on one, so most sticky levels are about the order of filling.
 
 ## Checking
 
