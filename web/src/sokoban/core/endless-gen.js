@@ -1,7 +1,7 @@
 // Endless-mode level generation (runs in a web worker, see endless-worker.js; also usable from Node).
 // Picks a target difficulty, then builds rooms and chooses goals (generator.js) until a level uses the requested
 // features and is rated at the target difficulty. After the time budget the closest level found is returned.
-import { parseLevel } from './engine.js';
+import { parseLevel, step } from './engine.js';
 import { makeRng, randInt, layout, proposeGoals, stickify } from './generator.js';
 import { solve, measure } from './analyze.js';
 import { classify } from './classify.js';
@@ -93,6 +93,24 @@ export function decorative(r, maxStates) {
   return false;
 }
 
+// Makes some targets of a solvable level sticky, or returns null. A sticky target only changes the best solution when
+// that solution pushes a box off it again, so only such targets are picked (random ones are nearly always decorative).
+export function stickyRows(rng, rows, maxStates) {
+  const L = parseLevel(rows);
+  if (L.errors.length) return null;
+  const r = solve(L, { maxStates });
+  if (!r.solvable) return null;
+  const left = new Set();
+  let S = L.start;
+  for (const d of r.path) {
+    const res = step(L, S, d);
+    if (res.ev.box && L.target[res.ev.box.from] === 1) left.add(res.ev.box.from);
+    S = res.state;
+  }
+  if (!left.size) return null;
+  return stickify(rng, rows, (x, y) => left.has(y * L.w + x));
+}
+
 // Verifies and rates one finished level:
 //   { rows, par, pushes, states, boxes, used, feat, measures, score, tier, label }   or null if it cannot be solved
 // worth(rating): optional; called with the rating the level gets if its solution uses every special tile (fullUse),
@@ -137,7 +155,8 @@ export function generateLevel(params, opts = {}) {
     const base = layout(rng, cfg);
     if (!base) continue;
     for (const prop of proposeGoals(rng, base, WANT[target - 1], { count: 2, maxStates: sc.maxStates })) {
-      const rows = cfg.mech.includes('sticky') ? stickify(rng, prop.rows) : prop.rows;
+      const rows = cfg.mech.includes('sticky') ? stickyRows(rng, prop.rows, sc.maxStates * 8) : prop.rows;
+      if (!rows) continue;
       const key = rows.join('\n');
       if (seen.has(key)) continue;
       seen.add(key);

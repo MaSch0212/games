@@ -5,8 +5,8 @@
 // Usage: node tools/test/generate.test.mjs [--rooms 300] [--levels 40]
 import { parseLevel } from '../../web/src/sokoban/core/engine.js';
 import { Search } from '../../web/src/sokoban/core/fast.js';
-import { makeRng, layout, proposeGoals, stickify } from '../../web/src/sokoban/core/generator.js';
-import { configFor, decorative, generateLevel, rate, WANT, SIZE_CFG, DEFAULTS, targetTier } from '../../web/src/sokoban/core/endless-gen.js';
+import { makeRng, layout, proposeGoals } from '../../web/src/sokoban/core/generator.js';
+import { configFor, decorative, stickyRows, generateLevel, rate, WANT, SIZE_CFG, DEFAULTS, targetTier } from '../../web/src/sokoban/core/endless-gen.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? Number(process.argv[i + 1]) : def; };
 let bad = 0;
@@ -105,7 +105,8 @@ function refGenerateLevel(params, opts) {
     const base = layout(rng, cfg);
     if (!base) continue;
     for (const prop of proposeGoals(rng, base, WANT[target - 1], { count: 2, maxStates: sc.maxStates })) {
-      const rows = cfg.mech.includes('sticky') ? stickify(rng, prop.rows) : prop.rows;
+      const rows = cfg.mech.includes('sticky') ? stickyRows(rng, prop.rows, sc.maxStates * 8) : prop.rows;
+      if (!rows) continue;
       const key = rows.join('\n');
       if (seen.has(key)) continue;
       seen.add(key);

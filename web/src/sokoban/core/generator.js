@@ -206,9 +206,10 @@ export function layout(rng, cfg) {
 
 // Sticky targets: turns some of the plain targets of a finished level (not those under a box or the player) sticky.
 // Whether the level is still solvable, and whether they matter, is for the caller to check.
-export function stickify(rng, rows) {
+// only(x, y): optional, which targets may become sticky. Returns the rows unchanged when none may.
+export function stickify(rng, rows, only = () => true) {
   const cells = [];
-  rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === '.') cells.push([x, y]); });
+  rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === '.' && only(x, y)) cells.push([x, y]); });
   if (!cells.length) return rows;
   const g = rows.map((r) => r.split(''));
   shuffle(rng, cells);
