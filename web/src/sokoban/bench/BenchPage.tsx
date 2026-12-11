@@ -3,7 +3,7 @@
 // from nowhere. Each scene is drawn in rounds of frames with the idle animation running; the median round counts.
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { parseLevel } from '../core/engine.js';
-import { glowModes, pixelRatio, setGlowMode } from '../game/paint.js';
+import { defaultGlowMode, glowModes, pixelRatio, setGlowMode } from '../game/paint.js';
 import { createRenderer } from '../game/renderer.js';
 
 const SCENES = [
@@ -43,6 +43,7 @@ export function BenchPage() {
 
   const device = () => [
     `devicePixelRatio ${window.devicePixelRatio}, drawn at ${pixelRatio()}`,
+    `glows in this browser: ${defaultGlowMode}`,
     `reduced motion ${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'on (idle animation off)' : 'off'}`,
     navigator.userAgent,
   ];
@@ -66,7 +67,7 @@ export function BenchPage() {
       rounds.sort((a, b) => a - b);
       setResults((r) => [...r, { name: `${scene.name}, glows ${mode}`, ms: rounds[ROUNDS >> 1], min: rounds[0], max: rounds[ROUNDS - 1], size: `${canvas.width} x ${canvas.height} px` }]);
     }
-    setGlowMode('canvas');
+    setGlowMode(defaultGlowMode);
     setRunning(false);
   }
 
@@ -76,7 +77,7 @@ export function BenchPage() {
     renderer = createRenderer(canvas, stage);
     setTimeout(run, 300); // after the first layout, so the board has its size
   });
-  onCleanup(() => { stopped = true; renderer?.destroy(); });
+  onCleanup(() => { stopped = true; setGlowMode(defaultGlowMode); renderer?.destroy(); });
 
   return (
     <main style={{ padding: '12px', display: 'flex', 'flex-direction': 'column', gap: '12px', 'align-items': 'center' }}>
