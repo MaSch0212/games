@@ -6,6 +6,9 @@ export const use = (c) => { ctx = c; };
 // illustrations keep it at 0, a still picture.
 let T = 0;
 export const setClock = (ms) => { T = ms; };
+// Canvas pixels per CSS pixel: the screen's, but at most 2. A phone's 3x makes 2.25 times the pixels of 2x for a
+// difference hardly anyone sees, and every frame has to fill them.
+export const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 
 const BOX = [['#c98a47', '#7d4c1d'], ['#e35d6a', '#8f2633'], ['#4f9bff', '#1f5aa8'], ['#a97cff', '#5f3bb0']];
 const ID_COL = ['#ffb547', '#38d0e0', '#ff7eb6'];
@@ -1361,7 +1364,7 @@ function floorGrid(cols, rows, t) {
 
 export function drawIllustration(cv, id) {
   const feat = FEATURES[id];
-  const t = 46, dpr = window.devicePixelRatio || 1;
+  const t = 46, dpr = pixelRatio();
   cv.width = feat.cols * t * dpr;
   cv.height = feat.rows * t * dpr;
   cv.style.width = feat.cols * t + 'px';

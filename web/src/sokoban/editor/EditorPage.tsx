@@ -6,6 +6,7 @@ import { signedIn, signInEnabled } from '../../shared/account';
 import { Icon } from '../../shared/Icon';
 import { usePageClass } from '../../shared/page';
 import { DIR_LIST, parseLevel, step } from '../core/engine.js';
+import { pixelRatio } from '../game/paint.js';
 import { createRenderer } from '../game/renderer.js';
 import { t, tr } from '../i18n';
 import { Pips } from '../Stars';
@@ -145,7 +146,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   function drawGrid() {
     if (!renderer || !grid) return;
     const rect = canvas.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = pixelRatio();
     grid.style.width = rect.width + 'px';
     grid.style.height = rect.height + 'px';
     grid.width = Math.round(rect.width * dpr);

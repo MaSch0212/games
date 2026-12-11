@@ -1,9 +1,13 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
 import { K, pressedPlates, doorOpen, keysHeld, pullsHeld, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, setClock, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawArrow, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
+import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawArrow, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
+// When nothing moves, the board only idles (the player breathes and blinks, targets pulse, belts flow): it is drawn
+// IDLE_FPS times a second instead of at the display's rate, and stops IDLE_STOP_MS after the last move or change,
+// until the next one. Phones grow warm when the whole board is drawn 60 to 120 times a second for nothing.
+const IDLE_FPS = 24, IDLE_STOP_MS = 8000;
 const now = () => performance.now();
 const ease = (p) => 1 - Math.pow(1 - p, 3);
 const easeBack = (p) => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
@@ -25,6 +29,7 @@ export function createRenderer(canvas, stage) {
   let bump = null;  // { t0, dir }: walked into something
   let wonT0 = 0, stuckT0 = 0, introT0 = 0, introMs = 0, particles = [], confetti = [], raf = 0;
   let face = [0, 1], look = [0, 0.2], blinkAt = 0;
+  let idleTimer = 0, lastActive = 0; // the next idle frame; when something last moved or changed
   let tip = null;   // from findTip (core/hint.js), drawn until cleared
   let fx = null;    // a canvas over the whole window for the confetti, there while it flies
   let reacts = new Map(); // cell -> { t0, kind, dur }: a tile reacting to something (a deflector twanging, a door swinging)
@@ -116,7 +121,7 @@ function computeJoins() {
 function paintBackground() {
   bg = null;
   if (!ctx) return;
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = pixelRatio();
   const c = document.createElement('canvas');
   c.width = canvas.width; c.height = canvas.height;
   const g = c.getContext('2d');
@@ -328,7 +333,7 @@ function confettiCanvas() {
     fx.setAttribute('aria-hidden', 'true');
     document.body.appendChild(fx);
   }
-  const dpr = window.devicePixelRatio || 1, w = window.innerWidth, h = window.innerHeight;
+  const dpr = pixelRatio(), w = window.innerWidth, h = window.innerHeight;
   if (fx.width !== Math.round(w * dpr) || fx.height !== Math.round(h * dpr)) { fx.width = Math.round(w * dpr); fx.height = Math.round(h * dpr); }
   return fx.getContext('2d');
 }
@@ -360,7 +365,7 @@ function resize() {
   const fit = Math.floor(Math.min(stage.clientWidth / (L.w + 0.7), stage.clientHeight / (L.h + 0.7)));
   tile = Math.max(12, Math.min(64, fit));
   pad = Math.round(tile * 0.35);
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = pixelRatio();
   const cw = tile * L.w + 2 * pad, ch = tile * L.h + 2 * pad;
   canvas.style.width = cw + 'px';
   canvas.style.height = ch + 'px';
@@ -370,8 +375,18 @@ function resize() {
   draw();
 }
 
+// Something moved or changed: draw at full rate again.
 function kick() {
+  lastActive = now();
+  schedule();
+}
+function schedule() {
+  if (idleTimer) { clearTimeout(idleTimer); idleTimer = 0; }
   if (!raf) raf = requestAnimationFrame(frame);
+}
+function scheduleIdle(drawnAt) {
+  if (raf || idleTimer) return;
+  idleTimer = setTimeout(() => { idleTimer = 0; schedule(); }, Math.max(0, drawnAt + 1000 / IDLE_FPS - now()));
 }
 
 function busy(t) {
@@ -390,9 +405,10 @@ function frame() {
   particles = particles.filter((p) => t - p.t0 < p.life);
   confetti = confetti.filter((p) => t - p.t0 < p.life);
   draw();
-  // without reduced motion the board idles on (the player breathes and blinks, targets pulse); with it, only tips
-  // and real animations keep it going
-  if (!REDUCED || busy(t) || tip) kick();
+  // real animations at full rate; then the idling (or a tip's pulse) at IDLE_FPS, without reduced motion only for a
+  // while; a tip pulses until it is cleared
+  if (busy(t)) schedule();
+  else if (tip || (!REDUCED && t - lastActive < IDLE_STOP_MS)) scheduleIdle(t);
 }
 
 // The player's squash and stretch, hop and where it looks.
@@ -485,7 +501,7 @@ function draw() {
   const tNow = now();
   use(ctx);
   setClock(REDUCED ? 0 : tNow);
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = pixelRatio();
   const t = tile;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -750,7 +766,7 @@ function draw() {
 // An undo plays like rewinding a video tape: the picture tears into shifted bands, colour fringes, scan lines and a
 // rolling bar of noise, with a rewind sign in the corner.
 function drawRewind(p) {
-  const W = canvas.width, H = canvas.height, dpr = window.devicePixelRatio || 1, k = 1 - p;
+  const W = canvas.width, H = canvas.height, dpr = pixelRatio(), k = 1 - p;
   if (!vhs) vhs = document.createElement('canvas');
   if (vhs.width !== W || vhs.height !== H) { vhs.width = W; vhs.height = H; }
   const v = vhs.getContext('2d');
@@ -805,7 +821,7 @@ function drawConfetti(tNow) {
   if (!confetti.length) { dropConfettiCanvas(); return; }
   const ctx = confettiCanvas();
   if (!ctx) return;
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = pixelRatio();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, fx.width, fx.height);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -925,7 +941,8 @@ function drawConfetti(tNow) {
     destroy() {
       observer?.disconnect();
       if (raf) cancelAnimationFrame(raf);
-      raf = 0;
+      clearTimeout(idleTimer);
+      raf = idleTimer = 0;
       L = null;
       dropConfettiCanvas();
     },
