@@ -194,6 +194,9 @@ The icons in `web/public/` are drawn by `node tools/make-icons.mjs`.
    ```json
    { "id": "name", "title": "Name", "description": "One line.", "i18n": { "de": { "description": "Eine Zeile." } }, "path": "/name", "icon": "gamepad-2" }
    ```
+   An optional `"cover": "/covers/<name>.webp"` (16:9, in `web/public/covers/`) shows a picture on the home page card
+   instead of the big icon. Sokoban's is drawn with the game's own tile art by `node scripts/sokoban-cover.cjs
+   web/public/covers/sokoban.webp` (needs Playwright and `pnpm dev`).
 
 ## Sokoban
 

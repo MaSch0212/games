@@ -151,10 +151,10 @@ export function Game(props: { level: GameLevel }) {
     const parentStuck = detector.isStuck();
     const pull = (pullMode() || shift) && pulls() > 0;
     const ev = session.move(dir, pull);
-    if (!ev) return;
+    if (!ev) { if (!session.won()) renderer!.bump(dir); return; }
     if (pull || pulls() <= 0) setPullMode(false);
     disarmRestart();
-    renderer!.show(session.state(), ev);
+    renderer!.show(session.state(), ev, dir);
     followTip(ev);
     if (session.won()) won();
     else detector.check(session.state(), parentStuck, false);
@@ -248,7 +248,7 @@ export function Game(props: { level: GameLevel }) {
         </Show>
       </div>
 
-      <div id="stage" ref={stage}><canvas id="board" ref={canvas} /></div>
+      <div id="stage" ref={stage} classList={{ stuck: stuck() }}><canvas id="board" ref={canvas} /></div>
 
       <div class="controls">
         <button type="button" classList={{ alert: stuck() }} disabled={!session.canUndo()} onClick={undo}><Icon name="undo-2" /> <span>{t('undo')}</span></button>

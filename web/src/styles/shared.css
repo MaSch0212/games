@@ -59,3 +59,29 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 
 .update-notice { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; max-width: 720px; margin: 0 auto 1rem; padding: 0.6rem 0.75rem; border-radius: 0.6rem; border: 1px solid var(--accent); background: var(--panel); font-size: 0.9rem; text-align: left; }
 .update-notice button { flex: none; padding: 0.4rem 0.9rem; border: 0; border-radius: 0.4rem; background: var(--accent); color: #1a1300; font-weight: 700; cursor: pointer; }
+
+/* ---- depth and play: a soft glow behind every page, buttons that press down ---- */
+body { background: transparent; }
+html {
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(90, 120, 220, 0.16), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 100% 100%, rgba(255, 181, 71, 0.07), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 0% 90%, rgba(126, 90, 255, 0.07), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+button {
+  background: linear-gradient(180deg, #262c3d, var(--panel));
+  box-shadow: 0 3px 0 #11141c, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform 0.08s, box-shadow 0.08s, background 0.15s, border-color 0.15s;
+}
+button:hover:not(:disabled) { background: linear-gradient(180deg, #303852, var(--panel-hover)); }
+button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #11141c, inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+button:disabled { box-shadow: none; }
+button.primary { background: linear-gradient(180deg, #ffc768, var(--accent)); box-shadow: 0 3px 0 #b5741c, 0 6px 18px rgba(255, 181, 71, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
+button.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ffd385, #ffbe57); }
+button.primary:active:not(:disabled) { box-shadow: 0 1px 0 #b5741c, inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+.dialog { border: 1px solid #2d3448; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+.rate-stars button, .install-hint button, .lab-about, .lab-more { box-shadow: none; background: transparent; }
+.rate-stars button:hover:not(:disabled), .install-hint button:hover, .lab-about:hover, .lab-more:hover { background: transparent; }

@@ -7,7 +7,7 @@ import { InstallHint } from '../shared/InstallHint';
 import { usePageClass } from '../shared/page';
 import { UpdateNotice } from '../shared/UpdateNotice';
 
-type Game = { id: string; title: string; description?: string; path: string; icon?: string; i18n?: Record<string, { title?: string; description?: string }> };
+type Game = { id: string; title: string; description?: string; path: string; icon?: string; cover?: string; i18n?: Record<string, { title?: string; description?: string }> };
 
 const { lang, t } = createI18n({
   en: { title: 'Games', sub: 'Pick a game to play.', err: 'Could not load games.json ({msg}).' },
@@ -36,9 +36,11 @@ export function HomePage() {
         <div id="grid">
           <For each={games()}>
             {(g, i) => (
-              <A class="card" href={g.path} style={{ '--i': i() }}>
-                <div class="icon"><Icon name={g.icon ?? 'gamepad-2'} /></div>
-                <h2>{g.i18n?.[lang]?.title ?? g.title}</h2>
+              <A class="card" classList={{ 'has-cover': !!g.cover }} href={g.path} style={{ '--i': i() }}>
+                <Show when={g.cover} fallback={<div class="icon"><Icon name={g.icon ?? 'gamepad-2'} /></div>}>
+                  <div class="cover"><img src={g.cover} alt="" width="1200" height="675" /></div>
+                </Show>
+                <h2><Show when={g.cover}><Icon name={g.icon ?? 'gamepad-2'} /> </Show>{g.i18n?.[lang]?.title ?? g.title}</h2>
                 <p>{g.i18n?.[lang]?.description ?? g.description}</p>
               </A>
             )}

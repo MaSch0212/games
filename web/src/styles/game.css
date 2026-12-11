@@ -230,3 +230,25 @@ button.pull-btn.armed .tip-count { background: #1a1300; color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .tip-btn.busy .i { animation: none; } }
 .tip-note { color: var(--text); font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.4rem; }
 .tip-note .i { color: #ffc13d; }
+
+/* ---- livelier game page ---- */
+header h1 { background: linear-gradient(90deg, #ffd24a, #ff9f43 40%, #ff7b9c 70%, #c58bff); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: 0.02em; }
+.back { display: inline-flex; align-items: center; gap: 0.3rem; transition: transform 0.15s; }
+.back:hover { transform: translateX(-3px); text-decoration: none; }
+.stats > span { padding: 0.2rem 0.75rem; border-radius: 999px; background: rgba(255, 255, 255, 0.04); border: 1px solid #262c3d; }
+.dpad button { border-radius: 14px; }
+.dpad button:active { background: linear-gradient(180deg, #ffc768, var(--accent)); transform: translateY(2px); }
+.controls button.restart.armed, .controls button.pull-btn.armed { background: linear-gradient(180deg, #ffc768, var(--accent)); }
+.tip-count { box-shadow: 0 0 0 2px rgba(255, 181, 71, 0.2); }
+.tip-btn:not(:disabled) .i { animation: glow-bulb 2.4s ease-in-out infinite; }
+@keyframes glow-bulb { 50% { color: #ffd24a; filter: drop-shadow(0 0 4px rgba(255, 210, 74, 0.8)); } }
+.win-dialog .row button { font-weight: 600; }
+.win-dialog .row button.primary { animation: breathe 1.6s ease-in-out 1.4s infinite; }
+@keyframes breathe { 50% { transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .tip-btn .i, .win-dialog .row button.primary { animation: none; } .back { transition: none; } }
+canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 3; pointer-events: none; border-radius: 0; }
+#stage.stuck canvas { filter: drop-shadow(0 0 3px #ff5c5c) drop-shadow(0 0 14px rgba(255, 92, 92, 0.55)); }
+@media (max-width: 440px) {
+  .stats { gap: 0.4rem; font-size: 0.92rem; }
+  .stats > span { padding: 0.15rem 0.55rem; }
+}

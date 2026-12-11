@@ -5,6 +5,7 @@
     "description": "Push every box onto a target. Don't get stuck!",
     "i18n": { "de": { "description": "Schiebe jede Kiste auf ein Ziel. Fahr dich nicht fest!" } },
     "path": "/sokoban",
-    "icon": "package"
+    "icon": "package",
+    "cover": "/covers/sokoban.webp"
   }
 ]

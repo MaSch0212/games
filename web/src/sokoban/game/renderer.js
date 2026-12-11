@@ -1,26 +1,43 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
 import { K, pressedPlates, doorOpen, keysHeld, pullsHeld, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawCrumble, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
+import { use, setClock, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawArrow, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
 const now = () => performance.now();
 const ease = (p) => 1 - Math.pow(1 - p, 3);
+const easeBack = (p) => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const lerp = (a, b, p) => a + (b - a) * p;
+const ROT_OF = [-Math.PI / 2, Math.PI / 2, Math.PI, 0]; // engine direction index -> angle
+const VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 export const reducedMotion = REDUCED;
 
 /** Draws a level on `canvas`, sized to fit `stage`. Does nothing visible without a 2D context. */
 export function createRenderer(canvas, stage) {
   const ctx = canvas.getContext('2d');
-  let L = null, S = null, tile = 32, inside = new Set(), won = false, stuck = false;
-  let anim = null;  // { t0, dur, total, path, pEnd, tele, box }
+  let L = null, S = null, tile = 32, pad = 10, inside = new Set(), won = false, stuck = false;
+  let walls = [];   // [k, neighbour bits] of the walls that border the room (others are not drawn)
+  let bg = null;    // the floor and walls, drawn once per size
+  let anim = null;  // { t0, dur, total, path, pEnd, tele, box, push }
   let pop = null;   // { t0, k }
-  let introT0 = 0, particles = [], raf = 0;
+  let bump = null;  // { t0, dir }: walked into something
+  let wonT0 = 0, stuckT0 = 0, introT0 = 0, introMs = 0, particles = [], confetti = [], raf = 0;
+  let face = [0, 1], look = [0, 0.2], blinkAt = 0;
   let tip = null;   // from findTip (core/hint.js), drawn until cleared
+  let fx = null;    // a canvas over the whole window for the confetti, there while it flies
+  let reacts = new Map(); // cell -> { t0, kind, dur }: a tile reacting to something (a deflector twanging, a door swinging)
+  let hits = [];    // { t0, kind, dur, dx, dy }: what happens to the player on the way (bounces, hops, pickups)
+  let nb = null;    // per cell: which neighbours are of the same kind (ice, fences), for joined drawing
+  let belts = null; // per belt cell: { from, back, front, merges }
+  let fillCol = new Map(); // filled hole -> the colour of the box in it
+  let history = []; // the events of the moves shown, for animating an undo backwards
+  let rewindT0 = -1e9, vhs = null;
+  const REWIND_MS = 420;
   const cellX = (k) => (k % L.w) * tile;
   const cellY = (k) => ((k / L.w) | 0) * tile;
+  const isWall = (x, y) => x >= 0 && y >= 0 && x < L.w && y < L.h && L.kind[y * L.w + x] === K.WALL;
 
 function computeInside() {
   const seeds = [S.p, ...S.bp];
@@ -40,11 +57,243 @@ function computeInside() {
   return set;
 }
 
-function startAnim(ev) {
+// The walls next to the room (diagonals included), with which of their sides are wall too.
+function computeWalls() {
+  const out = [];
+  for (let k = 0; k < L.n; k++) {
+    if (L.kind[k] !== K.WALL) continue;
+    const x = k % L.w, y = (k / L.w) | 0;
+    let near = false;
+    for (let dy = -1; dy <= 1 && !near; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < L.w && ny < L.h && inside.has(ny * L.w + nx)) { near = true; break; }
+    }
+    if (!near && L.emit[k] < 0) continue;
+    out.push(k);
+  }
+  // a wall's edge is open (rim light, front face) wherever its neighbour is not a drawn wall, even if the level has
+  // a wall there that is too far from the room to be drawn
+  const drawn = new Set(out);
+  const has = (x, y) => x >= 0 && y >= 0 && x < L.w && y < L.h && drawn.has(y * L.w + x);
+  return out.map((k) => {
+    const x = k % L.w, y = (k / L.w) | 0;
+    return [k, (has(x, y - 1) ? W_UP : 0) | (has(x, y + 1) ? W_DOWN : 0) | (has(x - 1, y) ? W_LEFT : 0) | (has(x + 1, y) ? W_RIGHT : 0)];
+  });
+}
+
+// Which tiles join up with their neighbours: ice into one sheet, fences into one run (walls count for fences), and belts
+// into lines with curves where they turn.
+function computeJoins() {
+  nb = new Uint8Array(L.n);
+  belts = new Map();
+  const at = (x, y) => (x >= 0 && y >= 0 && x < L.w && y < L.h ? y * L.w + x : -1);
+  for (let k = 0; k < L.n; k++) {
+    const kd = L.kind[k];
+    if (kd !== K.ICE && kd !== K.FENCE && kd !== K.BELT) continue;
+    const x = k % L.w, y = (k / L.w) | 0;
+    const same = (c) => c >= 0 && L.kind[c] === kd;
+    nb[k] = (same(at(x, y - 1)) ? W_UP : 0) | (same(at(x, y + 1)) ? W_DOWN : 0) | (same(at(x - 1, y)) ? W_LEFT : 0) | (same(at(x + 1, y)) ? W_RIGHT : 0);
+    if (kd !== K.BELT) continue;
+    const d = L.aux[k];
+    const feeds = []; // the directions of the belts next to this one that run into it
+    for (let di = 0; di < 4; di++) {
+      const [dx, dy] = DIRS[DIR_LIST[di]];
+      const c = at(x - dx, y - dy);
+      if (c >= 0 && L.kind[c] === K.BELT && L.aux[c] === di && di !== (d ^ 1)) feeds.push(di);
+    }
+    const side = (di) => Math.round(Math.sin(ROT_OF[di] - ROT_OF[d])) * -1; // -1: comes in from the left of the way it runs
+    const sides = feeds.filter((di) => di !== d);
+    // fed from behind: straight, side feeds merge in; fed from one side only: a curve; from both sides: a T
+    const from = feeds.includes(d) ? d : sides.length === 1 ? sides[0] : -1;
+    const merges = from === d || from < 0 ? sides.map(side) : [];
+    const [dx, dy] = DIRS[DIR_LIST[d]];
+    const next = at(x + dx, y + dy);
+    belts.set(k, { from, merges, back: from < 0, front: !(next >= 0 && L.kind[next] === K.BELT && L.aux[next] !== (d ^ 1)) });
+  }
+}
+
+// The parts of the board that never change: floor, wall shadows and walls, with a soft shadow under the whole room.
+function paintBackground() {
+  bg = null;
+  if (!ctx) return;
+  const dpr = window.devicePixelRatio || 1;
+  const c = document.createElement('canvas');
+  c.width = canvas.width; c.height = canvas.height;
+  const g = c.getContext('2d');
+  if (!g) return;
+  use(g);
+  setClock(0);
+  g.setTransform(dpr, 0, 0, dpr, dpr * pad, dpr * pad);
+  const t = tile;
+  // the room's shadow on the page
+  g.save();
+  g.shadowColor = 'rgba(0, 0, 0, 0.55)'; g.shadowBlur = t * 0.6; g.shadowOffsetY = t * 0.22;
+  g.fillStyle = '#10131c';
+  g.beginPath();
+  for (const k of inside) g.rect(cellX(k), cellY(k), t, t);
+  for (const [k] of walls) g.rect(cellX(k), cellY(k), t, t);
+  g.fill();
+  g.restore();
+  for (const k of inside) {
+    const x = k % L.w, y = (k / L.w) | 0;
+    if (L.kind[k] === K.ICE) drawIce(x * t, y * t, t, x + y, nb[k]);
+    else drawFloor(x * t, y * t, t, x, y);
+    drawWallShadow(x * t, y * t, t, (isWall(x, y - 1) ? W_UP : 0) | (isWall(x - 1, y) ? W_LEFT : 0) | (isWall(x + 1, y) ? W_RIGHT : 0));
+  }
+  for (const [k, nb] of walls) drawWall(cellX(k), cellY(k), t, nb);
+  bg = c;
+}
+
+function startAnim(ev, dir) {
   if (!MOVE_MS) { anim = null; return; }
   const dist = Math.max(ev.path.length - 1, ev.box ? ev.box.path.length - 1 : 0);
   const dur = MOVE_MS * Math.min(3, 1 + (dist - 1) * 0.5);
-  anim = { t0: now(), dur, total: dur + (ev.teleport || ev.btele ? 160 : 0), path: ev.path, pEnd: ev.to, tele: ev.teleport, box: ev.box };
+  anim = { t0: now(), dur, total: dur + (ev.teleport || ev.btele ? 160 : 0), path: ev.path, pEnd: ev.to, tele: ev.teleport, box: ev.box, dir };
+}
+
+// When a move's animation reaches cell i of a path of n cells (the move eases out, so later cells come slower).
+function arriveAt(i, n) {
+  if (!anim || n < 2) return now();
+  return anim.t0 + anim.dur * (1 - Math.cbrt(1 - i / (n - 1)));
+}
+
+// The direction from cell a to its neighbour b, as [dx, dy].
+const stepVec = (a, b) => [(b % L.w) - (a % L.w), ((b / L.w) | 0) - ((a / L.w) | 0)];
+
+// What the player and the box meet on the way: deflectors twang and bounce them, fences are hopped over, ice frosts up,
+// teleporters swirl, keys fly into the pocket, doors swing, and so on.
+function interactions(prev, ev, dir) {
+  const t = tile, P = ev.path, n = P.length, T0 = now();
+  const mid = (k) => [cellX(k) + t / 2, cellY(k) + t / 2];
+  for (let i = 1; i < n; i++) {
+    const c = P[i], kd = L.kind[c], at = arriveAt(i, n), [x, y] = mid(c);
+    const [dx, dy] = stepVec(P[i - 1], c);
+    if (kd === K.DEFLECT && i < n - 1) {
+      const [ox, oy] = stepVec(c, P[i + 1]);
+      reacts.set(c, { t0: at, kind: 'twang', dur: 520 });
+      hits.push({ t0: at, kind: 'boing', dur: 300, dx, dy });
+      puff(x - dx * t * 0.1 + ox * t * 0.1, y - dy * t * 0.1 + oy * t * 0.1, 6, { delay: at - T0, kind: 'spark', color: '#8ff0e5', speed: 1.2, size: 0.07, life: 380 });
+      ring(x, y, 'rgba(143, 240, 229, 0.8)', at - T0);
+    } else if (kd === K.FENCE) {
+      const back = arriveAt(Math.max(0, i - 0.6), n), on = arriveAt(Math.min(n - 1, i + 0.6), n);
+      hits.push({ t0: back, kind: 'hop', dur: Math.max(90, on - back) });
+      reacts.set(c, { t0: at, kind: 'shake', dur: 300 });
+    } else if (kd === K.ICE && i < n - 1) {
+      puff(x - dx * t * 0.2, y - dy * t * 0.2 + t * 0.3, 3, { delay: at - T0, color: 'rgba(210, 240, 255, 0.75)', speed: 0.5, size: 0.06, dirX: -dx * 0.5, dirY: -dy * 0.5, life: 380 });
+    } else if (kd === K.BELT && i < n - 1) {
+      reacts.set(c, { t0: at, kind: 'rumble', dur: 260 });
+    } else if (kd === K.ARROW) { // down the ramp with a little hop
+      const top = arriveAt(i, n), off = arriveAt(Math.min(n - 1, i + 1), n); // up the slope, then a hop off its end
+      if (i < n - 1) hits.push({ t0: top, kind: 'ramp', dur: Math.max(90, off - top) });
+    }
+  }
+  const end = ev.walkEnd, arrive = arriveAt(n - 1, n), [ex, ey] = mid(end), dly = arrive - T0;
+  if (ev.key || ev.magnet) {
+    reacts.set(end, { t0: arrive, kind: ev.key ? 'key' : 'magnet', dur: 520 });
+    hits.push({ t0: arrive, kind: 'yay', dur: 480 });
+    puff(ex, ey - t * 0.1, 9, { delay: dly, kind: 'spark', color: ev.key ? '#ffe27a' : '#ff9aa2', speed: 1.3, size: 0.08, life: 520 });
+  }
+  if (ev.lock) {
+    reacts.set(end, { t0: arrive, kind: 'unlock', dur: 600 });
+    hits.push({ t0: arrive, kind: 'yay', dur: 420 });
+    ring(ex, ey, '#ffe27a', dly);
+    puff(ex, ey, 8, { delay: dly, kind: 'spark', color: '#ffe27a', speed: 1.2, size: 0.07, life: 460 });
+  }
+  if (ev.crumble) {
+    reacts.set(ev.from, { t0: T0, kind: 'crumble', dur: 520 });
+    const [cx, cy] = mid(ev.from);
+    puff(cx, cy, 10, { color: 'rgba(150, 160, 185, 0.55)', speed: 1.1, size: 0.06, life: 360 });
+  }
+  if (ev.teleport) {
+    const col = idColor(L.aux[end]), [tx, ty] = mid(ev.to);
+    puff(ex, ey, 10, { delay: dly, kind: 'spark', color: col, speed: 1.1, size: 0.07, life: 420 });
+    ring(ex, ey, col, dly);
+    ring(tx, ty, col, dly + 140);
+    puff(tx, ty, 12, { delay: dly + 140, kind: 'spark', color: col, speed: 1.4, size: 0.08, life: 500 });
+    reacts.set(end, { t0: arrive, kind: 'press', dur: 300 });
+    reacts.set(ev.to, { t0: arrive + 140, kind: 'press', dur: 300 });
+  }
+  if (ev.latch) {
+    const c = L.kind[end] === K.LATCH ? end : ev.box?.to;
+    if (c != null && L.kind[c] === K.LATCH) {
+      const d = c === end ? dly : anim ? anim.dur : 0, [lx, ly] = mid(c);
+      reacts.set(c, { t0: T0 + d, kind: 'press', dur: 320 });
+      ring(lx, ly, idColor(L.aux[c]), d);
+    }
+  }
+  const b = ev.box;
+  if (b) {
+    const bn = b.path.length, bd = anim ? anim.dur : 0;
+    for (let i = 1; i < bn - 1; i++) {
+      const c = b.path[i];
+      if (L.kind[c] !== K.DEFLECT) continue;
+      const at = arriveAt(i, bn), [x, y] = mid(c);
+      reacts.set(c, { t0: at, kind: 'twang', dur: 520 });
+      ring(x, y, 'rgba(143, 240, 229, 0.8)', at - T0);
+      puff(x, y, 5, { delay: at - T0, kind: 'spark', color: '#8ff0e5', speed: 1.1, size: 0.07, life: 360 });
+    }
+    const [bx, by] = mid(b.to);
+    if (ev.paint) { // a splash of the new colour
+      const col = boxColor(b.color);
+      puff(bx, by, 12, { delay: bd * 0.8, color: col, speed: 1.3, size: 0.1, life: 480 });
+    }
+    if (ev.sticky && !b.consumed) {
+      reacts.set(b.to, { t0: T0 + bd, kind: 'press', dur: 360 });
+      puff(bx, by + t * 0.3, 6, { delay: bd, color: 'rgba(140, 220, 90, 0.8)', speed: 0.7, size: 0.08, life: 420 });
+    }
+    if (b.consumed) { ring(bx, by, 'rgba(170, 150, 110, 0.8)', bd); fillCol.set(b.to, b.color); }
+    if (b.jump >= 0) {
+      const col = idColor(L.aux[b.jump]), [jx, jy] = mid(b.jump);
+      ring(jx, jy, col, bd); ring(bx, by, col, bd + 120);
+      puff(bx, by, 8, { delay: bd + 120, kind: 'spark', color: col, speed: 1.2, size: 0.07, life: 420 });
+    }
+  }
+  doorChanges(prev, anim ? anim.dur : 0);
+}
+
+// Plates going down or up slide their doors; the exit opens once every box is home (after a move, or an undo).
+function doorChanges(prev, late) {
+  const t = tile, T0 = now(), mid = (k) => [cellX(k) + t / 2, cellY(k) + t / 2];
+  const before = pressedPlates(L, prev), after = pressedPlates(L, S);
+  for (let k = 0; k < L.n; k++) {
+    const kd = L.kind[k];
+    if (kd === K.DOOR && doorOpen(L, before, k) !== doorOpen(L, after, k)) {
+      reacts.set(k, { t0: T0 + late, kind: 'slide', dur: 380 });
+      const [x, y] = mid(k);
+      puff(x, y + t * 0.35, 6, { delay: late + 250, speed: 0.6, size: 0.07, life: 380 });
+    } else if (kd === K.PLATE && held(prev, k) !== held(S, k)) {
+      reacts.set(k, { t0: T0 + late, kind: 'press', dur: 300 });
+      const [x, y] = mid(k);
+      if (held(S, k)) ring(x, y, idColor(L.aux[k]), late);
+    }
+  }
+  if (L.exits.length && allHome(S) && !allHome(prev)) {
+    for (const q of L.exits) {
+      const k = q, [x, y] = mid(k);
+      reacts.set(k, { t0: T0 + late, kind: 'door', dur: 520 });
+      ring(x, y, '#ffe27a', late);
+      puff(x, y, 14, { delay: late, kind: 'spark', color: '#ffe27a', speed: 1.5, size: 0.08, life: 600 });
+    }
+  }
+}
+function held(st, k) { return st.p === k || st.bp.includes(k); }
+function allHome(st) { return L.targets.every((q) => st.bp.some((c, i) => c === q.pos && st.bc[i] === q.col)); }
+
+// How far a door stands up (0 flat in its slot and open, 1 up and closed): it flattens into its slot when it opens and
+// stands back up when it closes.
+function doorRise(k, re, pr) {
+  const open = doorOpen(L, pr, k);
+  if (re?.kind !== 'slide') return open ? 0 : 1;
+  return open ? Math.max(0, 1 - ease(re.p)) : Math.max(0, easeBack(re.p));
+}
+
+// How far into its reaction a cell is: { kind, p (0-1) }, or null.
+function reaction(k, tNow) {
+  const r = reacts.get(k);
+  if (!r) return null;
+  const p = Math.max(0, (tNow - r.t0) / r.dur); // waiting to start: held at its first frame
+  if (p >= 1) { reacts.delete(k); return null; }
+  return { kind: r.kind, p };
 }
 
 // The point at fraction sp (0-1) of the way along a path of cells (belts can turn a move round a corner): [x, y] of the
@@ -55,29 +304,69 @@ function along(path, sp) {
   return [lerp(cellX(path[i]), cellX(path[i + 1]), r), lerp(cellY(path[i]), cellY(path[i + 1]), r)];
 }
 
-function spawnConfetti(stars) {
-  const colors = ['#ffb547', '#5ed39a', '#5aa9ff', '#ff7b9c', '#e8ebf3'];
-  const cx = canvas.clientWidth / 2, cy = canvas.clientHeight / 2;
-  const n = 30 + stars * 30;
+// Board particles: dust puffs, sparkles and rings. `delay` holds them back until a move's animation has arrived.
+function puff(x, y, n, opts = {}) {
+  const { color = 'rgba(190, 200, 225, 0.55)', speed = 0.9, size = 0.09, dirX = 0, dirY = 0, delay = 0, life = 420, kind = 'dust' } = opts;
+  const t0 = now() + delay;
   for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2, v = 120 + Math.random() * 380;
+    const a = Math.random() * Math.PI * 2, v = tile * speed * (0.4 + Math.random() * 0.8);
     particles.push({
-      x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 150,
-      rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14,
-      size: 4 + Math.random() * 5, color: colors[i % colors.length], t0: now(), life: 1100 + Math.random() * 600,
+      kind, x, y, color, t0, life: life * (0.7 + Math.random() * 0.6),
+      vx: Math.cos(a) * v + dirX * tile * speed, vy: Math.sin(a) * v + dirY * tile * speed - (kind === 'spark' ? tile * 0.8 : 0),
+      size: tile * size * (0.6 + Math.random() * 0.8), rot: Math.random() * 3,
+    });
+  }
+}
+function ring(x, y, color, delay = 0) {
+  particles.push({ kind: 'ring', x, y, color, t0: now() + delay, life: 450, vx: 0, vy: 0, size: tile * 0.3, rot: 0 });
+}
+
+function confettiCanvas() {
+  if (!fx) {
+    fx = document.createElement('canvas');
+    fx.className = 'confetti';
+    fx.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(fx);
+  }
+  const dpr = window.devicePixelRatio || 1, w = window.innerWidth, h = window.innerHeight;
+  if (fx.width !== Math.round(w * dpr) || fx.height !== Math.round(h * dpr)) { fx.width = Math.round(w * dpr); fx.height = Math.round(h * dpr); }
+  return fx.getContext('2d');
+}
+function dropConfettiCanvas() { fx?.remove(); fx = null; }
+
+function spawnConfetti(stars) {
+  const colors = ['#ffb547', '#5ed39a', '#5aa9ff', '#ff7b9c', '#e8ebf3', '#c58bff'];
+  if (!confettiCanvas()) return;
+  const cw = window.innerWidth, ch = window.innerHeight;
+  const r = canvas.getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height / 2;
+  const n = 40 + stars * 40;
+  for (let i = 0; i < n; i++) {
+    // two cannons from the bottom corners, and a burst from the middle
+    const side = i % 3, burst = side === 2;
+    const a = burst ? Math.random() * Math.PI * 2 : -Math.PI / 2 + (side ? -1 : 1) * (0.25 + Math.random() * 0.45);
+    const v = burst ? 160 + Math.random() * 420 : (520 + Math.random() * 520) * Math.min(1.6, Math.max(0.8, ch / 800));
+    confetti.push({
+      x: burst ? mx : side ? cw : 0, y: burst ? my : ch,
+      vx: Math.cos(a) * v, vy: Math.sin(a) * v - (burst ? 150 : 0),
+      rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14, wob: Math.random() * 6,
+      size: 5 + Math.random() * 6, color: colors[i % colors.length], t0: now() + (burst ? 0 : Math.random() * 180),
+      life: 1400 + Math.random() * 900, round: Math.random() < 0.3,
     });
   }
 }
 
 function resize() {
   if (!L) return;
-  tile = Math.max(12, Math.min(64, Math.floor(Math.min(stage.clientWidth / L.w, stage.clientHeight / L.h))));
+  const fit = Math.floor(Math.min(stage.clientWidth / (L.w + 0.7), stage.clientHeight / (L.h + 0.7)));
+  tile = Math.max(12, Math.min(64, fit));
+  pad = Math.round(tile * 0.35);
   const dpr = window.devicePixelRatio || 1;
-  const cw = tile * L.w, ch = tile * L.h;
+  const cw = tile * L.w + 2 * pad, ch = tile * L.h + 2 * pad;
   canvas.style.width = cw + 'px';
   canvas.style.height = ch + 'px';
   canvas.width = cw * dpr;
   canvas.height = ch * dpr;
+  paintBackground();
   draw();
 }
 
@@ -85,105 +374,300 @@ function kick() {
   if (!raf) raf = requestAnimationFrame(frame);
 }
 
+function busy(t) {
+  return anim || pop || bump || t - rewindT0 < REWIND_MS || reacts.size || hits.length || (stuck && t - stuckT0 < 900) || particles.length || confetti.length || t - introT0 < introMs || (won && t - wonT0 < 1600);
+}
+
 function frame() {
   raf = 0;
+  if (!L || !ctx) return;
   const t = now();
-  if (anim && t - anim.t0 >= anim.total) anim = null;
+  if (anim && t - anim.t0 >= anim.total + 140) anim = null; // + the landing squash
   if (pop && t - pop.t0 >= 300) pop = null;
+  if (bump && t - bump.t0 >= 220) bump = null;
+  hits = hits.filter((h) => t - h.t0 < h.dur);
+  for (const [k, r] of reacts) if (t - r.t0 >= r.dur) reacts.delete(k);
   particles = particles.filter((p) => t - p.t0 < p.life);
+  confetti = confetti.filter((p) => t - p.t0 < p.life);
   draw();
-  if (anim || pop || particles.length || t - introT0 < 400 || (tip && !REDUCED)) kick(); // a tip breathes
+  // without reduced motion the board idles on (the player breathes and blinks, targets pulse); with it, only tips
+  // and real animations keep it going
+  if (!REDUCED || busy(t) || tip) kick();
+}
+
+// The player's squash and stretch, hop and where it looks.
+function playerPose(tNow) {
+  const o = { sx: 1, sy: 1, lookX: look[0], lookY: look[1], blink: 0, lift: 0, ox: 0, oy: 0, happy: false, shock: 0, tilt: 0 };
+  if (REDUCED) { o.shock = stuck && !won ? 1 : 0; return o; }
+  // eyes turn towards where it last went
+  look = [lerp(look[0], face[0], 0.25), lerp(look[1], face[1] * 0.7 + 0.15, 0.25)];
+  o.lookX = look[0]; o.lookY = look[1];
+  const breathe = Math.sin(tNow / 420);
+  o.sy = 1 + 0.035 * breathe; o.sx = 1 - 0.025 * breathe;
+  if (tNow > blinkAt) blinkAt = tNow + 2200 + Math.random() * 3000;
+  const b = (blinkAt - tNow);
+  if (b < 130) o.blink = Math.sin(Math.PI * (1 - b / 130));
+  if (anim) {
+    const p = clamp01((tNow - anim.t0) / anim.dur);
+    if (p < 1) {
+      const s = Math.sin(Math.PI * p);
+      const horiz = anim.dir === 'left' || anim.dir === 'right';
+      const stretch = anim.box ? 0.1 : 0.16;
+      if (horiz) { o.sx = 1 + stretch * s; o.sy = 1 - stretch * 0.7 * s; } else { o.sy = 1 + stretch * s; o.sx = 1 - stretch * 0.7 * s; }
+      o.lift = anim.box ? 0 : 0.07 * s;
+    } else { // landing
+      const q = clamp01((tNow - anim.t0 - anim.total) / 140);
+      const s = Math.sin(Math.PI * q) * (1 - q);
+      o.sy = 1 - 0.14 * s; o.sx = 1 + 0.12 * s;
+    }
+  }
+  if (anim && anim.path.length > 2) { // carried along: surfing over ice, wobbling on a belt
+    const P = anim.path, n = P.length, p = clamp01((tNow - anim.t0) / anim.dur);
+    if (p < 1) {
+      const f = ease(p) * (n - 1), i = Math.min(n - 2, Math.floor(f));
+      const [dx, dy] = stepVec(P[i], P[i + 1]);
+      const ck = i >= 1 ? L.kind[P[i]] : -1;
+      if (ck === K.ICE) { o.lift = 0; o.sx = 1 + 0.06 * Math.abs(dx); o.sy = 1 + 0.06 * Math.abs(dy); o.tilt = dx * 0.25; }
+      else if (ck === K.BELT) { o.lift = 0; o.sx = o.sy = 1; o.ox += Math.sin(tNow / 28) * tile * 0.02; o.tilt = Math.sin(tNow / 40) * 0.08 - dx * 0.12; }
+      if (ck >= 0) face = [dx, dy];
+    }
+  }
+  for (const h of hits) {
+    const q = (tNow - h.t0) / h.dur;
+    if (q < 0 || q >= 1) continue;
+    if (h.kind === 'boing') { // sprung off a deflector
+      const v = Math.sin(q * Math.PI * 2) * (1 - q);
+      if (h.dx) { o.sx *= 1 - 0.32 * v; o.sy *= 1 + 0.22 * v; } else { o.sy *= 1 - 0.32 * v; o.sx *= 1 + 0.22 * v; }
+      o.lift += 0.12 * Math.sin(Math.PI * q);
+      o.blink = Math.max(o.blink, 0.8 * Math.sin(Math.PI * q));
+    } else if (h.kind === 'ramp') { o.lift += 0.16 * Math.sin(Math.PI * q); o.sy *= 1 - 0.06 * Math.sin(Math.PI * q); }
+    else if (h.kind === 'hop') { o.lift += 0.4 * Math.sin(Math.PI * q); o.sy *= 1 + 0.08 * Math.sin(Math.PI * q); }
+    else if (h.kind === 'yay') { o.happy = true; o.lift += 0.16 * Math.abs(Math.sin(Math.PI * q * 2)) * (1 - q); }
+  }
+  if (bump) {
+    const p = clamp01((tNow - bump.t0) / 220), s = Math.sin(Math.PI * p);
+    const [dx, dy] = VEC[bump.dir];
+    o.ox = dx * tile * 0.12 * s; o.oy = dy * tile * 0.12 * s;
+    if (dx) { o.sx = 1 - 0.16 * s; o.sy = 1 + 0.1 * s; } else { o.sy = 1 - 0.16 * s; o.sx = 1 + 0.1 * s; }
+    o.blink = Math.max(o.blink, s);
+  }
+  if (stuck && !won) { // startled: a jump and a shiver, then the shocked face stays until an undo
+    const a = tNow - stuckT0;
+    o.shock = clamp01(a / 220);
+    o.blink = 0;
+    if (a < 420) { const s = Math.sin(Math.PI * a / 420); o.lift = Math.max(o.lift, 0.22 * s); o.sy *= 1 + 0.12 * s; o.sx *= 1 - 0.08 * s; }
+    if (a < 900) o.ox += Math.sin(a / 22) * tile * 0.035 * (1 - a / 900);
+  }
+  if (won) {
+    o.happy = true;
+    const w = tNow - wonT0;
+    if (w < 1100) { const h = Math.abs(Math.sin(Math.PI * w / 360)) * (1 - w / 1100); o.lift = 0.3 * h; o.sy = 1 + 0.1 * h; o.sx = 1 - 0.08 * h; }
+  }
+  return o;
+}
+
+// The squash, wobble or shake of a reacting tile, about its centre.
+function reactTransform(re, px, py, t) {
+  const p = re.p, cx = px + t / 2, cy = py + t / 2;
+  let sx = 1, sy = 1, ox = 0, rot = 0;
+  if (re.kind === 'press') { const s = Math.sin(Math.PI * p) * (1 - p * 0.5); sx = 1 + 0.08 * s; sy = 1 - 0.12 * s; }
+  else if (re.kind === 'slide') return;
+  else if (re.kind === 'door') { const s = Math.sin(p * Math.PI * 3) * (1 - p); sx = 1 + 0.1 * s; sy = 1 - 0.1 * s; }
+  else if (re.kind === 'shake') ox = Math.sin(p * Math.PI * 6) * (1 - p) * t * 0.05;
+  else if (re.kind === 'rumble') { ox = Math.sin(p * Math.PI * 8) * (1 - p) * t * 0.02; }
+  else if (re.kind === 'twang') rot = Math.sin(p * Math.PI * 5) * (1 - p) * 0.12;
+  else return;
+  ctx.translate(cx + ox, cy); ctx.rotate(rot); ctx.scale(sx, sy); ctx.translate(-cx, -cy);
 }
 
 function draw() {
   if (!L || !ctx) return;
-  use(ctx);
-  const dpr = window.devicePixelRatio || 1;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const t = tile;
   const tNow = now();
+  use(ctx);
+  setClock(REDUCED ? 0 : tNow);
+  const dpr = window.devicePixelRatio || 1;
+  const t = tile;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(dpr, 0, 0, dpr, dpr * pad, dpr * pad);
   ctx.save();
-  const intro = Math.min(1, (tNow - introT0) / 400);
-  if (intro < 1) {
-    const e = ease(intro);
-    ctx.globalAlpha = e;
-    ctx.translate(canvas.clientWidth / 2, canvas.clientHeight / 2);
-    ctx.scale(0.92 + 0.08 * e, 0.92 + 0.08 * e);
-    ctx.translate(-canvas.clientWidth / 2, -canvas.clientHeight / 2);
-  }
-  const pr = pressedPlates(L, S);
-  const home = L.exits.length > 0 && L.targets.every((q) => S.bp.some((c, i) => c === q.pos && S.bc[i] === q.col)); // exits light up
 
-  for (let y = 0; y < L.h; y++) {
-    for (let x = 0; x < L.w; x++) {
-      const k = y * L.w + x;
-      const px = x * t, py = y * t;
-      const kind = L.kind[k];
-      if (kind === K.WALL) { drawWall(px, py, t); if (L.emit[k] >= 0) drawEmitter(px, py, t, L.emit[k]); continue; }
-      if (!inside.has(k)) continue;
-      if (kind === K.ICE) drawIce(px, py, t, x + y);
-      else {
-        ctx.fillStyle = (x + y) % 2 ? '#222838' : '#1f2433';
-        ctx.fillRect(px, py, t, t);
+  // the level drops in tile by tile, along the diagonals
+  const introAt = tNow - introT0, intro = introAt < introMs;
+  const step = Math.min(22, 420 / (L.w + L.h));
+  const cellIntro = (x, y) => {
+    if (!intro) return null;
+    const p = clamp01((introAt - (x + y) * step) / 320);
+    return p >= 1 ? null : p;
+  };
+  const withIntro = (x, y, fn) => {
+    const p = cellIntro(x, y);
+    if (p === null) { fn(); return; }
+    if (p <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = p;
+    const s = 0.6 + 0.4 * easeBack(p);
+    ctx.translate((x + 0.5) * t, (y + 0.5) * t - (1 - ease(p)) * t * 0.6);
+    ctx.scale(s, s);
+    ctx.translate(-(x + 0.5) * t, -(y + 0.5) * t);
+    fn();
+    ctx.restore();
+  };
+  if (bg) {
+    if (!intro) ctx.drawImage(bg, -pad, -pad, canvas.width / dpr, canvas.height / dpr);
+    else {
+      const piece = (k) => withIntro(k % L.w, (k / L.w) | 0, () =>
+        ctx.drawImage(bg, (cellX(k) + pad) * dpr, (cellY(k) + pad) * dpr, t * dpr, t * dpr, cellX(k), cellY(k), t, t));
+      for (const k of inside) piece(k);
+      for (const [k] of walls) piece(k);
+    }
+  }
+
+  const pr = pressedPlates(L, S);
+  const home = L.exits.length > 0 && allHome(S); // exits light up
+  const openHole = (x, y) => {
+    if (x < 0 || y < 0 || x >= L.w || y >= L.h) return false;
+    const c = y * L.w + x;
+    return (L.kind[c] === K.HOLE || (L.kind[c] === K.CRUMB && S.it.includes(c))) && !S.fl.includes(c);
+  };
+  const holeNb = (x, y) => (openHole(x, y - 1) ? W_UP : 0) | (openHole(x, y + 1) ? W_DOWN : 0) | (openHole(x - 1, y) ? W_LEFT : 0) | (openHole(x + 1, y) ? W_RIGHT : 0);
+
+  for (const k of inside) {
+    const x = k % L.w, y = (k / L.w) | 0;
+    const px = x * t, py = y * t;
+    const kind = L.kind[k];
+    const re = reaction(k, tNow);
+    withIntro(x, y, () => {
+      if (kind === K.ICE && !REDUCED) drawIce(px, py, t, x + y, nb[k]); // for its glint
+      ctx.save();
+      if (re) reactTransform(re, px, py, t);
+      if (S.fl.includes(k)) drawFilled(px, py, t, fillCol.get(k) ?? 0);
+      else if (kind === K.HOLE) drawHole(px, py, t, holeNb(x, y));
+      else if (kind === K.CRUMB) {
+        if (!S.it.includes(k)) drawCrumble(px, py, t, S.p === k && !REDUCED ? 1 : 0);
+        else {
+          drawHole(px, py, t, holeNb(x, y));
+          if (re?.kind === 'crumble') drawCrumbleFalling(px, py, t, ease(re.p));
+        }
       }
-      if (S.fl.includes(k)) drawFilled(px, py, t);
-      else if (kind === K.HOLE) drawHole(px, py, t);
-      else if (kind === K.CRUMB) { if (S.it.includes(k)) drawHole(px, py, t); else drawCrumble(px, py, t); }
       else if (kind === K.ARROW) drawArrow(px, py, t, L.aux[k]);
-      else if (kind === K.PLATE) drawPlate(px, py, t, L.aux[k], pr[L.aux[k]]);
+      else if (kind === K.PLATE) drawPlate(px, py, t, L.aux[k], held(S, k));
       else if (kind === K.LATCH) drawLatch(px, py, t, L.aux[k], S.it.includes(k));
-      else if (kind === K.DOOR) drawDoor(px, py, t, L.aux[k], doorOpen(L, pr, k), L.dmode[k], L.plates[L.aux[k]].length);
+      else if (kind === K.DOOR) { // down in the floor here; standing up, it is drawn with the boxes (it is as tall as one)
+        if (doorRise(k, re, pr) === 0) drawDoor(px, py, t, L.aux[k], true, L.dmode[k], L.plates[L.aux[k]].length, pr.count[L.aux[k]], 0);
+      }
       else if (kind === K.TELE) drawTele(px, py, t, L.aux[k]);
       else if (kind === K.BTELE) drawBoxTele(px, py, t, L.aux[k]);
-      else if (kind === K.FENCE) drawFence(px, py, t);
-      else if (kind === K.BELT) drawBelt(px, py, t, L.aux[k]);
-      else if (kind === K.DEFLECT) drawDeflect(px, py, t, L.aux[k]);
-      else if (kind === K.KEY) { if (!S.it.includes(k)) drawKey(px, py, t); }
-      else if (kind === K.MAGNET) { if (!S.it.includes(k)) drawMagnet(px, py, t); }
-      else if (kind === K.LOCK) drawLock(px, py, t, S.it.includes(k));
+      else if (kind === K.FENCE) drawFence(px, py, t, nb[k]);
+      else if (kind === K.BELT) { const b = belts.get(k); drawBelt(px, py, t, L.aux[k], b.from, b.back, b.front, b.merges); }
+      else if (kind === K.DEFLECT) drawDeflect(px, py, t, L.aux[k], re?.kind === 'twang' ? Math.sin(re.p * Math.PI * 5) * (1 - re.p) : 0);
+      else if (kind === K.KEY || kind === K.MAGNET) {
+        const draw = kind === K.KEY ? drawKey : drawMagnet;
+        if (!S.it.includes(k)) draw(px, py, t);
+        else if (re && (re.kind === 'key' || re.kind === 'magnet')) { // flying up into the pocket
+          const q = ease(re.p);
+          ctx.globalAlpha = 1 - re.p * re.p;
+          ctx.translate(px + t / 2, py + t / 2 - q * t * 0.7);
+          ctx.rotate(q * 0.8);
+          ctx.scale(1 + 0.3 * Math.sin(Math.PI * re.p) - 0.5 * q, 1 + 0.3 * Math.sin(Math.PI * re.p) - 0.5 * q);
+          draw(-t / 2, -t / 2, t);
+        }
+      }
+      else if (kind === K.LOCK) {
+        drawLock(px, py, t, S.it.includes(k));
+        if (re?.kind === 'unlock') { // the closed padlock pops off and fades
+          const q = ease(re.p);
+          ctx.globalAlpha = 1 - re.p;
+          ctx.translate(px + t / 2, py + t / 2 - Math.sin(Math.PI * re.p) * t * 0.4);
+          ctx.rotate(q * 0.6);
+          ctx.scale(1 - 0.4 * q, 1 - 0.4 * q);
+          drawLock(-t / 2, -t / 2, t, false);
+        }
+      }
+      ctx.restore();
       if (L.paint[k]) drawPaint(px, py, t, L.paint[k]);
-      if (L.exit[k]) drawExit(px, py, t, home);
-      if (L.sticky[k]) drawSticky(px, py, t);
+      if (L.exit[k]) { ctx.save(); if (re) reactTransform(re, px, py, t); drawExit(px, py, t, home); ctx.restore(); }
+      if (L.sticky[k]) { ctx.save(); if (re) reactTransform(re, px, py, t); drawSticky(px, py, t); ctx.restore(); }
       if (L.target[k]) drawTarget(px, py, t, L.target[k] - 1);
-    }
+    });
+  }
+
+  // laser emitters, their lens throbbing with the beam
+  for (const [k] of walls) if (L.emit[k] >= 0) {
+    const x = k % L.w, y = (k / L.w) | 0;
+    withIntro(x, y, () => drawEmitter(x * t, y * t, t, L.emit[k], REDUCED ? 0.5 : 0.5 + 0.5 * Math.sin(tNow / 60 + x + y)));
   }
 
   // laser beams: from the emitter to the first box (drawn for the current position)
   if (L.beams.length) {
     for (let k = 0; k < L.n; k++) if (L.emit[k] >= 0) {
       const [dx, dy] = DIRS[DIR_LIST[L.emit[k]]];
+      const hum = REDUCED ? 1 : 0.85 + 0.15 * Math.sin(tNow / 60 + (k % L.w) + ((k / L.w) | 0)); // the whole beam hums with its emitter
       for (let x = (k % L.w) + dx, y = ((k / L.w) | 0) + dy; x >= 0 && y >= 0 && x < L.w && y < L.h; x += dx, y += dy) {
         const c = y * L.w + x;
         if (L.kind[c] === K.WALL || L.kind[c] === K.DOOR) break;
         const blocked = S.bp.includes(c);
         // a box stops the beam at its near edge
         const half = blocked ? (dx + dy > 0 ? [0, 0.12] : [0.88, 1]) : [0, 1];
+        const ci = cellIntro(x, y); // during the intro, it fades in with its cell
+        if (ci !== null && ci <= 0) { if (blocked) break; continue; }
+        ctx.globalAlpha = hum * (ci === null ? 1 : ci);
         drawBeam(x * t, y * t, t, dx === 0, half[0], half[1]);
+        ctx.globalAlpha = 1;
         if (blocked) break;
       }
     }
   }
 
+  // things standing on the floor drop in last, once their cell has arrived
+  const late = (k) => {
+    if (!intro) return 1;
+    const p = clamp01((introAt - ((k % L.w) + ((k / L.w) | 0)) * step - 200) / 380);
+    return p;
+  };
+
   const sp = anim ? ease(clamp01((tNow - anim.t0) / anim.dur)) : 1;
   const mv = anim?.box;
   const matches = (k, col) => L.target[k] === col + 1;
+  // Everything that stands up off the floor (boxes, doors that are up, the player) is drawn in one pass, from the
+  // back row to the front: each by where its foot is now (bottom edge in pixels, so a moving box or the player sorts
+  // by where it has got to), then left to right. Whatever stands in front overlaps what is behind it.
+  const standing = []; // [foot y, x, draw]
+  for (const k of inside) if (L.kind[k] === K.DOOR) {
+    const r = doorRise(k, reaction(k, tNow), pr);
+    if (r <= 0) continue;
+    const x = k % L.w, y = (k / L.w) | 0, id = L.aux[k];
+    standing.push([(y + 1) * t, x * t, () => withIntro(x, y, () => drawDoor(x * t, y * t, t, id, false, L.dmode[k], L.plates[id].length, pr.count[id], r))]);
+  }
   for (let i = 0; i < S.bp.length; i++) {
     const k = S.bp[i], col = S.bc[i];
-    let x = cellX(k), y = cellY(k), scale = 1, shown = col;
+    let x = cellX(k), y = cellY(k), scale = 1, shown = col, lift = 0;
     if (mv && !mv.consumed && k === mv.to && col === mv.color) {
       if (mv.jump < 0) [x, y] = along(mv.path, sp);
       else if (tNow - anim.t0 < anim.dur) { [x, y] = along(mv.path, sp); scale = 1 - 0.7 * sp * sp; } // into the box teleporter
       else scale = ease(clamp01((tNow - anim.t0 - anim.dur) / 160)); // and out of its twin
       if (sp < 0.8) shown = mv.was; // painted when it arrives on the paint tile
     }
-    if (pop && pop.k === k) scale = 1 + 0.25 * Math.sin(Math.PI * clamp01((tNow - pop.t0) / 300));
-    drawBox(x, y, t, shown, matches(k, shown), scale);
+    if (pop && pop.k === k) {
+      const p = clamp01((tNow - pop.t0) / 300);
+      scale = 1 + 0.22 * Math.sin(Math.PI * p);
+      lift = 0.12 * Math.sin(Math.PI * p);
+    }
+    if (won && !REDUCED) { // a wave of happy hops, left to right
+      const w = tNow - wonT0 - (k % L.w) * 70;
+      if (w > 0 && w < 420) lift = 0.22 * Math.sin(Math.PI * w / 420);
+    }
+    const l = late(k);
+    if (l <= 0) continue;
+    standing.push([y + t, x, () => {
+      if (L.sticky[k] && l >= 1 && x === cellX(k) && y === cellY(k) && !lift) drawStuck(x, y, t); // glue squeezed out under it
+      drawBox(x, y, t, shown, matches(k, shown), scale * (l < 1 ? 0.5 + 0.5 * easeBack(l) : 1), l < 1 ? l : 1, lift + (l < 1 ? (1 - ease(l)) * 0.8 : 0));
+    }]);
   }
   if (mv && mv.consumed) { // box falling into a hole
     const fall = clamp01((sp - 0.5) / 0.5);
     const [bx, by] = along(mv.path, sp);
-    drawBox(bx, by, t, mv.color, false, 1 - fall * 0.9, 1 - fall);
+    standing.push([by + t, bx, () => drawBox(bx, by, t, mv.color, false, 1 - fall * 0.9, 1 - fall)]);
   }
 
   let px = cellX(S.p) + t / 2, py = cellY(S.p) + t / 2, pScale = 1;
@@ -197,6 +681,18 @@ function draw() {
       pScale = ease(clamp01((tNow - anim.t0 - anim.dur) / 160)); // pop in at the other teleporter
     }
   }
+  const pose = playerPose(tNow);
+  const pl = late(S.p);
+  if (pl > 0) {
+    if (pl < 1) { pScale *= 0.4 + 0.6 * easeBack(pl); pose.lift += (1 - ease(pl)) * 1.2; }
+    standing.push([py + t / 2, px - t / 2, () => {
+      drawPlayer(px + pose.ox, py + pose.oy, t, pScale, pose);
+      if (S.it.length) { drawKeysHeld(px, py, t, keysHeld(L, S)); drawPullsHeld(px, py, t, pullsHeld(L, S)); }
+    }]);
+  }
+  standing.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  for (const [, , fn] of standing) fn();
+
   if (tip && !won && !anim) {
     const c = (k) => [cellX(k) + t / 2, cellY(k) + t / 2];
     const [dx, dy] = DIRS[DIR_LIST[tip.dir & 3]];
@@ -206,25 +702,126 @@ function draw() {
     const pulse = REDUCED ? 1 : 0.5 + 0.5 * Math.sin(tNow / 220);
     drawTip(tip.route.map(c), from, end, tip.kind === 'teleport' ? c(tip.to) : null, t, pulse);
   }
-  drawPlayer(px, py, t, pScale);
-  if (S.it.length) { drawKeysHeld(px, py, t, keysHeld(L, S)); drawPullsHeld(px, py, t, pullsHeld(L, S)); }
-  if (stuck && !won) { // red wash and frame: this position can no longer be solved
-    ctx.fillStyle = 'rgba(255, 70, 70, 0.10)';
-    ctx.fillRect(0, 0, L.w * t, L.h * t);
-    ctx.strokeStyle = '#ff5c5c';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(1.5, 1.5, L.w * t - 3, L.h * t - 3);
+
+  // dust, sparkles and rings
+  for (const p of particles) {
+    const a = tNow - p.t0;
+    if (a < 0) continue;
+    const f = a / p.life, s = a / 1000;
+    ctx.save();
+    if (p.kind === 'ring') {
+      ctx.globalAlpha = 1 - f;
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = Math.max(1.5, t * 0.08 * (1 - f));
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size + t * 0.45 * ease(f), 0, Math.PI * 2); ctx.stroke();
+    } else if (p.kind === 'spark') {
+      ctx.globalAlpha = 1 - f * f;
+      ctx.translate(p.x + p.vx * s, p.y + p.vy * s + t * 2.2 * s * s);
+      ctx.rotate(p.rot + s * 6);
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color; ctx.shadowBlur = t * 0.15;
+      const r = p.size * (1 - f * 0.5);
+      ctx.beginPath(); // a four-pointed star
+      for (let i = 0; i < 8; i++) { const ang = (i / 8) * Math.PI * 2, rr = i % 2 ? r * 0.35 : r; ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); }
+      ctx.closePath(); ctx.fill();
+    } else {
+      const drag = 1 - Math.exp(-s * 6); // dust slows down quickly
+      ctx.globalAlpha = (1 - f) * 0.8;
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x + p.vx * drag / 6, p.y + p.vy * drag / 6, p.size * (1 + f * 1.4), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  if (stuck && !won) { // a red wash over the room (the page adds a red glow round it): no longer solvable
+    const pulse = REDUCED ? 1 : 0.75 + 0.25 * Math.sin(tNow / 260);
+    ctx.fillStyle = `rgba(255, 70, 70, ${0.14 * pulse})`;
+    ctx.beginPath();
+    for (const k of inside) ctx.rect(cellX(k), cellY(k), t, t);
+    for (const [k] of walls) ctx.rect(cellX(k), cellY(k), t, t);
+    ctx.fill();
   }
   ctx.restore();
 
-  for (const p of particles) {
-    const s = (tNow - p.t0) / 1000;
+  if (tNow - rewindT0 < REWIND_MS) drawRewind((tNow - rewindT0) / REWIND_MS);
+  drawConfetti(tNow);
+}
+
+// An undo plays like rewinding a video tape: the picture tears into shifted bands, colour fringes, scan lines and a
+// rolling bar of noise, with a rewind sign in the corner.
+function drawRewind(p) {
+  const W = canvas.width, H = canvas.height, dpr = window.devicePixelRatio || 1, k = 1 - p;
+  if (!vhs) vhs = document.createElement('canvas');
+  if (vhs.width !== W || vhs.height !== H) { vhs.width = W; vhs.height = H; }
+  const v = vhs.getContext('2d');
+  if (!v) return;
+  v.clearRect(0, 0, W, H); v.drawImage(canvas, 0, 0);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  // torn bands
+  for (let y = 0; y < H;) {
+    const bh = Math.round((6 + Math.random() * 26) * dpr), dx = (Math.random() - 0.5) * 18 * dpr * k * (Math.random() < 0.3 ? 2.5 : 1);
+    ctx.drawImage(vhs, 0, y, W, bh, dx, y, W, bh);
+    y += bh;
+  }
+  // colour fringes
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 0.22 * k;
+  ctx.drawImage(vhs, 4 * dpr * k, 0);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.fillStyle = `rgba(120, 160, 255, ${0.12 * k})`; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = `rgba(0, 0, 0, ${0.25 * k})`; // scan lines
+  for (let y = 0; y < H; y += 3 * dpr) ctx.fillRect(0, y, W, dpr);
+  const bar = H * (1 - ((p * 1.6) % 1)), bh = 26 * dpr; // the rolling noise bar
+  for (let i = 0; i < 90; i++) {
+    ctx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.45 * k})`;
+    ctx.fillRect(Math.random() * W, bar + Math.random() * bh - bh / 2, (4 + Math.random() * 30) * dpr, dpr * (1 + Math.random() * 2));
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  // ◀◀
+  const s = 11 * dpr, x0 = 14 * dpr, y0 = 14 * dpr;
+  ctx.globalAlpha = Math.min(1, k * 2);
+  ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(0, 0, 0, 0.7)'; ctx.shadowBlur = 6 * dpr;
+  for (const o of [0, s]) { ctx.beginPath(); ctx.moveTo(x0 + o, y0 + s / 2); ctx.lineTo(x0 + o + s, y0); ctx.lineTo(x0 + o + s, y0 + s); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+}
+
+// Animates the move in ev backwards (for an undo).
+function startRewind(ev) {
+  rewindT0 = now();
+  anim = null;
+  if (!MOVE_MS || !ev || ev.teleport) return;
+  const box = ev.box ? { ...ev.box, from: ev.box.to, to: ev.box.from, color: ev.box.was, was: ev.box.color, consumed: false, jump: -1, path: [...ev.box.path].reverse() } : null;
+  const back = { up: 'down', down: 'up', left: 'right', right: 'left' };
+  const path = [...ev.path].reverse();
+  const dist = Math.max(path.length - 1, box ? box.path.length - 1 : 0);
+  const dur = MOVE_MS * Math.min(2.5, 1 + (dist - 1) * 0.4);
+  anim = { t0: now(), dur, total: dur, path, pEnd: ev.from, tele: false, box, dir: ev.dir ? back[ev.dir] : undefined, rewind: true };
+}
+
+function drawConfetti(tNow) {
+  if (!confetti.length) { dropConfettiCanvas(); return; }
+  const ctx = confettiCanvas();
+  if (!ctx) return;
+  const dpr = window.devicePixelRatio || 1;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, fx.width, fx.height);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  for (const p of confetti) {
+    const a = tNow - p.t0;
+    if (a < 0) continue;
+    const s = a / 1000;
     ctx.save();
-    ctx.globalAlpha = Math.max(0, 1 - (tNow - p.t0) / p.life);
-    ctx.translate(p.x + p.vx * s, p.y + p.vy * s + 500 * s * s);
+    ctx.globalAlpha = Math.max(0, 1 - a / p.life);
+    const drag = (1 - Math.exp(-s * 1.6)) / 1.6; // air slows them, gravity wins
+    ctx.translate(p.x + p.vx * drag + Math.sin(s * 5 + p.wob) * 8, p.y + p.vy * drag + 260 * s * s);
     ctx.rotate(p.rot + p.vr * s);
+    ctx.scale(1, Math.cos(s * 9 + p.wob)); // flutter
     ctx.fillStyle = p.color;
-    ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+    if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.size / 2.4, 0, Math.PI * 2); ctx.fill(); }
+    else ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
     ctx.restore();
   }
 }
@@ -238,40 +835,87 @@ function draw() {
       L = level;
       S = state;
       inside = computeInside();
-      anim = pop = null;
-      particles = [];
+      walls = computeWalls();
+      computeJoins();
+      anim = pop = bump = null;
+      reacts = new Map(); hits = []; fillCol = new Map(); history = []; rewindT0 = -1e9;
+      particles = []; confetti = [];
+      dropConfettiCanvas();
       won = stuck = false;
       tip = null;
+      face = [0, 1];
       introT0 = REDUCED ? 0 : now();
+      introMs = REDUCED ? 0 : Math.min(22, 420 / (L.w + L.h)) * (L.w + L.h) + 620;
       resize();
       kick();
     },
-    /** The state after a move (with its event, which is animated) or after an undo. */
-    show(state, ev) {
+    /** The state after a move (with its event, which is animated) or after an undo. `dir` is the direction moved. */
+    show(state, ev, dir) {
+      const prev = S;
       S = state;
       if (ev) {
-        startAnim(ev);
+        if (dir) face = VEC[dir];
+        startAnim(ev, dir);
+        if (!REDUCED && prev) interactions(prev, ev, dir);
+        history.push({ ...ev, dir });
+        if (history.length > 200) history.shift();
+        if (ev.box && !REDUCED) {
+          const b = ev.box, t = tile, dur = anim ? anim.dur : 0;
+          const [fx, fy] = [cellX(b.path[0]) + t / 2, cellY(b.path[0]) + t / 2];
+          const [dx, dy] = dir ? VEC[dir] : [0, 0];
+          // a scrape of dust behind the box as it starts to slide
+          puff(fx - dx * t * 0.35, fy - dy * t * 0.35 + t * 0.3, 4, { dirX: -dx * 0.4, dirY: -dy * 0.4, speed: 0.7 });
+          const ex = cellX(b.to) + t / 2, ey = cellY(b.to) + t / 2;
+          if (b.consumed) puff(ex, ey, 10, { delay: dur, color: 'rgba(120, 110, 90, 0.6)', speed: 1.1, size: 0.11 });
+          else if (L.target[b.to] && L.target[b.to] - 1 === b.color) {
+            ring(ex, ey, '#5ed39a', dur);
+            puff(ex, ey, 10, { delay: dur, kind: 'spark', color: '#ffe27a', speed: 1.6, size: 0.1, life: 650 });
+            puff(ex, ey, 5, { delay: dur, kind: 'spark', color: '#7ee8b5', speed: 1.3, size: 0.08, life: 600 });
+          }
+        }
         if (ev.box && !ev.box.consumed) {
           const t = L.target[ev.box.to];
-          if (t && t - 1 === ev.box.color) pop = { t0: now(), k: ev.box.to };
+          if (t && t - 1 === ev.box.color) pop = { t0: now() + (anim ? anim.dur : 0), k: ev.box.to };
         }
-      } else anim = null;
+      } else { // an undo: find the move undone (the last one, unless several went at once) and play it backwards
+        reacts.clear(); hits = [];
+        let undone = null;
+        while (history.length) {
+          const h = history.pop();
+          if (h.from === state.p && (!h.box || state.bp.includes(h.box.from))) { undone = h; break; }
+        }
+        if (REDUCED) anim = null; else { startRewind(undone); if (prev) doorChanges(prev, 0); }
+      }
       kick();
     },
-    setStuck(v) { stuck = v; kick(); },
+    /** The player walked into something: a little bump. */
+    bump(dir) {
+      if (REDUCED || !L || anim) return;
+      bump = { t0: now(), dir };
+      face = VEC[dir];
+      const [dx, dy] = VEC[dir];
+      puff(cellX(S.p) + tile / 2 + dx * tile * 0.45, cellY(S.p) + tile / 2 + dy * tile * 0.45, 3, { speed: 0.4, size: 0.06 });
+      kick();
+    },
+    setStuck(v) {
+      if (v && !stuck) stuckT0 = now();
+      stuck = v;
+      kick();
+    },
     /** Shows a tip (null hides it). */
     setTip(v) { tip = v; kick(); },
-    win(stars) { won = true; if (!REDUCED) spawnConfetti(stars); kick(); },
+    win(stars) { won = true; wonT0 = now() + (anim ? anim.dur : 0); if (!REDUCED) spawnConfetti(stars); kick(); },
     /** The player's centre in client coordinates, and the tile size (for taps). */
     player() {
       const r = canvas.getBoundingClientRect();
-      return { x: r.left + cellX(S.p) + tile / 2, y: r.top + cellY(S.p) + tile / 2, tile };
+      return { x: r.left + pad + cellX(S.p) + tile / 2, y: r.top + pad + cellY(S.p) + tile / 2, tile };
     },
     destroy() {
       observer?.disconnect();
       if (raf) cancelAnimationFrame(raf);
       raf = 0;
       L = null;
+      dropConfettiCanvas();
     },
   };
 }
