@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.2.1 (2026-12-11)
+
+### Patch changes
+
+- Signing in with Google, Microsoft, GitHub or Apple works again: the buttons only flashed and went back to the start page.
+
 ## v0.2.0 (2026-12-11)
 
 ### Minor changes
