@@ -107,7 +107,7 @@ Every level shows a difficulty (Easy to Master) computed by the classifier.
 
 ### Campaign
 
-The first 134 levels are designed by hand, chapter by chapter: Basics, Colours, Ice, Arrows, Teleporters, Holes, Doors, Fences, Sticky targets, Lasers (each starts with a few easy levels that teach the new tile and ends on Hard to Expert) and a Finale that combines the tiles up to doors, up to Master. They live in `tools/levels/`, one JSON file per chapter; `tools/levels/DESIGN.md` describes the format and what a good level looks like. A new feature is only introduced once its predecessor's chapter (10 to 14 levels) is done. After them come 102 generated levels, Hard to Master in mixed order.
+The first 142 levels are designed by hand, chapter by chapter: Basics, Colours, Ice, Arrows, Teleporters, Holes, Doors, Fences, Sticky targets, Lasers (each starts with a few easy levels that teach the new tile and ends on Hard to Expert) and a Finale that combines them, up to Master. They live in `tools/levels/`, one JSON file per chapter; `tools/levels/DESIGN.md` describes the format and what a good level looks like. A new feature is only introduced once its predecessor's chapter (10 to 14 levels) is done. After them come 132 generated levels, Hard to Master in mixed order; newly added ones are spread between those already shipped.
 
 ### Level pipeline
 
@@ -131,7 +131,7 @@ The rules live in `web/src/sokoban/core/engine.js`. Solver, classifier and gener
 
 ```powershell
 node tools/lab.mjs check tools/levels/03-ice.json --show --solution   # check hand-built levels
-node tools/generate.mjs --seed 1 --count 50    # writes tools/out/gen-1.json (about a minute; run several seeds)
+node tools/generate.mjs --seed 1 --count 50    # writes tools/out/gen-1.json (about a minute; run several seeds; --only fence,laser for just those features)
 node tools/build-levels.mjs                    # rebuilds server/internal/catalog/data/levels.json
 node tools/verify.mjs                          # sanity check
 node tools/test/solver.test.mjs                # after touching engine.js or fast.js

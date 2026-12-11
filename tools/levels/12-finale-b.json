@@ -13,6 +13,20 @@
   ]
  },
  {
+  "id": "9f812865-1368-4cd3-8f1a-17072bb77dda",
+  "idea": "A box stands in the beam that comes down from the top wall: once it moves, the beam cuts through the room, and the door below only opens while a box holds its plate.",
+  "want": "Expert",
+  "rows": [
+   "##D####",
+   "#.. $ #",
+   "#.$$  #",
+   "#*# @ #",
+   "#X  x##",
+   "#    ##",
+   "#######"
+  ]
+ },
+ {
   "id": "aa5705cc-c7d6-4879-8133-7fe032382cc5",
   "idea": "A box can only be pushed deep into a corridor while another box plugs the twin teleporter at the other corridor's mouth, and the teleporter is the only way to get behind the box that blocks the lower mouth.",
   "want": "Expert",
@@ -43,6 +57,22 @@
   ]
  },
  {
+  "id": "0cd6892b-b076-47c1-b178-4af1b738d1d4",
+  "idea": "The ice lanes carry the boxes past where you want them to stop, and a box on the sticky target beside the start never makes room again: fill it last.",
+  "want": "Expert",
+  "rows": [
+   "#######",
+   "###  .#",
+   "###$#.#",
+   "##    #",
+   "#~~~# #",
+   "# #$$_#",
+   "# * @ #",
+   "#  ~  #",
+   "#######"
+  ]
+ },
+ {
   "id": "6e03c3be-e993-4123-806c-a1a55ed814b4",
   "idea": "In the right room a box can only be pushed right by coming in through the arrow, and the teleporter is the only way back: shuffle the boxes lap by lap without parking one on the teleporter you still need.",
   "want": "Master",
@@ -56,6 +86,20 @@
   ]
  },
  {
+  "id": "f2ff53e7-5dab-4986-b076-6a35d3bc502e",
+  "idea": "The beam from the top runs down the target column, so every box pushed off it lets the beam through again; the fence keeps the boxes out of the right-hand lane but not you.",
+  "want": "Master",
+  "rows": [
+   "#####D#",
+   "#   @.#",
+   "# $*$.#",
+   "# .#  #",
+   "##  $=#",
+   "##.$  #",
+   "#######"
+  ]
+ },
+ {
   "id": "bf6e8a37-c931-440d-a1e1-869dd693d078",
   "idea": "The door only stays open while a box sits on a plate: sacrifice the spare A to the hole, hand the plate over to the B box on the far side, then fetch the box from the first plate.",
   "want": "Expert",
@@ -66,6 +110,21 @@
    "# AxA### x##",
    "#@   ####b##",
    "############"
+  ]
+ },
+ {
+  "id": "42a339a0-ba0b-4429-a13b-814f56a8a545",
+  "idea": "The door shuts the top corridor until a box holds the plate below, and the targets must be filled in the right order: a box on the sticky target behind the door never moves out of the way again.",
+  "want": "Master",
+  "rows": [
+   "########",
+   "# _ X*.#",
+   "# #$ # #",
+   "#  $   #",
+   "# x  $##",
+   "#@#   ##",
+   "#### .##",
+   "########"
   ]
  },
  {

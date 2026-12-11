@@ -29,6 +29,22 @@
     ]
   },
   {
+    "id": "bc73f0e7-4612-42ec-9926-be5c8194ed2f",
+    "idea": "Fences at both ends of the room let you through but not the boxes: you take the short way, the boxes go round by the ice.",
+    "want": "Hard",
+    "rows": [
+      "#########",
+      "#+=    ##",
+      "#  $   ##",
+      "#* #  ###",
+      "#. $  ###",
+      "#$ #  ~##",
+      "#~~~ #~##",
+      "#    .= #",
+      "#########"
+    ]
+  },
+  {
     "id": "be096272-8ad5-4080-b763-5f07c5755fd8",
     "idea": "The teleporter is the only way behind the door: jump in, put the box there on the plate, jump back and bring the other box through.",
     "want": "Hard",
@@ -52,6 +68,22 @@
       "#  ~x~$X.#",
       "#  ~~~ .##",
       "####.#####",
+      "##########"
+    ]
+  },
+  {
+    "id": "f59eb9da-9893-402f-b269-beba0f77391a",
+    "idea": "The beam down the left wall only stops at a box, and a second beam runs across a lower target: shield yourself with the boxes, and take the one-way arrow only when you no longer need the way back.",
+    "want": "Hard",
+    "rows": [
+      "#D########",
+      "#.  ######",
+      "#   ######",
+      "# #@ #####",
+      "#$ <   ###",
+      "#      $ #",
+      "# $# R.  #",
+      "##.      #",
       "##########"
     ]
   },
@@ -88,6 +120,21 @@
     ]
   },
   {
+    "id": "fd168080-e615-4da8-87a1-c2e97268a530",
+    "idea": "Glue the first box on the sticky target right away, which closes the shortcut over it, then sacrifice one box to the hole so the others can cross to their targets.",
+    "want": "Expert",
+    "rows": [
+      "########",
+      "##   ###",
+      "##.   ##",
+      "# _# O #",
+      "# $   ##",
+      "# $#$  #",
+      "# *@   #",
+      "########"
+    ]
+  },
+  {
     "id": "04b6e22a-e163-484e-9afe-c03e8e642e9e",
     "idea": "Every box starts in the wrong lane and only the teleporter island lets you stand on the ice: use the boxes as bumpers for each other and keep the island free when you need to land on it.",
     "want": "Expert",
@@ -99,6 +146,21 @@
       "# C~~~###",
       "#1 ##b###",
       "#########"
+    ]
+  },
+  {
+    "id": "ace54d75-4e41-456f-a05c-b4174998c67c",
+    "idea": "The teleporters join the top and the bottom of the room, and the fences next to them let only you through: you take the short way, the boxes take the long one.",
+    "want": "Expert",
+    "rows": [
+      "#######",
+      "# =1@##",
+      "# $.. #",
+      "# # . #",
+      "#=$  ##",
+      "# $#$##",
+      "#1= .##",
+      "#######"
     ]
   },
   {

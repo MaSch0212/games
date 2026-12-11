@@ -1,6 +1,6 @@
 # Hand-built campaign levels
 
-The first 134 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
+The first 142 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
 puts them into `server/internal/catalog/data/levels.json` in file order, followed by generated levels.
 
 ## Files
@@ -17,10 +17,10 @@ puts them into `server/internal/catalog/data/levels.json` in file order, followe
 | `08-fences.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | fences (+ earlier ones) |
 | `09-sticky.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | sticky targets (+ earlier ones) |
 | `10-lasers.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | lasers (+ earlier ones) |
-| `11-finale-a.json` | 8 | 1 Medium, 5 Hard, 2 Expert | everything up to doors, at least two mechanics per level |
-| `12-finale-b.json` | 6 | 4 Expert, 2 Master | everything up to doors, at least two mechanics per level |
+| `11-finale-a.json` | 12 | 1 Medium, 7 Hard, 4 Expert | everything, at least two mechanics per level |
+| `12-finale-b.json` | 10 | 6 Expert, 4 Master | everything, at least two mechanics per level |
 
-The finale was built before fences, sticky targets and lasers existed; the chapters for those come right before it.
+The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target or laser with another tile.
 
 ## File format
 
