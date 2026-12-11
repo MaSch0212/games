@@ -1,5 +1,48 @@
 # Changelog
 
+## v0.2.0 (2026-12-11)
+
+### Minor changes
+
+- Levels added to the middle of the campaign no longer lock levels you already reached: a level can be played once the level before it is completed
+- New tile: fences. You can climb over them, boxes cannot. Available in endless mode (Customize)
+- A new campaign chapter of 12 fence levels after the Doors chapter
+- New tile: sticky targets. A box pushed onto one is glued there for good. A new campaign chapter of 12 levels after Fences, and available in endless mode
+- New tile: lasers. You cannot step into a beam; boxes block it. A new campaign chapter of 12 levels after Sticky targets. Fences, sticky targets and lasers now also turn up in endless mode's random mix
+- The Finale has 8 new levels that pair fences, sticky targets and lasers with the older tiles, and 30 new generated levels with them are mixed in among the levels after the Finale
+- Two new door types: inverted doors (open only while nothing holds their plates) and all-plate doors (open only while every plate of their colour is held). A new campaign chapter, Door tricks, with 12 levels after Lasers; 6 new Finale levels and 20 new generated levels use them, and both can be chosen in endless mode
+- New tile: paint. A box pushed onto a paint splash takes its colour. New chapter Paint with 12 levels, 6 paint levels in the Finale and 11 new generated levels; endless mode can generate paint levels
+- New tiles: keys and locks. Walk onto a key to pick it up; a lock opens for good when you walk into it carrying a key. New chapter Keys and locks with 12 levels, 6 key levels in the Finale and 10 new generated levels; endless mode can generate key levels
+- New tile: exits. On a level with an exit, getting every box home is not enough: you then have to walk onto the exit. A new campaign chapter of 12 levels after Keys and locks, 6 new Finale levels and 12 new generated levels among the levels after the Finale; exits also turn up in endless mode
+- Sign in with Google, Microsoft, Apple or GitHub to sync your progress across devices. It is optional: the app asks once, and you can sign in, link more accounts, sign out or delete your account in the new settings. Whoever runs the server turns each provider on with environment variables (see the README); without any, nothing changes.
+- Sokoban: tips. The light-bulb button (or T) shows the way to the next important move of a level: on Hard levels and above, a few per attempt depending on the length of the level. A level solved with a tip gets silver stars and a light bulb until it is solved without one.
+- New tile: conveyor belts. Whatever ends a move on a belt, you or a box, is carried along until it leaves the belt; standing on a belt, you can step off sideways but not back against it. A new campaign chapter of 12 levels after Exits, 6 new Finale levels and 14 new generated levels among the levels after the Finale; belts also turn up in endless mode
+- Sokoban on touch screens: swipe and hold to keep walking, Restart takes two taps so it never happens by accident, and the arrow buttons are hidden unless you switch them on. The first level you play on a device explains its controls (also under Help, where the arrow-button switch lives).
+- Sokoban looks and feels livelier: 3D walls and crates, a character that squashes, blinks and looks where it walks, dust and sparkles when you push boxes home, a bump when you walk into a wall, levels that drop in tile by tile, full-screen confetti and livelier menus
+- Sokoban: every tile redrawn with depth and light (holes, plates, doors, teleporters, locks, keys, belts, ice and more), the character looks shocked when you get stuck, and the home page shows cover art
+- Sokoban: the player now reacts to the tiles: it bounces off deflectors, hops fences, surfs on ice, wobbles on belts and cheers at keys and locks, while the tiles twang, swing and sparkle back. Belts curve round corners and have end rollers, ice, holes and fences join up with their neighbours, and crumbling floor looks like cracked floor.
+- New tile: deflectors. Whatever enters a deflector, you or a box, is turned 90° and moves on until something blocks the way. A new campaign chapter of 12 levels after Conveyor belts, 6 new Finale levels and 12 new generated levels among the levels after the Finale; deflectors also turn up in endless mode
+- New tile: box teleporters. A box pushed onto one appears on the other pad of the pair, unless a box already stands there; you walk over the pads like floor. A new campaign chapter of 12 levels after Deflectors, 6 new Finale levels and 12 new generated levels among the levels after the Finale; box teleporters also turn up in endless mode
+- New tile: crumbling floor. It holds you once: as soon as you step off it, it falls away and leaves a hole, which a box can fill. A new chapter of 12 levels introduces it, 6 new finale levels combine it with other tiles, 12 new generated levels use it, and it turns up in endless mode.
+- Sokoban: a level editor. Build your own levels in the new Workshop tab with every tile of the game, check them (the editor shows whether a level can be solved, its difficulty and its best solution, move by move) and play them (also without a solution, to try things out). Levels you solved, campaign levels included, open in the editor as a copy (the pencil at the top of the game). Signed in, your levels sync to all your devices and can be shared with all players; a shared level can no longer be changed. Levels with newer tiles can now be rated too.
+- New tile: latching switches. A plate with a padlock: once you or a box have stood on it, it stays pressed for good, and its doors behave as if the plate were held. A new chapter of 12 levels introduces them, 6 new finale levels combine them with other tiles, 12 new generated levels use them, and they turn up in endless mode.
+- Sokoban level editor: Generate fills the room set in the editor with a new level, with the difficulty and features you choose
+- New tile: magnets. Pick one up, and you can pull a box once: turn on Pull (or hold Shift, or press P) and step away from the box, and it follows you one cell. A new chapter of 12 levels introduces them, 6 new finale levels combine them with other tiles, 12 new generated levels use them, and they turn up in endless mode.
+
+### Patch changes
+
+- The container no longer needs the permissions of the data folder set up: it runs as root.
+- Sokoban on phones: swipe anywhere on the screen, not just on the board, and each swipe moves exactly one step, so a long swipe no longer walks too far. The arrow buttons sit further from Restart.
+- Endless mode and generated levels only keep a tile type when the solution needs it: one that merely saves you a few steps of walking (a belt, teleporter or ice as a shortcut) no longer counts
+- Sokoban: arrows are now one-way ramps and fences are steps, doors slide down into the floor, all-plate doors light a dot per plate held, undo rewinds like a video tape, boxes in holes show their coloured lid, glued boxes show the glue, laser emitters glow and pulse with their beam, belts flow smoothly round curves and show where belts merge, and the ice glint sweeps the whole sheet. The home-screen cover's shine plays once.
+- Sokoban: ramps rise in the direction they can be crossed and drop off at the far end; steps stay within their tile; glued boxes sit in a puddle of glue; doors sink into the floor as they open, their glow going out, without vanishing first; belts' rails are lit the same way on straights and curves, merges join without a gap, and a curve's end roller sits in front of its chevrons; lasers show during the level's intro and pulse together with their emitter; the open lock is a plain steel frame.
+- Sokoban: a closing door no longer flickers before it rises, and a door standing up is drawn in front of a box behind it. Shadows of boxes, doors, locks and exits no longer fall onto the wall in front of them.
+- Sokoban: the board draws everything that stands up (boxes, raised doors, the player) back row to front, so whatever is in front always overlaps what is behind it.
+- Sokoban: a closed door is no taller than its tile again, its top level with the walls; opening, it stretches flat into its slot while its bars fade out in its middle.
+- Sokoban level editor: the board no longer moves when problems with the level appear or go away
+- Sokoban: a box can no longer be pushed onto a conveyor belt against its direction. The 23 levels that needed such a push were replaced with new levels of the same difficulty in the same place; your progress on all other levels is kept.
+- 35 levels where a tile only saved some walking were replaced with new levels of the same difficulty in the same place, so every tile in a level now matters for its solution. Your progress on all other levels is kept.
+
 ## v0.1.0 (2026-12-07)
 
 ### Minor changes
