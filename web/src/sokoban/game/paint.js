@@ -10,6 +10,42 @@ export const setClock = (ms) => { T = ms; };
 // difference hardly anyone sees, and every frame has to fill them.
 export const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 
+// Glows (shadowBlur) cost more than all the rest of a frame together (/sokoban/bench measures it), while copying a
+// picture costs almost nothing. So a glowing part is drawn once into a small picture of its own and copied from then
+// on: cached(key, cx, cy, half, paint) shows what paint() draws within `half` of (cx, cy), glow included, in the
+// current coordinates. paint draws as it would on the board (with ctx, at cx, cy). key names everything else that
+// changes the picture (colour, the blur rounded to whole pixels, ...); null draws directly, for a state that changes
+// every frame (a door opening). A picture drawn somewhere else is the same picture moved, so a key may ignore where.
+const glows = new Map();
+let glowPixels = 0;
+function cached(key, cx, cy, half, paint) {
+  const dpr = pixelRatio(), size = Math.ceil(2 * half * dpr);
+  if (key === null || !size) { paint(); return; }
+  const id = `${key}|${size}|${dpr}`;
+  let pic = glows.get(id);
+  if (pic === undefined) {
+    if (glowPixels > 8e6) { glows.clear(); glowPixels = 0; } // about 32 MB: start over (sizes changed a lot)
+    const c = document.createElement('canvas');
+    c.width = c.height = size;
+    const g = c.getContext('2d');
+    pic = g ? c : null; // no canvas (tests): draw directly
+    if (g) {
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.translate(half - cx, half - cy);
+      const main = ctx;
+      ctx = g;
+      try { paint(); } finally { ctx = main; }
+      glowPixels += size * size;
+    }
+    glows.set(id, pic);
+  }
+  if (pic) ctx.drawImage(pic, cx - half, cy - half, size / dpr, size / dpr);
+  else paint();
+}
+// How far a glow of `blur` (device pixels, as shadowBlur takes it) reaches, in canvas units, rounded up to whole ones
+// (so that a picture of a tile stays on whole pixels).
+const reach = (blur) => Math.ceil((1.5 * blur) / pixelRatio()) + 1;
+
 const BOX = [['#c98a47', '#7d4c1d'], ['#e35d6a', '#8f2633'], ['#4f9bff', '#1f5aa8'], ['#a97cff', '#5f3bb0']];
 const ID_COL = ['#ffb547', '#38d0e0', '#ff7eb6'];
 export const idColor = (id) => ID_COL[id % 3];
@@ -338,9 +374,12 @@ export function drawPlate(px, py, t, id, pressed) {
   ctx.save();
   recess(x - t * 0.05, y - t * 0.05, w + t * 0.1, w + t * 0.1, r * 1.3);
   const lip = pressed ? t * 0.015 : t * 0.08;
-  if (pressed) { ctx.shadowColor = col; ctx.shadowBlur = t * (0.35 + (T ? 0.08 * Math.sin(T / 260) : 0)); }
-  rr(x, y, w, w, r); ctx.fillStyle = dark(col, 0.55); ctx.fill();
-  ctx.shadowBlur = 0;
+  const blur = pressed ? Math.round(t * (0.35 + (T ? 0.08 * Math.sin(T / 260) : 0))) : 0;
+  cached(pressed ? `plate|${col}|${blur}` : null, px + t / 2, py + t / 2, t / 2 + reach(blur), () => {
+    ctx.shadowColor = col; ctx.shadowBlur = blur;
+    rr(x, y, w, w, r); ctx.fillStyle = dark(col, 0.55); ctx.fill();
+    ctx.shadowBlur = 0;
+  });
   const g = ctx.createLinearGradient(0, y, 0, y + w - lip);
   if (pressed) { g.addColorStop(0, light(col, 0.3)); g.addColorStop(1, col); }
   else { g.addColorStop(0, mix(col, '#1b2030', 0.3)); g.addColorStop(1, mix(col, '#1b2030', 0.5)); }
@@ -397,11 +436,14 @@ function drawDoorBadge(px, py, t, col, open, mode, need, lit = 0) {
     const k = Math.max(1, Math.min(need, 4)), d = r * (k > 2 ? 0.5 : 0.62);
     for (let i = 0; i < k; i++) { // a dot lights up for each plate held
       const on = i < lit, x = cx + (i - (k - 1) / 2) * d * 1.2;
-      ctx.save();
-      if (on) { ctx.shadowColor = col; ctx.shadowBlur = t * 0.2; ctx.fillStyle = light(col, 0.55); }
-      else ctx.fillStyle = dark(col, 0.45);
-      ctx.beginPath(); ctx.arc(x, cy, d * 0.42, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+      const blur = on ? Math.round(t * 0.2) : 0;
+      cached(on ? `dot|${col}|${blur}` : null, x, cy, d * 0.42 + reach(blur), () => {
+        ctx.save();
+        if (on) { ctx.shadowColor = col; ctx.shadowBlur = blur; ctx.fillStyle = light(col, 0.55); }
+        else ctx.fillStyle = dark(col, 0.45);
+        ctx.beginPath(); ctx.arc(x, cy, d * 0.42, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
     }
   }
   ctx.restore();
@@ -432,15 +474,18 @@ function drawDoorBody(px, py, t, col, rise) {
   rr(x, top, w, h, t * 0.08); ctx.fillStyle = g; ctx.fill();
   // the bars: as tall and as far apart as on the closed gate, centred on the top face however tall it is
   const pulse = T ? 0.12 * Math.sin(T / 300 + px * 0.01) : 0;
-  ctx.shadowColor = col; ctx.shadowBlur = t * (0.18 + pulse) * rise;
+  const blur = rise === 1 ? Math.round(t * (0.18 + pulse)) : t * (0.18 + pulse) * rise; // closed: from pictures
   const bh = t * 0.1, gap = (t * (0.75 - DOOR_LIFT)) / 2.6, mid = top + h / 2; // spaced as on the closed gate
   for (let i = -1; i <= 1; i++) {
     const by = mid + i * gap - bh / 2;
-    const bg = ctx.createLinearGradient(0, by, 0, by + bh);
-    bg.addColorStop(0, mix(light(col, 0.35), '#1c2130', 1 - rise)); bg.addColorStop(1, mix(col, '#151926', 1 - rise));
-    rr(x + t * 0.1, by, w - t * 0.2, bh, bh / 2); ctx.fillStyle = bg; ctx.fill();
+    cached(rise === 1 ? `bar|${col}|${blur}` : null, x + w / 2, by + bh / 2, w / 2 + reach(blur), () => {
+      ctx.shadowColor = col; ctx.shadowBlur = blur;
+      const bg = ctx.createLinearGradient(0, by, 0, by + bh);
+      bg.addColorStop(0, mix(light(col, 0.35), '#1c2130', 1 - rise)); bg.addColorStop(1, mix(col, '#151926', 1 - rise));
+      rr(x + t * 0.1, by, w - t * 0.2, bh, bh / 2); ctx.fillStyle = bg; ctx.fill();
+      ctx.shadowBlur = 0;
+    });
   }
-  ctx.shadowBlur = 0;
   ctx.globalAlpha = 0.4 + 0.6 * rise;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.35)'; // rivets and a rim light
   for (const [a, b] of [[0.06, 0.06], [0.94, 0.06]]) { ctx.beginPath(); ctx.arc(x + w * a, top + t * 0.06, t * 0.025, 0, Math.PI * 2); ctx.fill(); }
@@ -465,27 +510,33 @@ export function drawTele(px, py, t, id) {
   ctx.fillStyle = well;
   ctx.beginPath(); ctx.arc(cx, cy, t * 0.32, 0, Math.PI * 2); ctx.fill();
   // runes on the ring
-  ctx.fillStyle = col;
-  ctx.shadowColor = col; ctx.shadowBlur = t * 0.12;
+  const blur = Math.round(t * 0.12);
   for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 - spin * 0.3;
+    const a = (i / 6) * Math.PI * 2 - spin * 0.3, rx = cx + Math.cos(a) * t * 0.37, ry = cy + Math.sin(a) * t * 0.37;
     ctx.globalAlpha = 0.5 + 0.5 * Math.sin(T / 300 + i);
-    ctx.beginPath(); ctx.arc(cx + Math.cos(a) * t * 0.37, cy + Math.sin(a) * t * 0.37, t * 0.025, 0, Math.PI * 2); ctx.fill();
+    cached(`rune|${col}|${blur}`, rx, ry, t * 0.025 + reach(blur), () => {
+      ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = blur;
+      ctx.beginPath(); ctx.arc(rx, ry, t * 0.025, 0, Math.PI * 2); ctx.fill();
+    });
   }
-  // swirl
+  // swirl: three arms, the same picture turned
   ctx.globalAlpha = 0.85;
-  ctx.strokeStyle = light(col, 0.6);
-  ctx.lineCap = 'round';
   ctx.beginPath(); ctx.arc(cx, cy, t * 0.32, 0, Math.PI * 2); ctx.clip();
+  const lw = Math.max(1.5, t * 0.05);
   for (let i = 0; i < 3; i++) {
-    const a = spin * 2 + (i / 3) * Math.PI * 2;
-    ctx.lineWidth = Math.max(1.5, t * 0.05);
-    ctx.beginPath();
-    for (let s = 0; s <= 12; s++) {
-      const f = s / 12, rad = t * (0.04 + 0.28 * f), ang = a + f * 2.4;
-      (s ? ctx.lineTo : ctx.moveTo).call(ctx, cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad);
-    }
-    ctx.stroke();
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(spin * 2 + (i / 3) * Math.PI * 2);
+    cached(`swirl|${col}|${blur}|${lw}`, 0, 0, t * 0.32 + lw + reach(blur), () => {
+      ctx.strokeStyle = light(col, 0.6); ctx.lineCap = 'round'; ctx.lineWidth = lw;
+      ctx.shadowColor = col; ctx.shadowBlur = blur;
+      ctx.beginPath();
+      for (let s = 0; s <= 12; s++) {
+        const f = s / 12, rad = t * (0.04 + 0.28 * f), ang = f * 2.4;
+        (s ? ctx.lineTo : ctx.moveTo).call(ctx, Math.cos(ang) * rad, Math.sin(ang) * rad);
+      }
+      ctx.stroke();
+    });
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -507,11 +558,16 @@ export function drawBoxTele(px, py, t, id) {
   ctx.strokeRect(px + t * 0.4, py + t * 0.4, t * 0.2, t * 0.2);
   // corner brackets
   const b = t * (0.1 + (T ? 0.025 * Math.sin(T / 280) : 0)), L = t * 0.16;
-  ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, t * 0.06); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.shadowColor = col; ctx.shadowBlur = t * 0.15;
-  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
-    const cx = px + t / 2 - sx * (t / 2 - b), cy = py + t / 2 - sy * (t / 2 - b);
-    ctx.beginPath(); ctx.moveTo(cx + sx * L, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + sy * L); ctx.stroke();
+  const lw = Math.max(2, t * 0.06), blur = Math.round(t * 0.15);
+  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { // one picture, mirrored into each corner
+    ctx.save();
+    ctx.translate(px + t / 2 - sx * (t / 2 - b), py + t / 2 - sy * (t / 2 - b)); ctx.scale(sx, sy);
+    cached(`bracket|${col}|${blur}|${lw}`, 0, 0, L + lw + reach(blur), () => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.shadowColor = col; ctx.shadowBlur = blur;
+      ctx.beginPath(); ctx.moveTo(L, 0); ctx.lineTo(0, 0); ctx.lineTo(0, L); ctx.stroke();
+    });
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -646,8 +702,11 @@ export function drawKey(px, py, t) {
   const bob = T ? Math.sin(T / 400) : 0;
   ctx.save();
   floorShadow(px + t / 2, py + t * 0.78, t * (0.22 - 0.03 * bob), t * 0.06, 0.35);
-  ctx.shadowColor = 'rgba(255, 207, 77, 0.6)'; ctx.shadowBlur = t * (0.1 + 0.03 * bob);
-  keyShape(px + t / 2, py + t * 0.45 - t * 0.05 * bob, t);
+  const blur = Math.round(t * (0.1 + 0.03 * bob)), kx = px + t / 2, ky = py + t * 0.45 - t * 0.05 * bob;
+  cached(`key|${blur}`, kx, ky, t * 0.42 + reach(blur), () => {
+    ctx.shadowColor = 'rgba(255, 207, 77, 0.6)'; ctx.shadowBlur = blur;
+    keyShape(kx, ky, t);
+  });
   ctx.restore();
   glint(px + t * 0.33, py + t * 0.33 - t * 0.05 * bob, t * 0.12, flash(px + py));
 }
@@ -688,11 +747,14 @@ export function drawLock(px, py, t, open) {
   const cx = px + t / 2, cy = py + t * 0.44;
   ctx.strokeStyle = '#d9dee9'; ctx.lineWidth = Math.max(1.5, t * 0.065);
   ctx.beginPath(); ctx.arc(cx, cy - t * 0.07, t * 0.11, Math.PI, 0); ctx.stroke();
-  const pg = ctx.createLinearGradient(0, cy - t * 0.08, 0, cy + t * 0.2);
-  pg.addColorStop(0, '#ffe58a'); pg.addColorStop(1, '#d89a22');
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'; ctx.shadowBlur = t * 0.1; ctx.shadowOffsetY = t * 0.03;
-  rr(cx - t * 0.17, cy - t * 0.08, t * 0.34, t * 0.27, t * 0.05); ctx.fillStyle = pg; ctx.fill();
-  ctx.shadowColor = 'transparent';
+  const blur = Math.round(t * 0.1);
+  cached(`padlock|${blur}`, cx, cy + t * 0.055, t * 0.17 + t * 0.03 + reach(blur), () => {
+    const pg = ctx.createLinearGradient(0, cy - t * 0.08, 0, cy + t * 0.2);
+    pg.addColorStop(0, '#ffe58a'); pg.addColorStop(1, '#d89a22');
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.5)'; ctx.shadowBlur = blur; ctx.shadowOffsetY = t * 0.03;
+    rr(cx - t * 0.17, cy - t * 0.08, t * 0.34, t * 0.27, t * 0.05); ctx.fillStyle = pg; ctx.fill();
+  });
+  rr(cx - t * 0.17, cy - t * 0.08, t * 0.34, t * 0.27, t * 0.05);
   ctx.strokeStyle = '#9c6c12'; ctx.lineWidth = Math.max(1, t * 0.02); ctx.stroke();
   ctx.fillStyle = '#4a3410';
   ctx.beginPath(); ctx.arc(cx, cy + t * 0.03, t * 0.035, 0, Math.PI * 2); ctx.fill();
@@ -747,8 +809,11 @@ export function drawMagnet(px, py, t) {
   const bob = T ? Math.sin(T / 400 + 1) : 0;
   ctx.save();
   floorShadow(px + t / 2, py + t * 0.8, t * (0.2 - 0.03 * bob), t * 0.055, 0.35);
-  ctx.shadowColor = '#e8505b'; ctx.shadowBlur = t * (0.22 + 0.08 * bob);
-  magnetShape(px + t / 2, py + t * 0.44 - t * 0.05 * bob, t);
+  const blur = Math.round(t * (0.22 + 0.08 * bob)), mx = px + t / 2, my = py + t * 0.44 - t * 0.05 * bob;
+  cached(`magnet|${blur}`, mx, my, t * 0.4 + reach(blur), () => {
+    ctx.shadowColor = '#e8505b'; ctx.shadowBlur = blur;
+    magnetShape(mx, my, t);
+  });
   ctx.restore();
   // little field lines between the poles
   if (T) {
@@ -784,15 +849,15 @@ export function drawExit(px, py, t, open) {
   stone.addColorStop(0, '#6a7598'); stone.addColorStop(1, '#434b68');
   arch(0); ctx.fillStyle = stone; ctx.fill();
   const inner = t * 0.09;
-  arch(inner);
-  if (open) {
-    const g = ctx.createLinearGradient(0, y + h, 0, y + inner);
-    g.addColorStop(0, '#d6ffe9'); g.addColorStop(0.5, '#5ed39a'); g.addColorStop(1, '#1d6b47');
-    ctx.shadowColor = '#5ed39a'; ctx.shadowBlur = t * (0.4 + (T ? 0.15 * Math.sin(T / 220) : 0));
-    ctx.fillStyle = g;
-  } else ctx.fillStyle = '#0c0f17';
-  ctx.fill();
-  ctx.shadowBlur = 0;
+  if (open) { // the light pouring out
+    const blur = Math.round(t * (0.4 + (T ? 0.15 * Math.sin(T / 220) : 0)));
+    cached(`exit|${blur}`, px + t / 2, py + t / 2, t / 2 + reach(blur), () => {
+      const g = ctx.createLinearGradient(0, y + h, 0, y + inner);
+      g.addColorStop(0, '#d6ffe9'); g.addColorStop(0.5, '#5ed39a'); g.addColorStop(1, '#1d6b47');
+      ctx.shadowColor = '#5ed39a'; ctx.shadowBlur = blur;
+      arch(inner); ctx.fillStyle = g; ctx.fill();
+    });
+  } else { arch(inner); ctx.fillStyle = '#0c0f17'; ctx.fill(); }
   // keystone and stone joints
   ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
   ctx.fillRect(x + R - t * 0.015, y, t * 0.03, inner);
@@ -818,9 +883,14 @@ const ROT = [-Math.PI / 2, Math.PI / 2, Math.PI, 0];
 const BAND = 0.34, RAIL = 0.37, RAIL_W = 0.1;
 const RAIL_COL = '#5d6788', RAIL_LIT = '#a7b0cc', RAIL_DARK = '#2e3447';
 function chevron(t) { ctx.beginPath(); ctx.moveTo(-t * 0.08, -t * 0.17); ctx.lineTo(t * 0.08, 0); ctx.lineTo(-t * 0.08, t * 0.17); ctx.stroke(); }
-function glowStroke(t) {
-  ctx.strokeStyle = '#f2c14e'; ctx.shadowColor = '#e6a92a'; ctx.shadowBlur = t * 0.12;
-  ctx.lineWidth = Math.max(2, t * 0.08); ctx.lineCap = ctx.lineJoin = 'round';
+// a glowing chevron at (x, y) in the belt's frame
+function glowChevron(t, x, y) {
+  const blur = Math.round(t * 0.12), lw = Math.max(2, t * 0.08);
+  cached(`chevron|${blur}|${lw}`, x, y, t * 0.17 + lw + reach(blur), () => {
+    ctx.strokeStyle = '#f2c14e'; ctx.shadowColor = '#e6a92a'; ctx.shadowBlur = blur;
+    ctx.lineWidth = lw; ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.save(); ctx.translate(x, y); chevron(t); ctx.restore();
+  });
 }
 // An end roller across the band at x (in the belt's own frame), its shading along the light's direction.
 function roller(t, x, lx) {
@@ -858,17 +928,14 @@ export function drawBelt(px, py, t, dir, from = -1, back = false, front = false,
       arc(rc + (out ? 1 : -1) * t * (RAIL_W / 2 - 0.0125), t * 0.025, RAIL_LIT);
       arc(rc - (out ? 1 : -1) * t * (RAIL_W / 2 - 0.0125), t * 0.025, RAIL_DARK);
     }
-    ctx.save();
-    glowStroke(t);
     for (let k = -1; k <= 3; k++) { // three chevrons along the arc, at the same pace in and out as on the straights
       const q = (k + run) / 3;
       if (q < -0.15 || q > 1.15) continue;
       const a = Math.PI - q * (Math.PI / 2);
       ctx.save(); ctx.translate(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.rotate(Math.atan2(-Math.cos(a), Math.sin(a)));
-      chevron(t);
+      glowChevron(t, 0, 0);
       ctx.restore();
     }
-    ctx.restore();
     if (front) roller(t, t / 2 - t * 0.12, Lx);
     ctx.restore();
     return;
@@ -897,10 +964,8 @@ export function drawBelt(px, py, t, dir, from = -1, back = false, front = false,
   ctx.beginPath();
   ctx.rect(-t / 2 + (back ? t * 0.12 : 0), -t * (BAND - 0.02), t - (back ? t * 0.12 : 0) - (front ? t * 0.12 : 0), t * (BAND - 0.02) * 2);
   ctx.clip();
-  glowStroke(t);
   for (let k = -1; k <= 3; k++) { // chevrons a third of a tile apart: at the edges they meet the next belt's
-    const o = ((k + run) * t) / 3 - t / 2;
-    ctx.save(); ctx.translate(o, 0); chevron(t); ctx.restore();
+    glowChevron(t, ((k + run) * t) / 3 - t / 2, 0);
   }
   ctx.restore();
 }
@@ -916,12 +981,15 @@ export function drawDeflect(px, py, t, kind, bend = 0) {
   const line = (dy = 0) => { ctx.beginPath(); ctx.moveTo(-t * 0.32, t * 0.32 + dy); ctx.quadraticCurveTo(b, b + dy, t * 0.32, -t * 0.32 + dy); };
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)'; ctx.lineWidth = t * 0.24; line(t * 0.08); ctx.stroke();
   ctx.strokeStyle = '#1d6e67'; ctx.lineWidth = t * 0.2; line(t * 0.05); ctx.stroke();
-  const g = ctx.createLinearGradient(-t * 0.1, -t * 0.1, t * 0.1, t * 0.1);
-  g.addColorStop(0, '#8ff0e5'); g.addColorStop(1, '#2fb3a7');
-  ctx.strokeStyle = g; ctx.lineWidth = t * 0.17;
-  ctx.shadowColor = bend ? '#c8fff8' : '#4fd1c5'; ctx.shadowBlur = t * (0.12 + Math.abs(bend) * 0.4 + (T ? 0.06 * Math.sin(T / 300) : 0));
-  line(); ctx.stroke();
-  ctx.shadowBlur = 0;
+  const blur0 = t * (0.12 + Math.abs(bend) * 0.4 + (T ? 0.06 * Math.sin(T / 300) : 0)), blur = bend ? blur0 : Math.round(blur0);
+  cached(bend ? null : `deflect|${blur}`, 0, 0, t * 0.32 + t * 0.09 + reach(blur), () => { // still: from pictures
+    const g = ctx.createLinearGradient(-t * 0.1, -t * 0.1, t * 0.1, t * 0.1);
+    g.addColorStop(0, '#8ff0e5'); g.addColorStop(1, '#2fb3a7');
+    ctx.strokeStyle = g; ctx.lineWidth = t * 0.17; ctx.lineCap = 'round';
+    ctx.shadowColor = bend ? '#c8fff8' : '#4fd1c5'; ctx.shadowBlur = blur;
+    line(); ctx.stroke();
+    ctx.shadowBlur = 0;
+  });
   ctx.strokeStyle = `rgba(255, 255, 255, ${0.55 + 0.45 * Math.abs(bend)})`; ctx.lineWidth = t * 0.035;
   ctx.beginPath(); ctx.moveTo(-t * 0.26, t * 0.21); ctx.quadraticCurveTo(b - t * 0.05, b - t * 0.05, t * 0.21, -t * 0.26); ctx.stroke();
   for (const s of [-1, 1]) {
@@ -937,6 +1005,7 @@ export function drawDeflect(px, py, t, kind, bend = 0) {
 // A laser emitter (on a wall cell) firing in direction dir (engine direction index): a steel housing with glowing
 // vents and a lens, and the beam leaving the lens. `pulse` (0-1) is the beam's hum, so the lens throbs with it.
 export function drawEmitter(px, py, t, dir, pulse = 0.5) {
+  pulse = Math.round(pulse * 16) / 16; // in steps, so that the glowing parts come from a few pictures
   ctx.save();
   ctx.translate(px + t / 2, py + t / 2);
   ctx.rotate([-Math.PI / 2, Math.PI / 2, Math.PI, 0][dir]);
@@ -948,20 +1017,25 @@ export function drawEmitter(px, py, t, dir, pulse = 0.5) {
   rr(-t * 0.34, -t * 0.3, t * 0.62, t * 0.6, t * 0.12); ctx.fill();
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)'; ctx.lineWidth = Math.max(1, t * 0.025); ctx.stroke();
   // vents glowing red from the light inside
-  ctx.shadowColor = '#ff4d5e'; ctx.shadowBlur = t * 0.08 * (0.6 + pulse);
-  for (const y of [-0.16, 0.16]) { ctx.fillStyle = `rgba(255, 90, 105, ${0.45 + 0.4 * pulse})`; rr(-t * 0.27, y * t - t * 0.025, t * 0.28, t * 0.05, t * 0.025); ctx.fill(); }
-  ctx.shadowBlur = 0;
+  const ventBlur = Math.round(t * 0.08 * (0.6 + pulse));
+  cached(`vents|${pulse}|${ventBlur}`, -t * 0.13, 0, t * 0.19 + reach(ventBlur), () => {
+    ctx.shadowColor = '#ff4d5e'; ctx.shadowBlur = ventBlur;
+    for (const y of [-0.16, 0.16]) { ctx.fillStyle = `rgba(255, 90, 105, ${0.45 + 0.4 * pulse})`; rr(-t * 0.27, y * t - t * 0.025, t * 0.28, t * 0.05, t * 0.025); ctx.fill(); }
+  });
   // the beam from the lens to the edge of the wall
   for (const [w, col] of [[t * 0.26, 'rgba(255, 77, 94, 0.18)'], [t * 0.1, 'rgba(255, 77, 94, 0.55)'], [t * 0.04, '#ffd0d5']]) {
     ctx.globalAlpha = 0.85 + 0.15 * pulse;
     ctx.fillStyle = col; ctx.fillRect(t * 0.25, -w / 2, t * 0.25, w);
   }
   ctx.globalAlpha = 1;
-  const lens = ctx.createRadialGradient(t * 0.25, 0, 0, t * 0.25, 0, t * 0.15);
-  lens.addColorStop(0, '#ffffff'); lens.addColorStop(0.35, '#ff7a88'); lens.addColorStop(1, '#a3182b');
-  ctx.fillStyle = lens;
-  ctx.shadowColor = '#ff4d5e'; ctx.shadowBlur = t * (0.2 + 0.25 * pulse);
-  ctx.beginPath(); ctx.arc(t * 0.25, 0, t * (0.12 + 0.025 * pulse), 0, Math.PI * 2); ctx.fill();
+  const lensBlur = Math.round(t * (0.2 + 0.25 * pulse));
+  cached(`lens|${pulse}|${lensBlur}`, t * 0.25, 0, t * 0.15 + reach(lensBlur), () => {
+    const lens = ctx.createRadialGradient(t * 0.25, 0, 0, t * 0.25, 0, t * 0.15);
+    lens.addColorStop(0, '#ffffff'); lens.addColorStop(0.35, '#ff7a88'); lens.addColorStop(1, '#a3182b');
+    ctx.fillStyle = lens;
+    ctx.shadowColor = '#ff4d5e'; ctx.shadowBlur = lensBlur;
+    ctx.beginPath(); ctx.arc(t * 0.25, 0, t * (0.12 + 0.025 * pulse), 0, Math.PI * 2); ctx.fill();
+  });
   ctx.restore();
 }
 
@@ -999,15 +1073,18 @@ export function drawTarget(px, py, t, col) {
   ctx.beginPath(); ctx.arc(cx, cy, t * 0.3, 0, Math.PI * 2); ctx.stroke();
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
-  ctx.shadowColor = c; ctx.shadowBlur = t * 0.2;
-  ctx.fillStyle = c;
-  if (col === 0) {
-    ctx.beginPath(); ctx.arc(cx, cy, t * 0.12, 0, Math.PI * 2); ctx.fill();
-  } else {
-    ctx.lineWidth = Math.max(2, t * 0.07);
-    ctx.beginPath(); ctx.arc(cx, cy, t * 0.18, 0, Math.PI * 2); ctx.stroke();
-    ctx.globalAlpha = 0.35; ctx.fill();
-  }
+  const blur = Math.round(t * 0.2), lw = Math.max(2, t * 0.07);
+  cached(`target|${col}|${blur}|${lw}`, cx, cy, t * 0.18 + lw + reach(blur), () => {
+    ctx.shadowColor = c; ctx.shadowBlur = blur;
+    ctx.fillStyle = c; ctx.strokeStyle = c;
+    if (col === 0) {
+      ctx.beginPath(); ctx.arc(cx, cy, t * 0.12, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.arc(cx, cy, t * 0.18, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 0.35; ctx.fill();
+    }
+  });
   ctx.restore();
 }
 
@@ -1031,11 +1108,14 @@ export function drawBox(x, y, t, col, home, scale = 1, alpha = 1, lift = 0) {
     ctx.translate(-(x + t / 2), -(y + t / 2));
   }
   const bx = x + m, by = y + m - t * 0.04, h = w + t * 0.02, face = t * 0.16;
-  if (home) { ctx.shadowColor = '#5ed39a'; ctx.shadowBlur = t * (0.35 + 0.12 * Math.sin(T / 300)); }
-  // front face (darker) under the top face
-  ctx.fillStyle = dark;
-  ctx.beginPath(); ctx.roundRect(bx, by, w, h, r); ctx.fill();
-  ctx.shadowBlur = 0;
+  // front face (darker) under the top face; at home it glows
+  const blur = home ? Math.round(t * (0.35 + 0.12 * Math.sin(T / 300))) : 0;
+  cached(home ? `boxhome|${col}|${blur}` : null, bx + w / 2, by + h / 2, w / 2 + reach(blur), () => {
+    if (home) { ctx.shadowColor = '#5ed39a'; ctx.shadowBlur = blur; }
+    ctx.fillStyle = dark;
+    ctx.beginPath(); ctx.roundRect(bx, by, w, h, r); ctx.fill();
+    ctx.shadowBlur = 0;
+  });
   const g = ctx.createLinearGradient(0, by, 0, by + h - face);
   g.addColorStop(0, light); g.addColorStop(1, mix(light, dark, 0.35));
   ctx.fillStyle = g;
