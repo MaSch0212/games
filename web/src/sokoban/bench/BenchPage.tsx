@@ -3,7 +3,7 @@
 // from nowhere. Each scene is drawn in rounds of frames with the idle animation running; the median round counts.
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { parseLevel } from '../core/engine.js';
-import { pixelRatio } from '../game/paint.js';
+import { glowModes, pixelRatio, setGlowMode } from '../game/paint.js';
 import { createRenderer } from '../game/renderer.js';
 
 const SCENES = [
@@ -51,7 +51,8 @@ export function BenchPage() {
     if (!renderer || running()) return;
     setRunning(true);
     setResults([]);
-    for (const scene of SCENES) {
+    for (const mode of glowModes) for (const scene of SCENES) {
+      setGlowMode(mode);
       const L = parseLevel(scene.rows);
       renderer.load(L, L.start, { intro: false });
       await nextFrame();
@@ -63,8 +64,9 @@ export function BenchPage() {
         rounds.push(renderer.bench(ROUND));
       }
       rounds.sort((a, b) => a - b);
-      setResults((r) => [...r, { name: scene.name, ms: rounds[ROUNDS >> 1], min: rounds[0], max: rounds[ROUNDS - 1], size: `${canvas.width} x ${canvas.height} px` }]);
+      setResults((r) => [...r, { name: `${scene.name}, glows ${mode}`, ms: rounds[ROUNDS >> 1], min: rounds[0], max: rounds[ROUNDS - 1], size: `${canvas.width} x ${canvas.height} px` }]);
     }
+    setGlowMode('canvas');
     setRunning(false);
   }
 

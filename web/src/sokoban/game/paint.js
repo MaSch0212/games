@@ -16,30 +16,68 @@ export const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 // current coordinates. paint draws as it would on the board (with ctx, at cx, cy). key names everything else that
 // changes the picture (colour, the blur rounded to whole pixels, ...); null draws directly, for a state that changes
 // every frame (a door opening). A picture drawn somewhere else is the same picture moved, so a key may ignore where.
-const glows = new Map();
+// How the pictures are kept (browsers differ in what is fast; /sokoban/bench compares them): 'canvas', a small canvas
+// each; 'bitmap', an ImageBitmap made from it (once ready); 'atlas', all on one large canvas; 'direct', no pictures
+// (shadowBlur every frame).
+let glowMode = 'canvas';
+export const glowModes = ['direct', 'canvas', 'bitmap', 'atlas'];
+export function setGlowMode(mode) { glowMode = mode; forgetGlows(); }
+const glows = new Map(); // id -> { src, sx, sy } or null (no canvas: draw directly)
 let glowPixels = 0;
+const ATLAS = 2048, GAP = 2;
+let atlas = null, atlasG = null, shelfX = 0, shelfY = 0, shelfH = 0;
+function forgetGlows() {
+  glows.clear(); glowPixels = 0;
+  shelfX = shelfY = shelfH = 0;
+  atlasG?.clearRect(0, 0, ATLAS, ATLAS);
+}
+// a free size x size spot on the atlas (null when it is full)
+function atlasSpot(size) {
+  if (size > ATLAS) return null;
+  if (shelfX + size > ATLAS) { shelfY += shelfH + GAP; shelfX = shelfH = 0; }
+  if (shelfY + size > ATLAS) return null;
+  const spot = [shelfX, shelfY];
+  shelfX += size + GAP; shelfH = Math.max(shelfH, size);
+  return spot;
+}
 function cached(key, cx, cy, half, paint) {
   const dpr = pixelRatio(), size = Math.ceil(2 * half * dpr);
-  if (key === null || !size) { paint(); return; }
+  if (key === null || !size || glowMode === 'direct') { paint(); return; }
   const id = `${key}|${size}|${dpr}`;
   let pic = glows.get(id);
   if (pic === undefined) {
-    if (glowPixels > 8e6) { glows.clear(); glowPixels = 0; } // about 32 MB: start over (sizes changed a lot)
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
-    const g = c.getContext('2d');
-    pic = g ? c : null; // no canvas (tests): draw directly
+    let g = null, sx = 0, sy = 0, src = null;
+    if (glowMode === 'atlas') {
+      if (!atlas) { atlas = document.createElement('canvas'); atlas.width = atlas.height = ATLAS; atlasG = atlas.getContext('2d'); }
+      let spot = atlasG && atlasSpot(size);
+      if (atlasG && !spot) { forgetGlows(); spot = atlasSpot(size); } // full: start over
+      if (spot) { [sx, sy] = spot; g = atlasG; src = atlas; }
+    } else {
+      if (glowPixels > 8e6) forgetGlows(); // about 32 MB: start over (sizes changed a lot)
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      g = c.getContext('2d');
+      src = c;
+      glowPixels += size * size;
+    }
+    pic = g ? { src, sx, sy } : null; // no canvas (tests): draw directly
     if (g) {
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.save();
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.beginPath(); g.rect(sx, sy, size, size); g.clip();
+      g.setTransform(dpr, 0, 0, dpr, sx, sy);
       g.translate(half - cx, half - cy);
       const main = ctx;
       ctx = g;
-      try { paint(); } finally { ctx = main; }
-      glowPixels += size * size;
+      try { paint(); } finally { ctx = main; g.restore(); }
+      if (glowMode === 'bitmap' && typeof createImageBitmap === 'function') {
+        const entry = pic;
+        createImageBitmap(src).then((b) => { if (glows.get(id) === entry) entry.src = b; }, () => {});
+      }
     }
     glows.set(id, pic);
   }
-  if (pic) ctx.drawImage(pic, cx - half, cy - half, size / dpr, size / dpr);
+  if (pic) ctx.drawImage(pic.src, pic.sx, pic.sy, size, size, cx - half, cy - half, size / dpr, size / dpr);
   else paint();
 }
 // How far a glow of `blur` (device pixels, as shadowBlur takes it) reaches, in canvas units, rounded up to whole ones
