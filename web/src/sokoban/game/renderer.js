@@ -8,6 +8,8 @@ const MOVE_MS = REDUCED ? 0 : 110;
 // IDLE_FPS times a second instead of at the display's rate. Phones grow warm when the whole board is drawn 60 to 120
 // times a second for nothing.
 const IDLE_FPS = 24;
+// Moves and other real animations: at most MAX_FPS, also on 90 to 144 Hz screens.
+const MAX_FPS = 60;
 const now = () => performance.now();
 const ease = (p) => 1 - Math.pow(1 - p, 3);
 const easeBack = (p) => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
@@ -30,6 +32,7 @@ export function createRenderer(canvas, stage) {
   let wonT0 = 0, stuckT0 = 0, introT0 = 0, introMs = 0, particles = [], confetti = [], raf = 0;
   let face = [0, 1], look = [0, 0.2], blinkAt = 0;
   let idleTimer = 0; // the next idle frame
+  let due = 0;       // when the next frame may be drawn (MAX_FPS)
   let tip = null;   // from findTip (core/hint.js), drawn until cleared
   let fx = null;    // a canvas over the whole window for the confetti, there while it flies
   let reacts = new Map(); // cell -> { t0, kind, dur }: a tile reacting to something (a deflector twanging, a door swinging)
@@ -393,6 +396,10 @@ function frame() {
   raf = 0;
   if (!L || !ctx) return;
   const t = now();
+  // too soon after the last frame (a fast screen): wait for the next one; the cadence is kept, so a 90 Hz screen
+  // draws two frames out of three
+  if (t < due - 2) { raf = requestAnimationFrame(frame); return; }
+  due = t - due > 1000 / MAX_FPS ? t + 1000 / MAX_FPS : due + 1000 / MAX_FPS;
   if (anim && t - anim.t0 >= anim.total + 140) anim = null; // + the landing squash
   if (pop && t - pop.t0 >= 300) pop = null;
   if (bump && t - bump.t0 >= 220) bump = null;
@@ -704,7 +711,7 @@ function draw() {
   standing.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   for (const [, , fn] of standing) fn();
 
-  if (tip && !won && !anim) {
+  if (tip && !won) { // also while the player walks along it: the game shortens its route after each step
     const c = (k) => [cellX(k) + t / 2, cellY(k) + t / 2];
     const [dx, dy] = DIRS[DIR_LIST[tip.dir & 3]];
     const from = c(tip.from);
