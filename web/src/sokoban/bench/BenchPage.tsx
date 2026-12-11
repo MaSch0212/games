@@ -1,6 +1,7 @@
 // /sokoban/bench: how long the board takes to draw a frame on this device. A tool for comparing versions of the
 // drawing code (run it before and after a change, on the same device), not a page for players: English only, linked
 // from nowhere. Each scene is drawn in rounds of frames with the idle animation running; the median round counts.
+import { A } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { parseLevel } from '../core/engine.js';
 import { defaultGlowMode, glowModes, pixelRatio, setGlowMode } from '../game/paint.js';
@@ -84,7 +85,7 @@ export function BenchPage() {
       <h1 style={{ margin: 0, 'font-size': '1.3rem' }}>Board benchmark</h1>
       <p style={{ margin: 0, 'max-width': '40rem' }}>
         Milliseconds per frame, the browser's GPU work included ({ROUNDS} rounds of {ROUND} frames per scene, median).
-        Lower is better; at 60 frames a second a frame may take 16.7 ms. Compare runs on the same device only.
+        Lower is better; at 60 frames a second a frame may take 16.7 ms. Compare runs on the same device only. <A href="/sokoban/bench/solver">Solver benchmark</A>
       </p>
       <div ref={stage} style={{ width: 'min(100%, 720px)', height: '55vh', display: 'flex', 'align-items': 'center', 'justify-content': 'center', overflow: 'hidden' }}>
         <canvas ref={canvas} />
