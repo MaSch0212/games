@@ -16,7 +16,7 @@ A level file is a JSON array of `{ "idea": "...", "want": "Hard", "rows": ["####
 `A B C` / `a b c` coloured boxes / targets, `~` ice, `^ v < >` arrows, `O` hole, `x y z` plates, `X Y Z` doors,
 `1 2 3` teleporters (each exactly twice), `=` fence, `_` sticky target, `U D L R` laser emitters (a wall cell that
 fires up/down/left/right; the player may not start in a beam), `I J K` inverted doors and `E F G` every-plate doors
-(on plates `x y z`), `p q r` paint tiles (a box pushed onto one takes colour A / B / C), `k` keys and `H` locks, `%` exit (with one, every box home is not enough: the player must then stand on an exit), `n s w e` conveyor belts moving north / south / west / east, `/ \` deflectors, `4 5 6` box teleporters (pairs). No character for a coloured box on its target. Fill outside the room with `#`.
+(on plates `x y z`), `p q r` paint tiles (a box pushed onto one takes colour A / B / C), `k` keys and `H` locks, `%` exit (with one, every box home is not enough: the player must then stand on an exit), `n s w e` conveyor belts moving north / south / west / east, `/ \` deflectors, `4 5 6` box teleporters (pairs), `:` crumbling floor. No character for a coloured box on its target. Fill outside the room with `#`.
 Size limit 14 x 12; most levels fit 10 x 9. Labels: Easy < 14 <= Medium < 27 <= Hard < 42 <= Expert < 55 <= Master.
 
 ## The commands
@@ -270,6 +270,10 @@ the player bounces off, which makes a one-way route. Trap: a deflector beside th
 **Box teleporters** (`4 5 6`). Works: the far pad in a dead end or corner no push could reach, so the target there is
 only fillable by teleport; a box parked on the far pad that blocks the jump of the next box, so the order matters; a
 pad in the only passage, which a box crossing it never gets past. Trap: a pair that only shortens a box's way.
+
+**Crumbling floor** (`:`). Works: the only passage into a room made of crumbling floor, so you get in once and must
+take everything you need with you, or bring a box to fill the hole behind you; crumbling cells around a target, so the
+order in which you walk past them matters. Trap: crumbling floor off the route, which nothing ever crosses.
 
 **Exit** (`%`). Works: the last box goes onto a target in the only passage to the exit, so it must be pushed there from
 the exit side (push it past and back, or take the long way round); an exit in a room the obvious finishing order walls

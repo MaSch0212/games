@@ -161,6 +161,20 @@
   ]
  },
  {
+  "id": "cf4e983d-d711-49de-8e88-4239c522b1e7",
+  "idea": "The teleporters take you between the upper and lower part of the room; the crumbling cell in the bottom right lets you through once, so make the pushes that need it first.",
+  "want": "Expert",
+  "rows": [
+   "########",
+   "##     #",
+   "##. $$1#",
+   "###1# ##",
+   "#@$ * ##",
+   "#.  .: #",
+   "########"
+  ]
+ },
+ {
   "id": "0cd6892b-b076-47c1-b178-4af1b738d1d4",
   "idea": "The ice lanes carry the boxes past where you want them to stop, and a box on the sticky target beside the start never makes room again: fill it last.",
   "want": "Expert",
@@ -319,6 +333,22 @@
   ]
  },
  {
+  "id": "30a0710a-a683-4ff4-8f83-b7e19dc7d8c8",
+  "idea": "One box fills the hole in the lower left. You walk down the left column over its crumbling cell and later across the one in the middle, each only once, so the boxes for the bottom targets have to be ready before you go.",
+  "want": "Master",
+  "rows": [
+   "########",
+   "# @  .##",
+   "#$#  $.#",
+   "#:  #$O#",
+   "# # $ ##",
+   "# O:  ##",
+   "#.$#  ##",
+   "#.    ##",
+   "########"
+  ]
+ },
+ {
   "id": "821b2ad2-91de-4a13-b0f9-ecfeb22c20ae",
   "idea": "One plate opens the plain door at the top right and shuts the inverted one at the bottom: move a box on and off it at the right moments, and use the ice lanes to bring boxes across.",
   "want": "Master",
@@ -450,6 +480,22 @@
    "#$#  4#",
    "#x $$$#",
    "#  .+ #",
+   "#######"
+  ]
+ },
+ {
+  "id": "a7fb6846-6fdb-470b-bd4d-a564875910ae",
+  "idea": "A box fills the hole left by the crumbling cell in the top left, and another rides the pads from the bottom left corner to the middle. The crumbling cells along the left edge allow each trip only once.",
+  "want": "Master",
+  "rows": [
+   "#######",
+   "#.   ##",
+   "#:$ $ #",
+   "# # 4 #",
+   "#:$ @##",
+   "##$*.##",
+   "#4:.###",
+   "#  ####",
    "#######"
   ]
  }

@@ -116,7 +116,7 @@ func TestEmbeddedFilesImport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(doc.Campaign) != 491 || len(doc.Lab.Sets) == 0 {
+	if len(doc.Campaign) != 521 || len(doc.Lab.Sets) == 0 {
 		t.Fatalf("%d campaign, %d sets", len(doc.Campaign), len(doc.Lab.Sets))
 	}
 }

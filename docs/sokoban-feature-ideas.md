@@ -33,6 +33,11 @@ that turns the direction; loops through deflectors, belts and ice are rejected l
 a pad moves the box on to the twin; the push graph behind the distance bounds gets an extra edge to the twin, so the
 dead-box rules stay sound.
 
+**Implemented (2026-12-11):** crumbling floor, with the chapter Crumbling floor. The engine lists crumbled cells with
+the taken keys and opened locks. In the search core a crumbling cell is a hole and an item at once: stepping onto it is
+an item step that marks it crumbled right away (the player can only go on by leaving it), and a box falling into it
+sets its hole bit.
+
 The ideas are grouped by what they cost the level pipeline. The game state is `{p, bp, bc, fl}` (player, box
 positions, box colours, filled holes; see `games/sokoban/engine.js`), and the solver, the classifier, the generator and
 the stuck detection all pay for every bit that is added to it (`games/sokoban/fast.js`).
@@ -67,7 +72,7 @@ These leave the state key unchanged, so the solver's state space barely grows.
 
 - **Paint tiles** (implemented, `p q r`, chapter Paint): a box pushed onto one takes that colour. It reuses `bc`, so the engine change is tiny, and it makes
   colour a resource you manage instead of a fixed label.
-- **Crumbling floor**: walkable once, then it becomes a hole (which a box can refill). It makes the player's own path
+- **Crumbling floor** (implemented, `:`, chapter Crumbling floor): walkable once, then it becomes a hole (which a box can refill). It makes the player's own path
   the puzzle and combines well with holes.
 - **Latching switches**: stepping on one flips a door permanently, one bit each. It contrasts nicely with plates, which
   only hold while occupied.

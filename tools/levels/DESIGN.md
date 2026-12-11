@@ -1,6 +1,6 @@
 # Hand-built campaign levels
 
-The first 268 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
+The first 286 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
 puts them into `server/internal/catalog/data/levels.json` in file order, followed by generated levels.
 
 ## Files
@@ -24,10 +24,11 @@ puts them into `server/internal/catalog/data/levels.json` in file order, followe
 | `15-conveyors.json` | 12 | 3 Easy, 4 Medium, 3 Hard, 2 Expert | conveyor belts (+ earlier ones) |
 | `16-deflectors.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | deflectors (+ earlier ones) |
 | `17-box-teleporters.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | box teleporters (+ earlier ones) |
-| `18-finale-a.json` | 33 | 1 Medium, 21 Hard, 11 Expert | everything, at least two mechanics per level |
-| `19-finale-b.json` | 31 | 13 Expert, 18 Master | everything, at least two mechanics per level |
+| `18-crumbling.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | crumbling floor |
+| `19-finale-a.json` | 36 | 1 Medium, 23 Hard, 12 Expert | everything, at least two mechanics per level |
+| `20-finale-b.json` | 34 | 14 Expert, 20 Master | everything, at least two mechanics per level |
 
-The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys, an exit, conveyor belts, deflectors or box teleporters with another tile.
+The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys, an exit, conveyor belts, deflectors, box teleporters or crumbling floor with another tile.
 
 ## File format
 
@@ -97,6 +98,9 @@ A JSON array. One entry per level, in play order:
   other pad of the pair, unless a box stands there (or the player steps onto it with this very push); then it stays on
   the pad. The player walks over pads like floor and is never moved by them; a box standing on a pad only jumps when a
   push brings it there. `check` turns them into floor to see whether they matter.
+- Crumbling floor `:`: floor for the player and boxes until the player walks off it (any move or push that starts on
+  it); from then on it is a hole, already for the rest of that move, and a box pushed into it fills it like any hole.
+  A box standing on whole crumbling floor does not break it. `check` turns it into floor to see whether it matters.
 
 ## Checking
 

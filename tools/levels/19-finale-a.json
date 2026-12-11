@@ -163,6 +163,20 @@
     ]
   },
   {
+    "id": "c75f23bd-2f25-4167-973a-a97ad836bf89",
+    "idea": "Once you cross the crumbling cell in the top row it is a hole too, so there are two holes to fill: one box goes into each before the last box can reach the bottom left target.",
+    "want": "Hard",
+    "rows": [
+      "########",
+      "# @ $:.#",
+      "# #$#  #",
+      "#   $ ##",
+      "#O# $ ##",
+      "#.#  ###",
+      "########"
+    ]
+  },
+  {
     "id": "7cf6914f-274d-4282-a109-80dc2b878fe2",
     "idea": "The plate is an island in the ice: a box resting on it holds the door open and stops whatever slides against it, even the player.",
     "want": "Hard",
@@ -326,6 +340,21 @@
     ]
   },
   {
+    "id": "5f8d4deb-b205-401a-85c5-6ae5268f98db",
+    "idea": "Each crumbling cell lets you through once, and the key opens the lock on the right only once: work out which side of the room you have to be on for each push.",
+    "want": "Hard",
+    "rows": [
+      "#######",
+      "##  *.#",
+      "## : $#",
+      "## k#H#",
+      "#:    #",
+      "#  #$:#",
+      "##.$ +#",
+      "#######"
+    ]
+  },
+  {
     "id": "fd168080-e615-4da8-87a1-c2e97268a530",
     "idea": "Glue the first box on the sticky target right away, which closes the shortcut over it, then sacrifice one box to the hole so the others can cross to their targets.",
     "want": "Expert",
@@ -484,6 +513,21 @@
       "# .~~~$#",
       "#4$   .#",
       "########"
+    ]
+  },
+  {
+    "id": "a7965066-f5ac-4b1d-9fa8-93d8bc3cd343",
+    "idea": "The crumbling cell at the top is your only way into the upper left, and it holds once. The door in the bottom right corner needs a box on the plate in the bottom row.",
+    "want": "Expert",
+    "rows": [
+      "#########",
+      "### #####",
+      "#  : ####",
+      "# #  ####",
+      "#$   $@ #",
+      "#  $#$# #",
+      "#.x..  X#",
+      "#########"
     ]
   }
 ]

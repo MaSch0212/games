@@ -1,0 +1,169 @@
+[
+ {
+  "id": "d4a2855e-eaf6-4780-b17c-1e94ee8fe898",
+  "idea": "The only way to the box is down across the crumbling floor, and it breaks behind you. From the bottom room push the box right and down onto the target.",
+  "want": "Easy",
+  "rows": [
+   "#######",
+   "# @   #",
+   "#:# # #",
+   "# $   #",
+   "#  .  #",
+   "#######"
+  ]
+ },
+ {
+  "id": "8f5cf67a-1f94-4b51-b4d3-43e5bfa0475b",
+  "idea": "A box can stand on crumbling floor. Push it right onto it, then up twice: the floor under you breaks as you push, but you never need to go back.",
+  "want": "Easy",
+  "rows": [
+   "#######",
+   "#   . #",
+   "# #  @#",
+   "#  $: #",
+   "#:   ##",
+   "#######"
+  ]
+ },
+ {
+  "id": "3405b3ae-f6bf-481b-b472-e99f5cb2992b",
+  "idea": "Push the box left first, then go round over the crumbling cell above to push it down and left: you can cross that cell only once.",
+  "want": "Easy",
+  "rows": [
+   "#######",
+   "##    #",
+   "## :# #",
+   "## @$ #",
+   "#.: ###",
+   "#######"
+  ]
+ },
+ {
+  "id": "68c88a3d-cec1-4961-afaa-693ab2eb912e",
+  "idea": "Push the top box left first, while you still can: the crumbling cell above it is the only way round to its other side, and it breaks behind you.",
+  "want": "Medium",
+  "rows": [
+   "######",
+   "## : #",
+   "##@$ #",
+   "#  # #",
+   "#  . #",
+   "# $ .#",
+   "######"
+  ]
+ },
+ {
+  "id": "4870bad8-b631-4d49-bad4-626a8c9c9a2d",
+  "idea": "Push the middle box up and along the top, and only step onto each crumbling cell when you no longer need to come back that way. The last box goes left along the bottom.",
+  "want": "Medium",
+  "rows": [
+   "########",
+   "##### .#",
+   "# ::   #",
+   "### $ :#",
+   "####   #",
+   "####@# #",
+   "####.$ #",
+   "########"
+  ]
+ },
+ {
+  "id": "88bb7cd4-f7fe-45b6-9917-0b05afbf8389",
+  "idea": "The left box goes down the crumbling column to the target at the bottom, and you follow it over the crumbling floor: fill the other targets first.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "#  @  #",
+   "#$# :$#",
+   "#  $..#",
+   "#: ####",
+   "#:#####",
+   "#.#####",
+   "#######"
+  ]
+ },
+ {
+  "id": "496ed04a-43b7-4eae-8b4e-8f577b57fa7c",
+  "idea": "Crumbling floor lines the left column: push the boxes up it in the right order, because every cell you leave there is gone.",
+  "want": "Medium",
+  "rows": [
+   "######",
+   "#.:@ #",
+   "#:   #",
+   "#.#:##",
+   "#$$ ##",
+   "#   ##",
+   "######"
+  ]
+ },
+ {
+  "id": "47babbeb-06b9-438e-a4c0-800cbe8c286d",
+  "idea": "Three crumbling cells guard the right side. Take the top box to its target first, then come back across them in an order that keeps a way open for the rest.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "######.#",
+   "###.$::#",
+   "#.$ #$ #",
+   "# #  @:#",
+   "#    ###",
+   "########"
+  ]
+ },
+ {
+  "id": "7c8c52f3-d172-411b-bc67-ac7bf9270344",
+  "idea": "You cross the crumbling cell in the top row early. Later a box has to be pushed into the hole it leaves, so that the last box can get past it to the left target.",
+  "want": "Hard",
+  "rows": [
+   "#######",
+   "# .$:.#",
+   "#@$  ##",
+   "#$# ###",
+   "#  $###",
+   "#. :###",
+   "#######"
+  ]
+ },
+ {
+  "id": "dd187675-b789-4190-90a0-ff139a90caec",
+  "idea": "The column below the start is crumbling floor. Once you have walked down it, boxes have to fill the holes you left before the last box can go up to the target at the top.",
+  "want": "Hard",
+  "rows": [
+   "######",
+   "#  :+#",
+   "# #:##",
+   "# $$##",
+   "# $ :#",
+   "##   #",
+   "######"
+  ]
+ },
+ {
+  "id": "1690724d-3c71-43c6-8aaa-34197f895390",
+  "idea": "The crumbling cells in the top row and in the middle can each be crossed once: plan your walk so that you are on the right side of them for every push.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "##  ::##",
+   "#     ##",
+   "#  @#$##",
+   "#. $: .#",
+   "## *   #",
+   "###   ##",
+   "########"
+  ]
+ },
+ {
+  "id": "e35db7ee-87e1-4317-a168-d9bb39a20efd",
+  "idea": "The crumbling cells around the left room break one after another as you work, and one of the holes has to be filled to finish: decide early which box is the spare one that fills it.",
+  "want": "Expert",
+  "rows": [
+   "########",
+   "## :   #",
+   "# @ *$.#",
+   "# #:#  #",
+   "#:$. $ #",
+   "########"
+  ]
+ }
+]
