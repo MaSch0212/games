@@ -21,6 +21,65 @@ const spawnWorker = (): WorkerLike => new Worker(new URL('../workers/endless-wor
 // Each worker tries independently, so several of them find a hard level sooner. One core is left to the page.
 const WORKERS = Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
 
+export type GenParams = EndlessSettings & { w?: number; h?: number };
+/** What the generator returns (core/endless-gen.js generateLevel). */
+export type Generated = { rows: string[]; par: number; pushes: number; score: number; tier: number; label: string; used: string[]; exact: boolean };
+export type RawJob = { promise: Promise<Generated | null>; cancel(): void };
+
+// The first level that hits the target wins; if none does, the closest one (then the higher score, for hard targets).
+// Not stored anywhere: the endless list adds what it gets (createEndless), the level editor puts it on its board.
+export function generateRaw(settings: GenParams, { budgetMs = 7000, spawn = spawnWorker, workers = WORKERS }: { budgetMs?: number; spawn?: () => WorkerLike; workers?: number } = {}): RawJob {
+  // drawn once for all workers: otherwise "mixed" would drift to easy levels, which are found first
+  const target: number = targetTier(Math.random, settings.difficulty);
+  const running = new Set<WorkerLike>();
+  const results: any[] = [];
+  let settled = false, pending = 0;
+  let resolve!: (gen: Generated | null) => void;
+  const promise = new Promise<Generated | null>((r) => { resolve = r; });
+  const finish = (gen: unknown) => {
+    if (settled) return;
+    settled = true;
+    for (const w of running) w.terminate();
+    running.clear();
+    resolve((gen as Generated) ?? null);
+  };
+  // no working worker: generate on the main thread
+  const onMainThread = () => setTimeout(() => { if (!settled) finish(generateLevel(settings, { target, budgetMs: 4000 })); }, 0);
+  const best = () => {
+    const dist = (r: any) => Math.abs(r.tier - target);
+    return results.sort((a, b) => dist(a) - dist(b) || (target >= 3 ? b.score - a.score : 0))[0];
+  };
+  let failed = 0;
+  const answered = (w: WorkerLike, level: any) => {
+    if (settled || !running.delete(w)) return;
+    w.terminate();
+    pending--;
+    if (level?.exact) return finish(level);
+    if (level) results.push(level);
+    if (pending) return;
+    if (results.length) finish(best());
+    else if (failed === started) onMainThread();
+    else finish(null);
+  };
+  let started = 0;
+  const message = { params: { ...settings, feats: [...settings.feats] }, target, budgetMs };
+  for (let i = 0; i < workers; i++) {
+    try {
+      const w = spawn();
+      w.onmessage = (e) => { if (e.data.type !== 'progress') answered(w, e.data.level); };
+      w.onerror = () => { failed++; answered(w, null); };
+      running.add(w);
+      started++;
+      pending++;
+      w.postMessage(message);
+    } catch {
+      break;
+    }
+  }
+  if (!started) onMainThread();
+  return { promise, cancel: () => finish(null) };
+}
+
 export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawnWorker, workers = WORKERS) {
   const defaults = DEFAULTS as EndlessSettings;
   const read = (): { n: number; levels: LevelDef[]; settings: EndlessSettings } => {
@@ -46,57 +105,9 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     return def;
   }
 
-  // The first level that hits the target wins; if none does, the closest one (then the higher score, for hard targets).
   function generate(settings: EndlessSettings, { budgetMs = 7000 } = {}): Job {
-    // drawn once for all workers: otherwise "mixed" would drift to easy levels, which are found first
-    const target: number = targetTier(Math.random, settings.difficulty);
-    const running = new Set<WorkerLike>();
-    const results: any[] = [];
-    let settled = false, pending = 0;
-    let resolve!: (def: LevelDef | null) => void;
-    const promise = new Promise<LevelDef | null>((r) => { resolve = r; });
-    const finish = (gen: unknown) => {
-      if (settled) return;
-      settled = true;
-      for (const w of running) w.terminate();
-      running.clear();
-      resolve(gen ? add(gen) : null);
-    };
-    // no working worker: generate on the main thread
-    const onMainThread = () => setTimeout(() => { if (!settled) finish(generateLevel(settings, { target, budgetMs: 4000 })); }, 0);
-    const best = () => {
-      const dist = (r: any) => Math.abs(r.tier - target);
-      return results.sort((a, b) => dist(a) - dist(b) || (target >= 3 ? b.score - a.score : 0))[0];
-    };
-    let failed = 0;
-    const answered = (w: WorkerLike, level: any) => {
-      if (settled || !running.delete(w)) return;
-      w.terminate();
-      pending--;
-      if (level?.exact) return finish(level);
-      if (level) results.push(level);
-      if (pending) return;
-      if (results.length) finish(best());
-      else if (failed === started) onMainThread();
-      else finish(null);
-    };
-    let started = 0;
-    const message = { params: { ...settings, feats: [...settings.feats] }, target, budgetMs };
-    for (let i = 0; i < workers; i++) {
-      try {
-        const w = spawn();
-        w.onmessage = (e) => { if (e.data.type !== 'progress') answered(w, e.data.level); };
-        w.onerror = () => { failed++; answered(w, null); };
-        running.add(w);
-        started++;
-        pending++;
-        w.postMessage(message);
-      } catch {
-        break;
-      }
-    }
-    if (!started) onMainThread();
-    return { promise, cancel: () => finish(null) };
+    const job = generateRaw(settings, { budgetMs, spawn, workers });
+    return { promise: job.promise.then((gen) => (gen ? add(gen) : null)), cancel: job.cancel };
   }
 
   return {

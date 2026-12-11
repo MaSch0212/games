@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { emptyRoom, paint, place, resize, squared, TILES, tileName } from './tiles';
+import { centered, emptyRoom, paint, place, resize, squared, TILES, tileName } from './tiles';
 import { parseLevel } from '../core/engine.js';
 
 test('the player and boxes share a cell only with a plain target', () => {
@@ -35,4 +35,11 @@ test('every tile is a known tile of the engine and has a name', () => {
     expect(L.errors.filter((e: string) => e.startsWith('unknown tile'))).toEqual([]);
     expect(tileName(ch)).not.toMatch(/^tile\.|\{x\}/);
   }
+});
+
+test('centered puts a smaller level in the middle of a room of walls', () => {
+  expect(centered(['####', '#@.#', '#$ #', '####'], 8, 6)).toEqual([
+    '########', '########', '###@.###', '###$ ###', '########', '########',
+  ]);
+  expect(centered(['###', '#@#'], 3, 2)).toEqual(['###', '#@#']);
 });

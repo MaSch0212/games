@@ -86,6 +86,15 @@ export function emptyRoom(w = 9, h = 7): string[] {
   }).join(''));
 }
 
+/** rows (a level no bigger than w x h) in the middle of a w x h room of walls. */
+export function centered(rows: string[], w: number, h: number): string[] {
+  const sq = squared(rows), x0 = Math.max(0, (w - sq[0].length) >> 1), y0 = Math.max(0, (h - sq.length) >> 1);
+  return Array.from({ length: h }, (_, y) => {
+    const r = sq[y - y0] ?? '';
+    return ('#'.repeat(x0) + r).padEnd(w, '#').slice(0, w);
+  });
+}
+
 /** Rows of equal width (levels from elsewhere may have short rows; the engine reads the missing cells as walls). */
 export const squared = (rows: string[]) => {
   const w = Math.max(...rows.map((r) => r.length));

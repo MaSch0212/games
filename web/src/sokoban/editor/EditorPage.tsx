@@ -11,8 +11,12 @@ import { t, tr } from '../i18n';
 import { Pips } from '../Stars';
 import { check, knownCheck, stored, type CheckResult } from '../state/checker';
 import { mine, type PublishResult } from '../state/mine';
+import { generateRaw, type Generated } from '../state/endless';
+import { GeneratingDialog } from '../GeneratingDialog';
+import { SettingsDialog } from '../hub/SettingsDialog';
+import type { EndlessSettings } from '../state/types';
 import { levelPicture, tileSwatches } from './pictures';
-import { emptyRoom, GROUPS, MAX_H, MAX_W, MIN_SIZE, paint, resize, squared, tileName, TILES } from './tiles';
+import { centered, emptyRoom, GROUPS, MAX_H, MAX_W, MIN_SIZE, paint, resize, squared, tileName, TILES } from './tiles';
 
 const AUTHOR_KEY = 'games.sokoban.author';
 const HISTORY = 200;
@@ -34,6 +38,8 @@ export function EditorPage() {
 }
 
 /** The engine's complaints, in the player's words. */
+const GEN_KEY = 'games.sokoban.editorGen';
+
 export function problemText(error: string): string {
   let m: RegExpMatchArray | null;
   if (error === 'no player') return t('err.noPlayer');
@@ -72,6 +78,8 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   const [playing, setPlaying] = createSignal(false);
   const [publishing, setPublishing] = createSignal(false);
   const [hover, setHover] = createSignal(-1);
+  const [genSetup, setGenSetup] = createSignal(false);
+  const [generating, setGenerating] = createSignal<EndlessSettings | null>(null);
   const swatches = tileSwatches(TILES);
   const width = () => rows()[0].length, height = () => rows().length;
 
@@ -297,6 +305,26 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
     });
   });
 
+  // ---- generating (core/endless-gen.js, in the room set here) ----
+  const GEN_MIN = 6;
+  const canGenerate = () => width() >= GEN_MIN && height() >= GEN_MIN;
+  const genSettings = (): EndlessSettings => {
+    try {
+      const s = JSON.parse(localStorage.getItem(GEN_KEY)!);
+      if (s && typeof s.difficulty === 'string' && Array.isArray(s.feats)) return { size: 'medium', difficulty: s.difficulty, feats: s.feats };
+    } catch { /* ignore */ }
+    return { size: 'medium', difficulty: 'mixed', feats: [] };
+  };
+  function startGenerating(s: EndlessSettings) {
+    try { localStorage.setItem(GEN_KEY, JSON.stringify({ difficulty: s.difficulty, feats: s.feats })); } catch { /* ignore */ }
+    setGenSetup(false);
+    setGenerating(s);
+  }
+  function generated(g: Generated) {
+    setGenerating(null);
+    commit(centered(g.rows, width(), height()));
+  }
+
   const status = createMemo(() => {
     const r = result();
     if (!r) return { cls: 'busy', text: t('st.checking') };
@@ -334,11 +362,11 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
         </span>
         <Show when={!readOnly() && dirty() && saved()}><span class="muted">{t('unsaved')}</span></Show>
       </div>
-      <Show when={result()?.status === 'invalid'}>
-        <ul class="ed-problems">
+      <ul class="ed-problems">
+        <Show when={result()?.status === 'invalid'}>
           <For each={(result() as { errors: string[] }).errors}>{(e) => <li>{problemText(e)}</li>}</For>
-        </ul>
-      </Show>
+        </Show>
+      </ul>
 
       <div class="ed-main">
         <div class="ed-stage" ref={stage}>
@@ -395,6 +423,9 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
                 <button type="button" aria-label={`${t('height')} +`} disabled={height() >= MAX_H} onClick={() => setSize(width(), height() + 1)}>+</button>
               </span>
             </span>
+            <button type="button" disabled={!canGenerate()} title={canGenerate() ? t('genButtonTitle') : t('genTooSmall')} onClick={() => setGenSetup(true)}>
+              <Icon name="sparkles" /> <span class="lbl">{t('generate')}</span>
+            </button>
           </Show>
           <button type="button" disabled={!solvable()} title={t('solutionTitle')} onClick={() => void showSolution()}>
             <Icon name="route" /> <span>{t('solution')}</span>
@@ -428,6 +459,13 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
       </Show>
       <Show when={!readOnly()}><p class="hint">{t('eraseHint')}</p></Show>
 
+      <Show when={genSetup()}>
+        <SettingsDialog settings={genSettings()} room={{ w: width(), h: height() }} onCancel={() => setGenSetup(false)} onGenerate={startGenerating} />
+      </Show>
+      <Show when={generating()}>
+        {(s) => <GeneratingDialog<Generated> settings={s()} generate={(g) => generateRaw({ ...g, w: width(), h: height() })}
+          onDone={generated} onClose={() => setGenerating(null)} />}
+      </Show>
       <Show when={publishing()}>
         <PublishDialog name={name().trim() || t('untitled')} rows={rows()} onClose={() => setPublishing(false)}
           onPublish={async (author) => {

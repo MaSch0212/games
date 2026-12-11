@@ -37,8 +37,16 @@ export function targetTier(rng, difficulty) {
   return 5;
 }
 
-export function configFor(rng, { size, feats }, target = 3) {
-  const sc = SIZE_CFG[size] ?? SIZE_CFG.medium;
+// The size class whose rooms are closest to a w x h room (with walls), for its box counts and solver limits.
+export function sizeFor(w, h) {
+  const area = w * h;
+  return area <= 60 ? 'small' : area <= 90 ? 'medium' : area <= 125 ? 'large' : 'xlarge';
+}
+
+// params.w and params.h (optional, from the level editor): build in exactly that room (walls included) instead of a
+// room of a random size from params.size. The level found may be smaller: the generator trims unused walls.
+export function configFor(rng, { size, feats, w: fixedW, h: fixedH }, target = 3) {
+  const sc = SIZE_CFG[fixedW && fixedH ? sizeFor(fixedW, fixedH) : size] ?? SIZE_CFG.medium;
   // easy levels: fewer boxes and a smaller room; hard ones use what the size allows
   const boxes = target <= 1 ? randInt(rng, 1, 2) : target === 2 ? randInt(rng, 2, sc.boxes[0]) : pick(rng, sc.boxes) + (target === 5 && rng() < 0.3 ? 1 : 0);
   let mech, colors;
@@ -54,9 +62,11 @@ export function configFor(rng, { size, feats }, target = 3) {
   }
   const shrink = target <= 2 ? 1 : 0;
   return {
-    w: Math.max(6, randInt(rng, sc.w[0], sc.w[1]) - shrink), h: Math.max(6, randInt(rng, sc.h[0], sc.h[1]) - shrink),
+    w: fixedW || Math.max(6, randInt(rng, sc.w[0], sc.w[1]) - shrink), h: fixedH || Math.max(6, randInt(rng, sc.h[0], sc.h[1]) - shrink),
     boxes: colors ? Math.max(2, boxes) : boxes, mech, colors,
-    fill: 0.5 + rng() * 0.25,
+    // a big fixed room is not filled up: more floor makes levels the solver cannot rate in time, so it gets about the
+    // floor an xlarge room has, spread over the room
+    fill: Math.min(0.5 + rng() * 0.25, fixedW && fixedH ? (70 + rng() * 20) / ((fixedW - 2) * (fixedH - 2)) : 1),
   };
 }
 
@@ -196,14 +206,14 @@ export function rate(rows, maxStates = 300000, worth) {
   return { rows, par: r.moves, pushes: m.pushes, states: m.states, boxes: m.boxes, used: r.used, feat: L.mech, measures: m, score: c.score, tier: c.tier, label: c.label };
 }
 
-// params: { size, difficulty, feats }, opts: { seed, target (1-5, else drawn from the seed), budgetMs, maxTries, shouldStop(), onProgress(tries) }
+// params: { size, difficulty, feats, w?, h? } (w and h: see configFor), opts: { seed, target (1-5, else drawn from the seed), budgetMs, maxTries, shouldStop(), onProgress(tries) }
 // (maxTries: stop after that many rooms, for repeatable benchmarks and tests)
 // Returns { rows, par, pushes, states, boxes, used, score, tier, label, exact, tries } or null when stopped early.
 export function generateLevel(params, opts = {}) {
   const p = { ...DEFAULTS, ...params };
   const rng = makeRng(opts.seed ?? (Math.random() * 2 ** 32) >>> 0);
   const budget = opts.budgetMs ?? 7000;
-  const sc = SIZE_CFG[p.size] ?? SIZE_CFG.medium;
+  const sc = SIZE_CFG[p.w && p.h ? sizeFor(p.w, p.h) : p.size] ?? SIZE_CFG.medium;
   const target = opts.target ?? targetTier(rng, p.difficulty);
   const t0 = Date.now();
   const seen = new Set();

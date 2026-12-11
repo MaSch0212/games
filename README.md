@@ -233,6 +233,10 @@ with the fewest moves step by step, so authors can see whether there is a shorte
   levels work as on campaign levels.
 - A level the player has solved (campaign, endless, lab or shared) opens in the editor as a copy: the pencil at the top
   of the game.
+- "Generate" runs the endless-mode generator (`core/endless-gen.js`, through `generateRaw` in `state/endless.ts`) with a
+  difficulty and features, in the room size set in the editor (at least 6 × 6). The level replaces the board as one
+  undoable step. A big room gets about as much floor as the largest endless rooms, in its middle: more floor makes levels
+  the solver cannot rate in time.
 
 The server trusts the app's check (it has no solver); it only checks that a layout is plausible (known tiles, one
 player, at most 32 × 32).
