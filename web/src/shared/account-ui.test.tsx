@@ -38,6 +38,7 @@ test('the first start asks once; playing without an account is remembered', asyn
   expect(screen.getByRole('dialog')).toBeTruthy();
   const google = screen.getByRole('link', { name: 'Continue with Google' }) as HTMLAnchorElement;
   expect(google.getAttribute('href')).toBe('/api/auth/google/login?return=%2F');
+  expect(google.rel).toContain('external'); // else the app's router takes the click and the provider never opens
   expect(screen.queryByRole('link', { name: /GitHub/ })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Play without signing in' }));
   expect(screen.queryByRole('dialog')).toBeNull();

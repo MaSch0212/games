@@ -33,7 +33,7 @@ export function SignInButtons(props: { only?: Provider[]; link?: boolean; return
     <div class="signin-buttons">
       <For each={list()}>
         {(p) => (
-          <a class={`signin-button ${p}`} href={signInHref(p, { link: props.link, returnTo: props.returnTo })} rel="nofollow">
+          <a class={`signin-button ${p}`} href={signInHref(p, { link: props.link, returnTo: props.returnTo })} rel="nofollow external">
             <svg class="logo" aria-hidden="true"><use href={`/icons.svg#logo-${p}`} /></svg>
             <span>{t(props.link ? 'linkWith' : 'continueWith', { p: providerName(p) })}</span>
           </a>
