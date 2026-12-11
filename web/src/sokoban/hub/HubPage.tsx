@@ -1,7 +1,7 @@
 // Sokoban overview: "Levels" tab (next level on top, then all levels as one grid in play order), "Endless" tab
 // (generated levels, newest first, loaded lazily) and the temporary "AI lab" tab.
 import { A, useLocation, useNavigate } from '@solidjs/router';
-import { For, Match, Switch } from 'solid-js';
+import { For, Match, Show, Switch } from 'solid-js';
 import { AccountPrompt, SettingsLink, SignInNotice } from '../../shared/account-ui';
 import { Icon } from '../../shared/Icon';
 import { InstallHint } from '../../shared/InstallHint';
@@ -9,6 +9,7 @@ import { usePageClass } from '../../shared/page';
 import { UpdateNotice } from '../../shared/UpdateNotice';
 import { t } from '../i18n';
 import { LabTab } from '../lab/LabTab';
+import { setTesting, testing } from '../state/testing';
 import { EndlessTab } from './EndlessTab';
 import { createFilters, Filters } from './Filters';
 import { LevelsTab } from './LevelsTab';
@@ -33,6 +34,12 @@ export function HubPage() {
         <SettingsLink fallback />
       </header>
       <p class="alpha-note" role="note"><span class="alpha-tag">Alpha</span> <span>{t('alphaNote')}</span></p>
+      <Show when={testing()}>
+        <p class="testing-note" role="note">
+          <Icon name="flask-conical" /> <span>{t('testingNote')}</span>{' '}
+          <button type="button" onClick={() => setTesting(false)}>{t('testingOff')}</button>
+        </p>
+      </Show>
       <SignInNotice />
       <UpdateNotice />
       <InstallHint />

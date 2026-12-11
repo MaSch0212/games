@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { endless } from '../state/endless';
 import { loadCampaign, loadLab } from '../state/levels';
 import { save } from '../state/save';
+import { testing } from '../state/testing';
 import type { LevelDef } from '../state/types';
 import { Game, GameHeader, type GameLevel } from './Game';
 
@@ -29,7 +30,7 @@ export function GamePage() {
     }
     const list = await loadCampaign();
     const wanted = Number(params.n);
-    const index = Number.isInteger(wanted) && save.isPlayable(list, wanted - 1) ? wanted - 1 : save.nextUp(list);
+    const index = Number.isInteger(wanted) && wanted >= 1 && wanted <= list.length && (testing() || save.isPlayable(list, wanted - 1)) ? wanted - 1 : save.nextUp(list);
     if (String(index + 1) !== params.n) return redirect(`/sokoban/level/${index + 1}`);
     return { mode: 'campaign', def: list[index], list, index };
   });

@@ -109,3 +109,6 @@ a.lvl:active { transform: translateY(1px); box-shadow: 0 1px 0 #11141c; }
 @keyframes tile-in { from { opacity: 0; transform: translateY(10px) scale(0.9); } }
 .tabs button[aria-selected="true"] { background: linear-gradient(180deg, #ffc768, var(--accent)); box-shadow: 0 3px 0 #b5741c, 0 6px 18px rgba(255, 181, 71, 0.2); }
 @media (prefers-reduced-motion: reduce) { .continue::after, .c-go, .lvl.current, .level-grid > * { animation: none; } .lvl { transition: none; } }
+.testing-note { margin: 0 auto 1rem; max-width: 560px; padding: 0.4rem 0.75rem; border: 1px dashed rgba(255, 181, 71, 0.6); border-radius: 0.5rem; text-align: center; font-size: 0.85rem; color: var(--accent); }
+.testing-note .i { vertical-align: -0.15em; }
+.testing-note button { margin-left: 0.25rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }

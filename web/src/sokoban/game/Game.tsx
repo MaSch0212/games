@@ -9,6 +9,7 @@ import { t, tr } from '../i18n';
 import { Badge, Pips, Stars, TipMark } from '../Stars';
 import { endless } from '../state/endless';
 import { controlsTutorial, dpadShown, touchScreen } from '../state/prefs';
+import { testing } from '../state/testing';
 import { save } from '../state/save';
 import type { LevelDef } from '../state/types';
 import { bindInput } from './input';
@@ -68,8 +69,10 @@ export function Game(props: { level: GameLevel }) {
   const [tipUsed, setTipUsed] = createSignal(false);
   let tipRequest = 0;
   const [tipsTaken, setTipsTaken] = createSignal(0); // in this attempt
-  const tipsLeft = () => Math.max(0, tipLimit(def.par, def.tier) - tipsTaken());
-  const tipTitle = () => (tipsLeft() > 1 ? t('tipLeft', { n: tipsLeft() }) : tipsLeft() === 1 ? t('tipLeft1') : t('tipNone'));
+  // testing mode: unlimited tips on every level
+  const tipsAllowed = () => (testing() ? Infinity : tipLimit(def.par, def.tier));
+  const tipsLeft = () => Math.max(0, tipsAllowed() - tipsTaken());
+  const tipTitle = () => (tipsLeft() === Infinity ? t('tipUnlimited') : tipsLeft() > 1 ? t('tipLeft', { n: tipsLeft() }) : tipsLeft() === 1 ? t('tipLeft1') : t('tipNone'));
   const setTip = (v: { tip: Tip; board: string } | null) => { setTipSignal(v); renderer?.setTip(v?.tip ?? null); };
   const cancelTip = () => { tipRequest++; setTipBusy(false); setTipNote(null); };
 
@@ -263,17 +266,17 @@ export function Game(props: { level: GameLevel }) {
             <Icon name="magnet" /><span class="lbl"> <span>{t('pull')}</span></span> <span class="tip-count" aria-hidden="true">{pulls()}</span>
           </button>
         </Show>
-        <Show when={tipLimit(def.par, def.tier) > 0}>
+        <Show when={tipsAllowed() > 0}>
         <button type="button" class="tip-btn" classList={{ busy: tipBusy() }} disabled={tipsLeft() <= 0 || session.won() || stuck() || tipBusy() || !!tip()}
           title={tipTitle()} aria-label={`${t('tip')}: ${tipTitle()}`}
           onClick={() => void askTip()}>
-          <Icon name="lightbulb" /><span class="lbl"> <span>{t('tip')}</span></span> <span class="tip-count" aria-hidden="true">{tipsLeft()}</span>
+          <Icon name="lightbulb" /><span class="lbl"> <span>{t('tip')}</span></span> <span class="tip-count" aria-hidden="true">{tipsLeft() === Infinity ? '∞' : tipsLeft()}</span>
         </button>
         </Show>
         <button type="button" aria-label={t('howTo')} onClick={() => setTutorial({ features: ['basic', controlsTutorial(), ...session.L.mech], review: true })}>
           <Icon name="help" /><span class="lbl"> <span>{t('help')}</span></span>
         </button>
-        <button type="button" disabled={!save.isDone(def) || last} onClick={next}>
+        <button type="button" disabled={(!save.isDone(def) && !testing()) || last} onClick={next}>
           <span>{t(level.mode === 'endless' ? 'newLevel' : 'next')}</span> <Icon name="arrow-right" />
         </button>
       </div>

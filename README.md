@@ -19,6 +19,10 @@ pnpm dev        # http://localhost:5173, passes /api to the server
 pnpm check      # typecheck, tests, level checks, Go tests, build
 ```
 
+Testing mode: open the app with `?test` (e.g. `http://localhost:5173/sokoban?test`) to open every campaign level and get
+unlimited tips on every level; `?test=0` or "Switch off" on the Sokoban page ends it. It is remembered on the device and
+works only on `localhost` or the dev server, never on the public site.
+
 ## Hosting
 
 The Docker image `masch0212/games` (amd64 and arm64) holds the app and the server. As a Compose file:

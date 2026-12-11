@@ -121,3 +121,14 @@ test('on a touch screen Restart takes a second tap once there are moves to lose'
   fireEvent.click(restart);
   expect(moves()).toBe('2');
 });
+
+test('testing mode opens a locked level and gives unlimited tips on an easy one', async () => {
+  const { setTesting } = await import('../state/testing');
+  setTesting(true);
+  try {
+    open('/sokoban/level/2');
+    await vi.waitFor(() => expect(document.getElementById('level-num')?.textContent).toBe('2 / 2'));
+    const tip = screen.getAllByRole('button', { name: /Unlimited tips/ }).at(-1)!;
+    expect(tip.textContent).toContain('∞');
+  } finally { setTesting(false); }
+});

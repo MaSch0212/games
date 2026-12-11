@@ -5,6 +5,7 @@ import { t, tr } from '../i18n';
 import { Pips } from '../Stars';
 import { catalogVersion, loadCampaign } from '../state/levels';
 import { save } from '../state/save';
+import { testing } from '../state/testing';
 import type { LevelFilters } from './Filters';
 import { LevelTile } from './LevelTile';
 
@@ -13,10 +14,11 @@ export function LevelsTab(props: { filters: LevelFilters }) {
   const list = () => (levels.error ? [] : levels() ?? []);
   const next = createMemo(() => save.nextUp(list()));
   const done = createMemo(() => list().filter((l) => save.isDone(l)).length);
+  const playable = (i: number) => testing() || save.isPlayable(list(), i);
   // locked levels have nothing to filter on
   const shown = createMemo(() => list()
     .map((level, i) => ({ level, i }))
-    .filter(({ level, i }) => !props.filters.active() || (save.isPlayable(list(), i) && props.filters.passes(level))));
+    .filter(({ level, i }) => !props.filters.active() || (playable(i) && props.filters.passes(level))));
   const progress = () => t('progress', { done: done(), total: list().length });
   return (
     <>
@@ -45,7 +47,7 @@ export function LevelsTab(props: { filters: LevelFilters }) {
       <div id="level-list" class="level-grid">
         <Show when={!levels.error} fallback={t('loadError', { msg: (levels.error as Error).message })}>
           <For each={shown()}>
-            {({ level, i }) => <LevelTile level={level} number={i + 1} href={`/sokoban/level/${i + 1}`} locked={!save.isPlayable(list(), i)} current={i === next()} />}
+            {({ level, i }) => <LevelTile level={level} number={i + 1} href={`/sokoban/level/${i + 1}`} locked={!playable(i)} current={i === next()} />}
           </For>
         </Show>
       </div>
