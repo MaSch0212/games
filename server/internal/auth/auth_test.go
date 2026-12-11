@@ -457,3 +457,40 @@ func x509MarshalPKCS8(key *ecdsa.PrivateKey) ([]byte, error) {
 	}
 	return pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}), nil
 }
+
+func TestOwnLevelsSyncAndPublish(t *testing.T) {
+	w := setup(t)
+	post := func(path, body string) (int, map[string]any) {
+		t.Helper()
+		res, err := w.client.Post(w.app.URL+path, "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var out map[string]any
+		json.NewDecoder(res.Body).Decode(&out)
+		return res.StatusCode, out
+	}
+	const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+	draft := `{"id":"` + id + `","name":"Mine","rows":["#####","#@$.#","#####"],"updatedAt":5,` +
+		`"check":{"status":"ok","par":1,"score":2,"tier":1,"label":"Easy","mech":[]}}`
+	if status, _ := post("/api/levels/mine", `{"levels":[`+draft+`]}`); status != http.StatusUnauthorized {
+		t.Fatalf("sync without session: %d", status)
+	}
+	claims := map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-1"}
+	w.signIn(t, w.client, "google", "return=/", claims, nil)
+	status, got := post("/api/levels/mine", `{"levels":[`+draft+`]}`)
+	if levels, _ := got["levels"].([]any); status != http.StatusOK || len(levels) != 1 {
+		t.Fatalf("sync: %d %v", status, got)
+	}
+	if status, got := post("/api/levels/publish", strings.Replace(draft, `"status":"ok"`, `"status":"unsolvable"`, 1)); status != http.StatusBadRequest {
+		t.Fatalf("publishing an unsolvable level: %d %v", status, got)
+	}
+	status, got = post("/api/levels/publish", strings.Replace(draft, `"name"`, `"author":"Ann","name"`, 1))
+	if status != http.StatusOK || got["publishedAt"] == "" || got["author"] != "Ann" {
+		t.Fatalf("publish: %d %v", status, got)
+	}
+	if status, _ := post("/api/levels/publish", strings.Replace(draft, `#@$.#`, `#@*.#`, 1)); status != http.StatusConflict {
+		t.Fatalf("changing a published level: %d", status)
+	}
+}

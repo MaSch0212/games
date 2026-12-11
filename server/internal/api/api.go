@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"io/fs"
+	"log"
 	"mime"
 	"net/http"
 	"path"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/MaSch0212/games/server/internal/auth"
 	"github.com/MaSch0212/games/server/internal/catalog"
+	"github.com/MaSch0212/games/server/internal/community"
 )
 
 // the runtime image has no system MIME table, and Go's own list lacks the web app manifest
@@ -76,6 +78,16 @@ func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken str
 			return
 		}
 		w.Write(body)
+	})
+	mux.HandleFunc("GET /api/levels/shared", func(w http.ResponseWriter, r *http.Request) {
+		all, err := community.List(r.Context(), d)
+		if err != nil {
+			log.Printf("shared levels: %v", err)
+			writeError(w, http.StatusInternalServerError, "could not read the levels")
+			return
+		}
+		w.Header().Set("Cache-Control", "no-cache")
+		writeJSON(w, http.StatusOK, map[string]any{"levels": all})
 	})
 	mux.HandleFunc("POST /api/ratings", submitRating(d))
 	mux.HandleFunc("GET /api/admin/ratings", exportRatings(d, adminToken))

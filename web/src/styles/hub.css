@@ -112,3 +112,12 @@ a.lvl:active { transform: translateY(1px); box-shadow: 0 1px 0 #11141c; }
 .testing-note { margin: 0 auto 1rem; max-width: 560px; padding: 0.4rem 0.75rem; border: 1px dashed rgba(255, 181, 71, 0.6); border-radius: 0.5rem; text-align: center; font-size: 0.85rem; color: var(--accent); }
 .testing-note .i { vertical-align: -0.15em; }
 .testing-note button { margin-left: 0.25rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* four tabs on a phone: icons only, the open tab also with its name */
+.tabs button { min-width: 0; white-space: nowrap; }
+@media (max-width: 520px) {
+  .tabs { gap: 0.35rem; }
+  .tabs button { flex: 0 0 auto; padding-inline: 0.9rem; }
+  .tabs button[aria-selected="false"] .tab-label { display: none; }
+  .tabs button[aria-selected="true"] { flex: 1 1 auto; }
+}

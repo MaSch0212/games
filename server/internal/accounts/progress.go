@@ -40,7 +40,7 @@ var (
 )
 
 // Merge adds a device's progress to the user's and returns the result. Per level the fewest moves win (with and
-// without tips apart) and a flawless badge is kept once earned; tutorials seen on any device count as seen. Only campaign and lab levels are kept:
+// without tips apart) and a flawless badge is kept once earned; tutorials seen on any device count as seen. Only campaign, lab and published players' levels are kept:
 // endless levels belong to the device that generated them. Entries that make no sense are skipped, not refused, so
 // one broken entry never stops a device from syncing.
 func Merge(ctx context.Context, d *sql.DB, user int64, p Progress) (Progress, error) {
@@ -55,7 +55,7 @@ func Merge(ctx context.Context, d *sql.DB, user int64, p Progress) (Progress, er
 	t := stamp(now())
 	put, err := tx.PrepareContext(ctx, `
 		INSERT INTO progress (user_id, level_id, best, flawless, assisted, updated_at)
-		SELECT ?, id, ?, ?, ?, ? FROM levels WHERE id = ? AND collection IN ('campaign', 'lab')
+		SELECT ?, id, ?, ?, ?, ? FROM levels WHERE id = ? AND collection IN ('campaign', 'lab', 'community')
 		ON CONFLICT (user_id, level_id) DO UPDATE SET
 			updated_at = CASE WHEN `+better+` THEN excluded.updated_at ELSE updated_at END,`+mergeProgress)
 	if err != nil {

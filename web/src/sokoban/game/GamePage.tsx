@@ -1,9 +1,12 @@
-// The game: a campaign level by number, a generated endless level or an AI lab level.
+// The game: a campaign level by number, a generated endless level, an AI lab level, a level of the player's own or a
+// level another player shared.
 import { useLocation, useNavigate, useParams } from '@solidjs/router';
 import { createResource, Show } from 'solid-js';
 import { usePageClass } from '../../shared/page';
 import { t } from '../i18n';
 import { endless } from '../state/endless';
+import { mine, playable } from '../state/mine';
+import { findShared, sharedDef } from '../state/shared';
 import { loadCampaign, loadLab } from '../state/levels';
 import { save } from '../state/save';
 import { testing } from '../state/testing';
@@ -24,6 +27,15 @@ export function GamePage() {
       const def = endless.find(params.id!) as LevelDef | null;
       return def ? { mode: 'endless', def } : redirect('/sokoban#endless');
     }
+    if (kind === 'mine') {
+      const own = mine.find(params.id!);
+      const def = own && playable(own);
+      return def ? { mode: 'mine', def } : redirect(own ? `/sokoban/editor/${own.id}` : '/sokoban#workshop');
+    }
+    if (kind === 'shared') {
+      const found = await findShared(params.id!);
+      return found ? { mode: 'shared', def: sharedDef(found), author: found.author } : redirect('/sokoban#workshop');
+    }
     if (kind === 'lab') {
       const list = (await loadLab()).sets.flatMap((s) => s.levels).filter((l) => !l.broken);
       return { mode: 'lab', def: list.find((l) => l.id === params.id) ?? list[0], list };
@@ -38,7 +50,7 @@ export function GamePage() {
   // the installed app has no browser buttons, so the error needs its own way out
   const failed = () => (
     <>
-      <GameHeader mode={location.pathname.includes('/lab/') ? 'lab' : 'campaign'} />
+      <GameHeader mode={location.pathname.includes('/lab/') ? 'lab' : /\/(mine|shared)\//.test(location.pathname) ? 'shared' : 'campaign'} />
       <div id="stage">{t('loadError', { msg: (level.error as Error).message })}</div>
     </>
   );

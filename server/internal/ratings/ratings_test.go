@@ -18,7 +18,7 @@ const (
 	endless = "22222222-2222-4222-8222-222222222222"
 )
 
-var layout = []string{"#####", "#@$.#", "#####"}
+var room = []string{"#####", "#@$.#", "#####"}
 
 func database(t *testing.T) *sql.DB {
 	t.Helper()
@@ -64,7 +64,7 @@ func TestRatingACatalogLevel(t *testing.T) {
 	}
 	first, second := all[0], all[1]
 	if first.Collection != "campaign" || first.Number != 1 || first.Stars != 4 || first.AppVersion != "1.2.0" ||
-		first.LayoutHash != catalog.LayoutHash(layout) || strings.Join(first.Rows, "|") != "#####|#@$.#|#####" || first.CreatedAt == "" {
+		first.LayoutHash != catalog.LayoutHash(room) || strings.Join(first.Rows, "|") != "#####|#@$.#|#####" || first.CreatedAt == "" {
 		t.Fatalf("first %+v", first)
 	}
 	if second.LayoutHash != catalog.LayoutHash(old) || second.Rows[1] != "#.$@#" {
@@ -76,7 +76,7 @@ func TestRatingAnEndlessLevelStoresIt(t *testing.T) {
 	d := database(t)
 	ctx := context.Background()
 	for _, stars := range []int{5, 3} {
-		if err := Add(ctx, d, Submission{Level: endless, Stars: stars, Rows: layout}); err != nil {
+		if err := Add(ctx, d, Submission{Level: endless, Stars: stars, Rows: room}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -100,10 +100,10 @@ func TestRefusedSubmissions(t *testing.T) {
 	cases := map[string]Submission{
 		"no stars":          {Level: known, Stars: 0},
 		"six stars":         {Level: known, Stars: 6},
-		"not a uuid":        {Level: "e1", Stars: 3, Rows: layout},
+		"not a uuid":        {Level: "e1", Stars: 3, Rows: room},
 		"markup in version": {Level: known, Stars: 3, App: "<script>"},
 		"long version":      {Level: known, Stars: 3, App: strings.Repeat("1", 33)},
-		"unknown tile":      {Level: endless, Stars: 3, Rows: []string{"###", "#@=", "###"}},
+		"unknown tile":      {Level: endless, Stars: 3, Rows: []string{"###", "#@Q", "###"}},
 		"no player":         {Level: endless, Stars: 3, Rows: []string{"###", "#$.", "###"}},
 		"two players":       {Level: endless, Stars: 3, Rows: []string{"###", "#@+", "###"}},
 		"too few rows":      {Level: endless, Stars: 3, Rows: []string{"#@#"}},

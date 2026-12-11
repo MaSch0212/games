@@ -99,8 +99,9 @@ repositories or anything else. Keep the secrets out of the Compose file, e.g. in
 
 What the server stores per player: the provider and its id for the account, the name and email address the provider
 gives (shown in the settings, so the player knows which account it is), the sessions (only a hash of each) and the best
-result per campaign level (with and without a tip). Ratings stay anonymous; nothing links them to an account. Deleting the account in the
-settings removes all of it.
+result per campaign level (with and without a tip), and the levels built in the editor (with the name the player chose to
+show with a shared one). Ratings stay anonymous; nothing links them to an account. Deleting the account in the settings
+removes all of it, shared levels included.
 
 #### Google
 
@@ -204,12 +205,35 @@ The icons in `web/public/` are drawn by `node tools/make-icons.mjs`.
 
 ## Sokoban
 
-Clicking Sokoban opens the overview (`/sokoban`) with two tabs (and a temporary AI lab tab):
+Clicking Sokoban opens the overview (`/sokoban`) with three tabs (and a temporary AI lab tab):
 
 - **Levels**: the next level to play on top, below it all levels as one grid in play order. A level can be played once the level before it is completed (or when it was completed itself), so levels added in the middle of the campaign never lock levels a player already reached. Each level shows its difficulty (Easy to Master) when you play it.
 - **Endless**: randomly generated levels in your browser (a web worker, `endless-worker.js`), newest first, loaded lazily so the list can grow long, with all generated levels kept for replaying. "New level" prefers hard to master levels with the occasional easy or medium one. "Customize" sets size, difficulty and required features. Levels are stored in `localStorage` (the newest 1500 are kept); each one is solvable by construction and verified before you get it.
 
-The game itself is `/sokoban/level/<number>`, `/sokoban/endless/<id>` or `/sokoban/lab/<id>`.
+- **Workshop**: the player's own levels and the levels other players shared (see "Level editor" below).
+
+The game itself is `/sokoban/level/<number>`, `/sokoban/endless/<id>`, `/sokoban/lab/<id>`, `/sokoban/mine/<id>` (an
+own level) or `/sokoban/shared/<id>` (a shared one).
+
+### Level editor
+
+`/sokoban/editor` (a new level) and `/sokoban/editor/<id>` (`web/src/sokoban/editor/`). Players draw with every tile
+of the game (the palette shows them drawn by the game's renderer), resize the room, undo and save. After every change
+the level is checked in a web worker (`core/check.js`, `workers/check-worker.js`): whether it is complete, whether it
+can be solved, its best solution and its difficulty, rated like the shipped levels. "Best solution" plays the solution
+with the fewest moves step by step, so authors can see whether there is a shorter way than the one they meant.
+
+- A level is saved on the device (`state/mine.ts`) and, when signed in, synced with the account: per level the newer
+  edit wins, and a deletion travels to the other devices.
+- Only a level with a solution can be played or shared. Unsolvable or incomplete ones can still be saved.
+- Sharing needs an account. A shared level is listed for everyone (`/api/levels/shared`, kept on the device for offline
+  play) and can never be changed or deleted again; its author can still edit a copy. Progress and ratings on shared
+  levels work as on campaign levels.
+- A level the player has solved (campaign, endless, lab or shared) opens in the editor as a copy: the pencil at the top
+  of the game.
+
+The server trusts the app's check (it has no solver); it only checks that a layout is plausible (known tiles, one
+player, at most 32 × 32).
 
 Besides pushing boxes onto targets, levels can use special tiles:
 

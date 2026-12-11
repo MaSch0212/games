@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/MaSch0212/games/server/internal/catalog"
+	"github.com/MaSch0212/games/server/internal/layout"
 )
 
 var (
@@ -44,27 +45,12 @@ var (
 	uuid = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 	// starts with a digit, so it can never be read as a spreadsheet formula
 	version = regexp.MustCompile(`^([0-9][0-9A-Za-z.+-]{0,31})?$`)
-	row     = regexp.MustCompile(`^[# @+$.*ABCabcO~^v<>xyzXYZ123]{1,32}$`)
 )
-
-func validLayout(rows []string) bool {
-	if len(rows) < 3 || len(rows) > 32 {
-		return false
-	}
-	players := 0
-	for _, r := range rows {
-		if !row.MatchString(r) {
-			return false
-		}
-		players += strings.Count(r, "@") + strings.Count(r, "+")
-	}
-	return players == 1
-}
 
 // Add stores a vote. A level the server does not know is an endless level and is stored along with it.
 func Add(ctx context.Context, d *sql.DB, s Submission) error {
 	if !uuid.MatchString(s.Level) || s.Stars < 1 || s.Stars > 5 || !version.MatchString(s.App) ||
-		(s.Rows != nil && !validLayout(s.Rows)) {
+		(s.Rows != nil && !layout.Valid(s.Rows)) {
 		return ErrInvalid
 	}
 	tx, err := d.BeginTx(ctx, nil)
@@ -73,8 +59,8 @@ func Add(ctx context.Context, d *sql.DB, s Submission) error {
 	}
 	defer tx.Rollback()
 
-	var layout string
-	err = tx.QueryRowContext(ctx, `SELECT rows FROM levels WHERE id = ?`, s.Level).Scan(&layout)
+	var stored string
+	err = tx.QueryRowContext(ctx, `SELECT rows FROM levels WHERE id = ?`, s.Level).Scan(&stored)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		if s.Rows == nil {
@@ -91,7 +77,7 @@ func Add(ctx context.Context, d *sql.DB, s Submission) error {
 	}
 	rows := s.Rows
 	if rows == nil {
-		rows = strings.Split(layout, "\n")
+		rows = strings.Split(stored, "\n")
 	}
 	if _, err := tx.ExecContext(ctx, `
 		INSERT INTO ratings (level_id, layout_hash, rows, stars, app_version, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
