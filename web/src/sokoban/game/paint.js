@@ -124,6 +124,21 @@ export function drawTele(px, py, t, id) {
   ctx.globalAlpha = 1;
 }
 
+// A box teleporter: nested square frames in the pair's colour (the player's teleporters are round).
+export function drawBoxTele(px, py, t, id) {
+  const col = ID_COL[id % 3];
+  ctx.save();
+  ctx.strokeStyle = col;
+  ctx.lineWidth = Math.max(2, t * 0.07);
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < 3; i++) {
+    const m = t * (0.12 + i * 0.12);
+    ctx.globalAlpha = 1 - i * 0.28;
+    ctx.strokeRect(px + m, py + m, t - 2 * m, t - 2 * m);
+  }
+  ctx.restore();
+}
+
 export function drawFence(px, py, t) {
   ctx.save();
   ctx.lineCap = 'round';
@@ -473,6 +488,16 @@ export const FEATURES = {
       floorGrid(5, 2, t);
       drawDeflect(t * 3, 0, t, 1); drawTarget(t * 3, t, t, 0);
       drawBox(t * 2, 0, t, 0, false); drawPlayer(t * 1.5, t / 2, t);
+    },
+  },
+  btele: {
+    title: 'f.btele.title',
+    text: 'f.btele.text',
+    cols: 5, rows: 2,
+    draw: (t) => {
+      floorGrid(5, 2, t);
+      drawBoxTele(t * 2, 0, t, 1); drawBoxTele(t * 3, t, t, 1); drawTarget(t * 4, t, t, 0);
+      drawBox(t, 0, t, 0, false); drawPlayer(t * 0.5, t / 2, t);
     },
   },
   key: {

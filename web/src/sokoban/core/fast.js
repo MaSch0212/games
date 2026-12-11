@@ -17,6 +17,8 @@
 //     or when a frozen box blocks a target of another colour
 // Keys and locks: picking up a key or opening a lock is an "item step", an edge of its own between two nodes (no push).
 // It costs the walk to it plus one move in move-optimal search and nothing in push-optimal search.
+// Box teleporters: a push that ends on a pad moves the box on to the twin (tryPush); in the push graph behind the
+// distance bounds a push onto a pad leads to the pad and to its twin.
 // Conveyor belts carry like ice that sets its own direction, deflectors like ice that turns (ride(), and the box loop in
 // tryPush).
 // Exits: with every box home the player must still walk to an exit. A node whose boxes are all home ("won" in the node
@@ -25,7 +27,7 @@ import { K, TURN } from './engine.js';
 
 const INF = 0xffff;
 const OPP = [1, 0, 3, 2]; // direction indices follow engine.DIR_LIST: up, down, left, right
-const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE, KEY, LOCK, BELT, DEFLECT } = K; // plain numbers: hot loops should not look them up on K
+const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE, KEY, LOCK, BELT, DEFLECT, BTELE } = K; // plain numbers: hot loops should not look them up on K
 const cache = new WeakMap();
 
 // Static tables for one level.
@@ -70,6 +72,7 @@ export function compile(L) {
         const c = nb[cur * 4 + d];
         if (c < 0 || kind[c] === K.WALL || kind[c] === K.FENCE || (kind[c] === K.ARROW && aux[c] !== d)) break;
         rev[c].push(x);
+        if (kind[c] === K.BTELE && L.twin[c] >= 0) rev[L.twin[c]].push(x); // or on to the twin of a box teleporter
         cur = c;
         if (kind[c] === K.BELT) d = aux[c];
         else if (kind[c] === K.DEFLECT) d = TURN[aux[c]][d];
@@ -440,6 +443,7 @@ export class Search {
       }
     }
     if (cur === n) return -1;
+    if (!consumed && kind[cur] === BTELE) { const t = twin[cur]; if (t >= 0 && t !== n && !occ[t]) cur = t; } // a box teleporter
     const slot = this.slotAt[n], col = this.scol[slot];
     const newCol = !consumed && this.paint && this.C.paint[cur] !== 0 ? this.C.paint[cur] : col;
     occ[n] = 0;

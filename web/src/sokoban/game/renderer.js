@@ -1,6 +1,6 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
 import { K, pressedPlates, doorOpen, keysHeld, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawExit, drawBelt, drawDeflect, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
+import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -24,7 +24,7 @@ export function createRenderer(canvas, stage) {
 
 function computeInside() {
   const seeds = [S.p, ...S.bp];
-  for (let i = 0; i < L.n; i++) if (L.kind[i] === K.TELE) seeds.push(i);
+  for (let i = 0; i < L.n; i++) if (L.kind[i] === K.TELE || L.kind[i] === K.BTELE) seeds.push(i);
   const set = new Set(seeds);
   const stack = [...seeds];
   while (stack.length) {
@@ -44,7 +44,7 @@ function startAnim(ev) {
   if (!MOVE_MS) { anim = null; return; }
   const dist = Math.max(ev.path.length - 1, ev.box ? ev.box.path.length - 1 : 0);
   const dur = MOVE_MS * Math.min(3, 1 + (dist - 1) * 0.5);
-  anim = { t0: now(), dur, total: dur + (ev.teleport ? 160 : 0), path: ev.path, pEnd: ev.to, tele: ev.teleport, box: ev.box };
+  anim = { t0: now(), dur, total: dur + (ev.teleport || ev.btele ? 160 : 0), path: ev.path, pEnd: ev.to, tele: ev.teleport, box: ev.box };
 }
 
 // The point at fraction sp (0-1) of the way along a path of cells (belts can turn a move round a corner): [x, y] of the
@@ -133,6 +133,7 @@ function draw() {
       else if (kind === K.PLATE) drawPlate(px, py, t, L.aux[k], pr[L.aux[k]]);
       else if (kind === K.DOOR) drawDoor(px, py, t, L.aux[k], doorOpen(L, pr, k), L.dmode[k], L.plates[L.aux[k]].length);
       else if (kind === K.TELE) drawTele(px, py, t, L.aux[k]);
+      else if (kind === K.BTELE) drawBoxTele(px, py, t, L.aux[k]);
       else if (kind === K.FENCE) drawFence(px, py, t);
       else if (kind === K.BELT) drawBelt(px, py, t, L.aux[k]);
       else if (kind === K.DEFLECT) drawDeflect(px, py, t, L.aux[k]);
@@ -168,7 +169,9 @@ function draw() {
     const k = S.bp[i], col = S.bc[i];
     let x = cellX(k), y = cellY(k), scale = 1, shown = col;
     if (mv && !mv.consumed && k === mv.to && col === mv.color) {
-      [x, y] = along(mv.path, sp);
+      if (mv.jump < 0) [x, y] = along(mv.path, sp);
+      else if (tNow - anim.t0 < anim.dur) { [x, y] = along(mv.path, sp); scale = 1 - 0.7 * sp * sp; } // into the box teleporter
+      else scale = ease(clamp01((tNow - anim.t0 - anim.dur) / 160)); // and out of its twin
       if (sp < 0.8) shown = mv.was; // painted when it arrives on the paint tile
     }
     if (pop && pop.k === k) scale = 1 + 0.25 * Math.sin(Math.PI * clamp01((tNow - pop.t0) / 300));

@@ -11,6 +11,7 @@
 //            I J K  inverted door (plates x y z): open only while no matching plate is occupied
 //            E F G  every-plate door (plates x y z): open only while every matching plate is occupied
 //   1 2 3    teleporter (each digit appears exactly twice)
+//   4 5 6    box teleporter (each digit appears exactly twice)
 //   =        fence: the player can cross it, boxes cannot
 //   _        sticky target (plain): a box pushed onto it is stuck there for good
 //   U D L R  laser emitter (a wall) firing up / down / left / right
@@ -28,6 +29,9 @@
 //   - A door is passable while a box or the player stands on a plate with the same letter. Evaluated before each move.
 //     An inverted door is passable exactly when that door would not be; an every-plate door needs all its plates held.
 //   - Teleporter: the player ending a move on one is moved to its twin (unless a box sits on the twin).
+//   - Box teleporter: a box that ends a push on one (after any sliding) is moved to its twin, unless a box sits on the
+//     twin or the player steps onto it with this push; it then stays on the pad. The player walks over box teleporters
+//     like floor, and a box standing on a pad only jumps when a push brings it there.
 //   - Fence: the player walks over it like floor; a box can never enter it.
 //   - Sticky target: a plain target; a box that ends a push on it can never be pushed again.
 //   - Laser: an emitter is a wall that fires a beam in its direction. The beam runs until a wall, a door or a box stops
@@ -51,7 +55,7 @@
 
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_LIST = ['up', 'down', 'left', 'right'];
-export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7, FENCE: 8, KEY: 9, LOCK: 10, BELT: 11, DEFLECT: 12 };
+export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7, FENCE: 8, KEY: 9, LOCK: 10, BELT: 11, DEFLECT: 12, BTELE: 13 };
 
 const ARROW_CH = { '^': 0, v: 1, '<': 2, '>': 3 };
 const BOX_CH = { $: 0, A: 1, B: 2, C: 3 };
@@ -91,7 +95,7 @@ export function parseLevel(rows) {
     errors: [],
     mech: [],
   };
-  const tele = {};
+  const tele = {}, btele = {};
   const has = new Set();
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -120,12 +124,13 @@ export function parseLevel(rows) {
       else if (c in DEFLECT_CH) { L.kind[i] = K.DEFLECT; L.aux[i] = DEFLECT_CH[c]; has.add('deflect'); }
       else if (c in PAINT_CH) { L.paint[i] = PAINT_CH[c]; has.add('paint'); }
       else if (c >= '1' && c <= '3') { L.kind[i] = K.TELE; L.aux[i] = +c; (tele[c] ||= []).push(i); has.add('tele'); }
+      else if (c >= '4' && c <= '6') { L.kind[i] = K.BTELE; L.aux[i] = +c - 3; (btele[c] ||= []).push(i); has.add('btele'); }
       else if (!'@+*'.includes(c)) L.errors.push(`unknown tile '${c}' at ${x},${y}`);
     }
   }
   for (let i = 0; i < n; i++) if (L.target[i]) L.targets.push({ pos: i, col: L.target[i] - 1 });
-  for (const [id, cells] of Object.entries(tele)) {
-    if (cells.length !== 2) L.errors.push(`teleporter ${id} needs exactly 2 tiles`);
+  for (const [id, cells] of [...Object.entries(tele), ...Object.entries(btele)]) {
+    if (cells.length !== 2) L.errors.push(`${id > '3' ? 'box ' : ''}teleporter ${id} needs exactly 2 tiles`);
     else { L.twin[cells[0]] = cells[1]; L.twin[cells[1]] = cells[0]; }
   }
   for (let i = 0; i < n; i++) {
@@ -246,7 +251,7 @@ export function step(L, S, di) {
   let lit = litCells(L, S.bp);
 
   let bp = S.bp, bc = S.bc, fl = S.fl;
-  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false, paint: false, key: false, lock: false, belt: false, deflect: false };
+  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false, paint: false, key: false, lock: false, belt: false, deflect: false, btele: false };
 
   const bi = bp.indexOf(n);
   if (bi < 0 && lit?.[n]) return null;
@@ -264,11 +269,13 @@ export function step(L, S, di) {
       if (d < 0) break;
     }
     if (cur === n) return null;
+    let jump = -1; // a box teleporter moves the box on to its twin
+    if (!consumed && kind[cur] === K.BTELE) { const t = L.twin[cur]; if (t >= 0 && t !== n && !bp.includes(t)) { jump = cur; cur = t; ev.btele = true; } }
     const was = bc[bi];
     let color = was;
     bp = bp.slice(); bc = bc.slice();
     if (!consumed && L.paint[cur] && L.paint[cur] !== color) { color = bc[bi] = L.paint[cur]; ev.paint = true; }
-    ev.box = { from: n, to: cur, color, was, consumed, path: bpath }; // color: the box's colour after the push, was: before it; path: the cells it crossed
+    ev.box = { from: n, to: cur, color, was, consumed, path: bpath, jump }; // color: the box's colour after the push, was: before it; path: the cells it crossed (up to the pad it jumped from, jump, or -1)
     ev.push = true;
     if (consumed) {
       fl = [...fl, cur].sort((a, b) => a - b);

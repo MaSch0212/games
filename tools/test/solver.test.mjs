@@ -41,6 +41,7 @@ function randomLevel() {
     if (rnd() < 0.3) put(['XY', 'IJ', 'EF'][ri(0, 2)][id]);
   }
   if (rnd() < 0.25) { put('1'); put('1'); }
+  if (rnd() < 0.3) { put('4'); put('4'); if (rnd() < 0.3) { put('5'); put('5'); } } // box teleporters
   if (rnd() < 0.3) for (let i = ri(1, 2); i > 0; i--) put('pqr'[ri(0, colours || 1)]); // paint tiles
   if (rnd() < 0.3) { for (let i = ri(1, 2); i > 0; i--) put('k'); for (let i = ri(1, 2); i > 0; i--) put('H'); } // keys and locks
   if (rnd() < 0.3) for (let i = ri(1, 2); i > 0; i--) put('%'); // exits

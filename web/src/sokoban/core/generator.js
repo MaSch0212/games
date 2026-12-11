@@ -72,7 +72,7 @@ export function carveRoom(rng, w, h, { fill = 0.6 } = {}) {
 const DOORS = 'XYZIJKEFG'; // every kind of door stops a laser beam
 
 // ----- 2. tiles, boxes, player -----
-// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser', 'paint', 'key', 'exit', 'belt', 'deflect'], fill }
+// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser', 'paint', 'key', 'exit', 'belt', 'deflect', 'btele'], fill }
 // Returns the rows of a level without targets, or null.
 export function layout(rng, cfg) {
   const g = carveRoom(rng, cfg.w, cfg.h, { fill: cfg.fill ?? 0.6 });
@@ -248,6 +248,19 @@ export function layout(rng, cfg) {
       const far = s.slice(1).sort((p, q) => Math.abs(q[0] - ax) + Math.abs(q[1] - ay) - Math.abs(p[0] - ax) - Math.abs(p[1] - ay));
       const [bx, by] = far[randInt(rng, 0, Math.min(3, far.length - 1))];
       g[ay][ax] = '1'; g[by][bx] = '1';
+    } else if (m === 'btele') {
+      // a box teleporter pair: one pad where boxes pass, the other far away, often in a corner or dead end that no push
+      // could reach (the goals are chosen later, so targets can end up behind the far pad)
+      const s = free();
+      if (s.length < 2) return null;
+      const narrow = bottlenecks();
+      const [ax, ay] = narrow.length && rng() < 0.5 ? narrow[0] : s[0];
+      const far = s.filter(([x, y]) => x !== ax || y !== ay).sort((p, q) => Math.abs(q[0] - ax) + Math.abs(q[1] - ay) - Math.abs(p[0] - ax) - Math.abs(p[1] - ay));
+      if (!far.length) return null;
+      const walls = ([x, y]) => NEIGH.filter(([dx, dy]) => at(x + dx, y + dy) === '#').length;
+      const pick = far.slice(0, 6).sort((p, q) => walls(q) - walls(p));
+      const [bx, by] = pick[randInt(rng, 0, Math.min(2, pick.length - 1))];
+      g[ay][ax] = '4'; g[by][bx] = '4';
     }
   }
   // boxes: not where they could never be pushed (wall on one side horizontally and on one side vertically)
@@ -301,6 +314,7 @@ function boxDistances(L, from) {
         const c = nb[cur * 4 + dir];
         if (c < 0 || kind[c] === 1 || kind[c] === 8 || (kind[c] === 4 && aux[c] !== dir)) break;
         if (d[c] === 0xffff) { d[c] = d[x] + 1; queue.push(c); }
+        if (kind[c] === 13 && L.twin[c] >= 0 && d[L.twin[c]] === 0xffff) { d[L.twin[c]] = d[x] + 1; queue.push(L.twin[c]); } // or on to the twin pad
         cur = c;
         if (kind[c] === 12) dir = TURN[aux[c]][dir]; // a deflector turns it
         else if (kind[c] === 11) dir = aux[c]; // a belt carries the box on
