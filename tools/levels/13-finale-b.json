@@ -41,6 +41,22 @@
   ]
  },
  {
+  "id": "88f98eb4-e2f6-45d9-b715-4204cfaa3c8c",
+  "idea": "The plate opens the plain door on the right and shuts the inverted one at the bottom, and the beam down the right side only lets you in behind a box: go through the inverted door before you park a box on the plate.",
+  "want": "Expert",
+  "rows": [
+   "#######D#",
+   "##     .#",
+   "# $ #@# #",
+   "# .     #",
+   "## x  X$#",
+   "## # #  #",
+   "##*$ #  #",
+   "# I .#  #",
+   "#########"
+  ]
+ },
+ {
   "id": "06afc4c6-ac45-4391-a6f2-8e3c80058af4",
   "idea": "Pass the two doors like a relay: a box holds each plate while the next one goes through, and on the ice the box on plate y is also the stopper that lets the next box halt above the lower door.",
   "want": "Expert",
@@ -86,6 +102,20 @@
   ]
  },
  {
+  "id": "c1f3adca-2d18-4e41-aeb2-c13d5ed506bc",
+  "idea": "Both plates sit side by side in the bottom row: hold them both to open the door at the top right and fetch the box behind it; the one-way arrow on the left lets boxes down but never up again.",
+  "want": "Master",
+  "rows": [
+   "########",
+   "#   ## #",
+   "#$ .$@E#",
+   "#v$# # #",
+   "#   x $#",
+   "#.. x .#",
+   "########"
+  ]
+ },
+ {
   "id": "f2ff53e7-5dab-4986-b076-6a35d3bc502e",
   "idea": "The beam from the top runs down the target column, so every box pushed off it lets the beam through again; the fence keeps the boxes out of the right-hand lane but not you.",
   "want": "Master",
@@ -110,6 +140,21 @@
    "# AxA### x##",
    "#@   ####b##",
    "############"
+  ]
+ },
+ {
+  "id": "821b2ad2-91de-4a13-b0f9-ecfeb22c20ae",
+  "idea": "One plate opens the plain door at the top right and shuts the inverted one at the bottom: move a box on and off it at the right moments, and use the ice lanes to bring boxes across.",
+  "want": "Master",
+  "rows": [
+   "##########",
+   "####    @#",
+   "####.# #X#",
+   "#  x$ ~~*#",
+   "#~~~~~#$ #",
+   "####. I ##",
+   "####.$  ##",
+   "##########"
   ]
  },
  {

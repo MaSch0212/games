@@ -73,7 +73,7 @@ export function drawDoor(px, py, t, id, open, mode = 0, need = 0) {
 }
 
 function drawDoorBadge(px, py, t, col, open, mode, need) {
-  const cx = px + t / 2, cy = py + t / 2, r = t * 0.2;
+  const cx = px + t / 2, cy = py + t / 2, r = t * 0.25;
   ctx.save();
   ctx.globalAlpha = open ? 0.7 : 1;
   ctx.fillStyle = '#242a3b';
@@ -84,9 +84,9 @@ function drawDoorBadge(px, py, t, col, open, mode, need) {
     ctx.beginPath(); ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(cx - r * 0.62, cy + r * 0.62); ctx.lineTo(cx + r * 0.62, cy - r * 0.62); ctx.stroke();
   } else { // one dot per plate it needs
-    const k = Math.max(1, Math.min(need, 4)), d = r * 0.42;
+    const k = Math.max(1, Math.min(need, 4)), d = r * (k > 2 ? 0.5 : 0.62);
     for (let i = 0; i < k; i++) {
-      ctx.beginPath(); ctx.arc(cx + (i - (k - 1) / 2) * d * 1.15, cy, d * 0.45, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + (i - (k - 1) / 2) * d * 1.2, cy, d * 0.42, 0, Math.PI * 2); ctx.fill();
     }
   }
   ctx.restore();

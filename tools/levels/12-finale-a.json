@@ -29,6 +29,21 @@
     ]
   },
   {
+    "id": "461fa867-dee2-4acc-8c74-7718d85d4e50",
+    "idea": "Park a box on each plate to open the door, push the box waiting in the doorway down onto its target, then bring the two keepers home; the fences keep the boxes off the short ways between the rooms.",
+    "want": "Hard",
+    "rows": [
+      "#########",
+      "##@= ####",
+      "## $.####",
+      "## x    #",
+      "###=$# $#",
+      "#      E#",
+      "# =x.##.#",
+      "#########"
+    ]
+  },
+  {
     "id": "bc73f0e7-4612-42ec-9926-be5c8194ed2f",
     "idea": "Fences at both ends of the room let you through but not the boxes: you take the short way, the boxes go round by the ice.",
     "want": "Hard",
@@ -105,6 +120,20 @@
     ]
   },
   {
+    "id": "a132814b-a533-4032-a308-fa5f0f9092ce",
+    "idea": "The inverted door is your way between the rooms, so a box parked on the plate shuts it: while the plate is held, the teleporter is the way round.",
+    "want": "Hard",
+    "rows": [
+      "#######",
+      "#.1.  #",
+      "# $ x #",
+      "##* # #",
+      "# I $@#",
+      "## .$1#",
+      "#######"
+    ]
+  },
+  {
     "id": "26d6d26a-9833-4895-9023-b967dfefc3e2",
     "idea": "Three boxes, three jobs: one fills the hole, one crosses it to hold the plate while the third goes through the door, and the keeper then moves on to its own target.",
     "want": "Hard",
@@ -146,6 +175,21 @@
       "# C~~~###",
       "#1 ##b###",
       "#########"
+    ]
+  },
+  {
+    "id": "0a9a00a9-348a-4ad5-bbfb-73e1083d4ce1",
+    "idea": "Both plates must be held to open the door on the left, and the target behind it is only reached through the doorway; the holes cost boxes, so count your spares.",
+    "want": "Expert",
+    "rows": [
+      "##########",
+      "########.#",
+      "###  *@xO#",
+      "### #  # #",
+      "#.EO $ $x#",
+      "###   #$$#",
+      "#####    #",
+      "##########"
     ]
   },
   {

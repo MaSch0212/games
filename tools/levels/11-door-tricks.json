@@ -1,0 +1,170 @@
+[
+ {
+  "id": "1c2eac2b-9c53-43a4-90e9-91eaa9c981de",
+  "idea": "The door with the crossed ring is open only while its plate is free: walk through it to get below the boxes, and step off the plate before you need the door again.",
+  "want": "Easy",
+  "rows": [
+   "######",
+   "#@ x.#",
+   "# #$$#",
+   "#I  .#",
+   "# ####",
+   "######"
+  ]
+ },
+ {
+  "id": "d4fdc916-8788-4a49-976b-7d5ec9e71789",
+  "idea": "One plate works two doors: a box on it opens the plain door and shuts the inverted one. Go through the inverted door first, then park the box on the plate and take the plain door.",
+  "want": "Easy",
+  "rows": [
+   "######",
+   "###  #",
+   "###$ #",
+   "## x #",
+   "##X  #",
+   "#@Ix.#",
+   "######"
+  ]
+ },
+ {
+  "id": "0a709d9d-8658-48ed-b5d2-8a51c93d6bea",
+  "idea": "A door with two dots needs both plates held at once: push each box up onto its plate, then go through to the last box.",
+  "want": "Easy",
+  "rows": [
+   "#######",
+   "#x###x#",
+   "#$###$#",
+   "#  @  #",
+   "###E###",
+   "#.$   #",
+   "#######"
+  ]
+ },
+ {
+  "id": "044dfb59-b73e-4b31-a109-34d5fb8f6518",
+  "idea": "Go through the inverted door while the plate is still free, then park a box on the plate to open the plain door; when you are back, that box moves on from the plate to its target.",
+  "want": "Medium",
+  "rows": [
+   "######",
+   "#@.###",
+   "#. $ #",
+   "#x$#X#",
+   "# I  #",
+   "#    #",
+   "######"
+  ]
+ },
+ {
+  "id": "dd19286d-a877-48d4-8ced-dce23f9e9b71",
+  "idea": "Two boxes hold the two plates while you go through the door to the box behind it; then they move on from the plates to their own targets.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "###E$.#",
+   "# $ x.#",
+   "# @# ##",
+   "# $x.##",
+   "#######"
+  ]
+ },
+ {
+  "id": "24a27aea-6724-4734-bbab-e24bc22cd505",
+  "idea": "A box on a plate opens the plain door and shuts the inverted one, and the door with two dots would need both plates: go through the inverted door before you park the box, and take it off the plate again to get back.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "# x .X#",
+   "#E@# $#",
+   "# $x .#",
+   "#  I ##",
+   "#######"
+  ]
+ },
+ {
+  "id": "4c477c2d-fcde-4273-8497-77189f7ffc90",
+  "idea": "Both boxes must stand on the plates while you slip through the door, and afterwards each one has to come off its plate to reach a target.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "#.$x ##",
+   "# #x ##",
+   "#  $E@#",
+   "#    .#",
+   "#######"
+  ]
+ },
+ {
+  "id": "6bf1c575-83cb-4c7f-927e-80bdd9208de2",
+  "idea": "The inverted door is the only way round to the right, and its plate lies right where you push the boxes from: you may stand on it to push, but not while you need the door.",
+  "want": "Hard",
+  "rows": [
+   "#######",
+   "##### #",
+   "##  # #",
+   "# x* I#",
+   "#@$.$ #",
+   "##  # #",
+   "##  . #",
+   "#######"
+  ]
+ },
+ {
+  "id": "d0ddc1d5-c215-4004-91fd-46616d5cb3b2",
+  "idea": "Hold both plates with boxes so that the door at the bottom opens, push the third box through it onto the target beyond, then bring the two keepers home.",
+  "want": "Hard",
+  "rows": [
+   "#######",
+   "### .##",
+   "##  $##",
+   "#  #x##",
+   "#x   ##",
+   "# $ $##",
+   "# @# ##",
+   "#.  E.#",
+   "#######"
+  ]
+ },
+ {
+  "id": "26cba638-80f1-4677-9680-0bdba7b5bb8e",
+  "idea": "The plain door on the left needs a box on a plate, the inverted door on the right needs both plates free: go down through the inverted door first, park a box for the left door, and take it off again to use the right door once more.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "##   x@#",
+   "##   x #",
+   "#   # ##",
+   "#X$$$I##",
+   "#  ...##",
+   "########"
+  ]
+ },
+ {
+  "id": "81f80bf0-31f8-4c38-9837-5af430684a1c",
+  "idea": "The door with two dots would need both plates held at once, but one box on a plate already shuts the inverted door you need: let the boxes cross the plates, never stay on them while you want through.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "#  @x ##",
+   "#*   ..#",
+   "# $#EI #",
+   "#  x$ ##",
+   "#    ###",
+   "########"
+  ]
+ },
+ {
+  "id": "496ec782-afa6-44b0-bbb1-67319adf1902",
+  "idea": "Three doors on one colour: a box on a plate opens the plain door and shuts the inverted one, and the door with two dots only opens with both plates held. Set the plates right before every crossing.",
+  "want": "Expert",
+  "rows": [
+   "#########",
+   "##. $x  #",
+   "## #$## #",
+   "# I*x## #",
+   "##  X   #",
+   "###   # #",
+   "####E + #",
+   "#########"
+  ]
+ }
+]
