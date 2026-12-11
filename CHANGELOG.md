@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.2 (2026-12-11)
+
+### Patch changes
+
+- Sokoban: the board uses much less power on phones. It draws at most 60 frames a second, fewer while nothing moves, and at most at twice the screen resolution.
+- Sokoban: a tip no longer blinks out while you walk along it.
+- Sokoban: in Chrome, Edge, Firefox and on Android phones the board takes a fifth to a third less work to draw; glowing tiles look the same.
+
 ## v0.2.1 (2026-12-11)
 
 ### Patch changes
