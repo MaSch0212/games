@@ -3,7 +3,8 @@
 //      feature, so a new feature only shows up after a good number of levels with the ones known so far
 //   2. generated levels: those already shipped stay, in their order (tools/out/ is not committed, so levels.json is
 //      the only copy of them); new ones from tools/out/gen-*.json fill each difficulty up to its number, mixed (not
-//      sorted by difficulty), at the end. --fresh picks them all anew, which takes levels away from players.
+//      sorted by difficulty), spread evenly between the shipped ones (a level is playable once the one before it is
+//      done, so this locks nothing a player reached). --fresh picks them all anew, which takes levels away from players.
 // Every level is verified and rated here, so the shipped file never contains an unsolvable level.
 // Ids are permanent: hand-built levels bring theirs (tools/assign-ids.mjs), generated ones keep the id the previous
 // levels.json had for the same layout.
@@ -97,8 +98,14 @@ for (const [label, wanted] of Object.entries(QUOTA)) {
 picked.sort((a, b) => (a.rows.join('') < b.rows.join('') ? -1 : 1));
 const rng = makeRng(2026);
 for (let i = picked.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [picked[i], picked[j]] = [picked[j], picked[i]]; }
-for (const k of kept) levels.push(entry(k.id, k.r, k.r.label));
-for (const r of picked) levels.push(entry(previous.get(r.rows.join('\n')) ?? randomUUID(), r, r.label));
+// new level j of m goes after shipped level floor((j + 1) * K / (m + 1)) of K
+let next = 0;
+picked.forEach((r, j) => {
+  const until = Math.floor(((j + 1) * kept.length) / (picked.length + 1));
+  for (; next < until; next++) levels.push(entry(kept[next].id, kept[next].r, kept[next].r.label));
+  levels.push(entry(previous.get(r.rows.join('\n')) ?? randomUUID(), r, r.label));
+});
+for (; next < kept.length; next++) levels.push(entry(kept[next].id, kept[next].r, kept[next].r.label));
 
 writeFileSync(target, JSON.stringify({ version: 4, levels }));
 

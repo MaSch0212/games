@@ -1,6 +1,7 @@
 // Generates verified, rated levels for the campaign and writes them to tools/out/gen-<seed>.json.
 // Uses the same generator as the game's endless mode, with more time per level and a fixed mix of sizes and features.
-// Usage: node tools/generate.mjs --seed 1 --count 50 [--tiers 3,4,4,5,5] [--budget 5000]
+// Usage: node tools/generate.mjs --seed 1 --count 50 [--tiers 3,4,4,5,5] [--budget 5000] [--only fence,sticky,laser]
+// (--only: just the feature sets that contain one of these features)
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { generateLevel } from '../web/src/sokoban/core/endless-gen.js';
 import { makeRng } from '../web/src/sokoban/core/generator.js';
@@ -12,7 +13,9 @@ const DIFF = ['easy', 'medium', 'hard', 'expert', 'master'];
 const FEATS = [
   [], ['color'], ['ice'], ['arrow'], ['tele'], ['hole'], ['door'], [],
   ['ice', 'door'], ['hole', 'color'], ['arrow', 'tele'], ['door', 'hole'], ['ice', 'arrow'], ['tele', 'color'], ['door', 'color'], ['ice', 'hole'], ['tele', 'door'], ['arrow', 'hole'],
-];
+  ['fence'], ['sticky'], ['laser'], ['fence', 'ice'], ['sticky', 'hole'], ['laser', 'tele'], ['fence', 'door'], ['sticky', 'arrow'], ['laser', 'door'],
+  ['fence', 'laser'], ['sticky', 'color'], ['laser', 'ice'], ['fence', 'tele'], ['sticky', 'door'], ['laser', 'arrow'],
+].filter((f) => !arg('only') || f.some((m) => arg('only').split(',').includes(m)));
 const SIZES = ['small', 'medium', 'medium', 'large', 'medium', 'small', 'medium'];
 
 const rng = makeRng(seed * 7919);
