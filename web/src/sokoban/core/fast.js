@@ -15,11 +15,13 @@
 //     sticky target) off its target
 //   - the position is lost when a colour has fewer useful boxes than targets,
 //     or when a frozen box blocks a target of another colour
+// Keys and locks: picking up a key or opening a lock is an "item step", an edge of its own between two nodes (no push).
+// It costs the walk to it plus one move in move-optimal search and nothing in push-optimal search.
 import { K } from './engine.js';
 
 const INF = 0xffff;
 const OPP = [1, 0, 3, 2]; // direction indices follow engine.DIR_LIST: up, down, left, right
-const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE } = K; // plain numbers: hot loops should not look them up on K
+const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE, KEY, LOCK } = K; // plain numbers: hot loops should not look them up on K
 const cache = new WeakMap();
 
 // Static tables for one level.
@@ -35,8 +37,8 @@ export function compile(L) {
     if (x > 0) nb[i * 4 + 2] = i - 1;
     if (x < w - 1) nb[i * 4 + 3] = i + 1;
   }
-  const holes = [];
-  const has = { ice: false, arrow: false, door: false, tele: false, fence: false };
+  const holes = [], items = [];
+  const has = { ice: false, arrow: false, door: false, tele: false, fence: false, item: false };
   for (let i = 0; i < n; i++) {
     if (kind[i] === K.HOLE) holes.push(i);
     else if (kind[i] === K.ICE) has.ice = true;
@@ -44,6 +46,7 @@ export function compile(L) {
     else if (kind[i] === K.DOOR) has.door = true;
     else if (kind[i] === K.TELE) has.tele = true;
     else if (kind[i] === K.FENCE) has.fence = true;
+    else if (kind[i] === K.KEY || kind[i] === K.LOCK) { has.item = true; items.push(i); }
   }
   // Single-box pushes that could ever be possible: all doors open, every hole filled or not, a sliding box may stop early.
   // A box never enters a fence (the player may stand on one to push), and a box on a sticky target never moves again.
@@ -110,15 +113,17 @@ export function compile(L) {
   if (w <= 32) for (let i = 0; i < n; i++) if (kind[i] !== WALL) rowOpen[(i / w) | 0] |= 1 << (i % w);
   const holeIndex = new Int16Array(n).fill(-1);
   holes.forEach((c, j) => { holeIndex[c] = j; });
+  const itemIndex = new Int16Array(n).fill(-1);
+  items.forEach((c, j) => { itemIndex[c] = j; });
   C = {
-    L, n, w, h, rowOpen, nb, holes, holeIndex, has, tdist, hdist, reach, plain, adjStart, adj: Int32Array.from(adjList),
+    L, n, w, h, rowOpen, nb, holes, holeIndex, items, itemIndex, has, tdist, hdist, reach, plain, adjStart, adj: Int32Array.from(adjList),
     tpos: Int32Array.from(L.targets, (t) => t.pos), tcol: Uint8Array.from(L.targets, (t) => t.col),
     sticky: L.mech.includes('sticky') ? L.sticky : null,
     paint: L.mech.includes('paint') ? L.paint : null,
     reachAny: Uint8Array.from({ length: n }, (_, i) => reach[0][i] | reach[1][i] | reach[2][i] | reach[3][i]),
     laser: L.beams.length > 0, beamCell: L.beamCell, beamStart: Int32Array.from(beamStart), beamCells: Int32Array.from(beamCells),
     coverStart, coverList: Int32Array.from(coverList),
-    symmetric: !has.ice && !has.arrow && !has.door && !has.tele, // walking is reversible: positions with the same reachable area are equal
+    symmetric: !has.ice && !has.arrow && !has.door && !has.tele && !has.item, // walking is reversible: positions with the same reachable area are equal
     tcount: [0, 1, 2, 3].map((col) => L.targets.filter((t) => t.col === col).length),
   };
   cache.set(L, C);
@@ -153,8 +158,10 @@ export class Search {
     this.scol = Uint8Array.from(order, (i) => start.bc[i]); // colour of each slot in the working position
     this.ccol = new Uint8Array(this.nB);                     // tryPush: slot colours of the child
     this.HW = Math.max(1, Math.ceil(C.holes.length / 16));
+    this.IW = Math.ceil(C.items.length / 16); // taken keys and opened locks, one bit each
+    this.I0 = 1 + this.HW;
     this.CW = this.paint ? Math.ceil(this.nB / 8) : 0;
-    this.K0 = 1 + this.HW;            // first word that describes the boxes (colours, then cells)
+    this.K0 = this.I0 + this.IW;      // first word that describes the boxes (colours, then cells)
     this.B0 = this.K0 + this.CW;
     this.R = this.B0 + this.nB;
     this.startP = start.p;
@@ -163,6 +170,9 @@ export class Search {
     this.slotAt = new Int16Array(n);
     this.fill = new Uint8Array(n);     // 1 = hole has been filled
     this.pb = [0, 0, 0];               // plates of each letter held by a box
+    this.items = C.has.item;
+    this.gone = new Uint8Array(n);     // 1 = key taken / lock opened
+    this.keys = 0;                     // keys carried
     this.cur = new Uint16Array(this.R).fill(INF);
     this.tmp = new Uint16Array(this.R);
     // player flood
@@ -170,6 +180,8 @@ export class Search {
     this.dist = new Int32Array(n); this.prev = new Int32Array(n); this.prevDir = new Int8Array(n);
     this.queue = new Int32Array(n);
     this.pushQ = new Int32Array(n * 4); this.pushD = new Int8Array(n * 4); this.pushN = new Int32Array(n * 4); this.pushC = new Int32Array(n * 4);
+    this.ni = 0; // item steps found by walk(): from itemQ in direction itemD onto itemR, itemC moves after the walk
+    this.itemQ = new Int32Array(n * 4); this.itemD = new Int8Array(n * 4); this.itemR = new Int32Array(n * 4); this.itemC = new Int32Array(n * 4);
     this.cseen = new Int32Array(n); this.cstamp = 0; this.cqueue = new Int32Array(n);
     this.rows = new Int32Array(C.h); this.free = new Int32Array(C.h); // area(): reached and enterable cells per row
     this.fmark = new Uint8Array(n);
@@ -188,6 +200,7 @@ export class Search {
     start.fl.forEach((c) => { const j = C.holes.indexOf(c); if (j >= 0) rec[1 + (j >> 4)] |= 1 << (j & 15); });
     order.forEach((i, s) => { rec[this.B0 + s] = start.bp[i]; });
     if (this.paint) order.forEach((i, s) => { rec[this.K0 + (s >> 3)] |= start.bc[i] << ((s & 7) * 2); });
+    for (const c of start.it ?? []) { const j = C.itemIndex[c]; if (j >= 0) rec[this.I0 + (j >> 4)] |= 1 << (j & 15); }
     this.setWorking(rec, 0);
     this.tmpH = this.heuristic();
     this.startDead = !noGoal && (this.tmpH < 0 || this.deadCheck(true, -1));
@@ -205,6 +218,16 @@ export class Search {
     for (let k = 0; k < nB; k++) { const c = cur[B0 + k]; if (c !== INF) { occ[c] = scol[k] + 1; slotAt[c] = k; } }
     const holes = C.holes;
     for (let j = 0; j < holes.length; j++) fill[holes[j]] = (cur[1 + (j >> 4)] >> (j & 15)) & 1;
+    if (this.items) {
+      const items = C.items, kind = this.L.kind, gone = this.gone, I0 = this.I0;
+      let keys = 0;
+      for (let j = 0; j < items.length; j++) {
+        const c = items[j], g = (cur[I0 + (j >> 4)] >> (j & 15)) & 1;
+        gone[c] = g;
+        if (g) keys += kind[c] === KEY ? 1 : -1;
+      }
+      this.keys = keys;
+    }
     if (C.has.door) {
       const plates = this.L.plates;
       for (let id = 0; id < 3; id++) {
@@ -228,6 +251,8 @@ export class Search {
       }
       case ARROW: return aux[c] === di;
       case FENCE: return !isBox;
+      case KEY: return !isBox || this.gone[c] === 1;
+      case LOCK: return this.gone[c] === 1 || (!isBox && this.keys > 0);
       default: return true;
     }
   }
@@ -273,7 +298,8 @@ export class Search {
   walk(p) {
     const { seen, dist, prev, prevDir, queue, pushQ, pushD, pushN, pushC, occ } = this, { adj, adjStart, plain } = this.C, kind = this.L.kind;
     const stamp = ++this.stamp;
-    let qh = 0, qt = 0, np = 0;
+    let qh = 0, qt = 0, np = 0, ni = 0;
+    const items = this.items, gone = this.gone;
     queue[qt++] = p; seen[p] = stamp; dist[p] = 0;
     while (qh < qt) {
       const q = queue[qh++], d = dist[q], fromArrow = kind[q] === ARROW;
@@ -284,9 +310,12 @@ export class Search {
         else if (occ[c]) r = -2, this.pn = c;
         else r = c;
         if (r === -2) { pushQ[np] = q; pushD[np] = di; pushN[np] = this.pn; pushC[np] = d; np++; }
-        else if (r >= 0 && seen[r] !== stamp) { seen[r] = stamp; dist[r] = d + 1; prev[r] = q; prevDir[r] = di; queue[qt++] = r; }
+        else if (items && r >= 0 && (kind[r] === KEY || kind[r] === LOCK) && gone[r] === 0) { // an item step, not a walk
+          this.itemQ[ni] = q; this.itemD[ni] = di; this.itemR[ni] = r; this.itemC[ni] = d; ni++;
+        } else if (r >= 0 && seen[r] !== stamp) { seen[r] = stamp; dist[r] = d + 1; prev[r] = q; prevDir[r] = di; queue[qt++] = r; }
       }
     }
+    this.ni = ni;
     return np;
   }
 
@@ -390,6 +419,7 @@ export class Search {
       }
     }
     if (kind[pos] === TELE) { const t = twin[pos]; if (t >= 0 && !occ[t] && !(laser && this.lit(t))) pos = t; }
+    const item = this.items && (kind[pos] === KEY || kind[pos] === LOCK) && this.gone[pos] === 0 ? this.C.itemIndex[pos] : -1;
     // child record
     tmp.set(this.cur);
     let k = B0 + slot;
@@ -420,6 +450,7 @@ export class Search {
     if (ok) {
       this.exactPos = pos; this.boxTo = cur;
       if (consumed) { const j = this.C.holeIndex[cur]; tmp[1 + (j >> 4)] |= 1 << (j & 15); fill[cur] = 1; }
+      if (item >= 0) tmp[this.I0 + (item >> 4)] |= 1 << (item & 15); // the player slid onto a key or into a lock
       tmp[0] = pos;
       child = this.intern(tmp);
       if (consumed) fill[cur] = 0;
@@ -427,6 +458,18 @@ export class Search {
     if (!consumed) occ[cur] = 0;
     occ[n] = col + 1;
     return child;
+  }
+
+  // Item step k of the last walk() (working position = the parent node): the child node, the player on the item.
+  tryItem(k) {
+    const tmp = this.tmp, r = this.itemR[k], j = this.C.itemIndex[r];
+    tmp.set(this.cur);
+    tmp[this.I0 + (j >> 4)] |= 1 << (j & 15);
+    tmp[0] = r;
+    this.exactPos = r; this.boxTo = INF;
+    const hval = this.noGoal ? 0 : this.heuristic(); // the boxes did not move: never dead, never won
+    this.tmpH = hval < 0 ? 0 : hval; this.tmpWon = 0;
+    return this.intern(tmp);
   }
 
   // ----- goal, heuristic, dead positions (all read this.occ and the box list in this.tmp) -----
@@ -611,6 +654,13 @@ export class Search {
         if (greedy && this.won[j]) return this.finish(j, expanded);
         put(j, greedy ? this.hv[j] : gj + this.hv[j]);
       }
+      for (let k = 0, ni = this.ni; k < ni; k++) {
+        const j = this.tryItem(k);
+        const gj = gi + (byMoves ? this.itemC[k] + 1 : 0);
+        if (!this.isNew && (greedy || gj >= this.g[j])) continue;
+        this.g[j] = gj; this.parent[j] = i; this.pinfo[j] = -1 - (this.itemQ[k] * 4 + this.itemD[k]);
+        put(j, greedy ? this.hv[j] : gj + this.hv[j]);
+      }
       if (this.count >= maxStates) return { solvable: false, exhausted: false, states: this.count, expanded };
       if (++expanded % chunk === 0) yield expanded;
     }
@@ -622,19 +672,19 @@ export class Search {
     for (let k = i; k >= 0; k = this.parent[k]) chain.push(k);
     chain.reverse();
     const path = [];
-    let p = this.startP;
+    let p = this.startP, pushes = 0;
     for (let c = 1; c < chain.length; c++) {
-      const info = this.pinfo[chain[c]], q = info >> 2, di = info & 3;
+      const raw = this.pinfo[chain[c]], isItem = raw < 0, info = isItem ? -1 - raw : raw, q = info >> 2, di = info & 3;
       this.load(chain[c - 1]);
       this.walk(p);
       const steps = [];
       for (let x = q; x !== p; x = this.prev[x]) steps.push(this.prevDir[x]);
       for (let s = steps.length - 1; s >= 0; s--) path.push(steps[s]);
       path.push(di);
-      this.tryPush(q, di, this.C.nb[q * 4 + di]);
-      p = this.exactPos;
+      if (isItem) p = this.move(q, di);
+      else { this.tryPush(q, di, this.C.nb[q * 4 + di]); p = this.exactPos; pushes++; }
     }
-    return { solvable: true, exhausted: false, moves: path.length, pushes: chain.length - 1, path, states: this.count, expanded };
+    return { solvable: true, exhausted: false, moves: path.length, pushes, path, states: this.count, expanded };
   }
 
   // ----- whole push graph -----
@@ -642,10 +692,20 @@ export class Search {
   // with the index and the edges of node i are edgeTo[edgeStart[i] .. edgeStart[i + 1]).
   // Won nodes are not expanded. Stops expanding once maxStates nodes exist, or at the first node maxDepth pushes deep
   // (complete = false; every node up to maxDepth is there, numbered as without the limit).
-  //   { count, expanded, complete, depth, edgeStart, edgeTo, edgeFrom, edgeDest }   edgeFrom/edgeDest = cells of the pushed box
+  // Item steps (keys and locks) are edges too and count as one step deep; their edgeItem is 1 and edgeFrom/edgeDest INF.
+  //   { count, expanded, complete, depth, edgeStart, edgeTo, edgeFrom, edgeDest, edgeItem }   edgeFrom/edgeDest = cells of the pushed box
   explore({ maxStates = 200000, maxDepth = Infinity } = {}) {
     let ecap = 4096, ne = 0;
-    let edgeTo = new Int32Array(ecap), edgeFrom = new Uint16Array(ecap), edgeDest = new Uint16Array(ecap);
+    let edgeTo = new Int32Array(ecap), edgeFrom = new Uint16Array(ecap), edgeDest = new Uint16Array(ecap), edgeItem = new Uint8Array(ecap);
+    const add = (j, from, dest, item) => {
+      if (ne === ecap) {
+        ecap *= 2;
+        const a = new Int32Array(ecap), b = new Uint16Array(ecap), c = new Uint16Array(ecap), d = new Uint8Array(ecap);
+        a.set(edgeTo); b.set(edgeFrom); c.set(edgeDest); d.set(edgeItem);
+        edgeTo = a; edgeFrom = b; edgeDest = c; edgeItem = d;
+      }
+      edgeTo[ne] = j; edgeFrom[ne] = from; edgeDest[ne] = dest; edgeItem[ne] = item; ne++;
+    };
     const starts = [0];
     let i = 0;
     this.g[this.root] = 0;
@@ -659,13 +719,12 @@ export class Search {
             const j = this.tryPush(this.pushQ[k], this.pushD[k], from);
             if (j < 0) continue;
             if (this.isNew) this.g[j] = gi + 1;
-            if (ne === ecap) {
-              ecap *= 2;
-              const a = new Int32Array(ecap), b = new Uint16Array(ecap), c = new Uint16Array(ecap);
-              a.set(edgeTo); b.set(edgeFrom); c.set(edgeDest);
-              edgeTo = a; edgeFrom = b; edgeDest = c;
-            }
-            edgeTo[ne] = j; edgeFrom[ne] = from; edgeDest[ne] = this.boxTo; ne++;
+            add(j, from, this.boxTo, 0);
+          }
+          for (let k = 0, ni = this.ni; k < ni; k++) {
+            const j = this.tryItem(k);
+            if (this.isNew) this.g[j] = gi + 1;
+            add(j, INF, INF, 1);
           }
         }
         starts.push(ne);
@@ -673,7 +732,7 @@ export class Search {
     }
     return {
       count: this.count, expanded: i, complete: i === this.count, depth: this.g,
-      edgeStart: Int32Array.from(starts), edgeTo: edgeTo.subarray(0, ne), edgeFrom: edgeFrom.subarray(0, ne), edgeDest: edgeDest.subarray(0, ne),
+      edgeStart: Int32Array.from(starts), edgeTo: edgeTo.subarray(0, ne), edgeFrom: edgeFrom.subarray(0, ne), edgeDest: edgeDest.subarray(0, ne), edgeItem: edgeItem.subarray(0, ne),
     };
   }
 
@@ -692,6 +751,7 @@ export class Search {
     return {
       p: this.pool[o], bp: b.map((x) => x.pos), bc: b.map((x) => x.col),
       fl: holes.filter((_, j) => (this.pool[o + 1 + (j >> 4)] >> (j & 15)) & 1),
+      it: this.C.items.filter((_, j) => (this.pool[o + this.I0 + (j >> 4)] >> (j & 15)) & 1),
     };
   }
 }

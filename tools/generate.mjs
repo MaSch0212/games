@@ -18,6 +18,7 @@ const FEATS = [
   ['invdoor'], ['alldoor'], ['invdoor', 'door'], ['alldoor', 'ice'], ['invdoor', 'tele'], ['alldoor', 'hole'], ['invdoor', 'laser'], ['alldoor', 'fence'],
   ['invdoor', 'alldoor'], ['invdoor', 'arrow'], ['alldoor', 'sticky'],
   ['paint'], ['paint', 'color'], ['paint', 'ice'], ['paint', 'door'], ['paint', 'hole'], ['paint', 'tele'], ['paint', 'arrow'],
+  ['key'], ['key', 'color'], ['key', 'ice'], ['key', 'door'], ['key', 'hole'], ['key', 'tele'], ['key', 'arrow'], ['key', 'paint'],
 ].filter((f) => !arg('only') || f.some((m) => arg('only').split(',').includes(m)));
 const SIZES = ['small', 'medium', 'medium', 'large', 'medium', 'small', 'medium'];
 

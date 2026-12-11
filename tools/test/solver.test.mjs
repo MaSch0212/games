@@ -42,6 +42,7 @@ function randomLevel() {
   }
   if (rnd() < 0.25) { put('1'); put('1'); }
   if (rnd() < 0.3) for (let i = ri(1, 2); i > 0; i--) put('pqr'[ri(0, colours || 1)]); // paint tiles
+  if (rnd() < 0.3) { for (let i = ri(1, 2); i > 0; i--) put('k'); for (let i = ri(1, 2); i > 0; i--) put('H'); } // keys and locks
   if (rnd() < 0.3) for (let i = ri(1, 4); i > 0; i--) put('=');
   if (rnd() < 0.3) for (let i = ri(1, 2); i > 0; i--) emitter();
   put(rnd() < 0.1 ? '+' : '@');

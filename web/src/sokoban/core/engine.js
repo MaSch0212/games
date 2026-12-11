@@ -15,6 +15,7 @@
 //   _        sticky target (plain): a box pushed onto it is stuck there for good
 //   U D L R  laser emitter (a wall) firing up / down / left / right
 //   p q r    paint tile: a box that ends a push on it takes colour 1 / 2 / 3 (the colours of A B C)
+//   k        key            H  lock
 //
 // Rules
 //   - A box only counts on a target of its own colour. Extra boxes may exist (they fill holes).
@@ -31,10 +32,14 @@
 //     Beams are evaluated with the boxes where they are at that moment (for a push: after the box has moved).
 //   - Paint: a box whose push ends on a paint tile takes the tile's colour (the player and sliding through do nothing;
 //     a box only slides over ice, so it always stops on a paint tile).
+//   - Keys and locks: the player ending a move on a key picks it up; a closed lock can only be entered by the player
+//     carrying a key, which opens it for good and uses the key up (any key opens any lock). Boxes cannot enter a key that
+//     is still lying there or a closed lock; taken keys and opened locks are floor. Beams pass keys and locks. The state
+//     lists the taken keys and opened locks (it); the keys carried are the taken keys minus the opened locks.
 
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_LIST = ['up', 'down', 'left', 'right'];
-export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7, FENCE: 8 };
+export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7, FENCE: 8, KEY: 9, LOCK: 10 };
 
 const ARROW_CH = { '^': 0, v: 1, '<': 2, '>': 3 };
 const BOX_CH = { $: 0, A: 1, B: 2, C: 3 };
@@ -64,7 +69,7 @@ export function parseLevel(rows) {
     beams: [],                       // laser beams: the cells each one crosses when nothing stands in its way, emitter first
     beamCell: new Uint8Array(n),     // 1 = some beam can cross this cell
     emit: new Int8Array(n).fill(-1), // direction of the laser emitter on a cell
-    start: { p: -1, bp: [], bc: [], fl: [] },
+    start: { p: -1, bp: [], bc: [], fl: [], it: [] },
     errors: [],
     mech: [],
   };
@@ -90,6 +95,8 @@ export function parseLevel(rows) {
       else if (c in PLATE_CH) { L.kind[i] = K.PLATE; L.aux[i] = PLATE_CH[c]; L.plates[PLATE_CH[c]].push(i); }
       else if (c in DOOR_CH) { L.kind[i] = K.DOOR; L.aux[i] = DOOR_CH[c]; L.dmode[i] = DOOR_MODE[c]; has.add(DOOR_MECH[DOOR_MODE[c]]); }
       else if (c === '=') { L.kind[i] = K.FENCE; has.add('fence'); }
+      else if (c === 'k') { L.kind[i] = K.KEY; has.add('key'); }
+      else if (c === 'H') { L.kind[i] = K.LOCK; has.add('key'); }
       else if (c in PAINT_CH) { L.paint[i] = PAINT_CH[c]; has.add('paint'); }
       else if (c >= '1' && c <= '3') { L.kind[i] = K.TELE; L.aux[i] = +c; (tele[c] ||= []).push(i); has.add('tele'); }
       else if (!'@+*'.includes(c)) L.errors.push(`unknown tile '${c}' at ${x},${y}`);
@@ -150,8 +157,17 @@ export function doorOpen(L, pr, c) {
   return m === 0 ? pr[id] : m === 1 ? !pr[id] : pr.count[id] === L.plates[id].length;
 }
 
+// Keys the player carries: keys taken minus locks opened.
+export function keysHeld(L, S) {
+  let n = 0;
+  for (const c of S.it) n += L.kind[c] === K.KEY ? 1 : -1;
+  return n;
+}
+
 function canEnter(L, S, pr, c, di, isBox) {
   switch (L.kind[c]) {
+    case K.KEY: return !isBox || S.it.includes(c);
+    case K.LOCK: return S.it.includes(c) || (!isBox && keysHeld(L, S) > 0);
     case K.WALL: return false;
     case K.HOLE: return isBox || S.fl.includes(c);
     case K.DOOR: return doorOpen(L, pr, c);
@@ -175,7 +191,7 @@ export function step(L, S, di) {
   let lit = litCells(L, S.bp);
 
   let bp = S.bp, bc = S.bc, fl = S.fl;
-  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false, paint: false };
+  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false, paint: false, key: false, lock: false };
 
   const bi = bp.indexOf(n);
   if (bi < 0 && lit?.[n]) return null;
@@ -230,12 +246,17 @@ export function step(L, S, di) {
     }
   }
   ev.walkEnd = pos;
+  let it = S.it;
+  if ((kind[pos] === K.KEY || kind[pos] === K.LOCK) && !it.includes(pos)) { // pick up the key / open the lock
+    it = [...it, pos].sort((a, b) => a - b);
+    ev[kind[pos] === K.KEY ? 'key' : 'lock'] = true;
+  }
   if (kind[pos] === K.TELE) {
     const t = L.twin[pos];
     if (t >= 0 && !bp.includes(t) && !lit?.[t]) { pos = t; ev.teleport = true; if (L.beamCell[t]) ev.laser = true; }
   }
   ev.to = pos;
-  return { state: { p: pos, bp, bc, fl }, ev };
+  return { state: { p: pos, bp, bc, fl, it }, ev };
 }
 
 export function isWon(L, S) {
@@ -249,7 +270,7 @@ export function isWon(L, S) {
 
 export function stateKey(S) {
   const boxes = S.bp.map((q, i) => q * 4 + S.bc[i]).sort((a, b) => a - b).join(',');
-  return S.p + '|' + boxes + '|' + S.fl.join(',');
+  return S.p + '|' + boxes + '|' + S.fl.join(',') + '|' + S.it.join(',');
 }
 
 // Star rating from the number of moves versus the optimal ("par") number of moves.

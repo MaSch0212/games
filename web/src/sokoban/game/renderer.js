@@ -1,6 +1,6 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
-import { K, pressedPlates, doorOpen, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer } from './paint.js';
+import { K, pressedPlates, doorOpen, keysHeld, DIRS, DIR_LIST } from '../core/engine.js';
+import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -141,6 +141,8 @@ function draw() {
       else if (kind === K.DOOR) drawDoor(px, py, t, L.aux[k], doorOpen(L, pr, k), L.dmode[k], L.plates[L.aux[k]].length);
       else if (kind === K.TELE) drawTele(px, py, t, L.aux[k]);
       else if (kind === K.FENCE) drawFence(px, py, t);
+      else if (kind === K.KEY) { if (!S.it.includes(k)) drawKey(px, py, t); }
+      else if (kind === K.LOCK) drawLock(px, py, t, S.it.includes(k));
       if (L.paint[k]) drawPaint(px, py, t, L.paint[k]);
       if (L.sticky[k]) drawSticky(px, py, t);
       if (L.target[k]) drawTarget(px, py, t, L.target[k] - 1);
@@ -195,6 +197,7 @@ function draw() {
     }
   }
   drawPlayer(px, py, t, pScale);
+  if (S.it.length) drawKeysHeld(px, py, t, keysHeld(L, S));
   if (stuck && !won) { // red wash and frame: this position can no longer be solved
     ctx.fillStyle = 'rgba(255, 70, 70, 0.10)';
     ctx.fillRect(0, 0, L.w * t, L.h * t);

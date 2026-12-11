@@ -72,7 +72,7 @@ export function carveRoom(rng, w, h, { fill = 0.6 } = {}) {
 const DOORS = 'XYZIJKEFG'; // every kind of door stops a laser beam
 
 // ----- 2. tiles, boxes, player -----
-// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser', 'paint'], fill }
+// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser', 'paint', 'key'], fill }
 // Returns the rows of a level without targets, or null.
 export function layout(rng, cfg) {
   const g = carveRoom(rng, cfg.w, cfg.h, { fill: cfg.fill ?? 0.6 });
@@ -199,6 +199,21 @@ export function layout(rng, cfg) {
       for (let i = 0, count = randInt(rng, 1, 2); i < count; i++) {
         const [x, y] = narrow.length && rng() < 0.6 ? narrow.pop() : s.pop() ?? [0, 0];
         if (x && g[y][x] === ' ') g[y][x] = 'pqr'[randInt(rng, 0, Math.max(1, cfg.colors ?? 0) - 1)];
+      }
+    } else if (m === 'key') {
+      // locks in bottlenecks (or anywhere), keys elsewhere; now and then one key fewer than locks, so which lock to open
+      // is a choice
+      const narrow = bottlenecks();
+      const locks = randInt(rng, 1, 2), keys = locks === 2 && rng() < 0.35 ? 1 : locks;
+      for (let i = 0; i < locks; i++) {
+        const [x, y] = narrow.length && rng() < 0.85 ? narrow.pop() : free()[0] ?? [0, 0];
+        if (x && g[y][x] === ' ') g[y][x] = 'H';
+      }
+      if (!g.some((r) => r.includes('H'))) return null;
+      for (let i = 0; i < keys; i++) {
+        const [x, y] = free()[0] ?? [0, 0];
+        if (!x) return null;
+        g[y][x] = 'k';
       }
     } else if (m === 'tele') {
       const s = free();

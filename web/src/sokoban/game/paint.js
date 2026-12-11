@@ -173,6 +173,70 @@ export function drawPaint(px, py, t, col) {
   ctx.restore();
 }
 
+// A key centred on (cx, cy), s = its size (about a tile).
+function keyShape(cx, cy, s) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(-Math.PI / 4);
+  ctx.strokeStyle = '#ffcf4d'; ctx.fillStyle = '#ffcf4d';
+  ctx.lineWidth = Math.max(1.5, s * 0.09);
+  ctx.beginPath(); ctx.arc(-s * 0.2, 0, s * 0.13, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillRect(-s * 0.07, -s * 0.045, s * 0.4, s * 0.09);
+  ctx.fillRect(s * 0.2, 0, s * 0.07, s * 0.14);
+  ctx.fillRect(s * 0.08, 0, s * 0.06, s * 0.1);
+  ctx.restore();
+}
+// A key lying on the floor.
+export function drawKey(px, py, t) {
+  ctx.save();
+  ctx.shadowColor = '#ffcf4d'; ctx.shadowBlur = t * 0.25;
+  keyShape(px + t / 2, py + t / 2, t);
+  ctx.restore();
+}
+// A lock: a barred gate with a padlock while closed; opened, only its frame is left on the floor.
+export function drawLock(px, py, t, open) {
+  const m = t * 0.08;
+  ctx.save();
+  if (open) {
+    ctx.strokeStyle = 'rgba(160, 170, 195, 0.35)'; ctx.lineWidth = Math.max(1, t * 0.05);
+    ctx.strokeRect(px + m, py + m, t - 2 * m, t - 2 * m);
+    ctx.restore();
+    return;
+  }
+  ctx.fillStyle = '#3a4258';
+  ctx.fillRect(px + m, py + m, t - 2 * m, t - 2 * m);
+  ctx.strokeStyle = '#8a93ad'; ctx.lineWidth = Math.max(1.5, t * 0.06);
+  ctx.beginPath();
+  for (let i = 1; i <= 3; i++) { const x = px + (t * i) / 4; ctx.moveTo(x, py + m); ctx.lineTo(x, py + t - m); }
+  ctx.stroke();
+  ctx.strokeRect(px + m, py + m, t - 2 * m, t - 2 * m);
+  // padlock
+  const cx = px + t / 2, cy = py + t * 0.56;
+  ctx.strokeStyle = '#ffcf4d'; ctx.lineWidth = Math.max(1.5, t * 0.07);
+  ctx.beginPath(); ctx.arc(cx, cy - t * 0.08, t * 0.12, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = '#ffcf4d';
+  ctx.beginPath(); ctx.roundRect(cx - t * 0.18, cy - t * 0.08, t * 0.36, t * 0.26, t * 0.04); ctx.fill();
+  ctx.fillStyle = '#3a4258';
+  ctx.beginPath(); ctx.arc(cx, cy + t * 0.02, t * 0.04, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(cx - t * 0.015, cy + t * 0.02, t * 0.03, t * 0.08);
+  ctx.restore();
+}
+// The keys the player carries: a small key next to the player (centre px, py) and their number when more than one.
+export function drawKeysHeld(px, py, t, n) {
+  if (n <= 0) return;
+  const cx = px + t * 0.32, cy = py - t * 0.3;
+  ctx.save();
+  ctx.fillStyle = 'rgba(20, 24, 36, 0.85)';
+  ctx.beginPath(); ctx.arc(cx, cy, t * 0.2, 0, Math.PI * 2); ctx.fill();
+  keyShape(cx, cy, t * 0.45);
+  if (n > 1) {
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(t * 0.22)}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(n), cx + t * 0.18, cy + t * 0.16);
+  }
+  ctx.restore();
+}
+
 // A laser emitter (on a wall cell) firing in direction dir (engine direction index).
 export function drawEmitter(px, py, t, dir) {
   ctx.save();
@@ -328,6 +392,15 @@ export const FEATURES = {
       floorGrid(5, 2, t);
       drawPaint(t * 2, 0, t, 1); drawBox(t, 0, t, 0, false); drawPlayer(t * 0.5, t / 2, t);
       drawPaint(t * 2, t, t, 1); drawBox(t * 2, t, t, 1, false); drawTarget(t * 4, t, t, 1); drawPlayer(t * 1.5, t * 1.5, t);
+    },
+  },
+  key: {
+    title: 'f.key.title',
+    text: 'f.key.text',
+    cols: 5, rows: 1,
+    draw: (t) => {
+      floorGrid(5, 1, t);
+      drawKey(t, 0, t); drawLock(t * 3, 0, t, false); drawPlayer(t * 0.5, t / 2, t); drawBox(t * 4, 0, t, 0, false);
     },
   },
   invdoor: {
