@@ -1,9 +1,9 @@
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { bindInput } from './input';
 import type { Dir } from './session';
 
 let unbind = () => {};
-afterEach(() => { unbind(); document.body.innerHTML = ''; });
+afterEach(() => { unbind(); document.body.innerHTML = ''; vi.useRealTimers(); });
 
 function setup(front: 'board' | 'win' = 'board') {
   unbind();
@@ -52,4 +52,21 @@ test('a tap on the board steps toward the tapped side of the player', () => {
   swipe(canvas, [[105, 102]]); // on the player itself
   swipe(document.body, [[20, 100]]); // a tap off the board
   expect(moves).toEqual(['down']);
+});
+
+test('swipe and hold keeps walking until the finger lifts; a finger still moving is not holding', () => {
+  vi.useFakeTimers();
+  const moves = setup();
+  const stage = document.getElementById('stage')!;
+  pointer('pointerdown', stage, 10, 300);
+  pointer('pointermove', stage, 60, 300);
+  expect(moves).toEqual(['right']);
+  for (let x = 90; x <= 330; x += 30) { pointer('pointermove', stage, x, 300); vi.advanceTimersByTime(200); }
+  expect(moves).toEqual(['right']);
+  vi.advanceTimersByTime(200 + 3 * 150); // the rest of the 400 ms, then three steps
+  expect(moves).toEqual(['right', 'right', 'right', 'right']);
+  pointer('pointermove', stage, 400, 260); // moving while walking changes nothing
+  pointer('pointerup', stage, 400, 260);
+  vi.advanceTimersByTime(1000);
+  expect(moves.length).toBe(4);
 });

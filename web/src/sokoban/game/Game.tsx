@@ -8,6 +8,7 @@ import { GeneratingDialog } from '../GeneratingDialog';
 import { t, tr } from '../i18n';
 import { Badge, Pips, Stars, TipMark } from '../Stars';
 import { endless } from '../state/endless';
+import { controlsTutorial, dpadShown, touchScreen } from '../state/prefs';
 import { save } from '../state/save';
 import type { LevelDef } from '../state/types';
 import { bindInput } from './input';
@@ -101,7 +102,18 @@ export function Game(props: { level: GameLevel }) {
   const last = level.mode === 'campaign' && level.index >= level.list.length - 1;
   const nextLabel = t(level.mode === 'endless' ? 'newLevel' : 'nextLevel');
 
+  // On a touch screen Restart takes two taps (a stray tap on it should not throw away the moves made)
+  const [restartArmed, setRestartArmed] = createSignal(false);
+  let restartTimer: ReturnType<typeof setTimeout> | undefined;
+  const disarmRestart = () => { clearTimeout(restartTimer); setRestartArmed(false); };
+  function restartTapped() {
+    if (!touchScreen() || session.moves() === 0 || restartArmed()) { start(); return; }
+    setRestartArmed(true);
+    restartTimer = setTimeout(disarmRestart, 3000);
+  }
+
   function start() {
+    disarmRestart();
     clearTimeout(winTimer);
     setWin(null);
     cancelTip();
@@ -111,7 +123,7 @@ export function Game(props: { level: GameLevel }) {
     session.restart();
     detector.init(session.L, def.rows);
     renderer!.load(session.L, session.state());
-    const fresh = ['basic', ...session.L.mech].filter((f) => !save.seen(f));
+    const fresh = ['basic', controlsTutorial(), ...session.L.mech].filter((f) => !save.seen(f));
     if (fresh.length) setTutorial({ features: fresh });
   }
 
@@ -133,6 +145,7 @@ export function Game(props: { level: GameLevel }) {
     const parentStuck = detector.isStuck();
     const ev = session.move(dir);
     if (!ev) return;
+    disarmRestart();
     renderer!.show(session.state(), ev);
     followTip(ev);
     if (session.won()) won();
@@ -175,6 +188,7 @@ export function Game(props: { level: GameLevel }) {
     onCleanup(() => {
       unbind();
       clearTimeout(winTimer);
+      clearTimeout(restartTimer);
       detector.destroy();
       tips.destroy();
       renderer!.destroy();
@@ -229,7 +243,11 @@ export function Game(props: { level: GameLevel }) {
 
       <div class="controls">
         <button type="button" classList={{ alert: stuck() }} disabled={!session.canUndo()} onClick={undo}><Icon name="undo-2" /> <span>{t('undo')}</span></button>
-        <button type="button" onClick={start}><Icon name="rotate-ccw" /> <span>{t('restart')}</span></button>
+        <button type="button" class="restart" classList={{ armed: restartArmed() }} onClick={restartTapped}>
+          <Icon name="rotate-ccw" />{' '}
+          {/* both labels take up space, so the button keeps its width and its neighbours stay put */}
+          <span class="stack"><span aria-hidden={restartArmed()}>{t('restart')}</span><span aria-hidden={!restartArmed()}>{t('restartConfirm')}</span></span>
+        </button>
         <Show when={tipLimit(def.par, def.tier) > 0}>
         <button type="button" class="tip-btn" classList={{ busy: tipBusy() }} disabled={tipsLeft() <= 0 || session.won() || stuck() || tipBusy() || !!tip()}
           title={tipTitle()} aria-label={`${t('tip')}: ${tipTitle()}`}
@@ -237,7 +255,7 @@ export function Game(props: { level: GameLevel }) {
           <Icon name="lightbulb" /><span class="lbl"> <span>{t('tip')}</span></span> <span class="tip-count" aria-hidden="true">{tipsLeft()}</span>
         </button>
         </Show>
-        <button type="button" aria-label={t('howTo')} onClick={() => setTutorial({ features: ['basic', ...session.L.mech], review: true })}>
+        <button type="button" aria-label={t('howTo')} onClick={() => setTutorial({ features: ['basic', controlsTutorial(), ...session.L.mech], review: true })}>
           <Icon name="help" /><span class="lbl"> <span>{t('help')}</span></span>
         </button>
         <button type="button" disabled={!save.isDone(def) || last} onClick={next}>
@@ -245,7 +263,7 @@ export function Game(props: { level: GameLevel }) {
         </button>
       </div>
 
-      <div class="dpad" ref={dpad} aria-label={t('touch')}>
+      <div class="dpad" classList={{ on: dpadShown() }} ref={dpad} aria-label={t('touch')}>
         {(['up', 'left', 'down', 'right'] as const).map((d) => (
           <button type="button" data-dir={d} aria-label={t('dir.' + d)}><Icon name={`chevron-${d}`} /></button>
         ))}

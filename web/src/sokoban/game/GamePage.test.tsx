@@ -21,7 +21,7 @@ beforeEach(() => {
     campaign: [level('a', 3), level('b')],
     lab: { sets: [{ key: 'k', title: 'T', columns: [], levels: [{ ...level('c1'), name: 'First lab level' }] }] },
   }))));
-  save.markSeen(['basic']);
+  save.markSeen(['basic', 'keys']);
 });
 
 const open = (path: string) => { window.history.replaceState(null, '', path); return render(() => <App />); };
@@ -85,4 +85,39 @@ test('easy and medium levels have no tips', async () => {
   open('/sokoban/level/2');
   await vi.waitFor(() => expect(moves()).toBe('0'));
   expect(document.querySelector('.tip-btn')).toBeNull();
+});
+
+const touchScreen = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)' }));
+
+test('the controls of the device are explained once, on the first level played on it', async () => {
+  touchScreen();
+  open('/sokoban/level/1');
+  await screen.findByText('Swipe anywhere on the screen to take one step.');
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Controls');
+  const toggle = screen.getByRole('switch', { name: 'Show arrow buttons' }) as HTMLInputElement;
+  expect([toggle.checked, document.querySelector('.dpad')!.classList.contains('on')]).toEqual([false, false]);
+  fireEvent.click(toggle);
+  expect(document.querySelector('.dpad')!.classList.contains('on')).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: "Let's go" }));
+  expect([save.seen('touch'), save.seen('keys')]).toEqual([true, true]);
+  fireEvent.click(screen.getByRole('button', { name: 'How to play' })); // Help shows them again, with the switch
+  await screen.findByRole('switch', { name: 'Show arrow buttons' });
+});
+
+test('on a touch screen Restart takes a second tap once there are moves to lose', async () => {
+  touchScreen();
+  save.markSeen(['touch']);
+  open('/sokoban/level/1');
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  const restart = document.querySelector<HTMLButtonElement>('button.restart')!;
+  fireEvent.keyDown(window, { key: 'ArrowRight' });
+  fireEvent.click(restart);
+  expect([moves(), restart.classList.contains('armed')]).toEqual(['1', true]);
+  fireEvent.click(restart);
+  expect([moves(), restart.classList.contains('armed')]).toEqual(['0', false]);
+  fireEvent.keyDown(window, { key: 'ArrowRight' });
+  fireEvent.click(restart);
+  fireEvent.keyDown(window, { key: 'ArrowRight' }); // a move in between starts over
+  fireEvent.click(restart);
+  expect(moves()).toBe('2');
 });

@@ -44,36 +44,63 @@ export function bindInput(board: HTMLElement, dpad: HTMLElement, h: InputHandler
 
   // Touch / pen / mouse anywhere on the game screen (not on buttons, the header or a dialog):
   //  - swipe: exactly one step per swipe, as soon as the finger has travelled far enough;
-  //    the finger has to lift before the next step, so a long swipe never walks too far
+  //    the finger has to lift before the next swipe, so a long swipe never walks too far
+  //  - swipe and hold: once the finger rests for a moment after the step, keep walking that way until it lifts
   //  - tap on the board: one step toward the tapped side of the player
   const SWIPE = 28; // px of travel that make a swipe
-  let touch: { id: number; x: number; y: number; done: boolean } | null = null;
+  const STILL = 12; // px a resting finger may wander
+  const HOLD = 400, REPEAT = 150; // ms of rest before walking on, ms per step while walking
+  type Touch = { id: number; x: number; y: number; dir?: Dir; restX: number; restY: number; walking: boolean };
+  let touch: Touch | null = null;
+  let restTimer: ReturnType<typeof setTimeout> | undefined, walkTimer: ReturnType<typeof setInterval> | undefined;
+  const stopWalk = () => { clearTimeout(restTimer); clearInterval(walkTimer); };
+  const release = () => { stopWalk(); touch = null; };
+  const waitForRest = (t: Touch) => {
+    clearTimeout(restTimer);
+    restTimer = setTimeout(() => {
+      t.walking = true;
+      walkTimer = setInterval(() => {
+        if (touch !== t || h.front() !== 'board') { stopWalk(); return; }
+        h.move(t.dir!);
+      }, REPEAT);
+    }, HOLD);
+  };
   const ignored = (target: EventTarget | null) =>
     target instanceof Element && !!target.closest('button, a, input, select, textarea, label, header, .overlay, [role="menu"], [role="dialog"]');
   on(window, 'pointerdown', (e: PointerEvent) => {
     if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    if (h.front() !== 'board' || ignored(e.target)) { touch = null; return; }
-    touch = { id: e.pointerId, x: e.clientX, y: e.clientY, done: false };
+    release();
+    if (h.front() !== 'board' || ignored(e.target)) return;
+    touch = { id: e.pointerId, x: e.clientX, y: e.clientY, restX: 0, restY: 0, walking: false };
   });
   on(window, 'pointermove', (e: PointerEvent) => {
-    if (!touch || touch.done || e.pointerId !== touch.id) return;
-    const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE) return;
-    touch.done = true;
-    if (h.front() === 'board') h.move(dirOf(dx, dy));
+    const t = touch;
+    if (!t || e.pointerId !== t.id) return;
+    if (t.dir) { // stepped already: walk on once the finger rests (a finger still moving is not resting)
+      if (t.walking || Math.hypot(e.clientX - t.restX, e.clientY - t.restY) <= STILL) return;
+      t.restX = e.clientX; t.restY = e.clientY;
+      waitForRest(t);
+      return;
+    }
+    const dx = e.clientX - t.x, dy = e.clientY - t.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE || h.front() !== 'board') return;
+    t.dir = dirOf(dx, dy);
+    t.restX = e.clientX; t.restY = e.clientY;
+    h.move(t.dir);
+    waitForRest(t);
   });
   on(window, 'pointerup', (e: PointerEvent) => {
     const t = touch;
     if (!t || e.pointerId !== t.id) return;
-    touch = null;
-    if (t.done || e.target !== board || h.front() !== 'board') return;
+    release();
+    if (t.dir || e.target !== board || h.front() !== 'board') return;
     if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 12) return;
     const p = h.player();
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (Math.hypot(dx, dy) < p.tile * 0.4) return; // tapped the player itself
     h.move(dirOf(dx, dy));
   });
-  on(window, 'pointercancel', (e: PointerEvent) => { if (touch?.id === e.pointerId) touch = null; });
+  on(window, 'pointercancel', (e: PointerEvent) => { if (touch?.id === e.pointerId) release(); });
   // Without this the browser still sees a fast swipe as a fling, and a tap right after it (say on Undo)
   // only stops that fling and never clicks.
   on(window, 'touchmove', (e: TouchEvent) => { if (touch && e.cancelable) e.preventDefault(); }, { passive: false });
@@ -92,7 +119,7 @@ export function bindInput(board: HTMLElement, dpad: HTMLElement, h: InputHandler
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) on(b, type, stopHold);
     on(b, 'contextmenu', (e: Event) => e.preventDefault());
   }
-  on(window, 'blur', stopHold);
+  on(window, 'blur', () => { stopHold(); release(); });
 
-  return () => { stopHold(); for (const f of off) f(); };
+  return () => { stopHold(); release(); for (const f of off) f(); };
 }

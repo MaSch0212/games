@@ -13,7 +13,7 @@ test('rating in the win dialog sends one vote and shows it on the replay; Enter 
     if (url === '/api/ratings') { posted.push(JSON.parse(String(init!.body))); return new Response(null, { status: 204 }); }
     return new Response(JSON.stringify({ version: 'v', campaign: [level(ID), level('b')], lab: { sets: [] } }));
   }));
-  save.markSeen(['basic']);
+  save.markSeen(['basic', 'keys']);
   window.history.replaceState(null, '', '/sokoban/level/1');
   render(() => <App />);
   const solve = async () => {
