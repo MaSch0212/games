@@ -1,6 +1,6 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
 import { K, pressedPlates, doorOpen, keysHeld, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawExit, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
+import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawExit, drawBelt, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -15,7 +15,7 @@ export const reducedMotion = REDUCED;
 export function createRenderer(canvas, stage) {
   const ctx = canvas.getContext('2d');
   let L = null, S = null, tile = 32, inside = new Set(), won = false, stuck = false;
-  let anim = null;  // { t0, dur, total, pFrom, pWalk, pEnd, tele, box }
+  let anim = null;  // { t0, dur, total, path, pEnd, tele, box }
   let pop = null;   // { t0, k }
   let introT0 = 0, particles = [], raf = 0;
   let tip = null;   // from findTip (core/hint.js), drawn until cleared
@@ -42,12 +42,17 @@ function computeInside() {
 
 function startAnim(ev) {
   if (!MOVE_MS) { anim = null; return; }
-  const dist = Math.max(
-    Math.abs((ev.walkEnd % L.w) - (ev.from % L.w)) + Math.abs(((ev.walkEnd / L.w) | 0) - ((ev.from / L.w) | 0)),
-    ev.box ? Math.abs((ev.box.to % L.w) - (ev.box.from % L.w)) + Math.abs(((ev.box.to / L.w) | 0) - ((ev.box.from / L.w) | 0)) : 0,
-  );
+  const dist = Math.max(ev.path.length - 1, ev.box ? ev.box.path.length - 1 : 0);
   const dur = MOVE_MS * Math.min(3, 1 + (dist - 1) * 0.5);
-  anim = { t0: now(), dur, total: dur + (ev.teleport ? 160 : 0), pFrom: ev.from, pWalk: ev.walkEnd, pEnd: ev.to, tele: ev.teleport, box: ev.box };
+  anim = { t0: now(), dur, total: dur + (ev.teleport ? 160 : 0), path: ev.path, pEnd: ev.to, tele: ev.teleport, box: ev.box };
+}
+
+// The point at fraction sp (0-1) of the way along a path of cells (belts can turn a move round a corner): [x, y] of the
+// cell's top left corner.
+function along(path, sp) {
+  if (path.length < 2) return [cellX(path[0]), cellY(path[0])];
+  const f = sp * (path.length - 1), i = Math.min(path.length - 2, Math.floor(f)), r = f - i;
+  return [lerp(cellX(path[i]), cellX(path[i + 1]), r), lerp(cellY(path[i]), cellY(path[i + 1]), r)];
 }
 
 function spawnConfetti(stars) {
@@ -129,6 +134,7 @@ function draw() {
       else if (kind === K.DOOR) drawDoor(px, py, t, L.aux[k], doorOpen(L, pr, k), L.dmode[k], L.plates[L.aux[k]].length);
       else if (kind === K.TELE) drawTele(px, py, t, L.aux[k]);
       else if (kind === K.FENCE) drawFence(px, py, t);
+      else if (kind === K.BELT) drawBelt(px, py, t, L.aux[k]);
       else if (kind === K.KEY) { if (!S.it.includes(k)) drawKey(px, py, t); }
       else if (kind === K.LOCK) drawLock(px, py, t, S.it.includes(k));
       if (L.paint[k]) drawPaint(px, py, t, L.paint[k]);
@@ -161,8 +167,7 @@ function draw() {
     const k = S.bp[i], col = S.bc[i];
     let x = cellX(k), y = cellY(k), scale = 1, shown = col;
     if (mv && !mv.consumed && k === mv.to && col === mv.color) {
-      x = lerp(cellX(mv.from), x, sp);
-      y = lerp(cellY(mv.from), y, sp);
+      [x, y] = along(mv.path, sp);
       if (sp < 0.8) shown = mv.was; // painted when it arrives on the paint tile
     }
     if (pop && pop.k === k) scale = 1 + 0.25 * Math.sin(Math.PI * clamp01((tNow - pop.t0) / 300));
@@ -170,16 +175,16 @@ function draw() {
   }
   if (mv && mv.consumed) { // box falling into a hole
     const fall = clamp01((sp - 0.5) / 0.5);
-    drawBox(lerp(cellX(mv.from), cellX(mv.to), sp), lerp(cellY(mv.from), cellY(mv.to), sp), t, mv.color, false, 1 - fall * 0.9, 1 - fall);
+    const [bx, by] = along(mv.path, sp);
+    drawBox(bx, by, t, mv.color, false, 1 - fall * 0.9, 1 - fall);
   }
 
   let px = cellX(S.p) + t / 2, py = cellY(S.p) + t / 2, pScale = 1;
   if (anim) {
     const walkDone = clamp01((tNow - anim.t0) / anim.dur);
     if (tNow - anim.t0 < anim.dur || !anim.tele) {
-      const wx = cellX(anim.pWalk) + t / 2, wy = cellY(anim.pWalk) + t / 2;
-      px = lerp(cellX(anim.pFrom) + t / 2, wx, sp);
-      py = lerp(cellY(anim.pFrom) + t / 2, wy, sp);
+      const [ax, ay] = along(anim.path, sp);
+      px = ax + t / 2; py = ay + t / 2;
       if (anim.tele) pScale = 1 - 0.7 * walkDone * walkDone;
     } else {
       pScale = ease(clamp01((tNow - anim.t0 - anim.dur) / 160)); // pop in at the other teleporter

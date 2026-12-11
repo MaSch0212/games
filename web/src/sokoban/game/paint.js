@@ -256,6 +256,24 @@ export function drawExit(px, py, t, open) {
   ctx.restore();
 }
 
+// A conveyor belt moving in direction dir (engine direction index): a dark band with chevrons.
+export function drawBelt(px, py, t, dir) {
+  ctx.save();
+  ctx.translate(px + t / 2, py + t / 2);
+  ctx.rotate([-Math.PI / 2, Math.PI / 2, Math.PI, 0][dir]);
+  ctx.fillStyle = '#1a1e2a';
+  ctx.fillRect(-t / 2, -t * 0.38, t, t * 0.76);
+  ctx.fillStyle = '#3b4258';
+  ctx.fillRect(-t / 2, -t * 0.38, t, t * 0.06); ctx.fillRect(-t / 2, t * 0.32, t, t * 0.06);
+  ctx.strokeStyle = '#e6b84a';
+  ctx.lineWidth = Math.max(2, t * 0.08);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (const ox of [-t * 0.2, t * 0.12]) { ctx.moveTo(ox - t * 0.08, -t * 0.18); ctx.lineTo(ox + t * 0.08, 0); ctx.lineTo(ox - t * 0.08, t * 0.18); }
+  ctx.stroke();
+  ctx.restore();
+}
+
 // A laser emitter (on a wall cell) firing in direction dir (engine direction index).
 export function drawEmitter(px, py, t, dir) {
   ctx.save();
@@ -420,6 +438,16 @@ export const FEATURES = {
     draw: (t) => {
       floorGrid(5, 1, t);
       drawTarget(t, 0, t, 0); drawBox(t, 0, t, 0, true); drawPlayer(t * 2.5, t / 2, t); drawExit(t * 4, 0, t, true);
+    },
+  },
+  belt: {
+    title: 'f.belt.title',
+    text: 'f.belt.text',
+    cols: 5, rows: 2,
+    draw: (t) => {
+      floorGrid(5, 2, t);
+      drawBelt(t * 2, 0, t, 3); drawBelt(t * 3, 0, t, 1); drawBelt(t * 3, t, t, 3); drawTarget(t * 4, t, t, 0);
+      drawBox(t, 0, t, 0, false); drawPlayer(t * 0.5, t / 2, t);
     },
   },
   key: {

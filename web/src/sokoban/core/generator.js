@@ -72,7 +72,7 @@ export function carveRoom(rng, w, h, { fill = 0.6 } = {}) {
 const DOORS = 'XYZIJKEFG'; // every kind of door stops a laser beam
 
 // ----- 2. tiles, boxes, player -----
-// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser', 'paint', 'key', 'exit'], fill }
+// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser', 'paint', 'key', 'exit', 'belt'], fill }
 // Returns the rows of a level without targets, or null.
 export function layout(rng, cfg) {
   const g = carveRoom(rng, cfg.w, cfg.h, { fill: cfg.fill ?? 0.6 });
@@ -215,6 +215,18 @@ export function layout(rng, cfg) {
         if (!x) return null;
         g[y][x] = 'k';
       }
+    } else if (m === 'belt') {
+      // conveyor strips of two to four cells, now and then turning once; parseLevel rejects strips that loop
+      for (let strips = randInt(rng, 1, 2); strips > 0; strips--) {
+        const s = free();
+        if (!s.length) return null;
+        let [x, y] = s[0], d = randInt(rng, 0, 3), turned = false;
+        for (let i = 0, len = randInt(rng, 2, 4); i < len && at(x, y) === ' '; i++) {
+          if (i > 0 && !turned && rng() < 0.3) { d = d < 2 ? 2 + randInt(rng, 0, 1) : randInt(rng, 0, 1); turned = true; }
+          g[y][x] = 'nswe'[d];
+          x += NEIGH[d][0]; y += NEIGH[d][1];
+        }
+      }
     } else if (m === 'exit') {
       // placed later, once the goals are known (endless-gen exitRows): where the plan without it shuts the player away
     } else if (m === 'tele') {
@@ -273,12 +285,13 @@ function boxDistances(L, from) {
     for (let di = 0; di < 4; di++) {
       const p = nb[x * 4 + (di ^ 1)];
       if (p < 0 || kind[p] === 1 || (kind[p] === 4 && aux[p] !== di) || (kind[x] === 4 && aux[x] !== di) || L.sticky[x]) continue;
-      for (let cur = x; ;) {
-        const c = nb[cur * 4 + di];
-        if (c < 0 || kind[c] === 1 || kind[c] === 8 || (kind[c] === 4 && aux[c] !== di)) break;
+      for (let cur = x, dir = di, steps = 0; steps <= n; steps++) {
+        const c = nb[cur * 4 + dir];
+        if (c < 0 || kind[c] === 1 || kind[c] === 8 || (kind[c] === 4 && aux[c] !== dir)) break;
         if (d[c] === 0xffff) { d[c] = d[x] + 1; queue.push(c); }
         cur = c;
-        if (kind[c] !== 3) break;
+        if (kind[c] === 11) dir = aux[c]; // a belt carries the box on
+        else if (kind[c] !== 3) break;
       }
     }
   }

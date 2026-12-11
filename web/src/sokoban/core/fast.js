@@ -17,13 +17,14 @@
 //     or when a frozen box blocks a target of another colour
 // Keys and locks: picking up a key or opening a lock is an "item step", an edge of its own between two nodes (no push).
 // It costs the walk to it plus one move in move-optimal search and nothing in push-optimal search.
+// Conveyor belts carry like ice that sets its own direction (ride(), and the box loop in tryPush).
 // Exits: with every box home the player must still walk to an exit. A node whose boxes are all home ("won" in the node
 // store) is expanded like any other, and its walk to the nearest exit becomes a goal entry in the queue.
 import { K } from './engine.js';
 
 const INF = 0xffff;
 const OPP = [1, 0, 3, 2]; // direction indices follow engine.DIR_LIST: up, down, left, right
-const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE, KEY, LOCK } = K; // plain numbers: hot loops should not look them up on K
+const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE, KEY, LOCK, BELT } = K; // plain numbers: hot loops should not look them up on K
 const cache = new WeakMap();
 
 // Static tables for one level.
@@ -40,7 +41,7 @@ export function compile(L) {
     if (x < w - 1) nb[i * 4 + 3] = i + 1;
   }
   const holes = [], items = [];
-  const has = { ice: false, arrow: false, door: false, tele: false, fence: false, item: false };
+  const has = { ice: false, arrow: false, door: false, tele: false, fence: false, item: false, belt: false };
   for (let i = 0; i < n; i++) {
     if (kind[i] === K.HOLE) holes.push(i);
     else if (kind[i] === K.ICE) has.ice = true;
@@ -48,6 +49,7 @@ export function compile(L) {
     else if (kind[i] === K.DOOR) has.door = true;
     else if (kind[i] === K.TELE) has.tele = true;
     else if (kind[i] === K.FENCE) has.fence = true;
+    else if (kind[i] === K.BELT) has.belt = true;
     else if (kind[i] === K.KEY || kind[i] === K.LOCK) { has.item = true; items.push(i); }
   }
   // Single-box pushes that could ever be possible: all doors open, every hole filled or not, a sliding box may stop early.
@@ -61,12 +63,13 @@ export function compile(L) {
       if (p < 0 || kind[p] === K.WALL) continue;
       if (kind[p] === K.ARROW && aux[p] !== di) continue;
       if (kind[x] === K.ARROW && aux[x] !== di) continue;
-      for (let cur = x; ;) {
-        const c = nb[cur * 4 + di];
-        if (c < 0 || kind[c] === K.WALL || kind[c] === K.FENCE || (kind[c] === K.ARROW && aux[c] !== di)) break;
+      for (let cur = x, d = di, steps = 0; steps <= n; steps++) { // belts cannot loop (parseLevel), steps is only a guard
+        const c = nb[cur * 4 + d];
+        if (c < 0 || kind[c] === K.WALL || kind[c] === K.FENCE || (kind[c] === K.ARROW && aux[c] !== d)) break;
         rev[c].push(x);
         cur = c;
-        if (kind[c] !== K.ICE) break;
+        if (kind[c] === K.BELT) d = aux[c];
+        else if (kind[c] !== K.ICE) break;
       }
     }
   }
@@ -126,7 +129,7 @@ export function compile(L) {
     reachAny: Uint8Array.from({ length: n }, (_, i) => reach[0][i] | reach[1][i] | reach[2][i] | reach[3][i]),
     laser: L.beams.length > 0, beamCell: L.beamCell, beamStart: Int32Array.from(beamStart), beamCells: Int32Array.from(beamCells),
     coverStart, coverList: Int32Array.from(coverList),
-    symmetric: !has.ice && !has.arrow && !has.door && !has.tele && !has.item, // walking is reversible: positions with the same reachable area are equal
+    symmetric: !has.ice && !has.arrow && !has.door && !has.tele && !has.item && !has.belt, // walking is reversible: positions with the same reachable area are equal
     tcount: [0, 1, 2, 3].map((col) => L.targets.filter((t) => t.col === col).length),
   };
   cache.set(L, C);
@@ -146,6 +149,7 @@ export class Search {
     this.root = 0; this.startDead = false;
     this.laser = C.laser;
     this.fence = C.has.fence;
+    this.belt = C.has.belt;
     this.canon = !exact && C.symmetric;
     const n = C.n;
     // box slots: grouped by colour, sorted by cell inside a group, INF = swallowed by a hole. With paint tiles a box can
@@ -287,16 +291,22 @@ export class Search {
     const laser = this.laser;
     if (laser && this.lit(n)) return -1;
     let pos = n;
-    if (kind[n] === ICE) {
-      for (;;) {
-        const c = nb[pos * 4 + di];
-        if (c < 0 || !this.enter(c, di, false, q) || occ[c] || (laser && this.lit(c))) break;
-        pos = c;
-        if (kind[c] !== ICE) break;
-      }
-    }
+    if (kind[n] === ICE || kind[n] === BELT) pos = this.ride(n, di, q);
     if (kind[pos] === TELE) { const t = twin[pos]; if (t >= 0 && !occ[t] && !(laser && this.lit(t))) pos = t; }
     return pos;
+  }
+
+  // The player slides on ice and rides belts from cell pos, moving in direction d: returns where they stop.
+  ride(pos, d, q) {
+    const { kind, aux } = this.L, nb = this.C.nb, occ = this.occ, laser = this.laser;
+    for (;;) {
+      const k = kind[pos];
+      if (k === BELT) d = aux[pos];
+      else if (k !== ICE) return pos;
+      const c = nb[pos * 4 + d];
+      if (c < 0 || !this.enter(c, d, false, q) || occ[c] || (laser && this.lit(c))) return pos;
+      pos = c;
+    }
   }
 
   // Floods the player's walk from p; fills dist/prev/prevDir and the list of available pushes. Returns the number of pushes.
@@ -402,12 +412,23 @@ export class Search {
     const { kind, twin } = this.L, { nb } = this.C, { occ, fill, tmp, B0 } = this;
     if (this.C.sticky !== null && this.C.sticky[n] === 1) return -1; // stuck on a sticky target
     let cur = n, consumed = false;
-    for (;;) {
-      const c = nb[cur * 4 + di];
-      if (c < 0 || !this.enter(c, di, true, q) || occ[c]) break;
-      cur = c;
-      if (kind[c] === HOLE && !fill[c]) { consumed = true; break; }
-      if (kind[c] !== ICE) break;
+    if (this.belt) { // the same loop, with belts turning the box
+      for (let d = di; ;) {
+        const c = nb[cur * 4 + d];
+        if (c < 0 || !this.enter(c, d, true, q) || occ[c]) break;
+        cur = c;
+        const k = kind[c];
+        if (k === HOLE && !fill[c]) { consumed = true; break; }
+        if (k !== ICE) { if (k !== BELT) break; d = this.L.aux[c]; }
+      }
+    } else {
+      for (;;) {
+        const c = nb[cur * 4 + di];
+        if (c < 0 || !this.enter(c, di, true, q) || occ[c]) break;
+        cur = c;
+        if (kind[c] === HOLE && !fill[c]) { consumed = true; break; }
+        if (kind[c] !== ICE) break;
+      }
     }
     if (cur === n) return -1;
     const slot = this.slotAt[n], col = this.scol[slot];
@@ -422,14 +443,7 @@ export class Search {
       return -1;
     }
     let pos = n;
-    if (kind[n] === ICE) {
-      for (;;) {
-        const c = nb[pos * 4 + di];
-        if (c < 0 || !this.enter(c, di, false, q) || occ[c] || (laser && this.lit(c))) break;
-        pos = c;
-        if (kind[c] !== ICE) break;
-      }
-    }
+    if (kind[n] === ICE || kind[n] === BELT) pos = this.ride(n, di, q);
     if (kind[pos] === TELE) { const t = twin[pos]; if (t >= 0 && !occ[t] && !(laser && this.lit(t))) pos = t; }
     const item = this.items && (kind[pos] === KEY || kind[pos] === LOCK) && this.gone[pos] === 0 ? this.C.itemIndex[pos] : -1;
     // child record

@@ -44,6 +44,7 @@ function randomLevel() {
   if (rnd() < 0.3) for (let i = ri(1, 2); i > 0; i--) put('pqr'[ri(0, colours || 1)]); // paint tiles
   if (rnd() < 0.3) { for (let i = ri(1, 2); i > 0; i--) put('k'); for (let i = ri(1, 2); i > 0; i--) put('H'); } // keys and locks
   if (rnd() < 0.3) for (let i = ri(1, 2); i > 0; i--) put('%'); // exits
+  if (rnd() < 0.3) for (let i = ri(1, 4); i > 0; i--) put('nswe'[ri(0, 3)]); // conveyor belts
   if (rnd() < 0.3) for (let i = ri(1, 4); i > 0; i--) put('=');
   if (rnd() < 0.3) for (let i = ri(1, 2); i > 0; i--) emitter();
   put(rnd() < 0.1 ? '+' : '@');
@@ -60,7 +61,7 @@ const countPushes = (L, start, path) => { let S = start, n = 0; for (const di of
 let checked = 0, solvable = 0, bad = 0;
 function check(name, rows, start) {
   const L = parseLevel(rows);
-  if (L.start.p < 0 || !L.targets.length || L.errors.some((e) => e.includes('laser'))) return;
+  if (L.start.p < 0 || !L.targets.length || L.errors.some((e) => e.includes('laser') || e.includes('loop'))) return;
   const S = start ?? L.start;
   const ref = refSearch(L, S, { maxStates: 400000 });
   if (!ref.solvable && !ref.exhausted) return; // too big for the reference
@@ -91,7 +92,7 @@ function check(name, rows, start) {
 let areas = 0;
 function checkAreas(name, rows) {
   const L = parseLevel(rows);
-  if (L.start.p < 0 || L.errors.some((e) => e.includes('laser'))) return;
+  if (L.start.p < 0 || L.errors.some((e) => e.includes('laser') || e.includes('loop'))) return;
   const S = new Search(L, L.start, { noGoal: true });
   if (!S.canon) return;
   S.explore({ maxStates: 2000 });
