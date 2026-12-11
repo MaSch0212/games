@@ -1,7 +1,11 @@
 # Notes for coding agents
 
-Browser games as one SolidJS app (`web/`), built with Vite; `README.md` explains the layout. Run `pnpm check` before
-you call a change done.
+Browser games as one SolidJS app (`web/`), built with Vite; `README.md` explains the layout.
+
+Before you call a change done, run the checks it needs, not the whole `pnpm check` (it takes long): `pnpm typecheck`
+for TypeScript, `pnpm exec vitest run <files or folder>` for the web tests near the change, `pnpm test:go` for the
+server, `pnpm test:solver` / `pnpm test:levels` for the Sokoban core and levels (see below), `pnpm test:release` for
+changesets. Run the full `pnpm check` only when asked or before a release.
 
 A change that players or whoever runs the server will notice also gets a changeset, in the same commit:
 `pnpm changeset add <major|minor|patch> "<what changed, for them>"` (see `.changeset/README.md`). Do not edit the
