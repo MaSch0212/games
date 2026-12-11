@@ -60,6 +60,20 @@
     ]
   },
   {
+    "id": "537bd456-1038-4307-a9bb-a314dd76e64c",
+    "idea": "A box pushed across the ice slides all the way to the right, ready to go down over the splash to the red target; the other two boxes stay plain.",
+    "want": "Hard",
+    "rows": [
+      "#########",
+      "#  ~$.* #",
+      "#$ ~@####",
+      "#  #p####",
+      "# $  ####",
+      "#. #a####",
+      "#########"
+    ]
+  },
+  {
     "id": "be096272-8ad5-4080-b763-5f07c5755fd8",
     "idea": "The teleporter is the only way behind the door: jump in, put the box there on the plate, jump back and bring the other box through.",
     "want": "Hard",
@@ -117,6 +131,18 @@
       "#####.####",
       "#####a####",
       "##########"
+    ]
+  },
+  {
+    "id": "fb4af5df-176b-408f-a017-48d7cab527c6",
+    "idea": "The box on the plate opens the door in the corner, but it is also the one that has to turn red: take it over the splash and back onto the plate, go through the door, and push it on to the red target last.",
+    "want": "Hard",
+    "rows": [
+      "########",
+      "#X$  ..#",
+      "#  @#$$#",
+      "# p  xa#",
+      "########"
     ]
   },
   {
@@ -190,6 +216,20 @@
       "###   #$$#",
       "#####    #",
       "##########"
+    ]
+  },
+  {
+    "id": "b99f5a59-52f4-4e40-b58e-405e8690c7e1",
+    "idea": "Two boxes are painted at the splash in the middle and one stays plain. The first red box goes to the bottom target, where it also blocks the beam for the rest of the level.",
+    "want": "Expert",
+    "rows": [
+      "######",
+      "#a   #",
+      "# $  #",
+      "# #p$#",
+      "# $  #",
+      "# a +#",
+      "##U###"
     ]
   },
   {

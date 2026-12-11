@@ -13,6 +13,9 @@ rule out. Inverted doors, AND doors and box teleporters are cheap and the natura
 teleporters are the next cheap candidate; the search core's dead-box rules and push distances would have to learn
 that a box can jump.
 
+**Implemented (2026-12-11):** paint tiles, with the chapter Paint. With paint on the map the search core keeps all
+boxes in one group and stores their colours in the position record.
+
 The ideas are grouped by what they cost the level pipeline. The game state is `{p, bp, bc, fl}` (player, box
 positions, box colours, filled holes; see `games/sokoban/engine.js`), and the solver, the classifier, the generator and
 the stuck detection all pay for every bit that is added to it (`games/sokoban/fast.js`).
@@ -45,7 +48,7 @@ These leave the state key unchanged, so the solver's state space barely grows.
 
 ## Small new state
 
-- **Paint tiles**: a box pushed onto one takes that colour. It reuses `bc`, so the engine change is tiny, and it makes
+- **Paint tiles** (implemented, `p q r`, chapter Paint): a box pushed onto one takes that colour. It reuses `bc`, so the engine change is tiny, and it makes
   colour a resource you manage instead of a fixed label.
 - **Crumbling floor**: walkable once, then it becomes a hole (which a box can refill). It makes the player's own path
   the puzzle and combines well with holes.

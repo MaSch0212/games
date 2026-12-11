@@ -246,6 +246,11 @@ inverted one, so the order of crossing is the puzzle; a box that must leave the 
 box and you, next to the door) holding both plates of an every-plate door. Trap: an inverted door whose plate nothing
 ever needs to hold (it is plain floor then); an every-plate door with spare boxes lying next to its plates.
 
+**Paint** (`p q r`). Works: a splash in a bottleneck that every box through it has to cross, so one box must take
+the long way to stay plain; a box that must be painted and then brought back past where it came from; a coloured box
+repainted because there are more targets of a colour than boxes. Trap: a splash only the target's own colour ever
+crosses (it is floor then); a splash right in front of its target with nothing else in the level.
+
 Two-mechanic levels (finale): the mechanics must interlock (the box on plate y is also the stopper on the ice; the
 arrow is the only way in, the teleporter the only way back). Two separate mini-puzzles side by side is weak.
 

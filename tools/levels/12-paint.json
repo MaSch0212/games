@@ -1,0 +1,165 @@
+[
+ {
+  "id": "09e17193-ba9a-422e-b774-6197d16b59a9",
+  "idea": "A box pushed onto the red splash turns red: push the plain box over the splash and on to the red target.",
+  "want": "Easy",
+  "rows": [
+   "######",
+   "##   #",
+   "## # #",
+   "## $p#",
+   "#ap @#",
+   "######"
+  ]
+ },
+ {
+  "id": "c4a05596-9129-46bc-b7c2-6450f9aee0d2",
+  "idea": "Paint works on coloured boxes too: the blue box in the bottom row turns red on the red splash. The splash in the top row is blue already, so the other box stays blue.",
+  "want": "Easy",
+  "rows": [
+   "######",
+   "# Bqb#",
+   "#@Bpa#",
+   "######"
+  ]
+ },
+ {
+  "id": "a9a87a0c-7389-4ccf-adf2-306dc5265555",
+  "idea": "Two plain boxes, but one target is red: send one box over a splash, and keep the other away from the paint.",
+  "want": "Easy",
+  "rows": [
+   "######",
+   "##  a#",
+   "#  pp#",
+   "# $#@#",
+   "#. $ #",
+   "######"
+  ]
+ },
+ {
+  "id": "941f1b3d-618b-4c0e-8764-83c02386ec1f",
+  "idea": "Both targets are red, so each box needs a splash on its way.",
+  "want": "Medium",
+  "rows": [
+   "######",
+   "#a$p #",
+   "#   $#",
+   "###@p#",
+   "####a#",
+   "######"
+  ]
+ },
+ {
+  "id": "209e84dd-4f48-48ef-8258-59b25b260e88",
+  "idea": "Two red boxes, a red and a blue target: one box has to cross a blue splash, the other has to stay away from both.",
+  "want": "Medium",
+  "rows": [
+   "######",
+   "#  q##",
+   "# #q #",
+   "# AAb#",
+   "##a @#",
+   "######"
+  ]
+ },
+ {
+  "id": "7c2b2881-bdee-4933-a9dc-ad48dc37cd7f",
+  "idea": "Both boxes must be painted, and the splashes lie right beside the targets: push each box onto a splash, then on to its target.",
+  "want": "Medium",
+  "rows": [
+   "######",
+   "##@ ##",
+   "##$ a#",
+   "#ap$p#",
+   "###  #",
+   "######"
+  ]
+ },
+ {
+  "id": "a37f0f88-74f3-4677-91aa-8358d06f9aed",
+  "idea": "The blue target needs a purple box repainted at the splash next to you. The other purple box and the red box must not touch the blue splash at the bottom.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "# b   #",
+   "#@q#C #",
+   "# CA  #",
+   "##  #c#",
+   "## q a#",
+   "#######"
+  ]
+ },
+ {
+  "id": "0f7c7d52-a0c0-4e53-aee6-390d861cecab",
+  "idea": "The red target lies behind two splashes in the bottom row: the box for it goes along that row, while the plain box has to reach its target on the left without touching the paint.",
+  "want": "Hard",
+  "rows": [
+   "#######",
+   "#@  ###",
+   "#   ###",
+   "#  $  #",
+   "#$# # #",
+   "#. ppa#",
+   "#######"
+  ]
+ },
+ {
+  "id": "0046aa18-8036-47ac-a859-13244f4eddcb",
+  "idea": "Two boxes are painted at the splash in the top left and come down the left side to the red targets; the third box stays plain.",
+  "want": "Hard",
+  "rows": [
+   "######",
+   "#  ###",
+   "#p  @#",
+   "# #  #",
+   "#a$$ #",
+   "#a.$ #",
+   "######"
+  ]
+ },
+ {
+  "id": "45ae7d1a-2426-4f7c-ac01-275dfdf3877c",
+  "idea": "Three red targets, but only two red boxes: push the purple box down onto the splash below it, then all the way back up to the target in the corner.",
+  "want": "Hard",
+  "rows": [
+   "######",
+   "#a  ##",
+   "#CA ##",
+   "#p# b#",
+   "#@ Ba#",
+   "## Aa#",
+   "##p ##",
+   "######"
+  ]
+ },
+ {
+  "id": "ba5646e7-c9e4-46fb-96d0-b7636c1d6cb4",
+  "idea": "Two boxes need the splash on the left, one for the red target above it and one for the target below; the third box must stay plain.",
+  "want": "Hard",
+  "rows": [
+   "######",
+   "##   #",
+   "## # #",
+   "#a$  #",
+   "#p$#@#",
+   "#  . #",
+   "# $ p#",
+   "#a ###",
+   "######"
+  ]
+ },
+ {
+  "id": "4b402566-5940-49f8-8517-757282b5d270",
+  "idea": "Three red targets in a row, the splashes at its left end: every box for the row is painted on the way in, so fill it from the far end, and keep one box plain for the target below.",
+  "want": "Expert",
+  "rows": [
+   "########",
+   "#pp aaa#",
+   "# $ @$ #",
+   "# .#$ ##",
+   "# $   ##",
+   "#     ##",
+   "########"
+  ]
+ }
+]

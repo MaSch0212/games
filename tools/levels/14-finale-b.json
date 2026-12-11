@@ -57,6 +57,20 @@
   ]
  },
  {
+  "id": "751af68d-8e4b-426a-86c2-87636d7a62b8",
+  "idea": "Two boxes are painted at the splash beside you and pushed right to the red targets at the bottom; the teleporters are your only way between the two sides.",
+  "want": "Expert",
+  "rows": [
+   "########",
+   "#.  $ .#",
+   "#  $# 1#",
+   "## p@$ #",
+   "####$#a#",
+   "#  1  a#",
+   "########"
+  ]
+ },
+ {
   "id": "06afc4c6-ac45-4391-a6f2-8e3c80058af4",
   "idea": "Pass the two doors like a relay: a box holds each plate while the next one goes through, and on the ice the box on plate y is also the stopper that lets the next box halt above the lower door.",
   "want": "Expert",
@@ -130,6 +144,21 @@
   ]
  },
  {
+  "id": "f9e01ad9-ae05-4b02-a57b-7380a00cdc05",
+  "idea": "One box is painted in the bottom row on its way to the red target there, another at the splash on the left; the one-way arrows decide from which side you can reach them.",
+  "want": "Master",
+  "rows": [
+   "#########",
+   "####  #.#",
+   "##   .a$#",
+   "##^# #$@#",
+   "#  p <  #",
+   "# #  #$ #",
+   "# $  >pa#",
+   "#########"
+  ]
+ },
+ {
   "id": "bf6e8a37-c931-440d-a1e1-869dd693d078",
   "idea": "The door only stays open while a box sits on a plate: sacrifice the spare A to the hole, hand the plate over to the B box on the far side, then fetch the box from the first plate.",
   "want": "Expert",
@@ -169,6 +198,21 @@
    "# x  $##",
    "#@#   ##",
    "#### .##",
+   "########"
+  ]
+ },
+ {
+  "id": "1b50884c-3f8e-4b4b-ae76-ab4c6b77fe20",
+  "idea": "Only one box turns red, at the splash in the middle, and it has to pass the plain targets in the bottom row to reach the red one at the far left; the fences let you through where boxes cannot go.",
+  "want": "Master",
+  "rows": [
+   "########",
+   "#     ##",
+   "# =#p$ #",
+   "##$p  .#",
+   "#a. *#$#",
+   "#=    @#",
+   "#  #####",
    "########"
   ]
  },
