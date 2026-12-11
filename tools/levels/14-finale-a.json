@@ -44,6 +44,22 @@
     ]
   },
   {
+    "id": "0b9b1093-423b-4b20-9134-9c231a2c4870",
+    "idea": "The target at the bottom right lies behind two locks: pick up both keys, open the locks, and push a box down through both; the teleporters take you between the two halves.",
+    "want": "Hard",
+    "rows": [
+      "########",
+      "##   . #",
+      "#.  #@1#",
+      "#$# k$ #",
+      "#1  #* #",
+      "##  k$H#",
+      "######H#",
+      "######.#",
+      "########"
+    ]
+  },
+  {
     "id": "bc73f0e7-4612-42ec-9926-be5c8194ed2f",
     "idea": "Fences at both ends of the room let you through but not the boxes: you take the short way, the boxes go round by the ice.",
     "want": "Hard",
@@ -146,6 +162,21 @@
     ]
   },
   {
+    "id": "69648a10-3c91-4366-bb2c-ea7e2bd9dc93",
+    "idea": "Fetch the key on the left early: the lock in the middle is your short way to the right half, and the door at the top only opens while a box holds the plate at the bottom.",
+    "want": "Hard",
+    "rows": [
+      "#######",
+      "#.$ X##",
+      "#k #  #",
+      "#  H $#",
+      "#$  # #",
+      "# #  .#",
+      "#+*x H#",
+      "#######"
+    ]
+  },
+  {
     "id": "a132814b-a533-4032-a308-fa5f0f9092ce",
     "idea": "The inverted door is your way between the rooms, so a box parked on the plate shuts it: while the plate is held, the teleporter is the way round.",
     "want": "Hard",
@@ -215,6 +246,21 @@
       "#.EO $ $x#",
       "###   #$$#",
       "#####    #",
+      "##########"
+    ]
+  },
+  {
+    "id": "145454fd-80a5-49dd-bee7-3cd2eddacf6a",
+    "idea": "Block the laser with a box right in front of it, then fetch the key above it: it opens the lock at the bottom, the way to the last targets.",
+    "want": "Expert",
+    "rows": [
+      "##########",
+      "###.k#####",
+      "### .L####",
+      "#.       #",
+      "# $$@   *#",
+      "### # #$ #",
+      "###   H  #",
       "##########"
     ]
   },

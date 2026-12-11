@@ -1,0 +1,167 @@
+[
+ {
+  "id": "d5b538a9-7ac9-4bb1-ad4a-e797647f8269",
+  "idea": "Walk onto the key to pick it up, then walk into the lock: it opens for good, and the key is used up.",
+  "want": "Easy",
+  "rows": [
+   "########",
+   "#k  #  #",
+   "# @ H$.#",
+   "#   #  #",
+   "########"
+  ]
+ },
+ {
+  "id": "d3f6e2f1-c728-45ba-b9e2-4489b8e9f3e3",
+  "idea": "A box cannot be pushed into a closed lock. Fetch the key, go round and open the lock from the left, then push the box through it.",
+  "want": "Easy",
+  "rows": [
+   "#########",
+   "#@ $ H .#",
+   "# k  ####",
+   "#########"
+  ]
+ },
+ {
+  "id": "63f4fca0-1004-4eef-8c5e-d11ccfed4b7f",
+  "idea": "The key lies at the end of the long way round. Push the first box down onto its target; the opened lock is then your shortcut to the box at the bottom.",
+  "want": "Easy",
+  "rows": [
+   "########",
+   "# k    #",
+   "# #    #",
+   "#@H $ ##",
+   "# #.####",
+   "# $.####",
+   "########"
+  ]
+ },
+ {
+  "id": "40e45923-502c-475e-9de7-e8f6c117fa84",
+  "idea": "Two keys and two locks: pick up both keys, and the boxes can go down through the opened locks.",
+  "want": "Medium",
+  "rows": [
+   "#####",
+   "#k@k#",
+   "#HH$#",
+   "#.$.#",
+   "#  ##",
+   "#####"
+  ]
+ },
+ {
+  "id": "fa10fe18-54a6-453e-a7ac-663921738897",
+  "idea": "The target on the right lies behind the lock, and the key lies in the way of the boxes: pick it up, open the lock, then push a box along the top row.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "#  kH.#",
+   "#.  ###",
+   "#$$ ###",
+   "#@ ####",
+   "#######"
+  ]
+ },
+ {
+  "id": "999dd07a-f73b-4d6e-a36f-c8e4c5b53ba6",
+  "idea": "One key opens the lock at the bottom; behind it waits the second key, which opens the lock on the left for the last box.",
+  "want": "Medium",
+  "rows": [
+   "########",
+   "##  + ##",
+   "# . # k#",
+   "# H$ $$#",
+   "##  H#k#",
+   "###   .#",
+   "########"
+  ]
+ },
+ {
+  "id": "9d527cff-ab18-495c-88ab-04b88f99d04e",
+  "idea": "The key lies between the two boxes: push one aside to reach it, then open the lock at the top so that a box can go through to the far target.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "###.  #",
+   "#. H  #",
+   "# # ###",
+   "#$k$ ##",
+   "#@   ##",
+   "#######"
+  ]
+ },
+ {
+  "id": "b1d88c22-fb4c-47c6-ab5a-5dcce72182bf",
+  "idea": "The lock in the bottom row is a shortcut between the two sides: grab the key early, and open the lock when you need to get round.",
+  "want": "Hard",
+  "rows": [
+   "#######",
+   "## .  #",
+   "##  $ #",
+   "#  .# #",
+   "# k $ #",
+   "###*@ #",
+   "#  H  #",
+   "#######"
+  ]
+ },
+ {
+  "id": "dcb5d3e7-04b4-4652-9190-270efa0fc55a",
+  "idea": "The key lies in the bottom left corner, far from the lock at the top: fetch it, then push a box through the opened lock.",
+  "want": "Hard",
+  "rows": [
+   "#######",
+   "###  @#",
+   "## H  #",
+   "# $ # #",
+   "#k#* $#",
+   "#.   .#",
+   "#######"
+  ]
+ },
+ {
+  "id": "27aa6a76-6049-46ef-a509-7395143e95ae",
+  "idea": "Take the key in the middle before a box needs that cell, then open the lock beside the start: the way round on the right is open to boxes too.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "#.@H  ##",
+   "#$  #  #",
+   "# #  $ #",
+   "# $k # #",
+   "#. #  .#",
+   "########"
+  ]
+ },
+ {
+  "id": "c56a863a-9004-44e6-a6d9-dd8ca204d1f2",
+  "idea": "Open the lock first: it is the only way for a box to reach the target in the top left, past the cell where the key lay.",
+  "want": "Hard",
+  "rows": [
+   "#########",
+   "###.k   #",
+   "### #H  #",
+   "# $   # #",
+   "# #.#   #",
+   "#  $  $@#",
+   "###. ####",
+   "#########"
+  ]
+ },
+ {
+  "id": "273dff3e-a71f-47dd-89a4-b1dd3ad82c59",
+  "idea": "One key, two locks: the one beside the start is the one worth opening.",
+  "want": "Expert",
+  "rows": [
+   "#######",
+   "#  *H #",
+   "#   $ #",
+   "#  # .#",
+   "#k$  .#",
+   "#   # #",
+   "###.$H#",
+   "### @##",
+   "#######"
+  ]
+ }
+]

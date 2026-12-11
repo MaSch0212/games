@@ -16,6 +16,9 @@ that a box can jump.
 **Implemented (2026-12-11):** paint tiles, with the chapter Paint. With paint on the map the search core keeps all
 boxes in one group and stores their colours in the position record.
 
+**Implemented (2026-12-11):** keys and locks, with the chapter Keys and locks. Picking up a key or opening a lock is an
+edge of its own in the search core (no push); positions with keys are not merged by the player's area.
+
 The ideas are grouped by what they cost the level pipeline. The game state is `{p, bp, bc, fl}` (player, box
 positions, box colours, filled holes; see `games/sokoban/engine.js`), and the solver, the classifier, the generator and
 the stuck detection all pay for every bit that is added to it (`games/sokoban/fast.js`).
@@ -54,7 +57,7 @@ These leave the state key unchanged, so the solver's state space barely grows.
   the puzzle and combines well with holes.
 - **Latching switches**: stepping on one flips a door permanently, one bit each. It contrasts nicely with plates, which
   only hold while occupied.
-- **Keys and locks**: pick up a key, open a lock for good. Players already understand it, so it needs almost no
+- **Keys and locks** (implemented, `k` and `H`, chapter Keys and locks): pick up a key, open a lock for good. Players already understand it, so it needs almost no
   teaching.
 - **Limited pulls**: a pickup that grants one pull. A single pull can undo a deadlock, so levels can be built around
   where to spend it.

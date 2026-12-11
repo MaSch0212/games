@@ -41,6 +41,22 @@
   ]
  },
  {
+  "id": "66689b3c-f842-484d-bc8a-6798fb099922",
+  "idea": "Two keys and two locks: the fences let you slip between the rooms, but the boxes have to go the long way, one of them through the lock at the top.",
+  "want": "Expert",
+  "rows": [
+   "########",
+   "# H$ .##",
+   "#  $# ##",
+   "# #k.  #",
+   "#=$  #$#",
+   "# H#k=.#",
+   "#  =.  #",
+   "#@ #####",
+   "########"
+  ]
+ },
+ {
   "id": "88f98eb4-e2f6-45d9-b715-4204cfaa3c8c",
   "idea": "The plate opens the plain door on the right and shuts the inverted one at the bottom, and the beam down the right side only lets you in behind a box: go through the inverted door before you park a box on the plate.",
   "want": "Expert",
@@ -130,6 +146,20 @@
   ]
  },
  {
+  "id": "e1d9fb26-0aca-4103-839e-50fcef3a6253",
+  "idea": "The key lies next to the plate on the left. Open the lock at the top right early: it is how a box gets round, while the door in between needs the plate held.",
+  "want": "Master",
+  "rows": [
+   "########",
+   "## . .##",
+   "#.$X H##",
+   "#*$#@$##",
+   "#kx $  #",
+   "#.     #",
+   "########"
+  ]
+ },
+ {
   "id": "f2ff53e7-5dab-4986-b076-6a35d3bc502e",
   "idea": "The beam from the top runs down the target column, so every box pushed off it lets the beam through again; the fence keeps the boxes out of the right-hand lane but not you.",
   "want": "Master",
@@ -199,6 +229,22 @@
    "#@#   ##",
    "#### .##",
    "########"
+  ]
+ },
+ {
+  "id": "d30cbbb1-ab39-4fbc-b52b-54e927e42070",
+  "idea": "The key lies in the bottom left corner, the lock on the far right: carry the key across and open the lock to get behind the last box, minding the beam in the middle row.",
+  "want": "Master",
+  "rows": [
+   "##########",
+   "#### H ###",
+   "#####  ###",
+   "#.  $   ##",
+   "# .#   $H#",
+   "# *$.L@# #",
+   "# k $  . #",
+   "#   ######",
+   "##########"
   ]
  },
  {

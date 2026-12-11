@@ -1,6 +1,6 @@
 # Hand-built campaign levels
 
-The first 178 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
+The first 196 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
 puts them into `server/internal/catalog/data/levels.json` in file order, followed by generated levels.
 
 ## Files
@@ -19,10 +19,11 @@ puts them into `server/internal/catalog/data/levels.json` in file order, followe
 | `10-lasers.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | lasers (+ earlier ones) |
 | `11-door-tricks.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | inverted and every-plate doors (+ earlier ones) |
 | `12-paint.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | paint (+ colours) |
-| `13-finale-a.json` | 18 | 1 Medium, 11 Hard, 6 Expert | everything, at least two mechanics per level |
-| `14-finale-b.json` | 16 | 8 Expert, 8 Master | everything, at least two mechanics per level |
+| `13-keys.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | keys and locks (+ earlier ones) |
+| `14-finale-a.json` | 21 | 1 Medium, 13 Hard, 7 Expert | everything, at least two mechanics per level |
+| `15-finale-b.json` | 19 | 9 Expert, 10 Master | everything, at least two mechanics per level |
 
-The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door or paint with another tile.
+The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint or keys with another tile.
 
 ## File format
 
@@ -70,6 +71,10 @@ A JSON array. One entry per level, in play order:
   it always stops on a paint tile). With paint on the map only the totals have to fit: at least as many boxes as
   targets. There is no character for a box or a target on a paint tile. `check` turns paint into floor; the level
   without it is often invalid (a target colour no box has), which counts as mattering.
+- Keys `k` and locks `H`: the player picks up a key by ending a move on it; a closed lock can only be entered by the
+  player carrying a key, which opens it for good and uses the key up (any key fits any lock). Boxes cannot enter a key
+  that is still lying there or a closed lock. Laser beams pass both. Keys count as used when the solution picks one up
+  or opens a lock; `check` turns all keys and locks into floor to see whether they matter.
 
 ## Checking
 
