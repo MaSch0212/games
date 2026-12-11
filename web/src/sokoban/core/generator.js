@@ -72,7 +72,7 @@ export function carveRoom(rng, w, h, { fill = 0.6 } = {}) {
 const DOORS = 'XYZIJKEFG'; // every kind of door stops a laser beam
 
 // ----- 2. tiles, boxes, player -----
-// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser', 'paint', 'key'], fill }
+// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser', 'paint', 'key', 'exit'], fill }
 // Returns the rows of a level without targets, or null.
 export function layout(rng, cfg) {
   const g = carveRoom(rng, cfg.w, cfg.h, { fill: cfg.fill ?? 0.6 });
@@ -215,6 +215,13 @@ export function layout(rng, cfg) {
         if (!x) return null;
         g[y][x] = 'k';
       }
+    } else if (m === 'exit') {
+      // an exit, often in a nook (a dead end or corner) that the last boxes could wall off
+      const s = free(), walls = ([x, y]) => NEIGH.filter(([dx, dy]) => at(x + dx, y + dy) === '#').length;
+      const nooks = s.filter((c) => walls(c) >= 2);
+      const [x, y] = nooks.length && rng() < 0.75 ? nooks[0] : s[0] ?? [0, 0];
+      if (!x) return null;
+      g[y][x] = '%';
     } else if (m === 'tele') {
       const s = free();
       if (s.length < 2) return null;

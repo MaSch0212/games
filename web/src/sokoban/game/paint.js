@@ -237,6 +237,25 @@ export function drawKeysHeld(px, py, t, n) {
   ctx.restore();
 }
 
+// An exit: a doorway with an arrow; it lights up (open) once every box is home.
+export function drawExit(px, py, t, open) {
+  const m = t * 0.14, col = open ? '#5ed39a' : '#7f8aa8';
+  ctx.save();
+  if (open) { ctx.shadowColor = col; ctx.shadowBlur = t * 0.35; }
+  ctx.fillStyle = '#12151f';
+  ctx.beginPath(); ctx.roundRect(px + m, py + m, t - 2 * m, t - 1.6 * m, [t * 0.3, t * 0.3, t * 0.04, t * 0.04]); ctx.fill();
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, t * 0.06);
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = col;
+  const cx = px + t / 2, cy = py + t * 0.56;
+  ctx.beginPath(); // arrow pointing up, out of the room
+  ctx.moveTo(cx, cy - t * 0.2); ctx.lineTo(cx + t * 0.14, cy - t * 0.04); ctx.lineTo(cx + t * 0.05, cy - t * 0.04);
+  ctx.lineTo(cx + t * 0.05, cy + t * 0.16); ctx.lineTo(cx - t * 0.05, cy + t * 0.16); ctx.lineTo(cx - t * 0.05, cy - t * 0.04);
+  ctx.lineTo(cx - t * 0.14, cy - t * 0.04); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
 // A laser emitter (on a wall cell) firing in direction dir (engine direction index).
 export function drawEmitter(px, py, t, dir) {
   ctx.save();
@@ -392,6 +411,15 @@ export const FEATURES = {
       floorGrid(5, 2, t);
       drawPaint(t * 2, 0, t, 1); drawBox(t, 0, t, 0, false); drawPlayer(t * 0.5, t / 2, t);
       drawPaint(t * 2, t, t, 1); drawBox(t * 2, t, t, 1, false); drawTarget(t * 4, t, t, 1); drawPlayer(t * 1.5, t * 1.5, t);
+    },
+  },
+  exit: {
+    title: 'f.exit.title',
+    text: 'f.exit.text',
+    cols: 5, rows: 1,
+    draw: (t) => {
+      floorGrid(5, 1, t);
+      drawTarget(t, 0, t, 0); drawBox(t, 0, t, 0, true); drawPlayer(t * 2.5, t / 2, t); drawExit(t * 4, 0, t, true);
     },
   },
   key: {

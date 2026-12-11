@@ -17,6 +17,8 @@
 //     or when a frozen box blocks a target of another colour
 // Keys and locks: picking up a key or opening a lock is an "item step", an edge of its own between two nodes (no push).
 // It costs the walk to it plus one move in move-optimal search and nothing in push-optimal search.
+// Exits: with every box home the player must still walk to an exit. A node whose boxes are all home ("won" in the node
+// store) is expanded like any other, and its walk to the nearest exit becomes a goal entry in the queue.
 import { K } from './engine.js';
 
 const INF = 0xffff;
@@ -119,6 +121,7 @@ export function compile(L) {
     L, n, w, h, rowOpen, nb, holes, holeIndex, items, itemIndex, has, tdist, hdist, reach, plain, adjStart, adj: Int32Array.from(adjList),
     tpos: Int32Array.from(L.targets, (t) => t.pos), tcol: Uint8Array.from(L.targets, (t) => t.col),
     sticky: L.mech.includes('sticky') ? L.sticky : null,
+    exits: L.exits.length ? Int32Array.from(L.exits) : null,
     paint: L.mech.includes('paint') ? L.paint : null,
     reachAny: Uint8Array.from({ length: n }, (_, i) => reach[0][i] | reach[1][i] | reach[2][i] | reach[3][i]),
     laser: L.beams.length > 0, beamCell: L.beamCell, beamStart: Int32Array.from(beamStart), beamCells: Int32Array.from(beamCells),
@@ -139,7 +142,7 @@ export class Search {
     const C = compile(L);
     this.C = C; this.L = L; this.noGoal = noGoal;
     // every field is created here, in the same order, so all searches share one object shape (engines optimise for that)
-    this.pn = 0; this.isNew = false; this.exactPos = 0; this.boxTo = 0; this.tmpH = 0; this.tmpWon = 0;
+    this.pn = 0; this.exitAt = -1; this.isNew = false; this.exactPos = 0; this.boxTo = 0; this.tmpH = 0; this.tmpWon = 0;
     this.root = 0; this.startDead = false;
     this.laser = C.laser;
     this.fence = C.has.fence;
@@ -476,8 +479,8 @@ export class Search {
     tmp[this.I0 + (j >> 4)] |= 1 << (j & 15);
     tmp[0] = r;
     this.exactPos = r; this.boxTo = INF;
-    const hval = this.noGoal ? 0 : this.heuristic(); // the boxes did not move: never dead, never won
-    this.tmpH = hval < 0 ? 0 : hval; this.tmpWon = 0;
+    const hval = this.noGoal ? 0 : this.heuristic(); // the boxes did not move: never dead, won only on a level with exits
+    this.tmpH = hval < 0 ? 0 : hval; this.tmpWon = this.isWon();
     return this.intern(tmp);
   }
 
@@ -627,6 +630,17 @@ export class Search {
     for (const k of ['g', 'parent', 'pinfo', 'hv', 'won']) this[k] = grow(this[k], this.cap);
   }
 
+  // After walk(): the walking distance to the nearest exit reached, -1 if none (this.exitAt = that exit).
+  exitDist() {
+    const exits = this.C.exits, seen = this.seen, stamp = this.stamp, dist = this.dist;
+    let best = -1;
+    for (let k = 0; k < exits.length; k++) {
+      const c = exits[k];
+      if (seen[c] === stamp && (best < 0 || dist[c] < best)) { best = dist[c]; this.exitAt = c; }
+    }
+    return best;
+  }
+
   // ----- best-first search -----
   // mode  'moves'   fewest player moves (needs exact: true)
   //       'pushes'  fewest pushes
@@ -634,8 +648,8 @@ export class Search {
   // Generator: yields the number of expanded nodes every `chunk` expansions, returns
   //   { solvable, exhausted, moves, pushes, path, states, expanded }   path = direction indices for engine.step()
   *run({ mode = 'moves', maxStates = 250000, chunk = 5000 } = {}) {
-    const root = this.root;
-    if (this.won[root]) return { solvable: true, exhausted: true, moves: 0, pushes: 0, path: [], states: 1, expanded: 0 };
+    const root = this.root, exits = this.C.exits !== null;
+    if (this.won[root] && !exits) return { solvable: true, exhausted: true, moves: 0, pushes: 0, path: [], states: 1, expanded: 0 };
     if (this.startDead) return { solvable: false, exhausted: true, states: 1, expanded: 0 };
     const greedy = mode === 'any', byMoves = mode === 'moves';
     const buckets = [];
@@ -647,20 +661,29 @@ export class Search {
     for (;;) {
       while (fmin < buckets.length && !(buckets[fmin]?.length)) fmin++;
       if (fmin >= buckets.length) return { solvable: false, exhausted: true, states: this.count, expanded };
-      const i = buckets[fmin].pop(), gi = this.g[i];
+      const i = buckets[fmin].pop();
+      if (i < 0) return this.finish(-1 - i, expanded, true); // a goal entry: all boxes home, and the walk to an exit
+      const gi = this.g[i];
       if (done.length < this.cap) { const d = new Int32Array(this.cap).fill(-1); d.set(done); done = d; }
       if (done[i] === gi || (!greedy && fmin !== gi + this.hv[i])) continue; // already expanded, or an outdated queue entry
-      if (this.won[i]) return this.finish(i, expanded);
+      if (this.won[i] && !exits) return this.finish(i, expanded);
       done[i] = gi;
       this.load(i);
       const np = this.walk(this.pool[i * this.R]);
+      if (exits && this.won[i]) {
+        const d = this.exitDist();
+        if (d >= 0) {
+          if (greedy) return this.finish(i, expanded, true);
+          put(-1 - i, byMoves ? gi + d : gi);
+        }
+      }
       for (let k = 0; k < np; k++) {
         const j = this.tryPush(this.pushQ[k], this.pushD[k], this.pushN[k]);
         if (j < 0) continue;
         const gj = gi + (byMoves ? this.pushC[k] + 1 : 1);
         if (!this.isNew && (greedy || gj >= this.g[j])) continue;
         this.g[j] = gj; this.parent[j] = i; this.pinfo[j] = this.pushQ[k] * 4 + this.pushD[k];
-        if (greedy && this.won[j]) return this.finish(j, expanded);
+        if (greedy && this.won[j] && !exits) return this.finish(j, expanded);
         put(j, greedy ? this.hv[j] : gj + this.hv[j]);
       }
       for (let k = 0, ni = this.ni; k < ni; k++) {
@@ -675,8 +698,8 @@ export class Search {
     }
   }
 
-  // Rebuilds the move sequence that leads to node i.
-  finish(i, expanded) {
+  // Rebuilds the move sequence that leads to node i (and on to the nearest exit).
+  finish(i, expanded, toExit = false) {
     const chain = [];
     for (let k = i; k >= 0; k = this.parent[k]) chain.push(k);
     chain.reverse();
@@ -693,13 +716,22 @@ export class Search {
       if (isItem) p = this.move(q, di);
       else { this.tryPush(q, di, this.C.nb[q * 4 + di]); p = this.exactPos; pushes++; }
     }
+    if (toExit) {
+      this.load(i);
+      this.walk(p);
+      this.exitDist();
+      const steps = [];
+      for (let x = this.exitAt; x !== p; x = this.prev[x]) steps.push(this.prevDir[x]);
+      for (let s = steps.length - 1; s >= 0; s--) path.push(steps[s]);
+    }
     return { solvable: true, exhausted: false, moves: path.length, pushes, path, states: this.count, expanded };
   }
 
   // ----- whole push graph -----
   // Breadth-first over pushes from the start node. Nodes are numbered in the order they are found, so depth never decreases
   // with the index and the edges of node i are edgeTo[edgeStart[i] .. edgeStart[i + 1]).
-  // Won nodes are not expanded. Stops expanding once maxStates nodes exist, or at the first node maxDepth pushes deep
+  // Won nodes are not expanded. On a level with exits they are, and a node with all boxes home stays won only when the
+  // player can walk to an exit from it. Stops expanding once maxStates nodes exist, or at the first node maxDepth pushes deep
   // (complete = false; every node up to maxDepth is there, numbered as without the limit).
   // Item steps (keys and locks) are edges too and count as one step deep; their edgeItem is 1 and edgeFrom/edgeDest INF
   // (edgeItem is null for levels without keys).
@@ -712,10 +744,12 @@ export class Search {
     let i = 0;
     this.g[this.root] = 0;
     if (!this.startDead) {
+      const exits = this.C.exits !== null;
       for (; i < this.count && this.count < maxStates && this.g[i] < maxDepth; i++) {
-        if (!this.won[i]) {
+        if (!this.won[i] || exits) {
           this.load(i);
           const np = this.walk(this.pool[i * this.R]), gi = this.g[i];
+          if (exits && this.won[i] && this.exitDist() < 0) this.won[i] = 0;
           for (let k = 0; k < np; k++) {
             const from = this.pushN[k];
             const j = this.tryPush(this.pushQ[k], this.pushD[k], from);

@@ -1,6 +1,6 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
 import { K, pressedPlates, doorOpen, keysHeld, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer } from './paint.js';
+import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawExit, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -121,6 +121,7 @@ function draw() {
     ctx.translate(-canvas.clientWidth / 2, -canvas.clientHeight / 2);
   }
   const pr = pressedPlates(L, S);
+  const home = L.exits.length > 0 && L.targets.every((q) => S.bp.some((c, i) => c === q.pos && S.bc[i] === q.col)); // exits light up
 
   for (let y = 0; y < L.h; y++) {
     for (let x = 0; x < L.w; x++) {
@@ -144,6 +145,7 @@ function draw() {
       else if (kind === K.KEY) { if (!S.it.includes(k)) drawKey(px, py, t); }
       else if (kind === K.LOCK) drawLock(px, py, t, S.it.includes(k));
       if (L.paint[k]) drawPaint(px, py, t, L.paint[k]);
+      if (L.exit[k]) drawExit(px, py, t, home);
       if (L.sticky[k]) drawSticky(px, py, t);
       if (L.target[k]) drawTarget(px, py, t, L.target[k] - 1);
     }

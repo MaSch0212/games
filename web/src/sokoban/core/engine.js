@@ -16,6 +16,7 @@
 //   U D L R  laser emitter (a wall) firing up / down / left / right
 //   p q r    paint tile: a box that ends a push on it takes colour 1 / 2 / 3 (the colours of A B C)
 //   k        key            H  lock
+//   %        exit
 //
 // Rules
 //   - A box only counts on a target of its own colour. Extra boxes may exist (they fill holes).
@@ -36,6 +37,7 @@
 //     carrying a key, which opens it for good and uses the key up (any key opens any lock). Boxes cannot enter a key that
 //     is still lying there or a closed lock; taken keys and opened locks are floor. Beams pass keys and locks. The state
 //     lists the taken keys and opened locks (it); the keys carried are the taken keys minus the opened locks.
+//   - Exit: in a level with exits, the level is only won when the player also stands on an exit (boxes may cross it).
 
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_LIST = ['up', 'down', 'left', 'right'];
@@ -63,6 +65,8 @@ export function parseLevel(rows) {
     target: new Uint8Array(n),       // 0 = none, else colour + 1
     sticky: new Uint8Array(n),       // 1 = sticky target
     paint: new Uint8Array(n),        // colour a paint tile gives a box (1-3), 0 = none
+    exit: new Uint8Array(n),         // 1 = exit
+    exits: [],                       // the exit cells
     targets: [],
     plates: [[], [], []],
     twin: new Int16Array(n).fill(-1),
@@ -95,6 +99,7 @@ export function parseLevel(rows) {
       else if (c in PLATE_CH) { L.kind[i] = K.PLATE; L.aux[i] = PLATE_CH[c]; L.plates[PLATE_CH[c]].push(i); }
       else if (c in DOOR_CH) { L.kind[i] = K.DOOR; L.aux[i] = DOOR_CH[c]; L.dmode[i] = DOOR_MODE[c]; has.add(DOOR_MECH[DOOR_MODE[c]]); }
       else if (c === '=') { L.kind[i] = K.FENCE; has.add('fence'); }
+      else if (c === '%') { L.exit[i] = 1; L.exits.push(i); has.add('exit'); }
       else if (c === 'k') { L.kind[i] = K.KEY; has.add('key'); }
       else if (c === 'H') { L.kind[i] = K.LOCK; has.add('key'); }
       else if (c in PAINT_CH) { L.paint[i] = PAINT_CH[c]; has.add('paint'); }
@@ -260,6 +265,7 @@ export function step(L, S, di) {
 }
 
 export function isWon(L, S) {
+  if (L.exits.length && !L.exit[S.p]) return false;
   for (const t of L.targets) {
     let ok = false;
     for (let i = 0; i < S.bp.length; i++) if (S.bp[i] === t.pos && S.bc[i] === t.col) { ok = true; break; }

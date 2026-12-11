@@ -37,6 +37,7 @@ export function trace(L, path, start = L.start) {
   // inverted and every-plate doors can work by staying shut, whether or not anything passes them
   if (L.mech.includes('invdoor')) used.add('invdoor');
   if (L.mech.includes('alldoor')) used.add('alldoor');
+  if (L.mech.includes('exit')) used.add('exit'); // the exit changes the goal itself
   return { won: isWon(L, S), pushes, used: [...used], boxes, filled: S.fl };
 }
 
