@@ -1,0 +1,165 @@
+[
+ {
+  "id": "cb206e60-bb31-48b5-8fcd-9e81e42ce57a",
+  "idea": "A box pushed onto a conveyor belt rides along it, round the corner, and lands on the target below.",
+  "want": "Easy",
+  "rows": [
+   "########",
+   "#@ $ees#",
+   "###### #",
+   "######.#",
+   "########"
+  ]
+ },
+ {
+  "id": "86dc41e1-2d7e-4518-a112-137a5edbc2c2",
+  "idea": "Push the box onto the bottom belt and it rides left by itself. Then step onto the belt yourself and push the box the last step onto the target.",
+  "want": "Easy",
+  "rows": [
+   "######",
+   "##   #",
+   "## # #",
+   "##@$e#",
+   "#.sww#",
+   "######"
+  ]
+ },
+ {
+  "id": "88e9f4d7-4cce-445d-b40c-03f57fcdd722",
+  "idea": "The belt carries the box away from the target. Push it back across the belt from the right, then down onto the target.",
+  "want": "Easy",
+  "rows": [
+   "#######",
+   "##    #",
+   "## $# #",
+   "## es@#",
+   "# . ###",
+   "#######"
+  ]
+ },
+ {
+  "id": "fa2491b4-46aa-4c79-8ef8-7a494b361ac4",
+  "idea": "Push the lower box left: the belts carry it up and round until the other box stops it. Then fill the targets from there.",
+  "want": "Medium",
+  "rows": [
+   "#####",
+   "#  .#",
+   "#.# #",
+   "#ee$#",
+   "#n$@#",
+   "#####"
+  ]
+ },
+ {
+  "id": "67572436-57c1-4771-be11-d5efb4eddbbb",
+  "idea": "Ride the box up the belt column, then push it a step back down against the belt and right onto the target.",
+  "want": "Medium",
+  "rows": [
+   "#########",
+   "## # ####",
+   "#.$  ## #",
+   "#  #w## #",
+   "#   n+# #",
+   "# $ n*  #",
+   "#########"
+  ]
+ },
+ {
+  "id": "75fda4d3-9db5-4014-9549-75b73c2945e0",
+  "idea": "Push the right-hand box left twice: the belts carry it down to the bottom row. Then use the belts yourself to get behind it.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "#.#####",
+   "#$sn$@#",
+   "# ee .#",
+   "#######"
+  ]
+ },
+ {
+  "id": "16c1c550-304a-4dbe-b1c6-4ce8ddf24a28",
+  "idea": "A box pushed onto a belt against its direction stays where you push it, so the bottom row still leads the left box to the far right target.",
+  "want": "Medium",
+  "rows": [
+   "########",
+   "#@   ###",
+   "# #. ###",
+   "#  $$###",
+   "# $.ww.#",
+   "########"
+  ]
+ },
+ {
+  "id": "500dd5ce-864f-40d2-abb0-e6852c88c576",
+  "idea": "The belt lifts boxes into the top row: use it for the top box, and park the middle box on it before taking it round to the bottom right.",
+  "want": "Hard",
+  "rows": [
+   "######",
+   "# .n #",
+   "# $n #",
+   "# $# #",
+   "#. $+#",
+   "######"
+  ]
+ },
+ {
+  "id": "f08d9143-77fc-4ee6-912d-5e4cd728e4af",
+  "idea": "Push the lower box down onto the bottom belt and it rides onto its target by itself; the others need more care around the middle.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "#   +###",
+   "#  #$###",
+   "#   $  #",
+   "#s# .  #",
+   "#w  #  #",
+   "# #$  ##",
+   "# .www##",
+   "########"
+  ]
+ },
+ {
+  "id": "5131cc08-74d3-48c3-b090-bdfecf21596a",
+  "idea": "The belts on the right carry boxes to the right wall, where one drops onto its target. The belt above it pulls boxes down, so plan which box rides where.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "##..$ @#",
+   "## #*s #",
+   "##   ee#",
+   "##$$# .#",
+   "#   s  #",
+   "########"
+  ]
+ },
+ {
+  "id": "59edf7e5-7223-4ac3-afa6-163ddf94950c",
+  "idea": "The belt above the bottom target carries boxes away from it. Park one box on the belt as a stop, push the other along against the pull and down onto the target, then bring the first box back home.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "#      #",
+   "#$#  # #",
+   "#+*    #",
+   "###  $ #",
+   "###  # #",
+   "####www#",
+   "####  .#",
+   "########"
+  ]
+ },
+ {
+  "id": "2b076ac3-2366-4327-8f9c-8e2ae02e3f6e",
+  "idea": "Two belts take boxes up the middle and down the right side. The box on the bottom left target has to leave it to let the others by, and come back last.",
+  "want": "Expert",
+  "rows": [
+   "########",
+   "# .   ##",
+   "# $ s ##",
+   "## #w s#",
+   "##*$$ ##",
+   "## .@.##",
+   "########"
+  ]
+ }
+]

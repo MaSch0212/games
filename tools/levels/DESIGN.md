@@ -21,10 +21,11 @@ puts them into `server/internal/catalog/data/levels.json` in file order, followe
 | `12-paint.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | paint (+ colours) |
 | `13-keys.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | keys and locks (+ earlier ones) |
 | `14-exits.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | exit (+ earlier ones) |
-| `15-finale-a.json` | 24 | 1 Medium, 15 Hard, 8 Expert | everything, at least two mechanics per level |
-| `16-finale-b.json` | 22 | 10 Expert, 12 Master | everything, at least two mechanics per level |
+| `15-conveyors.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | conveyor belts (+ earlier ones) |
+| `16-finale-a.json` | 27 | 1 Medium, 17 Hard, 9 Expert | everything, at least two mechanics per level |
+| `17-finale-b.json` | 25 | 11 Expert, 14 Master | everything, at least two mechanics per level |
 
-The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys or an exit with another tile.
+The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys, an exit or conveyor belts with another tile.
 
 ## File format
 
@@ -79,6 +80,11 @@ A JSON array. One entry per level, in play order:
 - Exit `%`: a floor tile. With at least one exit on the map the level is only solved when every box is home and the
   player stands on an exit; boxes may cross it. An exit always counts as used; `check` reports it as decorative when
   the best solution of the level without it ends where the player can still walk to an exit.
+- Conveyor belts `n s w e` (moving north, south, west, east): a player or box that ends a move on a belt is carried on,
+  one cell at a time, while it stands on a belt (each belt sets the direction) or on ice (which keeps it), and stops in
+  front of whatever it could not enter, like sliding on ice. A belt can be entered and left from any side; the player
+  may stand on one when the way on is blocked. Belts that could carry something round in a loop are an error.
+  `check` turns belts into floor to see whether they matter.
 
 ## Checking
 

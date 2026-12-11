@@ -73,6 +73,22 @@
   ]
  },
  {
+  "id": "be6008b4-05c0-439c-8d50-2830201ed59b",
+  "idea": "The belts in the top row push boxes back the way they came: push a box against them, one step at a time, to the far right target. The lasers guard the left column and the bottom.",
+  "want": "Expert",
+  "rows": [
+   "#########",
+   "#   sw .#",
+   "#  #$ # #",
+   "#.$     #",
+   "# ##   ##",
+   "#U## $  #",
+   "####+ # #",
+   "#####.$ #",
+   "#####U###"
+  ]
+ },
+ {
   "id": "fa6fc696-0275-4d65-b6a0-19726c06d762",
   "idea": "The exit lies in the bottom row: the last box goes along it to the bottom left target, pushed from the right, so that you end up beside the exit. The arrow lets you through one way only.",
   "want": "Expert",
@@ -188,6 +204,20 @@
   ]
  },
  {
+  "id": "30e5b480-8b08-486a-b262-0e14b5252b96",
+  "idea": "The teleporter takes you between the halves; the belts carry boxes in the top middle round to the left. Many boxes have to swap places, so plan the order carefully.",
+  "want": "Master",
+  "rows": [
+   "########",
+   "#####@.#",
+   "# 1nww #",
+   "#$#n  *#",
+   "#.$ $#1#",
+   "#. #   #",
+   "########"
+  ]
+ },
+ {
   "id": "69e324c5-aa9e-45cb-ae3d-35d685341bca",
   "idea": "Fences let you through but not the boxes. Finish with the box from the top, not the one beside the bottom left target: pushed home last, that one shuts you away from the exit.",
   "want": "Master",
@@ -274,6 +304,22 @@
    "# k $  . #",
    "#   ######",
    "##########"
+  ]
+ },
+ {
+  "id": "e1cd94fe-861a-424f-8139-715dafc90440",
+  "idea": "Two holes in the middle swallow boxes, and the belts on the right and at the top carry boxes north. Decide which boxes fill the holes and which ride to the targets at the top.",
+  "want": "Master",
+  "rows": [
+   "########",
+   "###.n###",
+   "###.n###",
+   "## $$ n#",
+   "#   #en#",
+   "#$$O$  #",
+   "#+$O .##",
+   "### ####",
+   "########"
   ]
  },
  {

@@ -324,7 +324,7 @@ function boxSet(S, count) {
 // Returns proposals [{ rows, pushes, detour }], most promising first. pushes is exact unless a spare box makes a shortcut possible.
 export function proposeGoals(rng, rows, want, { count = 3, maxStates = 60000 } = {}) {
   const L = parseLevel(rows);
-  if (L.start.p < 0 || !L.start.bp.length) return [];
+  if (L.start.p < 0 || !L.start.bp.length || L.errors.some((e) => !e.startsWith('no targets'))) return []; // e.g. looping belts
   const lo = want.minPushes ?? 1, hi = want.maxPushes ?? 1e9;
   const S = new Search(L, L.start, { noGoal: true });
   const G = S.explore({ maxStates, maxDepth: hi }); // deeper nodes are never proposed

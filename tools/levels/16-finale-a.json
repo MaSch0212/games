@@ -90,6 +90,22 @@
     ]
   },
   {
+    "id": "aecc1483-936e-427d-8ec5-d71db63d140a",
+    "idea": "The belts in the middle carry a box down to the bottom target; the key on the right opens the locks on the left side, behind which the other boxes go home.",
+    "want": "Hard",
+    "rows": [
+      "#########",
+      "#.$ H k #",
+      "#H #    #",
+      "#.$  #$ #",
+      "###  n $#",
+      "### ee .#",
+      "####.#  #",
+      "####  @##",
+      "#########"
+    ]
+  },
+  {
     "id": "abfbd602-ab04-4985-94b0-9c3b0548ea2e",
     "idea": "Fetch the key from the bottom room: the box for the top target can only be pushed in from the lock in the corner. Finish at the bottom, next to the exit.",
     "want": "Hard",
@@ -174,6 +190,21 @@
       "#  @#$$#",
       "# p  xa#",
       "########"
+    ]
+  },
+  {
+    "id": "1bf219d3-d8db-4e01-87f6-f831323f69f8",
+    "idea": "Push the middle box down onto the belt: it rides left onto a target. First, though, it has to hold the plate further left while the box beyond the door goes home.",
+    "want": "Hard",
+    "rows": [
+      "##########",
+      "#  #######",
+      "#  #######",
+      "#$    ####",
+      "#  #   ###",
+      "# @  $X$.#",
+      "#.x .ww  #",
+      "##########"
     ]
   },
   {
@@ -293,6 +324,20 @@
       "### # #$ #",
       "###   H  #",
       "##########"
+    ]
+  },
+  {
+    "id": "2510e28d-bedc-4091-acc4-4f525ebdfef7",
+    "idea": "Ice on the right and belts in the middle both keep boxes moving. Shuffle the top row so each box gets onto the right belt or ice lane, and stops where it should.",
+    "want": "Expert",
+    "rows": [
+      "########",
+      "#.*.  .#",
+      "# $ $ $#",
+      "##ee#~ #",
+      "##  #~e#",
+      "## @####",
+      "########"
     ]
   },
   {

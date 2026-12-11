@@ -16,7 +16,7 @@ A level file is a JSON array of `{ "idea": "...", "want": "Hard", "rows": ["####
 `A B C` / `a b c` coloured boxes / targets, `~` ice, `^ v < >` arrows, `O` hole, `x y z` plates, `X Y Z` doors,
 `1 2 3` teleporters (each exactly twice), `=` fence, `_` sticky target, `U D L R` laser emitters (a wall cell that
 fires up/down/left/right; the player may not start in a beam), `I J K` inverted doors and `E F G` every-plate doors
-(on plates `x y z`), `p q r` paint tiles (a box pushed onto one takes colour A / B / C), `k` keys and `H` locks, `%` exit (with one, every box home is not enough: the player must then stand on an exit). No character for a coloured box on its target. Fill outside the room with `#`.
+(on plates `x y z`), `p q r` paint tiles (a box pushed onto one takes colour A / B / C), `k` keys and `H` locks, `%` exit (with one, every box home is not enough: the player must then stand on an exit), `n s w e` conveyor belts moving north / south / west / east. No character for a coloured box on its target. Fill outside the room with `#`.
 Size limit 14 x 12; most levels fit 10 x 9. Labels: Easy < 14 <= Medium < 27 <= Hard < 42 <= Expert < 55 <= Master.
 
 ## The commands
@@ -255,6 +255,11 @@ crosses (it is floor then); a splash right in front of its target with nothing e
 side first); a key lying where a box must go, so it is fetched early; one key for two locks, where only one is the
 right choice; a lock as a shortcut for the player late in the level. Trap: a lock beside an open passage (it changes
 a few moves, nothing more); keys and locks that the natural route collects anyway.
+
+**Conveyor belts** (`n s w e`). Works: a belt that carries a box past the cell where it should stop, so it must be
+pushed onto the belt from a different spot or the belt's end blocked first; a belt as a one-way delivery into a room the
+player cannot reach; a turning belt that brings a box round a corner no push could. Trap: a belt beside the route that
+only saves the player a step (`check` reports DOES NOT MATTER).
 
 **Exit** (`%`). Works: the last box goes onto a target in the only passage to the exit, so it must be pushed there from
 the exit side (push it past and back, or take the long way round); an exit in a room the obvious finishing order walls

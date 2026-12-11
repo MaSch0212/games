@@ -23,6 +23,9 @@ edge of its own in the search core (no push); positions with keys are not merged
 is expanded like any other, and its walk to the nearest exit is a goal entry of its own; the generator puts the exit
 where the best solution without it shuts the player away.
 
+**Implemented (2026-12-11):** conveyor belts, with the chapter Conveyor belts. In the search core a belt works like ice
+that sets its own direction; a level whose belts could loop is rejected, so a carry always ends.
+
 The ideas are grouped by what they cost the level pipeline. The game state is `{p, bp, bc, fl}` (player, box
 positions, box colours, filled holes; see `games/sokoban/engine.js`), and the solver, the classifier, the generator and
 the stuck detection all pay for every bit that is added to it (`games/sokoban/fast.js`).
@@ -35,7 +38,7 @@ the tile), `endless-gen.js` (feature list), `strings.js` (names, tutorial text),
 
 These leave the state key unchanged, so the solver's state space barely grows.
 
-- **Conveyor belts**: anything that ends a move on one is carried along until it leaves the belt. It is "ice with a
+- **Conveyor belts** (implemented, `n s w e`, chapter Conveyor belts): anything that ends a move on one is carried along until it leaves the belt. It is "ice with a
   fixed direction" and sits naturally beside arrows, which restrict where conveyors transport.
 - **Deflectors**: a diagonal bumper that turns a sliding box or player 90°. It only matters on ice, but it turns ice
   from straight shots into routing puzzles.

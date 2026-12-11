@@ -299,7 +299,7 @@ export class Search {
   // The player slides on ice and rides belts from cell pos, moving in direction d: returns where they stop.
   ride(pos, d, q) {
     const { kind, aux } = this.L, nb = this.C.nb, occ = this.occ, laser = this.laser;
-    for (;;) {
+    for (let steps = 0; steps <= this.C.n; steps++) { // the limit is a guard: parseLevel rejects belts that loop
       const k = kind[pos];
       if (k === BELT) d = aux[pos];
       else if (k !== ICE) return pos;
@@ -307,6 +307,7 @@ export class Search {
       if (c < 0 || !this.enter(c, d, false, q) || occ[c] || (laser && this.lit(c))) return pos;
       pos = c;
     }
+    return pos;
   }
 
   // Floods the player's walk from p; fills dist/prev/prevDir and the list of available pushes. Returns the number of pushes.
@@ -413,7 +414,7 @@ export class Search {
     if (this.C.sticky !== null && this.C.sticky[n] === 1) return -1; // stuck on a sticky target
     let cur = n, consumed = false;
     if (this.belt) { // the same loop, with belts turning the box
-      for (let d = di; ;) {
+      for (let d = di, steps = 0; steps <= this.C.n; steps++) {
         const c = nb[cur * 4 + d];
         if (c < 0 || !this.enter(c, d, true, q) || occ[c]) break;
         cur = c;
