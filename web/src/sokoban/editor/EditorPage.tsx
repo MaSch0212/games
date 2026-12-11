@@ -17,16 +17,18 @@ import { emptyRoom, GROUPS, MAX_H, MAX_W, MIN_SIZE, paint, resize, squared, tile
 const AUTHOR_KEY = 'games.sokoban.author';
 const HISTORY = 200;
 
-const [alias, setAlias] = createSignal<Record<string, string>>({});
-
-/** /sokoban/editor (a new level) and /sokoban/editor/<id>. Saving a new level gives it an address without a reload. */
+/**
+ * /sokoban/editor (a new level) and /sokoban/editor/<id>. Saving a new level gives it its address without starting the
+ * editor again: while this page is open, that address counts as the one it was opened with.
+ */
 export function EditorPage() {
   usePageClass('editor', 'Sokoban');
   const params = useParams();
+  const [alias, setAlias] = createSignal<Record<string, string>>({});
   const key = () => (params.id ? alias()[params.id] ?? params.id : 'new');
   return (
     <Show when={key()} keyed>
-      {(k) => <Editor id={k === 'new' ? null : params.id ?? null} onCreated={(id) => setAlias((a) => ({ ...a, [id]: key() }))} />}
+      {(_key) => <Editor id={params.id ?? null} onCreated={(id) => setAlias((a) => ({ ...a, [id]: key() }))} />}
     </Show>
   );
 }
@@ -182,6 +184,8 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   }));
   onCleanup(() => clearTimeout(checkTimer));
   const solvable = () => result()?.status === 'ok';
+  // playable by its author, also without a solution (to try things out); not while it is incomplete
+  const canPlay = createMemo(() => result()?.status !== 'invalid' && parseLevel(rows()).errors.length === 0);
 
   // ---- saving ----
   function save(): string {
@@ -395,7 +399,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
           <button type="button" disabled={!solvable()} title={t('solutionTitle')} onClick={() => void showSolution()}>
             <Icon name="route" /> <span>{t('solution')}</span>
           </button>
-          <button type="button" disabled={!solvable()} title={solvable() ? undefined : t('checkNote')} onClick={play}>
+          <button type="button" disabled={!canPlay()} title={solvable() ? undefined : t('playExperiment')} onClick={play}>
             <Icon name="play" /> <span>{t('play')}</span>
           </button>
           <Show when={readOnly()}>
@@ -422,7 +426,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
           </div>
         )}
       </Show>
-      <p class="hint">{readOnly() ? t('checkNote') : t('eraseHint')}</p>
+      <Show when={!readOnly()}><p class="hint">{t('eraseHint')}</p></Show>
 
       <Show when={publishing()}>
         <PublishDialog name={name().trim() || t('untitled')} rows={rows()} onClose={() => setPublishing(false)}

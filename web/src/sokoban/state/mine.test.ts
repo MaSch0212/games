@@ -74,3 +74,14 @@ test('only a solvable level can be shared, and a shared one never changes', asyn
   expect(mod.mine.remove(l.id)).toBe(false);
   expect(mod.mine.find(l.id)!.name).toBe('Draft');
 });
+
+test('the author can play an own level without a known solution, to try things out, but not an incomplete one', () => {
+  const l = mod.mine.create('Try', rows);
+  expect(mod.ownPlay(l)).toMatchObject({ experiment: 'unknown', def: { id: l.id, par: 0 } }); // not checked yet
+  mod.mine.setCheck(l.id, rows, { status: 'unsolvable' });
+  expect(mod.ownPlay(mod.mine.find(l.id)!)?.experiment).toBe('unsolvable');
+  mod.mine.setCheck(l.id, rows, ok);
+  expect(mod.ownPlay(mod.mine.find(l.id)!)).toEqual({ def: expect.objectContaining({ par: 1 }) });
+  const incomplete = mod.mine.create('No player', ['#####', '# $.#', '#####']);
+  expect(mod.ownPlay(incomplete)).toBeNull();
+});

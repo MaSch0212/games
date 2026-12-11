@@ -4,6 +4,7 @@
 import { createEffect, createRoot, createSignal, on } from 'solid-js';
 import { refreshAccount, signedIn, signedOutElsewhere } from '../../shared/account';
 import { uuid } from '../../shared/uuid';
+import { parseLevel } from '../core/engine.js';
 import type { Check, LevelDef, MyLevel } from './types';
 
 const KEY = 'games.sokoban.mine.v1';
@@ -37,6 +38,22 @@ export function playable(l: MyLevel): LevelDef | null {
   const c = l.check;
   if (!c || c.status !== 'ok') return null;
   return { id: l.id, rows: l.rows, par: c.par, score: c.score, tier: c.tier, label: c.label, mech: c.mech, name: l.name };
+}
+
+/**
+ * How the author can play an own level: as a real level (it has a solution), to experiment (no solution is known:
+ * it has none, it was too big to check or it is not checked yet), or not at all (it is not complete).
+ */
+export function ownPlay(l: MyLevel): { def: LevelDef; experiment?: 'unsolvable' | 'unknown' } | null {
+  const def = playable(l);
+  if (def) return { def };
+  if (l.check?.status === 'invalid') return null;
+  const L = parseLevel(l.rows);
+  if (L.errors.length) return null;
+  return {
+    def: { id: l.id, rows: l.rows, par: 0, score: 0, tier: 0, label: '', mech: L.mech, name: l.name },
+    experiment: l.check?.status === 'unsolvable' ? 'unsolvable' : 'unknown',
+  };
 }
 
 export function createMine(storage?: Storage, fetcher: () => typeof fetch = () => fetch) {

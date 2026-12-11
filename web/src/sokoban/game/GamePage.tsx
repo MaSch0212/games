@@ -5,7 +5,7 @@ import { createResource, Show } from 'solid-js';
 import { usePageClass } from '../../shared/page';
 import { t } from '../i18n';
 import { endless } from '../state/endless';
-import { mine, playable } from '../state/mine';
+import { mine, ownPlay } from '../state/mine';
 import { findShared, sharedDef } from '../state/shared';
 import { loadCampaign, loadLab } from '../state/levels';
 import { save } from '../state/save';
@@ -29,8 +29,8 @@ export function GamePage() {
     }
     if (kind === 'mine') {
       const own = mine.find(params.id!);
-      const def = own && playable(own);
-      return def ? { mode: 'mine', def } : redirect(own ? `/sokoban/editor/${own.id}` : '/sokoban#workshop');
+      const play = own && ownPlay(own);
+      return play ? { mode: 'mine', ...play } : redirect(own ? `/sokoban/editor/${own.id}` : '/sokoban#workshop');
     }
     if (kind === 'shared') {
       const found = await findShared(params.id!);

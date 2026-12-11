@@ -25,7 +25,8 @@ export type GameLevel =
   | { mode: 'campaign'; def: LevelDef; list: LevelDef[]; index: number }
   | { mode: 'endless'; def: LevelDef }
   | { mode: 'lab'; def: LevelDef; list: LevelDef[] }
-  | { mode: 'mine'; def: LevelDef }
+  /** experiment: an own level without a known solution, played to try things out (nothing is recorded) */
+  | { mode: 'mine'; def: LevelDef; experiment?: 'unsolvable' | 'unknown' }
   | { mode: 'shared'; def: LevelDef; author: string };
 
 const BACK = {
@@ -36,10 +37,11 @@ const BACK = {
   shared: { href: '/sokoban#workshop', label: 'tabWorkshop' },
 };
 
-export function GameHeader(props: { mode: keyof typeof BACK; action?: JSX.Element }) {
+export function GameHeader(props: { mode: keyof typeof BACK; action?: JSX.Element; back?: { href: string; label: string } }) {
+  const back = () => props.back ?? BACK[props.mode];
   return (
     <header>
-      <A href={BACK[props.mode].href} class="back" end><Icon name="arrow-left" /> <span>{t(BACK[props.mode].label)}</span></A>
+      <A href={back().href} class="back" end><Icon name="arrow-left" /> <span>{t(back().label)}</span></A>
       <h1>Sokoban</h1>
       <Show when={props.action} fallback={<span class="head-spacer" aria-hidden="true" />}>{props.action}</Show>
     </header>
@@ -82,7 +84,10 @@ export function Game(props: { level: GameLevel }) {
   let tipRequest = 0;
   const [tipsTaken, setTipsTaken] = createSignal(0); // in this attempt
   // testing mode: unlimited tips on every level
-  const tipsAllowed = () => (testing() ? Infinity : tipLimit(def.par, def.tier));
+  // an own level without a known solution: no stuck warnings, no tips, nothing recorded
+  const experiment = level.mode === 'mine' ? level.experiment : undefined;
+  const [experimentWon, setExperimentWon] = createSignal(false);
+  const tipsAllowed = () => (experiment ? 0 : testing() ? Infinity : tipLimit(def.par, def.tier));
   const tipsLeft = () => Math.max(0, tipsAllowed() - tipsTaken());
   const tipTitle = () => (tipsLeft() === Infinity ? t('tipUnlimited') : tipsLeft() > 1 ? t('tipLeft', { n: tipsLeft() }) : tipsLeft() === 1 ? t('tipLeft1') : t('tipNone'));
   const setTip = (v: { tip: Tip; board: string } | null) => { setTipSignal(v); renderer?.setTip(v?.tip ?? null); };
@@ -144,7 +149,8 @@ export function Game(props: { level: GameLevel }) {
     setTipUsed(false);
     session.restart();
     setPullMode(false);
-    detector.init(session.L, def.rows);
+    setExperimentWon(false);
+    if (!experiment) detector.init(session.L, def.rows);
     renderer!.load(session.L, session.state());
     const fresh = ['basic', controlsTutorial(), ...session.L.mech].filter((f) => !save.seen(f));
     if (fresh.length) setTutorial({ features: fresh });
@@ -153,6 +159,7 @@ export function Game(props: { level: GameLevel }) {
   function won() {
     setTip(null);
     setTipNote(null);
+    if (experiment) { setExperimentWon(true); renderer!.win(1); return; }
     const result = save.recordWin(def, session.moves(), session.usedUndo(), tipUsed());
     const hadBadge = save.flawless(def.id);
     detector.check(session.state(), false, true);
@@ -174,13 +181,13 @@ export function Game(props: { level: GameLevel }) {
     renderer!.show(session.state(), ev, dir);
     followTip(ev);
     if (session.won()) won();
-    else detector.check(session.state(), parentStuck, false);
+    else if (!experiment) detector.check(session.state(), parentStuck, false);
   }
 
   const afterUndo = () => {
     renderer!.show(session.state());
     followTip();
-    detector.check(session.state(), false, false);
+    if (!experiment) detector.check(session.state(), false, false);
   };
   const undo = () => { if (session.canUndo()) { session.undo(); setPullMode(false); afterUndo(); } };
   const undoToSafe = () => { session.undoWhile((s) => detector.verdictOf(s) === 'stuck'); afterUndo(); };
@@ -230,19 +237,17 @@ export function Game(props: { level: GameLevel }) {
 
   const number = level.mode === 'lab' || single ? def.name ?? `#${def.n}` : level.mode === 'endless' ? `#${def.n}` : `${level.index + 1} / ${level.list.length}`;
 
-  // The editor: an own level opens as it is (read-only once shared); any other level, once solved, as a copy of its own.
-  const ownDraft = () => level.mode === 'mine';
-  const canEdit = () => level.mode === 'mine' || save.isDone(def) || testing();
+  // The editor: any level but an own one (its back link leads to the editor), once solved, opens as a copy of its own.
+  const canEdit = () => level.mode !== 'mine' && (save.isDone(def) || testing());
   function openInEditor() {
-    if (level.mode === 'mine') { navigate(`/sokoban/editor/${def.id}`); return; }
     const check = { status: 'ok' as const, par: def.par, score: def.score, tier: def.tier, label: def.label, mech: [...def.mech] };
     const copy = mine.create(t('copyOf', { name: nameOf(level) }), def.rows, check);
     navigate(`/sokoban/editor/${copy.id}`);
   }
   const editButton = (
     <Show when={canEdit()} fallback={<span class="head-spacer" aria-hidden="true" />}>
-      <button type="button" class="head-btn" title={t(ownDraft() ? 'editTitle' : 'editCopyTitle')} aria-label={t(ownDraft() ? 'editTitle' : 'editCopyTitle')} onClick={openInEditor}>
-        <Icon name="pencil" /> <span class="lbl">{t(ownDraft() ? 'edit' : 'editCopy')}</span>
+      <button type="button" class="head-btn" title={t('editCopyTitle')} aria-label={t('editCopyTitle')} onClick={openInEditor}>
+        <Icon name="pencil" /> <span class="lbl">{t('editCopy')}</span>
       </button>
     </Show>
   );
@@ -250,7 +255,8 @@ export function Game(props: { level: GameLevel }) {
 
   return (
     <>
-      <GameHeader mode={level.mode} action={editButton} />
+      <GameHeader mode={level.mode} action={editButton}
+        back={level.mode === 'mine' ? { href: `/sokoban/editor/${def.id}`, label: 'editorTitle' } : undefined} />
 
       <div class="stats">
         <span><span>{t('level')}</span> <b id="level-num">{number}</b></span>
@@ -270,7 +276,10 @@ export function Game(props: { level: GameLevel }) {
         <Show when={!stuck() && tipNote()}>
           <span class="tip-note" role="status"><Icon name="lightbulb" /> {tipNote()}</span>
         </Show>
-        <Show when={!stuck() && !tipNote()}>
+        <Show when={experiment}>
+          <span class="experiment-note" role="status"><Icon name="flask-conical" /> {t(experimentWon() ? 'expSolved' : experiment === 'unsolvable' ? 'expUnsolvable' : 'expUnknown')}</span>
+        </Show>
+        <Show when={!experiment && !stuck() && !tipNote()}>
           <span class="chip" data-tier={def.tier} title={t('difficulty', { n: def.score })}>{tr('label.', def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
           <span id="goal"><Icon name="star" class="i star on" /> {t('goal', { n: starLimits(def.par).three })}</span>
         </Show>

@@ -7,7 +7,7 @@ import { levelPicture } from '../editor/pictures';
 import { t, tr } from '../i18n';
 import { Badge, Pips, Stars, TipMark } from '../Stars';
 import { check, stored } from '../state/checker';
-import { mine, playable } from '../state/mine';
+import { mine, ownPlay, playable } from '../state/mine';
 import { save } from '../state/save';
 import { refreshShared, sharedDef, sharedLevels, sharedState } from '../state/shared';
 import type { LevelDef, MyLevel } from '../state/types';
@@ -54,7 +54,7 @@ function MyCard(props: { level: MyLevel }) {
         </div>
       </A>
       <div class="ws-card-actions">
-        <Show when={def()}>
+        <Show when={ownPlay(props.level)}>
           <A class="ws-card-btn" href={`/sokoban/mine/${props.level.id}`} aria-label={`${props.level.name}: ${t('play')}`} title={t('play')}><Icon name="play" /></A>
         </Show>
         <A class="ws-card-btn" href={`/sokoban/editor/${props.level.id}`} aria-label={`${props.level.name}: ${t('edit')}`} title={t('edit')}><Icon name="pencil" /></A>

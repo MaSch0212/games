@@ -225,7 +225,9 @@ with the fewest moves step by step, so authors can see whether there is a shorte
 
 - A level is saved on the device (`state/mine.ts`) and, when signed in, synced with the account: per level the newer
   edit wins, and a deletion travels to the other devices.
-- Only a level with a solution can be played or shared. Unsolvable or incomplete ones can still be saved.
+- Only a level with a solution can be shared. Unsolvable or incomplete ones can still be saved, and the author can play
+  any complete one (`/sokoban/mine/<id>`) to try things out: without a known solution there are no stuck warnings and
+  no tips, only a notice, and nothing is recorded. The game's back link leads to the editor.
 - Sharing needs an account. A shared level is listed for everyone (`/api/levels/shared`, kept on the device for offline
   play) and can never be changed or deleted again; its author can still edit a copy. Progress and ratings on shared
   levels work as on campaign levels.
