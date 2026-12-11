@@ -1,4 +1,4 @@
-// Keyboard, touch/mouse on the board and the D-pad.
+// Keyboard, swipes and taps (anywhere on the game screen) and the D-pad.
 import type { Dir } from './session';
 
 const KEYS: Record<string, Dir> = {
@@ -21,8 +21,8 @@ export type InputHandlers = {
 /** Binds all controls; the returned function releases everything. */
 export function bindInput(board: HTMLElement, dpad: HTMLElement, h: InputHandlers): () => void {
   const off: (() => void)[] = [];
-  const on = (target: EventTarget, type: string, fn: (e: any) => void) => {
-    target.addEventListener(type, fn);
+  const on = (target: EventTarget, type: string, fn: (e: any) => void, opts?: AddEventListenerOptions) => {
+    target.addEventListener(type, fn, opts);
     off.push(() => target.removeEventListener(type, fn));
   };
 
@@ -42,34 +42,41 @@ export function bindInput(board: HTMLElement, dpad: HTMLElement, h: InputHandler
     else if (e.key === 't' || e.key === 'T') h.tip();
   });
 
-  // Touch / pen / mouse on the board:
-  //  - drag: one step per tile-ish of finger travel, so a long drag walks several steps
-  //  - tap: one step toward the tapped side of the player
-  let drag: { x: number; y: number; startX: number; startY: number; moved: boolean } | null = null;
-  on(board, 'pointerdown', (e: PointerEvent) => {
-    if (!e.isPrimary) return;
-    board.setPointerCapture(e.pointerId);
-    drag = { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, moved: false };
+  // Touch / pen / mouse anywhere on the game screen (not on buttons, the header or a dialog):
+  //  - swipe: exactly one step per swipe, as soon as the finger has travelled far enough;
+  //    the finger has to lift before the next step, so a long swipe never walks too far
+  //  - tap on the board: one step toward the tapped side of the player
+  const SWIPE = 28; // px of travel that make a swipe
+  let touch: { id: number; x: number; y: number; done: boolean } | null = null;
+  const ignored = (target: EventTarget | null) =>
+    target instanceof Element && !!target.closest('button, a, input, select, textarea, label, header, .overlay, [role="menu"], [role="dialog"]');
+  on(window, 'pointerdown', (e: PointerEvent) => {
+    if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (h.front() !== 'board' || ignored(e.target)) { touch = null; return; }
+    touch = { id: e.pointerId, x: e.clientX, y: e.clientY, done: false };
   });
-  on(board, 'pointermove', (e: PointerEvent) => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < Math.max(24, h.player().tile * 0.7)) return;
-    drag.moved = true;
-    drag.x = e.clientX;
-    drag.y = e.clientY;
-    h.move(dirOf(dx, dy));
+  on(window, 'pointermove', (e: PointerEvent) => {
+    if (!touch || touch.done || e.pointerId !== touch.id) return;
+    const dx = e.clientX - touch.x, dy = e.clientY - touch.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE) return;
+    touch.done = true;
+    if (h.front() === 'board') h.move(dirOf(dx, dy));
   });
-  on(board, 'pointerup', (e: PointerEvent) => {
-    const d = drag;
-    drag = null;
-    if (!d || d.moved || Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 12) return;
+  on(window, 'pointerup', (e: PointerEvent) => {
+    const t = touch;
+    if (!t || e.pointerId !== t.id) return;
+    touch = null;
+    if (t.done || e.target !== board || h.front() !== 'board') return;
+    if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > 12) return;
     const p = h.player();
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (Math.hypot(dx, dy) < p.tile * 0.4) return; // tapped the player itself
     h.move(dirOf(dx, dy));
   });
-  on(board, 'pointercancel', () => { drag = null; });
+  on(window, 'pointercancel', (e: PointerEvent) => { if (touch?.id === e.pointerId) touch = null; });
+  // Without this the browser still sees a fast swipe as a fling, and a tap right after it (say on Undo)
+  // only stops that fling and never clicks.
+  on(window, 'touchmove', (e: TouchEvent) => { if (touch && e.cancelable) e.preventDefault(); }, { passive: false });
 
   // D-pad: press to step, hold to repeat
   let holdTimer: ReturnType<typeof setTimeout> | undefined, holdInterval: ReturnType<typeof setInterval> | undefined;
