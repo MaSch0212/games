@@ -34,6 +34,7 @@ export function trace(L, path, start = L.start) {
     if (ev.deflect) used.add('deflect');
     if (ev.btele) used.add('btele');
     if (ev.crumble) used.add('crumble');
+    if (ev.latch) used.add('latch');
     S = r.state;
   }
   if (L.mech.includes('color') && new Set(L.targets.map((t) => t.col)).size > 1) used.add('color');

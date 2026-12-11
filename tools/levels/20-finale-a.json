@@ -191,6 +191,20 @@
     ]
   },
   {
+    "id": "c8bc576b-f07f-401f-87fa-a0237bb3e80c",
+    "idea": "Step on the switch to open the door for good. The key lets you through the lock at the bottom once, so keep it until the way round is the only one left.",
+    "want": "Hard",
+    "rows": [
+      "########",
+      "### $.##",
+      "# f   ##",
+      "#* kX ##",
+      "#@$#  .#",
+      "#    H #",
+      "########"
+    ]
+  },
+  {
     "id": "f59eb9da-9893-402f-b269-beba0f77391a",
     "idea": "The beam down the left wall only stops at a box, and a second beam runs across a lower target: shield yourself with the boxes, and take the one-way arrow only when you no longer need the way back.",
     "want": "Hard",
@@ -370,6 +384,21 @@
     ]
   },
   {
+    "id": "d21df421-ec16-411e-9f65-23515a9c81b0",
+    "idea": "Push the bottom box over the crumbling floor onto its target and follow it: the floor breaks behind you, so the switch on the right is what opens the door on the left, through which you get above the last box.",
+    "want": "Hard",
+    "rows": [
+      "########",
+      "#####  #",
+      "##  #  #",
+      "#X @  $#",
+      "# #   f#",
+      "#   $#:#",
+      "#. $:. #",
+      "########"
+    ]
+  },
+  {
     "id": "04b6e22a-e163-484e-9afe-c03e8e642e9e",
     "idea": "Every box starts in the wrong lane and only the teleporter island lets you stand on the ice: use the boxes as bumpers for each other and keep the island free when you need to land on it.",
     "want": "Expert",
@@ -527,6 +556,21 @@
       "#$   $@ #",
       "#  $#$# #",
       "#.x..  X#",
+      "#########"
+    ]
+  },
+  {
+    "id": "93b33263-1825-4c26-b44c-f95535330cea",
+    "idea": "The every-plate door needs both plates and the switch: the switch stays pressed once you have stood on it, so only the two plates have to be held by boxes.",
+    "want": "Expert",
+    "rows": [
+      "#########",
+      "#f  *   #",
+      "#    E#.#",
+      "# $#  x #",
+      "##@x  # #",
+      "## # $.X#",
+      "##   ####",
       "#########"
     ]
   }

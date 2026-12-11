@@ -40,6 +40,10 @@ function randomLevel() {
     put('xy'[id]); put(['XY', 'IJ', 'EF'][ri(0, 2)][id]); if (rnd() < 0.4) put('xy'[id]);
     if (rnd() < 0.3) put(['XY', 'IJ', 'EF'][ri(0, 2)][id]);
   }
+  if (rnd() < 0.3) { // latching switches, with a door of any kind on their letter
+    const id = ri(0, 1);
+    put('fg'[id]); put(['XY', 'IJ', 'EF'][ri(0, 2)][id]); if (rnd() < 0.4) put(rnd() < 0.5 ? 'fg'[id] : 'xy'[id]);
+  }
   if (rnd() < 0.25) { put('1'); put('1'); }
   if (rnd() < 0.3) { put('4'); put('4'); if (rnd() < 0.3) { put('5'); put('5'); } } // box teleporters
   if (rnd() < 0.3) for (let i = ri(1, 4); i > 0; i--) put(':'); // crumbling floor

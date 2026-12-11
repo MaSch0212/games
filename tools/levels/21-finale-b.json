@@ -175,6 +175,20 @@
   ]
  },
  {
+  "id": "ebf95124-6c59-4e47-9469-755fef86e9a7",
+  "idea": "The teleporter carries you between the top and the left. Both switches keep the door open once pressed, so the boxes can go back and forth through it while you use the teleporter to get round.",
+  "want": "Expert",
+  "rows": [
+   "#######",
+   "### f##",
+   "## @ 1#",
+   "#1$X  #",
+   "#*.$#$#",
+   "# .f .#",
+   "#######"
+  ]
+ },
+ {
   "id": "0cd6892b-b076-47c1-b178-4af1b738d1d4",
   "idea": "The ice lanes carry the boxes past where you want them to stop, and a box on the sticky target beside the start never makes room again: fill it last.",
   "want": "Expert",
@@ -349,6 +363,20 @@
   ]
  },
  {
+  "id": "1c7ede81-c6df-459e-b512-d53fd2934eff",
+  "idea": "Two holes block the bottom row, and a box has to rest on the switch for one push to open the door on the right for good. Seven boxes leave little room, so fill the holes in the right order.",
+  "want": "Master",
+  "rows": [
+   "#########",
+   "#..$+. ##",
+   "#$#$ #$##",
+   "# f$$   #",
+   "#.O O$X #",
+   "## ######",
+   "#########"
+  ]
+ },
+ {
   "id": "821b2ad2-91de-4a13-b0f9-ecfeb22c20ae",
   "idea": "One plate opens the plain door at the top right and shuts the inverted one at the bottom: move a box on and off it at the right moments, and use the ice lanes to bring boxes across.",
   "want": "Master",
@@ -497,6 +525,21 @@
    "#4:.###",
    "#  ####",
    "#######"
+  ]
+ },
+ {
+  "id": "a02270be-9fe3-4164-ad4c-cba90f1d075e",
+  "idea": "The inverted door on the left is open only until you press the switches on the right. The box on its target in the top row has to move away and come back, and the ice in the middle carries boxes further than you might want.",
+  "want": "Master",
+  "rows": [
+   "########",
+   "# *    #",
+   "#I  .# #",
+   "# # .  #",
+   "###$~#f#",
+   "##  ~$f#",
+   "## .@$ #",
+   "########"
   ]
  }
 ]

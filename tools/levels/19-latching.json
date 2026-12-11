@@ -1,0 +1,168 @@
+[
+ {
+  "id": "2039a05a-4906-4c75-bdb0-7242c4a863fa",
+  "idea": "The box has to go down through the door. Step on one of the switches once and the door stays open for good, then push the box down onto the target.",
+  "want": "Easy",
+  "rows": [
+   "########",
+   "#@     #",
+   "#   #$##",
+   "# f  X##",
+   "# # #.##",
+   "#  f# ##",
+   "########"
+  ]
+ },
+ {
+  "id": "4828c7d0-6b9c-4389-a421-0bf723cdb7ea",
+  "idea": "Step on the switch below you first: the door above stays open for good, so you can push the lower box down and then go through the door for the top one.",
+  "want": "Easy",
+  "rows": [
+   "######",
+   "## $.#",
+   "# X f#",
+   "#@$###",
+   "#f.###",
+   "######"
+  ]
+ },
+ {
+  "id": "8a392d44-8a1a-426e-b1e4-81e2e4ef3797",
+  "idea": "Step on the switch at the bottom to open the door, go through it and push the box left, then go round over the top to push it down onto the target where you started.",
+  "want": "Easy",
+  "rows": [
+   "######",
+   "#  f##",
+   "#  $ #",
+   "## #X#",
+   "##+  #",
+   "###f #",
+   "######"
+  ]
+ },
+ {
+  "id": "c445696e-8a08-437b-9b37-6070402c1db8",
+  "idea": "Both boxes travel up through the door. Press the switch on the left once and the door stays open for everything that follows; the second box needs a turn to the right at the top.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "###.###",
+   "#  X.##",
+   "## $# #",
+   "### $ #",
+   "##f  @#",
+   "##   f#",
+   "#######"
+  ]
+ },
+ {
+  "id": "08f49a0a-291c-4f7e-b36a-a51a59d49a4a",
+  "idea": "The switches on the right shut the inverted door on the left for good. Push the middle box down and right while you can still walk through that door, then cross the switches to get behind the top box.",
+  "want": "Medium",
+  "rows": [
+   "######",
+   "#. $ #",
+   "#I$#f#",
+   "#  .f#",
+   "##@  #",
+   "######"
+  ]
+ },
+ {
+  "id": "b49cf260-d34a-4f53-a425-bb86de20f309",
+  "idea": "Step on the switch first: the door on the left stays open, so the first box can be pushed through the doorway and up. The second box rolls over the same switch on its way to the bottom target.",
+  "want": "Medium",
+  "rows": [
+   "######",
+   "# ####",
+   "#.####",
+   "#X$  #",
+   "# #$ #",
+   "#.f @#",
+   "######"
+  ]
+ },
+ {
+  "id": "8986009c-6a4d-4389-81b1-2d8141f5a8f3",
+  "idea": "A box latches a switch too: push the top box left onto the switch for a single push, and the door below stays open while you take the box back right to the targets.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "# f$..#",
+   "#f#$# #",
+   "# X @ #",
+   "###  ##",
+   "#######"
+  ]
+ },
+ {
+  "id": "a8d52ddc-f71b-4031-abfe-50f076cfd67d",
+  "idea": "Press a switch to open the door, then push the top box right into the doorway and up onto the target behind it. The box on its target at the bottom has to step aside for a moment so that you can get under the other box.",
+  "want": "Hard",
+  "rows": [
+   "#########",
+   "## # ##.#",
+   "#@  $  X#",
+   "## #  # #",
+   "##  f$ .#",
+   "##   *f #",
+   "#########"
+  ]
+ },
+ {
+  "id": "fd8325ab-1287-4c49-a965-a64425a64ccd",
+  "idea": "The box at the bottom has to go the long way round to the target on the left, and the top box waits in the doorway meanwhile: once the switch is latched, nothing needs to keep the door open while you shuffle them.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "#.$X ###",
+   "#   f###",
+   "#. #$###",
+   "#@  f ##",
+   "##  $ .#",
+   "########"
+  ]
+ },
+ {
+  "id": "ebd5604c-7991-4d9d-b650-8f77f0f82c32",
+  "idea": "The inverted door is open only until you press the switch in the corner: take the first box through it, the long way round to its target, before you step on the switch to get at the last box.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "####   #",
+   "## # # #",
+   "#.I    #",
+   "# $# $##",
+   "#@.* f##",
+   "########"
+  ]
+ },
+ {
+  "id": "30c99fe6-639d-4cd5-89cf-c129b168f598",
+  "idea": "The first box has to pass the inverted door to reach the target below it, so get it there before any switch is pressed: as soon as a box stops on a switch, the door is shut for good.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "##  ####",
+   "## f####",
+   "# $ f@ #",
+   "#  #$$ #",
+   "#I.   .#",
+   "#.######",
+   "########"
+  ]
+ },
+ {
+  "id": "fbcca5a0-d599-441f-ac34-83c20764b80c",
+  "idea": "Press the switch at the top first, so that the door in the bottom row stays open: the box on its target next to the door has to make way, and the boxes in the top room need many small pushes to get past each other.",
+  "want": "Expert",
+  "rows": [
+   "########",
+   "# .$f  #",
+   "#  $ . #",
+   "###  #@#",
+   "## X*  #",
+   "########"
+  ]
+ }
+]

@@ -38,6 +38,11 @@ the taken keys and opened locks. In the search core a crumbling cell is a hole a
 an item step that marks it crumbled right away (the player can only go on by leaving it), and a box falling into it
 sets its hole bit.
 
+**Implemented (2026-12-11):** latching switches (`f g h`, for the plates `x y z`), with the chapter Latching switches.
+The engine lists latched switches with the taken keys and opened locks, and doors count them with the plates of their
+letter. In the search core a switch is an item: the player stepping onto it is an item step, a box ending a push on it
+sets its bit, and the door counts take latched switches with the plates held by boxes.
+
 The ideas are grouped by what they cost the level pipeline. The game state is `{p, bp, bc, fl}` (player, box
 positions, box colours, filled holes; see `games/sokoban/engine.js`), and the solver, the classifier, the generator and
 the stuck detection all pay for every bit that is added to it (`games/sokoban/fast.js`).
@@ -74,7 +79,7 @@ These leave the state key unchanged, so the solver's state space barely grows.
   colour a resource you manage instead of a fixed label.
 - **Crumbling floor** (implemented, `:`, chapter Crumbling floor): walkable once, then it becomes a hole (which a box can refill). It makes the player's own path
   the puzzle and combines well with holes.
-- **Latching switches**: stepping on one flips a door permanently, one bit each. It contrasts nicely with plates, which
+- **Latching switches** (implemented, `f g h`, chapter Latching switches): stepping on one flips a door permanently, one bit each. It contrasts nicely with plates, which
   only hold while occupied.
 - **Keys and locks** (implemented, `k` and `H`, chapter Keys and locks): pick up a key, open a lock for good. Players already understand it, so it needs almost no
   teaching.

@@ -1,6 +1,6 @@
 # Hand-built campaign levels
 
-The first 286 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
+The first 304 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
 puts them into `server/internal/catalog/data/levels.json` in file order, followed by generated levels.
 
 ## Files
@@ -25,10 +25,11 @@ puts them into `server/internal/catalog/data/levels.json` in file order, followe
 | `16-deflectors.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | deflectors (+ earlier ones) |
 | `17-box-teleporters.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | box teleporters (+ earlier ones) |
 | `18-crumbling.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | crumbling floor |
-| `19-finale-a.json` | 36 | 1 Medium, 23 Hard, 12 Expert | everything, at least two mechanics per level |
-| `20-finale-b.json` | 34 | 14 Expert, 20 Master | everything, at least two mechanics per level |
+| `19-latching.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | latching switches (+ doors) |
+| `20-finale-a.json` | 39 | 1 Medium, 25 Hard, 13 Expert | everything, at least two mechanics per level |
+| `21-finale-b.json` | 37 | 15 Expert, 22 Master | everything, at least two mechanics per level |
 
-The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys, an exit, conveyor belts, deflectors, box teleporters or crumbling floor with another tile.
+The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys, an exit, conveyor belts, deflectors, box teleporters, crumbling floor or latching switches with another tile.
 
 ## File format
 
@@ -101,6 +102,10 @@ A JSON array. One entry per level, in play order:
 - Crumbling floor `:`: floor for the player and boxes until the player walks off it (any move or push that starts on
   it); from then on it is a hole, already for the rest of that move, and a box pushed into it fills it like any hole.
   A box standing on whole crumbling floor does not break it. `check` turns it into floor to see whether it matters.
+- Latching switches `f g h` (for plates `x y z`): once the player ends a move on one or a box ends a push on one
+  (sliding over it does nothing), it latches and stays held for good. Doors of its letter count it like a held plate
+  (an every-plate door needs every plate and switch of its letter), so a latched switch shuts an inverted door for
+  good. `check` turns it into an ordinary plate to see whether the latching matters.
 
 ## Checking
 

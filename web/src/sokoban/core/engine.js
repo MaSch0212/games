@@ -21,6 +21,7 @@
 //   n s w e  conveyor belt moving north (up) / south / west / east
 //   / \      deflector: turns whatever enters it by 90 degrees
 //   :        crumbling floor: becomes a hole once the player has walked off it
+//   f g h    latching switch (plates x y z): once pressed it stays pressed for good
 //
 // Rules
 //   - A box only counts on a target of its own colour. Extra boxes may exist (they fill holes).
@@ -53,18 +54,22 @@
 //   - Deflector: a player or box that enters one is turned (/ : right <-> up, left <-> down; \ : right <-> down,
 //     left <-> up) and moves on in the new direction, like on ice; it stops on the deflector only when the way on is
 //     blocked. Deflectors, belts and ice that could carry something round in a loop are an error.
+//   - Latching switch: a plate (of letter x, y or z) that stays held for good once the player ends a move on it or a box
+//     ends a push on it (sliding over it does nothing). Doors count it with the plates of its letter. The state lists
+//     latched switches with the taken keys and opened locks (it).
 //   - Crumbling floor: floor for the player and boxes until the player walks off it (a move or push that starts on
 //     it); from then on it is a hole (for the rest of that move too), which a box can fill like any hole. The state
 //     lists crumbled cells with the taken keys and opened locks (it), and a filled one with the filled holes (fl).
 
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_LIST = ['up', 'down', 'left', 'right'];
-export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7, FENCE: 8, KEY: 9, LOCK: 10, BELT: 11, DEFLECT: 12, BTELE: 13, CRUMB: 14 };
+export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7, FENCE: 8, KEY: 9, LOCK: 10, BELT: 11, DEFLECT: 12, BTELE: 13, CRUMB: 14, LATCH: 15 };
 
 const ARROW_CH = { '^': 0, v: 1, '<': 2, '>': 3 };
 const BOX_CH = { $: 0, A: 1, B: 2, C: 3 };
 const TARGET_CH = { '.': 0, a: 1, b: 2, c: 3 };
 const PLATE_CH = { x: 0, y: 1, z: 2 };
+const LATCH_CH = { f: 0, g: 1, h: 2 };
 const DOOR_CH = { X: 0, Y: 1, Z: 2, I: 0, J: 1, K: 2, E: 0, F: 1, G: 2 };
 const DOOR_MODE = { X: 0, Y: 0, Z: 0, I: 1, J: 1, K: 1, E: 2, F: 2, G: 2 };
 export const DOOR_MECH = ['door', 'invdoor', 'alldoor']; // by door mode
@@ -120,6 +125,7 @@ export function parseLevel(rows) {
       else if (c in ARROW_CH) { L.kind[i] = K.ARROW; L.aux[i] = ARROW_CH[c]; has.add('arrow'); }
       else if (c in PLATE_CH) { L.kind[i] = K.PLATE; L.aux[i] = PLATE_CH[c]; L.plates[PLATE_CH[c]].push(i); }
       else if (c in DOOR_CH) { L.kind[i] = K.DOOR; L.aux[i] = DOOR_CH[c]; L.dmode[i] = DOOR_MODE[c]; has.add(DOOR_MECH[DOOR_MODE[c]]); }
+      else if (c in LATCH_CH) { L.kind[i] = K.LATCH; L.aux[i] = LATCH_CH[c]; L.plates[LATCH_CH[c]].push(i); has.add('latch'); }
       else if (c === '=') { L.kind[i] = K.FENCE; has.add('fence'); }
       else if (c === '%') { L.exit[i] = 1; L.exits.push(i); has.add('exit'); }
       else if (c === 'k') { L.kind[i] = K.KEY; has.add('key'); }
@@ -205,12 +211,12 @@ export function litCells(L, bp) {
   return lit;
 }
 
-// Per plate letter: is any plate held (r[id]), and how many are held (r.count[id]).
+// Per plate letter (latching switches included): is any plate held (r[id]), and how many are held (r.count[id]).
 export function pressedPlates(L, S) {
   const r = [false, false, false];
   r.count = [0, 0, 0];
   for (let id = 0; id < 3; id++) {
-    for (const c of L.plates[id]) if (c === S.p || S.bp.includes(c)) { r[id] = true; r.count[id]++; }
+    for (const c of L.plates[id]) if (L.kind[c] === K.LATCH ? S.it.includes(c) : c === S.p || S.bp.includes(c)) { r[id] = true; r.count[id]++; }
   }
   return r;
 }
@@ -259,7 +265,7 @@ export function step(L, S, di) {
   if (crumble) S = { ...S, it: [...S.it, p].sort((a, b) => a - b) }; // walking off crumbling floor: it is a hole from now on
 
   let bp = S.bp, bc = S.bc, fl = S.fl;
-  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false, paint: false, key: false, lock: false, belt: false, deflect: false, btele: false, crumble };
+  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false, paint: false, key: false, lock: false, belt: false, deflect: false, btele: false, crumble, latch: false };
 
   const bi = bp.indexOf(n);
   if (bi < 0 && lit?.[n]) return null;
@@ -320,6 +326,9 @@ export function step(L, S, di) {
     it = [...it, pos].sort((a, b) => a - b);
     ev[kind[pos] === K.KEY ? 'key' : 'lock'] = true;
   }
+  const latch = (c) => { if (kind[c] === K.LATCH && !it.includes(c)) { it = [...it, c].sort((a, b) => a - b); ev.latch = true; } };
+  if (ev.box && !ev.box.consumed) latch(ev.box.to); // the box latches a switch it ends on
+  latch(pos);
   if (kind[pos] === K.TELE) {
     const t = L.twin[pos];
     if (t >= 0 && !bp.includes(t) && !lit?.[t]) { pos = t; ev.teleport = true; if (L.beamCell[t]) ev.laser = true; }

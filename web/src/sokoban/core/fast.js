@@ -19,6 +19,8 @@
 // It costs the walk to it plus one move in move-optimal search and nothing in push-optimal search.
 // Crumbling floor is a hole (holes) and an item (items): stepping onto it is an item step that marks it crumbled
 // right away (the player can only go on by leaving it); a box falling into it sets its hole bit.
+// Latching switches are items too: the player stepping onto one (an item step) or a box ending a push on one latches
+// it; doors count latched switches with the plates held by boxes (pb).
 // Box teleporters: a push that ends on a pad moves the box on to the twin (tryPush); in the push graph behind the
 // distance bounds a push onto a pad leads to the pad and to its twin.
 // Conveyor belts carry like ice that sets its own direction, deflectors like ice that turns (ride(), and the box loop in
@@ -29,7 +31,7 @@ import { K, TURN } from './engine.js';
 
 const INF = 0xffff;
 const OPP = [1, 0, 3, 2]; // direction indices follow engine.DIR_LIST: up, down, left, right
-const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE, KEY, LOCK, BELT, DEFLECT, BTELE, CRUMB } = K; // plain numbers: hot loops should not look them up on K
+const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE, KEY, LOCK, BELT, DEFLECT, BTELE, CRUMB, LATCH } = K; // plain numbers: hot loops should not look them up on K
 const cache = new WeakMap();
 
 // Static tables for one level.
@@ -57,7 +59,7 @@ export function compile(L) {
     else if (kind[i] === K.FENCE) has.fence = true;
     else if (kind[i] === K.BELT) has.belt = true;
     else if (kind[i] === K.DEFLECT) has.deflect = true;
-    else if (kind[i] === K.KEY || kind[i] === K.LOCK) { has.item = true; items.push(i); }
+    else if (kind[i] === K.KEY || kind[i] === K.LOCK || kind[i] === K.LATCH) { has.item = true; items.push(i); }
   }
   // Single-box pushes that could ever be possible: all doors open, every hole filled or not, a sliding box may stop early.
   // A box never enters a fence (the player may stand on one to push), and a box on a sticky target never moves again.
@@ -188,9 +190,9 @@ export class Search {
     this.occ = new Uint8Array(n);      // colour + 1 of the box on a cell
     this.slotAt = new Int16Array(n);
     this.fill = new Uint8Array(n);     // 1 = hole has been filled
-    this.pb = [0, 0, 0];               // plates of each letter held by a box
+    this.pb = [0, 0, 0];               // plates of each letter held by a box, and latched switches
     this.items = C.has.item;
-    this.gone = new Uint8Array(n);     // 1 = key taken / lock opened
+    this.gone = new Uint8Array(n);     // 1 = key taken / lock opened / floor crumbled / switch latched
     this.keys = 0;                     // keys carried
     this.cur = new Uint16Array(this.R).fill(INF);
     this.tmp = new Uint16Array(this.R);
@@ -249,10 +251,10 @@ export class Search {
       this.keys = keys;
     }
     if (C.has.door) {
-      const plates = this.L.plates;
+      const plates = this.L.plates, kind = this.L.kind;
       for (let id = 0; id < 3; id++) {
         let on = 0;
-        for (const c of plates[id]) if (occ[c]) on++;
+        for (const c of plates[id]) if (kind[c] === LATCH ? this.gone[c] : occ[c]) on++;
         this.pb[id] = on;
       }
     }
@@ -353,7 +355,7 @@ export class Search {
   // walk. Returns whether it is one. (Crumbling floor gets its bit right away: the player can only go on by leaving it.)
   itemStep(q, di, r, d) {
     const k = this.L.kind[r];
-    if ((k !== KEY && k !== LOCK && k !== CRUMB) || this.gone[r] === 1) return false;
+    if ((k !== KEY && k !== LOCK && k !== CRUMB && k !== LATCH) || this.gone[r] === 1) return false;
     const ni = this.ni++;
     this.itemQ[ni] = q; this.itemD[ni] = di; this.itemR[ni] = r; this.itemC[ni] = d;
     return true;
@@ -464,7 +466,8 @@ export class Search {
     let pos = n;
     if (this.slides[n] === 1) pos = this.ride(n, di, q);
     if (kind[pos] === TELE) { const t = twin[pos]; if (t >= 0 && !occ[t] && !(laser && this.lit(t))) pos = t; }
-    const item = this.items && (kind[pos] === KEY || kind[pos] === LOCK || kind[pos] === CRUMB) && this.gone[pos] === 0 ? this.C.itemIndex[pos] : -1;
+    const item = this.items && (kind[pos] === KEY || kind[pos] === LOCK || kind[pos] === CRUMB || kind[pos] === LATCH) && this.gone[pos] === 0 ? this.C.itemIndex[pos] : -1;
+    const latch = !consumed && kind[cur] === LATCH && this.gone[cur] === 0 ? this.C.itemIndex[cur] : -1; // the box latches the switch
     // child record
     tmp.set(this.cur);
     let k = B0 + slot;
@@ -496,6 +499,7 @@ export class Search {
       this.exactPos = pos; this.boxTo = cur;
       if (consumed) { const j = this.C.holeIndex[cur]; tmp[1 + (j >> 4)] |= 1 << (j & 15); fill[cur] = 1; }
       if (item >= 0) tmp[this.I0 + (item >> 4)] |= 1 << (item & 15); // the player slid onto a key or into a lock
+      if (latch >= 0) tmp[this.I0 + (latch >> 4)] |= 1 << (latch & 15);
       tmp[0] = pos;
       child = this.intern(tmp);
       if (consumed) fill[cur] = 0;

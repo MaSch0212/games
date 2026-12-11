@@ -81,6 +81,23 @@ export function drawPlate(px, py, t, id, pressed) {
   ctx.globalAlpha = 1;
 }
 
+// A latching switch: a plate with a bolt in the middle; once latched it stays pressed and the bolt is shot.
+export function drawLatch(px, py, t, id, latched) {
+  drawPlate(px, py, t, id, latched);
+  const cx = px + t / 2, cy = py + t / 2;
+  ctx.save();
+  ctx.strokeStyle = latched ? '#242a3b' : ID_COL[id];
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.lineWidth = Math.max(1.5, t * 0.05);
+  // the shackle of a small padlock: shut when latched, lifted open (free on the left) before
+  const top = latched ? cy - t * 0.05 : cy - t * 0.13;
+  ctx.beginPath(); ctx.moveTo(cx - t * 0.08, latched ? cy - t * 0.04 : top + t * 0.02); ctx.arc(cx, top, t * 0.08, Math.PI, 0);
+  ctx.lineTo(cx + t * 0.08, cy - t * 0.04); ctx.stroke();
+  ctx.beginPath(); ctx.roundRect(cx - t * 0.12, cy - t * 0.04, t * 0.24, t * 0.16, t * 0.03);
+  if (latched) ctx.fill(); else ctx.stroke();
+  ctx.restore();
+}
+
 // mode: 0 = open while a plate is held, 1 = inverted, 2 = every plate (need = how many plates)
 export function drawDoor(px, py, t, id, open, mode = 0, need = 0) {
   const col = ID_COL[id];
@@ -523,6 +540,16 @@ export const FEATURES = {
     draw: (t) => {
       floorGrid(5, 1, t);
       drawHole(t, 0, t); drawCrumble(t * 2, 0, t); drawPlayer(t * 3.5, t / 2, t); drawBox(t * 4, 0, t, 0, false);
+    },
+  },
+  latch: {
+    title: 'f.latch.title',
+    text: 'f.latch.text',
+    cols: 5, rows: 2,
+    draw: (t) => {
+      floorGrid(5, 2, t);
+      drawLatch(0, 0, t, 0, false); drawDoor(t * 3, 0, t, 0, false); drawPlayer(t * 1.5, t / 2, t);
+      drawLatch(0, t, t, 0, true); drawDoor(t * 3, t, t, 0, true); drawPlayer(t * 3.5, t * 1.5, t);
     },
   },
   key: {

@@ -256,6 +256,21 @@ export function layout(rng, cfg) {
         const [x, y] = narrow.length && rng() < 0.75 ? narrow.pop() : free()[0] ?? [0, 0];
         if (x && g[y][x] === ' ') g[y][x] = ':';
       }
+    } else if (m === 'latch') {
+      // a door in a bottleneck (now and then an inverted one, which a latched switch shuts for good) and one or two
+      // latching switches away from it: once pressed they keep it open, so the plate never has to be held
+      const narrow = bottlenecks();
+      if (free().length < 4) return null;
+      if (!g.some((r) => r.includes('X'))) {
+        const [dx, dy] = narrow.length && rng() < 0.85 ? narrow.pop() : free()[0];
+        g[dy][dx] = rng() < 0.25 ? 'I' : 'X';
+      }
+      const door = g.flat().findIndex((c) => c === 'X' || c === 'I'), dx = door % w, dy = (door / w) | 0;
+      for (let i = 0, count = randInt(rng, 1, 2); i < count; i++) {
+        const [px, py] = free().find(([x, y]) => Math.abs(x - dx) + Math.abs(y - dy) > 1) ?? [0, 0];
+        if (!px) return null;
+        g[py][px] = 'f';
+      }
     } else if (m === 'btele') {
       // a box teleporter pair: one pad where boxes pass, the other far away, often in a corner or dead end that no push
       // could reach (the goals are chosen later, so targets can end up behind the far pad)

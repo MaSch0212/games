@@ -15,7 +15,7 @@ export function tipLimit(par, tier) {
 // Returns { route, dir, kind, from, to, box } or null for an empty path:
 //   route  the cells the player walks through before that move, starting at S.p (slides on ice: only where they end)
 //   dir    direction index of that move;  from  the player's cell before it;  to  the player's cell after it
-//   kind   'push' | 'teleport' | 'key' | 'lock' | 'crumble', or 'walk' when the rest of the path is only walking (to an exit)
+//   kind   'push' | 'teleport' | 'key' | 'lock' | 'crumble' | 'latch', or 'walk' when the rest of the path is only walking (to an exit)
 //   box    { from, to } for a push
 export function nextKeyMove(L, S, path) {
   if (!path.length) return null;
@@ -25,7 +25,7 @@ export function nextKeyMove(L, S, path) {
     const r = step(L, s, path[i]);
     if (!r) return null; // not a path of this position
     const ev = r.ev;
-    const kind = ev.push ? 'push' : ev.teleport ? 'teleport' : ev.key ? 'key' : ev.lock ? 'lock' : ev.crumble ? 'crumble' : null;
+    const kind = ev.push ? 'push' : ev.teleport ? 'teleport' : ev.key ? 'key' : ev.lock ? 'lock' : ev.crumble ? 'crumble' : ev.latch ? 'latch' : null;
     if (kind) return { route, dir: path[i], kind, from: ev.from, to: ev.to, box: ev.box ? { from: ev.box.from, to: ev.box.to } : null };
     route.push(ev.to);
     s = r.state;
