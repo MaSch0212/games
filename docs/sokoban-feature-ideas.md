@@ -19,6 +19,10 @@ boxes in one group and stores their colours in the position record.
 **Implemented (2026-12-11):** keys and locks, with the chapter Keys and locks. Picking up a key or opening a lock is an
 edge of its own in the search core (no push); positions with keys are not merged by the player's area.
 
+**Implemented (2026-12-11):** the exit tile, with the chapter Exits. In the search core a position with every box home
+is expanded like any other, and its walk to the nearest exit is a goal entry of its own; the generator puts the exit
+where the best solution without it shuts the player away.
+
 The ideas are grouped by what they cost the level pipeline. The game state is `{p, bp, bc, fl}` (player, box
 positions, box colours, filled holes; see `games/sokoban/engine.js`), and the solver, the classifier, the generator and
 the stuck detection all pay for every bit that is added to it (`games/sokoban/fast.js`).
@@ -61,7 +65,7 @@ These leave the state key unchanged, so the solver's state space barely grows.
   teaching.
 - **Limited pulls**: a pickup that grants one pull. A single pull can undo a deadlock, so levels can be built around
   where to spend it.
-- **Exit tile**: after the last box, the player must still reach an exit. It adds no state, but it changes the win
+- **Exit tile** (implemented, `%`, chapter Exits): after the last box, the player must still reach an exit. It adds no state, but it changes the win
   check and makes "don't wall yourself in" part of every level.
 
 ## Expensive

@@ -20,10 +20,11 @@ puts them into `server/internal/catalog/data/levels.json` in file order, followe
 | `11-door-tricks.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | inverted and every-plate doors (+ earlier ones) |
 | `12-paint.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | paint (+ colours) |
 | `13-keys.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | keys and locks (+ earlier ones) |
-| `14-finale-a.json` | 21 | 1 Medium, 13 Hard, 7 Expert | everything, at least two mechanics per level |
-| `15-finale-b.json` | 19 | 9 Expert, 10 Master | everything, at least two mechanics per level |
+| `14-exits.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | exit (+ earlier ones) |
+| `15-finale-a.json` | 21 | 1 Medium, 13 Hard, 7 Expert | everything, at least two mechanics per level |
+| `16-finale-b.json` | 19 | 9 Expert, 10 Master | everything, at least two mechanics per level |
 
-The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint or keys with another tile.
+The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys or an exit with another tile.
 
 ## File format
 
@@ -75,6 +76,9 @@ A JSON array. One entry per level, in play order:
   player carrying a key, which opens it for good and uses the key up (any key fits any lock). Boxes cannot enter a key
   that is still lying there or a closed lock. Laser beams pass both. Keys count as used when the solution picks one up
   or opens a lock; `check` turns all keys and locks into floor to see whether they matter.
+- Exit `%`: a floor tile. With at least one exit on the map the level is only solved when every box is home and the
+  player stands on an exit; boxes may cross it. An exit always counts as used; `check` reports it as decorative when
+  the best solution of the level without it ends where the player can still walk to an exit.
 
 ## Checking
 

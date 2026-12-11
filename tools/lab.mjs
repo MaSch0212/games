@@ -18,7 +18,7 @@ import { parseLevel, step } from '../web/src/sokoban/core/engine.js';
 import { search } from '../web/src/sokoban/core/solver.js';
 import { trace, assignmentBound } from '../web/src/sokoban/core/analyze.js';
 import { classify, WEIGHTS } from '../web/src/sokoban/core/classify.js';
-import { rate, generateLevel, STRIP } from '../web/src/sokoban/core/endless-gen.js';
+import { rate, generateLevel, STRIP, exitDecorative } from '../web/src/sokoban/core/endless-gen.js';
 import { makeRng, proposeGoals } from '../web/src/sokoban/core/generator.js';
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -68,6 +68,10 @@ function check() {
     const notes = [];
     for (const m of L.mech) {
       if (m !== 'color' && !r.used.includes(m)) { notes.push(`${m}: on the map but NOT USED by the best solution`); continue; }
+      if (m === 'exit') {
+        notes.push(exitDecorative(rows, MAX_STATES) ? 'exit: DOES NOT MATTER (the best solution without it can still walk to an exit)' : 'exit: matters');
+        continue;
+      }
       const r2 = rate(pad(rows.map(STRIP[m])), MAX_STATES);
       const matters = !r2 || r2.par !== r.par || r2.pushes !== r.pushes;
       notes.push(matters ? `${m}: matters (without it: ${r2 ? r2.par + ' moves' : 'unsolvable'})` : `${m}: DOES NOT MATTER (same solution length without it)`);

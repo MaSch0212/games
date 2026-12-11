@@ -1,7 +1,7 @@
 // Endless-mode level generation (runs in a web worker, see endless-worker.js; also usable from Node).
 // Picks a target difficulty, then builds rooms and chooses goals (generator.js) until a level uses the requested
 // features and is rated at the target difficulty. After the time budget the closest level found is returned.
-import { parseLevel, step } from './engine.js';
+import { parseLevel, step, stateKey } from './engine.js';
 import { makeRng, randInt, layout, proposeGoals, stickify } from './generator.js';
 import { solve, measure } from './analyze.js';
 import { classify } from './classify.js';
@@ -94,10 +94,61 @@ const PROVE = ['fence', 'sticky', 'laser', 'invdoor', 'alldoor', 'paint', 'key',
 export function decorative(r, maxStates) {
   for (const m of r.feat) {
     if (!PROVE.includes(m)) continue;
+    if (m === 'exit') { if (exitDecorative(r.rows, maxStates)) return true; continue; }
     const r2 = rate(r.rows.map(STRIP[m]), maxStates);
     if (r2 && r2.par === r.par && r2.pushes === r.pushes) return true;
   }
   return false;
+}
+
+// The cells the player can reach from S by walking (no box moves), as a Set of stateKeys' player cells.
+function walkable(L, S) {
+  const seen = new Set([stateKey(S)]), cells = new Set([S.p]), queue = [S], boxes = S.bp.join();
+  while (queue.length) {
+    const T = queue.pop();
+    for (let d = 0; d < 4; d++) {
+      const n = step(L, T, d);
+      if (!n || n.state.bp.join() !== boxes) continue; // walking only: no box moves
+      const k = stateKey(n.state);
+      if (!seen.has(k)) { seen.add(k); cells.add(n.state.p); queue.push(n.state); }
+    }
+  }
+  return cells;
+}
+
+// Plays the best solution of rows: { L, S } with S the final state, or null when it cannot be solved.
+function endState(rows, maxStates) {
+  const L = parseLevel(rows);
+  if (L.errors.length) return null;
+  const r = solve(L, { maxStates });
+  if (!r.solvable) return null;
+  let S = L.start;
+  for (const d of r.path) S = step(L, S, d).state;
+  return { L, S };
+}
+
+// An exit is decorative when the best solution of the level without it ends where the player can still walk to an exit:
+// then the exit only adds that walk. It matters when every box home is not enough, because the plan without it shuts the
+// player away from the exits.
+export function exitDecorative(rows, maxStates = 300000) {
+  const e = endState(rows.map(STRIP.exit), maxStates * 4);
+  if (!e) return false;
+  const L = parseLevel(rows);
+  for (const c of walkable(L, e.S)) if (L.exit[c]) return true;
+  return false;
+}
+
+// Puts an exit into a level without one, or returns null: on a floor cell that the best solution leaves the player shut
+// away from, so the exit always changes the plan (an exit anywhere else only adds a walk at the end).
+export function exitRows(rng, rows, maxStates) {
+  const e = endState(rows, maxStates);
+  if (!e) return null;
+  const { L, S } = e, reach = walkable(L, S), boxes = new Set(S.bp);
+  const cells = [];
+  rows.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === ' ' && !reach.has(y * L.w + x) && !boxes.has(y * L.w + x)) cells.push(y * L.w + x); });
+  if (!cells.length) return null;
+  const c = cells[randInt(rng, 0, cells.length - 1)], x = c % L.w, y = (c / L.w) | 0;
+  return rows.map((r, i) => (i === y ? r.slice(0, x) + '%' + r.slice(x + 1) : r));
 }
 
 // Makes some targets of a solvable level sticky, or returns null. A sticky target only changes the best solution when
@@ -162,7 +213,8 @@ export function generateLevel(params, opts = {}) {
     const base = layout(rng, cfg);
     if (!base) continue;
     for (const prop of proposeGoals(rng, base, WANT[target - 1], { count: 2, maxStates: sc.maxStates })) {
-      const rows = cfg.mech.includes('sticky') ? stickyRows(rng, prop.rows, sc.maxStates * 8) : prop.rows;
+      let rows = cfg.mech.includes('sticky') ? stickyRows(rng, prop.rows, sc.maxStates * 8) : prop.rows;
+      if (rows && cfg.mech.includes('exit')) rows = exitRows(rng, rows, sc.maxStates * 8);
       if (!rows) continue;
       const key = rows.join('\n');
       if (seen.has(key)) continue;

@@ -73,6 +73,19 @@
   ]
  },
  {
+  "idea": "The exit lies in the bottom row: the last box goes along it to the bottom left target, pushed from the right, so that you end up beside the exit. The arrow lets you through one way only.",
+  "want": "Expert",
+  "rows": [
+   "##########",
+   "#   .@<  #",
+   "#.$ . ####",
+   "# #^#  ###",
+   "#  $ $ ###",
+   "#.$ %  ###",
+   "##########"
+  ]
+ },
+ {
   "id": "751af68d-8e4b-426a-86c2-87636d7a62b8",
   "idea": "Two boxes are painted at the splash beside you and pushed right to the red targets at the bottom; the teleporters are your only way between the two sides.",
   "want": "Expert",
@@ -174,6 +187,20 @@
   ]
  },
  {
+  "idea": "Fences let you through but not the boxes. Finish with the box from the top, not the one beside the bottom left target: pushed home last, that one shuts you away from the exit.",
+  "want": "Master",
+  "rows": [
+   "########",
+   "#    = #",
+   "#  $ #=#",
+   "#% #...#",
+   "## * $$#",
+   "##@=#  #",
+   "#####  #",
+   "########"
+  ]
+ },
+ {
   "id": "f9e01ad9-ae05-4b02-a57b-7380a00cdc05",
   "idea": "One box is painted in the bottom row on its way to the red target there, another at the splash on the left; the one-way arrows decide from which side you can reach them.",
   "want": "Master",
@@ -245,6 +272,19 @@
    "# k $  . #",
    "#   ######",
    "##########"
+  ]
+ },
+ {
+  "idea": "Paint splashes recolour the boxes that cross them, so plan which box gets which colour. The last box is pushed from the exit itself onto its target, which leaves you standing on the exit.",
+  "want": "Master",
+  "rows": [
+   "########",
+   "#pa $.##",
+   "#  a$p #",
+   "#@$# # #",
+   "#  %a$ #",
+   "##   * #",
+   "########"
   ]
  },
  {

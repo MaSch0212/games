@@ -216,12 +216,7 @@ export function layout(rng, cfg) {
         g[y][x] = 'k';
       }
     } else if (m === 'exit') {
-      // an exit, often in a nook (a dead end or corner) that the last boxes could wall off
-      const s = free(), walls = ([x, y]) => NEIGH.filter(([dx, dy]) => at(x + dx, y + dy) === '#').length;
-      const nooks = s.filter((c) => walls(c) >= 2);
-      const [x, y] = nooks.length && rng() < 0.75 ? nooks[0] : s[0] ?? [0, 0];
-      if (!x) return null;
-      g[y][x] = '%';
+      // placed later, once the goals are known (endless-gen exitRows): where the plan without it shuts the player away
     } else if (m === 'tele') {
       const s = free();
       if (s.length < 2) return null;
