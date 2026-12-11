@@ -5,7 +5,7 @@
 FROM --platform=$BUILDPLATFORM node:26.14.0-slim AS web
 WORKDIR /src
 RUN npm install --global pnpm@12.26.0
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY tsconfig.json vite.config.ts ./
 COPY web ./web

@@ -7,6 +7,11 @@ A change that players or whoever runs the server will notice also gets a changes
 `pnpm changeset add <major|minor|patch> "<what changed, for them>"` (see `.changeset/README.md`). Do not edit the
 version or `CHANGELOG.md` by hand; the Release workflow does that.
 
+Dependencies must be at least 7 days old. For npm packages pnpm enforces it (`minimumReleaseAge` in
+`pnpm-workspace.yaml`); if an install fails on it, pick an older version instead of excluding the package. Go has no
+such setting: when adding or upgrading a module in `server/go.mod`, choose a version published at least 7 days ago
+(`go list -m -json <module>@<version>` shows its `Time`).
+
 ## Sokoban (`web/src/sokoban/`)
 
 `core/` (rules, solver, classifier, generator) stays plain JavaScript: `tools/*.mjs` import it without a build.
