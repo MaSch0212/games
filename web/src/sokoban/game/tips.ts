@@ -5,7 +5,7 @@ import { findTip } from '../core/hint.js';
 export type Tip = {
   route: number[];
   dir: number;
-  kind: 'push' | 'teleport' | 'key' | 'lock' | 'walk';
+  kind: 'push' | 'teleport' | 'key' | 'lock' | 'crumble' | 'walk';
   from: number;
   to: number;
   box: { from: number; to: number } | null;

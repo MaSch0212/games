@@ -1,6 +1,6 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
 import { K, pressedPlates, doorOpen, keysHeld, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
+import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawCrumble, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -129,6 +129,7 @@ function draw() {
       }
       if (S.fl.includes(k)) drawFilled(px, py, t);
       else if (kind === K.HOLE) drawHole(px, py, t);
+      else if (kind === K.CRUMB) { if (S.it.includes(k)) drawHole(px, py, t); else drawCrumble(px, py, t); }
       else if (kind === K.ARROW) drawArrow(px, py, t, L.aux[k]);
       else if (kind === K.PLATE) drawPlate(px, py, t, L.aux[k], pr[L.aux[k]]);
       else if (kind === K.DOOR) drawDoor(px, py, t, L.aux[k], doorOpen(L, pr, k), L.dmode[k], L.plates[L.aux[k]].length);

@@ -72,7 +72,7 @@ export function carveRoom(rng, w, h, { fill = 0.6 } = {}) {
 const DOORS = 'XYZIJKEFG'; // every kind of door stops a laser beam
 
 // ----- 2. tiles, boxes, player -----
-// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser', 'paint', 'key', 'exit', 'belt', 'deflect', 'btele'], fill }
+// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser', 'paint', 'key', 'exit', 'belt', 'deflect', 'btele', 'crumble'], fill }
 // Returns the rows of a level without targets, or null.
 export function layout(rng, cfg) {
   const g = carveRoom(rng, cfg.w, cfg.h, { fill: cfg.fill ?? 0.6 });
@@ -248,6 +248,14 @@ export function layout(rng, cfg) {
       const far = s.slice(1).sort((p, q) => Math.abs(q[0] - ax) + Math.abs(q[1] - ay) - Math.abs(p[0] - ax) - Math.abs(p[1] - ay));
       const [bx, by] = far[randInt(rng, 0, Math.min(3, far.length - 1))];
       g[ay][ax] = '1'; g[by][bx] = '1';
+    } else if (m === 'crumble') {
+      // one to three crumbling cells, mostly in bottlenecks: a passage the player can only take once, or that a box
+      // has to fill before anyone can cross it again
+      const narrow = bottlenecks();
+      for (let i = 0, count = randInt(rng, 1, 3); i < count; i++) {
+        const [x, y] = narrow.length && rng() < 0.75 ? narrow.pop() : free()[0] ?? [0, 0];
+        if (x && g[y][x] === ' ') g[y][x] = ':';
+      }
     } else if (m === 'btele') {
       // a box teleporter pair: one pad where boxes pass, the other far away, often in a corner or dead end that no push
       // could reach (the goals are chosen later, so targets can end up behind the far pad)

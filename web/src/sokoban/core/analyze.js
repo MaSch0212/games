@@ -1,7 +1,7 @@
 // Level verifier and measurements for the difficulty classifier.
 //   solve()    the shortest solution in moves ("par", shown to players as "best possible") and the mechanics it uses
 //   measure()  what makes the level hard for a person (see classify.js for how the numbers become a difficulty)
-import { step, isWon } from './engine.js';
+import { step, isWon, K } from './engine.js';
 import { search } from './solver.js';
 import { Search, compile } from './fast.js';
 
@@ -21,7 +21,7 @@ export function trace(L, path, start = L.start) {
     if (ev.push) { pushes++; boxes.push([ev.box.from, ev.box.to]); }
     if (ev.slide) used.add('ice');
     if (ev.arrow) used.add('arrow');
-    if (ev.fill) used.add('hole');
+    if (ev.fill && L.kind[ev.box.to] === K.HOLE) used.add('hole'); // a box filling crumbled floor counts for crumble
     if (ev.door) used.add('door');
     if (ev.invdoor) used.add('invdoor');
     if (ev.alldoor) used.add('alldoor');
@@ -33,6 +33,7 @@ export function trace(L, path, start = L.start) {
     if (ev.belt) used.add('belt');
     if (ev.deflect) used.add('deflect');
     if (ev.btele) used.add('btele');
+    if (ev.crumble) used.add('crumble');
     S = r.state;
   }
   if (L.mech.includes('color') && new Set(L.targets.map((t) => t.col)).size > 1) used.add('color');

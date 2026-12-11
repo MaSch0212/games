@@ -49,6 +49,22 @@ export function drawHole(px, py, t) {
   ctx.beginPath(); ctx.arc(cx, cy, t * 0.4, 0, Math.PI * 2); ctx.fill();
 }
 
+// Crumbling floor that is still whole: a sandy slab with cracks.
+export function drawCrumble(px, py, t) {
+  ctx.save();
+  ctx.fillStyle = '#4a4436';
+  ctx.beginPath(); ctx.roundRect(px + t * 0.08, py + t * 0.08, t * 0.84, t * 0.84, t * 0.1); ctx.fill();
+  ctx.strokeStyle = '#1d1b16';
+  ctx.lineWidth = Math.max(1.5, t * 0.045);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const crack = (pts) => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, px + x * t, py + y * t)); ctx.stroke(); };
+  crack([[0.2, 0.3], [0.38, 0.42], [0.5, 0.36], [0.62, 0.55], [0.8, 0.6]]);
+  crack([[0.5, 0.36], [0.46, 0.18]]);
+  crack([[0.38, 0.42], [0.32, 0.7], [0.45, 0.82]]);
+  crack([[0.62, 0.55], [0.7, 0.78]]);
+  ctx.restore();
+}
+
 export function drawFilled(px, py, t) {
   ctx.fillStyle = '#383e52';
   ctx.beginPath(); ctx.roundRect(px + t * 0.15, py + t * 0.15, t * 0.7, t * 0.7, t * 0.12); ctx.fill();
@@ -498,6 +514,15 @@ export const FEATURES = {
       floorGrid(5, 2, t);
       drawBoxTele(t * 2, 0, t, 1); drawBoxTele(t * 3, t, t, 1); drawTarget(t * 4, t, t, 0);
       drawBox(t, 0, t, 0, false); drawPlayer(t * 0.5, t / 2, t);
+    },
+  },
+  crumble: {
+    title: 'f.crumble.title',
+    text: 'f.crumble.text',
+    cols: 5, rows: 1,
+    draw: (t) => {
+      floorGrid(5, 1, t);
+      drawHole(t, 0, t); drawCrumble(t * 2, 0, t); drawPlayer(t * 3.5, t / 2, t); drawBox(t * 4, 0, t, 0, false);
     },
   },
   key: {

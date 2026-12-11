@@ -17,6 +17,8 @@
 //     or when a frozen box blocks a target of another colour
 // Keys and locks: picking up a key or opening a lock is an "item step", an edge of its own between two nodes (no push).
 // It costs the walk to it plus one move in move-optimal search and nothing in push-optimal search.
+// Crumbling floor is a hole (holes) and an item (items): stepping onto it is an item step that marks it crumbled
+// right away (the player can only go on by leaving it); a box falling into it sets its hole bit.
 // Box teleporters: a push that ends on a pad moves the box on to the twin (tryPush); in the push graph behind the
 // distance bounds a push onto a pad leads to the pad and to its twin.
 // Conveyor belts carry like ice that sets its own direction, deflectors like ice that turns (ride(), and the box loop in
@@ -27,7 +29,7 @@ import { K, TURN } from './engine.js';
 
 const INF = 0xffff;
 const OPP = [1, 0, 3, 2]; // direction indices follow engine.DIR_LIST: up, down, left, right
-const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE, KEY, LOCK, BELT, DEFLECT, BTELE } = K; // plain numbers: hot loops should not look them up on K
+const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE, KEY, LOCK, BELT, DEFLECT, BTELE, CRUMB } = K; // plain numbers: hot loops should not look them up on K
 const cache = new WeakMap();
 
 // Static tables for one level.
@@ -47,6 +49,7 @@ export function compile(L) {
   const has = { ice: false, arrow: false, door: false, tele: false, fence: false, item: false, belt: false, deflect: false };
   for (let i = 0; i < n; i++) {
     if (kind[i] === K.HOLE) holes.push(i);
+    else if (kind[i] === K.CRUMB) { holes.push(i); has.item = true; items.push(i); } // a hole once crumbled (item bit), then filled or not (hole bit)
     else if (kind[i] === K.ICE) has.ice = true;
     else if (kind[i] === K.ARROW) has.arrow = true;
     else if (kind[i] === K.DOOR) has.door = true;
@@ -217,6 +220,7 @@ export class Search {
     order.forEach((i, s) => { rec[this.B0 + s] = start.bp[i]; });
     if (this.paint) order.forEach((i, s) => { rec[this.K0 + (s >> 3)] |= start.bc[i] << ((s & 7) * 2); });
     for (const c of start.it ?? []) { const j = C.itemIndex[c]; if (j >= 0) rec[this.I0 + (j >> 4)] |= 1 << (j & 15); }
+    if (L.kind[start.p] === CRUMB) { const j = C.itemIndex[start.p]; rec[this.I0 + (j >> 4)] |= 1 << (j & 15); } // crumbles as soon as the player moves
     this.setWorking(rec, 0);
     this.tmpH = this.heuristic();
     this.startDead = !noGoal && (this.tmpH < 0 || this.deadCheck(true, -1));
@@ -240,7 +244,7 @@ export class Search {
       for (let j = 0; j < items.length; j++) {
         const c = items[j], g = (cur[I0 + (j >> 4)] >> (j & 15)) & 1;
         gone[c] = g;
-        if (g) keys += kind[c] === KEY ? 1 : -1;
+        if (g) keys += kind[c] === KEY ? 1 : kind[c] === LOCK ? -1 : 0;
       }
       this.keys = keys;
     }
@@ -261,6 +265,7 @@ export class Search {
     switch (kind[c]) {
       case WALL: return false;
       case HOLE: return isBox || this.fill[c] === 1;
+      case CRUMB: return isBox || this.gone[c] === 0 || this.fill[c] === 1;
       case DOOR: {
         const id = aux[c], on = this.pb[id] + (kind[q] === PLATE && aux[q] === id ? 1 : 0), m = this.L.dmode[c];
         return m === 0 ? on > 0 : m === 1 ? on === 0 : on === this.L.plates[id].length;
@@ -344,10 +349,11 @@ export class Search {
     }
     return np;
   }
-  // walk(): a move from q onto r that picks up a key or opens a lock is an item step, not a walk. Returns whether it is one.
+  // walk(): a move from q onto r that picks up a key, opens a lock or steps onto crumbling floor is an item step, not a
+  // walk. Returns whether it is one. (Crumbling floor gets its bit right away: the player can only go on by leaving it.)
   itemStep(q, di, r, d) {
     const k = this.L.kind[r];
-    if ((k !== KEY && k !== LOCK) || this.gone[r] === 1) return false;
+    if ((k !== KEY && k !== LOCK && k !== CRUMB) || this.gone[r] === 1) return false;
     const ni = this.ni++;
     this.itemQ[ni] = q; this.itemD[ni] = di; this.itemR[ni] = r; this.itemC[ni] = d;
     return true;
@@ -430,7 +436,7 @@ export class Search {
         if (c < 0 || !this.enter(c, d, true, q) || occ[c]) break;
         cur = c;
         const k = kind[c];
-        if (k === HOLE && !fill[c]) { consumed = true; break; }
+        if ((k === HOLE || (k === CRUMB && this.gone[c] === 1)) && !fill[c]) { consumed = true; break; }
         if (k !== ICE) { if (k === BELT) d = this.L.aux[c]; else if (k === DEFLECT) d = TURN[this.L.aux[c]][d]; else break; }
       }
     } else {
@@ -438,7 +444,7 @@ export class Search {
         const c = nb[cur * 4 + di];
         if (c < 0 || !this.enter(c, di, true, q) || occ[c]) break;
         cur = c;
-        if (kind[c] === HOLE && !fill[c]) { consumed = true; break; }
+        if ((kind[c] === HOLE || (kind[c] === CRUMB && this.gone[c] === 1)) && !fill[c]) { consumed = true; break; }
         if (kind[c] !== ICE) break;
       }
     }
@@ -458,7 +464,7 @@ export class Search {
     let pos = n;
     if (this.slides[n] === 1) pos = this.ride(n, di, q);
     if (kind[pos] === TELE) { const t = twin[pos]; if (t >= 0 && !occ[t] && !(laser && this.lit(t))) pos = t; }
-    const item = this.items && (kind[pos] === KEY || kind[pos] === LOCK) && this.gone[pos] === 0 ? this.C.itemIndex[pos] : -1;
+    const item = this.items && (kind[pos] === KEY || kind[pos] === LOCK || kind[pos] === CRUMB) && this.gone[pos] === 0 ? this.C.itemIndex[pos] : -1;
     // child record
     tmp.set(this.cur);
     let k = B0 + slot;
@@ -827,7 +833,7 @@ export class Search {
     return {
       p: this.pool[o], bp: b.map((x) => x.pos), bc: b.map((x) => x.col),
       fl: holes.filter((_, j) => (this.pool[o + 1 + (j >> 4)] >> (j & 15)) & 1),
-      it: this.C.items.filter((_, j) => (this.pool[o + this.I0 + (j >> 4)] >> (j & 15)) & 1),
+      it: this.C.items.filter((c, j) => ((this.pool[o + this.I0 + (j >> 4)] >> (j & 15)) & 1) && !(c === this.pool[o] && this.L.kind[c] === CRUMB)), // the floor under the player has not crumbled yet
     };
   }
 }

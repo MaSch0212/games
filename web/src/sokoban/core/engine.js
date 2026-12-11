@@ -20,6 +20,7 @@
 //   %        exit
 //   n s w e  conveyor belt moving north (up) / south / west / east
 //   / \      deflector: turns whatever enters it by 90 degrees
+//   :        crumbling floor: becomes a hole once the player has walked off it
 //
 // Rules
 //   - A box only counts on a target of its own colour. Extra boxes may exist (they fill holes).
@@ -52,10 +53,13 @@
 //   - Deflector: a player or box that enters one is turned (/ : right <-> up, left <-> down; \ : right <-> down,
 //     left <-> up) and moves on in the new direction, like on ice; it stops on the deflector only when the way on is
 //     blocked. Deflectors, belts and ice that could carry something round in a loop are an error.
+//   - Crumbling floor: floor for the player and boxes until the player walks off it (a move or push that starts on
+//     it); from then on it is a hole (for the rest of that move too), which a box can fill like any hole. The state
+//     lists crumbled cells with the taken keys and opened locks (it), and a filled one with the filled holes (fl).
 
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_LIST = ['up', 'down', 'left', 'right'];
-export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7, FENCE: 8, KEY: 9, LOCK: 10, BELT: 11, DEFLECT: 12, BTELE: 13 };
+export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7, FENCE: 8, KEY: 9, LOCK: 10, BELT: 11, DEFLECT: 12, BTELE: 13, CRUMB: 14 };
 
 const ARROW_CH = { '^': 0, v: 1, '<': 2, '>': 3 };
 const BOX_CH = { $: 0, A: 1, B: 2, C: 3 };
@@ -122,6 +126,7 @@ export function parseLevel(rows) {
       else if (c === 'H') { L.kind[i] = K.LOCK; has.add('key'); }
       else if (c in BELT_CH) { L.kind[i] = K.BELT; L.aux[i] = BELT_CH[c]; has.add('belt'); }
       else if (c in DEFLECT_CH) { L.kind[i] = K.DEFLECT; L.aux[i] = DEFLECT_CH[c]; has.add('deflect'); }
+      else if (c === ':') { L.kind[i] = K.CRUMB; has.add('crumble'); }
       else if (c in PAINT_CH) { L.paint[i] = PAINT_CH[c]; has.add('paint'); }
       else if (c >= '1' && c <= '3') { L.kind[i] = K.TELE; L.aux[i] = +c; (tele[c] ||= []).push(i); has.add('tele'); }
       else if (c >= '4' && c <= '6') { L.kind[i] = K.BTELE; L.aux[i] = +c - 3; (btele[c] ||= []).push(i); has.add('btele'); }
@@ -219,7 +224,7 @@ export function doorOpen(L, pr, c) {
 // Keys the player carries: keys taken minus locks opened.
 export function keysHeld(L, S) {
   let n = 0;
-  for (const c of S.it) n += L.kind[c] === K.KEY ? 1 : -1;
+  for (const c of S.it) n += L.kind[c] === K.KEY ? 1 : L.kind[c] === K.LOCK ? -1 : 0;
   return n;
 }
 
@@ -229,6 +234,7 @@ function canEnter(L, S, pr, c, di, isBox) {
     case K.LOCK: return S.it.includes(c) || (!isBox && keysHeld(L, S) > 0);
     case K.WALL: return false;
     case K.HOLE: return isBox || S.fl.includes(c);
+    case K.CRUMB: return isBox || !S.it.includes(c) || S.fl.includes(c);
     case K.DOOR: return doorOpen(L, pr, c);
     case K.ARROW: return L.aux[c] === di;
     case K.FENCE: return !isBox;
@@ -249,9 +255,11 @@ export function step(L, S, di) {
   const pr = pressedPlates(L, S);
   if (!canEnter(L, S, pr, n, di, false)) return null;
   let lit = litCells(L, S.bp);
+  const crumble = kind[p] === K.CRUMB && !S.it.includes(p);
+  if (crumble) S = { ...S, it: [...S.it, p].sort((a, b) => a - b) }; // walking off crumbling floor: it is a hole from now on
 
   let bp = S.bp, bc = S.bc, fl = S.fl;
-  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false, paint: false, key: false, lock: false, belt: false, deflect: false, btele: false };
+  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false, paint: false, key: false, lock: false, belt: false, deflect: false, btele: false, crumble };
 
   const bi = bp.indexOf(n);
   if (bi < 0 && lit?.[n]) return null;
@@ -264,7 +272,7 @@ export function step(L, S, di) {
       if (c < 0 || !canEnter(L, S, pr, c, d, true) || bp.includes(c)) break;
       if (cur !== n) ev[CARRY_EV[kind[cur]]] = true;
       cur = c; bpath.push(c);
-      if (kind[c] === K.HOLE && !S.fl.includes(c)) { consumed = true; break; }
+      if ((kind[c] === K.HOLE || (kind[c] === K.CRUMB && S.it.includes(c))) && !S.fl.includes(c)) { consumed = true; break; }
       d = carryDir(L, c, d);
       if (d < 0) break;
     }
