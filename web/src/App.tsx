@@ -4,6 +4,7 @@ import { GamePage } from './sokoban/game/GamePage';
 import { SettingsPage } from './settings/SettingsPage';
 import { HubPage } from './sokoban/hub/HubPage';
 import { EditorPage } from './sokoban/editor/EditorPage';
+import { BenchPage } from './sokoban/bench/BenchPage';
 import './styles/shared.css';
 import './styles/game.css';
 import './styles/hub.css';
@@ -19,6 +20,7 @@ export function App() {
       <Route path="/sokoban" component={HubPage} />
       <Route path={['/sokoban/level/:n', '/sokoban/endless/:id', '/sokoban/lab/:id', '/sokoban/mine/:id', '/sokoban/shared/:id']} component={GamePage} />
       <Route path="/sokoban/editor/:id?" component={EditorPage} />
+      <Route path="/sokoban/bench" component={BenchPage} />
       <Route path="*" component={() => <Navigate href="/" />} />
     </Router>
   );

@@ -10,7 +10,8 @@ const MOVE_MS = REDUCED ? 0 : 110;
 const IDLE_FPS = 24;
 // Moves and other real animations: at most MAX_FPS, also on 90 to 144 Hz screens.
 const MAX_FPS = 60;
-const now = () => performance.now();
+let clock = null; // a fixed time while bench() runs
+const now = () => clock ?? performance.now();
 const ease = (p) => 1 - Math.pow(1 - p, 3);
 const easeBack = (p) => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -935,6 +936,27 @@ function drawConfetti(tNow) {
     },
     /** The size of a tile and the margin around the board, in CSS pixels. */
     geometry: () => ({ tile, pad }),
+    /**
+     * Draws `frames` frames in a row, the clock moving on 1/60 s each (the idle animation runs), and returns the
+     * real milliseconds per frame. After each frame one pixel of the board is copied and read back, which makes the
+     * browser finish the frame, the GPU's share included (reading back the board itself could make the browser
+     * move it off the GPU).
+     */
+    bench(frames) {
+      if (!L || !ctx) return NaN;
+      const probe = document.createElement('canvas');
+      probe.width = probe.height = 1;
+      const pc = probe.getContext('2d', { willReadFrequently: true });
+      const start = performance.now();
+      for (let i = 0; i < frames; i++) {
+        clock = start + (i * 1000) / 60;
+        draw();
+        pc?.drawImage(canvas, 0, 0, 1, 1, 0, 0, 1, 1);
+        pc?.getImageData(0, 0, 1, 1);
+      }
+      clock = null;
+      return (performance.now() - start) / frames;
+    },
     /** The player's centre in client coordinates, and the tile size (for taps). */
     player() {
       const r = canvas.getBoundingClientRect();
