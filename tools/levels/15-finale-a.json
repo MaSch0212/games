@@ -90,6 +90,7 @@
     ]
   },
   {
+    "id": "abfbd602-ab04-4985-94b0-9c3b0548ea2e",
     "idea": "Fetch the key from the bottom room: the box for the top target can only be pushed in from the lock in the corner. Finish at the bottom, next to the exit.",
     "want": "Hard",
     "rows": [
@@ -191,6 +192,7 @@
     ]
   },
   {
+    "id": "85de362e-5ba6-42ce-83ab-a66cf2faf75c",
     "idea": "The box on the plate holds the door open while you work at the top. It goes down to its target last, and then you climb back up to the exit.",
     "want": "Hard",
     "rows": [
@@ -294,6 +296,7 @@
     ]
   },
   {
+    "id": "69206f00-2646-4d23-97f2-1be830af4e67",
     "idea": "The box under the exit must leave its target to let the others pass. Put it back before the last box goes up the middle column, not after, or the exit is walled off.",
     "want": "Expert",
     "rows": [

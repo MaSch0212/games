@@ -1,5 +1,6 @@
 [
  {
+  "id": "6c147bf3-f7a9-4f8f-ae32-0cacb58faf87",
   "idea": "With an exit on the map, every box home is not enough: you must then walk onto the exit. Pushed straight in, the box seals the way to it, so push it on and up out of the way, go round, and push it back down onto the target from above.",
   "want": "Easy",
   "rows": [
@@ -12,6 +13,7 @@
   ]
  },
  {
+  "id": "be0c81de-dc66-4b99-8f73-2078023b64cb",
   "idea": "Fill the top target first: a box on the lower target closes the way down to the exit.",
   "want": "Easy",
   "rows": [
@@ -25,6 +27,7 @@
   ]
  },
  {
+  "id": "7f85ca61-c06a-40c6-babf-aaec74fbdf30",
   "idea": "Push the box left past its target, then go round it and push it back from the left: that leaves you on the side of the exit.",
   "want": "Easy",
   "rows": [
@@ -36,6 +39,7 @@
   ]
  },
  {
+  "id": "b789c7e5-5ca7-4929-940e-49da78f1e97d",
   "idea": "Push the top box past its target and back: pushed straight in, it closes the gap between you and the exit.",
   "want": "Medium",
   "rows": [
@@ -48,6 +52,7 @@
   ]
  },
  {
+  "id": "eeb0892d-4eb9-4cb2-83fa-6d6aa3ab4e01",
   "idea": "Which box goes to which target matters: the box in the middle row goes right onto the target beside it and the lower box takes the bottom left target, so the way back to the exit stays open.",
   "want": "Medium",
   "rows": [
@@ -61,6 +66,7 @@
   ]
  },
  {
+  "id": "17b0efca-5e66-4532-80f2-702c88b1b733",
   "idea": "The last box must go onto its target from the right, pushed across the exit, which leaves you standing on it. Pushed down from above, it shuts you out.",
   "want": "Medium",
   "rows": [
@@ -74,6 +80,7 @@
   ]
  },
  {
+  "id": "8eba910e-e19c-437a-8aeb-af87bffa9d0e",
   "idea": "Push the lower right box up past its target and park it, bring the other box along the top, then push the parked box back down: from below it would wall you off from the exit.",
   "want": "Medium",
   "rows": [
@@ -88,6 +95,7 @@
   ]
  },
  {
+  "id": "db093c91-f258-4901-833a-aa09166dd81d",
   "idea": "Fill the top right target last, pushing its box along the top row from the left: that leaves you beside the exit.",
   "want": "Hard",
   "rows": [
@@ -102,6 +110,7 @@
   ]
  },
  {
+  "id": "db9ebfbc-93f3-4b42-a534-da34a1b5c7ad",
   "idea": "The box below the exit must leave its target to let the others by. Put it back before the last box goes home, not after, or it walls off the exit.",
   "want": "Hard",
   "rows": [
@@ -115,6 +124,7 @@
   ]
  },
  {
+  "id": "d6332c8b-aab2-41b0-a3fb-8be96c959bce",
   "idea": "The top target lies beside the exit: push its box onto the exit first, and at the end push it left from the right, so that you end up standing on the exit.",
   "want": "Hard",
   "rows": [
@@ -128,6 +138,7 @@
   ]
  },
  {
+  "id": "e663f6c7-c6d5-452a-86fd-46aa1c07a319",
   "idea": "The exit lies beside the top pair of boxes: the box for the bottom left target goes down the left column last, so you finish next to the exit.",
   "want": "Hard",
   "rows": [
@@ -142,6 +153,7 @@
   ]
  },
  {
+  "id": "8614617f-b364-4f07-8541-a19dbade5b41",
   "idea": "Bring the box for the target on the right in two stages and push it home last, from the left: then the step down to the exit is free.",
   "want": "Expert",
   "rows": [

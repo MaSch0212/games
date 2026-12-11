@@ -21,8 +21,8 @@ puts them into `server/internal/catalog/data/levels.json` in file order, followe
 | `12-paint.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | paint (+ colours) |
 | `13-keys.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | keys and locks (+ earlier ones) |
 | `14-exits.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | exit (+ earlier ones) |
-| `15-finale-a.json` | 21 | 1 Medium, 13 Hard, 7 Expert | everything, at least two mechanics per level |
-| `16-finale-b.json` | 19 | 9 Expert, 10 Master | everything, at least two mechanics per level |
+| `15-finale-a.json` | 24 | 1 Medium, 15 Hard, 8 Expert | everything, at least two mechanics per level |
+| `16-finale-b.json` | 22 | 10 Expert, 12 Master | everything, at least two mechanics per level |
 
 The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys or an exit with another tile.
 
