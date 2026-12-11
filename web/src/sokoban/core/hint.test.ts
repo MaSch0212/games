@@ -4,8 +4,9 @@ import { findTip, nextKeyMove, tipLimit } from './hint.js';
 
 const tipFor = (rows: string[]) => { const L = parseLevel(rows); return findTip(L, L.start); };
 
-test('the tip limit grows with the solution', () => {
-  expect([2, 39, 40, 79, 80, 120, 500].map(tipLimit)).toEqual([1, 1, 2, 2, 3, 4, 4]);
+test('the tip limit grows with the solution, and easy and medium levels get none', () => {
+  expect([2, 39, 40, 79, 80, 120, 500].map((par) => tipLimit(par, 3))).toEqual([1, 1, 2, 2, 3, 4, 4]);
+  expect([tipLimit(100, 1), tipLimit(100, 2), tipLimit(100, 5)]).toEqual([0, 0, 3]);
 });
 
 test('a tip walks to the next push', () => {

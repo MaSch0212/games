@@ -3,8 +3,10 @@
 import { search } from './solver.js';
 import { step } from './engine.js';
 
-// How many tips a level allows: one, and one more for every 40 moves of its best solution, at most four.
-export function tipLimit(par) {
+// How many tips an attempt at a level allows. Easy and Medium levels (tier 1 and 2) get none; harder ones get one,
+// and one more for every 40 moves of the best solution, at most four.
+export function tipLimit(par, tier) {
+  if (!(tier >= 3)) return 0;
   return Math.min(4, 1 + Math.floor(Math.max(0, par) / 40));
 }
 

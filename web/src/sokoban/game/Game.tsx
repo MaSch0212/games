@@ -53,15 +53,16 @@ export function Game(props: { level: GameLevel }) {
   let winTimer: ReturnType<typeof setTimeout> | undefined;
   const detector = createStuckDetector((v) => { setStuck(v); renderer?.setStuck(v); });
 
-  // Tips: a level allows a few for good (tipLimit). A win after a tip counts as assisted; that sticks for this visit of
-  // the level, also after a restart, so a tip cannot be taken and the level then restarted with what it showed.
+  // Tips: every attempt at a Hard or harder level allows a few (tipLimit). A win after a tip counts as assisted. A
+  // restart is a fresh attempt: the tips come back and a win without one counts in full.
   const tips = createTipFinder();
   const [tip, setTipSignal] = createSignal<{ tip: Tip; board: string } | null>(null);
   const [tipBusy, setTipBusy] = createSignal(false);
   const [tipNote, setTipNote] = createSignal<string | null>(null);
   const [tipUsed, setTipUsed] = createSignal(false);
   let tipRequest = 0;
-  const tipsLeft = () => Math.max(0, tipLimit(def.par) - save.tipsUsed(def.id));
+  const [tipsTaken, setTipsTaken] = createSignal(0); // in this attempt
+  const tipsLeft = () => Math.max(0, tipLimit(def.par, def.tier) - tipsTaken());
   const tipTitle = () => (tipsLeft() > 1 ? t('tipLeft', { n: tipsLeft() }) : tipsLeft() === 1 ? t('tipLeft1') : t('tipNone'));
   const setTip = (v: { tip: Tip; board: string } | null) => { setTipSignal(v); renderer?.setTip(v?.tip ?? null); };
   const cancelTip = () => { tipRequest++; setTipBusy(false); setTipNote(null); };
@@ -76,7 +77,7 @@ export function Game(props: { level: GameLevel }) {
     if (req !== tipRequest) return; // a move, undo or restart came first
     setTipBusy(false);
     if (r.status !== 'ok') { setTipNote(t(r.status === 'stuck' ? 'tipStuck' : 'tipFailed')); return; }
-    save.useTip(def.id);
+    setTipsTaken((n) => n + 1);
     setTipUsed(true);
     setTipNote(t('tipShown'));
     setTip({ tip: r.tip, board: boardKey(state) });
@@ -105,6 +106,8 @@ export function Game(props: { level: GameLevel }) {
     setWin(null);
     cancelTip();
     setTip(null);
+    setTipsTaken(0);
+    setTipUsed(false);
     session.restart();
     detector.init(session.L, def.rows);
     renderer!.load(session.L, session.state());
@@ -227,11 +230,13 @@ export function Game(props: { level: GameLevel }) {
       <div class="controls">
         <button type="button" classList={{ alert: stuck() }} disabled={!session.canUndo()} onClick={undo}><Icon name="undo-2" /> <span>{t('undo')}</span></button>
         <button type="button" onClick={start}><Icon name="rotate-ccw" /> <span>{t('restart')}</span></button>
+        <Show when={tipLimit(def.par, def.tier) > 0}>
         <button type="button" class="tip-btn" classList={{ busy: tipBusy() }} disabled={tipsLeft() <= 0 || session.won() || stuck() || tipBusy() || !!tip()}
           title={tipTitle()} aria-label={`${t('tip')}: ${tipTitle()}`}
           onClick={() => void askTip()}>
           <Icon name="lightbulb" /><span class="lbl"> <span>{t('tip')}</span></span> <span class="tip-count" aria-hidden="true">{tipsLeft()}</span>
         </button>
+        </Show>
         <button type="button" aria-label={t('howTo')} onClick={() => setTutorial({ features: ['basic', ...session.L.mech], review: true })}>
           <Icon name="help" /><span class="lbl"> <span>{t('help')}</span></span>
         </button>

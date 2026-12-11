@@ -5,10 +5,10 @@ import type { LevelDef } from './types';
 
 const KEY = 'games.sokoban.v2';
 // best: fewest moves of a win without tips; assisted: fewest moves of a win with a tip (kept while there is no win
-// without); tips: tips used per level (the limit counts them for good, also across restarts and devices)
+// without)
 export type Data = {
   best: Record<string, number>; flawless: Record<string, boolean>; seen: string[];
-  assisted: Record<string, number>; tips: Record<string, number>;
+  assisted: Record<string, number>;
 };
 const counts = (x: unknown): Record<string, number> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, number> : {});
 
@@ -17,10 +17,10 @@ export function createSave(storage?: Storage) {
     try {
       const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
       if (s && typeof s === 'object') {
-        return { best: s.best || {}, flawless: s.flawless || {}, seen: Array.isArray(s.seen) ? s.seen : [], assisted: counts(s.assisted), tips: counts(s.tips) };
+        return { best: s.best || {}, flawless: s.flawless || {}, seen: Array.isArray(s.seen) ? s.seen : [], assisted: counts(s.assisted) };
       }
     } catch { /* ignore */ }
-    return { best: {}, flawless: {}, seen: [], assisted: {}, tips: {} };
+    return { best: {}, flawless: {}, seen: [], assisted: {} };
   };
   const [data, setData] = createStore<Data>(read());
   const listeners = new Set<() => void>();
@@ -41,11 +41,6 @@ export function createSave(storage?: Storage) {
     best: shown,
     /** Solved, but only with the help of a tip so far. */
     assisted: (id: string) => data.best[id] == null && data.assisted[id] != null,
-    tipsUsed: (id: string): number => data.tips[id] ?? 0,
-    useTip(id: string) {
-      setData('tips', id, (data.tips[id] ?? 0) + 1);
-      persist();
-    },
     flawless: (id: string) => !!data.flawless[id],
     seen: (feature: string) => data.seen.includes(feature),
     markSeen(features: string[]) {
@@ -80,11 +75,11 @@ export function createSave(storage?: Storage) {
     /** A copy of everything, for syncing. */
     snapshot(): Data {
       const d = unwrap(data);
-      return { best: { ...d.best }, flawless: { ...d.flawless }, seen: [...d.seen], assisted: { ...d.assisted }, tips: { ...d.tips } };
+      return { best: { ...d.best }, flawless: { ...d.flawless }, seen: [...d.seen], assisted: { ...d.assisted } };
     },
     /**
      * Takes in progress from elsewhere (the account): per level the fewest moves win (with and without tips apart), a
-     * flawless badge is kept once earned, the most tips used count, and a tutorial seen anywhere counts as seen.
+     * flawless badge is kept once earned, and a tutorial seen anywhere counts as seen.
      * Returns whether anything changed here.
      */
     absorb(other: Partial<Data>): boolean {
@@ -102,11 +97,6 @@ export function createSave(storage?: Storage) {
       for (const [id, moves] of Object.entries(other.assisted ?? {})) {
         if (!Number.isInteger(moves) || moves < 1 || (data.assisted[id] != null && data.assisted[id] <= moves)) continue;
         setData('assisted', id, moves);
-        changed = true;
-      }
-      for (const [id, n] of Object.entries(other.tips ?? {})) {
-        if (!Number.isInteger(n) || n < 1 || (data.tips[id] ?? 0) >= n) continue;
-        setData('tips', id, n);
         changed = true;
       }
       const fresh = (Array.isArray(other.seen) ? other.seen : []).filter((f) => typeof f === 'string' && !data.seen.includes(f));

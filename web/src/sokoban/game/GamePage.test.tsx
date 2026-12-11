@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../../App';
 import { save } from '../state/save';
 
-const level = (id: string) => ({ id, rows: ['########', '#@ $  .#', '########'], par: 4, score: 1, tier: 1, label: 'Easy', mech: [] });
+const level = (id: string, tier = 1) => ({ id, rows: ['########', '#@ $  .#', '########'], par: 4, score: 1, tier, label: tier >= 3 ? 'Hard' : 'Easy', mech: [] });
 const workers: { terminated: boolean }[] = [];
 
 beforeEach(() => {
@@ -18,7 +18,7 @@ beforeEach(() => {
   });
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
     version: 'v',
-    campaign: [level('a'), level('b')],
+    campaign: [level('a', 3), level('b')],
     lab: { sets: [{ key: 'k', title: 'T', columns: [], levels: [{ ...level('c1'), name: 'First lab level' }] }] },
   }))));
   save.markSeen(['basic']);
@@ -62,7 +62,7 @@ test('when the levels cannot be loaded there is still a way back', async () => {
   expect(screen.getByRole('link', { name: /Levels/ }).getAttribute('href')).toBe('/sokoban');
 });
 
-test('a tip shows the way, uses up the level\'s tips and marks the win as assisted', async () => {
+test('a tip shows the way, uses up the attempt\'s tips and marks the win as assisted', async () => {
   vi.stubGlobal('Worker', class { constructor() { throw new Error('no workers'); } }); // tips are found on the page
   open('/sokoban/level/1');
   await vi.waitFor(() => expect(moves()).toBe('0'));
@@ -70,8 +70,19 @@ test('a tip shows the way, uses up the level\'s tips and marks the win as assist
   expect(button().getAttribute('aria-label')).toMatch(/One tip left/);
   fireEvent.keyDown(window, { key: 't' });
   await screen.findByText(/Follow the arrow/);
-  expect([button().disabled, save.tipsUsed('a')]).toEqual([true, 1]);
+  expect(button().disabled).toBe(true);
   for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
   await screen.findByText(/silver stars/, {}, { timeout: 2000 });
   expect([save.assisted('a'), save.flawless('a'), button().getAttribute('aria-label')]).toEqual([true, false, 'Tip: No tips left for this level']);
+  fireEvent.click(screen.getByRole('button', { name: 'Replay' })); // a fresh attempt: the tips come back
+  await vi.waitFor(() => expect(button().getAttribute('aria-label')).toMatch(/One tip left/));
+  for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
+  await screen.findByText('Flawless!', {}, { timeout: 2000 }); // solved on its own: gold stars and the badge
+  expect([save.assisted('a'), save.flawless('a')]).toEqual([false, true]);
+});
+
+test('easy and medium levels have no tips', async () => {
+  open('/sokoban/level/2');
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  expect(document.querySelector('.tip-btn')).toBeNull();
 });

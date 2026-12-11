@@ -65,26 +65,23 @@ test('progress from the account is taken in: fewest moves, flawless kept, tutori
   expect(createSave(localStorage).best('b')).toBe(4); // stored
   s.recordWin(def, 4, true);
   expect(changes).toBe(1);
-  expect(s.snapshot()).toEqual({ best: { a: 4, b: 4 }, flawless: { a: true }, seen: ['basic', 'ice'], assisted: {}, tips: {} });
+  expect(s.snapshot()).toEqual({ best: { a: 4, b: 4 }, flawless: { a: true }, seen: ['basic', 'ice'], assisted: {} });
 });
 
 test('a win with a tip counts as assisted until the level is solved without one', () => {
   const s = createSave(localStorage);
-  s.useTip('a');
   expect(s.recordWin(def, 3, false, true)).toEqual({ isBest: true, hadBest: false, stars: 3, flawless: false });
-  expect([s.best('a'), s.assisted('a'), s.isDone(def), s.starsOf(def), s.flawless('a'), s.tipsUsed('a')]).toEqual([3, true, true, 3, false, 1]);
+  expect([s.best('a'), s.assisted('a'), s.isDone(def), s.starsOf(def), s.flawless('a')]).toEqual([3, true, true, 3, false]);
   expect(s.recordWin(def, 9, false)).toMatchObject({ isBest: true, hadBest: false, stars: 1 }); // the first win of its own
   expect([s.best('a'), s.assisted('a'), s.starsOf(def)]).toEqual([9, false, 1]);
   expect(s.recordWin(def, 3, false, true)).toMatchObject({ isBest: false }); // a tip no longer improves it
   expect(s.best('a')).toBe(9);
-  expect(createSave(localStorage).tipsUsed('a')).toBe(1); // stored
 });
 
-test('assisted results and tips used are taken in from the account', () => {
+test('assisted results are taken in from the account', () => {
   const s = createSave(localStorage);
-  s.useTip('a');
   s.recordWin(def, 8, false, true);
-  expect(s.absorb({ assisted: { a: 6, b: 4, c: 0 }, tips: { a: 2, b: 1, c: 'x' as unknown as number } })).toBe(true);
-  expect([s.best('a'), s.assisted('b'), s.tipsUsed('a'), s.tipsUsed('b'), s.tipsUsed('c')]).toEqual([6, true, 2, 1, 0]);
-  expect(s.absorb({ assisted: { a: 7 }, tips: { a: 1 } })).toBe(false);
+  expect(s.absorb({ assisted: { a: 6, b: 4, c: 0 } })).toBe(true);
+  expect([s.best('a'), s.assisted('b'), s.isDone({ id: 'c' })]).toEqual([6, true, false]);
+  expect(s.absorb({ assisted: { a: 7 } })).toBe(false);
 });
