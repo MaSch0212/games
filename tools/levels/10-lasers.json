@@ -64,13 +64,15 @@
     "#.$   #",
     "#### .#",
     "#######"] },
-  { "id": "87406266-f92c-429f-85a8-6b0ce404de9c", "idea": "On the ice the box slides into the beam and shields it; get the order right so the shadow falls where you need it.", "want": "Hard", "rows": [
-    "######D#",
-    "## $  .#",
-    "##   $ #",
-    "#  # #~#",
-    "#  *@.~#",
-    "########"] },
+  { "id": "400d70a4-6830-4bfb-ad25-ab27bc4461eb", "idea": "Shield the laser first: the box below it goes up onto the top target. Then the other two go down the ice column one after the other and are pushed aside at the bottom.", "want": "Hard", "rows": [
+    "#########",
+    "#####  .L",
+    "#     $ #",
+    "### $ # #",
+    "###~#~ $#",
+    "###~.~@.#",
+    "#########"
+  ] },
   { "id": "51f4f16d-18cf-4546-a9dc-fc9c568537d7", "idea": "Two emitters cross the middle: four boxes, and every push must keep a shadow on your way back.", "want": "Hard", "rows": [
     "########",
     "#...  ##",

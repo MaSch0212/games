@@ -44,35 +44,31 @@
     ]
   },
   {
-    "id": "0b9b1093-423b-4b20-9134-9c231a2c4870",
-    "idea": "The target at the bottom right lies behind two locks: pick up both keys, open the locks, and push a box down through both; the teleporters take you between the two halves.",
+    "id": "cabc00d4-2f97-4e22-9222-c6145ca36469",
+    "idea": "The key lies in the bottom corner and the lock shuts the left side of the room. Fetch the key, open the lock, and use the pads to get behind each box.",
     "want": "Hard",
     "rows": [
-      "########",
-      "##   . #",
-      "#.  #@1#",
-      "#$# k$ #",
-      "#1  #* #",
-      "##  k$H#",
-      "######H#",
-      "######.#",
-      "########"
+      "#######",
+      "##.  ##",
+      "## #$1#",
+      "# H .*#",
+      "##@$# #",
+      "##1 k #",
+      "#######"
     ]
   },
   {
-    "id": "bc73f0e7-4612-42ec-9926-be5c8194ed2f",
-    "idea": "Fences at both ends of the room let you through but not the boxes: you take the short way, the boxes go round by the ice.",
+    "id": "33a3a44b-2a53-43b8-ab1e-a60b1b5d8cde",
+    "idea": "Only you fit through the fences, so the boxes need the ice. Send the top box all the way down the left side first, sort the middle two, and finish by sliding the bottom one across the ice.",
     "want": "Hard",
     "rows": [
-      "#########",
-      "#+=    ##",
-      "#  $   ##",
-      "#* #  ###",
-      "#. $  ###",
-      "#$ #  ~##",
-      "#~~~ #~##",
-      "#    .= #",
-      "#########"
+      "########",
+      "##.@  ##",
+      "##$#   #",
+      "## *=  #",
+      "#  $#=~#",
+      "#  ~ .##",
+      "########"
     ]
   },
   {
@@ -309,17 +305,18 @@
     ]
   },
   {
-    "id": "a132814b-a533-4032-a308-fa5f0f9092ce",
-    "idea": "The inverted door is your way between the rooms, so a box parked on the plate shuts it: while the plate is held, the teleporter is the way round.",
+    "id": "ea902e6c-6939-4cdf-9100-4c1c9824f3e0",
+    "idea": "The first push puts a box on the plate, which shuts the inverted door. From then on the teleporter is your way between the top and the bottom, until the box leaves the plate again.",
     "want": "Hard",
     "rows": [
-      "#######",
-      "#.1.  #",
-      "# $ x #",
-      "##* # #",
-      "# I $@#",
-      "## .$1#",
-      "#######"
+      "########",
+      "##.  1 #",
+      "##$ #$.#",
+      "##  @$x#",
+      "###  # #",
+      "#    I.#",
+      "# 1  ###",
+      "########"
     ]
   },
   {
@@ -485,19 +482,18 @@
     ]
   },
   {
-    "id": "69206f00-2646-4d23-97f2-1be830af4e67",
-    "idea": "The box under the exit must leave its target to let the others pass. Put it back before the last box goes up the middle column, not after, or the exit is walled off.",
+    "id": "a519e02f-5bd0-40d9-ad4a-a9765e23829b",
+    "idea": "The exit lies on the only way to the bottom target, so the box for that target crosses it. Sort the boxes on the left with the ice first, push the last box down through the exit, then step back onto it.",
     "want": "Expert",
     "rows": [
-      "########",
-      "#%   ###",
-      "#*$  ###",
-      "# #$.###",
-      "# ..$###",
-      "#  @   #",
-      "# #  ###",
-      "#  ~ ###",
-      "########"
+      "#######",
+      "#. #@ #",
+      "#  #  #",
+      "#~~ $ #",
+      "#~$*%##",
+      "#~ # ##",
+      "##  .##",
+      "#######"
     ]
   },
   {
@@ -515,18 +511,18 @@
     ]
   },
   {
-    "id": "ace54d75-4e41-456f-a05c-b4174998c67c",
-    "idea": "The teleporters join the top and the bottom of the room, and the fences next to them let only you through: you take the short way, the boxes take the long one.",
+    "id": "5b051afb-7d22-41ee-91e7-507e5463cb77",
+    "idea": "The teleporter joins the left end of the fence row with the top right corner. Only you can cross the fences, so the boxes shuffle in the right column while you go round through the pads.",
     "want": "Expert",
     "rows": [
-      "#######",
-      "# =1@##",
-      "# $.. #",
-      "# # . #",
-      "#=$  ##",
-      "# $#$##",
-      "#1= .##",
-      "#######"
+      "########",
+      "##### 1#",
+      "#####$ #",
+      "#1==* $#",
+      "###  $.#",
+      "### +# #",
+      "####.  #",
+      "########"
     ]
   },
   {

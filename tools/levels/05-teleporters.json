@@ -13,13 +13,12 @@
     "#  1#.1$ #",
     "##########"
   ] },
-  { "id": "1abd79f0-e323-411b-9d24-68a56e4c880b", "idea": "A box on the pad blocks it: push the box onto the pad, then the twin in the corridor is plain floor and you can walk round to push the box down.", "want": "Easy", "rows": [
-    "########",
-    "#  1  ##",
-    "# ###@##",
-    "#  $ 1##",
-    "#####.##",
-    "########"
+  { "id": "ab0e7251-0344-4550-ba19-43646c010136", "idea": "Every way to the left of the box ends on the left pad, which throws you across the wall. Step onto the right pad instead: it brings you back onto the left one, and from there you walk down and push.", "want": "Easy", "rows": [
+    "######",
+    "#    #",
+    "#1@#1#",
+    "# $ .#",
+    "######"
   ] },
   { "id": "d9b02020-4367-49d3-a4c2-a896900b120f", "idea": "Back door: the box you had to push up against the wall can only be brought back from the niche behind it.", "want": "Medium", "rows": [
     "#######",

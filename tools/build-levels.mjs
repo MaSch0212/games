@@ -8,7 +8,9 @@
 // Every level is verified and rated here, so the shipped file never contains an unsolvable level.
 // Ids are permanent: hand-built levels bring theirs (tools/assign-ids.mjs), generated ones keep the id the previous
 // levels.json had for the same layout.
-// Usage: node tools/build-levels.mjs [--hard 30] [--expert 40] [--master 30] [--fresh]
+// --replace id,id,...: those shipped generated levels are swapped, in place, for new ones of the same difficulty from
+// tools/out/gen-*.json (a new id each; the position stays, so nothing a player reached gets locked).
+// Usage: node tools/build-levels.mjs [--hard 30] [--expert 40] [--master 30] [--fresh] [--replace id,...]
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { rate } from '../web/src/sokoban/core/endless-gen.js';
@@ -27,6 +29,8 @@ const shipped = existsSync(target) ? JSON.parse(readFileSync(target, 'utf8')).le
 const previous = new Map(shipped.map((l) => [l.rows.join('\n'), l.id]));
 const handChapters = new Set(Object.values(CHAPTER));
 const keep = process.argv.includes('--fresh') ? [] : shipped.filter((l) => !handChapters.has(l.chapter));
+const ri = process.argv.indexOf('--replace');
+const replace = new Set(ri > 0 ? process.argv[ri + 1].split(',') : []);
 
 const levels = [], seen = new Set();
 let warnings = 0;
@@ -55,6 +59,7 @@ const handBuilt = levels.length;
 // 2. generated: first the shipped ones, rated again
 const kept = [];
 for (const l of keep) {
+  if (replace.has(l.id)) { kept.push({ id: l.id, label: l.label, replace: true }); continue; }
   const layout = l.rows.join('\n');
   if (seen.has(layout)) { warnings++; console.warn(`shipped level ${l.id} now repeats a hand-built one, left out`); continue; }
   seen.add(layout);
@@ -76,23 +81,37 @@ if (existsSync(out)) {
     }
   }
 }
-const picked = [];
-for (const [label, wanted] of Object.entries(QUOTA)) {
-  const have = kept.filter((k) => k.r.label === label).length;
-  const quota = Math.max(0, wanted - have);
-  // round-robin over the feature combinations, the highest rated of each first
+// count pool levels of one difficulty, round-robin over the feature combinations, the highest rated of each first;
+// they leave the pool
+const take = (label, count) => {
   const groups = new Map();
   for (const r of pool.filter((r) => r.label === label).sort((a, b) => b.score - a.score)) {
     const key = r.used.slice().sort().join('+');
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(r);
   }
-  const take = [];
-  while (take.length < quota && [...groups.values()].some((g) => g.length)) {
-    for (const g of groups.values()) if (g.length && take.length < quota) take.push(g.shift());
+  const got = [];
+  while (got.length < count && [...groups.values()].some((g) => g.length)) {
+    for (const g of groups.values()) if (g.length && got.length < count) got.push(g.shift());
   }
-  if (take.length < quota) { warnings++; console.warn(`only ${have + take.length} of ${wanted} generated ${label} levels available`); }
-  picked.push(...take);
+  for (const r of got) pool.splice(pool.indexOf(r), 1);
+  return got;
+};
+// replacements first, in place
+for (const k of kept) {
+  if (!k.replace) continue;
+  const [r] = take(k.label, 1);
+  if (!r) throw new Error(`no new ${k.label} level in tools/out to replace ${k.id} with`);
+  console.log(`replaced ${k.id} (${k.label})`);
+  k.id = randomUUID(); k.r = r; delete k.replace;
+}
+const picked = [];
+for (const [label, wanted] of Object.entries(QUOTA)) {
+  const have = kept.filter((k) => k.r.label === label).length;
+  const quota = Math.max(0, wanted - have);
+  const got = take(label, quota);
+  if (got.length < quota) { warnings++; console.warn(`only ${have + got.length} of ${wanted} generated ${label} levels available`); }
+  picked.push(...got);
 }
 // a fixed shuffle, so rebuilding with the same pool keeps the order
 picked.sort((a, b) => (a.rows.join('') < b.rows.join('') ? -1 : 1));
