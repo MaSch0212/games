@@ -10,18 +10,18 @@ export const setClock = (ms) => { T = ms; };
 // difference hardly anyone sees, and every frame has to fill them.
 export const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 
-// Glows (shadowBlur) cost Chromium about 40% of a frame (/sokoban/bench measures it), while copying a picture costs
+// Glows (shadowBlur) cost Chromium up to 40% of a frame (/sokoban/bench measures it), while copying a picture costs
 // it almost nothing. So a glowing part is drawn once into a small picture of its own and copied from then
 // on: cached(key, cx, cy, half, paint) shows what paint() draws within `half` of (cx, cy), glow included, in the
 // current coordinates. paint draws as it would on the board (with ctx, at cx, cy). key names everything else that
 // changes the picture (colour, the blur rounded to whole pixels, ...); null draws directly, for a state that changes
 // every frame (a door opening). A picture drawn somewhere else is the same picture moved, so a key may ignore where.
-// Whether to use the pictures at all depends on the browser. Chromium copies them fast and a frame takes about 40%
-// less; Safari (every browser on an iPhone) draws glows fast but copies small canvases slowly, so it is 10-20% slower
-// with them. Others are not measured: they draw directly, as before. /sokoban/bench compares both on any device.
+// Whether to use the pictures at all depends on the browser. Chromium and Firefox copy them fast, and a frame takes
+// 20-40% less. Safari's engine (WebKit, in every browser on an iPhone) draws glows fast but copies small canvases
+// slowly: 10-20% slower with them, so it draws directly. /sokoban/bench compares both on any device.
 export const glowModes = ['direct', 'canvas'];
-const chromium = typeof navigator !== 'undefined' && /Chrome\/|Chromium\//.test(navigator.userAgent) && !/CriOS|EdgiOS/.test(navigator.userAgent);
-export const defaultGlowMode = chromium ? 'canvas' : 'direct';
+const webkit = typeof navigator !== 'undefined' && /AppleWebKit\//.test(navigator.userAgent) && !/Chrome\/|Chromium\//.test(navigator.userAgent);
+export const defaultGlowMode = webkit ? 'direct' : 'canvas';
 let glowMode = defaultGlowMode;
 export function setGlowMode(mode) { glowMode = mode; forgetGlows(); }
 const glows = new Map(); // id -> canvas, or null (no canvas: draw directly)
