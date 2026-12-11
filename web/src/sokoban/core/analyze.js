@@ -28,6 +28,7 @@ export function trace(L, path, start = L.start) {
     if (ev.teleport) used.add('tele');
     if (ev.sticky) used.add('sticky');
     if (ev.laser) used.add('laser');
+    if (ev.paint) used.add('paint');
     S = r.state;
   }
   if (L.mech.includes('color') && new Set(L.targets.map((t) => t.col)).size > 1) used.add('color');
@@ -56,9 +57,10 @@ export function replay(L, path) {
 // the cheapest way to give every target its own box (min-cost assignment over single-box push distances).
 export function assignmentBound(L, S = L.start) {
   const { tdist } = compile(L), nB = S.bp.length, targets = L.targets;
+  const paint = L.mech.includes('paint'); // a box can be painted on its way: any box may serve any target
   if (nB > 14) { // too many boxes for the exact assignment: nearest box per target
     let sum = 0;
-    targets.forEach((t, ti) => { sum += Math.min(...S.bp.map((c, b) => (S.bc[b] === t.col ? tdist[ti][c] : INF))); });
+    targets.forEach((t, ti) => { sum += Math.min(...S.bp.map((c, b) => (paint || S.bc[b] === t.col ? tdist[ti][c] : INF))); });
     return sum;
   }
   let dp = new Map([[0, 0]]);
@@ -66,7 +68,7 @@ export function assignmentBound(L, S = L.start) {
     const next = new Map();
     for (const [mask, cost] of dp) {
       for (let b = 0; b < nB; b++) {
-        if (mask & (1 << b) || S.bc[b] !== t.col) continue;
+        if (mask & (1 << b) || (!paint && S.bc[b] !== t.col)) continue;
         const d = tdist[ti][S.bp[b]];
         if (d === INF) continue;
         const m = mask | (1 << b);

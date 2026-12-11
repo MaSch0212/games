@@ -64,6 +64,11 @@ A JSON array. One entry per level, in play order:
   while every plate of the letter is held. All kinds of door share the plates of their letter, stop laser beams and
   count as used whenever they are on the map; `check` turns inverted doors into floor and every-plate doors into plain
   doors to see whether they matter. There is no character for a box or the player starting on a plate.
+- Paint `p q r`: a box whose push ends on the tile takes colour 1 / 2 / 3 (the colours of `A B C`) and keeps it until
+  it is painted again; the player, and a box sliding over it on ice, do nothing to it (a box only slides over ice, so
+  it always stops on a paint tile). With paint on the map only the totals have to fit: at least as many boxes as
+  targets. There is no character for a box or a target on a paint tile. `check` turns paint into floor; the level
+  without it is often invalid (a target colour no box has), which counts as mattering.
 
 ## Checking
 

@@ -16,7 +16,7 @@ A level file is a JSON array of `{ "idea": "...", "want": "Hard", "rows": ["####
 `A B C` / `a b c` coloured boxes / targets, `~` ice, `^ v < >` arrows, `O` hole, `x y z` plates, `X Y Z` doors,
 `1 2 3` teleporters (each exactly twice), `=` fence, `_` sticky target, `U D L R` laser emitters (a wall cell that
 fires up/down/left/right; the player may not start in a beam), `I J K` inverted doors and `E F G` every-plate doors
-(on plates `x y z`). No character for a coloured box on its target. Fill outside the room with `#`.
+(on plates `x y z`), `p q r` paint tiles (a box pushed onto one takes colour A / B / C). No character for a coloured box on its target. Fill outside the room with `#`.
 Size limit 14 x 12; most levels fit 10 x 9. Labels: Easy < 14 <= Medium < 27 <= Hard < 42 <= Expert < 55 <= Master.
 
 ## The commands

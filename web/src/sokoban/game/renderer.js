@@ -1,6 +1,6 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
 import { K, pressedPlates, doorOpen, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer } from './paint.js';
+import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -141,6 +141,7 @@ function draw() {
       else if (kind === K.DOOR) drawDoor(px, py, t, L.aux[k], doorOpen(L, pr, k), L.dmode[k], L.plates[L.aux[k]].length);
       else if (kind === K.TELE) drawTele(px, py, t, L.aux[k]);
       else if (kind === K.FENCE) drawFence(px, py, t);
+      if (L.paint[k]) drawPaint(px, py, t, L.paint[k]);
       if (L.sticky[k]) drawSticky(px, py, t);
       if (L.target[k]) drawTarget(px, py, t, L.target[k] - 1);
     }
@@ -167,13 +168,14 @@ function draw() {
   const matches = (k, col) => L.target[k] === col + 1;
   for (let i = 0; i < S.bp.length; i++) {
     const k = S.bp[i], col = S.bc[i];
-    let x = cellX(k), y = cellY(k), scale = 1;
+    let x = cellX(k), y = cellY(k), scale = 1, shown = col;
     if (mv && !mv.consumed && k === mv.to && col === mv.color) {
       x = lerp(cellX(mv.from), x, sp);
       y = lerp(cellY(mv.from), y, sp);
+      if (sp < 0.8) shown = mv.was; // painted when it arrives on the paint tile
     }
     if (pop && pop.k === k) scale = 1 + 0.25 * Math.sin(Math.PI * clamp01((tNow - pop.t0) / 300));
-    drawBox(x, y, t, col, matches(k, col), scale);
+    drawBox(x, y, t, shown, matches(k, shown), scale);
   }
   if (mv && mv.consumed) { // box falling into a hole
     const fall = clamp01((sp - 0.5) / 0.5);

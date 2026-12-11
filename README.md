@@ -100,6 +100,7 @@ Besides pushing boxes onto targets, levels can use special tiles:
 | Lasers | You cannot step into a beam; boxes block it |
 | Inverted doors | Open only while nothing holds their plates |
 | All-plate doors | Open only while every plate of their colour is held |
+| Paint | A box pushed onto a paint splash takes its colour |
 
 Stuck detection: after every move the game checks whether the level can still be solved (a short search right away, which settles most positions, otherwise a longer one in a web worker, `workers/stuck-worker.js`) and warns with an "Undo to safe point" button. It only warns when the search has proven there is no solution. A plain web worker needs no HTTPS.
 

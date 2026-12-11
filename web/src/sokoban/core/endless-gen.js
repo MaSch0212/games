@@ -7,7 +7,7 @@ import { solve, measure } from './analyze.js';
 import { classify } from './classify.js';
 
 export const SIZES = ['small', 'medium', 'large', 'xlarge'];
-export const FEATURES = ['color', 'ice', 'arrow', 'fence', 'sticky', 'tele', 'hole', 'door', 'invdoor', 'alldoor', 'laser'];
+export const FEATURES = ['color', 'ice', 'arrow', 'fence', 'sticky', 'tele', 'hole', 'door', 'invdoor', 'alldoor', 'laser', 'paint'];
 export const DIFFICULTIES = ['mixed', 'easy', 'medium', 'hard', 'expert', 'master']; // 'mixed' prefers hard to master
 export const DEFAULTS = { size: 'medium', difficulty: 'mixed', feats: [] };
 
@@ -46,7 +46,7 @@ export function configFor(rng, { size, feats }, target = 3) {
     mech = feats.filter((f) => f !== 'color');
     colors = feats.includes('color') ? randInt(rng, 2, Math.min(3, Math.max(2, boxes))) : 0;
   } else {
-    const pool = ['ice', 'ice', 'arrow', 'arrow', 'hole', 'hole', 'door', 'door', 'door', 'tele', 'fence', 'fence', 'sticky', 'laser', 'laser', 'invdoor', 'alldoor'];
+    const pool = ['ice', 'ice', 'arrow', 'arrow', 'hole', 'hole', 'door', 'door', 'door', 'tele', 'fence', 'fence', 'sticky', 'laser', 'laser', 'invdoor', 'alldoor', 'paint', 'paint'];
     mech = [];
     const n = pick(rng, [0, 0, 1, 1, 1, 2, 2, 3]);
     for (let tries = 0; tries < 20 && mech.length < n; tries++) { const m = pick(rng, pool); if (!mech.includes(m)) mech.push(m); }
@@ -80,12 +80,14 @@ export const STRIP = {
   fence: (r) => r.replace(/=/g, ' '),
   sticky: (r) => r.replace(/_/g, '.'),
   laser: (r) => r.replace(/[UDLR]/g, '#'),
+  paint: (r) => r.replace(/[pqr]/g, ' '),
   color: (r) => r.replace(/[ABC]/g, '$').replace(/[abc]/g, '.'),
 };
-// Mechanics that are easily on the map without changing anything: fences, sticky targets, inverted and every-plate doors
+// Mechanics that are easily on the map without changing anything: fences, sticky targets, inverted and every-plate doors,
+// paint tiles (a box can be painted the colour another box has anyway)
 // count as used whenever they are there, and a laser is used as soon as you walk in a shadow. A generated level only keeps them when the level
 // without them has another solution.
-const PROVE = ['fence', 'sticky', 'laser', 'invdoor', 'alldoor'];
+const PROVE = ['fence', 'sticky', 'laser', 'invdoor', 'alldoor', 'paint'];
 export function decorative(r, maxStates) {
   for (const m of r.feat) {
     if (!PROVE.includes(m)) continue;

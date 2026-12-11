@@ -152,6 +152,27 @@ export function drawSticky(px, py, t) {
   }
 }
 
+// A paint tile: a splash of the colour it gives a box (1-3).
+export function drawPaint(px, py, t, col) {
+  const cx = px + t / 2, cy = py + t / 2, [light, dark] = BOX[col];
+  ctx.save();
+  ctx.fillStyle = dark;
+  ctx.globalAlpha = 0.55;
+  ctx.beginPath();
+  for (let i = 0; i <= 16; i++) { // a blob with eight bulges
+    const a = (i / 16) * Math.PI * 2, r = t * (i % 2 ? 0.27 : 0.36);
+    if (i === 0) ctx.moveTo(cx + r, cy); else ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = light;
+  ctx.beginPath(); ctx.arc(cx, cy, t * 0.2, 0, Math.PI * 2); ctx.fill();
+  for (const [dx, dy, r] of [[0.36, -0.3, 0.05], [-0.34, 0.32, 0.04], [0.3, 0.36, 0.035]]) {
+    ctx.beginPath(); ctx.arc(cx + dx * t, cy + dy * t, r * t, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 // A laser emitter (on a wall cell) firing in direction dir (engine direction index).
 export function drawEmitter(px, py, t, dir) {
   ctx.save();
@@ -297,6 +318,16 @@ export const FEATURES = {
       floorGrid(5, 1, t); drawWall(0, 0, t); drawEmitter(0, 0, t, 3);
       drawBeam(t, 0, t, false); drawBeam(t * 2, 0, t, false, 0, 0.5);
       drawBox(t * 2, 0, t, 0, false); drawPlayer(t * 3.5, t / 2, t);
+    },
+  },
+  paint: {
+    title: 'f.paint.title',
+    text: 'f.paint.text',
+    cols: 5, rows: 2,
+    draw: (t) => {
+      floorGrid(5, 2, t);
+      drawPaint(t * 2, 0, t, 1); drawBox(t, 0, t, 0, false); drawPlayer(t * 0.5, t / 2, t);
+      drawPaint(t * 2, t, t, 1); drawBox(t * 2, t, t, 1, false); drawTarget(t * 4, t, t, 1); drawPlayer(t * 1.5, t * 1.5, t);
     },
   },
   invdoor: {

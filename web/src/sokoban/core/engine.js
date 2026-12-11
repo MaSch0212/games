@@ -14,6 +14,7 @@
 //   =        fence: the player can cross it, boxes cannot
 //   _        sticky target (plain): a box pushed onto it is stuck there for good
 //   U D L R  laser emitter (a wall) firing up / down / left / right
+//   p q r    paint tile: a box that ends a push on it takes colour 1 / 2 / 3 (the colours of A B C)
 //
 // Rules
 //   - A box only counts on a target of its own colour. Extra boxes may exist (they fill holes).
@@ -28,6 +29,8 @@
 //   - Laser: an emitter is a wall that fires a beam in its direction. The beam runs until a wall, a door or a box stops
 //     it. The player can never stand in a beam: not walking or sliding into it, not after a push, not by teleporting.
 //     Beams are evaluated with the boxes where they are at that moment (for a push: after the box has moved).
+//   - Paint: a box whose push ends on a paint tile takes the tile's colour (the player and sliding through do nothing;
+//     a box only slides over ice, so it always stops on a paint tile).
 
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_LIST = ['up', 'down', 'left', 'right'];
@@ -41,6 +44,7 @@ const DOOR_CH = { X: 0, Y: 1, Z: 2, I: 0, J: 1, K: 2, E: 0, F: 1, G: 2 };
 const DOOR_MODE = { X: 0, Y: 0, Z: 0, I: 1, J: 1, K: 1, E: 2, F: 2, G: 2 };
 export const DOOR_MECH = ['door', 'invdoor', 'alldoor']; // by door mode
 const EMIT_CH = { U: 0, D: 1, L: 2, R: 3 };
+const PAINT_CH = { p: 1, q: 2, r: 3 };
 
 export function parseLevel(rows) {
   const h = rows.length;
@@ -53,6 +57,7 @@ export function parseLevel(rows) {
     dmode: new Uint8Array(n),        // door: 0 = open while a plate is held, 1 = inverted, 2 = every plate
     target: new Uint8Array(n),       // 0 = none, else colour + 1
     sticky: new Uint8Array(n),       // 1 = sticky target
+    paint: new Uint8Array(n),        // colour a paint tile gives a box (1-3), 0 = none
     targets: [],
     plates: [[], [], []],
     twin: new Int16Array(n).fill(-1),
@@ -85,6 +90,7 @@ export function parseLevel(rows) {
       else if (c in PLATE_CH) { L.kind[i] = K.PLATE; L.aux[i] = PLATE_CH[c]; L.plates[PLATE_CH[c]].push(i); }
       else if (c in DOOR_CH) { L.kind[i] = K.DOOR; L.aux[i] = DOOR_CH[c]; L.dmode[i] = DOOR_MODE[c]; has.add(DOOR_MECH[DOOR_MODE[c]]); }
       else if (c === '=') { L.kind[i] = K.FENCE; has.add('fence'); }
+      else if (c in PAINT_CH) { L.paint[i] = PAINT_CH[c]; has.add('paint'); }
       else if (c >= '1' && c <= '3') { L.kind[i] = K.TELE; L.aux[i] = +c; (tele[c] ||= []).push(i); has.add('tele'); }
       else if (!'@+*'.includes(c)) L.errors.push(`unknown tile '${c}' at ${x},${y}`);
     }
@@ -107,10 +113,14 @@ export function parseLevel(rows) {
   if (L.start.p < 0) L.errors.push('no player');
   else if (litCells(L, L.start.bp)?.[L.start.p]) L.errors.push('the player starts in a laser beam');
   if (!L.targets.length) L.errors.push('no targets');
-  for (let col = 0; col < 4; col++) {
-    const t = L.targets.filter((q) => q.col === col).length;
-    const b = L.start.bc.filter((q) => q === col).length;
-    if (t > b) L.errors.push(`colour ${col}: ${t} targets but ${b} boxes`);
+  if (has.has('paint')) { // boxes can change colour: only the totals have to fit
+    if (L.targets.length > L.start.bp.length) L.errors.push(`${L.targets.length} targets but ${L.start.bp.length} boxes`);
+  } else {
+    for (let col = 0; col < 4; col++) {
+      const t = L.targets.filter((q) => q.col === col).length;
+      const b = L.start.bc.filter((q) => q === col).length;
+      if (t > b) L.errors.push(`colour ${col}: ${t} targets but ${b} boxes`);
+    }
   }
   L.mech = [...has];
   return L;
@@ -165,7 +175,7 @@ export function step(L, S, di) {
   let lit = litCells(L, S.bp);
 
   let bp = S.bp, bc = S.bc, fl = S.fl;
-  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false };
+  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false, paint: false };
 
   const bi = bp.indexOf(n);
   if (bi < 0 && lit?.[n]) return null;
@@ -182,9 +192,11 @@ export function step(L, S, di) {
       if (kind[c] !== K.ICE) break;
     }
     if (cur === n) return null;
-    const color = bc[bi];
+    const was = bc[bi];
+    let color = was;
     bp = bp.slice(); bc = bc.slice();
-    ev.box = { from: n, to: cur, color, consumed };
+    if (!consumed && L.paint[cur] && L.paint[cur] !== color) { color = bc[bi] = L.paint[cur]; ev.paint = true; }
+    ev.box = { from: n, to: cur, color, was, consumed }; // color: the box's colour after the push, was: before it
     ev.push = true;
     if (consumed) {
       fl = [...fl, cur].sort((a, b) => a - b);

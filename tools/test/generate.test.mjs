@@ -54,7 +54,7 @@ function refProposeGoals(rng, rows, want, { count = 3, maxStates = 60000 } = {})
     if (depth < lo) continue;
     let ok = boxes.length > 0, moved = 0;
     for (const b of boxes) {
-      if (L.kind[b.pos] !== 0) { ok = false; break; }
+      if (L.kind[b.pos] !== 0 || L.paint[b.pos]) { ok = false; break; }
       if (b.pos === L.start.p && b.col !== 0) { ok = false; break; }
       const sc = startAt.get(b.pos);
       if (sc === undefined) moved++;
@@ -66,7 +66,7 @@ function refProposeGoals(rng, rows, want, { count = 3, maxStates = 60000 } = {})
       const next = new Map();
       for (const [mask, cost] of dp) {
         for (let s = 0; s < startBoxes.length; s++) {
-          if (mask & (1 << s) || startBoxes[s].col !== b.col) continue;
+          if (mask & (1 << s) || (!L.mech.includes('paint') && startBoxes[s].col !== b.col)) continue;
           const d = dists[s][b.pos];
           if (d === 0xffff) continue;
           const m = mask | (1 << s);
@@ -143,7 +143,7 @@ console.log(`proposeGoals: ${compared} rooms compared`);
 
 // generateLevel with a fixed number of tries
 const runs = arg('levels', 40);
-const FEATS = [[], ['color'], ['door'], ['ice', 'hole'], ['arrow'], ['tele'], ['fence'], ['sticky'], ['laser'], ['invdoor'], ['alldoor']];
+const FEATS = [[], ['color'], ['door'], ['ice', 'hole'], ['arrow'], ['tele'], ['fence'], ['sticky'], ['laser'], ['invdoor'], ['alldoor'], ['paint']];
 for (let k = 0; k < runs; k++) {
   const params = { size: ['small', 'medium'][k % 2], difficulty: ['mixed', 'easy', 'medium', 'hard', 'expert', 'master'][k % 6], feats: FEATS[k % FEATS.length] };
   const opts = { seed: 500 + k, maxTries: 6 };

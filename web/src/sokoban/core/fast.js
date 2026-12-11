@@ -114,6 +114,8 @@ export function compile(L) {
     L, n, w, h, rowOpen, nb, holes, holeIndex, has, tdist, hdist, reach, plain, adjStart, adj: Int32Array.from(adjList),
     tpos: Int32Array.from(L.targets, (t) => t.pos), tcol: Uint8Array.from(L.targets, (t) => t.col),
     sticky: L.mech.includes('sticky') ? L.sticky : null,
+    paint: L.mech.includes('paint') ? L.paint : null,
+    reachAny: Uint8Array.from({ length: n }, (_, i) => reach[0][i] | reach[1][i] | reach[2][i] | reach[3][i]),
     laser: L.beams.length > 0, beamCell: L.beamCell, beamStart: Int32Array.from(beamStart), beamCells: Int32Array.from(beamCells),
     coverStart, coverList: Int32Array.from(coverList),
     symmetric: !has.ice && !has.arrow && !has.door && !has.tele, // walking is reversible: positions with the same reachable area are equal
@@ -138,16 +140,22 @@ export class Search {
     this.fence = C.has.fence;
     this.canon = !exact && C.symmetric;
     const n = C.n;
-    // box slots: grouped by colour, sorted by cell inside a group, INF = swallowed by a hole
-    const order = start.bp.map((_, i) => i).sort((a, b) => start.bc[a] - start.bc[b] || start.bp[a] - start.bp[b]);
+    // box slots: grouped by colour, sorted by cell inside a group, INF = swallowed by a hole. With paint tiles a box can
+    // change colour, so all boxes form one group and the record holds their colours (2 bits per slot, CW words).
+    this.paint = C.paint !== null;
+    const order = start.bp.map((_, i) => i).sort((a, b) => (this.paint ? 0 : start.bc[a] - start.bc[b]) || start.bp[a] - start.bp[b]);
     this.nB = order.length;
-    this.slotCol = Uint8Array.from(order, (i) => start.bc[i]);
+    this.slotCol = Uint8Array.from(order, (i) => (this.paint ? 0 : start.bc[i]));
     this.gs = Int32Array.from(this.slotCol, (c) => this.slotCol.indexOf(c));
     this.ge = Int32Array.from(this.slotCol, (c) => this.slotCol.lastIndexOf(c) + 1);
     this.colLo = new Int32Array(4); this.colHi = new Int32Array(4); // the slots of colour c are colLo[c] .. colHi[c] - 1
     this.slotCol.forEach((c, k) => { this.colLo[c] = this.gs[k]; this.colHi[c] = this.ge[k]; });
+    this.scol = Uint8Array.from(order, (i) => start.bc[i]); // colour of each slot in the working position
+    this.ccol = new Uint8Array(this.nB);                     // tryPush: slot colours of the child
     this.HW = Math.max(1, Math.ceil(C.holes.length / 16));
-    this.B0 = 1 + this.HW;
+    this.CW = this.paint ? Math.ceil(this.nB / 8) : 0;
+    this.K0 = 1 + this.HW;            // first word that describes the boxes (colours, then cells)
+    this.B0 = this.K0 + this.CW;
     this.R = this.B0 + this.nB;
     this.startP = start.p;
     // working position
@@ -179,6 +187,7 @@ export class Search {
     rec[0] = start.p;
     start.fl.forEach((c) => { const j = C.holes.indexOf(c); if (j >= 0) rec[1 + (j >> 4)] |= 1 << (j & 15); });
     order.forEach((i, s) => { rec[this.B0 + s] = start.bp[i]; });
+    if (this.paint) order.forEach((i, s) => { rec[this.K0 + (s >> 3)] |= start.bc[i] << ((s & 7) * 2); });
     this.setWorking(rec, 0);
     this.tmpH = this.heuristic();
     this.startDead = !noGoal && (this.tmpH < 0 || this.deadCheck(true, -1));
@@ -189,10 +198,11 @@ export class Search {
 
   // ----- working position -----
   setWorking(buf, off) {
-    const { occ, cur, B0, nB, R, slotAt, slotCol, fill, C } = this;
+    const { occ, cur, B0, nB, R, slotAt, scol, fill, C } = this;
     for (let k = 0; k < nB; k++) { const c = cur[B0 + k]; if (c !== INF) occ[c] = 0; }
     for (let k = 0; k < R; k++) cur[k] = buf[off + k];
-    for (let k = 0; k < nB; k++) { const c = cur[B0 + k]; if (c !== INF) { occ[c] = slotCol[k] + 1; slotAt[c] = k; } }
+    if (this.paint) for (let k = 0; k < nB; k++) scol[k] = (cur[this.K0 + (k >> 3)] >> ((k & 7) * 2)) & 3;
+    for (let k = 0; k < nB; k++) { const c = cur[B0 + k]; if (c !== INF) { occ[c] = scol[k] + 1; slotAt[c] = k; } }
     const holes = C.holes;
     for (let j = 0; j < holes.length; j++) fill[holes[j]] = (cur[1 + (j >> 4)] >> (j & 15)) & 1;
     if (C.has.door) {
@@ -359,9 +369,10 @@ export class Search {
       if (kind[c] !== ICE) break;
     }
     if (cur === n) return -1;
-    const slot = this.slotAt[n], col = this.slotCol[slot];
+    const slot = this.slotAt[n], col = this.scol[slot];
+    const newCol = !consumed && this.paint && this.C.paint[cur] !== 0 ? this.C.paint[cur] : col;
     occ[n] = 0;
-    if (!consumed) occ[cur] = col + 1;
+    if (!consumed) occ[cur] = newCol + 1;
     // the player follows (and slides on ice; doors and holes still count as they were before the push, beams as after it)
     const laser = this.laser;
     if (laser && this.lit(n)) { // the player would stand in a beam
@@ -383,12 +394,22 @@ export class Search {
     tmp.set(this.cur);
     let k = B0 + slot;
     const v = consumed ? INF : cur, lo = B0 + this.gs[slot], hi = B0 + this.ge[slot] - 1;
-    while (k > lo && tmp[k - 1] > v) { tmp[k] = tmp[k - 1]; k--; }
-    while (k < hi && tmp[k + 1] < v) { tmp[k] = tmp[k + 1]; k++; }
+    if (this.paint) { // the colours move with the cells
+      const cc = this.ccol;
+      cc.set(this.scol);
+      while (k > lo && tmp[k - 1] > v) { tmp[k] = tmp[k - 1]; cc[k - B0] = cc[k - 1 - B0]; k--; }
+      while (k < hi && tmp[k + 1] < v) { tmp[k] = tmp[k + 1]; cc[k - B0] = cc[k + 1 - B0]; k++; }
+      cc[k - B0] = newCol;
+      for (let w = 0; w < this.CW; w++) tmp[this.K0 + w] = 0;
+      for (let s = 0; s < this.nB; s++) tmp[this.K0 + (s >> 3)] |= cc[s] << ((s & 7) * 2);
+    } else {
+      while (k > lo && tmp[k - 1] > v) { tmp[k] = tmp[k - 1]; k--; }
+      while (k < hi && tmp[k + 1] < v) { tmp[k] = tmp[k + 1]; k++; }
+    }
     tmp[k] = v;
     let ok = true;
     if (!this.noGoal) {
-      if (this.deadCheck(false, consumed ? -1 : cur, col)) ok = false;
+      if (this.deadCheck(false, consumed ? -1 : cur, newCol)) ok = false;
       else {
         const hval = this.heuristic();
         if (hval < 0) ok = false;
@@ -421,6 +442,16 @@ export class Search {
     if (this.noGoal) return 0;
     const { tmp, B0, colLo, colHi } = this, { tdist, tcol } = this.C;
     let sum = 0;
+    if (this.paint) { // any box could be painted on its way: the nearest box of any colour
+      for (let ti = 0; ti < tcol.length; ti++) {
+        const d = tdist[ti];
+        let best = INF;
+        for (let k = B0, e = B0 + this.nB; k < e; k++) { const c = tmp[k]; if (c !== INF && d[c] < best) best = d[c]; }
+        if (best === INF) return -1;
+        sum += best;
+      }
+      return sum;
+    }
     for (let ti = 0; ti < tcol.length; ti++) {
       const d = tdist[ti], col = tcol[ti];
       let best = INF;
@@ -459,6 +490,20 @@ export class Search {
   deadCheck(all, moved, movedCol) {
     const { tmp, B0, nB, slotCol } = this, { reach, tcount } = this.C, target = this.L.target;
     const anyFrozen = all || (moved >= 0 && this.frozen(moved));
+    if (this.paint) { // colours can change: a box is useful if it can reach any target
+      const reachAny = this.C.reachAny, occ = this.occ;
+      let useful = 0;
+      for (let k = 0; k < nB; k++) {
+        const c = tmp[B0 + k];
+        if (c === INF) continue;
+        if (anyFrozen && target[c] !== occ[c] && this.frozen(c)) {
+          if (target[c]) return true; // a frozen box can never be painted again, and blocks this target for good
+          continue;
+        }
+        if (reachAny[c]) useful++;
+      }
+      return useful < this.C.tpos.length;
+    }
     if (!anyFrozen) {
       // only the moved box changed: it matters if it is now useless (or gone)
       if (moved >= 0 && reach[movedCol][moved]) return false;
@@ -635,8 +680,12 @@ export class Search {
   // Box cells of node i as [{ pos, col }] (boxes swallowed by holes are left out), and the engine state of node i.
   boxesOf(i) {
     const out = [];
-    for (let k = 0; k < this.nB; k++) { const c = this.pool[i * this.R + this.B0 + k]; if (c !== INF) out.push({ pos: c, col: this.slotCol[k] }); }
+    for (let k = 0; k < this.nB; k++) { const c = this.pool[i * this.R + this.B0 + k]; if (c !== INF) out.push({ pos: c, col: this.colOf(i, k) }); }
     return out;
+  }
+  // Colour of box slot k in node i.
+  colOf(i, k) {
+    return this.paint ? (this.pool[i * this.R + this.K0 + (k >> 3)] >> ((k & 7) * 2)) & 3 : this.slotCol[k];
   }
   stateOf(i) {
     const b = this.boxesOf(i), holes = this.C.holes, o = i * this.R;

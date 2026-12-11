@@ -72,7 +72,7 @@ export function carveRoom(rng, w, h, { fill = 0.6 } = {}) {
 const DOORS = 'XYZIJKEFG'; // every kind of door stops a laser beam
 
 // ----- 2. tiles, boxes, player -----
-// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser'], fill }
+// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser', 'paint'], fill }
 // Returns the rows of a level without targets, or null.
 export function layout(rng, cfg) {
   const g = carveRoom(rng, cfg.w, cfg.h, { fill: cfg.fill ?? 0.6 });
@@ -193,6 +193,13 @@ export function layout(rng, cfg) {
         const [x, y, di] = cands[i];
         if (g[y][x] === '#') g[y][x] = 'UDLR'[di];
       }
+    } else if (m === 'paint') {
+      // paint tiles, often in a bottleneck so that boxes going through it change colour on the way
+      const narrow = bottlenecks(), s = free();
+      for (let i = 0, count = randInt(rng, 1, 2); i < count; i++) {
+        const [x, y] = narrow.length && rng() < 0.6 ? narrow.pop() : s.pop() ?? [0, 0];
+        if (x && g[y][x] === ' ') g[y][x] = 'pqr'[randInt(rng, 0, Math.max(1, cfg.colors ?? 0) - 1)];
+      }
     } else if (m === 'tele') {
       const s = free();
       if (s.length < 2) return null;
@@ -265,7 +272,7 @@ function boxDistances(L, from) {
 // of S's nodes; filled holes and the player do not count). Up to `count` nodes.
 const INF = 0xffff;
 function boxSet(S, count) {
-  const { pool, R, B0 } = S;
+  const { pool, R } = S, B0 = S.K0; // box colours (paint) and cells
   let cap = 16;
   while (cap < count * 2) cap *= 2;
   const table = new Int32Array(cap).fill(-1), mask = cap - 1;
@@ -295,7 +302,7 @@ export function proposeGoals(rng, rows, want, { count = 3, maxStates = 60000 } =
   const startCol = new Int8Array(L.n).fill(-1); // colour of the box that starts on a cell, -1 = none
   for (const b of startBoxes) startCol[b.pos] = b.col;
   const dists = startBoxes.map((b) => boxDistances(L, b.pos));
-  const { pool, R, B0, nB, slotCol } = S;
+  const { pool, R, B0, nB } = S, paint = S.paint;
   const firstOfBoxes = boxSet(S, G.count);
   // cheapest assignment of start boxes to the boxes of a node (dynamic programming over sets of start boxes)
   const BIG = 0x7fffffff, full = 1 << nS;
@@ -310,10 +317,10 @@ export function proposeGoals(rng, rows, want, { count = 3, maxStates = 60000 } =
     const o = i * R + B0;
     let ok = true, moved = 0, boxes = 0;
     for (let k = 0; k < nB && ok; k++) {
-      const pos = pool[o + k], col = slotCol[k];
+      const pos = pool[o + k], col = S.colOf(i, k);
       if (pos === INF) continue;
       boxes++;
-      if (kind[pos] !== 0 || (pos === L.start.p && col !== 0)) ok = false;
+      if (kind[pos] !== 0 || L.paint[pos] || (pos === L.start.p && col !== 0)) ok = false;
       else if (startCol[pos] < 0) moved++;
       else if (startCol[pos] !== 0 || col !== 0) ok = false;
     }
@@ -321,14 +328,14 @@ export function proposeGoals(rng, rows, want, { count = 3, maxStates = 60000 } =
     // pushes needed if boxes never got in each other's way
     dp.fill(BIG); dp[0] = 0;
     for (let k = 0; k < nB; k++) {
-      const pos = pool[o + k], col = slotCol[k];
+      const pos = pool[o + k], col = S.colOf(i, k);
       if (pos === INF) continue;
       next.fill(BIG);
       for (let mask = 0; mask < full; mask++) {
         const cost = dp[mask];
         if (cost === BIG) continue;
         for (let s = 0; s < nS; s++) {
-          if (mask & (1 << s) || startBoxes[s].col !== col) continue;
+          if (mask & (1 << s) || (!paint && startBoxes[s].col !== col)) continue;
           const d = dists[s][pos];
           if (d === 0xffff) continue;
           const m = mask | (1 << s);
