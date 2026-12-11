@@ -1,0 +1,167 @@
+[
+ {
+  "id": "0a5ef9fe-a1ee-4d0a-99db-85e810039ce2",
+  "idea": "Push the box down twice: the second push puts it on the deflector, which turns it to the left. One more push takes it onto the target.",
+  "want": "Easy",
+  "rows": [
+   "#######",
+   "#     #",
+   "#\\ $###",
+   "# #@###",
+   "#. /###",
+   "#######"
+  ]
+ },
+ {
+  "id": "250a295c-4b2b-4d24-9f06-9c6856df2f31",
+  "idea": "Push the left box down the column: the deflector at the bottom turns it right, onto the target beside it. The other box only needs one push down.",
+  "want": "Easy",
+  "rows": [
+   "#####",
+   "#@###",
+   "#$  #",
+   "#\\#$#",
+   "#\\..#",
+   "#####"
+  ]
+ },
+ {
+  "id": "f186ca93-4fa3-494e-a860-964070a52e56",
+  "idea": "A box pushed right onto the deflector turns upward onto the target above it; the second box simply goes down.",
+  "want": "Easy",
+  "rows": [
+   "#########",
+   "## ######",
+   "## ######",
+   "## .  ###",
+   "# $/@  \\#",
+   "# $#\\   #",
+   "# .   ###",
+   "#########"
+  ]
+ },
+ {
+  "id": "51137e3b-5d6e-40a9-abd9-6235e9aabbe4",
+  "idea": "Push the top box up onto its target first, then send the left box right onto the deflector: it turns up the column, and from there it goes up and left onto the last target.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "#### ##",
+   "####.##",
+   "## .$ #",
+   "#  #  #",
+   "#  $/ #",
+   "# @$ .#",
+   "#######"
+  ]
+ },
+ {
+  "id": "c093f917-094e-4a29-9ac7-7b3f97aa1522",
+  "idea": "The deflector in the right column turns a box pushed down it to the left, into the room; from there it goes left and down onto the second target.",
+  "want": "Medium",
+  "rows": [
+   "######",
+   "###\\ #",
+   "##@$ #",
+   "## $/#",
+   "# ..##",
+   "######"
+  ]
+ },
+ {
+  "id": "86abe81f-2d34-488d-9430-a8f2ec87fe39",
+  "idea": "Push the box along the bottom row: the deflectors at the right turn it up the corner, where it stops against the wall, and one push takes it onto the target.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "##@  .#",
+   "# $\\#\\#",
+   "#$   /#",
+   "#. ####",
+   "#######"
+  ]
+ },
+ {
+  "id": "b1c8b37c-827d-46f6-89ed-b6382c4890b5",
+  "idea": "Push the right box down onto the deflectors: they turn it left along the bottom row, and two pushes take it to the target in the corner. The other boxes go straight up and left.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "#.$.  #",
+   "#/   ##",
+   "# #$$##",
+   "#.@//##",
+   "#######"
+  ]
+ },
+ {
+  "id": "987e088c-97e3-429f-bd5a-4c0d488fe5f2",
+  "idea": "The deflector at the bottom sends a box pushed down the middle off to the right. Park it there, bring the other box round, then push the first one back across the deflector, once the box above blocks the turn, to the target on the left.",
+  "want": "Hard",
+  "rows": [
+   "#######",
+   "###. @#",
+   "#\\ $  #",
+   "# #$# #",
+   "#. \\  #",
+   "#######"
+  ]
+ },
+ {
+  "id": "af687925-5e6e-4761-bff0-af2aa2a1e8f3",
+  "idea": "The top row is all deflectors: a box pushed up the right column is turned left and parks on them, out of the way, and later comes back down the same column onto the bottom right target.",
+  "want": "Hard",
+  "rows": [
+   "######",
+   "##@/\\#",
+   "#.$$$#",
+   "#  #\\#",
+   "#.  .#",
+   "######"
+  ]
+ },
+ {
+  "id": "9655ac58-9502-4c22-9df8-dd08e3197cc3",
+  "idea": "A box pushed left onto the deflector would be turned down, but with a box below it in the way it stops on the deflector: that is how a box gets to the left column.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "#     ##",
+   "#  #$.##",
+   "## /   #",
+   "## $#  #",
+   "##+$.  #",
+   "##  *  #",
+   "########"
+  ]
+ },
+ {
+  "id": "93410d9a-42e5-4ca4-903d-7c95e108064b",
+  "idea": "A box pushed right along the middle row is turned down by the deflectors and parks on the lower one; from there it goes down and left to the bottom target. The boxes in the top row have to make room first.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "#.  $.##",
+   "# # #/##",
+   "#@  \\$ #",
+   "#$ #\\# #",
+   "# .    #",
+   "########"
+  ]
+ },
+ {
+  "id": "d52d579f-f954-449c-aec0-f46c276be6a5",
+  "idea": "The two deflectors at the bottom right form a staircase: a box pushed right along the bottom row climbs it to the right-hand target, and a box pushed down it lands back in the bottom row. Most boxes take this route, so the order matters.",
+  "want": "Expert",
+  "rows": [
+   "#########",
+   "# /  ####",
+   "# #$ ####",
+   "#.  * ###",
+   "# #$#/ .#",
+   "#  $ /.##",
+   "#    @ ##",
+   "#########"
+  ]
+ }
+]

@@ -134,6 +134,21 @@
     ]
   },
   {
+    "id": "4afd9cf1-e088-47ef-adb9-e56d0525245f",
+    "idea": "Push the middle box up into the two deflectors: they turn it back down beside where it started, and from there it goes left onto the start target. The ice lane on the left takes a box straight down to the bottom row.",
+    "want": "Hard",
+    "rows": [
+      "########",
+      "#   ####",
+      "##$/\\###",
+      "#+     #",
+      "# ~#$# #",
+      "# ~ $..#",
+      "### ####",
+      "########"
+    ]
+  },
+  {
     "id": "7cf6914f-274d-4282-a109-80dc2b878fe2",
     "idea": "The plate is an island in the ice: a box resting on it holds the door open and stops whatever slides against it, even the player.",
     "want": "Hard",
@@ -268,6 +283,21 @@
     ]
   },
   {
+    "id": "c16c2eb2-1319-44b3-a821-db3fa7079b93",
+    "idea": "The deflector in the lower right is a turning point: a box pushed right onto it drops below, and pushed back up it turns left onto the target. Keep the way to the exit at the top right open.",
+    "want": "Hard",
+    "rows": [
+      "##########",
+      "# ./$ *  #",
+      "#@   /$%##",
+      "###  #  ##",
+      "##    .\\##",
+      "##   #  ##",
+      "####.$  ##",
+      "##########"
+    ]
+  },
+  {
     "id": "fd168080-e615-4da8-87a1-c2e97268a530",
     "idea": "Glue the first box on the sticky target right away, which closes the shortcut over it, then sacrifice one box to the hole so the others can cross to their targets.",
     "want": "Expert",
@@ -398,6 +428,21 @@
       "# $ <  O.#",
       "# @ ######",
       "##########"
+    ]
+  },
+  {
+    "id": "90f102e6-a34f-4d2c-974c-b727045086b4",
+    "idea": "Belts carry boxes up and right, and the deflector in the top left corner turns a box pushed up the left column along the top row. Every box has to be routed round on them in the right order.",
+    "want": "Expert",
+    "rows": [
+      "#######",
+      "##/  .#",
+      "##$$..#",
+      "##ee#e#",
+      "# $@*n#",
+      "#  # n#",
+      "##    #",
+      "#######"
     ]
   }
 ]

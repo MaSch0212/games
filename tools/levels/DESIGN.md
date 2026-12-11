@@ -1,6 +1,6 @@
 # Hand-built campaign levels
 
-The first 232 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
+The first 250 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
 puts them into `server/internal/catalog/data/levels.json` in file order, followed by generated levels.
 
 ## Files
@@ -22,10 +22,11 @@ puts them into `server/internal/catalog/data/levels.json` in file order, followe
 | `13-keys.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | keys and locks (+ earlier ones) |
 | `14-exits.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | exit (+ earlier ones) |
 | `15-conveyors.json` | 12 | 3 Easy, 4 Medium, 3 Hard, 2 Expert | conveyor belts (+ earlier ones) |
-| `16-finale-a.json` | 27 | 1 Medium, 17 Hard, 9 Expert | everything, at least two mechanics per level |
-| `17-finale-b.json` | 25 | 11 Expert, 14 Master | everything, at least two mechanics per level |
+| `16-deflectors.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | deflectors (+ earlier ones) |
+| `17-finale-a.json` | 30 | 1 Medium, 19 Hard, 10 Expert | everything, at least two mechanics per level |
+| `18-finale-b.json` | 28 | 12 Expert, 16 Master | everything, at least two mechanics per level |
 
-The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys, an exit or conveyor belts with another tile.
+The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys, an exit, conveyor belts or deflectors with another tile.
 
 ## File format
 

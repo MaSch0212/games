@@ -132,6 +132,21 @@
   ]
  },
  {
+  "id": "d7594d25-7aee-4bcf-9555-c9062b0562a9",
+  "idea": "One box fills the hole; the next one pushed across it lands on the deflector, which turns it up into the top row, from where it goes left to the far target.",
+  "want": "Expert",
+  "rows": [
+   "#########",
+   "#.\\    ##",
+   "#  O/#.##",
+   "# #    ##",
+   "# $$#@$.#",
+   "#    $  #",
+   "#  ######",
+   "#########"
+  ]
+ },
+ {
   "id": "0cd6892b-b076-47c1-b178-4af1b738d1d4",
   "idea": "The ice lanes carry the boxes past where you want them to stop, and a box on the sticky target beside the start never makes room again: fill it last.",
   "want": "Expert",
@@ -261,6 +276,21 @@
   ]
  },
  {
+  "id": "e4ed9904-a6ea-4fa2-8813-7bd79764f0d4",
+  "idea": "The deflector next to the start turns a box pushed right down into the middle column, and the one-way arrows decide which way boxes can leave the right side. The bottom targets need the boxes in a careful order.",
+  "want": "Master",
+  "rows": [
+   "#######",
+   "### / #",
+   "# @\\# #",
+   "# * >.#",
+   "## $#v#",
+   "##$$  #",
+   "##..  #",
+   "#######"
+  ]
+ },
+ {
   "id": "821b2ad2-91de-4a13-b0f9-ecfeb22c20ae",
   "idea": "One plate opens the plain door at the top right and shuts the inverted one at the bottom: move a box on and off it at the right moments, and use the ice lanes to bring boxes across.",
   "want": "Master",
@@ -364,6 +394,21 @@
    "# B A B C #",
    "#    @    #",
    "###########"
+  ]
+ },
+ {
+  "id": "7127149d-36ef-4eae-b003-0660432cb750",
+  "idea": "The deflectors turn boxes round the corners of the right-hand side, and the one key opens only one of the two locks: choose which way the boxes go round.",
+  "want": "Master",
+  "rows": [
+   "##########",
+   "# @k.$/H #",
+   "#   #    #",
+   "##    #  #",
+   "##  $  //#",
+   "#### $H#.#",
+   "#####..$ #",
+   "##########"
   ]
  }
 ]
