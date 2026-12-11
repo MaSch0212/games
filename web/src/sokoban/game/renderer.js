@@ -5,9 +5,9 @@ import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, dra
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
 // When nothing moves, the board only idles (the player breathes and blinks, targets pulse, belts flow): it is drawn
-// IDLE_FPS times a second instead of at the display's rate, and stops IDLE_STOP_MS after the last move or change,
-// until the next one. Phones grow warm when the whole board is drawn 60 to 120 times a second for nothing.
-const IDLE_FPS = 24, IDLE_STOP_MS = 8000;
+// IDLE_FPS times a second instead of at the display's rate. Phones grow warm when the whole board is drawn 60 to 120
+// times a second for nothing.
+const IDLE_FPS = 24;
 const now = () => performance.now();
 const ease = (p) => 1 - Math.pow(1 - p, 3);
 const easeBack = (p) => { const c = 1.7; return 1 + (c + 1) * Math.pow(p - 1, 3) + c * Math.pow(p - 1, 2); };
@@ -29,7 +29,7 @@ export function createRenderer(canvas, stage) {
   let bump = null;  // { t0, dir }: walked into something
   let wonT0 = 0, stuckT0 = 0, introT0 = 0, introMs = 0, particles = [], confetti = [], raf = 0;
   let face = [0, 1], look = [0, 0.2], blinkAt = 0;
-  let idleTimer = 0, lastActive = 0; // the next idle frame; when something last moved or changed
+  let idleTimer = 0; // the next idle frame
   let tip = null;   // from findTip (core/hint.js), drawn until cleared
   let fx = null;    // a canvas over the whole window for the confetti, there while it flies
   let reacts = new Map(); // cell -> { t0, kind, dur }: a tile reacting to something (a deflector twanging, a door swinging)
@@ -377,16 +377,12 @@ function resize() {
 
 // Something moved or changed: draw at full rate again.
 function kick() {
-  lastActive = now();
-  schedule();
-}
-function schedule() {
   if (idleTimer) { clearTimeout(idleTimer); idleTimer = 0; }
   if (!raf) raf = requestAnimationFrame(frame);
 }
 function scheduleIdle(drawnAt) {
   if (raf || idleTimer) return;
-  idleTimer = setTimeout(() => { idleTimer = 0; schedule(); }, Math.max(0, drawnAt + 1000 / IDLE_FPS - now()));
+  idleTimer = setTimeout(() => { idleTimer = 0; kick(); }, Math.max(0, drawnAt + 1000 / IDLE_FPS - now()));
 }
 
 function busy(t) {
@@ -405,10 +401,9 @@ function frame() {
   particles = particles.filter((p) => t - p.t0 < p.life);
   confetti = confetti.filter((p) => t - p.t0 < p.life);
   draw();
-  // real animations at full rate; then the idling (or a tip's pulse) at IDLE_FPS, without reduced motion only for a
-  // while; a tip pulses until it is cleared
-  if (busy(t)) schedule();
-  else if (tip || (!REDUCED && t - lastActive < IDLE_STOP_MS)) scheduleIdle(t);
+  // real animations at full rate; the idling (without reduced motion) and a tip's pulse at IDLE_FPS
+  if (busy(t)) kick();
+  else if (!REDUCED || tip) scheduleIdle(t);
 }
 
 // The player's squash and stretch, hop and where it looks.
