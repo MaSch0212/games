@@ -1,0 +1,164 @@
+[
+ {
+  "id": "5ab1b689-98e3-476e-adce-43a09046ce56",
+  "idea": "Push the box up onto the pad: it appears on the other pad at the bottom, right next to the target. One push to the right finishes it.",
+  "want": "Easy",
+  "rows": [
+   "######",
+   "# 4  #",
+   "##$  #",
+   "## # #",
+   "##@4.#",
+   "######"
+  ]
+ },
+ {
+  "id": "325b9835-e224-4ce4-9b62-d607b50dffc2",
+  "idea": "The box can only go down, onto the pad: it comes out on the other pad in the left column, and one push down puts it on the target where you started.",
+  "want": "Easy",
+  "rows": [
+   "#####",
+   "#   #",
+   "#4# #",
+   "#+ $#",
+   "## 4#",
+   "#####"
+  ]
+ },
+ {
+  "id": "32540bee-5a96-4acf-9d56-aefa9efa3c73",
+  "idea": "The right box drops onto the pad below it and comes out at the top left, beside its target; the other box only goes down.",
+  "want": "Easy",
+  "rows": [
+   "#######",
+   "#.4   #",
+   "##$  $#",
+   "##.# 4#",
+   "##  @ #",
+   "##   ##",
+   "#######"
+  ]
+ },
+ {
+  "id": "84a3c703-8505-4c96-86ae-c4e53fbc4720",
+  "idea": "The top box goes right. The left box goes down and right onto the pad, and comes out in the left column, under the last target.",
+  "want": "Medium",
+  "rows": [
+   "######",
+   "#.$ .#",
+   "#4$#@#",
+   "#  4 #",
+   "######"
+  ]
+ },
+ {
+  "id": "dbe41fa2-125c-46c6-8554-d811ef09b081",
+  "idea": "The box in the bottom room can only get out through the pad: push it left and it appears in the top row, then right onto the far target. The other box goes right and down onto the lower target.",
+  "want": "Medium",
+  "rows": [
+   "######",
+   "# 4 .#",
+   "#  $@#",
+   "### .#",
+   "# 4$ #",
+   "######"
+  ]
+ },
+ {
+  "id": "b75b5682-7e02-4557-862d-c50ffece029d",
+  "idea": "The top right target can only be reached from the pad below it: push a box all the way left along the middle row onto the far pad, and it comes out under the target.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "#####.#",
+   "#4   4#",
+   "#@ #$ #",
+   "# *.$ #",
+   "#######"
+  ]
+ },
+ {
+  "id": "00f30043-b285-46ce-913a-94f8470d3aff",
+  "idea": "The target in the top left corner sits beside a pad: push a box down onto the bottom right pad to send it there, then one push left.",
+  "want": "Medium",
+  "rows": [
+   "######",
+   "#.4@##",
+   "#  $ #",
+   "# $ .#",
+   "### 4#",
+   "######"
+  ]
+ },
+ {
+  "id": "71ea229c-17b4-4433-89c8-cd9c2ff907c0",
+  "idea": "The box in the top room can only leave through the pad: it comes out in the lower left, and from there it goes right and up the right column to the target below the start. Make room in the bottom rows first.",
+  "want": "Hard",
+  "rows": [
+   "#######",
+   "### $4#",
+   "###  .#",
+   "#.  #@#",
+   "#$4   #",
+   "#. $  #",
+   "#######"
+  ]
+ },
+ {
+  "id": "76ebaf09-422a-45c7-a020-af27d1bcfab7",
+  "idea": "The target in the right column can only be filled from the pad below it: bring a box round to the far left pad and push it in, once the other boxes have cleared the way.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "####  .#",
+   "###   $#",
+   "#4   #.#",
+   "# #  $4#",
+   "#@ *   #",
+   "########"
+  ]
+ },
+ {
+  "id": "412b5bac-2f49-41f1-9b26-37b3ae470a10",
+  "idea": "The pads work both ways: a box sent in at the bottom right comes out on the left, and later another box pushed onto the left pad comes back out at the bottom right, beside its target.",
+  "want": "Hard",
+  "rows": [
+   "#########",
+   "#. ######",
+   "#$4    ##",
+   "# .# # ##",
+   "##      #",
+   "##     $#",
+   "##.$#$#4#",
+   "#   @  .#",
+   "#########"
+  ]
+ },
+ {
+  "id": "1d0a4b7b-613b-4a53-9763-652065b119e2",
+  "idea": "Two boxes need the same jump: send the first through, push it off the far pad, and only then send the second one after it. A box left on the far pad would block the jump.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "##  #..#",
+   "#  $4  #",
+   "#4$  *@#",
+   "########"
+  ]
+ },
+ {
+  "id": "94600b33-5a9d-4593-bd6d-a719ab8ec4c5",
+  "idea": "Box after box has to pass the narrow middle. The last box goes up the left column onto the pad and comes out above the target in the middle, so that pad and the cell below it have to stay free until the end.",
+  "want": "Expert",
+  "rows": [
+   "########",
+   "#4@  ###",
+   "# #$* ##",
+   "#     ##",
+   "#  #. .#",
+   "#  $4###",
+   "#  $. ##",
+   "########"
+  ]
+ }
+]

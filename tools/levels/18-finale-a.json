@@ -149,6 +149,20 @@
     ]
   },
   {
+    "id": "6b1624af-8244-4b9b-89e7-d2290479614e",
+    "idea": "The pads link the top row with the right column, both ways: one box goes down to the bottom right target, another comes back up into the top row. The plate in the middle holds the door on the left open.",
+    "want": "Hard",
+    "rows": [
+      "########",
+      "#. 4.  #",
+      "# $#$# #",
+      "#$ x   #",
+      "#X @# 4#",
+      "######.#",
+      "########"
+    ]
+  },
+  {
     "id": "7cf6914f-274d-4282-a109-80dc2b878fe2",
     "idea": "The plate is an island in the ice: a box resting on it holds the door open and stops whatever slides against it, even the player.",
     "want": "Hard",
@@ -298,6 +312,20 @@
     ]
   },
   {
+    "id": "e1417d43-0381-429e-938a-381e2107e535",
+    "idea": "Push the box in the middle column down onto the bottom pad: it comes out in the top row, where you push it left onto the last target. Before that the right-hand box goes down onto its target.",
+    "want": "Hard",
+    "rows": [
+      "########",
+      "#.* 4\\/#",
+      "###$#@ #",
+      "##.  \\$#",
+      "##$ # .#",
+      "## 4####",
+      "########"
+    ]
+  },
+  {
     "id": "fd168080-e615-4da8-87a1-c2e97268a530",
     "idea": "Glue the first box on the sticky target right away, which closes the shortcut over it, then sacrifice one box to the hole so the others can cross to their targets.",
     "want": "Expert",
@@ -443,6 +471,19 @@
       "#  # n#",
       "##    #",
       "#######"
+    ]
+  },
+  {
+    "id": "b0ccaada-6e48-47ff-be56-ba88b943d6fe",
+    "idea": "Two boxes take the same jump from the bottom left pad up to the pad in the top middle, so the first has to be pushed off and across the ice before the second can follow.",
+    "want": "Expert",
+    "rows": [
+      "########",
+      "#.   @ #",
+      "#$#*4#~#",
+      "# .~~~$#",
+      "#4$   .#",
+      "########"
     ]
   }
 ]

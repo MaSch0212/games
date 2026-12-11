@@ -29,6 +29,10 @@ that sets its own direction; a level whose belts could loop is rejected, so a ca
 **Implemented (2026-12-11):** deflectors, with the chapter Deflectors. In the search core a deflector works like ice
 that turns the direction; loops through deflectors, belts and ice are rejected like belt loops.
 
+**Implemented (2026-12-11):** box teleporters, with the chapter Box teleporters. In the search core a push that ends on
+a pad moves the box on to the twin; the push graph behind the distance bounds gets an extra edge to the twin, so the
+dead-box rules stay sound.
+
 The ideas are grouped by what they cost the level pipeline. The game state is `{p, bp, bc, fl}` (player, box
 positions, box colours, filled holes; see `games/sokoban/engine.js`), and the solver, the classifier, the generator and
 the stuck detection all pay for every bit that is added to it (`games/sokoban/fast.js`).
@@ -49,7 +53,7 @@ These leave the state key unchanged, so the solver's state space barely grows.
   go the long way round" puzzles.
 - **Sticky targets** (implemented for plain targets, `_`): a box pushed onto one locks in place. It punishes filling targets in the wrong order and actually
   shrinks the search space.
-- **Box teleporters**: a teleporter pair that moves boxes instead of the player.
+- **Box teleporters** (implemented, `4 5 6`, chapter Box teleporters): a teleporter pair that moves boxes instead of the player.
 
 ## Derived state (computed like doors are now)
 

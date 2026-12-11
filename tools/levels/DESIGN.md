@@ -1,6 +1,6 @@
 # Hand-built campaign levels
 
-The first 250 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
+The first 268 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
 puts them into `server/internal/catalog/data/levels.json` in file order, followed by generated levels.
 
 ## Files
@@ -23,10 +23,11 @@ puts them into `server/internal/catalog/data/levels.json` in file order, followe
 | `14-exits.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | exit (+ earlier ones) |
 | `15-conveyors.json` | 12 | 3 Easy, 4 Medium, 3 Hard, 2 Expert | conveyor belts (+ earlier ones) |
 | `16-deflectors.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | deflectors (+ earlier ones) |
-| `17-finale-a.json` | 30 | 1 Medium, 19 Hard, 10 Expert | everything, at least two mechanics per level |
-| `18-finale-b.json` | 28 | 12 Expert, 16 Master | everything, at least two mechanics per level |
+| `17-box-teleporters.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | box teleporters (+ earlier ones) |
+| `18-finale-a.json` | 33 | 1 Medium, 21 Hard, 11 Expert | everything, at least two mechanics per level |
+| `19-finale-b.json` | 31 | 13 Expert, 18 Master | everything, at least two mechanics per level |
 
-The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys, an exit, conveyor belts or deflectors with another tile.
+The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys, an exit, conveyor belts, deflectors or box teleporters with another tile.
 
 ## File format
 
@@ -92,6 +93,10 @@ A JSON array. One entry per level, in play order:
   stops on the deflector only when the way on is blocked; from there it can step or be pushed in any direction.
   Deflectors, belts and ice that could carry something round in a loop are an error. `check` turns deflectors into
   floor to see whether they matter.
+- Box teleporters `4 5 6` (each digit exactly twice): a box that ends a push on a pad, after any sliding, jumps to the
+  other pad of the pair, unless a box stands there (or the player steps onto it with this very push); then it stays on
+  the pad. The player walks over pads like floor and is never moved by them; a box standing on a pad only jumps when a
+  push brings it there. `check` turns them into floor to see whether they matter.
 
 ## Checking
 

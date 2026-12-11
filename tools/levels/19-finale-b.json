@@ -147,6 +147,20 @@
   ]
  },
  {
+  "id": "6712ca2e-5edc-48bb-b5fa-4acb0334c276",
+  "idea": "Boxes travel between the left column and the right side through the square pads, in both directions, while you use the round teleporters to get back behind them.",
+  "want": "Expert",
+  "rows": [
+   "#######",
+   "#.1 ###",
+   "#.# ###",
+   "#4$ @.#",
+   "# #$$4#",
+   "#1  $.#",
+   "#######"
+  ]
+ },
+ {
   "id": "0cd6892b-b076-47c1-b178-4af1b738d1d4",
   "idea": "The ice lanes carry the boxes past where you want them to stop, and a box on the sticky target beside the start never makes room again: fill it last.",
   "want": "Expert",
@@ -291,6 +305,20 @@
   ]
  },
  {
+  "id": "59c49b63-5634-46db-a45f-6a62c23a0222",
+  "idea": "Two boxes fill the holes. The box for the bottom right target has to go all the way up the left column onto the pad in the top left corner, and comes out right above its target.",
+  "want": "Master",
+  "rows": [
+   "#########",
+   "#4  #####",
+   "# # *.###",
+   "#  $$ $O#",
+   "#$ # +#4#",
+   "# O   $.#",
+   "#########"
+  ]
+ },
+ {
   "id": "821b2ad2-91de-4a13-b0f9-ecfeb22c20ae",
   "idea": "One plate opens the plain door at the top right and shuts the inverted one at the bottom: move a box on and off it at the right moments, and use the ice lanes to bring boxes across.",
   "want": "Master",
@@ -409,6 +437,20 @@
    "#### $H#.#",
    "#####..$ #",
    "##########"
+  ]
+ },
+ {
+  "id": "0c638387-97eb-4a5e-b72c-69e06cb74fb2",
+  "idea": "Two boxes take the same jump from the right pad to the top left one, and each has to be pushed off it and down the middle before the next can follow. A box on the plate at the left keeps the door in the top corner open.",
+  "want": "Master",
+  "rows": [
+   "#######",
+   "#X .###",
+   "#.4 ###",
+   "#$#  4#",
+   "#x $$$#",
+   "#  .+ #",
+   "#######"
   ]
  }
 ]
