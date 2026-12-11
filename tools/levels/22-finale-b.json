@@ -73,18 +73,17 @@
   ]
  },
  {
-  "id": "be6008b4-05c0-439c-8d50-2830201ed59b",
-  "idea": "The box on the right-hand target has to leave first: pushed up, the belt parks it out of the way. The beam down the middle cuts the room in two, so boxes have to cover it while you cross.",
+  "id": "9538ea37-3e3e-4966-aae1-93e232118d54",
+  "idea": "The belt in the bottom right lifts boxes pushed into the corner up the right column. The beams from the top and the left cut through the middle, so boxes have to cover them while you cross, and the last box rides the belt all the way up to its target.",
   "want": "Expert",
   "rows": [
-   "####D####",
-   "#.  .   #",
-   "# #  #ww#",
-   "#$   $ *#",
-   "# s# #$@#",
-   "# ee  . #",
-   "###  ####",
-   "#########"
+   "##D#####",
+   "##.  ###",
+   "##  .$ #",
+   "R * @$.#",
+   "## $#n #",
+   "##   n #",
+   "########"
   ]
  },
  {
@@ -275,18 +274,17 @@
   ]
  },
  {
-  "id": "30e5b480-8b08-486a-b262-0e14b5252b96",
-  "idea": "The belts in the middle carry every box that crosses them down and to the left, and the teleporter links the top left with the bottom right. Plan which box rides the belts first so none blocks the others.",
+  "id": "4cca1758-bd56-4344-846d-6ec2fba7ae67",
+  "idea": "The belts in the left column carry every box pushed onto them up to the top left, the only way into that corner. The teleporter takes you between the top and the right side: plan which box rides up first and which waits below.",
   "want": "Master",
   "rows": [
-   "#########",
-   "### 1#  #",
-   "#   $s@ #",
-   "#s  #s$ #",
-   "###$ww ##",
-   "### #  .#",
-   "###. .*1#",
-   "#########"
+   "########",
+   "#.$1 ###",
+   "#   *###",
+   "#.n# .##",
+   "##n$ $1#",
+   "##n  @ #",
+   "########"
   ]
  },
  {

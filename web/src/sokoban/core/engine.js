@@ -50,8 +50,9 @@
 //   - Conveyor belt: a player or box that ends a move on a belt is carried on in the belt's direction, cell by cell, as
 //     long as it stands on a belt (each belt sets the direction) or on ice (which keeps it). It stops in front of
 //     anything it could not enter (for the player also a beam), like sliding on ice. Belts that could carry something
-//     round in a loop are an error. Belts can be entered from any side; a player who stands on a belt (because something
-//     blocks the way on) can step off sideways or push forward, but not step back against the belt.
+//     round in a loop are an error. Belts can be entered from any side, but a box cannot be pushed onto
+//     a belt against its direction; a player who stands on a belt (because something blocks the way on) can step off
+//     sideways or push forward, but not step back against the belt.
 //   - Deflector: a player or box that enters one is turned (/ : right <-> up, left <-> down; \ : right <-> down,
 //     left <-> up) and moves on in the new direction, like on ice; it stops on the deflector only when the way on is
 //     blocked. Deflectors, belts and ice that could carry something round in a loop are an error.
@@ -258,6 +259,7 @@ function canEnter(L, S, pr, c, di, isBox) {
     case K.DOOR: return doorOpen(L, pr, c);
     case K.ARROW: return L.aux[c] === di;
     case K.FENCE: return !isBox;
+    case K.BELT: return !isBox || L.aux[c] !== (di ^ 1); // a box cannot be pushed against a belt
     default: return true;
   }
 }

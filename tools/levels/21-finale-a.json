@@ -86,18 +86,15 @@
     ]
   },
   {
-    "id": "aecc1483-936e-427d-8ec5-d71db63d140a",
-    "idea": "The belts in the middle carry a box down to the bottom target; the key on the right opens the locks on the left side, behind which the other boxes go home.",
+    "id": "fa7bcfe5-481b-4574-b601-351a466c4d49",
+    "idea": "The belts in the middle lift boxes from the bottom row into the top row, and the key between them opens the lock in the top right. Take the key before a box has to be pushed across its cell.",
     "want": "Hard",
     "rows": [
       "#########",
-      "#.$ H k #",
-      "#H #    #",
-      "#.$  #$ #",
-      "###  n $#",
-      "### ee .#",
-      "####.#  #",
-      "####  @##",
+      "##   ..H#",
+      "## $$e###",
+      "## #en .#",
+      "#@ $kn$.#",
       "#########"
     ]
   },
@@ -467,18 +464,18 @@
     ]
   },
   {
-    "id": "2510e28d-bedc-4091-acc4-4f525ebdfef7",
-    "idea": "Belts in the lower middle hold a box wherever it stops on them, and ice sends boxes sliding: the right-hand box goes all the way round the room before it reaches the target at the top right.",
+    "id": "b6d03d95-3d1e-446b-b067-8a882df16c03",
+    "idea": "Boxes slide across the ice to the right, and the belt above carries them back along the middle row. A box parked on the belt stops the next one where it can go down the ice to the bottom right.",
     "want": "Expert",
     "rows": [
-      "########",
-      "###  #n#",
-      "###~ @.#",
-      "#~ ~#$ #",
-      "#~ ~ $ #",
-      "# .#es #",
-      "#.$  ###",
-      "########"
+      "#######",
+      "##.  ##",
+      "# $*@##",
+      "#$wwww#",
+      "# $#~~#",
+      "#. ~~~#",
+      "##  s.#",
+      "#######"
     ]
   },
   {
@@ -540,18 +537,17 @@
     ]
   },
   {
-    "id": "90f102e6-a34f-4d2c-974c-b727045086b4",
-    "idea": "Belts carry boxes up and right, and the deflector in the top left corner turns a box pushed up the left column along the top row. Every box has to be routed round on them in the right order.",
+    "id": "40970cbd-ed69-4792-82b7-d954bd4579b4",
+    "idea": "The deflectors on the left turn every box pushed into them, so boxes go round the left side: down past the corner, back up on the belt and out along the top. Route them in the right order; the last one goes up to the target in the top row.",
     "want": "Expert",
     "rows": [
-      "#######",
-      "##/  .#",
-      "##$$..#",
-      "##ee#e#",
-      "# $@*n#",
-      "#  # n#",
-      "##    #",
-      "#######"
+      "########",
+      "#@  .###",
+      "#/ * ###",
+      "# $#$ ##",
+      "#n\\   ##",
+      "#.\\  ###",
+      "########"
     ]
   },
   {

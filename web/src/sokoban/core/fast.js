@@ -79,7 +79,7 @@ export function compile(L) {
       if (kind[x] === K.ARROW && aux[x] !== di) continue;
       for (let cur = x, d = di, steps = 0; steps <= n; steps++) { // belts cannot loop (parseLevel), steps is only a guard
         const c = nb[cur * 4 + d];
-        if (c < 0 || kind[c] === K.WALL || kind[c] === K.FENCE || (kind[c] === K.ARROW && aux[c] !== d)) break;
+        if (c < 0 || kind[c] === K.WALL || kind[c] === K.FENCE || (kind[c] === K.ARROW && aux[c] !== d) || (kind[c] === K.BELT && aux[c] === OPP[d])) break;
         rev[c].push(x);
         if (kind[c] === K.BTELE && L.twin[c] >= 0) rev[L.twin[c]].push(x); // or on to the twin of a box teleporter
         cur = c;
@@ -288,6 +288,7 @@ export class Search {
       }
       case ARROW: return aux[c] === di;
       case FENCE: return !isBox;
+      case BELT: return !isBox || aux[c] !== OPP[di]; // a box cannot be pushed against a belt
       default: return !this.items || this.enterItem(c, isBox); // keys and locks stay out of the switch: it is hot
     }
   }

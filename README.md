@@ -259,7 +259,7 @@ Besides pushing boxes onto targets, levels can use special tiles:
 | Paint | A box pushed onto a paint splash takes its colour |
 | Keys and locks | Walk onto a key to pick it up; a lock opens for good when you walk into it carrying a key |
 | Exit | With all boxes home, walk onto the exit to finish |
-| Conveyor belts | Whatever ends a move on a belt, you or a box, is carried along until it leaves the belt; standing on one, you cannot step back against it |
+| Conveyor belts | Whatever ends a move on a belt, you or a box, is carried along until it leaves the belt; standing on one, you cannot step back against it, and a box cannot be pushed onto one against its direction |
 | Deflectors | Whatever enters a deflector, you or a box, is turned 90° and moves on, until something blocks the way |
 | Box teleporters | A box pushed onto one appears on the other pad of the pair, unless a box stands there; you walk over them |
 | Crumbling floor | Holds you once: when you step off it, it becomes a hole, which a box can fill |

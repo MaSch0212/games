@@ -344,7 +344,7 @@ function boxDistances(L, from) {
       if (p < 0 || kind[p] === 1 || (kind[p] === 4 && aux[p] !== di) || (kind[x] === 4 && aux[x] !== di) || (kind[p] === 11 && aux[p] === (di ^ 1)) || L.sticky[x]) continue;
       for (let cur = x, dir = di, steps = 0; steps <= n; steps++) {
         const c = nb[cur * 4 + dir];
-        if (c < 0 || kind[c] === 1 || kind[c] === 8 || (kind[c] === 4 && aux[c] !== dir)) break;
+        if (c < 0 || kind[c] === 1 || kind[c] === 8 || (kind[c] === 4 && aux[c] !== dir) || (kind[c] === 11 && aux[c] === (dir ^ 1))) break;
         if (d[c] === 0xffff) { d[c] = d[x] + 1; queue.push(c); }
         if (kind[c] === 13 && L.twin[c] >= 0 && d[L.twin[c]] === 0xffff) { d[L.twin[c]] = d[x] + 1; queue.push(L.twin[c]); } // or on to the twin pad
         cur = c;
