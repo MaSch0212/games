@@ -682,7 +682,7 @@ function draw() {
     }
   }
   const pose = playerPose(tNow);
-  const pl = late(S.p);
+  const pl = S.p < 0 ? 0 : late(S.p);
   if (pl > 0) {
     if (pl < 1) { pScale *= 0.4 + 0.6 * easeBack(pl); pose.lift += (1 - ease(pl)) * 1.2; }
     standing.push([py + t / 2, px - t / 2, () => {
@@ -830,11 +830,14 @@ function drawConfetti(tNow) {
   observer?.observe(stage);
 
   return {
-    /** A new or restarted level. */
-    load(level, state) {
+    /**
+     * A new or restarted level. opts.intro false: no drop-in animation; opts.all: draw every cell that is not a wall,
+     * whether the player can reach it or not (the editor, where a level may have no player yet).
+     */
+    load(level, state, opts = {}) {
       L = level;
       S = state;
-      inside = computeInside();
+      inside = opts.all || S.p < 0 ? new Set(Array.from({ length: L.n }, (_, k) => k).filter((k) => L.kind[k] !== K.WALL)) : computeInside();
       walls = computeWalls();
       computeJoins();
       anim = pop = bump = null;
@@ -845,7 +848,7 @@ function drawConfetti(tNow) {
       tip = null;
       face = [0, 1];
       introT0 = REDUCED ? 0 : now();
-      introMs = REDUCED ? 0 : Math.min(22, 420 / (L.w + L.h)) * (L.w + L.h) + 620;
+      introMs = REDUCED || opts.intro === false ? 0 : Math.min(22, 420 / (L.w + L.h)) * (L.w + L.h) + 620;
       resize();
       kick();
     },
@@ -905,6 +908,15 @@ function drawConfetti(tNow) {
     /** Shows a tip (null hides it). */
     setTip(v) { tip = v; kick(); },
     win(stars) { won = true; wonT0 = now() + (anim ? anim.dur : 0); if (!REDUCED) spawnConfetti(stars); kick(); },
+    /** The cell under a point in client coordinates, or -1. */
+    cellAt(clientX, clientY) {
+      if (!L) return -1;
+      const r = canvas.getBoundingClientRect();
+      const x = Math.floor((clientX - r.left - pad) / tile), y = Math.floor((clientY - r.top - pad) / tile);
+      return x >= 0 && y >= 0 && x < L.w && y < L.h ? y * L.w + x : -1;
+    },
+    /** The size of a tile and the margin around the board, in CSS pixels. */
+    geometry: () => ({ tile, pad }),
     /** The player's centre in client coordinates, and the tile size (for taps). */
     player() {
       const r = canvas.getBoundingClientRect();

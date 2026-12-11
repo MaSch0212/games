@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/MaSch0212/games/server/internal/accounts"
+	"github.com/MaSch0212/games/server/internal/community"
 )
 
 const (
@@ -58,6 +59,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/account/delete", s.signedIn(s.delete))
 	mux.HandleFunc("GET /api/progress", s.signedIn(s.getProgress))
 	mux.HandleFunc("POST /api/progress", s.signedIn(s.syncProgress))
+	mux.HandleFunc("GET /api/levels/mine", s.signedIn(s.getLevels))
+	mux.HandleFunc("POST /api/levels/mine", s.signedIn(s.syncLevels))
+	mux.HandleFunc("POST /api/levels/publish", s.signedIn(s.publishLevel))
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
@@ -333,4 +337,57 @@ func (s *Service) syncProgress(w http.ResponseWriter, r *http.Request, user int6
 		return
 	}
 	writeJSON(w, http.StatusOK, merged)
+}
+
+func (s *Service) getLevels(w http.ResponseWriter, r *http.Request, user int64) {
+	all, err := community.Mine(r.Context(), s.db, user)
+	if err != nil {
+		log.Printf("levels: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not read the levels")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"levels": all})
+}
+
+// syncLevels takes in a device's own levels and answers with all of the player's.
+func (s *Service) syncLevels(w http.ResponseWriter, r *http.Request, user int64) {
+	var body struct {
+		Levels []community.Level `json:"levels"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	all, err := community.Sync(r.Context(), s.db, user, body.Levels)
+	if errors.Is(err, community.ErrTooMany) {
+		writeError(w, http.StatusRequestEntityTooLarge, err.Error())
+		return
+	}
+	if err != nil {
+		log.Printf("levels: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not store the levels")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"levels": all})
+}
+
+// publishLevel shares one of the player's levels with everyone, for good.
+func (s *Service) publishLevel(w http.ResponseWriter, r *http.Request, user int64) {
+	var l community.Level
+	if !decode(w, r, &l) {
+		return
+	}
+	published, err := community.Publish(r.Context(), s.db, user, l)
+	switch {
+	case errors.Is(err, community.ErrInvalid), errors.Is(err, community.ErrUnchecked):
+		writeError(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, community.ErrNotYours), errors.Is(err, community.ErrPublished):
+		writeError(w, http.StatusConflict, err.Error())
+	case errors.Is(err, community.ErrTooMany):
+		writeError(w, http.StatusRequestEntityTooLarge, err.Error())
+	case err != nil:
+		log.Printf("publish: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not publish the level")
+	default:
+		writeJSON(w, http.StatusOK, published)
+	}
 }

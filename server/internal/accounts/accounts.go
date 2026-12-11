@@ -106,6 +106,7 @@ func merge(ctx context.Context, tx *sql.Tx, from, into int64) error {
 			SELECT ?2, level_id, best, flawless, assisted, updated_at FROM progress WHERE user_id = ?1
 			ON CONFLICT (user_id, level_id) DO UPDATE SET updated_at = MAX(updated_at, excluded.updated_at),` + mergeProgress,
 		`INSERT OR IGNORE INTO seen (user_id, feature) SELECT ?2, feature FROM seen WHERE user_id = ?1`,
+		`UPDATE user_levels SET user_id = ?2 WHERE user_id = ?1`,
 		`UPDATE identities SET user_id = ?2 WHERE user_id = ?1`,
 		`UPDATE sessions SET user_id = ?2 WHERE user_id = ?1`,
 		`DELETE FROM users WHERE id = ?1`,
@@ -158,10 +159,22 @@ func Unlink(ctx context.Context, d *sql.DB, user int64, provider string) error {
 	return tx.Commit()
 }
 
-// Delete removes a user with everything stored about them.
+// Delete removes a user with everything stored about them, their published levels included.
 func Delete(ctx context.Context, d *sql.DB, user int64) error {
-	_, err := d.ExecContext(ctx, `DELETE FROM users WHERE id = ?`, user)
-	return err
+	tx, err := d.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	// the level rows stay (progress and ratings point at them), but nobody is offered them any more
+	if _, err := tx.ExecContext(ctx, `UPDATE levels SET active = 0 WHERE collection = 'community'
+		AND id IN (SELECT id FROM user_levels WHERE user_id = ?)`, user); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM users WHERE id = ?`, user); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // NewSession starts a session and returns its token, for the cookie.

@@ -23,3 +23,28 @@ export type LabSet = {
 export type Lab = { sets: LabSet[] };
 
 export type EndlessSettings = { size: string; difficulty: string; feats: string[] };
+
+/** What the solver found for a layout (core/check.js), as stored with a player's own level. */
+export type Check =
+  | { status: 'ok'; par: number; score: number; tier: number; label: string; mech: string[] }
+  | { status: 'unsolvable' | 'unknown' | 'invalid' };
+
+/** A level the player built in the editor. Without check it has not been checked yet. */
+export type MyLevel = {
+  id: string;
+  name: string;
+  rows: string[];
+  check?: Check;
+  /** This device's clock in milliseconds at the last change: the newer edit wins when syncing. */
+  updatedAt: number;
+  deleted?: boolean;
+  /** Set once published: the level can no longer be changed. */
+  publishedAt?: string;
+  author?: string;
+};
+
+/** A level another player published. */
+export type SharedLevel = {
+  id: string; name: string; author: string; rows: string[];
+  par: number; score: number; tier: number; label: string; mech: string[]; publishedAt: string;
+};

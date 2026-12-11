@@ -3,15 +3,16 @@ import { endless, type Job } from './state/endless';
 import { t } from './i18n';
 import type { EndlessSettings, LevelDef } from './state/types';
 
-/** Generates one endless level while it is shown; leaving it (or Cancel) stops the job. */
-export function GeneratingDialog(props: {
+/** Generates one level while it is shown (an endless level unless `generate` says otherwise); leaving it (or Cancel)
+ *  stops the job. */
+export function GeneratingDialog<T = LevelDef>(props: {
   settings: EndlessSettings;
-  onDone: (def: LevelDef) => void;
+  onDone: (result: T) => void;
   onClose: () => void;
-  generate?: (s: EndlessSettings) => Job;
+  generate?: (s: EndlessSettings) => { promise: Promise<T | null>; cancel(): void };
 }) {
   let gone = false;
-  const job = (props.generate ?? endless.generate)(props.settings);
+  const job = (props.generate ?? (endless.generate as (s: EndlessSettings) => Job))(props.settings) as { promise: Promise<T | null>; cancel(): void };
   job.promise.then((def) => {
     if (gone) return;
     if (def) props.onDone(def);

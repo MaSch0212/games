@@ -161,5 +161,16 @@ for (let k = 0; k < runs; k++) {
   if (a !== b) fail(`generateLevel differs for ${JSON.stringify(params)} seed ${opts.seed}:\n${a}\n${b}`);
 }
 console.log(`generateLevel: ${runs} runs compared`);
+
+// a room size from the level editor: every level found fits in it
+let fitted = 0;
+for (const [k, [w, h]] of [[6, 6], [9, 7], [7, 11], [16, 12], [24, 20]].entries()) {
+  const level = generateLevel({ difficulty: 'mixed', feats: FEATS[k], w, h }, { seed: 900 + k, maxTries: 30, budgetMs: Infinity });
+  if (!level) continue;
+  fitted++;
+  if (level.rows.length > h || level.rows.some((r) => r.length > w)) fail(`a level for a ${w} x ${h} room is bigger:\n${level.rows.join('\n')}`);
+}
+if (!fitted) fail('no level found for any fixed room size');
+console.log(`fixed room sizes: ${fitted} levels checked`);
 console.log(bad ? `${bad} failed` : 'all equal');
 process.exit(bad ? 1 : 0);

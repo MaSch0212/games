@@ -1,0 +1,71 @@
+// Pictures drawn with the game's own renderer: the editor's tile swatches and the level thumbnails of the workshop.
+// Each is drawn once off screen and kept as an image. Without a 2D context (tests) they are empty.
+import { parseLevel } from '../core/engine.js';
+import { createRenderer } from '../game/renderer.js';
+
+function offscreen<T>(w: number, h: number, use: (r: ReturnType<typeof createRenderer>, canvas: HTMLCanvasElement) => T): T | null {
+  if (!document.createElement('canvas').getContext('2d')) return null;
+  const stage = document.createElement('div');
+  stage.style.cssText = `position:fixed;left:-20000px;top:0;width:${w}px;height:${h}px;visibility:hidden;`;
+  const canvas = document.createElement('canvas');
+  stage.append(canvas);
+  document.body.append(stage);
+  const r = createRenderer(canvas, stage);
+  try { return use(r, canvas); } finally { r.destroy(); stage.remove(); }
+}
+
+const thumbs = new Map<string, string>();
+
+/** A picture of a level at its start, fitting about w × h CSS pixels (as a data URL, '' without canvas). */
+export function levelPicture(rows: string[], w = 220, h = 160): string {
+  const key = `${w}x${h}|${rows.join('\n')}`;
+  let url = thumbs.get(key);
+  if (url === undefined) {
+    url = offscreen(w, h, (r, canvas) => {
+      const L = parseLevel(rows);
+      r.load(L, L.start, { intro: false });
+      return canvas.toDataURL();
+    }) ?? '';
+    if (thumbs.size > 300) thumbs.clear();
+    thumbs.set(key, url);
+  }
+  return url;
+}
+
+let swatches: Map<string, string> | null = null;
+
+/**
+ * One picture per tile, as data URLs. All tiles are drawn in one row, each between walls (so lasers and joins stay
+ * inside their cell), the wall next to a floor so that it is drawn, then cut apart.
+ */
+export function tileSwatches(tiles: string[]): Map<string, string> {
+  if (swatches) return swatches;
+  const out = new Map<string, string>();
+  const others = tiles.filter((c) => c !== '#' && c !== ' ' && c !== '@');
+  // the player stands on the floor tile's left; the floor is the cell after it, the wall the cell after that
+  const middle = ['@', ' ', ' ', '#', ...others.flatMap((c) => ['#', c])].join('') + '#';
+  const rows = ['#'.repeat(middle.length + 1), '#' + middle, '#'.repeat(middle.length + 1)];
+  const cellOf = (ch: string): number => {
+    if (ch === '@') return 1;
+    if (ch === ' ') return 3;
+    if (ch === '#') return 4;
+    return 6 + others.indexOf(ch) * 2;
+  };
+  const size = 40;
+  offscreen((rows[0].length + 1) * size, 4 * size, (r, canvas) => {
+    const L = parseLevel(rows);
+    r.load(L, L.start, { intro: false, all: true });
+    const { tile, pad } = r.geometry();
+    const scale = canvas.width / parseFloat(canvas.style.width);
+    const cut = document.createElement('canvas');
+    cut.width = cut.height = Math.round(tile * scale);
+    const g = cut.getContext('2d')!;
+    for (const ch of tiles) {
+      g.clearRect(0, 0, cut.width, cut.height);
+      g.drawImage(canvas, (pad + cellOf(ch) * tile) * scale, (pad + tile) * scale, tile * scale, tile * scale, 0, 0, cut.width, cut.height);
+      out.set(ch, cut.toDataURL());
+    }
+  });
+  swatches = out;
+  return out;
+}

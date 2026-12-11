@@ -179,3 +179,10 @@ func TestExport(t *testing.T) {
 		t.Fatalf("csv layout %s", lines[1])
 	}
 }
+
+func TestSharedLevels(t *testing.T) {
+	h, _ := server(t)
+	if r := get(h, "/api/levels/shared"); r.Code != 200 || r.Body.String() != `{"levels":[]}` {
+		t.Fatalf("shared levels %d %s", r.Code, r.Body)
+	}
+}
