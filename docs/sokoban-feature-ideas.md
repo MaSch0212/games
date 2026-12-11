@@ -26,6 +26,9 @@ where the best solution without it shuts the player away.
 **Implemented (2026-12-11):** conveyor belts, with the chapter Conveyor belts. In the search core a belt works like ice
 that sets its own direction; a level whose belts could loop is rejected, so a carry always ends.
 
+**Implemented (2026-12-11):** deflectors, with the chapter Deflectors. In the search core a deflector works like ice
+that turns the direction; loops through deflectors, belts and ice are rejected like belt loops.
+
 The ideas are grouped by what they cost the level pipeline. The game state is `{p, bp, bc, fl}` (player, box
 positions, box colours, filled holes; see `games/sokoban/engine.js`), and the solver, the classifier, the generator and
 the stuck detection all pay for every bit that is added to it (`games/sokoban/fast.js`).
@@ -40,8 +43,8 @@ These leave the state key unchanged, so the solver's state space barely grows.
 
 - **Conveyor belts** (implemented, `n s w e`, chapter Conveyor belts): anything that ends a move on one is carried along until it leaves the belt. It is "ice with a
   fixed direction" and sits naturally beside arrows, which restrict where conveyors transport.
-- **Deflectors**: a diagonal bumper that turns a sliding box or player 90°. It only matters on ice, but it turns ice
-  from straight shots into routing puzzles.
+- **Deflectors** (implemented, `/ \`, chapter Deflectors): a diagonal bumper that turns a box or player that enters it
+  90° and sends it on, like ice. It turns pushes and slides into routing puzzles.
 - **Fences (player-only tiles)** (implemented, `=`): the player can cross, boxes cannot. This is the cheapest way to build "the box has to
   go the long way round" puzzles.
 - **Sticky targets** (implemented for plain targets, `_`): a box pushed onto one locks in place. It punishes filling targets in the wrong order and actually

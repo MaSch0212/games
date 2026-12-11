@@ -86,6 +86,11 @@ A JSON array. One entry per level, in play order:
   on one when the way on is blocked, and from there step off sideways or push forward, but not step back against it. Belts that could carry something round in a loop are an error.
   `check` turns belts into floor to see whether they matter. For every tile type, mattering means the level without it
   is unsolvable, needs other pushes or is solved in fewer moves; one that only saves walking does not matter.
+- Deflectors `/` and `\`: a player or box that enters one is turned 90° (`/`: right <-> up, left <-> down; `\`: right
+  <-> down, left <-> up) and moves on in the new direction, like on ice, through further deflectors, belts and ice. It
+  stops on the deflector only when the way on is blocked; from there it can step or be pushed in any direction.
+  Deflectors, belts and ice that could carry something round in a loop are an error. `check` turns deflectors into
+  floor to see whether they matter.
 
 ## Checking
 
