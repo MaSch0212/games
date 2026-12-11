@@ -82,3 +82,4 @@ a.lvl:hover { background: var(--panel-hover); text-decoration: none; }
 .lab-sum { border-collapse: collapse; }
 .lab-sum th, .lab-sum td { border: 1px solid #2d3448; padding: 0.25rem 0.5rem; text-align: center; font-weight: 400; }
 .lab-sum th { color: var(--muted); }
+.lvl .tip-mark { position: absolute; top: -6px; right: -6px; width: 1.1rem; height: 1.1rem; margin: 0; padding: 2px; background: var(--panel); border-radius: 50%; }

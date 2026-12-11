@@ -13,6 +13,7 @@ export type InputHandlers = {
   move(dir: Dir): void;
   undo(): void;
   restart(): void;
+  tip(): void;
   closeTutorial(): void;
   player(): { x: number; y: number; tile: number };
 };
@@ -38,6 +39,7 @@ export function bindInput(board: HTMLElement, dpad: HTMLElement, h: InputHandler
     if (dir) { e.preventDefault(); h.move(dir); }
     else if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { e.preventDefault(); h.undo(); }
     else if (e.key === 'r' || e.key === 'R') h.restart();
+    else if (e.key === 't' || e.key === 'T') h.tip();
   });
 
   // Touch / pen / mouse on the board:

@@ -16,7 +16,7 @@ export function createFilters() {
       try { localStorage.setItem(KEY, JSON.stringify({ stars: state.stars, badge: state.badge })); } catch { /* storage unavailable */ }
     },
     active: () => state.stars || state.badge,
-    passes: (lv: LevelDef) => (!state.stars || save.starsOf(lv) < 3) && (!state.badge || !save.flawless(lv.id)),
+    passes: (lv: LevelDef) => (!state.stars || save.starsOf(lv) < 3 || save.assisted(lv.id)) && (!state.badge || !save.flawless(lv.id)),
   };
 }
 export type LevelFilters = ReturnType<typeof createFilters>;

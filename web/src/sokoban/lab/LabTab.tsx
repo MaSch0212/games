@@ -5,7 +5,7 @@ import { createResource, For, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
 import type { LevelFilters } from '../hub/Filters';
 import { t, tr } from '../i18n';
-import { Badge, Pips, Stars } from '../Stars';
+import { Badge, Pips, Stars, TipMark } from '../Stars';
 import { catalogVersion, loadLab } from '../state/levels';
 import { save } from '../state/save';
 import type { LabLevel, LabRating, LabSet } from '../state/types';
@@ -71,9 +71,10 @@ export function LabTab(props: { filters: LevelFilters }) {
     const inner = () => (
       <>
         <span>{lv.n}</span>
-        <span class="stars"><Stars n={stars()} /></span>
+        <span class="stars"><Stars n={stars()} assisted={save.assisted(lv.id)} /></span>
         <span class="pips"><Pips tier={lv.tier} /></span>
         <Show when={save.flawless(lv.id)}><Badge /></Show>
+        <Show when={save.assisted(lv.id)}><TipMark /></Show>
       </>
     );
     const label = `${lv.name ?? t('levelNo', { n: lv.n })}, ${tr('label.', lv.label)}`;

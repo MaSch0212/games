@@ -3,9 +3,10 @@ import { A, useNavigate } from '@solidjs/router';
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
 import { starLimits } from '../core/engine.js';
+import { tipLimit } from '../core/hint.js';
 import { GeneratingDialog } from '../GeneratingDialog';
 import { t, tr } from '../i18n';
-import { Badge, Pips, Stars } from '../Stars';
+import { Badge, Pips, Stars, TipMark } from '../Stars';
 import { endless } from '../state/endless';
 import { save } from '../state/save';
 import type { LevelDef } from '../state/types';
@@ -13,6 +14,7 @@ import { bindInput } from './input';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { createSession, type Dir } from './session';
 import { createStuckDetector } from './stuck';
+import { boardKey, createTipFinder, type Tip } from './tips';
 import { TutorialDialog } from './TutorialDialog';
 import { WinDialog, type Win } from './WinDialog';
 
@@ -51,12 +53,58 @@ export function Game(props: { level: GameLevel }) {
   let winTimer: ReturnType<typeof setTimeout> | undefined;
   const detector = createStuckDetector((v) => { setStuck(v); renderer?.setStuck(v); });
 
+  // Tips: a level allows a few for good (tipLimit). A win after a tip counts as assisted; that sticks for this visit of
+  // the level, also after a restart, so a tip cannot be taken and the level then restarted with what it showed.
+  const tips = createTipFinder();
+  const [tip, setTipSignal] = createSignal<{ tip: Tip; board: string } | null>(null);
+  const [tipBusy, setTipBusy] = createSignal(false);
+  const [tipNote, setTipNote] = createSignal<string | null>(null);
+  const [tipUsed, setTipUsed] = createSignal(false);
+  let tipRequest = 0;
+  const tipsLeft = () => Math.max(0, tipLimit(def.par) - save.tipsUsed(def.id));
+  const tipTitle = () => (tipsLeft() > 1 ? t('tipLeft', { n: tipsLeft() }) : tipsLeft() === 1 ? t('tipLeft1') : t('tipNone'));
+  const setTip = (v: { tip: Tip; board: string } | null) => { setTipSignal(v); renderer?.setTip(v?.tip ?? null); };
+  const cancelTip = () => { tipRequest++; setTipBusy(false); setTipNote(null); };
+
+  async function askTip() {
+    if (tutorial() || win() || session.won() || tipBusy() || tip() || tipsLeft() <= 0) return;
+    if (stuck()) { setTipNote(t('tipStuck')); return; }
+    const req = ++tipRequest, state = session.state();
+    setTipBusy(true);
+    setTipNote(t('tipThinking'));
+    const r = await tips.find(def.rows, state);
+    if (req !== tipRequest) return; // a move, undo or restart came first
+    setTipBusy(false);
+    if (r.status !== 'ok') { setTipNote(t(r.status === 'stuck' ? 'tipStuck' : 'tipFailed')); return; }
+    save.useTip(def.id);
+    setTipUsed(true);
+    setTipNote(t('tipShown'));
+    setTip({ tip: r.tip, board: boardKey(state) });
+  }
+
+  /** After a move or an undo: the tip stays while the boxes, keys and holes are as they were, and its walk shortens. */
+  function followTip(ev?: { teleport: boolean }) {
+    if (tipBusy()) cancelTip();
+    const cur = tip();
+    if (!cur) { setTipNote(null); return; }
+    const st = session.state();
+    if (ev?.teleport || boardKey(st) !== cur.board || (cur.tip.kind === 'walk' && st.p === cur.tip.to)) {
+      setTip(null);
+      setTipNote(null);
+      return;
+    }
+    const at = cur.tip.route.indexOf(st.p);
+    setTip({ ...cur, tip: { ...cur.tip, route: at >= 0 ? cur.tip.route.slice(at) : [] } });
+  }
+
   const last = level.mode === 'campaign' && level.index >= level.list.length - 1;
   const nextLabel = t(level.mode === 'endless' ? 'newLevel' : 'nextLevel');
 
   function start() {
     clearTimeout(winTimer);
     setWin(null);
+    cancelTip();
+    setTip(null);
     session.restart();
     detector.init(session.L, def.rows);
     renderer!.load(session.L, session.state());
@@ -65,12 +113,14 @@ export function Game(props: { level: GameLevel }) {
   }
 
   function won() {
-    const result = save.recordWin(def, session.moves(), session.usedUndo());
+    setTip(null);
+    setTipNote(null);
+    const result = save.recordWin(def, session.moves(), session.usedUndo(), tipUsed());
     const hadBadge = save.flawless(def.id);
     detector.check(session.state(), false, true);
     renderer!.win(result.stars);
     winTimer = setTimeout(() => setWin({
-      moves: session.moves(), par: def.par, stars: result.stars, flawless: result.flawless, hadBadge,
+      moves: session.moves(), par: def.par, stars: result.stars, flawless: result.flawless, hadBadge, assisted: tipUsed(),
       newBest: result.isBest && result.hadBest, last, nextLabel,
     }), reducedMotion ? 0 : 700);
   }
@@ -81,12 +131,14 @@ export function Game(props: { level: GameLevel }) {
     const ev = session.move(dir);
     if (!ev) return;
     renderer!.show(session.state(), ev);
+    followTip(ev);
     if (session.won()) won();
     else detector.check(session.state(), parentStuck, false);
   }
 
   const afterUndo = () => {
     renderer!.show(session.state());
+    followTip();
     detector.check(session.state(), false, false);
   };
   const undo = () => { if (session.canUndo()) { session.undo(); afterUndo(); } };
@@ -112,6 +164,7 @@ export function Game(props: { level: GameLevel }) {
       move,
       undo,
       restart: start,
+      tip: () => void askTip(),
       closeTutorial,
       player: () => renderer!.player(),
     });
@@ -120,6 +173,7 @@ export function Game(props: { level: GameLevel }) {
       unbind();
       clearTimeout(winTimer);
       detector.destroy();
+      tips.destroy();
       renderer!.destroy();
     });
   });
@@ -143,12 +197,19 @@ export function Game(props: { level: GameLevel }) {
         <span><span>{t('moves')}</span> <b id="moves" ref={movesEl}>{session.moves()}</b></span>
         <span><span>{t('best')}</span> <b id="best">{save.best(def.id) ?? '–'}</b>{' '}
           <span class="stars small">
-            <Show when={save.best(def.id) != null}><Stars n={stars()} /><Show when={save.flawless(def.id)}><Badge /></Show></Show>
+            <Show when={save.best(def.id) != null}>
+              <Stars n={stars()} assisted={save.assisted(def.id)} />
+              <Show when={save.flawless(def.id)}><Badge /></Show>
+              <Show when={save.assisted(def.id)}><TipMark /></Show>
+            </Show>
           </span>
         </span>
       </div>
       <div class="meta">
-        <Show when={!stuck()}>
+        <Show when={!stuck() && tipNote()}>
+          <span class="tip-note" role="status"><Icon name="lightbulb" /> {tipNote()}</span>
+        </Show>
+        <Show when={!stuck() && !tipNote()}>
           <span class="chip" data-tier={def.tier} title={t('difficulty', { n: def.score })}>{tr('label.', def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
           <span id="goal"><Icon name="star" class="i star on" /> {t('goal', { n: starLimits(def.par).three })}</span>
         </Show>
@@ -166,6 +227,11 @@ export function Game(props: { level: GameLevel }) {
       <div class="controls">
         <button type="button" classList={{ alert: stuck() }} disabled={!session.canUndo()} onClick={undo}><Icon name="undo-2" /> <span>{t('undo')}</span></button>
         <button type="button" onClick={start}><Icon name="rotate-ccw" /> <span>{t('restart')}</span></button>
+        <button type="button" class="tip-btn" classList={{ busy: tipBusy() }} disabled={tipsLeft() <= 0 || session.won() || stuck() || tipBusy() || !!tip()}
+          title={tipTitle()} aria-label={`${t('tip')}: ${tipTitle()}`}
+          onClick={() => void askTip()}>
+          <Icon name="lightbulb" /><span class="lbl"> <span>{t('tip')}</span></span> <span class="tip-count" aria-hidden="true">{tipsLeft()}</span>
+        </button>
         <button type="button" aria-label={t('howTo')} onClick={() => setTutorial({ features: ['basic', ...session.L.mech], review: true })}>
           <Icon name="help" /><span class="lbl"> <span>{t('help')}</span></span>
         </button>

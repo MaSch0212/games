@@ -196,3 +196,18 @@ button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-
 .rate-stars button:disabled { cursor: default; opacity: 1; }
 .rate-stars button.on .star, .rate-stars button:not(:disabled):is(:hover, :focus-visible) .star,
 .rate-stars button:not(:disabled):has(~ button:is(:hover, :focus-visible)) .star { fill: #ffc13d; color: #ffc13d; }
+
+/* ---- tips: silver stars and a light bulb for a level solved with a tip ---- */
+.star.on.assisted { color: #c9d3e6; fill: #c9d3e6; }
+.stars.big .star.on.assisted { filter: drop-shadow(0 0 8px rgba(201, 211, 230, 0.55)); }
+.tip-mark { width: 1.1em; height: 1.1em; color: #e8ebf3; vertical-align: -0.25em; margin-left: 0.2em; }
+.win-tip { display: flex; justify-content: center; align-items: center; gap: 0.35rem; color: #c9d3e6; font-weight: 600; }
+.win-tip .tip-mark { margin: 0; }
+.controls .tip-btn { position: relative; }
+.tip-count { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 999px; background: var(--accent); color: #1a1300; font-size: 0.75rem; font-weight: 700; }
+.tip-btn:disabled .tip-count { background: #3a4156; color: var(--muted); }
+.tip-btn.busy .i { animation: tip-think 0.9s ease-in-out infinite; }
+@keyframes tip-think { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .tip-btn.busy .i { animation: none; } }
+.tip-note { color: var(--text); font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.4rem; }
+.tip-note .i { color: #ffc13d; }

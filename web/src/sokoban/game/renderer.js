@@ -1,6 +1,6 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
 import { K, pressedPlates, doorOpen, keysHeld, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawExit, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer } from './paint.js';
+import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawExit, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -18,6 +18,7 @@ export function createRenderer(canvas, stage) {
   let anim = null;  // { t0, dur, total, pFrom, pWalk, pEnd, tele, box }
   let pop = null;   // { t0, k }
   let introT0 = 0, particles = [], raf = 0;
+  let tip = null;   // from findTip (core/hint.js), drawn until cleared
   const cellX = (k) => (k % L.w) * tile;
   const cellY = (k) => ((k / L.w) | 0) * tile;
 
@@ -86,21 +87,7 @@ function frame() {
   if (pop && t - pop.t0 >= 300) pop = null;
   particles = particles.filter((p) => t - p.t0 < p.life);
   draw();
-  if (anim || pop || particles.length || t - introT0 < 400) kick();
-}
-
-function kick() {
-  if (!raf) raf = requestAnimationFrame(frame);
-}
-
-function frame() {
-  raf = 0;
-  const t = now();
-  if (anim && t - anim.t0 >= anim.total) anim = null;
-  if (pop && t - pop.t0 >= 300) pop = null;
-  particles = particles.filter((p) => t - p.t0 < p.life);
-  draw();
-  if (anim || pop || particles.length || t - introT0 < 400) kick();
+  if (anim || pop || particles.length || t - introT0 < 400 || (tip && !REDUCED)) kick(); // a tip breathes
 }
 
 function draw() {
@@ -198,6 +185,15 @@ function draw() {
       pScale = ease(clamp01((tNow - anim.t0 - anim.dur) / 160)); // pop in at the other teleporter
     }
   }
+  if (tip && !won && !anim) {
+    const c = (k) => [cellX(k) + t / 2, cellY(k) + t / 2];
+    const [dx, dy] = DIRS[DIR_LIST[tip.dir]];
+    const from = c(tip.from);
+    const next = [from[0] + dx * t, from[1] + dy * t];
+    const end = tip.kind === 'push' ? c(tip.box.to) : tip.kind === 'walk' ? c(tip.to) : next;
+    const pulse = REDUCED ? 1 : 0.5 + 0.5 * Math.sin(tNow / 220);
+    drawTip(tip.route.map(c), from, end, tip.kind === 'teleport' ? c(tip.to) : null, t, pulse);
+  }
   drawPlayer(px, py, t, pScale);
   if (S.it.length) drawKeysHeld(px, py, t, keysHeld(L, S));
   if (stuck && !won) { // red wash and frame: this position can no longer be solved
@@ -233,6 +229,7 @@ function draw() {
       anim = pop = null;
       particles = [];
       won = stuck = false;
+      tip = null;
       introT0 = REDUCED ? 0 : now();
       resize();
       kick();
@@ -250,6 +247,8 @@ function draw() {
       kick();
     },
     setStuck(v) { stuck = v; kick(); },
+    /** Shows a tip (null hides it). */
+    setTip(v) { tip = v; kick(); },
     win(stars) { won = true; if (!REDUCED) spawnConfetti(stars); kick(); },
     /** The player's centre in client coordinates, and the tile size (for taps). */
     player() {

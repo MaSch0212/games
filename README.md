@@ -75,7 +75,8 @@ curl.exe -H "Authorization: Bearer $env:ADMIN_TOKEN" "https://games.example.com/
 Players can sign in with Google, Microsoft, Apple or GitHub to have their progress on all their devices. It is optional:
 the first start asks once (the answer is remembered), and the gear on the start page opens the settings, where players
 sign in, link further sign-ins, sign out or delete their account at any time. Progress made on a device before signing
-in, or offline, is combined with the account's: per level the fewest moves win, a Flawless badge is kept once earned.
+in, or offline, is combined with the account's: per level the fewest moves win (with and without a tip apart), a
+Flawless badge is kept once earned, and the most tips used count.
 Endless levels stay on the device that generated them.
 
 **Without any provider set up, sign-in is off and players see nothing of it.** A provider shows up as soon as all of its
@@ -94,7 +95,7 @@ repositories or anything else. Keep the secrets out of the Compose file, e.g. in
 
 What the server stores per player: the provider and its id for the account, the name and email address the provider
 gives (shown in the settings, so the player knows which account it is), the sessions (only a hash of each) and the best
-result per campaign level. Ratings stay anonymous; nothing links them to an account. Deleting the account in the
+result and the tips used per campaign level. Ratings stay anonymous; nothing links them to an account. Deleting the account in the
 settings removes all of it.
 
 #### Google
@@ -226,6 +227,14 @@ Stuck detection: after every move the game checks whether the level can still be
 
 Stars: 3 for finishing within about 20% of the optimal number of moves, 2 within about 60%, otherwise 1.
 A level solved with 3 stars and without using undo (restarting is allowed) also earns a gold "Flawless" badge.
+
+Tips: the light-bulb button (or T) shows the way to the next move that changes something (a push, a teleport, picking up
+a key, opening a lock, or the last walk to an exit): a dashed line for the walk, a solid arrow for that move. It comes
+from the solution with the fewest moves from the current position (`core/hint.js`, found in `workers/hint-worker.js`)
+and stays until the boxes, keys or holes change. A level allows one tip, plus one for every 40 moves of its best
+solution, at most four; used tips count for good (restarting does not give them back). A win after a tip, also after a
+restart in the same visit of the level, is kept apart: it shows silver stars and a light bulb instead of gold, never
+earns the Flawless badge, and is replaced by the first win without a tip.
 Every level shows a difficulty (Easy to Master) computed by the classifier.
 
 ### Campaign

@@ -61,3 +61,17 @@ test('when the levels cannot be loaded there is still a way back', async () => {
   await screen.findByText(/offline/);
   expect(screen.getByRole('link', { name: /Levels/ }).getAttribute('href')).toBe('/sokoban');
 });
+
+test('a tip shows the way, uses up the level\'s tips and marks the win as assisted', async () => {
+  vi.stubGlobal('Worker', class { constructor() { throw new Error('no workers'); } }); // tips are found on the page
+  open('/sokoban/level/1');
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  const button = () => document.querySelector<HTMLButtonElement>('.tip-btn')!;
+  expect(button().getAttribute('aria-label')).toMatch(/One tip left/);
+  fireEvent.keyDown(window, { key: 't' });
+  await screen.findByText(/Follow the arrow/);
+  expect([button().disabled, save.tipsUsed('a')]).toEqual([true, 1]);
+  for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
+  await screen.findByText(/silver stars/, {}, { timeout: 2000 });
+  expect([save.assisted('a'), save.flawless('a'), button().getAttribute('aria-label')]).toEqual([true, false, 'Tip: No tips left for this level']);
+});

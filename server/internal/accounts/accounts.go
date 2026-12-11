@@ -102,10 +102,9 @@ func SignIn(ctx context.Context, d *sql.DB, id Identity, linkTo int64) (int64, e
 
 func merge(ctx context.Context, tx *sql.Tx, from, into int64) error {
 	for _, q := range []string{
-		`INSERT INTO progress (user_id, level_id, best, flawless, updated_at)
-			SELECT ?2, level_id, best, flawless, updated_at FROM progress WHERE user_id = ?1
-			ON CONFLICT (user_id, level_id) DO UPDATE SET best = MIN(best, excluded.best), flawless = MAX(flawless, excluded.flawless),
-			updated_at = MAX(updated_at, excluded.updated_at)`,
+		`INSERT INTO progress (user_id, level_id, best, flawless, assisted, tips, updated_at)
+			SELECT ?2, level_id, best, flawless, assisted, tips, updated_at FROM progress WHERE user_id = ?1
+			ON CONFLICT (user_id, level_id) DO UPDATE SET updated_at = MAX(updated_at, excluded.updated_at),` + mergeProgress,
 		`INSERT OR IGNORE INTO seen (user_id, feature) SELECT ?2, feature FROM seen WHERE user_id = ?1`,
 		`UPDATE identities SET user_id = ?2 WHERE user_id = ?1`,
 		`UPDATE sessions SET user_id = ?2 WHERE user_id = ?1`,

@@ -489,3 +489,47 @@ export function drawIllustration(cv, id) {
   ctx = saved;
 }
 
+
+// A tip: a dashed line along the walk (cell centres in `route`), then a solid arrow for the move that changes
+// something, from `a` to `b` (pixel centres). `ring` marks where a teleport lands. `pulse` (0-1) breathes the alpha.
+export function drawTip(route, a, b, ring, t, pulse) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+  ctx.shadowBlur = t * 0.15;
+  ctx.globalAlpha = 0.75 + 0.25 * pulse;
+  ctx.strokeStyle = '#ffffff';
+  ctx.fillStyle = '#ffffff';
+  if (route.length > 1) {
+    ctx.lineWidth = Math.max(2, t * 0.08);
+    ctx.setLineDash([t * 0.12, t * 0.2]);
+    ctx.lineDashOffset = -pulse * t * 0.32;
+    ctx.beginPath();
+    ctx.moveTo(route[0][0], route[0][1]);
+    for (const [x, y] of route.slice(1)) ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const head = t * 0.34;
+  const tipX = b[0] + Math.cos(ang) * t * 0.1, tipY = b[1] + Math.sin(ang) * t * 0.1;
+  ctx.lineWidth = Math.max(3, t * 0.14);
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  ctx.lineTo(tipX - Math.cos(ang) * head * 0.8, tipY - Math.sin(ang) * head * 0.8);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(tipX, tipY);
+  ctx.lineTo(tipX - Math.cos(ang - 0.5) * head, tipY - Math.sin(ang - 0.5) * head);
+  ctx.lineTo(tipX - Math.cos(ang + 0.5) * head, tipY - Math.sin(ang + 0.5) * head);
+  ctx.closePath();
+  ctx.fill();
+  if (ring) {
+    ctx.lineWidth = Math.max(2, t * 0.08);
+    ctx.beginPath();
+    ctx.arc(ring[0], ring[1], t * (0.3 + 0.08 * pulse), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
