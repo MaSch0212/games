@@ -54,8 +54,8 @@ solution: luuulldRDrddlluRRuluurDurrdLLDlUruLddddrUUUluRRdldddrruLdlUUU
 - Solution letters: lower case = walk, UPPER case = push. Long lower-case runs = walking. Long runs of the same
   upper-case letter = straight pushes (tedium). Look for the moment where the solution does the clever thing.
 - `detour` drives `tricks`, `box sessions`/`pushes` drive `length`, `greedy` drives `search`, `traps`/`lost` drive `danger`.
-- `X: NOT USED` = the tile type is on the map but the best solution ignores it. `X: DOES NOT MATTER` = same
-  solution length with it stripped (colours recoloured to plain). Both fail the level.
+- `X: NOT USED` = the tile type is on the map but the best solution ignores it. `X: DOES NOT MATTER` = with it
+  stripped (colours recoloured to plain) the level needs the same pushes and at most more walking. Both fail the level.
 - `X: matters` only proves the solution changes without it. It is necessary, not sufficient: a mechanic that just
   makes the walk longer also "matters". Read the solution to see that it is the point of the level.
 - **Blind spot:** a box that waits on a plate, or that serves as a stopper on its own route, is not counted as a
@@ -259,7 +259,9 @@ a few moves, nothing more); keys and locks that the natural route collects anywa
 **Conveyor belts** (`n s w e`). Works: a belt that carries a box past the cell where it should stop, so it must be
 pushed onto the belt from a different spot or the belt's end blocked first; a belt as a one-way delivery into a room the
 player cannot reach; a turning belt that brings a box round a corner no push could. Trap: a belt beside the route that
-only saves the player a step (`check` reports DOES NOT MATTER).
+only saves the player a step (`check` reports DOES NOT MATTER: a mechanic only matters when the level without it is
+unsolvable, needs other pushes or is shorter). A player standing on a belt (blocked at its end) cannot step back
+against it, only sideways or forward: a belt that runs into a wall can be a one-way trap for the player too.
 
 **Exit** (`%`). Works: the last box goes onto a target in the only passage to the exit, so it must be pushed there from
 the exit side (push it past and back, or take the long way round); an exit in a room the obvious finishing order walls

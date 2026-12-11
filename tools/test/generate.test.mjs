@@ -22,13 +22,14 @@ function boxDistances(L, from) {
     const x = queue[qi];
     for (let di = 0; di < 4; di++) {
       const p = nb(x, di ^ 1);
-      if (p < 0 || kind[p] === 1 || (kind[p] === 4 && aux[p] !== di) || (kind[x] === 4 && aux[x] !== di)) continue;
+      if (p < 0 || kind[p] === 1 || (kind[p] === 4 && aux[p] !== di) || (kind[x] === 4 && aux[x] !== di) || (kind[p] === 11 && aux[p] === (di ^ 1))) continue;
       for (let cur = x, dir = di, steps = 0; steps <= n; steps++) {
         const c = nb(cur, dir);
         if (c < 0 || kind[c] === 1 || kind[c] === 8 || (kind[c] === 4 && aux[c] !== dir)) break;
         if (d[c] === 0xffff) { d[c] = d[x] + 1; queue.push(c); }
         cur = c;
-        if (kind[c] === 11) dir = aux[c];
+        if (kind[c] === 12) dir = [[3, 2, 1, 0], [2, 3, 0, 1]][aux[c]][dir]; // a deflector turns it
+        else if (kind[c] === 11) dir = aux[c];
         else if (kind[c] !== 3) break;
       }
     }
@@ -145,7 +146,7 @@ console.log(`proposeGoals: ${compared} rooms compared`);
 
 // generateLevel with a fixed number of tries
 const runs = arg('levels', 40);
-const FEATS = [[], ['color'], ['door'], ['ice', 'hole'], ['arrow'], ['tele'], ['fence'], ['sticky'], ['laser'], ['invdoor'], ['alldoor'], ['paint'], ['key'], ['exit'], ['belt']];
+const FEATS = [[], ['color'], ['door'], ['ice', 'hole'], ['arrow'], ['tele'], ['fence'], ['sticky'], ['laser'], ['invdoor'], ['alldoor'], ['paint'], ['key'], ['exit'], ['belt'], ['deflect']];
 for (let k = 0; k < runs; k++) {
   const params = { size: ['small', 'medium'][k % 2], difficulty: ['mixed', 'easy', 'medium', 'hard', 'expert', 'master'][k % 6], feats: FEATS[k % FEATS.length] };
   const opts = { seed: 500 + k, maxTries: 6 };

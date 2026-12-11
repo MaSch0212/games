@@ -21,6 +21,7 @@ const FEATS = [
   ['key'], ['key', 'color'], ['key', 'ice'], ['key', 'door'], ['key', 'hole'], ['key', 'tele'], ['key', 'arrow'], ['key', 'paint'],
   ['exit'], ['exit', 'color'], ['exit', 'ice'], ['exit', 'door'], ['exit', 'hole'], ['exit', 'tele'], ['exit', 'arrow'], ['exit', 'key'],
   ['belt'], ['belt', 'color'], ['belt', 'ice'], ['belt', 'door'], ['belt', 'hole'], ['belt', 'tele'], ['belt', 'arrow'], ['belt', 'exit'],
+  ['deflect'], ['deflect', 'ice'], ['deflect', 'color'], ['deflect', 'door'], ['deflect', 'belt'], ['deflect', 'hole'], ['deflect', 'tele'], ['deflect', 'ice', 'arrow'],
 ].filter((f) => !arg('only') || f.some((m) => arg('only').split(',').includes(m)));
 const SIZES = ['small', 'medium', 'medium', 'large', 'medium', 'small', 'medium'];
 

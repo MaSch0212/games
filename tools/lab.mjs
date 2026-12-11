@@ -18,7 +18,7 @@ import { parseLevel, step } from '../web/src/sokoban/core/engine.js';
 import { search } from '../web/src/sokoban/core/solver.js';
 import { trace, assignmentBound } from '../web/src/sokoban/core/analyze.js';
 import { classify, WEIGHTS } from '../web/src/sokoban/core/classify.js';
-import { rate, generateLevel, STRIP, exitDecorative } from '../web/src/sokoban/core/endless-gen.js';
+import { rate, generateLevel, STRIP, exitDecorative, matters } from '../web/src/sokoban/core/endless-gen.js';
 import { makeRng, proposeGoals } from '../web/src/sokoban/core/generator.js';
 
 const [cmd, ...rest] = process.argv.slice(2);
@@ -73,8 +73,7 @@ function check() {
         continue;
       }
       const r2 = rate(pad(rows.map(STRIP[m])), MAX_STATES);
-      const matters = !r2 || r2.par !== r.par || r2.pushes !== r.pushes;
-      notes.push(matters ? `${m}: matters (without it: ${r2 ? r2.par + ' moves' : 'unsolvable'})` : `${m}: DOES NOT MATTER (same solution length without it)`);
+      notes.push(matters(r, r2) ? `${m}: matters (without it: ${r2 ? r2.par + ' moves' : 'unsolvable'})` : `${m}: DOES NOT MATTER (without it the same pushes, at most more walking)`);
     }
     if (notes.length) console.log('    ' + notes.join('; '));
     const flawed = notes.some((s) => /NOT USED|DOES NOT MATTER/.test(s));

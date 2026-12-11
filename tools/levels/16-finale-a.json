@@ -328,15 +328,16 @@
   },
   {
     "id": "2510e28d-bedc-4091-acc4-4f525ebdfef7",
-    "idea": "Ice on the right and belts in the middle both keep boxes moving. Shuffle the top row so each box gets onto the right belt or ice lane, and stops where it should.",
+    "idea": "Belts in the lower middle hold a box wherever it stops on them, and ice sends boxes sliding: the right-hand box goes all the way round the room before it reaches the target at the top right.",
     "want": "Expert",
     "rows": [
       "########",
-      "#.*.  .#",
-      "# $ $ $#",
-      "##ee#~ #",
-      "##  #~e#",
-      "## @####",
+      "###  #n#",
+      "###~ @.#",
+      "#~ ~#$ #",
+      "#~ ~ $ #",
+      "# .#es #",
+      "#.$  ###",
       "########"
     ]
   },

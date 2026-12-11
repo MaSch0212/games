@@ -18,6 +18,7 @@
 //   k        key            H  lock
 //   %        exit
 //   n s w e  conveyor belt moving north (up) / south / west / east
+//   / \      deflector: turns whatever enters it by 90 degrees
 //
 // Rules
 //   - A box only counts on a target of its own colour. Extra boxes may exist (they fill holes).
@@ -42,11 +43,15 @@
 //   - Conveyor belt: a player or box that ends a move on a belt is carried on in the belt's direction, cell by cell, as
 //     long as it stands on a belt (each belt sets the direction) or on ice (which keeps it). It stops in front of
 //     anything it could not enter (for the player also a beam), like sliding on ice. Belts that could carry something
-//     round in a loop are an error. Belts can be entered and left in any direction.
+//     round in a loop are an error. Belts can be entered from any side; a player who stands on a belt (because something
+//     blocks the way on) can step off sideways or push forward, but not step back against the belt.
+//   - Deflector: a player or box that enters one is turned (/ : right <-> up, left <-> down; \ : right <-> down,
+//     left <-> up) and moves on in the new direction, like on ice; it stops on the deflector only when the way on is
+//     blocked. Deflectors, belts and ice that could carry something round in a loop are an error.
 
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_LIST = ['up', 'down', 'left', 'right'];
-export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7, FENCE: 8, KEY: 9, LOCK: 10, BELT: 11 };
+export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7, FENCE: 8, KEY: 9, LOCK: 10, BELT: 11, DEFLECT: 12 };
 
 const ARROW_CH = { '^': 0, v: 1, '<': 2, '>': 3 };
 const BOX_CH = { $: 0, A: 1, B: 2, C: 3 };
@@ -58,6 +63,9 @@ export const DOOR_MECH = ['door', 'invdoor', 'alldoor']; // by door mode
 const EMIT_CH = { U: 0, D: 1, L: 2, R: 3 };
 const PAINT_CH = { p: 1, q: 2, r: 3 };
 const BELT_CH = { n: 0, s: 1, w: 2, e: 3 };
+const DEFLECT_CH = { '/': 0, '\\': 1 };
+// TURN[deflector][direction entering it] = direction leaving it
+export const TURN = [[3, 2, 1, 0], [2, 3, 0, 1]];
 
 export function parseLevel(rows) {
   const h = rows.length;
@@ -109,6 +117,7 @@ export function parseLevel(rows) {
       else if (c === 'k') { L.kind[i] = K.KEY; has.add('key'); }
       else if (c === 'H') { L.kind[i] = K.LOCK; has.add('key'); }
       else if (c in BELT_CH) { L.kind[i] = K.BELT; L.aux[i] = BELT_CH[c]; has.add('belt'); }
+      else if (c in DEFLECT_CH) { L.kind[i] = K.DEFLECT; L.aux[i] = DEFLECT_CH[c]; has.add('deflect'); }
       else if (c in PAINT_CH) { L.paint[i] = PAINT_CH[c]; has.add('paint'); }
       else if (c >= '1' && c <= '3') { L.kind[i] = K.TELE; L.aux[i] = +c; (tele[c] ||= []).push(i); has.add('tele'); }
       else if (!'@+*'.includes(c)) L.errors.push(`unknown tile '${c}' at ${x},${y}`);
@@ -129,17 +138,20 @@ export function parseLevel(rows) {
     }
     L.beams.push(cells);
   }
-  if (has.has('belt')) { // a carry must always end: no belt may lead back to itself
+  if (has.has('belt') || has.has('deflect')) { // a carry must always end: nothing may lead back round to itself
+    const starts = [];
     for (let i = 0; i < n; i++) {
-      if (L.kind[i] !== K.BELT) continue;
+      if (L.kind[i] === K.BELT) starts.push([i, L.aux[i]]);
+      else if (L.kind[i] === K.DEFLECT) for (let d = 0; d < 4; d++) starts.push([i, TURN[L.aux[i]][d]]);
+    }
+    for (const [i, d0] of starts) {
       const seen = new Set();
-      for (let pos = i, d = L.aux[i]; ;) {
-        if (seen.has(pos * 4 + d)) { L.errors.push(`conveyor belts at ${i % w},${(i / w) | 0} form a loop`); break; }
+      for (let pos = i, d = d0; ;) {
+        if (seen.has(pos * 4 + d)) { L.errors.push(`belts or deflectors at ${i % w},${(i / w) | 0} form a loop`); break; }
         seen.add(pos * 4 + d);
-        const c = neighbour(L, pos, d);
-        if (c < 0 || (L.kind[c] !== K.BELT && L.kind[c] !== K.ICE)) break;
-        if (L.kind[c] === K.BELT) d = L.aux[c];
-        pos = c;
+        const c = neighbour(L, pos, d), nd = c < 0 ? -1 : carryDir(L, c, d);
+        if (nd < 0) break;
+        pos = c; d = nd;
       }
       if (L.errors.length) break;
     }
@@ -166,6 +178,14 @@ function neighbour(L, c, d) {
   return x < 0 || y < 0 || x >= L.w || y >= L.h ? -1 : y * L.w + x;
 }
 const DX = [0, 0, -1, 1], DY = [-1, 1, 0, 0];
+
+// The direction something that arrived on cell c moving in direction d moves on in: ice keeps it, a belt sets it, a
+// deflector turns it; -1 where it stops.
+function carryDir(L, c, d) {
+  const k = L.kind[c];
+  return k === K.ICE ? d : k === K.BELT ? L.aux[c] : k === K.DEFLECT ? TURN[L.aux[c]][d] : -1;
+}
+const CARRY_EV = { [K.ICE]: 'slide', [K.BELT]: 'belt', [K.DEFLECT]: 'deflect' };
 
 // The cells lit by laser beams while the boxes stand on bp (null when the level has no lasers).
 export function litCells(L, bp) {
@@ -217,6 +237,7 @@ export function step(L, S, di) {
   const { w, h, kind } = L;
   const p = S.p;
   if (kind[p] === K.ARROW && L.aux[p] !== di) return null;
+  if (kind[p] === K.BELT && L.aux[p] === (di ^ 1)) return null; // no step against the belt the player stands on
   const nx = (p % w) + dx, ny = ((p / w) | 0) + dy;
   if (nx < 0 || ny < 0 || nx >= w || ny >= h) return null;
   const n = ny * w + nx;
@@ -225,7 +246,7 @@ export function step(L, S, di) {
   let lit = litCells(L, S.bp);
 
   let bp = S.bp, bc = S.bc, fl = S.fl;
-  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false, paint: false, key: false, lock: false, belt: false };
+  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false, paint: false, key: false, lock: false, belt: false, deflect: false };
 
   const bi = bp.indexOf(n);
   if (bi < 0 && lit?.[n]) return null;
@@ -236,11 +257,11 @@ export function step(L, S, di) {
     while (bpath.length <= L.n) { // the push, then sliding on ice and riding belts (the limit is a guard: belts cannot loop)
       const c = neighbour(L, cur, d);
       if (c < 0 || !canEnter(L, S, pr, c, d, true) || bp.includes(c)) break;
-      if (cur !== n) ev[kind[cur] === K.BELT ? 'belt' : 'slide'] = true;
+      if (cur !== n) ev[CARRY_EV[kind[cur]]] = true;
       cur = c; bpath.push(c);
       if (kind[c] === K.HOLE && !S.fl.includes(c)) { consumed = true; break; }
-      if (kind[c] === K.BELT) d = L.aux[c];
-      else if (kind[c] !== K.ICE) break;
+      d = carryDir(L, c, d);
+      if (d < 0) break;
     }
     if (cur === n) return null;
     const was = bc[bi];
@@ -267,12 +288,12 @@ export function step(L, S, di) {
   if (kind[n] === K.FENCE) ev.fence = true;
   if (L.beamCell[n]) ev.laser = true;
   const path = [p, n];
-  for (let d = di; ;) { // sliding on ice and riding belts
-    if (kind[pos] === K.BELT) { if (path.length > L.n) break; d = L.aux[pos]; } // the guard again
-    else if (kind[pos] !== K.ICE) break;
+  for (let d = di; path.length <= L.n;) { // sliding on ice, riding belts, turning on deflectors (the limit is a guard)
+    d = carryDir(L, pos, d);
+    if (d < 0) break;
     const c = neighbour(L, pos, d);
     if (c < 0 || !canEnter(L, S, pr, c, d, false) || bp.includes(c) || lit?.[c]) break;
-    ev[kind[pos] === K.BELT ? 'belt' : 'slide'] = true;
+    ev[CARRY_EV[kind[pos]]] = true;
     pos = c; path.push(c);
     if (L.beamCell[c]) ev.laser = true;
     if (kind[c] === K.DOOR) ev[DOOR_MECH[L.dmode[c]]] = true;

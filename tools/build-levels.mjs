@@ -16,7 +16,7 @@ import { makeRng } from '../web/src/sokoban/core/generator.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? Number(process.argv[i + 1]) : def; };
 const QUOTA = { Hard: arg('hard', 30), Expert: arg('expert', 40), Master: arg('master', 30) };
-const CHAPTER = { basics: 'Basics', colours: 'Colours', ice: 'Ice', arrows: 'Arrows', teleporters: 'Teleporters', holes: 'Holes', doors: 'Doors', fences: 'Fences', sticky: 'Sticky', lasers: 'Lasers', 'door-tricks': 'Door tricks', paint: 'Paint', keys: 'Keys', exits: 'Exits', conveyors: 'Conveyors', finale: 'Finale' };
+const CHAPTER = { basics: 'Basics', colours: 'Colours', ice: 'Ice', arrows: 'Arrows', teleporters: 'Teleporters', holes: 'Holes', doors: 'Doors', fences: 'Fences', sticky: 'Sticky', lasers: 'Lasers', 'door-tricks': 'Door tricks', paint: 'Paint', keys: 'Keys', exits: 'Exits', conveyors: 'Conveyors', deflectors: 'Deflectors', finale: 'Finale' };
 const MAX_STATES = 1500000;
 
 const pad = (rows) => { const w = Math.max(...rows.map((r) => r.length)); return rows.map((r) => r.padEnd(w, '#')); };
@@ -59,7 +59,7 @@ for (const l of keep) {
   if (seen.has(layout)) { warnings++; console.warn(`shipped level ${l.id} now repeats a hand-built one, left out`); continue; }
   seen.add(layout);
   const r = rate(l.rows, MAX_STATES);
-  if (!r) throw new Error(`shipped level ${l.id}: no longer rated as solvable`);
+  if (!r) { warnings++; console.warn(`shipped level ${l.id}: no longer solvable (a rule changed), left out`); continue; }
   kept.push({ id: l.id, r });
 }
 

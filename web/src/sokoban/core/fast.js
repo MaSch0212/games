@@ -17,14 +17,15 @@
 //     or when a frozen box blocks a target of another colour
 // Keys and locks: picking up a key or opening a lock is an "item step", an edge of its own between two nodes (no push).
 // It costs the walk to it plus one move in move-optimal search and nothing in push-optimal search.
-// Conveyor belts carry like ice that sets its own direction (ride(), and the box loop in tryPush).
+// Conveyor belts carry like ice that sets its own direction, deflectors like ice that turns (ride(), and the box loop in
+// tryPush).
 // Exits: with every box home the player must still walk to an exit. A node whose boxes are all home ("won" in the node
 // store) is expanded like any other, and its walk to the nearest exit becomes a goal entry in the queue.
-import { K } from './engine.js';
+import { K, TURN } from './engine.js';
 
 const INF = 0xffff;
 const OPP = [1, 0, 3, 2]; // direction indices follow engine.DIR_LIST: up, down, left, right
-const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE, KEY, LOCK, BELT } = K; // plain numbers: hot loops should not look them up on K
+const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE, KEY, LOCK, BELT, DEFLECT } = K; // plain numbers: hot loops should not look them up on K
 const cache = new WeakMap();
 
 // Static tables for one level.
@@ -41,7 +42,7 @@ export function compile(L) {
     if (x < w - 1) nb[i * 4 + 3] = i + 1;
   }
   const holes = [], items = [];
-  const has = { ice: false, arrow: false, door: false, tele: false, fence: false, item: false, belt: false };
+  const has = { ice: false, arrow: false, door: false, tele: false, fence: false, item: false, belt: false, deflect: false };
   for (let i = 0; i < n; i++) {
     if (kind[i] === K.HOLE) holes.push(i);
     else if (kind[i] === K.ICE) has.ice = true;
@@ -50,6 +51,7 @@ export function compile(L) {
     else if (kind[i] === K.TELE) has.tele = true;
     else if (kind[i] === K.FENCE) has.fence = true;
     else if (kind[i] === K.BELT) has.belt = true;
+    else if (kind[i] === K.DEFLECT) has.deflect = true;
     else if (kind[i] === K.KEY || kind[i] === K.LOCK) { has.item = true; items.push(i); }
   }
   // Single-box pushes that could ever be possible: all doors open, every hole filled or not, a sliding box may stop early.
@@ -62,6 +64,7 @@ export function compile(L) {
       const p = nb[x * 4 + OPP[di]];
       if (p < 0 || kind[p] === K.WALL) continue;
       if (kind[p] === K.ARROW && aux[p] !== di) continue;
+      if (kind[p] === K.BELT && aux[p] === OPP[di]) continue; // the player cannot step against the belt they stand on
       if (kind[x] === K.ARROW && aux[x] !== di) continue;
       for (let cur = x, d = di, steps = 0; steps <= n; steps++) { // belts cannot loop (parseLevel), steps is only a guard
         const c = nb[cur * 4 + d];
@@ -69,6 +72,7 @@ export function compile(L) {
         rev[c].push(x);
         cur = c;
         if (kind[c] === K.BELT) d = aux[c];
+        else if (kind[c] === K.DEFLECT) d = TURN[aux[c]][d];
         else if (kind[c] !== K.ICE) break;
       }
     }
@@ -127,9 +131,10 @@ export function compile(L) {
     exits: L.exits.length ? Int32Array.from(L.exits) : null,
     paint: L.mech.includes('paint') ? L.paint : null,
     reachAny: Uint8Array.from({ length: n }, (_, i) => reach[0][i] | reach[1][i] | reach[2][i] | reach[3][i]),
+    slides: Uint8Array.from(L.kind, (k) => (k === K.ICE || k === K.BELT || k === K.DEFLECT ? 1 : 0)), // cells that carry the mover on
     laser: L.beams.length > 0, beamCell: L.beamCell, beamStart: Int32Array.from(beamStart), beamCells: Int32Array.from(beamCells),
     coverStart, coverList: Int32Array.from(coverList),
-    symmetric: !has.ice && !has.arrow && !has.door && !has.tele && !has.item && !has.belt, // walking is reversible: positions with the same reachable area are equal
+    symmetric: !has.ice && !has.arrow && !has.door && !has.tele && !has.item && !has.belt && !has.deflect, // walking is reversible: positions with the same reachable area are equal
     tcount: [0, 1, 2, 3].map((col) => L.targets.filter((t) => t.col === col).length),
   };
   cache.set(L, C);
@@ -149,7 +154,8 @@ export class Search {
     this.root = 0; this.startDead = false;
     this.laser = C.laser;
     this.fence = C.has.fence;
-    this.belt = C.has.belt;
+    this.carry = C.has.belt || C.has.deflect;
+    this.slides = C.slides;
     this.canon = !exact && C.symmetric;
     const n = C.n;
     // box slots: grouped by colour, sorted by cell inside a group, INF = swallowed by a hole. With paint tiles a box can
@@ -285,23 +291,25 @@ export class Search {
   move(q, di) {
     const { kind, aux, twin } = this.L, { nb } = this.C, occ = this.occ;
     if (kind[q] === ARROW && aux[q] !== di) return -1;
+    if (kind[q] === BELT && aux[q] === OPP[di]) return -1; // no step against the belt the player stands on
     const n = nb[q * 4 + di];
     if (n < 0 || !this.enter(n, di, false, q)) return -1;
     if (occ[n]) { this.pn = n; return -2; }
     const laser = this.laser;
     if (laser && this.lit(n)) return -1;
     let pos = n;
-    if (kind[n] === ICE || kind[n] === BELT) pos = this.ride(n, di, q);
+    if (this.slides[n] === 1) pos = this.ride(n, di, q);
     if (kind[pos] === TELE) { const t = twin[pos]; if (t >= 0 && !occ[t] && !(laser && this.lit(t))) pos = t; }
     return pos;
   }
 
-  // The player slides on ice and rides belts from cell pos, moving in direction d: returns where they stop.
+  // The player slides on ice, rides belts and turns on deflectors from cell pos, moving in direction d: returns where they stop.
   ride(pos, d, q) {
     const { kind, aux } = this.L, nb = this.C.nb, occ = this.occ, laser = this.laser;
     for (let steps = 0; steps <= this.C.n; steps++) { // the limit is a guard: parseLevel rejects belts that loop
       const k = kind[pos];
       if (k === BELT) d = aux[pos];
+      else if (k === DEFLECT) d = TURN[aux[pos]][d];
       else if (k !== ICE) return pos;
       const c = nb[pos * 4 + d];
       if (c < 0 || !this.enter(c, d, false, q) || occ[c] || (laser && this.lit(c))) return pos;
@@ -320,7 +328,7 @@ export class Search {
     this.ni = 0;
     queue[qt++] = p; seen[p] = stamp; dist[p] = 0;
     while (qh < qt) {
-      const q = queue[qh++], d = dist[q], fromArrow = kind[q] === ARROW;
+      const q = queue[qh++], d = dist[q], fromArrow = kind[q] === ARROW || kind[q] === BELT; // move() decides which ways lead off
       for (let a = adjStart[q], e = adjStart[q + 1]; a < e; a++) {
         let r;
         const c = adj[a] >> 2, di = adj[a] & 3;
@@ -413,14 +421,14 @@ export class Search {
     const { kind, twin } = this.L, { nb } = this.C, { occ, fill, tmp, B0 } = this;
     if (this.C.sticky !== null && this.C.sticky[n] === 1) return -1; // stuck on a sticky target
     let cur = n, consumed = false;
-    if (this.belt) { // the same loop, with belts turning the box
+    if (this.carry) { // the same loop, with belts and deflectors turning the box
       for (let d = di, steps = 0; steps <= this.C.n; steps++) {
         const c = nb[cur * 4 + d];
         if (c < 0 || !this.enter(c, d, true, q) || occ[c]) break;
         cur = c;
         const k = kind[c];
         if (k === HOLE && !fill[c]) { consumed = true; break; }
-        if (k !== ICE) { if (k !== BELT) break; d = this.L.aux[c]; }
+        if (k !== ICE) { if (k === BELT) d = this.L.aux[c]; else if (k === DEFLECT) d = TURN[this.L.aux[c]][d]; else break; }
       }
     } else {
       for (;;) {
@@ -444,7 +452,7 @@ export class Search {
       return -1;
     }
     let pos = n;
-    if (kind[n] === ICE || kind[n] === BELT) pos = this.ride(n, di, q);
+    if (this.slides[n] === 1) pos = this.ride(n, di, q);
     if (kind[pos] === TELE) { const t = twin[pos]; if (t >= 0 && !occ[t] && !(laser && this.lit(t))) pos = t; }
     const item = this.items && (kind[pos] === KEY || kind[pos] === LOCK) && this.gone[pos] === 0 ? this.C.itemIndex[pos] : -1;
     // child record

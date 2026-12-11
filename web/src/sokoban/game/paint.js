@@ -274,6 +274,21 @@ export function drawBelt(px, py, t, dir) {
   ctx.restore();
 }
 
+// A deflector: a diagonal bumper, / (kind 0) or \ (kind 1), that turns whatever enters it.
+export function drawDeflect(px, py, t, kind) {
+  ctx.save();
+  ctx.translate(px + t / 2, py + t / 2);
+  if (kind === 1) ctx.scale(-1, 1);
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#151924'; ctx.lineWidth = t * 0.26;
+  ctx.beginPath(); ctx.moveTo(-t * 0.34, t * 0.34); ctx.lineTo(t * 0.34, -t * 0.34); ctx.stroke();
+  ctx.strokeStyle = '#4fd1c5'; ctx.lineWidth = t * 0.12;
+  ctx.beginPath(); ctx.moveTo(-t * 0.32, t * 0.32); ctx.lineTo(t * 0.32, -t * 0.32); ctx.stroke();
+  ctx.fillStyle = '#c7f6f1';
+  for (const s of [-1, 1]) { ctx.beginPath(); ctx.arc(s * t * 0.32, -s * t * 0.32, t * 0.07, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}
+
 // A laser emitter (on a wall cell) firing in direction dir (engine direction index).
 export function drawEmitter(px, py, t, dir) {
   ctx.save();
@@ -448,6 +463,16 @@ export const FEATURES = {
       floorGrid(5, 2, t);
       drawBelt(t * 2, 0, t, 3); drawBelt(t * 3, 0, t, 1); drawBelt(t * 3, t, t, 3); drawTarget(t * 4, t, t, 0);
       drawBox(t, 0, t, 0, false); drawPlayer(t * 0.5, t / 2, t);
+    },
+  },
+  deflect: {
+    title: 'f.deflect.title',
+    text: 'f.deflect.text',
+    cols: 5, rows: 2,
+    draw: (t) => {
+      floorGrid(5, 2, t);
+      drawDeflect(t * 3, 0, t, 1); drawTarget(t * 3, t, t, 0);
+      drawBox(t * 2, 0, t, 0, false); drawPlayer(t * 1.5, t / 2, t);
     },
   },
   key: {

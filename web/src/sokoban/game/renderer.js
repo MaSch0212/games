@@ -1,6 +1,6 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
 import { K, pressedPlates, doorOpen, keysHeld, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawExit, drawBelt, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
+import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawExit, drawBelt, drawDeflect, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -135,6 +135,7 @@ function draw() {
       else if (kind === K.TELE) drawTele(px, py, t, L.aux[k]);
       else if (kind === K.FENCE) drawFence(px, py, t);
       else if (kind === K.BELT) drawBelt(px, py, t, L.aux[k]);
+      else if (kind === K.DEFLECT) drawDeflect(px, py, t, L.aux[k]);
       else if (kind === K.KEY) { if (!S.it.includes(k)) drawKey(px, py, t); }
       else if (kind === K.LOCK) drawLock(px, py, t, S.it.includes(k));
       if (L.paint[k]) drawPaint(px, py, t, L.paint[k]);

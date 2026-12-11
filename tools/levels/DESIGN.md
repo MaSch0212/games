@@ -1,6 +1,6 @@
 # Hand-built campaign levels
 
-The first 196 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
+The first 232 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
 puts them into `server/internal/catalog/data/levels.json` in file order, followed by generated levels.
 
 ## Files
@@ -21,7 +21,7 @@ puts them into `server/internal/catalog/data/levels.json` in file order, followe
 | `12-paint.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | paint (+ colours) |
 | `13-keys.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | keys and locks (+ earlier ones) |
 | `14-exits.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | exit (+ earlier ones) |
-| `15-conveyors.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | conveyor belts (+ earlier ones) |
+| `15-conveyors.json` | 12 | 3 Easy, 4 Medium, 3 Hard, 2 Expert | conveyor belts (+ earlier ones) |
 | `16-finale-a.json` | 27 | 1 Medium, 17 Hard, 9 Expert | everything, at least two mechanics per level |
 | `17-finale-b.json` | 25 | 11 Expert, 14 Master | everything, at least two mechanics per level |
 
@@ -82,9 +82,10 @@ A JSON array. One entry per level, in play order:
   the best solution of the level without it ends where the player can still walk to an exit.
 - Conveyor belts `n s w e` (moving north, south, west, east): a player or box that ends a move on a belt is carried on,
   one cell at a time, while it stands on a belt (each belt sets the direction) or on ice (which keeps it), and stops in
-  front of whatever it could not enter, like sliding on ice. A belt can be entered and left from any side; the player
-  may stand on one when the way on is blocked. Belts that could carry something round in a loop are an error.
-  `check` turns belts into floor to see whether they matter.
+  front of whatever it could not enter, like sliding on ice. A belt can be entered from any side; the player may stand
+  on one when the way on is blocked, and from there step off sideways or push forward, but not step back against it. Belts that could carry something round in a loop are an error.
+  `check` turns belts into floor to see whether they matter. For every tile type, mattering means the level without it
+  is unsolvable, needs other pushes or is solved in fewer moves; one that only saves walking does not matter.
 
 ## Checking
 

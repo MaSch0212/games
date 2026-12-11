@@ -13,14 +13,14 @@
  },
  {
   "id": "86dc41e1-2d7e-4518-a112-137a5edbc2c2",
-  "idea": "Push the box onto the bottom belt and it rides left by itself. Then step onto the belt yourself and push the box the last step onto the target.",
+  "idea": "A box against the wall cannot be pushed along it, but the belt under it carries it out into the room. Then push it right onto the target.",
   "want": "Easy",
   "rows": [
    "######",
-   "##   #",
-   "## # #",
-   "##@$e#",
-   "#.sww#",
+   "#   ##",
+   "#$  ##",
+   "#e  .#",
+   "###@##",
    "######"
   ]
  },
@@ -66,27 +66,29 @@
  },
  {
   "id": "75fda4d3-9db5-4014-9549-75b73c2945e0",
-  "idea": "Push the right-hand box left twice: the belts carry it down to the bottom row. Then use the belts yourself to get behind it.",
+  "idea": "Push the left box onto the belt: it rides all the way down to the bottom row, where you push it left onto the target. The right box only goes straight down.",
   "want": "Medium",
   "rows": [
    "#######",
-   "#.#####",
-   "#$sn$@#",
-   "# ee .#",
+   "#### @#",
+   "# $s $#",
+   "# #s# #",
+   "#  s .#",
+   "#. s  #",
    "#######"
   ]
  },
  {
   "id": "16c1c550-304a-4dbe-b1c6-4ce8ddf24a28",
-  "idea": "A box pushed onto a belt against its direction stays where you push it, so the bottom row still leads the left box to the far right target.",
+  "idea": "Push the bottom box left onto the belt: it rides up the left column, and from there one push lifts it onto the target. The other box first goes down and right, out of the way.",
   "want": "Medium",
   "rows": [
-   "########",
-   "#@   ###",
-   "# #. ###",
-   "#  $$###",
-   "# $.ww.#",
-   "########"
+   "######",
+   "## es#",
+   "#.   #",
+   "#w#$ #",
+   "#n$@.#",
+   "######"
   ]
  },
  {
@@ -135,7 +137,7 @@
  {
   "id": "59edf7e5-7223-4ac3-afa6-163ddf94950c",
   "idea": "The belt above the bottom target carries boxes away from it. Park one box on the belt as a stop, push the other along against the pull and down onto the target, then bring the first box back home.",
-  "want": "Hard",
+  "want": "Expert",
   "rows": [
    "########",
    "#      #",

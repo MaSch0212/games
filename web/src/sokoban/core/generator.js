@@ -7,7 +7,7 @@
 //    known exactly, and the level is solvable by construction: far away positions give long solutions, and positions
 //    that need many more pushes than the boxes' distances suggest ("detours") give tricky ones.
 // The caller (endless-gen.js, tools/generate.mjs) verifies and rates the proposals.
-import { DIRS, parseLevel } from './engine.js';
+import { DIRS, parseLevel, TURN } from './engine.js';
 import { Search, compile } from './fast.js';
 
 export function makeRng(seed) {
@@ -72,7 +72,7 @@ export function carveRoom(rng, w, h, { fill = 0.6 } = {}) {
 const DOORS = 'XYZIJKEFG'; // every kind of door stops a laser beam
 
 // ----- 2. tiles, boxes, player -----
-// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser', 'paint', 'key', 'exit', 'belt'], fill }
+// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser', 'paint', 'key', 'exit', 'belt', 'deflect'], fill }
 // Returns the rows of a level without targets, or null.
 export function layout(rng, cfg) {
   const g = carveRoom(rng, cfg.w, cfg.h, { fill: cfg.fill ?? 0.6 });
@@ -227,6 +227,18 @@ export function layout(rng, cfg) {
           x += NEIGH[d][0]; y += NEIGH[d][1];
         }
       }
+    } else if (m === 'deflect') {
+      // one to three deflectors, usually where things are moving anyway: at the end of an ice strip or belt, else anywhere
+      const ends = [];
+      for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+        if (g[y][x] !== ' ') continue;
+        if (NEIGH.some(([dx, dy]) => '~nswe'.includes(at(x - dx, y - dy)))) ends.push([x, y]);
+      }
+      shuffle(rng, ends);
+      for (let i = 0, count = randInt(rng, 1, 3); i < count; i++) {
+        const [x, y] = ends.length && rng() < 0.7 ? ends.pop() : free()[0] ?? [0, 0];
+        if (x && g[y][x] === ' ') g[y][x] = rng() < 0.5 ? '/' : '\\';
+      }
     } else if (m === 'exit') {
       // placed later, once the goals are known (endless-gen exitRows): where the plan without it shuts the player away
     } else if (m === 'tele') {
@@ -284,13 +296,14 @@ function boxDistances(L, from) {
     const x = queue[qi];
     for (let di = 0; di < 4; di++) {
       const p = nb[x * 4 + (di ^ 1)];
-      if (p < 0 || kind[p] === 1 || (kind[p] === 4 && aux[p] !== di) || (kind[x] === 4 && aux[x] !== di) || L.sticky[x]) continue;
+      if (p < 0 || kind[p] === 1 || (kind[p] === 4 && aux[p] !== di) || (kind[x] === 4 && aux[x] !== di) || (kind[p] === 11 && aux[p] === (di ^ 1)) || L.sticky[x]) continue;
       for (let cur = x, dir = di, steps = 0; steps <= n; steps++) {
         const c = nb[cur * 4 + dir];
         if (c < 0 || kind[c] === 1 || kind[c] === 8 || (kind[c] === 4 && aux[c] !== dir)) break;
         if (d[c] === 0xffff) { d[c] = d[x] + 1; queue.push(c); }
         cur = c;
-        if (kind[c] === 11) dir = aux[c]; // a belt carries the box on
+        if (kind[c] === 12) dir = TURN[aux[c]][dir]; // a deflector turns it
+        else if (kind[c] === 11) dir = aux[c]; // a belt carries the box on
         else if (kind[c] !== 3) break;
       }
     }

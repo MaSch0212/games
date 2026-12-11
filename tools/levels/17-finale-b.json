@@ -74,18 +74,17 @@
  },
  {
   "id": "be6008b4-05c0-439c-8d50-2830201ed59b",
-  "idea": "The belts in the top row push boxes back the way they came: push a box against them, one step at a time, to the far right target. The lasers guard the left column and the bottom.",
+  "idea": "The box on the right-hand target has to leave first: pushed up, the belt parks it out of the way. The beam down the middle cuts the room in two, so boxes have to cover it while you cross.",
   "want": "Expert",
   "rows": [
-   "#########",
-   "#   sw .#",
-   "#  #$ # #",
-   "#.$     #",
-   "# ##   ##",
-   "#U## $  #",
-   "####+ # #",
-   "#####.$ #",
-   "#####U###"
+   "####D####",
+   "#.  .   #",
+   "# #  #ww#",
+   "#$   $ *#",
+   "# s# #$@#",
+   "# ee  . #",
+   "###  ####",
+   "#########"
   ]
  },
  {
@@ -205,16 +204,17 @@
  },
  {
   "id": "30e5b480-8b08-486a-b262-0e14b5252b96",
-  "idea": "The teleporter takes you between the halves; the belts carry boxes in the top middle round to the left. Many boxes have to swap places, so plan the order carefully.",
+  "idea": "The belts in the middle carry every box that crosses them down and to the left, and the teleporter links the top left with the bottom right. Plan which box rides the belts first so none blocks the others.",
   "want": "Master",
   "rows": [
-   "########",
-   "#####@.#",
-   "# 1nww #",
-   "#$#n  *#",
-   "#.$ $#1#",
-   "#. #   #",
-   "########"
+   "#########",
+   "### 1#  #",
+   "#   $s@ #",
+   "#s  #s$ #",
+   "###$ww ##",
+   "### #  .#",
+   "###. .*1#",
+   "#########"
   ]
  },
  {

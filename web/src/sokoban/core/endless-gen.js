@@ -7,7 +7,7 @@ import { solve, measure } from './analyze.js';
 import { classify } from './classify.js';
 
 export const SIZES = ['small', 'medium', 'large', 'xlarge'];
-export const FEATURES = ['color', 'ice', 'arrow', 'fence', 'sticky', 'tele', 'hole', 'door', 'invdoor', 'alldoor', 'laser', 'paint', 'key', 'exit', 'belt'];
+export const FEATURES = ['color', 'ice', 'arrow', 'fence', 'sticky', 'tele', 'hole', 'door', 'invdoor', 'alldoor', 'laser', 'paint', 'key', 'exit', 'belt', 'deflect'];
 export const DIFFICULTIES = ['mixed', 'easy', 'medium', 'hard', 'expert', 'master']; // 'mixed' prefers hard to master
 export const DEFAULTS = { size: 'medium', difficulty: 'mixed', feats: [] };
 
@@ -46,7 +46,7 @@ export function configFor(rng, { size, feats }, target = 3) {
     mech = feats.filter((f) => f !== 'color');
     colors = feats.includes('color') ? randInt(rng, 2, Math.min(3, Math.max(2, boxes))) : 0;
   } else {
-    const pool = ['ice', 'ice', 'arrow', 'arrow', 'hole', 'hole', 'door', 'door', 'door', 'tele', 'fence', 'fence', 'sticky', 'laser', 'laser', 'invdoor', 'alldoor', 'paint', 'paint', 'key', 'key', 'exit', 'exit', 'belt', 'belt'];
+    const pool = ['ice', 'ice', 'arrow', 'arrow', 'hole', 'hole', 'door', 'door', 'door', 'tele', 'fence', 'fence', 'sticky', 'laser', 'laser', 'invdoor', 'alldoor', 'paint', 'paint', 'key', 'key', 'exit', 'exit', 'belt', 'belt', 'deflect', 'deflect'];
     mech = [];
     const n = pick(rng, [0, 0, 1, 1, 1, 2, 2, 3]);
     for (let tries = 0; tries < 20 && mech.length < n; tries++) { const m = pick(rng, pool); if (!mech.includes(m)) mech.push(m); }
@@ -84,20 +84,26 @@ export const STRIP = {
   key: (r) => r.replace(/[kH]/g, ' '), // without it: no keys and no locks
   exit: (r) => r.replace(/%/g, ' '),
   belt: (r) => r.replace(/[nswe]/g, ' '),
+  deflect: (r) => r.replace(/[/\\]/g, ' '),
   color: (r) => r.replace(/[ABC]/g, '$').replace(/[abc]/g, '.'),
 };
 // Mechanics that are easily on the map without changing anything: fences, sticky targets, inverted and every-plate doors,
 // paint tiles (a box can be painted the colour another box has anyway), keys and locks (a lock in the way of nothing),
-// exits (the player ends next to one anyway), belts (riding one only saves a step or two)
+// exits (the player ends next to one anyway), belts (riding one only saves a step or two), deflectors (one beside the route turns nothing that matters)
 // count as used whenever they are there, and a laser is used as soon as you walk in a shadow. A generated level only keeps them when the level
-// without them has another solution.
-const PROVE = ['fence', 'sticky', 'laser', 'invdoor', 'alldoor', 'paint', 'key', 'exit', 'belt'];
+// without them has another solution: unsolvable, other pushes or fewer moves, not just more walking (matters()).
+const PROVE = ['ice', 'arrow', 'tele', 'hole', 'door', 'fence', 'sticky', 'laser', 'invdoor', 'alldoor', 'paint', 'key', 'exit', 'belt', 'deflect'];
+// Does a mechanic matter, given the rating r of the level and r2 of the level without it (null: unsolvable)? It matters
+// when the level without it cannot be solved, needs other pushes, or is solved in fewer moves (the mechanic is in the
+// way). A mechanic that only saves walking (a belt or teleporter as a shortcut for the player) does not.
+export function matters(r, r2) {
+  return !r2 || r2.pushes !== r.pushes || r2.par < r.par;
+}
 export function decorative(r, maxStates) {
   for (const m of r.feat) {
     if (!PROVE.includes(m)) continue;
     if (m === 'exit') { if (exitDecorative(r.rows, maxStates)) return true; continue; }
-    const r2 = rate(r.rows.map(STRIP[m]), maxStates);
-    if (r2 && r2.par === r.par && r2.pushes === r.pushes) return true;
+    if (!matters(r, rate(r.rows.map(STRIP[m]), maxStates))) return true;
   }
   return false;
 }
