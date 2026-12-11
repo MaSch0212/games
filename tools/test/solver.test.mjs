@@ -35,7 +35,11 @@ function randomLevel() {
   if (rnd() < 0.3) for (let i = ri(1, 4); i > 0; i--) put('~');
   if (rnd() < 0.3) for (let i = ri(1, 3); i > 0; i--) put('^v<>'[ri(0, 3)]);
   if (rnd() < 0.3) { for (let i = ri(1, 2); i > 0; i--) put('O'); if (rnd() < 0.8) put('$'); }
-  if (rnd() < 0.3) { const id = ri(0, 1); put('xy'[id]); put('XY'[id]); if (rnd() < 0.3) put('xy'[id]); }
+  if (rnd() < 0.3) { // doors of any kind (open while a plate is held / inverted / every plate)
+    const id = ri(0, 1);
+    put('xy'[id]); put(['XY', 'IJ', 'EF'][ri(0, 2)][id]); if (rnd() < 0.4) put('xy'[id]);
+    if (rnd() < 0.3) put(['XY', 'IJ', 'EF'][ri(0, 2)][id]);
+  }
   if (rnd() < 0.25) { put('1'); put('1'); }
   if (rnd() < 0.3) for (let i = ri(1, 4); i > 0; i--) put('=');
   if (rnd() < 0.3) for (let i = ri(1, 2); i > 0; i--) emitter();

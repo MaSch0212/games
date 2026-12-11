@@ -1,5 +1,5 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
-import { K, pressedPlates, DIRS, DIR_LIST } from '../core/engine.js';
+import { K, pressedPlates, doorOpen, DIRS, DIR_LIST } from '../core/engine.js';
 import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawPlate, drawDoor, drawTele, drawFence, drawSticky, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -138,7 +138,7 @@ function draw() {
       else if (kind === K.HOLE) drawHole(px, py, t);
       else if (kind === K.ARROW) drawArrow(px, py, t, L.aux[k]);
       else if (kind === K.PLATE) drawPlate(px, py, t, L.aux[k], pr[L.aux[k]]);
-      else if (kind === K.DOOR) drawDoor(px, py, t, L.aux[k], pr[L.aux[k]]);
+      else if (kind === K.DOOR) drawDoor(px, py, t, L.aux[k], doorOpen(L, pr, k), L.dmode[k], L.plates[L.aux[k]].length);
       else if (kind === K.TELE) drawTele(px, py, t, L.aux[k]);
       else if (kind === K.FENCE) drawFence(px, py, t);
       if (L.sticky[k]) drawSticky(px, py, t);

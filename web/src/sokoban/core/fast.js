@@ -154,7 +154,7 @@ export class Search {
     this.occ = new Uint8Array(n);      // colour + 1 of the box on a cell
     this.slotAt = new Int16Array(n);
     this.fill = new Uint8Array(n);     // 1 = hole has been filled
-    this.pb = [0, 0, 0];               // plate pressed by a box
+    this.pb = [0, 0, 0];               // plates of each letter held by a box
     this.cur = new Uint16Array(this.R).fill(INF);
     this.tmp = new Uint16Array(this.R);
     // player flood
@@ -199,7 +199,7 @@ export class Search {
       const plates = this.L.plates;
       for (let id = 0; id < 3; id++) {
         let on = 0;
-        for (const c of plates[id]) if (occ[c]) { on = 1; break; }
+        for (const c of plates[id]) if (occ[c]) on++;
         this.pb[id] = on;
       }
     }
@@ -212,7 +212,10 @@ export class Search {
     switch (kind[c]) {
       case WALL: return false;
       case HOLE: return isBox || this.fill[c] === 1;
-      case DOOR: return this.pb[aux[c]] === 1 || (kind[q] === PLATE && aux[q] === aux[c]);
+      case DOOR: {
+        const id = aux[c], on = this.pb[id] + (kind[q] === PLATE && aux[q] === id ? 1 : 0), m = this.L.dmode[c];
+        return m === 0 ? on > 0 : m === 1 ? on === 0 : on === this.L.plates[id].length;
+      }
       case ARROW: return aux[c] === di;
       case FENCE: return !isBox;
       default: return true;

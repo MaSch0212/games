@@ -16,7 +16,7 @@ import { makeRng } from '../web/src/sokoban/core/generator.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? Number(process.argv[i + 1]) : def; };
 const QUOTA = { Hard: arg('hard', 30), Expert: arg('expert', 40), Master: arg('master', 30) };
-const CHAPTER = { basics: 'Basics', colours: 'Colours', ice: 'Ice', arrows: 'Arrows', teleporters: 'Teleporters', holes: 'Holes', doors: 'Doors', fences: 'Fences', sticky: 'Sticky', lasers: 'Lasers', finale: 'Finale' };
+const CHAPTER = { basics: 'Basics', colours: 'Colours', ice: 'Ice', arrows: 'Arrows', teleporters: 'Teleporters', holes: 'Holes', doors: 'Doors', fences: 'Fences', sticky: 'Sticky', lasers: 'Lasers', 'door-tricks': 'Door tricks', finale: 'Finale' };
 const MAX_STATES = 1500000;
 
 const pad = (rows) => { const w = Math.max(...rows.map((r) => r.length)); return rows.map((r) => r.padEnd(w, '#')); };

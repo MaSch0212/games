@@ -69,8 +69,10 @@ export function carveRoom(rng, w, h, { fill = 0.6 } = {}) {
   return g.slice(y0 - 1, y1 + 2).map((r) => r.slice(x0 - 1, x1 + 2));
 }
 
+const DOORS = 'XYZIJKEFG'; // every kind of door stops a laser beam
+
 // ----- 2. tiles, boxes, player -----
-// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'tele', 'fence'], fill }
+// cfg: { w, h, boxes, colors (0 = plain, else number of colours), mech: ['ice', 'arrow', 'hole', 'door', 'invdoor', 'alldoor', 'tele', 'fence', 'laser'], fill }
 // Returns the rows of a level without targets, or null.
 export function layout(rng, cfg) {
   const g = carveRoom(rng, cfg.w, cfg.h, { fill: cfg.fill ?? 0.6 });
@@ -141,6 +143,24 @@ export function layout(rng, cfg) {
       const [px, py] = free().find(([x, y]) => Math.abs(x - dx) + Math.abs(y - dy) > 1) ?? [0, 0];
       if (!px) return null;
       g[py][px] = 'x';
+    } else if (m === 'invdoor' || m === 'alldoor') {
+      // inverted door (I) or every-plate door (E), on the plates x like the plain door, so the kinds share plates. An
+      // inverted door only gets interesting when something needs that plate held, so it usually brings a plain door.
+      const narrow = bottlenecks();
+      if (free().length < 4) return null;
+      const [dx, dy] = narrow.length && rng() < 0.85 ? narrow.pop() : free()[0];
+      g[dy][dx] = m === 'invdoor' ? 'I' : 'E';
+      const has = (ch) => g.some((r) => r.includes(ch));
+      if (m === 'invdoor' && !has('X') && rng() < 0.8) {
+        const [ex, ey] = narrow.length ? narrow.pop() : free()[0];
+        if (g[ey][ex] === ' ') g[ey][ex] = 'X';
+      }
+      const want = m === 'alldoor' ? 2 : 1;
+      for (let i = g.flat().filter((c) => c === 'x').length; i < want; i++) {
+        const [px, py] = free().find(([x, y]) => Math.abs(x - dx) + Math.abs(y - dy) > 1) ?? [0, 0];
+        if (!px) return null;
+        g[py][px] = 'x';
+      }
     } else if (m === 'fence') {
       // a fence is a door for the player only: in a wall between two parts of the room (a shortcut the boxes cannot
       // take) or in a bottleneck (the boxes have to go round)
@@ -163,7 +183,7 @@ export function layout(rng, cfg) {
         if (g[y][x] !== '#') continue;
         NEIGH.forEach(([dx, dy], di) => {
           let len = 0;
-          for (let cx = x + dx, cy = y + dy; at(cx, cy) !== '#' && at(cx, cy) !== 'X' && !'UDLR'.includes(at(cx, cy)); cx += dx, cy += dy) len++;
+          for (let cx = x + dx, cy = y + dy; at(cx, cy) !== '#' && !DOORS.includes(at(cx, cy)) && !'UDLR'.includes(at(cx, cy)); cx += dx, cy += dy) len++;
           if (len >= 2) cands.push([x, y, di, len]);
         });
       }
@@ -195,7 +215,7 @@ export function layout(rng, cfg) {
     const di = 'UDLR'.indexOf(g[y][x]);
     if (di < 0) continue;
     const [dx, dy] = NEIGH[di];
-    for (let cx = x + dx, cy = y + dy; at(cx, cy) !== '#' && at(cx, cy) !== 'X' && !'UDLR'.includes(at(cx, cy)) && !'$ABC'.includes(at(cx, cy)); cx += dx, cy += dy) lit.add(cy * w + cx);
+    for (let cx = x + dx, cy = y + dy; at(cx, cy) !== '#' && !DOORS.includes(at(cx, cy)) && !'UDLR'.includes(at(cx, cy)) && !'$ABC'.includes(at(cx, cy)); cx += dx, cy += dy) lit.add(cy * w + cx);
   }
   const rest = free().filter(([x, y]) => !lit.has(y * w + x));
   if (rest.length < boxes + 2) return null; // room for the targets and to move

@@ -23,6 +23,8 @@ export function trace(L, path, start = L.start) {
     if (ev.arrow) used.add('arrow');
     if (ev.fill) used.add('hole');
     if (ev.door) used.add('door');
+    if (ev.invdoor) used.add('invdoor');
+    if (ev.alldoor) used.add('alldoor');
     if (ev.teleport) used.add('tele');
     if (ev.sticky) used.add('sticky');
     if (ev.laser) used.add('laser');
@@ -30,6 +32,9 @@ export function trace(L, path, start = L.start) {
   }
   if (L.mech.includes('color') && new Set(L.targets.map((t) => t.col)).size > 1) used.add('color');
   if (L.mech.includes('fence')) used.add('fence'); // a fence works by keeping boxes out, whether or not you cross it
+  // inverted and every-plate doors can work by staying shut, whether or not anything passes them
+  if (L.mech.includes('invdoor')) used.add('invdoor');
+  if (L.mech.includes('alldoor')) used.add('alldoor');
   return { won: isWon(L, S), pushes, used: [...used], boxes, filled: S.fl };
 }
 

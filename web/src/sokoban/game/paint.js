@@ -65,8 +65,34 @@ export function drawPlate(px, py, t, id, pressed) {
   ctx.globalAlpha = 1;
 }
 
-export function drawDoor(px, py, t, id, open) {
+// mode: 0 = open while a plate is held, 1 = inverted, 2 = every plate (need = how many plates)
+export function drawDoor(px, py, t, id, open, mode = 0, need = 0) {
   const col = ID_COL[id];
+  drawDoorBody(px, py, t, col, open);
+  if (mode) drawDoorBadge(px, py, t, col, open, mode, need);
+}
+
+function drawDoorBadge(px, py, t, col, open, mode, need) {
+  const cx = px + t / 2, cy = py + t / 2, r = t * 0.2;
+  ctx.save();
+  ctx.globalAlpha = open ? 0.7 : 1;
+  ctx.fillStyle = '#242a3b';
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = col; ctx.fillStyle = col;
+  ctx.lineWidth = Math.max(1.5, t * 0.045);
+  if (mode === 1) { // a crossed-out ring: open when nothing holds the plate
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - r * 0.62, cy + r * 0.62); ctx.lineTo(cx + r * 0.62, cy - r * 0.62); ctx.stroke();
+  } else { // one dot per plate it needs
+    const k = Math.max(1, Math.min(need, 4)), d = r * 0.42;
+    for (let i = 0; i < k; i++) {
+      ctx.beginPath(); ctx.arc(cx + (i - (k - 1) / 2) * d * 1.15, cy, d * 0.45, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawDoorBody(px, py, t, col, open) {
   if (open) {
     ctx.strokeStyle = col;
     ctx.globalAlpha = 0.45;
@@ -271,6 +297,27 @@ export const FEATURES = {
       floorGrid(5, 1, t); drawWall(0, 0, t); drawEmitter(0, 0, t, 3);
       drawBeam(t, 0, t, false); drawBeam(t * 2, 0, t, false, 0, 0.5);
       drawBox(t * 2, 0, t, 0, false); drawPlayer(t * 3.5, t / 2, t);
+    },
+  },
+  invdoor: {
+    title: 'f.invdoor.title',
+    text: 'f.invdoor.text',
+    cols: 5, rows: 2,
+    draw: (t) => {
+      floorGrid(5, 2, t);
+      drawPlate(0, 0, t, 0, true); drawBox(0, 0, t, 0, false); drawDoor(t * 3, 0, t, 0, false, 1);
+      drawPlate(0, t, t, 0, false); drawDoor(t * 3, t, t, 0, true, 1); drawPlayer(t * 3.5, t * 1.5, t);
+    },
+  },
+  alldoor: {
+    title: 'f.alldoor.title',
+    text: 'f.alldoor.text',
+    cols: 5, rows: 2,
+    draw: (t) => {
+      floorGrid(5, 2, t);
+      drawPlate(0, 0, t, 0, true); drawBox(0, 0, t, 0, false); drawPlate(t, 0, t, 0, false); drawDoor(t * 3, 0, t, 0, false, 2, 2);
+      drawPlate(0, t, t, 0, true); drawBox(0, t, t, 0, false); drawPlate(t, t, t, 0, true); drawBox(t, t, t, 0, false);
+      drawDoor(t * 3, t, t, 0, true, 2, 2); drawPlayer(t * 3.5, t * 1.5, t);
     },
   },
   door: {

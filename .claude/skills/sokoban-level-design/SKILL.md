@@ -15,7 +15,8 @@ A level file is a JSON array of `{ "idea": "...", "want": "Hard", "rows": ["####
 `#` wall, space floor, `@` player, `+` player on target, `$` box, `.` target, `*` box on target,
 `A B C` / `a b c` coloured boxes / targets, `~` ice, `^ v < >` arrows, `O` hole, `x y z` plates, `X Y Z` doors,
 `1 2 3` teleporters (each exactly twice), `=` fence, `_` sticky target, `U D L R` laser emitters (a wall cell that
-fires up/down/left/right; the player may not start in a beam). No character for a coloured box on its target. Fill outside the room with `#`.
+fires up/down/left/right; the player may not start in a beam), `I J K` inverted doors and `E F G` every-plate doors
+(on plates `x y z`). No character for a coloured box on its target. Fill outside the room with `#`.
 Size limit 14 x 12; most levels fit 10 x 9. Labels: Easy < 14 <= Medium < 27 <= Hard < 42 <= Expert < 55 <= Master.
 
 ## The commands
@@ -27,7 +28,7 @@ node tools/lab.mjs check FILE.json [--only 2,3] --show --solution   # verdict, s
 node tools/lab.mjs goals FILE.json --only N [--min 12] [--max 40] [--prefer tricky|plain] [--count 5]
 node tools/lab.mjs starts FILE.json --only N [--tries 400] [--count 5]
 node tools/lab.mjs gen --size small|medium|large|xlarge --tier Easy|Medium|Hard|Expert|Master \
-    [--feats color,ice,arrow,fence,sticky,tele,hole,door,laser] [--count 3] [--seed 1]
+    [--feats color,ice,arrow,fence,sticky,tele,hole,door,invdoor,alldoor,laser] [--count 3] [--seed 1]
 ```
 
 After putting levels into `tools/levels/*.json` (see AGENTS.md):
@@ -239,6 +240,11 @@ the obvious nearest box is the wrong one to glue. Trap: sticky targets that the 
 **Lasers** (`U D L R` in the outer wall). Works: a box parked in the beam as a shield so the player can cross, then
 moved on, with the beam closing behind; a box that must stay in the beam until the last moment. Trap: beams that cut
 off nothing; a player cell that the only shield box later lights up (refused pushes are easy to miss in drafts).
+
+**Inverted and every-plate doors** (`I J K`, `E F G`). Works: one plate that opens a plain door and shuts an
+inverted one, so the order of crossing is the puzzle; a box that must leave the plate to let you back; two boxes (or a
+box and you, next to the door) holding both plates of an every-plate door. Trap: an inverted door whose plate nothing
+ever needs to hold (it is plain floor then); an every-plate door with spare boxes lying next to its plates.
 
 Two-mechanic levels (finale): the mechanics must interlock (the box on plate y is also the stopper on the ice; the
 arrow is the only way in, the teleporter the only way back). Two separate mini-puzzles side by side is weak.

@@ -9,6 +9,10 @@ the player has been, which breaks merging positions by the player's area; the ex
 it the move-optimal search and the solution rebuild; conveyors and deflectors are new kinds of sliding with loops to
 rule out. Inverted doors, AND doors and box teleporters are cheap and the natural next candidates.
 
+**Implemented (2026-12-11):** inverted doors and AND doors (every-plate doors), with the chapter Door tricks. Box
+teleporters are the next cheap candidate; the search core's dead-box rules and push distances would have to learn
+that a box can jump.
+
 The ideas are grouped by what they cost the level pipeline. The game state is `{p, bp, bc, fl}` (player, box
 positions, box colours, filled holes; see `games/sokoban/engine.js`), and the solver, the classifier, the generator and
 the stuck detection all pay for every bit that is added to it (`games/sokoban/fast.js`).
@@ -33,9 +37,9 @@ These leave the state key unchanged, so the solver's state space barely grows.
 
 ## Derived state (computed like doors are now)
 
-- **Inverted doors**: closed while the plate is pressed. A box that starts on the plate has to be moved off, which
+- **Inverted doors** (implemented, `I J K`, chapter Door tricks): closed while the plate is pressed. A box that starts on the plate has to be moved off, which
   pairs well with the "who stays behind" puzzles.
-- **AND doors**: open only when all plates of that letter are held, where today any one plate is enough.
+- **AND doors** (implemented as every-plate doors, `E F G`, chapter Door tricks): open only when all plates of that letter are held, where today any one plate is enough.
 - **Laser beams** (implemented, emitters `U D L R`; doors stop beams too): an emitter fires along a row or column; the beam blocks the player, and boxes block the beam. It is
   the opposite of a plate: you park a box to make a path safe.
 

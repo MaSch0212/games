@@ -8,6 +8,8 @@
 //   O  hole            ~  ice
 //   ^ v < >  one-way arrow
 //   x y z    pressure plate     X Y Z  door that is open only while the matching plate is occupied
+//            I J K  inverted door (plates x y z): open only while no matching plate is occupied
+//            E F G  every-plate door (plates x y z): open only while every matching plate is occupied
 //   1 2 3    teleporter (each digit appears exactly twice)
 //   =        fence: the player can cross it, boxes cannot
 //   _        sticky target (plain): a box pushed onto it is stuck there for good
@@ -19,6 +21,7 @@
 //   - Ice: a player or pushed box keeps sliding in its direction while it stands on ice. Sliding stops before obstacles.
 //   - Arrows can only be entered, and only be left, in the arrow's direction (players and boxes).
 //   - A door is passable while a box or the player stands on a plate with the same letter. Evaluated before each move.
+//     An inverted door is passable exactly when that door would not be; an every-plate door needs all its plates held.
 //   - Teleporter: the player ending a move on one is moved to its twin (unless a box sits on the twin).
 //   - Fence: the player walks over it like floor; a box can never enter it.
 //   - Sticky target: a plain target; a box that ends a push on it can never be pushed again.
@@ -34,7 +37,9 @@ const ARROW_CH = { '^': 0, v: 1, '<': 2, '>': 3 };
 const BOX_CH = { $: 0, A: 1, B: 2, C: 3 };
 const TARGET_CH = { '.': 0, a: 1, b: 2, c: 3 };
 const PLATE_CH = { x: 0, y: 1, z: 2 };
-const DOOR_CH = { X: 0, Y: 1, Z: 2 };
+const DOOR_CH = { X: 0, Y: 1, Z: 2, I: 0, J: 1, K: 2, E: 0, F: 1, G: 2 };
+const DOOR_MODE = { X: 0, Y: 0, Z: 0, I: 1, J: 1, K: 1, E: 2, F: 2, G: 2 };
+export const DOOR_MECH = ['door', 'invdoor', 'alldoor']; // by door mode
 const EMIT_CH = { U: 0, D: 1, L: 2, R: 3 };
 
 export function parseLevel(rows) {
@@ -45,6 +50,7 @@ export function parseLevel(rows) {
     w, h, n,
     kind: new Uint8Array(n).fill(K.WALL),
     aux: new Uint8Array(n),          // arrow direction index / door id / plate id / teleporter id
+    dmode: new Uint8Array(n),        // door: 0 = open while a plate is held, 1 = inverted, 2 = every plate
     target: new Uint8Array(n),       // 0 = none, else colour + 1
     sticky: new Uint8Array(n),       // 1 = sticky target
     targets: [],
@@ -76,8 +82,8 @@ export function parseLevel(rows) {
       else if (c === 'O') { L.kind[i] = K.HOLE; has.add('hole'); }
       else if (c === '~') { L.kind[i] = K.ICE; has.add('ice'); }
       else if (c in ARROW_CH) { L.kind[i] = K.ARROW; L.aux[i] = ARROW_CH[c]; has.add('arrow'); }
-      else if (c in PLATE_CH) { L.kind[i] = K.PLATE; L.aux[i] = PLATE_CH[c]; L.plates[PLATE_CH[c]].push(i); has.add('door'); }
-      else if (c in DOOR_CH) { L.kind[i] = K.DOOR; L.aux[i] = DOOR_CH[c]; has.add('door'); }
+      else if (c in PLATE_CH) { L.kind[i] = K.PLATE; L.aux[i] = PLATE_CH[c]; L.plates[PLATE_CH[c]].push(i); }
+      else if (c in DOOR_CH) { L.kind[i] = K.DOOR; L.aux[i] = DOOR_CH[c]; L.dmode[i] = DOOR_MODE[c]; has.add(DOOR_MECH[DOOR_MODE[c]]); }
       else if (c === '=') { L.kind[i] = K.FENCE; has.add('fence'); }
       else if (c >= '1' && c <= '3') { L.kind[i] = K.TELE; L.aux[i] = +c; (tele[c] ||= []).push(i); has.add('tele'); }
       else if (!'@+*'.includes(c)) L.errors.push(`unknown tile '${c}' at ${x},${y}`);
@@ -118,19 +124,27 @@ export function litCells(L, bp) {
   return lit;
 }
 
+// Per plate letter: is any plate held (r[id]), and how many are held (r.count[id]).
 export function pressedPlates(L, S) {
   const r = [false, false, false];
+  r.count = [0, 0, 0];
   for (let id = 0; id < 3; id++) {
-    for (const c of L.plates[id]) if (c === S.p || S.bp.includes(c)) { r[id] = true; break; }
+    for (const c of L.plates[id]) if (c === S.p || S.bp.includes(c)) { r[id] = true; r.count[id]++; }
   }
   return r;
+}
+
+// Is the door on cell c open, with the plates held as in pr (from pressedPlates)?
+export function doorOpen(L, pr, c) {
+  const id = L.aux[c], m = L.dmode[c];
+  return m === 0 ? pr[id] : m === 1 ? !pr[id] : pr.count[id] === L.plates[id].length;
 }
 
 function canEnter(L, S, pr, c, di, isBox) {
   switch (L.kind[c]) {
     case K.WALL: return false;
     case K.HOLE: return isBox || S.fl.includes(c);
-    case K.DOOR: return pr[L.aux[c]];
+    case K.DOOR: return doorOpen(L, pr, c);
     case K.ARROW: return L.aux[c] === di;
     case K.FENCE: return !isBox;
     default: return true;
@@ -151,7 +165,7 @@ export function step(L, S, di) {
   let lit = litCells(L, S.bp);
 
   let bp = S.bp, bc = S.bc, fl = S.fl;
-  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, teleport: false, fence: false, sticky: false, laser: false };
+  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false };
 
   const bi = bp.indexOf(n);
   if (bi < 0 && lit?.[n]) return null;
@@ -178,7 +192,8 @@ export function step(L, S, di) {
       ev.fill = true;
     } else bp[bi] = cur;
     if ((dx !== 0 ? Math.abs(cur - n) : Math.abs(cur - n) / w) > 1) ev.slide = true;
-    if (kind[cur] === K.DOOR || kind[n] === K.DOOR) ev.door = true;
+    if (kind[cur] === K.DOOR) ev[DOOR_MECH[L.dmode[cur]]] = true;
+    if (kind[n] === K.DOOR) ev[DOOR_MECH[L.dmode[n]]] = true;
     if (kind[cur] === K.ARROW) ev.arrow = true;
     if (!consumed && L.sticky[cur]) ev.sticky = true;
     if (lit) { lit = litCells(L, bp); if (lit[n]) return null; } // the player must not end up in a beam
@@ -186,7 +201,7 @@ export function step(L, S, di) {
 
   let pos = n;
   if (kind[n] === K.ARROW) ev.arrow = true;
-  if (kind[n] === K.DOOR) ev.door = true;
+  if (kind[n] === K.DOOR) ev[DOOR_MECH[L.dmode[n]]] = true;
   if (kind[n] === K.FENCE) ev.fence = true;
   if (L.beamCell[n]) ev.laser = true;
   if (kind[n] === K.ICE) {
@@ -197,7 +212,7 @@ export function step(L, S, di) {
       if (!canEnter(L, S, pr, c, di, false) || bp.includes(c) || lit?.[c]) break;
       pos = c; ev.slide = true;
       if (L.beamCell[c]) ev.laser = true;
-      if (kind[c] === K.DOOR) ev.door = true;
+      if (kind[c] === K.DOOR) ev[DOOR_MECH[L.dmode[c]]] = true;
       if (kind[c] === K.FENCE) ev.fence = true;
       if (kind[c] !== K.ICE) break;
     }
