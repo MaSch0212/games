@@ -21,6 +21,9 @@
 // right away (the player can only go on by leaving it); a box falling into it sets its hole bit.
 // Latching switches are items too: the player stepping onto one (an item step) or a box ending a push on one latches
 // it; doors count latched switches with the plates held by boxes (pb).
+// Magnets are items; a pull (dragging the box behind the player one cell) is an edge like a push, while the player
+// carries a magnet (one record word counts the pulls made). The push graph behind the distance bounds gets the pull
+// moves as well, and the frozen-box rule is off in levels with magnets: a box against a wall can still be pulled away.
 // Box teleporters: a push that ends on a pad moves the box on to the twin (tryPush); in the push graph behind the
 // distance bounds a push onto a pad leads to the pad and to its twin.
 // Conveyor belts carry like ice that sets its own direction, deflectors like ice that turns (ride(), and the box loop in
@@ -31,7 +34,7 @@ import { K, TURN } from './engine.js';
 
 const INF = 0xffff;
 const OPP = [1, 0, 3, 2]; // direction indices follow engine.DIR_LIST: up, down, left, right
-const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE, KEY, LOCK, BELT, DEFLECT, BTELE, CRUMB, LATCH } = K; // plain numbers: hot loops should not look them up on K
+const { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE, KEY, LOCK, BELT, DEFLECT, BTELE, CRUMB, LATCH, MAGNET } = K; // plain numbers: hot loops should not look them up on K
 const cache = new WeakMap();
 
 // Static tables for one level.
@@ -48,7 +51,7 @@ export function compile(L) {
     if (x < w - 1) nb[i * 4 + 3] = i + 1;
   }
   const holes = [], items = [];
-  const has = { ice: false, arrow: false, door: false, tele: false, fence: false, item: false, belt: false, deflect: false };
+  const has = { ice: false, arrow: false, door: false, tele: false, fence: false, item: false, belt: false, deflect: false, pull: false };
   for (let i = 0; i < n; i++) {
     if (kind[i] === K.HOLE) holes.push(i);
     else if (kind[i] === K.CRUMB) { holes.push(i); has.item = true; items.push(i); } // a hole once crumbled (item bit), then filled or not (hole bit)
@@ -60,6 +63,7 @@ export function compile(L) {
     else if (kind[i] === K.BELT) has.belt = true;
     else if (kind[i] === K.DEFLECT) has.deflect = true;
     else if (kind[i] === K.KEY || kind[i] === K.LOCK || kind[i] === K.LATCH) { has.item = true; items.push(i); }
+    else if (kind[i] === K.MAGNET) { has.item = true; has.pull = true; items.push(i); }
   }
   // Single-box pushes that could ever be possible: all doors open, every hole filled or not, a sliding box may stop early.
   // A box never enters a fence (the player may stand on one to push), and a box on a sticky target never moves again.
@@ -83,6 +87,12 @@ export function compile(L) {
         else if (kind[c] === K.DEFLECT) d = TURN[aux[c]][d];
         else if (kind[c] !== K.ICE) break;
       }
+    }
+    if (has.pull) for (let di = 0; di < 4; di++) { // pulled one cell to y, the player stepping on from y to z
+      const y = nb[x * 4 + di], z = y < 0 ? -1 : nb[y * 4 + di];
+      if (z < 0 || kind[y] === K.WALL || kind[y] === K.FENCE || kind[z] === K.WALL) continue;
+      if ((kind[y] === K.ARROW && aux[y] !== di) || (kind[z] === K.ARROW && aux[z] !== di) || (kind[y] === K.BELT && aux[y] === OPP[di])) continue;
+      rev[y].push(x);
     }
   }
   const distTo = (cell) => {
@@ -182,7 +192,8 @@ export class Search {
     this.IW = Math.ceil(C.items.length / 16); // taken keys and opened locks, one bit each
     this.I0 = 1 + this.HW;
     this.CW = this.paint ? Math.ceil(this.nB / 8) : 0;
-    this.K0 = this.I0 + this.IW;      // first word that describes the boxes (colours, then cells)
+    this.P0 = this.I0 + this.IW;      // pulls made (only in levels with magnets)
+    this.K0 = this.P0 + (C.has.pull ? 1 : 0); // first word that describes the boxes (colours, then cells)
     this.B0 = this.K0 + this.CW;
     this.R = this.B0 + this.nB;
     this.startP = start.p;
@@ -194,6 +205,8 @@ export class Search {
     this.items = C.has.item;
     this.gone = new Uint8Array(n);     // 1 = key taken / lock opened / floor crumbled / switch latched
     this.keys = 0;                     // keys carried
+    this.pulls = 0;                    // pulls left (magnets taken - pulls made)
+    this.npl = 0; this.pullQ = new Int32Array(n * 4); this.pullD = new Int8Array(n * 4); this.pullC = new Int32Array(n * 4); // pulls found by walk()
     this.cur = new Uint16Array(this.R).fill(INF);
     this.tmp = new Uint16Array(this.R);
     // player flood
@@ -222,6 +235,7 @@ export class Search {
     order.forEach((i, s) => { rec[this.B0 + s] = start.bp[i]; });
     if (this.paint) order.forEach((i, s) => { rec[this.K0 + (s >> 3)] |= start.bc[i] << ((s & 7) * 2); });
     for (const c of start.it ?? []) { const j = C.itemIndex[c]; if (j >= 0) rec[this.I0 + (j >> 4)] |= 1 << (j & 15); }
+    if (C.has.pull) rec[this.P0] = start.pu ?? 0;
     if (L.kind[start.p] === CRUMB) { const j = C.itemIndex[start.p]; rec[this.I0 + (j >> 4)] |= 1 << (j & 15); } // crumbles as soon as the player moves
     this.setWorking(rec, 0);
     this.tmpH = this.heuristic();
@@ -242,13 +256,13 @@ export class Search {
     for (let j = 0; j < holes.length; j++) fill[holes[j]] = (cur[1 + (j >> 4)] >> (j & 15)) & 1;
     if (this.items) {
       const items = C.items, kind = this.L.kind, gone = this.gone, I0 = this.I0;
-      let keys = 0;
+      let keys = 0, pulls = C.has.pull ? -cur[this.P0] : 0;
       for (let j = 0; j < items.length; j++) {
         const c = items[j], g = (cur[I0 + (j >> 4)] >> (j & 15)) & 1;
         gone[c] = g;
-        if (g) keys += kind[c] === KEY ? 1 : kind[c] === LOCK ? -1 : 0;
+        if (g) { keys += kind[c] === KEY ? 1 : kind[c] === LOCK ? -1 : 0; if (kind[c] === MAGNET) pulls++; }
       }
-      this.keys = keys;
+      this.keys = keys; this.pulls = pulls;
     }
     if (C.has.door) {
       const plates = this.L.plates, kind = this.L.kind;
@@ -279,7 +293,7 @@ export class Search {
   }
   enterItem(c, isBox) {
     const k = this.L.kind[c];
-    if (k === KEY) return !isBox || this.gone[c] === 1;
+    if (k === KEY || k === MAGNET) return !isBox || this.gone[c] === 1;
     if (k === LOCK) return this.gone[c] === 1 || (!isBox && this.keys > 0);
     return true;
   }
@@ -349,13 +363,24 @@ export class Search {
         else if (r >= 0 && seen[r] !== stamp) { seen[r] = stamp; dist[r] = d + 1; prev[r] = q; prevDir[r] = di; queue[qt++] = r; }
       }
     }
+    this.npl = 0;
+    if (this.pulls > 0) { // pulls: from any cell reached, away from a box right behind
+      const nb = this.C.nb;
+      for (let k = 0; k < qt; k++) {
+        const q = queue[k];
+        for (let di = 0; di < 4; di++) {
+          const b = nb[q * 4 + OPP[di]], n = nb[q * 4 + di];
+          if (b >= 0 && n >= 0 && occ[b] !== 0 && occ[n] === 0) { const j = this.npl++; this.pullQ[j] = q; this.pullD[j] = di; this.pullC[j] = dist[q]; }
+        }
+      }
+    }
     return np;
   }
   // walk(): a move from q onto r that picks up a key, opens a lock or steps onto crumbling floor is an item step, not a
   // walk. Returns whether it is one. (Crumbling floor gets its bit right away: the player can only go on by leaving it.)
   itemStep(q, di, r, d) {
     const k = this.L.kind[r];
-    if ((k !== KEY && k !== LOCK && k !== CRUMB && k !== LATCH) || this.gone[r] === 1) return false;
+    if ((k !== KEY && k !== LOCK && k !== CRUMB && k !== LATCH && k !== MAGNET) || this.gone[r] === 1) return false;
     const ni = this.ni++;
     this.itemQ[ni] = q; this.itemD[ni] = di; this.itemR[ni] = r; this.itemC[ni] = d;
     return true;
@@ -466,7 +491,33 @@ export class Search {
     let pos = n;
     if (this.slides[n] === 1) pos = this.ride(n, di, q);
     if (kind[pos] === TELE) { const t = twin[pos]; if (t >= 0 && !occ[t] && !(laser && this.lit(t))) pos = t; }
-    const item = this.items && (kind[pos] === KEY || kind[pos] === LOCK || kind[pos] === CRUMB || kind[pos] === LATCH) && this.gone[pos] === 0 ? this.C.itemIndex[pos] : -1;
+    return this.child(n, slot, col, cur, consumed, newCol, pos, false);
+  }
+
+  // Pulls the box behind the player on q one cell, onto q, the player moving in direction di (working position = the
+  // parent node). Returns the child node like tryPush, or -1.
+  tryPull(q, di) {
+    const kind = this.L.kind, { occ, fill } = this, b = this.C.nb[q * 4 + OPP[di]];
+    if (this.C.sticky !== null && this.C.sticky[b] === 1) return -1; // stuck on a sticky target
+    if (!this.enter(q, di, true, q)) return -1;
+    const consumed = (kind[q] === HOLE || (kind[q] === CRUMB && this.gone[q] === 1)) && !fill[q];
+    const slot = this.slotAt[b], col = this.scol[slot];
+    const newCol = !consumed && this.paint && this.C.paint[q] !== 0 ? this.C.paint[q] : col;
+    occ[b] = 0;
+    if (consumed) fill[q] = 1; else occ[q] = newCol + 1;
+    const pos = this.move(q, di); // the player steps on (beams and the box as after the pull)
+    let child = -1;
+    if (pos >= 0) child = this.child(b, slot, col, q, consumed, newCol, pos, true);
+    else { if (!consumed) occ[q] = 0; occ[b] = col + 1; }
+    if (consumed) fill[q] = 0;
+    return child;
+  }
+
+  // The child of a push or pull: the box of slot (colour col) moved from n to cur (or fell in there), now colour newCol,
+  // the player on pos. occ holds the child's boxes; restores the parent's occ.
+  child(n, slot, col, cur, consumed, newCol, pos, pull) {
+    const kind = this.L.kind, { occ, fill, tmp, B0 } = this;
+    const item = this.items && (kind[pos] === KEY || kind[pos] === LOCK || kind[pos] === CRUMB || kind[pos] === LATCH || kind[pos] === MAGNET) && this.gone[pos] === 0 ? this.C.itemIndex[pos] : -1;
     const latch = !consumed && kind[cur] === LATCH && this.gone[cur] === 0 ? this.C.itemIndex[cur] : -1; // the box latches the switch
     // child record
     tmp.set(this.cur);
@@ -500,6 +551,7 @@ export class Search {
       if (consumed) { const j = this.C.holeIndex[cur]; tmp[1 + (j >> 4)] |= 1 << (j & 15); fill[cur] = 1; }
       if (item >= 0) tmp[this.I0 + (item >> 4)] |= 1 << (item & 15); // the player slid onto a key or into a lock
       if (latch >= 0) tmp[this.I0 + (latch >> 4)] |= 1 << (latch & 15);
+      if (pull) tmp[this.P0]++;
       tmp[0] = pos;
       child = this.intern(tmp);
       if (consumed) fill[cur] = 0;
@@ -563,6 +615,7 @@ export class Search {
   frozen(x) {
     const nb = this.C.nb, fmark = this.fmark;
     if (this.C.sticky !== null && this.C.sticky[x] === 1) return true;
+    if (this.C.has.pull) return false; // a box against a wall can still be pulled away
     fmark[x] = 1;
     const l = nb[x * 4 + 2], r = nb[x * 4 + 3], u = nb[x * 4], d = nb[x * 4 + 1];
     const res = (this.blocks(l) || this.blocks(r) || (this.fence && this.fences(l, r))) &&
@@ -719,7 +772,16 @@ export class Search {
         if (j < 0) continue;
         const gj = gi + (byMoves ? this.pushC[k] + 1 : 1);
         if (!this.isNew && (greedy || gj >= this.g[j])) continue;
-        this.g[j] = gj; this.parent[j] = i; this.pinfo[j] = this.pushQ[k] * 4 + this.pushD[k];
+        this.g[j] = gj; this.parent[j] = i; this.pinfo[j] = this.pushQ[k] * 8 + this.pushD[k];
+        if (greedy && this.won[j] && !exits) return this.finish(j, expanded);
+        put(j, greedy ? this.hv[j] : gj + this.hv[j]);
+      }
+      for (let k = 0, npl = this.npl; k < npl; k++) { // pulls (the list is gone after the next walk: copy what is needed)
+        const q = this.pullQ[k], di = this.pullD[k], j = this.tryPull(q, di);
+        if (j < 0) continue;
+        const gj = gi + (byMoves ? this.pullC[k] + 1 : 1);
+        if (!this.isNew && (greedy || gj >= this.g[j])) continue;
+        this.g[j] = gj; this.parent[j] = i; this.pinfo[j] = q * 8 + 4 + di;
         if (greedy && this.won[j] && !exits) return this.finish(j, expanded);
         put(j, greedy ? this.hv[j] : gj + this.hv[j]);
       }
@@ -743,14 +805,16 @@ export class Search {
     const path = [];
     let p = this.startP, pushes = 0;
     for (let c = 1; c < chain.length; c++) {
-      const raw = this.pinfo[chain[c]], isItem = raw < 0, info = isItem ? -1 - raw : raw, q = info >> 2, di = info & 3;
+      const raw = this.pinfo[chain[c]], isItem = raw < 0, info = isItem ? -1 - raw : raw, q = isItem ? info >> 2 : info >> 3, di = info & 3;
+      const isPull = !isItem && (info & 4) !== 0;
       this.load(chain[c - 1]);
       this.walk(p);
       const steps = [];
       for (let x = q; x !== p; x = this.prev[x]) steps.push(this.prevDir[x]);
       for (let s = steps.length - 1; s >= 0; s--) path.push(steps[s]);
-      path.push(di);
+      path.push(isPull ? di + 4 : di);
       if (isItem) p = this.move(q, di);
+      else if (isPull) { this.tryPull(q, di); p = this.exactPos; pushes++; }
       else { this.tryPush(q, di, this.C.nb[q * 4 + di]); p = this.exactPos; pushes++; }
     }
     if (toExit) {
@@ -801,6 +865,20 @@ export class Search {
             }
             edgeTo[ne] = j; edgeFrom[ne] = from; edgeDest[ne] = this.boxTo; ne++;
           }
+          for (let k = 0, npl = this.npl; k < npl; k++) { // pulls, like pushes
+            const q = this.pullQ[k], di = this.pullD[k], from = this.C.nb[q * 4 + OPP[di]];
+            const j = this.tryPull(q, di);
+            if (j < 0) continue;
+            if (this.isNew) this.g[j] = gi + 1;
+            if (ne === ecap) {
+              ecap *= 2;
+              const a = new Int32Array(ecap), b = new Uint16Array(ecap), c = new Uint16Array(ecap);
+              a.set(edgeTo); b.set(edgeFrom); c.set(edgeDest);
+              edgeTo = a; edgeFrom = b; edgeDest = c;
+              if (edgeItem !== null) { const d = new Uint8Array(ecap); d.set(edgeItem); edgeItem = d; }
+            }
+            edgeTo[ne] = j; edgeFrom[ne] = from; edgeDest[ne] = this.boxTo; ne++;
+          }
           if (edgeItem !== null) for (let k = 0, ni = this.ni; k < ni; k++) { // item steps
             const j = this.tryItem(k);
             if (this.isNew) this.g[j] = gi + 1;
@@ -838,6 +916,7 @@ export class Search {
       p: this.pool[o], bp: b.map((x) => x.pos), bc: b.map((x) => x.col),
       fl: holes.filter((_, j) => (this.pool[o + 1 + (j >> 4)] >> (j & 15)) & 1),
       it: this.C.items.filter((c, j) => ((this.pool[o + this.I0 + (j >> 4)] >> (j & 15)) & 1) && !(c === this.pool[o] && this.L.kind[c] === CRUMB)), // the floor under the player has not crumbled yet
+      ...(this.C.has.pull && this.pool[o + this.P0] ? { pu: this.pool[o + this.P0] } : {}),
     };
   }
 }

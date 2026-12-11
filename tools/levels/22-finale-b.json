@@ -189,6 +189,21 @@
   ]
  },
  {
+  "id": "a733909b-4e6c-46ce-984c-db00cd8d319e",
+  "idea": "The magnet in the bottom left is your only pull. Ice carries boxes past where you want them, so spend the pull in the middle of the room, where it lets a box get to the ice column the right way.",
+  "want": "Expert",
+  "rows": [
+   "########",
+   "###  @ #",
+   "#.$ #$ #",
+   "# # $  #",
+   "#  ~ #~#",
+   "# m#.#~#",
+   "## *.###",
+   "########"
+  ]
+ },
+ {
   "id": "0cd6892b-b076-47c1-b178-4af1b738d1d4",
   "idea": "The ice lanes carry the boxes past where you want them to stop, and a box on the sticky target beside the start never makes room again: fill it last.",
   "want": "Expert",
@@ -377,6 +392,20 @@
   ]
  },
  {
+  "id": "e43566fc-2e5b-45dc-9f1a-85ccde205b7d",
+  "idea": "Start with a pull: take the magnet next to you and drag the bottom box up. Then the crumbling cells on the right decide the order: one becomes a hole that a box has to fill before the last boxes can go up the right column.",
+  "want": "Master",
+  "rows": [
+   "########",
+   "###  .##",
+   "#   #*##",
+   "# $$ : #",
+   "##.# @##",
+   "##  $m:#",
+   "########"
+  ]
+ },
+ {
   "id": "821b2ad2-91de-4a13-b0f9-ecfeb22c20ae",
   "idea": "One plate opens the plain door at the top right and shuts the inverted one at the bottom: move a box on and off it at the right moments, and use the ice lanes to bring boxes across.",
   "want": "Master",
@@ -540,6 +569,19 @@
    "##  ~$f#",
    "## .@$ #",
    "########"
+  ]
+ },
+ {
+  "id": "1a25c358-ce60-4055-b94e-a9bcae23f4b1",
+  "idea": "The first push puts the box beside you into the corner. The magnet in the top row brings it back out at the end, after the switches on the right have latched the door and the other boxes have gone round.",
+  "want": "Master",
+  "rows": [
+   "#########",
+   "#.. $ m##",
+   "#   $$ f#",
+   "#  #   f#",
+   "# *+X####",
+   "#########"
   ]
  }
 ]

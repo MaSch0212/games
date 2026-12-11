@@ -51,6 +51,7 @@ function randomLevel() {
   if (rnd() < 0.3) { for (let i = ri(1, 2); i > 0; i--) put('k'); for (let i = ri(1, 2); i > 0; i--) put('H'); } // keys and locks
   if (rnd() < 0.3) for (let i = ri(1, 2); i > 0; i--) put('%'); // exits
   if (rnd() < 0.3) for (let i = ri(1, 4); i > 0; i--) put('nswe'[ri(0, 3)]); // conveyor belts
+  if (rnd() < 0.3) for (let i = ri(1, 2); i > 0; i--) put('m'); // magnets
   if (rnd() < 0.3) for (let i = ri(1, 3); i > 0; i--) put('/\\'[ri(0, 1)]); // deflectors
   if (rnd() < 0.3) for (let i = ri(1, 4); i > 0; i--) put('=');
   if (rnd() < 0.3) for (let i = ri(1, 2); i > 0; i--) emitter();

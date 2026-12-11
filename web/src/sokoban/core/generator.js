@@ -271,6 +271,13 @@ export function layout(rng, cfg) {
         if (!px) return null;
         g[py][px] = 'f';
       }
+    } else if (m === 'pull') {
+      // one magnet, now and then two; the boxes below may then start where no push could move them
+      for (let i = 0, count = rng() < 0.25 ? 2 : 1; i < count; i++) {
+        const [x, y] = free()[0] ?? [0, 0];
+        if (!x) return null;
+        g[y][x] = 'm';
+      }
     } else if (m === 'btele') {
       // a box teleporter pair: one pad where boxes pass, the other far away, often in a corner or dead end that no push
       // could reach (the goals are chosen later, so targets can end up behind the far pad)
@@ -287,7 +294,9 @@ export function layout(rng, cfg) {
     }
   }
   // boxes: not where they could never be pushed (wall on one side horizontally and on one side vertically)
-  const spots = free().filter(([x, y]) => !((at(x - 1, y) === '#' || at(x + 1, y) === '#') && (at(x, y - 1) === '#' || at(x, y + 1) === '#')));
+  const stuck = ([x, y]) => (at(x - 1, y) === '#' || at(x + 1, y) === '#') && (at(x, y - 1) === '#' || at(x, y + 1) === '#');
+  const spots = free().filter((c) => !stuck(c));
+  if (cfg.mech.includes('pull') && rng() < 0.6) { const c = free().find(stuck); if (c) spots.unshift(c); } // a box only a pull can free
   if (spots.length < boxes) return null;
   for (let i = 0; i < boxes; i++) {
     const [x, y] = spots[i];
@@ -325,7 +334,7 @@ export function stickify(rng, rows, only = () => true) {
 // Push distances for a single box from cell `from` to every cell (other boxes ignored, same relaxation as fast.js).
 function boxDistances(L, from) {
   const C = compile(L), { nb, n } = C, { kind, aux } = L;
-  const d = new Uint16Array(n).fill(0xffff);
+  const d = new Uint16Array(n).fill(0xffff), pull = L.mech.includes('pull');
   const queue = [from];
   d[from] = 0;
   for (let qi = 0; qi < queue.length; qi++) {
@@ -343,6 +352,11 @@ function boxDistances(L, from) {
         else if (kind[c] === 11) dir = aux[c]; // a belt carries the box on
         else if (kind[c] !== 3) break;
       }
+    }
+    if (pull && !L.sticky[x]) for (let di = 0; di < 4; di++) { // a pull: one cell to y, the player stepping on to z
+      const y = nb[x * 4 + di], z = y < 0 ? -1 : nb[y * 4 + di];
+      if (z < 0 || kind[y] === 1 || kind[y] === 8 || kind[z] === 1 || (kind[y] === 4 && aux[y] !== di) || (kind[z] === 4 && aux[z] !== di) || (kind[y] === 11 && aux[y] === (di ^ 1))) continue;
+      if (d[y] === 0xffff) { d[y] = d[x] + 1; queue.push(y); }
     }
   }
   return d;

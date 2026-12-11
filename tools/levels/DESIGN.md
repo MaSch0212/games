@@ -1,6 +1,6 @@
 # Hand-built campaign levels
 
-The first 304 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
+The first 322 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
 puts them into `server/internal/catalog/data/levels.json` in file order, followed by generated levels.
 
 ## Files
@@ -26,10 +26,11 @@ puts them into `server/internal/catalog/data/levels.json` in file order, followe
 | `17-box-teleporters.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | box teleporters (+ earlier ones) |
 | `18-crumbling.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | crumbling floor |
 | `19-latching.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | latching switches (+ doors) |
-| `20-finale-a.json` | 39 | 1 Medium, 25 Hard, 13 Expert | everything, at least two mechanics per level |
-| `21-finale-b.json` | 37 | 15 Expert, 22 Master | everything, at least two mechanics per level |
+| `20-magnets.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | magnets |
+| `21-finale-a.json` | 42 | 1 Medium, 27 Hard, 14 Expert | everything, at least two mechanics per level |
+| `22-finale-b.json` | 40 | 16 Expert, 24 Master | everything, at least two mechanics per level |
 
-The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys, an exit, conveyor belts, deflectors, box teleporters, crumbling floor or latching switches with another tile.
+The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys, an exit, conveyor belts, deflectors, box teleporters, crumbling floor, latching switches or magnets with another tile.
 
 ## File format
 
@@ -106,6 +107,11 @@ A JSON array. One entry per level, in play order:
   (sliding over it does nothing), it latches and stays held for good. Doors of its letter count it like a held plate
   (an every-plate door needs every plate and switch of its letter), so a latched switch shuts an inverted door for
   good. `check` turns it into an ordinary plate to see whether the latching matters.
+- Magnets `m`: the player ending a move on one picks it up (boxes cannot enter a magnet still lying there). Each magnet
+  carried allows one pull: stepping away from a box right behind the player drags it one cell, onto the cell the player
+  left. The box moves only that cell (no sliding, riding or jumping), but falls into a hole, takes paint and latches a
+  switch there. A box on a sticky target cannot be pulled. In a solution a pull is the direction index + 4. `check`
+  removes the magnets to see whether they matter.
 
 ## Checking
 

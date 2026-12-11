@@ -10,7 +10,10 @@ const dirOf = (dx: number, dy: number): Dir => (Math.abs(dx) > Math.abs(dy) ? (d
 export type InputHandlers = {
   /** What is in front: the board, or a dialog. */
   front(): 'board' | 'tutorial' | 'generating' | 'win';
-  move(dir: Dir): void;
+  /** pull: Shift held, or pull mode on (the handler decides). */
+  move(dir: Dir, pull?: boolean): void;
+  /** Turns pull mode on or off (P). */
+  togglePull(): void;
   undo(): void;
   restart(): void;
   tip(): void;
@@ -36,7 +39,8 @@ export function bindInput(board: HTMLElement, dpad: HTMLElement, h: InputHandler
       return;
     }
     const dir = KEYS[e.key];
-    if (dir) { e.preventDefault(); h.move(dir); }
+    if (dir) { e.preventDefault(); h.move(dir, e.shiftKey); }
+    else if (e.key === 'p' || e.key === 'P') h.togglePull();
     else if (e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') { e.preventDefault(); h.undo(); }
     else if (e.key === 'r' || e.key === 'R') h.restart();
     else if (e.key === 't' || e.key === 'T') h.tip();

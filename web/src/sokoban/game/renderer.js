@@ -1,6 +1,6 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
-import { K, pressedPlates, doorOpen, keysHeld, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawCrumble, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
+import { K, pressedPlates, doorOpen, keysHeld, pullsHeld, DIRS, DIR_LIST } from '../core/engine.js';
+import { use, drawWall, drawIce, drawArrow, drawHole, drawFilled, drawCrumble, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -140,6 +140,7 @@ function draw() {
       else if (kind === K.BELT) drawBelt(px, py, t, L.aux[k]);
       else if (kind === K.DEFLECT) drawDeflect(px, py, t, L.aux[k]);
       else if (kind === K.KEY) { if (!S.it.includes(k)) drawKey(px, py, t); }
+      else if (kind === K.MAGNET) { if (!S.it.includes(k)) drawMagnet(px, py, t); }
       else if (kind === K.LOCK) drawLock(px, py, t, S.it.includes(k));
       if (L.paint[k]) drawPaint(px, py, t, L.paint[k]);
       if (L.exit[k]) drawExit(px, py, t, home);
@@ -198,7 +199,7 @@ function draw() {
   }
   if (tip && !won && !anim) {
     const c = (k) => [cellX(k) + t / 2, cellY(k) + t / 2];
-    const [dx, dy] = DIRS[DIR_LIST[tip.dir]];
+    const [dx, dy] = DIRS[DIR_LIST[tip.dir & 3]];
     const from = c(tip.from);
     const next = [from[0] + dx * t, from[1] + dy * t];
     const end = tip.kind === 'push' ? c(tip.box.to) : tip.kind === 'walk' ? c(tip.to) : next;
@@ -206,7 +207,7 @@ function draw() {
     drawTip(tip.route.map(c), from, end, tip.kind === 'teleport' ? c(tip.to) : null, t, pulse);
   }
   drawPlayer(px, py, t, pScale);
-  if (S.it.length) drawKeysHeld(px, py, t, keysHeld(L, S));
+  if (S.it.length) { drawKeysHeld(px, py, t, keysHeld(L, S)); drawPullsHeld(px, py, t, pullsHeld(L, S)); }
   if (stuck && !won) { // red wash and frame: this position can no longer be solved
     ctx.fillStyle = 'rgba(255, 70, 70, 0.10)';
     ctx.fillRect(0, 0, L.w * t, L.h * t);

@@ -1,0 +1,169 @@
+[
+ {
+  "id": "aa97f1a5-c241-44d3-99a2-b08cbff7cb73",
+  "idea": "The box sits in a corner where no push can move it. Pick up the magnet, stand above the box, turn on Pull and step up: the box follows you onto the target.",
+  "want": "Easy",
+  "rows": [
+   "######",
+   "### m#",
+   "#   @#",
+   "## # #",
+   "##  .#",
+   "##  $#",
+   "######"
+  ]
+ },
+ {
+  "id": "394055d8-3039-4c1d-bf6f-ee80eec023a5",
+  "idea": "The box is stuck in the top corner. Pick up the magnet, pull the box down out of the corner, then push it the rest of the way.",
+  "want": "Easy",
+  "rows": [
+   "#######",
+   "###m@$#",
+   "##    #",
+   "##  #.#",
+   "##    #",
+   "#     #",
+   "#######"
+  ]
+ },
+ {
+  "id": "f4155d84-c879-4c4d-b696-71f11b710f9f",
+  "idea": "The right box is against the wall: with both magnets, pull it left two cells, until you can push it up onto the target. The other box only needs one push down.",
+  "want": "Easy",
+  "rows": [
+   "########",
+   "####.m #",
+   "#@ m  $#",
+   "#  $   #",
+   "###. ###",
+   "########"
+  ]
+ },
+ {
+  "id": "2c4b3ce2-c6fc-42b3-bb83-5191e88fa26b",
+  "idea": "Push the lower box onto the near target first, then use the magnet to drag the corner box out to the right, and push it along the top row.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "#$  . #",
+   "#   . #",
+   "###$@##",
+   "### m##",
+   "#######"
+  ]
+ },
+ {
+  "id": "dd816dad-677f-48f8-adaa-4662bb5f4956",
+  "idea": "Both boxes hug the left wall. Pull the lower one right with the first magnet, pick up the second and pull the upper one down, then push them home.",
+  "want": "Medium",
+  "rows": [
+   "#####",
+   "#$m #",
+   "#$ .#",
+   "#.#@#",
+   "#m  #",
+   "#####"
+  ]
+ },
+ {
+  "id": "94624ae7-83b1-4cbd-a80d-708d2d10b7f2",
+  "idea": "Take the left box down the corridor to the bottom target first. The box in the corner on the right only needs the magnet: stand below it and pull it down onto its target.",
+  "want": "Medium",
+  "rows": [
+   "#######",
+   "#   ###",
+   "# $ m$#",
+   "# @  .#",
+   "####  #",
+   "####  #",
+   "####. #",
+   "#######"
+  ]
+ },
+ {
+  "id": "c0a0b713-c5f2-417d-8cb9-20dfed8a4391",
+  "idea": "The right box can be pushed up, but never left, away from the wall: push it up one cell, pull it left with the magnet, and push it on to the middle target.",
+  "want": "Medium",
+  "rows": [
+   "######",
+   "#  @ #",
+   "#. # #",
+   "#$.  #",
+   "# m#$#",
+   "#    #",
+   "######"
+  ]
+ },
+ {
+  "id": "f950afa4-5b0b-472c-9f7c-b32bce1a645d",
+  "idea": "Line up the boxes before you use the magnets: the last two moves are pulls, one dragging a box down onto its target, the other dragging the box in the bottom left corner to the right.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "#  m ###",
+   "#$$# @ #",
+   "#      #",
+   "# #.*  #",
+   "# . m###",
+   "########"
+  ]
+ },
+ {
+  "id": "51811422-8b04-4cde-a641-74df965704bc",
+  "idea": "The box below the top right target sits against the wall, and its target is below it. Fetch the magnet from the bottom corner, bring the other boxes round, and pull it down once the way is clear.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "#.   $.#",
+   "# #  #$#",
+   "#  @  .#",
+   "###    #",
+   "###  # #",
+   "#### $m#",
+   "####   #",
+   "########"
+  ]
+ },
+ {
+  "id": "47ee4a18-27e6-4ece-9e69-b875e56b184f",
+  "idea": "The top box can only be pushed left, into a corner. Pick up the magnet first, push the box to the end of the row and pull it down out of the corner: from there it goes down and along the bottom row.",
+  "want": "Hard",
+  "rows": [
+   "#########",
+   "###  $m##",
+   "### # .##",
+   "###    ##",
+   "#    #$*#",
+   "##   . @#",
+   "#########"
+  ]
+ },
+ {
+  "id": "2adbe8df-d35e-47c7-9a62-94e105bbbdce",
+  "idea": "Two magnets for three boxes in a tight room: each pull drags a box down one cell so that you can get round it, and the pushes in between decide whether the room stays open.",
+  "want": "Hard",
+  "rows": [
+   "######",
+   "#@ ###",
+   "#.$  #",
+   "# #$ #",
+   "#  $m#",
+   "##.m.#",
+   "######"
+  ]
+ },
+ {
+  "id": "d9e70aed-79d9-4d98-bfd3-f0497a5a7a52",
+  "idea": "The box already on its target at the bottom is in the way: pull it off, two cells to the left, with both magnets, use the space it leaves, and push it back at the end.",
+  "want": "Expert",
+  "rows": [
+   "########",
+   "#. m####",
+   "#  $. .#",
+   "#$ # #$#",
+   "#  @m* #",
+   "########"
+  ]
+ }
+]

@@ -10,7 +10,7 @@ function setup(front: 'board' | 'win' = 'board') {
   document.body.innerHTML = '<div id="stage"><canvas></canvas></div><div class="controls"><button>Undo</button></div><div class="dpad"></div>';
   const moves: Dir[] = [];
   unbind = bindInput(document.querySelector('canvas')!, document.querySelector('.dpad')!, {
-    front: () => front, move: (d) => moves.push(d), undo() {}, restart() {}, tip() {}, closeTutorial() {},
+    front: () => front, move: (d) => moves.push(d), togglePull() {}, undo() {}, restart() {}, tip() {}, closeTutorial() {},
     player: () => ({ x: 100, y: 100, tile: 40 }),
   });
   return moves;

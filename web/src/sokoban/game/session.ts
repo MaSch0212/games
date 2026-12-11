@@ -28,10 +28,10 @@ export function createSession(def: LevelDef) {
     won,
     usedUndo,
     canUndo: () => depth() > 0 && !won(),
-    /** The step's event, or null when the move is not possible. */
-    move(dir: Dir): any {
+    /** The step's event, or null when the move is not possible. pull: drag the box behind the player (uses a magnet). */
+    move(dir: Dir, pull = false): any {
       if (won()) return null;
-      const r = step(L, state(), DIR_LIST.indexOf(dir));
+      const r = step(L, state(), DIR_LIST.indexOf(dir) + (pull ? 4 : 0));
       if (!r) return null;
       history.push(state());
       setDepth(history.length);

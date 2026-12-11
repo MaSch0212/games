@@ -285,6 +285,39 @@ export function drawKeysHeld(px, py, t, n) {
   ctx.restore();
 }
 
+// A horseshoe magnet centred on (cx, cy), s wide: red, with silver poles pointing down.
+function magnetShape(cx, cy, s) {
+  const r = s * 0.22, lw = s * 0.13;
+  ctx.save();
+  ctx.lineWidth = lw; ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#e8505b';
+  ctx.beginPath(); ctx.moveTo(cx - r, cy + s * 0.14); ctx.lineTo(cx - r, cy); ctx.arc(cx, cy, r, Math.PI, 0); ctx.lineTo(cx + r, cy + s * 0.14); ctx.stroke();
+  ctx.strokeStyle = '#d7dde8';
+  ctx.beginPath(); ctx.moveTo(cx - r, cy + s * 0.14); ctx.lineTo(cx - r, cy + s * 0.24); ctx.moveTo(cx + r, cy + s * 0.14); ctx.lineTo(cx + r, cy + s * 0.24); ctx.stroke();
+  ctx.restore();
+}
+export function drawMagnet(px, py, t) {
+  ctx.save();
+  ctx.shadowColor = '#e8505b'; ctx.shadowBlur = t * 0.25;
+  magnetShape(px + t / 2, py + t * 0.47, t);
+  ctx.restore();
+}
+// The pulls the player has left: a small magnet next to the player (centre px, py) and their number when more than one.
+export function drawPullsHeld(px, py, t, n) {
+  if (n <= 0) return;
+  const cx = px - t * 0.32, cy = py - t * 0.3;
+  ctx.save();
+  ctx.fillStyle = 'rgba(20, 24, 36, 0.85)';
+  ctx.beginPath(); ctx.arc(cx, cy, t * 0.2, 0, Math.PI * 2); ctx.fill();
+  magnetShape(cx, cy - t * 0.02, t * 0.5);
+  if (n > 1) {
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(t * 0.22)}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(n), cx - t * 0.18, cy + t * 0.16);
+  }
+  ctx.restore();
+}
+
 // An exit: a doorway with an arrow; it lights up (open) once every box is home.
 export function drawExit(px, py, t, open) {
   const m = t * 0.14, col = open ? '#5ed39a' : '#7f8aa8';
@@ -550,6 +583,17 @@ export const FEATURES = {
       floorGrid(5, 2, t);
       drawLatch(0, 0, t, 0, false); drawDoor(t * 3, 0, t, 0, false); drawPlayer(t * 1.5, t / 2, t);
       drawLatch(0, t, t, 0, true); drawDoor(t * 3, t, t, 0, true); drawPlayer(t * 3.5, t * 1.5, t);
+    },
+  },
+  pull: {
+    title: 'f.pull.title',
+    text: 'f.pull.text',
+    cols: 5, rows: 2,
+    draw: (t) => {
+      floorGrid(5, 2, t);
+      drawMagnet(t, 0, t); drawPlayer(t * 0.5, t / 2, t); drawBox(t * 4, 0, t, 0, false);
+      drawBox(t * 2, t, t, 0, false); drawPlayer(t * 3.5, t * 1.5, t); drawPullsHeld(t * 3.5, t * 1.5, t, 1);
+      drawTip([], [t * 3.85, t * 1.5], [t * 4.7, t * 1.5], null, t, 1);
     },
   },
   key: {

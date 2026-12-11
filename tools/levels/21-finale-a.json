@@ -205,6 +205,19 @@
     ]
   },
   {
+    "id": "bf22a107-bf09-4803-81f7-d7f7cd91a103",
+    "idea": "Fill the hole on the right with the box above it, push another box over the filled hole, then pull that box up with the magnet: from the bottom row only a pull gets it moving up to the target at the top.",
+    "want": "Hard",
+    "rows": [
+      "##########",
+      "###  O.* #",
+      "#.$  #   #",
+      "#$ #m $# #",
+      "#m  $ O @#",
+      "##########"
+    ]
+  },
+  {
     "id": "f59eb9da-9893-402f-b269-beba0f77391a",
     "idea": "The beam down the left wall only stops at a box, and a second beam runs across a lower target: shield yourself with the boxes, and take the one-way arrow only when you no longer need the way back.",
     "want": "Hard",
@@ -399,6 +412,20 @@
     ]
   },
   {
+    "id": "01f1f140-41ad-4464-bf0e-3ec22a06be77",
+    "idea": "Pull the box out of the bottom right corner with the magnet and push it up to the target on the right. The sticky target in the top row keeps the box from the left, so it goes there last.",
+    "want": "Hard",
+    "rows": [
+      "########",
+      "# $_.###",
+      "# #  @.#",
+      "#   $  #",
+      "##  # m#",
+      "##    $#",
+      "########"
+    ]
+  },
+  {
     "id": "04b6e22a-e163-484e-9afe-c03e8e642e9e",
     "idea": "Every box starts in the wrong lane and only the teleporter island lets you stand on the ice: use the boxes as bumpers for each other and keep the island free when you need to land on it.",
     "want": "Expert",
@@ -572,6 +599,21 @@
       "## # $.X#",
       "##   ####",
       "#########"
+    ]
+  },
+  {
+    "id": "a303cc9f-1ec8-4331-8632-429bfb2c49a1",
+    "idea": "Two magnets and two locks: one pull frees the box by the left wall, the other the box next to the key in the top right, and each key opens a lock only once, so choose which way round you go.",
+    "want": "Expert",
+    "rows": [
+      "########",
+      "# H  $ #",
+      "##$#km #",
+      "#      #",
+      "#$  # ##",
+      "#H.m. ##",
+      "# #+*###",
+      "########"
     ]
   }
 ]

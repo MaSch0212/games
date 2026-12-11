@@ -43,6 +43,11 @@ The engine lists latched switches with the taken keys and opened locks, and door
 letter. In the search core a switch is an item: the player stepping onto it is an item step, a box ending a push on it
 sets its bit, and the door counts take latched switches with the plates held by boxes.
 
+**Implemented (2026-12-11):** limited pulls, as magnets (`m`), with the chapter Magnets. The engine counts the pulls
+made (`pu` in the state); a pull is direction index + 4 in a solution. In the search core a magnet is an item, a pull is
+an edge like a push while a magnet is carried (one record word counts the pulls made), the push graph behind the
+distance bounds gets the pull moves too, and the frozen-box rule is off in levels with magnets.
+
 The ideas are grouped by what they cost the level pipeline. The game state is `{p, bp, bc, fl}` (player, box
 positions, box colours, filled holes; see `games/sokoban/engine.js`), and the solver, the classifier, the generator and
 the stuck detection all pay for every bit that is added to it (`games/sokoban/fast.js`).
@@ -83,7 +88,7 @@ These leave the state key unchanged, so the solver's state space barely grows.
   only hold while occupied.
 - **Keys and locks** (implemented, `k` and `H`, chapter Keys and locks): pick up a key, open a lock for good. Players already understand it, so it needs almost no
   teaching.
-- **Limited pulls**: a pickup that grants one pull. A single pull can undo a deadlock, so levels can be built around
+- **Limited pulls** (implemented as magnets, `m`, chapter Magnets): a pickup that grants one pull. A single pull can undo a deadlock, so levels can be built around
   where to spend it.
 - **Exit tile** (implemented, `%`, chapter Exits): after the last box, the player must still reach an exit. It adds no state, but it changes the win
   check and makes "don't wall yourself in" part of every level.

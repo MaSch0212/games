@@ -2,7 +2,7 @@
 import { A, useNavigate } from '@solidjs/router';
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
-import { starLimits } from '../core/engine.js';
+import { pullsHeld, starLimits } from '../core/engine.js';
 import { tipLimit } from '../core/hint.js';
 import { GeneratingDialog } from '../GeneratingDialog';
 import { t, tr } from '../i18n';
@@ -49,6 +49,11 @@ export function Game(props: { level: GameLevel }) {
   const [tutorial, setTutorial] = createSignal<{ features: string[]; review?: boolean } | null>(null);
   const [win, setWin] = createSignal<Win | null>(null);
   const [generating, setGenerating] = createSignal(false);
+  // Magnets: with pull mode on, the next move pulls the box behind the player (Shift + direction does the same once)
+  const hasPull = (session.L.mech as string[]).includes('pull');
+  const pulls = () => (hasPull ? pullsHeld(session.L, session.state()) : 0);
+  const [pullMode, setPullMode] = createSignal(false);
+  const togglePull = () => { if (pulls() > 0 && !session.won()) setPullMode((v) => !v); else setPullMode(false); };
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, dpad!: HTMLDivElement, movesEl!: HTMLElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let winTimer: ReturnType<typeof setTimeout> | undefined;
@@ -121,6 +126,7 @@ export function Game(props: { level: GameLevel }) {
     setTipsTaken(0);
     setTipUsed(false);
     session.restart();
+    setPullMode(false);
     detector.init(session.L, def.rows);
     renderer!.load(session.L, session.state());
     const fresh = ['basic', controlsTutorial(), ...session.L.mech].filter((f) => !save.seen(f));
@@ -140,11 +146,13 @@ export function Game(props: { level: GameLevel }) {
     }), reducedMotion ? 0 : 700);
   }
 
-  function move(dir: Dir) {
+  function move(dir: Dir, shift = false) {
     if (tutorial()) return;
     const parentStuck = detector.isStuck();
-    const ev = session.move(dir);
+    const pull = (pullMode() || shift) && pulls() > 0;
+    const ev = session.move(dir, pull);
     if (!ev) return;
+    if (pull || pulls() <= 0) setPullMode(false);
     disarmRestart();
     renderer!.show(session.state(), ev);
     followTip(ev);
@@ -157,7 +165,7 @@ export function Game(props: { level: GameLevel }) {
     followTip();
     detector.check(session.state(), false, false);
   };
-  const undo = () => { if (session.canUndo()) { session.undo(); afterUndo(); } };
+  const undo = () => { if (session.canUndo()) { session.undo(); setPullMode(false); afterUndo(); } };
   const undoToSafe = () => { session.undoWhile((s) => detector.verdictOf(s) === 'stuck'); afterUndo(); };
 
   function next() {
@@ -178,6 +186,7 @@ export function Game(props: { level: GameLevel }) {
     const unbind = bindInput(canvas, dpad, {
       front: () => (tutorial() ? 'tutorial' : generating() ? 'generating' : win() ? 'win' : 'board'),
       move,
+      togglePull,
       undo,
       restart: start,
       tip: () => void askTip(),
@@ -248,6 +257,12 @@ export function Game(props: { level: GameLevel }) {
           {/* both labels take up space, so the button keeps its width and its neighbours stay put */}
           <span class="stack"><span aria-hidden={restartArmed()}>{t('restart')}</span><span aria-hidden={!restartArmed()}>{t('restartConfirm')}</span></span>
         </button>
+        <Show when={hasPull}>
+          <button type="button" class="pull-btn" classList={{ armed: pullMode() }} disabled={pulls() <= 0 || session.won()} aria-pressed={pullMode()}
+            title={t('pullTitle')} onClick={togglePull}>
+            <Icon name="magnet" /><span class="lbl"> <span>{t('pull')}</span></span> <span class="tip-count" aria-hidden="true">{pulls()}</span>
+          </button>
+        </Show>
         <Show when={tipLimit(def.par, def.tier) > 0}>
         <button type="button" class="tip-btn" classList={{ busy: tipBusy() }} disabled={tipsLeft() <= 0 || session.won() || stuck() || tipBusy() || !!tip()}
           title={tipTitle()} aria-label={`${t('tip')}: ${tipTitle()}`}

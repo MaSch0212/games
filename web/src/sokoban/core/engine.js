@@ -22,6 +22,7 @@
 //   / \      deflector: turns whatever enters it by 90 degrees
 //   :        crumbling floor: becomes a hole once the player has walked off it
 //   f g h    latching switch (plates x y z): once pressed it stays pressed for good
+//   m        magnet: picking it up allows one pull
 //
 // Rules
 //   - A box only counts on a target of its own colour. Extra boxes may exist (they fill holes).
@@ -57,13 +58,18 @@
 //   - Latching switch: a plate (of letter x, y or z) that stays held for good once the player ends a move on it or a box
 //     ends a push on it (sliding over it does nothing). Doors count it with the plates of its letter. The state lists
 //     latched switches with the taken keys and opened locks (it).
+//   - Magnet: the player ending a move on one picks it up (boxes cannot enter a magnet that is still lying there).
+//     Each magnet carried allows one pull: a move away from a box right behind the player (direction index + 4 in
+//     step()), which drags that box one cell, onto the cell the player left. The box only moves that one cell (it does
+//     not slide, ride or jump; it falls into a hole, takes paint and latches a switch there like after a push). A box on
+//     a sticky target cannot be pulled. The state counts the pulls made (pu); magnets carried = taken magnets - pulls.
 //   - Crumbling floor: floor for the player and boxes until the player walks off it (a move or push that starts on
 //     it); from then on it is a hole (for the rest of that move too), which a box can fill like any hole. The state
 //     lists crumbled cells with the taken keys and opened locks (it), and a filled one with the filled holes (fl).
 
 export const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 export const DIR_LIST = ['up', 'down', 'left', 'right'];
-export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7, FENCE: 8, KEY: 9, LOCK: 10, BELT: 11, DEFLECT: 12, BTELE: 13, CRUMB: 14, LATCH: 15 };
+export const K = { FLOOR: 0, WALL: 1, HOLE: 2, ICE: 3, ARROW: 4, DOOR: 5, PLATE: 6, TELE: 7, FENCE: 8, KEY: 9, LOCK: 10, BELT: 11, DEFLECT: 12, BTELE: 13, CRUMB: 14, LATCH: 15, MAGNET: 16 };
 
 const ARROW_CH = { '^': 0, v: 1, '<': 2, '>': 3 };
 const BOX_CH = { $: 0, A: 1, B: 2, C: 3 };
@@ -129,6 +135,7 @@ export function parseLevel(rows) {
       else if (c === '=') { L.kind[i] = K.FENCE; has.add('fence'); }
       else if (c === '%') { L.exit[i] = 1; L.exits.push(i); has.add('exit'); }
       else if (c === 'k') { L.kind[i] = K.KEY; has.add('key'); }
+      else if (c === 'm') { L.kind[i] = K.MAGNET; has.add('pull'); }
       else if (c === 'H') { L.kind[i] = K.LOCK; has.add('key'); }
       else if (c in BELT_CH) { L.kind[i] = K.BELT; L.aux[i] = BELT_CH[c]; has.add('belt'); }
       else if (c in DEFLECT_CH) { L.kind[i] = K.DEFLECT; L.aux[i] = DEFLECT_CH[c]; has.add('deflect'); }
@@ -227,6 +234,13 @@ export function doorOpen(L, pr, c) {
   return m === 0 ? pr[id] : m === 1 ? !pr[id] : pr.count[id] === L.plates[id].length;
 }
 
+// Pulls the player has left: magnets taken minus pulls made.
+export function pullsHeld(L, S) {
+  let n = -(S.pu ?? 0);
+  for (const c of S.it) if (L.kind[c] === K.MAGNET) n++;
+  return n;
+}
+
 // Keys the player carries: keys taken minus locks opened.
 export function keysHeld(L, S) {
   let n = 0;
@@ -236,7 +250,7 @@ export function keysHeld(L, S) {
 
 function canEnter(L, S, pr, c, di, isBox) {
   switch (L.kind[c]) {
-    case K.KEY: return !isBox || S.it.includes(c);
+    case K.KEY: case K.MAGNET: return !isBox || S.it.includes(c);
     case K.LOCK: return S.it.includes(c) || (!isBox && keysHeld(L, S) > 0);
     case K.WALL: return false;
     case K.HOLE: return isBox || S.fl.includes(c);
@@ -248,8 +262,10 @@ function canEnter(L, S, pr, c, di, isBox) {
   }
 }
 
-// Returns null when the move is blocked, else { state, ev }.
+// Returns null when the move is blocked, else { state, ev }. di = direction index; di + 4 = a pull in that direction.
 export function step(L, S, di) {
+  const pull = di >= 4;
+  if (pull) di -= 4;
   const [dx, dy] = DIRS[DIR_LIST[di]];
   const { w, h, kind } = L;
   const p = S.p;
@@ -265,11 +281,34 @@ export function step(L, S, di) {
   if (crumble) S = { ...S, it: [...S.it, p].sort((a, b) => a - b) }; // walking off crumbling floor: it is a hole from now on
 
   let bp = S.bp, bc = S.bc, fl = S.fl;
-  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false, paint: false, key: false, lock: false, belt: false, deflect: false, btele: false, crumble, latch: false };
+  const ev = { from: p, walkEnd: n, to: n, box: null, push: false, slide: false, arrow: false, fill: false, door: false, invdoor: false, alldoor: false, teleport: false, fence: false, sticky: false, laser: false, paint: false, key: false, lock: false, belt: false, deflect: false, btele: false, crumble, latch: false, pull: false, magnet: false };
 
   const bi = bp.indexOf(n);
-  if (bi < 0 && lit?.[n]) return null;
-  if (bi >= 0) {
+  let pu = S.pu ?? 0;
+  if (pull) { // drag the box behind the player onto p
+    const b = neighbour(L, p, di ^ 1), bj = b < 0 ? -1 : bp.indexOf(b);
+    if (bi >= 0 || bj < 0 || L.sticky[b] || pullsHeld(L, S) <= 0 || !canEnter(L, S, pr, p, di, true)) return null;
+    const consumed = (kind[p] === K.HOLE || (kind[p] === K.CRUMB && S.it.includes(p))) && !S.fl.includes(p);
+    const was = bc[bj];
+    let color = was;
+    bp = bp.slice(); bc = bc.slice();
+    if (!consumed && L.paint[p] && L.paint[p] !== color) { color = bc[bj] = L.paint[p]; ev.paint = true; }
+    ev.box = { from: b, to: p, color, was, consumed, path: [b, p], jump: -1 };
+    ev.push = true; ev.pull = true;
+    if (consumed) {
+      fl = [...fl, p].sort((a, b) => a - b);
+      bp.splice(bj, 1); bc.splice(bj, 1);
+      ev.fill = true;
+    } else bp[bj] = p;
+    if (kind[b] === K.DOOR) ev[DOOR_MECH[L.dmode[b]]] = true;
+    if (kind[p] === K.DOOR) ev[DOOR_MECH[L.dmode[p]]] = true;
+    if (kind[p] === K.ARROW) ev.arrow = true;
+    if (!consumed && L.sticky[p]) ev.sticky = true;
+    if (lit) lit = litCells(L, bp);
+    if (lit?.[n]) return null; // the player must not end up in a beam
+    pu++;
+  } else if (bi < 0 && lit?.[n]) return null;
+  else if (bi >= 0) {
     if (L.sticky[n]) return null; // stuck on a sticky target
     let cur = n, consumed = false, d = di;
     const bpath = [n];
@@ -322,9 +361,9 @@ export function step(L, S, di) {
   }
   ev.walkEnd = pos; ev.path = path; // path: the cells the player crossed, from the start of the move to walkEnd
   let it = S.it;
-  if ((kind[pos] === K.KEY || kind[pos] === K.LOCK) && !it.includes(pos)) { // pick up the key / open the lock
+  if ((kind[pos] === K.KEY || kind[pos] === K.LOCK || kind[pos] === K.MAGNET) && !it.includes(pos)) { // pick up the key or magnet / open the lock
     it = [...it, pos].sort((a, b) => a - b);
-    ev[kind[pos] === K.KEY ? 'key' : 'lock'] = true;
+    ev[kind[pos] === K.KEY ? 'key' : kind[pos] === K.LOCK ? 'lock' : 'magnet'] = true;
   }
   const latch = (c) => { if (kind[c] === K.LATCH && !it.includes(c)) { it = [...it, c].sort((a, b) => a - b); ev.latch = true; } };
   if (ev.box && !ev.box.consumed) latch(ev.box.to); // the box latches a switch it ends on
@@ -334,7 +373,9 @@ export function step(L, S, di) {
     if (t >= 0 && !bp.includes(t) && !lit?.[t]) { pos = t; ev.teleport = true; if (L.beamCell[t]) ev.laser = true; }
   }
   ev.to = pos;
-  return { state: { p: pos, bp, bc, fl, it }, ev };
+  const state = { p: pos, bp, bc, fl, it };
+  if (pu) state.pu = pu;
+  return { state, ev };
 }
 
 export function isWon(L, S) {
@@ -349,7 +390,7 @@ export function isWon(L, S) {
 
 export function stateKey(S) {
   const boxes = S.bp.map((q, i) => q * 4 + S.bc[i]).sort((a, b) => a - b).join(',');
-  return S.p + '|' + boxes + '|' + S.fl.join(',') + '|' + S.it.join(',');
+  return S.p + '|' + boxes + '|' + S.fl.join(',') + '|' + S.it.join(',') + (S.pu ? '|' + S.pu : '');
 }
 
 // Star rating from the number of moves versus the optimal ("par") number of moves.
