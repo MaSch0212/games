@@ -17,6 +17,8 @@ import { bindInput } from './input';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { createSession, type Dir } from './session';
 import { createStuckDetector } from './stuck';
+import { stats } from './stats';
+import { StatsOverlay } from './StatsOverlay';
 import { boardKey, createTipFinder, type Tip } from './tips';
 import { TutorialDialog } from './TutorialDialog';
 import { WinDialog, type Win } from './WinDialog';
@@ -293,6 +295,7 @@ export function Game(props: { level: GameLevel }) {
       </div>
 
       <div id="stage" ref={stage} classList={{ stuck: stuck() }}><canvas id="board" ref={canvas} /></div>
+      <Show when={stats.on}><StatsOverlay /></Show>
 
       <div class="controls">
         <button type="button" classList={{ alert: stuck() }} disabled={!session.canUndo()} onClick={undo}><Icon name="undo-2" /> <span>{t('undo')}</span></button>

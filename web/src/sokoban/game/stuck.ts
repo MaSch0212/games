@@ -3,6 +3,7 @@
 // everything that can still be reached (a proof), never on a guess.
 import { stateKey } from '../core/engine.js';
 import { search } from '../core/solver.js';
+import { stats } from './stats';
 
 type Verdict = 'ok' | 'stuck' | 'unknown';
 
@@ -21,6 +22,7 @@ export function createStuckDetector(onChange: (stuck: boolean) => void) {
   if (worker) {
     worker.onmessage = (e) => {
       const m = e.data;
+      stats.workerMs += m.ms ?? 0;
       if (m.lvl !== token) return;
       verdicts.set(m.key, m.result);
       if (m.key === current) set(m.result === 'stuck');
@@ -30,7 +32,9 @@ export function createStuckDetector(onChange: (stuck: boolean) => void) {
 
   // looking at no more than maxStates positions; 'unknown' when the search gave up
   const judge = (st: unknown, maxStates: number): Verdict => {
+    const a = stats.on ? performance.now() : 0;
     const r = search(L, st, { mode: 'any', maxStates });
+    if (stats.on) stats.quickMs += performance.now() - a;
     return r.solvable ? 'ok' : r.exhausted ? 'stuck' : 'unknown';
   };
 

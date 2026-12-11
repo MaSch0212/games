@@ -1,4 +1,5 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
+import { stats } from './stats';
 import { K, pressedPlates, doorOpen, keysHeld, pullsHeld, DIRS, DIR_LIST } from '../core/engine.js';
 import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawArrow, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
 
@@ -408,7 +409,8 @@ function frame() {
   for (const [k, r] of reacts) if (t - r.t0 >= r.dur) reacts.delete(k);
   particles = particles.filter((p) => t - p.t0 < p.life);
   confetti = confetti.filter((p) => t - p.t0 < p.life);
-  draw();
+  if (stats.on) { const a = performance.now(); draw(); stats.drawMs += performance.now() - a; stats.frames++; } // the ?stats overlay
+  else draw();
   // real animations at full rate; the idling (without reduced motion) and a tip's pulse at IDLE_FPS
   if (busy(t)) kick();
   else if (!REDUCED || tip) scheduleIdle(t);

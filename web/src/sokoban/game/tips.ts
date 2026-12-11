@@ -1,6 +1,7 @@
 // Finds tips in a web worker, started on the first tip asked for. Without workers the search runs on the page.
 import { parseLevel, stateKey } from '../core/engine.js';
 import { findTip } from '../core/hint.js';
+import { stats } from './stats';
 
 export type Tip = {
   route: number[];
@@ -24,7 +25,8 @@ export function createTipFinder() {
     try { worker = new Worker(new URL('../workers/hint-worker.js', import.meta.url), { type: 'module' }); }
     catch { worker = null; return; }
     worker.onmessage = (e) => {
-      const { id: rid, ...r } = e.data;
+      const { id: rid, ms, ...r } = e.data;
+      stats.tipMs += ms ?? 0;
       waiting.get(rid)?.(r as TipResult);
       waiting.delete(rid);
     };
