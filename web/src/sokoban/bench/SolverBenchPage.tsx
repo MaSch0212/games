@@ -18,6 +18,15 @@ const verdictOf = (r: { solvable: boolean; exhausted: boolean }): Verdict => (r.
 const levelNo = new Map((data.positions as Position[]).map((p) => [p.id, p.n]));
 
 const breathe = () => new Promise((r) => setTimeout(r, 0));
+// A plain loop that a JIT compiler makes about 20 times faster than an interpreter: shows whether this browser compiles
+// JavaScript (iOS Lockdown Mode, for one, turns that off, together with WebAssembly).
+function jsSpeed() {
+  const a = new Int32Array(1 << 16);
+  const t = performance.now();
+  let x = 0;
+  for (let k = 0; k < 400; k++) for (let i = 0; i < a.length; i++) { a[i] = (a[i] + i * k) | 0; x ^= a[i]; }
+  return `simple loop ${ms(performance.now() - t)} ms (${x & 1}), WebAssembly ${typeof WebAssembly === 'object' ? 'available' : 'MISSING (JIT off? Lockdown Mode?)'}`;
+}
 const ms = (v: number) => (v < 10 ? v.toFixed(1) : Math.round(v).toString());
 
 export function SolverBenchPage() {
@@ -31,6 +40,8 @@ export function SolverBenchPage() {
     if (running()) return;
     setRunning(true);
     setLines([]);
+    say(jsSpeed());
+    await breathe();
     const t0 = performance.now();
     let mismatches = 0;
 
@@ -44,6 +55,8 @@ export function SolverBenchPage() {
         S = step(L, S, +ch)!.state;
         const key = stateKey(S);
         if (known.has(key)) continue;
+        await breathe(); // never block the page for long: a phone reloads a page that hangs
+        if (stopped) return;
         let a = performance.now();
         let r = search(L, S, { mode: 'any', maxStates: data.quick });
         lq += performance.now() - a; quickN++;
@@ -80,7 +93,7 @@ export function SolverBenchPage() {
       if (stopped) return;
     }
     say(`detours: ${ms(detourMs)} ms, ${detourStates} states, ${Math.round(detourStates / detourMs)} states/ms`);
-    say(`total ${ms(performance.now() - t0)} ms, ${mismatches ? `${mismatches} MISMATCHES` : 'all verdicts as recorded'}`);
+    say(`${ms(performance.now() - t0)} ms in all, pauses between searches included; ${mismatches ? `${mismatches} MISMATCHES` : 'all verdicts as recorded'}`);
     say(navigator.userAgent);
     setRunning(false);
   }
