@@ -251,10 +251,14 @@ export class Search {
       }
       case ARROW: return aux[c] === di;
       case FENCE: return !isBox;
-      case KEY: return !isBox || this.gone[c] === 1;
-      case LOCK: return this.gone[c] === 1 || (!isBox && this.keys > 0);
-      default: return true;
+      default: return !this.items || this.enterItem(c, isBox); // keys and locks stay out of the switch: it is hot
     }
+  }
+  enterItem(c, isBox) {
+    const k = this.L.kind[c];
+    if (k === KEY) return !isBox || this.gone[c] === 1;
+    if (k === LOCK) return this.gone[c] === 1 || (!isBox && this.keys > 0);
+    return true;
   }
 
   // Is cell c lit by a laser beam in the working position? (Only called for levels with lasers.)
@@ -298,25 +302,30 @@ export class Search {
   walk(p) {
     const { seen, dist, prev, prevDir, queue, pushQ, pushD, pushN, pushC, occ } = this, { adj, adjStart, plain } = this.C, kind = this.L.kind;
     const stamp = ++this.stamp;
-    let qh = 0, qt = 0, np = 0, ni = 0;
-    const items = this.items, gone = this.gone;
+    let qh = 0, qt = 0, np = 0;
+    this.ni = 0;
     queue[qt++] = p; seen[p] = stamp; dist[p] = 0;
     while (qh < qt) {
       const q = queue[qh++], d = dist[q], fromArrow = kind[q] === ARROW;
       for (let a = adjStart[q], e = adjStart[q + 1]; a < e; a++) {
         let r;
         const c = adj[a] >> 2, di = adj[a] & 3;
-        if (fromArrow || plain[c] === 0) r = this.move(q, di);
+        if (fromArrow || plain[c] === 0) { r = this.move(q, di); if (r >= 0 && this.items && this.itemStep(q, di, r, d)) continue; }
         else if (occ[c]) r = -2, this.pn = c;
         else r = c;
         if (r === -2) { pushQ[np] = q; pushD[np] = di; pushN[np] = this.pn; pushC[np] = d; np++; }
-        else if (items && r >= 0 && (kind[r] === KEY || kind[r] === LOCK) && gone[r] === 0) { // an item step, not a walk
-          this.itemQ[ni] = q; this.itemD[ni] = di; this.itemR[ni] = r; this.itemC[ni] = d; ni++;
-        } else if (r >= 0 && seen[r] !== stamp) { seen[r] = stamp; dist[r] = d + 1; prev[r] = q; prevDir[r] = di; queue[qt++] = r; }
+        else if (r >= 0 && seen[r] !== stamp) { seen[r] = stamp; dist[r] = d + 1; prev[r] = q; prevDir[r] = di; queue[qt++] = r; }
       }
     }
-    this.ni = ni;
     return np;
+  }
+  // walk(): a move from q onto r that picks up a key or opens a lock is an item step, not a walk. Returns whether it is one.
+  itemStep(q, di, r, d) {
+    const k = this.L.kind[r];
+    if ((k !== KEY && k !== LOCK) || this.gone[r] === 1) return false;
+    const ni = this.ni++;
+    this.itemQ[ni] = q; this.itemD[ni] = di; this.itemR[ni] = r; this.itemC[ni] = d;
+    return true;
   }
 
   // The area the player can walk to from p, as a bit set in tmpRegion; returns its smallest cell
@@ -692,20 +701,13 @@ export class Search {
   // with the index and the edges of node i are edgeTo[edgeStart[i] .. edgeStart[i + 1]).
   // Won nodes are not expanded. Stops expanding once maxStates nodes exist, or at the first node maxDepth pushes deep
   // (complete = false; every node up to maxDepth is there, numbered as without the limit).
-  // Item steps (keys and locks) are edges too and count as one step deep; their edgeItem is 1 and edgeFrom/edgeDest INF.
+  // Item steps (keys and locks) are edges too and count as one step deep; their edgeItem is 1 and edgeFrom/edgeDest INF
+  // (edgeItem is null for levels without keys).
   //   { count, expanded, complete, depth, edgeStart, edgeTo, edgeFrom, edgeDest, edgeItem }   edgeFrom/edgeDest = cells of the pushed box
   explore({ maxStates = 200000, maxDepth = Infinity } = {}) {
     let ecap = 4096, ne = 0;
-    let edgeTo = new Int32Array(ecap), edgeFrom = new Uint16Array(ecap), edgeDest = new Uint16Array(ecap), edgeItem = new Uint8Array(ecap);
-    const add = (j, from, dest, item) => {
-      if (ne === ecap) {
-        ecap *= 2;
-        const a = new Int32Array(ecap), b = new Uint16Array(ecap), c = new Uint16Array(ecap), d = new Uint8Array(ecap);
-        a.set(edgeTo); b.set(edgeFrom); c.set(edgeDest); d.set(edgeItem);
-        edgeTo = a; edgeFrom = b; edgeDest = c; edgeItem = d;
-      }
-      edgeTo[ne] = j; edgeFrom[ne] = from; edgeDest[ne] = dest; edgeItem[ne] = item; ne++;
-    };
+    let edgeTo = new Int32Array(ecap), edgeFrom = new Uint16Array(ecap), edgeDest = new Uint16Array(ecap);
+    let edgeItem = this.items ? new Uint8Array(ecap) : null;
     const starts = [0];
     let i = 0;
     this.g[this.root] = 0;
@@ -719,12 +721,25 @@ export class Search {
             const j = this.tryPush(this.pushQ[k], this.pushD[k], from);
             if (j < 0) continue;
             if (this.isNew) this.g[j] = gi + 1;
-            add(j, from, this.boxTo, 0);
+            if (ne === ecap) {
+              ecap *= 2;
+              const a = new Int32Array(ecap), b = new Uint16Array(ecap), c = new Uint16Array(ecap);
+              a.set(edgeTo); b.set(edgeFrom); c.set(edgeDest);
+              edgeTo = a; edgeFrom = b; edgeDest = c;
+              if (edgeItem !== null) { const d = new Uint8Array(ecap); d.set(edgeItem); edgeItem = d; }
+            }
+            edgeTo[ne] = j; edgeFrom[ne] = from; edgeDest[ne] = this.boxTo; ne++;
           }
-          for (let k = 0, ni = this.ni; k < ni; k++) {
+          if (edgeItem !== null) for (let k = 0, ni = this.ni; k < ni; k++) { // item steps
             const j = this.tryItem(k);
             if (this.isNew) this.g[j] = gi + 1;
-            add(j, INF, INF, 1);
+            if (ne === ecap) {
+              ecap *= 2;
+              const a = new Int32Array(ecap), b = new Uint16Array(ecap), c = new Uint16Array(ecap), d = new Uint8Array(ecap);
+              a.set(edgeTo); b.set(edgeFrom); c.set(edgeDest); d.set(edgeItem);
+              edgeTo = a; edgeFrom = b; edgeDest = c; edgeItem = d;
+            }
+            edgeTo[ne] = j; edgeFrom[ne] = INF; edgeDest[ne] = INF; edgeItem[ne] = 1; ne++;
           }
         }
         starts.push(ne);
@@ -732,7 +747,7 @@ export class Search {
     }
     return {
       count: this.count, expanded: i, complete: i === this.count, depth: this.g,
-      edgeStart: Int32Array.from(starts), edgeTo: edgeTo.subarray(0, ne), edgeFrom: edgeFrom.subarray(0, ne), edgeDest: edgeDest.subarray(0, ne), edgeItem: edgeItem.subarray(0, ne),
+      edgeStart: Int32Array.from(starts), edgeTo: edgeTo.subarray(0, ne), edgeFrom: edgeFrom.subarray(0, ne), edgeDest: edgeDest.subarray(0, ne), edgeItem: edgeItem && edgeItem.subarray(0, ne),
     };
   }
 
