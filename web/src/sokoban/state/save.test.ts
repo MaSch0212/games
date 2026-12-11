@@ -51,3 +51,19 @@ test('levels inserted before completed ones do not lock them', () => {
   expect(s.nextUp(levels)).toBe(1);
   expect(s.isPlayable(levels, 99)).toBe(false);
 });
+
+test('progress from the account is taken in: fewest moves, flawless kept, tutorials combined', () => {
+  const s = createSave(localStorage);
+  s.recordWin(def, 5, false);
+  s.markSeen(['basic']);
+  let changes = 0;
+  s.onChange(() => changes++);
+  expect(s.absorb({ best: { a: 7, b: 4 }, flawless: { a: true, c: true }, seen: ['ice', 'basic'] })).toBe(true);
+  expect([s.best('a'), s.best('b'), s.flawless('a'), s.flawless('c'), s.seen('ice')]).toEqual([5, 4, true, false, true]);
+  expect(s.absorb({ best: { a: 5, b: 0 }, flawless: {}, seen: [] })).toBe(false);
+  expect(changes).toBe(0); // nothing of this device's own to send back
+  expect(createSave(localStorage).best('b')).toBe(4); // stored
+  s.recordWin(def, 4, true);
+  expect(changes).toBe(1);
+  expect(s.snapshot()).toEqual({ best: { a: 4, b: 4 }, flawless: { a: true }, seen: ['basic', 'ice'] });
+});

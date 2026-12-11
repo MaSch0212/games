@@ -4,7 +4,7 @@ import { starsFor } from '../core/engine.js';
 import type { LevelDef } from './types';
 
 const KEY = 'games.sokoban.v2';
-type Data = { best: Record<string, number>; flawless: Record<string, boolean>; seen: string[] };
+export type Data = { best: Record<string, number>; flawless: Record<string, boolean>; seen: string[] };
 
 export function createSave(storage?: Storage) {
   const read = (): Data => {
@@ -15,8 +15,13 @@ export function createSave(storage?: Storage) {
     return { best: {}, flawless: {}, seen: [] };
   };
   const [data, setData] = createStore<Data>(read());
-  const persist = () => {
+  const listeners = new Set<() => void>();
+  const write = () => {
     try { (storage ?? localStorage).setItem(KEY, JSON.stringify(unwrap(data))); } catch { /* storage unavailable */ }
+  };
+  const persist = () => {
+    write();
+    listeners.forEach((f) => f());
   };
 
   const isDone = (lv: { id: string }) => data.best[lv.id] != null;
@@ -44,6 +49,40 @@ export function createSave(storage?: Storage) {
     },
     isDone,
     starsOf,
+    /** A copy of everything, for syncing. */
+    snapshot(): Data {
+      const d = unwrap(data);
+      return { best: { ...d.best }, flawless: { ...d.flawless }, seen: [...d.seen] };
+    },
+    /**
+     * Takes in progress from elsewhere (the account): per level the fewest moves win, a flawless badge is kept once
+     * earned, and a tutorial seen anywhere counts as seen. Returns whether anything changed here.
+     */
+    absorb(other: Partial<Data>): boolean {
+      let changed = false;
+      for (const [id, moves] of Object.entries(other.best ?? {})) {
+        if (!Number.isInteger(moves) || moves < 1 || (data.best[id] != null && data.best[id] <= moves)) continue;
+        setData('best', id, moves);
+        changed = true;
+      }
+      for (const [id, on] of Object.entries(other.flawless ?? {})) {
+        if (on !== true || data.flawless[id] || data.best[id] == null) continue;
+        setData('flawless', id, true);
+        changed = true;
+      }
+      const fresh = (Array.isArray(other.seen) ? other.seen : []).filter((f) => typeof f === 'string' && !data.seen.includes(f));
+      if (fresh.length) {
+        setData('seen', [...data.seen, ...fresh]);
+        changed = true;
+      }
+      if (changed) write(); // not a change of this device's own: nothing to send back
+      return changed;
+    },
+    /** Calls f after every change made on this device. */
+    onChange(f: () => void) {
+      listeners.add(f);
+      return () => listeners.delete(f);
+    },
     /**
      * A campaign level is playable when it is the first one, when the level before it is completed, or when it was
      * completed itself. Levels added in the middle of the campaign therefore never lock levels a player already reached.

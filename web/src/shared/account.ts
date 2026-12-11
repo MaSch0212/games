@@ -1,0 +1,155 @@
+// Signing in, to sync progress across devices. Optional: the app works the same without it. When the server has no
+// sign-in provider set up, nothing of it is shown. What the server last said is kept on the device, so the app knows
+// it offline too.
+import { createSignal } from 'solid-js';
+
+export const PROVIDERS = ['google', 'microsoft', 'apple', 'github'] as const;
+export type Provider = (typeof PROVIDERS)[number];
+export type Identity = { provider: Provider; name: string; email: string };
+export type SyncState = { status: 'idle' | 'syncing' | 'ok' | 'offline' | 'error'; at?: number };
+
+const PROVIDERS_KEY = 'games.account.providers';
+const ACCOUNT_KEY = 'games.account';
+const CHOICE_KEY = 'games.account.choice'; // 'skip' or 'signed-in': the player decided, do not ask again
+const SYNC_KEY = 'games.account.synced';
+
+function load<T>(key: string, fallback: T): T {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) ?? 'null');
+    return v ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function store(key: string, value: unknown) {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch { /* storage unavailable */ }
+}
+
+const known = (p: unknown): p is Provider => PROVIDERS.includes(p as Provider);
+
+const [providers, setProviders] = createSignal<Provider[]>(load<unknown[]>(PROVIDERS_KEY, []).filter(known));
+const [identities, setIdentities] = createSignal<Identity[] | null>(load<Identity[] | null>(ACCOUNT_KEY, null));
+const [choice, setChoice] = createSignal<string | null>(load<string | null>(CHOICE_KEY, null));
+const [sync, setSyncSignal] = createSignal<SyncState>({ status: 'idle', at: load<number | undefined>(SYNC_KEY, undefined) });
+
+/** Reads the state again from storage (after a test cleared it). */
+export function reloadAccount() {
+  setProviders(load<unknown[]>(PROVIDERS_KEY, []).filter(known));
+  setIdentities(load<Identity[] | null>(ACCOUNT_KEY, null));
+  setChoice(load<string | null>(CHOICE_KEY, null));
+  setSyncSignal({ status: 'idle', at: load<number | undefined>(SYNC_KEY, undefined) });
+}
+
+/** The providers the server offers, in display order. Empty: sign-in is off. */
+export { providers, identities, sync };
+export const signInEnabled = () => providers().length > 0;
+export const signedIn = () => signInEnabled() && identities() != null;
+/** Whether to offer signing in when the app starts: only until the player decided either way. */
+export const shouldAsk = () => signInEnabled() && !signedIn() && choice() == null;
+
+function setAccount(ids: Identity[] | null) {
+  setIdentities(ids);
+  store(ACCOUNT_KEY, ids);
+  if (ids) remember('signed-in');
+}
+
+function remember(c: string) {
+  setChoice(c);
+  store(CHOICE_KEY, c);
+}
+
+/** The player chose to play without an account. They can still sign in from the settings. */
+export const playWithoutSignIn = () => remember('skip');
+
+export function setSync(s: SyncState) {
+  setSyncSignal(s);
+  if (s.status === 'ok') store(SYNC_KEY, s.at);
+}
+
+/** Where a sign-in button goes. The server comes back to returnTo (default: this page). */
+export function signInHref(provider: Provider, opts: { link?: boolean; returnTo?: string } = {}) {
+  const back = opts.returnTo ?? location.pathname + location.search + location.hash;
+  return `/api/auth/${provider}/login?return=${encodeURIComponent(back)}${opts.link ? '&link=1' : ''}`;
+}
+
+/** Asks the server which providers it offers and who is signed in. Without a network, what was known stays. */
+export async function refreshAccount(): Promise<void> {
+  let offered: Provider[];
+  try {
+    const res = await fetch('/api/auth/providers', { cache: 'no-store' });
+    if (!res.ok) return;
+    const body = await res.json();
+    if (!Array.isArray(body?.providers)) return;
+    offered = body.providers.filter(known);
+  } catch {
+    return;
+  }
+  setProviders(offered);
+  store(PROVIDERS_KEY, offered);
+  if (!offered.length) return;
+  try {
+    const res = await fetch('/api/account', { cache: 'no-store' });
+    if (res.status === 401) setAccount(null);
+    else if (res.ok) {
+      const body = await res.json();
+      if (Array.isArray(body?.identities)) setAccount(body.identities.filter((i: Identity) => known(i?.provider)));
+    }
+  } catch { /* offline: keep what we know */ }
+}
+
+/** The session ended elsewhere (signed out on the server, account deleted). */
+export function signedOutElsewhere() {
+  setAccount(null);
+}
+
+async function post(path: string, body: unknown = {}): Promise<Response> {
+  return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+
+/** Signs this device out. Its progress stays on it. */
+export async function signOut(): Promise<boolean> {
+  try {
+    if (!(await post('/api/account/logout')).ok) return false;
+  } catch {
+    return false;
+  }
+  setAccount(null);
+  setSync({ status: 'idle' });
+  store(SYNC_KEY, null);
+  return true;
+}
+
+/** Removes a linked sign-in account; the last one stays. */
+export async function unlink(provider: Provider): Promise<boolean> {
+  try {
+    if (!(await post('/api/account/unlink', { provider })).ok) return false;
+  } catch {
+    return false;
+  }
+  setAccount((identities() ?? []).filter((i) => i.provider !== provider));
+  return true;
+}
+
+/** Deletes the account and its synced progress on the server. This device keeps its own progress. */
+export async function deleteAccount(): Promise<boolean> {
+  try {
+    if (!(await post('/api/account/delete')).ok) return false;
+  } catch {
+    return false;
+  }
+  setAccount(null);
+  setSync({ status: 'idle' });
+  store(SYNC_KEY, null);
+  return true;
+}
+
+/** Checks now, when the network returns and when the app comes to the front. */
+export function watchAccount() {
+  window.addEventListener('online', () => void refreshAccount());
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void refreshAccount(); });
+  void refreshAccount();
+}

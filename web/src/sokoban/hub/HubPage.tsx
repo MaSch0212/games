@@ -2,6 +2,7 @@
 // (generated levels, newest first, loaded lazily) and the temporary "AI lab" tab.
 import { A, useLocation, useNavigate } from '@solidjs/router';
 import { For, Match, Switch } from 'solid-js';
+import { AccountPrompt, SettingsLink, SignInNotice } from '../../shared/account-ui';
 import { Icon } from '../../shared/Icon';
 import { InstallHint } from '../../shared/InstallHint';
 import { usePageClass } from '../../shared/page';
@@ -29,11 +30,13 @@ export function HubPage() {
       <header>
         <A href="/" class="back" end><Icon name="arrow-left" /> <span>{t('back')}</span></A>
         <h1>Sokoban</h1>
-        <span class="head-spacer" aria-hidden="true" />
+        <SettingsLink fallback />
       </header>
       <p class="alpha-note" role="note"><span class="alpha-tag">Alpha</span> <span>{t('alphaNote')}</span></p>
+      <SignInNotice />
       <UpdateNotice />
       <InstallHint />
+      <AccountPrompt />
       <nav class="tabs" role="tablist">
         <For each={TABS}>
           {(x) => (

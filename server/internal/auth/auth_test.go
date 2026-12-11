@@ -1,0 +1,459 @@
+package auth
+
+import (
+	"context"
+	"crypto"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha256"
+	"crypto/x509"
+	"database/sql"
+	"encoding/base64"
+	"encoding/json"
+	"encoding/pem"
+	"math/big"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/MaSch0212/games/server/internal/catalog"
+	"github.com/MaSch0212/games/server/internal/db"
+)
+
+const level = "11111111-1111-4111-8111-111111111111"
+
+var b64 = base64.RawURLEncoding
+
+// fakeProvider plays Google, Microsoft, Apple and GitHub: it hands out codes, checks PKCE and signs ID tokens.
+type fakeProvider struct {
+	t       *testing.T
+	srv     *httptest.Server
+	key     *rsa.PrivateKey
+	apple   *ecdsa.PublicKey
+	mu      sync.Mutex
+	codes   map[string]grant
+	secrets []string // client secrets the token endpoint received
+}
+
+type grant struct {
+	nonce, challenge string
+	claims           map[string]any
+}
+
+func newFake(t *testing.T) *fakeProvider {
+	key, _ := rsa.GenerateKey(rand.Reader, 2048)
+	f := &fakeProvider{t: t, key: key, codes: map[string]grant{}}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /keys", func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]any{"keys": []map[string]string{{"kty": "RSA", "kid": "k1", "alg": "RS256", "use": "sig",
+			"n": b64.EncodeToString(key.N.Bytes()), "e": b64.EncodeToString(big.NewInt(int64(key.E)).Bytes())}}})
+	})
+	mux.HandleFunc("POST /token", f.token)
+	mux.HandleFunc("GET /user", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer gh-token" {
+			http.Error(w, "no", http.StatusUnauthorized)
+			return
+		}
+		json.NewEncoder(w).Encode(map[string]any{"id": 42, "login": "octo", "name": "Octo Cat"})
+	})
+	f.srv = httptest.NewServer(mux)
+	t.Cleanup(f.srv.Close)
+	return f
+}
+
+func (f *fakeProvider) sign(claims map[string]any) string {
+	header, _ := json.Marshal(map[string]string{"alg": "RS256", "kid": "k1", "typ": "JWT"})
+	body, _ := json.Marshal(claims)
+	input := b64.EncodeToString(header) + "." + b64.EncodeToString(body)
+	sum := sha256.Sum256([]byte(input))
+	sig, _ := rsa.SignPKCS1v15(rand.Reader, f.key, crypto.SHA256, sum[:])
+	return input + "." + b64.EncodeToString(sig)
+}
+
+func (f *fakeProvider) token(w http.ResponseWriter, r *http.Request) {
+	r.ParseForm()
+	f.mu.Lock()
+	g, ok := f.codes[r.Form.Get("code")]
+	delete(f.codes, r.Form.Get("code"))
+	f.secrets = append(f.secrets, r.Form.Get("client_secret"))
+	f.mu.Unlock()
+	if !ok {
+		http.Error(w, `{"error":"invalid_grant"}`, http.StatusBadRequest)
+		return
+	}
+	if g.challenge != "" {
+		sum := sha256.Sum256([]byte(r.Form.Get("code_verifier")))
+		if b64.EncodeToString(sum[:]) != g.challenge {
+			http.Error(w, `{"error":"invalid_grant","error_description":"pkce"}`, http.StatusBadRequest)
+			return
+		}
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if g.claims == nil { // GitHub
+		json.NewEncoder(w).Encode(map[string]any{"access_token": "gh-token", "token_type": "bearer"})
+		return
+	}
+	claims := map[string]any{"nonce": g.nonce, "iat": time.Now().Unix(), "exp": time.Now().Add(time.Hour).Unix()}
+	for k, v := range g.claims {
+		claims[k] = v
+	}
+	json.NewEncoder(w).Encode(map[string]any{"access_token": "x", "token_type": "Bearer", "id_token": f.sign(claims)})
+}
+
+// approve plays the player agreeing at the provider: it returns the callback URL the provider would send them to.
+func (f *fakeProvider) approve(t *testing.T, authURL string, claims map[string]any) url.Values {
+	t.Helper()
+	u, err := url.Parse(authURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := u.Query()
+	code := "code-" + q.Get("state")[:8]
+	if claims != nil && q.Get("nonce") == "" {
+		t.Fatal("no nonce sent")
+	}
+	f.mu.Lock()
+	f.codes[code] = grant{nonce: q.Get("nonce"), challenge: q.Get("code_challenge"), claims: claims}
+	f.mu.Unlock()
+	return url.Values{"state": {q.Get("state")}, "code": {code}}
+}
+
+type world struct {
+	fake   *fakeProvider
+	app    *httptest.Server
+	client *http.Client
+	db     *sql.DB
+	ends   map[string]endpoints
+}
+
+func setup(t *testing.T) *world {
+	t.Helper()
+	d, err := db.Open(filepath.Join(t.TempDir(), "games.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Close() })
+	files := fstest.MapFS{
+		"levels.json":          {Data: []byte(`{"levels":[{"id":"` + level + `","rows":["#####","#@$.#","#####"]}]}`)},
+		"compare-levels.json":  {Data: []byte(`{"sets":[]}`)},
+		"compare-ratings.json": {Data: []byte(`{}`)},
+	}
+	if err := catalog.Import(context.Background(), d, files); err != nil {
+		t.Fatal(err)
+	}
+	fake := newFake(t)
+	appleKey, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	fake.apple = &appleKey.PublicKey
+	base := fake.srv.URL
+	ends := map[string]endpoints{
+		"google":    {Auth: base + "/auth", Token: base + "/token", Keys: base + "/keys", Issuer: base + "/google"},
+		"microsoft": {Auth: base + "/auth", Token: base + "/token", Keys: base + "/keys", Issuer: base + "/{tenantid}/v2.0"},
+		"apple":     {Auth: base + "/auth", Token: base + "/token", Keys: base + "/keys", Issuer: base + "/apple"},
+		"github":    {Auth: base + "/auth", Token: base + "/token", User: base + "/user"},
+	}
+	w := &world{fake: fake, db: d, ends: ends}
+	mux := http.NewServeMux()
+	w.app = httptest.NewUnstartedServer(mux)
+	w.app.Start()
+	t.Cleanup(w.app.Close)
+	c := Config{PublicURL: w.app.URL, Google: Client{"g-id", "g-secret"}, Microsoft: Client{"m-id", "m-secret"},
+		GitHub: Client{"gh-id", "gh-secret"}, Apple: AppleClient{ID: "a-id", TeamID: "TEAM", KeyID: "KEY", Key: appleKey}}
+	newService(d, c, ends, fake.srv.Client()).Routes(mux)
+	w.client = browser()
+	return w
+}
+
+func browser() *http.Client {
+	jar, _ := cookiejar.New(nil)
+	return &http.Client{Jar: jar, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+}
+
+func (w *world) get(t *testing.T, c *http.Client, path string) *http.Response {
+	t.Helper()
+	res, err := c.Get(w.app.URL + path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	return res
+}
+
+// signIn goes through the whole round trip and returns where the app sent the player in the end.
+func (w *world) signIn(t *testing.T, c *http.Client, provider, query string, claims map[string]any, post url.Values) string {
+	t.Helper()
+	res := w.get(t, c, "/api/auth/"+provider+"/login?"+query)
+	if res.StatusCode != http.StatusFound {
+		t.Fatalf("login: %s", res.Status)
+	}
+	answer := w.fake.approve(t, res.Header.Get("Location"), claims)
+	callback := w.app.URL + "/api/auth/" + provider + "/callback"
+	if post != nil {
+		for k, v := range post {
+			answer[k] = v
+		}
+		res, err := c.PostForm(callback, answer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.Header.Get("Location")
+	}
+	res, err := c.Get(callback + "?" + answer.Encode())
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	return res.Header.Get("Location")
+}
+
+func (w *world) account(t *testing.T, c *http.Client) (int, []map[string]string) {
+	t.Helper()
+	res, err := c.Get(w.app.URL + "/api/account")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var body struct{ Identities []map[string]string }
+	json.NewDecoder(res.Body).Decode(&body)
+	return res.StatusCode, body.Identities
+}
+
+func (w *world) sync(t *testing.T, c *http.Client, progress string) (int, map[string]any) {
+	t.Helper()
+	res, err := c.Post(w.app.URL+"/api/progress", "application/json", strings.NewReader(progress))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	var body map[string]any
+	json.NewDecoder(res.Body).Decode(&body)
+	return res.StatusCode, body
+}
+
+func TestGoogleSignInAndSync(t *testing.T) {
+	w := setup(t)
+	if status, _ := w.account(t, w.client); status != http.StatusUnauthorized {
+		t.Fatalf("before signing in: %d", status)
+	}
+	claims := map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-1", "email": "ann@example.com", "name": "Ann"}
+	if to := w.signIn(t, w.client, "google", "return=/sokoban%23endless", claims, nil); to != "/sokoban?signin=ok#endless" {
+		t.Fatalf("sent back to %q", to)
+	}
+	status, ids := w.account(t, w.client)
+	if status != http.StatusOK || len(ids) != 1 || ids[0]["provider"] != "google" || ids[0]["name"] != "Ann" || ids[0]["email"] != "ann@example.com" {
+		t.Fatalf("account: %d %v", status, ids)
+	}
+	if _, ok := ids[0]["subject"]; ok {
+		t.Fatal("the provider's id is not the app's business")
+	}
+	status, got := w.sync(t, w.client, `{"best":{"`+level+`":5},"flawless":{},"seen":["basic"]}`)
+	if status != http.StatusOK || got["best"].(map[string]any)[level] != 5.0 {
+		t.Fatalf("sync: %d %v", status, got)
+	}
+
+	// a form post from another site is refused: it must be JSON
+	res, _ := w.client.Post(w.app.URL+"/api/progress", "text/plain", strings.NewReader(`{}`))
+	if res.StatusCode != http.StatusUnsupportedMediaType {
+		t.Fatalf("plain post: %s", res.Status)
+	}
+
+	res, _ = w.client.Post(w.app.URL+"/api/account/logout", "application/json", nil)
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("logout: %s", res.Status)
+	}
+	if status, _ := w.account(t, w.client); status != http.StatusUnauthorized {
+		t.Fatal("still signed in after logout")
+	}
+	if status, _ := w.sync(t, w.client, `{}`); status != http.StatusUnauthorized {
+		t.Fatal("sync without session")
+	}
+}
+
+func TestSignInIsBoundToTheBrowserAndChecked(t *testing.T) {
+	w := setup(t)
+	claims := map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-1"}
+	// an attacker's sign-in, finished in the victim's browser, must not sign the victim in
+	res := w.get(t, w.client, "/api/auth/google/login")
+	answer := w.fake.approve(t, res.Header.Get("Location"), claims)
+	victim := browser()
+	res = w.get(t, victim, "/api/auth/google/callback?"+answer.Encode())
+	if loc := res.Header.Get("Location"); loc != "/?signin=failed" {
+		t.Fatalf("victim sent to %q", loc)
+	}
+	if status, _ := w.account(t, victim); status != http.StatusUnauthorized {
+		t.Fatal("victim got signed in")
+	}
+
+	for name, bad := range map[string]map[string]any{
+		"other audience": {"iss": w.ends["google"].Issuer, "aud": "someone-else", "sub": "g-1"},
+		"other issuer":   {"iss": "https://evil.example", "aud": "g-id", "sub": "g-1"},
+	} {
+		if to := w.signIn(t, w.client, "google", "return=/settings", bad, nil); to != "/settings?signin=failed" {
+			t.Errorf("%s: sent to %q", name, to)
+		}
+	}
+	if status, _ := w.account(t, w.client); status != http.StatusUnauthorized {
+		t.Fatal("signed in with a bad token")
+	}
+	// a cancelled sign-in
+	res = w.get(t, w.client, "/api/auth/google/login?return=/settings")
+	state, _ := url.Parse(res.Header.Get("Location"))
+	res = w.get(t, w.client, "/api/auth/google/callback?error=access_denied&state="+state.Query().Get("state"))
+	if loc := res.Header.Get("Location"); loc != "/settings?signin=cancelled" {
+		t.Fatalf("cancel sent to %q", loc)
+	}
+	// only paths on this site
+	for _, evil := range []string{"https://evil.example/", "//evil.example", "/\\evil.example", "/\t/evil.example"} {
+		res := w.get(t, w.client, "/api/auth/google/login?return="+url.QueryEscape(evil))
+		state, _ := url.Parse(res.Header.Get("Location"))
+		res = w.get(t, w.client, "/api/auth/google/callback?error=access_denied&state="+state.Query().Get("state"))
+		if loc := res.Header.Get("Location"); loc != "/?signin=cancelled" {
+			t.Errorf("return %q sent to %q", evil, loc)
+		}
+	}
+}
+
+func TestLinkingMicrosoftAppleAndGitHub(t *testing.T) {
+	w := setup(t)
+	ms := map[string]any{"iss": strings.Replace(w.ends["microsoft"].Issuer, "{tenantid}", "tenant-1", 1), "tid": "tenant-1",
+		"aud": "m-id", "sub": "m-1", "preferred_username": "ann@outlook.example", "name": "Ann M"}
+	if to := w.signIn(t, w.client, "microsoft", "return=/settings", ms, nil); to != "/settings?signin=ok" {
+		t.Fatalf("microsoft: %q", to)
+	}
+	// Apple answers with a form post and sends the name only now
+	apple := map[string]any{"iss": w.ends["apple"].Issuer, "aud": "a-id", "sub": "a-1", "email": "x@privaterelay.example"}
+	user := url.Values{"user": {`{"name":{"firstName":"Ann","lastName":"Apple"},"email":"x@privaterelay.example"}`}}
+	if to := w.signIn(t, w.client, "apple", "return=/settings&link=1", apple, user); to != "/settings?signin=ok" {
+		t.Fatalf("apple: %q", to)
+	}
+	if to := w.signIn(t, w.client, "github", "return=/settings&link=1", nil, nil); to != "/settings?signin=ok" {
+		t.Fatalf("github: %q", to)
+	}
+	_, ids := w.account(t, w.client)
+	names := map[string]string{}
+	for _, id := range ids {
+		names[id["provider"]] = id["name"] + "|" + id["email"]
+	}
+	want := map[string]string{"microsoft": "Ann M|ann@outlook.example", "apple": "Ann Apple|x@privaterelay.example", "github": "Octo Cat (@octo)|"}
+	for k, v := range want {
+		if names[k] != v {
+			t.Errorf("%s: got %q want %q", k, names[k], v)
+		}
+	}
+
+	// Apple got a client secret signed with the key, for itself
+	var secret string
+	for _, s := range w.fake.secrets {
+		if strings.Count(s, ".") == 2 {
+			secret = s
+		}
+	}
+	parts := strings.Split(secret, ".")
+	if len(parts) != 3 {
+		t.Fatalf("no client secret for apple: %v", w.fake.secrets)
+	}
+	sig, _ := b64.DecodeString(parts[2])
+	sum := sha256.Sum256([]byte(parts[0] + "." + parts[1]))
+	if !ecdsa.Verify(w.fake.apple, sum[:], new(big.Int).SetBytes(sig[:32]), new(big.Int).SetBytes(sig[32:])) {
+		t.Fatal("apple client secret not signed with the key")
+	}
+	claims, _ := b64.DecodeString(parts[1])
+	var c map[string]any
+	json.Unmarshal(claims, &c)
+	if c["iss"] != "TEAM" || c["sub"] != "a-id" || c["aud"] != w.ends["apple"].Issuer {
+		t.Fatalf("apple client secret claims: %v", c)
+	}
+
+	// a Microsoft token whose issuer names another tenant than its tid
+	bad := map[string]any{"iss": strings.Replace(w.ends["microsoft"].Issuer, "{tenantid}", "tenant-2", 1), "tid": "tenant-1", "aud": "m-id", "sub": "m-2"}
+	if to := w.signIn(t, browser(), "microsoft", "", bad, nil); to != "/?signin=failed" {
+		t.Fatalf("mismatched tenant: %q", to)
+	}
+
+	// unlink, but never the last
+	unlink := func(p string) int {
+		res, _ := w.client.Post(w.app.URL+"/api/account/unlink", "application/json", strings.NewReader(`{"provider":"`+p+`"}`))
+		return res.StatusCode
+	}
+	if unlink("github") != http.StatusNoContent || unlink("apple") != http.StatusNoContent || unlink("microsoft") != http.StatusConflict {
+		t.Fatal("unlink")
+	}
+	res, _ := w.client.Post(w.app.URL+"/api/account/delete", "application/json", strings.NewReader(`{}`))
+	if res.StatusCode != http.StatusNoContent {
+		t.Fatalf("delete: %s", res.Status)
+	}
+	if status, _ := w.account(t, w.client); status != http.StatusUnauthorized {
+		t.Fatal("account still there")
+	}
+}
+
+func TestOffWithoutProviders(t *testing.T) {
+	d, err := db.Open(filepath.Join(t.TempDir(), "games.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	mux := http.NewServeMux()
+	New(d, Config{}).Routes(mux)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/auth/providers", nil))
+	if strings.TrimSpace(rec.Body.String()) != `{"providers":[]}` {
+		t.Fatalf("providers: %s", rec.Body)
+	}
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, httptest.NewRequest("GET", "/api/auth/google/login", nil))
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("login without providers: %d", rec.Code)
+	}
+}
+
+func TestConfigFromEnv(t *testing.T) {
+	env := func(vars map[string]string) func(string) string { return func(k string) string { return vars[k] } }
+	c, err := FromEnv(env(nil))
+	if err != nil || len(c.Enabled()) != 0 {
+		t.Fatalf("nothing set: %v %v", c.Enabled(), err)
+	}
+	c, err = FromEnv(env(map[string]string{"GITHUB_CLIENT_ID": "a", "GITHUB_CLIENT_SECRET": "b", "GOOGLE_CLIENT_ID": "c", "GOOGLE_CLIENT_SECRET": "d",
+		"PUBLIC_URL": "https://games.example.com/"}))
+	if err != nil || strings.Join(c.Enabled(), ",") != "google,github" || c.PublicURL != "https://games.example.com" {
+		t.Fatalf("google and github: %v %q %v", c.Enabled(), c.PublicURL, err)
+	}
+	if _, err := FromEnv(env(map[string]string{"GOOGLE_CLIENT_ID": "c", "PUBLIC_URL": "https://g.example"})); err == nil || !strings.Contains(err.Error(), "GOOGLE_CLIENT_SECRET") {
+		t.Fatalf("half a provider: %v", err)
+	}
+	for _, public := range []string{"", "games.example.com", "https://games.example.com/games", "ftp://x"} {
+		if _, err := FromEnv(env(map[string]string{"GITHUB_CLIENT_ID": "a", "GITHUB_CLIENT_SECRET": "b", "PUBLIC_URL": public})); err == nil {
+			t.Errorf("PUBLIC_URL %q accepted", public)
+		}
+	}
+
+	key, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	der, _ := x509MarshalPKCS8(key)
+	path := filepath.Join(t.TempDir(), "AuthKey.p8")
+	os.WriteFile(path, der, 0o600)
+	c, err = FromEnv(env(map[string]string{"APPLE_CLIENT_ID": "a", "APPLE_TEAM_ID": "t", "APPLE_KEY_ID": "k", "APPLE_PRIVATE_KEY_FILE": path, "PUBLIC_URL": "https://g.example"}))
+	if err != nil || c.Apple.Key == nil || strings.Join(c.Enabled(), ",") != "apple" {
+		t.Fatalf("apple: %v", err)
+	}
+	if _, err := FromEnv(env(map[string]string{"APPLE_CLIENT_ID": "a", "APPLE_TEAM_ID": "t", "APPLE_KEY_ID": "k", "APPLE_PRIVATE_KEY_FILE": "/nope", "PUBLIC_URL": "https://g.example"})); err == nil {
+		t.Fatal("missing key file accepted")
+	}
+}
+
+func x509MarshalPKCS8(key *ecdsa.PrivateKey) ([]byte, error) {
+	der, err := x509.MarshalPKCS8PrivateKey(key)
+	if err != nil {
+		return nil, err
+	}
+	return pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}), nil
+}

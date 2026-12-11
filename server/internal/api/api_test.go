@@ -27,7 +27,7 @@ func server(t *testing.T) (http.Handler, func()) {
 		"assets/app-1a.js": {Data: []byte("js")},
 	}
 	doc := catalog.Document{Version: "v1"}
-	return New(d, doc, []byte(`{"version":"v1","campaign":[]}`), web, ""), func() { d.Close() }
+	return New(d, doc, []byte(`{"version":"v1","campaign":[]}`), web, "", nil), func() { d.Close() }
 }
 
 func get(h http.Handler, path string, headers ...string) *httptest.ResponseRecorder {
@@ -103,7 +103,7 @@ func TestManifestType(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer d.Close()
-	h := New(d, catalog.Document{}, nil, fstest.MapFS{"manifest.webmanifest": {Data: []byte("{}")}}, "")
+	h := New(d, catalog.Document{}, nil, fstest.MapFS{"manifest.webmanifest": {Data: []byte("{}")}}, "", nil)
 	if got := get(h, "/manifest.webmanifest").Header().Get("Content-Type"); got != "application/manifest+json" {
 		t.Fatalf("manifest content type %q", got)
 	}
@@ -116,7 +116,7 @@ func ratingServer(t *testing.T, token string) http.Handler {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { d.Close() })
-	return New(d, catalog.Document{}, nil, fstest.MapFS{}, token)
+	return New(d, catalog.Document{}, nil, fstest.MapFS{}, token, nil)
 }
 
 func post(h http.Handler, contentType, body string) int {

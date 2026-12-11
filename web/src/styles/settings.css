@@ -1,0 +1,60 @@
+/* Signing in: settings page, the question at the first start, provider buttons and notices */
+
+/* the gear in page headers, as wide as the back link's counterpart so titles stay centred */
+.settings-link { display: inline-flex; align-items: center; justify-content: flex-end; width: 4.5rem; color: var(--muted); font-size: 1.35rem; }
+.settings-link:hover, .settings-link:focus-visible { color: var(--text); text-decoration: none; }
+.home-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem; }
+body.home .home-head h1 { margin: 0; }
+
+.signin-buttons { display: flex; flex-direction: column; gap: 0.5rem; margin: 1rem 0; }
+.signin-button {
+  display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+  min-height: 2.75rem; padding: 0.55rem 1rem; border-radius: 8px;
+  border: 1px solid #2d3448; background: #fff; color: #1f1f1f; font-weight: 600;
+}
+.signin-button:hover { text-decoration: none; filter: brightness(0.94); }
+.signin-button.apple, .signin-button.github { background: #000; color: #fff; border-color: #3a4152; }
+.signin-button.apple:hover, .signin-button.github:hover { filter: none; background: #1b1b1b; }
+.logo { width: 1.15rem; height: 1.15rem; flex: none; }
+.signin-button.apple .logo { width: 1.05rem; margin-top: -0.15rem; }
+
+.account-prompt { max-width: 400px; }
+.account-prompt .prompt-icon { font-size: 2.4rem; color: var(--accent); line-height: 1; }
+.account-prompt h2 { margin: 0.5rem 0; }
+.account-prompt .play-without { width: 100%; min-height: 2.75rem; }
+.account-prompt .small { margin: 0.75rem 0 0; font-size: 0.85rem; }
+
+.signin-notice { display: flex; align-items: center; gap: 0.75rem; max-width: 720px; margin: 0 auto 1rem; padding: 0.6rem 0.75rem; border-radius: 0.6rem; background: var(--panel); border: 1px solid var(--ok); font-size: 0.9rem; text-align: left; }
+.signin-notice.failed { border-color: #ff7b7b; }
+.signin-notice.cancelled { border-color: #2d3448; }
+.signin-notice button { flex: none; margin-left: auto; width: 2rem; height: 2rem; padding: 0; border: 0; background: transparent; font-size: 1.25rem; }
+body.home .signin-notice { margin-left: 0; }
+
+/* settings page */
+html:has(body.settings), body.settings { height: auto; overflow: visible; }
+body.settings { display: block; max-width: 640px; margin: 0 auto; min-height: 100vh; padding: max(1rem, var(--app-top)) max(1rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+body.settings header { margin: 0 auto 1.25rem; }
+body.settings .panel { background: var(--panel); border-radius: var(--radius); padding: 1.25rem; }
+body.settings .panel h2 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; font-size: 1.15rem; }
+body.settings .panel h3 { margin: 1.25rem 0 0.5rem; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+body.settings .panel p { margin: 0.25rem 0; }
+.muted.small, body.settings .small { font-size: 0.85rem; }
+
+.identities { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.identities li { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.75rem; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid #2d3448; }
+.identities .logo { width: 1.4rem; height: 1.4rem; }
+.identities .who { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.identities .who .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.identities button { flex: none; padding: 0.35rem 0.7rem; font-size: 0.85rem; }
+
+.sync-status { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.75rem !important; font-size: 0.9rem; color: var(--muted); }
+.sync-status::before { content: ""; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--muted); flex: none; }
+.sync-status.ok::before { background: var(--ok); }
+.sync-status.syncing::before { background: var(--accent); }
+.sync-status.error::before { background: #ff7b7b; }
+
+.account-actions { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid #2d3448; }
+.account-actions p { margin-top: 0.4rem !important; }
+button.danger { color: #ff9b9b; border-color: rgba(255, 123, 123, 0.4); }
+button.danger:hover:not(:disabled) { background: rgba(255, 123, 123, 0.12); }
+body.settings .error { color: #ff7b7b; margin-top: 1rem !important; }

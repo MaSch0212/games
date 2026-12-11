@@ -11,10 +11,12 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
 	"github.com/MaSch0212/games/server/internal/api"
+	"github.com/MaSch0212/games/server/internal/auth"
 	"github.com/MaSch0212/games/server/internal/catalog"
 	"github.com/MaSch0212/games/server/internal/db"
 )
@@ -50,6 +52,10 @@ func main() {
 }
 
 func run(port, dataDir, webDir string) error {
+	signIn, err := auth.FromEnv(os.Getenv)
+	if err != nil {
+		return err
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -65,10 +71,16 @@ func run(port, dataDir, webDir string) error {
 	if err != nil {
 		return err
 	}
+	accounts := auth.New(database, signIn)
+	if names := accounts.Enabled(); len(names) > 0 {
+		log.Printf("sign-in with %s at %s", strings.Join(names, ", "), signIn.PublicURL)
+	} else {
+		log.Printf("sign-in off: no provider configured")
+	}
 
 	server := &http.Server{
 		Addr:              net.JoinHostPort("", port),
-		Handler:           api.New(database, doc, body, os.DirFS(webDir), os.Getenv("ADMIN_TOKEN")),
+		Handler:           api.New(database, doc, body, os.DirFS(webDir), os.Getenv("ADMIN_TOKEN"), accounts),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

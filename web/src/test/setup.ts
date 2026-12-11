@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach } from 'vitest';
 import { cleanup } from '@solidjs/testing-library';
+import { reloadAccount } from '../shared/account';
 import { forgetCatalog } from '../sokoban/state/levels';
 
 afterEach(() => {
@@ -9,6 +10,7 @@ afterEach(() => {
   forgetCatalog();
   globalThis.indexedDB = new IDBFactory();
   localStorage.clear();
+  reloadAccount();
   document.body.className = '';
 });
 

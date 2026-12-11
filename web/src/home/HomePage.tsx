@@ -1,5 +1,6 @@
 import { A } from '@solidjs/router';
 import { createResource, For, Show } from 'solid-js';
+import { AccountPrompt, SettingsLink, SignInNotice } from '../shared/account-ui';
 import { createI18n } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { InstallHint } from '../shared/InstallHint';
@@ -22,10 +23,15 @@ export function HomePage() {
   });
   return (
     <main>
-      <h1><Icon name="gamepad-2" /> <span>{t('title')}</span></h1>
+      <div class="home-head">
+        <h1><Icon name="gamepad-2" /> <span>{t('title')}</span></h1>
+        <SettingsLink />
+      </div>
       <p class="sub">{t('sub')}</p>
+      <SignInNotice />
       <UpdateNotice />
       <InstallHint />
+      <AccountPrompt />
       <Show when={!games.error} fallback={<p id="error">{t('err', { msg: (games.error as Error).message })}</p>}>
         <div id="grid">
           <For each={games()}>

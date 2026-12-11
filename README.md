@@ -31,9 +31,21 @@ services:
     ports:
       - "8080:8080"
     volumes:
-      - games-data:/data # the SQLite database: levels and ratings
+      - games-data:/data # the SQLite database: levels, ratings and accounts
     environment:
       ADMIN_TOKEN: ${ADMIN_TOKEN} # a long random text; leave empty to switch the export off
+      # Sign-in to sync progress (optional, see "Sign-in and synced progress"): set all variables of a provider, or none
+      # PUBLIC_URL: https://games.example.com
+      # GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      # GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      # MICROSOFT_CLIENT_ID: ${MICROSOFT_CLIENT_ID}
+      # MICROSOFT_CLIENT_SECRET: ${MICROSOFT_CLIENT_SECRET}
+      # APPLE_CLIENT_ID: com.example.games.web
+      # APPLE_TEAM_ID: ABCDE12345
+      # APPLE_KEY_ID: FGHIJ67890
+      # APPLE_PRIVATE_KEY_FILE: /data/apple-signin.p8
+      # GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      # GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
 volumes:
   games-data:
 ```
@@ -44,7 +56,8 @@ volumes:
 - `latest` is the newest release, `X.Y.Z` a particular one, `edge` the current state of `main`.
 
 The levels are embedded in the server from `server/internal/catalog/data/` and imported at every start. Besides
-`ADMIN_TOKEN` the server reads `PORT` (8080), `DATA_DIR` (`/data`) and `WEB_DIR` (`web`, the built app).
+`ADMIN_TOKEN` and the sign-in settings below, the server reads `PORT` (8080), `DATA_DIR` (`/data`) and `WEB_DIR`
+(`web`, the built app).
 
 ### Ratings
 
@@ -56,6 +69,111 @@ Set `ADMIN_TOKEN` to download them (without it the address does not exist). Add 
 ```powershell
 curl.exe -H "Authorization: Bearer $env:ADMIN_TOKEN" "https://games.example.com/api/admin/ratings?format=csv" -o ratings.csv
 ```
+
+### Sign-in and synced progress
+
+Players can sign in with Google, Microsoft, Apple or GitHub to have their progress on all their devices. It is optional:
+the first start asks once (the answer is remembered), and the gear on the start page opens the settings, where players
+sign in, link further sign-ins, sign out or delete their account at any time. Progress made on a device before signing
+in, or offline, is combined with the account's: per level the fewest moves win, a Flawless badge is kept once earned.
+Endless levels stay on the device that generated them.
+
+**Without any provider set up, sign-in is off and players see nothing of it.** A provider shows up as soon as all of its
+variables are set; one with only some of them set stops the server at start with a message naming what is missing.
+`PUBLIC_URL` is needed as soon as one provider is set up: the address players open, without a path or a trailing slash.
+
+Every provider needs the address it sends players back to. It is always
+
+```
+<PUBLIC_URL>/api/auth/<provider>/callback      e.g. https://games.example.com/api/auth/google/callback
+```
+
+with `google`, `microsoft`, `apple` or `github`, and it must match exactly (`https`, host name, no trailing slash). Only
+basic sign-in permissions are asked for: no provider needs a review, and the app never gets access to mail, files,
+repositories or anything else. Keep the secrets out of the Compose file, e.g. in an `.env` file next to it.
+
+What the server stores per player: the provider and its id for the account, the name and email address the provider
+gives (shown in the settings, so the player knows which account it is), the sessions (only a hash of each) and the best
+result per campaign level. Ratings stay anonymous; nothing links them to an account. Deleting the account in the
+settings removes all of it.
+
+#### Google
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com/), create a project (e.g. "Games") and go to
+   **Google Auth Platform** (in older menus: APIs & Services → OAuth consent screen).
+2. **Get started** / **Branding**: app name, a support email and a developer contact. **Audience**: *External*.
+3. **Data access**: nothing to add. The app asks only for `openid`, `email` and `profile`, which Google lets any app use
+   without verification.
+4. **Audience**: press **Publish app** so the status reads *In production*. In *Testing* only the test users listed there
+   (at most 100) can sign in.
+5. **Clients** → **Create client** → type *Web application*. Under **Authorized redirect URIs** add
+   `https://games.example.com/api/auth/google/callback`. Leave *Authorized JavaScript origins* empty.
+6. Copy the **Client ID** to `GOOGLE_CLIENT_ID` and the **Client secret** to `GOOGLE_CLIENT_SECRET`. Google may show the
+   secret only once: if it is lost, add a new secret to the client.
+
+#### Microsoft
+
+Works for personal Microsoft accounts (Outlook, Xbox, …) and for work or school accounts.
+
+1. Open the [Microsoft Entra admin center](https://entra.microsoft.com/) → **App registrations** (under *Entra ID*, in
+   older menus *Identity → Applications*) → **New registration**. If your Microsoft account has no directory yet, Microsoft asks you to
+   create one (free).
+2. Name: e.g. "Games". **Supported account types**: *Accounts in any organizational directory and personal Microsoft
+   accounts*.
+3. **Redirect URI**: platform *Web*, `https://games.example.com/api/auth/microsoft/callback`. Register.
+4. Copy the **Application (client) ID** from the overview to `MICROSOFT_CLIENT_ID`.
+5. **Certificates & secrets** → **New client secret**. Copy the **Value** (not the *Secret ID*) to
+   `MICROSOFT_CLIENT_SECRET`. A secret lasts at most 24 months: note the expiry date and replace it before then, or
+   Microsoft sign-in stops working.
+6. **API permissions**: *Microsoft Graph* → delegated `openid`, `email` and `profile` are all the app needs. The
+   `User.Read` permission that is added by default is not used and can be removed. No admin consent is needed.
+7. Optional: `MICROSOFT_TENANT` limits who can sign in: `consumers` for personal accounts only, `organizations` for work
+   and school accounts only, or a directory (tenant) id for one organization. It must fit the supported account types of
+   step 2. Default: `common` (everyone).
+
+Players see the app as *unverified* when it signs them in. That does not stop personal accounts; some organizations do
+not let their members agree to unverified apps. Verifying the publisher (**Branding & properties**) needs a Microsoft
+Partner Network account.
+
+#### Apple
+
+Needs a membership in the [Apple Developer Program](https://developer.apple.com/programs/) (paid, yearly) and HTTPS
+on a real host name: Apple does not accept `localhost` or plain `http`. In
+[Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/):
+
+1. **Identifiers** → **+** → *App IDs* → *App*. Description e.g. "Games", Bundle ID e.g. `com.example.games`. Under
+   *Capabilities* tick **Sign In with Apple**. Register.
+2. **Identifiers** → **+** → *Services IDs*. Description e.g. "Games web", identifier e.g. `com.example.games.web`: this
+   is `APPLE_CLIENT_ID`. Register, open it again, tick **Sign In with Apple** → **Configure**: *Primary App ID* from
+   step 1, *Domains and Subdomains* `games.example.com`, *Return URLs*
+   `https://games.example.com/api/auth/apple/callback`. Save.
+3. **Keys** → **+**. Name e.g. "Games sign-in", tick **Sign In with Apple** → **Configure** → the App ID from step 1.
+   Register and **download the `.p8` file: Apple offers it only once.** The **Key ID** shown is `APPLE_KEY_ID`.
+4. Your **Team ID** is at the top right of the developer account (or under *Membership details*): `APPLE_TEAM_ID`.
+5. Put the `.p8` file where the container can read it, e.g. into the `/data` volume, and set `APPLE_PRIVATE_KEY_FILE` to
+   its path (`/data/apple-signin.p8`). The server makes Apple's short-lived client secret from it at every sign-in, so
+   nothing expires. Keep a copy of the file somewhere safe.
+
+The app asks Apple for the player's name and email address. Players can hide their address behind an Apple relay
+address; the app sends no mail, so nothing needs to be set up for that.
+
+#### GitHub
+
+1. On GitHub: **Settings** → **Developer settings** → **OAuth Apps** → **New OAuth App** (an *OAuth App*, not a
+   *GitHub App*). For an organization: the organization's settings → Developer settings → OAuth Apps.
+2. Application name e.g. "Games", Homepage URL `https://games.example.com`, **Authorization callback URL**
+   `https://games.example.com/api/auth/github/callback`. Leave *Enable Device Flow* off. Register.
+3. Copy the **Client ID** to `GITHUB_CLIENT_ID`, then **Generate a new client secret** and copy it to
+   `GITHUB_CLIENT_SECRET` (shown only once).
+
+The app asks for no scopes: it only reads the player's public profile (id, login, name). An OAuth App takes one callback
+URL, so make a second app for trying sign-in locally.
+
+#### Trying it locally
+
+Google, Microsoft and GitHub also accept `http://localhost` callbacks. Register
+`http://localhost:5173/api/auth/<provider>/callback` (for GitHub in a second app), then start the server with
+`PUBLIC_URL=http://localhost:5173` and the provider's variables, and the app with `pnpm dev`.
 
 ### Installing and offline play
 

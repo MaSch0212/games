@@ -1,0 +1,119 @@
+// Settings: for now only the account, so the page exists only while the server offers signing in.
+import { A, Navigate } from '@solidjs/router';
+import { createSignal, For, Match, Show, Switch } from 'solid-js';
+import { deleteAccount, identities, PROVIDERS, providers, signedIn, signInEnabled, signOut, sync, unlink, type Provider } from '../shared/account';
+import { providerName, SignInButtons, SignInNotice } from '../shared/account-ui';
+import { createI18n } from '../shared/i18n';
+import { Icon } from '../shared/Icon';
+import { usePageClass } from '../shared/page';
+
+const { t, lang } = createI18n({
+  en: {
+    title: 'Settings', back: 'Games', account: 'Account',
+    outText: 'Sign in to sync your progress across your devices. What you played on this device so far is kept and added to your account.',
+    signedInWith: 'Signed in with', remove: 'Remove', removeLabel: 'Remove {p}',
+    linkTitle: 'Link another sign-in', linkText: 'Then you can sign in with either. If that account already has progress, both are combined.',
+    'sync.idle': 'Not synced yet', 'sync.syncing': 'Syncing…', 'sync.ok': 'Synced {when}', 'sync.offline': 'Offline: syncs when the connection is back',
+    'sync.error': 'Could not sync. It is tried again later.', justNow: 'just now',
+    signOut: 'Sign out', signOutText: 'Your progress stays on this device.',
+    delete: 'Delete account', deleteConfirm: 'Delete your account and the progress stored with it? The progress on this device stays.',
+    failed: 'That did not work. Check your connection and try again.',
+  },
+  de: {
+    title: 'Einstellungen', back: 'Spiele', account: 'Konto',
+    outText: 'Melde dich an, um deinen Fortschritt zwischen deinen Geräten zu synchronisieren. Was du bisher auf diesem Gerät gespielt hast, bleibt erhalten und kommt in dein Konto.',
+    signedInWith: 'Angemeldet mit', remove: 'Entfernen', removeLabel: '{p} entfernen',
+    linkTitle: 'Weitere Anmeldung verknüpfen', linkText: 'Dann kannst du dich mit jeder davon anmelden. Hat dieses Konto schon Fortschritt, wird beides zusammengeführt.',
+    'sync.idle': 'Noch nicht synchronisiert', 'sync.syncing': 'Wird synchronisiert…', 'sync.ok': 'Synchronisiert {when}', 'sync.offline': 'Offline: wird synchronisiert, sobald die Verbindung zurück ist',
+    'sync.error': 'Synchronisieren hat nicht geklappt. Es wird später erneut versucht.', justNow: 'gerade eben',
+    signOut: 'Abmelden', signOutText: 'Dein Fortschritt bleibt auf diesem Gerät.',
+    delete: 'Konto löschen', deleteConfirm: 'Dein Konto und den darin gespeicherten Fortschritt löschen? Der Fortschritt auf diesem Gerät bleibt.',
+    failed: 'Das hat nicht geklappt. Prüfe die Verbindung und versuche es erneut.',
+  },
+});
+
+function when(at: number | undefined): string {
+  if (!at) return '';
+  const minutes = Math.round((Date.now() - at) / 60000);
+  if (minutes < 1) return t('justNow');
+  const rel = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
+  if (minutes < 60) return rel.format(-minutes, 'minute');
+  if (minutes < 60 * 24) return rel.format(-Math.round(minutes / 60), 'hour');
+  return new Date(at).toLocaleDateString(lang);
+}
+
+export function SettingsPage() {
+  usePageClass('settings', t('title'));
+  const [error, setError] = createSignal(false);
+  const [busy, setBusy] = createSignal(false);
+  const act = async (f: () => Promise<boolean>) => {
+    setBusy(true);
+    setError(!(await f()));
+    setBusy(false);
+  };
+  const linked = () => new Set((identities() ?? []).map((i) => i.provider));
+  const unlinked = (): Provider[] => providers().filter((p) => !linked().has(p));
+  const order = (p: Provider) => PROVIDERS.indexOf(p);
+
+  return (
+    <Show when={signInEnabled()} fallback={<Navigate href="/" />}>
+      <header>
+        <A href="/" class="back" end><Icon name="arrow-left" /> <span>{t('back')}</span></A>
+        <h1>{t('title')}</h1>
+        <span class="head-spacer" aria-hidden="true" />
+      </header>
+      <main>
+        <SignInNotice />
+        <section class="panel" aria-labelledby="account-title">
+          <h2 id="account-title"><Icon name="cloud" /> <span>{t('account')}</span></h2>
+          <Show when={signedIn()} fallback={
+            <>
+              <p class="muted">{t('outText')}</p>
+              <SignInButtons returnTo="/settings" />
+            </>
+          }>
+            <h3>{t('signedInWith')}</h3>
+            <ul class="identities">
+              <For each={[...(identities() ?? [])].sort((a, b) => order(a.provider) - order(b.provider))}>
+                {(id) => (
+                  <li>
+                    <svg class="logo" aria-hidden="true"><use href={`/icons.svg#logo-${id.provider}`} /></svg>
+                    <span class="who">
+                      <b>{providerName(id.provider)}</b>
+                      <span class="muted small">{[id.name, id.email].filter(Boolean).join(' · ')}</span>
+                    </span>
+                    <Show when={(identities() ?? []).length > 1}>
+                      <button type="button" disabled={busy()} aria-label={t('removeLabel', { p: providerName(id.provider) })}
+                        onClick={() => act(() => unlink(id.provider))}>{t('remove')}</button>
+                    </Show>
+                  </li>
+                )}
+              </For>
+            </ul>
+            <p class={`sync-status ${sync().status}`} role="status">
+              <Switch fallback={t('sync.' + sync().status)}>
+                <Match when={sync().status === 'ok' || (sync().status === 'idle' && sync().at)}>{t('sync.ok', { when: when(sync().at) })}</Match>
+              </Switch>
+            </p>
+            <Show when={unlinked().length}>
+              <h3>{t('linkTitle')}</h3>
+              <p class="muted small">{t('linkText')}</p>
+              <SignInButtons only={unlinked()} link returnTo="/settings" />
+            </Show>
+            <div class="account-actions">
+              <div>
+                <button type="button" disabled={busy()} onClick={() => act(signOut)}><Icon name="log-out" /> <span>{t('signOut')}</span></button>
+                <p class="muted small">{t('signOutText')}</p>
+              </div>
+              <button type="button" class="danger" disabled={busy()}
+                onClick={() => { if (confirm(t('deleteConfirm'))) void act(deleteAccount); }}>
+                <Icon name="trash-2" /> <span>{t('delete')}</span>
+              </button>
+            </div>
+          </Show>
+          <Show when={error()}><p class="error" role="alert">{t('failed')}</p></Show>
+        </section>
+      </main>
+    </Show>
+  );
+}

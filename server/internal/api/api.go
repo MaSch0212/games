@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/MaSch0212/games/server/internal/auth"
 	"github.com/MaSch0212/games/server/internal/catalog"
 )
 
@@ -33,8 +34,12 @@ func writeError(w http.ResponseWriter, status int, message string) {
 	writeJSON(w, status, map[string]string{"error": message})
 }
 
-// New builds the handler. The catalog only changes with a new image, so it is prepared once.
-func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken string) http.Handler {
+// New builds the handler. The catalog only changes with a new image, so it is prepared once. accounts may be nil:
+// sign-in is then off.
+func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken string, accounts *auth.Service) http.Handler {
+	if accounts == nil {
+		accounts = auth.New(d, auth.Config{})
+	}
 	var zipped bytes.Buffer
 	zw := gzip.NewWriter(&zipped)
 	zw.Write(body)
@@ -74,6 +79,7 @@ func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken str
 	})
 	mux.HandleFunc("POST /api/ratings", submitRating(d))
 	mux.HandleFunc("GET /api/admin/ratings", exportRatings(d, adminToken))
+	accounts.Routes(mux)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 	})
