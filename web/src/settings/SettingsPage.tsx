@@ -1,9 +1,9 @@
-// Settings: the account and the username for the leaderboard, so the page exists only while the server offers signing in.
-import { A, Navigate } from '@solidjs/router';
+// Settings: the language, and while the server offers signing in the account and the username for the leaderboard.
+import { A } from '@solidjs/router';
 import { createSignal, For, Match, Show, Switch } from 'solid-js';
 import { deleteAccount, identities, PROVIDERS, providers, signedIn, signInEnabled, signOut, sync, unlink, type Provider } from '../shared/account';
 import { providerName, SignInButtons, SignInNotice, UsernameForm } from '../shared/account-ui';
-import { createI18n } from '../shared/i18n';
+import { chosenLang, createI18n, LANGUAGES, setLang } from '../shared/i18n';
 import { BackLink } from '../shared/BackLink';
 import { Icon } from '../shared/Icon';
 import { usePageClass } from '../shared/page';
@@ -21,6 +21,7 @@ const { t, lang } = createI18n({
     failed: 'That did not work. Check your connection and try again.',
     leaderboard: 'Leaderboard', usernameText: 'Your username is shown in the leaderboard; your real name never is. Without a username you do not appear there.',
     openLeaderboard: 'Open the leaderboard',
+    language: 'Language', langDevice: 'Device language',
   },
   de: {
     title: 'Einstellungen', back: 'Spiele', account: 'Konto',
@@ -34,6 +35,7 @@ const { t, lang } = createI18n({
     failed: 'Das hat nicht geklappt. Prüfe die Verbindung und versuche es erneut.',
     leaderboard: 'Bestenliste', usernameText: 'Dein Benutzername wird in der Bestenliste angezeigt, dein echter Name nie. Ohne Benutzernamen erscheinst du dort nicht.',
     openLeaderboard: 'Zur Bestenliste',
+    language: 'Sprache', langDevice: 'Sprache des Geräts',
   },
 });
 
@@ -61,7 +63,7 @@ export function SettingsPage() {
   const order = (p: Provider) => PROVIDERS.indexOf(p);
 
   return (
-    <Show when={signInEnabled()} fallback={<Navigate href="/" />}>
+    <>
       <header>
         <BackLink href="/" label={t('back')} />
         <h1>{t('title')}</h1>
@@ -69,55 +71,57 @@ export function SettingsPage() {
       </header>
       <main>
         <SignInNotice />
-        <section class="panel" aria-labelledby="account-title">
-          <h2 id="account-title"><Icon name="cloud" /> <span>{t('account')}</span></h2>
-          <Show when={signedIn()} fallback={
-            <>
-              <p class="muted">{t('outText')}</p>
-              <SignInButtons returnTo="/settings" />
-            </>
-          }>
-            <h3>{t('signedInWith')}</h3>
-            <ul class="identities">
-              <For each={[...(identities() ?? [])].sort((a, b) => order(a.provider) - order(b.provider))}>
-                {(id) => (
-                  <li>
-                    <svg class="logo" aria-hidden="true"><use href={`/icons.svg#logo-${id.provider}`} /></svg>
-                    <span class="who">
-                      <b>{providerName(id.provider)}</b>
-                      <span class="muted small">{[id.name, id.email].filter(Boolean).join(' · ')}</span>
-                    </span>
-                    <Show when={(identities() ?? []).length > 1}>
-                      <button type="button" disabled={busy()} aria-label={t('removeLabel', { p: providerName(id.provider) })}
-                        onClick={() => act(() => unlink(id.provider))}>{t('remove')}</button>
-                    </Show>
-                  </li>
-                )}
-              </For>
-            </ul>
-            <p class={`sync-status ${sync().status}`} role="status">
-              <Switch fallback={t('sync.' + sync().status)}>
-                <Match when={sync().status === 'ok' || (sync().status === 'idle' && sync().at)}>{t('sync.ok', { when: when(sync().at) })}</Match>
-              </Switch>
-            </p>
-            <Show when={unlinked().length}>
-              <h3>{t('linkTitle')}</h3>
-              <p class="muted small">{t('linkText')}</p>
-              <SignInButtons only={unlinked()} link returnTo="/settings" />
-            </Show>
-            <div class="account-actions">
-              <div>
-                <button type="button" disabled={busy()} onClick={() => act(signOut)}><Icon name="log-out" /> <span>{t('signOut')}</span></button>
-                <p class="muted small">{t('signOutText')}</p>
+        <Show when={signInEnabled()}>
+          <section class="panel" aria-labelledby="account-title">
+            <h2 id="account-title"><Icon name="cloud" /> <span>{t('account')}</span></h2>
+            <Show when={signedIn()} fallback={
+              <>
+                <p class="muted">{t('outText')}</p>
+                <SignInButtons returnTo="/settings" />
+              </>
+            }>
+              <h3>{t('signedInWith')}</h3>
+              <ul class="identities">
+                <For each={[...(identities() ?? [])].sort((a, b) => order(a.provider) - order(b.provider))}>
+                  {(id) => (
+                    <li>
+                      <svg class="logo" aria-hidden="true"><use href={`/icons.svg#logo-${id.provider}`} /></svg>
+                      <span class="who">
+                        <b>{providerName(id.provider)}</b>
+                        <span class="muted small">{[id.name, id.email].filter(Boolean).join(' · ')}</span>
+                      </span>
+                      <Show when={(identities() ?? []).length > 1}>
+                        <button type="button" disabled={busy()} aria-label={t('removeLabel', { p: providerName(id.provider) })}
+                          onClick={() => act(() => unlink(id.provider))}>{t('remove')}</button>
+                      </Show>
+                    </li>
+                  )}
+                </For>
+              </ul>
+              <p class={`sync-status ${sync().status}`} role="status">
+                <Switch fallback={t('sync.' + sync().status)}>
+                  <Match when={sync().status === 'ok' || (sync().status === 'idle' && sync().at)}>{t('sync.ok', { when: when(sync().at) })}</Match>
+                </Switch>
+              </p>
+              <Show when={unlinked().length}>
+                <h3>{t('linkTitle')}</h3>
+                <p class="muted small">{t('linkText')}</p>
+                <SignInButtons only={unlinked()} link returnTo="/settings" />
+              </Show>
+              <div class="account-actions">
+                <div>
+                  <button type="button" disabled={busy()} onClick={() => act(signOut)}><Icon name="log-out" /> <span>{t('signOut')}</span></button>
+                  <p class="muted small">{t('signOutText')}</p>
+                </div>
+                <button type="button" class="danger" disabled={busy()}
+                  onClick={() => { if (confirm(t('deleteConfirm'))) void act(deleteAccount); }}>
+                  <Icon name="trash-2" /> <span>{t('delete')}</span>
+                </button>
               </div>
-              <button type="button" class="danger" disabled={busy()}
-                onClick={() => { if (confirm(t('deleteConfirm'))) void act(deleteAccount); }}>
-                <Icon name="trash-2" /> <span>{t('delete')}</span>
-              </button>
-            </div>
-          </Show>
-          <Show when={error()}><p class="error" role="alert">{t('failed')}</p></Show>
-        </section>
+            </Show>
+            <Show when={error()}><p class="error" role="alert">{t('failed')}</p></Show>
+          </section>
+        </Show>
         <Show when={signedIn()}>
           <section class="panel" aria-labelledby="leaderboard-title">
             <h2 id="leaderboard-title"><Icon name="podium" /> <span>{t('leaderboard')}</span></h2>
@@ -126,7 +130,18 @@ export function SettingsPage() {
             <p><A href="/leaderboard">{t('openLeaderboard')}</A></p>
           </section>
         </Show>
+        <section class="panel" aria-labelledby="language-title">
+          <h2 id="language-title"><Icon name="languages" /> <span>{t('language')}</span></h2>
+          <div class="seg" role="radiogroup" aria-labelledby="language-title">
+            <For each={[{ code: null, name: t('langDevice') }, ...LANGUAGES]}>
+              {(l) => (
+                <button type="button" role="radio" aria-checked={chosenLang() === l.code ? 'true' : 'false'}
+                  lang={l.code ?? undefined} onClick={() => { if (chosenLang() !== l.code) setLang(l.code); }}>{l.name}</button>
+              )}
+            </For>
+          </div>
+        </section>
       </main>
-    </Show>
+    </>
   );
 }

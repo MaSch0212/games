@@ -161,21 +161,21 @@ export function UsernamePrompt() {
 }
 
 /**
- * The right side of a page's header: the podium to the leaderboard (opened on the page's game) and the gear to the
- * settings. Only there when signing in is possible: without accounts there is no leaderboard.
+ * The right side of a page's header: the podium to the leaderboard (opened on the page's game; only when signing in is
+ * possible, as without accounts there is no leaderboard) and the gear to the settings.
  */
-export function HeadLinks(props: { game?: string; fallback?: boolean }) {
+export function HeadLinks(props: { game?: string }) {
   const cameFrom = useCameFrom();
   return (
-    <Show when={signInEnabled()} fallback={props.fallback ? <span class="head-spacer" aria-hidden="true" /> : undefined}>
-      <span class="head-links">
+    <span class="head-links">
+      <Show when={signInEnabled()}>
         <A class="head-link" href={props.game ? `/leaderboard#${props.game}` : '/leaderboard'} state={cameFrom()} aria-label={t('leaderboard')} title={t('leaderboard')}>
           <Icon name="podium" />
         </A>
-        <A class="head-link" href="/settings" state={cameFrom()} aria-label={t('settings')} title={t('settings')}>
-          <Icon name="settings" />
-        </A>
-      </span>
-    </Show>
+      </Show>
+      <A class="head-link" href="/settings" state={cameFrom()} aria-label={t('settings')} title={t('settings')}>
+        <Icon name="settings" />
+      </A>
+    </span>
   );
 }

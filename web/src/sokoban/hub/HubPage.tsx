@@ -32,7 +32,7 @@ export function HubPage() {
       <header>
         <BackLink href="/" label={t('back')} />
         <h1>Sokoban</h1>
-        <HeadLinks game="sokoban" fallback />
+        <HeadLinks game="sokoban" />
       </header>
       <Show when={testing()}>
         <p class="testing-note" role="note">

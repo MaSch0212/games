@@ -80,7 +80,7 @@ Players can sign in with Google, Microsoft, Apple or GitHub to have their progre
 the first start asks once (the answer is remembered), and the gear on the start page opens the settings, where players
 sign in, link further sign-ins, sign out or delete their account at any time. Progress made on a device before signing
 in, or offline, is combined with the account's: per level the fewest moves win (with and without a tip apart), a
-Flawless badge is kept once earned.
+badge is kept once earned.
 Endless levels stay on the device that generated them.
 
 **Without any provider set up, sign-in is off and players see nothing of it.** A provider shows up as soon as all of its
@@ -345,4 +345,7 @@ Use one with `<Icon name="undo-2" />`. To add an icon, copy its `<symbol>` conte
 
 ## Languages
 
-The UI is available in English and German and follows the browser language automatically. Add `?lang=de` or `?lang=en` to a URL to force one (it is remembered). Texts live in `web/src/sokoban/strings.ts` and `web/src/home/HomePage.tsx`; the helper is `web/src/shared/i18n.ts`. Game descriptions in `games.json` can carry an optional `i18n` block per language.
+The UI is available in English and German and follows the browser language unless the player picks one in the settings
+(the gear on the start page and in Sokoban; the settings page is always there, its account parts only while signing in
+is offered). Choosing reloads the page in that language; it is kept on the device. Adding `?lang=de` or `?lang=en` to a
+URL does the same, for testing. Texts live in `web/src/sokoban/strings.ts` and `web/src/home/HomePage.tsx`; the helper is `web/src/shared/i18n.ts`. Game descriptions in `games.json` can carry an optional `i18n` block per language.

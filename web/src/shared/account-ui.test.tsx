@@ -23,12 +23,13 @@ function page() {
   ));
 }
 
-test('without providers nothing of signing in shows', async () => {
+test('without providers nothing of signing in or the leaderboard shows', async () => {
   serve([]);
   await account.refreshAccount();
   page();
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(screen.queryByRole('link', { name: 'Settings' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Leaderboard' })).toBeNull();
+  expect(screen.getByRole('link', { name: 'Settings' })).toBeTruthy(); // for the language
 });
 
 test('the first start asks once; playing without an account is remembered', async () => {
