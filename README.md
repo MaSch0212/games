@@ -99,9 +99,21 @@ repositories or anything else. Keep the secrets out of the Compose file, e.g. in
 
 What the server stores per player: the provider and its id for the account, the name and email address the provider
 gives (shown in the settings, so the player knows which account it is), the sessions (only a hash of each) and the best
-result per campaign level (with and without a tip), and the levels built in the editor (with the name the player chose to
-show with a shared one). Ratings stay anonymous; nothing links them to an account. Deleting the account in the settings
+result per campaign level (with and without a tip), the levels built in the editor (with the name the player chose to
+show with a shared one) and the username they chose for the leaderboard. Ratings stay anonymous; nothing links them to an account. Deleting the account in the settings
 removes all of it, shared levels included.
+
+#### Leaderboard
+
+With sign-in set up, the trophy on the start page opens the leaderboard (`/leaderboard`, open to everyone): one board
+over all games and one per game. After signing in, players are asked once for a username (3 to 20 letters, digits,
+spaces, dots, dashes or underscores, unique regardless of case); "No username" is remembered, and the settings can set,
+change or remove it at any time. Only players with a username and something solved appear, under that name alone: the
+names and email addresses of the sign-in accounts are never shown to anyone else.
+
+Sokoban counts the campaign levels: 10 points per difficulty step for solving a level (half when it was only solved with
+a tip), 5 per star and 10 for the Flawless badge. The overall score adds up the games' scores. A new game adds its own
+scoring in `server/internal/leaderboard`.
 
 #### Google
 

@@ -6,12 +6,15 @@ import { createSignal } from 'solid-js';
 export const PROVIDERS = ['google', 'microsoft', 'apple', 'github'] as const;
 export type Provider = (typeof PROVIDERS)[number];
 export type Identity = { provider: Provider; name: string; email: string };
+/** The name shown in the leaderboard; never the sign-in account's name. skipped: the player wants none. */
+export type Profile = { username: string | null; skipped: boolean };
 export type SyncState = { status: 'idle' | 'syncing' | 'ok' | 'offline' | 'error'; at?: number };
 
 const PROVIDERS_KEY = 'games.account.providers';
 const ACCOUNT_KEY = 'games.account';
 const CHOICE_KEY = 'games.account.choice'; // 'skip' or 'signed-in': the player decided, do not ask again
 const SYNC_KEY = 'games.account.synced';
+const PROFILE_KEY = 'games.account.profile'; // what the server last said of the username; null: not known yet
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -35,6 +38,7 @@ const [providers, setProviders] = createSignal<Provider[]>(load<unknown[]>(PROVI
 const [identities, setIdentities] = createSignal<Identity[] | null>(load<Identity[] | null>(ACCOUNT_KEY, null));
 const [choice, setChoice] = createSignal<string | null>(load<string | null>(CHOICE_KEY, null));
 const [sync, setSyncSignal] = createSignal<SyncState>({ status: 'idle', at: load<number | undefined>(SYNC_KEY, undefined) });
+const [profile, setProfileSignal] = createSignal<Profile | null>(load<Profile | null>(PROFILE_KEY, null));
 
 /** Reads the state again from storage (after a test cleared it). */
 export function reloadAccount() {
@@ -42,20 +46,38 @@ export function reloadAccount() {
   setIdentities(load<Identity[] | null>(ACCOUNT_KEY, null));
   setChoice(load<string | null>(CHOICE_KEY, null));
   setSyncSignal({ status: 'idle', at: load<number | undefined>(SYNC_KEY, undefined) });
+  setProfileSignal(load<Profile | null>(PROFILE_KEY, null));
 }
 
 /** The providers the server offers, in display order. Empty: sign-in is off. */
-export { providers, identities, sync };
+export { providers, identities, sync, profile };
 export const signInEnabled = () => providers().length > 0;
 export const signedIn = () => signInEnabled() && identities() != null;
 /** Whether to offer signing in when the app starts: only until the player decided either way. */
 export const shouldAsk = () => signInEnabled() && !signedIn() && choice() == null;
+/** Whether to ask a signed-in player for a username: only until they chose one or said they want none. */
+export const shouldAskUsername = () => {
+  const p = profile();
+  return signedIn() && p != null && !p.username && !p.skipped;
+};
+export const username = () => (signedIn() ? profile()?.username ?? null : null);
 
 function setAccount(ids: Identity[] | null) {
   setIdentities(ids);
   store(ACCOUNT_KEY, ids);
   if (ids) remember('signed-in');
+  else setProfile(null);
 }
+
+function setProfile(p: Profile | null) {
+  setProfileSignal(p);
+  store(PROFILE_KEY, p);
+}
+
+const readProfile = (body: { username?: unknown; usernameSkipped?: unknown }): Profile => ({
+  username: typeof body?.username === 'string' && body.username ? body.username : null,
+  skipped: body?.usernameSkipped === true,
+});
 
 function remember(c: string) {
   setChoice(c);
@@ -96,7 +118,13 @@ export async function refreshAccount(): Promise<void> {
     if (res.status === 401) setAccount(null);
     else if (res.ok) {
       const body = await res.json();
-      if (Array.isArray(body?.identities)) setAccount(body.identities.filter((i: Identity) => known(i?.provider)));
+      if (Array.isArray(body?.identities)) {
+        setAccount(body.identities.filter((i: Identity) => known(i?.provider)));
+        const remote = readProfile(body);
+        // a "no thanks" given offline is still to be told
+        if (profile()?.skipped && !remote.username && !remote.skipped) void skipUsername();
+        else setProfile(remote);
+      }
     }
   } catch { /* offline: keep what we know */ }
 }
@@ -121,6 +149,42 @@ export async function signOut(): Promise<boolean> {
   setSync({ status: 'idle' });
   store(SYNC_KEY, null);
   return true;
+}
+
+export type UsernameResult = 'ok' | 'taken' | 'invalid' | 'failed';
+
+/** A username is 3 to 20 letters, digits, spaces, dots, dashes or underscores, starting with a letter or digit. */
+export const USERNAME = /^[\p{L}\p{Nd}][\p{L}\p{Nd} ._-]{2,19}$/u;
+export const cleanUsername = (s: string) => s.trim().replace(/\s+/g, ' ');
+
+/** Sets the name shown in the leaderboard; an empty one takes the player off it. */
+export async function saveUsername(name: string): Promise<UsernameResult> {
+  const clean = cleanUsername(name);
+  if (clean && !USERNAME.test(clean)) return 'invalid';
+  let res: Response;
+  try {
+    res = await post('/api/account/username', { username: clean });
+  } catch {
+    return 'failed';
+  }
+  if (res.status === 409) return 'taken';
+  if (res.status === 400) return 'invalid';
+  if (!res.ok) return 'failed';
+  try {
+    setProfile(readProfile(await res.json()));
+  } catch {
+    return 'failed';
+  }
+  return 'ok';
+}
+
+/** The player wants no username: they stay off the leaderboard and are not asked again. Settings can still set one. */
+export async function skipUsername(): Promise<void> {
+  setProfile({ username: null, skipped: true });
+  try {
+    const res = await post('/api/account/username', { username: '', skip: true });
+    if (res.ok) setProfile(readProfile(await res.json()));
+  } catch { /* offline: remembered here, and told the server with the next look at the account */ }
 }
 
 /** Removes a linked sign-in account; the last one stays. */

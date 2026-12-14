@@ -1,8 +1,11 @@
 // What the player sees of signing in: the provider buttons, the question at the first start and the message after
 // coming back from a provider. Nothing of it shows when the server offers no provider.
 import { A, useSearchParams } from '@solidjs/router';
-import { For, onCleanup, Show } from 'solid-js';
-import { playWithoutSignIn, providers, shouldAsk, signInEnabled, signInHref, type Provider } from './account';
+import { createSignal, For, onCleanup, Show } from 'solid-js';
+import {
+  cleanUsername, playWithoutSignIn, providers, saveUsername, shouldAsk, shouldAskUsername, signInEnabled, signInHref, skipUsername,
+  username, USERNAME, type Provider, type UsernameResult,
+} from './account';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
 
@@ -13,14 +16,26 @@ export const { t } = createI18n({
     askTitle: 'Sync your progress?', askText: 'Sign in to keep your progress on all your devices. You can also play without an account: your progress then stays on this device.',
     askLater: 'You can sign in later in the settings.', playWithout: 'Play without signing in',
     'signin.ok': 'Signed in. Your progress now syncs across your devices.', 'signin.failed': 'Signing in did not work. Please try again.',
-    'signin.cancelled': 'Signing in was cancelled.', dismiss: 'Dismiss', settings: 'Settings',
+    'signin.cancelled': 'Signing in was cancelled.', dismiss: 'Dismiss', settings: 'Settings', leaderboard: 'Leaderboard',
+    unameTitle: 'Choose a username', unameText: 'It is shown in the leaderboard. Your real name is never shown to anyone else.',
+    unameNone: 'Without a username you do not appear in the leaderboard. You can choose one later in the settings.',
+    unameLabel: 'Username', unameHint: '3 to 20 letters, digits, spaces, dots, dashes or underscores',
+    unameSave: 'Save', unameSkip: 'No username', unameRemove: 'Remove',
+    'uname.taken': 'That username is taken. Please choose another.', 'uname.invalid': 'Use 3 to 20 letters, digits, spaces, dots, dashes or underscores, starting with a letter or digit.',
+    'uname.failed': 'That did not work. Check your connection and try again.', 'uname.ok': 'Saved.',
   },
   de: {
     continueWith: 'Weiter mit {p}', linkWith: '{p} verknüpfen',
     askTitle: 'Fortschritt synchronisieren?', askText: 'Melde dich an, um deinen Fortschritt auf all deinen Geräten zu haben. Du kannst auch ohne Konto spielen: Dein Fortschritt bleibt dann auf diesem Gerät.',
     askLater: 'Anmelden kannst du dich auch später in den Einstellungen.', playWithout: 'Ohne Anmeldung spielen',
     'signin.ok': 'Angemeldet. Dein Fortschritt wird jetzt zwischen deinen Geräten synchronisiert.', 'signin.failed': 'Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.',
-    'signin.cancelled': 'Die Anmeldung wurde abgebrochen.', dismiss: 'Ausblenden', settings: 'Einstellungen',
+    'signin.cancelled': 'Die Anmeldung wurde abgebrochen.', dismiss: 'Ausblenden', settings: 'Einstellungen', leaderboard: 'Bestenliste',
+    unameTitle: 'Wähle einen Benutzernamen', unameText: 'Er wird in der Bestenliste angezeigt. Dein echter Name wird niemand anderem gezeigt.',
+    unameNone: 'Ohne Benutzernamen erscheinst du nicht in der Bestenliste. Du kannst später in den Einstellungen einen wählen.',
+    unameLabel: 'Benutzername', unameHint: '3 bis 20 Buchstaben, Ziffern, Leerzeichen, Punkte, Binde- oder Unterstriche',
+    unameSave: 'Speichern', unameSkip: 'Kein Benutzername', unameRemove: 'Entfernen',
+    'uname.taken': 'Dieser Benutzername ist vergeben. Bitte wähle einen anderen.', 'uname.invalid': 'Verwende 3 bis 20 Buchstaben, Ziffern, Leerzeichen, Punkte, Binde- oder Unterstriche, beginnend mit einem Buchstaben oder einer Ziffer.',
+    'uname.failed': 'Das hat nicht geklappt. Prüfe die Verbindung und versuche es erneut.', 'uname.ok': 'Gespeichert.',
   },
 });
 
@@ -83,13 +98,82 @@ export function SignInNotice() {
   );
 }
 
-/** The gear in a page's header; only there when signing in is possible (the settings hold nothing else yet). */
-export function SettingsLink(props: { fallback?: boolean }) {
+/**
+ * The username input with its save button. Empty and saved takes the player off the leaderboard (only offered with
+ * removable). onSaved runs after the server took it.
+ */
+export function UsernameForm(props: { removable?: boolean; autofocus?: boolean; onSaved?: () => void }) {
+  // follows the stored name (it may arrive after the form opened) until the player types
+  const [typed, setTyped] = createSignal<string | null>(null);
+  const value = () => typed() ?? username() ?? '';
+  const [busy, setBusy] = createSignal(false);
+  const [result, setResult] = createSignal<UsernameResult | null>(null);
+  const changed = () => cleanUsername(value()) !== (username() ?? '');
+  const valid = () => USERNAME.test(cleanUsername(value()));
+  const submit = async (name: string) => {
+    setBusy(true);
+    const r = await saveUsername(name);
+    setBusy(false);
+    setResult(r);
+    if (r === 'ok') {
+      setTyped(null);
+      props.onSaved?.();
+    }
+  };
+  return (
+    <form class="username-form" onSubmit={(e) => { e.preventDefault(); if (valid() && changed()) void submit(value()); }}>
+      <label for="username-input">{t('unameLabel')}</label>
+      <div class="username-row">
+        <input id="username-input" type="text" autocomplete="nickname" maxLength={40} spellcheck={false} autofocus={props.autofocus}
+          value={value()} onInput={(e) => { setTyped(e.currentTarget.value); setResult(null); }}
+          aria-describedby="username-hint" aria-invalid={result() === 'invalid' || result() === 'taken' ? 'true' : undefined} />
+        <button type="submit" class="primary" disabled={busy() || !valid() || !changed()}>{t('unameSave')}</button>
+        <Show when={props.removable && username()}>
+          <button type="button" disabled={busy()} onClick={() => void submit('')}>{t('unameRemove')}</button>
+        </Show>
+      </div>
+      <Show when={result() && result() !== 'ok'} fallback={
+        <p id="username-hint" class="muted small" role="status">{result() === 'ok' ? t('uname.ok') : t('unameHint')}</p>
+      }>
+        <p id="username-hint" class="error small" role="alert">{t('uname.' + result())}</p>
+      </Show>
+    </form>
+  );
+}
+
+/** Asks a signed-in player once for a username. "No username" is remembered with the account. */
+export function UsernamePrompt() {
+  return (
+    <Show when={shouldAskUsername()}>
+      <div class="overlay">
+        <div class="dialog account-prompt username-prompt" role="dialog" aria-modal="true" aria-labelledby="username-prompt-title">
+          <div class="prompt-icon"><Icon name="trophy" /></div>
+          <h2 id="username-prompt-title">{t('unameTitle')}</h2>
+          <p class="muted">{t('unameText')}</p>
+          <UsernameForm autofocus />
+          <button type="button" class="play-without" onClick={() => void skipUsername()}>{t('unameSkip')}</button>
+          <p class="muted small">{t('unameNone')}</p>
+        </div>
+      </div>
+    </Show>
+  );
+}
+
+/**
+ * The right side of a page's header: the trophy to the leaderboard (opened on the page's game) and the gear to the
+ * settings. Only there when signing in is possible: without accounts there is no leaderboard.
+ */
+export function HeadLinks(props: { game?: string; fallback?: boolean }) {
   return (
     <Show when={signInEnabled()} fallback={props.fallback ? <span class="head-spacer" aria-hidden="true" /> : undefined}>
-      <A class="settings-link" href="/settings" aria-label={t('settings')} title={t('settings')}>
-        <Icon name="settings" />
-      </A>
+      <span class="head-links">
+        <A class="head-link" href={props.game ? `/leaderboard#${props.game}` : '/leaderboard'} aria-label={t('leaderboard')} title={t('leaderboard')}>
+          <Icon name="trophy" />
+        </A>
+        <A class="head-link" href="/settings" aria-label={t('settings')} title={t('settings')}>
+          <Icon name="settings" />
+        </A>
+      </span>
     </Show>
   );
 }

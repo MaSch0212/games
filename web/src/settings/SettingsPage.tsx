@@ -1,8 +1,8 @@
-// Settings: for now only the account, so the page exists only while the server offers signing in.
+// Settings: the account and the username for the leaderboard, so the page exists only while the server offers signing in.
 import { A, Navigate } from '@solidjs/router';
 import { createSignal, For, Match, Show, Switch } from 'solid-js';
 import { deleteAccount, identities, PROVIDERS, providers, signedIn, signInEnabled, signOut, sync, unlink, type Provider } from '../shared/account';
-import { providerName, SignInButtons, SignInNotice } from '../shared/account-ui';
+import { providerName, SignInButtons, SignInNotice, UsernameForm } from '../shared/account-ui';
 import { createI18n } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { usePageClass } from '../shared/page';
@@ -18,6 +18,8 @@ const { t, lang } = createI18n({
     signOut: 'Sign out', signOutText: 'Your progress stays on this device.',
     delete: 'Delete account', deleteConfirm: 'Delete your account and the progress stored with it? The progress on this device stays.',
     failed: 'That did not work. Check your connection and try again.',
+    leaderboard: 'Leaderboard', usernameText: 'Your username is shown in the leaderboard; your real name never is. Without a username you do not appear there.',
+    openLeaderboard: 'Open the leaderboard',
   },
   de: {
     title: 'Einstellungen', back: 'Spiele', account: 'Konto',
@@ -29,6 +31,8 @@ const { t, lang } = createI18n({
     signOut: 'Abmelden', signOutText: 'Dein Fortschritt bleibt auf diesem Gerät.',
     delete: 'Konto löschen', deleteConfirm: 'Dein Konto und den darin gespeicherten Fortschritt löschen? Der Fortschritt auf diesem Gerät bleibt.',
     failed: 'Das hat nicht geklappt. Prüfe die Verbindung und versuche es erneut.',
+    leaderboard: 'Bestenliste', usernameText: 'Dein Benutzername wird in der Bestenliste angezeigt, dein echter Name nie. Ohne Benutzernamen erscheinst du dort nicht.',
+    openLeaderboard: 'Zur Bestenliste',
   },
 });
 
@@ -113,6 +117,14 @@ export function SettingsPage() {
           </Show>
           <Show when={error()}><p class="error" role="alert">{t('failed')}</p></Show>
         </section>
+        <Show when={signedIn()}>
+          <section class="panel" aria-labelledby="leaderboard-title">
+            <h2 id="leaderboard-title"><Icon name="trophy" /> <span>{t('leaderboard')}</span></h2>
+            <p class="muted small">{t('usernameText')}</p>
+            <UsernameForm removable />
+            <p><A href="/leaderboard">{t('openLeaderboard')}</A></p>
+          </section>
+        </Show>
       </main>
     </Show>
   );

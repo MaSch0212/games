@@ -1,0 +1,200 @@
+// Package leaderboard ranks the players who chose a username, per game and over all games. Only the username is ever
+// shown: players without one do not appear, and nothing of their sign-in accounts is used.
+package leaderboard
+
+import (
+	"context"
+	"database/sql"
+	"math"
+	"sort"
+	"strings"
+)
+
+// Top is how many players a board lists; the own entry is sent besides when it is further down.
+const Top = 100
+
+// Overall is the id of the board over all games.
+const Overall = "overall"
+
+// Stats is what a player achieved in a game.
+type Stats struct {
+	Score  int `json:"score"`
+	Stars  int `json:"stars"`
+	Badges int `json:"badges"`
+	Solved int `json:"solved"`
+}
+
+func (s *Stats) add(o Stats) {
+	s.Score += o.Score
+	s.Stars += o.Stars
+	s.Badges += o.Badges
+	s.Solved += o.Solved
+}
+
+// Entry is one row of a board. Players with the same score share a rank.
+type Entry struct {
+	Rank     int    `json:"rank"`
+	Username string `json:"username"`
+	Stats
+	Me   bool `json:"me,omitempty"`
+	user int64
+}
+
+// Board is the ranking of one game, or of all of them.
+type Board struct {
+	Game    string  `json:"game"`
+	Levels  int     `json:"levels"` // levels there are to solve, for "12 of 580"
+	Entries []Entry `json:"entries"`
+	Me      *Entry  `json:"me"` // the own entry; nil without a username or anything solved
+}
+
+// game adds up every ranked player's stats in one game, and tells how many levels it has.
+type game struct {
+	id    string
+	stats func(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error)
+}
+
+// games, in the order the app shows them. A new game adds its own function here.
+var games = []game{{"sokoban", sokoban}}
+
+// Sokoban points per campaign level: 10 per difficulty tier for solving it (half when only solved with a tip), 5 per
+// star and 10 for the Flawless badge. Only the campaign counts: the same levels for everyone, and nobody can add more.
+const (
+	pointsPerTier  = 10
+	pointsPerStar  = 5
+	pointsPerBadge = 10
+)
+
+// starsFor is the app's rule (core/engine.js): three stars within 20 % of par, two within 60 %.
+func starsFor(moves, par int) int {
+	round := func(x float64) int { return int(math.Floor(x + 0.5)) }
+	if moves <= par+max(1, round(float64(par)*0.2)) {
+		return 3
+	}
+	if moves <= par+max(3, round(float64(par)*0.6)) {
+		return 2
+	}
+	return 1
+}
+
+func sokoban(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
+	var levels int
+	if err := d.QueryRowContext(ctx, `SELECT COUNT(*) FROM levels WHERE collection = 'campaign' AND active = 1`).Scan(&levels); err != nil {
+		return nil, 0, err
+	}
+	rows, err := d.QueryContext(ctx, `
+		SELECT p.user_id, p.best, p.assisted, p.flawless,
+			COALESCE(json_extract(l.data, '$.par'), 0), COALESCE(json_extract(l.data, '$.tier'), 1)
+		FROM progress p
+		JOIN users u ON u.id = p.user_id AND u.username IS NOT NULL
+		JOIN levels l ON l.id = p.level_id AND l.collection = 'campaign' AND l.active = 1`)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	all := map[int64]Stats{}
+	for rows.Next() {
+		var user int64
+		var best, assisted sql.NullInt64
+		var flawless bool
+		var par, tier int
+		if err := rows.Scan(&user, &best, &assisted, &flawless, &par, &tier); err != nil {
+			return nil, 0, err
+		}
+		moves := best
+		if !moves.Valid {
+			moves = assisted
+		}
+		if !moves.Valid {
+			continue
+		}
+		tier = min(max(tier, 1), 5)
+		s := Stats{Solved: 1, Stars: starsFor(int(moves.Int64), par)}
+		s.Score = tier*pointsPerTier + s.Stars*pointsPerStar
+		if !best.Valid {
+			s.Score -= tier * pointsPerTier / 2
+		}
+		if best.Valid && flawless {
+			s.Badges = 1
+			s.Score += pointsPerBadge
+		}
+		sum := all[user]
+		sum.add(s)
+		all[user] = sum
+	}
+	return all, levels, rows.Err()
+}
+
+// Compute builds the board over all games and one per game. me is the asking player (0: not signed in).
+func Compute(ctx context.Context, d *sql.DB, me int64) ([]Board, error) {
+	names := map[int64]string{}
+	rows, err := d.QueryContext(ctx, `SELECT id, username FROM users WHERE username IS NOT NULL`)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var id int64
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		names[id] = name
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	overall := map[int64]Stats{}
+	total := 0
+	boards := []Board{{Game: Overall}}
+	for _, g := range games {
+		stats, levels, err := g.stats(ctx, d)
+		if err != nil {
+			return nil, err
+		}
+		for user, s := range stats {
+			sum := overall[user]
+			sum.add(s)
+			overall[user] = sum
+		}
+		total += levels
+		boards = append(boards, rank(g.id, levels, stats, names, me))
+	}
+	boards[0] = rank(Overall, total, overall, names, me)
+	return boards, nil
+}
+
+func rank(id string, levels int, stats map[int64]Stats, names map[int64]string, me int64) Board {
+	all := make([]Entry, 0, len(stats))
+	for user, s := range stats {
+		if name, ok := names[user]; ok && s.Score > 0 {
+			all = append(all, Entry{Username: name, Stats: s, Me: user == me && me != 0, user: user})
+		}
+	}
+	sort.Slice(all, func(i, j int) bool {
+		a, b := all[i], all[j]
+		if a.Score != b.Score {
+			return a.Score > b.Score
+		}
+		if a.Stars != b.Stars {
+			return a.Stars > b.Stars
+		}
+		return strings.ToLower(a.Username) < strings.ToLower(b.Username)
+	})
+	b := Board{Game: id, Levels: levels, Entries: []Entry{}}
+	for i := range all {
+		if i > 0 && all[i].Score == all[i-1].Score {
+			all[i].Rank = all[i-1].Rank
+		} else {
+			all[i].Rank = i + 1
+		}
+		if all[i].Me {
+			e := all[i]
+			b.Me = &e
+		}
+	}
+	b.Entries = all[:min(len(all), Top)]
+	return b
+}

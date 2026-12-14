@@ -494,3 +494,70 @@ func TestOwnLevelsSyncAndPublish(t *testing.T) {
 		t.Fatalf("changing a published level: %d", status)
 	}
 }
+
+func TestUsernameAndLeaderboard(t *testing.T) {
+	w := setup(t)
+	post := func(c *http.Client, path, body string) (int, map[string]any) {
+		t.Helper()
+		res, err := c.Post(w.app.URL+path, "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var got map[string]any
+		json.NewDecoder(res.Body).Decode(&got)
+		return res.StatusCode, got
+	}
+	board := func(c *http.Client) map[string]any {
+		t.Helper()
+		res, err := c.Get(w.app.URL + "/api/leaderboard")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var got struct{ Boards []map[string]any }
+		json.NewDecoder(res.Body).Decode(&got)
+		return got.Boards[1]
+	}
+	if status, _ := post(w.client, "/api/account/username", `{"username":"Ann"}`); status != http.StatusUnauthorized {
+		t.Fatalf("without a session: %d", status)
+	}
+	claims := map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-1", "email": "ann@example.com", "name": "Ann Real"}
+	w.signIn(t, w.client, "google", "return=/", claims, nil)
+	w.sync(t, w.client, `{"best":{"`+level+`":1}}`)
+	if b := board(w.client); len(b["entries"].([]any)) != 0 {
+		t.Fatalf("listed without a username: %v", b)
+	}
+	if status, got := post(w.client, "/api/account/username", `{"skip":true}`); status != http.StatusOK || got["usernameSkipped"] != true {
+		t.Fatalf("skip: %d %v", status, got)
+	}
+	if status, _ := post(w.client, "/api/account/username", `{"username":"!!"}`); status != http.StatusBadRequest {
+		t.Fatalf("invalid: %d", status)
+	}
+	if status, got := post(w.client, "/api/account/username", `{"username":"Sokomaster"}`); status != http.StatusOK || got["username"] != "Sokomaster" {
+		t.Fatalf("set: %d %v", status, got)
+	}
+	res, _ := w.client.Get(w.app.URL + "/api/account")
+	var account map[string]any
+	json.NewDecoder(res.Body).Decode(&account)
+	res.Body.Close()
+	if account["username"] != "Sokomaster" || account["usernameSkipped"] != false {
+		t.Fatalf("account: %v", account)
+	}
+
+	b := board(w.client)
+	if e := b["entries"].([]any); len(e) != 1 || e[0].(map[string]any)["username"] != "Sokomaster" || e[0].(map[string]any)["me"] != true {
+		t.Fatalf("board: %v", b)
+	}
+	// anyone can look, without their own entry
+	b = board(browser())
+	if e := b["entries"].([]any); len(e) != 1 || e[0].(map[string]any)["me"] != nil || b["me"] != nil {
+		t.Fatalf("board for others: %v", b)
+	}
+
+	other := browser()
+	w.signIn(t, other, "google", "return=/", map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-2"}, nil)
+	if status, _ := post(other, "/api/account/username", `{"username":"sokomaster"}`); status != http.StatusConflict {
+		t.Fatalf("taken: %d", status)
+	}
+}

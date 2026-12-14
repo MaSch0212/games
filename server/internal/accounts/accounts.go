@@ -35,6 +35,7 @@ type Identity struct {
 // Account is what the settings show.
 type Account struct {
 	Identities []Identity `json:"identities"`
+	Profile
 }
 
 func now() time.Time { return time.Now().UTC() }
@@ -101,6 +102,20 @@ func SignIn(ctx context.Context, d *sql.DB, id Identity, linkTo int64) (int64, e
 }
 
 func merge(ctx context.Context, tx *sql.Tx, from, into int64) error {
+	// the username of the account that is kept wins; without one it takes the other's (cleared first, as names are unique)
+	var name, key sql.NullString
+	var skipped bool
+	if err := tx.QueryRowContext(ctx, `SELECT username, username_key, username_skipped FROM users WHERE id = ?`, from).Scan(&name, &key, &skipped); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE users SET username = NULL, username_key = NULL WHERE id = ?`, from); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE users SET username = COALESCE(username, ?), username_key = COALESCE(username_key, ?),
+		username_skipped = CASE WHEN COALESCE(username, ?) IS NULL THEN MAX(username_skipped, ?) ELSE 0 END WHERE id = ?`,
+		name, key, name, skipped, into); err != nil {
+		return err
+	}
 	for _, q := range []string{
 		`INSERT INTO progress (user_id, level_id, best, flawless, assisted, updated_at)
 			SELECT ?2, level_id, best, flawless, assisted, updated_at FROM progress WHERE user_id = ?1
@@ -120,12 +135,16 @@ func merge(ctx context.Context, tx *sql.Tx, from, into int64) error {
 
 // Get returns a user's sign-in accounts.
 func Get(ctx context.Context, d *sql.DB, user int64) (Account, error) {
+	profile, err := GetProfile(ctx, d, user) // before the rows: the database has one connection
+	if err != nil {
+		return Account{}, err
+	}
 	rows, err := d.QueryContext(ctx, `SELECT provider, subject, name, email FROM identities WHERE user_id = ? ORDER BY created_at, provider`, user)
 	if err != nil {
 		return Account{}, err
 	}
 	defer rows.Close()
-	a := Account{Identities: []Identity{}}
+	a := Account{Identities: []Identity{}, Profile: profile}
 	for rows.Next() {
 		var id Identity
 		if err := rows.Scan(&id.Provider, &id.Subject, &id.Name, &id.Email); err != nil {

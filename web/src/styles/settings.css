@@ -1,8 +1,9 @@
 /* Signing in: settings page, the question at the first start, provider buttons and notices */
 
-/* the gear in page headers, as wide as the back link's counterpart so titles stay centred */
-.settings-link { display: inline-flex; align-items: center; justify-content: flex-end; width: 4.5rem; color: var(--muted); font-size: 1.35rem; }
-.settings-link:hover, .settings-link:focus-visible { color: var(--text); text-decoration: none; }
+/* the trophy and the gear in page headers, as wide as the back link's counterpart so titles stay centred */
+.head-links { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.6rem; width: 4.5rem; }
+.head-link { display: inline-flex; color: var(--muted); font-size: 1.35rem; }
+.head-link:hover, .head-link:focus-visible { color: var(--text); text-decoration: none; }
 .home-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem; }
 body.home .home-head h1 { margin: 0; }
 
@@ -58,3 +59,19 @@ body.settings .panel p { margin: 0.25rem 0; }
 button.danger { color: #ff9b9b; border-color: rgba(255, 123, 123, 0.4); }
 button.danger:hover:not(:disabled) { background: rgba(255, 123, 123, 0.12); }
 body.settings .error { color: #ff7b7b; margin-top: 1rem !important; }
+
+/* the username: asked once after signing in, changed in the settings */
+.username-form { text-align: left; margin: 1rem 0 0.5rem; }
+.username-form label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.35rem; }
+.username-row { display: flex; gap: 0.5rem; }
+.username-row input {
+  flex: 1; min-width: 0; font: inherit; color: var(--text); background: rgba(0, 0, 0, 0.25);
+  border: 1px solid #2d3448; border-radius: 8px; padding: 0.5rem 0.75rem;
+}
+.username-row input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.username-row input[aria-invalid="true"] { border-color: #ff7b7b; }
+.username-row button.primary:not(:disabled) { background: linear-gradient(180deg, #ffc768, var(--accent)); color: #1a1300; border-color: var(--accent); font-weight: 600; box-shadow: 0 3px 0 #b5741c; }
+.username-form p { margin: 0.4rem 0 0 !important; }
+.username-form .error { color: #ff7b7b; }
+.username-prompt .username-form { margin-bottom: 1rem; }
+body.settings .panel + .panel { margin-top: 1rem; }

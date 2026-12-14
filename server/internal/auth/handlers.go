@@ -13,6 +13,7 @@ import (
 
 	"github.com/MaSch0212/games/server/internal/accounts"
 	"github.com/MaSch0212/games/server/internal/community"
+	"github.com/MaSch0212/games/server/internal/leaderboard"
 )
 
 const (
@@ -57,6 +58,8 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/account/logout", s.logout)
 	mux.HandleFunc("POST /api/account/unlink", s.signedIn(s.unlink))
 	mux.HandleFunc("POST /api/account/delete", s.signedIn(s.delete))
+	mux.HandleFunc("POST /api/account/username", s.signedIn(s.username))
+	mux.HandleFunc("GET /api/leaderboard", s.leaderboard)
 	mux.HandleFunc("GET /api/progress", s.signedIn(s.getProgress))
 	mux.HandleFunc("POST /api/progress", s.signedIn(s.syncProgress))
 	mux.HandleFunc("GET /api/levels/mine", s.signedIn(s.getLevels))
@@ -264,6 +267,45 @@ func (s *Service) account(w http.ResponseWriter, r *http.Request, user int64) {
 		return
 	}
 	writeJSON(w, http.StatusOK, a)
+}
+
+// username sets the name shown in the leaderboard, removes it (empty), or remembers that the player wants none (skip).
+func (s *Service) username(w http.ResponseWriter, r *http.Request, user int64) {
+	var body struct {
+		Username string `json:"username"`
+		Skip     bool   `json:"skip"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	p, err := accounts.SetUsername(r.Context(), s.db, user, body.Username, body.Skip)
+	switch {
+	case errors.Is(err, accounts.ErrUsernameInvalid):
+		writeError(w, http.StatusBadRequest, err.Error())
+	case errors.Is(err, accounts.ErrUsernameTaken):
+		writeError(w, http.StatusConflict, err.Error())
+	case err != nil:
+		log.Printf("username: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not store the username")
+	default:
+		writeJSON(w, http.StatusOK, p)
+	}
+}
+
+// leaderboard is open to everyone; a signed-in player's own entry is marked.
+func (s *Service) leaderboard(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	user, err := s.currentUser(w, r)
+	if err != nil && !errors.Is(err, accounts.ErrNoSession) {
+		log.Printf("session: %v", err)
+	}
+	boards, err := leaderboard.Compute(r.Context(), s.db, user)
+	if err != nil {
+		log.Printf("leaderboard: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not read the leaderboard")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"boards": boards})
 }
 
 func (s *Service) logout(w http.ResponseWriter, r *http.Request) {

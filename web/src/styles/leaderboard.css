@@ -1,0 +1,49 @@
+/* the leaderboard: one table per board, the first three rows in gold, silver and bronze */
+html:has(body.leaderboard), body.leaderboard { height: auto; overflow: visible; }
+body.leaderboard {
+  display: block; max-width: 720px; margin: 0 auto; min-height: 100vh;
+  padding: max(1rem, var(--app-top)) max(1rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+body.leaderboard header { margin: 0 auto 1.25rem; }
+body.leaderboard .panel { background: var(--panel); border-radius: var(--radius); padding: 0.75rem; }
+.lb-message { text-align: center; padding: 1.25rem !important; }
+.lb-empty { text-align: center; margin: 1.25rem 0; }
+.lb-note, .lb-how { margin: 0.75rem 0.5rem 0; }
+.lb-note:empty { display: none; }
+.lb-how { font-size: 0.8rem; }
+
+.lb-table { width: 100%; border-collapse: separate; border-spacing: 0 0.3rem; font-variant-numeric: tabular-nums; }
+.lb-table th { font-size: 0.75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; padding: 0.25rem 0.5rem; text-align: left; }
+.lb-table th .i { width: 1.1rem; height: 1.1rem; }
+.lb-table .star-icon { color: #ffc13d; fill: #ffc13d; }
+.lb-table .badge-icon { color: #ffd24a; fill: rgba(255, 193, 61, 0.22); }
+.lb-table .solved-icon { color: var(--ok); }
+.lb-table td { padding: 0.55rem 0.5rem; background: rgba(255, 255, 255, 0.03); border-block: 1px solid #2d3448; }
+.lb-table td:first-child { border-left: 1px solid #2d3448; border-radius: 8px 0 0 8px; }
+.lb-table td:last-child { border-right: 1px solid #2d3448; border-radius: 0 8px 8px 0; }
+.lb-table .rank { width: 2.5rem; text-align: center; font-weight: 700; color: var(--muted); }
+.lb-table .player { max-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lb-table .player .name { font-weight: 600; }
+.lb-table .you { color: var(--muted); font-size: 0.85em; }
+.lb-table .score { text-align: right; font-weight: 700; color: var(--accent); }
+.lb-table .num { text-align: right; width: 3.5rem; }
+.lb-table th.num, .lb-table th.score { text-align: right; }
+.lb-table .trophy { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin-right: 0.4rem; }
+
+.lb-table tr.gold td { background: rgba(255, 200, 60, 0.16); border-color: rgba(255, 200, 60, 0.55); }
+.lb-table tr.silver td { background: rgba(200, 212, 230, 0.13); border-color: rgba(200, 212, 230, 0.5); }
+.lb-table tr.bronze td { background: rgba(214, 140, 80, 0.17); border-color: rgba(214, 140, 80, 0.55); }
+.lb-table tr.gold .rank, .lb-table .trophy.gold { color: #ffcf40; }
+.lb-table tr.silver .rank, .lb-table .trophy.silver { color: #d7dfeb; }
+.lb-table tr.bronze .rank, .lb-table .trophy.bronze { color: #e0965a; }
+.lb-table .trophy.gold { filter: drop-shadow(0 0 5px rgba(255, 207, 64, 0.7)); }
+.lb-table tr.me td:not(:first-child) { box-shadow: inset 0 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+.lb-table tr.me td:first-child { box-shadow: inset 1px 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+.lb-table tr.me td:last-child { box-shadow: inset -1px 1px 0 var(--accent), inset 0 -1px 0 var(--accent); }
+.lb-table tr.gap td { background: none; border: 0; text-align: center; color: var(--muted); padding: 0; }
+
+@media (max-width: 520px) {
+  .lb-table td, .lb-table th { padding-inline: 0.35rem; }
+  .lb-table .num { width: 2.25rem; font-size: 0.9rem; }
+  .lb-table .rank { width: 1.75rem; }
+}
