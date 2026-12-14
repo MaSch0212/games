@@ -215,60 +215,89 @@ const flash = (seed, every = 3200) => {
   return p < 1 ? Math.sin(Math.PI * p) : 0;
 };
 
-// One-way ramp in direction dir (engine direction index): it starts at floor level and rises towards its far end,
-// which drops off to the floor again. Going up and hopping off is the only way across: nobody climbs the drop, and
-// low side walls keep it from being crossed sideways. Light comes from above, as for the walls; a worn arrow is
-// painted on it.
-export function drawArrow(px, py, t, dir) {
+// One-way gate in direction dir (engine direction index), like the swing barriers at a shop's way in: a ribbed mat with
+// a green arrow, chrome rails along both sides, and a pair of pinball flippers at the way in and at the way out that
+// only swing in the arrow's direction. `entry` / `exit` (-1-1) say how far each pair is swung: 1 open along the rails,
+// 0 shut (meeting in a shallow chevron that points along the arrow), below 0 pushed the wrong way against their stop.
+// `flash` (0-1) tints the arrow red (someone pushed against it). The parts are laid out along the arrow and turned with
+// it; light and shadows stay as on the screen (from above, shadows fall down).
+export function drawGate(px, py, t, dir, entry = 0, exit = 0, flash = 0) {
+  if (!entry && !exit && !flash) { cached(`gate|${dir}|${t}`, px + t / 2, py + t / 2, Math.ceil(t * 0.62), () => paintGate(px, py, t, dir, 0, 0, 0)); return; }
+  paintGate(px, py, t, dir, entry, exit, flash);
+}
+const GATE_REST = 0.22; // the flippers' angle when shut (radians from straight across)
+function paintGate(px, py, t, dir, entry, exit, flash) {
   const [dx, dy] = [[0, -1], [0, 1], [-1, 0], [1, 0]][dir];
-  const m = t * 0.04, x = px + m, y = py + m, w = t - 2 * m, drop = t * 0.12;
+  const cx = px + t / 2, cy = py + t / 2;
+  const at = (u, v) => [cx + (u * dx - v * dy) * t, cy + (u * dy + v * dx) * t]; // u along the arrow, v across it (-0.5-0.5)
+  const lw = (f) => Math.max(1, t * f);
   ctx.save();
-  const lx = px + t / 2 - dx * t / 2, ly = py + t / 2 - dy * t / 2, hx = px + t / 2 + dx * t / 2, hy = py + t / 2 + dy * t / 2;
-  // the slope, from floor-dark at its foot to bright at its top (where the top faces the viewer it is lifted, and
-  // its drop shows below it as a front face)
-  const lift = dy > 0 ? drop : 0;
-  const g = ctx.createLinearGradient(lx, ly, hx, hy);
-  g.addColorStop(0, '#2c3348'); g.addColorStop(0.6, '#56617f'); g.addColorStop(1, '#8592b6');
-  ctx.fillStyle = g;
+  // the mat, ribbed across the way through
+  const m = t * 0.06;
+  rr(px + m, py + m, t - 2 * m, t - 2 * m, t * 0.05);
+  ctx.fillStyle = '#1d2231'; ctx.fill();
+  ctx.save(); ctx.clip();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)'; ctx.lineWidth = lw(0.03);
   ctx.beginPath();
-  if (dy > 0) { ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + w - lift); ctx.lineTo(x, y + w - lift); }
-  else ctx.rect(x, y, w, w);
-  ctx.fill();
-  if (dy > 0) { // the drop at the near end
-    ctx.fillStyle = '#20263a'; ctx.fillRect(x, y + w - lift, w, lift + m * 0.6);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.45)'; ctx.fillRect(x, y + w - lift, w, Math.max(1, t * 0.025));
-  } else { // the top's edge, lit, with the drop's shadow beyond it
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
-    if (dx) ctx.fillRect(dx > 0 ? x + w - t * 0.07 : x + t * 0.04, y + t * 0.04, t * 0.03, w - t * 0.08);
-    else ctx.fillRect(x + t * 0.04, y + t * 0.04, w - t * 0.08, t * 0.03);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
-    if (dx) ctx.fillRect(dx > 0 ? x + w - t * 0.04 : x, y, t * 0.04, w);
-    else ctx.fillRect(x, y, w, t * 0.04);
-  }
-  // side walls, rising with the slope
-  const sw = t * 0.07;
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-  if (dx) {
-    for (const yy of [y, y + w - sw]) {
-      ctx.beginPath(); ctx.moveTo(lx, yy + sw / 2); ctx.lineTo(hx, yy); ctx.lineTo(hx, yy + sw); ctx.closePath();
-      const cg = ctx.createLinearGradient(lx, 0, hx, 0); cg.addColorStop(0, 'rgba(140, 152, 185, 0.2)'); cg.addColorStop(1, '#9aa5c6');
-      ctx.fillStyle = cg; ctx.fill();
-    }
-  } else {
-    for (const xx of [x, x + w - sw]) {
-      const cg = ctx.createLinearGradient(0, ly, 0, hy); cg.addColorStop(0, 'rgba(140, 152, 185, 0.2)'); cg.addColorStop(1, '#9aa5c6');
-      ctx.fillStyle = cg; ctx.fillRect(xx, y, sw, w - lift);
-    }
-  }
-  // a worn painted arrow, pointing up the slope
-  ctx.translate(px + t / 2, py + t / 2 - lift / 2);
-  ctx.rotate(Math.atan2(dy, dx));
-  ctx.fillStyle = 'rgba(235, 240, 255, 0.3)';
+  for (let k = -0.38; k <= 0.39; k += 0.095) { const [a, b] = at(k, -0.44), [c, d] = at(k, 0.44); ctx.moveTo(a, b); ctx.lineTo(c, d); }
+  ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)'; ctx.lineWidth = lw(0.02); ctx.stroke();
+  // the painted arrow
+  ctx.save();
+  ctx.translate(cx, cy); ctx.rotate(Math.atan2(dy, dx));
+  ctx.fillStyle = flash > 0 ? `rgba(${Math.round(110 + 145 * flash)}, ${Math.round(220 - 130 * flash)}, ${Math.round(140 - 40 * flash)}, ${0.55 + 0.25 * flash})` : 'rgba(110, 220, 140, 0.55)';
   ctx.beginPath();
-  ctx.moveTo(t * 0.21, 0); ctx.lineTo(t * 0.02, -t * 0.16); ctx.lineTo(t * 0.02, -t * 0.065); ctx.lineTo(-t * 0.19, -t * 0.065);
-  ctx.lineTo(-t * 0.19, t * 0.065); ctx.lineTo(t * 0.02, t * 0.065); ctx.lineTo(t * 0.02, t * 0.16); ctx.closePath();
+  ctx.moveTo(t * 0.2, 0); ctx.lineTo(t * 0.03, -t * 0.15); ctx.lineTo(t * 0.03, -t * 0.06); ctx.lineTo(-t * 0.17, -t * 0.06);
+  ctx.lineTo(-t * 0.17, t * 0.06); ctx.lineTo(t * 0.03, t * 0.06); ctx.lineTo(t * 0.03, t * 0.15); ctx.closePath();
   ctx.fill();
   ctx.restore();
+  // the side rails: chrome tubes with their shadows
+  const E = 0.36, V = 0.42; // where the flippers hang (u) and the rails run (v)
+  ctx.lineCap = 'round';
+  for (const s of [-1, 1]) {
+    const [x0, y0] = at(-0.46, s * V), [x1, y1] = at(0.46, s * V), w = lw(0.06), hl = lw(0.009);
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)'; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(x0, y0 + t * 0.035); ctx.lineTo(x1, y1 + t * 0.035); ctx.stroke();
+    ctx.strokeStyle = '#8d97b3';
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.strokeStyle = '#e6ecff'; ctx.lineWidth = lw(0.023);
+    ctx.beginPath(); ctx.moveTo(x0, y0 - hl); ctx.lineTo(x1, y1 - hl); ctx.stroke();
+  }
+  // a pair of flippers on their pivots at u: shut they meet in a shallow chevron, `open` swings them on along the
+  // arrow (up to about 80 degrees), a push the wrong way flattens them against their stop
+  const pair = (u, open) => {
+    const ang = GATE_REST + (open >= 0 ? open * 1.2 : Math.max(-1, open) * 0.4);
+    const len = (V - 0.02) / Math.cos(GATE_REST);
+    for (const s of [-1, 1]) flipper(at(u, s * V), at(u + Math.sin(ang) * len, s * V - s * Math.cos(ang) * len), t);
+  };
+  pair(-E, entry);
+  pair(E, exit);
+  ctx.restore();
+}
+// A pinball flipper from its pivot a to its tip b (canvas points): a tapered white bat, round at both ends, in a green
+// rubber ring, on a chrome pivot bolt.
+function flipper([ax, ay], [bx, by], t) {
+  const d = Math.hypot(bx - ax, by - ay), ra = t * 0.095, rb = t * 0.045, th = Math.acos((ra - rb) / d);
+  const shape = (r0, r1) => { ctx.beginPath(); ctx.arc(0, 0, r0, th, -th); ctx.arc(d, 0, r1, -th, th); ctx.closePath(); };
+  const rot = Math.atan2(by - ay, bx - ax);
+  ctx.save();
+  ctx.translate(ax, ay + t * 0.045); ctx.rotate(rot); // the shadow, straight down
+  shape(ra, rb); ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'; ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.translate(ax, ay); ctx.rotate(rot);
+  shape(ra, rb); ctx.fillStyle = '#1f7a40'; ctx.fill(); // the rubber ring
+  const i = t * 0.02;
+  ctx.translate(d * 0.02, 0); ctx.scale(0.97, 1);
+  shape(ra - i, rb - i);
+  const g = ctx.createLinearGradient(0, -ra, 0, ra); // the plastic bat, lit along one edge
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.45, '#e9edf7'); g.addColorStop(1, '#9fa8c0');
+  ctx.fillStyle = g; ctx.fill();
+  ctx.restore();
+  const r = t * 0.034, gb = ctx.createRadialGradient(ax - r * 0.4, ay - r * 0.4, r * 0.1, ax, ay, r); // the pivot bolt
+  gb.addColorStop(0, '#ffffff'); gb.addColorStop(0.5, '#aab3cc'); gb.addColorStop(1, '#565f7a');
+  ctx.fillStyle = gb; ctx.beginPath(); ctx.arc(ax, ay, r, 0, Math.PI * 2); ctx.fill();
 }
 
 // A hole: a pit with its far wall visible and darkness at the bottom. `nb` (W_* bits): neighbouring open holes, which
@@ -1285,7 +1314,7 @@ export const FEATURES = {
     title: 'f.arrow.title',
     text: 'f.arrow.text',
     cols: 5, rows: 1,
-    draw: (t) => { floorGrid(5, 1, t); drawArrow(t, 0, t, 3); drawArrow(t * 2, 0, t, 3); drawArrow(t * 3, 0, t, 3); drawPlayer(t * 0.5, t / 2, t); },
+    draw: (t) => { floorGrid(5, 1, t); drawGate(t, 0, t, 3); drawGate(t * 2, 0, t, 3, 0, 0.7); drawGate(t * 3, 0, t, 3); drawPlayer(t * 2.5, t / 2, t); },
   },
   tele: {
     title: 'f.tele.title',

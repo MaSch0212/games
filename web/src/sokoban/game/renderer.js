@@ -1,7 +1,7 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
 import { stats } from './stats';
 import { K, pressedPlates, doorOpen, keysHeld, pullsHeld, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawArrow, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
+import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawGate, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -39,6 +39,7 @@ export function createRenderer(canvas, stage) {
   let fx = null;    // a canvas over the whole window for the confetti, there while it flies
   let reacts = new Map(); // cell -> { t0, kind, dur }: a tile reacting to something (a deflector twanging, a door swinging)
   let hits = [];    // { t0, kind, dur, dx, dy }: what happens to the player on the way (bounces, hops, pickups)
+  let swings = new Map(); // one-way gate cell * 2 (+ 1 for its way out) -> { t0, kind: 'pass' | 'rattle', hold }: its flippers moving
   let nb = null;    // per cell: which neighbours are of the same kind (ice, fences), for joined drawing
   let belts = null; // per belt cell: { from, back, front, merges }
   let fillCol = new Map(); // filled hole -> the colour of the box in it
@@ -192,11 +193,10 @@ function interactions(prev, ev, dir) {
       puff(x - dx * t * 0.2, y - dy * t * 0.2 + t * 0.3, 3, { delay: at - T0, color: 'rgba(210, 240, 255, 0.75)', speed: 0.5, size: 0.06, dirX: -dx * 0.5, dirY: -dy * 0.5, life: 380 });
     } else if (kd === K.BELT && i < n - 1) {
       reacts.set(c, { t0: at, kind: 'rumble', dur: 260 });
-    } else if (kd === K.ARROW) { // down the ramp with a little hop
-      const top = arriveAt(i, n), off = arriveAt(Math.min(n - 1, i + 1), n); // up the slope, then a hop off its end
-      if (i < n - 1) hits.push({ t0: top, kind: 'ramp', dur: Math.max(90, off - top) });
     }
   }
+  gateSwings(P);
+  if (ev.box) gateSwings(ev.box.path);
   const end = ev.walkEnd, arrive = arriveAt(n - 1, n), [ex, ey] = mid(end), dly = arrive - T0;
   if (ev.key || ev.magnet) {
     reacts.set(end, { t0: arrive, kind: ev.key ? 'key' : 'magnet', dur: 520 });
@@ -259,6 +259,46 @@ function interactions(prev, ev, dir) {
     }
   }
   doorChanges(prev, anim ? anim.dur : 0);
+}
+
+// The flippers of the one-way gates on a path swing open ahead of whatever moves along it and fall shut behind it.
+function gateSwings(path) {
+  const n = path.length, at = (f) => arriveAt(Math.max(0, Math.min(n - 1, f)), n);
+  for (let i = 0; i < n; i++) {
+    if (L.kind[path[i]] !== K.ARROW) continue;
+    if (i > 0) { const t0 = at(i - 0.7); swings.set(path[i] * 2, { t0, kind: 'pass', hold: Math.max(0, at(i + 0.15) - t0) }); }
+    if (i < n - 1) { const t0 = at(i + 0.3); swings.set(path[i] * 2 + 1, { t0, kind: 'pass', hold: Math.max(0, at(i + 1.15) - t0) }); }
+  }
+}
+const SWING_OPEN = 70, SWING_SHUT = 200, SWING_WOBBLE = 260, RATTLE = 420;
+const swingEnd = (w) => w.t0 + (w.kind === 'rattle' ? RATTLE : SWING_OPEN + w.hold + SWING_SHUT + SWING_WOBBLE);
+// How far a pair of flippers stands open now (see drawGate): snapping open, held while something passes, falling shut
+// with a little rebound off the stop; or rattling against the stop when pushed the wrong way.
+// Walked into a one-way gate the wrong way: the flippers in the way rattle against their stop and its arrow flashes. The
+// player stands on it and turned back, or walks into its way out, or pushes a box into one of those (sideways there
+// are only rails, which do not move).
+function gateRattle(dir) {
+  const di = DIR_LIST.indexOf(dir), [dx, dy] = VEC[dir];
+  const next = (c) => { const x = (c % L.w) + dx, y = ((c / L.w) | 0) + dy; return c < 0 || x < 0 || y < 0 || x >= L.w || y >= L.h ? -1 : y * L.w + x; };
+  const back = (c) => c >= 0 && L.kind[c] === K.ARROW && L.aux[c] === (di ^ 1); // a gate whose arrow points against dir
+  const rattle = (c, out) => swings.set(c * 2 + out, { t0: now(), kind: 'rattle' });
+  const n = next(S.p), box = n >= 0 && S.bp.includes(n);
+  if (back(S.p)) rattle(S.p, 0); // turned back on it: its way in
+  else if (back(n)) rattle(n, box ? 0 : 1); // a box on it pushed back, or walking into its way out
+  else if (box && back(next(n))) rattle(next(n), 1); // a box pushed into its way out
+}
+
+function swingAt(w, tNow) {
+  if (!w) return 0;
+  const a = tNow - w.t0;
+  if (a < 0) return 0;
+  if (w.kind === 'rattle') { const q = a / RATTLE; return q >= 1 ? 0 : -Math.abs(Math.sin(q * Math.PI * 3)) * (1 - q); }
+  if (a < SWING_OPEN) return ease(a / SWING_OPEN);
+  if (a < SWING_OPEN + w.hold) return 1;
+  const c = a - SWING_OPEN - w.hold;
+  if (c < SWING_SHUT) { const q = c / SWING_SHUT; return 1 - q * q; }
+  const q = (c - SWING_SHUT) / SWING_WOBBLE;
+  return q >= 1 ? 0 : -0.5 * Math.sin(q * Math.PI * 2) * (1 - q);
 }
 
 // Plates going down or up slide their doors; the exit opens once every box is home (after a move, or an undo).
@@ -391,7 +431,7 @@ function scheduleIdle(drawnAt) {
 }
 
 function busy(t) {
-  return anim || pop || bump || t - rewindT0 < REWIND_MS || reacts.size || hits.length || (stuck && t - stuckT0 < 900) || particles.length || confetti.length || t - introT0 < introMs || (won && t - wonT0 < 1600);
+  return anim || pop || bump || swings.size || t - rewindT0 < REWIND_MS || reacts.size || hits.length || (stuck && t - stuckT0 < 900) || particles.length || confetti.length || t - introT0 < introMs || (won && t - wonT0 < 1600);
 }
 
 function frame() {
@@ -407,6 +447,7 @@ function frame() {
   if (bump && t - bump.t0 >= 220) bump = null;
   hits = hits.filter((h) => t - h.t0 < h.dur);
   for (const [k, r] of reacts) if (t - r.t0 >= r.dur) reacts.delete(k);
+  for (const [k, w] of swings) if (t >= swingEnd(w)) swings.delete(k);
   particles = particles.filter((p) => t - p.t0 < p.life);
   confetti = confetti.filter((p) => t - p.t0 < p.life);
   if (stats.on) { const a = performance.now(); draw(); stats.drawMs += performance.now() - a; stats.frames++; } // the ?stats overlay
@@ -461,8 +502,7 @@ function playerPose(tNow) {
       if (h.dx) { o.sx *= 1 - 0.32 * v; o.sy *= 1 + 0.22 * v; } else { o.sy *= 1 - 0.32 * v; o.sx *= 1 + 0.22 * v; }
       o.lift += 0.12 * Math.sin(Math.PI * q);
       o.blink = Math.max(o.blink, 0.8 * Math.sin(Math.PI * q));
-    } else if (h.kind === 'ramp') { o.lift += 0.16 * Math.sin(Math.PI * q); o.sy *= 1 - 0.06 * Math.sin(Math.PI * q); }
-    else if (h.kind === 'hop') { o.lift += 0.4 * Math.sin(Math.PI * q); o.sy *= 1 + 0.08 * Math.sin(Math.PI * q); }
+    } else if (h.kind === 'hop') { o.lift += 0.4 * Math.sin(Math.PI * q); o.sy *= 1 + 0.08 * Math.sin(Math.PI * q); }
     else if (h.kind === 'yay') { o.happy = true; o.lift += 0.16 * Math.abs(Math.sin(Math.PI * q * 2)) * (1 - q); }
   }
   if (bump) {
@@ -571,7 +611,11 @@ function draw() {
           if (re?.kind === 'crumble') drawCrumbleFalling(px, py, t, ease(re.p));
         }
       }
-      else if (kind === K.ARROW) drawArrow(px, py, t, L.aux[k]);
+      else if (kind === K.ARROW) {
+        const wi = swings.get(k * 2), wo = swings.get(k * 2 + 1);
+        const rattle = wi?.kind === 'rattle' ? wi : wo?.kind === 'rattle' ? wo : null;
+        drawGate(px, py, t, L.aux[k], swingAt(wi, tNow), swingAt(wo, tNow), rattle ? Math.max(0, 1 - (tNow - rattle.t0) / RATTLE) : 0);
+      }
       else if (kind === K.PLATE) drawPlate(px, py, t, L.aux[k], held(S, k));
       else if (kind === K.LATCH) drawLatch(px, py, t, L.aux[k], S.it.includes(k));
       else if (kind === K.DOOR) { // down in the floor here; standing up, it is drawn with the boxes (it is as tall as one)
@@ -862,7 +906,7 @@ function drawConfetti(tNow) {
       walls = computeWalls();
       computeJoins();
       anim = pop = bump = null;
-      reacts = new Map(); hits = []; fillCol = new Map(); history = []; rewindT0 = -1e9;
+      reacts = new Map(); hits = []; swings = new Map(); fillCol = new Map(); history = []; rewindT0 = -1e9;
       particles = []; confetti = [];
       dropConfettiCanvas();
       won = stuck = false;
@@ -902,7 +946,7 @@ function drawConfetti(tNow) {
           if (t && t - 1 === ev.box.color) pop = { t0: now() + (anim ? anim.dur : 0), k: ev.box.to };
         }
       } else { // an undo: find the move undone (the last one, unless several went at once) and play it backwards
-        reacts.clear(); hits = [];
+        reacts.clear(); hits = []; swings.clear();
         let undone = null;
         while (history.length) {
           const h = history.pop();
@@ -917,6 +961,7 @@ function drawConfetti(tNow) {
       if (REDUCED || !L || anim) return;
       bump = { t0: now(), dir };
       face = VEC[dir];
+      gateRattle(dir);
       const [dx, dy] = VEC[dir];
       puff(cellX(S.p) + tile / 2 + dx * tile * 0.45, cellY(S.p) + tile / 2 + dy * tile * 0.45, 3, { speed: 0.4, size: 0.06 });
       kick();

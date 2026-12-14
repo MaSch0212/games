@@ -20,7 +20,7 @@ const NAMES: Record<string, [string, string?]> = {
   a: ['tile.ctarget', 'box.1'], b: ['tile.ctarget', 'box.2'], c: ['tile.ctarget', 'box.3'],
   p: ['tile.paint', 'box.1'], q: ['tile.paint', 'box.2'], r: ['tile.paint', 'box.3'],
   '~': ['feat.ice'], O: ['tile.hole'], '=': ['tile.step'], _: ['tile.sticky'], ':': ['feat.crumble'], '%': ['feat.exit'],
-  '^': ['tile.ramp', 'dir.up'], v: ['tile.ramp', 'dir.down'], '<': ['tile.ramp', 'dir.left'], '>': ['tile.ramp', 'dir.right'],
+  '^': ['tile.gate', 'dir.up'], v: ['tile.gate', 'dir.down'], '<': ['tile.gate', 'dir.left'], '>': ['tile.gate', 'dir.right'],
   n: ['tile.belt', 'dir.up'], s: ['tile.belt', 'dir.down'], w: ['tile.belt', 'dir.left'], e: ['tile.belt', 'dir.right'],
   '/': ['tile.deflect', '/'], '\\': ['tile.deflect', '\\'],
   x: ['tile.plate', 'id.1'], y: ['tile.plate', 'id.2'], z: ['tile.plate', 'id.3'],

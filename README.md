@@ -264,7 +264,7 @@ Besides pushing boxes onto targets, levels can use special tiles:
 | Coloured boxes and targets | A box only counts on a target of its own colour |
 | Holes | Push a box in to fill it. You can't cross an open hole |
 | Ice | You and pushed boxes slide until something blocks the way |
-| One-way arrows | Can only be entered and left in the arrow's direction |
+| One-way gates | Can only be entered and left in the arrow's direction, by you and by boxes (pushed or pulled) |
 | Plates and doors | A door is open while a box or you stand on the plate of the same colour |
 | Teleporters | Ending a move on one sends you to its twin |
 | Fences | You can cross them, boxes cannot |
