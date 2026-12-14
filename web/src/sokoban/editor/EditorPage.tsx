@@ -8,6 +8,7 @@ import { Icon } from '../../shared/Icon';
 import { usePageClass } from '../../shared/page';
 import { DIR_LIST, parseLevel, step } from '../core/engine.js';
 import { pixelRatio } from '../game/paint.js';
+import { theme } from '../../shared/theme';
 import { createRenderer } from '../game/renderer.js';
 import { t, tr } from '../i18n';
 import { Pips } from '../Stars';
@@ -90,7 +91,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   const [hover, setHover] = createSignal(-1);
   const [genSetup, setGenSetup] = createSignal(false);
   const [generating, setGenerating] = createSignal<EndlessSettings | null>(null);
-  const swatches = tileSwatches(TILES);
+  const swatches = () => tileSwatches(TILES); // drawn again in the other theme
   const width = () => rows()[0].length, height = () => rows().length;
 
   let stage!: HTMLDivElement, canvas!: HTMLCanvasElement, grid!: HTMLCanvasElement;
@@ -165,7 +166,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
     const { tile, pad } = renderer.geometry();
     g.setTransform(dpr, 0, 0, dpr, dpr * pad, dpr * pad);
     if (solution()) return;
-    g.strokeStyle = 'rgba(232, 235, 243, 0.12)';
+    g.strokeStyle = theme() === 'light' ? 'rgba(40, 50, 80, 0.16)' : 'rgba(232, 235, 243, 0.12)';
     g.lineWidth = 1;
     g.beginPath();
     for (let x = 0; x <= width(); x++) { g.moveTo(x * tile + 0.5, 0); g.lineTo(x * tile + 0.5, height() * tile); }
@@ -288,6 +289,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   // ---- the page ----
   createEffect(on(rows, () => { if (!solution()) showBoard(); }, { defer: true }));
   createEffect(on(hover, () => drawGrid(), { defer: true }));
+  createEffect(on(theme, () => drawGrid(), { defer: true }));
 
   function onKey(e: KeyboardEvent) {
     const mod = e.ctrlKey || e.metaKey;
@@ -400,8 +402,8 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
                       {(ch) => (
                         <button type="button" role="radio" class="ed-tile" aria-checked={tool() === ch ? 'true' : 'false'}
                           title={tileName(ch)} aria-label={tileName(ch)} onClick={() => setTool(ch)}>
-                          <Show when={swatches.get(ch)} fallback={<span class="ed-char">{ch === ' ' ? '·' : ch}</span>}>
-                            <img src={swatches.get(ch)} alt="" draggable={false} />
+                          <Show when={swatches().get(ch)} fallback={<span class="ed-char">{ch === ' ' ? '·' : ch}</span>}>
+                            <img src={swatches().get(ch)} alt="" draggable={false} />
                           </Show>
                         </button>
                       )}
@@ -493,7 +495,7 @@ function PublishDialog(props: { name: string; rows: string[]; onClose: () => voi
   const [author, setAuthor] = createSignal(stored);
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
-  const picture = levelPicture(props.rows, 260, 180);
+  const picture = () => levelPicture(props.rows, 260, 180);
   async function go() {
     setBusy(true);
     setError(null);
@@ -508,7 +510,7 @@ function PublishDialog(props: { name: string; rows: string[]; onClose: () => voi
     <div class="overlay" onClick={(e) => { if (e.target === e.currentTarget && !busy()) props.onClose(); }}>
       <div class="dialog publish-dialog" role="dialog" aria-modal="true" aria-labelledby="publish-head">
         <h2 id="publish-head">{t('publishHead')}</h2>
-        <Show when={picture}><img class="publish-pic" src={picture} alt="" /></Show>
+        <Show when={picture()}><img class="publish-pic" src={picture()} alt="" /></Show>
         <p><b>{props.name}</b></p>
         <Show when={signedIn()} fallback={<p>{t('publishSignIn')}</p>}>
           <p class="muted">{t('publishText')}</p>

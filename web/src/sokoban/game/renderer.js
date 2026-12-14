@@ -139,12 +139,10 @@ function paintBackground() {
   const t = tile;
   // the room's shadow on the page
   g.save();
-  // on a light page a softer, tighter one: the canvas edge would cut off the wide dark one in plain sight
-  if (document.documentElement.dataset.theme === 'light') {
-    g.shadowColor = 'rgba(30, 40, 70, 0.3)'; g.shadowBlur = t * 0.3; g.shadowOffsetY = t * 0.08;
-  } else {
-    g.shadowColor = 'rgba(0, 0, 0, 0.55)'; g.shadowBlur = t * 0.6; g.shadowOffsetY = t * 0.22;
-  }
+  // it must end inside the margin around the room (pad, 0.35 tiles), or the canvas edge cuts it off; shadows are in
+  // device pixels, whatever the transform
+  g.shadowColor = document.documentElement.dataset.theme === 'light' ? 'rgba(30, 40, 70, 0.3)' : 'rgba(0, 0, 0, 0.55)';
+  g.shadowBlur = t * 0.2 * dpr; g.shadowOffsetY = t * 0.08 * dpr;
   g.fillStyle = '#10131c';
   g.beginPath();
   for (const k of inside) g.rect(cellX(k), cellY(k), t, t);

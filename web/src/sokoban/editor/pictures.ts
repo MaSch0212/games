@@ -2,6 +2,7 @@
 // Each is drawn once off screen and kept as an image. Without a 2D context (tests) they are empty.
 import { parseLevel } from '../core/engine.js';
 import { createRenderer } from '../game/renderer.js';
+import { theme } from '../../shared/theme';
 
 function offscreen<T>(w: number, h: number, use: (r: ReturnType<typeof createRenderer>, canvas: HTMLCanvasElement) => T): T | null {
   if (!document.createElement('canvas').getContext('2d')) return null;
@@ -16,9 +17,12 @@ function offscreen<T>(w: number, h: number, use: (r: ReturnType<typeof createRen
 
 const thumbs = new Map<string, string>();
 
-/** A picture of a level at its start, fitting about w × h CSS pixels (as a data URL, '' without canvas). */
+/**
+ * A picture of a level at its start, fitting about w × h CSS pixels (as a data URL, '' without canvas). In the theme
+ * shown: called where Solid tracks it, it is drawn again when the theme changes.
+ */
 export function levelPicture(rows: string[], w = 220, h = 160): string {
-  const key = `${w}x${h}|${rows.join('\n')}`;
+  const key = `${theme()}|${w}x${h}|${rows.join('\n')}`;
   let url = thumbs.get(key);
   if (url === undefined) {
     url = offscreen(w, h, (r, canvas) => {
@@ -32,14 +36,16 @@ export function levelPicture(rows: string[], w = 220, h = 160): string {
   return url;
 }
 
-let swatches: Map<string, string> | null = null;
+const swatches = new Map<string, Map<string, string>>(); // by theme
 
 /**
  * One picture per tile, as data URLs. All tiles are drawn in one row, each between walls (so lasers and joins stay
  * inside their cell), the wall next to a floor so that it is drawn, then cut apart.
  */
 export function tileSwatches(tiles: string[]): Map<string, string> {
-  if (swatches) return swatches;
+  const shown = theme();
+  const known = swatches.get(shown);
+  if (known) return known;
   const out = new Map<string, string>();
   const others = tiles.filter((c) => c !== '#' && c !== ' ' && c !== '@');
   // the player stands on the floor tile's left; the floor is the cell after it, the wall the cell after that
@@ -66,6 +72,6 @@ export function tileSwatches(tiles: string[]): Map<string, string> {
       out.set(ch, cut.toDataURL());
     }
   });
-  swatches = out;
+  swatches.set(shown, out);
   return out;
 }

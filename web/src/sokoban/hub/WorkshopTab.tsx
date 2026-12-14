@@ -24,8 +24,8 @@ function Result(props: { def: LevelDef }) {
 }
 
 const Picture = (props: { rows: string[] }) => {
-  const src = levelPicture(props.rows);
-  return <div class="ws-card-pic">{src ? <img src={src} alt="" draggable={false} /> : null}</div>;
+  const src = () => levelPicture(props.rows); // drawn again in the other theme
+  return <div class="ws-card-pic">{src() ? <img src={src()} alt="" draggable={false} /> : null}</div>;
 };
 
 function MyCard(props: { level: MyLevel }) {

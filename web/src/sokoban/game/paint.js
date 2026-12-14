@@ -1,5 +1,7 @@
 // Canvas drawing of the tiles, boxes and player, shared by the board and the tutorial illustrations.
 // `ctx` is the context currently drawn on: the board sets it with use() before every frame.
+import { onThemeChange, theme } from '../../shared/theme';
+
 let ctx = null;
 export const use = (c) => { ctx = c; };
 // The animation clock (ms) for tiles that move on their own (teleporters, belts, keys, targets); the tutorial
@@ -55,6 +57,41 @@ function cached(key, cx, cy, half, paint) {
 // (so that a picture of a tile stays on whole pixels).
 const reach = (blur) => Math.ceil((1.5 * blur) / pixelRatio()) + 1;
 
+// The room (floor, walls and what is cut into them) in each theme. The pieces on it look the same in both; only the
+// target and the laser get deeper colours on the light floor, where the dark theme's glow would fade into it.
+const ROOMS = {
+  dark: {
+    floor: ['#2a3247', '#272e42'], floorLit: 'rgba(255, 255, 255, 0.035)', floorShade: 'rgba(0, 0, 0, 0.16)', speck: 'rgba(255, 255, 255, 0.04)',
+    wallTop: ['#4e5878', '#3f4764'], seam: 'rgba(20, 24, 40, 0.28)', wallSpeck: 'rgba(255, 255, 255, 0.06)',
+    rim: '#76819f', rimSide: 'rgba(118, 129, 159, 0.45)', rimDark: 'rgba(25, 29, 46, 0.55)', wallFront: ['#323955', '#21263a'],
+    shade: '5, 7, 14', shadeA: [0.5, 0.35, 0.2], shadow: '0, 0, 0', shadowK: 1,
+    recess: '#131722', recessLip: 'rgba(255, 255, 255, 0.09)', holeWall: ['#323a52', '#141824'],
+    crumb: [['#434a5f', '#353b4d'], ['#3b4155', '#2f3445'], ['#474e62', '#383e50'], ['#363c4f', '#2b3040'], ['#3f4659', '#323749']],
+    crumbVoid: ['#07090e', '#1b2030', '#05070c'],
+    ice: [['#3b7398', '#376d90'], ['#295a7a', '#265574']], iceLit: 'rgba(220, 245, 255, 0.35)', iceShade: 'rgba(10, 30, 50, 0.35)',
+    iceCrack: 'rgba(200, 240, 255, 0.55)', iceSpeck: 'rgba(255, 255, 255, 0.5)',
+    doorOpen: ['#2a3044', '#20253a'], doorSlot: '#0c0f17', barOff: ['#1c2130', '#151926'],
+    target: '#ffb547', halo: 0.16, beam: ['rgba(255, 77, 94, 0.18)', 'rgba(255, 77, 94, 0.55)', '#ffd0d5'],
+  },
+  light: {
+    floor: ['#dfe3ec', '#d8dde8'], floorLit: 'rgba(255, 255, 255, 0.6)', floorShade: 'rgba(60, 72, 105, 0.13)', speck: 'rgba(60, 72, 105, 0.07)',
+    wallTop: ['#8c97b3', '#7c87a4'], seam: 'rgba(40, 48, 75, 0.22)', wallSpeck: 'rgba(255, 255, 255, 0.14)',
+    rim: '#b3bcd2', rimSide: 'rgba(179, 188, 210, 0.6)', rimDark: 'rgba(40, 48, 75, 0.35)', wallFront: ['#5f6a88', '#4b5572'],
+    shade: '45, 55, 90', shadeA: [0.3, 0.2, 0.12], shadow: '35, 45, 75', shadowK: 0.75,
+    recess: '#7e88a2', recessLip: 'rgba(255, 255, 255, 0.5)', holeWall: ['#5f6a88', '#20263a'],
+    crumb: [['#cfd5e1', '#bfc6d5'], ['#c7cddb', '#b7bfcf'], ['#d3d9e4', '#c3cad8'], ['#c2c9d7', '#b1b9ca'], ['#cbd1de', '#bbc3d2']],
+    crumbVoid: ['#2c3347', '#4a5470', '#262c3e'],
+    ice: [['#bfe3f7', '#b8def4'], ['#93c6e6', '#8cc0e2']], iceLit: 'rgba(255, 255, 255, 0.8)', iceShade: 'rgba(40, 100, 150, 0.35)',
+    iceCrack: 'rgba(255, 255, 255, 0.9)', iceSpeck: 'rgba(255, 255, 255, 0.9)',
+    doorOpen: ['#9aa4bd', '#8590ab'], doorSlot: '#59637e', barOff: ['#7d88a4', '#6b7592'],
+    target: '#f08c00', halo: 0.26, beam: ['rgba(230, 40, 60, 0.18)', 'rgba(230, 40, 60, 0.7)', '#ffe6e9'],
+  },
+};
+let R = ROOMS[theme()];
+onThemeChange((t) => { R = ROOMS[t]; forgetGlows(); });
+/** The colours of the room in the theme shown now. */
+export const room = () => R;
+
 const BOX = [['#c98a47', '#7d4c1d'], ['#e35d6a', '#8f2633'], ['#4f9bff', '#1f5aa8'], ['#a97cff', '#5f3bb0']];
 const ID_COL = ['#ffb547', '#38d0e0', '#ff7eb6'];
 export const idColor = (id) => ID_COL[id % 3];
@@ -71,27 +108,27 @@ export function drawWall(px, py, t, nb = 0) {
   const x = Math.round(px / t), y = Math.round(py / t);
   const lip = nb & W_DOWN ? 0 : t * 0.26;
   const top = ctx.createLinearGradient(0, py, 0, py + t);
-  top.addColorStop(0, '#4e5878'); top.addColorStop(1, '#3f4764');
+  top.addColorStop(0, R.wallTop[0]); top.addColorStop(1, R.wallTop[1]);
   ctx.fillStyle = top;
   ctx.fillRect(px, py, t, t - lip);
   // slab seams between neighbouring wall cells and a few specks of stone
-  ctx.fillStyle = 'rgba(20, 24, 40, 0.28)';
+  ctx.fillStyle = R.seam;
   if (nb & W_LEFT) ctx.fillRect(px, py, Math.max(1, t * 0.025), t - lip);
   if (nb & W_UP) ctx.fillRect(px, py, t, Math.max(1, t * 0.025));
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.fillStyle = R.wallSpeck;
   for (let i = 0; i < 3; i++) {
     ctx.beginPath(); ctx.arc(px + t * (0.15 + 0.7 * hash(x, y, i)), py + (t - lip) * (0.15 + 0.7 * hash(y, x, i + 3)), t * 0.035, 0, Math.PI * 2); ctx.fill();
   }
   // rim light on the open edges
-  ctx.fillStyle = '#76819f';
+  ctx.fillStyle = R.rim;
   if (!(nb & W_UP)) ctx.fillRect(px, py, t, Math.max(1.5, t * 0.05));
-  ctx.fillStyle = 'rgba(118, 129, 159, 0.45)';
+  ctx.fillStyle = R.rimSide;
   if (!(nb & W_LEFT)) ctx.fillRect(px, py, Math.max(1, t * 0.04), t - lip);
-  ctx.fillStyle = 'rgba(25, 29, 46, 0.55)';
+  ctx.fillStyle = R.rimDark;
   if (!(nb & W_RIGHT)) ctx.fillRect(px + t - Math.max(1, t * 0.04), py, Math.max(1, t * 0.04), t - lip);
   if (!lip) return;
   const front = ctx.createLinearGradient(0, py + t - lip, 0, py + t);
-  front.addColorStop(0, '#323955'); front.addColorStop(1, '#21263a');
+  front.addColorStop(0, R.wallFront[0]); front.addColorStop(1, R.wallFront[1]);
   ctx.fillStyle = front;
   ctx.fillRect(px, py + t - lip, t, lip);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
@@ -101,16 +138,16 @@ export function drawWall(px, py, t, nb = 0) {
 
 // A floor tile: a slightly bevelled slab, checkered, with a speck or two.
 export function drawFloor(px, py, t, x, y) {
-  ctx.fillStyle = (x + y) % 2 ? '#2a3247' : '#272e42';
+  ctx.fillStyle = R.floor[(x + y) % 2 ? 0 : 1];
   ctx.fillRect(px, py, t, t);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+  ctx.fillStyle = R.floorLit;
   ctx.fillRect(px, py, t, Math.max(1, t * 0.03));
   ctx.fillRect(px, py, Math.max(1, t * 0.03), t);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+  ctx.fillStyle = R.floorShade;
   ctx.fillRect(px, py + t - Math.max(1, t * 0.03), t, Math.max(1, t * 0.03));
   ctx.fillRect(px + t - Math.max(1, t * 0.03), py, Math.max(1, t * 0.03), t);
   if (hash(x, y) > 0.55) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+    ctx.fillStyle = R.speck;
     ctx.beginPath(); ctx.arc(px + t * (0.2 + 0.6 * hash(x, y, 1)), py + t * (0.2 + 0.6 * hash(x, y, 2)), t * 0.05, 0, Math.PI * 2); ctx.fill();
   }
 }
@@ -119,17 +156,17 @@ export function drawFloor(px, py, t, x, y) {
 export function drawWallShadow(px, py, t, nb) {
   if (nb & W_UP) {
     const g = ctx.createLinearGradient(0, py, 0, py + t * 0.4);
-    g.addColorStop(0, 'rgba(5, 7, 14, 0.5)'); g.addColorStop(1, 'rgba(5, 7, 14, 0)');
+    g.addColorStop(0, `rgba(${R.shade}, ${R.shadeA[0]})`); g.addColorStop(1, `rgba(${R.shade}, 0)`);
     ctx.fillStyle = g; ctx.fillRect(px, py, t, t * 0.4);
   }
   if (nb & W_LEFT) {
     const g = ctx.createLinearGradient(px, 0, px + t * 0.22, 0);
-    g.addColorStop(0, 'rgba(5, 7, 14, 0.35)'); g.addColorStop(1, 'rgba(5, 7, 14, 0)');
+    g.addColorStop(0, `rgba(${R.shade}, ${R.shadeA[1]})`); g.addColorStop(1, `rgba(${R.shade}, 0)`);
     ctx.fillStyle = g; ctx.fillRect(px, py, t * 0.22, t);
   }
   if (nb & W_RIGHT) {
     const g = ctx.createLinearGradient(px + t, 0, px + t * 0.85, 0);
-    g.addColorStop(0, 'rgba(5, 7, 14, 0.2)'); g.addColorStop(1, 'rgba(5, 7, 14, 0)');
+    g.addColorStop(0, `rgba(${R.shade}, ${R.shadeA[2]})`); g.addColorStop(1, `rgba(${R.shade}, 0)`);
     ctx.fillStyle = g; ctx.fillRect(px + t * 0.85, py, t * 0.15, t);
   }
 }
@@ -137,17 +174,17 @@ export function drawWallShadow(px, py, t, nb) {
 // Ice. `nb` (W_* bits): which neighbours are ice too; the frosted bevel runs only round the outside of a patch.
 export function drawIce(px, py, t, k, nb = 0) {
   const g = ctx.createLinearGradient(px, py, px + t, py + t);
-  g.addColorStop(0, k % 2 ? '#3b7398' : '#376d90'); g.addColorStop(1, k % 2 ? '#295a7a' : '#265574');
+  g.addColorStop(0, R.ice[0][k % 2 ? 0 : 1]); g.addColorStop(1, R.ice[1][k % 2 ? 0 : 1]);
   ctx.fillStyle = g;
   ctx.fillRect(px, py, t, t);
   const e = Math.max(1, t * 0.04);
-  ctx.fillStyle = 'rgba(220, 245, 255, 0.35)';
+  ctx.fillStyle = R.iceLit;
   if (!(nb & W_UP)) ctx.fillRect(px, py, t, e);
   if (!(nb & W_LEFT)) ctx.fillRect(px, py, e, t);
-  ctx.fillStyle = 'rgba(10, 30, 50, 0.35)';
+  ctx.fillStyle = R.iceShade;
   if (!(nb & W_DOWN)) ctx.fillRect(px, py + t - e, t, e);
   if (!(nb & W_RIGHT)) ctx.fillRect(px + t - e, py, e, t);
-  ctx.strokeStyle = 'rgba(200, 240, 255, 0.55)';
+  ctx.strokeStyle = R.iceCrack;
   ctx.lineWidth = Math.max(1.5, t * 0.045);
   ctx.lineCap = 'round';
   ctx.beginPath();
@@ -155,7 +192,7 @@ export function drawIce(px, py, t, k, nb = 0) {
   ctx.moveTo(px + t * 0.5, py + t * 0.8); ctx.lineTo(px + t * 0.8, py + t * 0.5);
   ctx.stroke();
   // frost specks
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+  ctx.fillStyle = R.iceSpeck;
   for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(px + t * (0.15 + 0.7 * hash(k, i, 5)), py + t * (0.15 + 0.7 * hash(i, k, 6)), t * 0.018, 0, Math.PI * 2); ctx.fill(); }
   if (!T) return;
   // a glint that sweeps over every ice tile of the board as one band (a line x + y = pos in board pixels), every 7 s
@@ -178,7 +215,7 @@ const dark = (c, f = 0.5) => mix(c, '#000000', f);
 const light = (c, f = 0.35) => mix(c, '#ffffff', f);
 
 // A recess in the floor: dark, shaded from its far (top) edge, with a lit near lip.
-function recess(x, y, w, h, r, fill = '#131722') {
+function recess(x, y, w, h, r, fill = R.recess) {
   rr(x, y, w, h, r);
   ctx.fillStyle = fill; ctx.fill();
   ctx.save(); ctx.clip();
@@ -186,14 +223,14 @@ function recess(x, y, w, h, r, fill = '#131722') {
   g.addColorStop(0, 'rgba(0, 0, 0, 0.55)'); g.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
   ctx.restore();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+  ctx.strokeStyle = R.recessLip;
   ctx.lineWidth = Math.max(1, h * 0.035);
   ctx.beginPath(); ctx.moveTo(x + r, y + h - ctx.lineWidth / 2); ctx.lineTo(x + w - r, y + h - ctx.lineWidth / 2); ctx.stroke();
 }
 
 // A soft contact shadow on the floor under something standing there.
 function floorShadow(cx, cy, rx, ry, a = 0.35) {
-  ctx.fillStyle = `rgba(0, 0, 0, ${a})`;
+  ctx.fillStyle = `rgba(${R.shadow}, ${a * R.shadowK})`;
   ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
 }
 
@@ -336,7 +373,7 @@ export function drawHole(px, py, t, nb = 0) {
   ctx.save(); ctx.clip();
   if (!up) {
     const wall = ctx.createLinearGradient(0, y, 0, y + t * 0.52);
-    wall.addColorStop(0, '#323a52'); wall.addColorStop(0.6, '#141824'); wall.addColorStop(1, 'rgba(5, 7, 12, 0)');
+    wall.addColorStop(0, R.holeWall[0]); wall.addColorStop(0.6, R.holeWall[1]); wall.addColorStop(1, 'rgba(5, 7, 12, 0)');
     ctx.fillStyle = wall; ctx.fillRect(x, y, w, t * 0.52);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'; // brick seams in the far wall
     ctx.fillRect(x, y + t * 0.15, w, Math.max(1, t * 0.02));
@@ -370,7 +407,7 @@ function crumbPlate(px, py, t, pts, i, shrink, dx, dy, shade) {
   ctx.closePath();
   const g = ctx.createLinearGradient(0, py + (cy - 0.3) * t, 0, py + (cy + 0.3) * t);
   // the floor's own slate, a little warmer, each piece tipped at its own angle
-  const base = [['#434a5f', '#353b4d'], ['#3b4155', '#2f3445'], ['#474e62', '#383e50'], ['#363c4f', '#2b3040'], ['#3f4659', '#323749']][i];
+  const base = R.crumb[i];
   g.addColorStop(0, mix(base[0], '#000000', shade)); g.addColorStop(1, mix(base[1], '#000000', shade));
   ctx.fillStyle = g; ctx.fill();
   ctx.save(); ctx.clip(); // a lit upper edge and a dark lower edge on each piece
@@ -381,11 +418,11 @@ function crumbPlate(px, py, t, pts, i, shrink, dx, dy, shade) {
 }
 export function drawCrumble(px, py, t, shake = 0) {
   ctx.save();
-  ctx.fillStyle = '#07090e'; // the void under the cracks
+  ctx.fillStyle = R.crumbVoid[0]; // the void under the cracks
   ctx.fillRect(px, py, t, t);
   // the gaps glow faintly from far below, so they read as depth rather than paint
   const deep = ctx.createRadialGradient(px + t / 2, py + t / 2, 0, px + t / 2, py + t / 2, t * 0.7);
-  deep.addColorStop(0, '#1b2030'); deep.addColorStop(1, '#05070c');
+  deep.addColorStop(0, R.crumbVoid[1]); deep.addColorStop(1, R.crumbVoid[2]);
   ctx.fillStyle = deep; ctx.fillRect(px + t * 0.02, py + t * 0.02, t * 0.96, t * 0.96);
   const sink = [0, 0.03, 0.015, 0.05, 0.025]; // pieces that have already sagged a little
   CRUMB_PLATES.forEach((pts, i) => {
@@ -522,7 +559,7 @@ function drawDoorBody(px, py, t, col, rise) {
   // sits down inside the slot, whose rim shows all round
   const top = py + m * (1 - rise), full = py + t - m - top;
   const face = t * DOOR_LIFT * rise, h = full - face; // top face height
-  rr(x - t * 0.015, py + m - t * 0.015, w + t * 0.03, t - 2 * m + t * 0.03, t * 0.08); ctx.fillStyle = '#0c0f17'; ctx.fill(); // the slot
+  rr(x - t * 0.015, py + m - t * 0.015, w + t * 0.03, t - 2 * m + t * 0.03, t * 0.08); ctx.fillStyle = R.doorSlot; ctx.fill(); // the slot
   if (rise > 0.02) {
     ctx.save(); ctx.beginPath(); ctx.rect(px, py, t, t); ctx.clip();
     floorShadow(px + t / 2, py + t - t * 0.09, w * 0.5, t * 0.07, 0.4 * rise);
@@ -532,7 +569,7 @@ function drawDoorBody(px, py, t, col, rise) {
     for (let i = 0; i < 4; i++) ctx.fillRect(x + w * (0.1 + i * 0.22), top + h + face * 0.2, w * 0.1, face * 0.6);
   }
   const g = ctx.createLinearGradient(0, top, 0, top + h);
-  g.addColorStop(0, mix('#454e6c', '#2a3044', 1 - rise)); g.addColorStop(1, mix('#2d3449', '#20253a', 1 - rise));
+  g.addColorStop(0, mix('#454e6c', R.doorOpen[0], 1 - rise)); g.addColorStop(1, mix('#2d3449', R.doorOpen[1], 1 - rise));
   rr(x, top, w, h, t * 0.08); ctx.fillStyle = g; ctx.fill();
   // the bars: as tall and as far apart as on the closed gate, centred on the top face however tall it is
   const pulse = T ? 0.12 * Math.sin(T / 300 + px * 0.01) : 0;
@@ -543,7 +580,7 @@ function drawDoorBody(px, py, t, col, rise) {
     cached(rise === 1 ? `bar|${col}|${blur}` : null, x + w / 2, by + bh / 2, w / 2 + reach(blur), () => {
       ctx.shadowColor = col; ctx.shadowBlur = blur;
       const bg = ctx.createLinearGradient(0, by, 0, by + bh);
-      bg.addColorStop(0, mix(light(col, 0.35), '#1c2130', 1 - rise)); bg.addColorStop(1, mix(col, '#151926', 1 - rise));
+      bg.addColorStop(0, mix(light(col, 0.35), R.barOff[0], 1 - rise)); bg.addColorStop(1, mix(col, R.barOff[1], 1 - rise));
       rr(x + t * 0.1, by, w - t * 0.2, bh, bh / 2); ctx.fillStyle = bg; ctx.fill();
       ctx.shadowBlur = 0;
     });
@@ -1085,7 +1122,7 @@ export function drawEmitter(px, py, t, dir, pulse = 0.5) {
     for (const y of [-0.16, 0.16]) { ctx.fillStyle = `rgba(255, 90, 105, ${0.45 + 0.4 * pulse})`; rr(-t * 0.27, y * t - t * 0.025, t * 0.28, t * 0.05, t * 0.025); ctx.fill(); }
   });
   // the beam from the lens to the edge of the wall
-  for (const [w, col] of [[t * 0.26, 'rgba(255, 77, 94, 0.18)'], [t * 0.1, 'rgba(255, 77, 94, 0.55)'], [t * 0.04, '#ffd0d5']]) {
+  for (const [w, col] of [[t * 0.26, R.beam[0]], [t * 0.1, R.beam[1]], [t * 0.04, R.beam[2]]]) {
     ctx.globalAlpha = 0.85 + 0.15 * pulse;
     ctx.fillStyle = col; ctx.fillRect(t * 0.25, -w / 2, t * 0.25, w);
   }
@@ -1105,7 +1142,7 @@ export function drawEmitter(px, py, t, dir, pulse = 0.5) {
 export function drawBeam(px, py, t, vertical, from = 0, to = 1) {
   ctx.save();
   ctx.lineCap = 'butt';
-  for (const [w, col] of [[t * 0.26, 'rgba(255, 77, 94, 0.18)'], [t * 0.1, 'rgba(255, 77, 94, 0.55)'], [t * 0.04, '#ffd0d5']]) {
+  for (const [w, col] of [[t * 0.26, R.beam[0]], [t * 0.1, R.beam[1]], [t * 0.04, R.beam[2]]]) {
     ctx.strokeStyle = col; ctx.lineWidth = w;
     ctx.beginPath();
     if (vertical) { ctx.moveTo(px + t / 2, py + t * from); ctx.lineTo(px + t / 2, py + t * to); }
@@ -1118,12 +1155,12 @@ export function drawBeam(px, py, t, vertical, from = 0, to = 1) {
 // A target: a glowing socket that breathes (plain targets are amber, coloured ones take their box's colour).
 export function drawTarget(px, py, t, col) {
   const cx = px + t / 2, cy = py + t / 2;
-  const c = col === 0 ? '#ffb547' : BOX[col][0];
+  const c = col === 0 ? R.target : BOX[col][0];
   const pulse = 0.5 + 0.5 * Math.sin(T / 450 + (px + py) / (t * 3));
   ctx.save();
   const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, t * 0.42);
   halo.addColorStop(0, c); halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.globalAlpha = 0.16 + 0.1 * pulse;
+  ctx.globalAlpha = R.halo + 0.1 * pulse;
   ctx.fillStyle = halo;
   ctx.beginPath(); ctx.arc(cx, cy, t * 0.42, 0, Math.PI * 2); ctx.fill();
   ctx.globalAlpha = 1;
@@ -1160,7 +1197,7 @@ export function drawBox(x, y, t, col, home, scale = 1, alpha = 1, lift = 0) {
   // shadow on the floor, kept to its own tile (it must not fall on a wall in front)
   ctx.save();
   ctx.beginPath(); ctx.rect(x - t * 0.1, y, t * 1.2, t); ctx.clip();
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.fillStyle = `rgba(${R.shadow}, ${0.35 * R.shadowK})`;
   const foot = y + t / 2 + (t / 2 - m * 0.9) * Math.min(1, scale); // under its foot, which comes up as it shrinks to its middle
   ctx.beginPath(); ctx.ellipse(x + t / 2, foot, w * 0.48 * scale * (1 - lift * 0.8), t * 0.09 * scale, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
@@ -1266,7 +1303,7 @@ export function drawPlayer(px, py, t, pScale = 1, o = {}) {
   const { sx = 1, sy = 1, lookX = 0, lookY = 0.2, blink = 0, happy = false, lift = 0, shock = 0, tilt = 0 } = o;
   const r = t * 0.33 * pScale;
   ctx.save();
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.fillStyle = `rgba(${R.shadow}, ${0.35 * R.shadowK})`;
   ctx.beginPath(); ctx.ellipse(px, py + r * 0.92, r * 0.85 * (1 - lift * 0.5) * sx, r * 0.24, 0, 0, Math.PI * 2); ctx.fill();
   if (tilt) { ctx.translate(px, py + r); ctx.rotate(tilt); ctx.translate(-px, -py - r); } // leaning, from its feet
   const rx = r * sx, ry = r * sy;
