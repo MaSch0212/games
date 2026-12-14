@@ -136,6 +136,20 @@
   ]
  },
  {
+  "id": "435a30e6-c47b-4a43-9383-bc004211a060",
+  "idea": "The deflector bends the beam up the left column. The first box pushed onto it turns down into the pit below; the next one stops on it, which cuts the bent beam, and goes on to the target by the emitter. Then the pit box comes back up through the deflector, which sends it right.",
+  "want": "Hard",
+  "rows": [
+   "#######",
+   "##    #",
+   "## .  #",
+   "R./ $.#",
+   "## #$$#",
+   "##@   #",
+   "#######"
+  ]
+ },
+ {
   "id": "93410d9a-42e5-4ca4-903d-7c95e108064b",
   "idea": "A box pushed right along the middle row is turned down by the deflectors and parks on the lower one; from there it goes down and left to the bottom target. The boxes in the top row have to make room first.",
   "want": "Hard",

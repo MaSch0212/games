@@ -139,6 +139,20 @@
   ]
  },
  {
+  "id": "5d329073-73b1-48c1-a705-62a34bd026a2",
+  "idea": "Lift a box into the beam as a shield, then move the box from the right-hand target onto the plate: that shuts the door with the crossed ring, so the shield may leave the beam. The box at home bottom left makes room for it, and the plate box goes home last, pushed from the plate.",
+  "want": "Hard",
+  "rows": [
+   "########",
+   "##   ###",
+   "## #   #",
+   "RI  x. #",
+   "#  $#$ #",
+   "# *  .@#",
+   "########"
+  ]
+ },
+ {
   "id": "81f80bf0-31f8-4c38-9837-5af430684a1c",
   "idea": "The door with two dots would need both plates held at once, but one box on a plate already shuts the inverted door you need: let the boxes cross the plates, never stay on them while you want through.",
   "want": "Hard",

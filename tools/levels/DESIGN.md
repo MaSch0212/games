@@ -1,6 +1,6 @@
 # Hand-built campaign levels
 
-The first 322 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
+The first 325 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
 puts them into `server/internal/catalog/data/levels.json` in file order, followed by generated levels. `extra.json`
 (levels of the former AI lab, sorted by difficulty, same format plus a `name`) is mixed into the finale: both keep
 their order and are spread evenly over it, so the AI lab levels with the older tiles come between the finale levels
@@ -20,17 +20,17 @@ with the newer ones. New extra levels go at the end of that file.
 | `08-fences.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | fences (+ earlier ones) |
 | `09-sticky.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | sticky targets (+ earlier ones) |
 | `10-lasers.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | lasers (+ earlier ones) |
-| `11-door-tricks.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | inverted and every-plate doors (+ earlier ones) |
+| `11-door-tricks.json` | 13 | 3 Easy, 4 Medium, 5 Hard, 1 Expert | inverted and every-plate doors (+ earlier ones) |
 | `12-paint.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | paint (+ colours) |
 | `13-keys.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | keys and locks (+ earlier ones) |
 | `14-exits.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | exit (+ earlier ones) |
 | `15-conveyors.json` | 12 | 3 Easy, 4 Medium, 3 Hard, 2 Expert | conveyor belts (+ earlier ones) |
-| `16-deflectors.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | deflectors (+ earlier ones) |
+| `16-deflectors.json` | 13 | 3 Easy, 4 Medium, 5 Hard, 1 Expert | deflectors (+ earlier ones) |
 | `17-box-teleporters.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | box teleporters (+ earlier ones) |
 | `18-crumbling.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | crumbling floor |
 | `19-latching.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | latching switches (+ doors) |
 | `20-magnets.json` | 12 | 3 Easy, 4 Medium, 4 Hard, 1 Expert | magnets |
-| `21-finale-a.json` | 42 | 1 Medium, 27 Hard, 14 Expert | everything, at least two mechanics per level |
+| `21-finale-a.json` | 43 | 1 Medium, 28 Hard, 14 Expert | everything, at least two mechanics per level |
 | `22-finale-b.json` | 40 | 16 Expert, 24 Master | everything, at least two mechanics per level |
 
 The finale mixes levels with the tiles up to doors and levels that pair a fence, sticky target, laser, inverted or every-plate door, paint, keys, an exit, conveyor belts, deflectors, box teleporters, crumbling floor, latching switches or magnets with another tile.

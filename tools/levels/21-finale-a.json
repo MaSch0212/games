@@ -286,6 +286,20 @@
     ]
   },
   {
+    "id": "075b787b-a1d5-4e32-91ba-e16530b3d071",
+    "idea": "Bring the top box in front of the door before the plate box opens it: once the door is open the beam shines on into the right-hand room, and only the box itself shields you as you push it through the door and along the beam.",
+    "want": "Hard",
+    "rows": [
+      "#########",
+      "#####   #",
+      "R.  X $ #",
+      "## @#  .#",
+      "#   x$ $#",
+      "#  .#   #",
+      "#########"
+    ]
+  },
+  {
     "id": "85de362e-5ba6-42ce-83ab-a66cf2faf75c",
     "idea": "The box on the plate holds the door open while you work at the top. It goes down to its target last, and then you climb back up to the exit.",
     "want": "Hard",
