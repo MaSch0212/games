@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.5.0 (2026-12-14)
+
+### 💎 Improvements
+
+- Sokoban: the levels of the former AI lab are now mixed into the Finale instead of coming at the very end, so the Finale alternates between the newer tiles and the older ones ([`6a501a1`](https://github.com/MaSch0212/games/commit/6a501a1cc0e0a2bd4c9a9235d0930ec1bbcc4784)) by @claude
+
+### 🐛 Bug fixes
+
+- Sokoban: nine campaign levels that repeated another one (one was the same level rotated, others the same room with the boxes moved a little) are replaced by new levels: three in Sticky targets, four in Ice, one in Arrows and one in the Finale. Stars and points earned on the replaced levels no longer count; the new levels start unsolved ([`6a501a1`](https://github.com/MaSch0212/games/commit/6a501a1cc0e0a2bd4c9a9235d0930ec1bbcc4784)) by @claude
+
 ## v0.4.0 (2026-12-14)
 
 ### ✨ New features
