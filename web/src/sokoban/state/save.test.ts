@@ -103,3 +103,18 @@ test('assisted results are taken in from the account', () => {
   expect([s.best('a'), s.assisted('b'), s.isDone({ id: 'c' })]).toEqual([6, true, false]);
   expect(s.absorb({ assisted: { a: 7 } })).toBe(false);
 });
+
+test('the Optimal badge is given once to Flawless results at the best possible from before it was stored', () => {
+  localStorage.setItem('games.sokoban.v2', JSON.stringify({ best: { a: 3, b: 2, c: 3, d: 4 }, flawless: { a: true, b: true, d: true }, seen: [] }));
+  const s = createSave(localStorage);
+  expect(s.optimalFilled()).toBe(false);
+  // a at par and b below it (Flawless): Optimal; c at par with undo and d over par: not
+  s.fillOptimal([{ id: 'a', par: 3 }, { id: 'b', par: 3 }, { id: 'c', par: 3 }, { id: 'd', par: 3 }, { id: 'e', par: 3 }]);
+  expect(['a', 'b', 'c', 'd', 'e'].map((id) => s.optimal(id))).toEqual([true, true, false, false, false]);
+  expect(s.snapshot().optimal).toEqual({ a: true, b: true }); // sent to the account
+  const again = createSave(localStorage); // only once: later results follow the rule of the win
+  expect(again.optimalFilled()).toBe(true);
+  again.recordWin({ id: 'c', par: 3 } as LevelDef, 4, false); // Flawless now, but not at par
+  again.fillOptimal([{ id: 'c', par: 3 }]);
+  expect(again.optimal('c')).toBe(false);
+});

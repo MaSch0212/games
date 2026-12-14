@@ -6,6 +6,7 @@ import { watchForUpdates } from './sokoban/state/levels';
 import { watchOutbox } from './sokoban/state/ratings';
 import { watchSync } from './sokoban/state/sync';
 import { watchMine } from './sokoban/state/mine';
+import { fillOptimal } from './sokoban/state/fill-optimal';
 
 render(() => <App />, document.getElementById('app')!);
 watchForUpdates();
@@ -13,6 +14,7 @@ watchOutbox();
 watchAccount();
 watchSync();
 watchMine();
+void fillOptimal();
 registerApp();
 // asks the browser not to drop the saved progress and levels when space gets short
 void navigator.storage?.persist?.();

@@ -5,10 +5,11 @@ import type { LevelDef } from './types';
 
 const KEY = 'games.sokoban.v2';
 // best: fewest moves of a win without tips; assisted: fewest moves of a win with a tip (kept while there is no win
-// without); flawless: a win with 3 stars and without undo; optimal: a flawless win in the best possible number of moves
+// without); flawless: a win with 3 stars and without undo; optimal: a flawless win in the best possible number of moves;
+// filled: the Optimal badge was given to the results from before it was stored (see fillOptimal)
 export type Data = {
   best: Record<string, number>; flawless: Record<string, boolean>; seen: string[];
-  assisted: Record<string, number>; optimal: Record<string, boolean>;
+  assisted: Record<string, number>; optimal: Record<string, boolean>; filled?: boolean;
 };
 const flags = (x: unknown): Record<string, boolean> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, boolean> : {});
 const counts = (x: unknown): Record<string, number> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, number> : {});
@@ -20,7 +21,7 @@ export function createSave(storage?: Storage) {
       if (s && typeof s === 'object') {
         return {
           best: s.best || {}, flawless: s.flawless || {}, seen: Array.isArray(s.seen) ? s.seen : [], assisted: counts(s.assisted),
-          optimal: flags(s.optimal),
+          optimal: flags(s.optimal), filled: s.filled === true,
         };
       }
     } catch { /* ignore */ }
@@ -81,6 +82,22 @@ export function createSave(storage?: Storage) {
       if (optimal) setData('optimal', def.id, true);
       persist();
       return { isBest, hadBest: prev != null, stars, flawless, optimal };
+    },
+    /** Whether fillOptimal already ran on this device. */
+    optimalFilled: () => !!data.filled,
+    /**
+     * Once per device: the Optimal badge for results from before it was stored (up to 1.0.0), on every level with the
+     * Flawless badge whose best result is at most its best possible number of moves. Both may come from different wins,
+     * so this is generous, like the server's migration of the accounts.
+     */
+    fillOptimal(levels: { id: string; par: number }[]) {
+      if (data.filled) return;
+      for (const l of levels) {
+        const best = data.best[l.id];
+        if (l.par > 0 && data.flawless[l.id] && best != null && best <= l.par && !data.optimal[l.id]) setData('optimal', l.id, true);
+      }
+      setData('filled', true);
+      persist();
     },
     isDone,
     starsOf,
