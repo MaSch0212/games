@@ -24,7 +24,9 @@ is expanded like any other, and its walk to the nearest exit is a goal entry of 
 where the best solution without it shuts the player away.
 
 **Implemented (2026-12-11):** conveyor belts, with the chapter Conveyor belts. In the search core a belt works like ice
-that sets its own direction; a level whose belts could loop is rejected, so a carry always ends.
+that sets its own direction; a level whose belts could loop is rejected, so a carry always ends. Since 2026-12-14 belts
+keep running: what waits on a belt moves on once its way is free (engine `settle()`; in the search core a walking step
+that frees one is an edge of its own, like a key).
 
 **Implemented (2026-12-11):** deflectors, with the chapter Deflectors. In the search core a deflector works like ice
 that turns the direction; loops through deflectors, belts and ice are rejected like belt loops.

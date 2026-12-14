@@ -50,10 +50,14 @@
 //   - Exit: in a level with exits, the level is only won when the player also stands on an exit (boxes may cross it).
 //   - Conveyor belt: a player or box that ends a move on a belt is carried on in the belt's direction, cell by cell, as
 //     long as it stands on a belt (each belt sets the direction) or on ice (which keeps it). It stops in front of
-//     anything it could not enter (for the player also a beam), like sliding on ice. Belts that could carry something
-//     round in a loop are an error. Belts can be entered from any side, but a box cannot be pushed onto
-//     a belt against its direction; a player who stands on a belt (because something blocks the way on) can step off
-//     sideways or push forward, but not step back against the belt.
+//     anything it could not enter (for the player also a beam; for a box also the player), like sliding on ice. Belts
+//     keep running: whatever stands on a belt is carried on as soon as its way is free again (a box moved away, the
+//     player stepped aside, a door opened), at the end of the move that freed it (settle()). Belts that could carry
+//     something round in a loop are an error. (Nothing starts on a belt: the level text cannot say so.)
+//     Belts can be entered from any side, but a box cannot be pushed onto a belt against its direction; a player who
+//     stands on a belt (because something blocks the way on) can step off to any side or push forward, but not step
+//     back to where the belt comes from: against it on a straight belt, back round the curve on one that turns
+//     (L.beltBack).
 //   - Deflector: a player or box that enters one is turned (/ : right <-> up, left <-> down; \ : right <-> down,
 //     left <-> up) and moves on in the new direction, like on ice; it stops on the deflector only when the way on is
 //     blocked. Deflectors, belts and ice that could carry something round in a loop are an error.
@@ -96,6 +100,9 @@ export function parseLevel(rows) {
     w, h, n,
     kind: new Uint8Array(n).fill(K.WALL),
     aux: new Uint8Array(n),          // arrow or belt direction index / door id / plate id / teleporter id
+    beltFrom: new Int8Array(n).fill(-1), // belt: the direction of the belt that feeds it where it is drawn joined to it (from behind, or from one side: a curve), -1 for none
+    beltBack: new Int8Array(n).fill(-1), // belt: the direction the player cannot step off it in (back where it comes from)
+    belts: [],                       // the belt cells, in cell order (settle() tries them in this order)
     dmode: new Uint8Array(n),        // door: 0 = open while a plate is held, 1 = inverted, 2 = every plate
     target: new Uint8Array(n),       // 0 = none, else colour + 1
     sticky: new Uint8Array(n),       // 1 = sticky target
@@ -163,6 +170,19 @@ export function parseLevel(rows) {
     }
     L.beams.push(cells);
   }
+  for (let i = 0; i < n; i++) {
+    if (L.kind[i] !== K.BELT) continue;
+    L.belts.push(i);
+    const d = L.aux[i], feeds = []; // the directions of the belts next to this one that run into it (not head on)
+    for (let di = 0; di < 4; di++) {
+      const c = neighbour(L, i, di ^ 1);
+      if (c >= 0 && L.kind[c] === K.BELT && L.aux[c] === di && di !== (d ^ 1)) feeds.push(di);
+    }
+    const sides = feeds.filter((di) => di !== d);
+    // fed from behind: straight; fed from one side only: a curve; from both sides or none: straight
+    L.beltFrom[i] = feeds.includes(d) ? d : sides.length === 1 ? sides[0] : -1;
+    L.beltBack[i] = (L.beltFrom[i] >= 0 ? L.beltFrom[i] : d) ^ 1;
+  }
   if (has.has('belt') || has.has('deflect')) { // a carry must always end: nothing may lead back round to itself
     const starts = [];
     for (let i = 0; i < n; i++) {
@@ -183,6 +203,7 @@ export function parseLevel(rows) {
   }
   if (L.start.p < 0) L.errors.push('no player');
   else if (litCells(L, L.start.bp)?.[L.start.p]) L.errors.push('the player starts in a laser beam');
+
   if (!L.targets.length) L.errors.push('no targets');
   if (has.has('paint')) { // boxes can change colour: only the totals have to fit
     if (L.targets.length > L.start.bp.length) L.errors.push(`${L.targets.length} targets but ${L.start.bp.length} boxes`);
@@ -273,7 +294,7 @@ export function step(L, S, di) {
   const { w, h, kind } = L;
   const p = S.p;
   if (kind[p] === K.ARROW && L.aux[p] !== di) return null;
-  if (kind[p] === K.BELT && L.aux[p] === (di ^ 1)) return null; // no step against the belt the player stands on
+  if (kind[p] === K.BELT && L.beltBack[p] === di) return null; // no step back to where the belt the player stands on comes from
   const nx = (p % w) + dx, ny = ((p / w) | 0) + dy;
   if (nx < 0 || ny < 0 || nx >= w || ny >= h) return null;
   const n = ny * w + nx;
@@ -377,9 +398,107 @@ export function step(L, S, di) {
     if (t >= 0 && !bp.includes(t) && !lit?.[t]) { pos = t; ev.teleport = true; if (L.beamCell[t]) ev.laser = true; }
   }
   ev.to = pos;
-  const state = { p: pos, bp, bc, fl, it };
+  let state = { p: pos, bp, bc, fl, it };
   if (pu) state.pu = pu;
+  if (L.belts.length) {
+    state = settle(L, state, ev);
+    if (!state) return null; // the belts would carry a shield out of a beam, or the player into one
+    ev.to = state.p;
+  }
   return { state, ev };
+}
+
+// The first belt cell (in cell order) whose box or player could be carried on right now, or -1. pr: pressedPlates(L, S).
+function moverOnBelt(L, S, pr = pressedPlates(L, S), lit = litCells(L, S.bp)) {
+  for (const c of L.belts) {
+    const isBox = c !== S.p;
+    if (isBox && !S.bp.includes(c)) continue;
+    const d = L.aux[c], x = neighbour(L, c, d);
+    if (x < 0 || !canEnter(L, S, pr, x, d, isBox) || S.bp.includes(x)) continue;
+    if (isBox ? x === S.p : lit?.[x]) continue;
+    return c;
+  }
+  return -1;
+}
+
+// Belts keep running: after a move, whatever stands on a belt with its way on free is carried on, one at a time, the
+// first belt cell (in cell order) first, until nothing can move (each carry can free or block another). A box carried
+// on like this is like one carried after a push (it falls into a hole, jumps through a box teleporter, takes paint,
+// latches a switch); the player like one riding a belt (picks up a key, teleports). Plates and beams count as they
+// are before each carry. Returns the new state, or null when the player ends up in a beam. Adds what moved to
+// ev.carried: { from, to, path, color, was, consumed, jump } for a box, { player: true, from, to, path, end } for the
+// player (end: where the ride ended, to: after a teleporter).
+export function settle(L, S, ev = null) {
+  for (let guard = 0; guard <= L.n * 4; guard++) {
+    const pr = pressedPlates(L, S), lit = litCells(L, S.bp);
+    const c = moverOnBelt(L, S, pr, lit);
+    if (c < 0) break;
+    const { kind } = L;
+    const path = [c];
+    let cur = c, d = L.aux[c];
+    if (c === S.p) { // the player rides on
+      for (; path.length <= L.n;) {
+        const x = neighbour(L, cur, d);
+        if (x < 0 || !canEnter(L, S, pr, x, d, false) || S.bp.includes(x) || lit?.[x]) break;
+        cur = x; path.push(x);
+        if (ev) { if (L.beamCell[x]) ev.laser = true; if (kind[x] === K.DOOR) ev[DOOR_MECH[L.dmode[x]]] = true; if (kind[x] === K.FENCE) ev.fence = true; }
+        d = carryDir(L, x, d);
+        if (d < 0) break;
+      }
+      let it = S.it, pos = cur;
+      const e = { player: true, from: c, to: cur, end: cur, path, key: false, lock: false, magnet: false, teleport: false };
+      if ((kind[pos] === K.KEY || kind[pos] === K.LOCK || kind[pos] === K.MAGNET) && !it.includes(pos)) {
+        it = [...it, pos].sort((a, b) => a - b);
+        e[kind[pos] === K.KEY ? 'key' : kind[pos] === K.LOCK ? 'lock' : 'magnet'] = true;
+      }
+      if (kind[pos] === K.LATCH && !it.includes(pos)) { it = [...it, pos].sort((a, b) => a - b); if (ev) ev.latch = true; }
+      if (kind[pos] === K.TELE) {
+        const t = L.twin[pos];
+        if (t >= 0 && !S.bp.includes(t) && !lit?.[t]) { pos = t; e.teleport = true; }
+      }
+      e.to = pos;
+      S = { ...S, p: pos, it };
+      if (ev) {
+        ev.belt = true;
+        for (const k of ['key', 'lock', 'magnet', 'teleport']) if (e[k]) ev[k] = true;
+        (ev.carried ||= []).push(e);
+      }
+      continue;
+    }
+    // a box rides on
+    const bi = S.bp.indexOf(c);
+    let consumed = false;
+    for (; path.length <= L.n;) {
+      const x = neighbour(L, cur, d);
+      if (x < 0 || !canEnter(L, S, pr, x, d, true) || S.bp.includes(x) || x === S.p) break;
+      if (ev && cur !== c) ev[CARRY_EV[kind[cur]]] = true;
+      cur = x; path.push(x);
+      if ((kind[x] === K.HOLE || (kind[x] === K.CRUMB && S.it.includes(x))) && !S.fl.includes(x)) { consumed = true; break; }
+      d = carryDir(L, x, d);
+      if (d < 0) break;
+    }
+    let jump = -1;
+    if (!consumed && kind[cur] === K.BTELE) { const t = L.twin[cur]; if (t >= 0 && t !== S.p && !S.bp.includes(t)) { jump = cur; cur = t; } }
+    const bp = S.bp.slice(), bc = S.bc.slice(), was = bc[bi];
+    let color = was, fl = S.fl, it = S.it;
+    if (!consumed && L.paint[cur] && L.paint[cur] !== color) color = bc[bi] = L.paint[cur];
+    if (consumed) { fl = [...fl, cur].sort((a, b) => a - b); bp.splice(bi, 1); bc.splice(bi, 1); }
+    else bp[bi] = cur;
+    if (!consumed && kind[cur] === K.LATCH && !it.includes(cur)) it = [...it, cur].sort((a, b) => a - b);
+    if (ev) {
+      ev.belt = true;
+      if (jump >= 0) ev.btele = true;
+      if (color !== was) ev.paint = true;
+      if (it !== S.it) ev.latch = true;
+      if (!consumed && L.sticky[cur]) ev.sticky = true;
+      for (const k of [c, cur]) if (kind[k] === K.DOOR) ev[DOOR_MECH[L.dmode[k]]] = true;
+      if (kind[cur] === K.ARROW) ev.arrow = true;
+      (ev.carried ||= []).push({ from: c, to: cur, path, color, was, consumed, jump });
+    }
+    S = { ...S, bp, bc, fl, it };
+  }
+  const lit = litCells(L, S.bp);
+  return lit?.[S.p] ? null : S;
 }
 
 export function isWon(L, S) {

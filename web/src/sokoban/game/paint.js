@@ -981,6 +981,8 @@ export function drawExit(px, py, t, open) {
 const ROT = [-Math.PI / 2, Math.PI / 2, Math.PI, 0];
 const BAND = 0.34, RAIL = 0.37, RAIL_W = 0.1;
 const RAIL_COL = '#5d6788', RAIL_LIT = '#a7b0cc', RAIL_DARK = '#2e3447';
+// the colour of a rail edge between dark (0) and lit (1)
+const mixRail = (q) => `rgb(${[[0x2e, 0xa7], [0x34, 0xb0], [0x47, 0xcc]].map(([a, b]) => Math.round(a + (b - a) * q)).join(', ')})`;
 function chevron(t) { ctx.beginPath(); ctx.moveTo(-t * 0.08, -t * 0.17); ctx.lineTo(t * 0.08, 0); ctx.lineTo(-t * 0.08, t * 0.17); ctx.stroke(); }
 // a glowing chevron at (x, y) in the belt's frame
 function glowChevron(t, x, y) {
@@ -1020,12 +1022,20 @@ export function drawBelt(px, py, t, dir, from = -1, back = false, front = false,
     ctx.setLineDash([t * 0.025, len / 6 - t * 0.025]); ctx.lineDashOffset = run * len / 3;
     arc(R, t * BAND * 2 - t * 0.04, 'rgba(255, 255, 255, 0.05)');
     ctx.setLineDash([]);
-    // the rails: lit on the side of their curve that faces the light (judged at the middle of the arc)
-    const out = -0.707 * Lx + 0.707 * Ly > 0; // the outward normal at the arc's middle points at the light
+    // the rails: each bit of them lit on the side that faces the light there, blending smoothly round the curve from
+    // the shading of the straight belt at one end to that of the one at the other (the outward normal at angle a is
+    // (cos a, sin a) in this frame; straight rails face the light by at least 0.45, so that is fully lit or dark)
+    const SEG = 24;
     for (const rc of [R - t * RAIL, R + t * RAIL]) {
       arc(rc, t * RAIL_W, RAIL_COL);
-      arc(rc + (out ? 1 : -1) * t * (RAIL_W / 2 - 0.0125), t * 0.025, RAIL_LIT);
-      arc(rc - (out ? 1 : -1) * t * (RAIL_W / 2 - 0.0125), t * 0.025, RAIL_DARK);
+      for (let i = 0; i < SEG; i++) {
+        const a0 = Math.PI / 2 + (i / SEG) * (Math.PI / 2), a1 = a0 + Math.PI / 2 / SEG, am = (a0 + a1) / 2;
+        const f = Math.max(0, Math.min(1, 0.5 + (Math.cos(am) * Lx + Math.sin(am) * Ly) / 0.9)); // 1: the outer edge faces the light
+        for (const [off, q] of [[1, f], [-1, 1 - f]]) {
+          ctx.strokeStyle = mixRail(q); ctx.lineWidth = t * 0.025;
+          ctx.beginPath(); ctx.arc(cx, cy, rc + off * t * (RAIL_W / 2 - 0.0125), a0 - 0.002, a1 + 0.002); ctx.stroke();
+        }
+      }
     }
     for (let k = -1; k <= 3; k++) { // three chevrons along the arc, at the same pace in and out as on the straights
       const q = (k + run) / 3;

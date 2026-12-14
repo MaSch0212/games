@@ -261,8 +261,11 @@ a few moves, nothing more); keys and locks that the natural route collects anywa
 pushed onto the belt from a different spot or the belt's end blocked first; a belt as a one-way delivery into a room the
 player cannot reach; a turning belt that brings a box round a corner no push could. Trap: a belt beside the route that
 only saves the player a step (`check` reports DOES NOT MATTER: a mechanic only matters when the level without it is
-unsolvable, needs other pushes or is shorter). A player standing on a belt (blocked at its end) cannot step back
-against it, only sideways or forward: a belt that runs into a wall can be a one-way trap for the player too.
+unsolvable, needs other pushes or is shorter). Belts keep running: a box waiting on a belt behind another box, a
+closed door or the player moves on as soon as its way is free, so a parked box is a timed release (move the blocker
+and it goes), and the player standing in front of one holds it. A player standing on a belt (blocked at its end)
+cannot step back to where it comes from, only to the sides or forward: a belt that runs into a wall can be a one-way
+trap for the player too.
 
 **Deflectors** (`/ \`). Works: a deflector that turns a pushed box round a corner into a dead-end target no push
 could reach; one at the end of an ice lane that sends boxes sideways, so the order of the slides matters; a deflector

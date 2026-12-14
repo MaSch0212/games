@@ -91,9 +91,9 @@
     "want": "Hard",
     "rows": [
       "#########",
-      "##   ..H#",
+      "##    .H#",
       "## $$e###",
-      "## #en .#",
+      "##.#en .#",
       "#@ $kn$.#",
       "#########"
     ]
@@ -464,17 +464,18 @@
     ]
   },
   {
-    "id": "b6d03d95-3d1e-446b-b067-8a882df16c03",
-    "idea": "Boxes slide across the ice to the right, and the belt above carries them back along the middle row. A box parked on the belt stops the next one where it can go down the ice to the bottom right.",
+    "id": "f5b459da-3372-4c8b-ac07-e59cdc40c4c6",
+    "idea": "Boxes queue on the belt along the bottom: each waits behind the one in front and moves up to the end of the belt once that one has been pushed away and you have stepped aside. Bring them there round the ice, where a box would slide too far.",
     "want": "Expert",
     "rows": [
       "#######",
-      "##.  ##",
-      "# $*@##",
-      "#$wwww#",
-      "# $#~~#",
-      "#. ~~~#",
-      "##  s.#",
+      "##  e #",
+      "##.#n@#",
+      "# $ n$#",
+      "#.  ~ #",
+      "#. #~ #",
+      "##$www#",
+      "#. $  #",
       "#######"
     ]
   },

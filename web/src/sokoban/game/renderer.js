@@ -116,7 +116,7 @@ function computeJoins() {
     const side = (di) => Math.round(Math.sin(ROT_OF[di] - ROT_OF[d])) * -1; // -1: comes in from the left of the way it runs
     const sides = feeds.filter((di) => di !== d);
     // fed from behind: straight, side feeds merge in; fed from one side only: a curve; from both sides: a T
-    const from = feeds.includes(d) ? d : sides.length === 1 ? sides[0] : -1;
+    const from = L.beltFrom[k]; // as the engine has it: a curve's back is where the player cannot step off
     const merges = from === d || from < 0 ? sides.map(side) : [];
     const [dx, dy] = DIRS[DIR_LIST[d]];
     const next = at(x + dx, y + dy);
@@ -163,7 +163,41 @@ function startAnim(ev, dir) {
   if (!MOVE_MS) { anim = null; return; }
   const dist = Math.max(ev.path.length - 1, ev.box ? ev.box.path.length - 1 : 0);
   const dur = MOVE_MS * Math.min(3, 1 + (dist - 1) * 0.5);
-  anim = { t0: now(), dur, total: dur + (ev.teleport || ev.btele ? 160 : 0), path: ev.path, pEnd: ev.to, tele: ev.teleport, box: ev.box, dir };
+  // then whatever the belts carry on, one after another (each starts a little before the one before has arrived)
+  const carried = [];
+  let at = dur, end = dur;
+  for (const e of ev.carried ?? []) {
+    const d = MOVE_MS * Math.min(3, 1 + (e.path.length - 2) * 0.5);
+    carried.push({ e, t0: at, dur: d });
+    end = Math.max(end, at + d + (e.teleport || e.jump >= 0 ? 160 : 0));
+    at += d * 0.6;
+  }
+  const tele = ev.teleport && !carried.some((c) => c.e.player); // a teleport at the end of the player's own move
+  anim = { t0: now(), dur, total: Math.max(dur + (tele || ev.btele ? 160 : 0), end), path: ev.path, pEnd: ev.to, tele, box: ev.box, dir, carried };
+}
+
+// The way a box (or the player) that ends on cell k got there in the move animated: [{ path, t0, dur }] in time
+// order, the move itself first (t0 0), then what the belts carried on. Boxes are followed back through ev.carried;
+// `first` is the part of the move itself, if any.
+function trail(k, player, first) {
+  const out = [];
+  for (let i = (anim?.carried?.length ?? 0) - 1; i >= 0; i--) {
+    const c = anim.carried[i], e = c.e;
+    if (!!e.player !== player) continue;
+    if (e.to === k && !e.consumed) { out.push({ path: e.path, t0: c.t0, dur: c.dur }); k = e.from; }
+    else if (e.from === k) break;
+  }
+  if (first && (player || (!first.consumed && first.to === k))) out.push({ path: first.path, t0: 0, dur: anim.dur });
+  return out.reverse();
+}
+// Where something following trail tr (from trail()) is at time tt after the move started: [x, y] of its cell's top
+// left corner, or null once the trail is over.
+function onTrail(tr, tt) {
+  for (const seg of tr) {
+    if (tt < seg.t0) return along(seg.path, 0);
+    if (tt < seg.t0 + seg.dur) return along(seg.path, ease((tt - seg.t0) / seg.dur));
+  }
+  return null;
 }
 
 // When a move's animation reaches cell i of a path of n cells (the move eases out, so later cells come slower).
@@ -260,6 +294,17 @@ function interactions(prev, ev, dir) {
       const col = idColor(L.aux[b.jump]), [jx, jy] = mid(b.jump);
       ring(jx, jy, col, bd); ring(bx, by, col, bd + 120);
       puff(bx, by, 8, { delay: bd + 120, kind: 'spark', color: col, speed: 1.2, size: 0.07, life: 420 });
+    }
+  }
+  for (const c of anim?.carried ?? []) { // what the belts carried on after the move
+    const e = c.e, m = e.path.length;
+    for (let i = 0; i < m - 1; i++) if (L.kind[e.path[i]] === K.BELT) reacts.set(e.path[i], { t0: T0 + c.t0 + (c.dur * i) / Math.max(1, m - 1), kind: 'rumble', dur: 260 });
+    const [x, y] = mid(e.to), late = c.t0 + c.dur;
+    if (e.player) continue;
+    if (e.consumed) { ring(x, y, 'rgba(170, 150, 110, 0.8)', late); fillCol.set(e.to, e.color); puff(x, y, 10, { delay: late, color: 'rgba(120, 110, 90, 0.6)', speed: 1.1, size: 0.11 }); }
+    else if (L.target[e.to] && L.target[e.to] - 1 === e.color) {
+      ring(x, y, '#5ed39a', late);
+      puff(x, y, 10, { delay: late, kind: 'spark', color: '#ffe27a', speed: 1.6, size: 0.1, life: 650 });
     }
   }
   doorChanges(prev, anim ? anim.dur : 0);
@@ -723,7 +768,12 @@ function draw() {
     const k = S.bp[i], col = S.bc[i];
     let x = cellX(k), y = cellY(k), scale = 1, shown = col, lift = 0;
     let inGate = L.kind[k] === K.ARROW ? 1 : 0; // how far it is in a one-way gate: it squeezes in between the flippers
-    if (mv && !mv.consumed && k === mv.to && col === mv.color) {
+    const tr = anim?.carried?.length ? trail(k, false, mv) : [];
+    if (tr.length && tr[tr.length - 1].t0 > 0) { // the belts carried it on after the move
+      const q = onTrail(tr, tNow - anim.t0);
+      if (q) [x, y] = q;
+      if (tr[0].t0 === 0 && sp < 0.8) shown = mv.was;
+    } else if (mv && !mv.consumed && k === mv.to && col === mv.color) {
       if (mv.jump < 0) {
         [x, y] = along(mv.path, sp);
         const P = mv.path, f = sp * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)), g = (c) => (L.kind[c] === K.ARROW ? 1 : 0);
@@ -755,9 +805,21 @@ function draw() {
     const [bx, by] = along(mv.path, sp);
     standing.push([by + t, bx, () => drawBox(bx, by, t, mv.color, false, 1 - fall * 0.9, 1 - fall)]);
   }
+  if (anim?.carried) for (const c of anim.carried) { // a box the belts carried into a hole: there until it has fallen in
+    const e = c.e, tt = tNow - anim.t0;
+    if (e.player || !e.consumed || tt >= c.t0 + c.dur) continue;
+    const tr = [...trail(e.from, false, mv), { path: e.path, t0: c.t0, dur: c.dur }];
+    const [bx, by] = onTrail(tr, tt) ?? [cellX(e.to), cellY(e.to)];
+    const fall = tt < c.t0 ? 0 : clamp01(((tt - c.t0) / c.dur - 0.5) / 0.5);
+    standing.push([by + t, bx, () => drawBox(bx, by, t, e.color, false, 1 - fall * 0.9, 1 - fall)]);
+  }
 
   let px = cellX(S.p) + t / 2, py = cellY(S.p) + t / 2, pScale = 1;
-  if (anim) {
+  const ptr = anim?.carried?.some((c) => c.e.player) ? trail(S.p, true, { path: anim.path }) : null;
+  if (ptr) { // the belt carried the player on after the move
+    const q = onTrail(ptr, tNow - anim.t0);
+    if (q) { px = q[0] + t / 2; py = q[1] + t / 2; }
+  } else if (anim) {
     const walkDone = clamp01((tNow - anim.t0) / anim.dur);
     if (tNow - anim.t0 < anim.dur || !anim.tele) {
       const [ax, ay] = along(anim.path, sp);

@@ -22,6 +22,7 @@ export function trace(L, path, start = L.start) {
     if (ev.slide) used.add('ice');
     if (ev.arrow) used.add('arrow');
     if (ev.fill && L.kind[ev.box.to] === K.HOLE) used.add('hole'); // a box filling crumbled floor counts for crumble
+    for (const e of ev.carried ?? []) if (e.consumed && L.kind[e.to] === K.HOLE) used.add('hole'); // carried on by a belt
     if (ev.door) used.add('door');
     if (ev.invdoor) used.add('invdoor');
     if (ev.alldoor) used.add('alldoor');

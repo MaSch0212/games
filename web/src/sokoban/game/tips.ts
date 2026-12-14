@@ -6,7 +6,7 @@ import { stats } from './stats';
 export type Tip = {
   route: number[];
   dir: number;
-  kind: 'push' | 'teleport' | 'key' | 'lock' | 'crumble' | 'latch' | 'pull' | 'magnet' | 'walk';
+  kind: 'push' | 'teleport' | 'key' | 'lock' | 'crumble' | 'latch' | 'pull' | 'magnet' | 'belt' | 'walk';
   from: number;
   to: number;
   box: { from: number; to: number } | null;

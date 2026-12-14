@@ -52,7 +52,7 @@
  },
  {
   "id": "ef079edf-2b8d-493e-9713-49819f126b97",
-  "idea": "Push the right box down onto the belt first and then left to the bottom target. The left box, pushed up, rides the belts round the corner and stops in the top row, one push from its target.",
+  "idea": "Push the left box up onto the belt: it rides round the corner and stops in the top row, one push from its target. Follow it along the belt, push it home, and step off the curve to its outer side to bring the other box down and left onto the bottom target.",
   "want": "Medium",
   "rows": [
    "######",
@@ -90,16 +90,17 @@
   ]
  },
  {
-  "id": "500dd5ce-864f-40d2-abb0-e6852c88c576",
-  "idea": "The belt lifts boxes into the top row: use it for the top box, and park the middle box on it before taking it round to the bottom right.",
+  "id": "f121a5a5-baac-41f1-b28a-7c5aa8c5dc81",
+  "idea": "The belt carries boxes down into the middle row, but a box on it waits while the cell below it is taken. Push the box below it aside and step out of its way, and the belt brings the next one down.",
   "want": "Hard",
   "rows": [
-   "######",
-   "# .n #",
-   "# $n #",
-   "# $# #",
-   "#. $+#",
-   "######"
+   "########",
+   "#   es #",
+   "##  .  #",
+   "## # #.#",
+   "# * $$ #",
+   "### @$.#",
+   "########"
   ]
  },
  {
@@ -134,18 +135,16 @@
   ]
  },
  {
-  "id": "59edf7e5-7223-4ac3-afa6-163ddf94950c",
-  "idea": "The belt above the bottom target carries boxes away from it. Park one box on the belt as a stop, so the next box pushed down onto the belt stays above the target and goes down onto it, then bring the first box back home.",
+  "id": "2d8b92c8-4723-4220-8d25-5bb73e8d4466",
+  "idea": "The belts lift boxes into the top row, one behind the other. Each one waits until the box above it has been pushed out of the way, so plan the order in which they come up for the targets on the left.",
   "want": "Expert",
   "rows": [
    "########",
-   "#      #",
-   "#$#  # #",
-   "#+*    #",
-   "###  $ #",
-   "###  # #",
-   "####www#",
-   "####  .#",
+   "#.  $@.#",
+   "#. n*$ #",
+   "#w#nw ##",
+   "#n$  ###",
+   "# ######",
    "########"
   ]
  },

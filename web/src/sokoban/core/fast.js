@@ -27,7 +27,10 @@
 // Box teleporters: a push that ends on a pad moves the box on to the twin (tryPush); in the push graph behind the
 // distance bounds a push onto a pad leads to the pad and to its twin.
 // Conveyor belts carry like ice that sets its own direction, deflectors like ice that turns (ride(), and the box loop in
-// tryPush).
+// tryPush). Belts keep running (engine.settle()): after a push, a pull or an item step, child() lets the belts carry on
+// whatever they can (settleRun()), and a walking step that frees something on a belt (the player steps out of its way,
+// or on or off a plate that opens its door) is an edge of its own, like an item step. So every node is settled. A box
+// on a belt is never frozen, and the push distances let a belt carry a box for free.
 // Exits: with every box home the player must still walk to an exit. A node whose boxes are all home ("won" in the node
 // store) is expanded like any other, and its walk to the nearest exit becomes a goal entry in the queue.
 import { K, TURN } from './engine.js';
@@ -75,7 +78,7 @@ export function compile(L) {
       const p = nb[x * 4 + OPP[di]];
       if (p < 0 || kind[p] === K.WALL) continue;
       if (kind[p] === K.ARROW && aux[p] !== di) continue;
-      if (kind[p] === K.BELT && aux[p] === OPP[di]) continue; // the player cannot step against the belt they stand on
+      if (kind[p] === K.BELT && L.beltBack[p] === di) continue; // the player cannot step back where their belt comes from
       if (kind[x] === K.ARROW && aux[x] !== di) continue;
       for (let cur = x, d = di, steps = 0; steps <= n; steps++) { // belts cannot loop (parseLevel), steps is only a guard
         const c = nb[cur * 4 + d];
@@ -95,13 +98,29 @@ export function compile(L) {
       rev[y].push(x);
     }
   }
-  const distTo = (cell) => {
+  // a box standing on a belt is carried on for free once its way is clear (rev0: as far as it could go, or less)
+  const rev0 = Array.from({ length: n }, () => []);
+  for (const x of L.belts) {
+    for (let cur = x, d = aux[x], steps = 0; steps <= n; steps++) {
+      const c = nb[cur * 4 + d];
+      if (c < 0 || kind[c] === K.WALL || kind[c] === K.FENCE || (kind[c] === K.ARROW && aux[c] !== d) || (kind[c] === K.BELT && aux[c] === OPP[d])) break;
+      rev0[c].push(x);
+      if (kind[c] === K.BTELE && L.twin[c] >= 0) rev0[L.twin[c]].push(x);
+      cur = c;
+      if (kind[c] === K.BELT) d = aux[c];
+      else if (kind[c] === K.DEFLECT) d = TURN[aux[c]][d];
+      else if (kind[c] !== K.ICE) break;
+    }
+  }
+  const distTo = (cell) => { // pushes, with free rides on belts: 0-1 breadth-first
     const d = new Uint16Array(n).fill(INF);
-    const queue = [cell];
+    const front = [], back = [cell]; // what costs nothing more is taken first
+    let lo = 0;
     d[cell] = 0;
-    for (let qi = 0; qi < queue.length; qi++) {
-      const c = queue[qi];
-      for (const x of rev[c]) if (d[x] === INF) { d[x] = d[c] + 1; queue.push(x); }
+    while (front.length || lo < back.length) {
+      const c = front.length ? front.pop() : back[lo++], dc = d[c];
+      for (const x of rev0[c]) if (d[x] > dc) { d[x] = dc; front.push(x); }
+      for (const x of rev[c]) if (d[x] > dc + 1) { d[x] = dc + 1; back.push(x); }
     }
     return d;
   };
@@ -143,7 +162,7 @@ export function compile(L) {
   const itemIndex = new Int16Array(n).fill(-1);
   items.forEach((c, j) => { itemIndex[c] = j; });
   C = {
-    L, n, w, h, rowOpen, nb, holes, holeIndex, items, itemIndex, has, tdist, hdist, reach, plain, adjStart, adj: Int32Array.from(adjList),
+    L, n, w, h, rowOpen, nb, holes, belts: Int32Array.from(L.belts), holeIndex, items, itemIndex, has, tdist, hdist, reach, plain, adjStart, adj: Int32Array.from(adjList),
     tpos: Int32Array.from(L.targets, (t) => t.pos), tcol: Uint8Array.from(L.targets, (t) => t.col),
     sticky: L.mech.includes('sticky') ? L.sticky : null,
     exits: L.exits.length ? Int32Array.from(L.exits) : null,
@@ -173,6 +192,10 @@ export class Search {
     this.laser = C.laser;
     this.fence = C.has.fence;
     this.carry = C.has.belt || C.has.deflect;
+    this.belts = C.belts.length > 0; // belts keep running: see settleRun()
+    this.plateSettle = this.belts && C.has.door; // the player on or off a plate may open a way for something on a belt
+    this.front = new Int32Array(C.n); // walk(): stamp on the cells something on a belt waits to move on to
+    this.log = []; this.logN = 0; this.keys0 = 0; this.pulls0 = 0; // settleRun(): undo log of the working arrays (array, index, old value)
     this.slides = C.slides;
     this.canon = !exact && C.symmetric;
     const n = C.n;
@@ -316,7 +339,7 @@ export class Search {
   move(q, di) {
     const { kind, aux, twin } = this.L, { nb } = this.C, occ = this.occ;
     if (kind[q] === ARROW && aux[q] !== di) return -1;
-    if (kind[q] === BELT && aux[q] === OPP[di]) return -1; // no step against the belt the player stands on
+    if (kind[q] === BELT && this.L.beltBack[q] === di) return -1; // no step back where the player's belt comes from
     const n = nb[q * 4 + di];
     if (n < 0 || !this.enter(n, di, false, q)) return -1;
     if (occ[n]) { this.pn = n; return -2; }
@@ -352,6 +375,11 @@ export class Search {
     let qh = 0, qt = 0, np = 0;
     this.ni = 0;
     queue[qt++] = p; seen[p] = stamp; dist[p] = 0;
+    const belts = this.belts, front = this.front;
+    if (belts) { // the cells boxes on belts wait to move on to: a player leaving one sets the box going
+      const bc = this.C.belts, aux = this.L.aux, nb = this.C.nb;
+      for (let k = 0; k < bc.length; k++) { const b = bc[k]; if (occ[b]) { const f = nb[b * 4 + aux[b]]; if (f >= 0) front[f] = stamp; } }
+    }
     while (qh < qt) {
       const q = queue[qh++], d = dist[q], fromArrow = kind[q] === ARROW || kind[q] === BELT; // move() decides which ways lead off
       for (let a = adjStart[q], e = adjStart[q + 1]; a < e; a++) {
@@ -360,6 +388,11 @@ export class Search {
         if (fromArrow || plain[c] === 0) { r = this.move(q, di); if (r >= 0 && this.items && this.itemStep(q, di, r, d)) continue; }
         else if (occ[c]) r = -2, this.pn = c;
         else r = c;
+        if (belts && r >= 0 && (front[q] === stamp || (this.plateSettle && (kind[q] === PLATE || kind[r] === PLATE))) && this.settles(r)) {
+          const ni = this.ni++; // a step that sets something going on a belt: an edge of its own, like an item step
+          this.itemQ[ni] = q; this.itemD[ni] = di; this.itemR[ni] = r; this.itemC[ni] = d;
+          continue;
+        }
         if (r === -2) { pushQ[np] = q; pushD[np] = di; pushN[np] = this.pn; pushC[np] = d; np++; }
         else if (r >= 0 && seen[r] !== stamp) { seen[r] = stamp; dist[r] = d + 1; prev[r] = q; prevDir[r] = di; queue[qt++] = r; }
       }
@@ -521,6 +554,17 @@ export class Search {
     const kind = this.L.kind, { occ, fill, tmp, B0 } = this;
     const item = this.items && (kind[pos] === KEY || kind[pos] === LOCK || kind[pos] === CRUMB || kind[pos] === LATCH || kind[pos] === MAGNET) && this.gone[pos] === 0 ? this.C.itemIndex[pos] : -1;
     const latch = !consumed && kind[cur] === LATCH && this.gone[cur] === 0 ? this.C.itemIndex[cur] : -1; // the box latches the switch
+    if (this.belts) { // the belts carry on what they can
+      const r = this.settleRun(pos, consumed ? cur : -1, item >= 0, latch >= 0 ? cur : -1);
+      if (r !== -2) {
+        let res = -1;
+        if (r === -1) this.undo(); else res = this.settledChild(r, pull, consumed ? INF : cur);
+        if (!consumed) occ[cur] = 0;
+        occ[n] = col + 1;
+        return res;
+      }
+      this.undo();
+    }
     // child record
     tmp.set(this.cur);
     let k = B0 + slot;
@@ -564,15 +608,144 @@ export class Search {
   }
 
   // Item step k of the last walk() (working position = the parent node): the child node, the player on the item.
-  tryItem(k) {
-    const tmp = this.tmp, r = this.itemR[k], j = this.C.itemIndex[r];
+  // (Or a step that sets something going on a belt.) Returns -1 only when the belts would leave the player in a beam.
+  tryItem(k) { return this.stepTo(this.itemR[k]); }
+  stepTo(r) {
+    const tmp = this.tmp, j = this.C.itemIndex[r], item = j >= 0 && this.gone[r] === 0;
+    if (this.belts) {
+      const pos = this.settleRun(r, -1, item);
+      if (pos === -1) { this.undo(); return -1; }
+      if (pos >= 0) return this.settledChild(pos, false, INF);
+      this.undo();
+    }
     tmp.set(this.cur);
-    tmp[this.I0 + (j >> 4)] |= 1 << (j & 15);
+    if (item) tmp[this.I0 + (j >> 4)] |= 1 << (j & 15);
     tmp[0] = r;
     this.exactPos = r; this.boxTo = INF;
     const hval = this.noGoal ? 0 : this.heuristic(); // the boxes did not move: never dead, won only on a level with exits
     this.tmpH = hval < 0 ? 0 : hval; this.tmpWon = this.isWon();
     return this.intern(tmp);
+  }
+
+  // ----- belts keep running (engine.settle()) -----
+  // Changes to the working arrays go through set() and are taken back by undo().
+  set(a, i, v) { const log = this.log, k = this.logN; log[k] = a; log[k + 1] = i; log[k + 2] = a[i]; this.logN = k + 3; a[i] = v; }
+  undo() {
+    const log = this.log;
+    for (let k = this.logN - 3; k >= 0; k -= 3) log[k][log[k + 1]] = log[k + 2];
+    this.logN = 0;
+    this.keys = this.keys0; this.pulls = this.pulls0;
+  }
+  // Recounts the plates held by boxes (and latched switches) after boxes moved.
+  recountPlates() {
+    if (!this.C.has.door) return;
+    const plates = this.L.plates, kind = this.L.kind, occ = this.occ, gone = this.gone;
+    for (let id = 0; id < 3; id++) {
+      let on = 0;
+      for (const c of plates[id]) if (kind[c] === LATCH ? gone[c] : occ[c]) on++;
+      if (on !== this.pb[id]) this.set(this.pb, id, on);
+    }
+  }
+  // The first belt cell whose box or player (on pos) could move on now, or -1.
+  mover(pos) {
+    const bc = this.C.belts, { aux } = this.L, nb = this.C.nb, occ = this.occ;
+    for (let k = 0; k < bc.length; k++) {
+      const c = bc[k], isBox = occ[c] !== 0;
+      if (!isBox && c !== pos) continue;
+      const d = aux[c], x = nb[c * 4 + d];
+      if (x < 0 || occ[x] || !this.enter(x, d, isBox, pos)) continue;
+      if (isBox ? x === pos : this.laser && this.lit(x)) continue;
+      return c;
+    }
+    return -1;
+  }
+  // Would anything on a belt move on with the player on pos (the working position otherwise)? For walk().
+  settles(pos) { return this.mover(pos) >= 0; }
+  // The working position has just changed (a push or pull moved a box, already in occ; or the player stepped onto pos):
+  // applies the rest of that change to the working arrays (the hole filled at `filled`, the item under the player when
+  // item is true, a switch latched by the box), then lets the belts carry on what they can.
+  // Returns the player's cell after it, -2 if nothing moved (the working arrays are then changed all the same: undo()),
+  // -1 if the player ends up in a beam. Leaves the changes in place, for settledChild() and undo().
+  settleRun(pos, filled, item, latchAt = -1) {
+    const { kind, aux, twin } = this.L, nb = this.C.nb, occ = this.occ, fill = this.fill, gone = this.gone;
+    this.logN = 0; this.keys0 = this.keys; this.pulls0 = this.pulls;
+    if (filled >= 0) this.set(fill, filled, 1);
+    const take = (c) => {
+      this.set(gone, c, 1);
+      if (kind[c] === KEY) this.keys++; else if (kind[c] === LOCK) this.keys--; else if (kind[c] === MAGNET) this.pulls++;
+    };
+    if (item) take(pos);
+    if (latchAt >= 0) this.set(gone, latchAt, 1);
+    this.recountPlates();
+    let moved = false;
+    for (let guard = 0; guard <= this.C.n * 4; guard++) {
+      const c = this.mover(pos);
+      if (c < 0) break;
+      moved = true;
+      if (c === pos) { // the player rides on
+        let p = this.ride(c, aux[c], c);
+        if (this.items && (kind[p] === KEY || kind[p] === LOCK || kind[p] === CRUMB || kind[p] === LATCH || kind[p] === MAGNET) && gone[p] === 0) take(p);
+        if (kind[p] === TELE) { const t = twin[p]; if (t >= 0 && !occ[t] && !(this.laser && this.lit(t))) p = t; }
+        pos = p;
+        this.recountPlates();
+        continue;
+      }
+      const col = occ[c] - 1;
+      let cur = c, consumed = false;
+      for (let d = aux[c], steps = 0; steps <= this.C.n; steps++) {
+        const x = nb[cur * 4 + d];
+        if (x < 0 || occ[x] || x === pos || !this.enter(x, d, true, pos)) break;
+        cur = x;
+        const k = kind[x];
+        if ((k === HOLE || (k === CRUMB && gone[x] === 1)) && !fill[x]) { consumed = true; break; }
+        if (k !== ICE) { if (k === BELT) d = aux[x]; else if (k === DEFLECT) d = TURN[aux[x]][d]; else break; }
+      }
+      if (!consumed && kind[cur] === BTELE) { const t = twin[cur]; if (t >= 0 && t !== pos && !occ[t]) cur = t; }
+      this.set(occ, c, 0);
+      if (consumed) this.set(fill, cur, 1);
+      else {
+        const nc = this.paint && this.C.paint[cur] !== 0 ? this.C.paint[cur] : col;
+        this.set(occ, cur, nc + 1);
+        if (kind[cur] === LATCH && gone[cur] === 0) this.set(gone, cur, 1);
+      }
+      this.recountPlates();
+    }
+    if (this.laser && this.lit(pos)) return -1;
+    return moved ? pos : -2;
+  }
+  // The child of a change that settleRun() has applied (and that moved something): builds its record from the working
+  // arrays, checks it, interns it and undoes the changes. Returns the node or -1 (dead).
+  settledChild(pos, pull, boxTo) {
+    const tmp = this.tmp, { occ, fill, gone, B0, nB } = this, C = this.C, n = C.n;
+    tmp.set(this.cur);
+    for (let w = 1; w < this.B0; w++) if (w < this.I0 + this.IW || w >= this.K0) tmp[w] = 0;
+    C.holes.forEach((c, j) => { if (fill[c]) tmp[1 + (j >> 4)] |= 1 << (j & 15); });
+    C.items.forEach((c, j) => { if (gone[c]) tmp[this.I0 + (j >> 4)] |= 1 << (j & 15); });
+    if (pull) tmp[this.P0]++;
+    // boxes: each colour group in cell order (with paint all of them, their colours along), INF for those gone
+    const next = new Int32Array(4);
+    for (let col = 0; col < 4; col++) next[col] = B0 + this.colLo[col];
+    for (let k = B0; k < B0 + nB; k++) tmp[k] = INF;
+    for (let c = 0; c < n; c++) {
+      if (!occ[c]) continue;
+      const g = this.paint ? 0 : occ[c] - 1, k = next[g]++;
+      tmp[k] = c;
+      if (this.paint) tmp[this.K0 + ((k - B0) >> 3)] |= (occ[c] - 1) << (((k - B0) & 7) * 2);
+    }
+    tmp[0] = pos;
+    let child = -1;
+    let ok = true;
+    if (!this.noGoal) {
+      const hval = this.deadCheck(true, -1) ? -1 : this.heuristic();
+      if (hval < 0) ok = false;
+      else { this.tmpH = hval; this.tmpWon = this.isWon(); }
+    } else { this.tmpH = 0; this.tmpWon = 0; }
+    if (ok) {
+      this.exactPos = pos; this.boxTo = boxTo;
+      child = this.intern(tmp);
+    }
+    this.undo();
+    return child;
   }
 
   // ----- goal, heuristic, dead positions (all read this.occ and the box list in this.tmp) -----
@@ -618,6 +791,7 @@ export class Search {
     const nb = this.C.nb, fmark = this.fmark;
     if (this.C.sticky !== null && this.C.sticky[x] === 1) return true;
     if (this.C.has.pull) return false; // a box against a wall can still be pulled away
+    if (this.L.kind[x] === BELT) return false; // a belt may carry it off once its way is free
     fmark[x] = 1;
     const l = nb[x * 4 + 2], r = nb[x * 4 + 3], u = nb[x * 4], d = nb[x * 4 + 1];
     const res = (this.blocks(l) || this.blocks(r) || (this.fence && this.fences(l, r))) &&
@@ -789,6 +963,7 @@ export class Search {
       }
       for (let k = 0, ni = this.ni; k < ni; k++) {
         const j = this.tryItem(k);
+        if (j < 0) continue;
         const gj = gi + (byMoves ? this.itemC[k] + 1 : 0);
         if (!this.isNew && (greedy || gj >= this.g[j])) continue;
         this.g[j] = gj; this.parent[j] = i; this.pinfo[j] = -1 - (this.itemQ[k] * 4 + this.itemD[k]);
@@ -815,7 +990,7 @@ export class Search {
       for (let x = q; x !== p; x = this.prev[x]) steps.push(this.prevDir[x]);
       for (let s = steps.length - 1; s >= 0; s--) path.push(steps[s]);
       path.push(isPull ? di + 4 : di);
-      if (isItem) p = this.move(q, di);
+      if (isItem) { this.stepTo(this.move(q, di)); p = this.exactPos; }
       else if (isPull) { this.tryPull(q, di); p = this.exactPos; pushes++; }
       else { this.tryPush(q, di, this.C.nb[q * 4 + di]); p = this.exactPos; pushes++; }
     }
@@ -842,7 +1017,7 @@ export class Search {
   explore({ maxStates = 200000, maxDepth = Infinity } = {}) {
     let ecap = 4096, ne = 0;
     let edgeTo = new Int32Array(ecap), edgeFrom = new Uint16Array(ecap), edgeDest = new Uint16Array(ecap);
-    let edgeItem = this.items ? new Uint8Array(ecap) : null;
+    let edgeItem = this.items || this.belts ? new Uint8Array(ecap) : null;
     const starts = [0];
     let i = 0;
     this.g[this.root] = 0;
@@ -881,8 +1056,9 @@ export class Search {
             }
             edgeTo[ne] = j; edgeFrom[ne] = from; edgeDest[ne] = this.boxTo; ne++;
           }
-          if (edgeItem !== null) for (let k = 0, ni = this.ni; k < ni; k++) { // item steps
+          if (edgeItem !== null) for (let k = 0, ni = this.ni; k < ni; k++) { // item steps (and steps that set a belt going)
             const j = this.tryItem(k);
+            if (j < 0) continue;
             if (this.isNew) this.g[j] = gi + 1;
             if (ne === ecap) {
               ecap *= 2;

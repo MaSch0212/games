@@ -90,8 +90,13 @@ A JSON array. One entry per level, in play order:
   the best solution of the level without it ends where the player can still walk to an exit.
 - Conveyor belts `n s w e` (moving north, south, west, east): a player or box that ends a move on a belt is carried on,
   one cell at a time, while it stands on a belt (each belt sets the direction) or on ice (which keeps it), and stops in
-  front of whatever it could not enter, like sliding on ice. A belt can be entered from any side; the player may stand
-  on one when the way on is blocked, and from there step off sideways or push forward, but not step back against it. Belts that could carry something round in a loop are an error.
+  front of whatever it could not enter (a box also in front of the player), like sliding on ice. Belts keep running:
+  whatever waits on a belt is carried on at the end of the move that frees its way (a box pushed away, the player
+  stepping aside, a door opening), and a move after which the belts would carry a shield out of a beam the player
+  stands in is not possible. A belt can be entered from any side; the player may stand on one when the way on is
+  blocked, and from there step off to any side or push forward, but not step back to where the belt comes from (against
+  a straight belt, back round a curve). A box cannot be pushed onto a belt against the way it runs there. Belts that
+  could carry something round in a loop are an error.
   `check` turns belts into floor to see whether they matter. For every tile type, mattering means the level without it
   is unsolvable, needs other pushes or is solved in fewer moves; one that only saves walking does not matter.
 - Deflectors `/` and `\`: a player or box that enters one is turned 90° (`/`: right <-> up, left <-> down; `\`: right

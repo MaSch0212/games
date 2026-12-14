@@ -1,5 +1,5 @@
-// Tips: the next move of a solution that changes something (a push, a teleport, a key, a lock or walking off crumbling
-// floor), and the walk there.
+// Tips: the next move of a solution that changes something (a push, a teleport, a key, a lock, walking off crumbling
+// floor or a step that lets a belt carry a box on), and the walk there.
 // Shared by the game (in a web worker) and the Node tests.
 import { search } from './solver.js';
 import { step } from './engine.js';
@@ -15,7 +15,8 @@ export function tipLimit(par, tier) {
 // Returns { route, dir, kind, from, to, box } or null for an empty path:
 //   route  the cells the player walks through before that move, starting at S.p (slides on ice: only where they end)
 //   dir    direction index of that move (+ 4 for a pull);  from  the player's cell before it;  to  the player's cell after it
-//   kind   'push' | 'teleport' | 'key' | 'lock' | 'crumble' | 'latch' | 'pull' | 'magnet', or 'walk' when the rest of the path is only walking (to an exit)
+//   kind   'push' | 'teleport' | 'key' | 'lock' | 'crumble' | 'latch' | 'pull' | 'magnet' | 'belt' (a belt carries a box
+//          on), or 'walk' when the rest of the path is only walking (to an exit)
 //   box    { from, to } for a push
 export function nextKeyMove(L, S, path) {
   if (!path.length) return null;
@@ -25,7 +26,7 @@ export function nextKeyMove(L, S, path) {
     const r = step(L, s, path[i]);
     if (!r) return null; // not a path of this position
     const ev = r.ev;
-    const kind = ev.pull ? 'pull' : ev.push ? 'push' : ev.magnet ? 'magnet' : ev.teleport ? 'teleport' : ev.key ? 'key' : ev.lock ? 'lock' : ev.crumble ? 'crumble' : ev.latch ? 'latch' : null;
+    const kind = ev.pull ? 'pull' : ev.push ? 'push' : ev.magnet ? 'magnet' : ev.teleport ? 'teleport' : ev.key ? 'key' : ev.lock ? 'lock' : ev.crumble ? 'crumble' : ev.latch ? 'latch' : ev.carried?.some((e) => !e.player) ? 'belt' : null;
     if (kind) return { route, dir: path[i], kind, from: ev.from, to: ev.to, box: ev.box ? { from: ev.box.from, to: ev.box.to } : null };
     route.push(ev.to);
     s = r.state;

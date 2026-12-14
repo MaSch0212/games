@@ -335,18 +335,32 @@ export function stickify(rng, rows, only = () => true) {
 function boxDistances(L, from) {
   const C = compile(L), { nb, n } = C, { kind, aux } = L;
   const d = new Uint16Array(n).fill(0xffff), pull = L.mech.includes('pull');
-  const queue = [from];
+  // 0-1 breadth-first: a push costs 1, a belt carrying the box on once its way is free costs nothing
+  const front = [], back = [from]; // what costs nothing more is taken first
+  let lo = 0;
   d[from] = 0;
-  for (let qi = 0; qi < queue.length; qi++) {
-    const x = queue[qi];
+  const reach = (c, dc) => { if (d[c] > dc) { d[c] = dc; back.push(c); } };
+  while (front.length || lo < back.length) {
+    const x = front.length ? front.pop() : back[lo++];
+    if (kind[x] === 11) { // on a belt: carried on for free, as far as the belt can take it (or less)
+      for (let cur = x, dir = aux[x], steps = 0; steps <= n; steps++) {
+        const c = nb[cur * 4 + dir];
+        if (c < 0 || kind[c] === 1 || kind[c] === 8 || (kind[c] === 4 && aux[c] !== dir) || (kind[c] === 11 && aux[c] === (dir ^ 1))) break;
+        for (const y of kind[c] === 13 && L.twin[c] >= 0 ? [c, L.twin[c]] : [c]) if (d[y] > d[x]) { d[y] = d[x]; front.push(y); }
+        cur = c;
+        if (kind[c] === 12) dir = TURN[aux[c]][dir];
+        else if (kind[c] === 11) dir = aux[c];
+        else if (kind[c] !== 3) break;
+      }
+    }
     for (let di = 0; di < 4; di++) {
       const p = nb[x * 4 + (di ^ 1)];
-      if (p < 0 || kind[p] === 1 || (kind[p] === 4 && aux[p] !== di) || (kind[x] === 4 && aux[x] !== di) || (kind[p] === 11 && aux[p] === (di ^ 1)) || L.sticky[x]) continue;
+      if (p < 0 || kind[p] === 1 || (kind[p] === 4 && aux[p] !== di) || (kind[x] === 4 && aux[x] !== di) || (kind[p] === 11 && L.beltBack[p] === di) || L.sticky[x]) continue;
       for (let cur = x, dir = di, steps = 0; steps <= n; steps++) {
         const c = nb[cur * 4 + dir];
         if (c < 0 || kind[c] === 1 || kind[c] === 8 || (kind[c] === 4 && aux[c] !== dir) || (kind[c] === 11 && aux[c] === (dir ^ 1))) break;
-        if (d[c] === 0xffff) { d[c] = d[x] + 1; queue.push(c); }
-        if (kind[c] === 13 && L.twin[c] >= 0 && d[L.twin[c]] === 0xffff) { d[L.twin[c]] = d[x] + 1; queue.push(L.twin[c]); } // or on to the twin pad
+        reach(c, d[x] + 1);
+        if (kind[c] === 13 && L.twin[c] >= 0) reach(L.twin[c], d[x] + 1); // or on to the twin pad
         cur = c;
         if (kind[c] === 12) dir = TURN[aux[c]][dir]; // a deflector turns it
         else if (kind[c] === 11) dir = aux[c]; // a belt carries the box on
@@ -356,7 +370,7 @@ function boxDistances(L, from) {
     if (pull && !L.sticky[x]) for (let di = 0; di < 4; di++) { // a pull: one cell to y, the player stepping on to z
       const y = nb[x * 4 + di], z = y < 0 ? -1 : nb[y * 4 + di];
       if (z < 0 || kind[y] === 1 || kind[y] === 8 || kind[z] === 1 || (kind[x] === 4 && aux[x] !== di) || (kind[y] === 4 && aux[y] !== di) || (kind[z] === 4 && aux[z] !== di) || (kind[y] === 11 && aux[y] === (di ^ 1))) continue;
-      if (d[y] === 0xffff) { d[y] = d[x] + 1; queue.push(y); }
+      reach(y, d[x] + 1);
     }
   }
   return d;
