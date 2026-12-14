@@ -13,6 +13,7 @@ import { setTesting, testing } from '../state/testing';
 import { EndlessTab } from './EndlessTab';
 import { createFilters, Filters } from './Filters';
 import { LevelsTab } from './LevelsTab';
+import { useHubScroll } from './scroll';
 import { WorkshopTab } from './WorkshopTab';
 
 const TABS = [
@@ -23,6 +24,7 @@ const TABS = [
 
 export function HubPage() {
   usePageClass('hub', 'Sokoban');
+  useHubScroll();
   const location = useLocation();
   const navigate = useNavigate();
   const filters = createFilters();
