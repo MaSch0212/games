@@ -49,17 +49,14 @@ export type LevelFilters = ReturnType<typeof createFilters>;
 
 /** One choice at a time; the chosen one also shows its name. */
 export const Filters = (props: { filters: LevelFilters }) => (
-  <div class="filters-row">
-    <span class="filters-title" aria-hidden="true">{t('filters')}</span>
-    <div class="filters" role="group" aria-label={t('filters')}>
-      <For each={MODES}>
-        {(m) => (
-          <button type="button" class={`filter-${m.id}`} aria-pressed={props.filters.state.show === m.id ? 'true' : 'false'}
-            aria-label={t(m.label)} title={t(m.label)} onClick={() => props.filters.pick(m.id)}>
-            <Icon name={m.icon} /> <span class="filter-label">{t(m.label)}</span>
-          </button>
-        )}
-      </For>
-    </div>
+  <div class="filters" role="group" aria-label={t('filters')}>
+    <For each={MODES}>
+      {(m) => (
+        <button type="button" class={`filter-${m.id}`} aria-pressed={props.filters.state.show === m.id ? 'true' : 'false'}
+          aria-label={t(m.label)} title={t(m.label)} onClick={() => props.filters.pick(m.id)}>
+          <Icon name={m.icon} /> <span class="filter-label">{t(m.label)}</span>
+        </button>
+      )}
+    </For>
   </div>
 );
