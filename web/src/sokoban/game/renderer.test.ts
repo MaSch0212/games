@@ -91,3 +91,57 @@ test('a tip stays on the board while the player walks along it', () => {
   expect(frames.length).toBeGreaterThan(5);
   expect(frames.filter((f) => !f.dash)).toEqual([]);
 });
+
+// random rooms with every mechanic, random moves, pulls and undos, animations cut short or played out: drawing never
+// throws and never gets a coordinate that is not a number
+test('random play with every mechanic draws without errors', () => {
+  let bad: string[] = [];
+  const { ctx } = fakeContext();
+  const checked = new Proxy(ctx, {
+    get(target: any, name) {
+      const v = target[name];
+      if (typeof v !== 'function') return v;
+      return (...args: unknown[]) => {
+        if (args.some((a) => typeof a === 'number' && !Number.isFinite(a))) bad.push(`${String(name)}(${args.join(', ')})`);
+        return v(...args);
+      };
+    },
+    set(target: any, name, value) { target[name] = value; return true; },
+  });
+  const canvas = document.createElement('canvas');
+  canvas.getContext = (() => checked) as any;
+  const r = createRenderer(canvas, document.createElement('div'));
+  let seed = 11;
+  const rnd = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const ri = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
+  const names = ['up', 'down', 'left', 'right'];
+  let moves = 0;
+  for (let li = 0; li < 400 && moves < 800; li++) {
+    const w = ri(5, 9), h = ri(5, 8);
+    const g: string[][] = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => (x === 0 || y === 0 || x === w - 1 || y === h - 1 ? '#' : ' ')));
+    const put = (ch: string) => { for (let t = 0; t < 200; t++) { const x = ri(1, w - 2), y = ri(1, h - 2); if (g[y][x] === ' ') { g[y][x] = ch; return; } } };
+    for (let i = ri(1, 4); i > 0; i--) { put('$A'[ri(0, 1)]); put('.a'[ri(0, 1)]); }
+    for (const ch of '~~^<OO::pnnsweewmm/\\==kHHx X f Y 1 1 4 4 %'.replace(/ /g, '')) if (rnd() < 0.5) put(ch);
+    if (rnd() < 0.5) g[0][ri(1, w - 2)] = 'D';
+    put('@');
+    const L = parseLevel(g.map((row) => row.join('')));
+    if (L.errors.some((e: string) => !e.includes('targets') && !e.includes('colour'))) continue;
+    r.load(L, L.start, { intro: false });
+    runFrames(3);
+    const past: any[] = [];
+    let S: any = L.start;
+    for (let m = 0; m < 60; m++) {
+      if (past.length && rnd() < 0.1) { S = past.pop(); r.show(S, null, null); runFrames(ri(1, 40)); continue; }
+      const di = rnd() < 0.15 ? ri(4, 7) : ri(0, 3);
+      const res = step(L, S, di);
+      if (!res) { r.bump(names[di & 3]); continue; }
+      past.push(S);
+      S = res.state;
+      r.show(S, res.ev, names[di & 3]);
+      runFrames(ri(1, 40));
+      moves++;
+    }
+  }
+  expect(bad.slice(0, 5)).toEqual([]);
+  expect(moves).toBeGreaterThan(600);
+}, 30000);

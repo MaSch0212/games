@@ -110,7 +110,10 @@ function fillBound(L, filled) {
 // measure() for levels with keys: remaining pushes where item steps cost nothing (0-1 breadth-first search backwards
 // from the won nodes). Fills left and queue like the plain breadth-first search does and returns the queue's length;
 // among nodes with the same remaining pushes, those with more items taken come first (item steps lead to them).
-function pushesLeftWithItems(S, G, left, queue) {
+// Fills taken (items taken per node) and ord (the order the search settled the nodes in): a free step that takes no
+// item (one that sets a belt going) can lead back round to where it started, so it only counts as a way on when it
+// leads to a node settled earlier.
+function pushesLeftWithItems(S, G, left, queue, taken, ord) {
   const { count, expanded, edgeStart, edgeTo, edgeItem } = G, ne = edgeTo.length;
   const rstart = new Int32Array(count + 1), rfrom = new Int32Array(ne), redge = new Int32Array(ne);
   for (let e = 0; e < ne; e++) rstart[edgeTo[e] + 1]++;
@@ -123,7 +126,7 @@ function pushesLeftWithItems(S, G, left, queue) {
   while (dh < dt) {
     const i = dq[dh++];
     if (left[i] >= 0) continue;
-    left[i] = best[i]; queue[qt++] = i;
+    left[i] = best[i]; ord[i] = qt; queue[qt++] = i;
     for (let k = rstart[i]; k < rstart[i + 1]; k++) {
       const j = rfrom[k], w = edgeItem[redge[k]] ? 0 : 1, b = left[i] + w;
       if (left[j] >= 0 || (best[j] >= 0 && best[j] <= b)) continue;
@@ -131,7 +134,7 @@ function pushesLeftWithItems(S, G, left, queue) {
       if (w === 0) dq[--dh] = j; else dq[dt++] = j;
     }
   }
-  const taken = new Int32Array(count), { pool, R, I0, K0 } = S;
+  const { pool, R, I0, K0 } = S;
   for (let i = 0; i < count; i++) for (let k = I0; k < K0; k++) for (let v = pool[i * R + k]; v; v &= v - 1) taken[i]++;
   queue.set(Array.from(queue.subarray(0, qt)).sort((a, b) => left[a] - left[b] || taken[b] - taken[a]));
   return qt;
@@ -162,7 +165,9 @@ export function measure(L, { maxStates = 300000, greedyCap = 20000 } = {}) {
       const i = queue[qh];
       for (let k = rstart[i]; k < rstart[i + 1]; k++) { const j = rfrom[k]; if (left[j] < 0) { left[j] = left[i] + 1; queue[qt++] = j; } }
     }
-  } else qt = pushesLeftWithItems(S, G, left, queue);
+  }
+  const items = edgeItem !== null, taken = items ? new Int32Array(count) : null, ord = items ? new Int32Array(count) : null;
+  if (items) qt = pushesLeftWithItems(S, G, left, queue, taken, ord);
 
   if (left[S.root] < 0) {
     if (G.complete) return null;
@@ -174,8 +179,11 @@ export function measure(L, { maxStates = 300000, greedyCap = 20000 } = {}) {
   // fewest box sessions over all push-optimal solutions: rest[e] = further box changes after taking edge e
   const rest = new Int32Array(ne);
   // a box session ends where another box is pushed (item steps are no pushes: a push after one starts a new session)
-  const items = edgeItem !== null;
-  const optimal = (i, e) => left[edgeTo[e]] === left[i] - (items && edgeItem[e] ? 0 : 1);
+  const optimal = (i, e) => {
+    const t = edgeTo[e];
+    if (!items || !edgeItem[e]) return left[t] === left[i] - 1;
+    return left[t] === left[i] && (taken[t] > taken[i] || ord[t] < ord[i]);
+  };
   for (let q = 0; q < qt; q++) { // nodes in order of increasing remaining pushes, so the edges out of a target are done first
     const i = queue[q];
     if (i >= expanded) continue;

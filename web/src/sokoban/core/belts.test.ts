@@ -4,6 +4,7 @@
 import { describe, expect, test } from 'vitest';
 import { isWon, parseLevel, step } from './engine.js';
 import { search } from './solver.js';
+import { measure } from './analyze.js';
 import { refSearch } from '../../../../tools/test/ref-solver.mjs';
 
 const DIR: Record<string, number> = { U: 0, D: 1, L: 2, R: 3, u: 4, d: 5, l: 6, r: 7 }; // lower case: a pull
@@ -209,4 +210,10 @@ describe('the fast solver agrees with the reference on belts', () => {
       expect(isWon(L, S)).toBe(true);
     });
   }
+});
+
+test('the classifier finishes where stepping on a plate sets a belt going but leads back to the same position', () => {
+  // (it used to follow that free step round and round)
+  const m = measure(parseLevel(['########', '#Jw_ yX#', '#ey$nO%#', '#*% @:f#', '########']), { maxStates: 400000 });
+  expect(m).toMatchObject({ pushes: 1, sessions: 1, exact: true });
 });
