@@ -355,7 +355,7 @@ function boxDistances(L, from) {
     }
     if (pull && !L.sticky[x]) for (let di = 0; di < 4; di++) { // a pull: one cell to y, the player stepping on to z
       const y = nb[x * 4 + di], z = y < 0 ? -1 : nb[y * 4 + di];
-      if (z < 0 || kind[y] === 1 || kind[y] === 8 || kind[z] === 1 || (kind[y] === 4 && aux[y] !== di) || (kind[z] === 4 && aux[z] !== di) || (kind[y] === 11 && aux[y] === (di ^ 1))) continue;
+      if (z < 0 || kind[y] === 1 || kind[y] === 8 || kind[z] === 1 || (kind[x] === 4 && aux[x] !== di) || (kind[y] === 4 && aux[y] !== di) || (kind[z] === 4 && aux[z] !== di) || (kind[y] === 11 && aux[y] === (di ^ 1))) continue;
       if (d[y] === 0xffff) { d[y] = d[x] + 1; queue.push(y); }
     }
   }

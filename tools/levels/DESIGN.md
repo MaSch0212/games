@@ -53,8 +53,8 @@ A JSON array. One entry per level, in play order:
   There is no character for a coloured box standing on a target, or for the player standing on a coloured target.
 - Ice `~`: the player and a pushed box keep sliding while they stand on ice and stop in front of an obstacle. A sliding
   player does not push.
-- Arrows `^ v < >`: a tile that can only be entered moving in the arrow's direction and only be left in that direction
-  (player and boxes).
+- Arrows `^ v < >` (one-way gates in the game): a tile that can only be entered moving in the arrow's direction and only be
+  left in that direction (player and boxes, pulled boxes too).
 - Teleporters `1 2 3` (each digit exactly twice): the player ending a move on one appears on its twin, unless a box
   stands on the twin. Boxes are never teleported, but a box may stand on a teleporter and block it.
 - Holes `O`: the player cannot cross an open hole. A box pushed in fills it for good (the box is gone), so a level with

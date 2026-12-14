@@ -28,7 +28,8 @@
 //   - A box only counts on a target of its own colour. Extra boxes may exist (they fill holes).
 //   - A box pushed into a hole fills it (box and hole disappear, the cell becomes floor). The player cannot cross an open hole.
 //   - Ice: a player or pushed box keeps sliding in its direction while it stands on ice. Sliding stops before obstacles.
-//   - Arrows can only be entered, and only be left, in the arrow's direction (players and boxes).
+//   - Arrows (one-way gates) can only be entered, and only be left, in the arrow's direction (players and boxes, pulled
+//     boxes too).
 //   - A door is passable while a box or the player stands on a plate with the same letter. Evaluated before each move.
 //     An inverted door is passable exactly when that door would not be; an every-plate door needs all its plates held.
 //   - Teleporter: the player ending a move on one is moved to its twin (unless a box sits on the twin).
@@ -290,6 +291,7 @@ export function step(L, S, di) {
   if (pull) { // drag the box behind the player onto p
     const b = neighbour(L, p, di ^ 1), bj = b < 0 ? -1 : bp.indexOf(b);
     if (bi >= 0 || bj < 0 || L.sticky[b] || pullsHeld(L, S) <= 0 || !canEnter(L, S, pr, p, di, true)) return null;
+    if (kind[b] === K.ARROW && L.aux[b] !== di) return null; // a box leaves a one-way gate only through its front
     const consumed = (kind[p] === K.HOLE || (kind[p] === K.CRUMB && S.it.includes(p))) && !S.fl.includes(p);
     const was = bc[bj];
     let color = was;

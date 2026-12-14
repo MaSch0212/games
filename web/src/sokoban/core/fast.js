@@ -91,7 +91,7 @@ export function compile(L) {
     if (has.pull) for (let di = 0; di < 4; di++) { // pulled one cell to y, the player stepping on from y to z
       const y = nb[x * 4 + di], z = y < 0 ? -1 : nb[y * 4 + di];
       if (z < 0 || kind[y] === K.WALL || kind[y] === K.FENCE || kind[z] === K.WALL) continue;
-      if ((kind[y] === K.ARROW && aux[y] !== di) || (kind[z] === K.ARROW && aux[z] !== di) || (kind[y] === K.BELT && aux[y] === OPP[di])) continue;
+      if ((kind[x] === K.ARROW && aux[x] !== di) || (kind[y] === K.ARROW && aux[y] !== di) || (kind[z] === K.ARROW && aux[z] !== di) || (kind[y] === K.BELT && aux[y] === OPP[di])) continue;
       rev[y].push(x);
     }
   }
@@ -500,6 +500,7 @@ export class Search {
   tryPull(q, di) {
     const kind = this.L.kind, { occ, fill } = this, b = this.C.nb[q * 4 + OPP[di]];
     if (this.C.sticky !== null && this.C.sticky[b] === 1) return -1; // stuck on a sticky target
+    if (kind[b] === ARROW && this.L.aux[b] !== di) return -1; // a box leaves a one-way gate only through its front
     if (!this.enter(q, di, true, q)) return -1;
     const consumed = (kind[q] === HOLE || (kind[q] === CRUMB && this.gone[q] === 1)) && !fill[q];
     const slot = this.slotAt[b], col = this.scol[slot];
