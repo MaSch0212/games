@@ -15,7 +15,7 @@ async function open() {
 
 beforeEach(() => {
   localStorage.setItem('games.sokoban.v2', JSON.stringify({ best: { a: 3 }, flawless: {}, seen: [] }));
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ version: 'v', campaign: levels, lab: { sets: [] } }))));
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ version: 'v', campaign: levels }))));
 });
 
 test('unlocked levels are links, locked ones are disabled buttons', async () => {

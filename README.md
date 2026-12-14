@@ -217,15 +217,16 @@ The icons in `web/public/` are drawn by `node tools/make-icons.mjs`.
 
 ## Sokoban
 
-Clicking Sokoban opens the overview (`/sokoban`) with three tabs (and a temporary AI lab tab):
+Clicking Sokoban opens the overview (`/sokoban`) with three tabs:
 
 - **Levels**: the next level to play on top, below it all levels as one grid in play order. A level can be played once the level before it is completed (or when it was completed itself), so levels added in the middle of the campaign never lock levels a player already reached. Each level shows its difficulty (Easy to Master) when you play it.
 - **Endless**: randomly generated levels in your browser (a web worker, `endless-worker.js`), newest first, loaded lazily so the list can grow long, with all generated levels kept for replaying. "New level" prefers hard to master levels with the occasional easy or medium one. "Customize" sets size, difficulty and required features. Levels are stored in `localStorage` (the newest 1500 are kept); each one is solvable by construction and verified before you get it.
 
 - **Workshop**: the player's own levels and the levels other players shared (see "Level editor" below).
 
-The game itself is `/sokoban/level/<number>`, `/sokoban/endless/<id>`, `/sokoban/lab/<id>`, `/sokoban/mine/<id>` (an
-own level) or `/sokoban/shared/<id>` (a shared one).
+The game itself is `/sokoban/level/<number>`, `/sokoban/endless/<id>`, `/sokoban/mine/<id>` (an
+own level) or `/sokoban/shared/<id>` (a shared one). `/sokoban/lab/<id>`, the address of a level of the former AI lab,
+leads to that level in the campaign.
 
 ### Level editor
 
@@ -243,7 +244,7 @@ with the fewest moves step by step, so authors can see whether there is a shorte
 - Sharing needs an account. A shared level is listed for everyone (`/api/levels/shared`, kept on the device for offline
   play) and can never be changed or deleted again; its author can still edit a copy. Progress and ratings on shared
   levels work as on campaign levels.
-- A level the player has solved (campaign, endless, lab or shared) opens in the editor as a copy: the pencil at the top
+- A level the player has solved (campaign, endless or shared) opens in the editor as a copy: the pencil at the top
   of the game.
 - "Generate" runs the endless-mode generator (`core/endless-gen.js`, through `generateRaw` in `state/endless.ts`) with a
   difficulty and features, in the room size set in the editor (at least 6 × 6). The level replaces the board as one
@@ -294,7 +295,7 @@ Every level shows a difficulty (Easy to Master) computed by the classifier.
 
 ### Campaign
 
-The first 322 levels are designed by hand, chapter by chapter: Basics, Colours, Ice, Arrows, Teleporters, Holes, Doors, Fences, Sticky targets, Lasers, Door tricks, Paint, Keys and locks, Exits, Conveyor belts, Deflectors, Box teleporters, Crumbling floor, Latching switches, Magnets (each starts with a few easy levels that teach the new tile and ends on Hard to Expert) and a Finale that combines them, up to Master. They live in `tools/levels/`, one JSON file per chapter; `tools/levels/DESIGN.md` describes the format and what a good level looks like. A new feature is only introduced once its predecessor's chapter (10 to 14 levels) is done. After them come 259 generated levels, Hard to Master in mixed order; newly added ones are spread between those already shipped.
+The first 322 levels are designed by hand, chapter by chapter: Basics, Colours, Ice, Arrows, Teleporters, Holes, Doors, Fences, Sticky targets, Lasers, Door tricks, Paint, Keys and locks, Exits, Conveyor belts, Deflectors, Box teleporters, Crumbling floor, Latching switches, Magnets (each starts with a few easy levels that teach the new tile and ends on Hard to Expert) and a Finale that combines them, up to Master. They live in `tools/levels/`, one JSON file per chapter; `tools/levels/DESIGN.md` describes the format and what a good level looks like. A new feature is only introduced once its predecessor's chapter (10 to 14 levels) is done. After them come 259 generated levels, Hard to Master in mixed order; newly added ones are spread between those already shipped. The campaign ends with 126 extra levels designed by AI (the former AI lab, `tools/levels/extra.json`), from Easy to Master.
 
 ### Level pipeline
 
@@ -310,7 +311,7 @@ The rules live in `web/src/sokoban/core/engine.js`. Solver, classifier and gener
 | `web/src/sokoban/core/endless-gen.js` | Generates a level for a wanted size, difficulty and feature set (endless mode and `tools/generate.mjs`) |
 | `tools/lab.mjs` | Workbench for hand-made levels: checks a level file and proposes target or start positions for a room |
 | `tools/generate.mjs` | Writes generated, rated levels to `tools/out/` |
-| `tools/build-levels.mjs` | Builds `server/internal/catalog/data/levels.json`: the hand-built levels in order, then the generated ones in mixed order |
+| `tools/build-levels.mjs` | Builds `server/internal/catalog/data/levels.json`: the hand-built levels in order, then the generated ones in mixed order, then the extra levels |
 | `tools/verify.mjs` | Re-checks every level in `levels.json` |
 | `tools/test/solver.test.mjs` | Compares the fast solver with a simple reference solver on the shipped levels and on thousands of random ones |
 | `tools/test/generate.test.mjs` | Compares the generator's shortcuts (`proposeGoals`, `generateLevel`) with the straightforward versions |

@@ -144,9 +144,7 @@ func setup(t *testing.T) *world {
 	}
 	t.Cleanup(func() { d.Close() })
 	files := fstest.MapFS{
-		"levels.json":          {Data: []byte(`{"levels":[{"id":"` + level + `","rows":["#####","#@$.#","#####"]}]}`)},
-		"compare-levels.json":  {Data: []byte(`{"sets":[]}`)},
-		"compare-ratings.json": {Data: []byte(`{}`)},
+		"levels.json": {Data: []byte(`{"levels":[{"id":"` + level + `","rows":["#####","#@$.#","#####"]}]}`)},
 	}
 	if err := catalog.Import(context.Background(), d, files); err != nil {
 		t.Fatal(err)

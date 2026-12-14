@@ -5,7 +5,7 @@ import (
 	"io/fs"
 )
 
-// The level files written by tools/build-levels.mjs and tools/build-compare.mjs.
+// The level file written by tools/build-levels.mjs.
 //
 //go:embed data/*.json
 var data embed.FS

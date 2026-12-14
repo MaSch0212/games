@@ -33,9 +33,7 @@ func database(t *testing.T) *sql.DB {
 	}
 	t.Cleanup(func() { d.Close() })
 	files := fstest.MapFS{
-		"levels.json":          {Data: []byte(`{"levels":[{"id":"` + campaign + `","rows":["#####","#@$.#","#####"]}]}`)},
-		"compare-levels.json":  {Data: []byte(`{"sets":[]}`)},
-		"compare-ratings.json": {Data: []byte(`{}`)},
+		"levels.json": {Data: []byte(`{"levels":[{"id":"` + campaign + `","rows":["#####","#@$.#","#####"]}]}`)},
 	}
 	if err := catalog.Import(ctx, d, files); err != nil {
 		t.Fatal(err)

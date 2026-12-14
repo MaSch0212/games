@@ -1,7 +1,9 @@
 # Hand-built campaign levels
 
 The first 322 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
-puts them into `server/internal/catalog/data/levels.json` in file order, followed by generated levels.
+puts them into `server/internal/catalog/data/levels.json` in file order, followed by generated levels. `extra.json`
+(levels of the former AI lab, sorted by difficulty, same format plus a `name`) comes last, after the generated levels:
+new extra levels go at the end of that file, never between levels already shipped.
 
 ## Files
 

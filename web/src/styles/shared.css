@@ -83,5 +83,29 @@ button.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ffd38
 button.primary:active:not(:disabled) { box-shadow: 0 1px 0 #b5741c, inset 0 1px 0 rgba(255, 255, 255, 0.3); }
 .dialog { border: 1px solid #2d3448; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
-.rate-stars button, .install-hint button, .lab-about, .lab-more { box-shadow: none; background: transparent; }
-.rate-stars button:hover:not(:disabled), .install-hint button:hover, .lab-about:hover, .lab-more:hover { background: transparent; }
+
+/* the way back at the top left of a page: a pill with the arrow in a coin, pressed down like a button */
+.back {
+  display: inline-flex; align-items: center; gap: 0.5rem; max-width: 100%; min-height: 2.5rem;
+  padding: 0.25rem 0.95rem 0.25rem 0.25rem; border-radius: 999px; border: 1px solid #2d3448;
+  background: linear-gradient(180deg, #262c3d, var(--panel)); color: var(--text); font-size: 0.92rem; font-weight: 600;
+  box-shadow: 0 3px 0 #11141c, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: transform 0.08s, box-shadow 0.08s, background 0.15s, border-color 0.15s;
+}
+.back:hover { text-decoration: none; border-color: rgba(255, 181, 71, 0.45); background: linear-gradient(180deg, #303852, var(--panel-hover)); }
+.back:active { transform: translateY(2px); box-shadow: 0 1px 0 #11141c, inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+.back-icon {
+  display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%;
+  background: linear-gradient(180deg, #ffc768, var(--accent)); color: #1a1300; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  transition: transform 0.15s;
+}
+.back:hover .back-icon { transform: translateX(-2px); }
+.back-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* narrow phones: the coin alone; the label stays for screen readers */
+@media (max-width: 400px) {
+  .back { padding-right: 0.25rem; }
+  .back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (prefers-reduced-motion: reduce) { .back, .back-icon { transition: none; } }
+.rate-stars button, .install-hint button { box-shadow: none; background: transparent; }
+.rate-stars button:hover:not(:disabled), .install-hint button:hover { background: transparent; }

@@ -15,9 +15,9 @@ import (
 )
 
 const (
-	easy = "11111111-1111-4111-8111-111111111111" // tier 1, par 10
-	hard = "33333333-3333-4333-8333-333333333333" // tier 4, par 20
-	lab  = "44444444-4444-4444-8444-444444444444"
+	easy  = "11111111-1111-4111-8111-111111111111" // tier 1, par 10
+	hard  = "33333333-3333-4333-8333-333333333333" // tier 4, par 20
+	other = "44444444-4444-4444-8444-444444444444"
 )
 
 var ctx = context.Background()
@@ -32,8 +32,6 @@ func setup(t *testing.T) *sql.DB {
 	files := fstest.MapFS{
 		"levels.json": {Data: []byte(`{"levels":[{"id":"` + easy + `","rows":["#####","#@$.#","#####"],"par":10,"tier":1},` +
 			`{"id":"` + hard + `","rows":["######","#@$ .#","######"],"par":20,"tier":4}]}`)},
-		"compare-levels.json":  {Data: []byte(`{"sets":[{"key":"r1","title":"R1","columns":[],"levels":[{"id":"` + lab + `","rows":["#####","#@$.#","#####"],"par":1,"tier":5}]}]}`)},
-		"compare-ratings.json": {Data: []byte(`{}`)},
 	}
 	if err := catalog.Import(ctx, d, files); err != nil {
 		t.Fatal(err)
@@ -71,8 +69,8 @@ func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 	d := setup(t)
 	// Ann: easy with 3 stars and the badge (10 + 15 + 10), hard with 2 stars (40 + 10): 85
 	ann := player(t, d, "ann", "Ann", accounts.Progress{Best: map[string]int{easy: 10, hard: 30}, Flawless: map[string]bool{easy: true}})
-	// Bob: hard only with a tip, 3 stars (20 + 15) and the lab level, which does not count: 35
-	player(t, d, "bob", "Bob", accounts.Progress{Assisted: map[string]int{hard: 20}, Best: map[string]int{lab: 1}})
+	// Bob: hard only with a tip, 3 stars (20 + 15) and a level that is not in the campaign, which does not count: 35
+	player(t, d, "bob", "Bob", accounts.Progress{Assisted: map[string]int{hard: 20}, Best: map[string]int{other: 1}})
 	// Cid: easy with 3 stars and the badge, the same 35 as Bob, so the same rank (then by name, in any case)
 	player(t, d, "cid", "cid", accounts.Progress{Best: map[string]int{easy: 11}, Flawless: map[string]bool{easy: true}})
 	// no username: never listed, however good

@@ -13,17 +13,15 @@ const put = (path, data) => { mkdirSync(dirname(join(dir, path)), { recursive: t
 const get = (path) => JSON.parse(readFileSync(join(dir, path), 'utf8'));
 const build = (script, ...args) => execFileSync(process.execPath, [join(dir, 'tools', script), ...args], { stdio: 'pipe' });
 const LEVELS = 'server/internal/catalog/data/levels.json';
-const COMPARE = 'server/internal/catalog/data/compare-levels.json';
 const corridor = (n) => ['#'.repeat(n + 5), `#@${' '.repeat(n)}$.#`, '#'.repeat(n + 5)];
 const uuid = (n) => `${n}${n}${n}${n}${n}${n}${n}${n}-1111-4111-8111-111111111111`;
 const options = ['--hard', '1', '--expert', '0', '--master', '0'];
 
 try {
-  for (const path of ['tools/build-levels.mjs', 'tools/build-compare.mjs', 'web/src/sokoban/core', 'package.json']) {
+  for (const path of ['tools/build-levels.mjs', 'web/src/sokoban/core', 'package.json']) {
     cpSync(join(repo, path), join(dir, path), { recursive: true });
   }
   put('tools/levels/01-basics.json', [{ id: uuid(1), rows: corridor(1) }]);
-  mkdirSync(join(dir, 'tools/levels/candidates'), { recursive: true });
   const shipped = (n, chapter) => ({ id: uuid(n), rows: corridor(n), chapter });
   // shipped order is play order: it must stay as it is, not be sorted or shuffled again
   put(LEVELS, { version: 4, levels: [shipped(1, 'Basics'), shipped(4, 'Hard'), shipped(2, 'Master'), shipped(3, 'Expert')] });
@@ -37,10 +35,12 @@ try {
   build('build-levels.mjs', ...options);
   assert.deepEqual(ids(), [uuid(1), uuid(5), uuid(4), uuid(2), uuid(3)]);
 
-  put(COMPARE, { sets: [{ key: 'main', columns: [], levels: [{ id: uuid(6), model: 'opus', rows: corridor(1) }] }] });
-  const before = readFileSync(join(dir, COMPARE), 'utf8');
-  assert.throws(() => build('build-compare.mjs'), /would disappear/, 'the lab builder refuses to drop shipped levels');
-  assert.equal(readFileSync(join(dir, COMPARE), 'utf8'), before);
+
+  // the extra levels come last, after the generated ones
+  put('tools/levels/extra.json', [{ id: uuid(6), rows: corridor(6) }]);
+  build('build-levels.mjs', ...options);
+  assert.deepEqual(ids(), [uuid(1), uuid(5), uuid(4), uuid(2), uuid(3), uuid(6)]);
+  assert.equal(get(LEVELS).levels.at(-1).chapter, 'Extra');
   console.log('rebuild keeps the shipped levels: ok');
 } finally {
   rmSync(dir, { recursive: true, force: true });

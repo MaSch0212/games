@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { uuid } from '../../shared/uuid';
 
-const doc = { version: 'v', campaign: [{ id: 'a' }], lab: { sets: [] } };
+const doc = { version: 'v', campaign: [{ id: 'a' }] };
 const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 beforeEach(() => {
@@ -14,12 +14,12 @@ test('uuid() makes v4 ids without randomUUID', () => {
   expect(new Set(ids).size).toBe(50);
 });
 
-test('campaign and lab share one request', async () => {
+test('the catalog is downloaded once', async () => {
   const fetch = vi.fn(async () => new Response(JSON.stringify(doc)));
   vi.stubGlobal('fetch', fetch);
-  const { loadCampaign, loadLab } = await import('./levels');
-  const [campaign, lab] = await Promise.all([loadCampaign(), loadLab()]);
-  expect([campaign[0].id, lab.sets, fetch.mock.calls.length]).toEqual(['a', [], 1]);
+  const { loadCampaign } = await import('./levels');
+  const [campaign] = await Promise.all([loadCampaign(), loadCampaign()]);
+  expect([campaign[0].id, fetch.mock.calls.length]).toEqual(['a', 1]);
 });
 
 test('a failed load is tried again', async () => {
@@ -32,7 +32,7 @@ test('a failed load is tried again', async () => {
 
 // ---- the copy kept on the device ----
 
-const next = { version: 'w', campaign: [{ id: 'b' }], lab: { sets: [] } };
+const next = { version: 'w', campaign: [{ id: 'b' }] };
 const offline = () => Promise.reject(new Error('offline'));
 
 /** A server that has `current`; counts catalog downloads. */
@@ -80,7 +80,7 @@ test('an unchanged catalog is not downloaded again', async () => {
 
 test.each([
   ['a login page', '<html>sign in</html>'],
-  ['an empty catalog', { version: 'x', campaign: [], lab: { sets: [] } }],
+  ['an empty catalog', { version: 'x', campaign: [] }],
   ['an error document', { error: 'nope' }],
 ])('%s does not replace the copy', async (_, answer) => {
   server(() => doc);

@@ -19,7 +19,6 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
     version: 'v',
     campaign: [level('a', 3), level('b')],
-    lab: { sets: [{ key: 'k', title: 'T', columns: [], levels: [{ ...level('c1'), name: 'First lab level' }] }] },
   }))));
   save.markSeen(['basic', 'keys']);
 });
@@ -50,9 +49,15 @@ test('an unknown endless level goes back to the endless tab', async () => {
   await vi.waitFor(() => expect(location.pathname + location.hash).toBe('/sokoban#endless'));
 });
 
-test('an unknown lab level opens the first lab level', async () => {
+test('a link to a level of the former AI lab opens it in the campaign', async () => {
+  open('/sokoban/lab/a');
+  await vi.waitFor(() => expect(location.pathname).toBe('/sokoban/level/1'));
+  await vi.waitFor(() => expect(document.getElementById('level-num')?.textContent).toBe('1 / 2'));
+});
+
+test('a link to an unknown lab level opens the overview', async () => {
   open('/sokoban/lab/nope');
-  await vi.waitFor(() => expect(document.getElementById('level-num')?.textContent).toBe('First lab level'));
+  await vi.waitFor(() => expect(location.pathname + location.hash).toBe('/sokoban'));
 });
 
 test('when the levels cannot be loaded there is still a way back', async () => {

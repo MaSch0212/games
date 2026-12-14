@@ -1,6 +1,7 @@
 // One level on screen. A new level is a new instance, so everything is set up on mount and released on cleanup.
-import { A, useNavigate } from '@solidjs/router';
+import { useNavigate } from '@solidjs/router';
 import { createEffect, createSignal, on, onCleanup, onMount, Show, type JSX } from 'solid-js';
+import { BackLink } from '../../shared/BackLink';
 import { Icon } from '../../shared/Icon';
 import { pullsHeld, starLimits } from '../core/engine.js';
 import { tipLimit } from '../core/hint.js';
@@ -26,7 +27,6 @@ import { WinDialog, type Win } from './WinDialog';
 export type GameLevel =
   | { mode: 'campaign'; def: LevelDef; list: LevelDef[]; index: number }
   | { mode: 'endless'; def: LevelDef }
-  | { mode: 'lab'; def: LevelDef; list: LevelDef[] }
   /** experiment: an own level without a known solution, played to try things out (nothing is recorded) */
   | { mode: 'mine'; def: LevelDef; experiment?: 'unsolvable' | 'unknown' }
   | { mode: 'shared'; def: LevelDef; author: string };
@@ -34,7 +34,6 @@ export type GameLevel =
 const BACK = {
   campaign: { href: '/sokoban', label: 'tabLevels' },
   endless: { href: '/sokoban#endless', label: 'tabEndless' },
-  lab: { href: '/sokoban#lab', label: 'tabLab' },
   mine: { href: '/sokoban#workshop', label: 'tabWorkshop' },
   shared: { href: '/sokoban#workshop', label: 'tabWorkshop' },
 };
@@ -43,7 +42,7 @@ export function GameHeader(props: { mode: keyof typeof BACK; action?: JSX.Elemen
   const back = () => props.back ?? BACK[props.mode];
   return (
     <header>
-      <A href={back().href} class="back" end><Icon name="arrow-left" /> <span>{t(back().label)}</span></A>
+      <BackLink href={back().href} label={t(back().label)} />
       <h1>Sokoban</h1>
       <Show when={props.action} fallback={<span class="head-spacer" aria-hidden="true" />}>{props.action}</Show>
     </header>
@@ -196,10 +195,7 @@ export function Game(props: { level: GameLevel }) {
 
   function next() {
     if (level.mode === 'campaign') navigate(`/sokoban/level/${level.index + 2}`);
-    else if (level.mode === 'lab') {
-      const i = level.list.findIndex((l) => l.id === def.id);
-      navigate(`/sokoban/lab/${level.list[(i + 1) % level.list.length].id}`);
-    } else { setWin(null); setGenerating(true); }
+    else { setWin(null); setGenerating(true); }
   }
 
   const closeTutorial = () => {
@@ -237,7 +233,7 @@ export function Game(props: { level: GameLevel }) {
     movesEl.classList.add('bump');
   }, { defer: true }));
 
-  const number = level.mode === 'lab' || single ? def.name ?? `#${def.n}` : level.mode === 'endless' ? `#${def.n}` : `${level.index + 1} / ${level.list.length}`;
+  const number = single ? def.name ?? `#${def.n}` : level.mode === 'endless' ? `#${def.n}` : `${level.index + 1} / ${level.list.length}`;
 
   // The editor: any level but an own one (its back link leads to the editor), once solved, opens as a copy of its own.
   const canEdit = () => level.mode !== 'mine' && (save.isDone(def) || testing());

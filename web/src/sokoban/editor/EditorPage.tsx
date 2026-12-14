@@ -1,8 +1,9 @@
 // The level editor: draw a level with the game's own tiles, save it (synced when signed in), check it with the
 // solver, watch its best solution, play it and share it. A shared level opens read-only.
-import { A, useBeforeLeave, useNavigate, useParams } from '@solidjs/router';
+import { useBeforeLeave, useNavigate, useParams } from '@solidjs/router';
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
 import { signedIn, signInEnabled } from '../../shared/account';
+import { BackLink } from '../../shared/BackLink';
 import { Icon } from '../../shared/Icon';
 import { usePageClass } from '../../shared/page';
 import { DIR_LIST, parseLevel, step } from '../core/engine.js';
@@ -336,7 +337,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   return (
     <>
       <header>
-        <A href="/sokoban#workshop" class="back" end><Icon name="arrow-left" /> <span>{t('tabWorkshop')}</span></A>
+        <BackLink href="/sokoban#workshop" label={t('tabWorkshop')} />
         <h1>{t('editorTitle')}</h1>
         <span class="head-spacer" aria-hidden="true" />
       </header>

@@ -2,9 +2,9 @@
 // the copy when the server's levels changed.
 import { createSignal } from 'solid-js';
 import { readCatalog, writeCatalog } from './catalog-store';
-import type { Lab, LevelDef } from './types';
+import type { LevelDef } from './types';
 
-export type Catalog = { version: string; campaign: LevelDef[]; lab: Lab };
+export type Catalog = { version: string; campaign: LevelDef[] };
 
 let loading: Promise<Catalog> | null = null;
 let failed = false;
@@ -16,7 +16,7 @@ export { catalogVersion };
 // a proxy error page or a Wi-Fi login page must never replace the copy
 function isCatalog(x: unknown): x is Catalog {
   const c = x as Catalog | undefined;
-  return !!c && typeof c.version === 'string' && c.version !== '' && Array.isArray(c.campaign) && c.campaign.length > 0 && Array.isArray(c.lab?.sets);
+  return !!c && typeof c.version === 'string' && c.version !== '' && Array.isArray(c.campaign) && c.campaign.length > 0;
 }
 
 async function download(): Promise<Catalog> {
@@ -40,7 +40,6 @@ export function loadCatalog(): Promise<Catalog> {
 }
 
 export const loadCampaign = async () => (await loadCatalog()).campaign;
-export const loadLab = async () => (await loadCatalog()).lab;
 
 export async function checkForUpdate(): Promise<void> {
   try {

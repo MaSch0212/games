@@ -4,6 +4,7 @@ import { A, useLocation, useNavigate } from '@solidjs/router';
 import { createResource, createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js';
 import { signedIn, signInEnabled, username } from '../shared/account';
 import { createI18n } from '../shared/i18n';
+import { BackLink, useBackState, useCameFrom } from '../shared/BackLink';
 import { Icon } from '../shared/Icon';
 import { usePageClass } from '../shared/page';
 
@@ -95,7 +96,8 @@ function Avatar(props: { name: string; big?: boolean }) {
 /** A sentence with a link to the settings in place of {settings}. */
 function WithSettingsLink(props: { text: string }) {
   const [before, after] = props.text.split('{settings}');
-  return <>{before}<A href="/settings">{t('settings')}</A>{after}</>;
+  const cameFrom = useCameFrom();
+  return <>{before}<A href="/settings" state={cameFrom()}>{t('settings')}</A>{after}</>;
 }
 
 function Stats(props: { e: Entry }) {
@@ -184,6 +186,8 @@ export function LeaderboardPage() {
   const navigate = useNavigate();
   const [boards, { refetch }] = createResource(loadBoards);
   const [games] = createResource(loadGames);
+  const cameFrom = useCameFrom();
+  const opened = useBackState();
   const tab = () => location.hash.slice(1) || 'overall';
   const board = () => boards()?.find((b) => b.game === tab()) ?? boards()?.[0];
   const gameOf = (id: string) => games()?.find((g) => g.id === id);
@@ -197,11 +201,11 @@ export function LeaderboardPage() {
   return (
     <>
       <header>
-        <A href="/" class="back" end><Icon name="arrow-left" /> <span>{t('back')}</span></A>
+        <BackLink href="/" label={t('back')} />
         <h1>{t('title')}</h1>
         <Show when={signInEnabled()} fallback={<span class="head-spacer" aria-hidden="true" />}>
           <span class="head-links">
-            <A class="head-link" href="/settings" aria-label={t('settings')} title={t('settings')}><Icon name="settings" /></A>
+            <A class="head-link" href="/settings" state={cameFrom()} aria-label={t('settings')} title={t('settings')}><Icon name="settings" /></A>
           </span>
         </Show>
       </header>
@@ -211,7 +215,7 @@ export function LeaderboardPage() {
             <For each={boards()}>
               {(b) => (
                 <button type="button" role="tab" aria-selected={board()?.game === b.game ? 'true' : 'false'}
-                  onClick={() => navigate(b.game === 'overall' ? '/leaderboard' : `/leaderboard#${b.game}`, { replace: true, scroll: false })}>
+                  onClick={() => navigate(b.game === 'overall' ? '/leaderboard' : `/leaderboard#${b.game}`, { replace: true, scroll: false, state: opened() })}>
                   <Icon name={icon(b.game)} /> <span class="tab-label">{label(b.game)}</span>
                 </button>
               )}

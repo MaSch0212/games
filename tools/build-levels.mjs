@@ -5,6 +5,7 @@
 //      the only copy of them); new ones from tools/out/gen-*.json fill each difficulty up to its number, mixed (not
 //      sorted by difficulty), spread evenly between the shipped ones (a level is playable once the one before it is
 //      done, so this locks nothing a player reached). --fresh picks them all anew, which takes levels away from players.
+//   3. the extra hand-built levels from tools/levels/extra.json (the former AI lab), in file order, at the very end
 // Every level is verified and rated here, so the shipped file never contains an unsolvable level.
 // Ids are permanent: hand-built levels bring theirs (tools/assign-ids.mjs), generated ones keep the id the previous
 // levels.json had for the same layout.
@@ -18,6 +19,7 @@ import { makeRng } from '../web/src/sokoban/core/generator.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? Number(process.argv[i + 1]) : def; };
 const QUOTA = { Hard: arg('hard', 30), Expert: arg('expert', 40), Master: arg('master', 30) };
+const EXTRA = 'Extra';
 const CHAPTER = { basics: 'Basics', colours: 'Colours', ice: 'Ice', arrows: 'Arrows', teleporters: 'Teleporters', holes: 'Holes', doors: 'Doors', fences: 'Fences', sticky: 'Sticky', lasers: 'Lasers', 'door-tricks': 'Door tricks', paint: 'Paint', keys: 'Keys', exits: 'Exits', conveyors: 'Conveyors', deflectors: 'Deflectors', 'box-teleporters': 'Box teleporters', crumbling: 'Crumbling floor', latching: 'Latching switches', magnets: 'Magnets', finale: 'Finale' };
 const MAX_STATES = 1500000;
 
@@ -27,7 +29,7 @@ const entry = (id, r, chapter) => ({ id, rows: r.rows, par: r.par, score: r.scor
 const target = new URL('../server/internal/catalog/data/levels.json', import.meta.url);
 const shipped = existsSync(target) ? JSON.parse(readFileSync(target, 'utf8')).levels : [];
 const previous = new Map(shipped.map((l) => [l.rows.join('\n'), l.id]));
-const handChapters = new Set(Object.values(CHAPTER));
+const handChapters = new Set([...Object.values(CHAPTER), EXTRA]);
 const keep = process.argv.includes('--fresh') ? [] : shipped.filter((l) => !handChapters.has(l.chapter));
 const ri = process.argv.indexOf('--replace');
 const replace = new Set(ri > 0 ? process.argv[ri + 1].split(',') : []);
@@ -55,6 +57,17 @@ for (const f of readdirSync(dir).filter((f) => /^\d\d-.*\.json$/.test(f)).sort()
   }
 }
 const handBuilt = levels.length;
+
+// the extra levels go last (step 3), but their layouts are taken before the generated ones
+const extraFile = new URL('extra.json', dir);
+const extras = (existsSync(extraFile) ? JSON.parse(readFileSync(extraFile, 'utf8')) : []).map((e, i) => {
+  const where = `extra.json level ${i + 1}${e.name ? ` "${e.name}"` : ''}`;
+  if (!e.id) throw new Error(`${where}: no "id" (run node tools/assign-ids.mjs)`);
+  const rows = pad(e.rows);
+  if (seen.has(rows.join('\n'))) throw new Error(`${where}: duplicate of an earlier level`);
+  seen.add(rows.join('\n'));
+  return { e, where, rows };
+});
 
 // 2. generated: first the shipped ones, rated again
 const kept = [];
@@ -126,9 +139,18 @@ picked.forEach((r, j) => {
 });
 for (; next < kept.length; next++) levels.push(entry(kept[next].id, kept[next].r, kept[next].r.label));
 
+// 3. the extra levels, last
+for (const { e, where, rows } of extras) {
+  const r = rate(rows, MAX_STATES);
+  if (!r) throw new Error(`${where}: invalid or not solvable`);
+  if (e.want && e.want !== r.label) { warnings++; console.warn(`${where}: wanted ${e.want}, rated ${r.label} (${r.score})`); }
+  levels.push(entry(e.id, r, EXTRA));
+}
+const extra = extras.length;
+
 writeFileSync(target, JSON.stringify({ version: 4, levels }));
 
 const hist = {}, mech = {};
 for (const l of levels) { hist[l.label] = (hist[l.label] || 0) + 1; for (const m of l.mech) mech[m] = (mech[m] || 0) + 1; }
-console.log(`wrote ${levels.length} levels (${handBuilt} hand-built, ${levels.length - handBuilt} generated)`, hist, 'mechanics used:', mech);
+console.log(`wrote ${levels.length} levels (${handBuilt} hand-built, ${levels.length - handBuilt - extra} generated, ${extra} extra)`, hist, 'mechanics used:', mech);
 if (warnings) console.log(`${warnings} warning(s)`);

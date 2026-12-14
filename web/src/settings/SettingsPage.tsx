@@ -4,6 +4,7 @@ import { createSignal, For, Match, Show, Switch } from 'solid-js';
 import { deleteAccount, identities, PROVIDERS, providers, signedIn, signInEnabled, signOut, sync, unlink, type Provider } from '../shared/account';
 import { providerName, SignInButtons, SignInNotice, UsernameForm } from '../shared/account-ui';
 import { createI18n } from '../shared/i18n';
+import { BackLink } from '../shared/BackLink';
 import { Icon } from '../shared/Icon';
 import { usePageClass } from '../shared/page';
 
@@ -62,7 +63,7 @@ export function SettingsPage() {
   return (
     <Show when={signInEnabled()} fallback={<Navigate href="/" />}>
       <header>
-        <A href="/" class="back" end><Icon name="arrow-left" /> <span>{t('back')}</span></A>
+        <BackLink href="/" label={t('back')} />
         <h1>{t('title')}</h1>
         <span class="head-spacer" aria-hidden="true" />
       </header>

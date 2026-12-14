@@ -251,7 +251,7 @@ func Publish(ctx context.Context, d *sql.DB, user int64, l Level) (Level, error)
 			}
 		}
 	}
-	// a campaign or lab level keeps its id
+	// a campaign level keeps its id
 	var collection string
 	err = tx.QueryRowContext(ctx, `SELECT collection FROM levels WHERE id = ?`, l.ID).Scan(&collection)
 	if err == nil && collection != "endless" && collection != "community" {

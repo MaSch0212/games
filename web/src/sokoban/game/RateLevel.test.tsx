@@ -11,7 +11,7 @@ test('rating in the win dialog sends one vote and shows it on the replay; Enter 
   vi.stubGlobal('Worker', class { onmessage = null; onerror = null; postMessage() {} terminate() {} });
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     if (url === '/api/ratings') { posted.push(JSON.parse(String(init!.body))); return new Response(null, { status: 204 }); }
-    return new Response(JSON.stringify({ version: 'v', campaign: [level(ID), level('b')], lab: { sets: [] } }));
+    return new Response(JSON.stringify({ version: 'v', campaign: [level(ID), level('b')] }));
   }));
   save.markSeen(['basic', 'keys']);
   window.history.replaceState(null, '', '/sokoban/level/1');

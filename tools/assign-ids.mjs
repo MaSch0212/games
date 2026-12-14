@@ -1,10 +1,10 @@
 // Gives every hand-written level that has none its permanent "id" (a UUID), changing nothing else in the file.
-// Run after adding levels to tools/levels/ or tools/levels/candidates/, and commit the result.
+// Run after adding levels to tools/levels/, and commit the result.
 //   node tools/assign-ids.mjs
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 
-for (const [dir, pattern] of [['./levels/', /^\d\d-.*\.json$/], ['./levels/candidates/', /^batch-.*\.json$/]]) {
+for (const [dir, pattern] of [['./levels/', /^(\d\d-.*|extra)\.json$/]]) {
   for (const file of readdirSync(new URL(dir, import.meta.url)).filter((f) => pattern.test(f))) {
     const url = new URL(dir + file, import.meta.url);
     const text = readFileSync(url, 'utf8');

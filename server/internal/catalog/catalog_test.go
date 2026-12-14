@@ -13,9 +13,7 @@ import (
 
 func files(campaign string) fstest.MapFS {
 	return fstest.MapFS{
-		"levels.json":          {Data: []byte(`{"version":4,"levels":[` + campaign + `]}`)},
-		"compare-levels.json":  {Data: []byte(`{"sets":[{"key":"k","title":"T","columns":[{"id":"m","label":"M"}],"levels":[{"id":"lab-1","model":"m","n":1,"rows":["#@#"]}]}]}`)},
-		"compare-ratings.json": {Data: []byte(`{"lab-1":{"score":7,"notes":"good"}}`)},
+		"levels.json": {Data: []byte(`{"version":4,"levels":[` + campaign + `]}`)},
 	}
 }
 
@@ -71,18 +69,30 @@ func TestImportTwiceChangesNothing(t *testing.T) {
 	if first.Version != second.Version || first.Version == "" {
 		t.Fatalf("versions %q %q", first.Version, second.Version)
 	}
-	if n := count(d, `SELECT COUNT(*) FROM levels`); n != 3 {
+	if n := count(d, `SELECT COUNT(*) FROM levels`); n != 2 {
 		t.Fatalf("%d rows", n)
 	}
 	if got := ids(t, second.Campaign); len(got) != 2 || got[0] != "a" || got[1] != "b" {
 		t.Fatalf("campaign %v", got)
 	}
-	var lab struct {
-		ID     string
-		Rating struct{ Score int }
+}
+
+func TestLabLevelBecomesACampaignLevel(t *testing.T) {
+	d := open(t)
+	if _, err := d.Exec(`INSERT INTO levels (id, collection, set_key, position, rows, data, layout_hash, active)
+		VALUES ('lab-1', 'lab', 'k', 0, '#@#', '{}', '', 1), ('lab-2', 'lab', 'k', 1, '#@#', '{}', '', 1);
+		INSERT INTO meta (key, value) VALUES ('lab_sets', '[]')`); err != nil {
+		t.Fatal(err)
 	}
-	if err := json.Unmarshal(second.Lab.Sets[0].Levels[0], &lab); err != nil || lab.Rating.Score != 7 {
-		t.Fatalf("lab level %+v %v", lab, err)
+	doc := imported(t, d, a+`,{"id":"lab-1","rows":["#@$.#"],"par":1}`)
+	if got := ids(t, doc.Campaign); len(got) != 2 || got[1] != "lab-1" {
+		t.Fatalf("campaign %v", got)
+	}
+	if n := count(d, `SELECT COUNT(*) FROM levels WHERE collection = 'lab' AND active = 1`); n != 0 {
+		t.Fatalf("%d lab levels still active", n)
+	}
+	if n := count(d, `SELECT COUNT(*) FROM meta WHERE key = 'lab_sets'`); n != 0 {
+		t.Fatal("lab sets kept")
 	}
 }
 
@@ -116,7 +126,7 @@ func TestEmbeddedFilesImport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(doc.Campaign) != 581 || len(doc.Lab.Sets) == 0 {
-		t.Fatalf("%d campaign, %d sets", len(doc.Campaign), len(doc.Lab.Sets))
+	if len(doc.Campaign) != 707 {
+		t.Fatalf("%d campaign levels", len(doc.Campaign))
 	}
 }

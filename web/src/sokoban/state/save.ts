@@ -1,4 +1,4 @@
-// Saved progress (campaign, endless and lab levels share one record, keyed by level id).
+// Saved progress (campaign and endless levels share one record, keyed by level id).
 import { createStore, unwrap } from 'solid-js/store';
 import { starsFor } from '../core/engine.js';
 import type { LevelDef } from './types';

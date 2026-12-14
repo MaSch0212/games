@@ -7,8 +7,7 @@ const DATA = 'server/internal/catalog/data/';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 const campaign = read(DATA + 'levels.json').levels;
-const lab = read(DATA + 'compare-levels.json').sets.flatMap((s) => s.levels);
-const ids = [...campaign, ...lab].map((l) => l.id);
+const ids = campaign.map((l) => l.id);
 for (const id of ids) assert.match(id, UUID);
 assert.equal(new Set(ids).size, ids.length, 'ids are unique');
 
@@ -17,9 +16,5 @@ const inOutput = (list, out, what) => {
   const have = new Set(out.map((l) => l.id));
   for (const e of list) assert.ok(have.has(e.id), `${what} id ${e.id} is not in the output`);
 };
-inOutput(sources('tools/levels/', /^\d\d-.*\.json$/), campaign, 'campaign');
-inOutput(sources('tools/levels/candidates/', /^batch-.*\.json$/), lab, 'candidate');
-
-const labIds = new Set(lab.map((l) => l.id));
-for (const key of Object.keys(read(DATA + 'compare-ratings.json'))) assert.ok(labIds.has(key), `rating for unknown level ${key}`);
-console.log(`ids ok: ${campaign.length} campaign, ${lab.length} lab`);
+inOutput(sources('tools/levels/', /^(\d\d-.*|extra)\.json$/), campaign, 'campaign');
+console.log(`ids ok: ${campaign.length} campaign`);

@@ -7,6 +7,7 @@ import {
   username, USERNAME, type Provider, type UsernameResult,
 } from './account';
 import { createI18n } from './i18n';
+import { useCameFrom } from './BackLink';
 import { Icon } from './Icon';
 
 export const { t } = createI18n({
@@ -164,13 +165,14 @@ export function UsernamePrompt() {
  * settings. Only there when signing in is possible: without accounts there is no leaderboard.
  */
 export function HeadLinks(props: { game?: string; fallback?: boolean }) {
+  const cameFrom = useCameFrom();
   return (
     <Show when={signInEnabled()} fallback={props.fallback ? <span class="head-spacer" aria-hidden="true" /> : undefined}>
       <span class="head-links">
-        <A class="head-link" href={props.game ? `/leaderboard#${props.game}` : '/leaderboard'} aria-label={t('leaderboard')} title={t('leaderboard')}>
+        <A class="head-link" href={props.game ? `/leaderboard#${props.game}` : '/leaderboard'} state={cameFrom()} aria-label={t('leaderboard')} title={t('leaderboard')}>
           <Icon name="podium" />
         </A>
-        <A class="head-link" href="/settings" aria-label={t('settings')} title={t('settings')}>
+        <A class="head-link" href="/settings" state={cameFrom()} aria-label={t('settings')} title={t('settings')}>
           <Icon name="settings" />
         </A>
       </span>

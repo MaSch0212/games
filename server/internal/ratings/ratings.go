@@ -32,7 +32,7 @@ type Rating struct {
 	ID         int64    `json:"id"`
 	Level      string   `json:"level"`
 	Collection string   `json:"collection"`
-	Number     int      `json:"number"` // campaign and lab: the number shown in the game
+	Number     int      `json:"number"` // campaign: the number shown in the game; endless: the generated number
 	Name       string   `json:"name"`
 	Stars      int      `json:"stars"`
 	AppVersion string   `json:"appVersion"`
