@@ -2,7 +2,7 @@
 // of engine.js say must happen. (Conveyor belts against everything: belts.test.ts.) The last part plays random levels
 // that mix all mechanics and checks, after every move, what must always hold.
 import { describe, expect, test } from 'vitest';
-import { doorOpen, inBeam, isWon, K, litCells, parseLevel, pressedPlates, settle, stateKey, step } from './engine.js';
+import { doorOpen, inBeam, isWon, K, laserRefusal, litCells, parseLevel, pressedPlates, settle, stateKey, step } from './engine.js';
 
 const DIR: Record<string, number> = { U: 0, D: 1, L: 2, R: 3, u: 4, d: 5, l: 6, r: 7 }; // lower case: a pull
 
@@ -203,6 +203,13 @@ describe('doors, plates and latching switches', () => {
     expect(play(rows('X'), 'U').refused).toBe(true); // the door opens: the beam reaches the plate
     expect(row(play(rows('I'), 'U'))).toBe('R I @  #'); // the inverted door shuts: the plate goes dark
     expect(play(rows('I'), 'UR').refused).toBe(true); // stepping off it opens the door again: the next cell is lit
+  });
+  test('a move refused because of a beam says where the beam would hit; other refusals say nothing', () => {
+    const L = parseLevel(['#########', '###D####', '#  X   ##', '# @$x . #', '#       #', '#########']);
+    expect(laserRefusal(L, L.start, 3)).toEqual({ cell: 30, bp: [31], it: [] }); // the box opens the door: lit at 30
+    expect(laserRefusal(L, L.start, 2)).toBe(null); // possible
+    const W = parseLevel(['#####D###', '#@#     #', '#$     .#', '#########']);
+    expect(laserRefusal(W, W.start, 3)).toBe(null); // a wall
   });
   test('a door that shuts on a box holds it: it cannot be pushed or pulled out until the door opens', () => {
     // the box stands in the door; with nothing on the plate the door is shut (and holds the box up)

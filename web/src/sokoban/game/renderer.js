@@ -32,6 +32,7 @@ export function createRenderer(canvas, stage) {
   let anim = null;  // { t0, dur, total, path, pEnd, tele, box, push }
   let pop = null;   // { t0, k }
   let bump = null;  // { t0, dir }: walked into something
+  let zap = null;   // { t0, dir, cell, bp, it }: a move refused because a laser beam would hit the player there
   let wonT0 = 0, stuckT0 = 0, introT0 = 0, introMs = 0, particles = [], confetti = [], raf = 0;
   let face = [0, 1], look = [0, 0.2], blinkAt = 0;
   let idleTimer = 0; // the next idle frame
@@ -324,6 +325,7 @@ function gateSwings(path, box) {
     if (i < n - 1) { const t0 = at(i + 0.3); swings.set(c * 2 + 1, { t0, kind: 'pass', hold: Math.max(0, at(i + 1.15) - t0) }); }
   }
 }
+const ZAP_MS = 450; // how long a refused move's laser zap shows
 const GATE_SQUEEZE = 0.2; // how much smaller a box is in a one-way gate, to fit between its open flippers
 const SWING_OPEN = 70, SWING_SHUT = 200, SWING_WOBBLE = 260, RATTLE = 420;
 const swingEnd = (w) => w.t0 + (w.kind === 'rattle' ? RATTLE : w.kind === 'hold' ? SWING_OPEN : w.kind === 'release' ? SWING_SHUT + SWING_WOBBLE : SWING_OPEN + w.hold + SWING_SHUT + SWING_WOBBLE);
@@ -490,7 +492,7 @@ function scheduleIdle(drawnAt) {
 }
 
 function busy(t) {
-  return anim || pop || bump || swings.size || t - rewindT0 < REWIND_MS || reacts.size || hits.length || (stuck && t - stuckT0 < 900) || particles.length || confetti.length || t - introT0 < introMs || (won && t - wonT0 < 1600);
+  return anim || pop || bump || zap || swings.size || t - rewindT0 < REWIND_MS || reacts.size || hits.length || (stuck && t - stuckT0 < 900) || particles.length || confetti.length || t - introT0 < introMs || (won && t - wonT0 < 1600);
 }
 
 function frame() {
@@ -504,6 +506,7 @@ function frame() {
   if (anim && t - anim.t0 >= anim.total + 140) anim = null; // + the landing squash
   if (pop && t - pop.t0 >= 300) pop = null;
   if (bump && t - bump.t0 >= 220) bump = null;
+  if (zap && t - zap.t0 >= ZAP_MS) zap = null;
   hits = hits.filter((h) => t - h.t0 < h.dur);
   for (const [k, r] of reacts) if (t - r.t0 >= r.dur) reacts.delete(k);
   for (const [k, w] of swings) if (t >= swingEnd(w)) swings.delete(k);
@@ -570,6 +573,13 @@ function playerPose(tNow) {
     o.ox = dx * tile * 0.12 * s; o.oy = dy * tile * 0.12 * s;
     if (dx) { o.sx = 1 - 0.16 * s; o.sy = 1 + 0.1 * s; } else { o.sy = 1 - 0.16 * s; o.sx = 1 + 0.1 * s; }
     o.blink = Math.max(o.blink, s);
+  }
+  if (zap) { // zapped: a flinch back from the beam and a shocked face that fades
+    const a = tNow - zap.t0, q = clamp01(a / ZAP_MS), s = Math.sin(Math.PI * Math.min(1, a / 260));
+    const [dx, dy] = VEC[zap.dir];
+    o.ox -= dx * tile * 0.08 * s; o.oy -= dy * tile * 0.08 * s;
+    o.shock = Math.max(o.shock, 1 - q); o.blink = 0;
+    if (a < 300) o.ox += Math.sin(a / 18) * tile * 0.03 * (1 - a / 300);
   }
   if (stuck && !won) { // startled: a jump and a shiver, then the shocked face stays until an undo
     const a = tNow - stuckT0;
@@ -856,6 +866,28 @@ function draw() {
   standing.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   for (const [, , fn] of standing) fn();
 
+  // a refused move's zap: the beam, as it would have run, flashes up to where it would have hit the player
+  // (over everything: it shows what would have happened)
+  if (zap) {
+    const q = clamp01((tNow - zap.t0) / ZAP_MS), zpr = pressedPlates(L, { p: zap.cell, bp: zap.bp, it: zap.it });
+    let b = 0;
+    for (let k = 0; k < L.n; k++) if (L.emit[k] >= 0) {
+      const cells = L.beams[b], dirs = L.beamDirs[b];
+      b++;
+      const end = cells.findIndex((c, i) => c === zap.cell && cells.slice(0, i).every((x) => !zap.bp.includes(x) && !(L.kind[x] === K.DOOR && !doorOpen(L, zpr, x))));
+      if (end < 0 || zap.bp.includes(zap.cell)) continue;
+      ctx.globalAlpha = (1 - q) * (0.75 + 0.25 * Math.sin(tNow / 25));
+      for (let i = 0, din = L.emit[k]; i <= end; din = dirs[i], i++) {
+        const c = cells[i], x = c % L.w, y = (c / L.w) | 0, dout = dirs[i];
+        const inHalf = din === 1 || din === 3 ? [0, 0.5] : [0.5, 1], outHalf = dout === 1 || dout === 3 ? [0.5, 1] : [0, 0.5];
+        drawBeam(x * t, y * t, t, din < 2, inHalf[0], inHalf[1]);
+        if (i < end) drawBeam(x * t, y * t, t, dout < 2, outHalf[0], outHalf[1]);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+
   if (tip && !won) { // also while the player walks along it: the game shortens its route after each step
     const c = (k) => [cellX(k) + t / 2, cellY(k) + t / 2];
     const [dx, dy] = DIRS[DIR_LIST[tip.dir & 3]];
@@ -1005,7 +1037,7 @@ function drawConfetti(tNow) {
       inside = opts.all || S.p < 0 ? new Set(Array.from({ length: L.n }, (_, k) => k).filter((k) => L.kind[k] !== K.WALL)) : computeInside();
       walls = computeWalls();
       computeJoins();
-      anim = pop = bump = null;
+      anim = pop = bump = zap = null;
       reacts = new Map(); hits = []; swings = new Map(); fillCol = new Map(); history = []; rewindT0 = -1e9;
       particles = []; confetti = [];
       dropConfettiCanvas();
@@ -1054,6 +1086,19 @@ function drawConfetti(tNow) {
         }
         if (REDUCED) anim = null; else { startRewind(undone); if (prev) doorChanges(prev, 0); }
       }
+      kick();
+    },
+    /**
+     * The move was refused because a laser beam would hit the player (engine.laserRefusal()): the beam flashes up to
+     * where it would have hit and the player flinches.
+     */
+    zap(dir, why) {
+      if (!L) return;
+      if (REDUCED) { zap = { t0: now(), dir, ...why }; kick(); return; }
+      if (anim) return;
+      zap = { t0: now(), dir, ...why };
+      face = VEC[dir];
+      puff(cellX(why.cell) + tile / 2, cellY(why.cell) + tile / 2, 8, { kind: 'spark', color: '#ff6b6b', speed: 1.4, size: 0.08, life: 380 });
       kick();
     },
     /** The player walked into something: a little bump. */

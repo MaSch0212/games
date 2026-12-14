@@ -3,7 +3,7 @@ import { useNavigate } from '@solidjs/router';
 import { createEffect, createSignal, on, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { BackLink, type BackTo } from '../../shared/BackLink';
 import { Icon } from '../../shared/Icon';
-import { pullsHeld, starLimits } from '../core/engine.js';
+import { DIR_LIST, laserRefusal, pullsHeld, starLimits } from '../core/engine.js';
 import { tipLimit } from '../core/hint.js';
 import { GeneratingDialog } from '../GeneratingDialog';
 import { t, tr } from '../i18n';
@@ -181,7 +181,12 @@ export function Game(props: { level: GameLevel }) {
     const parentStuck = detector.isStuck();
     const pull = (pullMode() || shift) && pulls() > 0;
     const ev = session.move(dir, pull);
-    if (!ev) { if (!session.won()) renderer!.bump(dir); return; }
+    if (!ev) {
+      if (session.won()) return;
+      const why = laserRefusal(session.L, session.state(), DIR_LIST.indexOf(dir) + (pull ? 4 : 0)); // a beam would hit the player
+      if (why) renderer!.zap(dir, why); else renderer!.bump(dir);
+      return;
+    }
     if (pull || pulls() <= 0) setPullMode(false);
     disarmRestart();
     renderer!.show(session.state(), ev, dir);

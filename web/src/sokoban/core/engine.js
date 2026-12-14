@@ -520,6 +520,17 @@ export function settle(L, S, ev = null) {
   return inBeam(L, S, S.p) ? null : S;
 }
 
+// Was move di refused only because the player would end up in a laser beam (a box or a door that opens letting the
+// beam through, or the player walking into it)? Returns { cell, bp, it }: where the beam would hit the player and the
+// position the beams are drawn for then (bp, it), or null when the move is possible or blocked by something else.
+export function laserRefusal(L, S, di) {
+  if (!L.beams.length || step(L, S, di)) return null;
+  const r = step({ ...L, beams: [], beamCell: new Uint8Array(L.n), beamDoors: false }, S, di); // the rules without lasers
+  if (!r) return null;
+  const T = r.state, n = r.ev.path[1];
+  return { cell: inBeam(L, T, n) ? n : T.p, bp: T.bp, it: T.it };
+}
+
 export function isWon(L, S) {
   if (L.exits.length && !L.exit[S.p]) return false;
   for (const t of L.targets) {

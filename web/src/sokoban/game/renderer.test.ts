@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { parseLevel, step } from '../core/engine.js';
+import { laserRefusal, parseLevel, step } from '../core/engine.js';
 import { createRenderer } from './renderer.js';
 
 // A stand-in 2D context that draws nothing and counts what the board does: frames (one clearRect each) and
@@ -134,7 +134,7 @@ test('random play with every mechanic draws without errors', () => {
       if (past.length && rnd() < 0.1) { S = past.pop(); r.show(S, null, null); runFrames(ri(1, 40)); continue; }
       const di = rnd() < 0.15 ? ri(4, 7) : ri(0, 3);
       const res = step(L, S, di);
-      if (!res) { r.bump(names[di & 3]); continue; }
+      if (!res) { const why = laserRefusal(L, S, di); if (why) r.zap(names[di & 3], why); else r.bump(names[di & 3]); continue; }
       past.push(S);
       S = res.state;
       r.show(S, res.ev, names[di & 3]);
