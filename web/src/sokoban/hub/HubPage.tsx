@@ -1,7 +1,7 @@
 // Sokoban overview: "Levels" tab (next level on top, then all levels as one grid in play order), "Endless" tab
 // (generated levels, newest first, loaded lazily) and "Workshop" tab (own and shared levels).
 import { useLocation, useNavigate } from '@solidjs/router';
-import { For, Match, Show, Switch } from 'solid-js';
+import { createSignal, For, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
 import { AccountPrompt, HeadLinks, SignInNotice, UsernamePrompt } from '../../shared/account-ui';
 import { Icon } from '../../shared/Icon';
@@ -29,13 +29,38 @@ export function HubPage() {
   const navigate = useNavigate();
   const filters = createFilters();
   const tab = () => (['#endless', '#workshop'].includes(location.hash) ? location.hash.slice(1) : 'levels');
+  // The top part (header, tabs, filters) stays at the top while the list scrolls under it: it casts a shadow once
+  // something is under it, and its height keeps focused tiles clear of it (scroll-padding-top).
+  let top!: HTMLDivElement;
+  const [under, setUnder] = createSignal(false);
+  onMount(() => {
+    const onScroll = () => setUnder(window.scrollY > 0);
+    onScroll();
+    addEventListener('scroll', onScroll, { passive: true });
+    const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => document.documentElement.style.setProperty('--hub-top', `${top.offsetHeight}px`));
+    size?.observe(top);
+    onCleanup(() => { removeEventListener('scroll', onScroll); size?.disconnect(); document.documentElement.style.removeProperty('--hub-top'); });
+  });
   return (
     <>
-      <header>
-        <BackLink href="/" label={t('back')} />
-        <h1>Sokoban</h1>
-        <HeadLinks game="sokoban" />
-      </header>
+      <div class="hub-top" classList={{ under: under() }} ref={top}>
+        <header>
+          <BackLink href="/" label={t('back')} />
+          <h1>Sokoban</h1>
+          <HeadLinks game="sokoban" />
+        </header>
+        <nav class="tabs" role="tablist">
+          <For each={TABS}>
+            {(x) => (
+              <button type="button" role="tab" aria-selected={tab() === x.id ? 'true' : 'false'} aria-label={t(x.label)}
+                onClick={() => navigate(x.id === 'levels' ? '/sokoban' : `/sokoban#${x.id}`, { replace: true, scroll: false })}>
+                <Icon name={x.icon} /> <span class="tab-label">{t(x.label)}</span>
+              </button>
+            )}
+          </For>
+        </nav>
+        <Filters filters={filters} />
+      </div>
       <Show when={testing()}>
         <p class="testing-note" role="note">
           <Icon name="flask-conical" /> <span>{t('testingNote')}</span>{' '}
@@ -47,17 +72,6 @@ export function HubPage() {
       <InstallHint />
       <AccountPrompt />
       <UsernamePrompt />
-      <nav class="tabs" role="tablist">
-        <For each={TABS}>
-          {(x) => (
-            <button type="button" role="tab" aria-selected={tab() === x.id ? 'true' : 'false'} aria-label={t(x.label)}
-              onClick={() => navigate(x.id === 'levels' ? '/sokoban' : `/sokoban#${x.id}`, { replace: true, scroll: false })}>
-              <Icon name={x.icon} /> <span class="tab-label">{t(x.label)}</span>
-            </button>
-          )}
-        </For>
-      </nav>
-      <Filters filters={filters} />
       <main>
         <section role="tabpanel">
           <Switch>
