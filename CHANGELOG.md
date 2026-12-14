@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.2.0 (2026-12-14)
+
+### ✨ New features
+
+- A light mode: the app follows the device's light or dark setting, and the settings let you pick Light or Dark instead. In Sokoban the rooms get a light floor and walls to match ([`ea67677`](https://github.com/MaSch0212/games/commit/ea6767729b548158182b226190aa00ac76d50e75), [`d7ab0d4`](https://github.com/MaSch0212/games/commit/d7ab0d497bd4e3f863a2996086f3748d78ada5b9)) by @claude
+
+### 🐛 Bug fixes
+
+- Sokoban: dialogs on the level overview now also cover the tabs at the top ([`ea67677`](https://github.com/MaSch0212/games/commit/ea6767729b548158182b226190aa00ac76d50e75)) by @claude
+- Sokoban: the shadow under the room is no longer cut off at its edges ([`d7ab0d4`](https://github.com/MaSch0212/games/commit/d7ab0d497bd4e3f863a2996086f3748d78ada5b9)) by @claude
+
 ## v1.1.0 (2026-12-14)
 
 ### 💎 Improvements
