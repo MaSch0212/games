@@ -119,7 +119,7 @@ export function SettingsPage() {
         </section>
         <Show when={signedIn()}>
           <section class="panel" aria-labelledby="leaderboard-title">
-            <h2 id="leaderboard-title"><Icon name="trophy" /> <span>{t('leaderboard')}</span></h2>
+            <h2 id="leaderboard-title"><Icon name="podium" /> <span>{t('leaderboard')}</span></h2>
             <p class="muted small">{t('usernameText')}</p>
             <UsernameForm removable />
             <p><A href="/leaderboard">{t('openLeaderboard')}</A></p>

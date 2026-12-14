@@ -1,6 +1,6 @@
 /* Signing in: settings page, the question at the first start, provider buttons and notices */
 
-/* the trophy and the gear in page headers, as wide as the back link's counterpart so titles stay centred */
+/* the podium and the gear in page headers, as wide as the back link's counterpart so titles stay centred */
 .head-links { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.6rem; width: 4.5rem; }
 .head-link { display: inline-flex; color: var(--muted); font-size: 1.35rem; }
 .head-link:hover, .head-link:focus-visible { color: var(--text); text-decoration: none; }

@@ -147,7 +147,7 @@ export function UsernamePrompt() {
     <Show when={shouldAskUsername()}>
       <div class="overlay">
         <div class="dialog account-prompt username-prompt" role="dialog" aria-modal="true" aria-labelledby="username-prompt-title">
-          <div class="prompt-icon"><Icon name="trophy" /></div>
+          <div class="prompt-icon"><Icon name="podium" /></div>
           <h2 id="username-prompt-title">{t('unameTitle')}</h2>
           <p class="muted">{t('unameText')}</p>
           <UsernameForm autofocus />
@@ -160,7 +160,7 @@ export function UsernamePrompt() {
 }
 
 /**
- * The right side of a page's header: the trophy to the leaderboard (opened on the page's game) and the gear to the
+ * The right side of a page's header: the podium to the leaderboard (opened on the page's game) and the gear to the
  * settings. Only there when signing in is possible: without accounts there is no leaderboard.
  */
 export function HeadLinks(props: { game?: string; fallback?: boolean }) {
@@ -168,7 +168,7 @@ export function HeadLinks(props: { game?: string; fallback?: boolean }) {
     <Show when={signInEnabled()} fallback={props.fallback ? <span class="head-spacer" aria-hidden="true" /> : undefined}>
       <span class="head-links">
         <A class="head-link" href={props.game ? `/leaderboard#${props.game}` : '/leaderboard'} aria-label={t('leaderboard')} title={t('leaderboard')}>
-          <Icon name="trophy" />
+          <Icon name="podium" />
         </A>
         <A class="head-link" href="/settings" aria-label={t('settings')} title={t('settings')}>
           <Icon name="settings" />

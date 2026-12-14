@@ -1,7 +1,7 @@
 // The leaderboard: one board over all games and one per game. Only players who chose a username appear, and only
 // under that name; the server never sends anything else about them.
 import { A, useLocation, useNavigate } from '@solidjs/router';
-import { createResource, For, Match, Show, Switch } from 'solid-js';
+import { createResource, createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js';
 import { signedIn, signInEnabled, username } from '../shared/account';
 import { createI18n } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
@@ -21,7 +21,9 @@ const { lang, t } = createI18n({
     notYet: 'Solve a level to appear here.', settings: 'settings',
     'how.overall': 'The overall score adds up the scores of all games.',
     'how.sokoban': 'Score per level of the campaign: 10 points per difficulty step for solving it (half if only solved with a tip), 5 per star and 10 for the Flawless badge.',
-    'place.1': 'First place', 'place.2': 'Second place', 'place.3': 'Third place',
+    'place.1': 'First place', 'place.2': 'Second place', 'place.3': 'Third place', podium: 'The top three', rest: 'Everyone else',
+    points: 'pts', yourPlace: 'You are in place {n}', leading: 'You lead the field. Defend your crown!',
+    toNext: '{n} points to overtake {name}', keepGoing: 'Keep solving to climb up.',
   },
   de: {
     title: 'Bestenliste', back: 'Spiele', overall: 'Gesamt', rank: 'Platz', player: 'Spieler', score: 'Punkte', stars: 'Sterne',
@@ -32,13 +34,18 @@ const { lang, t } = createI18n({
     notYet: 'Löse ein Level, um hier zu erscheinen.', settings: 'Einstellungen',
     'how.overall': 'Die Gesamtpunkte sind die Summe der Punkte aller Spiele.',
     'how.sokoban': 'Punkte je Level der Kampagne: 10 je Schwierigkeitsstufe fürs Lösen (die Hälfte, wenn nur mit Tipp gelöst), 5 je Stern und 10 für das Makellos-Abzeichen.',
-    'place.1': 'Erster Platz', 'place.2': 'Zweiter Platz', 'place.3': 'Dritter Platz',
+    'place.1': 'Erster Platz', 'place.2': 'Zweiter Platz', 'place.3': 'Dritter Platz', podium: 'Die besten drei', rest: 'Alle anderen',
+    points: 'Pkt.', yourPlace: 'Du bist auf Platz {n}', leading: 'Du führst das Feld an. Verteidige deine Krone!',
+    toNext: 'Noch {n} Punkte bis zu {name}', keepGoing: 'Löse weiter Level, um aufzusteigen.',
   },
 });
 
 const MEDALS = ['gold', 'silver', 'bronze'];
 /** Boards with a word on how their score is made; a new game adds its own "how.<id>" text. */
 const EXPLAINED = ['overall', 'sokoban'];
+
+const medal = (rank: number) => (rank <= 3 ? MEDALS[rank - 1] : undefined);
+const fmt = (n: number) => n.toLocaleString(lang);
 
 async function loadBoards(): Promise<Board[]> {
   const res = await fetch('/api/leaderboard', { cache: 'no-store' });
@@ -57,29 +64,117 @@ async function loadGames(): Promise<Game[]> {
   }
 }
 
+const calm = () => typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Counts up to the number once, unless the player asked for less motion. */
+function CountUp(props: { to: number; delay?: number }) {
+  const [shown, setShown] = createSignal(calm() ? props.to : 0);
+  if (!calm()) {
+    const start = performance.now() + (props.delay ?? 0);
+    const step = (now: number) => {
+      const k = Math.min(1, Math.max(0, (now - start) / 1100));
+      setShown(Math.round(props.to * (1 - (1 - k) ** 3)));
+      if (k < 1) frame = requestAnimationFrame(step);
+    };
+    let frame = requestAnimationFrame(step);
+    onCleanup(() => cancelAnimationFrame(frame));
+  }
+  return <>{fmt(shown())}</>;
+}
+
+/** A round badge with the name's first letter, in a colour of its own. */
+function Avatar(props: { name: string; big?: boolean }) {
+  const hue = () => [...props.name.toLowerCase()].reduce((h, c) => (h * 31 + c.codePointAt(0)!) % 360, 7);
+  return (
+    <span class="lb-avatar" classList={{ big: !!props.big }} style={{ '--hue': hue() }} aria-hidden="true">
+      {[...props.name][0]?.toUpperCase()}
+    </span>
+  );
+}
+
 /** A sentence with a link to the settings in place of {settings}. */
 function WithSettingsLink(props: { text: string }) {
   const [before, after] = props.text.split('{settings}');
   return <>{before}<A href="/settings">{t('settings')}</A>{after}</>;
 }
 
-function Row(props: { e: Entry }) {
-  const medal = () => (props.e.rank <= 3 ? MEDALS[props.e.rank - 1] : undefined);
+function Stats(props: { e: Entry }) {
   return (
-    <tr classList={{ gold: medal() === 'gold', silver: medal() === 'silver', bronze: medal() === 'bronze', me: !!props.e.me }}>
-      <td class="rank">{props.e.rank}</td>
-      <td class="player">
-        <Show when={medal()}>
-          <Icon name="trophy" class={`trophy ${medal()}`} label={t('place.' + props.e.rank)} />
-        </Show>
-        <span class="name">{props.e.username}</span>
-        <Show when={props.e.me}><span class="you"> ({t('you')})</span></Show>
-      </td>
-      <td class="score">{props.e.score.toLocaleString(lang)}</td>
-      <td class="num">{props.e.stars.toLocaleString(lang)}</td>
-      <td class="num">{props.e.badges.toLocaleString(lang)}</td>
-      <td class="num">{props.e.solved.toLocaleString(lang)}</td>
-    </tr>
+    <span class="lb-stats">
+      <span title={t('stars')}><Icon name="star" class="i star-icon" label={t('stars')} /> {fmt(props.e.stars)}</span>
+      <span title={t('badges')}><Icon name="badge-check" class="i badge-icon" label={t('badges')} /> {fmt(props.e.badges)}</span>
+      <span title={t('solved')}><Icon name="circle-check" class="i solved-icon" label={t('solved')} /> {fmt(props.e.solved)}</span>
+    </span>
+  );
+}
+
+/** The first three on steps: second left, first in the middle, third right. */
+function Podium(props: { top: Entry[] }) {
+  const order = [1, 0, 2];
+  return (
+    <ol class="lb-podium" aria-label={t('podium')}>
+      <For each={order}>
+        {(i) => (
+          <Show when={props.top[i]} fallback={<li class={`step place-${i + 1} empty`} aria-hidden="true"><div class="block"><span class="num">{i + 1}</span></div></li>}>
+            {(e) => (
+              <li class={`step place-${i + 1} ${medal(e().rank) ?? ''}`} classList={{ me: !!e().me }} style={{ '--i': order.indexOf(i) }}
+                aria-label={`${t('place.' + e().rank)}: ${e().username}`}>
+                <div class="who">
+                  <Show when={e().rank === 1}><Icon name="crown" class="crown" /></Show>
+                  <Avatar name={e().username} big />
+                  <span class="name">{e().username}<Show when={e().me}> <span class="you">({t('you')})</span></Show></span>
+                  <span class="score"><CountUp to={e().score} delay={400} /> <small>{t('points')}</small></span>
+                  <Stats e={e()} />
+                </div>
+                <div class="block"><span class="num">{e().rank}</span></div>
+              </li>
+            )}
+          </Show>
+        )}
+      </For>
+    </ol>
+  );
+}
+
+function Row(props: { e: Entry; leader: number; i: number }) {
+  return (
+    <li class="lb-row" classList={{ me: !!props.e.me }} style={{ '--i': Math.min(props.i, 12) }}>
+      <span class="rank">{props.e.rank}</span>
+      <Avatar name={props.e.username} />
+      <span class="body">
+        <span class="line">
+          <span class="name">{props.e.username}<Show when={props.e.me}> <span class="you">({t('you')})</span></Show></span>
+          <span class="score">{fmt(props.e.score)}</span>
+        </span>
+        <span class="bar" aria-hidden="true"><i style={{ width: `${props.leader ? Math.max(2, (props.e.score / props.leader) * 100) : 0}%` }} /></span>
+        <Stats e={props.e} />
+      </span>
+    </li>
+  );
+}
+
+/** Where the player stands, and how far it is to the next place. */
+function MyPlace(props: { b: Board }) {
+  const above = () => {
+    const me = props.b.me;
+    if (!me) return undefined;
+    return [...props.b.entries].reverse().find((e) => e.score > me.score);
+  };
+  return (
+    <Show when={props.b.me}>
+      {(me) => (
+        <div class={`lb-mine ${medal(me().rank) ?? ''}`}>
+          <span class="big-rank">#{me().rank}</span>
+          <span class="text">
+            <b>{t('yourPlace', { n: me().rank })}</b>
+            <span class="muted small">
+              {me().rank === 1 ? t('leading') : above() ? t('toNext', { n: fmt(above()!.score - me().score), name: above()!.username }) : t('keepGoing')}
+            </span>
+          </span>
+          <span class="score"><CountUp to={me().score} /> <small>{t('points')}</small></span>
+        </div>
+      )}
+    </Show>
   );
 }
 
@@ -93,7 +188,7 @@ export function LeaderboardPage() {
   const board = () => boards()?.find((b) => b.game === tab()) ?? boards()?.[0];
   const gameOf = (id: string) => games()?.find((g) => g.id === id);
   const label = (id: string) => (id === 'overall' ? t('overall') : gameOf(id)?.i18n?.[lang]?.title ?? gameOf(id)?.title ?? id);
-  const icon = (id: string) => (id === 'overall' ? 'trophy' : gameOf(id)?.icon ?? 'gamepad-2');
+  const icon = (id: string) => (id === 'overall' ? 'podium' : gameOf(id)?.icon ?? 'gamepad-2');
   const meBelow = () => {
     const b = board();
     return b?.me && !b.entries.some((e) => e.me) ? b.me : null;
@@ -132,43 +227,37 @@ export function LeaderboardPage() {
           </Match>
           <Match when={board()}>
             {(b) => (
-              <div class="panel lb-panel">
-                <Show when={b().entries.length} fallback={<p class="lb-empty muted">{t('empty')}</p>}>
-                  <table class="lb-table">
-                    <thead>
-                      <tr>
-                        <th scope="col" class="rank" aria-label={t('rank')}>#</th>
-                        <th scope="col" class="player">{t('player')}</th>
-                        <th scope="col" class="score">{t('score')}</th>
-                        <th scope="col" class="num" title={t('stars')}><Icon name="star" class="i star-icon" label={t('stars')} /></th>
-                        <th scope="col" class="num" title={t('badges')}><Icon name="badge-check" class="i badge-icon" label={t('badges')} /></th>
-                        <th scope="col" class="num" title={t('solved')}>
-                          <Icon name="circle-check" class="i solved-icon" label={t('solved')} />
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <For each={b().entries}>{(e) => <Row e={e} />}</For>
-                      <Show when={meBelow()}>
-                        {(me) => (
-                          <>
-                            <tr class="gap" aria-hidden="true"><td colSpan={6}>⋯</td></tr>
-                            <Row e={me()} />
-                          </>
-                        )}
+              <Show when={b().game} keyed>
+                {(_) => (
+                  <div class="lb-board">
+                    <MyPlace b={b()} />
+                    <Show when={b().entries.length} fallback={<div class="panel"><p class="lb-empty muted">{t('empty')}</p></div>}>
+                      <Podium top={b().entries.slice(0, 3)} />
+                      <Show when={b().entries.length > 3 || meBelow()}>
+                        <ol class="lb-list" aria-label={t('rest')}>
+                          <For each={b().entries.slice(3)}>{(e, i) => <Row e={e} leader={b().entries[0].score} i={i()} />}</For>
+                          <Show when={meBelow()}>
+                            {(me) => (
+                              <>
+                                <li class="lb-gap" aria-hidden="true">⋯</li>
+                                <Row e={me()} leader={b().entries[0].score} i={b().entries.length} />
+                              </>
+                            )}
+                          </Show>
+                        </ol>
                       </Show>
-                    </tbody>
-                  </table>
-                </Show>
-                <p class="lb-note muted small">
-                  <Switch>
-                    <Match when={!signedIn()}><WithSettingsLink text={t('signIn')} /></Match>
-                    <Match when={!username()}><WithSettingsLink text={t('noUsername')} /></Match>
-                    <Match when={!b().me}>{t('notYet')}</Match>
-                  </Switch>
-                </p>
-                <Show when={EXPLAINED.includes(b().game)}><p class="lb-how muted small">{t('how.' + b().game)}</p></Show>
-              </div>
+                    </Show>
+                    <p class="lb-note muted small">
+                      <Switch>
+                        <Match when={!signedIn()}><WithSettingsLink text={t('signIn')} /></Match>
+                        <Match when={!username()}><WithSettingsLink text={t('noUsername')} /></Match>
+                        <Match when={!b().me}>{t('notYet')}</Match>
+                      </Switch>
+                    </p>
+                    <Show when={EXPLAINED.includes(b().game)}><p class="lb-how muted small">{t('how.' + b().game)}</p></Show>
+                  </div>
+                )}
+              </Show>
             )}
           </Match>
         </Switch>
