@@ -6,6 +6,7 @@ import { providerName, SignInButtons, SignInNotice, UsernameForm } from '../shar
 import { chosenLang, createI18n, LANGUAGES, setLang } from '../shared/i18n';
 import { BackLink } from '../shared/BackLink';
 import { Icon } from '../shared/Icon';
+import { chosenTheme, setTheme, type Theme } from '../shared/theme';
 import { usePageClass } from '../shared/page';
 
 const { t, lang } = createI18n({
@@ -22,6 +23,7 @@ const { t, lang } = createI18n({
     leaderboard: 'Leaderboard', usernameText: 'Your username is shown in the leaderboard; your real name never is. Without a username you do not appear there.',
     openLeaderboard: 'Open the leaderboard',
     language: 'Language', langDevice: 'Device language',
+    appearance: 'Appearance', themeDevice: 'Like the device', themeLight: 'Light', themeDark: 'Dark',
   },
   de: {
     title: 'Einstellungen', back: 'Spiele', account: 'Konto',
@@ -36,6 +38,7 @@ const { t, lang } = createI18n({
     leaderboard: 'Bestenliste', usernameText: 'Dein Benutzername wird in der Bestenliste angezeigt, dein echter Name nie. Ohne Benutzernamen erscheinst du dort nicht.',
     openLeaderboard: 'Zur Bestenliste',
     language: 'Sprache', langDevice: 'Sprache des Geräts',
+    appearance: 'Darstellung', themeDevice: 'Wie das Gerät', themeLight: 'Hell', themeDark: 'Dunkel',
   },
 });
 
@@ -130,6 +133,17 @@ export function SettingsPage() {
             <p><A href="/leaderboard">{t('openLeaderboard')}</A></p>
           </section>
         </Show>
+        <section class="panel" aria-labelledby="appearance-title">
+          <h2 id="appearance-title"><Icon name="sun-moon" /> <span>{t('appearance')}</span></h2>
+          <div class="seg" role="radiogroup" aria-labelledby="appearance-title">
+            <For each={[{ code: null, name: t('themeDevice') }, { code: 'light', name: t('themeLight') }, { code: 'dark', name: t('themeDark') }] as { code: Theme | null; name: string }[]}>
+              {(o) => (
+                <button type="button" role="radio" aria-checked={chosenTheme() === o.code ? 'true' : 'false'}
+                  onClick={() => setTheme(o.code)}>{o.name}</button>
+              )}
+            </For>
+          </div>
+        </section>
         <section class="panel" aria-labelledby="language-title">
           <h2 id="language-title"><Icon name="languages" /> <span>{t('language')}</span></h2>
           <div class="seg" role="radiogroup" aria-labelledby="language-title">

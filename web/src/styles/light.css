@@ -1,0 +1,78 @@
+/*
+ * The light theme beyond the colours in shared.css: softer shadows and glows, darker gradients for text on a light
+ * page, and the few colours that are not variables. Loaded after every other style sheet.
+ */
+:root[data-theme="light"] {
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(90, 120, 220, 0.12), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 100% 100%, rgba(255, 181, 71, 0.12), transparent 70%),
+    radial-gradient(ellipse 60% 45% at 0% 90%, rgba(126, 90, 255, 0.08), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+:root[data-theme="light"] .dialog { box-shadow: 0 24px 60px rgba(20, 30, 60, 0.25); }
+:root[data-theme="light"] .overlay { background: rgba(20, 26, 40, 0.45); }
+:root[data-theme="light"] .update-notice { background: linear-gradient(120deg, rgba(255, 181, 71, 0.22), rgba(255, 123, 156, 0.1) 55%, rgba(197, 139, 255, 0.12)), var(--panel); }
+:root[data-theme="light"] .update-icon { box-shadow: 0 0 12px rgba(255, 166, 40, 0.45); }
+
+/* titles: the same rainbow, deep enough to read on white */
+:root[data-theme="light"] header h1 { background-image: linear-gradient(90deg, #e08600, #e8590c 40%, #d6336c 70%, #8e44d6); }
+:root[data-theme="light"] .win-title { background-image: linear-gradient(90deg, #e08600, #e8590c, #e08600); }
+:root[data-theme="light"] .win-dialog[data-stars="2"] .win-title { background-image: linear-gradient(90deg, #17895a, #2bb673, #17895a); }
+:root[data-theme="light"] .win-dialog[data-stars="1"] .win-title { background-image: linear-gradient(90deg, #3b4a75, #5a6fd6, #3b4a75); }
+:root[data-theme="light"] .win-dialog { background: radial-gradient(circle at 50% -10%, #fff1d6 0%, var(--panel) 62%); border-color: rgba(240, 170, 40, 0.45);
+    box-shadow: 0 0 60px rgba(255, 181, 71, 0.25); }
+:root[data-theme="light"] .win-rating::before { background: repeating-conic-gradient(rgba(255, 176, 30, 0.3) 0 9deg, transparent 9deg 18deg); }
+
+/* difficulty: deeper colours for the pips */
+:root[data-theme="light"] .lvl[data-tier="1"], :root[data-theme="light"] .chip[data-tier="1"] { --tier: #2bb673; }
+:root[data-theme="light"] .lvl[data-tier="2"], :root[data-theme="light"] .chip[data-tier="2"] { --tier: #3a9be8; }
+:root[data-theme="light"] .lvl[data-tier="3"], :root[data-theme="light"] .chip[data-tier="3"] { --tier: #f29d16; }
+:root[data-theme="light"] .lvl[data-tier="4"], :root[data-theme="light"] .chip[data-tier="4"] { --tier: #e5484d; }
+:root[data-theme="light"] .lvl[data-tier="5"], :root[data-theme="light"] .chip[data-tier="5"] { --tier: #9b5de5; }
+
+/* home */
+:root[data-theme="light"] .card { box-shadow: 0 4px 0 var(--press), 0 12px 30px rgba(20, 30, 60, 0.1); }
+:root[data-theme="light"] .card:hover, :root[data-theme="light"] .card:focus-visible { box-shadow: 0 8px 0 var(--press), 0 18px 40px rgba(20, 30, 60, 0.14), 0 0 30px rgba(255, 181, 71, 0.18); }
+:root[data-theme="light"] .card .icon { filter: drop-shadow(0 4px 10px rgba(255, 166, 40, 0.3)); }
+
+/* the overview */
+:root[data-theme="light"] .hub-top.under::before { box-shadow: 0 6px 18px rgba(20, 30, 60, 0.12); }
+:root[data-theme="light"] .filters { background: rgba(255, 255, 255, 0.7); box-shadow: inset 0 1px 3px rgba(20, 30, 60, 0.12); }
+:root[data-theme="light"] .filters button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 4px rgba(20, 30, 60, 0.18); border-color: rgba(230, 150, 30, 0.5); }
+:root[data-theme="light"] .filters button.filter-optimal[aria-pressed="true"] { border-color: rgba(31, 143, 214, 0.45); }
+:root[data-theme="light"] .continue { border-color: rgba(240, 160, 40, 0.5); box-shadow: 0 0 40px rgba(255, 181, 71, 0.15), 0 4px 14px rgba(20, 30, 60, 0.06); }
+:root[data-theme="light"] .continue::after { background-image: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.3) 50%, transparent 65%); }
+:root[data-theme="light"] a.lvl:hover { box-shadow: 0 6px 0 var(--press), 0 10px 20px rgba(20, 30, 60, 0.12); background: linear-gradient(180deg, #fff, #f6f8fc); }
+:root[data-theme="light"] .lvl.done:hover { background: linear-gradient(180deg, #f2fbf6, var(--done-bottom)); }
+
+/* the game */
+:root[data-theme="light"] .stats > span { border-color: var(--line); background: rgba(255, 255, 255, 0.6); }
+:root[data-theme="light"] .badge { fill: rgba(255, 193, 61, 0.3); filter: drop-shadow(0 0 2px rgba(220, 150, 0, 0.45)); }
+:root[data-theme="light"] .badge.optimal { fill: color-mix(in srgb, #6ec8ff 30%, var(--badge-bg)); filter: drop-shadow(0 0 2px rgba(31, 143, 214, 0.45)); }
+:root[data-theme="light"] .win-badge .badge { filter: drop-shadow(0 2px 4px rgba(220, 150, 0, 0.5)); }
+:root[data-theme="light"] .win-badge.optimal .badge { filter: drop-shadow(0 2px 4px rgba(31, 143, 214, 0.5)); }
+:root[data-theme="light"] .stars.big .star.on { filter: drop-shadow(0 0 6px rgba(240, 160, 0, 0.45)); }
+:root[data-theme="light"] .stars.big .star.on.assisted { filter: drop-shadow(0 0 6px rgba(120, 135, 165, 0.45)); }
+:root[data-theme="light"] .tip-btn:not(:disabled) .i { animation-name: glow-bulb-light; }
+@keyframes glow-bulb-light { 50% { color: #e09a00; filter: drop-shadow(0 0 4px rgba(240, 170, 0, 0.7)); } }
+
+/* the editor */
+:root[data-theme="light"] .ed-name input, :root[data-theme="light"] .field input { background: #fff; }
+
+/* sign-in and settings */
+:root[data-theme="light"] .signin-button:not(.apple):not(.github) { border-color: #c4cad6; }
+:root[data-theme="light"] .signin-button.apple, :root[data-theme="light"] .signin-button.github { border-color: #000; }
+:root[data-theme="light"] .username-row input { background: #fff; }
+
+/* the leaderboard */
+:root[data-theme="light"] body.leaderboard { --gold: #f2b705; --silver: #a3afc4; --bronze: #d27d3a; }
+:root[data-theme="light"] .lb-podium { background: radial-gradient(ellipse 60% 70% at 50% 100%, rgba(255, 196, 30, 0.2), transparent 70%), var(--panel); }
+:root[data-theme="light"] .lb-mine { background: linear-gradient(120deg, rgba(255, 181, 71, 0.2), rgba(126, 90, 255, 0.1)); }
+:root[data-theme="light"] .lb-mine.gold .big-rank { color: #c99400; }
+:root[data-theme="light"] .lb-mine.silver .big-rank { color: #7b879c; }
+:root[data-theme="light"] .lb-mine.bronze .big-rank { color: #b5662a; }
+:root[data-theme="light"] .step .score { color: color-mix(in srgb, var(--medal, var(--accent)) 70%, #000); }
+:root[data-theme="light"] .lb-avatar.big { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8), 0 6px 18px rgba(20, 30, 60, 0.2); }
+:root[data-theme="light"] .lb-avatar { box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2), 0 2px 6px rgba(20, 30, 60, 0.18); }

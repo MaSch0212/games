@@ -14,6 +14,7 @@ import './styles/home.css';
 import './styles/settings.css';
 import './styles/editor.css';
 import './styles/leaderboard.css';
+import './styles/light.css';
 
 export function App() {
   return (

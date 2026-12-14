@@ -75,7 +75,7 @@ button.restart.armed { background: var(--accent); color: #1a1300; border-color: 
 @keyframes pop-in { from { opacity: 0; transform: scale(0.85) translateY(12px); } }
 .stats b { display: inline-block; }
 .stats b.bump { animation: bump 0.2s ease-out; }
-@keyframes bump { 50% { transform: scale(1.35); color: var(--accent); } }
+@keyframes bump { 50% { transform: scale(1.35); color: var(--accent-text); } }
 @media (prefers-reduced-motion: reduce) {
   .overlay, .overlay .dialog, .stats b.bump { animation: none; }
 }
@@ -92,17 +92,17 @@ button.primary:hover:not(:disabled) { background: #ffc468; }
 
 /* ---- difficulty chip, stars, level list ---- */
 .meta { display: flex; gap: 0.9rem; align-items: center; color: var(--muted); font-size: 0.9rem; min-height: 1.6rem; }
-.chip { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--panel); border: 1px solid #2d3448; color: var(--text); font-size: 0.85rem; }
+.chip { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font-size: 0.85rem; }
 .chip .pips { display: inline-flex; gap: 3px; }
-.chip .pip { width: 7px; height: 7px; border-radius: 50%; background: #3a4156; }
+.chip .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--off); }
 .chip .pip.on { background: var(--tier, var(--accent)); }
 .chip[data-tier="1"] { --tier: #5ed39a; } .chip[data-tier="2"] { --tier: #7ec8ff; }
-.chip[data-tier="3"] { --tier: #ffb547; } .chip[data-tier="4"] { --tier: #ff7b7b; } .chip[data-tier="5"] { --tier: #c58bff; }
+.chip[data-tier="3"] { --tier: #ffb547; } .chip[data-tier="4"] { --tier: var(--danger); } .chip[data-tier="5"] { --tier: #c58bff; }
 #goal { white-space: nowrap; }
 #goal .star { width: 1.1em; height: 1.1em; vertical-align: -0.2em; }
 
-.star { width: 1em; height: 1em; color: #3a4156; fill: none; }
-.star.on { color: #ffc13d; fill: #ffc13d; }
+.star { width: 1em; height: 1em; color: var(--off); fill: none; }
+.star.on { color: var(--star); fill: var(--star); }
 .stars { display: inline-flex; gap: 2px; vertical-align: -0.15em; }
 .stars.small { font-size: 0.95rem; }
 .stars.big { font-size: 3rem; gap: 6px; margin: 0.25rem 0 0.5rem; }
@@ -119,18 +119,18 @@ button.primary:hover:not(:disabled) { background: #ffc468; }
 .level-grid button { padding: 0.35rem 0 0.25rem; flex-direction: column; gap: 0.1rem; line-height: 1.1; }
 .level-grid button.current { outline: 2px solid var(--accent); }
 .level-grid .stars { font-size: 0.6rem; gap: 1px; }
-.level-grid button.done { border-color: #2f6b52; }
+.level-grid button.done { border-color: var(--done-line); }
 
 /* ---- tutorial ---- */
 #tut-body { overflow-y: auto; min-height: 0; }
 .tut { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; text-align: center; padding: 0.5rem 0 1rem; }
-.tut + .tut { border-top: 1px solid #2d3448; padding-top: 1rem; }
-.tut h3 { margin: 0; font-size: 1.15rem; color: var(--accent); }
+.tut + .tut { border-top: 1px solid var(--line); padding-top: 1rem; }
+.tut h3 { margin: 0; font-size: 1.15rem; color: var(--accent-text); }
 .tut p { margin: 0; color: var(--text); line-height: 1.45; max-width: 36ch; }
-.tut canvas { border-radius: 8px; background: #1a1e2b; }
+.tut canvas { border-radius: 8px; background: var(--board-bg); }
 .tut-controls { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; text-align: left; max-width: 36ch; }
 .tut-controls li { display: flex; gap: 0.7rem; align-items: center; line-height: 1.35; }
-.tut-controls .i { flex: none; width: 1.3em; height: 1.3em; color: var(--accent); }
+.tut-controls .i { flex: none; width: 1.3em; height: 1.3em; color: var(--accent-text); }
 .switch { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.4rem; cursor: pointer; }
 .switch input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); margin: 0; }
 .tut .new { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: #1a1300; background: var(--accent); border-radius: 999px; padding: 0.1rem 0.55rem; }
@@ -138,11 +138,11 @@ button.primary:hover:not(:disabled) { background: #ffc468; }
 .level-grid button .i { width: 1em; height: 1em; }
 
 /* ---- stuck detection ---- */
-.stuck { display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; justify-content: center; color: #ff8a8a; font-weight: 600; }
+.stuck { display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; justify-content: center; color: var(--danger-text); font-weight: 600; }
 .stuck[hidden] { display: none; }
-.stuck .i { color: #ff6b6b; }
-.stuck button { border-color: #ff6b6b; color: #ffd0d0; padding: 0.25rem 0.7rem; min-height: 0; font-size: 0.85rem; }
-button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-in-out infinite; }
+.stuck .i { color: var(--danger); }
+.stuck button { border-color: var(--danger); color: var(--danger-soft); padding: 0.25rem 0.7rem; min-height: 0; font-size: 0.85rem; }
+button.alert:not(:disabled) { border-color: var(--danger); animation: nudge 1.2s ease-in-out infinite; }
 @keyframes nudge { 50% { box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.25); } }
 @media (prefers-reduced-motion: reduce) { button.alert { animation: none; } }
 .meta { min-height: 2.3rem; }
@@ -151,15 +151,15 @@ button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-
 @media (max-width: 440px) { .controls .lbl { display: none; } .controls button { padding-inline: 0.7rem; } }
 
 /* ---- flawless badge: solved with 3 stars and no undo ---- */
-.badge { width: 1.15em; height: 1.15em; color: #ffd24a; fill: rgba(255, 193, 61, 0.22); vertical-align: -0.25em; margin-left: 0.2em; filter: drop-shadow(0 0 4px rgba(255, 193, 61, 0.55)); }
+.badge { width: 1.15em; height: 1.15em; color: var(--badge); fill: rgba(255, 193, 61, 0.22); vertical-align: -0.25em; margin-left: 0.2em; filter: drop-shadow(0 0 4px rgba(255, 193, 61, 0.55)); }
 /* ---- optimal badge: solved in the best possible number of moves; stacked on top of the flawless one ---- */
 /* its fill is the light blue tint over the surface behind it (--badge-bg), but opaque: the flawless badge below does
    not show through */
-.badge.optimal { --badge-bg: var(--panel); color: #8fd8ff; fill: color-mix(in srgb, #6ec8ff 22%, var(--badge-bg)); filter: drop-shadow(0 0 4px rgba(110, 200, 255, 0.6)); }
+.badge.optimal { --badge-bg: var(--panel); color: var(--optimal); fill: color-mix(in srgb, #6ec8ff 22%, var(--badge-bg)); filter: drop-shadow(0 0 4px rgba(110, 200, 255, 0.6)); }
 .badges { display: inline-flex; align-items: center; vertical-align: -0.25em; margin-left: 0.2em; }
 .badges .badge { margin: 0; vertical-align: 0; }
 .badges .badge + .badge { margin-left: -0.75em; }
-.stats .badge.optimal { --badge-bg: #1d2028; }
+.stats .badge.optimal { --badge-bg: var(--bg); }
 .win-rating { position: relative; display: inline-block; margin: 1.2rem 0 0.5rem; }
 .win-rating .stars.big { margin: 0; }
 /* Sticker-style badge above the top-right corner of the stars, tilted. It is "stamped" onto the dialog:
@@ -168,10 +168,10 @@ button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-
 .win-badge { position: absolute; top: -1.5rem; right: -2.2rem; transform: rotate(14deg); animation: stamp 0.7s cubic-bezier(0.3, 0, 0.5, 1) 0.8s backwards; }
 .win-badge[hidden] { display: none; }
 .win-badge .badge { width: 2.8rem; height: 2.8rem; margin: 0; display: block; filter: drop-shadow(0 2px 6px rgba(255, 193, 61, 0.6)); }
-.win-badge::after { content: ''; position: absolute; inset: -2px; border: 3px solid #ffd24a; border-radius: 50%; opacity: 0; animation: stamp-ring 0.5s ease-out 1.19s backwards; pointer-events: none; }
+.win-badge::after { content: ''; position: absolute; inset: -2px; border: 3px solid var(--badge); border-radius: 50%; opacity: 0; animation: stamp-ring 0.5s ease-out 1.19s backwards; pointer-events: none; }
 /* the optimal sticker: where the flawless one goes when alone, else stamped on top of it a moment later */
-.win-badge.optimal::after { border-color: #8fd8ff; }
-.win-badge.optimal .badge { --badge-bg: #2b3350; filter: drop-shadow(0 2px 6px rgba(110, 200, 255, 0.6)); }
+.win-badge.optimal::after { border-color: var(--optimal); }
+.win-badge.optimal .badge { --badge-bg: var(--raised); filter: drop-shadow(0 2px 6px rgba(110, 200, 255, 0.6)); }
 .win-badge.stacked { right: -3.05rem; transform: rotate(-10deg); animation: stamp-2 0.7s cubic-bezier(0.3, 0, 0.5, 1) 1.3s backwards; }
 .win-badge.stacked::after { animation-delay: 1.69s; }
 @keyframes stamp-2 {
@@ -197,7 +197,7 @@ button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-
 .level-grid button .badge { width: 1.1rem; height: 1.1rem; background: var(--panel); border-radius: 50%; }
 
 /* ---- level complete dialog ---- */
-.win-dialog { isolation: isolate; background: radial-gradient(circle at 50% -10%, #323b5a 0%, var(--panel) 62%); border: 1px solid rgba(255, 193, 61, 0.28); box-shadow: 0 0 70px rgba(255, 181, 71, 0.14); }
+.win-dialog { isolation: isolate; background: radial-gradient(circle at 50% -10%, var(--raised) 0%, var(--panel) 62%); border: 1px solid rgba(255, 193, 61, 0.28); box-shadow: 0 0 70px rgba(255, 181, 71, 0.14); }
 .win-title { margin: 0.1rem 0 0.4rem; font-size: 2rem; letter-spacing: 0.01em; background: linear-gradient(90deg, #ffd24a, #ff9f43, #ffd24a); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: title-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards, shine 2.6s linear 0.6s infinite; }
 .win-dialog[data-stars="2"] .win-title { background-image: linear-gradient(90deg, #7ee8b5, #5ed39a, #7ee8b5); }
 .win-dialog[data-stars="1"] .win-title { background-image: linear-gradient(90deg, #e8ebf3, #9fb4ff, #e8ebf3); }
@@ -213,7 +213,7 @@ button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .win-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin: 1rem 0 0.7rem; }
-.stat { background: rgba(255, 255, 255, 0.045); border: 1px solid #2d3448; border-radius: 10px; padding: 0.6rem 0.25rem 0.5rem; animation: stat-in 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
+.stat { background: var(--tint); border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0.25rem 0.5rem; animation: stat-in 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
 .stat:nth-child(1) { animation-delay: 0.3s; } .stat:nth-child(2) { animation-delay: 0.42s; } .stat:nth-child(3) { animation-delay: 0.54s; }
 .stat b { display: block; font-size: 1.55rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .stat span { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
@@ -230,7 +230,7 @@ button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-
 /* ---- shared by both pages ---- */
 .head-spacer { width: 4.5rem; }
 .muted { color: var(--muted); }
-.spinner { width: 2.4rem; height: 2.4rem; margin: 0.25rem auto 0.75rem; border-radius: 50%; border: 3px solid #2d3448; border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
+.spinner { width: 2.4rem; height: 2.4rem; margin: 0.25rem auto 0.75rem; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---- the player's rating of the level, in the win dialog ---- */
@@ -239,28 +239,28 @@ button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-
 .rate-stars button { width: 2.5rem; height: 2.5rem; padding: 0; background: transparent; border: 0; font-size: 1.6rem; cursor: pointer; }
 .rate-stars button:disabled { cursor: default; opacity: 1; }
 .rate-stars button.on .star, .rate-stars button:not(:disabled):is(:hover, :focus-visible) .star,
-.rate-stars button:not(:disabled):has(~ button:is(:hover, :focus-visible)) .star { fill: #ffc13d; color: #ffc13d; }
+.rate-stars button:not(:disabled):has(~ button:is(:hover, :focus-visible)) .star { fill: var(--star); color: var(--star); }
 
 /* ---- tips: silver stars and a light bulb for a level solved with a tip ---- */
-.star.on.assisted { color: #c9d3e6; fill: #c9d3e6; }
+.star.on.assisted { color: var(--silver-star); fill: var(--silver-star); }
 .stars.big .star.on.assisted { filter: drop-shadow(0 0 8px rgba(201, 211, 230, 0.55)); }
-.tip-mark { width: 1.1em; height: 1.1em; color: #e8ebf3; vertical-align: -0.25em; margin-left: 0.2em; }
-.win-tip { display: flex; justify-content: center; align-items: center; gap: 0.35rem; color: #c9d3e6; font-weight: 600; }
+.tip-mark { width: 1.1em; height: 1.1em; color: var(--text); vertical-align: -0.25em; margin-left: 0.2em; }
+.win-tip { display: flex; justify-content: center; align-items: center; gap: 0.35rem; color: var(--silver-star); font-weight: 600; }
 .win-tip .tip-mark { margin: 0; }
 .controls .tip-btn { position: relative; }
 .tip-count { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 999px; background: var(--accent); color: #1a1300; font-size: 0.75rem; font-weight: 700; }
-.tip-btn:disabled .tip-count, .pull-btn:disabled .tip-count { background: #3a4156; color: var(--muted); }
+.tip-btn:disabled .tip-count, .pull-btn:disabled .tip-count { background: var(--off); color: var(--muted); }
 button.pull-btn.armed { background: var(--accent); color: #1a1300; border-color: var(--accent); }
 button.pull-btn.armed .tip-count { background: #1a1300; color: var(--accent); }
 .tip-btn.busy .i { animation: tip-think 0.9s ease-in-out infinite; }
 @keyframes tip-think { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .tip-btn.busy .i { animation: none; } }
 .tip-note { color: var(--text); font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.4rem; }
-.tip-note .i { color: #ffc13d; }
+.tip-note .i { color: var(--star); }
 
 /* ---- livelier game page ---- */
 header h1 { background: linear-gradient(90deg, #ffd24a, #ff9f43 40%, #ff7b9c 70%, #c58bff); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: 0.02em; }
-.stats > span { padding: 0.2rem 0.75rem; border-radius: 999px; background: rgba(255, 255, 255, 0.04); border: 1px solid #262c3d; }
+.stats > span { padding: 0.2rem 0.75rem; border-radius: 999px; background: var(--tint); border: 1px solid var(--btn-top); }
 .dpad button { border-radius: 14px; }
 .dpad button:active { background: linear-gradient(180deg, #ffc768, var(--accent)); transform: translateY(2px); }
 .controls button.restart.armed, .controls button.pull-btn.armed { background: linear-gradient(180deg, #ffc768, var(--accent)); }
@@ -281,4 +281,4 @@ canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-inde
 }
 /* an own level without a known solution: a calm notice, not the red stuck warning */
 .experiment-note { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted); font-size: 0.88rem; text-align: center; }
-.experiment-note .i { color: var(--accent); }
+.experiment-note .i { color: var(--accent-text); }

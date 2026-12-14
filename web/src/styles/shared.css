@@ -1,12 +1,67 @@
+/*
+ * Colours. Dark is the default; light follows the device unless the player picks one in the settings (shared/theme.ts
+ * sets data-theme on <html>, index.html does it before the first paint). light.css holds what light changes beyond these.
+ */
 :root {
+  color-scheme: dark;
   --bg: #14171f;
   --panel: #1e2330;
   --panel-hover: #272e40;
+  --raised: #2b3350;        /* the lit corner of panels and cards */
+  --sunken: #161a24;        /* inputs, picture frames */
   --text: #e8ebf3;
   --muted: #8b93a7;
-  --accent: #ffb547;
+  --accent: #ffb547;        /* fills: buttons, tabs, outlines */
+  --accent-text: #ffb547;   /* the accent as text or icon on the page */
   --ok: #5ed39a;
+  --danger: #ff7b7b;
+  --danger-text: #ff9b9b;
+  --danger-soft: #ffd0d0;
+  --line: #2d3448;          /* borders */
+  --line-strong: #3d4660;
+  --off: #3a4156;           /* unlit pips and stars */
+  --press: #11141c;         /* the edge under a button that presses down */
+  --btn-top: #262c3d;
+  --btn-top-hover: #303852;
+  --tint: rgba(255, 255, 255, 0.05); /* a faint surface on top of a panel */
+  --glass: rgba(20, 23, 31, 0.84);
+  --done-top: #213230; --done-bottom: #1c2629; --done-line: #2f6b52;
+  --star: #ffc13d;
+  --badge: #ffd24a;
+  --optimal: #8fd8ff;
+  --silver-star: #c9d3e6;
+  --board-bg: #1a1e2b;      /* behind the small boards of the tutorial */
   --radius: 12px;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef1f7;
+  --panel: #ffffff;
+  --panel-hover: #f4f6fb;
+  --raised: #fff3df;
+  --sunken: #e6eaf2;
+  --text: #1b2130;
+  --muted: #5d6578;
+  --accent: #ffb547;
+  --accent-text: #a85a00;
+  --ok: #17895a;
+  --danger: #d93c3c;
+  --danger-text: #c42f2f;
+  --danger-soft: #b32626;
+  --line: #d5dbe7;
+  --line-strong: #b9c2d4;
+  --off: #cdd3df;
+  --press: #c9d0de;
+  --btn-top: #ffffff;
+  --btn-top-hover: #ffffff;
+  --tint: rgba(30, 45, 80, 0.05);
+  --glass: rgba(238, 241, 247, 0.86);
+  --done-top: #effaf4; --done-bottom: #e2f4ea; --done-line: #8fd3b0;
+  --star: #f5a700;
+  --badge: #f0b400;
+  --optimal: #1f8fd6;
+  --silver-star: #9aa6bd;
+  --board-bg: #1a1e2b;
 }
 
 * { box-sizing: border-box; }
@@ -33,17 +88,17 @@ html, body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-a { color: var(--accent); text-decoration: none; }
+a { color: var(--accent-text); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
-.i { width: 1.1em; height: 1.1em; vertical-align: -0.2em; flex: none; }
+.i { width: 1.1em; height: 1.1em; vertical-align: -0.2em; flex: none; fill: none; }
 
 button {
   font: inherit;
   display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
   color: var(--text);
   background: var(--panel);
-  border: 1px solid #2d3448;
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 0.5rem 0.9rem;
   cursor: pointer;
@@ -95,29 +150,29 @@ html {
   background-attachment: fixed;
 }
 button {
-  background: linear-gradient(180deg, #262c3d, var(--panel));
-  box-shadow: 0 3px 0 #11141c, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, var(--btn-top), var(--panel));
+  box-shadow: 0 3px 0 var(--press), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition: transform 0.08s, box-shadow 0.08s, background 0.15s, border-color 0.15s;
 }
-button:hover:not(:disabled) { background: linear-gradient(180deg, #303852, var(--panel-hover)); }
-button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #11141c, inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+button:hover:not(:disabled) { background: linear-gradient(180deg, var(--btn-top-hover), var(--panel-hover)); }
+button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--press), inset 0 1px 0 rgba(255, 255, 255, 0.04); }
 button:disabled { box-shadow: none; }
 button.primary { background: linear-gradient(180deg, #ffc768, var(--accent)); box-shadow: 0 3px 0 #b5741c, 0 6px 18px rgba(255, 181, 71, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.4); }
 button.primary:hover:not(:disabled) { background: linear-gradient(180deg, #ffd385, #ffbe57); }
 button.primary:active:not(:disabled) { box-shadow: 0 1px 0 #b5741c, inset 0 1px 0 rgba(255, 255, 255, 0.3); }
-.dialog { border: 1px solid #2d3448; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.dialog { border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 
 /* the way back at the top left of a page: a pill with the arrow in a coin, pressed down like a button */
 .back {
   display: inline-flex; align-items: center; gap: 0.5rem; max-width: 100%; min-height: 2.5rem;
-  padding: 0.25rem 0.95rem 0.25rem 0.25rem; border-radius: 999px; border: 1px solid #2d3448;
-  background: linear-gradient(180deg, #262c3d, var(--panel)); color: var(--text); font-size: 0.92rem; font-weight: 600;
-  box-shadow: 0 3px 0 #11141c, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  padding: 0.25rem 0.95rem 0.25rem 0.25rem; border-radius: 999px; border: 1px solid var(--line);
+  background: linear-gradient(180deg, var(--btn-top), var(--panel)); color: var(--text); font-size: 0.92rem; font-weight: 600;
+  box-shadow: 0 3px 0 var(--press), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   transition: transform 0.08s, box-shadow 0.08s, background 0.15s, border-color 0.15s;
 }
-.back:hover { text-decoration: none; border-color: rgba(255, 181, 71, 0.45); background: linear-gradient(180deg, #303852, var(--panel-hover)); }
-.back:active { transform: translateY(2px); box-shadow: 0 1px 0 #11141c, inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+.back:hover { text-decoration: none; border-color: rgba(255, 181, 71, 0.45); background: linear-gradient(180deg, var(--btn-top-hover), var(--panel-hover)); }
+.back:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--press), inset 0 1px 0 rgba(255, 255, 255, 0.04); }
 .back-icon {
   display: inline-grid; place-items: center; flex: none; width: 2rem; height: 2rem; border-radius: 50%;
   background: linear-gradient(180deg, #ffc768, var(--accent)); color: #1a1300; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);

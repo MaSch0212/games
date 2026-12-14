@@ -14,8 +14,8 @@ body.leaderboard .panel { background: var(--panel); border-radius: var(--radius)
 .lb-how { font-size: 0.8rem; }
 .lb-board { font-variant-numeric: tabular-nums; }
 
-.star-icon { color: #ffc13d; fill: #ffc13d; }
-.badge-icon { color: #ffd24a; fill: rgba(255, 193, 61, 0.22); }
+.star-icon { color: var(--star); fill: var(--star); }
+.badge-icon { color: var(--badge); fill: rgba(255, 193, 61, 0.22); }
 .solved-icon { color: var(--ok); }
 .lb-stats { display: inline-flex; gap: 0.7rem; font-size: 0.8rem; color: var(--muted); }
 .lb-stats > span { display: inline-flex; align-items: center; gap: 0.2rem; }
@@ -29,7 +29,7 @@ body.leaderboard .panel { background: var(--panel); border-radius: var(--radius)
   box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.3);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
-.lb-avatar.big { width: 3.6rem; height: 3.6rem; font-size: 1.5rem; border: 3px solid var(--medal, #3a4156); box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.4); }
+.lb-avatar.big { width: 3.6rem; height: 3.6rem; font-size: 1.5rem; border: 3px solid var(--medal, var(--off)); box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.4); }
 
 /* your place */
 .lb-mine {
@@ -37,10 +37,10 @@ body.leaderboard .panel { background: var(--panel); border-radius: var(--radius)
   background: linear-gradient(120deg, rgba(255, 181, 71, 0.18), rgba(126, 90, 255, 0.14));
   border: 1px solid rgba(255, 181, 71, 0.45); animation: lb-drop 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
 }
-.lb-mine .big-rank { font-size: 1.9rem; font-weight: 900; color: var(--accent); line-height: 1; }
+.lb-mine .big-rank { font-size: 1.9rem; font-weight: 900; color: var(--accent-text); line-height: 1; }
 .lb-mine.gold .big-rank { color: var(--gold); } .lb-mine.silver .big-rank { color: var(--silver); } .lb-mine.bronze .big-rank { color: var(--bronze); }
 .lb-mine .text { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 0.1rem; }
-.lb-mine .score { font-size: 1.3rem; font-weight: 800; color: var(--accent); white-space: nowrap; }
+.lb-mine .score { font-size: 1.3rem; font-weight: 800; color: var(--accent-text); white-space: nowrap; }
 .lb-mine small, .lb-podium small { font-size: 0.65em; font-weight: 600; opacity: 0.75; }
 
 /* the podium */
@@ -60,8 +60,8 @@ body.leaderboard .panel { background: var(--panel); border-radius: var(--radius)
   filter: drop-shadow(0 0 8px rgba(255, 207, 64, 0.8)); animation: lb-bob 2.4s ease-in-out infinite; }
 .step .block {
   position: relative; width: 100%; display: flex; justify-content: center; padding-top: 0.5rem; border-radius: 10px 10px 0 0; overflow: hidden;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--medal, #3a4156) 88%, #fff) 0%, var(--medal, #3a4156) 12%, color-mix(in srgb, var(--medal, #3a4156) 45%, #1e2330) 100%);
-  border: 1px solid color-mix(in srgb, var(--medal, #3a4156) 70%, transparent); border-bottom: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--medal, var(--off)) 88%, #fff) 0%, var(--medal, var(--off)) 12%, color-mix(in srgb, var(--medal, var(--off)) 45%, var(--panel)) 100%);
+  border: 1px solid color-mix(in srgb, var(--medal, var(--off)) 70%, transparent); border-bottom: 0;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); transform-origin: bottom; animation: lb-rise 0.7s cubic-bezier(0.2, 1.1, 0.4, 1) backwards;
   animation-delay: calc(var(--i, 0) * 0.15s);
 }
@@ -78,17 +78,17 @@ body.leaderboard .panel { background: var(--panel); border-radius: var(--radius)
 /* everyone else */
 .lb-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .lb-row {
-  display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.8rem; border-radius: 10px; background: var(--panel); border: 1px solid #2d3448;
+  display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.8rem; border-radius: 10px; background: var(--panel); border: 1px solid var(--line);
   animation: lb-slide 0.45s ease-out backwards; animation-delay: calc(0.6s + var(--i) * 0.05s); transition: transform 0.15s, border-color 0.15s;
 }
-.lb-row:hover { transform: translateX(3px); border-color: #3c4560; }
+.lb-row:hover { transform: translateX(3px); border-color: var(--line-strong); }
 .lb-row.me { border-color: var(--accent); background: linear-gradient(90deg, rgba(255, 181, 71, 0.12), var(--panel) 60%); }
 .lb-row .rank { width: 1.8rem; text-align: center; font-weight: 800; color: var(--muted); }
 .lb-row .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; }
 .lb-row .line { display: flex; align-items: baseline; gap: 0.5rem; }
 .lb-row .name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lb-row .score { font-weight: 800; color: var(--accent); }
-.lb-row .bar { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.lb-row .score { font-weight: 800; color: var(--accent-text); }
+.lb-row .bar { height: 4px; border-radius: 2px; background: var(--tint); overflow: hidden; }
 .lb-row .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #7e5aff, var(--accent));
   transform-origin: left; animation: lb-grow 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) backwards; animation-delay: calc(0.7s + var(--i) * 0.05s); }
 .lb-gap { text-align: center; color: var(--muted); line-height: 1; }

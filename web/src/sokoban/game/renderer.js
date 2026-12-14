@@ -1,5 +1,6 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
 import { stats } from './stats';
+import { onThemeChange } from '../../shared/theme';
 import { K, pressedPlates, doorOpen, keysHeld, pullsHeld, DIRS, DIR_LIST } from '../core/engine.js';
 import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawGate, drawGateFlippers, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
 
@@ -138,7 +139,12 @@ function paintBackground() {
   const t = tile;
   // the room's shadow on the page
   g.save();
-  g.shadowColor = 'rgba(0, 0, 0, 0.55)'; g.shadowBlur = t * 0.6; g.shadowOffsetY = t * 0.22;
+  // on a light page a softer, tighter one: the canvas edge would cut off the wide dark one in plain sight
+  if (document.documentElement.dataset.theme === 'light') {
+    g.shadowColor = 'rgba(30, 40, 70, 0.3)'; g.shadowBlur = t * 0.3; g.shadowOffsetY = t * 0.08;
+  } else {
+    g.shadowColor = 'rgba(0, 0, 0, 0.55)'; g.shadowBlur = t * 0.6; g.shadowOffsetY = t * 0.22;
+  }
   g.fillStyle = '#10131c';
   g.beginPath();
   for (const k of inside) g.rect(cellX(k), cellY(k), t, t);
@@ -909,6 +915,8 @@ function drawConfetti(tNow) {
 }
 
   const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
+  // the room's shadow depends on the theme
+  const stopTheme = onThemeChange(() => { if (L) { paintBackground(); draw(); } });
   observer?.observe(stage);
 
   return {
@@ -1027,6 +1035,7 @@ function drawConfetti(tNow) {
       return { x: r.left + pad + cellX(S.p) + tile / 2, y: r.top + pad + cellY(S.p) + tile / 2, tile };
     },
     destroy() {
+      stopTheme();
       observer?.disconnect();
       if (raf) cancelAnimationFrame(raf);
       clearTimeout(idleTimer);

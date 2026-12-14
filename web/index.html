@@ -10,6 +10,16 @@
   <link rel="icon" href="/icon-192.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <title>Games</title>
+  <script>
+    // the theme before the first paint (the same rule as src/shared/theme.ts, which takes over once the app runs)
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('games.theme'); } catch (e) { /* storage unavailable */ }
+      if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.dataset.theme = t;
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'light' ? '#eef1f7' : '#14171f');
+    })();
+  </script>
 </head>
 <body>
   <div class="top-strip" aria-hidden="true"></div>
