@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.3.0 (2026-12-14)
+
+### ✨ New features
+
+- Leaderboard per game and over all games: players who choose a username are ranked by score, with their stars, badges and solved levels. Signed-in players are asked once for a username (or can decline); it can be changed in the settings. Real names are never shown. ([`9435635`](https://github.com/MaSch0212/games/commit/9435635645d1f65d28d9fc4f3204b5aa56e1d447)) by @claude
+
 ## v0.2.2 (2026-12-11)
 
 ### Patch changes
