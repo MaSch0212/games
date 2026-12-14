@@ -57,8 +57,32 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 .install-hint { display: flex; align-items: center; gap: 0.75rem; max-width: 720px; margin: 0 auto 1rem; padding: 0.6rem 0.75rem; border-radius: 0.6rem; background: var(--panel); font-size: 0.9rem; text-align: left; }
 .install-hint button { flex: none; margin-left: auto; width: 2rem; height: 2rem; border: 0; border-radius: 0.4rem; background: transparent; color: inherit; font-size: 1.25rem; cursor: pointer; }
 
-.update-notice { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; max-width: 720px; margin: 0 auto 1rem; padding: 0.6rem 0.75rem; border-radius: 0.6rem; border: 1px solid var(--accent); background: var(--panel); font-size: 0.9rem; text-align: left; }
-.update-notice button { flex: none; padding: 0.4rem 0.9rem; border: 0; border-radius: 0.4rem; background: var(--accent); color: #1a1300; font-weight: 700; cursor: pointer; }
+.update-notice {
+  position: relative; display: flex; align-items: center; gap: 0.85rem; max-width: 720px; margin: 0 auto 1rem;
+  padding: 0.8rem 0.9rem; border-radius: var(--radius); border: 1px solid rgba(255, 181, 71, 0.7); text-align: left;
+  background: linear-gradient(120deg, rgba(255, 181, 71, 0.2), rgba(255, 123, 156, 0.12) 55%, rgba(197, 139, 255, 0.14)), var(--panel);
+  animation: update-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.25), update-glow 2.4s ease-in-out 0.45s infinite;
+}
+.update-icon {
+  display: inline-grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; font-size: 1.25rem;
+  background: linear-gradient(180deg, #ffc768, var(--accent)); color: #1a1300; box-shadow: 0 0 16px rgba(255, 181, 71, 0.55);
+}
+.update-icon .i { animation: update-twinkle 2.4s ease-in-out infinite; }
+.update-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; font-size: 0.88rem; color: var(--muted); }
+.update-text b { color: var(--text); font-size: 1rem; }
+.update-notice button { flex: none; margin-left: auto; font-weight: 700; color: #1a1300; border-color: transparent; }
+@keyframes update-in { from { opacity: 0; transform: translateY(-10px) scale(0.97); } }
+@keyframes update-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 181, 71, 0), 0 8px 24px rgba(0, 0, 0, 0.35); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 181, 71, 0.18), 0 0 28px rgba(255, 181, 71, 0.3); }
+}
+@keyframes update-twinkle { 50% { transform: rotate(-12deg) scale(1.15); } }
+@media (max-width: 440px) {
+  .update-notice { flex-wrap: wrap; }
+  .update-text { flex: 1 1 calc(100% - 3.5rem); }
+  .update-notice button { flex: 1 1 100%; margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .update-notice, .update-icon .i { animation: none; } }
 
 /* ---- depth and play: a soft glow behind every page, buttons that press down ---- */
 body { background: transparent; }

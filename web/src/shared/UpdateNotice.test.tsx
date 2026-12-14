@@ -5,11 +5,11 @@ import { UpdateNotice } from './UpdateNotice';
 
 test('appears once a new version is ready, and reloading is the player\'s choice', () => {
   render(() => <UpdateNotice />);
-  expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Update now' })).toBeNull();
   const apply = vi.fn();
   offerUpdate(apply);
-  expect(screen.getByText('A new version is ready.')).toBeTruthy();
+  expect(screen.getByText('Update available')).toBeTruthy();
   expect(apply).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'Reload' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Update now' }));
   expect(apply).toHaveBeenCalledTimes(1);
 });
