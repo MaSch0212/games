@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.0.1 (2026-12-14)
+
+### 🐛 Bug fixes
+
+- Sokoban: levels solved before 1.0.0 with the Flawless badge and in the best possible number of moves now get the Optimal badge too. The server adds it to accounts when it starts, and the app adds it once on each device, so players without an account get it too ([`6346283`](https://github.com/MaSch0212/games/commit/6346283a5419f5995411ac65902aa149f779d684), [`00d5efb`](https://github.com/MaSch0212/games/commit/00d5efb8a9a5baf3287780cc1fb4fa84731f984e)) by @claude
+
 ## v1.0.0 (2026-12-14)
 
 ### ✨ New features
