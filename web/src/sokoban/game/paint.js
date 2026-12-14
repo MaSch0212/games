@@ -216,9 +216,8 @@ const flash = (seed, every = 3200) => {
 };
 
 // One-way gate in direction dir (engine direction index), like the swing barriers at a shop's way in: a ribbed mat with
-// a green arrow, chrome rails along both sides (drawn here, with the floor), and a pair of pinball flippers at the way
-// in and at the way out that only swing in the arrow's direction (drawGateFlippers, drawn with the boxes: they stand as
-// high as a box's side). `flash` (0-1) tints the arrow red (someone pushed against it). The parts are laid out along the
+// a green arrow, chrome rails along both sides, and a pair of pinball flippers at the way in and at the way out that
+// only swing in the arrow's direction (drawGateFlippers, drawn after this). `flash` (0-1) tints the arrow red (someone pushed against it). The parts are laid out along the
 // arrow and turned with it; light and shadows stay as on the screen (from above, shadows fall down).
 export function drawGate(px, py, t, dir, flash = 0) {
   if (!flash) { cached(`gate|${dir}|${t}`, px + t / 2, py + t / 2, Math.ceil(t * 0.62), () => paintGate(px, py, t, dir, 0)); return; }

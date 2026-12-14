@@ -275,6 +275,7 @@ function gateSwings(path, box) {
     if (i < n - 1) { const t0 = at(i + 0.3); swings.set(c * 2 + 1, { t0, kind: 'pass', hold: Math.max(0, at(i + 1.15) - t0) }); }
   }
 }
+const GATE_SQUEEZE = 0.2; // how much smaller a box is in a one-way gate, to fit between its open flippers
 const SWING_OPEN = 70, SWING_SHUT = 200, SWING_WOBBLE = 260, RATTLE = 420;
 const swingEnd = (w) => w.t0 + (w.kind === 'rattle' ? RATTLE : w.kind === 'hold' ? SWING_OPEN : w.kind === 'release' ? SWING_SHUT + SWING_WOBBLE : SWING_OPEN + w.hold + SWING_SHUT + SWING_WOBBLE);
 
@@ -624,6 +625,7 @@ function draw() {
         const wi = swings.get(k * 2), wo = swings.get(k * 2 + 1);
         const rattle = wi?.kind === 'rattle' ? wi : wo?.kind === 'rattle' ? wo : null;
         drawGate(px, py, t, L.aux[k], rattle ? Math.max(0, 1 - (tNow - rattle.t0) / RATTLE) : 0);
+        drawGateFlippers(px, py, t, L.aux[k], swingAt(wi, tNow, S.bp.includes(k) ? 1 : 0), swingAt(wo, tNow, 0));
       }
       else if (kind === K.PLATE) drawPlate(px, py, t, L.aux[k], held(S, k));
       else if (kind === K.LATCH) drawLatch(px, py, t, L.aux[k], S.it.includes(k));
@@ -713,21 +715,21 @@ function draw() {
     const x = k % L.w, y = (k / L.w) | 0, id = L.aux[k];
     standing.push([(y + 1) * t, x * t, () => withIntro(x, y, () => drawDoor(x * t, y * t, t, id, false, L.dmode[k], L.plates[id].length, pr.count[id], r))]);
   }
-  // the flippers of the one-way gates stand as high as a box's side: over a box in the gate, under the player
-  for (const k of inside) if (L.kind[k] === K.ARROW) {
-    const x = k % L.w, y = (k / L.w) | 0;
-    const held = S.bp.includes(k) ? 1 : 0, entry = swingAt(swings.get(k * 2), tNow, held), exit = swingAt(swings.get(k * 2 + 1), tNow, 0);
-    standing.push([(y + 1) * t, x * t + 0.25, () => withIntro(x, y, () => drawGateFlippers(x * t, y * t, t, L.aux[k], entry, exit))]);
-  }
   for (let i = 0; i < S.bp.length; i++) {
     const k = S.bp[i], col = S.bc[i];
     let x = cellX(k), y = cellY(k), scale = 1, shown = col, lift = 0;
+    let inGate = L.kind[k] === K.ARROW ? 1 : 0; // how far it is in a one-way gate: it squeezes in between the flippers
     if (mv && !mv.consumed && k === mv.to && col === mv.color) {
-      if (mv.jump < 0) [x, y] = along(mv.path, sp);
+      if (mv.jump < 0) {
+        [x, y] = along(mv.path, sp);
+        const P = mv.path, f = sp * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)), g = (c) => (L.kind[c] === K.ARROW ? 1 : 0);
+        inGate = P.length < 2 ? g(P[0]) : lerp(g(P[i]), g(P[i + 1]), ease(clamp01((f - i - 0.15) / 0.7)));
+      }
       else if (tNow - anim.t0 < anim.dur) { [x, y] = along(mv.path, sp); scale = 1 - 0.7 * sp * sp; } // into the box teleporter
       else scale = ease(clamp01((tNow - anim.t0 - anim.dur) / 160)); // and out of its twin
       if (sp < 0.8) shown = mv.was; // painted when it arrives on the paint tile
     }
+    scale *= 1 - GATE_SQUEEZE * inGate;
     if (pop && pop.k === k) {
       const p = clamp01((tNow - pop.t0) / 300);
       scale = 1 + 0.22 * Math.sin(Math.PI * p);
@@ -765,7 +767,7 @@ function draw() {
   const pl = S.p < 0 ? 0 : late(S.p);
   if (pl > 0) {
     if (pl < 1) { pScale *= 0.4 + 0.6 * easeBack(pl); pose.lift += (1 - ease(pl)) * 1.2; }
-    standing.push([py + t / 2, px - t / 2 + 0.5, () => { // (+ 0.5: over the flippers of a gate it stands in)
+    standing.push([py + t / 2, px - t / 2, () => {
       drawPlayer(px + pose.ox, py + pose.oy, t, pScale, pose);
       if (S.it.length) { drawKeysHeld(px, py, t, keysHeld(L, S)); drawPullsHeld(px, py, t, pullsHeld(L, S)); }
     }]);
