@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.4.0 (2026-12-14)
+
+### ✨ New features
+
+- Sokoban: the 126 levels of the AI lab are now part of the campaign, at its end; your stars and badges on them carry over. The AI lab tab is gone ([`85b2940`](https://github.com/MaSch0212/games/commit/85b2940ebb89fa9be161378efb6a50f4754bd2a9)) by @claude
+
+### 💎 Improvements
+
+- Sokoban: no more alpha notice on the overview ([`85b2940`](https://github.com/MaSch0212/games/commit/85b2940ebb89fa9be161378efb6a50f4754bd2a9)) by @claude
+- The back link at the top of each page is now a proper button ([`85b2940`](https://github.com/MaSch0212/games/commit/85b2940ebb89fa9be161378efb6a50f4754bd2a9)) by @claude
+- The notice about a new version is easier to spot: a glowing banner with an Update now button ([`775a6cb`](https://github.com/MaSch0212/games/commit/775a6cb0d600c75b6fe178133ee6cf6787cfb979)) by @claude
+
+### 🐛 Bug fixes
+
+- The leaderboard and the settings lead back to the page they were opened from (such as Sokoban), not always to the games list ([`85b2940`](https://github.com/MaSch0212/games/commit/85b2940ebb89fa9be161378efb6a50f4754bd2a9)) by @claude
+
 ## v0.3.0 (2026-12-14)
 
 ### ✨ New features
