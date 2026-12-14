@@ -84,6 +84,8 @@ type Level struct {
 	Deleted   bool     `json:"deleted,omitempty"`
 	Author    string   `json:"author,omitempty"`
 	Published string   `json:"publishedAt,omitempty"`
+	// Copied: made from another level; the app never shows its best solution. Never cleared once set.
+	Copied bool `json:"copied,omitempty"`
 }
 
 // Shared is a published level, as everyone sees it.
@@ -163,13 +165,19 @@ func Sync(ctx context.Context, d *sql.DB, user int64, levels []Level) ([]Level, 
 				return nil, ErrTooMany
 			}
 			count++
-			_, err = tx.ExecContext(ctx, `INSERT INTO user_levels (id, user_id, name, rows, checked, updated_at, deleted)
-				VALUES (?, ?, ?, ?, ?, ?, ?)`, l.ID, user, cleanText(l.Name), strings.Join(l.Rows, "\n"), string(checked), l.UpdatedAt, l.Deleted)
-		case s.owner != user || s.published || l.UpdatedAt <= s.updatedAt:
+			_, err = tx.ExecContext(ctx, `INSERT INTO user_levels (id, user_id, name, rows, checked, updated_at, deleted, copied)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, l.ID, user, cleanText(l.Name), strings.Join(l.Rows, "\n"), string(checked), l.UpdatedAt, l.Deleted, l.Copied)
+		case s.owner != user:
 			continue
+		case s.published || l.UpdatedAt <= s.updatedAt:
+			// the copied mark is taken from any device, also with an older edit
+			if l.Copied {
+				_, err = tx.ExecContext(ctx, `UPDATE user_levels SET copied = 1 WHERE id = ?`, l.ID)
+			}
 		default:
-			_, err = tx.ExecContext(ctx, `UPDATE user_levels SET name = ?, rows = ?, checked = ?, updated_at = ?, deleted = ? WHERE id = ?`,
-				cleanText(l.Name), strings.Join(l.Rows, "\n"), string(checked), l.UpdatedAt, l.Deleted, l.ID)
+			_, err = tx.ExecContext(ctx, `UPDATE user_levels SET name = ?, rows = ?, checked = ?, updated_at = ?, deleted = ?,
+				copied = copied OR ? WHERE id = ?`,
+				cleanText(l.Name), strings.Join(l.Rows, "\n"), string(checked), l.UpdatedAt, l.Deleted, l.Copied, l.ID)
 		}
 		if err != nil {
 			return nil, err
@@ -193,7 +201,7 @@ func Mine(ctx context.Context, d *sql.DB, user int64) ([]Level, error) {
 }
 
 func mine(ctx context.Context, tx *sql.Tx, user int64) ([]Level, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT id, name, rows, checked, updated_at, deleted, author, published_at
+	rows, err := tx.QueryContext(ctx, `SELECT id, name, rows, checked, updated_at, deleted, author, published_at, copied
 		FROM user_levels WHERE user_id = ? ORDER BY updated_at`, user)
 	if err != nil {
 		return nil, err
@@ -204,7 +212,7 @@ func mine(ctx context.Context, tx *sql.Tx, user int64) ([]Level, error) {
 		var l Level
 		var layoutRows, checked string
 		var published sql.NullString
-		if err := rows.Scan(&l.ID, &l.Name, &layoutRows, &checked, &l.UpdatedAt, &l.Deleted, &l.Author, &published); err != nil {
+		if err := rows.Scan(&l.ID, &l.Name, &layoutRows, &checked, &l.UpdatedAt, &l.Deleted, &l.Author, &published, &l.Copied); err != nil {
 			return nil, err
 		}
 		l.Rows = strings.Split(layoutRows, "\n")
@@ -275,11 +283,15 @@ func Publish(ctx context.Context, d *sql.DB, user int64, l Level) (Level, error)
 	checked, _ := json.Marshal(l.Check)
 	joined := strings.Join(l.Rows, "\n")
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO user_levels (id, user_id, name, rows, checked, updated_at, deleted, author, published_at)
-		VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+		INSERT INTO user_levels (id, user_id, name, rows, checked, updated_at, deleted, author, published_at, copied)
+		VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET name = excluded.name, rows = excluded.rows, checked = excluded.checked,
-			updated_at = excluded.updated_at, deleted = 0, author = excluded.author, published_at = excluded.published_at`,
-		l.ID, user, l.Name, joined, string(checked), l.UpdatedAt, l.Author, l.Published); err != nil {
+			updated_at = excluded.updated_at, deleted = 0, author = excluded.author, published_at = excluded.published_at,
+			copied = user_levels.copied OR excluded.copied`,
+		l.ID, user, l.Name, joined, string(checked), l.UpdatedAt, l.Author, l.Published, l.Copied); err != nil {
+		return Level{}, err
+	}
+	if err := tx.QueryRowContext(ctx, `SELECT copied FROM user_levels WHERE id = ?`, l.ID).Scan(&l.Copied); err != nil {
 		return Level{}, err
 	}
 	data, _ := json.Marshal(shared(l))

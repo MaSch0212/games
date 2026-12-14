@@ -58,7 +58,8 @@ type game struct {
 var games = []game{{"sokoban", sokoban}}
 
 // Sokoban points per campaign level: 10 per difficulty tier for solving it (half when only solved with a tip), 5 per
-// star and 10 for the Flawless badge. Only the campaign counts: the same levels for everyone, and nobody can add more.
+// star and 10 for each badge: Flawless (3 stars without undo) and Optimal (the best possible number of moves, without a
+// tip). Only the campaign counts: the same levels for everyone, and nobody can add more.
 const (
 	pointsPerTier  = 10
 	pointsPerStar  = 5
@@ -115,7 +116,11 @@ func sokoban(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
 			s.Score -= tier * pointsPerTier / 2
 		}
 		if best.Valid && flawless {
-			s.Badges = 1
+			s.Badges++
+			s.Score += pointsPerBadge
+		}
+		if best.Valid && par > 0 && int(best.Int64) <= par {
+			s.Badges++
 			s.Score += pointsPerBadge
 		}
 		sum := all[user]

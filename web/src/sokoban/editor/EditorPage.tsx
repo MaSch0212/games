@@ -12,6 +12,7 @@ import { createRenderer } from '../game/renderer.js';
 import { t, tr } from '../i18n';
 import { Pips } from '../Stars';
 import { check, knownCheck, stored, type CheckResult } from '../state/checker';
+import { isKnownLayout } from '../state/known';
 import { mine, type PublishResult } from '../state/mine';
 import { generateRaw, type Generated } from '../state/endless';
 import { GeneratingDialog } from '../GeneratingDialog';
@@ -66,6 +67,13 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   if (id && !level) queueMicrotask(() => navigate('/sokoban#workshop', { replace: true }));
   // shared levels never change; a level shared from here turns read-only on the spot
   const readOnly = () => !!(id && mine.find(id)?.publishedAt);
+  // made from a level the player did not build from scratch: its best solution is never shown (it would give away the
+  // original's); copies from before the mark existed are recognised by their layout
+  const copied = () => !!(id && mine.find(id)?.copied);
+  if (id && level && !level.copied) {
+    const lid = id;
+    void isKnownLayout(level.rows).then((known) => { if (known) mine.markCopied(lid); });
+  }
 
   const [name, setName] = createSignal(level?.name ?? '');
   const [rows, setRows] = createSignal(squared(level?.rows ?? emptyRoom()));
@@ -218,7 +226,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   }
   const play = () => { const lid = readOnly() ? id! : save(); navigate(`/sokoban/mine/${lid}`); };
   function editCopy() {
-    const copy = mine.create(t('copyOf', { name: name() }), rows(), mine.find(id!)?.check);
+    const copy = mine.create(t('copyOf', { name: name() }), rows(), mine.find(id!)?.check, copied());
     navigate(`/sokoban/editor/${copy.id}`);
   }
 
@@ -233,6 +241,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
 
   // ---- solution ----
   async function showSolution() {
+    if (copied()) return;
     const res = await check(rows());
     if (!res) return;
     setResult(res);
@@ -429,7 +438,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
               <Icon name="sparkles" /> <span class="lbl">{t('generate')}</span>
             </button>
           </Show>
-          <button type="button" disabled={!solvable()} title={t('solutionTitle')} onClick={() => void showSolution()}>
+          <button type="button" disabled={!solvable() || copied()} title={copied() ? t('solutionCopied') : t('solutionTitle')} onClick={() => void showSolution()}>
             <Icon name="route" /> <span>{t('solution')}</span>
           </button>
           <button type="button" disabled={!canPlay()} title={solvable() ? undefined : t('playExperiment')} onClick={play}>

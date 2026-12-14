@@ -112,7 +112,7 @@ change or remove it at any time. Only players with a username and something solv
 names and email addresses of the sign-in accounts are never shown to anyone else.
 
 Sokoban counts the campaign levels: 10 points per difficulty step for solving a level (half when it was only solved with
-a tip), 5 per star and 10 for the Flawless badge. The overall score adds up the games' scores. A new game adds its own
+a tip), 5 per star and 10 for each badge (Flawless and Optimal). The overall score adds up the games' scores. A new game adds its own
 scoring in `server/internal/leaderboard`.
 
 #### Google
@@ -245,7 +245,10 @@ with the fewest moves step by step, so authors can see whether there is a shorte
   play) and can never be changed or deleted again; its author can still edit a copy. Progress and ratings on shared
   levels work as on campaign levels.
 - A level the player has solved (campaign, endless or shared) opens in the editor as a copy: the pencil at the top
-  of the game.
+  of the game. Such a copy, and every copy of it, is marked as copied for good (`copied`, synced with the account), and
+  the editor never shows its best solution: watching it would give away the original's. Only a level started from an
+  empty room shows it. Copies made before the mark existed get it when they are opened while they still have the
+  layout of a campaign, endless or shared level.
 - "Generate" runs the endless-mode generator (`core/endless-gen.js`, through `generateRaw` in `state/endless.ts`) with a
   difficulty and features, in the room size set in the editor (at least 6 × 6). The level replaces the board as one
   undoable step. A big room gets about as much floor as the largest endless rooms, in its middle: more floor makes levels
@@ -282,7 +285,9 @@ Besides pushing boxes onto targets, levels can use special tiles:
 Stuck detection: after every move the game checks whether the level can still be solved (a short search right away, which settles most positions, otherwise a longer one in a web worker, `workers/stuck-worker.js`) and warns with an "Undo to safe point" button. It only warns when the search has proven there is no solution. A plain web worker needs no HTTPS.
 
 Stars: 3 for finishing within about 20% of the optimal number of moves, 2 within about 60%, otherwise 1.
-A level solved with 3 stars and without using undo (restarting is allowed) also earns a gold "Flawless" badge.
+A level solved with 3 stars and without using undo (restarting is allowed) also earns a gold "Flawless" badge, and one
+solved in the best possible number of moves a blue "Optimal" badge, stacked on top of it. The Optimal badge is not
+stored: it shows wherever the best result without a tip is at most the level's best possible number of moves.
 
 Tips: the light-bulb button (or T) shows the way to the next move that changes something (a push, a teleport, picking up
 a key, opening a lock, or the last walk to an exit): a dashed line for the walk, a solid arrow for that move. It comes
@@ -290,7 +295,7 @@ from the solution with the fewest moves from the current position (`core/hint.js
 and stays until the boxes, keys or holes change. Tips are meant for the hard levels: Easy and Medium levels have none,
 the others allow one per attempt, plus one for every 40 moves of the best solution, at most four. A restart is a fresh
 attempt: the tips come back and the tips taken before no longer count. A win after a tip is kept apart: it shows silver
-stars and a light bulb instead of gold, never earns the Flawless badge, and is replaced by the first win without a tip.
+stars and a light bulb instead of gold, never earns a badge, and is replaced by the first win without a tip.
 Every level shows a difficulty (Easy to Master) computed by the classifier.
 
 ### Campaign

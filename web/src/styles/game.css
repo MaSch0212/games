@@ -152,6 +152,11 @@ button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-
 
 /* ---- flawless badge: solved with 3 stars and no undo ---- */
 .badge { width: 1.15em; height: 1.15em; color: #ffd24a; fill: rgba(255, 193, 61, 0.22); vertical-align: -0.25em; margin-left: 0.2em; filter: drop-shadow(0 0 4px rgba(255, 193, 61, 0.55)); }
+/* ---- optimal badge: solved in the best possible number of moves; stacked on top of the flawless one ---- */
+.badge.optimal { color: #8fd8ff; fill: rgba(110, 200, 255, 0.22); filter: drop-shadow(0 0 4px rgba(110, 200, 255, 0.6)); }
+.badges { display: inline-flex; align-items: center; vertical-align: -0.25em; margin-left: 0.2em; }
+.badges .badge { margin: 0; vertical-align: 0; }
+.badges .badge + .badge { margin-left: -0.5em; transform: translateY(-0.2em); }
 .win-rating { position: relative; display: inline-block; margin: 1.2rem 0 0.5rem; }
 .win-rating .stars.big { margin: 0; }
 /* Sticker-style badge above the top-right corner of the stars, tilted. It is "stamped" onto the dialog:
@@ -161,6 +166,18 @@ button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-
 .win-badge[hidden] { display: none; }
 .win-badge .badge { width: 2.8rem; height: 2.8rem; margin: 0; display: block; filter: drop-shadow(0 2px 6px rgba(255, 193, 61, 0.6)); }
 .win-badge::after { content: ''; position: absolute; inset: -2px; border: 3px solid #ffd24a; border-radius: 50%; opacity: 0; animation: stamp-ring 0.5s ease-out 1.19s backwards; pointer-events: none; }
+/* the optimal sticker: where the flawless one goes when alone, else stamped on top of it a moment later */
+.win-badge.optimal::after { border-color: #8fd8ff; }
+.win-badge.optimal .badge { filter: drop-shadow(0 2px 6px rgba(110, 200, 255, 0.6)); }
+.win-badge.stacked { top: -2.4rem; right: -3.6rem; transform: rotate(-10deg); animation: stamp-2 0.7s cubic-bezier(0.3, 0, 0.5, 1) 1.3s backwards; }
+.win-badge.stacked::after { animation-delay: 1.69s; }
+@keyframes stamp-2 {
+  0% { transform: rotate(-28deg) scale(2.8); opacity: 0; }
+  20% { opacity: 1; }
+  55% { transform: rotate(-10deg) scale(0.86); }
+  75% { transform: rotate(-10deg) scale(1.08); }
+  100% { transform: rotate(-10deg) scale(1); }
+}
 @keyframes stamp {
   0% { transform: rotate(32deg) scale(2.8); opacity: 0; }
   20% { opacity: 1; }
@@ -171,9 +188,10 @@ button.alert:not(:disabled) { border-color: #ff6b6b; animation: nudge 1.2s ease-
 @keyframes stamp-ring { from { transform: scale(0.8); opacity: 0.85; } to { transform: scale(2.1); opacity: 0; } }
 .win-rating:has(.win-badge:not([hidden])) .stars.big { animation: thud 0.25s ease-out 1.19s; }
 @keyframes thud { 30% { transform: translateY(3px) scale(0.99); } }
-@media (prefers-reduced-motion: reduce) { .win-badge, .win-badge::after, .win-rating .stars.big { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .win-badge, .win-badge::after, .win-badge.stacked, .win-badge.stacked::after, .win-rating .stars.big { animation: none; } }
 .level-grid button { position: relative; }
-.level-grid button .badge { position: absolute; top: -6px; right: -6px; width: 1.1rem; height: 1.1rem; margin: 0; background: var(--panel); border-radius: 50%; }
+.level-grid button .badges { position: absolute; top: -6px; right: -6px; margin: 0; }
+.level-grid button .badge { width: 1.1rem; height: 1.1rem; background: var(--panel); border-radius: 50%; }
 
 /* ---- level complete dialog ---- */
 .win-dialog { isolation: isolate; background: radial-gradient(circle at 50% -10%, #323b5a 0%, var(--panel) 62%); border: 1px solid rgba(255, 193, 61, 0.28); box-shadow: 0 0 70px rgba(255, 181, 71, 0.14); }

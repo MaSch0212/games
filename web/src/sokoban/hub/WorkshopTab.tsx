@@ -5,7 +5,7 @@ import { signedIn, signInEnabled } from '../../shared/account';
 import { Icon } from '../../shared/Icon';
 import { levelPicture } from '../editor/pictures';
 import { t, tr } from '../i18n';
-import { Badge, Pips, Stars, TipMark } from '../Stars';
+import { Badges, Pips, Stars, TipMark } from '../Stars';
 import { check, stored } from '../state/checker';
 import { mine, ownPlay, playable } from '../state/mine';
 import { save } from '../state/save';
@@ -17,7 +17,7 @@ function Result(props: { def: LevelDef }) {
   return (
     <Show when={save.best(props.def.id) != null}>
       <span class="stars small"><Stars n={save.starsOf(props.def)} assisted={save.assisted(props.def.id)} /></span>
-      <Show when={save.flawless(props.def.id)}><Badge /></Show>
+      <Badges flawless={save.flawless(props.def.id)} optimal={save.optimal(props.def)} />
       <Show when={save.assisted(props.def.id)}><TipMark /></Show>
     </Show>
   );

@@ -85,3 +85,22 @@ test('the author can play an own level without a known solution, to try things o
   const incomplete = mod.mine.create('No player', ['#####', '# $.#', '#####']);
   expect(mod.ownPlay(incomplete)).toBeNull();
 });
+
+test('a copy keeps its copied mark through edits and syncing, and the mark is never taken away', () => {
+  const { mine } = mod;
+  const copy = mine.create('Copy', rows, ok, true);
+  const fresh = mine.create('Fresh', rows, ok);
+  expect(mine.find(fresh.id)!.copied).toBeUndefined();
+  mine.update(copy.id, 'Edited', ['######', '#@$ .#', '######']);
+  expect(mine.find(copy.id)).toMatchObject({ name: 'Edited', copied: true });
+  // a newer version from the account without the mark (an older app) keeps it
+  mine.absorb([{ ...mine.find(copy.id)!, copied: undefined, name: 'Newer', updatedAt: Date.now() + 1e6 }]);
+  expect(mine.find(copy.id)).toMatchObject({ name: 'Newer', copied: true });
+  // an older version with the mark sets it here too
+  mine.absorb([{ ...mine.find(fresh.id)!, copied: true, name: 'Old', updatedAt: 1 }]);
+  expect(mine.find(fresh.id)).toMatchObject({ name: 'Fresh', copied: true });
+  const other = mine.create('Other', rows, ok);
+  mine.markCopied(other.id);
+  mine.reload();
+  expect(mine.find(other.id)!.copied).toBe(true);
+});

@@ -24,7 +24,7 @@ test('works when storage throws', () => {
 
 test('a win keeps the best result and awards flawless only without undo', () => {
   const s = createSave(localStorage);
-  expect(s.recordWin(def, 9, false)).toEqual({ isBest: true, hadBest: false, stars: 1, flawless: false });
+  expect(s.recordWin(def, 9, false)).toEqual({ isBest: true, hadBest: false, stars: 1, flawless: false, optimal: false });
   expect(s.recordWin(def, 3, true)).toMatchObject({ isBest: true, stars: 3, flawless: false });
   expect(s.recordWin(def, 3, false)).toMatchObject({ isBest: false, flawless: true });
   expect([s.best('a'), s.flawless('a'), s.starsOf(def)]).toEqual([3, true, 3]);
@@ -68,9 +68,23 @@ test('progress from the account is taken in: fewest moves, flawless kept, tutori
   expect(s.snapshot()).toEqual({ best: { a: 4, b: 4 }, flawless: { a: true }, seen: ['basic', 'ice'], assisted: {} });
 });
 
+test('the Optimal badge: a win without a tip in at most the best possible number of moves', () => {
+  const s = createSave(localStorage);
+  const lv = { ...def, par: 3 };
+  expect(s.recordWin(lv, 3, false, true)).toMatchObject({ optimal: false }); // with a tip
+  expect(s.optimal(lv)).toBe(false);
+  expect(s.recordWin(lv, 4, false)).toMatchObject({ stars: 3, flawless: true, optimal: false });
+  expect(s.optimal(lv)).toBe(false);
+  expect(s.recordWin(lv, 3, true)).toMatchObject({ flawless: false, optimal: true }); // undo does not matter
+  expect([s.optimal(lv), s.flawless('a')]).toEqual([true, true]);
+  // shown from the stored best result: a level whose best possible got longer earns it from the old result
+  expect(s.optimal({ ...lv, par: 2 })).toBe(false);
+  expect(createSave(localStorage).optimal({ ...lv, par: 5 })).toBe(true);
+});
+
 test('a win with a tip counts as assisted until the level is solved without one', () => {
   const s = createSave(localStorage);
-  expect(s.recordWin(def, 3, false, true)).toEqual({ isBest: true, hadBest: false, stars: 3, flawless: false });
+  expect(s.recordWin(def, 3, false, true)).toEqual({ isBest: true, hadBest: false, stars: 3, flawless: false, optimal: false });
   expect([s.best('a'), s.assisted('a'), s.isDone(def), s.starsOf(def), s.flawless('a')]).toEqual([3, true, true, 3, false]);
   expect(s.recordWin(def, 9, false)).toMatchObject({ isBest: true, hadBest: false, stars: 1 }); // the first win of its own
   expect([s.best('a'), s.assisted('a'), s.starsOf(def)]).toEqual([9, false, 1]);

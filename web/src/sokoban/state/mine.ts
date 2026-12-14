@@ -25,6 +25,7 @@ function isLevel(x: unknown): x is MyLevel {
 function normal(l: MyLevel): MyLevel {
   const c = l.check as Partial<Extract<Check, { status: 'ok' }>> | undefined;
   const out = { ...l };
+  if (out.copied !== true) delete out.copied;
   if (!c || typeof c !== 'object' || !['ok', 'unsolvable', 'unknown', 'invalid'].includes(c.status!)) delete out.check;
   else if (c.status === 'ok') {
     if (!(Number.isInteger(c.par) && c.par! >= 1 && Number.isInteger(c.tier) && typeof c.label === 'string')) delete out.check;
@@ -88,8 +89,9 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     find: (id: string): MyLevel | null => { version(); return levels.find((l) => l.id === id && !l.deleted) ?? null; },
     /** Ids of every level the player has, deleted ones included (they are not someone else's). */
     owns: (id: string) => { version(); return levels.some((l) => l.id === id); },
-    create(name: string, rows: string[], check?: Check): MyLevel {
-      const l: MyLevel = { id: uuid(), name, rows: [...rows], updatedAt: clock(), ...(check ? { check } : {}) };
+    /** copied: made from another level (see MyLevel.copied). */
+    create(name: string, rows: string[], check?: Check, copied = false): MyLevel {
+      const l: MyLevel = { id: uuid(), name, rows: [...rows], updatedAt: clock(), ...(check ? { check } : {}), ...(copied ? { copied: true } : {}) };
       levels.push(l);
       changed();
       return l;
@@ -109,6 +111,13 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
       const l = levels[at(id)];
       if (!l || l.deleted || l.publishedAt || !same(l.rows, rows) || JSON.stringify(l.check) === JSON.stringify(check)) return;
       put({ ...l, check, updatedAt: clock() });
+      changed();
+    },
+    /** Marks a level as made from another one, for good (see MyLevel.copied). */
+    markCopied(id: string) {
+      const l = levels[at(id)];
+      if (!l || l.copied) return;
+      put({ ...l, copied: true, updatedAt: clock() });
       changed();
     },
     remove(id: string): boolean {
@@ -136,7 +145,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
       let body: unknown;
       try { body = await res.json(); } catch { return 'error'; }
       if (!isLevel(body) || !body.publishedAt) return 'error';
-      put(normal(body));
+      put({ ...normal(body), ...(l.copied ? { copied: true } : {}) });
       write();
       return 'ok';
     },
@@ -151,7 +160,10 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
       for (const x of other) {
         if (!isLevel(x)) continue;
         const o = normal(x);
-        const l = levels[at(o.id)];
+        let l = levels[at(o.id)];
+        // the copied mark is never taken away, whichever side is newer
+        if (l && o.copied && !l.copied) { l = { ...l, copied: true }; put(l); any = true; }
+        if (l?.copied) o.copied = true;
         if (l && !o.publishedAt && (l.publishedAt || l.updatedAt >= o.updatedAt)) continue;
         if (l && JSON.stringify(l) === JSON.stringify(o)) continue;
         put(o);

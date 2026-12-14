@@ -82,7 +82,10 @@ test('a tip shows the way, uses up the attempt\'s tips and marks the win as assi
   fireEvent.click(screen.getByRole('button', { name: 'Replay' })); // a fresh attempt: the tips come back
   await vi.waitFor(() => expect(button().getAttribute('aria-label')).toMatch(/One tip left/));
   for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
-  await screen.findByText('Flawless!', {}, { timeout: 2000 }); // solved on its own: gold stars and the badge
+  // solved on its own in the best possible number of moves: gold stars and both badges
+  await screen.findByText('Optimal!', {}, { timeout: 2000 });
+  expect(screen.getByText(/without a single undo/)).toBeTruthy();
+  for (const name of ['Flawless', 'Optimal']) expect(screen.getAllByRole('img', { name })).toHaveLength(2); // the dialog and the header
   expect([save.assisted('a'), save.flawless('a')]).toEqual([false, true]);
 });
 

@@ -7,7 +7,7 @@ import { pullsHeld, starLimits } from '../core/engine.js';
 import { tipLimit } from '../core/hint.js';
 import { GeneratingDialog } from '../GeneratingDialog';
 import { t, tr } from '../i18n';
-import { Badge, Pips, Stars, TipMark } from '../Stars';
+import { Badges, Pips, Stars, TipMark } from '../Stars';
 import { endless } from '../state/endless';
 import { mine } from '../state/mine';
 import { controlsTutorial, dpadShown, touchScreen } from '../state/prefs';
@@ -161,12 +161,14 @@ export function Game(props: { level: GameLevel }) {
     setTip(null);
     setTipNote(null);
     if (experiment) { setExperimentWon(true); renderer!.win(1); return; }
+    const hadOptimal = save.optimal(def);
     const result = save.recordWin(def, session.moves(), session.usedUndo(), tipUsed());
     const hadBadge = save.flawless(def.id);
     detector.check(session.state(), false, true);
     renderer!.win(result.stars);
     winTimer = setTimeout(() => setWin({
-      moves: session.moves(), par: def.par, stars: result.stars, flawless: result.flawless, hadBadge, assisted: tipUsed(),
+      moves: session.moves(), par: def.par, stars: result.stars, flawless: result.flawless, hadBadge, optimal: result.optimal, hadOptimal,
+      assisted: tipUsed(),
       newBest: result.isBest && result.hadBest, last, nextLabel,
     }), reducedMotion ? 0 : 700);
   }
@@ -235,11 +237,12 @@ export function Game(props: { level: GameLevel }) {
 
   const number = single ? def.name ?? `#${def.n}` : level.mode === 'endless' ? `#${def.n}` : `${level.index + 1} / ${level.list.length}`;
 
-  // The editor: any level but an own one (its back link leads to the editor), once solved, opens as a copy of its own.
+  // The editor: any level but an own one (its back link leads to the editor), once solved, opens as a copy of its own,
+  // marked as copied: the editor never shows its best solution.
   const canEdit = () => level.mode !== 'mine' && (save.isDone(def) || testing());
   function openInEditor() {
     const check = { status: 'ok' as const, par: def.par, score: def.score, tier: def.tier, label: def.label, mech: [...def.mech] };
-    const copy = mine.create(t('copyOf', { name: nameOf(level) }), def.rows, check);
+    const copy = mine.create(t('copyOf', { name: nameOf(level) }), def.rows, check, true);
     navigate(`/sokoban/editor/${copy.id}`);
   }
   const editButton = (
@@ -264,7 +267,7 @@ export function Game(props: { level: GameLevel }) {
           <span class="stars small">
             <Show when={save.best(def.id) != null}>
               <Stars n={stars()} assisted={save.assisted(def.id)} />
-              <Show when={save.flawless(def.id)}><Badge /></Show>
+              <Badges flawless={save.flawless(def.id)} optimal={save.optimal(def)} />
               <Show when={save.assisted(def.id)}><TipMark /></Show>
             </Show>
           </span>

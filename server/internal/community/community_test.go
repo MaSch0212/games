@@ -157,3 +157,30 @@ func TestLinkingMovesTheLevels(t *testing.T) {
 		t.Fatalf("levels not moved: %+v", got)
 	}
 }
+
+func TestTheCopiedMarkStays(t *testing.T) {
+	d := database(t)
+	u := user(t, d, "1")
+	Sync(ctx, d, u, []Level{{ID: levelA, Name: "copy", Rows: room, UpdatedAt: 10, Copied: true}, {ID: levelB, Rows: room, UpdatedAt: 10}})
+	// a newer edit without the mark (an older app) keeps it
+	got := byID(must(Sync(ctx, d, u, []Level{{ID: levelA, Name: "edited", Rows: room, UpdatedAt: 20}})))
+	if got[levelA].Name != "edited" || !got[levelA].Copied {
+		t.Fatalf("newer edit: %+v", got[levelA])
+	}
+	// the mark comes in from a device whose edit is older
+	got = byID(must(Sync(ctx, d, u, []Level{{ID: levelB, Name: "old", Rows: room, UpdatedAt: 5, Copied: true}})))
+	if got[levelB].Name != "" || !got[levelB].Copied {
+		t.Fatalf("older edit with the mark: %+v", got[levelB])
+	}
+	p, err := Publish(ctx, d, u, Level{ID: levelA, Name: "Push", Rows: room, Check: ok, UpdatedAt: 30})
+	if err != nil || !p.Copied {
+		t.Fatalf("publishing lost the mark: %+v %v", p, err)
+	}
+}
+
+func must(levels []Level, err error) []Level {
+	if err != nil {
+		panic(err)
+	}
+	return levels
+}

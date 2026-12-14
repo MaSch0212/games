@@ -42,6 +42,8 @@ export function createSave(storage?: Storage) {
     /** Solved, but only with the help of a tip so far. */
     assisted: (id: string) => data.best[id] == null && data.assisted[id] != null,
     flawless: (id: string) => !!data.flawless[id],
+    /** Solved without a tip in the best possible number of moves (or fewer, should the solver have missed a shorter way). */
+    optimal: (def: { id: string; par: number }) => def.par > 0 && data.best[def.id] != null && data.best[def.id] <= def.par,
     seen: (feature: string) => data.seen.includes(feature),
     markSeen(features: string[]) {
       const fresh = features.filter((f) => !data.seen.includes(f));
@@ -60,7 +62,7 @@ export function createSave(storage?: Storage) {
         const kept = data.best[def.id] == null && (data.assisted[def.id] == null || moves < data.assisted[def.id]);
         if (kept) setData('assisted', def.id, moves);
         persist();
-        return { isBest: kept, hadBest: prev != null, stars, flawless: false };
+        return { isBest: kept, hadBest: prev != null, stars, flawless: false, optimal: false };
       }
       const prev = data.best[def.id];
       const isBest = prev == null || moves < prev;
@@ -68,7 +70,7 @@ export function createSave(storage?: Storage) {
       if (isBest) setData('best', def.id, moves);
       if (flawless) setData('flawless', def.id, true);
       persist();
-      return { isBest, hadBest: prev != null, stars, flawless };
+      return { isBest, hadBest: prev != null, stars, flawless, optimal: def.par > 0 && moves <= def.par };
     },
     isDone,
     starsOf,

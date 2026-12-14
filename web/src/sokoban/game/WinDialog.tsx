@@ -8,7 +8,12 @@ import type { LevelDef } from '../state/types';
 import { RateLevel } from './RateLevel';
 import { reducedMotion } from './renderer.js';
 
-export type Win = { moves: number; par: number; stars: number; flawless: boolean; hadBadge: boolean; assisted: boolean; newBest: boolean; last: boolean; nextLabel: string };
+export type Win = {
+  moves: number; par: number; stars: number; flawless: boolean; hadBadge: boolean;
+  /** optimal: this win took the best possible number of moves; hadOptimal: an earlier one did */
+  optimal: boolean; hadOptimal: boolean;
+  assisted: boolean; newBest: boolean; last: boolean; nextLabel: string;
+};
 
 /** rate false: no rating (the player's own level). */
 export function WinDialog(props: { win: Win; level: LevelDef; rate?: boolean; onAgain: () => void; onNext: () => void }) {
@@ -30,16 +35,22 @@ export function WinDialog(props: { win: Win; level: LevelDef; rate?: boolean; on
   });
   onCleanup(() => cancelAnimationFrame(frame));
   const text = w.assisted ? t('win.textTip')
+    : w.optimal && w.flawless ? t('win.textBoth')
+    : w.optimal ? t(w.hadBadge ? 'win.textOptimal' : 'win.textOptimalBadge')
     : w.flawless ? t('win.textFlawless')
     : w.stars === 3 && !w.hadBadge ? t('win.textBadge')
+    : w.stars === 3 && !w.hadOptimal ? t('win.textOptimalHint', { n: w.par })
     : w.stars < 3 ? t('win.textStars', { n: lim.three }) : '';
   return (
     <div id="win" class="overlay">
       <div id="win-dialog" class="dialog win-dialog" data-stars={w.stars}>
-        <h2 class="win-title" id="win-title">{t(w.flawless ? 'win.flawless' : 'win.' + w.stars)}</h2>
+        <h2 class="win-title" id="win-title">{t(w.optimal ? 'win.optimal' : w.flawless ? 'win.flawless' : 'win.' + w.stars)}</h2>
         <div class="win-rating">
           <div id="win-stars" class="stars big"><Stars n={w.stars} assisted={w.assisted} /></div>
           <Show when={w.flawless}><div class="win-badge"><Icon name="badge-check" class="badge" label={t('flawless')} /></div></Show>
+          <Show when={w.optimal}>
+            <div class="win-badge optimal" classList={{ stacked: w.flawless }}><Icon name="badge-star" class="badge optimal" label={t('optimal')} /></div>
+          </Show>
         </div>
         <Show when={w.assisted}><div class="win-tip"><TipMark /> {t('assisted')}</div></Show>
         <div class="win-stats">

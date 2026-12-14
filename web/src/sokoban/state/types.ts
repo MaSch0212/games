@@ -30,6 +30,11 @@ export type MyLevel = {
   /** Set once published: the level can no longer be changed. */
   publishedAt?: string;
   author?: string;
+  /**
+   * Made from a level the player did not build from scratch (a campaign, endless or shared level, or a copy of one):
+   * the editor never shows its best solution, whatever is changed later. It is never taken away again.
+   */
+  copied?: boolean;
 };
 
 /** A level another player published. */

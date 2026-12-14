@@ -36,7 +36,9 @@ a.lvl:hover { background: var(--panel-hover); text-decoration: none; }
 .lvl:disabled { opacity: 0.35; }
 .lvl .stars { font-size: 0.6rem; gap: 1px; }
 .lvl .i { width: 1em; height: 1em; }
-.lvl .badge { position: absolute; top: -6px; right: -6px; width: 1.1rem; height: 1.1rem; margin: 0; background: var(--panel); border-radius: 50%; }
+.lvl .badges { position: absolute; top: -6px; right: -6px; margin: 0; }
+.lvl .badge { width: 1.1rem; height: 1.1rem; background: var(--panel); border-radius: 50%; }
+.lvl .badges .badge + .badge { margin-left: -0.55rem; transform: translateY(-3px); }
 .lvl .pips { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; }
 .lvl .pip { width: 4px; height: 4px; border-radius: 50%; background: #3a4156; }
 .lvl .pip.on { background: var(--tier, var(--accent)); }

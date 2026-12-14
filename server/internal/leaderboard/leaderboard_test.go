@@ -67,9 +67,11 @@ func TestStarsFollowTheApp(t *testing.T) {
 
 func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 	d := setup(t)
-	// Ann: easy with 3 stars and the badge (10 + 15 + 10), hard with 2 stars (40 + 10): 85
+	// Ann: easy with 3 stars, Flawless and, in the best possible 10 moves, Optimal (10 + 15 + 10 + 10), hard with
+	// 2 stars (40 + 10): 95
 	ann := player(t, d, "ann", "Ann", accounts.Progress{Best: map[string]int{easy: 10, hard: 30}, Flawless: map[string]bool{easy: true}})
-	// Bob: hard only with a tip, 3 stars (20 + 15) and a level that is not in the campaign, which does not count: 35
+	// Bob: hard only with a tip, 3 stars (20 + 15; at par, but a tip earns no badge) and a level that is not in the
+	// campaign, which does not count: 35
 	player(t, d, "bob", "Bob", accounts.Progress{Assisted: map[string]int{hard: 20}, Best: map[string]int{other: 1}})
 	// Cid: easy with 3 stars and the badge, the same 35 as Bob, so the same rank (then by name, in any case)
 	player(t, d, "cid", "cid", accounts.Progress{Best: map[string]int{easy: 11}, Flawless: map[string]bool{easy: true}})
@@ -91,7 +93,7 @@ func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 			t.Fatalf("%s: %+v", b.Game, got)
 		}
 		want := []Entry{
-			{Rank: 1, Username: "Ann", Stats: Stats{Score: 85, Stars: 5, Badges: 1, Solved: 2}, Me: true},
+			{Rank: 1, Username: "Ann", Stats: Stats{Score: 95, Stars: 5, Badges: 2, Solved: 2}, Me: true},
 			{Rank: 2, Username: "Bob", Stats: Stats{Score: 35, Stars: 3, Solved: 1}},
 			{Rank: 2, Username: "cid", Stats: Stats{Score: 35, Stars: 3, Badges: 1, Solved: 1}},
 		}
