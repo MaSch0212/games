@@ -1,3 +1,6 @@
 # Install only versions published at least 7 days ago (in minutes), so a hijacked release has time to be found and
 # pulled before it reaches this project.
 minimumReleaseAge: 10080
+# Exceptions, each for one version only (approved by hand): remove them once the version is 7 days old.
+minimumReleaseAgeExclude:
+  - "@questkeep/changeset@2.0.1" # published 2026-12-13; old enough on 2026-12-20

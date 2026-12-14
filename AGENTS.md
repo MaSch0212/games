@@ -8,8 +8,8 @@ server, `pnpm test:solver` / `pnpm test:levels` for the Sokoban core and levels 
 changesets. Run the full `pnpm check` only when asked or before a release.
 
 A change that players or whoever runs the server will notice also gets a changeset, in the same commit:
-`pnpm changeset add <major|minor|patch> "<what changed, for them>"` (see `.changeset/README.md`). Do not edit the
-version or `CHANGELOG.md` by hand; the Release workflow does that.
+`pnpm changeset add <major|minor|patch> <breaking|security|feat|improve|perf|fix> "<what changed, for them>"` (see
+`.changeset/README.md`). Do not edit the version or `CHANGELOG.md` by hand; the Release workflow does that.
 
 Dependencies must be at least 7 days old. For npm packages pnpm enforces it (`minimumReleaseAge` in
 `pnpm-workspace.yaml`); if an install fails on it, pick an older version instead of excluding the package. Go has no
