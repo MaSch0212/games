@@ -1,7 +1,7 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
 import { stats } from './stats';
 import { K, pressedPlates, doorOpen, keysHeld, pullsHeld, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawGate, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
+import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawGate, drawGateFlippers, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -39,7 +39,7 @@ export function createRenderer(canvas, stage) {
   let fx = null;    // a canvas over the whole window for the confetti, there while it flies
   let reacts = new Map(); // cell -> { t0, kind, dur }: a tile reacting to something (a deflector twanging, a door swinging)
   let hits = [];    // { t0, kind, dur, dx, dy }: what happens to the player on the way (bounces, hops, pickups)
-  let swings = new Map(); // one-way gate cell * 2 (+ 1 for its way out) -> { t0, kind: 'pass' | 'rattle', hold }: its flippers moving
+  let swings = new Map(); // one-way gate cell * 2 (+ 1 for its way out) -> { t0, kind, hold }: its flippers moving (see swingAt)
   let nb = null;    // per cell: which neighbours are of the same kind (ice, fences), for joined drawing
   let belts = null; // per belt cell: { from, back, front, merges }
   let fillCol = new Map(); // filled hole -> the colour of the box in it
@@ -195,8 +195,8 @@ function interactions(prev, ev, dir) {
       reacts.set(c, { t0: at, kind: 'rumble', dur: 260 });
     }
   }
-  gateSwings(P);
-  if (ev.box) gateSwings(ev.box.path);
+  gateSwings(P, false);
+  if (ev.box) gateSwings(ev.box.path, !ev.box.consumed);
   const end = ev.walkEnd, arrive = arriveAt(n - 1, n), [ex, ey] = mid(end), dly = arrive - T0;
   if (ev.key || ev.magnet) {
     reacts.set(end, { t0: arrive, kind: ev.key ? 'key' : 'magnet', dur: 520 });
@@ -261,19 +261,23 @@ function interactions(prev, ev, dir) {
   doorChanges(prev, anim ? anim.dur : 0);
 }
 
-// The flippers of the one-way gates on a path swing open ahead of whatever moves along it and fall shut behind it.
-function gateSwings(path) {
+// The flippers of the one-way gates on a path swing open ahead of whatever moves along it and fall shut behind it. A
+// box fills a gate's cell: the flippers it has come through stay open against its sides while it stands there, and only
+// fall shut once it moves on.
+function gateSwings(path, box) {
   const n = path.length, at = (f) => arriveAt(Math.max(0, Math.min(n - 1, f)), n);
   for (let i = 0; i < n; i++) {
-    if (L.kind[path[i]] !== K.ARROW) continue;
-    if (i > 0) { const t0 = at(i - 0.7); swings.set(path[i] * 2, { t0, kind: 'pass', hold: Math.max(0, at(i + 0.15) - t0) }); }
-    if (i < n - 1) { const t0 = at(i + 0.3); swings.set(path[i] * 2 + 1, { t0, kind: 'pass', hold: Math.max(0, at(i + 1.15) - t0) }); }
+    const c = path[i];
+    if (L.kind[c] !== K.ARROW) continue;
+    if (box && i === n - 1 && i > 0) swings.set(c * 2, { t0: at(i - 0.7), kind: 'hold' });
+    else if (i > 0) { const t0 = at(i - 0.7); swings.set(c * 2, { t0, kind: 'pass', hold: Math.max(0, at(i + 0.15) - t0) }); }
+    else if (box) swings.set(c * 2, { t0: at(0.45), kind: 'release' });
+    if (i < n - 1) { const t0 = at(i + 0.3); swings.set(c * 2 + 1, { t0, kind: 'pass', hold: Math.max(0, at(i + 1.15) - t0) }); }
   }
 }
 const SWING_OPEN = 70, SWING_SHUT = 200, SWING_WOBBLE = 260, RATTLE = 420;
-const swingEnd = (w) => w.t0 + (w.kind === 'rattle' ? RATTLE : SWING_OPEN + w.hold + SWING_SHUT + SWING_WOBBLE);
-// How far a pair of flippers stands open now (see drawGate): snapping open, held while something passes, falling shut
-// with a little rebound off the stop; or rattling against the stop when pushed the wrong way.
+const swingEnd = (w) => w.t0 + (w.kind === 'rattle' ? RATTLE : w.kind === 'hold' ? SWING_OPEN : w.kind === 'release' ? SWING_SHUT + SWING_WOBBLE : SWING_OPEN + w.hold + SWING_SHUT + SWING_WOBBLE);
+
 // Walked into a one-way gate the wrong way: the flippers in the way rattle against their stop and its arrow flashes. The
 // player stands on it and turned back, or walks into its way out, or pushes a box into one of those (sideways there
 // are only rails, which do not move).
@@ -288,14 +292,19 @@ function gateRattle(dir) {
   else if (box && back(next(n))) rattle(next(n), 1); // a box pushed into its way out
 }
 
-function swingAt(w, tNow) {
-  if (!w) return 0;
+// How far a pair of flippers stands open now (see drawGateFlippers), `held` (0 or 1) where they rest: 'pass' snaps
+// open, holds while something passes and falls shut with a little rebound off the stop; 'hold' snaps open and stays
+// (a box has come to stand in the gate); 'release' falls shut from open (that box moves on); 'rattle' shakes them
+// against their stop (pushed the wrong way; a pair held open by a box only shivers).
+function swingAt(w, tNow, held) {
+  if (!w) return held;
   const a = tNow - w.t0;
-  if (a < 0) return 0;
-  if (w.kind === 'rattle') { const q = a / RATTLE; return q >= 1 ? 0 : -Math.abs(Math.sin(q * Math.PI * 3)) * (1 - q); }
-  if (a < SWING_OPEN) return ease(a / SWING_OPEN);
-  if (a < SWING_OPEN + w.hold) return 1;
-  const c = a - SWING_OPEN - w.hold;
+  if (w.kind === 'rattle') { const q = clamp01(a / RATTLE), r = Math.abs(Math.sin(q * Math.PI * 3)) * (1 - q); return held ? 1 - 0.25 * r : -r; }
+  if (a < 0) return w.kind === 'release' ? 1 : 0;
+  if (w.kind === 'hold') return a < SWING_OPEN ? ease(a / SWING_OPEN) : 1;
+  if (w.kind === 'pass' && a < SWING_OPEN) return ease(a / SWING_OPEN);
+  if (w.kind === 'pass' && a < SWING_OPEN + w.hold) return 1;
+  const c = w.kind === 'release' ? a : a - SWING_OPEN - w.hold;
   if (c < SWING_SHUT) { const q = c / SWING_SHUT; return 1 - q * q; }
   const q = (c - SWING_SHUT) / SWING_WOBBLE;
   return q >= 1 ? 0 : -0.5 * Math.sin(q * Math.PI * 2) * (1 - q);
@@ -614,7 +623,7 @@ function draw() {
       else if (kind === K.ARROW) {
         const wi = swings.get(k * 2), wo = swings.get(k * 2 + 1);
         const rattle = wi?.kind === 'rattle' ? wi : wo?.kind === 'rattle' ? wo : null;
-        drawGate(px, py, t, L.aux[k], swingAt(wi, tNow), swingAt(wo, tNow), rattle ? Math.max(0, 1 - (tNow - rattle.t0) / RATTLE) : 0);
+        drawGate(px, py, t, L.aux[k], rattle ? Math.max(0, 1 - (tNow - rattle.t0) / RATTLE) : 0);
       }
       else if (kind === K.PLATE) drawPlate(px, py, t, L.aux[k], held(S, k));
       else if (kind === K.LATCH) drawLatch(px, py, t, L.aux[k], S.it.includes(k));
@@ -704,6 +713,12 @@ function draw() {
     const x = k % L.w, y = (k / L.w) | 0, id = L.aux[k];
     standing.push([(y + 1) * t, x * t, () => withIntro(x, y, () => drawDoor(x * t, y * t, t, id, false, L.dmode[k], L.plates[id].length, pr.count[id], r))]);
   }
+  // the flippers of the one-way gates stand as high as a box's side: over a box in the gate, under the player
+  for (const k of inside) if (L.kind[k] === K.ARROW) {
+    const x = k % L.w, y = (k / L.w) | 0;
+    const held = S.bp.includes(k) ? 1 : 0, entry = swingAt(swings.get(k * 2), tNow, held), exit = swingAt(swings.get(k * 2 + 1), tNow, 0);
+    standing.push([(y + 1) * t, x * t + 0.25, () => withIntro(x, y, () => drawGateFlippers(x * t, y * t, t, L.aux[k], entry, exit))]);
+  }
   for (let i = 0; i < S.bp.length; i++) {
     const k = S.bp[i], col = S.bc[i];
     let x = cellX(k), y = cellY(k), scale = 1, shown = col, lift = 0;
@@ -750,7 +765,7 @@ function draw() {
   const pl = S.p < 0 ? 0 : late(S.p);
   if (pl > 0) {
     if (pl < 1) { pScale *= 0.4 + 0.6 * easeBack(pl); pose.lift += (1 - ease(pl)) * 1.2; }
-    standing.push([py + t / 2, px - t / 2, () => {
+    standing.push([py + t / 2, px - t / 2 + 0.5, () => { // (+ 0.5: over the flippers of a gate it stands in)
       drawPlayer(px + pose.ox, py + pose.oy, t, pScale, pose);
       if (S.it.length) { drawKeysHeld(px, py, t, keysHeld(L, S)); drawPullsHeld(px, py, t, pullsHeld(L, S)); }
     }]);

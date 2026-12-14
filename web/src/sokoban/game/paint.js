@@ -216,20 +216,25 @@ const flash = (seed, every = 3200) => {
 };
 
 // One-way gate in direction dir (engine direction index), like the swing barriers at a shop's way in: a ribbed mat with
-// a green arrow, chrome rails along both sides, and a pair of pinball flippers at the way in and at the way out that
-// only swing in the arrow's direction. `entry` / `exit` (-1-1) say how far each pair is swung: 1 open along the rails,
-// 0 shut (meeting in a shallow chevron that points along the arrow), below 0 pushed the wrong way against their stop.
-// `flash` (0-1) tints the arrow red (someone pushed against it). The parts are laid out along the arrow and turned with
-// it; light and shadows stay as on the screen (from above, shadows fall down).
-export function drawGate(px, py, t, dir, entry = 0, exit = 0, flash = 0) {
-  if (!entry && !exit && !flash) { cached(`gate|${dir}|${t}`, px + t / 2, py + t / 2, Math.ceil(t * 0.62), () => paintGate(px, py, t, dir, 0, 0, 0)); return; }
-  paintGate(px, py, t, dir, entry, exit, flash);
+// a green arrow, chrome rails along both sides (drawn here, with the floor), and a pair of pinball flippers at the way
+// in and at the way out that only swing in the arrow's direction (drawGateFlippers, drawn with the boxes: they stand as
+// high as a box's side). `flash` (0-1) tints the arrow red (someone pushed against it). The parts are laid out along the
+// arrow and turned with it; light and shadows stay as on the screen (from above, shadows fall down).
+export function drawGate(px, py, t, dir, flash = 0) {
+  if (!flash) { cached(`gate|${dir}|${t}`, px + t / 2, py + t / 2, Math.ceil(t * 0.62), () => paintGate(px, py, t, dir, 0)); return; }
+  paintGate(px, py, t, dir, flash);
 }
+const GATE_E = 0.36, GATE_V = 0.42; // where the flippers hang (along the arrow) and the rails run (across it)
 const GATE_REST = 0.22; // the flippers' angle when shut (radians from straight across)
-function paintGate(px, py, t, dir, entry, exit, flash) {
+// (u, v) on a gate's cell -> canvas point: u along the arrow of direction dir, v across it (both -0.5-0.5)
+const gateAt = (px, py, t, dir) => {
+  const [dx, dy] = [[0, -1], [0, 1], [-1, 0], [1, 0]][dir], cx = px + t / 2, cy = py + t / 2;
+  return (u, v) => [cx + (u * dx - v * dy) * t, cy + (u * dy + v * dx) * t];
+};
+function paintGate(px, py, t, dir, flash) {
   const [dx, dy] = [[0, -1], [0, 1], [-1, 0], [1, 0]][dir];
   const cx = px + t / 2, cy = py + t / 2;
-  const at = (u, v) => [cx + (u * dx - v * dy) * t, cy + (u * dy + v * dx) * t]; // u along the arrow, v across it (-0.5-0.5)
+  const at = gateAt(px, py, t, dir);
   const lw = (f) => Math.max(1, t * f);
   ctx.save();
   // the mat, ribbed across the way through
@@ -253,7 +258,7 @@ function paintGate(px, py, t, dir, entry, exit, flash) {
   ctx.fill();
   ctx.restore();
   // the side rails: chrome tubes with their shadows
-  const E = 0.36, V = 0.42; // where the flippers hang (u) and the rails run (v)
+  const V = GATE_V;
   ctx.lineCap = 'round';
   for (const s of [-1, 1]) {
     const [x0, y0] = at(-0.46, s * V), [x1, y1] = at(0.46, s * V), w = lw(0.06), hl = lw(0.009);
@@ -264,16 +269,27 @@ function paintGate(px, py, t, dir, entry, exit, flash) {
     ctx.strokeStyle = '#e6ecff'; ctx.lineWidth = lw(0.023);
     ctx.beginPath(); ctx.moveTo(x0, y0 - hl); ctx.lineTo(x1, y1 - hl); ctx.stroke();
   }
-  // a pair of flippers on their pivots at u: shut they meet in a shallow chevron, `open` swings them on along the
-  // arrow (up to about 80 degrees), a push the wrong way flattens them against their stop
+  ctx.restore();
+}
+// The flippers of a one-way gate (see drawGate). `entry` / `exit` (-1-1) say how far each pair is swung: 1 open along
+// the rails, 0 shut (meeting in a shallow chevron that points along the arrow), below 0 pushed the wrong way against
+// their stop.
+export function drawGateFlippers(px, py, t, dir, entry = 0, exit = 0) {
+  const still = (v) => v === 0 || v === 1;
+  if (still(entry) && still(exit)) cached(`flip|${dir}|${t}|${entry}${exit}`, px + t / 2, py + t / 2, Math.ceil(t * 0.62), () => paintFlippers(px, py, t, dir, entry, exit));
+  else paintFlippers(px, py, t, dir, entry, exit);
+}
+function paintFlippers(px, py, t, dir, entry, exit) {
+  const at = gateAt(px, py, t, dir), V = GATE_V;
+  // a pair on their pivots at u: `open` swings them on along the arrow (up to about 80 degrees), a push the wrong way
+  // flattens them against their stop
   const pair = (u, open) => {
     const ang = GATE_REST + (open >= 0 ? open * 1.2 : Math.max(-1, open) * 0.4);
     const len = (V - 0.02) / Math.cos(GATE_REST);
     for (const s of [-1, 1]) flipper(at(u, s * V), at(u + Math.sin(ang) * len, s * V - s * Math.cos(ang) * len), t);
   };
-  pair(-E, entry);
-  pair(E, exit);
-  ctx.restore();
+  pair(-GATE_E, entry);
+  pair(GATE_E, exit);
 }
 // A pinball flipper from its pivot a to its tip b (canvas points): a tapered white bat, round at both ends, in a green
 // rubber ring, on a chrome pivot bolt.
@@ -1314,7 +1330,7 @@ export const FEATURES = {
     title: 'f.arrow.title',
     text: 'f.arrow.text',
     cols: 5, rows: 1,
-    draw: (t) => { floorGrid(5, 1, t); drawGate(t, 0, t, 3); drawGate(t * 2, 0, t, 3, 0, 0.7); drawGate(t * 3, 0, t, 3); drawPlayer(t * 2.5, t / 2, t); },
+    draw: (t) => { floorGrid(5, 1, t); for (const x of [1, 2, 3]) drawGate(t * x, 0, t, 3); for (const x of [1, 2, 3]) drawGateFlippers(t * x, 0, t, 3, 0, x === 2 ? 0.7 : 0); drawPlayer(t * 2.5, t / 2, t); },
   },
   tele: {
     title: 'f.tele.title',
