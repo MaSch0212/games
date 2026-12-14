@@ -32,6 +32,16 @@ test('"Not 3 stars" hides finished and locked levels and is remembered', async (
   cleanup();
   await open();
   expect(hrefs()).toEqual(['/sokoban/level/2']);
+  expect(screen.getByRole('button', { name: 'Not 3 stars' }).getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(screen.getByRole('button', { name: 'All' })); // one filter at a time
+  expect(screen.getByRole('button', { name: 'Not 3 stars' }).getAttribute('aria-pressed')).toBe('false');
+  expect(hrefs()).toEqual(['/sokoban/level/1', '/sokoban/level/2', null]);
+});
+
+test('the earlier "Badge missing" toggle becomes "Not Optimal"', async () => {
+  localStorage.setItem('sokoban.filters', JSON.stringify({ stars: false, badge: true }));
+  await open();
+  expect(screen.getByRole('button', { name: 'Not Optimal' }).getAttribute('aria-pressed')).toBe('true');
 });
 
 test('leaving the generating dialog cancels the job and reports nothing', async () => {

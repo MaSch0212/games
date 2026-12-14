@@ -1,29 +1,63 @@
+import { For } from 'solid-js';
 import { createStore } from 'solid-js/store';
+import { Icon } from '../../shared/Icon';
 import { t } from '../i18n';
 import { save } from '../state/save';
 import type { LevelDef } from '../state/types';
 
 const KEY = 'sokoban.filters';
 
-/** The level filters, shared by all tabs and remembered. */
+/** Which levels the overview shows: all, or only those still missing 3 stars, Flawless or Optimal. */
+export type Show = 'all' | 'stars' | 'flawless' | 'optimal';
+const MODES: { id: Show; icon: string; label: string }[] = [
+  { id: 'all', icon: 'layout-grid', label: 'fAll' },
+  { id: 'stars', icon: 'star', label: 'fNotThree' },
+  { id: 'flawless', icon: 'badge-check', label: 'fNotFlawless' },
+  { id: 'optimal', icon: 'badge-star', label: 'fNotOptimal' },
+];
+
+const stored = (): Show => {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY)!);
+    if (MODES.some((m) => m.id === s?.show)) return s.show;
+    // the earlier toggles: "Badge missing" is now "Not Optimal" (Optimal never comes without Flawless)
+    return s?.stars ? 'stars' : s?.badge ? 'optimal' : 'all';
+  } catch { return 'all'; }
+};
+
+/** The level filter, shared by all tabs and remembered. */
 export function createFilters() {
-  const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)!) || {}; } catch { return {}; } };
-  const [state, set] = createStore({ stars: false, badge: false, ...stored() });
+  const [state, set] = createStore({ show: stored() });
   return {
     state,
-    toggle(key: 'stars' | 'badge') {
-      set(key, !state[key]);
-      try { localStorage.setItem(KEY, JSON.stringify({ stars: state.stars, badge: state.badge })); } catch { /* storage unavailable */ }
+    pick(show: Show) {
+      set('show', show);
+      try { localStorage.setItem(KEY, JSON.stringify({ show })); } catch { /* storage unavailable */ }
     },
-    active: () => state.stars || state.badge,
-    passes: (lv: LevelDef) => (!state.stars || save.starsOf(lv) < 3 || save.assisted(lv.id)) && (!state.badge || !save.flawless(lv.id) || !save.optimal(lv.id)),
+    active: () => state.show !== 'all',
+    passes: (lv: LevelDef) => {
+      switch (state.show) {
+        case 'stars': return save.starsOf(lv) < 3 || save.assisted(lv.id);
+        case 'flawless': return !save.flawless(lv.id);
+        case 'optimal': return !save.optimal(lv.id);
+        default: return true;
+      }
+    },
   };
 }
 export type LevelFilters = ReturnType<typeof createFilters>;
 
+/** One choice at a time; the chosen one also shows its name. */
 export const Filters = (props: { filters: LevelFilters }) => (
   <div class="filters" role="group" aria-label={t('filters')}>
-    <button type="button" aria-pressed={props.filters.state.stars ? 'true' : 'false'} onClick={() => props.filters.toggle('stars')}>{t('fNotThree')}</button>
-    <button type="button" aria-pressed={props.filters.state.badge ? 'true' : 'false'} onClick={() => props.filters.toggle('badge')}>{t('fNoBadge')}</button>
+    <Icon name="funnel" class="i filters-icon" />
+    <For each={MODES}>
+      {(m) => (
+        <button type="button" class={`filter-${m.id}`} aria-pressed={props.filters.state.show === m.id ? 'true' : 'false'}
+          aria-label={t(m.label)} title={t(m.label)} onClick={() => props.filters.pick(m.id)}>
+          <Icon name={m.icon} /> <span class="filter-label">{t(m.label)}</span>
+        </button>
+      )}
+    </For>
   </div>
 );
