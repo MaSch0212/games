@@ -5,8 +5,11 @@
 //      the only copy of them); new ones from tools/out/gen-*.json fill each difficulty up to its number, mixed (not
 //      sorted by difficulty), spread evenly between the shipped ones (a level is playable once the one before it is
 //      done, so this locks nothing a player reached). --fresh picks them all anew, which takes levels away from players.
-//   3. the extra hand-built levels from tools/levels/extra.json (the former AI lab), in file order, at the very end
-// Every level is verified and rated here, so the shipped file never contains an unsolvable level.
+//   The extra hand-built levels from tools/levels/extra.json (the former AI lab, sorted by difficulty) are mixed into
+//   the finale: both lists keep their order and are spread evenly over the finale's stretch (they use the older tiles,
+//   the finale levels mostly the newer ones).
+// Every level is verified and rated here, so the shipped file never contains an unsolvable level, and new generated
+// levels that are too much like another level (also rotated or mirrored, see tools/similar.mjs) are left out.
 // Ids are permanent: hand-built levels bring theirs (tools/assign-ids.mjs), generated ones keep the id the previous
 // levels.json had for the same layout.
 // --replace id,id,...: those shipped generated levels are swapped, in place, for new ones of the same difficulty from
@@ -16,10 +19,11 @@ import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { rate } from '../web/src/sokoban/core/endless-gen.js';
 import { makeRng } from '../web/src/sokoban/core/generator.js';
+import { similarLevels, TOO_SIMILAR } from './similar.mjs';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? Number(process.argv[i + 1]) : def; };
 const QUOTA = { Hard: arg('hard', 30), Expert: arg('expert', 40), Master: arg('master', 30) };
-const EXTRA = 'Extra';
+const EXTRA = 'Extra', FINALE = 'Finale';
 const CHAPTER = { basics: 'Basics', colours: 'Colours', ice: 'Ice', arrows: 'Arrows', teleporters: 'Teleporters', holes: 'Holes', doors: 'Doors', fences: 'Fences', sticky: 'Sticky', lasers: 'Lasers', 'door-tricks': 'Door tricks', paint: 'Paint', keys: 'Keys', exits: 'Exits', conveyors: 'Conveyors', deflectors: 'Deflectors', 'box-teleporters': 'Box teleporters', crumbling: 'Crumbling floor', latching: 'Latching switches', magnets: 'Magnets', finale: 'Finale' };
 const MAX_STATES = 1500000;
 
@@ -58,7 +62,7 @@ for (const f of readdirSync(dir).filter((f) => /^\d\d-.*\.json$/.test(f)).sort()
 }
 const handBuilt = levels.length;
 
-// the extra levels go last (step 3), but their layouts are taken before the generated ones
+// the extra levels (the former AI lab), mixed into the finale
 const extraFile = new URL('extra.json', dir);
 const extras = (existsSync(extraFile) ? JSON.parse(readFileSync(extraFile, 'utf8')) : []).map((e, i) => {
   const where = `extra.json level ${i + 1}${e.name ? ` "${e.name}"` : ''}`;
@@ -66,8 +70,22 @@ const extras = (existsSync(extraFile) ? JSON.parse(readFileSync(extraFile, 'utf8
   const rows = pad(e.rows);
   if (seen.has(rows.join('\n'))) throw new Error(`${where}: duplicate of an earlier level`);
   seen.add(rows.join('\n'));
-  return { e, where, rows };
+  const r = rate(rows, MAX_STATES);
+  if (!r) throw new Error(`${where}: invalid or not solvable`);
+  if (e.want && e.want !== r.label) { warnings++; console.warn(`${where}: wanted ${e.want}, rated ${r.label} (${r.score})`); }
+  return entry(e.id, r, EXTRA);
 });
+// mixed into the finale: finale level i of K sits at (i + 1/2) / K of the way, extra level j of m at (j + 1/2) / m;
+// at the same point the finale level goes first
+{
+  const first = levels.findIndex((l) => l.chapter === FINALE);
+  const at = first < 0 ? levels.length : first;
+  const rest = levels.splice(at), finale = rest.filter((l) => l.chapter === FINALE);
+  const K = finale.length, m = extras.length;
+  const mixed = [...finale.map((l, i) => ({ l, k: (2 * i + 1) * m, o: 0 })), ...extras.map((l, j) => ({ l, k: (2 * j + 1) * K, o: 1 }))]
+    .sort((a, b) => a.k - b.k || a.o - b.o);
+  levels.push(...mixed.map((x) => x.l), ...rest.filter((l) => l.chapter !== FINALE));
+}
 
 // 2. generated: first the shipped ones, rated again
 const kept = [];
@@ -93,6 +111,20 @@ if (existsSync(out)) {
       if (r) pool.push(r);
     }
   }
+}
+// leave out pool levels too much like a level already in the list or like an earlier pool level (also rotated or
+// mirrored): a player should not meet the same puzzle twice
+if (pool.length) {
+  const have = [...levels, ...kept.filter((k) => k.r)].map((l) => ({ rows: l.rows ?? l.r.rows }));
+  const all = [...have, ...pool.map((r, i) => ({ rows: r.rows, pool: i + 1 }))];
+  const drop = new Set();
+  for (const p of similarLevels(all, { min: TOO_SIMILAR, only: (a, b) => a.pool || b.pool })) {
+    const later = p.a.pool && p.b.pool ? (p.a.pool > p.b.pool ? p.a : p.b) : p.a.pool ? p.a : p.b;
+    const other = later === p.a ? p.b : p.a;
+    if (!drop.has(other.pool)) drop.add(later.pool);
+  }
+  if (drop.size) console.log(`${drop.size} generated level(s) left out: too similar to another level`);
+  for (const i of [...drop].sort((a, b) => b - a)) pool.splice(i - 1, 1);
 }
 // count pool levels of one difficulty, round-robin over the feature combinations, the highest rated of each first;
 // they leave the pool
@@ -139,13 +171,6 @@ picked.forEach((r, j) => {
 });
 for (; next < kept.length; next++) levels.push(entry(kept[next].id, kept[next].r, kept[next].r.label));
 
-// 3. the extra levels, last
-for (const { e, where, rows } of extras) {
-  const r = rate(rows, MAX_STATES);
-  if (!r) throw new Error(`${where}: invalid or not solvable`);
-  if (e.want && e.want !== r.label) { warnings++; console.warn(`${where}: wanted ${e.want}, rated ${r.label} (${r.score})`); }
-  levels.push(entry(e.id, r, EXTRA));
-}
 const extra = extras.length;
 
 writeFileSync(target, JSON.stringify({ version: 4, levels }));

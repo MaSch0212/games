@@ -101,14 +101,16 @@
       "#  #######",
       "##########"
     ] },
-  { "id": "18ce75fe-86bc-48d0-94e4-772b1667e82e", "idea": "One box has to make it home round the loop while two more are shuffled out of its way in the right room: several laps, and nothing may be left standing on the track.", "want": "Expert",
+  { "id": "f664b436-7bbd-4051-8266-5027c7df61a4", "idea": "Only a box pushed up through the gate reaches the top target: send the top-left box down into the cellar to clear the way, line a box up under the gate, and bring the cellar box round to the bottom-right target.", "want": "Expert",
     "rows": [
-      "##########",
-      "#####    #",
-      "#.$ > $. #",
-      "# ####$@ #",
-      "#   <  . #",
-      "#  #######",
-      "##########"
+      "#######",
+      "##  >.#",
+      "##  #^#",
+      "##$$  #",
+      "##.#$$#",
+      "##@ ..#",
+      "#   ###",
+      "#   ###",
+      "#######"
     ] }
 ]

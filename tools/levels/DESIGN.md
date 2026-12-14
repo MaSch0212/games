@@ -2,8 +2,9 @@
 
 The first 322 campaign levels are designed by hand, one JSON file per chapter in this folder. `tools/build-levels.mjs`
 puts them into `server/internal/catalog/data/levels.json` in file order, followed by generated levels. `extra.json`
-(levels of the former AI lab, sorted by difficulty, same format plus a `name`) comes last, after the generated levels:
-new extra levels go at the end of that file, never between levels already shipped.
+(levels of the former AI lab, sorted by difficulty, same format plus a `name`) is mixed into the finale: both keep
+their order and are spread evenly over it, so the AI lab levels with the older tiles come between the finale levels
+with the newer ones. New extra levels go at the end of that file.
 
 ## Files
 
@@ -153,6 +154,11 @@ levels built on that are rated lower than they play.
 - The first levels of a chapter teach the new tile in a few moves: one rule at a time, no way to get stuck by accident.
 - Every level in a chapter looks and plays differently from the others.
 - Original work: not a copy or variation of a published Sokoban level.
+
+- Not a repeat: no level may be the same as another one, rotated, mirrored or with the colours swapped, or differ
+  from it in only a few cells (the same room with the boxes moved a little). `node tools/similar.mjs FILE.json` checks
+  new levels against the whole campaign and fails from 80% similar on; `node tools/similar.mjs` lists the campaign's
+  own close pairs, and `verify.mjs` fails on them.
 
 Every level carries a permanent `id` (a UUID), added by `node tools/assign-ids.mjs`. Keep it when you edit a level;
 ratings and saved progress are stored under it.

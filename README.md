@@ -295,7 +295,7 @@ Every level shows a difficulty (Easy to Master) computed by the classifier.
 
 ### Campaign
 
-The first 322 levels are designed by hand, chapter by chapter: Basics, Colours, Ice, Arrows, Teleporters, Holes, Doors, Fences, Sticky targets, Lasers, Door tricks, Paint, Keys and locks, Exits, Conveyor belts, Deflectors, Box teleporters, Crumbling floor, Latching switches, Magnets (each starts with a few easy levels that teach the new tile and ends on Hard to Expert) and a Finale that combines them, up to Master. They live in `tools/levels/`, one JSON file per chapter; `tools/levels/DESIGN.md` describes the format and what a good level looks like. A new feature is only introduced once its predecessor's chapter (10 to 14 levels) is done. After them come 259 generated levels, Hard to Master in mixed order; newly added ones are spread between those already shipped. The campaign ends with 126 extra levels designed by AI (the former AI lab, `tools/levels/extra.json`), from Easy to Master.
+The first 322 levels are designed by hand, chapter by chapter: Basics, Colours, Ice, Arrows, Teleporters, Holes, Doors, Fences, Sticky targets, Lasers, Door tricks, Paint, Keys and locks, Exits, Conveyor belts, Deflectors, Box teleporters, Crumbling floor, Latching switches, Magnets (each starts with a few easy levels that teach the new tile and ends on Hard to Expert) and a Finale that combines them, up to Master, with the 126 levels of the former AI lab (`tools/levels/extra.json`, Easy to Master, made with the older tiles) mixed in. They live in `tools/levels/`, one JSON file per chapter; `tools/levels/DESIGN.md` describes the format and what a good level looks like. A new feature is only introduced once its predecessor's chapter (10 to 14 levels) is done. After them come 259 generated levels, Hard to Master in mixed order; newly added ones are spread between those already shipped. No two levels are the same puzzle: `tools/similar.mjs` finds levels that repeat another one, also rotated or mirrored, or only differ in a few cells.
 
 ### Level pipeline
 
@@ -311,8 +311,9 @@ The rules live in `web/src/sokoban/core/engine.js`. Solver, classifier and gener
 | `web/src/sokoban/core/endless-gen.js` | Generates a level for a wanted size, difficulty and feature set (endless mode and `tools/generate.mjs`) |
 | `tools/lab.mjs` | Workbench for hand-made levels: checks a level file and proposes target or start positions for a room |
 | `tools/generate.mjs` | Writes generated, rated levels to `tools/out/` |
-| `tools/build-levels.mjs` | Builds `server/internal/catalog/data/levels.json`: the hand-built levels in order, then the generated ones in mixed order, then the extra levels |
-| `tools/verify.mjs` | Re-checks every level in `levels.json` |
+| `tools/build-levels.mjs` | Builds `server/internal/catalog/data/levels.json`: the hand-built levels in order with the extra levels mixed into the finale, then the generated ones in mixed order (new ones that are too similar to another level are left out) |
+| `tools/similar.mjs` | Lists levels that are the same as or very similar to another one (rotated, mirrored, letters swapped, a few cells changed); with a file, checks those levels against the campaign |
+| `tools/verify.mjs` | Re-checks every level in `levels.json`, and that no two are too similar |
 | `tools/test/solver.test.mjs` | Compares the fast solver with a simple reference solver on the shipped levels and on thousands of random ones |
 | `tools/test/generate.test.mjs` | Compares the generator's shortcuts (`proposeGoals`, `generateLevel`) with the straightforward versions |
 | `tools/bench.mjs` | Benchmark: times solving, classifying, stuck checks and generating on a fixed workload and prints a fingerprint of the results, which a speed-up must leave unchanged |
@@ -320,6 +321,7 @@ The rules live in `web/src/sokoban/core/engine.js`. Solver, classifier and gener
 ```powershell
 node tools/lab.mjs check tools/levels/03-ice.json --show --solution   # check hand-built levels
 node tools/generate.mjs --seed 1 --count 50    # writes tools/out/gen-1.json (about a minute; run several seeds; --only fence,laser for just those features)
+node tools/similar.mjs tools/out/wip.json     # new levels against the campaign: same or 80% similar fails
 node tools/build-levels.mjs                    # rebuilds server/internal/catalog/data/levels.json
 node tools/verify.mjs                          # sanity check
 node tools/test/solver.test.mjs                # after touching engine.js or fast.js

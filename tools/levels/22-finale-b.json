@@ -1,15 +1,16 @@
 [
  {
-  "id": "5feb7ccf-0f60-454d-88f5-b9dae21ca7e4",
-  "idea": "Box A has to make a round trip: out through the one-way arrow to hold the plate, then back through the door once a B box has taken over the plate.",
+  "id": "78ca7b27-822c-4ee4-bba8-112d4b35d980",
+  "idea": "A box on the plate holds the door open just long enough to fill the top target; then it is freed again, the right column is filled, and the last box leaves along the arrow row to the far left.",
   "want": "Expert",
   "rows": [
-   "#########",
-   "#   #b  #",
-   "#bAB>   #",
-   "# B # x #",
-   "#@a X   #",
-   "#########"
+   "########",
+   "#####.##",
+   "##   X##",
+   "##  $$.#",
+   "##v#x$ #",
+   "#. <$ +#",
+   "########"
   ]
  },
  {

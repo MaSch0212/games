@@ -177,7 +177,8 @@ What separated them:
   correctly rated, idea-less levels. Hand-designed levels beat them. Use `goals`/`starts` only after the idea
   and walls are fixed.
 - **Every special tile earns its place.** One teleporter pair with a clear job beats three.
-- **Same rooms, different job.** Levels in a chapter must look and play differently.
+- **Same rooms, different job.** Levels in a chapter must look and play differently. Reusing a room with the boxes
+  moved, or rotating or mirroring a level, gives a repeat players notice (`tools/similar.mjs` finds them).
 - **Original:** no copies or variations of published Sokoban levels.
 - **Not on the edge of the label.** A level rated 42 is Expert and one rated 41 is Hard; 28 is nearly Medium. Levels
   that only just make their label were rated lower in review. Aim for the middle of the band, and check the board
@@ -324,4 +325,7 @@ First levels of a chapter teach the tile in a few moves: one rule at a time, no 
 - [ ] Strip scan done: no cut leaves the solution unchanged.
 - [ ] The `idea` was written after reading the real `--solution` and describes what the solution actually does.
 - [ ] Differs from the other levels in its chapter; not a copy of a published level.
+- [ ] `node tools/similar.mjs FILE.json` passes: no campaign level is the same (rotated, mirrored, colours swapped)
+      or 80% similar or more. Below that, look at the pairs it lists from `--min 0.65`: the same room with the boxes
+      moved is a repeat for the player even when the number is lower.
 - [ ] For chapter files: right count and `want` order per DESIGN.md, then the three AGENTS.md commands pass.
