@@ -268,6 +268,15 @@ function paintGate(px, py, t, dir, flash) {
     ctx.strokeStyle = '#e6ecff'; ctx.lineWidth = lw(0.023);
     ctx.beginPath(); ctx.moveTo(x0, y0 - hl); ctx.lineTo(x1, y1 - hl); ctx.stroke();
   }
+  // small green chevrons on the rails, pointing along the arrow: they show the way even with a box in the gate
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (const s of [-1, 1]) for (const u of [-0.13, 0, 0.13]) {
+    const [ax, ay] = at(u - 0.035, s * V - 0.045), [bx, by] = at(u + 0.025, s * V), [cx2, cy2] = at(u - 0.035, s * V + 0.045);
+    ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx2, cy2);
+  }
+  ctx.strokeStyle = 'rgba(14, 40, 24, 0.85)'; ctx.lineWidth = lw(0.04); ctx.stroke();
+  ctx.strokeStyle = '#6fe39a'; ctx.lineWidth = lw(0.02); ctx.stroke();
   ctx.restore();
 }
 // The flippers of a one-way gate (see drawGate). `entry` / `exit` (-1-1) say how far each pair is swung: 1 open along
