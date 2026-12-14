@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.1.0 (2026-12-14)
+
+### 💎 Improvements
+
+- Sokoban: ramps are now one-way gates, barriers with pinball flippers that swing open as you or a box pass through and rattle when you push against them. They work as the ramps did: in at the back of the arrow, out at its tip ([`bf1e418`](https://github.com/MaSch0212/games/commit/bf1e418474875385dde9f5f7ec744d2ef479aa6f), [`afb27cd`](https://github.com/MaSch0212/games/commit/afb27cdd0bd18f6896e564f2e635797a62739b00)) by @claude
+- Sokoban: going back from a level, the editor, the leaderboard or the settings to the overview returns to where it was scrolled, instead of the top ([`4e1b476`](https://github.com/MaSch0212/games/commit/4e1b4764d8595c647c0c5a097d57b769ee7497d7)) by @claude
+- Sokoban: the win dialog has a button back to where the level was opened from (its tab of the overview, or the level editor) ([`b4314ef`](https://github.com/MaSch0212/games/commit/b4314ef69fc9792429779c4010b0950939590048)) by @claude
+- Sokoban: the top of the level overview (header, tabs and filter) stays in view while the list scrolls ([`298c59c`](https://github.com/MaSch0212/games/commit/298c59c6562f9b6bb6c65bff9e761a4719c91dcb)) by @claude
+
+### 🐛 Bug fixes
+
+- Sokoban: a box pulled with a magnet can no longer leave a one-way gate backwards or sideways ([`094bf73`](https://github.com/MaSch0212/games/commit/094bf735d005086ce8d19ee6f43c7b823a8befc8)) by @claude
+
 ## v1.0.1 (2026-12-14)
 
 ### 🐛 Bug fixes
