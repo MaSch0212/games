@@ -1,5 +1,21 @@
 # Changelog
 
+## v1.0.0 (2026-12-14)
+
+### ✨ New features
+
+- Sokoban: a blue Optimal badge for solving a level in the best possible number of moves without undo or a tip, stacked on top of the Flawless badge. It is worth 10 leaderboard points like Flawless ([`1137e89`](https://github.com/MaSch0212/games/commit/1137e89147e2b19d1355aed66bb34b09eea4c8aa), [`c65c390`](https://github.com/MaSch0212/games/commit/c65c3900d56a766b28e28d37e02ec465ef3e4014), [`b36551b`](https://github.com/MaSch0212/games/commit/b36551bd7aaaf469d754a5cf65b17649d1215d65)) by @claude
+- Version 1.0: Sokoban with its full campaign, endless levels, the level workshop, accounts with synced progress and the leaderboard is the first stable release ([`6d93928`](https://github.com/MaSch0212/games/commit/6d939285024bd700203e941106870a30a4dbb0e5)) by @claude
+- The language can be chosen in the settings (device language, English or Deutsch). The settings page is now always there, also on servers without signing in ([`d10f24f`](https://github.com/MaSch0212/games/commit/d10f24f9b383f45d263b1b89e176681810fea4f8)) by @claude
+
+### 💎 Improvements
+
+- Sokoban: the level filter is now one row to pick from: All, Not 3 stars, Not Flawless or Not Optimal, shown as icons with the chosen filter's name ([`b36551b`](https://github.com/MaSch0212/games/commit/b36551bd7aaaf469d754a5cf65b17649d1215d65)) by @claude
+
+### 🐛 Bug fixes
+
+- Sokoban: the editor no longer shows the best solution of a level made from another one (a copy of a campaign, endless or shared level, or a copy of such a copy), however it is changed: it gave away the solution of the original. Only levels started from an empty room show it ([`1137e89`](https://github.com/MaSch0212/games/commit/1137e89147e2b19d1355aed66bb34b09eea4c8aa)) by @claude
+
 ## v0.5.0 (2026-12-14)
 
 ### 💎 Improvements
