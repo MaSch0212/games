@@ -1,4 +1,6 @@
+import { useNavigate } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { useBack, type BackTo } from '../../shared/BackLink';
 import { Icon } from '../../shared/Icon';
 import { starLimits } from '../core/engine.js';
 import { t } from '../i18n';
@@ -15,9 +17,12 @@ export type Win = {
   assisted: boolean; newBest: boolean; last: boolean; nextLabel: string;
 };
 
-/** rate false: no rating (the player's own level). */
-export function WinDialog(props: { win: Win; level: LevelDef; rate?: boolean; onAgain: () => void; onNext: () => void }) {
+/** rate false: no rating (the player's own level). back: where the game page's back link leads (the overview tab). */
+export function WinDialog(props: { win: Win; level: LevelDef; rate?: boolean; back: BackTo; onAgain: () => void; onNext: () => void }) {
   const w = props.win;
+  // the same way back as the page's back link: to the page the level was opened from, else to its tab of the overview
+  const back = useBack(() => props.back), navigate = useNavigate();
+  const goBack = (e: MouseEvent) => { back.onClick(e); if (!e.defaultPrevented) navigate(back.to().href); };
   const lim = starLimits(w.par);
   const [count, setCount] = createSignal(reducedMotion || w.moves <= 1 ? w.moves : 0);
   let again!: HTMLButtonElement, next: HTMLButtonElement | undefined;
@@ -62,6 +67,7 @@ export function WinDialog(props: { win: Win; level: LevelDef; rate?: boolean; on
         <p id="win-text">{text}</p>
         <Show when={props.rate !== false && canRate(props.level.id)}><RateLevel level={props.level} /></Show>
         <div class="row">
+          <button type="button" class="win-back" aria-label={back.to().label} title={back.to().label} onClick={goBack}><Icon name="arrow-left" /> <span>{back.to().label}</span></button>
           <button ref={again} type="button" onClick={() => props.onAgain()}>{t('replay')}</button>
           <Show when={!w.last}><button ref={next} type="button" class="primary" onClick={() => props.onNext()}>{w.nextLabel}</button></Show>
         </div>

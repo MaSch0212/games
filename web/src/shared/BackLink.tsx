@@ -19,23 +19,32 @@ export function useBackState(): () => BackState {
   return () => location.state;
 }
 
-export function BackLink(props: BackTo) {
+/**
+ * Where the way back leads (`to`) and the handler for a click on it (`onClick`, for a link to `to().href`): to the page
+ * this one was opened from, through the browser history, or else to `fallback` (the page's parent).
+ */
+export function useBack(fallback: () => BackTo) {
   const location = useLocation<BackState>();
   const navigate = useNavigate();
   const from = (): BackTo | undefined => {
     const b = location.state?.back;
     return b && typeof b.href === 'string' && typeof b.label === 'string' ? b : undefined;
   };
-  const to = () => from() ?? { href: props.href, label: props.label };
+  const to = () => from() ?? fallback();
   const onClick = (e: MouseEvent) => {
     if (!from() || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     navigate(-1);
   };
+  return { to, onClick };
+}
+
+export function BackLink(props: BackTo) {
+  const back = useBack(() => ({ href: props.href, label: props.label }));
   return (
-    <A href={to().href} class="back" end onClick={onClick}>
+    <A href={back.to().href} class="back" end onClick={back.onClick}>
       <span class="back-icon"><Icon name="arrow-left" /></span>
-      <span class="back-label">{to().label}</span>
+      <span class="back-label">{back.to().label}</span>
     </A>
   );
 }

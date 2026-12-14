@@ -153,3 +153,13 @@ test('testing mode opens a locked level and gives unlimited tips on an easy one'
     expect(tip.textContent).toContain('∞');
   } finally { setTesting(false); }
 });
+
+test('the win dialog leads back to the overview tab the level is on', async () => {
+  save.recordWin(level('a', 3), 4, false);
+  open('/sokoban/level/2');
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
+  const back = await screen.findByRole('button', { name: 'Levels' }, { timeout: 2000 });
+  fireEvent.click(back);
+  await vi.waitFor(() => expect(location.pathname).toBe('/sokoban'));
+});

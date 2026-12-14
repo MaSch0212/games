@@ -1,7 +1,7 @@
 // One level on screen. A new level is a new instance, so everything is set up on mount and released on cleanup.
 import { useNavigate } from '@solidjs/router';
 import { createEffect, createSignal, on, onCleanup, onMount, Show, type JSX } from 'solid-js';
-import { BackLink } from '../../shared/BackLink';
+import { BackLink, type BackTo } from '../../shared/BackLink';
 import { Icon } from '../../shared/Icon';
 import { pullsHeld, starLimits } from '../core/engine.js';
 import { tipLimit } from '../core/hint.js';
@@ -38,11 +38,14 @@ const BACK = {
   shared: { href: '/sokoban#workshop', label: 'tabWorkshop' },
 };
 
-export function GameHeader(props: { mode: keyof typeof BACK; action?: JSX.Element; back?: { href: string; label: string } }) {
-  const back = () => props.back ?? BACK[props.mode];
+/** Where the way back from a level leads, before the page it was opened from (see BackLink): the overview tab it is on. */
+const backOf = (mode: keyof typeof BACK, back?: BackTo): BackTo => { const b = back ?? BACK[mode]; return { href: b.href, label: t(b.label) }; };
+
+export function GameHeader(props: { mode: keyof typeof BACK; action?: JSX.Element; back?: BackTo }) {
+  const back = () => backOf(props.mode, props.back);
   return (
     <header>
-      <BackLink href={back().href} label={t(back().label)} />
+      <BackLink href={back().href} label={back().label} />
       <h1>Sokoban</h1>
       <Show when={props.action} fallback={<span class="head-spacer" aria-hidden="true" />}>{props.action}</Show>
     </header>
@@ -253,11 +256,11 @@ export function Game(props: { level: GameLevel }) {
     </Show>
   );
   const stars = () => save.starsOf(def);
+  const ownBack = level.mode === 'mine' ? { href: `/sokoban/editor/${def.id}`, label: 'editorTitle' } : undefined; // its back link leads to the editor
 
   return (
     <>
-      <GameHeader mode={level.mode} action={editButton}
-        back={level.mode === 'mine' ? { href: `/sokoban/editor/${def.id}`, label: 'editorTitle' } : undefined} />
+      <GameHeader mode={level.mode} action={editButton} back={ownBack} />
 
       <div class="stats">
         <span><span>{t('level')}</span> <b id="level-num">{number}</b></span>
@@ -334,7 +337,7 @@ export function Game(props: { level: GameLevel }) {
 
       <p class="hint">{t('hint')}</p>
 
-      <Show when={win()} keyed>{(w) => <WinDialog win={w} level={def} rate={level.mode !== 'mine'} onAgain={start} onNext={next} />}</Show>
+      <Show when={win()} keyed>{(w) => <WinDialog win={w} level={def} rate={level.mode !== 'mine'} back={backOf(level.mode, ownBack)} onAgain={start} onNext={next} />}</Show>
       <Show when={tutorial()} keyed>{(x) => <TutorialDialog features={x.features} review={x.review} onClose={closeTutorial} />}</Show>
       <Show when={generating()}>
         <GeneratingDialog settings={endless.settings()} onDone={(d) => navigate(`/sokoban/endless/${d.id}`)} onClose={() => setGenerating(false)} />

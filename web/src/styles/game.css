@@ -268,6 +268,8 @@ header h1 { background: linear-gradient(90deg, #ffd24a, #ff9f43 40%, #ff7b9c 70%
 .tip-btn:not(:disabled) .i { animation: glow-bulb 2.4s ease-in-out infinite; }
 @keyframes glow-bulb { 50% { color: #ffd24a; filter: drop-shadow(0 0 4px rgba(255, 210, 74, 0.8)); } }
 .win-dialog .row button { font-weight: 600; }
+/* the way back to the overview: only its arrow where the three buttons would wrap */
+@media (max-width: 480px) { .win-dialog .win-back span { display: none; } }
 .win-dialog .row button.primary { animation: breathe 1.6s ease-in-out 1.4s infinite; }
 @keyframes breathe { 50% { transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .tip-btn .i, .win-dialog .row button.primary { animation: none; } }
