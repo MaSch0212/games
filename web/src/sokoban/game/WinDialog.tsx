@@ -10,7 +10,7 @@ import { reducedMotion } from './renderer.js';
 
 export type Win = {
   moves: number; par: number; stars: number; flawless: boolean; hadBadge: boolean;
-  /** optimal: this win took the best possible number of moves; hadOptimal: an earlier one did */
+  /** optimal: this win took the best possible number of moves, without undo; hadOptimal: an earlier one did */
   optimal: boolean; hadOptimal: boolean;
   assisted: boolean; newBest: boolean; last: boolean; nextLabel: string;
 };
@@ -35,9 +35,9 @@ export function WinDialog(props: { win: Win; level: LevelDef; rate?: boolean; on
   });
   onCleanup(() => cancelAnimationFrame(frame));
   const text = w.assisted ? t('win.textTip')
-    : w.optimal && w.flawless ? t('win.textBoth')
-    : w.optimal ? t(w.hadBadge ? 'win.textOptimal' : 'win.textOptimalBadge')
+    : w.optimal ? t('win.textBoth')
     : w.flawless ? t('win.textFlawless')
+    : w.par > 0 && w.moves <= w.par && !w.hadOptimal ? t('win.textOptimal')
     : w.stars === 3 && !w.hadBadge ? t('win.textBadge')
     : w.stars === 3 && !w.hadOptimal ? t('win.textOptimalHint', { n: w.par })
     : w.stars < 3 ? t('win.textStars', { n: lim.three }) : '';

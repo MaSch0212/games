@@ -5,11 +5,12 @@ import type { LevelDef } from './types';
 
 const KEY = 'games.sokoban.v2';
 // best: fewest moves of a win without tips; assisted: fewest moves of a win with a tip (kept while there is no win
-// without)
+// without); flawless: a win with 3 stars and without undo; optimal: a flawless win in the best possible number of moves
 export type Data = {
   best: Record<string, number>; flawless: Record<string, boolean>; seen: string[];
-  assisted: Record<string, number>;
+  assisted: Record<string, number>; optimal: Record<string, boolean>;
 };
+const flags = (x: unknown): Record<string, boolean> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, boolean> : {});
 const counts = (x: unknown): Record<string, number> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, number> : {});
 
 export function createSave(storage?: Storage) {
@@ -17,10 +18,13 @@ export function createSave(storage?: Storage) {
     try {
       const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
       if (s && typeof s === 'object') {
-        return { best: s.best || {}, flawless: s.flawless || {}, seen: Array.isArray(s.seen) ? s.seen : [], assisted: counts(s.assisted) };
+        return {
+          best: s.best || {}, flawless: s.flawless || {}, seen: Array.isArray(s.seen) ? s.seen : [], assisted: counts(s.assisted),
+          optimal: flags(s.optimal),
+        };
       }
     } catch { /* ignore */ }
-    return { best: {}, flawless: {}, seen: [], assisted: {} };
+    return { best: {}, flawless: {}, seen: [], assisted: {}, optimal: {} };
   };
   const [data, setData] = createStore<Data>(read());
   const listeners = new Set<() => void>();
@@ -42,8 +46,11 @@ export function createSave(storage?: Storage) {
     /** Solved, but only with the help of a tip so far. */
     assisted: (id: string) => data.best[id] == null && data.assisted[id] != null,
     flawless: (id: string) => !!data.flawless[id],
-    /** Solved without a tip in the best possible number of moves (or fewer, should the solver have missed a shorter way). */
-    optimal: (def: { id: string; par: number }) => def.par > 0 && data.best[def.id] != null && data.best[def.id] <= def.par,
+    /**
+     * Solved in one go without a tip and without undo, in the best possible number of moves (or fewer, should the solver
+     * have missed a shorter way). Kept once earned, like Flawless.
+     */
+    optimal: (id: string) => !!data.optimal[id],
     seen: (feature: string) => data.seen.includes(feature),
     markSeen(features: string[]) {
       const fresh = features.filter((f) => !data.seen.includes(f));
@@ -52,7 +59,8 @@ export function createSave(storage?: Storage) {
       persist();
     },
     /**
-     * A win with a tip is kept only while the level has no win without one, and never earns the Flawless badge.
+     * A win with a tip is kept only while the level has no win without one, and never earns a badge. Optimal also
+     * needs a win without undo: it comes only with Flawless.
      * newBest compares with the result shown before.
      */
     recordWin(def: LevelDef, moves: number, usedUndo: boolean, usedTip = false) {
@@ -67,21 +75,23 @@ export function createSave(storage?: Storage) {
       const prev = data.best[def.id];
       const isBest = prev == null || moves < prev;
       const flawless = !usedUndo && stars === 3;
+      const optimal = flawless && def.par > 0 && moves <= def.par;
       if (isBest) setData('best', def.id, moves);
       if (flawless) setData('flawless', def.id, true);
+      if (optimal) setData('optimal', def.id, true);
       persist();
-      return { isBest, hadBest: prev != null, stars, flawless, optimal: def.par > 0 && moves <= def.par };
+      return { isBest, hadBest: prev != null, stars, flawless, optimal };
     },
     isDone,
     starsOf,
     /** A copy of everything, for syncing. */
     snapshot(): Data {
       const d = unwrap(data);
-      return { best: { ...d.best }, flawless: { ...d.flawless }, seen: [...d.seen], assisted: { ...d.assisted } };
+      return { best: { ...d.best }, flawless: { ...d.flawless }, seen: [...d.seen], assisted: { ...d.assisted }, optimal: { ...d.optimal } };
     },
     /**
      * Takes in progress from elsewhere (the account): per level the fewest moves win (with and without tips apart), a
-     * flawless badge is kept once earned, and a tutorial seen anywhere counts as seen.
+     * badge is kept once earned, and a tutorial seen anywhere counts as seen.
      * Returns whether anything changed here.
      */
     absorb(other: Partial<Data>): boolean {
@@ -94,6 +104,11 @@ export function createSave(storage?: Storage) {
       for (const [id, on] of Object.entries(other.flawless ?? {})) {
         if (on !== true || data.flawless[id] || data.best[id] == null) continue;
         setData('flawless', id, true);
+        changed = true;
+      }
+      for (const [id, on] of Object.entries(other.optimal ?? {})) {
+        if (on !== true || data.optimal[id] || data.best[id] == null) continue;
+        setData('optimal', id, true);
         changed = true;
       }
       for (const [id, moves] of Object.entries(other.assisted ?? {})) {

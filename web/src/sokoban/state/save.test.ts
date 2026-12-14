@@ -65,21 +65,25 @@ test('progress from the account is taken in: fewest moves, flawless kept, tutori
   expect(createSave(localStorage).best('b')).toBe(4); // stored
   s.recordWin(def, 4, true);
   expect(changes).toBe(1);
-  expect(s.snapshot()).toEqual({ best: { a: 4, b: 4 }, flawless: { a: true }, seen: ['basic', 'ice'], assisted: {} });
+  expect(s.snapshot()).toEqual({ best: { a: 4, b: 4 }, flawless: { a: true }, seen: ['basic', 'ice'], assisted: {}, optimal: {} });
 });
 
-test('the Optimal badge: a win without a tip in at most the best possible number of moves', () => {
+test('the Optimal badge: a win without a tip and without undo in at most the best possible number of moves', () => {
   const s = createSave(localStorage);
   const lv = { ...def, par: 3 };
   expect(s.recordWin(lv, 3, false, true)).toMatchObject({ optimal: false }); // with a tip
-  expect(s.optimal(lv)).toBe(false);
+  expect(s.optimal('a')).toBe(false);
   expect(s.recordWin(lv, 4, false)).toMatchObject({ stars: 3, flawless: true, optimal: false });
-  expect(s.optimal(lv)).toBe(false);
-  expect(s.recordWin(lv, 3, true)).toMatchObject({ flawless: false, optimal: true }); // undo does not matter
-  expect([s.optimal(lv), s.flawless('a')]).toEqual([true, true]);
-  // shown from the stored best result: a level whose best possible got longer earns it from the old result
-  expect(s.optimal({ ...lv, par: 2 })).toBe(false);
-  expect(createSave(localStorage).optimal({ ...lv, par: 5 })).toBe(true);
+  expect(s.optimal('a')).toBe(false);
+  expect(s.recordWin(lv, 3, true)).toMatchObject({ isBest: true, flawless: false, optimal: false }); // with undo
+  expect(s.optimal('a')).toBe(false);
+  expect(s.recordWin(lv, 3, false)).toMatchObject({ isBest: false, flawless: true, optimal: true });
+  expect([s.optimal('a'), createSave(localStorage).optimal('a')]).toEqual([true, true]); // stored
+  expect(s.snapshot().optimal).toEqual({ a: true });
+  const other = createSave(new Map() as never);
+  expect(other.absorb({ optimal: { a: true } })).toBe(false); // not without a result
+  expect(other.absorb({ best: { a: 3 }, optimal: { a: true } })).toBe(true);
+  expect(other.optimal('a')).toBe(true);
 });
 
 test('a win with a tip counts as assisted until the level is solved without one', () => {

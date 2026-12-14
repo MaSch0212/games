@@ -53,14 +53,14 @@ func TestMergeKeepsTheBestOfBothDevices(t *testing.T) {
 	user := must[int64](t)(SignIn(ctx, d, Identity{Provider: "google", Subject: "1"}, 0))
 	merge := must[Progress](t)
 
-	got := merge(Merge(ctx, d, user, Progress{Best: map[string]int{levelA: 10, endless: 3}, Flawless: map[string]bool{levelA: true}, Seen: []string{"basic"}}))
-	want := Progress{Best: map[string]int{levelA: 10}, Flawless: map[string]bool{levelA: true}, Seen: []string{"basic"}, Assisted: map[string]int{}}
+	got := merge(Merge(ctx, d, user, Progress{Best: map[string]int{levelA: 10, endless: 3}, Flawless: map[string]bool{levelA: true}, Optimal: map[string]bool{levelA: true, levelB: true}, Seen: []string{"basic"}}))
+	want := Progress{Best: map[string]int{levelA: 10}, Flawless: map[string]bool{levelA: true}, Seen: []string{"basic"}, Assisted: map[string]int{}, Optimal: map[string]bool{levelA: true}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("first device: got %+v, want %+v (endless levels stay on the device)", got, want)
 	}
-	// the second device was worse on A, better on B, and never saw the flawless badge
+	// the second device was worse on A, better on B, and never saw the badges
 	got = merge(Merge(ctx, d, user, Progress{Best: map[string]int{levelA: 12, levelB: 7}, Seen: []string{"ice", "basic"}}))
-	want = Progress{Best: map[string]int{levelA: 10, levelB: 7}, Flawless: map[string]bool{levelA: true}, Seen: []string{"basic", "ice"}, Assisted: map[string]int{}}
+	want = Progress{Best: map[string]int{levelA: 10, levelB: 7}, Flawless: map[string]bool{levelA: true}, Seen: []string{"basic", "ice"}, Assisted: map[string]int{}, Optimal: map[string]bool{levelA: true}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("second device: got %+v, want %+v", got, want)
 	}
@@ -76,14 +76,14 @@ func TestMergeKeepsTipsApart(t *testing.T) {
 	merge := must[Progress](t)
 
 	// A solved only with a tip
-	got := merge(Merge(ctx, d, user, Progress{Assisted: map[string]int{levelA: 9}}))
-	want := Progress{Best: map[string]int{}, Flawless: map[string]bool{}, Seen: []string{}, Assisted: map[string]int{levelA: 9}}
+	got := merge(Merge(ctx, d, user, Progress{Assisted: map[string]int{levelA: 9}, Optimal: map[string]bool{}}))
+	want := Progress{Best: map[string]int{}, Flawless: map[string]bool{}, Seen: []string{}, Assisted: map[string]int{levelA: 9}, Optimal: map[string]bool{}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("first device: got %+v, want %+v", got, want)
 	}
 	// another device solved A on its own, and with a tip in fewer moves
 	got = merge(Merge(ctx, d, user, Progress{Best: map[string]int{levelA: 12}, Assisted: map[string]int{levelA: 7, levelB: 0}}))
-	want = Progress{Best: map[string]int{levelA: 12}, Flawless: map[string]bool{}, Seen: []string{}, Assisted: map[string]int{levelA: 7}}
+	want = Progress{Best: map[string]int{levelA: 12}, Flawless: map[string]bool{}, Seen: []string{}, Assisted: map[string]int{levelA: 7}, Optimal: map[string]bool{}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("second device: got %+v, want %+v", got, want)
 	}
@@ -104,14 +104,14 @@ func TestLinkingAnAccountOfAnotherPlayerMergesThem(t *testing.T) {
 		t.Fatal("two unrelated accounts must be two players")
 	}
 	must[Progress](t)(Merge(ctx, d, first, Progress{Best: map[string]int{levelA: 10}, Assisted: map[string]int{levelB: 6}}))
-	must[Progress](t)(Merge(ctx, d, second, Progress{Best: map[string]int{levelA: 9, levelB: 4}, Flawless: map[string]bool{levelB: true}}))
+	must[Progress](t)(Merge(ctx, d, second, Progress{Best: map[string]int{levelA: 9, levelB: 4}, Flawless: map[string]bool{levelB: true}, Optimal: map[string]bool{levelB: true}}))
 	oldSession := must[string](t)(NewSession(ctx, d, second))
 
 	if got := must[int64](t)(SignIn(ctx, d, github, first)); got != first {
 		t.Fatalf("linking signs into the current player, got %d want %d", got, first)
 	}
 	p := must[Progress](t)(Load(ctx, d, first))
-	if p.Best[levelA] != 9 || p.Best[levelB] != 4 || !p.Flawless[levelB] || p.Assisted[levelB] != 6 {
+	if p.Best[levelA] != 9 || p.Best[levelB] != 4 || !p.Flawless[levelB] || !p.Optimal[levelB] || p.Assisted[levelB] != 6 {
 		t.Fatalf("progress not merged: %+v", p)
 	}
 	if user, _, err := Session(ctx, d, oldSession); err != nil || user != first {

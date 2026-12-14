@@ -286,8 +286,9 @@ Stuck detection: after every move the game checks whether the level can still be
 
 Stars: 3 for finishing within about 20% of the optimal number of moves, 2 within about 60%, otherwise 1.
 A level solved with 3 stars and without using undo (restarting is allowed) also earns a gold "Flawless" badge, and one
-solved in the best possible number of moves a blue "Optimal" badge, stacked on top of it. The Optimal badge is not
-stored: it shows wherever the best result without a tip is at most the level's best possible number of moves.
+solved that way in the best possible number of moves a blue "Optimal" badge, stacked on top of it: Optimal never comes
+without Flawless, so a run at the best possible number of moves that used undo earns neither. Both badges are stored per
+level and kept once earned, on the device and in the account.
 
 Tips: the light-bulb button (or T) shows the way to the next move that changes something (a push, a teleport, picking up
 a key, opening a lock, or the last walk to an exit): a dashed line for the walk, a solid arrow for that move. It comes

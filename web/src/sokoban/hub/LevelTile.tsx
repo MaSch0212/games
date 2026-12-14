@@ -18,11 +18,11 @@ export function LevelTile(props: { level: LevelDef; number: number; href: string
       }
     >
       <A class="lvl" classList={{ done: stars() > 0, current: props.current }} data-tier={props.level.tier} href={props.href}
-        title={[save.flawless(props.level.id) && t('flawless'), save.optimal(props.level) && t('optimal'), save.assisted(props.level.id) && t('assisted')].filter(Boolean).join(', ') || undefined}>
+        title={[save.flawless(props.level.id) && t('flawless'), save.optimal(props.level.id) && t('optimal'), save.assisted(props.level.id) && t('assisted')].filter(Boolean).join(', ') || undefined}>
         <span>{props.number}</span>
         <span class="stars"><Stars n={stars()} assisted={save.assisted(props.level.id)} /></span>
         <span class="pips" title={tr('label.', props.level.label)}><Pips tier={props.level.tier} /></span>
-        <Badges flawless={save.flawless(props.level.id)} optimal={save.optimal(props.level)} />
+        <Badges flawless={save.flawless(props.level.id)} optimal={save.optimal(props.level.id)} />
         <Show when={save.assisted(props.level.id)}><TipMark /></Show>
       </A>
     </Show>

@@ -58,8 +58,8 @@ type game struct {
 var games = []game{{"sokoban", sokoban}}
 
 // Sokoban points per campaign level: 10 per difficulty tier for solving it (half when only solved with a tip), 5 per
-// star and 10 for each badge: Flawless (3 stars without undo) and Optimal (the best possible number of moves, without a
-// tip). Only the campaign counts: the same levels for everyone, and nobody can add more.
+// star and 10 for each badge: Flawless (3 stars without undo) and Optimal (the best possible number of moves, without
+// undo or a tip). Only the campaign counts: the same levels for everyone, and nobody can add more.
 const (
 	pointsPerTier  = 10
 	pointsPerStar  = 5
@@ -84,7 +84,7 @@ func sokoban(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
 		return nil, 0, err
 	}
 	rows, err := d.QueryContext(ctx, `
-		SELECT p.user_id, p.best, p.assisted, p.flawless,
+		SELECT p.user_id, p.best, p.assisted, p.flawless, p.optimal,
 			COALESCE(json_extract(l.data, '$.par'), 0), COALESCE(json_extract(l.data, '$.tier'), 1)
 		FROM progress p
 		JOIN users u ON u.id = p.user_id AND u.username IS NOT NULL
@@ -97,9 +97,9 @@ func sokoban(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
 	for rows.Next() {
 		var user int64
 		var best, assisted sql.NullInt64
-		var flawless bool
+		var flawless, optimal bool
 		var par, tier int
-		if err := rows.Scan(&user, &best, &assisted, &flawless, &par, &tier); err != nil {
+		if err := rows.Scan(&user, &best, &assisted, &flawless, &optimal, &par, &tier); err != nil {
 			return nil, 0, err
 		}
 		moves := best
@@ -119,7 +119,7 @@ func sokoban(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
 			s.Badges++
 			s.Score += pointsPerBadge
 		}
-		if best.Valid && par > 0 && int(best.Int64) <= par {
+		if best.Valid && optimal {
 			s.Badges++
 			s.Score += pointsPerBadge
 		}

@@ -89,6 +89,19 @@ test('a tip shows the way, uses up the attempt\'s tips and marks the win as assi
   expect([save.assisted('a'), save.flawless('a')]).toEqual([false, true]);
 });
 
+test('the best possible number of moves with an undo earns no Optimal badge', async () => {
+  save.recordWin(level('a', 3), 4, false); // level 2 unlocked
+  open('/sokoban/level/2');
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  fireEvent.keyDown(window, { key: 'ArrowRight' });
+  fireEvent.keyDown(window, { key: 'z' });
+  for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
+  await screen.findByText(/Now do it without undo for the Optimal badge/, {}, { timeout: 2000 });
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Perfect!');
+  expect(screen.queryAllByRole('img', { name: 'Optimal' })).toHaveLength(0);
+  expect([save.best('b'), save.flawless('b'), save.optimal('b')]).toEqual([4, false, false]);
+});
+
 test('easy and medium levels have no tips', async () => {
   open('/sokoban/level/2');
   await vi.waitFor(() => expect(moves()).toBe('0'));

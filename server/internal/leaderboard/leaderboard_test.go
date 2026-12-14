@@ -67,9 +67,9 @@ func TestStarsFollowTheApp(t *testing.T) {
 
 func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 	d := setup(t)
-	// Ann: easy with 3 stars, Flawless and, in the best possible 10 moves, Optimal (10 + 15 + 10 + 10), hard with
+	// Ann: easy with 3 stars, Flawless and, in the best possible 10 moves without undo, Optimal (10 + 15 + 10 + 10), hard with
 	// 2 stars (40 + 10): 95
-	ann := player(t, d, "ann", "Ann", accounts.Progress{Best: map[string]int{easy: 10, hard: 30}, Flawless: map[string]bool{easy: true}})
+	ann := player(t, d, "ann", "Ann", accounts.Progress{Best: map[string]int{easy: 10, hard: 30}, Flawless: map[string]bool{easy: true}, Optimal: map[string]bool{easy: true}})
 	// Bob: hard only with a tip, 3 stars (20 + 15; at par, but a tip earns no badge) and a level that is not in the
 	// campaign, which does not count: 35
 	player(t, d, "bob", "Bob", accounts.Progress{Assisted: map[string]int{hard: 20}, Best: map[string]int{other: 1}})

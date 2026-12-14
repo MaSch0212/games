@@ -17,7 +17,7 @@ function Result(props: { def: LevelDef }) {
   return (
     <Show when={save.best(props.def.id) != null}>
       <span class="stars small"><Stars n={save.starsOf(props.def)} assisted={save.assisted(props.def.id)} /></span>
-      <Badges flawless={save.flawless(props.def.id)} optimal={save.optimal(props.def)} />
+      <Badges flawless={save.flawless(props.def.id)} optimal={save.optimal(props.def.id)} />
       <Show when={save.assisted(props.def.id)}><TipMark /></Show>
     </Show>
   );

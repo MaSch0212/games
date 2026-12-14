@@ -161,7 +161,7 @@ export function Game(props: { level: GameLevel }) {
     setTip(null);
     setTipNote(null);
     if (experiment) { setExperimentWon(true); renderer!.win(1); return; }
-    const hadOptimal = save.optimal(def);
+    const hadOptimal = save.optimal(def.id);
     const result = save.recordWin(def, session.moves(), session.usedUndo(), tipUsed());
     const hadBadge = save.flawless(def.id);
     detector.check(session.state(), false, true);
@@ -267,7 +267,7 @@ export function Game(props: { level: GameLevel }) {
           <span class="stars small">
             <Show when={save.best(def.id) != null}>
               <Stars n={stars()} assisted={save.assisted(def.id)} />
-              <Badges flawless={save.flawless(def.id)} optimal={save.optimal(def)} />
+              <Badges flawless={save.flawless(def.id)} optimal={save.optimal(def.id)} />
               <Show when={save.assisted(def.id)}><TipMark /></Show>
             </Show>
           </span>
