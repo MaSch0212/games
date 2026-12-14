@@ -66,16 +66,19 @@ A JSON array. One entry per level, in play order:
 - Sticky targets `_`: plain targets; a box that ends a push on one can never be pushed again (a coloured box glued there
   loses the level). There is no character for a box that starts on one. They matter when the best solution without
   them pushes a box over a target or parks it on one, so most sticky levels are about the order of filling.
-- Lasers `U D L R`: an emitter is a wall that fires a beam up, down, left or right. The beam runs until a wall, a door
-  or a box. The player can never stand in a beam: not by walking or sliding into it, not after a push (a box pushed
+- Lasers `U D L R`: an emitter is a wall that fires a beam up, down, left or right. The beam runs until a wall, a shut
+  door or a box; it crosses open doors and turns on deflectors. Doors count as the plates are held at that moment, the
+  plate under the player included (stepping onto a plate can open a door that lets a beam onto that very plate). The player can never stand in a beam: not by walking or sliding into it, not after a push (a box pushed
   sideways out of the beam you stand behind is a push you cannot make), not by teleporting onto a lit pad. Boxes may
   stand in beams. A level where the player starts in a beam is invalid. In `check` the level without lasers has walls
   in place of the emitters.
 - Inverted doors `I J K` (plates `x y z`): open exactly when a plain door of that letter would be shut, that is while
   nothing stands on any plate of the letter (the player on a plate counts too). Every-plate doors `E F G`: open only
-  while every plate of the letter is held. All kinds of door share the plates of their letter, stop laser beams and
+  while every plate of the letter is held. All kinds of door share the plates of their letter, stop laser beams while shut and
   count as used whenever they are on the map; `check` turns inverted doors into floor and every-plate doors into plain
-  doors to see whether they matter. There is no character for a box or the player starting on a plate.
+  doors to see whether they matter. There is no character for a box or the player starting on a plate. A door that
+  shuts while a box or the player stands in it lifts them: the player can step down off it, a lifted box cannot be
+  pushed or pulled until the door opens again.
 - Paint `p q r`: a box whose push ends on the tile takes colour 1 / 2 / 3 (the colours of `A B C`) and keeps it until
   it is painted again; the player, and a box sliding over it on ice, do nothing to it (a box only slides over ice, so
   it always stops on a paint tile). With paint on the map only the totals have to fit: at least as many boxes as
@@ -101,7 +104,8 @@ A JSON array. One entry per level, in play order:
   is unsolvable, needs other pushes or is solved in fewer moves; one that only saves walking does not matter.
 - Deflectors `/` and `\`: a player or box that enters one is turned 90° (`/`: right <-> up, left <-> down; `\`: right
   <-> down, left <-> up) and moves on in the new direction, like on ice, through further deflectors, belts and ice. It
-  stops on the deflector only when the way on is blocked; from there it can step or be pushed in any direction.
+  stops on the deflector only when the way on is blocked; from there it can step or be pushed in any direction. Laser
+  beams turn on deflectors the same way (a box on the deflector stops the beam).
   Deflectors, belts and ice that could carry something round in a loop are an error. `check` turns deflectors into
   floor to see whether they matter.
 - Box teleporters `4 5 6` (each digit exactly twice): a box that ends a push on a pad, after any sliding, jumps to the
@@ -118,7 +122,7 @@ A JSON array. One entry per level, in play order:
 - Magnets `m`: the player ending a move on one picks it up (boxes cannot enter a magnet still lying there). Each magnet
   carried allows one pull: stepping away from a box right behind the player drags it one cell, onto the cell the player
   left. The box moves only that cell (no sliding, riding or jumping), but falls into a hole, takes paint and latches a
-  switch there. A box on a sticky target cannot be pulled. In a solution a pull is the direction index + 4. `check`
+  switch there. A box on a sticky target or lifted by a shut door cannot be pulled. In a solution a pull is the direction index + 4. `check`
   removes the magnets to see whether they matter.
 
 ## Checking

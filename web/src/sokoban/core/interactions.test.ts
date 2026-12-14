@@ -2,7 +2,7 @@
 // of engine.js say must happen. (Conveyor belts against everything: belts.test.ts.) The last part plays random levels
 // that mix all mechanics and checks, after every move, what must always hold.
 import { describe, expect, test } from 'vitest';
-import { doorOpen, isWon, K, litCells, parseLevel, pressedPlates, settle, stateKey, step } from './engine.js';
+import { doorOpen, inBeam, isWon, K, litCells, parseLevel, pressedPlates, settle, stateKey, step } from './engine.js';
 
 const DIR: Record<string, number> = { U: 0, D: 1, L: 2, R: 3, u: 4, d: 5, l: 6, r: 7 }; // lower case: a pull
 
@@ -85,7 +85,7 @@ describe('ice', () => {
     expect(row(play(['#####D###', '#@~~~ ~ #', B, '#########'], 'R'))).toBe('# ~~@ ~ #');
     const r = play(['#####D###', '#@$~~ ~ #', '#      .#', '#########'], 'R');
     expect(row(r)).toBe('# @~~$~ #');
-    expect(litCells(r.L, r.S.bp)![23]).toBe(0);
+    expect(litCells(r.L, r.S)![23]).toBe(0);
   });
   test('a box sliding onto paint stops there and takes its colour', () => {
     const r = play(['#########', '#@$~~p  #', '#      a#', '#########'], 'R');
@@ -185,9 +185,31 @@ describe('doors, plates and latching switches', () => {
   test('a box in a door that shut cannot be pushed (the player cannot step into the door)', () => {
     expect(play(['#########', '#x X    #', '#      .#', '#########'], 'R', ['.........', '..@$.....']).refused).toBe(true);
   });
-  test('beams stop at doors, open or shut', () => {
+  test('a shut door stops a beam, an open one lets it through', () => {
     const L = parseLevel(['#########', 'R  X    #', '#x@    .#', '#$#######']);
-    expect([...litCells(L, [])!].flatMap((v, i) => (v ? [i] : []))).toEqual([10, 11]);
+    const lit = (S: any) => [...litCells(L, S)!].flatMap((v, i) => (v ? [i] : []));
+    expect(lit({ p: 20, bp: [], it: [] })).toEqual([10, 11]);
+    expect(lit({ p: 19, bp: [], it: [] })).toEqual([10, 11, 12, 13, 14, 15, 16]); // the player holds the plate
+    expect(lit({ p: 20, bp: [19], it: [] })).toEqual([10, 11, 12, 13, 14, 15, 16]); // a box does
+  });
+  test('a box pushed onto a plate opens a door that lets the beam onto the player: refused', () => {
+    // the beam runs down column 3 and stops at the shut door
+    expect(play(['###D###', '#  X  #', '# @$x #', '#    .#', '#######'], 'R').refused).toBe(true);
+    expect(play(['###D###', '#  X x#', '# @$  #', '#    .#', '#######'], 'R').refused).toBe(false);
+  });
+  test('the player stepping onto a plate counts for the beams: a door it opens can light that plate, one it shuts can shade it', () => {
+    // the beam runs right along row 1 through the door; the player steps up onto the plate
+    const rows = (door: string) => ['########', `R ${door} x  #`, '#$  @ .#', '########'];
+    expect(play(rows('X'), 'U').refused).toBe(true); // the door opens: the beam reaches the plate
+    expect(row(play(rows('I'), 'U'))).toBe('R I @  #'); // the inverted door shuts: the plate goes dark
+    expect(play(rows('I'), 'UR').refused).toBe(true); // stepping off it opens the door again: the next cell is lit
+  });
+  test('a door that shuts on a box holds it: it cannot be pushed or pulled out until the door opens', () => {
+    // the box stands in the door; with nothing on the plate the door is shut (and holds the box up)
+    const rows = ['#########', '#m X    #', '#x     .#', '#########'], taken = { it: [10] };
+    expect(play(rows, 'r', ['.........', '...$@....'], taken).refused).toBe(true);
+    expect(play(rows, 'R', ['.........', '..@$.....']).refused).toBe(true);
+    expect(play(rows, 'r', ['.........', '...$@....', '.$.......'], taken).refused).toBe(false); // a box holds the plate: open
   });
 });
 
@@ -238,9 +260,17 @@ describe('lasers', () => {
     expect(play(['###D#####', '#  O    #', '#  $    #', '#  @   .#', '#########'], 'U').refused).toBe(true);
     expect(play(['###D#####', '#       #', '#  $    #', '#  @   .#', '#########'], 'U').refused).toBe(false);
   });
-  test('beams cross keys, locks, fences, crumbling floor and deflectors', () => {
-    const L = parseLevel(['#########', 'Rk H=:/ #', '#@$    .#', '#########']);
-    expect([...litCells(L, L.start.bp)!.slice(10, 17)]).toEqual([1, 1, 1, 1, 1, 1, 1]);
+  test('beams cross keys, locks, fences and crumbling floor', () => {
+    const L = parseLevel(['#########', 'Rk H=:  #', '#@$    .#', '#########']);
+    expect([...litCells(L, L.start)!.slice(10, 17)]).toEqual([1, 1, 1, 1, 1, 1, 1]);
+  });
+  test('a deflector turns a beam; a box on the deflector stops it', () => {
+    const L = parseLevel(['#######', '#  .  #', 'R  /  #', '#$ @  #', '#######']);
+    const lit = (bp: number[]) => [...litCells(L, { p: -1, bp, it: [] })!].flatMap((v, i) => (v ? [i] : []));
+    expect(lit([])).toEqual([10, 15, 16, 17]);
+    expect(lit([17])).toEqual([15, 16]);
+    expect(play(['#######', '#  .  #', 'R  /  #', '#$ @  #', '#######'], 'U').refused).toBe(true);
+    expect(play(['#######', '#  .  #', 'R  /  #', '#$ @  #', '#######'], 'R').refused).toBe(false);
   });
 });
 
@@ -357,7 +387,7 @@ describe('random play', () => {
         const p = T.p, k = kind[p];
         if (k === K.WALL || ((k === K.HOLE || (k === K.CRUMB && has(p))) && !filled(p))) bad('the player in a wall or over a hole');
         if ((k === K.KEY || k === K.MAGNET || k === K.LOCK || k === K.LATCH) && !has(p)) bad('the player on a key or magnet not taken, a lock not opened, a switch not latched');
-        if (litCells(L, T.bp)?.[p]) bad('the player in a beam');
+        if (inBeam(L, T, p)) bad('the player in a beam');
         const again = settle(L, T);
         if (!again || stateKey(again) !== stateKey(T)) bad('a belt could still carry something on');
         for (const b of S.bp) if (L.sticky[b] && !T.bp.includes(b)) bad('a box left a sticky target');

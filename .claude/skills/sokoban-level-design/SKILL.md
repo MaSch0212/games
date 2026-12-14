@@ -241,6 +241,8 @@ the obvious nearest box is the wrong one to glue. Trap: sticky targets that the 
 **Lasers** (`U D L R` in the outer wall). Works: a box parked in the beam as a shield so the player can cross, then
 moved on, with the beam closing behind; a box that must stay in the beam until the last moment. Trap: beams that cut
 off nothing; a player cell that the only shield box later lights up (refused pushes are easy to miss in drafts).
+Beams cross open doors (a plate becomes a switch for a beam: holding it lets the beam through, or shuts it out with an
+inverted door) and turn on deflectors (a box parked on the deflector cuts the whole bent beam).
 
 **Inverted and every-plate doors** (`I J K`, `E F G`). Works: one plate that opens a plain door and shuts an
 inverted one, so the order of crossing is the puzzle; a box that must leave the plate to let you back; two boxes (or a

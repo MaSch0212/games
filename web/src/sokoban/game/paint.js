@@ -551,7 +551,7 @@ function drawDoorBadge(px, py, t, col, open, mode, need, lit = 0) {
 // A door: a steel gate with glowing bars in its colour, no taller than its tile. Closed (rise 1) it shows a top face
 // level with the walls and a front face below it; opening, the front face shrinks to nothing and the top stretches down
 // to fill its slot (rise 0), the bars keeping their size in the middle while their glow goes out.
-const DOOR_LIFT = 0.2;
+export const DOOR_LIFT = 0.2; // how far (in tiles) a shut door stands up off the floor: what stands in it is lifted that far
 function drawDoorBody(px, py, t, col, rise) {
   ctx.save();
   const m = t * 0.05, x = px + m, w = t - 2 * m;

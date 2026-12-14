@@ -265,18 +265,18 @@ Besides pushing boxes onto targets, levels can use special tiles:
 | Holes | Push a box in to fill it. You can't cross an open hole |
 | Ice | You and pushed boxes slide until something blocks the way |
 | One-way gates | Can only be entered and left in the arrow's direction, by you and by boxes (pushed or pulled) |
-| Plates and doors | A door is open while a box or you stand on the plate of the same colour |
+| Plates and doors | A door is open while a box or you stand on the plate of the same colour; shutting, it lifts what stands in it |
 | Teleporters | Ending a move on one sends you to its twin |
 | Fences | You can cross them, boxes cannot |
 | Sticky targets | A box pushed onto one is glued there for good |
-| Lasers | You cannot step into a beam; boxes block it |
+| Lasers | You cannot step into a beam; boxes and shut doors block it, open doors let it through, deflectors bend it |
 | Inverted doors | Open only while nothing holds their plates |
 | All-plate doors | Open only while every plate of their colour is held |
 | Paint | A box pushed onto a paint splash takes its colour |
 | Keys and locks | Walk onto a key to pick it up; a lock opens for good when you walk into it carrying a key |
 | Exit | With all boxes home, walk onto the exit to finish |
 | Conveyor belts | Whatever ends a move on a belt, you or a box, is carried along until it leaves the belt; whatever waits on a belt moves on as soon as its way is free; standing on one, you cannot step back to where it comes from, and a box cannot be pushed onto one against its direction |
-| Deflectors | Whatever enters a deflector, you or a box, is turned 90° and moves on, until something blocks the way |
+| Deflectors | Whatever enters a deflector, you, a box or a laser beam, is turned 90° and moves on, until something blocks the way |
 | Box teleporters | A box pushed onto one appears on the other pad of the pair, unless a box stands there; you walk over them |
 | Crumbling floor | Holds you once: when you step off it, it becomes a hole, which a box can fill |
 | Latching switches | A plate with a padlock: once you or a box have stood on it, it stays pressed for good and keeps its doors as if the plate were held |

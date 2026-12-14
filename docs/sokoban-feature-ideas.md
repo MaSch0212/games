@@ -77,7 +77,8 @@ These leave the state key unchanged, so the solver's state space barely grows.
 - **Inverted doors** (implemented, `I J K`, chapter Door tricks): closed while the plate is pressed. A box that starts on the plate has to be moved off, which
   pairs well with the "who stays behind" puzzles.
 - **AND doors** (implemented as every-plate doors, `E F G`, chapter Door tricks): open only when all plates of that letter are held, where today any one plate is enough.
-- **Laser beams** (implemented, emitters `U D L R`; doors stop beams too): an emitter fires along a row or column; the beam blocks the player, and boxes block the beam. It is
+- **Laser beams** (implemented, emitters `U D L R`; shut doors stop beams, open doors let them through, deflectors turn
+  them, since 2026-12-14): an emitter fires along a row or column; the beam blocks the player, and boxes block the beam. It is
   the opposite of a plate: you park a box to make a path safe.
 
 ## Small new state

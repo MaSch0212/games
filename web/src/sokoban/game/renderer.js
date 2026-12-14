@@ -2,7 +2,7 @@
 import { stats } from './stats';
 import { onThemeChange } from '../../shared/theme';
 import { K, pressedPlates, doorOpen, keysHeld, pullsHeld, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawGate, drawGateFlippers, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip } from './paint.js';
+import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawGate, drawGateFlippers, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip, DOOR_LIFT } from './paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -723,21 +723,27 @@ function draw() {
     withIntro(x, y, () => drawEmitter(x * t, y * t, t, L.emit[k], REDUCED ? 0.5 : 0.5 + 0.5 * Math.sin(tNow / 60 + x + y)));
   }
 
-  // laser beams: from the emitter to the first box (drawn for the current position)
+  // laser beams: from the emitter along the cells the engine traced (turning on deflectors) to the first box or shut
+  // door (drawn for the current position)
   if (L.beams.length) {
+    let b = 0;
     for (let k = 0; k < L.n; k++) if (L.emit[k] >= 0) {
-      const [dx, dy] = DIRS[DIR_LIST[L.emit[k]]];
+      const cells = L.beams[b], dirs = L.beamDirs[b];
+      b++;
       const hum = REDUCED ? 1 : 0.85 + 0.15 * Math.sin(tNow / 60 + (k % L.w) + ((k / L.w) | 0)); // the whole beam hums with its emitter
-      for (let x = (k % L.w) + dx, y = ((k / L.w) | 0) + dy; x >= 0 && y >= 0 && x < L.w && y < L.h; x += dx, y += dy) {
-        const c = y * L.w + x;
-        if (L.kind[c] === K.WALL || L.kind[c] === K.DOOR) break;
-        const blocked = S.bp.includes(c);
-        // a box stops the beam at its near edge
-        const half = blocked ? (dx + dy > 0 ? [0, 0.12] : [0.88, 1]) : [0, 1];
+      for (let i = 0, din = L.emit[k]; i < cells.length; din = dirs[i], i++) {
+        const c = cells[i], x = c % L.w, y = (c / L.w) | 0, dout = dirs[i];
+        const blocked = S.bp.includes(c) || (L.kind[c] === K.DOOR && !doorOpen(L, pr, c));
         const ci = cellIntro(x, y); // during the intro, it fades in with its cell
         if (ci !== null && ci <= 0) { if (blocked) break; continue; }
         ctx.globalAlpha = hum * (ci === null ? 1 : ci);
-        drawBeam(x * t, y * t, t, dx === 0, half[0], half[1]);
+        // the half a beam comes in by (din) and the half it leaves by (dout), as fractions along the cell's axis
+        const inHalf = din === 1 || din === 3 ? [0, 0.5] : [0.5, 1], outHalf = dout === 1 || dout === 3 ? [0.5, 1] : [0, 0.5];
+        if (blocked) { // a box or a shut door stops the beam at its near edge
+          const edge = inHalf[0] === 0 ? [0, 0.12] : [0.88, 1];
+          drawBeam(x * t, y * t, t, din < 2, edge[0], edge[1]);
+        } else if (din === dout) drawBeam(x * t, y * t, t, din < 2, 0, 1);
+        else { drawBeam(x * t, y * t, t, din < 2, inHalf[0], inHalf[1]); drawBeam(x * t, y * t, t, dout < 2, outHalf[0], outHalf[1]); }
         ctx.globalAlpha = 1;
         if (blocked) break;
       }
@@ -758,6 +764,8 @@ function draw() {
   // back row to the front: each by where its foot is now (bottom edge in pixels, so a moving box or the player sorts
   // by where it has got to), then left to right. Whatever stands in front overlaps what is behind it.
   const standing = []; // [foot y, x, draw]
+  // a door that shuts while a box or the player stands in it lifts them up with it (in tiles)
+  const doorLift = (c) => (L.kind[c] === K.DOOR ? DOOR_LIFT * doorRise(c, reaction(c, tNow), pr) : 0);
   for (const k of inside) if (L.kind[k] === K.DOOR) {
     const r = doorRise(k, reaction(k, tNow), pr);
     if (r <= 0) continue;
@@ -797,7 +805,7 @@ function draw() {
     if (l <= 0) continue;
     standing.push([y + t, x, () => {
       if (L.sticky[k] && l >= 1 && x === cellX(k) && y === cellY(k) && !lift) drawStuck(x, y, t); // glue squeezed out under it
-      drawBox(x, y, t, shown, matches(k, shown), scale * (l < 1 ? 0.5 + 0.5 * easeBack(l) : 1), l < 1 ? l : 1, lift + (l < 1 ? (1 - ease(l)) * 0.8 : 0));
+      drawBox(x, y, t, shown, matches(k, shown), scale * (l < 1 ? 0.5 + 0.5 * easeBack(l) : 1), l < 1 ? l : 1, lift + doorLift(k) + (l < 1 ? (1 - ease(l)) * 0.8 : 0));
     }]);
   }
   if (mv && mv.consumed) { // box falling into a hole
@@ -830,6 +838,13 @@ function draw() {
     }
   }
   const pose = playerPose(tNow);
+  if (S.p >= 0) { // lifted by a shut door, or stepping down off one
+    const P = anim && !ptr && tNow - anim.t0 < anim.dur ? anim.path : null;
+    if (P && P.length > 1) {
+      const f = sp * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f));
+      pose.lift += lerp(doorLift(P[i]), doorLift(P[i + 1]), f - i);
+    } else pose.lift += doorLift(S.p);
+  }
   const pl = S.p < 0 ? 0 : late(S.p);
   if (pl > 0) {
     if (pl < 1) { pScale *= 0.4 + 0.6 * easeBack(pl); pose.lift += (1 - ease(pl)) * 1.2; }

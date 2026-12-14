@@ -32,15 +32,19 @@
 //     boxes too).
 //   - A door is passable while a box or the player stands on a plate with the same letter. Evaluated before each move.
 //     An inverted door is passable exactly when that door would not be; an every-plate door needs all its plates held.
+//     A door that shuts while a box or the player stands in it lifts them up with it: the player can step down off it
+//     (to any side the move rules allow), a lifted box cannot be pushed or pulled until the door opens again.
 //   - Teleporter: the player ending a move on one is moved to its twin (unless a box sits on the twin).
 //   - Box teleporter: a box that ends a push on one (after any sliding) is moved to its twin, unless a box sits on the
 //     twin or the player steps onto it with this push; it then stays on the pad. The player walks over box teleporters
 //     like floor, and a box standing on a pad only jumps when a push brings it there.
 //   - Fence: the player walks over it like floor; a box can never enter it.
 //   - Sticky target: a plain target; a box that ends a push on it can never be pushed again.
-//   - Laser: an emitter is a wall that fires a beam in its direction. The beam runs until a wall, a door or a box stops
-//     it. The player can never stand in a beam: not walking or sliding into it, not after a push, not by teleporting.
-//     Beams are evaluated with the boxes where they are at that moment (for a push: after the box has moved).
+//   - Laser: an emitter is a wall that fires a beam in its direction. The beam runs until a wall, a shut door or a box
+//     stops it; it crosses open doors and turns on deflectors like a box would. The player can never stand in a beam:
+//     not walking or sliding into it, not after a push, not by teleporting, not when a box or a door that opens lets it
+//     through. Beams are evaluated with the boxes where they are at that moment (for a push: after the box has moved),
+//     doors as the plates are held then, the plate under the player's new cell included (inBeam()).
 //   - Paint: a box whose push ends on a paint tile takes the tile's colour (the player and sliding through do nothing;
 //     a box only slides over ice, so it always stops on a paint tile).
 //   - Keys and locks: the player ending a move on a key picks it up; a closed lock can only be entered by the player
@@ -58,9 +62,9 @@
 //     stands on a belt (because something blocks the way on) can step off to any side or push forward, but not step
 //     back to where the belt comes from: against it on a straight belt, back round the curve on one that turns
 //     (L.beltBack).
-//   - Deflector: a player or box that enters one is turned (/ : right <-> up, left <-> down; \ : right <-> down,
-//     left <-> up) and moves on in the new direction, like on ice; it stops on the deflector only when the way on is
-//     blocked. Deflectors, belts and ice that could carry something round in a loop are an error.
+//   - Deflector: a player, box or laser beam that enters one is turned (/ : right <-> up, left <-> down; \ : right <->
+//     down, left <-> up) and moves on in the new direction, like on ice; it stops on the deflector only when the way on
+//     is blocked. Deflectors, belts and ice that could carry something round in a loop are an error.
 //   - Latching switch: a plate (of letter x, y or z) that stays held for good once the player ends a move on it or a box
 //     ends a push on it (sliding over it does nothing). Doors count it with the plates of its letter. The state lists
 //     latched switches with the taken keys and opened locks (it).
@@ -68,7 +72,7 @@
 //     Each magnet carried allows one pull: a move away from a box right behind the player (direction index + 4 in
 //     step()), which drags that box one cell, onto the cell the player left. The box only moves that one cell (it does
 //     not slide, ride or jump; it falls into a hole, takes paint and latches a switch there like after a push). A box on
-//     a sticky target cannot be pulled. The state counts the pulls made (pu); magnets carried = taken magnets - pulls.
+//     a sticky target or lifted by a shut door cannot be pulled. The state counts the pulls made (pu); magnets carried = taken magnets - pulls.
 //   - Crumbling floor: floor for the player and boxes until the player walks off it (a move or push that starts on
 //     it); from then on it is a hole (for the rest of that move too), which a box can fill like any hole. The state
 //     lists crumbled cells with the taken keys and opened locks (it), and a filled one with the filled holes (fl).
@@ -113,6 +117,8 @@ export function parseLevel(rows) {
     plates: [[], [], []],
     twin: new Int16Array(n).fill(-1),
     beams: [],                       // laser beams: the cells each one crosses when nothing stands in its way, emitter first
+    beamDirs: [],                    // per beam: the direction it leaves each of its cells in (deflectors turn it)
+    beamDoors: false,                // some beam crosses a door
     beamCell: new Uint8Array(n),     // 1 = some beam can cross this cell
     emit: new Int8Array(n).fill(-1), // direction of the laser emitter on a cell
     start: { p: -1, bp: [], bc: [], fl: [], it: [] },
@@ -160,15 +166,15 @@ export function parseLevel(rows) {
     if (cells.length !== 2) L.errors.push(`${id > '3' ? 'box ' : ''}teleporter ${id} needs exactly 2 tiles`);
     else { L.twin[cells[0]] = cells[1]; L.twin[cells[1]] = cells[0]; }
   }
-  for (let i = 0; i < n; i++) {
-    if (L.emit[i] < 0) continue;
-    const [dx, dy] = DIRS[DIR_LIST[L.emit[i]]], cells = [];
-    for (let x = (i % w) + dx, y = ((i / w) | 0) + dy; x >= 0 && y >= 0 && x < w && y < h; x += dx, y += dy) {
-      const c = y * w + x;
-      if (L.kind[c] === K.WALL || L.kind[c] === K.DOOR) break;
-      cells.push(c); L.beamCell[c] = 1;
+  for (let i = 0; i < n; i++) { // each beam runs straight on, turning on deflectors, until a wall (it cannot loop: run
+    if (L.emit[i] < 0) continue;  // backwards, every cell and direction leads back to the emitter)
+    const cells = [], dirs = [];
+    for (let d = L.emit[i], c = neighbour(L, i, d); c >= 0 && L.kind[c] !== K.WALL; c = neighbour(L, c, d)) {
+      if (L.kind[c] === K.DEFLECT) d = TURN[L.aux[c]][d];
+      cells.push(c); dirs.push(d); L.beamCell[c] = 1;
+      if (L.kind[c] === K.DOOR) L.beamDoors = true;
     }
-    L.beams.push(cells);
+    L.beams.push(cells); L.beamDirs.push(dirs);
   }
   for (let i = 0; i < n; i++) {
     if (L.kind[i] !== K.BELT) continue;
@@ -202,7 +208,7 @@ export function parseLevel(rows) {
     }
   }
   if (L.start.p < 0) L.errors.push('no player');
-  else if (litCells(L, L.start.bp)?.[L.start.p]) L.errors.push('the player starts in a laser beam');
+  else if (inBeam(L, L.start, L.start.p)) L.errors.push('the player starts in a laser beam');
 
   if (!L.targets.length) L.errors.push('no targets');
   if (has.has('paint')) { // boxes can change colour: only the totals have to fit
@@ -233,20 +239,34 @@ function carryDir(L, c, d) {
 }
 const CARRY_EV = { [K.ICE]: 'slide', [K.BELT]: 'belt', [K.DEFLECT]: 'deflect' };
 
-// The cells lit by laser beams while the boxes stand on bp (null when the level has no lasers).
-export function litCells(L, bp) {
+// The cells lit by laser beams in position S (null when the level has no lasers): a beam stops at a box and at a shut
+// door (doors as the plates are held in S, the player's cell included).
+export function litCells(L, S) {
   if (!L.beams.length) return null;
   const lit = new Uint8Array(L.n);
-  for (const cells of L.beams) for (const c of cells) { if (bp.includes(c)) break; lit[c] = 1; }
+  const pr = L.beamDoors ? pressedPlates(L, S) : null;
+  for (const cells of L.beams) {
+    for (const c of cells) {
+      if (S.bp.includes(c) || (pr && L.kind[c] === K.DOOR && !doorOpen(L, pr, c))) break;
+      lit[c] = 1;
+    }
+  }
   return lit;
 }
 
+// Would the player standing on cell c be in a beam, the boxes and latched switches as in S? (The player may hold a
+// plate down there, which opens or shuts a door a beam crosses.)
+export function inBeam(L, S, c) {
+  return !!L.beamCell[c] && litCells(L, { p: c, bp: S.bp, it: S.it })[c] === 1;
+}
+
 // Per plate letter (latching switches included): is any plate held (r[id]), and how many are held (r.count[id]).
+// A latching switch counts once it is latched, or while something stands on it (it latches at the end of that move).
 export function pressedPlates(L, S) {
   const r = [false, false, false];
   r.count = [0, 0, 0];
   for (let id = 0; id < 3; id++) {
-    for (const c of L.plates[id]) if (L.kind[c] === K.LATCH ? S.it.includes(c) : c === S.p || S.bp.includes(c)) { r[id] = true; r.count[id]++; }
+    for (const c of L.plates[id]) if (c === S.p || S.bp.includes(c) || (L.kind[c] === K.LATCH && S.it.includes(c))) { r[id] = true; r.count[id]++; }
   }
   return r;
 }
@@ -300,7 +320,7 @@ export function step(L, S, di) {
   const n = ny * w + nx;
   const pr = pressedPlates(L, S);
   if (!canEnter(L, S, pr, n, di, false)) return null;
-  let lit = litCells(L, S.bp);
+  const laser = L.beams.length > 0, beam = (bp, c) => laser && inBeam(L, { bp, it: S.it }, c);
   const crumble = kind[p] === K.CRUMB && !S.it.includes(p);
   if (crumble) S = { ...S, it: [...S.it, p].sort((a, b) => a - b) }; // walking off crumbling floor: it is a hole from now on
 
@@ -313,6 +333,7 @@ export function step(L, S, di) {
     const b = neighbour(L, p, di ^ 1), bj = b < 0 ? -1 : bp.indexOf(b);
     if (bi >= 0 || bj < 0 || L.sticky[b] || pullsHeld(L, S) <= 0 || !canEnter(L, S, pr, p, di, true)) return null;
     if (kind[b] === K.ARROW && L.aux[b] !== di) return null; // a box leaves a one-way gate only through its front
+    if (kind[b] === K.DOOR && !doorOpen(L, pr, b)) return null; // a shut door holds the box it lifted
     const consumed = (kind[p] === K.HOLE || (kind[p] === K.CRUMB && S.it.includes(p))) && !S.fl.includes(p);
     const was = bc[bj];
     let color = was;
@@ -329,10 +350,9 @@ export function step(L, S, di) {
     if (kind[p] === K.DOOR) ev[DOOR_MECH[L.dmode[p]]] = true;
     if (kind[p] === K.ARROW) ev.arrow = true;
     if (!consumed && L.sticky[p]) ev.sticky = true;
-    if (lit) lit = litCells(L, bp);
-    if (lit?.[n]) return null; // the player must not end up in a beam
+    if (beam(bp, n)) return null; // the player must not end up in a beam
     pu++;
-  } else if (bi < 0 && lit?.[n]) return null;
+  } else if (bi < 0 && beam(bp, n)) return null;
   else if (bi >= 0) {
     if (L.sticky[n]) return null; // stuck on a sticky target
     let cur = n, consumed = false, d = di;
@@ -364,7 +384,7 @@ export function step(L, S, di) {
     if (kind[n] === K.DOOR) ev[DOOR_MECH[L.dmode[n]]] = true;
     if (kind[cur] === K.ARROW) ev.arrow = true;
     if (!consumed && L.sticky[cur]) ev.sticky = true;
-    if (lit) { lit = litCells(L, bp); if (lit[n]) return null; } // the player must not end up in a beam
+    if (beam(bp, n)) return null; // the player must not end up in a beam (the boxes as after the push)
   }
 
   let pos = n;
@@ -377,7 +397,7 @@ export function step(L, S, di) {
     d = carryDir(L, pos, d);
     if (d < 0) break;
     const c = neighbour(L, pos, d);
-    if (c < 0 || !canEnter(L, S, pr, c, d, false) || bp.includes(c) || lit?.[c]) break;
+    if (c < 0 || !canEnter(L, S, pr, c, d, false) || bp.includes(c) || beam(bp, c)) break;
     ev[CARRY_EV[kind[pos]]] = true;
     pos = c; path.push(c);
     if (L.beamCell[c]) ev.laser = true;
@@ -395,7 +415,7 @@ export function step(L, S, di) {
   latch(pos);
   if (kind[pos] === K.TELE) {
     const t = L.twin[pos];
-    if (t >= 0 && !bp.includes(t) && !lit?.[t]) { pos = t; ev.teleport = true; if (L.beamCell[t]) ev.laser = true; }
+    if (t >= 0 && !bp.includes(t) && !beam(bp, t)) { pos = t; ev.teleport = true; if (L.beamCell[t]) ev.laser = true; }
   }
   ev.to = pos;
   let state = { p: pos, bp, bc, fl, it };
@@ -409,13 +429,13 @@ export function step(L, S, di) {
 }
 
 // The first belt cell (in cell order) whose box or player could be carried on right now, or -1. pr: pressedPlates(L, S).
-function moverOnBelt(L, S, pr = pressedPlates(L, S), lit = litCells(L, S.bp)) {
+function moverOnBelt(L, S, pr = pressedPlates(L, S)) {
   for (const c of L.belts) {
     const isBox = c !== S.p;
     if (isBox && !S.bp.includes(c)) continue;
     const d = L.aux[c], x = neighbour(L, c, d);
     if (x < 0 || !canEnter(L, S, pr, x, d, isBox) || S.bp.includes(x)) continue;
-    if (isBox ? x === S.p : lit?.[x]) continue;
+    if (isBox ? x === S.p : inBeam(L, S, x)) continue;
     return c;
   }
   return -1;
@@ -430,8 +450,8 @@ function moverOnBelt(L, S, pr = pressedPlates(L, S), lit = litCells(L, S.bp)) {
 // player (end: where the ride ended, to: after a teleporter).
 export function settle(L, S, ev = null) {
   for (let guard = 0; guard <= L.n * 4; guard++) {
-    const pr = pressedPlates(L, S), lit = litCells(L, S.bp);
-    const c = moverOnBelt(L, S, pr, lit);
+    const pr = pressedPlates(L, S);
+    const c = moverOnBelt(L, S, pr);
     if (c < 0) break;
     const { kind } = L;
     const path = [c];
@@ -439,7 +459,7 @@ export function settle(L, S, ev = null) {
     if (c === S.p) { // the player rides on
       for (; path.length <= L.n;) {
         const x = neighbour(L, cur, d);
-        if (x < 0 || !canEnter(L, S, pr, x, d, false) || S.bp.includes(x) || lit?.[x]) break;
+        if (x < 0 || !canEnter(L, S, pr, x, d, false) || S.bp.includes(x) || inBeam(L, S, x)) break;
         cur = x; path.push(x);
         if (ev) { if (L.beamCell[x]) ev.laser = true; if (kind[x] === K.DOOR) ev[DOOR_MECH[L.dmode[x]]] = true; if (kind[x] === K.FENCE) ev.fence = true; }
         d = carryDir(L, x, d);
@@ -454,7 +474,7 @@ export function settle(L, S, ev = null) {
       if (kind[pos] === K.LATCH && !it.includes(pos)) { it = [...it, pos].sort((a, b) => a - b); if (ev) ev.latch = true; }
       if (kind[pos] === K.TELE) {
         const t = L.twin[pos];
-        if (t >= 0 && !S.bp.includes(t) && !lit?.[t]) { pos = t; e.teleport = true; }
+        if (t >= 0 && !S.bp.includes(t) && !inBeam(L, S, t)) { pos = t; e.teleport = true; }
       }
       e.to = pos;
       S = { ...S, p: pos, it };
@@ -497,8 +517,7 @@ export function settle(L, S, ev = null) {
     }
     S = { ...S, bp, bc, fl, it };
   }
-  const lit = litCells(L, S.bp);
-  return lit?.[S.p] ? null : S;
+  return inBeam(L, S, S.p) ? null : S;
 }
 
 export function isWon(L, S) {

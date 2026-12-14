@@ -31,6 +31,8 @@
 // whatever they can (settleRun()), and a walking step that frees something on a belt (the player steps out of its way,
 // or on or off a plate that opens its door) is an edge of its own, like an item step. So every node is settled. A box
 // on a belt is never frozen, and the push distances let a belt carry a box for free.
+// Lasers: a beam stops at boxes and shut doors and turns on deflectors (engine.parseLevel() traces it); lit(c) tells
+// whether the player on c would stand in one, the plate under the player counted for the doors a beam crosses.
 // Exits: with every box home the player must still walk to an exit. A node whose boxes are all home ("won" in the node
 // store) is expanded like any other, and its walk to the nearest exit becomes a goal entry in the queue.
 import { K, TURN } from './engine.js';
@@ -142,6 +144,11 @@ export function compile(L) {
     for (let b = 0; b < L.beams.length; b++) for (let k = beamStart[b]; k < beamStart[b + 1]; k++) if (beamCells[k] === c) coverList.push(beamStart[b], k);
   }
   coverStart[n] = coverList.length;
+  // doors a beam crosses (it passes them while they are open), and the plates and latching switches in beams (the
+  // player standing there holds them down: whether that cell is lit depends on it)
+  const beamDoors = L.beamDoors ? Uint8Array.from(L.kind, (k, i) => (k === DOOR && L.beamCell[i] ? 1 : 0)) : null;
+  const beamPlates = [];
+  if (beamDoors) for (let i = 0; i < n; i++) if ((kind[i] === PLATE || kind[i] === LATCH) && L.beamCell[i]) beamPlates.push(i);
   // plain cells: floor, plate or fence (no box ever stands on a fence) outside all beams, nothing decides about entering them and nothing happens there (walk() steps onto them
   // directly, everything else goes through move())
   const plain = new Uint8Array(n);
@@ -170,7 +177,7 @@ export function compile(L) {
     reachAny: Uint8Array.from({ length: n }, (_, i) => reach[0][i] | reach[1][i] | reach[2][i] | reach[3][i]),
     slides: Uint8Array.from(L.kind, (k) => (k === K.ICE || k === K.BELT || k === K.DEFLECT ? 1 : 0)), // cells that carry the mover on
     laser: L.beams.length > 0, beamCell: L.beamCell, beamStart: Int32Array.from(beamStart), beamCells: Int32Array.from(beamCells),
-    coverStart, coverList: Int32Array.from(coverList),
+    coverStart, coverList: Int32Array.from(coverList), beamDoors, beamPlates: Int32Array.from(beamPlates),
     symmetric: !has.ice && !has.arrow && !has.door && !has.tele && !has.item && !has.belt && !has.deflect, // walking is reversible: positions with the same reachable area are equal
     tcount: [0, 1, 2, 3].map((col) => L.targets.filter((t) => t.col === col).length),
   };
@@ -322,17 +329,29 @@ export class Search {
     return true;
   }
 
-  // Is cell c lit by a laser beam in the working position? (Only called for levels with lasers.)
+  // Would the player standing on cell c be in a laser beam, in the working position? (Only called for levels with
+  // lasers.) Beams stop at boxes and at shut doors; the player on c may hold a plate down (engine.inBeam()).
   lit(c) {
-    const { beamCell, coverStart, coverList, beamCells } = this.C, occ = this.occ;
+    const { beamCell, coverStart, coverList, beamCells, beamDoors } = this.C, occ = this.occ;
     if (beamCell[c] === 0) return false;
+    if (beamDoors !== null && beamDoors[c] === 1 && !this.beamDoorOpen(c, c)) return false; // a shut door stops the beam there
     for (let j = coverStart[c], e = coverStart[c + 1]; j < e; j += 2) {
       let k = coverList[j];
       const end = coverList[j + 1];
-      while (k < end && occ[beamCells[k]] === 0) k++;
+      if (beamDoors === null) while (k < end && occ[beamCells[k]] === 0) k++;
+      else for (; k < end; k++) { const x = beamCells[k]; if (occ[x] !== 0 || (beamDoors[x] === 1 && !this.beamDoorOpen(x, c))) break; }
       if (k === end) return true;
     }
     return false;
+  }
+  // Is door x open for a beam, the player on p (-1: on no plate), the boxes in occ? A box or the player on a latching
+  // switch holds it like a plate (it latches at the end of that move).
+  beamDoorOpen(x, p) {
+    const { plates, kind, aux, dmode } = this.L, id = aux[x], occ = this.occ, gone = this.gone;
+    let on = 0;
+    for (const c of plates[id]) if (c === p || occ[c] !== 0 || (kind[c] === LATCH && gone[c] === 1)) on++;
+    const m = dmode[x];
+    return m === 0 ? on > 0 : m === 1 ? on === 0 : on === plates[id].length;
   }
 
   // One player step without pushing: the cell the player ends on, -1 if blocked, -2 if a box is in the way (this.pn = its cell).
@@ -432,9 +451,18 @@ export class Search {
     for (let j = 0; j < holes.length; j++) { const c = holes[j]; if (!fill[c]) free[(c / w) | 0] &= ~(1 << (c % w)); }
     for (let k = B0; k < R; k++) { const c = rec[k]; if (c !== INF) free[(c / w) | 0] &= ~(1 << (c % w)); }
     if (this.laser) { // lit cells (this.occ is the position of rec)
-      const { beamStart, beamCells } = this.C, occ = this.occ;
+      const { beamStart, beamCells, beamDoors, beamPlates } = this.C, occ = this.occ;
       for (let b = 0; b + 1 < beamStart.length; b++) {
-        for (let k = beamStart[b]; k < beamStart[b + 1]; k++) { const c = beamCells[k]; if (occ[c]) break; free[(c / w) | 0] &= ~(1 << (c % w)); }
+        for (let k = beamStart[b]; k < beamStart[b + 1]; k++) {
+          const c = beamCells[k];
+          if (occ[c] || (beamDoors !== null && beamDoors[c] === 1 && !this.beamDoorOpen(c, -1))) break;
+          free[(c / w) | 0] &= ~(1 << (c % w));
+        }
+      }
+      for (let j = 0; j < beamPlates.length; j++) { // the player on a plate holds it down, which can open or shut a door
+        const c = beamPlates[j], bit = 1 << (c % w), y = (c / w) | 0;
+        if (occ[c]) continue;
+        if (this.lit(c)) free[y] &= ~bit; else free[y] |= bit;
       }
     }
     rows.fill(0);
@@ -534,6 +562,7 @@ export class Search {
     const kind = this.L.kind, { occ, fill } = this, b = this.C.nb[q * 4 + OPP[di]];
     if (this.C.sticky !== null && this.C.sticky[b] === 1) return -1; // stuck on a sticky target
     if (kind[b] === ARROW && this.L.aux[b] !== di) return -1; // a box leaves a one-way gate only through its front
+    if (kind[b] === DOOR && !this.enter(b, di, true, q)) return -1; // a shut door holds the box it lifted
     if (!this.enter(q, di, true, q)) return -1;
     const consumed = (kind[q] === HOLE || (kind[q] === CRUMB && this.gone[q] === 1)) && !fill[q];
     const slot = this.slotAt[b], col = this.scol[slot];
