@@ -1161,7 +1161,8 @@ export function drawBox(x, y, t, col, home, scale = 1, alpha = 1, lift = 0) {
   ctx.save();
   ctx.beginPath(); ctx.rect(x - t * 0.1, y, t * 1.2, t); ctx.clip();
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
-  ctx.beginPath(); ctx.ellipse(x + t / 2, y + t - m * 0.9, w * 0.48 * scale * (1 - lift * 0.8), t * 0.09 * scale, 0, 0, Math.PI * 2); ctx.fill();
+  const foot = y + t / 2 + (t / 2 - m * 0.9) * Math.min(1, scale); // under its foot, which comes up as it shrinks to its middle
+  ctx.beginPath(); ctx.ellipse(x + t / 2, foot, w * 0.48 * scale * (1 - lift * 0.8), t * 0.09 * scale, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   ctx.translate(0, -lift * t);
   if (scale !== 1) {
