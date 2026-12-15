@@ -65,8 +65,9 @@ var games = []game{{"sokoban", sokoban}}
 
 // Sokoban points per campaign level: 10 per difficulty tier for solving it (half when only solved with a tip), 5 per
 // star and 10 for each badge: Flawless (3 stars without undo) and Optimal (the best possible number of moves, without
-// undo or a tip). The campaign counts and, at half the points, the daily challenges (late solves too, so players who
-// join later can catch up): the same levels for everyone, and nobody can add more. Players' own levels do not count.
+// undo or a tip). The campaign and the holiday levels count and, at half the points, the daily challenges (late solves
+// too, so players who join later can catch up): the same levels for everyone, and nobody can add more. Players' own
+// levels do not count.
 const (
 	pointsPerTier  = 10
 	pointsPerStar  = 5
@@ -88,14 +89,15 @@ func starsFor(moves, par int) int {
 	return 1
 }
 
-// counted is the SQL condition for the levels of the Sokoban board, on levels l: the campaign and the daily challenges
-// released so far (the parameter: daily.Today).
-const counted = `l.active = 1 AND (l.collection = 'campaign' OR (l.collection = 'daily' AND json_extract(l.data, '$.date') <= ?))`
+// counted is the SQL condition for the levels of the Sokoban board, on levels l: the campaign, and the daily challenges
+// and holiday levels released so far (both parameters: daily.Today).
+const counted = `l.active = 1 AND (l.collection = 'campaign' OR (l.collection = 'daily' AND json_extract(l.data, '$.date') <= ?)
+	OR (l.collection = 'holiday' AND json_extract(l.data, '$.from') <= ?))`
 
 func sokoban(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
 	today := daily.Today(now())
 	var levels int
-	if err := d.QueryRowContext(ctx, `SELECT COUNT(*) FROM levels l WHERE `+counted, today).Scan(&levels); err != nil {
+	if err := d.QueryRowContext(ctx, `SELECT COUNT(*) FROM levels l WHERE `+counted, today, today).Scan(&levels); err != nil {
 		return nil, 0, err
 	}
 	rows, err := d.QueryContext(ctx, `
@@ -103,7 +105,7 @@ func sokoban(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
 			COALESCE(json_extract(l.data, '$.par'), 0), COALESCE(json_extract(l.data, '$.tier'), 1), l.collection = 'daily'
 		FROM progress p
 		JOIN users u ON u.id = p.user_id AND u.username IS NOT NULL
-		JOIN levels l ON l.id = p.level_id AND `+counted, today)
+		JOIN levels l ON l.id = p.level_id AND `+counted, today, today)
 	if err != nil {
 		return nil, 0, err
 	}

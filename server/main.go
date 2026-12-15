@@ -72,7 +72,8 @@ func run(port, dataDir, webDir string) error {
 	if err != nil {
 		return err
 	}
-	go daily.Run(ctx, database) // generates the daily challenges ahead, in the background
+	go daily.Run(ctx, database)         // generates the daily challenges ahead, in the background
+	go daily.RunHolidays(ctx, database) // and the holiday levels, a month ahead
 	accounts := auth.New(database, signIn)
 	if names := accounts.Enabled(); len(names) > 0 {
 		log.Printf("sign-in with %s at %s", strings.Join(names, ", "), signIn.PublicURL)

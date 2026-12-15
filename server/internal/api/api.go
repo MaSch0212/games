@@ -100,6 +100,16 @@ func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken str
 		w.Header().Set("Cache-Control", "no-cache")
 		writeJSON(w, http.StatusOK, map[string]any{"levels": levels})
 	})
+	mux.HandleFunc("GET /api/holidays", func(w http.ResponseWriter, r *http.Request) {
+		levels, err := daily.ReleasedHolidays(r.Context(), d, time.Now())
+		if err != nil {
+			log.Printf("holidays: %v", err)
+			writeError(w, http.StatusInternalServerError, "could not read the holiday levels")
+			return
+		}
+		w.Header().Set("Cache-Control", "no-cache")
+		writeJSON(w, http.StatusOK, map[string]any{"levels": levels})
+	})
 	mux.HandleFunc("POST /api/ratings", submitRating(d))
 	mux.HandleFunc("GET /api/admin/ratings", exportRatings(d, adminToken))
 	accounts.Routes(mux)

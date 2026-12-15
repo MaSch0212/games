@@ -1,10 +1,12 @@
 // The game: a campaign level by number, a generated endless level, a level of the player's own, a level another
-// player shared or a daily challenge. A link to a level of the former AI lab leads to that level in the campaign.
+// player shared, a daily challenge or a holiday level. A link to a level of the former AI lab leads to that level in the campaign.
 import { useLocation, useNavigate, useParams } from '@solidjs/router';
 import { createResource, Show } from 'solid-js';
+import { now } from '../../shared/holiday';
 import { usePageClass } from '../../shared/page';
-import { t } from '../i18n';
+import { t, tr } from '../i18n';
 import { dailyDef, findDaily, localToday } from '../state/daily';
+import { findHolidayLevel, holidayDef, holidayLevels } from '../state/holiday-levels';
 import { endless } from '../state/endless';
 import { mine, ownPlay } from '../state/mine';
 import { findShared, sharedDef } from '../state/shared';
@@ -41,6 +43,14 @@ export function GamePage() {
       // a day that has not begun here yet is not played early
       const found = params.date! <= localToday() ? await findDaily(params.date!) : null;
       return found ? { mode: 'daily', def: dailyDef(found), date: found.date } : redirect('/sokoban#daily');
+    }
+    if (kind === 'holiday') {
+      // served once the holiday has begun on the server; not played early on a device whose date is behind
+      const found = await findHolidayLevel(params.id!);
+      if (!found || (found.from > localToday(now()) && !testing())) return redirect('/sokoban');
+      const next = holidayLevels().find((l) => l.holiday === found.holiday && l.year === found.year && l.n === found.n + 1);
+      const name = t('holidayNo', { holiday: tr('holiday.', found.holiday), year: found.year, n: found.n });
+      return { mode: 'holiday', def: { ...holidayDef(found), name }, next: next?.id };
     }
     if (kind === 'lab') {
       const index = (await loadCampaign()).findIndex((l) => l.id === params.id);

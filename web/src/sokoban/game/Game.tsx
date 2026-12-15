@@ -41,7 +41,9 @@ export type GameLevel =
   | { mode: 'mine'; def: LevelDef; experiment?: 'unsolvable' | 'unknown' }
   | { mode: 'shared'; def: LevelDef; author: string }
   /** a daily challenge, date 'YYYY-MM-DD' */
-  | { mode: 'daily'; def: LevelDef; date: string };
+  | { mode: 'daily'; def: LevelDef; date: string }
+  /** a holiday level; next: the id of the holiday's next level, if any */
+  | { mode: 'holiday'; def: LevelDef; next?: string };
 
 const BACK = {
   campaign: { href: '/sokoban', label: 'tabLevels' },
@@ -49,6 +51,7 @@ const BACK = {
   mine: { href: '/sokoban#workshop', label: 'tabWorkshop' },
   shared: { href: '/sokoban#workshop', label: 'tabWorkshop' },
   daily: { href: '/sokoban#daily', label: 'tabDaily' },
+  holiday: { href: '/sokoban', label: 'tabLevels' },
 };
 
 /** Where the way back from a level leads, before the page it was opened from (see BackLink): the overview tab it is on. */
@@ -159,11 +162,11 @@ export function Game(props: { level: GameLevel }) {
     eggTimer = setTimeout(() => setEggNote(null), 4000);
   }
 
-  // own and shared levels and daily challenges stand alone: nothing comes after them
-  const single = level.mode === 'mine' || level.mode === 'shared' || level.mode === 'daily';
+  // own and shared levels and daily challenges stand alone: nothing comes after them; a holiday's levels lead to the next
+  const single = level.mode === 'mine' || level.mode === 'shared' || level.mode === 'daily' || level.mode === 'holiday';
   const [results, setResults] = createSignal(false);
   const showResults = level.mode === 'daily' && signInEnabled() ? () => setResults(true) : undefined;
-  const last = single || (level.mode === 'campaign' && level.index >= level.list.length - 1);
+  const last = level.mode === 'holiday' ? !level.next : single || (level.mode === 'campaign' && level.index >= level.list.length - 1);
   const nextLabel = t(level.mode === 'endless' ? 'newLevel' : 'nextLevel');
 
   // On a touch screen Restart takes two taps (a stray tap on it should not throw away the moves made)
@@ -253,6 +256,7 @@ export function Game(props: { level: GameLevel }) {
 
   function next() {
     if (level.mode === 'campaign') navigate(`/sokoban/level/${level.index + 2}`);
+    else if (level.mode === 'holiday') { if (level.next) navigate(`/sokoban/holiday/${level.next}`); }
     else { setWin(null); setGenerating(true); }
   }
 

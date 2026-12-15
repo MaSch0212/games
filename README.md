@@ -250,7 +250,7 @@ Clicking Sokoban opens the overview (`/sokoban`) with four tabs:
 - **Workshop**: the player's own levels and the levels other players shared (see "Level editor" below).
 
 The game itself is `/sokoban/level/<number>`, `/sokoban/endless/<id>`, `/sokoban/mine/<id>` (an
-own level), `/sokoban/shared/<id>` (a shared one) or `/sokoban/daily/<YYYY-MM-DD>` (a daily challenge). `/sokoban/lab/<id>`, the address of a level of the former AI lab,
+own level), `/sokoban/shared/<id>` (a shared one), `/sokoban/daily/<YYYY-MM-DD>` (a daily challenge) or `/sokoban/holiday/<id>` (a holiday level). `/sokoban/lab/<id>`, the address of a level of the former AI lab,
 leads to that level in the campaign.
 
 ### Daily challenges
@@ -267,8 +267,8 @@ stays playable; days to come are locked.
 - **Which level a date gets** is `core/daily.js`: theme, difficulty, room size and seed follow from the date alone, and
   the generator runs with a fixed number of rooms instead of a time limit, so a date gives the same level on any
   machine and in any JavaScript engine.
-- **The server makes them** (`server/internal/daily`): it runs `core/daily.js`, bundled into
-  `server/internal/daily/gen.js` by `node tools/build-daily.mjs`, with Node: the container image has it, and a server
+- **The server makes them** (`server/internal/daily`): it runs `core/daily.js`, bundled with the holiday levels'
+  `core/holidays.js` (see "Holidays") into `server/internal/daily/gen.js` by `node tools/build-daily.mjs`, with Node: the container image has it, and a server
   run without the image needs `node` on its PATH. In the background it keeps this week's and next week's levels ready
   (today's first), stores each once in the database and serves a day (`GET /api/daily`) once it has begun anywhere on
   Earth (UTC+14). One level takes from seconds to a few minutes of one CPU core (a rare combination of tiles gets up to
@@ -392,7 +392,8 @@ The core stays plain JavaScript on purpose: a port of `fast.js` to Go compiled t
 
 ## Holidays
 
-On holidays the app dresses up, from the device's own date (`web/src/shared/holiday.ts`, which also works out Easter):
+On holidays the app dresses up, from the device's own date (`web/src/shared/holiday.ts`; the calendar, Easter
+included, is `web/src/sokoban/core/holidays.js`, which the server uses for the holiday levels too):
 
 | Holiday | Days | Board | Pages |
 |---------|------|-------|-------|
@@ -409,6 +410,17 @@ is. The board's holiday art is in `web/src/sokoban/game/holiday-paint.js`, the p
 (at most 30 frames a second, nothing drawn on days without a holiday, a still picture with reduced motion). Players
 switch it all off in the settings ("Holiday decorations").
 
+- **Holiday levels**: every holiday gets three Master levels, the same for everyone, made by the server
+  (`web/src/sokoban/core/holidays.js`, run in goja by `server/internal/daily/holiday.go`, in the background beside the
+  daily challenges). They are generated from 30 days before the holiday's first day, in large rooms; the first two use
+  a tile that suits the holiday (Christmas ice, New Year lasers, Easter paint, Carnival colours, Valentine's Day box
+  teleporters, Halloween crumbling floor, April Fools' Day pull), the third any tiles. There is no time limit: each
+  level searches until it has three Master levels to choose from (or has tried enough rooms) and keeps the hardest, which
+  takes minutes in Node and can take an hour or more in goja; only a shutdown stops a search, which then starts again.
+  A new server also makes the levels of the holidays that began in the past year, after the coming ones. They are
+  served from the holiday's first day (`GET /api/holidays`, once the day has begun at UTC+14, like a daily), stay
+  playable afterwards and count on the leaderboard like campaign levels. The Levels tab shows the holiday's levels on
+  top while it is on (`/sokoban/holiday/<id>`), and those of earlier holidays at its bottom.
 - **Wardrobe**: winning a level on a holiday keeps its outfit (synced with the progress, as `outfit-*` entries of
   `seen`); the settings let players wear one every day. `web/src/sokoban/state/outfit.ts`.
 - **Egg hunt** (Easter week): about every third campaign level hides an egg on a floor tile, the same for everyone

@@ -4,36 +4,31 @@
 // on from the time it was set to, so a countdown runs. It is honoured only on localhost and the Vite dev server.
 // The decorations only ever change looks: box colours, targets and tiles stay as they are.
 import { createSignal } from 'solid-js';
+import { easterSunday as easterDate, holidayDays as holidayDates } from '../sokoban/core/holidays.js';
 
 export type HolidayId = 'christmas' | 'newyear' | 'easter' | 'carnival' | 'valentine' | 'halloween' | 'aprilfools';
 export const HOLIDAYS: HolidayId[] = ['christmas', 'newyear', 'easter', 'carnival', 'valentine', 'halloween', 'aprilfools'];
+/** A picture for each holiday. */
+export const HOLIDAY_ICON: Record<HolidayId, string> = { christmas: '🎄', newyear: '🎆', easter: '🐣', carnival: '🎭', valentine: '💝', halloween: '🎃', aprilfools: '🥸' };
 
 const DAY = 24 * 3600 * 1000;
 const at = (y: number, m: number, d: number) => new Date(y, m - 1, d);
 /** Days since 1 Jan 1970 of the calendar day of `d` (local time), so day arithmetic ignores clock changes. */
 const dayNo = (d: Date) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY);
 
-/** Easter Sunday of a year (Gregorian calendar, the anonymous algorithm), as a local date. */
-export function easterSunday(year: number): Date {
-  const a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4;
-  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
-  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
-  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
-  return at(year, month, day);
-}
+/** A date 'YYYY-MM-DD' as a local date. */
+const local = (date: string) => at(+date.slice(0, 4), +date.slice(5, 7), +date.slice(8, 10));
 
-/** The first and last day of each holiday in `year` (both included). New Year runs from 31 December into `year` + 1. */
+/** Easter Sunday of a year (Gregorian calendar, the anonymous algorithm), as a local date. */
+export const easterSunday = (year: number): Date => local(easterDate(year));
+
+/**
+ * The first and last day of each holiday in `year` (both included). New Year runs from 31 December into `year` + 1.
+ * The calendar is the one the server makes the holiday levels by (sokoban/core/holidays.js).
+ */
 export function holidayDays(id: HolidayId, year: number): [Date, Date] {
-  const easter = easterSunday(year), off = (n: number) => new Date(easter.getFullYear(), easter.getMonth(), easter.getDate() + n);
-  switch (id) {
-    case 'christmas': return [at(year, 12, 1), at(year, 12, 26)]; // Advent and the Christmas days
-    case 'newyear': return [at(year, 12, 31), at(year + 1, 1, 1)];
-    case 'easter': return [off(-7), off(1)]; // Palm Sunday to Easter Monday
-    case 'carnival': return [off(-52), off(-47)]; // Weiberfastnacht to Shrove Tuesday
-    case 'valentine': return [at(year, 2, 14), at(year, 2, 14)];
-    case 'halloween': return [at(year, 10, 29), at(year, 10, 31)];
-    case 'aprilfools': return [at(year, 4, 1), at(year, 4, 1)];
-  }
+  const [from, to] = holidayDates(id, year) as [string, string];
+  return [local(from), local(to)];
 }
 
 // One-day holidays go first: they may fall into a longer one (Valentine's Day into Carnival, April 1st into Easter week)

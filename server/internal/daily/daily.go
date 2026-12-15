@@ -1,7 +1,7 @@
-// Package daily makes the daily challenges: one generated level per day, the same for everyone. The generator is the
-// app's own (web/src/sokoban/core/daily.js), bundled into gen.js by tools/build-daily.mjs, embedded here and run with
-// Node (the node on the PATH; the container image has one). It has no clock in it, so a date always gives the same
-// level.
+// Package daily makes the levels that are the same for everyone: the daily challenges, one generated level per day,
+// and the holiday levels (holiday.go). The generators are the app's own (web/src/sokoban/core/daily.js and
+// holidays.js), bundled into gen.js by tools/build-daily.mjs, embedded here and run with Node (the node on the PATH; the
+// container image has one). They have no clock in them, so a date always gives the same level.
 //
 // The levels are stored in the levels table (collection 'daily', id "daily-YYYY-MM-DD"), so progress, ratings and the
 // leaderboard treat them like other levels. A day is served once it has begun anywhere on Earth (UTC+14); the levels of
@@ -107,36 +107,49 @@ func setup() (node, file string, err error) {
 	return nodePath, scriptPath, setupErr
 }
 
-// Generate runs the generator for a date in a Node process (`node gen.js <date> [quick]`, the level as JSON on
-// stdout). quick asks for a smaller search (see generateDaily). It stops the process when ctx ends.
-func Generate(ctx context.Context, date string, quick bool) (Level, error) {
-	if _, ok := ParseDate(date); !ok {
-		return Level{}, fmt.Errorf("not a date: %q", date)
-	}
+// call runs the function name of gen.js with args in a Node process (`node gen.js <name> <args as JSON>...`, the
+// result as JSON on stdout) and decodes its result into out. It returns ErrNoLevel when the function returns null, and
+// stops the process when ctx ends.
+func call(ctx context.Context, out any, name string, args ...any) error {
 	node, file, err := setup()
 	if err != nil {
-		return Level{}, err
+		return err
 	}
-	args := []string{file, date}
-	if quick {
-		args = append(args, "quick")
+	argv := []string{file, name}
+	for _, a := range args {
+		raw, err := json.Marshal(a)
+		if err != nil {
+			return err
+		}
+		argv = append(argv, string(raw))
 	}
-	cmd := exec.CommandContext(ctx, node, args...)
+	cmd := exec.CommandContext(ctx, node, argv...)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	cmd.WaitDelay = 5 * time.Second
 	if err := cmd.Run(); err != nil {
 		if ctx.Err() != nil {
-			return Level{}, ctx.Err()
+			return ctx.Err()
 		}
-		return Level{}, fmt.Errorf("node: %w: %s", err, strings.TrimSpace(stderr.String()))
+		return fmt.Errorf("node %s: %w: %s", name, err, strings.TrimSpace(stderr.String()))
 	}
 	if strings.TrimSpace(stdout.String()) == "null" {
-		return Level{}, ErrNoLevel
+		return ErrNoLevel
+	}
+	if err := json.Unmarshal(stdout.Bytes(), out); err != nil {
+		return fmt.Errorf("node %s: %w", name, err)
+	}
+	return nil
+}
+
+// Generate runs the generator for a date. quick asks for a smaller search (see generateDaily). It stops when ctx ends.
+func Generate(ctx context.Context, date string, quick bool) (Level, error) {
+	if _, ok := ParseDate(date); !ok {
+		return Level{}, fmt.Errorf("not a date: %q", date)
 	}
 	var out Level
-	if err := json.Unmarshal(stdout.Bytes(), &out); err != nil {
-		return Level{}, fmt.Errorf("node: %w", err)
+	if err := call(ctx, &out, "generateDaily", date, map[string]any{"quick": quick}); err != nil {
+		return Level{}, err
 	}
 	if len(out.Rows) == 0 || out.Par < 1 || out.Tier < 1 || out.Tier > 5 {
 		return Level{}, fmt.Errorf("%s: the generator returned no valid level", date)

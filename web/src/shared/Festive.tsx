@@ -5,7 +5,7 @@
 // Also the greeting on the start page, with the countdown to midnight on New Year's Eve.
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { drawBurstPiece } from '../sokoban/game/holiday-paint.js';
-import { christmasDays, clockNow, holiday, now, type HolidayId } from './holiday';
+import { christmasDays, clockNow, holiday, HOLIDAY_ICON, now, type HolidayId } from './holiday';
 import { createI18n } from './i18n';
 
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -284,12 +284,11 @@ export function HolidayGreeting() {
       default: return { title: t(h) };
     }
   };
-  const icon: Record<HolidayId, string> = { christmas: '🎄', newyear: '🎆', easter: '🐣', carnival: '🎭', valentine: '💝', halloween: '🎃', aprilfools: '🥸' };
   return (
     <Show when={text()}>
       {(x) => (
         <div class="greeting" classList={{ big: !!x().big }} lang={lang} role="note">
-          <span class="greeting-icon" aria-hidden="true">{icon[holiday()!]}</span>
+          <span class="greeting-icon" aria-hidden="true">{HOLIDAY_ICON[holiday()!]}</span>
           <div><b>{x().title}</b><Show when={x().sub}><span>{x().sub}</span></Show></div>
         </div>
       )}

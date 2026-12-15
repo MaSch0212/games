@@ -17,7 +17,7 @@
 @media (prefers-reduced-motion: reduce) { .greeting, .greeting-icon { animation: none; } }
 
 /* ---- snow on the cards at Christmas ---- */
-html[data-holiday="christmas"] .card::after, html[data-holiday="christmas"] .continue::before {
+html[data-holiday="christmas"] :is(.card, .holiday-levels)::after, html[data-holiday="christmas"] .continue::before {
   content: ''; position: absolute; left: -2px; right: -2px; top: -2px; height: 14px; pointer-events: none; z-index: 1;
   background:
     radial-gradient(circle at 9px 3px, #f6f9ff 8px, transparent 8.5px) 0 0 / 22px 14px repeat-x,
@@ -25,6 +25,49 @@ html[data-holiday="christmas"] .card::after, html[data-holiday="christmas"] .con
   filter: drop-shadow(0 2px 1px rgba(40, 60, 100, 0.25));
   border-radius: var(--radius) var(--radius) 0 0;
 }
+
+/* ---- holiday levels (Sokoban, Levels tab): the holiday's own colours, set per holiday below ---- */
+.holiday-levels {
+  --hl-a: #3d4f8f; --hl-b: #1e2547; --hl-edge: #6577c4; --hl-ink: #f4f6ff; --hl-glow: rgba(60, 80, 180, 0.35);
+  position: relative; margin-bottom: 1.25rem; padding: 1rem 1.1rem 1.1rem; border-radius: var(--radius); color: var(--hl-ink);
+  background: linear-gradient(150deg, var(--hl-a) 0%, var(--hl-b) 100%); border: 1px solid var(--hl-edge);
+  box-shadow: 0 10px 30px var(--hl-glow); animation: rise 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+.holiday-levels[data-holiday="christmas"] { --hl-a: #7c1d2c; --hl-b: #2a1020; --hl-edge: #a8394b; --hl-ink: #fff6ea; --hl-glow: rgba(80, 10, 25, 0.35); }
+.holiday-levels[data-holiday="newyear"] { --hl-a: #24305e; --hl-b: #0c0f24; --hl-edge: #c9a24a; --hl-ink: #fff8e6; --hl-glow: rgba(201, 162, 74, 0.25); }
+.holiday-levels[data-holiday="easter"] { --hl-a: #3f7a3a; --hl-b: #1d3a24; --hl-edge: #8fd878; --hl-ink: #f6fff0; --hl-glow: rgba(60, 120, 50, 0.3); }
+.holiday-levels[data-holiday="carnival"] { --hl-a: #7b2fa0; --hl-b: #2c1450; --hl-edge: #f0b030; --hl-ink: #fff5ff; --hl-glow: rgba(140, 50, 180, 0.3); }
+.holiday-levels[data-holiday="valentine"] { --hl-a: #a8325a; --hl-b: #4a1230; --hl-edge: #ff8fb1; --hl-ink: #fff0f5; --hl-glow: rgba(200, 50, 100, 0.3); }
+.holiday-levels[data-holiday="halloween"] { --hl-a: #5a2c0c; --hl-b: #1a0f14; --hl-edge: #ff8a1f; --hl-ink: #fff2e4; --hl-glow: rgba(255, 120, 20, 0.25); }
+.holiday-levels[data-holiday="aprilfools"] { --hl-a: #2f6f73; --hl-b: #183538; --hl-edge: #7fd6d0; --hl-ink: #effffe; --hl-glow: rgba(50, 140, 140, 0.3); }
+.holiday-levels .muted { color: color-mix(in srgb, var(--hl-ink) 78%, transparent); }
+.holiday-levels p { margin: 0.2rem 0 0.8rem; }
+.hl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.holiday-levels h2 { margin: 0; font-size: 1.2rem; }
+.hl-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 170px)); gap: 0.6rem; }
+.hl-tile {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.45rem 0.45rem 0.4rem;
+  border-radius: 10px; color: inherit; border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04)); transition: transform 0.12s, background 0.12s;
+}
+.hl-tile:hover { text-decoration: none; transform: translateY(-2px); background: linear-gradient(160deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08)); }
+.hl-tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 6px; background: rgba(0, 0, 0, 0.25); }
+.hl-n { position: absolute; top: 0.25rem; left: 0.35rem; font-weight: 800; font-size: 1.05rem; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.hl-state { display: flex; align-items: center; justify-content: center; gap: 0.25rem; min-height: 1.5rem; font-size: 0.8rem; }
+.hl-state .chip { font-size: 0.75rem; color: inherit; background: rgba(0, 0, 0, 0.25); border-color: rgba(255, 255, 255, 0.2); }
+.holiday-archive .hl-state .chip { background: var(--panel); border-color: var(--line); }
+.hl-tile.done { border-color: #ffd166; background: linear-gradient(160deg, rgba(255, 209, 102, 0.28), rgba(255, 209, 102, 0.06)); }
+@media (prefers-reduced-motion: reduce) { .holiday-levels { animation: none; } .hl-tile { transition: none; } }
+
+/* the holiday levels of earlier holidays, at the bottom of the Levels tab */
+.holiday-archive { margin-top: 1.5rem; padding: 0.7rem 1rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); }
+.holiday-archive summary { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; cursor: pointer; }
+.holiday-archive summary h2 { display: inline; margin: 0; font-size: 1.05rem; }
+.ha-set { margin-top: 0.9rem; }
+.ha-set h3 { margin: 0 0 0.45rem; font-size: 0.98rem; display: flex; align-items: baseline; gap: 0.45rem; }
+.holiday-archive .hl-tiles { grid-template-columns: repeat(3, minmax(0, 130px)); }
+.holiday-archive .hl-tile { border-color: var(--line); background: var(--tint); }
+.holiday-archive .hl-tile.done { border-color: #c9a24a; }
 
 /* ---- Easter egg hunt and "Your year" ---- */
 .egg-hunt, .year-review {

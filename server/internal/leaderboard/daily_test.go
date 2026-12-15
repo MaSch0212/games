@@ -84,3 +84,28 @@ func TestDailyResultsListPlayersWithAUsername(t *testing.T) {
 		}
 	}
 }
+
+func TestHolidayLevelsEarnFullPointsFromTheirFirstDay(t *testing.T) {
+	d := setup(t)
+	dailies(t, d)
+	for _, l := range []daily.HolidayLevel{
+		{ID: daily.HolidayID("christmas", 2026, 1), Holiday: "christmas", Year: 2026, N: 1, From: "2026-12-01", To: "2026-12-26", Rows: []string{"#####", "#@$.#", "#####"}, Par: 10, Score: 60, Tier: 5, Label: "Master", Mech: []string{}},
+		{ID: daily.HolidayID("newyear", 2026, 1), Holiday: "newyear", Year: 2026, N: 1, From: "2026-12-31", To: "2027-01-01", Rows: []string{"#####", "#@$.#", "#####"}, Par: 10, Score: 60, Tier: 5, Label: "Master", Mech: []string{}},
+	} {
+		if err := daily.StoreHoliday(ctx, d, l); err != nil {
+			t.Fatal(err)
+		}
+	}
+	xmas, eve := daily.HolidayID("christmas", 2026, 1), daily.HolidayID("newyear", 2026, 1)
+	// Master, 3 stars, Flawless: 50 + 15 + 10; New Year's level is not out yet and does not count (nor would it sync)
+	ann := player(t, d, "ann", "Ann", accounts.Progress{Best: map[string]int{xmas: 10, eve: 10}, Flawless: map[string]bool{xmas: true}})
+	boards, err := Compute(ctx, d, ann)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sokoban := boards[1]
+	// the campaign's 2 levels, the 2 challenges and the 1 holiday level served so far
+	if sokoban.Levels != 5 || len(sokoban.Entries) != 1 || sokoban.Entries[0].Score != 75 || sokoban.Entries[0].Solved != 1 {
+		t.Fatalf("board: %+v", sokoban)
+	}
+}
