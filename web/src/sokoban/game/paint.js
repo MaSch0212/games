@@ -1,7 +1,7 @@
 // Canvas drawing of the tiles, boxes and player, shared by the board and the tutorial illustrations.
 // `ctx` is the context currently drawn on: the board sets it with use() before every frame.
 import { onThemeChange, theme } from '../../shared/theme';
-import { crateExtras, floorExtras, holidayBox, outfitBack, outfitFront, wallExtras } from './holiday-paint.js';
+import { crateExtras, floorExtras, holidayBox, outfitBack, outfitFront, wallDrift, wallExtras } from './holiday-paint.js';
 
 let ctx = null;
 export const use = (c) => { ctx = c; };
@@ -158,10 +158,15 @@ function wallBase(px, py, t, nb) {
   ctx.fillRect(px + t * ((x % 2) ? 0.3 : 0.7), py + t - lip, Math.max(1, t * 0.03), lip);
 }
 
-// What a holiday puts on a plain floor tile (no target, nothing on it): snow, cobwebs, grass, confetti. `wb`: which
+// What a holiday puts on a plain floor tile (no target, nothing on it): cobwebs, grass, confetti. `wb`: which
 // neighbours are walls (W_* bits).
 export function drawFloorDeco(px, py, t, x, y, wb) {
   if (DECO) floorExtras(kit, DECO, px, py, t, x, y, wb);
+}
+
+// At Christmas, snow at the foot of a wall, on the floor tile below it: drawn over the tile's target, paint or exit.
+export function drawWallDrift(px, py, t, x, y) {
+  if (DECO === 'christmas') wallDrift(kit, px, py, t, x, y);
 }
 
 // A floor tile: a slightly bevelled slab, checkered, with a speck or two.

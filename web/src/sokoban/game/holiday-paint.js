@@ -218,17 +218,24 @@ export function wallExtras(kit, deco, px, py, t, nb, lip) {
 }
 
 /**
- * On a plain floor tile (no target, nothing on it): snow blown under the walls, cobwebs in corners, grass and
- * flowers, confetti or a petal. `wb` (W_* bits): which neighbours are walls.
+ * Snow blown against the foot of a wall, on the floor tile below it (Christmas). Drawn after what marks the tile (a
+ * target, paint, an exit), so it lies on top of them like part of the wall.
+ */
+export function wallDrift(kit, px, py, t, x, y) {
+  const c = kit.ctx;
+  c.fillStyle = 'rgba(240, 246, 255, 0.85)';
+  c.beginPath(); c.moveTo(px, py);
+  for (let i = 0; i <= 4; i++) c.quadraticCurveTo(px + (i - 0.5) * t / 4, py + t * (0.08 + 0.06 * kit.hash(x + i, y, 5)), px + (i * t) / 4, py + t * 0.03);
+  c.lineTo(px + t, py); c.closePath(); c.fill();
+}
+
+/**
+ * On a plain floor tile (no target, nothing on it): cobwebs in corners, grass and flowers, confetti or a petal. `wb`
+ * (W_* bits): which neighbours are walls.
  */
 export function floorExtras(kit, deco, px, py, t, x, y, wb) {
   const c = kit.ctx, h = kit.hash(x, y, 11);
-  if (deco === 'christmas' && wb & W_UP) {
-    c.fillStyle = 'rgba(240, 246, 255, 0.85)';
-    c.beginPath(); c.moveTo(px, py);
-    for (let i = 0; i <= 4; i++) c.quadraticCurveTo(px + (i - 0.5) * t / 4, py + t * (0.08 + 0.06 * kit.hash(x + i, y, 5)), px + (i * t) / 4, py + t * 0.03);
-    c.lineTo(px + t, py); c.closePath(); c.fill();
-  } else if (deco === 'halloween' && wb & W_UP && wb & (W_LEFT | W_RIGHT) && h < 0.7) {
+  if (deco === 'halloween' && wb & W_UP && wb & (W_LEFT | W_RIGHT) && h < 0.7) {
     const s = wb & W_LEFT ? 1 : -1, ox = s > 0 ? px : px + t, r = t * 0.42;
     c.strokeStyle = 'rgba(225, 230, 240, 0.45)'; c.lineWidth = Math.max(0.6, t * 0.012);
     for (let i = 0; i <= 4; i++) { const a = (i / 4) * (Math.PI / 2); c.beginPath(); c.moveTo(ox, py); c.lineTo(ox + s * Math.cos(a) * r, py + Math.sin(a) * r); c.stroke(); }
