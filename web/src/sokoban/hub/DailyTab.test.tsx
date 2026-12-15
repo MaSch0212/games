@@ -1,6 +1,8 @@
-import { render, screen, fireEvent } from '@solidjs/testing-library';
+import { cleanup, render, screen, fireEvent } from '@solidjs/testing-library';
 import { Route, Router } from '@solidjs/router';
+import { createRoot } from 'solid-js';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { usePageClass } from '../../shared/page';
 import { save } from '../state/save';
 import { HubPage } from './HubPage';
 
@@ -55,8 +57,7 @@ test("the reminder goes once today's challenge is solved", async () => {
   expect(screen.queryByText("Today's daily challenge is waiting.")).toBeNull();
 });
 
-test('earlier weeks are picked with the arrows or from the list, and the pick lasts for the session', async () => {
-  sessionStorage.clear();
+test('earlier weeks are picked with the arrows or from the list; the pick is kept only for coming back from a level', async () => {
   await open('#daily');
   await vi.waitFor(() => expect(document.querySelectorAll('.week-map .room').length).toBe(7));
   const select = screen.getByRole('combobox', { name: 'Choose a week' }) as HTMLSelectElement;
@@ -69,10 +70,24 @@ test('earlier weeks are picked with the arrows or from the list, and the pick la
   expect(hrefs()[0]).toBe('/sokoban/daily/2026-11-30');
   expect(hrefs().every(Boolean)).toBe(true); // every day of that week can still be played
   expect((screen.getByRole('button', { name: 'Week before' }) as HTMLButtonElement).disabled).toBe(true);
-  // coming back from a level: the same week
-  document.body.innerHTML = '';
-  await open('#daily');
-  await vi.waitFor(() => expect(hrefs()[0]).toBe('/sokoban/daily/2026-11-30'));
-  fireEvent.change(screen.getByRole('combobox', { name: 'Choose a week' }), { target: { value: '2026-12-14' } });
+  const reopen = async (from: 'game' | null) => {
+    cleanup();
+    if (from) createRoot(() => usePageClass(from)); // the page shown before the overview
+    await open('#daily');
+    await vi.waitFor(() => expect(document.querySelectorAll('.week-map .room').length).toBe(7));
+  };
+  // a day opened, then back from its level: the same week
+  fireEvent.click(document.querySelector('.week-map .room')!);
+  await vi.waitFor(() => expect(location.pathname).toBe('/sokoban/daily/2026-11-30'));
+  await reopen('game');
+  expect(hrefs()[0]).toBe('/sokoban/daily/2026-11-30');
+  // another tab and back: this week again
+  fireEvent.click(screen.getByRole('tab', { name: 'Levels' }));
+  await vi.waitFor(() => expect(document.querySelector('.week-map')).toBeNull());
+  fireEvent.click(screen.getByRole('tab', { name: 'Daily' }));
+  await vi.waitFor(() => expect(hrefs()[0]).toBe('/sokoban/daily/2026-12-14'));
+  // the week picked, then the overview opened again without a level in between (a reload): this week
+  fireEvent.click(screen.getByRole('button', { name: 'Week before' }));
+  await reopen(null);
   expect(hrefs()[0]).toBe('/sokoban/daily/2026-12-14');
 });

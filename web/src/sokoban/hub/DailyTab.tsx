@@ -1,10 +1,11 @@
 // The "Daily" tab: today's challenge on top, then one week at a time as a floor plan of seven rooms, one per day, that
 // light up when solved. Each room tells whether its level was solved on the day or later; days to come stay locked.
-// Players pick the week with the arrows or from the list of all weeks; the pick lasts for the session, so coming back
-// from a level shows the same week.
+// Players pick the week with the arrows or from the list of all weeks. Coming back from a level of that week shows it
+// again; anything else (another tab, a reload, another page) shows this week, so an old week never lingers.
 import { A } from '@solidjs/router';
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
+import { previousPage } from '../../shared/page';
 import { levelPicture } from '../editor/pictures';
 import { formatDate, themeName } from '../dates';
 import { t, tr } from '../i18n';
@@ -12,12 +13,8 @@ import { Badges, Pips, Stars, TipMark } from '../Stars';
 import { dailyDef, dailyState, localToday, refreshDaily, streak, todaysDaily, weeks, type DailyLevel, type Week } from '../state/daily';
 import { save } from '../state/save';
 
-const PICKED = 'sokoban.daily.week';
-
-/** The week picked this session (its Monday), if any. */
-function picked(): string | null {
-  try { return sessionStorage.getItem(PICKED); } catch { return null; }
-}
+/** The week (its Monday) shown when a day of it was opened: shown again on coming back from that level, then dropped. */
+let opened: string | null = null;
 
 /** The result of a challenge: stars, badges, tip and whether it was solved on the day. */
 export function DailyResult(props: { level: DailyLevel }) {
@@ -73,12 +70,10 @@ export function DailyTab() {
   const all = createMemo(() => weeks(today));
   /** The weeks with levels, newest first: the ones to pick from. */
   const played = createMemo(() => all().filter((w) => w.theme));
-  const [chosen, setChosen] = createSignal(picked());
+  const [chosen, setChosen] = createSignal(previousPage() === 'game' ? opened : null);
+  opened = null;
   const week = () => played().find((w) => w.monday === chosen()) ?? played()[0] ?? null;
-  function pick(monday: string) {
-    setChosen(monday);
-    try { sessionStorage.setItem(PICKED, monday); } catch { /* storage unavailable */ }
-  }
+  const pick = (monday: string) => setChosen(monday);
   const weekName = (w: Week) =>
     `${formatDate(w.monday, { day: 'numeric', month: 'short' })} – ${formatDate(w.days[6].date, { day: 'numeric', month: 'short', year: 'numeric' })}`;
   const weekOption = (w: Week) => {
@@ -126,7 +121,8 @@ export function DailyTab() {
           const perfect = () => w().days.every((d) => d.level && save.onTime(d.level.id));
           const at = () => played().indexOf(w());
           return (
-            <section class="week" aria-label={weekName(w())}>
+            <section class="week" aria-label={weekName(w())}
+              onClick={(e) => { if ((e.target as Element).closest('a.room')) opened = w().monday; }}>
               <nav class="week-nav" aria-label={t('weekPick')}>
                 <button type="button" class="week-step" aria-label={t('weekOlder')} title={t('weekOlder')} disabled={at() >= played().length - 1}
                   onClick={() => pick(played()[at() + 1].monday)}><Icon name="chevron-left" /></button>
