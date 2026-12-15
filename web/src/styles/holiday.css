@@ -49,7 +49,7 @@ html[data-holiday="christmas"] :is(.card, .holiday-levels)::after, html[data-hol
 
 /* the board (sokoban/hub/HolidayBoard.tsx): a grid of pieces, or pieces placed freely (New Year, Carnival) */
 .hb-board { position: relative; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.5rem 0.4rem; }
-.hb-board.hb-few { grid-template-columns: repeat(3, minmax(0, 110px)); justify-content: center; gap: 1.2rem; padding: 0.4rem 0 0.6rem; }
+.hb-board.hb-few { grid-template-columns: repeat(4, minmax(0, 110px)); justify-content: center; gap: 1.2rem; padding: 0.4rem 0 0.6rem; }
 .hb-board.hb-free { display: block; aspect-ratio: 8 / 3.6; }
 .hb-free .hb-slot { position: absolute; width: 10%; transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)); }
 .hb-slot {

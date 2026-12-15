@@ -1,4 +1,4 @@
-// The holiday levels: 24 Master levels for each holiday, the same for everyone, made by the server a month ahead
+// The holiday levels: 24 for each big holiday, 4 on the one-day holidays, Medium to Master, the same for everyone, made by the server a month ahead
 // (core/holidays.js, server/internal/daily/holiday.go). Each opens on its day: at Christmas level n on n December (an
 // Advent calendar), at the other holidays all on the first day. While the holiday is on they are on top of the Levels
 // tab, afterwards on the Daily tab. The last list from the server is kept on the device, so they play offline too.

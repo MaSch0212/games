@@ -410,26 +410,27 @@ is. The board's holiday art is in `web/src/sokoban/game/holiday-paint.js`, the p
 (at most 30 frames a second, nothing drawn on days without a holiday, a still picture with reduced motion). Players
 switch it all off in the settings ("Holiday decorations").
 
-- **Holiday levels**: the big holidays (at least 14 days each) get 24 Master levels, Valentine's Day and April Fools'
-  Day 3; the same for everyone, made by the server (`web/src/sokoban/core/holidays.js`, run in goja by
-  `server/internal/daily/holiday.go`, in the background beside the daily challenges). They are generated from 30 days
-  before the holiday's first day, in large rooms, the tiles taking turns from a list that suits the holiday (Christmas
-  ice, New Year lasers, Easter paint, ...; every third level any tiles). There is no time limit: each level searches
-  until it has three Master levels to choose from (or has tried enough rooms) and keeps the hardest, which takes about a
-  minute in Node and 10 to 45 minutes in goja, so a holiday's levels take most of a day; after each level the server
-  looks again at what is most urgent, and only a shutdown stops a search. A new server also makes the levels of the
-  holidays that began in the past year, after the coming ones. Each level is served from its day (`GET /api/holidays`,
-  once the day has begun at UTC+14, like a daily): at Christmas level n from n December, an Advent calendar; at the
-  other holidays all from the first day. They stay playable afterwards and count on the leaderboard like campaign
-  levels. While the holiday is on, the Levels tab shows its board on top (`web/src/sokoban/hub/HolidayBoard.tsx`:
-  Advent doors on a hinge, shut until their day, ajar once playable and wide open with a treat once solved; eggs
-  hidden in a meadow that get painted, rockets in the night sky that go off, masks on garlands, a pumpkin patch, hearts, joke boxes); afterwards the Daily tab lets players pick any earlier holiday. A level
-  is `/sokoban/holiday/<id>`.
-- **Wardrobe**: winning a level on a holiday keeps its outfit (synced with the progress, as `outfit-*` entries of
-  `seen`); the settings let players wear one every day. `web/src/sokoban/state/outfit.ts`.
-- **Egg hunt** (Easter week): about every third campaign level hides an egg on a floor tile, the same for everyone
-  (`web/src/sokoban/state/eggs.ts`); the Levels tab counts the eggs found.
-- **Your year** (27 December - 7 January): wins, levels, moves and the best day of the year, counted on the device
+- **Holiday levels**: the big holidays (at least 14 days each) get 24 levels, Valentine's Day and April Fools' Day 4, a
+  quarter each Medium, Hard, Expert and Master in that order (so everyone can solve at least half; the Advent calendar
+  builds up to Christmas); the same for everyone, made by the server (`web/src/sokoban/core/holidays.js`, run with Node
+  by `server/internal/daily/holiday.go`, in the background beside the daily challenges). They are generated from 30 days
+  before the holiday's first day, Medium and Hard in medium rooms, Expert and Master in large ones, the tiles taking
+  turns from a list that suits the holiday (Christmas ice, New Year lasers, Easter paint, ...; every third level any
+  tiles). There is no time limit: each level makes up to 100 attempts until it has its difficulty (a Master level: three
+  to choose from, keeping the hardest), about 20 seconds for Master and a second or two for the others, so a holiday's
+  levels take a few minutes; after each level the server looks again at what is most urgent, and only a shutdown stops a
+  search. A new server also makes the levels of the holidays that began in the past year, after the coming ones. Each
+  level is served from its day (`GET /api/holidays`, once the day has begun at UTC+14, like a daily): at Christmas level
+  n from n December, an Advent calendar; at the other holidays all from the first day. They stay playable afterwards and
+  count on the leaderboard like campaign levels. While the holiday is on, the Levels tab shows its board on top
+  (`web/src/sokoban/hub/HolidayBoard.tsx`: Advent doors on a hinge, shut until their day, ajar once playable and wide
+  open with a treat once solved; eggs hidden in a meadow that get painted, rockets in the night sky that go off, masks
+  on garlands, a pumpkin patch, hearts, joke boxes); afterwards the Daily tab lets players pick any earlier holiday. A
+  level is `/sokoban/holiday/<id>`. - **Wardrobe**: winning a level on a holiday keeps its outfit (synced with the
+  progress, as `outfit-*` entries of `seen`); the settings let players wear one every day.
+  `web/src/sokoban/state/outfit.ts`. - **Egg hunt** (Easter week): about every third campaign level hides an egg on a
+  floor tile, the same for everyone (`web/src/sokoban/state/eggs.ts`); the Levels tab counts the eggs found. - **Your
+  year** (27 December - 7 January): wins, levels, moves and the best day of the year, counted on the device
   (`web/src/sokoban/state/year.ts`).
 
 To try a holiday on a locally served app, add `?holiday=christmas` (or `newyear`, `easter`, `carnival`, `valentine`,

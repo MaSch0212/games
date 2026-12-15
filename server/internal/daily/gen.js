@@ -3535,15 +3535,31 @@ var gen = (function(exports) {
 		"christmas",
 		"newyear"
 	];
-	/** How many levels each holiday gets (Valentine's Day and April Fools' Day are one day only: a few). */
+	/** How many levels each holiday gets (Valentine's Day and April Fools' Day are one day only: one of each difficulty). */
 	var HOLIDAY_LEVELS = {
 		christmas: 24,
 		newyear: 24,
 		easter: 24,
 		carnival: 24,
 		halloween: 24,
-		valentine: 3,
-		aprilfools: 3
+		valentine: 4,
+		aprilfools: 4
+	};
+	/**
+	* The difficulties of a holiday's levels, a quarter each, in this order: level n of a holiday with count levels is
+	* HOLIDAY_DIFFICULTIES[floor((n - 1) * 4 / count)]. The Advent calendar builds up to Christmas this way.
+	*/
+	var HOLIDAY_DIFFICULTIES = [
+		"medium",
+		"hard",
+		"expert",
+		"master"
+	];
+	var SIZE = {
+		medium: "medium",
+		hard: "medium",
+		expert: "large",
+		master: "large"
 	};
 	/**
 	* The tiles of a holiday's levels, in turn: level n uses THEMES[(n - 1) % length] ('mixed': any tiles). The first is
@@ -3665,11 +3681,13 @@ var gen = (function(exports) {
 	function holidayLevelDay(holiday, year, n) {
 		return holiday === "christmas" ? `${year}-12-${pad(n)}` : holidayDays(holiday, year)[0];
 	}
-	/** What a holiday level has to be: { id, holiday, year, n, from, to, day, theme, seed }. */
+	/** What a holiday level has to be: { id, holiday, year, n, from, to, day, theme, difficulty, size, seed }. */
 	function holidayPlan(holiday, year, n) {
 		const [from, to] = holidayDays(holiday, year);
-		if (!Number.isInteger(n) || n < 1 || n > HOLIDAY_LEVELS[holiday]) throw new Error("no such level: " + n);
+		const count = HOLIDAY_LEVELS[holiday];
+		if (!Number.isInteger(n) || n < 1 || n > count) throw new Error("no such level: " + n);
 		const themes = HOLIDAY_THEMES[holiday];
+		const difficulty = HOLIDAY_DIFFICULTIES[Math.floor((n - 1) * HOLIDAY_DIFFICULTIES.length / count)];
 		return {
 			id: holidayId(holiday, year, n),
 			holiday,
@@ -3679,42 +3697,50 @@ var gen = (function(exports) {
 			to,
 			day: holidayLevelDay(holiday, year, n),
 			theme: themes[(n - 1) % themes.length],
+			difficulty,
+			size: SIZE[difficulty],
 			seed: hash(holidayId(holiday, year, n))
 		};
 	}
-	var ATTEMPTS = 16;
+	var ATTEMPTS = 100;
 	var ROOMS = 150;
-	var FOUND = 3;
+	var FOUND = {
+		medium: 1,
+		hard: 1,
+		expert: 1,
+		master: 3
+	};
 	/**
 	* Generates a holiday level: { id, holiday, year, n, from, to, day, theme, rows, par, score, tier, label, mech }, or
-	* null. It looks for Master levels in large rooms with the level's tile and keeps the hardest one found (the highest
-	* score); when the tile gives none, any tiles are allowed; when no attempt reaches Master at all, the hardest level
-	* found is taken.
+	* null. It looks for levels of the plan's difficulty with the level's tile: the first one found, or for
+	* Master the hardest of a few (the highest score). When the tile gives none, any tiles are allowed; when no attempt hits
+	* the difficulty, the closest level found is taken.
 	*/
 	function generateHoliday(holiday, year, n) {
 		const plan = holidayPlan(holiday, year, n);
+		const target = HOLIDAY_DIFFICULTIES.indexOf(plan.difficulty) + 2;
 		const rng = makeRng(plan.seed);
-		const harder = (a, b) => !b || a.tier > b.tier || a.tier === b.tier && (a.score > b.score || a.score === b.score && a.par > b.par);
+		const better = (a, b) => !b || Math.abs(a.tier - target) < Math.abs(b.tier - target) || a.tier === b.tier && (a.score > b.score || a.score === b.score && a.par > b.par);
 		let best = null;
 		for (const feats of plan.theme === "mixed" ? [[]] : [[plan.theme], []]) {
 			let found = 0;
-			for (let a = 0; a < ATTEMPTS && found < FOUND; a++) {
+			for (let a = 0; a < ATTEMPTS && found < FOUND[plan.difficulty]; a++) {
 				const seed = rng() * 2 ** 32 >>> 0;
 				const r = generateLevel({
-					size: "large",
-					difficulty: "master",
+					size: plan.size,
+					difficulty: plan.difficulty,
 					feats
 				}, {
 					seed,
-					target: 5,
+					target,
 					maxTries: ROOMS,
 					budgetMs: 1e12
 				});
 				if (!r) continue;
 				if (r.exact) found++;
-				if (harder(r, best)) best = r;
+				if (better(r, best)) best = r;
 			}
-			if (best?.tier === 5) break;
+			if (best?.tier === target) break;
 		}
 		if (!best) return null;
 		const { id, from, to, day, theme } = plan;

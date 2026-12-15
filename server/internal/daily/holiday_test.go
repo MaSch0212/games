@@ -32,7 +32,7 @@ func sets(refs []HolidayRef) string {
 	return strings.Join(out, ",")
 }
 
-// The holidays come from the app's calendar (core/holidays.js), run in goja.
+// The holidays come from the app's calendar (core/holidays.js), run with Node.
 func TestHolidayLevelsAreWantedAMonthAheadAndServedFromTheirDay(t *testing.T) {
 	d, err := db.Open(filepath.Join(t.TempDir(), "games.db"))
 	if err != nil {
@@ -46,7 +46,7 @@ func TestHolidayLevelsAreWantedAMonthAheadAndServedFromTheirDay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "christmas-2026:24,newyear-2026:24,halloween-2026:24,aprilfools-2026:3,easter-2026:24,valentine-2026:3,carnival-2026:24,newyear-2025:24"
+	want := "christmas-2026:24,newyear-2026:24,halloween-2026:24,aprilfools-2026:4,easter-2026:24,valentine-2026:4,carnival-2026:24,newyear-2025:24"
 	if sets(wanted) != want || wanted[0].N != 1 || wanted[23].N != 24 {
 		t.Fatalf("wanted %s", sets(wanted))
 	}

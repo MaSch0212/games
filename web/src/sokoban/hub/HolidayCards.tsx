@@ -1,4 +1,4 @@
-// The holiday extras on the Levels tab: the holiday levels (Master levels from the server, on top while their holiday
+// The holiday extras on the Levels tab: the holiday levels (Medium to Master, from the server; on top while their holiday
 // is on; afterwards on the Daily tab), the Easter egg hunt (Easter week) and "Your year" (27 December to 7 January).
 import { createMemo, onMount, Show } from 'solid-js';
 import { now } from '../../shared/holiday';

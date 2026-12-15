@@ -2,7 +2,7 @@
 // hinge, shut until their day, ajar once they can be played and wide open with a treat behind once solved (an unsolved
 // one swings open before its level starts). Easter: eggs hidden in a meadow that get painted. New Year: rockets in the
 // night sky that go off. Carnival: masks on garlands. Halloween: a pumpkin patch whose pumpkins light up. The one-day
-// holidays have three big pieces: hearts on Valentine's Day, tipped-over joke boxes on April Fools' Day. While the
+// holidays have four big pieces: hearts on Valentine's Day, tipped-over joke boxes on April Fools' Day. While the
 // holiday is on, the board is on top of the Levels tab; afterwards the Daily tab lets players pick it
 // (state/holiday-levels.ts).
 import { A, useNavigate } from '@solidjs/router';
@@ -212,7 +212,7 @@ export function HolidayBoard(props: { set: HolidaySet; today: string; head?: JSX
       <Show when={props.set.holiday !== 'christmas' && props.today < props.set.from}>
         <p class="small hl-text">{t('holidayFrom', { date: formatDate(props.set.from, { day: 'numeric', month: 'long' }) })}</p>
       </Show>
-      <div class={`hb-board hb-${props.set.holiday}`} classList={{ 'hb-free': absolute(), 'hb-few': count() <= 3 }}>
+      <div class={`hb-board hb-${props.set.holiday}`} classList={{ 'hb-free': absolute(), 'hb-few': count() <= 4 }}>
         <Show when={props.set.holiday === 'halloween'}>
           <svg class="hb-garlands hb-vines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <For each={[0, 1, 2]}>{(r) => <path d={`M0 ${30 + r * 30} C12 ${22 + r * 30} 20 ${38 + r * 30} 33 ${30 + r * 30} S55 ${22 + r * 30} 66 ${32 + r * 30} S88 ${24 + r * 30} 100 ${30 + r * 30}`} />}</For>

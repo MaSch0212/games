@@ -6,9 +6,9 @@ const level = (holiday: HolidayLevel['holiday'], year: number, n: number, from: 
   ({ id: `holiday-${holiday}-${year}-${n}`, holiday, year, n, from, to, day, theme: 'ice', rows: ['#####', '#@$.#', '#####'], par: 90, score: 60, tier: 5, label: 'Master', mech: [] });
 
 describe('holiday levels', () => {
-  it('are 24 for the big holidays and 3 for the one-day ones', () => {
-    expect(HOLIDAY_LEVELS).toEqual({ christmas: 24, newyear: 24, easter: 24, carnival: 24, halloween: 24, valentine: 3, aprilfools: 3 });
-    expect(() => holidayPlan('valentine', 2027, 4)).toThrow();
+  it('are 24 for the big holidays and 4 for the one-day ones', () => {
+    expect(HOLIDAY_LEVELS).toEqual({ christmas: 24, newyear: 24, easter: 24, carnival: 24, halloween: 24, valentine: 4, aprilfools: 4 });
+    expect(() => holidayPlan('valentine', 2027, 5)).toThrow();
     expect(() => holidayPlan('christmas', 2026, 25)).toThrow();
   });
 
@@ -24,7 +24,7 @@ describe('holiday levels', () => {
     const all = holidaysAround('2026-12-15');
     expect(AHEAD_DAYS).toBe(30);
     expect(all.find((h) => h.holiday === 'christmas' && h.year === 2026)).toMatchObject({ from: '2026-12-01', generate: '2026-11-01', levels: 24 });
-    expect(all.find((h) => h.holiday === 'aprilfools' && h.year === 2027)).toMatchObject({ levels: 3 });
+    expect(all.find((h) => h.holiday === 'aprilfools' && h.year === 2027)).toMatchObject({ levels: 4 });
     expect(all.map((h) => h.from)).toEqual([...all.map((h) => h.from)].sort());
   });
 

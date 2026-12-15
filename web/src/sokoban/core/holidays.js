@@ -1,12 +1,13 @@
-// Holiday levels: Master levels for each holiday (24, 3 on the one-day holidays), the same for everyone. The server generates them a month before
-// the holiday starts (it runs this file in goja, see server/internal/daily/holiday.go) and serves each from its day on:
+// Holiday levels: 24 for each big holiday, 4 on the one-day holidays, a quarter each Medium, Hard, Expert and Master
+// (so everyone can solve at least half of them), the same for everyone. The server generates them a month before the
+// holiday starts (it runs this file with Node, see server/internal/daily/holiday.go) and serves each from its day on:
 // at Christmas they are an Advent calendar, level n from n December; at the other holidays all of them from the first
 // day. They stay playable afterwards. The app's decorations take their calendar from here too
 // (web/src/shared/holiday.ts), so both agree on when a holiday is.
 //
 // Plain JavaScript without a clock, like daily.js: the same holiday and year always give the same levels. There is no
-// time limit either. Each level searches until it has found a few Master levels (or tried enough rooms) and keeps the
-// hardest of them, which takes minutes in Node and can take an hour or more on the server.
+// time limit either: a level searches until it has found its difficulty (a Master level: a few of them, keeping the
+// hardest) or tried enough rooms.
 import { generateLevel } from './endless-gen.js';
 import { makeRng } from './generator.js';
 import { addDays, dayNumber } from './dates.js';
@@ -14,8 +15,16 @@ import { addDays, dayNumber } from './dates.js';
 /** The holidays, in the order of the year. */
 export const HOLIDAYS = ['carnival', 'valentine', 'aprilfools', 'easter', 'halloween', 'christmas', 'newyear'];
 
-/** How many levels each holiday gets (Valentine's Day and April Fools' Day are one day only: a few). */
-export const HOLIDAY_LEVELS = { christmas: 24, newyear: 24, easter: 24, carnival: 24, halloween: 24, valentine: 3, aprilfools: 3 };
+/** How many levels each holiday gets (Valentine's Day and April Fools' Day are one day only: one of each difficulty). */
+export const HOLIDAY_LEVELS = { christmas: 24, newyear: 24, easter: 24, carnival: 24, halloween: 24, valentine: 4, aprilfools: 4 };
+
+/**
+ * The difficulties of a holiday's levels, a quarter each, in this order: level n of a holiday with count levels is
+ * HOLIDAY_DIFFICULTIES[floor((n - 1) * 4 / count)]. The Advent calendar builds up to Christmas this way.
+ */
+export const HOLIDAY_DIFFICULTIES = ['medium', 'hard', 'expert', 'master'];
+// the room size per difficulty: the harder ones need the room
+const SIZE = { medium: 'medium', hard: 'medium', expert: 'large', master: 'large' };
 
 /** How many days before a holiday's first day its levels are generated. */
 export const AHEAD_DAYS = 30;
@@ -95,38 +104,48 @@ export function holidayLevelDay(holiday, year, n) {
   return holiday === 'christmas' ? `${year}-12-${pad(n)}` : holidayDays(holiday, year)[0];
 }
 
-/** What a holiday level has to be: { id, holiday, year, n, from, to, day, theme, seed }. */
+/** What a holiday level has to be: { id, holiday, year, n, from, to, day, theme, difficulty, size, seed }. */
 export function holidayPlan(holiday, year, n) {
   const [from, to] = holidayDays(holiday, year);
-  if (!Number.isInteger(n) || n < 1 || n > HOLIDAY_LEVELS[holiday]) throw new Error('no such level: ' + n);
+  const count = HOLIDAY_LEVELS[holiday];
+  if (!Number.isInteger(n) || n < 1 || n > count) throw new Error('no such level: ' + n);
   const themes = HOLIDAY_THEMES[holiday];
-  return { id: holidayId(holiday, year, n), holiday, year, n, from, to, day: holidayLevelDay(holiday, year, n), theme: themes[(n - 1) % themes.length], seed: hash(holidayId(holiday, year, n)) };
+  const difficulty = HOLIDAY_DIFFICULTIES[Math.floor(((n - 1) * HOLIDAY_DIFFICULTIES.length) / count)];
+  return {
+    id: holidayId(holiday, year, n), holiday, year, n, from, to, day: holidayLevelDay(holiday, year, n),
+    theme: themes[(n - 1) % themes.length], difficulty, size: SIZE[difficulty], seed: hash(holidayId(holiday, year, n)),
+  };
 }
 
-// How long one level searches: attempts of ROOMS rooms each, until FOUND Master levels are in hand
-const ATTEMPTS = 16, ROOMS = 150, FOUND = 3;
+// How long one level searches: up to ATTEMPTS attempts of ROOMS rooms each (rare tiles need dozens; like the daily
+// challenges), until it has a level of its difficulty: a Master level keeps the hardest of FOUND.
+const ATTEMPTS = 100, ROOMS = 150;
+const FOUND = { medium: 1, hard: 1, expert: 1, master: 3 };
 
 /**
  * Generates a holiday level: { id, holiday, year, n, from, to, day, theme, rows, par, score, tier, label, mech }, or
- * null. It looks for Master levels in large rooms with the level's tile and keeps the hardest one found (the highest
- * score); when the tile gives none, any tiles are allowed; when no attempt reaches Master at all, the hardest level
- * found is taken.
+ * null. It looks for levels of the plan's difficulty with the level's tile: the first one found, or for
+ * Master the hardest of a few (the highest score). When the tile gives none, any tiles are allowed; when no attempt hits
+ * the difficulty, the closest level found is taken.
  */
 export function generateHoliday(holiday, year, n) {
   const plan = holidayPlan(holiday, year, n);
+  const target = HOLIDAY_DIFFICULTIES.indexOf(plan.difficulty) + 2; // medium is tier 2, master tier 5
   const rng = makeRng(plan.seed);
-  const harder = (a, b) => !b || a.tier > b.tier || (a.tier === b.tier && (a.score > b.score || (a.score === b.score && a.par > b.par)));
+  // better: closer to the difficulty, then harder
+  const better = (a, b) => !b || Math.abs(a.tier - target) < Math.abs(b.tier - target)
+    || (a.tier === b.tier && (a.score > b.score || (a.score === b.score && a.par > b.par)));
   let best = null;
   for (const feats of plan.theme === 'mixed' ? [[]] : [[plan.theme], []]) {
     let found = 0;
-    for (let a = 0; a < ATTEMPTS && found < FOUND; a++) {
+    for (let a = 0; a < ATTEMPTS && found < FOUND[plan.difficulty]; a++) {
       const seed = (rng() * 2 ** 32) >>> 0;
-      const r = generateLevel({ size: 'large', difficulty: 'master', feats }, { seed, target: 5, maxTries: ROOMS, budgetMs: 1e12 });
+      const r = generateLevel({ size: plan.size, difficulty: plan.difficulty, feats }, { seed, target, maxTries: ROOMS, budgetMs: 1e12 });
       if (!r) continue;
       if (r.exact) found++;
-      if (harder(r, best)) best = r;
+      if (better(r, best)) best = r;
     }
-    if (best?.tier === 5) break;
+    if (best?.tier === target) break;
   }
   if (!best) return null;
   const { id, from, to, day, theme } = plan;
