@@ -3100,9 +3100,9 @@ var daily = (function(exports) {
 		const area = w * h;
 		return area <= 60 ? "small" : area <= 90 ? "medium" : area <= 125 ? "large" : "xlarge";
 	}
-	function configFor(rng, { size, feats, w: fixedW, h: fixedH }, target = 3) {
+	function configFor(rng, { size, feats, w: fixedW, h: fixedH, boxes: fixedBoxes }, target = 3) {
 		const sc = SIZE_CFG[fixedW && fixedH ? sizeFor(fixedW, fixedH) : size] ?? SIZE_CFG.medium;
-		const boxes = target <= 1 ? randInt(rng, 1, 2) : target === 2 ? randInt(rng, 2, sc.boxes[0]) : pick(rng, sc.boxes) + (target === 5 && rng() < .3 ? 1 : 0);
+		const boxes = fixedBoxes || (target <= 1 ? randInt(rng, 1, 2) : target === 2 ? randInt(rng, 2, sc.boxes[0]) : pick(rng, sc.boxes) + (target === 5 && rng() < .3 ? 1 : 0));
 		let mech, colors;
 		if (feats.length) {
 			mech = feats.filter((f) => f !== "color");
@@ -3426,7 +3426,7 @@ var daily = (function(exports) {
 		}
 		return themes[week];
 	}
-	/** What the level of a date has to be: { date, theme, difficulty, size, seed }. */
+	/** What the level of a date has to be: { date, theme, difficulty, size, boxes (undefined: the size's number), seed }. */
 	function dailyPlan(date) {
 		if (dayNumber(date) == null) throw new Error("not a date: " + date);
 		const day = weekday(date);
@@ -3434,7 +3434,8 @@ var daily = (function(exports) {
 			date,
 			theme: weekTheme(date),
 			difficulty: day < 4 ? "hard" : "expert",
-			size: day === 6 ? "large" : "medium",
+			size: day === 6 ? "xlarge" : "medium",
+			boxes: day === 6 ? 5 : void 0,
 			seed: hash("daily-" + date)
 		};
 	}
@@ -3442,18 +3443,21 @@ var daily = (function(exports) {
 	* Generates the level of a date: { date, theme, rows, par, score, tier, label, mech }. Without a time limit (a fixed
 	* number of rooms per attempt instead), so the result does not depend on how fast the machine is. When no attempt hits
 	* the difficulty exactly, the closest level found is taken; when the theme gives no level at all, any tiles are allowed.
-	* quick: a medium room and fewer rooms per attempt, for when the full search took too long (see server/internal/daily).
+	* quick: a medium room with the size's boxes and fewer rooms per attempt, for when the full search took too long (see
+	* server/internal/daily).
 	*/
 	function generateDaily(date, { quick = false } = {}) {
 		const plan = dailyPlan(date);
 		const target = plan.difficulty === "hard" ? 3 : 4;
 		const size = quick ? "medium" : plan.size;
+		const boxes = quick ? void 0 : plan.boxes;
 		const maxTries = quick ? 20 : 60;
 		let best = null;
 		for (const feats of plan.theme === "mixed" ? [[]] : [[plan.theme], []]) {
 			for (let a = 0; a < 6 && !best?.exact; a++) {
 				const r = generateLevel({
 					size,
+					boxes,
 					difficulty: plan.difficulty,
 					feats
 				}, {

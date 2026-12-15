@@ -270,7 +270,7 @@ week, so every earlier day stays playable; days to come are locked.
   run without the image needs `node` on its PATH. In the background it keeps this week's and next week's levels ready (today's first),
   stores each once in the database and serves a day (`GET /api/daily`) once it has begun anywhere on Earth (UTC+14).
   One level takes from seconds to a few minutes of one CPU core; a level that takes over 20 minutes is searched again in
-  a medium room. After a change to `web/src/sokoban/core/`, run `node tools/build-daily.mjs` (`pnpm test:daily` checks
+  a medium room. Sunday's room is the largest size, with 5 boxes. After a change to `web/src/sokoban/core/`, run `node tools/build-daily.mjs` (`pnpm test:daily` checks
   the bundle is current); levels already stored never change.
 - **On time**: "today" is the date on the player's device. A win on the challenge's own date marks it as on time (kept
   once earned, synced like a badge); a later win counts as late.
