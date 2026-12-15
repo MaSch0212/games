@@ -81,17 +81,29 @@ test('changes are announced for syncing, but never in testing mode', async () =>
 
   setTesting(true);
   changes = 0;
-  // testing mode starts as a copy of the real store
-  expect(store.earned('game.wins')).toBe(1);
-  v.wins = 10;
+  // testing mode starts empty: what was done before does not count, what is done from now on does
+  await store.check();
+  expect(store.earned('game.wins')).toBe(0);
+  expect(store.value('game.wins')).toBe(0);
+  v.wins = 6;
   store.bump('game.moves', 500);
   await store.check();
-  expect(store.earned('game.wins')).toBe(3);
+  expect(store.earned('game.wins')).toBe(2); // 5 more wins: bronze and silver
+  expect(store.earned('game.moves')).toBe(1);
+  expect(store.queue()).toEqual(expect.arrayContaining([
+    expect.objectContaining({ tier: 1, def: expect.objectContaining({ id: 'game.wins' }) }),
+    expect.objectContaining({ tier: 0, def: expect.objectContaining({ id: 'game.moves' }) }),
+  ]));
   expect(changes).toBe(0);
+  // started over as a copy of the real store: what the real one earned, and the full values
+  store.resetTest();
+  await store.check();
+  expect(store.earned('game.wins')).toBe(2);
+  expect(store.value('game.wins')).toBe(6);
+  // and empty again
   store.resetTest(true);
   await store.check();
-  expect(store.earned('game.moves')).toBe(0); // started empty: the counters too
-  expect(store.earned('game.wins')).toBe(3);
+  expect([store.earned('game.wins'), store.earned('game.moves')]).toEqual([0, 0]);
 
   setTesting(false);
   expect(store.earned('game.wins')).toBe(1);

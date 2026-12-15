@@ -6,8 +6,9 @@
 //   makes an earned achievement harder.
 // - Counters are kept per device: a device only raises its own, and the server keeps the larger value per device. The
 //   app adds the devices up (kind 'sum') or takes the largest value (kind 'max').
-// - Testing mode (?test) keeps a store of its own, started as a copy of the real one, never synced: unlocks and their
-//   animation can be tried without touching what the player earned.
+// - Testing mode (?test) keeps a store of its own, never synced: unlocks and their animation can be tried without
+//   touching what the player earned. It starts empty, and then counts only the progress made since (the games' own
+//   progress, like solved levels, is shared with the real store); or, by hand, as a copy of the real one.
 import { createSignal } from 'solid-js';
 import { testing } from '../sokoban/state/testing';
 import { uuid } from '../shared/uuid';
@@ -71,6 +72,11 @@ type Data = {
   local: Record<string, number>;
   /** The first check ran: what was earned before achievements existed is given at once, without a toast for each. */
   started?: boolean;
+  /**
+   * Testing mode started empty: every value as it was then, taken off what the games report, so only what was done
+   * since counts. null: taken at the next check.
+   */
+  base?: Record<string, number> | null;
 };
 
 const REAL = 'games.achievements.v1';
@@ -89,6 +95,7 @@ function read(key: string): Data | null {
       return {
         device: s.device, earned: obj(s.earned, {}), counters: obj(s.counters, {}), others: obj(s.others, {}),
         community: { solvers: s.community?.solvers | 0, liked: s.community?.liked | 0 }, local: obj(s.local, {}), started: s.started === true,
+        base: s.base === null ? null : s.base === undefined ? undefined : obj(s.base, {}),
       };
     }
   } catch { /* ignore */ }
@@ -96,6 +103,8 @@ function read(key: string): Data | null {
 }
 
 const copy = (d: Data): Data => JSON.parse(JSON.stringify(d));
+/** A test store with nothing earned, counting from the next check on. */
+const blank = (): Data => ({ ...empty(), started: true, base: null });
 
 export function createAchievements(isTesting: () => boolean = testing) {
   type Global = { defs: Def[]; values: (all: Def[], earned: (id: string) => number, devices: number) => Record<string, number> };
@@ -111,7 +120,7 @@ export function createAchievements(isTesting: () => boolean = testing) {
 
   const data = (): Data => {
     if (!isTesting()) return real;
-    test ??= read(TEST) ?? { ...copy(real), device: uuid() };
+    test ??= read(TEST) ?? blank();
     return test;
   };
   const write = () => {
@@ -174,6 +183,11 @@ export function createAchievements(isTesting: () => boolean = testing) {
     };
     const vals: Record<string, number> = {};
     for (const s of sources) Object.assign(vals, s.values(ctx));
+    if (d.base === null && sources.length) {
+      d.base = { ...vals };
+      dirty = true;
+    }
+    if (d.base) for (const id in vals) vals[id] = Math.max(0, vals[id] - (d.base[id] ?? 0));
     const fresh: Unlock[] = [];
     const now = Date.now();
     const grant = (defs: Def[]) => {
@@ -301,10 +315,10 @@ export function createAchievements(isTesting: () => boolean = testing) {
       listeners.add(f);
       return () => listeners.delete(f);
     },
-    /** Testing mode: starts its store over as a copy of the real one (or empty), to see the unlocks again. */
-    resetTest(blank = false) {
+    /** Testing mode: starts its store over as a copy of the real one, or empty (counting only what is done from now on). */
+    resetTest(empty = false) {
       if (!isTesting()) return;
-      test = blank ? { ...empty(), started: true } : { ...copy(real), device: uuid() };
+      test = empty ? blank() : { ...copy(real), device: uuid() };
       write();
       void check();
     },
