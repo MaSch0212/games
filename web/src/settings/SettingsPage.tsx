@@ -7,7 +7,11 @@ import { chosenLang, createI18n, LANGUAGES, setLang } from '../shared/i18n';
 import { BackLink } from '../shared/BackLink';
 import { Icon } from '../shared/Icon';
 import { chosenTheme, setTheme, type Theme } from '../shared/theme';
+import { HOLIDAY_ICON, HOLIDAYS, holidaysOn, previewHoliday, previewShown, setHolidaysOn, type Preview } from '../shared/holiday';
 import { usePageClass } from '../shared/page';
+import { Wardrobe } from '../sokoban/Wardrobe';
+import { tr } from '../sokoban/i18n';
+import { testing } from '../sokoban/state/testing';
 
 const { t, lang } = createI18n({
   en: {
@@ -24,6 +28,11 @@ const { t, lang } = createI18n({
     openLeaderboard: 'Open the leaderboard',
     language: 'Language', langDevice: 'Device language',
     appearance: 'Appearance', themeDevice: 'Like the device', themeLight: 'Light', themeDark: 'Dark',
+    holidays: 'Holiday decorations', on: 'On', off: 'Off', wardrobe: 'Wardrobe (Sokoban)',
+    preview: 'Show the decorations of', previewNone: 'Today (the real date)', previewAdvent: 'Advent', previewEve: 'Christmas Eve',
+    previewText: 'Testing mode: moves the holidays to that day on this device. The daily challenges keep the real date.',
+    wardrobeText: 'Win a level on a holiday and its outfit stays in your wardrobe, to wear any day.',
+    holidaysText: 'Snow at Christmas, fireworks at New Year, eggs at Easter and more on the days they belong to. Only the looks change, never the levels.',
   },
   de: {
     title: 'Einstellungen', back: 'Spiele', account: 'Konto',
@@ -39,6 +48,11 @@ const { t, lang } = createI18n({
     openLeaderboard: 'Zur Bestenliste',
     language: 'Sprache', langDevice: 'Sprache des Geräts',
     appearance: 'Darstellung', themeDevice: 'Wie das Gerät', themeLight: 'Hell', themeDark: 'Dunkel',
+    holidays: 'Feiertagsschmuck', on: 'An', off: 'Aus', wardrobe: 'Kleiderschrank (Sokoban)',
+    preview: 'Schmuck zeigen von', previewNone: 'Heute (das echte Datum)', previewAdvent: 'Advent', previewEve: 'Heiligabend',
+    previewText: 'Testmodus: verschiebt die Feiertage auf diesem Gerät auf diesen Tag. Die täglichen Challenges behalten das echte Datum.',
+    wardrobeText: 'Gewinne an einem Feiertag ein Level, dann bleibt sein Outfit in deinem Kleiderschrank und du kannst es an jedem Tag tragen.',
+    holidaysText: 'Schnee an Weihnachten, Feuerwerk an Silvester, Eier an Ostern und mehr an den passenden Tagen. Nur das Aussehen ändert sich, nie die Level.',
   },
 });
 
@@ -143,6 +157,33 @@ export function SettingsPage() {
               )}
             </For>
           </div>
+          <h3 id="holidays-title">{t('holidays')}</h3>
+          <div class="seg" role="radiogroup" aria-labelledby="holidays-title">
+            <button type="button" role="radio" aria-checked={holidaysOn() ? 'true' : 'false'} onClick={() => setHolidaysOn(true)}>{t('on')}</button>
+            <button type="button" role="radio" aria-checked={holidaysOn() ? 'false' : 'true'} onClick={() => setHolidaysOn(false)}>{t('off')}</button>
+          </div>
+          <p class="muted small">{t('holidaysText')}</p>
+          <Show when={testing()}>
+            <label class="holiday-preview">
+              <span>{t('preview')}</span>
+              <select aria-label={t('preview')} onChange={(e) => previewHoliday((e.currentTarget.value || null) as Preview | null)}>
+                <option value="" selected={previewShown() === null}>{t('previewNone')}</option>
+                <For each={[...HOLIDAYS.flatMap((h) => (h === 'christmas' ? ['christmas', 'christmaseve'] : [h]))] as Preview[]}>
+                  {(p) => (
+                    <option value={p} selected={previewShown() === p}>
+                      {HOLIDAY_ICON[p === 'christmaseve' ? 'christmas' : p]} {p === 'christmas' ? t('previewAdvent') : p === 'christmaseve' ? t('previewEve') : tr('holiday.', p)}
+                    </option>
+                  )}
+                </For>
+              </select>
+            </label>
+            <p class="muted small">{t('previewText')}</p>
+          </Show>
+        </section>
+        <section class="panel" aria-labelledby="wardrobe-title">
+          <h2 id="wardrobe-title"><Icon name="shirt" /> <span>{t('wardrobe')}</span></h2>
+          <p class="muted small">{t('wardrobeText')}</p>
+          <Wardrobe />
         </section>
         <section class="panel" aria-labelledby="language-title">
           <h2 id="language-title"><Icon name="languages" /> <span>{t('language')}</span></h2>

@@ -8,6 +8,7 @@ import { save } from '../state/save';
 import { testing } from '../state/testing';
 import type { LevelFilters } from './Filters';
 import { LevelTile } from './LevelTile';
+import { EggHunt, HolidayLevels, YearReview } from './HolidayCards';
 
 export function LevelsTab(props: { filters: LevelFilters }) {
   const [levels] = createResource(catalogVersion, loadCampaign);
@@ -22,6 +23,9 @@ export function LevelsTab(props: { filters: LevelFilters }) {
   const progress = () => t('progress', { done: done(), total: list().length });
   return (
     <>
+      <YearReview />
+      <HolidayLevels />
+      <EggHunt levels={list()} />
       <Show when={list().length}>
         <Show
           when={done() < list().length}

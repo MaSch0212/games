@@ -1,10 +1,12 @@
 // The game: a campaign level by number, a generated endless level, a level of the player's own, a level another
-// player shared or a daily challenge. A link to a level of the former AI lab leads to that level in the campaign.
+// player shared, a daily challenge or a holiday level. A link to a level of the former AI lab leads to that level in the campaign.
 import { useLocation, useNavigate, useParams } from '@solidjs/router';
 import { createResource, Show } from 'solid-js';
+import { now } from '../../shared/holiday';
 import { usePageClass } from '../../shared/page';
-import { t } from '../i18n';
+import { t, tr } from '../i18n';
 import { dailyDef, findDaily, localToday } from '../state/daily';
+import { findHolidayLevel, holidayDef, isOpen, nextHolidayLevel } from '../state/holiday-levels';
 import { endless } from '../state/endless';
 import { mine, ownPlay } from '../state/mine';
 import { findShared, sharedDef } from '../state/shared';
@@ -41,6 +43,17 @@ export function GamePage() {
       // a day that has not begun here yet is not played early
       const found = params.date! <= localToday() ? await findDaily(params.date!) : null;
       return found ? { mode: 'daily', def: dailyDef(found), date: found.date } : redirect('/sokoban#daily');
+    }
+    if (kind === 'holiday') {
+      // each level from its day on (an Advent door from its date), by this device's date, like a daily challenge
+      const today = localToday(now());
+      const found = await findHolidayLevel(params.id!);
+      if (!found || (!isOpen(found, today) && !testing())) return redirect('/sokoban');
+      const next = nextHolidayLevel(found, today);
+      const holiday = tr('holiday.', found.holiday);
+      const name = found.holiday === 'christmas' ? t('holidayDoorNo', { holiday, year: found.year, n: found.n }) : t('holidayNo', { holiday, year: found.year, n: found.n });
+      // while the holiday is on its levels are on the Levels tab, afterwards on Challenges, Holidays
+      return { mode: 'holiday', def: { ...holidayDef(found), name }, next: next?.id, past: found.to < today };
     }
     if (kind === 'lab') {
       const index = (await loadCampaign()).findIndex((l) => l.id === params.id);

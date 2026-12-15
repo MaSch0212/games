@@ -1,7 +1,7 @@
-// The toast that tells of an unlocked achievement: one at a time, on top of any page, gone after a few seconds (or a
+// The toast that tells of an unlocked achievement (or of something else earned, like a new outfit): one at a time, on top of any page, gone after a few seconds (or a
 // tap on its close button). It never takes the focus, so a level goes on being played with the keys.
 import { A } from '@solidjs/router';
-import { createEffect, on, onCleanup, Show } from 'solid-js';
+import { createEffect, Match, on, onCleanup, Show, Switch } from 'solid-js';
 import { Icon } from '../shared/Icon';
 import { Medal } from './Medal';
 import { achievements as defaultStore, type Achievements, type Unlock } from './store';
@@ -25,7 +25,21 @@ export function AchievementToast(props: { store?: Achievements }) {
       {(u) => (
         <div class="ach-toast-wrap">
           <div class="ach-toast" role="status" aria-live="polite" data-medal={'def' in u ? u.def.tiers[u.tier].medal : 'gold'}>
-            <Show when={'def' in u && u} fallback={
+            <Switch>
+              <Match when={'notice' in u && u.notice}>
+                {(n) => (
+                  <>
+                    <Medal medal="gold" icon={n().icon} big burst />
+                    <span class="text">
+                      <span class="kicker">{n().kicker}</span>
+                      <b>{n().title}</b>
+                      <span class="muted small">{n().text}</span>
+                    </span>
+                    <A class="ach-toast-link" href={n().href} onClick={next}>{t('show')}</A>
+                  </>
+                )}
+              </Match>
+              <Match when={'welcome' in u}>
               <>
                 <Medal medal="gold" icon="trophy" big burst />
                 <span class="text">
@@ -34,7 +48,8 @@ export function AchievementToast(props: { store?: Achievements }) {
                 </span>
                 <A class="ach-toast-link" href="/achievements" onClick={next}>{t('show')}</A>
               </>
-            }>
+              </Match>
+              <Match when={'def' in u && u}>
               {(d) => (
                 <>
                   <Medal medal={d().def.tiers[d().tier].medal} icon={d().def.icon} big burst />
@@ -46,7 +61,8 @@ export function AchievementToast(props: { store?: Achievements }) {
                   <A class="ach-toast-link" href={d().def.game === 'global' ? '/achievements' : `/achievements#${d().def.game}`} onClick={next}>{t('show')}</A>
                 </>
               )}
-            </Show>
+              </Match>
+            </Switch>
             <button type="button" class="ach-toast-close" aria-label={t('close')} title={t('close')} onClick={next}><Icon name="plus" /></button>
             <i class="ach-toast-timer" style={{ 'animation-duration': `${SHOWN_MS}ms` }} aria-hidden="true" />
           </div>

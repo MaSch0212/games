@@ -7,7 +7,7 @@ import { BackLink } from '../../shared/BackLink';
 import { Icon } from '../../shared/Icon';
 import { usePageClass } from '../../shared/page';
 import { DIR_LIST, parseLevel, step } from '../core/engine.js';
-import { pixelRatio } from '../game/paint.js';
+import { setDeco, pixelRatio } from '../game/paint.js';
 import { theme } from '../../shared/theme';
 import { createRenderer } from '../game/renderer.js';
 import { t, tr } from '../i18n';
@@ -304,6 +304,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   }
 
   onMount(() => {
+    setDeco(null, null); // the plain tiles: no holiday looks here
     renderer = createRenderer(canvas, stage);
     showBoard();
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => drawGrid());

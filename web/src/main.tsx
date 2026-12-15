@@ -2,6 +2,7 @@ import { render } from 'solid-js/web';
 import { App } from './App';
 import { watchAccount } from './shared/account';
 import { registerApp } from './shared/pwa';
+import { watchHoliday } from './shared/holiday';
 import { watchTheme } from './shared/theme';
 import { watchForUpdates } from './sokoban/state/levels';
 import { watchOutbox } from './sokoban/state/ratings';
@@ -11,6 +12,7 @@ import { fillOptimal } from './sokoban/state/fill-optimal';
 import { watchAchievements } from './achievements/watch';
 
 watchTheme();
+watchHoliday();
 render(() => <App />, document.getElementById('app')!);
 watchForUpdates();
 watchOutbox();

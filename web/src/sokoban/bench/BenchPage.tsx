@@ -4,7 +4,7 @@
 import { A } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { parseLevel } from '../core/engine.js';
-import { defaultGlowMode, glowModes, pixelRatio, setGlowMode } from '../game/paint.js';
+import { setDeco, defaultGlowMode, glowModes, pixelRatio, setGlowMode } from '../game/paint.js';
 import { createRenderer } from '../game/renderer.js';
 
 const SCENES = [
@@ -75,6 +75,7 @@ export function BenchPage() {
   const report = () => [...results().map((r) => `${r.name}: ${r.ms.toFixed(2)} ms/frame (rounds ${r.min.toFixed(2)}-${r.max.toFixed(2)}, canvas ${r.size})`), ...device()].join('\n');
 
   onMount(() => {
+    setDeco(null, null); // the plain tiles: no holiday looks here
     renderer = createRenderer(canvas, stage);
     setTimeout(run, 300); // after the first layout, so the board has its size
   });

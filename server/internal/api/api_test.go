@@ -54,6 +54,9 @@ func TestAPI(t *testing.T) {
 	if r := get(h, "/api/daily"); r.Code != 200 || r.Body.String() != `{"levels":[]}` || r.Header().Get("Cache-Control") != "no-cache" {
 		t.Fatalf("daily %d %s", r.Code, r.Body)
 	}
+	if r := get(h, "/api/holidays"); r.Code != 200 || r.Body.String() != `{"levels":[]}` || r.Header().Get("Cache-Control") != "no-cache" {
+		t.Fatalf("holidays %d %s", r.Code, r.Body)
+	}
 	r := get(h, "/api/catalog")
 	etag := r.Header().Get("ETag")
 	if r.Code != 200 || etag != `"v1"` || r.Header().Get("Content-Type") != "application/json" {

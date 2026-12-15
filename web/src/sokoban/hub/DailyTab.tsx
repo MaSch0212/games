@@ -155,6 +155,7 @@ export function DailyTab() {
           );
         }}
       </Show>
+
     </>
   );
 }

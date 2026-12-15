@@ -250,7 +250,7 @@ Clicking Sokoban opens the overview (`/sokoban`) with four tabs:
 - **Workshop**: the player's own levels and the levels other players shared (see "Level editor" below).
 
 The game itself is `/sokoban/level/<number>`, `/sokoban/endless/<id>`, `/sokoban/mine/<id>` (an
-own level), `/sokoban/shared/<id>` (a shared one) or `/sokoban/daily/<YYYY-MM-DD>` (a daily challenge). `/sokoban/lab/<id>`, the address of a level of the former AI lab,
+own level), `/sokoban/shared/<id>` (a shared one), `/sokoban/daily/<YYYY-MM-DD>` (a daily challenge) or `/sokoban/holiday/<id>` (a holiday level). `/sokoban/lab/<id>`, the address of a level of the former AI lab,
 leads to that level in the campaign.
 
 ### Daily challenges
@@ -259,16 +259,16 @@ One generated level per day, Hard or Expert, the same for everyone. A week runs 
 special tiles every level of the week uses, 0 to 3 of them ("Classic" without any), none of them played in the 4 weeks
 before; the longer a tile has waited, the likelier it is drawn, so each comes back within about 5 months (coloured boxes
 and sticky targets never together: a sticky target is never coloured). Monday to Thursday are Hard, Friday to Sunday
-Expert, and Sunday has the biggest room. The Daily tab shows today's level, the player's streak (days in a row solved on
-the day) and one week at a time as a floor plan of seven rooms, which light up when solved, each marked as solved on the
-day or later. Arrows and a list of every week with levels (dates, theme, progress) pick the week, so every earlier day
-stays playable; days to come are locked.
+Expert, and Sunday has the biggest room. The Challenges tab (Daily) shows today's level, the player's streak (days in a
+row solved on the day) and one week at a time as a floor plan of seven rooms, which light up when solved, each marked as
+solved on the day or later. Arrows and a list of every week with levels (dates, theme, progress) pick the week, so every
+earlier day stays playable; days to come are locked.
 
 - **Which level a date gets** is `core/daily.js`: theme, difficulty, room size and seed follow from the date alone, and
   the generator runs with a fixed number of rooms instead of a time limit, so a date gives the same level on any
   machine and in any JavaScript engine.
-- **The server makes them** (`server/internal/daily`): it runs `core/daily.js`, bundled into
-  `server/internal/daily/gen.js` by `node tools/build-daily.mjs`, with Node: the container image has it, and a server
+- **The server makes them** (`server/internal/daily`): it runs `core/daily.js`, bundled with the holiday levels'
+  `core/holidays.js` (see "Holidays") into `server/internal/daily/gen.js` by `node tools/build-daily.mjs`, with Node: the container image has it, and a server
   run without the image needs `node` on its PATH. In the background it keeps this week's and next week's levels ready
   (today's first), stores each once in the database and serves a day (`GET /api/daily`) once it has begun anywhere on
   Earth (UTC+14). One level takes from seconds to a few minutes of one CPU core (a rare combination of tiles gets up to
@@ -389,6 +389,58 @@ node tools/bench.mjs                           # before and after a change meant
 Difficulty weights and thresholds are in `web/src/sokoban/core/classify.js`; after changing them, rerun `build-levels`.
 
 The core stays plain JavaScript on purpose: a port of `fast.js` to Go compiled to WebAssembly gave the same results but ran about 1.8x slower than the JavaScript (see the commit "Experiment: the search core in Go, compiled to WebAssembly").
+
+## Holidays
+
+On holidays the app dresses up, from the device's own date (`web/src/shared/holiday.ts`; the calendar, Easter
+included, is `web/src/sokoban/core/holidays.js`, which the server uses for the holiday levels too):
+
+| Holiday | Days | Board | Pages |
+|---------|------|-------|-------|
+| Christmas | 1-26 December | Santa hat (with a scarf 24-26 December), presents, snow and fairy lights on the walls | snow, snow on the cards |
+| New Year | 27 December - 9 January | party hat and horn, confetti on the floor, fireworks on a win | fireworks, countdown to midnight |
+| Carnival | a week before Weiberfastnacht - Shrove Tuesday | jester cap and red nose, confetti | falling confetti |
+| Valentine's Day | 14 February | heart cheeks and boppers, petals, hearts on a win | rising hearts |
+| April Fools' Day | 1 April | joke glasses, googly eyes on the crates | - |
+| Easter | Palm Sunday - the Sunday after Easter | bunny ears, painted eggs, grass and flowers, egg hunt | grass with eggs, a bunny |
+| Halloween | 20 October - 2 November | witch hat, pumpkins, cobwebs, bats on a win | moon and bats |
+
+Only the looks change: a box keeps its colour, the glow and check mark of a box at home, and every tile stays as it
+is. The board's holiday art is in `web/src/sokoban/game/holiday-paint.js`, the pages' in `web/src/shared/Festive.tsx`
+(at most 30 frames a second, nothing drawn on days without a holiday, a still picture with reduced motion). Players
+switch it all off in the settings ("Holiday decorations").
+
+- **Holiday levels**: the big holidays (at least 14 days each) get 24 levels, Valentine's Day and April Fools' Day 4, a
+  quarter each Medium, Hard, Expert and Master in that order (so everyone can solve at least half; the Advent calendar
+  builds up to Christmas); the same for everyone, made by the server (`web/src/sokoban/core/holidays.js`, run with Node
+  by `server/internal/daily/holiday.go`, in the background beside the daily challenges). They are generated from 30 days
+  before the holiday's first day, Medium and Hard in medium rooms, Expert and Master in large ones, the tiles taking
+  turns from a list that suits the holiday (Christmas ice, New Year lasers, Easter paint, ...; every third level any
+  tiles). There is no time limit: each level makes up to 100 attempts until it has its difficulty (a Master level: three
+  to choose from, keeping the hardest), about 20 seconds for Master and a second or two for the others, so a holiday's
+  levels take a few minutes; after each level the server looks again at what is most urgent, and only a shutdown stops a
+  search. Holidays that went by before the server made any of their levels are left out (a new or updated server starts
+  with the holiday that is on); one it began but could not finish is finished afterwards. Each level is served from its
+  day (`GET /api/holidays`, once the day has begun at UTC+14, like a daily): at Christmas level n from n December, an
+  Advent calendar; at the other holidays all from the first day. They stay playable afterwards and count on the
+  leaderboard like campaign levels. While the holiday is on, the Levels tab shows its board on top
+  (`web/src/sokoban/hub/HolidayBoard.tsx`: Advent doors on a hinge, shut until solved (dimmer until their day) and wide
+  open with a treat once solved; eggs hidden in a meadow that get painted, rockets in the night sky that go off, masks
+  on garlands, a pumpkin patch, hearts, joke boxes). The Challenges tab has a Daily | Holidays switch: Holidays shows
+  the holiday that is on and lets players pick any earlier one (`#daily`, `#holidays`). A level is
+  `/sokoban/holiday/<id>`.
+- **Wardrobe**: winning a level on a holiday keeps its outfit (synced with the progress, as `outfit-*` entries of
+  `seen`); the settings let players wear one every day. `web/src/sokoban/state/outfit.ts`.
+- **Egg hunt** (Easter week): about every third campaign level hides an egg on a floor tile, the same for everyone
+  (`web/src/sokoban/state/eggs.ts`); the Levels tab counts the eggs found.
+- **Your year** (27 December - 7 January): wins, levels, moves and the best day of the year, counted on the device
+  (`web/src/sokoban/state/year.ts`).
+
+To try a holiday on a locally served app, add `?holiday=christmas` (or `newyear`, `easter`, `carnival`, `valentine`,
+`halloween`, `aprilfools`), or `?today=2026-12-24` / `?today=2026-12-31T23:58` for a day and time. The shifted clock
+is remembered on the device and runs on; `?holiday=0` goes back to the real date. In testing mode the settings also
+offer a list of the holidays (and Christmas Eve) to pick from. Like testing mode it works only on `localhost` and the
+dev server.
 
 ## Icons
 

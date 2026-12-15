@@ -57,7 +57,9 @@ export type Source = {
 };
 
 export type Community = { solvers: number; liked: number };
-export type Unlock = { def: Def; tier: number } | { welcome: number };
+/** Something else earned, shown in the same toast (a new outfit, say): a medal with its icon, the texts and a link. */
+export type Notice = { icon: string; kicker: string; title: string; text: string; href: string };
+export type Unlock = { def: Def; tier: number } | { welcome: number } | { notice: Notice };
 
 type Data = {
   device: string;
@@ -275,7 +277,7 @@ export function createAchievements(isTesting: () => boolean = testing) {
     queue,
     /** The toast showed the first one. */
     shift() { setQueue((q) => q.slice(1)); },
-    /** For testing an unlock by hand (testing mode only). */
+    /** Queues an unlock for the toast: a notice of something earned elsewhere, or an unlock tested by hand. */
     push(u: Unlock) { setQueue((q) => [...q, u]); },
     /** What a sync sends: this device's counters and everything earned. Testing mode never syncs. */
     snapshot() {

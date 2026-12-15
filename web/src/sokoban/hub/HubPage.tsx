@@ -1,6 +1,7 @@
-// Sokoban overview: "Levels" tab (next level on top, then all levels as one grid in play order), "Daily" tab (one level
-// a day, the weeks as floor plans), "Endless" tab (generated levels, newest first, loaded lazily) and "Workshop" tab
-// (own and shared levels). While today's daily challenge is not solved, a reminder sits on top of the other tabs.
+// Sokoban overview: "Levels" tab (next level on top, then all levels as one grid in play order), "Challenges" tab
+// (Daily: one level a day, the weeks as floor plans; Holidays: the holiday levels), "Endless" tab (generated levels,
+// newest first, loaded lazily) and "Workshop" tab (own and shared levels). While today's daily challenge is not solved,
+// a reminder sits on top of everything but the daily challenges.
 import { useLocation, useNavigate } from '@solidjs/router';
 import { createSignal, For, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
@@ -13,7 +14,7 @@ import { t } from '../i18n';
 import { refreshDaily, todaysDaily } from '../state/daily';
 import { save } from '../state/save';
 import { setTesting, testing } from '../state/testing';
-import { DailyTab } from './DailyTab';
+import { ChallengesTab, type ChallengesView } from './ChallengesTab';
 import { EndlessTab } from './EndlessTab';
 import { createFilters, Filters } from './Filters';
 import { LevelsTab } from './LevelsTab';
@@ -22,7 +23,7 @@ import { WorkshopTab } from './WorkshopTab';
 
 const TABS = [
   { id: 'levels', icon: 'layout-grid', label: 'tabLevels' },
-  { id: 'daily', icon: 'calendar-days', label: 'tabDaily' },
+  { id: 'challenges', icon: 'trophy', label: 'tabChallenges' },
   { id: 'endless', icon: 'infinity', label: 'tabEndless' },
   { id: 'workshop', icon: 'hammer', label: 'tabWorkshop' },
 ];
@@ -33,9 +34,10 @@ export function HubPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const filters = createFilters();
-  const tab = () => (['#daily', '#endless', '#workshop'].includes(location.hash) ? location.hash.slice(1) : 'levels');
+  const tab = () => (['#daily', '#holidays'].includes(location.hash) ? 'challenges' : ['#endless', '#workshop'].includes(location.hash) ? location.hash.slice(1) : 'levels');
+  const view = (): ChallengesView => (location.hash === '#holidays' ? 'holidays' : 'daily');
   onMount(() => void refreshDaily());
-  const reminder = () => { const l = todaysDaily(); return l && !save.isDone(l) && tab() !== 'daily' ? l : null; };
+  const reminder = () => { const l = todaysDaily(); return l && !save.isDone(l) && location.hash !== '#daily' ? l : null; };
   // The top part (header, tabs, filters) stays at the top while the list scrolls under it: it casts a shadow once
   // something is under it, and its height keeps focused tiles clear of it (scroll-padding-top).
   let top!: HTMLDivElement;
@@ -60,13 +62,13 @@ export function HubPage() {
           <For each={TABS}>
             {(x) => (
               <button type="button" role="tab" aria-selected={tab() === x.id ? 'true' : 'false'} aria-label={t(x.label)}
-                onClick={() => navigate(x.id === 'levels' ? '/sokoban' : `/sokoban#${x.id}`, { replace: true, scroll: false })}>
+                onClick={() => navigate(x.id === 'levels' ? '/sokoban' : `/sokoban#${x.id === 'challenges' ? 'daily' : x.id}`, { replace: true, scroll: false })}>
                 <Icon name={x.icon} /> <span class="tab-label">{t(x.label)}</span>
               </button>
             )}
           </For>
         </nav>
-        <Show when={tab() !== 'daily'}><Filters filters={filters} /></Show>
+        <Show when={tab() !== 'challenges'}><Filters filters={filters} /></Show>
       </div>
       <Show when={reminder()}>
         {(l) => (
@@ -91,7 +93,7 @@ export function HubPage() {
         <section role="tabpanel">
           <Switch>
             <Match when={tab() === 'levels'}><LevelsTab filters={filters} /></Match>
-            <Match when={tab() === 'daily'}><DailyTab /></Match>
+            <Match when={tab() === 'challenges'}><ChallengesTab view={view()} /></Match>
             <Match when={tab() === 'endless'}><EndlessTab filters={filters} /></Match>
             <Match when={tab() === 'workshop'}><WorkshopTab filters={filters} /></Match>
           </Switch>

@@ -75,3 +75,6 @@ body.settings .error { color: var(--danger); margin-top: 1rem !important; }
 .username-form .error { color: var(--danger); }
 .username-prompt .username-form { margin-bottom: 1rem; }
 body.settings .panel + .panel { margin-top: 1rem; }
+
+/* testing mode: which holiday the decorations show */
+.holiday-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.8rem; }
