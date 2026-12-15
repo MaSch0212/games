@@ -57,7 +57,7 @@ html[data-holiday="christmas"] :is(.card, .holiday-levels)::after, html[data-hol
   transition: transform 0.15s, filter 0.15s;
 }
 a.hb-slot:hover { text-decoration: none; transform: rotate(var(--tilt, 0deg)) translateY(-3px) scale(1.06); }
-.hb-free a.hb-slot:hover { transform: translate(-50%, -50%) translateY(-3px) scale(1.08); }
+.hb-free a.hb-slot:hover { transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) translateY(-3px) scale(1.08); }
 .hb-newyear .hb-slot.done .hb-n { top: 50%; }
 .hb-burst { transform-origin: 24px 24px; animation: burst 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards, sparkle 2.4s ease-in-out 0.7s infinite; }
 .hb-slot:nth-child(3n) .hb-burst { animation-delay: 0.15s, 1.1s; }
@@ -77,20 +77,44 @@ a.hb-slot:hover { text-decoration: none; transform: rotate(var(--tilt, 0deg)) tr
 .hb-slot.done .hb-piece { filter: drop-shadow(0 0 6px var(--hb-glow, rgba(255, 220, 120, 0.7))); }
 @media (prefers-reduced-motion: reduce) { .hb-slot { transition: none; } }
 
-/* Christmas: the doors of an Advent calendar, scattered over six columns */
-.hb-christmas { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.45rem; }
+/* Christmas: an Advent calendar. Each door hangs on a hinge at its left: shut until its day, ajar once it can be
+   played (warm light shows through), wide open once solved, showing the treat behind it and the stars. */
+.hb-christmas { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
 @media (max-width: 460px) { .hb-christmas { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .hb-christmas .hb-slot {
-  justify-content: center; gap: 0.15rem; min-height: 3.4rem; border-radius: 8px; border: 1px dashed rgba(255, 220, 170, 0.55);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  min-height: 3.8rem; border-radius: 6px; perspective: 1200px; transform-style: preserve-3d;
+  background: #1a0b10; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.8);
 }
-.hb-christmas .hb-n { position: static; transform: none; font-size: 1.25rem; }
+.hb-christmas a.hb-slot:hover { transform: none; }
+.adv-inside {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem;
+  border-radius: 6px; background: radial-gradient(circle at 50% 45%, rgba(255, 200, 110, 0.55), rgba(120, 50, 20, 0.2) 70%);
+}
+.adv-treat { font-size: 1.5rem; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); }
+.adv-door {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; border-radius: 6px;
+  transform-origin: left center; transition: transform 0.6s cubic-bezier(0.3, 0.8, 0.3, 1.1); backface-visibility: hidden;
+  background:
+    radial-gradient(circle at 85% 50%, #ffd166 0 2.5px, transparent 3px),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.25)),
+    var(--door, #b3263a);
+  border: 1px dashed rgba(255, 230, 190, 0.6); box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.hb-christmas .hb-n { position: static; transform: none; font-size: 1.3rem; }
 .hb-christmas .hb-stars { font-size: 0.55rem; }
-.hb-christmas .hb-slot.done { border-style: solid; border-color: #ffd166; background: linear-gradient(160deg, rgba(255, 209, 102, 0.3), rgba(255, 209, 102, 0.08)); }
-.hb-christmas .hb-slot.today { outline: 2px solid #ffd166; outline-offset: 1px; animation: door-glow 2.2s ease-in-out infinite; }
-.hb-christmas .hb-slot.locked { opacity: 0.55; background: rgba(0, 0, 0, 0.18); box-shadow: none; }
-@keyframes door-glow { 50% { box-shadow: 0 0 16px rgba(255, 209, 102, 0.6); } }
-@media (prefers-reduced-motion: reduce) { .hb-christmas .hb-slot.today { animation: none; } }
+/* ajar: can be played; it swings a little further under the pointer */
+.hb-christmas a.hb-slot .adv-door { transform: rotateY(-38deg); }
+.hb-christmas a.hb-slot:hover .adv-door { transform: rotateY(-50deg); }
+/* open: solved, or opening on its way into the level */
+.hb-christmas a.hb-slot.done .adv-door, .hb-christmas a.hb-slot.opening .adv-door { transform: rotateY(-112deg); }
+.hb-christmas .hb-slot.locked { opacity: 1; }
+.hb-christmas .hb-slot.locked .adv-door { filter: saturate(0.55) brightness(0.75); }
+.hb-christmas .hb-slot.locked .adv-inside, .hb-christmas a.hb-slot:not(.done):not(.opening) .adv-treat { visibility: hidden; }
+.hb-christmas .hb-slot.today .adv-door { box-shadow: 0 0 0 2px #ffd166, 0 0 14px rgba(255, 209, 102, 0.7); animation: door-glow 2.2s ease-in-out infinite; }
+.hb-christmas .hb-slot.opening .adv-inside { animation: treat 0.6s ease-out; }
+@keyframes door-glow { 50% { box-shadow: 0 0 0 2px #ffd166, 0 0 22px rgba(255, 209, 102, 0.95); } }
+@keyframes treat { from { filter: brightness(2.2); } }
+@media (prefers-reduced-motion: reduce) { .adv-door { transition: none; } .hb-christmas .hb-slot.today .adv-door { animation: none; } }
 
 /* Easter: eggs hidden in a meadow */
 .hb-easter { --ny: 60%; --hb-glow: rgba(255, 255, 255, 0.55); border-radius: 10px;
@@ -109,10 +133,14 @@ a.hb-slot:hover { text-decoration: none; transform: rotate(var(--tilt, 0deg)) tr
 .hb-carnival .hb-slot { width: 11.5%; }
 .hb-garlands { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hb-garlands path { fill: none; stroke: #f0b030; stroke-width: 0.6; stroke-dasharray: 2 1.5; vector-effect: non-scaling-stroke; }
-/* Halloween: pumpkins on a dark shelf */
-.hb-halloween { --ny: 62%; --hb-glow: rgba(255, 170, 40, 0.8); padding: 0.4rem; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+/* Halloween: a pumpkin patch at night, pumpkins big and small along curling vines */
+.hb-halloween { --ny: 62%; --hb-glow: rgba(255, 170, 40, 0.8); border-radius: 10px;
+  background: radial-gradient(circle at 93% 14%, #f6efc8 0 5%, rgba(246, 239, 200, 0.2) 6%, transparent 11%),
+    linear-gradient(#120a1c, #241326 55%, #2c1a14); }
+.hb-halloween .hb-slot { width: calc(10% * var(--size, 1)); }
+.hb-vines path { stroke: #3f6b2a; stroke-width: 2; stroke-dasharray: none; }
 .hb-halloween .hb-n { color: #2a1406; text-shadow: none; }
-.hb-halloween .locked .hb-n, .hb-halloween .hb-slot:not(.done) .hb-n { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
+.hb-halloween .hb-slot:not(.done) .hb-n { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
 /* Valentine's Day: three hearts; April Fools' Day: three tipped joke boxes */
 .hb-valentine { --ny: 46%; --hb-glow: rgba(255, 90, 130, 0.75); }
 .hb-aprilfools { --ny: 66%; }

@@ -1,10 +1,12 @@
-// The holiday levels as a board of their own for each holiday: an Advent calendar at Christmas (a door opens each day),
-// eggs hidden in a meadow that get painted at Easter, rockets in the night sky that go off at New Year, pumpkins that light up at Halloween
-// and masks on garlands at Carnival; the one-day holidays have three big pieces: hearts on Valentine's Day, tipped-over
-// joke boxes on April Fools' Day. A solved level lights up its piece. While the holiday is on, the board is on top of the Levels tab; afterwards
-// the Daily tab lets players pick it (state/holiday-levels.ts).
-import { A } from '@solidjs/router';
-import { createMemo, For, Show, type JSX } from 'solid-js';
+// The holiday levels as a board of their own for each holiday. Christmas: an Advent calendar whose doors swing on a
+// hinge, shut until their day, ajar once they can be played and wide open with a treat behind once solved (an unsolved
+// one swings open before its level starts). Easter: eggs hidden in a meadow that get painted. New Year: rockets in the
+// night sky that go off. Carnival: masks on garlands. Halloween: a pumpkin patch whose pumpkins light up. The one-day
+// holidays have three big pieces: hearts on Valentine's Day, tipped-over joke boxes on April Fools' Day. While the
+// holiday is on, the board is on top of the Levels tab; afterwards the Daily tab lets players pick it
+// (state/holiday-levels.ts).
+import { A, useNavigate } from '@solidjs/router';
+import { createMemo, createSignal, For, Show, type JSX } from 'solid-js';
 import { HOLIDAY_ICON, type HolidayId } from '../../shared/holiday';
 import { formatDate } from '../dates';
 import { t, tr } from '../i18n';
@@ -28,6 +30,10 @@ function placeOf(holiday: HolidayId, n: number): [number, number] | null {
       const col = i % 8, row = Math.floor(i / 8);
       return [7 + col * 12.3 + (row % 2 ? 3 : -1) + (wobble(n, 1) - 0.5) * 3, 18 + row * 31 + (wobble(n, 2) - 0.5) * 14];
     }
+    case 'halloween': { // a pumpkin patch: along three vines, big and small, none in line
+      const col = i % 8, row = Math.floor(i / 8);
+      return [6 + col * 12 + (row % 2 ? 4 : -1) + (wobble(n, 1) - 0.5) * 4, 22 + row * 30 + Math.sin(col * 1.3 + row * 2) * 5 + (wobble(n, 2) - 0.5) * 8];
+    }
     case 'easter': { // eggs hidden all over a meadow: rows that are off by half an egg, each a little out of line
       const col = i % 8, row = Math.floor(i / 8);
       return [6 + col * 12 + (row % 2 ? 5 : 0) + (wobble(n, 1) - 0.5) * 3, 19 + row * 31 + (wobble(n, 2) - 0.5) * 12];
@@ -40,6 +46,9 @@ function placeOf(holiday: HolidayId, n: number): [number, number] | null {
       return null;
   }
 }
+
+// what is behind the doors of the Advent calendar
+const TREATS = ['🎁', '⭐', '🕯️', '🍪', '🔔', '❄️', '🦌', '🧦', '🍬', '🎄', '⛄', '🌟'];
 
 /** The piece of a holiday, drawn in a 48 x 48 box. done: lit up; c: its colour. */
 function Piece(props: { holiday: HolidayId; done: boolean; n: number }): JSX.Element {
@@ -139,21 +148,46 @@ function Slot(props: { holiday: HolidayId; n: number; level: HolidayLevel | unde
     if (open()) return done() ? `${what}: ${t('holidayDone')}` : what;
     return christmas ? t('holidayDoorLocked', { n: props.n }) : `${what}: ${t('holidayComing')}`;
   };
+  const tilt = () => {
+    if (props.holiday === 'aprilfools') return Math.round((wobble(props.n, 4) - 0.5) * 50) + (props.n % 5 === 0 ? 180 : 0);
+    if (props.holiday === 'halloween') return Math.round((wobble(props.n, 4) - 0.5) * 24);
+    return 0;
+  };
   const style = () => ({
     ...(place ? { left: `${place[0]}%`, top: `${place[1]}%` } : {}),
-    '--tilt': props.holiday === 'aprilfools' ? `${Math.round((wobble(props.n, 4) - 0.5) * 50) + (props.n % 5 === 0 ? 180 : 0)}deg` : '0deg',
+    '--tilt': `${tilt()}deg`,
+    // Halloween: pumpkins big and small; Christmas: each door its own colour
+    ...(props.holiday === 'halloween' ? { '--size': (0.78 + wobble(props.n, 7) * 0.42).toFixed(2) } : {}),
+    ...(christmas ? { '--door': ['#b3263a', '#1f6b45', '#c08a2e', '#8c1d2d', '#2a5a8a', '#6e3a8c'][Math.floor(wobble(props.n, 8) * 6)] } : {}),
   });
-  const body = () => (
+  const stars = () => <Show when={done()}><span class="hb-stars"><Stars n={save.starsOf(props.level!)} assisted={save.assisted(props.level!.id)} /></span></Show>;
+  const body = () => (christmas ? (
     <>
-      <Show when={!christmas}><Piece holiday={props.holiday} done={done()} n={props.n} /></Show>
-      <span class="hb-n">{props.n}</span>
-      <Show when={done()}><span class="hb-stars"><Stars n={save.starsOf(props.level!)} assisted={save.assisted(props.level!.id)} /></span></Show>
+      <span class="adv-inside" aria-hidden="true"><span class="adv-treat">{TREATS[(props.n * 5) % TREATS.length]}</span>{stars()}</span>
+      <span class="adv-door"><span class="hb-n">{props.n}</span></span>
     </>
-  );
+  ) : (
+    <>
+      <Piece holiday={props.holiday} done={done()} n={props.n} />
+      <span class="hb-n">{props.n}</span>
+      {stars()}
+    </>
+  ));
   const today = () => christmas && props.level?.day === props.today;
+  // an Advent door not solved yet swings open first, then its level starts
+  const navigate = useNavigate();
+  const [opening, setOpening] = createSignal(false);
+  const href = () => `/sokoban/holiday/${props.level!.id}`;
+  function onClick(e: MouseEvent) {
+    if (!christmas || done() || e.ctrlKey || e.metaKey || e.shiftKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    if (opening()) return;
+    setOpening(true);
+    setTimeout(() => navigate(href()), 650);
+  }
   return (
     <Show when={open()} fallback={<span class="hb-slot locked" style={style()} title={label()} aria-label={label()} role="img">{body()}</span>}>
-      <A class="hb-slot" classList={{ done: done(), today: today() }} style={style()} href={`/sokoban/holiday/${props.level!.id}`} title={label()} aria-label={label()}>{body()}</A>
+      <A class="hb-slot" classList={{ done: done(), today: today(), opening: opening() }} style={style()} href={href()} title={label()} aria-label={label()} onClick={onClick}>{body()}</A>
     </Show>
   );
 }
@@ -179,6 +213,11 @@ export function HolidayBoard(props: { set: HolidaySet; today: string; head?: JSX
         <p class="small hl-text">{t('holidayFrom', { date: formatDate(props.set.from, { day: 'numeric', month: 'long' }) })}</p>
       </Show>
       <div class={`hb-board hb-${props.set.holiday}`} classList={{ 'hb-free': absolute(), 'hb-few': count() <= 3 }}>
+        <Show when={props.set.holiday === 'halloween'}>
+          <svg class="hb-garlands hb-vines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <For each={[0, 1, 2]}>{(r) => <path d={`M0 ${30 + r * 30} C12 ${22 + r * 30} 20 ${38 + r * 30} 33 ${30 + r * 30} S55 ${22 + r * 30} 66 ${32 + r * 30} S88 ${24 + r * 30} 100 ${30 + r * 30}`} />}</For>
+          </svg>
+        </Show>
         <Show when={props.set.holiday === 'carnival'}>
           <svg class="hb-garlands" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <For each={[0, 1, 2]}>{(r) => <path d={`M0 ${15 + r * 33 - 4} Q50 ${15 + r * 33 + 14} 100 ${15 + r * 33 - 4}`} />}</For>
