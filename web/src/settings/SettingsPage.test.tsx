@@ -80,3 +80,21 @@ test('the appearance follows the device until one is chosen, and changes at once
   expect(localStorage.getItem('games.theme')).toBeNull();
   expect(document.documentElement.dataset.theme).toBe('dark'); // jsdom's device has no light setting
 });
+
+test('in testing mode a holiday can be picked to see its decorations; back to the real date after', async () => {
+  const { setTesting } = await import('../sokoban/state/testing');
+  const { holiday } = await import('../shared/holiday');
+  open();
+  expect(screen.queryByRole('combobox', { name: 'Show the decorations of' })).toBeNull();
+  setTesting(true);
+  const pick = await screen.findByRole('combobox', { name: 'Show the decorations of' }) as HTMLSelectElement;
+  fireEvent.change(pick, { target: { value: 'halloween' } });
+  expect(holiday()).toBe('halloween');
+  expect(document.documentElement.dataset.holiday).toBe('halloween');
+  fireEvent.change(pick, { target: { value: 'christmaseve' } });
+  expect(holiday()).toBe('christmas');
+  expect(document.documentElement.classList.contains('christmas-days')).toBe(true);
+  fireEvent.change(pick, { target: { value: '' } });
+  expect(localStorage.getItem('games.clockShift')).toBeNull();
+  setTesting(false);
+});

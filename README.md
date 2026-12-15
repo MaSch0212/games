@@ -438,8 +438,9 @@ switch it all off in the settings ("Holiday decorations").
 
 To try a holiday on a locally served app, add `?holiday=christmas` (or `newyear`, `easter`, `carnival`, `valentine`,
 `halloween`, `aprilfools`), or `?today=2026-12-24` / `?today=2026-12-31T23:58` for a day and time. The shifted clock
-is remembered on the device and runs on; `?holiday=0` goes back to the real date. Like testing mode it works only on
-`localhost` and the dev server.
+is remembered on the device and runs on; `?holiday=0` goes back to the real date. In testing mode the settings also
+offer a list of the holidays (and Christmas Eve) to pick from. Like testing mode it works only on `localhost` and the
+dev server.
 
 ## Icons
 

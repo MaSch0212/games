@@ -92,11 +92,11 @@ function readShift(): number {
   } catch { return 0; }
 }
 
-const shift = readShift();
+const [shift, setShift] = createSignal(readShift());
 /** Now, as the holidays see it (the real time unless a preview shifted it). */
-export const clockNow = () => new Date(Date.now() + shift);
+export const clockNow = () => new Date(Date.now() + shift());
 /** Whether a preview shifted the clock. */
-export const clockShifted = () => shift !== 0;
+export const clockShifted = () => shift() !== 0;
 
 const [today, setToday] = createSignal(clockNow());
 /** Now, refreshed every minute (enough for the holidays; a countdown keeps its own time). */
@@ -115,6 +115,32 @@ export function setHolidaysOn(value: boolean) {
   } catch { /* storage unavailable */ }
   setOn(value);
   applyHoliday();
+}
+
+/** A preview to pick in testing mode: a holiday from its first day, or Christmas Eve (when the decorations go all out). */
+export type Preview = HolidayId | 'christmaseve';
+
+/**
+ * Shows the decorations of a holiday by shifting the holidays' clock to it, like ?holiday= (null: back to the real
+ * date). Remembered on the device. Only the holidays follow the shifted clock, not the daily challenges.
+ */
+export function previewHoliday(p: Preview | null) {
+  const at = p === 'christmaseve' ? new Date(new Date().getFullYear(), 11, 24, 12) : p ? previewDate(p) : null;
+  const s = at ? at.getTime() - Date.now() : 0;
+  try {
+    if (s) localStorage.setItem(SHIFT, String(s));
+    else localStorage.removeItem(SHIFT);
+  } catch { /* storage unavailable */ }
+  setShift(s);
+  setToday(clockNow());
+  applyHoliday();
+}
+
+/** The preview shown now (testing mode), or null: the real date. */
+export function previewShown(): Preview | null {
+  if (!clockShifted()) return null;
+  const d = today(), h = holidayOn(d);
+  return h === 'christmas' && christmasDays(d) ? 'christmaseve' : h;
 }
 
 /** The holiday the decorations show now, or null (none today, or switched off). */
