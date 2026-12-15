@@ -1,6 +1,7 @@
 // Canvas drawing of the tiles, boxes and player, shared by the board and the tutorial illustrations.
 // `ctx` is the context currently drawn on: the board sets it with use() before every frame.
 import { onThemeChange, theme } from '../../shared/theme';
+import { crateExtras, floorExtras, holidayBox, outfitBack, outfitFront, wallExtras } from './holiday-paint.js';
 
 let ctx = null;
 export const use = (c) => { ctx = c; };
@@ -92,6 +93,23 @@ onThemeChange((t) => { R = ROOMS[t]; forgetGlows(); });
 /** The colours of the room in the theme shown now. */
 export const room = () => R;
 
+// The holiday the board is decorated for (null: none), the outfit the player wears (null: none) and whether a
+// Christmas outfit comes with its scarf. Set before a level is drawn (the walls and floor are drawn once per level).
+let DECO = null, OUTFIT = null, SCARF = false;
+export function setDeco(holiday, outfit, scarf = false) {
+  if (DECO !== holiday) forgetGlows();
+  DECO = holiday; OUTFIT = outfit; SCARF = scarf;
+}
+/** The holiday the board is decorated for, or null. */
+export const deco = () => DECO;
+/** The outfit the player wears, or null. */
+export const outfit = () => OUTFIT;
+// what holiday-paint.js draws with
+const kit = {
+  get ctx() { return ctx; }, get T() { return T; },
+  cached: (...a) => cached(...a), reach: (b) => reach(b), mix: (a, b, f) => mix(a, b, f), hash: (x, y, z) => hash(x, y, z),
+};
+
 const BOX = [['#c98a47', '#7d4c1d'], ['#e35d6a', '#8f2633'], ['#4f9bff', '#1f5aa8'], ['#a97cff', '#5f3bb0']];
 const ID_COL = ['#ffb547', '#38d0e0', '#ff7eb6'];
 export const idColor = (id) => ID_COL[id % 3];
@@ -105,6 +123,10 @@ export const W_UP = 1, W_DOWN = 2, W_LEFT = 4, W_RIGHT = 8;
 // A wall block seen slightly from the front: a light top face and, where the cell below is open, a darker front face
 // with brick seams. Neighbouring walls merge into one mass; `nb` says which sides are wall (W_* bits).
 export function drawWall(px, py, t, nb = 0) {
+  wallBase(px, py, t, nb);
+  if (DECO) wallExtras(kit, DECO, px, py, t, nb, nb & W_DOWN ? 0 : t * 0.26);
+}
+function wallBase(px, py, t, nb) {
   const x = Math.round(px / t), y = Math.round(py / t);
   const lip = nb & W_DOWN ? 0 : t * 0.26;
   const top = ctx.createLinearGradient(0, py, 0, py + t);
@@ -134,6 +156,12 @@ export function drawWall(px, py, t, nb = 0) {
   ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
   ctx.fillRect(px, py + t - lip, t, Math.max(1, t * 0.03));
   ctx.fillRect(px + t * ((x % 2) ? 0.3 : 0.7), py + t - lip, Math.max(1, t * 0.03), lip);
+}
+
+// What a holiday puts on a plain floor tile (no target, nothing on it): snow, cobwebs, grass, confetti. `wb`: which
+// neighbours are walls (W_* bits).
+export function drawFloorDeco(px, py, t, x, y, wb) {
+  if (DECO) floorExtras(kit, DECO, px, py, t, x, y, wb);
 }
 
 // A floor tile: a slightly bevelled slab, checkered, with a speck or two.
@@ -1217,6 +1245,7 @@ export function drawBox(x, y, t, col, home, scale = 1, alpha = 1, lift = 0) {
     ctx.scale(scale, scale);
     ctx.translate(-(x + t / 2), -(y + t / 2));
   }
+  if (DECO && holidayBox(kit, DECO, x, y, t, col, light, dark, home)) { ctx.restore(); return; }
   const bx = x + m, by = y + m - t * 0.04, h = w + t * 0.02, face = t * 0.16;
   // front face (darker) under the top face; at home it glows
   const blur = home ? Math.round(t * (0.35 + 0.12 * Math.sin(T / 300))) : 0;
@@ -1256,6 +1285,7 @@ export function drawBox(x, y, t, col, home, scale = 1, alpha = 1, lift = 0) {
     const cx = bx + w / 2, cy = by + (h - face) / 2;
     ctx.beginPath(); ctx.moveTo(cx - t * 0.1, cy); ctx.lineTo(cx - t * 0.03, cy + t * 0.07); ctx.lineTo(cx + t * 0.11, cy - t * 0.08); ctx.stroke();
   }
+  if (DECO) crateExtras(kit, DECO, x, y, t);
   ctx.restore();
 }
 
@@ -1318,6 +1348,7 @@ export function drawPlayer(px, py, t, pScale = 1, o = {}) {
   if (tilt) { ctx.translate(px, py + r); ctx.rotate(tilt); ctx.translate(-px, -py - r); } // leaning, from its feet
   const rx = r * sx, ry = r * sy;
   const cy = py + r - ry - lift * t; // feet stay on the ground while it squashes
+  if (OUTFIT) outfitBack(ctx, OUTFIT, px, cy, rx, ry, t, o);
   const body = ctx.createRadialGradient(px - rx * 0.35, cy - ry * 0.45, r * 0.1, px, cy, r * 1.05);
   body.addColorStop(0, '#a6d6ff'); body.addColorStop(0.45, '#5aa9ff'); body.addColorStop(1, '#2d6fd6');
   ctx.fillStyle = body;
@@ -1331,7 +1362,13 @@ export function drawPlayer(px, py, t, pScale = 1, o = {}) {
   // cheeks
   ctx.fillStyle = 'rgba(255, 130, 170, 0.45)';
   for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(px + s * rx * 0.55 + lookX * rx * 0.12, cy + ry * 0.2 + lookY * ry * 0.08, rx * 0.14, ry * 0.08, 0, 0, Math.PI * 2); ctx.fill(); }
-  if (shock) { drawShocked(px, cy, rx, ry, t, shock); ctx.restore(); return; }
+  if (shock) drawShocked(px, cy, rx, ry, t, shock);
+  else drawEyes(px, cy, rx, ry, t, lookX, lookY, blink, happy);
+  if (OUTFIT) outfitFront(ctx, OUTFIT, px, cy, rx, ry, t, { ...o, lookX, clock: T }, SCARF);
+  ctx.restore();
+}
+
+function drawEyes(px, cy, rx, ry, t, lookX, lookY, blink, happy) {
   // eyes
   const ex = rx * 0.32, ey = cy - ry * 0.08 + lookY * ry * 0.12, shift = lookX * rx * 0.18;
   for (const s of [-1, 1]) {
@@ -1351,7 +1388,6 @@ export function drawPlayer(px, py, t, pScale = 1, o = {}) {
       ctx.beginPath(); ctx.arc(x + lookX * rx * 0.06 - rx * 0.03, ey + lookY * h * 0.35 - ry * 0.04, Math.max(0.8, rx * 0.03), 0, Math.PI * 2); ctx.fill();
     }
   }
-  ctx.restore();
 }
 
 export const FEATURES = {

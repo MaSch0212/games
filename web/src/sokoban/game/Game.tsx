@@ -2,6 +2,7 @@
 import { useNavigate } from '@solidjs/router';
 import { createEffect, createSignal, on, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { BackLink, type BackTo } from '../../shared/BackLink';
+import { christmasDays, holiday, now } from '../../shared/holiday';
 import { Icon } from '../../shared/Icon';
 import { DIR_LIST, laserRefusal, pullsHeld, starLimits } from '../core/engine.js';
 import { tipLimit } from '../core/hint.js';
@@ -20,6 +21,10 @@ import { save } from '../state/save';
 import type { LevelDef } from '../state/types';
 import { bindInput } from './input';
 import { createRenderer, reducedMotion } from './renderer.js';
+import { setDeco } from './paint.js';
+import { eggCell, eggs, huntYear } from '../state/eggs';
+import { wardrobe } from '../state/outfit';
+import { years } from '../state/year';
 import { createSession, type Dir } from './session';
 import { ResultsDialog } from './ResultsDialog';
 import { createStuckDetector } from './stuck';
@@ -139,6 +144,21 @@ export function Game(props: { level: GameLevel }) {
     setTip({ ...cur, tip: { ...cur.tip, route: at >= 0 ? cur.tip.route.slice(at) : [] } });
   }
 
+  // Easter: a campaign level may hide an egg (state/eggs.ts); walking onto it finds it
+  const hunt = level.mode === 'campaign' ? huntYear() : null;
+  const eggAt = hunt != null && !eggs.has(hunt, def.id) ? eggCell(def.id, session.L, hunt) : -1;
+  let eggLeft = eggAt >= 0;
+  const [eggNote, setEggNote] = createSignal<string | null>(null);
+  let eggTimer: ReturnType<typeof setTimeout> | undefined;
+  function lookForEgg() {
+    if (!eggLeft || session.state().p !== eggAt) return;
+    eggLeft = false;
+    renderer!.findEgg();
+    setEggNote(t('eggFound', { n: eggs.find(hunt!, def.id) }));
+    clearTimeout(eggTimer);
+    eggTimer = setTimeout(() => setEggNote(null), 4000);
+  }
+
   // own and shared levels and daily challenges stand alone: nothing comes after them
   const single = level.mode === 'mine' || level.mode === 'shared' || level.mode === 'daily';
   const [results, setResults] = createSignal(false);
@@ -169,7 +189,10 @@ export function Game(props: { level: GameLevel }) {
     setPullMode(false);
     setExperimentWon(false);
     if (!experiment) detector.init(session.L, def.rows);
+    const h = holiday();
+    setDeco(h, wardrobe.worn(), h === 'christmas' && christmasDays(now()));
     renderer!.load(session.L, session.state());
+    renderer!.setEgg(eggLeft ? eggAt : -1);
     const fresh = ['basic', controlsTutorial(), ...session.L.mech].filter((f) => !save.seen(f));
     if (fresh.length) setTutorial({ features: fresh });
   }
@@ -183,12 +206,14 @@ export function Game(props: { level: GameLevel }) {
     const result = save.recordWin(def, session.moves(), session.usedUndo(), tipUsed(), onTime);
     tracker?.win({ def, moves: session.moves(), usedUndo: session.usedUndo(), usedTip: tipUsed(), flawless: result.flawless });
     const hadBadge = save.flawless(def.id);
+    years.record(now(), { id: def.id, moves: session.moves(), stars: result.stars, flawless: result.flawless, optimal: result.optimal });
+    const outfit = wardrobe.earn(holiday());
     detector.check(session.state(), false, true);
     renderer!.win(result.stars);
     winTimer = setTimeout(() => setWin({
       moves: session.moves(), par: def.par, stars: result.stars, flawless: result.flawless, hadBadge, optimal: result.optimal, hadOptimal,
       assisted: tipUsed(),
-      newBest: result.isBest && result.hadBest, last, nextLabel,
+      newBest: result.isBest && result.hadBest, last, nextLabel, outfit,
     }), reducedMotion ? 0 : 700);
   }
 
@@ -207,6 +232,7 @@ export function Game(props: { level: GameLevel }) {
     disarmRestart();
     renderer!.show(session.state(), ev, dir);
     tracker?.move(ev);
+    lookForEgg();
     followTip(ev);
     if (session.won()) won();
     else if (!experiment) detector.check(session.state(), parentStuck, false);
@@ -252,6 +278,7 @@ export function Game(props: { level: GameLevel }) {
       unbind();
       clearTimeout(winTimer);
       clearTimeout(restartTimer);
+      clearTimeout(eggTimer);
       detector.destroy();
       tips.destroy();
       renderer!.destroy();
@@ -312,13 +339,16 @@ export function Game(props: { level: GameLevel }) {
         </span>
       </div>
       <div class="meta">
-        <Show when={!stuck() && tipNote()}>
+        <Show when={!stuck() && eggNote()}>
+          <span class="egg-note" role="status">🥚 {eggNote()}</span>
+        </Show>
+        <Show when={!stuck() && !eggNote() && tipNote()}>
           <span class="tip-note" role="status"><Icon name="lightbulb" /> {tipNote()}</span>
         </Show>
         <Show when={experiment}>
           <span class="experiment-note" role="status"><Icon name="flask-conical" /> {t(experimentWon() ? 'expSolved' : experiment === 'unsolvable' ? 'expUnsolvable' : 'expUnknown')}</span>
         </Show>
-        <Show when={!experiment && !stuck() && !tipNote()}>
+        <Show when={!experiment && !stuck() && !tipNote() && !eggNote()}>
           <span class="chip" data-tier={def.tier} title={t('difficulty', { n: def.score })}>{tr('label.', def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
           <span id="goal"><Icon name="star" class="i star on" /> {t('goal', { n: starLimits(def.par).three })}</span>
         </Show>

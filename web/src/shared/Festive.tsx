@@ -1,0 +1,298 @@
+// The holidays behind every page: a canvas under the content with snow at Christmas, fireworks at New Year, a bunny and
+// grass at Easter, confetti at Carnival, rising hearts on Valentine's Day and bats under a moon at Halloween. The game
+// page gets less (lighter snow, no fireworks, grass or visitors), the editor nothing. It runs at most 30 frames a second and pauses while
+// the page is hidden; with reduced motion it draws one still picture (no fireworks, no bunny, no bats).
+// Also the greeting on the start page, with the countdown to midnight on New Year's Eve.
+import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { drawBurstPiece } from '../sokoban/game/holiday-paint.js';
+import { christmasDays, clockNow, holiday, now, type HolidayId } from './holiday';
+import { createI18n } from './i18n';
+
+const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FPS = 30;
+const TAU = Math.PI * 2;
+const CONFETTI = ['#ff5c8a', '#ffd23f', '#5aa9ff', '#5ed39a', '#c58bff', '#ff9f1c'];
+
+type Bit = { x: number; y: number; vx: number; vy: number; s: number; ph: number; c: string; shape?: string; life?: number; age?: number; g?: number };
+
+const page = () => {
+  const b = document.body.classList;
+  return b.contains('game') ? 'game' : b.contains('editor') ? 'editor' : 'other';
+};
+const light = () => document.documentElement.dataset.theme === 'light';
+const rand = (a: number, b: number) => a + Math.random() * (b - a);
+/** Whether holiday `hd` animates on page `pg` (else one still picture is enough, or nothing). */
+const moves = (hd: HolidayId | null, pg: string) => !!hd && hd !== 'aprilfools' && pg !== 'editor' && (pg !== 'game' || hd === 'christmas');
+
+function bunny(c: CanvasRenderingContext2D, x: number, y: number, s: number, hop: number) {
+  c.save();
+  c.translate(x, y);
+  c.fillStyle = light() ? '#ffffff' : '#f1ede6'; c.strokeStyle = 'rgba(60, 50, 40, 0.5)'; c.lineWidth = 1.2;
+  const stretch = 1 + hop * 0.15;
+  c.beginPath(); c.ellipse(0, -s * 0.5, s * 0.75 * (2 - stretch), s * 0.5 * stretch, -0.2 * hop, 0, TAU); c.fill(); c.stroke(); // body
+  c.beginPath(); c.arc(s * 0.65, -s * 0.95, s * 0.38, 0, TAU); c.fill(); c.stroke(); // head
+  for (const [ox, a] of [[0.55, -0.35], [0.8, 0.05]]) { // ears
+    c.save(); c.translate(s * ox, -s * 1.25); c.rotate(a - hop * 0.3);
+    c.beginPath(); c.ellipse(0, -s * 0.35, s * 0.12, s * 0.4, 0, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = '#ffb3c7'; c.beginPath(); c.ellipse(0, -s * 0.35, s * 0.05, s * 0.28, 0, 0, TAU); c.fill();
+    c.fillStyle = light() ? '#ffffff' : '#f1ede6';
+    c.restore();
+  }
+  c.beginPath(); c.arc(-s * 0.72, -s * 0.6, s * 0.16, 0, TAU); c.fill(); // tail
+  c.fillStyle = '#222'; c.beginPath(); c.arc(s * 0.8, -s * 1.0, s * 0.05, 0, TAU); c.fill();
+  c.fillStyle = '#ff8fab'; c.beginPath(); c.arc(s * 1.01, -s * 0.9, s * 0.05, 0, TAU); c.fill();
+  c.restore();
+}
+
+function grass(c: CanvasRenderingContext2D, w: number, h: number) {
+  const g = c.createLinearGradient(0, h - 46, 0, h);
+  g.addColorStop(0, 'rgba(95, 174, 74, 0)'); g.addColorStop(0.5, 'rgba(95, 174, 74, 0.35)'); g.addColorStop(1, 'rgba(70, 140, 55, 0.6)');
+  c.fillStyle = g; c.fillRect(0, h - 46, w, 46);
+  c.strokeStyle = 'rgba(95, 174, 74, 0.75)'; c.lineWidth = 2; c.lineCap = 'round';
+  for (let x = 0; x < w; x += 7) {
+    const k = Math.sin(x * 12.9898) * 43758.5453, r = k - Math.floor(k);
+    c.beginPath(); c.moveTo(x, h); c.lineTo(x + (r - 0.5) * 8, h - 14 - r * 18); c.stroke();
+  }
+  for (let x = 60, i = 0; x < w; x += 170 + (i * 53) % 90, i++) { // eggs in the grass
+    const cols = [['#ffe27a', '#e0901a'], ['#ffc2dc', '#d9487f'], ['#bfe9ff', '#2f8fd6'], ['#d4f7a8', '#5aa02c'], ['#e2c9ff', '#7d4fd6']][i % 5];
+    c.save(); c.translate(x, h - 16); c.rotate(((i % 3) - 1) * 0.25);
+    drawBurstPiece(c, { shape: 'egg', size: 11, color: cols[0], dark: cols[1], pattern: i });
+    c.restore();
+  }
+}
+
+function moon(c: CanvasRenderingContext2D, w: number, h: number) {
+  const x = w - 150, y = Math.min(190, 0.25 * h + 60);
+  const g = c.createRadialGradient(x, y, 20, x, y, 90);
+  g.addColorStop(0, 'rgba(255, 236, 170, 0.25)'); g.addColorStop(1, 'rgba(255, 236, 170, 0)');
+  c.fillStyle = g; c.fillRect(x - 90, y - 90, 180, 180);
+  c.fillStyle = 'rgba(255, 240, 190, 0.85)';
+  c.beginPath(); c.arc(x, y, 34, 0, TAU); c.fill();
+  c.fillStyle = 'rgba(220, 200, 140, 0.5)';
+  for (const [dx, dy, r] of [[-10, -8, 7], [12, 6, 5], [-4, 14, 4]]) { c.beginPath(); c.arc(x + dx, y + dy, r, 0, TAU); c.fill(); }
+}
+
+/** Runs the ambience on `canvas`; returns the way to stop it. */
+function runAmbience(canvas: HTMLCanvasElement): () => void {
+  const c = canvas.getContext('2d');
+  if (!c) return () => {};
+  let raf = 0, last = 0, w = 0, h = 0, shown: HolidayId | null | undefined, where = '';
+  let bits: Bit[] = [], sparks: Bit[] = [];
+  let nextShot = 0, nextVisit = 0, visitor: { kind: string; t0: number; y: number; dir: number; dur: number } | null = null;
+
+  const size = () => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    w = window.innerWidth; h = window.innerHeight;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  };
+
+  // the particles that are always there, for holiday `hd` on page `pg`
+  const seed = (hd: HolidayId | null, pg: string) => {
+    bits = []; sparks = []; visitor = null;
+    const area = (w * h) / 10000;
+    if (hd === 'christmas') {
+      const n = Math.min(160, area * (christmasDays(now()) ? 1.1 : 0.7)) * (pg === 'game' ? 0.4 : 1);
+      for (let i = 0; i < n; i++) bits.push({ x: rand(0, w), y: rand(0, h), vx: 0, vy: rand(18, 50), s: rand(1.2, 3.4), ph: rand(0, TAU), c: '' });
+    } else if (hd === 'carnival') {
+      for (let i = 0; i < Math.min(70, area * 0.5); i++) {
+        bits.push({ x: rand(0, w), y: rand(0, h), vx: 0, vy: rand(25, 60), s: rand(5, 9), ph: rand(0, TAU), c: CONFETTI[i % CONFETTI.length], shape: i % 6 === 0 ? 'streamer' : undefined });
+      }
+    } else if (hd === 'valentine') {
+      for (let i = 0; i < Math.min(26, area * 0.2); i++) bits.push({ x: rand(0, w), y: rand(0, h), vx: 0, vy: -rand(12, 30), s: rand(6, 13), ph: rand(0, TAU), c: ['#ff4d6d', '#ff8fab', '#e0435e'][i % 3] });
+    }
+  };
+
+  const shoot = (t: number) => { // a firework rocket bursts high up
+    const x = rand(w * 0.1, w * 0.9), y = rand(h * 0.1, h * 0.45), col = CONFETTI[Math.floor(rand(0, CONFETTI.length))];
+    const n = 40 + Math.floor(rand(0, 20));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU, v = rand(60, 150);
+      sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: rand(1.2, 2.4), ph: 0, c: i % 6 ? col : '#ffffff', life: rand(1.2, 1.9), age: -0.55, g: 60 });
+    }
+    sparks.push({ x, y: h, vx: 0, vy: (y - h) / 0.55, s: 2, ph: 0, c: '#fff3c4', life: 0.55, age: 0, shape: 'rocket' });
+    // more often in the last minutes of the year and the first of the new one
+    const d = clockNow(), m = d.getHours() * 60 + d.getMinutes();
+    const near = (d.getMonth() === 11 && m >= 23 * 60 + 50) || (d.getMonth() === 0 && d.getDate() === 1 && m < 15);
+    nextShot = t + (near ? rand(250, 700) : rand(1800, 4500));
+  };
+
+  const frame = (t: number) => {
+    const hd = holiday(), pg = page(), moving = !REDUCED && moves(hd, pg);
+    raf = moving && !document.hidden ? requestAnimationFrame(frame) : 0;
+    if (moving && t - last < 1000 / FPS - 2) return;
+    const dt = moving ? Math.min(0.1, (t - last) / 1000 || 0) : 0;
+    last = t;
+    if (hd !== shown || pg !== where || canvas.width !== Math.round(window.innerWidth * Math.min(2, window.devicePixelRatio || 1))) {
+      size();
+      shown = hd; where = pg;
+      seed(hd, pg);
+      nextShot = t + 800; nextVisit = t + rand(3000, 8000);
+    }
+    c.clearRect(0, 0, w, h);
+    if (!hd || pg === 'editor' || (pg === 'game' && hd !== 'christmas')) return;
+    const lt = light();
+    if (hd === 'christmas') {
+      c.fillStyle = lt ? 'rgba(140, 165, 210, 0.75)' : 'rgba(255, 255, 255, 0.8)';
+      for (const b of bits) {
+        b.y += b.vy * dt * (b.s / 2.5); b.ph += dt;
+        b.x += Math.sin(b.ph * 0.9) * 12 * dt;
+        if (b.y > h + 5) { b.y = -5; b.x = rand(0, w); }
+        c.beginPath(); c.arc(b.x, b.y, b.s, 0, TAU); c.fill();
+      }
+    } else if (hd === 'carnival') {
+      for (const b of bits) {
+        b.y += b.vy * dt; b.ph += dt * 3;
+        b.x += Math.sin(b.ph) * 20 * dt;
+        if (b.y > h + 10) { b.y = -10; b.x = rand(0, w); }
+        c.save(); c.translate(b.x, b.y); c.rotate(b.ph); c.scale(1, Math.cos(b.ph * 1.7)); c.globalAlpha = 0.7;
+        drawBurstPiece(c, { shape: b.shape, size: b.s, color: b.c, wob: b.ph });
+        c.restore();
+      }
+    } else if (hd === 'valentine') {
+      for (const b of bits) {
+        b.y += b.vy * dt; b.ph += dt;
+        b.x += Math.sin(b.ph) * 10 * dt;
+        if (b.y < -15) { b.y = h + 15; b.x = rand(0, w); }
+        c.save(); c.translate(b.x, b.y); c.rotate(Math.sin(b.ph) * 0.3); c.globalAlpha = 0.45;
+        drawBurstPiece(c, { shape: 'heart', size: b.s, color: b.c });
+        c.restore();
+      }
+    } else if (hd === 'easter') {
+      if (pg !== 'game') grass(c, w, h); // in the game it would run under the controls
+      if (!REDUCED && pg !== 'game') { // now and then a bunny hops along the bottom
+        if (!visitor && t > nextVisit) visitor = { kind: 'bunny', t0: t, y: h - 8, dir: Math.random() < 0.5 ? 1 : -1, dur: rand(7000, 10000) };
+        if (visitor) {
+          const p = (t - visitor.t0) / visitor.dur;
+          if (p >= 1) { visitor = null; nextVisit = t + rand(12000, 25000); }
+          else {
+            const hopP = (p * 14) % 1, x = visitor.dir > 0 ? -40 + p * (w + 80) : w + 40 - p * (w + 80);
+            c.save(); c.translate(x, 0); c.scale(visitor.dir, 1);
+            bunny(c, 0, visitor.y - Math.sin(Math.PI * hopP) * 28, 16, Math.sin(Math.PI * hopP));
+            c.restore();
+          }
+        }
+      }
+    } else if (hd === 'halloween') {
+      moon(c, w, h);
+      if (!REDUCED && pg !== 'game') { // bats flutter across
+        if (!visitor && t > nextVisit) visitor = { kind: 'bats', t0: t, y: rand(h * 0.1, h * 0.5), dir: Math.random() < 0.5 ? 1 : -1, dur: rand(4000, 6500) };
+        if (visitor) {
+          const p = (t - visitor.t0) / visitor.dur;
+          if (p >= 1) { visitor = null; nextVisit = t + rand(6000, 14000); }
+          else for (let i = 0; i < 3; i++) {
+            const q = p - i * 0.05, x = visitor.dir > 0 ? -40 + q * (w + 80) : w + 40 - q * (w + 80);
+            c.save(); c.translate(x, visitor.y + i * 26 + Math.sin(t / 300 + i) * 18); c.scale(visitor.dir, 0.5 + 0.5 * Math.abs(Math.sin(t / 90 + i)));
+            drawBurstPiece(c, { shape: 'bat', size: 14 - i * 2, color: '#1d1628' });
+            c.restore();
+          }
+        }
+      }
+    } else if (hd === 'newyear' && !REDUCED && pg !== 'game') {
+      if (t > nextShot) shoot(t);
+      c.globalCompositeOperation = 'lighter';
+      sparks = sparks.filter((s) => (s.age! += dt) < s.life!);
+      for (const s of sparks) {
+        if (s.age! < 0) continue;
+        if (s.shape === 'rocket') {
+          const y = s.y + s.vy * s.age!;
+          c.fillStyle = s.c; c.globalAlpha = 0.9;
+          c.beginPath(); c.arc(s.x, y, 2, 0, TAU); c.fill();
+          c.fillRect(s.x - 0.5, y, 1, 18);
+          continue;
+        }
+        const a = s.age!, drag = (1 - Math.exp(-a * 1.8)) / 1.8;
+        c.globalAlpha = Math.max(0, 1 - a / s.life!) * (lt ? 0.9 : 1);
+        c.fillStyle = s.c;
+        c.beginPath(); c.arc(s.x + s.vx * drag, s.y + s.vy * drag + s.g! * a * a, s.s, 0, TAU); c.fill();
+      }
+      c.globalAlpha = 1;
+      c.globalCompositeOperation = 'source-over';
+    }
+  };
+
+  // Draws when something changed: a still picture, or the start of the animation. Checked every second (the holiday
+  // starts at midnight, the page changes), so no frame is drawn for nothing on the days without a holiday.
+  const check = () => {
+    if (raf || document.hidden) return;
+    const hd = holiday(), pg = page();
+    if (hd === shown && pg === where && !moves(hd, pg) && canvas.width === Math.round(window.innerWidth * Math.min(2, window.devicePixelRatio || 1))) return;
+    last = performance.now();
+    frame(last);
+  };
+  const onVisible = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else check(); };
+  const onResize = () => { shown = undefined; check(); };
+  document.addEventListener('visibilitychange', onVisible);
+  window.addEventListener('resize', onResize);
+  const timer = setInterval(check, 1000);
+  check();
+  return () => {
+    cancelAnimationFrame(raf);
+    clearInterval(timer);
+    document.removeEventListener('visibilitychange', onVisible);
+    window.removeEventListener('resize', onResize);
+  };
+}
+
+/** The canvas behind all pages. */
+export function Festive() {
+  let canvas!: HTMLCanvasElement;
+  onMount(() => onCleanup(runAmbience(canvas)));
+  return <canvas class="festive" ref={canvas} aria-hidden="true" />;
+}
+
+// ---- the greeting on the start page ----
+
+const { t, lang } = createI18n({
+  en: {
+    advent: 'A happy Advent season!',
+    christmas: 'Merry Christmas!', eve: "Happy New Year's Eve!", until: '{time} until {year}', newyear: 'Happy New Year {year}!',
+    easter: 'Happy Easter!', easterSub: 'Eggs are hidden in the Sokoban levels. Can you find them?',
+    carnival: 'Happy Carnival! Helau and Alaaf!', valentine: "Happy Valentine's Day!", halloween: 'Happy Halloween!',
+    aprilfools: 'Nothing unusual today.',
+  },
+  de: {
+    advent: 'Eine schöne Adventszeit!',
+    christmas: 'Frohe Weihnachten!', eve: 'Guten Rutsch!', until: 'Noch {time} bis {year}', newyear: 'Frohes neues Jahr {year}!',
+    easter: 'Frohe Ostern!', easterSub: 'In den Sokoban-Leveln sind Eier versteckt. Findest du sie?',
+    carnival: 'Helau und Alaaf!', valentine: 'Schönen Valentinstag!', halloween: 'Happy Halloween!',
+    aprilfools: 'Heute ist alles ganz normal.',
+  },
+});
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** "Merry Christmas!" and friends; on New Year's Eve a countdown to midnight that becomes "Happy New Year". */
+export function HolidayGreeting() {
+  const [tick, setTick] = createSignal(clockNow());
+  const timer = setInterval(() => setTick(clockNow()), 1000);
+  onCleanup(() => clearInterval(timer));
+  const text = (): { title: string; sub?: string; big?: boolean } | null => {
+    const h = holiday(), d = tick();
+    switch (h) {
+      case 'christmas':
+        return christmasDays(d) ? { title: t('christmas') } : { title: t('advent') };
+      case 'newyear': {
+        if (d.getMonth() === 0) return { title: t('newyear', { year: d.getFullYear() }) };
+        const left = Math.max(0, Math.ceil((new Date(d.getFullYear() + 1, 0, 1).getTime() - d.getTime()) / 1000));
+        const hh = Math.floor(left / 3600), mm = Math.floor((left % 3600) / 60), ss = left % 60;
+        const time = left <= 60 ? `${left} s` : hh ? `${hh}:${two(mm)}:${two(ss)}` : `${mm}:${two(ss)}`;
+        return { title: t('eve'), sub: t('until', { time, year: d.getFullYear() + 1 }), big: left <= 60 };
+      }
+      case 'easter': return { title: t('easter'), sub: t('easterSub') };
+      case null: return null;
+      default: return { title: t(h) };
+    }
+  };
+  const icon: Record<HolidayId, string> = { christmas: '🎄', newyear: '🎆', easter: '🐣', carnival: '🎭', valentine: '💝', halloween: '🎃', aprilfools: '🥸' };
+  return (
+    <Show when={text()}>
+      {(x) => (
+        <div class="greeting" classList={{ big: !!x().big }} lang={lang} role="note">
+          <span class="greeting-icon" aria-hidden="true">{icon[holiday()!]}</span>
+          <div><b>{x().title}</b><Show when={x().sub}><span>{x().sub}</span></Show></div>
+        </div>
+      )}
+    </Show>
+  );
+}

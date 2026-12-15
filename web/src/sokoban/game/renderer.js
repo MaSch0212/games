@@ -2,7 +2,8 @@
 import { stats } from './stats';
 import { onThemeChange } from '../../shared/theme';
 import { K, pressedPlates, doorOpen, keysHeld, pullsHeld, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawGate, drawGateFlippers, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip, DOOR_LIFT } from './paint.js';
+import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawGate, drawGateFlippers, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip, DOOR_LIFT, drawFloorDeco, deco, outfit } from './paint.js';
+import { drawBurstPiece, hiddenEgg } from './holiday-paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -20,6 +21,7 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const lerp = (a, b, p) => a + (b - a) * p;
 const ROT_OF = [-Math.PI / 2, Math.PI / 2, Math.PI, 0]; // engine direction index -> angle
 const VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const SWAY_MS = 900, HORN_MS = 800, EGG_MS = 700;
 
 export const reducedMotion = REDUCED;
 
@@ -47,6 +49,8 @@ export function createRenderer(canvas, stage) {
   let fillCol = new Map(); // filled hole -> the colour of the box in it
   let history = []; // the events of the moves shown, for animating an undo backwards
   let rewindT0 = -1e9, vhs = null;
+  let swayT0 = -1e9, swayDir = [0, 0], hornT0 = -1e9; // an outfit swinging after a move; the party horn after a push
+  let egg = -1, eggFoundT0 = -1; // the hidden Easter egg's cell (-1: none) and when it was found
   const REWIND_MS = 420;
   const cellX = (k) => (k % L.w) * tile;
   const cellY = (k) => ((k / L.w) | 0) * tile;
@@ -154,7 +158,9 @@ function paintBackground() {
     const x = k % L.w, y = (k / L.w) | 0;
     if (L.kind[k] === K.ICE) drawIce(x * t, y * t, t, x + y, nb[k]);
     else drawFloor(x * t, y * t, t, x, y);
-    drawWallShadow(x * t, y * t, t, (isWall(x, y - 1) ? W_UP : 0) | (isWall(x - 1, y) ? W_LEFT : 0) | (isWall(x + 1, y) ? W_RIGHT : 0));
+    const wb = (isWall(x, y - 1) ? W_UP : 0) | (isWall(x - 1, y) ? W_LEFT : 0) | (isWall(x + 1, y) ? W_RIGHT : 0);
+    drawWallShadow(x * t, y * t, t, wb);
+    if (L.kind[k] === K.FLOOR && !L.target[k] && !L.paint[k] && !L.exit[k] && !L.sticky[k]) drawFloorDeco(x * t, y * t, t, x, y, wb);
   }
   for (const [k, nb] of walls) drawWall(cellX(k), cellY(k), t, nb);
   bg = c;
@@ -445,24 +451,59 @@ function confettiCanvas() {
 }
 function dropConfettiCanvas() { fx?.remove(); fx = null; }
 
+// What a holiday's win burst is made of: [shape, colour] for piece i (shapes: see drawBurstPiece), or null for confetti.
+const BURST = {
+  christmas: (i) => (i % 3 === 0 ? ['star', '#ffd23f'] : ['flake', i % 2 ? '#ffffff' : '#bfe6ff']),
+  easter: (i) => (i % 4 === 0 ? ['chick', '#ffd84d'] : ['egg', ...EGGS[i % EGGS.length]]),
+  valentine: (i) => ['heart', ['#ff4d6d', '#ff8fab', '#ffffff', '#e0435e'][i % 4]],
+  halloween: (i) => (i % 3 === 0 ? ['bat', '#1d1628'] : [null, ['#ff9f1c', '#8f5bff', '#5ed39a'][i % 3]]),
+  carnival: (i) => [i % 4 === 0 ? 'streamer' : null, ['#ff5c8a', '#ffd23f', '#5aa9ff', '#5ed39a', '#c58bff'][i % 5]],
+};
+const EGGS = [['#ffe27a', '#e0901a'], ['#ffc2dc', '#d9487f'], ['#bfe9ff', '#2f8fd6'], ['#d4f7a8', '#5aa02c'], ['#e2c9ff', '#7d4fd6']];
+const FIREWORK = ['#ffd23f', '#ff5c8a', '#5aa9ff', '#5ed39a', '#c58bff', '#ffffff'];
+
 function spawnConfetti(stars) {
   const colors = ['#ffb547', '#5ed39a', '#5aa9ff', '#ff7b9c', '#e8ebf3', '#c58bff'];
   if (!confettiCanvas()) return;
   const cw = window.innerWidth, ch = window.innerHeight;
   const r = canvas.getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height / 2;
-  const n = 40 + stars * 40;
+  const d = deco();
+  if (d === 'newyear') { spawnFireworks(stars, cw, ch, mx, my); return; }
+  const n = (40 + stars * 40) * (d === 'carnival' ? 1.5 : 1);
   for (let i = 0; i < n; i++) {
     // two cannons from the bottom corners, and a burst from the middle
     const side = i % 3, burst = side === 2;
     const a = burst ? Math.random() * Math.PI * 2 : -Math.PI / 2 + (side ? -1 : 1) * (0.25 + Math.random() * 0.45);
     const v = burst ? 160 + Math.random() * 420 : (520 + Math.random() * 520) * Math.min(1.6, Math.max(0.8, ch / 800));
+    const [shape, color, dark] = BURST[d]?.(i) ?? [null, colors[i % colors.length]];
     confetti.push({
       x: burst ? mx : side ? cw : 0, y: burst ? my : ch,
       vx: Math.cos(a) * v, vy: Math.sin(a) * v - (burst ? 150 : 0),
-      rot: Math.random() * 6, vr: (Math.random() - 0.5) * 14, wob: Math.random() * 6,
-      size: 5 + Math.random() * 6, color: colors[i % colors.length], t0: now() + (burst ? 0 : Math.random() * 180),
+      rot: Math.random() * 6, vr: (Math.random() - 0.5) * (shape && shape !== 'streamer' && shape !== 'flake' ? 4 : 14), wob: Math.random() * 6,
+      size: shape ? 6 + Math.random() * 5 : 5 + Math.random() * 6, color, shape, pattern: i, dark,
+      t0: now() + (burst ? 0 : Math.random() * 180),
       life: 1400 + Math.random() * 900, round: Math.random() < 0.3,
     });
+  }
+}
+
+// New Year: rockets rise from the bottom and burst into falling sparks, one after another
+function spawnFireworks(stars, cw, ch, mx, my) {
+  const shots = 2 + stars * 2;
+  for (let s = 0; s < shots; s++) {
+    const x0 = cw * (0.15 + 0.7 * Math.random()), x1 = s === 0 ? mx : x0 + (Math.random() - 0.5) * cw * 0.2;
+    const y1 = s === 0 ? my - ch * 0.15 : ch * (0.12 + 0.3 * Math.random());
+    const t0 = now() + s * 260 + Math.random() * 120, rise = 520 + Math.random() * 200;
+    const color = FIREWORK[s % FIREWORK.length];
+    confetti.push({ shape: 'rocket', x: x0, y: ch, x1, y1, t0, life: rise, size: 3, color, vx: 0, vy: 0, rot: 0, vr: 0, wob: 0 });
+    const n = 34 + Math.floor(Math.random() * 14);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.2, v = 180 + Math.random() * 160;
+      confetti.push({
+        shape: 'spark', x: x1, y: y1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 90, t0: t0 + rise, life: 1100 + Math.random() * 500,
+        size: 1.6 + Math.random() * 1.6, color: i % 5 ? color : '#ffffff', rot: 0, vr: 0, wob: 0,
+      });
+    }
   }
 }
 
@@ -492,6 +533,8 @@ function scheduleIdle(drawnAt) {
 }
 
 function busy(t) {
+  if (outfit() && (t - swayT0 < SWAY_MS || t - hornT0 < HORN_MS)) return true;
+  if (eggFoundT0 >= 0 && t - eggFoundT0 < EGG_MS) return true;
   return anim || pop || bump || zap || swings.size || t - rewindT0 < REWIND_MS || reacts.size || hits.length || (stuck && t - stuckT0 < 900) || particles.length || confetti.length || t - introT0 < introMs || (won && t - wonT0 < 1600);
 }
 
@@ -521,8 +564,13 @@ function frame() {
 
 // The player's squash and stretch, hop and where it looks.
 function playerPose(tNow) {
-  const o = { sx: 1, sy: 1, lookX: look[0], lookY: look[1], blink: 0, lift: 0, ox: 0, oy: 0, happy: false, shock: 0, tilt: 0 };
+  const o = { sx: 1, sy: 1, lookX: look[0], lookY: look[1], blink: 0, lift: 0, ox: 0, oy: 0, happy: false, shock: 0, tilt: 0, sway: 0, bob: 0, horn: 0 };
   if (REDUCED) { o.shock = stuck && !won ? 1 : 0; return o; }
+  // a hat's tip lags behind a move, then swings back and forth until it settles
+  const sw = tNow - swayT0;
+  if (sw < SWAY_MS) { const k = Math.exp(-sw / 260) * Math.cos(sw / 75); o.sway = -swayDir[0] * k; o.bob = swayDir[1] * k; }
+  const hn = tNow - hornT0;
+  if (hn >= 0 && hn < HORN_MS) o.horn = hn < 150 ? hn / 150 : hn < 550 ? 1 : 1 - (hn - 550) / (HORN_MS - 550);
   // eyes turn towards where it last went
   look = [lerp(look[0], face[0], 0.25), lerp(look[1], face[1] * 0.7 + 0.15, 0.25)];
   o.lookX = look[0]; o.lookY = look[1];
@@ -724,6 +772,10 @@ function draw() {
       if (L.exit[k]) { ctx.save(); if (re) reactTransform(re, px, py, t); drawExit(px, py, t, home); ctx.restore(); }
       if (L.sticky[k]) { ctx.save(); if (re) reactTransform(re, px, py, t); drawSticky(px, py, t); ctx.restore(); }
       if (L.target[k]) drawTarget(px, py, t, L.target[k] - 1);
+      if (k === egg) {
+        const p = eggFoundT0 < 0 ? 0 : clamp01((tNow - eggFoundT0) / EGG_MS);
+        if (p < 1) hiddenEgg(ctx, px, py, t, REDUCED && p > 0 ? 1 : p);
+      }
     });
   }
 
@@ -1009,14 +1061,25 @@ function drawConfetti(tNow) {
     if (a < 0) continue;
     const s = a / 1000;
     ctx.save();
+    if (p.shape === 'rocket') { // rising, with a short trail
+      const q = ease(clamp01(a / p.life)), x = lerp(p.x, p.x1, q), y = lerp(p.y, p.y1, q);
+      ctx.strokeStyle = p.color; ctx.lineWidth = 2; ctx.globalAlpha = 0.8;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(lerp(p.x, p.x1, Math.max(0, q - 0.08)), lerp(p.y, p.y1, Math.max(0, q - 0.08))); ctx.stroke();
+      ctx.fillStyle = '#fff6d0'; ctx.beginPath(); ctx.arc(x, y, p.size, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      continue;
+    }
     ctx.globalAlpha = Math.max(0, 1 - a / p.life);
     const drag = (1 - Math.exp(-s * 1.6)) / 1.6; // air slows them, gravity wins
-    ctx.translate(p.x + p.vx * drag + Math.sin(s * 5 + p.wob) * 8, p.y + p.vy * drag + 260 * s * s);
+    ctx.translate(p.x + p.vx * drag + (p.shape === 'spark' ? 0 : Math.sin(s * 5 + p.wob) * 8), p.y + p.vy * drag + (p.g ?? 260) * s * s);
     ctx.rotate(p.rot + p.vr * s);
-    ctx.scale(1, Math.cos(s * 9 + p.wob)); // flutter
-    ctx.fillStyle = p.color;
-    if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.size / 2.4, 0, Math.PI * 2); ctx.fill(); }
-    else ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+    if (!p.shape || p.shape === 'streamer' || p.shape === 'heart' || p.shape === 'star') ctx.scale(1, Math.cos(s * 9 + p.wob)); // flutter
+    if (p.shape) drawBurstPiece(ctx, p);
+    else {
+      ctx.fillStyle = p.color;
+      if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.size / 2.4, 0, Math.PI * 2); ctx.fill(); }
+      else ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+    }
     ctx.restore();
   }
 }
@@ -1056,6 +1119,8 @@ function drawConfetti(tNow) {
       if (ev) {
         if (dir) face = VEC[dir];
         startAnim(ev, dir);
+        if (dir) { swayT0 = now(); swayDir = VEC[dir]; }
+        if (ev.box) hornT0 = now() + (anim ? anim.dur * 0.5 : 0);
         if (!REDUCED && prev) interactions(prev, ev, dir);
         history.push({ ...ev, dir });
         if (history.length > 200) history.shift();
@@ -1114,6 +1179,15 @@ function drawConfetti(tNow) {
     setStuck(v) {
       if (v && !stuck) stuckT0 = now();
       stuck = v;
+      kick();
+    },
+    /** The cell of a hidden Easter egg (-1: none). */
+    setEgg(k) { egg = k; eggFoundT0 = -1; kick(); },
+    /** The player found the egg: it hops out of the grass and fades, with a sparkle. */
+    findEgg() {
+      if (egg < 0) return;
+      eggFoundT0 = now();
+      if (!REDUCED) { ring(cellX(egg) + tile / 2, cellY(egg) + tile / 2, '#ffd23f'); ring(cellX(egg) + tile / 2, cellY(egg) + tile / 2, '#ff9ec4', 120); }
       kick();
     },
     /** Shows a tip (null hides it). */

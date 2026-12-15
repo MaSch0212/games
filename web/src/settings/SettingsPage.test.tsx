@@ -2,6 +2,7 @@ import { Route, Router } from '@solidjs/router';
 import { fireEvent, render, screen, within } from '@solidjs/testing-library';
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as account from '../shared/account';
+import { save } from '../sokoban/state/save';
 
 const setLang = vi.fn();
 vi.mock('../shared/i18n', async (actual) => ({ ...(await actual<typeof import('../shared/i18n')>()), setLang: (code: string | null) => setLang(code) }));
@@ -18,11 +19,11 @@ const open = () => {
   render(() => <Router><Route path="/settings" component={SettingsPage} /></Router>);
 };
 
-test('without signing in the page offers the appearance and the language alone', async () => {
+test('without signing in the page offers the appearance, the wardrobe and the language alone', async () => {
   await account.refreshAccount();
   open();
   expect(screen.queryByRole('heading', { name: 'Account' })).toBeNull();
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim())).toEqual(['Appearance', 'Language']);
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim())).toEqual(['Appearance', 'Wardrobe (Sokoban)', 'Language']);
   const options = within(screen.getByRole('radiogroup', { name: 'Language' })).getAllByRole('radio');
   expect(options.map((o) => [o.textContent, o.getAttribute('aria-checked')])).toEqual([
     ['Device language', 'true'], ['English', 'false'], ['Deutsch', 'false'],
@@ -31,6 +32,31 @@ test('without signing in the page offers the appearance and the language alone',
   expect(setLang).toHaveBeenCalledWith('de');
   fireEvent.click(screen.getByRole('radio', { name: 'Device language' })); // already chosen: nothing to do
   expect(setLang).toHaveBeenCalledTimes(1);
+});
+
+test('the holiday decorations can be switched off and on', () => {
+  open();
+  const group = screen.getByRole('radiogroup', { name: 'Holiday decorations' });
+  expect(within(group).getByRole('radio', { name: 'On' }).getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(within(group).getByRole('radio', { name: 'Off' }));
+  expect(localStorage.getItem('games.holidays')).toBe('off');
+  expect(within(group).getByRole('radio', { name: 'Off' }).getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(within(group).getByRole('radio', { name: 'On' }));
+  expect(localStorage.getItem('games.holidays')).toBe(null);
+});
+
+test('the wardrobe offers the holiday outfit, nothing, and only the outfits won', () => {
+  save.markSeen(['outfit-santa']);
+  open();
+  const group = screen.getByRole('radiogroup', { name: 'Wardrobe' });
+  const santa = within(group).getByRole('radio', { name: 'Santa hat' });
+  expect((santa as HTMLButtonElement).disabled).toBe(false);
+  expect((within(group).getByRole('radio', { name: /Not yet: win a level on Easter/ }) as HTMLButtonElement).disabled).toBe(true);
+  expect(within(group).getByRole('radio', { name: 'Holiday outfit' }).getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(santa);
+  expect(localStorage.getItem('games.sokoban.outfit')).toBe('santa');
+  fireEvent.click(within(group).getByRole('radio', { name: 'Holiday outfit' }));
+  expect(localStorage.getItem('games.sokoban.outfit')).toBe(null);
 });
 
 test('the chosen language is marked', () => {

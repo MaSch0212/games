@@ -390,6 +390,37 @@ Difficulty weights and thresholds are in `web/src/sokoban/core/classify.js`; aft
 
 The core stays plain JavaScript on purpose: a port of `fast.js` to Go compiled to WebAssembly gave the same results but ran about 1.8x slower than the JavaScript (see the commit "Experiment: the search core in Go, compiled to WebAssembly").
 
+## Holidays
+
+On holidays the app dresses up, from the device's own date (`web/src/shared/holiday.ts`, which also works out Easter):
+
+| Holiday | Days | Board | Pages |
+|---------|------|-------|-------|
+| Christmas | 1-26 December | Santa hat (with a scarf 24-26 December), presents, snow and fairy lights on the walls | snow, snow on the cards |
+| New Year | 31 December - 1 January | party hat and horn, confetti on the floor, fireworks on a win | fireworks, countdown to midnight |
+| Carnival | Weiberfastnacht - Shrove Tuesday | jester cap and red nose, confetti | falling confetti |
+| Valentine's Day | 14 February | heart cheeks and boppers, petals, hearts on a win | rising hearts |
+| April Fools' Day | 1 April | joke glasses, googly eyes on the crates | - |
+| Easter | Palm Sunday - Easter Monday | bunny ears, painted eggs, grass and flowers, egg hunt | grass with eggs, a bunny |
+| Halloween | 29-31 October | witch hat, pumpkins, cobwebs, bats on a win | moon and bats |
+
+Only the looks change: a box keeps its colour, the glow and check mark of a box at home, and every tile stays as it
+is. The board's holiday art is in `web/src/sokoban/game/holiday-paint.js`, the pages' in `web/src/shared/Festive.tsx`
+(at most 30 frames a second, nothing drawn on days without a holiday, a still picture with reduced motion). Players
+switch it all off in the settings ("Holiday decorations").
+
+- **Wardrobe**: winning a level on a holiday keeps its outfit (synced with the progress, as `outfit-*` entries of
+  `seen`); the settings let players wear one every day. `web/src/sokoban/state/outfit.ts`.
+- **Egg hunt** (Easter week): about every third campaign level hides an egg on a floor tile, the same for everyone
+  (`web/src/sokoban/state/eggs.ts`); the Levels tab counts the eggs found.
+- **Your year** (27 December - 7 January): wins, levels, moves and the best day of the year, counted on the device
+  (`web/src/sokoban/state/year.ts`).
+
+To try a holiday on a locally served app, add `?holiday=christmas` (or `newyear`, `easter`, `carnival`, `valentine`,
+`halloween`, `aprilfools`), or `?today=2026-12-24` / `?today=2026-12-31T23:58` for a day and time. The shifted clock
+is remembered on the device and runs on; `?holiday=0` goes back to the real date. Like testing mode it works only on
+`localhost` and the dev server.
+
 ## Icons
 
 Icons come from [Lucide](https://lucide.dev) (ISC license, see `web/public/icons-LICENSE.txt`) and are bundled in the sprite `web/public/icons.svg`, so nothing is loaded from the internet.

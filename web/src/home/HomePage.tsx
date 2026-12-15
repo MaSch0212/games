@@ -1,6 +1,7 @@
 import { A } from '@solidjs/router';
 import { createResource, For, Show } from 'solid-js';
 import { AccountPrompt, HeadLinks, SignInNotice, UsernamePrompt } from '../shared/account-ui';
+import { HolidayGreeting } from '../shared/Festive';
 import { createI18n } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { InstallHint } from '../shared/InstallHint';
@@ -28,6 +29,7 @@ export function HomePage() {
         <HeadLinks />
       </div>
       <p class="sub">{t('sub')}</p>
+      <HolidayGreeting />
       <SignInNotice />
       <UpdateNotice />
       <InstallHint />
