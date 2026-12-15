@@ -1,5 +1,5 @@
 // The holiday levels as a board of their own for each holiday: an Advent calendar at Christmas (a door opens each day),
-// a basket of eggs that get painted at Easter, stars in the night sky at New Year, pumpkins that light up at Halloween
+// eggs hidden in a meadow that get painted at Easter, rockets in the night sky that go off at New Year, pumpkins that light up at Halloween
 // and masks on garlands at Carnival; the one-day holidays have three big pieces: hearts on Valentine's Day, tipped-over
 // joke boxes on April Fools' Day. A solved level lights up its piece. While the holiday is on, the board is on top of the Levels tab; afterwards
 // the Daily tab lets players pick it (state/holiday-levels.ts).
@@ -24,9 +24,13 @@ const wobble = (n: number, k: number) => { const x = Math.sin(n * 12.9898 + k * 
 function placeOf(holiday: HolidayId, n: number): [number, number] | null {
   const i = n - 1;
   switch (holiday) {
-    case 'newyear': { // stars in the sky, a little off a grid
+    case 'newyear': { // rockets at different heights in the sky
       const col = i % 8, row = Math.floor(i / 8);
-      return [7 + col * 12.3 + (wobble(n, 1) - 0.5) * 4, 19 + row * 31 + (wobble(n, 2) - 0.5) * 10];
+      return [7 + col * 12.3 + (row % 2 ? 3 : -1) + (wobble(n, 1) - 0.5) * 3, 18 + row * 31 + (wobble(n, 2) - 0.5) * 14];
+    }
+    case 'easter': { // eggs hidden all over a meadow: rows that are off by half an egg, each a little out of line
+      const col = i % 8, row = Math.floor(i / 8);
+      return [6 + col * 12 + (row % 2 ? 5 : 0) + (wobble(n, 1) - 0.5) * 3, 19 + row * 31 + (wobble(n, 2) - 0.5) * 12];
     }
     case 'carnival': { // three garlands that sag in the middle
       const col = i % 8, row = Math.floor(i / 8);
@@ -45,12 +49,17 @@ function Piece(props: { holiday: HolidayId; done: boolean; n: number }): JSX.Ele
     case 'easter':
       return (
         <svg class="hb-piece" viewBox="0 0 48 48" aria-hidden="true">
-          <path d="M24 3C34 3 41 19 41 30C41 40 33 46 24 46C15 46 7 40 7 30C7 19 14 3 24 3Z" fill={props.done ? c() : '#f5f0e6'} stroke={props.done ? 'rgba(0,0,0,0.25)' : '#c9bfae'} stroke-width="1.5" />
-          <Show when={props.done}>
-            <path d="M8.5 24L13 20L17.5 24L22 20L26.5 24L31 20L35.5 24L39.5 20.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" />
-            <path d="M8 33L13 37L18 33L23 37L28 33L33 37L38 33" fill="none" stroke={`hsl(${(hue() + 150) % 360} 80% 45%)`} stroke-width="2.2" stroke-linejoin="round" />
-            <circle cx="18" cy="12" r="2" fill="#fff" opacity="0.8" /><circle cx="29" cy="12" r="2" fill="#fff" opacity="0.8" />
-          </Show>
+          <g transform={`rotate(${Math.round((wobble(props.n, 5) - 0.5) * 40)} 24 30)`}>
+            <path d="M24 3C34 3 41 19 41 30C41 40 33 46 24 46C15 46 7 40 7 30C7 19 14 3 24 3Z" fill={props.done ? c() : '#f5f0e6'} stroke={props.done ? 'rgba(0,0,0,0.25)' : '#c9bfae'} stroke-width="1.5" />
+            <Show when={props.done}>
+              <path d="M8.5 24L13 20L17.5 24L22 20L26.5 24L31 20L35.5 24L39.5 20.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round" />
+              <path d="M8 33L13 37L18 33L23 37L28 33L33 37L38 33" fill="none" stroke={`hsl(${(hue() + 150) % 360} 80% 45%)`} stroke-width="2.2" stroke-linejoin="round" />
+              <circle cx="18" cy="12" r="2" fill="#fff" opacity="0.8" /><circle cx="29" cy="12" r="2" fill="#fff" opacity="0.8" />
+            </Show>
+          </g>
+          {/* the grass it hides in */}
+          <path d="M2 48C4 41 5 38 8 34C8 39 9 43 11 48Z M9 48C11 40 13 36 16 32C15 38 16 43 18 48Z M30 48C32 42 33 37 36 33C36 39 37 43 39 48Z M37 48C39 41 42 37 46 35C44 40 44 44 46 48Z M16 48C18 44 20 42 23 40C22 43 23 46 25 48Z"
+            fill="#4f9a3c" />
         </svg>
       );
     case 'valentine':
@@ -77,8 +86,28 @@ function Piece(props: { holiday: HolidayId; done: boolean; n: number }): JSX.Ele
     case 'newyear':
       return (
         <svg class="hb-piece" viewBox="0 0 48 48" aria-hidden="true">
-          <path d="M24 3L29.5 17.5L45 18L33 27.5L37.5 43L24 34L10.5 43L15 27.5L3 18L18.5 17.5Z"
-            fill={props.done ? '#ffd166' : 'rgba(255,255,255,0.06)'} stroke={props.done ? '#fff3c4' : 'rgba(255,240,200,0.55)'} stroke-width="1.6" stroke-linejoin="round" />
+          <Show when={props.done} fallback={
+            <g>{/* a rocket on its stick, waiting */}
+              <path d="M24 33V47" stroke="#b08a5a" stroke-width="1.6" />
+              <path d="M19 27L15 34L19 32Z M29 27L33 34L29 32Z" fill={`hsl(${(hue() + 180) % 360} 55% 55%)`} />
+              <rect x="19" y="12" width="10" height="21" rx="1.5" fill={c()} />
+              <path d="M19 18H29 M19 25H29" stroke="rgba(255,255,255,0.55)" stroke-width="1.6" />
+              <path d="M19 12L24 3L29 12Z" fill="#e9ecf5" />
+            </g>
+          }>
+            {/* gone off: a burst of sparks */}
+            <g class="hb-burst">
+              <circle cx="24" cy="24" r="6" fill={c()} opacity="0.35" />
+              <For each={Array.from({ length: 12 }, (_, k) => k)}>{(k) => {
+                const a = (k / 12) * 2 * Math.PI + wobble(props.n, 6), r = k % 2 ? 17 : 22;
+                const x = 24 + Math.cos(a) * r, y = 24 + Math.sin(a) * r;
+                return <>
+                  <path d={`M${24 + Math.cos(a) * 7} ${24 + Math.sin(a) * 7}L${x} ${y}`} stroke={k % 3 ? c() : '#fff3c4'} stroke-width="1.6" stroke-linecap="round" />
+                  <circle cx={x} cy={y} r="1.9" fill={k % 3 ? '#fff3c4' : c()} />
+                </>;
+              }}</For>
+            </g>
+          </Show>
         </svg>
       );
     case 'carnival':

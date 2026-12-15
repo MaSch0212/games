@@ -422,9 +422,9 @@ switch it all off in the settings ("Holiday decorations").
   once the day has begun at UTC+14, like a daily): at Christmas level n from n December, an Advent calendar; at the
   other holidays all from the first day. They stay playable afterwards and count on the leaderboard like campaign
   levels. While the holiday is on, the Levels tab shows its board on top (`web/src/sokoban/hub/HolidayBoard.tsx`:
-  Advent doors, eggs in a basket that get painted, stars in the night sky, masks on garlands, pumpkins that light up,
-  hearts, joke boxes); afterwards the Daily tab lets players pick any earlier holiday. A level is
-  `/sokoban/holiday/<id>`.
+  Advent doors, eggs hidden in a meadow that get painted, rockets in the night sky that go off, masks on garlands,
+  pumpkins that light up, hearts, joke boxes); afterwards the Daily tab lets players pick any earlier holiday. A level
+  is `/sokoban/holiday/<id>`.
 - **Wardrobe**: winning a level on a holiday keeps its outfit (synced with the progress, as `outfit-*` entries of
   `seen`); the settings let players wear one every day. `web/src/sokoban/state/outfit.ts`.
 - **Egg hunt** (Easter week): about every third campaign level hides an egg on a floor tile, the same for everyone
