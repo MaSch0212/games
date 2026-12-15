@@ -54,7 +54,7 @@ func TestOptimalIsGivenToFlawlessResultsAtTheBestPossible(t *testing.T) {
 			(1, 'e', 3, 1, NULL, 't')   -- no par known: no badge`,
 		`DROP TABLE achievements`, // not there yet in 1.0.0
 		`DROP TABLE achievement_counters`,
-		`ALTER TABLE progress DROP COLUMN on_time`, // added in 0010
+		`ALTER TABLE progress DROP COLUMN on_time`, // added in 0011
 		`PRAGMA user_version = 8`,
 	} {
 		if _, err := d.Exec(q); err != nil {
