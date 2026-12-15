@@ -316,7 +316,7 @@ export function Game(props: { level: GameLevel }) {
   );
   const stars = () => save.starsOf(def);
   const ownBack = level.mode === 'mine' ? { href: `/sokoban/editor/${def.id}`, label: 'editorTitle' } // its back link leads to the editor
-    : level.mode === 'holiday' && level.past ? BACK.daily : undefined; // an earlier holiday's level: from the Daily tab
+    : level.mode === 'holiday' && level.past ? { href: '/sokoban#holidays', label: 'viewHolidays' } : undefined; // an earlier holiday's level: from Challenges, Holidays
 
   return (
     <>

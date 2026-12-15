@@ -1,7 +1,7 @@
 // The holiday levels: 24 for each big holiday, 4 on the one-day holidays, Medium to Master, the same for everyone, made by the server a month ahead
 // (core/holidays.js, server/internal/daily/holiday.go). Each opens on its day: at Christmas level n on n December (an
 // Advent calendar), at the other holidays all on the first day. While the holiday is on they are on top of the Levels
-// tab, afterwards on the Daily tab. The last list from the server is kept on the device, so they play offline too.
+// tab, afterwards on Challenges, Holidays. The last list from the server is kept on the device, so they play offline too.
 // "Today" is the date on this device, like for the daily challenges.
 import { createSignal } from 'solid-js';
 import type { HolidayId } from '../../shared/holiday';
@@ -80,7 +80,7 @@ export function holidaySets(levels = list()): HolidaySet[] {
 /** The set of the holiday that is on at the date 'YYYY-MM-DD' (this device's), if the server has it. */
 export const holidaySetOn = (date: string, sets = holidaySets()) => sets.find((s) => s.from <= date && date <= s.to) ?? null;
 
-/** The sets of the holidays that are over at the date, the newest first: these are on the Daily tab. */
+/** The sets of the holidays that are over at the date, the newest first: these are on Challenges, Holidays. */
 export const pastHolidaySets = (date: string, sets = holidaySets()) => sets.filter((s) => s.to < date);
 
 /** Whether a level can be played at the date: its day has come (at Christmas, its door is open). */

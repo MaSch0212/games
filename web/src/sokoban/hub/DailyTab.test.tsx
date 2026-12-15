@@ -87,10 +87,31 @@ test('earlier weeks are picked with the arrows or from the list; the pick is kep
   // another tab and back: this week again
   fireEvent.click(screen.getByRole('tab', { name: 'Levels' }));
   await vi.waitFor(() => expect(document.querySelector('.week-map')).toBeNull());
-  fireEvent.click(screen.getByRole('tab', { name: 'Daily' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Challenges' }));
   await vi.waitFor(() => expect(hrefs()[0]).toBe('/sokoban/daily/2026-12-14'));
   // the week picked, then the overview opened again without a level in between (a reload): this week
   fireEvent.click(screen.getByRole('button', { name: 'Week before' }));
   await reopen(null);
   expect(hrefs()[0]).toBe('/sokoban/daily/2026-12-14');
+});
+
+test('the tabs are Levels, Challenges, Endless, Workshop', async () => {
+  await open();
+  expect(screen.getAllByRole('tab').map((x) => x.getAttribute('aria-label'))).toEqual(['Levels', 'Challenges', 'Endless', 'Workshop']);
+});
+
+test('#daily opens Challenges with Daily; the switch shows the holidays and back', async () => {
+  await open('#daily');
+  await vi.waitFor(() => expect(document.querySelectorAll('.week-map .room').length).toBe(7));
+  expect(screen.getByRole('tab', { name: 'Challenges' }).getAttribute('aria-selected')).toBe('true');
+  expect(screen.getByRole('button', { name: 'Daily' }).getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(screen.getByRole('button', { name: 'Holidays' }));
+  await vi.waitFor(() => expect(location.hash).toBe('#holidays'));
+  expect(document.querySelector('.week-map')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Holidays' }).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByText('Holiday levels appear here from the first holiday on.')).toBeTruthy();
+  expect(screen.getByRole('tab', { name: 'Challenges' }).getAttribute('aria-selected')).toBe('true');
+  fireEvent.click(screen.getByRole('button', { name: 'Daily' }));
+  await vi.waitFor(() => expect(location.hash).toBe('#daily'));
+  await vi.waitFor(() => expect(document.querySelectorAll('.week-map .room').length).toBe(7));
 });

@@ -259,10 +259,10 @@ One generated level per day, Hard or Expert, the same for everyone. A week runs 
 special tiles every level of the week uses, 0 to 3 of them ("Classic" without any), none of them played in the 4 weeks
 before; the longer a tile has waited, the likelier it is drawn, so each comes back within about 5 months (coloured boxes
 and sticky targets never together: a sticky target is never coloured). Monday to Thursday are Hard, Friday to Sunday
-Expert, and Sunday has the biggest room. The Daily tab shows today's level, the player's streak (days in a row solved on
-the day) and one week at a time as a floor plan of seven rooms, which light up when solved, each marked as solved on the
-day or later. Arrows and a list of every week with levels (dates, theme, progress) pick the week, so every earlier day
-stays playable; days to come are locked.
+Expert, and Sunday has the biggest room. The Challenges tab (Daily) shows today's level, the player's streak (days in a
+row solved on the day) and one week at a time as a floor plan of seven rooms, which light up when solved, each marked as
+solved on the day or later. Arrows and a list of every week with levels (dates, theme, progress) pick the week, so every
+earlier day stays playable; days to come are locked.
 
 - **Which level a date gets** is `core/daily.js`: theme, difficulty, room size and seed follow from the date alone, and
   the generator runs with a fixed number of rooms instead of a time limit, so a date gives the same level on any
@@ -425,12 +425,14 @@ switch it all off in the settings ("Holiday decorations").
   count on the leaderboard like campaign levels. While the holiday is on, the Levels tab shows its board on top
   (`web/src/sokoban/hub/HolidayBoard.tsx`: Advent doors on a hinge, shut until their day, ajar once playable and wide
   open with a treat once solved; eggs hidden in a meadow that get painted, rockets in the night sky that go off, masks
-  on garlands, a pumpkin patch, hearts, joke boxes); afterwards the Daily tab lets players pick any earlier holiday. A
-  level is `/sokoban/holiday/<id>`. - **Wardrobe**: winning a level on a holiday keeps its outfit (synced with the
-  progress, as `outfit-*` entries of `seen`); the settings let players wear one every day.
-  `web/src/sokoban/state/outfit.ts`. - **Egg hunt** (Easter week): about every third campaign level hides an egg on a
-  floor tile, the same for everyone (`web/src/sokoban/state/eggs.ts`); the Levels tab counts the eggs found. - **Your
-  year** (27 December - 7 January): wins, levels, moves and the best day of the year, counted on the device
+  on garlands, a pumpkin patch, hearts, joke boxes). The Challenges tab has a Daily | Holidays switch: Holidays shows
+  the holiday that is on and lets players pick any earlier one (`#daily`, `#holidays`). A level is
+  `/sokoban/holiday/<id>`.
+- **Wardrobe**: winning a level on a holiday keeps its outfit (synced with the progress, as `outfit-*` entries of
+  `seen`); the settings let players wear one every day. `web/src/sokoban/state/outfit.ts`.
+- **Egg hunt** (Easter week): about every third campaign level hides an egg on a floor tile, the same for everyone
+  (`web/src/sokoban/state/eggs.ts`); the Levels tab counts the eggs found.
+- **Your year** (27 December - 7 January): wins, levels, moves and the best day of the year, counted on the device
   (`web/src/sokoban/state/year.ts`).
 
 To try a holiday on a locally served app, add `?holiday=christmas` (or `newyear`, `easter`, `carnival`, `valentine`,

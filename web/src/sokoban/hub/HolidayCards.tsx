@@ -1,5 +1,5 @@
 // The holiday extras on the Levels tab: the holiday levels (Medium to Master, from the server; on top while their holiday
-// is on; afterwards on the Daily tab), the Easter egg hunt (Easter week) and "Your year" (27 December to 7 January).
+// is on; also on Challenges, Holidays), the Easter egg hunt (Easter week) and "Your year" (27 December to 7 January).
 import { createMemo, onMount, Show } from 'solid-js';
 import { now } from '../../shared/holiday';
 import { Icon } from '../../shared/Icon';
@@ -10,7 +10,7 @@ import { HolidayBoard } from './HolidayBoard';
 import { eggCount, eggs, huntYear } from '../state/eggs';
 import { bestDay, reviewYear, years } from '../state/year';
 
-/** The levels of the holiday that is on, on top of the Levels tab (afterwards they are on the Daily tab). */
+/** The levels of the holiday that is on, on top of the Levels tab and on Challenges, Holidays. */
 export function HolidayLevels() {
   onMount(() => void refreshHolidays());
   const today = () => localToday(now());

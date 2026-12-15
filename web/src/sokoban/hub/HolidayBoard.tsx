@@ -3,7 +3,7 @@
 // one swings open before its level starts). Easter: eggs hidden in a meadow that get painted. New Year: rockets in the
 // night sky that go off. Carnival: masks on garlands. Halloween: a pumpkin patch whose pumpkins light up. The one-day
 // holidays have four big pieces: hearts on Valentine's Day, tipped-over joke boxes on April Fools' Day. While the
-// holiday is on, the board is on top of the Levels tab; afterwards the Daily tab lets players pick it
+// holiday is on, the board is on top of the Levels tab; afterwards Challenges, Holidays lets players pick it
 // (state/holiday-levels.ts).
 import { A, useNavigate } from '@solidjs/router';
 import { createMemo, createSignal, For, Show, type JSX } from 'solid-js';
@@ -212,7 +212,7 @@ export function HolidayBoard(props: { set: HolidaySet; today: string; head?: JSX
       <Show when={props.set.holiday !== 'christmas' && props.today < props.set.from}>
         <p class="small hl-text">{t('holidayFrom', { date: formatDate(props.set.from, { day: 'numeric', month: 'long' }) })}</p>
       </Show>
-      {/* drawn anew for another holiday (the archive on the Daily tab switches them): its pieces are another shape */}
+      {/* drawn anew for another holiday (the past holidays on Challenges, Holidays switch them): its pieces are another shape */}
       <Show when={`${props.set.holiday}-${props.set.year}`} keyed>{(_key) => (
       <div class="hb-board" classList={{ [`hb-${props.set.holiday}`]: true, 'hb-free': absolute(), 'hb-few': count() <= 4 }}>
         <Show when={props.set.holiday === 'halloween'}>

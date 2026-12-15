@@ -52,7 +52,7 @@ export function GamePage() {
       const next = nextHolidayLevel(found, today);
       const holiday = tr('holiday.', found.holiday);
       const name = found.holiday === 'christmas' ? t('holidayDoorNo', { holiday, year: found.year, n: found.n }) : t('holidayNo', { holiday, year: found.year, n: found.n });
-      // while the holiday is on its levels are on the Levels tab, afterwards on the Daily tab
+      // while the holiday is on its levels are on the Levels tab, afterwards on Challenges, Holidays
       return { mode: 'holiday', def: { ...holidayDef(found), name }, next: next?.id, past: found.to < today };
     }
     if (kind === 'lab') {
