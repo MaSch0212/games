@@ -1,0 +1,155 @@
+/* achievements: medals in bronze, silver and gold; the page (body.achievements) and the toast shown on any page */
+:root { --gold: #ffcf40; --silver: #d7dfeb; --bronze: #e0965a; }
+:root[data-theme="light"] { --gold: #f2b705; --silver: #a3afc4; --bronze: #d27d3a; }
+
+html:has(body.achievements), body.achievements { height: auto; overflow: visible; }
+body.achievements {
+  display: block; max-width: 760px; margin: 0 auto; min-height: 100vh;
+  padding: max(1rem, var(--app-top)) max(1rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+body.achievements header { margin: 0 auto 1.25rem; }
+body.achievements .panel { background: var(--panel); border-radius: var(--radius); padding: 0.75rem 1rem; }
+body.achievements main { font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* a medal: the icon on a round plate in the medal's colour (grey before the first tier) */
+.ach-medal {
+  --m: var(--off); position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 2.6rem; height: 2.6rem; border-radius: 50%; color: color-mix(in srgb, var(--m) 30%, #1a1300);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--m) 55%, #fff) 0%, var(--m) 45%, color-mix(in srgb, var(--m) 65%, #000) 100%);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22), inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 3px 10px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+.ach-medal[data-medal="none"] { color: var(--muted); background: var(--sunken); box-shadow: inset 0 0 0 2px var(--line); }
+.ach-medal[data-medal="gold"] { --m: var(--gold); } .ach-medal[data-medal="silver"] { --m: var(--silver); } .ach-medal[data-medal="bronze"] { --m: var(--bronze); }
+.ach-medal .i { width: 55%; height: 55%; position: relative; z-index: 1; }
+.ach-medal:not([data-medal="none"])::after { /* a glint that passes now and then: the gradient moves, the round layer stays on the medal */
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(115deg, transparent 45%, rgba(255, 255, 255, 0.55) 50%, transparent 55%) 100% 0 / 300% 100% no-repeat;
+  animation: ach-shine 5s ease-in-out infinite; animation-delay: calc(var(--i, 0) * 0.3s + 1s);
+}
+.ach-medal.big { width: 3.4rem; height: 3.4rem; }
+.ach-medal.burst { overflow: visible; animation: ach-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) backwards 0.15s; }
+.ach-medal.burst::after { animation: ach-shine 1.6s ease-in-out 0.5s 2; }
+.ach-medal .sparks { position: absolute; inset: -40%; pointer-events: none; }
+.ach-medal .sparks::before, .ach-medal .sparks::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--m) 0 2px, transparent 3px) 50% 0 / 10px 10px no-repeat,
+    radial-gradient(circle, #fff 0 2px, transparent 3px) 100% 50% / 10px 10px no-repeat,
+    radial-gradient(circle, var(--m) 0 2px, transparent 3px) 50% 100% / 10px 10px no-repeat,
+    radial-gradient(circle, #fff 0 2px, transparent 3px) 0 50% / 10px 10px no-repeat;
+  animation: ach-sparks 0.9s ease-out 0.3s backwards; opacity: 0;
+}
+.ach-medal .sparks::after { transform: rotate(45deg); animation-delay: 0.4s; }
+
+/* counts of medals */
+.ach-counts { display: inline-flex; gap: 0.7rem; flex: none; }
+.ach-count { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.95rem; }
+.ach-count .dot, .ach-tier .dot { width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--m); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25); flex: none; }
+.ach-count.gold, .ach-tier[data-medal="gold"] { --m: var(--gold); }
+.ach-count.silver, .ach-tier[data-medal="silver"] { --m: var(--silver); }
+.ach-count.bronze, .ach-tier[data-medal="bronze"] { --m: var(--bronze); }
+
+.ach-bar { display: block; height: 6px; border-radius: 3px; background: var(--tint); overflow: hidden; }
+.ach-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #7e5aff, var(--accent));
+  transform-origin: left; animation: ach-grow 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) backwards 0.2s; }
+
+/* overview */
+.ach-summary { display: flex; align-items: center; gap: 0.9rem; margin-bottom: 1rem;
+  background: linear-gradient(120deg, rgba(255, 207, 64, 0.16), rgba(126, 90, 255, 0.12)), var(--panel) !important;
+  border: 1px solid rgba(255, 207, 64, 0.35); animation: ach-drop 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
+.ach-summary .big { display: inline-flex; color: var(--gold); }
+.ach-summary .big .i { width: 2.2rem; height: 2.2rem; }
+.ach-summary .text { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 0.1rem; }
+.ach-games { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.5rem; }
+.ach-game { width: 100%; display: flex; align-items: center; gap: 0.8rem; text-align: left; padding: 0.75rem 0.9rem; }
+.ach-game .icon { display: inline-flex; color: var(--accent-text); }
+.ach-game .icon .i { width: 1.8rem; height: 1.8rem; }
+.ach-game .text { display: flex; flex-direction: column; gap: 0.25rem; flex: 1; min-width: 0; }
+.ach-game .go { color: var(--muted); }
+.ach-section { margin: 1.25rem 0 0; }
+.ach-section h2 { font-size: 1rem; margin: 0 0 0.6rem 0.25rem; display: flex; align-items: baseline; gap: 0.5rem; }
+.ach-none { text-align: center; }
+.ach-recent { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.5rem; }
+.ach-recent li { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.7rem; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); }
+.ach-recent .text { display: flex; flex-direction: column; min-width: 0; }
+.ach-recent b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ach-note { text-align: center; margin: 1.25rem 0.5rem 0; }
+.ach-testing { margin-bottom: 1rem; border: 1px dashed var(--accent); }
+.ach-testing p { margin: 0 0 0.5rem; }
+.ach-testing .row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* the achievements */
+.ach-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 0.5rem; }
+.ach-card {
+  display: flex; gap: 0.75rem; padding: 0.75rem 0.85rem; border-radius: 12px; background: var(--panel); border: 1px solid var(--line);
+  animation: ach-slide 0.4s ease-out backwards; animation-delay: calc(var(--i) * 0.03s);
+}
+.ach-card.earned { border-color: color-mix(in srgb, var(--m) 45%, var(--line)); background: linear-gradient(135deg, color-mix(in srgb, var(--m) 10%, var(--panel)), var(--panel) 55%); }
+.ach-card[data-medal="gold"] { --m: var(--gold); } .ach-card[data-medal="silver"] { --m: var(--silver); } .ach-card[data-medal="bronze"] { --m: var(--bronze); }
+.ach-card.secret { border-style: dashed; }
+.ach-card.secret .name { color: var(--muted); }
+.ach-card .body { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; flex: 1; }
+.ach-card .line { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
+.ach-card .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ach-card .state { color: var(--muted); white-space: nowrap; }
+.ach-card.complete .state { color: var(--ok); font-weight: 600; }
+.ach-card .text { line-height: 1.35; }
+.ach-tiers { list-style: none; margin: 0.1rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.ach-tier {
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.5rem 0.15rem 0.3rem; border-radius: 999px; font-size: 0.78rem;
+  background: var(--sunken); color: var(--muted); border: 1px solid transparent;
+}
+.ach-tier:not(.got) .dot { background: transparent; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--m) 55%, var(--off)); }
+.ach-tier.got { color: var(--text); background: color-mix(in srgb, var(--m) 16%, var(--sunken)); border-color: color-mix(in srgb, var(--m) 45%, transparent); }
+.ach-tier .goal { font-weight: 700; }
+.ach-tier .share { opacity: 0.8; }
+.ach-tier .share::before { content: "·"; margin-right: 0.3rem; opacity: 0.6; }
+
+/* the toast */
+.ach-toast-wrap {
+  position: fixed; z-index: 1000; left: 0; right: 0; top: max(0.75rem, calc(var(--app-top) + 0.5rem)); display: flex; justify-content: center;
+  padding: 0 0.75rem; pointer-events: none;
+}
+.ach-toast {
+  --m: var(--gold); position: relative; pointer-events: auto; display: flex; align-items: center; gap: 0.8rem; width: min(440px, 100%);
+  padding: 0.7rem 2.2rem 0.8rem 0.8rem; border-radius: 16px; overflow: hidden; color: var(--text);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--m) 22%, var(--panel)), var(--panel) 65%);
+  border: 1px solid color-mix(in srgb, var(--m) 60%, transparent);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.2), 0 0 24px color-mix(in srgb, var(--m) 35%, transparent);
+  animation: ach-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.ach-toast[data-medal="silver"] { --m: var(--silver); } .ach-toast[data-medal="bronze"] { --m: var(--bronze); }
+.ach-toast .text { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 0.1rem; }
+.ach-toast .kicker { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: color-mix(in srgb, var(--m) 75%, var(--text)); }
+.ach-toast b { font-size: 1.05rem; }
+.ach-toast .small { font-size: 0.82rem; }
+.ach-toast-link { flex: none; font-weight: 700; color: var(--accent-text); text-decoration: none; padding: 0.3rem 0.2rem; }
+.ach-toast-close {
+  position: absolute; top: 0.35rem; right: 0.35rem; width: 1.8rem; height: 1.8rem; padding: 0; min-height: 0; display: inline-flex;
+  align-items: center; justify-content: center; border-radius: 50%; background: transparent; box-shadow: none; border: 0; color: var(--muted);
+}
+.ach-toast-close .i { transform: rotate(45deg); width: 1.1rem; height: 1.1rem; }
+.ach-toast-timer { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--m); opacity: 0.7; transform-origin: left;
+  animation: ach-timer linear forwards; }
+
+@keyframes ach-in { from { opacity: 0; transform: translateY(-120%) scale(0.9); } }
+@keyframes ach-pop { from { transform: scale(0.2) rotate(-25deg); opacity: 0; } }
+@keyframes ach-sparks { 0% { opacity: 1; transform: scale(0.4); } 100% { opacity: 0; transform: scale(1.25); } }
+@keyframes ach-shine { 0% { background-position: 100% 0; } 30%, 100% { background-position: 0% 0; } }
+@keyframes ach-timer { to { transform: scaleX(0); } }
+@keyframes ach-grow { from { transform: scaleX(0); } }
+@keyframes ach-drop { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes ach-slide { from { opacity: 0; transform: translateY(8px); } }
+
+@media (max-width: 520px) {
+  .ach-cards { grid-template-columns: 1fr; }
+  .ach-summary { flex-wrap: wrap; }
+  .ach-game .ach-counts { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ach-medal::after, .ach-medal.burst, .ach-medal .sparks::before, .ach-medal .sparks::after, .ach-bar i, .ach-summary, .ach-card { animation: none !important; }
+  .ach-toast { animation: ach-fade 0.2s ease-out; }
+  @keyframes ach-fade { from { opacity: 0; } }
+}

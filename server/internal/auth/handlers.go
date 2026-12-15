@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/MaSch0212/games/server/internal/accounts"
+	"github.com/MaSch0212/games/server/internal/achievements"
 	"github.com/MaSch0212/games/server/internal/community"
 	"github.com/MaSch0212/games/server/internal/leaderboard"
 )
@@ -65,6 +66,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/levels/mine", s.signedIn(s.getLevels))
 	mux.HandleFunc("POST /api/levels/mine", s.signedIn(s.syncLevels))
 	mux.HandleFunc("POST /api/levels/publish", s.signedIn(s.publishLevel))
+	mux.HandleFunc("GET /api/achievements", s.signedIn(s.getAchievements))
+	mux.HandleFunc("POST /api/achievements", s.signedIn(s.syncAchievements))
+	mux.HandleFunc("GET /api/achievements/stats", s.achievementStats)
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
@@ -432,4 +436,45 @@ func (s *Service) publishLevel(w http.ResponseWriter, r *http.Request, user int6
 	default:
 		writeJSON(w, http.StatusOK, published)
 	}
+}
+
+func (s *Service) getAchievements(w http.ResponseWriter, r *http.Request, user int64) {
+	st, err := achievements.Load(r.Context(), s.db, user)
+	if err != nil {
+		log.Printf("achievements: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not read the achievements")
+		return
+	}
+	writeJSON(w, http.StatusOK, st)
+}
+
+// syncAchievements merges a device's achievements and counters into the account's and answers with the result.
+func (s *Service) syncAchievements(w http.ResponseWriter, r *http.Request, user int64) {
+	var body achievements.Sync
+	if !decode(w, r, &body) {
+		return
+	}
+	st, err := achievements.Merge(r.Context(), s.db, user, body)
+	if errors.Is(err, achievements.ErrTooMuch) {
+		writeError(w, http.StatusRequestEntityTooLarge, err.Error())
+		return
+	}
+	if err != nil {
+		log.Printf("achievements: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not store the achievements")
+		return
+	}
+	writeJSON(w, http.StatusOK, st)
+}
+
+// achievementStats tells everyone how many players hold each achievement; nothing about who.
+func (s *Service) achievementStats(w http.ResponseWriter, r *http.Request) {
+	st, err := achievements.Count(r.Context(), s.db)
+	if err != nil {
+		log.Printf("achievement stats: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not count the achievements")
+		return
+	}
+	w.Header().Set("Cache-Control", "no-cache")
+	writeJSON(w, http.StatusOK, st)
 }

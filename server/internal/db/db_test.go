@@ -52,6 +52,8 @@ func TestOptimalIsGivenToFlawlessResultsAtTheBestPossible(t *testing.T) {
 			(1, 'c', 10, 0, NULL, 't'), -- at par, but with undo: no badge
 			(1, 'd', 11, 1, NULL, 't'), -- Flawless, one move over: no badge
 			(1, 'e', 3, 1, NULL, 't')   -- no par known: no badge`,
+		`DROP TABLE achievements`, // not there yet in 1.0.0
+		`DROP TABLE achievement_counters`,
 		`PRAGMA user_version = 8`,
 	} {
 		if _, err := d.Exec(q); err != nil {

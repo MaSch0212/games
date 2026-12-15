@@ -559,3 +559,41 @@ func TestUsernameAndLeaderboard(t *testing.T) {
 		t.Fatalf("taken: %d", status)
 	}
 }
+
+func TestAchievements(t *testing.T) {
+	w := setup(t)
+	post := func(c *http.Client, body string) (int, map[string]any) {
+		t.Helper()
+		res, err := c.Post(w.app.URL+"/api/achievements", "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var got map[string]any
+		json.NewDecoder(res.Body).Decode(&got)
+		return res.StatusCode, got
+	}
+	stats := func() map[string]any {
+		t.Helper()
+		res, err := browser().Get(w.app.URL + "/api/achievements/stats")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var got map[string]any
+		json.NewDecoder(res.Body).Decode(&got)
+		return got
+	}
+	if status, _ := post(w.client, `{}`); status != http.StatusUnauthorized {
+		t.Fatalf("without a session: %d", status)
+	}
+	w.signIn(t, w.client, "google", "return=/", map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-1"}, nil)
+	status, got := post(w.client, `{"device":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","counters":{"sokoban.undo":3},"earned":{"sokoban.first":[1000]}}`)
+	if status != http.StatusOK || got["earned"].(map[string]any)["sokoban.first"] == nil || got["devices"].(map[string]any)["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"] == nil {
+		t.Fatalf("sync: %d %v", status, got)
+	}
+	s := stats()
+	if s["players"].(map[string]any)["sokoban"] != 1.0 || s["earned"].(map[string]any)["sokoban.first"].([]any)[0] != 1.0 {
+		t.Fatalf("stats: %v", s)
+	}
+}
