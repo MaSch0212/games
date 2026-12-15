@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.3.0 (2026-12-15)
+
+### ✨ New features
+
+- Laser beams now pass through open doors (shut doors still stop them) and bend on deflectors. A door that shuts on a box or on you lifts it up: you can step down, a lifted box stays put until the door opens again (no pulling it out with a magnet). When a move is refused because a beam would hit you, the beam flashes up to where it would have hit. ([`b88ff0e`](https://github.com/MaSch0212/games/commit/b88ff0ec2a68f671791b95dfb403c9b0c0f080e1), [`51bd370`](https://github.com/MaSch0212/games/commit/51bd370418c3972ed4aa5f8964cca1025ad5c901)) by @claude
+- Three new Sokoban levels built around the new laser rules: an inverted door that switches a beam off (Door tricks), a beam bent by a deflector (Deflectors) and a beam that shines through an open door (Finale). ([`f4ed2f6`](https://github.com/MaSch0212/games/commit/f4ed2f6f35578b2b3aa883938d7c8a31aeb995be)) by @claude
+
+### 💎 Improvements
+
+- Conveyor belts keep running: a box (or you) waiting on a belt moves on as soon as the way is free, and on a curve you can step off to both outer sides; only back toward where the belt comes from stays closed. Belt curves look seamless, and five belt levels that no longer worked were replaced with new ones of the same difficulty. ([`879268a`](https://github.com/MaSch0212/games/commit/879268aa42fc50bd30cbab80e3bd802cb28de3e7)) by @claude
+
 ## v1.2.0 (2026-12-14)
 
 ### ✨ New features
