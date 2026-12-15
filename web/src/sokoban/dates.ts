@@ -10,5 +10,6 @@ export function formatDate(date: string, opts: Intl.DateTimeFormatOptions): stri
   }
 }
 
-/** The name of a week's theme: a special tile, or "Mixed". */
-export const themeName = (theme: string) => (theme === 'mixed' ? t('theme.mixed') : tr('feat.', theme));
+/** The name of a week's theme: its special tiles ("ice+belt": "Ice + Conveyor belts"), or "Classic" without any. */
+export const themeName = (theme: string) =>
+  theme === 'plain' ? t('theme.plain') : theme.split('+').map((f) => tr('feat.', f)).join(' + ');

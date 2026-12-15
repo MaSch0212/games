@@ -36,14 +36,14 @@ func TestGeneratesTheSameLevelAsTheApp(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs the generator")
 	}
-	got, err := Generate(ctx, "2027-01-25", false)
+	got, err := Generate(ctx, "2027-02-08", false) // a Monday with two special tiles
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := Level{
-		ID: "daily-2027-01-25", Date: "2027-01-25", Theme: "pull",
-		Rows: []string{"########", "####   #", "#   * m#", "# $# # #", "#     @#", "###. #.#", "###  $$#", "######.#", "########"},
-		Par:  33, Score: 38, Tier: 3, Label: "Hard", Mech: []string{"pull"},
+		ID: "daily-2027-02-08", Date: "2027-02-08", Theme: "ice+door",
+		Rows: []string{"########", "## @  ##", "##. #$##", "# $~~~.#", "# x   X#", "###~~#$#", "###   .#", "########"},
+		Par:  64, Score: 41, Tier: 3, Label: "Hard", Mech: []string{"ice", "door"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v\nwant %+v", got, want)

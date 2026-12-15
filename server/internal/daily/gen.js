@@ -3400,17 +3400,34 @@ var daily = (function(exports) {
 	/** The Monday of the week date is in. */
 	var mondayOf = (date) => addDays(date, -weekday(date));
 	// web/src/sokoban/core/daily.js
-	var THEMES = ["mixed", ...FEATURES.filter((f) => f !== "exit")];
+	var THEME_FEATURES = FEATURES.filter((f) => f !== "exit");
+	/** The theme of a week without special tiles. */
+	var PLAIN = "plain";
+	var COUNTS = [
+		0,
+		1,
+		1,
+		1,
+		2,
+		2,
+		2,
+		3,
+		3
+	];
+	var RECENT = 4;
+	/** The features of a theme, in FEATURES order: [] for a plain week. */
+	var themeFeatures = (theme) => theme === "plain" ? [] : theme.split("+");
 	function hash(text) {
 		let h = 0x811c9dc5;
 		for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619) >>> 0;
 		return h;
 	}
 	var themes = [];
-	var RECENT = 14;
+	var lastPlayed = /* @__PURE__ */ new Map();
 	/**
-	* The theme of the week date is in: drawn among the themes not played in the 14 weeks before, so every theme comes
-	* back within a few months but never soon after it was played.
+	* The theme of the week date is in: 0 to 3 features joined by "+" (in FEATURES order), or "plain" for none. A feature
+	* is drawn among those not played in the 4 weeks before, so a week never repeats the last ones, and the longer one has
+	* waited, the likelier it is (by its wait to the fourth power): every feature comes back within about 5 months.
 	*/
 	function weekTheme(date) {
 		const week = Math.floor(dayNumber(mondayOf(date)) / 7);
@@ -3418,11 +3435,28 @@ var daily = (function(exports) {
 		const rng = makeRng(hash("daily-themes"));
 		while (themes.length <= week) themes.push(null);
 		for (let w = 0; w <= week; w++) {
-			const r = rng();
+			const r = [
+				rng(),
+				rng(),
+				rng(),
+				rng()
+			];
 			if (themes[w]) continue;
 			const recent = themes.slice(Math.max(0, w - RECENT), w);
-			const free = THEMES.filter((x) => !recent.includes(x));
-			themes[w] = free[Math.floor(r * free.length)];
+			const used = new Set(recent.flatMap(themeFeatures));
+			let n = COUNTS[Math.floor(r[0] * COUNTS.length)];
+			if (n === 0 && recent.includes("plain")) n = 1;
+			const free = THEME_FEATURES.filter((f) => !used.has(f));
+			const wait = (f) => (w - (lastPlayed.get(f) ?? -5)) ** 4;
+			const feats = [];
+			for (let i = 0; i < n; i++) {
+				let x = r[i + 1] * free.reduce((sum, f) => sum + wait(f), 0), k = 0;
+				while (k < free.length - 1 && (x -= wait(free[k])) >= 0) k++;
+				feats.push(...free.splice(k, 1));
+			}
+			for (const f of feats) lastPlayed.set(f, w);
+			feats.sort((a, b) => FEATURES.indexOf(a) - FEATURES.indexOf(b));
+			themes[w] = feats.length ? feats.join("+") : PLAIN;
 		}
 		return themes[week];
 	}
@@ -3442,7 +3476,8 @@ var daily = (function(exports) {
 	/**
 	* Generates the level of a date: { date, theme, rows, par, score, tier, label, mech }. Without a time limit (a fixed
 	* number of rooms per attempt instead), so the result does not depend on how fast the machine is. When no attempt hits
-	* the difficulty exactly, the closest level found is taken; when the theme gives no level at all, any tiles are allowed.
+	* the difficulty exactly, the closest level found is taken; when the theme gives no level at all, its last feature is
+	* dropped and so on, down to plain tiles.
 	* quick: a medium room with the size's boxes and fewer rooms per attempt, for when the full search took too long (see
 	* server/internal/daily).
 	*/
@@ -3453,7 +3488,9 @@ var daily = (function(exports) {
 		const boxes = quick ? void 0 : plan.boxes;
 		const maxTries = quick ? 20 : 60;
 		let best = null;
-		for (const feats of plan.theme === "mixed" ? [[]] : [[plan.theme], []]) {
+		const all = themeFeatures(plan.theme);
+		for (let k = all.length; k >= 0; k--) {
+			const feats = all.slice(0, k);
 			for (let a = 0; a < 6 && !best?.exact; a++) {
 				const r = generateLevel({
 					size,
@@ -3481,13 +3518,15 @@ var daily = (function(exports) {
 			mech: best.used
 		};
 	}
-	exports.THEMES = THEMES;
+	exports.PLAIN = PLAIN;
+	exports.THEME_FEATURES = THEME_FEATURES;
 	exports.addDays = addDays;
 	exports.dailyPlan = dailyPlan;
 	exports.dateOf = dateOf;
 	exports.dayNumber = dayNumber;
 	exports.generateDaily = generateDaily;
 	exports.mondayOf = mondayOf;
+	exports.themeFeatures = themeFeatures;
 	exports.weekTheme = weekTheme;
 	exports.weekday = weekday;
 	return exports;
