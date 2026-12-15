@@ -98,7 +98,8 @@ export function DailyTab() {
         }>
           {(l) => (
             <A class="daily-card" href={`/sokoban/daily/${l().date}`} data-tier={l().tier}>
-              <img class="daily-card-pic" src={levelPicture(l().rows, 200, 140)} alt="" draggable={false} />
+              {/* drawn for its width on a phone (the whole card, up to about 430px); smaller elsewhere, so it stays sharp */}
+              <img class="daily-card-pic" src={levelPicture(l().rows, 440, 308)} alt="" draggable={false} />
               <div class="daily-card-body">
                 <div class="daily-card-title"><Icon name="calendar-days" /> {t('dailyToday')} · {formatDate(l().date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
                 <div class="ws-card-meta">

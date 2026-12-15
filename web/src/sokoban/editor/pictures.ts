@@ -1,6 +1,7 @@
 // Pictures drawn with the game's own renderer: the editor's tile swatches and the level thumbnails of the workshop.
 // Each is drawn once off screen and kept as an image. Without a 2D context (tests) they are empty.
 import { parseLevel } from '../core/engine.js';
+import { pixelRatio } from '../game/paint.js';
 import { createRenderer } from '../game/renderer.js';
 import { theme } from '../../shared/theme';
 
@@ -22,7 +23,7 @@ const thumbs = new Map<string, string>();
  * shown: called where Solid tracks it, it is drawn again when the theme changes.
  */
 export function levelPicture(rows: string[], w = 220, h = 160): string {
-  const key = `${theme()}|${w}x${h}|${rows.join('\n')}`;
+  const key = `${theme()}|${w}x${h}@${pixelRatio()}|${rows.join('\n')}`; // drawn at the screen's pixel density
   let url = thumbs.get(key);
   if (url === undefined) {
     url = offscreen(w, h, (r, canvas) => {
