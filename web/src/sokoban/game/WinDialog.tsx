@@ -6,7 +6,6 @@ import { starLimits } from '../core/engine.js';
 import { t } from '../i18n';
 import { Stars, TipMark } from '../Stars';
 import { canRate } from '../state/ratings';
-import type { Outfit } from '../state/outfit';
 import type { LevelDef } from '../state/types';
 import { RateLevel } from './RateLevel';
 import { reducedMotion } from './renderer.js';
@@ -16,8 +15,6 @@ export type Win = {
   /** optimal: this win took the best possible number of moves, without undo; hadOptimal: an earlier one did */
   optimal: boolean; hadOptimal: boolean;
   assisted: boolean; newBest: boolean; last: boolean; nextLabel: string;
-  /** an outfit this win put into the wardrobe (a holiday's) */
-  outfit?: Outfit | null;
 };
 
 /**
@@ -71,7 +68,6 @@ export function WinDialog(props: { win: Win; level: LevelDef; rate?: boolean; ba
         </div>
         <Show when={w.newBest}><div class="win-tag">{t('newBest')}</div></Show>
         <p id="win-text">{text}</p>
-        <Show when={w.outfit}>{(o) => <p class="win-outfit"><Icon name="sparkles" /> <span>{t('outfitNew', { name: t('outfit.' + o()) })}</span></p>}</Show>
         <Show when={props.rate !== false && canRate(props.level.id)}><RateLevel level={props.level} /></Show>
         <div class="row">
           <button type="button" class="win-back" aria-label={back.to().label} title={back.to().label} onClick={goBack}><Icon name="arrow-left" /> <span>{back.to().label}</span></button>

@@ -7,6 +7,7 @@ import { Icon } from '../../shared/Icon';
 import { DIR_LIST, laserRefusal, pullsHeld, starLimits } from '../core/engine.js';
 import { tipLimit } from '../core/hint.js';
 import { createAttemptTracker } from '../achievements';
+import { achievements } from '../../achievements/store';
 import { signInEnabled } from '../../shared/account';
 import { formatDate } from '../dates';
 import { GeneratingDialog } from '../GeneratingDialog';
@@ -211,12 +212,14 @@ export function Game(props: { level: GameLevel }) {
     const hadBadge = save.flawless(def.id);
     years.record(now(), { id: def.id, moves: session.moves(), stars: result.stars, flawless: result.flawless, optimal: result.optimal });
     const outfit = wardrobe.earn(holiday());
+    // a new outfit is told like an achievement: a toast on top, not in the win dialog
+    if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: t('outfitNew'), title: t('outfit.' + outfit), text: t('outfitText'), href: '/settings' } });
     detector.check(session.state(), false, true);
     renderer!.win(result.stars);
     winTimer = setTimeout(() => setWin({
       moves: session.moves(), par: def.par, stars: result.stars, flawless: result.flawless, hadBadge, optimal: result.optimal, hadOptimal,
       assisted: tipUsed(),
-      newBest: result.isBest && result.hadBest, last, nextLabel, outfit,
+      newBest: result.isBest && result.hadBest, last, nextLabel,
     }), reducedMotion ? 0 : 700);
   }
 
