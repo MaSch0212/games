@@ -11,7 +11,7 @@ COPY tsconfig.json vite.config.ts ./
 COPY web ./web
 RUN pnpm build
 
-FROM --platform=$BUILDPLATFORM golang:1.27.2-alpine AS server
+FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS server
 WORKDIR /src
 COPY server/go.mod server/go.sum ./
 RUN go mod download
