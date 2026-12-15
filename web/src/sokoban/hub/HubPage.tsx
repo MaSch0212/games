@@ -1,5 +1,6 @@
-// Sokoban overview: "Levels" tab (next level on top, then all levels as one grid in play order), "Endless" tab
-// (generated levels, newest first, loaded lazily) and "Workshop" tab (own and shared levels).
+// Sokoban overview: "Levels" tab (next level on top, then all levels as one grid in play order), "Daily" tab (one level
+// a day, the weeks as floor plans), "Endless" tab (generated levels, newest first, loaded lazily) and "Workshop" tab
+// (own and shared levels). While today's daily challenge is not solved, a reminder sits on top of the other tabs.
 import { useLocation, useNavigate } from '@solidjs/router';
 import { createSignal, For, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
@@ -9,7 +10,10 @@ import { InstallHint } from '../../shared/InstallHint';
 import { usePageClass } from '../../shared/page';
 import { UpdateNotice } from '../../shared/UpdateNotice';
 import { t } from '../i18n';
+import { refreshDaily, todaysDaily } from '../state/daily';
+import { save } from '../state/save';
 import { setTesting, testing } from '../state/testing';
+import { DailyTab } from './DailyTab';
 import { EndlessTab } from './EndlessTab';
 import { createFilters, Filters } from './Filters';
 import { LevelsTab } from './LevelsTab';
@@ -18,6 +22,7 @@ import { WorkshopTab } from './WorkshopTab';
 
 const TABS = [
   { id: 'levels', icon: 'layout-grid', label: 'tabLevels' },
+  { id: 'daily', icon: 'calendar-days', label: 'tabDaily' },
   { id: 'endless', icon: 'infinity', label: 'tabEndless' },
   { id: 'workshop', icon: 'hammer', label: 'tabWorkshop' },
 ];
@@ -28,7 +33,9 @@ export function HubPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const filters = createFilters();
-  const tab = () => (['#endless', '#workshop'].includes(location.hash) ? location.hash.slice(1) : 'levels');
+  const tab = () => (['#daily', '#endless', '#workshop'].includes(location.hash) ? location.hash.slice(1) : 'levels');
+  onMount(() => void refreshDaily());
+  const reminder = () => { const l = todaysDaily(); return l && !save.isDone(l) && tab() !== 'daily' ? l : null; };
   // The top part (header, tabs, filters) stays at the top while the list scrolls under it: it casts a shadow once
   // something is under it, and its height keeps focused tiles clear of it (scroll-padding-top).
   let top!: HTMLDivElement;
@@ -59,8 +66,16 @@ export function HubPage() {
             )}
           </For>
         </nav>
-        <Filters filters={filters} />
+        <Show when={tab() !== 'daily'}><Filters filters={filters} /></Show>
       </div>
+      <Show when={reminder()}>
+        {(l) => (
+          <p class="daily-reminder" role="note">
+            <Icon name="calendar-days" /> <span>{t('dailyReminder')}</span>{' '}
+            <button type="button" class="primary" onClick={() => navigate(`/sokoban/daily/${l().date}`)}><Icon name="play" /> {t('play')}</button>
+          </p>
+        )}
+      </Show>
       <Show when={testing()}>
         <p class="testing-note" role="note">
           <Icon name="flask-conical" /> <span>{t('testingNote')}</span>{' '}
@@ -76,6 +91,7 @@ export function HubPage() {
         <section role="tabpanel">
           <Switch>
             <Match when={tab() === 'levels'}><LevelsTab filters={filters} /></Match>
+            <Match when={tab() === 'daily'}><DailyTab /></Match>
             <Match when={tab() === 'endless'}><EndlessTab filters={filters} /></Match>
             <Match when={tab() === 'workshop'}><WorkshopTab filters={filters} /></Match>
           </Switch>

@@ -17,6 +17,7 @@ import './styles/settings.css';
 import './styles/editor.css';
 import './styles/leaderboard.css';
 import './styles/achievements.css';
+import './styles/daily.css';
 import './styles/light.css';
 
 export function App() {
@@ -27,7 +28,7 @@ export function App() {
       <Route path="/leaderboard" component={LeaderboardPage} />
       <Route path="/achievements" component={AchievementsPage} />
       <Route path="/sokoban" component={HubPage} />
-      <Route path={['/sokoban/level/:n', '/sokoban/endless/:id', '/sokoban/lab/:id', '/sokoban/mine/:id', '/sokoban/shared/:id']} component={GamePage} />
+      <Route path={['/sokoban/level/:n', '/sokoban/endless/:id', '/sokoban/lab/:id', '/sokoban/mine/:id', '/sokoban/shared/:id', '/sokoban/daily/:date']} component={GamePage} />
       <Route path="/sokoban/editor/:id?" component={EditorPage} />
       <Route path="/sokoban/bench" component={BenchPage} />
       <Route path="/sokoban/bench/solver" component={SolverBenchPage} />

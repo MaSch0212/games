@@ -54,13 +54,13 @@ func TestMergeKeepsTheBestOfBothDevices(t *testing.T) {
 	merge := must[Progress](t)
 
 	got := merge(Merge(ctx, d, user, Progress{Best: map[string]int{levelA: 10, endless: 3}, Flawless: map[string]bool{levelA: true}, Optimal: map[string]bool{levelA: true, levelB: true}, Seen: []string{"basic"}}))
-	want := Progress{Best: map[string]int{levelA: 10}, Flawless: map[string]bool{levelA: true}, Seen: []string{"basic"}, Assisted: map[string]int{}, Optimal: map[string]bool{levelA: true}}
+	want := Progress{Best: map[string]int{levelA: 10}, Flawless: map[string]bool{levelA: true}, Seen: []string{"basic"}, Assisted: map[string]int{}, Optimal: map[string]bool{levelA: true}, OnTime: map[string]bool{}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("first device: got %+v, want %+v (endless levels stay on the device)", got, want)
 	}
 	// the second device was worse on A, better on B, and never saw the badges
 	got = merge(Merge(ctx, d, user, Progress{Best: map[string]int{levelA: 12, levelB: 7}, Seen: []string{"ice", "basic"}}))
-	want = Progress{Best: map[string]int{levelA: 10, levelB: 7}, Flawless: map[string]bool{levelA: true}, Seen: []string{"basic", "ice"}, Assisted: map[string]int{}, Optimal: map[string]bool{levelA: true}}
+	want = Progress{Best: map[string]int{levelA: 10, levelB: 7}, Flawless: map[string]bool{levelA: true}, Seen: []string{"basic", "ice"}, Assisted: map[string]int{}, Optimal: map[string]bool{levelA: true}, OnTime: map[string]bool{}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("second device: got %+v, want %+v", got, want)
 	}
@@ -77,13 +77,13 @@ func TestMergeKeepsTipsApart(t *testing.T) {
 
 	// A solved only with a tip
 	got := merge(Merge(ctx, d, user, Progress{Assisted: map[string]int{levelA: 9}, Optimal: map[string]bool{}}))
-	want := Progress{Best: map[string]int{}, Flawless: map[string]bool{}, Seen: []string{}, Assisted: map[string]int{levelA: 9}, Optimal: map[string]bool{}}
+	want := Progress{Best: map[string]int{}, Flawless: map[string]bool{}, Seen: []string{}, Assisted: map[string]int{levelA: 9}, Optimal: map[string]bool{}, OnTime: map[string]bool{}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("first device: got %+v, want %+v", got, want)
 	}
 	// another device solved A on its own, and with a tip in fewer moves
 	got = merge(Merge(ctx, d, user, Progress{Best: map[string]int{levelA: 12}, Assisted: map[string]int{levelA: 7, levelB: 0}}))
-	want = Progress{Best: map[string]int{levelA: 12}, Flawless: map[string]bool{}, Seen: []string{}, Assisted: map[string]int{levelA: 7}, Optimal: map[string]bool{}}
+	want = Progress{Best: map[string]int{levelA: 12}, Flawless: map[string]bool{}, Seen: []string{}, Assisted: map[string]int{levelA: 7}, Optimal: map[string]bool{}, OnTime: map[string]bool{}}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("second device: got %+v, want %+v", got, want)
 	}
@@ -208,5 +208,23 @@ func TestFlowsWorkOnceAndOnlyInTheirBrowser(t *testing.T) {
 	}
 	if _, err := TakeFlow(ctx, d, "s2", "browser"); !errors.Is(err, ErrNoFlow) {
 		t.Fatal("a flow must work only once")
+	}
+}
+
+func TestOnTimeIsKeptForDailyChallengesOnly(t *testing.T) {
+	d := database(t)
+	if _, err := d.Exec(`INSERT INTO levels (id, collection, rows, data, layout_hash) VALUES ('daily-2026-12-15', 'daily', '', '{"par": 5}', 'x')`); err != nil {
+		t.Fatal(err)
+	}
+	user := must[int64](t)(SignIn(ctx, d, Identity{Provider: "google", Subject: "1"}, 0))
+	day := "daily-2026-12-15"
+	got := must[Progress](t)(Merge(ctx, d, user, Progress{Best: map[string]int{day: 7, levelA: 3}, OnTime: map[string]bool{day: true, levelA: true}}))
+	if !got.OnTime[day] || got.OnTime[levelA] || got.Best[day] != 7 {
+		t.Fatalf("first device: %+v", got)
+	}
+	// a late, better result from another device keeps the on-time mark
+	got = must[Progress](t)(Merge(ctx, d, user, Progress{Best: map[string]int{day: 5}}))
+	if !got.OnTime[day] || got.Best[day] != 5 {
+		t.Fatalf("second device: %+v", got)
 	}
 }

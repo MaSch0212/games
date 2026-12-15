@@ -50,6 +50,10 @@ func TestAPI(t *testing.T) {
 	if r := get(h, "/api/catalog/version"); r.Body.String() != `{"version":"v1"}` || r.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("version %s %q", r.Body, r.Header().Get("Cache-Control"))
 	}
+	// the daily challenges are generated in the background (see the daily package); none here
+	if r := get(h, "/api/daily"); r.Code != 200 || r.Body.String() != `{"levels":[]}` || r.Header().Get("Cache-Control") != "no-cache" {
+		t.Fatalf("daily %d %s", r.Code, r.Body)
+	}
 	r := get(h, "/api/catalog")
 	etag := r.Header().Get("ETag")
 	if r.Code != 200 || etag != `"v1"` || r.Header().Get("Content-Type") != "application/json" {

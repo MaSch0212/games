@@ -1,0 +1,86 @@
+package leaderboard
+
+import (
+	"database/sql"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/MaSch0212/games/server/internal/accounts"
+	"github.com/MaSch0212/games/server/internal/daily"
+)
+
+// at 2026-12-16 08:00 UTC: the 16th is served, the 17th not yet
+var clock, _ = time.Parse(time.RFC3339, "2026-12-16T08:00:00Z")
+
+func dailies(t *testing.T, d *sql.DB) {
+	t.Helper()
+	for _, date := range []string{"2026-12-15", "2026-12-16", "2026-12-17"} {
+		l := daily.Level{ID: daily.ID(date), Date: date, Theme: "ice", Rows: []string{"#####", "#@$.#", "#####"}, Par: 10, Score: 40, Tier: 4, Label: "Expert", Mech: []string{}}
+		if err := daily.Store(ctx, d, l); err != nil {
+			t.Fatal(err)
+		}
+	}
+	now = func() time.Time { return clock }
+	t.Cleanup(func() { now = time.Now })
+}
+
+func TestDailyChallengesEarnHalfPointsOnTimeOrLate(t *testing.T) {
+	d := setup(t)
+	dailies(t, d)
+	day := daily.ID("2026-12-15")
+	// on time, 3 stars, both badges: (40 + 15 + 20) / 2 = 37.5, rounded to 38
+	ann := player(t, d, "ann", "Ann", accounts.Progress{Best: map[string]int{day: 10}, Flawless: map[string]bool{day: true}, Optimal: map[string]bool{day: true}, OnTime: map[string]bool{day: true}})
+	// late, the same result: the same points
+	player(t, d, "bob", "Bob", accounts.Progress{Best: map[string]int{day: 10}, Flawless: map[string]bool{day: true}, Optimal: map[string]bool{day: true}})
+	boards, err := Compute(ctx, d, ann)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sokoban := boards[1]
+	// the campaign's 2 levels and the 2 challenges served so far
+	if sokoban.Levels != 4 || len(sokoban.Entries) != 2 {
+		t.Fatalf("board: %+v", sokoban)
+	}
+	for _, e := range sokoban.Entries {
+		if e.Score != 38 || e.Rank != 1 || e.Badges != 2 || e.Solved != 1 {
+			t.Errorf("entry %+v", e)
+		}
+	}
+}
+
+func TestDailyResultsListPlayersWithAUsername(t *testing.T) {
+	d := setup(t)
+	dailies(t, d)
+	day := daily.ID("2026-12-16")
+	ann := player(t, d, "ann", "Ann", accounts.Progress{Best: map[string]int{day: 14}})
+	player(t, d, "bob", "Bob", accounts.Progress{Best: map[string]int{day: 10}, Flawless: map[string]bool{day: true}, Optimal: map[string]bool{day: true}, OnTime: map[string]bool{day: true}})
+	player(t, d, "cid", "cid", accounts.Progress{Best: map[string]int{day: 14}, OnTime: map[string]bool{day: true}})
+	player(t, d, "dan", "Dan", accounts.Progress{Assisted: map[string]int{day: 9}, OnTime: map[string]bool{day: true}}) // a tip: after the others
+	player(t, d, "eve", "", accounts.Progress{Best: map[string]int{day: 9}})                                            // no username: not listed
+
+	got, err := Daily(ctx, d, "2026-12-16", ann, clock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []DailyResult{
+		{Rank: 1, Username: "Bob", Moves: 10, Stars: 3, Flawless: true, Optimal: true, OnTime: true},
+		{Rank: 2, Username: "cid", Moves: 14, Stars: 2, OnTime: true},
+		{Rank: 2, Username: "Ann", Moves: 14, Stars: 2, Me: true},
+		{Rank: 4, Username: "Dan", Moves: 9, Stars: 3, Assisted: true, OnTime: true},
+	}
+	if got.Par != 10 || got.Solved != 4 || len(got.Entries) != len(want) || got.Me == nil || got.Me.Username != "Ann" {
+		t.Fatalf("results %+v", got)
+	}
+	for i := range want {
+		if got.Entries[i] != want[i] {
+			t.Errorf("row %d: %+v, want %+v", i, got.Entries[i], want[i])
+		}
+	}
+	// a challenge not served yet, and a campaign level, have no results
+	for _, date := range []string{"2026-12-17", "2026-12-01"} {
+		if _, err := Daily(ctx, d, date, 0, clock); !errors.Is(err, sql.ErrNoRows) {
+			t.Errorf("%s: %v", date, err)
+		}
+	}
+}

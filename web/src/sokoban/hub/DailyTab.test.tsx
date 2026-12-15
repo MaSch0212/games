@@ -1,0 +1,55 @@
+import { render, screen, fireEvent } from '@solidjs/testing-library';
+import { Route, Router } from '@solidjs/router';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { save } from '../state/save';
+import { HubPage } from './HubPage';
+
+const level = (date: string) => ({ id: `daily-${date}`, date, theme: 'ice', rows: ['#####', '#@$.#', '#####'], par: 10, score: 40, tier: 3, label: 'Hard', mech: [] });
+const campaign = [{ id: 'a', rows: ['#'], par: 3, score: 1, tier: 1, label: 'Easy', mech: [] }];
+// Thursday the 17th has begun at UTC+14, so the server already serves it; here it is still Wednesday
+const dailies = ['2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14'].map(level);
+
+// one save for the whole file: the tests run in order and add to it
+async function open(hash = '') {
+  window.history.replaceState(null, '', '/sokoban' + hash);
+  render(() => (<Router><Route path="/sokoban" component={HubPage} /></Router>));
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 11, 16, 20, 0));
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(
+    String(url).startsWith('/api/daily') ? { levels: dailies } : { version: 'v', campaign },
+  ))));
+});
+afterEach(() => vi.useRealTimers());
+
+test('the week is a plan of seven rooms: played days are links, days to come are locked', async () => {
+  save.absorb({ best: { 'daily-2026-12-14': 10, 'daily-2026-12-15': 30 }, onTime: { 'daily-2026-12-14': true } });
+  await open('#daily');
+  await vi.waitFor(() => expect(document.querySelectorAll('.week-map .room').length).toBe(7));
+  const rooms = [...document.querySelectorAll<HTMLElement>('.week-map .room')];
+  expect(rooms.map((r) => r.getAttribute('href'))).toEqual(['/sokoban/daily/2026-12-14', '/sokoban/daily/2026-12-15', '/sokoban/daily/2026-12-16', null, null, null, null]);
+  expect(rooms.map((r) => r.classList.contains('solved'))).toEqual([true, true, false, false, false, false, false]);
+  expect(rooms[0].getAttribute('aria-label')).toMatch(/Solved on the day$/);
+  expect(rooms[1].getAttribute('aria-label')).toMatch(/Solved later$/);
+  expect(rooms[3].getAttribute('aria-label')).toMatch(/^Thursday, December 17: Opens on/); // served already, but not yet here
+  expect(rooms[2].classList.contains('today')).toBe(true);
+  // the doors: lit behind each solved day
+  expect([...document.querySelectorAll('.week-map .door')].map((d) => d.classList.contains('open'))).toEqual([true, true, false, false, false, false]);
+  expect(document.querySelector('.daily-card')?.getAttribute('href')).toBe('/sokoban/daily/2026-12-16');
+  expect(screen.queryByText("Today's daily challenge is waiting.")).toBeNull(); // not on its own tab
+  expect(screen.getByText('Solve today\'s level to start a streak')).toBeTruthy();
+  fireEvent.click(screen.getByRole('tab', { name: 'Levels' }));
+  expect(await screen.findByText("Today's daily challenge is waiting.")).toBeTruthy();
+});
+
+test("the reminder goes once today's challenge is solved", async () => {
+  await open();
+  expect(await screen.findByText("Today's daily challenge is waiting.")).toBeTruthy();
+  document.body.innerHTML = '';
+  save.absorb({ best: { 'daily-2026-12-16': 10 }, onTime: { 'daily-2026-12-16': true } });
+  await open();
+  await vi.waitFor(() => expect(document.querySelectorAll('#level-list .lvl').length).toBe(1));
+  expect(screen.queryByText("Today's daily challenge is waiting.")).toBeNull();
+});

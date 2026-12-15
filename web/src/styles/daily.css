@@ -1,0 +1,79 @@
+/* Daily challenges: the reminder on top of the overview, today's card, and each week as a floor plan of seven rooms */
+
+.daily-reminder { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; margin: 0 auto 1rem; max-width: 560px;
+  padding: 0.5rem 0.75rem; border: 1px solid rgba(255, 181, 71, 0.55); border-radius: 0.6rem; color: var(--accent-text);
+  background: linear-gradient(135deg, rgba(255, 181, 71, 0.18), rgba(255, 181, 71, 0.05)), var(--panel); }
+.daily-reminder .i { width: 1.25em; height: 1.25em; }
+.daily-reminder button { padding: 0.3rem 0.9rem; }
+
+.daily-today { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; margin: 0.5rem 0 1.5rem; }
+.daily-card { display: flex; gap: 1rem; align-items: center; width: 100%; max-width: 560px; padding: 0.75rem; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel); color: var(--text); }
+.daily-card:hover { text-decoration: none; border-color: var(--line-strong); background: var(--panel-hover); }
+.daily-card-pic { width: 200px; max-width: 42%; height: auto; border-radius: 8px; background: var(--sunken); flex: none; }
+.daily-card-body { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.daily-card-title { font-weight: 600; }
+.daily-card .badge, .daily-card .tip-mark, .room .badge, .room .tip-mark { width: 1rem; height: 1rem; }
+.daily-play { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 1.1rem; border-radius: 999px;
+  background: var(--accent); color: #1a1300; font-weight: 600; }
+.daily-streak { margin: 0; color: var(--muted); }
+.daily-streak.on { color: var(--accent-text); font-weight: 600; }
+.daily-streak .i { width: 1.2em; height: 1.2em; }
+.day-on-time { color: var(--ok); }
+.day-late { color: var(--muted); }
+@media (max-width: 460px) {
+  .daily-card { flex-direction: column; align-items: stretch; }
+  .daily-card-pic { max-width: 100%; width: 100%; }
+}
+
+.week { max-width: 720px; margin: 0 auto 1.75rem; }
+.week-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; margin: 0 0 0.6rem; font-size: 1rem; }
+.week-progress { margin-left: auto; color: var(--muted); font-weight: 500; font-size: 0.9rem; }
+.week-progress.done { color: var(--accent-text); font-weight: 600; }
+
+/* The plan: Monday to Thursday along the top, Friday under Thursday, then Saturday and the big Sunday room to the left.
+   Rooms share their walls; a gap in a wall is the door to the day before, lit once that day is solved. */
+.week-map { --wall: 4px; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-areas: "d0 d1 d2 d3" "d6 d6 d5 d4";
+  border: var(--wall) solid var(--line-strong); border-radius: 10px; background: var(--line-strong); gap: var(--wall); }
+.room { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; min-width: 0; min-height: 8.5rem;
+  padding: 0.35rem 0.3rem 0.4rem; background: var(--sunken); color: var(--muted); transition: background 0.2s; }
+.room.d0 { grid-area: d0; border-top-left-radius: 6px; } .room.d1 { grid-area: d1; } .room.d2 { grid-area: d2; } .room.d3 { grid-area: d3; border-top-right-radius: 6px; }
+.room.d4 { grid-area: d4; border-bottom-right-radius: 6px; } .room.d5 { grid-area: d5; } .room.d6 { grid-area: d6; border-bottom-left-radius: 6px; }
+a.room:hover { text-decoration: none; background: var(--panel-hover); }
+.room-day { align-self: flex-start; font-size: 0.75rem; text-transform: capitalize; }
+.room-day b { color: var(--text); }
+.room-pic { flex: 1; min-height: 0; max-width: 100%; max-height: 5.5rem; object-fit: contain; opacity: 0.45; filter: grayscale(0.8); transition: opacity 0.2s, filter 0.2s; }
+.room-empty { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; opacity: 0.6; }
+.room-state { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.15rem; min-height: 1.1rem; font-size: 0.8rem; }
+.room-state .stars .star { width: 0.85rem; height: 0.85rem; }
+.room.solved { background: var(--panel); color: var(--text); box-shadow: inset 0 0 0 2px var(--tier, var(--accent)), inset 0 0 18px rgba(255, 181, 71, 0.12); }
+.room.solved .room-pic { opacity: 1; filter: none; }
+.room.today:not(.solved) { outline: 2px dashed var(--accent); outline-offset: -5px; }
+.room.today:not(.solved) .room-pic { opacity: 0.85; filter: none; }
+.room.locked { background: repeating-linear-gradient(135deg, var(--sunken) 0 8px, var(--bg) 8px 16px); }
+.room.missing { opacity: 0.6; }
+.room[data-tier="3"] { --tier: #ffb547; } .room[data-tier="4"] { --tier: var(--danger); }
+
+.door { position: absolute; z-index: 1; background: var(--sunken); pointer-events: none; transition: background 0.2s; }
+.door.w { left: calc(-1 * var(--wall)); top: 50%; width: var(--wall); height: 1.6rem; transform: translateY(-50%); }
+.door.e { right: calc(-1 * var(--wall)); top: 50%; width: var(--wall); height: 1.6rem; transform: translateY(-50%); }
+.door.n { top: calc(-1 * var(--wall)); left: 50%; height: var(--wall); width: 1.6rem; transform: translateX(-50%); }
+.door.open { background: var(--accent); box-shadow: 0 0 8px rgba(255, 181, 71, 0.6); }
+
+@media (max-width: 520px) {
+  .room { min-height: 6.5rem; }
+  .room-pic { max-height: 3.8rem; }
+  .room-state .badges, .room-state .tip-mark { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .room, .room-pic, .door { transition: none; } }
+
+.results-dialog h2 .i { vertical-align: -0.15em; }
+.results { list-style: none; margin: 0.5rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; overflow-y: auto; }
+.result { display: grid; grid-template-columns: 2.2rem 1fr auto auto; align-items: center; gap: 0.5rem; padding: 0.35rem 0.5rem; border-radius: 8px; background: var(--sunken); }
+.result.me { box-shadow: inset 0 0 0 2px var(--accent); }
+.result-rank { font-weight: 700; text-align: right; color: var(--muted); }
+.result-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.result-moves { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.9rem; }
+.result-marks { display: inline-flex; align-items: center; gap: 0.2rem; }
+.result-marks .badge, .result-marks .tip-mark { width: 1rem; height: 1rem; }
+.head-actions { display: inline-flex; gap: 0.4rem; }

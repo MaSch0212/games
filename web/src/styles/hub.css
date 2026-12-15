@@ -114,7 +114,7 @@ a.lvl:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--press); }
 .testing-note .i { vertical-align: -0.15em; }
 .testing-note button { margin-left: 0.25rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 
-/* four tabs on a phone: icons only, the open tab also with its name */
+/* the tabs on a phone: icons only, the open tab also with its name */
 .tabs button { min-width: 0; white-space: nowrap; }
 @media (max-width: 520px) {
   .tabs { gap: 0.35rem; }

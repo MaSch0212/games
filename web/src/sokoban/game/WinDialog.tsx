@@ -17,8 +17,11 @@ export type Win = {
   assisted: boolean; newBest: boolean; last: boolean; nextLabel: string;
 };
 
-/** rate false: no rating (the player's own level). back: where the game page's back link leads (the overview tab). */
-export function WinDialog(props: { win: Win; level: LevelDef; rate?: boolean; back: BackTo; onAgain: () => void; onNext: () => void }) {
+/**
+ * rate false: no rating (the player's own level). back: where the game page's back link leads (the overview tab).
+ * onResults: a button to how other players solved it (daily challenges).
+ */
+export function WinDialog(props: { win: Win; level: LevelDef; rate?: boolean; back: BackTo; onAgain: () => void; onNext: () => void; onResults?: () => void }) {
   const w = props.win;
   // the same way back as the page's back link: to the page the level was opened from, else to its tab of the overview
   const back = useBack(() => props.back), navigate = useNavigate();
@@ -68,6 +71,7 @@ export function WinDialog(props: { win: Win; level: LevelDef; rate?: boolean; ba
         <Show when={props.rate !== false && canRate(props.level.id)}><RateLevel level={props.level} /></Show>
         <div class="row">
           <button type="button" class="win-back" aria-label={back.to().label} title={back.to().label} onClick={goBack}><Icon name="arrow-left" /> <span>{back.to().label}</span></button>
+          <Show when={props.onResults}>{(show) => <button type="button" onClick={() => show()()}><Icon name="podium" /> {t('results')}</button>}</Show>
           <button ref={again} type="button" onClick={() => props.onAgain()}>{t('replay')}</button>
           <Show when={!w.last}><button ref={next} type="button" class="primary" onClick={() => props.onNext()}>{w.nextLabel}</button></Show>
         </div>

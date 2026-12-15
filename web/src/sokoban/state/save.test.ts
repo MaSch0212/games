@@ -65,7 +65,7 @@ test('progress from the account is taken in: fewest moves, flawless kept, tutori
   expect(createSave(localStorage).best('b')).toBe(4); // stored
   s.recordWin(def, 4, true);
   expect(changes).toBe(1);
-  expect(s.snapshot()).toEqual({ best: { a: 4, b: 4 }, flawless: { a: true }, seen: ['basic', 'ice'], assisted: {}, optimal: {} });
+  expect(s.snapshot()).toEqual({ best: { a: 4, b: 4 }, flawless: { a: true }, seen: ['basic', 'ice'], assisted: {}, optimal: {}, onTime: {} });
 });
 
 test('the Optimal badge: a win without a tip and without undo in at most the best possible number of moves', () => {
@@ -117,4 +117,17 @@ test('the Optimal badge is given once to Flawless results at the best possible f
   again.recordWin({ id: 'c', par: 3 } as LevelDef, 4, false); // Flawless now, but not at par
   again.fillOptimal([{ id: 'c', par: 3 }]);
   expect(again.optimal('c')).toBe(false);
+});
+
+test('a daily challenge solved on its day stays on time, also after a later win and from the account', () => {
+  localStorage.clear();
+  const s = createSave(localStorage);
+  const day = { id: 'daily-2026-12-15', rows: [], par: 10, score: 40, tier: 3, label: 'Hard', mech: [] };
+  s.recordWin(day, 14, true, false, true);
+  s.recordWin(day, 10, false, false, false); // replayed later
+  expect(s.onTime(day.id)).toBe(true);
+  expect(s.snapshot().onTime).toEqual({ [day.id]: true });
+  expect(s.absorb({ onTime: { 'daily-2026-12-16': true, 'daily-2026-12-17': 'yes' as unknown as boolean } })).toBe(true);
+  expect(s.onTime('daily-2026-12-16')).toBe(true);
+  expect(s.onTime('daily-2026-12-17')).toBe(false);
 });

@@ -18,6 +18,7 @@ import (
 	"github.com/MaSch0212/games/server/internal/api"
 	"github.com/MaSch0212/games/server/internal/auth"
 	"github.com/MaSch0212/games/server/internal/catalog"
+	"github.com/MaSch0212/games/server/internal/daily"
 	"github.com/MaSch0212/games/server/internal/db"
 )
 
@@ -71,6 +72,7 @@ func run(port, dataDir, webDir string) error {
 	if err != nil {
 		return err
 	}
+	go daily.Run(ctx, database) // generates the daily challenges ahead, in the background
 	accounts := auth.New(database, signIn)
 	if names := accounts.Enabled(); len(names) > 0 {
 		log.Printf("sign-in with %s at %s", strings.Join(names, ", "), signIn.PublicURL)

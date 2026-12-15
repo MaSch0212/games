@@ -1,0 +1,274 @@
+// Package daily makes the daily challenges: one generated level per day, the same for everyone. The generator is the
+// app's own (web/src/sokoban/core/daily.js), bundled into gen.js by tools/build-daily.mjs and run here in goja, a
+// JavaScript engine written in Go. It has no clock in it, so a date always gives the same level.
+//
+// The levels are stored in the levels table (collection 'daily', id "daily-YYYY-MM-DD"), so progress, ratings and the
+// leaderboard treat them like other levels. A day is served once it has begun anywhere on Earth (UTC+14); the levels of
+// this week and the next are generated ahead, in the background.
+package daily
+
+import (
+	"context"
+	"database/sql"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/dop251/goja"
+
+	"github.com/MaSch0212/games/server/internal/catalog"
+)
+
+//go:embed gen.js
+var script string
+
+// Collection is the levels table's collection of the daily challenges.
+const Collection = "daily"
+
+// Level is a daily challenge, in the shape the app receives it.
+type Level struct {
+	ID    string   `json:"id"`
+	Date  string   `json:"date"`
+	Theme string   `json:"theme"`
+	Rows  []string `json:"rows"`
+	Par   int      `json:"par"`
+	Score int      `json:"score"`
+	Tier  int      `json:"tier"`
+	Label string   `json:"label"`
+	Mech  []string `json:"mech"`
+}
+
+var dateFormat = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+
+// ID is the level id of a date's challenge.
+func ID(date string) string { return "daily-" + date }
+
+// ParseDate checks a date 'YYYY-MM-DD'.
+func ParseDate(date string) (time.Time, bool) {
+	if !dateFormat.MatchString(date) {
+		return time.Time{}, false
+	}
+	t, err := time.Parse(time.DateOnly, date)
+	return t, err == nil
+}
+
+// Today is the newest date that has begun somewhere: the last date served at the time now.
+func Today(now time.Time) string {
+	return now.UTC().Add(14 * time.Hour).Format(time.DateOnly)
+}
+
+func addDays(date string, n int) string {
+	t, _ := time.Parse(time.DateOnly, date)
+	return t.AddDate(0, 0, n).Format(time.DateOnly)
+}
+
+// monday is the Monday of date's week.
+func monday(date string) string {
+	t, _ := time.Parse(time.DateOnly, date)
+	return addDays(date, -((int(t.Weekday()) + 6) % 7))
+}
+
+var (
+	compiled    *goja.Program
+	compileOnce sync.Once
+	compileErr  error
+)
+
+// ErrNoLevel means the generator found no level for the date.
+var ErrNoLevel = errors.New("no level found")
+
+// Generate runs the generator for a date. quick asks for a smaller search (see generateDaily). It stops when ctx ends.
+func Generate(ctx context.Context, date string, quick bool) (Level, error) {
+	compileOnce.Do(func() { compiled, compileErr = goja.Compile("gen.js", script, true) })
+	if compileErr != nil {
+		return Level{}, compileErr
+	}
+	vm := goja.New()
+	stop := context.AfterFunc(ctx, func() { vm.Interrupt(ctx.Err()) })
+	defer stop()
+	if _, err := vm.RunProgram(compiled); err != nil {
+		return Level{}, err
+	}
+	var gen func(date string, opts map[string]any) goja.Value
+	if err := vm.ExportTo(vm.Get("daily").ToObject(vm).Get("generateDaily"), &gen); err != nil {
+		return Level{}, err
+	}
+	var out Level
+	err := func() (err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				err = fmt.Errorf("%v", r) // an interrupt or a JavaScript error, thrown as a panic through the exported function
+			}
+		}()
+		v := gen(date, map[string]any{"quick": quick})
+		if goja.IsNull(v) || goja.IsUndefined(v) {
+			return ErrNoLevel
+		}
+		raw, err := json.Marshal(v.Export())
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal(raw, &out)
+	}()
+	if err != nil {
+		if ctx.Err() != nil {
+			return Level{}, ctx.Err()
+		}
+		return Level{}, err
+	}
+	if len(out.Rows) == 0 || out.Par < 1 || out.Tier < 1 || out.Tier > 5 {
+		return Level{}, fmt.Errorf("%s: the generator returned no valid level", date)
+	}
+	out.ID, out.Date = ID(date), date
+	return out, nil
+}
+
+// Store keeps a generated level; a level already stored for the date is left as it is.
+func Store(ctx context.Context, d *sql.DB, l Level) error {
+	t, ok := ParseDate(l.Date)
+	if !ok {
+		return fmt.Errorf("not a date: %q", l.Date)
+	}
+	raw, err := json.Marshal(l)
+	if err != nil {
+		return err
+	}
+	_, err = d.ExecContext(ctx, `
+		INSERT INTO levels (id, collection, set_key, position, rows, data, layout_hash, active)
+		VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+		ON CONFLICT (id) DO NOTHING`,
+		l.ID, Collection, monday(l.Date), t.Unix()/86400, strings.Join(l.Rows, "\n"), string(raw), catalog.LayoutHash(l.Rows))
+	return err
+}
+
+// Released lists the challenges served at the time now, newest first.
+func Released(ctx context.Context, d *sql.DB, now time.Time) ([]json.RawMessage, error) {
+	rows, err := d.QueryContext(ctx, `
+		SELECT data FROM levels WHERE collection = ? AND active = 1 AND json_extract(data, '$.date') <= ?
+		ORDER BY position DESC`, Collection, Today(now))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []json.RawMessage{}
+	for rows.Next() {
+		var data string
+		if err := rows.Scan(&data); err != nil {
+			return nil, err
+		}
+		out = append(out, json.RawMessage(data))
+	}
+	return out, rows.Err()
+}
+
+// IsReleased tells whether id is a daily challenge that is served at the time now.
+func IsReleased(ctx context.Context, d *sql.DB, id string, now time.Time) (bool, error) {
+	var n int
+	err := d.QueryRowContext(ctx, `
+		SELECT COUNT(*) FROM levels WHERE id = ? AND collection = ? AND active = 1 AND json_extract(data, '$.date') <= ?`,
+		id, Collection, Today(now)).Scan(&n)
+	return n > 0, err
+}
+
+// Wanted lists the dates to generate at the time now, most urgent first: today, then the rest of this week and the
+// next. When the server was off for a while, the days missed since the newest stored level come too (up to 8 weeks).
+func Wanted(ctx context.Context, d *sql.DB, now time.Time) ([]string, error) {
+	today := Today(now)
+	from := monday(today)
+	var newest sql.NullString
+	if err := d.QueryRowContext(ctx, `SELECT MAX(json_extract(data, '$.date')) FROM levels WHERE collection = ?`, Collection).Scan(&newest); err != nil {
+		return nil, err
+	}
+	if newest.Valid && newest.String < from {
+		from = max(addDays(newest.String, 1), addDays(today, -56))
+	}
+	to := addDays(monday(today), 13)
+	have := map[string]bool{}
+	rows, err := d.QueryContext(ctx, `SELECT json_extract(data, '$.date') FROM levels WHERE collection = ? AND json_extract(data, '$.date') >= ?`, Collection, from)
+	if err != nil {
+		return nil, err
+	}
+	for rows.Next() {
+		var date string
+		if err := rows.Scan(&date); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		have[date] = true
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	var out []string
+	if !have[today] {
+		out = append(out, today)
+	}
+	for date := from; date <= to; date = addDays(date, 1) {
+		if !have[date] && date != today {
+			out = append(out, date)
+		}
+	}
+	return out, nil
+}
+
+// Limits for one level: the full search, then a smaller one when that took too long.
+var (
+	FullTime  = 20 * time.Minute
+	QuickTime = 10 * time.Minute
+)
+
+// Fill generates and stores the missing levels (see Wanted), one after the other. It returns when they are done or
+// ctx ends.
+func Fill(ctx context.Context, d *sql.DB, now func() time.Time) error {
+	dates, err := Wanted(ctx, d, now())
+	if err != nil {
+		return err
+	}
+	for _, date := range dates {
+		start := time.Now()
+		l, err := generateWithin(ctx, date, false, FullTime)
+		if errors.Is(err, context.DeadlineExceeded) && ctx.Err() == nil {
+			log.Printf("daily %s: no level within %s, trying a smaller search", date, FullTime)
+			l, err = generateWithin(ctx, date, true, QuickTime)
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err != nil {
+			log.Printf("daily %s: %v", date, err)
+			continue
+		}
+		if err := Store(ctx, d, l); err != nil {
+			return err
+		}
+		log.Printf("daily %s: %s %s level in %s", date, l.Theme, l.Label, time.Since(start).Round(time.Second))
+	}
+	return nil
+}
+
+func generateWithin(ctx context.Context, date string, quick bool, limit time.Duration) (Level, error) {
+	ctx, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	return Generate(ctx, date, quick)
+}
+
+// Run keeps the levels generated ahead: now, then every hour, until ctx ends.
+func Run(ctx context.Context, d *sql.DB) {
+	for {
+		if err := Fill(ctx, d, time.Now); err != nil && ctx.Err() == nil {
+			log.Printf("daily: %v", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Hour):
+		}
+	}
+}
