@@ -1,6 +1,6 @@
 import { onCleanup } from 'solid-js';
 
-export type PageName = 'home' | 'hub' | 'game' | 'settings' | 'editor' | 'leaderboard';
+export type PageName = 'home' | 'hub' | 'game' | 'settings' | 'editor' | 'leaderboard' | 'achievements';
 let current: PageName | null = null, previous: PageName | null = null;
 
 /** Marks <body> with the current page, so each page's layout rules only apply while it is shown. */

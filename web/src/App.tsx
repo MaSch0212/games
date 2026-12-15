@@ -3,6 +3,8 @@ import { HomePage } from './home/HomePage';
 import { GamePage } from './sokoban/game/GamePage';
 import { SettingsPage } from './settings/SettingsPage';
 import { LeaderboardPage } from './leaderboard/LeaderboardPage';
+import { AchievementsPage } from './achievements/AchievementsPage';
+import { AchievementToast } from './achievements/Toast';
 import { HubPage } from './sokoban/hub/HubPage';
 import { EditorPage } from './sokoban/editor/EditorPage';
 import { BenchPage } from './sokoban/bench/BenchPage';
@@ -14,14 +16,16 @@ import './styles/home.css';
 import './styles/settings.css';
 import './styles/editor.css';
 import './styles/leaderboard.css';
+import './styles/achievements.css';
 import './styles/light.css';
 
 export function App() {
   return (
-    <Router>
+    <Router root={(props) => <>{props.children}<AchievementToast /></>}>
       <Route path="/" component={HomePage} />
       <Route path="/settings" component={SettingsPage} />
       <Route path="/leaderboard" component={LeaderboardPage} />
+      <Route path="/achievements" component={AchievementsPage} />
       <Route path="/sokoban" component={HubPage} />
       <Route path={['/sokoban/level/:n', '/sokoban/endless/:id', '/sokoban/lab/:id', '/sokoban/mine/:id', '/sokoban/shared/:id']} component={GamePage} />
       <Route path="/sokoban/editor/:id?" component={EditorPage} />

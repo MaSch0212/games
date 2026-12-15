@@ -100,7 +100,8 @@ repositories or anything else. Keep the secrets out of the Compose file, e.g. in
 What the server stores per player: the provider and its id for the account, the name and email address the provider
 gives (shown in the settings, so the player knows which account it is), the sessions (only a hash of each) and the best
 result per campaign level (with and without a tip), the levels built in the editor (with the name the player chose to
-show with a shared one) and the username they chose for the leaderboard. Ratings stay anonymous; nothing links them to an account. Deleting the account in the settings
+show with a shared one), the username they chose for the leaderboard and the achievements they earned (with the
+counters behind them, per device). Ratings stay anonymous; nothing links them to an account. Deleting the account in the settings
 removes all of it, shared levels included.
 
 #### Leaderboard
@@ -114,6 +115,26 @@ names and email addresses of the sign-in accounts are never shown to anyone else
 Sokoban counts the campaign levels: 10 points per difficulty step for solving a level (half when it was only solved with
 a tip), 5 per star and 10 for each badge (Flawless and Optimal). The overall score adds up the games' scores. A new game adds its own
 scoring in `server/internal/leaderboard`.
+
+#### Achievements
+
+The medal on the start page opens the achievements (`/achievements`): an overview over all games and one tab per game,
+with bronze, silver and gold tiers. They work without an account, on the device. With sign-in set up, they are synced
+like the progress and each tier shows the share of players who hold it: of the signed-in players who played that game
+(solved one of its levels or earned one of its achievements). Nothing about who holds one is ever sent. Achievements do
+not count on the leaderboard.
+
+- The app decides when one is earned and the server keeps it (it trusts the app, as with the progress). A tier is
+  never taken away, and goals are fixed numbers ("700 levels", never "every level"), so new levels never make an earned
+  achievement harder.
+- Most of Sokoban's come from the saved progress, so players get what they already did at once (one toast for all of
+  it); the rest are counted from then on (undos, teleports, wins in a row, ...). Those counters are kept per device on
+  the server (`achievement_counters`) and the app adds the devices up.
+- A new game registers a `Source` with `achievements.register` (`web/src/achievements/store.ts`, Sokoban's is
+  `web/src/sokoban/achievements.ts`) with ids `<game>.<name>`; never change an id once shipped. The server counts a game's
+  players by that prefix and, for Sokoban, by its progress (`server/internal/achievements`).
+- In testing mode the achievements are kept apart, start as a copy of the real ones and are never synced; the page
+  offers to start over and to show a toast, to try the unlock animation.
 
 #### Google
 

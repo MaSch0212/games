@@ -33,6 +33,9 @@ export const canRate = (id: string) => UUID.test(id);
 /** The stars given on this device, 0 if none. */
 export const ratingOf = (id: string): number => read().votes[id] ?? 0;
 
+/** How many levels were rated on this device. */
+export const ratedCount = (): number => Object.keys(read().votes).length;
+
 export function rate(level: { id: string; rows: string[] }, stars: number) {
   const d = read();
   if (d.votes[level.id]) return;

@@ -4,6 +4,7 @@ import { afterEach } from 'vitest';
 import { cleanup } from '@solidjs/testing-library';
 import { reloadAccount } from '../shared/account';
 import { forgetCatalog } from '../sokoban/state/levels';
+import { achievements } from '../achievements/store';
 
 afterEach(() => {
   cleanup();
@@ -11,6 +12,7 @@ afterEach(() => {
   globalThis.indexedDB = new IDBFactory();
   localStorage.clear();
   reloadAccount();
+  achievements.reload();
   document.body.className = '';
 });
 

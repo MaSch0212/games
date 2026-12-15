@@ -10,6 +10,8 @@ import (
 	"encoding/base64"
 	"errors"
 	"time"
+
+	"github.com/MaSch0212/games/server/internal/achievements"
 )
 
 var (
@@ -114,6 +116,9 @@ func merge(ctx context.Context, tx *sql.Tx, from, into int64) error {
 	if _, err := tx.ExecContext(ctx, `UPDATE users SET username = COALESCE(username, ?), username_key = COALESCE(username_key, ?),
 		username_skipped = CASE WHEN COALESCE(username, ?) IS NULL THEN MAX(username_skipped, ?) ELSE 0 END WHERE id = ?`,
 		name, key, name, skipped, into); err != nil {
+		return err
+	}
+	if err := achievements.MergeUsers(ctx, tx, from, into); err != nil {
 		return err
 	}
 	for _, q := range []string{

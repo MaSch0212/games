@@ -17,7 +17,7 @@ export const { t } = createI18n({
     askTitle: 'Sync your progress?', askText: 'Sign in to keep your progress on all your devices. You can also play without an account: your progress then stays on this device.',
     askLater: 'You can sign in later in the settings.', playWithout: 'Play without signing in',
     'signin.ok': 'Signed in. Your progress now syncs across your devices.', 'signin.failed': 'Signing in did not work. Please try again.',
-    'signin.cancelled': 'Signing in was cancelled.', dismiss: 'Dismiss', settings: 'Settings', leaderboard: 'Leaderboard',
+    'signin.cancelled': 'Signing in was cancelled.', dismiss: 'Dismiss', settings: 'Settings', leaderboard: 'Leaderboard', achievements: 'Achievements',
     unameTitle: 'Choose a username', unameText: 'It is shown in the leaderboard. Your real name is never shown to anyone else.',
     unameNone: 'Without a username you do not appear in the leaderboard. You can choose one later in the settings.',
     unameLabel: 'Username', unameHint: '3 to 20 letters, digits, spaces, dots, dashes or underscores',
@@ -30,7 +30,7 @@ export const { t } = createI18n({
     askTitle: 'Fortschritt synchronisieren?', askText: 'Melde dich an, um deinen Fortschritt auf all deinen Geräten zu haben. Du kannst auch ohne Konto spielen: Dein Fortschritt bleibt dann auf diesem Gerät.',
     askLater: 'Anmelden kannst du dich auch später in den Einstellungen.', playWithout: 'Ohne Anmeldung spielen',
     'signin.ok': 'Angemeldet. Dein Fortschritt wird jetzt zwischen deinen Geräten synchronisiert.', 'signin.failed': 'Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.',
-    'signin.cancelled': 'Die Anmeldung wurde abgebrochen.', dismiss: 'Ausblenden', settings: 'Einstellungen', leaderboard: 'Bestenliste',
+    'signin.cancelled': 'Die Anmeldung wurde abgebrochen.', dismiss: 'Ausblenden', settings: 'Einstellungen', leaderboard: 'Bestenliste', achievements: 'Erfolge',
     unameTitle: 'Wähle einen Benutzernamen', unameText: 'Er wird in der Bestenliste angezeigt. Dein echter Name wird niemand anderem gezeigt.',
     unameNone: 'Ohne Benutzernamen erscheinst du nicht in der Bestenliste. Du kannst später in den Einstellungen einen wählen.',
     unameLabel: 'Benutzername', unameHint: '3 bis 20 Buchstaben, Ziffern, Leerzeichen, Punkte, Binde- oder Unterstriche',
@@ -168,6 +168,9 @@ export function HeadLinks(props: { game?: string }) {
   const cameFrom = useCameFrom();
   return (
     <span class="head-links">
+      <A class="head-link" href={props.game ? `/achievements#${props.game}` : '/achievements'} state={cameFrom()} aria-label={t('achievements')} title={t('achievements')}>
+        <Icon name="medal" />
+      </A>
       <Show when={signInEnabled()}>
         <A class="head-link" href={props.game ? `/leaderboard#${props.game}` : '/leaderboard'} state={cameFrom()} aria-label={t('leaderboard')} title={t('leaderboard')}>
           <Icon name="podium" />

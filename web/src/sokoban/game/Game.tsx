@@ -5,6 +5,7 @@ import { BackLink, type BackTo } from '../../shared/BackLink';
 import { Icon } from '../../shared/Icon';
 import { DIR_LIST, laserRefusal, pullsHeld, starLimits } from '../core/engine.js';
 import { tipLimit } from '../core/hint.js';
+import { createAttemptTracker } from '../achievements';
 import { GeneratingDialog } from '../GeneratingDialog';
 import { t, tr } from '../i18n';
 import { Badges, Pips, Stars, TipMark } from '../Stars';
@@ -76,7 +77,9 @@ export function Game(props: { level: GameLevel }) {
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, dpad!: HTMLDivElement, movesEl!: HTMLElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let winTimer: ReturnType<typeof setTimeout> | undefined;
-  const detector = createStuckDetector((v) => { setStuck(v); renderer?.setStuck(v); });
+  // what this level counts for the achievements; an own level without a known solution counts for nothing
+  const tracker = level.mode === 'mine' && level.experiment ? null : createAttemptTracker(session.L);
+  const detector = createStuckDetector((v) => { setStuck(v); renderer?.setStuck(v); if (v) tracker?.stuck(); });
 
   // Tips: every attempt at a Hard or harder level allows a few (tipLimit). A win after a tip counts as assisted. A
   // restart is a fresh attempt: the tips come back and a win without one counts in full.
@@ -152,6 +155,7 @@ export function Game(props: { level: GameLevel }) {
     setTipsTaken(0);
     setTipUsed(false);
     session.restart();
+    tracker?.start();
     setPullMode(false);
     setExperimentWon(false);
     if (!experiment) detector.init(session.L, def.rows);
@@ -166,6 +170,7 @@ export function Game(props: { level: GameLevel }) {
     if (experiment) { setExperimentWon(true); renderer!.win(1); return; }
     const hadOptimal = save.optimal(def.id);
     const result = save.recordWin(def, session.moves(), session.usedUndo(), tipUsed());
+    tracker?.win({ def, moves: session.moves(), usedUndo: session.usedUndo(), usedTip: tipUsed(), flawless: result.flawless });
     const hadBadge = save.flawless(def.id);
     detector.check(session.state(), false, true);
     renderer!.win(result.stars);
@@ -190,6 +195,7 @@ export function Game(props: { level: GameLevel }) {
     if (pull || pulls() <= 0) setPullMode(false);
     disarmRestart();
     renderer!.show(session.state(), ev, dir);
+    tracker?.move(ev);
     followTip(ev);
     if (session.won()) won();
     else if (!experiment) detector.check(session.state(), parentStuck, false);
@@ -200,8 +206,13 @@ export function Game(props: { level: GameLevel }) {
     followTip();
     if (!experiment) detector.check(session.state(), false, false);
   };
-  const undo = () => { if (session.canUndo()) { session.undo(); setPullMode(false); afterUndo(); } };
-  const undoToSafe = () => { session.undoWhile((s) => detector.verdictOf(s) === 'stuck'); afterUndo(); };
+  const undo = () => { if (session.canUndo()) { session.undo(); tracker?.undo(); setPullMode(false); afterUndo(); } };
+  const undoToSafe = () => {
+    const before = session.moves();
+    session.undoWhile((s) => detector.verdictOf(s) === 'stuck');
+    if (before > session.moves()) tracker?.undo(before - session.moves());
+    afterUndo();
+  };
 
   function next() {
     if (level.mode === 'campaign') navigate(`/sokoban/level/${level.index + 2}`);
