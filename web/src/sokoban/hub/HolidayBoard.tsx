@@ -163,7 +163,7 @@ function Slot(props: { holiday: HolidayId; n: number; level: HolidayLevel | unde
   const stars = () => <Show when={done()}><span class="hb-stars"><Stars n={save.starsOf(props.level!)} assisted={save.assisted(props.level!.id)} /></span></Show>;
   const body = () => (christmas ? (
     <>
-      <span class="adv-inside" aria-hidden="true"><span class="adv-treat">{TREATS[(props.n * 5) % TREATS.length]}</span>{stars()}</span>
+      <span class="adv-inside" aria-hidden="true"><span class="adv-n">{props.n}</span><span class="adv-treat">{TREATS[(props.n * 5) % TREATS.length]}</span>{stars()}</span>
       <span class="adv-door"><span class="hb-n">{props.n}</span></span>
     </>
   ) : (
