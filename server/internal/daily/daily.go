@@ -1,6 +1,7 @@
 // Package daily makes the daily challenges: one generated level per day, the same for everyone. The generator is the
-// app's own (web/src/sokoban/core/daily.js), bundled into gen.js by tools/build-daily.mjs and run here in goja, a
-// JavaScript engine written in Go. It has no clock in it, so a date always gives the same level.
+// app's own (web/src/sokoban/core/daily.js), bundled into gen.js by tools/build-daily.mjs, embedded here and run with
+// Node (the node on the PATH; the container image has one). It has no clock in it, so a date always gives the same
+// level.
 //
 // The levels are stored in the levels table (collection 'daily', id "daily-YYYY-MM-DD"), so progress, ratings and the
 // leaderboard treat them like other levels. A day is served once it has begun anywhere on Earth (UTC+14); the levels of
@@ -8,19 +9,23 @@
 package daily
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	_ "embed"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/dop251/goja"
 
 	"github.com/MaSch0212/games/server/internal/catalog"
 )
@@ -74,53 +79,64 @@ func monday(date string) string {
 	return addDays(date, -((int(t.Weekday()) + 6) % 7))
 }
 
-var (
-	compiled    *goja.Program
-	compileOnce sync.Once
-	compileErr  error
-)
-
 // ErrNoLevel means the generator found no level for the date.
 var ErrNoLevel = errors.New("no level found")
 
-// Generate runs the generator for a date. quick asks for a smaller search (see generateDaily). It stops when ctx ends.
-func Generate(ctx context.Context, date string, quick bool) (Level, error) {
-	compileOnce.Do(func() { compiled, compileErr = goja.Compile("gen.js", script, true) })
-	if compileErr != nil {
-		return Level{}, compileErr
-	}
-	vm := goja.New()
-	stop := context.AfterFunc(ctx, func() { vm.Interrupt(ctx.Err()) })
-	defer stop()
-	if _, err := vm.RunProgram(compiled); err != nil {
-		return Level{}, err
-	}
-	var gen func(date string, opts map[string]any) goja.Value
-	if err := vm.ExportTo(vm.Get("daily").ToObject(vm).Get("generateDaily"), &gen); err != nil {
-		return Level{}, err
-	}
-	var out Level
-	err := func() (err error) {
-		defer func() {
-			if r := recover(); r != nil {
-				err = fmt.Errorf("%v", r) // an interrupt or a JavaScript error, thrown as a panic through the exported function
-			}
-		}()
-		v := gen(date, map[string]any{"quick": quick})
-		if goja.IsNull(v) || goja.IsUndefined(v) {
-			return ErrNoLevel
-		}
-		raw, err := json.Marshal(v.Export())
+var (
+	setupOnce  sync.Once
+	nodePath   string
+	scriptPath string
+	setupErr   error
+)
+
+// setup finds Node and writes the embedded generator to the temp folder, once. Node is asked for its own path: a
+// "node" on the PATH may be a version manager's launcher (mise, nvm), and stopping a launcher would leave the real Node
+// running on. The script file is named by its content, so servers of other versions on the same machine keep their own.
+func setup() (node, file string, err error) {
+	setupOnce.Do(func() {
+		out, err := exec.Command("node", "-p", "process.execPath").Output()
 		if err != nil {
-			return err
+			setupErr = fmt.Errorf("node not found: %w", err)
+			return
 		}
-		return json.Unmarshal(raw, &out)
-	}()
+		nodePath = strings.TrimSpace(string(out))
+		sum := sha256.Sum256([]byte(script))
+		scriptPath = filepath.Join(os.TempDir(), "games-daily-"+hex.EncodeToString(sum[:8])+".js")
+		setupErr = os.WriteFile(scriptPath, []byte(script), 0o644)
+	})
+	return nodePath, scriptPath, setupErr
+}
+
+// Generate runs the generator for a date in a Node process (`node gen.js <date> [quick]`, the level as JSON on
+// stdout). quick asks for a smaller search (see generateDaily). It stops the process when ctx ends.
+func Generate(ctx context.Context, date string, quick bool) (Level, error) {
+	if _, ok := ParseDate(date); !ok {
+		return Level{}, fmt.Errorf("not a date: %q", date)
+	}
+	node, file, err := setup()
 	if err != nil {
+		return Level{}, err
+	}
+	args := []string{file, date}
+	if quick {
+		args = append(args, "quick")
+	}
+	cmd := exec.CommandContext(ctx, node, args...)
+	var stdout, stderr bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
+	cmd.WaitDelay = 5 * time.Second
+	if err := cmd.Run(); err != nil {
 		if ctx.Err() != nil {
 			return Level{}, ctx.Err()
 		}
-		return Level{}, err
+		return Level{}, fmt.Errorf("node: %w: %s", err, strings.TrimSpace(stderr.String()))
+	}
+	if strings.TrimSpace(stdout.String()) == "null" {
+		return Level{}, ErrNoLevel
+	}
+	var out Level
+	if err := json.Unmarshal(stdout.Bytes(), &out); err != nil {
+		return Level{}, fmt.Errorf("node: %w", err)
 	}
 	if len(out.Rows) == 0 || out.Par < 1 || out.Tier < 1 || out.Tier > 5 {
 		return Level{}, fmt.Errorf("%s: the generator returned no valid level", date)

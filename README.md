@@ -266,8 +266,8 @@ week, so every earlier day stays playable; days to come are locked.
   the generator runs with a fixed number of rooms instead of a time limit, so a date gives the same level on any
   machine and in any JavaScript engine.
 - **The server makes them** (`server/internal/daily`): it runs `core/daily.js`, bundled into
-  `server/internal/daily/gen.js` by `node tools/build-daily.mjs`, in [goja](https://github.com/dop251/goja), a
-  JavaScript engine written in Go. In the background it keeps this week's and next week's levels ready (today's first),
+  `server/internal/daily/gen.js` by `node tools/build-daily.mjs`, with Node: the container image has it, and a server
+  run without the image needs `node` on its PATH. In the background it keeps this week's and next week's levels ready (today's first),
   stores each once in the database and serves a day (`GET /api/daily`) once it has begun anywhere on Earth (UTC+14).
   One level takes from seconds to a few minutes of one CPU core; a level that takes over 20 minutes is searched again in
   a medium room. After a change to `web/src/sokoban/core/`, run `node tools/build-daily.mjs` (`pnpm test:daily` checks

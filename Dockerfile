@@ -19,8 +19,9 @@ COPY server ./
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/games-server .
 
-# runs as root (the owner's choice): any folder mounted to /data is writable without setting permissions up
-FROM gcr.io/distroless/static-debian12
+# Node runs the daily-challenge generator (server/internal/daily). The server is a static binary, so Alpine's musl is no
+# matter. Runs as root (the owner's choice): any folder mounted to /data is writable without setting permissions up.
+FROM node:26.14.0-alpine
 LABEL org.opencontainers.image.source="https://github.com/MaSch0212/games"
 WORKDIR /app
 COPY --from=server /out/games-server ./

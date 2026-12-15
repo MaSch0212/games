@@ -1,0 +1,9 @@
+# Keeps the Node and Go images of the Dockerfile current; a Node update also means updating node in mise.toml.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7 # dependencies must be at least 7 days old (AGENTS.md)
