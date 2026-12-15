@@ -18,6 +18,7 @@ import (
 	"github.com/MaSch0212/games/server/internal/auth"
 	"github.com/MaSch0212/games/server/internal/catalog"
 	"github.com/MaSch0212/games/server/internal/community"
+	"github.com/MaSch0212/games/server/internal/daily"
 )
 
 // the runtime image has no system MIME table, and Go's own list lacks the web app manifest
@@ -88,6 +89,16 @@ func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken str
 		}
 		w.Header().Set("Cache-Control", "no-cache")
 		writeJSON(w, http.StatusOK, map[string]any{"levels": all})
+	})
+	mux.HandleFunc("GET /api/daily", func(w http.ResponseWriter, r *http.Request) {
+		levels, err := daily.Released(r.Context(), d, time.Now())
+		if err != nil {
+			log.Printf("daily: %v", err)
+			writeError(w, http.StatusInternalServerError, "could not read the daily challenges")
+			return
+		}
+		w.Header().Set("Cache-Control", "no-cache")
+		writeJSON(w, http.StatusOK, map[string]any{"levels": levels})
 	})
 	mux.HandleFunc("POST /api/ratings", submitRating(d))
 	mux.HandleFunc("GET /api/admin/ratings", exportRatings(d, adminToken))

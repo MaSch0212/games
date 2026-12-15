@@ -9,7 +9,7 @@ const dirOf = (dx: number, dy: number): Dir => (Math.abs(dx) > Math.abs(dy) ? (d
 
 export type InputHandlers = {
   /** What is in front: the board, or a dialog. */
-  front(): 'board' | 'tutorial' | 'generating' | 'win';
+  front(): 'board' | 'tutorial' | 'generating' | 'win' | 'dialog';
   /** pull: Shift held, or pull mode on (the handler decides). */
   move(dir: Dir, pull?: boolean): void;
   /** Turns pull mode on or off (P). */
@@ -33,7 +33,7 @@ export function bindInput(board: HTMLElement, dpad: HTMLElement, h: InputHandler
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const front = h.front();
     if (front === 'tutorial') { if (e.key === 'Escape') h.closeTutorial(); return; } // Enter/Space activate the focused button
-    if (front === 'generating') return;
+    if (front === 'generating' || front === 'dialog') return; // the dialog handles its own keys
     if (front === 'win') {
       if (e.key === 'r' || e.key === 'R') h.restart();
       return;

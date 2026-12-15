@@ -14,6 +14,7 @@ type Progress struct {
 	Seen     []string        `json:"seen"`     // tutorials shown
 	Assisted map[string]int  `json:"assisted"` // fewest moves with a tip, per level id
 	Optimal  map[string]bool `json:"optimal"`  // solved without undo in the best possible number of moves
+	OnTime   map[string]bool `json:"onTime"`   // daily challenges solved on their own day
 }
 
 var ErrTooMuch = errors.New("too much progress")
@@ -30,11 +31,12 @@ const mergeProgress = `
 	best = CASE WHEN best IS NULL THEN excluded.best WHEN excluded.best IS NULL THEN best ELSE MIN(best, excluded.best) END,
 	assisted = CASE WHEN assisted IS NULL THEN excluded.assisted WHEN excluded.assisted IS NULL THEN assisted ELSE MIN(assisted, excluded.assisted) END,
 	flawless = MAX(flawless, excluded.flawless),
-	optimal = MAX(optimal, excluded.optimal)`
+	optimal = MAX(optimal, excluded.optimal),
+	on_time = MAX(on_time, excluded.on_time)`
 
 // better tells whether the incoming row (excluded) improves the stored one, for updated_at.
 const better = `excluded.best < COALESCE(best, excluded.best + 1) OR excluded.assisted < COALESCE(assisted, excluded.assisted + 1)
-	OR excluded.flawless > flawless OR excluded.optimal > optimal`
+	OR excluded.flawless > flawless OR excluded.optimal > optimal OR excluded.on_time > on_time`
 
 var (
 	levelID = regexp.MustCompile(`^[0-9A-Za-z_-]{1,64}$`)
@@ -42,11 +44,12 @@ var (
 )
 
 // Merge adds a device's progress to the user's and returns the result. Per level the fewest moves win (with and
-// without tips apart) and a badge is kept once earned; tutorials seen on any device count as seen. Only campaign and published players' levels are kept:
+// without tips apart) and a badge is kept once earned, like a daily challenge solved on time; tutorials seen on any
+// device count as seen. Only campaign levels, published players' levels and daily challenges are kept:
 // endless levels belong to the device that generated them. Entries that make no sense are skipped, not refused, so
 // one broken entry never stops a device from syncing.
 func Merge(ctx context.Context, d *sql.DB, user int64, p Progress) (Progress, error) {
-	if len(p.Best) > maxLevels || len(p.Flawless) > maxLevels || len(p.Assisted) > maxLevels || len(p.Optimal) > maxLevels || len(p.Seen) > maxFeatures {
+	if len(p.Best) > maxLevels || len(p.Flawless) > maxLevels || len(p.Assisted) > maxLevels || len(p.Optimal) > maxLevels || len(p.OnTime) > maxLevels || len(p.Seen) > maxFeatures {
 		return Progress{}, ErrTooMuch
 	}
 	tx, err := d.BeginTx(ctx, nil)
@@ -56,8 +59,8 @@ func Merge(ctx context.Context, d *sql.DB, user int64, p Progress) (Progress, er
 	defer tx.Rollback()
 	t := stamp(now())
 	put, err := tx.PrepareContext(ctx, `
-		INSERT INTO progress (user_id, level_id, best, flawless, optimal, assisted, updated_at)
-		SELECT ?, id, ?, ?, ?, ?, ? FROM levels WHERE id = ? AND collection IN ('campaign', 'community')
+		INSERT INTO progress (user_id, level_id, best, flawless, optimal, assisted, on_time, updated_at)
+		SELECT ?, id, ?, ?, ?, ?, collection = 'daily' AND ?, ? FROM levels WHERE id = ? AND collection IN ('campaign', 'community', 'daily')
 		ON CONFLICT (user_id, level_id) DO UPDATE SET
 			updated_at = CASE WHEN `+better+` THEN excluded.updated_at ELSE updated_at END,`+mergeProgress)
 	if err != nil {
@@ -81,7 +84,7 @@ func Merge(ctx context.Context, d *sql.DB, user int64, p Progress) (Progress, er
 		if !levelID.MatchString(id) || (best == nil && assisted == nil) {
 			continue
 		}
-		if _, err := put.ExecContext(ctx, user, best, best != nil && p.Flawless[id], best != nil && p.Optimal[id], assisted, t, id); err != nil {
+		if _, err := put.ExecContext(ctx, user, best, best != nil && p.Flawless[id], best != nil && p.Optimal[id], assisted, p.OnTime[id], t, id); err != nil {
 			return Progress{}, err
 		}
 	}
@@ -111,16 +114,16 @@ func Load(ctx context.Context, d *sql.DB, user int64) (Progress, error) {
 }
 
 func load(ctx context.Context, tx *sql.Tx, user int64) (Progress, error) {
-	p := Progress{Best: map[string]int{}, Flawless: map[string]bool{}, Seen: []string{}, Assisted: map[string]int{}, Optimal: map[string]bool{}}
-	rows, err := tx.QueryContext(ctx, `SELECT level_id, best, flawless, optimal, assisted FROM progress WHERE user_id = ?`, user)
+	p := Progress{Best: map[string]int{}, Flawless: map[string]bool{}, Seen: []string{}, Assisted: map[string]int{}, Optimal: map[string]bool{}, OnTime: map[string]bool{}}
+	rows, err := tx.QueryContext(ctx, `SELECT level_id, best, flawless, optimal, assisted, on_time FROM progress WHERE user_id = ?`, user)
 	if err != nil {
 		return p, err
 	}
 	for rows.Next() {
 		var id string
 		var best, assisted sql.NullInt64
-		var flawless, optimal bool
-		if err := rows.Scan(&id, &best, &flawless, &optimal, &assisted); err != nil {
+		var flawless, optimal, onTime bool
+		if err := rows.Scan(&id, &best, &flawless, &optimal, &assisted, &onTime); err != nil {
 			rows.Close()
 			return p, err
 		}
@@ -135,6 +138,9 @@ func load(ctx context.Context, tx *sql.Tx, user int64) (Progress, error) {
 		}
 		if assisted.Valid {
 			p.Assisted[id] = int(assisted.Int64)
+		}
+		if onTime {
+			p.OnTime[id] = true
 		}
 	}
 	rows.Close()

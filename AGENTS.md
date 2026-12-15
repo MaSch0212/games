@@ -4,8 +4,8 @@ Browser games as one SolidJS app (`web/`), built with Vite; `README.md` explains
 
 Before you call a change done, run the checks it needs, not the whole `pnpm check` (it takes long): `pnpm typecheck`
 for TypeScript, `pnpm exec vitest run <files or folder>` for the web tests near the change, `pnpm test:go` for the
-server, `pnpm test:solver` / `pnpm test:levels` for the Sokoban core and levels (see below), `pnpm test:release` for
-changesets. Run the full `pnpm check` only when asked or before a release.
+server, `pnpm test:solver` / `pnpm test:levels` for the Sokoban core and levels (see below), `pnpm test:daily` for the
+daily-challenge bundle, `pnpm test:release` for changesets. Run the full `pnpm check` only when asked or before a release.
 
 A change that players or whoever runs the server will notice also gets a changeset, in the same commit:
 `pnpm changeset add <major|minor|patch> <breaking|security|feat|improve|perf|fix> "<what changed, for them>"` (see
@@ -24,6 +24,10 @@ such setting: when adding or upgrading a module in `server/go.mod`, choose a ver
 - Hand-built levels, their file format and how to check them: `tools/levels/DESIGN.md`.
 - **Ideas for new features (not implemented, nothing decided yet): `docs/sokoban-feature-ideas.md`.** Read it before
   proposing or adding a new tile type or mechanic.
+
+After changing anything in `core/`, run `node tools/build-daily.mjs`: the server runs the daily-challenge generator
+from that bundle (`server/internal/daily/gen.js`; `pnpm test:daily` checks it is current). A change to the generator
+changes the levels of days not generated yet; update the level in `server/internal/daily/daily_test.go` then.
 
 After changing the solver, the classifier or the levels, run:
 

@@ -45,10 +45,11 @@ export function sizeFor(w, h) {
 
 // params.w and params.h (optional, from the level editor): build in exactly that room (walls included) instead of a
 // room of a random size from params.size. The level found may be smaller: the generator trims unused walls.
-export function configFor(rng, { size, feats, w: fixedW, h: fixedH }, target = 3) {
+// params.boxes (optional, the daily Sunday room): exactly that many boxes instead of the size's number.
+export function configFor(rng, { size, feats, w: fixedW, h: fixedH, boxes: fixedBoxes }, target = 3) {
   const sc = SIZE_CFG[fixedW && fixedH ? sizeFor(fixedW, fixedH) : size] ?? SIZE_CFG.medium;
   // easy levels: fewer boxes and a smaller room; hard ones use what the size allows
-  const boxes = target <= 1 ? randInt(rng, 1, 2) : target === 2 ? randInt(rng, 2, sc.boxes[0]) : pick(rng, sc.boxes) + (target === 5 && rng() < 0.3 ? 1 : 0);
+  const boxes = fixedBoxes || (target <= 1 ? randInt(rng, 1, 2) : target === 2 ? randInt(rng, 2, sc.boxes[0]) : pick(rng, sc.boxes) + (target === 5 && rng() < 0.3 ? 1 : 0));
   let mech, colors;
   if (feats.length) {
     mech = feats.filter((f) => f !== 'color');
@@ -206,7 +207,7 @@ export function rate(rows, maxStates = 300000, worth) {
   return { rows, par: r.moves, pushes: m.pushes, states: m.states, boxes: m.boxes, used: r.used, feat: L.mech, measures: m, score: c.score, tier: c.tier, label: c.label };
 }
 
-// params: { size, difficulty, feats, w?, h? } (w and h: see configFor), opts: { seed, target (1-5, else drawn from the seed), budgetMs, maxTries, shouldStop(), onProgress(tries) }
+// params: { size, difficulty, feats, w?, h?, boxes? } (w, h and boxes: see configFor), opts: { seed, target (1-5, else drawn from the seed), budgetMs, maxTries, shouldStop(), onProgress(tries) }
 // (maxTries: stop after that many rooms, for repeatable benchmarks and tests)
 // Returns { rows, par, pushes, states, boxes, used, score, tier, label, exact, tries } or null when stopped early.
 export function generateLevel(params, opts = {}) {

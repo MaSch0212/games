@@ -6,10 +6,11 @@ import type { LevelDef } from './types';
 const KEY = 'games.sokoban.v2';
 // best: fewest moves of a win without tips; assisted: fewest moves of a win with a tip (kept while there is no win
 // without); flawless: a win with 3 stars and without undo; optimal: a flawless win in the best possible number of moves;
-// filled: the Optimal badge was given to the results from before it was stored (see fillOptimal)
+// filled: the Optimal badge was given to the results from before it was stored (see fillOptimal); onTime: daily
+// challenges solved on their own day (in this device's time zone)
 export type Data = {
   best: Record<string, number>; flawless: Record<string, boolean>; seen: string[];
-  assisted: Record<string, number>; optimal: Record<string, boolean>; filled?: boolean;
+  assisted: Record<string, number>; optimal: Record<string, boolean>; onTime: Record<string, boolean>; filled?: boolean;
 };
 const flags = (x: unknown): Record<string, boolean> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, boolean> : {});
 const counts = (x: unknown): Record<string, number> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, number> : {});
@@ -21,11 +22,11 @@ export function createSave(storage?: Storage) {
       if (s && typeof s === 'object') {
         return {
           best: s.best || {}, flawless: s.flawless || {}, seen: Array.isArray(s.seen) ? s.seen : [], assisted: counts(s.assisted),
-          optimal: flags(s.optimal), filled: s.filled === true,
+          optimal: flags(s.optimal), onTime: flags(s.onTime), filled: s.filled === true,
         };
       }
     } catch { /* ignore */ }
-    return { best: {}, flawless: {}, seen: [], assisted: {}, optimal: {} };
+    return { best: {}, flawless: {}, seen: [], assisted: {}, optimal: {}, onTime: {} };
   };
   const [data, setData] = createStore<Data>(read());
   const listeners = new Set<() => void>();
@@ -52,6 +53,8 @@ export function createSave(storage?: Storage) {
      * have missed a shorter way). Kept once earned, like Flawless.
      */
     optimal: (id: string) => !!data.optimal[id],
+    /** A daily challenge solved on its own day (with or without a tip). Kept once earned. */
+    onTime: (id: string) => !!data.onTime[id],
     seen: (feature: string) => data.seen.includes(feature),
     markSeen(features: string[]) {
       const fresh = features.filter((f) => !data.seen.includes(f));
@@ -62,10 +65,11 @@ export function createSave(storage?: Storage) {
     /**
      * A win with a tip is kept only while the level has no win without one, and never earns a badge. Optimal also
      * needs a win without undo: it comes only with Flawless.
-     * newBest compares with the result shown before.
+     * newBest compares with the result shown before. onTime: a daily challenge won on its own day.
      */
-    recordWin(def: LevelDef, moves: number, usedUndo: boolean, usedTip = false) {
+    recordWin(def: LevelDef, moves: number, usedUndo: boolean, usedTip = false, onTime = false) {
       const stars: number = starsFor(moves, def.par);
+      if (onTime) setData('onTime', def.id, true);
       if (usedTip) {
         const prev = shown(def.id);
         const kept = data.best[def.id] == null && (data.assisted[def.id] == null || moves < data.assisted[def.id]);
@@ -104,7 +108,10 @@ export function createSave(storage?: Storage) {
     /** A copy of everything, for syncing. */
     snapshot(): Data {
       const d = unwrap(data);
-      return { best: { ...d.best }, flawless: { ...d.flawless }, seen: [...d.seen], assisted: { ...d.assisted }, optimal: { ...d.optimal } };
+      return {
+        best: { ...d.best }, flawless: { ...d.flawless }, seen: [...d.seen], assisted: { ...d.assisted }, optimal: { ...d.optimal },
+        onTime: { ...d.onTime },
+      };
     },
     /**
      * Takes in progress from elsewhere (the account): per level the fewest moves win (with and without tips apart), a
@@ -126,6 +133,11 @@ export function createSave(storage?: Storage) {
       for (const [id, on] of Object.entries(other.optimal ?? {})) {
         if (on !== true || data.optimal[id] || data.best[id] == null) continue;
         setData('optimal', id, true);
+        changed = true;
+      }
+      for (const [id, on] of Object.entries(other.onTime ?? {})) {
+        if (on !== true || data.onTime[id]) continue;
+        setData('onTime', id, true);
         changed = true;
       }
       for (const [id, moves] of Object.entries(other.assisted ?? {})) {

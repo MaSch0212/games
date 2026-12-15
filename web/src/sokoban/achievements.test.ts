@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { registerGlobal } from '../achievements/global';
 import { createAchievements } from '../achievements/store';
-import { createAttemptTracker, C, DEFS, sokobanSource, TILES, type World } from './achievements';
+import { createAttemptTracker, C, dailyValues, DEFS, sokobanSource, TILES, type World } from './achievements';
+import { addDays } from './core/dates.js';
 import { DIR_LIST, parseLevel, step } from './core/engine.js';
 import { createSave } from './state/save';
 import type { LevelDef } from './state/types';
@@ -71,6 +72,7 @@ test('the saved progress counts at once: campaign, badges, tiles, endless, works
   expect([v('steady-hands'), v('perfectionist'), v('impossible'), v('outsmarted')]).toEqual([3, 3, 4, 1]);
   expect([v('infinite'), v('endless-master'), v('kitchen-sink')]).toEqual([1, 1, 3]);
   expect([v('architect'), v('published'), v('tourist'), v('critic')]).toEqual([1, 1, 1, 4]);
+  expect(['punctual', 'daily-habit', 'perfect-week', 'regular', 'week-complete', 'sunday-best'].map(v)).toEqual([0, 0, 0, 0, 0, 0]);
   // the facts of this device are kept as its counters, for the other devices
   expect(store.snapshot().counters).toMatchObject({ [C.endless]: 1, [C.endlessMaster]: 1, [C.endlessTiles]: 3, [C.rated]: 4 });
   expect(store.earned('sokoban.outsmarted')).toBe(1);
@@ -79,6 +81,19 @@ test('the saved progress counts at once: campaign, badges, tiles, endless, works
   const medals = DEFS.reduce((n, d) => n + store.earned(d.id), 0);
   expect(store.value('global.hunter')).toBe(medals);
   expect(store.queue()).toEqual([{ welcome: expect.any(Number) }]);
+});
+
+test('the daily challenges count on time, streaks, whole weeks and Sundays', () => {
+  const ids = (from: string, n: number) => Array.from({ length: n }, (_, i) => 'daily-' + addDays(from, i));
+  const best: Record<string, number> = {}, onTime: Record<string, boolean> = {};
+  for (const id of ids('2026-12-07', 7)) { best[id] = 10; onTime[id] = true; } // a whole week on time
+  for (const id of ids('2026-12-14', 7)) best[id] = 10; // a whole week, caught up
+  for (const id of ids('2026-12-28', 8)) onTime[id] = true; // over the year's end, no best (not synced yet)
+  const v = dailyValues({ best, assisted: { 'daily-2026-12-20': 9, 'campaign-2026-12-21': 3, 'daily-x': 1, 'daily-2026-02-30': 1 }, onTime });
+  expect(v).toEqual({
+    'sokoban.punctual': 15, 'sokoban.daily-habit': 8, 'sokoban.perfect-week': 2,
+    'sokoban.regular': 22, 'sokoban.week-complete': 3, 'sokoban.sunday-best': 3,
+  });
 });
 
 test('the shared levels count the ratings and solvers the server reports', async () => {

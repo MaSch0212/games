@@ -14,6 +14,7 @@ import (
 	"github.com/MaSch0212/games/server/internal/accounts"
 	"github.com/MaSch0212/games/server/internal/achievements"
 	"github.com/MaSch0212/games/server/internal/community"
+	"github.com/MaSch0212/games/server/internal/daily"
 	"github.com/MaSch0212/games/server/internal/leaderboard"
 )
 
@@ -61,6 +62,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/account/delete", s.signedIn(s.delete))
 	mux.HandleFunc("POST /api/account/username", s.signedIn(s.username))
 	mux.HandleFunc("GET /api/leaderboard", s.leaderboard)
+	mux.HandleFunc("GET /api/daily/{date}/results", s.dailyResults)
 	mux.HandleFunc("GET /api/progress", s.signedIn(s.getProgress))
 	mux.HandleFunc("POST /api/progress", s.signedIn(s.syncProgress))
 	mux.HandleFunc("GET /api/levels/mine", s.signedIn(s.getLevels))
@@ -310,6 +312,31 @@ func (s *Service) leaderboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"boards": boards})
+}
+
+// dailyResults lists how the players with a username solved a daily challenge.
+func (s *Service) dailyResults(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	date := r.PathValue("date")
+	if _, ok := daily.ParseDate(date); !ok {
+		writeError(w, http.StatusNotFound, "no such daily challenge")
+		return
+	}
+	user, err := s.currentUser(w, r)
+	if err != nil && !errors.Is(err, accounts.ErrNoSession) {
+		log.Printf("session: %v", err)
+	}
+	results, err := leaderboard.Daily(r.Context(), s.db, date, user, time.Now())
+	if errors.Is(err, sql.ErrNoRows) {
+		writeError(w, http.StatusNotFound, "no such daily challenge")
+		return
+	}
+	if err != nil {
+		log.Printf("daily results: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not read the results")
+		return
+	}
+	writeJSON(w, http.StatusOK, results)
 }
 
 func (s *Service) logout(w http.ResponseWriter, r *http.Request) {

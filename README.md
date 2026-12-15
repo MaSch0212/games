@@ -99,7 +99,8 @@ repositories or anything else. Keep the secrets out of the Compose file, e.g. in
 
 What the server stores per player: the provider and its id for the account, the name and email address the provider
 gives (shown in the settings, so the player knows which account it is), the sessions (only a hash of each) and the best
-result per campaign level (with and without a tip), the levels built in the editor (with the name the player chose to
+result per campaign level and daily challenge (with and without a tip, and whether a challenge was solved on its
+day), the levels built in the editor (with the name the player chose to
 show with a shared one), the username they chose for the leaderboard and the achievements they earned (with the
 counters behind them, per device). Ratings stay anonymous; nothing links them to an account. Deleting the account in the settings
 removes all of it, shared levels included.
@@ -113,7 +114,8 @@ change or remove it at any time. Only players with a username and something solv
 names and email addresses of the sign-in accounts are never shown to anyone else.
 
 Sokoban counts the campaign levels: 10 points per difficulty step for solving a level (half when it was only solved with
-a tip), 5 per star and 10 for each badge (Flawless and Optimal). The overall score adds up the games' scores. A new game adds its own
+a tip), 5 per star and 10 for each badge (Flawless and Optimal). Daily challenges earn half of that, also when solved
+later, so players who join later can catch up. The overall score adds up the games' scores. A new game adds its own
 scoring in `server/internal/leaderboard`.
 
 #### Achievements
@@ -238,16 +240,45 @@ The icons in `web/public/` are drawn by `node tools/make-icons.mjs`.
 
 ## Sokoban
 
-Clicking Sokoban opens the overview (`/sokoban`) with three tabs:
+Clicking Sokoban opens the overview (`/sokoban`) with four tabs:
 
 - **Levels**: the next level to play on top, below it all levels as one grid in play order. A level can be played once the level before it is completed (or when it was completed itself), so levels added in the middle of the campaign never lock levels a player already reached. Each level shows its difficulty (Easy to Master) when you play it.
+- **Daily**: one level a day, the same for everyone (see "Daily challenges" below). While today's level is not solved,
+  a reminder sits on top of the other tabs.
 - **Endless**: randomly generated levels in your browser (a web worker, `endless-worker.js`), newest first, loaded lazily so the list can grow long, with all generated levels kept for replaying. "New level" prefers hard to master levels with the occasional easy or medium one. "Customize" sets size, difficulty and required features. Levels are stored in `localStorage` (the newest 1500 are kept); each one is solvable by construction and verified before you get it.
 
 - **Workshop**: the player's own levels and the levels other players shared (see "Level editor" below).
 
 The game itself is `/sokoban/level/<number>`, `/sokoban/endless/<id>`, `/sokoban/mine/<id>` (an
-own level) or `/sokoban/shared/<id>` (a shared one). `/sokoban/lab/<id>`, the address of a level of the former AI lab,
+own level), `/sokoban/shared/<id>` (a shared one) or `/sokoban/daily/<YYYY-MM-DD>` (a daily challenge). `/sokoban/lab/<id>`, the address of a level of the former AI lab,
 leads to that level in the campaign.
+
+### Daily challenges
+
+One generated level per day, Hard or Expert, the same for everyone. A week runs Monday to Sunday and has a theme: the
+special tiles every level of the week uses, 0 to 3 of them ("Classic" without any), none of them played in the 4 weeks
+before; the longer a tile has waited, the likelier it is drawn, so each comes back within about 5 months (coloured boxes
+and sticky targets never together: a sticky target is never coloured). Monday to Thursday are Hard, Friday to Sunday
+Expert, and Sunday has the biggest room. The Daily tab shows today's level, the player's streak (days in a row solved on
+the day) and one week at a time as a floor plan of seven rooms, which light up when solved, each marked as solved on the
+day or later. Arrows and a list of every week with levels (dates, theme, progress) pick the week, so every earlier day
+stays playable; days to come are locked.
+
+- **Which level a date gets** is `core/daily.js`: theme, difficulty, room size and seed follow from the date alone, and
+  the generator runs with a fixed number of rooms instead of a time limit, so a date gives the same level on any
+  machine and in any JavaScript engine.
+- **The server makes them** (`server/internal/daily`): it runs `core/daily.js`, bundled into
+  `server/internal/daily/gen.js` by `node tools/build-daily.mjs`, with Node: the container image has it, and a server
+  run without the image needs `node` on its PATH. In the background it keeps this week's and next week's levels ready
+  (today's first), stores each once in the database and serves a day (`GET /api/daily`) once it has begun anywhere on
+  Earth (UTC+14). One level takes from seconds to a few minutes of one CPU core (a rare combination of tiles gets up to
+  100 attempts before a tile is dropped); a level that takes over 20 minutes is searched again in a medium room.
+  Sunday's room is the largest size, with 5 boxes. After a change to `web/src/sokoban/core/`, run `node
+  tools/build-daily.mjs` (`pnpm test:daily` checks the bundle is current); levels already stored never change.
+- **On time**: "today" is the date on the player's device. A win on the challenge's own date marks it as on time (kept
+  once earned, synced like a badge); a later win counts as late.
+- **Results**: with sign-in set up, the game shows how the players with a username solved a challenge
+  (`GET /api/daily/<date>/results`): moves, stars, badges, tip and on time or late, under the username alone.
 
 ### Level editor
 

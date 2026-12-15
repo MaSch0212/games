@@ -1,9 +1,10 @@
-// The game: a campaign level by number, a generated endless level, a level of the player's own or a level another
-// player shared. A link to a level of the former AI lab leads to that level in the campaign.
+// The game: a campaign level by number, a generated endless level, a level of the player's own, a level another
+// player shared or a daily challenge. A link to a level of the former AI lab leads to that level in the campaign.
 import { useLocation, useNavigate, useParams } from '@solidjs/router';
 import { createResource, Show } from 'solid-js';
 import { usePageClass } from '../../shared/page';
 import { t } from '../i18n';
+import { dailyDef, findDaily, localToday } from '../state/daily';
 import { endless } from '../state/endless';
 import { mine, ownPlay } from '../state/mine';
 import { findShared, sharedDef } from '../state/shared';
@@ -36,6 +37,11 @@ export function GamePage() {
       const found = await findShared(params.id!);
       return found ? { mode: 'shared', def: sharedDef(found), author: found.author } : redirect('/sokoban#workshop');
     }
+    if (kind === 'daily') {
+      // a day that has not begun here yet is not played early
+      const found = params.date! <= localToday() ? await findDaily(params.date!) : null;
+      return found ? { mode: 'daily', def: dailyDef(found), date: found.date } : redirect('/sokoban#daily');
+    }
     if (kind === 'lab') {
       const index = (await loadCampaign()).findIndex((l) => l.id === params.id);
       return redirect(index >= 0 ? `/sokoban/level/${index + 1}` : '/sokoban');
@@ -50,7 +56,7 @@ export function GamePage() {
   // the installed app has no browser buttons, so the error needs its own way out
   const failed = () => (
     <>
-      <GameHeader mode={/\/(mine|shared)\//.test(location.pathname) ? 'shared' : 'campaign'} />
+      <GameHeader mode={/\/(mine|shared)\//.test(location.pathname) ? 'shared' : /\/daily\//.test(location.pathname) ? 'daily' : 'campaign'} />
       <div id="stage">{t('loadError', { msg: (level.error as Error).message })}</div>
     </>
   );

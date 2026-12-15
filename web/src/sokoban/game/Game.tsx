@@ -6,9 +6,12 @@ import { Icon } from '../../shared/Icon';
 import { DIR_LIST, laserRefusal, pullsHeld, starLimits } from '../core/engine.js';
 import { tipLimit } from '../core/hint.js';
 import { createAttemptTracker } from '../achievements';
+import { signInEnabled } from '../../shared/account';
+import { formatDate } from '../dates';
 import { GeneratingDialog } from '../GeneratingDialog';
 import { t, tr } from '../i18n';
 import { Badges, Pips, Stars, TipMark } from '../Stars';
+import { localToday } from '../state/daily';
 import { endless } from '../state/endless';
 import { mine } from '../state/mine';
 import { controlsTutorial, dpadShown, touchScreen } from '../state/prefs';
@@ -18,6 +21,7 @@ import type { LevelDef } from '../state/types';
 import { bindInput } from './input';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { createSession, type Dir } from './session';
+import { ResultsDialog } from './ResultsDialog';
 import { createStuckDetector } from './stuck';
 import { stats } from './stats';
 import { StatsOverlay } from './StatsOverlay';
@@ -30,13 +34,16 @@ export type GameLevel =
   | { mode: 'endless'; def: LevelDef }
   /** experiment: an own level without a known solution, played to try things out (nothing is recorded) */
   | { mode: 'mine'; def: LevelDef; experiment?: 'unsolvable' | 'unknown' }
-  | { mode: 'shared'; def: LevelDef; author: string };
+  | { mode: 'shared'; def: LevelDef; author: string }
+  /** a daily challenge, date 'YYYY-MM-DD' */
+  | { mode: 'daily'; def: LevelDef; date: string };
 
 const BACK = {
   campaign: { href: '/sokoban', label: 'tabLevels' },
   endless: { href: '/sokoban#endless', label: 'tabEndless' },
   mine: { href: '/sokoban#workshop', label: 'tabWorkshop' },
   shared: { href: '/sokoban#workshop', label: 'tabWorkshop' },
+  daily: { href: '/sokoban#daily', label: 'tabDaily' },
 };
 
 /** Where the way back from a level leads, before the page it was opened from (see BackLink): the overview tab it is on. */
@@ -57,6 +64,7 @@ export function GameHeader(props: { mode: keyof typeof BACK; action?: JSX.Elemen
 function nameOf(level: GameLevel): string {
   if (level.mode === 'campaign') return t('levelNo', { n: level.index + 1 });
   if (level.mode === 'endless') return t('endlessNo', { n: level.def.n });
+  if (level.mode === 'daily') return t('dailyNo', { date: level.date });
   return level.def.name ?? t('levelNo', { n: level.def.n });
 }
 
@@ -131,8 +139,10 @@ export function Game(props: { level: GameLevel }) {
     setTip({ ...cur, tip: { ...cur.tip, route: at >= 0 ? cur.tip.route.slice(at) : [] } });
   }
 
-  // own and shared levels stand alone: nothing comes after them
-  const single = level.mode === 'mine' || level.mode === 'shared';
+  // own and shared levels and daily challenges stand alone: nothing comes after them
+  const single = level.mode === 'mine' || level.mode === 'shared' || level.mode === 'daily';
+  const [results, setResults] = createSignal(false);
+  const showResults = level.mode === 'daily' && signInEnabled() ? () => setResults(true) : undefined;
   const last = single || (level.mode === 'campaign' && level.index >= level.list.length - 1);
   const nextLabel = t(level.mode === 'endless' ? 'newLevel' : 'nextLevel');
 
@@ -169,7 +179,8 @@ export function Game(props: { level: GameLevel }) {
     setTipNote(null);
     if (experiment) { setExperimentWon(true); renderer!.win(1); return; }
     const hadOptimal = save.optimal(def.id);
-    const result = save.recordWin(def, session.moves(), session.usedUndo(), tipUsed());
+    const onTime = level.mode === 'daily' && level.date === localToday(); // won on the challenge's own day
+    const result = save.recordWin(def, session.moves(), session.usedUndo(), tipUsed(), onTime);
     tracker?.win({ def, moves: session.moves(), usedUndo: session.usedUndo(), usedTip: tipUsed(), flawless: result.flawless });
     const hadBadge = save.flawless(def.id);
     detector.check(session.state(), false, true);
@@ -227,7 +238,7 @@ export function Game(props: { level: GameLevel }) {
   onMount(() => {
     renderer = createRenderer(canvas, stage);
     const unbind = bindInput(canvas, dpad, {
-      front: () => (tutorial() ? 'tutorial' : generating() ? 'generating' : win() ? 'win' : 'board'),
+      front: () => (tutorial() ? 'tutorial' : generating() ? 'generating' : results() ? 'dialog' : win() ? 'win' : 'board'),
       move,
       togglePull,
       undo,
@@ -254,7 +265,8 @@ export function Game(props: { level: GameLevel }) {
     movesEl.classList.add('bump');
   }, { defer: true }));
 
-  const number = single ? def.name ?? `#${def.n}` : level.mode === 'endless' ? `#${def.n}` : `${level.index + 1} / ${level.list.length}`;
+  const number = level.mode === 'daily' ? formatDate(level.date, { day: 'numeric', month: 'short', year: 'numeric' })
+    : single ? def.name ?? `#${def.n}` : level.mode === 'endless' ? `#${def.n}` : `${level.index + 1} / ${level.list.length}`;
 
   // The editor: any level but an own one (its back link leads to the editor), once solved, opens as a copy of its own,
   // marked as copied: the editor never shows its best solution.
@@ -276,7 +288,14 @@ export function Game(props: { level: GameLevel }) {
 
   return (
     <>
-      <GameHeader mode={level.mode} action={editButton} back={ownBack} />
+      <GameHeader mode={level.mode} action={showResults ? (
+        <span class="head-actions">
+          <button type="button" class="head-btn" title={t('resultsTitle')} aria-label={t('resultsTitle')} onClick={showResults}>
+            <Icon name="podium" /> <span class="lbl">{t('results')}</span>
+          </button>
+          {editButton}
+        </span>
+      ) : editButton} back={ownBack} />
 
       <div class="stats">
         <span><span>{t('level')}</span> <b id="level-num">{number}</b></span>
@@ -353,7 +372,10 @@ export function Game(props: { level: GameLevel }) {
 
       <p class="hint">{t('hint')}</p>
 
-      <Show when={win()} keyed>{(w) => <WinDialog win={w} level={def} rate={level.mode !== 'mine'} back={backOf(level.mode, ownBack)} onAgain={start} onNext={next} />}</Show>
+      <Show when={win()} keyed>{(w) => <WinDialog win={w} level={def} rate={level.mode !== 'mine'} back={backOf(level.mode, ownBack)} onAgain={start} onNext={next} onResults={showResults} />}</Show>
+      <Show when={results() && level.mode === 'daily' && level}>
+        {(l) => <ResultsDialog date={l().date} title={formatDate(l().date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} onClose={() => setResults(false)} />}
+      </Show>
       <Show when={tutorial()} keyed>{(x) => <TutorialDialog features={x.features} review={x.review} onClose={closeTutorial} />}</Show>
       <Show when={generating()}>
         <GeneratingDialog settings={endless.settings()} onDone={(d) => navigate(`/sokoban/endless/${d.id}`)} onClose={() => setGenerating(false)} />

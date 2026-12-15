@@ -5,6 +5,7 @@
 // The goals are fixed numbers, never "every level": a level added later never makes an achievement harder.
 import { achievements as defaultStore, type Achievements, type Context, type Counter, type Def, type Medal, type Source } from '../achievements/store';
 import { createI18n } from '../shared/i18n';
+import { dayNumber } from './core/dates.js';
 import { K, starLimits, starsFor } from './core/engine.js';
 import { endless } from './state/endless';
 import { loadCampaign } from './state/levels';
@@ -18,7 +19,7 @@ import { tr } from './i18n';
 const { t } = createI18n({
   en: {
     'g.progress': 'Campaign', 'g.skill': 'Skill', 'g.tiles': 'Specialists', 'g.tricks': 'Tricks of the trade',
-    'g.fun': 'Persistence and fun', 'g.endless': 'Endless', 'g.workshop': 'Workshop',
+    'g.fun': 'Persistence and fun', 'g.endless': 'Endless', 'g.daily': 'Daily challenges', 'g.workshop': 'Workshop',
     'first-push.title': 'First Push', 'first-push.text': 'Solve your first level.',
     'career.title': 'Warehouse Career', 'career.text': 'Solve {n} levels of the campaign.',
     'master-class.title': 'Master Class', 'master-class.text': 'Solve {n} Master levels of the campaign without a tip.',
@@ -48,6 +49,15 @@ const { t } = createI18n({
     'infinite.title': 'Infinite Warehouse', 'infinite.text': 'Solve {n} Endless levels.',
     'kitchen-sink.title': 'Kitchen Sink', 'kitchen-sink.text': 'Solve an Endless level with {n} different special tiles.',
     'endless-master.title': 'Endless Master', 'endless-master.text': 'Solve {n} Endless levels at Master difficulty.', 'endless-master.text1': 'Solve an Endless level at Master difficulty.',
+    'punctual.title': 'Punctual', 'punctual.text': 'Solve {n} daily challenges on their own day.',
+    'daily-habit.title': 'Daily Habit', 'daily-habit.text': 'Solve the daily challenge on its day {n} days in a row.',
+    'perfect-week.title': 'Perfect Week', 'perfect-week.text': 'Solve all seven daily challenges of {n} weeks on their day.',
+    'perfect-week.text1': 'Solve all seven daily challenges of a week on their day.',
+    'regular.title': 'Regular', 'regular.text': 'Solve {n} daily challenges.',
+    'week-complete.title': 'Week Complete', 'week-complete.text': 'Solve all seven daily challenges of {n} weeks, on any day.',
+    'week-complete.text1': 'Solve all seven daily challenges of a week, on any day.',
+    'sunday-best.title': 'Sunday Best', 'sunday-best.text': 'Solve {n} Sunday challenges, the big room of the week.',
+    'sunday-best.text1': 'Solve a Sunday challenge, the big room of the week.',
     'architect.title': 'Architect', 'architect.text': 'Build {n} levels with a solution in the editor.', 'architect.text1': 'Build a level with a solution in the editor.',
     'published.title': 'Published', 'published.text': 'Share {n} of your levels.', 'published.text1': 'Share one of your levels.',
     'crowd-pleaser.title': 'Crowd Pleaser', 'crowd-pleaser.text': '{n} other players solve one of your shared levels.',
@@ -63,7 +73,7 @@ const { t } = createI18n({
   },
   de: {
     'g.progress': 'Kampagne', 'g.skill': 'Können', 'g.tiles': 'Spezialisten', 'g.tricks': 'Kniffe',
-    'g.fun': 'Ausdauer und Spaß', 'g.endless': 'Endlos', 'g.workshop': 'Werkstatt',
+    'g.fun': 'Ausdauer und Spaß', 'g.endless': 'Endlos', 'g.daily': 'Tagesrätsel', 'g.workshop': 'Werkstatt',
     'first-push.title': 'Der erste Schubs', 'first-push.text': 'Löse dein erstes Level.',
     'career.title': 'Lagerkarriere', 'career.text': 'Löse {n} Level der Kampagne.',
     'master-class.title': 'Meisterklasse', 'master-class.text': 'Löse {n} Meister-Level der Kampagne ohne Tipp.',
@@ -93,6 +103,15 @@ const { t } = createI18n({
     'infinite.title': 'Endloses Lager', 'infinite.text': 'Löse {n} Endlos-Level.',
     'kitchen-sink.title': 'Alles drin', 'kitchen-sink.text': 'Löse ein Endlos-Level mit {n} verschiedenen Spezialfeldern.',
     'endless-master.title': 'Endlos-Meister', 'endless-master.text': 'Löse {n} Endlos-Level der Stufe Meister.', 'endless-master.text1': 'Löse ein Endlos-Level der Stufe Meister.',
+    'punctual.title': 'Pünktlich', 'punctual.text': 'Löse {n} Tagesrätsel an ihrem Tag.',
+    'daily-habit.title': 'Tägliche Gewohnheit', 'daily-habit.text': 'Löse das Tagesrätsel {n} Tage in Folge an seinem Tag.',
+    'perfect-week.title': 'Perfekte Woche', 'perfect-week.text': 'Löse alle sieben Tagesrätsel von {n} Wochen an ihrem Tag.',
+    'perfect-week.text1': 'Löse alle sieben Tagesrätsel einer Woche an ihrem Tag.',
+    'regular.title': 'Stammgast', 'regular.text': 'Löse {n} Tagesrätsel.',
+    'week-complete.title': 'Woche geschafft', 'week-complete.text': 'Löse alle sieben Tagesrätsel von {n} Wochen, an jedem Tag.',
+    'week-complete.text1': 'Löse alle sieben Tagesrätsel einer Woche, an jedem Tag.',
+    'sunday-best.title': 'Sonntagsstaat', 'sunday-best.text': 'Löse {n} Sonntagsrätsel, den großen Raum der Woche.',
+    'sunday-best.text1': 'Löse ein Sonntagsrätsel, den großen Raum der Woche.',
     'architect.title': 'Architekt', 'architect.text': 'Baue im Editor {n} Level mit Lösung.', 'architect.text1': 'Baue im Editor ein Level mit Lösung.',
     'published.title': 'Veröffentlicht', 'published.text': 'Teile {n} deiner Level.', 'published.text1': 'Teile eines deiner Level.',
     'crowd-pleaser.title': 'Publikumsliebling', 'crowd-pleaser.text': '{n} andere Spieler lösen eines deiner geteilten Level.',
@@ -175,6 +194,13 @@ export const DEFS: Def[] = [
   def({ name: 'kitchen-sink', group: 'endless', icon: 'wand-sparkles', tiers: tiers(2, 3, 4) }),
   def({ name: 'endless-master', group: 'endless', icon: 'crown', tiers: tiers(1, 10, 50) }),
 
+  def({ name: 'punctual', group: 'daily', icon: 'clock', tiers: tiers(7, 30, 100) }),
+  def({ name: 'daily-habit', group: 'daily', icon: 'flame', tiers: tiers(3, 7, 30) }),
+  def({ name: 'perfect-week', group: 'daily', icon: 'medal', tiers: tiers(1, 4, 12) }),
+  def({ name: 'regular', group: 'daily', icon: 'calendar-days', tiers: tiers(10, 50, 150) }),
+  def({ name: 'week-complete', group: 'daily', icon: 'circle-check', tiers: tiers(1, 5, 15) }),
+  def({ name: 'sunday-best', group: 'daily', icon: 'award', tiers: tiers(1, 5, 20) }),
+
   def({ name: 'architect', group: 'workshop', icon: 'hammer', tiers: tiers(1, 5, 20) }),
   def({ name: 'published', group: 'workshop', icon: 'share-2', tiers: tiers(1, 3, 10) }),
   def({ name: 'crowd-pleaser', group: 'workshop', icon: 'users-round', tiers: tiers(3, 10, 25) }),
@@ -183,7 +209,7 @@ export const DEFS: Def[] = [
   def({ name: 'critic', group: 'workshop', icon: 'heart', tiers: tiers(10, 50, 200) }),
 ];
 
-export const GROUPS = ['progress', 'skill', 'tiles', 'tricks', 'fun', 'endless', 'workshop'].map((id) => ({ id, title: () => t('g.' + id) }));
+export const GROUPS = ['progress', 'skill', 'tiles', 'tricks', 'fun', 'endless', 'daily', 'workshop'].map((id) => ({ id, title: () => t('g.' + id) }));
 
 /** The counters a level on screen raises (C) and the facts of this device kept as counters (for the other devices). */
 export const C = {
@@ -209,6 +235,44 @@ export const C = {
 
 const MAX = new Set<string>([C.flawlessStreak, C.noHelpStreak, C.slide, C.repaint, C.stubborn, C.endlessTiles]);
 export const COUNTERS: Counter[] = Object.values(C).map((name) => ({ name, kind: MAX.has(name) ? 'max' : 'sum' }));
+
+const DAILY = /^daily-(\d{4}-\d{2}-\d{2})$/;
+
+/**
+ * The daily challenges' values, from the saved results alone: a challenge's id holds its date, so the values need not
+ * wait for the list of challenges, and what was solved on another device counts at once. A tip counts as solved, as for
+ * on time; an on-time mark counts as solved even before its result came in.
+ */
+export function dailyValues(s: { best: Record<string, number>; assisted: Record<string, number>; onTime: Record<string, boolean> }): Record<string, number> {
+  const days = (ids: string[]) => {
+    const out = new Set<number>();
+    for (const id of ids) {
+      const date = DAILY.exec(id)?.[1];
+      const n = date == null ? null : dayNumber(date);
+      if (n != null) out.add(n);
+    }
+    return out;
+  };
+  const onTimeIds = Object.keys(s.onTime).filter((id) => s.onTime[id] === true);
+  const onTime = days(onTimeIds);
+  const solved = days([...Object.keys(s.best), ...Object.keys(s.assisted), ...onTimeIds]);
+  const weekday = (d: number) => ((d % 7) + 7) % 7; // day 0, 2024-01-01, is a Monday: 0 Monday … 6 Sunday
+  /** Weeks, Monday to Sunday, with all seven days in the set. */
+  const weeks = (set: Set<number>) => [...set].filter((d) => weekday(d) === 0 && [1, 2, 3, 4, 5, 6].every((i) => set.has(d + i))).length;
+  let run = 0, longest = 0;
+  for (const d of [...onTime].sort((a, b) => a - b)) {
+    run = onTime.has(d - 1) ? run + 1 : 1;
+    longest = Math.max(longest, run);
+  }
+  return {
+    'sokoban.punctual': onTime.size,
+    'sokoban.daily-habit': longest,
+    'sokoban.perfect-week': weeks(onTime),
+    'sokoban.regular': solved.size,
+    'sokoban.week-complete': weeks(solved),
+    'sokoban.sunday-best': [...solved].filter((d) => weekday(d) === 6).length,
+  };
+}
 
 /** Where the values come from; replaceable in tests. */
 export type World = {
@@ -338,6 +402,7 @@ export function sokobanSource(world: World = defaultWorld()): Source {
         'sokoban.crowd-pleaser': ctx.community.solvers,
         'sokoban.critics-choice': ctx.community.liked,
         'sokoban.tourist': tourist,
+        ...dailyValues(s),
         'sokoban.critic': ctx.counter(C.rated),
       });
       for (const { mech } of TILES) v['sokoban.tile-' + mech] = perTile[mech] ?? 0;
