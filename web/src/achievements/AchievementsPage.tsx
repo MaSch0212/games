@@ -63,7 +63,7 @@ function Bar(props: { value: number; label?: string }) {
 function Card(props: { def: Def; stats: Stats | null | undefined; i: number }) {
   const d = props.def;
   const n = () => achievements.earned(d.id);
-  const secret = () => !!d.hidden && n() === 0;
+  const secret = () => !!d.hidden && n() === 0 && !testing(); // testing mode shows them all
   const top = () => (n() > 0 ? d.tiers[n() - 1].medal : undefined);
   const next = () => d.tiers[n()];
   const value = () => achievements.value(d.id);
