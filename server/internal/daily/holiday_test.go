@@ -40,18 +40,18 @@ func TestHolidayLevelsAreWantedAMonthAheadAndServedFromTheirDay(t *testing.T) {
 	}
 	defer d.Close()
 	// 15 December 2026 (UTC+14: still the 15th): Christmas is on, New Year's Eve is less than a month away. The holidays
-	// that began in the year before went by: they come after, the newest first.
+	// that went by before the server knew of them (Halloween and the others this year) are not made at all.
 	now, _ := time.Parse(time.RFC3339, "2026-12-15T08:00:00Z")
 	wanted, err := HolidaysWanted(ctx, d, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "christmas-2026:24,newyear-2026:24,halloween-2026:24,aprilfools-2026:4,easter-2026:24,valentine-2026:4,carnival-2026:24,newyear-2025:24"
+	want := "christmas-2026:24,newyear-2026:24"
 	if sets(wanted) != want || wanted[0].N != 1 || wanted[23].N != 24 {
 		t.Fatalf("wanted %s", sets(wanted))
 	}
 	// Christmas is an Advent calendar: door n from n December; New Year's levels all from its first day, 27 December
-	for _, ref := range wanted[:48] {
+	for _, ref := range wanted {
 		from, to, day := "2026-12-01", "2026-12-26", fmt.Sprintf("2026-12-%02d", ref.N)
 		if ref.Holiday == "newyear" {
 			from, to, day = "2026-12-27", "2027-01-09", "2026-12-27"
@@ -60,7 +60,7 @@ func TestHolidayLevelsAreWantedAMonthAheadAndServedFromTheirDay(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if w, _ := HolidaysWanted(ctx, d, now); !strings.HasPrefix(sets(w), "halloween-2026:24,") {
+	if w, _ := HolidaysWanted(ctx, d, now); len(w) != 0 {
 		t.Fatalf("still wanted: %s", sets(w))
 	}
 	served, err := ReleasedHolidays(ctx, d, now)
@@ -76,10 +76,29 @@ func TestHolidayLevelsAreWantedAMonthAheadAndServedFromTheirDay(t *testing.T) {
 	if len(served) != 48 || !strings.Contains(string(served[0]), `"id":"holiday-newyear-2026-1"`) || !strings.Contains(string(served[24]), `"id":"holiday-christmas-2026-1"`) {
 		t.Fatalf("served %d: %s", len(served), served[0])
 	}
-	// on 14 January, Carnival 2027 (from 27 January) is wanted first; New Year 2025 began more than a year ago
+	// on 14 January, Carnival 2027 (from 27 January) is wanted, and nothing that is over
+	jan, _ := time.Parse(time.RFC3339, "2027-01-14T08:00:00Z")
+	if w, _ := HolidaysWanted(ctx, d, jan); sets(w) != "carnival-2027:24" {
+		t.Fatalf("wanted %s", sets(w))
+	}
+}
+
+// A holiday the server began but did not finish (it was off near the end) is finished afterwards, after the coming ones.
+func TestAHolidayBegunIsFinishedAfterItIsOver(t *testing.T) {
+	d, err := db.Open(filepath.Join(t.TempDir(), "games.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	for n := 1; n <= 10; n++ {
+		ref := HolidayRef{"christmas", 2026, n}
+		if err := StoreHoliday(ctx, d, holidayLevel(ref, "2026-12-01", "2026-12-26", fmt.Sprintf("2026-12-%02d", n))); err != nil {
+			t.Fatal(err)
+		}
+	}
 	jan, _ := time.Parse(time.RFC3339, "2027-01-14T08:00:00Z")
 	w, _ := HolidaysWanted(ctx, d, jan)
-	if !strings.HasPrefix(sets(w), "carnival-2027:24,halloween-2026:24") || strings.Contains(sets(w), "2025") {
+	if sets(w) != "carnival-2027:24,christmas-2026:14" || w[24].N != 11 {
 		t.Fatalf("wanted %s", sets(w))
 	}
 }

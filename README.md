@@ -419,10 +419,11 @@ switch it all off in the settings ("Holiday decorations").
   tiles). There is no time limit: each level makes up to 100 attempts until it has its difficulty (a Master level: three
   to choose from, keeping the hardest), about 20 seconds for Master and a second or two for the others, so a holiday's
   levels take a few minutes; after each level the server looks again at what is most urgent, and only a shutdown stops a
-  search. A new server also makes the levels of the holidays that began in the past year, after the coming ones. Each
-  level is served from its day (`GET /api/holidays`, once the day has begun at UTC+14, like a daily): at Christmas level
-  n from n December, an Advent calendar; at the other holidays all from the first day. They stay playable afterwards and
-  count on the leaderboard like campaign levels. While the holiday is on, the Levels tab shows its board on top
+  search. Holidays that went by before the server made any of their levels are left out (a new or updated server starts
+  with the holiday that is on); one it began but could not finish is finished afterwards. Each level is served from its
+  day (`GET /api/holidays`, once the day has begun at UTC+14, like a daily): at Christmas level n from n December, an
+  Advent calendar; at the other holidays all from the first day. They stay playable afterwards and count on the
+  leaderboard like campaign levels. While the holiday is on, the Levels tab shows its board on top
   (`web/src/sokoban/hub/HolidayBoard.tsx`: Advent doors on a hinge, shut until solved (dimmer until their day) and wide
   open with a treat once solved; eggs hidden in a meadow that get painted, rockets in the night sky that go off, masks
   on garlands, a pumpkin patch, hearts, joke boxes). The Challenges tab has a Daily | Holidays switch: Holidays shows

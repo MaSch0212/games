@@ -67,8 +67,9 @@ type window struct {
 }
 
 // HolidaysWanted lists the holiday levels to generate at the time now, most urgent first: those of the holidays that
-// are on or come next (their month ahead has begun), then those of holidays that began in the past year and were
-// missed (a new server, or one that was off), the newest first, so players can still play them late.
+// are on or come next (their month ahead has begun), then the rest of holidays that are over but were begun (the server
+// was off near the end), the newest first. Holidays that went by before the server made any of their levels (before
+// it was set up or updated to make them) are left out.
 func HolidaysWanted(ctx context.Context, d *sql.DB, now time.Time) ([]HolidayRef, error) {
 	today := Today(now)
 	var all []window
@@ -93,7 +94,14 @@ func HolidaysWanted(ctx context.Context, d *sql.DB, now time.Time) ([]HolidayRef
 		return nil, err
 	}
 	var soon, past []HolidayRef
-	yearAgo := addDays(today, -365)
+	begun := func(w window) bool {
+		for n := 1; n <= w.Levels; n++ {
+			if have[HolidayID(w.Holiday, w.Year, n)] {
+				return true
+			}
+		}
+		return false
+	}
 	add := func(list []HolidayRef, w window) []HolidayRef {
 		for n := 1; n <= w.Levels; n++ {
 			if !have[HolidayID(w.Holiday, w.Year, n)] {
@@ -108,7 +116,7 @@ func HolidaysWanted(ctx context.Context, d *sql.DB, now time.Time) ([]HolidayRef
 		}
 	}
 	for i := len(all) - 1; i >= 0; i-- { // newest first
-		if w := all[i]; w.To < today && w.From >= yearAgo {
+		if w := all[i]; w.To < today && begun(w) {
 			past = add(past, w)
 		}
 	}
