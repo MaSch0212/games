@@ -89,8 +89,8 @@ func TestHolidayLevelsEarnFullPointsFromTheirFirstDay(t *testing.T) {
 	d := setup(t)
 	dailies(t, d)
 	for _, l := range []daily.HolidayLevel{
-		{ID: daily.HolidayID("christmas", 2026, 1), Holiday: "christmas", Year: 2026, N: 1, From: "2026-12-01", To: "2026-12-26", Rows: []string{"#####", "#@$.#", "#####"}, Par: 10, Score: 60, Tier: 5, Label: "Master", Mech: []string{}},
-		{ID: daily.HolidayID("newyear", 2026, 1), Holiday: "newyear", Year: 2026, N: 1, From: "2026-12-31", To: "2027-01-01", Rows: []string{"#####", "#@$.#", "#####"}, Par: 10, Score: 60, Tier: 5, Label: "Master", Mech: []string{}},
+		{ID: daily.HolidayID("christmas", 2026, 1), Holiday: "christmas", Year: 2026, N: 1, From: "2026-12-01", To: "2026-12-26", Day: "2026-12-01", Rows: []string{"#####", "#@$.#", "#####"}, Par: 10, Score: 60, Tier: 5, Label: "Master", Mech: []string{}},
+		{ID: daily.HolidayID("newyear", 2026, 1), Holiday: "newyear", Year: 2026, N: 1, From: "2026-12-27", To: "2027-01-09", Day: "2026-12-27", Rows: []string{"#####", "#@$.#", "#####"}, Par: 10, Score: 60, Tier: 5, Label: "Master", Mech: []string{}},
 	} {
 		if err := daily.StoreHoliday(ctx, d, l); err != nil {
 			t.Fatal(err)

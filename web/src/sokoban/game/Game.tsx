@@ -42,8 +42,8 @@ export type GameLevel =
   | { mode: 'shared'; def: LevelDef; author: string }
   /** a daily challenge, date 'YYYY-MM-DD' */
   | { mode: 'daily'; def: LevelDef; date: string }
-  /** a holiday level; next: the id of the holiday's next level, if any */
-  | { mode: 'holiday'; def: LevelDef; next?: string };
+  /** a holiday level; next: the id of the holiday's next level, if it is open; past: the holiday is over */
+  | { mode: 'holiday'; def: LevelDef; next?: string; past?: boolean };
 
 const BACK = {
   campaign: { href: '/sokoban', label: 'tabLevels' },
@@ -315,7 +315,8 @@ export function Game(props: { level: GameLevel }) {
     </Show>
   );
   const stars = () => save.starsOf(def);
-  const ownBack = level.mode === 'mine' ? { href: `/sokoban/editor/${def.id}`, label: 'editorTitle' } : undefined; // its back link leads to the editor
+  const ownBack = level.mode === 'mine' ? { href: `/sokoban/editor/${def.id}`, label: 'editorTitle' } // its back link leads to the editor
+    : level.mode === 'holiday' && level.past ? BACK.daily : undefined; // an earlier holiday's level: from the Daily tab
 
   return (
     <>

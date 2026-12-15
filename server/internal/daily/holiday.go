@@ -1,12 +1,14 @@
 package daily
 
-// The holiday levels: a few Master levels per holiday (web/src/sokoban/core/holidays.js), generated in the background
-// from a month before the holiday starts and served from its first day on (once it has begun at UTC+14, like a daily
-// challenge). They stay playable afterwards. They are stored in the levels table (collection 'holiday', id
+// The holiday levels: 24 Master levels per holiday (web/src/sokoban/core/holidays.js), generated in the background
+// from a month before the holiday starts. Each is served from its day on (once that has begun at UTC+14, like a daily
+// challenge): at Christmas level n from n December, an Advent calendar; at the other holidays all from the first day.
+// They stay playable afterwards. They are stored in the levels table (collection 'holiday', id
 // "holiday-<holiday>-<year>-<n>").
 //
-// A Master level takes long to find, and longer in goja: each one searches until it has a few to choose from. There is
-// no time limit, a month is plenty; only a shutdown stops a search, which then starts again on the next run.
+// A Master level takes long to find, and longer in goja: each one searches until it has a few to choose from, from ten
+// minutes to an hour, so a holiday's levels take most of a day. There is no time limit, a month is plenty; only a
+// shutdown stops a search, which then starts again on the next run.
 
 import (
 	"context"
@@ -29,8 +31,9 @@ type HolidayLevel struct {
 	Holiday string   `json:"holiday"`
 	Year    int      `json:"year"`
 	N       int      `json:"n"`
-	From    string   `json:"from"` // the holiday's first day: served from then on
+	From    string   `json:"from"` // the holiday's first day
 	To      string   `json:"to"`   // its last day
+	Day     string   `json:"day"`  // the day the level is served from
 	Theme   string   `json:"theme"`
 	Rows    []string `json:"rows"`
 	Par     int      `json:"par"`
@@ -118,7 +121,7 @@ func GenerateHoliday(ctx context.Context, ref HolidayRef) (HolidayLevel, error) 
 		return HolidayLevel{}, err
 	}
 	id := HolidayID(ref.Holiday, ref.Year, ref.N)
-	if out.ID != id || len(out.Rows) == 0 || out.Par < 1 || out.Tier < 1 || out.Tier > 5 || !dateFormat.MatchString(out.From) {
+	if out.ID != id || len(out.Rows) == 0 || out.Par < 1 || out.Tier < 1 || out.Tier > 5 || !dateFormat.MatchString(out.From) || !dateFormat.MatchString(out.Day) {
 		return HolidayLevel{}, fmt.Errorf("%s: the generator returned no valid level", id)
 	}
 	return out, nil
@@ -138,16 +141,17 @@ func StoreHoliday(ctx context.Context, d *sql.DB, l HolidayLevel) error {
 		INSERT INTO levels (id, collection, set_key, position, rows, data, layout_hash, active)
 		VALUES (?, ?, ?, ?, ?, ?, ?, 1)
 		ON CONFLICT (id) DO NOTHING`,
-		l.ID, HolidayCollection, fmt.Sprintf("%s-%d", l.Holiday, l.Year), t.Unix()/86400*10+int64(l.N),
+		l.ID, HolidayCollection, fmt.Sprintf("%s-%d", l.Holiday, l.Year), t.Unix()/86400*100+int64(l.N),
 		strings.Join(l.Rows, "\n"), string(raw), catalog.LayoutHash(l.Rows))
 	return err
 }
 
-// ReleasedHolidays lists the holiday levels served at the time now: the newest holiday first, its levels in order.
+// ReleasedHolidays lists the holiday levels served at the time now (their day has begun): the newest holiday first, its
+// levels in order.
 func ReleasedHolidays(ctx context.Context, d *sql.DB, now time.Time) ([]json.RawMessage, error) {
 	rows, err := d.QueryContext(ctx, `
-		SELECT data FROM levels WHERE collection = ? AND active = 1 AND json_extract(data, '$.from') <= ?
-		ORDER BY position / 10 DESC, position`, HolidayCollection, Today(now))
+		SELECT data FROM levels WHERE collection = ? AND active = 1 AND json_extract(data, '$.day') <= ?
+		ORDER BY position / 100 DESC, position`, HolidayCollection, Today(now))
 	if err != nil {
 		return nil, err
 	}
@@ -163,23 +167,35 @@ func ReleasedHolidays(ctx context.Context, d *sql.DB, now time.Time) ([]json.Raw
 	return out, rows.Err()
 }
 
-// FillHolidays generates and stores the missing holiday levels (see HolidaysWanted), one after the other. It returns
-// when they are done or ctx ends.
+// FillHolidays generates and stores the missing holiday levels, the most urgent first (see HolidaysWanted, asked again
+// after each level, so a holiday whose month ahead begins meanwhile does not wait behind older ones). It returns when
+// they are done or ctx ends. A level the generator finds nothing for is left out until the next run.
 func FillHolidays(ctx context.Context, d *sql.DB, now func() time.Time) error {
-	refs, err := HolidaysWanted(ctx, d, now())
-	if err != nil {
-		return err
-	}
-	for _, ref := range refs {
+	failed := map[HolidayRef]bool{}
+	for {
+		refs, err := HolidaysWanted(ctx, d, now())
+		if err != nil {
+			return err
+		}
+		var ref HolidayRef
+		for _, r := range refs {
+			if !failed[r] {
+				ref = r
+				break
+			}
+		}
+		if ref.Holiday == "" {
+			return nil
+		}
 		start := time.Now()
 		id := HolidayID(ref.Holiday, ref.Year, ref.N)
-		log.Printf("holiday %s: generating, this may take an hour or more", id)
 		l, err := GenerateHoliday(ctx, ref)
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
 		if err != nil {
 			log.Printf("holiday %s: %v", id, err)
+			failed[ref] = true
 			continue
 		}
 		if err := StoreHoliday(ctx, d, l); err != nil {
@@ -187,7 +203,6 @@ func FillHolidays(ctx context.Context, d *sql.DB, now func() time.Time) error {
 		}
 		log.Printf("holiday %s: %s level (score %d) in %s", id, l.Label, l.Score, time.Since(start).Round(time.Second))
 	}
-	return nil
 }
 
 // RunHolidays keeps the holiday levels generated ahead: now, then every hour, until ctx ends. It runs beside Run, so

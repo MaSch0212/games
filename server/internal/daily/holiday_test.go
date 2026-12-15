@@ -11,21 +11,29 @@ import (
 	"github.com/MaSch0212/games/server/internal/db"
 )
 
-func holidayLevel(ref HolidayRef, from, to string) HolidayLevel {
-	return HolidayLevel{ID: HolidayID(ref.Holiday, ref.Year, ref.N), Holiday: ref.Holiday, Year: ref.Year, N: ref.N, From: from, To: to,
+func holidayLevel(ref HolidayRef, from, to, day string) HolidayLevel {
+	return HolidayLevel{ID: HolidayID(ref.Holiday, ref.Year, ref.N), Holiday: ref.Holiday, Year: ref.Year, N: ref.N, From: from, To: to, Day: day,
 		Theme: "ice", Rows: []string{"#####", "#@$.#", "#####"}, Par: 90, Score: 60, Tier: 5, Label: "Master", Mech: []string{"ice"}}
 }
 
-func names(refs []HolidayRef) string {
+// the holidays in the order wanted, each once, with how many levels: "christmas-2026:24,..."
+func sets(refs []HolidayRef) string {
 	var out []string
-	for _, r := range refs {
-		out = append(out, fmt.Sprintf("%s-%d-%d", r.Holiday, r.Year, r.N))
+	for i, r := range refs {
+		name := fmt.Sprintf("%s-%d", r.Holiday, r.Year)
+		if i > 0 && strings.HasPrefix(out[len(out)-1], name+":") {
+			var n int
+			fmt.Sscanf(strings.TrimPrefix(out[len(out)-1], name+":"), "%d", &n)
+			out[len(out)-1] = fmt.Sprintf("%s:%d", name, n+1)
+			continue
+		}
+		out = append(out, name+":1")
 	}
 	return strings.Join(out, ",")
 }
 
 // The holidays come from the app's calendar (core/holidays.js), run in goja.
-func TestHolidayLevelsAreWantedAMonthAheadAndServedFromTheFirstDay(t *testing.T) {
+func TestHolidayLevelsAreWantedAMonthAheadAndServedFromTheirDay(t *testing.T) {
 	d, err := db.Open(filepath.Join(t.TempDir(), "games.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -38,42 +46,41 @@ func TestHolidayLevelsAreWantedAMonthAheadAndServedFromTheFirstDay(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "christmas-2026-1,christmas-2026-2,christmas-2026-3,newyear-2026-1,newyear-2026-2,newyear-2026-3," +
-		"halloween-2026-1,halloween-2026-2,halloween-2026-3,aprilfools-2026-1,aprilfools-2026-2,aprilfools-2026-3," +
-		"easter-2026-1,easter-2026-2,easter-2026-3,valentine-2026-1,valentine-2026-2,valentine-2026-3," +
-		"carnival-2026-1,carnival-2026-2,carnival-2026-3,newyear-2025-1,newyear-2025-2,newyear-2025-3"
-	if names(wanted) != want {
-		t.Fatalf("wanted %s", names(wanted))
+	want := "christmas-2026:24,newyear-2026:24,halloween-2026:24,aprilfools-2026:3,easter-2026:24,valentine-2026:3,carnival-2026:24,newyear-2025:24"
+	if sets(wanted) != want || wanted[0].N != 1 || wanted[23].N != 24 {
+		t.Fatalf("wanted %s", sets(wanted))
 	}
-	days := map[string][2]string{"christmas": {"2026-12-01", "2026-12-26"}, "newyear": {"2026-12-31", "2027-01-01"}}
-	for _, ref := range wanted[:6] {
-		w := days[ref.Holiday]
-		if err := StoreHoliday(ctx, d, holidayLevel(ref, w[0], w[1])); err != nil {
+	// Christmas is an Advent calendar: door n from n December; New Year's levels all from its first day, 27 December
+	for _, ref := range wanted[:48] {
+		from, to, day := "2026-12-01", "2026-12-26", fmt.Sprintf("2026-12-%02d", ref.N)
+		if ref.Holiday == "newyear" {
+			from, to, day = "2026-12-27", "2027-01-09", "2026-12-27"
+		}
+		if err := StoreHoliday(ctx, d, holidayLevel(ref, from, to, day)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if w, _ := HolidaysWanted(ctx, d, now); len(w) != 18 || w[0].Holiday != "halloween" {
-		t.Fatalf("still wanted: %s", names(w))
+	if w, _ := HolidaysWanted(ctx, d, now); !strings.HasPrefix(sets(w), "halloween-2026:24,") {
+		t.Fatalf("still wanted: %s", sets(w))
 	}
-	// Christmas is served, New Year not yet
 	served, err := ReleasedHolidays(ctx, d, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(served) != 3 || !strings.Contains(string(served[0]), `"id":"holiday-christmas-2026-1"`) || !strings.Contains(string(served[2]), `"n":3`) {
-		t.Fatalf("served %s", served)
-	}
-	// New Year's Eve has begun at UTC+14 on 30 December at 10:00 UTC: its levels first, then Christmas's
-	eve, _ := time.Parse(time.RFC3339, "2026-12-30T10:00:00Z")
-	served, _ = ReleasedHolidays(ctx, d, eve)
-	if len(served) != 6 || !strings.Contains(string(served[0]), `"id":"holiday-newyear-2026-1"`) || !strings.Contains(string(served[3]), `"id":"holiday-christmas-2026-1"`) {
+	if len(served) != 15 || !strings.Contains(string(served[0]), `"id":"holiday-christmas-2026-1"`) || !strings.Contains(string(served[14]), `"n":15`) {
 		t.Fatalf("served %d: %s", len(served), served[0])
 	}
-	// on 14 January, Carnival 2027 (from 4 February) is wanted first; New Year 2025 began more than a year ago
+	// New Year's days have begun at UTC+14 on 26 December at 10:00 UTC: its levels first, then all of Christmas's
+	eve, _ := time.Parse(time.RFC3339, "2026-12-26T10:00:00Z")
+	served, _ = ReleasedHolidays(ctx, d, eve)
+	if len(served) != 48 || !strings.Contains(string(served[0]), `"id":"holiday-newyear-2026-1"`) || !strings.Contains(string(served[24]), `"id":"holiday-christmas-2026-1"`) {
+		t.Fatalf("served %d: %s", len(served), served[0])
+	}
+	// on 14 January, Carnival 2027 (from 27 January) is wanted first; New Year 2025 began more than a year ago
 	jan, _ := time.Parse(time.RFC3339, "2027-01-14T08:00:00Z")
 	w, _ := HolidaysWanted(ctx, d, jan)
-	if !strings.HasPrefix(names(w), "carnival-2027-1,carnival-2027-2,carnival-2027-3,halloween-2026-1") || strings.Contains(names(w), "2025") {
-		t.Fatalf("wanted %s", names(w))
+	if !strings.HasPrefix(sets(w), "carnival-2027:24,halloween-2026:24") || strings.Contains(sets(w), "2025") {
+		t.Fatalf("wanted %s", sets(w))
 	}
 }
 

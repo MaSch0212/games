@@ -8,7 +8,7 @@ import { save } from '../state/save';
 import { testing } from '../state/testing';
 import type { LevelFilters } from './Filters';
 import { LevelTile } from './LevelTile';
-import { EggHunt, HolidayArchive, HolidayLevels, YearReview } from './HolidayCards';
+import { EggHunt, HolidayLevels, YearReview } from './HolidayCards';
 
 export function LevelsTab(props: { filters: LevelFilters }) {
   const [levels] = createResource(catalogVersion, loadCampaign);
@@ -56,7 +56,6 @@ export function LevelsTab(props: { filters: LevelFilters }) {
         </Show>
       </div>
       <Show when={list().length && !shown().length}><p class="muted center">{t('noMatch')}</p></Show>
-      <HolidayArchive />
     </>
   );
 }

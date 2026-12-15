@@ -44,30 +44,68 @@ html[data-holiday="christmas"] :is(.card, .holiday-levels)::after, html[data-hol
 .holiday-levels p { margin: 0.2rem 0 0.8rem; }
 .hl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
 .holiday-levels h2 { margin: 0; font-size: 1.2rem; }
-.hl-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 170px)); gap: 0.6rem; }
-.hl-tile {
-  position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; padding: 0.45rem 0.45rem 0.4rem;
-  border-radius: 10px; color: inherit; border: 1px solid rgba(255, 255, 255, 0.22);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04)); transition: transform 0.12s, background 0.12s;
-}
-.hl-tile:hover { text-decoration: none; transform: translateY(-2px); background: linear-gradient(160deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.08)); }
-.hl-tile img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; border-radius: 6px; background: rgba(0, 0, 0, 0.25); }
-.hl-n { position: absolute; top: 0.25rem; left: 0.35rem; font-weight: 800; font-size: 1.05rem; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
-.hl-state { display: flex; align-items: center; justify-content: center; gap: 0.25rem; min-height: 1.5rem; font-size: 0.8rem; }
-.hl-state .chip { font-size: 0.75rem; color: inherit; background: rgba(0, 0, 0, 0.25); border-color: rgba(255, 255, 255, 0.2); }
-.holiday-archive .hl-state .chip { background: var(--panel); border-color: var(--line); }
-.hl-tile.done { border-color: #ffd166; background: linear-gradient(160deg, rgba(255, 209, 102, 0.28), rgba(255, 209, 102, 0.06)); }
-@media (prefers-reduced-motion: reduce) { .holiday-levels { animation: none; } .hl-tile { transition: none; } }
+.hl-count { opacity: 0.85; }
+.hl-text { opacity: 0.8; }
 
-/* the holiday levels of earlier holidays, at the bottom of the Levels tab */
-.holiday-archive { margin-top: 1.5rem; padding: 0.7rem 1rem; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); }
-.holiday-archive summary { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; cursor: pointer; }
-.holiday-archive summary h2 { display: inline; margin: 0; font-size: 1.05rem; }
-.ha-set { margin-top: 0.9rem; }
-.ha-set h3 { margin: 0 0 0.45rem; font-size: 0.98rem; display: flex; align-items: baseline; gap: 0.45rem; }
-.holiday-archive .hl-tiles { grid-template-columns: repeat(3, minmax(0, 130px)); }
-.holiday-archive .hl-tile { border-color: var(--line); background: var(--tint); }
-.holiday-archive .hl-tile.done { border-color: #c9a24a; }
+/* the board (sokoban/hub/HolidayBoard.tsx): a grid of pieces, or pieces placed freely (New Year, Carnival) */
+.hb-board { position: relative; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.5rem 0.4rem; }
+.hb-board.hb-few { grid-template-columns: repeat(3, minmax(0, 110px)); justify-content: center; gap: 1.2rem; padding: 0.4rem 0 0.6rem; }
+.hb-board.hb-free { display: block; aspect-ratio: 8 / 3.6; }
+.hb-free .hb-slot { position: absolute; width: 10%; transform: translate(-50%, -50%); }
+.hb-slot {
+  position: relative; display: flex; flex-direction: column; align-items: center; color: inherit; transform: rotate(var(--tilt, 0deg));
+  transition: transform 0.15s, filter 0.15s;
+}
+a.hb-slot:hover { text-decoration: none; transform: rotate(var(--tilt, 0deg)) translateY(-3px) scale(1.06); }
+.hb-free a.hb-slot:hover { transform: translate(-50%, -50%) translateY(-3px) scale(1.08); }
+.hb-slot .hb-piece { display: block; width: 100%; height: auto; overflow: visible; }
+.hb-n {
+  position: absolute; left: 0; right: 0; top: var(--ny, 50%); transform: translateY(-50%); text-align: center; pointer-events: none;
+  font-weight: 800; font-size: clamp(0.7rem, 2.4vw, 1rem); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+.hb-few .hb-n { font-size: 1.5rem; }
+.hb-stars { font-size: 0.5rem; line-height: 1; margin-top: 1px; display: flex; gap: 0; }
+.hb-few .hb-stars { font-size: 0.8rem; }
+.hb-slot.locked { opacity: 0.45; cursor: default; }
+.hb-slot.done .hb-piece { filter: drop-shadow(0 0 6px var(--hb-glow, rgba(255, 220, 120, 0.7))); }
+@media (prefers-reduced-motion: reduce) { .hb-slot { transition: none; } }
+
+/* Christmas: the doors of an Advent calendar, scattered over six columns */
+.hb-christmas { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.45rem; }
+@media (max-width: 460px) { .hb-christmas { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.hb-christmas .hb-slot {
+  justify-content: center; gap: 0.15rem; min-height: 3.4rem; border-radius: 8px; border: 1px dashed rgba(255, 220, 170, 0.55);
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.hb-christmas .hb-n { position: static; transform: none; font-size: 1.25rem; }
+.hb-christmas .hb-stars { font-size: 0.55rem; }
+.hb-christmas .hb-slot.done { border-style: solid; border-color: #ffd166; background: linear-gradient(160deg, rgba(255, 209, 102, 0.3), rgba(255, 209, 102, 0.08)); }
+.hb-christmas .hb-slot.today { outline: 2px solid #ffd166; outline-offset: 1px; animation: door-glow 2.2s ease-in-out infinite; }
+.hb-christmas .hb-slot.locked { opacity: 0.55; background: rgba(0, 0, 0, 0.18); box-shadow: none; }
+@keyframes door-glow { 50% { box-shadow: 0 0 16px rgba(255, 209, 102, 0.6); } }
+@media (prefers-reduced-motion: reduce) { .hb-christmas .hb-slot.today { animation: none; } }
+
+/* Easter: eggs in a woven basket */
+.hb-easter { --ny: 58%; --hb-glow: rgba(255, 255, 255, 0.55); padding: 0.4rem 0.6rem 1.4rem; border-radius: 10px 10px 40% 40% / 10px 10px 22% 22%;
+  background: repeating-linear-gradient(45deg, rgba(160, 112, 60, 0.9) 0 6px, rgba(128, 86, 42, 0.9) 6px 12px) bottom / 100% 46% no-repeat; }
+.hb-easter .hb-slot:not(.done) .hb-n { color: #6b5d48; text-shadow: none; }
+/* New Year: stars in the night sky */
+.hb-newyear { --ny: 54%; border-radius: 10px;
+  background: radial-gradient(1px 1px at 12% 20%, #fff, transparent), radial-gradient(1px 1px at 37% 64%, #fff, transparent),
+    radial-gradient(1px 1px at 71% 30%, #fff, transparent), radial-gradient(1px 1px at 88% 82%, #fff, transparent),
+    radial-gradient(1.5px 1.5px at 55% 12%, #fff, transparent), linear-gradient(#090c22, #1c2350); }
+/* Carnival: masks on three garlands */
+.hb-carnival { --ny: 42%; }
+.hb-carnival .hb-slot { width: 11.5%; }
+.hb-garlands { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hb-garlands path { fill: none; stroke: #f0b030; stroke-width: 0.6; stroke-dasharray: 2 1.5; vector-effect: non-scaling-stroke; }
+/* Halloween: pumpkins on a dark shelf */
+.hb-halloween { --ny: 62%; --hb-glow: rgba(255, 170, 40, 0.8); padding: 0.4rem; border-radius: 10px; background: rgba(0, 0, 0, 0.25); }
+.hb-halloween .hb-n { color: #2a1406; text-shadow: none; }
+.hb-halloween .locked .hb-n, .hb-halloween .hb-slot:not(.done) .hb-n { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
+/* Valentine's Day: three hearts; April Fools' Day: three tipped joke boxes */
+.hb-valentine { --ny: 46%; --hb-glow: rgba(255, 90, 130, 0.75); }
+.hb-aprilfools { --ny: 66%; }
 
 /* ---- Easter egg hunt and "Your year" ---- */
 .egg-hunt, .year-review {
@@ -100,3 +138,8 @@ html[data-holiday="christmas"] :is(.card, .holiday-levels)::after, html[data-hol
 .wardrobe button[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), 0 3px 0 var(--press); }
 .wardrobe button:disabled { opacity: 0.6; }
 .outfit-pic { display: block; }
+
+/* the Daily tab: the levels of the holidays that are over */
+.daily-holidays { margin-top: 2rem; }
+.daily-holidays h2 { margin: 0 0 0.2rem; font-size: 1.15rem; }
+.daily-holidays select { display: block; width: 100%; max-width: 420px; margin: 0.5rem auto 0.9rem; }

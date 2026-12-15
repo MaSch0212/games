@@ -14,18 +14,27 @@ describe('holidays', () => {
   });
 
   it('knows the days of each holiday', () => {
-    expect(holidayDays('carnival', 2027).map(iso)).toEqual(['2027-02-04', '2027-02-09']);
-    expect(holidayDays('easter', 2027).map(iso)).toEqual(['2027-03-21', '2027-03-29']);
-    expect(holidayDays('newyear', 2026).map(iso)).toEqual(['2026-12-31', '2027-01-01']);
+    expect(holidayDays('carnival', 2027).map(iso)).toEqual(['2027-01-27', '2027-02-09']);
+    expect(holidayDays('easter', 2027).map(iso)).toEqual(['2027-03-21', '2027-04-04']);
+    expect(holidayDays('newyear', 2026).map(iso)).toEqual(['2026-12-27', '2027-01-09']);
+    expect(holidayDays('halloween', 2026).map(iso)).toEqual(['2026-10-20', '2026-11-02']);
+    // the big holidays last at least 14 days, over many years
+    for (let y = 2024; y < 2060; y++) {
+      for (const id of ['christmas', 'newyear', 'easter', 'carnival', 'halloween'] as const) {
+        const [a, b] = holidayDays(id, y);
+        expect(Math.round((b.getTime() - a.getTime()) / 864e5) + 1).toBeGreaterThanOrEqual(14);
+      }
+    }
   });
 
   it('tells which holiday a day is', () => {
     expect(holidayOn(d(2026, 12, 1))).toBe('christmas');
     expect(holidayOn(d(2026, 12, 26, 23))).toBe('christmas');
-    expect(holidayOn(d(2026, 12, 27))).toBe(null);
     expect(holidayOn(d(2026, 12, 31, 0))).toBe('newyear');
-    expect(holidayOn(d(2027, 1, 1, 23))).toBe('newyear');
-    expect(holidayOn(d(2027, 1, 2))).toBe(null);
+    expect(holidayOn(d(2027, 1, 9, 23))).toBe('newyear');
+    expect(holidayOn(d(2027, 1, 10))).toBe(null);
+    expect(holidayOn(d(2026, 12, 27))).toBe('newyear');
+    expect(holidayOn(d(2026, 12, 26))).toBe('christmas');
     expect(holidayOn(d(2027, 3, 28))).toBe('easter');
     expect(holidayOn(d(2027, 2, 8))).toBe('carnival');
     expect(holidayOn(d(2027, 10, 31))).toBe('halloween');

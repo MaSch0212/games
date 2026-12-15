@@ -3535,15 +3535,77 @@ var gen = (function(exports) {
 		"christmas",
 		"newyear"
 	];
-	/** The special tile of a holiday's first levels (the last one may use any tiles). */
-	var HOLIDAY_TILE = {
-		christmas: "ice",
-		newyear: "laser",
-		easter: "paint",
-		carnival: "color",
-		valentine: "btele",
-		halloween: "crumble",
-		aprilfools: "pull"
+	/** How many levels each holiday gets (Valentine's Day and April Fools' Day are one day only: a few). */
+	var HOLIDAY_LEVELS = {
+		christmas: 24,
+		newyear: 24,
+		easter: 24,
+		carnival: 24,
+		halloween: 24,
+		valentine: 3,
+		aprilfools: 3
+	};
+	/**
+	* The tiles of a holiday's levels, in turn: level n uses THEMES[(n - 1) % length] ('mixed': any tiles). The first is
+	* the holiday's own, so it comes up most. Only tiles that reach Master in large rooms often enough are used.
+	*/
+	var HOLIDAY_THEMES = {
+		christmas: [
+			"ice",
+			"color",
+			"mixed",
+			"hole",
+			"ice",
+			"belt"
+		],
+		newyear: [
+			"laser",
+			"deflect",
+			"mixed",
+			"arrow",
+			"laser",
+			"btele"
+		],
+		easter: [
+			"paint",
+			"fence",
+			"mixed",
+			"hole",
+			"paint",
+			"color"
+		],
+		carnival: [
+			"color",
+			"arrow",
+			"mixed",
+			"paint",
+			"color",
+			"belt"
+		],
+		valentine: [
+			"btele",
+			"color",
+			"mixed",
+			"pull",
+			"btele",
+			"deflect"
+		],
+		halloween: [
+			"crumble",
+			"hole",
+			"mixed",
+			"btele",
+			"crumble",
+			"ice"
+		],
+		aprilfools: [
+			"pull",
+			"arrow",
+			"mixed",
+			"deflect",
+			"pull",
+			"belt"
+		]
 	};
 	var pad = (n) => String(n).padStart(2, "0");
 	/** Easter Sunday of a year (Gregorian calendar, the anonymous algorithm), 'YYYY-MM-DD'. */
@@ -3554,16 +3616,19 @@ var gen = (function(exports) {
 		const month = Math.floor((h + l - 7 * m + 114) / 31), day = (h + l - 7 * m + 114) % 31 + 1;
 		return `${year}-${pad(month)}-${pad(day)}`;
 	}
-	/** The first and last day of a holiday in `year`, both included, 'YYYY-MM-DD'. New Year runs into `year` + 1. */
+	/**
+	* The first and last day of a holiday in `year`, both included, 'YYYY-MM-DD'. New Year runs into `year` + 1. The big
+	* holidays last at least 14 days, so there is time for their levels; Valentine's Day and April Fools' Day are one day.
+	*/
 	function holidayDays(id, year) {
 		const easter = easterSunday(year), off = (n) => addDays(easter, n);
 		switch (id) {
 			case "christmas": return [`${year}-12-01`, `${year}-12-26`];
-			case "newyear": return [`${year}-12-31`, `${year + 1}-01-01`];
-			case "easter": return [off(-7), off(1)];
-			case "carnival": return [off(-52), off(-47)];
+			case "newyear": return [`${year}-12-27`, `${year + 1}-01-09`];
+			case "easter": return [off(-7), off(7)];
+			case "carnival": return [off(-60), off(-47)];
 			case "valentine": return [`${year}-02-14`, `${year}-02-14`];
-			case "halloween": return [`${year}-10-29`, `${year}-10-31`];
+			case "halloween": return [`${year}-10-20`, `${year}-11-02`];
 			case "aprilfools": return [`${year}-04-01`, `${year}-04-01`];
 		}
 		throw new Error("no such holiday: " + id);
@@ -3584,7 +3649,7 @@ var gen = (function(exports) {
 				from,
 				to,
 				generate: addDays(from, -30),
-				levels: 3
+				levels: HOLIDAY_LEVELS[holiday]
 			});
 		}
 		return out.sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : 0);
@@ -3596,10 +3661,15 @@ var gen = (function(exports) {
 	}
 	/** The level id of a holiday's nth level (1-based). */
 	var holidayId = (holiday, year, n) => `holiday-${holiday}-${year}-${n}`;
-	/** What a holiday level has to be: { id, holiday, year, n, from, to, theme, seed }. */
+	/** The day a holiday level is played from: at Christmas level n opens on n December (an Advent calendar), else all on the first day. */
+	function holidayLevelDay(holiday, year, n) {
+		return holiday === "christmas" ? `${year}-12-${pad(n)}` : holidayDays(holiday, year)[0];
+	}
+	/** What a holiday level has to be: { id, holiday, year, n, from, to, day, theme, seed }. */
 	function holidayPlan(holiday, year, n) {
 		const [from, to] = holidayDays(holiday, year);
-		if (!Number.isInteger(n) || n < 1 || n > 3) throw new Error("no such level: " + n);
+		if (!Number.isInteger(n) || n < 1 || n > HOLIDAY_LEVELS[holiday]) throw new Error("no such level: " + n);
+		const themes = HOLIDAY_THEMES[holiday];
 		return {
 			id: holidayId(holiday, year, n),
 			holiday,
@@ -3607,7 +3677,8 @@ var gen = (function(exports) {
 			n,
 			from,
 			to,
-			theme: n < 3 ? HOLIDAY_TILE[holiday] : "mixed",
+			day: holidayLevelDay(holiday, year, n),
+			theme: themes[(n - 1) % themes.length],
 			seed: hash(holidayId(holiday, year, n))
 		};
 	}
@@ -3615,8 +3686,8 @@ var gen = (function(exports) {
 	var ROOMS = 150;
 	var FOUND = 3;
 	/**
-	* Generates a holiday level: { id, holiday, year, n, from, to, theme, rows, par, score, tier, label, mech }, or null.
-	* It looks for Master levels in large rooms with the holiday's tile and keeps the hardest one found (the highest
+	* Generates a holiday level: { id, holiday, year, n, from, to, day, theme, rows, par, score, tier, label, mech }, or
+	* null. It looks for Master levels in large rooms with the level's tile and keeps the hardest one found (the highest
 	* score); when the tile gives none, any tiles are allowed; when no attempt reaches Master at all, the hardest level
 	* found is taken.
 	*/
@@ -3646,7 +3717,7 @@ var gen = (function(exports) {
 			if (best?.tier === 5) break;
 		}
 		if (!best) return null;
-		const { id, from, to, theme } = plan;
+		const { id, from, to, day, theme } = plan;
 		return {
 			id,
 			holiday,
@@ -3654,6 +3725,7 @@ var gen = (function(exports) {
 			n,
 			from,
 			to,
+			day,
 			theme,
 			rows: best.rows,
 			par: best.par,

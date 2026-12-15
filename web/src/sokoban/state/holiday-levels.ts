@@ -1,25 +1,27 @@
-// The holiday levels: a few Master levels for each holiday, the same for everyone, made by the server a month ahead
-// (core/holidays.js, server/internal/daily/holiday.go) and served from the holiday's first day on. They stay playable
-// afterwards. The last list from the server is kept on the device, so they play offline too.
+// The holiday levels: 24 Master levels for each holiday, the same for everyone, made by the server a month ahead
+// (core/holidays.js, server/internal/daily/holiday.go). Each opens on its day: at Christmas level n on n December (an
+// Advent calendar), at the other holidays all on the first day. While the holiday is on they are on top of the Levels
+// tab, afterwards on the Daily tab. The last list from the server is kept on the device, so they play offline too.
+// "Today" is the date on this device, like for the daily challenges.
 import { createSignal } from 'solid-js';
 import type { HolidayId } from '../../shared/holiday';
 import type { LevelDef } from './types';
 
 export type HolidayLevel = {
-  id: string; holiday: HolidayId; year: number; n: number; from: string; to: string; theme: string;
+  id: string; holiday: HolidayId; year: number; n: number; from: string; to: string; day: string; theme: string;
   rows: string[]; par: number; score: number; tier: number; label: string; mech: string[];
 };
 
 /** A holiday's levels of one year, in order. */
 export type HolidaySet = { holiday: HolidayId; year: number; from: string; to: string; levels: HolidayLevel[] };
 
-const KEY = 'games.sokoban.holidays.v1';
+const KEY = 'games.sokoban.holidays.v2';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function isLevel(x: unknown): x is HolidayLevel {
   const l = x as HolidayLevel;
   return !!l && typeof l.id === 'string' && typeof l.holiday === 'string' && Number.isInteger(l.year) && Number.isInteger(l.n) &&
-    typeof l.from === 'string' && DATE.test(l.from) && typeof l.to === 'string' && DATE.test(l.to) &&
+    typeof l.from === 'string' && DATE.test(l.from) && typeof l.to === 'string' && DATE.test(l.to) && typeof l.day === 'string' && DATE.test(l.day) &&
     Array.isArray(l.rows) && l.rows.every((r) => typeof r === 'string') && Number.isInteger(l.par) && l.par >= 1 &&
     Number.isInteger(l.tier) && typeof l.label === 'string' && Array.isArray(l.mech);
 }
@@ -77,6 +79,18 @@ export function holidaySets(levels = list()): HolidaySet[] {
 
 /** The set of the holiday that is on at the date 'YYYY-MM-DD' (this device's), if the server has it. */
 export const holidaySetOn = (date: string, sets = holidaySets()) => sets.find((s) => s.from <= date && date <= s.to) ?? null;
+
+/** The sets of the holidays that are over at the date, the newest first: these are on the Daily tab. */
+export const pastHolidaySets = (date: string, sets = holidaySets()) => sets.filter((s) => s.to < date);
+
+/** Whether a level can be played at the date: its day has come (at Christmas, its door is open). */
+export const isOpen = (l: HolidayLevel, date: string) => l.day <= date;
+
+/** The level after l in its set, if it can be played at the date. */
+export function nextHolidayLevel(l: HolidayLevel, date: string, levels = list()): HolidayLevel | null {
+  const next = levels.find((x) => x.holiday === l.holiday && x.year === l.year && x.n === l.n + 1);
+  return next && isOpen(next, date) ? next : null;
+}
 
 /** A level by its id: from the copy on the device, else from the server. */
 export async function findHolidayLevel(id: string): Promise<HolidayLevel | null> {

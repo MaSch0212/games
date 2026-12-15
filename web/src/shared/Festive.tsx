@@ -247,6 +247,7 @@ const { t, lang } = createI18n({
   en: {
     advent: 'A happy Advent season!',
     christmas: 'Merry Christmas!', eve: "Happy New Year's Eve!", until: '{time} until {year}', newyear: 'Happy New Year {year}!',
+    between: 'Happy days between the years!', days: '{n} days until {year}', day: 'Tomorrow is New Year\'s Eve',
     easter: 'Happy Easter!', easterSub: 'Eggs are hidden in the Sokoban levels. Can you find them?',
     carnival: 'Happy Carnival! Helau and Alaaf!', valentine: "Happy Valentine's Day!", halloween: 'Happy Halloween!',
     aprilfools: 'Nothing unusual today.',
@@ -254,6 +255,7 @@ const { t, lang } = createI18n({
   de: {
     advent: 'Eine schöne Adventszeit!',
     christmas: 'Frohe Weihnachten!', eve: 'Guten Rutsch!', until: 'Noch {time} bis {year}', newyear: 'Frohes neues Jahr {year}!',
+    between: 'Schöne Tage zwischen den Jahren!', days: 'Noch {n} Tage bis {year}', day: 'Morgen ist Silvester',
     easter: 'Frohe Ostern!', easterSub: 'In den Sokoban-Leveln sind Eier versteckt. Findest du sie?',
     carnival: 'Helau und Alaaf!', valentine: 'Schönen Valentinstag!', halloween: 'Happy Halloween!',
     aprilfools: 'Heute ist alles ganz normal.',
@@ -274,6 +276,10 @@ export function HolidayGreeting() {
         return christmasDays(d) ? { title: t('christmas') } : { title: t('advent') };
       case 'newyear': {
         if (d.getMonth() === 0) return { title: t('newyear', { year: d.getFullYear() }) };
+        if (d.getDate() < 31) { // 27-30 December: the days between the years
+          const n = 32 - d.getDate();
+          return { title: t('between'), sub: n === 2 ? t('day') : t('days', { n, year: d.getFullYear() + 1 }) };
+        }
         const left = Math.max(0, Math.ceil((new Date(d.getFullYear() + 1, 0, 1).getTime() - d.getTime()) / 1000));
         const hh = Math.floor(left / 3600), mm = Math.floor((left % 3600) / 60), ss = left % 60;
         const time = left <= 60 ? `${left} s` : hh ? `${hh}:${two(mm)}:${two(ss)}` : `${mm}:${two(ss)}`;
