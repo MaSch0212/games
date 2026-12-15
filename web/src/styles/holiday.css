@@ -77,8 +77,8 @@ a.hb-slot:hover { text-decoration: none; transform: rotate(var(--tilt, 0deg)) tr
 .hb-slot.done .hb-piece { filter: drop-shadow(0 0 6px var(--hb-glow, rgba(255, 220, 120, 0.7))); }
 @media (prefers-reduced-motion: reduce) { .hb-slot { transition: none; } }
 
-/* Christmas: an Advent calendar. Each door hangs on a hinge at its left: shut until its day, ajar once it can be
-   played (warm light shows through), wide open once solved, showing the treat behind it and the stars. */
+/* Christmas: an Advent calendar. Each door hangs on a hinge at its left: shut until solved (dimmer until its day), then
+   wide open, showing the treat behind it and the stars. Opening one swings it open before its level starts. */
 .hb-christmas { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
 @media (max-width: 460px) { .hb-christmas { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .hb-christmas .hb-slot {
@@ -106,9 +106,8 @@ a.hb-slot:hover { text-decoration: none; transform: rotate(var(--tilt, 0deg)) tr
 }
 .hb-christmas .hb-n { position: static; transform: none; font-size: 1.3rem; }
 .hb-christmas .hb-stars { font-size: 0.55rem; }
-/* ajar: can be played; it swings a little further under the pointer */
-.hb-christmas a.hb-slot .adv-door { transform: rotateY(-38deg); }
-.hb-christmas a.hb-slot:hover .adv-door { transform: rotateY(-50deg); }
+/* can be played: shut, but it gives a little under the pointer */
+.hb-christmas a.hb-slot:hover .adv-door { transform: rotateY(-12deg); }
 /* open: solved, or opening on its way into the level */
 .hb-christmas a.hb-slot.done .adv-door, .hb-christmas a.hb-slot.opening .adv-door { transform: rotateY(-112deg); }
 .hb-christmas .hb-slot.locked { opacity: 1; }

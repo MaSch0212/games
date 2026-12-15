@@ -1,6 +1,6 @@
 // The holiday levels as a board of their own for each holiday. Christmas: an Advent calendar whose doors swing on a
-// hinge, shut until their day, ajar once they can be played and wide open with a treat behind once solved (an unsolved
-// one swings open before its level starts). Easter: eggs hidden in a meadow that get painted. New Year: rockets in the
+// hinge, shut until solved (dimmer until their day) and wide open with a treat behind once solved (an unsolved one
+// swings open before its level starts). Easter: eggs hidden in a meadow that get painted. New Year: rockets in the
 // night sky that go off. Carnival: masks on garlands. Halloween: a pumpkin patch whose pumpkins light up. The one-day
 // holidays have four big pieces: hearts on Valentine's Day, tipped-over joke boxes on April Fools' Day. While the
 // holiday is on, the board is on top of the Levels tab; afterwards Challenges, Holidays lets players pick it

@@ -423,7 +423,7 @@ switch it all off in the settings ("Holiday decorations").
   level is served from its day (`GET /api/holidays`, once the day has begun at UTC+14, like a daily): at Christmas level
   n from n December, an Advent calendar; at the other holidays all from the first day. They stay playable afterwards and
   count on the leaderboard like campaign levels. While the holiday is on, the Levels tab shows its board on top
-  (`web/src/sokoban/hub/HolidayBoard.tsx`: Advent doors on a hinge, shut until their day, ajar once playable and wide
+  (`web/src/sokoban/hub/HolidayBoard.tsx`: Advent doors on a hinge, shut until solved (dimmer until their day) and wide
   open with a treat once solved; eggs hidden in a meadow that get painted, rockets in the night sky that go off, masks
   on garlands, a pumpkin patch, hearts, joke boxes). The Challenges tab has a Daily | Holidays switch: Holidays shows
   the holiday that is on and lets players pick any earlier one (`#daily`, `#holidays`). A level is
