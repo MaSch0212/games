@@ -257,22 +257,24 @@ leads to that level in the campaign.
 
 One generated level per day, Hard or Expert, the same for everyone. A week runs Monday to Sunday and has a theme: the
 special tiles every level of the week uses, 0 to 3 of them ("Classic" without any), none of them played in the 4 weeks
-before; the longer a tile has waited, the likelier it is drawn, so each comes back within about 5 months. Monday to
-Thursday are Hard, Friday to Sunday Expert, and Sunday has the biggest room. The Daily tab shows today's level, the
-player's streak (days in a row solved on the day) and one week at a time as a floor plan of seven rooms, which light
-up when solved, each marked as solved on the day or later. Arrows and a list of every week with levels (dates, theme,
-progress) pick the week, so every earlier day stays playable; days to come are locked.
+before; the longer a tile has waited, the likelier it is drawn, so each comes back within about 5 months (coloured boxes
+and sticky targets never together: a sticky target is never coloured). Monday to Thursday are Hard, Friday to Sunday
+Expert, and Sunday has the biggest room. The Daily tab shows today's level, the player's streak (days in a row solved on
+the day) and one week at a time as a floor plan of seven rooms, which light up when solved, each marked as solved on the
+day or later. Arrows and a list of every week with levels (dates, theme, progress) pick the week, so every earlier day
+stays playable; days to come are locked.
 
 - **Which level a date gets** is `core/daily.js`: theme, difficulty, room size and seed follow from the date alone, and
   the generator runs with a fixed number of rooms instead of a time limit, so a date gives the same level on any
   machine and in any JavaScript engine.
 - **The server makes them** (`server/internal/daily`): it runs `core/daily.js`, bundled into
   `server/internal/daily/gen.js` by `node tools/build-daily.mjs`, with Node: the container image has it, and a server
-  run without the image needs `node` on its PATH. In the background it keeps this week's and next week's levels ready (today's first),
-  stores each once in the database and serves a day (`GET /api/daily`) once it has begun anywhere on Earth (UTC+14).
-  One level takes from seconds to a few minutes of one CPU core; a level that takes over 20 minutes is searched again in
-  a medium room. Sunday's room is the largest size, with 5 boxes. After a change to `web/src/sokoban/core/`, run `node tools/build-daily.mjs` (`pnpm test:daily` checks
-  the bundle is current); levels already stored never change.
+  run without the image needs `node` on its PATH. In the background it keeps this week's and next week's levels ready
+  (today's first), stores each once in the database and serves a day (`GET /api/daily`) once it has begun anywhere on
+  Earth (UTC+14). One level takes from seconds to a few minutes of one CPU core (a rare combination of tiles gets up to
+  100 attempts before a tile is dropped); a level that takes over 20 minutes is searched again in a medium room.
+  Sunday's room is the largest size, with 5 boxes. After a change to `web/src/sokoban/core/`, run `node
+  tools/build-daily.mjs` (`pnpm test:daily` checks the bundle is current); levels already stored never change.
 - **On time**: "today" is the date on the player's device. A win on the challenge's own date marks it as on time (kept
   once earned, synced like a badge); a later win counts as late.
 - **Results**: with sign-in set up, the game shows how the players with a username solved a challenge

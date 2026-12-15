@@ -3415,6 +3415,7 @@ var daily = (function(exports) {
 		3
 	];
 	var RECENT = 4;
+	var APART = [["color", "sticky"]];
 	/** The features of a theme, in FEATURES order: [] for a plain week. */
 	var themeFeatures = (theme) => theme === "plain" ? [] : theme.split("+");
 	function hash(text) {
@@ -3452,7 +3453,11 @@ var daily = (function(exports) {
 			for (let i = 0; i < n; i++) {
 				let x = r[i + 1] * free.reduce((sum, f) => sum + wait(f), 0), k = 0;
 				while (k < free.length - 1 && (x -= wait(free[k])) >= 0) k++;
-				feats.push(...free.splice(k, 1));
+				const [f] = free.splice(k, 1);
+				feats.push(f);
+				for (const pair of APART) if (pair.includes(f)) {
+					for (const g of pair) if (free.includes(g)) free.splice(free.indexOf(g), 1);
+				}
 			}
 			for (const f of feats) lastPlayed.set(f, w);
 			feats.sort((a, b) => FEATURES.indexOf(a) - FEATURES.indexOf(b));
@@ -3481,6 +3486,7 @@ var daily = (function(exports) {
 	* quick: a medium room with the size's boxes and fewer rooms per attempt, for when the full search took too long (see
 	* server/internal/daily).
 	*/
+	var ATTEMPTS = 100;
 	function generateDaily(date, { quick = false } = {}) {
 		const plan = dailyPlan(date);
 		const target = plan.difficulty === "hard" ? 3 : 4;
@@ -3491,7 +3497,7 @@ var daily = (function(exports) {
 		const all = themeFeatures(plan.theme);
 		for (let k = all.length; k >= 0; k--) {
 			const feats = all.slice(0, k);
-			for (let a = 0; a < 6 && !best?.exact; a++) {
+			for (let a = 0; a < ATTEMPTS && !best?.exact; a++) {
 				const r = generateLevel({
 					size,
 					boxes,

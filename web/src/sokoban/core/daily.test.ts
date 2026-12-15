@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addDays, dailyPlan, themeFeatures, weekTheme } from './daily.js';
+import { addDays, dailyPlan, generateDaily, themeFeatures, weekTheme } from './daily.js';
 import { configFor, FEATURES } from './endless-gen.js';
 
 test('Sunday is the big room of the week: an xlarge room with 5 boxes', () => {
@@ -53,4 +53,18 @@ test('the features that waited longest come first: none waits much longer than t
 test('every day of a week has the same theme', () => {
   const monday = weekTheme('2027-03-01');
   for (let i = 1; i < 7; i++) expect(dailyPlan(addDays('2027-03-01', i)).theme).toBe(monday);
+});
+
+test('a rare combination of tiles gets enough attempts to keep all of them', () => {
+  // steps + doors + lasers: the first level with all three turns up after more than 6 attempts
+  const l = generateDaily('2026-12-23')!;
+  expect(l.theme).toBe('fence+door+laser');
+  expect(l.mech).toEqual(expect.arrayContaining(['fence', 'door', 'laser']));
+}, 120_000);
+
+test('coloured boxes and sticky targets never share a theme: a sticky target is never coloured', () => {
+  for (let w = 0; w < 300; w++) {
+    const feats = themeFeatures(weekTheme(addDays('2026-01-05', 7 * w)));
+    expect(feats.includes('color') && feats.includes('sticky')).toBe(false);
+  }
 });

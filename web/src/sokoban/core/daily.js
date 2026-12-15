@@ -17,6 +17,9 @@ export const PLAIN = 'plain';
 // how many features a theme has, drawn from this list: plain weeks now and then, mostly one or two
 const COUNTS = [0, 1, 1, 1, 2, 2, 2, 3, 3];
 const RECENT = 4; // a feature (or a plain week) does not come again within this many weeks
+// features that never share a theme: a sticky target is never coloured, so in a level with coloured targets there are
+// none to make sticky
+const APART = [['color', 'sticky']];
 
 /** The features of a theme, in FEATURES order: [] for a plain week. */
 export const themeFeatures = (theme) => (theme === PLAIN ? [] : theme.split('+'));
@@ -57,7 +60,9 @@ export function weekTheme(date) {
     for (let i = 0; i < n; i++) {
       let x = r[i + 1] * free.reduce((sum, f) => sum + wait(f), 0), k = 0;
       while (k < free.length - 1 && (x -= wait(free[k])) >= 0) k++;
-      feats.push(...free.splice(k, 1));
+      const [f] = free.splice(k, 1);
+      feats.push(f);
+      for (const pair of APART) if (pair.includes(f)) for (const g of pair) if (free.includes(g)) free.splice(free.indexOf(g), 1);
     }
     for (const f of feats) lastPlayed.set(f, w);
     feats.sort((a, b) => FEATURES.indexOf(a) - FEATURES.indexOf(b));
@@ -89,6 +94,12 @@ export function dailyPlan(date) {
  * quick: a medium room with the size's boxes and fewer rooms per attempt, for when the full search took too long (see
  * server/internal/daily).
  */
+// attempts (of maxTries rooms each) per set of tiles before the last tile is dropped. Rare combinations need dozens; the
+// search stops at the first level of the right difficulty, so common ones stay fast. A big room with three tiles can
+// take over 10 minutes this way (about 7 seconds an attempt); the server generates days ahead, so nobody waits for it,
+// and after 20 minutes it searches a medium room instead.
+const ATTEMPTS = 100;
+
 export function generateDaily(date, { quick = false } = {}) {
   const plan = dailyPlan(date);
   const target = plan.difficulty === 'hard' ? 3 : 4;
@@ -99,7 +110,7 @@ export function generateDaily(date, { quick = false } = {}) {
   const all = themeFeatures(plan.theme);
   for (let k = all.length; k >= 0; k--) {
     const feats = all.slice(0, k);
-    for (let a = 0; a < 6 && !best?.exact; a++) {
+    for (let a = 0; a < ATTEMPTS && !best?.exact; a++) {
       const r = generateLevel({ size, boxes, difficulty: plan.difficulty, feats }, { seed: (plan.seed + a * 0x9e3779b9) >>> 0, maxTries, budgetMs: 1e12 });
       if (r && (!best || Math.abs(r.tier - target) < Math.abs(best.tier - target))) best = r;
     }

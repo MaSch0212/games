@@ -41,9 +41,9 @@ func TestGeneratesTheSameLevelAsTheApp(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := Level{
-		ID: "daily-2027-02-08", Date: "2027-02-08", Theme: "ice+door",
-		Rows: []string{"########", "## @  ##", "##. #$##", "# $~~~.#", "# x   X#", "###~~#$#", "###   .#", "########"},
-		Par:  64, Score: 41, Tier: 3, Label: "Hard", Mech: []string{"ice", "door"},
+		ID: "daily-2027-02-08", Date: "2027-02-08", Theme: "color+alldoor",
+		Rows: []string{"##########", "#  E   ###", "### A  ###", "## a#  ###", "## bB    #", "## a#  ###", "# A x  ###", "#x @ #####", "##########"},
+		Par:  36, Score: 35, Tier: 3, Label: "Hard", Mech: []string{"color", "alldoor"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v\nwant %+v", got, want)
