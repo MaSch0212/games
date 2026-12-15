@@ -38,6 +38,9 @@ test('the week is a plan of seven rooms: played days are links, days to come are
   expect(rooms[1].getAttribute('aria-label')).toMatch(/Solved later$/);
   expect(rooms[3].getAttribute('aria-label')).toMatch(/^Thursday, December 17: Opens on/); // served already, but not yet here
   expect(rooms[2].classList.contains('today')).toBe(true);
+  // every playable day shows its difficulty, as today's card does; days to come don't give it away
+  expect(rooms[0].getAttribute('aria-label')).toMatch(/^Monday, December 14 · Hard: /);
+  expect(rooms.map((r) => r.querySelectorAll('.pip.on').length)).toEqual([3, 3, 3, 0, 0, 0, 0]);
   // the doors: lit behind each solved day
   expect([...document.querySelectorAll('.week-map .door')].map((d) => d.classList.contains('open'))).toEqual([true, true, false, false, false, false]);
   expect(document.querySelector('.daily-card')?.getAttribute('href')).toBe('/sokoban/daily/2026-12-16');

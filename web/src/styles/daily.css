@@ -44,7 +44,12 @@
 .room.d0 { grid-area: d0; border-top-left-radius: 6px; } .room.d1 { grid-area: d1; } .room.d2 { grid-area: d2; } .room.d3 { grid-area: d3; border-top-right-radius: 6px; }
 .room.d4 { grid-area: d4; border-bottom-right-radius: 6px; } .room.d5 { grid-area: d5; } .room.d6 { grid-area: d6; border-bottom-left-radius: 6px; }
 a.room:hover { text-decoration: none; background: var(--panel-hover); }
-.room-day { align-self: flex-start; font-size: 0.75rem; text-transform: capitalize; }
+.room-head { align-self: stretch; display: flex; justify-content: space-between; align-items: center; gap: 0.25rem; }
+.room-day { font-size: 0.75rem; text-transform: capitalize; white-space: nowrap; }
+/* the difficulty, as on today's card */
+.room .pips { display: inline-flex; gap: 2px; }
+.room .pip { width: 5px; height: 5px; border-radius: 50%; background: var(--off); }
+.room .pip.on { background: var(--tier, var(--accent)); }
 .room-day b { color: var(--text); }
 .room-pic { flex: 1; min-height: 0; max-width: 100%; max-height: 5.5rem; object-fit: contain; opacity: 0.45; filter: grayscale(0.8); transition: opacity 0.2s, filter 0.2s; }
 .room-empty { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; opacity: 0.6; }
@@ -68,6 +73,8 @@ a.room:hover { text-decoration: none; background: var(--panel-hover); }
   .room { min-height: 6.5rem; }
   .room-pic { max-height: 3.8rem; }
   .room-state .badges, .room-state .tip-mark { display: none; }
+  .room .pips { gap: 1px; }
+  .room .pip { width: 4px; height: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { .room, .room-pic, .door { transition: none; } }
 

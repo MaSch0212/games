@@ -43,11 +43,14 @@ function Room(props: { date: string; level: DailyLevel | null; index: number; to
     const day = formatDate(props.date, { weekday: 'long', day: 'numeric', month: 'long' });
     const state = future() ? t('dayLocked', { date: day }) : !props.level ? t('dayMissing')
       : !solved() ? t('dayOpen') : save.onTime(props.level.id) ? t('onTime') : t('late');
-    return `${day}: ${state}`;
+    return props.level && !future() ? `${day} · ${tr('label.', props.level.label)}: ${state}` : `${day}: ${state}`;
   };
   const body = () => (
     <>
-      <span class="room-day">{formatDate(props.date, { weekday: 'short' })} <b>{formatDate(props.date, { day: 'numeric' })}</b></span>
+      <span class="room-head">
+        <span class="room-day">{formatDate(props.date, { weekday: 'short' })} <b>{formatDate(props.date, { day: 'numeric' })}</b></span>
+        <Show when={props.level && !future()}><span class="pips" aria-hidden="true"><Pips tier={props.level!.tier} /></span></Show>
+      </span>
       <Show when={props.level && !future()} fallback={<span class="room-empty">{future() ? <Icon name="lock" /> : '–'}</span>}>
         <img class="room-pic" src={levelPicture(props.level!.rows, big ? 240 : 120, 96)} alt="" draggable={false} />
       </Show>
