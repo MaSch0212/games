@@ -48,7 +48,7 @@ test('the saved progress counts at once: campaign, badges, tiles, endless, works
   const endless = [{ ...level('e1', 6, 5, ['ice', 'hole', 'key']) }, level('e2', 6, 1, ['tele'])];
   w.campaign = async () => campaign;
   w.endless = () => endless;
-  w.shared = () => [{ id: 's1', par: 5, mech: ['paint'] }, { id: 's2', par: 5, mech: [] }];
+  w.shared = () => [{ id: 's1', par: 5, tier: 2, mech: ['paint'] }, { id: 's2', par: 5, tier: 2, mech: [] }];
   w.owns = (id) => id === 's2';
   w.mine = () => [
     { id: 's2', check: { status: 'ok' }, publishedAt: 't' },
@@ -58,16 +58,17 @@ test('the saved progress counts at once: campaign, badges, tiles, endless, works
   w.rated = () => 4;
   w.save.recordWin(campaign[0], 4, false); // Master, 3 stars, Flawless, Optimal
   w.save.recordWin(campaign[1], 9, false, true); // with a tip
+  w.save.recordWin(campaign[2], 4, false); // Easy, Flawless and Optimal: only The Impossible counts it
   w.save.recordWin(endless[0], 3, false); // fewer than the best possible
   w.save.recordWin({ ...level('s1', 5, 2) }, 5, true);
   w.save.recordWin({ ...level('s2', 5, 2) }, 5, false); // the own shared level: no tourist
   const store = storeWith(w);
   await store.check();
   const v = (name: string) => store.value('sokoban.' + name);
-  expect([v('first-push'), v('career'), v('master-class'), v('starry-night')]).toEqual([5, 2, 1, 1]);
+  expect([v('first-push'), v('career'), v('master-class'), v('starry-night')]).toEqual([6, 3, 1, 2]);
   expect(v('all-tiles')).toBe(5); // ice, door, hole, key, paint (endless tele is not solved)
   expect([v('tile-ice'), v('tile-door'), v('tile-paint'), v('tile-tele')]).toEqual([3, 1, 1, 0]);
-  expect([v('steady-hands'), v('perfectionist'), v('outsmarted')]).toEqual([3, 3, 1]);
+  expect([v('steady-hands'), v('perfectionist'), v('impossible'), v('outsmarted')]).toEqual([3, 3, 4, 1]);
   expect([v('infinite'), v('endless-master'), v('kitchen-sink')]).toEqual([1, 1, 3]);
   expect([v('architect'), v('published'), v('tourist'), v('critic')]).toEqual([1, 1, 1, 4]);
   // the facts of this device are kept as its counters, for the other devices

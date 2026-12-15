@@ -25,8 +25,8 @@ const { t } = createI18n({
     'master-class.text1': 'Solve a Master level of the campaign without a tip.',
     'starry-night.title': 'Starry Night', 'starry-night.text': 'Earn 3 stars on {n} levels of the campaign, without a tip.',
     'all-tiles.title': 'Jack of All Tiles', 'all-tiles.text': 'Solve levels with {n} different special tiles.',
-    'steady-hands.title': 'Steady Hands', 'steady-hands.text': 'Earn the Flawless badge on {n} levels.', 'steady-hands.text1': 'Earn your first Flawless badge.',
-    'perfectionist.title': 'Perfectionist', 'perfectionist.text': 'Earn the Optimal badge on {n} levels.', 'perfectionist.text1': 'Earn your first Optimal badge.',
+    'steady-hands.title': 'Steady Hands', 'steady-hands.text': 'Earn the Flawless badge on {n} levels of Medium or harder.', 'steady-hands.text1': 'Earn the Flawless badge on a level of Medium or harder.',
+    'perfectionist.title': 'Perfectionist', 'perfectionist.text': 'Earn the Optimal badge on {n} levels of Medium or harder.', 'perfectionist.text1': 'Earn the Optimal badge on a level of Medium or harder.',
     'impossible.title': 'The Impossible', 'impossible.text': 'Earn the Optimal badge on {n} levels.',
     'outsmarted.title': 'Outsmarted the Solver', 'outsmarted.text': 'Solve a level in fewer moves than the best possible.',
     'on-a-roll.title': 'On a Roll', 'on-a-roll.text': 'Win {n} levels in a row with the Flawless badge.',
@@ -70,8 +70,8 @@ const { t } = createI18n({
     'master-class.text1': 'Löse ein Meister-Level der Kampagne ohne Tipp.',
     'starry-night.title': 'Sternennacht', 'starry-night.text': 'Hole 3 Sterne in {n} Leveln der Kampagne, ohne Tipp.',
     'all-tiles.title': 'Hansdampf in allen Feldern', 'all-tiles.text': 'Löse Level mit {n} verschiedenen Spezialfeldern.',
-    'steady-hands.title': 'Ruhige Hand', 'steady-hands.text': 'Hole das Abzeichen Makellos in {n} Leveln.', 'steady-hands.text1': 'Hole dein erstes Abzeichen Makellos.',
-    'perfectionist.title': 'Perfektionist', 'perfectionist.text': 'Hole das Abzeichen Optimal in {n} Leveln.', 'perfectionist.text1': 'Hole dein erstes Abzeichen Optimal.',
+    'steady-hands.title': 'Ruhige Hand', 'steady-hands.text': 'Hole das Abzeichen Makellos in {n} Leveln ab Mittel.', 'steady-hands.text1': 'Hole das Abzeichen Makellos in einem Level ab Mittel.',
+    'perfectionist.title': 'Perfektionist', 'perfectionist.text': 'Hole das Abzeichen Optimal in {n} Leveln ab Mittel.', 'perfectionist.text1': 'Hole das Abzeichen Optimal in einem Level ab Mittel.',
     'impossible.title': 'Das Unmögliche', 'impossible.text': 'Hole das Abzeichen Optimal in {n} Leveln.',
     'outsmarted.title': 'Schlauer als der Löser', 'outsmarted.text': 'Löse ein Level in weniger Zügen als bestmöglich.',
     'on-a-roll.title': 'Siegesserie', 'on-a-roll.text': 'Gewinne {n} Level hintereinander mit dem Abzeichen Makellos.',
@@ -111,6 +111,8 @@ const { t } = createI18n({
 const fmt = (n: number) => n.toLocaleString(document.documentElement.lang || undefined);
 const MEDALS: Medal[] = ['bronze', 'silver', 'gold'];
 /** Bronze, silver and gold at these goals; fewer numbers: the first medals only. */
+/** The tier of Medium levels (Easy is 1). */
+const MEDIUM = 2;
 const tiers = (...goals: number[]) => goals.map((goal, i) => ({ medal: MEDALS[i], goal }));
 const gold = (goal: number) => [{ medal: 'gold' as const, goal }];
 
@@ -215,7 +217,7 @@ export type World = {
   endless: () => LevelDef[];
   mine: () => { check?: { status: string }; copied?: boolean; publishedAt?: string; id: string }[];
   owns: (id: string) => boolean;
-  shared: () => { id: string; par: number; mech: string[] }[];
+  shared: () => { id: string; par: number; tier: number; mech: string[] }[];
   rated: () => number;
 };
 
@@ -244,6 +246,7 @@ export function sokobanSource(world: World = defaultWorld()): Source {
       const tiles = new Set<string>();
       const perTile: Record<string, number> = {};
       const par = new Map<string, number>();
+      const tier = new Map<string, number>();
       const count = (l: { mech: string[] }) => {
         for (const m of l.mech) {
           tiles.add(m);
@@ -254,6 +257,7 @@ export function sokobanSource(world: World = defaultWorld()): Source {
       let career = 0, master = 0, starry = 0;
       for (const l of campaign) {
         par.set(l.id, l.par);
+        tier.set(l.id, l.tier);
         if (!solved(l.id)) continue;
         career++;
         count(l);
@@ -267,6 +271,7 @@ export function sokobanSource(world: World = defaultWorld()): Source {
       let endlessSolved = 0, endlessMaster = 0, endlessTiles = 0;
       for (const l of world.endless()) {
         par.set(l.id, l.par);
+        tier.set(l.id, l.tier);
         if (!solved(l.id)) continue;
         endlessSolved++;
         count(l);
@@ -281,6 +286,7 @@ export function sokobanSource(world: World = defaultWorld()): Source {
       let tourist = 0;
       for (const l of world.shared()) {
         par.set(l.id, l.par);
+        tier.set(l.id, l.tier);
         if (!solved(l.id) || world.owns(l.id)) continue;
         tourist++;
         count(l);
@@ -292,8 +298,12 @@ export function sokobanSource(world: World = defaultWorld()): Source {
         const p = par.get(id);
         if (p != null && p > 0 && best < p) outsmarted++;
       }
-      const flawless = Object.keys(s.flawless).filter((id) => s.flawless[id] && s.best[id] != null).length;
-      const optimal = Object.keys(s.optimal).filter((id) => s.optimal[id] && s.best[id] != null).length;
+      // the badges on Easy levels come too readily (the first level gives all three): only Medium and up count, of the
+      // levels known here; The Impossible counts every level
+      const badges = (b: Record<string, boolean>) => Object.keys(b).filter((id) => b[id] && s.best[id] != null);
+      const medium = (id: string) => (tier.get(id) ?? 0) >= MEDIUM;
+      const optimal = badges(s.optimal);
+      const flawless = badges(s.flawless).filter(medium).length;
       const own = world.mine().filter((l) => !l.copied);
 
       Object.assign(v, {
@@ -303,8 +313,8 @@ export function sokobanSource(world: World = defaultWorld()): Source {
         'sokoban.starry-night': starry,
         'sokoban.all-tiles': tiles.size,
         'sokoban.steady-hands': flawless,
-        'sokoban.perfectionist': optimal,
-        'sokoban.impossible': optimal,
+        'sokoban.perfectionist': optimal.filter(medium).length,
+        'sokoban.impossible': optimal.length,
         'sokoban.outsmarted': outsmarted,
         'sokoban.on-a-roll': ctx.counter(C.flawlessStreak),
         'sokoban.no-help': ctx.counter(C.noHelpStreak),
