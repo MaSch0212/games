@@ -7,7 +7,8 @@ import { HubPage } from './HubPage';
 const level = (date: string) => ({ id: `daily-${date}`, date, theme: 'ice', rows: ['#####', '#@$.#', '#####'], par: 10, score: 40, tier: 3, label: 'Hard', mech: [] });
 const campaign = [{ id: 'a', rows: ['#'], par: 3, score: 1, tier: 1, label: 'Easy', mech: [] }];
 // Thursday the 17th has begun at UTC+14, so the server already serves it; here it is still Wednesday
-const dailies = ['2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14'].map(level);
+// and the first week of the server: two weeks ago, then a week the server was off
+const dailies = ['2026-12-17', '2026-12-16', '2026-12-15', '2026-12-14', '2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03', '2026-12-02', '2026-12-01', '2026-11-30'].map(level);
 
 // one save for the whole file: the tests run in order and add to it
 async function open(hash = '') {
@@ -52,4 +53,26 @@ test("the reminder goes once today's challenge is solved", async () => {
   await open();
   await vi.waitFor(() => expect(document.querySelectorAll('#level-list .lvl').length).toBe(1));
   expect(screen.queryByText("Today's daily challenge is waiting.")).toBeNull();
+});
+
+test('earlier weeks are picked with the arrows or from the list, and the pick lasts for the session', async () => {
+  sessionStorage.clear();
+  await open('#daily');
+  await vi.waitFor(() => expect(document.querySelectorAll('.week-map .room').length).toBe(7));
+  const select = screen.getByRole('combobox', { name: 'Choose a week' }) as HTMLSelectElement;
+  // only weeks with levels: this one and the first, not the week without any
+  expect([...select.options].map((o) => o.value)).toEqual(['2026-12-14', '2026-11-30']);
+  expect(select.value).toBe('2026-12-14');
+  expect((screen.getByRole('button', { name: 'Week after' }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Week before' }));
+  const hrefs = () => [...document.querySelectorAll('.week-map .room')].map((r) => r.getAttribute('href'));
+  expect(hrefs()[0]).toBe('/sokoban/daily/2026-11-30');
+  expect(hrefs().every(Boolean)).toBe(true); // every day of that week can still be played
+  expect((screen.getByRole('button', { name: 'Week before' }) as HTMLButtonElement).disabled).toBe(true);
+  // coming back from a level: the same week
+  document.body.innerHTML = '';
+  await open('#daily');
+  await vi.waitFor(() => expect(hrefs()[0]).toBe('/sokoban/daily/2026-11-30'));
+  fireEvent.change(screen.getByRole('combobox', { name: 'Choose a week' }), { target: { value: '2026-12-14' } });
+  expect(hrefs()[0]).toBe('/sokoban/daily/2026-12-14');
 });

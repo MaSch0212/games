@@ -1,5 +1,7 @@
-// The "Daily" tab: today's challenge on top, then the weeks as floor plans of seven rooms, one per day, that light up
-// when solved. Each room tells whether its level was solved on the day or later; days to come stay locked.
+// The "Daily" tab: today's challenge on top, then one week at a time as a floor plan of seven rooms, one per day, that
+// light up when solved. Each room tells whether its level was solved on the day or later; days to come stay locked.
+// Players pick the week with the arrows or from the list of all weeks; the pick lasts for the session, so coming back
+// from a level shows the same week.
 import { A } from '@solidjs/router';
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
@@ -7,10 +9,15 @@ import { levelPicture } from '../editor/pictures';
 import { formatDate, themeName } from '../dates';
 import { t, tr } from '../i18n';
 import { Badges, Pips, Stars, TipMark } from '../Stars';
-import { dailyDef, dailyState, localToday, refreshDaily, streak, todaysDaily, weeks, type DailyLevel } from '../state/daily';
+import { dailyDef, dailyState, localToday, refreshDaily, streak, todaysDaily, weeks, type DailyLevel, type Week } from '../state/daily';
 import { save } from '../state/save';
 
-const WEEKS = 6; // weeks shown at first; more on demand (every room is a picture)
+const PICKED = 'sokoban.daily.week';
+
+/** The week picked this session (its Monday), if any. */
+function picked(): string | null {
+  try { return sessionStorage.getItem(PICKED); } catch { return null; }
+}
 
 /** The result of a challenge: stars, badges, tip and whether it was solved on the day. */
 export function DailyResult(props: { level: DailyLevel }) {
@@ -63,8 +70,22 @@ export function DailyTab() {
   onMount(() => void refreshDaily());
   const today = localToday();
   const todays = () => todaysDaily(today);
-  const [shown, setShown] = createSignal(WEEKS);
   const all = createMemo(() => weeks(today));
+  /** The weeks with levels, newest first: the ones to pick from. */
+  const played = createMemo(() => all().filter((w) => w.theme));
+  const [chosen, setChosen] = createSignal(picked());
+  const week = () => played().find((w) => w.monday === chosen()) ?? played()[0] ?? null;
+  function pick(monday: string) {
+    setChosen(monday);
+    try { sessionStorage.setItem(PICKED, monday); } catch { /* storage unavailable */ }
+  }
+  const weekName = (w: Week) =>
+    `${formatDate(w.monday, { day: 'numeric', month: 'short' })} – ${formatDate(w.days[6].date, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const weekOption = (w: Week) => {
+    const n = w.days.filter((d) => d.level && save.isDone(d.level)).length;
+    const mark = n === 7 ? '✓' : t('weekProgress', { n });
+    return `${weekName(w)} · ${themeName(w.theme!)} · ${mark}${w.monday === all()[0]?.monday ? ` (${t('weekThis')})` : ''}`;
+  };
   const days = () => streak(save.onTime, today);
 
   return (
@@ -96,17 +117,26 @@ export function DailyTab() {
       </div>
 
       <Show when={dailyState() === 'offline' && todays()}><p class="muted center small">{t('dailyOffline')}</p></Show>
-      <Show when={!all().some((w) => w.theme)}><p class="muted center">{dailyState() === 'ok' ? t('dailyNone') : ''}</p></Show>
+      <Show when={!played().length}><p class="muted center">{dailyState() === 'ok' ? t('dailyNone') : ''}</p></Show>
 
-      <For each={all().filter((w) => w.theme).slice(0, shown())}>
+      <Show when={week()}>
         {(w) => {
-          const solved = () => w.days.filter((d) => d.level && save.isDone(d.level)).length;
-          const perfect = () => w.days.every((d) => d.level && save.onTime(d.level.id));
+          const solved = () => w().days.filter((d) => d.level && save.isDone(d.level)).length;
+          const perfect = () => w().days.every((d) => d.level && save.onTime(d.level.id));
+          const at = () => played().indexOf(w());
           return (
-            <section class="week" aria-label={formatDate(w.monday, { day: 'numeric', month: 'long', year: 'numeric' })}>
+            <section class="week" aria-label={weekName(w())}>
+              <nav class="week-nav" aria-label={t('weekPick')}>
+                <button type="button" class="week-step" aria-label={t('weekOlder')} title={t('weekOlder')} disabled={at() >= played().length - 1}
+                  onClick={() => pick(played()[at() + 1].monday)}><Icon name="chevron-left" /></button>
+                <select aria-label={t('weekPick')} onChange={(e) => pick(e.currentTarget.value)}>
+                  <For each={played()}>{(x) => <option value={x.monday} selected={x === w()}>{weekOption(x)}</option>}</For>
+                </select>
+                <button type="button" class="week-step" aria-label={t('weekNewer')} title={t('weekNewer')} disabled={at() <= 0}
+                  onClick={() => pick(played()[at() - 1].monday)}><Icon name="chevron-right" /></button>
+              </nav>
               <h2 class="week-head">
-                <span>{formatDate(w.monday, { day: 'numeric', month: 'short' })} – {formatDate(w.days[6].date, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                <span class="chip">{t('weekTheme', { theme: themeName(w.theme!) })}</span>
+                <span class="chip">{t('weekTheme', { theme: themeName(w().theme!) })}</span>
                 <span class="week-progress" classList={{ done: solved() === 7 }}>
                   <Show when={solved() === 7} fallback={t('weekProgress', { n: solved() })}>
                     <Icon name={perfect() ? 'crown' : 'trophy'} /> {perfect() ? t('weekPerfect') : t('weekDone')}
@@ -114,9 +144,9 @@ export function DailyTab() {
                 </span>
               </h2>
               <div class="week-map">
-                <For each={w.days}>
+                <For each={w().days}>
                   {(d, i) => {
-                    const prev = () => (i() > 0 ? w.days[i() - 1].level : null);
+                    const prev = () => (i() > 0 ? w().days[i() - 1].level : null);
                     return <Room date={d.date} level={d.level} index={i()} today={today} prevSolved={!!prev() && save.isDone(prev()!)} />;
                   }}
                 </For>
@@ -124,9 +154,6 @@ export function DailyTab() {
             </section>
           );
         }}
-      </For>
-      <Show when={all().filter((w) => w.theme).length > shown()}>
-        <div class="endless-bar"><button type="button" onClick={() => setShown(shown() + WEEKS)}>{t('moreWeeks')}</button></div>
       </Show>
     </>
   );

@@ -258,8 +258,9 @@ leads to that level in the campaign.
 One generated level per day, Hard or Expert, the same for everyone. A week runs Monday to Sunday and has a theme: one
 special tile every level of the week uses (or "mixed"), not played again within 14 weeks. Monday to Thursday are Hard,
 Friday to Sunday Expert, and Sunday has the biggest room. The Daily tab shows today's level, the player's streak (days
-in a row solved on the day) and every week as a floor plan of seven rooms, which light up when solved, each marked as
-solved on the day or later. Earlier days stay playable; days to come are locked.
+in a row solved on the day) and one week at a time as a floor plan of seven rooms, which light up when solved, each
+marked as solved on the day or later. Arrows and a list of every week with levels (dates, theme, progress) pick the
+week, so every earlier day stays playable; days to come are locked.
 
 - **Which level a date gets** is `core/daily.js`: theme, difficulty, room size and seed follow from the date alone, and
   the generator runs with a fixed number of rooms instead of a time limit, so a date gives the same level on any
