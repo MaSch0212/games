@@ -82,7 +82,7 @@ a.hb-slot:hover { text-decoration: none; transform: rotate(var(--tilt, 0deg)) tr
 .hb-christmas { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
 @media (max-width: 460px) { .hb-christmas { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .hb-christmas .hb-slot {
-  min-height: 3.8rem; border-radius: 6px; perspective: 1200px; transform-style: preserve-3d;
+  min-height: 3.8rem; border-radius: 6px; perspective: 1200px;
   background: #1a0b10; box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.8);
 }
 .hb-christmas a.hb-slot:hover { transform: none; }
