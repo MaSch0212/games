@@ -2,7 +2,7 @@
 import { stats } from './stats';
 import { onThemeChange } from '../../shared/theme';
 import { K, pressedPlates, doorOpen, keysHeld, pullsHeld, DIRS, DIR_LIST } from '../core/engine.js';
-import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawGate, drawGateFlippers, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip, DOOR_LIFT, drawFloorDeco, drawWallDrift, deco, outfit } from './paint.js';
+import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawGate, drawGateFlippers, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip, DOOR_LIFT, drawFloorDeco, drawWallDrift, drawWallSnow, deco, outfit } from './paint.js';
 import { drawBurstPiece, hiddenEgg } from './holiday-paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -162,7 +162,7 @@ function paintBackground() {
     drawWallShadow(x * t, y * t, t, wb);
     if (L.kind[k] === K.FLOOR && !L.target[k] && !L.paint[k] && !L.exit[k] && !L.sticky[k]) drawFloorDeco(x * t, y * t, t, x, y, wb);
   }
-  for (const [k, nb] of walls) drawWall(cellX(k), cellY(k), t, nb);
+  for (const [k, nb] of walls) drawWall(cellX(k), cellY(k), t, nb, false); // their snow: with what stands behind them
   bg = c;
 }
 
@@ -772,7 +772,7 @@ function draw() {
       if (L.exit[k]) { ctx.save(); if (re) reactTransform(re, px, py, t); drawExit(px, py, t, home); ctx.restore(); }
       if (L.sticky[k]) { ctx.save(); if (re) reactTransform(re, px, py, t); drawSticky(px, py, t); ctx.restore(); }
       if (L.target[k]) drawTarget(px, py, t, L.target[k] - 1);
-      if (kind === K.FLOOR && isWall(x, y - 1)) drawWallDrift(px, py, t, x, y);
+      if ((kind === K.FLOOR || kind === K.ICE) && isWall(x, y - 1)) drawWallDrift(px, py, t, x, y);
       if (k === egg) {
         const p = eggFoundT0 < 0 ? 0 : clamp01((tNow - eggFoundT0) / EGG_MS);
         if (p < 1) hiddenEgg(ctx, px, py, t, REDUCED && p > 0 ? 1 : p);
@@ -915,6 +915,11 @@ function draw() {
       drawPlayer(px + pose.ox, py + pose.oy, t, pScale, pose);
       if (S.it.length) { drawKeysHeld(px, py, t, keysHeld(L, S)); drawPullsHeld(px, py, t, pullsHeld(L, S)); }
     }]);
+  }
+  // the snow on a wall's top edge reaches into the tile behind it: drawn just in front of what stands there
+  if (deco() === 'christmas') for (const [k, nb] of walls) if (!(nb & W_UP)) {
+    const x = k % L.w, y = (k / L.w) | 0;
+    standing.push([y * t + 0.5, x * t, () => withIntro(x, y, () => drawWallSnow(x * t, y * t, t, nb))]);
   }
   standing.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   for (const [, , fn] of standing) fn();

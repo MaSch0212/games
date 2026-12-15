@@ -181,28 +181,34 @@ export function crateExtras(kit, deco, x, y, t) {
 const W_UP = 1, W_DOWN = 2, W_LEFT = 4, W_RIGHT = 8;
 const BULBS = ['#ff5c5c', '#ffd23f', '#5ed39a', '#5aa9ff', '#ff7eb6'];
 
-/** On a wall: snow on its open top edge and fairy lights along its front (Christmas). */
+/**
+ * Snow on the open top edge of a wall (Christmas). It reaches a little into the tile behind the wall, so it is drawn
+ * with what stands there (boxes, the player), just in front of them, and over the ice there.
+ */
+export function wallSnow(kit, px, py, t, nb) {
+  const c = kit.ctx, x = Math.round(px / t), y = Math.round(py / t);
+  const h = t * 0.16, l = nb & W_LEFT ? 0 : t * 0.03, r = nb & W_RIGHT ? 0 : t * 0.03;
+  c.fillStyle = '#f4f8ff';
+  c.beginPath();
+  c.moveTo(px - l, py + h * 0.4);
+  c.quadraticCurveTo(px - l, py - h * 0.35, px + t * 0.2, py - h * 0.3);
+  c.lineTo(px + t * 0.8, py - h * 0.3);
+  c.quadraticCurveTo(px + t + r, py - h * 0.35, px + t + r, py + h * 0.4);
+  // a wavy lower edge, a drop hanging here and there
+  for (let i = 4; i >= 0; i--) {
+    const sx = px + (i / 4) * t, drop = kit.hash(x * 5 + i, y, 3) < 0.3 ? h * 0.5 : 0;
+    c.quadraticCurveTo(sx + t * 0.125, py + h * (0.9 + 0.3 * kit.hash(x, y + i, 7)) + drop, sx, py + h * 0.55);
+  }
+  c.closePath();
+  c.fill();
+  c.fillStyle = 'rgba(160, 190, 230, 0.45)';
+  c.fillRect(px - l, py + h * 0.45, t + l + r, Math.max(1, t * 0.02));
+}
+
+/** On a wall: fairy lights along its front (Christmas). */
 export function wallExtras(kit, deco, px, py, t, nb, lip) {
   if (deco !== 'christmas') return;
   const c = kit.ctx, x = Math.round(px / t), y = Math.round(py / t);
-  if (!(nb & W_UP)) {
-    const h = t * 0.16, l = nb & W_LEFT ? 0 : t * 0.03, r = nb & W_RIGHT ? 0 : t * 0.03;
-    c.fillStyle = '#f4f8ff';
-    c.beginPath();
-    c.moveTo(px - l, py + h * 0.4);
-    c.quadraticCurveTo(px - l, py - h * 0.35, px + t * 0.2, py - h * 0.3);
-    c.lineTo(px + t * 0.8, py - h * 0.3);
-    c.quadraticCurveTo(px + t + r, py - h * 0.35, px + t + r, py + h * 0.4);
-    // a wavy lower edge, a drop hanging here and there
-    for (let i = 4; i >= 0; i--) {
-      const sx = px + (i / 4) * t, drop = kit.hash(x * 5 + i, y, 3) < 0.3 ? h * 0.5 : 0;
-      c.quadraticCurveTo(sx + t * 0.125, py + h * (0.9 + 0.3 * kit.hash(x, y + i, 7)) + drop, sx, py + h * 0.55);
-    }
-    c.closePath();
-    c.fill();
-    c.fillStyle = 'rgba(160, 190, 230, 0.45)';
-    c.fillRect(px - l, py + h * 0.45, t + l + r, Math.max(1, t * 0.02));
-  }
   if (lip > 0) {
     const wy = py + t - lip + lip * 0.25;
     c.strokeStyle = 'rgba(20, 30, 20, 0.7)'; c.lineWidth = Math.max(1, t * 0.015);
@@ -219,7 +225,7 @@ export function wallExtras(kit, deco, px, py, t, nb, lip) {
 
 /**
  * Snow blown against the foot of a wall, on the floor tile below it (Christmas). Drawn after what marks the tile (a
- * target, paint, an exit), so it lies on top of them like part of the wall.
+ * target, paint, an exit, ice), so it lies on top of them like part of the wall.
  */
 export function wallDrift(kit, px, py, t, x, y) {
   const c = kit.ctx;

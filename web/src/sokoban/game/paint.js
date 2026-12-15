@@ -1,7 +1,7 @@
 // Canvas drawing of the tiles, boxes and player, shared by the board and the tutorial illustrations.
 // `ctx` is the context currently drawn on: the board sets it with use() before every frame.
 import { onThemeChange, theme } from '../../shared/theme';
-import { crateExtras, floorExtras, holidayBox, outfitBack, outfitFront, wallDrift, wallExtras } from './holiday-paint.js';
+import { crateExtras, floorExtras, holidayBox, outfitBack, outfitFront, wallDrift, wallExtras, wallSnow } from './holiday-paint.js';
 
 let ctx = null;
 export const use = (c) => { ctx = c; };
@@ -122,9 +122,17 @@ export const W_UP = 1, W_DOWN = 2, W_LEFT = 4, W_RIGHT = 8;
 
 // A wall block seen slightly from the front: a light top face and, where the cell below is open, a darker front face
 // with brick seams. Neighbouring walls merge into one mass; `nb` says which sides are wall (W_* bits).
-export function drawWall(px, py, t, nb = 0) {
+// A wall; `snow`: false where the renderer draws its Christmas snow itself (drawWallSnow), in front of what stands
+// behind the wall.
+export function drawWall(px, py, t, nb = 0, snow = true) {
   wallBase(px, py, t, nb);
   if (DECO) wallExtras(kit, DECO, px, py, t, nb, nb & W_DOWN ? 0 : t * 0.26);
+  if (snow) drawWallSnow(px, py, t, nb);
+}
+
+// At Christmas, snow on the open top edge of a wall.
+export function drawWallSnow(px, py, t, nb) {
+  if (DECO === 'christmas' && !(nb & W_UP)) wallSnow(kit, px, py, t, nb);
 }
 function wallBase(px, py, t, nb) {
   const x = Math.round(px / t), y = Math.round(py / t);
