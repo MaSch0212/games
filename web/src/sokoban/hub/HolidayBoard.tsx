@@ -212,7 +212,9 @@ export function HolidayBoard(props: { set: HolidaySet; today: string; head?: JSX
       <Show when={props.set.holiday !== 'christmas' && props.today < props.set.from}>
         <p class="small hl-text">{t('holidayFrom', { date: formatDate(props.set.from, { day: 'numeric', month: 'long' }) })}</p>
       </Show>
-      <div class={`hb-board hb-${props.set.holiday}`} classList={{ 'hb-free': absolute(), 'hb-few': count() <= 4 }}>
+      {/* drawn anew for another holiday (the archive on the Daily tab switches them): its pieces are another shape */}
+      <Show when={`${props.set.holiday}-${props.set.year}`} keyed>{(_key) => (
+      <div class="hb-board" classList={{ [`hb-${props.set.holiday}`]: true, 'hb-free': absolute(), 'hb-few': count() <= 4 }}>
         <Show when={props.set.holiday === 'halloween'}>
           <svg class="hb-garlands hb-vines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <For each={[0, 1, 2]}>{(r) => <path d={`M0 ${30 + r * 30} C12 ${22 + r * 30} 20 ${38 + r * 30} 33 ${30 + r * 30} S55 ${22 + r * 30} 66 ${32 + r * 30} S88 ${24 + r * 30} 100 ${30 + r * 30}`} />}</For>
@@ -225,6 +227,7 @@ export function HolidayBoard(props: { set: HolidaySet; today: string; head?: JSX
         </Show>
         <For each={order()}>{(n) => <Slot holiday={props.set.holiday} n={n} level={byN().get(n)} today={props.today} />}</For>
       </div>
+      )}</Show>
     </section>
   );
 }
