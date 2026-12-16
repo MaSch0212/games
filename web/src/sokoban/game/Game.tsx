@@ -361,27 +361,26 @@ export function Game(props: { level: GameLevel }) {
           </span>
         </span>
       </div>
-      {/* notes while playing, in a line of their own that is there only while one shows: the rows above never move */}
-      <Show when={stuck() || eggNote() || tipNote() || experiment}>
-        <div class="notes">
-          <Show when={!stuck() && eggNote()}>
-            <span class="egg-note" role="status">🥚 {eggNote()}</span>
-          </Show>
-          <Show when={!stuck() && !eggNote() && tipNote()}>
-            <span class="tip-note" role="status"><Icon name="lightbulb" /> {tipNote()}</span>
-          </Show>
-          <Show when={experiment}>
-            <span class="experiment-note" role="status"><Icon name="flask-conical" /> {t(experimentWon() ? 'expSolved' : experiment === 'unsolvable' ? 'expUnsolvable' : 'expUnknown')}</span>
-          </Show>
-          <Show when={stuck()}>
-            <span class="stuck" role="alert">
-              <Icon name="alert" />
-              <span>{t('stuck')}</span>
-              <button type="button" onClick={undoToSafe}>{t('stuckUndo')}</button>
-            </span>
-          </Show>
-        </div>
-      </Show>
+      {/* notes while playing, in a slot of their own that keeps its height (two lines), empty or not: neither the rows
+          above nor the board ever move or change size while playing */}
+      <div class="notes">
+        <Show when={!stuck() && eggNote()}>
+          <span class="egg-note" role="status">🥚 {eggNote()}</span>
+        </Show>
+        <Show when={!stuck() && !eggNote() && tipNote()}>
+          <span class="tip-note" role="status"><Icon name="lightbulb" /> {tipNote()}</span>
+        </Show>
+        <Show when={experiment}>
+          <span class="experiment-note" role="status"><Icon name="flask-conical" /> {t(experimentWon() ? 'expSolved' : experiment === 'unsolvable' ? 'expUnsolvable' : 'expUnknown')}</span>
+        </Show>
+        <Show when={stuck()}>
+          <span class="stuck" role="alert">
+            <Icon name="alert" />
+            <span>{t('stuck')}</span>
+            <button type="button" onClick={undoToSafe}>{t('stuckUndo')}</button>
+          </span>
+        </Show>
+      </div>
 
       <div id="stage" ref={stage} classList={{ stuck: stuck() }}><canvas id="board" ref={canvas} /></div>
       <Show when={stats.on}><StatsOverlay /></Show>
