@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.4.0 (2026-12-16)
+
+### ✨ New features
+
+- Achievements: bronze, silver and gold medals for Sokoban and over all games, with an overview at /achievements and a toast when one is earned. Signed-in players keep them on all devices and see how many players hold each one ([#1](https://github.com/MaSch0212/games/pull/1)) by @MaSch0212
+- Holidays: the app dresses up for Christmas, New Year, Carnival, Valentine's Day, April Fools' Day, Easter and Halloween (snow, fireworks, eggs, bats and more), and the Sokoban player wears a matching outfit. New Year, Carnival, Easter and Halloween last two weeks. Only the looks change; switch it off in the settings ([#3](https://github.com/MaSch0212/games/pull/3)) by @MaSch0212
+- Sokoban: an Easter egg hunt through the campaign, and a look back at your year around New Year ([#3](https://github.com/MaSch0212/games/pull/3)) by @MaSch0212
+- Sokoban: win a level on a holiday to keep its outfit in your wardrobe and wear it any day (settings) ([#3](https://github.com/MaSch0212/games/pull/3)) by @MaSch0212
+- Sokoban: daily challenges, a new Hard or Expert level every day for everyone, with a weekly theme, each week shown as a floor plan of seven rooms, streaks, a reminder until today's level is solved, and how other players solved it. Earlier days stay playable; a level solved on its day counts as on time ([#2](https://github.com/MaSch0212/games/pull/2)) by @MaSch0212
+- Leaderboard: daily challenges count for the Sokoban score at half the points of a campaign level, also when solved later ([#2](https://github.com/MaSch0212/games/pull/2)) by @MaSch0212
+- Leaderboard: holiday levels count like campaign levels ([#3](https://github.com/MaSch0212/games/pull/3)) by @MaSch0212
+- Sokoban: levels for every holiday, the same for everyone, a quarter each Medium, Hard, Expert and Master: an Advent calendar with a door a day at Christmas that builds up to Master, 24 levels on a board of their own for New Year, Carnival, Easter and Halloween, 4 for Valentine's Day and April Fools' Day. On top of the Levels tab while the holiday is on, and on the new Challenges tab (Daily | Holidays, which takes the place of the Daily tab), where every earlier holiday stays playable ([#3](https://github.com/MaSch0212/games/pull/3)) by @MaSch0212
+- Server: generates the holiday levels in the background from a month before each holiday, without a time limit (a few minutes per holiday), and serves them from their day (GET /api/holidays) ([#3](https://github.com/MaSch0212/games/pull/3)) by @MaSch0212
+
+### 💎 Improvements
+
+- Server: generates the daily challenges in the background (seconds to a minute of one CPU core per day); nothing to set up. The image now includes Node, which runs the generator: it is about 50 MB larger to download ([#2](https://github.com/MaSch0212/games/pull/2)) by @MaSch0212
+
 ## v1.3.0 (2026-12-15)
 
 ### ✨ New features
