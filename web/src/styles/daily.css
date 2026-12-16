@@ -14,8 +14,20 @@
 .daily-card-body { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
 .daily-card-title { font-weight: 600; }
 .daily-card .badge, .daily-card .tip-mark, .room .badge, .room .tip-mark { width: 1rem; height: 1rem; }
-.daily-play { align-self: flex-start; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 1.1rem; border-radius: 999px;
-  background: var(--accent); color: #1a1300; font-weight: 600; }
+/* difficulty and result on the left, one above the other; Play on the right of both */
+.daily-card-row { display: flex; align-items: center; gap: 0.75rem; }
+.daily-card-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; font-size: 0.82rem; }
+.daily-card-result { display: flex; align-items: center; gap: 0.25rem; min-height: 1.3rem; }
+/* raised like the app's other primary buttons, pressed down with the card */
+.daily-play { flex: none; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1.2rem; border-radius: 8px; border: 1px solid var(--accent);
+  background: linear-gradient(180deg, #ffc768, var(--accent)); color: #1a1300; font-weight: 600;
+  box-shadow: 0 3px 0 #b5741c, 0 6px 18px rgba(255, 181, 71, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.4); transition: transform 0.08s, box-shadow 0.08s, background 0.15s; }
+.daily-card:hover .daily-play { background: linear-gradient(180deg, #ffd385, #ffbe57); }
+.daily-card:active .daily-play { transform: translateY(2px); box-shadow: 0 1px 0 #b5741c, inset 0 1px 0 rgba(255, 255, 255, 0.3); }
+@media (prefers-reduced-motion: reduce) { .daily-play { transition: none; } }
+/* the week's theme as its tiles */
+.theme-chip { gap: 0.25rem; padding-block: 0.2rem; }
+.theme-tile { width: 1.4rem; height: 1.4rem; border-radius: 3px; display: block; }
 .daily-streak { margin: 0; color: var(--muted); }
 .daily-streak.on { color: var(--accent-text); font-weight: 600; }
 .daily-streak .i { width: 1.2em; height: 1.2em; }
@@ -23,7 +35,7 @@
 .day-late { color: var(--muted); }
 @media (max-width: 460px) {
   .daily-card { flex-direction: column; align-items: stretch; }
-  .daily-card-pic { max-width: 100%; width: 100%; }
+  .daily-card-pic { max-width: 100%; width: 100%; max-height: 11rem; object-fit: contain; }
 }
 
 .week { max-width: 720px; margin: 0 auto 1.75rem; }

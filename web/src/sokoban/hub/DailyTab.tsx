@@ -6,7 +6,8 @@ import { A } from '@solidjs/router';
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
 import { previousPage } from '../../shared/page';
-import { levelPicture } from '../editor/pictures';
+import { levelPicture, tileSwatches } from '../editor/pictures';
+import { TILES } from '../editor/tiles';
 import { formatDate, themeName } from '../dates';
 import { t, tr } from '../i18n';
 import { Badges, Pips, Stars, TipMark } from '../Stars';
@@ -30,6 +31,32 @@ export function DailyResult(props: { level: DailyLevel }) {
         <Icon name="circle-check" class="i day-on-time" label={t('onTime')} />
       </Show>
     </Show>
+  );
+}
+
+/** The tile that shows each special tile of a theme (the editor draws them). */
+const FEATURE_TILE: Record<string, string> = {
+  color: 'A', ice: '~', arrow: '>', fence: '=', sticky: '_', tele: '1', hole: 'O', door: 'X', invdoor: 'I', alldoor: 'E', laser: 'R',
+  paint: 'p', key: 'k', exit: '%', belt: 'e', deflect: '/', btele: '4', crumble: ':', latch: 'f', pull: 'm',
+};
+
+/** A week's theme as pictures of its special tiles (words wrap badly on a phone); "Classic" without any. */
+function ThemeChip(props: { theme: string }) {
+  const label = () => t('weekTheme', { theme: themeName(props.theme) });
+  const features = () => (props.theme === 'plain' ? [] : props.theme.split('+'));
+  const pictures = () => tileSwatches(TILES);
+  return (
+    <span class="chip theme-chip" role="img" aria-label={label()} title={label()}>
+      <Show when={features().length} fallback={themeName(props.theme)}>
+        <For each={features()}>
+          {(f) => (
+            <Show when={pictures().get(FEATURE_TILE[f])} fallback={<span>{tr('feat.', f)}</span>}>
+              {(src) => <img class="theme-tile" src={src()} alt="" title={tr('feat.', f)} draggable={false} />}
+            </Show>
+          )}
+        </For>
+      </Show>
+    </span>
   );
 }
 
@@ -84,7 +111,7 @@ export function DailyTab() {
   const weekOption = (w: Week) => {
     const n = w.days.filter((d) => d.level && save.isDone(d.level)).length;
     const mark = n === 7 ? '✓' : t('weekProgress', { n });
-    return `${weekName(w)} · ${themeName(w.theme!)} · ${mark}${w.monday === all()[0]?.monday ? ` (${t('weekThis')})` : ''}`;
+    return `${weekName(w)} · ${mark}${w.monday === all()[0]?.monday ? ` (${t('weekThis')})` : ''}`;
   };
   const days = () => streak(save.onTime, today);
 
@@ -102,12 +129,14 @@ export function DailyTab() {
               <img class="daily-card-pic" src={levelPicture(l().rows, 440, 308)} alt="" draggable={false} />
               <div class="daily-card-body">
                 <div class="daily-card-title"><Icon name="calendar-days" /> {t('dailyToday')} · {formatDate(l().date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-                <div class="ws-card-meta">
-                  <span class="chip" data-tier={l().tier}>{tr('label.', l().label)} <span class="pips"><Pips tier={l().tier} /></span></span>
-                  <span class="chip">{t('weekTheme', { theme: themeName(l().theme) })}</span>
-                  <DailyResult level={l()} />
+                <div class="daily-card-row">
+                  <div class="daily-card-info">
+                    <span class="chip" data-tier={l().tier}>{tr('label.', l().label)} <span class="pips"><Pips tier={l().tier} /></span></span>
+                    {/* its room is kept while unsolved, so the card does not jump once it is solved */}
+                    <span class="daily-card-result"><DailyResult level={l()} /></span>
+                  </div>
+                  <span class="button primary daily-play"><Icon name="play" /> {t('play')}</span>
                 </div>
-                <span class="button primary daily-play"><Icon name="play" /> {t('play')}</span>
               </div>
             </A>
           )}
@@ -138,7 +167,7 @@ export function DailyTab() {
                   onClick={() => pick(played()[at() - 1].monday)}><Icon name="chevron-right" /></button>
               </nav>
               <h2 class="week-head">
-                <span class="chip">{t('weekTheme', { theme: themeName(w().theme!) })}</span>
+                <ThemeChip theme={w().theme!} />
                 <span class="week-progress" classList={{ done: solved() === 7 }}>
                   <Show when={solved() === 7} fallback={t('weekProgress', { n: solved() })}>
                     <Icon name={perfect() ? 'crown' : 'trophy'} /> {perfect() ? t('weekPerfect') : t('weekDone')}
