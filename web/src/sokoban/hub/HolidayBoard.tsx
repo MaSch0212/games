@@ -10,7 +10,7 @@ import { createMemo, createSignal, For, Show, type JSX } from 'solid-js';
 import { HOLIDAY_ICON, type HolidayId } from '../../shared/holiday';
 import { formatDate } from '../dates';
 import { t, tr } from '../i18n';
-import { Badges, Stars } from '../Stars';
+import { Stars } from '../Stars';
 import { HOLIDAY_LEVELS } from '../core/holidays.js';
 import { isOpen, type HolidayLevel, type HolidaySet } from '../state/holiday-levels';
 import { save } from '../state/save';
@@ -145,7 +145,7 @@ function Slot(props: { holiday: HolidayId; n: number; level: HolidayLevel | unde
   const christmas = props.holiday === 'christmas';
   const label = () => {
     const what = christmas ? t('holidayDoor', { n: props.n }) : t('holidayLevel', { n: props.n });
-    if (open()) return done() ? `${what}: ${t('holidayDone')}` : what;
+    if (open()) return done() ? `${what}: ${[t('holidayDone'), flawless() && t('flawless'), optimal() && t('optimal')].filter(Boolean).join(', ')}` : what;
     return christmas ? t('holidayDoorLocked', { n: props.n }) : `${what}: ${t('holidayComing')}`;
   };
   const tilt = () => {
@@ -160,11 +160,12 @@ function Slot(props: { holiday: HolidayId; n: number; level: HolidayLevel | unde
     ...(props.holiday === 'halloween' ? { '--size': (0.78 + wobble(props.n, 7) * 0.42).toFixed(2) } : {}),
     ...(christmas ? { '--door': ['#b3263a', '#1f6b45', '#c08a2e', '#8c1d2d', '#2a5a8a', '#6e3a8c'][Math.floor(wobble(props.n, 8) * 6)] } : {}),
   });
-  // the badges hang right of the stars, which stay centred under the piece; left of them at the end of a row of a free
-  // board (8 to a row), so they stay on the board
+  // the badges as a glow around the stars: gold for Flawless, blue for Optimal (calmer than badges on a busy board)
+  const flawless = () => done() && save.flawless(props.level!.id);
+  const optimal = () => done() && save.optimal(props.level!.id);
   const stars = () => (
     <Show when={done()}>
-      <span class="hb-stars" classList={{ 'badges-left': !!place && props.n % 8 === 0 }}><Stars n={save.starsOf(props.level!)} assisted={save.assisted(props.level!.id)} /><Badges flawless={save.flawless(props.level!.id)} optimal={save.optimal(props.level!.id)} /></span>
+      <span class="hb-stars" classList={{ flawless: flawless() && !optimal(), optimal: optimal() }}><Stars n={save.starsOf(props.level!)} assisted={save.assisted(props.level!.id)} /></span>
     </Show>
   );
   const body = () => (christmas ? (

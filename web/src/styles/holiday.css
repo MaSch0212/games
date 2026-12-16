@@ -74,12 +74,13 @@ a.hb-slot:hover { text-decoration: none; transform: rotate(var(--tilt, 0deg)) tr
 .hb-stars { font-size: 0.5rem; line-height: 1; margin-top: 1px; display: flex; gap: 0; }
 .hb-few .hb-stars { font-size: 0.8rem; }
 .hb-slot.locked { opacity: 0.45; cursor: default; }
-/* Flawless and Optimal right of the stars, the stars staying centred */
-.hb-stars { position: relative; }
-.hb-stars .badges { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin: 0 0 0 2px; z-index: 1; font-size: 0.8rem; }
-.hb-few .hb-stars .badges { font-size: 1rem; }
-.hb-stars.badges-left .badges { left: auto; right: 100%; margin: 0 2px 0 0; }
-.hb-stars .badge { --badge-bg: var(--panel); width: 1em; height: 1em; background: var(--panel); border-radius: 50%; }
+/* Flawless and Optimal: a glow around the stars, gold and icy blue (badges would crowd the board) */
+.hb-stars { --glow: transparent; }
+.hb-stars.flawless { --glow: rgba(255, 196, 61, 0.95); }
+.hb-stars.optimal { --glow: rgba(120, 210, 255, 1); }
+.hb-stars:is(.flawless, .optimal) .star { filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 5px var(--glow)); }
+/* Optimal: the stars themselves turn to diamond, so it tells apart from Flawless even on a phone */
+.hb-stars.optimal .star.on { color: #eaf7ff; fill: #d8f1ff; }
 .hb-slot.done .hb-piece { filter: drop-shadow(0 0 6px var(--hb-glow, rgba(255, 220, 120, 0.7))); }
 @media (prefers-reduced-motion: reduce) { .hb-slot { transition: none; } }
 
