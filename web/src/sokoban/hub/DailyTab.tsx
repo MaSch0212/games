@@ -21,9 +21,11 @@ export function DailyResult(props: { level: DailyLevel }) {
   const def = () => dailyDef(props.level);
   return (
     <Show when={save.isDone(def())}>
-      <span class="stars small"><Stars n={save.starsOf(def())} assisted={save.assisted(def().id)} /></span>
-      <Badges flawless={save.flawless(def().id)} optimal={save.optimal(def().id)} />
-      <Show when={save.assisted(def().id)}><TipMark /></Show>
+      <span class="result-stars">
+        <span class="stars small"><Stars n={save.starsOf(def())} assisted={save.assisted(def().id)} /></span>
+        <Badges flawless={save.flawless(def().id)} optimal={save.optimal(def().id)} />
+        <Show when={save.assisted(def().id)}><TipMark /></Show>
+      </span>
       <Show when={save.onTime(def().id)} fallback={<Icon name="clock" class="i day-late" label={t('late')} />}>
         <Icon name="circle-check" class="i day-on-time" label={t('onTime')} />
       </Show>
