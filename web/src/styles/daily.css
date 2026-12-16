@@ -72,7 +72,9 @@ a.room:hover { text-decoration: none; background: var(--panel-hover); }
 @media (max-width: 520px) {
   .room { min-height: 6.5rem; }
   .room-pic { max-height: 3.8rem; }
-  .room-state .badges, .room-state .tip-mark { display: none; }
+  /* little room: the badges stay, smaller (an assisted solve still shows in the silver stars) */
+  .room-state .tip-mark { display: none; }
+  .room-state .badge { width: 0.85rem; height: 0.85rem; }
   .room .pips { gap: 1px; }
   .room .pip { width: 4px; height: 4px; }
 }
