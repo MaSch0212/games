@@ -97,7 +97,7 @@ test('the best possible number of moves with an undo earns no Optimal badge', as
   fireEvent.keyDown(window, { key: 'z' });
   for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
   await screen.findByText(/Now do it without undo for the Optimal badge/, {}, { timeout: 2000 });
-  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Perfect!');
+  expect(screen.getByRole('heading', { level: 2, name: 'Perfect!' })).toBeTruthy();
   expect(screen.queryAllByRole('img', { name: 'Optimal' })).toHaveLength(0);
   expect([save.best('b'), save.flawless('b'), save.optimal('b')]).toEqual([4, false, false]);
 });
@@ -114,7 +114,7 @@ test('the controls of the device are explained once, on the first level played o
   touchScreen();
   open('/sokoban/level/1');
   await screen.findByText('Swipe anywhere on the screen to take one step.');
-  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Controls');
+  expect(screen.getByRole('heading', { level: 2, name: 'Controls' })).toBeTruthy();
   const toggle = screen.getByRole('switch', { name: 'Show arrow buttons' }) as HTMLInputElement;
   expect([toggle.checked, document.querySelector('.dpad')!.classList.contains('on')]).toEqual([false, false]);
   fireEvent.click(toggle);

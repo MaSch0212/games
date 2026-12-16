@@ -21,6 +21,8 @@ header > :first-child { justify-self: start; }
 header > :last-child { justify-self: end; }
 header h1 { margin: 0; font-size: 1.4rem; }
 
+.level-title { margin: -0.35rem 0 0; max-width: 720px; font-size: 1rem; font-weight: 600; text-align: center; color: var(--text); overflow-wrap: anywhere; }
+.level-kind, .level-by { color: var(--muted); font-weight: 500; }
 .stats { display: flex; gap: 1.25rem; color: var(--muted); flex-wrap: wrap; justify-content: center; }
 .stats b { color: var(--text); }
 
@@ -74,6 +76,8 @@ button.restart.armed { background: var(--accent); color: #1a1300; border-color: 
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes pop-in { from { opacity: 0; transform: scale(0.85) translateY(12px); } }
 .stats b { display: inline-block; }
+/* the moves count keeps its width (equal digits; Game.tsx sets the room), so the chips do not wrap differently with each move */
+#moves { font-variant-numeric: tabular-nums; text-align: left; }
 .stats b.bump { animation: bump 0.2s ease-out; }
 @keyframes bump { 50% { transform: scale(1.35); color: var(--accent-text); } }
 @media (prefers-reduced-motion: reduce) {

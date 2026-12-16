@@ -301,6 +301,10 @@ export function Game(props: { level: GameLevel }) {
 
   const number = level.mode === 'daily' ? formatDate(level.date, { day: 'numeric', month: 'short', year: 'numeric' })
     : single ? def.name ?? `#${def.n}` : level.mode === 'endless' ? `#${def.n}` : `${level.index + 1} / ${level.list.length}`;
+  /** Room the moves count keeps: digits for twice the 3-star limit, so it does not change width with each move. */
+  const movesDigits = String(Math.max(10, starLimits(def.par).three * 2)).length;
+  /** The word before the name: what kind of level it is, where the name alone does not say. */
+  const kind = level.mode === 'campaign' ? t('level') : level.mode === 'daily' ? t('tabDaily') : level.mode === 'endless' ? t('tabEndless') : '';
 
   // The editor: any level but an own one (its back link leads to the editor), once solved, opens as a copy of its own,
   // marked as copied: the editor never shows its best solution.
@@ -332,10 +336,14 @@ export function Game(props: { level: GameLevel }) {
         </span>
       ) : editButton} back={ownBack} />
 
+      {/* the level's name under the title, not a chip: the chips stay few, and keep their line */}
+      <h2 class="level-title">
+        <Show when={kind}><span class="level-kind">{kind}</span>{' '}</Show>
+        <span id="level-num">{number}</span>
+        <Show when={level.mode === 'shared' && level}>{(l) => <span class="level-by"> · {t('byAuthor', { name: l().author || t('anonymous') })}</span>}</Show>
+      </h2>
       <div class="stats">
-        <span><span>{t('level')}</span> <b id="level-num">{number}</b></span>
-        <Show when={level.mode === 'shared' && level}>{(l) => <span>{t('byAuthor', { name: l().author || t('anonymous') })}</span>}</Show>
-        <span><span>{t('moves')}</span> <b id="moves" ref={movesEl}>{session.moves()}</b></span>
+        <span><span>{t('moves')}</span> <b id="moves" ref={movesEl} style={{ 'min-width': `${movesDigits}ch` }}>{session.moves()}</b></span>
         <span><span>{t('best')}</span> <b id="best">{save.best(def.id) ?? '–'}</b>{' '}
           <span class="stars small">
             <Show when={save.best(def.id) != null}>
