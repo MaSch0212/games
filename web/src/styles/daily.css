@@ -55,6 +55,10 @@ a.room:hover { text-decoration: none; background: var(--panel-hover); }
 .room-empty { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; opacity: 0.6; }
 .room-state { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.15rem; min-height: 1.1rem; font-size: 0.8rem; }
 .room-state .stars .star { width: 0.85rem; height: 0.85rem; }
+/* the badges (or the tip mark) in a corner of their own, as on a level tile, so the stars and the check never move */
+.room-state .badges, .room-state .tip-mark { position: absolute; top: 1.45rem; right: 0.3rem; margin: 0; z-index: 1; }
+.room-state .badge, .room-state .tip-mark { --badge-bg: var(--panel); background: var(--panel); border-radius: 50%; }
+.room-state .tip-mark { padding: 2px; }
 .room.solved { background: var(--panel); color: var(--text); box-shadow: inset 0 0 0 2px var(--tier, var(--accent)), inset 0 0 18px rgba(255, 181, 71, 0.12); }
 .room.solved .room-pic { opacity: 1; filter: none; }
 .room.today:not(.solved) { outline: 2px dashed var(--accent); outline-offset: -5px; }
@@ -72,9 +76,8 @@ a.room:hover { text-decoration: none; background: var(--panel-hover); }
 @media (max-width: 520px) {
   .room { min-height: 6.5rem; }
   .room-pic { max-height: 3.8rem; }
-  /* little room: the badges stay, smaller (an assisted solve still shows in the silver stars) */
-  .room-state .tip-mark { display: none; }
-  .room-state .badge { width: 0.85rem; height: 0.85rem; }
+  .room-state .badge, .room-state .tip-mark { width: 0.9rem; height: 0.9rem; }
+  .room-state .badges, .room-state .tip-mark { right: 0.15rem; }
   .room .pips { gap: 1px; }
   .room .pip { width: 4px; height: 4px; }
 }

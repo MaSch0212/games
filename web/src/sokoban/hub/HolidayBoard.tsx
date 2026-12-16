@@ -160,11 +160,16 @@ function Slot(props: { holiday: HolidayId; n: number; level: HolidayLevel | unde
     ...(props.holiday === 'halloween' ? { '--size': (0.78 + wobble(props.n, 7) * 0.42).toFixed(2) } : {}),
     ...(christmas ? { '--door': ['#b3263a', '#1f6b45', '#c08a2e', '#8c1d2d', '#2a5a8a', '#6e3a8c'][Math.floor(wobble(props.n, 8) * 6)] } : {}),
   });
-  const stars = () => <Show when={done()}><span class="hb-stars"><Stars n={save.starsOf(props.level!)} assisted={save.assisted(props.level!.id)} /></span></Show>;
-  const badges = () => <Show when={done()}><Badges flawless={save.flawless(props.level!.id)} optimal={save.optimal(props.level!.id)} /></Show>;
+  // the badges hang right of the stars, which stay centred under the piece; left of them at the end of a row of a free
+  // board (8 to a row), so they stay on the board
+  const stars = () => (
+    <Show when={done()}>
+      <span class="hb-stars" classList={{ 'badges-left': !!place && props.n % 8 === 0 }}><Stars n={save.starsOf(props.level!)} assisted={save.assisted(props.level!.id)} /><Badges flawless={save.flawless(props.level!.id)} optimal={save.optimal(props.level!.id)} /></span>
+    </Show>
+  );
   const body = () => (christmas ? (
     <>
-      <span class="adv-inside" aria-hidden="true"><span class="adv-n">{props.n}</span><span class="adv-treat">{TREATS[(props.n * 5) % TREATS.length]}</span>{stars()}{badges()}</span>
+      <span class="adv-inside" aria-hidden="true"><span class="adv-n">{props.n}</span><span class="adv-treat">{TREATS[(props.n * 5) % TREATS.length]}</span>{stars()}</span>
       <span class="adv-door"><span class="hb-n">{props.n}</span></span>
     </>
   ) : (
@@ -172,7 +177,6 @@ function Slot(props: { holiday: HolidayId; n: number; level: HolidayLevel | unde
       <Piece holiday={props.holiday} done={done()} n={props.n} />
       <span class="hb-n">{props.n}</span>
       {stars()}
-      {badges()}
     </>
   ));
   const today = () => christmas && props.level?.day === props.today;
