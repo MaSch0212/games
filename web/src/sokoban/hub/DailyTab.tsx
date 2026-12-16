@@ -108,8 +108,7 @@ export function DailyTab() {
   const pick = (monday: string) => setChosen(monday);
   const weekName = (w: Week) =>
     `${formatDate(w.monday, { day: 'numeric', month: 'short' })} – ${formatDate(w.days[6].date, { day: 'numeric', month: 'short', year: 'numeric' })}`;
-  // on a phone the week picker's options are short: "Dec 14 – 20" (the year only when it is not this one), without
-  // "this week" (the newest week always is)
+  // the week picker's options; on a phone short: "Dec 14 – 20" (the year only when it is not this one)
   const phone = typeof matchMedia === 'function' ? matchMedia('(max-width: 520px)') : null;
   const [narrow, setNarrow] = createSignal(!!phone?.matches);
   const onPhone = (e: MediaQueryListEvent) => setNarrow(e.matches);
@@ -122,8 +121,7 @@ export function DailyTab() {
   const weekOption = (w: Week) => {
     const n = w.days.filter((d) => d.level && save.isDone(d.level)).length;
     const mark = n === 7 ? '✓' : t('weekProgress', { n });
-    if (narrow()) return `${shortName(w)} · ${mark}`;
-    return `${weekName(w)} · ${mark}${w.monday === all()[0]?.monday ? ` (${t('weekThis')})` : ''}`;
+    return `${narrow() ? shortName(w) : weekName(w)} · ${mark}`;
   };
   const days = () => streak(save.onTime, today);
 
