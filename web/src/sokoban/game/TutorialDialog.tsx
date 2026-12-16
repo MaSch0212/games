@@ -3,7 +3,7 @@
 import { For, onMount, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
 import { t } from '../i18n';
-import { dpadShown, setDpadShown } from '../state/prefs';
+import { dpadShown, leftHanded, setDpadShown, setLeftHanded } from '../state/prefs';
 import { drawIllustration } from './paint.js';
 
 export const CONTROLS = ['touch', 'keys'];
@@ -30,6 +30,10 @@ function Controls(props: { id: string }) {
         <label class="switch">
           <input type="checkbox" role="switch" checked={dpadShown()} onChange={(e) => setDpadShown(e.currentTarget.checked)} />
           <span>{t('dpadShow')}</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" role="switch" checked={leftHanded()} onChange={(e) => setLeftHanded(e.currentTarget.checked)} />
+          <span>{t('leftHanded')}</span>
         </label>
       </Show>
     </>

@@ -16,7 +16,7 @@ import { Badges, Pips, Stars, TipMark } from '../Stars';
 import { localToday } from '../state/daily';
 import { endless } from '../state/endless';
 import { mine } from '../state/mine';
-import { controlsTutorial, dpadShown, touchScreen } from '../state/prefs';
+import { controlsTutorial, dpadShown, leftHanded, touchScreen } from '../state/prefs';
 import { testing } from '../state/testing';
 import { save } from '../state/save';
 import type { LevelDef } from '../state/types';
@@ -58,12 +58,13 @@ const BACK = {
 /** Where the way back from a level leads, before the page it was opened from (see BackLink): the overview tab it is on. */
 const backOf = (mode: keyof typeof BACK, back?: BackTo): BackTo => { const b = back ?? BACK[mode]; return { href: b.href, label: t(b.label) }; };
 
-export function GameHeader(props: { mode: keyof typeof BACK; action?: JSX.Element; back?: BackTo }) {
+/** title: what stands between the way back and the actions (the level, while playing); "Sokoban" without one. */
+export function GameHeader(props: { mode: keyof typeof BACK; action?: JSX.Element; back?: BackTo; title?: JSX.Element }) {
   const back = () => backOf(props.mode, props.back);
   return (
     <header>
       <BackLink href={back().href} label={back().label} />
-      <h1>Sokoban</h1>
+      <Show when={props.title} fallback={<h1>Sokoban</h1>}>{props.title}</Show>
       <Show when={props.action} fallback={<span class="head-spacer" aria-hidden="true" />}>{props.action}</Show>
     </header>
   );
@@ -327,28 +328,31 @@ export function Game(props: { level: GameLevel }) {
 
   return (
     <>
-      <GameHeader mode={level.mode} action={showResults ? (
+      {/* the level in the header: its name, then what it is (difficulty, the goal for 3 stars) */}
+      <GameHeader mode={level.mode} back={ownBack} title={
+        <div class="level-head">
+          <h1 class="level-title">
+            <Show when={kind}><span class="level-kind">{kind}</span>{' '}</Show>
+            <span id="level-num">{number}</span>
+            <Show when={level.mode === 'shared' && level}>{(l) => <span class="level-by"> · {t('byAuthor', { name: l().author || t('anonymous') })}</span>}</Show>
+          </h1>
+          <Show when={!experiment}>
+            <div class="level-facts">
+              <span class="level-tier" data-tier={def.tier} title={t('difficulty', { n: def.score })}>{tr('label.', def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
+              <span id="goal"><Icon name="star" class="i star on" /> {t('goal', { n: starLimits(def.par).three })}</span>
+            </div>
+          </Show>
+        </div>
+      } action={showResults ? (
         <span class="head-actions">
           <button type="button" class="head-btn" title={t('resultsTitle')} aria-label={t('resultsTitle')} onClick={showResults}>
             <Icon name="podium" /> <span class="lbl">{t('results')}</span>
           </button>
           {editButton}
         </span>
-      ) : editButton} back={ownBack} />
+      ) : editButton} />
 
-      {/* the level's name under the title, not a chip: the chips stay few, and keep their line */}
-      <h2 class="level-title">
-        <Show when={kind}><span class="level-kind">{kind}</span>{' '}</Show>
-        <span id="level-num">{number}</span>
-        <Show when={level.mode === 'shared' && level}>{(l) => <span class="level-by"> · {t('byAuthor', { name: l().author || t('anonymous') })}</span>}</Show>
-      </h2>
-      {/* what the level is: under its name; then the player's own play, right above the board */}
-      <Show when={!experiment}>
-        <div class="meta">
-          <span class="chip" data-tier={def.tier} title={t('difficulty', { n: def.score })}>{tr('label.', def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
-          <span id="goal"><Icon name="star" class="i star on" /> {t('goal', { n: starLimits(def.par).three })}</span>
-        </div>
-      </Show>
+      {/* the player's own play: one pill, right above the notes and the board */}
       <div class="stats">
         <span><span>{t('moves')}</span> <b id="moves" ref={movesEl} style={{ 'min-width': `${movesDigits}ch` }}>{session.moves()}</b></span>
         <span><span>{t('best')}</span> <b id="best">{save.best(def.id) ?? '–'}</b>{' '}
@@ -385,40 +389,45 @@ export function Game(props: { level: GameLevel }) {
       <div id="stage" ref={stage} classList={{ stuck: stuck() }}><canvas id="board" ref={canvas} /></div>
       <Show when={stats.on}><StatsOverlay /></Show>
 
-      <div class="controls">
-        <button type="button" classList={{ alert: stuck() }} disabled={!session.canUndo()} onClick={undo}><Icon name="undo-2" /> <span>{t('undo')}</span></button>
-        <button type="button" class="restart" classList={{ armed: restartArmed() }} onClick={restartTapped}>
-          <Icon name="rotate-ccw" />{' '}
-          {/* both labels take up space, so the button keeps its width and its neighbours stay put */}
-          <span class="stack"><span aria-hidden={restartArmed()}>{t('restart')}</span><span aria-hidden={!restartArmed()}>{t('restartConfirm')}</span></span>
-        </button>
-        <Show when={hasPull}>
-          <button type="button" class="pull-btn" classList={{ armed: pullMode() }} disabled={pulls() <= 0 || session.won()} aria-pressed={pullMode()}
-            title={t('pullTitle')} onClick={togglePull}>
-            <Icon name="magnet" /><span class="lbl"> <span>{t('pull')}</span></span> <span class="tip-count" aria-hidden="true">{pulls()}</span>
-          </button>
-        </Show>
-        <Show when={tipsAllowed() > 0}>
-        <button type="button" class="tip-btn" classList={{ busy: tipBusy() }} disabled={tipsLeft() <= 0 || session.won() || stuck() || tipBusy() || !!tip()}
-          title={tipTitle()} aria-label={`${t('tip')}: ${tipTitle()}`}
-          onClick={() => void askTip()}>
-          <Icon name="lightbulb" /><span class="lbl"> <span>{t('tip')}</span></span> <span class="tip-count" aria-hidden="true">{tipsLeft() === Infinity ? '∞' : tipsLeft()}</span>
-        </button>
-        </Show>
-        <button type="button" aria-label={t('howTo')} onClick={() => setTutorial({ features: ['basic', controlsTutorial(), ...session.L.mech], review: true })}>
-          <Icon name="help" /><span class="lbl"> <span>{t('help')}</span></span>
-        </button>
-        <Show when={!single}>
-          <button type="button" disabled={(!save.isDone(def) && !testing()) || last} onClick={next}>
-            <span>{t(level.mode === 'endless' ? 'newLevel' : 'next')}</span> <Icon name="arrow-right" />
-          </button>
-        </Show>
-      </div>
+      {/* Below the board: the tools (Help, Tip, Pull) and the most used buttons (Undo, Restart) as two groups, each button
+          an icon over its label; the most used on the hand's side (right, or left for the left-handed: then all is
+          mirrored). With the arrow buttons on, these sit on the thumb's side and the two groups stack beside them. */}
+      <div class="playbar" classList={{ 'left-handed': leftHanded(), 'with-dpad': dpadShown() }}>
+        <div class="groups">
+          <div class="grp">
+            <button type="button" aria-label={t('howTo')} onClick={() => setTutorial({ features: ['basic', controlsTutorial(), ...session.L.mech], review: true })}>
+              <Icon name="help" /><span class="lbl">{t('help')}</span>
+            </button>
+            <Show when={tipsAllowed() > 0}>
+              <button type="button" class="tip-btn" classList={{ busy: tipBusy() }} disabled={tipsLeft() <= 0 || session.won() || stuck() || tipBusy() || !!tip()}
+                title={tipTitle()} aria-label={`${t('tip')}: ${tipTitle()}`} onClick={() => void askTip()}>
+                <Icon name="lightbulb" /><span class="lbl">{t('tip')}</span>
+                <span class="tip-count" aria-hidden="true">{tipsLeft() === Infinity ? '∞' : tipsLeft()}</span>
+              </button>
+            </Show>
+            <Show when={hasPull}>
+              <button type="button" class="pull-btn" classList={{ armed: pullMode() }} disabled={pulls() <= 0 || session.won()} aria-pressed={pullMode()}
+                title={t('pullTitle')} onClick={togglePull}>
+                <Icon name="magnet" /><span class="lbl">{t('pull')}</span>
+                <span class="tip-count" aria-hidden="true">{pulls()}</span>
+              </button>
+            </Show>
+          </div>
+          <div class="grp">
+            <button type="button" classList={{ alert: stuck() }} disabled={!session.canUndo()} onClick={undo}><Icon name="undo-2" /><span class="lbl">{t('undo')}</span></button>
+            <button type="button" class="restart" classList={{ armed: restartArmed() }} onClick={restartTapped}>
+              <Icon name="rotate-ccw" />
+              {/* both labels take up space, so the button keeps its width and its neighbours stay put */}
+              <span class="lbl stack"><span aria-hidden={restartArmed()}>{t('restart')}</span><span aria-hidden={!restartArmed()}>{t('restartConfirm')}</span></span>
+            </button>
+          </div>
+        </div>
 
-      <div class="dpad" classList={{ on: dpadShown() }} ref={dpad} aria-label={t('touch')}>
-        {(['up', 'left', 'down', 'right'] as const).map((d) => (
-          <button type="button" data-dir={d} aria-label={t('dir.' + d)}><Icon name={`chevron-${d}`} /></button>
-        ))}
+        <div class="dpad" classList={{ on: dpadShown() }} ref={dpad} aria-label={t('touch')}>
+          {(['up', 'left', 'down', 'right'] as const).map((d) => (
+            <button type="button" data-dir={d} aria-label={t('dir.' + d)}><Icon name={`chevron-${d}`} /></button>
+          ))}
+        </div>
       </div>
 
       <p class="hint">{t('hint')}</p>

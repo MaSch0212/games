@@ -21,9 +21,19 @@ header > :first-child { justify-self: start; }
 header > :last-child { justify-self: end; }
 header h1 { margin: 0; font-size: 1.4rem; }
 
-.level-title { margin: -0.35rem 0 0; max-width: 720px; font-size: 1rem; font-weight: 600; text-align: center; color: var(--text); overflow-wrap: anywhere; }
 .level-kind, .level-by { color: var(--muted); font-weight: 500; }
-.stats { display: flex; gap: 1.25rem; color: var(--muted); flex-wrap: wrap; justify-content: center; }
+/* the level in the header: its name, and under it what it is */
+.level-head { min-width: 0; text-align: center; line-height: 1.2; }
+header h1.level-title { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
+.level-facts { display: flex; justify-content: center; align-items: center; gap: 0.6rem; margin-top: 0.15rem; font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
+.level-tier { display: inline-flex; align-items: center; gap: 0.35rem; }
+.level-tier .pips { display: inline-flex; gap: 3px; }
+.level-tier .pip { width: 6px; height: 6px; border-radius: 50%; background: var(--off); }
+.level-tier .pip.on { background: var(--tier, var(--accent)); }
+.level-facts #goal .star { width: 1em; height: 1em; vertical-align: -0.12em; }
+/* moves and best: one pill, the two halves split by a line */
+.stats { display: flex; color: var(--muted); border: 1px solid var(--btn-top); border-radius: 999px; background: var(--tint); overflow: hidden; }
+.stats > span + span { border-left: 1px solid var(--btn-top); }
 .stats b { color: var(--text); }
 
 #stage { flex: 1; min-height: 0; width: 100%; max-width: 720px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -32,7 +42,6 @@ canvas { display: block; touch-action: none; border-radius: 8px; }
 .load-stats { position: fixed; top: max(4px, env(safe-area-inset-top)); right: 4px; z-index: 50; pointer-events: none; padding: 4px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.6); color: #cfd6e6; font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .load-stats b { color: #fff; }
 
-.controls { display: flex; gap: 0.5rem; }
 
 .dpad { display: none; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 64px); gap: 6px; }
 .dpad button { font-size: 1.3rem; padding: 0; touch-action: none; }
@@ -42,9 +51,8 @@ canvas { display: block; touch-action: none; border-radius: 8px; }
 .dpad [data-dir="down"] { grid-column: 2; grid-row: 2; }
 .dpad [data-dir="right"] { grid-column: 3; grid-row: 2; }
 @media (pointer: coarse) {
-  /* only when switched on (swipes are the main controls); well away from the buttons above it, so a thumb aiming
-     at "up" does not hit Restart */
-  .dpad.on { display: grid; margin-top: 1.25rem; }
+  /* only when switched on (swipes are the main controls) */
+  .dpad.on { display: grid; }
   .hint { display: none; }
   button { min-height: 44px; } /* Apple's minimum touch target */
   .dpad button { min-height: 0; }
@@ -54,11 +62,18 @@ canvas { display: block; touch-action: none; border-radius: 8px; }
   body.game, body.hub { gap: 0.35rem; }
   header h1 { font-size: 1.1rem; }
   header { max-width: none; }
-  .controls { position: fixed; left: max(0.75rem, env(safe-area-inset-left)); bottom: max(0.75rem, env(safe-area-inset-bottom)); flex-direction: column; }
-  .dpad {
-    position: fixed; right: max(0.75rem, env(safe-area-inset-right)); bottom: max(0.75rem, env(safe-area-inset-bottom));
-    grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 52px); opacity: 0.85; margin-top: 0;
-  }
+  /* the buttons float over the bottom corners: the arrows on the hand's side, the groups stacked on the other (or, without
+     arrows, on the hand's side) */
+  .playbar.playbar { position: fixed; left: max(0.75rem, env(safe-area-inset-left)); right: max(0.75rem, env(safe-area-inset-right));
+    bottom: max(0.75rem, env(safe-area-inset-bottom)); width: auto; max-width: none; flex-direction: row; justify-content: space-between;
+    align-items: flex-end; pointer-events: none; }
+  .playbar > * { pointer-events: auto; }
+  .playbar .groups { flex-direction: column; align-items: flex-start; }
+  .playbar.left-handed { flex-direction: row-reverse; }
+  .playbar.left-handed .groups { flex-direction: column; align-items: flex-end; }
+  .playbar:not(.with-dpad) { justify-content: flex-start; flex-direction: row-reverse; }
+  .playbar.left-handed:not(.with-dpad) { flex-direction: row; }
+  .playbar.with-dpad .dpad { --cell: 52px; opacity: 0.85; }
 }
 
 /* Restart asks for a second tap on touch screens; both labels are laid out so the width never changes */
@@ -68,6 +83,37 @@ canvas { display: block; touch-action: none; border-radius: 8px; }
 button.restart.armed { background: var(--accent); color: #1a1300; border-color: var(--accent); }
 
 .hint { color: var(--muted); font-size: 0.85rem; margin: 0; text-align: center; }
+
+/* below the board: two groups of buttons (the tools; Undo and Restart), each button an icon over its label. The line
+   between two buttons is the group's own colour showing through a 1px gap, so it is right however the group is ordered. */
+.playbar { flex: none; width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: stretch; gap: 0.6rem; }
+.groups { display: flex; justify-content: space-between; align-items: flex-end; gap: 0.5rem; }
+.grp { display: flex; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 3px 0 var(--press); }
+.grp > button { position: relative; flex-direction: column; gap: 0.15rem; min-width: 4rem; height: 3.6rem; min-height: 0; padding: 0 0.45rem; white-space: nowrap;
+  border: 0; border-radius: 0; box-shadow: none; background: var(--panel); font-size: 0.75rem; line-height: 1.1; }
+.grp > button .i { width: 1.35rem; height: 1.35rem; }
+.grp > button:hover:not(:disabled) { background: var(--panel-hover); }
+.grp > button:active:not(:disabled) { transform: none; box-shadow: none; background: var(--sunken); }
+.grp > button:disabled { opacity: 1; color: var(--muted); }
+.grp > button:disabled > * { opacity: 0.5; }
+.grp > button.alert:not(:disabled) { color: var(--danger-text); box-shadow: inset 0 0 0 2px var(--danger); animation: none; }
+/* the buttons are as wide as their label; "Tap again" does not widen Restart, it takes the icon's place on two lines */
+.grp .stack > [aria-hidden="true"] { display: none; }
+.grp > button.restart.armed .i { display: none; }
+.grp > button.restart.armed .lbl { white-space: normal; text-align: center; max-width: 4.2em; }
+.grp .tip-count { position: absolute; top: 0.3rem; left: calc(50% + 0.3rem); min-width: 1.05rem; height: 1.05rem; padding: 0 0.2rem; font-size: 0.65rem; }
+/* left-handed: everything mirrored */
+.playbar.left-handed .groups, .playbar.left-handed .grp { flex-direction: row-reverse; }
+/* with the arrow buttons (touch screens, when switched on): the arrows on the hand's side, the groups stacked beside
+   them, aligned to the outer edge; sized so that both fit side by side down to 320px */
+@media (pointer: coarse) {
+  .playbar.with-dpad { flex-direction: row; justify-content: space-between; align-items: flex-end; }
+  .playbar.with-dpad.left-handed { flex-direction: row-reverse; }
+  .playbar.with-dpad .groups { flex-direction: column; align-items: flex-start; }
+  .playbar.with-dpad.left-handed .groups { flex-direction: column; align-items: flex-end; }
+  .playbar.with-dpad .grp > button { min-width: clamp(2.9rem, 13vw, 3.4rem); height: 3.2rem; padding-inline: 0.35rem; font-size: 0.7rem; }
+  .playbar .dpad { --cell: clamp(44px, 14vw, 58px); grid-template-columns: repeat(3, var(--cell)); grid-template-rows: repeat(2, var(--cell)); }
+}
 
 .overlay { position: fixed; inset: 0; z-index: 2; background: rgba(0, 0, 0, 0.65); display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .overlay[hidden] { display: none; }
@@ -95,7 +141,6 @@ button.primary:hover:not(:disabled) { background: #ffc468; }
 #level-grid button.current { outline: 2px solid var(--accent); }
 
 /* ---- difficulty chip, stars, level list ---- */
-.meta { display: flex; gap: 0.9rem; align-items: center; color: var(--muted); font-size: 0.9rem; min-height: 1.6rem; }
 .notes { flex: none; height: 2.6rem; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center; gap: 0.15rem 0.9rem;
   width: 100%; max-width: 720px; text-align: center; color: var(--muted); font-size: 0.9rem; line-height: 1.25; }
 /* the stuck warning in the slot's two lines: the text, then a small button */
@@ -109,8 +154,8 @@ button.primary:hover:not(:disabled) { background: #ffc468; }
 .chip .pips { display: inline-flex; gap: 3px; }
 .chip .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--off); }
 .chip .pip.on { background: var(--tier, var(--accent)); }
-.chip[data-tier="1"] { --tier: #5ed39a; } .chip[data-tier="2"] { --tier: #7ec8ff; }
-.chip[data-tier="3"] { --tier: #ffb547; } .chip[data-tier="4"] { --tier: var(--danger); } .chip[data-tier="5"] { --tier: #c58bff; }
+.chip[data-tier="1"], .level-tier[data-tier="1"] { --tier: #5ed39a; } .chip[data-tier="2"], .level-tier[data-tier="2"] { --tier: #7ec8ff; }
+.chip[data-tier="3"], .level-tier[data-tier="3"] { --tier: #ffb547; } .chip[data-tier="4"], .level-tier[data-tier="4"] { --tier: var(--danger); } .chip[data-tier="5"], .level-tier[data-tier="5"] { --tier: #c58bff; }
 #goal { white-space: nowrap; }
 #goal .star { width: 1.1em; height: 1.1em; vertical-align: -0.2em; }
 
@@ -159,8 +204,6 @@ button.alert:not(:disabled) { border-color: var(--danger); animation: nudge 1.2s
 @keyframes nudge { 50% { box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.25); } }
 @media (prefers-reduced-motion: reduce) { button.alert { animation: none; } }
 .chip[hidden] { display: none; }
-.controls { flex-wrap: wrap; justify-content: center; max-width: 100%; }
-@media (max-width: 440px) { .controls .lbl { display: none; } .controls button { padding-inline: 0.7rem; } }
 
 /* ---- flawless badge: solved with 3 stars and no undo ---- */
 .badge { width: 1.15em; height: 1.15em; color: var(--badge); fill: rgba(255, 193, 61, 0.22); vertical-align: -0.25em; margin-left: 0.2em; filter: drop-shadow(0 0 4px rgba(255, 193, 61, 0.55)); }
@@ -259,7 +302,6 @@ button.alert:not(:disabled) { border-color: var(--danger); animation: nudge 1.2s
 .tip-mark { width: 1.1em; height: 1.1em; color: var(--text); vertical-align: -0.25em; margin-left: 0.2em; }
 .win-tip { display: flex; justify-content: center; align-items: center; gap: 0.35rem; color: var(--silver-star); font-weight: 600; }
 .win-tip .tip-mark { margin: 0; }
-.controls .tip-btn { position: relative; }
 .tip-count { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 999px; background: var(--accent); color: #1a1300; font-size: 0.75rem; font-weight: 700; }
 .tip-btn:disabled .tip-count, .pull-btn:disabled .tip-count { background: var(--off); color: var(--muted); }
 button.pull-btn.armed { background: var(--accent); color: #1a1300; border-color: var(--accent); }
@@ -271,11 +313,11 @@ button.pull-btn.armed .tip-count { background: #1a1300; color: var(--accent); }
 .tip-note .i { color: var(--star); }
 
 /* ---- livelier game page ---- */
-header h1 { background: linear-gradient(90deg, #ffd24a, #ff9f43 40%, #ff7b9c 70%, #c58bff); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: 0.02em; }
-.stats > span { padding: 0.2rem 0.75rem; border-radius: 999px; background: var(--tint); border: 1px solid var(--btn-top); }
+header h1:not(.level-title) { background: linear-gradient(90deg, #ffd24a, #ff9f43 40%, #ff7b9c 70%, #c58bff); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: 0.02em; }
+.stats > span { padding: 0.2rem 0.85rem; }
 .dpad button { border-radius: 14px; }
 .dpad button:active { background: linear-gradient(180deg, #ffc768, var(--accent)); transform: translateY(2px); }
-.controls button.restart.armed, .controls button.pull-btn.armed { background: linear-gradient(180deg, #ffc768, var(--accent)); }
+.grp button.restart.armed, .grp button.pull-btn.armed { background: linear-gradient(180deg, #ffc768, var(--accent)); color: #1a1300; }
 .tip-count { box-shadow: 0 0 0 2px rgba(255, 181, 71, 0.2); }
 .tip-btn:not(:disabled) .i { animation: glow-bulb 2.4s ease-in-out infinite; }
 @keyframes glow-bulb { 50% { color: #ffd24a; filter: drop-shadow(0 0 4px rgba(255, 210, 74, 0.8)); } }
@@ -288,8 +330,8 @@ header h1 { background: linear-gradient(90deg, #ffd24a, #ff9f43 40%, #ff7b9c 70%
 canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 3; pointer-events: none; border-radius: 0; }
 #stage.stuck canvas { filter: drop-shadow(0 0 3px #ff5c5c) drop-shadow(0 0 14px rgba(255, 92, 92, 0.55)); }
 @media (max-width: 440px) {
-  .stats { gap: 0.4rem; font-size: 0.92rem; }
-  .stats > span { padding: 0.15rem 0.55rem; }
+  .stats { font-size: 0.92rem; }
+  .stats > span { padding: 0.15rem 0.7rem; }
 }
 /* an own level without a known solution: a calm notice, not the red stuck warning */
 .experiment-note { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted); font-size: 0.88rem; text-align: center; }
