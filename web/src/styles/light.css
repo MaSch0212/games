@@ -60,7 +60,8 @@
 @keyframes glow-bulb-light { 50% { color: #e09a00; filter: drop-shadow(0 0 4px rgba(240, 170, 0, 0.7)); } }
 
 /* the editor */
-:root[data-theme="light"] .ed-name input, :root[data-theme="light"] .field input { background: #fff; }
+:root[data-theme="light"] .field input { background: #fff; }
+:root[data-theme="light"] .ed-name input:focus { background: #fff; }
 
 /* sign-in and settings */
 :root[data-theme="light"] .signin-button:not(.apple):not(.github) { border-color: #c4cad6; }

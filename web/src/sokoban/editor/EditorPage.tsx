@@ -15,6 +15,7 @@ import { Pips } from '../Stars';
 import { check, knownCheck, stored, type CheckResult } from '../state/checker';
 import { isKnownLayout } from '../state/known';
 import { mine, type PublishResult } from '../state/mine';
+import { leftHanded } from '../state/prefs';
 import { generateRaw, type Generated } from '../state/endless';
 import { GeneratingDialog } from '../GeneratingDialog';
 import { SettingsDialog } from '../hub/SettingsDialog';
@@ -350,33 +351,54 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
     <>
       <header>
         <BackLink href="/sokoban#workshop" label={t('tabWorkshop')} />
-        <h1>{t('editorTitle')}</h1>
-        <span class="head-spacer" aria-hidden="true" />
+        {/* the level's name is the page's title, written in place; under it what the check found */}
+        <div class="level-head ed-head">
+          <h1 class="level-title">
+            <label class="ed-name">
+              <input type="text" maxLength={60} placeholder={t('untitled')} value={name()} disabled={readOnly()}
+                onInput={(e) => setName(e.currentTarget.value)} aria-label={t('levelName')} />
+              <Show when={!readOnly()}><Icon name="pencil" /></Show>
+            </label>
+          </h1>
+          <div class={`level-facts ed-check ${status().cls}`} role="status">
+            <Show when={readOnly()}><Icon name="lock" /></Show>
+            <Show when={result()?.status === 'ok'}>
+              {(() => { const r = result() as Extract<CheckResult, { status: 'ok' }>; return <span class="level-tier" data-tier={r.tier} title={tr('label.', r.label)}><span class="tier-name">{tr('label.', r.label)}</span> <span class="pips"><Pips tier={r.tier} /></span></span>; })()}
+            </Show>
+            {/* solvable: the difficulty and a tick are enough, the full sentence is the tooltip */}
+            <Show when={result()?.status === 'ok'} fallback={<span class="ed-check-text">{status().text}</span>}>
+              <span class="ed-check-text" title={status().text}><Icon name="circle-check" /> {t('st.okShort', { n: (result() as { par: number }).par })}</span>
+            </Show>
+          </div>
+        </div>
+        <Show when={!readOnly()} fallback={<span class="head-spacer" aria-hidden="true" />}>
+          <div class="grp ed-save">
+            <button type="button" disabled={!dirty()} onClick={save} aria-label={dirty() ? t('save') : t('saved')}>
+              <Icon name="save" /><span class="lbl" aria-hidden="true">{t('save')}</span>
+            </button>
+          </div>
+        </Show>
       </header>
 
-      <div class="ed-top">
-        <label class="ed-name">
-          <input type="text" maxLength={60} placeholder={t('untitled')} value={name()} disabled={readOnly()}
-            onInput={(e) => setName(e.currentTarget.value)} aria-label={t('levelName')} />
-        </label>
-        <Show when={!readOnly()}>
-          <button type="button" class="primary" disabled={!dirty()} onClick={save}>
-            <Icon name="save" /> <span>{dirty() ? t('save') : t('saved')}</span>
-          </button>
-        </Show>
-      </div>
-
-      <div class="ed-status" role="status">
-        <Show when={readOnly()}><span class="ed-note"><Icon name="lock" /> {t('publishedNote')}</span></Show>
-        <span class={`ed-check ${status().cls}`}>
-          <Show when={result()?.status === 'ok'}>
-            {(() => { const r = result() as Extract<CheckResult, { status: 'ok' }>; return <span class="chip" data-tier={r.tier}>{tr('label.', r.label)} <span class="pips"><Pips tier={r.tier} /></span></span>; })()}
-          </Show>
-          {status().text}
-        </span>
-        <Show when={!readOnly() && dirty() && saved()}><span class="muted">{t('unsaved')}</span></Show>
-      </div>
+      <Show when={!readOnly()}>
+        <div class="stats ed-size">
+          <span>
+            {t('width')}
+            <button type="button" aria-label={`${t('width')} −`} disabled={width() <= MIN_SIZE} onClick={() => setSize(width() - 1, height())}>−</button>
+            <b>{width()}</b>
+            <button type="button" aria-label={`${t('width')} +`} disabled={width() >= MAX_W} onClick={() => setSize(width() + 1, height())}>+</button>
+          </span>
+          <span>
+            {t('height')}
+            <button type="button" aria-label={`${t('height')} −`} disabled={height() <= MIN_SIZE} onClick={() => setSize(width(), height() - 1)}>−</button>
+            <b>{height()}</b>
+            <button type="button" aria-label={`${t('height')} +`} disabled={height() >= MAX_H} onClick={() => setSize(width(), height() + 1)}>+</button>
+          </span>
+        </div>
+      </Show>
+      {/* always the same height, so problems coming and going do not move the board */}
       <ul class="ed-problems">
+        <Show when={readOnly()}><li class="ed-note">{t('publishedNote')}</li></Show>
         <Show when={result()?.status === 'invalid'}>
           <For each={(result() as { errors: string[] }).errors}>{(e) => <li>{problemText(e)}</li>}</For>
         </Show>
@@ -415,62 +437,70 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
             </For>
           </div>
         </Show>
-      </div>
 
+      {/* below the board, as in the game: two groups of buttons, each an icon over its label; mirrored for the left hand */}
       <Show when={solution()} fallback={
-        <div class="controls ed-controls">
-          <Show when={!readOnly()}>
-            <button type="button" disabled={!past().length} onClick={undo} title="Ctrl+Z"><Icon name="undo-2" /> <span class="lbl">{t('undo')}</span></button>
-            <span class="ed-size">
-              <span>{t('width')}</span>
-              <span class="ed-stepper">
-                <button type="button" aria-label={`${t('width')} −`} disabled={width() <= MIN_SIZE} onClick={() => setSize(width() - 1, height())}>−</button>
-                <b>{width()}</b>
-                <button type="button" aria-label={`${t('width')} +`} disabled={width() >= MAX_W} onClick={() => setSize(width() + 1, height())}>+</button>
-              </span>
-            </span>
-            <span class="ed-size">
-              <span>{t('height')}</span>
-              <span class="ed-stepper">
-                <button type="button" aria-label={`${t('height')} −`} disabled={height() <= MIN_SIZE} onClick={() => setSize(width(), height() - 1)}>−</button>
-                <b>{height()}</b>
-                <button type="button" aria-label={`${t('height')} +`} disabled={height() >= MAX_H} onClick={() => setSize(width(), height() + 1)}>+</button>
-              </span>
-            </span>
-            <button type="button" disabled={!canGenerate()} title={canGenerate() ? t('genButtonTitle') : t('genTooSmall')} onClick={() => setGenSetup(true)}>
-              <Icon name="sparkles" /> <span class="lbl">{t('generate')}</span>
-            </button>
-          </Show>
-          <button type="button" disabled={!solvable() || copied()} title={copied() ? t('solutionCopied') : t('solutionTitle')} onClick={() => void showSolution()}>
-            <Icon name="route" /> <span>{t('solution')}</span>
-          </button>
-          <button type="button" disabled={!canPlay()} title={solvable() ? undefined : t('playExperiment')} onClick={play}>
-            <Icon name="play" /> <span>{t('play')}</span>
-          </button>
-          <Show when={readOnly()}>
-            <button type="button" onClick={editCopy}><Icon name="copy" /> <span>{t('editCopy')}</span></button>
-          </Show>
-          <Show when={!readOnly() && signInEnabled()}>
-            <button type="button" disabled={!solvable()} title={!solvable() ? t('checkNote') : signedIn() ? t('publishTitle') : t('publishSignIn')}
-              onClick={() => setPublishing(true)}>
-              <Icon name="share-2" /> <span>{t('publish')}</span>
-            </button>
-          </Show>
+        <div class="playbar" classList={{ 'left-handed': leftHanded() }}>
+          <div class="groups">
+            <Show when={!readOnly()} fallback={<span />}>
+              <div class="grp">
+                <button type="button" disabled={!past().length} onClick={undo} title="Ctrl+Z" aria-label={t('undo')}>
+                  <Icon name="undo-2" /><span class="lbl" aria-hidden="true">{t('undoShort')}</span>
+                </button>
+                <button type="button" disabled={!canGenerate()} title={canGenerate() ? t('genButtonTitle') : t('genTooSmall')} onClick={() => setGenSetup(true)}>
+                  <Icon name="sparkles" /><span class="lbl">{t('generate')}</span>
+                </button>
+              </div>
+            </Show>
+            <div class="grp">
+              <button type="button" disabled={!solvable() || copied()} title={copied() ? t('solutionCopied') : t('solutionTitle')}
+                aria-label={t('solution')} onClick={() => void showSolution()}>
+                <Icon name="route" /><span class="lbl" aria-hidden="true">{t('solutionShort')}</span>
+              </button>
+              <Show when={readOnly()}>
+                <button type="button" onClick={editCopy} aria-label={t('editCopy')}><Icon name="copy" /><span class="lbl" aria-hidden="true">{t('editCopyShort')}</span></button>
+              </Show>
+              <Show when={!readOnly() && signInEnabled()}>
+                <button type="button" disabled={!solvable()} title={!solvable() ? t('checkNote') : signedIn() ? t('publishTitle') : t('publishSignIn')}
+                  onClick={() => setPublishing(true)}>
+                  <Icon name="share-2" /><span class="lbl">{t('publish')}</span>
+                </button>
+              </Show>
+              <button type="button" disabled={!canPlay()} title={solvable() ? undefined : t('playExperiment')} onClick={play}>
+                <Icon name="play" /><span class="lbl">{t('play')}</span>
+              </button>
+            </div>
+          </div>
         </div>
       }>
         {(s) => (
-          <div class="controls ed-controls ed-solution">
-            <button type="button" aria-label={t('sol.start')} title={t('sol.start')} disabled={at() === 0} onClick={() => { setPlaying(false); goTo(0); }}><Icon name="skip-back" /></button>
-            <button type="button" aria-label={t('sol.back')} title={t('sol.back')} disabled={at() === 0} onClick={() => { setPlaying(false); goTo(at() - 1); }}><Icon name="step-back" /></button>
-            <button type="button" class="primary" aria-label={t(playing() ? 'sol.pause' : 'sol.play')} title={t(playing() ? 'sol.pause' : 'sol.play')} onClick={() => setPlaying((p) => !p)}>
-              <Icon name={playing() ? 'pause' : 'play'} />
-            </button>
-            <button type="button" aria-label={t('sol.next')} title={t('sol.next')} disabled={at() >= s().path.length} onClick={() => { setPlaying(false); goTo(at() + 1); }}><Icon name="step-forward" /></button>
+          <div class="playbar ed-solution" classList={{ 'left-handed': leftHanded() }}>
             <span class="ed-counter">{t('solutionMove', { k: at(), n: s().path.length })} · {t('solutionPushes', { n: s().pushes })}</span>
-            <button type="button" onClick={closeSolution}><Icon name="pencil" /> <span>{readOnly() ? t('close') : t('solutionClose')}</span></button>
+            <div class="groups">
+              <div class="grp">
+                <button type="button" aria-label={t('sol.start')} title={t('sol.start')} disabled={at() === 0} onClick={() => { setPlaying(false); goTo(0); }}>
+                  <Icon name="skip-back" /><span class="lbl" aria-hidden="true">{t('solStart')}</span>
+                </button>
+                <button type="button" aria-label={t('sol.back')} title={t('sol.back')} disabled={at() === 0} onClick={() => { setPlaying(false); goTo(at() - 1); }}>
+                  <Icon name="step-back" /><span class="lbl" aria-hidden="true">{t('solBack')}</span>
+                </button>
+                <button type="button" class="ed-playing" classList={{ on: playing() }} aria-label={t(playing() ? 'sol.pause' : 'sol.play')} title={t(playing() ? 'sol.pause' : 'sol.play')} onClick={() => setPlaying((p) => !p)}>
+                  <Icon name={playing() ? 'pause' : 'play'} /><span class="lbl" aria-hidden="true">{t(playing() ? 'solPause' : 'solPlay')}</span>
+                </button>
+                <button type="button" aria-label={t('sol.next')} title={t('sol.next')} disabled={at() >= s().path.length} onClick={() => { setPlaying(false); goTo(at() + 1); }}>
+                  <Icon name="step-forward" /><span class="lbl" aria-hidden="true">{t('solNext')}</span>
+                </button>
+              </div>
+              <div class="grp">
+                <button type="button" onClick={closeSolution} aria-label={readOnly() ? t('close') : t('solutionClose')}>
+                  <Icon name="pencil" /><span class="lbl" aria-hidden="true">{readOnly() ? t('close') : t('solEdit')}</span>
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </Show>
+      </div>
       <Show when={!readOnly()}><p class="hint">{t('eraseHint')}</p></Show>
 
       <Show when={genSetup()}>
