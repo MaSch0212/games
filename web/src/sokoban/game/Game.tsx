@@ -414,7 +414,7 @@ export function Game(props: { level: GameLevel }) {
             </Show>
           </div>
           <div class="grp">
-            <button type="button" classList={{ alert: stuck() }} disabled={!session.canUndo()} onClick={undo}><Icon name="undo-2" /><span class="lbl">{t('undo')}</span></button>
+            <button type="button" classList={{ alert: stuck() }} disabled={!session.canUndo()} onClick={undo} aria-label={t('undo')}><Icon name="undo-2" /><span class="lbl" aria-hidden="true">{t('undoShort')}</span></button>
             <button type="button" class="restart" classList={{ armed: restartArmed() }} onClick={restartTapped}>
               <Icon name="rotate-ccw" />
               {/* both labels take up space, so the button keeps its width and its neighbours stay put */}
