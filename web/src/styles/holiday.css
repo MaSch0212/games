@@ -75,10 +75,10 @@ a.hb-slot:hover { text-decoration: none; transform: rotate(var(--tilt, 0deg)) tr
 .hb-few .hb-stars { font-size: 0.8rem; }
 .hb-slot.locked { opacity: 0.45; cursor: default; }
 /* Flawless and Optimal: a glow around the stars, gold and icy blue (badges would crowd the board) */
-.hb-stars { --glow: transparent; }
-.hb-stars.flawless { --glow: rgba(255, 196, 61, 0.95); }
 .hb-stars.optimal { --glow: rgba(120, 210, 255, 1); }
-.hb-stars:is(.flawless, .optimal) .star { filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 5px var(--glow)); }
+.hb-stars.optimal .star { filter: drop-shadow(0 0 1px var(--glow)) drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 5px var(--glow)); }
+/* gold on gold stars: kept soft, or it blurs them */
+.hb-stars.flawless .star { filter: drop-shadow(0 0 1px rgba(255, 196, 61, 0.7)) drop-shadow(0 0 3px rgba(255, 196, 61, 0.45)); }
 /* Optimal: the stars themselves turn to diamond, so it tells apart from Flawless even on a phone */
 .hb-stars.optimal .star.on { color: #eaf7ff; fill: #d8f1ff; }
 .hb-slot.done .hb-piece { filter: drop-shadow(0 0 6px var(--hb-glow, rgba(255, 220, 120, 0.7))); }
