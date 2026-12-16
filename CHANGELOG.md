@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.6.0 (2026-12-16)
+
+### ✨ New features
+
+- Sokoban: the play screen has a new layout. The level's name, difficulty and goal are now the page's title, with your moves and best in one pill right above the board; tips and the stuck warning get a line of their own that keeps its height, so while you play nothing jumps and the board never moves or changes size. Below the board, the buttons sit in two groups with each label under its icon: Help, Tip and Pull on one side, Undo and Restart on the other. Pull only shows on levels with a magnet, and the Next button is gone (the win dialog still offers the next level). With the arrow buttons on, the groups stack beside them so everything fits in a single row. A new left-handed setting under Controls mirrors all of it. ([`be057da`](https://github.com/MaSch0212/games/commit/be057daf4e7d7eef26d2134de26b9a8155ae112b), [`5a981f8`](https://github.com/MaSch0212/games/commit/5a981f8af33e2a7db2f425c9838200dbe7529c67), [`a7d81b5`](https://github.com/MaSch0212/games/commit/a7d81b599662e625eada1f50c1c1391577793579), [`c46acda`](https://github.com/MaSch0212/games/commit/c46acda9ea1ab7acacc2ec38b45b8ce030db1e4d)) by @claude
+
+### 💎 Improvements
+
+- Sokoban: the level editor now looks like the play screen. The level's name is the title (tap it to rename), with the difficulty and the moves of its best solution under it and Save at the top right; width and height are one pill under it. Below the board, the buttons are in two groups with each label under its icon, mirrored by the left-handed setting; when watching the best solution, its buttons and the move count sit there too. ([`4002a8b`](https://github.com/MaSch0212/games/commit/4002a8b8be4b88aee23143ebef78f1d69c7ed5ad)) by @claude
+
 ## v1.5.0 (2026-12-16)
 
 ### 💎 Improvements
