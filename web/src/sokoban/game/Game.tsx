@@ -342,6 +342,13 @@ export function Game(props: { level: GameLevel }) {
         <span id="level-num">{number}</span>
         <Show when={level.mode === 'shared' && level}>{(l) => <span class="level-by"> · {t('byAuthor', { name: l().author || t('anonymous') })}</span>}</Show>
       </h2>
+      {/* what the level is: under its name; then the player's own play, right above the board */}
+      <Show when={!experiment}>
+        <div class="meta">
+          <span class="chip" data-tier={def.tier} title={t('difficulty', { n: def.score })}>{tr('label.', def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
+          <span id="goal"><Icon name="star" class="i star on" /> {t('goal', { n: starLimits(def.par).three })}</span>
+        </div>
+      </Show>
       <div class="stats">
         <span><span>{t('moves')}</span> <b id="moves" ref={movesEl} style={{ 'min-width': `${movesDigits}ch` }}>{session.moves()}</b></span>
         <span><span>{t('best')}</span> <b id="best">{save.best(def.id) ?? '–'}</b>{' '}
@@ -354,28 +361,27 @@ export function Game(props: { level: GameLevel }) {
           </span>
         </span>
       </div>
-      <div class="meta">
-        <Show when={!stuck() && eggNote()}>
-          <span class="egg-note" role="status">🥚 {eggNote()}</span>
-        </Show>
-        <Show when={!stuck() && !eggNote() && tipNote()}>
-          <span class="tip-note" role="status"><Icon name="lightbulb" /> {tipNote()}</span>
-        </Show>
-        <Show when={experiment}>
-          <span class="experiment-note" role="status"><Icon name="flask-conical" /> {t(experimentWon() ? 'expSolved' : experiment === 'unsolvable' ? 'expUnsolvable' : 'expUnknown')}</span>
-        </Show>
-        <Show when={!experiment && !stuck() && !tipNote() && !eggNote()}>
-          <span class="chip" data-tier={def.tier} title={t('difficulty', { n: def.score })}>{tr('label.', def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
-          <span id="goal"><Icon name="star" class="i star on" /> {t('goal', { n: starLimits(def.par).three })}</span>
-        </Show>
-        <Show when={stuck()}>
-          <span class="stuck" role="alert">
-            <Icon name="alert" />
-            <span>{t('stuck')}</span>
-            <button type="button" onClick={undoToSafe}>{t('stuckUndo')}</button>
-          </span>
-        </Show>
-      </div>
+      {/* notes while playing, in a line of their own that is there only while one shows: the rows above never move */}
+      <Show when={stuck() || eggNote() || tipNote() || experiment}>
+        <div class="notes">
+          <Show when={!stuck() && eggNote()}>
+            <span class="egg-note" role="status">🥚 {eggNote()}</span>
+          </Show>
+          <Show when={!stuck() && !eggNote() && tipNote()}>
+            <span class="tip-note" role="status"><Icon name="lightbulb" /> {tipNote()}</span>
+          </Show>
+          <Show when={experiment}>
+            <span class="experiment-note" role="status"><Icon name="flask-conical" /> {t(experimentWon() ? 'expSolved' : experiment === 'unsolvable' ? 'expUnsolvable' : 'expUnknown')}</span>
+          </Show>
+          <Show when={stuck()}>
+            <span class="stuck" role="alert">
+              <Icon name="alert" />
+              <span>{t('stuck')}</span>
+              <button type="button" onClick={undoToSafe}>{t('stuckUndo')}</button>
+            </span>
+          </Show>
+        </div>
+      </Show>
 
       <div id="stage" ref={stage} classList={{ stuck: stuck() }}><canvas id="board" ref={canvas} /></div>
       <Show when={stats.on}><StatsOverlay /></Show>

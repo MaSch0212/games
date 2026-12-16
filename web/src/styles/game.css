@@ -96,6 +96,7 @@ button.primary:hover:not(:disabled) { background: #ffc468; }
 
 /* ---- difficulty chip, stars, level list ---- */
 .meta { display: flex; gap: 0.9rem; align-items: center; color: var(--muted); font-size: 0.9rem; min-height: 1.6rem; }
+.notes { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.4rem 0.9rem; max-width: 720px; text-align: center; color: var(--muted); font-size: 0.9rem; }
 .chip { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font-size: 0.85rem; }
 .chip .pips { display: inline-flex; gap: 3px; }
 .chip .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--off); }
@@ -149,7 +150,6 @@ button.primary:hover:not(:disabled) { background: #ffc468; }
 button.alert:not(:disabled) { border-color: var(--danger); animation: nudge 1.2s ease-in-out infinite; }
 @keyframes nudge { 50% { box-shadow: 0 0 0 4px rgba(255, 107, 107, 0.25); } }
 @media (prefers-reduced-motion: reduce) { button.alert { animation: none; } }
-.meta { min-height: 2.3rem; }
 .chip[hidden] { display: none; }
 .controls { flex-wrap: wrap; justify-content: center; max-width: 100%; }
 @media (max-width: 440px) { .controls .lbl { display: none; } .controls button { padding-inline: 0.7rem; } }
