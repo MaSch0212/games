@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.5.0 (2026-12-16)
+
+### 💎 Improvements
+
+- Sokoban: on the holiday boards the stars of a solved level now glow gold for Flawless and shine like diamonds for Optimal, and the daily rooms show the Flawless and Optimal badges next to the stars, on phones too, with the on-time check in the corner of the room. ([`d5d4a29`](https://github.com/MaSch0212/games/commit/d5d4a29926c0a0956f2975176dcfa94f562d9f0b), [`a253d93`](https://github.com/MaSch0212/games/commit/a253d934ef0a5e13e258137de4073889463c6c4c), [`4a3528b`](https://github.com/MaSch0212/games/commit/4a3528ba48a0c8deeae5f61441b4b8c36a94a031), [`9f7c557`](https://github.com/MaSch0212/games/commit/9f7c557ab4836a69f5b4e6e30c33b748011915ec), [`71181b3`](https://github.com/MaSch0212/games/commit/71181b303a65af264897aa4c49b5e7ef630c1514)) by @claude
+- Sokoban: today's daily card is tidier on phones (smaller picture, Play next to the difficulty and stars), the week picker is shorter (no more "this week", and a short date on phones), and the week's theme shows as its tiles instead of words. ([`41c3df3`](https://github.com/MaSch0212/games/commit/41c3df36da5d85e442808f700e639e3b3c566fe4), [`e0c76d4`](https://github.com/MaSch0212/games/commit/e0c76d4d237636da45d100f7522685913470ee9c), [`f51f9e0`](https://github.com/MaSch0212/games/commit/f51f9e058a34548df7afe2c6adbb007c57addec1)) by @claude
+
 ## v1.4.0 (2026-12-16)
 
 ### ✨ New features
