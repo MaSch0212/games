@@ -3,12 +3,12 @@
 // Players pick the week with the arrows or from the list of all weeks. Coming back from a level of that week shows it
 // again; anything else (another tab, a reload, another page) shows this week, so an old week never lingers.
 import { A } from '@solidjs/router';
-import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
 import { previousPage } from '../../shared/page';
 import { levelPicture, tileSwatches } from '../editor/pictures';
 import { TILES } from '../editor/tiles';
-import { formatDate, themeName } from '../dates';
+import { formatDate, formatDateRange, themeName } from '../dates';
 import { t, tr } from '../i18n';
 import { Badges, Pips, Stars, TipMark } from '../Stars';
 import { dailyDef, dailyState, localToday, refreshDaily, streak, todaysDaily, weeks, type DailyLevel, type Week } from '../state/daily';
@@ -108,9 +108,21 @@ export function DailyTab() {
   const pick = (monday: string) => setChosen(monday);
   const weekName = (w: Week) =>
     `${formatDate(w.monday, { day: 'numeric', month: 'short' })} – ${formatDate(w.days[6].date, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  // on a phone the week picker's options are short: "Dec 14 – 20" (the year only when it is not this one), without
+  // "this week" (the newest week always is)
+  const phone = typeof matchMedia === 'function' ? matchMedia('(max-width: 520px)') : null;
+  const [narrow, setNarrow] = createSignal(!!phone?.matches);
+  const onPhone = (e: MediaQueryListEvent) => setNarrow(e.matches);
+  phone?.addEventListener('change', onPhone);
+  onCleanup(() => phone?.removeEventListener('change', onPhone));
+  const shortName = (w: Week) => {
+    const to = w.days[6].date, year = today.slice(0, 4);
+    return formatDateRange(w.monday, to, { day: 'numeric', month: 'short', ...(w.monday.startsWith(year) && to.startsWith(year) ? {} : { year: 'numeric' }) });
+  };
   const weekOption = (w: Week) => {
     const n = w.days.filter((d) => d.level && save.isDone(d.level)).length;
     const mark = n === 7 ? '✓' : t('weekProgress', { n });
+    if (narrow()) return `${shortName(w)} · ${mark}`;
     return `${weekName(w)} · ${mark}${w.monday === all()[0]?.monday ? ` (${t('weekThis')})` : ''}`;
   };
   const days = () => streak(save.onTime, today);

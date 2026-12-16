@@ -10,6 +10,15 @@ export function formatDate(date: string, opts: Intl.DateTimeFormatOptions): stri
   }
 }
 
+/** Two dates 'YYYY-MM-DD' as a range in the player's language ("Dec 14 – 20"); opts as for Intl.DateTimeFormat. */
+export function formatDateRange(from: string, to: string, opts: Intl.DateTimeFormatOptions): string {
+  try {
+    return new Intl.DateTimeFormat(lang, { ...opts, timeZone: 'UTC' }).formatRange(new Date(from + 'T00:00:00Z'), new Date(to + 'T00:00:00Z'));
+  } catch {
+    return `${formatDate(from, opts)} – ${formatDate(to, opts)}`;
+  }
+}
+
 /** The name of a week's theme: its special tiles ("ice+belt": "Ice + Conveyor belts"), or "Classic" without any. */
 export const themeName = (theme: string) =>
   theme === 'plain' ? t('theme.plain') : theme.split('+').map((f) => tr('feat.', f)).join(' + ');
