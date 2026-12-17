@@ -7,6 +7,7 @@ A collection of small browser games, built as one [SolidJS](https://www.solidjs.
 | Game | Folder |
 |------|--------|
 | Sokoban | `web/src/sokoban/` |
+| Bubbles | `web/src/bubbles/` |
 
 ## Running locally
 
@@ -441,6 +442,27 @@ To try a holiday on a locally served app, add `?holiday=christmas` (or `newyear`
 is remembered on the device and runs on; `?holiday=0` goes back to the real date. In testing mode the settings also
 offer a list of the holidays (and Christmas Eve) to pick from. Like testing mode it works only on `localhost` and the
 dev server.
+
+## Bubbles
+
+A bubble shooter: aim the cannon, shoot, and three or more touching bubbles of one colour pop; what no longer hangs
+from the ceiling falls. The aim line shows the whole flight, bounces off the side walls included. The player sees the
+bubble in the cannon and the next one and may swap them for free. A level has a fixed number of shots; the board must
+be cleared before they run out. Levels can be taller than the screen: the view keeps the lowest bubble at a fixed row,
+so the rows above only come into view as the bottom is cleared.
+
+Stars count the bubbles left in the cannon at the end (falls clear many bubbles with one shot, so they are what saves
+bubbles); three stars without undo earn Flawless. The colours come from a seeded generator that draws only colours
+still on the board, so a level plays the same way for the same shots and undo is exact.
+
+`core/` is plain JavaScript like Sokoban's: `engine.js` (rules, shot tracing, pops, falls, the view), `solver.js` (a beam
+search over the cells a shot can reach, with and without the swap; its result is the level's par), `classify.js`
+(difficulty from how often a simple greedy player wins within the shots, plus size, colours, hidden rows and slack) and
+`generator.js`. `node tools/bubbles/build-levels.mjs` fills `web/src/bubbles/levels.json` up to 5 levels per difficulty
+and keeps the ones already there (`--fresh` starts over and changes every level and its id). The tests in
+`web/src/bubbles/core/engine.test.ts` replay every level's stored solution.
+
+Ideas for what comes next (special bubbles, power-ups, goals; nothing decided): `docs/bubbles-feature-ideas.md`.
 
 ## Icons
 

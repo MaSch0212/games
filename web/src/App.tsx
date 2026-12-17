@@ -10,6 +10,8 @@ import { HubPage } from './sokoban/hub/HubPage';
 import { EditorPage } from './sokoban/editor/EditorPage';
 import { BenchPage } from './sokoban/bench/BenchPage';
 import { SolverBenchPage } from './sokoban/bench/SolverBenchPage';
+import { HubPage as BubblesHubPage } from './bubbles/hub/HubPage';
+import { GamePage as BubblesGamePage } from './bubbles/game/GamePage';
 import './styles/shared.css';
 import './styles/game.css';
 import './styles/hub.css';
@@ -19,6 +21,7 @@ import './styles/editor.css';
 import './styles/leaderboard.css';
 import './styles/achievements.css';
 import './styles/daily.css';
+import './styles/bubbles.css';
 import './styles/light.css';
 import './styles/holiday.css';
 
@@ -36,6 +39,8 @@ export function App() {
         <Route path="/sokoban/editor/:id?" component={EditorPage} />
         <Route path="/sokoban/bench" component={BenchPage} />
         <Route path="/sokoban/bench/solver" component={SolverBenchPage} />
+        <Route path="/bubbles" component={BubblesHubPage} />
+        <Route path="/bubbles/level/:n" component={BubblesGamePage} />
         <Route path="*" component={() => <Navigate href="/" />} />
       </Router>
     </>

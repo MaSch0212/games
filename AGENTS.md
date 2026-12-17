@@ -39,3 +39,11 @@ node tools/build-levels.mjs --master 32   # keeps the shipped generated levels; 
 node tools/test/ids.test.mjs
 node tools/verify.mjs
 ```
+
+## Bubbles (`web/src/bubbles/`)
+
+`core/` stays plain JavaScript (`tools/bubbles/*.mjs` imports it). How it fits together: the Bubbles section of
+`README.md`. **Ideas for new features: `docs/bubbles-feature-ideas.md`**; read it before adding a special bubble,
+power-up or goal. After changing the engine, the solver or the classifier, run `node tools/bubbles/build-levels.mjs`
+(never `--fresh` unasked: it changes every level) and `pnpm exec vitest run web/src/bubbles`, which replays every
+level's solution.

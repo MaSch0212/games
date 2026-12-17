@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest';
+import { cellX, initialState, isLost, loadLevel, place, shoot, starLimits, starsFor, swapped, trace } from './engine.js';
+import { classify } from './classify.js';
+import { solve } from './solver.js';
+import { makeGrid } from './generator.js';
+import LEVELS from '../levels.json';
+
+const level = (rows: string[], extra: object = {}) => loadLevel({ cols: 9, rows, seed: 1, shots: 30, ...extra });
+
+describe('bubbles engine', () => {
+  it('pops a group of three and drops what hung from it', () => {
+    // a red pair hangs from the ceiling, a green bubble hangs below it
+    const L = level(['11.......', '3.......', '.........']);
+    const st = { ...initialState(L), cur: 1 };
+    // the cell next to the pair in row 0 (col 2) completes the group
+    const r = place(L, st, 2);
+    expect(r.popped.sort()).toEqual([0, 1, 2]);
+    expect(r.dropped).toEqual([9]); // the green one in row 1
+    expect(r.state.left).toBe(0);
+  });
+
+  it('keeps a pair that does not pop', () => {
+    const L = level(['1........']);
+    const st = { ...initialState(L), cur: 1 };
+    const r = place(L, st, 1);
+    expect(r.popped).toEqual([]);
+    expect(r.state.left).toBe(2);
+    expect(r.state.shots).toBe(1);
+  });
+
+  it('bounces off the side walls', () => {
+    const L = level(['111111111']);
+    const st = initialState(L);
+    const straight = trace(L, st, 90);
+    expect(straight.path).toHaveLength(2);
+    const banked = trace(L, st, 30); // flat to the right: hits the right wall first
+    expect(banked.path.length).toBeGreaterThan(2);
+    expect(banked.path[1].x).toBeCloseTo(8.5, 5);
+    expect(banked.cell).toBeGreaterThanOrEqual(9); // sticks below the top row
+  });
+
+  it('lands straight up under the middle bubble', () => {
+    const L = level(['111111111']);
+    const r = trace(L, initialState(L), 90);
+    // row 1 is shifted: a shot dead on the middle bubble settles on one of the two cells below it
+    expect([4, 5]).toContain(cellX(L, r.cell));
+    expect(r.cell).toBeGreaterThanOrEqual(9);
+  });
+
+  it('swaps the current and the next bubble', () => {
+    const L = level(['123123123']);
+    const st = initialState(L);
+    const s = swapped(st);
+    expect([s.cur, s.next]).toEqual([st.next, st.cur]);
+  });
+
+  it('draws only colours still on the board', () => {
+    const L = level(['222222222', '33333333']);
+    const st = { ...initialState(L), cur: 3 };
+    // popping all of row 1 leaves only colour 2: the next bubbles are 2
+    const r = shoot(L, st, 90)!;
+    expect(r.popped.length).toBeGreaterThanOrEqual(3);
+    expect(r.state.cur).toBe(2);
+    expect(r.state.next).toBe(2);
+  });
+
+  it('is lost when the shots run out', () => {
+    const L = level(['1..2..3..'], { shots: 1 });
+    const r = shoot(L, initialState(L), 90)!;
+    expect(isLost(L, r.state)).toBe(true);
+  });
+
+  it('gives stars by the bubbles left', () => {
+    const def = { shots: 20, par: 10 };
+    const l = starLimits(def);
+    expect(l.three).toBeGreaterThan(l.two);
+    expect(starsFor(def, l.three)).toBe(3);
+    expect(starsFor(def, l.three - 1)).toBe(2);
+    expect(starsFor(def, 0)).toBe(1);
+  });
+
+  it('solves and classifies a small level', () => {
+    const rows = makeGrid({ seed: 5, rows: 5, colors: 3, clump: 0.6 });
+    const L = loadLevel({ cols: 9, rows, seed: 5, shots: 40 });
+    const sol = solve(L, initialState(L))!;
+    expect(sol).not.toBeNull();
+    const def = { ...L.def, shots: sol.shots + 6, par: sol.shots };
+    const k = classify(loadLevel(def), initialState(loadLevel(def)), { games: 4 });
+    expect(k.tier).toBeGreaterThanOrEqual(1);
+    expect(k.tier).toBeLessThanOrEqual(5);
+  });
+});
+
+describe('bubbles levels', () => {
+  it('has 25 levels from Easy to Master, each with a unique id', () => {
+    expect(LEVELS).toHaveLength(25);
+    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(25);
+    const tiers = LEVELS.map((l) => l.tier);
+    expect([...tiers].sort()).toEqual(tiers);
+  });
+
+  it.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i replays its solution in par shots', (_n, def) => {
+    const L = loadLevel(def);
+    let st = initialState(L);
+    for (const m of def.solution) {
+      if (m.swap) st = swapped(st);
+      const r = shoot(L, st, m.deg);
+      expect(r).not.toBeNull();
+      st = r!.state;
+    }
+    expect(st.left).toBe(0);
+    expect(st.shots).toBe(def.par);
+    expect(def.shots).toBeGreaterThan(def.par);
+  });
+});

@@ -1,0 +1,9 @@
+/* Bubbles: what the game page needs beyond Sokoban's layout (game.css), which it shares */
+.bubbles-stage { max-width: 520px; }
+.bubbles-stage canvas { cursor: crosshair; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
+.stats b.low { color: var(--danger-text); }
+.bubbles-help { text-align: left; }
+.bubbles-help h2 { text-align: center; }
+.bubbles-help ul { margin: 0 0 0.75rem; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.45rem; line-height: 1.4; }
+.bubbles-help .row { justify-content: center; }
+body.game:has(.bubbles-stage) .win-stats { grid-template-columns: repeat(2, 1fr); }
