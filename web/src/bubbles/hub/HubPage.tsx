@@ -23,7 +23,7 @@ export function HubPage() {
       <div class="hub-top">
         <header>
           <BackLink href="/" label={t('back')} />
-          <h1>{t('title')}</h1>
+          <h1>{t('title')} <span class="beta-tag" title={t('betaTitle')}>{t('beta')}</span></h1>
           <HeadLinks />
         </header>
       </div>

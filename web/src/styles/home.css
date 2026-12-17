@@ -62,3 +62,8 @@ body.home #grid:has(.has-cover) { grid-template-columns: repeat(auto-fill, minma
 .card.has-cover::before { display: none; }
 @keyframes sheen-once { from { background-position: 110% 0; } to { background-position: -10% 0; } }
 @media (prefers-reduced-motion: reduce) { .card .cover img { transition: none; } .card:hover .cover::after { animation: none; } }
+
+/* a game in beta: a ribbon across the top right corner of its card */
+.beta-ribbon { position: absolute; z-index: 1; top: 1.5rem; right: -2.3rem; width: 9rem; padding: 0.28rem 0; transform: rotate(38deg);
+  background: linear-gradient(180deg, #a97cff, #7a4fe0); color: #fff; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em;
+  text-align: center; text-transform: uppercase; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); pointer-events: auto; }

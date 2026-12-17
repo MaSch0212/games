@@ -14,6 +14,8 @@
     "description": "Shoot, match three, cut whole clusters loose. Clear the board before the cannon runs dry.",
     "i18n": { "de": { "description": "Schießen, drei gleiche verbinden, ganze Trauben abschneiden. Räume das Feld, bevor die Kanone leer ist." } },
     "path": "/bubbles",
-    "icon": "bubbles"
+    "icon": "bubbles",
+    "cover": "/covers/bubbles.svg",
+    "beta": true
   }
 ]

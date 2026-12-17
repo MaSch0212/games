@@ -1,6 +1,7 @@
 export const STRINGS = {
   en: {
     title: 'Bubbles',
+    beta: 'Beta', betaTitle: 'Still in the works: levels and features may change',
     back: 'Games',
     tabLevels: 'Levels',
     nextUp: 'Next up',
@@ -66,6 +67,7 @@ export const STRINGS = {
   },
   de: {
     title: 'Bubbles',
+    beta: 'Beta', betaTitle: 'Noch in Arbeit: Level und Funktionen können sich ändern',
     back: 'Spiele',
     tabLevels: 'Level',
     nextUp: 'Als Nächstes',

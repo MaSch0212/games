@@ -8,11 +8,11 @@ import { InstallHint } from '../shared/InstallHint';
 import { usePageClass } from '../shared/page';
 import { UpdateNotice } from '../shared/UpdateNotice';
 
-type Game = { id: string; title: string; description?: string; path: string; icon?: string; cover?: string; i18n?: Record<string, { title?: string; description?: string }> };
+type Game = { id: string; title: string; description?: string; path: string; icon?: string; cover?: string; beta?: boolean; i18n?: Record<string, { title?: string; description?: string }> };
 
 const { lang, t } = createI18n({
-  en: { title: 'Games', sub: 'Pick a game to play.', err: 'Could not load games.json ({msg}).' },
-  de: { title: 'Spiele', sub: 'Wähle ein Spiel.', err: 'games.json konnte nicht geladen werden ({msg}).' },
+  en: { title: 'Games', sub: 'Pick a game to play.', err: 'Could not load games.json ({msg}).', beta: 'Beta', betaTitle: 'Still in the works: levels and features may change' },
+  de: { title: 'Spiele', sub: 'Wähle ein Spiel.', err: 'games.json konnte nicht geladen werden ({msg}).', beta: 'Beta', betaTitle: 'Noch in Arbeit: Level und Funktionen können sich ändern' },
 });
 
 export function HomePage() {
@@ -43,6 +43,8 @@ export function HomePage() {
                 <Show when={g.cover} fallback={<div class="icon"><Icon name={g.icon ?? 'gamepad-2'} /></div>}>
                   <div class="cover"><img src={g.cover} alt="" width="1200" height="675" /></div>
                 </Show>
+                {/* a game still in the works: a ribbon over the corner of the card */}
+                <Show when={g.beta}><span class="beta-ribbon" title={t('betaTitle')}>{t('beta')}</span></Show>
                 <h2><Show when={g.cover}><Icon name={g.icon ?? 'gamepad-2'} /> </Show>{g.i18n?.[lang]?.title ?? g.title}</h2>
                 <p>{g.i18n?.[lang]?.description ?? g.description}</p>
               </A>

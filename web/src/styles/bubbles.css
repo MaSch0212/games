@@ -9,3 +9,7 @@
 .notes .low-note { color: var(--danger-text); font-weight: 600; }
 .notes .above-note { color: var(--muted); }
 .notes .i { vertical-align: -0.15em; }
+
+/* still in beta: a small tag next to the title of the level list */
+.beta-tag { display: inline-block; margin-left: 0.35rem; padding: 0.12rem 0.5rem; border-radius: 999px; vertical-align: 0.3em;
+  background: linear-gradient(180deg, #a97cff, #7a4fe0); color: #fff; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
