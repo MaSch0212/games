@@ -62,6 +62,8 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
   }
   /** Room the bubbles count keeps, so it does not change width with each shot. */
   const leftDigits = String(def.shots).length;
+  /** The fewest shots of a win (the save keeps the most bubbles left, the same thing counted the other way). */
+  const bestShots = () => { const b = save.best(def.id); return b == null ? null : def.shots - b; };
 
   function setAim(deg: number) {
     aim = Math.min(171, Math.max(9, deg));
@@ -196,15 +198,17 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
           <h1 class="level-title"><span class="level-kind">{t('level')}</span> <span id="level-num">{props.index + 1} / {props.list.length}</span></h1>
           <div class="level-facts">
             <span class="level-tier" data-tier={def.tier}>{tr('label.', def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
-            <span id="goal" title={t('goalTitle', { n: limits.three })}><Icon name="star" class="i star on" /> {t('goal', { n: limits.three })}</span>
+            <span id="goal" title={t('goalTitle', { n: def.shots - limits.three })}><Icon name="star" class="i star on" /> {t('goal', { n: def.shots - limits.three })}</span>
           </div>
         </div>
       } />
 
-      {/* the player's own play: one pill, right above the notes and the board */}
+      {/* the player's own play: one pill, right above the notes and the board. Shots made (what the goal, the best and
+          the stars count, like Sokoban's moves) and the bubbles still in the cannon */}
       <div class="stats">
+        <span><span>{t('shots')}</span> <b style={{ 'min-width': `${leftDigits}ch` }}>{def.shots - left()}</b></span>
         <span><span>{t('left')}</span> <b ref={leftEl} classList={{ low: left() <= 3 }} style={{ 'min-width': `${leftDigits}ch` }}>{left()}</b></span>
-        <span><span>{t('best')}</span> <b>{save.best(def.id) ?? '–'}</b>{' '}
+        <span><span>{t('best')}</span> <b>{bestShots() ?? '–'}</b>{' '}
           <span class="stars small">
             <Show when={save.best(def.id) != null}><Stars n={stars()} /><Badges flawless={save.flawless(def.id)} optimal={save.optimal(def.id)} /></Show>
           </span>

@@ -451,8 +451,8 @@ bubble in the cannon and the next one and may swap them for free. A level has a 
 be cleared before they run out. Levels can be taller than the screen: the view keeps the lowest bubble at a fixed row,
 so the rows above only come into view as the bottom is cleared.
 
-Stars count the bubbles left in the cannon at the end (falls clear many bubbles with one shot, so they are what saves
-bubbles); three stars without undo earn Flawless, and no more shots than par without undo earns Optimal (the same badges
+Stars count the shots a win took, like Sokoban's moves (falls clear many bubbles with one shot, so they are what saves
+shots; the save keeps the bubbles left, the same number counted the other way); three stars without undo earn Flawless, and no more shots than par without undo earns Optimal (the same badges
 and wording as Sokoban). Unlike Sokoban's, par is the best solution the solver found, not a proven minimum, so a player
 can beat it; the win dialog then says so. The colours come from a seeded generator that draws only colours
 still on the board, so a level plays the same way for the same shots and undo is exact.
