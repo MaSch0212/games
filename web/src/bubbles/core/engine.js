@@ -203,8 +203,27 @@ function snap(L, cells, x, y, hit) {
 }
 
 /**
+ * A shot that reached the top of the screen while the ceiling is above it: the nearest empty cell there, whether
+ * anything holds it or not (if nothing does, it falls: what is above the screen cannot be shot at).
+ */
+function snapTop(L, cells, x, top) {
+  let best = -1, bd = Infinity;
+  const r0 = Math.max(0, Math.floor(top));
+  for (let r = r0; r <= r0 + 1 && r < L.H; r++) {
+    for (let c = 0; c < L.rowW(r); c++) {
+      const i = r * L.W + c;
+      if (cells[i]) continue;
+      const dx = cellX(L, i) - x, dy = cellY(L, i) - top * RH, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; best = i; }
+    }
+  }
+  return best;
+}
+
+/**
  * Follows a shot at `deg` degrees (90 = straight up, less to the right). Returns the path (corner points in level
  * coordinates, from the cannon to where it stopped) and the cell it settles in (-1: none, which should not happen).
+ * The top of the screen stops a shot like the ceiling: rows above it are out of reach until they come into view.
  */
 export function trace(L, st, deg) {
   const a = (Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)) * Math.PI) / 180;
@@ -217,7 +236,8 @@ export function trace(L, st, deg) {
     let t = Infinity, kind = 0, hit = -1;
     if (dx < -1e-12) { const tw = (lo - px) / dx; if (tw < t) { t = tw; kind = 1; } }
     else if (dx > 1e-12) { const tw = (hi - px) / dx; if (tw < t) { t = tw; kind = 1; } }
-    const tc = -py / dy;
+    const ceil = Math.max(0, st.top) * RH; // the ceiling, or the top of the screen below it
+    const tc = (ceil - py) / dy;
     if (tc < t) { t = tc; kind = 2; }
     for (let k = 0; k < n; k++) {
       const fx = px - xy[2 * k], fy = py - xy[2 * k + 1];
@@ -232,6 +252,7 @@ export function trace(L, st, deg) {
     px += dx * t; py += dy * t;
     path.push({ x: px, y: py });
     if (kind === 1) { dx = -dx; continue; }
+    if (kind === 2 && st.top > 0) return { path, cell: snapTop(L, st.cells, px, st.top) };
     return { path, cell: snap(L, st.cells, px, py, kind === 3 ? hit : -1) };
   }
   return { path, cell: -1 };

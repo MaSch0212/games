@@ -7,7 +7,7 @@ import { moves } from './solver.js';
 
 const LABELS = ['Easy', 'Medium', 'Hard', 'Expert', 'Master'];
 /** The lowest score of tiers 2 to 5. */
-export const TIER_FROM = [22, 40, 58, 74];
+export const TIER_FROM = [15, 23, 34, 47];
 
 function sameNeighbours(L, cells, cell, color) {
   let n = 0;

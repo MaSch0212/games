@@ -453,7 +453,8 @@ bubble in the cannon and the next one and may swap them for free. A level has a 
 be cleared before they run out. The board is 11 bubbles wide (10 in the shifted rows); levels can be taller than the
 screen: the view keeps the lowest bubble at a fixed row (11 rows of bubbles in full view, five rows of room above the
 cannon), so the rows above only come
-into view as the bottom is cleared.
+into view as the bottom is cleared: the top of the screen stops a shot like the ceiling, so the rows above are out of
+reach until then.
 
 The overview has four tabs: **Levels** (the campaign), **Endless** (levels made on the spot in web workers, of a chosen
 difficulty, kept on the device: `core/endless-gen.js`, `state/endless.ts`), **Zen** and **Rush**. Zen and Rush play a
@@ -475,7 +476,8 @@ still on the board, so a level plays the same way for the same shots and undo is
 search over the cells a shot can reach, with and without the swap; a narrow beam for candidates, then a wide one for
 the levels kept, whose result is the level's par), `classify.js`
 (difficulty from how often a simple greedy player wins within the shots, plus size, colours, hidden rows and slack) and
-`generator.js`; `tiers.js` holds what each difficulty is generated from, shared by the campaign, Endless and the
+`generator.js` (a shape, such as a pillar, a wave, twin pillars or hanging strands, coloured by a pattern, such as
+chevrons, rings, stripes or a checker, with some noise; no lone bubble in the ceiling row); `tiers.js` holds what each difficulty is generated from, shared by the campaign, Endless and the
 segments of Zen and Rush. `node tools/bubbles/build-levels.mjs` fills `web/src/bubbles/levels.json` up to 5 levels per difficulty
 and keeps the ones already there (`--fresh` starts over and changes every level and its id). The tests in
 `web/src/bubbles/core/engine.test.ts` replay every level's stored solution.

@@ -12,7 +12,7 @@
 // time the run lasted.
 import { cellRow, COLORS, COLS, draw, loadLevel, lowestRow, present, rand, VIEW_ROWS, viewTop } from './engine.js';
 import { makeGrid } from './generator.js';
-import { pick, TIERS } from './tiers.js';
+import { patternFor, pick, TIERS } from './tiers.js';
 
 /** Rows the board holds: the rows above the screen, the screen and some room. */
 export const HEIGHT = 56;
@@ -33,7 +33,8 @@ const WEIGHTS = { zen: [0.24, 0.3, 0.24, 0.13, 0.09], rush: [0.35, 0.4, 0.25] };
 
 export const POINTS_POP = 10, POINTS_DROP = 20;
 /** Points for a shot (see engine.js place): what popped and what fell. */
-export const pointsFor = (shot) => shot.popped.length * POINTS_POP + shot.dropped.length * POINTS_DROP;
+export const pointsFor = (shot) =>
+  shot.popped.length * POINTS_POP + shot.dropped.filter((i) => i !== shot.cell).length * POINTS_DROP; // a shot that only falls itself scores nothing
 
 /** Rush: how fast the board moves after `seconds`, in rows per second. */
 export const speedAt = (seconds) => Math.min(VMAX, V0 + ((VMAX - V0) * seconds) / RAMP);
@@ -57,12 +58,12 @@ export function segment(rng, mode) {
   for (let t = 0; t < weights.length; t++) { u -= weights[t]; if (u < 0) { tier = t + 1; break; } }
   const cfg = TIERS[tier - 1];
   for (;;) {
-    let u1, u2, u3, u4, seed;
-    [s, u1] = rand(s); [s, u2] = rand(s); [s, u3] = rand(s); [s, u4] = rand(s); [s, seed] = rand(s);
+    let u1, u2, u3, u4, u5, seed;
+    [s, u1] = rand(s); [s, u2] = rand(s); [s, u3] = rand(s); [s, u4] = rand(s); [s, u5] = rand(s); [s, seed] = rand(s);
     const h = u1 < 0.5 ? 8 : 10;
     const rows = makeGrid({
       seed: Math.floor(seed * 2 ** 31), cols: COLS, rows: h, colors: Math.round(pick(cfg.colors, u2)), clump: pick(cfg.clump, u3),
-      holes: cfg.holes, mirror: u4 < 0.5, ragged: 0,
+      holes: cfg.holes, mirror: u4 < 0.5, ragged: 0, pattern: patternFor(tier, u5), noise: cfg.noise, lone: cfg.lone, grain: cfg.grain,
     });
     if (rows.length !== h) continue; // a row came out empty: try another
     // the bottom row full, so what is below hangs from it

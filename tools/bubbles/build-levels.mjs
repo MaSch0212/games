@@ -31,6 +31,9 @@ for (let tier = 1; tier <= 5; tier++) {
     seed++;
     const lv = candidate(tier, seed, { beam: FAST_BEAM });
     if (!lv || lv.tier !== tier) continue;
+    // variety: at most two levels of a shape, and of a pattern, per tier
+    const mine = levels.filter((l) => l.tier === tier);
+    if (mine.filter((l) => l.shape === lv.shape).length >= 2 || mine.filter((l) => l.pattern === lv.pattern).length >= 2) continue;
     const { winRate, ...rest } = lv;
     const level = { id: idOf(lv.rows, seed), ...rest, beam: FAST_BEAM };
     if (levels.some((l) => l.id === level.id)) continue;
