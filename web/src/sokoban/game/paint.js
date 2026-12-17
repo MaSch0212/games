@@ -1384,14 +1384,14 @@ export function drawPlayer(px, py, t, pScale = 1, o = {}) {
 
 // Eyes squeezed shut (>.<), as at a loud bang; a small tight mouth.
 function drawWince(px, cy, rx, ry, t, lookX) {
-  const ex = rx * 0.32, ey = cy - ry * 0.1, shift = lookX * rx * 0.1, w = rx * 0.13, h = ry * 0.11;
-  ctx.strokeStyle = '#0d1b2e'; ctx.lineWidth = Math.max(1.5, t * 0.045); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const ex = rx * 0.3, ey = cy - ry * 0.08, shift = lookX * rx * 0.1, w = rx * 0.09, h = ry * 0.09;
+  ctx.strokeStyle = '#0d1b2e'; ctx.lineWidth = Math.max(1, t * 0.028); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (const s of [-1, 1]) { // > on the left, < on the right: both point to the nose
     const x = px + s * ex + shift;
-    ctx.beginPath(); ctx.moveTo(x - s * w, ey - h); ctx.lineTo(x + s * w, ey); ctx.lineTo(x - s * w, ey + h); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + s * w, ey - h); ctx.lineTo(x - s * w, ey); ctx.lineTo(x + s * w, ey + h); ctx.stroke();
   }
   const my = cy + ry * 0.3;
-  ctx.lineWidth = Math.max(1, t * 0.035);
+  ctx.lineWidth = Math.max(1, t * 0.024);
   ctx.beginPath(); ctx.moveTo(px + shift - rx * 0.12, my);
   for (let k = 1; k <= 4; k++) ctx.lineTo(px + shift - rx * 0.12 + (k * rx * 0.24) / 4, my + (k % 2 ? -1 : 1) * ry * 0.035);
   ctx.stroke();
