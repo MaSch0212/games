@@ -8,7 +8,7 @@ import { usePageClass } from '../../shared/page';
 import { setTesting, testing } from '../../sokoban/state/testing';
 import { t, tr } from '../i18n';
 import { LEVELS } from '../levels';
-import { Flawless, Pips, Stars } from '../Stars';
+import { Badges, Pips, Stars } from '../Stars';
 import { save } from '../state/save';
 
 export function HubPage() {
@@ -69,7 +69,7 @@ export function HubPage() {
                   <span>{i() + 1}</span>
                   <span class="stars"><Stars n={save.starsOf(level)} /></span>
                   <span class="pips" title={tr('label.', level.label)}><Pips tier={level.tier} /></span>
-                  <Flawless on={save.flawless(level.id)} />
+                  <Badges flawless={save.flawless(level.id)} par={save.par(level.id)} />
                 </A>
               </Show>
             )}

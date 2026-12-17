@@ -4,6 +4,8 @@ import data from './levels.json';
 export type BubbleLevel = {
   id: string; cols: number; seed: number; rows: string[]; shots: number; par: number;
   score: number; tier: number; label: string; solution: { deg: number; swap: boolean }[];
+  /** how wide a search found par (tools/bubbles/build-levels.mjs) */
+  beam?: number;
 };
 
 export const LEVELS = data as BubbleLevel[];
