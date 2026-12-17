@@ -20,7 +20,10 @@ export function GamePage() {
   });
   return (
     <Show when={{ i: index() }} keyed>
-      {({ i }) => <Game def={LEVELS[i]} index={i} list={LEVELS} />}
+      {({ i }) => (
+        <Game def={LEVELS[i]} kind={t('level')} num={`${i + 1} / ${LEVELS.length}`}
+          onNext={i < LEVELS.length - 1 ? () => navigate(`/bubbles/level/${i + 2}`) : undefined} />
+      )}
     </Show>
   );
 }

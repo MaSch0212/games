@@ -450,8 +450,19 @@ dev server.
 A bubble shooter: aim the cannon, shoot, and three or more touching bubbles of one colour pop; what no longer hangs
 from the ceiling falls. The aim line shows the whole flight, bounces off the side walls included. The player sees the
 bubble in the cannon and the next one and may swap them for free. A level has a fixed number of shots; the board must
-be cleared before they run out. Levels can be taller than the screen: the view keeps the lowest bubble at a fixed row,
-so the rows above only come into view as the bottom is cleared.
+be cleared before they run out. The board is 11 bubbles wide (10 in the shifted rows); levels can be taller than the
+screen: the view keeps the lowest bubble at a fixed row (11 rows of bubbles in full view), so the rows above only come
+into view as the bottom is cleared.
+
+The overview has four tabs: **Levels** (the campaign), **Endless** (levels made on the spot in web workers, of a chosen
+difficulty, kept on the device: `core/endless-gen.js`, `state/endless.ts`), **Zen** and **Rush**. Zen and Rush play a
+board without end (`core/arcade.js`): segments of rows come from above while the ceiling is still far off screen, each
+of its own difficulty (Rush only up to Hard). Zen has no shot limit and counts points (10 per popped bubble, 20 per
+fallen one) and keeps its board; Rush slides the board down from the first shot on, faster up to a top speed, and the
+run ends when a bubble reaches the dashed line above the cannon; its score is the time survived. Both send their
+scores per day (Zen: that day's points, Rush: that day's best run) to `POST /api/scores` (`web/src/shared/scores.ts`
+keeps them until the player is signed in); the leaderboard adds Zen's days up and takes Rush's best
+(`server/internal/scores`), so boards of a week or a month only need a date range.
 
 Stars count the shots a win took, like Sokoban's moves (falls clear many bubbles with one shot, so they are what saves
 shots; the save keeps the bubbles left, the same number counted the other way); three stars without undo earn Flawless, and no more shots than par without undo earns Optimal (the same badges
@@ -463,7 +474,8 @@ still on the board, so a level plays the same way for the same shots and undo is
 search over the cells a shot can reach, with and without the swap; a narrow beam for candidates, then a wide one for
 the levels kept, whose result is the level's par), `classify.js`
 (difficulty from how often a simple greedy player wins within the shots, plus size, colours, hidden rows and slack) and
-`generator.js`. `node tools/bubbles/build-levels.mjs` fills `web/src/bubbles/levels.json` up to 5 levels per difficulty
+`generator.js`; `tiers.js` holds what each difficulty is generated from, shared by the campaign, Endless and the
+segments of Zen and Rush. `node tools/bubbles/build-levels.mjs` fills `web/src/bubbles/levels.json` up to 5 levels per difficulty
 and keeps the ones already there (`--fresh` starts over and changes every level and its id). The tests in
 `web/src/bubbles/core/engine.test.ts` replay every level's stored solution.
 

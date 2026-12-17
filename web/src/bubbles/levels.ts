@@ -6,6 +6,8 @@ export type BubbleLevel = {
   score: number; tier: number; label: string; solution: { deg: number; swap: boolean }[];
   /** how wide a search found par (tools/bubbles/build-levels.mjs) */
   beam?: number;
+  /** Endless levels: their number in the player's list */
+  n?: number;
 };
 
 export const LEVELS = data as BubbleLevel[];

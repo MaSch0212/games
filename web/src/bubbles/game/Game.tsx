@@ -9,16 +9,22 @@ import { t, tr } from '../i18n';
 import type { BubbleLevel } from '../levels';
 import { Badges, Pips, Stars } from '../Stars';
 import { save } from '../state/save';
+import { attachInput } from './input';
 import { createRenderer, reducedMotion, rowsAbove } from './renderer.js';
 
 type State = ReturnType<typeof initialState>;
 type Win = { left: number; shots: number; stars: number; flawless: boolean; hadFlawless: boolean; optimal: boolean; hadOptimal: boolean; beyond: boolean; newBest: boolean };
 
+/** Where the way back leads: the campaign's levels by default. */
+export type Back = { href: string; label: string };
+const LEVELS_BACK = (): Back => ({ href: '/bubbles', label: t('tabLevels') });
+
 /** title: what stands between the way back and the right edge (the level, while playing); "Bubbles" without one. */
-export function GameHeader(props: { title?: JSX.Element }) {
+export function GameHeader(props: { title?: JSX.Element; back?: Back }) {
+  const back = () => props.back ?? LEVELS_BACK();
   return (
     <header>
-      <BackLink href="/bubbles" label={t('tabLevels')} />
+      <BackLink href={back().href} label={back().label} />
       <Show when={props.title} fallback={<h1>{t('title')}</h1>}>{props.title}</Show>
       <span class="head-spacer" aria-hidden="true" />
     </header>
@@ -27,7 +33,11 @@ export function GameHeader(props: { title?: JSX.Element }) {
 
 const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
-export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel[] }) {
+/**
+ * kind and num: what the header calls the level ("Level", "3 / 25"). onNext: what "Next level" does (none: no such
+ * button). back: where the way back leads (the campaign's levels by default).
+ */
+export function Game(props: { def: BubbleLevel; kind: string; num: string; onNext?: () => void; nextLabel?: string; back?: Back }) {
   const def = props.def;
   const navigate = useNavigate();
   const L = loadLevel(def);
@@ -43,7 +53,6 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
   let aim = 90;
   let restartTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const last = props.index >= props.list.length - 1;
   const left = () => shotsLeft(L, state());
   const limits = starLimits(def);
   const blocked = () => !!win() || lost() || help();
@@ -126,7 +135,6 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
     setTimeout(() => setWin(w), reducedMotion ? 0 : 500);
   }
 
-  const next = () => navigate(`/bubbles/level/${props.index + 2}`);
   const closeHelp = () => { save.markSeen('basic'); setHelp(false); };
 
   function bump() {
@@ -139,50 +147,21 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
     renderer = createRenderer(canvas, stage, L);
     showState(state());
     setAim(90);
-    // Aiming: the mouse aims as it moves; a press (or a finger) aims while held and shoots on release. A press on the
-    // small bubble swaps. Letting go below the cannon shoots nothing.
-    let pressed: { swap: boolean } | null = null;
-    const onDown = (e: PointerEvent) => {
-      if (blocked() || e.button > 0) return;
-      const p = renderer!.pointAt(e.clientX, e.clientY);
-      pressed = { swap: p.swap };
-      canvas.setPointerCapture?.(e.pointerId);
-      if (!p.swap && p.deg != null) setAim(p.deg);
-    };
-    const onMove = (e: PointerEvent) => {
-      if (blocked() || (e.pointerType !== 'mouse' && !pressed) || pressed?.swap) return;
-      const p = renderer!.pointAt(e.clientX, e.clientY);
-      if (p.deg != null && (!p.swap || pressed)) setAim(p.deg);
-    };
-    const onUp = (e: PointerEvent) => {
-      const was = pressed;
-      pressed = null;
-      if (!was || blocked()) return;
-      const p = renderer!.pointAt(e.clientX, e.clientY);
-      if (was.swap) { if (p.swap) swap(); return; }
-      if (!p.below) void fire();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } return; }
-      if (help()) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); closeHelp(); } return; }
-      if (win() || lost()) return;
-      const step = e.shiftKey ? 0.3 : 1.5;
-      switch (e.key) {
-        case 'ArrowLeft': case 'a': case 'A': e.preventDefault(); setAim(aim + step); break;
-        case 'ArrowRight': case 'd': case 'D': e.preventDefault(); setAim(aim - step); break;
-        case ' ': case 'Enter': case 'ArrowUp': case 'w': case 'W': e.preventDefault(); void fire(); break;
-        case 's': case 'S': case 'x': case 'X': case 'Tab': e.preventDefault(); swap(); break;
-        case 'z': case 'Z': case 'Backspace': e.preventDefault(); undo(); break;
-        case 'r': case 'R': e.preventDefault(); restart(); break;
-      }
-    };
-    canvas.addEventListener('pointerdown', onDown);
-    canvas.addEventListener('pointermove', onMove);
-    canvas.addEventListener('pointerup', onUp);
-    canvas.addEventListener('pointercancel', () => { pressed = null; });
-    window.addEventListener('keydown', onKey);
+    const detach = attachInput(canvas, {
+      renderer: () => renderer!, blocked, aim: () => aim, setAim, fire: () => void fire(), swap,
+      key: (e) => {
+        if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } return true; }
+        if (help()) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); closeHelp(); } return true; }
+        if (e.altKey || win() || lost()) return true;
+        switch (e.key) {
+          case 'z': case 'Z': case 'Backspace': e.preventDefault(); undo(); return true;
+          case 'r': case 'R': e.preventDefault(); restart(); return true;
+        }
+        return false;
+      },
+    });
     onCleanup(() => {
-      window.removeEventListener('keydown', onKey);
+      detach();
       clearTimeout(restartTimer);
       renderer!.destroy();
     });
@@ -193,9 +172,9 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
   return (
     <>
       {/* the level in the header: its name, then what it is (difficulty, the goal for 3 stars) */}
-      <GameHeader title={
+      <GameHeader back={props.back} title={
         <div class="level-head">
-          <h1 class="level-title"><span class="level-kind">{t('level')}</span> <span id="level-num">{props.index + 1} / {props.list.length}</span></h1>
+          <h1 class="level-title"><span class="level-kind">{props.kind}</span> <span id="level-num">{props.num}</span></h1>
           <div class="level-facts">
             <span class="level-tier" data-tier={def.tier}>{tr('label.', def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
             <span id="goal" title={t('goalTitle', { n: def.shots - limits.three })}><Icon name="star" class="i star on" /> {t('goal', { n: def.shots - limits.three })}</span>
@@ -276,9 +255,9 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
                 : w.stars === 3 && !w.hadOptimal ? t('win.textOptimalHint', { n: def.par })
                 : w.stars < 3 ? t('win.textStars', { n: def.shots - limits.three }) : ''}</p>
               <div class="row">
-                <button type="button" onClick={() => navigate('/bubbles')}><Icon name="arrow-left" /> {t('tabLevels')}</button>
+                <button type="button" onClick={() => navigate((props.back ?? LEVELS_BACK()).href)}><Icon name="arrow-left" /> {(props.back ?? LEVELS_BACK()).label}</button>
                 <button type="button" onClick={restart}>{t('replay')}</button>
-                <Show when={!last}><button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={next}>{t('nextLevel')}</button></Show>
+                <Show when={props.onNext}>{(next) => <button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={() => next()()}>{props.nextLabel ?? t('nextLevel')}</button>}</Show>
               </div>
             </div>
           </div>

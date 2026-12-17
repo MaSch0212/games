@@ -13,3 +13,15 @@
 /* still in beta: a small tag next to the title of the level list */
 .beta-tag { display: inline-block; margin-left: 0.35rem; padding: 0.12rem 0.5rem; border-radius: 999px; vertical-align: 0.3em;
   background: linear-gradient(180deg, #a97cff, #7a4fe0); color: #fff; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+
+/* Endless: the difficulty as a row of chips, coloured like the tiers */
+.diff-picker { display: flex; flex-wrap: wrap; gap: 0.35rem; justify-content: center; margin: 0.6rem 0 0.2rem; }
+.diff-picker button { border-radius: 999px; padding: 0.35rem 0.85rem; font-size: 0.9rem; }
+.diff-picker button[aria-checked="true"] { background: var(--accent); color: #1a1300; border-color: var(--accent); font-weight: 700; }
+
+/* Zen and Rush tabs: the player's points or best time, big */
+.arcade-tab { max-width: 34rem; margin: 0 auto; }
+.arcade-score { display: flex; flex-direction: column; align-items: center; margin: 1rem 0 0.4rem; }
+.arcade-score b { font-size: 2.4rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent-text); line-height: 1.1; }
+.arcade-score span { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.stats b.clock { font-variant-numeric: tabular-nums; min-width: 3.2ch; display: inline-block; }

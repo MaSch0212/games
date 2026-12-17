@@ -1,11 +1,11 @@
 // Bubbles: the level generator. Fills rows from the ceiling with clumps of colour (each bubble copies a neighbour's
 // colour with probability `clump`), carves a few holes, mirrored or not, and drops what no longer hangs from the
 // ceiling. The solver gives par; the shots are par plus some slack.
-import { COLORS, initialState, loadLevel, rand } from './engine.js';
+import { COLORS, COLS, initialState, loadLevel, rand } from './engine.js';
 import { solve } from './solver.js';
 
 /** The grid of a level, as row strings. */
-export function makeGrid({ seed, cols = 9, rows, colors, clump, holes = 0, mirror = false, ragged = 0 }) {
+export function makeGrid({ seed, cols = COLS, rows, colors, clump, holes = 0, mirror = false, ragged = 0 }) {
   let s = seed >>> 0;
   const r01 = () => { const [n, u] = rand(s); s = n; return u; };
   const rowW = (r) => (r & 1 ? cols - 1 : cols);
@@ -57,7 +57,7 @@ export function makeGrid({ seed, cols = 9, rows, colors, clump, holes = 0, mirro
 export function makeLevel(settings, { beam = 40, slack = 5 } = {}) {
   const rows = makeGrid(settings);
   if (!rows.length) return null;
-  const def = { cols: settings.cols ?? 9, rows, seed: settings.seed, shots: 200 };
+  const def = { cols: settings.cols ?? COLS, rows, seed: settings.seed, shots: 200 };
   const L = loadLevel(def);
   const sol = solve(L, initialState(L), { beam, maxShots: 120 });
   if (!sol) return null;

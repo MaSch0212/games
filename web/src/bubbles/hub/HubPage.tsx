@@ -1,6 +1,7 @@
-// Bubbles overview: the next level on top, then all levels as one grid in play order.
-import { A } from '@solidjs/router';
-import { createMemo, For, Show } from 'solid-js';
+// Bubbles overview, in tabs: Levels (the next level on top, then all levels as one grid in play order), Endless
+// (generated levels), Zen (a board without end) and Rush (a board that comes down).
+import { A, useLocation, useNavigate } from '@solidjs/router';
+import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
 import { HeadLinks } from '../../shared/account-ui';
 import { Icon } from '../../shared/Icon';
@@ -10,9 +11,22 @@ import { t, tr } from '../i18n';
 import { LEVELS } from '../levels';
 import { Badges, Pips, Stars } from '../Stars';
 import { save } from '../state/save';
+import { EndlessTab } from './EndlessTab';
+import { ArcadeTab } from './ArcadeTab';
+
+const TABS = [
+  { id: 'levels', icon: 'layout-grid', label: 'tabLevels' },
+  { id: 'endless', icon: 'infinity', label: 'tabEndless' },
+  { id: 'zen', icon: 'orbit', label: 'tabZen' },
+  { id: 'rush', icon: 'zap', label: 'tabRush' },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
 
 export function HubPage() {
   usePageClass('hub', t('title'));
+  const location = useLocation();
+  const navigate = useNavigate();
+  const tab = (): Tab => (TABS.find((x) => `#${x.id}` === location.hash)?.id ?? 'levels');
   const next = createMemo(() => save.nextUp(LEVELS));
   const done = createMemo(() => LEVELS.filter((l) => save.isDone(l)).length);
   const playable = (i: number) => testing() || save.isPlayable(LEVELS, i);
@@ -26,6 +40,16 @@ export function HubPage() {
           <h1>{t('title')} <span class="beta-tag" title={t('betaTitle')}>{t('beta')}</span></h1>
           <HeadLinks />
         </header>
+        <nav class="tabs" role="tablist">
+          <For each={TABS}>
+            {(x) => (
+              <button type="button" role="tab" aria-selected={tab() === x.id ? 'true' : 'false'} aria-label={t(x.label)}
+                onClick={() => navigate(x.id === 'levels' ? '/bubbles' : `/bubbles#${x.id}`, { replace: true, scroll: false })}>
+                <Icon name={x.icon} /> <span class="tab-label">{t(x.label)}</span>
+              </button>
+            )}
+          </For>
+        </nav>
       </div>
       <Show when={testing()}>
         <p class="testing-note" role="note">
@@ -34,6 +58,12 @@ export function HubPage() {
         </p>
       </Show>
       <main>
+        <section role="tabpanel">
+        <Switch>
+        <Match when={tab() === 'endless'}><EndlessTab /></Match>
+        <Match when={tab() === 'zen'}><ArcadeTab mode="zen" /></Match>
+        <Match when={tab() === 'rush'}><ArcadeTab mode="rush" /></Match>
+        <Match when={tab() === 'levels'}>
         <Show
           when={done() < LEVELS.length}
           fallback={
@@ -75,6 +105,9 @@ export function HubPage() {
             )}
           </For>
         </div>
+        </Match>
+        </Switch>
+        </section>
       </main>
     </>
   );

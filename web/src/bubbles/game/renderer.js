@@ -42,7 +42,12 @@ function glyph(g, c, x, y, s) {
   g.fill();
 }
 
-export function createRenderer(canvas, stage, L) {
+/**
+ * opts.follow (default true): the view moves to each state's `top` after a shot; Rush sets the view itself (setView).
+ * opts.loseRow: a dashed line that many rows below the top of the screen (Rush: where the run ends).
+ */
+export function createRenderer(canvas, stage, L, opts = {}) {
+  const follow = opts.follow ?? true;
   const ctx = canvas.getContext('2d');
   const TW = L.W + 2 * WALL, TH = TOP + VIEW_ROWS * RH + FOOT;
   let C = ROOMS[theme()];
@@ -373,10 +378,39 @@ export function createRenderer(canvas, stage, L) {
     return fl.path[fl.path.length - 1];
   }
 
+  /** Rush: the dashed line the board must not reach, redder as the lowest bubble comes near. */
+  function drawLoseLine() {
+    if (opts.loseRow == null) return;
+    const y = sy((view + opts.loseRow) * RH) + R;
+    const near = Math.max(0, Math.min(1, 1 - (opts.loseRow - (opts.depth?.() ?? 0)) / 3));
+    ctx.save();
+    ctx.strokeStyle = `rgba(${Math.round(150 + 105 * near)}, ${Math.round(160 - 90 * near)}, ${Math.round(185 - 115 * near)}, ${0.45 + 0.4 * near})`;
+    ctx.lineWidth = 0.06;
+    ctx.setLineDash([0.22, 0.16]);
+    ctx.beginPath(); ctx.moveTo(WALL, y); ctx.lineTo(WALL + L.W, y); ctx.stroke();
+    ctx.restore();
+  }
+
   function drawEffects(now) {
     effects = effects.filter((e) => now - e.t0 < e.dur);
     for (const e of effects) {
       const t = (now - e.t0) / e.dur;
+      if (e.kind === 'text') {
+        // points rising from where a shot landed
+        if (t < 0) continue;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (1 - t) * 2.5);
+        ctx.font = `800 ${0.62 + 0.08 * Math.min(1, e.size)}px system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 0.12;
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+        const tx = sx(Math.min(L.W - 1, Math.max(1, e.x))), ty = sy(e.y) - 0.3 - t * 1.1;
+        ctx.strokeText(e.text, tx, ty);
+        ctx.fillStyle = '#ffd36b';
+        ctx.fillText(e.text, tx, ty);
+        ctx.restore();
+        continue;
+      }
       if (t < 0) { bubble(e.color, sx(e.x), sy(e.y)); continue; }
       if (e.kind === 'pop') {
         bubble(e.color, sx(e.x), sy(e.y), R * (1 + 0.45 * t), 1 - t);
@@ -406,6 +440,7 @@ export function createRenderer(canvas, stage, L) {
     ctx.clearRect(0, 0, TW, TH);
     drawRoom();
     drawBoard();
+    drawLoseLine();
     drawEffects(now);
     drawAim();
     drawCannon(now);
@@ -468,11 +503,14 @@ export function createRenderer(canvas, stage, L) {
         effects.push({ kind: 'fall', cell: i, color: shot.before[i], x: cellX(L, i), y: cellY(L, i), t0: now + popEnd + Math.random() * 60, dur: 900, vx: (Math.random() - 0.5) * 1.6, vy: -1 - Math.random() * 2 });
       }
     }
-    if (fast) { view = after.top; scroll = null; loop(); return; }
+    if (shot.points && !reducedMotion) {
+      effects.push({ kind: 'text', text: `+${shot.points}`, x: cellX(L, shot.cell), y: cellY(L, shot.cell), t0: now + (fast ? 0 : 60), dur: 900, size: shot.points / 200 });
+    }
+    if (fast) { if (follow) view = after.top; scroll = null; loop(); return; }
     // the colour coming up left the board: the cannon swaps it, while the pops run
     if (shot.reloaded && !reducedMotion) reload = { from: shot.reloaded, t0: now + 90 };
     const settle = reducedMotion ? 0 : shot.popped.length || shot.dropped.length ? 220 : 0;
-    if (after.top !== view) scroll = { from: view, to: after.top, t0: now + settle, dur: reducedMotion ? 1 : 450 };
+    if (follow && after.top !== view) scroll = { from: view, to: after.top, t0: now + settle, dur: reducedMotion ? 1 : 450 };
     loop();
     cur.timer = setTimeout(() => end(cur), settle + (scroll && !reducedMotion ? 200 : 0));
   }
@@ -505,6 +543,26 @@ export function createRenderer(canvas, stage, L) {
       st = state; view = state.top; flying = null; effects = []; scroll = null; reload = null; pending = null;
       loadAnim = null; swapAnim = null; fireAnim = null; smoke = [];
       resize();
+    },
+    /**
+     * The board moved down by `rows` (new rows came on top, core/arcade.js grow): everything on screen moves with it,
+     * so nothing seems to jump.
+     */
+    grew(state, rows) {
+      st = state;
+      if (rows) {
+        view += rows;
+        if (scroll) { scroll.from += rows; scroll.to += rows; }
+        for (const e of effects) { e.y += rows * RH; if (e.cell != null) e.cell += rows * L.W; }
+      }
+      if (follow && !scroll && Math.abs(state.top - view) > 1e-9) scroll = { from: view, to: state.top, t0: performance.now(), dur: reducedMotion ? 1 : 450 };
+      loop();
+    },
+    /** Rush: puts the view's top row where the clock says (a fraction of a row is fine). */
+    setView(top) {
+      view = top;
+      if (st) st = { ...st, top };
+      if (!(flying || effects.length || scroll || reload || loadAnim || swapAnim || fireAnim || smoke.length)) draw(); // else the loop draws it
     },
     /** Shows a state where nothing moved on the board. */
     show(state) { st = state; if (!flying) draw(); },

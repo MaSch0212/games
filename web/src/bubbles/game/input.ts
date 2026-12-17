@@ -1,0 +1,66 @@
+// Aiming and shooting with the mouse, a finger or the keyboard, shared by the levels and Zen/Rush.
+// The mouse aims as it moves; a press (or a finger) aims while held and shoots on release. A press on the small bubble
+// swaps. Letting go below the cannon shoots nothing.
+import type { createRenderer } from './renderer.js';
+
+type Renderer = ReturnType<typeof createRenderer>;
+export type InputHandlers = {
+  renderer: () => Renderer;
+  /** No aiming or shooting now (a dialog is open, the game is over). */
+  blocked: () => boolean;
+  aim: () => number;
+  setAim: (deg: number) => void;
+  fire: () => void;
+  swap: () => void;
+  /** Keys of the screen itself (undo, restart, help); return true when handled. Called before aiming keys. */
+  key?: (e: KeyboardEvent) => boolean;
+};
+
+/** Listens on the canvas and the window; returns what stops listening. */
+export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => void {
+  let pressed: { swap: boolean } | null = null;
+  const onDown = (e: PointerEvent) => {
+    if (h.blocked() || e.button > 0) return;
+    const p = h.renderer().pointAt(e.clientX, e.clientY);
+    pressed = { swap: p.swap };
+    canvas.setPointerCapture?.(e.pointerId);
+    if (!p.swap && p.deg != null) h.setAim(p.deg);
+  };
+  const onMove = (e: PointerEvent) => {
+    if (h.blocked() || (e.pointerType !== 'mouse' && !pressed) || pressed?.swap) return;
+    const p = h.renderer().pointAt(e.clientX, e.clientY);
+    if (p.deg != null && (!p.swap || pressed)) h.setAim(p.deg);
+  };
+  const onUp = (e: PointerEvent) => {
+    const was = pressed;
+    pressed = null;
+    if (!was || h.blocked()) return;
+    const p = h.renderer().pointAt(e.clientX, e.clientY);
+    if (was.swap) { if (p.swap) h.swap(); return; }
+    if (!p.below) h.fire();
+  };
+  const onCancel = () => { pressed = null; };
+  const onKey = (e: KeyboardEvent) => {
+    if (h.key?.(e)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || h.blocked()) return;
+    const step = e.shiftKey ? 0.3 : 1.5;
+    switch (e.key) {
+      case 'ArrowLeft': case 'a': case 'A': e.preventDefault(); h.setAim(h.aim() + step); break;
+      case 'ArrowRight': case 'd': case 'D': e.preventDefault(); h.setAim(h.aim() - step); break;
+      case ' ': case 'Enter': case 'ArrowUp': case 'w': case 'W': e.preventDefault(); h.fire(); break;
+      case 's': case 'S': case 'x': case 'X': case 'Tab': e.preventDefault(); h.swap(); break;
+    }
+  };
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointermove', onMove);
+  canvas.addEventListener('pointerup', onUp);
+  canvas.addEventListener('pointercancel', onCancel);
+  window.addEventListener('keydown', onKey);
+  return () => {
+    canvas.removeEventListener('pointerdown', onDown);
+    canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointerup', onUp);
+    canvas.removeEventListener('pointercancel', onCancel);
+    window.removeEventListener('keydown', onKey);
+  };
+}

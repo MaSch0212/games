@@ -14,9 +14,14 @@
 // the next bubble for free. The shots are limited; the board must be cleared before they run out.
 
 export const RH = Math.sqrt(3) / 2;
-/** Rows of the screen above the cannon; the lowest bubble stays at row LOW_ROW of them (counted from 0). */
-export const VIEW_ROWS = 13;
-export const LOW_ROW = 9;
+/** Bubbles in a full row (the shifted rows hold one less): the width of every board unless a level says otherwise. */
+export const COLS = 11;
+/**
+ * Rows of the screen above the cannon; the lowest bubble stays at row LOW_ROW of them (counted from 0), so LOW_ROW + 1
+ * rows of bubbles are in full view and three rows of room stay between them and the cannon.
+ */
+export const VIEW_ROWS = 14;
+export const LOW_ROW = 10;
 /** Two centres closer than this touch: a little less than a bubble, so a shot slips through a gap it nearly fits. */
 export const HIT = 0.84;
 /** The flattest angle the cannon shoots at (degrees from the horizontal). */
@@ -39,11 +44,13 @@ export function rand(s) {
 
 /**
  * A level: `def.rows` are strings, one per row from the ceiling down, '.' empty and '1'..'6' a colour (odd rows one
- * shorter); `def.seed` starts the colour generator; `def.shots` is the number of shots.
+ * shorter); `def.seed` starts the colour generator; `def.shots` is the number of shots (none: no limit).
+ * `def.height`: the rows the board holds, when it is not a level of fixed size (Zen and Rush, core/arcade.js);
+ * `def.mode` 'rush': the view does not follow the lowest bubble (the board slides on its own).
  */
 export function loadLevel(def) {
-  const W = def.cols ?? 9;
-  const H = def.rows.length + (def.shots ?? 60) + 2; // every shot adds at most one row
+  const W = def.cols ?? COLS;
+  const H = def.height ?? def.rows.length + (def.shots ?? 60) + 2; // every shot adds at most one row
   const N = H * W;
   const nb = new Int32Array(N * 6).fill(-1);
   const valid = new Uint8Array(N);
@@ -69,21 +76,21 @@ export function cellX(L, i) { const r = cellRow(L, i); return (i % L.W) + 0.5 + 
 export function cellY(L, i) { return cellRow(L, i) * RH; }
 
 /** The colours on the board, as a bit set (bit c for colour c). */
-function present(L, cells) {
+export function present(L, cells) {
   let m = 0;
   for (let i = 0; i < L.N; i++) if (cells[i]) m |= 1 << cells[i];
   return m;
 }
 
 /** Draws a colour among those on the board (0 when it is empty). Returns [rng, colour]. */
-function draw(rng, mask) {
+export function draw(rng, mask) {
   const list = [];
   for (let c = 1; c <= COLORS; c++) if (mask & (1 << c)) list.push(c);
   const [s, u] = rand(rng);
   return [s, list.length ? list[Math.floor(u * list.length)] : 0];
 }
 
-function lowestRow(L, cells) {
+export function lowestRow(L, cells) {
   for (let i = L.N - 1; i >= 0; i--) if (cells[i]) return cellRow(L, i);
   return -1;
 }
@@ -249,7 +256,7 @@ export function place(L, st, cell) {
   if (left > 0 && !(mask & (1 << next))) [rng, next] = draw(rng, mask);
   const before = st.cells;
   return {
-    state: { cells, rng, cur, next, shots: st.shots + 1, left, top: left ? viewTop(lowestRow(L, cells)) : st.top },
+    state: { ...st, cells, rng, cur, next, shots: st.shots + 1, left, top: left && L.def.mode !== 'rush' ? viewTop(lowestRow(L, cells)) : st.top },
     color, popped, dropped, before, reloaded,
   };
 }
