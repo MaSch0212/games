@@ -22,6 +22,9 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
+/** A chapter's name: the basics, a special feature's name, or the challenge. */
+const chapterName = (ch = 'basics') => (ch === 'basics' || ch === 'challenge' ? t(`chapter.${ch}`) : t(`feat.${ch}.title`));
+
 export function HubPage() {
   usePageClass('hub', t('title'));
   const location = useLocation();
@@ -87,6 +90,10 @@ export function HubPage() {
         <div id="level-list" class="level-grid">
           <For each={LEVELS}>
             {(level, i) => (
+              <>
+              <Show when={i() === 0 || LEVELS[i() - 1].chapter !== level.chapter}>
+                <h3 class="chapter-head">{chapterName(level.chapter)}</h3>
+              </Show>
               <Show
                 when={playable(i())}
                 fallback={
@@ -102,6 +109,7 @@ export function HubPage() {
                   <Badges flawless={save.flawless(level.id)} optimal={save.optimal(level.id)} />
                 </A>
               </Show>
+              </>
             )}
           </For>
         </div>

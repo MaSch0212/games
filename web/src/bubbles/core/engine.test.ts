@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellX, initialState, isLost, loadLevel, place, shoot, starLimits, starsFor, swapped, trace } from './engine.js';
+import { cellX, featuresOf, initialState, isLost, loadLevel, place, shoot, shotMask, starLimits, starsFor, STONE, swapped, trace } from './engine.js';
 import { classify } from './classify.js';
 import { solve } from './solver.js';
 import { makeGrid } from './generator.js';
@@ -122,12 +122,86 @@ describe('bubbles engine', () => {
   });
 });
 
+describe('bubbles special bubbles', () => {
+  // cols 9: row 0 is cells 0-8, row 1 cells 9-16 (cell 9 touches 0 and 1)
+  it('drops a stone when what it hangs from pops; it never pops and has no colour to draw', () => {
+    const L = level(['11.......', 'S.......']);
+    const st = { ...initialState(L), cur: 1 };
+    expect(st.cells[9]).toBe(STONE);
+    expect(shotMask(L, st.cells)).toBe(1 << 1);
+    const r = place(L, st, 2);
+    expect(r.popped.sort((a, b) => a - b)).toEqual([0, 1, 2]);
+    expect(r.dropped).toEqual([9]);
+    expect(r.state.left).toBe(0);
+  });
+
+  it('sets off a blast bubble next to where a shot lands, and blasts set off each other', () => {
+    const L = level(['3BB3.....']);
+    const r = place(L, { ...initialState(L), cur: 1 }, 9);
+    expect(r.blasts).toEqual([1, 2]);
+    expect(r.popped.sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 9]);
+    expect(r.state.left).toBe(0);
+  });
+
+  it('does not break a stone with a blast', () => {
+    const L = level(['3BS......']);
+    const r = place(L, { ...initialState(L), cur: 1 }, 9);
+    expect(r.popped.sort((a, b) => a - b)).toEqual([0, 1, 9]);
+    expect(r.state.left).toBe(1);
+  });
+
+  it('pops the whole row of a row breaker that pops with its group', () => {
+    const L = level(['111a2222.', '3.......']);
+    const r = place(L, { ...initialState(L), cur: 1 }, 10);
+    expect(r.rows).toEqual([0]);
+    expect(r.popped.sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 10]);
+    expect(r.dropped).toEqual([9]);
+  });
+
+  it('lets a wild bubble join the colour of the shot, but not carry it into another colour', () => {
+    const L = level(['1W2......']);
+    const r = place(L, { ...initialState(L), cur: 2 }, 3);
+    expect(r.popped.sort((a, b) => a - b)).toEqual([1, 2, 3]);
+    expect(r.state.cells[0]).toBe(1);
+  });
+
+  it('bounces off a peg; a shot that comes back below the cannon is lost', () => {
+    const L = level(['111......'], { pegs: [[3.5, 10, 5.5, 10]] });
+    const st = initialState(L);
+    const tr = trace(L, st, 90);
+    expect(tr.blocked).toBe(true);
+    expect(tr.path[1].y).toBeCloseTo(10 + 0.62, 6); // stopped by the peg's lower side
+    expect(trace(L, st, 60).cell).toBeGreaterThanOrEqual(0); // past it
+  });
+
+  it('takes a shot through a side-wall portal to the other wall, the same way on', () => {
+    const L = level(['111111111'], { portals: [[0, 20]] });
+    const tr = trace(L, initialState(L), 150);
+    const k = tr.path.findIndex((p) => p.jump);
+    expect(k).toBeGreaterThan(0);
+    expect(tr.path[k - 1].x).toBeCloseTo(0.5, 6);
+    expect(tr.path[k].x).toBeCloseTo(8.5, 6);
+    expect(tr.path[k].y).toBeCloseTo(tr.path[k - 1].y, 6);
+  });
+
+  it('lists the features a level uses', () => {
+    expect(featuresOf({ rows: ['1S2B', 'Wa'], pegs: [[1, 1, 2, 1]], portals: [[1, 2]] })).toEqual(['stone', 'blast', 'breaker', 'wild', 'pegs', 'portals']);
+    expect(featuresOf({ rows: ['123'] })).toEqual([]);
+  });
+});
+
 describe('bubbles levels', () => {
-  it('has 25 levels from Easy to Master, each with a unique id', () => {
-    expect(LEVELS).toHaveLength(25);
-    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(25);
-    const tiers = LEVELS.map((l) => l.tier);
-    expect([...tiers].sort()).toEqual(tiers);
+  it('has the basics, a chapter per feature and the challenge, each from easy to hard, with unique ids', () => {
+    const chapters = ['basics', 'stone', 'blast', 'breaker', 'wild', 'pegs', 'portals', 'challenge'];
+    expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
+    expect([...new Set(LEVELS.map((l) => l.chapter))]).toEqual(chapters);
+    for (const ch of chapters) {
+      const tiers = LEVELS.filter((l) => l.chapter === ch).map((l) => l.tier);
+      expect([...tiers].sort()).toEqual(tiers);
+    }
+    // a feature chapter has that feature in every level, and nothing newer
+    for (const f of chapters.slice(1, -1)) for (const l of LEVELS.filter((x) => x.chapter === f)) expect(featuresOf(l)).toEqual([f]);
+    for (const l of LEVELS.filter((x) => x.chapter === 'basics' || x.chapter === 'challenge')) expect(featuresOf(l)).toEqual([]);
   });
 
   it.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i replays its solution in par shots', (_n, def) => {

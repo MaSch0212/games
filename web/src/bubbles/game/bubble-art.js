@@ -175,3 +175,69 @@ export function paintBubble(g, deco, cols, h, rr, glyph, c) {
     }
   }
 }
+
+/**
+ * The special bubbles (core/engine.js): `kind` 'stone' (grey rock), 'blast' (dark, with a glowing amber core), 'wild'
+ * (a rainbow; turned by the renderer as time goes on, so its sheen moves). They keep their look at every holiday: they
+ * must read as what they do.
+ */
+export function paintSpecial(g, kind, h, rr) {
+  if (kind === 'stone') {
+    // a rough round rock: a lumpy outline, flat facets and two cracks
+    g.beginPath();
+    for (let k = 0; k <= 12; k++) {
+      const a = (k / 12) * TAU, q = rr * (0.9 + 0.08 * hash(k % 12, 3));
+      k ? g.lineTo(h + Math.cos(a) * q, h + Math.sin(a) * q) : g.moveTo(h + q, h);
+    }
+    g.closePath();
+    g.fillStyle = shade(g, h, rr, ['#c4c8d2', '#8a909e', '#4b505c'], 0.35, 0.4); g.fill(); outline(g, rr, 0.4);
+    g.save(); g.clip();
+    g.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    g.beginPath(); g.moveTo(h - rr, h - rr * 0.2); g.lineTo(h - rr * 0.1, h - rr * 0.6); g.lineTo(h + rr * 0.2, h - rr); g.lineTo(h - rr, h - rr); g.fill();
+    g.fillStyle = 'rgba(0, 0, 0, 0.14)';
+    g.beginPath(); g.moveTo(h + rr, h + rr * 0.1); g.lineTo(h + rr * 0.2, h + rr * 0.5); g.lineTo(h - rr * 0.3, h + rr); g.lineTo(h + rr, h + rr); g.fill();
+    g.strokeStyle = 'rgba(30, 32, 40, 0.55)'; g.lineWidth = Math.max(1, rr * 0.06); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(h - rr * 0.15, h - rr * 0.55); g.lineTo(h + rr * 0.05, h - rr * 0.15); g.lineTo(h - rr * 0.1, h + rr * 0.15); g.lineTo(h + rr * 0.15, h + rr * 0.5); g.stroke();
+    g.beginPath(); g.moveTo(h + rr * 0.05, h - rr * 0.15); g.lineTo(h + rr * 0.45, h - rr * 0.05); g.stroke();
+    g.restore();
+    return;
+  }
+  if (kind === 'blast') {
+    // a dark iron shell with bolts, and an amber core showing through a ring
+    g.fillStyle = shade(g, h, rr, ['#6a6f7e', '#33363f', '#121318']);
+    g.beginPath(); g.arc(h, h, rr * 0.97, 0, TAU); g.fill(); outline(g, rr, 0.5);
+    const core = g.createRadialGradient(h, h, 0, h, h, rr * 0.52);
+    core.addColorStop(0, '#fff3c4'); core.addColorStop(0.35, '#ffc247'); core.addColorStop(0.8, '#e0700f'); core.addColorStop(1, 'rgba(140, 50, 0, 0.9)');
+    g.fillStyle = core; g.beginPath(); g.arc(h, h, rr * 0.5, 0, TAU); g.fill();
+    g.strokeStyle = '#1b1c22'; g.lineWidth = rr * 0.1; g.stroke();
+    // a star of slits over the core
+    g.strokeStyle = 'rgba(30, 20, 10, 0.55)'; g.lineWidth = rr * 0.06; g.lineCap = 'round';
+    for (let k = 0; k < 4; k++) { const a = (k * Math.PI) / 4; g.beginPath(); g.moveTo(h + Math.cos(a) * rr * 0.18, h + Math.sin(a) * rr * 0.18); g.lineTo(h - Math.cos(a) * rr * 0.18, h - Math.sin(a) * rr * 0.18); g.stroke(); }
+    g.fillStyle = '#8d93a3';
+    for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU + 0.5; g.beginPath(); g.arc(h + Math.cos(a) * rr * 0.75, h + Math.sin(a) * rr * 0.75, rr * 0.06, 0, TAU); g.fill(); }
+    shine(g, h - rr * 0.38, h - rr * 0.48, rr * 0.3, rr * 0.16, 0.45);
+    return;
+  }
+  // wild: a rainbow swirl under a glassy shine, with a white star
+  const cols = ['#ff6b7a', '#ffb547', '#ffe15a', '#8bd23e', '#4f9bff', '#a97cff', '#ff6b7a'];
+  const cg = g.createConicGradient ? g.createConicGradient(0, h, h) : null;
+  if (cg) { cols.forEach((c, k) => cg.addColorStop(k / (cols.length - 1), c)); g.fillStyle = cg; } else g.fillStyle = '#ffb547';
+  g.beginPath(); g.arc(h, h, rr * 0.97, 0, TAU); g.fill();
+  const veil = g.createRadialGradient(h, h, 0, h, h, rr);
+  veil.addColorStop(0, 'rgba(255, 255, 255, 0.75)'); veil.addColorStop(0.45, 'rgba(255, 255, 255, 0.15)'); veil.addColorStop(1, 'rgba(0, 0, 0, 0.25)');
+  g.fillStyle = veil; g.fill(); outline(g, rr, 0.3);
+  g.fillStyle = '#ffffff'; star(g, h, h, rr * 0.42);
+  shine(g, h - rr * 0.34, h - rr * 0.42, rr * 0.34, rr * 0.2, 0.8);
+}
+
+/** A row breaker's mark over a coloured bubble: a white bar across with arrows at both ends. */
+export function paintBreaker(g, h, rr) {
+  const y = h + rr * 0.04, w = rr * 0.86, t = rr * 0.17;
+  g.fillStyle = 'rgba(255, 255, 255, 0.92)'; g.strokeStyle = 'rgba(20, 24, 36, 0.55)'; g.lineWidth = Math.max(1, rr * 0.05); g.lineJoin = 'round';
+  g.beginPath();
+  g.moveTo(h - w, y); g.lineTo(h - w + t * 1.4, y - t * 1.3); g.lineTo(h - w + t * 1.4, y - t * 0.5);
+  g.lineTo(h + w - t * 1.4, y - t * 0.5); g.lineTo(h + w - t * 1.4, y - t * 1.3); g.lineTo(h + w, y);
+  g.lineTo(h + w - t * 1.4, y + t * 1.3); g.lineTo(h + w - t * 1.4, y + t * 0.5);
+  g.lineTo(h - w + t * 1.4, y + t * 0.5); g.lineTo(h - w + t * 1.4, y + t * 1.3); g.closePath();
+  g.fill(); g.stroke();
+}

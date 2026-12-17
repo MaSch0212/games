@@ -1,7 +1,7 @@
 // Bubbles: what each difficulty is generated from, shared by the campaign build (tools/bubbles/build-levels.mjs), the
 // Endless mode and the segments of Zen and Rush.
 import { classify } from './classify.js';
-import { initialState, loadLevel, rand } from './engine.js';
+import { featuresOf, initialState, loadLevel, rand, shoot, swapped } from './engine.js';
 import { makeLevel } from './generator.js';
 
 /**
@@ -40,13 +40,20 @@ const choose = (weights, u) => {
 
 export const LABELS = ['Easy', 'Medium', 'Hard', 'Expert', 'Master'];
 
+/**
+ * The special features (docs/bubbles-feature-ideas.md, ideas 1 to 6), each with its own chapter of the campaign: how
+ * many of it a level gets (fewer in the easy levels).
+ */
+export const FEATURES = ['stone', 'blast', 'breaker', 'wild', 'pegs', 'portals'];
+const FEATURE_COUNT = { stone: [2, 5], blast: [1, 3], breaker: [1, 3], wild: [2, 4], pegs: [1, 2], portals: [1, 1] };
+
 export const pick = ([a, b], u) => a + (b - a) * u;
 
 /** A colour pattern for a tier (Zen and Rush segments use them too). */
 export const patternFor = (tier, u) => choose(PATTERN_WEIGHTS[tier - 1], u);
 
 /** The generator settings of a candidate for `tier` from `seed` (the same seed always gives the same settings). */
-export function settingsFor(tier, seed) {
+export function settingsFor(tier, seed, feature = null) {
   const cfg = TIERS[tier - 1];
   const u = (k) => rand((seed * 2654435761) ^ Math.imul(k, 0x9e3779b9))[1]; // a number of its own per setting
   const shape = choose(SHAPE_WEIGHTS[tier - 1], u(5)), pattern = choose(PATTERN_WEIGHTS[tier - 1], u(6));
@@ -54,6 +61,7 @@ export function settingsFor(tier, seed) {
   return {
     seed, rows: Math.max(5, rows), colors: Math.round(pick(cfg.colors, u(2))), clump: pick(cfg.clump, u(3)),
     holes: cfg.holes, mirror: u(4) < 0.7, ragged: 0.15, shape, pattern, noise: cfg.noise, lone: cfg.lone, grain: cfg.grain, width: cfg.width,
+    features: feature ? { [feature]: Math.round(pick(FEATURE_COUNT[feature], Math.min(1, u(7) * 0.6 + (tier - 1) * 0.2))) } : {},
   };
 }
 
@@ -62,13 +70,32 @@ export function settingsFor(tier, seed) {
  * Null when it does not need enough shots for the tier or the solver found nothing. Its own tier may differ from
  * the one asked for: `level.tier` says what it is.
  */
-export function candidate(tier, seed, { beam = 120 } = {}) {
+export function candidate(tier, seed, { beam = 120, feature = null } = {}) {
   const cfg = TIERS[tier - 1];
-  const settings = settingsFor(tier, seed);
+  const settings = settingsFor(tier, seed, feature);
   const lv = makeLevel(settings, { beam, slack: 0 });
   if (!lv || lv.par < cfg.par) return null;
+  if (feature && !featuresOf(lv).includes(feature)) return null;
+  if ((feature === 'pegs' || feature === 'portals') && !usesFixtures(lv, feature)) return null;
   lv.shots = lv.par + Math.max(cfg.min, Math.round(lv.par * cfg.slack));
   const L = loadLevel(lv);
   const k = classify(L, initialState(L));
-  return { cols: lv.cols, seed, shape: settings.shape, pattern: settings.pattern, rows: lv.rows, shots: lv.shots, par: lv.par, score: k.score, tier: k.tier, label: k.label, solution: lv.solution, winRate: k.winRate };
+  return {
+    cols: lv.cols, seed, shape: settings.shape, pattern: settings.pattern, rows: lv.rows, ...(lv.pegs ? { pegs: lv.pegs } : {}), ...(lv.portals ? { portals: lv.portals } : {}),
+    shots: lv.shots, par: lv.par, score: k.score, tier: k.tier, label: k.label, solution: lv.solution, winRate: k.winRate,
+  };
+}
+
+/** Whether the solution needs the pegs or the portals: at least two of its shots bounce off a peg or pass a portal. */
+export function usesFixtures(def, feature) {
+  const L = loadLevel(def);
+  let st = initialState(L), n = 0;
+  for (const m of def.solution) {
+    if (m.swap) st = swapped(st);
+    const r = shoot(L, st, m.deg);
+    if (!r) return false;
+    if (r.path.some((p) => (feature === 'pegs' ? p.peg : p.jump))) n++;
+    st = r.state;
+  }
+  return n >= 2;
 }

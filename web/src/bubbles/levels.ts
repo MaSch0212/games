@@ -4,6 +4,10 @@ import data from './levels.json';
 export type BubbleLevel = {
   id: string; cols: number; seed: number; rows: string[]; shots: number; par: number;
   score: number; tier: number; label: string; solution: { deg: number; swap: boolean }[];
+  /** the campaign chapter: basics, a feature (stone, blast, breaker, wild, pegs, portals) or challenge */
+  chapter?: string;
+  /** flat pegs [x1, y1, x2, y2] and side-wall portals [y0, y1], from the top of the screen (core/engine.js) */
+  pegs?: number[][]; portals?: number[][];
   /** how wide a search found par (tools/bubbles/build-levels.mjs) */
   beam?: number;
   /** Endless levels: their number in the player's list */

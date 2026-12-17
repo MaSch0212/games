@@ -4,9 +4,9 @@ import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { onThemeChange, theme } from '../../shared/theme';
 import { setDeco } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
-import { cannonX, cannonY, cellX, cellY, LOW_ROW, MIN_ANGLE, RH, trace, VIEW_ROWS } from '../core/engine.js';
+import { BLAST, cannonX, cannonY, cellX, cellY, colorOf, LOW_ROW, MIN_ANGLE, PEG_BAR, RH, ROW, STONE, trace, VIEW_ROWS, WILD } from '../core/engine.js';
 import { crewMoving, drawCrew } from './crew.js';
-import { PAD, paintBubble } from './bubble-art.js';
+import { PAD, paintBreaker, paintBubble, paintSpecial } from './bubble-art.js';
 import { drawBackDeco, drawFloorDeco, drawFrontDeco, drawWallDeco } from './festive.js';
 
 // When nothing moves, the board only idles (the character breathes and blinks, holiday lights twinkle): it is drawn
@@ -17,7 +17,7 @@ const MAX_FPS = 60;
 export const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 
-const WALL = 0.34; // side walls
+const WALL = 0.5; // side walls: their inner faces, seen in perspective like the floor
 const TOP = 0.62; // the centre of the screen's first row, below the ceiling bar
 const FOOT = 1.8; // below the cannon's centre: the floor the cannon and the character stand on
 const SPEED = 24; // of a shot, units per second
@@ -46,6 +46,9 @@ const ROOMS = {
     floorTop: ['#9aa4bd', '#b3bcd2'], floorFace: ['#6b7592', '#4b5572'], seam: 'rgba(40, 48, 75, 0.25)' },
 };
 
+/** The colour of a bit of a popped bubble: its own, or grey for a stone, amber for a blast, white for a wild one. */
+const tint = (v) => (v === STONE ? '#a3a9b6' : v === BLAST ? '#ffb547' : v === WILD ? '#ffffff' : COLS[colorOf(v)][0]);
+
 /** A small mark inside each colour, so the colours can be told apart without seeing them. */
 function glyph(g, c, x, y, s) {
   g.beginPath();
@@ -56,6 +59,59 @@ function glyph(g, c, x, y, s) {
   else if (c === 5) { for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? s * 0.28 : s * 0.66; g.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); } g.closePath(); }
   else { g.arc(x, y, s * 0.55, 0, Math.PI * 2); g.moveTo(x + s * 0.25, y); g.arc(x, y, s * 0.25, 0, Math.PI * 2, true); }
   g.fill();
+}
+
+/**
+ * The picture on a feature's tutorial card (game/Game.tsx): a few bubbles that show what it does. `id`: stone, blast,
+ * breaker, wild, pegs or portals.
+ */
+export function drawFeature(canvas, id) {
+  const dpr = pixelRatio(), W = 6, H = 2.6, u = 34; // canvas units: one bubble = 1
+  canvas.width = W * u * dpr; canvas.height = H * u * dpr;
+  canvas.style.width = `${W * u}px`; canvas.style.height = `${H * u}px`;
+  const g = canvas.getContext('2d');
+  if (!g) return;
+  g.setTransform(u * dpr, 0, 0, u * dpr, 0, 0);
+  const b = (v, x, y, r = 0.46) => {
+    const px = Math.ceil(2 * r * PAD * u * dpr) + 2, pic = document.createElement('canvas');
+    pic.width = pic.height = px;
+    const p = pic.getContext('2d');
+    if (!p) return;
+    const h = px / 2, rr = (px / 2 - 1) / PAD;
+    if (v === STONE || v === BLAST || v === WILD) paintSpecial(p, v === STONE ? 'stone' : v === BLAST ? 'blast' : 'wild', h, rr);
+    else { paintBubble(p, null, COLS[colorOf(v)], h, rr, glyph, colorOf(v)); if (v > ROW) paintBreaker(p, h, rr); }
+    const s = r * PAD;
+    g.drawImage(pic, x - s, y - s, 2 * s, 2 * s);
+  };
+  const dots = (pts) => {
+    g.fillStyle = 'rgba(160, 170, 195, 0.8)';
+    for (let k = 1; k < pts.length; k++) {
+      const [ax, ay] = pts[k - 1], [bx, by] = pts[k], len = Math.hypot(bx - ax, by - ay);
+      for (let d = 0.2; d < len; d += 0.3) { g.beginPath(); g.arc(ax + ((bx - ax) * d) / len, ay + ((by - ay) * d) / len, 0.05, 0, Math.PI * 2); g.fill(); }
+    }
+  };
+  const row = (vs, y, x0 = 0.6) => vs.forEach((v, k) => v && b(v, x0 + k, y));
+  if (id === 'stone') { row([1, 1, 2, 2, 1, 1], 0.55); row([0, 0, STONE, STONE], 1.4, 1.1); row([0, 0, 0, 3], 2.25, 0.6); }
+  else if (id === 'blast') { row([2, 3, 1, 4, 2], 0.6, 1.1); row([1, 4, BLAST, 3, 2], 1.45, 0.6); row([0, 3, 2], 2.3, 1.1); }
+  else if (id === 'breaker') { row([3, 1, 4, ROW + 2, 1, 3], 0.7); row([2, 2, 0, 0, 4], 1.55, 1.1); }
+  else if (id === 'wild') { row([1, 1, WILD, 4, 4], 0.9, 1.1); row([0, 1, 0, 4], 1.75, 1.6); }
+  else if (id === 'pegs' || id === 'portals') {
+    if (id === 'pegs') {
+      g.strokeStyle = '#c8cfdf'; g.lineCap = 'round'; g.lineWidth = 0.22;
+      g.beginPath(); g.moveTo(3.2, 1.0); g.lineTo(4.6, 0.85); g.stroke();
+      dots([[1.2, 2.4], [3.6, 1.15], [1.6, 0.4]]);
+      b(2, 1.2, 2.2, 0.36);
+    } else {
+      for (const x of [0, W - 0.25]) {
+        const gl = g.createLinearGradient(0, 0.4, 0, 2.2);
+        gl.addColorStop(0, '#5a2bb0'); gl.addColorStop(0.5, '#e8d6ff'); gl.addColorStop(1, '#5a2bb0');
+        g.fillStyle = '#4e5878'; g.fillRect(x, 0, 0.25, H);
+        g.fillStyle = gl; g.fillRect(x, 0.5, 0.25, 1.6);
+      }
+      dots([[3.2, 2.5], [0.3, 1.5]]); dots([[W - 0.3, 1.5], [4.3, 0.6]]);
+      b(2, 4.0, 0.5, 0.36);
+    }
+  }
 }
 
 /**
@@ -98,13 +154,18 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     pic = document.createElement('canvas');
     pic.width = pic.height = px;
     const g = pic.getContext('2d');
-    if (g) paintBubble(g, deco, COLS[c], px / 2, (px / 2 - 1) / PAD, glyph, c);
+    if (g) {
+      const h = px / 2, rr = (px / 2 - 1) / PAD;
+      if (c === STONE || c === BLAST || c === WILD) paintSpecial(g, c === STONE ? 'stone' : c === BLAST ? 'blast' : 'wild', h, rr);
+      else { const col = colorOf(c); paintBubble(g, deco, COLS[col], h, rr, glyph, col); if (c > ROW) paintBreaker(g, h, rr); }
+    }
     sprites.set(key, pic);
     return pic;
   }
-  /** A bubble of colour c at (x, y), radius r, faded to alpha, turned by rot (radians). */
+  /** A bubble (a cell value: a colour or a special bubble) at (x, y), radius r, faded to alpha, turned by rot (radians). */
   function bubble(c, x, y, r = BR, alpha = 1, rot = 0) {
     if (!c || r < 0.02) return; // nothing to see (a bubble that starts growing in)
+    if (c === WILD && !reducedMotion) rot = performance.now() / 2600; // its rainbow turns slowly
     const pic = sprite(c, r), s = r * PAD + 1 / scale;
     ctx.globalAlpha = alpha;
     if (rot) {
@@ -112,6 +173,12 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       ctx.drawImage(pic, -s, -s, 2 * s, 2 * s);
       ctx.restore();
     } else ctx.drawImage(pic, x - s, y - s, 2 * s, 2 * s);
+    if (c === BLAST) { // its core glows, a little brighter and dimmer
+      const p = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 260);
+      const gl = ctx.createRadialGradient(x, y, 0, x, y, r * 0.9);
+      gl.addColorStop(0, `rgba(255, 200, 90, ${0.35 + 0.3 * p})`); gl.addColorStop(1, 'rgba(255, 140, 30, 0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, r * 0.9, 0, Math.PI * 2); ctx.fill();
+    }
     ctx.globalAlpha = 1;
   }
 
@@ -150,17 +217,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       if (y > cy() - 0.8) break;
       for (let c = 0; c < L.rowW(r); c++) { ctx.beginPath(); ctx.arc(sx(c + 0.5 + (r & 1 ? 0.5 : 0)), y, 0.06, 0, Math.PI * 2); ctx.fill(); }
     }
-    // the side walls: stone with a lit inner edge
-    for (const x of [0, WALL + L.W]) {
-      const w = ctx.createLinearGradient(x, 0, x + WALL, 0);
-      w.addColorStop(0, C.wall[x ? 0 : 1]); w.addColorStop(1, C.wall[x ? 1 : 0]);
-      ctx.fillStyle = w;
-      ctx.fillRect(x, 0, WALL, TH);
-      ctx.fillStyle = C.rim;
-      ctx.fillRect(x ? x : x + WALL - 0.05, 0, 0.05, TH);
-      ctx.fillStyle = C.rimDark;
-      ctx.fillRect(x ? x + WALL - 0.04 : x, 0, 0.04, TH);
-    }
+    drawWalls();
     drawWallDeco(ctx, deco, { left: WALL / 2, right: TW - WALL / 2, top: Math.max(0, sy(0) - R) + 0.3, bottom: cy() + FLOOR_BACK - 0.2 }, performance.now());
     drawFloor();
     // the ceiling, while it is on screen
@@ -175,36 +232,121 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     }
   }
 
+  // The room in perspective: the side walls' inner faces and the floor's top narrow towards a point in the middle of
+  // the screen, above the floor (persp): their back edges are where the play area is.
+  function persp() {
+    const y0 = cy() + FLOOR_BACK, y1 = cy() + FLOOR_FRONT, mid = TW / 2, k = (mid - WALL) / mid;
+    return { y0, y1, mid, k, vy: (y0 - k * y1) / (1 - k) };
+  }
+  /** On the left wall's face: the point at depth f (0 front, 1 back) on the line that is at `yb` on the back edge. */
+  const wallPt = (p, yb, f) => { const yf = p.vy + (yb - p.vy) / p.k; return [f * WALL, yf + (yb - yf) * f]; };
+
+  /**
+   * The side walls: their inner faces seen from the room, stone courses running back to the vanishing point, a lit
+   * front edge and a dark line where they meet the back. Portals are glowing stretches on both faces.
+   */
+  function drawWalls() {
+    const p = persp(), now = performance.now();
+    for (const side of [0, 1]) {
+      ctx.save();
+      if (side) { ctx.translate(TW, 0); ctx.scale(-1, 1); } // the right wall is the left one mirrored
+      const g = ctx.createLinearGradient(0, 0, WALL, 0);
+      g.addColorStop(0, C.wall[0]); g.addColorStop(1, C.wall[1]);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(WALL, 0); ctx.lineTo(WALL, p.y0); ctx.lineTo(0, p.y1); ctx.closePath(); ctx.fill();
+      ctx.save(); ctx.clip();
+      // the courses: every 0.9 on the back edge, with joints at a third and two thirds of the depth, staggered
+      ctx.strokeStyle = C.seam; ctx.lineWidth = 0.025;
+      const off = ((view * RH) % 0.9 + 0.9) % 0.9; // they scroll with the level, like the room
+      for (let n = -1, yb = -off; yb < p.y0 + 0.9; yb += 0.9, n++) {
+        const [ax, ay] = wallPt(p, yb, 0), [bx, by] = wallPt(p, yb, 1);
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+        const f = (n + Math.round(view * RH / 0.9)) % 2 ? 0.33 : 0.66, [jx, jy] = wallPt(p, yb, f), [kx, ky] = wallPt(p, yb + 0.9, f);
+        ctx.beginPath(); ctx.moveTo(jx, jy); ctx.lineTo(kx, ky); ctx.stroke();
+      }
+      // portals: a glowing slot on the face, the light spilling into the room
+      for (const [a, b] of L.portals) {
+        const ya = TOP + a, yb = TOP + b, pulse = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 320);
+        const pts = [wallPt(p, ya, 0.15), wallPt(p, ya, 1), wallPt(p, yb, 1), wallPt(p, yb, 0.15)];
+        const cx = (pts[0][0] + pts[1][0]) / 2, cyy = (ya + yb) / 2;
+        const gl = ctx.createRadialGradient(cx, cyy, 0.05, cx, cyy, (yb - ya) * 0.7);
+        gl.addColorStop(0, '#f4e8ff'); gl.addColorStop(0.35, '#b98cff'); gl.addColorStop(1, '#5a2bb0');
+        ctx.fillStyle = gl;
+        ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill();
+        // swirls moving through it
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.35 + 0.25 * pulse})`; ctx.lineWidth = 0.03;
+        for (let k = 0; k < 4; k++) {
+          const u = ((k / 4 + (reducedMotion ? 0 : now / 2400)) % 1), y = ya + (yb - ya) * u;
+          const [x0, y0] = wallPt(p, y, 0.2), [x1, y1] = wallPt(p, y, 0.95);
+          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 - 0.12, x1, y1); ctx.stroke();
+        }
+        ctx.strokeStyle = '#d9c2ff'; ctx.lineWidth = 0.05;
+        ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.stroke();
+      }
+      ctx.restore();
+      // the edges: lit at the front, dark where the wall meets the back of the room
+      ctx.fillStyle = C.rim; ctx.fillRect(0, 0, 0.05, p.y1);
+      ctx.strokeStyle = C.rimDark; ctx.lineWidth = 0.05;
+      ctx.beginPath(); ctx.moveTo(WALL, 0); ctx.lineTo(WALL, p.y0); ctx.stroke();
+      // the portal's light on the floor of the room beside it
+      for (const [a, b] of L.portals) {
+        const gl = ctx.createLinearGradient(WALL, 0, WALL + 0.7, 0);
+        gl.addColorStop(0, 'rgba(185, 140, 255, 0.28)'); gl.addColorStop(1, 'rgba(185, 140, 255, 0)');
+        ctx.fillStyle = gl; ctx.fillRect(WALL, TOP + a, 0.7, b - a);
+      }
+      ctx.restore();
+    }
+  }
+
+  /** Pegs: metal bars between the bubbles and the cannon, fixed to the screen, with a bolt at each end. */
+  function drawPegs() {
+    for (const [x1, y1, x2, y2] of L.pegs) {
+      const ax = sx(x1), ay = TOP + y1, bx = sx(x2), by = TOP + y2;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)'; ctx.lineWidth = 2 * PEG_BAR + 0.06; // a shadow below it
+      ctx.beginPath(); ctx.moveTo(ax, ay + 0.08); ctx.lineTo(bx, by + 0.08); ctx.stroke();
+      const nx = -(by - ay), ny = bx - ax, nl = Math.hypot(nx, ny) || 1;
+      const g = ctx.createLinearGradient(ax + (nx / nl) * PEG_BAR, ay + (ny / nl) * PEG_BAR, ax - (nx / nl) * PEG_BAR, ay - (ny / nl) * PEG_BAR);
+      g.addColorStop(0, C.metal[1]); g.addColorStop(0.45, '#dfe5f2'); g.addColorStop(1, C.metal[0]);
+      ctx.strokeStyle = g; ctx.lineWidth = 2 * PEG_BAR;
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+      for (const [x, y] of [[ax, ay], [bx, by]]) {
+        ctx.fillStyle = C.bolt[0]; ctx.beginPath(); ctx.arc(x, y, PEG_BAR * 0.7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = C.bolt[1]; ctx.beginPath(); ctx.arc(x - 0.015, y - 0.02, PEG_BAR * 0.3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
   /**
    * The floor at the bottom, seen a little from above: a top of stone tiles narrowing to the back, a lit front edge and
    * a front face of blocks. The cannon and the character stand on it; the reserve comes up through a hole in it.
    */
   function drawFloor() {
     // the top, between the walls; the seams run towards the middle at the back, so it seems to go back into the room
-    const y0 = cy() + FLOOR_BACK, y1 = cy() + FLOOR_FRONT, mid = TW / 2, k = 0.9, xl = WALL, xr = TW - WALL;
+    const { y0, y1, mid, k } = persp(), xl = WALL, xr = TW - WALL;
     const top = ctx.createLinearGradient(0, y0, 0, y1);
     top.addColorStop(0, C.floorTop[0]); top.addColorStop(1, C.floorTop[1]);
     ctx.fillStyle = top;
-    ctx.fillRect(xl, y0, xr - xl, y1 - y0);
+    const shape = () => { ctx.beginPath(); ctx.moveTo(xl, y0); ctx.lineTo(xr, y0); ctx.lineTo(TW, y1); ctx.lineTo(0, y1); ctx.closePath(); };
+    shape(); ctx.fill();
     ctx.save();
-    ctx.beginPath(); ctx.rect(xl, y0, xr - xl, y1 - y0); ctx.clip();
+    shape(); ctx.clip();
     ctx.strokeStyle = C.seam; ctx.lineWidth = 0.025;
     for (let i = -7; i <= 7; i++) {
       const xf = mid + i * 0.95;
       ctx.beginPath(); ctx.moveTo(xf, y1); ctx.lineTo(mid + (xf - mid) * k, y0); ctx.stroke();
     }
-    const ym = y0 + (y1 - y0) * 0.45;
-    ctx.beginPath(); ctx.moveTo(xl, ym); ctx.lineTo(xr, ym); ctx.stroke();
+    const ym = y0 + (y1 - y0) * 0.45, wm = mid * (k + (1 - k) * 0.45);
+    ctx.beginPath(); ctx.moveTo(mid - wm, ym); ctx.lineTo(mid + wm, ym); ctx.stroke();
     // shade where the floor meets the back and the side walls
     const sh = ctx.createLinearGradient(0, y0, 0, y0 + 0.2);
     sh.addColorStop(0, 'rgba(0, 0, 0, 0.35)'); sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = sh; ctx.fillRect(xl, y0, xr - xl, 0.2);
-    for (const [x, d] of [[xl, 1], [xr, -1]]) {
-      const sg = ctx.createLinearGradient(x, 0, x + d * 0.25, 0);
-      sg.addColorStop(0, 'rgba(0, 0, 0, 0.3)'); sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = sg; ctx.fillRect(Math.min(x, x + d * 0.25), y0, 0.25, y1 - y0);
-    }
     ctx.restore();
+    ctx.strokeStyle = C.rimDark; ctx.lineWidth = 0.04; // where it meets the walls
+    ctx.beginPath(); ctx.moveTo(xl, y0); ctx.lineTo(0, y1); ctx.moveTo(xr, y0); ctx.lineTo(TW, y1); ctx.stroke();
     // the front: a lit edge, then a face of blocks
     ctx.fillStyle = C.rim; ctx.fillRect(0, y1, TW, 0.05);
     const face = ctx.createLinearGradient(0, y1, 0, TH);
@@ -274,6 +416,12 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     let carry = 0.4; // distance to the next dot
     for (let k = 1; k < tr.path.length; k++) {
       const a = tr.path[k - 1], b = tr.path[k];
+      if (b.jump) { // through a portal: a ring where it goes in and where it comes out
+        ctx.save(); ctx.strokeStyle = 'rgba(200, 160, 255, 0.85)'; ctx.lineWidth = 0.05;
+        for (const q of [a, b]) { ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), 0.2, 0, Math.PI * 2); ctx.stroke(); }
+        ctx.restore(); ctx.fillStyle = `${C.aim}0.55)`;
+        continue;
+      }
       const len = Math.hypot(b.x - a.x, b.y - a.y);
       let d = carry;
       for (; d < len; d += 0.42) {
@@ -478,7 +626,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   function at(fl, f) {
     let d = f * fl.len;
     for (let k = 1; k < fl.path.length; k++) {
-      const a = fl.path[k - 1], b = fl.path[k], len = Math.hypot(b.x - a.x, b.y - a.y);
+      const a = fl.path[k - 1], b = fl.path[k], len = b.jump ? 0 : Math.hypot(b.x - a.x, b.y - a.y);
+      if (b.jump && k < fl.path.length - 1) continue; // through a portal: no way between the walls
       if (d <= len || k === fl.path.length - 1) { const u = len ? Math.min(1, d / len) : 1; return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }; }
       d -= len;
     }
@@ -518,10 +667,36 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         ctx.restore();
         continue;
       }
+      if (e.kind === 'blast') { // a flash and a ring of fire going out
+        if (t < 0) continue;
+        const x = sx(e.x), y = sy(e.y);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - t * 1.6);
+        const fl = ctx.createRadialGradient(x, y, 0, x, y, 1.6);
+        fl.addColorStop(0, 'rgba(255, 245, 200, 0.95)'); fl.addColorStop(0.4, 'rgba(255, 170, 60, 0.6)'); fl.addColorStop(1, 'rgba(255, 120, 20, 0)');
+        ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1 - t;
+        ctx.strokeStyle = '#ffb547'; ctx.lineWidth = 0.12 * (1 - t);
+        ctx.beginPath(); ctx.arc(x, y, 0.4 + t * 1.4, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      if (e.kind === 'row') { // a beam of light along the row, out from the breaker to both walls
+        if (t < 0) continue;
+        const y = sy(e.y), x = sx(e.x), reach = Math.min(1, t * 2.5) * L.W;
+        ctx.save();
+        ctx.globalAlpha = t < 0.4 ? 1 : (1 - t) / 0.6;
+        const bm = ctx.createLinearGradient(0, y - 0.4, 0, y + 0.4);
+        bm.addColorStop(0, 'rgba(255, 255, 255, 0)'); bm.addColorStop(0.5, 'rgba(255, 255, 240, 0.9)'); bm.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = bm;
+        ctx.fillRect(Math.max(WALL, x - reach), y - 0.4, Math.min(TW - WALL, x + reach) - Math.max(WALL, x - reach), 0.8);
+        ctx.restore();
+        continue;
+      }
       if (t < 0) { bubble(e.color, sx(e.x), sy(e.y)); continue; }
       if (e.kind === 'pop') {
         bubble(e.color, sx(e.x), sy(e.y), BR * (1 + 0.45 * t), 1 - t);
-        ctx.fillStyle = COLS[e.color][0];
+        ctx.fillStyle = tint(e.color);
         ctx.globalAlpha = 1 - t;
         for (let k = 0; k < 6; k++) {
           const a = e.spin + (k * Math.PI) / 3, d = 0.45 + t * 0.6;
@@ -547,12 +722,13 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     ctx.clearRect(0, 0, TW, TH);
     drawRoom();
     drawBoard();
+    drawPegs();
     drawBackDeco(ctx, deco, { x0: WALL, w: L.W, ceiling: sy(0) - R }, now);
     drawLoseLine();
     drawEffects(now);
     drawAim();
-    ctx.save(); // holiday things on the floor stay between the walls
-    ctx.beginPath(); ctx.rect(WALL, 0, L.W, TH); ctx.clip();
+    ctx.save(); // holiday things on the floor stay between the walls (and on the floor, which reaches under them)
+    { const p = persp(); ctx.beginPath(); ctx.moveTo(WALL, 0); ctx.lineTo(TW - WALL, 0); ctx.lineTo(TW - WALL, p.y0); ctx.lineTo(TW, p.y1); ctx.lineTo(TW, TH); ctx.lineTo(0, TH); ctx.lineTo(0, p.y1); ctx.lineTo(WALL, p.y0); ctx.closePath(); ctx.clip(); }
     drawFloorDeco(ctx, deco, floorAt(), now);
     ctx.restore();
     drawHole();
@@ -664,7 +840,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   /** The shot leaves the cannon: the flight, smoke from the muzzle, the reserve moving up. */
   function launch(cur) {
     const { shot, after } = cur;
-    const len = shot.path.reduce((s, p, k) => (k ? s + Math.hypot(p.x - shot.path[k - 1].x, p.y - shot.path[k - 1].y) : 0), 0);
+    const len = shot.path.reduce((s, p, k) => (k && !p.jump ? s + Math.hypot(p.x - shot.path[k - 1].x, p.y - shot.path[k - 1].y) : s), 0);
     const flight = reducedMotion ? 0 : (len / SPEED) * 1000;
     cur.stage = 'fly';
     flying = { color: shot.color, path: shot.path, len, t0: performance.now(), dur: Math.max(1, flight) };
@@ -698,6 +874,14 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       for (const i of shot.popped) {
         const x = cellX(L, i), y = cellY(L, i);
         effects.push({ kind: 'pop', cell: i, color: shot.before[i] || shot.color, x, y, t0: now + (fast ? 0 : Math.hypot(x - lx, y - ly) * 35), dur: 260, spin: Math.random() * 3 });
+      }
+      for (const i of shot.blasts ?? []) {
+        const x = cellX(L, i), y = cellY(L, i);
+        effects.push({ kind: 'blast', x, y, t0: now + (fast ? 0 : Math.hypot(x - lx, y - ly) * 35), dur: 480 });
+      }
+      for (const r of shot.rows ?? []) {
+        const i = shot.popped.find((c) => shot.before[c] > ROW && Math.floor(c / L.W) === r) ?? r * L.W;
+        effects.push({ kind: 'row', x: cellX(L, i), y: cellY(L, i), t0: now + (fast ? 0 : Math.hypot(cellX(L, i) - lx, cellY(L, i) - ly) * 35), dur: 520 });
       }
       const popEnd = shot.popped.length && !fast ? 140 : 0;
       for (const i of shot.dropped) {

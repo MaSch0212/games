@@ -2,8 +2,10 @@
 // a wave, a chain of diamonds, two pillars, a snake or hanging strands; mirrored around the middle except the snake)
 // coloured by a pattern (clumps, bands, stripes, chevrons, rings or a checker), with some noise so it is not too neat.
 // Lone bubbles are coloured like a neighbour: always in the ceiling row (where one would need two shots), mostly
-// elsewhere. What no longer hangs from the ceiling goes. The solver gives par; the shots are par plus some slack.
-import { COLORS, COLS, initialState, loadLevel, rand } from './engine.js';
+// elsewhere. What no longer hangs from the ceiling goes. Special bubbles (`features`: how many stones, blasts, row
+// breakers and wild bubbles) replace coloured ones, never in the ceiling row; pegs and portals belong to the screen
+// (fixtures()). The solver gives par; the shots are par plus some slack.
+import { BLAST, cellChar, COLORS, COLS, initialState, LOW_ROW, loadLevel, PEG_R, rand, RH, ROW, STONE, VIEW_ROWS, WILD } from './engine.js';
 import { solve } from './solver.js';
 
 export const SHAPES = ['block', 'pillar', 'funnel', 'wave', 'beads', 'twin', 'snake', 'strands'];
@@ -15,7 +17,7 @@ export const PATTERNS = ['clumps', 'bands', 'stripes', 'chevrons', 'rings', 'che
  * `lone`: the share of lone bubbles below the ceiling row that keep their colour. `grain` scales the pattern's
  * stripes and blocks (smaller: smaller groups, more shots); `width` the narrow shapes' width.
  */
-export function makeGrid({ seed, cols = COLS, rows, colors, clump = 0.5, holes = 0, mirror = false, ragged = 0, shape = 'block', pattern = 'clumps', noise = 0, lone = 0.3, grain = 1, width = 1 }) {
+export function makeGrid({ seed, cols = COLS, rows, colors, clump = 0.5, holes = 0, mirror = false, ragged = 0, shape = 'block', pattern = 'clumps', noise = 0, lone = 0.3, grain = 1, width = 1, features = {} }) {
   let s = seed >>> 0;
   const r01 = () => { const [n, u] = rand(s); s = n; return u; };
   const range = (a, b) => a + (b - a) * r01();
@@ -139,8 +141,69 @@ export function makeGrid({ seed, cols = COLS, rows, colors, clump = 0.5, holes =
     }
     if (!changed) break;
   }
-  const out = grid.map((row) => row.map((v) => (v ? String(v) : '.')).join(''));
+  // special bubbles in place of coloured ones (mirrored with the shape): stones low enough to hang from something,
+  // row breakers in full rows, blasts and wild bubbles anywhere below the ceiling row
+  const sym = mirrored && (mirror || !!paint);
+  const put = (kind, n) => {
+    const spots = [];
+    for (let r = 1; r < rows; r++) {
+      let full = 0;
+      for (let c = 0; c < rowW(r); c++) if (grid[r][c]) full++;
+      for (let c = 0; c < rowW(r); c++) {
+        const v = grid[r][c];
+        if (!v || v > COLORS || (sym && rowW(r) - 1 - c < c)) continue;
+        if (kind === 'breaker' && (full < Math.min(5, rowW(r) * 0.7) || r < 2)) continue;
+        if (kind === 'stone' && r < 2) continue;
+        if (r > LOW_ROW + 4 && r01() < 0.5) continue; // most in the first screens
+        spots.push([r, c]);
+      }
+    }
+    for (let k = 0; k < n && spots.length; k++) {
+      const [r, c] = spots.splice(Math.floor(r01() * spots.length), 1)[0];
+      const v = grid[r][c], code = kind === 'stone' ? STONE : kind === 'blast' ? BLAST : kind === 'wild' ? WILD : ROW + v;
+      grid[r][c] = code;
+      const m = rowW(r) - 1 - c;
+      if (sym && m !== c) { grid[r][m] = kind === 'breaker' ? ROW + grid[r][m] : code; k++; }
+      if (kind === 'breaker') { // one per row
+        for (let q = spots.length - 1; q >= 0; q--) if (spots[q][0] === r) spots.splice(q, 1);
+      }
+    }
+  };
+  for (const kind of ['breaker', 'stone', 'blast', 'wild']) if (features[kind]) put(kind, features[kind]);
+  const out = grid.map((row) => row.map((v) => cellChar(v)).join(''));
   while (out.length && /^\.+$/.test(out[out.length - 1])) out.pop();
+  return out;
+}
+
+/**
+ * The pieces of a level that belong to the screen: `pegs` flat pegs between the bubbles and the cannon, `portals` a
+ * pair of side-wall portals. From the seed, their own numbers.
+ */
+export function fixtures({ seed, cols = COLS, features = {} }) {
+  let s = (seed ^ 0x5bd1e995) >>> 0;
+  const r01 = () => { const [n, u] = rand(s); s = n; return u; };
+  const out = {};
+  if (features.pegs) {
+    // below the lowest bubble's row (LOW_ROW, plus a bubble) and above the cannon's barrel; flat or a little slanted
+    const yLo = (LOW_ROW + 1) * RH + PEG_R + 0.1, yHi = (VIEW_ROWS - 2.9) * RH, mid = cols / 2;
+    const pegs = [];
+    const one = (x, y, len, tilt) => [x - (Math.cos(tilt) * len) / 2, y - (Math.sin(tilt) * len) / 2, x + (Math.cos(tilt) * len) / 2, y + (Math.sin(tilt) * len) / 2].map((v) => Math.round(v * 100) / 100);
+    if (features.pegs >= 2 && r01() < 0.6) { // a mirrored pair
+      const d = 1.4 + r01() * (mid - 2.6), y = yLo + r01() * (yHi - yLo), len = 1 + r01() * 1.2, tilt = (r01() - 0.5) * 0.6;
+      pegs.push(one(mid - d, y, len, tilt), one(mid + d, y, len, -tilt));
+    } else {
+      for (let k = 0; k < features.pegs; k++) {
+        const x = 1.5 + r01() * (cols - 3), y = yLo + r01() * (yHi - yLo), len = 1.1 + r01() * 1.3, tilt = (r01() - 0.5) * 0.7;
+        pegs.push(one(x, y, len, tilt));
+      }
+    }
+    out.pegs = pegs;
+  }
+  if (features.portals) {
+    // a stretch of both walls where shots from the cannon hit them
+    const a = 2.5 + r01() * 6, len = 2 + r01() * 1.4;
+    out.portals = [[Math.round(a * 100) / 100, Math.round((a + len) * 100) / 100]];
+  }
   return out;
 }
 
@@ -148,7 +211,7 @@ export function makeGrid({ seed, cols = COLS, rows, colors, clump = 0.5, holes =
 export function makeLevel(settings, { beam = 40, slack = 5 } = {}) {
   const rows = makeGrid(settings);
   if (!rows.length) return null;
-  const def = { cols: settings.cols ?? COLS, rows, seed: settings.seed, shots: 200 };
+  const def = { cols: settings.cols ?? COLS, rows, seed: settings.seed, shots: 200, ...fixtures(settings) };
   const L = loadLevel(def);
   const sol = solve(L, initialState(L), { beam, maxShots: 120 });
   if (!sol) return null;

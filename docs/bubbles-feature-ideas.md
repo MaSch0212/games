@@ -1,6 +1,7 @@
 # Bubbles: ideas for new features
 
-Collected on 2026-12-17. A list to pick from. Nothing here is implemented and nothing is decided.
+Collected on 2026-12-17. A list to pick from. Ideas 1 to 6 (stones, blast bubbles, row breakers, wild bubbles, pegs
+and side-wall portals) are implemented, each with its own chapter; the rest is not implemented and nothing is decided.
 
 Version 1 of the bubble shooter has plain coloured bubbles, a swap, a shot limit and levels taller than the screen.
 This list is what could come after it. A feature is meant to arrive the way Sokoban's tiles did: one at a time, each

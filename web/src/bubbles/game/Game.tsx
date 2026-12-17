@@ -4,13 +4,13 @@ import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
 import { Icon } from '../../shared/Icon';
 import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
-import { initialState, isWon, loadLevel, shoot, shotsLeft, starLimits, swapped } from '../core/engine.js';
+import { featuresOf, initialState, isWon, loadLevel, shoot, shotsLeft, starLimits, swapped } from '../core/engine.js';
 import { t, tr } from '../i18n';
 import type { BubbleLevel } from '../levels';
 import { Badges, Pips, Stars } from '../Stars';
 import { save } from '../state/save';
 import { attachInput } from './input';
-import { createRenderer, reducedMotion, rowsAbove } from './renderer.js';
+import { createRenderer, drawFeature, reducedMotion, rowsAbove } from './renderer.js';
 
 type State = ReturnType<typeof initialState>;
 type Win = { left: number; shots: number; stars: number; flawless: boolean; hadFlawless: boolean; optimal: boolean; hadOptimal: boolean; beyond: boolean; newBest: boolean };
@@ -46,7 +46,13 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   const [usedUndo, setUsedUndo] = createSignal(false);
   const [win, setWin] = createSignal<Win | null>(null);
   const [lost, setLost] = createSignal(false);
-  const [help, setHelp] = createSignal(!save.seen('basic'));
+  // the help: the basics on the first level, a card for each special feature the first time a level has it (as in
+  // Sokoban); the Help button shows both
+  const feats = featuresOf(def);
+  const fresh = feats.filter((f) => !save.seen(f));
+  const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; fresh?: boolean } | null>(
+    !save.seen('basic') ? { basics: true, feats } : fresh.length ? { basics: false, feats: fresh, fresh: true } : null,
+  );
   const [restartArmed, setRestartArmed] = createSignal(false);
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, leftEl!: HTMLElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
@@ -55,7 +61,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
 
   const left = () => shotsLeft(L, state());
   const limits = starLimits(def);
-  const blocked = () => !!win() || lost() || help();
+  const blocked = () => !!win() || lost() || !!help();
   /** Nothing more to shoot: the board is clear or the shots are used up (the last shot may still be on its way). */
   const over = () => state().left === 0 || shotsLeft(L, state()) <= 0;
   // The shots made, counted: a shot's animation may be cut short by the next shot, an undo or a restart, and then what
@@ -137,7 +143,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     setTimeout(() => setWin(w), reducedMotion ? 0 : 500);
   }
 
-  const closeHelp = () => { save.markSeen('basic'); setHelp(false); };
+  const closeHelp = () => { save.markSeen('basic'); for (const f of feats) save.markSeen(f); setHelp(null); };
 
   function bump() {
     leftEl.classList.remove('bump');
@@ -212,7 +218,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
       <div class="playbar" classList={{ 'left-handed': leftHanded() }}>
         <div class="groups">
           <div class="grp">
-            <button type="button" aria-label={t('howTo')} onClick={() => setHelp(true)}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
+            <button type="button" aria-label={t('howTo')} onClick={() => setHelp({ basics: true, feats })}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
             <button type="button" title={t('swapTitle')} disabled={blocked() || over() || state().cur === state().next} onClick={swap}>
               <Icon name="shuffle" /><span class="lbl">{t('swap')}</span>
             </button>
@@ -277,19 +283,31 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
           </div>
         </div>
       </Show>
-      <Show when={help()}>
+      <Show when={help()} keyed>
+        {(h) => (
         <div class="overlay">
           <div class="dialog bubbles-help">
-            <h2>{t('tut.title')}</h2>
-            <ul>{[1, 2, 3, 4, 5, 6].map((i) => <li>{t(`tut.${i}`)}</li>)}</ul>
-            <p class="muted small">{touchScreen() ? t('touchHint') : t('hint')}</p>
-            <label class="switch">
-              <input type="checkbox" role="switch" checked={leftHanded()} onChange={(e) => setLeftHanded(e.currentTarget.checked)} />
-              <span>{t('leftHanded')}</span>
-            </label>
+            <h2>{h.basics ? t('tut.title') : h.feats.length === 1 ? t('tut.new1') : t('tut.newN')}</h2>
+            <Show when={h.basics}>
+              <ul>{[1, 2, 3, 4, 5, 6].map((i) => <li>{t(`tut.${i}`)}</li>)}</ul>
+            </Show>
+            {h.feats.map((f) => (
+              <div class="feature-card">
+                <canvas ref={(c) => queueMicrotask(() => drawFeature(c, f))} aria-hidden="true" />
+                <div><h3>{t(`feat.${f}.title`)}</h3><p>{t(`feat.${f}.text`)}</p></div>
+              </div>
+            ))}
+            <Show when={h.basics}>
+              <p class="muted small">{touchScreen() ? t('touchHint') : t('hint')}</p>
+              <label class="switch">
+                <input type="checkbox" role="switch" checked={leftHanded()} onChange={(e) => setLeftHanded(e.currentTarget.checked)} />
+                <span>{t('leftHanded')}</span>
+              </label>
+            </Show>
             <div class="row"><button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={closeHelp}>{t('gotIt')}</button></div>
           </div>
         </div>
+        )}
       </Show>
     </>
   );

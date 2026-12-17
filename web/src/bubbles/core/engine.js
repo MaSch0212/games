@@ -9,6 +9,14 @@
 // longer hangs from the ceiling falls. The level may be taller than the screen: the view keeps the lowest bubble at
 // row LOW_ROW of the screen and shows the rows above only as the bottom is cleared.
 //
+// Special bubbles (docs/bubbles-feature-ideas.md, ideas 1 to 4) are cell values beside the colours: a stone never pops
+// and matches nothing (only a fall removes it); a blast goes off when a shot lands next to it or a pop or blast reaches
+// it, popping the six cells around it; a wild bubble counts as the colour of the shot that reaches it; a row breaker is
+// a coloured bubble that pops its whole row when it pops. Effects only touch rows on screen (the hidden rows stay as
+// they are). Pegs (flat pieces of wall between the bubbles and the cannon) and side-wall portals (a shot that reaches
+// one comes out of the other wall at the same height) belong to the screen, not to the level's rows: they do not
+// scroll (ideas 5 and 6).
+//
 // The colours come from a seeded generator that draws from the colours still on the board, so a level always plays
 // the same way for the same shots (undo is exact, a solution can be replayed). The player may swap the current and
 // the next bubble for free. The shots are limited; the board must be cleared before they run out.
@@ -30,6 +38,51 @@ export const COLORS = 6;
 
 const HIT2 = HIT * HIT;
 
+// ---- cell values ----
+/** A stone: never pops, matches no colour, falls when cut off. */
+export const STONE = 7;
+/** A blast bubble: goes off when a shot lands next to it or a pop reaches it, popping the six cells around it. */
+export const BLAST = 8;
+/** A wild bubble: counts as every colour. */
+export const WILD = 9;
+/** A row breaker of colour c is ROW + c: a coloured bubble that pops its whole row when it pops. */
+export const ROW = 16;
+/** The colour of a cell value (0 for none: empty, stone, blast, wild). */
+export const colorOf = (v) => (v >= 1 && v <= COLORS ? v : v > ROW ? v - ROW : 0);
+/** The letter of a cell value in a level's rows ('.' empty, '1'..'6', S stone, B blast, W wild, a..f row breakers). */
+export function cellChar(v) {
+  if (!v) return '.';
+  if (v <= COLORS) return String(v);
+  if (v === STONE) return 'S';
+  if (v === BLAST) return 'B';
+  if (v === WILD) return 'W';
+  return String.fromCharCode(96 + v - ROW);
+}
+function charCell(ch) {
+  if (ch >= '1' && ch <= '6') return ch.charCodeAt(0) - 48;
+  if (ch === 'S') return STONE;
+  if (ch === 'B') return BLAST;
+  if (ch === 'W') return WILD;
+  if (ch >= 'a' && ch <= 'f') return ROW + ch.charCodeAt(0) - 96;
+  return 0;
+}
+/** The features a level uses (for its tutorial cards): stone, blast, breaker, wild, pegs, portals. */
+export function featuresOf(def) {
+  const all = def.rows.join(''), out = [];
+  if (all.includes('S')) out.push('stone');
+  if (all.includes('B')) out.push('blast');
+  if (/[a-f]/.test(all)) out.push('breaker');
+  if (all.includes('W')) out.push('wild');
+  if (def.pegs?.length) out.push('pegs');
+  if (def.portals?.length) out.push('portals');
+  return out;
+}
+
+/** How thick a peg's bar is drawn (half of it). */
+export const PEG_BAR = 0.12;
+/** A shot bounces off a peg when its centre comes this close to the peg's middle line: a bubble's radius and the bar. */
+export const PEG_R = 0.5 + PEG_BAR;
+
 // ---- random numbers (mulberry32): the state is one unsigned 32-bit number ----
 
 /** The next state and a number in [0, 1). */
@@ -43,10 +96,12 @@ export function rand(s) {
 // ---- the level ----
 
 /**
- * A level: `def.rows` are strings, one per row from the ceiling down, '.' empty and '1'..'6' a colour (odd rows one
- * shorter); `def.seed` starts the colour generator; `def.shots` is the number of shots (none: no limit).
+ * A level: `def.rows` are strings, one per row from the ceiling down, '.' empty, '1'..'6' a colour and the letters of
+ * cellChar for special bubbles (odd rows one shorter); `def.seed` starts the colour generator; `def.shots` is the number of shots (none: no limit).
  * `def.height`: the rows the board holds, when it is not a level of fixed size (Zen and Rush, core/arcade.js);
  * `def.mode` 'rush': the view does not follow the lowest bubble (the board slides on its own).
+ * `def.pegs`: flat pegs, [x1, y1, x2, y2] each, y counted from the top of the screen (they do not scroll).
+ * `def.portals`: [y0, y1] each, a stretch of both side walls (from the top of the screen) that a shot passes through.
  */
 export function loadLevel(def) {
   const W = def.cols ?? COLS;
@@ -65,7 +120,10 @@ export function loadLevel(def) {
       for (const [rr, cc] of list) if (rr >= 0 && rr < H && cc >= 0 && cc < rowW(rr)) nb[i * 6 + k++] = rr * W + cc;
     }
   }
-  const L = { def, W, H, N, nb, valid, rowW };
+  // the colours of the level: shot when no colour is left on the board but bubbles are (stones, blasts, wild ones)
+  let palette = 0;
+  for (const row of def.rows) for (const ch of row) { const c = colorOf(charCell(ch)); if (c) palette |= 1 << c; }
+  const L = { def, W, H, N, nb, valid, rowW, palette, pegs: def.pegs ?? [], portals: def.portals ?? [] };
   return L;
 }
 
@@ -78,7 +136,7 @@ export function cellY(L, i) { return cellRow(L, i) * RH; }
 /** The colours on the board, as a bit set (bit c for colour c). */
 export function present(L, cells) {
   let m = 0;
-  for (let i = 0; i < L.N; i++) if (cells[i]) m |= 1 << cells[i];
+  for (let i = 0; i < L.N; i++) { const c = colorOf(cells[i]); if (c) m |= 1 << c; }
   return m;
 }
 
@@ -118,6 +176,14 @@ export function draw(rng, mask, wait = 0) {
   return [s, color, next >>> 0];
 }
 
+/** The colours the cannon draws from: those on the board, or the level's own when only colourless bubbles are left. */
+export function shotMask(L, cells) {
+  const m = present(L, cells);
+  if (m) return m;
+  for (let i = 0; i < L.N; i++) if (cells[i]) return L.palette;
+  return 0;
+}
+
 export function lowestRow(L, cells) {
   for (let i = L.N - 1; i >= 0; i--) if (cells[i]) return cellRow(L, i);
   return -1;
@@ -134,13 +200,13 @@ export function initialState(L) {
   const cells = new Uint8Array(L.N);
   L.def.rows.forEach((row, r) => {
     for (let c = 0; c < row.length && c < L.rowW(r); c++) {
-      const ch = row.charCodeAt(c) - 48;
-      if (ch >= 1 && ch <= COLORS) cells[r * L.W + c] = ch;
+      const v = charCell(row[c]);
+      if (v) cells[r * L.W + c] = v;
     }
   });
   let left = 0;
   for (let i = 0; i < L.N; i++) if (cells[i]) left++;
-  const mask = present(L, cells);
+  const mask = shotMask(L, cells);
   let rng = (L.def.seed ?? 1) >>> 0, wait = 0, cur, next;
   [rng, cur, wait] = draw(rng, mask, wait);
   [rng, next, wait] = draw(rng, mask, wait);
@@ -230,16 +296,42 @@ export function trace(L, st, deg) {
   const a = (Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)) * Math.PI) / 180;
   let dx = Math.cos(a), dy = -Math.sin(a);
   let px = cannonX(L), py = cannonY(st.top);
+  /** @type {{ x: number, y: number, jump?: boolean, peg?: boolean }[]} the corners; `jump`: came out of a portal, `peg`: bounced off a peg */
   const path = [{ x: px, y: py }];
   const f = frontier(L, st.cells), xy = f.xy, n = f.ids.length;
-  const lo = 0.5, hi = L.W - 0.5;
+  const lo = 0.5, hi = L.W - 0.5, top = Math.max(0, st.top) * RH, bottom = py + 0.5;
   for (let bounce = 0; bounce < 64; bounce++) {
-    let t = Infinity, kind = 0, hit = -1;
+    let t = Infinity, kind = 0, hit = -1, nx = 0, ny = 0;
     if (dx < -1e-12) { const tw = (lo - px) / dx; if (tw < t) { t = tw; kind = 1; } }
     else if (dx > 1e-12) { const tw = (hi - px) / dx; if (tw < t) { t = tw; kind = 1; } }
-    const ceil = Math.max(0, st.top) * RH; // the ceiling, or the top of the screen below it
-    const tc = (ceil - py) / dy;
+    if (dy > 1e-12) { const tl = (bottom - py) / dy; if (tl < t) { t = tl; kind = 5; } } // back below the cannon: lost
+    const ceil = top; // the ceiling, or the top of the screen below it
+    const tc = dy < -1e-12 ? (ceil - py) / dy : Infinity;
     if (tc < t) { t = tc; kind = 2; }
+    // pegs: a segment the shot's centre may not come within PEG_R of (a flat side or a round end)
+    for (const [x1, y1s, x2, y2s] of L.pegs) {
+      const y1 = top + y1s, y2 = top + y2s, ex = x2 - x1, ey = y2 - y1, len = Math.hypot(ex, ey);
+      const ux = ex / len, uy = ey / len, vx = -uy, vy = ux; // along and across
+      for (const side of [1, -1]) { // the two flat sides
+        const ox = x1 + vx * PEG_R * side, oy = y1 + vy * PEG_R * side;
+        const den = dx * vx * side + dy * vy * side;
+        if (den >= -1e-12) continue; // not coming at this side
+        const tt = ((ox - px) * vx * side + (oy - py) * vy * side) / den;
+        if (tt < -1e-9 || tt >= t) continue;
+        const along = (px + dx * tt - x1) * ux + (py + dy * tt - y1) * uy;
+        if (along < 0 || along > len) continue;
+        t = tt; kind = 4; nx = vx * side; ny = vy * side;
+      }
+      for (const [cx, cy] of [[x1, y1], [x2, y2]]) { // the round ends
+        const fx = px - cx, fy = py - cy, b = fx * dx + fy * dy;
+        if (b > 0) continue;
+        const disc = b * b - (fx * fx + fy * fy - PEG_R * PEG_R);
+        if (disc < 0) continue;
+        const tt = -b - Math.sqrt(disc);
+        if (tt < -1e-9 || tt >= t) continue;
+        t = tt; kind = 4; nx = (px + dx * tt - cx) / PEG_R; ny = (py + dy * tt - cy) / PEG_R;
+      }
+    }
     for (let k = 0; k < n; k++) {
       const fx = px - xy[2 * k], fy = py - xy[2 * k + 1];
       const b = fx * dx + fy * dy;
@@ -252,14 +344,21 @@ export function trace(L, st, deg) {
     }
     px += dx * t; py += dy * t;
     path.push({ x: px, y: py });
-    if (kind === 1) { dx = -dx; continue; }
+    if (kind === 1) {
+      // a portal: out of the other wall at the same height, the same way on
+      const ys = py - top;
+      if (L.portals.some(([a, b]) => ys >= a && ys <= b)) { px = px < L.W / 2 ? hi : lo; path.push({ x: px, y: py, jump: true }); continue; }
+      dx = -dx; continue;
+    }
+    if (kind === 4) { path[path.length - 1].peg = true; const d = dx * nx + dy * ny; dx -= 2 * d * nx; dy -= 2 * d * ny; continue; }
+    if (kind === 5) return { path, cell: -1, blocked: true };
     if (kind === 2 && st.top > 0) {
       const cell = snapTop(L, st.cells, px, st.top);
       return cell >= 0 && attachable(L, st.cells, cell) ? { path, cell } : { path, cell: -1, blocked: true };
     }
     return { path, cell: snap(L, st.cells, px, py, kind === 3 ? hit : -1) };
   }
-  return { path, cell: -1 };
+  return { path, cell: -1, blocked: true }; // bounced about for ever
 }
 
 /**
@@ -273,8 +372,16 @@ export function place(L, st, cell) {
   const cells = st.cells.slice();
   const color = st.cur;
   cells[cell] = color;
-  const popped = [], dropped = [];
-  // the group of the new bubble
+  const popped = [], dropped = [], blasts = [], rows = [];
+  const minRow = L.def.mode === 'rush' ? 0 : Math.max(0, st.top); // effects only reach the rows on screen
+  const gone = new Uint8Array(L.N);
+  const queue = []; // blasts and row breakers set off, still to go off
+  const pop = (i) => {
+    if (gone[i] || !cells[i] || cells[i] === STONE) return;
+    gone[i] = 1; popped.push(i);
+    if (cells[i] === BLAST || cells[i] > ROW) queue.push(i);
+  };
+  // the group of the new bubble: its colour, passing through wild bubbles (into its own colour only)
   const seen = new Uint8Array(L.N);
   const group = [cell];
   seen[cell] = 1;
@@ -282,11 +389,27 @@ export function place(L, st, cell) {
     const i = group[q];
     for (let k = 0; k < 6; k++) {
       const j = L.nb[i * 6 + k];
-      if (j >= 0 && !seen[j] && cells[j] === color) { seen[j] = 1; group.push(j); }
+      if (j >= 0 && !seen[j] && (colorOf(cells[j]) === color || cells[j] === WILD)) { seen[j] = 1; group.push(j); }
     }
   }
-  if (group.length >= 3) {
-    for (const i of group) { cells[i] = 0; popped.push(i); }
+  const touched = []; // cells next to what popped (a blast beside them goes off)
+  if (group.length >= 3) for (const i of group) { pop(i); touched.push(i); }
+  else touched.push(cell); // a shot that lands next to a blast bubble sets it off
+  for (const i of touched) for (let k = 0; k < 6; k++) { const j = L.nb[i * 6 + k]; if (j >= 0 && cells[j] === BLAST && cellRow(L, j) >= minRow) pop(j); }
+  // blasts pop the six cells around them, row breakers their row; what they reach may go off in turn
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q];
+    if (cells[i] === BLAST) {
+      blasts.push(i);
+      for (let k = 0; k < 6; k++) { const j = L.nb[i * 6 + k]; if (j >= 0 && cellRow(L, j) >= minRow) pop(j); }
+    } else {
+      const r = cellRow(L, i);
+      rows.push(r);
+      for (let c = 0; c < L.rowW(r); c++) pop(r * L.W + c);
+    }
+  }
+  if (popped.length) {
+    for (const i of popped) cells[i] = 0;
     // what still hangs from the ceiling
     const hang = new Uint8Array(L.N), stack = [];
     for (let c = 0; c < L.W; c++) if (cells[c]) { hang[c] = 1; stack.push(c); }
@@ -300,7 +423,7 @@ export function place(L, st, cell) {
     for (let i = 0; i < L.N; i++) if (cells[i] && !hang[i]) { dropped.push(i); cells[i] = 0; }
   }
   const left = st.left + 1 - popped.length - dropped.length;
-  const mask = present(L, cells);
+  const mask = shotMask(L, cells);
   let rng = st.rng, wait = st.wait ?? 0, cur = st.next, next;
   [rng, next, wait] = draw(rng, mask, wait);
   // a colour that left the board is not shot any more
@@ -310,7 +433,7 @@ export function place(L, st, cell) {
   const before = st.cells;
   return {
     state: { ...st, cells, rng, wait, cur, next, shots: st.shots + 1, left, top: left && L.def.mode !== 'rush' ? viewTop(lowestRow(L, cells)) : st.top },
-    color, popped, dropped, before, reloaded,
+    color, popped, dropped, before, reloaded, blasts, rows,
   };
 }
 
@@ -351,8 +474,8 @@ export function landings(L, st) {
 export function groups(L, cells) {
   const seen = new Uint8Array(L.N), sizes = [];
   for (let i = 0; i < L.N; i++) {
-    if (!cells[i] || seen[i]) continue;
-    const color = cells[i], stack = [i];
+    if (!colorOf(cells[i]) || seen[i]) continue;
+    const color = colorOf(cells[i]), stack = [i];
     seen[i] = 1;
     let n = 0;
     while (stack.length) {
@@ -360,7 +483,7 @@ export function groups(L, cells) {
       n++;
       for (let k = 0; k < 6; k++) {
         const j = L.nb[a * 6 + k];
-        if (j >= 0 && !seen[j] && cells[j] === color) { seen[j] = 1; stack.push(j); }
+        if (j >= 0 && !seen[j] && (colorOf(cells[j]) === color || cells[j] === WILD)) { seen[j] = 1; stack.push(j); }
       }
     }
     sizes.push(n);

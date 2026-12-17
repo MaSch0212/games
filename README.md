@@ -472,14 +472,24 @@ and wording as Sokoban). Unlike Sokoban's, par is the best solution the solver f
 can beat it; the win dialog then says so. The colours come from a seeded generator that draws only colours
 still on the board, so a level plays the same way for the same shots and undo is exact.
 
+Special bubbles and fixtures (`docs/bubbles-feature-ideas.md`, ideas 1 to 6) each have a chapter of the campaign:
+**stones** never pop and only go when they fall; **blast bubbles** go off when a shot lands next to them or a pop
+reaches them and pop the six cells around them (in a chain with other blasts); **row breakers** pop their whole row when
+they pop; **wild bubbles** count as the colour of the shot that reaches them; **pegs** are bars between the bubbles and
+the cannon that shots bounce off; **portals** on both side walls take a shot across to the other wall. Effects only
+reach the rows on screen. In a level's rows they are letters beside the colour digits (S, B, a to f, W); pegs and
+portals are fixed to the screen (`pegs`, `portals` in screen coordinates). The first level with a feature explains it
+on a card (the Help button shows the cards of the level too). The campaign's chapters, in play order: Basics (Easy and
+Medium), one per feature (5 levels from Easy to Hard, that feature only), then the Challenge (Hard to Master).
+
 `core/` is plain JavaScript like Sokoban's: `engine.js` (rules, shot tracing, pops, falls, the view), `solver.js` (a beam
 search over the cells a shot can reach, with and without the swap; a narrow beam for candidates, then a wide one for
 the levels kept, whose result is the level's par), `classify.js`
 (difficulty from how often a simple greedy player wins within the shots, plus size, colours, hidden rows and slack) and
 `generator.js` (a shape, such as a pillar, a wave, twin pillars or hanging strands, coloured by a pattern, such as
 chevrons, rings, stripes or a checker, with some noise; no lone bubble in the ceiling row); `tiers.js` holds what each difficulty is generated from, shared by the campaign, Endless and the
-segments of Zen and Rush. `node tools/bubbles/build-levels.mjs` fills `web/src/bubbles/levels.json` up to 5 levels per difficulty
-and keeps the ones already there (`--fresh` starts over and changes every level and its id). The tests in
+segments of Zen and Rush. `node tools/bubbles/build-levels.mjs` fills `web/src/bubbles/levels.json` chapter by chapter (5 levels per
+difficulty in the basics and the challenge, 5 per feature chapter) and keeps the ones already there (`--fresh` starts over and changes every level and its id). The tests in
 `web/src/bubbles/core/engine.test.ts` replay every level's stored solution.
 
 Ideas for what comes next (special bubbles, power-ups, goals; nothing decided): `docs/bubbles-feature-ideas.md`.

@@ -1,4 +1,6 @@
-// Generates the Bubbles campaign: 5 levels per difficulty, Easy to Master, into web/src/bubbles/levels.json.
+// Generates the Bubbles campaign into web/src/bubbles/levels.json, in chapters: the basics (Easy and Medium), then one
+// chapter per special feature (stones, blasts, row breakers, wild bubbles, pegs, portals: 5 levels each, from Easy to
+// Hard, using that feature only), then the challenge (Hard to Master, plain bubbles).
 //   node tools/bubbles/build-levels.mjs            keeps levels already there, fills up to 5 per tier
 //   node tools/bubbles/build-levels.mjs --fresh    starts over (changes every level and its id)
 // Candidates are solved with a narrow search (fast: most are thrown away); every level kept is solved again with a
@@ -8,7 +10,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { initialState, loadLevel } from '../../web/src/bubbles/core/engine.js';
 import { solve } from '../../web/src/bubbles/core/solver.js';
-import { candidate } from '../../web/src/bubbles/core/tiers.js';
+import { candidate, FEATURES } from '../../web/src/bubbles/core/tiers.js';
 
 const OUT = fileURLToPath(new URL('../../web/src/bubbles/levels.json', import.meta.url));
 const PER_TIER = 5;
@@ -21,26 +23,40 @@ const idOf = (rows, seed) => {
   return 'b' + (h >>> 0).toString(36);
 };
 
+/** The chapters in play order. */
+const CHAPTERS = ['basics', ...FEATURES, 'challenge'];
+/** The tiers of a feature chapter's levels: it starts easy. */
+const FEATURE_TIERS = [1, 2, 2, 3, 3];
+const chapterOf = (tier) => (tier <= 2 ? 'basics' : 'challenge');
+
 const fresh = process.argv.includes('--fresh');
 const old = !fresh && existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : [];
-const levels = [...old];
+const levels = old.map((l) => ({ ...l, chapter: l.chapter ?? chapterOf(l.tier) }));
 
-for (let tier = 1; tier <= 5; tier++) {
-  let seed = tier * 100000;
-  while (levels.filter((l) => l.tier === tier).length < PER_TIER) {
+/** Fills `chapter` up to `count` levels of `tier`, from candidates with `feature`. */
+function fill(chapter, tier, count, feature, base) {
+  let seed = base;
+  while (levels.filter((l) => l.chapter === chapter && l.tier === tier).length < count) {
     seed++;
-    const lv = candidate(tier, seed, { beam: FAST_BEAM });
+    const lv = candidate(tier, seed, { beam: FAST_BEAM, feature });
     if (!lv || lv.tier !== tier) continue;
-    // variety: at most two levels of a shape, and of a pattern, per tier
-    const mine = levels.filter((l) => l.tier === tier);
+    // variety: at most two levels of a shape, and of a pattern, per tier of a chapter
+    const mine = levels.filter((l) => l.chapter === chapter && l.tier === tier);
     if (mine.filter((l) => l.shape === lv.shape).length >= 2 || mine.filter((l) => l.pattern === lv.pattern).length >= 2) continue;
     const { winRate, ...rest } = lv;
-    const level = { id: idOf(lv.rows, seed), ...rest, beam: FAST_BEAM };
+    const level = { id: idOf(lv.rows, seed), chapter, ...rest, beam: FAST_BEAM };
     if (levels.some((l) => l.id === level.id)) continue;
     levels.push(level);
-    console.log(`tier ${tier}: ${level.id} rows ${lv.rows.length} par ${lv.par} shots ${lv.shots} score ${lv.score} win ${winRate.toFixed(2)}`);
+    console.log(`${chapter} tier ${tier}: ${level.id} rows ${lv.rows.length} par ${lv.par} shots ${lv.shots} score ${lv.score} win ${winRate.toFixed(2)}`);
   }
 }
+
+for (let tier = 1; tier <= 5; tier++) fill(chapterOf(tier), tier, PER_TIER, null, tier * 100000);
+FEATURES.forEach((feature, k) => {
+  const want = new Map();
+  for (const t of FEATURE_TIERS) want.set(t, (want.get(t) ?? 0) + 1);
+  for (const [tier, count] of want) fill(feature, tier, count, feature, 1000000 * (k + 1) + tier * 100000);
+});
 
 // par from the wide search
 for (const level of levels) {
@@ -56,7 +72,7 @@ for (const level of levels) {
   level.beam = TIGHT_BEAM;
 }
 
-levels.sort((a, b) => a.tier - b.tier || a.score - b.score);
+levels.sort((a, b) => CHAPTERS.indexOf(a.chapter) - CHAPTERS.indexOf(b.chapter) || a.tier - b.tier || a.score - b.score);
 const json = '[\n' + levels.map((l) => '  ' + JSON.stringify(l)).join(',\n') + '\n]\n';
 writeFileSync(OUT, json);
 console.log(`${levels.length} levels -> ${OUT}`);
