@@ -7,3 +7,6 @@
 .bubbles-help ul { margin: 0 0 0.75rem; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.45rem; line-height: 1.4; }
 .bubbles-help .row { justify-content: center; }
 body.game:has(.bubbles-stage) .win-stats { grid-template-columns: repeat(2, 1fr); }
+.notes .low-note { color: var(--danger-text); font-weight: 600; }
+.notes .above-note { color: var(--muted); }
+.notes .i { vertical-align: -0.15em; }

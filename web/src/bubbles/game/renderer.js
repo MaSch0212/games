@@ -17,9 +17,9 @@ const COLS = [null,
   ['#a8f3cc', '#5ed39a', '#1f7a52'], ['#d6c0ff', '#a97cff', '#5f3bb0'], ['#a3f1f8', '#38d0e0', '#13808c']];
 const ROOMS = {
   dark: { floor: ['#262d40', '#1b2030'], dot: 'rgba(255, 255, 255, 0.035)', wall: ['#4e5878', '#3f4764'], rim: '#76819f', rimDark: 'rgba(25, 29, 46, 0.55)',
-    ceiling: ['#5a6584', '#2f364f'], aim: 'rgba(255, 255, 255, ', base: ['#3f4764', '#232839'], barrel: ['#ffc768', '#c9822a'], text: '#e8ebf3', pill: 'rgba(20, 23, 31, 0.85)', fade: '20, 23, 31' },
+    ceiling: ['#5a6584', '#2f364f'], aim: 'rgba(255, 255, 255, ', base: ['#3f4764', '#232839'], barrel: ['#ffc768', '#c9822a'], fade: '20, 23, 31' },
   light: { floor: ['#e4e8f0', '#d3d9e5'], dot: 'rgba(60, 72, 105, 0.07)', wall: ['#8c97b3', '#7c87a4'], rim: '#b3bcd2', rimDark: 'rgba(40, 48, 75, 0.35)',
-    ceiling: ['#9aa4bd', '#6b7592'], aim: 'rgba(40, 48, 75, ', base: ['#7c87a4', '#545e7b'], barrel: ['#ffc768', '#d98a1e'], text: '#1b2130', pill: 'rgba(255, 255, 255, 0.9)', fade: '216, 221, 232' },
+    ceiling: ['#9aa4bd', '#6b7592'], aim: 'rgba(40, 48, 75, ', base: ['#7c87a4', '#545e7b'], barrel: ['#ffc768', '#d98a1e'], fade: '216, 221, 232' },
 };
 
 /** A small mark inside each colour, so the colours can be told apart without seeing them. */
@@ -45,7 +45,6 @@ export function createRenderer(canvas, stage, L) {
   let flying = null; // { color, path, len, t0, done }
   let effects = []; // pops and falls
   let scroll = null; // { from, to, t0, dur }
-  let hidden = null; // the text over the top edge, or null
   const sprites = new Map();
 
   const sx = (x) => WALL + x; // level x to canvas units
@@ -146,20 +145,12 @@ export function createRenderer(canvas, stage, L) {
       if (y < -R || y > TH) continue;
       bubble(c, sx(cellX(L, i)), y);
     }
-    // the rows above the screen: a fade and how many there are
+    // the rows above the screen fade out (the notes above the board say how many there are)
     if (sy(0) - R < -0.3) {
       const fg = ctx.createLinearGradient(0, 0, 0, 1.2);
       fg.addColorStop(0, `rgba(${C.fade}, 0.85)`); fg.addColorStop(1, `rgba(${C.fade}, 0)`);
       ctx.fillStyle = fg;
       ctx.fillRect(WALL, 0, L.W, 1.2);
-      if (hidden) {
-        ctx.font = `600 ${0.36}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-        const w = ctx.measureText(hidden).width + 0.5;
-        ctx.fillStyle = C.pill;
-        ctx.beginPath(); ctx.roundRect(TW / 2 - w / 2, 0.12, w, 0.5, 0.25); ctx.fill();
-        ctx.fillStyle = C.text; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(hidden, TW / 2, 0.38);
-      }
     }
   }
 
@@ -296,7 +287,6 @@ export function createRenderer(canvas, stage, L) {
     /** Shows a state where nothing moved (a swap). */
     show(state) { st = state; if (!flying) draw(); },
     setAim(deg) { aim = deg == null ? null : Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)); if (!flying) draw(); },
-    setHidden(text) { hidden = text; draw(); },
     /**
      * Plays a shot: the flight along `shot.path`, then the pops, the falls and the view moving to the new state.
      * Resolves when the board can be played again.

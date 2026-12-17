@@ -1,9 +1,9 @@
 // One level of Bubbles on screen. A new level is a new instance: everything is set up on mount and released on cleanup.
 import { useNavigate } from '@solidjs/router';
-import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
 import { Icon } from '../../shared/Icon';
-import { testing } from '../../sokoban/state/testing';
+import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
 import { initialState, isWon, loadLevel, shoot, shotsLeft, starLimits, swapped } from '../core/engine.js';
 import { t, tr } from '../i18n';
 import type { BubbleLevel } from '../levels';
@@ -14,11 +14,12 @@ import { createRenderer, reducedMotion, rowsAbove } from './renderer.js';
 type State = ReturnType<typeof initialState>;
 type Win = { left: number; stars: number; flawless: boolean; newBest: boolean };
 
-export function GameHeader() {
+/** title: what stands between the way back and the right edge (the level, while playing); "Bubbles" without one. */
+export function GameHeader(props: { title?: JSX.Element }) {
   return (
     <header>
       <BackLink href="/bubbles" label={t('tabLevels')} />
-      <h1>{t('title')}</h1>
+      <Show when={props.title} fallback={<h1>{t('title')}</h1>}>{props.title}</Show>
       <span class="head-spacer" aria-hidden="true" />
     </header>
   );
@@ -48,12 +49,15 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
   const limits = starLimits(def);
   const blocked = () => busy() || !!win() || lost() || help();
 
-  const hiddenText = (s: State) => { const n = rowsAbove(L, s); return n > 1 ? t('hidden', { n }) : n === 1 ? t('hidden1') : null; };
+  /** Rows above the screen that still hold bubbles, as the board shows them (after a shot has landed). */
+  const [above, setAbove] = createSignal(0);
   function showState(s: State, animate = false) {
     setState(s);
     if (!animate) renderer?.load(s);
-    renderer?.setHidden(hiddenText(s));
+    setAbove(rowsAbove(L, s));
   }
+  /** Room the bubbles count keeps, so it does not change width with each shot. */
+  const leftDigits = String(def.shots).length;
 
   function setAim(deg: number) {
     aim = Math.min(171, Math.max(9, deg));
@@ -179,34 +183,59 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
 
   return (
     <>
-      <GameHeader />
+      {/* the level in the header: its name, then what it is (difficulty, the goal for 3 stars) */}
+      <GameHeader title={
+        <div class="level-head">
+          <h1 class="level-title"><span class="level-kind">{t('level')}</span> <span id="level-num">{props.index + 1} / {props.list.length}</span></h1>
+          <div class="level-facts">
+            <span class="level-tier" data-tier={def.tier}>{tr('label.', def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
+            <span id="goal" title={t('goalTitle', { n: limits.three })}><Icon name="star" class="i star on" /> {t('goal', { n: limits.three })}</span>
+          </div>
+        </div>
+      } />
+
+      {/* the player's own play: one pill, right above the notes and the board */}
       <div class="stats">
-        <span><span>{t('level')}</span> <b>{props.index + 1} / {props.list.length}</b></span>
-        <span><span>{t('left')}</span> <b ref={leftEl} classList={{ low: left() <= 3 }}>{left()}</b></span>
+        <span><span>{t('left')}</span> <b ref={leftEl} classList={{ low: left() <= 3 }} style={{ 'min-width': `${leftDigits}ch` }}>{left()}</b></span>
         <span><span>{t('best')}</span> <b>{save.best(def.id) ?? '–'}</b>{' '}
           <span class="stars small">
             <Show when={save.best(def.id) != null}><Stars n={stars()} /><Flawless on={save.flawless(def.id)} /></Show>
           </span>
         </span>
       </div>
-      <div class="meta">
-        <span class="chip" data-tier={def.tier}>{tr('label.', def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
-        <span id="goal" title={t('goalTitle', { n: limits.three })}><Icon name="star" class="i star on" /> {t('goal', { n: limits.three })}</span>
+      {/* notes while playing, in a slot that keeps its height, empty or not: the board never moves */}
+      <div class="notes">
+        <Show when={state().left > 0 && left() > 0 && left() <= 3}>
+          <span class="low-note" role="status"><Icon name="alert" /> {left() === 1 ? t('lastBubble') : t('lowBubbles', { n: left() })}</span>
+        </Show>
+        <Show when={above() > 0}>
+          <span class="above-note" role="status"><Icon name="chevron-up" /> {above() === 1 ? t('hidden1') : t('hidden', { n: above() })}</span>
+        </Show>
       </div>
 
       <div id="stage" class="bubbles-stage" ref={stage}><canvas id="board" ref={canvas} /></div>
 
-      <div class="controls">
-        <button type="button" disabled={!history().length || busy() || !!win()} onClick={undo}><Icon name="undo-2" /> <span>{t('undo')}</span></button>
-        <button type="button" class="restart" classList={{ armed: restartArmed() }} onClick={restartTapped}>
-          <Icon name="rotate-ccw" />{' '}
-          <span class="stack"><span aria-hidden={restartArmed()}>{t('restart')}</span><span aria-hidden={!restartArmed()}>{t('restartConfirm')}</span></span>
-        </button>
-        <button type="button" title={t('swapTitle')} disabled={blocked() || state().cur === state().next || state().left === 0} onClick={swap}>
-          <Icon name="shuffle" /><span class="lbl"> <span>{t('swap')}</span></span>
-        </button>
-        <button type="button" aria-label={t('howTo')} onClick={() => setHelp(true)}><Icon name="help" /><span class="lbl"> <span>{t('help')}</span></span></button>
-        <button type="button" disabled={(!save.isDone(def) && !testing()) || last} onClick={next}><span>{t('next')}</span> <Icon name="arrow-right" /></button>
+      {/* Below the board, as in Sokoban: the tools (Help, Swap) and the most used buttons (Undo, Restart) as two groups,
+          each button an icon over its label, the most used on the hand's side (right, or left for the left-handed) */}
+      <div class="playbar" classList={{ 'left-handed': leftHanded() }}>
+        <div class="groups">
+          <div class="grp">
+            <button type="button" aria-label={t('howTo')} onClick={() => setHelp(true)}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
+            <button type="button" title={t('swapTitle')} disabled={blocked() || state().cur === state().next || state().left === 0} onClick={swap}>
+              <Icon name="shuffle" /><span class="lbl">{t('swap')}</span>
+            </button>
+          </div>
+          <div class="grp">
+            <button type="button" disabled={!history().length || busy() || !!win()} onClick={undo} aria-label={t('undo')}>
+              <Icon name="undo-2" /><span class="lbl" aria-hidden="true">{t('undoShort')}</span>
+            </button>
+            <button type="button" class="restart" classList={{ armed: restartArmed() }} onClick={restartTapped}>
+              <Icon name="rotate-ccw" />
+              {/* both labels take up space, so the button keeps its width and its neighbours stay put */}
+              <span class="lbl stack"><span aria-hidden={restartArmed()}>{t('restart')}</span><span aria-hidden={!restartArmed()}>{t('restartConfirm')}</span></span>
+            </button>
+          </div>
+        </div>
       </div>
       <p class="hint">{touchScreen() ? t('touchHint') : t('hint')}</p>
 
@@ -252,6 +281,10 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
             <h2>{t('tut.title')}</h2>
             <ul>{[1, 2, 3, 4, 5, 6].map((i) => <li>{t(`tut.${i}`)}</li>)}</ul>
             <p class="muted small">{touchScreen() ? t('touchHint') : t('hint')}</p>
+            <label class="switch">
+              <input type="checkbox" role="switch" checked={leftHanded()} onChange={(e) => setLeftHanded(e.currentTarget.checked)} />
+              <span>{t('leftHanded')}</span>
+            </label>
             <div class="row"><button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={closeHelp}>{t('gotIt')}</button></div>
           </div>
         </div>
