@@ -4,7 +4,7 @@ import { useNavigate } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
 import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
-import { arcadeLevel, boardRows, depth, grow, LOSE_ROW, newBoard, pointsFor, restoreBoard, rushLost, speedAt, travelAt, V0 } from '../core/arcade.js';
+import { arcadeLevel, boardRows, depth, FAST, grow, LOSE_ROW, newBoard, pointsFor, restoreBoard, rushLost, speedAt, travelAt, V0 } from '../core/arcade.js';
 import { shoot, swapped } from '../core/engine.js';
 import { lang, t } from '../i18n';
 import { arcade, clock } from '../state/arcade';
@@ -31,6 +31,8 @@ export function Arcade(props: { mode: Mode }) {
   // Rush: the clock (ms of play; it stands while the help is open or the page is hidden) and whether it runs yet
   const [ms, setMs] = createSignal(0);
   const [started, setStarted] = createSignal(false);
+  // Rush: held down (the button or F), the clock runs FAST times as fast: for players faster than the slow start
+  const [fast, setFast] = createSignal(false);
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, pointsEl!: HTMLElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let aim = 90;
@@ -103,8 +105,9 @@ export function Arcade(props: { mode: Mode }) {
     const dt = Math.min(100, now - last); // a long pause (a hidden page) does not move the board at once
     last = now;
     if (!blocked() && !document.hidden) {
-      const t0 = ms() / 1000, t1 = (ms() + dt) / 1000;
-      setMs(ms() + dt);
+      const step = dt * (fast() ? FAST : 1);
+      const t0 = ms() / 1000, t1 = (ms() + step) / 1000;
+      setMs(ms() + step);
       const s = { ...state(), top: state().top - (travelAt(t1) - travelAt(t0)) };
       setState(s);
       renderer?.setView(s.top);
@@ -113,13 +116,22 @@ export function Arcade(props: { mode: Mode }) {
     }
     frame = requestAnimationFrame(tick);
   }
+  /** Fast-forward on (held down) or off; holding it before the first shot starts the clock. */
+  function hold(on: boolean) {
+    if (on && (blocked() || !rush)) return;
+    setFast(on);
+    if (on && !started()) startClock();
+  }
+
   function endRun() {
+    setFast(false);
     cancelAnimationFrame(frame);
     const best = arcade.recordRush(Math.round(ms()));
     setTimeout(() => setOver({ ms: Math.round(ms()), best }), reducedMotion ? 0 : 400);
   }
 
   function restart() {
+    setFast(false);
     cancelAnimationFrame(frame);
     shotNo++; landedNo = shotNo;
     setOver(null);
@@ -147,9 +159,15 @@ export function Arcade(props: { mode: Mode }) {
         if (help()) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); closeHelp(); } return true; }
         if (e.ctrlKey || e.metaKey || e.altKey || over()) return true;
         if ((e.key === 'r' || e.key === 'R') && rush) { e.preventDefault(); restart(); return true; }
+        if ((e.key === 'f' || e.key === 'F') && rush) { e.preventDefault(); if (!e.repeat) hold(true); return true; }
         return false;
       },
     });
+    const release = (e: KeyboardEvent) => { if (e.key === 'f' || e.key === 'F') hold(false); };
+    const letGo = () => hold(false); // the page lost the focus: no key-up will come
+    window.addEventListener('keyup', release);
+    window.addEventListener('blur', letGo);
+    onCleanup(() => { window.removeEventListener('keyup', release); window.removeEventListener('blur', letGo); });
     onCleanup(() => {
       detach();
       cancelAnimationFrame(frame);
@@ -170,7 +188,7 @@ export function Arcade(props: { mode: Mode }) {
           </>
         }>
           <span><span>{t('time')}</span> <b ref={pointsEl} class="clock">{clock(ms())}</b></span>
-          <span><span>{t('speed')}</span> <b>×{speed()}</b></span>
+          <span><span>{t('speed')}</span> <b classList={{ fast: fast() }}>×{speed()}{fast() ? ` ▸▸` : ''}</b></span>
           <span><span>{t('best')}</span> <b>{arcade.rushBest() ? clock(arcade.rushBest()) : '–'}</b></span>
         </Show>
       </div>
@@ -192,6 +210,12 @@ export function Arcade(props: { mode: Mode }) {
             <Show when={rush} fallback={
               <button type="button" onClick={newZenBoard}><Icon name="plus" /><span class="lbl">{t('newBoard')}</span></button>
             }>
+              <button type="button" class="fast-forward" classList={{ held: fast() }} title={t('fastTitle')} aria-pressed={fast()}
+                disabled={!!over()} onPointerDown={(e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* no such pointer */ } hold(true); }}
+                onPointerUp={() => hold(false)} onPointerCancel={() => hold(false)} onLostPointerCapture={() => hold(false)}
+                onContextMenu={(e) => e.preventDefault()}>
+                <Icon name="step-forward" /><span class="lbl">{t('fast')}</span>
+              </button>
               <button type="button" onClick={restart}><Icon name="rotate-ccw" /><span class="lbl">{t('restart')}</span></button>
             </Show>
           </div>

@@ -24,6 +24,8 @@ export const LOSE_ROW = VIEW_ROWS - 1.8;
 const RUSH_START = 3;
 /** Rush speed in rows per second: from V0, up to VMAX after RAMP seconds. */
 export const V0 = 0.08, VMAX = 0.45, RAMP = 300;
+/** Rush: how much faster the clock runs while the player holds fast-forward (the time counts as played). */
+export const FAST = 4;
 
 /** How often each difficulty comes up in a segment. */
 const WEIGHTS = { zen: [0.24, 0.3, 0.24, 0.13, 0.09], rush: [0.35, 0.4, 0.25] };
