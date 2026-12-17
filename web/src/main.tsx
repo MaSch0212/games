@@ -1,6 +1,7 @@
 import { render } from 'solid-js/web';
 import { App } from './App';
 import { watchAccount } from './shared/account';
+import { watchScores } from './shared/scores';
 import { registerApp } from './shared/pwa';
 import { watchHoliday } from './shared/holiday';
 import { watchTheme } from './shared/theme';
@@ -18,6 +19,7 @@ watchForUpdates();
 watchOutbox();
 watchAccount();
 watchSync();
+watchScores();
 watchMine();
 void fillOptimal();
 watchAchievements();

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/MaSch0212/games/server/internal/daily"
+	"github.com/MaSch0212/games/server/internal/scores"
 )
 
 // now is the clock, replaced in tests.
@@ -46,10 +47,13 @@ type Entry struct {
 	user int64
 }
 
-// Board is the ranking of one game, or of all of them.
+// Board is the ranking of one game, or of all of them, or of a score-based mode of a game (Mode and Unit set; Score
+// is then the mode's value, in Unit, and the other stats are 0).
 type Board struct {
 	Game    string  `json:"game"`
-	Levels  int     `json:"levels"` // levels there are to solve, for "12 of 580"
+	Mode    string  `json:"mode,omitempty"`
+	Unit    string  `json:"unit,omitempty"` // "points" or "ms"
+	Levels  int     `json:"levels"`         // levels there are to solve, for "12 of 580"
 	Entries []Entry `json:"entries"`
 	Me      *Entry  `json:"me"` // the own entry; nil without a username or anything solved
 }
@@ -150,24 +154,29 @@ func sokoban(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
 	return all, levels, rows.Err()
 }
 
-// Compute builds the board over all games and one per game. me is the asking player (0: not signed in).
-func Compute(ctx context.Context, d *sql.DB, me int64) ([]Board, error) {
-	names := map[int64]string{}
+// usernames of the players who chose one, by user.
+func usernames(ctx context.Context, d *sql.DB) (map[int64]string, error) {
 	rows, err := d.QueryContext(ctx, `SELECT id, username FROM users WHERE username IS NOT NULL`)
 	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
+	names := map[int64]string{}
 	for rows.Next() {
 		var id int64
 		var name string
 		if err := rows.Scan(&id, &name); err != nil {
-			rows.Close()
 			return nil, err
 		}
 		names[id] = name
 	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
+	return names, rows.Err()
+}
+
+// Compute builds the board over all games and one per game. me is the asking player (0: not signed in).
+func Compute(ctx context.Context, d *sql.DB, me int64) ([]Board, error) {
+	names, err := usernames(ctx, d)
+	if err != nil {
 		return nil, err
 	}
 
@@ -188,7 +197,66 @@ func Compute(ctx context.Context, d *sql.DB, me int64) ([]Board, error) {
 		boards = append(boards, rank(g.id, levels, stats, names, me))
 	}
 	boards[0] = rank(Overall, total, overall, names, me)
+	// the score-based modes have boards of their own, apart from the overall one
+	for _, m := range scores.Modes {
+		b, err := ModeBoard(ctx, d, m, "", "", me)
+		if err != nil {
+			return nil, err
+		}
+		boards = append(boards, b)
+	}
 	return boards, nil
+}
+
+// ModeBoard ranks a score-based mode by the players' values between the dates from and to (both included; empty: no
+// limit): the highest first, on a tie the one who got there first, then by name. me is the asking player (0: not
+// signed in).
+func ModeBoard(ctx context.Context, d *sql.DB, m scores.Mode, from, to string, me int64) (Board, error) {
+	rows, err := scores.Board(ctx, d, m, from, to)
+	if err != nil {
+		return Board{}, err
+	}
+	names, err := usernames(ctx, d)
+	if err != nil {
+		return Board{}, err
+	}
+	updated := map[int64]string{}
+	all := make([]Entry, 0, len(rows))
+	for _, r := range rows {
+		if name, ok := names[r.User]; ok && r.Value > 0 {
+			all = append(all, Entry{Username: name, Stats: Stats{Score: int(r.Value)}, Me: r.User == me && me != 0, user: r.User})
+			updated[r.User] = r.Updated
+		}
+	}
+	sort.Slice(all, func(i, j int) bool {
+		a, b := all[i], all[j]
+		if a.Score != b.Score {
+			return a.Score > b.Score
+		}
+		if updated[a.user] != updated[b.user] {
+			return updated[a.user] < updated[b.user]
+		}
+		return strings.ToLower(a.Username) < strings.ToLower(b.Username)
+	})
+	b := Board{Game: m.Game, Mode: m.Mode, Unit: m.Unit}
+	b.Entries = place(all, &b)
+	return b, nil
+}
+
+// place numbers the entries (the same score, the same rank), finds the own one and keeps the top.
+func place(all []Entry, b *Board) []Entry {
+	for i := range all {
+		if i > 0 && all[i].Score == all[i-1].Score {
+			all[i].Rank = all[i-1].Rank
+		} else {
+			all[i].Rank = i + 1
+		}
+		if all[i].Me {
+			e := all[i]
+			b.Me = &e
+		}
+	}
+	return all[:min(len(all), Top)]
 }
 
 func rank(id string, levels int, stats map[int64]Stats, names map[int64]string, me int64) Board {
@@ -208,18 +276,7 @@ func rank(id string, levels int, stats map[int64]Stats, names map[int64]string, 
 		}
 		return strings.ToLower(a.Username) < strings.ToLower(b.Username)
 	})
-	b := Board{Game: id, Levels: levels, Entries: []Entry{}}
-	for i := range all {
-		if i > 0 && all[i].Score == all[i-1].Score {
-			all[i].Rank = all[i-1].Rank
-		} else {
-			all[i].Rank = i + 1
-		}
-		if all[i].Me {
-			e := all[i]
-			b.Me = &e
-		}
-	}
-	b.Entries = all[:min(len(all), Top)]
+	b := Board{Game: id, Levels: levels}
+	b.Entries = place(all, &b)
 	return b
 }

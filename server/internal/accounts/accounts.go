@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/MaSch0212/games/server/internal/achievements"
+	"github.com/MaSch0212/games/server/internal/scores"
 )
 
 var (
@@ -119,6 +120,9 @@ func merge(ctx context.Context, tx *sql.Tx, from, into int64) error {
 		return err
 	}
 	if err := achievements.MergeUsers(ctx, tx, from, into); err != nil {
+		return err
+	}
+	if err := scores.MergeUsers(ctx, tx, from, into); err != nil {
 		return err
 	}
 	for _, q := range []string{

@@ -2,14 +2,14 @@ import { Route, Router } from '@solidjs/router';
 import { fireEvent, render, screen, within } from '@solidjs/testing-library';
 import { expect, test, vi } from 'vitest';
 import * as account from '../shared/account';
-import { LeaderboardPage, type Board } from './LeaderboardPage';
+import { fmtTime, LeaderboardPage, type Board } from './LeaderboardPage';
 
 const entry = (rank: number, username: string, score: number, me = false) => ({ rank, username, score, stars: 3, badges: 1, solved: 2, ...(me ? { me } : {}) });
 
 function serve(boards: Board[], signedIn: boolean, profile: object = {}) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (url === '/api/leaderboard') return Response.json({ boards });
-    if (url === '/games.json') return Response.json([{ id: 'sokoban', title: 'Sokoban', icon: 'package' }]);
+    if (url === '/games.json') return Response.json([{ id: 'sokoban', title: 'Sokoban', icon: 'package' }, { id: 'bubbles', title: 'Bubbles', icon: 'bubbles' }]);
     if (url === '/api/auth/providers') return Response.json({ providers: ['google'] });
     if (url === '/api/account') return signedIn ? Response.json({ identities: [{ provider: 'google', name: 'Ann', email: '' }], ...profile }) : new Response('{}', { status: 401 });
     return new Response('no', { status: 404 });
@@ -67,4 +67,33 @@ test('players without a username are told how to appear', async () => {
   serve([{ game: 'overall', levels: 1, entries: [], me: null }], false);
   await account.refreshAccount();
   expect(screen.getByText(/Sign in and choose a username/)).toBeTruthy();
+});
+
+const value = (rank: number, username: string, score: number, me = false) => ({ ...entry(rank, username, score, me), stars: 0, badges: 0, solved: 0 });
+
+test('the Zen and Rush boards show points and times, with their own words', async () => {
+  const zen: Board = { game: 'bubbles', mode: 'zen', unit: 'points', levels: 0, entries: [value(1, 'Ann', 1234567), value(2, 'Bob', 5000, true)], me: value(2, 'Bob', 5000, true) };
+  const rush: Board = { game: 'bubbles', mode: 'rush', unit: 'ms', levels: 0, entries: [value(1, 'Ann', 3_725_000), value(2, 'Cid', 95_500)], me: null };
+  serve([{ game: 'overall', levels: 3, entries: [], me: null }, { game: 'sokoban', levels: 3, entries: [], me: null }, zen, rush], true, { username: 'Bob' });
+  await account.refreshAccount();
+  page('/leaderboard#bubbles-zen');
+  const podium = await screen.findByRole('list', { name: 'The top three' });
+  expect(podium.textContent).toContain('1,234,567');
+  expect(podium.querySelector('.lb-stats')).toBeNull();
+  expect(screen.getByText('1,229,567 points to overtake Ann')).toBeTruthy();
+  expect(screen.getByText(/Points from popped and cut-off bubbles in Zen mode/)).toBeTruthy();
+  expect(screen.getByRole('tab', { name: 'Bubbles Zen' }).getAttribute('aria-selected')).toBe('true');
+
+  fireEvent.click(screen.getByRole('tab', { name: 'Bubbles Rush' }));
+  await vi.waitFor(() => expect(screen.getByRole('list', { name: 'The top three' }).textContent).toContain('1:02:05'));
+  const top = screen.getByRole('list', { name: 'The top three' });
+  expect(top.textContent).toContain('1:35');
+  expect(top.textContent).not.toContain('pts');
+  expect(screen.getByText('Play Bubbles Rush to appear here.')).toBeTruthy();
+  expect(screen.getByText('The longest a player survived in Rush mode.')).toBeTruthy();
+  expect(screen.getAllByRole('tab').map((b) => b.textContent?.trim())).toEqual(['Overall', 'Sokoban', 'Bubbles Zen', 'Bubbles Rush']);
+});
+
+test('times read m:ss, and h:mm:ss from an hour on', () => {
+  expect([0, 999, 61_000, 599_999, 3_600_000, 36_061_000].map(fmtTime)).toEqual(['0:00', '0:00', '1:01', '9:59', '1:00:00', '10:01:01']);
 });

@@ -597,3 +597,66 @@ func TestAchievements(t *testing.T) {
 		t.Fatalf("stats: %v", s)
 	}
 }
+
+func TestScores(t *testing.T) {
+	w := setup(t)
+	post := func(body string) int {
+		t.Helper()
+		res, err := w.client.Post(w.app.URL+"/api/scores", "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	today := time.Now().UTC().Format(time.DateOnly)
+	if status := post(`{"game":"bubbles","mode":"zen","day":"` + today + `","value":5}`); status != http.StatusUnauthorized {
+		t.Fatalf("without a session: %d", status)
+	}
+	w.signIn(t, w.client, "google", "return=/", map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-1"}, nil)
+	for _, bad := range []string{`{"game":"bubbles","mode":"zen","day":"` + today + `","value":-1}`, `{"game":"bubbles","mode":"nope","day":"` + today + `","value":1}`,
+		`{"game":"bubbles","mode":"rush","day":"2000-01-01","value":1}`, `{"game":"bubbles","mode":"rush","value":1}`, `not json`} {
+		if status := post(bad); status != http.StatusBadRequest {
+			t.Errorf("%s: %d", bad, status)
+		}
+	}
+	if status := post(`{"game":"bubbles","mode":"zen","day":"` + today + `","value":1200}`); status != http.StatusNoContent {
+		t.Fatalf("zen: %d", status)
+	}
+	if status := post(`{"game":"bubbles","mode":"zen","day":"` + today + `","value":800}`); status != http.StatusNoContent {
+		t.Fatalf("smaller resend: %d", status)
+	}
+	if status := post(`{"game":"bubbles","mode":"rush","day":"` + today + `","value":61000}`); status != http.StatusNoContent {
+		t.Fatalf("rush: %d", status)
+	}
+	boards := func(c *http.Client) []map[string]any {
+		t.Helper()
+		res, err := c.Get(w.app.URL + "/api/leaderboard")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var got struct{ Boards []map[string]any }
+		json.NewDecoder(res.Body).Decode(&got)
+		return got.Boards
+	}
+	// listed only with a username
+	if b := boards(w.client); len(b) != 4 || len(b[2]["entries"].([]any)) != 0 {
+		t.Fatalf("without a username: %v", b)
+	}
+	if res, err := w.client.Post(w.app.URL+"/api/account/username", "application/json", strings.NewReader(`{"username":"Popper"}`)); err != nil || res.StatusCode != http.StatusOK {
+		t.Fatalf("username: %v %v", res, err)
+	}
+	b := boards(w.client)
+	zen, rush := b[2], b[3]
+	if zen["mode"] != "zen" || zen["unit"] != "points" || zen["me"].(map[string]any)["score"] != 1200.0 || zen["entries"].([]any)[0].(map[string]any)["me"] != true {
+		t.Errorf("zen: %v", zen)
+	}
+	if rush["mode"] != "rush" || rush["unit"] != "ms" || rush["entries"].([]any)[0].(map[string]any)["score"] != 61000.0 {
+		t.Errorf("rush: %v", rush)
+	}
+	// open to everyone, without an own entry
+	if zen := boards(browser())[2]; zen["me"] != nil || len(zen["entries"].([]any)) != 1 {
+		t.Errorf("for others: %v", zen)
+	}
+}

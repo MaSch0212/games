@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/MaSch0212/games/server/internal/accounts"
 	"github.com/MaSch0212/games/server/internal/catalog"
 	"github.com/MaSch0212/games/server/internal/db"
+	"github.com/MaSch0212/games/server/internal/scores"
 )
 
 const (
@@ -84,10 +86,11 @@ func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(boards) != 2 || boards[0].Game != Overall || boards[1].Game != "sokoban" || boards[1].Levels != 2 {
+	if len(boards) != 4 || boards[0].Game != Overall || boards[1].Game != "sokoban" || boards[1].Levels != 2 ||
+		boards[2].Game != "bubbles" || boards[2].Mode != "zen" || boards[2].Unit != "points" || boards[3].Mode != "rush" || boards[3].Unit != "ms" {
 		t.Fatalf("boards: %+v", boards)
 	}
-	for _, b := range boards {
+	for _, b := range boards[:2] {
 		got := b.Entries
 		if len(got) != 3 {
 			t.Fatalf("%s: %+v", b.Game, got)
@@ -119,5 +122,73 @@ func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 	boards, _ = Compute(ctx, d, hidden)
 	if boards[0].Me != nil || boards[0].Entries[0].Me {
 		t.Fatal("a player without a username has no entry")
+	}
+}
+
+// score sets a player's value of a day directly, with the time it was reached.
+func score(t *testing.T, d *sql.DB, user int64, mode, day string, value int64, at string) {
+	t.Helper()
+	if _, err := d.Exec(`INSERT INTO scores (user_id, game, mode, day, value, updated_at) VALUES (?, 'bubbles', ?, ?, ?, ?)`,
+		user, mode, day, value, at); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestModeBoards(t *testing.T) {
+	d := setup(t)
+	ann := player(t, d, "ann", "Ann", accounts.Progress{})
+	bob := player(t, d, "bob", "bob", accounts.Progress{})
+	cid := player(t, d, "cid", "Cid", accounts.Progress{})
+	dan := player(t, d, "dan", "", accounts.Progress{})
+	// Zen adds the days up: Ann 300 + 200, Bob 500 in one day but later, Cid 500 at the same time as Bob (then by name)
+	score(t, d, ann, "zen", "2026-12-01", 300, "2026-12-01T10:00:00.000Z")
+	score(t, d, ann, "zen", "2026-12-02", 200, "2026-12-02T10:00:00.000Z")
+	score(t, d, bob, "zen", "2026-12-03", 500, "2026-12-03T10:00:00.000Z")
+	score(t, d, cid, "zen", "2026-12-03", 500, "2026-12-03T10:00:00.000Z")
+	score(t, d, dan, "zen", "2026-12-03", 9000, "2026-12-03T10:00:00.000Z") // no username: never listed
+	// Rush keeps the best day
+	score(t, d, ann, "rush", "2026-12-01", 60_000, "2026-12-01T10:00:00.000Z")
+	score(t, d, ann, "rush", "2026-12-02", 90_000, "2026-12-02T10:00:00.000Z")
+	score(t, d, bob, "rush", "2026-12-02", 80_000, "2026-12-02T10:00:00.000Z")
+
+	boards, err := Compute(ctx, d, bob)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type row struct {
+		rank  int
+		name  string
+		value int
+		me    bool
+	}
+	rows := func(b Board) []row {
+		out := []row{}
+		for _, e := range b.Entries {
+			out = append(out, row{e.Rank, e.Username, e.Score, e.Me})
+		}
+		return out
+	}
+	zen, rush := boards[2], boards[3]
+	if got, want := rows(zen), []row{{1, "Ann", 500, false}, {1, "bob", 500, true}, {1, "Cid", 500, false}}; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("zen: %v, want %v", got, want)
+	}
+	if got, want := rows(rush), []row{{1, "Ann", 90_000, false}, {2, "bob", 80_000, true}}; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("rush: %v, want %v", got, want)
+	}
+	if zen.Me == nil || zen.Me.Username != "bob" || rush.Me == nil || rush.Me.Rank != 2 {
+		t.Errorf("own entries: %+v %+v", zen.Me, rush.Me)
+	}
+	// the modes stay out of the overall board
+	if len(boards[0].Entries) != 0 {
+		t.Errorf("overall: %+v", boards[0].Entries)
+	}
+	// a range of days, for boards of a week or a month
+	z, _ := scores.Find("bubbles", "zen")
+	week, err := ModeBoard(ctx, d, z, "2026-12-02", "2026-12-02", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := rows(week), []row{{1, "Ann", 200, false}}; fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("one day: %v, want %v", got, want)
 	}
 }
