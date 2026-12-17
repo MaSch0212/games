@@ -10,6 +10,7 @@ const WALL = 0.34; // side walls
 const TOP = 0.62; // the centre of the screen's first row, below the ceiling bar
 const FOOT = 1.15; // below the cannon's centre
 const SPEED = 24; // of a shot, units per second
+const RELOAD_MS = 520; // the cannon swapping a colour that left the board
 const R = 0.5; // a bubble's radius
 // light, base and dark tone of each colour
 const COLS = [null,
@@ -45,6 +46,7 @@ export function createRenderer(canvas, stage, L) {
   let flying = null; // { color, path, len, t0, done }
   let effects = []; // pops and falls
   let scroll = null; // { from, to, t0, dur }
+  let reload = null; // the cannon swapping a colour that left the board: { from, t0 }
   const sprites = new Map();
 
   const sx = (x) => WALL + x; // level x to canvas units
@@ -202,7 +204,27 @@ export function createRenderer(canvas, stage, L) {
     ctx.restore();
     if (!st) return;
     // the bubble in the cannon (waiting until the shot in flight has landed)
-    if (!flying && st.left > 0) bubble(st.cur, x, y, R * 0.92);
+    if (!flying && st.left > 0) {
+      const t = reload ? (now - reload.t0) / RELOAD_MS : 1;
+      if (t >= 1) { reload = null; bubble(st.cur, x, y, R * 0.92); }
+      else if (t < 0) bubble(reload.from, x, y, R * 0.92); // until the pops on the board begin
+      else {
+        // the old colour bursts like a popped bubble, then the new one grows in with a small overshoot
+        const a = Math.min(1, t / 0.4);
+        if (a < 1) {
+          bubble(reload.from, x, y, R * 0.92 * (1 + 0.5 * a), 1 - a);
+          ctx.fillStyle = COLS[reload.from][0];
+          ctx.globalAlpha = 1 - a;
+          for (let k = 0; k < 6; k++) {
+            const ang = (k * Math.PI) / 3 + 0.4, d = 0.45 + a * 0.55;
+            ctx.beginPath(); ctx.arc(x + Math.cos(ang) * d, y + Math.sin(ang) * d, 0.08 * (1 - a), 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+        const g = Math.max(0, (t - 0.3) / 0.7);
+        if (g > 0) bubble(st.cur, x, y, R * 0.92 * (g < 0.7 ? (g / 0.7) * 1.12 : 1.12 - 0.12 * ((g - 0.7) / 0.3)));
+      }
+    }
     // the next bubble and the swap arrows
     const n = nextAt();
     if (st.left > 0 && st.next) {
@@ -272,7 +294,7 @@ export function createRenderer(canvas, stage, L) {
     cancelAnimationFrame(frame);
     const tick = () => {
       draw();
-      if (flying || effects.length || scroll) frame = requestAnimationFrame(tick);
+      if (flying || effects.length || scroll || reload) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
   }
@@ -283,7 +305,7 @@ export function createRenderer(canvas, stage, L) {
 
   return {
     /** Shows a state at once (a new level, undo, restart). */
-    load(state) { st = state; view = state.top; flying = null; effects = []; scroll = null; resize(); },
+    load(state) { st = state; view = state.top; flying = null; effects = []; scroll = null; reload = null; resize(); },
     /** Shows a state where nothing moved (a swap). */
     show(state) { st = state; if (!flying) draw(); },
     setAim(deg) { aim = deg == null ? null : Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)); if (!flying) draw(); },
@@ -313,6 +335,8 @@ export function createRenderer(canvas, stage, L) {
               effects.push({ kind: 'fall', cell: i, color: shot.before[i], x: cellX(L, i), y: cellY(L, i), t0: now + popEnd + Math.random() * 60, dur: 900, vx: (Math.random() - 0.5) * 1.6, vy: -1 - Math.random() * 2 });
             }
           }
+          // the colour coming up left the board: the cannon swaps it, while the pops run
+          if (shot.reloaded && !reducedMotion) reload = { from: shot.reloaded, t0: now + 90 };
           const settle = reducedMotion ? 0 : shot.popped.length || shot.dropped.length ? 220 : 0;
           if (after.top !== view) scroll = { from: view, to: after.top, t0: now + settle, dur: reducedMotion ? 1 : 450 };
           loop();

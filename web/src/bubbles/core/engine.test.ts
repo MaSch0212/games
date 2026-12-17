@@ -64,6 +64,17 @@ describe('bubbles engine', () => {
     expect(r.state.next).toBe(2);
   });
 
+  it('reloads the cannon when the colour coming up left the board, without a shot', () => {
+    const L = level(['222222222', '33333333']);
+    const st = { ...initialState(L), cur: 3, next: 3 };
+    const r = shoot(L, st, 90)!; // pops all of colour 3
+    expect(r.reloaded).toBe(3);
+    expect(r.state.cur).toBe(2);
+    expect(r.state.shots).toBe(1);
+    const keep = place(L, { ...initialState(L), cur: 2, next: 2 }, 18); // colour 2 stays on the board
+    expect(keep.reloaded).toBe(0);
+  });
+
   it('is lost when the shots run out', () => {
     const L = level(['1..2..3..'], { shots: 1 });
     const r = shoot(L, initialState(L), 90)!;

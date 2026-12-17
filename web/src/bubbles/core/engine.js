@@ -205,7 +205,9 @@ export function trace(L, st, deg) {
 /**
  * Puts the current bubble into `cell` (a cell it can stick to) and resolves the shot: the group it completes pops,
  * what no longer hangs from the ceiling falls, the cannon loads the next bubble. Returns the new state with what
- * happened: popped and dropped (cells, in the old board's colours: `colors[i]`).
+ * happened: popped and dropped (cells; `before` is the old board, for their colours) and reloaded: the colour the
+ * bubble moving into the cannon had when that colour left the board and the cannon got another one instead (else 0).
+ * The new next bubble is always drawn from the colours on the board, so only the one moving up can change.
  */
 export function place(L, st, cell) {
   const cells = st.cells.slice();
@@ -242,12 +244,13 @@ export function place(L, st, cell) {
   let rng = st.rng, cur = st.next, next;
   [rng, next] = draw(rng, mask);
   // a colour that left the board is not shot any more
-  if (left > 0 && !(mask & (1 << cur))) [rng, cur] = draw(rng, mask);
+  let reloaded = 0;
+  if (left > 0 && !(mask & (1 << cur))) { reloaded = cur; [rng, cur] = draw(rng, mask); }
   if (left > 0 && !(mask & (1 << next))) [rng, next] = draw(rng, mask);
   const before = st.cells;
   return {
     state: { cells, rng, cur, next, shots: st.shots + 1, left, top: left ? viewTop(lowestRow(L, cells)) : st.top },
-    color, popped, dropped, before,
+    color, popped, dropped, before, reloaded,
   };
 }
 
