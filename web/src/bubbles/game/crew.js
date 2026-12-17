@@ -75,6 +75,13 @@ export function drawCrew(ctx, at, now, anim, px, dpr, colors) {
     sx: 1 + pull.squash * 0.6, sy: 1 - pull.squash, lift, lookX, lookY, tilt: pull.lean + (hop >= 0 ? Math.sin(hop * Math.PI * 2) * 0.08 : 0),
     happy: anim.mood === 'happy', shock: anim.mood === 'shock' ? 1 : 0, sway, bob: lift * 3,
   };
+  if (!pull.reach && hop < 0) { // at rest: breathes and blinks now and then, like Sokoban's character
+    const breathe = Math.sin(now / 420);
+    o.sy *= 1 + 0.035 * breathe; o.sx *= 1 - 0.025 * breathe;
+    if (!anim.blinkAt || now > anim.blinkAt) anim.blinkAt = now + 2200 + Math.random() * 3000;
+    const b = anim.blinkAt - now;
+    if (b < 130 && anim.mood !== 'shock') o.blink = Math.sin(Math.PI * (1 - b / 130));
+  }
   if (anim.mood === 'happy' && anim.moodT0 >= 0) { // a win: bounces that die down, like Sokoban's character at a win
     const w = now - anim.moodT0;
     if (w >= 0 && w < WIN_MS) {

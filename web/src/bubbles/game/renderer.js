@@ -9,6 +9,11 @@ import { crewMoving, drawCrew } from './crew.js';
 import { PAD, paintBubble } from './bubble-art.js';
 import { drawBackDeco, drawFloorDeco, drawFrontDeco, drawWallDeco } from './festive.js';
 
+// When nothing moves, the board only idles (the character breathes and blinks, holiday lights twinkle): it is drawn
+// IDLE_FPS times a second instead of at the display's rate, as in Sokoban; phones grow warm when the whole board is
+// drawn 60 to 120 times a second for nothing. Shots and other real animations: at most MAX_FPS, also on fast screens.
+const IDLE_FPS = 24;
+const MAX_FPS = 60;
 export const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 
@@ -62,7 +67,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   const ctx = canvas.getContext('2d');
   const TW = L.W + 2 * WALL, TH = TOP + VIEW_ROWS * RH + FOOT;
   let C = ROOMS[theme()];
-  let scale = 40, frame = 0;
+  let scale = 40, raf = 0, idleTimer = 0, due = 0;
   let st = null; // the state shown
   let view = 0; // the view's top row (animated)
   let aim = null; // degrees, or null
@@ -635,13 +640,21 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     return !(flying || effects.length || scroll || reload || loadAnim || swapAnim || fireAnim || smoke.length || crewMoving(crew, now) || now - rewindT0 < REWIND_MS);
   };
 
+  /** Something moves: draw at full rate (up to MAX_FPS) until it stops, then idle at IDLE_FPS. */
   function loop() {
-    cancelAnimationFrame(frame);
-    const tick = () => {
-      draw();
-      if (!idle()) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
+    if (idleTimer) { clearTimeout(idleTimer); idleTimer = 0; }
+    if (!raf) raf = requestAnimationFrame(tick);
+  }
+  function tick() {
+    raf = 0;
+    const t = performance.now();
+    // too soon after the last frame (a fast screen): wait for the next one; the cadence is kept, so a 90 Hz screen
+    // draws two frames out of three
+    if (t < due - 2) { raf = requestAnimationFrame(tick); return; }
+    due = t - due > 1000 / MAX_FPS ? t + 1000 / MAX_FPS : due + 1000 / MAX_FPS;
+    draw();
+    if (!idle()) loop();
+    else if (!reducedMotion && !idleTimer) idleTimer = setTimeout(() => { idleTimer = 0; loop(); }, Math.max(0, t + 1000 / IDLE_FPS - performance.now()));
   }
 
   // The shot on screen, in three stages: 'wind' (the cannon draws back), 'fly' and 'settle' (pops, falls and the view
@@ -732,6 +745,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       loadAnim = null; swapAnim = null; fireAnim = null; smoke = [];
       crew.pullT0 = -1; crew.hopT0 = -1; crew.mood = null; rewindT0 = -1e9;
       resize();
+      loop(); // and idle from here on
     },
     /**
      * The board moved down by `rows` (new rows came on top, core/arcade.js grow): everything on screen moves with it,
@@ -817,7 +831,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       const dx = x - sx(cannonX(L)), dy = cy() - y;
       return { swap: false, deg: (Math.atan2(Math.max(dy, 0.01), dx) * 180) / Math.PI, below: dy < 0.4 };
     },
-    destroy() { cancelAnimationFrame(frame); observer?.disconnect(); offTheme(); },
+    destroy() { cancelAnimationFrame(raf); clearTimeout(idleTimer); raf = idleTimer = -1; observer?.disconnect(); offTheme(); },
   };
 }
 
