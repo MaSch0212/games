@@ -1,6 +1,6 @@
 // Aiming and shooting with the mouse, a finger or the keyboard, shared by the levels and Zen/Rush.
 // The mouse aims as it moves; a press (or a finger) aims while held and shoots on release. A press on the small bubble
-// swaps. Letting go below the cannon shoots nothing.
+// swaps, and so do the right mouse button and the wheel. Letting go below the cannon shoots nothing.
 import type { createRenderer } from './renderer.js';
 
 type Renderer = ReturnType<typeof createRenderer>;
@@ -20,7 +20,9 @@ export type InputHandlers = {
 export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => void {
   let pressed: { swap: boolean } | null = null;
   const onDown = (e: PointerEvent) => {
-    if (h.blocked() || e.button > 0) return;
+    if (h.blocked()) return;
+    if (e.button === 2) { e.preventDefault(); h.swap(); return; }
+    if (e.button > 0) return;
     const p = h.renderer().pointAt(e.clientX, e.clientY);
     pressed = { swap: p.swap };
     canvas.setPointerCapture?.(e.pointerId);
@@ -41,6 +43,15 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
     if (!p.below) h.fire();
   };
   const onCancel = () => { pressed = null; };
+  const onMenu = (e: Event) => e.preventDefault(); // the right button swaps
+  let lastWheel = 0;
+  const onWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    if (h.blocked() || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 1) return;
+    // one swap per turn of the wheel: a touchpad sends a burst of small steps
+    if (e.timeStamp - lastWheel > 250) h.swap();
+    lastWheel = e.timeStamp;
+  };
   const onLeave = (e: PointerEvent) => { if (e.pointerType === 'mouse') h.renderer().setPointer(null, null); };
   const onKey = (e: KeyboardEvent) => {
     if (h.key?.(e)) return;
@@ -58,6 +69,8 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onCancel);
   canvas.addEventListener('pointerleave', onLeave);
+  canvas.addEventListener('contextmenu', onMenu);
+  canvas.addEventListener('wheel', onWheel, { passive: false });
   window.addEventListener('keydown', onKey);
   return () => {
     canvas.removeEventListener('pointerdown', onDown);
@@ -65,6 +78,8 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
     canvas.removeEventListener('pointerup', onUp);
     canvas.removeEventListener('pointercancel', onCancel);
     canvas.removeEventListener('pointerleave', onLeave);
+    canvas.removeEventListener('contextmenu', onMenu);
+    canvas.removeEventListener('wheel', onWheel);
     window.removeEventListener('keydown', onKey);
   };
 }

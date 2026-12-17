@@ -7,6 +7,26 @@ import LEVELS from '../levels.json';
 
 const level = (rows: string[], extra: object = {}) => loadLevel({ cols: 9, rows, seed: 1, shots: 30, ...extra });
 
+describe('bubbles screen top', () => {
+  it('blocks a shot that would stick to nothing at the top of the screen, and takes one held by a bubble', () => {
+    // a pillar 3 wide, 20 rows tall: the ceiling is far above the screen
+    const rows = Array.from({ length: 20 }, (_, r) => (r & 1 ? '....12....' : '....121....'));
+    const L = loadLevel({ cols: 11, rows, seed: 3, shots: 30 });
+    const st = initialState(L);
+    expect(st.top).toBeGreaterThan(0);
+    const angles = Array.from({ length: 161 }, (_, k) => 10 + k);
+    const blocked = angles.filter((d) => trace(L, st, d).blocked);
+    expect(blocked.length).toBeGreaterThan(0); // past the pillar, up to the top of the screen
+    for (const d of blocked) {
+      const tr = trace(L, st, d);
+      expect(tr.cell).toBe(-1);
+      expect(tr.path[tr.path.length - 1].y).toBeCloseTo(st.top * Math.sqrt(3) / 2, 6);
+      expect(shoot(L, st, d)).toBeNull();
+    }
+    expect(angles.some((d) => trace(L, st, d).cell >= 0)).toBe(true); // the pillar can be hit
+  });
+});
+
 describe('bubbles engine', () => {
   it('pops a group of three and drops what hung from it', () => {
     // a red pair hangs from the ceiling, a green bubble hangs below it

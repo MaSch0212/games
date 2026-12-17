@@ -194,6 +194,16 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       }
       carry = d - len;
     }
+    if (tr.blocked) { // nothing up there to stick to: a red cross where it would stop, and no shot
+      const e = tr.path[tr.path.length - 1], x = sx(e.x), y = sy(e.y) + 0.05, d = 0.17;
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (const [w, col] of [[0.16, 'rgba(10, 12, 20, 0.6)'], [0.08, '#ff6470']]) {
+        ctx.strokeStyle = col; ctx.lineWidth = w;
+        ctx.beginPath(); ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d); ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d); ctx.stroke();
+      }
+      ctx.restore();
+    }
     if (tr.cell >= 0) {
       ctx.strokeStyle = `${C.aim}0.7)`; ctx.lineWidth = 0.05; ctx.setLineDash([0.12, 0.1]);
       ctx.beginPath(); ctx.arc(sx(cellX(L, tr.cell)), sy(cellY(L, tr.cell)), R * 0.9, 0, Math.PI * 2); ctx.stroke();

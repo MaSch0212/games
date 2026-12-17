@@ -203,8 +203,8 @@ function snap(L, cells, x, y, hit) {
 }
 
 /**
- * A shot that reached the top of the screen while the ceiling is above it: the nearest empty cell there, whether
- * anything holds it or not (if nothing does, it falls: what is above the screen cannot be shot at).
+ * A shot that reached the top of the screen while the ceiling is above it: the nearest empty cell there. trace only
+ * takes it when a bubble next to it holds it; else the shot is blocked (what is above the screen cannot be shot at).
  */
 function snapTop(L, cells, x, top) {
   let best = -1, bd = Infinity;
@@ -223,7 +223,8 @@ function snapTop(L, cells, x, top) {
 /**
  * Follows a shot at `deg` degrees (90 = straight up, less to the right). Returns the path (corner points in level
  * coordinates, from the cannon to where it stopped) and the cell it settles in (-1: none, which should not happen).
- * The top of the screen stops a shot like the ceiling: rows above it are out of reach until they come into view.
+ * The top of the screen stops a shot like the ceiling: rows above it are out of reach until they come into view. A shot
+ * that would stick there to nothing cannot be made: cell -1 and `blocked`.
  */
 export function trace(L, st, deg) {
   const a = (Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)) * Math.PI) / 180;
@@ -252,7 +253,10 @@ export function trace(L, st, deg) {
     px += dx * t; py += dy * t;
     path.push({ x: px, y: py });
     if (kind === 1) { dx = -dx; continue; }
-    if (kind === 2 && st.top > 0) return { path, cell: snapTop(L, st.cells, px, st.top) };
+    if (kind === 2 && st.top > 0) {
+      const cell = snapTop(L, st.cells, px, st.top);
+      return cell >= 0 && attachable(L, st.cells, cell) ? { path, cell } : { path, cell: -1, blocked: true };
+    }
     return { path, cell: snap(L, st.cells, px, py, kind === 3 ? hit : -1) };
   }
   return { path, cell: -1 };
