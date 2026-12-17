@@ -69,7 +69,7 @@ export function HubPage() {
                   <span>{i() + 1}</span>
                   <span class="stars"><Stars n={save.starsOf(level)} /></span>
                   <span class="pips" title={tr('label.', level.label)}><Pips tier={level.tier} /></span>
-                  <Badges flawless={save.flawless(level.id)} par={save.par(level.id)} />
+                  <Badges flawless={save.flawless(level.id)} optimal={save.optimal(level.id)} />
                 </A>
               </Show>
             )}

@@ -12,12 +12,12 @@ export const Pips = (props: { tier: number }) => (
   <Index each={[1, 2, 3, 4, 5]}>{(i) => <i class="pip" classList={{ on: i() <= props.tier }} />}</Index>
 );
 
-/** The badges of a level: Flawless, and Par stacked on top of it (Par always comes with Flawless). */
-export const Badges = (props: { flawless: boolean; par: boolean }) => (
-  <Show when={props.flawless || props.par}>
+/** The badges of a level: Flawless, and Optimal stacked on top of it (Optimal always comes with Flawless). */
+export const Badges = (props: { flawless: boolean; optimal: boolean }) => (
+  <Show when={props.flawless || props.optimal}>
     <span class="badges">
       <Show when={props.flawless}><svg class="badge" role="img" aria-label={t('flawless')}><use href={`${ICONS}#badge-check`} /></svg></Show>
-      <Show when={props.par}><svg class="badge optimal" role="img" aria-label={t('parBadge')}><use href={`${ICONS}#badge-star`} /></svg></Show>
+      <Show when={props.optimal}><svg class="badge optimal" role="img" aria-label={t('optimal')}><use href={`${ICONS}#badge-star`} /></svg></Show>
     </span>
   </Show>
 );

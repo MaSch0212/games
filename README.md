@@ -452,8 +452,9 @@ be cleared before they run out. Levels can be taller than the screen: the view k
 so the rows above only come into view as the bottom is cleared.
 
 Stars count the bubbles left in the cannon at the end (falls clear many bubbles with one shot, so they are what saves
-bubbles); three stars without undo earn Flawless, and no more shots than par without undo earns Par. Par is the best
-solution the solver found, not a proven minimum, so a player can beat it ("Beyond par!"). The colours come from a seeded generator that draws only colours
+bubbles); three stars without undo earn Flawless, and no more shots than par without undo earns Optimal (the same badges
+and wording as Sokoban). Unlike Sokoban's, par is the best solution the solver found, not a proven minimum, so a player
+can beat it; the win dialog then says so. The colours come from a seeded generator that draws only colours
 still on the board, so a level plays the same way for the same shots and undo is exact.
 
 `core/` is plain JavaScript like Sokoban's: `engine.js` (rules, shot tracing, pops, falls, the view), `solver.js` (a beam

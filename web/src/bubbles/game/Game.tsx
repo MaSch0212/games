@@ -12,7 +12,7 @@ import { save } from '../state/save';
 import { createRenderer, reducedMotion, rowsAbove } from './renderer.js';
 
 type State = ReturnType<typeof initialState>;
-type Win = { left: number; shots: number; stars: number; flawless: boolean; par: boolean; hadPar: boolean; underPar: boolean; newBest: boolean };
+type Win = { left: number; shots: number; stars: number; flawless: boolean; hadFlawless: boolean; optimal: boolean; hadOptimal: boolean; beyond: boolean; newBest: boolean };
 
 /** title: what stands between the way back and the right edge (the level, while playing); "Bubbles" without one. */
 export function GameHeader(props: { title?: JSX.Element }) {
@@ -120,7 +120,7 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
 
   function won() {
     const r = save.recordWin(def, left(), usedUndo());
-    const w = { left: left(), shots: def.shots - left(), stars: r.stars, flawless: r.flawless, par: r.par, hadPar: r.hadPar, underPar: r.underPar, newBest: r.isBest && r.hadBest };
+    const w = { left: left(), shots: def.shots - left(), stars: r.stars, flawless: r.flawless, hadFlawless: r.hadFlawless, optimal: r.optimal, hadOptimal: r.hadOptimal, beyond: r.beyond, newBest: r.isBest && r.hadBest };
     setTimeout(() => setWin(w), reducedMotion ? 0 : 500);
   }
 
@@ -206,7 +206,7 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
         <span><span>{t('left')}</span> <b ref={leftEl} classList={{ low: left() <= 3 }} style={{ 'min-width': `${leftDigits}ch` }}>{left()}</b></span>
         <span><span>{t('best')}</span> <b>{save.best(def.id) ?? '–'}</b>{' '}
           <span class="stars small">
-            <Show when={save.best(def.id) != null}><Stars n={stars()} /><Badges flawless={save.flawless(def.id)} par={save.par(def.id)} /></Show>
+            <Show when={save.best(def.id) != null}><Stars n={stars()} /><Badges flawless={save.flawless(def.id)} optimal={save.optimal(def.id)} /></Show>
           </span>
         </span>
       </div>
@@ -250,23 +250,27 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
         {(w) => (
           <div class="overlay">
             <div class="dialog win-dialog" data-stars={w.stars}>
-              <h2 class="win-title">{t(w.underPar ? 'win.underPar' : w.par ? 'win.par' : w.flawless ? 'win.flawless' : 'win.' + w.stars)}</h2>
+              <h2 class="win-title">{t(w.optimal ? 'win.optimal' : w.flawless ? 'win.flawless' : 'win.' + w.stars)}</h2>
               <div class="win-rating">
                 <div class="stars big"><Stars n={w.stars} /></div>
                 <Show when={w.flawless}><div class="win-badge"><Icon name="badge-check" class="badge" label={t('flawless')} /></div></Show>
-                <Show when={w.par}><div class="win-badge optimal stacked"><Icon name="badge-star" class="badge optimal" label={t('parBadge')} /></div></Show>
+                <Show when={w.optimal}><div class="win-badge optimal stacked"><Icon name="badge-star" class="badge optimal" label={t('optimal')} /></div></Show>
               </div>
               <div class="win-stats">
-                <div class="stat"><b>{w.left}</b><span>{t('winLeft')}</span></div>
-                <div class="stat" classList={{ ok: w.par }}><b>{w.shots}</b><span>{t('winShots', { n: def.par })}</span></div>
-                <div class="stat" classList={{ ok: w.stars === 3 }}><b>≥ {limits.three}</b><span>{t('for3')}</span></div>
+                {/* like Sokoban's (moves, best possible, for 3 stars), in shots: three stars is the same as bubbles left */}
+                <div class="stat"><b>{w.shots}</b><span>{t('shots')}</span></div>
+                <div class="stat"><b>{def.par}</b><span>{t('bestPossible')}</span></div>
+                <div class="stat" classList={{ ok: w.stars === 3 }}><b>≤ {def.shots - limits.three}</b><span>{t('for3')}</span></div>
               </div>
               <Show when={w.newBest}><div class="win-tag">{t('newBest')}</div></Show>
-              <p>{w.underPar ? t('winTextUnderPar', { n: def.par })
-                : w.par ? t('winTextPar', { n: def.par })
-                : w.flawless || (w.stars === 3 && !w.hadPar) ? t('winTextParHint', { n: def.par })
-                : w.stars === 3 ? t('winText3')
-                : t('winTextStars', { n: limits.three })}</p>
+              {/* the texts and their order follow Sokoban's win dialog */}
+              <p>{w.beyond ? t('win.textBeyond')
+                : w.optimal ? t('win.textBoth')
+                : w.flawless ? t('win.textFlawless')
+                : w.shots <= def.par && !w.hadOptimal ? t('win.textOptimal')
+                : w.stars === 3 && !w.hadFlawless ? t('win.textBadge')
+                : w.stars === 3 && !w.hadOptimal ? t('win.textOptimalHint', { n: def.par })
+                : w.stars < 3 ? t('win.textStars', { n: def.shots - limits.three }) : ''}</p>
               <div class="row">
                 <button type="button" onClick={() => navigate('/bubbles')}><Icon name="arrow-left" /> {t('tabLevels')}</button>
                 <button type="button" onClick={restart}>{t('replay')}</button>
