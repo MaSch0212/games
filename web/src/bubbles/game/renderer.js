@@ -6,14 +6,15 @@ import { setDeco } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
 import { cannonX, cannonY, cellX, cellY, LOW_ROW, MIN_ANGLE, RH, trace, VIEW_ROWS } from '../core/engine.js';
 import { crewMoving, drawCrew } from './crew.js';
-import { bubbleDeco, drawBackDeco, drawFloorDeco, drawFrontDeco } from './festive.js';
+import { PAD, paintBubble } from './bubble-art.js';
+import { drawBackDeco, drawFloorDeco, drawFrontDeco } from './festive.js';
 
 export const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 
 const WALL = 0.34; // side walls
 const TOP = 0.62; // the centre of the screen's first row, below the ceiling bar
-const FOOT = 1.15; // below the cannon's centre
+const FOOT = 1.8; // below the cannon's centre: the floor the cannon and the character stand on
 const SPEED = 24; // of a shot, units per second
 const RELOAD_MS = 520; // the cannon swapping a colour that left the board
 const LOAD_MS = 300; // the reserve moving up into the cannon
@@ -21,7 +22,9 @@ const SWAP_MS = 240; // the cannon and the reserve trading places
 const WIND_MS = 110; // the cannon drawing back before it fires
 const RECOIL_MS = 300; // the barrel kicking back and settling after it fired
 const BARREL = 1.24; // from the pivot to the muzzle
-const R = 0.5; // a bubble's radius
+const R = 0.5; // a bubble's radius (in the rules)
+const BR = 0.44; // as drawn on the board: a little smaller, so holiday shapes have room around them
+const FLOOR_BACK = 0.5, FLOOR_FRONT = 1.3; // the floor's walkable top, from its back edge to its front edge (below the cannon's centre)
 const REWIND_MS = 420; // an undo: the picture plays like a video tape rewinding (as in Sokoban)
 // light, base and dark tone of each colour
 const COLS = [null,
@@ -30,10 +33,12 @@ const COLS = [null,
 const ROOMS = {
   dark: { floor: ['#262d40', '#1b2030'], dot: 'rgba(255, 255, 255, 0.035)', wall: ['#4e5878', '#3f4764'], rim: '#76819f', rimDark: 'rgba(25, 29, 46, 0.55)',
     ceiling: ['#5a6584', '#2f364f'], aim: 'rgba(255, 255, 255, ', base: ['#3f4764', '#232839'], barrel: ['#ffc768', '#c9822a', '#8f5a17'], fade: '20, 23, 31',
-    metal: ['#68728f', '#2c3247'], chamber: ['#07090e', '#232839'], bolt: ['#1a1e2b', '#8590ad'], smoke: '205, 211, 226' },
+    metal: ['#68728f', '#2c3247'], chamber: ['#07090e', '#232839'], bolt: ['#1a1e2b', '#8590ad'], smoke: '205, 211, 226',
+    floorTop: ['#4a5373', '#5b6587'], floorFace: ['#323955', '#1c2133'], seam: 'rgba(15, 18, 30, 0.35)' },
   light: { floor: ['#e4e8f0', '#d3d9e5'], dot: 'rgba(60, 72, 105, 0.07)', wall: ['#8c97b3', '#7c87a4'], rim: '#b3bcd2', rimDark: 'rgba(40, 48, 75, 0.35)',
     ceiling: ['#9aa4bd', '#6b7592'], aim: 'rgba(40, 48, 75, ', base: ['#7c87a4', '#545e7b'], barrel: ['#ffc768', '#d98a1e', '#9c5a0a'], fade: '216, 221, 232',
-    metal: ['#b7c0d6', '#6b7592'], chamber: ['#2a3146', '#566079'], bolt: ['#454e69', '#e6eaf3'], smoke: '120, 128, 152' },
+    metal: ['#b7c0d6', '#6b7592'], chamber: ['#2a3146', '#566079'], bolt: ['#454e69', '#e6eaf3'], smoke: '120, 128, 152',
+    floorTop: ['#9aa4bd', '#b3bcd2'], floorFace: ['#6b7592', '#4b5572'], seam: 'rgba(40, 48, 75, 0.25)' },
 };
 
 /** A small mark inside each colour, so the colours can be told apart without seeing them. */
@@ -82,36 +87,26 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   const sy = (y) => TOP + y - view * RH; // level y to canvas units
 
   function sprite(c, r) {
-    const dpr = pixelRatio(), px = Math.ceil(2 * r * scale * dpr) + 2, key = `${c}|${px}|${deco}`;
+    const dpr = pixelRatio(), px = Math.ceil(2 * r * PAD * scale * dpr) + 2, key = `${c}|${px}|${deco}`;
     let pic = sprites.get(key);
     if (pic) return pic;
     pic = document.createElement('canvas');
     pic.width = pic.height = px;
     const g = pic.getContext('2d');
-    if (g) {
-      const h = px / 2, rr = h - 1, [lt, base, dk] = COLS[c];
-      const grad = g.createRadialGradient(h - rr * 0.32, h - rr * 0.38, rr * 0.08, h, h, rr);
-      grad.addColorStop(0, lt); grad.addColorStop(0.45, base); grad.addColorStop(1, dk);
-      g.fillStyle = grad;
-      g.beginPath(); g.arc(h, h, rr, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = 'rgba(0, 0, 0, 0.28)'; g.lineWidth = Math.max(1, rr * 0.06);
-      g.beginPath(); g.arc(h, h, rr - g.lineWidth / 2, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = 'rgba(0, 0, 0, 0.22)';
-      glyph(g, c, h, h + rr * 0.06, rr * 0.42);
-      bubbleDeco(g, deco, h, rr);
-      const hl = g.createRadialGradient(h - rr * 0.35, h - rr * 0.42, 0, h - rr * 0.35, h - rr * 0.42, rr * 0.42);
-      hl.addColorStop(0, 'rgba(255, 255, 255, 0.75)'); hl.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      g.fillStyle = hl;
-      g.beginPath(); g.ellipse(h - rr * 0.33, h - rr * 0.4, rr * 0.38, rr * 0.26, -0.6, 0, Math.PI * 2); g.fill();
-    }
+    if (g) paintBubble(g, deco, COLS[c], px / 2, (px / 2 - 1) / PAD, glyph, c);
     sprites.set(key, pic);
     return pic;
   }
-  function bubble(c, x, y, r = R * 0.98, alpha = 1) {
+  /** A bubble of colour c at (x, y), radius r, faded to alpha, turned by rot (radians). */
+  function bubble(c, x, y, r = BR, alpha = 1, rot = 0) {
     if (!c || r < 0.02) return; // nothing to see (a bubble that starts growing in)
-    const pic = sprite(c, r);
+    const pic = sprite(c, r), s = r * PAD + 1 / scale;
     ctx.globalAlpha = alpha;
-    ctx.drawImage(pic, x - r - 1 / scale, y - r - 1 / scale, 2 * r + 2 / scale, 2 * r + 2 / scale);
+    if (rot) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      ctx.drawImage(pic, -s, -s, 2 * s, 2 * s);
+      ctx.restore();
+    } else ctx.drawImage(pic, x - s, y - s, 2 * s, 2 * s);
     ctx.globalAlpha = 1;
   }
 
@@ -131,7 +126,11 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   }
 
   const cy = () => sy(cannonY(view));
-  const nextAt = () => ({ x: WALL + 1.0, y: cy() + 0.42, r: 0.36 });
+  // The floor, left to right: the hole the reserve comes up from, the character, the cannon (its lever on the left).
+  const holeAt = () => ({ x: sx(cannonX(L)) - 3.85, y: cy() + (FLOOR_BACK + FLOOR_FRONT) / 2 - 0.02 });
+  const nextAt = () => { const hl = holeAt(); return { x: hl.x, y: hl.y - 0.3, r: 0.36 }; };
+  /** Christmas: how far an ornament on cell i hangs turned (the same each time). */
+  const tilt = (i) => (Math.sin(i * 12.9898) * 43758.5453 % 1) * 0.45;
 
   function drawRoom() {
     const g = ctx.createLinearGradient(0, 0, 0, TH);
@@ -157,6 +156,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       ctx.fillStyle = C.rimDark;
       ctx.fillRect(x ? x + WALL - 0.04 : x, 0, 0.04, TH);
     }
+    drawFloor();
     // the ceiling, while it is on screen
     const ceil = sy(0) - R;
     if (ceil > -0.3) {
@@ -169,6 +169,68 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     }
   }
 
+  /**
+   * The floor at the bottom, seen a little from above: a top of stone tiles narrowing to the back, a lit front edge and
+   * a front face of blocks. The cannon and the character stand on it; the reserve comes up through a hole in it.
+   */
+  function drawFloor() {
+    const y0 = cy() + FLOOR_BACK, y1 = cy() + FLOOR_FRONT, mid = TW / 2, k = 0.9; // the back edge is k times as wide
+    const top = ctx.createLinearGradient(0, y0, 0, y1);
+    top.addColorStop(0, C.floorTop[0]); top.addColorStop(1, C.floorTop[1]);
+    ctx.fillStyle = top;
+    ctx.beginPath(); ctx.moveTo(mid - (mid * k), y0); ctx.lineTo(mid + mid * k, y0); ctx.lineTo(TW, y1); ctx.lineTo(0, y1); ctx.closePath(); ctx.fill();
+    // the tiles: seams running to the back, and one across
+    ctx.strokeStyle = C.seam; ctx.lineWidth = 0.025;
+    for (let i = -7; i <= 7; i++) {
+      const xf = mid + i * 0.95;
+      ctx.beginPath(); ctx.moveTo(xf, y1); ctx.lineTo(mid + (xf - mid) * k, y0); ctx.stroke();
+    }
+    const ym = y0 + (y1 - y0) * 0.45;
+    ctx.beginPath(); ctx.moveTo(mid - mid * (k + (1 - k) * 0.45), ym); ctx.lineTo(mid + mid * (k + (1 - k) * 0.45), ym); ctx.stroke();
+    // the shadow of the wall behind it, and the back edge
+    const sh = ctx.createLinearGradient(0, y0, 0, y0 + 0.16);
+    sh.addColorStop(0, 'rgba(0, 0, 0, 0.3)'); sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sh; ctx.fillRect(0, y0, TW, 0.16);
+    // the front: a lit edge, then a face of blocks
+    ctx.fillStyle = C.rim; ctx.fillRect(0, y1, TW, 0.05);
+    const face = ctx.createLinearGradient(0, y1, 0, TH);
+    face.addColorStop(0, C.floorFace[0]); face.addColorStop(1, C.floorFace[1]);
+    ctx.fillStyle = face; ctx.fillRect(0, y1 + 0.05, TW, TH - y1);
+    ctx.strokeStyle = C.seam; ctx.lineWidth = 0.025;
+    const rowY = y1 + 0.05 + (TH - y1) * 0.5;
+    ctx.beginPath(); ctx.moveTo(0, rowY); ctx.lineTo(TW, rowY); ctx.stroke();
+    for (let x = 0.4; x < TW; x += 1.2) {
+      ctx.beginPath(); ctx.moveTo(x, y1 + 0.05); ctx.lineTo(x, rowY); ctx.moveTo(x + 0.6, rowY); ctx.lineTo(x + 0.6, TH); ctx.stroke();
+    }
+  }
+  /** The hole in the floor the reserve comes up through. */
+  function drawHole() {
+    const hl = holeAt();
+    ctx.fillStyle = C.chamber[0];
+    ctx.beginPath(); ctx.ellipse(hl.x, hl.y, 0.48, 0.15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = C.metal[0]; ctx.lineWidth = 0.05;
+    ctx.beginPath(); ctx.ellipse(hl.x, hl.y, 0.48, 0.15, 0, Math.PI, 0); ctx.stroke();
+  }
+  /** The front lip of the hole, in front of the bubble that sits in it. */
+  function holeLip() {
+    const hl = holeAt();
+    ctx.strokeStyle = C.rim; ctx.lineWidth = 0.06;
+    ctx.beginPath(); ctx.ellipse(hl.x, hl.y, 0.48, 0.15, 0, 0, Math.PI); ctx.stroke();
+  }
+  /** Draws what is above the hole's rim only (the reserve comes up out of it). */
+  function aboveHole(paint) {
+    const hl = holeAt();
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, TW, hl.y); ctx.ellipse(hl.x, hl.y, 0.48, 0.15, 0, 0, Math.PI); ctx.clip();
+    paint();
+    ctx.restore();
+  }
+
+  function floorAt() {
+    const cx = sx(cannonX(L)), c0 = cy();
+    return { x0: 0, w: TW, back: c0 + FLOOR_BACK, front: c0 + FLOOR_FRONT, cannon: { x: cx, y: c0 }, props: { x0: cx + 1.2, x1: TW - WALL - 0.3 } };
+  }
+
   function drawBoard() {
     if (!st) return;
     const fading = new Set(effects.map((e) => e.cell));
@@ -177,7 +239,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       if (!c || fading.has(i)) continue;
       const y = sy(cellY(L, i));
       if (y < -R || y > TH) continue;
-      bubble(c, sx(cellX(L, i)), y);
+      bubble(c, sx(cellX(L, i)), y, BR, 1, deco === 'christmas' ? tilt(i) : 0);
     }
     // the rows above the screen fade out (the notes above the board say how many there are)
     if (sy(0) - R < -0.3) {
@@ -218,18 +280,18 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     }
     if (tr.cell >= 0) {
       ctx.strokeStyle = `${C.aim}0.7)`; ctx.lineWidth = 0.05; ctx.setLineDash([0.12, 0.1]);
-      ctx.beginPath(); ctx.arc(sx(cellX(L, tr.cell)), sy(cellY(L, tr.cell)), R * 0.9, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(sx(cellX(L, tr.cell)), sy(cellY(L, tr.cell)), BR, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
-      bubble(base.cur, sx(cellX(L, tr.cell)), sy(cellY(L, tr.cell)), R * 0.9, 0.28);
+      bubble(base.cur, sx(cellX(L, tr.cell)), sy(cellY(L, tr.cell)), BR, 0.28);
     }
   }
 
   const ease = (t) => 1 - Math.pow(1 - Math.min(1, t), 3);
   /** A scale from 0 to 1 with a small overshoot, for a bubble growing in. */
   const grow = (t) => (t <= 0 ? 0 : t < 0.7 ? (t / 0.7) * 1.12 : t < 1 ? 1.12 - 0.12 * ((t - 0.7) / 0.3) : 1);
-  /** A bubble on its way from one spot of the cannon to another (e: 0 to 1), on an arc to `side` (1 up, -1 down). */
+  /** A bubble on its way between the hole and the cannon (e: 0 to 1), on an arc over the character (side 1: higher). */
   function travel(color, from, to, e, side) {
-    const lift = Math.sin(Math.PI * e) * (side > 0 ? 0.5 : 0.22) * side; // little room below the reserve
+    const lift = Math.sin(Math.PI * e) * (side > 0 ? 1.55 : 1.2);
     bubble(color, from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e - lift, from.r + (to.r - from.r) * e);
   }
   /** The bubble in the cannon; after a colour left the board, the old one bursts and the new one grows in. */
@@ -302,7 +364,11 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const dome = ctx.createRadialGradient(x - 0.3, y - 0.25, 0.1, x, y + 0.3, 1.0);
     dome.addColorStop(0, C.metal[0]); dome.addColorStop(1, C.metal[1]);
     ctx.fillStyle = dome;
-    ctx.beginPath(); ctx.arc(x, y + 0.32, 0.95, Math.PI, 0); ctx.lineTo(x + 0.95, TH); ctx.lineTo(x - 0.95, TH); ctx.closePath(); ctx.fill();
+    const foot = y + (FLOOR_BACK + FLOOR_FRONT) / 2 + 0.06;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)'; // its shadow on the floor
+    ctx.beginPath(); ctx.ellipse(x, foot, 1.1, 0.16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = dome;
+    ctx.beginPath(); ctx.arc(x, y + 0.32, 0.95, Math.PI, 0); ctx.lineTo(x + 0.95, foot); ctx.quadraticCurveTo(x, foot + 0.12, x - 0.95, foot); ctx.closePath(); ctx.fill();
     for (let k = 0; k < 6; k++) {
       const ang = Math.PI * (1.1 + (k * 0.8) / 5), bx = x + Math.cos(ang) * 0.8, by = y + 0.32 + Math.sin(ang) * 0.8;
       ctx.fillStyle = C.bolt[0];
@@ -360,7 +426,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       ctx.restore();
     }
     if (!st) return;
-    const n = nextAt(), c = { x, y, r: R * 0.92 };
+    const n = nextAt(), c = { x, y, r: R * 0.86 };
     // from the moment a shot leaves until it lands, the cannon already shows what comes next
     const show = pending ?? { cur: st.cur, next: st.next, left: st.left };
     if (show.left > 0) {
@@ -375,20 +441,22 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         travel(show.cur, n, c, e, -1);
       } else {
         if (loadAnim) {
-          // the reserve glides up into the cannon, a new reserve grows in
+          // the reserve flies up into the cannon, a new one rises out of the hole
           const e = ease(Math.max(0, tl));
           travel(show.cur, n, c, e, 1);
-          if (show.next) bubble(show.next, n.x, n.y, n.r * grow(Math.max(0, (tl - 0.35) / 0.65)));
+          const rise = ease(Math.max(0, (tl - 0.3) / 0.7)), hy = holeAt().y + n.r;
+          if (show.next) aboveHole(() => bubble(show.next, n.x, hy + (n.y - hy) * rise, n.r));
+          holeLip();
         } else {
           drawLoaded(show.cur, c, now);
-          if (show.next) { bubble(show.next, n.x, n.y, n.r); swapMarker(n); }
+          if (show.next) { aboveHole(() => bubble(show.next, n.x, n.y, n.r)); holeLip(); swapMarker(n); }
         }
       }
     }
     // the shot in flight
     if (flying) {
       const p = at(flying, Math.min(1, (now - flying.t0) / flying.dur));
-      bubble(flying.color, sx(p.x), sy(p.y), R * 0.92);
+      bubble(flying.color, sx(p.x), sy(p.y), BR);
     }
   }
 
@@ -438,7 +506,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       }
       if (t < 0) { bubble(e.color, sx(e.x), sy(e.y)); continue; }
       if (e.kind === 'pop') {
-        bubble(e.color, sx(e.x), sy(e.y), R * (1 + 0.45 * t), 1 - t);
+        bubble(e.color, sx(e.x), sy(e.y), BR * (1 + 0.45 * t), 1 - t);
         ctx.fillStyle = COLS[e.color][0];
         ctx.globalAlpha = 1 - t;
         for (let k = 0; k < 6; k++) {
@@ -448,7 +516,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         ctx.globalAlpha = 1;
       } else {
         const s = (now - e.t0) / 1000;
-        bubble(e.color, sx(e.x + e.vx * s), sy(e.y + e.vy * s + 22 * s * s), R * 0.98, Math.min(1, 2.2 * (1 - t)));
+        bubble(e.color, sx(e.x + e.vx * s), sy(e.y + e.vy * s + 22 * s * s), BR, Math.min(1, 2.2 * (1 - t)));
       }
     }
   }
@@ -469,11 +537,12 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     drawLoseLine();
     drawEffects(now);
     drawAim();
+    drawFloorDeco(ctx, deco, floorAt(), now);
+    drawHole();
     drawCannon(now);
-    const floorAt = { x0: WALL, w: L.W, floor: TH, cannon: { x: sx(cannonX(L)), y: cy() }, spot: { x: (WALL + 1.36 + sx(cannonX(L)) - 0.95) / 2 } };
-    drawFloorDeco(ctx, deco, floorAt, now);
-    drawCrew(ctx, { x: TW - WALL - 1.0, floor: TH, lever: TW - WALL - 2.5 }, now, crew, scale, dpr, { metal: C.metal });
-    drawFrontDeco(ctx, deco, floorAt);
+    const cx = sx(cannonX(L)), c0 = cy();
+    drawCrew(ctx, { x: cx - 2.05, feet: c0 + (FLOOR_BACK + FLOOR_FRONT) / 2 + 0.04, lever: { x: cx - 0.7, y: c0 + 0.12 } }, now, crew, scale, dpr, { metal: C.metal });
+    drawFrontDeco(ctx, deco, { x0: WALL, w: L.W, cannon: { x: cx, y: c0 } });
     drawSmoke(now);
     drawPointer();
     if (now - rewindT0 < REWIND_MS) drawRewind((now - rewindT0) / REWIND_MS);

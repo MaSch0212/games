@@ -5,18 +5,6 @@ const TAU = Math.PI * 2;
 const BULBS = ['#ff5c5c', '#ffd23f', '#5ed39a', '#5aa9ff', '#ff7eb6'];
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-/** On a bubble's picture, drawn into it (h: its centre, rr: its radius in the picture's pixels): a bauble's cap at Christmas. */
-export function bubbleDeco(g, deco, h, rr) {
-  if (deco !== 'christmas') return;
-  const w = rr * 0.42, top = h - rr * 0.97, ch = rr * 0.24;
-  const gold = g.createLinearGradient(h - w / 2, 0, h + w / 2, 0);
-  gold.addColorStop(0, '#9c6a12'); gold.addColorStop(0.4, '#ffe08a'); gold.addColorStop(1, '#b07a12');
-  g.fillStyle = gold;
-  g.beginPath(); g.roundRect(h - w / 2, top, w, ch, rr * 0.05); g.fill();
-  g.fillStyle = 'rgba(80, 50, 0, 0.35)';
-  for (let k = 1; k < 4; k++) g.fillRect(h - w / 2 + (w * k) / 4 - rr * 0.01, top + ch * 0.2, rr * 0.02, ch * 0.7);
-}
-
 /** A garland across the top of the screen (behind the bubbles): bulbs, pennants or hearts. `w`: the room's width. */
 function garland(c, deco, x0, w, now) {
   const n = Math.round(w / 0.9), sag = 0.08, y0 = 0;
@@ -106,45 +94,111 @@ export function drawBackDeco(c, deco, room, now) {
   garland(c, deco, room.x0, room.w, now);
 }
 
+/** Confetti lying on the floor: flat pieces, squashed by the floor's slant; some curled streamers. */
+function confetti(c, at, cols, n, seed) {
+  const { x0, w, back, front } = at;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + 0.2 + hash(i, seed) * (w - 0.4), d = hash(i, seed + 1), y = back + 0.08 + d * (front - back - 0.12);
+    c.save(); c.translate(x, y); c.scale(1, 0.45); c.rotate(hash(i, seed + 2) * 6);
+    c.fillStyle = cols[i % cols.length]; c.globalAlpha = 0.65 + 0.35 * d; // nearer is brighter
+    if (i % 3 === 0) { c.beginPath(); c.arc(0, 0, 0.045, 0, TAU); c.fill(); } else c.fillRect(-0.06, -0.03, 0.12, 0.06);
+    c.restore();
+  }
+  c.lineWidth = 0.03; c.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const x = x0 + 0.5 + hash(i, seed + 5) * (w - 1), y = back + 0.15 + hash(i, seed + 6) * (front - back - 0.25);
+    c.strokeStyle = cols[(i + 1) % cols.length]; c.globalAlpha = 0.85;
+    c.beginPath(); c.moveTo(x - 0.3, y);
+    for (let k = 1; k <= 6; k++) c.quadraticCurveTo(x - 0.3 + k * 0.1 - 0.05, y + (k % 2 ? -0.09 : 0.09), x - 0.3 + k * 0.1, y);
+    c.stroke();
+  }
+  c.globalAlpha = 1;
+}
+
 /**
- * In front of the room's floor, around the cannon: snow, grass, eggs, a pumpkin, confetti, cobwebs. `at`: { x0, w,
- * floor (y of the floor), cannon: { x, y }, spot: { x } (a free spot between the reserve and the cannon) }.
+ * On the floor the cannon and the character stand on. `at`: { x0, w (the floor's width), back, front (y of its back
+ * and front edge), cannon: { x, y }, props: { x0, x1 } (free floor right of the cannon, for a pumpkin or eggs) }.
  */
 export function drawFloorDeco(c, deco, at, now) {
   if (!deco) return;
-  const { x0, w, floor } = at;
+  const { x0, w, back, front } = at, mid = (at.props.x0 + at.props.x1) / 2, stand = (back + front) / 2 + 0.05;
   if (deco === 'christmas') {
-    // snow drifts along the floor
-    c.fillStyle = 'rgba(244, 248, 255, 0.92)';
-    c.beginPath(); c.moveTo(x0, floor);
-    for (let i = 0; i <= 24; i++) { const x = x0 + (i / 24) * w; c.lineTo(x, floor - 0.06 - 0.1 * hash(i, 3) - (i % 6 === 0 ? 0.06 : 0)); }
-    c.lineTo(x0 + w, floor); c.closePath(); c.fill();
-  } else if (deco === 'easter') {
-    c.strokeStyle = '#5fae4a'; c.lineWidth = 0.03; c.lineCap = 'round';
-    for (let i = 0; i < 22; i++) {
-      const gx = x0 + (i + 0.5) * (w / 22) + (hash(i, 1) - 0.5) * 0.2;
-      for (const a of [-0.45, 0, 0.45]) { c.beginPath(); c.moveTo(gx, floor); c.lineTo(gx + Math.sin(a) * 0.16, floor - Math.cos(a) * (0.14 + 0.1 * hash(i, 2))); c.stroke(); }
+    // snow heaped against the back wall, drifts on the tiles, a soft edge along the front
+    c.fillStyle = 'rgba(240, 246, 255, 0.95)';
+    c.beginPath(); c.moveTo(x0, back + 0.2);
+    for (let i = 0; i <= 30; i++) { const x = x0 + (i / 30) * w; c.lineTo(x, back - 0.1 - 0.12 * hash(i, 3)); }
+    c.lineTo(x0 + w, back + 0.2);
+    for (let i = 30; i >= 0; i--) { const x = x0 + (i / 30) * w; c.lineTo(x, back + 0.1 + 0.12 * hash(i, 4)); }
+    c.closePath(); c.fill();
+    for (let i = 0; i < 7; i++) {
+      const x = x0 + (i + 0.5) * (w / 7) + (hash(i, 5) - 0.5) * 0.8, y = back + 0.3 + hash(i, 6) * (front - back - 0.4);
+      c.beginPath(); c.ellipse(x, y, 0.35 + 0.3 * hash(i, 9), 0.06 + 0.03 * hash(i, 10), 0, 0, TAU); c.fill();
     }
-    egg(c, at.spot.x - 0.2, floor - 0.2, 0.3, 0.4, '#ffd23f', '#ff7eb6');
-    egg(c, at.spot.x + 0.17, floor - 0.16, 0.26, 0.33, '#9ccbff', '#ffffff');
+    c.beginPath(); c.moveTo(x0, front + 0.05);
+    for (let i = 0; i <= 40; i++) { const x = x0 + (i / 40) * w; c.lineTo(x, front - 0.03 - 0.05 * hash(i, 11)); }
+    c.lineTo(x0 + w, front + 0.05);
+    for (let i = 40; i >= 0; i--) { const x = x0 + (i / 40) * w; c.lineTo(x, front + 0.05 + (i % 5 === 2 ? 0.12 * hash(i, 12) : 0)); } // icicle-ish drips
+    c.closePath(); c.fill();
+    c.fillStyle = '#ffffff'; // glitter
+    for (let i = 0; i < 14; i++) { c.globalAlpha = 0.5 + 0.5 * Math.sin(now / 300 + i * 1.7); c.fillRect(x0 + hash(i, 7) * w, back + hash(i, 8) * (front - back), 0.03, 0.03); }
+    c.globalAlpha = 1;
+    // a little snowman beside the cannon
+    const sx = mid, sy = stand;
+    c.save(); c.translate(sx, sy); c.scale(1.35, 1.35); c.translate(-sx, -sy);
+    c.fillStyle = 'rgba(0, 0, 0, 0.25)'; c.beginPath(); c.ellipse(sx, sy, 0.32, 0.07, 0, 0, TAU); c.fill();
+    for (const [dy, r] of [[-0.26, 0.28], [-0.68, 0.2], [-0.98, 0.14]]) {
+      const g = c.createRadialGradient(sx - r * 0.3, sy + dy - r * 0.3, r * 0.1, sx, sy + dy, r);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#b9c8e2');
+      c.fillStyle = g; c.beginPath(); c.arc(sx, sy + dy, r, 0, TAU); c.fill();
+    }
+    c.fillStyle = '#1b1f2c'; for (const dx of [-0.05, 0.05]) { c.beginPath(); c.arc(sx + dx, sy - 1.01, 0.022, 0, TAU); c.fill(); }
+    for (const dy of [-0.6, -0.72]) { c.beginPath(); c.arc(sx, sy + dy, 0.022, 0, TAU); c.fill(); }
+    c.fillStyle = '#ff8a2a'; c.beginPath(); c.moveTo(sx, sy - 0.98); c.lineTo(sx - 0.17, sy - 0.95); c.lineTo(sx, sy - 0.94); c.fill();
+    c.fillStyle = '#d9333f'; c.fillRect(sx - 0.17, sy - 0.88, 0.34, 0.06); c.fillRect(sx + 0.06, sy - 0.86, 0.07, 0.2);
+    c.restore();
+  } else if (deco === 'easter') {
+    // grass along the back and the front edge of the floor, eggs in it
+    c.lineCap = 'round';
+    for (const [y, n, hgt] of [[back + 0.04, 30, 0.22], [front + 0.02, 36, 0.16]]) {
+      for (let i = 0; i < n; i++) {
+        const gx = x0 + (i + 0.5) * (w / n) + (hash(i, y) - 0.5) * 0.2;
+        c.strokeStyle = i % 3 ? '#5fae4a' : '#7cc95a'; c.lineWidth = 0.035;
+        for (const a of [-0.45, 0, 0.45]) { c.beginPath(); c.moveTo(gx, y); c.lineTo(gx + Math.sin(a) * 0.16, y - Math.cos(a) * (hgt * (0.7 + 0.5 * hash(i, 2)))); c.stroke(); }
+      }
+    }
+    c.fillStyle = 'rgba(0, 0, 0, 0.25)'; c.beginPath(); c.ellipse(mid, stand, 0.9, 0.09, 0, 0, TAU); c.fill();
+    egg(c, mid - 0.52, stand - 0.34, 0.5, 0.68, '#ffd23f', '#ff7eb6');
+    egg(c, mid + 0.52, stand - 0.3, 0.46, 0.6, '#c9a2ff', '#ffd23f');
+    egg(c, mid, stand - 0.26, 0.44, 0.56, '#9ccbff', '#ffffff');
   } else if (deco === 'halloween') {
-    pumpkin(c, at.spot.x, floor - 0.27, 0.42);
-    cobweb(c, x0, floor, 1, -1, 0.75);
-    cobweb(c, x0 + w, floor, -1, -1, 0.75);
-  } else if (deco === 'carnival' || deco === 'newyear' || deco === 'valentine') {
-    for (let i = 0; i < 26; i++) {
-      const x = x0 + hash(i, 7) * w, y = floor - 0.05 - hash(i, 8) * 0.5;
-      c.save(); c.translate(x, y); c.rotate(hash(i, 9) * 6); c.globalAlpha = 0.6;
-      if (deco === 'valentine') { c.fillStyle = i % 2 ? '#e0435e' : '#ff9ec4'; c.beginPath(); c.ellipse(0, 0, 0.06, 0.035, 0, 0, TAU); c.fill(); }
-      else { c.fillStyle = deco === 'newyear' ? (i % 2 ? '#ffd166' : '#e6eaf3') : BULBS[i % BULBS.length]; c.fillRect(-0.04, -0.02, 0.08, 0.04); }
+    c.fillStyle = 'rgba(0, 0, 0, 0.3)'; c.beginPath(); c.ellipse(mid, stand, 0.5, 0.09, 0, 0, TAU); c.fill();
+    // a glow from the pumpkin's face on the floor
+    const glow = c.createRadialGradient(mid, stand, 0.05, mid, stand, 1.1);
+    glow.addColorStop(0, `rgba(255, 170, 50, ${0.25 + 0.06 * Math.sin(now / 180)})`); glow.addColorStop(1, 'rgba(255, 140, 30, 0)');
+    c.fillStyle = glow; c.beginPath(); c.ellipse(mid, stand, 1.1, 0.3, 0, 0, TAU); c.fill();
+    pumpkin(c, mid, stand - 0.32, 0.46);
+    cobweb(c, x0 + 0.5, back, 1, -1, 0.8);
+    cobweb(c, x0 + w - 0.5, back, -1, -1, 0.8);
+  } else if (deco === 'newyear') {
+    confetti(c, at, ['#ffd166', '#e6eaf3', '#c9962c', '#ff7eb6', '#5aa9ff'], 46, 7);
+  } else if (deco === 'carnival') {
+    confetti(c, at, BULBS, 46, 17);
+  } else if (deco === 'valentine') {
+    for (let i = 0; i < 26; i++) { // rose petals
+      const x = x0 + 0.2 + hash(i, 7) * (w - 0.4), y = back + 0.06 + hash(i, 8) * (front - back - 0.1);
+      c.save(); c.translate(x, y); c.scale(1, 0.5); c.rotate(hash(i, 9) * 6);
+      c.fillStyle = i % 2 ? '#e0435e' : '#ff9ec4';
+      c.beginPath(); c.ellipse(0, 0, 0.08, 0.05, 0, 0, TAU); c.fill();
       c.restore();
     }
+    c.fillStyle = '#e0435e'; heart(c, mid, stand - 0.3, 0.45); c.fill(); // a big heart leaning on the wall
+    c.fillStyle = 'rgba(255, 255, 255, 0.35)'; c.beginPath(); c.ellipse(mid - 0.15, stand - 0.5, 0.08, 0.05, -0.6, 0, TAU); c.fill();
   }
 }
 
 /** In front of everything near the cannon: April Fools' googly eyes on its dome; cobwebs in the top corners at Halloween. */
 export function drawFrontDeco(c, deco, at) {
-  if (deco === 'aprilfools') googly(c, at.cannon.x, at.cannon.y + 0.62, 0.13);
+  if (deco === 'aprilfools') googly(c, at.cannon.x, at.cannon.y + 0.78, 0.13);
   if (deco === 'halloween') {
     cobweb(c, at.x0, 0, 1, 1, 0.7);
     cobweb(c, at.x0 + at.w, 0, -1, 1, 0.7);
