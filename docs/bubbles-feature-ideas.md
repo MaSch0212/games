@@ -103,8 +103,9 @@ changes.
 
 ### 6. Side-wall portals (M)
 
-- **How it plays:** a marked stretch of the left wall and one of the right wall. A shot that hits one comes out of the
-  other at the same height with the same direction, instead of bouncing.
+- **How it plays:** a marked stretch of the left wall and one of the right wall, at different heights (as built: the
+  same height turned out to feel like a plain wrap-around). A shot that hits one comes out of the other, as far along
+  it as it went in, with the same direction, instead of bouncing.
 - **Why:** it gives every aim angle a second meaning and opens cells that no bounce can reach.
 - **Touches:** engine (tracing), aim guide (must draw the jump), renderer, generator, tutorial.
 - **Solver, generator, risk:** as for pegs, only the tracer changes. The portals are fixed on screen, not on level rows,

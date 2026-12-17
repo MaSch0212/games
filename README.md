@@ -476,7 +476,7 @@ Special bubbles and fixtures (`docs/bubbles-feature-ideas.md`, ideas 1 to 6) eac
 **stones** never pop and only go when they fall; **blast bubbles** go off when a shot lands next to them or a pop
 reaches them and pop the six cells around them (in a chain with other blasts); **row breakers** pop their whole row when
 they pop; **wild bubbles** count as the colour of the shot that reaches them; **pegs** are bars between the bubbles and
-the cannon that shots bounce off; **portals** on both side walls take a shot across to the other wall. Effects only
+the cannon that shots bounce off; **portals** join a stretch of one side wall with one at another height on the other wall, and take a shot across. Effects only
 reach the rows on screen. In a level's rows they are letters beside the colour digits (S, B, a to f, W); pegs and
 portals are fixed to the screen (`pegs`, `portals` in screen coordinates). The first level with a feature explains it
 on a card (the Help button shows the cards of the level too). The campaign's chapters, in play order: Basics (Easy and

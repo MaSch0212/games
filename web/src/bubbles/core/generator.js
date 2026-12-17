@@ -200,9 +200,12 @@ export function fixtures({ seed, cols = COLS, features = {} }) {
     out.pegs = pegs;
   }
   if (features.portals) {
-    // a stretch of both walls where shots from the cannon hit them
-    const a = 2.5 + r01() * 6, len = 2 + r01() * 1.4;
-    out.portals = [[Math.round(a * 100) / 100, Math.round((a + len) * 100) / 100]];
+    // a stretch of each wall where shots from the cannon hit them, one high and one low (which one is random), so a
+    // shot comes out somewhere it could not reach with a bounce
+    const len = 1.8 + r01() * 0.8, lo = 1.5, hi = (VIEW_ROWS - 3.2) * RH - len; // the top ends: 1.5 to about 9.3
+    const gap = 3 + r01() * (hi - lo - 3), high = lo + r01() * (hi - lo - gap), low = high + gap;
+    const [l, r] = r01() < 0.5 ? [high, low] : [low, high], q = (v) => Math.round(v * 100) / 100;
+    out.portals = [[q(l), q(l + len), q(r), q(r + len)]];
   }
   return out;
 }

@@ -102,14 +102,15 @@ export function drawFeature(canvas, id) {
       dots([[1.2, 2.4], [3.6, 1.15], [1.6, 0.4]]);
       b(2, 1.2, 2.2, 0.36);
     } else {
-      for (const x of [0, W - 0.25]) {
-        const gl = g.createLinearGradient(0, 0.4, 0, 2.2);
+      // in low on the left, out high on the right
+      for (const [x, y0] of [[0, 1.45], [W - 0.25, 0.15]]) {
+        const gl = g.createLinearGradient(0, y0, 0, y0 + 1);
         gl.addColorStop(0, '#5a2bb0'); gl.addColorStop(0.5, '#e8d6ff'); gl.addColorStop(1, '#5a2bb0');
         g.fillStyle = '#4e5878'; g.fillRect(x, 0, 0.25, H);
-        g.fillStyle = gl; g.fillRect(x, 0.5, 0.25, 1.6);
+        g.fillStyle = gl; g.fillRect(x, y0, 0.25, 1);
       }
-      dots([[3.2, 2.5], [0.3, 1.5]]); dots([[W - 0.3, 1.5], [4.3, 0.6]]);
-      b(2, 4.0, 0.5, 0.36);
+      dots([[2.6, H], [0.3, 1.95]]); dots([[W - 0.3, 0.65], [3.9, 0.05]]);
+      b(2, 2.6, H - 0.35, 0.36);
     }
   }
 }
@@ -264,8 +265,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         const f = (n + Math.round(view * RH / 0.9)) % 2 ? 0.33 : 0.66, [jx, jy] = wallPt(p, yb, f), [kx, ky] = wallPt(p, yb + 0.9, f);
         ctx.beginPath(); ctx.moveTo(jx, jy); ctx.lineTo(kx, ky); ctx.stroke();
       }
-      // portals: a glowing slot on the face, the light spilling into the room
-      for (const [a, b] of L.portals) {
+      // portals: a glowing slot on the face, the light spilling into the room (this wall's end of each pair)
+      for (const q of L.portals) {
+        const [a, b] = side ? [q[2], q[3]] : [q[0], q[1]];
         const ya = TOP + a, yb = TOP + b, pulse = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 320);
         const pts = [wallPt(p, ya, 0.15), wallPt(p, ya, 1), wallPt(p, yb, 1), wallPt(p, yb, 0.15)];
         const cx = (pts[0][0] + pts[1][0]) / 2, cyy = (ya + yb) / 2;
@@ -289,7 +291,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       ctx.strokeStyle = C.rimDark; ctx.lineWidth = 0.05;
       ctx.beginPath(); ctx.moveTo(WALL, 0); ctx.lineTo(WALL, p.y0); ctx.stroke();
       // the portal's light on the floor of the room beside it
-      for (const [a, b] of L.portals) {
+      for (const q of L.portals) {
+        const [a, b] = side ? [q[2], q[3]] : [q[0], q[1]];
         const gl = ctx.createLinearGradient(WALL, 0, WALL + 0.7, 0);
         gl.addColorStop(0, 'rgba(185, 140, 255, 0.28)'); gl.addColorStop(1, 'rgba(185, 140, 255, 0)');
         ctx.fillStyle = gl; ctx.fillRect(WALL, TOP + a, 0.7, b - a);

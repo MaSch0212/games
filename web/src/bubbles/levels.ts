@@ -6,7 +6,7 @@ export type BubbleLevel = {
   score: number; tier: number; label: string; solution: { deg: number; swap: boolean }[];
   /** the campaign chapter: basics, a feature (stone, blast, breaker, wild, pegs, portals) or challenge */
   chapter?: string;
-  /** flat pegs [x1, y1, x2, y2] and side-wall portals [y0, y1], from the top of the screen (core/engine.js) */
+  /** flat pegs [x1, y1, x2, y2] and side-wall portals [left y0, left y1, right y0, right y1], from the top of the screen (core/engine.js) */
   pegs?: number[][]; portals?: number[][];
   /** how wide a search found par (tools/bubbles/build-levels.mjs) */
   beam?: number;

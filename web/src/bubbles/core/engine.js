@@ -101,7 +101,9 @@ export function rand(s) {
  * `def.height`: the rows the board holds, when it is not a level of fixed size (Zen and Rush, core/arcade.js);
  * `def.mode` 'rush': the view does not follow the lowest bubble (the board slides on its own).
  * `def.pegs`: flat pegs, [x1, y1, x2, y2] each, y counted from the top of the screen (they do not scroll).
- * `def.portals`: [y0, y1] each, a stretch of both side walls (from the top of the screen) that a shot passes through.
+ * `def.portals`: [left y0, left y1, right y0, right y1] each (from the top of the screen): a stretch of the left wall
+ * and one of the right wall, at other heights, joined: a shot that reaches one comes out of the other, the same way on,
+ * as far along it as it went in. [y0, y1]: the same stretch on both walls.
  */
 export function loadLevel(def) {
   const W = def.cols ?? COLS;
@@ -123,7 +125,7 @@ export function loadLevel(def) {
   // the colours of the level: shot when no colour is left on the board but bubbles are (stones, blasts, wild ones)
   let palette = 0;
   for (const row of def.rows) for (const ch of row) { const c = colorOf(charCell(ch)); if (c) palette |= 1 << c; }
-  const L = { def, W, H, N, nb, valid, rowW, palette, pegs: def.pegs ?? [], portals: def.portals ?? [] };
+  const L = { def, W, H, N, nb, valid, rowW, palette, pegs: def.pegs ?? [], portals: (def.portals ?? []).map((p) => (p.length === 2 ? [p[0], p[1], p[0], p[1]] : p)) };
   return L;
 }
 
@@ -345,9 +347,21 @@ export function trace(L, st, deg) {
     px += dx * t; py += dy * t;
     path.push({ x: px, y: py });
     if (kind === 1) {
-      // a portal: out of the other wall at the same height, the same way on
-      const ys = py - top;
-      if (L.portals.some(([a, b]) => ys >= a && ys <= b)) { px = px < L.W / 2 ? hi : lo; path.push({ x: px, y: py, jump: true }); continue; }
+      // a portal: out of the other wall's end of it, as far along as it went in, the same way on
+      const ys = py - top, left = px < L.W / 2;
+      const p = L.portals.find((q) => (left ? ys >= q[0] && ys <= q[1] : ys >= q[2] && ys <= q[3]));
+      if (p) {
+        const [a, b, c, d] = left ? p : [p[2], p[3], p[0], p[1]];
+        px = left ? hi : lo; py = top + c + ((ys - a) / (b - a || 1)) * (d - c);
+        path.push({ x: px, y: py, jump: true });
+        // it comes out where a bubble is against the wall: it sticks to that one
+        for (let i = 0; i < L.N; i++) {
+          if (!st.cells[i]) continue;
+          const ex = cellX(L, i) - px, ey = cellY(L, i) - py;
+          if (ex * ex + ey * ey < HIT2) return { path, cell: snap(L, st.cells, px, py, i) };
+        }
+        continue;
+      }
       dx = -dx; continue;
     }
     if (kind === 4) { path[path.length - 1].peg = true; const d = dx * nx + dy * ny; dx -= 2 * d * nx; dy -= 2 * d * ny; continue; }
