@@ -18,9 +18,9 @@ export const RH = Math.sqrt(3) / 2;
 export const COLS = 11;
 /**
  * Rows of the screen above the cannon; the lowest bubble stays at row LOW_ROW of them (counted from 0), so LOW_ROW + 1
- * rows of bubbles are in full view and three rows of room stay between them and the cannon.
+ * rows of bubbles are in full view and five rows of room stay between them and the cannon.
  */
-export const VIEW_ROWS = 14;
+export const VIEW_ROWS = 16;
 export const LOW_ROW = 10;
 /** Two centres closer than this touch: a little less than a bubble, so a shot slips through a gap it nearly fits. */
 export const HIT = 0.84;

@@ -451,7 +451,8 @@ A bubble shooter: aim the cannon, shoot, and three or more touching bubbles of o
 from the ceiling falls. The aim line shows the whole flight, bounces off the side walls included. The player sees the
 bubble in the cannon and the next one and may swap them for free. A level has a fixed number of shots; the board must
 be cleared before they run out. The board is 11 bubbles wide (10 in the shifted rows); levels can be taller than the
-screen: the view keeps the lowest bubble at a fixed row (11 rows of bubbles in full view), so the rows above only come
+screen: the view keeps the lowest bubble at a fixed row (11 rows of bubbles in full view, five rows of room above the
+cannon), so the rows above only come
 into view as the bottom is cleared.
 
 The overview has four tabs: **Levels** (the campaign), **Endless** (levels made on the spot in web workers, of a chosen

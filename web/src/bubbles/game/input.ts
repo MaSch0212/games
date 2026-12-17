@@ -27,6 +27,7 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
     if (!p.swap && p.deg != null) h.setAim(p.deg);
   };
   const onMove = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse') h.renderer().setPointer(e.clientX, e.clientY);
     if (h.blocked() || (e.pointerType !== 'mouse' && !pressed) || pressed?.swap) return;
     const p = h.renderer().pointAt(e.clientX, e.clientY);
     if (p.deg != null && (!p.swap || pressed)) h.setAim(p.deg);
@@ -40,6 +41,7 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
     if (!p.below) h.fire();
   };
   const onCancel = () => { pressed = null; };
+  const onLeave = (e: PointerEvent) => { if (e.pointerType === 'mouse') h.renderer().setPointer(null, null); };
   const onKey = (e: KeyboardEvent) => {
     if (h.key?.(e)) return;
     if (e.ctrlKey || e.metaKey || e.altKey || h.blocked()) return;
@@ -55,12 +57,14 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onCancel);
+  canvas.addEventListener('pointerleave', onLeave);
   window.addEventListener('keydown', onKey);
   return () => {
     canvas.removeEventListener('pointerdown', onDown);
     canvas.removeEventListener('pointermove', onMove);
     canvas.removeEventListener('pointerup', onUp);
     canvas.removeEventListener('pointercancel', onCancel);
+    canvas.removeEventListener('pointerleave', onLeave);
     window.removeEventListener('keydown', onKey);
   };
 }

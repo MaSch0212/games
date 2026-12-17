@@ -20,7 +20,7 @@ const R = 0.5; // a bubble's radius
 // light, base and dark tone of each colour
 const COLS = [null,
   ['#ffa0a8', '#e35d6a', '#8f2633'], ['#9ccbff', '#4f9bff', '#1f5aa8'], ['#ffdc97', '#ffb547', '#b5741c'],
-  ['#a8f3cc', '#5ed39a', '#1f7a52'], ['#d6c0ff', '#a97cff', '#5f3bb0'], ['#a3f1f8', '#38d0e0', '#13808c']];
+  ['#dcf7a8', '#8bd23e', '#3f7a14'], ['#d6c0ff', '#a97cff', '#5f3bb0'], ['#a3f1f8', '#38d0e0', '#13808c']];
 const ROOMS = {
   dark: { floor: ['#262d40', '#1b2030'], dot: 'rgba(255, 255, 255, 0.035)', wall: ['#4e5878', '#3f4764'], rim: '#76819f', rimDark: 'rgba(25, 29, 46, 0.55)',
     ceiling: ['#5a6584', '#2f364f'], aim: 'rgba(255, 255, 255, ', base: ['#3f4764', '#232839'], barrel: ['#ffc768', '#c9822a', '#8f5a17'], fade: '20, 23, 31',
@@ -64,6 +64,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   let swapAnim = null; // the cannon and the reserve trading places: { t0 }
   let fireAnim = null; // the wind-up and the recoil of a shot: { t0 }
   let smoke = []; // puffs from the muzzle, in canvas units: { x, y, vx, vy, t0, dur, r }
+  let pointer = null; // the mouse over the board, in canvas units: our own crosshair is drawn there
   const sprites = new Map();
 
   const sx = (x) => WALL + x; // level x to canvas units
@@ -105,7 +106,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
-    scale = Math.max(8, Math.min(w / TW, h / TH));
+    // room around the board for its shadow (the stage clips what goes beyond it)
+    const pad = Math.min(28, w * 0.05);
+    scale = Math.max(8, Math.min((w - 2 * pad) / TW, (h - pad) / TH));
     const dpr = pixelRatio();
     canvas.style.width = `${TW * scale}px`;
     canvas.style.height = `${TH * scale}px`;
@@ -445,7 +448,42 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     drawAim();
     drawCannon(now);
     drawSmoke(now);
+    drawPointer();
   }
+
+  /** The mouse cursor, drawn on the board: a ring with four ticks and a dot, outlined so it shows on any colour. */
+  function drawPointer() {
+    if (!pointer) return;
+    const { x, y } = pointer, r = 0.3, gap = 0.12, tick = 0.2;
+    ctx.save();
+    ctx.lineCap = 'round';
+    const shape = () => {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        ctx.moveTo(x + dx * (r - tick / 2), y + dy * (r - tick / 2));
+        ctx.lineTo(x + dx * (r + tick), y + dy * (r + tick));
+      }
+      ctx.stroke();
+    };
+    ctx.strokeStyle = 'rgba(10, 12, 20, 0.75)';
+    ctx.lineWidth = 0.13;
+    shape();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 0.055;
+    shape();
+    ctx.beginPath();
+    ctx.arc(x, y, gap / 2 + 0.02, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(10, 12, 20, 0.75)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, y, gap / 2 - 0.015, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffb547';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  const idle = () => !(flying || effects.length || scroll || reload || loadAnim || swapAnim || fireAnim || smoke.length);
 
   function loop() {
     cancelAnimationFrame(frame);
@@ -593,6 +631,15 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       });
     },
     /** What a point on the screen means: { swap } on the next bubble, else the angle to it and whether it is below the cannon. */
+    /** Where the mouse is (client coordinates), or null when it left the board: the crosshair follows it. */
+    setPointer(clientX, clientY) {
+      if (clientX == null) pointer = null;
+      else {
+        const b = canvas.getBoundingClientRect();
+        pointer = { x: ((clientX - b.left) / b.width) * TW, y: ((clientY - b.top) / b.height) * TH };
+      }
+      if (idle()) draw(); // else the loop draws it
+    },
     pointAt(clientX, clientY) {
       const b = canvas.getBoundingClientRect();
       const x = ((clientX - b.left) / b.width) * TW, y = ((clientY - b.top) / b.height) * TH;

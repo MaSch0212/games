@@ -20,8 +20,9 @@ export const HEIGHT = 56;
 export const ABOVE = 8;
 /** Rush: the run ends when the lowest bubble reaches this row of the screen (the cannon is at row VIEW_ROWS). */
 export const LOSE_ROW = VIEW_ROWS - 1.8;
-/** Rush: where the lowest bubble starts, in rows of the screen. */
-const RUSH_START = 3;
+/** Rush: where the lowest bubble starts, in rows of the screen (as far from the cannon as Rush was made for; the rows
+ * above it show what is coming). */
+const RUSH_START = VIEW_ROWS - 11;
 /** Rush speed in rows per second: from V0, up to VMAX after RAMP seconds. */
 export const V0 = 0.08, VMAX = 0.45, RAMP = 300;
 /** Rush: how much faster the clock runs while the player holds fast-forward (the time counts as played). */
