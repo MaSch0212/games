@@ -84,7 +84,7 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
     if (blocked() || state().cur === state().next) return;
     const s = swapped(state());
     setState(s);
-    renderer?.show(s);
+    renderer?.swap(s);
   }
 
   function undo() {

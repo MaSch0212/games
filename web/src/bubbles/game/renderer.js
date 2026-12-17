@@ -11,6 +11,8 @@ const TOP = 0.62; // the centre of the screen's first row, below the ceiling bar
 const FOOT = 1.15; // below the cannon's centre
 const SPEED = 24; // of a shot, units per second
 const RELOAD_MS = 520; // the cannon swapping a colour that left the board
+const LOAD_MS = 300; // the reserve moving up into the cannon
+const SWAP_MS = 240; // the cannon and the reserve trading places
 const R = 0.5; // a bubble's radius
 // light, base and dark tone of each colour
 const COLS = [null,
@@ -47,6 +49,9 @@ export function createRenderer(canvas, stage, L) {
   let effects = []; // pops and falls
   let scroll = null; // { from, to, t0, dur }
   let reload = null; // the cannon swapping a colour that left the board: { from, t0 }
+  let pending = null; // what the cannon shows while a shot flies: { cur, next, left }
+  let loadAnim = null; // the reserve moving up after a shot: { t0 }
+  let swapAnim = null; // the cannon and the reserve trading places: { t0 }
   const sprites = new Map();
 
   const sx = (x) => WALL + x; // level x to canvas units
@@ -78,7 +83,7 @@ export function createRenderer(canvas, stage, L) {
     return pic;
   }
   function bubble(c, x, y, r = R * 0.98, alpha = 1) {
-    if (!c) return;
+    if (!c || r < 0.02) return; // nothing to see (a bubble that starts growing in)
     const pic = sprite(c, r);
     ctx.globalAlpha = alpha;
     ctx.drawImage(pic, x - r - 1 / scale, y - r - 1 / scale, 2 * r + 2 / scale, 2 * r + 2 / scale);
@@ -179,6 +184,51 @@ export function createRenderer(canvas, stage, L) {
     }
   }
 
+  const ease = (t) => 1 - Math.pow(1 - Math.min(1, t), 3);
+  /** A scale from 0 to 1 with a small overshoot, for a bubble growing in. */
+  const grow = (t) => (t <= 0 ? 0 : t < 0.7 ? (t / 0.7) * 1.12 : t < 1 ? 1.12 - 0.12 * ((t - 0.7) / 0.3) : 1);
+  /** A bubble on its way from one spot of the cannon to another (e: 0 to 1), on an arc to `side` (1 up, -1 down). */
+  function travel(color, from, to, e, side) {
+    const lift = Math.sin(Math.PI * e) * (side > 0 ? 0.5 : 0.22) * side; // little room below the reserve
+    bubble(color, from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e - lift, from.r + (to.r - from.r) * e);
+  }
+  /** The bubble in the cannon; after a colour left the board, the old one bursts and the new one grows in. */
+  function drawLoaded(color, c, now) {
+    if (flying && !pending) return;
+    const t = reload ? (now - reload.t0) / RELOAD_MS : 1;
+    if (t >= 1) { reload = null; bubble(color, c.x, c.y, c.r); return; }
+    if (t < 0) { bubble(reload.from, c.x, c.y, c.r); return; } // until the pops on the board begin
+    const a = Math.min(1, t / 0.4);
+    if (a < 1) {
+      bubble(reload.from, c.x, c.y, c.r * (1 + 0.5 * a), 1 - a);
+      ctx.fillStyle = COLS[reload.from][0];
+      ctx.globalAlpha = 1 - a;
+      for (let k = 0; k < 6; k++) {
+        const ang = (k * Math.PI) / 3 + 0.4, d = 0.45 + a * 0.55;
+        ctx.beginPath(); ctx.arc(c.x + Math.cos(ang) * d, c.y + Math.sin(ang) * d, 0.08 * (1 - a), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    bubble(color, c.x, c.y, c.r * grow((t - 0.3) / 0.7));
+  }
+  /** Two small arrows circling the reserve: it can be swapped. They stay clear of the bubble. */
+  function swapMarker(n) {
+    const rr = n.r + 0.14;
+    ctx.strokeStyle = `${C.aim}0.45)`; ctx.fillStyle = `${C.aim}0.45)`; ctx.lineWidth = 0.035; ctx.lineCap = 'round';
+    for (const start of [Math.PI * 0.95, Math.PI * -0.05]) {
+      const end = start + Math.PI * 0.6;
+      ctx.beginPath(); ctx.arc(n.x, n.y, rr, start, end); ctx.stroke();
+      // the head, along the circle at the end
+      const hx = n.x + rr * Math.cos(end), hy = n.y + rr * Math.sin(end), tx = -Math.sin(end), ty = Math.cos(end);
+      ctx.beginPath();
+      ctx.moveTo(hx + tx * 0.1, hy + ty * 0.1);
+      ctx.lineTo(hx - tx * 0.02 + Math.cos(end) * 0.07, hy - ty * 0.02 + Math.sin(end) * 0.07);
+      ctx.lineTo(hx - tx * 0.02 - Math.cos(end) * 0.07, hy - ty * 0.02 - Math.sin(end) * 0.07);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.lineCap = 'butt';
+  }
+
   function drawCannon(now) {
     const x = sx(cannonX(L)), y = cy();
     // the base: a stone dome
@@ -186,8 +236,6 @@ export function createRenderer(canvas, stage, L) {
     base.addColorStop(0, C.base[0]); base.addColorStop(1, C.base[1]);
     ctx.fillStyle = base;
     ctx.beginPath(); ctx.arc(x, y + 0.25, 0.82, Math.PI, 0); ctx.lineTo(x + 0.82, TH); ctx.lineTo(x - 0.82, TH); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = C.rim;
-    ctx.beginPath(); ctx.arc(x, y + 0.25, 0.82, Math.PI * 1.15, Math.PI * 1.55); ctx.arc(x, y + 0.25, 0.77, Math.PI * 1.55, Math.PI * 1.15, true); ctx.fill();
     // the barrel, turned to the aim
     const a = ((aim ?? 90) * Math.PI) / 180;
     ctx.save();
@@ -199,40 +247,32 @@ export function createRenderer(canvas, stage, L) {
     ctx.beginPath(); ctx.roundRect(-0.36, -1.15, 0.72, 1.15, 0.12); ctx.fill();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
     ctx.fillRect(-0.36, -1.15, 0.72, 0.1);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.fillRect(-0.2, -1.0, 0.06, 0.8);
     ctx.restore();
     if (!st) return;
-    // the bubble in the cannon (waiting until the shot in flight has landed)
-    if (!flying && st.left > 0) {
-      const t = reload ? (now - reload.t0) / RELOAD_MS : 1;
-      if (t >= 1) { reload = null; bubble(st.cur, x, y, R * 0.92); }
-      else if (t < 0) bubble(reload.from, x, y, R * 0.92); // until the pops on the board begin
-      else {
-        // the old colour bursts like a popped bubble, then the new one grows in with a small overshoot
-        const a = Math.min(1, t / 0.4);
-        if (a < 1) {
-          bubble(reload.from, x, y, R * 0.92 * (1 + 0.5 * a), 1 - a);
-          ctx.fillStyle = COLS[reload.from][0];
-          ctx.globalAlpha = 1 - a;
-          for (let k = 0; k < 6; k++) {
-            const ang = (k * Math.PI) / 3 + 0.4, d = 0.45 + a * 0.55;
-            ctx.beginPath(); ctx.arc(x + Math.cos(ang) * d, y + Math.sin(ang) * d, 0.08 * (1 - a), 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.globalAlpha = 1;
+    const n = nextAt(), c = { x, y, r: R * 0.92 };
+    // from the moment a shot leaves until it lands, the cannon already shows what comes next
+    const show = pending ?? { cur: st.cur, next: st.next, left: st.left };
+    if (show.left > 0) {
+      const ts = swapAnim ? (now - swapAnim.t0) / SWAP_MS : 1;
+      const tl = loadAnim ? (now - loadAnim.t0) / LOAD_MS : 1;
+      if (ts >= 1) swapAnim = null;
+      if (tl >= 1) loadAnim = null;
+      if (swapAnim) {
+        // the two trade places: the one going up passes above, the other below
+        const e = ease(Math.max(0, ts));
+        travel(show.next, c, n, e, 1);
+        travel(show.cur, n, c, e, -1);
+      } else {
+        if (loadAnim) {
+          // the reserve glides up into the cannon, a new reserve grows in
+          const e = ease(Math.max(0, tl));
+          travel(show.cur, n, c, e, 1);
+          if (show.next) bubble(show.next, n.x, n.y, n.r * grow(Math.max(0, (tl - 0.35) / 0.65)));
+        } else {
+          drawLoaded(show.cur, c, now);
+          if (show.next) { bubble(show.next, n.x, n.y, n.r); swapMarker(n); }
         }
-        const g = Math.max(0, (t - 0.3) / 0.7);
-        if (g > 0) bubble(st.cur, x, y, R * 0.92 * (g < 0.7 ? (g / 0.7) * 1.12 : 1.12 - 0.12 * ((g - 0.7) / 0.3)));
       }
-    }
-    // the next bubble and the swap arrows
-    const n = nextAt();
-    if (st.left > 0 && st.next) {
-      bubble(st.next, n.x, n.y, n.r);
-      ctx.strokeStyle = `${C.aim}0.6)`; ctx.lineWidth = 0.05;
-      ctx.beginPath(); ctx.arc(n.x + 0.45, n.y - 0.05, 0.55, Math.PI * 1.1, Math.PI * 1.55); ctx.stroke();
-      const tx = n.x + 0.45 + 0.55 * Math.cos(Math.PI * 1.55), ty = n.y - 0.05 + 0.55 * Math.sin(Math.PI * 1.55);
-      ctx.beginPath(); ctx.moveTo(tx + 0.12, ty + 0.02); ctx.lineTo(tx, ty); ctx.lineTo(tx + 0.06, ty + 0.13); ctx.stroke();
     }
     // the shot in flight
     if (flying) {
@@ -294,7 +334,7 @@ export function createRenderer(canvas, stage, L) {
     cancelAnimationFrame(frame);
     const tick = () => {
       draw();
-      if (flying || effects.length || scroll || reload) frame = requestAnimationFrame(tick);
+      if (flying || effects.length || scroll || reload || loadAnim || swapAnim) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
   }
@@ -305,9 +345,16 @@ export function createRenderer(canvas, stage, L) {
 
   return {
     /** Shows a state at once (a new level, undo, restart). */
-    load(state) { st = state; view = state.top; flying = null; effects = []; scroll = null; reload = null; resize(); },
-    /** Shows a state where nothing moved (a swap). */
+    load(state) { st = state; view = state.top; flying = null; effects = []; scroll = null; reload = null; pending = null; loadAnim = null; swapAnim = null; resize(); },
+    /** Shows a state where nothing moved on the board. */
     show(state) { st = state; if (!flying) draw(); },
+    /** Shows a swap: the current and the next bubble trade places. */
+    swap(state) {
+      st = state;
+      if (reducedMotion) { draw(); return; }
+      swapAnim = { t0: performance.now() };
+      loop();
+    },
     setAim(deg) { aim = deg == null ? null : Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)); if (!flying) draw(); },
     /**
      * Plays a shot: the flight along `shot.path`, then the pops, the falls and the view moving to the new state.
@@ -318,9 +365,14 @@ export function createRenderer(canvas, stage, L) {
         const len = shot.path.reduce((s, p, k) => (k ? s + Math.hypot(p.x - shot.path[k - 1].x, p.y - shot.path[k - 1].y) : 0), 0);
         const flight = reducedMotion ? 0 : (len / SPEED) * 1000;
         flying = { color: shot.color, path: shot.path, len, t0: performance.now(), dur: Math.max(1, flight) };
+        swapAnim = null;
+        // the reserve moves up at once (in its own colour: a colour that left the board is swapped once it lands)
+        pending = { cur: shot.reloaded || after.cur, next: after.next, left: after.left };
+        loadAnim = reducedMotion || !after.left ? null : { t0: performance.now() + 60 };
         loop();
         setTimeout(() => {
           flying = null;
+          pending = null;
           const now = performance.now();
           st = { ...after, cells: after.cells.slice() };
           if (!reducedMotion) {
