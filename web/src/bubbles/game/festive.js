@@ -6,8 +6,8 @@ const BULBS = ['#ff5c5c', '#ffd23f', '#5ed39a', '#5aa9ff', '#ff7eb6'];
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 /** A garland across the top of the screen (behind the bubbles): bulbs, pennants or hearts. `w`: the room's width. */
-function garland(c, deco, x0, w, now) {
-  const n = Math.round(w / 0.9), sag = 0.08, y0 = 0;
+function garland(c, deco, x0, w, y0, now) {
+  const n = Math.round(w / 0.9), sag = 0.08;
   const yAt = (f) => y0 + Math.sin(f * Math.PI * n / 2) ** 2 * sag; // dips between the hooks
   c.strokeStyle = deco === 'christmas' ? 'rgba(30, 60, 30, 0.85)' : 'rgba(240, 240, 250, 0.55)';
   c.lineWidth = 0.025;
@@ -87,11 +87,55 @@ function googly(c, x, y, r) {
 }
 
 /**
- * The garland across the top of the screen, over the top edge of the first row. `room`: { x0, w } (the room between the walls).
+ * The garland under the level's ceiling: only while the ceiling is on screen, so it never hides a row coming down.
+ * `room`: { x0, w (between the walls), ceiling (its y; above the screen while the level is scrolled) }.
  */
 export function drawBackDeco(c, deco, room, now) {
-  if (!deco || deco === 'aprilfools' || deco === 'easter') return;
-  garland(c, deco, room.x0, room.w, now);
+  if (!deco || deco === 'aprilfools' || deco === 'easter' || room.ceiling < -0.5) return;
+  garland(c, deco, room.x0, room.w, room.ceiling, now);
+}
+
+/**
+ * Down both side walls, on the walls only: a strand of fairy lights at Christmas, of small hearts, flags, stars or
+ * flowers at the other holidays. `walls`: { left, right (the walls' middles), top, bottom (y) }.
+ */
+export function drawWallDeco(c, deco, walls, now) {
+  if (!deco || deco === 'aprilfools') return;
+  const { top, bottom } = walls, step = 0.72, n = Math.floor((bottom - top) / step);
+  for (const [side, x] of [[0, walls.left], [1, walls.right]]) {
+    // the wire, winding a little
+    c.strokeStyle = deco === 'christmas' ? 'rgba(40, 80, 40, 0.9)' : 'rgba(230, 232, 245, 0.45)';
+    c.lineWidth = 0.022;
+    c.beginPath();
+    for (let i = 0; i <= n * 6; i++) { const y = top + (i / 6) * step, xx = x + Math.sin(i * 0.52 + side) * 0.07; i ? c.lineTo(xx, y) : c.moveTo(xx, y); }
+    c.stroke();
+    for (let i = 0; i < n; i++) {
+      const y = top + (i + 0.5) * step, xx = x + Math.sin((i + 0.5) * 6 * 0.52 + side) * 0.07, k = i + side * 3;
+      if (deco === 'christmas') {
+        const on = 0.6 + 0.4 * Math.sin(now / 420 + k * 2.1);
+        c.fillStyle = BULBS[k % BULBS.length];
+        c.globalAlpha = 0.3 * on; c.beginPath(); c.arc(xx, y, 0.15, 0, TAU); c.fill();
+        c.globalAlpha = on; c.beginPath(); c.ellipse(xx, y, 0.065, 0.085, 0, 0, TAU); c.fill();
+        c.globalAlpha = 1;
+      } else if (deco === 'valentine') {
+        c.fillStyle = k % 2 ? '#ff7eb6' : '#e0435e'; heart(c, xx, y + 0.04, 0.11); c.fill();
+      } else if (deco === 'easter') {
+        c.fillStyle = ['#ffd23f', '#ff9ec4', '#9ccbff', '#c9a2ff'][k % 4];
+        for (let p = 0; p < 5; p++) { const a = (p / 5) * TAU; c.beginPath(); c.arc(xx + Math.cos(a) * 0.06, y + Math.sin(a) * 0.06, 0.05, 0, TAU); c.fill(); }
+        c.fillStyle = '#fff3b0'; c.beginPath(); c.arc(xx, y, 0.04, 0, TAU); c.fill();
+      } else if (deco === 'newyear') {
+        c.fillStyle = k % 2 ? '#ffd166' : '#e6eaf3';
+        c.globalAlpha = 0.7 + 0.3 * Math.sin(now / 350 + k * 1.3);
+        const r = 0.1; c.beginPath();
+        for (let p = 0; p < 10; p++) { const a = -Math.PI / 2 + (p * Math.PI) / 5, q = p % 2 ? r * 0.45 : r; c.lineTo(xx + Math.cos(a) * q, y + Math.sin(a) * q); }
+        c.closePath(); c.fill(); c.globalAlpha = 1;
+      } else { // little flags
+        const cols = deco === 'halloween' ? ['#ff8a1c', '#5b2a86', '#1a1a22'] : BULBS, d = side ? -1 : 1;
+        c.fillStyle = cols[k % cols.length];
+        c.beginPath(); c.moveTo(xx, y - 0.09); c.lineTo(xx, y + 0.09); c.lineTo(xx + d * 0.16, y); c.closePath(); c.fill();
+      }
+    }
+  }
 }
 
 /** Confetti lying on the floor: flat pieces, squashed by the floor's slant; some curled streamers. */

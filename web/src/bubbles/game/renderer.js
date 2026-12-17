@@ -7,7 +7,7 @@ import { wardrobe } from '../../sokoban/state/outfit';
 import { cannonX, cannonY, cellX, cellY, LOW_ROW, MIN_ANGLE, RH, trace, VIEW_ROWS } from '../core/engine.js';
 import { crewMoving, drawCrew } from './crew.js';
 import { PAD, paintBubble } from './bubble-art.js';
-import { drawBackDeco, drawFloorDeco, drawFrontDeco } from './festive.js';
+import { drawBackDeco, drawFloorDeco, drawFrontDeco, drawWallDeco } from './festive.js';
 
 export const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
@@ -156,6 +156,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       ctx.fillStyle = C.rimDark;
       ctx.fillRect(x ? x + WALL - 0.04 : x, 0, 0.04, TH);
     }
+    drawWallDeco(ctx, deco, { left: WALL / 2, right: TW - WALL / 2, top: Math.max(0, sy(0) - R) + 0.3, bottom: cy() + FLOOR_BACK - 0.2 }, performance.now());
     drawFloor();
     // the ceiling, while it is on screen
     const ceil = sy(0) - R;
@@ -541,7 +542,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     ctx.clearRect(0, 0, TW, TH);
     drawRoom();
     drawBoard();
-    drawBackDeco(ctx, deco, { x0: WALL, w: L.W }, now);
+    drawBackDeco(ctx, deco, { x0: WALL, w: L.W, ceiling: sy(0) - R }, now);
     drawLoseLine();
     drawEffects(now);
     drawAim();
