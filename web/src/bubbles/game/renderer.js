@@ -79,7 +79,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   // the holiday (decorations, and the character's outfit, which Sokoban's paint.js draws)
   const deco = holiday();
   setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today()));
-  const crew = { pullT0: -1, hopT0: -1, aim: null, mood: null }; // the character beside the cannon (crew.js)
+  const crew = { pullT0: -1, hopT0: -1, aim: null, mood: null, moodT0: -1 }; // the character beside the cannon (crew.js)
   let rewindT0 = -1e9, vhs = null;
   const sprites = new Map();
 
@@ -766,7 +766,13 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     },
     setAim(deg) { aim = deg == null ? null : Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)); crew.aim = aim; if (idle()) draw(); },
     /** The character's face: 'happy' (a win), 'shock' (lost) or null. */
-    setMood(mood) { crew.mood = mood; if (idle()) draw(); },
+    /** The character's face: 'happy' at a win (with a few happy bounces), 'shock' at a loss, null for none. */
+    setMood(mood) {
+      crew.mood = mood;
+      crew.moodT0 = mood === 'happy' && !reducedMotion ? performance.now() : -1;
+      if (crew.moodT0 >= 0) loop();
+      else if (idle()) draw();
+    },
     /** Undo: shows `state` at once, through the tape-rewind effect. */
     rewind(state) {
       this.load(state);

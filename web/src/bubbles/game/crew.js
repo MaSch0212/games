@@ -5,6 +5,7 @@
 import { drawPlayer, use } from '../../sokoban/game/paint.js';
 
 export const PULL_MS = 480; // the lever: pulled with the shot, then back up
+export const WIN_MS = 1100; // the happy bounces at a win, as in Sokoban
 export const HOP_MS = 420; // a hop and a look across for a swap or a reload
 const SIZE = 1.75; // the character's tile in canvas units (its body is about a third of it wide)
 const LEVER = 0.62; // from the pivot to the knob
@@ -74,6 +75,13 @@ export function drawCrew(ctx, at, now, anim, px, dpr, colors) {
     sx: 1 + pull.squash * 0.6, sy: 1 - pull.squash, lift, lookX, lookY, tilt: pull.lean + (hop >= 0 ? Math.sin(hop * Math.PI * 2) * 0.08 : 0),
     happy: anim.mood === 'happy', shock: anim.mood === 'shock' ? 1 : 0, sway, bob: lift * 3,
   };
+  if (anim.mood === 'happy' && anim.moodT0 >= 0) { // a win: bounces that die down, like Sokoban's character at a win
+    const w = now - anim.moodT0;
+    if (w >= 0 && w < WIN_MS) {
+      const b = Math.abs(Math.sin((Math.PI * w) / 360)) * (1 - w / WIN_MS);
+      o.lift = 0.3 * b; o.sy = 1 + 0.1 * b; o.sx = 1 - 0.08 * b; o.bob = o.lift * 3; o.lookY = -0.3;
+    }
+  }
   drawPlayer(cx, py, t * px, 1, o);
   // its arm on the knob while it pulls
   if (pull.reach > 0.02) {
@@ -90,4 +98,5 @@ export function drawCrew(ctx, at, now, anim, px, dpr, colors) {
 
 /** Whether the character or its lever is still moving. */
 export const crewMoving = (anim, now) =>
-  (anim.pullT0 >= 0 && now - anim.pullT0 < PULL_MS) || (anim.hopT0 >= 0 && now - anim.hopT0 < HOP_MS);
+  (anim.pullT0 >= 0 && now - anim.pullT0 < PULL_MS) || (anim.hopT0 >= 0 && now - anim.hopT0 < HOP_MS) ||
+  (anim.mood === 'happy' && anim.moodT0 >= 0 && now - anim.moodT0 < WIN_MS);
