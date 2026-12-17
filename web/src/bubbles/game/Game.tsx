@@ -93,7 +93,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     if (no !== shotNo) return; // a newer shot, an undo or a restart came first
     showState(shot.state, true);
     if (isWon(shot.state)) won();
-    else if (shotsLeft(L, shot.state) <= 0) setLost(true);
+    else if (shotsLeft(L, shot.state) <= 0) { setLost(true); renderer?.setMood('shock'); }
   }
 
   function swap() {
@@ -110,7 +110,8 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     setHistory(h.slice(0, -1));
     setUsedUndo(true);
     setLost(false);
-    showState(h[h.length - 1]);
+    showState(h[h.length - 1], true);
+    renderer?.rewind(h[h.length - 1]); // like rewinding a tape, as in Sokoban
   }
 
   function restart() {
@@ -130,6 +131,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   }
 
   function won() {
+    renderer?.setMood('happy');
     const r = save.recordWin(def, left(), usedUndo());
     const w = { left: left(), shots: def.shots - left(), stars: r.stars, flawless: r.flawless, hadFlawless: r.hadFlawless, optimal: r.optimal, hadOptimal: r.hadOptimal, beyond: r.beyond, newBest: r.isBest && r.hadBest };
     setTimeout(() => setWin(w), reducedMotion ? 0 : 500);

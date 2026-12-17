@@ -1,7 +1,12 @@
 // Bubbles: the board on a canvas. Draws on demand and runs frames only while something moves (a shot, pops, falls,
 // the view scrolling). Everything is laid out in level units (one bubble = 1) and scaled to the stage.
+import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { onThemeChange, theme } from '../../shared/theme';
+import { setDeco } from '../../sokoban/game/paint.js';
+import { wardrobe } from '../../sokoban/state/outfit';
 import { cannonX, cannonY, cellX, cellY, LOW_ROW, MIN_ANGLE, RH, trace, VIEW_ROWS } from '../core/engine.js';
+import { crewMoving, drawCrew } from './crew.js';
+import { bubbleDeco, drawBackDeco, drawFloorDeco, drawFrontDeco } from './festive.js';
 
 export const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
@@ -17,6 +22,7 @@ const WIND_MS = 110; // the cannon drawing back before it fires
 const RECOIL_MS = 300; // the barrel kicking back and settling after it fired
 const BARREL = 1.24; // from the pivot to the muzzle
 const R = 0.5; // a bubble's radius
+const REWIND_MS = 420; // an undo: the picture plays like a video tape rewinding (as in Sokoban)
 // light, base and dark tone of each colour
 const COLS = [null,
   ['#ffa0a8', '#e35d6a', '#8f2633'], ['#9ccbff', '#4f9bff', '#1f5aa8'], ['#ffdc97', '#ffb547', '#b5741c'],
@@ -65,13 +71,18 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   let fireAnim = null; // the wind-up and the recoil of a shot: { t0 }
   let smoke = []; // puffs from the muzzle, in canvas units: { x, y, vx, vy, t0, dur, r }
   let pointer = null; // the mouse over the board, in canvas units: our own crosshair is drawn there
+  // the holiday (decorations, and the character's outfit, which Sokoban's paint.js draws)
+  const deco = holiday();
+  setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today()));
+  const crew = { pullT0: -1, hopT0: -1, aim: null, mood: null }; // the character beside the cannon (crew.js)
+  let rewindT0 = -1e9, vhs = null;
   const sprites = new Map();
 
   const sx = (x) => WALL + x; // level x to canvas units
   const sy = (y) => TOP + y - view * RH; // level y to canvas units
 
   function sprite(c, r) {
-    const dpr = pixelRatio(), px = Math.ceil(2 * r * scale * dpr) + 2, key = `${c}|${px}`;
+    const dpr = pixelRatio(), px = Math.ceil(2 * r * scale * dpr) + 2, key = `${c}|${px}|${deco}`;
     let pic = sprites.get(key);
     if (pic) return pic;
     pic = document.createElement('canvas');
@@ -87,6 +98,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       g.beginPath(); g.arc(h, h, rr - g.lineWidth / 2, 0, Math.PI * 2); g.stroke();
       g.fillStyle = 'rgba(0, 0, 0, 0.22)';
       glyph(g, c, h, h + rr * 0.06, rr * 0.42);
+      bubbleDeco(g, deco, h, rr);
       const hl = g.createRadialGradient(h - rr * 0.35, h - rr * 0.42, 0, h - rr * 0.35, h - rr * 0.42, rr * 0.42);
       hl.addColorStop(0, 'rgba(255, 255, 255, 0.75)'); hl.addColorStop(1, 'rgba(255, 255, 255, 0)');
       g.fillStyle = hl;
@@ -453,12 +465,56 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     ctx.clearRect(0, 0, TW, TH);
     drawRoom();
     drawBoard();
+    drawBackDeco(ctx, deco, { x0: WALL, w: L.W }, now);
     drawLoseLine();
     drawEffects(now);
     drawAim();
     drawCannon(now);
+    const floorAt = { x0: WALL, w: L.W, floor: TH, cannon: { x: sx(cannonX(L)), y: cy() }, spot: { x: (WALL + 1.36 + sx(cannonX(L)) - 0.95) / 2 } };
+    drawFloorDeco(ctx, deco, floorAt, now);
+    drawCrew(ctx, { x: TW - WALL - 1.0, floor: TH, lever: TW - WALL - 2.5 }, now, crew, scale, dpr, { metal: C.metal });
+    drawFrontDeco(ctx, deco, floorAt);
     drawSmoke(now);
     drawPointer();
+    if (now - rewindT0 < REWIND_MS) drawRewind((now - rewindT0) / REWIND_MS);
+  }
+
+  // An undo plays like rewinding a video tape (the same as Sokoban's): the picture tears into shifted bands, colour
+  // fringes, scan lines and a rolling bar of noise, with a rewind sign in the corner.
+  function drawRewind(p) {
+    const W = canvas.width, H = canvas.height, dpr = pixelRatio(), k = 1 - p;
+    if (!vhs) vhs = document.createElement('canvas');
+    if (vhs.width !== W || vhs.height !== H) { vhs.width = W; vhs.height = H; }
+    const v = vhs.getContext('2d');
+    if (!v) return;
+    v.clearRect(0, 0, W, H); v.drawImage(canvas, 0, 0);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    for (let y = 0; y < H;) { // torn bands
+      const bh = Math.round((6 + Math.random() * 26) * dpr), dx = (Math.random() - 0.5) * 18 * dpr * k * (Math.random() < 0.3 ? 2.5 : 1);
+      ctx.drawImage(vhs, 0, y, W, bh, dx, y, W, bh);
+      y += bh;
+    }
+    ctx.globalCompositeOperation = 'lighter'; // colour fringes
+    ctx.globalAlpha = 0.22 * k;
+    ctx.drawImage(vhs, 4 * dpr * k, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = `rgba(120, 160, 255, ${0.12 * k})`; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.25 * k})`; // scan lines
+    for (let y = 0; y < H; y += 3 * dpr) ctx.fillRect(0, y, W, dpr);
+    const bar = H * (1 - ((p * 1.6) % 1)), bh = 26 * dpr; // the rolling noise bar
+    for (let i = 0; i < 90; i++) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${Math.random() * 0.45 * k})`;
+      ctx.fillRect(Math.random() * W, bar + Math.random() * bh - bh / 2, (4 + Math.random() * 30) * dpr, dpr * (1 + Math.random() * 2));
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    const s = 11 * dpr, x0 = 14 * dpr, y0 = 14 * dpr; // ◀◀
+    ctx.globalAlpha = Math.min(1, k * 2);
+    ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(0, 0, 0, 0.7)'; ctx.shadowBlur = 6 * dpr;
+    for (const o of [0, s]) { ctx.beginPath(); ctx.moveTo(x0 + o, y0 + s / 2); ctx.lineTo(x0 + o + s, y0); ctx.lineTo(x0 + o + s, y0 + s); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
   }
 
   /** The mouse cursor, drawn on the board: a ring with four ticks and a dot, outlined so it shows on any colour. */
@@ -493,13 +549,16 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     ctx.restore();
   }
 
-  const idle = () => !(flying || effects.length || scroll || reload || loadAnim || swapAnim || fireAnim || smoke.length);
+  const idle = () => {
+    const now = performance.now();
+    return !(flying || effects.length || scroll || reload || loadAnim || swapAnim || fireAnim || smoke.length || crewMoving(crew, now) || now - rewindT0 < REWIND_MS);
+  };
 
   function loop() {
     cancelAnimationFrame(frame);
     const tick = () => {
       draw();
-      if (flying || effects.length || scroll || reload || loadAnim || swapAnim || fireAnim || smoke.length) frame = requestAnimationFrame(tick);
+      if (!idle()) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
   }
@@ -556,7 +615,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     }
     if (fast) { if (follow) view = after.top; scroll = null; loop(); return; }
     // the colour coming up left the board: the cannon swaps it, while the pops run
-    if (shot.reloaded && !reducedMotion) reload = { from: shot.reloaded, t0: now + 90 };
+    if (shot.reloaded && !reducedMotion) { reload = { from: shot.reloaded, t0: now + 90 }; crew.hopT0 = now + 90; }
     const settle = reducedMotion ? 0 : shot.popped.length || shot.dropped.length ? 220 : 0;
     if (follow && after.top !== view) scroll = { from: view, to: after.top, t0: now + settle, dur: reducedMotion ? 1 : 450 };
     loop();
@@ -590,6 +649,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       if (current) { clearTimeout(current.timer); const cur = current; current = null; cur.done(); }
       st = state; view = state.top; flying = null; effects = []; scroll = null; reload = null; pending = null;
       loadAnim = null; swapAnim = null; fireAnim = null; smoke = [];
+      crew.pullT0 = -1; crew.hopT0 = -1; crew.mood = null; rewindT0 = -1e9;
       resize();
     },
     /**
@@ -610,7 +670,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     setView(top) {
       view = top;
       if (st) st = { ...st, top };
-      if (!(flying || effects.length || scroll || reload || loadAnim || swapAnim || fireAnim || smoke.length)) draw(); // else the loop draws it
+      if (idle()) draw(); // else the loop draws it
     },
     /** Shows a state where nothing moved on the board. */
     show(state) { st = state; if (!flying) draw(); },
@@ -620,9 +680,20 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       st = state;
       if (reducedMotion) { draw(); return; }
       swapAnim = { t0: performance.now() };
+      crew.hopT0 = swapAnim.t0;
       loop();
     },
-    setAim(deg) { aim = deg == null ? null : Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)); draw(); },
+    setAim(deg) { aim = deg == null ? null : Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)); crew.aim = aim; if (idle()) draw(); },
+    /** The character's face: 'happy' (a win), 'shock' (lost) or null. */
+    setMood(mood) { crew.mood = mood; if (idle()) draw(); },
+    /** Undo: shows `state` at once, through the tape-rewind effect. */
+    rewind(state) {
+      this.load(state);
+      crew.mood = null;
+      if (reducedMotion) return;
+      rewindT0 = performance.now();
+      loop();
+    },
     /**
      * Plays a shot: the wind-up, the flight along `shot.path`, then the pops, the falls and the view moving to the new
      * state. Resolves when that is over, or at once when a new shot, a swap or a new board cuts it short.
@@ -634,8 +705,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         current = cur;
         swapAnim = null;
         if (reducedMotion) { launch(cur); return; }
-        // the cannon draws back first, then fires
+        // the character pulls the lever; the cannon draws back first, then fires
         fireAnim = { t0: performance.now() };
+        crew.pullT0 = fireAnim.t0;
         loop();
         cur.timer = setTimeout(() => launch(cur), WIND_MS);
       });

@@ -125,6 +125,7 @@ export function Arcade(props: { mode: Mode }) {
 
   function endRun() {
     setFast(false);
+    renderer?.setMood('shock');
     cancelAnimationFrame(frame);
     const best = arcade.recordRush(Math.round(ms()));
     setTimeout(() => setOver({ ms: Math.round(ms()), best }), reducedMotion ? 0 : 400);
