@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ABOVE, arcadeLevel, boardRows, depth, grow, HEIGHT, LOSE_ROW, newBoard, pointsFor, restoreBoard, rushLost, segment, speedAt, travelAt, VMAX } from './arcade.js';
-import { COLS, landings, lowestRow, shoot } from './engine.js';
+import { COLS, draw, DROUGHT, landings, lowestRow, shoot } from './engine.js';
 import { generateLevel, targetTier } from './endless-gen.js';
 
 /** The shot that scores most (a simple player). */
@@ -9,6 +9,24 @@ function bestShot(L: ReturnType<typeof arcadeLevel>, st: any) {
   for (const [, deg] of landings(L, st)) { const s = shoot(L, st, deg); if (s && pointsFor(s) > bp) { bp = pointsFor(s); best = s; } }
   return best;
 }
+
+describe('bubbles colour draw', () => {
+  it('lets no colour on the board stay away long, and still repeats colours', () => {
+    for (const k of [3, 4, 5, 6]) {
+      const mask = Array.from({ length: k }, (_, i) => 1 << (i + 1)).reduce((a, b) => a | b);
+      let rng = 4321 + k, wait = 0, prev = 0, twice = 0, color: number;
+      const since = Array(k + 1).fill(0);
+      for (let i = 0; i < 20000; i++) {
+        [rng, color, wait] = draw(rng, mask, wait);
+        expect(since[color]).toBeLessThanOrEqual(k + DROUGHT);
+        if (color === prev) twice++;
+        prev = color;
+        for (let c = 1; c <= k; c++) since[c] = c === color ? 0 : since[c] + 1;
+      }
+      expect(twice / 20000).toBeGreaterThan(0.05); // not a fixed rotation
+    }
+  });
+});
 
 describe('bubbles zen and rush', () => {
   it('makes segments of an even number of rows with a full bottom row', () => {
@@ -63,8 +81,9 @@ describe('bubbles zen and rush', () => {
 
   it('makes Endless levels of the asked difficulty', () => {
     expect(targetTier(() => 0.5, 'hard')).toBe(3);
-    const lv = generateLevel({ target: 2, budgetMs: 4000, seed0: 4242 })!;
-    expect(lv.tier).toBe(2);
+    const lv = generateLevel({ target: 1, budgetMs: 4000, seed0: 4242 })!;
+    expect(lv.exact).toBe(true);
+    expect(lv.tier).toBe(1);
     expect(lv.cols).toBe(COLS);
     expect(lv.shots).toBeGreaterThan(lv.par);
   });

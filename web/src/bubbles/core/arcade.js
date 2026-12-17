@@ -95,10 +95,10 @@ export function prepend(L, st, rows) {
 /** The cannon's colours, drawn again where they are not on the board (or empty). */
 function recolour(st, L) {
   const mask = present(L, st.cells);
-  let { rng, cur, next } = st;
-  if (!cur || !(mask & (1 << cur))) [rng, cur] = draw(rng, mask);
-  if (!next || !(mask & (1 << next))) [rng, next] = draw(rng, mask);
-  return { ...st, rng, cur, next };
+  let { rng, cur, next } = st, wait = st.wait ?? 0;
+  if (!cur || !(mask & (1 << cur))) [rng, cur, wait] = draw(rng, mask, wait);
+  if (!next || !(mask & (1 << next))) [rng, next, wait] = draw(rng, mask, wait);
+  return { ...st, rng, wait, cur, next };
 }
 
 /**
@@ -127,7 +127,7 @@ export function grow(L, st) {
 
 /** A new board: the colours and the segments come from `seed`. */
 export function newBoard(L, seed) {
-  const st0 = { cells: new Uint8Array(L.N), rng: seed >>> 0, seg: (seed * 2654435761) >>> 0, cur: 0, next: 0, shots: 0, left: 0, top: 0, points: 0, tier: 1 };
+  const st0 = { cells: new Uint8Array(L.N), rng: seed >>> 0, wait: 0, seg: (seed * 2654435761) >>> 0, cur: 0, next: 0, shots: 0, left: 0, top: 0, points: 0, tier: 1 };
   if (L.def.mode !== 'rush') return grow(L, st0).state;
   // Rush: the board counts as cleared, so the first rows start near the top of the screen
   return grow(L, st0).state;
@@ -162,7 +162,7 @@ export function restoreBoard(L, saved) {
       if (ch >= 1 && ch <= COLORS) { cells[r * L.W + c] = ch; left++; }
     }
   });
-  const st = { cells, rng: saved.rng >>> 0, seg: saved.seg >>> 0, cur: saved.cur, next: saved.next, shots: saved.shots | 0, left, top: 0, points: saved.points | 0, tier: saved.tier | 0 };
+  const st = { cells, rng: saved.rng >>> 0, wait: (saved.wait ?? 0) >>> 0, seg: saved.seg >>> 0, cur: saved.cur, next: saved.next, shots: saved.shots | 0, left, top: 0, points: saved.points | 0, tier: saved.tier | 0 };
   return grow(L, { ...st, top: viewTop(Math.max(0, lowestRow(L, cells))) }).state;
 }
 

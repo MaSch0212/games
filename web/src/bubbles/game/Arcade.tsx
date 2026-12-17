@@ -57,7 +57,7 @@ export function Arcade(props: { mode: Mode }) {
   }
 
   function saveZen(s: State, points: number) {
-    arcade.addZen(points, { rows: boardRows(L, s), rng: s.rng, seg: s.seg, cur: s.cur, next: s.next, shots: s.shots, points: s.points, tier: s.tier });
+    arcade.addZen(points, { rows: boardRows(L, s), rng: s.rng, wait: s.wait, seg: s.seg, cur: s.cur, next: s.next, shots: s.shots, points: s.points, tier: s.tier });
   }
 
   async function fire() {

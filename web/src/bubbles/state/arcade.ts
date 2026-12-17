@@ -6,7 +6,7 @@ import { localDay, submitScore } from '../../shared/scores';
 
 const KEY = 'games.bubbles.arcade.v1';
 /** A Zen board as core/arcade.js boardRows and restoreBoard keep it. */
-export type SavedBoard = { rows: string[]; rng: number; seg: number; cur: number; next: number; shots: number; points: number; tier: number };
+export type SavedBoard = { rows: string[]; rng: number; wait?: number; seg: number; cur: number; next: number; shots: number; points: number; tier: number };
 type Data = {
   zen: { days: Record<string, number>; board: SavedBoard | null };
   rush: { days: Record<string, number>; best: number };

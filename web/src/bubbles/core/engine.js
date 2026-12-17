@@ -82,12 +82,40 @@ export function present(L, cells) {
   return m;
 }
 
-/** Draws a colour among those on the board (0 when it is empty). Returns [rng, colour]. */
-export function draw(rng, mask) {
+// ---- drawing colours: random, but no colour stays away long ----
+// `wait` packs, 4 bits per colour (bits 4c..4c+3), how many draws ago each colour on the board last came. With k colours
+// on the board, every colour is as likely as the others until it is overdue (k-1 draws without it); from then on its
+// chance grows fast, and one that has waited k+DROUGHT draws comes for sure. With 5 colours none stays away more than
+// 7 draws (uniform draws: dozens), and the same colour twice in a row stays common (about 1 draw in 10).
+export const DROUGHT = 2;
+const weight = (w, k) => 1 + 6 * Math.max(0, w + 1 - k) ** 2;
+const waitOf = (wait, c) => (wait >>> (4 * c)) & 15;
+
+/**
+ * Draws a colour among those on the board (0 when it is empty). Returns [rng, colour, wait] (see above; colours not on
+ * the board have no wait).
+ */
+export function draw(rng, mask, wait = 0) {
   const list = [];
   for (let c = 1; c <= COLORS; c++) if (mask & (1 << c)) list.push(c);
   const [s, u] = rand(rng);
-  return [s, list.length ? list[Math.floor(u * list.length)] : 0];
+  if (!list.length) return [s, 0, 0];
+  let color = 0, most = -1, total = 0;
+  for (const c of list) {
+    const w = waitOf(wait, c);
+    if (w > most) { most = w; color = c; }
+    total += weight(w, list.length);
+  }
+  if (most < list.length + DROUGHT) {
+    let x = u * total;
+    for (const c of list) {
+      x -= weight(waitOf(wait, c), list.length);
+      if (x < 0) { color = c; break; }
+    }
+  }
+  let next = 0;
+  for (const c of list) if (c !== color) next |= Math.min(15, waitOf(wait, c) + 1) << (4 * c);
+  return [s, color, next >>> 0];
 }
 
 export function lowestRow(L, cells) {
@@ -113,10 +141,10 @@ export function initialState(L) {
   let left = 0;
   for (let i = 0; i < L.N; i++) if (cells[i]) left++;
   const mask = present(L, cells);
-  let rng = (L.def.seed ?? 1) >>> 0, cur, next;
-  [rng, cur] = draw(rng, mask);
-  [rng, next] = draw(rng, mask);
-  return { cells, rng, cur, next, shots: 0, left, top: viewTop(lowestRow(L, cells)) };
+  let rng = (L.def.seed ?? 1) >>> 0, wait = 0, cur, next;
+  [rng, cur, wait] = draw(rng, mask, wait);
+  [rng, next, wait] = draw(rng, mask, wait);
+  return { cells, rng, wait, cur, next, shots: 0, left, top: viewTop(lowestRow(L, cells)) };
 }
 
 export const swapped = (st) => ({ ...st, cur: st.next, next: st.cur });
@@ -248,15 +276,15 @@ export function place(L, st, cell) {
   }
   const left = st.left + 1 - popped.length - dropped.length;
   const mask = present(L, cells);
-  let rng = st.rng, cur = st.next, next;
-  [rng, next] = draw(rng, mask);
+  let rng = st.rng, wait = st.wait ?? 0, cur = st.next, next;
+  [rng, next, wait] = draw(rng, mask, wait);
   // a colour that left the board is not shot any more
   let reloaded = 0;
-  if (left > 0 && !(mask & (1 << cur))) { reloaded = cur; [rng, cur] = draw(rng, mask); }
-  if (left > 0 && !(mask & (1 << next))) [rng, next] = draw(rng, mask);
+  if (left > 0 && !(mask & (1 << cur))) { reloaded = cur; [rng, cur, wait] = draw(rng, mask, wait); }
+  if (left > 0 && !(mask & (1 << next))) [rng, next, wait] = draw(rng, mask, wait);
   const before = st.cells;
   return {
-    state: { ...st, cells, rng, cur, next, shots: st.shots + 1, left, top: left && L.def.mode !== 'rush' ? viewTop(lowestRow(L, cells)) : st.top },
+    state: { ...st, cells, rng, wait, cur, next, shots: st.shots + 1, left, top: left && L.def.mode !== 'rush' ? viewTop(lowestRow(L, cells)) : st.top },
     color, popped, dropped, before, reloaded,
   };
 }
@@ -323,7 +351,7 @@ export function stateKey(st) {
     h1 = Math.imul(h1 ^ c[i], 16777619);
     h2 = Math.imul(h2 + c[i] * (i + 1), 2246822519) ^ (h2 >>> 13);
   }
-  return `${h1 >>> 0}:${h2 >>> 0}:${st.cur}${st.next}:${st.rng}`;
+  return `${h1 >>> 0}:${h2 >>> 0}:${st.cur}${st.next}:${st.rng}:${st.wait ?? 0}`;
 }
 
 /**
