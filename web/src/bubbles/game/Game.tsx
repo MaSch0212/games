@@ -34,7 +34,6 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
   const [state, setState] = createSignal<State>(initialState(L));
   const [history, setHistory] = createSignal<State[]>([]);
   const [usedUndo, setUsedUndo] = createSignal(false);
-  const [busy, setBusy] = createSignal(false);
   const [win, setWin] = createSignal<Win | null>(null);
   const [lost, setLost] = createSignal(false);
   const [help, setHelp] = createSignal(!save.seen('basic'));
@@ -47,7 +46,12 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
   const last = props.index >= props.list.length - 1;
   const left = () => shotsLeft(L, state());
   const limits = starLimits(def);
-  const blocked = () => busy() || !!win() || lost() || help();
+  const blocked = () => !!win() || lost() || help();
+  /** Nothing more to shoot: the board is clear or the shots are used up (the last shot may still be on its way). */
+  const over = () => state().left === 0 || shotsLeft(L, state()) <= 0;
+  // The shots made, counted: a shot's animation may be cut short by the next shot, an undo or a restart, and then what
+  // comes after it (the notes, the win or the loss) is for the newer one to show.
+  let shotNo = 0;
 
   /** Rows above the screen that still hold bubbles, as the board shows them (after a shot has landed). */
   const [above, setAbove] = createSignal(0);
@@ -64,24 +68,25 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
     renderer?.setAim(aim);
   }
 
+  /** Fires at once, also while the last shot is still on screen: that one jumps to its end. */
   async function fire() {
-    if (blocked()) return;
+    if (blocked() || over()) return;
     const before = state();
     const shot = shoot(L, before, aim);
     if (!shot) return;
+    const no = ++shotNo;
     setHistory([...history(), before]);
-    setBusy(true);
     setState(shot.state); // the counters move at once
     bump();
     await renderer!.play(shot, shot.state);
-    setBusy(false);
+    if (no !== shotNo) return; // a newer shot, an undo or a restart came first
     showState(shot.state, true);
     if (isWon(shot.state)) won();
     else if (shotsLeft(L, shot.state) <= 0) setLost(true);
   }
 
   function swap() {
-    if (blocked() || state().cur === state().next) return;
+    if (blocked() || over() || state().cur === state().next) return;
     const s = swapped(state());
     setState(s);
     renderer?.swap(s);
@@ -89,7 +94,8 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
 
   function undo() {
     const h = history();
-    if (!h.length || busy() || win()) return;
+    if (!h.length || win()) return;
+    shotNo++;
     setHistory(h.slice(0, -1));
     setUsedUndo(true);
     setLost(false);
@@ -99,7 +105,7 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
   function restart() {
     clearTimeout(restartTimer);
     setRestartArmed(false);
-    if (busy()) return;
+    shotNo++;
     setHistory([]);
     setUsedUndo(false);
     setWin(null);
@@ -221,12 +227,12 @@ export function Game(props: { def: BubbleLevel; index: number; list: BubbleLevel
         <div class="groups">
           <div class="grp">
             <button type="button" aria-label={t('howTo')} onClick={() => setHelp(true)}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
-            <button type="button" title={t('swapTitle')} disabled={blocked() || state().cur === state().next || state().left === 0} onClick={swap}>
+            <button type="button" title={t('swapTitle')} disabled={blocked() || over() || state().cur === state().next} onClick={swap}>
               <Icon name="shuffle" /><span class="lbl">{t('swap')}</span>
             </button>
           </div>
           <div class="grp">
-            <button type="button" disabled={!history().length || busy() || !!win()} onClick={undo} aria-label={t('undo')}>
+            <button type="button" disabled={!history().length || !!win()} onClick={undo} aria-label={t('undo')}>
               <Icon name="undo-2" /><span class="lbl" aria-hidden="true">{t('undoShort')}</span>
             </button>
             <button type="button" class="restart" classList={{ armed: restartArmed() }} onClick={restartTapped}>

@@ -169,8 +169,11 @@ export function createRenderer(canvas, stage, L) {
   }
 
   function drawAim() {
-    if (aim == null || flying || !st || st.left === 0) return;
-    const tr = trace(L, { ...st, top: view }, aim);
+    // while a shot is on its way, the line already goes over the board as it will be once it lands: the next shot can
+    // be aimed and fired at once
+    const base = current ? current.after : st;
+    if (aim == null || !base || base.left === 0) return;
+    const tr = trace(L, { ...base, top: view }, aim);
     ctx.fillStyle = `${C.aim}0.55)`;
     let carry = 0.4; // distance to the next dot
     for (let k = 1; k < tr.path.length; k++) {
@@ -187,7 +190,7 @@ export function createRenderer(canvas, stage, L) {
       ctx.strokeStyle = `${C.aim}0.7)`; ctx.lineWidth = 0.05; ctx.setLineDash([0.12, 0.1]);
       ctx.beginPath(); ctx.arc(sx(cellX(L, tr.cell)), sy(cellY(L, tr.cell)), R * 0.9, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
-      bubble(st.cur, sx(cellX(L, tr.cell)), sy(cellY(L, tr.cell)), R * 0.9, 0.28);
+      bubble(base.cur, sx(cellX(L, tr.cell)), sy(cellY(L, tr.cell)), R * 0.9, 0.28);
     }
   }
 
@@ -418,8 +421,16 @@ export function createRenderer(canvas, stage, L) {
     frame = requestAnimationFrame(tick);
   }
 
-  /** Fires a shot once the cannon has drawn back: the flight, smoke from the muzzle, then what the shot did. */
-  function launch(shot, after, len, flight, done) {
+  // The shot on screen, in three stages: 'wind' (the cannon draws back), 'fly' and 'settle' (pops, falls and the view
+  // moving). A new shot, a swap or a new board may cut it short: finish() jumps to its end.
+  let current = null; // { stage, timer, shot, after, done }
+
+  /** The shot leaves the cannon: the flight, smoke from the muzzle, the reserve moving up. */
+  function launch(cur) {
+    const { shot, after } = cur;
+    const len = shot.path.reduce((s, p, k) => (k ? s + Math.hypot(p.x - shot.path[k - 1].x, p.y - shot.path[k - 1].y) : 0), 0);
+    const flight = reducedMotion ? 0 : (len / SPEED) * 1000;
+    cur.stage = 'fly';
     flying = { color: shot.color, path: shot.path, len, t0: performance.now(), dur: Math.max(1, flight) };
     if (!reducedMotion) {
       const a = ((aim ?? 90) * Math.PI) / 180, dx = Math.cos(a), dy = -Math.sin(a), now = performance.now();
@@ -430,34 +441,56 @@ export function createRenderer(canvas, stage, L) {
           t0: now + k * 10, dur: 600 + Math.random() * 300, r: 0.24 + Math.random() * 0.16 });
       }
     }
-      // the reserve moves up at once (in its own colour: a colour that left the board is swapped once it lands)
-      pending = { cur: shot.reloaded || after.cur, next: after.next, left: after.left };
-      loadAnim = reducedMotion || !after.left ? null : { t0: performance.now() + 60 };
-      loop();
-      setTimeout(() => {
-        flying = null;
-        pending = null;
-        const now = performance.now();
-        st = { ...after, cells: after.cells.slice() };
-        if (!reducedMotion) {
-          // pops ripple out from where the shot landed; falls start a moment later
-          const lx = cellX(L, shot.cell), ly = cellY(L, shot.cell);
-          for (const i of shot.popped) {
-            const x = cellX(L, i), y = cellY(L, i);
-            effects.push({ kind: 'pop', cell: i, color: shot.before[i] || shot.color, x, y, t0: now + Math.hypot(x - lx, y - ly) * 35, dur: 260, spin: Math.random() * 3 });
-          }
-          const popEnd = shot.popped.length ? 140 : 0;
-          for (const i of shot.dropped) {
-            effects.push({ kind: 'fall', cell: i, color: shot.before[i], x: cellX(L, i), y: cellY(L, i), t0: now + popEnd + Math.random() * 60, dur: 900, vx: (Math.random() - 0.5) * 1.6, vy: -1 - Math.random() * 2 });
-          }
-        }
-        // the colour coming up left the board: the cannon swaps it, while the pops run
-        if (shot.reloaded && !reducedMotion) reload = { from: shot.reloaded, t0: now + 90 };
-        const settle = reducedMotion ? 0 : shot.popped.length || shot.dropped.length ? 220 : 0;
-        if (after.top !== view) scroll = { from: view, to: after.top, t0: now + settle, dur: reducedMotion ? 1 : 450 };
-        loop();
-        setTimeout(done, settle + (scroll && !reducedMotion ? 200 : 0));
-      }, flight);
+    // the reserve moves up at once (in its own colour: a colour that left the board is swapped once it lands)
+    pending = { cur: shot.reloaded || after.cur, next: after.next, left: after.left };
+    loadAnim = reducedMotion || !after.left ? null : { t0: performance.now() + 60 };
+    loop();
+    cur.timer = setTimeout(() => land(cur, false), flight);
+  }
+
+  /** The shot sticks: the board changes, pops and falls start, the view moves. fast: cut short, so no waiting. */
+  function land(cur, fast) {
+    const { shot, after } = cur;
+    cur.stage = 'settle';
+    flying = null;
+    pending = null;
+    const now = performance.now();
+    st = { ...after, cells: after.cells.slice() };
+    if (!reducedMotion) {
+      // pops ripple out from where the shot landed; falls start a moment later (these play on, also when cut short)
+      const lx = cellX(L, shot.cell), ly = cellY(L, shot.cell);
+      for (const i of shot.popped) {
+        const x = cellX(L, i), y = cellY(L, i);
+        effects.push({ kind: 'pop', cell: i, color: shot.before[i] || shot.color, x, y, t0: now + (fast ? 0 : Math.hypot(x - lx, y - ly) * 35), dur: 260, spin: Math.random() * 3 });
+      }
+      const popEnd = shot.popped.length && !fast ? 140 : 0;
+      for (const i of shot.dropped) {
+        effects.push({ kind: 'fall', cell: i, color: shot.before[i], x: cellX(L, i), y: cellY(L, i), t0: now + popEnd + Math.random() * 60, dur: 900, vx: (Math.random() - 0.5) * 1.6, vy: -1 - Math.random() * 2 });
+      }
+    }
+    if (fast) { view = after.top; scroll = null; loop(); return; }
+    // the colour coming up left the board: the cannon swaps it, while the pops run
+    if (shot.reloaded && !reducedMotion) reload = { from: shot.reloaded, t0: now + 90 };
+    const settle = reducedMotion ? 0 : shot.popped.length || shot.dropped.length ? 220 : 0;
+    if (after.top !== view) scroll = { from: view, to: after.top, t0: now + settle, dur: reducedMotion ? 1 : 450 };
+    loop();
+    cur.timer = setTimeout(() => end(cur), settle + (scroll && !reducedMotion ? 200 : 0));
+  }
+
+  function end(cur) {
+    if (current === cur) current = null;
+    cur.done();
+  }
+
+  /** Jumps to the end of the shot on screen, if there is one: what is left of its flight and the cannon's moves. */
+  function finish() {
+    const cur = current;
+    if (!cur) return;
+    clearTimeout(cur.timer);
+    if (cur.stage !== 'settle') land(cur, true);
+    else if (scroll) { view = scroll.to; scroll = null; }
+    fireAnim = null; loadAnim = null; reload = null; swapAnim = null;
+    end(cur);
   }
 
   const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
@@ -466,29 +499,39 @@ export function createRenderer(canvas, stage, L) {
 
   return {
     /** Shows a state at once (a new level, undo, restart). */
-    load(state) { st = state; view = state.top; flying = null; effects = []; scroll = null; reload = null; pending = null; loadAnim = null; swapAnim = null; fireAnim = null; smoke = []; resize(); },
+    load(state) {
+      // a new board (undo, restart): what was on its way is dropped, not finished
+      if (current) { clearTimeout(current.timer); const cur = current; current = null; cur.done(); }
+      st = state; view = state.top; flying = null; effects = []; scroll = null; reload = null; pending = null;
+      loadAnim = null; swapAnim = null; fireAnim = null; smoke = [];
+      resize();
+    },
     /** Shows a state where nothing moved on the board. */
     show(state) { st = state; if (!flying) draw(); },
     /** Shows a swap: the current and the next bubble trade places. */
     swap(state) {
+      finish();
       st = state;
       if (reducedMotion) { draw(); return; }
       swapAnim = { t0: performance.now() };
       loop();
     },
-    setAim(deg) { aim = deg == null ? null : Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)); if (!flying) draw(); },
+    setAim(deg) { aim = deg == null ? null : Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)); draw(); },
     /**
-     * Plays a shot: the flight along `shot.path`, then the pops, the falls and the view moving to the new state.
-     * Resolves when the board can be played again.
+     * Plays a shot: the wind-up, the flight along `shot.path`, then the pops, the falls and the view moving to the new
+     * state. Resolves when that is over, or at once when a new shot, a swap or a new board cuts it short.
      */
     play(shot, after) {
+      finish(); // a shot still on its way ends at once
       return new Promise((done) => {
-        const len = shot.path.reduce((s, p, k) => (k ? s + Math.hypot(p.x - shot.path[k - 1].x, p.y - shot.path[k - 1].y) : 0), 0);
-        const flight = reducedMotion ? 0 : (len / SPEED) * 1000;
+        const cur = { stage: 'wind', timer: 0, shot, after, done };
+        current = cur;
         swapAnim = null;
-        if (!reducedMotion) { fireAnim = { t0: performance.now() }; loop(); }
+        if (reducedMotion) { launch(cur); return; }
         // the cannon draws back first, then fires
-        setTimeout(() => launch(shot, after, len, flight, done), reducedMotion ? 0 : WIND_MS);
+        fireAnim = { t0: performance.now() };
+        loop();
+        cur.timer = setTimeout(() => launch(cur), WIND_MS);
       });
     },
     /** What a point on the screen means: { swap } on the next bubble, else the angle to it and whether it is below the cannon. */
