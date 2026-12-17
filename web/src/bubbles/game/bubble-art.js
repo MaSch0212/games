@@ -55,7 +55,8 @@ export function paintBubble(g, deco, cols, h, rr, glyph, c) {
       g.beginPath(); g.arc(h, cy, r, 0, TAU); g.fill(); outline(g, rr, 0.3);
       g.save(); g.beginPath(); g.arc(h, cy, r, 0, TAU); g.clip();
       g.fillStyle = 'rgba(255, 224, 130, 0.85)';
-      for (let k = 0; k < 26; k++) { const a = (k / 26) * TAU, x = h + Math.cos(a) * r * 0.98, y = cy + rr * 0.16 + Math.sin(a) * r * 0.16; g.beginPath(); g.arc(x, y, rr * (0.035 + 0.025 * hash(k, c)), 0, TAU); g.fill(); }
+      for (let k = 0; k <= 14; k++) { const a = (k / 14) * Math.PI, // the front half only: the glass is not see-through
+         x = h + Math.cos(a) * r * 0.98, y = cy + rr * 0.16 + Math.sin(a) * r * 0.16; g.beginPath(); g.arc(x, y, rr * (0.035 + 0.025 * hash(k, c)), 0, TAU); g.fill(); }
       g.strokeStyle = 'rgba(255, 220, 120, 0.7)'; g.lineWidth = rr * 0.05;
       g.beginPath(); g.ellipse(h, cy + rr * 0.16, r, r * 0.18, 0, 0, Math.PI); g.stroke();
       g.restore();

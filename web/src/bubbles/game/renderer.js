@@ -174,23 +174,31 @@ export function createRenderer(canvas, stage, L, opts = {}) {
    * a front face of blocks. The cannon and the character stand on it; the reserve comes up through a hole in it.
    */
   function drawFloor() {
-    const y0 = cy() + FLOOR_BACK, y1 = cy() + FLOOR_FRONT, mid = TW / 2, k = 0.9; // the back edge is k times as wide
+    // the top, between the walls; the seams run towards the middle at the back, so it seems to go back into the room
+    const y0 = cy() + FLOOR_BACK, y1 = cy() + FLOOR_FRONT, mid = TW / 2, k = 0.9, xl = WALL, xr = TW - WALL;
     const top = ctx.createLinearGradient(0, y0, 0, y1);
     top.addColorStop(0, C.floorTop[0]); top.addColorStop(1, C.floorTop[1]);
     ctx.fillStyle = top;
-    ctx.beginPath(); ctx.moveTo(mid - (mid * k), y0); ctx.lineTo(mid + mid * k, y0); ctx.lineTo(TW, y1); ctx.lineTo(0, y1); ctx.closePath(); ctx.fill();
-    // the tiles: seams running to the back, and one across
+    ctx.fillRect(xl, y0, xr - xl, y1 - y0);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(xl, y0, xr - xl, y1 - y0); ctx.clip();
     ctx.strokeStyle = C.seam; ctx.lineWidth = 0.025;
     for (let i = -7; i <= 7; i++) {
       const xf = mid + i * 0.95;
       ctx.beginPath(); ctx.moveTo(xf, y1); ctx.lineTo(mid + (xf - mid) * k, y0); ctx.stroke();
     }
     const ym = y0 + (y1 - y0) * 0.45;
-    ctx.beginPath(); ctx.moveTo(mid - mid * (k + (1 - k) * 0.45), ym); ctx.lineTo(mid + mid * (k + (1 - k) * 0.45), ym); ctx.stroke();
-    // the shadow of the wall behind it, and the back edge
-    const sh = ctx.createLinearGradient(0, y0, 0, y0 + 0.16);
-    sh.addColorStop(0, 'rgba(0, 0, 0, 0.3)'); sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = sh; ctx.fillRect(0, y0, TW, 0.16);
+    ctx.beginPath(); ctx.moveTo(xl, ym); ctx.lineTo(xr, ym); ctx.stroke();
+    // shade where the floor meets the back and the side walls
+    const sh = ctx.createLinearGradient(0, y0, 0, y0 + 0.2);
+    sh.addColorStop(0, 'rgba(0, 0, 0, 0.35)'); sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sh; ctx.fillRect(xl, y0, xr - xl, 0.2);
+    for (const [x, d] of [[xl, 1], [xr, -1]]) {
+      const sg = ctx.createLinearGradient(x, 0, x + d * 0.25, 0);
+      sg.addColorStop(0, 'rgba(0, 0, 0, 0.3)'); sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = sg; ctx.fillRect(Math.min(x, x + d * 0.25), y0, 0.25, y1 - y0);
+    }
+    ctx.restore();
     // the front: a lit edge, then a face of blocks
     ctx.fillStyle = C.rim; ctx.fillRect(0, y1, TW, 0.05);
     const face = ctx.createLinearGradient(0, y1, 0, TH);
@@ -228,7 +236,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
 
   function floorAt() {
     const cx = sx(cannonX(L)), c0 = cy();
-    return { x0: 0, w: TW, back: c0 + FLOOR_BACK, front: c0 + FLOOR_FRONT, cannon: { x: cx, y: c0 }, props: { x0: cx + 1.2, x1: TW - WALL - 0.3 } };
+    return { x0: WALL, w: L.W, back: c0 + FLOOR_BACK, front: c0 + FLOOR_FRONT, cannon: { x: cx, y: c0 }, props: { x0: cx + 1.2, x1: TW - WALL - 0.3 } };
   }
 
   function drawBoard() {
@@ -537,7 +545,10 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     drawLoseLine();
     drawEffects(now);
     drawAim();
+    ctx.save(); // holiday things on the floor stay between the walls
+    ctx.beginPath(); ctx.rect(WALL, 0, L.W, TH); ctx.clip();
     drawFloorDeco(ctx, deco, floorAt(), now);
+    ctx.restore();
     drawHole();
     drawCannon(now);
     const cx = sx(cannonX(L)), c0 = cy();

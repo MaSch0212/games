@@ -177,8 +177,8 @@ export function drawFloorDeco(c, deco, at, now) {
     glow.addColorStop(0, `rgba(255, 170, 50, ${0.25 + 0.06 * Math.sin(now / 180)})`); glow.addColorStop(1, 'rgba(255, 140, 30, 0)');
     c.fillStyle = glow; c.beginPath(); c.ellipse(mid, stand, 1.1, 0.3, 0, 0, TAU); c.fill();
     pumpkin(c, mid, stand - 0.32, 0.46);
-    cobweb(c, x0 + 0.5, back, 1, -1, 0.8);
-    cobweb(c, x0 + w - 0.5, back, -1, -1, 0.8);
+    cobweb(c, x0, back, 1, -1, 0.8);
+    cobweb(c, x0 + w, back, -1, -1, 0.8);
   } else if (deco === 'newyear') {
     confetti(c, at, ['#ffd166', '#e6eaf3', '#c9962c', '#ff7eb6', '#5aa9ff'], 46, 7);
   } else if (deco === 'carnival') {
