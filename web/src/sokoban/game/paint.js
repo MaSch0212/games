@@ -1353,7 +1353,7 @@ function drawShocked(px, cy, rx, ry, t, k) {
 // blink (0-1) closes them, happy draws smiling ^ ^ eyes, shock (0-1) a shocked face, lift raises it off the floor (its shadow stays), tilt
 // (radians) leans it from its feet.
 export function drawPlayer(px, py, t, pScale = 1, o = {}) {
-  const { sx = 1, sy = 1, lookX = 0, lookY = 0.2, blink = 0, happy = false, lift = 0, shock = 0, tilt = 0 } = o;
+  const { sx = 1, sy = 1, lookX = 0, lookY = 0.2, blink = 0, happy = false, lift = 0, shock = 0, tilt = 0, wince = false } = o;
   const r = t * 0.33 * pScale;
   ctx.save();
   ctx.fillStyle = `rgba(${R.shadow}, ${0.35 * R.shadowK})`;
@@ -1376,9 +1376,25 @@ export function drawPlayer(px, py, t, pScale = 1, o = {}) {
   ctx.fillStyle = 'rgba(255, 130, 170, 0.45)';
   for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(px + s * rx * 0.55 + lookX * rx * 0.12, cy + ry * 0.2 + lookY * ry * 0.08, rx * 0.14, ry * 0.08, 0, 0, Math.PI * 2); ctx.fill(); }
   if (shock) drawShocked(px, cy, rx, ry, t, shock);
+  else if (wince) drawWince(px, cy, rx, ry, t, lookX);
   else drawEyes(px, cy, rx, ry, t, lookX, lookY, blink, happy);
   if (OUTFIT) outfitFront(ctx, OUTFIT, px, cy, rx, ry, t, { ...o, lookX, clock: T }, SCARF);
   ctx.restore();
+}
+
+// Eyes squeezed shut (>.<), as at a loud bang; a small tight mouth.
+function drawWince(px, cy, rx, ry, t, lookX) {
+  const ex = rx * 0.32, ey = cy - ry * 0.1, shift = lookX * rx * 0.1, w = rx * 0.13, h = ry * 0.11;
+  ctx.strokeStyle = '#0d1b2e'; ctx.lineWidth = Math.max(1.5, t * 0.045); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const s of [-1, 1]) { // > on the left, < on the right: both point to the nose
+    const x = px + s * ex + shift;
+    ctx.beginPath(); ctx.moveTo(x - s * w, ey - h); ctx.lineTo(x + s * w, ey); ctx.lineTo(x - s * w, ey + h); ctx.stroke();
+  }
+  const my = cy + ry * 0.3;
+  ctx.lineWidth = Math.max(1, t * 0.035);
+  ctx.beginPath(); ctx.moveTo(px + shift - rx * 0.12, my);
+  for (let k = 1; k <= 4; k++) ctx.lineTo(px + shift - rx * 0.12 + (k * rx * 0.24) / 4, my + (k % 2 ? -1 : 1) * ry * 0.035);
+  ctx.stroke();
 }
 
 function drawEyes(px, cy, rx, ry, t, lookX, lookY, blink, happy) {

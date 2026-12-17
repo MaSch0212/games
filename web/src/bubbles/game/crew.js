@@ -6,7 +6,8 @@ import { drawPlayer, use } from '../../sokoban/game/paint.js';
 
 export const PULL_MS = 480; // the lever: pulled with the shot, then back up
 export const WIN_MS = 1100; // the happy bounces at a win, as in Sokoban
-export const HOP_MS = 420; // a hop and a look across for a swap or a reload
+export const HOP_MS = 420;
+const WINCE_MS = 360; // eyes squeezed shut (>.<) at the bang // a hop and a look across for a swap or a reload
 const SIZE = 1.75; // the character's tile in canvas units (its body is about a third of it wide)
 const LEVER = 0.62; // from the pivot to the knob
 const REST = 0.3, PULLED = -1.05; // the lever's angle from upright (negative: towards the character, on the left)
@@ -82,6 +83,12 @@ export function drawCrew(ctx, at, now, anim, px, dpr, colors) {
     const b = anim.blinkAt - now;
     if (b < 130 && anim.mood !== 'shock') o.blink = Math.sin(Math.PI * (1 - b / 130));
   }
+  const bang = anim.bangT0 >= 0 ? now - anim.bangT0 : -1;
+  if (bang >= 0 && bang < WINCE_MS && anim.mood !== 'shock') { // the cannon goes off right beside it: >.< and a flinch
+    o.wince = true; o.blink = 0;
+    const f = Math.sin(Math.PI * Math.min(1, bang / 160)) * (1 - bang / WINCE_MS);
+    o.sx *= 1 + 0.06 * f; o.sy *= 1 - 0.08 * f; o.tilt -= 0.06 * f; // ducks a little, away from the cannon
+  }
   if (anim.mood === 'happy' && anim.moodT0 >= 0) { // a win: bounces that die down, like Sokoban's character at a win
     const w = now - anim.moodT0;
     if (w >= 0 && w < WIN_MS) {
@@ -106,4 +113,5 @@ export function drawCrew(ctx, at, now, anim, px, dpr, colors) {
 /** Whether the character or its lever is still moving. */
 export const crewMoving = (anim, now) =>
   (anim.pullT0 >= 0 && now - anim.pullT0 < PULL_MS) || (anim.hopT0 >= 0 && now - anim.hopT0 < HOP_MS) ||
+  (anim.bangT0 >= 0 && now - anim.bangT0 < WINCE_MS) ||
   (anim.mood === 'happy' && anim.moodT0 >= 0 && now - anim.moodT0 < WIN_MS);

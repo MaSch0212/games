@@ -84,7 +84,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   // the holiday (decorations, and the character's outfit, which Sokoban's paint.js draws)
   const deco = holiday();
   setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today()));
-  const crew = { pullT0: -1, hopT0: -1, aim: null, mood: null, moodT0: -1 }; // the character beside the cannon (crew.js)
+  const crew = { pullT0: -1, hopT0: -1, bangT0: -1, aim: null, mood: null, moodT0: -1 }; // the character beside the cannon (crew.js)
   let rewindT0 = -1e9, vhs = null;
   const sprites = new Map();
 
@@ -743,7 +743,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       if (current) { clearTimeout(current.timer); const cur = current; current = null; cur.done(); }
       st = state; view = state.top; flying = null; effects = []; scroll = null; reload = null; pending = null;
       loadAnim = null; swapAnim = null; fireAnim = null; smoke = [];
-      crew.pullT0 = -1; crew.hopT0 = -1; crew.mood = null; rewindT0 = -1e9;
+      crew.pullT0 = -1; crew.hopT0 = -1; crew.bangT0 = -1; crew.mood = null; rewindT0 = -1e9;
       resize();
       loop(); // and idle from here on
     },
@@ -809,6 +809,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         // the character pulls the lever; the cannon draws back first, then fires
         fireAnim = { t0: performance.now() };
         crew.pullT0 = fireAnim.t0;
+        crew.bangT0 = fireAnim.t0 + WIND_MS; // the moment it fires
         loop();
         cur.timer = setTimeout(() => launch(cur), WIND_MS);
       });
