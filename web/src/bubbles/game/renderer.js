@@ -13,6 +13,9 @@ const SPEED = 24; // of a shot, units per second
 const RELOAD_MS = 520; // the cannon swapping a colour that left the board
 const LOAD_MS = 300; // the reserve moving up into the cannon
 const SWAP_MS = 240; // the cannon and the reserve trading places
+const WIND_MS = 110; // the cannon drawing back before it fires
+const RECOIL_MS = 300; // the barrel kicking back and settling after it fired
+const BARREL = 1.24; // from the pivot to the muzzle
 const R = 0.5; // a bubble's radius
 // light, base and dark tone of each colour
 const COLS = [null,
@@ -20,9 +23,11 @@ const COLS = [null,
   ['#a8f3cc', '#5ed39a', '#1f7a52'], ['#d6c0ff', '#a97cff', '#5f3bb0'], ['#a3f1f8', '#38d0e0', '#13808c']];
 const ROOMS = {
   dark: { floor: ['#262d40', '#1b2030'], dot: 'rgba(255, 255, 255, 0.035)', wall: ['#4e5878', '#3f4764'], rim: '#76819f', rimDark: 'rgba(25, 29, 46, 0.55)',
-    ceiling: ['#5a6584', '#2f364f'], aim: 'rgba(255, 255, 255, ', base: ['#3f4764', '#232839'], barrel: ['#ffc768', '#c9822a'], fade: '20, 23, 31' },
+    ceiling: ['#5a6584', '#2f364f'], aim: 'rgba(255, 255, 255, ', base: ['#3f4764', '#232839'], barrel: ['#ffc768', '#c9822a', '#8f5a17'], fade: '20, 23, 31',
+    metal: ['#68728f', '#2c3247'], chamber: ['#07090e', '#232839'], bolt: ['#1a1e2b', '#8590ad'], smoke: '205, 211, 226' },
   light: { floor: ['#e4e8f0', '#d3d9e5'], dot: 'rgba(60, 72, 105, 0.07)', wall: ['#8c97b3', '#7c87a4'], rim: '#b3bcd2', rimDark: 'rgba(40, 48, 75, 0.35)',
-    ceiling: ['#9aa4bd', '#6b7592'], aim: 'rgba(40, 48, 75, ', base: ['#7c87a4', '#545e7b'], barrel: ['#ffc768', '#d98a1e'], fade: '216, 221, 232' },
+    ceiling: ['#9aa4bd', '#6b7592'], aim: 'rgba(40, 48, 75, ', base: ['#7c87a4', '#545e7b'], barrel: ['#ffc768', '#d98a1e', '#9c5a0a'], fade: '216, 221, 232',
+    metal: ['#b7c0d6', '#6b7592'], chamber: ['#2a3146', '#566079'], bolt: ['#454e69', '#e6eaf3'], smoke: '120, 128, 152' },
 };
 
 /** A small mark inside each colour, so the colours can be told apart without seeing them. */
@@ -52,6 +57,8 @@ export function createRenderer(canvas, stage, L) {
   let pending = null; // what the cannon shows while a shot flies: { cur, next, left }
   let loadAnim = null; // the reserve moving up after a shot: { t0 }
   let swapAnim = null; // the cannon and the reserve trading places: { t0 }
+  let fireAnim = null; // the wind-up and the recoil of a shot: { t0 }
+  let smoke = []; // puffs from the muzzle, in canvas units: { x, y, vx, vy, t0, dur, r }
   const sprites = new Map();
 
   const sx = (x) => WALL + x; // level x to canvas units
@@ -229,25 +236,96 @@ export function createRenderer(canvas, stage, L) {
     ctx.lineCap = 'butt';
   }
 
+  /** Puffs of smoke: they grow, drift and fade. */
+  function drawSmoke(now) {
+    smoke = smoke.filter((p) => now - p.t0 < p.dur);
+    for (const p of smoke) {
+      const t = (now - p.t0) / p.dur;
+      if (t < 0) continue;
+      const s = (now - p.t0) / 1000, slow = 1 - t * 0.6; // the puffs slow down as they spread
+      const px = p.x + p.vx * s * slow, py = p.y + p.vy * s * slow - 0.35 * s; // and rise a little
+      const r = p.r * (0.6 + 1.5 * ease(t)), alpha = 0.6 * (1 - t) * Math.min(1, t * 8);
+      const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+      g.addColorStop(0, `rgba(${C.smoke}, ${alpha})`); g.addColorStop(0.6, `rgba(${C.smoke}, ${alpha * 0.5})`); g.addColorStop(1, `rgba(${C.smoke}, 0)`);
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
   function drawCannon(now) {
     const x = sx(cannonX(L)), y = cy();
-    // the base: a stone dome
-    const base = ctx.createRadialGradient(x - 0.2, y - 0.2, 0.1, x, y, 0.85);
-    base.addColorStop(0, C.base[0]); base.addColorStop(1, C.base[1]);
-    ctx.fillStyle = base;
-    ctx.beginPath(); ctx.arc(x, y + 0.25, 0.82, Math.PI, 0); ctx.lineTo(x + 0.82, TH); ctx.lineTo(x - 0.82, TH); ctx.closePath(); ctx.fill();
-    // the barrel, turned to the aim
+    // how far the barrel is drawn back (wind-up, then the kick of the shot) and how much the chamber glows
+    let back = 0, glow = 0;
+    if (fireAnim) {
+      const t = now - fireAnim.t0;
+      if (t < WIND_MS) { back = 0.16 * ease(t / WIND_MS); glow = t / WIND_MS; }
+      else if (t < WIND_MS + RECOIL_MS) {
+        const u = (t - WIND_MS) / RECOIL_MS;
+        back = 0.24 * (1 - u) * (1 - u) * Math.cos(u * Math.PI * 1.5); // kicks back, overshoots a little, settles
+        glow = 1 - u;
+      } else fireAnim = null;
+    }
+    // the turret: a dome of dark metal with a ring of bolts
+    const dome = ctx.createRadialGradient(x - 0.3, y - 0.25, 0.1, x, y + 0.3, 1.0);
+    dome.addColorStop(0, C.metal[0]); dome.addColorStop(1, C.metal[1]);
+    ctx.fillStyle = dome;
+    ctx.beginPath(); ctx.arc(x, y + 0.32, 0.95, Math.PI, 0); ctx.lineTo(x + 0.95, TH); ctx.lineTo(x - 0.95, TH); ctx.closePath(); ctx.fill();
+    for (let k = 0; k < 6; k++) {
+      const ang = Math.PI * (1.1 + (k * 0.8) / 5), bx = x + Math.cos(ang) * 0.8, by = y + 0.32 + Math.sin(ang) * 0.8;
+      ctx.fillStyle = C.bolt[0];
+      ctx.beginPath(); ctx.arc(bx, by, 0.05, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.bolt[1];
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath(); ctx.arc(bx - 0.012, by - 0.015, 0.022, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+    // the barrel, turned to the aim: a brass tube, narrower at the muzzle, with two bands and a muzzle ring
     const a = ((aim ?? 90) * Math.PI) / 180;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(-a + Math.PI / 2);
-    const bg = ctx.createLinearGradient(-0.32, 0, 0.32, 0);
-    bg.addColorStop(0, C.barrel[1]); bg.addColorStop(0.45, C.barrel[0]); bg.addColorStop(1, C.barrel[1]);
-    ctx.fillStyle = bg;
-    ctx.beginPath(); ctx.roundRect(-0.36, -1.15, 0.72, 1.15, 0.12); ctx.fill();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-    ctx.fillRect(-0.36, -1.15, 0.72, 0.1);
+    ctx.translate(0, back);
+    const brass = (w) => {
+      const g = ctx.createLinearGradient(-w, 0, w, 0);
+      g.addColorStop(0, C.barrel[2]); g.addColorStop(0.35, C.barrel[0]); g.addColorStop(0.6, C.barrel[1]); g.addColorStop(1, C.barrel[2]);
+      return g;
+    };
+    ctx.fillStyle = brass(0.36);
+    ctx.beginPath(); ctx.moveTo(-0.36, 0); ctx.lineTo(-0.27, -BARREL + 0.12); ctx.lineTo(0.27, -BARREL + 0.12); ctx.lineTo(0.36, 0); ctx.closePath(); ctx.fill();
+    for (const [by, w] of [[-0.5, 0.34], [-0.86, 0.31]]) {
+      ctx.fillStyle = brass(w + 0.03);
+      ctx.beginPath(); ctx.roundRect(-w - 0.03, by - 0.06, 2 * w + 0.06, 0.12, 0.04); ctx.fill();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.fillRect(-w - 0.03, by + 0.03, 2 * w + 0.06, 0.03);
+    }
+    ctx.fillStyle = brass(0.35);
+    ctx.beginPath(); ctx.roundRect(-0.35, -BARREL - 0.02, 0.7, 0.2, 0.06); ctx.fill();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+    ctx.fillRect(-0.35, -BARREL + 0.13, 0.7, 0.04);
+    ctx.fillStyle = 'rgba(12, 8, 2, 0.85)'; // the bore
+    ctx.beginPath(); ctx.roundRect(-0.22, -BARREL + 0.01, 0.44, 0.07, 0.035); ctx.fill();
     ctx.restore();
+    // the socket on top of the turret, where the bubble sits: a dark chamber that glows as the cannon fires
+    const ring = ctx.createLinearGradient(x, y - 0.58, x, y + 0.58);
+    ring.addColorStop(0, C.metal[0]); ring.addColorStop(1, C.metal[1]);
+    ctx.fillStyle = ring;
+    ctx.beginPath(); ctx.arc(x, y, 0.58, 0, Math.PI * 2); ctx.fill();
+    const ch = ctx.createRadialGradient(x, y + 0.12, 0.05, x, y, 0.49);
+    ch.addColorStop(0, C.chamber[1]); ch.addColorStop(1, C.chamber[0]);
+    ctx.fillStyle = ch;
+    ctx.beginPath(); ctx.arc(x, y, 0.49, 0, Math.PI * 2); ctx.fill();
+    if (glow > 0) {
+      // warm light in the chamber and on the socket's rim (added as light, so it never muddies the dark)
+      ctx.save();
+      ctx.globalCompositeOperation = theme() === 'dark' ? 'lighter' : 'source-over';
+      const gg = ctx.createRadialGradient(x, y, 0.1, x, y, 0.5);
+      gg.addColorStop(0, `rgba(255, 170, 60, ${0.45 * glow})`); gg.addColorStop(1, 'rgba(255, 140, 30, 0)');
+      ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.arc(x, y, 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = `rgba(255, 190, 90, ${0.85 * glow})`; ctx.lineWidth = 0.07;
+      ctx.beginPath(); ctx.arc(x, y, 0.535, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
     if (!st) return;
     const n = nextAt(), c = { x, y, r: R * 0.92 };
     // from the moment a shot leaves until it lands, the cannon already shows what comes next
@@ -328,15 +406,58 @@ export function createRenderer(canvas, stage, L) {
     drawEffects(now);
     drawAim();
     drawCannon(now);
+    drawSmoke(now);
   }
 
   function loop() {
     cancelAnimationFrame(frame);
     const tick = () => {
       draw();
-      if (flying || effects.length || scroll || reload || loadAnim || swapAnim) frame = requestAnimationFrame(tick);
+      if (flying || effects.length || scroll || reload || loadAnim || swapAnim || fireAnim || smoke.length) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
+  }
+
+  /** Fires a shot once the cannon has drawn back: the flight, smoke from the muzzle, then what the shot did. */
+  function launch(shot, after, len, flight, done) {
+    flying = { color: shot.color, path: shot.path, len, t0: performance.now(), dur: Math.max(1, flight) };
+    if (!reducedMotion) {
+      const a = ((aim ?? 90) * Math.PI) / 180, dx = Math.cos(a), dy = -Math.sin(a), now = performance.now();
+      const mx = sx(cannonX(L)) + dx * BARREL, my = cy() + dy * BARREL;
+      for (let k = 0; k < 10; k++) {
+        const along = 0.4 + Math.random() * 1.4, side = (Math.random() - 0.5) * 1.8;
+        smoke.push({ x: mx + dx * 0.06 * k, y: my + dy * 0.06 * k, vx: dx * along - dy * side, vy: dy * along + dx * side,
+          t0: now + k * 10, dur: 600 + Math.random() * 300, r: 0.24 + Math.random() * 0.16 });
+      }
+    }
+      // the reserve moves up at once (in its own colour: a colour that left the board is swapped once it lands)
+      pending = { cur: shot.reloaded || after.cur, next: after.next, left: after.left };
+      loadAnim = reducedMotion || !after.left ? null : { t0: performance.now() + 60 };
+      loop();
+      setTimeout(() => {
+        flying = null;
+        pending = null;
+        const now = performance.now();
+        st = { ...after, cells: after.cells.slice() };
+        if (!reducedMotion) {
+          // pops ripple out from where the shot landed; falls start a moment later
+          const lx = cellX(L, shot.cell), ly = cellY(L, shot.cell);
+          for (const i of shot.popped) {
+            const x = cellX(L, i), y = cellY(L, i);
+            effects.push({ kind: 'pop', cell: i, color: shot.before[i] || shot.color, x, y, t0: now + Math.hypot(x - lx, y - ly) * 35, dur: 260, spin: Math.random() * 3 });
+          }
+          const popEnd = shot.popped.length ? 140 : 0;
+          for (const i of shot.dropped) {
+            effects.push({ kind: 'fall', cell: i, color: shot.before[i], x: cellX(L, i), y: cellY(L, i), t0: now + popEnd + Math.random() * 60, dur: 900, vx: (Math.random() - 0.5) * 1.6, vy: -1 - Math.random() * 2 });
+          }
+        }
+        // the colour coming up left the board: the cannon swaps it, while the pops run
+        if (shot.reloaded && !reducedMotion) reload = { from: shot.reloaded, t0: now + 90 };
+        const settle = reducedMotion ? 0 : shot.popped.length || shot.dropped.length ? 220 : 0;
+        if (after.top !== view) scroll = { from: view, to: after.top, t0: now + settle, dur: reducedMotion ? 1 : 450 };
+        loop();
+        setTimeout(done, settle + (scroll && !reducedMotion ? 200 : 0));
+      }, flight);
   }
 
   const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(resize);
@@ -345,7 +466,7 @@ export function createRenderer(canvas, stage, L) {
 
   return {
     /** Shows a state at once (a new level, undo, restart). */
-    load(state) { st = state; view = state.top; flying = null; effects = []; scroll = null; reload = null; pending = null; loadAnim = null; swapAnim = null; resize(); },
+    load(state) { st = state; view = state.top; flying = null; effects = []; scroll = null; reload = null; pending = null; loadAnim = null; swapAnim = null; fireAnim = null; smoke = []; resize(); },
     /** Shows a state where nothing moved on the board. */
     show(state) { st = state; if (!flying) draw(); },
     /** Shows a swap: the current and the next bubble trade places. */
@@ -364,36 +485,10 @@ export function createRenderer(canvas, stage, L) {
       return new Promise((done) => {
         const len = shot.path.reduce((s, p, k) => (k ? s + Math.hypot(p.x - shot.path[k - 1].x, p.y - shot.path[k - 1].y) : 0), 0);
         const flight = reducedMotion ? 0 : (len / SPEED) * 1000;
-        flying = { color: shot.color, path: shot.path, len, t0: performance.now(), dur: Math.max(1, flight) };
         swapAnim = null;
-        // the reserve moves up at once (in its own colour: a colour that left the board is swapped once it lands)
-        pending = { cur: shot.reloaded || after.cur, next: after.next, left: after.left };
-        loadAnim = reducedMotion || !after.left ? null : { t0: performance.now() + 60 };
-        loop();
-        setTimeout(() => {
-          flying = null;
-          pending = null;
-          const now = performance.now();
-          st = { ...after, cells: after.cells.slice() };
-          if (!reducedMotion) {
-            // pops ripple out from where the shot landed; falls start a moment later
-            const lx = cellX(L, shot.cell), ly = cellY(L, shot.cell);
-            for (const i of shot.popped) {
-              const x = cellX(L, i), y = cellY(L, i);
-              effects.push({ kind: 'pop', cell: i, color: shot.before[i] || shot.color, x, y, t0: now + Math.hypot(x - lx, y - ly) * 35, dur: 260, spin: Math.random() * 3 });
-            }
-            const popEnd = shot.popped.length ? 140 : 0;
-            for (const i of shot.dropped) {
-              effects.push({ kind: 'fall', cell: i, color: shot.before[i], x: cellX(L, i), y: cellY(L, i), t0: now + popEnd + Math.random() * 60, dur: 900, vx: (Math.random() - 0.5) * 1.6, vy: -1 - Math.random() * 2 });
-            }
-          }
-          // the colour coming up left the board: the cannon swaps it, while the pops run
-          if (shot.reloaded && !reducedMotion) reload = { from: shot.reloaded, t0: now + 90 };
-          const settle = reducedMotion ? 0 : shot.popped.length || shot.dropped.length ? 220 : 0;
-          if (after.top !== view) scroll = { from: view, to: after.top, t0: now + settle, dur: reducedMotion ? 1 : 450 };
-          loop();
-          setTimeout(done, settle + (scroll && !reducedMotion ? 200 : 0));
-        }, flight);
+        if (!reducedMotion) { fireAnim = { t0: performance.now() }; loop(); }
+        // the cannon draws back first, then fires
+        setTimeout(() => launch(shot, after, len, flight, done), reducedMotion ? 0 : WIND_MS);
       });
     },
     /** What a point on the screen means: { swap } on the next bubble, else the angle to it and whether it is below the cannon. */
