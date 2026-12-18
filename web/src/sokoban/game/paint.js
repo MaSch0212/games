@@ -1422,13 +1422,11 @@ function drawEyes(px, cy, rx, ry, t, lookX, lookY, blink, happy) {
 export const FEATURES = {
   basic: {
     title: 'f.basic.title',
-    text: 'f.basic.text',
     cols: 5, rows: 1,
     draw: (t) => { floorGrid(5, 1, t); drawTarget(t * 3, 0, t, 0); drawBox(t, 0, t, 0, false); drawPlayer(t * 0.5, t / 2, t); },
   },
   color: {
     title: 'f.color.title',
-    text: 'f.color.text',
     cols: 5, rows: 2,
     draw: (t) => {
       floorGrid(5, 2, t);
@@ -1438,7 +1436,6 @@ export const FEATURES = {
   },
   ice: {
     title: 'f.ice.title',
-    text: 'f.ice.text',
     cols: 5, rows: 1,
     draw: (t) => {
       floorGrid(5, 1, t);
@@ -1449,37 +1446,31 @@ export const FEATURES = {
   },
   arrow: {
     title: 'f.arrow.title',
-    text: 'f.arrow.text',
     cols: 5, rows: 1,
     draw: (t) => { floorGrid(5, 1, t); for (const x of [1, 2, 3]) drawGate(t * x, 0, t, 3); for (const x of [1, 2, 3]) drawGateFlippers(t * x, 0, t, 3, 0, x === 2 ? 0.7 : 0); drawPlayer(t * 2.5, t / 2, t); },
   },
   tele: {
     title: 'f.tele.title',
-    text: 'f.tele.text',
     cols: 5, rows: 1,
     draw: (t) => { floorGrid(5, 1, t); drawTele(0, 0, t, 0); drawTele(t * 4, 0, t, 0); drawPlayer(t / 2, t / 2, t); },
   },
   hole: {
     title: 'f.hole.title',
-    text: 'f.hole.text',
     cols: 5, rows: 1,
     draw: (t) => { floorGrid(5, 1, t); drawBox(t, 0, t, 0, false); drawHole(t * 2, 0, t); drawPlayer(t * 0.5, t / 2, t); drawFilled(t * 4, 0, t); },
   },
   fence: {
     title: 'f.fence.title',
-    text: 'f.fence.text',
     cols: 5, rows: 1,
     draw: (t) => { floorGrid(5, 1, t); drawFence(t * 2, 0, t); drawBox(t, 0, t, 0, false); drawPlayer(t * 3.5, t / 2, t); },
   },
   sticky: {
     title: 'f.sticky.title',
-    text: 'f.sticky.text',
     cols: 5, rows: 1,
     draw: (t) => { floorGrid(5, 1, t); drawSticky(t * 3, 0, t); drawTarget(t * 3, 0, t, 0); drawBox(t * 2, 0, t, 0, false); drawPlayer(t * 1.5, t / 2, t); },
   },
   laser: {
     title: 'f.laser.title',
-    text: 'f.laser.text',
     cols: 5, rows: 1,
     draw: (t) => {
       floorGrid(5, 1, t); drawWall(0, 0, t); drawEmitter(0, 0, t, 3);
@@ -1489,7 +1480,6 @@ export const FEATURES = {
   },
   paint: {
     title: 'f.paint.title',
-    text: 'f.paint.text',
     cols: 5, rows: 2,
     draw: (t) => {
       floorGrid(5, 2, t);
@@ -1499,7 +1489,6 @@ export const FEATURES = {
   },
   exit: {
     title: 'f.exit.title',
-    text: 'f.exit.text',
     cols: 5, rows: 1,
     draw: (t) => {
       floorGrid(5, 1, t);
@@ -1508,7 +1497,6 @@ export const FEATURES = {
   },
   belt: {
     title: 'f.belt.title',
-    text: 'f.belt.text',
     cols: 5, rows: 2,
     draw: (t) => {
       floorGrid(5, 2, t);
@@ -1518,7 +1506,6 @@ export const FEATURES = {
   },
   deflect: {
     title: 'f.deflect.title',
-    text: 'f.deflect.text',
     cols: 5, rows: 2,
     draw: (t) => {
       floorGrid(5, 2, t);
@@ -1528,7 +1515,6 @@ export const FEATURES = {
   },
   btele: {
     title: 'f.btele.title',
-    text: 'f.btele.text',
     cols: 5, rows: 2,
     draw: (t) => {
       floorGrid(5, 2, t);
@@ -1538,7 +1524,6 @@ export const FEATURES = {
   },
   crumble: {
     title: 'f.crumble.title',
-    text: 'f.crumble.text',
     cols: 5, rows: 1,
     draw: (t) => {
       floorGrid(5, 1, t);
@@ -1547,7 +1532,6 @@ export const FEATURES = {
   },
   latch: {
     title: 'f.latch.title',
-    text: 'f.latch.text',
     cols: 5, rows: 2,
     draw: (t) => {
       floorGrid(5, 2, t);
@@ -1557,7 +1541,6 @@ export const FEATURES = {
   },
   pull: {
     title: 'f.pull.title',
-    text: 'f.pull.text',
     cols: 5, rows: 2,
     draw: (t) => {
       floorGrid(5, 2, t);
@@ -1568,7 +1551,6 @@ export const FEATURES = {
   },
   key: {
     title: 'f.key.title',
-    text: 'f.key.text',
     cols: 5, rows: 1,
     draw: (t) => {
       floorGrid(5, 1, t);
@@ -1577,7 +1559,6 @@ export const FEATURES = {
   },
   invdoor: {
     title: 'f.invdoor.title',
-    text: 'f.invdoor.text',
     cols: 5, rows: 2,
     draw: (t) => {
       floorGrid(5, 2, t);
@@ -1587,7 +1568,6 @@ export const FEATURES = {
   },
   alldoor: {
     title: 'f.alldoor.title',
-    text: 'f.alldoor.text',
     cols: 5, rows: 2,
     draw: (t) => {
       floorGrid(5, 2, t);
@@ -1598,7 +1578,6 @@ export const FEATURES = {
   },
   door: {
     title: 'f.door.title',
-    text: 'f.door.text',
     cols: 5, rows: 1,
     draw: (t) => {
       floorGrid(5, 1, t);

@@ -5,7 +5,7 @@ import { Carousel } from '../../shared/Carousel';
 import { Icon } from '../../shared/Icon';
 import { t } from '../i18n';
 import { dpadShown, leftHanded, setDpadShown, setLeftHanded } from '../state/prefs';
-import { TutorialScene } from './TutorialScene';
+import { RULES, TutorialScene } from './TutorialScene';
 
 export const CONTROLS = ['touch', 'keys'];
 const ROWS: Record<string, { icon: string; key: string }[]> = {
@@ -53,23 +53,24 @@ export function TutorialDialog(props: { features: string[]; review?: boolean; on
     <div id="tutorial" class="overlay">
       <div class="dialog wide">
         <h2>{title}</h2>
-        <Carousel doneLabel={props.review ? t('close') : t('tutGo')} onDone={() => props.onClose()} onClose={props.review ? () => props.onClose() : undefined} slides={ids.map((id) => ({
+        <Carousel doneLabel={props.review ? t('close') : t('tutGo')} onDone={() => props.onClose()} onClose={props.review ? () => props.onClose() : undefined} slides={ids.flatMap((id) => (RULES[id] ?? [null]).map((scene, k) => ({
           section: t(`f.${id}.title`),
+          // a card per rule: the feature's name, a scene that shows that one rule, and a line about it
           body: (active: () => boolean) => (
             <div class="tut">
-              <Show when={!props.review && tiles.length > 1 && !CONTROLS.includes(id)}><span class="new">{t('tutNewTag')}</span></Show>
+              <Show when={k === 0 && !props.review && tiles.length > 1 && !CONTROLS.includes(id)}><span class="new">{t('tutNewTag')}</span></Show>
               <h3>{t(`f.${id}.title`)}</h3>
               <Show when={CONTROLS.includes(id)} fallback={
                 <>
-                  <TutorialScene id={id} active={active} />
-                  <p>{t(`f.${id}.text`)}</p>
+                  <TutorialScene id={id} scene={scene ?? undefined} active={active} />
+                  <p>{t(`f.${id}.r${k + 1}`)}</p>
                 </>
               }>
                 <Controls id={id} />
               </Show>
             </div>
           ),
-        }))} />
+        })))} />
       </div>
     </div>
   );

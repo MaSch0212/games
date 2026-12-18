@@ -6,54 +6,105 @@ import { DIR_LIST, laserRefusal, parseLevel, step } from '../core/engine.js';
 import { drawIllustration } from './paint.js';
 import { createRenderer, reducedMotion } from './renderer.js';
 
-type Scene = { rows: string[]; moves: string };
+export type Scene = { rows: string[]; moves: string };
 
 /**
- * Per feature: the level (the characters of tools/levels/DESIGN.md) and the moves played on it: u d l r, a capital
- * letter for a pull (with a magnet).
+ * Per feature, its rules: a card each, each with its own tiny level (the characters of tools/levels/DESIGN.md) and the
+ * moves played on it (u d l r; a capital letter for a pull, with a magnet), which show that one rule and nothing else.
+ * Rule k's text is `f.<feature>.r<k + 1>` in strings.ts.
  */
-export const SCENES: Record<string, Scene> = {
-  // a box onto its dot; then a push into two boxes in a row goes nowhere, and stepping away does not pull
-  basic: { rows: ['#######', '#@ $.*#', '#######'], moves: 'rrrl' },
-  color: { rows: ['#########', '#a A@B b#', '#########'], moves: 'llrrrr' },
-  ice: { rows: ['########', '#@$~~~.#', '########'], moves: 'rr' },
-  // in through the gate, and no way back
-  arrow: { rows: ['#######', '#@ > *#', '#######'], moves: 'rrrll' },
-  // the box stays on the teleporter; the player, pushed onto it, jumps to its twin
-  tele: { rows: ['##########', '#@$1  1 *#', '##########'], moves: 'rrr' },
-  hole: { rows: ['########', '#@$O $.#', '########'], moves: 'rrrr' },
-  // the shut door stops the player; a box on the plate opens it
-  door: { rows: ['######', '#@ $x#', '##X###', '#  * #', '######'], moves: 'rdrldd' },
-  // the box cannot go up the step; the player climbs over it
-  fence: { rows: ['#######', '#@$= *#', '#  =  #', '#######'], moves: 'rdrrr' },
-  // the beam stops the player; a box pushed into it casts a shadow to walk through
-  laser: { rows: ['#######', '# @   #', '# $   #', 'R     #', '#    *#', '#######'], moves: 'rdduldrdd' },
-  // the box sticks: it will not move on
-  sticky: { rows: ['#######', '#@ $_ #', '#######'], moves: 'rrr' },
-  invdoor: { rows: ['#####', '#@$x#', '##I##', '# * #', '#####'], moves: 'rd' },
-  // one plate is not enough: the door stays shut on the second box; with both held it opens
-  alldoor: { rows: ['######', '#@$x #', '# $x #', '##E###', '#  * #', '######'], moves: 'rdldrdd' },
-  paint: { rows: ['#######', '#@$p a#', '#######'], moves: 'rrr' },
-  key: { rows: ['########', '#@kH  *#', '########'], moves: 'rrrr' },
-  exit: { rows: ['#######', '#@$. %#', '#     #', '#######'], moves: 'rdrrru' },
-  // the belt carries the box, then the player; stepping back against it does not work
-  belt: { rows: ['########', '#@$eee.#', '########'], moves: 'rrl' },
-  deflect: { rows: ['######', '#@$ \\#', '#   .#', '######'], moves: 'rr' },
-  btele: { rows: ['#########', '#@$4  4.#', '#########'], moves: 'rrrrr' },
-  // a box in a corner: pulled out once with the magnet, then pushed home
-  pull: { rows: ['#######', '#$@m .#', '#     #', '#######'], moves: 'rlRdllurrr' },
-  latch: { rows: ['#####', '#@f #', '##X##', '#  *#', '#####'], moves: 'rrldd' },
-  // the floor falls away behind the player: no way back
-  crumble: { rows: ['######', '#@: *#', '######'], moves: 'rrl' },
+export const RULES: Record<string, Scene[]> = {
+  basic: [
+    { rows: ['#######', '#@ $ .#', '#######'], moves: 'rrr' }, // Push every box onto a dot.
+    { rows: ['#######', '#@$$..#', '#######'], moves: 'rr' }, // Only one box at a time: two in a row don't budge.
+    { rows: ['#######', '#.$@  #', '#######'], moves: 'rr' }, // You can only push, never pull.
+  ],
+  color: [
+    { rows: ['#######', '#@A a #', '#######'], moves: 'rr' }, // A coloured box counts only on a ring of its colour.
+  ],
+  ice: [
+    { rows: ['########', '#@$~~~.#', '########'], moves: 'r' }, // A box pushed onto ice slides until something stops it.
+    { rows: ['#######', '#@~~~ *#', '#######'], moves: 'r' }, // You slide on ice too.
+  ],
+  arrow: [
+    { rows: ['#######', '#@ > *#', '#######'], moves: 'rrr' }, // A gate opens only the arrow's way.
+    { rows: ['#######', '#* >@ #', '#######'], moves: 'l' }, // You can't go back through it.
+    { rows: ['#####', '# @ #', '#*> #', '#####'], moves: 'd' }, // Its rails keep you from crossing it sideways.
+    { rows: ['######', '#.>$@#', '######'], moves: 'l' }, // Boxes follow the arrows too.
+  ],
+  tele: [
+    { rows: ['#########', '#@1  1 *#', '#########'], moves: 'rr' }, // Step onto a teleporter to jump to its twin.
+    { rows: ['#########', '#@$1  1*#', '#########'], moves: 'r' }, // Boxes don't teleport: they stay where they are pushed.
+  ],
+  hole: [
+    { rows: ['######', '#@O *#', '######'], moves: 'r' }, // You can't walk over a hole.
+    { rows: ['#######', '#@$O *#', '#######'], moves: 'rrr' }, // Push a box in: it fills the hole, and you can cross.
+  ],
+  door: [
+    { rows: ['#######', '#@X x*#', '#######'], moves: 'r' }, // A door is shut while its plate is empty.
+    { rows: ['######', '#@ $x#', '##X###', '#  * #', '######'], moves: 'rrldd' }, // A box on the plate keeps the door open.
+  ],
+  fence: [
+    { rows: ['#######', '#@ = *#', '#######'], moves: 'rrr' }, // You can climb over steps.
+    { rows: ['#######', '#@$= *#', '#######'], moves: 'r' }, // Boxes can't be pushed up them.
+  ],
+  laser: [
+    { rows: ['#####', '# @ #', 'R   #', '#  *#', '#####'], moves: 'd' }, // You can't step into a laser beam.
+    { rows: ['#######', '# @   #', '# $   #', 'R     #', '#    *#', '#######'], moves: 'drdd' }, // A box blocks the beam: walk through its shadow.
+  ],
+  sticky: [
+    { rows: ['#######', '#@ $_ #', '#######'], moves: 'rrr' }, // A box on a green target is glued there for good.
+  ],
+  invdoor: [
+    { rows: ['#####', '#@$x#', '##I##', '# * #', '#####'], moves: 'rd' }, // This door is open only while its plate is empty.
+  ],
+  alldoor: [
+    { rows: ['######', '#@$x #', '# $x #', '##E###', '#  * #', '######'], moves: 'rd' }, // One plate is not enough: this door needs all of its colour.
+    { rows: ['######', '#@$x #', '# $x #', '##E###', '#  * #', '######'], moves: 'rldrdd' }, // With every plate held, it opens.
+  ],
+  paint: [
+    { rows: ['#######', '#@$p a#', '#######'], moves: 'rrr' }, // A box pushed over a paint splash takes its colour.
+  ],
+  key: [
+    { rows: ['########', '#@kH  *#', '########'], moves: 'rrrr' }, // Pick up a key: it opens one lock for good.
+    { rows: ['#######', '#@H k*#', '#######'], moves: 'r' }, // Without a key, a lock stops you.
+    { rows: ['#######', '#@$k *#', '#######'], moves: 'r' }, // Boxes can't be pushed onto a key or into a lock.
+  ],
+  exit: [
+    { rows: ['#######', '#@$. %#', '#     #', '#######'], moves: 'rdrrru' }, // With every box home, walk out through the exit.
+  ],
+  belt: [
+    { rows: ['########', '#@$eee.#', '########'], moves: 'r' }, // A belt carries a box along.
+    { rows: ['#######', '#@eee *#', '#######'], moves: 'r' }, // It carries you too.
+    { rows: ['########', '#@eee$.#', '########'], moves: 'rl' }, // Standing on a belt, you can't step back against it.
+    { rows: ['########', '#.eee$@#', '########'], moves: 'l' }, // Boxes can't be pushed onto a belt against it.
+  ],
+  deflect: [
+    { rows: ['######', '#@$ \\#', '#   .#', '######'], moves: 'rr' }, // A deflector turns a box a quarter, and it moves on.
+    { rows: ['######', '#@  \\#', '#*   #', '######'], moves: 'rrr' }, // It turns you too.
+  ],
+  btele: [
+    { rows: ['#########', '#@$4  4.#', '#########'], moves: 'r' }, // A box pushed onto a pad appears on its twin.
+    { rows: ['########', '#@4  4*#', '########'], moves: 'rrr' }, // You just walk over pads.
+  ],
+  pull: [
+    { rows: ['#######', '#$@m .#', '#     #', '#######'], moves: 'rlR' }, // A magnet lets you pull a box once: turn on Pull (Shift or P) and step away.
+  ],
+  latch: [
+    { rows: ['#####', '#@f #', '##X##', '#  *#', '#####'], moves: 'rrldd' }, // Pressed once, this plate stays pressed for good.
+  ],
+  crumble: [
+    { rows: ['######', '#@: *#', '######'], moves: 'rrl' }, // Crumbling floor holds you once, then it is a hole.
+  ],
 };
 
 const STEP_MS = 620; // between moves
 const REST_MS = 1600; // after the last move, before it starts over
 const DIR: Record<string, string> = { u: 'up', d: 'down', l: 'left', r: 'right' };
 
-/** A feature's scene, playing while `active()` (its card is the one shown); the stage keeps its size either way. */
-export function TutorialScene(props: { id: string; active: () => boolean }) {
-  const scene = SCENES[props.id];
+/** A rule's scene, playing while `active()` (its card is the one shown); the stage keeps its size either way. */
+export function TutorialScene(props: { id: string; scene?: Scene; active: () => boolean }) {
+  const scene = props.scene;
   let stage!: HTMLDivElement, canvas!: HTMLCanvasElement;
   if (!scene) return <canvas ref={(c) => drawIllustration(c, props.id)} />; // no scene: the still picture
   onMount(() => {
