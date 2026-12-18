@@ -121,7 +121,8 @@ test('the controls of the device are explained once, on the first level played o
   expect(document.querySelector('.dpad')!.classList.contains('on')).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: "Let's go" }));
   expect([save.seen('touch'), save.seen('keys')]).toEqual([true, true]);
-  fireEvent.click(screen.getByRole('button', { name: 'How to play' })); // Help shows them again, with the switch
+  fireEvent.click(screen.getByRole('button', { name: 'How to play' })); // Help shows them again, with the switch, a card
+  fireEvent.click(await screen.findByRole('button', { name: 'Controls' })); // further on: its bookmark goes there
   await screen.findByRole('switch', { name: 'Show arrow buttons' });
 });
 

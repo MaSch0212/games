@@ -5,7 +5,7 @@ import { BLAST, BOMB, colorOf, PEG_BAR, ROW, STONE, WILD } from '../core/engine.
 import { PAD, paintBreaker, paintBreakerBeam, paintBubble, paintSpecial } from './bubble-art.js';
 import { COLS, glyph, LITE, reducedMotion } from './renderer.js';
 
-const W = 6, H = 3.6, U = 30; // the scene in bubble units (one bubble = 1), and css pixels per unit
+const W = 6, H = 3.6, U = 54; // the scene in bubble units (one bubble = 1), and css pixels per unit
 const RH = Math.sqrt(3) / 2;
 const LOOP = 4.2; // s: one round of a scene
 const SPEED = 7; // of a shot, units per second

@@ -17,12 +17,10 @@
 .bubbles-help ul { margin: 0 0 0.75rem; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.45rem; line-height: 1.4; }
 .bubbles-help .row { justify-content: center; }
 .bubbles-help { max-height: calc(100dvh - 2rem); overflow-y: auto; }
-/* the tutorial: a grid of cards, each a little scene that plays in a loop and a line about it */
-.tut-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 0.6rem; margin: 0 0 0.85rem; }
-.tut-card { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.55rem; border-radius: 12px; background: var(--surface-2, rgba(127, 127, 127, 0.08)); text-align: center; }
-.tut-card canvas { border-radius: 8px; background: rgba(0, 0, 0, 0.18); }
-.tut-card h3 { margin: 0; font-size: 0.98rem; }
-.tut-card p { margin: 0; line-height: 1.35; font-size: 0.9rem; }
+/* the tutorial's cards (shared/Carousel.tsx): the scene large, a title and a line */
+.bubbles-help .carousel-slide canvas { border-radius: 10px; background: rgba(0, 0, 0, 0.18); max-width: 320px !important; }
+.bubbles-help .carousel-slide h3 { margin: 0; font-size: 1.1rem; color: var(--accent-text); }
+.bubbles-help .carousel-slide p { margin: 0; line-height: 1.4; max-width: 34ch; }
 .level-grid .chapter-head { grid-column: 1 / -1; margin: 0.9rem 0 0.1rem; font-size: 0.95rem; color: var(--muted); font-weight: 600; }
 .level-grid .chapter-head:first-child { margin-top: 0; }
 .notes .low-note { color: var(--danger-text); font-weight: 600; }

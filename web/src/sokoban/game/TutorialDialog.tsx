@@ -1,6 +1,7 @@
 // Every special tile type is explained the first time a level contains it ("basic" is shown on the very first level).
 // The controls ("touch" on touch screens, "keys" elsewhere) are explained on the first level played on such a device.
-import { For, onMount, Show } from 'solid-js';
+import { For, Show } from 'solid-js';
+import { Carousel } from '../../shared/Carousel';
 import { Icon } from '../../shared/Icon';
 import { t } from '../i18n';
 import { dpadShown, leftHanded, setDpadShown, setLeftHanded } from '../state/prefs';
@@ -47,32 +48,29 @@ export function TutorialDialog(props: { features: string[]; review?: boolean; on
     : ids.includes('basic') ? t('tutWelcome')
     : !tiles.length ? t('tutControls')
     : tiles.length === 1 ? t('tutNew1') : t('tutNewN');
-  let ok!: HTMLButtonElement;
-  onMount(() => queueMicrotask(() => ok.focus()));
 
+  // one card per feature (shared/Carousel.tsx): its bookmark at the top, Back and Next below
   return (
     <div id="tutorial" class="overlay">
       <div class="dialog wide">
         <h2>{title}</h2>
-        <div id="tut-body">
-          <For each={ids}>
-            {(id) => (
-              <div class="tut">
-                <Show when={!props.review && tiles.length > 1 && !CONTROLS.includes(id)}><span class="new">{t('tutNewTag')}</span></Show>
-                <h3>{t(`f.${id}.title`)}</h3>
-                <Show when={CONTROLS.includes(id)} fallback={
-                  <>
-                    <canvas ref={(c) => drawIllustration(c, id)} />
-                    <p>{t(`f.${id}.text`)}</p>
-                  </>
-                }>
-                  <Controls id={id} />
-                </Show>
-              </div>
-            )}
-          </For>
-        </div>
-        <div class="row"><button ref={ok} type="button" class="primary" onClick={() => props.onClose()}>{props.review ? t('close') : t('tutGo')}</button></div>
+        <Carousel doneLabel={props.review ? t('close') : t('tutGo')} onDone={() => props.onClose()} slides={ids.map((id) => ({
+          section: t(`f.${id}.title`),
+          body: () => (
+            <div class="tut">
+              <Show when={!props.review && tiles.length > 1 && !CONTROLS.includes(id)}><span class="new">{t('tutNewTag')}</span></Show>
+              <h3>{t(`f.${id}.title`)}</h3>
+              <Show when={CONTROLS.includes(id)} fallback={
+                <>
+                  <canvas ref={(c) => drawIllustration(c, id)} />
+                  <p>{t(`f.${id}.text`)}</p>
+                </>
+              }>
+                <Controls id={id} />
+              </Show>
+            </div>
+          ),
+        }))} />
       </div>
     </div>
   );
