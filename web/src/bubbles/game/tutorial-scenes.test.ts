@@ -21,6 +21,12 @@ const SHOWS: Record<string, (r: NonNullable<ReturnType<typeof shoot>>) => boolea
   // one countdown pops; the other runs out and takes the bubbles around it to stone with it
   countdown: (r) => r.popped.some((i: number) => isCount(r.before[i])) && r.turned.some((i: number) => isCount(r.before[i])) && r.turned.length > 1,
   chameleon: (r) => r.popped.some((i: number) => isCham(r.before[i])) && r.popped.length >= 4,
+  ice: (r) => r.melted.length === 2,
+  clear: (r) => r.tinted.length === 1,
+  paint: (r) => r.painted.length >= 2,
+  key: (r) => r.keys.length === 1 && r.opened.length === 1,
+  firefly: (r) => r.freed.length === 1 && isWon(r.state) && r.state.cells.some((c: number) => c > 0),
+  powers: (r) => r.power === 'fire' && r.dropped.length >= 3,
 };
 
 describe('the tutorial scenes', () => {
@@ -30,9 +36,9 @@ describe('the tutorial scenes', () => {
     for (const s of SCENES[id].steps) {
       if (s === 'swap') { st = swapped(st); continue; }
       if (s === 'party') continue;
-      const deg = aimAt(L, st, cellOf(s.at), s.via);
+      const deg = s.deg ?? aimAt(L, st, cellOf(s.at!), s.via);
       expect(deg).not.toBeNull();
-      last = shoot(L, st, deg!);
+      last = shoot(L, st, deg!, s.power);
       expect(last).not.toBeNull();
       st = last!.state;
     }

@@ -15,8 +15,11 @@ const BOARD = { cols: 9, view: 7, low: 2, shots: 9 };
  * rows: the level (engine characters); cur, next: in the cannon; steps: { at: [col, row], via?: 'wall' | 'peg' } a
  * shot landing in that cell, 'swap', or 'party' (the win's bubbles flying up).
  *
- * @typedef {{ at: [number, number], via?: 'wall' | 'peg' }} Shot
- * @typedef {{ rows: string[], pegs?: number[][], cur: number, next: number, steps: (Shot | 'swap' | 'party')[] }} Scene
+ * A shot may also be fired at an angle (`deg`) and be a power-up (`power`); goal: the level's goal, powers and
+ * charges: the power meter is on with that many charges.
+ *
+ * @typedef {{ at?: [number, number], via?: 'wall' | 'peg', deg?: number, power?: string }} Shot
+ * @typedef {{ rows: string[], pegs?: number[][], cur: number, next: number, steps: (Shot | 'swap' | 'party')[], goal?: string, powers?: boolean, charges?: number }} Scene
  * @type {Record<string, Scene>}
  */
 export const SCENES = {
@@ -37,6 +40,18 @@ export const SCENES = {
   // a shot beside the 2 pops it; the 1 runs out with that shot and turns to stone
   countdown: { rows: ['3211452', '.Á..À.'], cur: 1, next: 3, steps: [{ at: [1, 2] }] },
   chameleon: { rows: ['2311452', '..Ē...'], cur: 2, next: 1, steps: [{ at: [0, 1] }, { at: [1, 1] }] }, // 4, then 1
+  // the 1s pop beside the ice: the two blocks of 4 melt together
+  ice: { rows: ['2311452', '...\u012b\u012b.'], cur: 1, next: 3, steps: [{ at: [2, 1] }] },
+  // the glass bubble beside the shot takes its colour
+  clear: { rows: ['2311452', '...G..'], cur: 1, next: 3, steps: [{ at: [2, 1] }] },
+  // the paint bubble pops with the 1s: the 4 beside it and the 5 below it turn 1
+  paint: { rows: ['231\u013a452', '...5..'], cur: 1, next: 3, steps: [{ at: [2, 1] }] },
+  // the key pops with the 1s: the lock of its colour opens
+  key: { rows: ['23\u012e1452', '....\u0134.'], cur: 1, next: 3, steps: [{ at: [2, 1] }] },
+  // the firefly pops free: that wins, whatever is left
+  firefly: { rows: ['23\u01401452', '4....5'], cur: 1, next: 3, goal: 'fireflies', steps: [{ at: [2, 1] }] },
+  // a fireball straight up burns the bubble everything hangs from: the rest falls
+  powers: { rows: ['...4...', '.3333.', '..2.2..'], cur: 1, next: 2, powers: true, charges: 1, steps: [{ deg: 90, power: 'fire' }] },
 };
 
 /**
@@ -55,8 +70,8 @@ export function sceneLevel(id) {
     return side(r[0] + below[0]) + r + side(r[r.length - 1] + below[below.length - 1]);
   });
   const pegs = sc.pegs?.map(([x1, y1, x2, y2]) => [x1 + 1, y1, x2 + 1, y2]);
-  const L = loadLevel({ ...BOARD, rows, pegs, ...(id === 'tall' ? { low: 3 } : {}) });
-  return { L, st: { ...initialState(L), cur: sc.cur, next: sc.next } };
+  const L = loadLevel({ ...BOARD, rows, pegs, ...(id === 'tall' ? { low: 3 } : {}), ...(sc.goal ? { goal: sc.goal } : {}), ...(sc.powers ? { powers: true } : {}) });
+  return { L, st: { ...initialState(L), cur: sc.cur, next: sc.next, ...(sc.charges ? { charges: sc.charges } : {}) } };
 }
 
 /** Cell [col, row] of a scene as written, on its board. */

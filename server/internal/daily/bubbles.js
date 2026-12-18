@@ -18,17 +18,27 @@ var gen = (function(exports) {
 		BOMB: () => 10,
 		BOMB_R: () => BOMB_R,
 		CHAM: () => 96,
+		CLEAR: () => 15,
 		CLOUD: () => 11,
 		COLORS: () => 6,
 		COLS: () => 11,
 		COUNT: () => 32,
 		COUNT_MAX: () => 9,
 		DROUGHT: () => 2,
+		FIRE_R: () => FIRE_R,
+		FLY: () => 159,
 		HIT: () => HIT,
+		ICE: () => 135,
+		KEY: () => 141,
+		LOCK: () => 147,
 		LOW_ROW: () => 10,
+		MAX_CHARGES: () => 3,
+		METER: () => 12,
 		MIN_ANGLE: () => 9,
+		PAINT: () => 153,
 		PEG_BAR: () => PEG_BAR,
 		PEG_R: () => PEG_R,
+		POWERS: () => POWERS,
 		RH: () => RH,
 		ROW: () => 16,
 		SHOT_BONUS: () => 500,
@@ -38,6 +48,8 @@ var gen = (function(exports) {
 		VIEW_ROWS: () => 16,
 		WILD: () => 9,
 		bestScore: () => bestScore,
+		burn: () => burn,
+		canPower: () => canPower,
 		cannonX: () => cannonX,
 		cannonY: () => cannonY,
 		cellChar: () => cellChar$1,
@@ -55,12 +67,19 @@ var gen = (function(exports) {
 		dropPoints: () => dropPoints,
 		featuresOf: () => featuresOf,
 		finalScore: () => finalScore,
+		fireLine: () => fireLine,
 		groups: () => groups,
+		hueOf: () => hueOf,
 		initialState: () => initialState,
 		isBreaker: () => isBreaker$1,
 		isCham: () => isCham$1,
 		isCount: () => isCount$1,
+		isFly: () => isFly,
+		isIce: () => isIce,
+		isKey: () => isKey,
+		isLock: () => isLock,
 		isLost: () => isLost,
+		isPaint: () => isPaint,
 		isTurn: () => isTurn$1,
 		isWon: () => isWon,
 		landings: () => landings,
@@ -81,6 +100,7 @@ var gen = (function(exports) {
 		stateKey: () => stateKey,
 		swapped: () => swapped,
 		trace: () => trace,
+		viewFor: () => viewFor,
 		viewTop: () => viewTop
 	});
 	var RH = Math.sqrt(3) / 2;
@@ -101,17 +121,39 @@ var gen = (function(exports) {
 	var countOf = (v) => v - 32 + 1;
 	/** A chameleon's other colour (the one it turns next). */
 	var chamNext = (v) => (v - 96) % 6 + 1;
+	var isIce = (v) => v > 135 && v <= 141;
+	var isKey = (v) => v > 141 && v <= 147;
+	var isLock = (v) => v > 147 && v <= 153;
+	var isPaint = (v) => v > 153 && v <= 159;
+	var isFly = (v) => v > 159 && v <= 165;
 	var COLOR = /* @__PURE__ */ new Uint8Array(256);
+	var HUE = /* @__PURE__ */ new Uint8Array(256);
 	for (let c = 1; c <= 6; c++) {
 		COLOR[c] = c;
 		COLOR[16 + c] = c;
+		COLOR[141 + c] = c;
+		COLOR[153 + c] = c;
+		COLOR[159 + c] = c;
 		for (let d = 1; d <= 6; d++) if (d !== c) COLOR[chameleon(c, d)] = c;
 	}
-	/** The colour of a cell value (0 for none: empty, stone, blast, wild, bomb, cloud, turning breaker, countdown). */
-	var colorOf$1 = (v) => COLOR[v];
+	HUE.set(COLOR);
+	for (let c = 1; c <= 6; c++) {
+		HUE[135 + c] = c;
+		HUE[147 + c] = c;
+	}
 	/**
-	* The letter of a cell value in a level's rows ('.' empty, '1'..'6', S stone, B blast, W wild, X bomb, C cloud, a..f
-	* row breakers, H R L turning breakers (across, /, \); countdowns and chameleons are letters from U+00C0 on).
+	* The colour of a cell value, as it matches in groups (0 for none: empty, stone, blast, wild, bomb, cloud, turning
+	* breaker, countdown, clear, ice and locks).
+	*/
+	var colorOf$1 = (v) => COLOR[v];
+	/** The colour a cell value shows: its colour, and also the colour of the bubble inside ice or behind a lock. */
+	var hueOf = (v) => HUE[v];
+	/** Cell values with a letter of their own from U+00C0 on (see cellChar). */
+	var lettered = (v) => isCount$1(v) || isCham$1(v) && COLOR[v] > 0 || isIce(v) || isKey(v) || isLock(v) || isPaint(v) || isFly(v);
+	/**
+	* The letter of a cell value in a level's rows ('.' empty, '1'..'6', S stone, B blast, W wild, X bomb, C cloud, G clear,
+	* a..f row breakers, H R L turning breakers (across, /, \); countdowns, chameleons, ice, keys, locks, paint and
+	* fireflies are letters from U+00C0 on: the value + 160).
 	*/
 	function cellChar$1(v) {
 		if (!v) return ".";
@@ -121,6 +163,7 @@ var gen = (function(exports) {
 		if (v === 9) return "W";
 		if (v === 10) return "X";
 		if (v === 11) return "C";
+		if (v === 15) return "G";
 		if (isTurn$1(v)) return "HRL"[v - 12];
 		if (v >= 32) return String.fromCharCode(192 + v - 32);
 		return String.fromCharCode(96 + v - 16);
@@ -133,14 +176,15 @@ var gen = (function(exports) {
 		if (ch === "W") return 9;
 		if (ch === "X") return 10;
 		if (ch === "C") return 11;
+		if (ch === "G") return 15;
 		if (ch === "H" || ch === "R" || ch === "L") return 12 + "HRL".indexOf(ch);
 		if (ch >= "a" && ch <= "f") return 16 + ch.charCodeAt(0) - 96;
 		const v = ch.charCodeAt(0) - 192 + 32;
-		return isCount$1(v) || isCham$1(v) && COLOR[v] ? v : 0;
+		return lettered(v) ? v : 0;
 	}
 	/**
 	* The features a level uses (for its tutorial cards): stone, blast, breaker, wild, bomb, pegs, cloud, turn,
-	* countdown, chameleon.
+	* countdown, chameleon, ice, clear, paint, key (keys and locks), firefly (the goal) and powers (the power meter).
 	*/
 	function featuresOf(def) {
 		const all = def.rows.join(""), out = [];
@@ -154,6 +198,12 @@ var gen = (function(exports) {
 		if (/[HRL]/.test(all)) out.push("turn");
 		if (/[\u00c0-\u00c8]/.test(all)) out.push("countdown");
 		if (/[\u0100-\u0123]/.test(all)) out.push("chameleon");
+		if (/[\u0128-\u012d]/.test(all)) out.push("ice");
+		if (all.includes("G")) out.push("clear");
+		if (/[\u013a-\u013f]/.test(all)) out.push("paint");
+		if (/[\u012e-\u0139]/.test(all)) out.push("key");
+		if (def.goal === "fireflies") out.push("firefly");
+		if (def.powers) out.push("powers");
 		return out;
 	}
 	/**
@@ -213,7 +263,7 @@ var gen = (function(exports) {
 		}
 		let palette = 0;
 		for (const row of def.rows) for (const ch of row) {
-			const c = colorOf$1(charCell(ch));
+			const c = hueOf(charCell(ch));
 			if (c) palette |= 1 << c;
 		}
 		return {
@@ -227,7 +277,9 @@ var gen = (function(exports) {
 			palette,
 			pegs: def.pegs ?? [],
 			view: def.view ?? 16,
-			low: def.low ?? 10
+			low: def.low ?? 10,
+			goal: def.goal ?? "clear",
+			powers: !!def.powers
 		};
 	}
 	var cellRow = (L, i) => Math.floor(i / L.W);
@@ -291,12 +343,20 @@ var gen = (function(exports) {
 			next >>> 0
 		];
 	}
-	/** The colours the cannon draws from: those on the board, or the level's own when only colourless bubbles are left. */
+	/**
+	* The colours the cannon draws from: those on the board; when none is left, the colours in ice and behind locks; else
+	* the level's own while bubbles without a colour are left.
+	*/
 	function shotMask(L, cells) {
 		const m = present(L, cells);
 		if (m) return m;
-		for (let i = 0; i < L.N; i++) if (cells[i]) return L.palette;
-		return 0;
+		let h = 0, any = false;
+		for (let i = 0; i < L.N; i++) if (cells[i]) {
+			any = true;
+			const c = HUE[cells[i]];
+			if (c) h |= 1 << c;
+		}
+		return h || (any ? L.palette : 0);
 	}
 	function lowestRow(L, cells) {
 		for (let i = L.N - 1; i >= 0; i--) if (cells[i]) return cellRow(L, i);
@@ -304,6 +364,19 @@ var gen = (function(exports) {
 	}
 	/** The view's top row for a board whose lowest bubble is in row `low`. */
 	var viewTop = (low, lowRow = 10) => Math.max(0, low - lowRow);
+	/**
+	* The view's top row for a board: it keeps the lowest bubble at row L.low. In a level of fireflies it moves up further
+	* while a firefly is above that, letting what is left below come down to two rows more (bubbles left behind there must
+	* not keep the fireflies out of sight).
+	*/
+	function viewFor(L, cells) {
+		const low = lowestRow(L, cells);
+		if (L.goal !== "fireflies") return viewTop(low, L.low);
+		let fly = -1;
+		for (let i = L.N - 1; i >= 0 && fly < 0; i--) if (isFly(cells[i])) fly = cellRow(L, i);
+		if (fly < 0) return viewTop(low, L.low);
+		return Math.max(0, low - L.low - 2, fly - L.low);
+	}
 	/**
 	* The state: cells (colour per cell, 0 empty), rng, cur and next (the colours in the cannon), shots (made so far),
 	* left (bubbles on the board), top (the view's top row).
@@ -330,16 +403,32 @@ var gen = (function(exports) {
 			shots: 0,
 			left,
 			score: 0,
-			top: viewTop(lowestRow(L, cells), L.low)
+			top: viewFor(L, cells),
+			meter: 0,
+			charges: 0
 		};
 	}
-	/** The bubbles still to clear: every bubble but stones and clouds, which need not go (a level is won without them). */
+	/**
+	* What is still to do: the bubbles to clear (every bubble but stones and clouds, which need not go), or in a level of
+	* fireflies the fireflies not yet free.
+	*/
 	function countLeft(L, cells) {
 		let n = 0;
+		if (L.goal === "fireflies") {
+			for (let i = 0; i < L.N; i++) if (isFly(cells[i])) n++;
+			return n;
+		}
 		for (let i = 0; i < L.N; i++) if (cells[i] && cells[i] !== 7 && cells[i] !== 11) n++;
 		return n;
 	}
 	var mustClear = (v) => v && v !== 7 && v !== 11;
+	var POWERS = [
+		"blast",
+		"fire",
+		"wild"
+	];
+	/** A fireball burns what its centre passes closer than this to. */
+	var FIRE_R = .8;
 	var popPoints = (k) => Math.min(50, 10 + 5 * Math.max(0, k - 2));
 	var dropPoints = (k) => Math.min(200, 30 + 15 * k);
 	/** The points of one shot's bubbles: popped ones in pop order, then dropped ones (the shot itself when it falls: 0). */
@@ -360,6 +449,8 @@ var gen = (function(exports) {
 		cur: st.next,
 		next: st.cur
 	});
+	/** Whether a power-up can be fired now. */
+	var canPower = (L, st) => L.powers && (st.charges ?? 0) > 0 && st.left > 0 && shotsLeft(L, st) > 0;
 	var isWon = (st) => st.left === 0;
 	var shotsLeft = (L, st) => (L.def.shots ?? 1e400) - st.shots;
 	var isLost = (L, st) => st.left > 0 && shotsLeft(L, st) <= 0;
@@ -579,33 +670,100 @@ var gen = (function(exports) {
 	* bubble moving into the cannon had when that colour left the board and the cannon got another one instead (else 0).
 	* The new next bubble is always drawn from the colours on the board, so only the one moving up can change.
 	*/
-	function place(L, st, cell) {
+	/** @param {any} L @param {any} st @param {number} cell @param {string | null} [power] */
+	function place(L, st, cell, power = null) {
+		return resolve(L, st, cell, power, null);
+	}
+	/**
+	* The cells a fireball at `deg` burns and its path: straight from the cannon until it leaves through a side wall or
+	* the top of the screen (it does not bounce), every bubble on screen whose centre it passes within FIRE_R.
+	*/
+	/** @returns {{ path: { x: number, y: number, peg?: boolean }[], hits: number[] }} */
+	function fireLine(L, st, deg) {
+		const a = Math.min(171, Math.max(9, deg)) * Math.PI / 180;
+		const dx = Math.cos(a), dy = -Math.sin(a), px = cannonX(L), py = cannonY(st.top, L.view);
+		let t = (Math.max(0, st.top) * RH - .5 - py) / dy;
+		if (dx < -1e-12) t = Math.min(t, (0 - px) / dx);
+		else if (dx > 1e-12) t = Math.min(t, (L.W - px) / dx);
+		const ex = px + dx * t, ey = py + dy * t, hits = [];
+		const minRow = L.def.mode === "rush" ? 0 : Math.max(0, st.top);
+		for (let i = minRow * L.W; i < L.N; i++) {
+			if (!st.cells[i]) continue;
+			const fx = cellX(L, i) - px, fy = cellY(L, i) - py, along = fx * dx + fy * dy;
+			if (along < 0 || along > t + .8) continue;
+			if (Math.abs(fx * dy - fy * dx) < .8) hits.push({
+				i,
+				along
+			});
+		}
+		hits.sort((p1, p2) => p1.along - p2.along);
+		return {
+			path: [{
+				x: px,
+				y: py
+			}, {
+				x: ex,
+				y: ey
+			}],
+			hits: hits.map((h) => h.i)
+		};
+	}
+	/** A fireball at `deg` (see fireLine and POWERS): what happened, as shoot() returns it (cell -1). */
+	function burn(L, st, deg) {
+		const { path, hits } = fireLine(L, st, deg);
+		return {
+			...resolve(L, st, -1, "fire", hits),
+			path,
+			cell: -1
+		};
+	}
+	/**
+	* Resolves a shot: the bubble (or the power-up: 'blast', 'wild') put into `cell`, or a fireball burning `burnt`
+	* (cell -1). See place.
+	*/
+	/** @param {any} L @param {any} st @param {number} cell @param {string | null} power @param {number[] | null} burnt */
+	function resolve(L, st, cell, power, burnt) {
 		const cells = st.cells.slice();
-		const color = st.cur;
-		cells[cell] = color;
+		let color = power ? 0 : st.cur;
+		if (cell >= 0) cells[cell] = power === "blast" ? 8 : power === "wild" ? 9 : color;
 		const popped = [], dropped = [], blasts = [], rows = [], bombs = [], combos = [], moved = [], lines = [];
+		const melted = [], tinted = [], painted = [], opened = [], freed = [], keys = [];
 		const minRow = L.def.mode === "rush" ? 0 : Math.max(0, st.top);
 		const gone = new Uint8Array(L.N);
 		const queue = [];
+		const thaw = [];
 		const pop = (i) => {
-			if (gone[i] || !cells[i] || cells[i] === 7) return;
+			const v = cells[i];
+			if (gone[i] || !v || v === 7 || isLock(v)) return;
+			if (isIce(v)) {
+				thaw.push(i);
+				return;
+			}
 			gone[i] = 1;
 			popped.push(i);
-			if (cells[i] === 8 || cells[i] === 10 || isBreaker$1(cells[i]) || isTurn$1(cells[i])) queue.push(i);
+			if (v === 8 || v === 10 || isBreaker$1(v) || isTurn$1(v)) queue.push(i);
 		};
-		const seen = new Uint8Array(L.N);
-		const group = [cell];
-		seen[cell] = 1;
-		for (let q = 0; q < group.length; q++) {
-			const i = group[q];
+		if (power === "wild") {
+			let best = 0;
 			for (let k = 0; k < 6; k++) {
-				const j = L.nb[i * 6 + k];
-				if (j >= 0 && !seen[j] && (colorOf$1(cells[j]) === color || cells[j] === 9)) {
-					seen[j] = 1;
-					group.push(j);
+				const j = L.nb[cell * 6 + k], c = j >= 0 ? colorOf$1(cells[j]) : 0;
+				if (!c) continue;
+				const n = groupFrom(L, cells, j, c).length;
+				if (n > best || n === best && c < color) {
+					best = n;
+					color = c;
 				}
 			}
 		}
+		if (power === "blast") pop(cell);
+		if (burnt) for (const i of burnt) {
+			if (gone[i] || !cells[i]) continue;
+			gone[i] = 1;
+			popped.push(i);
+			const v = cells[i];
+			if (v === 8 || v === 10 || isBreaker$1(v) || isTurn$1(v)) queue.push(i);
+		}
+		const group = cell >= 0 && color ? groupFrom(L, cells, cell, color) : [];
 		if (group.length >= 3) {
 			for (const i of group) pop(i);
 			for (const w of group) {
@@ -629,7 +787,7 @@ var gen = (function(exports) {
 				}
 			}
 		}
-		for (let k = 0; k < 6; k++) {
+		if (cell >= 0) for (let k = 0; k < 6; k++) {
 			const j = L.nb[cell * 6 + k], v = j >= 0 ? cells[j] : 0;
 			if ((v === 8 || v === 10 || v === 11 || isTurn$1(v) || isCount$1(v)) && cellRow(L, j) >= minRow) pop(j);
 		}
@@ -657,14 +815,61 @@ var gen = (function(exports) {
 				for (let c = 0; c < L.rowW(r); c++) pop(r * L.W + c);
 			}
 		}
-		if (popped.length) {
+		if (popped.length || thaw.length) {
+			let got = 0;
+			for (const i of popped) {
+				const v = cells[i];
+				if (isKey(v)) {
+					got |= 1 << v - 141;
+					keys.push(i);
+				}
+				if (isFly(v)) freed.push(i);
+				const c = colorOf$1(v);
+				for (let k = 0; k < 6; k++) {
+					const j = L.nb[i * 6 + k];
+					if (j < 0 || gone[j]) continue;
+					if (c && cells[j] === 15) {
+						cells[j] = c;
+						tinted.push(j);
+					}
+					if (isIce(cells[j])) thaw.push(j);
+				}
+			}
+			for (const i of popped) {
+				const v = cells[i];
+				if (!isPaint(v)) continue;
+				for (let k = 0; k < 6; k++) {
+					const j = L.nb[i * 6 + k], w = j >= 0 && !gone[j] ? cells[j] : 0;
+					if (w && (w <= 6 || w === 15) && w !== v - 153) {
+						cells[j] = v - 153;
+						painted.push(j);
+					}
+				}
+			}
+			for (let q = 0; q < thaw.length; q++) {
+				const i = thaw[q];
+				if (!isIce(cells[i])) continue;
+				cells[i] -= 135;
+				melted.push(i);
+				for (let k = 0; k < 6; k++) {
+					const j = L.nb[i * 6 + k];
+					if (j >= 0 && isIce(cells[j])) thaw.push(j);
+				}
+			}
+			if (got) for (let i = 0; i < L.N; i++) {
+				const v = cells[i];
+				if (isLock(v) && got & 1 << v - 147) {
+					cells[i] = v - 147;
+					opened.push(i);
+				}
+			}
 			for (const i of popped) cells[i] = 0;
 			const hang = new Uint8Array(L.N), stack = [];
 			for (let c = 0; c < L.W; c++) if (cells[c]) {
 				hang[c] = 1;
 				stack.push(c);
 			}
-			for (let i = L.W; i < L.N; i++) if (cells[i] === 11) {
+			for (let i = L.W; i < L.N; i++) if (cells[i] === 11 || isLock(cells[i])) {
 				hang[i] = 1;
 				stack.push(i);
 			}
@@ -679,26 +884,43 @@ var gen = (function(exports) {
 				}
 			}
 			const loose = [];
-			for (let i = 0; i < L.N; i++) if (cells[i] && !hang[i]) {
-				if (cells[i] === 10) loose.push(i);
+			for (let i = 0; i < L.N; i++) {
+				if (!cells[i] || hang[i]) continue;
+				if (cells[i] === 10 || isKey(cells[i]) || isFly(cells[i])) loose.push([i, cells[i]]);
 				else dropped.push(i);
 				cells[i] = 0;
 			}
-			for (const i of loose) {
-				const x = cellX(L, i), y = cellY(L, i);
-				let best = -1, bd = 1e400;
+			for (const [i, v] of loose) {
+				const x = cellX(L, i), y = cellY(L, i), c = colorOf$1(v);
+				let best = -1, bd = 1e400, own = false;
 				for (let j = 0; j < L.N; j++) {
 					if (cells[j] || !L.valid[j] || cellRow(L, j) < minRow || !attachable(L, cells, j)) continue;
+					let mine = false;
+					if (c) for (let k = 0; k < 6 && !mine; k++) {
+						const n = L.nb[j * 6 + k];
+						mine = n >= 0 && colorOf$1(cells[n]) === c;
+					}
 					const d = (cellX(L, j) - x) ** 2 + (cellY(L, j) - y) ** 2;
-					if (d < bd) {
+					if (mine && !own || mine === own && d < bd) {
 						bd = d;
 						best = j;
+						own = mine;
 					}
 				}
-				if (best >= 0 && countLeft(L, cells) > 0) {
-					cells[best] = 10;
+				if (best >= 0 && (v !== 10 || countLeft(L, cells) > 0)) {
+					cells[best] = v;
 					moved.push([i, best]);
-				} else dropped.push(i);
+				} else if (isKey(v)) {
+					dropped.push(i);
+					keys.push(i);
+					for (let j = 0; j < L.N; j++) if (cells[j] === 147 + c) {
+						cells[j] = c;
+						opened.push(j);
+					}
+				} else {
+					dropped.push(i);
+					if (isFly(v)) freed.push(i);
+				}
 			}
 			for (let i = 0; i < L.N; i++) {
 				if (cells[i] !== 11) continue;
@@ -726,16 +948,19 @@ var gen = (function(exports) {
 			}
 		}
 		for (const i of turned.slice()) for (let k = 0; k < 6; k++) {
-			const j = L.nb[i * 6 + k];
-			if (j >= 0 && cells[j] && cells[j] !== 7) {
+			const j = L.nb[i * 6 + k], v = j >= 0 ? cells[j] : 0;
+			if (v && v !== 7 && !isKey(v) && !isLock(v) && !isFly(v)) {
 				cells[j] = 7;
 				turned.push(j);
 			}
 		}
 		const left = countLeft(L, cells);
 		const mask = shotMask(L, cells);
-		let rng = st.rng, wait = st.wait ?? 0, cur = st.next, next;
-		[rng, next, wait] = draw(rng, mask, wait);
+		let rng = st.rng, wait = st.wait ?? 0, cur = st.cur, next = st.next;
+		if (!power) {
+			cur = st.next;
+			[rng, next, wait] = draw(rng, mask, wait);
+		}
 		let reloaded = 0;
 		if (left > 0 && !(mask & 1 << cur)) {
 			reloaded = cur;
@@ -748,6 +973,16 @@ var gen = (function(exports) {
 			dropped,
 			cell
 		});
+		let meter = st.meter ?? 0, charges = (st.charges ?? 0) - (power ? 1 : 0), charged = 0;
+		if (L.powers) {
+			meter += dropped.filter((i) => i !== cell).length;
+			while (meter >= 12 && charges < 3) {
+				meter -= 12;
+				charges++;
+				charged++;
+			}
+			if (charges >= 3) meter = Math.min(meter, 12);
+		}
 		return {
 			score: pts,
 			state: {
@@ -760,7 +995,9 @@ var gen = (function(exports) {
 				shots: st.shots + 1,
 				left,
 				score: (st.score ?? 0) + pts.total,
-				top: left && L.def.mode !== "rush" ? viewTop(lowestRow(L, cells), L.low) : st.top
+				meter,
+				charges,
+				top: left && L.def.mode !== "rush" ? viewFor(L, cells) : st.top
 			},
 			color,
 			popped,
@@ -773,15 +1010,44 @@ var gen = (function(exports) {
 			combos,
 			moved,
 			lines,
-			turned
+			turned,
+			melted,
+			tinted,
+			painted,
+			opened,
+			freed,
+			keys,
+			charged,
+			power
 		};
 	}
-	/** A shot at `deg` degrees: the path and what happened (see place). Null if it found nowhere to stick. */
-	function shoot(L, st, deg) {
+	/** The group of colour `c` from cell `i`: cells of that colour or wild, connected. */
+	function groupFrom(L, cells, i, c) {
+		const seen = new Uint8Array(L.N), group = [i];
+		seen[i] = 1;
+		for (let q = 0; q < group.length; q++) {
+			const a = group[q];
+			for (let k = 0; k < 6; k++) {
+				const j = L.nb[a * 6 + k];
+				if (j >= 0 && !seen[j] && (colorOf$1(cells[j]) === c || cells[j] === 9)) {
+					seen[j] = 1;
+					group.push(j);
+				}
+			}
+		}
+		return group;
+	}
+	/**
+	* A shot at `deg` degrees: the path and what happened (see place). Null if it found nowhere to stick. `power`: a
+	* power-up fired instead of the bubble in the cannon ('blast', 'fire' or 'wild'; see POWERS).
+	*/
+	/** @param {any} L @param {any} st @param {number} deg @param {string | null} [power] */
+	function shoot(L, st, deg, power = null) {
+		if (power === "fire") return burn(L, st, deg);
 		const tr = trace(L, st, deg);
 		if (tr.cell < 0) return null;
 		return {
-			...place(L, st, tr.cell),
+			...place(L, st, tr.cell, power),
 			path: tr.path,
 			cell: tr.cell
 		};
@@ -2203,6 +2469,41 @@ C C C C C
 			[2, 3],
 			[2, 3],
 			[2, 4]
+		],
+		ice: [
+			[1, 1],
+			[1, 2],
+			[1, 2],
+			[2, 2],
+			[2, 3]
+		],
+		clear: [
+			[1, 2],
+			[1, 2],
+			[2, 3],
+			[2, 3],
+			[2, 4]
+		],
+		paint: [
+			[1, 1],
+			[1, 2],
+			[1, 2],
+			[2, 2],
+			[2, 3]
+		],
+		key: [
+			[1, 1],
+			[1, 1],
+			[1, 1],
+			[1, 2],
+			[1, 2]
+		],
+		firefly: [
+			[2, 2],
+			[2, 3],
+			[3, 3],
+			[3, 4],
+			[3, 5]
 		]
 	};
 	/** A countdown's number when the level starts, per tier as [min, max]: fewer shots on harder levels. */
@@ -2239,7 +2540,7 @@ C C C C C
 	function wantFor(feature, tier, seed, { mix = null, bomb = false, tutorial = false } = {}) {
 		const u = rand(seed * 0x85ebca77 >>> 0)[1];
 		const want = {};
-		if (feature) {
+		if (feature && COUNT[feature]) {
 			const [a, b] = COUNT[feature][tier - 1];
 			want[feature] = tutorial ? TUTORIAL.count : a + Math.floor(u * (b - a + 1));
 		}
@@ -2799,6 +3100,32 @@ C C C C C
 			maxDepth: 1,
 			apart: 3
 		},
+		ice: {
+			depth: [1, 3],
+			size: [1, 3],
+			apart: 3
+		},
+		clear: {
+			depth: [0, 2],
+			apart: 3
+		},
+		paint: {
+			depth: [0, 2],
+			apart: 3,
+			minOthers: 2
+		},
+		key: {
+			locks: [1, 2],
+			maxDepth: 2,
+			minFall: 3,
+			cap: .5,
+			range: 9
+		},
+		firefly: {
+			share: .5,
+			minDepth: 1,
+			apart: 3
+		},
 		greedyCheckFrom: 2,
 		tries: 12
 	};
@@ -3143,6 +3470,176 @@ C C C C C
 				cell: o.i
 			});
 		}
+		for (let k = 0; k < (want.ice ?? 0); k++) {
+			const P = PLACE.ice, dep = depths(L, cells), opts = [];
+			for (let i = L.W; i < L.N; i++) {
+				if (!coloured(cells[i], i) || dep[i] < P.depth[0] || dep[i] > P.depth[1] || !farFrom(i, "ice", P.apart)) continue;
+				const own = colorOf(cells[i]);
+				let melt = false;
+				for (let q = 0; q < 6 && !melt; q++) {
+					const j = L.nb[i * 6 + q], c = j >= 0 ? colorOf(cells[j]) : 0;
+					if (!c || c === own) continue;
+					const g = groupAt$1(L, cells, j, i);
+					melt = g.length >= 2 && g.some((x) => dep[x] === 0);
+				}
+				if (melt) opts.push({
+					i,
+					score: Math.min(groupAt$1(L, cells, i).length, 8) + r01() * 3
+				});
+			}
+			if (!opts.length) break;
+			opts.sort((a, b) => b.score - a.score);
+			const o = choose(opts, 5, (v) => 135 + colorOf(v));
+			if (!o) break;
+			placed.push({
+				kind: "ice",
+				cell: o.i
+			});
+			const size = P.size[0] + Math.floor(r01() * (P.size[1] - P.size[0] + 1)), c = cells[o.i] - 135;
+			for (let n = 1, q = 0; n < size && q < 6; q++) {
+				const j = L.nb[o.i * 6 + q];
+				if (j >= L.W && cells[j] === c && !held.has(j)) {
+					cells[j] = 135 + c;
+					n++;
+				}
+			}
+		}
+		for (let k = 0; k < (want.clear ?? 0); k++) {
+			const P = PLACE.clear, dep = depths(L, cells), opts = [];
+			for (let i = L.W; i < L.N; i++) {
+				if (!coloured(cells[i], i) || dep[i] < P.depth[0] || dep[i] > P.depth[1] || !farFrom(i, "clear", P.apart)) continue;
+				const near = /* @__PURE__ */ new Set();
+				for (let q = 0; q < 6; q++) {
+					const j = L.nb[i * 6 + q], c = j >= 0 ? colorOf(cells[j]) : 0;
+					if (c && groupAt$1(L, cells, j, i).length >= 2) near.add(c);
+				}
+				if (near.size >= 2) opts.push({
+					i,
+					score: near.size + Math.min(clearValue(L, cells, /* @__PURE__ */ new Set([i])).fall, 5) * .4 + r01() * 2
+				});
+			}
+			if (!opts.length) break;
+			opts.sort((a, b) => b.score - a.score);
+			const o = choose(opts, 5, () => 15);
+			if (!o) break;
+			placed.push({
+				kind: "clear",
+				cell: o.i
+			});
+		}
+		for (let k = 0; k < (want.paint ?? 0); k++) {
+			const P = PLACE.paint, dep = depths(L, cells), opts = [];
+			for (let i = L.W; i < L.N; i++) {
+				if (!coloured(cells[i], i) || dep[i] < P.depth[0] || dep[i] > P.depth[1] || !farFrom(i, "paint", P.apart)) continue;
+				const own = colorOf(cells[i]), g = new Set(groupAt$1(L, cells, i));
+				if (g.size < 2) continue;
+				let others = 0, joins = 0;
+				for (let q = 0; q < 6; q++) {
+					const j = L.nb[i * 6 + q];
+					if (j < 0 || g.has(j) || !(cells[j] >= 1 && cells[j] <= COLORS) || cells[j] === own) continue;
+					others++;
+					for (let m = 0; m < 6; m++) {
+						const n = L.nb[j * 6 + m];
+						if (n >= 0 && n !== i && !g.has(n) && colorOf(cells[n]) === own) {
+							joins++;
+							break;
+						}
+					}
+				}
+				if (others >= P.minOthers) opts.push({
+					i,
+					score: others + 1.5 * joins + r01() * 2
+				});
+			}
+			if (!opts.length) break;
+			opts.sort((a, b) => b.score - a.score);
+			const o = choose(opts, 4, (v) => 153 + colorOf(v));
+			if (!o) break;
+			placed.push({
+				kind: "paint",
+				cell: o.i
+			});
+		}
+		for (let k = 0; k < (want.key ?? 0); k++) {
+			const P = PLACE.key, dep = depths(L, cells), N = countBubbles(L, cells), spots = [];
+			for (const g of allGroups(L, cells).groups) {
+				if (g.cells.length < 2) continue;
+				const gs = new Set(g.cells), f = fallAfter(L, cells, gs);
+				if (f.n < P.minFall || f.n > N * P.cap) continue;
+				for (const i of f.cells) {
+					if (!coloured(cells[i], i) || rowOf(L, i) < 1 || dep[i] > P.maxDepth || !farFrom(i, "lock", 3)) continue;
+					let link = false;
+					for (let q = 0; q < 6 && !link; q++) link = gs.has(L.nb[i * 6 + q]);
+					if (link) spots.push({
+						i,
+						score: f.n + r01() * 2
+					});
+				}
+			}
+			if (!spots.length) break;
+			spots.sort((a, b) => b.score - a.score);
+			const used = new Set(placed.filter((p) => p.kind === "key").map((p) => colorOf(cells[p.cell])));
+			const free = [
+				1,
+				2,
+				3,
+				4,
+				5,
+				6
+			].filter((c) => !used.has(c) && [...Array(L.N).keys()].some((x) => colorOf(cells[x]) === c));
+			if (!free.length) break;
+			const c = free[Math.floor(r01() * free.length)];
+			const n = P.locks[0] + Math.floor(r01() * (P.locks[1] - P.locks[0] + 1)), locks = [];
+			for (const sp of spots) {
+				if (locks.length >= n) break;
+				if (locks.some((l) => dist(l, sp.i) < 3)) continue;
+				locks.push(sp.i);
+			}
+			const top = Math.min(...locks.map((x) => rowOf(L, x))), bottom = Math.max(...locks.map((x) => rowOf(L, x)));
+			const keyOpts = [];
+			for (let i = L.W; i < L.N; i++) {
+				if (colorOf(cells[i]) !== c || !coloured(cells[i], i) || dep[i] < 0 || dep[i] > 1 || locks.includes(i)) continue;
+				if (rowOf(L, i) < bottom - P.range || rowOf(L, i) > top + P.range || groupAt$1(L, cells, i).length < 2) continue;
+				if (locks.some((l) => dist(l, i) < 2)) continue;
+				keyOpts.push({
+					i,
+					score: groupAt$1(L, cells, i).length + r01() * 3
+				});
+			}
+			if (!keyOpts.length) break;
+			keyOpts.sort((a, b) => b.score - a.score);
+			const o = choose(keyOpts, 4, () => 141 + c);
+			if (!o) break;
+			for (const l of locks) {
+				cells[l] = 147 + c;
+				placed.push({
+					kind: "lock",
+					cell: l
+				});
+			}
+			placed.push({
+				kind: "key",
+				cell: o.i
+			});
+		}
+		for (let k = 0; k < (want.firefly ?? 0); k++) {
+			const P = PLACE.firefly, dep = depths(L, cells), last = Math.max(2, Math.floor(nrows * P.share)), opts = [];
+			for (let i = 0; i < L.N; i++) {
+				if (rowOf(L, i) > last || !coloured(cells[i], i) || dep[i] < P.minDepth || !farFrom(i, "firefly", P.apart)) continue;
+				opts.push({
+					i,
+					score: dep[i] + (last - rowOf(L, i)) * .2 + r01() * 3
+				});
+			}
+			if (!opts.length) break;
+			opts.sort((a, b) => b.score - a.score);
+			const o = choose(opts, 6, (v) => 159 + colorOf(v));
+			if (!o) break;
+			placed.push({
+				kind: "firefly",
+				cell: o.i
+			});
+		}
 		if (want.bomb) {
 			const low = lowestRow(L, cells), spots = [];
 			for (let r = Math.max(1, low - PLACE.bomb.bottomRows + 1); r <= low; r++) for (let c = 0; c < L.rowW(r); c++) if (coloured(cells[r * L.W + c], r * L.W + c)) spots.push(r * L.W + c);
@@ -3173,7 +3670,13 @@ C C C C C
 			cloud: 0,
 			turn: r.lines?.length ?? 0,
 			countdown: 0,
-			chameleon: 0
+			chameleon: 0,
+			ice: r.melted?.length ?? 0,
+			clear: r.tinted?.length ?? 0,
+			paint: 0,
+			key: r.keys?.length ?? 0,
+			firefly: r.freed?.length ?? 0,
+			powers: r.charged ?? 0
 		};
 		for (const i of r.popped) {
 			const v = r.before[i];
@@ -3182,6 +3685,7 @@ C C C C C
 			if (v === CLOUD) t.cloud++;
 			if (isCount(v)) t.countdown++;
 			if (isCham(v)) t.chameleon++;
+			if (isPaint(v)) t.paint++;
 		}
 		for (const i of r.dropped) if (isCount(r.before[i])) t.countdown++;
 		for (const i of r.dropped) if (r.before[i] === STONE) t.stone++;
@@ -3291,7 +3795,11 @@ C C C C C
 			"cloud",
 			"turn"
 		].includes(feature) && !mine.some((x) => x.dropped > 0)) why.push("no drop");
-		if (tier >= PLACE.greedyCheckFrom && gFirst && feature !== "bomb" && feature !== "pegs") why.push("greedy first");
+		if (tier >= PLACE.greedyCheckFrom && gFirst && ![
+			"bomb",
+			"pegs",
+			"powers"
+		].includes(feature)) why.push("greedy first");
 		return {
 			pass: !why.length,
 			why,
@@ -4117,7 +4625,7 @@ C C C C C
 	*   avoid?: Set<string> | null, stones?: boolean, beam?: number, mode?: 'light' | 'full', deadline?: number,
 	*   collect?: boolean, tests?: boolean }} [opts]
 	*/
-	function candidate(tier, seed, { feature = null, count = null, mix = null, bomb = false, tutorial = false, avoid = null, stones = true, beam = 120, mode = "light", deadline = 1e400, collect = false, tests = true } = {}) {
+	function candidate(tier, seed, { feature = null, count = null, mix = null, bomb = false, tutorial = false, avoid = null, stones = true, powers = false, beam = 120, mode = "light", deadline = 1e400, collect = false, tests = true } = {}) {
 		const t = {};
 		let t0 = performance.now();
 		const lap = (k) => {
@@ -4153,18 +4661,21 @@ C C C C C
 		let rows = st.rows;
 		if (!rows.length || tutorial && rows.length > TUTORIAL.maxRows) return fail("shape");
 		const pegFeature = feature === "pegs", pegMix = mix === "pegs";
-		const want = wantFor(pegFeature ? null : feature, tier, seed, {
+		const placeFeature = pegFeature || feature === "powers" ? null : feature;
+		const want = wantFor(placeFeature, tier, seed, {
 			mix: pegMix ? null : mix,
 			bomb,
 			tutorial
 		});
-		if (feature && !pegFeature && count != null) want[feature] = count;
+		if (placeFeature && count != null) want[feature] = count;
 		const pegCount = pegFeature ? tutorial ? 1 : count ?? wantFor("pegs", tier, seed).pegs : pegMix ? 1 : 0;
 		const def = {
 			cols: 11,
 			rows,
 			seed
 		};
+		if (feature === "firefly") def.goal = "fireflies";
+		if (powers || feature === "powers") def.powers = true;
 		if (Object.keys(want).length) {
 			const p = placeSpecials(rows, seed, want, {
 				tier,
@@ -4264,6 +4775,8 @@ C C C C C
 			seed,
 			tier,
 			...def.pegs ? { pegs: def.pegs } : {},
+			...def.goal ? { goal: def.goal } : {},
+			...def.powers ? { powers: true } : {},
 			par: j.par,
 			shots: j.shots,
 			points: j.points,
@@ -4325,7 +4838,12 @@ C C C C C
 			"cloud",
 			"turn",
 			"countdown",
-			"chameleon"
+			"chameleon",
+			"ice",
+			"clear",
+			"paint",
+			"key",
+			"firefly"
 		],
 		bombChance: [
 			0,
@@ -4333,7 +4851,8 @@ C C C C C
 			.15,
 			.2,
 			.25
-		]
+		],
+		powers: true
 	};
 	/**
 	* The light pipeline on one seed: the generator's result (see candidate) for an Endless level of `target`. `choice`
@@ -4350,6 +4869,7 @@ C C C C C
 			count: feature ? COUNT[feature][target - 1][0] + Math.floor(u(14) * (COUNT[feature][target - 1][1] - COUNT[feature][target - 1][0] + 1)) : null,
 			bomb,
 			stones: choice ? choice.includes("stone") : true,
+			powers: !!cfg.powers,
 			beam: cfg.beam,
 			mode: "light",
 			deadline,
@@ -4639,6 +5159,22 @@ C C C C C
 	// web/src/bubbles/core/server.js
 	/** The themes of the weeks: plain bubbles or one special bubble. */
 	var THEMES = ["plain", ...ENDLESS.features];
+	/**
+	* The themes before ice, glass, paint, keys and fireflies came (2026-12-18): the weeks before NEW_THEMES_FROM keep
+	* their order, so a week already begun keeps its theme.
+	*/
+	var OLD_THEMES = [
+		"plain",
+		"blast",
+		"breaker",
+		"wild",
+		"stone",
+		"cloud",
+		"turn",
+		"countdown",
+		"chameleon"
+	];
+	var NEW_THEMES_FROM = "2026-12-21";
 	/** The tier of each weekday, Monday first. */
 	var DAY_TIERS = [
 		2,
@@ -4664,13 +5200,14 @@ C C C C C
 	}
 	/** The theme of the week `date` is in: every round of weeks goes through all themes in an order of its own. */
 	function weekTheme(date) {
+		const themes = mondayOf(date) >= "2026-12-21" ? THEMES : OLD_THEMES;
 		const week = Math.floor((dayNumber(mondayOf(date)) - dayNumber("2024-01-01")) / 7);
-		const round = Math.floor(week / THEMES.length), order = THEMES.map((t, i) => ({
+		const round = Math.floor(week / themes.length), order = themes.map((t, i) => ({
 			t,
 			k: hash(`bubbles-round-${round}-${i}`)
 		}));
 		order.sort((a, b) => a.k - b.k);
-		return order[(week % THEMES.length + THEMES.length) % THEMES.length].t;
+		return order[(week % themes.length + themes.length) % themes.length].t;
 	}
 	var shape = (level) => {
 		const { exact, tries, ...rest } = level;
@@ -4712,6 +5249,7 @@ C C C C C
 		};
 	}
 	exports.DAY_TIERS = DAY_TIERS;
+	exports.NEW_THEMES_FROM = NEW_THEMES_FROM;
 	exports.THEMES = THEMES;
 	exports.generateBubblesDaily = generateBubblesDaily;
 	exports.generateBubblesHoliday = generateBubblesHoliday;

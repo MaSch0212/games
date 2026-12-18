@@ -1,7 +1,7 @@
 import renderer from './renderer.js?raw'; // the source, to see what it can do
 import { describe, expect, it } from 'vitest';
 import { initialState, loadLevel, shoot } from '../core/engine.js';
-import { FEATURES } from '../core/features.js';
+import { FEATURES, LATER } from '../core/features.js';
 import { SHOT_SOUNDS, SPECIAL_SOUNDS } from './sounds';
 
 
@@ -22,7 +22,7 @@ describe('bubbles sounds', () => {
   });
 
   it('says how every special bubble is heard', () => {
-    const missing = [...FEATURES, 'bomb'].filter((f) => !(f in SPECIAL_SOUNDS));
+    const missing = [...FEATURES, ...LATER, 'bomb'].filter((f) => !(f in SPECIAL_SOUNDS));
     expect(missing, 'add the new special to SPECIAL_SOUNDS in sounds.ts').toEqual([]);
   });
 });

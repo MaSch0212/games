@@ -152,7 +152,7 @@ camp.forEach((c, i) => {
   if (!f?.ok) throw new Error(`slot ${i} (${s.kind}): no level passed the final judge`);
   const lv = f.level;
   levels.push({
-    id: idOf(lv.rows, lv.seed), chapter: s.chapter, tier: s.tier, seed: lv.seed, cols: lv.cols, rows: lv.rows, ...(lv.pegs ? { pegs: lv.pegs } : {}),
+    id: idOf(lv.rows, lv.seed), chapter: s.chapter, tier: s.tier, seed: lv.seed, cols: lv.cols, rows: lv.rows, ...(lv.pegs ? { pegs: lv.pegs } : {}), ...(lv.goal ? { goal: lv.goal } : {}), ...(lv.powers ? { powers: true } : {}),
     par: lv.par, shots: lv.shots, points: lv.points, stars: lv.stars, solution: lv.solution, beam: TIGHT_BEAM, q: lv.q, ceil: lv.ceil,
     shapes: lv.shapes, motifs: lv.motifs,
   });

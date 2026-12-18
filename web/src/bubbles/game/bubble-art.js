@@ -286,6 +286,18 @@ export function paintSpecial(g, kind, h, rr) { // also 'cloud' and 'turn' (a tur
     shine(g, h - rr * 0.12, h - rr * 0.42, rr * 0.26, rr * 0.12, 0.7);
     return;
   }
+  if (kind === 'glass') {
+    // a clear bubble: glass with no colour, a light rim, the back wall seen through it
+    const body = g.createRadialGradient(h - rr * 0.3, h - rr * 0.35, rr * 0.1, h, h, rr);
+    body.addColorStop(0, 'rgba(255, 255, 255, 0.55)'); body.addColorStop(0.7, 'rgba(200, 225, 240, 0.22)'); body.addColorStop(1, 'rgba(160, 200, 225, 0.5)');
+    g.fillStyle = body; g.beginPath(); g.arc(h, h, rr * 0.97, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(235, 248, 255, 0.9)'; g.lineWidth = rr * 0.07;
+    g.beginPath(); g.arc(h, h, rr * 0.93, 0, TAU); g.stroke();
+    g.strokeStyle = 'rgba(60, 90, 120, 0.45)'; g.lineWidth = rr * 0.04;
+    g.beginPath(); g.arc(h, h, rr * 0.99, 0, TAU); g.stroke();
+    shine(g, h - rr * 0.36, h - rr * 0.46, rr * 0.32, rr * 0.16, 0.85);
+    return;
+  }
   if (kind === 'turn') {
     // a turning line breaker: a glassy steel-blue shell with a dark ring; the game draws its bar on top
     g.fillStyle = shade(g, h, rr, ['#a9c6dc', '#4d6a86', '#1b2738']);

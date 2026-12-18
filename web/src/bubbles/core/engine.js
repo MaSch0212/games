@@ -79,6 +79,34 @@ export const COUNT = 32;
 export const COUNT_MAX = 9;
 /** A chameleon of colour c that turns d after the next shot (and back after the one after) is CHAM + (c - 1) * 6 + d - 1. */
 export const CHAM = 96;
+/**
+ * A clear (glass) bubble: colourless, joins no group; when a coloured bubble next to it pops, it takes that colour and
+ * is a plain bubble from then on (the first one to pop beside it gives the colour).
+ */
+export const CLEAR = 15;
+/**
+ * Ice of colour c is ICE + c: a bubble frozen in a block of ice. It joins no group and does not pop; a pop next to it,
+ * or a blast, bomb or line reaching it, melts it, and every block of ice it touches with it (a cluster melts at once).
+ * It falls like any bubble when cut off.
+ */
+export const ICE = 135;
+/**
+ * A key of colour c is KEY + c: a bubble of colour c with a key inside. When it pops, every lock of its colour opens.
+ * Cut off, it flies to the nearest free spot beside a bubble of its colour (else beside any bubble) instead of falling.
+ */
+export const KEY = 141;
+/**
+ * A lock of colour c is LOCK + c: a bubble of colour c behind a padlock. It never pops and never falls, and it holds
+ * what hangs from it like the ceiling, until a key of its colour pops: then it is a plain bubble.
+ */
+export const LOCK = 147;
+/** A paint bubble of colour c is PAINT + c: a bubble of colour c; when it pops, the bubbles around it take its colour. */
+export const PAINT = 153;
+/**
+ * A firefly in a bubble of colour c is FLY + c: it pops with its colour and is free then. In a level with the goal
+ * 'fireflies' freeing them all wins. Cut off, it flies like a key.
+ */
+export const FLY = 159;
 export const countdown = (n) => COUNT + n - 1;
 export const chameleon = (c, d) => CHAM + (c - 1) * 6 + d - 1;
 export const isBreaker = (v) => v > ROW && v <= ROW + COLORS;
@@ -89,16 +117,31 @@ export const isCham = (v) => v >= CHAM && v < CHAM + 36;
 export const countOf = (v) => v - COUNT + 1;
 /** A chameleon's other colour (the one it turns next). */
 export const chamNext = (v) => ((v - CHAM) % 6) + 1;
-const COLOR = new Uint8Array(256);
+export const isIce = (v) => v > ICE && v <= ICE + COLORS;
+export const isKey = (v) => v > KEY && v <= KEY + COLORS;
+export const isLock = (v) => v > LOCK && v <= LOCK + COLORS;
+export const isPaint = (v) => v > PAINT && v <= PAINT + COLORS;
+export const isFly = (v) => v > FLY && v <= FLY + COLORS;
+const COLOR = new Uint8Array(256), HUE = new Uint8Array(256);
 for (let c = 1; c <= COLORS; c++) {
-  COLOR[c] = c; COLOR[ROW + c] = c;
+  COLOR[c] = c; COLOR[ROW + c] = c; COLOR[KEY + c] = c; COLOR[PAINT + c] = c; COLOR[FLY + c] = c;
   for (let d = 1; d <= COLORS; d++) if (d !== c) COLOR[chameleon(c, d)] = c;
 }
-/** The colour of a cell value (0 for none: empty, stone, blast, wild, bomb, cloud, turning breaker, countdown). */
-export const colorOf = (v) => COLOR[v];
+HUE.set(COLOR);
+for (let c = 1; c <= COLORS; c++) { HUE[ICE + c] = c; HUE[LOCK + c] = c; }
 /**
- * The letter of a cell value in a level's rows ('.' empty, '1'..'6', S stone, B blast, W wild, X bomb, C cloud, a..f
- * row breakers, H R L turning breakers (across, /, \); countdowns and chameleons are letters from U+00C0 on).
+ * The colour of a cell value, as it matches in groups (0 for none: empty, stone, blast, wild, bomb, cloud, turning
+ * breaker, countdown, clear, ice and locks).
+ */
+export const colorOf = (v) => COLOR[v];
+/** The colour a cell value shows: its colour, and also the colour of the bubble inside ice or behind a lock. */
+export const hueOf = (v) => HUE[v];
+/** Cell values with a letter of their own from U+00C0 on (see cellChar). */
+const lettered = (v) => isCount(v) || (isCham(v) && COLOR[v] > 0) || isIce(v) || isKey(v) || isLock(v) || isPaint(v) || isFly(v);
+/**
+ * The letter of a cell value in a level's rows ('.' empty, '1'..'6', S stone, B blast, W wild, X bomb, C cloud, G clear,
+ * a..f row breakers, H R L turning breakers (across, /, \); countdowns, chameleons, ice, keys, locks, paint and
+ * fireflies are letters from U+00C0 on: the value + 160).
  */
 export function cellChar(v) {
   if (!v) return '.';
@@ -108,6 +151,7 @@ export function cellChar(v) {
   if (v === WILD) return 'W';
   if (v === BOMB) return 'X';
   if (v === CLOUD) return 'C';
+  if (v === CLEAR) return 'G';
   if (isTurn(v)) return 'HRL'[v - TURN];
   if (v >= COUNT) return String.fromCharCode(0xc0 + v - COUNT);
   return String.fromCharCode(96 + v - ROW);
@@ -120,14 +164,15 @@ export function charCell(ch) {
   if (ch === 'W') return WILD;
   if (ch === 'X') return BOMB;
   if (ch === 'C') return CLOUD;
+  if (ch === 'G') return CLEAR;
   if (ch === 'H' || ch === 'R' || ch === 'L') return TURN + 'HRL'.indexOf(ch);
   if (ch >= 'a' && ch <= 'f') return ROW + ch.charCodeAt(0) - 96;
   const v = ch.charCodeAt(0) - 0xc0 + COUNT;
-  return isCount(v) || (isCham(v) && COLOR[v]) ? v : 0;
+  return lettered(v) ? v : 0;
 }
 /**
  * The features a level uses (for its tutorial cards): stone, blast, breaker, wild, bomb, pegs, cloud, turn,
- * countdown, chameleon.
+ * countdown, chameleon, ice, clear, paint, key (keys and locks), firefly (the goal) and powers (the power meter).
  */
 export function featuresOf(def) {
   const all = def.rows.join(''), out = [];
@@ -141,6 +186,12 @@ export function featuresOf(def) {
   if (/[HRL]/.test(all)) out.push('turn');
   if (/[\u00c0-\u00c8]/.test(all)) out.push('countdown');
   if (/[\u0100-\u0123]/.test(all)) out.push('chameleon');
+  if (/[\u0128-\u012d]/.test(all)) out.push('ice');
+  if (all.includes('G')) out.push('clear');
+  if (/[\u013a-\u013f]/.test(all)) out.push('paint');
+  if (/[\u012e-\u0139]/.test(all)) out.push('key');
+  if (def.goal === 'fireflies') out.push('firefly');
+  if (def.powers) out.push('powers');
   return out;
 }
 
@@ -201,9 +252,11 @@ export function loadLevel(def) {
   }
   // the colours of the level: shot when no colour is left on the board but bubbles are (stones, blasts, wild ones)
   let palette = 0;
-  for (const row of def.rows) for (const ch of row) { const c = colorOf(charCell(ch)); if (c) palette |= 1 << c; }
+  for (const row of def.rows) for (const ch of row) { const c = hueOf(charCell(ch)); if (c) palette |= 1 << c; }
   // view, low: the rows of the screen and the row the lowest bubble is kept at (smaller only for the tutorial's scenes)
-  const L = { def, W, H, N, nb, valid, rowW, palette, pegs: def.pegs ?? [], view: def.view ?? VIEW_ROWS, low: def.low ?? LOW_ROW };
+  // goal: 'clear' (every bubble that must go) or 'fireflies' (free them all); powers: the power meter is on
+  const L = { def, W, H, N, nb, valid, rowW, palette, pegs: def.pegs ?? [], view: def.view ?? VIEW_ROWS, low: def.low ?? LOW_ROW,
+    goal: def.goal ?? 'clear', powers: !!def.powers };
   return L;
 }
 
@@ -256,12 +309,16 @@ export function draw(rng, mask, wait = 0) {
   return [s, color, next >>> 0];
 }
 
-/** The colours the cannon draws from: those on the board, or the level's own when only colourless bubbles are left. */
+/**
+ * The colours the cannon draws from: those on the board; when none is left, the colours in ice and behind locks; else
+ * the level's own while bubbles without a colour are left.
+ */
 export function shotMask(L, cells) {
   const m = present(L, cells);
   if (m) return m;
-  for (let i = 0; i < L.N; i++) if (cells[i]) return L.palette;
-  return 0;
+  let h = 0, any = false;
+  for (let i = 0; i < L.N; i++) if (cells[i]) { any = true; const c = HUE[cells[i]]; if (c) h |= 1 << c; }
+  return h || (any ? L.palette : 0);
 }
 
 export function lowestRow(L, cells) {
@@ -271,6 +328,19 @@ export function lowestRow(L, cells) {
 
 /** The view's top row for a board whose lowest bubble is in row `low`. */
 export const viewTop = (low, lowRow = LOW_ROW) => Math.max(0, low - lowRow);
+/**
+ * The view's top row for a board: it keeps the lowest bubble at row L.low. In a level of fireflies it moves up further
+ * while a firefly is above that, letting what is left below come down to two rows more (bubbles left behind there must
+ * not keep the fireflies out of sight).
+ */
+export function viewFor(L, cells) {
+  const low = lowestRow(L, cells);
+  if (L.goal !== 'fireflies') return viewTop(low, L.low);
+  let fly = -1;
+  for (let i = L.N - 1; i >= 0 && fly < 0; i--) if (isFly(cells[i])) fly = cellRow(L, i);
+  if (fly < 0) return viewTop(low, L.low);
+  return Math.max(0, low - L.low - 2, fly - L.low);
+}
 
 /**
  * The state: cells (colour per cell, 0 empty), rng, cur and next (the colours in the cannon), shots (made so far),
@@ -289,16 +359,36 @@ export function initialState(L) {
   let rng = (L.def.seed ?? 1) >>> 0, wait = 0, cur, next;
   [rng, cur, wait] = draw(rng, mask, wait);
   [rng, next, wait] = draw(rng, mask, wait);
-  return { cells, rng, wait, cur, next, shots: 0, left, score: 0, top: viewTop(lowestRow(L, cells), L.low) };
+  // meter: dropped bubbles towards the next power-up charge (levels with powers); charges: power-ups held
+  return { cells, rng, wait, cur, next, shots: 0, left, score: 0, top: viewFor(L, cells), meter: 0, charges: 0 };
 }
 
-/** The bubbles still to clear: every bubble but stones and clouds, which need not go (a level is won without them). */
+/**
+ * What is still to do: the bubbles to clear (every bubble but stones and clouds, which need not go), or in a level of
+ * fireflies the fireflies not yet free.
+ */
 function countLeft(L, cells) {
   let n = 0;
+  if (L.goal === 'fireflies') { for (let i = 0; i < L.N; i++) if (isFly(cells[i])) n++; return n; }
   for (let i = 0; i < L.N; i++) if (cells[i] && cells[i] !== STONE && cells[i] !== CLOUD) n++;
   return n;
 }
 export const mustClear = (v) => v && v !== STONE && v !== CLOUD;
+
+// ---- power-ups ----
+// Dropped bubbles (not popped ones, and not the shot itself) fill the power meter of a level with powers; every METER
+// of them is a charge, up to MAX_CHARGES held. A charge is spent on one of POWERS, fired in place of the bubble in the
+// cannon: it costs a shot, and the cannon keeps its bubbles (the draw does not move on).
+//   blast  sticks like a bubble and goes off like a blast bubble
+//   fire   a fireball: flies straight (no bounce) and burns every bubble it touches (stones, ice and locks too) until it
+//          leaves through a wall or the top of the screen; what is cut off falls
+//   wild   a rainbow shot: sticks and takes the colour of the biggest group it touches (ties: the lower colour), and
+//          pops with it like a rainbow bubble
+export const METER = 12;
+export const MAX_CHARGES = 3;
+export const POWERS = ['blast', 'fire', 'wild'];
+/** A fireball burns what its centre passes closer than this to. */
+export const FIRE_R = 0.8;
 
 // ---- points ----
 // Points reward what the game is about: few shots, dropping rather than popping, and much at once. A popped bubble
@@ -319,6 +409,8 @@ export function shotPoints(shot) {
 export const finalScore = (L, st) => st.score + Math.max(0, shotsLeft(L, st)) * SHOT_BONUS;
 
 export const swapped = (st) => ({ ...st, cur: st.next, next: st.cur });
+/** Whether a power-up can be fired now. */
+export const canPower = (L, st) => L.powers && (st.charges ?? 0) > 0 && st.left > 0 && shotsLeft(L, st) > 0;
 export const isWon = (st) => st.left === 0;
 export const shotsLeft = (L, st) => (L.def.shots ?? Infinity) - st.shots;
 export const isLost = (L, st) => st.left > 0 && shotsLeft(L, st) <= 0;
@@ -468,30 +560,81 @@ export function trace(L, st, deg) {
  * bubble moving into the cannon had when that colour left the board and the cannon got another one instead (else 0).
  * The new next bubble is always drawn from the colours on the board, so only the one moving up can change.
  */
-export function place(L, st, cell) {
+/** @param {any} L @param {any} st @param {number} cell @param {string | null} [power] */
+export function place(L, st, cell, power = null) {
+  return resolve(L, st, cell, power, null);
+}
+
+/**
+ * The cells a fireball at `deg` burns and its path: straight from the cannon until it leaves through a side wall or
+ * the top of the screen (it does not bounce), every bubble on screen whose centre it passes within FIRE_R.
+ */
+/** @returns {{ path: { x: number, y: number, peg?: boolean }[], hits: number[] }} */
+export function fireLine(L, st, deg) {
+  const a = (Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)) * Math.PI) / 180;
+  const dx = Math.cos(a), dy = -Math.sin(a), px = cannonX(L), py = cannonY(st.top, L.view);
+  const top = Math.max(0, st.top) * RH - 0.5;
+  let t = (top - py) / dy;
+  if (dx < -1e-12) t = Math.min(t, (0 - px) / dx); else if (dx > 1e-12) t = Math.min(t, (L.W - px) / dx);
+  const ex = px + dx * t, ey = py + dy * t, hits = [];
+  const minRow = L.def.mode === 'rush' ? 0 : Math.max(0, st.top);
+  for (let i = minRow * L.W; i < L.N; i++) {
+    if (!st.cells[i]) continue;
+    const fx = cellX(L, i) - px, fy = cellY(L, i) - py, along = fx * dx + fy * dy;
+    if (along < 0 || along > t + FIRE_R) continue;
+    if (Math.abs(fx * dy - fy * dx) < FIRE_R) hits.push({ i, along });
+  }
+  hits.sort((p1, p2) => p1.along - p2.along);
+  return { path: [{ x: px, y: py }, { x: ex, y: ey }], hits: hits.map((h) => h.i) };
+}
+
+/** A fireball at `deg` (see fireLine and POWERS): what happened, as shoot() returns it (cell -1). */
+export function burn(L, st, deg) {
+  const { path, hits } = fireLine(L, st, deg);
+  return { ...resolve(L, st, -1, 'fire', hits), path, cell: -1 };
+}
+
+/**
+ * Resolves a shot: the bubble (or the power-up: 'blast', 'wild') put into `cell`, or a fireball burning `burnt`
+ * (cell -1). See place.
+ */
+/** @param {any} L @param {any} st @param {number} cell @param {string | null} power @param {number[] | null} burnt */
+function resolve(L, st, cell, power, burnt) {
   const cells = st.cells.slice();
-  const color = st.cur;
-  cells[cell] = color;
+  let color = power ? 0 : st.cur;
+  if (cell >= 0) cells[cell] = power === 'blast' ? BLAST : power === 'wild' ? WILD : color;
   const popped = [], dropped = [], blasts = [], rows = [], bombs = [], combos = [], moved = [], lines = [];
+  const melted = [], tinted = [], painted = [], opened = [], freed = [], keys = [];
   const minRow = L.def.mode === 'rush' ? 0 : Math.max(0, st.top); // effects only reach the rows on screen
   const gone = new Uint8Array(L.N);
   const queue = []; // blasts and row breakers set off, still to go off
+  const thaw = []; // ice reached by a blast, a bomb or a line: it melts (it does not pop)
   const pop = (i) => {
-    if (gone[i] || !cells[i] || cells[i] === STONE) return;
+    const v = cells[i];
+    if (gone[i] || !v || v === STONE || isLock(v)) return;
+    if (isIce(v)) { thaw.push(i); return; }
     gone[i] = 1; popped.push(i);
-    if (cells[i] === BLAST || cells[i] === BOMB || isBreaker(cells[i]) || isTurn(cells[i])) queue.push(i);
+    if (v === BLAST || v === BOMB || isBreaker(v) || isTurn(v)) queue.push(i);
   };
-  // the group of the new bubble: its colour, passing through wild bubbles (into its own colour only)
-  const seen = new Uint8Array(L.N);
-  const group = [cell];
-  seen[cell] = 1;
-  for (let q = 0; q < group.length; q++) {
-    const i = group[q];
+  // a rainbow shot takes the colour of the biggest group it touches (ties: the lower colour)
+  if (power === 'wild') {
+    let best = 0;
     for (let k = 0; k < 6; k++) {
-      const j = L.nb[i * 6 + k];
-      if (j >= 0 && !seen[j] && (colorOf(cells[j]) === color || cells[j] === WILD)) { seen[j] = 1; group.push(j); }
+      const j = L.nb[cell * 6 + k], c = j >= 0 ? colorOf(cells[j]) : 0;
+      if (!c) continue;
+      const n = groupFrom(L, cells, j, c).length;
+      if (n > best || (n === best && c < color)) { best = n; color = c; }
     }
   }
+  if (power === 'blast') pop(cell);
+  if (burnt) for (const i of burnt) { // a fireball burns everything it touches, stones, ice and locks too
+    if (gone[i] || !cells[i]) continue;
+    gone[i] = 1; popped.push(i);
+    const v = cells[i];
+    if (v === BLAST || v === BOMB || isBreaker(v) || isTurn(v)) queue.push(i);
+  }
+  // the group of the new bubble: its colour, passing through wild bubbles (into its own colour only)
+  const group = cell >= 0 && color ? groupFrom(L, cells, cell, color) : [];
   if (group.length >= 3) {
     for (const i of group) pop(i);
     // a rainbow bubble in it takes every other colour group of two or more that touches it along
@@ -512,7 +655,7 @@ export function place(L, st, cell) {
   }
   // only the shot sets off a blast, bomb or turning breaker and pops a cloud or countdown it lands next to (a group
   // popping beside one does not)
-  for (let k = 0; k < 6; k++) {
+  if (cell >= 0) for (let k = 0; k < 6; k++) {
     const j = L.nb[cell * 6 + k], v = j >= 0 ? cells[j] : 0;
     if ((v === BLAST || v === BOMB || v === CLOUD || isTurn(v) || isCount(v)) && cellRow(L, j) >= minRow) pop(j);
   }
@@ -538,12 +681,46 @@ export function place(L, st, cell) {
       for (let c = 0; c < L.rowW(r); c++) pop(r * L.W + c);
     }
   }
-  if (popped.length) {
+  if (popped.length || thaw.length) {
+    // what popped changes the bubbles beside it: keys open their locks, fireflies are free, clear bubbles take the
+    // colour that popped beside them, paint colours its neighbours, ice beside a pop melts (a whole cluster at once)
+    let got = 0;
+    for (const i of popped) {
+      const v = cells[i];
+      if (isKey(v)) { got |= 1 << (v - KEY); keys.push(i); }
+      if (isFly(v)) freed.push(i);
+      const c = colorOf(v);
+      for (let k = 0; k < 6; k++) {
+        const j = L.nb[i * 6 + k];
+        if (j < 0 || gone[j]) continue;
+        if (c && cells[j] === CLEAR) { cells[j] = c; tinted.push(j); }
+        if (isIce(cells[j])) thaw.push(j);
+      }
+    }
+    for (const i of popped) {
+      const v = cells[i];
+      if (!isPaint(v)) continue;
+      for (let k = 0; k < 6; k++) {
+        const j = L.nb[i * 6 + k], w = j >= 0 && !gone[j] ? cells[j] : 0;
+        // plain and clear bubbles take its colour (specials stay as they are)
+        if (w && (w <= COLORS || w === CLEAR) && w !== v - PAINT) { cells[j] = v - PAINT; painted.push(j); }
+      }
+    }
+    for (let q = 0; q < thaw.length; q++) {
+      const i = thaw[q];
+      if (!isIce(cells[i])) continue;
+      cells[i] -= ICE; melted.push(i);
+      for (let k = 0; k < 6; k++) { const j = L.nb[i * 6 + k]; if (j >= 0 && isIce(cells[j])) thaw.push(j); }
+    }
+    if (got) for (let i = 0; i < L.N; i++) {
+      const v = cells[i];
+      if (isLock(v) && got & (1 << (v - LOCK))) { cells[i] = v - LOCK; opened.push(i); }
+    }
     for (const i of popped) cells[i] = 0;
-    // what still hangs from the ceiling
+    // what still hangs from the ceiling (clouds and locks hold like the ceiling)
     const hang = new Uint8Array(L.N), stack = [];
     for (let c = 0; c < L.W; c++) if (cells[c]) { hang[c] = 1; stack.push(c); }
-    for (let i = L.W; i < L.N; i++) if (cells[i] === CLOUD) { hang[i] = 1; stack.push(i); } // clouds hold like the ceiling
+    for (let i = L.W; i < L.N; i++) if (cells[i] === CLOUD || isLock(cells[i])) { hang[i] = 1; stack.push(i); }
     while (stack.length) {
       const i = stack.pop();
       for (let k = 0; k < 6; k++) {
@@ -552,18 +729,28 @@ export function place(L, st, cell) {
       }
     }
     const loose = [];
-    for (let i = 0; i < L.N; i++) if (cells[i] && !hang[i]) { if (cells[i] === BOMB) loose.push(i); else dropped.push(i); cells[i] = 0; }
-    // a bomb cut off flies to the nearest free cell where it hangs again
-    for (const i of loose) {
-      const x = cellX(L, i), y = cellY(L, i);
-      let best = -1, bd = Infinity;
+    for (let i = 0; i < L.N; i++) {
+      if (!cells[i] || hang[i]) continue;
+      if (cells[i] === BOMB || isKey(cells[i]) || isFly(cells[i])) loose.push([i, cells[i]]); else dropped.push(i);
+      cells[i] = 0;
+    }
+    // a bomb cut off flies to the nearest free cell where it hangs again; a key or a firefly to the nearest one beside
+    // a bubble of its colour (else beside any bubble). With nowhere to go a key opens its locks, a firefly is free
+    for (const [i, v] of loose) {
+      const x = cellX(L, i), y = cellY(L, i), c = colorOf(v);
+      let best = -1, bd = Infinity, own = false;
       for (let j = 0; j < L.N; j++) {
         if (cells[j] || !L.valid[j] || cellRow(L, j) < minRow || !attachable(L, cells, j)) continue;
+        let mine = false;
+        if (c) for (let k = 0; k < 6 && !mine; k++) { const n = L.nb[j * 6 + k]; mine = n >= 0 && colorOf(cells[n]) === c; }
         const d = (cellX(L, j) - x) ** 2 + (cellY(L, j) - y) ** 2;
-        if (d < bd) { bd = d; best = j; }
+        if ((mine && !own) || (mine === own && d < bd)) { bd = d; best = j; own = mine; }
       }
-      if (best >= 0 && countLeft(L, cells) > 0) { cells[best] = BOMB; moved.push([i, best]); }
-      else dropped.push(i);
+      if (best >= 0 && (v !== BOMB || countLeft(L, cells) > 0)) { cells[best] = v; moved.push([i, best]); }
+      else if (isKey(v)) {
+        dropped.push(i); keys.push(i);
+        for (let j = 0; j < L.N; j++) if (cells[j] === LOCK + c) { cells[j] = c; opened.push(j); }
+      } else { dropped.push(i); if (isFly(v)) freed.push(i); }
     }
     // a cloud with nothing left beside it goes too (it holds nothing any more)
     for (let i = 0; i < L.N; i++) {
@@ -574,7 +761,8 @@ export function place(L, st, cell) {
     }
   }
   // after the shot: chameleons swap colours, turning breakers turn, countdowns on screen count down. One that reaches 0
-  // turns to stone, and so does every bubble around it (turned: the cells that became stone, the countdowns first)
+  // turns to stone, and so does every bubble around it but keys, locks and fireflies (turned: the cells that became
+  // stone, the countdowns first)
   const turned = [];
   for (let i = 0; i < L.N; i++) {
     const v = cells[i];
@@ -585,32 +773,61 @@ export function place(L, st, cell) {
   }
   for (const i of turned.slice()) {
     for (let k = 0; k < 6; k++) {
-      const j = L.nb[i * 6 + k];
-      if (j >= 0 && cells[j] && cells[j] !== STONE) { cells[j] = STONE; turned.push(j); }
+      const j = L.nb[i * 6 + k], v = j >= 0 ? cells[j] : 0;
+      if (v && v !== STONE && !isKey(v) && !isLock(v) && !isFly(v)) { cells[j] = STONE; turned.push(j); }
     }
   }
   const left = countLeft(L, cells);
   const mask = shotMask(L, cells);
-  let rng = st.rng, wait = st.wait ?? 0, cur = st.next, next;
-  [rng, next, wait] = draw(rng, mask, wait);
+  // the cannon: after a bubble the reserve moves up and a new one is drawn; after a power-up it keeps both
+  let rng = st.rng, wait = st.wait ?? 0, cur = st.cur, next = st.next;
+  if (!power) { cur = st.next; [rng, next, wait] = draw(rng, mask, wait); }
   // a colour that left the board is not shot any more
   let reloaded = 0;
   if (left > 0 && !(mask & (1 << cur))) { reloaded = cur; [rng, cur, wait] = draw(rng, mask, wait); }
   if (left > 0 && !(mask & (1 << next))) [rng, next, wait] = draw(rng, mask, wait);
   const before = st.cells;
   const pts = shotPoints({ popped, dropped, cell });
+  // the power meter: what fell (not the shot itself) fills it
+  let meter = st.meter ?? 0, charges = (st.charges ?? 0) - (power ? 1 : 0), charged = 0;
+  if (L.powers) {
+    meter += dropped.filter((i) => i !== cell).length;
+    while (meter >= METER && charges < MAX_CHARGES) { meter -= METER; charges++; charged++; }
+    if (charges >= MAX_CHARGES) meter = Math.min(meter, METER);
+  }
   return {
     score: pts,
-    state: { ...st, cells, rng, wait, cur, next, shots: st.shots + 1, left, score: (st.score ?? 0) + pts.total, top: left && L.def.mode !== 'rush' ? viewTop(lowestRow(L, cells), L.low) : st.top },
+    state: { ...st, cells, rng, wait, cur, next, shots: st.shots + 1, left, score: (st.score ?? 0) + pts.total, meter, charges,
+      top: left && L.def.mode !== 'rush' ? viewFor(L, cells) : st.top },
     color, popped, dropped, before, reloaded, blasts, rows, bombs, combos, moved, lines, turned,
+    melted, tinted, painted, opened, freed, keys, charged, power,
   };
 }
 
-/** A shot at `deg` degrees: the path and what happened (see place). Null if it found nowhere to stick. */
-export function shoot(L, st, deg) {
+/** The group of colour `c` from cell `i`: cells of that colour or wild, connected. */
+function groupFrom(L, cells, i, c) {
+  const seen = new Uint8Array(L.N), group = [i];
+  seen[i] = 1;
+  for (let q = 0; q < group.length; q++) {
+    const a = group[q];
+    for (let k = 0; k < 6; k++) {
+      const j = L.nb[a * 6 + k];
+      if (j >= 0 && !seen[j] && (colorOf(cells[j]) === c || cells[j] === WILD)) { seen[j] = 1; group.push(j); }
+    }
+  }
+  return group;
+}
+
+/**
+ * A shot at `deg` degrees: the path and what happened (see place). Null if it found nowhere to stick. `power`: a
+ * power-up fired instead of the bubble in the cannon ('blast', 'fire' or 'wild'; see POWERS).
+ */
+/** @param {any} L @param {any} st @param {number} deg @param {string | null} [power] */
+export function shoot(L, st, deg, power = null) {
+  if (power === 'fire') return burn(L, st, deg);
   const tr = trace(L, st, deg);
   if (tr.cell < 0) return null;
-  return { ...place(L, st, tr.cell), path: tr.path, cell: tr.cell };
+  return { ...place(L, st, tr.cell, power), path: tr.path, cell: tr.cell };
 }
 
 // ---- for the solver and the classifier ----

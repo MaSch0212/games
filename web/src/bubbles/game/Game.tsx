@@ -6,7 +6,7 @@ import { jingle, setMusic, sfx, stopJingle, winScreenSounds } from '../../shared
 import { Icon } from '../../shared/Icon';
 import { filterQuery } from '../../shared/LevelFilters';
 import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
-import { colorOf, featuresOf, finalScore, initialState, isWon, loadLevel, shoot, SHOT_BONUS, shotsLeft, starLimits, starsFor, swapped } from '../core/engine.js';
+import { canPower, colorOf, featuresOf, finalScore, initialState, isWon, loadLevel, MAX_CHARGES, METER, POWERS, shoot, SHOT_BONUS, shotsLeft, starLimits, starsFor, swapped } from '../core/engine.js';
 import { t, tr } from '../i18n';
 import type { BubbleLevel } from '../levels';
 import { Badges, Pips, Stars } from '../Stars';
@@ -99,6 +99,20 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     !save.seen('basic') ? { basics: true, feats } : fresh.length ? { basics: false, feats: fresh, fresh: true } : null,
   );
   const [restartArmed, setRestartArmed] = createSignal(false);
+  // power-ups (levels with the power meter): the one loaded in the cannon, and whether the picker is open
+  const [armed, setArmedSig] = createSignal<string | null>(null);
+  const [picking, setPicking] = createSignal(false);
+  function arm(kind: string | null) {
+    if (kind && !canPower(L, state())) return;
+    setArmedSig(kind);
+    setPicking(false);
+    renderer?.setPower(kind);
+    if (kind) sfx('click');
+  }
+  function powerTapped() {
+    if (armed()) { arm(null); return; }
+    if (canPower(L, state())) setPicking(!picking());
+  }
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, leftEl!: HTMLElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let aim = 90;
@@ -146,8 +160,10 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   async function fire() {
     if (blocked() || over()) return;
     const before = state();
-    const shot = shoot(L, before, aim);
+    const power = armed() && canPower(L, before) ? armed() : null;
+    const shot = shoot(L, before, aim, power);
     if (!shot) return;
+    if (power) { setArmedSig(null); setPicking(false); } // the renderer takes it out of the cannon as it fires
     const no = ++shotNo;
     setHistory([...history(), before]);
     setState(shot.state); // the counters move at once
@@ -189,6 +205,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     clearShort();
     setHistory(h.slice(0, -1));
     setUsedUndo(true);
+    arm(null);
     checkStuck(h[h.length - 1]);
     undone();
     setLost(false);
@@ -205,6 +222,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     shotNo++;
     setHistory([]);
     setUsedUndo(false);
+    arm(null);
     checkStuck(initialState(L));
     setUsedSwap(false);
     setWin(null);
@@ -260,6 +278,8 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
         if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } return true; }
         if (help()) { if (e.key === 'Escape') { e.preventDefault(); closeHelp(); } return true; } // Enter: the focused button
         if (e.altKey || win() || lost()) return true;
+        if (L.powers && /^[1-3]$/.test(e.key)) { e.preventDefault(); const k = POWERS[Number(e.key) - 1]; arm(armed() === k ? null : k); return true; }
+        if (e.key === 'Escape' && (armed() || picking())) { e.preventDefault(); arm(null); return true; }
         switch (e.key) {
           case 'z': case 'Z': case 'Backspace': e.preventDefault(); undo(); return true;
           case 'r': case 'R': e.preventDefault(); restart(); return true;
@@ -301,6 +321,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
           points so far (they give the stars) and the best score */}
       <div class="stats">
         <span><span>{t('left')}</span> <b ref={leftEl} classList={{ low: left() <= 3 }} style={{ 'min-width': `${leftDigits}ch` }}>{left()}</b></span>
+        <Show when={L.goal === 'fireflies'}><span><span>{t('fireflies')}</span> <b class="flies">{state().left}</b></span></Show>
         <span><span>{t('points')}</span> <b class="score">{fmt(shown())}</b></span>
         <span><span>{t('best')}</span> <b>{save.best(def.id) != null ? fmt(save.best(def.id)!) : '–'}</b>{' '}
           <span class="stars small">
@@ -331,6 +352,16 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
             <button type="button" data-sfx="none" title={t('swapTitle')} disabled={blocked() || over() || state().cur === state().next} onClick={swap}>
               <Icon name="shuffle" /><span class="lbl">{t('swap')}</span>
             </button>
+            <Show when={L.powers}>
+              {/* the power meter: fills with what falls; a charge (up to three) is a power-up to load */}
+              <button type="button" class="power-btn" data-sfx={armed() ? 'toggle' : 'open'} classList={{ ready: (state().charges ?? 0) > 0, armed: !!armed() }}
+                title={(state().charges ?? 0) > 0 ? t('powerTitle', { n: METER }) : t('powerEmpty', { n: METER - (state().meter ?? 0) })}
+                disabled={blocked() || over() || ((state().charges ?? 0) === 0 && !armed())} onClick={powerTapped}
+                style={{ '--fill': String((state().charges ?? 0) >= MAX_CHARGES ? 1 : (state().meter ?? 0) / METER) }}>
+                <span class="power-ring"><Icon name={armed() === 'fire' ? 'flame' : armed() === 'wild' ? 'palette' : armed() === 'blast' ? 'zap' : 'wand-sparkles'} /></span>
+                <span class="lbl">{armed() ? t('powerCancel') : t('power')}<Show when={(state().charges ?? 0) > 0}> <b class="charges">{state().charges}</b></Show></span>
+              </button>
+            </Show>
           </div>
           <div class="grp" data-sfx="none">
             <button type="button" disabled={!history().length || !!win()} onClick={undo} aria-label={t('undo')}>
@@ -344,6 +375,15 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
           </div>
         </div>
       </div>
+      <Show when={picking() && !blocked()}>
+        <div class="power-pick" role="menu" aria-label={t('power')}>
+          {POWERS.map((k, n) => (
+            <button type="button" role="menuitem" data-sfx="none" onClick={() => arm(k)} title={t('powerText.' + k)}>
+              <Icon name={k === 'fire' ? 'flame' : k === 'wild' ? 'palette' : 'zap'} /><span>{t('power.' + k)}</span><kbd>{n + 1}</kbd>
+            </button>
+          ))}
+        </div>
+      </Show>
       <p class="hint">{touchScreen() ? t('touchHint') : t('hint')}</p>
 
       <Show when={win()} keyed>
@@ -388,6 +428,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
           <div class="dialog">
             <h2>{short() != null ? t('shortTitle') : t('lostTitle')}</h2>
             <p>{short() != null ? t('shortText', { n: fmt(short()!), m: fmt(limits.one) })
+              : L.goal === 'fireflies' ? (state().left === 1 ? t('lostFlies1') : t('lostFlies', { n: state().left }))
               : state().left === 1 ? t('lostText1') : t('lostText', { n: state().left })}</p>
             <div class="row">
               <button type="button" data-sfx="none" onClick={undo}><Icon name="undo-2" /> {t('undoLast')}</button>

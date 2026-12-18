@@ -8,7 +8,12 @@ export const FEATURES = ['stone', 'blast', 'breaker', 'wild', 'pegs'];
  * The features added later (2026-12-18): their chapters come after the challenge, so the levels before them keep
  * their places (and ids).
  */
-export const LATER = ['cloud', 'turn', 'countdown', 'chameleon'];
+export const LATER = ['cloud', 'turn', 'countdown', 'chameleon', 'ice', 'clear', 'paint', 'key', 'firefly', 'powers'];
+/**
+ * Chapters that are no special bubble of their own to mix into other levels: the fireflies are a goal, the powers the
+ * power meter (on in every level of its chapter).
+ */
+export const NO_MIX = ['firefly', 'powers'];
 
 /**
  * How many of a special a level asks for, per tier (Easy..Master) as [min, max]; fewer survive the prune (round 2:
@@ -24,6 +29,11 @@ export const COUNT = {
   turn: [[1, 1], [1, 2], [1, 2], [2, 2], [2, 2]],
   countdown: [[1, 1], [1, 2], [2, 2], [2, 3], [2, 3]],
   chameleon: [[1, 2], [1, 2], [2, 3], [2, 3], [2, 4]],
+  ice: [[1, 1], [1, 2], [1, 2], [2, 2], [2, 3]], // clusters of 1 to 3
+  clear: [[1, 2], [1, 2], [2, 3], [2, 3], [2, 4]],
+  paint: [[1, 1], [1, 2], [1, 2], [2, 2], [2, 3]],
+  key: [[1, 1], [1, 1], [1, 1], [1, 2], [1, 2]], // keys; each with 1 or 2 locks
+  firefly: [[2, 2], [2, 3], [3, 3], [3, 4], [3, 5]],
 };
 /** A countdown's number when the level starts, per tier as [min, max]: fewer shots on harder levels. */
 export const COUNTDOWN = [[6, 8], [5, 7], [4, 6], [4, 5], [3, 5]];
@@ -68,8 +78,11 @@ export function campaignSlots(seed = 1) {
   const all = [...FEATURES, ...LATER];
   LATER.forEach((feature, n) => CHAPTER.feature.tiers.forEach((tier, i) => {
     const k = FEATURES.length + n;
-    const mix = i >= CHAPTER.feature.mixFrom ? all[(k - 1 + i) % k] : null;
-    slots.push({ chapter: feature, tier, feature, mix, tutorial: i === 0 });
+    // the first later chapters mix as they always did (their levels keep their places); from ice on a chapter mixes
+    // the two special bubbles before it
+    const earlier = all.slice(0, k).filter((f) => !NO_MIX.includes(f));
+    const mix = i < CHAPTER.feature.mixFrom ? null : k <= all.indexOf('chameleon') ? all[(k - 1 + i) % k] : earlier[earlier.length - 1 - (i - CHAPTER.feature.mixFrom)];
+    slots.push({ chapter: feature, tier, feature, mix, tutorial: i === 0, ...(feature === 'powers' ? { powers: true } : {}) });
   }));
   // bombs: one slot in `every` from the middle on, spread (phase from the seed)
   // (the middle of the campaign as it was before the later chapters, so the bombs of the levels there stay put)
@@ -84,7 +97,7 @@ export function campaignSlots(seed = 1) {
 export function wantFor(feature, tier, seed, { mix = null, bomb = false, tutorial = false } = {}) {
   const u = E.rand((seed * 2246822519) >>> 0)[1];
   const want = {};
-  if (feature) { const [a, b] = COUNT[feature][tier - 1]; want[feature] = tutorial ? TUTORIAL.count : a + Math.floor(u * (b - a + 1)); }
+  if (feature && COUNT[feature]) { const [a, b] = COUNT[feature][tier - 1]; want[feature] = tutorial ? TUTORIAL.count : a + Math.floor(u * (b - a + 1)); }
   if (mix) want[mix] = 1;
   if (bomb) want.bomb = 1;
   return want;

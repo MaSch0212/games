@@ -21,6 +21,15 @@
 //   countdown  colourless, 0 to 2 deep (a shot can land beside it in time), best where popping it cuts bubbles loose;
 //            its number from COUNTDOWN by tier
 //   chameleon  at most 1 deep, its own colour and another touching it in groups of two or more: it swaps between them
+//   ice      1 to 3 deep, a cluster of 1 to 3 of one colour, beside a group of 2+ (another colour) that reaches the
+//            frontier: popping that group melts it; best where the frozen group is big (the reward)
+//   clear    0 to 2 deep, beside groups of 2+ of two colours or more that reach the frontier (the player picks which
+//            colour it takes by popping one of them)
+//   paint    0 to 2 deep, in a group of 2+ (so a shot pops it), with plain bubbles of other colours around it that
+//            the paint would join to groups of its colour
+//   key      locks first, like clouds (in a mass a cheap group cuts loose, next to it, at most 2 deep): pinned, they
+//            hold the mass; then the key, of their colour, at most 1 deep in a group of 2+, within KEY_RANGE rows
+//   firefly  in the upper half of the level, 1 deep or more, apart (the goal: free them all; generator.js sets it)
 // From tier 2 on a spot is refused when the greedy player's first shot would set it off. After the solve,
 // pruneUnused() turns every special the solution never set off back into a colour; solve once more (that solve is
 // the authority) and drop the level when the chapter's special is gone (specialTest()).
@@ -43,6 +52,11 @@ export const PLACE = {
   turn: { depth: [0, 2], minFall: 2, cap: 0.6, apart: 3 },
   countdown: { depth: [0, 2], apart: 3 },
   chameleon: { maxDepth: 1, apart: 3 },
+  ice: { depth: [1, 3], size: [1, 3], apart: 3 },
+  clear: { depth: [0, 2], apart: 3 },
+  paint: { depth: [0, 2], apart: 3, minOthers: 2 },
+  key: { locks: [1, 2], maxDepth: 2, minFall: 3, cap: 0.5, range: 9 },
+  firefly: { share: 0.5, minDepth: 1, apart: 3 },
   greedyCheckFrom: 2, // tier from which a spot the greedy first shot sets off is refused
   tries: 12, // spots tried per special before giving up on it
 };
@@ -322,6 +336,133 @@ export function placeSpecials(rows, seed, want, { tier = 3, cols = E.COLS, keys 
     placed.push({ kind: 'chameleon', cell: o.i });
   }
 
+  // ---- ice: a frozen cluster beside a group that reaches the frontier ----
+  for (let k = 0; k < (want.ice ?? 0); k++) {
+    const P = PLACE.ice, dep = depths(L, cells), opts = [];
+    for (let i = L.W; i < L.N; i++) {
+      if (!coloured(cells[i], i) || dep[i] < P.depth[0] || dep[i] > P.depth[1] || !farFrom(i, 'ice', P.apart)) continue;
+      const own = colorOf(cells[i]);
+      let melt = false;
+      for (let q = 0; q < 6 && !melt; q++) {
+        const j = L.nb[i * 6 + q], c = j >= 0 ? colorOf(cells[j]) : 0;
+        if (!c || c === own) continue;
+        const g = groupAt(L, cells, j, i);
+        melt = g.length >= 2 && g.some((x) => dep[x] === 0);
+      }
+      if (melt) opts.push({ i, score: Math.min(groupAt(L, cells, i).length, 8) + r01() * 3 });
+    }
+    if (!opts.length) break;
+    opts.sort((a, b) => b.score - a.score);
+    const o = choose(opts, 5, (v) => E.ICE + colorOf(v));
+    if (!o) break;
+    placed.push({ kind: 'ice', cell: o.i });
+    // the cluster: a neighbour or two of the same colour freeze with it
+    const size = P.size[0] + Math.floor(r01() * (P.size[1] - P.size[0] + 1)), c = cells[o.i] - E.ICE;
+    for (let n = 1, q = 0; n < size && q < 6; q++) {
+      const j = L.nb[o.i * 6 + q];
+      if (j >= L.W && cells[j] === c && !held.has(j)) { cells[j] = E.ICE + c; n++; }
+    }
+  }
+
+  // ---- clear bubbles: beside groups of two colours that the player can pop next to them ----
+  for (let k = 0; k < (want.clear ?? 0); k++) {
+    const P = PLACE.clear, dep = depths(L, cells), opts = [];
+    for (let i = L.W; i < L.N; i++) {
+      if (!coloured(cells[i], i) || dep[i] < P.depth[0] || dep[i] > P.depth[1] || !farFrom(i, 'clear', P.apart)) continue;
+      const near = new Set();
+      for (let q = 0; q < 6; q++) {
+        const j = L.nb[i * 6 + q], c = j >= 0 ? colorOf(cells[j]) : 0;
+        if (c && groupAt(L, cells, j, i).length >= 2) near.add(c);
+      }
+      if (near.size >= 2) opts.push({ i, score: near.size + Math.min(clearValue(L, cells, new Set([i])).fall, 5) * 0.4 + r01() * 2 });
+    }
+    if (!opts.length) break;
+    opts.sort((a, b) => b.score - a.score);
+    const o = choose(opts, 5, () => E.CLEAR);
+    if (!o) break;
+    placed.push({ kind: 'clear', cell: o.i });
+  }
+
+  // ---- paint: in a group that pops, with bubbles of other colours around it to colour ----
+  for (let k = 0; k < (want.paint ?? 0); k++) {
+    const P = PLACE.paint, dep = depths(L, cells), opts = [];
+    for (let i = L.W; i < L.N; i++) {
+      if (!coloured(cells[i], i) || dep[i] < P.depth[0] || dep[i] > P.depth[1] || !farFrom(i, 'paint', P.apart)) continue;
+      const own = colorOf(cells[i]), g = new Set(groupAt(L, cells, i));
+      if (g.size < 2) continue;
+      let others = 0, joins = 0;
+      for (let q = 0; q < 6; q++) {
+        const j = L.nb[i * 6 + q];
+        if (j < 0 || g.has(j) || !(cells[j] >= 1 && cells[j] <= COLORS) || cells[j] === own) continue;
+        others++;
+        // a painted neighbour that touches more of the paint's colour (outside its group) makes a new group
+        for (let m = 0; m < 6; m++) { const n = L.nb[j * 6 + m]; if (n >= 0 && n !== i && !g.has(n) && colorOf(cells[n]) === own) { joins++; break; } }
+      }
+      if (others >= P.minOthers) opts.push({ i, score: others + 1.5 * joins + r01() * 2 });
+    }
+    if (!opts.length) break;
+    opts.sort((a, b) => b.score - a.score);
+    const o = choose(opts, 4, (v) => E.PAINT + colorOf(v));
+    if (!o) break;
+    placed.push({ kind: 'paint', cell: o.i });
+  }
+
+  // ---- keys and locks: locks pin a mass a cheap group cuts loose; the key, of their colour, near the surface ----
+  for (let k = 0; k < (want.key ?? 0); k++) {
+    const P = PLACE.key, dep = depths(L, cells), N = countBubbles(L, cells), spots = [];
+    for (const g of allGroups(L, cells).groups) {
+      if (g.cells.length < 2) continue;
+      const gs = new Set(g.cells), f = fallAfter(L, cells, gs);
+      if (f.n < P.minFall || f.n > N * P.cap) continue;
+      for (const i of f.cells) {
+        if (!coloured(cells[i], i) || rowOf(L, i) < 1 || dep[i] > P.maxDepth || !farFrom(i, 'lock', 3)) continue;
+        let link = false;
+        for (let q = 0; q < 6 && !link; q++) link = gs.has(L.nb[i * 6 + q]);
+        if (link) spots.push({ i, score: f.n + r01() * 2 });
+      }
+    }
+    if (!spots.length) break;
+    spots.sort((a, b) => b.score - a.score);
+    const used = new Set(placed.filter((p) => p.kind === 'key').map((p) => colorOf(cells[p.cell])));
+    const free = [1, 2, 3, 4, 5, 6].filter((c) => !used.has(c) && [...Array(L.N).keys()].some((x) => colorOf(cells[x]) === c));
+    if (!free.length) break;
+    const c = free[Math.floor(r01() * free.length)];
+    const n = P.locks[0] + Math.floor(r01() * (P.locks[1] - P.locks[0] + 1)), locks = [];
+    for (const sp of spots) {
+      if (locks.length >= n) break;
+      if (locks.some((l) => dist(l, sp.i) < 3)) continue;
+      locks.push(sp.i);
+    }
+    const top = Math.min(...locks.map((x) => rowOf(L, x))), bottom = Math.max(...locks.map((x) => rowOf(L, x)));
+    const keyOpts = [];
+    for (let i = L.W; i < L.N; i++) {
+      if (colorOf(cells[i]) !== c || !coloured(cells[i], i) || dep[i] < 0 || dep[i] > 1 || locks.includes(i)) continue;
+      if (rowOf(L, i) < bottom - P.range || rowOf(L, i) > top + P.range || groupAt(L, cells, i).length < 2) continue;
+      if (locks.some((l) => dist(l, i) < 2)) continue;
+      keyOpts.push({ i, score: groupAt(L, cells, i).length + r01() * 3 });
+    }
+    if (!keyOpts.length) break;
+    keyOpts.sort((a, b) => b.score - a.score);
+    const o = choose(keyOpts, 4, () => E.KEY + c);
+    if (!o) break;
+    for (const l of locks) { cells[l] = E.LOCK + c; placed.push({ kind: 'lock', cell: l }); }
+    placed.push({ kind: 'key', cell: o.i });
+  }
+
+  // ---- fireflies: high up, inside the level ----
+  for (let k = 0; k < (want.firefly ?? 0); k++) {
+    const P = PLACE.firefly, dep = depths(L, cells), last = Math.max(2, Math.floor(nrows * P.share)), opts = [];
+    for (let i = 0; i < L.N; i++) {
+      if (rowOf(L, i) > last || !coloured(cells[i], i) || dep[i] < P.minDepth || !farFrom(i, 'firefly', P.apart)) continue;
+      opts.push({ i, score: dep[i] + (last - rowOf(L, i)) * 0.2 + r01() * 3 });
+    }
+    if (!opts.length) break;
+    opts.sort((a, b) => b.score - a.score);
+    const o = choose(opts, 6, (v) => E.FLY + colorOf(v));
+    if (!o) break;
+    placed.push({ kind: 'firefly', cell: o.i });
+  }
+
   // ---- big bomb: one random coloured cell of the bottom rows ----
   if (want.bomb) {
     const low = E.lowestRow(L, cells), spots = [];
@@ -333,14 +474,16 @@ export function placeSpecials(rows, seed, want, { tier = 3, cols = E.COLS, keys 
   return { rows: toRows(L, cells, nrows), placed, refused };
 }
 
-/** Which special a cell value is ('breaker', 'blast', 'wild', 'bomb', 'stone'), or null. */
+/** Which special a cell value is ('breaker', 'blast', 'wild', 'bomb', 'stone', ...), or null. */
 export const kindOf = (v) => (isBreaker(v) ? 'breaker' : v === BLAST ? 'blast' : v === WILD ? 'wild' : v === BOMB ? 'bomb' : v === STONE ? 'stone'
-  : v === CLOUD ? 'cloud' : isTurn(v) ? 'turn' : isCount(v) ? 'countdown' : isCham(v) ? 'chameleon' : null);
+  : v === CLOUD ? 'cloud' : isTurn(v) ? 'turn' : isCount(v) ? 'countdown' : isCham(v) ? 'chameleon' : E.isIce(v) ? 'ice' : v === E.CLEAR ? 'clear'
+  : E.isPaint(v) ? 'paint' : E.isKey(v) || E.isLock(v) ? 'key' : E.isFly(v) ? 'firefly' : null);
 
 /** What one shot set off: counts per kind; stones count when one falls. */
 export function triggers(r) {
   const t = { blast: r.blasts.length, breaker: 0, wild: 0, bomb: r.bombs.length, stone: 0, pegs: r.path?.some((p) => p.peg) ? 1 : 0,
-    cloud: 0, turn: r.lines?.length ?? 0, countdown: 0, chameleon: 0 };
+    cloud: 0, turn: r.lines?.length ?? 0, countdown: 0, chameleon: 0, ice: r.melted?.length ?? 0, clear: r.tinted?.length ?? 0,
+    paint: 0, key: r.keys?.length ?? 0, firefly: r.freed?.length ?? 0, powers: r.charged ?? 0 };
   for (const i of r.popped) {
     const v = r.before[i];
     if (isBreaker(v)) t.breaker++;
@@ -348,6 +491,7 @@ export function triggers(r) {
     if (v === CLOUD) t.cloud++;
     if (isCount(v)) t.countdown++;
     if (isCham(v)) t.chameleon++;
+    if (E.isPaint(v)) t.paint++;
   }
   for (const i of r.dropped) if (isCount(r.before[i])) t.countdown++; // dropped in time counts too
   for (const i of r.dropped) if (r.before[i] === STONE) t.stone++; // ceiling stones never fall
@@ -420,7 +564,7 @@ export function specialTest(def, solution, feature, tier) {
   if (feature === 'pegs') { if (mine.length < PLACE.pegs.minShots[tier - 1]) why.push('unused'); }
   else if (!mine.length) why.push('unused');
   else if (['blast', 'breaker', 'wild', 'cloud', 'turn'].includes(feature) && !mine.some((x) => x.dropped > 0)) why.push('no drop');
-  if (tier >= PLACE.greedyCheckFrom && gFirst && feature !== 'bomb' && feature !== 'pegs') why.push('greedy first');
+  if (tier >= PLACE.greedyCheckFrom && gFirst && !['bomb', 'pegs', 'powers'].includes(feature)) why.push('greedy first');
   return { pass: !why.length, why, fired: mine.length, share, firstIdx, greedyFirst: gFirst };
 }
 

@@ -22,8 +22,9 @@ export const ENDLESS = {
   solveCapMs: 2500,
   beam: 120,
   featureChance: [0, 0.35, 0.5, 0.5, 0.5], // per tier: a level gets one feature
-  features: ['blast', 'breaker', 'wild', 'stone', 'cloud', 'turn', 'countdown', 'chameleon'], // pegs stay out of Endless (they need their tutorial first)
+  features: ['blast', 'breaker', 'wild', 'stone', 'cloud', 'turn', 'countdown', 'chameleon', 'ice', 'clear', 'paint', 'key', 'firefly'], // pegs stay out of Endless (they need their tutorial first)
   bombChance: [0, 0, 0.15, 0.2, 0.25],
+  powers: true, // every Endless level (and the server's daily and holiday levels) has the power meter
 };
 
 /** The tier to aim for (1-5); `random` gives numbers in [0, 1). */
@@ -36,7 +37,7 @@ export function targetTier(random, difficulty) {
 }
 
 /** The special bubbles "Play custom" offers: one of the features per level, and bombs on top. */
-export const CUSTOM = ['blast', 'breaker', 'wild', 'stone', 'cloud', 'turn', 'countdown', 'chameleon', 'bomb'];
+export const CUSTOM = ['blast', 'breaker', 'wild', 'stone', 'cloud', 'turn', 'countdown', 'chameleon', 'ice', 'clear', 'paint', 'key', 'firefly', 'bomb'];
 
 /**
  * The light pipeline on one seed: the generator's result (see candidate) for an Endless level of `target`. `choice`
@@ -52,7 +53,7 @@ export function lightCandidate(target, seed, { features = true, choice = null, c
   const count = feature ? COUNT[feature][target - 1][0] + Math.floor(u(14) * (COUNT[feature][target - 1][1] - COUNT[feature][target - 1][0] + 1)) : null;
   // stones also come in ordinary boards (chains, anchors): a choice without them has none
   const stones = choice ? choice.includes('stone') : true;
-  return candidate(target, seed, { feature, count, bomb, stones, beam: cfg.beam, mode: 'light', deadline, collect, tests });
+  return candidate(target, seed, { feature, count, bomb, stones, powers: !!cfg.powers, beam: cfg.beam, mode: 'light', deadline, collect, tests });
 }
 
 /**

@@ -6,6 +6,9 @@ Collected on 2026-12-17, reviewed by the owner on 2026-12-18. Ideas 1 to 5 (ston
 bubbles and pegs) are implemented, each with its own chapter. Idea 6 (side-wall portals) was built and taken out again.
 Ideas 7, 8, 24 and 25 (chameleons, countdowns, clouds, turning line breakers) were implemented on 2026-12-18, with the
 decisions noted under each; their chapters come after the challenge, so the levels before them kept their places.
+The version-1 set was completed on 2026-12-18 (the owner: every clearly defined feature before the campaign grows):
+ice and clear bubbles (10, 10b), keys and locks (12), paint (13), the fireflies goal (20) and power-ups (14 to 16 with
+the charge meter, 19), each with a chapter of eight levels after the chameleons'.
 Each idea now says whether it is **planned**, **parked** (not convinced yet, with the reason) or **dropped**.
 
 ## Direction: a casual game (decided 2026-12-18)
@@ -197,7 +200,10 @@ carries nothing new; it only has to apply the step after each shot.
 
 ## New cell state the solver must carry
 
-### 10. Ice (M)
+### 10. Ice (M): implemented
+
+- **As built:** `ICE + c`. A pop beside it, or a blast, bomb or line reaching it, melts it (it does not pop), and every
+  block of ice it touches melts with it. The colour draw skips frozen colours while other colours are on the board.
 
 - **How it plays:** a coloured bubble inside a block of ice. It joins no group and does not pop. A pop or a blast
   next to it melts the ice, and from then on it is a normal bubble. It falls like any other when cut off.
@@ -210,7 +216,10 @@ carries nothing new; it only has to apply the step after each shot.
   generator checks with the solver as always, and the engine should detect it and say so.
 - **Decided 2026-12-18:** ice bubbles that touch melt together: a pop next to one melts the whole cluster of ice.
 
-### 10b. Clear bubbles (M)
+### 10b. Clear bubbles (M): implemented
+
+- **As built:** `CLEAR` (letter G), "glass bubbles" in the game. Any coloured bubble popping beside it gives it its
+  colour (the first to pop); a blast or a line pops it like any bubble.
 
 - **How it plays:** a colourless glass bubble. Like ice it joins no group; when a group pops next to it, it takes that
   group's colour and is a normal bubble from then on (the owner saw this in another game).
@@ -229,7 +238,13 @@ carries nothing new; it only has to apply the step after each shot.
 - **Solver, generator, risk:** one bit per shell cell. Overlaps with ice: both are "not yet". Build only one of the two
   first and see whether the other still adds anything.
 
-### 12. Keys and locks (M)
+### 12. Keys and locks (M): implemented
+
+- **As built:** `KEY + c` and `LOCK + c`. A lock never pops (blasts and lines pass it; a fireball burns it), never falls
+  and holds what hangs from it. A key opens every lock of its colour on the board, not only those on screen, so a lock
+  can never stay shut for good. A key cut off flies like a firefly; with nowhere to go it counts as collected. The
+  generator puts the locks where clouds go (in a mass a cheap group cuts loose) and the key of their colour near the
+  surface within nine rows.
 
 - **How it plays (revised 2026-12-18):** a key sits inside a coloured bubble. Padlocked bubbles are pinned to the back
   wall: they never fall, and whatever hangs from them does not fall either. The key counts only when its bubble pops,
@@ -244,7 +259,10 @@ carries nothing new; it only has to apply the step after each shot.
   opens. Hidden rows: a key only opens the locks on screen, so the generator must put key and locks within one screen
   of each other, or locks stay shut for good; the generator checks that, not the player.
 
-### 13. Paint bubbles (M)
+### 13. Paint bubbles (M): implemented
+
+- **As built:** `PAINT + c`. When it pops, the plain and clear bubbles around it take its colour; other specials stay
+  as they are.
 
 - **How it plays:** a bubble with a brush mark. When it pops, the bubbles around it take its colour before the drop
   check. If that makes a new group of three or more with the popped group gone, that group stays; it is for the next
@@ -257,10 +275,22 @@ carries nothing new; it only has to apply the step after each shot.
 
 ## Changes the shot or the queue (power-ups)
 
+**As built (2026-12-18), the way power-ups are used:** a power meter beside the Swap button, in every level of the
+power-ups chapter, Endless and the server's daily and holiday levels (`def.powers`). Dropped bubbles fill it (popped
+ones do not: it pays for the habit the game wants), every 12 make a charge, up to three are held. A charge is spent on
+any of three power-ups, picked when it is used: a **blast shot** (15), a **fireball** (14) or a **rainbow shot** (16).
+Choosing which one, and when, is the decision; nothing is bought or carried to another level. A power-up is fired in
+place of the bubble in the cannon: it costs a shot and the cannon keeps its bubbles. The aim shows what it would pop.
+The solver does not use power-ups: par and the star lines are those of a game without them, so a power-up earned by
+dropping makes three stars easier, which suits a casual game. Colour pick (17) is not built: the rainbow shot covers it.
+
 Each of these adds an action to the solver: "use the charge now" beside "shoot" and "swap first". That multiplies
 the branching, so the beam needs a rule such as "try a charge only on the best few landing cells".
 
-### 14. Fireball (M)
+### 14. Fireball (M): implemented (a power-up)
+
+- **As built:** burns every bubble on screen whose centre its line passes within 0.8, stones, ice and locks too; blasts
+  and bombs it burns go off.
 
 - **How it plays:** the shot flies in a straight line, does not bounce, and destroys every bubble it touches until it
   leaves through the ceiling or a wall. What is cut off then falls.
@@ -271,14 +301,17 @@ the branching, so the beam needs a rule such as "try a charge only on the best f
   touched bubbles changes. Stones: the fireball should destroy them too, which makes it the one tool against a badly
   placed stone and gives the two features a reason to share a chapter later.
 
-### 15. Blast shot (S, after blast bubbles)
+### 15. Blast shot (S, after blast bubbles): implemented (a power-up)
 
 - **How it plays:** the shot sticks like a normal bubble and then goes off like a blast bubble.
 - **Why:** a blast the player places. Easy to understand, good as the first held power-up.
 - **Touches:** engine (reuses idea 2), solver (new action over the same landing cells), HUD, generator, tutorial.
 - **Solver, generator, risk:** the cheapest power-up, since the landing cells are the ones the solver lists already.
 
-### 16. Wild shot (S)
+### 16. Wild shot (S): implemented (a power-up, "rainbow shot")
+
+- **As built:** it lands as a rainbow bubble that takes the colour of the biggest group it touches (ties: the lower
+  colour), so it also takes the groups of two or more around it along.
 
 - **How it plays:** the shot takes the colour of the largest group it touches where it lands and pops with it.
 - **Why:** it saves a shot when the draw is wrong. That is also its weakness: it asks for no thought. Give it out
@@ -309,7 +342,7 @@ the hold slot could be for every level too, or a feature of some.
   can change what was shown. Either show the preview as "likely" or fix the next three at the time they are shown;
   the second is clearer and is a small change to the draw.
 
-### 19. Charge meter (M)
+### 19. Charge meter (M): implemented (see the head of this section)
 
 - **How it plays:** dropped bubbles fill a meter; popped ones do not. When it is full, the player holds one charge of
   the level's power-up (fireball, blast shot or wild shot). The meter starts empty in every level.
@@ -328,7 +361,13 @@ records a result with or without a tip.
 A new goal changes what the solver searches for, what "par" means and what the generator builds, so each one is at
 least M even when the rules are short.
 
-### 20. Free the fireflies (M)
+### 20. Free the fireflies (M): implemented
+
+- **As built:** `FLY + c`, `def.goal: 'fireflies'`. A firefly is free when its bubble pops; cut off, it flies to the
+  nearest free spot beside a bubble of its colour (else beside any bubble; with nowhere to go it is free). The view
+  rule: in a level of fireflies the view moves up while a firefly is above the screen, letting what is left below come
+  down to two rows more. The HUD counts the fireflies still caught. A countdown running out never turns a firefly, key
+  or lock to stone.
 
 - **How it plays:** a few bubbles hold a firefly. The level is won when every firefly is free; the rest of the board
   may stay. The fireflies sit high up or in the hidden rows, and the HUD counts those still held.

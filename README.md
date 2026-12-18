@@ -511,12 +511,12 @@ stones' chapter as part of the look (stone chains, anchor ceilings), never befor
 
 | File | What it does |
 |---|---|
-| `engine.js` | Rules: shot tracing, pops, falls, special bubbles, points, star lines, the view |
+| `engine.js` | Rules: shot tracing, pops, falls, special bubbles, the fireflies goal, power-ups and their meter, points, star lines, the view |
 | `solver.js` | A beam search over the cells a shot can reach, with and without the swap; `solvePoints` finishes the layer of the first win and keeps its win worth the most points (one search gives par and a points reference) |
 | `tiers.js` | One table per difficulty: what the composer, the structure pass and the judge use |
 | `stamps.js`, `compose.js` | The composer: hand-drawn motifs hanging on chains, asymmetric full-width shapes, ceiling styles (full, gapped, stone hooks, split, none, a ceiling motif, anchors), symmetry as a setting, colours per part; tall levels are rooms |
 | `structure.js` | The structure pass: anchor ceilings, braces for what hangs from one bubble, keystones and decoys from Hard up, a budget on what one colour group clears, the neck check (a dominator tree says what holds what) |
-| `specials.js`, `mass.js` | Special bubbles placed by rules (a row breaker in a waist, a blast inside a mass, a rainbow where two colours meet, stones as shields, a bomb low down, pegs that the best shots bounce off, a cloud holding what a group cuts loose, a turning breaker where a line cuts bubbles loose, a countdown in a group, a chameleon between two colours), the greedy first-shot check, unused specials back to colours, the special test |
+| `specials.js`, `mass.js` | Special bubbles placed by rules (a row breaker in a waist, a blast inside a mass, a rainbow where two colours meet, stones as shields, a bomb low down, pegs that the best shots bounce off, a cloud holding what a group cuts loose, a turning breaker where a line cuts bubbles loose, a countdown in a group, a chameleon between two colours, ice beside a group that melts it, a glass bubble between two colours, paint among other colours, locks holding a mass with their key near the surface, fireflies high up), the greedy first-shot check, unused specials back to colours, the special test |
 | `judge.js` | Simulated players (greedy, points, casual), the solution's structure, the acceptance rules per tier, the shot limit and the star lines |
 | `generator.js` | One candidate, end to end: compose, structure, specials, greedy, solve, prune and solve again, judge, special test |
 | `features.js` | What a feature level asks for per tier, and the campaign's chapters |

@@ -18,6 +18,12 @@ export { holidaysAround } from '../../sokoban/core/holidays.js';
 
 /** The themes of the weeks: plain bubbles or one special bubble. */
 export const THEMES = ['plain', ...ENDLESS.features];
+/**
+ * The themes before ice, glass, paint, keys and fireflies came (2026-12-18): the weeks before NEW_THEMES_FROM keep
+ * their order, so a week already begun keeps its theme.
+ */
+const OLD_THEMES = ['plain', 'blast', 'breaker', 'wild', 'stone', 'cloud', 'turn', 'countdown', 'chameleon'];
+export const NEW_THEMES_FROM = '2026-12-21';
 /** The tier of each weekday, Monday first. */
 export const DAY_TIERS = [2, 2, 3, 3, 4, 4, 5];
 /** How long one level may search (ms): the full Endless pipeline, with time to find one that passes every check. */
@@ -32,10 +38,11 @@ function hash(text) {
 
 /** The theme of the week `date` is in: every round of weeks goes through all themes in an order of its own. */
 export function weekTheme(date) {
+  const themes = mondayOf(date) >= NEW_THEMES_FROM ? THEMES : OLD_THEMES;
   const week = Math.floor((dayNumber(mondayOf(date)) - dayNumber('2024-01-01')) / 7);
-  const round = Math.floor(week / THEMES.length), order = THEMES.map((t, i) => ({ t, k: hash(`bubbles-round-${round}-${i}`) }));
+  const round = Math.floor(week / themes.length), order = themes.map((t, i) => ({ t, k: hash(`bubbles-round-${round}-${i}`) }));
   order.sort((a, b) => a.k - b.k);
-  return order[((week % THEMES.length) + THEMES.length) % THEMES.length].t;
+  return order[((week % themes.length) + themes.length) % themes.length].t;
 }
 
 const shape = (level) => {

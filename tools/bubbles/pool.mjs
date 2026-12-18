@@ -38,7 +38,7 @@ const TASKS = {
    */
   finalize(lv, slot) {
     const t0 = performance.now();
-    const def = { cols: lv.cols, rows: lv.rows, seed: lv.seed, ...(lv.pegs ? { pegs: lv.pegs } : {}) };
+    const def = { cols: lv.cols, rows: lv.rows, seed: lv.seed, ...(lv.pegs ? { pegs: lv.pegs } : {}), ...(lv.goal ? { goal: lv.goal } : {}), ...(lv.powers ? { powers: true } : {}) };
     const L = loadLevel({ ...def, shots: 80 });
     const wide = solvePoints(L, initialState(L), { beam: TIGHT_BEAM, maxShots: lv.par });
     let st = initialState(L);

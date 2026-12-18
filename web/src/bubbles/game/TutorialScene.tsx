@@ -38,11 +38,12 @@ export function TutorialScene(props: { id: string; active: () => boolean }) {
         for (const s of sc.steps) {
           if (s === 'swap') { st = swapped(st); r.swap(st); if (!(await wait(SWAP_MS, my))) return; continue; }
           if (s === 'party') { const base = st.score ?? 0, ms = r.celebrate(METER.left, [1, 3, 4], METER.each, (k: number) => { if (my === run) setPoints(base + (k + 1) * METER.each); }); if (!(await wait(ms + 600, my))) return; continue; }
-          const deg = aimAt(L, st, cellOf(s.at), s.via), shot = deg == null ? null : shoot(L, st, deg);
+          const deg = s.deg ?? aimAt(L, st, cellOf(s.at!), s.via), shot = deg == null ? null : shoot(L, st, deg, s.power);
           if (!shot) return;
+          if (s.power) r.setPower(s.power);
           if (!(await turn(aim, deg!, my)) || !(await wait(FIRE_GAP, my))) return;
           aim = deg!;
-          await r.play(shot, shot.state);
+          await r.play(shot, shot.state); // (the power-up leaves the cannon as it fires)
           if (my !== run || !r) return;
           st = shot.state;
           r.show(st);
@@ -56,7 +57,7 @@ export function TutorialScene(props: { id: string; active: () => boolean }) {
       if (!props.active()) { stop(); return; }
       if (r) return;
       r = createRenderer(canvas, stage, L, { follow: true, silent: true });
-      if (reducedMotion) { r.load(st0); const s = sc.steps.find((x) => typeof x === 'object'); r.setAim(typeof s === 'object' ? aimAt(L, st0, cellOf(s.at), s.via) ?? 90 : 90); return; }
+      if (reducedMotion) { r.load(st0); const s = sc.steps.find((x) => typeof x === 'object'); if (typeof s === 'object' && s.power) r.setPower(s.power); r.setAim(typeof s === 'object' ? s.deg ?? aimAt(L, st0, cellOf(s.at!), s.via) ?? 90 : 90); return; }
       void loop(++run);
     });
     onCleanup(stop);

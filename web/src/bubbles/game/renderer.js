@@ -5,7 +5,7 @@ import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { onThemeChange, theme } from '../../shared/theme';
 import { setDeco } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
-import { BLAST, BOMB, BOMB_R, cannonX, cannonY, cellX, cellY, chamNext, CLOUD, colorOf, COUNT, countOf, isBreaker, isCham, isCount, isTurn, lineCells, LOW_ROW, MIN_ANGLE, PEG_BAR, place, RH, ROW, STONE, trace, TURN, WILD } from '../core/engine.js';
+import { BLAST, BOMB, BOMB_R, burn, cannonX, cannonY, cellX, cellY, chamNext, CLEAR, CLOUD, colorOf, COUNT, countOf, fireLine, hueOf, isBreaker, isCham, isCount, isFly, isIce, isKey, isLock, isPaint, isTurn, lineCells, LOW_ROW, MIN_ANGLE, PEG_BAR, place, RH, ROW, STONE, trace, TURN, WILD } from '../core/engine.js';
 import { crewMoving, drawCrew } from './crew.js';
 import { PAD, paintBreaker, paintBreakerBeam, paintBubble, paintSpecial } from './bubble-art.js';
 import { drawBackDeco, drawFloorDeco, drawFrontDeco, drawWallDeco } from './festive.js';
@@ -43,6 +43,8 @@ const WIND_MS = 110; // the cannon drawing back before it fires
 const RECOIL_MS = 300; // the barrel kicking back and settling after it fired
 const BARREL = 1.24; // from the pivot to the muzzle
 const R = 0.5; // a bubble's radius (in the rules)
+const COLORS_N = 6; // the plain colours: a cell value above them with a colour shows that colour's bubble (and a mark)
+const ICE_MIN = 135; // cell values from here on (ice, keys, locks, paint, fireflies) have an overlay
 const BR = 0.44; // as drawn on the board: a little smaller, so holiday shapes have room around them
 const FLOOR_BACK = 0.5, FLOOR_FRONT = 1.3; // the floor's walkable top, from its back edge to its front edge (below the cannon's centre)
 const REWIND_MS = 420; // an undo: the picture plays like a video tape rewinding (as in Sokoban)
@@ -106,6 +108,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   let fireAnim = null; // the wind-up and the recoil of a shot: { t0 }
   let smoke = []; // puffs from the muzzle, in canvas units: { x, y, vx, vy, t0, dur, r }
   let pointer = null; // the mouse over the board, in canvas units: our own crosshair is drawn there
+  let armed = null; // a power-up loaded in the cannon instead of its bubble: 'blast', 'fire' or 'wild'
   // the holiday (decorations, and the character's outfit, which Sokoban's paint.js draws)
   const deco = holiday();
   setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today()));
@@ -128,14 +131,14 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (g) {
       const h = px / 2, rr = (px / 2 - 1) / PAD;
       if (c === 'wildbody' || c === 'wildshine') paintSpecial(g, c, h, rr);
-      else if (c === STONE || c === BLAST || c === WILD || c === BOMB || c === CLOUD || c === TURN || c === COUNT) paintSpecial(g, c === STONE ? 'stone' : c === BLAST ? 'blast' : c === BOMB ? 'bomb' : c === CLOUD ? 'cloud' : c === TURN ? 'turn' : c === COUNT ? 'count' : 'wild', h, rr);
+      else if (c === STONE || c === BLAST || c === WILD || c === BOMB || c === CLOUD || c === TURN || c === COUNT || c === CLEAR) paintSpecial(g, c === STONE ? 'stone' : c === BLAST ? 'blast' : c === BOMB ? 'bomb' : c === CLOUD ? 'cloud' : c === TURN ? 'turn' : c === COUNT ? 'count' : c === CLEAR ? 'glass' : 'wild', h, rr);
       else if (typeof c === 'string') { // a row breaker's parts: its lighter bubble, the beam and the bar
         const col = Number(c.slice(4));
         if (c.startsWith('lite')) paintBubble(g, deco, LITE[col], h, rr, glyph, col, t);
         else if (c.startsWith('beam')) paintBreakerBeam(g, h, rr, COLS[col]);
         else paintBreaker(g, h, rr, glyph, col, COLS[col]);
       }
-      else { const col = colorOf(c); paintBubble(g, deco, COLS[col], h, rr, glyph, col, t); }
+      else { const col = hueOf(c); paintBubble(g, deco, COLS[col], h, rr, glyph, col, t); }
     }
     sprites.set(key, pic);
     return pic;
@@ -173,6 +176,73 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       ctx.drawImage(sprite(chamNext(c), BR), nx - nr * PAD, ny - nr * PAD, 2 * nr * PAD, 2 * nr * PAD);
     }
   }
+  /**
+   * What ice, locks, keys, paint and fireflies show over their bubble: a block of ice, a padlock, a key, a paint mark,
+   * a glowing firefly.
+   */
+  function overlay(c, x, y, r) {
+    ctx.save();
+    if (isIce(c)) { // a block of ice: a frosted hexagon over the bubble, a light edge and two streaks of shine
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + Math.PI / 6; ctx[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r * 1.08, y + Math.sin(a) * r * 1.08); }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(205, 238, 255, 0.3)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineWidth = r * 0.08; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)'; ctx.lineWidth = r * 0.09; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x - r * 0.55, y - r * 0.1); ctx.lineTo(x - r * 0.15, y - r * 0.55); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x - r * 0.35, y + r * 0.25); ctx.lineTo(x + r * 0.1, y - r * 0.2); ctx.stroke();
+    } else if (isLock(c)) { // a padlock over a darkened bubble
+      ctx.fillStyle = 'rgba(10, 12, 20, 0.28)'; ctx.beginPath(); ctx.arc(x, y, r * 0.98, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#2a2d36'; ctx.lineWidth = r * 0.26;
+      ctx.beginPath(); ctx.arc(x, y - r * 0.12, r * 0.3, Math.PI, 0); ctx.stroke();
+      ctx.strokeStyle = '#c9ced9'; ctx.lineWidth = r * 0.13;
+      ctx.beginPath(); ctx.arc(x, y - r * 0.12, r * 0.3, Math.PI, 0); ctx.stroke();
+      const g = ctx.createLinearGradient(0, y - r * 0.15, 0, y + r * 0.55);
+      g.addColorStop(0, '#ffe08a'); g.addColorStop(1, '#b67f1c');
+      ctx.fillStyle = g; ctx.strokeStyle = '#3a2808'; ctx.lineWidth = r * 0.07;
+      ctx.beginPath(); ctx.roundRect(x - r * 0.46, y - r * 0.14, r * 0.92, r * 0.68, r * 0.12); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#3a2808'; ctx.beginPath(); ctx.arc(x, y + r * 0.13, r * 0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(x - r * 0.04, y + r * 0.13, r * 0.08, r * 0.22);
+    } else if (isKey(c)) { // a golden key across the bubble
+      ctx.translate(x, y); ctx.rotate(-Math.PI / 4);
+      ctx.strokeStyle = '#3a2808'; ctx.lineWidth = r * 0.3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-r * 0.2, 0); ctx.lineTo(r * 0.62, 0); ctx.moveTo(r * 0.42, 0); ctx.lineTo(r * 0.42, r * 0.22); ctx.moveTo(r * 0.6, 0); ctx.lineTo(r * 0.6, r * 0.2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-r * 0.42, 0, r * 0.26, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = r * 0.14;
+      ctx.beginPath(); ctx.moveTo(-r * 0.2, 0); ctx.lineTo(r * 0.62, 0); ctx.moveTo(r * 0.42, 0); ctx.lineTo(r * 0.42, r * 0.22); ctx.moveTo(r * 0.6, 0); ctx.lineTo(r * 0.6, r * 0.2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(-r * 0.42, 0, r * 0.26, 0, Math.PI * 2); ctx.stroke();
+    } else if (isPaint(c)) { // a paint splash: a white drop with splatters
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'; ctx.strokeStyle = 'rgba(20, 20, 30, 0.45)'; ctx.lineWidth = r * 0.06;
+      ctx.beginPath(); ctx.moveTo(x, y - r * 0.5); ctx.bezierCurveTo(x + r * 0.32, y - r * 0.05, x + r * 0.3, y + r * 0.32, x, y + r * 0.32);
+      ctx.bezierCurveTo(x - r * 0.3, y + r * 0.32, x - r * 0.32, y - r * 0.05, x, y - r * 0.5); ctx.fill(); ctx.stroke();
+      for (const [dx, dy, rr] of [[-0.5, 0.1, 0.09], [0.48, -0.18, 0.08], [0.4, 0.42, 0.07], [-0.36, -0.42, 0.06]]) {
+        ctx.beginPath(); ctx.arc(x + dx * r, y + dy * r, rr * r, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (isFly(c)) { // a firefly glowing inside: its light pulses
+      const p = reducedMotion ? 0.6 : 0.5 + 0.5 * Math.sin(performance.now() / 380 + x * 3);
+      const hr = r * (1.15 + 0.25 * p), gl = ctx.createRadialGradient(x, y, 0, x, y, hr);
+      gl.addColorStop(0, 'rgba(255, 252, 200, 1)'); gl.addColorStop(0.35, `rgba(235, 255, 130, ${0.75 + 0.2 * p})`); gl.addColorStop(1, 'rgba(200, 255, 80, 0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, hr, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      for (const s of [1, -1]) { ctx.beginPath(); ctx.ellipse(x + s * r * 0.2, y - r * 0.18, r * 0.2, r * 0.11, s * 0.6, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#3b3410'; ctx.beginPath(); ctx.ellipse(x, y, r * 0.09, r * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbff9c'; ctx.beginPath(); ctx.arc(x, y + r * 0.2, r * 0.12, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+  /** A power-up as it sits in the cannon or flies: a blast bubble, a rainbow bubble or a fireball. */
+  function powerShot(kind, x, y, r = BR, dir = null, alpha = 1) {
+    if (kind === 'blast') { bubble(BLAST, x, y, r, alpha); return; }
+    if (kind === 'wild') { bubble(WILD, x, y, r, alpha); return; }
+    const p = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 70);
+    if (dir) { // a trail of embers behind it
+      ctx.fillStyle = 'rgba(255, 140, 40, 0.5)';
+      for (let k = 1; k <= 4; k++) { ctx.beginPath(); ctx.arc(x - dir.x * r * k * 0.7, y - dir.y * r * k * 0.7, r * (0.6 - k * 0.11), 0, Math.PI * 2); ctx.fill(); }
+    }
+    const gl = ctx.createRadialGradient(x, y, 0, x, y, r * 1.5);
+    gl.addColorStop(0, 'rgba(255, 255, 220, 1)'); gl.addColorStop(0.35, 'rgba(255, 200, 60, 0.95)'); gl.addColorStop(0.7, `rgba(255, 90, 20, ${0.55 + 0.2 * p})`); gl.addColorStop(1, 'rgba(255, 60, 0, 0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, r * 1.5, 0, Math.PI * 2); ctx.fill();
+  }
   /** A turning breaker's bar along its line now (d: 0 across, 1 /, 2 \\), glowing. */
   function turnBar(d, x, y, r) {
     const a = d === 0 ? 0 : d === 1 ? -Math.PI / 3 : Math.PI / 3, p = reducedMotion ? 0.8 : 0.65 + 0.35 * Math.sin(performance.now() / 300);
@@ -191,13 +261,13 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (!c || r < 0.02) return; // nothing to see (a bubble that starts growing in)
     // a Christmas ornament hangs askew: the tilt is baked into its sprite (in steps), so its light stays on the upper
     // left; the special bubbles are no ornaments and stay level
-    const t = rot && colorOf(c) ? Math.round(rot / TILT_STEP) * TILT_STEP : 0;
+    const t = rot && colorOf(c) && !(isKey(c) || isPaint(c) || isFly(c)) ? Math.round(rot / TILT_STEP) * TILT_STEP : 0;
     rot = c === WILD && !reducedMotion ? performance.now() / 2600 : 0; // the wild bubble's rainbow turns slowly
     // two sprite sizes only (the board's, and a larger one for bubbles that grow as they pop), scaled to r: a sprite
     // per size would paint a new one for every frame of a growing pop, which made big pops stutter
     const size = r <= BR * 1.02 ? BR : BR * 1.5, s = r * PAD + 1 / scale;
     // chameleons are bubbles of their colour with a mark on top; turning breakers share one body, countdowns another
-    const pic = sprite(isBreaker(c) ? `lite${colorOf(c)}` : c === WILD ? 'wildbody' : isTurn(c) ? TURN : isCount(c) ? COUNT : isCham(c) ? colorOf(c) : c, size, t);
+    const pic = sprite(isBreaker(c) ? `lite${colorOf(c)}` : c === WILD ? 'wildbody' : isTurn(c) ? TURN : isCount(c) ? COUNT : c > COLORS_N && hueOf(c) ? hueOf(c) : c, size, t);
     ctx.globalAlpha = alpha;
     if (rot) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
@@ -208,6 +278,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (isBreaker(c) && bar) breakerBar(c, x, y, r, alpha);
     if (isTurn(c)) turnBar(c - TURN, x, y, r);
     if (bar) marks(c, x, y, r);
+    if (c > ICE_MIN) overlay(c, x, y, r);
     if (c === BOMB) { // its fuse sparks
       const p = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 90);
       const fx = x + r * 0.4, fy = y - r * 1.12, gl = ctx.createRadialGradient(fx, fy, 0, fx, fy, r * (0.3 + 0.2 * p));
@@ -462,7 +533,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     // be aimed and fired at once
     const base = current ? current.after : st;
     if (aim == null || !base || base.left === 0) return;
-    const tr = trace(L, { ...base, top: view }, aim);
+    // a fireball goes straight, through everything, to a wall or the top of the screen
+    const fire = armed === 'fire', vb = { ...base, top: view };
+    const tr = fire ? { ...fireLine(L, vb, aim), cell: -1, blocked: false } : trace(L, vb, aim);
     ctx.fillStyle = `${C.aim}0.55)`;
     let carry = 0.4; // distance to the next dot
     for (let k = 1; k < tr.path.length; k++) {
@@ -485,12 +558,13 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       }
       ctx.restore();
     }
-    if (tr.cell >= 0) {
+    if (tr.cell >= 0 || fire) {
       // the bubbles this shot would pop get an outline (not those that would only fall); worked out again only when
-      // the board, the bubble in the cannon or the landing cell changes
-      if (!popCache || popCache.base !== base || popCache.cell !== tr.cell || popCache.view !== view) {
-        const r = place(L, { ...base, top: view }, tr.cell);
-        popCache = { base, cell: tr.cell, view, popped: r.popped.filter((i) => i !== tr.cell) };
+      // the board, the bubble in the cannon or the landing cell changes (for a fireball: its angle)
+      const key = fire ? `f${Math.round(aim * 20)}` : tr.cell;
+      if (!popCache || popCache.base !== base || popCache.cell !== key || popCache.view !== view || popCache.power !== armed) {
+        const r = fire ? burn(L, vb, aim) : place(L, vb, tr.cell, armed);
+        popCache = { base, cell: key, view, power: armed, popped: r.popped.filter((i) => i !== tr.cell) };
       }
       if (popCache.popped.length) {
         ctx.save();
@@ -507,10 +581,12 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         }
         ctx.restore();
       }
+      if (fire) return;
       ctx.strokeStyle = `${C.aim}0.7)`; ctx.lineWidth = 0.05; ctx.setLineDash([0.12, 0.1]);
       ctx.beginPath(); ctx.arc(sx(cellX(L, tr.cell)), sy(cellY(L, tr.cell)), BR, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
-      bubble(base.cur, sx(cellX(L, tr.cell)), sy(cellY(L, tr.cell)), BR, 0.28);
+      if (armed) powerShot(armed, sx(cellX(L, tr.cell)), sy(cellY(L, tr.cell)), BR, null, 0.32);
+      else bubble(base.cur, sx(cellX(L, tr.cell)), sy(cellY(L, tr.cell)), BR, 0.28);
     }
   }
 
@@ -676,7 +752,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
           if (show.next) aboveHole(() => bubble(show.next, n.x, hy + (n.y - hy) * rise, n.r));
           holeLip();
         } else {
-          drawLoaded(show.cur, c, now);
+          if (armed && !flying) powerShot(armed, c.x, c.y, c.r); else drawLoaded(show.cur, c, now);
           if (show.next) { aboveHole(() => bubble(show.next, n.x, n.y, n.r)); holeLip(); swapMarker(n); }
         }
       }
@@ -684,7 +760,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     // the shot in flight
     if (flying) {
       const p = at(flying, Math.min(1, (now - flying.t0) / flying.dur));
-      bubble(flying.color, sx(p.x), sy(p.y), BR);
+      if (flying.power) powerShot(flying.power, sx(p.x), sy(p.y), BR, flying.dir); else bubble(flying.color, sx(p.x), sy(p.y), BR);
     }
   }
 
@@ -724,12 +800,13 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (v === CLOUD) {
       return { style: 'poof', dur: SWELL + 620, parts: Array.from({ length: 7 }, (_, k) => ({ a: (k / 7) * TAU + R01() * 0.6, v: 0.5 + R01() * 0.5, r: 0.16 + R01() * 0.12 })) };
     }
-    const shell = v === BLAST || v === BOMB ? ['#3a3d47', '#6a6f7e', '#ffb547'] : isTurn(v) ? ['#4d6a86', '#a9c6dc', '#eaf8ff'] : isCount(v) ? ['#b98a2e', '#f3dc9a', '#fffaf0'] : null;
+    const shell = v === BLAST || v === BOMB ? ['#3a3d47', '#6a6f7e', '#ffb547'] : isTurn(v) ? ['#4d6a86', '#a9c6dc', '#eaf8ff'] : isCount(v) ? ['#b98a2e', '#f3dc9a', '#fffaf0']
+      : v === CLEAR || v === STONE ? ['#cfe8f5', '#ffffff', '#9fc3d8'] : null;
     if (shell) {
       return { style: 'shards', dur: SWELL + 480, parts: Array.from({ length: v === BOMB ? 9 : 6 }, () => ({
         a: R01() * TAU, v: 1.8 + R01() * 1.8, r: 0.07 + R01() * 0.07, rot: R01() * TAU, spin: (R01() - 0.5) * 18, c: shell[Math.floor(R01() * 3)] })) };
     }
-    const rainbow = v === WILD, base = COLS[colorOf(v)] ?? COLS[1];
+    const rainbow = v === WILD, base = COLS[hueOf(v)] ?? COLS[1];
     return { style: 'splat', dur: SWELL + 420, ring: rainbow ? '#ffffff' : base[0], parts: Array.from({ length: 6 }, (_, k) => {
       const cols = rainbow ? COLS[(k % 6) + 1] : base;
       return { a: (k / 6) * TAU + R01() * 0.8, v: 1.2 + R01() * 1.6, r: 0.045 + R01() * 0.055, c: cols[1], hi: cols[0] };
@@ -783,10 +860,30 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     effects = effects.filter((e) => now - e.t0 < e.dur);
     for (const e of effects) {
       const t = (now - e.t0) / e.dur;
-      if (e.kind === 'fly') { // a bomb cut off, flying to where it hangs again
+      if (e.kind === 'fly') { // a bomb, key or firefly cut off, flying to where it hangs again
         const f = Math.max(0, Math.min(1, t)), k = 1 - (1 - f) ** 3;
         const x = e.x + (e.tx - e.x) * k, y = e.y + (e.ty - e.y) * k - Math.sin(f * Math.PI) * 0.8;
-        bubble(BOMB, sx(x), sy(y));
+        bubble(e.v ?? BOMB, sx(x), sy(y));
+        continue;
+      }
+      if (e.kind === 'fireball') { // burning on along its line
+        if (t < 0) continue;
+        const f = Math.min(1, t), dx = e.tx - e.x, dy = e.ty - e.y, d = Math.hypot(dx, dy) || 1;
+        powerShot('fire', sx(e.x + dx * f), sy(e.y + dy * f), BR, { x: dx / d, y: dy / d });
+        continue;
+      }
+      if (e.kind === 'ring') { // a bubble that changed: a ring of light grows and fades
+        if (t < 0) continue;
+        ctx.save(); ctx.globalAlpha = 0.8 * (1 - t); ctx.strokeStyle = e.color; ctx.lineWidth = 0.07 * (1 - t);
+        ctx.beginPath(); ctx.arc(sx(e.x), sy(e.y), BR * (1 + 0.45 * t), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        continue;
+      }
+      if (e.kind === 'free') { // a firefly set free: it flies up in a wobble and away, glowing
+        if (t < 0) continue;
+        const x = sx(e.x + e.side * Math.sin(t * 7) * 0.5 * t), y = sy(e.y - t * 6);
+        const gl = ctx.createRadialGradient(x, y, 0, x, y, 0.4);
+        gl.addColorStop(0, `rgba(255, 252, 190, ${1 - t})`); gl.addColorStop(1, 'rgba(210, 255, 90, 0)');
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 0.4, 0, Math.PI * 2); ctx.fill();
         continue;
       }
       if (e.kind === 'toss') { // a bubble left over at a win, thrown up out of the cannon and falling away
@@ -1031,7 +1128,14 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   /** The shot leaves the cannon: the flight, smoke from the muzzle, the reserve moving up. */
   function launch(cur) {
     const { shot, after } = cur;
-    const len = shot.path.reduce((s, p, k) => (k ? s + Math.hypot(p.x - shot.path[k - 1].x, p.y - shot.path[k - 1].y) : 0), 0);
+    // a fireball flies to the first bubble it burns; from there it burns on while the board pops behind it (land)
+    let path = shot.path;
+    if (shot.power === 'fire' && shot.popped.length) {
+      const [a, b] = shot.path, d = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
+      const i = shot.popped[0], along = (cellX(L, i) - a.x) * ux + (cellY(L, i) - a.y) * uy;
+      path = [a, { x: a.x + ux * along, y: a.y + uy * along }];
+    }
+    const len = path.reduce((s, p, k) => (k ? s + Math.hypot(p.x - path[k - 1].x, p.y - path[k - 1].y) : 0), 0);
     const flight = reducedMotion ? 0 : (len / SPEED) * 1000;
     cur.stage = 'fly';
     sound('shoot');
@@ -1040,7 +1144,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       d += Math.hypot(shot.path[k].x - shot.path[k - 1].x, shot.path[k].y - shot.path[k - 1].y);
       sound('bounce', { delay: d / SPEED, rate: 1 + 0.05 * k });
     }
-    flying = { color: shot.color, path: shot.path, len, t0: performance.now(), dur: Math.max(1, flight) };
+    if (shot.power) armed = null; // the power-up has left the cannon
+    const dx = path[1].x - path[0].x, dy = path[1].y - path[0].y, dl = Math.hypot(dx, dy) || 1;
+    flying = { color: shot.color, power: shot.power, dir: { x: dx / dl, y: dy / dl }, path, len, t0: performance.now(), dur: Math.max(1, flight) };
     if (!reducedMotion) {
       const a = ((aim ?? 90) * Math.PI) / 180, dx = Math.cos(a), dy = -Math.sin(a), now = performance.now();
       const mx = sx(cannonX(L)) + dx * BARREL, my = cy() + dy * BARREL;
@@ -1052,7 +1158,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     }
     // the reserve moves up at once (in its own colour: a colour that left the board is swapped once it lands)
     pending = { cur: shot.reloaded || after.cur, next: after.next, left: after.left };
-    loadAnim = reducedMotion || !after.left ? null : { t0: performance.now() + 60 };
+    // after a power-up the cannon keeps its bubbles: nothing moves up
+    loadAnim = reducedMotion || !after.left || shot.power ? null : { t0: performance.now() + 60 };
     loop();
     cur.timer = setTimeout(() => land(cur, false), flight);
   }
@@ -1069,7 +1176,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (!reducedMotion) {
       // pops ripple out from where the shot landed; falls start a moment later (these play on, also when cut short)
       // a wave: each pop a little after the ones nearer to where the shot landed, so a big pop reads as a chain
-      const lx = cellX(L, shot.cell), ly = cellY(L, shot.cell);
+      const [lx, ly] = origin(shot);
       const popAt = (i) => (fast ? 0 : Math.min(900, Math.hypot(cellX(L, i) - lx, cellY(L, i) - ly) * POP_WAVE));
       for (const i of shot.popped) {
         const x = cellX(L, i), y = cellY(L, i);
@@ -1091,8 +1198,21 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         effects.push({ kind: 'beam', x: cellX(L, a), y: cellY(L, a), x2: cellX(L, b), y2: cellY(L, b), t0: now + popAt(i) + SWELL, dur: 600 });
       }
       for (const [from, to] of shot.moved ?? []) {
-        effects.push({ kind: 'fly', cell: to, x: cellX(L, from), y: cellY(L, from), tx: cellX(L, to), ty: cellY(L, to), t0: now + (fast ? 0 : 200), dur: 650 });
+        effects.push({ kind: 'fly', cell: to, v: after.cells[to], x: cellX(L, from), y: cellY(L, from), tx: cellX(L, to), ty: cellY(L, to), t0: now + (fast ? 0 : 200), dur: 650 });
       }
+      // the fireball burns on to where it leaves the screen
+      if (shot.power === 'fire') {
+        const end = shot.path[shot.path.length - 1], d = Math.hypot(end.x - lx, end.y - ly);
+        effects.push({ kind: 'fireball', x: lx, y: ly, tx: end.x, ty: end.y, t0: now, dur: Math.max(1, (d / SPEED) * 1000) });
+      }
+      // what changed without popping: ice melting, glass taking a colour, paint, locks opening (a ring), and fireflies
+      // set free (they fly up and away)
+      const ring = (list, color, delay) => { for (const i of list ?? []) effects.push({ kind: 'ring', x: cellX(L, i), y: cellY(L, i), color, t0: now + delay + (fast ? 0 : popAt(i)), dur: 520 }); };
+      ring(shot.melted, '#d6f2ff', SWELL);
+      ring(shot.tinted, '#ffffff', SWELL);
+      ring(shot.painted, '#ffffff', SWELL + 60);
+      ring(shot.opened, '#ffd34d', SWELL + 120);
+      for (const i of shot.freed ?? []) effects.push({ kind: 'free', x: cellX(L, i), y: cellY(L, i), t0: now + (fast ? 0 : popAt(i) + SWELL), dur: 1500, side: Math.random() < 0.5 ? -1 : 1 });
       for (const r of shot.rows ?? []) {
         const i = shot.popped.find((c) => isBreaker(shot.before[c]) && Math.floor(c / L.W) === r) ?? r * L.W;
         effects.push({ kind: 'row', x: cellX(L, i), y: cellY(L, i), t0: now + popAt(i) + SWELL, dur: 650, glow: COLS[colorOf(shot.before[i])]?.[1] });
@@ -1115,7 +1235,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     }
     const total = typeof shot.points === 'number' ? shot.points : shot.score?.total ?? 0;
     if (total >= 300 && !reducedMotion) {
-      effects.push({ kind: 'text', text: `+${total.toLocaleString()}`, x: cellX(L, shot.cell), y: cellY(L, shot.cell), t0: now + (fast ? 0 : 260), dur: 1100, size: total / 1500 });
+      const [ox, oy] = origin(shot);
+      effects.push({ kind: 'text', text: `+${total.toLocaleString()}`, x: ox, y: oy, t0: now + (fast ? 0 : 260), dur: 1100, size: total / 1500 });
     }
     if (fast) { if (follow) view = after.top; scroll = null; loop(); return; }
     // the colour coming up left the board: the cannon swaps it, while the pops run
@@ -1130,9 +1251,16 @@ export function createRenderer(canvas, stage, L, opts = {}) {
    * What a landing sounds like: a soft bong when nothing pops, else a pop for each bubble as the wave reaches it (at
    * most 8, rising in pitch: a big pop sounds like a chain), the blasts, and the falls once the pops are through.
    */
+  /** Where a shot's pops ripple out from: the cell it landed in, or where a fireball first burned. */
+  function origin(shot) {
+    if (shot.cell >= 0) return [cellX(L, shot.cell), cellY(L, shot.cell)];
+    if (shot.popped.length) return [cellX(L, shot.popped[0]), cellY(L, shot.popped[0])];
+    const e = shot.path[shot.path.length - 1];
+    return [e.x, e.y];
+  }
   function landSound(shot, fast) {
     const quick = fast || reducedMotion;
-    const lx = cellX(L, shot.cell), ly = cellY(L, shot.cell);
+    const [lx, ly] = origin(shot);
     const dist = (i) => Math.hypot(cellX(L, i) - lx, cellY(L, i) - ly);
     const pops = shot.popped.map((i) => (quick ? 0 : Math.min(900, dist(i) * POP_WAVE) / 1000)).sort((a, b) => a - b);
     if (!pops.length) sound('land');
@@ -1149,6 +1277,11 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (shot.turned?.length) sound('land', { delay: quick ? 0 : 0.25, rate: 0.6, gain: 0.9 }); // a countdown ran out: it and its neighbours set as stone
     if (shot.moved?.length) sound('shoot', { delay: quick ? 0 : 0.2, rate: 0.8, gain: 0.7 }); // a bomb flies to a new hold
     if (shot.reloaded) sound('swap', { delay: quick ? 0 : 0.09, rate: 0.9, gain: 0.8 }); // the cannon changes the colour
+    if (shot.melted?.length) sound('swap', { delay: quick ? 0 : 0.18, rate: 1.5, gain: 0.6 }); // ice melts: a bright clink
+    if (shot.tinted?.length || shot.painted?.length) sound('swap', { delay: quick ? 0 : 0.16, rate: 1.25, gain: 0.55 }); // a colour runs into a bubble
+    if (shot.opened?.length) sound('click', { delay: quick ? 0 : 0.24, rate: 1.1 }); // locks open
+    if (shot.freed?.length) sound('bonus', { delay: quick ? 0 : 0.3, rate: 1.5, gain: 0.6 }); // fireflies fly free
+    if (shot.charged) sound('star', { delay: quick ? 0 : 0.35, rate: 1.2, gain: 0.7 }); // the power meter is full: a charge
   }
 
   function end(cur) {
@@ -1215,6 +1348,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       loop();
     },
     setAim(deg) { aim = deg == null ? null : Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)); crew.aim = aim; if (idle()) draw(); },
+    /** Loads a power-up into the cannon in place of its bubble ('blast', 'fire', 'wild'), or takes it out (null). */
+    setPower(kind) { armed = kind; popCache = null; if (idle()) draw(); },
     /** The character's face: 'happy' (a win), 'shock' (lost) or null. */
     /** The character's face: 'happy' at a win (with a few happy bounces), 'shock' at a loss, null for none. */
     setMood(mood) {

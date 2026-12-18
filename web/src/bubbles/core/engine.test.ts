@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLAST, BOMB, BOMB_R, cellChar, cellX, cellY, chameleon, charCell, CLOUD, colorOf, countdown, featuresOf, initialState, isLost, lineCells, loadLevel, place, shoot, shotMask, starLimits, starsFor, STONE, swapped, trace, TURN } from './engine.js';
+import { BLAST, BOMB, BOMB_R, burn, cellChar, FLY, ICE, KEY, LOCK, METER, PAINT, cellX, cellY, chameleon, charCell, CLOUD, colorOf, countdown, featuresOf, initialState, isLost, lineCells, loadLevel, place, shoot, shotMask, starLimits, starsFor, STONE, swapped, trace, TURN } from './engine.js';
 import { solve } from './solver.js';
 import { candidate } from './generator.js';
 import { composeLevel } from './compose.js';
@@ -261,7 +261,7 @@ describe('bubbles special bubbles', () => {
 describe('bubbles levels', () => {
   it('has the basics, a chapter per feature and the challenge, each from easy to hard, with unique ids', () => {
     // the later features' chapters come after the challenge (core/features.js LATER)
-    const chapters = ['basics', 'stone', 'blast', 'breaker', 'wild', 'pegs', 'challenge', 'cloud', 'turn', 'countdown', 'chameleon'];
+    const chapters = ['basics', 'stone', 'blast', 'breaker', 'wild', 'pegs', 'challenge', 'cloud', 'turn', 'countdown', 'chameleon', 'ice', 'clear', 'paint', 'key', 'firefly', 'powers'];
     const specials = chapters.filter((c) => c !== 'basics' && c !== 'challenge');
     expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
     expect([...new Set(LEVELS.map((l) => l.chapter))]).toEqual(chapters);
@@ -396,5 +396,113 @@ describe('bubbles later specials: clouds, turning breakers, countdowns, chameleo
     expect(colorOf(r.state.cells[0])).toBe(2);
     r = place(L, { ...r.state, cur: 2 }, 3);
     expect(r.popped.sort((a, b) => a - b)).toEqual([0, 1, 2, 3]);
+  });
+});
+
+describe('ice, clear bubbles, paint, keys and locks, fireflies', () => {
+  const ch = (v: number) => cellChar(v);
+  const num = (a: number[]) => a.slice().sort((x, y) => x - y);
+
+  it('keeps ice out of groups; a pop beside it melts it and the ice it touches', () => {
+    const L = level(['11' + ch(ICE + 2) + ch(ICE + 3) + '.....', '........', '.....2' + ch(ICE + 2) + '..']);
+    expect(charCell(ch(ICE + 2))).toBe(ICE + 2);
+    const r = place(L, { ...initialState(L), cur: 1 }, 9); // pops 0, 1, 9: the ice at 2 melts, and the 3 beside it
+    expect(num(r.popped)).toEqual([0, 1, 9]);
+    expect(num(r.melted)).toEqual([2, 3]);
+    expect(r.state.cells[2]).toBe(2);
+    expect(r.state.cells[3]).toBe(3);
+    // a group passes ice by: the 2 beside frozen 2s does not pop with them
+    const L2 = level([ch(ICE + 2) + '2.......']);
+    expect(place(L2, { ...initialState(L2), cur: 2 }, 2).popped).toEqual([]);
+  });
+
+  it('gives a clear bubble the colour that popped beside it', () => {
+    const L = level(['11G......']);
+    expect(featuresOf(L.def)).toContain('clear');
+    const r = place(L, { ...initialState(L), cur: 1 }, 9);
+    expect(r.tinted).toEqual([2]);
+    expect(r.state.cells[2]).toBe(1);
+  });
+
+  it('paints the plain bubbles around a paint bubble that pops', () => {
+    const L = level(['21' + ch(PAINT + 1) + '2S.....']);
+    const r = place(L, { ...initialState(L), cur: 1 }, 10); // 10 touches 1 and 2: the 1, the paint and the shot pop
+    expect(num(r.popped)).toEqual([1, 2, 10]);
+    expect(r.state.cells[3]).toBe(1); // beside the paint: now its colour
+    expect(r.state.cells[0]).toBe(2); // beside the 1 only: as it was
+    expect(r.state.cells[4]).toBe(STONE);
+  });
+
+  it('pins a lock: it never pops, holds what hangs from it, and opens when a key of its colour pops', () => {
+    const L = level(['...33....', '...' + ch(LOCK + 2) + '....', '....2....']);
+    let r = place(L, { ...initialState(L), cur: 3 }, 5); // the 3s pop; the lock holds itself and the 2 below it
+    expect(num(r.popped)).toEqual([3, 4, 5]);
+    expect(r.dropped).toEqual([]);
+    expect(r.state.cells[12]).toBe(LOCK + 2);
+    const K = level(['11' + ch(KEY + 1) + '...' + ch(LOCK + 1) + '..']);
+    r = place(K, { ...initialState(K), cur: 1 }, 3);
+    expect(r.keys).toEqual([2]);
+    expect(r.opened).toEqual([6]);
+    expect(r.state.cells[6]).toBe(1);
+  });
+
+  it('sends a key cut off to a free spot beside a bubble of its colour', () => {
+    const L = level(['22.....1.', ch(KEY + 1) + '.......']);
+    const r = place(L, { ...initialState(L), cur: 2 }, 2);
+    expect(r.moved.length).toBe(1);
+    const to = r.moved[0][1];
+    expect(r.state.cells[to]).toBe(KEY + 1);
+    expect(Array.from({ length: 6 }, (_, k) => L.nb[to * 6 + k])).toContain(7);
+  });
+
+  it('wins a level of fireflies when every firefly is free, whatever is left', () => {
+    const L = level([ch(FLY + 1) + '11..3....'], { goal: 'fireflies' });
+    const st = initialState(L);
+    expect(st.left).toBe(1);
+    const r = place(L, { ...st, cur: 1 }, 3);
+    expect(r.freed).toEqual([0]);
+    expect(r.state.left).toBe(0);
+    expect(r.state.cells[5]).toBe(3);
+  });
+});
+
+describe('power-ups', () => {
+  const P = (rows: string[]) => level(rows, { powers: true });
+
+  it('fills the meter with what falls and gives a charge when it is full', () => {
+    // a 1 holds two rows of 2s: popping it drops them all
+    const L = P(['.11......', '22222222', '222222222']);
+    const r = place(L, { ...initialState(L), cur: 1 }, 0);
+    expect(r.dropped.length).toBeGreaterThanOrEqual(METER);
+    expect(r.state.charges).toBe(1);
+    expect(r.charged).toBe(1);
+  });
+
+  it('fires a blast shot without moving the cannon on', () => {
+    const L = P(['111111111', '22222222']);
+    const st = { ...initialState(L), charges: 1 };
+    const r = place(L, st, 20, 'blast');
+    expect(r.blasts).toEqual([20]);
+    expect(r.state.cur).toBe(st.cur);
+    expect(r.state.next).toBe(st.next);
+    expect(r.state.rng).toBe(st.rng);
+    expect(r.state.charges).toBe(0);
+    expect(r.state.shots).toBe(1);
+  });
+
+  it('a rainbow shot takes the biggest group beside it and pops with it, and the groups it touches', () => {
+    const L = P(['222.11...']);
+    const r = place(L, { ...initialState(L), charges: 1 }, 3, 'wild');
+    expect(r.color).toBe(2);
+    expect(r.popped.slice().sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5]);
+  });
+
+  it('a fireball burns a straight line, stones too', () => {
+    const L = P(['1111S1111', '11111111']);
+    const r = burn(L, { ...initialState(L), charges: 1 }, 90);
+    expect(r.popped).toContain(4);
+    expect(r.state.cells[4]).toBe(0);
+    expect(r.path.length).toBe(2);
+    expect(r.state.charges).toBe(0);
   });
 });

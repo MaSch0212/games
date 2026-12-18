@@ -65,7 +65,7 @@ export function fixtures({ seed, cols = COLS, features = {} }) {
  *   avoid?: Set<string> | null, stones?: boolean, beam?: number, mode?: 'light' | 'full', deadline?: number,
  *   collect?: boolean, tests?: boolean }} [opts]
  */
-export function candidate(tier, seed, { feature = null, count = null, mix = null, bomb = false, tutorial = false, avoid = null, stones = true, beam = 120, mode = 'light', deadline = Infinity, collect = false, tests = true } = {}) {
+export function candidate(tier, seed, { feature = null, count = null, mix = null, bomb = false, tutorial = false, avoid = null, stones = true, powers = false, beam = 120, mode = 'light', deadline = Infinity, collect = false, tests = true } = {}) {
   const t = {};
   let t0 = performance.now();
   const lap = (k) => { const n = performance.now(); t[k] = (t[k] ?? 0) + n - t0; t0 = n; };
@@ -88,10 +88,14 @@ export function candidate(tier, seed, { feature = null, count = null, mix = null
 
   // ---- special bubbles and pegs ----
   const pegFeature = feature === 'pegs', pegMix = mix === 'pegs';
-  const want = wantFor(pegFeature ? null : feature, tier, seed, { mix: pegMix ? null : mix, bomb, tutorial });
-  if (feature && !pegFeature && count != null) want[feature] = count;
+  // the power chapter places nothing: its levels have the power meter
+  const placeFeature = pegFeature || feature === 'powers' ? null : feature;
+  const want = wantFor(placeFeature, tier, seed, { mix: pegMix ? null : mix, bomb, tutorial });
+  if (placeFeature && count != null) want[feature] = count;
   const pegCount = pegFeature ? (tutorial ? 1 : count ?? wantFor('pegs', tier, seed).pegs) : pegMix ? 1 : 0;
   const def = { cols: COLS, rows, seed };
+  if (feature === 'firefly') def.goal = 'fireflies';
+  if (powers || feature === 'powers') def.powers = true;
   if (Object.keys(want).length) {
     const p = placeSpecials(rows, seed, want, { tier, keys: st.keys });
     const kinds = new Set(p.placed.map((x) => x.kind));
@@ -153,7 +157,8 @@ export function candidate(tier, seed, { feature = null, count = null, mix = null
   res.ok = !res.why.length;
   res.s = j.s;
   res.level = {
-    cols: COLS, rows: def.rows, seed, tier, ...(def.pegs ? { pegs: def.pegs } : {}), par: j.par, shots: j.shots, points: j.points,
+    cols: COLS, rows: def.rows, seed, tier, ...(def.pegs ? { pegs: def.pegs } : {}), ...(def.goal ? { goal: def.goal } : {}),
+    ...(def.powers ? { powers: true } : {}), par: j.par, shots: j.shots, points: j.points,
     stars: j.stars, solution, q: +j.q.toFixed(3), ceil: comp.meta.ceil, shapes: comp.meta.shapes, motifs: comp.meta.motifs,
   };
   return res;

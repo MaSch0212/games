@@ -35,7 +35,7 @@ type Tab = (typeof TABS)[number]['id'];
 /** A chapter's name: the basics, a special feature's name, or the challenge. */
 
 /** The special bubbles, in the order the campaign brings them. */
-const HELP_FEATURES = ['stone', 'blast', 'breaker', 'wild', 'bomb', 'pegs', 'cloud', 'turn', 'countdown', 'chameleon'];
+const HELP_FEATURES = ['stone', 'blast', 'breaker', 'wild', 'bomb', 'pegs', 'cloud', 'turn', 'countdown', 'chameleon', 'ice', 'clear', 'paint', 'key', 'firefly', 'powers'];
 
 export function HubPage() {
   usePageClass('hub', t('title'));
