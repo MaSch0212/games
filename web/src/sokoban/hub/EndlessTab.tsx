@@ -5,7 +5,7 @@ import { GeneratingDialog } from '../GeneratingDialog';
 import { t } from '../i18n';
 import { endless } from '../state/endless';
 import type { EndlessSettings } from '../state/types';
-import type { LevelFilters } from './Filters';
+import type { LevelFilters } from './filters';
 import { LevelTile } from './LevelTile';
 import { SettingsDialog } from './SettingsDialog';
 

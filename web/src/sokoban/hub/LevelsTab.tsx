@@ -1,12 +1,13 @@
 import { A } from '@solidjs/router';
-import { createMemo, createResource, For, Show } from 'solid-js';
+import { createMemo, createResource, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
+import { VirtualGrid } from '../../shared/VirtualGrid';
 import { t, tr } from '../i18n';
 import { Pips } from '../Stars';
 import { catalogVersion, loadCampaign } from '../state/levels';
 import { save } from '../state/save';
 import { testing } from '../state/testing';
-import type { LevelFilters } from './Filters';
+import type { LevelFilters } from './filters';
 import { LevelTile } from './LevelTile';
 import { EggHunt, HolidayLevels, YearReview } from './HolidayCards';
 
@@ -48,13 +49,12 @@ export function LevelsTab(props: { filters: LevelFilters }) {
           </A>
         </Show>
       </Show>
-      <div id="level-list" class="level-grid">
-        <Show when={!levels.error} fallback={t('loadError', { msg: (levels.error as Error).message })}>
-          <For each={shown()}>
-            {({ level, i }) => <LevelTile level={level} number={i + 1} href={`/sokoban/level/${i + 1}`} locked={!playable(i)} current={i === next()} />}
-          </For>
-        </Show>
-      </div>
+      <Show when={!levels.error} fallback={<div id="level-list" class="level-grid">{t('loadError', { msg: (levels.error as Error).message })}</div>}>
+        {/* only the rows near the screen are drawn: over 700 tiles at once made older phones lag */}
+        <VirtualGrid id="level-list" class="level-grid" items={shown()}>
+          {({ level, i }) => <LevelTile level={level} number={i + 1} href={`/sokoban/level/${i + 1}`} locked={!playable(i)} current={i === next()} />}
+        </VirtualGrid>
+      </Show>
       <Show when={list().length && !shown().length}><p class="muted center">{t('noMatch')}</p></Show>
     </>
   );

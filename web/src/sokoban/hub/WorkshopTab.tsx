@@ -11,7 +11,7 @@ import { mine, ownPlay, playable } from '../state/mine';
 import { save } from '../state/save';
 import { refreshShared, sharedDef, sharedLevels, sharedState } from '../state/shared';
 import type { LevelDef, MyLevel } from '../state/types';
-import type { LevelFilters } from './Filters';
+import type { LevelFilters } from './filters';
 
 function Result(props: { def: LevelDef }) {
   return (

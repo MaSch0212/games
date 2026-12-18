@@ -5,6 +5,8 @@ import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
 import { HeadLinks } from '../../shared/account-ui';
 import { Icon } from '../../shared/Icon';
+import { createLevelFilters, filterText, Filters } from '../../shared/LevelFilters';
+import { VirtualGrid } from '../../shared/VirtualGrid';
 import { usePageClass } from '../../shared/page';
 import { setTesting, testing } from '../../sokoban/state/testing';
 import { t, tr } from '../i18n';
@@ -24,7 +26,6 @@ const TABS = [
 type Tab = (typeof TABS)[number]['id'];
 
 /** A chapter's name: the basics, a special feature's name, or the challenge. */
-const chapterName = (ch = 'basics') => (ch === 'basics' || ch === 'challenge' ? t(`chapter.${ch}`) : t(`feat.${ch}.title`));
 
 /** The special bubbles, in the order the campaign brings them. */
 const HELP_FEATURES = ['stone', 'blast', 'breaker', 'wild', 'bomb', 'pegs'];
@@ -40,6 +41,11 @@ export function HubPage() {
   const [help, setHelp] = createSignal(false);
   const found = () => HELP_FEATURES.filter((f) => testing() || save.seen(f));
   const playable = (i: number) => testing() || save.isPlayable(LEVELS, i);
+  // one flat list, as in Sokoban; the filter shows only the open levels still missing what it asks for
+  const filters = createLevelFilters<(typeof LEVELS)[number]>('bubbles.filters', (mode, lv) =>
+    mode === 'stars' ? save.starsOf(lv) < 3 : mode === 'flawless' ? !save.flawless(lv.id) : !save.optimal(lv.id));
+  const shown = createMemo(() => LEVELS.map((level, i) => ({ level, i }))
+    .filter(({ level, i }) => !filters.active() || (playable(i) && filters.passes(level))));
   const progress = () => t('progress', { done: done(), total: LEVELS.length });
   const up = () => LEVELS[next()];
   return (
@@ -60,6 +66,7 @@ export function HubPage() {
             )}
           </For>
         </nav>
+        <Show when={tab() === 'levels'}><Filters filters={filters} /></Show>
       </div>
       <Show when={testing()}>
         <p class="testing-note" role="note">
@@ -94,32 +101,26 @@ export function HubPage() {
             <div class="c-go"><Icon name="play" /> {t('play')}</div>
           </A>
         </Show>
-        <div id="level-list" class="level-grid">
-          <For each={LEVELS}>
-            {(level, i) => (
-              <>
-              <Show when={i() === 0 || LEVELS[i() - 1].chapter !== level.chapter}>
-                <h3 class="chapter-head">{chapterName(level.chapter)}</h3>
-              </Show>
-              <Show
-                when={playable(i())}
-                fallback={
-                  <button type="button" class="lvl" data-tier={level.tier} disabled aria-label={t('levelLocked', { n: i() + 1 })}>
-                    <span>{i() + 1}</span><Icon name="lock" />
-                  </button>
-                }
-              >
-                <A class="lvl" classList={{ done: save.isDone(level), current: i() === next() }} data-tier={level.tier} href={`/bubbles/level/${i() + 1}`}>
-                  <span>{i() + 1}</span>
-                  <span class="stars"><Stars n={save.starsOf(level)} /></span>
-                  <span class="pips" title={tr('label.', level.label)}><Pips tier={level.tier} /></span>
-                  <Badges flawless={save.flawless(level.id)} optimal={save.optimal(level.id)} />
-                </A>
-              </Show>
-              </>
-            )}
-          </For>
-        </div>
+        <VirtualGrid id="level-list" class="level-grid" items={shown()}>
+          {({ level, i }) => (
+            <Show
+              when={playable(i)}
+              fallback={
+                <button type="button" class="lvl" data-tier={level.tier} disabled aria-label={t('levelLocked', { n: i + 1 })}>
+                  <span>{i + 1}</span><Icon name="lock" />
+                </button>
+              }
+            >
+              <A class="lvl" classList={{ done: save.isDone(level), current: i === next() }} data-tier={level.tier} href={`/bubbles/level/${i + 1}`}>
+                <span>{i + 1}</span>
+                <span class="stars"><Stars n={save.starsOf(level)} /></span>
+                <span class="pips" title={tr('label.', level.label)}><Pips tier={level.tier} /></span>
+                <Badges flawless={save.flawless(level.id)} optimal={save.optimal(level.id)} />
+              </A>
+            </Show>
+          )}
+        </VirtualGrid>
+        <Show when={!shown().length}><p class="muted center">{filterText('noMatch')}</p></Show>
         </Match>
         </Switch>
         </section>
