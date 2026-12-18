@@ -1,6 +1,7 @@
 import { Navigate, Route, Router } from '@solidjs/router';
 import { HomePage } from './home/HomePage';
 import { BetaNotice } from './shared/BetaNotice';
+import { SoundSetup } from './shared/SoundSetup';
 import { Festive } from './shared/Festive';
 import { GamePage } from './sokoban/game/GamePage';
 import { SettingsPage } from './settings/SettingsPage';
@@ -34,7 +35,7 @@ export function App() {
   return (
     <>
       <Festive />
-      <Router root={(props) => <>{props.children}<AchievementToast /><BetaNotice /></>}>
+      <Router root={(props) => <>{props.children}<AchievementToast /><SoundSetup /><BetaNotice /></>}>
         <Route path="/" component={HomePage} />
         <Route path="/settings" component={SettingsPage} />
         <Route path="/leaderboard" component={LeaderboardPage} />

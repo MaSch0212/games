@@ -336,3 +336,8 @@ canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-inde
 /* the beta notice (shared/BetaNotice.tsx): over any dialog a game opens with */
 .overlay.beta-notice { z-index: 10; }
 .beta-notice .dialog > .i { width: 2.2rem; height: 2.2rem; color: var(--accent); }
+/* the first start's sound setup (SoundSetup.tsx): over a game's page, under nothing */
+.overlay.sound-setup { z-index: 10; }
+.sound-setup .dialog > .i { width: 2.2rem; height: 2.2rem; color: var(--accent); }
+.sound-setup .volume-row { text-align: left; margin: 0.6rem 0; }
+.sound-setup .dialog > button.primary { margin-top: 0.9rem; min-width: 8rem; }

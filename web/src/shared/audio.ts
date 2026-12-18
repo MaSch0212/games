@@ -65,6 +65,22 @@ function update(c: Channel, change: Partial<Prefs[Channel]>) {
 export const setVolume = (c: Channel, volume: number) => update(c, { volume: clamp01(volume, prefs()[c].volume), ...(volume > 0 ? { on: true } : {}) });
 export const setOn = (c: Channel, on: boolean) => update(c, { on });
 
+// The first start: both channels are muted until the player set them in the sound setup (SoundSetup.tsx), which comes
+// after the question about signing in. "pending" while it is open, "done" after.
+const SETUP_KEY = 'games.soundSetup';
+const setupState = () => { try { return localStorage.getItem(SETUP_KEY); } catch { return 'done'; } };
+export const soundSetupDone = () => setupState() === 'done';
+/** Mutes both channels once, at the very first start (a reload before the setup is done keeps what was set in it). */
+export function beginSoundSetup() {
+  if (setupState() != null) return;
+  update('sfx', { on: false, volume: 0 });
+  update('music', { on: false, volume: 0 });
+  try { localStorage.setItem(SETUP_KEY, 'pending'); } catch { /* storage unavailable */ }
+}
+export function finishSoundSetup() {
+  try { localStorage.setItem(SETUP_KEY, 'done'); } catch { /* storage unavailable */ }
+}
+
 /** The gain a channel plays at now: 0 when switched off. */
 const level = (c: Channel) => (prefs()[c].on ? prefs()[c].volume : 0);
 

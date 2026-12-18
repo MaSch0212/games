@@ -3,7 +3,7 @@
 import { A, useSearchParams } from '@solidjs/router';
 import { createSignal, For, onCleanup, Show } from 'solid-js';
 import {
-  cleanUsername, playWithoutSignIn, providers, saveUsername, shouldAsk, shouldAskUsername, signInEnabled, signInHref, skipUsername,
+  accountChecked, cleanUsername, playWithoutSignIn, providers, saveUsername, shouldAsk, shouldAskUsername, signInEnabled, signInHref, skipUsername,
   username, USERNAME, type Provider, type UsernameResult,
 } from './account';
 import { createI18n } from './i18n';
@@ -59,8 +59,16 @@ export function SignInButtons(props: { only?: Provider[]; link?: boolean; return
   );
 }
 
+// How many sign-in or username prompts the page has: what comes after them at the first start (the sound setup) waits
+// while one of them asks.
+const [prompts, setPrompts] = createSignal(0);
+function countPrompt() { setPrompts((n) => n + 1); onCleanup(() => setPrompts((n) => n - 1)); }
+/** Whether a prompt about the account is on screen, or will be once the server answered. */
+export const accountPromptOpen = () => prompts() > 0 && (!accountChecked() || shouldAsk() || shouldAskUsername());
+
 /** Asks once whether to sign in. Either answer is remembered. */
 export function AccountPrompt() {
+  countPrompt();
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && shouldAsk()) playWithoutSignIn(); };
   window.addEventListener('keydown', onKey);
   onCleanup(() => window.removeEventListener('keydown', onKey));
@@ -144,6 +152,7 @@ export function UsernameForm(props: { removable?: boolean; autofocus?: boolean; 
 
 /** Asks a signed-in player once for a username. "No username" is remembered with the account. */
 export function UsernamePrompt() {
+  countPrompt();
   return (
     <Show when={shouldAskUsername()}>
       <div class="overlay">

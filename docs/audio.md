@@ -150,6 +150,11 @@ the switch, as it does a game app's, and the player's own music plays on under o
 media (its media volume applies), and other browsers without the session keep to the app's own switches in the
 settings.
 
+The first start asks about sound for every player: both channels start muted, and once the question about signing in
+is answered (or there is none), a dialog (`web/src/shared/SoundSetup.tsx`) offers the two volume rows of the settings
+page, both at 0. Whatever the player turns on there stays; closing it with both at 0 keeps the app silent. It is asked
+once per browser (`games.soundSetup` in localStorage), so players who had the app before are asked once too.
+
 ## Every feature is heard
 
 - **Buttons** play the interface's `tap` by themselves; `open`, `close` and `toggle` follow from what they are

@@ -4,9 +4,9 @@ import { createSignal, For, Match, Show, Switch } from 'solid-js';
 import { deleteAccount, identities, PROVIDERS, providers, signedIn, signInEnabled, signOut, sync, unlink, type Provider } from '../shared/account';
 import { providerName, SignInButtons, SignInNotice, UsernameForm } from '../shared/account-ui';
 import { chosenLang, createI18n, LANGUAGES, setLang } from '../shared/i18n';
-import { audioPrefs, setOn, setVolume, sfx, type Channel } from '../shared/audio';
 import { BackLink, useCameFrom } from '../shared/BackLink';
 import { Icon } from '../shared/Icon';
+import { VolumeRow } from '../shared/VolumeRow';
 import { chosenTheme, setTheme, type Theme } from '../shared/theme';
 import { HOLIDAY_ICON, HOLIDAYS, holidaysOn, previewHoliday, previewShown, setHolidaysOn, type Preview } from '../shared/holiday';
 import { usePageClass } from '../shared/page';
@@ -28,7 +28,7 @@ const { t, lang } = createI18n({
     leaderboard: 'Leaderboard', usernameText: 'Your username is shown in the leaderboard; your real name never is. Without a username you do not appear there.',
     openLeaderboard: 'Open the leaderboard',
     language: 'Language', langDevice: 'Device language',
-    sound: 'Sound', sfx: 'Sound effects', music: 'Music', mute: 'Mute: {what}', unmute: 'Turn on: {what}', volume: 'Volume: {what}',
+    sound: 'Sound', sfx: 'Sound effects', music: 'Music',
     soundCredits: 'Sounds by Kenney, music by MintoDog, both free to use (CC0).',
     appearance: 'Appearance', themeDevice: 'Like the device', themeLight: 'Light', themeDark: 'Dark',
     holidays: 'Holiday decorations', on: 'On', off: 'Off', wardrobe: "Pim's wardrobe",
@@ -50,7 +50,7 @@ const { t, lang } = createI18n({
     leaderboard: 'Bestenliste', usernameText: 'Dein Benutzername wird in der Bestenliste angezeigt, dein echter Name nie. Ohne Benutzernamen erscheinst du dort nicht.',
     openLeaderboard: 'Zur Bestenliste',
     language: 'Sprache', langDevice: 'Sprache des Geräts',
-    sound: 'Ton', sfx: 'Soundeffekte', music: 'Musik', mute: 'Stumm: {what}', unmute: 'Einschalten: {what}', volume: 'Lautstärke: {what}',
+    sound: 'Ton', sfx: 'Soundeffekte', music: 'Musik',
     soundCredits: 'Sounds von Kenney, Musik von MintoDog, beide frei verwendbar (CC0).',
     appearance: 'Darstellung', themeDevice: 'Wie das Gerät', themeLight: 'Hell', themeDark: 'Dunkel',
     holidays: 'Feiertagsschmuck', on: 'An', off: 'Aus', wardrobe: 'Pims Kleiderschrank',
@@ -69,42 +69,6 @@ function when(at: number | undefined): string {
   if (minutes < 60) return rel.format(-minutes, 'minute');
   if (minutes < 60 * 24) return rel.format(-Math.round(minutes / 60), 'hour');
   return new Date(at).toLocaleDateString(lang);
-}
-
-/** A channel's switch (the speaker or note, crossed out when off), its volume and the volume in per cent. */
-function VolumeRow(props: { channel: Channel; icon: string; label: string }) {
-  const p = () => audioPrefs()[props.channel];
-  const on = () => p().on && p().volume > 0;
-  const toggle = () => {
-    setOn(props.channel, !on());
-    if (!on()) return;
-    if (p().volume <= 0) setVolume(props.channel, props.channel === 'sfx' ? 0.5 : 0.25);
-    sfx('toggle'); // after switching on: the effects can be heard again
-  };
-  // The effects' volume is heard while it changes: a sound at the new volume as the slider moves (at most every 120 ms,
-  // so a drag does not rattle) and once more where it is let go. The music's is heard in the music itself.
-  let last = 0;
-  const preview = (end = false) => {
-    if (props.channel !== 'sfx') return;
-    const now = performance.now();
-    if (now - last < (end ? 60 : 120)) return;
-    last = now;
-    sfx('pickup');
-  };
-  return (
-    <div class="volume-row" classList={{ off: !on() }}>
-      <button type="button" class="volume-switch" data-sfx="none" aria-pressed={!on()}
-        aria-label={t(on() ? 'mute' : 'unmute', { what: props.label })} title={t(on() ? 'mute' : 'unmute', { what: props.label })} onClick={toggle}>
-        <Icon name={on() ? props.icon : 'volume-x'} />
-      </button>
-      <span class="volume-name">{props.label}</span>
-      <input type="range" min="0" max="100" step="5" value={Math.round(p().volume * 100)} aria-label={t('volume', { what: props.label })}
-        aria-valuetext={`${Math.round(p().volume * 100)} %`}
-        onInput={(e) => { setVolume(props.channel, Number(e.currentTarget.value) / 100); preview(); }}
-        onChange={() => preview(true)} />
-      <output class="volume-value">{on() ? `${Math.round(p().volume * 100)} %` : '–'}</output>
-    </div>
-  );
 }
 
 export function SettingsPage() {

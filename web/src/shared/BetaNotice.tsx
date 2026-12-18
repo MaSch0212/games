@@ -5,6 +5,7 @@ import { useLocation } from '@solidjs/router';
 import { createEffect, createResource, createSignal, Show } from 'solid-js';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
+import { soundSetupOpen } from './SoundSetup';
 
 type Game = { id: string; title: string; path: string; beta?: boolean; i18n?: Record<string, { title?: string }> };
 
@@ -46,7 +47,7 @@ export function BetaNotice() {
   const [open, setOpen] = createSignal<Game | null>(null);
   createEffect(() => {
     const g = betaGameFor(games() ?? [], location.pathname);
-    if (g && !betaSeen().includes(g.id)) setOpen(g);
+    if (g && !betaSeen().includes(g.id) && !soundSetupOpen()) setOpen(g); // after the first start's sound setup
   });
   const close = () => { const g = open(); if (g) markBetaSeen(g.id); setOpen(null); };
   return (
