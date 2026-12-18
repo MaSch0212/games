@@ -320,7 +320,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
                 <button type="button" title={t('newDrawTitle')} onClick={() => setSeed(randomSeed())}>
                   <Icon name="shuffle" /><span class="lbl">{t('newDraw')}</span>
                 </button>
-                <button type="button" data-sfx="toggle" title={t('powerMeterTitle')} aria-pressed={powers()} classList={{ on: powers() }} onClick={() => setPowers((p) => !p)}>
+                <button type="button" data-sfx="toggle" title={t('powerMeterTitle')} aria-pressed={powers()} class="ed-toggle" classList={{ on: powers() }} onClick={() => setPowers((p) => !p)}>
                   <Icon name="zap" /><span class="lbl">{t('powerMeter')}</span>
                 </button>
                 <button type="button" onClick={() => { if (window.confirm(t('clearConfirm'))) commit(['.'.repeat(EDITOR_COLS)]); }}>

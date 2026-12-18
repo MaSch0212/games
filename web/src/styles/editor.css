@@ -93,7 +93,7 @@ body.editor header { max-width: 1100px; }
 .ed-solution { gap: 0.35rem; }
 .ed-counter { align-self: center; color: var(--muted); font-size: 0.85rem; }
 .ed-solution .grp > button { min-width: 3.5rem; }
-.grp > button.ed-playing.on { background: linear-gradient(180deg, #ffc768, var(--accent)); color: #1a1300; }
+.grp > button.ed-playing.on, .grp > button.ed-toggle.on { background: linear-gradient(180deg, #ffc768, var(--accent)); color: #1a1300; }
 
 .publish-dialog { text-align: left; }
 .publish-dialog h2 { text-align: center; }
@@ -131,9 +131,8 @@ a.ws-card-btn:hover { text-decoration: none; background: var(--panel-hover); }
 /* Bubbles' editor (web/src/bubbles/editor): the game's own board, painted on with a finger or the mouse */
 .bubbles-editor .ed-stage canvas { display: block; touch-action: none; cursor: crosshair; border-radius: 8px; }
 .bubbles-editor .ed-stage canvas.locked { cursor: default; }
-.ed-colours { display: grid; grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(2, 38px); gap: 4px; }
+.ed-colours { padding: 3px; display: grid; grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(2, 38px); gap: 4px; }
 .ed-colour img { border-radius: 50%; }
-.bubbles-editor .playbar button.on { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (max-width: 420px) {
   .bubbles-editor .playbar button { width: 52px; min-width: 52px; padding-inline: 2px; }
   .bubbles-editor .playbar .groups { gap: 4px; }
