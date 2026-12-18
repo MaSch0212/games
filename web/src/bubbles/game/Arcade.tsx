@@ -2,7 +2,7 @@
 // board down from the first shot on, faster and faster, and the run ends when a bubble reaches the dashed line.
 import { useNavigate } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
-import { jingle, setMusic, sfx } from '../../shared/audio';
+import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
 import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
 import { arcadeLevel, boardRows, depth, FAST, grow, LOSE_ROW, newBoard, pointsFor, restoreBoard, rushLost, speedAt, travelAt, V0 } from '../core/arcade.js';
@@ -134,6 +134,7 @@ export function Arcade(props: { mode: Mode }) {
   }
 
   function restart() {
+    stopJingle();
     if (state().shots) sfx('restart');
     setFast(false);
     cancelAnimationFrame(frame);
@@ -174,6 +175,7 @@ export function Arcade(props: { mode: Mode }) {
     window.addEventListener('blur', letGo);
     onCleanup(() => { window.removeEventListener('keyup', release); window.removeEventListener('blur', letGo); });
     onCleanup(() => {
+      stopJingle();
       detach();
       cancelAnimationFrame(frame);
       renderer!.destroy();

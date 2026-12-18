@@ -122,11 +122,11 @@ function preload() {
     const n = VARIANTS[id] ?? 1;
     for (let k = 1; k <= n; k++) { const name = n > 1 ? `${id}-${k}` : id; void loadBuffer(name, sfxUrl(name)); }
   }
-  for (const j of ['win', 'lose'] as Jingle[]) void loadBuffer(`jingle-${j}`, `/audio/music/${j}.mp3`);
+  for (const j of ['win', 'lose'] as Jingle[]) void loadBuffer(`jingle-${j}`, sfxUrl(j));
 }
 
-function playBuffer(name: string, buf: AudioBuffer, gain: number, rate: number, delay: number) {
-  if (!ctx || voices >= MAX_VOICES) return;
+function playBuffer(name: string, buf: AudioBuffer, gain: number, rate: number, delay: number): { src: AudioBufferSourceNode; gain: GainNode } | null {
+  if (!ctx || voices >= MAX_VOICES) return null;
   recent.push(name);
   if (recent.length > 30) recent.shift();
   const src = ctx.createBufferSource();
@@ -138,6 +138,7 @@ function playBuffer(name: string, buf: AudioBuffer, gain: number, rate: number, 
   voices++;
   src.onended = () => { voices--; g.disconnect(); };
   src.start(ctx.currentTime + Math.max(0, delay));
+  return { src, gain: g };
 }
 
 /**
@@ -153,17 +154,42 @@ export function sfx(id: Sfx, o: { rate?: number; gain?: number; delay?: number }
   playBuffer(id, buf, (LEVEL[id] ?? 1) * (o.gain ?? 1), (o.rate ?? 1) * (1 + (Math.random() - 0.5) * 0.06), o.delay ?? 0);
 }
 
+/** The jingle playing (or about to), so the next level or a restart can fade it out. */
+let playing: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
+
 /** A level's end: the win or loss jingle, on the effects' channel; the music steps back while it plays. */
 export function jingle(j: Jingle, delay = 0) {
   if (!ctx || level('sfx') <= 0) return;
   const buf = buffers.get(`jingle-${j}`);
-  if (!buf) { void loadBuffer(`jingle-${j}`, `/audio/music/${j}.mp3`); return; }
-  playBuffer(`jingle-${j}`, buf, 1, 1, delay);
+  if (!buf) { void loadBuffer(`jingle-${j}`, sfxUrl(j)); return; }
+  stopJingle(0.05);
+  const p = playBuffer(`jingle-${j}`, buf, 1, 1, delay);
+  if (!p) return;
+  playing = p;
+  p.src.addEventListener('ended', () => { if (playing === p) playing = null; });
   const t = ctx.currentTime + delay;
   duck.gain.cancelScheduledValues(ctx.currentTime);
   duck.gain.setValueAtTime(duck.gain.value, ctx.currentTime);
-  duck.gain.setTargetAtTime(0.2, t, 0.08);
-  duck.gain.setTargetAtTime(1, t + buf.duration - 0.5, 0.6);
+  duck.gain.setTargetAtTime(0.3, t, 0.05);
+  duck.gain.setTargetAtTime(1, t + Math.max(0.2, buf.duration - 0.3), 0.3);
+}
+
+/**
+ * Fades out the jingle, if one plays: the level is left (the next one, the overview) or played again. Its win or loss
+ * belongs to the level that ended, not to the one coming. The music comes back up at once.
+ */
+export function stopJingle(fade = 0.2) {
+  const p = playing;
+  if (!ctx || !p) return;
+  playing = null;
+  const t = ctx.currentTime;
+  p.gain.gain.cancelScheduledValues(t);
+  p.gain.gain.setValueAtTime(p.gain.gain.value, t);
+  p.gain.gain.linearRampToValueAtTime(0, t + fade);
+  try { p.src.stop(t + fade + 0.02); } catch { /* not started or already stopped */ }
+  duck.gain.cancelScheduledValues(t);
+  duck.gain.setValueAtTime(duck.gain.value, t);
+  duck.gain.setTargetAtTime(1, t, fade / 2);
 }
 
 // ---- music ----
@@ -230,7 +256,7 @@ export function audioState() {
   return {
     context: ctx?.state ?? 'none',
     music: current, musicPlaying: !!p && !p.el.paused, musicTime: p?.el.currentTime ?? 0,
-    loaded: [...buffers.values()].filter(Boolean).length, voices, recent: [...recent],
+    loaded: [...buffers.values()].filter(Boolean).length, voices, recent: [...recent], jingle: !!playing,
   };
 }
 

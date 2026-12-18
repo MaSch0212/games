@@ -6,7 +6,7 @@ import { mkdirSync, rmSync, statSync } from 'node:fs';
 import { analyze } from './analyze.mjs';
 const FF = process.env.FFMPEG ?? 'ffmpeg'; // ffmpeg on the PATH, or its path in FFMPEG
 const [dl, out] = process.argv.slice(2);
-const I = `${dl}/interface-sounds/Audio`, P = `${dl}/impact-sounds/Audio`, M = `${dl}/music`, J = `${M}/jingles/ogg_Cozy Puzzle Jingle & Result`;
+const I = `${dl}/interface-sounds/Audio`, P = `${dl}/impact-sounds/Audio`, M = `${dl}/music`, J = `${dl}/music-jingles/Audio/Pizzicato jingles`;
 const range = (base, ks) => ks.map((k) => `${base}${String(k).padStart(3, '0')}.ogg`);
 
 /** id -> source files (several: variants, picked at random so a repeated sound never sounds mechanical) */
@@ -39,6 +39,9 @@ export const SFX = {
   pop: [`${I}/drop_002.ogg`, `${I}/drop_003.ogg`],
   blast: range(`${P}/impactSoft_heavy_`, [0, 1, 2]),
   swap: [`${I}/pluck_002.ogg`],
+  // a level's end: a pizzicato scale up and the same scale down (about 1 s each)
+  win: [`${J}/jingles_PIZZI02.ogg`],
+  lose: [`${J}/jingles_PIZZI01.ogg`],
   // bonus (a bubble left at a win) plays pickup's file, higher each time
 };
 const MUSIC = {
@@ -46,7 +49,6 @@ const MUSIC = {
   sokoban: `${M}/cozy_puzzle_in-game_2_bpm90.ogg`,
   bubbles: `${M}/cozy_puzzle_in-game_1_bpm118.ogg`,
 };
-const JINGLES = { win: `${J}/Cozy Puzzle Clear (Jingle).ogg`, lose: `${J}/Cozy Puzzle Failure (Jingle).ogg` };
 
 const SFX_TARGET = -18; // dB, K-weighted loudest 100 ms
 const CEILING = -1; // dBFS sample peak
@@ -83,8 +85,8 @@ function lufs(src) {
   const j = JSON.parse(r.stderr.slice(r.stderr.lastIndexOf('{'), r.stderr.lastIndexOf('}') + 1));
   return { i: Number(j.input_i), tp: Number(j.input_tp) };
 }
-// music at -20 LUFS (under the effects), jingles at -18: linear gain only, so the dynamics and the loops stay as they are
-const LONG = [...Object.entries(MUSIC).map(([k, v]) => [k, v, -20]), ...Object.entries(JINGLES).map(([k, v]) => [k, v, -18])];
+// music at -20 LUFS (under the effects): linear gain only, so the dynamics and the loops stay as they are
+const LONG = Object.entries(MUSIC).map(([k, v]) => [k, v, -20]);
 for (const [id, src, target] of LONG) {
   const m = lufs(src);
   const gain = Math.min(target - m.i, -1.5 - m.tp);

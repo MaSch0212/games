@@ -11,7 +11,7 @@ import { tipLimit } from '../core/hint.js';
 import { createAttemptTracker } from '../achievements';
 import { achievements } from '../../achievements/store';
 import { signInEnabled } from '../../shared/account';
-import { jingle, setMusic, sfx } from '../../shared/audio';
+import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
 import { formatDate } from '../dates';
 import { GeneratingDialog } from '../GeneratingDialog';
 import { t, tr } from '../i18n';
@@ -199,6 +199,7 @@ export function Game(props: { level: GameLevel }) {
   }
 
   function start() {
+    stopJingle();
     if (session.moves() > 0) sfx('restart');
     disarmRestart();
     clearTimeout(winTimer);
@@ -321,6 +322,7 @@ export function Game(props: { level: GameLevel }) {
     });
     start();
     onCleanup(() => {
+      stopJingle(); // the next level (or the way back) starts without the last one's jingle
       unbind();
       clearTimeout(winTimer);
       clearTimeout(restartTimer);

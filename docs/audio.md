@@ -13,8 +13,10 @@ realistic, gritty or retro-pixel. The sound follows that:
   pops); for things that are touched (a box pushed, a wall bumped) soft, hollow wooden knocks and a dull thud, like toy
   blocks. No noise bursts, no hiss, no buzzers, no realistic footsteps.
 - **Music is a calm, cosy puzzle score**: one composer, one set, the same instruments (soft synth pads, piano, light
-  percussion), different tempos for the menus and each game. The win and loss jingles come from the same set, so the
-  music and the result of a level are one piece.
+  percussion), different tempos for the menus and each game.
+- **The win and loss jingles are short** (about 1 s): a pizzicato scale up and the same scale down. Plucked strings,
+  like the plucks of pickups, swaps and Bubbles' bonus count-up. They fade out as soon as the level is left or played
+  again, so the next level never starts with the last one's jingle.
 - **One loudness for every effect**; steps and bounces that happen all the time are turned down in the code, not in the
   files, so the files stay comparable.
 
@@ -28,13 +30,13 @@ were not considered.
 |---|---|---|---|
 | [Interface Sounds](https://kenney.nl/assets/interface-sounds) | Kenney | CC0 | Interface, undo, tones in both games |
 | [Impact Sounds](https://kenney.nl/assets/impact-sounds) | Kenney | CC0 | Sokoban's steps, pushes and bumps; Bubbles' blasts |
+| [Music Jingles](https://kenney.nl/assets/music-jingles) | Kenney | CC0 | Win and loss jingles |
 | [Cozy Puzzle Stage Select](https://opengameart.org/content/cozy-puzzle-stage-select) | MintoDog | CC0 | Music: start page, overviews, settings |
 | [Cozy Puzzle In-Game 2](https://opengameart.org/content/cozy-puzzle-in-game-2) | MintoDog | CC0 | Music: a Sokoban level |
 | [Cozy Puzzle In-Game 1](https://opengameart.org/content/cozy-puzzle-in-game-1) | MintoDog | CC0 | Music: a Bubbles level |
-| [Cozy Puzzle Jingle & Result](https://opengameart.org/content/cozy-puzzle-jingle-result) | MintoDog | CC0 | Win and loss jingles |
 
-Two creators in total: Kenney for every effect (most from one pack, Interface Sounds, which was made as one set) and
-MintoDog for all music.
+Two creators in total: Kenney for every effect and both jingles (most from one pack, Interface Sounds, which was made
+as one set) and MintoDog for all music.
 
 ## Measurements
 
@@ -57,7 +59,11 @@ What decided:
   lighter: the step.
 - Music: all MintoDog tracks are mixed alike (−11.2 to −12.1 LUFS, 1–2.4 LU range, centroid 330–480 Hz: warm, little
   top end) and every loop is a whole number of bars (Stage Select 76.8 s = 128 beats at 100 BPM, In-Game 2 128 s = 192
-  beats at 90 BPM, In-Game 1 130.2 s = 256 beats at 118 BPM), so they loop cleanly. The jingles are mixed the same way.
+  beats at 90 BPM, In-Game 1 130.2 s = 256 beats at 118 BPM), so they loop cleanly.
+- Jingles: `tools/audio/contour.mjs` traces the strongest pitch of each note. Kenney's `PIZZI02` climbs a scale
+  (260 → 476 Hz, about C4 to B♭4, 0.96 s) and `PIZZI01` runs the same scale down (1.0 s): a matched pair.
+  MintoDog's Clear jingle (used at first) is one dense phrase of 4.2 s with no clean place to cut, and it was still
+  playing at the start of the next level.
 
 ## The shortlist
 
@@ -81,8 +87,8 @@ varies the pitch a little, so a repeated sound never sounds mechanical.
 | `undo` | Interface `minimize_007` | Short falling glide: going back | `back_003`, `minimize_009` (already `close`) |
 | `restart` | Interface `minimize_006` | A longer, wobbling fall: everything back | `minimize_008` (used for `fall`) |
 | `fall` (box into a hole, bubbles dropping) | Interface `minimize_008` | Low falling sweep: something drops away | `impactSoft_heavy` (no pitch, no "away") |
-| win | MintoDog Clear (Jingle) | Same instruments as the music | Kenney Music Jingles `PIZZI`/`STEEL` (fine alone, a different band from the music) |
-| loss (Bubbles) | MintoDog Failure (Jingle) | Pairs with Clear | Kenney Music Jingles `PIZZI03` |
+| `win` | Kenney Music Jingles `PIZZI02` | A rising pizzicato scale, 1 s: a clear "done", over before the next level | MintoDog Cozy Puzzle Clear (5.6 s, same band as the music, but too long; used first), `STEEL02` (rising too, but steel drums are a new, tropical timbre), `PIZZI10` (rises less) |
+| `lose` | Kenney Music Jingles `PIZZI01` | The same scale falling: pairs with `win` | MintoDog Cozy Puzzle Failure (6 s), `PIZZI11`, `PIZZI14` (falling, shorter or lower) |
 
 ### Sokoban
 
@@ -129,19 +135,20 @@ varies the pitch a little, so a repeated sound never sounds mechanical.
 - **Meaning is carried by pitch direction** across both games: rising = good or forward (shoot, open, tip, teleport,
   found), falling = back or away (undo, restart, close, fall, stuck). A player learns it once.
 - **The same event sounds the same in both games**: undo, restart, things falling away, the win and the interface.
-- **Music and jingles from one composer and one set**, so a win does not switch the band. The jingle plays over the
-  music, which ducks under it.
-- **Levelled**: every effect at −18 dB (K-weighted, loudest 100 ms, within ±0.5 dB), the music at −20 LUFS, the
-  jingles at −18 LUFS; the code then sets what happens all the time (steps, bounces) lower.
+- **Music from one composer and one set.** The jingles are plucked strings, like the plucks among the effects; the
+  music ducks under them for their second and comes back at once when they fade out.
+- **Levelled**: every effect and both jingles at −18 dB (K-weighted, loudest 100 ms, within ±0.5 dB), the music at
+  −20 LUFS; the code then sets what happens all the time (steps, bounces) lower.
 
 ## Making the files
 
 `node tools/audio/build.mjs <download folder> web/public/audio` makes every file from the packs above (needs `ffmpeg`
 on the PATH; the download folder holds each Kenney pack unzipped under its page's name, e.g. `interface-sounds/`, and
-MintoDog's files under `music/`). For each effect: trim the silence at both ends, 2 ms fade-in and 10 ms fade-out, pad
+MintoDog's files under `music/`; Kenney's Music Jingles under `music-jingles/`).
+For each effect: trim the silence at both ends, 2 ms fade-in and 10 ms fade-out, pad
 to at least 0.2 s (very short MP3 files do not open everywhere), level to −18 dB with a peak limiter at −1 dBFS,
-encode mono MP3 at 96 kbit/s. Music and jingles: linear gain to their LUFS target (keeps the dynamics and the loops),
-stereo MP3 at 112 kbit/s. MP3, because every browser decodes it.
+encode mono MP3 at 96 kbit/s (the jingles too). Music: linear gain to its LUFS target (keeps the dynamics and the
+loops), stereo MP3 at 112 kbit/s. MP3, because every browser decodes it.
 
 A new sound: pick it from the same packs where possible, compare it with `sheet.mjs` against the sounds it stands
 next to, add it to `build.mjs` and to the table above.

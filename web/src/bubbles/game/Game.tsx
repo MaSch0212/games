@@ -2,7 +2,7 @@
 import { useNavigate } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
-import { jingle, setMusic, sfx } from '../../shared/audio';
+import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
 import { filterQuery } from '../../shared/LevelFilters';
 import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
@@ -158,6 +158,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   }
 
   function restart() {
+    stopJingle();
     if (history().length) sfx('restart');
     clearTimeout(restartTimer);
     setRestartArmed(false);
@@ -219,6 +220,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
       },
     });
     onCleanup(() => {
+      stopJingle(); // the next level (or the way back) starts without the last one's jingle
       detach();
       clearTimeout(restartTimer);
       cancelAnimationFrame(countUp);
