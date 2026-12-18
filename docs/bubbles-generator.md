@@ -183,6 +183,57 @@ solve again (this solve decides), judge, test the special.
   `prepend()` must keep special bubbles, not only colours.
 - **Keep seed streams apart:** two passes that drew from the same derived seed gave correlated choices.
 
+## Research round 3: the campaign pipeline (2026-12-18)
+
+Compose, structure, judge and assemble put together for the main tiers, measured on 300 seeds per tier against the old
+generator, and as an assembled 40-level campaign.
+
+| | old generator | new pipeline |
+|---|---|---|
+| candidates accepted, Easy / Expert / Master | 48 / 16 / 27 % | 79 / 40 / 50 % |
+| seconds per accepted level, Easy / Master | 0.3 / 5.3 | 0.24 / 2.0 |
+| greedy == par, Easy / Medium / Hard and up | 78 / 59 / 47-11 % | 69 / 47 / 0 % |
+| levels where one group clears 75 % or more, Easy / Master | 56 / 24 % | 0 / 1 % |
+| casual win on Master | 30 % | 91 % |
+| campaign: levels with a first-screen near-twin | 23 of 40 | 6 of 40 |
+| campaign: shapes exactly mirrored | 36 of 40 | 1 of 40 |
+| bubbles in the edge columns (even spread about 0.19) | 0.08 | 0.18 |
+
+What had to be decided or fixed on the way:
+
+- **Anchor ceilings are one ceiling style** among the composer's (10 % of levels on Easy up to 38 % on Master), not
+  every level: they would erase the hooked, split and motif ceilings, and a gapped ceiling leaves them nothing to hold.
+  The composer builds a full ceiling and the structure pass converts it, since anchors need the final colours.
+- **Order of the structure pass:** anchor ceiling, then braces, then keystones and decoys, then the budget. Braces must
+  come after the anchors: turning the ceiling row into a beam held by 2 or 3 anchors creates new necks.
+- **Chains must not become one-shot keystones.** Chains are coloured in short runs of alternating colours, and a bubble
+  holding more than the tier allows gets a brace (a second run of up to 7 bubbles to something it does not hold).
+  A level whose worst neck is still over the limit is rejected (`neck`; about 1 % with braces, 14 % on Master without).
+- **The budget must never recolour a bubble into the colour of a neighbouring anchor or keystone:** before that rule it
+  grew an anchor into a group that cleared 91 % of the board. Designed keystones are exempt from the budget; chains are
+  not.
+- **Tiers by a par window, not a minimum** (3-7, 5-9, 7-11, 10-15, 13-24), 4 colours on Hard and 5 on Expert, and the
+  skill band: Hard and Expert stopped overlapping (chance that a Hard level is as hard as an Expert one 0.24 to 0.05).
+- **Star rates checked on separate games come out lower than the ones they were tuned on** (aimed 0.6 / 0.5 / 0.4, got
+  0.50 / 0.39 / 0.39): tune on one set of casual games and check on another. Final targets 0.7 / 0.6 / 0.45 / 0.35 /
+  0.3 per tier, with floors 0.62 to 0.58 of the reference score, gave 0.56 / 0.53 / 0.47 / 0.38 / 0.32.
+- **Run the greedy player before the solver:** par is never more than greedy's shots, so a level greedy finishes under
+  the tier's least par is rejected without a solve, and the solve can stop early.
+- **Still open:** motif variety (18 of 37 motifs in a 40-level campaign); shelves in tall levels coloured in fine
+  patches look like confetti; Medium and Hard still touch.
+
+## The design (decided 2026-12-18)
+
+- **Pipeline per candidate:** compose (motifs, shapes, ceiling style, symmetry, colours per part) -> structure pass
+  (anchor ceiling, braces, keystones and decoys on Hard and up, budget cap, neck check) -> special bubbles (placement
+  rules, greedy first-shot check from Medium up) -> greedy player -> solve (finishing the winning layer for points) ->
+  unused specials back to colours and solve again -> judge (acceptance rules, skill band, shot limit, stars per level).
+- **Campaign build:** a pool of accepted candidates per slot, assembled in order for variety (fingerprint, motif and
+  shape caps, a showcase level every 5th), then each chosen level solved again with the wide beam and judged in full.
+- **The level stores** `par`, `shots`, `points` (the best known score), `stars: [two, three]` and the solution.
+- **Endless** runs the light pipeline in a worker with a time budget and falls back step by step; **Zen and Rush**
+  compose segments without the solver.
+
 ## Lessons
 
 - **Build structure and score it, together.** A prototype that carved a narrow waist and a colour vein into the shapes
