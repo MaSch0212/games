@@ -1,4 +1,4 @@
-// Generates the Bubbles campaign into web/src/bubbles/levels.json (docs/bubbles-generator.md, "The design"). The
+// Generates the Bubbles campaign into server/internal/catalog/data/bubbles.json (docs/bubbles-generator.md, "The design"). The
 // chapters (core/features.js campaignSlots): the basics, one chapter per special feature (stones, blasts, row breakers,
 // rainbows, pegs: a tutorial level, then Easy to Expert, the last two mixed with an earlier feature), the challenge
 // (Hard to Master); big bombs in some levels of the second half.
@@ -17,7 +17,7 @@ import { assemble, keyOf } from './assemble.mjs';
 import { fingerprint } from './fingerprint.mjs';
 import { createPool, TIGHT_BEAM } from './pool.mjs';
 
-const OUT = fileURLToPath(new URL('../../web/src/bubbles/levels.json', import.meta.url));
+const OUT = fileURLToPath(new URL('../../server/internal/catalog/data/bubbles.json', import.meta.url));
 /** Accepted candidates wanted per open slot of a kind. */
 const PER_SLOT = 5;
 /** Candidates tried per kind before it gives up (a kind that runs dry is reported). */

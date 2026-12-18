@@ -6,7 +6,7 @@ import { composeLevel } from './compose.js';
 import { structurePass } from './structure.js';
 import { campaignSlots } from './features.js';
 import { TIERS } from './tiers.js';
-import LEVELS from '../levels.json';
+import LEVELS from '../../../../server/internal/catalog/data/bubbles.json';
 
 const level = (rows: string[], extra: object = {}) => loadLevel({ cols: 9, rows, seed: 1, shots: 30, ...extra });
 

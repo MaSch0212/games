@@ -40,3 +40,27 @@ describe('bubbles save: Optimal badge', () => {
     expect(save.isDone(lv)).toBe(false);
   });
 });
+
+describe('bubbles save: syncing with the account', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('takes in the higher scores and badges from the account, tells only of its own changes, keeps on-time wins', () => {
+    const save = createSave(localStorage);
+    const lv = LEVELS[0], other = LEVELS[1];
+    let told = 0;
+    save.onChange(() => told++);
+    save.recordWin(lv, bestScore(lv), lv.par + 5, true, true);
+    expect(told).toBe(1);
+    expect(save.onTime(lv.id)).toBe(true);
+    const mine = save.best(lv.id)!;
+    expect(save.absorb({ best: { [lv.id]: mine - 1, [other.id]: 500 }, flawless: { [other.id]: true, nowhere: true }, seen: ['blast'] })).toBe(true);
+    expect(save.best(lv.id)).toBe(mine); // a lower score never wins
+    expect(save.best(other.id)).toBe(500);
+    expect(save.flawless(other.id)).toBe(true);
+    expect(save.flawless('nowhere')).toBe(false); // a badge without a result is not taken
+    expect(save.seen('blast')).toBe(true);
+    expect(told).toBe(1); // the account's changes are not sent back
+    expect(save.absorb({ best: { [other.id]: 500 } })).toBe(false);
+    expect(save.snapshot()).toMatchObject({ onTime: { [lv.id]: true } });
+  });
+});

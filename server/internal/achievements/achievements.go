@@ -8,8 +8,11 @@ import (
 	"database/sql"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/MaSch0212/games/server/internal/games"
 )
 
 // Sync is what a device sends: its own counters and every tier it knows to be earned (from any device).
@@ -229,18 +232,23 @@ func Count(ctx context.Context, d *sql.DB) (Stats, error) {
 		players["global"][user] = true
 	}
 
-	// solving a level makes a player of its game (Sokoban is the only game with levels on the server so far)
-	rows, err := d.QueryContext(ctx, `SELECT DISTINCT user_id FROM progress`)
+	// solving a level makes a player of its game (its collections: internal/games)
+	rows, err := d.QueryContext(ctx, `SELECT DISTINCT p.user_id, l.collection FROM progress p JOIN levels l ON l.id = p.level_id`)
 	if err != nil {
 		return s, err
 	}
 	for rows.Next() {
 		var user int64
-		if err := rows.Scan(&user); err != nil {
+		var collection string
+		if err := rows.Scan(&user, &collection); err != nil {
 			rows.Close()
 			return s, err
 		}
-		add("sokoban", user)
+		for _, g := range games.All {
+			if slices.Contains(g.Collections(), collection) {
+				add(g.ID, user)
+			}
+		}
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {

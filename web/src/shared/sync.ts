@@ -1,12 +1,22 @@
-// Syncs the saved progress with the signed-in account: sends this device's progress, takes in the merged result.
-// Merging keeps the best of both sides, so sending everything every time is safe and needs no bookkeeping.
+// Syncs a game's saved progress with the signed-in account: sends this device's progress, takes in the merged result.
+// Merging keeps the best of both sides, so sending everything every time is safe and needs no bookkeeping. Every game
+// with levels does this (docs/game-frame.md), each at its own address: /api/progress for Sokoban, /api/<game>/progress.
 import { createEffect, createRoot, on } from 'solid-js';
-import { refreshAccount, setSync, signedIn, signedOutElsewhere } from '../../shared/account';
-import { save as defaultSave, type Save } from './save';
+import { refreshAccount, setSync, signedIn, signedOutElsewhere } from './account';
+
+/** What a game's save offers for syncing. */
+export type Syncable = {
+  /** The progress as the server takes it. */
+  snapshot(): unknown;
+  /** Takes in the merged progress; tells whether anything changed. */
+  absorb(other: never): boolean;
+  /** Calls f after every change made on this device. */
+  onChange(f: () => void): unknown;
+};
 
 const DELAY = 1500; // a few wins in a row go out as one sync
 
-export function createSync(save: Save = defaultSave) {
+export function createSync(save: Syncable, url = '/api/progress') {
   let running: Promise<void> | null = null;
   let again = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -18,7 +28,7 @@ export function createSync(save: Save = defaultSave) {
       setSync({ status: 'syncing' });
       let res: Response;
       try {
-        res = await fetch('/api/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(save.snapshot()) });
+        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(save.snapshot()) });
       } catch {
         setSync({ status: 'offline' });
         return;
@@ -34,7 +44,7 @@ export function createSync(save: Save = defaultSave) {
         return;
       }
       try {
-        save.absorb(await res.json());
+        save.absorb((await res.json()) as never);
       } catch {
         setSync({ status: 'error' });
         return;
@@ -62,12 +72,10 @@ export function createSync(save: Save = defaultSave) {
   return { now, soon };
 }
 
-export const sync = createSync();
-
 /** Syncs on sign-in, after changes, when the network returns and when the app comes to the front. */
-export function watchSync() {
+export function watchSync(save: Syncable, sync: ReturnType<typeof createSync>) {
   createRoot(() => createEffect(on(signedIn, (on) => { if (on) void sync.now(); })));
-  defaultSave.onChange(sync.soon);
+  save.onChange(sync.soon);
   window.addEventListener('online', () => void sync.now());
   // coming back: fetch what other devices did; leaving: the app may be closed now, so send what is waiting
   document.addEventListener('visibilitychange', () => void sync.now());

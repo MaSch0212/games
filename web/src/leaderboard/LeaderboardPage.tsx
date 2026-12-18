@@ -23,7 +23,8 @@ const { lang, t } = createI18n({
     noUsername: 'Choose a username in the {settings} to appear here. Without one, you are not shown.',
     notYet: 'Solve a level to appear here.', settings: 'settings',
     'how.overall': 'The overall score adds up the scores of all games.',
-    'how.sokoban': 'Score per level of the campaign: 10 points per difficulty step for solving it (half if only solved with a tip), 5 per star and 10 for each badge (Flawless and Optimal). Daily challenges earn half of that, also when solved later.',
+    'how.sokoban': 'Score per level of the campaign and the holidays: 12 points per difficulty step for solving it (half if only solved with a tip), 6 per star and 12 for each badge (Flawless and Optimal). Daily challenges earn half of that, also when solved later.',
+    'how.bubbles': 'Score per level of the campaign and the holidays: 4 points per difficulty step, 2 per star and 4 for each badge (Flawless and Optimal), a third of a Sokoban level. Daily challenges earn half of that, also when played later.',
     'place.1': 'First place', 'place.2': 'Second place', 'place.3': 'Third place', podium: 'The top three', rest: 'Everyone else',
     points: 'pts', yourPlace: 'You are in place {n}', leading: 'You lead the field. Defend your crown!',
     toNext: '{n} points to overtake {name}', keepGoing: 'Keep solving to climb up.',
@@ -40,7 +41,8 @@ const { lang, t } = createI18n({
     noUsername: 'Wähle in den {settings} einen Benutzernamen, um hier zu erscheinen. Ohne ihn wirst du nicht angezeigt.',
     notYet: 'Löse ein Level, um hier zu erscheinen.', settings: 'Einstellungen',
     'how.overall': 'Die Gesamtpunkte sind die Summe der Punkte aller Spiele.',
-    'how.sokoban': 'Punkte je Level der Kampagne: 10 je Schwierigkeitsstufe fürs Lösen (die Hälfte, wenn nur mit Tipp gelöst), 5 je Stern und 10 je Abzeichen (Makellos und Optimal). Tagesaufgaben bringen die Hälfte davon, auch wenn sie später gelöst werden.',
+    'how.sokoban': 'Punkte je Level der Kampagne und der Feiertage: 12 je Schwierigkeitsstufe fürs Lösen (die Hälfte, wenn nur mit Tipp gelöst), 6 je Stern und 12 je Abzeichen (Makellos und Optimal). Tagesaufgaben bringen die Hälfte davon, auch wenn sie später gelöst werden.',
+    'how.bubbles': 'Punkte je Level der Kampagne und der Feiertage: 4 je Schwierigkeitsstufe, 2 je Stern und 4 je Abzeichen (Makellos und Optimal), ein Drittel eines Sokoban-Levels. Tagesaufgaben bringen die Hälfte davon, auch wenn sie später gespielt werden.',
     'place.1': 'Erster Platz', 'place.2': 'Zweiter Platz', 'place.3': 'Dritter Platz', podium: 'Die besten drei', rest: 'Alle anderen',
     points: 'Pkt.', yourPlace: 'Du bist auf Platz {n}', leading: 'Du führst das Feld an. Verteidige deine Krone!',
     toNext: 'Noch {n} Punkte bis zu {name}', keepGoing: 'Löse weiter Level, um aufzusteigen.',
@@ -53,7 +55,7 @@ const { lang, t } = createI18n({
 
 const MEDALS = ['gold', 'silver', 'bronze'];
 /** Boards with a word on how their score is made; a new game adds its own "how.<id>" text. */
-const EXPLAINED = ['overall', 'sokoban', 'bubbles-zen', 'bubbles-rush'];
+const EXPLAINED = ['overall', 'sokoban', 'bubbles', 'bubbles-zen', 'bubbles-rush'];
 
 const medal = (rank: number) => (rank <= 3 ? MEDALS[rank - 1] : undefined);
 const fmt = (n: number) => n.toLocaleString(lang);

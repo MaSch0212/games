@@ -63,24 +63,26 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 	type level struct {
 		id, collection, day string
 		par, position       int
+		points              float64 // Bubbles: the best score known
 	}
 	rows, err := d.QueryContext(ctx, `SELECT id, collection, COALESCE(json_extract(data, '$.par'), 0), position,
-			COALESCE(json_extract(data, '$.date'), json_extract(data, '$.day'), '')
-		FROM levels WHERE active = 1 AND collection IN ('campaign', 'daily', 'holiday') ORDER BY collection, position`)
+			COALESCE(json_extract(data, '$.date'), json_extract(data, '$.day'), ''), COALESCE(json_extract(data, '$.points'), 0)
+		FROM levels WHERE active = 1 AND collection IN ('campaign', 'daily', 'holiday', 'bubbles-campaign', 'bubbles-daily', 'bubbles-holiday')
+		ORDER BY collection, position`)
 	if err != nil {
 		return 0, err
 	}
 	var levels []level
-	campaign := 0
+	campaign := map[string]int{} // levels per campaign
 	for rows.Next() {
 		var l level
-		if err := rows.Scan(&l.id, &l.collection, &l.par, &l.position, &l.day); err != nil {
+		if err := rows.Scan(&l.id, &l.collection, &l.par, &l.position, &l.day, &l.points); err != nil {
 			rows.Close()
 			return 0, err
 		}
-		if l.collection == "campaign" {
-			l.position = campaign // the order, counted from 0
-			campaign++
+		if l.collection == "campaign" || l.collection == "bubbles-campaign" {
+			l.position = campaign[l.collection] // the order, counted from 0
+			campaign[l.collection]++
 		}
 		if l.day <= today {
 			levels = append(levels, l)
@@ -101,18 +103,29 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 		if name == "Twin" {
 			name = "Jo" // plays exactly like Jo
 		}
-		reach := int(p.Keen * p.Keen * float64(campaign)) // how far into the campaign
 		for _, l := range levels {
 			r := draw(name, l.id)
 			switch l.collection {
-			case "campaign":
-				if l.position >= reach {
+			case "campaign", "bubbles-campaign":
+				if l.position >= int(p.Keen*p.Keen*float64(campaign[l.collection])) { // how far into the campaign
 					continue
 				}
 			default: // daily and holiday levels: the keen ones play more of them
 				if r.Float64() > p.Keen {
 					continue
 				}
+			}
+			if strings.HasPrefix(l.collection, "bubbles-") {
+				// points: the better the player, the closer to the best known
+				share := min(1, 0.45+0.5*p.Skill+0.15*r.Float64())
+				score := max(1, int(share*max(l.points, 1000)))
+				flawless := share > 0.85 && r.Float64() < 0.4+0.6*p.Skill
+				onTime := l.collection == "bubbles-daily" && r.Float64() < 0.7
+				if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO progress (user_id, level_id, score, flawless, optimal, on_time, updated_at)
+					VALUES (?, ?, ?, ?, ?, ?, ?)`, users[i], l.id, score, flawless, flawless && r.Float64() < 0.5, onTime, stamp); err != nil {
+					return 0, err
+				}
+				continue
 			}
 			// moves over par: the better the player, the closer
 			extra := int(r.ExpFloat64() * (1.2 - p.Skill) * float64(max(l.par, 4)) * 0.35)

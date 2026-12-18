@@ -641,14 +641,14 @@ func TestScores(t *testing.T) {
 		return got.Boards
 	}
 	// listed only with a username
-	if b := boards(w.client); len(b) != 4 || len(b[2]["entries"].([]any)) != 0 {
+	if b := boards(w.client); len(b) != 5 || len(b[3]["entries"].([]any)) != 0 {
 		t.Fatalf("without a username: %v", b)
 	}
 	if res, err := w.client.Post(w.app.URL+"/api/account/username", "application/json", strings.NewReader(`{"username":"Popper"}`)); err != nil || res.StatusCode != http.StatusOK {
 		t.Fatalf("username: %v %v", res, err)
 	}
 	b := boards(w.client)
-	zen, rush := b[2], b[3]
+	zen, rush := b[3], b[4]
 	if zen["mode"] != "zen" || zen["unit"] != "points" || zen["me"].(map[string]any)["score"] != 1200.0 || zen["entries"].([]any)[0].(map[string]any)["me"] != true {
 		t.Errorf("zen: %v", zen)
 	}
@@ -656,7 +656,7 @@ func TestScores(t *testing.T) {
 		t.Errorf("rush: %v", rush)
 	}
 	// open to everyone, without an own entry
-	if zen := boards(browser())[2]; zen["me"] != nil || len(zen["entries"].([]any)) != 1 {
+	if zen := boards(browser())[3]; zen["me"] != nil || len(zen["entries"].([]any)) != 1 {
 		t.Errorf("for others: %v", zen)
 	}
 }

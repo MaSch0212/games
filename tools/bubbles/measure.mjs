@@ -3,7 +3,7 @@
 //   node tools/bubbles/measure.mjs [--n 200] [--tiers 1,2,3,4,5] [--feature blast] [--mix stone] [--bomb] [--tutorial]
 //        candidates (seeds 1..n per tier, in parallel): accept rate and why, time per candidate, par, greedy gap,
 //        drop share, tail, setup shots, the largest one-group clear, the special test, and the look (fingerprint)
-//   node tools/bubbles/measure.mjs --levels       the shipped campaign (web/src/bubbles/levels.json)
+//   node tools/bubbles/measure.mjs --levels       the shipped campaign (server/internal/catalog/data/bubbles.json)
 //   node tools/bubbles/measure.mjs --endless [--n 20] [--tiers ...]   Endless: time to a level on one core
 //   node tools/bubbles/measure.mjs --segments [--n 400]               Zen and Rush segments: time and usable share
 import { readFileSync } from 'node:fs';
@@ -88,7 +88,7 @@ async function candidates() {
 }
 
 function shipped() {
-  const file = fileURLToPath(new URL('../../web/src/bubbles/levels.json', import.meta.url));
+  const file = fileURLToPath(new URL('../../server/internal/catalog/data/bubbles.json', import.meta.url));
   const levels = JSON.parse(readFileSync(file, 'utf8'));
   console.log(`${levels.length} levels: ${file}`);
   const rows = levels.map((l) => {

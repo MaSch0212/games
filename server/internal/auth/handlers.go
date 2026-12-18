@@ -15,6 +15,7 @@ import (
 	"github.com/MaSch0212/games/server/internal/achievements"
 	"github.com/MaSch0212/games/server/internal/community"
 	"github.com/MaSch0212/games/server/internal/daily"
+	"github.com/MaSch0212/games/server/internal/games"
 	"github.com/MaSch0212/games/server/internal/leaderboard"
 	"github.com/MaSch0212/games/server/internal/scores"
 )
@@ -67,9 +68,17 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/account/delete", s.signedIn(s.delete))
 	mux.HandleFunc("POST /api/account/username", s.signedIn(s.username))
 	mux.HandleFunc("GET /api/leaderboard", s.leaderboard)
-	mux.HandleFunc("GET /api/daily/{date}/results", s.dailyResults)
-	mux.HandleFunc("GET /api/progress", s.signedIn(s.getProgress))
-	mux.HandleFunc("POST /api/progress", s.signedIn(s.syncProgress))
+	mux.HandleFunc("GET /api/daily/{date}/results", s.dailyResults(games.Sokoban))
+	mux.HandleFunc("GET /api/bubbles/daily/{date}/results", s.dailyResults(games.Bubbles))
+	// each game's progress has its own address: /api/progress for Sokoban (the first game), /api/<game>/progress after it
+	for _, g := range games.All {
+		path := "/api/" + g.ID + "/progress"
+		if g.ID == games.Sokoban.ID {
+			path = "/api/progress"
+		}
+		mux.HandleFunc("GET "+path, s.signedIn(s.getProgress(g)))
+		mux.HandleFunc("POST "+path, s.signedIn(s.syncProgress(g)))
+	}
 	mux.HandleFunc("POST /api/scores", s.signedIn(s.submitScore))
 	mux.HandleFunc("GET /api/scores", s.signedIn(s.myScores))
 	mux.HandleFunc("GET /api/levels/mine", s.signedIn(s.getLevels))
@@ -359,28 +368,30 @@ func (s *Service) leaderboard(w http.ResponseWriter, r *http.Request) {
 }
 
 // dailyResults lists how the players with a username solved a daily challenge.
-func (s *Service) dailyResults(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
-	date := r.PathValue("date")
-	if _, ok := daily.ParseDate(date); !ok {
-		writeError(w, http.StatusNotFound, "no such daily challenge")
-		return
+func (s *Service) dailyResults(g games.Game) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		date := r.PathValue("date")
+		if _, ok := daily.ParseDate(date); !ok {
+			writeError(w, http.StatusNotFound, "no such daily challenge")
+			return
+		}
+		user, err := s.currentUser(w, r)
+		if err != nil && !errors.Is(err, accounts.ErrNoSession) {
+			log.Printf("session: %v", err)
+		}
+		results, err := leaderboard.Daily(r.Context(), s.db, g, date, user, time.Now())
+		if errors.Is(err, sql.ErrNoRows) {
+			writeError(w, http.StatusNotFound, "no such daily challenge")
+			return
+		}
+		if err != nil {
+			log.Printf("daily results: %v", err)
+			writeError(w, http.StatusInternalServerError, "could not read the results")
+			return
+		}
+		writeJSON(w, http.StatusOK, results)
 	}
-	user, err := s.currentUser(w, r)
-	if err != nil && !errors.Is(err, accounts.ErrNoSession) {
-		log.Printf("session: %v", err)
-	}
-	results, err := leaderboard.Daily(r.Context(), s.db, date, user, time.Now())
-	if errors.Is(err, sql.ErrNoRows) {
-		writeError(w, http.StatusNotFound, "no such daily challenge")
-		return
-	}
-	if err != nil {
-		log.Printf("daily results: %v", err)
-		writeError(w, http.StatusInternalServerError, "could not read the results")
-		return
-	}
-	writeJSON(w, http.StatusOK, results)
 }
 
 func (s *Service) logout(w http.ResponseWriter, r *http.Request) {
@@ -427,33 +438,37 @@ func (s *Service) delete(w http.ResponseWriter, r *http.Request, user int64) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (s *Service) getProgress(w http.ResponseWriter, r *http.Request, user int64) {
-	p, err := accounts.Load(r.Context(), s.db, user)
-	if err != nil {
-		log.Printf("progress: %v", err)
-		writeError(w, http.StatusInternalServerError, "could not read the progress")
-		return
+func (s *Service) getProgress(g games.Game) func(w http.ResponseWriter, r *http.Request, user int64) {
+	return func(w http.ResponseWriter, r *http.Request, user int64) {
+		p, err := accounts.LoadGame(r.Context(), s.db, user, g)
+		if err != nil {
+			log.Printf("progress: %v", err)
+			writeError(w, http.StatusInternalServerError, "could not read the progress")
+			return
+		}
+		writeJSON(w, http.StatusOK, p)
 	}
-	writeJSON(w, http.StatusOK, p)
 }
 
-// syncProgress merges a device's progress into the account's and answers with the result.
-func (s *Service) syncProgress(w http.ResponseWriter, r *http.Request, user int64) {
-	var p accounts.Progress
-	if !decode(w, r, &p) {
-		return
+// syncProgress merges a device's progress in a game into the account's and answers with the result.
+func (s *Service) syncProgress(g games.Game) func(w http.ResponseWriter, r *http.Request, user int64) {
+	return func(w http.ResponseWriter, r *http.Request, user int64) {
+		var p accounts.Progress
+		if !decode(w, r, &p) {
+			return
+		}
+		merged, err := accounts.MergeGame(r.Context(), s.db, user, g, p)
+		if errors.Is(err, accounts.ErrTooMuch) {
+			writeError(w, http.StatusRequestEntityTooLarge, err.Error())
+			return
+		}
+		if err != nil {
+			log.Printf("progress: %v", err)
+			writeError(w, http.StatusInternalServerError, "could not store the progress")
+			return
+		}
+		writeJSON(w, http.StatusOK, merged)
 	}
-	merged, err := accounts.Merge(r.Context(), s.db, user, p)
-	if errors.Is(err, accounts.ErrTooMuch) {
-		writeError(w, http.StatusRequestEntityTooLarge, err.Error())
-		return
-	}
-	if err != nil {
-		log.Printf("progress: %v", err)
-		writeError(w, http.StatusInternalServerError, "could not store the progress")
-		return
-	}
-	writeJSON(w, http.StatusOK, merged)
 }
 
 // myScores lists the player's own results of the score-based modes, every day.

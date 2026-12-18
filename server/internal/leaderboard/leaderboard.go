@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/MaSch0212/games/server/internal/daily"
+	"github.com/MaSch0212/games/server/internal/games"
 	"github.com/MaSch0212/games/server/internal/scores"
 )
 
@@ -65,17 +66,17 @@ type game struct {
 }
 
 // games, in the order the app shows them. A new game adds its own function here.
-var games = []game{{"sokoban", sokoban}}
+var ranked = []game{{games.Sokoban.ID, sokoban}, {games.Bubbles.ID, bubbles}}
 
-// Sokoban points per campaign level: 10 per difficulty tier for solving it (half when only solved with a tip), 5 per
-// star and 10 for each badge: Flawless (3 stars without undo) and Optimal (the best possible number of moves, without
+// Sokoban points per campaign level: 12 per difficulty tier for solving it (half when only solved with a tip), 6 per
+// star and 12 for each badge: Flawless (3 stars without undo) and Optimal (the best possible number of moves, without
 // undo or a tip). The campaign and the holiday levels count and, at half the points, the daily challenges (late solves
 // too, so players who join later can catch up): the same levels for everyone, and nobody can add more. Players' own
 // levels do not count.
 const (
-	pointsPerTier  = 10
-	pointsPerStar  = 5
-	pointsPerBadge = 10
+	pointsPerTier  = 12
+	pointsPerStar  = 6
+	pointsPerBadge = 12
 )
 
 // dailyShare: a daily challenge earns this part of what a campaign level of the same difficulty earns.
@@ -183,7 +184,7 @@ func Compute(ctx context.Context, d *sql.DB, me int64) ([]Board, error) {
 	overall := map[int64]Stats{}
 	total := 0
 	boards := []Board{{Game: Overall}}
-	for _, g := range games {
+	for _, g := range ranked {
 		stats, levels, err := g.stats(ctx, d)
 		if err != nil {
 			return nil, err

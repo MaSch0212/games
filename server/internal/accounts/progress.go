@@ -5,11 +5,14 @@ import (
 	"database/sql"
 	"errors"
 	"regexp"
+	"strings"
+
+	"github.com/MaSch0212/games/server/internal/games"
 )
 
-// Progress is a player's Sokoban progress, in the shape the app keeps it.
+// Progress is a player's progress in one game, in the shape the app keeps it.
 type Progress struct {
-	Best     map[string]int  `json:"best"`     // fewest moves per level id
+	Best     map[string]int  `json:"best"`     // fewest moves per level id; in a scored game (Bubbles) the highest score
 	Flawless map[string]bool `json:"flawless"` // solved with 3 stars and without undo
 	Seen     []string        `json:"seen"`     // tutorials shown
 	Assisted map[string]int  `json:"assisted"` // fewest moves with a tip, per level id
@@ -23,6 +26,7 @@ const (
 	maxLevels   = 20000 // the app keeps up to 1500 endless levels besides the campaign; those are dropped here
 	maxFeatures = 200
 	maxMoves    = 1_000_000
+	maxScore    = 1_000_000_000
 )
 
 // The upsert of one level's progress, also used when two accounts are merged: per column the fewest moves (a missing
@@ -32,11 +36,13 @@ const mergeProgress = `
 	assisted = CASE WHEN assisted IS NULL THEN excluded.assisted WHEN excluded.assisted IS NULL THEN assisted ELSE MIN(assisted, excluded.assisted) END,
 	flawless = MAX(flawless, excluded.flawless),
 	optimal = MAX(optimal, excluded.optimal),
-	on_time = MAX(on_time, excluded.on_time)`
+	on_time = MAX(on_time, excluded.on_time),
+	score = CASE WHEN score IS NULL THEN excluded.score WHEN excluded.score IS NULL THEN score ELSE MAX(score, excluded.score) END`
 
 // better tells whether the incoming row (excluded) improves the stored one, for updated_at.
 const better = `excluded.best < COALESCE(best, excluded.best + 1) OR excluded.assisted < COALESCE(assisted, excluded.assisted + 1)
-	OR excluded.flawless > flawless OR excluded.optimal > optimal OR excluded.on_time > on_time`
+	OR excluded.flawless > flawless OR excluded.optimal > optimal OR excluded.on_time > on_time
+	OR excluded.score > COALESCE(score, excluded.score - 1)`
 
 var (
 	levelID = regexp.MustCompile(`^[0-9A-Za-z_-]{1,64}$`)
@@ -49,6 +55,17 @@ var (
 // endless levels belong to the device that generated them. Entries that make no sense are skipped, not refused, so
 // one broken entry never stops a device from syncing.
 func Merge(ctx context.Context, d *sql.DB, user int64, p Progress) (Progress, error) {
+	return MergeGame(ctx, d, user, games.Sokoban, p)
+}
+
+// in is the SQL list of a game's collections.
+func in(g games.Game) string {
+	return "('" + strings.Join(g.Collections(), "', '") + "')"
+}
+
+// MergeGame is Merge for one game: only its levels and help cards are taken, and its progress is answered. In a scored
+// game the highest score wins and there are no tips.
+func MergeGame(ctx context.Context, d *sql.DB, user int64, g games.Game, p Progress) (Progress, error) {
 	if len(p.Best) > maxLevels || len(p.Flawless) > maxLevels || len(p.Assisted) > maxLevels || len(p.Optimal) > maxLevels || len(p.OnTime) > maxLevels || len(p.Seen) > maxFeatures {
 		return Progress{}, ErrTooMuch
 	}
@@ -59,8 +76,8 @@ func Merge(ctx context.Context, d *sql.DB, user int64, p Progress) (Progress, er
 	defer tx.Rollback()
 	t := stamp(now())
 	put, err := tx.PrepareContext(ctx, `
-		INSERT INTO progress (user_id, level_id, best, flawless, optimal, assisted, on_time, updated_at)
-		SELECT ?, id, ?, ?, ?, ?, collection = 'daily' AND ?, ? FROM levels WHERE id = ? AND collection IN ('campaign', 'community', 'daily', 'holiday')
+		INSERT INTO progress (user_id, level_id, best, score, flawless, optimal, assisted, on_time, updated_at)
+		SELECT ?, id, ?, ?, ?, ?, ?, collection = ? AND ?, ? FROM levels WHERE id = ? AND collection IN `+in(g)+`
 		ON CONFLICT (user_id, level_id) DO UPDATE SET
 			updated_at = CASE WHEN `+better+` THEN excluded.updated_at ELSE updated_at END,`+mergeProgress)
 	if err != nil {
@@ -68,7 +85,13 @@ func Merge(ctx context.Context, d *sql.DB, user int64, p Progress) (Progress, er
 	}
 	defer put.Close()
 	moves := func(m map[string]int, id string) any {
-		if n, ok := m[id]; ok && n >= 1 && n <= maxMoves {
+		if n, ok := m[id]; ok && n >= 1 && n <= maxMoves && !g.Scored {
+			return n
+		}
+		return nil
+	}
+	score := func(id string) any {
+		if n, ok := p.Best[id]; ok && n >= 1 && n <= maxScore && g.Scored {
 			return n
 		}
 		return nil
@@ -80,15 +103,17 @@ func Merge(ctx context.Context, d *sql.DB, user int64, p Progress) (Progress, er
 		}
 	}
 	for id := range ids {
-		best, assisted := moves(p.Best, id), moves(p.Assisted, id)
-		if !levelID.MatchString(id) || (best == nil && assisted == nil) {
+		best, assisted, points := moves(p.Best, id), moves(p.Assisted, id), score(id)
+		if !levelID.MatchString(id) || (best == nil && assisted == nil && points == nil) {
 			continue
 		}
-		if _, err := put.ExecContext(ctx, user, best, best != nil && p.Flawless[id], best != nil && p.Optimal[id], assisted, p.OnTime[id], t, id); err != nil {
+		won := best != nil || points != nil
+		if _, err := put.ExecContext(ctx, user, best, points, won && p.Flawless[id], won && p.Optimal[id], assisted, g.Daily, p.OnTime[id], t, id); err != nil {
 			return Progress{}, err
 		}
 	}
 	for _, f := range p.Seen {
+		f = g.SeenPrefix + f
 		if !feature.MatchString(f) {
 			continue
 		}
@@ -96,26 +121,34 @@ func Merge(ctx context.Context, d *sql.DB, user int64, p Progress) (Progress, er
 			return Progress{}, err
 		}
 	}
-	merged, err := load(ctx, tx, user)
+	merged, err := load(ctx, tx, user, g)
 	if err != nil {
 		return Progress{}, err
 	}
 	return merged, tx.Commit()
 }
 
-// Load returns the user's progress.
+// Load returns the user's Sokoban progress.
 func Load(ctx context.Context, d *sql.DB, user int64) (Progress, error) {
+	return LoadGame(ctx, d, user, games.Sokoban)
+}
+
+// LoadGame returns the user's progress in a game.
+func LoadGame(ctx context.Context, d *sql.DB, user int64, g games.Game) (Progress, error) {
 	tx, err := d.BeginTx(ctx, nil)
 	if err != nil {
 		return Progress{}, err
 	}
 	defer tx.Rollback()
-	return load(ctx, tx, user)
+	return load(ctx, tx, user, g)
 }
 
-func load(ctx context.Context, tx *sql.Tx, user int64) (Progress, error) {
+func load(ctx context.Context, tx *sql.Tx, user int64, g games.Game) (Progress, error) {
 	p := Progress{Best: map[string]int{}, Flawless: map[string]bool{}, Seen: []string{}, Assisted: map[string]int{}, Optimal: map[string]bool{}, OnTime: map[string]bool{}}
-	rows, err := tx.QueryContext(ctx, `SELECT level_id, best, flawless, optimal, assisted, on_time FROM progress WHERE user_id = ?`, user)
+	rows, err := tx.QueryContext(ctx, `
+		SELECT p.level_id, CASE WHEN ? THEN p.score ELSE p.best END, p.flawless, p.optimal, p.assisted, p.on_time
+		FROM progress p JOIN levels l ON l.id = p.level_id AND l.collection IN `+in(g)+`
+		WHERE p.user_id = ?`, g.Scored, user)
 	if err != nil {
 		return p, err
 	}
@@ -136,7 +169,7 @@ func load(ctx context.Context, tx *sql.Tx, user int64) (Progress, error) {
 				p.Optimal[id] = true
 			}
 		}
-		if assisted.Valid {
+		if assisted.Valid && !g.Scored {
 			p.Assisted[id] = int(assisted.Int64)
 		}
 		if onTime {
@@ -157,7 +190,25 @@ func load(ctx context.Context, tx *sql.Tx, user int64) (Progress, error) {
 		if err := rows.Scan(&f); err != nil {
 			return p, err
 		}
+		if g.SeenPrefix != "" {
+			if !strings.HasPrefix(f, g.SeenPrefix) {
+				continue
+			}
+			f = strings.TrimPrefix(f, g.SeenPrefix)
+		} else if other(f) {
+			continue
+		}
 		p.Seen = append(p.Seen, f)
 	}
 	return p, rows.Err()
+}
+
+// other tells whether a help card belongs to a game with a prefix of its own.
+func other(f string) bool {
+	for _, g := range games.All {
+		if g.SeenPrefix != "" && strings.HasPrefix(f, g.SeenPrefix) {
+			return true
+		}
+	}
+	return false
 }

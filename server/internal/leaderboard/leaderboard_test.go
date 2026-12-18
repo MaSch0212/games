@@ -69,10 +69,10 @@ func TestStarsFollowTheApp(t *testing.T) {
 
 func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 	d := setup(t)
-	// Ann: easy with 3 stars, Flawless and, in the best possible 10 moves without undo, Optimal (10 + 15 + 10 + 10), hard with
-	// 2 stars (40 + 10): 95
+	// Ann: easy with 3 stars, Flawless and, in the best possible 10 moves without undo, Optimal (12 + 18 + 12 + 12), hard with
+	// 2 stars (48 + 12): 114
 	ann := player(t, d, "ann", "Ann", accounts.Progress{Best: map[string]int{easy: 10, hard: 30}, Flawless: map[string]bool{easy: true}, Optimal: map[string]bool{easy: true}})
-	// Bob: hard only with a tip, 3 stars (20 + 15; at par, but a tip earns no badge) and a level that is not in the
+	// Bob: hard only with a tip, 3 stars (24 + 18; at par, but a tip earns no badge) and a level that is not in the
 	// campaign, which does not count: 35
 	player(t, d, "bob", "Bob", accounts.Progress{Assisted: map[string]int{hard: 20}, Best: map[string]int{other: 1}})
 	// Cid: easy with 3 stars and the badge, the same 35 as Bob, so the same rank (then by name, in any case)
@@ -86,8 +86,8 @@ func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(boards) != 4 || boards[0].Game != Overall || boards[1].Game != "sokoban" || boards[1].Levels != 2 ||
-		boards[2].Game != "bubbles" || boards[2].Mode != "zen" || boards[2].Unit != "points" || boards[3].Mode != "rush" || boards[3].Unit != "ms" {
+	if len(boards) != 5 || boards[0].Game != Overall || boards[1].Game != "sokoban" || boards[1].Levels != 2 || boards[2].Game != "bubbles" || boards[2].Mode != "" ||
+		boards[3].Game != "bubbles" || boards[3].Mode != "zen" || boards[3].Unit != "points" || boards[4].Mode != "rush" || boards[4].Unit != "ms" {
 		t.Fatalf("boards: %+v", boards)
 	}
 	for _, b := range boards[:2] {
@@ -96,9 +96,9 @@ func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 			t.Fatalf("%s: %+v", b.Game, got)
 		}
 		want := []Entry{
-			{Rank: 1, Username: "Ann", Stats: Stats{Score: 95, Stars: 5, Badges: 2, Solved: 2}, Me: true},
-			{Rank: 2, Username: "Bob", Stats: Stats{Score: 35, Stars: 3, Solved: 1}},
-			{Rank: 2, Username: "cid", Stats: Stats{Score: 35, Stars: 3, Badges: 1, Solved: 1}},
+			{Rank: 1, Username: "Ann", Stats: Stats{Score: 114, Stars: 5, Badges: 2, Solved: 2}, Me: true},
+			{Rank: 2, Username: "Bob", Stats: Stats{Score: 42, Stars: 3, Solved: 1}},
+			{Rank: 2, Username: "cid", Stats: Stats{Score: 42, Stars: 3, Badges: 1, Solved: 1}},
 		}
 		for i := range want {
 			g := got[i]
@@ -168,7 +168,7 @@ func TestModeBoards(t *testing.T) {
 		}
 		return out
 	}
-	zen, rush := boards[2], boards[3]
+	zen, rush := boards[3], boards[4]
 	if got, want := rows(zen), []row{{1, "Ann", 500, false}, {1, "bob", 500, true}, {1, "Cid", 500, false}}; fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("zen: %v, want %v", got, want)
 	}

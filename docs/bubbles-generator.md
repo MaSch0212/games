@@ -331,7 +331,7 @@ Measure before and after, with `tools/bubbles/measure.mjs` (it prints every numb
 node tools/bubbles/measure.mjs --n 200                       # plain candidates, seeds 1..200 per tier, in parallel
 node tools/bubbles/measure.mjs --n 100 --feature blast       # a feature (stone, blast, breaker, wild, pegs); also
                                                              # --tiers 1,2 --mix stone --bomb --tutorial --nostones
-node tools/bubbles/measure.mjs --levels                      # the shipped campaign (web/src/bubbles/levels.json)
+node tools/bubbles/measure.mjs --levels                      # the shipped campaign (server/internal/catalog/data/bubbles.json)
 node tools/bubbles/measure.mjs --endless --n 20              # Endless: time to a level on one core, per tier
 node tools/bubbles/measure.mjs --segments                    # Zen and Rush segments: usable share and time
 ```

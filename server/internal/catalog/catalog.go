@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"strings"
@@ -40,7 +41,8 @@ func LayoutHash(rows []string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// Import replaces the campaign levels with those of the files, in one transaction. Levels of the former AI lab are
+// Import replaces the campaign levels with those of the files, in one transaction: Sokoban's (levels.json) and
+// Bubbles' (bubbles.json, which the app bundles; the server keeps them so progress and the leaderboard know them). Levels of the former AI lab are
 // campaign levels now (they kept their ids); what is left of the lab is switched off.
 func Import(ctx context.Context, d *sql.DB, files fs.FS) error {
 	var campaign struct {
@@ -49,13 +51,17 @@ func Import(ctx context.Context, d *sql.DB, files fs.FS) error {
 	if err := readJSON(files, "levels.json", &campaign); err != nil {
 		return err
 	}
+	var bubbles []json.RawMessage
+	if err := readJSON(files, "bubbles.json", &bubbles); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
 
 	tx, err := d.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `UPDATE levels SET active = 0 WHERE collection IN ('campaign', 'lab')`); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE levels SET active = 0 WHERE collection IN ('campaign', 'lab', 'bubbles-campaign')`); err != nil {
 		return err
 	}
 	put := func(collection string, position int, raw json.RawMessage) error {
@@ -74,6 +80,11 @@ func Import(ctx context.Context, d *sql.DB, files fs.FS) error {
 	}
 	for i, raw := range campaign.Levels {
 		if err := put("campaign", i, raw); err != nil {
+			return err
+		}
+	}
+	for i, raw := range bubbles {
+		if err := put("bubbles-campaign", i, raw); err != nil {
 			return err
 		}
 	}
