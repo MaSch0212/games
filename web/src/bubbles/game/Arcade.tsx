@@ -1,6 +1,7 @@
 // Zen and Rush on screen: a board without end (core/arcade.js). Zen keeps its board and counts points; Rush slides the
 // board down from the first shot on, faster and faster, and the run ends when a bubble reaches the dashed line.
 import { useNavigate } from '@solidjs/router';
+import { useCameFrom } from '../../shared/BackLink';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
@@ -23,6 +24,7 @@ const fmt = (n: number) => n.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US');
 export function Arcade(props: { mode: Mode }) {
   const mode = props.mode, rush = mode === 'rush';
   const navigate = useNavigate();
+  const cameFrom = useCameFrom();
   const saved = rush ? null : arcade.zenBoard();
   const seed = randomSeed();
   const L = arcadeLevel(mode, seed);
@@ -241,7 +243,7 @@ export function Arcade(props: { mode: Mode }) {
               </div>
               <div class="row">
                 <button type="button" onClick={() => navigate(back.href)}><Icon name="arrow-left" /> {back.label}</button>
-                <button type="button" onClick={() => navigate('/leaderboard#bubbles-rush')}><Icon name="podium" /> {t('leaderboard')}</button>
+                <button type="button" onClick={() => navigate('/leaderboard#bubbles-rush', { state: cameFrom() })}><Icon name="podium" /> {t('leaderboard')}</button>
                 <button type="button" data-sfx="none" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={restart}>{t('rushAgain')}</button>
               </div>
             </div>

@@ -10,7 +10,7 @@ type BackState = { back?: BackTo } | null | undefined;
 /** The history state for a link that should lead back to the current page, named by its title. */
 export function useCameFrom(): () => { back: BackTo } {
   const location = useLocation();
-  return () => ({ back: { href: location.pathname + location.hash, label: document.title } });
+  return () => ({ back: { href: location.pathname + location.search + location.hash, label: document.title } });
 }
 
 /** The state a page was opened with, to hand on when the page replaces its own address (a tab switch). */

@@ -115,3 +115,24 @@ body.leaderboard .panel { background: var(--panel); border-radius: var(--radius)
   .lb-mine, .step .who, .step .crown, .step .block, .step.gold .block::after, .lb-row, .lb-row .bar i { animation: none; }
   .lb-row { transition: none; }
 }
+
+/* the first three on a game's page (leaderboard/TopThree.tsx) */
+.top-three {
+  display: block; margin: 1rem auto 0; max-width: 24rem; padding: 0.6rem 0.75rem; border-radius: var(--radius);
+  background: var(--panel); color: inherit; font-variant-numeric: tabular-nums; --gold: #ffcf40; --silver: #d7dfeb; --bronze: #e0965a;
+}
+.top-three:hover { text-decoration: none; filter: brightness(1.08); }
+.tt-head { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; margin-bottom: 0.4rem; }
+.tt-all { margin-left: auto; display: inline-flex; align-items: center; gap: 0.1rem; font-weight: 400; font-size: 0.8rem; color: var(--muted); }
+.top-three ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.tt-row { display: flex; align-items: center; gap: 0.6rem; padding: 0.25rem 0.4rem; border-radius: calc(var(--radius) * 0.6); }
+.tt-row.me { background: rgba(255, 181, 71, 0.16); outline: 1px solid rgba(255, 181, 71, 0.45); }
+.tt-row .lb-avatar { width: 1.7rem; height: 1.7rem; font-size: 0.85rem; }
+.tt-rank { width: 1.6rem; text-align: center; font-weight: 800; color: var(--muted); }
+.tt-row[data-medal] .tt-rank { color: var(--medal); }
+.tt-row[data-medal="gold"] { --medal: var(--gold); }
+.tt-row[data-medal="silver"] { --medal: var(--silver); }
+.tt-row[data-medal="bronze"] { --medal: var(--bronze); }
+.tt-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tt-value { color: var(--accent-text); }
+.tt-gap { text-align: center; color: var(--muted); line-height: 0.6; }

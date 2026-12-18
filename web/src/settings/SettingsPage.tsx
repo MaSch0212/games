@@ -5,7 +5,7 @@ import { deleteAccount, identities, PROVIDERS, providers, signedIn, signInEnable
 import { providerName, SignInButtons, SignInNotice, UsernameForm } from '../shared/account-ui';
 import { chosenLang, createI18n, LANGUAGES, setLang } from '../shared/i18n';
 import { audioPrefs, setOn, setVolume, sfx, type Channel } from '../shared/audio';
-import { BackLink } from '../shared/BackLink';
+import { BackLink, useCameFrom } from '../shared/BackLink';
 import { Icon } from '../shared/Icon';
 import { chosenTheme, setTheme, type Theme } from '../shared/theme';
 import { HOLIDAY_ICON, HOLIDAYS, holidaysOn, previewHoliday, previewShown, setHolidaysOn, type Preview } from '../shared/holiday';
@@ -109,6 +109,7 @@ function VolumeRow(props: { channel: Channel; icon: string; label: string }) {
 
 export function SettingsPage() {
   usePageClass('settings', t('title'));
+  const cameFrom = useCameFrom();
   const [error, setError] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
   const act = async (f: () => Promise<boolean>) => {
@@ -185,7 +186,7 @@ export function SettingsPage() {
             <h2 id="leaderboard-title"><Icon name="podium" /> <span>{t('leaderboard')}</span></h2>
             <p class="muted small">{t('usernameText')}</p>
             <UsernameForm removable />
-            <p><A href="/leaderboard">{t('openLeaderboard')}</A></p>
+            <p><A href="/leaderboard" state={cameFrom()}>{t('openLeaderboard')}</A></p>
           </section>
         </Show>
         <section class="panel" aria-labelledby="sound-title">

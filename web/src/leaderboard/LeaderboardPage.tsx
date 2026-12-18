@@ -71,7 +71,7 @@ const timed = (b: Board) => b.unit === 'ms';
 /** A board's value as shown: a time, or a number. */
 const show = (b: Board, n: number) => (timed(b) ? fmtTime(n) : fmt(n));
 
-async function loadBoards(): Promise<Board[]> {
+export async function loadBoards(): Promise<Board[]> {
   const res = await fetch('/api/leaderboard', { cache: 'no-store' });
   if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
   const body = await res.json();
@@ -107,7 +107,7 @@ function CountUp(props: { to: number; delay?: number; format?: (n: number) => st
 }
 
 /** A round badge with the name's first letter, in a colour of its own. */
-function Avatar(props: { name: string; big?: boolean }) {
+export function Avatar(props: { name: string; big?: boolean }) {
   const hue = () => [...props.name.toLowerCase()].reduce((h, c) => (h * 31 + c.codePointAt(0)!) % 360, 7);
   return (
     <span class="lb-avatar" classList={{ big: !!props.big }} style={{ '--hue': hue() }} aria-hidden="true">

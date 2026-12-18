@@ -3,6 +3,7 @@
 import { A } from '@solidjs/router';
 import { createEffect, Match, on, onCleanup, Show, Switch } from 'solid-js';
 import { sfx } from '../shared/audio';
+import { useCameFrom } from '../shared/BackLink';
 import { Icon } from '../shared/Icon';
 import { Medal } from './Medal';
 import { achievements as defaultStore, type Achievements, type Unlock } from './store';
@@ -12,6 +13,7 @@ const SHOWN_MS = 5000;
 
 export function AchievementToast(props: { store?: Achievements }) {
   const store = props.store ?? defaultStore;
+  const cameFrom = useCameFrom();
   const current = (): Unlock | undefined => store.queue()[0];
   let timer: ReturnType<typeof setTimeout> | undefined;
   const next = () => { clearTimeout(timer); store.shift(); };
@@ -39,7 +41,7 @@ export function AchievementToast(props: { store?: Achievements }) {
                       <b>{n().title}</b>
                       <span class="muted small">{n().text}</span>
                     </span>
-                    <A class="ach-toast-link" href={n().href} onClick={next}>{t('show')}</A>
+                    <A class="ach-toast-link" href={n().href} state={cameFrom()} onClick={next}>{t('show')}</A>
                   </>
                 )}
               </Match>
@@ -50,7 +52,7 @@ export function AchievementToast(props: { store?: Achievements }) {
                   <b>{'welcome' in u && u.welcome === 1 ? t('welcome1') : t('welcome', { n: 'welcome' in u ? u.welcome : 0 })}</b>
                   <span class="muted small">{t('welcomeText')}</span>
                 </span>
-                <A class="ach-toast-link" href="/achievements" onClick={next}>{t('show')}</A>
+                <A class="ach-toast-link" href="/achievements" state={cameFrom()} onClick={next}>{t('show')}</A>
               </>
               </Match>
               <Match when={'def' in u && u}>
@@ -62,7 +64,7 @@ export function AchievementToast(props: { store?: Achievements }) {
                     <b>{d().def.title()}</b>
                     <span class="muted small">{d().def.text(d().def.tiers[d().tier].goal)}</span>
                   </span>
-                  <A class="ach-toast-link" href={d().def.game === 'global' ? '/achievements' : `/achievements#${d().def.game}`} onClick={next}>{t('show')}</A>
+                  <A class="ach-toast-link" href={d().def.game === 'global' ? '/achievements' : `/achievements#${d().def.game}`} state={cameFrom()} onClick={next}>{t('show')}</A>
                 </>
               )}
               </Match>
