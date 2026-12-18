@@ -10,7 +10,8 @@ import type { BubbleLevel } from '../levels';
 import { Badges, Pips, Stars } from '../Stars';
 import { save } from '../state/save';
 import { attachInput } from './input';
-import { createRenderer, drawFeature, reducedMotion, rowsAbove } from './renderer.js';
+import { createRenderer, reducedMotion, rowsAbove } from './renderer.js';
+import { playScene } from './tutorial.js';
 
 type State = ReturnType<typeof initialState>;
 type Win = { score: number; bonus: number; shots: number; stars: number; flawless: boolean; hadFlawless: boolean; optimal: boolean; hadOptimal: boolean; beyond: boolean; newBest: boolean };
@@ -342,15 +343,24 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
         <div class="overlay">
           <div class="dialog bubbles-help">
             <h2>{h.basics ? t('tut.title') : h.feats.length === 1 ? t('tut.new1') : t('tut.newN')}</h2>
-            <Show when={h.basics}>
-              <ul>{[1, 2, 3, 4, 5, 6].map((i) => <li>{t(`tut.${i}`)}</li>)}</ul>
-            </Show>
-            {h.feats.map((f) => (
-              <div class="feature-card">
-                <canvas ref={(c) => queueMicrotask(() => drawFeature(c, f))} aria-hidden="true" />
-                <div><h3>{t(`feat.${f}.title`)}</h3><p>{t(`feat.${f}.text`)}</p></div>
-              </div>
-            ))}
+            {/* a card for each thing to know: a little scene that plays in a loop, and a line or two about it */}
+            <div class="tut-cards">
+              <Show when={h.basics}>
+                {(['match', 'drop', 'swap', 'bounce', 'tall', 'stars'] as const).map((s, i) => (
+                  <div class="tut-card">
+                    <canvas ref={(c) => queueMicrotask(() => playScene(c, s))} aria-hidden="true" />
+                    <p>{t(`tut.${i + 1}`)}</p>
+                  </div>
+                ))}
+              </Show>
+              {h.feats.map((f) => (
+                <div class="tut-card">
+                  <canvas ref={(c) => queueMicrotask(() => playScene(c, f))} aria-hidden="true" />
+                  <h3>{t(`feat.${f}.title`)}</h3>
+                  <p>{t(`feat.${f}.text`)}</p>
+                </div>
+              ))}
+            </div>
             <Show when={h.basics}>
               <p class="muted small">{touchScreen() ? t('touchHint') : t('hint')}</p>
               <label class="switch">

@@ -46,7 +46,7 @@ const BR = 0.44; // as drawn on the board: a little smaller, so holiday shapes h
 const FLOOR_BACK = 0.5, FLOOR_FRONT = 1.3; // the floor's walkable top, from its back edge to its front edge (below the cannon's centre)
 const REWIND_MS = 420; // an undo: the picture plays like a video tape rewinding (as in Sokoban)
 // light, base and dark tone of each colour
-const COLS = [null,
+export const COLS = [null,
   ['#ffa0a8', '#e35d6a', '#8f2633'], ['#9ccbff', '#4f9bff', '#1f5aa8'], ['#ffdc97', '#ffb547', '#b5741c'],
   ['#dcf7a8', '#8bd23e', '#3f7a14'], ['#d6c0ff', '#a97cff', '#5f3bb0'], ['#a3f1f8', '#38d0e0', '#13808c']];
 /** A colour's tones mixed toward white by f: the lighter bubble under a row breaker's bar, so it stands out. */
@@ -54,7 +54,7 @@ const lighter = (cols, f) => cols.map((hex) => {
   const n = parseInt(hex.slice(1), 16), m = (v) => Math.round(v + (255 - v) * f);
   return `rgb(${m(n >> 16)}, ${m((n >> 8) & 255)}, ${m(n & 255)})`;
 });
-const LITE = COLS.map((c) => c && lighter(c, 0.32));
+export const LITE = COLS.map((c) => c && lighter(c, 0.32));
 const ROOMS = {
   dark: { floor: ['#262d40', '#1b2030'], dot: 'rgba(255, 255, 255, 0.035)', wall: ['#4e5878', '#3f4764'], rim: '#76819f', rimDark: 'rgba(25, 29, 46, 0.55)',
     ceiling: ['#5a6584', '#2f364f'], aim: 'rgba(255, 255, 255, ', base: ['#3f4764', '#232839'], barrel: ['#ffc768', '#c9822a', '#8f5a17'], fade: '20, 23, 31',
@@ -70,7 +70,7 @@ const ROOMS = {
 const tint = (v) => (v === STONE ? '#a3a9b6' : v === BLAST || v === BOMB ? '#ffb547' : v === WILD ? '#ffffff' : COLS[colorOf(v)][0]);
 
 /** A small mark inside each colour, so the colours can be told apart without seeing them. */
-function glyph(g, c, x, y, s) {
+export function glyph(g, c, x, y, s) {
   g.beginPath();
   if (c === 1) g.arc(x, y, s * 0.5, 0, Math.PI * 2);
   else if (c === 2) { g.moveTo(x, y - s * 0.62); g.lineTo(x + s * 0.58, y + s * 0.42); g.lineTo(x - s * 0.58, y + s * 0.42); g.closePath(); }
@@ -79,49 +79,6 @@ function glyph(g, c, x, y, s) {
   else if (c === 5) { for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? s * 0.28 : s * 0.66; g.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); } g.closePath(); }
   else { g.arc(x, y, s * 0.55, 0, Math.PI * 2); g.moveTo(x + s * 0.25, y); g.arc(x, y, s * 0.25, 0, Math.PI * 2, true); }
   g.fill();
-}
-
-/**
- * The picture on a feature's tutorial card (game/Game.tsx): a few bubbles that show what it does. `id`: stone, blast,
- * breaker, wild, bomb or pegs.
- */
-export function drawFeature(canvas, id) {
-  const dpr = pixelRatio(), W = 6, H = 2.6, u = 34; // canvas units: one bubble = 1
-  canvas.width = W * u * dpr; canvas.height = H * u * dpr;
-  canvas.style.width = `${W * u}px`; canvas.style.height = `${H * u}px`;
-  const g = canvas.getContext('2d');
-  if (!g) return;
-  g.setTransform(u * dpr, 0, 0, u * dpr, 0, 0);
-  const b = (v, x, y, r = 0.46) => {
-    const px = Math.ceil(2 * r * PAD * u * dpr) + 2, pic = document.createElement('canvas');
-    pic.width = pic.height = px;
-    const p = pic.getContext('2d');
-    if (!p) return;
-    const h = px / 2, rr = (px / 2 - 1) / PAD;
-    if (v === STONE || v === BLAST || v === WILD || v === BOMB) paintSpecial(p, v === STONE ? 'stone' : v === BLAST ? 'blast' : v === BOMB ? 'bomb' : 'wild', h, rr);
-    else { paintBubble(p, null, COLS[colorOf(v)], h, rr, glyph, colorOf(v)); if (v > ROW) { paintBubble(p, null, LITE[colorOf(v)], h, rr, glyph, colorOf(v)); paintBreakerBeam(p, h, rr, COLS[colorOf(v)]); paintBreaker(p, h, rr, glyph, colorOf(v), COLS[colorOf(v)]); } }
-    const s = r * PAD;
-    g.drawImage(pic, x - s, y - s, 2 * s, 2 * s);
-  };
-  const dots = (pts) => {
-    g.fillStyle = 'rgba(160, 170, 195, 0.8)';
-    for (let k = 1; k < pts.length; k++) {
-      const [ax, ay] = pts[k - 1], [bx, by] = pts[k], len = Math.hypot(bx - ax, by - ay);
-      for (let d = 0.2; d < len; d += 0.3) { g.beginPath(); g.arc(ax + ((bx - ax) * d) / len, ay + ((by - ay) * d) / len, 0.05, 0, Math.PI * 2); g.fill(); }
-    }
-  };
-  const row = (vs, y, x0 = 0.6) => vs.forEach((v, k) => v && b(v, x0 + k, y));
-  if (id === 'stone') { row([1, 1, 2, 2, 1, 1], 0.55); row([0, 0, STONE, STONE], 1.4, 1.1); row([0, 0, 0, 3], 2.25, 0.6); }
-  else if (id === 'blast') { row([2, 3, 1, 4, 2], 0.6, 1.1); row([1, 4, BLAST, 3, 2], 1.45, 0.6); row([0, 3, 2], 2.3, 1.1); }
-  else if (id === 'breaker') { row([3, 1, 4, ROW + 2, 1, 3], 0.7); row([2, 2, 0, 0, 4], 1.55, 1.1); }
-  else if (id === 'wild') { row([1, 1, WILD, 4, 4], 0.9, 1.1); row([0, 2, 2, 0], 1.75, 1.6); }
-  else if (id === 'bomb') { row([3, 1, 2, 4, 1, 3], 0.55); row([2, 4, BOMB, 3, 2], 1.4, 1.1); row([0, 0, 1], 2.25, 0.6); }
-  else if (id === 'pegs') {
-    g.strokeStyle = '#c8cfdf'; g.lineCap = 'round'; g.lineWidth = 0.22;
-    g.beginPath(); g.moveTo(3.2, 1.0); g.lineTo(4.6, 0.85); g.stroke();
-    dots([[1.2, 2.4], [3.6, 1.15], [1.6, 0.4]]);
-    b(2, 1.2, 2.2, 0.36);
-  }
 }
 
 /**
