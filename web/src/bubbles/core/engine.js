@@ -104,7 +104,8 @@ export const LOCK = 147;
 export const PAINT = 153;
 /**
  * A firefly in a bubble of colour c is FLY + c: it pops with its colour and is free then. In a level with the goal
- * 'fireflies' freeing them all wins. Cut off, it flies like a key.
+ * 'fireflies' freeing them all wins, and then everything left on the board falls and scores. Cut off, it flies like a
+ * key.
  */
 export const FLY = 159;
 export const countdown = (n) => COUNT + n - 1;
@@ -778,6 +779,9 @@ function resolve(L, st, cell, power, burnt) {
     }
   }
   const left = countLeft(L, cells);
+  // the last firefly freed: everything left on the board falls and scores as dropped (not towards the power meter)
+  const fell = dropped.length;
+  if (L.goal === 'fireflies' && left === 0) for (let i = 0; i < L.N; i++) if (cells[i]) { dropped.push(i); cells[i] = 0; }
   const mask = shotMask(L, cells);
   // the cannon: after a bubble the reserve moves up and a new one is drawn; after a power-up it keeps both
   let rng = st.rng, wait = st.wait ?? 0, cur = st.cur, next = st.next;
@@ -791,7 +795,7 @@ function resolve(L, st, cell, power, burnt) {
   // the power meter: what fell (not the shot itself) fills it
   let meter = st.meter ?? 0, charges = (st.charges ?? 0) - (power ? 1 : 0), charged = 0;
   if (L.powers) {
-    meter += dropped.filter((i) => i !== cell).length;
+    meter += dropped.slice(0, fell).filter((i) => i !== cell).length;
     while (meter >= METER && charges < MAX_CHARGES) { meter -= METER; charges++; charged++; }
     if (charges >= MAX_CHARGES) meter = Math.min(meter, METER);
   }

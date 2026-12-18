@@ -455,14 +455,16 @@ describe('ice, clear bubbles, paint, keys and locks, fireflies', () => {
     expect(Array.from({ length: 6 }, (_, k) => L.nb[to * 6 + k])).toContain(7);
   });
 
-  it('wins a level of fireflies when every firefly is free, whatever is left', () => {
+  it('wins a level of fireflies when every firefly is free, and what is left falls and scores', () => {
     const L = level([ch(FLY + 1) + '11..3....'], { goal: 'fireflies' });
     const st = initialState(L);
     expect(st.left).toBe(1);
     const r = place(L, { ...st, cur: 1 }, 3);
     expect(r.freed).toEqual([0]);
     expect(r.state.left).toBe(0);
-    expect(r.state.cells[5]).toBe(3);
+    expect(r.state.cells[5]).toBe(0);
+    expect(r.dropped).toContain(5);
+    expect(r.score.drop.reduce((a: number, b: number) => a + b, 0)).toBeGreaterThan(0);
   });
 });
 

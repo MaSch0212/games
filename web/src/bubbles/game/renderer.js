@@ -211,13 +211,20 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = r * 0.14;
       ctx.beginPath(); ctx.moveTo(-r * 0.2, 0); ctx.lineTo(r * 0.62, 0); ctx.moveTo(r * 0.42, 0); ctx.lineTo(r * 0.42, r * 0.22); ctx.moveTo(r * 0.6, 0); ctx.lineTo(r * 0.6, r * 0.2); ctx.stroke();
       ctx.beginPath(); ctx.arc(-r * 0.42, 0, r * 0.26, 0, Math.PI * 2); ctx.stroke();
-    } else if (isPaint(c)) { // a paint splash: a white drop with splatters
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'; ctx.strokeStyle = 'rgba(20, 20, 30, 0.45)'; ctx.lineWidth = r * 0.06;
-      ctx.beginPath(); ctx.moveTo(x, y - r * 0.5); ctx.bezierCurveTo(x + r * 0.32, y - r * 0.05, x + r * 0.3, y + r * 0.32, x, y + r * 0.32);
-      ctx.bezierCurveTo(x - r * 0.3, y + r * 0.32, x - r * 0.32, y - r * 0.05, x, y - r * 0.5); ctx.fill(); ctx.stroke();
-      for (const [dx, dy, rr] of [[-0.5, 0.1, 0.09], [0.48, -0.18, 0.08], [0.4, 0.42, 0.07], [-0.36, -0.42, 0.06]]) {
-        ctx.beginPath(); ctx.arc(x + dx * r, y + dy * r, rr * r, 0, Math.PI * 2); ctx.fill();
-      }
+    } else if (isPaint(c)) { // a white ring around it and a paintbrush across it, its bristles dipped in its colour
+      const [light, , dark] = COLS[hueOf(c)];
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)'; ctx.lineWidth = r * 0.12;
+      ctx.beginPath(); ctx.arc(x, y, r * 0.9, 0, Math.PI * 2); ctx.stroke();
+      ctx.translate(x + r * 0.05, y); ctx.rotate(-Math.PI / 4); ctx.scale(1.25, 1.25);
+      ctx.strokeStyle = 'rgba(20, 20, 30, 0.75)'; ctx.lineWidth = r * 0.06;
+      ctx.fillStyle = '#ffffff'; // the handle
+      ctx.beginPath(); ctx.roundRect(-r * 0.62, -r * 0.09, r * 0.62, r * 0.18, r * 0.09); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#c9ced9'; // the metal band
+      ctx.beginPath(); ctx.rect(-r * 0.02, -r * 0.14, r * 0.2, r * 0.28); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = light; // the bristles, wet with paint
+      ctx.beginPath(); ctx.moveTo(r * 0.18, -r * 0.16); ctx.quadraticCurveTo(r * 0.62, -r * 0.2, r * 0.66, 0);
+      ctx.quadraticCurveTo(r * 0.62, r * 0.2, r * 0.18, r * 0.16); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(r * 0.56, 0, r * 0.06, 0, Math.PI * 2); ctx.fill();
     } else if (isFly(c)) { // a firefly glowing inside: its light pulses
       const p = reducedMotion ? 0.6 : 0.5 + 0.5 * Math.sin(performance.now() / 380 + x * 3);
       const hr = r * (1.15 + 0.25 * p), gl = ctx.createRadialGradient(x, y, 0, x, y, hr);

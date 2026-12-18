@@ -955,6 +955,13 @@ var gen = (function(exports) {
 			}
 		}
 		const left = countLeft(L, cells);
+		const fell = dropped.length;
+		if (L.goal === "fireflies" && left === 0) {
+			for (let i = 0; i < L.N; i++) if (cells[i]) {
+				dropped.push(i);
+				cells[i] = 0;
+			}
+		}
 		const mask = shotMask(L, cells);
 		let rng = st.rng, wait = st.wait ?? 0, cur = st.cur, next = st.next;
 		if (!power) {
@@ -975,7 +982,7 @@ var gen = (function(exports) {
 		});
 		let meter = st.meter ?? 0, charges = (st.charges ?? 0) - (power ? 1 : 0), charged = 0;
 		if (L.powers) {
-			meter += dropped.filter((i) => i !== cell).length;
+			meter += dropped.slice(0, fell).filter((i) => i !== cell).length;
 			while (meter >= 12 && charges < 3) {
 				meter -= 12;
 				charges++;

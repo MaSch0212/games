@@ -113,10 +113,28 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     renderer?.setPower(kind);
     if (kind) sfx('click');
   }
+  let playbar!: HTMLDivElement, powerBtn: HTMLButtonElement | undefined, pickEl: HTMLDivElement | undefined;
+  /** Where the power-up popover's middle goes: over the Power button, kept inside the play bar. */
+  const [pickAt, setPickAt] = createSignal(0);
   function powerTapped() {
     if (armed()) { arm(null); return; }
-    if (canPower(L, state())) setPicking(!picking());
+    if (!canPower(L, state())) return;
+    if (!picking() && powerBtn) {
+      const bar = playbar.getBoundingClientRect(), b = powerBtn.getBoundingClientRect(), half = 95;
+      setPickAt(Math.min(bar.width - half, Math.max(half, b.left + b.width / 2 - bar.left)));
+    }
+    setPicking(!picking());
   }
+  // a tap anywhere else closes the popover (on the board it does not shoot as well)
+  let dismissed = false;
+  const closePick = (e: PointerEvent) => {
+    dismissed = false;
+    if (!picking() || pickEl?.contains(e.target as Node) || powerBtn?.contains(e.target as Node)) return;
+    setPicking(false);
+    dismissed = !!stage?.contains(e.target as Node);
+  };
+  document.addEventListener('pointerdown', closePick);
+  onCleanup(() => document.removeEventListener('pointerdown', closePick));
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, leftEl!: HTMLElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let aim = 90;
@@ -162,6 +180,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
 
   /** Fires at once, also while the last shot is still on screen: that one jumps to its end. */
   async function fire() {
+    if (dismissed) { dismissed = false; return; } // the tap that closed the power-up popover shoots nothing
     if (blocked() || over()) return;
     const before = state();
     const power = armed() && canPower(L, before) ? armed() : null;
@@ -357,7 +376,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
 
       {/* Below the board, as in Sokoban: the tools (Help, Swap) and the most used buttons (Undo, Restart) as two groups,
           each button an icon over its label, the most used on the hand's side (right, or left for the left-handed) */}
-      <div class="playbar" classList={{ 'left-handed': leftHanded() }}>
+      <div class="playbar" ref={playbar} classList={{ 'left-handed': leftHanded() }}>
         <div class="groups">
           <div class="grp">
             <button type="button" data-sfx="open" aria-label={t('howTo')} onClick={() => setHelp({ basics: true, feats, review: true })}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
@@ -366,7 +385,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
             </button>
             <Show when={L.powers}>
               {/* the power meter: fills with what falls; a charge (up to three) is a power-up to load */}
-              <button type="button" class="power-btn" data-sfx={armed() ? 'toggle' : 'open'} classList={{ ready: (state().charges ?? 0) > 0, armed: !!armed() }}
+              <button type="button" class="power-btn" ref={powerBtn} aria-haspopup="menu" aria-expanded={picking()} data-sfx={armed() ? 'toggle' : 'open'} classList={{ ready: (state().charges ?? 0) > 0, armed: !!armed() }}
                 title={(state().charges ?? 0) > 0 ? t('powerTitle', { n: METER }) : t('powerEmpty', { n: METER - (state().meter ?? 0) })}
                 disabled={blocked() || over() || ((state().charges ?? 0) === 0 && !armed())} onClick={powerTapped}
                 style={{ '--fill': String((state().charges ?? 0) >= MAX_CHARGES ? 1 : (state().meter ?? 0) / METER) }}>
@@ -386,16 +405,17 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
             </button>
           </div>
         </div>
-      </div>
-      <Show when={picking() && !blocked()}>
-        <div class="power-pick" role="menu" aria-label={t('power')}>
+        <Show when={picking() && !blocked()}>
+          {/* a popover above the Power button: the page keeps its layout */}
+          <div class="power-pick" role="menu" aria-label={t('power')} ref={pickEl} style={{ left: `${pickAt()}px` }}>
           {POWERS.map((k, n) => (
             <button type="button" role="menuitem" data-sfx="none" onClick={() => arm(k)} title={t('powerText.' + k)}>
               <Icon name={k === 'fire' ? 'flame' : k === 'wild' ? 'palette' : 'zap'} /><span>{t('power.' + k)}</span><kbd>{n + 1}</kbd>
             </button>
           ))}
-        </div>
-      </Show>
+          </div>
+        </Show>
+      </div>
       <p class="hint">{touchScreen() ? t('touchHint') : t('hint')}</p>
 
       <Show when={win()} keyed>

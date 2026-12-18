@@ -25,7 +25,7 @@ const SHOWS: Record<string, (r: NonNullable<ReturnType<typeof shoot>>) => boolea
   clear: (r) => r.tinted.length === 1,
   paint: (r) => r.painted.length >= 2,
   key: (r) => r.keys.length === 1 && r.opened.length === 1,
-  firefly: (r) => r.freed.length === 1 && isWon(r.state) && r.state.cells.some((c: number) => c > 0),
+  firefly: (r) => r.freed.length === 1 && isWon(r.state) && r.dropped.length > 0 && r.state.cells.every((c: number) => c === 0),
   powers: (r) => r.power === 'fire' && r.dropped.length >= 3,
 };
 

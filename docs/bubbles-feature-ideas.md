@@ -363,7 +363,8 @@ least M even when the rules are short.
 
 ### 20. Free the fireflies (M): implemented
 
-- **As built:** `FLY + c`, `def.goal: 'fireflies'`. A firefly is free when its bubble pops; cut off, it flies to the
+- **As built:** `FLY + c`, `def.goal: 'fireflies'`. Freeing the last one wins, and then everything left on the board
+  falls and scores as dropped (the owner, 2026-12-18: the rest should not just stay). A firefly is free when its bubble pops; cut off, it flies to the
   nearest free spot beside a bubble of its colour (else beside any bubble; with nowhere to go it is free). The view
   rule: in a level of fireflies the view moves up while a firefly is above the screen, letting what is left below come
   down to two rows more. The HUD counts the fireflies still caught. A countdown running out never turns a firefly, key
