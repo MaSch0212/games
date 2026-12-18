@@ -248,8 +248,9 @@ made by the server, synced progress, daily results, a leaderboard): `docs/game-f
    ```
    An optional `"cover": "/covers/<name>.webp"` (16:9, in `web/public/covers/`) shows a picture on the home page card
    instead of the big icon. Sokoban's is drawn with the game's own tile art by `node scripts/sokoban-cover.cjs
-   web/public/covers/sokoban.webp` (needs Playwright and `pnpm dev`). Bubbles has a placeholder in SVG, drawn by
-   `node scripts/bubbles-cover.mjs` (no tools needed). `"beta": true` puts a Beta ribbon on the card, for a game still
+   web/public/covers/sokoban.webp` (needs Playwright and `pnpm dev`), Bubbles' with the game's own renderer by
+   `node scripts/bubbles-cover.cjs web/public/covers/bubbles.webp` (the same; `CHROMIUM=<path>` picks a Chromium when
+   Playwright's own is missing). `"beta": true` puts a Beta ribbon on the card, for a game still
    in the works.
 
 ## Sokoban

@@ -15,7 +15,7 @@
     "i18n": { "de": { "description": "Schießen, drei gleiche verbinden, ganze Trauben abschneiden. Räume das Feld, bevor die Kanone leer ist." } },
     "path": "/bubbles",
     "icon": "bubbles",
-    "cover": "/covers/bubbles.svg",
+    "cover": "/covers/bubbles.webp",
     "beta": true
   }
 ]
