@@ -43,7 +43,7 @@ test('every achievement has a unique id, rising goals and medals in order', () =
   expect(TILES).toHaveLength(20);
 });
 
-test('the saved progress counts at once: campaign, badges, tiles, endless, workshop', async () => {
+test('the saved progress counts at once: campaign, badges, tiles, endless, workshop; levels players built only for the workshop', async () => {
   const w = world();
   const campaign = [level('c1', 4, 5, ['ice', 'door']), level('c2', 4, 2, ['ice']), level('c3', 4, 1)];
   const endless = [{ ...level('e1', 6, 5, ['ice', 'hole', 'key']) }, level('e2', 6, 1, ['tele'])];
@@ -66,10 +66,11 @@ test('the saved progress counts at once: campaign, badges, tiles, endless, works
   const store = storeWith(w);
   await store.check();
   const v = (name: string) => store.value('sokoban.' + name);
-  expect([v('first-push'), v('career'), v('master-class'), v('starry-night')]).toEqual([6, 3, 1, 2]);
-  expect(v('all-tiles')).toBe(5); // ice, door, hole, key, paint (endless tele is not solved)
-  expect([v('tile-ice'), v('tile-door'), v('tile-paint'), v('tile-tele')]).toEqual([3, 1, 1, 0]);
-  expect([v('steady-hands'), v('perfectionist'), v('impossible'), v('outsmarted')]).toEqual([3, 3, 4, 1]);
+  // the shared levels s1 and s2 (built by players) count for none of these
+  expect([v('first-push'), v('career'), v('master-class'), v('starry-night')]).toEqual([4, 3, 1, 2]);
+  expect(v('all-tiles')).toBe(4); // ice, door, hole, key (endless tele is not solved, the shared level's paint does not count)
+  expect([v('tile-ice'), v('tile-door'), v('tile-paint'), v('tile-tele')]).toEqual([3, 1, 0, 0]);
+  expect([v('steady-hands'), v('perfectionist'), v('impossible'), v('outsmarted')]).toEqual([2, 2, 3, 1]);
   expect([v('infinite'), v('endless-master'), v('kitchen-sink')]).toEqual([1, 1, 3]);
   expect([v('architect'), v('published'), v('tourist'), v('critic')]).toEqual([1, 1, 1, 4]);
   expect(['punctual', 'daily-habit', 'perfect-week', 'regular', 'week-complete', 'sunday-best'].map(v)).toEqual([0, 0, 0, 0, 0, 0]);

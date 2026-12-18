@@ -60,7 +60,8 @@ const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(point
  * button). back: where the way back leads (the campaign's levels by default). daily: the date of a daily challenge (a
  * win on that day on this device is on time; the players' results can be opened).
  */
-export function Game(props: { def: BubbleLevel; kind: string; num: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string }) {
+/** builtBy: a level a player built (the Workshop): it counts for no achievement. */
+export function Game(props: { def: BubbleLevel; kind: string; num: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player' }) {
   const def = props.def;
   const navigate = useNavigate();
   const L = loadLevel(def);
@@ -192,7 +193,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     setState(shot.state); // the counters move at once
     bump();
     checkStuck(shot.state);
-    shotDone(shot);
+    if (!props.builtBy) shotDone(shot);
     await renderer!.play(shot, shot.state);
     if (no !== shotNo) return; // a newer shot, an undo or a restart came first
     showState(shot.state, true);
@@ -230,7 +231,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     setUsedUndo(true);
     arm(null);
     checkStuck(h[h.length - 1]);
-    undone();
+    if (!props.builtBy) undone();
     setLost(false);
     showState(h[h.length - 1], true);
     showScore(h[h.length - 1].score);
@@ -268,7 +269,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     const s = state(), score = finalScore(L, s), left = shotsLeft(L, s);
     const r = save.recordWin(def, score, s.shots, usedUndo(), !!props.daily && props.daily === localToday(now()));
     if (r.stars >= 1) {
-      levelWon(left, usedSwap());
+      if (!props.builtBy) levelWon(left, usedSwap());
       // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
       const outfit = wardrobe.earn(holiday());
       if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: sokobanT('outfitNew'), title: sokobanT('outfit.' + outfit), text: sokobanT('outfitText'), href: '/settings' } });

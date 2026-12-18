@@ -347,24 +347,26 @@ export function sokobanSource(world: World = defaultWorld()): Source {
       ctx.raise(C.endlessTiles, endlessTiles);
       ctx.raise(C.rated, world.rated());
 
+      // levels players built count only for the Workshop's own achievements (Tourist here), never for the others
+      const built = new Set<string>();
       let tourist = 0;
       for (const l of world.shared()) {
-        par.set(l.id, l.par);
-        tier.set(l.id, l.tier);
+        built.add(l.id);
         if (!solved(l.id) || world.owns(l.id)) continue;
         tourist++;
-        count(l);
       }
+      const official = (id: string) => !built.has(id) && !world.owns(id);
 
-      const ids = new Set([...Object.keys(s.best), ...Object.keys(s.assisted)]);
+      const ids = new Set([...Object.keys(s.best), ...Object.keys(s.assisted)].filter(official));
       let outsmarted = 0;
       for (const [id, best] of Object.entries(s.best)) {
+        if (!official(id)) continue;
         const p = par.get(id);
         if (p != null && p > 0 && best < p) outsmarted++;
       }
       // the badges on Easy levels come too readily (the first level gives all three): only Medium and up count, of the
       // levels known here; The Impossible counts every level
-      const badges = (b: Record<string, boolean>) => Object.keys(b).filter((id) => b[id] && s.best[id] != null);
+      const badges = (b: Record<string, boolean>) => Object.keys(b).filter((id) => b[id] && s.best[id] != null && official(id));
       const medium = (id: string) => (tier.get(id) ?? 0) >= MEDIUM;
       const optimal = badges(s.optimal);
       const flawless = badges(s.flawless).filter(medium).length;

@@ -102,8 +102,9 @@ export function Game(props: { level: GameLevel }) {
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, dpad!: HTMLDivElement, movesEl!: HTMLElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let winTimer: ReturnType<typeof setTimeout> | undefined;
-  // what this level counts for the achievements; an own level without a known solution counts for nothing
-  const tracker = level.mode === 'mine' && level.experiment ? null : createAttemptTracker(session.L);
+  // what this level counts for the achievements: only the game's own levels (campaign, endless, daily, holiday), never
+  // one a player built (their own or a shared one)
+  const tracker = level.mode === 'mine' || level.mode === 'shared' ? null : createAttemptTracker(session.L);
   const detector = createStuckDetector((v) => { if (v && !stuck()) sfx('stuck'); setStuck(v); renderer?.setStuck(v); if (v) tracker?.stuck(); });
 
   // Tips: every attempt at a Hard or harder level allows a few (tipLimit). A win after a tip counts as assisted. A
