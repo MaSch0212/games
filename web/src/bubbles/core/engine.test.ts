@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cellX, featuresOf, initialState, isLost, loadLevel, place, shoot, shotMask, starLimits, starsFor, STONE, swapped, trace } from './engine.js';
+import { BOMB, BOMB_R, cellX, cellY, featuresOf, initialState, isLost, loadLevel, place, shoot, shotMask, starLimits, starsFor, STONE, swapped, trace } from './engine.js';
 import { classify } from './classify.js';
 import { solve } from './solver.js';
 import { makeGrid } from './generator.js';
@@ -159,11 +159,37 @@ describe('bubbles special bubbles', () => {
     expect(r.dropped).toEqual([9]);
   });
 
-  it('lets a wild bubble join the colour of the shot, but not carry it into another colour', () => {
+  it('lets a wild bubble join the colour of the shot; a lone bubble of another colour beside it stays', () => {
     const L = level(['1W2......']);
     const r = place(L, { ...initialState(L), cur: 2 }, 3);
     expect(r.popped.sort((a, b) => a - b)).toEqual([1, 2, 3]);
     expect(r.state.cells[0]).toBe(1);
+  });
+
+  it('takes every other colour group of two or more beside a popping wild bubble along (a combo)', () => {
+    const L = level(['11W2.....']);
+    const r = place(L, { ...initialState(L), cur: 2 }, 4);
+    expect(r.popped.sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4]);
+    expect(r.combos).toEqual([1]);
+  });
+
+  it('sets off a big bomb next to a shot: it pops everything within three bubbles, not stones', () => {
+    const L = level(['111S11111', '..X.....']);
+    const r = place(L, { ...initialState(L), cur: 3 }, 12);
+    expect(r.bombs).toEqual([11]);
+    expect(r.popped).toContain(11);
+    expect(r.popped).not.toContain(3);
+    for (const i of r.popped) expect(Math.hypot(cellX(L, i) - cellX(L, 11), cellY(L, i) - cellY(L, 11))).toBeLessThanOrEqual(BOMB_R);
+  });
+
+  it('lets a bomb that is cut off fly to where it hangs again instead of falling', () => {
+    const L = level(['11...333.', '2.......', 'X........']); // the bomb hangs from the 2, which hangs from the 1s
+    const r = place(L, { ...initialState(L), cur: 1 }, 2);
+    expect(r.dropped).toContain(9);
+    expect(r.dropped).not.toContain(18);
+    expect(r.moved).toHaveLength(1);
+    expect(r.moved[0][0]).toBe(18);
+    expect(r.state.cells[r.moved[0][1]]).toBe(BOMB);
   });
 
   it('bounces off a peg; a shot that comes back below the cannon is lost', () => {
@@ -177,7 +203,7 @@ describe('bubbles special bubbles', () => {
 
 
   it('lists the features a level uses', () => {
-    expect(featuresOf({ rows: ['1S2B', 'Wa'], pegs: [[1, 1, 2, 1]] })).toEqual(['stone', 'blast', 'breaker', 'wild', 'pegs']);
+    expect(featuresOf({ rows: ['1S2B', 'WaX'], pegs: [[1, 1, 2, 1]] })).toEqual(['stone', 'blast', 'breaker', 'wild', 'bomb', 'pegs']);
     expect(featuresOf({ rows: ['123'] })).toEqual([]);
   });
 });

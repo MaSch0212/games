@@ -364,7 +364,20 @@ least M even when the rules are short.
   that nudges players to buy things; here it belongs to the level.)
 - **Generator:** sparingly, a few levels with one bomb.
 
-## Expensive, or not for this game
+### 24. Clouds (S to M, planned)
+
+- **How it plays (from another game, noted 2026-12-18):** a cloud holds bubbles in place, much like a lock (idea 12):
+  it is pinned to the back wall, never falls, and what hangs from it does not fall either. Unlike a lock it needs no
+  key: a shot that lands next to it, of any colour, pops the cloud, and whatever only hung from it falls.
+- **Why:** cheap anchors that the player removes on purpose. A cloud above a big mass is a drop waiting for one shot,
+  and the order matters: pop the cloud too early and the mass falls before its colours are used; too late and the shot
+  was spent elsewhere.
+- **Touches:** engine (anchors in the drop check, popping next to a shot), renderer, generator, tutorial.
+- **Solver, generator, risk:** no new state (a cloud is a cell value). Decide whether a pop next to a cloud also pops
+  it, or only a shot landing next to it (the note says a shot); and whether clouds must be cleared for the win (they
+  are cleared with one shot each, so counting them is fair).
+
+
 
 - **A ceiling that comes down:** that is Rush mode; done.
 - **A cannon that moves:** dropped; it would make the solver, which already takes a while, much slower.

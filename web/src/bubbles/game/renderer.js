@@ -4,7 +4,7 @@ import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { onThemeChange, theme } from '../../shared/theme';
 import { setDeco } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
-import { BLAST, cannonX, cannonY, cellX, cellY, colorOf, LOW_ROW, MIN_ANGLE, PEG_BAR, RH, ROW, STONE, trace, VIEW_ROWS, WILD } from '../core/engine.js';
+import { BLAST, BOMB, BOMB_R, cannonX, cannonY, cellX, cellY, colorOf, LOW_ROW, MIN_ANGLE, PEG_BAR, RH, ROW, STONE, trace, VIEW_ROWS, WILD } from '../core/engine.js';
 import { crewMoving, drawCrew } from './crew.js';
 import { PAD, paintBreaker, paintBubble, paintSpecial } from './bubble-art.js';
 import { drawBackDeco, drawFloorDeco, drawFrontDeco, drawWallDeco } from './festive.js';
@@ -47,7 +47,7 @@ const ROOMS = {
 };
 
 /** The colour of a bit of a popped bubble: its own, or grey for a stone, amber for a blast, white for a wild one. */
-const tint = (v) => (v === STONE ? '#a3a9b6' : v === BLAST ? '#ffb547' : v === WILD ? '#ffffff' : COLS[colorOf(v)][0]);
+const tint = (v) => (v === STONE ? '#a3a9b6' : v === BLAST || v === BOMB ? '#ffb547' : v === WILD ? '#ffffff' : COLS[colorOf(v)][0]);
 
 /** A small mark inside each colour, so the colours can be told apart without seeing them. */
 function glyph(g, c, x, y, s) {
@@ -63,7 +63,7 @@ function glyph(g, c, x, y, s) {
 
 /**
  * The picture on a feature's tutorial card (game/Game.tsx): a few bubbles that show what it does. `id`: stone, blast,
- * breaker, wild or pegs.
+ * breaker, wild, bomb or pegs.
  */
 export function drawFeature(canvas, id) {
   const dpr = pixelRatio(), W = 6, H = 2.6, u = 34; // canvas units: one bubble = 1
@@ -78,7 +78,7 @@ export function drawFeature(canvas, id) {
     const p = pic.getContext('2d');
     if (!p) return;
     const h = px / 2, rr = (px / 2 - 1) / PAD;
-    if (v === STONE || v === BLAST || v === WILD) paintSpecial(p, v === STONE ? 'stone' : v === BLAST ? 'blast' : 'wild', h, rr);
+    if (v === STONE || v === BLAST || v === WILD || v === BOMB) paintSpecial(p, v === STONE ? 'stone' : v === BLAST ? 'blast' : v === BOMB ? 'bomb' : 'wild', h, rr);
     else { paintBubble(p, null, COLS[colorOf(v)], h, rr, glyph, colorOf(v)); if (v > ROW) paintBreaker(p, h, rr); }
     const s = r * PAD;
     g.drawImage(pic, x - s, y - s, 2 * s, 2 * s);
@@ -94,7 +94,8 @@ export function drawFeature(canvas, id) {
   if (id === 'stone') { row([1, 1, 2, 2, 1, 1], 0.55); row([0, 0, STONE, STONE], 1.4, 1.1); row([0, 0, 0, 3], 2.25, 0.6); }
   else if (id === 'blast') { row([2, 3, 1, 4, 2], 0.6, 1.1); row([1, 4, BLAST, 3, 2], 1.45, 0.6); row([0, 3, 2], 2.3, 1.1); }
   else if (id === 'breaker') { row([3, 1, 4, ROW + 2, 1, 3], 0.7); row([2, 2, 0, 0, 4], 1.55, 1.1); }
-  else if (id === 'wild') { row([1, 1, WILD, 4, 4], 0.9, 1.1); row([0, 1, 0, 4], 1.75, 1.6); }
+  else if (id === 'wild') { row([1, 1, WILD, 4, 4], 0.9, 1.1); row([0, 2, 2, 0], 1.75, 1.6); }
+  else if (id === 'bomb') { row([3, 1, 2, 4, 1, 3], 0.55); row([2, 4, BOMB, 3, 2], 1.4, 1.1); row([0, 0, 1], 2.25, 0.6); }
   else if (id === 'pegs') {
     g.strokeStyle = '#c8cfdf'; g.lineCap = 'round'; g.lineWidth = 0.22;
     g.beginPath(); g.moveTo(3.2, 1.0); g.lineTo(4.6, 0.85); g.stroke();
@@ -145,7 +146,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const g = pic.getContext('2d');
     if (g) {
       const h = px / 2, rr = (px / 2 - 1) / PAD;
-      if (c === STONE || c === BLAST || c === WILD) paintSpecial(g, c === STONE ? 'stone' : c === BLAST ? 'blast' : 'wild', h, rr);
+      if (c === STONE || c === BLAST || c === WILD || c === BOMB) paintSpecial(g, c === STONE ? 'stone' : c === BLAST ? 'blast' : c === BOMB ? 'bomb' : 'wild', h, rr);
       else { const col = colorOf(c); paintBubble(g, deco, COLS[col], h, rr, glyph, col); if (c > ROW) paintBreaker(g, h, rr); }
     }
     sprites.set(key, pic);
@@ -162,6 +163,12 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       ctx.drawImage(pic, -s, -s, 2 * s, 2 * s);
       ctx.restore();
     } else ctx.drawImage(pic, x - s, y - s, 2 * s, 2 * s);
+    if (c === BOMB) { // its fuse sparks
+      const p = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 90);
+      const fx = x + r * 0.4, fy = y - r * 1.12, gl = ctx.createRadialGradient(fx, fy, 0, fx, fy, r * (0.3 + 0.2 * p));
+      gl.addColorStop(0, 'rgba(255, 250, 210, 0.95)'); gl.addColorStop(1, 'rgba(255, 150, 30, 0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(fx, fy, r * (0.3 + 0.2 * p), 0, Math.PI * 2); ctx.fill();
+    }
     if (c === BLAST) { // its core glows, a little brighter and dimmer
       const p = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 260);
       const gl = ctx.createRadialGradient(x, y, 0, x, y, r * 0.9);
@@ -608,6 +615,12 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     effects = effects.filter((e) => now - e.t0 < e.dur);
     for (const e of effects) {
       const t = (now - e.t0) / e.dur;
+      if (e.kind === 'fly') { // a bomb cut off, flying to where it hangs again
+        const f = Math.max(0, Math.min(1, t)), k = 1 - (1 - f) ** 3;
+        const x = e.x + (e.tx - e.x) * k, y = e.y + (e.ty - e.y) * k - Math.sin(f * Math.PI) * 0.8;
+        bubble(BOMB, sx(x), sy(y));
+        continue;
+      }
       if (e.kind === 'num') { // the points of one bubble, rising a little and fading
         if (t < 0) continue;
         const a = t < 0.15 ? t / 0.15 : (1 - t) / 0.85;
@@ -644,12 +657,13 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         const x = sx(e.x), y = sy(e.y);
         ctx.save();
         ctx.globalAlpha = Math.max(0, 1 - t * 1.6);
-        const fl = ctx.createRadialGradient(x, y, 0, x, y, 1.6);
+        const big = e.big ? BOMB_R / 1.1 : 1, fr = 1.6 * big;
+        const fl = ctx.createRadialGradient(x, y, 0, x, y, fr);
         fl.addColorStop(0, 'rgba(255, 245, 200, 0.95)'); fl.addColorStop(0.4, 'rgba(255, 170, 60, 0.6)'); fl.addColorStop(1, 'rgba(255, 120, 20, 0)');
-        ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(x, y, fr, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1 - t;
-        ctx.strokeStyle = '#ffb547'; ctx.lineWidth = 0.12 * (1 - t);
-        ctx.beginPath(); ctx.arc(x, y, 0.4 + t * 1.4, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#ffb547'; ctx.lineWidth = 0.12 * (1 - t) * big;
+        ctx.beginPath(); ctx.arc(x, y, 0.4 + t * 1.4 * big, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
         continue;
       }
@@ -850,6 +864,13 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       for (const i of shot.blasts ?? []) {
         const x = cellX(L, i), y = cellY(L, i);
         effects.push({ kind: 'blast', x, y, t0: now + (fast ? 0 : Math.hypot(x - lx, y - ly) * 35), dur: 480 });
+      }
+      for (const i of shot.bombs ?? []) {
+        const x = cellX(L, i), y = cellY(L, i);
+        effects.push({ kind: 'blast', big: true, x, y, t0: now + (fast ? 0 : Math.hypot(x - lx, y - ly) * 35), dur: 700 });
+      }
+      for (const [from, to] of shot.moved ?? []) {
+        effects.push({ kind: 'fly', cell: to, x: cellX(L, from), y: cellY(L, from), tx: cellX(L, to), ty: cellY(L, to), t0: now + (fast ? 0 : 200), dur: 650 });
       }
       for (const r of shot.rows ?? []) {
         const i = shot.popped.find((c) => shot.before[c] > ROW && Math.floor(c / L.W) === r) ?? r * L.W;

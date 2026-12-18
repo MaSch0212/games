@@ -42,19 +42,29 @@ const HIT2 = HIT * HIT;
 export const STONE = 7;
 /** A blast bubble: goes off when a shot lands next to it or a pop reaches it, popping the six cells around it. */
 export const BLAST = 8;
-/** A wild bubble: counts as every colour. */
+/**
+ * A wild (rainbow) bubble: counts as every colour. It pops with a group of the shot's colour, and then every colour
+ * group of two or more that touches it pops with it.
+ */
 export const WILD = 9;
+/**
+ * A big bomb: goes off like a blast bubble, but pops every bubble within BOMB_R of it (not stones). A bomb that is cut
+ * off does not fall: it flies to the nearest free cell where it hangs again (or goes, when nothing is left to hang on).
+ */
+export const BOMB = 10;
+export const BOMB_R = 3.05;
 /** A row breaker of colour c is ROW + c: a coloured bubble that pops its whole row when it pops. */
 export const ROW = 16;
-/** The colour of a cell value (0 for none: empty, stone, blast, wild). */
+/** The colour of a cell value (0 for none: empty, stone, blast, wild, bomb). */
 export const colorOf = (v) => (v >= 1 && v <= COLORS ? v : v > ROW ? v - ROW : 0);
-/** The letter of a cell value in a level's rows ('.' empty, '1'..'6', S stone, B blast, W wild, a..f row breakers). */
+/** The letter of a cell value in a level's rows ('.' empty, '1'..'6', S stone, B blast, W wild, X bomb, a..f row breakers). */
 export function cellChar(v) {
   if (!v) return '.';
   if (v <= COLORS) return String(v);
   if (v === STONE) return 'S';
   if (v === BLAST) return 'B';
   if (v === WILD) return 'W';
+  if (v === BOMB) return 'X';
   return String.fromCharCode(96 + v - ROW);
 }
 function charCell(ch) {
@@ -62,16 +72,18 @@ function charCell(ch) {
   if (ch === 'S') return STONE;
   if (ch === 'B') return BLAST;
   if (ch === 'W') return WILD;
+  if (ch === 'X') return BOMB;
   if (ch >= 'a' && ch <= 'f') return ROW + ch.charCodeAt(0) - 96;
   return 0;
 }
-/** The features a level uses (for its tutorial cards): stone, blast, breaker, wild, pegs. */
+/** The features a level uses (for its tutorial cards): stone, blast, breaker, wild, bomb, pegs. */
 export function featuresOf(def) {
   const all = def.rows.join(''), out = [];
   if (all.includes('S')) out.push('stone');
   if (all.includes('B')) out.push('blast');
   if (/[a-f]/.test(all)) out.push('breaker');
   if (all.includes('W')) out.push('wild');
+  if (all.includes('X')) out.push('bomb');
   if (def.pegs?.length) out.push('pegs');
   return out;
 }
@@ -388,14 +400,14 @@ export function place(L, st, cell) {
   const cells = st.cells.slice();
   const color = st.cur;
   cells[cell] = color;
-  const popped = [], dropped = [], blasts = [], rows = [];
+  const popped = [], dropped = [], blasts = [], rows = [], bombs = [], combos = [], moved = [];
   const minRow = L.def.mode === 'rush' ? 0 : Math.max(0, st.top); // effects only reach the rows on screen
   const gone = new Uint8Array(L.N);
   const queue = []; // blasts and row breakers set off, still to go off
   const pop = (i) => {
     if (gone[i] || !cells[i] || cells[i] === STONE) return;
     gone[i] = 1; popped.push(i);
-    if (cells[i] === BLAST || cells[i] > ROW) queue.push(i);
+    if (cells[i] === BLAST || cells[i] === BOMB || cells[i] > ROW) queue.push(i);
   };
   // the group of the new bubble: its colour, passing through wild bubbles (into its own colour only)
   const seen = new Uint8Array(L.N);
@@ -409,13 +421,36 @@ export function place(L, st, cell) {
     }
   }
   const touched = []; // cells next to what popped (a blast beside them goes off)
-  if (group.length >= 3) for (const i of group) { pop(i); touched.push(i); }
-  else touched.push(cell); // a shot that lands next to a blast bubble sets it off
-  for (const i of touched) for (let k = 0; k < 6; k++) { const j = L.nb[i * 6 + k]; if (j >= 0 && cells[j] === BLAST && cellRow(L, j) >= minRow) pop(j); }
+  if (group.length >= 3) {
+    for (const i of group) { pop(i); touched.push(i); }
+    // a rainbow bubble in it takes every other colour group of two or more that touches it along
+    for (const w of group) {
+      if (cells[w] !== WILD) continue;
+      for (let k = 0; k < 6; k++) {
+        const j = L.nb[w * 6 + k], c = j >= 0 && !gone[j] ? colorOf(cells[j]) : 0;
+        if (!c || c === color) continue;
+        const g = [j], mark = new Uint8Array(L.N);
+        mark[j] = 1;
+        for (let q = 0; q < g.length; q++) for (let m = 0; m < 6; m++) {
+          const n = L.nb[g[q] * 6 + m];
+          if (n >= 0 && !mark[n] && !gone[n] && colorOf(cells[n]) === c) { mark[n] = 1; g.push(n); }
+        }
+        if (g.length >= 2) { combos.push(c); for (const i of g) { pop(i); touched.push(i); } }
+      }
+    }
+  } else touched.push(cell); // a shot that lands next to a blast bubble sets it off
+  for (const i of touched) for (let k = 0; k < 6; k++) { const j = L.nb[i * 6 + k]; if (j >= 0 && (cells[j] === BLAST || cells[j] === BOMB) && cellRow(L, j) >= minRow) pop(j); }
   // blasts pop the six cells around them, row breakers their row; what they reach may go off in turn
   for (let q = 0; q < queue.length; q++) {
     const i = queue[q];
-    if (cells[i] === BLAST) {
+    if (cells[i] === BOMB) {
+      bombs.push(i);
+      const x = cellX(L, i), y = cellY(L, i), r0 = Math.max(minRow, cellRow(L, i) - 4);
+      for (let r = r0; r <= cellRow(L, i) + 4 && r < L.H; r++) for (let c = 0; c < L.rowW(r); c++) {
+        const j = r * L.W + c;
+        if (Math.hypot(cellX(L, j) - x, cellY(L, j) - y) <= BOMB_R) pop(j);
+      }
+    } else if (cells[i] === BLAST) {
       blasts.push(i);
       for (let k = 0; k < 6; k++) { const j = L.nb[i * 6 + k]; if (j >= 0 && cellRow(L, j) >= minRow) pop(j); }
     } else {
@@ -436,7 +471,20 @@ export function place(L, st, cell) {
         if (j >= 0 && !hang[j] && cells[j]) { hang[j] = 1; stack.push(j); }
       }
     }
-    for (let i = 0; i < L.N; i++) if (cells[i] && !hang[i]) { dropped.push(i); cells[i] = 0; }
+    const loose = [];
+    for (let i = 0; i < L.N; i++) if (cells[i] && !hang[i]) { if (cells[i] === BOMB) loose.push(i); else dropped.push(i); cells[i] = 0; }
+    // a bomb cut off flies to the nearest free cell where it hangs again
+    for (const i of loose) {
+      const x = cellX(L, i), y = cellY(L, i);
+      let best = -1, bd = Infinity;
+      for (let j = 0; j < L.N; j++) {
+        if (cells[j] || !L.valid[j] || cellRow(L, j) < minRow || !attachable(L, cells, j)) continue;
+        const d = (cellX(L, j) - x) ** 2 + (cellY(L, j) - y) ** 2;
+        if (d < bd) { bd = d; best = j; }
+      }
+      if (best >= 0 && countLeft(L, cells) > 0) { cells[best] = BOMB; moved.push([i, best]); }
+      else dropped.push(i);
+    }
   }
   const left = countLeft(L, cells);
   const mask = shotMask(L, cells);
@@ -451,7 +499,7 @@ export function place(L, st, cell) {
   return {
     score: pts,
     state: { ...st, cells, rng, wait, cur, next, shots: st.shots + 1, left, score: (st.score ?? 0) + pts.total, top: left && L.def.mode !== 'rush' ? viewTop(lowestRow(L, cells)) : st.top },
-    color, popped, dropped, before, reloaded, blasts, rows,
+    color, popped, dropped, before, reloaded, blasts, rows, bombs, combos, moved,
   };
 }
 

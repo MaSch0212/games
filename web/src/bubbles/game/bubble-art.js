@@ -218,6 +218,28 @@ export function paintSpecial(g, kind, h, rr) {
     shine(g, h - rr * 0.38, h - rr * 0.48, rr * 0.3, rr * 0.16, 0.45);
     return;
   }
+  if (kind === 'bomb') {
+    // a big bomb: a glossy black ball in a red band with a brass cap, a short fuse and its spark
+    g.fillStyle = shade(g, h, rr, ['#5b5f6e', '#24262e', '#0a0a0e']);
+    g.beginPath(); g.arc(h, h + rr * 0.06, rr * 0.9, 0, TAU); g.fill(); outline(g, rr, 0.55);
+    g.save(); g.beginPath(); g.arc(h, h + rr * 0.06, rr * 0.9, 0, TAU); g.clip();
+    const band = g.createLinearGradient(0, h - rr * 0.05, 0, h + rr * 0.3);
+    band.addColorStop(0, '#ff5a4a'); band.addColorStop(1, '#a3161a');
+    g.fillStyle = band; g.fillRect(h - rr, h - rr * 0.02, 2 * rr, rr * 0.3);
+    g.fillStyle = 'rgba(255, 255, 255, 0.85)'; star(g, h, h + rr * 0.13, rr * 0.12);
+    g.restore();
+    // the cap and the fuse
+    const cap = g.createLinearGradient(h - rr * 0.25, 0, h + rr * 0.25, 0);
+    cap.addColorStop(0, '#8a6420'); cap.addColorStop(0.5, '#f1cd6a'); cap.addColorStop(1, '#7a5418');
+    g.fillStyle = cap; g.fillRect(h - rr * 0.24, h - rr * 0.98, rr * 0.48, rr * 0.2);
+    g.strokeStyle = '#3a2a18'; g.lineWidth = rr * 0.09; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(h, h - rr * 0.98); g.quadraticCurveTo(h + rr * 0.15, h - rr * 1.2, h + rr * 0.38, h - rr * 1.12); g.stroke();
+    const sp = g.createRadialGradient(h + rr * 0.4, h - rr * 1.12, 0, h + rr * 0.4, h - rr * 1.12, rr * 0.26);
+    sp.addColorStop(0, '#fffbe0'); sp.addColorStop(0.4, '#ffcf4a'); sp.addColorStop(1, 'rgba(255, 120, 20, 0)');
+    g.fillStyle = sp; g.beginPath(); g.arc(h + rr * 0.4, h - rr * 1.12, rr * 0.26, 0, TAU); g.fill();
+    shine(g, h - rr * 0.36, h - rr * 0.32, rr * 0.3, rr * 0.17, 0.5);
+    return;
+  }
   // wild: a rainbow swirl under a glassy shine, with a white star
   const cols = ['#ff6b7a', '#ffb547', '#ffe15a', '#8bd23e', '#4f9bff', '#a97cff', '#ff6b7a'];
   const cg = g.createConicGradient ? g.createConicGradient(0, h, h) : null;
