@@ -3,7 +3,7 @@
 import { Carousel } from '../../shared/Carousel';
 import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
 import { t } from '../i18n';
-import { playScene } from './tutorial.js';
+import { TutorialScene } from './TutorialScene';
 
 const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
@@ -17,11 +17,11 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
         <Carousel doneLabel={t('gotIt')} onDone={() => h.onClose()} onClose={h.review ? () => h.onClose() : undefined} slides={[
           ...(h.basics ? (['match', 'drop', 'swap', 'bounce', 'tall', 'stars'] as const).map((s, i) => ({
             section: t('tut.basics'),
-            body: (active: () => boolean) => (<><canvas ref={(c) => queueMicrotask(() => playScene(c, s, active))} aria-hidden="true" /><p>{t(`tut.${i + 1}`)}</p></>),
+            body: (active: () => boolean) => (<><TutorialScene id={s} active={active} /><p>{t(`tut.${i + 1}`)}</p></>),
           })) : []),
           ...h.feats.map((f) => ({
             section: t(`feat.${f}.title`),
-            body: (active: () => boolean) => (<><canvas ref={(c) => queueMicrotask(() => playScene(c, f, active))} aria-hidden="true" /><h3>{t(`feat.${f}.title`)}</h3><p>{t(`feat.${f}.text`)}</p></>),
+            body: (active: () => boolean) => (<><TutorialScene id={f} active={active} /><h3>{t(`feat.${f}.title`)}</h3><p>{t(`feat.${f}.text`)}</p></>),
           })),
           ...(h.basics ? [{
             section: t('tut.controls'),

@@ -136,7 +136,8 @@ export function loadLevel(def) {
   // the colours of the level: shot when no colour is left on the board but bubbles are (stones, blasts, wild ones)
   let palette = 0;
   for (const row of def.rows) for (const ch of row) { const c = colorOf(charCell(ch)); if (c) palette |= 1 << c; }
-  const L = { def, W, H, N, nb, valid, rowW, palette, pegs: def.pegs ?? [] };
+  // view, low: the rows of the screen and the row the lowest bubble is kept at (smaller only for the tutorial's scenes)
+  const L = { def, W, H, N, nb, valid, rowW, palette, pegs: def.pegs ?? [], view: def.view ?? VIEW_ROWS, low: def.low ?? LOW_ROW };
   return L;
 }
 
@@ -203,7 +204,7 @@ export function lowestRow(L, cells) {
 }
 
 /** The view's top row for a board whose lowest bubble is in row `low`. */
-export const viewTop = (low) => Math.max(0, low - LOW_ROW);
+export const viewTop = (low, lowRow = LOW_ROW) => Math.max(0, low - lowRow);
 
 /**
  * The state: cells (colour per cell, 0 empty), rng, cur and next (the colours in the cannon), shots (made so far),
@@ -222,7 +223,7 @@ export function initialState(L) {
   let rng = (L.def.seed ?? 1) >>> 0, wait = 0, cur, next;
   [rng, cur, wait] = draw(rng, mask, wait);
   [rng, next, wait] = draw(rng, mask, wait);
-  return { cells, rng, wait, cur, next, shots: 0, left, score: 0, top: viewTop(lowestRow(L, cells)) };
+  return { cells, rng, wait, cur, next, shots: 0, left, score: 0, top: viewTop(lowestRow(L, cells), L.low) };
 }
 
 /** The bubbles still to clear: every bubble but stones, which need not go (a level is won when only stones are left). */
@@ -257,7 +258,7 @@ export const isLost = (L, st) => st.left > 0 && shotsLeft(L, st) <= 0;
 
 /** Where the cannon is, in level coordinates, for the view's top row `top`. */
 export const cannonX = (L) => L.W / 2;
-export const cannonY = (top) => (top + VIEW_ROWS) * RH;
+export const cannonY = (top, view = VIEW_ROWS) => (top + view) * RH;
 
 // ---- shooting ----
 
@@ -332,7 +333,7 @@ function snapTop(L, cells, x, top) {
 export function trace(L, st, deg) {
   const a = (Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)) * Math.PI) / 180;
   let dx = Math.cos(a), dy = -Math.sin(a);
-  let px = cannonX(L), py = cannonY(st.top);
+  let px = cannonX(L), py = cannonY(st.top, L.view);
   /** @type {{ x: number, y: number, peg?: boolean }[]} the corners; `peg`: bounced off a peg */
   const path = [{ x: px, y: py }];
   const f = frontier(L, st.cells), xy = f.xy, n = f.ids.length;
@@ -502,7 +503,7 @@ export function place(L, st, cell) {
   const pts = shotPoints({ popped, dropped, cell });
   return {
     score: pts,
-    state: { ...st, cells, rng, wait, cur, next, shots: st.shots + 1, left, score: (st.score ?? 0) + pts.total, top: left && L.def.mode !== 'rush' ? viewTop(lowestRow(L, cells)) : st.top },
+    state: { ...st, cells, rng, wait, cur, next, shots: st.shots + 1, left, score: (st.score ?? 0) + pts.total, top: left && L.def.mode !== 'rush' ? viewTop(lowestRow(L, cells), L.low) : st.top },
     color, popped, dropped, before, reloaded, blasts, rows, bombs, combos, moved,
   };
 }

@@ -1,0 +1,69 @@
+// Bubbles: the tutorial's scenes as tiny real levels (game/TutorialScene.tsx plays them with the game's renderer). Each
+// is a few rows on a narrow board with a short screen (`view` rows above the cannon), the bubbles in the cannon, and
+// what happens: a shot at a cell (the angle is found by tracing, so it is what the real game would do), a swap, or the
+// win's celebration. Plain JS: core/engine.js only, so a test can check every scene.
+import { initialState, loadLevel, trace } from '../core/engine.js';
+
+/**
+ * The scene's board: 9 bubbles wide (the real game: 11; narrower leaves no room for the bubble waiting beside the
+ * cannon), 7 rows of screen, the lowest bubble kept on row 2. The scenes are written 7 wide: a column is added on each
+ * side (a full top row gets a bubble there that matches nothing near it), so shots and pegs move one to the right.
+ */
+const BOARD = { cols: 9, view: 7, low: 2, shots: 9 };
+
+/**
+ * rows: the level (engine characters); cur, next: in the cannon; steps: { at: [col, row], via?: 'wall' | 'peg' } a
+ * shot landing in that cell, 'swap', or 'party' (the win's bubbles flying up).
+ *
+ * @typedef {{ at: [number, number], via?: 'wall' | 'peg' }} Shot
+ * @typedef {{ rows: string[], pegs?: number[][], cur: number, next: number, steps: (Shot | 'swap' | 'party')[] }} Scene
+ * @type {Record<string, Scene>}
+ */
+export const SCENES = {
+  match: { rows: ['2311452', '4....5'], cur: 1, next: 3, steps: [{ at: [2, 1] }] },
+  drop: { rows: ['1124532', '4.....', '66.....'], cur: 1, next: 2, steps: [{ at: [1, 1] }] },
+  swap: { rows: ['3412245', '2....5'], cur: 1, next: 2, steps: ['swap', { at: [3, 1] }] },
+  bounce: { rows: ['1145236', '.....3'], cur: 1, next: 4, steps: [{ at: [0, 1], via: 'wall' }] },
+  tall: { rows: ['3425163', '514326', '2635142', '431562', '2514362', '.11...'], cur: 1, next: 4, steps: [{ at: [2, 6] }] },
+  stars: { rows: ['..11...'], cur: 1, next: 1, steps: [{ at: [1, 1] }, 'party'] },
+  stone: { rows: ['2311452', '..S...'], cur: 1, next: 3, steps: [{ at: [1, 1] }] },
+  blast: { rows: ['3245132', '24BB36', '5.....4'], cur: 1, next: 4, steps: [{ at: [2, 2] }] },
+  breaker: { rows: ['3425634', '35a1.4'], cur: 1, next: 3, steps: [{ at: [3, 2] }] },
+  wild: { rows: ['2213345', '.W....'], cur: 1, next: 4, steps: [{ at: [2, 1] }] },
+  bomb: { rows: ['3245613', '24X536', '1.....'], cur: 2, next: 4, steps: [{ at: [3, 2] }] },
+  pegs: { rows: ['3411452', '4....5'], pegs: [[5.2, 2, 5.6, 3.4]], cur: 1, next: 3, steps: [{ at: [1, 1], via: 'peg' }] },
+};
+
+/** The level of scene `id`, and its first state (the cannon loaded as the scene says). */
+export function sceneLevel(id) {
+  const sc = SCENES[id];
+  const side = (near) => String([2, 3, 4, 5, 6, 1].find((c) => c !== sc.cur && !near.includes(String(c))));
+  const rows = sc.rows.map((r, k) => {
+    if (k || r[0] === '.') return `.${r}.`; // (a top row that leaves its ends empty keeps them empty)
+    const below = sc.rows[1] ?? '';
+    return side(r[0] + below[0]) + r + side(r[r.length - 1] + below[below.length - 1]);
+  });
+  const pegs = sc.pegs?.map(([x1, y1, x2, y2]) => [x1 + 1, y1, x2 + 1, y2]);
+  const L = loadLevel({ ...BOARD, rows, pegs, ...(id === 'tall' ? { low: 3 } : {}) });
+  return { L, st: { ...initialState(L), cur: sc.cur, next: sc.next } };
+}
+
+/** Cell [col, row] of a scene as written, on its board. */
+export const cellOf = ([col, row]) => /** @type {[number, number]} */ ([col + 1, row]);
+
+/**
+ * The angle that lands a shot in cell [col, row] (through a wall or off a peg when `via` says so), or null: the middle
+ * of the widest run of angles that do, so it holds up.
+ */
+/** @param {any} L @param {any} st @param {[number, number]} at @param {'wall' | 'peg'} [via] */
+export function aimAt(L, st, [col, row], via) {
+  const want = row * L.W + col;
+  let best = null, run = null;
+  for (let d = 12; d <= 168; d += 0.1) {
+    const tr = trace(L, st, d);
+    const ok = tr.cell === want && (via === 'peg' ? tr.path.some((p) => p.peg) : via === 'wall' ? tr.path.length > 2 : tr.path.length === 2);
+    if (ok) { if (!run) run = [d, d]; else run[1] = d; }
+    if ((!ok || d + 0.1 > 168) && run) { if (!best || run[1] - run[0] > best[1] - best[0]) best = run; run = null; }
+  }
+  return best ? (best[0] + best[1]) / 2 : null;
+}

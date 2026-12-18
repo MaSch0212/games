@@ -4,7 +4,7 @@ import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { onThemeChange, theme } from '../../shared/theme';
 import { setDeco } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
-import { BLAST, BOMB, BOMB_R, cannonX, cannonY, cellX, cellY, colorOf, LOW_ROW, MIN_ANGLE, PEG_BAR, RH, ROW, STONE, trace, VIEW_ROWS, WILD } from '../core/engine.js';
+import { BLAST, BOMB, BOMB_R, cannonX, cannonY, cellX, cellY, colorOf, LOW_ROW, MIN_ANGLE, PEG_BAR, RH, ROW, STONE, trace, WILD } from '../core/engine.js';
 import { crewMoving, drawCrew } from './crew.js';
 import { PAD, paintBreaker, paintBreakerBeam, paintBubble, paintSpecial } from './bubble-art.js';
 import { drawBackDeco, drawFloorDeco, drawFrontDeco, drawWallDeco } from './festive.js';
@@ -88,7 +88,7 @@ export function glyph(g, c, x, y, s) {
 export function createRenderer(canvas, stage, L, opts = {}) {
   const follow = opts.follow ?? true;
   const ctx = canvas.getContext('2d');
-  const TW = L.W + 2 * WALL, TH = TOP + VIEW_ROWS * RH + FOOT;
+  const TW = L.W + 2 * WALL, TH = TOP + L.view * RH + FOOT;
   let C = ROOMS[theme()];
   let scale = 40, raf = 0, idleTimer = 0, due = 0;
   let st = null; // the state shown
@@ -197,7 +197,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     draw();
   }
 
-  const cy = () => sy(cannonY(view));
+  const cy = () => sy(cannonY(view, L.view));
   // The floor, left to right: the hole the reserve comes up from, the character, the cannon (its lever on the left).
   const holeAt = () => ({ x: sx(cannonX(L)) - 3.85, y: cy() + (FLOOR_BACK + FLOOR_FRONT) / 2 - 0.02 });
   const nextAt = () => { const hl = holeAt(); return { x: hl.x, y: hl.y - 0.3, r: 0.36 }; };
@@ -212,7 +212,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     ctx.fillRect(WALL, 0, L.W, TH);
     // faint dots where bubbles can sit, so the grid can be read
     ctx.fillStyle = C.dot;
-    const r0 = Math.floor(view), r1 = Math.ceil(view) + VIEW_ROWS;
+    const r0 = Math.floor(view), r1 = Math.ceil(view) + L.view;
     for (let r = Math.max(0, r0); r <= r1; r++) {
       const y = sy(r * RH);
       if (y > cy() - 0.8) break;
@@ -1072,7 +1072,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       crew.mood = 'happy';
       if (reducedMotion || n <= 0) { crew.moodT0 = reducedMotion ? -1 : performance.now(); crew.partyEnd = 0; loop(); for (let k = 0; k < n; k++) onEach?.(k); return 0; }
       const now = performance.now(), gap = Math.max(90, Math.min(260, 2400 / n));
-      const x0 = cannonX(L), y0 = cannonY(view) - BARREL; // the muzzle, the barrel turned straight up
+      const x0 = cannonX(L), y0 = cannonY(view, L.view) - BARREL; // the muzzle, the barrel turned straight up
       aim = 90; crew.aim = 90;
       pending = { cur: 0, next: 0, left: 0 }; // the cannon is empty: what is left flies out
       let last = 0;

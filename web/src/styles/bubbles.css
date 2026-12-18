@@ -18,7 +18,8 @@
 .bubbles-help .row { justify-content: center; }
 .bubbles-help { max-height: calc(100dvh - 2rem); overflow-y: auto; }
 /* the tutorial's cards (shared/Carousel.tsx): the scene large, a title and a line */
-.bubbles-help .carousel-slide canvas { border-radius: 10px; background: rgba(0, 0, 0, 0.18); max-width: 320px !important; }
+.bubbles-tut-stage { width: 100%; height: 300px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.bubbles-tut-stage canvas { border-radius: 10px; }
 .bubbles-help .carousel-slide h3 { margin: 0; font-size: 1.1rem; color: var(--accent-text); }
 .bubbles-help .carousel-slide p { margin: 0; line-height: 1.4; max-width: 34ch; }
 .level-grid .chapter-head { grid-column: 1 / -1; margin: 0.9rem 0 0.1rem; font-size: 0.95rem; color: var(--muted); font-weight: 600; }
