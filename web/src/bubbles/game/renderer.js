@@ -5,7 +5,7 @@ import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { onThemeChange, theme } from '../../shared/theme';
 import { setDeco } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
-import { BLAST, BOMB, BOMB_R, cannonX, cannonY, cellX, cellY, chamNext, CLOUD, colorOf, COUNT, countOf, isBreaker, isCham, isCount, isTurn, lineCells, LOW_ROW, MIN_ANGLE, PEG_BAR, RH, ROW, STONE, trace, TURN, WILD } from '../core/engine.js';
+import { BLAST, BOMB, BOMB_R, cannonX, cannonY, cellX, cellY, chamNext, CLOUD, colorOf, COUNT, countOf, isBreaker, isCham, isCount, isTurn, lineCells, LOW_ROW, MIN_ANGLE, PEG_BAR, place, RH, ROW, STONE, trace, TURN, WILD } from '../core/engine.js';
 import { crewMoving, drawCrew } from './crew.js';
 import { PAD, paintBreaker, paintBreakerBeam, paintBubble, paintSpecial } from './bubble-art.js';
 import { drawBackDeco, drawFloorDeco, drawFrontDeco, drawWallDeco } from './festive.js';
@@ -455,6 +455,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     }
   }
 
+  /** What the aimed shot would pop: { base, cell, view, popped } (see drawAim). */
+  let popCache = null;
   function drawAim() {
     // while a shot is on its way, the line already goes over the board as it will be once it lands: the next shot can
     // be aimed and fired at once
@@ -484,6 +486,27 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       ctx.restore();
     }
     if (tr.cell >= 0) {
+      // the bubbles this shot would pop get an outline (not those that would only fall); worked out again only when
+      // the board, the bubble in the cannon or the landing cell changes
+      if (!popCache || popCache.base !== base || popCache.cell !== tr.cell || popCache.view !== view) {
+        const r = place(L, { ...base, top: view }, tr.cell);
+        popCache = { base, cell: tr.cell, view, popped: r.popped.filter((i) => i !== tr.cell) };
+      }
+      if (popCache.popped.length) {
+        ctx.save();
+        for (const [w, col] of [[0.13, 'rgba(10, 12, 20, 0.55)'], [0.06, 'rgba(255, 255, 255, 0.95)']]) {
+          ctx.strokeStyle = col; ctx.lineWidth = w;
+          ctx.beginPath();
+          for (const i of popCache.popped) {
+            const x = sx(cellX(L, i)), y = sy(cellY(L, i));
+            if (y < -R || y > TH) continue;
+            ctx.moveTo(x + BR + 0.05, y);
+            ctx.arc(x, y, BR + 0.05, 0, Math.PI * 2);
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
       ctx.strokeStyle = `${C.aim}0.7)`; ctx.lineWidth = 0.05; ctx.setLineDash([0.12, 0.1]);
       ctx.beginPath(); ctx.arc(sx(cellX(L, tr.cell)), sy(cellY(L, tr.cell)), BR, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
