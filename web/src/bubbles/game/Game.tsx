@@ -4,7 +4,7 @@ import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
 import { Icon } from '../../shared/Icon';
 import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
-import { featuresOf, finalScore, initialState, isWon, loadLevel, shoot, SHOT_BONUS, shotsLeft, starLimits, swapped } from '../core/engine.js';
+import { featuresOf, finalScore, initialState, isWon, loadLevel, shoot, SHOT_BONUS, shotsLeft, starLimits, starsFor, swapped } from '../core/engine.js';
 import { t, tr } from '../i18n';
 import type { BubbleLevel } from '../levels';
 import { Badges, Pips, Stars } from '../Stars';
@@ -49,6 +49,9 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   const [usedUndo, setUsedUndo] = createSignal(false);
   const [win, setWin] = createSignal<Win | null>(null);
   const [lost, setLost] = createSignal(false);
+  /** The final score of a board cleared below the one-star line (the level is lost all the same), else null. */
+  const [short, setShort] = createSignal<number | null>(null);
+  let shortTimer = 0;
   // the help: the basics on the first level, a card for each special feature the first time a level has it (as in
   // Sokoban); the Help button shows both
   const feats = featuresOf(def);
@@ -114,7 +117,16 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     if (no !== shotNo) return; // a newer shot, an undo or a restart came first
     showState(shot.state, true);
     showScore(shot.state.score);
-    if (isWon(shot.state)) won();
+    if (isWon(shot.state)) {
+      const score = finalScore(L, shot.state);
+      if (starsFor(def, score) >= 1) won();
+      else { // cleared, but under one star: the shots left count up on the meter, then the level is lost
+        setShort(score);
+        showScore(score, true);
+        renderer?.setMood('shock');
+        shortTimer = window.setTimeout(() => setLost(true), reducedMotion ? 0 : 1500);
+      }
+    }
     else if (shotsLeft(L, shot.state) <= 0) { setLost(true); renderer?.setMood('shock'); }
   }
 
@@ -125,10 +137,13 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     renderer?.swap(s);
   }
 
+  function clearShort() { clearTimeout(shortTimer); setShort(null); }
+
   function undo() {
     const h = history();
     if (!h.length || win()) return;
     shotNo++;
+    clearShort();
     setHistory(h.slice(0, -1));
     setUsedUndo(true);
     setLost(false);
@@ -144,6 +159,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     setHistory([]);
     setUsedUndo(false);
     setWin(null);
+    clearShort();
     setLost(false);
     showState(initialState(L));
     showScore(0);
@@ -222,12 +238,12 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
           </span>
         </span>
       </div>
-      {/* the star meter: the points so far against the marks for two and three stars */}
+      {/* the star meter: the points so far against the marks for one, two and three stars */}
       <div class="star-meter" role="meter" aria-label={t('points')} aria-valuemin={0} aria-valuemax={limits.three} aria-valuenow={Math.min(shown(), limits.three)}>
         <div class="fill" style={{ width: `${Math.min(100, (shown() / meterMax) * 100)}%` }} />
-        {[limits.two, limits.three].map((v, k) => (
+        {[limits.one, limits.two, limits.three].map((v, k) => (
           <span class="mark" classList={{ on: shown() >= v }} style={{ left: `${(v / meterMax) * 100}%` }}>
-            {Array.from({ length: k + 2 }, () => <Icon name="star" class="i star" />)}
+            {Array.from({ length: k + 1 }, () => <Icon name="star" class="i star" />)}
           </span>
         ))}
       </div>
@@ -305,8 +321,9 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
       <Show when={lost()}>
         <div class="overlay">
           <div class="dialog">
-            <h2>{t('lostTitle')}</h2>
-            <p>{state().left === 1 ? t('lostText1') : t('lostText', { n: state().left })}</p>
+            <h2>{short() != null ? t('shortTitle') : t('lostTitle')}</h2>
+            <p>{short() != null ? t('shortText', { n: fmt(short()!), m: fmt(limits.one) })
+              : state().left === 1 ? t('lostText1') : t('lostText', { n: state().left })}</p>
             <div class="row">
               <button type="button" onClick={undo}><Icon name="undo-2" /> {t('undoLast')}</button>
               <button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={restart}><Icon name="rotate-ccw" /> {t('tryAgain')}</button>

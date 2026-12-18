@@ -107,12 +107,13 @@ describe('bubbles engine', () => {
   it('gives stars by points: from the level\'s own lines, else from the best score known', () => {
     const def = { shots: 20, par: 10, points: 5000 };
     const l = starLimits(def);
-    expect(l).toEqual({ three: 4000, two: 2500 });
-    expect(l.three).toBeGreaterThan(l.two);
+    expect(l).toEqual({ one: 1500, two: 2500, three: 4000 });
     expect(starsFor(def, l.three)).toBe(3);
     expect(starsFor(def, l.three - 1)).toBe(2);
-    expect(starsFor(def, 0)).toBe(1);
-    expect(starLimits({ ...def, stars: [2100, 3600] })).toEqual({ three: 3600, two: 2100 });
+    expect(starsFor(def, l.one)).toBe(1);
+    expect(starsFor(def, l.one - 1)).toBe(0); // a cleared board under one star is a lost level
+    expect(starLimits({ ...def, stars: [1400, 2100, 3600] })).toEqual({ one: 1400, two: 2100, three: 3600 });
+    expect(starLimits({ ...def, stars: [2100, 3600] })).toEqual({ one: 1050, two: 2100, three: 3600 }); // older levels
   });
 
   it('solves a small level', () => {

@@ -596,15 +596,18 @@ export function bestScore(def) {
 }
 const round = (v) => Math.max(10, Math.round(v / 10) * 10);
 /**
- * The points for two and three stars (a win is one star): the level's own lines (`def.stars`: [two, three], set by
- * the generator from how a casual player scores on it), else 50 % and 80 % of the best score known.
+ * The points for one, two and three stars: the level's own lines (`def.stars`: [one, two, three], set by the generator
+ * from how a casual player scores on it; older levels have [two, three]), else 30 %, 50 % and 80 % of the best score
+ * known. A cleared board below one star is a lost level.
  */
 export function starLimits(def) {
-  if (def.stars) return { three: def.stars[1], two: def.stars[0] };
+  if (def.stars?.length === 3) return { one: def.stars[0], two: def.stars[1], three: def.stars[2] };
+  if (def.stars) return { one: round(def.stars[0] * 0.5), two: def.stars[0], three: def.stars[1] };
   const best = bestScore(def);
-  return { three: round(best * 0.8), two: round(best * 0.5) };
+  return { one: round(best * 0.3), two: round(best * 0.5), three: round(best * 0.8) };
 }
+/** Stars for a cleared board's final score: 0 below the one-star line (the level is lost). */
 export function starsFor(def, score) {
   const l = starLimits(def);
-  return score >= l.three ? 3 : score >= l.two ? 2 : 1;
+  return score >= l.three ? 3 : score >= l.two ? 2 : score >= l.one ? 1 : 0;
 }

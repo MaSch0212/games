@@ -36,6 +36,7 @@ export function createSave(storage?: Storage) {
     recordWin(lv: BubbleLevel, score: number, shots: number, usedUndo: boolean) {
       const stars = starsFor(lv, score);
       const prev = best(lv.id);
+      if (stars < 1) return { stars, isBest: false, hadBest: prev != null, flawless: false, hadFlawless: !!data.flawless[lv.id], optimal: false, hadOptimal: !!data.optimal[lv.id], beyond: false };
       const hadFlawless = !!data.flawless[lv.id];
       const isBest = prev == null || score > prev;
       if (isBest) setData('best', lv.id, score);

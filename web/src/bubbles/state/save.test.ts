@@ -32,4 +32,11 @@ describe('bubbles save: Optimal badge', () => {
     const lv = LEVELS[0];
     expect(save.recordWin(lv, starLimits(lv).three - 10, lv.par, false)).toMatchObject({ stars: 2, optimal: false });
   });
+
+  it('does not count a cleared board under one star as solved', async () => {
+    const save = await load();
+    const lv = LEVELS[0];
+    expect(save.recordWin(lv, starLimits(lv).one - 10, lv.par, false)).toMatchObject({ stars: 0, optimal: false });
+    expect(save.isDone(lv)).toBe(false);
+  });
 });

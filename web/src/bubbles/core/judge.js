@@ -101,7 +101,16 @@ export const RULES = {
   casualGames: { light: 8, full: 24 },
   overPar: 4, overP90: 2, // shots = max(par + 4, the casual player's 90th percentile + 2)
   threeCap: 0.92, twoRate: 0.85, twoFloor: 0.4, twoCap: 0.85,
+  // one star (below it the level is lost, even with the board clear): what 90 % of the casual player's wins reach,
+  // at most 75 % of two stars, so a casual player rarely fails on it and a careless one sometimes does
+  oneRate: 0.9, oneCap: 0.75,
 };
+
+/** The one-star line from the final scores of the casual player's won games and the two-star line. */
+export function oneStarLine(wins, two) {
+  const q = wins.length ? quantile(wins, 1 - RULES.oneRate) : two * RULES.oneCap;
+  return round10(Math.min(RULES.oneCap * two, q));
+}
 
 /** Quality q in [0, 1]: gap 0.3, drop share 0.25, biggest shot 0.2, tail 0.15, decision richness 0.1. */
 export function quality(s, gap, tier) {
@@ -118,7 +127,7 @@ export function quality(s, gap, tier) {
  * Judges a solved candidate. `def`: { cols, rows, seed }; `sol`: the solve ({ shots, points, moves }). Stops at the
  * first failed rule (cheap ones first: par window, greedy gap, the solution's structure, then the casual games).
  * mode 'light' (pool, Endless): 8 casual games; 'full' (campaign levels): 24, and the points beam (lambda 1, one
- * extra layer) joins the reference. Returns { ok, why: [failed rules], par, shots, points, stars: [two, three],
+ * extra layer) joins the reference. Returns { ok, why: [failed rules], par, shots, points, stars: [one, two, three],
  * solution, q, gap, s, excess, r3, t: { stage: ms } }.
  */
 export function judge(def, sol, tier, { mode = 'light', beam = 120, collect = false, J = JUDGE[tier - 1], greedy: g0 = null } = {}) {
@@ -166,7 +175,7 @@ export function judge(def, sol, tier, { mode = 'light', beam = 120, collect = fa
   if (parBest && parBest < three) { three = parBest; out.bound = 'par'; }
   const two = Math.min(RULES.twoCap * three, Math.max(RULES.twoFloor * points, quantile(cas, 1 - RULES.twoRate)));
   out.r3 = cas.filter((x) => x >= three).length / n;
-  Object.assign(out, { ok: !out.why.length, shots, points, stars: [round10(two), round10(three)], solution: parRuns[0].moves, q: quality(s, out.gap, tier) });
+  Object.assign(out, { ok: !out.why.length, shots, points, stars: [oneStarLine(games.filter((g) => g.won).map(fin).filter((x) => x > 0), round10(two)), round10(two), round10(three)], solution: parRuns[0].moves, q: quality(s, out.gap, tier) });
   return out;
 }
 

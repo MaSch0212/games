@@ -233,7 +233,12 @@ What had to be decided or fixed on the way:
   unused specials back to colours and solve again -> judge (acceptance rules, skill band, shot limit, stars per level).
 - **Campaign build:** a pool of accepted candidates per slot, assembled in order for variety (fingerprint, motif and
   shape caps, a showcase level every 5th), then each chosen level solved again with the wide beam and judged in full.
-- **The level stores** `par`, `shots`, `points` (the best known score), `stars: [two, three]` and the solution.
+- **The level stores** `par`, `shots`, `points` (the best known score), `stars: [one, two, three]` and the solution.
+- **One star is the pass mark (decided 2026-12-18):** a board cleared below it is a lost level. The line is what 90 %
+  of the casual player's won games reach, at most 75 % of the two-star line. Measured on the shipped campaign with
+  other seeds: the casual player still wins 95 to 98 % (falls short on points 0 to 2 %, runs out of shots 1 to 4 %).
+  A cap of 60 % never decided anything; 85 % made 2 to 4 % fall short but crowded the one- and two-star marks on the
+  meter.
 - **Endless** runs the light pipeline in a worker with a time budget and falls back step by step; **Zen and Rush**
   compose segments without the solver.
 
