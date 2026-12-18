@@ -6,7 +6,7 @@ import { setDeco } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
 import { BLAST, BOMB, BOMB_R, cannonX, cannonY, cellX, cellY, colorOf, LOW_ROW, MIN_ANGLE, PEG_BAR, RH, ROW, STONE, trace, VIEW_ROWS, WILD } from '../core/engine.js';
 import { crewMoving, drawCrew } from './crew.js';
-import { PAD, paintBreaker, paintBubble, paintSpecial } from './bubble-art.js';
+import { PAD, paintBreaker, paintBreakerBeam, paintBubble, paintSpecial } from './bubble-art.js';
 import { drawBackDeco, drawFloorDeco, drawFrontDeco, drawWallDeco } from './festive.js';
 
 // When nothing moves, the board only idles (the character breathes and blinks, holiday lights twinkle): it is drawn
@@ -49,6 +49,12 @@ const REWIND_MS = 420; // an undo: the picture plays like a video tape rewinding
 const COLS = [null,
   ['#ffa0a8', '#e35d6a', '#8f2633'], ['#9ccbff', '#4f9bff', '#1f5aa8'], ['#ffdc97', '#ffb547', '#b5741c'],
   ['#dcf7a8', '#8bd23e', '#3f7a14'], ['#d6c0ff', '#a97cff', '#5f3bb0'], ['#a3f1f8', '#38d0e0', '#13808c']];
+/** A colour's tones mixed toward white by f: the lighter bubble under a row breaker's bar, so it stands out. */
+const lighter = (cols, f) => cols.map((hex) => {
+  const n = parseInt(hex.slice(1), 16), m = (v) => Math.round(v + (255 - v) * f);
+  return `rgb(${m(n >> 16)}, ${m((n >> 8) & 255)}, ${m(n & 255)})`;
+});
+const LITE = COLS.map((c) => c && lighter(c, 0.32));
 const ROOMS = {
   dark: { floor: ['#262d40', '#1b2030'], dot: 'rgba(255, 255, 255, 0.035)', wall: ['#4e5878', '#3f4764'], rim: '#76819f', rimDark: 'rgba(25, 29, 46, 0.55)',
     ceiling: ['#5a6584', '#2f364f'], aim: 'rgba(255, 255, 255, ', base: ['#3f4764', '#232839'], barrel: ['#ffc768', '#c9822a', '#8f5a17'], fade: '20, 23, 31',
@@ -93,7 +99,7 @@ export function drawFeature(canvas, id) {
     if (!p) return;
     const h = px / 2, rr = (px / 2 - 1) / PAD;
     if (v === STONE || v === BLAST || v === WILD || v === BOMB) paintSpecial(p, v === STONE ? 'stone' : v === BLAST ? 'blast' : v === BOMB ? 'bomb' : 'wild', h, rr);
-    else { paintBubble(p, null, COLS[colorOf(v)], h, rr, glyph, colorOf(v)); if (v > ROW) paintBreaker(p, h, rr, glyph, colorOf(v), COLS[colorOf(v)]); }
+    else { paintBubble(p, null, COLS[colorOf(v)], h, rr, glyph, colorOf(v)); if (v > ROW) { paintBubble(p, null, LITE[colorOf(v)], h, rr, glyph, colorOf(v)); paintBreakerBeam(p, h, rr, COLS[colorOf(v)]); paintBreaker(p, h, rr, glyph, colorOf(v), COLS[colorOf(v)]); } }
     const s = r * PAD;
     g.drawImage(pic, x - s, y - s, 2 * s, 2 * s);
   };
@@ -162,26 +168,41 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (g) {
       const h = px / 2, rr = (px / 2 - 1) / PAD;
       if (c === STONE || c === BLAST || c === WILD || c === BOMB) paintSpecial(g, c === STONE ? 'stone' : c === BLAST ? 'blast' : c === BOMB ? 'bomb' : 'wild', h, rr);
-      else if (typeof c === 'string') { const col = Number(c.slice(3)); paintBreaker(g, h, rr, glyph, col, COLS[col]); }
+      else if (typeof c === 'string') { // a row breaker's parts: its lighter bubble, the beam and the bar
+        const col = Number(c.slice(4));
+        if (c.startsWith('lite')) paintBubble(g, deco, LITE[col], h, rr, glyph, col);
+        else if (c.startsWith('beam')) paintBreakerBeam(g, h, rr, COLS[col]);
+        else paintBreaker(g, h, rr, glyph, col, COLS[col]);
+      }
       else { const col = colorOf(c); paintBubble(g, deco, COLS[col], h, rr, glyph, col); }
     }
     sprites.set(key, pic);
     return pic;
   }
+  /** A row breaker's beam of light (it pulses) and its bar over it: both stay level, whatever the bubble's tilt. */
+  function breakerBar(c, x, y, r = BR, alpha = 1) {
+    const size = r <= BR * 1.02 ? BR : BR * 1.5, s = r * PAD + 1 / scale;
+    const p = reducedMotion ? 0.85 : 0.7 + 0.3 * Math.sin(performance.now() / 320);
+    ctx.globalAlpha = alpha * p;
+    ctx.drawImage(sprite(`beam${colorOf(c)}`, size), x - s, y - s, 2 * s, 2 * s);
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(sprite(`bars${colorOf(c)}`, size), x - s, y - s, 2 * s, 2 * s);
+    ctx.globalAlpha = 1;
+  }
   /** A bubble (a cell value: a colour or a special bubble) at (x, y), radius r, faded to alpha, turned by rot (radians). */
-  function bubble(c, x, y, r = BR, alpha = 1, rot = 0) {
+  function bubble(c, x, y, r = BR, alpha = 1, rot = 0, bar = true) {
     if (!c || r < 0.02) return; // nothing to see (a bubble that starts growing in)
     if (c === WILD && !reducedMotion) rot = performance.now() / 2600; // its rainbow turns slowly
     // two sprite sizes only (the board's, and a larger one for bubbles that grow as they pop), scaled to r: a sprite
     // per size would paint a new one for every frame of a growing pop, which made big pops stutter
-    const size = r <= BR * 1.02 ? BR : BR * 1.5, pic = sprite(c > ROW ? colorOf(c) : c, size), s = r * PAD + 1 / scale;
+    const size = r <= BR * 1.02 ? BR : BR * 1.5, pic = sprite(c > ROW ? `lite${colorOf(c)}` : c, size), s = r * PAD + 1 / scale;
     ctx.globalAlpha = alpha;
     if (rot) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
       ctx.drawImage(pic, -s, -s, 2 * s, 2 * s);
       ctx.restore();
     } else ctx.drawImage(pic, x - s, y - s, 2 * s, 2 * s);
-    if (c > ROW) ctx.drawImage(sprite(`bar${colorOf(c)}`, size), x - s, y - s, 2 * s, 2 * s); // the bar stays level
+    if (c > ROW && bar) breakerBar(c, x, y, r, alpha);
     if (c === BOMB) { // its fuse sparks
       const p = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 90);
       const fx = x + r * 0.4, fy = y - r * 1.12, gl = ctx.createRadialGradient(fx, fy, 0, fx, fy, r * (0.3 + 0.2 * p));
@@ -409,7 +430,15 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       if (!c || fading.has(i)) continue;
       const y = sy(cellY(L, i));
       if (y < -R || y > TH) continue;
-      bubble(c, sx(cellX(L, i)), y, BR, 1, deco === 'christmas' ? tilt(i) : 0);
+      bubble(c, sx(cellX(L, i)), y, BR, 1, deco === 'christmas' ? tilt(i) : 0, false);
+    }
+    // row breakers' beams and bars last, over their neighbours, so they show at a glance
+    for (let i = 0; i < L.N; i++) {
+      const c = st.cells[i];
+      if (c <= ROW || fading.has(i)) continue;
+      const y = sy(cellY(L, i));
+      if (y < -R || y > TH) continue;
+      breakerBar(c, sx(cellX(L, i)), y);
     }
     // the rows above the screen fade out (the notes above the board say how many there are)
     if (sy(0) - R < -0.3) {

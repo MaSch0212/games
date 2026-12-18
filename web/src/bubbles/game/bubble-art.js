@@ -302,7 +302,11 @@ export function paintSpecial(g, kind, h, rr) {
  * told without seeing it. Drawn on its own, over the bubble, so a holiday shape that tilts the bubble leaves it level.
  */
 export function paintBreaker(g, h, rr, glyph, col, cols) {
-  const y = h + rr * 0.02, w = rr * 0.98, t = rr * 0.12, hl = rr * 0.42, hh = rr * 0.36;
+  const y = h + rr * 0.02, w = rr * 1.16, t = rr * 0.15, hl = rr * 0.46, hh = rr * 0.42; // past the bubble's edge
+  // a dark slot across the bubble behind the arrow: white on a light bubble still stands out
+  g.fillStyle = cols ? cols[2] : 'rgba(20, 24, 36, 0.6)'; g.globalAlpha = 0.7;
+  g.beginPath(); g.roundRect(h - rr * 0.92, y - rr * 0.3, rr * 1.84, rr * 0.6, rr * 0.3); g.fill();
+  g.globalAlpha = 1;
   g.fillStyle = 'rgba(255, 255, 255, 0.96)'; g.strokeStyle = 'rgba(20, 24, 36, 0.7)'; g.lineWidth = Math.max(1, rr * 0.06); g.lineJoin = 'round';
   g.beginPath();
   g.moveTo(h - w, y); g.lineTo(h - w + hl, y - hh); g.lineTo(h - w + hl, y - t);
@@ -311,7 +315,24 @@ export function paintBreaker(g, h, rr, glyph, col, cols) {
   g.lineTo(h - w + hl, y + t); g.lineTo(h - w + hl, y + hh); g.closePath();
   g.fill(); g.stroke();
   if (!glyph) return;
-  g.beginPath(); g.arc(h, y, rr * 0.3, 0, TAU); g.fill(); g.stroke();
+  g.beginPath(); g.arc(h, y, rr * 0.33, 0, TAU); g.fill(); g.stroke();
   g.fillStyle = cols ? cols[2] : 'rgba(20, 24, 36, 0.8)';
-  glyph(g, col, h, y, rr * 0.38);
+  glyph(g, col, h, y, rr * 0.42);
+}
+
+/** The beam behind a row breaker's bar: a soft band of light across the bubble and a little past it (it pulses). */
+export function paintBreakerBeam(g, h, rr, cols) {
+  const y = h + rr * 0.02, W = rr * 1.38; // reaches onto the neighbours, like a hint of the laser
+  g.save();
+  g.translate(h, y); g.scale(W / rr, 0.62);
+  const gl = g.createRadialGradient(0, 0, 0, 0, 0, rr);
+  gl.addColorStop(0, 'rgba(255, 255, 255, 1)'); gl.addColorStop(0.3, 'rgba(255, 255, 255, 0.85)');
+  gl.addColorStop(0.55, cols ? cols[0] : 'rgba(255, 255, 255, 0.5)'); gl.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  g.fillStyle = gl;
+  g.beginPath(); g.arc(0, 0, rr, 0, TAU); g.fill();
+  g.restore();
+  const line = g.createLinearGradient(h - W, 0, h + W, 0); // a bright thin core along it
+  line.addColorStop(0, 'rgba(255, 255, 255, 0)'); line.addColorStop(0.2, 'rgba(255, 255, 255, 0.9)');
+  line.addColorStop(0.8, 'rgba(255, 255, 255, 0.9)'); line.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  g.fillStyle = line; g.fillRect(h - W, y - rr * 0.05, 2 * W, rr * 0.1);
 }
