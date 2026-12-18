@@ -19,7 +19,6 @@ import { ResultsDialog } from './ResultsDialog';
 import { t as sokobanT } from '../../sokoban/i18n';
 import { wardrobe } from '../../sokoban/state/outfit';
 import { levelWon, shotDone, undone } from '../achievements';
-import { MAX_LEFT } from '../core/stuck.js';
 import { save } from '../state/save';
 import { attachInput } from './input';
 import { createRenderer, reducedMotion, rowsAbove } from './renderer.js';
@@ -74,16 +73,21 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   const [results, setResults] = createSignal(false);
   const showResults = props.daily && signInEnabled() ? () => setResults(true) : undefined;
   const [lost, setLost] = createSignal(false);
-  // proved that the shots left cannot win any more (core/stuck.js, in a worker): a note says so before the last shot
+  // proved that the shots left cannot win any more (core/stuck.js, in a worker, at any number of shots left): a note
+  // says so with Undo and Restart at hand, and the stuck sound plays once as it turns up
   const [doomed, setDoomed] = createSignal(false);
   let stuckWorker: Worker | null = null, stuckId = 0;
   function checkStuck(st: ReturnType<typeof state>) {
     setDoomed(false);
     const id = ++stuckId;
-    if (typeof Worker === 'undefined' || st.left === 0 || shotsLeft(L, st) <= 0 || shotsLeft(L, st) > MAX_LEFT) return;
+    const n = shotsLeft(L, st);
+    if (typeof Worker === 'undefined' || st.left === 0 || n <= 0 || !Number.isFinite(n)) return;
     if (!stuckWorker) {
       stuckWorker = new Worker(new URL('../workers/stuck-worker.js', import.meta.url), { type: 'module' });
-      stuckWorker.onmessage = (e) => { if (e.data.id === stuckId && e.data.result === 'lost') setDoomed(true); };
+      stuckWorker.onmessage = (e) => {
+        if (e.data.id !== stuckId || e.data.result !== 'lost' || doomed() || lost() || win()) return;
+        setDoomed(true); sfx('stuck');
+      };
     }
     stuckWorker.postMessage({ id, def: L.def, state: { ...st, cells: Array.from(st.cells as Uint8Array) } });
   }
@@ -333,8 +337,16 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
       <StarMeter value={shown()} one={limits.one} two={limits.two} three={limits.three} label={t('points')} />
       {/* notes while playing, in a slot that keeps its height, empty or not: the board never moves */}
       <div class="notes">
-        <Show when={state().left > 0 && left() > 0 && left() <= 3}>
-          <span class="low-note" role="status"><Icon name="alert" /> {doomed() ? t('doomed') : left() === 1 ? t('lastBubble') : t('lowBubbles', { n: left() })}</span>
+        <Show when={state().left > 0 && left() > 0 && doomed()}>
+          <span class="stuck" role="alert">
+            <Icon name="alert" />
+            <span>{t('doomed')}</span>
+            <button type="button" data-sfx="none" onClick={undo}>{t('undo')}</button>
+            <button type="button" data-sfx="none" onClick={restart}>{t('restart')}</button>
+          </span>
+        </Show>
+        <Show when={state().left > 0 && left() > 0 && left() <= 3 && !doomed()}>
+          <span class="low-note" role="status"><Icon name="alert" /> {left() === 1 ? t('lastBubble') : t('lowBubbles', { n: left() })}</span>
         </Show>
         <Show when={above() > 0}>
           <span class="above-note" role="status"><Icon name="chevron-up" /> {above() === 1 ? t('hidden1') : t('hidden', { n: above() })}</span>
