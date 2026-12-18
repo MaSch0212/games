@@ -387,21 +387,24 @@ least M even when the rules are short.
   purpose and sparingly. A hidden "mystery" bubble adds hidden information on top of the hidden rows; avoid that.
 
 
-### 25. Turned line breakers (S, planned)
+### 25. Turning line breakers (M, planned)
 
-- **How it plays (from another game, noted 2026-12-18):** a row breaker (idea 3) whose bar can point along any of the
-  three directions of the hex grid: across (as now), or along one of the two diagonals. When it pops as part of a group
-  or is hit by a blast, every bubble on its line pops, from wall to wall (or ceiling to the bottom of the board).
-  The direction is fixed per bubble in the level, not turned by the player.
-- **Why:** a diagonal line cuts through many rows at once, so it can sever a mass from its anchors that no single row
-  could; it lets the generator aim the prize at a level's structure instead of only at a waist row. The bar shows the
-  player where the line will run.
-- **Touches:** engine (line cells for the two diagonals on the hex grid; the cell value carries the direction, e.g.
-  three variants per colour), level format (letters for the diagonals), renderer (the bar and the laser drawn at an
-  angle), generator, tutorial.
-- **Solver, generator, risk:** no new state, like the row breaker. A diagonal reaches hidden rows above the screen:
-  decide whether the line stops at the top of the view (fairness rule: nothing off screen should decide a shot) or
-  runs on; stopping at the view is the safer choice. Introduce it after row breakers in the campaign.
+- **How it plays (from another game, noted 2026-12-18):** a row breaker (idea 3) whose bar points along one of the
+  three directions of the hex grid: across (as now), or along one of the two diagonals. It turns to the next direction
+  after every shot, so its line changes from shot to shot. When it pops as part of a group or is hit by a blast, every
+  bubble on its current line pops, from wall to wall. The level sets each breaker's starting direction; the bar always
+  shows where the line runs now.
+- **Why:** a diagonal line cuts through many rows at once, so it can cut a mass loose that no single row could. The
+  turning adds timing: the player sets the breaker off when its line runs where it does the most, or spends a shot to
+  wait for the right direction.
+- **Touches:** engine (line cells for the two diagonals on the hex grid; the direction from the start direction and
+  the shot count), level format (a letter per start direction), renderer (the bar at an angle, turning after each shot
+  with a short animation, the laser along it), generator, tutorial.
+- **Solver, generator, risk:** derived state, like chameleons (idea 7): the direction follows from the shot count, so
+  the solver carries nothing new, but its duplicate check must tell states apart by the shot count modulo 3 while a
+  turning breaker is on the board. A swap does not count as a shot, so it does not turn the bar. A diagonal reaches
+  rows above the screen: the line should stop at the top of the view (nothing off screen should decide a shot).
+  Introduce it after row breakers in the campaign.
 
 ## Next (decided 2026-12-18)
 
