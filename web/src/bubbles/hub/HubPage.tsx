@@ -1,7 +1,8 @@
-// Bubbles overview, in tabs: Levels (the next level on top, then all levels as one grid in play order), Endless
-// (generated levels), Zen (a board without end) and Rush (a board that comes down).
+// Bubbles overview, in tabs: Levels (the next level on top, then all levels as one grid in play order), Challenges (the
+// daily challenges and the holiday levels, as in Sokoban), Endless (generated levels), Zen (a board without end) and
+// Rush (a board that comes down).
 import { A, useLocation, useNavigate } from '@solidjs/router';
-import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
+import { createMemo, createSignal, For, Match, onMount, Show, Switch } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
 import { HeadLinks } from '../../shared/account-ui';
 import { Icon } from '../../shared/Icon';
@@ -18,9 +19,13 @@ import { EndlessTab } from './EndlessTab';
 import { HolidayLevels } from './HolidayBoard';
 import { HelpDialog } from '../game/HelpDialog';
 import { ArcadeTab } from './ArcadeTab';
+import { ChallengesTab } from './ChallengesTab';
+import { now } from '../../shared/holiday';
+import { localToday, refreshDaily, todaysDaily } from '../state/daily';
 
 const TABS = [
   { id: 'levels', icon: 'layout-grid', label: 'tabLevels' },
+  { id: 'challenges', icon: 'trophy', label: 'tabChallenges' },
   { id: 'endless', icon: 'infinity', label: 'tabEndless' },
   { id: 'zen', icon: 'orbit', label: 'tabZen' },
   { id: 'rush', icon: 'zap', label: 'tabRush' },
@@ -36,7 +41,10 @@ export function HubPage() {
   usePageClass('hub', t('title'));
   const location = useLocation();
   const navigate = useNavigate();
-  const tab = (): Tab => (TABS.find((x) => `#${x.id}` === location.hash)?.id ?? 'levels');
+  const tab = (): Tab => (['#daily', '#holidays'].includes(location.hash) ? 'challenges' : TABS.find((x) => `#${x.id}` === location.hash)?.id ?? 'levels');
+  onMount(() => void refreshDaily());
+  // today's challenge, while it is not won yet (not on the Challenges tab itself)
+  const reminder = () => { const l = todaysDaily(localToday(now())); return l && !save.isDone(l) && tab() !== 'challenges' ? l : null; };
   const next = createMemo(() => save.nextUp(LEVELS));
   const done = createMemo(() => LEVELS.filter((l) => save.isDone(l)).length);
   // the campaign's next level; once all are done the first still missing 3 stars, then Flawless, then Optimal
@@ -62,7 +70,7 @@ export function HubPage() {
           <For each={TABS}>
             {(x) => (
               <button type="button" role="tab" aria-selected={tab() === x.id ? 'true' : 'false'} aria-label={t(x.label)}
-                onClick={() => navigate(x.id === 'levels' ? '/bubbles' : `/bubbles#${x.id}`, { replace: true, scroll: false })}>
+                onClick={() => navigate(x.id === 'levels' ? '/bubbles' : x.id === 'challenges' ? '/bubbles#daily' : `/bubbles#${x.id}`, { replace: true, scroll: false })}>
                 <Icon name={x.icon} /> <span class="tab-label">{t(x.label)}</span>
               </button>
             )}
@@ -76,9 +84,18 @@ export function HubPage() {
           <button type="button" onClick={() => setTesting(false)}>{t('testingOff')}</button>
         </p>
       </Show>
+      <Show when={reminder()}>
+        {(l) => (
+          <p class="daily-reminder" role="note">
+            <Icon name="calendar-days" /> <span>{t('dailyReminder')}</span>{' '}
+            <button type="button" class="primary" onClick={() => navigate(`/bubbles/daily/${l().date}`)}><Icon name="play" /> {t('play')}</button>
+          </p>
+        )}
+      </Show>
       <main>
         <section role="tabpanel">
         <Switch>
+        <Match when={tab() === 'challenges'}><ChallengesTab view={location.hash === '#holidays' ? 'holidays' : 'daily'} /></Match>
         <Match when={tab() === 'endless'}><EndlessTab filters={filters} /></Match>
         <Match when={tab() === 'zen'}><ArcadeTab mode="zen" /></Match>
         <Match when={tab() === 'rush'}><ArcadeTab mode="rush" /></Match>

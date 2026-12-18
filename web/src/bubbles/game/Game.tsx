@@ -11,7 +11,11 @@ import { t, tr } from '../i18n';
 import type { BubbleLevel } from '../levels';
 import { Badges, Pips, Stars } from '../Stars';
 import { achievements } from '../../achievements/store';
-import { holiday } from '../../shared/holiday';
+import { holiday, now } from '../../shared/holiday';
+import { signInEnabled } from '../../shared/account';
+import { formatDate } from '../../sokoban/dates';
+import { localToday } from '../../sokoban/state/daily';
+import { ResultsDialog } from './ResultsDialog';
 import { t as sokobanT } from '../../sokoban/i18n';
 import { wardrobe } from '../../sokoban/state/outfit';
 import { levelWon, shotDone, undone } from '../achievements';
@@ -29,14 +33,14 @@ type Win = { score: number; bonus: number; shots: number; stars: number; flawles
 export type Back = { href: string; label: string };
 const LEVELS_BACK = (): Back => ({ href: `/bubbles${filterQuery()}`, label: t('tabLevels') }); // the filter it was opened with
 
-/** title: what stands between the way back and the right edge (the level, while playing); "Bubbles" without one. */
-export function GameHeader(props: { title?: JSX.Element; back?: Back }) {
+/** title: what stands between the way back and the action (the level, while playing); "Bubbles" without one. */
+export function GameHeader(props: { title?: JSX.Element; back?: Back; action?: JSX.Element }) {
   const back = () => props.back ?? LEVELS_BACK();
   return (
     <header>
       <BackLink href={back().href} label={back().label} />
       <Show when={props.title} fallback={<h1>{t('title')}</h1>}>{props.title}</Show>
-      <span class="head-spacer" aria-hidden="true" />
+      <Show when={props.action} fallback={<span class="head-spacer" aria-hidden="true" />}>{props.action}</Show>
     </header>
   );
 }
@@ -54,9 +58,10 @@ const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(point
 
 /**
  * kind and num: what the header calls the level ("Level", "3 / 25"). onNext: what "Next level" does (none: no such
- * button). back: where the way back leads (the campaign's levels by default).
+ * button). back: where the way back leads (the campaign's levels by default). daily: the date of a daily challenge (a
+ * win on that day on this device is on time; the players' results can be opened).
  */
-export function Game(props: { def: BubbleLevel; kind: string; num: string; onNext?: () => void; nextLabel?: string; back?: Back }) {
+export function Game(props: { def: BubbleLevel; kind: string; num: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string }) {
   const def = props.def;
   const navigate = useNavigate();
   const L = loadLevel(def);
@@ -65,6 +70,9 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   const [usedUndo, setUsedUndo] = createSignal(false);
   const [usedSwap, setUsedSwap] = createSignal(false); // for the achievement of a win without a swap
   const [win, setWin] = createSignal<Win | null>(null);
+  // a daily challenge: the players' results, when sign-in is set up
+  const [results, setResults] = createSignal(false);
+  const showResults = props.daily && signInEnabled() ? () => setResults(true) : undefined;
   const [lost, setLost] = createSignal(false);
   // proved that the shots left cannot win any more (core/stuck.js, in a worker): a note says so before the last shot
   const [doomed, setDoomed] = createSignal(false);
@@ -217,7 +225,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
 
   function won() {
     const s = state(), score = finalScore(L, s), left = shotsLeft(L, s);
-    const r = save.recordWin(def, score, s.shots, usedUndo());
+    const r = save.recordWin(def, score, s.shots, usedUndo(), !!props.daily && props.daily === localToday(now()));
     if (r.stars >= 1) {
       levelWon(left, usedSwap());
       // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
@@ -273,7 +281,13 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   return (
     <>
       {/* the level in the header: its name, then what it is (difficulty, the goal for 3 stars) */}
-      <GameHeader back={props.back} title={
+      <GameHeader back={props.back} action={showResults ? (
+        <span class="head-actions">
+          <button type="button" class="head-btn" title={t('resultsTitle')} aria-label={t('resultsTitle')} onClick={showResults}>
+            <Icon name="podium" /> <span class="lbl">{t('results')}</span>
+          </button>
+        </span>
+      ) : undefined} title={
         <div class="level-head">
           <h1 class="level-title"><span class="level-kind">{props.kind}</span> <span id="level-num">{props.num}</span></h1>
           <div class="level-facts">
@@ -362,6 +376,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
               <div class="row">
                 <button type="button" onClick={() => navigate((props.back ?? LEVELS_BACK()).href)}><Icon name="arrow-left" /> {(props.back ?? LEVELS_BACK()).label}</button>
                 <button type="button" data-sfx="none" onClick={restart}>{t('replay')}</button>
+                <Show when={showResults}>{(open) => <button type="button" onClick={() => open()()}><Icon name="podium" /> {t('results')}</button>}</Show>
                 <Show when={props.onNext}>{(next) => <button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={() => next()()}>{props.nextLabel ?? t('nextLevel')}</button>}</Show>
               </div>
             </div>
@@ -383,6 +398,9 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
       </Show>
       <Show when={help()} keyed>
         {(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} onClose={closeHelp} />}
+      </Show>
+      <Show when={results() && props.daily}>
+        {(date) => <ResultsDialog date={date()} title={formatDate(date(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} onClose={() => setResults(false)} />}
       </Show>
     </>
   );

@@ -6,7 +6,7 @@ import { usePageClass } from '../../shared/page';
 import { localToday } from '../../sokoban/state/daily';
 import { testing } from '../../sokoban/state/testing';
 import { t } from '../i18n';
-import { isOpen, loadHolidays, nextHolidayLevel } from '../state/holiday-levels';
+import { findHolidayLevel, isOpen, nextHolidayLevel } from '../state/holiday-levels';
 import { Game } from './Game';
 
 export function HolidayGamePage() {
@@ -15,7 +15,7 @@ export function HolidayGamePage() {
   const navigate = useNavigate();
   const today = () => localToday(now());
   const [level] = createResource(() => params.id, async (id) => {
-    const l = (await loadHolidays()).find((x) => x.id === id);
+    const l = await findHolidayLevel(id);
     if (!l || !(isOpen(l, today()) || testing())) { queueMicrotask(() => navigate('/bubbles', { replace: true })); return null; }
     return l;
   });
