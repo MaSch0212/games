@@ -39,6 +39,39 @@ point.
 - **Cost per candidate:** about 110 ms on tier 1, 600 ms on tier 3, 930 ms on tier 5 (mostly the solver); about 1 in 9
   tier-5 candidates lands in tier 5. Endless runs the same pipeline in a web worker, so checks must stay cheap there.
 
+## Research round 2: judging, stars and shot limits (2026-12-18)
+
+Measured on 295 candidates of the old generator under the new rules (hit box 0.6, points, stones that need not go).
+A "casual" simulated player stands in for a real one: it picks good shots with some noise, sees only 60 % of the drops,
+misses its aim by up to 2.5 degrees on 12 % of shots and remembers the swap half the time.
+
+- **Shot limits were too tight for a casual game.** With the old slack rule the casual player lost 25 % of Hard games
+  and 55 % of Master games. `shots = max(par + 4, the casual player's 90th percentile of shots + 2)` wins 98 to 100 % in
+  every tier (limit minus par: about 4 on Easy, 13 on Master).
+- **The best score needs several players.** The solver's shortest solution reached the best known score in only about
+  half the levels; a casual playout or a points-greedy player often scored more. A cheap reference that is within 1 to
+  3 % of a thorough one: the solver's winning layer finished and searched for points, plus greedy, points-greedy and 8
+  casual games.
+- **Fixed star fractions do not work per level.** 3 stars at 80 % of the reference gave a casual 3-star rate of 62 % on
+  Easy but 9 % on Master, and on Master it ranged from 0 to 33 % between levels. Per-level lines from the casual
+  player's scores work: three stars at the casual score reached with a rate of 60 / 50 / 40 / 35 / 30 % per tier
+  (kept between 0.75 to 0.6 and 0.92 of the reference, and never above the best par-shot score, so Optimal can always be
+  had); two stars at the casual 15th percentile. Store them in the level (`stars: [two, three]`).
+- **The points scheme is balanced.** Drops earn 55 to 60 % of the points from about 40 % of the bubbles; the shot bonus
+  is about 30 % and does not drown out good shooting.
+- **Win rate cannot set the tier** (it is about 1 everywhere once limits are generous). The tier is what the level was
+  generated for; acceptance checks a skill band (the casual player's median shots minus par per tier: Easy 0 to 2,
+  Medium 0 to 3, Hard 1 to 5, Expert 2 to 7, Master 4 or more). Tiers 3 and 4 overlapped heavily: their settings must
+  differ more.
+- **Reject what solves itself:** from Hard up a greedy gap of at least 1 (Master 2); a drop share of at least 0.2 (Easy
+  0.1); a tail of at most half the shots; a biggest shot of at least 10 % of the board. 56 to 85 % of candidates pass.
+- **Variety by fingerprint.** A distance from the first-screen silhouette (mirror-invariant), the width profile, colour
+  texture and how the level plays: under 0.12 are twins, under 0.3 look-alikes. Assembling the campaign from a pool
+  (about 3 accepted candidates per slot), best quality first with a penalty for looking like the last three levels,
+  raised the mean quality from 0.67 to 0.90 and removed most look-alike neighbours.
+- **Cost:** the extra checks (greedy run, structure, 8 casual games) cost about as much as the old classifier's 24
+  playouts, so Endless can afford them; the thorough points search (0.7 to 4.4 s) is for the campaign build only.
+
 ## Lessons
 
 - **Build structure and score it, together.** A prototype that carved a narrow waist and a colour vein into the shapes
