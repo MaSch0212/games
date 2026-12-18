@@ -2,7 +2,7 @@
 // is a few rows on a narrow board with a short screen (`view` rows above the cannon), the bubbles in the cannon, and
 // what happens: a shot at a cell (the angle is found by tracing, so it is what the real game would do), a swap, or the
 // win's celebration. Plain JS: core/engine.js only, so a test can check every scene.
-import { initialState, loadLevel, trace } from '../core/engine.js';
+import { initialState, loadLevel, SHOT_BONUS, trace } from '../core/engine.js';
 
 /**
  * The scene's board: 9 bubbles wide (the real game: 11; narrower leaves no room for the bubble waiting beside the
@@ -33,6 +33,12 @@ export const SCENES = {
   bomb: { rows: ['3245613', '24X536', '1.....'], cur: 2, next: 4, steps: [{ at: [3, 2] }] },
   pegs: { rows: ['3411452', '4....5'], pegs: [[5.2, 2, 5.6, 3.4]], cur: 1, next: 3, steps: [{ at: [1, 1], via: 'peg' }] },
 };
+
+/**
+ * The stars card's meter: its marks, and the bubbles left in the cannon that fly up at the win, `each` points apiece
+ * (as SHOT_BONUS in a level): the shot alone earns no star, the first bubble the first, the last the third.
+ */
+export const METER = { one: 300, two: 800, three: 1300, left: 3, each: SHOT_BONUS };
 
 /** The level of scene `id`, and its first state (the cannon loaded as the scene says). */
 export function sceneLevel(id) {

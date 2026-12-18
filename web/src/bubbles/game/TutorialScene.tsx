@@ -1,15 +1,18 @@
 // Bubbles: one tutorial card's scene, played by the game's own renderer on a tiny real level (tutorial-scenes.js): the
 // cannon turns, fires, and the board does what the real game does. It loops while its card is shown; a card not shown
 // has no renderer at all. With reduced motion: the first moment, the cannon aimed.
-import { createEffect, onCleanup, onMount } from 'solid-js';
+import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { shoot, swapped } from '../core/engine.js';
 import { createRenderer, reducedMotion } from './renderer.js';
-import { aimAt, cellOf, SCENES, sceneLevel } from './tutorial-scenes.js';
+import { t } from '../i18n';
+import { StarMeter } from './StarMeter';
+import { aimAt, cellOf, METER, SCENES, sceneLevel } from './tutorial-scenes.js';
 
 const AIM_AT = 500, AIM_MS = 650, FIRE_GAP = 250, SWAP_MS = 900, REST_MS = 1700;
 
 export function TutorialScene(props: { id: string; active: () => boolean }) {
   let stage!: HTMLDivElement, canvas!: HTMLCanvasElement;
+  const [points, setPoints] = createSignal(0); // the stars card: what the meter shows
   onMount(() => {
     const sc = SCENES[props.id];
     if (!sc) return;
@@ -30,11 +33,11 @@ export function TutorialScene(props: { id: string; active: () => boolean }) {
     async function loop(my: number) {
       while (my === run && r) {
         let st = st0, aim = 90;
-        r.load(st); r.setAim(aim);
+        r.load(st); r.setAim(aim); setPoints(0);
         if (!(await wait(AIM_AT, my))) return;
         for (const s of sc.steps) {
           if (s === 'swap') { st = swapped(st); r.swap(st); if (!(await wait(SWAP_MS, my))) return; continue; }
-          if (s === 'party') { const ms = r.celebrate(3, [1, 3, 4], 500, () => {}); if (!(await wait(ms + 600, my))) return; continue; }
+          if (s === 'party') { const base = st.score ?? 0, ms = r.celebrate(METER.left, [1, 3, 4], METER.each, (k: number) => { if (my === run) setPoints(base + (k + 1) * METER.each); }); if (!(await wait(ms + 600, my))) return; continue; }
           const deg = aimAt(L, st, cellOf(s.at), s.via), shot = deg == null ? null : shoot(L, st, deg);
           if (!shot) return;
           if (!(await turn(aim, deg!, my)) || !(await wait(FIRE_GAP, my))) return;
@@ -43,6 +46,7 @@ export function TutorialScene(props: { id: string; active: () => boolean }) {
           if (my !== run || !r) return;
           st = shot.state;
           r.show(st);
+          setPoints(st.score ?? 0);
         }
         if (!(await wait(REST_MS, my))) return;
       }
@@ -57,5 +61,12 @@ export function TutorialScene(props: { id: string; active: () => boolean }) {
     });
     onCleanup(stop);
   });
-  return <div ref={stage} class="bubbles-tut-stage" aria-hidden="true"><canvas ref={canvas} /></div>;
+  return (
+    <>
+      <Show when={props.id === 'stars'}>
+        <StarMeter value={points()} one={METER.one} two={METER.two} three={METER.three} label={t('points')} />
+      </Show>
+      <div ref={stage} class="bubbles-tut-stage" classList={{ short: props.id === 'stars' }} aria-hidden="true"><canvas ref={canvas} /></div>
+    </>
+  );
 }

@@ -12,6 +12,7 @@ import { save } from '../state/save';
 import { attachInput } from './input';
 import { createRenderer, reducedMotion, rowsAbove } from './renderer.js';
 import { HelpDialog } from './HelpDialog';
+import { StarMeter } from './StarMeter';
 
 type State = ReturnType<typeof initialState>;
 type Win = { score: number; bonus: number; shots: number; stars: number; flawless: boolean; hadFlawless: boolean; optimal: boolean; hadOptimal: boolean; beyond: boolean; newBest: boolean };
@@ -246,14 +247,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
         </span>
       </div>
       {/* the star meter: the points so far against the marks for one, two and three stars */}
-      <div class="star-meter" role="meter" aria-label={t('points')} aria-valuemin={0} aria-valuemax={limits.three} aria-valuenow={Math.min(shown(), limits.three)}>
-        <div class="fill" style={{ width: `${Math.min(100, (shown() / meterMax) * 100)}%` }} />
-        {[limits.one, limits.two, limits.three].map((v, k) => (
-          <span class="mark" classList={{ on: shown() >= v }} style={{ left: `${(v / meterMax) * 100}%` }}>
-            {Array.from({ length: k + 1 }, () => <Icon name="star" class="i star" />)}
-          </span>
-        ))}
-      </div>
+      <StarMeter value={shown()} one={limits.one} two={limits.two} three={limits.three} label={t('points')} />
       {/* notes while playing, in a slot that keeps its height, empty or not: the board never moves */}
       <div class="notes">
         <Show when={state().left > 0 && left() > 0 && left() <= 3}>

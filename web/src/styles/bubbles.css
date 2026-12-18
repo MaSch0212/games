@@ -48,3 +48,6 @@
 .playbar button.fast-forward { touch-action: none; user-select: none; -webkit-user-select: none; }
 .playbar button.fast-forward.held { background: var(--accent); color: #1a1300; border-color: var(--accent); }
 .stats b.fast { color: var(--accent-text); }
+/* the stars card: the meter above its scene, the scene shorter by as much, so the card keeps the others' height */
+.bubbles-tut-stage.short { height: calc(300px - 2.6rem); }
+.bubbles-help .star-meter { margin-top: 1.3rem; width: min(100%, 300px); }
