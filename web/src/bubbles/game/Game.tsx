@@ -10,6 +10,7 @@ import { colorOf, featuresOf, finalScore, initialState, isWon, loadLevel, shoot,
 import { t, tr } from '../i18n';
 import type { BubbleLevel } from '../levels';
 import { Badges, Pips, Stars } from '../Stars';
+import { levelWon, shotDone, undone } from '../achievements';
 import { save } from '../state/save';
 import { attachInput } from './input';
 import { createRenderer, reducedMotion, rowsAbove } from './renderer.js';
@@ -57,6 +58,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   const [state, setState] = createSignal<State>(initialState(L));
   const [history, setHistory] = createSignal<State[]>([]);
   const [usedUndo, setUsedUndo] = createSignal(false);
+  const [usedSwap, setUsedSwap] = createSignal(false); // for the achievement of a win without a swap
   const [win, setWin] = createSignal<Win | null>(null);
   const [lost, setLost] = createSignal(false);
   /** The final score of a board cleared below the one-star line (the level is lost all the same), else null. */
@@ -123,6 +125,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     setHistory([...history(), before]);
     setState(shot.state); // the counters move at once
     bump();
+    shotDone(shot);
     await renderer!.play(shot, shot.state);
     if (no !== shotNo) return; // a newer shot, an undo or a restart came first
     showState(shot.state, true);
@@ -144,6 +147,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   function swap() {
     if (blocked() || over() || state().cur === state().next) return;
     const s = swapped(state());
+    setUsedSwap(true);
     setState(s);
     renderer?.swap(s);
   }
@@ -157,6 +161,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     clearShort();
     setHistory(h.slice(0, -1));
     setUsedUndo(true);
+    undone();
     setLost(false);
     showState(h[h.length - 1], true);
     showScore(h[h.length - 1].score);
@@ -171,6 +176,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     shotNo++;
     setHistory([]);
     setUsedUndo(false);
+    setUsedSwap(false);
     setWin(null);
     clearTimeout(winTimer);
     clearShort();
@@ -190,6 +196,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   function won() {
     const s = state(), score = finalScore(L, s), left = shotsLeft(L, s);
     const r = save.recordWin(def, score, s.shots, usedUndo());
+    if (r.stars >= 1) levelWon(left, usedSwap());
     const w = { score, bonus: score - s.score, shots: s.shots, stars: r.stars, flawless: r.flawless, hadFlawless: r.hadFlawless, optimal: r.optimal, hadOptimal: r.hadOptimal, beyond: r.beyond, newBest: r.isBest && r.hadBest };
     // the bubbles left fly up out of the cannon, each adding its points on the meter; the win shows once they are through
     const no = shotNo;

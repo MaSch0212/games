@@ -1,6 +1,7 @@
 // Saved progress of Bubbles, keyed by level id: the best score of a win, Flawless (three stars without undo), Optimal
 // (three stars in no more shots than the best solution known, par, without undo) and the help cards already seen.
 // v2: scores instead of the bubbles left (Bubbles is in Beta; the old progress starts over).
+import { createSignal } from 'solid-js';
 import { createStore, unwrap } from 'solid-js/store';
 import { starsFor } from '../core/engine.js';
 import type { BubbleLevel } from '../levels';
@@ -17,10 +18,14 @@ export function createSave(storage?: Storage) {
     return { best: {}, flawless: {}, optimal: {}, seen: [] };
   };
   const [data, setData] = createStore<Data>(read());
-  const persist = () => { try { (storage ?? localStorage).setItem(KEY, JSON.stringify(unwrap(data))); } catch { /* storage unavailable */ } };
+  const [revision, setRevision] = createSignal(0); // bumped on every change (the achievements follow it)
+  const persist = () => { try { (storage ?? localStorage).setItem(KEY, JSON.stringify(unwrap(data))); } catch { /* storage unavailable */ } setRevision((r) => r + 1); };
   const best = (id: string): number | undefined => data.best[id];
   const isDone = (lv: { id: string }) => best(lv.id) != null;
   return {
+    revision,
+    /** A plain copy of the progress (the achievements read it). */
+    snapshot: (): Data => JSON.parse(JSON.stringify(unwrap(data))),
     best,
     isDone,
     flawless: (id: string) => !!data.flawless[id],
