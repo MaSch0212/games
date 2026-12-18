@@ -36,6 +36,8 @@ export const SCENES = {
   bomb: { rows: ['3245613', '24X536', '1.....'], cur: 2, next: 4, steps: [{ at: [3, 2] }] },
   pegs: { rows: ['3411452', '4....5'], pegs: [[5.2, 2, 5.6, 3.4]], cur: 1, next: 3, steps: [{ at: [1, 1], via: 'peg' }] },
   cloud: { rows: ['3245132', '..C...', '..6....', '.66...'], cur: 1, next: 4, steps: [{ at: [3, 1] }] },
+  // a shot away from it: its line turns from across to a slant; the next shot beside it pops the slant
+  'turn-turns': { rows: ['3245132', '24H536'], cur: 1, next: 4, steps: [{ at: [0, 2] }, { at: [2, 2] }] },
   turn: { rows: ['3245132', '24H536', '.1..2..'], cur: 4, next: 3, steps: [{ at: [2, 2] }] },
   // a shot beside the 2 pops it; the 1 runs out with that shot and turns to stone
   countdown: { rows: ['3211452', '.Á..À.'], cur: 1, next: 3, steps: [{ at: [1, 2] }] },
@@ -44,8 +46,8 @@ export const SCENES = {
   ice: { rows: ['2311452', '...\u012b\u012b.'], cur: 1, next: 3, steps: [{ at: [2, 1] }] },
   // the glass bubble beside the shot takes its colour
   clear: { rows: ['2311452', '...G..'], cur: 1, next: 3, steps: [{ at: [2, 1] }] },
-  // the shot lands beside the paint bucket: it splashes the shot's colour two cells around, and all that pops
-  paint: { rows: ['2453624', '34\u013a563', '.5.4...'], cur: 1, next: 3, steps: [{ at: [2, 2] }] },
+  // the shot lands beside the paint bucket: it splashes the shot's colour two cells around; the next shot pops it all
+  paint: { rows: ['2453624', '34\u013a563', '.5.4...'], cur: 1, next: 1, steps: [{ at: [2, 2] }, { at: [4, 2] }] },
   // the 1s pop beside the lock: it stays, and so does what hangs from it
   lock: { rows: ['..11...', '.\u01341..', '.44....'], cur: 1, next: 3, steps: [{ at: [3, 1] }] },
   // the key pops with the 1s: the lock of its colour opens
@@ -91,6 +93,7 @@ export function sceneLevel(id) {
 export const PAGES = {
   powers: ['powers', 'power-blast', 'power-fire', 'power-wild'],
   key: ['lock', 'key'],
+  turn: ['turn', 'turn-turns'],
   firefly: ['firefly', 'firefly-fly'],
 };
 /** @param {string} f @returns {string[]} */

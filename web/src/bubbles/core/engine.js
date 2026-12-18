@@ -101,9 +101,9 @@ export const KEY = 141;
  */
 export const LOCK = 147;
 /**
- * A paint bucket: a bubble of no colour. A shot that sticks beside it splashes its colour from it: the plain and clear
- * bubbles up to PAINT_R cells away take that colour, then the shot's group pops. The bucket is used up (it pops). A
- * blast, bomb or line pops it without a splash. (154: 153 is LOCK + 6; 155 to 159 are free.)
+ * A paint bucket: a bubble of no colour. A shot that sticks beside it splashes its colour from it, after the shot's
+ * own group has popped: the plain and clear bubbles still there up to PAINT_R cells away take that colour (they do not
+ * pop with this shot). The bucket is used up. A blast, bomb or line pops it without a splash. (154: 153 is LOCK + 6; 155 to 159 are free.)
  */
 export const PAINT = 154;
 /** How far a paint bucket's splash reaches, in steps from cell to cell. */
@@ -633,16 +633,6 @@ function resolve(L, st, cell, power, burnt) {
       if (n > best || (n === best && c < color)) { best = n; color = c; }
     }
   }
-  // a paint bucket beside the shot splashes the shot's colour around it, before the shot's group is counted
-  if (cell >= 0 && color && power !== 'blast') for (let k = 0; k < 6; k++) {
-    const p = L.nb[cell * 6 + k];
-    if (p < 0 || !isPaint(cells[p]) || gone[p] || cellRow(L, p) < minRow) continue;
-    pop(p);
-    for (const j of around(L, p, PAINT_R)) {
-      const w = cells[j];
-      if (cellRow(L, j) >= minRow && (w && w <= COLORS || w === CLEAR) && w !== color) { cells[j] = color; painted.push(j); }
-    }
-  }
   if (power === 'blast') pop(cell);
   if (burnt) for (const i of burnt) { // a fireball burns everything it touches, stones, ice and locks too
     if (gone[i] || !cells[i]) continue;
@@ -696,6 +686,17 @@ function resolve(L, st, cell, power, burnt) {
       const r = cellRow(L, i);
       rows.push(r);
       for (let c = 0; c < L.rowW(r); c++) pop(r * L.W + c);
+    }
+  }
+  // a paint bucket beside the shot, after what the shot popped: it splashes the shot's colour on the plain and glass
+  // bubbles still there around it (they do not pop now), and it is used up
+  if (cell >= 0 && color && power !== 'blast') for (let k = 0; k < 6; k++) {
+    const p = L.nb[cell * 6 + k];
+    if (p < 0 || !isPaint(cells[p]) || gone[p] || cellRow(L, p) < minRow) continue;
+    gone[p] = 1; popped.push(p);
+    for (const j of around(L, p, PAINT_R)) {
+      const w = cells[j];
+      if (!gone[j] && cellRow(L, j) >= minRow && (w && w <= COLORS || w === CLEAR) && w !== color) { cells[j] = color; painted.push(j); }
     }
   }
   if (popped.length || thaw.length) {

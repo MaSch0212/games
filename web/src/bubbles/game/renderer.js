@@ -946,19 +946,12 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         ctx.restore();
         continue;
       }
-      if (e.kind === 'beam') { // a turning breaker's diagonal: a bright beam that fades
-        if (t < 0) continue;
-        const k = t < 0.3 ? t / 0.3 : (1 - t) / 0.7;
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = `rgba(120, 210, 255, ${0.45 * k})`; ctx.lineWidth = 0.7;
-        ctx.beginPath(); ctx.moveTo(sx(e.x), sy(e.y)); ctx.lineTo(sx(e.x2), sy(e.y2)); ctx.stroke();
-        ctx.strokeStyle = `rgba(240, 252, 255, ${k})`; ctx.lineWidth = 0.18;
-        ctx.stroke();
-        continue;
-      }
       if (e.kind === 'row') { // a bolt of lightning along the row, out from the breaker to both walls, crackling
         if (t < 0) continue;
-        const y = sy(e.y), x = sx(e.x), left = WALL + 0.05, right = TW - WALL - 0.05;
+        // a turning breaker's slant: the same bolt, turned along its line (e.ang), reaching e.l back and e.r on
+        let y = sy(e.y), x = sx(e.x), left = WALL + 0.05, right = TW - WALL - 0.05;
+        const turned = e.ang != null;
+        if (turned) { ctx.save(); ctx.translate(x, y); ctx.rotate(e.ang); x = 0; y = 0; left = -e.l; right = e.r; }
         const grow = Math.min(1, t / 0.22), x0 = x - (x - left) * grow, x1 = x + (right - x) * grow;
         const frame = Math.floor((now - e.t0) / 45); // the bolt takes a new shape every 45 ms
         const rnd = (k) => { const v = Math.sin((frame + 1) * 78.233 + k * 12.9898 + e.x * 3.1) * 43758.5453; return v - Math.floor(v); };
@@ -1003,6 +996,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
           }
         }
         ctx.restore();
+        if (turned) ctx.restore();
         continue;
       }
       if (t < 0) { bubble(e.color, sx(e.x), sy(e.y), BR, 1, e.rot); continue; }
@@ -1211,11 +1205,15 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         const x = cellX(L, i), y = cellY(L, i);
         effects.push({ kind: 'blast', big: true, x, y, t0: now + popAt(i) + SWELL, dur: 700 });
       }
-      for (const [i, d] of shot.lines ?? []) { // a turning breaker: across like a row breaker, else a beam along the diagonal
-        if (d === 0) { effects.push({ kind: 'row', x: cellX(L, i), y: cellY(L, i), t0: now + popAt(i) + SWELL, dur: 650, glow: '#9fd8ff' }); continue; }
-        const line = lineCells(L, i, d).filter((j) => L.valid[j]), ys = line.map((j) => cellY(L, j));
-        const a = line[ys.indexOf(Math.min(...ys))], b = line[ys.indexOf(Math.max(...ys))];
-        effects.push({ kind: 'beam', x: cellX(L, a), y: cellY(L, a), x2: cellX(L, b), y2: cellY(L, b), t0: now + popAt(i) + SWELL, dur: 600 });
+      for (const [i, d] of shot.lines ?? []) { // a turning breaker: the row breaker's lightning, across or along its slant
+        const fx = { kind: 'row', x: cellX(L, i), y: cellY(L, i), t0: now + popAt(i) + SWELL, dur: 650, glow: '#9fd8ff' };
+        if (d === 0) { effects.push(fx); continue; }
+        // the slant's ends: its last cells on screen, up and down the line (to the walls, as across), and half a bubble on
+        const line = lineCells(L, i, d, Math.max(0, Math.ceil(view))).filter((j) => L.valid[j]);
+        const dir = { x: d === 1 ? 0.5 : -0.5, y: -RH }, dl = Math.hypot(dir.x, dir.y);
+        const along = (j) => ((cellX(L, j) - fx.x) * dir.x + (cellY(L, j) - fx.y) * dir.y) / dl;
+        const far = line.map(along);
+        effects.push({ ...fx, ang: Math.atan2(dir.y, dir.x), r: Math.max(0, ...far) + 0.5, l: -Math.min(0, ...far) + 0.5 });
       }
       for (const [from, to] of shot.moved ?? []) {
         effects.push({ kind: 'fly', cell: to, v: after.cells[to], x: cellX(L, from), y: cellY(L, from), tx: cellX(L, to), ty: cellY(L, to), t0: now + (fast ? 0 : 200), dur: 650 });
@@ -1233,9 +1231,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       // a paint bucket's splash: a wave of the shot's colour two cells wide, then the bubbles it reached light up
       const paintC = COLS[shot.color]?.[1] ?? '#ffffff';
       if (shot.painted?.length) for (const i of shot.popped) if (isPaint(shot.before[i])) {
-        effects.push({ kind: 'wave', x: cellX(L, i), y: cellY(L, i), color: paintC, t0: now, dur: 420 });
+        effects.push({ kind: 'wave', x: cellX(L, i), y: cellY(L, i), color: paintC, t0: now + (fast ? 0 : SWELL), dur: 420 });
       }
-      ring(shot.painted, paintC, 120);
+      ring(shot.painted, paintC, SWELL + 160); // after the shot's pop: the splash comes second
       ring(shot.opened, '#ffd34d', SWELL + 120);
       for (const i of shot.freed ?? []) effects.push({ kind: 'free', x: cellX(L, i), y: cellY(L, i), t0: now + (fast ? 0 : popAt(i) + SWELL), dur: 1500, side: Math.random() < 0.5 ? -1 : 1 });
       for (const r of shot.rows ?? []) {

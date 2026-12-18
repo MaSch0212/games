@@ -756,18 +756,6 @@ var gen = (function(exports) {
 				}
 			}
 		}
-		if (cell >= 0 && color && power !== "blast") for (let k = 0; k < 6; k++) {
-			const p = L.nb[cell * 6 + k];
-			if (p < 0 || !isPaint(cells[p]) || gone[p] || cellRow(L, p) < minRow) continue;
-			pop(p);
-			for (const j of around$1(L, p, 2)) {
-				const w = cells[j];
-				if (cellRow(L, j) >= minRow && (w && w <= 6 || w === 15) && w !== color) {
-					cells[j] = color;
-					painted.push(j);
-				}
-			}
-		}
 		if (power === "blast") pop(cell);
 		if (burnt) for (const i of burnt) {
 			if (gone[i] || !cells[i]) continue;
@@ -826,6 +814,19 @@ var gen = (function(exports) {
 				const r = cellRow(L, i);
 				rows.push(r);
 				for (let c = 0; c < L.rowW(r); c++) pop(r * L.W + c);
+			}
+		}
+		if (cell >= 0 && color && power !== "blast") for (let k = 0; k < 6; k++) {
+			const p = L.nb[cell * 6 + k];
+			if (p < 0 || !isPaint(cells[p]) || gone[p] || cellRow(L, p) < minRow) continue;
+			gone[p] = 1;
+			popped.push(p);
+			for (const j of around$1(L, p, 2)) {
+				const w = cells[j];
+				if (!gone[j] && cellRow(L, j) >= minRow && (w && w <= 6 || w === 15) && w !== color) {
+					cells[j] = color;
+					painted.push(j);
+				}
 			}
 		}
 		if (popped.length || thaw.length) {

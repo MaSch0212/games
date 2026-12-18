@@ -424,16 +424,24 @@ describe('ice, clear bubbles, paint, keys and locks, fireflies', () => {
     expect(r.state.cells[2]).toBe(1);
   });
 
-  it('splashes the shot\'s colour from a paint bucket beside it, two cells around, then the group pops', () => {
-    // row 0: 2 3 4 5 2 3 4 5 2; the bucket at 13 (row 1); the shot of 1 lands at 21, below it
+  it('splashes the shot\'s colour from a paint bucket beside it, two cells around, after the shot\'s pop', () => {
+    // row 0: 2 3 4 5 2 3 4 5 2; the bucket at 13 (row 1); the shot of 1 lands at 22, below it
     const L = level(['234523452', '2345' + ch(PAINT) + '345', '2.......2', '.........']);
     expect(featuresOf(L.def)).toContain('paint');
-    const st = { ...initialState(L), cur: 1 };
-    const r = place(L, st, 22);
-    expect(r.popped).toContain(13); // the bucket is used up
+    const r = place(L, { ...initialState(L), cur: 1 }, 22);
+    expect(r.popped).toEqual([13]); // only the bucket, used up: the painted bubbles stay, for the next shot
     expect(r.painted.length).toBeGreaterThanOrEqual(8);
-    expect(r.popped.length).toBeGreaterThanOrEqual(10); // the splash and the shot pop as one group of 1s
+    for (const i of r.painted) expect(r.state.cells[i]).toBe(1);
     expect(r.state.cells[0]).toBe(2); // three steps away: as it was
+  });
+
+  it('paints after the shot\'s group has popped: what popped is not painted', () => {
+    // the shot at 10 touches the 1 at 1, the 1 at 9 and the bucket at 2: the three 1s pop, then the 3 and the 4 turn 1
+    const L = level(['31' + ch(PAINT) + '4.....', '1........']);
+    const r = place(L, { ...initialState(L), cur: 1 }, 10);
+    expect(r.popped.slice().sort((a: number, b: number) => a - b)).toEqual([1, 2, 9, 10]);
+    expect(r.painted.slice().sort((a: number, b: number) => a - b)).toEqual([0, 3]);
+    expect(r.state.cells[0]).toBe(1);
   });
 
   it('a blast pops a paint bucket without a splash', () => {

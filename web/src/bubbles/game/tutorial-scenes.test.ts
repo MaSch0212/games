@@ -23,9 +23,11 @@ const SHOWS: Record<string, (r: NonNullable<ReturnType<typeof shoot>>) => boolea
   chameleon: (r) => r.popped.some((i: number) => isCham(r.before[i])) && r.popped.length >= 4,
   ice: (r) => r.melted.length === 2,
   clear: (r) => r.tinted.length === 1,
-  paint: (r) => r.painted.length >= 6 && r.popped.length >= 8,
+  paint: (r) => r.popped.length >= 10, // the second shot pops what the first painted
   key: (r) => r.keys.length === 1 && r.opened.length === 1,
   firefly: (r) => r.freed.length === 1 && isWon(r.state) && r.dropped.length > 0 && r.state.cells.every((c: number) => c === 0),
+  // the second shot sets off the line it turned to: a slant
+  'turn-turns': (r) => r.lines.length === 1 && r.lines[0][1] === 1 && r.popped.length >= 4,
   lock: (r) => r.popped.length >= 3 && r.dropped.length === 0, // the lock and what hangs from it stay
   'firefly-fly': (r) => r.moved.length === 1 && r.freed.length === 0,
   powers: (r) => r.charged === 1 && r.state.charges === 1,

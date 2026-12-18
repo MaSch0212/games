@@ -262,9 +262,9 @@ carries nothing new; it only has to apply the step after each shot.
 ### 13. Paint bubbles (M): implemented, as a paint bucket
 
 - **As built (changed by the owner, 2026-12-18):** `PAINT`, one value of no colour, drawn as a rainbow bubble with a
-  paint bucket. A shot that sticks beside it splashes the shot's colour from it: the plain and clear bubbles up to
-  `PAINT_R` = 2 steps away take that colour before the shot's group is counted, so they usually pop with it. The bucket
-  is used up. A blast, bomb or line pops it without a splash; a blast shot does not splash. The generator puts it 0 or 1
+  paint bucket. A shot that sticks beside it splashes the shot's colour from it, after the shot's own group has popped
+  (the owner: paint only colours, it does not pop): the plain and clear bubbles still there up to `PAINT_R` = 2 steps
+  away take that colour, a big group for the next shot. The bucket is used up. A blast, bomb or line pops it without a splash; a blast shot does not splash. The generator puts it 0 or 1
   deep among three colours or more, one or two to a level (more made levels too easy).
 - **First version (replaced):** a bubble of a colour that painted its neighbours when it popped; it was hard to tell
   from a plain bubble and did little.
