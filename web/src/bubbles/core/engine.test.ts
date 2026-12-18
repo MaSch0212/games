@@ -174,43 +174,16 @@ describe('bubbles special bubbles', () => {
     expect(trace(L, st, 60).cell).toBeGreaterThanOrEqual(0); // past it
   });
 
-  it('takes a shot through a side-wall portal to the other wall, the same way on', () => {
-    const L = level(['111111111'], { portals: [[0, 20]] });
-    const tr = trace(L, initialState(L), 150);
-    const k = tr.path.findIndex((p) => p.jump);
-    expect(k).toBeGreaterThan(0);
-    expect(tr.path[k - 1].x).toBeCloseTo(0.5, 6);
-    expect(tr.path[k].x).toBeCloseTo(8.5, 6);
-    expect(tr.path[k].y).toBeCloseTo(tr.path[k - 1].y, 6);
-  });
-
-  it('joins portals at different heights, as far along the other one as the shot went in', () => {
-    const L = level(['111111111'], { portals: [[9, 11.5, 3, 5.5]] }); // left low, right high
-    const tr = trace(L, initialState(L), 140);
-    const k = tr.path.findIndex((p) => p.jump);
-    expect(k).toBeGreaterThan(0);
-    const yIn = tr.path[k - 1].y, yOut = tr.path[k].y;
-    expect(yIn).toBeGreaterThan(9); expect(yIn).toBeLessThan(11);
-    expect(yOut).toBeCloseTo(yIn - 6, 6);
-  });
-
-  it('sticks a shot to a bubble against the wall where it comes out of a portal', () => {
-    const L = level(['1........', '.......', '.........', '.......', '.........', '.......', '........2'], { portals: [[9, 11, 4.5, 6.5]] }); // in at 10.5, out at 6, beside the 2
-    const tr = trace(L, initialState(L), 140);
-    expect(tr.path.some((p) => p.jump)).toBe(true);
-    expect(tr.cell).toBeGreaterThanOrEqual(0);
-    expect(Math.floor(tr.cell / L.W)).toBeGreaterThanOrEqual(5);
-  });
 
   it('lists the features a level uses', () => {
-    expect(featuresOf({ rows: ['1S2B', 'Wa'], pegs: [[1, 1, 2, 1]], portals: [[1, 2]] })).toEqual(['stone', 'blast', 'breaker', 'wild', 'pegs', 'portals']);
+    expect(featuresOf({ rows: ['1S2B', 'Wa'], pegs: [[1, 1, 2, 1]] })).toEqual(['stone', 'blast', 'breaker', 'wild', 'pegs']);
     expect(featuresOf({ rows: ['123'] })).toEqual([]);
   });
 });
 
 describe('bubbles levels', () => {
   it('has the basics, a chapter per feature and the challenge, each from easy to hard, with unique ids', () => {
-    const chapters = ['basics', 'stone', 'blast', 'breaker', 'wild', 'pegs', 'portals', 'challenge'];
+    const chapters = ['basics', 'stone', 'blast', 'breaker', 'wild', 'pegs', 'challenge'];
     expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
     expect([...new Set(LEVELS.map((l) => l.chapter))]).toEqual(chapters);
     for (const ch of chapters) {

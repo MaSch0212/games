@@ -1,7 +1,8 @@
 # Bubbles: ideas for new features
 
-Collected on 2026-12-17. A list to pick from. Ideas 1 to 6 (stones, blast bubbles, row breakers, wild bubbles, pegs
-and side-wall portals) are implemented, each with its own chapter; the rest is not implemented and nothing is decided.
+Collected on 2026-12-17. A list to pick from. Ideas 1 to 5 (stones, blast bubbles, row breakers, wild bubbles and
+pegs) are implemented, each with its own chapter. Idea 6 (side-wall portals) was built and taken out again (see there);
+the rest is not implemented and nothing is decided.
 
 Version 1 of the bubble shooter has plain coloured bubbles, a swap, a shot limit and levels taller than the screen.
 This list is what could come after it. A feature is meant to arrive the way Sokoban's tiles did: one at a time, each
@@ -101,7 +102,11 @@ changes.
   and a shot that comes back below the cannon is lost). Flat wall pieces are easier to aim around than round pegs;
   start with those.
 
-### 6. Side-wall portals (M)
+### 6. Side-wall portals (M): tried and removed
+
+- **Tried and removed (2026-12-18):** built with a chapter of its own, first with both ends at the same height (little
+  more than a wrap-around), then at different heights. It still did not feel useful enough, and Zen and Rush, whose
+  board moves, had no place for it. Do not bring it back without a new reason.
 
 - **How it plays:** a marked stretch of the left wall and one of the right wall, at different heights (as built: the
   same height turned out to feel like a plain wrap-around). A shot that hits one comes out of the other, as far along

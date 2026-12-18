@@ -63,7 +63,7 @@ function glyph(g, c, x, y, s) {
 
 /**
  * The picture on a feature's tutorial card (game/Game.tsx): a few bubbles that show what it does. `id`: stone, blast,
- * breaker, wild, pegs or portals.
+ * breaker, wild or pegs.
  */
 export function drawFeature(canvas, id) {
   const dpr = pixelRatio(), W = 6, H = 2.6, u = 34; // canvas units: one bubble = 1
@@ -95,23 +95,11 @@ export function drawFeature(canvas, id) {
   else if (id === 'blast') { row([2, 3, 1, 4, 2], 0.6, 1.1); row([1, 4, BLAST, 3, 2], 1.45, 0.6); row([0, 3, 2], 2.3, 1.1); }
   else if (id === 'breaker') { row([3, 1, 4, ROW + 2, 1, 3], 0.7); row([2, 2, 0, 0, 4], 1.55, 1.1); }
   else if (id === 'wild') { row([1, 1, WILD, 4, 4], 0.9, 1.1); row([0, 1, 0, 4], 1.75, 1.6); }
-  else if (id === 'pegs' || id === 'portals') {
-    if (id === 'pegs') {
-      g.strokeStyle = '#c8cfdf'; g.lineCap = 'round'; g.lineWidth = 0.22;
-      g.beginPath(); g.moveTo(3.2, 1.0); g.lineTo(4.6, 0.85); g.stroke();
-      dots([[1.2, 2.4], [3.6, 1.15], [1.6, 0.4]]);
-      b(2, 1.2, 2.2, 0.36);
-    } else {
-      // in low on the left, out high on the right
-      for (const [x, y0] of [[0, 1.45], [W - 0.25, 0.15]]) {
-        const gl = g.createLinearGradient(0, y0, 0, y0 + 1);
-        gl.addColorStop(0, '#5a2bb0'); gl.addColorStop(0.5, '#e8d6ff'); gl.addColorStop(1, '#5a2bb0');
-        g.fillStyle = '#4e5878'; g.fillRect(x, 0, 0.25, H);
-        g.fillStyle = gl; g.fillRect(x, y0, 0.25, 1);
-      }
-      dots([[2.6, H], [0.3, 1.95]]); dots([[W - 0.3, 0.65], [3.9, 0.05]]);
-      b(2, 2.6, H - 0.35, 0.36);
-    }
+  else if (id === 'pegs') {
+    g.strokeStyle = '#c8cfdf'; g.lineCap = 'round'; g.lineWidth = 0.22;
+    g.beginPath(); g.moveTo(3.2, 1.0); g.lineTo(4.6, 0.85); g.stroke();
+    dots([[1.2, 2.4], [3.6, 1.15], [1.6, 0.4]]);
+    b(2, 1.2, 2.2, 0.36);
   }
 }
 
@@ -244,7 +232,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
 
   /**
    * The side walls: their inner faces seen from the room, stone courses running back to the vanishing point, a lit
-   * front edge and a dark line where they meet the back. Portals are glowing stretches on both faces.
+   * front edge and a dark line where they meet the back.
    */
   function drawWalls() {
     const p = persp(), now = performance.now();
@@ -265,38 +253,11 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         const f = (n + Math.round(view * RH / 0.9)) % 2 ? 0.33 : 0.66, [jx, jy] = wallPt(p, yb, f), [kx, ky] = wallPt(p, yb + 0.9, f);
         ctx.beginPath(); ctx.moveTo(jx, jy); ctx.lineTo(kx, ky); ctx.stroke();
       }
-      // portals: a glowing slot on the face, the light spilling into the room (this wall's end of each pair)
-      for (const q of L.portals) {
-        const [a, b] = side ? [q[2], q[3]] : [q[0], q[1]];
-        const ya = TOP + a, yb = TOP + b, pulse = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 320);
-        const pts = [wallPt(p, ya, 0.15), wallPt(p, ya, 1), wallPt(p, yb, 1), wallPt(p, yb, 0.15)];
-        const cx = (pts[0][0] + pts[1][0]) / 2, cyy = (ya + yb) / 2;
-        const gl = ctx.createRadialGradient(cx, cyy, 0.05, cx, cyy, (yb - ya) * 0.7);
-        gl.addColorStop(0, '#f4e8ff'); gl.addColorStop(0.35, '#b98cff'); gl.addColorStop(1, '#5a2bb0');
-        ctx.fillStyle = gl;
-        ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill();
-        // swirls moving through it
-        ctx.strokeStyle = `rgba(255, 255, 255, ${0.35 + 0.25 * pulse})`; ctx.lineWidth = 0.03;
-        for (let k = 0; k < 4; k++) {
-          const u = ((k / 4 + (reducedMotion ? 0 : now / 2400)) % 1), y = ya + (yb - ya) * u;
-          const [x0, y0] = wallPt(p, y, 0.2), [x1, y1] = wallPt(p, y, 0.95);
-          ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, (y0 + y1) / 2 - 0.12, x1, y1); ctx.stroke();
-        }
-        ctx.strokeStyle = '#d9c2ff'; ctx.lineWidth = 0.05;
-        ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.stroke();
-      }
       ctx.restore();
       // the edges: lit at the front, dark where the wall meets the back of the room
       ctx.fillStyle = C.rim; ctx.fillRect(0, 0, 0.05, p.y1);
       ctx.strokeStyle = C.rimDark; ctx.lineWidth = 0.05;
       ctx.beginPath(); ctx.moveTo(WALL, 0); ctx.lineTo(WALL, p.y0); ctx.stroke();
-      // the portal's light on the floor of the room beside it
-      for (const q of L.portals) {
-        const [a, b] = side ? [q[2], q[3]] : [q[0], q[1]];
-        const gl = ctx.createLinearGradient(WALL, 0, WALL + 0.7, 0);
-        gl.addColorStop(0, 'rgba(185, 140, 255, 0.28)'); gl.addColorStop(1, 'rgba(185, 140, 255, 0)');
-        ctx.fillStyle = gl; ctx.fillRect(WALL, TOP + a, 0.7, b - a);
-      }
       ctx.restore();
     }
   }
@@ -419,12 +380,6 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     let carry = 0.4; // distance to the next dot
     for (let k = 1; k < tr.path.length; k++) {
       const a = tr.path[k - 1], b = tr.path[k];
-      if (b.jump) { // through a portal: a ring where it goes in and where it comes out
-        ctx.save(); ctx.strokeStyle = 'rgba(200, 160, 255, 0.85)'; ctx.lineWidth = 0.05;
-        for (const q of [a, b]) { ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), 0.2, 0, Math.PI * 2); ctx.stroke(); }
-        ctx.restore(); ctx.fillStyle = `${C.aim}0.55)`;
-        continue;
-      }
       const len = Math.hypot(b.x - a.x, b.y - a.y);
       let d = carry;
       for (; d < len; d += 0.42) {
@@ -629,8 +584,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   function at(fl, f) {
     let d = f * fl.len;
     for (let k = 1; k < fl.path.length; k++) {
-      const a = fl.path[k - 1], b = fl.path[k], len = b.jump ? 0 : Math.hypot(b.x - a.x, b.y - a.y);
-      if (b.jump && k < fl.path.length - 1) continue; // through a portal: no way between the walls
+      const a = fl.path[k - 1], b = fl.path[k], len = Math.hypot(b.x - a.x, b.y - a.y);
       if (d <= len || k === fl.path.length - 1) { const u = len ? Math.min(1, d / len) : 1; return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }; }
       d -= len;
     }
@@ -843,7 +797,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   /** The shot leaves the cannon: the flight, smoke from the muzzle, the reserve moving up. */
   function launch(cur) {
     const { shot, after } = cur;
-    const len = shot.path.reduce((s, p, k) => (k && !p.jump ? s + Math.hypot(p.x - shot.path[k - 1].x, p.y - shot.path[k - 1].y) : s), 0);
+    const len = shot.path.reduce((s, p, k) => (k ? s + Math.hypot(p.x - shot.path[k - 1].x, p.y - shot.path[k - 1].y) : 0), 0);
     const flight = reducedMotion ? 0 : (len / SPEED) * 1000;
     cur.stage = 'fly';
     flying = { color: shot.color, path: shot.path, len, t0: performance.now(), dur: Math.max(1, flight) };

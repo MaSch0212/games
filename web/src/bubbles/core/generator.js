@@ -3,8 +3,8 @@
 // coloured by a pattern (clumps, bands, stripes, chevrons, rings or a checker), with some noise so it is not too neat.
 // Lone bubbles are coloured like a neighbour: always in the ceiling row (where one would need two shots), mostly
 // elsewhere. What no longer hangs from the ceiling goes. Special bubbles (`features`: how many stones, blasts, row
-// breakers and wild bubbles) replace coloured ones, never in the ceiling row; pegs and portals belong to the screen
-// (fixtures()). The solver gives par; the shots are par plus some slack.
+// breakers and wild bubbles) replace coloured ones, never in the ceiling row; pegs belong to the screen (fixtures())
+//. The solver gives par; the shots are par plus some slack.
 import { BLAST, cellChar, COLORS, COLS, initialState, LOW_ROW, loadLevel, PEG_R, rand, RH, ROW, STONE, VIEW_ROWS, WILD } from './engine.js';
 import { solve } from './solver.js';
 
@@ -176,8 +176,8 @@ export function makeGrid({ seed, cols = COLS, rows, colors, clump = 0.5, holes =
 }
 
 /**
- * The pieces of a level that belong to the screen: `pegs` flat pegs between the bubbles and the cannon, `portals` a
- * pair of side-wall portals. From the seed, their own numbers.
+ * The pieces of a level that belong to the screen: `pegs` flat pegs between the bubbles and the cannon. From the
+ * seed, their own numbers.
  */
 export function fixtures({ seed, cols = COLS, features = {} }) {
   let s = (seed ^ 0x5bd1e995) >>> 0;
@@ -198,14 +198,6 @@ export function fixtures({ seed, cols = COLS, features = {} }) {
       }
     }
     out.pegs = pegs;
-  }
-  if (features.portals) {
-    // a stretch of each wall where shots from the cannon hit them, one high and one low (which one is random), so a
-    // shot comes out somewhere it could not reach with a bounce
-    const len = 1.8 + r01() * 0.8, lo = 1.5, hi = (VIEW_ROWS - 3.2) * RH - len; // the top ends: 1.5 to about 9.3
-    const gap = 3 + r01() * (hi - lo - 3), high = lo + r01() * (hi - lo - gap), low = high + gap;
-    const [l, r] = r01() < 0.5 ? [high, low] : [low, high], q = (v) => Math.round(v * 100) / 100;
-    out.portals = [[q(l), q(l + len), q(r), q(r + len)]];
   }
   return out;
 }

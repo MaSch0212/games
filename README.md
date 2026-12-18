@@ -472,13 +472,12 @@ and wording as Sokoban). Unlike Sokoban's, par is the best solution the solver f
 can beat it; the win dialog then says so. The colours come from a seeded generator that draws only colours
 still on the board, so a level plays the same way for the same shots and undo is exact.
 
-Special bubbles and fixtures (`docs/bubbles-feature-ideas.md`, ideas 1 to 6) each have a chapter of the campaign:
+Special bubbles and fixtures (`docs/bubbles-feature-ideas.md`, ideas 1 to 5) each have a chapter of the campaign:
 **stones** never pop and only go when they fall; **blast bubbles** go off when a shot lands next to them or a pop
 reaches them and pop the six cells around them (in a chain with other blasts); **row breakers** pop their whole row when
 they pop; **wild bubbles** count as the colour of the shot that reaches them; **pegs** are bars between the bubbles and
-the cannon that shots bounce off; **portals** join a stretch of one side wall with one at another height on the other wall, and take a shot across. Effects only
-reach the rows on screen. In a level's rows they are letters beside the colour digits (S, B, a to f, W); pegs and
-portals are fixed to the screen (`pegs`, `portals` in screen coordinates). The first level with a feature explains it
+the cannon that shots bounce off. Effects only reach the rows on screen. In a level's rows they are letters beside the
+colour digits (S, B, a to f, W); pegs are fixed to the screen (`pegs`, in screen coordinates). The first level with a feature explains it
 on a card (the Help button shows the cards of the level too). The campaign's chapters, in play order: Basics (Easy and
 Medium), one per feature (5 levels from Easy to Hard, that feature only), then the Challenge (Hard to Master).
 

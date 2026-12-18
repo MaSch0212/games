@@ -1,5 +1,5 @@
 // Generates the Bubbles campaign into web/src/bubbles/levels.json, in chapters: the basics (Easy and Medium), then one
-// chapter per special feature (stones, blasts, row breakers, wild bubbles, pegs, portals: 5 levels each, from Easy to
+// chapter per special feature (stones, blasts, row breakers, wild bubbles, pegs: 5 levels each, from Easy to
 // Hard, using that feature only), then the challenge (Hard to Master, plain bubbles).
 //   node tools/bubbles/build-levels.mjs            keeps levels already there, fills up to 5 per tier
 //   node tools/bubbles/build-levels.mjs --fresh    starts over (changes every level and its id)

@@ -41,11 +41,11 @@ const choose = (weights, u) => {
 export const LABELS = ['Easy', 'Medium', 'Hard', 'Expert', 'Master'];
 
 /**
- * The special features (docs/bubbles-feature-ideas.md, ideas 1 to 6), each with its own chapter of the campaign: how
+ * The special features (docs/bubbles-feature-ideas.md, ideas 1 to 5), each with its own chapter of the campaign: how
  * many of it a level gets (fewer in the easy levels).
  */
-export const FEATURES = ['stone', 'blast', 'breaker', 'wild', 'pegs', 'portals'];
-const FEATURE_COUNT = { stone: [2, 5], blast: [1, 3], breaker: [1, 3], wild: [2, 4], pegs: [1, 2], portals: [1, 1] };
+export const FEATURES = ['stone', 'blast', 'breaker', 'wild', 'pegs'];
+const FEATURE_COUNT = { stone: [2, 5], blast: [1, 3], breaker: [1, 3], wild: [2, 4], pegs: [1, 2] };
 
 export const pick = ([a, b], u) => a + (b - a) * u;
 
@@ -76,25 +76,25 @@ export function candidate(tier, seed, { beam = 120, feature = null } = {}) {
   const lv = makeLevel(settings, { beam, slack: 0 });
   if (!lv || lv.par < cfg.par) return null;
   if (feature && !featuresOf(lv).includes(feature)) return null;
-  if ((feature === 'pegs' || feature === 'portals') && !usesFixtures(lv, feature)) return null;
+  if (feature === 'pegs' && !usesFixtures(lv)) return null;
   lv.shots = lv.par + Math.max(cfg.min, Math.round(lv.par * cfg.slack));
   const L = loadLevel(lv);
   const k = classify(L, initialState(L));
   return {
-    cols: lv.cols, seed, shape: settings.shape, pattern: settings.pattern, rows: lv.rows, ...(lv.pegs ? { pegs: lv.pegs } : {}), ...(lv.portals ? { portals: lv.portals } : {}),
+    cols: lv.cols, seed, shape: settings.shape, pattern: settings.pattern, rows: lv.rows, ...(lv.pegs ? { pegs: lv.pegs } : {}),
     shots: lv.shots, par: lv.par, score: k.score, tier: k.tier, label: k.label, solution: lv.solution, winRate: k.winRate,
   };
 }
 
-/** Whether the solution needs the pegs or the portals: at least two of its shots bounce off a peg or pass a portal. */
-export function usesFixtures(def, feature) {
+/** Whether the solution needs the pegs: at least two of its shots bounce off a peg. */
+export function usesFixtures(def) {
   const L = loadLevel(def);
   let st = initialState(L), n = 0;
   for (const m of def.solution) {
     if (m.swap) st = swapped(st);
     const r = shoot(L, st, m.deg);
     if (!r) return false;
-    if (r.path.some((p) => (feature === 'pegs' ? p.peg : p.jump))) n++;
+    if (r.path.some((p) => p.peg)) n++;
     st = r.state;
   }
   return n >= 2;
