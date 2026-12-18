@@ -87,8 +87,8 @@ export function glyph(g, c, x, y, s) {
  * opts.follow (default true): the view moves to each state's `top` after a shot; Rush sets the view itself (setView).
  * opts.loseRow: a dashed line that many rows below the top of the screen (Rush: where the run ends).
  * opts.silent: no sounds (the help's little scenes).
- * opts.rows: the editor's board: as wide as the stage allows, as long as about that many rows fit in its height; the
- *   rest is scrolled to (the stage scrolls).
+ * opts.rows: the editor's board: as wide as the stage allows (on a phone always), as long as about that many rows fit in
+ *   its height; the rest is scrolled to (the stage scrolls).
  */
 export function createRenderer(canvas, stage, L, opts = {}) {
   const follow = opts.follow ?? true;
@@ -313,7 +313,10 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     // room around the board for its shadow (the stage clips what goes beyond it); on a phone the board takes the width
     const pad = w < 560 ? 3 : Math.min(28, w * 0.05);
     const fit = Math.min((w - 2 * pad) / TW, (h - pad) / TH);
-    scale = Math.max(8, opts.rows ? Math.max(fit, Math.min((w - 2 * pad) / TW, (h - pad) / (TOP + opts.rows * RH + FOOT))) : fit);
+    // the editor: on a phone always the full width (bubbles big enough to hit, never zoomed out as the level grows); on
+    // a wider screen as wide as about opts.rows rows fit in the height
+    const wide = (w - 2 * pad) / TW;
+    scale = Math.max(8, !opts.rows ? fit : w < 560 ? wide : Math.max(fit, Math.min(wide, (h - pad) / (TOP + opts.rows * RH + FOOT))));
     const dpr = pixelRatio();
     canvas.style.width = `${TW * scale}px`;
     canvas.style.height = `${TH * scale}px`;
