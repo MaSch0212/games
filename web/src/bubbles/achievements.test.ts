@@ -36,7 +36,7 @@ test('every achievement has a unique id, rising goals and texts', () => {
 test('what was already won counts at once: levels, stars, badges, specials, Endless, Zen and Rush', async () => {
   const campaign = [level('a', 1, ['1S']), level('b', 5, ['B2']), level('c', 2)];
   const endless = [level('e1', 5), level('e2', 3)];
-  const store = storeWith(world({ campaign: () => campaign, endless: () => endless, zenTotal: () => 12000, rushBest: () => 65400 },
+  const store = storeWith(world({ campaign: () => campaign, endless: () => endless, zenTotal: () => 260000, rushBest: () => 65400 },
     { a: 120, b: 60, e1: 90 }, { a: true }, { a: true }));
   await store.check();
   expect(store.value('bubbles.first-pop')).toBe(3);
@@ -46,7 +46,7 @@ test('what was already won counts at once: levels, stars, badges, specials, Endl
   expect([store.value('bubbles.flawless'), store.value('bubbles.optimal')]).toEqual([1, 1]);
   expect([store.value('bubbles.sp-stone'), store.value('bubbles.sp-blast'), store.value('bubbles.sp-wild')]).toEqual([1, 1, 0]);
   expect([store.value('bubbles.endless'), store.value('bubbles.endless-master')]).toEqual([1, 1]);
-  expect([store.value('bubbles.zen'), store.value('bubbles.rush')]).toEqual([12000, 65]);
+  expect([store.value('bubbles.zen'), store.value('bubbles.rush')]).toEqual([260000, 65]);
   expect(store.earned('bubbles.first-pop')).toBe(1);
   expect(store.earned('bubbles.zen')).toBe(1);
   expect(store.earned('bubbles.rush')).toBe(1);

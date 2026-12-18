@@ -106,12 +106,12 @@ export const DEFS: Def[] = [
   def({ name: 'big-group', group: 'tricks', icon: 'party-popper', tiers: tiers(10, 18, 30) }),
   def({ name: 'rows', group: 'tricks', icon: 'move-right', tiers: tiers(25, 250, 1000) }),
   def({ name: 'boom', group: 'tricks', icon: 'flame', tiers: tiers(10, 100, 500) }),
-  def({ name: 'rethink', group: 'tricks', icon: 'undo-2', tiers: tiers(100, 1000, 5000), hidden: true }),
+  def({ name: 'rethink', group: 'tricks', icon: 'undo-2', tiers: tiers(10, 50, 200), hidden: true }),
 
   def({ name: 'endless', group: 'modes', icon: 'infinity', tiers: tiers(10, 100, 500) }),
   def({ name: 'endless-master', group: 'modes', icon: 'crown', tiers: tiers(1, 10, 50) }),
-  def({ name: 'zen', group: 'modes', icon: 'sun-moon', tiers: tiers(10000, 100000, 1000000) }),
-  def({ name: 'rush', group: 'modes', icon: 'clock', tiers: tiers(60, 180, 300) }),
+  def({ name: 'zen', group: 'modes', icon: 'sun-moon', tiers: tiers(250000, 2500000, 25000000) }),
+  def({ name: 'rush', group: 'modes', icon: 'clock', tiers: tiers(60, 360, 600) }),
 ];
 
 export const GROUPS = ['progress', 'skill', 'specials', 'tricks', 'modes'].map((id) => ({ id, title: () => t('g.' + id) }));
