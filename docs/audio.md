@@ -142,6 +142,14 @@ varies the pitch a little, so a repeated sound never sounds mechanical.
 - **Levelled**: every effect and both jingles at −18 dB (K-weighted, loudest 100 ms, within ±0.5 dB), the music at
   −20 LUFS; the code then sets what happens all the time (steps, bounces) lower.
 
+## A muted phone stays silent
+
+A web page cannot read a phone's ringer switch. `web/src/shared/audio.ts` asks instead for an ambient audio session
+(`navigator.audioSession.type = 'ambient'`, Safari 16.4 and later): iOS then silences the app's effects and music with
+the switch, as it does a game app's, and the player's own music plays on under ours. Android has no such switch for
+media (its media volume applies), and other browsers without the session keep to the app's own switches in the
+settings.
+
 ## Every feature is heard
 
 - **Buttons** play the interface's `tap` by themselves; `open`, `close` and `toggle` follow from what they are

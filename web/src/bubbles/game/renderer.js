@@ -308,8 +308,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
-    // room around the board for its shadow (the stage clips what goes beyond it)
-    const pad = Math.min(28, w * 0.05);
+    // room around the board for its shadow (the stage clips what goes beyond it); on a phone the board takes the width
+    const pad = w < 560 ? 3 : Math.min(28, w * 0.05);
     scale = Math.max(8, Math.min((w - 2 * pad) / TW, (h - pad) / TH));
     const dpr = pixelRatio();
     canvas.style.width = `${TW * scale}px`;

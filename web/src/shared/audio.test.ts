@@ -66,3 +66,13 @@ describe('interface sounds', () => {
     expect(uiSoundFor(null)).toBeNull();
   });
 });
+
+describe('the silent switch', () => {
+  it('asks for an ambient audio session (silenced by a muted iPhone) where the browser has one', async () => {
+    const { ambientSession } = await import('./audio');
+    const nav = { audioSession: { type: 'auto' } } as unknown as Navigator;
+    expect(ambientSession(nav)).toBe(true);
+    expect((nav as unknown as { audioSession: { type: string } }).audioSession.type).toBe('ambient');
+    expect(ambientSession({} as Navigator)).toBe(false); // no such session: nothing to set
+  });
+});

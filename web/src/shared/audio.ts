@@ -9,6 +9,10 @@
 // memory with Web Audio, so they come at once and may overlap. Music is a looping <audio> per track, fetched whole first
 // (so the service worker can keep it for offline play), routed through Web Audio for its volume (iOS ignores an audio
 // element's own volume) and crossfaded when the page changes to another track. While the page is hidden nothing plays.
+//
+// A muted phone stays silent: a page cannot read the ringer switch, but it can ask for an "ambient" audio session
+// (navigator.audioSession, Safari 16.4 and later), which iOS silences with the switch, as it does a game app's sounds,
+// and which lets the player's own music play on. Where the browser has no such session, the app's own switches apply.
 import { createSignal } from 'solid-js';
 
 export type Channel = 'sfx' | 'music';
@@ -73,10 +77,19 @@ const recent: string[] = []; // the last effects played (audioState)
 
 const AC = () => (typeof window === 'undefined' ? undefined : window.AudioContext ?? (window as any).webkitAudioContext as typeof AudioContext | undefined);
 
+/** Asks for the ambient audio session (see the head of this file), before anything plays. */
+export function ambientSession(nav: Navigator | undefined = typeof navigator === 'undefined' ? undefined : navigator) {
+  const session = (nav as (Navigator & { audioSession?: { type: string } }) | undefined)?.audioSession;
+  if (!session) return false;
+  try { session.type = 'ambient'; return true; } catch { return false; }
+}
+ambientSession(); // at once: before the first sound or track
+
 function setup(): AudioContext | null {
   if (ctx) return ctx;
   const Ctor = AC();
   if (!Ctor) return null;
+  ambientSession();
   try { ctx = new Ctor({ latencyHint: 'interactive' }); } catch { return null; }
   // effects -> a limiter (many pops at once never clip) -> out; music -> its ducking for jingles -> out
   const limiter = ctx.createDynamicsCompressor();
