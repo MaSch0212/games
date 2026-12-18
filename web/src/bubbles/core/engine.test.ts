@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BOMB, BOMB_R, cellX, cellY, featuresOf, initialState, isLost, loadLevel, place, shoot, shotMask, starLimits, starsFor, STONE, swapped, trace } from './engine.js';
-import { classify } from './classify.js';
 import { solve } from './solver.js';
-import { makeGrid } from './generator.js';
+import { candidate } from './generator.js';
+import { composeLevel } from './compose.js';
+import { structurePass } from './structure.js';
+import { campaignSlots } from './features.js';
+import { TIERS } from './tiers.js';
 import LEVELS from '../levels.json';
 
 const level = (rows: string[], extra: object = {}) => loadLevel({ cols: 9, rows, seed: 1, shots: 30, ...extra });
@@ -101,7 +104,7 @@ describe('bubbles engine', () => {
     expect(isLost(L, r.state)).toBe(true);
   });
 
-  it('gives stars by points, from the best score known', () => {
+  it('gives stars by points: from the level\'s own lines, else from the best score known', () => {
     const def = { shots: 20, par: 10, points: 5000 };
     const l = starLimits(def);
     expect(l).toEqual({ three: 4000, two: 2500 });
@@ -109,17 +112,55 @@ describe('bubbles engine', () => {
     expect(starsFor(def, l.three)).toBe(3);
     expect(starsFor(def, l.three - 1)).toBe(2);
     expect(starsFor(def, 0)).toBe(1);
+    expect(starLimits({ ...def, stars: [2100, 3600] })).toEqual({ three: 3600, two: 2100 });
   });
 
-  it('solves and classifies a small level', () => {
-    const rows = makeGrid({ seed: 5, rows: 5, colors: 3, clump: 0.6 });
-    const L = loadLevel({ cols: 9, rows, seed: 5, shots: 40 });
+  it('solves a small level', () => {
+    const L = loadLevel({ cols: 9, rows: ['112233', '11223', '3311'], seed: 5, shots: 40 });
     const sol = solve(L, initialState(L))!;
     expect(sol).not.toBeNull();
-    const def = { ...L.def, shots: sol.shots + 6, par: sol.shots };
-    const k = classify(loadLevel(def), initialState(loadLevel(def)), { games: 4 });
-    expect(k.tier).toBeGreaterThanOrEqual(1);
-    expect(k.tier).toBeLessThanOrEqual(5);
+    expect(sol.shots).toBeGreaterThan(0);
+  });
+});
+
+describe('bubbles generator', () => {
+  it('composes a level of the tier\'s size, and the structure pass keeps one bubble from holding too much', () => {
+    for (const tier of [1, 3, 5]) {
+      const comp: any = composeLevel({ seed: 11, tier });
+      const [lo, hi] = TIERS[tier - 1].compose.cells;
+      expect(comp.meta.cells).toBeGreaterThanOrEqual(lo * 0.8);
+      expect(comp.meta.cells).toBeLessThanOrEqual(hi * 1.2);
+      expect(composeLevel({ seed: 11, tier })!.rows).toEqual(comp.rows); // the same seed, the same level
+      const st = structurePass(comp, 11, tier);
+      expect(st.info.largest).toBeLessThanOrEqual(1);
+      for (const row of st.rows) expect(row).toMatch(/^[1-6S.]+$/);
+    }
+  });
+
+  it('makes a candidate that is judged, solved and given its stars', () => {
+    let r: any = null;
+    for (let seed = 1; seed < 40 && !r?.ok; seed++) r = candidate(1, seed);
+    expect(r!.ok).toBe(true);
+    const lv = r!.level!;
+    const [p0, p1] = TIERS[0].judge.par;
+    expect(lv.par).toBeGreaterThanOrEqual(p0);
+    expect(lv.par).toBeLessThanOrEqual(p1);
+    expect(lv.shots).toBeGreaterThanOrEqual(lv.par + 4);
+    expect(lv.stars[1]).toBeGreaterThan(lv.stars[0]);
+    expect(lv.stars[1]).toBeLessThanOrEqual(lv.points);
+    const L = loadLevel(lv);
+    let st = initialState(L);
+    for (const m of lv.solution) { if (m.swap) st = swapped(st); st = shoot(L, st, m.deg)!.state; }
+    expect(st.left).toBe(0);
+    expect(st.shots).toBe(lv.par);
+  });
+
+  it('puts a feature level\'s special where the solution uses it', () => {
+    let r: any = null;
+    for (let seed = 1; seed < 60 && !r?.ok; seed++) r = candidate(2, seed, { feature: 'blast', stones: false });
+    expect(r!.ok).toBe(true);
+    expect(featuresOf(r!.level!)).toEqual(['blast']);
+    expect(r!.test!.pass).toBe(true);
   });
 });
 
@@ -213,13 +254,30 @@ describe('bubbles levels', () => {
     const chapters = ['basics', 'stone', 'blast', 'breaker', 'wild', 'pegs', 'challenge'];
     expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
     expect([...new Set(LEVELS.map((l) => l.chapter))]).toEqual(chapters);
+    expect(LEVELS.map((l) => [l.chapter, l.tier])).toEqual(campaignSlots(1).map((x) => [x.chapter, x.tier]));
     for (const ch of chapters) {
       const tiers = LEVELS.filter((l) => l.chapter === ch).map((l) => l.tier);
       expect([...tiers].sort()).toEqual(tiers);
     }
-    // a feature chapter has that feature in every level, and nothing newer
-    for (const f of chapters.slice(1, -1)) for (const l of LEVELS.filter((x) => x.chapter === f)) expect(featuresOf(l)).toEqual([f]);
-    for (const l of LEVELS.filter((x) => x.chapter === 'basics' || x.chapter === 'challenge')) expect(featuresOf(l)).toEqual([]);
+    // a feature chapter has its feature in every level, and nothing of a later chapter; stones (a look) and big bombs
+    // come after the stones' chapter; the basics are plain
+    chapters.slice(1, -1).forEach((f, k) => {
+      const known = new Set([...chapters.slice(1, k + 2), 'bomb']);
+      for (const l of LEVELS.filter((x) => x.chapter === f)) {
+        expect(featuresOf(l)).toContain(f);
+        for (const x of featuresOf(l)) expect(known.has(x)).toBe(true);
+      }
+    });
+    for (const l of LEVELS.filter((x) => x.chapter === 'basics')) expect(featuresOf(l)).toEqual([]);
+    for (const l of LEVELS.filter((x) => x.chapter === 'challenge')) for (const x of featuresOf(l)) expect(['stone', 'bomb']).toContain(x);
+  });
+
+  it('stores its best score and star lines', () => {
+    for (const l of LEVELS) {
+      expect(l.stars[0]).toBeLessThan(l.stars[1]);
+      expect(l.stars[1]).toBeLessThanOrEqual(l.points);
+      expect(l.shots).toBeGreaterThanOrEqual(l.par + 4);
+    }
   });
 
   it.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i replays its solution in par shots', (_n, def) => {

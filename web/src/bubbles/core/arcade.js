@@ -4,15 +4,18 @@
 // number of rows (so odd rows stay odd) whose bottom row is full (so everything below still hangs from the ceiling).
 // A segment is put on top of the board and the rest moves down; that happens while the ceiling is still far above
 // the screen, so the player never sees it. Each segment has a difficulty of its own, drawn at random (Rush only up to
-// Hard), and a seeded generator draws them, so a run plays the same way from the same seed.
+// Hard), and a seeded generator draws them, so a run plays the same way from the same seed. A segment is composed like
+// a level (compose.js) with the structure pass's budget only, and no solver: a few ms each (docs/bubbles-generator.md).
+// Some hold a blast or a rainbow, now and then a big bomb; never stones (Zen would pile them up).
 //
 // Zen: no shot limit, no end; points as in the campaign (engine.js shotPoints), without the bonus for shots left.
 // Rush: the board slides down by itself (state.top, the view's top row, goes down over time), faster and faster up to
 // a top speed; a run ends when the lowest bubble comes LOSE_ROW rows below the top of the screen. The score is the
 // time the run lasted.
-import { cellRow, COLORS, COLS, draw, loadLevel, lowestRow, present, rand, VIEW_ROWS, viewTop } from './engine.js';
-import { makeGrid } from './generator.js';
-import { patternFor, pick, TIERS } from './tiers.js';
+import { cellChar, cellRow, charCell, COLORS, COLS, draw, initialState, loadLevel, lowestRow, present, rand, STONE, VIEW_ROWS, viewTop } from './engine.js';
+import { compose } from './compose.js';
+import { placeSpecials } from './specials.js';
+import { budgetPass } from './structure.js';
 
 /** Rows the board holds: the rows above the screen, the screen and some room. */
 export const HEIGHT = 56;
@@ -48,32 +51,60 @@ export function arcadeLevel(mode, seed) {
   return loadLevel({ cols: COLS, rows: [], seed, height: HEIGHT, mode });
 }
 
+/**
+ * Segments: heights (an even number of rows), the chance per tier that one holds a special bubble (a blast or a
+ * rainbow, half each), and the chance of a big bomb with it.
+ */
+export const SEGMENT = { heights: [8, 10], special: [0, 0.15, 0.25, 0.3, 0.3], bomb: 0.04 };
+
+/**
+ * The rows of one segment of `tier` from `seed`: an even number, the bottom row full, everything hanging from the
+ * segment's own top row (a segment's top row is a ceiling only until the next segment comes, so no anchors). Null when
+ * this seed gives none (try the next).
+ */
+export function segmentRows(seed, tier, { specials = true, cfg = SEGMENT } = {}) {
+  const u = (k) => rand(((seed * 2654435761) ^ Math.imul(k, 0x9e3779b9)) >>> 0)[1];
+  const h = cfg.heights[Math.floor(u(1) * cfg.heights.length)];
+  let rows = compose({ seed, tier, rows: h, force: { ceil: u(2) < 0.5 ? 'full' : 'gapped' } }).rows;
+  rows = budgetPass(rows, tier);
+  if (rows.length < h - 1) return null; // the bottom row would hang from nothing
+  while (rows.length < h) rows.push('.'.repeat(rows.length & 1 ? COLS - 1 : COLS));
+  const g = rows.map((r) => [...r]);
+  const last = g[h - 1], above = g[h - 2];
+  const odd = (h - 1) & 1;
+  for (let c = 0; c < last.length; c++) {
+    if (last[c] !== '.' && last[c] !== 'S') continue;
+    const near = [last[c - 1], above[c - 1 + odd], above[c + odd], last[c + 1]].find((x) => x && /[1-6]/.test(x));
+    last[c] = near ?? String(1 + Math.floor(u(20 + c) * COLORS));
+  }
+  let out = g.map((r) => r.join('').replace(/S/g, '.'));
+  // everything must hang from row 0 (stones went: what hung only from a stone is cut off)
+  const L = loadLevel({ cols: COLS, rows: out, seed, shots: 1 });
+  const cells = initialState(L).cells, hang = new Uint8Array(L.N), stack = [];
+  for (let c = 0; c < L.W; c++) if (cells[c]) { hang[c] = 1; stack.push(c); }
+  while (stack.length) { const i = stack.pop(); for (let k = 0; k < 6; k++) { const j = L.nb[i * 6 + k]; if (j >= 0 && cells[j] && !hang[j]) { hang[j] = 1; stack.push(j); } } }
+  for (let c = 0; c < L.rowW(h - 1); c++) if (!hang[(h - 1) * L.W + c]) return null;
+  out = out.map((row, r) => [...row].map((ch, c) => (ch !== '.' && !hang[r * L.W + c] ? '.' : ch)).join(''));
+  if (specials && u(3) < cfg.special[tier - 1]) {
+    const want = u(4) < 0.5 ? { blast: 1 } : { wild: 1 };
+    if (u(5) < cfg.bomb) want.bomb = 1;
+    out = placeSpecials(out, seed, want, { tier: 1 }).rows; // tier 1: no greedy check (no state to check against)
+    while (out.length < h) out.push('.'.repeat(out.length & 1 ? COLS - 1 : COLS));
+  }
+  return out;
+}
+
 /** A segment: [rows (strings, top first), the next generator state, its tier]. */
 export function segment(rng, mode) {
   const weights = WEIGHTS[mode];
   let [s, u] = rand(rng);
   let tier = weights.length;
   for (let t = 0; t < weights.length; t++) { u -= weights[t]; if (u < 0) { tier = t + 1; break; } }
-  const cfg = TIERS[tier - 1];
   for (;;) {
-    let u1, u2, u3, u4, u5, seed;
-    [s, u1] = rand(s); [s, u2] = rand(s); [s, u3] = rand(s); [s, u4] = rand(s); [s, u5] = rand(s); [s, seed] = rand(s);
-    const h = u1 < 0.5 ? 8 : 10;
-    const rows = makeGrid({
-      seed: Math.floor(seed * 2 ** 31), cols: COLS, rows: h, colors: Math.round(pick(cfg.colors, u2)), clump: pick(cfg.clump, u3),
-      holes: cfg.holes, mirror: u4 < 0.5, ragged: 0, pattern: patternFor(tier, u5), noise: cfg.noise, lone: cfg.lone, grain: cfg.grain,
-    });
-    if (rows.length !== h) continue; // a row came out empty: try another
-    // the bottom row full, so what is below hangs from it
-    const last = rows[h - 1].split('');
-    const above = rows[h - 2];
-    for (let c = 0; c < last.length; c++) {
-      if (last[c] !== '.') continue;
-      const near = [last[c - 1], above[c], above[c + 1], last[c + 1]].find((x) => x && x !== '.');
-      last[c] = near ?? String(1 + Math.floor(rand(s)[1] * COLORS));
-    }
-    rows[h - 1] = last.join('');
-    return [rows, s, tier];
+    let x;
+    [s, x] = rand(s);
+    const rows = segmentRows(Math.floor(x * 2 ** 31), tier);
+    if (rows) return [rows, s, tier];
   }
 }
 
@@ -85,8 +116,8 @@ export function prepend(L, st, rows) {
   let added = 0;
   rows.forEach((row, r) => {
     for (let c = 0; c < row.length && c < L.rowW(r); c++) {
-      const ch = row.charCodeAt(c) - 48;
-      if (ch >= 1 && ch <= COLORS) { cells[r * L.W + c] = ch; added++; }
+      const v = charCell(row[c]); // colours and special bubbles alike
+      if (v) { cells[r * L.W + c] = v; if (v !== STONE) added++; }
     }
   });
   return { ...st, cells, left: st.left + added, top: st.top + k };
@@ -146,7 +177,7 @@ export function boardRows(L, st) {
   const out = [];
   for (let r = 0; r <= low; r++) {
     let row = '';
-    for (let c = 0; c < L.rowW(r); c++) row += st.cells[r * L.W + c] || '.';
+    for (let c = 0; c < L.rowW(r); c++) row += cellChar(st.cells[r * L.W + c]);
     out.push(row);
   }
   return out;
@@ -158,8 +189,8 @@ export function restoreBoard(L, saved) {
   let left = 0;
   saved.rows.forEach((row, r) => {
     for (let c = 0; c < row.length && c < L.rowW(r); c++) {
-      const ch = row.charCodeAt(c) - 48;
-      if (ch >= 1 && ch <= COLORS) { cells[r * L.W + c] = ch; left++; }
+      const v = charCell(row[c]);
+      if (v) { cells[r * L.W + c] = v; if (v !== STONE) left++; }
     }
   });
   const st = { cells, rng: saved.rng >>> 0, wait: (saved.wait ?? 0) >>> 0, seg: saved.seg >>> 0, cur: saved.cur, next: saved.next, shots: saved.shots | 0, left, top: 0, points: saved.points | 0, tier: saved.tier | 0 };

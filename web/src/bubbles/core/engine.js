@@ -29,8 +29,11 @@ export const COLS = 11;
  */
 export const VIEW_ROWS = 16;
 export const LOW_ROW = 10;
-/** Two centres closer than this touch: a little less than a bubble, so a shot slips through a gap it nearly fits. */
-export const HIT = 0.84;
+/**
+ * A shot touches a bubble when their centres come closer than this: well under a bubble's width, so shots are lenient
+ * and fit through a one-bubble gap (a casual game; it was 0.84).
+ */
+export const HIT = 0.6;
 /** The flattest angle the cannon shoots at (degrees from the horizontal). */
 export const MIN_ANGLE = 9;
 export const COLORS = 6;
@@ -67,7 +70,8 @@ export function cellChar(v) {
   if (v === BOMB) return 'X';
   return String.fromCharCode(96 + v - ROW);
 }
-function charCell(ch) {
+/** The cell value of a letter in a level's rows (see cellChar; 0 for '.' and anything unknown). */
+export function charCell(ch) {
   if (ch >= '1' && ch <= '6') return ch.charCodeAt(0) - 48;
   if (ch === 'S') return STONE;
   if (ch === 'B') return BLAST;
@@ -569,8 +573,8 @@ export function stateKey(st) {
 }
 
 /**
- * The best score known for a level: its solution's (`def.points` when the level stores it, else replayed). The stars
- * are set from it: three for 80 % of it, two for half; a win is one star. The Optimal badge stays on shots (par).
+ * The best score known for a level: `def.points` when the level stores it (the generator's best of the solver and its
+ * simulated players), else its solution's, replayed. The Optimal badge stays on shots (par).
  */
 const bestScores = new WeakMap();
 export function bestScore(def) {
@@ -591,7 +595,12 @@ export function bestScore(def) {
   return s;
 }
 const round = (v) => Math.max(10, Math.round(v / 10) * 10);
+/**
+ * The points for two and three stars (a win is one star): the level's own lines (`def.stars`: [two, three], set by
+ * the generator from how a casual player scores on it), else 50 % and 80 % of the best score known.
+ */
 export function starLimits(def) {
+  if (def.stars) return { three: def.stars[1], two: def.stars[0] };
   const best = bestScore(def);
   return { three: round(best * 0.8), two: round(best * 0.5) };
 }

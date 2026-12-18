@@ -17,8 +17,11 @@ const spawnWorker = (): WorkerLike => new Worker(new URL('../workers/endless-wor
 // several workers find a level of the wanted tier sooner; one core is left to the page
 const WORKERS = typeof navigator === 'undefined' ? 1 : Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
 
-/** One level of `difficulty`: the first exact hit of any worker, else the closest one. */
-export function generateRaw(difficulty: Difficulty, { budgetMs = 6000, spawn = spawnWorker, workers = WORKERS } = {}) {
+/**
+ * One level of `difficulty`: the first exact hit of any worker (a level that passed every check), else the best of
+ * the others. `budgetMs`: each worker's time (default: the tier's, core/endless-gen.js ENDLESS).
+ */
+export function generateRaw(difficulty: Difficulty, { budgetMs, spawn = spawnWorker, workers = WORKERS }: { budgetMs?: number; spawn?: () => WorkerLike; workers?: number } = {}) {
   const target = targetTier(Math.random, difficulty); // drawn once for all workers
   const running = new Set<WorkerLike>();
   const found: Generated[] = [];
@@ -32,7 +35,8 @@ export function generateRaw(difficulty: Difficulty, { budgetMs = 6000, spawn = s
     running.clear();
     resolve(g);
   };
-  const onMainThread = () => setTimeout(() => finish(generateLevel({ target, budgetMs: Math.min(budgetMs, 3000) }) as Generated | null), 0);
+  const seed = () => Math.floor(Math.random() * 2 ** 31);
+  const onMainThread = () => setTimeout(() => finish(generateLevel({ target, seed0: seed(), budgetMs: Math.min(budgetMs ?? 3000, 3000) }) as Generated | null), 0);
   const answered = (w: WorkerLike, level: Generated | null) => {
     if (settled || !running.delete(w)) return;
     w.terminate();
@@ -40,7 +44,7 @@ export function generateRaw(difficulty: Difficulty, { budgetMs = 6000, spawn = s
     if (level?.exact) return finish(level);
     if (level) found.push(level);
     if (pending) return;
-    if (found.length) finish(found.sort((a, b) => Math.abs(a.tier - target) - Math.abs(b.tier - target))[0]);
+    if (found.length) finish(found.sort((a, b) => (b.q ?? 0) - (a.q ?? 0))[0]);
     else if (failed === started) onMainThread();
     else finish(null);
   };
@@ -52,7 +56,7 @@ export function generateRaw(difficulty: Difficulty, { budgetMs = 6000, spawn = s
       running.add(w);
       started++;
       pending++;
-      w.postMessage({ target, budgetMs });
+      w.postMessage({ target, budgetMs, seed0: seed() });
     } catch {
       break;
     }
@@ -72,6 +76,8 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
   };
   const store = read();
   const [version, setVersion] = createSignal(0); // bumped on every change, so views follow
+  /** The next level, made in the background (see generate). */
+  let spare: { difficulty: Difficulty; job: { promise: Promise<Generated | null>; cancel(): void } } | null = null;
   const persist = () => {
     try { (storage ?? localStorage).setItem(KEY, JSON.stringify(store)); } catch { /* full or unavailable */ }
     setVersion((v) => v + 1);
@@ -91,9 +97,26 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     /** Newest first. */
     list: (): BubbleLevel[] => { version(); return store.levels.slice().reverse(); },
     find: (id: string) => { version(); return store.levels.find((l) => l.id === id) ?? null; },
+    /**
+     * A new level of `difficulty`. The next one is made in the background as soon as this one is there (while it is
+     * played), with half the workers, so "next level" is usually ready at once.
+     */
     generate(difficulty: Difficulty, opts: { budgetMs?: number } = {}): Job {
-      const job = generateRaw(difficulty, { ...opts, spawn, workers });
-      return { promise: job.promise.then((g) => (g ? add(g) : null)), cancel: job.cancel };
+      let job: { promise: Promise<Generated | null>; cancel(): void };
+      if (spare && spare.difficulty === difficulty) job = spare.job;
+      else {
+        spare?.job.cancel();
+        job = generateRaw(difficulty, { ...opts, spawn, workers });
+      }
+      spare = null;
+      let cancelled = false;
+      const promise = job.promise.then((g) => {
+        if (!g || cancelled) return null;
+        const level = add(g);
+        if (!spare) spare = { difficulty, job: generateRaw(difficulty, { ...opts, spawn, workers: Math.max(1, Math.floor(workers / 2)) }) };
+        return level;
+      });
+      return { promise, cancel: () => { cancelled = true; job.cancel(); } };
     },
   };
 }

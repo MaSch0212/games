@@ -1,12 +1,32 @@
-// Bubbles Endless mode: one generated level of a chosen difficulty. Tries candidates (core/tiers.js) from random
-// seeds until one is classified as the target tier, or the time is up: then the closest one found.
-import { LABELS, candidate } from './tiers.js';
+// Bubbles Endless mode: one generated level of a chosen difficulty, made in a web worker within a time budget
+// (docs/bubbles-generator.md, round 3: Endless). The light pipeline: the generator's candidate (generator.js) with 8
+// casual games; the level is searched once. Fallbacks, step by step:
+//   [0, relaxAt) of the budget   every check, and a special feature in some levels (ENDLESS.featureChance)
+//   [relaxAt, 1)                 plain bubbles; the best rejected candidate is kept
+//   budget over                  the best rejected candidate (exact: false); none solved: a plain candidate, no checks
+// A single solve never runs past solveCapMs (the solver's deadline), so one Master candidate cannot eat the budget.
+// Deterministic from seed0 and the clock (which candidate wins depends on how many fit in the budget); the random
+// seed0 comes from the caller (no Math.random in core/).
+import { candidate } from './generator.js';
+import { COUNT } from './features.js';
+import { rand } from './engine.js';
+import { LABELS } from './tiers.js';
 
 export const DIFFICULTIES = ['mixed', 'easy', 'medium', 'hard', 'expert', 'master'];
 /** How often "mixed" picks each tier. */
 const MIXED = [0.12, 0.25, 0.3, 0.2, 0.13];
 
-/** The tier to aim for (1-5). */
+export const ENDLESS = {
+  budgetMs: [6000, 6000, 6000, 6000, 10000], // per tier: Master needs longer
+  relaxAt: 0.6,
+  solveCapMs: 2500,
+  beam: 120,
+  featureChance: [0, 0.35, 0.5, 0.5, 0.5], // per tier: a level gets one feature
+  features: ['blast', 'breaker', 'wild', 'stone'], // pegs stay out of Endless (they need their tutorial first)
+  bombChance: [0, 0, 0.15, 0.2, 0.25],
+};
+
+/** The tier to aim for (1-5); `random` gives numbers in [0, 1). */
 export function targetTier(random, difficulty) {
   const i = DIFFICULTIES.indexOf(difficulty);
   if (i > 0) return i;
@@ -15,22 +35,43 @@ export function targetTier(random, difficulty) {
   return 3;
 }
 
+/** The light pipeline on one seed: the generator's result (see candidate) for an Endless level of `target`. */
+export function lightCandidate(target, seed, { features = true, collect = false, tests = true, deadline = Infinity, cfg = ENDLESS } = {}) {
+  const u = (k) => rand(((seed * 2654435761) ^ Math.imul(k, 0x9e3779b9)) >>> 0)[1];
+  const feature = features && u(11) < cfg.featureChance[target - 1] ? cfg.features[Math.floor(u(12) * cfg.features.length)] : null;
+  const bomb = features && u(13) < cfg.bombChance[target - 1];
+  const count = feature ? COUNT[feature][target - 1][0] + Math.floor(u(14) * (COUNT[feature][target - 1][1] - COUNT[feature][target - 1][0] + 1)) : null;
+  return candidate(target, seed, { feature, count, bomb, beam: cfg.beam, mode: 'light', deadline, collect, tests });
+}
+
 /**
- * A level for `target`, within `budgetMs`: { cols, seed, rows, shots, par, score, tier, label, solution, exact }.
- * `seed0` picks where the seeds start (random by default). Null if nothing could be solved in time.
- * @param {{ target: number, budgetMs?: number, seed0?: number, onProgress?: (tries: number) => void }} opts
+ * A level for `target` within `budgetMs` (default ENDLESS.budgetMs of the tier): { cols, seed, rows, shots, par,
+ * points, stars, solution, tier, label, exact, tries } or null. `now` can be given (tests).
+ * @param {{ target: number, seed0: number, budgetMs?: number, now?: () => number, onProgress?: (tries: number) => void }} opts
  */
-export function generateLevel({ target, budgetMs = 6000, seed0, onProgress }) {
-  const until = Date.now() + budgetMs;
-  let seed = (seed0 ?? Math.floor(Math.random() * 2 ** 31)) >>> 0, best = null, tries = 0;
-  do {
+export function generateLevel({ target, seed0, budgetMs = ENDLESS.budgetMs[target - 1], now = () => Date.now(), onProgress, cfg = ENDLESS }) {
+  const start = now(), end = start + budgetMs, relax = start + budgetMs * cfg.relaxAt;
+  let seed = seed0 >>> 0, best = null, tries = 0;
+  const better = (a, b) => !b || a.why.length < b.why.length || (a.why.length === b.why.length && a.level.q > b.level.q);
+  const out = (r, exact) => ({ ...r.level, label: LABELS[target - 1], exact, tries });
+  while (now() < end) {
     seed = (seed + 1) >>> 0;
     tries++;
-    const lv = candidate(target, seed);
+    const deadline = Math.min(end, now() + cfg.solveCapMs);
+    const relaxed = now() >= relax; // plain bubbles, and every rule judged so a rejected level can still be kept
+    const r = lightCandidate(target, seed, { features: !relaxed, collect: relaxed, deadline, cfg });
     onProgress?.(tries);
-    if (!lv) continue;
-    if (lv.tier === target) return { ...lv, label: LABELS[lv.tier - 1], exact: true };
-    if (!best || Math.abs(lv.tier - target) < Math.abs(best.tier - target)) best = lv;
-  } while (Date.now() < until);
-  return best && { ...best, exact: false };
+    if (!r.level) continue;
+    if (r.ok) return out(r, true);
+    if (better(r, best)) best = r;
+  }
+  if (best) return out(best, false);
+  // nothing solved in time: a plain candidate with no checks and no clock (rare)
+  for (let k = 0; k < 20; k++) {
+    seed = (seed + 1) >>> 0;
+    tries++;
+    const r = lightCandidate(target, seed, { features: false, collect: true, tests: false, cfg });
+    if (r.level) return out(r, false);
+  }
+  return null;
 }
