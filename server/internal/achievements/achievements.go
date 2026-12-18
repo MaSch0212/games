@@ -200,13 +200,14 @@ func load(ctx context.Context, tx *sql.Tx, user int64) (State, error) {
 }
 
 // community looks at the player's shared levels: how many other players solved them, and how they were rated.
+// community counts Sokoban's shared levels only: the achievements it feeds are Sokoban's.
 func community(ctx context.Context, tx *sql.Tx, user int64) (Community, error) {
 	var c Community
 	err := tx.QueryRowContext(ctx, `
 		SELECT COALESCE(MAX(n), 0) FROM (
 			SELECT COUNT(DISTINCT p.user_id) AS n
 			FROM user_levels l JOIN progress p ON p.level_id = l.id AND p.user_id != l.user_id
-			WHERE l.user_id = ? AND l.published_at IS NOT NULL
+			WHERE l.user_id = ? AND l.game = 'sokoban' AND l.published_at IS NOT NULL
 			GROUP BY l.id)`, user).Scan(&c.Solvers)
 	if err != nil {
 		return c, err
@@ -215,7 +216,7 @@ func community(ctx context.Context, tx *sql.Tx, user int64) (Community, error) {
 		SELECT COALESCE(MAX(n), 0) FROM (
 			SELECT COUNT(*) AS n
 			FROM user_levels l JOIN ratings r ON r.level_id = l.id
-			WHERE l.user_id = ? AND l.published_at IS NOT NULL
+			WHERE l.user_id = ? AND l.game = 'sokoban' AND l.published_at IS NOT NULL
 			GROUP BY l.id HAVING AVG(r.stars) >= 4)`, user).Scan(&c.Liked)
 	return c, err
 }

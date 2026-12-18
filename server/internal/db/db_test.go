@@ -57,6 +57,9 @@ func TestOptimalIsGivenToFlawlessResultsAtTheBestPossible(t *testing.T) {
 		`ALTER TABLE progress DROP COLUMN on_time`, // added in 0011
 		`DROP TABLE scores`,                        // added in 0012
 		`ALTER TABLE progress DROP COLUMN score`,   // added in 0013
+		`DROP INDEX user_levels_user_game`,         // added in 0014
+		`ALTER TABLE user_levels DROP COLUMN game`, // added in 0014
+		`ALTER TABLE user_levels DROP COLUMN extra`,
 		`PRAGMA user_version = 8`,
 	} {
 		if _, err := d.Exec(q); err != nil {

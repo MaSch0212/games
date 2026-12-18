@@ -2,6 +2,8 @@ package api
 
 import (
 	"compress/gzip"
+	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -10,7 +12,9 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"github.com/MaSch0212/games/server/internal/accounts"
 	"github.com/MaSch0212/games/server/internal/catalog"
+	"github.com/MaSch0212/games/server/internal/community"
 	"github.com/MaSch0212/games/server/internal/db"
 )
 
@@ -191,5 +195,36 @@ func TestSharedLevels(t *testing.T) {
 	h, _ := server(t)
 	if r := get(h, "/api/levels/shared"); r.Code != 200 || r.Body.String() != `{"levels":[]}` {
 		t.Fatalf("shared levels %d %s", r.Code, r.Body)
+	}
+}
+
+func TestSharedLevelsPerGame(t *testing.T) {
+	ctx := context.Background()
+	d, err := db.Open(filepath.Join(t.TempDir(), "games.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Close() })
+	h := New(d, catalog.Document{Version: "v1"}, []byte(`{}`), fstest.MapFS{"index.html": {Data: []byte("app")}}, "", nil)
+	if r := get(h, "/api/bubbles/levels/shared"); r.Code != 200 || r.Body.String() != `{"levels":[]}` || r.Header().Get("Cache-Control") != "no-cache" {
+		t.Fatalf("shared Bubbles levels %d %s", r.Code, r.Body)
+	}
+	u, err := accounts.SignIn(ctx, d, accounts.Identity{Provider: "google", Subject: "1"}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+	if _, err := community.PublishBubbles(ctx, d, u, community.BubblesLevel{ID: id, Name: "Pop", Rows: []string{"11223344556"}, Seed: 7, UpdatedAt: 1,
+		Check: community.BubblesCheck{Status: "ok", Par: 2, Shots: 5, Points: 300, Stars: []int{100, 200, 300}, Tier: 1, Label: "Easy"}}); err != nil {
+		t.Fatal(err)
+	}
+	var got struct{ Levels []map[string]any }
+	r := get(h, "/api/bubbles/levels/shared")
+	json.Unmarshal(r.Body.Bytes(), &got)
+	if len(got.Levels) != 1 || got.Levels[0]["id"] != id || got.Levels[0]["cols"] != float64(11) || got.Levels[0]["seed"] != float64(7) {
+		t.Fatalf("shared Bubbles levels %s", r.Body)
+	}
+	if r := get(h, "/api/levels/shared"); r.Body.String() != `{"levels":[]}` {
+		t.Fatalf("a Bubbles level shared as Sokoban: %s", r.Body)
 	}
 }

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/MaSch0212/games/server/internal/catalog"
+	"github.com/MaSch0212/games/server/internal/community"
 	"github.com/MaSch0212/games/server/internal/db"
 )
 
@@ -490,6 +491,74 @@ func TestOwnLevelsSyncAndPublish(t *testing.T) {
 	}
 	if status, _ := post("/api/levels/publish", strings.Replace(draft, `#@$.#`, `#@*.#`, 1)); status != http.StatusConflict {
 		t.Fatalf("changing a published level: %d", status)
+	}
+}
+
+func TestOwnBubblesLevelsSyncAndPublish(t *testing.T) {
+	w := setup(t)
+	post := func(path, body string) (int, map[string]any) {
+		t.Helper()
+		res, err := w.client.Post(w.app.URL+path, "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var out map[string]any
+		json.NewDecoder(res.Body).Decode(&out)
+		return res.StatusCode, out
+	}
+	const id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+	draft := `{"id":"` + id + `","name":"Pop","rows":["11223344556","1.....2..."],"seed":4294967295,"powers":true,"updatedAt":5,` +
+		`"check":{"status":"ok","par":3,"shots":10,"points":500,"stars":[100,200,400],"tier":1,"label":"Easy","mech":[]}}`
+	broken := `{"id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","name":"Bad","rows":["1122334455"],"seed":1,"updatedAt":5,"check":{"status":"unknown"}}`
+	if status, _ := post("/api/bubbles/levels/mine", `{"levels":[`+draft+`]}`); status != http.StatusUnauthorized {
+		t.Fatalf("sync without session: %d", status)
+	}
+	claims := map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-1"}
+	w.signIn(t, w.client, "google", "return=/", claims, nil)
+	status, got := post("/api/bubbles/levels/mine", `{"levels":[`+draft+`,`+broken+`]}`)
+	levels, _ := got["levels"].([]any)
+	if status != http.StatusOK || len(levels) != 1 {
+		t.Fatalf("sync: %d %v", status, got)
+	}
+	if l := levels[0].(map[string]any); l["seed"] != float64(4294967295) || l["powers"] != true {
+		t.Fatalf("sync lost the seed or powers: %v", l)
+	}
+	// the Sokoban levels are another list
+	res, err := w.client.Get(w.app.URL + "/api/levels/mine")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sokoban map[string]any
+	json.NewDecoder(res.Body).Decode(&sokoban)
+	res.Body.Close()
+	if l, _ := sokoban["levels"].([]any); len(l) != 0 {
+		t.Fatalf("a Bubbles level among the Sokoban ones: %v", sokoban)
+	}
+	if status, got := post("/api/bubbles/levels/publish", strings.Replace(draft, `"status":"ok"`, `"status":"unsolvable"`, 1)); status != http.StatusBadRequest {
+		t.Fatalf("publishing an unsolvable level: %d %v", status, got)
+	}
+	if status, _ := post("/api/levels/publish", `{"id":"`+id+`","rows":["#####","#@$.#","#####"],"updatedAt":9,`+
+		`"check":{"status":"ok","par":1,"score":2,"tier":1,"label":"Easy"}}`); status != http.StatusConflict {
+		t.Fatalf("a Bubbles id published as Sokoban: %d", status)
+	}
+	status, got = post("/api/bubbles/levels/publish", strings.Replace(draft, `"name"`, `"author":"Ann","name"`, 1))
+	if status != http.StatusOK || got["publishedAt"] == "" || got["author"] != "Ann" || got["seed"] != float64(4294967295) {
+		t.Fatalf("publish: %d %v", status, got)
+	}
+	if status, _ := post("/api/bubbles/levels/publish", strings.Replace(draft, `"seed":4294967295`, `"seed":1`, 1)); status != http.StatusConflict {
+		t.Fatalf("changing a published level: %d", status)
+	}
+	if shared, _ := community.ListBubbles(context.Background(), w.db); len(shared) != 1 || shared[0].ID != id {
+		t.Fatalf("shared: %+v", shared)
+	}
+	if shared, _ := community.List(context.Background(), w.db); len(shared) != 0 {
+		t.Fatalf("shared as Sokoban: %+v", shared)
+	}
+	// progress on it is kept with Bubbles' progress
+	status, got = post("/api/bubbles/progress", `{"best":{"`+id+`":450}}`)
+	if best, _ := got["best"].(map[string]any); status != http.StatusOK || best[id] != float64(450) {
+		t.Fatalf("progress: %d %v", status, got)
 	}
 }
 

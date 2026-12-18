@@ -471,7 +471,7 @@ gap (a casual game).
 
 The overview has five tabs: **Levels** (the campaign), **Challenges** (the daily challenges and the holiday levels, as
 in Sokoban: `docs/game-frame.md`), **Endless** (levels made on the spot in web workers, of a chosen
-difficulty, kept on the device: `core/endless-gen.js`, `state/endless.ts`), **Zen** and **Rush**. Zen and Rush play a
+difficulty, kept on the device: `core/endless-gen.js`, `state/endless.ts`), **Workshop**, **Zen** and **Rush**. Zen and Rush play a
 board without end (`core/arcade.js`): segments of rows come from above while the ceiling is still far off screen, each
 of its own difficulty (Rush only up to Hard). Zen has no shot limit, counts points as the campaign does (without the
 bonus for shots left) and keeps its board; Rush slides the board down from the first shot on, faster up to a top speed,
@@ -539,6 +539,19 @@ plain bubbles, every theme once in a shuffled round; Monday and Tuesday are Medi
 and Saturday Expert, Sunday Master. The holiday levels have Sokoban's holidays, counts, opening days and difficulties.
 The campaign file lives with Sokoban's in `server/internal/catalog/data/` so the server knows its levels for the synced
 progress and the leaderboard; the app bundles it.
+
+**Workshop** (as Sokoban's): the player's own levels and those other players shared. The editor
+(`/bubbles/editor`, `/bubbles/editor/<id>`, `web/src/bubbles/editor/`) draws the board with the game's renderer; the
+palette holds every special bubble in a chosen colour (tapping a turning breaker, countdown or chameleon again changes
+its line, shots or other colour), "Shuffle" draws another order of bubbles to shoot (the level's seed) and "Powers"
+turns the power meter on. Fireflies make the level a fireflies level. Every change is checked in a web worker
+(`core/check.js`, `workers/check-worker.js`): the rows must hang from the ceiling and every lock needs its key; the
+solver gives par and the best points, the shot limit is fitted above par, the star lines come from simulated casual
+games and the difficulty from par and how far casual play falls behind. Own levels are kept on the device
+(`state/mine.ts`, synced through `/api/bubbles/levels/mine`); a level that can be cleared plays at `/bubbles/mine/<id>`
+and can be shared for good (`POST /api/bubbles/levels/publish`; the server stores it in `levels` as collection
+`bubbles-community`). Shared levels (`GET /api/bubbles/levels/shared`, `state/shared.ts`) play at `/bubbles/shared/<id>`;
+their results sync like the campaign's but count on no leaderboard.
 
 Ideas for what comes next (special bubbles, power-ups, goals; nothing decided): `docs/bubbles-feature-ideas.md`.
 

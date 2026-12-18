@@ -10,7 +10,7 @@ type Game struct {
 	Campaign string   // the levels shipped with the app (catalog)
 	Daily    string   // one level a day (daily)
 	Holiday  string   // the holiday levels (daily)
-	Other    []string // further collections whose progress is kept (Sokoban: the players' own levels)
+	Other    []string // further collections whose progress is kept (the players' own levels)
 	// Scored: a result is points, the more the better (Bubbles); otherwise moves, the fewer the better (Sokoban).
 	Scored bool
 	// SeenPrefix goes in front of the help cards a player has seen, so the games' cards never mix.
@@ -19,7 +19,7 @@ type Game struct {
 
 var (
 	Sokoban = Game{ID: "sokoban", Campaign: "campaign", Daily: "daily", Holiday: "holiday", Other: []string{"community"}}
-	Bubbles = Game{ID: "bubbles", Campaign: "bubbles-campaign", Daily: "bubbles-daily", Holiday: "bubbles-holiday", Scored: true, SeenPrefix: "bubbles-"}
+	Bubbles = Game{ID: "bubbles", Campaign: "bubbles-campaign", Daily: "bubbles-daily", Holiday: "bubbles-holiday", Other: []string{"bubbles-community"}, Scored: true, SeenPrefix: "bubbles-"}
 	// All, in the order the app shows them.
 	All = []Game{Sokoban, Bubbles}
 )

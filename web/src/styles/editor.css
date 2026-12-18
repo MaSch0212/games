@@ -128,3 +128,13 @@ a.ws-card-btn:hover { text-decoration: none; background: var(--panel-hover); }
   .ed-head .level-facts { gap: 0.45rem; }
 }
 @media (max-width: 360px) { .ed-head .level-tier .tier-name { display: none; } }
+/* Bubbles' editor (web/src/bubbles/editor): the game's own board, painted on with a finger or the mouse */
+.bubbles-editor .ed-stage canvas { display: block; touch-action: none; cursor: crosshair; border-radius: 8px; }
+.bubbles-editor .ed-stage canvas.locked { cursor: default; }
+.ed-colours { display: grid; grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(2, 38px); gap: 4px; }
+.ed-colour img { border-radius: 50%; }
+.bubbles-editor .playbar button.on { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 420px) {
+  .bubbles-editor .playbar button { width: 52px; min-width: 52px; padding-inline: 2px; }
+  .bubbles-editor .playbar .groups { gap: 4px; }
+}

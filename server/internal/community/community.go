@@ -1,5 +1,8 @@
 // Package community stores the levels players build in the editor: their drafts, synced between their devices, and
 // the levels they published for everyone to play. A published level never changes again.
+//
+// Each game with an editor (Sokoban, Bubbles) has its own levels in the same table: a kind tells them apart, and one
+// game's sync or publish never sees, changes or reveals a level of the other.
 package community
 
 import (
@@ -8,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -25,7 +29,7 @@ var (
 )
 
 const (
-	MaxLevels = 1000 // per player, deleted ones included
+	MaxLevels = 1000 // per player and game, deleted ones included
 	maxName   = 60   // characters
 	maxShared = 2000 // the newest published levels listed
 )
@@ -35,6 +39,35 @@ var (
 	mech   = regexp.MustCompile(`^[a-z]{1,16}$`)
 	labels = map[string]bool{"Easy": true, "Medium": true, "Hard": true, "Expert": true, "Master": true}
 )
+
+// kind is what differs between the games' own levels in storage: which rows of user_levels are theirs, and which
+// collection of the levels table their published levels go into.
+type kind struct {
+	game       string
+	collection string
+	// reusable: collections of the levels table whose ids a published level may take (a copied endless level keeps
+	// its id); any other level there (a campaign level, another game's) keeps its id to itself.
+	reusable []string
+}
+
+var (
+	sokoban = kind{game: "sokoban", collection: "community", reusable: []string{"endless", "community"}}
+	bubbles = kind{game: "bubbles", collection: "bubbles-community", reusable: []string{"bubbles-community"}}
+)
+
+// record is a level as user_levels keeps it, alike for every game: what differs is in checked and extra (JSON).
+type record struct {
+	id        string
+	name      string
+	rows      []string
+	checked   string
+	extra     string
+	updatedAt int64
+	deleted   bool
+	author    string
+	published string
+	copied    bool
+}
 
 // Check is what the app's solver found for a layout. Status: "ok" (solvable; the other fields are set), "unsolvable",
 // "unknown" (too large to decide) or "invalid".
@@ -64,17 +97,22 @@ func (c Check) clean() Check {
 	default:
 		return Check{Status: "unknown"}
 	}
+	c.Mech = cleanMech(c.Mech)
+	return c
+}
+
+// cleanMech keeps the mechanic names that look like one, at most 32.
+func cleanMech(in []string) []string {
 	m := []string{}
-	for _, x := range c.Mech {
+	for _, x := range in {
 		if mech.MatchString(x) && len(m) < 32 {
 			m = append(m, x)
 		}
 	}
-	c.Mech = m
-	return c
+	return m
 }
 
-// Level is a player's own level, in the shape the app keeps it.
+// Level is a player's own Sokoban level, in the shape the app keeps it.
 type Level struct {
 	ID        string   `json:"id"`
 	Name      string   `json:"name"`
@@ -88,7 +126,7 @@ type Level struct {
 	Copied bool `json:"copied,omitempty"`
 }
 
-// Shared is a published level, as everyone sees it.
+// Shared is a published Sokoban level, as everyone sees it.
 type Shared struct {
 	ID        string   `json:"id"`
 	Name      string   `json:"name"`
@@ -116,23 +154,25 @@ func valid(l Level) bool {
 	return uuid.MatchString(l.ID) && layout.Valid(l.Rows) && l.UpdatedAt > 0
 }
 
-type stored struct {
-	owner     int64
-	updatedAt int64
-	published bool
-	rows      string
+func (l Level) record() record {
+	checked, _ := json.Marshal(l.Check.clean())
+	return record{id: l.ID, name: cleanText(l.Name), rows: l.Rows, checked: string(checked), extra: "{}",
+		updatedAt: l.UpdatedAt, deleted: l.Deleted, author: l.Author, published: l.Published, copied: l.Copied}
 }
 
-func find(ctx context.Context, tx *sql.Tx, id string) (*stored, error) {
-	var s stored
-	var published sql.NullString
-	err := tx.QueryRowContext(ctx, `SELECT user_id, updated_at, published_at, rows FROM user_levels WHERE id = ?`, id).
-		Scan(&s.owner, &s.updatedAt, &published, &s.rows)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
+func sokobanLevel(r record) Level {
+	l := Level{ID: r.id, Name: r.name, Rows: r.rows, UpdatedAt: r.updatedAt, Deleted: r.deleted, Author: r.author,
+		Published: r.published, Copied: r.copied}
+	json.Unmarshal([]byte(r.checked), &l.Check)
+	return l
+}
+
+func sokobanLevels(rs []record) []Level {
+	out := make([]Level, len(rs))
+	for i, r := range rs {
+		out[i] = sokobanLevel(r)
 	}
-	s.published = published.Valid
-	return &s, err
+	return out
 }
 
 // Sync takes in a device's own levels and returns all of the player's. Per level the newer edit wins; published
@@ -141,86 +181,26 @@ func Sync(ctx context.Context, d *sql.DB, user int64, levels []Level) ([]Level, 
 	if len(levels) > MaxLevels {
 		return nil, ErrTooMany
 	}
-	tx, err := d.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback()
-	var count int
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM user_levels WHERE user_id = ?`, user).Scan(&count); err != nil {
-		return nil, err
-	}
+	in := make([]record, 0, len(levels))
 	for _, l := range levels {
-		if !valid(l) {
-			continue
-		}
-		s, err := find(ctx, tx, l.ID)
-		if err != nil {
-			return nil, err
-		}
-		checked, _ := json.Marshal(l.Check.clean())
-		switch {
-		case s == nil:
-			if count >= MaxLevels {
-				return nil, ErrTooMany
-			}
-			count++
-			_, err = tx.ExecContext(ctx, `INSERT INTO user_levels (id, user_id, name, rows, checked, updated_at, deleted, copied)
-				VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, l.ID, user, cleanText(l.Name), strings.Join(l.Rows, "\n"), string(checked), l.UpdatedAt, l.Deleted, l.Copied)
-		case s.owner != user:
-			continue
-		case s.published || l.UpdatedAt <= s.updatedAt:
-			// the copied mark is taken from any device, also with an older edit
-			if l.Copied {
-				_, err = tx.ExecContext(ctx, `UPDATE user_levels SET copied = 1 WHERE id = ?`, l.ID)
-			}
-		default:
-			_, err = tx.ExecContext(ctx, `UPDATE user_levels SET name = ?, rows = ?, checked = ?, updated_at = ?, deleted = ?,
-				copied = copied OR ? WHERE id = ?`,
-				cleanText(l.Name), strings.Join(l.Rows, "\n"), string(checked), l.UpdatedAt, l.Deleted, l.Copied, l.ID)
-		}
-		if err != nil {
-			return nil, err
+		if valid(l) {
+			in = append(in, l.record())
 		}
 	}
-	all, err := mine(ctx, tx, user)
+	out, err := syncKind(ctx, d, user, sokoban, in)
 	if err != nil {
 		return nil, err
 	}
-	return all, tx.Commit()
+	return sokobanLevels(out), nil
 }
 
 // Mine returns the player's own levels, deleted ones included.
 func Mine(ctx context.Context, d *sql.DB, user int64) ([]Level, error) {
-	tx, err := d.BeginTx(ctx, nil)
+	out, err := mineKind(ctx, d, user, sokoban)
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback()
-	return mine(ctx, tx, user)
-}
-
-func mine(ctx context.Context, tx *sql.Tx, user int64) ([]Level, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT id, name, rows, checked, updated_at, deleted, author, published_at, copied
-		FROM user_levels WHERE user_id = ? ORDER BY updated_at`, user)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []Level{}
-	for rows.Next() {
-		var l Level
-		var layoutRows, checked string
-		var published sql.NullString
-		if err := rows.Scan(&l.ID, &l.Name, &layoutRows, &checked, &l.UpdatedAt, &l.Deleted, &l.Author, &published, &l.Copied); err != nil {
-			return nil, err
-		}
-		l.Rows = strings.Split(layoutRows, "\n")
-		json.Unmarshal([]byte(checked), &l.Check)
-		l.Published = published.String
-		out = append(out, l)
-	}
-	return out, rows.Err()
+	return sokobanLevels(out), nil
 }
 
 // Publish stores the level as given and shares it with everyone. It must have a solution (the app's solver decides)
@@ -232,77 +212,11 @@ func Publish(ctx context.Context, d *sql.DB, user int64, l Level) (Level, error)
 	if !l.Check.solvable() {
 		return Level{}, ErrUnchecked
 	}
-	l.Check = l.Check.clean()
-	l.Name, l.Author, l.Deleted = cleanText(l.Name), cleanText(l.Author), false
-	tx, err := d.BeginTx(ctx, nil)
+	r, err := publishKind(ctx, d, user, sokoban, l.record(), func(r record) any { return shared(sokobanLevel(r)) })
 	if err != nil {
 		return Level{}, err
 	}
-	defer tx.Rollback()
-	s, err := find(ctx, tx, l.ID)
-	if err != nil {
-		return Level{}, err
-	}
-	switch {
-	case s != nil && s.owner != user:
-		return Level{}, ErrNotYours
-	case s != nil && s.published && s.rows != strings.Join(l.Rows, "\n"):
-		return Level{}, ErrPublished
-	case s != nil && s.published:
-		all, err := mine(ctx, tx, user)
-		if err != nil {
-			return Level{}, err
-		}
-		for _, x := range all {
-			if x.ID == l.ID {
-				return x, nil
-			}
-		}
-	}
-	// a campaign level keeps its id
-	var collection string
-	err = tx.QueryRowContext(ctx, `SELECT collection FROM levels WHERE id = ?`, l.ID).Scan(&collection)
-	if err == nil && collection != "endless" && collection != "community" {
-		return Level{}, ErrNotYours
-	}
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return Level{}, err
-	}
-	if s == nil {
-		var count int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM user_levels WHERE user_id = ?`, user).Scan(&count); err != nil {
-			return Level{}, err
-		}
-		if count >= MaxLevels {
-			return Level{}, ErrTooMany
-		}
-	} else if s.updatedAt > l.UpdatedAt {
-		l.UpdatedAt = s.updatedAt
-	}
-	l.Published = time.Now().UTC().Format(time.RFC3339)
-	checked, _ := json.Marshal(l.Check)
-	joined := strings.Join(l.Rows, "\n")
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO user_levels (id, user_id, name, rows, checked, updated_at, deleted, author, published_at, copied)
-		VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
-		ON CONFLICT (id) DO UPDATE SET name = excluded.name, rows = excluded.rows, checked = excluded.checked,
-			updated_at = excluded.updated_at, deleted = 0, author = excluded.author, published_at = excluded.published_at,
-			copied = user_levels.copied OR excluded.copied`,
-		l.ID, user, l.Name, joined, string(checked), l.UpdatedAt, l.Author, l.Published, l.Copied); err != nil {
-		return Level{}, err
-	}
-	if err := tx.QueryRowContext(ctx, `SELECT copied FROM user_levels WHERE id = ?`, l.ID).Scan(&l.Copied); err != nil {
-		return Level{}, err
-	}
-	data, _ := json.Marshal(shared(l))
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO levels (id, collection, rows, data, layout_hash, active) VALUES (?, 'community', ?, ?, ?, 1)
-		ON CONFLICT (id) DO UPDATE SET collection = 'community', rows = excluded.rows, data = excluded.data,
-			layout_hash = excluded.layout_hash, active = 1`,
-		l.ID, joined, string(data), catalog.LayoutHash(l.Rows)); err != nil {
-		return Level{}, err
-	}
-	return l, tx.Commit()
+	return sokobanLevel(r), nil
 }
 
 func shared(l Level) Shared {
@@ -316,22 +230,217 @@ func shared(l Level) Shared {
 
 // List returns the published levels, newest first.
 func List(ctx context.Context, d *sql.DB) ([]Shared, error) {
-	rows, err := d.QueryContext(ctx, `SELECT id, name, rows, checked, author, published_at FROM user_levels
-		WHERE published_at IS NOT NULL ORDER BY published_at DESC, rowid DESC LIMIT ?`, maxShared)
+	rs, err := listKind(ctx, d, sokoban)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Shared, len(rs))
+	for i, r := range rs {
+		out[i] = shared(sokobanLevel(r))
+	}
+	return out, nil
+}
+
+// The storage below is the same for every game; the functions above and in bubbles.go check a game's levels and turn
+// them into records and back.
+
+type stored struct {
+	owner     int64
+	game      string
+	updatedAt int64
+	published bool
+	rows      string
+	extra     string
+}
+
+func find(ctx context.Context, tx *sql.Tx, id string) (*stored, error) {
+	var s stored
+	var published sql.NullString
+	err := tx.QueryRowContext(ctx, `SELECT user_id, game, updated_at, published_at, rows, extra FROM user_levels WHERE id = ?`, id).
+		Scan(&s.owner, &s.game, &s.updatedAt, &published, &s.rows, &s.extra)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	s.published = published.Valid
+	return &s, err
+}
+
+func count(ctx context.Context, tx *sql.Tx, user int64, k kind) (int, error) {
+	var n int
+	err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM user_levels WHERE user_id = ? AND game = ?`, user, k.game).Scan(&n)
+	return n, err
+}
+
+// syncKind stores the device's levels (already checked and cleaned) of one game and returns all of the player's.
+func syncKind(ctx context.Context, d *sql.DB, user int64, k kind, levels []record) ([]record, error) {
+	tx, err := d.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	n, err := count(ctx, tx, user, k)
+	if err != nil {
+		return nil, err
+	}
+	for _, l := range levels {
+		s, err := find(ctx, tx, l.id)
+		if err != nil {
+			return nil, err
+		}
+		joined := strings.Join(l.rows, "\n")
+		switch {
+		case s == nil:
+			if n >= MaxLevels {
+				return nil, ErrTooMany
+			}
+			n++
+			_, err = tx.ExecContext(ctx, `INSERT INTO user_levels (id, user_id, game, name, rows, checked, extra, updated_at, deleted, copied)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, l.id, user, k.game, l.name, joined, l.checked, l.extra, l.updatedAt, l.deleted, l.copied)
+		case s.owner != user || s.game != k.game:
+			continue
+		case s.published || l.updatedAt <= s.updatedAt:
+			// the copied mark is taken from any device, also with an older edit
+			if l.copied {
+				_, err = tx.ExecContext(ctx, `UPDATE user_levels SET copied = 1 WHERE id = ?`, l.id)
+			}
+		default:
+			_, err = tx.ExecContext(ctx, `UPDATE user_levels SET name = ?, rows = ?, checked = ?, extra = ?, updated_at = ?,
+				deleted = ?, copied = copied OR ? WHERE id = ?`,
+				l.name, joined, l.checked, l.extra, l.updatedAt, l.deleted, l.copied, l.id)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	all, err := mine(ctx, tx, user, k)
+	if err != nil {
+		return nil, err
+	}
+	return all, tx.Commit()
+}
+
+func mineKind(ctx context.Context, d *sql.DB, user int64, k kind) ([]record, error) {
+	tx, err := d.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	return mine(ctx, tx, user, k)
+}
+
+func mine(ctx context.Context, tx *sql.Tx, user int64, k kind) ([]record, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT id, name, rows, checked, extra, updated_at, deleted, author, published_at, copied
+		FROM user_levels WHERE user_id = ? AND game = ? ORDER BY updated_at`, user, k.game)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	out := []Shared{}
+	out := []record{}
 	for rows.Next() {
-		var l Level
-		var layoutRows, checked string
-		if err := rows.Scan(&l.ID, &l.Name, &layoutRows, &checked, &l.Author, &l.Published); err != nil {
+		var r record
+		var layoutRows string
+		var published sql.NullString
+		if err := rows.Scan(&r.id, &r.name, &layoutRows, &r.checked, &r.extra, &r.updatedAt, &r.deleted, &r.author, &published, &r.copied); err != nil {
 			return nil, err
 		}
-		l.Rows = strings.Split(layoutRows, "\n")
-		json.Unmarshal([]byte(checked), &l.Check)
-		out = append(out, shared(l))
+		r.rows = strings.Split(layoutRows, "\n")
+		r.published = published.String
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// publishKind stores a level of one game (checked, with a solution) as published and puts it into the game's
+// collection of the levels table, with data as everyone sees it (made by shared from the stored level).
+func publishKind(ctx context.Context, d *sql.DB, user int64, k kind, l record, shared func(record) any) (record, error) {
+	l.author, l.deleted = cleanText(l.author), false
+	tx, err := d.BeginTx(ctx, nil)
+	if err != nil {
+		return record{}, err
+	}
+	defer tx.Rollback()
+	s, err := find(ctx, tx, l.id)
+	if err != nil {
+		return record{}, err
+	}
+	joined := strings.Join(l.rows, "\n")
+	switch {
+	case s != nil && (s.owner != user || s.game != k.game):
+		return record{}, ErrNotYours
+	case s != nil && s.published && (s.rows != joined || s.extra != l.extra):
+		return record{}, ErrPublished
+	case s != nil && s.published:
+		all, err := mine(ctx, tx, user, k)
+		if err != nil {
+			return record{}, err
+		}
+		for _, x := range all {
+			if x.id == l.id {
+				return x, nil
+			}
+		}
+	}
+	// a campaign level keeps its id
+	var collection string
+	err = tx.QueryRowContext(ctx, `SELECT collection FROM levels WHERE id = ?`, l.id).Scan(&collection)
+	if err == nil && !slices.Contains(k.reusable, collection) {
+		return record{}, ErrNotYours
+	}
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return record{}, err
+	}
+	if s == nil {
+		n, err := count(ctx, tx, user, k)
+		if err != nil {
+			return record{}, err
+		}
+		if n >= MaxLevels {
+			return record{}, ErrTooMany
+		}
+	} else if s.updatedAt > l.updatedAt {
+		l.updatedAt = s.updatedAt
+	}
+	l.published = time.Now().UTC().Format(time.RFC3339)
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO user_levels (id, user_id, game, name, rows, checked, extra, updated_at, deleted, author, published_at, copied)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET name = excluded.name, rows = excluded.rows, checked = excluded.checked,
+			extra = excluded.extra, updated_at = excluded.updated_at, deleted = 0, author = excluded.author,
+			published_at = excluded.published_at, copied = user_levels.copied OR excluded.copied`,
+		l.id, user, k.game, l.name, joined, l.checked, l.extra, l.updatedAt, l.author, l.published, l.copied); err != nil {
+		return record{}, err
+	}
+	if err := tx.QueryRowContext(ctx, `SELECT copied FROM user_levels WHERE id = ?`, l.id).Scan(&l.copied); err != nil {
+		return record{}, err
+	}
+	data, _ := json.Marshal(shared(l))
+	if _, err := tx.ExecContext(ctx, `
+		INSERT INTO levels (id, collection, rows, data, layout_hash, active) VALUES (?, ?, ?, ?, ?, 1)
+		ON CONFLICT (id) DO UPDATE SET collection = excluded.collection, rows = excluded.rows, data = excluded.data,
+			layout_hash = excluded.layout_hash, active = 1`,
+		l.id, k.collection, joined, string(data), catalog.LayoutHash(l.rows)); err != nil {
+		return record{}, err
+	}
+	return l, tx.Commit()
+}
+
+// listKind returns the published levels of one game, newest first.
+func listKind(ctx context.Context, d *sql.DB, k kind) ([]record, error) {
+	rows, err := d.QueryContext(ctx, `SELECT id, name, rows, checked, extra, author, published_at FROM user_levels
+		WHERE published_at IS NOT NULL AND game = ? ORDER BY published_at DESC, rowid DESC LIMIT ?`, k.game, maxShared)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []record{}
+	for rows.Next() {
+		var r record
+		var layoutRows string
+		if err := rows.Scan(&r.id, &r.name, &layoutRows, &r.checked, &r.extra, &r.author, &r.published); err != nil {
+			return nil, err
+		}
+		r.rows = strings.Split(layoutRows, "\n")
+		out = append(out, r)
 	}
 	return out, rows.Err()
 }

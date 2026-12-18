@@ -507,9 +507,9 @@ The app already has these for Sokoban, and most of the plumbing is shared (see `
 - **Endless:** Sokoban generates levels in a web worker and keeps them in `localStorage`, with "Customize" for size,
   difficulty and required features. The bubble generator is much faster than Sokoban's, so this is mostly a list page
   and a feature list. A natural extra here: a long level of many screens as a relaxed mode.
-- **Level editor and Workshop:** Sokoban's editor checks a level with the solver before it can be shared. A bubble
-  level is a grid of cells, a colour count, a seed and a shot limit, so the editor is simple; the shot limit should come
-  from the solver's par plus a slack the author picks, never typed in freely.
+- **Level editor and Workshop:** done (2026-12-18, `web/src/bubbles/editor/`, README). The shot limit, star lines and
+  difficulty come from the check (`core/check.js`); an author's slack on the shot limit and pegs are not in the editor
+  yet.
 - **Achievements:** a new game registers a `Source` with `achievements.register` and ids `bubbles.<name>`, never
   changed once shipped. Ideas that fit: clear a level with shots to spare, drop 20 bubbles with one shot, solve a
   level without a swap, finish a chapter with three stars throughout.

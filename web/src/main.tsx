@@ -11,6 +11,7 @@ import { watchOutbox } from './sokoban/state/ratings';
 import { watchSync as watchBubblesSync } from './bubbles/state/sync';
 import { watchSync } from './sokoban/state/sync';
 import { watchMine } from './sokoban/state/mine';
+import { watchMine as watchBubblesMine } from './bubbles/state/mine';
 import { fillOptimal } from './sokoban/state/fill-optimal';
 import { watchAchievements } from './achievements/watch';
 
@@ -25,6 +26,7 @@ watchSync();
 watchBubblesSync();
 watchScores();
 watchMine();
+watchBubblesMine();
 void fillOptimal();
 watchAchievements();
 registerApp();

@@ -20,6 +20,7 @@ import { HolidayLevels } from './HolidayBoard';
 import { HelpDialog } from '../game/HelpDialog';
 import { ArcadeTab } from './ArcadeTab';
 import { ChallengesTab } from './ChallengesTab';
+import { WorkshopTab } from './WorkshopTab';
 import { now } from '../../shared/holiday';
 import { localToday, refreshDaily, todaysDaily } from '../state/daily';
 
@@ -27,6 +28,7 @@ const TABS = [
   { id: 'levels', icon: 'layout-grid', label: 'tabLevels' },
   { id: 'challenges', icon: 'trophy', label: 'tabChallenges' },
   { id: 'endless', icon: 'infinity', label: 'tabEndless' },
+  { id: 'workshop', icon: 'hammer', label: 'tabWorkshop' },
   { id: 'zen', icon: 'orbit', label: 'tabZen' },
   { id: 'rush', icon: 'zap', label: 'tabRush' },
 ] as const;
@@ -76,7 +78,7 @@ export function HubPage() {
             )}
           </For>
         </nav>
-        <Show when={tab() === 'levels' || tab() === 'endless'}><Filters filters={filters} /></Show>
+        <Show when={tab() === 'levels' || tab() === 'endless' || tab() === 'workshop'}><Filters filters={filters} /></Show>
       </div>
       <Show when={testing() && !(tab() === 'levels' && filters.active())}>
         <p class="testing-note" role="note">
@@ -97,6 +99,7 @@ export function HubPage() {
         <Switch>
         <Match when={tab() === 'challenges'}><ChallengesTab view={location.hash === '#holidays' ? 'holidays' : 'daily'} /></Match>
         <Match when={tab() === 'endless'}><EndlessTab filters={filters} /></Match>
+        <Match when={tab() === 'workshop'}><WorkshopTab filters={filters} /></Match>
         <Match when={tab() === 'zen'}><ArcadeTab mode="zen" /></Match>
         <Match when={tab() === 'rush'}><ArcadeTab mode="rush" /></Match>
         <Match when={tab() === 'levels'}>

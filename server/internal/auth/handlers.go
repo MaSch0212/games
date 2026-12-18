@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -84,6 +85,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/levels/mine", s.signedIn(s.getLevels))
 	mux.HandleFunc("POST /api/levels/mine", s.signedIn(s.syncLevels))
 	mux.HandleFunc("POST /api/levels/publish", s.signedIn(s.publishLevel))
+	mux.HandleFunc("GET /api/bubbles/levels/mine", s.signedIn(getOwnLevels(s, community.MineBubbles)))
+	mux.HandleFunc("POST /api/bubbles/levels/mine", s.signedIn(syncOwnLevels(s, community.SyncBubbles)))
+	mux.HandleFunc("POST /api/bubbles/levels/publish", s.signedIn(publishOwnLevel(s, community.PublishBubbles)))
 	mux.HandleFunc("GET /api/achievements", s.signedIn(s.getAchievements))
 	mux.HandleFunc("POST /api/achievements", s.signedIn(s.syncAchievements))
 	mux.HandleFunc("GET /api/achievements/stats", s.achievementStats)
@@ -505,56 +509,78 @@ func (s *Service) submitScore(w http.ResponseWriter, r *http.Request, user int64
 	}
 }
 
+// Each game with an editor has its own levels at its own address: /api/levels/... for Sokoban, /api/bubbles/levels/...
+// for Bubbles. The handlers are alike; the community package checks and stores the levels of each.
+
 func (s *Service) getLevels(w http.ResponseWriter, r *http.Request, user int64) {
-	all, err := community.Mine(r.Context(), s.db, user)
-	if err != nil {
-		log.Printf("levels: %v", err)
-		writeError(w, http.StatusInternalServerError, "could not read the levels")
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"levels": all})
+	getOwnLevels(s, community.Mine)(w, r, user)
 }
 
-// syncLevels takes in a device's own levels and answers with all of the player's.
 func (s *Service) syncLevels(w http.ResponseWriter, r *http.Request, user int64) {
-	var body struct {
-		Levels []community.Level `json:"levels"`
-	}
-	if !decode(w, r, &body) {
-		return
-	}
-	all, err := community.Sync(r.Context(), s.db, user, body.Levels)
-	if errors.Is(err, community.ErrTooMany) {
-		writeError(w, http.StatusRequestEntityTooLarge, err.Error())
-		return
-	}
-	if err != nil {
-		log.Printf("levels: %v", err)
-		writeError(w, http.StatusInternalServerError, "could not store the levels")
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"levels": all})
+	syncOwnLevels(s, community.Sync)(w, r, user)
 }
 
-// publishLevel shares one of the player's levels with everyone, for good.
 func (s *Service) publishLevel(w http.ResponseWriter, r *http.Request, user int64) {
-	var l community.Level
-	if !decode(w, r, &l) {
-		return
+	publishOwnLevel(s, community.Publish)(w, r, user)
+}
+
+// getOwnLevels answers with the player's own levels of a game.
+func getOwnLevels[L any](s *Service, mine func(context.Context, *sql.DB, int64) ([]L, error)) func(http.ResponseWriter, *http.Request, int64) {
+	return func(w http.ResponseWriter, r *http.Request, user int64) {
+		all, err := mine(r.Context(), s.db, user)
+		if err != nil {
+			log.Printf("levels: %v", err)
+			writeError(w, http.StatusInternalServerError, "could not read the levels")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"levels": all})
 	}
-	published, err := community.Publish(r.Context(), s.db, user, l)
-	switch {
-	case errors.Is(err, community.ErrInvalid), errors.Is(err, community.ErrUnchecked):
-		writeError(w, http.StatusBadRequest, err.Error())
-	case errors.Is(err, community.ErrNotYours), errors.Is(err, community.ErrPublished):
-		writeError(w, http.StatusConflict, err.Error())
-	case errors.Is(err, community.ErrTooMany):
-		writeError(w, http.StatusRequestEntityTooLarge, err.Error())
-	case err != nil:
-		log.Printf("publish: %v", err)
-		writeError(w, http.StatusInternalServerError, "could not publish the level")
-	default:
-		writeJSON(w, http.StatusOK, published)
+}
+
+// syncOwnLevels takes in a device's own levels of a game and answers with all of the player's.
+func syncOwnLevels[L any](s *Service, sync func(context.Context, *sql.DB, int64, []L) ([]L, error)) func(http.ResponseWriter, *http.Request, int64) {
+	return func(w http.ResponseWriter, r *http.Request, user int64) {
+		var body struct {
+			Levels []L `json:"levels"`
+		}
+		if !decode(w, r, &body) {
+			return
+		}
+		all, err := sync(r.Context(), s.db, user, body.Levels)
+		if errors.Is(err, community.ErrTooMany) {
+			writeError(w, http.StatusRequestEntityTooLarge, err.Error())
+			return
+		}
+		if err != nil {
+			log.Printf("levels: %v", err)
+			writeError(w, http.StatusInternalServerError, "could not store the levels")
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"levels": all})
+	}
+}
+
+// publishOwnLevel shares one of the player's levels of a game with everyone, for good.
+func publishOwnLevel[L any](s *Service, publish func(context.Context, *sql.DB, int64, L) (L, error)) func(http.ResponseWriter, *http.Request, int64) {
+	return func(w http.ResponseWriter, r *http.Request, user int64) {
+		var l L
+		if !decode(w, r, &l) {
+			return
+		}
+		published, err := publish(r.Context(), s.db, user, l)
+		switch {
+		case errors.Is(err, community.ErrInvalid), errors.Is(err, community.ErrUnchecked):
+			writeError(w, http.StatusBadRequest, err.Error())
+		case errors.Is(err, community.ErrNotYours), errors.Is(err, community.ErrPublished):
+			writeError(w, http.StatusConflict, err.Error())
+		case errors.Is(err, community.ErrTooMany):
+			writeError(w, http.StatusRequestEntityTooLarge, err.Error())
+		case err != nil:
+			log.Printf("publish: %v", err)
+			writeError(w, http.StatusInternalServerError, "could not publish the level")
+		default:
+			writeJSON(w, http.StatusOK, published)
+		}
 	}
 }
 

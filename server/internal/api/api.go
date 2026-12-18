@@ -80,16 +80,22 @@ func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken str
 		}
 		w.Write(body)
 	})
-	mux.HandleFunc("GET /api/levels/shared", func(w http.ResponseWriter, r *http.Request) {
-		all, err := community.List(r.Context(), d)
-		if err != nil {
-			log.Printf("shared levels: %v", err)
-			writeError(w, http.StatusInternalServerError, "could not read the levels")
-			return
-		}
-		w.Header().Set("Cache-Control", "no-cache")
-		writeJSON(w, http.StatusOK, map[string]any{"levels": all})
-	})
+	// the levels players published, per game
+	for path, list := range map[string]func(context.Context, *sql.DB) (any, error){
+		"GET /api/levels/shared":         func(ctx context.Context, d *sql.DB) (any, error) { return community.List(ctx, d) },
+		"GET /api/bubbles/levels/shared": func(ctx context.Context, d *sql.DB) (any, error) { return community.ListBubbles(ctx, d) },
+	} {
+		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
+			all, err := list(r.Context(), d)
+			if err != nil {
+				log.Printf("shared levels: %v", err)
+				writeError(w, http.StatusInternalServerError, "could not read the levels")
+				return
+			}
+			w.Header().Set("Cache-Control", "no-cache")
+			writeJSON(w, http.StatusOK, map[string]any{"levels": all})
+		})
+	}
 	mux.HandleFunc("GET /api/daily", func(w http.ResponseWriter, r *http.Request) {
 		levels, err := daily.Released(r.Context(), d, time.Now())
 		if err != nil {

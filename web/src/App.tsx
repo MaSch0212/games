@@ -17,6 +17,8 @@ import { GamePage as BubblesGamePage } from './bubbles/game/GamePage';
 import { HolidayGamePage as BubblesHolidayPage } from './bubbles/game/HolidayGamePage';
 import { DailyGamePage as BubblesDailyPage } from './bubbles/game/DailyGamePage';
 import { EndlessGamePage as BubblesEndlessPage } from './bubbles/game/EndlessGamePage';
+import { EditorPage as BubblesEditorPage } from './bubbles/editor/EditorPage';
+import { OwnGamePage as BubblesOwnPage, SharedGamePage as BubblesSharedPage } from './bubbles/game/WorkshopGamePage';
 import { RushPage as BubblesRushPage, ZenPage as BubblesZenPage } from './bubbles/game/ArcadePage';
 import './styles/shared.css';
 import './styles/game.css';
@@ -50,6 +52,9 @@ export function App() {
         <Route path="/bubbles/holiday/:id" component={BubblesHolidayPage} />
         <Route path="/bubbles/daily/:date" component={BubblesDailyPage} />
         <Route path="/bubbles/endless/:id" component={BubblesEndlessPage} />
+        <Route path="/bubbles/editor/:id?" component={BubblesEditorPage} />
+        <Route path="/bubbles/mine/:id" component={BubblesOwnPage} />
+        <Route path="/bubbles/shared/:id" component={BubblesSharedPage} />
         <Route path="/bubbles/zen" component={BubblesZenPage} />
         <Route path="/bubbles/rush" component={BubblesRushPage} />
         <Route path="*" component={() => <Navigate href="/" />} />

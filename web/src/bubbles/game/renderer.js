@@ -1460,6 +1460,21 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       const dx = x - sx(cannonX(L)), dy = cy() - y;
       return { swap: false, deg: (Math.atan2(Math.max(dy, 0.01), dx) * 180) / Math.PI, below: dy < 0.4 };
     },
+    /** The board cell nearest a point of the screen (the editor), or -1 off the board. */
+    cellAt(clientX, clientY) {
+      const b = canvas.getBoundingClientRect();
+      const x = ((clientX - b.left) / b.width) * TW - WALL, y = ((clientY - b.top) / b.height) * TH - TOP + view * RH;
+      if (x < 0 || x > L.W || y < -0.6) return -1;
+      let best = -1, bestD = 0.6;
+      for (const r of [Math.floor(y / RH), Math.floor(y / RH) + 1]) {
+        if (r < 0 || r >= L.H) continue;
+        const c = Math.floor(x - (r & 1 ? 0.5 : 0)), i = r * L.W + c;
+        if (c < 0 || c >= L.rowW(r) || !L.valid[i]) continue;
+        const d = Math.hypot(x - cellX(L, i), y - cellY(L, i));
+        if (d < bestD) { best = i; bestD = d; }
+      }
+      return best;
+    },
     destroy() { cancelAnimationFrame(raf); clearTimeout(idleTimer); raf = idleTimer = -1; observer?.disconnect(); offTheme(); },
   };
 }
