@@ -183,31 +183,67 @@ export function paintBubble(g, deco, cols, h, rr, glyph, c) {
  */
 export function paintSpecial(g, kind, h, rr) {
   if (kind === 'stone') {
-    // a smooth granite pebble: a soft, slightly uneven round shape, shaded like the bubbles, with speckles and a
-    // faint vein, lit from the same side
-    const pts = 10, rad = (k) => rr * (0.93 + 0.05 * hash(k % pts, 7));
-    g.beginPath();
-    for (let k = 0; k <= pts; k++) { // through the midpoints with the points as controls: no corners
-      const a0 = (k / pts) * TAU, a1 = ((k + 1) / pts) * TAU, r0 = rad(k), r1 = rad(k + 1);
-      const x0 = h + Math.cos(a0) * r0, y0 = h + Math.sin(a0) * r0, x1 = h + Math.cos(a1) * r1, y1 = h + Math.sin(a1) * r1;
-      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
-      if (!k) g.moveTo(mx, my); else g.quadraticCurveTo(x0, y0, mx, my);
+    // a faceted rock: a broad face on top, toward the light, and a ring of flat facets around it down to an uneven
+    // outline; shaded like the bubbles (one gradient over it all), each facet a little lighter or darker by the way
+    // it faces, with soft seams and a lit edge along the upper ones
+    const lx = -0.6, ly = -0.8; // the light comes from the upper left, as on the bubbles
+    const N = 9, outer = [];
+    for (let k = 0; k < N; k++) {
+      const a = ((k + 0.35 * (hash(k, 11) - 0.5)) / N) * TAU - Math.PI / 2, r = rr * (0.9 + 0.09 * hash(k, 12));
+      outer.push([h + Math.cos(a) * r, h + Math.sin(a) * r, a]);
     }
-    g.closePath();
-    g.fillStyle = shade(g, h, rr, ['#d9dde5', '#979eac', '#4a4f5c'], 0.3, 0.36); g.fill(); outline(g, rr, 0.35);
+    const M = 5, cx = h - rr * 0.12, cy = h - rr * 0.16, inner = [];
+    for (let k = 0; k < M; k++) {
+      const a = ((k + 0.3 * (hash(k, 13) - 0.5)) / M) * TAU - Math.PI / 2 + 0.3, r = rr * (0.44 + 0.1 * hash(k, 14));
+      inner.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.9, a]);
+    }
+    // each inner corner reaches the outer corner nearest its direction: the facets lie between two such spokes
+    const near = inner.map(([, , a]) => {
+      let best = 0, d = 9;
+      outer.forEach(([, , b], k) => { const e = Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))); if (e < d) { d = e; best = k; } });
+      return best;
+    });
+    const poly = (pts) => { g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
+    poly(outer);
+    g.fillStyle = shade(g, h, rr, ['#dfe3ea', '#9aa1ae', '#4b505d'], 0.3, 0.36); g.fill();
     g.save(); g.clip();
-    for (let k = 0; k < 26; k++) { // speckles, dark and light
-      const a = hash(k, 1) * TAU, d = Math.sqrt(hash(k, 2)) * rr * 0.9, sz = rr * (0.025 + 0.035 * hash(k, 3));
-      g.fillStyle = hash(k, 4) < 0.6 ? 'rgba(40, 44, 54, 0.35)' : 'rgba(255, 255, 255, 0.35)';
-      g.beginPath(); g.arc(h + Math.cos(a) * d, h + Math.sin(a) * d, sz, 0, TAU); g.fill();
+    const facets = [];
+    for (let k = 0; k < M; k++) {
+      const pts = [inner[k]];
+      for (let o = near[k]; ; o = (o + 1) % N) { pts.push(outer[o]); if (o === near[(k + 1) % M]) break; }
+      pts.push(inner[(k + 1) % M]);
+      facets.push(pts);
     }
-    g.strokeStyle = 'rgba(255, 255, 255, 0.22)'; g.lineWidth = Math.max(1, rr * 0.05); g.lineCap = 'round';
-    g.beginPath(); g.moveTo(h - rr * 0.7, h + rr * 0.25); g.bezierCurveTo(h - rr * 0.2, h + rr * 0.05, h + rr * 0.1, h + rr * 0.45, h + rr * 0.75, h + rr * 0.2); g.stroke();
-    const rim = g.createRadialGradient(h, h, rr * 0.55, h, h, rr * 1.02); // a darker rim: round, not flat
-    rim.addColorStop(0, 'rgba(0, 0, 0, 0)'); rim.addColorStop(1, 'rgba(10, 12, 20, 0.35)');
+    for (const pts of facets) { // facing the light: lighter; away: darker
+      const mx = pts.reduce((v, p) => v + p[0], 0) / pts.length - h, my = pts.reduce((v, p) => v + p[1], 0) / pts.length - h;
+      const len = Math.hypot(mx, my) || 1, lit = (mx * lx + my * ly) / len;
+      poly(pts);
+      g.fillStyle = lit > 0 ? `rgba(255, 255, 255, ${0.26 * lit})` : `rgba(15, 18, 28, ${0.42 * -lit})`;
+      g.fill();
+    }
+    poly(inner); // the top face: the lightest, a soft glow toward the light
+    const top = g.createLinearGradient(cx - rr * 0.4, cy - rr * 0.4, cx + rr * 0.4, cy + rr * 0.4);
+    top.addColorStop(0, 'rgba(255, 255, 255, 0.32)'); top.addColorStop(1, 'rgba(255, 255, 255, 0.08)');
+    g.fillStyle = top; g.fill();
+    // seams between the facets, and a lit edge along the seams that face up
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    const seam = (a, b) => {
+      g.strokeStyle = 'rgba(30, 34, 46, 0.32)'; g.lineWidth = Math.max(1, rr * 0.045);
+      g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+      const nx = b[1] - a[1], ny = a[0] - b[0], up = (nx * lx + ny * ly) / (Math.hypot(nx, ny) || 1);
+      if (up > 0.2) {
+        g.strokeStyle = `rgba(255, 255, 255, ${0.35 * up})`; g.lineWidth = Math.max(1, rr * 0.03);
+        const ox = lx * rr * 0.035, oy = ly * rr * 0.035;
+        g.beginPath(); g.moveTo(a[0] + ox, a[1] + oy); g.lineTo(b[0] + ox, b[1] + oy); g.stroke();
+      }
+    };
+    for (let k = 0; k < M; k++) { seam(inner[k], inner[(k + 1) % M]); seam(inner[k], outer[near[k]]); }
+    const rim = g.createRadialGradient(h, h, rr * 0.6, h, h, rr * 1.02); // a darker rim: round, not flat
+    rim.addColorStop(0, 'rgba(0, 0, 0, 0)'); rim.addColorStop(1, 'rgba(10, 12, 20, 0.3)');
     g.fillStyle = rim; g.fillRect(h - rr, h - rr, 2 * rr, 2 * rr);
     g.restore();
-    shine(g, h - rr * 0.34, h - rr * 0.42, rr * 0.3, rr * 0.16, 0.45);
+    poly(outer); outline(g, rr, 0.4);
+    shine(g, cx - rr * 0.14, cy - rr * 0.16, rr * 0.26, rr * 0.13, 0.4);
     return;
   }
   if (kind === 'blast') {
