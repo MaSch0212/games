@@ -145,14 +145,11 @@ a.lvl:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--press); }
 .diff-range-stop.on i { opacity: 1; box-shadow: 0 0 0 2.5px #2a1d05; }
 .diff-range-stop[data-tier="1"] { --tier: #5ed39a; } .diff-range-stop[data-tier="2"] { --tier: #7ec8ff; } .diff-range-stop[data-tier="3"] { --tier: #ffb547; }
 .diff-range-stop[data-tier="4"] { --tier: var(--danger); } .diff-range-stop[data-tier="5"] { --tier: #c58bff; }
-.diff-range input[type="range"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; }
-.diff-range input[type="range"]::-webkit-slider-runnable-track { background: none; height: 100%; }
-.diff-range input[type="range"]::-moz-range-track { background: none; }
-/* the inputs' handles only take the pointer; their rings are drawn on the stops (.from, .to) */
-.diff-range input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: var(--knob); height: 30px; border: none; background: transparent; cursor: grab; }
-.diff-range input[type="range"]::-moz-range-thumb { pointer-events: auto; width: var(--knob); height: 30px; border: none; background: transparent; cursor: grab; }
-.diff-range-stop::before { content: ''; position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; box-sizing: border-box;
-  border-radius: 50%; border: 3px solid #fff3d6; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.45); opacity: 0; pointer-events: none; }
-.diff-range-stop.from::before, .diff-range-stop.to::before { opacity: 1; }
-.diff-range:has(input:first-of-type:focus-visible) .diff-range-stop.from::before,
-.diff-range:has(input:last-of-type:focus-visible) .diff-range-stop.to::before { outline: 2px solid var(--text); outline-offset: 2px; }
+/* the inputs are only for the keyboard and screen readers: the slot takes the pointer */
+.diff-range-slot { touch-action: pan-y; cursor: pointer; }
+.diff-range input[type="range"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
+/* an end's handle: a light disc around its dot, all shadows of the dot itself, so it stays centred on it */
+.diff-range-stop.from i, .diff-range-stop.to i { opacity: 1; box-shadow: 0 0 0 2.5px #2a1d05, 0 0 0 7.5px #fffaf0, 0 0 0 8.5px rgba(0, 0, 0, 0.3), 0 3px 8px 8px rgba(0, 0, 0, 0.35); }
+.diff-range:has(input:first-of-type:focus-visible) .diff-range-stop.from i,
+.diff-range:has(input:last-of-type:focus-visible) .diff-range-stop.to i {
+  box-shadow: 0 0 0 2.5px #2a1d05, 0 0 0 7.5px #fffaf0, 0 0 0 8.5px rgba(0, 0, 0, 0.3), 0 0 0 11px var(--text), 0 3px 8px 8px rgba(0, 0, 0, 0.35); }
