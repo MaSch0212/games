@@ -5,7 +5,9 @@
 //   breaker  row 2 or lower, a row of at least 4 bubbles (round 2: 5; composed shapes have fewer full rows) whose row and what falls with it clear at most 55 % of the
 //            board; scored by what falls per bubble of the row (a waist), a cell 1-2 deep in a group of two or more
 //   blast    1 to 3 deep (never on the frontier), its ring cuts at least 2 bubbles loose and clears at most 60 %, next
-//            to a group that reaches the frontier
+//            to a group that reaches the frontier; after the first, a blast goes next to one already placed when it
+//            can (chance `cluster`), so one shot sets off a chain (more fun to watch): the rings together clear at most
+//            `cap`
 //   wild     at most 1 deep, touching groups of 2+ of at least two colours, the combo clearing at most 55 % (40 % from
 //            tier 3) and cutting at least 2 bubbles loose (else its shot only pops: 45 % of tier-1 rainbows failed)
 //   stone    shields first (on the open face of the group that drops the most), then weights (inside a pocket that
@@ -24,7 +26,7 @@ const { STONE, BLAST, WILD, BOMB, ROW, COLORS, colorOf, cellChar } = E;
 /** Placement rules per special (see the head of the file). */
 export const PLACE = {
   breaker: { minRow: 2, minFill: 4, cap: 0.55, apart: 3, depthWeight: [0.35, 1, 1, 0.6] }, // by depth 0, 1, 2, 3+
-  blast: { depth: [1, 3], minFall: 2, cap: 0.6, apart: 3 },
+  blast: { depth: [0, 3], minFall: 2, cap: 0.6, apart: 3, cluster: 0.8 },
   wild: { maxDepth: 1, cap: [0.55, 0.55, 0.4, 0.4, 0.4], apart: 3, minFall: 2 }, // the combo must cut 2+ loose
   pegs: { layouts: 8, top: 8, minShots: [1, 1, 2, 2, 2] }, // layouts tried (best kept); the test's bounce shots per tier
   stone: { apart: 2.5, minFall: 4 },
@@ -162,6 +164,25 @@ export function placeSpecials(rows, seed, want, { tier = 3, cols = E.COLS, keys 
   // ---- blasts ----
   for (let k = 0; k < (want.blast ?? 0); k++) {
     const P = PLACE.blast, dep = depths(L, cells), N = countBubbles(L, cells), dom = domMap(), opts = [];
+    // next to a blast already placed: the chain's rings together are what it clears
+    const mine = placed.filter((p) => p.kind === 'blast').map((p) => p.cell);
+    if (mine.length && r01() < P.cluster) {
+      for (const b of mine) for (let q = 0; q < 6; q++) {
+        const i = L.nb[b * 6 + q];
+        if (i < L.W || !coloured(cells[i], i) || dep[i] < P.depth[0] || dep[i] > P.depth[1] || opts.some((o) => o.i === i)) continue;
+        const all = new Set(ring(L, cells, i));
+        for (const m of mine) for (const x of ring(L, cells, m)) all.add(x);
+        const v = clearValue(L, cells, all);
+        if (v.total > N * P.cap) continue;
+        opts.push({ i, score: v.fall + 0.3 * v.pop + (dep[i] === 1 ? 1 : 0) });
+      }
+      if (opts.length) {
+        opts.sort((a, b) => b.score - a.score);
+        const o = choose(opts, 3, () => BLAST);
+        if (o) { placed.push({ kind: 'blast', cell: o.i }); continue; }
+        opts.length = 0;
+      }
+    }
     for (let i = L.W; i < L.N; i++) {
       if (!coloured(cells[i], i) || dep[i] < P.depth[0] || dep[i] > P.depth[1] || !farFrom(i, 'blast', P.apart)) continue;
       let trig = false; // a neighbour group of 2+ that reaches the frontier: popping it sets the blast off

@@ -4,6 +4,7 @@
 // (Hard to Master); big bombs in some levels of the second half.
 //   node tools/bubbles/build-levels.mjs            keeps the levels already there whose solution still replays
 //   node tools/bubbles/build-levels.mjs --fresh    starts over (changes every level and its id)
+//   node tools/bubbles/build-levels.mjs --redo blast   makes the levels with that feature (chapter or mix) anew, keeps the rest
 // How: a pool of accepted candidates per kind of slot (tier, feature, mix, bomb, tutorial; PER_SLOT per open slot),
 // made in parallel (worker_threads, pool.mjs) with the light judge; the campaign assembled from it in play order for
 // variety (assemble.mjs); every chosen level finished (wide beam for par, full judge, the special tests again) and
@@ -48,12 +49,13 @@ function replays(def) {
 }
 
 const fresh = process.argv.includes('--fresh');
+const redo = process.argv.includes('--redo') ? process.argv[process.argv.indexOf('--redo') + 1] : null;
 const old = !fresh && existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : [];
 const slots = campaignSlots(1).map((s) => ({ ...s, kind: kindOf(s) }));
 const kinds = new Map();
 slots.forEach((s, i) => {
   const o = old[i];
-  if (o && o.chapter === s.chapter && o.tier === s.tier && o.stars && replays(o)) {
+  if (o && o.chapter === s.chapter && o.tier === s.tier && o.stars && !(redo && s.kind.split('|').includes(redo)) && replays(o)) {
     s.fixed = { ...o, kind: s.kind, fp: fingerprint(o) };
     s.final = o;
     return;

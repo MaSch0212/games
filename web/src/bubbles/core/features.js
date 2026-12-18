@@ -11,7 +11,7 @@ export const FEATURES = ['stone', 'blast', 'breaker', 'wild', 'pegs'];
  */
 export const COUNT = {
   stone: [[2, 3], [2, 4], [3, 5], [3, 5], [4, 6]],
-  blast: [[1, 1], [1, 2], [1, 2], [2, 2], [2, 3]],
+  blast: [[1, 2], [2, 3], [2, 3], [2, 3], [2, 4]], // two or more can make a chain (specials.js: PLACE.blast.cluster)
   breaker: [[1, 1], [1, 2], [1, 2], [1, 2], [2, 2]],
   wild: [[1, 2], [1, 3], [2, 3], [2, 3], [2, 3]],
   pegs: [[1, 1], [1, 2], [2, 2], [2, 2], [2, 3]],

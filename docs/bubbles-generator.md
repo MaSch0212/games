@@ -315,6 +315,14 @@ Still open:
   shortest solution's points.
 - **Variety needs a fingerprint of the look, not shape names.**
 
+- **Blasts go off only by a shot next to them (2026-12-18), and they come in chains.** A group popping beside a blast no
+  longer sets it off; another blast still does. Measured on 60 blast candidates per tier (tiers 1 to 3), accepted: 5 /
+  23 / 2 % with the old placement under the new rule, 12 / 20 / 8 % with blasts allowed on the frontier (depth 0 to 3;
+  the greedy check still refuses a spot the obvious first shot takes) and placed next to one already there (chance
+  0.8, the rings together clear at most 60 %), asking for one more blast per level. The blast chapter went from 10
+  single blasts to 19 blasts, 14 of them touching another; the solutions set off 2 or 3 at once from Medium up.
+  `build-levels.mjs --redo blast` makes the levels with a feature anew and keeps the rest.
+
 ## Checks to run after a change
 
 Measure before and after, with `tools/bubbles/measure.mjs` (it prints every number below per tier):
