@@ -479,8 +479,8 @@ from a seeded generator that draws only colours still on the board, so a level p
 and undo is exact.
 
 Special bubbles and fixtures (`docs/bubbles-feature-ideas.md`): **stones** never pop and need not go (a level is won
-when only stones are left); they only go when they fall. **Blast bubbles** go off when a shot lands next to them or a
-pop reaches them and pop the six cells around them (in a chain with other blasts). **Row breakers** pop their whole row
+when only stones are left); they only go when they fall. **Blast bubbles** go off when a shot lands next to them (a group
+popping beside them does not set them off) and pop the six cells around them (in a chain with other blasts). **Row breakers** pop their whole row
 when they pop. **Rainbow bubbles** (wild, W) count as every colour: they pop with the shot's colour, and then every other
 colour group of two or more that touches them pops too (the rainbow combo). **Big bombs** (X) go off like a blast but
 pop everything within three bubbles; one that is cut off flies back to the bubbles instead of falling. **Pegs** are bars

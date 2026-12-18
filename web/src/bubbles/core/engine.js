@@ -10,8 +10,8 @@
 // row LOW_ROW of the screen and shows the rows above only as the bottom is cleared.
 //
 // Special bubbles (docs/bubbles-feature-ideas.md, ideas 1 to 4) are cell values beside the colours: a stone never pops
-// and matches nothing (only a fall removes it); a blast goes off when a shot lands next to it or a pop or blast reaches
-// it, popping the six cells around it; a wild bubble counts as the colour of the shot that reaches it; a row breaker is
+// and matches nothing (only a fall removes it); a blast goes off when a shot lands next to it (not when a group next to
+// it pops) or another blast reaches it, popping the six cells around it; a wild bubble counts as the colour of the shot that reaches it; a row breaker is
 // a coloured bubble that pops its whole row when it pops. Effects only touch rows on screen (the hidden rows stay as
 // they are). Pegs (flat pieces of wall between the bubbles and the cannon) belong to the
 // screen, not to the level's rows: they do not scroll (idea 5).
@@ -43,7 +43,7 @@ const HIT2 = HIT * HIT;
 // ---- cell values ----
 /** A stone: never pops, matches no colour, falls when cut off. */
 export const STONE = 7;
-/** A blast bubble: goes off when a shot lands next to it or a pop reaches it, popping the six cells around it. */
+/** A blast bubble: goes off when a shot lands next to it or an explosion reaches it, popping the six cells around it. */
 export const BLAST = 8;
 /**
  * A wild (rainbow) bubble: counts as every colour. It pops with a group of the shot's colour, and then every colour
@@ -424,9 +424,8 @@ export function place(L, st, cell) {
       if (j >= 0 && !seen[j] && (colorOf(cells[j]) === color || cells[j] === WILD)) { seen[j] = 1; group.push(j); }
     }
   }
-  const touched = []; // cells next to what popped (a blast beside them goes off)
   if (group.length >= 3) {
-    for (const i of group) { pop(i); touched.push(i); }
+    for (const i of group) pop(i);
     // a rainbow bubble in it takes every other colour group of two or more that touches it along
     for (const w of group) {
       if (cells[w] !== WILD) continue;
@@ -439,11 +438,12 @@ export function place(L, st, cell) {
           const n = L.nb[g[q] * 6 + m];
           if (n >= 0 && !mark[n] && !gone[n] && colorOf(cells[n]) === c) { mark[n] = 1; g.push(n); }
         }
-        if (g.length >= 2) { combos.push(c); for (const i of g) { pop(i); touched.push(i); } }
+        if (g.length >= 2) { combos.push(c); for (const i of g) pop(i); }
       }
     }
-  } else touched.push(cell); // a shot that lands next to a blast bubble sets it off
-  for (const i of touched) for (let k = 0; k < 6; k++) { const j = L.nb[i * 6 + k]; if (j >= 0 && (cells[j] === BLAST || cells[j] === BOMB) && cellRow(L, j) >= minRow) pop(j); }
+  }
+  // only the shot sets off a blast or bomb it lands next to (a group popping beside one does not)
+  for (let k = 0; k < 6; k++) { const j = L.nb[cell * 6 + k]; if (j >= 0 && (cells[j] === BLAST || cells[j] === BOMB) && cellRow(L, j) >= minRow) pop(j); }
   // blasts pop the six cells around them, row breakers their row; what they reach may go off in turn
   for (let q = 0; q < queue.length; q++) {
     const i = queue[q];

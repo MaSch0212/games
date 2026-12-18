@@ -368,8 +368,8 @@ least M even when the rules are short.
 
 ### 23. Big bombs (S, planned)
 
-- **How it plays:** a bomb bubble that pops everything within three cells when a shot lands next to it or a pop reaches
-  it. It sits on the board from the start, mostly near the bottom, so the player can set it off at once or keep it for
+- **How it plays:** a bomb bubble that pops everything within three cells when a shot lands next to it (or another
+  blast reaches it; a group popping beside it does not). It sits on the board from the start, mostly near the bottom, so the player can set it off at once or keep it for
   later. A bomb that is cut off flies up to the nearest bubble instead of falling.
 - **Why:** a big, satisfying moment and a choice of when to have it. (Another game hands such bombs out as a reward
   that nudges players to buy things; here it belongs to the level.)

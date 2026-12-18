@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOMB, BOMB_R, cellX, cellY, featuresOf, initialState, isLost, loadLevel, place, shoot, shotMask, starLimits, starsFor, STONE, swapped, trace } from './engine.js';
+import { BLAST, BOMB, BOMB_R, cellX, cellY, featuresOf, initialState, isLost, loadLevel, place, shoot, shotMask, starLimits, starsFor, STONE, swapped, trace } from './engine.js';
 import { solve } from './solver.js';
 import { candidate } from './generator.js';
 import { composeLevel } from './compose.js';
@@ -184,6 +184,14 @@ describe('bubbles special bubbles', () => {
     expect(r.blasts).toEqual([1, 2]);
     expect(r.popped.sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 9]);
     expect(r.state.left).toBe(0);
+  });
+
+  it('does not set off a blast bubble when only a group next to it pops', () => {
+    const L = level(['111B.....']);
+    const r = place(L, { ...initialState(L), cur: 1 }, 9);
+    expect(r.blasts).toEqual([]);
+    expect(r.popped.sort((a, b) => a - b)).toEqual([0, 1, 2, 9]);
+    expect(r.state.cells[3]).toBe(BLAST);
   });
 
   it('does not break a stone with a blast', () => {
