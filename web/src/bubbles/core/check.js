@@ -7,7 +7,7 @@ import { play, judge, quantile } from './judge.js';
 import { solvePoints } from './solver.js';
 import { LABELS, TIERS } from './tiers.js';
 
-export const MAX_ROWS = 40;
+export const MAX_ROWS = 100;
 export const EDITOR_COLS = 11;
 
 /**
@@ -68,19 +68,22 @@ export function fitTier(par, excess) {
  * `deadline`: a Date.now() time the solver must stop at.
  * @param {{ rows: string[], seed: number, powers?: boolean }} level
  */
-export function checkLevel(level, { deadline = Date.now() + 10000, beam = 120 } = {}) {
+export function checkLevel(level, { deadline = Date.now() + 10000, beam } = {}) {
   const errors = levelErrors(level.rows);
   if (errors.length) return { status: 'invalid', errors };
   const def = editorDef(level);
-  const L = loadLevel({ ...def, shots: 80 });
-  const sol = solvePoints(L, initialState(L), { beam, deadline, maxShots: 60 });
+  // room for the solver and the simulated players: a tall level takes many shots, and a narrower search to be done in time
+  const most = Math.max(60, level.rows.length * 3);
+  beam ??= level.rows.length > 40 ? 30 : 120;
+  const L = loadLevel({ ...def, shots: most + 20 });
+  const sol = solvePoints(L, initialState(L), { beam, deadline, maxShots: most });
   if (!sol) return { status: Date.now() > deadline ? 'unknown' : 'unsolvable' };
   const greedy = play(L, 'greedy', 1);
   const casual = [];
   for (let g = 0; g < 8; g++) casual.push(play(L, 'casual', 11 + g * 7919));
-  const excess = quantile(casual.map((g) => (g.won ? g.shots : 99)), 0.5) - sol.shots;
+  const excess = quantile(casual.map((g) => (g.won ? g.shots : Math.max(99, most + 39))), 0.5) - sol.shots;
   const tier = fitTier(sol.shots, excess);
-  const j = judge(def, sol, tier, { collect: true, beam, greedy });
+  const j = judge(def, sol, tier, { collect: true, beam, greedy, room: most + 20 });
   if (!j.stars) return { status: 'unknown' };
   return {
     status: 'ok', par: j.par, shots: j.shots, points: j.points, stars: j.stars, tier, label: LABELS[tier - 1],

@@ -14,9 +14,9 @@ import (
 
 const (
 	bubbleCols    = 11 // cells in an even row; an odd row has one less
-	maxBubbleRows = 40
-	maxShots      = 160
-	maxPar        = 80
+	maxBubbleRows = 100
+	maxShots      = 400
+	maxPar        = 300
 	maxPoints     = 10_000_000
 )
 

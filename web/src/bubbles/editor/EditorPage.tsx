@@ -42,7 +42,9 @@ function cellsOf(rows: string[], H: number): number[] {
   return cells;
 }
 /** The rows the edit grid shows: the level and room below it to build on. */
-const gridRows = (rows: string[]) => Math.min(MAX_ROWS, Math.max(10, rows.length + 3));
+const gridRows = (rows: string[]) => Math.min(MAX_ROWS, Math.max(12, rows.length + 4));
+/** About how many rows the board shows at once; a taller level scrolls. */
+const SHOWN = 20;
 
 export function EditorPage() {
   usePageClass('editor', t('editorTitle'));
@@ -88,7 +90,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   onMount(() => {
     createEffect(on(boardL, (L) => {
       renderer?.destroy();
-      renderer = createRenderer(canvas, stage, L, { silent: true, follow: false });
+      renderer = createRenderer(canvas, stage, L, { silent: true, follow: false, rows: SHOWN });
       renderer.load(stateOf());
     }));
     createEffect(on([rows, seed, powers], () => renderer?.show(stateOf()), { defer: true }));
@@ -130,15 +132,37 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
     stroke.cells[cell] = nv;
     setRows(rowsOf(stroke.cells, H()));
   }
+  // Scrolling a tall board: two fingers anywhere, or one finger (or the mouse) from outside the cells, the walls
+  // and the floor; the mouse wheel scrolls the stage as any page.
+  const down = new Map<number, number>(); // pointer id → its clientY
+  let pan: { y: number; top: number } | null = null;
+  const fingersY = () => [...down.values()].reduce((a, b) => a + b, 0) / down.size;
+  function startPan() { pan = { y: fingersY(), top: stage.scrollTop }; }
   function onDown(e: PointerEvent) {
-    if (readOnly() || !renderer || e.button > 0) return;
+    if (!renderer || e.button > 0) return;
     e.preventDefault();
-    canvas.setPointerCapture?.(e.pointerId);
+    try { canvas.setPointerCapture(e.pointerId); } catch { /* a synthetic pointer */ }
+    down.set(e.pointerId, e.clientY);
+    if (down.size > 1) {
+      // a second finger: the stroke so far was the start of a scroll, not painting
+      if (stroke) { setRows(stroke.start); stroke = null; }
+      startPan();
+      return;
+    }
+    const cell = renderer.cellAt(e.clientX, e.clientY);
+    if (cell < 0 || readOnly()) { startPan(); return; }
     stroke = { start: rows(), last: -1, cells: cellsOf(rows(), H()) };
-    paintAt(renderer.cellAt(e.clientX, e.clientY), true);
+    paintAt(cell, true);
   }
-  function onMove(e: PointerEvent) { if (stroke && renderer) paintAt(renderer.cellAt(e.clientX, e.clientY), false); }
-  function onUp() {
+  function onMove(e: PointerEvent) {
+    if (!down.has(e.pointerId)) return;
+    down.set(e.pointerId, e.clientY);
+    if (pan) { stage.scrollTop = pan.top - (fingersY() - pan.y); return; }
+    if (stroke && renderer) paintAt(renderer.cellAt(e.clientX, e.clientY), false);
+  }
+  function onUp(e: PointerEvent) {
+    down.delete(e.pointerId);
+    if (pan) { if (down.size) startPan(); else pan = null; return; }
     if (!stroke) return;
     const start = stroke.start;
     stroke = null;
@@ -291,7 +315,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
             <Show when={!readOnly()} fallback={<span />}>
               <div class="grp">
                 <button type="button" disabled={!past().length} onClick={undo} title="Ctrl+Z" aria-label={t('undo')}>
-                  <Icon name="undo-2" /><span class="lbl" aria-hidden="true">{t('undo')}</span>
+                  <Icon name="undo-2" /><span class="lbl" aria-hidden="true">{t('undoShort')}</span>
                 </button>
                 <button type="button" title={t('newDrawTitle')} onClick={() => setSeed(randomSeed())}>
                   <Icon name="shuffle" /><span class="lbl">{t('newDraw')}</span>

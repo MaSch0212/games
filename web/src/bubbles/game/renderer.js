@@ -87,6 +87,8 @@ export function glyph(g, c, x, y, s) {
  * opts.follow (default true): the view moves to each state's `top` after a shot; Rush sets the view itself (setView).
  * opts.loseRow: a dashed line that many rows below the top of the screen (Rush: where the run ends).
  * opts.silent: no sounds (the help's little scenes).
+ * opts.rows: the editor's board: as wide as the stage allows, as long as about that many rows fit in its height; the
+ *   rest is scrolled to (the stage scrolls).
  */
 export function createRenderer(canvas, stage, L, opts = {}) {
   const follow = opts.follow ?? true;
@@ -310,7 +312,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (!w || !h) return;
     // room around the board for its shadow (the stage clips what goes beyond it); on a phone the board takes the width
     const pad = w < 560 ? 3 : Math.min(28, w * 0.05);
-    scale = Math.max(8, Math.min((w - 2 * pad) / TW, (h - pad) / TH));
+    const fit = Math.min((w - 2 * pad) / TW, (h - pad) / TH);
+    scale = Math.max(8, opts.rows ? Math.max(fit, Math.min((w - 2 * pad) / TW, (h - pad) / (TOP + opts.rows * RH + FOOT))) : fit);
     const dpr = pixelRatio();
     canvas.style.width = `${TW * scale}px`;
     canvas.style.height = `${TH * scale}px`;

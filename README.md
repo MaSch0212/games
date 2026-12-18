@@ -541,7 +541,8 @@ The campaign file lives with Sokoban's in `server/internal/catalog/data/` so the
 progress and the leaderboard; the app bundles it.
 
 **Workshop** (as Sokoban's): the player's own levels and those other players shared. The editor
-(`/bubbles/editor`, `/bubbles/editor/<id>`, `web/src/bubbles/editor/`) draws the board with the game's renderer; the
+(`/bubbles/editor`, `/bubbles/editor/<id>`, `web/src/bubbles/editor/`) draws the board with the game's renderer (levels of up to 100 rows; about 20 rows in view, the rest scrolls with
+two fingers, from the walls or with the mouse wheel); the
 palette holds every special bubble in a chosen colour (tapping a turning breaker, countdown or chameleon again changes
 its line, shots or other colour), "Shuffle" draws another order of bubbles to shoot (the level's seed) and "Powers"
 turns the power meter on. Fireflies make the level a fireflies level. Every change is checked in a web worker

@@ -138,3 +138,6 @@ a.ws-card-btn:hover { text-decoration: none; background: var(--panel-hover); }
   .bubbles-editor .playbar button { width: 52px; min-width: 52px; padding-inline: 2px; }
   .bubbles-editor .playbar .groups { gap: 4px; }
 }
+/* a tall board scrolls (the renderer keeps about 20 rows in view) */
+.bubbles-editor .ed-stage { overflow-y: auto; overflow-x: hidden; align-items: flex-start; scrollbar-gutter: stable; overscroll-behavior: contain; }
+.bubbles-editor .ed-stage canvas { margin: 0 auto; flex: none; }

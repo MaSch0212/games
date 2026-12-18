@@ -219,7 +219,7 @@ func TestBubbleRows(t *testing.T) {
 		{"1111111111ņ"},                // past U+0145
 		{"1111111111\xff"},             // not UTF-8
 		{"1111111111¿"},                // below U+00C0
-		append(make([]string, 0), strings.Split(strings.Repeat("11111111111\n1111111111\n", 21), "\n")[:41]...), // 41 rows
+		append(make([]string, 0), strings.Split(strings.Repeat("11111111111\n1111111111\n", 51), "\n")[:101]...), // 101 rows
 	} {
 		if validBubbleRows(rows) {
 			t.Errorf("took %q", rows)
@@ -275,7 +275,7 @@ func TestBubblesPublish(t *testing.T) {
 		{Status: "ok", Par: 4, Shots: 12, Points: 700, Stars: []int{300, 600, 800}, Tier: 2, Label: "Medium"},   // more for stars than there is
 		{Status: "ok", Par: 4, Shots: 12, Points: 900, Stars: []int{0, 600, 800}, Tier: 2, Label: "Medium"},     // a star for nothing
 		{Status: "ok", Par: 4, Shots: 12, Points: 900, Stars: []int{300, 600, 800}, Tier: 6, Label: "Medium"},   // no such tier
-		{Status: "ok", Par: 81, Shots: 120, Points: 900, Stars: []int{300, 600, 800}, Tier: 2, Label: "Medium"}, // par too high
+		{Status: "ok", Par: 301, Shots: 320, Points: 900, Stars: []int{300, 600, 800}, Tier: 2, Label: "Medium"}, // par too high
 	} {
 		l := level
 		l.Check = c

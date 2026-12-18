@@ -2818,11 +2818,11 @@ C C C C C
 	* extra layer) joins the reference. Returns { ok, why: [failed rules], par, shots, points, stars: [one, two, three],
 	* solution, q, gap, s, excess, r3, t: { stage: ms } }.
 	*/
-	function judge(def, sol, tier, { mode = "light", beam = 120, collect = false, J = JUDGE[tier - 1], greedy: g0 = null } = {}) {
+	function judge(def, sol, tier, { mode = "light", beam = 120, collect = false, J = JUDGE[tier - 1], greedy: g0 = null, room = 80 } = {}) {
 		const L = loadLevel({
 			...def,
-			shots: 80
-		}), st0 = initialState(L);
+			shots: room
+		}), st0 = initialState(L), LOST = Math.max(99, room + 19);
 		const out = {
 			ok: false,
 			why: [],
@@ -2842,7 +2842,7 @@ C C C C C
 		if (sol.shots < J.par[0] && fail("par low")) return out;
 		if (sol.shots > J.par[1] && fail("par high")) return out;
 		const greedy = g0 ?? play(L, "greedy", 1);
-		out.gap = (greedy.won ? greedy.shots : 99) - sol.shots;
+		out.gap = (greedy.won ? greedy.shots : LOST) - sol.shots;
 		lap("gap");
 		if (out.gap < J.gap && fail("self-solving")) return out;
 		const s = solutionStructure(L, sol.moves);
@@ -2874,7 +2874,7 @@ C C C C C
 		const n = RULES.casualGames[mode], games = [];
 		for (let g = 0; g < n; g++) games.push(play(L, "casual", 11 + g * 7919));
 		lap("casual");
-		const shotsOf = games.map((g) => g.won ? g.shots : 99);
+		const shotsOf = games.map((g) => g.won ? g.shots : LOST);
 		out.excess = quantile(shotsOf, .5) - par;
 		if ((out.excess < J.band[0] || out.excess > J.band[1]) && fail("skill band")) return out;
 		const shots = Math.max(par + RULES.overPar, quantile(shotsOf, .9) + RULES.overP90);
