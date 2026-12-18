@@ -56,7 +56,7 @@ export function HubPage() {
         <header>
           <BackLink href="/" label={t('back')} />
           <h1>{t('title')} <span class="beta-tag" title={t('betaTitle')}>{t('beta')}</span></h1>
-          <HeadLinks onHelp={() => setHelp(true)} />
+          <HeadLinks game="bubbles" onHelp={() => setHelp(true)} />
         </header>
         <nav class="tabs" role="tablist">
           <For each={TABS}>
