@@ -158,8 +158,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   const sy = (y) => TOP + y - view * RH; // level y to canvas units
 
   /** The picture of cell value c at radius r; 'bar' + colour: a row breaker's bar alone (drawn level over its bubble). */
-  function sprite(c, r) {
-    const dpr = pixelRatio(), px = Math.ceil(2 * r * PAD * scale * dpr) + 2, key = `${c}|${px}|${deco}`;
+  /** A bubble's picture (`t`: the tilt of a Christmas ornament, baked in so its light stays level), drawn once. */
+  function sprite(c, r, t = 0) {
+    const dpr = pixelRatio(), px = Math.ceil(2 * r * PAD * scale * dpr) + 2, key = `${c}|${px}|${deco}|${t}`;
     let pic = sprites.get(key);
     if (pic) return pic;
     pic = document.createElement('canvas');
@@ -167,14 +168,15 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const g = pic.getContext('2d');
     if (g) {
       const h = px / 2, rr = (px / 2 - 1) / PAD;
-      if (c === STONE || c === BLAST || c === WILD || c === BOMB) paintSpecial(g, c === STONE ? 'stone' : c === BLAST ? 'blast' : c === BOMB ? 'bomb' : 'wild', h, rr);
+      if (c === 'wildbody' || c === 'wildshine') paintSpecial(g, c, h, rr);
+      else if (c === STONE || c === BLAST || c === WILD || c === BOMB) paintSpecial(g, c === STONE ? 'stone' : c === BLAST ? 'blast' : c === BOMB ? 'bomb' : 'wild', h, rr);
       else if (typeof c === 'string') { // a row breaker's parts: its lighter bubble, the beam and the bar
         const col = Number(c.slice(4));
-        if (c.startsWith('lite')) paintBubble(g, deco, LITE[col], h, rr, glyph, col);
+        if (c.startsWith('lite')) paintBubble(g, deco, LITE[col], h, rr, glyph, col, t);
         else if (c.startsWith('beam')) paintBreakerBeam(g, h, rr, COLS[col]);
         else paintBreaker(g, h, rr, glyph, col, COLS[col]);
       }
-      else { const col = colorOf(c); paintBubble(g, deco, COLS[col], h, rr, glyph, col); }
+      else { const col = colorOf(c); paintBubble(g, deco, COLS[col], h, rr, glyph, col, t); }
     }
     sprites.set(key, pic);
     return pic;
@@ -192,16 +194,21 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   /** A bubble (a cell value: a colour or a special bubble) at (x, y), radius r, faded to alpha, turned by rot (radians). */
   function bubble(c, x, y, r = BR, alpha = 1, rot = 0, bar = true) {
     if (!c || r < 0.02) return; // nothing to see (a bubble that starts growing in)
-    if (c === WILD && !reducedMotion) rot = performance.now() / 2600; // its rainbow turns slowly
+    // a Christmas ornament hangs askew: the tilt is baked into its sprite (in steps), so its light stays on the upper
+    // left; the special bubbles are no ornaments and stay level
+    const t = rot && (c <= 6 || c > ROW) ? Math.round(rot / TILT_STEP) * TILT_STEP : 0;
+    rot = c === WILD && !reducedMotion ? performance.now() / 2600 : 0; // the wild bubble's rainbow turns slowly
     // two sprite sizes only (the board's, and a larger one for bubbles that grow as they pop), scaled to r: a sprite
     // per size would paint a new one for every frame of a growing pop, which made big pops stutter
-    const size = r <= BR * 1.02 ? BR : BR * 1.5, pic = sprite(c > ROW ? `lite${colorOf(c)}` : c, size), s = r * PAD + 1 / scale;
+    const size = r <= BR * 1.02 ? BR : BR * 1.5, s = r * PAD + 1 / scale;
+    const pic = sprite(c > ROW ? `lite${colorOf(c)}` : c === WILD ? 'wildbody' : c, size, t);
     ctx.globalAlpha = alpha;
     if (rot) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
       ctx.drawImage(pic, -s, -s, 2 * s, 2 * s);
       ctx.restore();
     } else ctx.drawImage(pic, x - s, y - s, 2 * s, 2 * s);
+    if (c === WILD) ctx.drawImage(sprite('wildshine', size), x - s, y - s, 2 * s, 2 * s); // its shine stays put
     if (c > ROW && bar) breakerBar(c, x, y, r, alpha);
     if (c === BOMB) { // its fuse sparks
       const p = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 90);
@@ -238,6 +245,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   const holeAt = () => ({ x: sx(cannonX(L)) - 3.85, y: cy() + (FLOOR_BACK + FLOOR_FRONT) / 2 - 0.02 });
   const nextAt = () => { const hl = holeAt(); return { x: hl.x, y: hl.y - 0.3, r: 0.36 }; };
   /** Christmas: how far an ornament on cell i hangs turned (the same each time). */
+  const TILT_STEP = 0.075; // radians: an ornament's tilt in steps, a sprite for each
   const tilt = (i) => (Math.sin(i * 12.9898) * 43758.5453 % 1) * 0.45;
 
   function drawRoom() {

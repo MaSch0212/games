@@ -44,14 +44,24 @@ function eggPath(g, cx, cy, ew, eh) {
 }
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
-/** Draws bubble colour `c` (cols: its light, base and dark tone) in the shape of holiday `deco` (null: plain). */
-export function paintBubble(g, deco, cols, h, rr, glyph, c) {
+/**
+ * Draws bubble colour `c` (cols: its light, base and dark tone) in the shape of holiday `deco` (null: plain). `tilt`
+ * (radians) hangs a Christmas ornament askew: its shape turns, its light stays where it is (top left).
+ */
+export function paintBubble(g, deco, cols, h, rr, glyph, c, tilt = 0) {
   const [lt, base, dk] = cols;
   const mark = (y = h + rr * 0.06, s = rr * 0.42, a = 0.22) => { g.fillStyle = `rgba(0, 0, 0, ${a})`; glyph(g, c, h, y, s); };
   switch (deco) {
     case 'christmas': { // a glass ornament: deep shine, a band of gold glitter, a cap and its loop
-      const r = rr * 0.94, cy = h + rr * 0.06;
-      g.fillStyle = shade(g, h, r, cols, 0.3, 0.3);
+      const r = rr * 0.94, cy = h + rr * 0.06, sn = Math.sin(tilt), cs = Math.cos(tilt);
+      // the shape is drawn turned by the tilt around the sprite's centre; a point of light at (x, y) on the sprite
+      // is at still(x, y) in the turned drawing, so the light does not turn with it
+      const still = (x, y) => [h + (x - h) * cs + (y - h) * sn, h - (x - h) * sn + (y - h) * cs];
+      const ox = h - (cy - h) * sn, oy = h + (cy - h) * cs; // the ornament's centre on the sprite
+      g.save(); g.translate(h, h); g.rotate(tilt); g.translate(-h, -h);
+      const [fx, fy] = still(ox - r * 0.3, oy - r * 0.3), body = g.createRadialGradient(fx, fy, r * 0.08, h, cy, r * 1.05);
+      body.addColorStop(0, lt); body.addColorStop(0.45, base); body.addColorStop(1, dk);
+      g.fillStyle = body;
       g.beginPath(); g.arc(h, cy, r, 0, TAU); g.fill(); outline(g, rr, 0.3);
       g.save(); g.beginPath(); g.arc(h, cy, r, 0, TAU); g.clip();
       g.fillStyle = 'rgba(255, 224, 130, 0.85)';
@@ -61,9 +71,6 @@ export function paintBubble(g, deco, cols, h, rr, glyph, c) {
       g.beginPath(); g.ellipse(h, cy + rr * 0.16, r, r * 0.18, 0, 0, Math.PI); g.stroke();
       g.restore();
       mark(cy - rr * 0.12, rr * 0.36, 0.2);
-      shine(g, h - r * 0.36, cy - r * 0.4, r * 0.34, r * 0.22, 0.9);
-      g.fillStyle = 'rgba(255, 255, 255, 0.9)'; star(g, h - r * 0.42, cy - r * 0.44, r * 0.16);
-      shine(g, h + r * 0.45, cy + r * 0.5, r * 0.16, r * 0.08, 0.35, 0.7); // light from below
       // the cap: a fluted gold crown, and the wire loop above it
       const cw = rr * 0.4, ct = cy - r - rr * 0.14, chh = rr * 0.22;
       const gold = g.createLinearGradient(h - cw / 2, 0, h + cw / 2, 0);
@@ -75,6 +82,11 @@ export function paintBubble(g, deco, cols, h, rr, glyph, c) {
       for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(h + k * cw * 0.2, ct + chh * 0.15); g.lineTo(h + k * cw * 0.22, ct + chh * 0.95); g.stroke(); }
       g.strokeStyle = '#d6a640'; g.lineWidth = Math.max(1, rr * 0.05);
       g.beginPath(); g.arc(h, ct - rr * 0.06, rr * 0.1, Math.PI * 0.15, Math.PI * 0.85, true); g.stroke();
+      g.restore();
+      // the shine, level: on the upper left whatever the tilt
+      shine(g, ox - r * 0.36, oy - r * 0.4, r * 0.34, r * 0.22, 0.9);
+      g.fillStyle = 'rgba(255, 255, 255, 0.9)'; star(g, ox - r * 0.42, oy - r * 0.44, r * 0.16);
+      shine(g, ox + r * 0.45, oy + r * 0.5, r * 0.16, r * 0.08, 0.35, 0.7); // light from below
       return;
     }
     case 'newyear': { // a disco ball: mirror tiles in the colour, glints
@@ -284,16 +296,18 @@ export function paintSpecial(g, kind, h, rr) {
     shine(g, h - rr * 0.36, h - rr * 0.32, rr * 0.3, rr * 0.17, 0.5);
     return;
   }
-  // wild: a rainbow swirl under a glassy shine, with a white star
-  const cols = ['#ff6b7a', '#ffb547', '#ffe15a', '#8bd23e', '#4f9bff', '#a97cff', '#ff6b7a'];
+  // wild: a rainbow swirl under a glassy shine, with a white star. 'wildbody' leaves the shine out and 'wildshine' is
+  // the shine alone: the game turns the swirl and lays the shine over it level, so the light stays on the upper left
+  if (kind === 'wildshine') { shine(g, h - rr * 0.34, h - rr * 0.42, rr * 0.34, rr * 0.2, 0.85); return; }
+  const cols = ['#ff2e55', '#ff8c1a', '#ffd60a', '#4fd11f', '#1f7dff', '#9447ff', '#ff2e55'];
   const cg = g.createConicGradient ? g.createConicGradient(0, h, h) : null;
   if (cg) { cols.forEach((c, k) => cg.addColorStop(k / (cols.length - 1), c)); g.fillStyle = cg; } else g.fillStyle = '#ffb547';
   g.beginPath(); g.arc(h, h, rr * 0.97, 0, TAU); g.fill();
   const veil = g.createRadialGradient(h, h, 0, h, h, rr);
-  veil.addColorStop(0, 'rgba(255, 255, 255, 0.75)'); veil.addColorStop(0.45, 'rgba(255, 255, 255, 0.15)'); veil.addColorStop(1, 'rgba(0, 0, 0, 0.25)');
+  veil.addColorStop(0, 'rgba(255, 255, 255, 0.55)'); veil.addColorStop(0.35, 'rgba(255, 255, 255, 0.05)'); veil.addColorStop(0.75, 'rgba(0, 0, 0, 0)'); veil.addColorStop(1, 'rgba(0, 0, 0, 0.3)');
   g.fillStyle = veil; g.fill(); outline(g, rr, 0.3);
   g.fillStyle = '#ffffff'; star(g, h, h, rr * 0.42);
-  shine(g, h - rr * 0.34, h - rr * 0.42, rr * 0.34, rr * 0.2, 0.8);
+  if (kind !== 'wildbody') shine(g, h - rr * 0.34, h - rr * 0.42, rr * 0.34, rr * 0.2, 0.85);
 }
 
 /**
