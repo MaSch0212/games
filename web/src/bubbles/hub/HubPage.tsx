@@ -5,7 +5,7 @@ import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
 import { HeadLinks } from '../../shared/account-ui';
 import { Icon } from '../../shared/Icon';
-import { createLevelFilters, filterText, Filters } from '../../shared/LevelFilters';
+import { createLevelFilters, filterText, Filters, goalText, nextUpOf } from '../../shared/LevelFilters';
 import { missing } from '../state/filters';
 import { VirtualGrid } from '../../shared/VirtualGrid';
 import { usePageClass } from '../../shared/page';
@@ -38,6 +38,8 @@ export function HubPage() {
   const tab = (): Tab => (TABS.find((x) => `#${x.id}` === location.hash)?.id ?? 'levels');
   const next = createMemo(() => save.nextUp(LEVELS));
   const done = createMemo(() => LEVELS.filter((l) => save.isDone(l)).length);
+  // the campaign's next level; once all are done the first still missing 3 stars, then Flawless, then Optimal
+  const up = createMemo(() => nextUpOf(LEVELS, (l) => save.isDone(l), next(), missing));
   // the help from the menu: the basics and every special bubble met so far (in testing mode, all of them)
   const [help, setHelp] = createSignal(false);
   const found = () => HELP_FEATURES.filter((f) => testing() || save.seen(f));
@@ -47,7 +49,6 @@ export function HubPage() {
   const shown = createMemo(() => LEVELS.map((level, i) => ({ level, i }))
     .filter(({ level, i }) => !filters.active() || (playable(i) && filters.passes(level))));
   const progress = () => t('progress', { done: done(), total: LEVELS.length });
-  const up = () => LEVELS[next()];
   return (
     <>
       <div class="hub-top">
@@ -83,25 +84,30 @@ export function HubPage() {
         <Match when={tab() === 'levels'}>
         {/* next up; while a filter is on, the levels only */}
         <Show when={!filters.active()}>
-        <Show
-          when={done() < LEVELS.length}
-          fallback={
-            <a class="continue">
-              <div class="c-main"><div class="c-kicker">{progress()}</div><div class="c-title">{t('allDone')}</div><div class="muted">{t('allDoneText')}</div></div>
-            </a>
-          }
-        >
-          <A class="continue" href={`/bubbles/level/${next() + 1}`} data-tier={up().tier}>
-            <div class="c-main">
-              <div class="c-kicker">{t('nextUp')}</div>
-              <div class="c-title">{t('levelNo', { n: next() + 1 })}</div>
-              <div class="c-meta">
-                <span class="chip" data-tier={up().tier}>{tr('label.', up().label)} <span class="pips"><Pips tier={up().tier} /></span></span>
-                <span class="muted">{progress()}</span>
-              </div>
-            </div>
-            <div class="c-go"><Icon name="play" /> {t('play')}</div>
-          </A>
+        <Show when={up()}>
+          {(u) => {
+            const lv = () => LEVELS[u().i];
+            return (
+              <A class="continue" href={`/bubbles/level/${u().i + 1}`} data-tier={lv().tier}>
+                <div class="c-main">
+                  <div class="c-kicker">{u().goal ? goalText(u().goal!) : t('nextUp')}</div>
+                  <div class="c-title">{t('levelNo', { n: u().i + 1 })}</div>
+                  <div class="c-meta">
+                    <span class="chip" data-tier={lv().tier}>{tr('label.', lv().label)} <span class="pips"><Pips tier={lv().tier} /></span></span>
+                    <Show when={u().goal} fallback={<span class="muted">{progress()}</span>}>
+                      {/* the result so far, against what is still missing */}
+                      <span class="c-score">
+                        <span class="stars"><Stars n={save.starsOf(lv())} /></span>
+                        <Badges flawless={save.flawless(lv().id)} optimal={save.optimal(lv().id)} />
+                        <span class="muted">{t('pointsN', { n: save.best(lv().id) ?? 0 })}</span>
+                      </span>
+                    </Show>
+                  </div>
+                </div>
+                <div class="c-go"><Icon name="play" /> {t('play')}</div>
+              </A>
+            );
+          }}
         </Show>
         </Show>
         <VirtualGrid id="level-list" class="level-grid" items={shown()}>
@@ -114,7 +120,7 @@ export function HubPage() {
                 </button>
               }
             >
-              <A class="lvl" classList={{ done: save.isDone(level), current: i === next() }} data-tier={level.tier} href={`/bubbles/level/${i + 1}${filters.query()}`}>
+              <A class="lvl" classList={{ done: save.isDone(level), current: i === up()?.i }} data-tier={level.tier} href={`/bubbles/level/${i + 1}${filters.query()}`}>
                 <span>{i + 1}</span>
                 <span class="stars"><Stars n={save.starsOf(level)} /></span>
                 <span class="pips" title={tr('label.', level.label)}><Pips tier={level.tier} /></span>

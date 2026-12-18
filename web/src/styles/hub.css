@@ -46,6 +46,7 @@ a.continue:hover { text-decoration: none; border-color: var(--accent); transform
 .c-kicker { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-text); }
 .c-title { font-size: 1.6rem; font-weight: 700; margin: 0.1rem 0 0.4rem; }
 .c-meta { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; font-size: 0.9rem; }
+.c-score { display: inline-flex; gap: 0.5rem; align-items: center; } .c-score .badges { margin: 0; }
 .c-go { display: inline-flex; align-items: center; gap: 0.4rem; background: var(--accent); color: #1a1300; font-weight: 700; border-radius: 999px; padding: 0.6rem 1.1rem; }
 
 /* level tiles (links in the overview; same look as the old popup's buttons) */

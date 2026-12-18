@@ -6,8 +6,8 @@ import { createI18n } from './i18n';
 import { Icon } from './Icon';
 
 const { t } = createI18n({
-  en: { filters: 'Filter', all: 'All', stars: 'Not 3 stars', flawless: 'Not Flawless', optimal: 'Not Optimal', noMatch: 'No levels match the filter.' },
-  de: { filters: 'Filter', all: 'Alle', stars: 'Nicht 3 Sterne', flawless: 'Nicht makellos', optimal: 'Nicht optimal', noMatch: 'Keine Level entsprechen dem Filter.' },
+  en: { filters: 'Filter', all: 'All', stars: 'Not 3 stars', flawless: 'Not Flawless', optimal: 'Not Optimal', noMatch: 'No levels match the filter.', goStars: 'Go for 3 stars', goFlawless: 'Go for Flawless', goOptimal: 'Go for Optimal' },
+  de: { filters: 'Filter', all: 'Alle', stars: 'Nicht 3 Sterne', flawless: 'Nicht makellos', optimal: 'Nicht optimal', noMatch: 'Keine Level entsprechen dem Filter.', goStars: 'Ziel: 3 Sterne', goFlawless: 'Ziel: makellos', goOptimal: 'Ziel: optimal' },
 });
 export { t as filterText };
 
@@ -19,6 +19,25 @@ const MODES: { id: FilterMode; icon: string }[] = [
   { id: 'flawless', icon: 'badge-check' },
   { id: 'optimal', icon: 'badge-star' },
 ];
+
+/** What "Next up" goes for once the campaign is done: 3 stars, then Flawless, then Optimal. */
+export type NextGoal = Exclude<FilterMode, 'all'>;
+const GOALS: NextGoal[] = ['stars', 'flawless', 'optimal'];
+export const goalText = (g: NextGoal) => t(g === 'stars' ? 'goStars' : g === 'flawless' ? 'goFlawless' : 'goOptimal');
+
+/**
+ * The level "Next up" offers: the campaign's next level (`next`) while some are not done; then the first level still
+ * missing 3 stars, then the first not Flawless, then the first not Optimal (with that goal); null once all is earned.
+ */
+export function nextUpOf<L>(list: L[], isDone: (l: L) => boolean, next: number, missing: (mode: NextGoal, l: L) => boolean): { i: number; goal: NextGoal | null } | null {
+  if (!list.length) return null;
+  if (!list.every(isDone)) return { i: next, goal: null };
+  for (const goal of GOALS) {
+    const i = list.findIndex((l) => missing(goal, l));
+    if (i >= 0) return { i, goal };
+  }
+  return null;
+}
 
 /** The filter in an address's query (`?filter=stars`), or 'all'. */
 export function filterIn(search: string): FilterMode {
