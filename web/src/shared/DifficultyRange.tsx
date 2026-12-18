@@ -29,10 +29,15 @@ export const tierIn = (r: TierRange, random = Math.random) => r[0] + Math.floor(
  */
 export function DifficultyRange(props: { labels: string[]; value: TierRange; onChange: (r: TierRange) => void }) {
   const at = (tier: number) => String((tier - 1) / 4); // where a tier sits along the handles' way, 0 to 1
-  const set = (side: 0 | 1, v: number) => {
+  // Which end a drag (or key presses) moves, fixed at its first step: an input's own end, except when both ends are on
+  // one tier, where both handles lie on each other: then the way it goes decides (left: the lower end, right: the upper).
+  let grab: 0 | 1 | null = null;
+  const move = (side: 0 | 1, v: number) => {
     const [a, b] = props.value;
-    props.onChange(side ? [a, Math.max(a, v)] : [Math.min(b, v), b]);
+    if (grab === null) grab = a === b && v !== a ? (v < a ? 0 : 1) : side;
+    props.onChange(grab ? [a, Math.max(a, v)] : [Math.min(b, v), b]);
   };
+  const release = () => { grab = null; };
   const tap = (tier: number) => {
     const [a, b] = props.value;
     if (tier < a || (tier <= b && tier - a <= b - tier)) props.onChange([tier, b]);
@@ -50,8 +55,11 @@ export function DifficultyRange(props: { labels: string[]; value: TierRange; onC
         <For each={[1, 2, 3, 4, 5]}>
           {(tier) => (
             // a plain element, not a button: Firefox does not stretch an absolute button between top and bottom
+            // the handles' rings are drawn here, around the dot (the inputs' own handles are invisible), so both share
+            // one position and no rounding can set them apart
             <span class="diff-range-stop" aria-hidden="true" data-tier={tier} style={{ '--at': at(tier) }}
-              classList={{ on: tier >= props.value[0] && tier <= props.value[1] }} onClick={() => tap(tier)}>
+              classList={{ on: tier >= props.value[0] && tier <= props.value[1], from: tier === props.value[0], to: tier === props.value[1] }}
+              onClick={() => tap(tier)}>
               <i />
             </span>
           )}
@@ -60,7 +68,8 @@ export function DifficultyRange(props: { labels: string[]; value: TierRange; onC
           {(side) => (
             <input type="range" min="1" max="5" step="1" value={props.value[side]} aria-label={t(side ? 'toLabel' : 'fromLabel')}
               aria-valuetext={name(props.value[side])}
-              onInput={(e) => { set(side, Number(e.currentTarget.value)); e.currentTarget.value = String(props.value[side]); }} />
+              onInput={(e) => { move(side, Number(e.currentTarget.value)); e.currentTarget.value = String(props.value[side]); }}
+              onChange={release} onPointerUp={release} onBlur={release} onKeyUp={release} />
           )}
         </For>
       </div>
