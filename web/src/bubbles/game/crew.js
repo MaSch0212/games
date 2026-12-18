@@ -6,6 +6,7 @@ import { drawPlayer, use } from '../../sokoban/game/paint.js';
 
 export const PULL_MS = 480; // the lever: pulled with the shot, then back up
 export const WIN_MS = 1100; // the happy bounces at a win, as in Sokoban
+export const PARTY_FADE_MS = 360; // the last bounce after the bubbles left have flown out
 export const HOP_MS = 420;
 const WINCE_MS = 360; // eyes squeezed shut (>.<) at the bang // a hop and a look across for a swap or a reload
 const SIZE = 1.75; // the character's tile in canvas units (its body is about a third of it wide)
@@ -45,7 +46,7 @@ function drawLever(ctx, at, angle, colors) {
 
 /**
  * Draws the lever and the character. `at`: { x (the character's middle), feet (where it stands), lever: { x, y } };
- * `now`; `anim`: { pullT0, hopT0, aim (degrees or null), mood ('happy', 'shock' or null) }; `px`: canvas units to CSS
+ * `now`; `anim`: { pullT0, hopT0, aim (degrees or null), mood ('happy', 'shock' or null), moodT0, partyEnd (happy bounces keep going until then) }; `px`: canvas units to CSS
  * pixels; `dpr`; `colors`: { metal }. The reserve's hole is on the character's left, the cannon on its right.
  */
 export function drawCrew(ctx, at, now, anim, px, dpr, colors) {
@@ -90,9 +91,11 @@ export function drawCrew(ctx, at, now, anim, px, dpr, colors) {
     o.sx *= 1 + 0.06 * f; o.sy *= 1 - 0.08 * f; o.tilt -= 0.06 * f; // ducks a little, away from the cannon
   }
   if (anim.mood === 'happy' && anim.moodT0 >= 0) { // a win: bounces that die down, like Sokoban's character at a win
-    const w = now - anim.moodT0;
-    if (w >= 0 && w < WIN_MS) {
-      const b = Math.abs(Math.sin((Math.PI * w) / 360)) * (1 - w / WIN_MS);
+    // partyEnd: they keep their height until then (the bubbles left fly out), then die down quickly
+    const w = now - anim.moodT0, end = anim.partyEnd || 0, fade = end ? PARTY_FADE_MS : WIN_MS;
+    const d = now - (end || anim.moodT0);
+    if (w >= 0 && d < fade) {
+      const b = Math.abs(Math.sin((Math.PI * w) / 360)) * (d < 0 ? 1 : 1 - d / fade);
       o.lift = 0.3 * b; o.sy = 1 + 0.1 * b; o.sx = 1 - 0.08 * b; o.bob = o.lift * 3; o.lookY = -0.3;
     }
   }
@@ -114,4 +117,4 @@ export function drawCrew(ctx, at, now, anim, px, dpr, colors) {
 export const crewMoving = (anim, now) =>
   (anim.pullT0 >= 0 && now - anim.pullT0 < PULL_MS) || (anim.hopT0 >= 0 && now - anim.hopT0 < HOP_MS) ||
   (anim.bangT0 >= 0 && now - anim.bangT0 < WINCE_MS) ||
-  (anim.mood === 'happy' && anim.moodT0 >= 0 && now - anim.moodT0 < WIN_MS);
+  (anim.mood === 'happy' && anim.moodT0 >= 0 && (anim.partyEnd ? now - anim.partyEnd < PARTY_FADE_MS : now - anim.moodT0 < WIN_MS));

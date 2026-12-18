@@ -25,6 +25,10 @@ function perfMark(k) {
 }
 /** ms per unit of distance from the shot: how fast the wave of pops, and of falls, runs out. */
 const POP_WAVE = 60, FALL_WAVE = 35;
+/** Gravity on the bubbles thrown out at a win (level units per s², halved: y = vy t + TOSS_G t²). */
+const TOSS_G = 22;
+/** ms after the last shot settles before the first bubble left flies out: its falls are through by then. */
+const TOSS_DELAY = 650;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 
 const WALL = 0.5; // side walls: their inner faces, seen in perspective like the floor
@@ -140,7 +144,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   // the holiday (decorations, and the character's outfit, which Sokoban's paint.js draws)
   const deco = holiday();
   setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today()));
-  const crew = { pullT0: -1, hopT0: -1, bangT0: -1, aim: null, mood: null, moodT0: -1 }; // the character beside the cannon (crew.js)
+  const crew = { pullT0: -1, hopT0: -1, bangT0: -1, aim: null, mood: null, moodT0: -1, partyEnd: 0 }; // the character beside the cannon (crew.js)
   let rewindT0 = -1e9, vhs = null;
   const sprites = new Map();
 
@@ -657,6 +661,12 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         bubble(BOMB, sx(x), sy(y));
         continue;
       }
+      if (e.kind === 'toss') { // a bubble left over at a win, thrown up out of the cannon and falling away
+        if (t < 0) continue;
+        const s = (now - e.t0) / 1000;
+        bubble(e.color, sx(e.x + e.vx * s), sy(e.y + e.vy * s + TOSS_G * s * s), BR, Math.min(1, 3 * (1 - t)));
+        continue;
+      }
       if (e.kind === 'num') { // the points of one bubble, rising a little and fading
         if (t < 0) continue;
         const a = t < 0.15 ? t / 0.15 : (1 - t) / 0.85;
@@ -974,7 +984,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       if (current) { clearTimeout(current.timer); const cur = current; current = null; cur.done(); }
       st = state; view = state.top; flying = null; effects = []; scroll = null; reload = null; pending = null;
       loadAnim = null; swapAnim = null; fireAnim = null; smoke = [];
-      crew.pullT0 = -1; crew.hopT0 = -1; crew.bangT0 = -1; crew.mood = null; rewindT0 = -1e9;
+      crew.pullT0 = -1; crew.hopT0 = -1; crew.bangT0 = -1; crew.mood = null; crew.partyEnd = 0; rewindT0 = -1e9;
       resize();
       loop(); // and idle from here on
     },
@@ -1014,9 +1024,38 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     /** The character's face: 'happy' at a win (with a few happy bounces), 'shock' at a loss, null for none. */
     setMood(mood) {
       crew.mood = mood;
+      crew.partyEnd = 0;
       crew.moodT0 = mood === 'happy' && !reducedMotion ? performance.now() : -1;
       if (crew.moodT0 >= 0) loop();
       else if (idle()) draw();
+    },
+    /**
+     * A win with shots left: the bubbles left fly up out of the cannon one after another, in the level's colours, each
+     * with its points (`each`) at the top of its arc; onEach(k) runs as the k-th number shows. The character keeps
+     * jumping until the last number is up. Returns the ms until then (0 with reduced motion or nothing left).
+     */
+    celebrate(n, colors, each, onEach) {
+      crew.mood = 'happy';
+      if (reducedMotion || n <= 0) { crew.moodT0 = reducedMotion ? -1 : performance.now(); crew.partyEnd = 0; loop(); for (let k = 0; k < n; k++) onEach?.(k); return 0; }
+      const now = performance.now(), gap = Math.max(90, Math.min(260, 2400 / n));
+      const x0 = cannonX(L), y0 = cannonY(view) - BARREL; // the muzzle, the barrel turned straight up
+      aim = 90; crew.aim = 90;
+      pending = { cur: 0, next: 0, left: 0 }; // the cannon is empty: what is left flies out
+      let last = 0;
+      for (let k = 0; k < n; k++) {
+        const t0 = now + TOSS_DELAY + k * gap, color = colors[k % colors.length] || 1;
+        const vx = (Math.random() - 0.5) * 5, vy = -(20 + Math.random() * 6), top = -vy / (2 * TOSS_G); // seconds to the top
+        effects.push({ kind: 'toss', color, x: x0, y: y0, vx, vy, t0, dur: 1600 });
+        const at = t0 + top * 1000;
+        effects.push({ kind: 'num', text: `+${each}`, x: x0 + vx * top, y: y0 + vy * top + TOSS_G * top * top, t0: at, dur: 900, big: true });
+        setTimeout(() => onEach?.(k), at - now);
+        const mx = sx(x0), my = cy() - BARREL;
+        for (let j = 0; j < 4; j++) smoke.push({ x: mx, y: my, vx: (Math.random() - 0.5) * 1.6, vy: -0.4 - Math.random(), t0: t0 + j * 12, dur: 500 + Math.random() * 200, r: 0.2 + Math.random() * 0.12 });
+        last = at - now;
+      }
+      crew.moodT0 = now; crew.partyEnd = now + last; // bounces without dying down until the last number shows
+      loop();
+      return last;
     },
     /** Undo: shows `state` at once, through the tape-rewind effect. */
     rewind(state) {

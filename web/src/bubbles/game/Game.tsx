@@ -4,7 +4,7 @@ import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
 import { Icon } from '../../shared/Icon';
 import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
-import { featuresOf, finalScore, initialState, isWon, loadLevel, shoot, SHOT_BONUS, shotsLeft, starLimits, starsFor, swapped } from '../core/engine.js';
+import { colorOf, featuresOf, finalScore, initialState, isWon, loadLevel, shoot, SHOT_BONUS, shotsLeft, starLimits, starsFor, swapped } from '../core/engine.js';
 import { t, tr } from '../i18n';
 import type { BubbleLevel } from '../levels';
 import { Badges, Pips, Stars } from '../Stars';
@@ -51,7 +51,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   const [lost, setLost] = createSignal(false);
   /** The final score of a board cleared below the one-star line (the level is lost all the same), else null. */
   const [short, setShort] = createSignal<number | null>(null);
-  let shortTimer = 0;
+  let shortTimer = 0, winTimer = 0;
   // the help: the basics on the first level, a card for each special feature the first time a level has it (as in
   // Sokoban); the Help button shows both
   const feats = featuresOf(def);
@@ -159,6 +159,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     setHistory([]);
     setUsedUndo(false);
     setWin(null);
+    clearTimeout(winTimer);
     clearShort();
     setLost(false);
     showState(initialState(L));
@@ -170,13 +171,18 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     restartTimer = setTimeout(() => setRestartArmed(false), 3000);
   }
 
+  /** The colours the level started with: the bubbles left fly out in them at a win (the queue has none left to show). */
+  const levelColors = [...new Set(Array.from(initialState(L).cells as Uint8Array, (c) => colorOf(c)).filter((c) => c > 0))];
+
   function won() {
-    renderer?.setMood('happy');
-    const s = state(), score = finalScore(L, s);
-    showScore(score, true); // the shots left count up on the meter
+    const s = state(), score = finalScore(L, s), left = shotsLeft(L, s);
     const r = save.recordWin(def, score, s.shots, usedUndo());
     const w = { score, bonus: score - s.score, shots: s.shots, stars: r.stars, flawless: r.flawless, hadFlawless: r.hadFlawless, optimal: r.optimal, hadOptimal: r.hadOptimal, beyond: r.beyond, newBest: r.isBest && r.hadBest };
-    setTimeout(() => setWin(w), reducedMotion ? 0 : 1500);
+    // the bubbles left fly up out of the cannon, each adding its points on the meter; the win shows once they are through
+    const no = shotNo;
+    const ms = renderer?.celebrate(left, levelColors, SHOT_BONUS, (k: number) => { if (no === shotNo) showScore(s.score + (k + 1) * SHOT_BONUS); }) ?? 0;
+    if (!ms) showScore(score, true);
+    winTimer = window.setTimeout(() => setWin(w), reducedMotion ? 0 : ms ? ms + 500 : 1500);
   }
 
   const closeHelp = () => { save.markSeen('basic'); for (const f of feats) save.markSeen(f); setHelp(null); };
