@@ -157,6 +157,32 @@ plain grid after shaping and colouring, costs 13 to 42 ms, and finds what holds 
 - **Par from a beam of 120** can come out 1 or 2 above a wider search on anchor levels: confirm par with the tight beam
   before shipping.
 
+## Research round 3: feature chapters, Endless, Zen and Rush (2026-12-18)
+
+The round-2 parts put together: compose, structure, place specials, solve, turn unused specials back into colours,
+solve again (this solve decides), judge, test the special.
+
+- **Search each level once.** Judging searched the level a second time for points after the solver had already done
+  so. Letting the solver finish its winning layer, keep the best points, and stop at a deadline cut the time per
+  candidate by 25 to 35 % and removed the budget overruns.
+- **The special test holds on composed levels:** 77 to 100 % of feature levels pass it. Three new rules made the
+  difference: a rainbow's combo must cut at least 2 bubbles loose (pass rate on Easy 45 to 79 %); pegs need a layout
+  chosen so the best first shots bounce off them (accepted on Easy 5 to 38 %); row breakers need full-width rows of 4
+  or more. Row breakers on Hard and Expert stay costly (8 to 22 % accepted, up to 25 s each), because the shortest
+  solution rarely needs them: fine for the campaign build, not for play time.
+- **Tutorial levels** fit on the first screen, hold one special, skip the greedy check, and the solution sets the
+  special off within its first 3 shots with its biggest shot (or at least 30 % of the points).
+- **Bombs stay weak:** the greedy player's first shot sets one off in about half the levels, and bombs earn only 4 to
+  12 % of the points, since they pop but drop little.
+- **Endless in a web worker:** the light pipeline (8 casual games) takes about 0.5 s per accepted level on Easy and
+  4.8 s on Master on one desktop core; with 3 workers, 93 % of Master levels pass every check within 4 s. Phones are
+  likely 3 to 5 times slower: generate the next level while the current one is played, and fall back step by step
+  (all checks for 60 % of the budget, then no specials, then the best rejected candidate). Light judging gives a little
+  more generous stars and shot limits than the full one (3-star line 2 to 8 % lower).
+- **Zen and Rush segments** need no solver: compose plus the budget cap costs a few ms per segment. The engine's
+  `prepend()` must keep special bubbles, not only colours.
+- **Keep seed streams apart:** two passes that drew from the same derived seed gave correlated choices.
+
 ## Lessons
 
 - **Build structure and score it, together.** A prototype that carved a narrow waist and a colour vein into the shapes
