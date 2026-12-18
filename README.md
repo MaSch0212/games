@@ -504,7 +504,7 @@ stones' chapter as part of the look (stone chains, anchor ceilings), never befor
 | `tiers.js` | One table per difficulty: what the composer, the structure pass and the judge use |
 | `stamps.js`, `compose.js` | The composer: hand-drawn motifs hanging on chains, asymmetric full-width shapes, ceiling styles (full, gapped, stone hooks, split, none, a ceiling motif, anchors), symmetry as a setting, colours per part; tall levels are rooms |
 | `structure.js` | The structure pass: anchor ceilings, braces for what hangs from one bubble, keystones and decoys from Hard up, a budget on what one colour group clears, the neck check (a dominator tree says what holds what) |
-| `specials.js`, `mass.js` | Special bubbles placed by rules (a row breaker in a waist, a blast inside a mass, a rainbow where two colours meet, stones as shields, a bomb low down, pegs that the best shots bounce off), the greedy first-shot check, unused specials back to colours, the special test |
+| `specials.js`, `mass.js` | Special bubbles placed by rules (a row breaker in a waist, a blast inside a mass, a rainbow where two colours meet, stones as shields, a bomb low down, pegs that the best shots bounce off, a cloud holding what a group cuts loose, a turning breaker where a line cuts bubbles loose, a countdown in a group, a chameleon between two colours), the greedy first-shot check, unused specials back to colours, the special test |
 | `judge.js` | Simulated players (greedy, points, casual), the solution's structure, the acceptance rules per tier, the shot limit and the star lines |
 | `generator.js` | One candidate, end to end: compose, structure, specials, greedy, solve, prune and solve again, judge, special test |
 | `features.js` | What a feature level asks for per tier, and the campaign's chapters |
@@ -518,6 +518,12 @@ in full, failures replaced. It keeps the levels already there whose solution sti
 changes every level and its id; about a minute and a half on 20 cores). `node tools/bubbles/measure.mjs` measures the
 generator and the shipped levels. How the generator works, what was measured and the checks to run after changing it:
 `docs/bubbles-generator.md`. The tests in `web/src/bubbles/core/engine.test.ts` replay every level's stored solution.
+
+The holiday levels (the same holidays, counts and opening days as Sokoban's) are not made by the server, as Sokoban's
+are, but by `node tools/bubbles/build-holidays.mjs` into `web/src/bubbles/holidays.json` (Endless's generator, seeded
+from each level's id; about half a minute). It makes the holidays that are on or start within a year and are missing,
+so run it again before the last set in the file starts. The app loads the file only while a holiday is on, and shows
+its board with the shared `web/src/shared/HolidayBoard.tsx` (Sokoban's too).
 
 Ideas for what comes next (special bubbles, power-ups, goals; nothing decided): `docs/bubbles-feature-ideas.md`.
 

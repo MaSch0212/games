@@ -15,6 +15,7 @@ import { LEVELS } from '../levels';
 import { Badges, Pips, Stars } from '../Stars';
 import { save } from '../state/save';
 import { EndlessTab } from './EndlessTab';
+import { HolidayLevels } from './HolidayBoard';
 import { HelpDialog } from '../game/HelpDialog';
 import { ArcadeTab } from './ArcadeTab';
 
@@ -109,6 +110,8 @@ export function HubPage() {
             );
           }}
         </Show>
+        {/* the holiday's own levels while it is on */}
+        <HolidayLevels />
         </Show>
         <VirtualGrid id="level-list" class="level-grid" items={shown()}>
           {({ level, i }) => (

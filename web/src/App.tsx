@@ -12,6 +12,7 @@ import { BenchPage } from './sokoban/bench/BenchPage';
 import { SolverBenchPage } from './sokoban/bench/SolverBenchPage';
 import { HubPage as BubblesHubPage } from './bubbles/hub/HubPage';
 import { GamePage as BubblesGamePage } from './bubbles/game/GamePage';
+import { HolidayGamePage as BubblesHolidayPage } from './bubbles/game/HolidayGamePage';
 import { EndlessGamePage as BubblesEndlessPage } from './bubbles/game/EndlessGamePage';
 import { RushPage as BubblesRushPage, ZenPage as BubblesZenPage } from './bubbles/game/ArcadePage';
 import './styles/shared.css';
@@ -43,6 +44,7 @@ export function App() {
         <Route path="/sokoban/bench/solver" component={SolverBenchPage} />
         <Route path="/bubbles" component={BubblesHubPage} />
         <Route path="/bubbles/level/:n" component={BubblesGamePage} />
+        <Route path="/bubbles/holiday/:id" component={BubblesHolidayPage} />
         <Route path="/bubbles/endless/:id" component={BubblesEndlessPage} />
         <Route path="/bubbles/zen" component={BubblesZenPage} />
         <Route path="/bubbles/rush" component={BubblesRushPage} />
