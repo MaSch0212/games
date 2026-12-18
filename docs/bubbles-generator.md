@@ -72,6 +72,33 @@ misses its aim by up to 2.5 degrees on 12 % of shots and remembers the swap half
 - **Cost:** the extra checks (greedy run, structure, 8 casual games) cost about as much as the old classifier's 24
   playouts, so Endless can afford them; the thorough points search (0.7 to 4.4 s) is for the campaign build only.
 
+## Research round 2: the look (2026-12-18)
+
+A prototype composer built levels from parts: a ceiling (full, gapped, stone hooks, split, none, or a ceiling motif), a
+body of hand-drawn motifs hanging on chains (37 of them: bell, jellyfish, key, fish, lantern, umbrella, ...), or an
+asymmetric full-width shape (lean, sweep, wedge, hug one wall, two rooms, L, stairs, band), with symmetry as a setting
+(none, mirror, top half only, glide) and colours given per part (patches, outlines, bands), never mirrored. Tall levels
+are a stack of rooms held by chains. Measured on 100 composed levels against the old generator:
+
+| | old generator | composer |
+|---|---|---|
+| levels with a near-twin (first-screen overlap above 0.8) | 69 of 100 | 9 of 100 |
+| mean overlap with the nearest other level | 0.86 | 0.64 |
+| share of bubbles in the edge columns (even spread: about 0.19) | 0.08 | 0.17 |
+| shapes exactly mirrored | 86 of 100 | 8 of 100 |
+
+All 100 solved at the usual cost (about 120 ms on Easy to 770 ms on Master). Greedy matched par less often from Hard up:
+chains and off-centre masses make real choices.
+
+- **Pictures make keystones.** A motif on one chain is one group holding everything: about 40 % of composed levels had a
+  group clearing 75 % or more. The structure pass must split chains, use two anchors and cap that share per tier.
+- **Composed levels came out small:** Master par 8.4 against 11 to 21 before. The cell budget must rise with the tier.
+- **A one-colour ceiling makes a one-shot level.** Ceilings and shelves need small colour patches.
+- **Fine colour patches hide the picture**; outlines in one colour with patches inside keep a motif readable.
+- **Repair chains can grow into long one-colour ropes** (7 to 9 bubbles); cap their length.
+- **Narrow motifs get overused** (about 10 times in 100 levels each); cap each motif in the campaign.
+- **Dense full-width shapes still look alike** (overlap about 0.75): the fingerprint check is still needed.
+
 ## Lessons
 
 - **Build structure and score it, together.** A prototype that carved a narrow waist and a colour vein into the shapes
