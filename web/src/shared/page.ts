@@ -1,4 +1,5 @@
 import { onCleanup } from 'solid-js';
+import { setMusic } from './audio';
 
 export type PageName = 'home' | 'hub' | 'game' | 'settings' | 'editor' | 'leaderboard' | 'achievements';
 let current: PageName | null = null, previous: PageName | null = null;
@@ -8,6 +9,7 @@ export function usePageClass(name: PageName, title?: string) {
   previous = current;
   current = name;
   document.body.classList.add(name);
+  if (name !== 'game') setMusic('menu'); // a game's page plays its own (Game.tsx of each game)
   if (title) document.title = title;
   onCleanup(() => document.body.classList.remove(name));
 }

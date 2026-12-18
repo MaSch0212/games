@@ -1,0 +1,147 @@
+# Audio: sound effects and music
+
+What the games sound like, where every sound comes from, what was weighed against it and how the files are made.
+The files are in `web/public/audio/` (licences in `web/public/audio/LICENSE.txt`); the code is `web/src/shared/audio.ts`.
+
+## Direction: soft, round, cosy
+
+Both games look the same way: a dark night-blue page, glossy rounded tiles and bubbles, a round little character with
+big eyes, warm amber accents, gentle animations (a tape-rewind for undo, small bumps on the counters). Nothing in it is
+realistic, gritty or retro-pixel. The sound follows that:
+
+- **Effects are clean, pitched and short.** Sine-like blips, glides and "bloops" for anything abstract (buttons, undo,
+  pops); for things that are touched (a box pushed, a wall bumped) soft, hollow wooden knocks and a dull thud, like toy
+  blocks. No noise bursts, no hiss, no buzzers, no realistic footsteps.
+- **Music is a calm, cosy puzzle score**: one composer, one set, the same instruments (soft synth pads, piano, light
+  percussion), different tempos for the menus and each game. The win and loss jingles come from the same set, so the
+  music and the result of a level are one piece.
+- **One loudness for every effect**; steps and bounces that happen all the time are turned down in the code, not in the
+  files, so the files stay comparable.
+
+## Sources and licences
+
+Everything is **CC0** (public domain dedication): free to use, change and publish in an MIT project hosted for free,
+with no attribution needed (it is given anyway in `LICENSE.txt`). Sounds licensed CC-BY-NC or under a store licence
+were not considered.
+
+| Source | Author | Licence | Used for |
+|---|---|---|---|
+| [Interface Sounds](https://kenney.nl/assets/interface-sounds) | Kenney | CC0 | Interface, undo, tones in both games |
+| [Impact Sounds](https://kenney.nl/assets/impact-sounds) | Kenney | CC0 | Sokoban's steps, pushes and bumps; Bubbles' blasts |
+| [Cozy Puzzle Stage Select](https://opengameart.org/content/cozy-puzzle-stage-select) | MintoDog | CC0 | Music: start page, overviews, settings |
+| [Cozy Puzzle In-Game 2](https://opengameart.org/content/cozy-puzzle-in-game-2) | MintoDog | CC0 | Music: a Sokoban level |
+| [Cozy Puzzle In-Game 1](https://opengameart.org/content/cozy-puzzle-in-game-1) | MintoDog | CC0 | Music: a Bubbles level |
+| [Cozy Puzzle Jingle & Result](https://opengameart.org/content/cozy-puzzle-jingle-result) | MintoDog | CC0 | Win and loss jingles |
+
+Two creators in total: Kenney for every effect (most from one pack, Interface Sounds, which was made as one set) and
+MintoDog for all music.
+
+## Measurements
+
+`tools/audio/analyze.mjs` measures each candidate: length, attack (to the loudest 10 ms), decay (to −30 dB), sample peak,
+the loudest 100 ms as plain RMS and K-weighted (perceived loudness of a short sound), the spectral centroid (where the
+energy sits: low = dull, high = bright) and the share of energy below 300 Hz and above 4 kHz. `tools/audio/sheet.mjs`
+draws several candidates as one spectrogram to compare their timbre by eye (harmonic lines = tonal, smear = noise).
+
+What decided:
+
+- Kenney's interface sounds fall into clear families. **Tonal** (thin lines on the spectrogram, centroid 0.5–2.5 kHz,
+  next to nothing above 4 kHz): `glass_*`, `drop_*`, `pluck_*`, `confirmation_*`, `question_*`, `toggle_*`,
+  `maximize_/minimize_006–009`. **Noisy** (broadband smear, 50–90 % of the energy above 4 kHz): `open_*`, `close_*`,
+  `scratch_*`, `scroll_*`, `back_*`, `click_*`, `error_001/007/008`. Only the tonal family is used.
+- `drop_002/003` fall in pitch from about 1 kHz in 60 ms: a bubble's "bloop". `drop_004` rises: the shot.
+- Impacts: `impactWood_light` is a hollow knock at 300–600 Hz with 50 ms decay (a light wooden box);
+  `impactPlank_medium` rings broadband for 0.7 s (too harsh); `impactSoft_medium` sits almost all below 300 Hz (a soft
+  thud that never gets annoying, for running into a wall); `footstep_*` are realistic and noisy (rejected: they would be
+  the only realistic sound); `impactGeneric_light` is a short tonal knock at 600–950 Hz, close to the wooden box but
+  lighter: the step.
+- Music: all MintoDog tracks are mixed alike (−11.2 to −12.1 LUFS, 1–2.4 LU range, centroid 330–480 Hz: warm, little
+  top end) and every loop is a whole number of bars (Stage Select 76.8 s = 128 beats at 100 BPM, In-Game 2 128 s = 192
+  beats at 90 BPM, In-Game 1 130.2 s = 256 beats at 118 BPM), so they loop cleanly. The jingles are mixed the same way.
+
+## The shortlist
+
+Chosen sound, then the alternatives that were compared. Variants (`-1`, `-2`, …) are picked at random, and the code
+varies the pitch a little, so a repeated sound never sounds mechanical.
+
+### Interface
+
+| Id | Chosen | Why | Alternatives |
+|---|---|---|---|
+| `tap` (buttons, links) | Interface `glass_006` | The quietest, shortest sine "tik" (40 ms, 1.7 kHz): heard, never in the way | `click_001` (noise click, harsh), `select_007` (busier), `tick_004` (bright) |
+| `toggle` (choices, switches) | Interface `toggle_001` | Two-tone blip: says "changed" | `switch_002` (mechanical), `toggle_003` (brighter) |
+| `open` (a dialog) | Interface `maximize_009` | Smooth rising glide | `open_002` (airy hiss), `maximize_007` (shorter, used for tips) |
+| `close` (closing, back) | Interface `minimize_009` | The same glide falling: a pair with `open` | `close_002` (hiss), `back_002` (noise burst) |
+| `found` (achievement, egg, new outfit) | Interface `confirmation_002` | Rising arpeggio, the happiest short tone | `confirmation_001` (lower), Kenney Music Jingles `STEEL00` (steel drum, a third timbre) |
+
+### Both games
+
+| Id | Chosen | Why | Alternatives |
+|---|---|---|---|
+| `undo` | Interface `minimize_007` | Short falling glide: going back | `back_003`, `minimize_009` (already `close`) |
+| `restart` | Interface `minimize_006` | A longer, wobbling fall: everything back | `minimize_008` (used for `fall`) |
+| `fall` (box into a hole, bubbles dropping) | Interface `minimize_008` | Low falling sweep: something drops away | `impactSoft_heavy` (no pitch, no "away") |
+| win | MintoDog Clear (Jingle) | Same instruments as the music | Kenney Music Jingles `PIZZI`/`STEEL` (fine alone, a different band from the music) |
+| loss (Bubbles) | MintoDog Failure (Jingle) | Pairs with Clear | Kenney Music Jingles `PIZZI03` |
+
+### Sokoban
+
+| Id | Chosen | Why | Alternatives |
+|---|---|---|---|
+| `step` | Impact `impactGeneric_light` ×5 | Light tonal knock; played quietly | `footstep_carpet/snow/wood` (realistic, noisy), `tick_004` |
+| `push` | Impact `impactWood_light` ×5 | Hollow wooden knock, a toy crate | `impactPlank_medium` (long and harsh), `impactWood_medium` (heavier) |
+| `bump` (wall) | Impact `impactSoft_medium` ×3 | Dull, low, short: a gentle "no" | `bong_001`, `error_004` (used for lasers) |
+| `target` (box on its target) | Interface `glass_001` | Clean sine "ding" with a short ring | `pluck_001` (used for pickups), `confirmation_001` (too long for every box) |
+| `pickup` (key, magnet) | Interface `pluck_001` | Plucked, bright: "got it" | `glass_002` |
+| `click` (lock, latch, door) | Interface `toggle_002` | Two-tone mechanism | `switch_002` (noise click) |
+| `teleport` | Interface `maximize_006` | Rising wobble: a little magic | `maximize_008`, Digital Audio `phaseJump` (sci-fi, rejected) |
+| `zap` (a laser refuses the move) | Interface `error_004` | Quick falling chirp, tonal | `error_001/007` (buzzers), Digital Audio `zap1` (sci-fi) |
+| `stuck` | Interface `question_004` | Two notes down: "uh-oh", not an alarm | `error_007` (buzzer), `question_002` |
+| `tip` | Interface `maximize_007` | Short rising glide: an idea | `question_001` (falls) |
+
+### Bubbles
+
+| Id | Chosen | Why | Alternatives |
+|---|---|---|---|
+| `shoot` | Interface `drop_004` | A rising "bwoop" | `drop_001` (rises to 10 kHz, shrill) |
+| `bounce` (side wall) | Interface `glass_005` | Tiny bright tick; played quietly | `tick_004` |
+| `land` (sticks, nothing pops) | Interface `bong_001` | A soft low "bong" | `impactSoft_medium` (used for Sokoban's wall) |
+| `pop` | Interface `drop_002`, `drop_003` | Falling bloops: bubbles popping; a chain rises in pitch | `glass_*` (too clean for a bubble) |
+| `blast` (blast and bomb bubbles) | Impact `impactSoft_heavy` ×3 | Deep soft boom, no crackle | `impactPunch_heavy` (violent) |
+| `swap` | Interface `pluck_002` | Softer pluck | `toggle_001` (used for the interface) |
+| `bonus` (each bubble left at a win) | Interface `pluck_001` | Rising in pitch, bubble by bubble | `confirmation_*` (too long to repeat) |
+
+### Music
+
+| Where | Chosen | Alternatives |
+|---|---|---|
+| Start page, overviews, settings, editor | MintoDog Cozy Puzzle Stage Select (100 BPM) | Cozy Puzzle Title (95 BPM, more of an intro) |
+| A Sokoban level | MintoDog Cozy Puzzle In-Game 2 (90 BPM, the calmest: for thinking) | In-Game 3 (108 BPM) |
+| A Bubbles level | MintoDog Cozy Puzzle In-Game 1 (118 BPM, the liveliest: an action game) | In-Game 3 (108 BPM) |
+| — | — | CleytonKauffman Snow Theme (CC0, another composer, mixed 20 dB quieter, a different sound: rejected) |
+
+## Why these work together
+
+- **One timbre family.** Every effect but four is from Kenney's Interface Sounds, made as one set with the same
+  synth: sine-like tones, the same short attack (0 ms), decays of 50–300 ms, energy between 0.3 and 2.5 kHz. The four
+  others (steps, pushes, bumps, blasts) are from Kenney's Impact Sounds, chosen from its softest, warmest impacts, all
+  below 1 kHz: they read as the same toys being touched.
+- **Meaning is carried by pitch direction** across both games: rising = good or forward (shoot, open, tip, teleport,
+  found), falling = back or away (undo, restart, close, fall, stuck). A player learns it once.
+- **The same event sounds the same in both games**: undo, restart, things falling away, the win and the interface.
+- **Music and jingles from one composer and one set**, so a win does not switch the band. The jingle plays over the
+  music, which ducks under it.
+- **Levelled**: every effect at −18 dB (K-weighted, loudest 100 ms, within ±0.5 dB), the music at −20 LUFS, the
+  jingles at −18 LUFS; the code then sets what happens all the time (steps, bounces) lower.
+
+## Making the files
+
+`node tools/audio/build.mjs <download folder> web/public/audio` makes every file from the packs above (needs `ffmpeg`
+on the PATH; the download folder holds each Kenney pack unzipped under its page's name, e.g. `interface-sounds/`, and
+MintoDog's files under `music/`). For each effect: trim the silence at both ends, 2 ms fade-in and 10 ms fade-out, pad
+to at least 0.2 s (very short MP3 files do not open everywhere), level to −18 dB with a peak limiter at −1 dBFS,
+encode mono MP3 at 96 kbit/s. Music and jingles: linear gain to their LUFS target (keeps the dynamics and the loops),
+stereo MP3 at 112 kbit/s. MP3, because every browser decodes it.
+
+A new sound: pick it from the same packs where possible, compare it with `sheet.mjs` against the sounds it stands
+next to, add it to `build.mjs` and to the table above.

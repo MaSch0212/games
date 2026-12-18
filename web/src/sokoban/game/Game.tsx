@@ -11,6 +11,7 @@ import { tipLimit } from '../core/hint.js';
 import { createAttemptTracker } from '../achievements';
 import { achievements } from '../../achievements/store';
 import { signInEnabled } from '../../shared/account';
+import { jingle, setMusic, sfx } from '../../shared/audio';
 import { formatDate } from '../dates';
 import { GeneratingDialog } from '../GeneratingDialog';
 import { t, tr } from '../i18n';
@@ -102,7 +103,7 @@ export function Game(props: { level: GameLevel }) {
   let winTimer: ReturnType<typeof setTimeout> | undefined;
   // what this level counts for the achievements; an own level without a known solution counts for nothing
   const tracker = level.mode === 'mine' && level.experiment ? null : createAttemptTracker(session.L);
-  const detector = createStuckDetector((v) => { setStuck(v); renderer?.setStuck(v); if (v) tracker?.stuck(); });
+  const detector = createStuckDetector((v) => { if (v && !stuck()) sfx('stuck'); setStuck(v); renderer?.setStuck(v); if (v) tracker?.stuck(); });
 
   // Tips: every attempt at a Hard or harder level allows a few (tipLimit). A win after a tip counts as assisted. A
   // restart is a fresh attempt: the tips come back and a win without one counts in full.
@@ -136,6 +137,7 @@ export function Game(props: { level: GameLevel }) {
     setTipsTaken((n) => n + 1);
     setTipUsed(true);
     setTipNote(t('tipShown'));
+    sfx('tip');
     setTip({ tip: r.tip, board: boardKey(state) });
   }
 
@@ -164,6 +166,7 @@ export function Game(props: { level: GameLevel }) {
     if (!eggLeft || session.state().p !== eggAt) return;
     eggLeft = false;
     renderer!.findEgg();
+    sfx('found');
     setEggNote(t('eggFound', { n: eggs.find(hunt!, def.id) }));
     clearTimeout(eggTimer);
     eggTimer = setTimeout(() => setEggNote(null), 4000);
@@ -196,6 +199,7 @@ export function Game(props: { level: GameLevel }) {
   }
 
   function start() {
+    if (session.moves() > 0) sfx('restart');
     disarmRestart();
     clearTimeout(winTimer);
     setWin(null);
@@ -219,7 +223,7 @@ export function Game(props: { level: GameLevel }) {
   function won() {
     setTip(null);
     setTipNote(null);
-    if (experiment) { setExperimentWon(true); renderer!.win(1); return; }
+    if (experiment) { setExperimentWon(true); renderer!.win(1); jingle('win', reducedMotion ? 0 : 0.15); return; }
     const hadOptimal = save.optimal(def.id);
     const onTime = level.mode === 'daily' && level.date === localToday(); // won on the challenge's own day
     const result = save.recordWin(def, session.moves(), session.usedUndo(), tipUsed(), onTime);
@@ -231,6 +235,7 @@ export function Game(props: { level: GameLevel }) {
     if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: t('outfitNew'), title: t('outfit.' + outfit), text: t('outfitText'), href: '/settings' } });
     detector.check(session.state(), false, true);
     renderer!.win(result.stars);
+    jingle('win', reducedMotion ? 0 : 0.15);
     winTimer = setTimeout(() => setWin({
       moves: session.moves(), par: def.par, stars: result.stars, flawless: result.flawless, hadBadge, optimal: result.optimal, hadOptimal,
       assisted: tipUsed(),
@@ -246,12 +251,13 @@ export function Game(props: { level: GameLevel }) {
     if (!ev) {
       if (session.won()) return;
       const why = laserRefusal(session.L, session.state(), DIR_LIST.indexOf(dir) + (pull ? 4 : 0)); // a beam would hit the player
-      if (why) renderer!.zap(dir, why); else renderer!.bump(dir);
+      if (why) { renderer!.zap(dir, why); sfx('zap'); } else { renderer!.bump(dir); sfx('bump'); }
       return;
     }
     if (pull || pulls() <= 0) setPullMode(false);
     disarmRestart();
     renderer!.show(session.state(), ev, dir);
+    moveSound(ev);
     tracker?.move(ev);
     lookForEgg();
     followTip(ev);
@@ -259,15 +265,32 @@ export function Game(props: { level: GameLevel }) {
     else if (!experiment) detector.check(session.state(), parentStuck, false);
   }
 
+  /** What a move sounds like: a step or a push at once, then what it did when the player or the box gets there. */
+  function moveSound(ev: any) {
+    const cell = reducedMotion ? 0 : 0.11; // s per cell, as the renderer moves
+    sfx(ev.push ? 'push' : 'step');
+    const box = ev.box, arrive = Math.max(0, (ev.path?.length ?? 2) - 1) * cell;
+    if (box) {
+      const at = Math.max(0, box.path.length - 1) * cell;
+      if (box.consumed) sfx('fall', { delay: at });
+      else if (session.L.target[box.to] && session.L.target[box.to] - 1 === box.color) sfx('target', { delay: at });
+      if (ev.btele) sfx('teleport', { delay: at, rate: 1.2 });
+    }
+    if (ev.key || ev.magnet) sfx('pickup', { delay: arrive });
+    if (ev.lock || ev.latch) sfx('click', { delay: arrive });
+    if (ev.teleport) sfx('teleport', { delay: arrive });
+  }
+
   const afterUndo = () => {
     renderer!.show(session.state());
     followTip();
     if (!experiment) detector.check(session.state(), false, false);
   };
-  const undo = () => { if (session.canUndo()) { session.undo(); tracker?.undo(); setPullMode(false); afterUndo(); } };
+  const undo = () => { if (session.canUndo()) { session.undo(); sfx('undo'); tracker?.undo(); setPullMode(false); afterUndo(); } };
   const undoToSafe = () => {
     const before = session.moves();
     session.undoWhile((s) => detector.verdictOf(s) === 'stuck');
+    if (before > session.moves()) sfx('undo');
     if (before > session.moves()) tracker?.undo(before - session.moves());
     afterUndo();
   };
@@ -284,6 +307,7 @@ export function Game(props: { level: GameLevel }) {
   };
 
   onMount(() => {
+    setMusic('sokoban');
     renderer = createRenderer(canvas, stage);
     const unbind = bindInput(canvas, dpad, {
       front: () => (tutorial() ? 'tutorial' : generating() ? 'generating' : results() ? 'dialog' : win() ? 'win' : 'board'),
@@ -395,7 +419,7 @@ export function Game(props: { level: GameLevel }) {
           <span class="stuck" role="alert">
             <Icon name="alert" />
             <span>{t('stuck')}</span>
-            <button type="button" onClick={undoToSafe}>{t('stuckUndo')}</button>
+            <button type="button" data-sfx="none" onClick={undoToSafe}>{t('stuckUndo')}</button>
           </span>
         </Show>
       </div>
@@ -409,25 +433,25 @@ export function Game(props: { level: GameLevel }) {
       <div class="playbar" classList={{ 'left-handed': leftHanded(), 'with-dpad': dpadShown() }}>
         <div class="groups">
           <div class="grp">
-            <button type="button" aria-label={t('howTo')} onClick={() => setTutorial({ features: ['basic', ...session.L.mech, controlsTutorial()], review: true })}>
+            <button type="button" data-sfx="open" aria-label={t('howTo')} onClick={() => setTutorial({ features: ['basic', ...session.L.mech, controlsTutorial()], review: true })}>
               <Icon name="help" /><span class="lbl">{t('help')}</span>
             </button>
             <Show when={tipsAllowed() > 0}>
-              <button type="button" class="tip-btn" classList={{ busy: tipBusy() }} disabled={tipsLeft() <= 0 || session.won() || stuck() || tipBusy() || !!tip()}
+              <button type="button" data-sfx="none" class="tip-btn" classList={{ busy: tipBusy() }} disabled={tipsLeft() <= 0 || session.won() || stuck() || tipBusy() || !!tip()}
                 title={tipTitle()} aria-label={`${t('tip')}: ${tipTitle()}`} onClick={() => void askTip()}>
                 <Icon name="lightbulb" /><span class="lbl">{t('tip')}</span>
                 <span class="tip-count" aria-hidden="true">{tipsLeft() === Infinity ? '∞' : tipsLeft()}</span>
               </button>
             </Show>
             <Show when={hasPull}>
-              <button type="button" class="pull-btn" classList={{ armed: pullMode() }} disabled={pulls() <= 0 || session.won()} aria-pressed={pullMode()}
+              <button type="button" data-sfx="toggle" class="pull-btn" classList={{ armed: pullMode() }} disabled={pulls() <= 0 || session.won()} aria-pressed={pullMode()}
                 title={t('pullTitle')} onClick={togglePull}>
                 <Icon name="magnet" /><span class="lbl">{t('pull')}</span>
                 <span class="tip-count" aria-hidden="true">{pulls()}</span>
               </button>
             </Show>
           </div>
-          <div class="grp">
+          <div class="grp" data-sfx="none">
             <button type="button" classList={{ alert: stuck() }} disabled={!session.canUndo()} onClick={undo} aria-label={t('undo')}><Icon name="undo-2" /><span class="lbl" aria-hidden="true">{t('undoShort')}</span></button>
             <button type="button" class="restart" classList={{ armed: restartArmed() }} onClick={restartTapped}>
               <Icon name="rotate-ccw" />
@@ -437,7 +461,7 @@ export function Game(props: { level: GameLevel }) {
           </div>
         </div>
 
-        <div class="dpad" classList={{ on: dpadShown() }} ref={dpad} aria-label={t('touch')}>
+        <div class="dpad" data-sfx="none" classList={{ on: dpadShown() }} ref={dpad} aria-label={t('touch')}>
           {(['up', 'left', 'down', 'right'] as const).map((d) => (
             <button type="button" data-dir={d} aria-label={t('dir.' + d)}><Icon name={`chevron-${d}`} /></button>
           ))}

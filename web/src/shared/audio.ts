@@ -1,0 +1,284 @@
+// Sound effects and music for the whole app (docs/audio.md: what each sound is, where it comes from and why).
+//
+// Two channels, each with its own switch and volume in the settings (kept in localStorage under "games.audio"):
+// effects (game sounds, jingles and the interface) start at 50 %, music at 25 %. The volume is the amplitude, as in a
+// browser's media player.
+//
+// Browsers only allow sound after the player touched the page: the AudioContext is made on the first tap, click or key,
+// and nothing plays before (no error, no queue). Effects are small MP3 files, all loaded at that moment and played from
+// memory with Web Audio, so they come at once and may overlap. Music is a looping <audio> per track, fetched whole first
+// (so the service worker can keep it for offline play), routed through Web Audio for its volume (iOS ignores an audio
+// element's own volume) and crossfaded when the page changes to another track. While the page is hidden nothing plays.
+import { createSignal } from 'solid-js';
+
+export type Channel = 'sfx' | 'music';
+export type Prefs = Record<Channel, { on: boolean; volume: number }>;
+export type Track = 'menu' | 'sokoban' | 'bubbles';
+export type Jingle = 'win' | 'lose';
+export type Sfx =
+  | 'tap' | 'toggle' | 'open' | 'close' | 'found'
+  | 'undo' | 'restart' | 'fall'
+  | 'step' | 'push' | 'bump' | 'target' | 'pickup' | 'click' | 'teleport' | 'zap' | 'stuck' | 'tip'
+  | 'shoot' | 'bounce' | 'land' | 'pop' | 'blast' | 'swap' | 'bonus';
+
+const KEY = 'games.audio';
+export const DEFAULT_PREFS: Prefs = { sfx: { on: true, volume: 0.5 }, music: { on: true, volume: 0.25 } };
+
+/** How many files a sound has (picked at random: a sound heard often never repeats exactly); the rest have one. */
+const VARIANTS: Partial<Record<Sfx, number>> = { step: 5, push: 5, bump: 3, pop: 2, blast: 3 };
+/** A sound that plays another's file. */
+const FILE: Partial<Record<Sfx, Sfx>> = { bonus: 'pickup' };
+/**
+ * Every file is levelled alike (docs/audio.md); what happens all the time is set lower here, so it stays in the
+ * background: steps with every move, bounces and pops many at a time, the tap of every button.
+ */
+const LEVEL: Partial<Record<Sfx, number>> = { step: 0.3, bounce: 0.35, tap: 0.6, toggle: 0.8, push: 0.8, pop: 0.7, land: 0.7, shoot: 0.8 };
+/** At most this many effects at once: a big chain of pops must not pile up into noise (or a crackle). */
+const MAX_VOICES = 16;
+
+const clamp01 = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
+
+function loadPrefs(): Prefs {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    const ch = (c: Channel) => ({ on: typeof s?.[c]?.on === 'boolean' ? s[c].on : DEFAULT_PREFS[c].on, volume: clamp01(s?.[c]?.volume, DEFAULT_PREFS[c].volume) });
+    return { sfx: ch('sfx'), music: ch('music') };
+  } catch { return structuredClone(DEFAULT_PREFS); }
+}
+
+const [prefs, setPrefs] = createSignal<Prefs>(loadPrefs());
+/** The settings: per channel whether it is on and its volume (0 to 1). */
+export const audioPrefs = prefs;
+
+function update(c: Channel, change: Partial<Prefs[Channel]>) {
+  const next = { ...prefs(), [c]: { ...prefs()[c], ...change } };
+  setPrefs(next);
+  try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage unavailable */ }
+  applyVolumes();
+  if (c === 'music') syncMusic();
+}
+export const setVolume = (c: Channel, volume: number) => update(c, { volume: clamp01(volume, prefs()[c].volume), ...(volume > 0 ? { on: true } : {}) });
+export const setOn = (c: Channel, on: boolean) => update(c, { on });
+
+/** The gain a channel plays at now: 0 when switched off. */
+const level = (c: Channel) => (prefs()[c].on ? prefs()[c].volume : 0);
+
+// ---- the engine ----
+let ctx: AudioContext | null = null;
+let sfxBus: GainNode, musicBus: GainNode, duck: GainNode;
+const buffers = new Map<string, AudioBuffer | null>(); // null: loading (or failed)
+let voices = 0;
+const recent: string[] = []; // the last effects played (audioState)
+
+const AC = () => (typeof window === 'undefined' ? undefined : window.AudioContext ?? (window as any).webkitAudioContext as typeof AudioContext | undefined);
+
+function setup(): AudioContext | null {
+  if (ctx) return ctx;
+  const Ctor = AC();
+  if (!Ctor) return null;
+  try { ctx = new Ctor({ latencyHint: 'interactive' }); } catch { return null; }
+  // effects -> a limiter (many pops at once never clip) -> out; music -> its ducking for jingles -> out
+  const limiter = ctx.createDynamicsCompressor();
+  limiter.threshold.value = -6; limiter.knee.value = 6; limiter.ratio.value = 12; limiter.attack.value = 0.002; limiter.release.value = 0.15;
+  sfxBus = ctx.createGain();
+  sfxBus.connect(limiter).connect(ctx.destination);
+  duck = ctx.createGain();
+  duck.connect(ctx.destination);
+  musicBus = ctx.createGain();
+  musicBus.connect(duck);
+  applyVolumes(true);
+  return ctx;
+}
+
+function applyVolumes(now = false) {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  for (const [bus, c] of [[sfxBus, 'sfx'], [musicBus, 'music']] as const) {
+    if (now) bus.gain.value = level(c);
+    else bus.gain.setTargetAtTime(level(c), t, 0.03);
+  }
+}
+
+const sfxUrl = (name: string) => `/audio/sfx/${name}.mp3`;
+
+async function loadBuffer(name: string, url: string): Promise<AudioBuffer | null> {
+  if (buffers.has(name)) return buffers.get(name) ?? null;
+  buffers.set(name, null);
+  try {
+    const data = await (await fetch(url)).arrayBuffer();
+    const buf = await ctx!.decodeAudioData(data);
+    buffers.set(name, buf);
+    return buf;
+  } catch {
+    buffers.delete(name); // tried again next time
+    return null;
+  }
+}
+
+/** Every effect's files, loaded once sound is allowed. */
+function preload() {
+  const all: Sfx[] = ['tap', 'toggle', 'open', 'close', 'found', 'undo', 'restart', 'fall', 'step', 'push', 'bump', 'target', 'pickup', 'click', 'teleport', 'zap', 'stuck', 'tip', 'shoot', 'bounce', 'land', 'pop', 'blast', 'swap'];
+  for (const id of all) {
+    const n = VARIANTS[id] ?? 1;
+    for (let k = 1; k <= n; k++) { const name = n > 1 ? `${id}-${k}` : id; void loadBuffer(name, sfxUrl(name)); }
+  }
+  for (const j of ['win', 'lose'] as Jingle[]) void loadBuffer(`jingle-${j}`, `/audio/music/${j}.mp3`);
+}
+
+function playBuffer(name: string, buf: AudioBuffer, gain: number, rate: number, delay: number) {
+  if (!ctx || voices >= MAX_VOICES) return;
+  recent.push(name);
+  if (recent.length > 30) recent.shift();
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.playbackRate.value = rate;
+  const g = ctx.createGain();
+  g.gain.value = gain;
+  src.connect(g).connect(sfxBus);
+  voices++;
+  src.onended = () => { voices--; g.disconnect(); };
+  src.start(ctx.currentTime + Math.max(0, delay));
+}
+
+/**
+ * Plays an effect. rate: its pitch (and speed), 1 as recorded; gain: louder or softer than usual; delay: seconds from
+ * now. Each play varies the pitch by up to ±3 % on top, so even one file never sounds the same twice in a row.
+ */
+export function sfx(id: Sfx, o: { rate?: number; gain?: number; delay?: number } = {}) {
+  if (!ctx || level('sfx') <= 0 || ctx.state === 'closed') return;
+  const file = FILE[id] ?? id, n = VARIANTS[file] ?? 1;
+  const name = n > 1 ? `${file}-${1 + Math.floor(Math.random() * n)}` : file;
+  const buf = buffers.get(name);
+  if (!buf) { void loadBuffer(name, sfxUrl(name)); return; }
+  playBuffer(id, buf, (LEVEL[id] ?? 1) * (o.gain ?? 1), (o.rate ?? 1) * (1 + (Math.random() - 0.5) * 0.06), o.delay ?? 0);
+}
+
+/** A level's end: the win or loss jingle, on the effects' channel; the music steps back while it plays. */
+export function jingle(j: Jingle, delay = 0) {
+  if (!ctx || level('sfx') <= 0) return;
+  const buf = buffers.get(`jingle-${j}`);
+  if (!buf) { void loadBuffer(`jingle-${j}`, `/audio/music/${j}.mp3`); return; }
+  playBuffer(`jingle-${j}`, buf, 1, 1, delay);
+  const t = ctx.currentTime + delay;
+  duck.gain.cancelScheduledValues(ctx.currentTime);
+  duck.gain.setValueAtTime(duck.gain.value, ctx.currentTime);
+  duck.gain.setTargetAtTime(0.2, t, 0.08);
+  duck.gain.setTargetAtTime(1, t + buf.duration - 0.5, 0.6);
+}
+
+// ---- music ----
+type Player = { el: HTMLAudioElement; gain: GainNode; url?: string };
+const players = new Map<Track, Player>();
+let wanted: Track | null = null;
+let current: Track | null = null;
+const FADE = 1.2; // s
+
+/** The music for the page shown: the menus' track or a game's; null for none. Changes with a crossfade. */
+export function setMusic(t: Track | null) {
+  wanted = t;
+  syncMusic();
+}
+
+function player(t: Track): Player {
+  let p = players.get(t);
+  if (p) return p;
+  const el = new Audio();
+  el.loop = true;
+  el.preload = 'auto';
+  const gain = ctx!.createGain();
+  gain.gain.value = 0;
+  ctx!.createMediaElementSource(el).connect(gain).connect(musicBus);
+  p = { el, gain };
+  players.set(t, p);
+  // the whole file first: an <audio> asks for ranges, which the service worker cannot keep for offline play
+  void fetch(`/audio/music/${t}.mp3`).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => {
+    p!.url = URL.createObjectURL(b);
+    p!.el.src = p!.url;
+    if (current === t) void p!.el.play().catch(() => { /* not allowed yet */ });
+  }).catch(() => { players.delete(t); if (current === t) current = null; });
+  return p;
+}
+
+function syncMusic() {
+  if (!ctx || ctx.state === 'closed') return;
+  const want = level('music') > 0 && !document.hidden ? wanted : null;
+  if (want === current) return;
+  const t = ctx.currentTime;
+  if (current) {
+    const old = players.get(current);
+    if (old) {
+      old.gain.gain.cancelScheduledValues(t);
+      old.gain.gain.setValueAtTime(old.gain.gain.value, t);
+      old.gain.gain.linearRampToValueAtTime(0, t + FADE);
+      const was = current;
+      setTimeout(() => { if (current !== was) old.el.pause(); }, FADE * 1000 + 50); // it keeps its place for next time
+    }
+  }
+  current = want;
+  if (want) {
+    const p = player(want);
+    p.gain.gain.cancelScheduledValues(t);
+    p.gain.gain.setValueAtTime(p.gain.gain.value, t);
+    p.gain.gain.linearRampToValueAtTime(1, t + FADE);
+    if (p.el.src) void p.el.play().catch(() => { /* not allowed yet */ });
+  }
+}
+
+/** What plays now, for tests and for looking into it from the console: the context, the music, the effects loaded. */
+export function audioState() {
+  const p = current ? players.get(current) : undefined;
+  return {
+    context: ctx?.state ?? 'none',
+    music: current, musicPlaying: !!p && !p.el.paused, musicTime: p?.el.currentTime ?? 0,
+    loaded: [...buffers.values()].filter(Boolean).length, voices, recent: [...recent],
+  };
+}
+
+// ---- unlocking and the page's visibility ----
+function unlock() {
+  const c = setup();
+  if (!c) return;
+  if (c.state !== 'running') void c.resume().then(syncMusic, () => { /* still not allowed */ });
+  if (!buffers.size) preload();
+  syncMusic();
+}
+
+let watching = false;
+/** Starts listening for the first touch (sound is allowed from then on) and stops the sound while the page is hidden. */
+export function watchAudio() {
+  if (watching || typeof document === 'undefined') return;
+  watching = true;
+  if (import.meta.env.DEV) (window as any).audioState = audioState;
+  for (const ev of ['pointerdown', 'keydown', 'touchend'] as const) document.addEventListener(ev, unlock, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) {
+      for (const [t, p] of players) { p.el.pause(); p.gain.gain.cancelScheduledValues(0); p.gain.gain.value = 0; if (t === current) current = null; }
+      void ctx.suspend();
+    } else void ctx.resume().then(syncMusic, () => { /* needs a touch again: unlock() does it */ });
+  });
+  document.addEventListener('click', uiClick, { capture: true });
+}
+
+// ---- the interface ----
+/**
+ * The sound of a click on the interface: a link forward opens (rising), the way back closes (falling), a choice or a
+ * switch toggles, any other button taps. data-sfx="<id>" on the element or a parent chooses another, data-sfx="none"
+ * none (the games' own buttons: their actions make their own sounds).
+ */
+export function uiSoundFor(target: EventTarget | null): Sfx | null {
+  const el = target instanceof Element ? target.closest('button, a[href], [role="radio"], [role="tab"], [role="switch"], summary, input[type="checkbox"], input[type="radio"]') : null;
+  if (!el || (el as HTMLButtonElement).disabled) return null;
+  const own = el.closest<HTMLElement>('[data-sfx]')?.dataset.sfx;
+  if (own) return own === 'none' ? null : (own as Sfx);
+  const role = el.getAttribute('role');
+  if (role === 'radio' || role === 'tab' || role === 'switch' || el.hasAttribute('aria-pressed') || el instanceof HTMLInputElement) return 'toggle';
+  if (el.classList.contains('back')) return 'close';
+  if (el instanceof HTMLAnchorElement) return 'open';
+  return 'tap';
+}
+
+function uiClick(e: MouseEvent) {
+  const s = uiSoundFor(e.target);
+  if (s) sfx(s);
+}

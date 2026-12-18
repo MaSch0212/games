@@ -2,6 +2,7 @@
 // tap on its close button). It never takes the focus, so a level goes on being played with the keys.
 import { A } from '@solidjs/router';
 import { createEffect, Match, on, onCleanup, Show, Switch } from 'solid-js';
+import { sfx } from '../shared/audio';
 import { Icon } from '../shared/Icon';
 import { Medal } from './Medal';
 import { achievements as defaultStore, type Achievements, type Unlock } from './store';
@@ -14,9 +15,12 @@ export function AchievementToast(props: { store?: Achievements }) {
   const current = (): Unlock | undefined => store.queue()[0];
   let timer: ReturnType<typeof setTimeout> | undefined;
   const next = () => { clearTimeout(timer); store.shift(); };
+  let heard: Unlock | undefined; // the toast its sound played for: the queue changing behind it plays none
   createEffect(on(current, (u) => {
     clearTimeout(timer);
     if (u) timer = setTimeout(next, SHOWN_MS);
+    if (u && u !== heard) sfx('found');
+    heard = u;
   }));
   onCleanup(() => clearTimeout(timer));
 

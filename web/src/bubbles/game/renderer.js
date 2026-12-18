@@ -1,5 +1,6 @@
 // Bubbles: the board on a canvas. Draws on demand and runs frames only while something moves (a shot, pops, falls,
 // the view scrolling). Everything is laid out in level units (one bubble = 1) and scaled to the stage.
+import { sfx } from '../../shared/audio';
 import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { onThemeChange, theme } from '../../shared/theme';
 import { setDeco } from '../../sokoban/game/paint.js';
@@ -84,9 +85,11 @@ export function glyph(g, c, x, y, s) {
 /**
  * opts.follow (default true): the view moves to each state's `top` after a shot; Rush sets the view itself (setView).
  * opts.loseRow: a dashed line that many rows below the top of the screen (Rush: where the run ends).
+ * opts.silent: no sounds (the help's little scenes).
  */
 export function createRenderer(canvas, stage, L, opts = {}) {
   const follow = opts.follow ?? true;
+  const sound = opts.silent ? () => {} : sfx;
   const ctx = canvas.getContext('2d');
   const TW = L.W + 2 * WALL, TH = TOP + L.view * RH + FOOT;
   let C = ROOMS[theme()];
@@ -913,6 +916,12 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const len = shot.path.reduce((s, p, k) => (k ? s + Math.hypot(p.x - shot.path[k - 1].x, p.y - shot.path[k - 1].y) : 0), 0);
     const flight = reducedMotion ? 0 : (len / SPEED) * 1000;
     cur.stage = 'fly';
+    sound('shoot');
+    // a tick at each side wall the shot bounces off (the path's corners), when the shot gets there
+    if (!reducedMotion) for (let k = 1, d = 0; k < shot.path.length - 1; k++) {
+      d += Math.hypot(shot.path[k].x - shot.path[k - 1].x, shot.path[k].y - shot.path[k - 1].y);
+      sound('bounce', { delay: d / SPEED, rate: 1 + 0.05 * k });
+    }
     flying = { color: shot.color, path: shot.path, len, t0: performance.now(), dur: Math.max(1, flight) };
     if (!reducedMotion) {
       const a = ((aim ?? 90) * Math.PI) / 180, dx = Math.cos(a), dy = -Math.sin(a), now = performance.now();
@@ -938,6 +947,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     pending = null;
     const now = performance.now();
     st = { ...after, cells: after.cells.slice() };
+    landSound(shot, fast);
     if (!reducedMotion) {
       // pops ripple out from where the shot landed; falls start a moment later (these play on, also when cut short)
       // a wave: each pop a little after the ones nearer to where the shot landed, so a big pop reads as a chain
@@ -989,6 +999,26 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (follow && after.top !== view) scroll = { from: view, to: after.top, t0: now + settle, dur: reducedMotion ? 1 : 450 };
     loop();
     cur.timer = setTimeout(() => end(cur), settle + (scroll && !reducedMotion ? 200 : 0));
+  }
+
+  /**
+   * What a landing sounds like: a soft bong when nothing pops, else a pop for each bubble as the wave reaches it (at
+   * most 8, rising in pitch: a big pop sounds like a chain), the blasts, and the falls once the pops are through.
+   */
+  function landSound(shot, fast) {
+    const quick = fast || reducedMotion;
+    const lx = cellX(L, shot.cell), ly = cellY(L, shot.cell);
+    const dist = (i) => Math.hypot(cellX(L, i) - lx, cellY(L, i) - ly);
+    const pops = shot.popped.map((i) => (quick ? 0 : Math.min(900, dist(i) * POP_WAVE) / 1000)).sort((a, b) => a - b);
+    if (!pops.length) sound('land');
+    const n = Math.min(quick ? 2 : 8, pops.length);
+    for (let k = 0; k < n; k++) {
+      const at = pops[Math.round((k * (pops.length - 1)) / Math.max(1, n - 1))];
+      sound('pop', { delay: at, rate: 1 + (0.5 * k) / Math.max(1, n - 1) * Math.min(1, pops.length / 8), gain: k ? 0.8 : 1 });
+    }
+    const booms = [...(shot.blasts ?? []), ...(shot.bombs ?? [])];
+    booms.slice(0, 3).forEach((i, k) => sound('blast', { delay: quick ? 0 : Math.min(900, dist(i) * POP_WAVE) / 1000 + k * 0.05, gain: k ? 0.6 : 1 }));
+    if (shot.dropped.length) sound('fall', { delay: quick ? 0 : (shot.popped.length ? 0.12 : 0) + 0.06, rate: shot.dropped.length > 6 ? 0.85 : 1 });
   }
 
   function end(cur) {
@@ -1047,6 +1077,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     /** Shows a swap: the current and the next bubble trade places. */
     swap(state) {
       finish();
+      sound('swap');
       st = state;
       if (reducedMotion) { draw(); return; }
       swapAnim = { t0: performance.now() };
@@ -1070,6 +1101,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
      */
     celebrate(n, colors, each, onEach) {
       crew.mood = 'happy';
+      if (reducedMotion && n > 0) sound('bonus', { rate: 1.3 });
       if (reducedMotion || n <= 0) { crew.moodT0 = reducedMotion ? -1 : performance.now(); crew.partyEnd = 0; loop(); for (let k = 0; k < n; k++) onEach?.(k); return 0; }
       const now = performance.now(), gap = Math.max(90, Math.min(260, 2400 / n));
       const x0 = cannonX(L), y0 = cannonY(view, L.view) - BARREL; // the muzzle, the barrel turned straight up
@@ -1082,7 +1114,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         effects.push({ kind: 'toss', color, x: x0, y: y0, vx, vy, t0, dur: 1600 });
         const at = t0 + top * 1000;
         effects.push({ kind: 'num', text: `+${each}`, x: x0 + vx * top, y: y0 + vy * top + TOSS_G * top * top, t0: at, dur: 900, big: true });
-        setTimeout(() => onEach?.(k), at - now);
+        setTimeout(() => { sound('bonus', { rate: Math.min(2, 1 + k * 0.06) }); onEach?.(k); }, at - now);
         const mx = sx(x0), my = cy() - BARREL;
         for (let j = 0; j < 4; j++) smoke.push({ x: mx, y: my, vx: (Math.random() - 0.5) * 1.6, vy: -0.4 - Math.random(), t0: t0 + j * 12, dur: 500 + Math.random() * 200, r: 0.2 + Math.random() * 0.12 });
         last = at - now;
@@ -1094,6 +1126,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     /** Undo: shows `state` at once, through the tape-rewind effect. */
     rewind(state) {
       this.load(state);
+      sound('undo');
       crew.mood = null;
       if (reducedMotion) return;
       rewindT0 = performance.now();

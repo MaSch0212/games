@@ -28,7 +28,14 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,json,txt}'],
+        // the effects and jingles (small) come with the app; the music (about 1.8 MB a track) is kept once it played.
+        // A changed music file needs a new name: the kept copy is never checked again.
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,json,txt}', 'audio/sfx/*.mp3', 'audio/music/{win,lose}.mp3'],
+        runtimeCaching: [{
+          urlPattern: ({ url }) => url.pathname.startsWith('/audio/music/'),
+          handler: 'CacheFirst',
+          options: { cacheName: 'music', expiration: { maxEntries: 10 }, cacheableResponse: { statuses: [200] } },
+        }],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
       },

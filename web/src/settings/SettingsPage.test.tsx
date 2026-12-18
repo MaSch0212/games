@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@solidjs/testing-library';
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as account from '../shared/account';
 import { save } from '../sokoban/state/save';
+import { setVolume } from '../shared/audio';
 
 const setLang = vi.fn();
 vi.mock('../shared/i18n', async (actual) => ({ ...(await actual<typeof import('../shared/i18n')>()), setLang: (code: string | null) => setLang(code) }));
@@ -19,11 +20,11 @@ const open = () => {
   render(() => <Router><Route path="/settings" component={SettingsPage} /></Router>);
 };
 
-test('without signing in the page offers the appearance, the wardrobe and the language alone', async () => {
+test('without signing in the page offers sound, the appearance, the wardrobe and the language alone', async () => {
   await account.refreshAccount();
   open();
   expect(screen.queryByRole('heading', { name: 'Account' })).toBeNull();
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim())).toEqual(['Appearance', 'Wardrobe (Sokoban)', 'Language']);
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim())).toEqual(['Sound', 'Appearance', 'Wardrobe (Sokoban)', 'Language']);
   const options = within(screen.getByRole('radiogroup', { name: 'Language' })).getAllByRole('radio');
   expect(options.map((o) => [o.textContent, o.getAttribute('aria-checked')])).toEqual([
     ['Device language', 'true'], ['English', 'false'], ['Deutsch', 'false'],
@@ -32,6 +33,20 @@ test('without signing in the page offers the appearance, the wardrobe and the la
   expect(setLang).toHaveBeenCalledWith('de');
   fireEvent.click(screen.getByRole('radio', { name: 'Device language' })); // already chosen: nothing to do
   expect(setLang).toHaveBeenCalledTimes(1);
+});
+
+test('sound effects and music can be muted and their volume set', () => {
+  open();
+  const sfxVolume = screen.getByRole('slider', { name: 'Volume: Sound effects' }) as HTMLInputElement;
+  const musicVolume = screen.getByRole('slider', { name: 'Volume: Music' }) as HTMLInputElement;
+  expect([sfxVolume.value, musicVolume.value]).toEqual(['50', '25']);
+  fireEvent.click(screen.getByRole('button', { name: 'Mute: Music' }));
+  expect(screen.getByRole('button', { name: 'Turn on: Music' }).getAttribute('aria-pressed')).toBe('true');
+  expect(JSON.parse(localStorage.getItem('games.audio')!).music).toEqual({ on: false, volume: 0.25 });
+  fireEvent.input(musicVolume, { target: { value: '40' } }); // raising it turns it on again
+  expect(JSON.parse(localStorage.getItem('games.audio')!).music).toEqual({ on: true, volume: 0.4 });
+  expect(screen.getByRole('button', { name: 'Mute: Music' })).toBeTruthy();
+  setVolume('music', 0.25);
 });
 
 test('the holiday decorations can be switched off and on', () => {

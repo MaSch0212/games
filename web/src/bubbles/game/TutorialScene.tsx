@@ -55,7 +55,7 @@ export function TutorialScene(props: { id: string; active: () => boolean }) {
     createEffect(() => {
       if (!props.active()) { stop(); return; }
       if (r) return;
-      r = createRenderer(canvas, stage, L, { follow: true });
+      r = createRenderer(canvas, stage, L, { follow: true, silent: true });
       if (reducedMotion) { r.load(st0); const s = sc.steps.find((x) => typeof x === 'object'); r.setAim(typeof s === 'object' ? aimAt(L, st0, cellOf(s.at), s.via) ?? 90 : 90); return; }
       void loop(++run);
     });

@@ -1,0 +1,18 @@
+Sounds and music in this folder
+
+All files are released under CC0 1.0 Universal (public domain dedication):
+https://creativecommons.org/publicdomain/zero/1.0/
+They were trimmed, levelled and converted to MP3 (see docs/audio.md and tools/audio/build.mjs).
+
+Sound effects (sfx/): Kenney (www.kenney.nl)
+  - Interface Sounds  https://kenney.nl/assets/interface-sounds
+  - Impact Sounds     https://kenney.nl/assets/impact-sounds
+
+Music and jingles (music/): MintoDog
+  - menu.mp3     Cozy Puzzle Stage Select     https://opengameart.org/content/cozy-puzzle-stage-select
+  - sokoban.mp3  Cozy Puzzle In-Game 2        https://opengameart.org/content/cozy-puzzle-in-game-2
+  - bubbles.mp3  Cozy Puzzle In-Game 1        https://opengameart.org/content/cozy-puzzle-in-game-1
+  - win.mp3      Cozy Puzzle Clear (Jingle)   https://opengameart.org/content/cozy-puzzle-jingle-result
+  - lose.mp3     Cozy Puzzle Failure (Jingle) https://opengameart.org/content/cozy-puzzle-jingle-result
+
+Thank you, Kenney and MintoDog.

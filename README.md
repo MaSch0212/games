@@ -526,6 +526,15 @@ Ideas for what comes next (special bubbles, power-ups, goals; nothing decided): 
 Icons come from [Lucide](https://lucide.dev) (ISC license, see `web/public/icons-LICENSE.txt`) and are bundled in the sprite `web/public/icons.svg`, so nothing is loaded from the internet.
 Use one with `<Icon name="undo-2" />`. To add an icon, copy its `<symbol>` contents from the Lucide SVG into the sprite with the same attributes as the existing entries. The `icon` field in `games.json` is a sprite id.
 
+## Sound and music
+
+Effects and music live in `web/public/audio/` (all CC0: Kenney's sounds, MintoDog's music; see its `LICENSE.txt`) and
+play through `web/src/shared/audio.ts`: `sfx('pop')`, `jingle('win')`, `setMusic('sokoban')`. Clicks on buttons and
+links sound by themselves; `data-sfx="none"` (or another sound's id) on an element or a parent changes that. Players mute
+either channel or set its volume in the settings. Sound starts with the player's first tap or key (browsers allow none
+before). **`docs/audio.md`** has the audio direction, every sound with its source and the alternatives weighed, and how
+the files are made (`tools/audio/`); add a new sound the same way, so the set stays one piece.
+
 ## Languages
 
 The UI is available in English and German and follows the browser language unless the player picks one in the settings

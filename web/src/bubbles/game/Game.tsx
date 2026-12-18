@@ -2,6 +2,7 @@
 import { useNavigate } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
+import { jingle, setMusic, sfx } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
 import { filterQuery } from '../../shared/LevelFilters';
 import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
@@ -127,10 +128,11 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
         setShort(score);
         showScore(score, true);
         renderer?.setMood('shock');
+        jingle('lose', reducedMotion ? 0 : 0.4);
         shortTimer = window.setTimeout(() => setLost(true), reducedMotion ? 0 : 1500);
       }
     }
-    else if (shotsLeft(L, shot.state) <= 0) { setLost(true); renderer?.setMood('shock'); }
+    else if (shotsLeft(L, shot.state) <= 0) { setLost(true); renderer?.setMood('shock'); jingle('lose'); }
   }
 
   function swap() {
@@ -156,6 +158,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   }
 
   function restart() {
+    if (history().length) sfx('restart');
     clearTimeout(restartTimer);
     setRestartArmed(false);
     shotNo++;
@@ -183,6 +186,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     const w = { score, bonus: score - s.score, shots: s.shots, stars: r.stars, flawless: r.flawless, hadFlawless: r.hadFlawless, optimal: r.optimal, hadOptimal: r.hadOptimal, beyond: r.beyond, newBest: r.isBest && r.hadBest };
     // the bubbles left fly up out of the cannon, each adding its points on the meter; the win shows once they are through
     const no = shotNo;
+    jingle('win', 0.1);
     const ms = renderer?.celebrate(left, levelColors, SHOT_BONUS, (k: number) => { if (no === shotNo) showScore(s.score + (k + 1) * SHOT_BONUS); }) ?? 0;
     if (!ms) showScore(score, true);
     winTimer = window.setTimeout(() => setWin(w), reducedMotion ? 0 : ms ? ms + 500 : 1500);
@@ -197,6 +201,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   }
 
   onMount(() => {
+    setMusic('bubbles');
     renderer = createRenderer(canvas, stage, L);
     showState(state());
     setAim(90);
@@ -266,12 +271,12 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
       <div class="playbar" classList={{ 'left-handed': leftHanded() }}>
         <div class="groups">
           <div class="grp">
-            <button type="button" aria-label={t('howTo')} onClick={() => setHelp({ basics: true, feats, review: true })}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
-            <button type="button" title={t('swapTitle')} disabled={blocked() || over() || state().cur === state().next} onClick={swap}>
+            <button type="button" data-sfx="open" aria-label={t('howTo')} onClick={() => setHelp({ basics: true, feats, review: true })}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
+            <button type="button" data-sfx="none" title={t('swapTitle')} disabled={blocked() || over() || state().cur === state().next} onClick={swap}>
               <Icon name="shuffle" /><span class="lbl">{t('swap')}</span>
             </button>
           </div>
-          <div class="grp">
+          <div class="grp" data-sfx="none">
             <button type="button" disabled={!history().length || !!win()} onClick={undo} aria-label={t('undo')}>
               <Icon name="undo-2" /><span class="lbl" aria-hidden="true">{t('undoShort')}</span>
             </button>
@@ -313,7 +318,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
                 : w.stars < 3 ? t('win.textStars', { n: fmt(limits.three), b: SHOT_BONUS }) : ''}</p>
               <div class="row">
                 <button type="button" onClick={() => navigate((props.back ?? LEVELS_BACK()).href)}><Icon name="arrow-left" /> {(props.back ?? LEVELS_BACK()).label}</button>
-                <button type="button" onClick={restart}>{t('replay')}</button>
+                <button type="button" data-sfx="none" onClick={restart}>{t('replay')}</button>
                 <Show when={props.onNext}>{(next) => <button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={() => next()()}>{props.nextLabel ?? t('nextLevel')}</button>}</Show>
               </div>
             </div>
@@ -327,8 +332,8 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
             <p>{short() != null ? t('shortText', { n: fmt(short()!), m: fmt(limits.one) })
               : state().left === 1 ? t('lostText1') : t('lostText', { n: state().left })}</p>
             <div class="row">
-              <button type="button" onClick={undo}><Icon name="undo-2" /> {t('undoLast')}</button>
-              <button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={restart}><Icon name="rotate-ccw" /> {t('tryAgain')}</button>
+              <button type="button" data-sfx="none" onClick={undo}><Icon name="undo-2" /> {t('undoLast')}</button>
+              <button type="button" data-sfx="none" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={restart}><Icon name="rotate-ccw" /> {t('tryAgain')}</button>
             </div>
           </div>
         </div>

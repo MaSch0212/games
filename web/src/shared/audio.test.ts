@@ -1,0 +1,68 @@
+import { describe, expect, it, vi } from 'vitest';
+
+/** The module fresh, as at a page load with what localStorage holds now. */
+async function fresh() {
+  vi.resetModules();
+  return import('./audio');
+}
+
+describe('audio settings', () => {
+  it('start with effects at 50 % and music at 25 %, both on', async () => {
+    const a = await fresh();
+    expect(a.audioPrefs()).toEqual({ sfx: { on: true, volume: 0.5 }, music: { on: true, volume: 0.25 } });
+  });
+
+  it('are kept on the device', async () => {
+    let a = await fresh();
+    a.setVolume('music', 0.6);
+    a.setOn('sfx', false);
+    a = await fresh();
+    expect(a.audioPrefs()).toEqual({ sfx: { on: false, volume: 0.5 }, music: { on: true, volume: 0.6 } });
+  });
+
+  it('turn a channel on when its volume is raised, and keep volumes between 0 and 1', async () => {
+    const a = await fresh();
+    a.setOn('music', false);
+    a.setVolume('music', 2);
+    expect(a.audioPrefs().music).toEqual({ on: true, volume: 1 });
+    a.setVolume('music', -1);
+    expect(a.audioPrefs().music.volume).toBe(0);
+  });
+
+  it('fall back to the defaults for what is broken in storage', async () => {
+    localStorage.setItem('games.audio', JSON.stringify({ sfx: { on: 'yes', volume: 7 }, music: null }));
+    const a = await fresh();
+    expect(a.audioPrefs()).toEqual({ sfx: { on: true, volume: 1 }, music: { on: true, volume: 0.25 } });
+    localStorage.setItem('games.audio', '{');
+    expect((await fresh()).audioPrefs()).toEqual({ sfx: { on: true, volume: 0.5 }, music: { on: true, volume: 0.25 } });
+  });
+
+  it('play nothing and throw nothing without Web Audio (before the first touch or in old browsers)', async () => {
+    const a = await fresh();
+    expect(() => { a.sfx('pop'); a.jingle('win'); a.setMusic('menu'); }).not.toThrow();
+    expect(a.audioState()).toMatchObject({ context: 'none', music: null, loaded: 0 });
+  });
+});
+
+describe('interface sounds', () => {
+  const html = (s: string) => { document.body.innerHTML = s; return document.body.firstElementChild!; };
+
+  it('tap for buttons, open for links forward, close for the way back, toggle for choices', async () => {
+    const { uiSoundFor } = await fresh();
+    expect(uiSoundFor(html('<button>Ok</button>'))).toBe('tap');
+    expect(uiSoundFor(html('<a href="/sokoban"><b>Sokoban</b></a>').querySelector('b'))).toBe('open');
+    expect(uiSoundFor(html('<a class="back" href="/">Games</a>'))).toBe('close');
+    expect(uiSoundFor(html('<button role="radio">Dark</button>'))).toBe('toggle');
+    expect(uiSoundFor(html('<button aria-pressed="false">Pull</button>'))).toBe('toggle');
+    expect(uiSoundFor(html('<input type="checkbox">'))).toBe('toggle');
+  });
+
+  it('follow data-sfx, stay quiet for disabled buttons and for what is not a control', async () => {
+    const { uiSoundFor } = await fresh();
+    expect(uiSoundFor(html('<div data-sfx="none"><button>Undo</button></div>').querySelector('button'))).toBeNull();
+    expect(uiSoundFor(html('<button data-sfx="open">Help</button>'))).toBe('open');
+    expect(uiSoundFor(html('<button disabled>Tip</button>'))).toBeNull();
+    expect(uiSoundFor(html('<canvas></canvas>'))).toBeNull();
+    expect(uiSoundFor(null)).toBeNull();
+  });
+});

@@ -2,6 +2,7 @@
 // board down from the first shot on, faster and faster, and the run ends when a bubble reaches the dashed line.
 import { useNavigate } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { jingle, setMusic, sfx } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
 import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
 import { arcadeLevel, boardRows, depth, FAST, grow, LOSE_ROW, newBoard, pointsFor, restoreBoard, rushLost, speedAt, travelAt, V0 } from '../core/arcade.js';
@@ -126,12 +127,14 @@ export function Arcade(props: { mode: Mode }) {
   function endRun() {
     setFast(false);
     renderer?.setMood('shock');
+    jingle('lose');
     cancelAnimationFrame(frame);
     const best = arcade.recordRush(Math.round(ms()));
     setTimeout(() => setOver({ ms: Math.round(ms()), best }), reducedMotion ? 0 : 400);
   }
 
   function restart() {
+    if (state().shots) sfx('restart');
     setFast(false);
     cancelAnimationFrame(frame);
     shotNo++; landedNo = shotNo;
@@ -151,6 +154,7 @@ export function Arcade(props: { mode: Mode }) {
   const closeHelp = () => { save.markSeen(mode); setHelp(false); last = performance.now(); };
 
   onMount(() => {
+    setMusic('bubbles');
     renderer = createRenderer(canvas, stage, L, rush ? { follow: false, loseRow: LOSE_ROW, depth: () => depth(L, state()) } : {});
     renderer.load(state());
     setAim(90);
@@ -202,14 +206,14 @@ export function Arcade(props: { mode: Mode }) {
       <div class="playbar" classList={{ 'left-handed': leftHanded() }}>
         <div class="groups">
           <div class="grp">
-            <button type="button" aria-label={t('howTo')} onClick={() => setHelp(true)}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
-            <button type="button" title={t('swapTitle')} disabled={blocked() || state().cur === state().next} onClick={swap}>
+            <button type="button" data-sfx="open" aria-label={t('howTo')} onClick={() => setHelp(true)}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
+            <button type="button" data-sfx="none" title={t('swapTitle')} disabled={blocked() || state().cur === state().next} onClick={swap}>
               <Icon name="shuffle" /><span class="lbl">{t('swap')}</span>
             </button>
           </div>
           <div class="grp">
             <Show when={rush} fallback={
-              <button type="button" onClick={newZenBoard}><Icon name="plus" /><span class="lbl">{t('newBoard')}</span></button>
+              <button type="button" data-sfx="none" onClick={newZenBoard}><Icon name="plus" /><span class="lbl">{t('newBoard')}</span></button>
             }>
               <button type="button" class="fast-forward" classList={{ held: fast() }} title={t('fastTitle')} aria-pressed={fast()}
                 disabled={!!over()} onPointerDown={(e) => { try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* no such pointer */ } hold(true); }}
@@ -217,7 +221,7 @@ export function Arcade(props: { mode: Mode }) {
                 onContextMenu={(e) => e.preventDefault()}>
                 <Icon name="step-forward" /><span class="lbl">{t('fast')}</span>
               </button>
-              <button type="button" onClick={restart}><Icon name="rotate-ccw" /><span class="lbl">{t('restart')}</span></button>
+              <button type="button" data-sfx="none" onClick={restart}><Icon name="rotate-ccw" /><span class="lbl">{t('restart')}</span></button>
             </Show>
           </div>
         </div>
@@ -236,7 +240,7 @@ export function Arcade(props: { mode: Mode }) {
               <div class="row">
                 <button type="button" onClick={() => navigate(back.href)}><Icon name="arrow-left" /> {back.label}</button>
                 <button type="button" onClick={() => navigate('/leaderboard#bubbles-rush')}><Icon name="podium" /> {t('leaderboard')}</button>
-                <button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={restart}>{t('rushAgain')}</button>
+                <button type="button" data-sfx="none" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={restart}>{t('rushAgain')}</button>
               </div>
             </div>
           </div>

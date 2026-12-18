@@ -72,7 +72,7 @@ export function WinDialog(props: { win: Win; level: LevelDef; rate?: boolean; ba
         <div class="row">
           <button type="button" class="win-back" aria-label={back.to().label} title={back.to().label} onClick={goBack}><Icon name="arrow-left" /> <span>{back.to().label}</span></button>
           <Show when={props.onResults}>{(show) => <button type="button" onClick={() => show()()}><Icon name="podium" /> {t('results')}</button>}</Show>
-          <button ref={again} type="button" onClick={() => props.onAgain()}>{t('replay')}</button>
+          <button ref={again} type="button" data-sfx="none" onClick={() => props.onAgain()}>{t('replay')}</button>
           <Show when={!w.last}><button ref={next} type="button" class="primary" onClick={() => props.onNext()}>{w.nextLabel}</button></Show>
         </div>
       </div>

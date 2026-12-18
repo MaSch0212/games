@@ -16,6 +16,9 @@ Dependencies must be at least 7 days old. For npm packages pnpm enforces it (`mi
 such setting: when adding or upgrading a module in `server/go.mod`, choose a version published at least 7 days ago
 (`go list -m -json <module>@<version>` shows its `Time`).
 
+Sound effects and music: read `docs/audio.md` before adding or changing a sound (one style for the whole app, every file
+levelled alike, sources CC0 only).
+
 ## Sokoban (`web/src/sokoban/`)
 
 `core/` (rules, solver, classifier, generator) stays plain JavaScript: `tools/*.mjs` import it without a build.
