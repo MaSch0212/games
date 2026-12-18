@@ -470,8 +470,9 @@ ceiling, so the rows above are out of reach until then. A shot touches a bubble 
 gap (a casual game).
 
 The overview has five tabs: **Levels** (the campaign), **Challenges** (the daily challenges and the holiday levels, as
-in Sokoban: `docs/game-frame.md`), **Endless** (levels made on the spot in web workers, of a chosen
-difficulty, kept on the device: `core/endless-gen.js`, `state/endless.ts`), **Workshop**, **Zen** and **Rush**. Zen and Rush play a
+in Sokoban: `docs/game-frame.md`, and **Rush** as a third switch, `#rush`), **Zen**, **Endless** (levels made on the
+spot in web workers, of a chosen difficulty, kept on the device: `core/endless-gen.js`, `state/endless.ts`) and
+**Workshop**. Zen and Rush play a
 board without end (`core/arcade.js`): segments of rows come from above while the ceiling is still far off screen, each
 of its own difficulty (Rush only up to Hard). Zen has no shot limit, counts points as the campaign does (without the
 bonus for shots left) and keeps its board; Rush slides the board down from the first shot on, faster up to a top speed,

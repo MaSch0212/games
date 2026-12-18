@@ -1,6 +1,6 @@
 // Bubbles overview, in tabs: Levels (the next level on top, then all levels as one grid in play order), Challenges (the
-// daily challenges and the holiday levels, as in Sokoban), Endless (generated levels), Zen (a board without end) and
-// Rush (a board that comes down).
+// daily challenges and the holiday levels, as in Sokoban, and Rush: a board that comes down), Zen (a board without end),
+// Endless (generated levels) and Workshop (levels players build).
 import { A, useLocation, useNavigate } from '@solidjs/router';
 import { createMemo, createSignal, For, Match, onMount, Show, Switch } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
@@ -27,10 +27,9 @@ import { localToday, refreshDaily, todaysDaily } from '../state/daily';
 const TABS = [
   { id: 'levels', icon: 'layout-grid', label: 'tabLevels' },
   { id: 'challenges', icon: 'trophy', label: 'tabChallenges' },
+  { id: 'zen', icon: 'orbit', label: 'tabZen' },
   { id: 'endless', icon: 'infinity', label: 'tabEndless' },
   { id: 'workshop', icon: 'hammer', label: 'tabWorkshop' },
-  { id: 'zen', icon: 'orbit', label: 'tabZen' },
-  { id: 'rush', icon: 'zap', label: 'tabRush' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
@@ -43,7 +42,7 @@ export function HubPage() {
   usePageClass('hub', t('title'));
   const location = useLocation();
   const navigate = useNavigate();
-  const tab = (): Tab => (['#daily', '#holidays'].includes(location.hash) ? 'challenges' : TABS.find((x) => `#${x.id}` === location.hash)?.id ?? 'levels');
+  const tab = (): Tab => (['#daily', '#holidays', '#rush'].includes(location.hash) ? 'challenges' : TABS.find((x) => `#${x.id}` === location.hash)?.id ?? 'levels');
   onMount(() => void refreshDaily());
   // today's challenge, while it is not won yet (not on the Challenges tab itself)
   const reminder = () => { const l = todaysDaily(localToday(now())); return l && !save.isDone(l) && tab() !== 'challenges' ? l : null; };
@@ -97,11 +96,10 @@ export function HubPage() {
       <main>
         <section role="tabpanel">
         <Switch>
-        <Match when={tab() === 'challenges'}><ChallengesTab view={location.hash === '#holidays' ? 'holidays' : 'daily'} /></Match>
+        <Match when={tab() === 'challenges'}><ChallengesTab view={location.hash === '#holidays' ? 'holidays' : location.hash === '#rush' ? 'rush' : 'daily'} /></Match>
         <Match when={tab() === 'endless'}><EndlessTab filters={filters} /></Match>
         <Match when={tab() === 'workshop'}><WorkshopTab filters={filters} /></Match>
         <Match when={tab() === 'zen'}><ArcadeTab mode="zen" /></Match>
-        <Match when={tab() === 'rush'}><ArcadeTab mode="rush" /></Match>
         <Match when={tab() === 'levels'}>
         {/* next up; while a filter is on, the levels only */}
         <Show when={!filters.active()}>

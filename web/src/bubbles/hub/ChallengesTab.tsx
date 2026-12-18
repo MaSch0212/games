@@ -1,12 +1,12 @@
 // The "Challenges" tab, like Sokoban's: a switch between the daily challenges and the holiday levels (#daily,
-// #holidays, so coming back from a level shows the same one).
+// #holidays, so coming back from a level shows the same one), and Bubbles' own Rush (#rush).
 //
 // Daily: today's challenge on top, then one week at a time as a string of seven bubbles, Monday to Sunday, growing with
 // the difficulty (Medium on Monday to Master on Sunday). A bubble fills with colour once its level is won and tells
 // whether it was won on the day; days to come are empty glass. The week's special bubble names its theme.
 // Holidays: the holiday that is on (its board, also on top of the Levels tab), then those that are over, one at a time.
 import { A, useNavigate } from '@solidjs/router';
-import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
+import { createMemo, createSignal, For, Match, onMount, Show, Switch } from 'solid-js';
 import { Icon } from '../../shared/Icon';
 import { now } from '../../shared/holiday';
 import { previousPage } from '../../shared/page';
@@ -18,13 +18,14 @@ import { Badges, Pips, Stars } from '../Stars';
 import { dailyState, localToday, refreshDaily, streak, todaysDaily, weeks, type BubbleDaily, type Week } from '../state/daily';
 import { holidaySetOn, pastHolidaySets, refreshHolidays, type BubbleHolidaySet } from '../state/holiday-levels';
 import { save } from '../state/save';
+import { ArcadeTab } from './ArcadeTab';
 import { HolidayLevels, PastHolidayBoard } from './HolidayBoard';
 
-export type ChallengesView = 'daily' | 'holidays';
+export type ChallengesView = 'daily' | 'holidays' | 'rush';
 
 export function ChallengesTab(props: { view: ChallengesView }) {
   const navigate = useNavigate();
-  const views: { id: ChallengesView; label: string }[] = [{ id: 'daily', label: 'tabDaily' }, { id: 'holidays', label: 'viewHolidays' }];
+  const views: { id: ChallengesView; label: string }[] = [{ id: 'daily', label: 'tabDaily' }, { id: 'holidays', label: 'viewHolidays' }, { id: 'rush', label: 'tabRush' }];
   return (
     <>
       <div class="view-switch">
@@ -35,7 +36,10 @@ export function ChallengesTab(props: { view: ChallengesView }) {
           )}
         </For>
       </div>
-      <Show when={props.view === 'holidays'} fallback={<DailyTab />}><HolidaysTab /></Show>
+      <Switch fallback={<DailyTab />}>
+        <Match when={props.view === 'holidays'}><HolidaysTab /></Match>
+        <Match when={props.view === 'rush'}><ArcadeTab mode="rush" /></Match>
+      </Switch>
     </>
   );
 }
