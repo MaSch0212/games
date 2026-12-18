@@ -689,36 +689,41 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     ctx.restore();
   }
 
+  /** A popping bubble first swells a little for this long (ms), then bursts. */
+  const SWELL = 80;
   /**
-   * How a bubble pops: it is gone at once and leaves pieces of itself. A bubble of a colour bursts into a splash of
+   * How a bubble pops: it swells a little, then is gone at once and leaves pieces of itself. A bubble of a colour bursts into a splash of
    * drops of its colour (a rainbow bubble of every colour) with the film snapping as a ring; a cloud goes up in puffs;
    * a blast or bomb, a turning breaker and a countdown burst into shards of their shell.
    */
   function popParts(v) {
     const R01 = Math.random, TAU = Math.PI * 2;
     if (v === CLOUD) {
-      return { style: 'poof', dur: 620, parts: Array.from({ length: 7 }, (_, k) => ({ a: (k / 7) * TAU + R01() * 0.6, v: 0.5 + R01() * 0.5, r: 0.16 + R01() * 0.12 })) };
+      return { style: 'poof', dur: SWELL + 620, parts: Array.from({ length: 7 }, (_, k) => ({ a: (k / 7) * TAU + R01() * 0.6, v: 0.5 + R01() * 0.5, r: 0.16 + R01() * 0.12 })) };
     }
     const shell = v === BLAST || v === BOMB ? ['#3a3d47', '#6a6f7e', '#ffb547'] : isTurn(v) ? ['#4d6a86', '#a9c6dc', '#eaf8ff'] : isCount(v) ? ['#b98a2e', '#f3dc9a', '#fffaf0'] : null;
     if (shell) {
-      return { style: 'shards', dur: 560, parts: Array.from({ length: v === BOMB ? 12 : 8 }, () => ({
-        a: R01() * TAU, v: 2.4 + R01() * 2.6, r: 0.09 + R01() * 0.09, rot: R01() * TAU, spin: (R01() - 0.5) * 18, c: shell[Math.floor(R01() * 3)] })) };
+      return { style: 'shards', dur: SWELL + 480, parts: Array.from({ length: v === BOMB ? 9 : 6 }, () => ({
+        a: R01() * TAU, v: 1.8 + R01() * 1.8, r: 0.07 + R01() * 0.07, rot: R01() * TAU, spin: (R01() - 0.5) * 18, c: shell[Math.floor(R01() * 3)] })) };
     }
     const rainbow = v === WILD, base = COLS[colorOf(v)] ?? COLS[1];
-    return { style: 'splat', dur: 520, ring: rainbow ? '#ffffff' : base[0], parts: Array.from({ length: 11 }, (_, k) => {
+    return { style: 'splat', dur: SWELL + 420, ring: rainbow ? '#ffffff' : base[0], parts: Array.from({ length: 6 }, (_, k) => {
       const cols = rainbow ? COLS[(k % 6) + 1] : base;
-      return { a: R01() * TAU, v: 1.8 + R01() * 3.2, r: 0.06 + R01() * 0.1, c: cols[1], hi: cols[0] };
+      return { a: (k / 6) * TAU + R01() * 0.8, v: 1.2 + R01() * 1.6, r: 0.045 + R01() * 0.055, c: cols[1], hi: cols[0] };
     }) };
   }
   function popBurst(e, t, s) {
-    const x = sx(e.x), y = sy(e.y), G = 9;
+    const x = sx(e.x), y = sy(e.y), G = 7, sw = SWELL / 1000;
+    if (s < sw) { bubble(e.color, x, y, BR * (1 + 0.14 * Math.sin((s / sw) * Math.PI * 0.5)), 1, e.rot); return; }
+    // from here on the burst: time and progress counted from it
+    s -= sw; t = s / ((e.dur - SWELL) / 1000);
     ctx.save();
     if (e.style === 'poof') {
       ctx.fillStyle = '#ffffff';
       for (const p of e.parts) {
-        const d = 0.2 + p.v * (1 - (1 - t) ** 2) * 0.9;
-        ctx.globalAlpha = 0.85 * (1 - t);
-        ctx.beginPath(); ctx.arc(x + Math.cos(p.a) * d, y + Math.sin(p.a) * d - t * 0.25, p.r * (1 + t * 1.6), 0, Math.PI * 2); ctx.fill();
+        const d = 0.2 + p.v * (1 - (1 - t) ** 2) * 0.7;
+        ctx.globalAlpha = 0.7 * (1 - t);
+        ctx.beginPath(); ctx.arc(x + Math.cos(p.a) * d, y + Math.sin(p.a) * d - t * 0.25, p.r * (1 + t * 1.2), 0, Math.PI * 2); ctx.fill();
       }
     } else if (e.style === 'shards') {
       for (const p of e.parts) {
@@ -733,17 +738,17 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       // the film snapping: a thin ring, quick
       if (t < 0.35) {
         const k = t / 0.35;
-        ctx.globalAlpha = 0.8 * (1 - k); ctx.strokeStyle = e.ring; ctx.lineWidth = 0.06 * (1 - k);
+        ctx.globalAlpha = 0.5 * (1 - k); ctx.strokeStyle = e.ring; ctx.lineWidth = 0.045 * (1 - k);
         ctx.beginPath(); ctx.arc(x, y, BR * (1 + 0.5 * k), 0, Math.PI * 2); ctx.stroke();
       }
       // the drops: out from the rim, falling, stretched along the way they fly, shrinking
       for (const p of e.parts) {
         const vx = Math.cos(p.a) * p.v, vy = Math.sin(p.a) * p.v + G * s;
-        const px = x + Math.cos(p.a) * BR * 0.7 + Math.cos(p.a) * p.v * s, py = y + Math.sin(p.a) * BR * 0.7 + Math.sin(p.a) * p.v * s + G * s * s * 0.5;
+        const px = x + Math.cos(p.a) * BR * 0.6 + Math.cos(p.a) * p.v * s, py = y + Math.sin(p.a) * BR * 0.6 + Math.sin(p.a) * p.v * s + G * s * s * 0.5;
         const r = p.r * (1 - t * 0.7), sp = Math.hypot(vx, vy);
         ctx.globalAlpha = t < 0.75 ? 1 : (1 - t) / 0.25;
         ctx.save(); ctx.translate(px, py); ctx.rotate(Math.atan2(vy, vx));
-        ctx.fillStyle = p.c; ctx.beginPath(); ctx.ellipse(0, 0, r * (1 + Math.min(1.2, sp * 0.18)), r, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = p.c; ctx.beginPath(); ctx.ellipse(0, 0, r * (1 + Math.min(0.8, sp * 0.15)), r, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = p.hi; ctx.beginPath(); ctx.arc(r * 0.3, -r * 0.35, r * 0.35, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
@@ -1050,27 +1055,27 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       }
       for (const i of shot.blasts ?? []) {
         const x = cellX(L, i), y = cellY(L, i);
-        effects.push({ kind: 'blast', x, y, t0: now + popAt(i), dur: 480 });
+        effects.push({ kind: 'blast', x, y, t0: now + popAt(i) + SWELL, dur: 480 });
       }
       for (const i of shot.bombs ?? []) {
         const x = cellX(L, i), y = cellY(L, i);
-        effects.push({ kind: 'blast', big: true, x, y, t0: now + popAt(i), dur: 700 });
+        effects.push({ kind: 'blast', big: true, x, y, t0: now + popAt(i) + SWELL, dur: 700 });
       }
       for (const [i, d] of shot.lines ?? []) { // a turning breaker: across like a row breaker, else a beam along the diagonal
-        if (d === 0) { effects.push({ kind: 'row', x: cellX(L, i), y: cellY(L, i), t0: now + popAt(i), dur: 650, glow: '#9fd8ff' }); continue; }
+        if (d === 0) { effects.push({ kind: 'row', x: cellX(L, i), y: cellY(L, i), t0: now + popAt(i) + SWELL, dur: 650, glow: '#9fd8ff' }); continue; }
         const line = lineCells(L, i, d).filter((j) => L.valid[j]), ys = line.map((j) => cellY(L, j));
         const a = line[ys.indexOf(Math.min(...ys))], b = line[ys.indexOf(Math.max(...ys))];
-        effects.push({ kind: 'beam', x: cellX(L, a), y: cellY(L, a), x2: cellX(L, b), y2: cellY(L, b), t0: now + popAt(i), dur: 600 });
+        effects.push({ kind: 'beam', x: cellX(L, a), y: cellY(L, a), x2: cellX(L, b), y2: cellY(L, b), t0: now + popAt(i) + SWELL, dur: 600 });
       }
       for (const [from, to] of shot.moved ?? []) {
         effects.push({ kind: 'fly', cell: to, x: cellX(L, from), y: cellY(L, from), tx: cellX(L, to), ty: cellY(L, to), t0: now + (fast ? 0 : 200), dur: 650 });
       }
       for (const r of shot.rows ?? []) {
         const i = shot.popped.find((c) => isBreaker(shot.before[c]) && Math.floor(c / L.W) === r) ?? r * L.W;
-        effects.push({ kind: 'row', x: cellX(L, i), y: cellY(L, i), t0: now + popAt(i), dur: 650, glow: COLS[colorOf(shot.before[i])]?.[1] });
+        effects.push({ kind: 'row', x: cellX(L, i), y: cellY(L, i), t0: now + popAt(i) + SWELL, dur: 650, glow: COLS[colorOf(shot.before[i])]?.[1] });
       }
       // falls start once the pops beside them are through, rippling outwards too
-      const popEnd = shot.popped.length && !fast ? 120 : 0;
+      const popEnd = shot.popped.length && !fast ? SWELL + 100 : 0;
       const fallAt = (i) => (fast ? 0 : popEnd + Math.min(700, Math.hypot(cellX(L, i) - lx, cellY(L, i) - ly) * FALL_WAVE) + Math.random() * 40);
       const falls = new Map();
       for (const i of shot.dropped) {
@@ -1081,7 +1086,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       // every bubble shows what it scored, where it went; a big shot shows its sum too
       const sc = shot.score;
       if (sc && !fast) {
-        shot.popped.forEach((i, k) => sc.pop[k] && effects.push({ kind: 'num', text: String(sc.pop[k]), x: cellX(L, i), y: cellY(L, i), t0: now + popAt(i) + 60, dur: 750, big: false }));
+        shot.popped.forEach((i, k) => sc.pop[k] && effects.push({ kind: 'num', text: String(sc.pop[k]), x: cellX(L, i), y: cellY(L, i), t0: now + popAt(i) + SWELL + 30, dur: 750, big: false }));
         shot.dropped.forEach((i, k) => sc.drop[k] && effects.push({ kind: 'num', text: String(sc.drop[k]), x: cellX(L, i), y: cellY(L, i), t0: now + (falls.get(i) ?? 0) + 30, dur: 850, big: sc.drop[k] >= 100 }));
       }
     }
