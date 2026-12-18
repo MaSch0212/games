@@ -131,6 +131,32 @@ must pass: the solution sets it off, that shot drops bubbles, and it is not what
   before the solver runs, so it costs almost nothing. Endless, Zen and Rush need a fallback (plain bubbles, or
   specials without the prune step).
 
+## Research round 2: structure (2026-12-18)
+
+Measured on 80 seeds per tier, the same seeds in every variant (2,800 solved levels). The structure pass runs on the
+plain grid after shaping and colouring, costs 13 to 42 ms, and finds what holds what with a dominator tree (a cell's
+"mass" is what falls when it goes; checked against brute force on 20,000 cells).
+
+- **Anchor ceilings are the strongest lever.** The ceiling row becomes stones except 2 or 3 anchors, each with one stem
+  bubble below holding the old ceiling. With anchor and stem a same-colour pair, Master levels went from greedy == par
+  in 34 % to 4 to 21 %, the tail fell from about 0.25 to 0.11 to 0.17 and the drop share rose, with the casual player
+  still winning 80 to 90 %. Anchors made of two different colours (two lone bubbles to set up) made levels too hard:
+  the casual win rate fell to 33 to 46 %. Use anchor ceilings as one ceiling style among several, not on every level.
+- **A cap on what one group clears (the budget) does most of the work on Easy and Medium.** Recolouring one or two
+  bubbles of a group that clears too much (cap 0.6 on Easy down to 0.35 on Master) took the largest one-shot clear
+  from 0.85 to 0.51 on Easy, greedy == par from 82 % to 54 %, and nearly every candidate now reaches its tier's minimum
+  par (fewer rejected candidates). It cannot fix a one-bubble neck right under the ceiling: reject those.
+- **Keystones and decoys add little beyond the budget**, a bit on Expert and Master. Natural keystones are rare (a hex
+  board with a full ceiling holds every cell from two sides), so placing one needs a carved waist. Whether a keystone is
+  one bubble or a pair makes no difference: the player waits, and the swap covers the colour.
+- **Stone frames down the walls hurt:** bubbles stuck to a frame never fall, so the drop share fell and the tail grew.
+  Decoration only.
+- **Setup shots** rise only with anchor ceilings (up to 19 % on Master); real setup play needs other levers too.
+- **Star rates fall a lot** once levels have structure (casual 3-star rate on Master from 57 % to 17 to 42 % with
+  fixed 80 % thresholds): stars must be calibrated per level (round 2, judging).
+- **Par from a beam of 120** can come out 1 or 2 above a wider search on anchor levels: confirm par with the tight beam
+  before shipping.
+
 ## Lessons
 
 - **Build structure and score it, together.** A prototype that carved a narrow waist and a colour vein into the shapes
