@@ -68,7 +68,6 @@ const ROOMS = {
 };
 
 /** The colour of a bit of a popped bubble: its own, or grey for a stone, amber for a blast, white for a wild one. */
-const tint = (v) => (v === STONE ? '#a3a9b6' : v === BLAST || v === BOMB ? '#ffb547' : v === WILD || v === CLOUD ? '#ffffff' : isTurn(v) ? '#9fd8ff' : isCount(v) ? '#e8c25a' : COLS[colorOf(v)][0]);
 
 /** A small mark inside each colour, so the colours can be told apart without seeing them. */
 export function glyph(g, c, x, y, s) {
@@ -690,6 +689,68 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     ctx.restore();
   }
 
+  /**
+   * How a bubble pops: it is gone at once and leaves pieces of itself. A bubble of a colour bursts into a splash of
+   * drops of its colour (a rainbow bubble of every colour) with the film snapping as a ring; a cloud goes up in puffs;
+   * a blast or bomb, a turning breaker and a countdown burst into shards of their shell.
+   */
+  function popParts(v) {
+    const R01 = Math.random, TAU = Math.PI * 2;
+    if (v === CLOUD) {
+      return { style: 'poof', dur: 620, parts: Array.from({ length: 7 }, (_, k) => ({ a: (k / 7) * TAU + R01() * 0.6, v: 0.5 + R01() * 0.5, r: 0.16 + R01() * 0.12 })) };
+    }
+    const shell = v === BLAST || v === BOMB ? ['#3a3d47', '#6a6f7e', '#ffb547'] : isTurn(v) ? ['#4d6a86', '#a9c6dc', '#eaf8ff'] : isCount(v) ? ['#b98a2e', '#f3dc9a', '#fffaf0'] : null;
+    if (shell) {
+      return { style: 'shards', dur: 560, parts: Array.from({ length: v === BOMB ? 12 : 8 }, () => ({
+        a: R01() * TAU, v: 2.4 + R01() * 2.6, r: 0.09 + R01() * 0.09, rot: R01() * TAU, spin: (R01() - 0.5) * 18, c: shell[Math.floor(R01() * 3)] })) };
+    }
+    const rainbow = v === WILD, base = COLS[colorOf(v)] ?? COLS[1];
+    return { style: 'splat', dur: 520, ring: rainbow ? '#ffffff' : base[0], parts: Array.from({ length: 11 }, (_, k) => {
+      const cols = rainbow ? COLS[(k % 6) + 1] : base;
+      return { a: R01() * TAU, v: 1.8 + R01() * 3.2, r: 0.06 + R01() * 0.1, c: cols[1], hi: cols[0] };
+    }) };
+  }
+  function popBurst(e, t, s) {
+    const x = sx(e.x), y = sy(e.y), G = 9;
+    ctx.save();
+    if (e.style === 'poof') {
+      ctx.fillStyle = '#ffffff';
+      for (const p of e.parts) {
+        const d = 0.2 + p.v * (1 - (1 - t) ** 2) * 0.9;
+        ctx.globalAlpha = 0.85 * (1 - t);
+        ctx.beginPath(); ctx.arc(x + Math.cos(p.a) * d, y + Math.sin(p.a) * d - t * 0.25, p.r * (1 + t * 1.6), 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (e.style === 'shards') {
+      for (const p of e.parts) {
+        const px = x + Math.cos(p.a) * (0.25 + p.v * s), py = y + Math.sin(p.a) * (0.25 + p.v * s) + G * s * s * 0.5;
+        ctx.globalAlpha = t < 0.7 ? 1 : (1 - t) / 0.3;
+        ctx.fillStyle = p.c;
+        ctx.save(); ctx.translate(px, py); ctx.rotate(p.rot + p.spin * s);
+        ctx.beginPath(); ctx.moveTo(p.r, 0); ctx.lineTo(-p.r * 0.7, p.r * 0.8); ctx.lineTo(-p.r * 0.5, -p.r * 0.9); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+    } else {
+      // the film snapping: a thin ring, quick
+      if (t < 0.35) {
+        const k = t / 0.35;
+        ctx.globalAlpha = 0.8 * (1 - k); ctx.strokeStyle = e.ring; ctx.lineWidth = 0.06 * (1 - k);
+        ctx.beginPath(); ctx.arc(x, y, BR * (1 + 0.5 * k), 0, Math.PI * 2); ctx.stroke();
+      }
+      // the drops: out from the rim, falling, stretched along the way they fly, shrinking
+      for (const p of e.parts) {
+        const vx = Math.cos(p.a) * p.v, vy = Math.sin(p.a) * p.v + G * s;
+        const px = x + Math.cos(p.a) * BR * 0.7 + Math.cos(p.a) * p.v * s, py = y + Math.sin(p.a) * BR * 0.7 + Math.sin(p.a) * p.v * s + G * s * s * 0.5;
+        const r = p.r * (1 - t * 0.7), sp = Math.hypot(vx, vy);
+        ctx.globalAlpha = t < 0.75 ? 1 : (1 - t) / 0.25;
+        ctx.save(); ctx.translate(px, py); ctx.rotate(Math.atan2(vy, vx));
+        ctx.fillStyle = p.c; ctx.beginPath(); ctx.ellipse(0, 0, r * (1 + Math.min(1.2, sp * 0.18)), r, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = p.hi; ctx.beginPath(); ctx.arc(r * 0.3, -r * 0.35, r * 0.35, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawEffects(now) {
     effects = effects.filter((e) => now - e.t0 < e.dur);
     for (const e of effects) {
@@ -799,19 +860,11 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         ctx.restore();
         continue;
       }
-      if (t < 0) { bubble(e.color, sx(e.x), sy(e.y)); continue; }
-      if (e.kind === 'pop') {
-        bubble(e.color, sx(e.x), sy(e.y), BR * (1 + 0.45 * t), 1 - t);
-        ctx.fillStyle = tint(e.color);
-        ctx.globalAlpha = 1 - t;
-        for (let k = 0; k < 6; k++) {
-          const a = e.spin + (k * Math.PI) / 3, d = 0.45 + t * 0.6;
-          ctx.beginPath(); ctx.arc(sx(e.x + Math.cos(a) * d), sy(e.y + Math.sin(a) * d), 0.08 * (1 - t), 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-      } else {
+      if (t < 0) { bubble(e.color, sx(e.x), sy(e.y), BR, 1, e.rot); continue; }
+      if (e.kind === 'pop') popBurst(e, t, (now - e.t0) / 1000);
+      else {
         const s = (now - e.t0) / 1000;
-        bubble(e.color, sx(e.x + e.vx * s), sy(e.y + e.vy * s + 22 * s * s), BR, Math.min(1, 2.2 * (1 - t)));
+        bubble(e.color, sx(e.x + e.vx * s), sy(e.y + e.vy * s + 22 * s * s), BR, Math.min(1, 2.2 * (1 - t)), e.rot);
       }
     }
   }
@@ -992,7 +1045,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       const popAt = (i) => (fast ? 0 : Math.min(900, Math.hypot(cellX(L, i) - lx, cellY(L, i) - ly) * POP_WAVE));
       for (const i of shot.popped) {
         const x = cellX(L, i), y = cellY(L, i);
-        effects.push({ kind: 'pop', cell: i, color: shot.before[i] || shot.color, x, y, t0: now + popAt(i), dur: 260, spin: Math.random() * 3 });
+        const v = shot.before[i] || shot.color;
+        effects.push({ kind: 'pop', cell: i, color: v, x, y, t0: now + popAt(i), rot: deco === 'christmas' ? tilt(i) : 0, ...popParts(v) });
       }
       for (const i of shot.blasts ?? []) {
         const x = cellX(L, i), y = cellY(L, i);
@@ -1022,7 +1076,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       for (const i of shot.dropped) {
         const at = fallAt(i);
         falls.set(i, at);
-        effects.push({ kind: 'fall', cell: i, color: shot.before[i], x: cellX(L, i), y: cellY(L, i), t0: now + at, dur: 900, vx: (Math.random() - 0.5) * 1.6, vy: -1 - Math.random() * 2 });
+        effects.push({ kind: 'fall', cell: i, color: shot.before[i], x: cellX(L, i), y: cellY(L, i), t0: now + at, dur: 900, rot: deco === 'christmas' ? tilt(i) : 0, vx: (Math.random() - 0.5) * 1.6, vy: -1 - Math.random() * 2 });
       }
       // every bubble shows what it scored, where it went; a big shot shows its sum too
       const sc = shot.score;
