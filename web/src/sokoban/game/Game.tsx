@@ -198,7 +198,7 @@ export function Game(props: { level: GameLevel }) {
     setDeco(h, wardrobe.worn(), h === 'christmas' && christmasDays(now()));
     renderer!.load(session.L, session.state());
     renderer!.setEgg(eggLeft ? eggAt : -1);
-    const fresh = ['basic', controlsTutorial(), ...session.L.mech].filter((f) => !save.seen(f));
+    const fresh = ['basic', ...session.L.mech, controlsTutorial()].filter((f) => !save.seen(f)); // the controls last
     if (fresh.length) setTutorial({ features: fresh });
   }
 
@@ -395,7 +395,7 @@ export function Game(props: { level: GameLevel }) {
       <div class="playbar" classList={{ 'left-handed': leftHanded(), 'with-dpad': dpadShown() }}>
         <div class="groups">
           <div class="grp">
-            <button type="button" aria-label={t('howTo')} onClick={() => setTutorial({ features: ['basic', controlsTutorial(), ...session.L.mech], review: true })}>
+            <button type="button" aria-label={t('howTo')} onClick={() => setTutorial({ features: ['basic', ...session.L.mech, controlsTutorial()], review: true })}>
               <Icon name="help" /><span class="lbl">{t('help')}</span>
             </button>
             <Show when={tipsAllowed() > 0}>

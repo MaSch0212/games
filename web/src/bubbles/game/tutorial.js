@@ -110,8 +110,11 @@ function starPath(g, x, y, s) {
   g.closePath();
 }
 
-/** Plays scene `id` on `canvas` in a loop until the canvas leaves the page. */
-export function playScene(canvas, id) {
+/**
+ * Plays scene `id` on `canvas` in a loop until the canvas leaves the page; while `active()` is false (a card not shown)
+ * it waits, and it starts from the beginning each time it is shown again.
+ */
+export function playScene(canvas, id, active = () => true) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   canvas.width = W * U * dpr; canvas.height = H * U * dpr;
   canvas.style.width = '100%'; canvas.style.maxWidth = `${W * U}px`; canvas.style.height = 'auto'; // shrinks with its card
@@ -253,10 +256,12 @@ export function playScene(canvas, id) {
   }
 
   if (reducedMotion) { frame(sc.shot ? Math.max(0, land - 0.12) : sc.meter ? LOOP - 0.6 : 1.4); return; }
-  const t0 = performance.now();
+  let t0 = -1;
+  frame(0);
   const tick = () => {
     if (!canvas.isConnected) return;
-    frame(((performance.now() - t0) / 1000) % LOOP);
+    if (!active()) t0 = -1;
+    else { if (t0 < 0) t0 = performance.now(); frame(((performance.now() - t0) / 1000) % LOOP); }
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);

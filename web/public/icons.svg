@@ -185,6 +185,10 @@
     <line x1="8.59" x2="15.42" y1="13.51" y2="17.49" />
     <line x1="15.41" x2="8.59" y1="6.51" y2="10.49" />
   </symbol>
+  <symbol id="x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
+  </symbol>
   <symbol id="plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M5 12h14" />
     <path d="M12 5v14" />

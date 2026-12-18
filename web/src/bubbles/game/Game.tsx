@@ -58,7 +58,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   // Sokoban); the Help button shows both
   const feats = featuresOf(def);
   const fresh = feats.filter((f) => !save.seen(f));
-  const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; fresh?: boolean } | null>(
+  const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; fresh?: boolean; review?: boolean } | null>(
     !save.seen('basic') ? { basics: true, feats } : fresh.length ? { basics: false, feats: fresh, fresh: true } : null,
   );
   const [restartArmed, setRestartArmed] = createSignal(false);
@@ -272,7 +272,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
       <div class="playbar" classList={{ 'left-handed': leftHanded() }}>
         <div class="groups">
           <div class="grp">
-            <button type="button" aria-label={t('howTo')} onClick={() => setHelp({ basics: true, feats })}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
+            <button type="button" aria-label={t('howTo')} onClick={() => setHelp({ basics: true, feats, review: true })}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
             <button type="button" title={t('swapTitle')} disabled={blocked() || over() || state().cur === state().next} onClick={swap}>
               <Icon name="shuffle" /><span class="lbl">{t('swap')}</span>
             </button>
@@ -345,14 +345,14 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
           <div class="dialog bubbles-help">
             <h2>{h.basics ? t('tut.title') : h.feats.length === 1 ? t('tut.new1') : t('tut.newN')}</h2>
             {/* one card at a time: a little scene that plays in a loop, and a line about it */}
-            <Carousel doneLabel={t('gotIt')} onDone={closeHelp} slides={[
+            <Carousel doneLabel={t('gotIt')} onDone={closeHelp} onClose={h.review ? closeHelp : undefined} slides={[
               ...(h.basics ? (['match', 'drop', 'swap', 'bounce', 'tall', 'stars'] as const).map((s, i) => ({
                 section: t('tut.basics'),
-                body: () => (<><canvas ref={(c) => queueMicrotask(() => playScene(c, s))} aria-hidden="true" /><p>{t(`tut.${i + 1}`)}</p></>),
+                body: (active: () => boolean) => (<><canvas ref={(c) => queueMicrotask(() => playScene(c, s, active))} aria-hidden="true" /><p>{t(`tut.${i + 1}`)}</p></>),
               })) : []),
               ...h.feats.map((f) => ({
                 section: t(`feat.${f}.title`),
-                body: () => (<><canvas ref={(c) => queueMicrotask(() => playScene(c, f))} aria-hidden="true" /><h3>{t(`feat.${f}.title`)}</h3><p>{t(`feat.${f}.text`)}</p></>),
+                body: (active: () => boolean) => (<><canvas ref={(c) => queueMicrotask(() => playScene(c, f, active))} aria-hidden="true" /><h3>{t(`feat.${f}.title`)}</h3><p>{t(`feat.${f}.text`)}</p></>),
               })),
               ...(h.basics ? [{
                 section: t('tut.controls'),

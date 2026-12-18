@@ -5,7 +5,7 @@ import { Carousel } from '../../shared/Carousel';
 import { Icon } from '../../shared/Icon';
 import { t } from '../i18n';
 import { dpadShown, leftHanded, setDpadShown, setLeftHanded } from '../state/prefs';
-import { drawIllustration } from './paint.js';
+import { TutorialScene } from './TutorialScene';
 
 export const CONTROLS = ['touch', 'keys'];
 const ROWS: Record<string, { icon: string; key: string }[]> = {
@@ -27,16 +27,15 @@ function Controls(props: { id: string }) {
           {(r) => <li><Icon name={r.icon} /><span>{t(`f.${props.id}.${r.key}`)}</span></li>}
         </For>
       </ul>
-      <Show when={props.id === 'touch'}>
-        <label class="switch">
-          <input type="checkbox" role="switch" checked={dpadShown()} onChange={(e) => setDpadShown(e.currentTarget.checked)} />
-          <span>{t('dpadShow')}</span>
-        </label>
-        <label class="switch">
-          <input type="checkbox" role="switch" checked={leftHanded()} onChange={(e) => setLeftHanded(e.currentTarget.checked)} />
-          <span>{t('leftHanded')}</span>
-        </label>
-      </Show>
+      {/* both switches on every device: the arrow buttons help with a mouse too */}
+      <label class="switch">
+        <input type="checkbox" role="switch" checked={dpadShown()} onChange={(e) => setDpadShown(e.currentTarget.checked)} />
+        <span>{t('dpadShow')}</span>
+      </label>
+      <label class="switch">
+        <input type="checkbox" role="switch" checked={leftHanded()} onChange={(e) => setLeftHanded(e.currentTarget.checked)} />
+        <span>{t('leftHanded')}</span>
+      </label>
     </>
   );
 }
@@ -54,15 +53,15 @@ export function TutorialDialog(props: { features: string[]; review?: boolean; on
     <div id="tutorial" class="overlay">
       <div class="dialog wide">
         <h2>{title}</h2>
-        <Carousel doneLabel={props.review ? t('close') : t('tutGo')} onDone={() => props.onClose()} slides={ids.map((id) => ({
+        <Carousel doneLabel={props.review ? t('close') : t('tutGo')} onDone={() => props.onClose()} onClose={props.review ? () => props.onClose() : undefined} slides={ids.map((id) => ({
           section: t(`f.${id}.title`),
-          body: () => (
+          body: (active: () => boolean) => (
             <div class="tut">
               <Show when={!props.review && tiles.length > 1 && !CONTROLS.includes(id)}><span class="new">{t('tutNewTag')}</span></Show>
               <h3>{t(`f.${id}.title`)}</h3>
               <Show when={CONTROLS.includes(id)} fallback={
                 <>
-                  <canvas ref={(c) => drawIllustration(c, id)} />
+                  <TutorialScene id={id} active={active} />
                   <p>{t(`f.${id}.text`)}</p>
                 </>
               }>

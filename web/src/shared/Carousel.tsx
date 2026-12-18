@@ -1,19 +1,23 @@
 // A tutorial shown one card at a time: bookmarks at the top jump to the start of each section (the basics, the
 // controls, each feature), and below the card Back / Next with a dot for each card; on the last card, the button that
-// closes it. ← → (or a swipe) turn the cards too. One section: no bookmarks; one card: no Back, Next or dots.
+// closes it. ← → (or a swipe) turn the cards too. One section: no bookmarks; one card: no Back, Next or dots. With
+// onClose, an × in the corner closes it from any card (the help, opened by the player; a first tutorial has none).
+// All cards are laid out on top of each other and only the current one shows, so the dialog keeps the height of the
+// tallest card and does not jump as the cards turn. A card's body gets `active`: whether it is the one shown, so a
+// scene plays only there.
 import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
 
 const { t } = createI18n({
-  en: { back: 'Back', next: 'Next', card: 'Card {n} of {m}', sections: 'Topics' },
-  de: { back: 'Zurück', next: 'Weiter', card: 'Karte {n} von {m}', sections: 'Themen' },
+  en: { back: 'Back', next: 'Next', card: 'Card {n} of {m}', sections: 'Topics', close: 'Close' },
+  de: { back: 'Zurück', next: 'Weiter', card: 'Karte {n} von {m}', sections: 'Themen', close: 'Schließen' },
 });
 
 /** A card: the section it belongs to (its bookmark's label) and what it shows. */
-export type Slide = { section: string; body: () => JSX.Element };
+export type Slide = { section: string; body: (active: () => boolean) => JSX.Element };
 
-export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: () => void }) {
+export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: () => void; onClose?: () => void }) {
   const [i, setI] = createSignal(0);
   const [dir, setDir] = createSignal(0); // the way the last turn went: the card slides in from that side
   const n = () => props.slides.length;
@@ -37,6 +41,9 @@ export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: ()
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); go(i() + (e.key === 'ArrowRight' ? 1 : -1)); }
       }}
     >
+      <Show when={props.onClose}>
+        {(close) => <button type="button" class="carousel-close" aria-label={t('close')} title={t('close')} onClick={() => close()()}><Icon name="x" /></button>}
+      </Show>
       <Show when={sections().length > 1}>
         <nav class="carousel-marks" aria-label={t('sections')}>
           <For each={sections()}>
@@ -51,15 +58,27 @@ export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: ()
       </Show>
       <div
         class="carousel-card"
-        role="group"
-        aria-roledescription="slide"
-        aria-label={t('card', { n: i() + 1, m: n() })}
         onPointerDown={(e) => { downX = e.clientX; }}
         onPointerUp={(e) => { if (downX != null && Math.abs(e.clientX - downX) > 40) go(i() + (e.clientX < downX ? 1 : -1)); downX = null; }}
       >
-        <Show when={props.slides[i()]} keyed>
-          {(s) => <div class="carousel-slide" classList={{ 'from-right': dir() > 0, 'from-left': dir() < 0 }}>{s.body()}</div>}
-        </Show>
+        <For each={props.slides}>
+          {(s, k) => {
+            const active = () => k() === i();
+            return (
+              <div
+                class="carousel-slide"
+                classList={{ active: active(), 'from-right': active() && dir() > 0, 'from-left': active() && dir() < 0 }}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={t('card', { n: k() + 1, m: n() })}
+                aria-hidden={active() ? undefined : 'true'}
+                inert={!active()}
+              >
+                {s.body(active)}
+              </div>
+            );
+          }}
+        </For>
       </div>
       <div class="carousel-nav">
         <Show when={n() > 1}>
