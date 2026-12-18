@@ -133,6 +133,7 @@ a.ws-card-btn:hover { text-decoration: none; background: var(--panel-hover); }
 .bubbles-editor .ed-stage canvas.locked { cursor: default; }
 .bubbles-editor .ed-tiles { padding: 3px; }
 .ed-colours { padding: 3px; display: grid; grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(2, 38px); gap: 4px; }
+@media (pointer: coarse) { .ed-colours { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px); } }
 .ed-colour img { border-radius: 50%; }
 @media (max-width: 420px) {
   .bubbles-editor .playbar button { width: 52px; min-width: 52px; padding-inline: 2px; }
