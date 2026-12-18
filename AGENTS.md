@@ -26,6 +26,13 @@ sound (then `data-sfx="none"`). A new Sokoban tile or move event, or a new Bubbl
 Their `sounds.test.ts` fails until it has one. Prefer a sound the app already has (at another pitch or level) over a
 new file; a new file follows `docs/audio.md`.
 
+## Every game with levels
+
+Sokoban and Bubbles share one frame: a campaign, a Challenges tab with daily and holiday levels made by the server,
+progress synced with the account, results per daily challenge and a leaderboard that adds into the overall one.
+**`docs/game-frame.md` describes it; a new game follows it, and a change to one game's part of it is made in the
+other's too.**
+
 ## Sokoban (`web/src/sokoban/`)
 
 `core/` (rules, solver, classifier, generator) stays plain JavaScript: `tools/*.mjs` import it without a build.
@@ -60,4 +67,5 @@ Bubbles is in Beta (not released): breaking changes are fine there, such as new 
 power-up or goal. **Before changing the level generator, the judge, the solver's objective or the star lines, read
 `docs/bubbles-generator.md`**: what was measured, what went wrong before, and the checks to run before and after. After changing the engine, the solver or the generator, measure with `node tools/bubbles/measure.mjs` (see that doc), run `node tools/bubbles/build-levels.mjs`
 (never `--fresh` unasked: it changes every level) and `pnpm exec vitest run web/src/bubbles`, which replays every
-level's solution.
+level's solution. The server makes Bubbles' daily and holiday levels from `core/` too: after changing it, run
+`node tools/build-daily.mjs` (`pnpm test:daily` checks `server/internal/daily/bubbles.js` is current).

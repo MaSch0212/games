@@ -86,8 +86,9 @@ curl.exe -H "Authorization: Bearer $env:ADMIN_TOKEN" "https://games.example.com/
 Players can sign in with Google, Microsoft, Apple or GitHub to have their progress on all their devices. It is optional:
 the first start asks once (the answer is remembered), and the gear on the start page opens the settings, where players
 sign in, link further sign-ins, sign out or delete their account at any time. Progress made on a device before signing
-in, or offline, is combined with the account's: per level the fewest moves win (with and without a tip apart), a
-badge is kept once earned.
+in, or offline, is combined with the account's: per level the best result wins (Sokoban: the fewest moves, with and
+without a tip apart; Bubbles: the highest score), a badge is kept once earned. Each game syncs on its own
+(`docs/game-frame.md`).
 Endless levels stay on the device that generated them.
 
 **Without any provider set up, sign-in is off and players see nothing of it.** A provider shows up as soon as all of its
@@ -120,10 +121,11 @@ spaces, dots, dashes or underscores, unique regardless of case); "No username" i
 change or remove it at any time. Only players with a username and something solved appear, under that name alone: the
 names and email addresses of the sign-in accounts are never shown to anyone else.
 
-Sokoban counts the campaign levels: 10 points per difficulty step for solving a level (half when it was only solved with
-a tip), 5 per star and 10 for each badge (Flawless and Optimal). Daily challenges earn half of that, also when solved
-later, so players who join later can catch up. The overall score adds up the games' scores. A new game adds its own
-scoring in `server/internal/leaderboard`.
+Sokoban counts the campaign and holiday levels: 12 points per difficulty step for solving a level (half when it was only
+solved with a tip), 6 per star and 12 for each badge (Flawless and Optimal). Bubbles counts the same way at a third of
+that (4, 2 and 4): it is the casual game. Daily challenges earn half, also when solved later, so players who join later
+can catch up. The overall score adds up the games' scores; the score-based modes (Bubbles Zen and Rush) have boards of
+their own and do not count there. A new game adds its own scoring in `server/internal/leaderboard`.
 
 #### Achievements
 
@@ -235,6 +237,9 @@ game plays but cannot be used offline. Put a reverse proxy with a certificate (o
 The icons in `web/public/` are drawn by `node tools/make-icons.mjs`.
 
 ## Adding a game
+
+A game with levels follows the frame Sokoban and Bubbles share (campaign, Challenges tab with daily and holiday levels
+made by the server, synced progress, daily results, a leaderboard): `docs/game-frame.md` says what that takes.
 
 1. Add the pages under `web/src/<name>/` and their routes in `web/src/App.tsx`.
 2. Add an entry to `web/public/games.json`:
@@ -463,7 +468,8 @@ ceiling, so the rows above are out of reach until then. A shot touches a bubble 
 `HIT` = 0.6 bubbles (`core/engine.js`): well under a bubble's width, so shots are lenient and slip through a one-bubble
 gap (a casual game).
 
-The overview has four tabs: **Levels** (the campaign), **Endless** (levels made on the spot in web workers, of a chosen
+The overview has five tabs: **Levels** (the campaign), **Challenges** (the daily challenges and the holiday levels, as
+in Sokoban: `docs/game-frame.md`), **Endless** (levels made on the spot in web workers, of a chosen
 difficulty, kept on the device: `core/endless-gen.js`, `state/endless.ts`), **Zen** and **Rush**. Zen and Rush play a
 board without end (`core/arcade.js`): segments of rows come from above while the ceiling is still far off screen, each
 of its own difficulty (Rush only up to Hard). Zen has no shot limit, counts points as the campaign does (without the
@@ -517,7 +523,7 @@ stones' chapter as part of the look (stone chains, anchor ceilings), never befor
 | `endless-gen.js` | Endless: the light pipeline within a time budget (6 s, Master 10 s) with fallbacks; the next level is made in the background while one is played |
 | `arcade.js` | Zen and Rush: segments composed with the budget only (no solver), now and then a blast, rainbow or bomb |
 
-`node tools/bubbles/build-levels.mjs` builds `web/src/bubbles/levels.json`: a pool of accepted candidates per slot,
+`node tools/bubbles/build-levels.mjs` builds `server/internal/catalog/data/bubbles.json`: a pool of accepted candidates per slot,
 made in parallel (`tools/bubbles/pool.mjs`, worker threads), assembled in play order for variety
 (`tools/bubbles/assemble.mjs`, `fingerprint.mjs`), each chosen level solved again with a wide beam (its par) and judged
 in full, failures replaced. It keeps the levels already there whose solution still replays (`--fresh` starts over and
@@ -525,11 +531,13 @@ changes every level and its id; about a minute and a half on 20 cores). `node to
 generator and the shipped levels. How the generator works, what was measured and the checks to run after changing it:
 `docs/bubbles-generator.md`. The tests in `web/src/bubbles/core/engine.test.ts` replay every level's stored solution.
 
-The holiday levels (the same holidays, counts and opening days as Sokoban's) are not made by the server, as Sokoban's
-are, but by `node tools/bubbles/build-holidays.mjs` into `web/src/bubbles/holidays.json` (Endless's generator, seeded
-from each level's id; about half a minute). It makes the holidays that are on or start within a year and are missing,
-so run it again before the last set in the file starts. The app loads the file only while a holiday is on, and shows
-its board with the shared `web/src/shared/HolidayBoard.tsx` (Sokoban's too).
+The daily challenges and the holiday levels are made by the server, like Sokoban's (`core/server.js`, bundled by
+`node tools/build-daily.mjs` into `server/internal/daily/bubbles.js`; `server/internal/daily/bubbles.go`), with
+Endless's generator and a longer budget (30 s for Medium up to 90 s for Master). A week's theme is one special bubble or
+plain bubbles, every theme once in a shuffled round; Monday and Tuesday are Medium, Wednesday and Thursday Hard, Friday
+and Saturday Expert, Sunday Master. The holiday levels have Sokoban's holidays, counts, opening days and difficulties.
+The campaign file lives with Sokoban's in `server/internal/catalog/data/` so the server knows its levels for the synced
+progress and the leaderboard; the app bundles it.
 
 Ideas for what comes next (special bubbles, power-ups, goals; nothing decided): `docs/bubbles-feature-ideas.md`.
 
