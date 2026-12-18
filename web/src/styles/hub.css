@@ -155,3 +155,9 @@ a.lvl:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--press); }
   opacity: 1; box-shadow: inset 0 0 0 2px #2a1d05, 0 0 0 1px rgba(0, 0, 0, 0.3), 0 3px 8px rgba(0, 0, 0, 0.35); }
 .diff-range:has(input:first-of-type:focus-visible) .diff-range-stop.from i,
 .diff-range:has(input:last-of-type:focus-visible) .diff-range-stop.to i { outline: 2px solid var(--text); outline-offset: 2px; }
+/* phones: the head links take more room than the back button, so the sides are as wide as they need and the title is
+   centred in what is left (on the narrowest screens a tag beside it, such as Beta, goes under it) */
+@media (max-width: 520px) {
+  .hub header { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .hub header h1 { justify-self: center; text-align: center; line-height: 1.15; }
+}
