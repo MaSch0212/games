@@ -28,6 +28,8 @@ type Sync struct {
 type Community struct {
 	Solvers int `json:"solvers"` // the most other players who solved one of the player's shared levels
 	Liked   int `json:"liked"`   // the most ratings of one of the player's shared levels that averages 4 stars or more
+	// BubblesSolvers is Solvers for the player's shared Bubbles levels (Bubbles has no ratings)
+	BubblesSolvers int `json:"bubblesSolvers"`
 }
 
 // State is everything the server keeps for a player.
@@ -200,19 +202,24 @@ func load(ctx context.Context, tx *sql.Tx, user int64) (State, error) {
 }
 
 // community looks at the player's shared levels: how many other players solved them, and how they were rated.
-// community counts Sokoban's shared levels only: the achievements it feeds are Sokoban's.
+// Each game's levels count for its own achievements only.
 func community(ctx context.Context, tx *sql.Tx, user int64) (Community, error) {
 	var c Community
-	err := tx.QueryRowContext(ctx, `
+	solvers := func(game string, into *int) error {
+		return tx.QueryRowContext(ctx, `
 		SELECT COALESCE(MAX(n), 0) FROM (
 			SELECT COUNT(DISTINCT p.user_id) AS n
 			FROM user_levels l JOIN progress p ON p.level_id = l.id AND p.user_id != l.user_id
-			WHERE l.user_id = ? AND l.game = 'sokoban' AND l.published_at IS NOT NULL
-			GROUP BY l.id)`, user).Scan(&c.Solvers)
-	if err != nil {
+			WHERE l.user_id = ? AND l.game = ? AND l.published_at IS NOT NULL
+			GROUP BY l.id)`, user, game).Scan(into)
+	}
+	if err := solvers("sokoban", &c.Solvers); err != nil {
 		return c, err
 	}
-	err = tx.QueryRowContext(ctx, `
+	if err := solvers("bubbles", &c.BubblesSolvers); err != nil {
+		return c, err
+	}
+	err := tx.QueryRowContext(ctx, `
 		SELECT COALESCE(MAX(n), 0) FROM (
 			SELECT COUNT(*) AS n
 			FROM user_levels l JOIN ratings r ON r.level_id = l.id

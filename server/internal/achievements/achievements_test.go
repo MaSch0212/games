@@ -150,6 +150,13 @@ func TestCommunity(t *testing.T) {
 	if st, _ := Load(ctx, d, 2); st.Community != (Community{}) {
 		t.Fatalf("a player without shared levels: %+v", st.Community)
 	}
+	// a shared Bubbles level counts for Bubbles only
+	exec(t, d, `INSERT INTO levels (id, collection, rows, data, layout_hash) VALUES ('b1', 'bubbles-community', '', '{}', '')`)
+	exec(t, d, `INSERT INTO user_levels (id, user_id, rows, updated_at, published_at, game) VALUES ('b1', 1, '', 1, 't', 'bubbles')`)
+	exec(t, d, `INSERT INTO progress (user_id, level_id, best, updated_at) VALUES (2, 'b1', 900, 't'), (3, 'b1', 800, 't'), (1, 'b1', 700, 't')`)
+	if st, _ := Load(ctx, d, 1); st.Community != (Community{Solvers: 2, Liked: 3, BubblesSolvers: 2}) {
+		t.Fatalf("community with a Bubbles level %+v", st.Community)
+	}
 }
 
 func TestCount(t *testing.T) {

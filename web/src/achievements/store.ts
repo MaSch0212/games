@@ -56,7 +56,8 @@ export type Source = {
   values: (ctx: Context) => Record<string, number>;
 };
 
-export type Community = { solvers: number; liked: number };
+/** What other players did with the player's shared levels (the server counts it): Sokoban's, and Bubbles' solvers. */
+export type Community = { solvers: number; liked: number; bubblesSolvers: number };
 /** Something else earned, shown in the same toast (a new outfit, say): a medal with its icon, the texts and a link. */
 export type Notice = { icon: string; kicker: string; title: string; text: string; href: string };
 export type Unlock = { def: Def; tier: number } | { welcome: number } | { notice: Notice };
@@ -85,7 +86,7 @@ const REAL = 'games.achievements.v1';
 const TEST = 'games.achievements.test.v1';
 
 function empty(): Data {
-  return { device: uuid(), earned: {}, counters: {}, others: {}, community: { solvers: 0, liked: 0 }, local: {} };
+  return { device: uuid(), earned: {}, counters: {}, others: {}, community: { solvers: 0, liked: 0, bubblesSolvers: 0 }, local: {} };
 }
 
 const obj = <T,>(x: unknown, fallback: T): T => (x && typeof x === 'object' && !Array.isArray(x) ? (x as T) : fallback);
@@ -96,7 +97,7 @@ function read(key: string): Data | null {
     if (s && typeof s === 'object' && typeof s.device === 'string') {
       return {
         device: s.device, earned: obj(s.earned, {}), counters: obj(s.counters, {}), others: obj(s.others, {}),
-        community: { solvers: s.community?.solvers | 0, liked: s.community?.liked | 0 }, local: obj(s.local, {}), started: s.started === true,
+        community: { solvers: s.community?.solvers | 0, liked: s.community?.liked | 0, bubblesSolvers: s.community?.bubblesSolvers | 0 }, local: obj(s.local, {}), started: s.started === true,
         base: s.base === null ? null : s.base === undefined ? undefined : obj(s.base, {}),
       };
     }
@@ -307,7 +308,7 @@ export function createAchievements(isTesting: () => boolean = testing) {
         others[device] = obj(cs, {});
       }
       real.others = others;
-      real.community = { solvers: state.community?.solvers ?? 0, liked: state.community?.liked ?? 0 };
+      real.community = { solvers: state.community?.solvers ?? 0, liked: state.community?.liked ?? 0, bubblesSolvers: state.community?.bubblesSolvers ?? 0 };
       try { localStorage.setItem(REAL, JSON.stringify(real)); } catch { /* storage unavailable */ }
       setVersion((v) => v + 1);
       void check();

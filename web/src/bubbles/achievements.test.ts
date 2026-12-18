@@ -11,6 +11,7 @@ function world(over: Partial<World> = {}, best: Record<string, number> = {}, fla
   return {
     save: { snapshot: () => ({ best, flawless, optimal }), starsOf: (l) => (best[l.id] == null ? 0 : best[l.id] >= 100 ? 3 : 1) },
     campaign: () => [], endless: () => [], zenTotal: () => 0, rushBest: () => 0,
+    mine: () => [], owns: () => false, shared: () => [],
     ...over,
   };
 }
@@ -68,4 +69,24 @@ test('a shot and a win raise the counters: the biggest drop, chain and pop, rows
   expect(store.earned('bubbles.avalanche')).toBe(1);
   expect(store.earned('bubbles.chain')).toBe(1);
   expect(store.earned('bubbles.spare')).toBe(1);
+});
+
+test('the Workshop: own levels that can be cleared, shared ones, other players winning them, wins of others\' levels', async () => {
+  const w = world({
+    mine: () => [
+      { id: 'm1', check: { status: 'ok' }, publishedAt: 't' },
+      { id: 'm2', check: { status: 'unsolvable' } },
+      { id: 'm3', check: { status: 'ok' } },
+      { id: 'm4', check: { status: 'ok' }, copied: true },
+    ],
+    owns: (id) => id.startsWith('m'),
+    shared: () => [{ id: 'm1' }, { id: 'o1' }, { id: 'o2' }],
+  }, { m1: 500, o1: 400 }, { m1: true, o1: true });
+  const store = storeWith(w);
+  store.absorb({ community: { solvers: 0, liked: 0, bubblesSolvers: 4 } });
+  await store.check();
+  const v = (name: string) => store.value('bubbles.' + name);
+  expect([v('builder'), v('on-display'), v('favourite'), v('explorer')]).toEqual([2, 1, 4, 1]);
+  // and for nothing else: the player levels won (m1, o1) are no campaign or endless wins
+  expect([v('first-pop'), v('flawless')]).toEqual([0, 0]);
 });

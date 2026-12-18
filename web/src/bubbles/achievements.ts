@@ -12,11 +12,17 @@ import type { BubbleLevel } from './levels';
 import { LEVELS } from './levels';
 import { arcade } from './state/arcade';
 import { endless } from './state/endless';
+import { mine } from './state/mine';
 import { save as defaultSave } from './state/save';
+import { sharedLevels } from './state/shared';
 
 const { t } = createI18n({
   en: {
-    'g.progress': 'Campaign', 'g.skill': 'Skill', 'g.specials': 'Special bubbles', 'g.tricks': 'Big moments', 'g.modes': 'Endless, Zen and Rush',
+    'g.progress': 'Campaign', 'g.skill': 'Skill', 'g.specials': 'Special bubbles', 'g.tricks': 'Big moments', 'g.modes': 'Endless, Zen and Rush', 'g.workshop': 'Workshop',
+    'builder.title': 'Bubble Builder', 'builder.text': 'Build {n} levels in the editor that can be cleared.', 'builder.text1': 'Build a level in the editor that can be cleared.',
+    'on-display.title': 'On Display', 'on-display.text': 'Share {n} of your levels.', 'on-display.text1': 'Share one of your levels.',
+    'favourite.title': 'Crowd Favourite', 'favourite.text': '{n} other players win one of your shared levels.',
+    'explorer.title': 'Explorer', 'explorer.text': 'Win {n} levels shared by other players.', 'explorer.text1': 'Win a level shared by another player.',
     'first-pop.title': 'First Pop', 'first-pop.text': 'Win your first level.',
     'campaign.title': 'Bubble Hunter', 'campaign.text': 'Win {n} levels of the campaign.',
     'starry.title': 'Star Collector', 'starry.text': 'Earn 3 stars on {n} levels of the campaign.',
@@ -40,7 +46,11 @@ const { t } = createI18n({
     'spn.stone': 'stones', 'spn.blast': 'blast bubbles', 'spn.breaker': 'row breakers', 'spn.wild': 'wild bubbles', 'spn.bomb': 'big bombs', 'spn.pegs': 'pegs',
   },
   de: {
-    'g.progress': 'Kampagne', 'g.skill': 'Können', 'g.specials': 'Besondere Blasen', 'g.tricks': 'Große Momente', 'g.modes': 'Endlos, Zen und Rush',
+    'g.progress': 'Kampagne', 'g.skill': 'Können', 'g.specials': 'Besondere Blasen', 'g.tricks': 'Große Momente', 'g.modes': 'Endlos, Zen und Rush', 'g.workshop': 'Werkstatt',
+    'builder.title': 'Blasenbauer', 'builder.text': 'Baue im Editor {n} Level, die sich räumen lassen.', 'builder.text1': 'Baue im Editor ein Level, das sich räumen lässt.',
+    'on-display.title': 'Ausgestellt', 'on-display.text': 'Teile {n} deiner Level.', 'on-display.text1': 'Teile eines deiner Level.',
+    'favourite.title': 'Publikumsliebling', 'favourite.text': '{n} andere Spieler gewinnen eines deiner geteilten Level.',
+    'explorer.title': 'Entdecker', 'explorer.text': 'Gewinne {n} Level, die andere Spieler geteilt haben.', 'explorer.text1': 'Gewinne ein Level, das ein anderer Spieler geteilt hat.',
     'first-pop.title': 'Der erste Plopp', 'first-pop.text': 'Gewinne dein erstes Level.',
     'campaign.title': 'Blasenjäger', 'campaign.text': 'Gewinne {n} Level der Kampagne.',
     'starry.title': 'Sternensammler', 'starry.text': 'Hole 3 Sterne in {n} Leveln der Kampagne.',
@@ -112,9 +122,15 @@ export const DEFS: Def[] = [
   def({ name: 'endless-master', group: 'modes', icon: 'crown', tiers: tiers(1, 10, 50) }),
   def({ name: 'zen', group: 'modes', icon: 'sun-moon', tiers: tiers(250000, 2500000, 25000000) }),
   def({ name: 'rush', group: 'modes', icon: 'clock', tiers: tiers(60, 360, 600) }),
+
+  // the Workshop: the only achievements a level a player built counts for
+  def({ name: 'builder', group: 'workshop', icon: 'hammer', tiers: tiers(1, 5, 20) }),
+  def({ name: 'on-display', group: 'workshop', icon: 'share-2', tiers: tiers(1, 3, 10) }),
+  def({ name: 'favourite', group: 'workshop', icon: 'users-round', tiers: tiers(3, 10, 25) }),
+  def({ name: 'explorer', group: 'workshop', icon: 'compass', tiers: tiers(1, 10, 50) }),
 ];
 
-export const GROUPS = ['progress', 'skill', 'specials', 'tricks', 'modes'].map((id) => ({ id, title: () => t('g.' + id) }));
+export const GROUPS = ['progress', 'skill', 'specials', 'tricks', 'modes', 'workshop'].map((id) => ({ id, title: () => t('g.' + id) }));
 
 /** The counters play raises (kept per device, added up or the largest over the devices). */
 export const C = {
@@ -137,8 +153,15 @@ export type World = {
   endless: () => BubbleLevel[];
   zenTotal: () => number;
   rushBest: () => number;
+  /** The player's own levels (the editor's), whether an id is one of them (deleted ones too), the shared levels. */
+  mine: () => { id: string; check?: { status: string }; copied?: boolean; publishedAt?: string }[];
+  owns: (id: string) => boolean;
+  shared: () => { id: string }[];
 };
-const defaultWorld = (): World => ({ save: defaultSave, campaign: () => LEVELS, endless: () => endless.list(), zenTotal: () => arcade.zenTotal(), rushBest: () => arcade.rushBest() });
+const defaultWorld = (): World => ({
+  save: defaultSave, campaign: () => LEVELS, endless: () => endless.list(), zenTotal: () => arcade.zenTotal(), rushBest: () => arcade.rushBest(),
+  mine: () => mine.list(), owns: (id) => mine.owns(id), shared: () => sharedLevels(),
+});
 
 export function bubblesSource(world: World = defaultWorld()): Source {
   return {
@@ -174,6 +197,11 @@ export function bubblesSource(world: World = defaultWorld()): Source {
       v['bubbles.endless-master'] = endlessMaster;
       v['bubbles.zen'] = world.zenTotal();
       v['bubbles.rush'] = Math.floor(world.rushBest() / 1000);
+      const own = world.mine().filter((l) => !l.copied);
+      v['bubbles.builder'] = own.filter((l) => l.check?.status === 'ok').length;
+      v['bubbles.on-display'] = own.filter((l) => l.publishedAt).length;
+      v['bubbles.favourite'] = ctx.community.bubblesSolvers;
+      v['bubbles.explorer'] = world.shared().filter((l) => s.best[l.id] != null && !world.owns(l.id)).length;
       for (const name of Object.values(C)) v[name] = ctx.counter(name);
       v['bubbles.rethink'] = ctx.counter(C.undo);
       return v;
