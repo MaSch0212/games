@@ -24,35 +24,38 @@ export function LevelsTab(props: { filters: LevelFilters }) {
   const progress = () => t('progress', { done: done(), total: list().length });
   return (
     <>
-      <YearReview />
-      <HolidayLevels />
-      <EggHunt levels={list()} />
-      <Show when={list().length}>
-        <Show
-          when={done() < list().length}
-          fallback={
-            <a class="continue">
-              <div class="c-main"><div class="c-kicker">{progress()}</div><div class="c-title">{t('allDone')}</div><div class="muted">{t('allDoneText')}</div></div>
-            </a>
-          }
-        >
-          <A class="continue" href={`/sokoban/level/${next() + 1}`} data-tier={list()[next()].tier}>
-            <div class="c-main">
-              <div class="c-kicker">{t('nextUp')}</div>
-              <div class="c-title">{t('levelNo', { n: next() + 1 })}</div>
-              <div class="c-meta">
-                <span class="chip" data-tier={list()[next()].tier}>{tr('label.', list()[next()].label)} <span class="pips"><Pips tier={list()[next()].tier} /></span></span>
-                <span class="muted">{progress()}</span>
+      {/* next up, then the season's levels; while a filter is on, the levels only */}
+      <Show when={!props.filters.active()}>
+        <Show when={list().length}>
+          <Show
+            when={done() < list().length}
+            fallback={
+              <a class="continue">
+                <div class="c-main"><div class="c-kicker">{progress()}</div><div class="c-title">{t('allDone')}</div><div class="muted">{t('allDoneText')}</div></div>
+              </a>
+            }
+          >
+            <A class="continue" href={`/sokoban/level/${next() + 1}`} data-tier={list()[next()].tier}>
+              <div class="c-main">
+                <div class="c-kicker">{t('nextUp')}</div>
+                <div class="c-title">{t('levelNo', { n: next() + 1 })}</div>
+                <div class="c-meta">
+                  <span class="chip" data-tier={list()[next()].tier}>{tr('label.', list()[next()].label)} <span class="pips"><Pips tier={list()[next()].tier} /></span></span>
+                  <span class="muted">{progress()}</span>
+                </div>
               </div>
-            </div>
-            <div class="c-go"><Icon name="play" /> {t('play')}</div>
-          </A>
+              <div class="c-go"><Icon name="play" /> {t('play')}</div>
+            </A>
+          </Show>
         </Show>
+        <YearReview />
+        <HolidayLevels />
+        <EggHunt levels={list()} />
       </Show>
       <Show when={!levels.error} fallback={<div id="level-list" class="level-grid">{t('loadError', { msg: (levels.error as Error).message })}</div>}>
         {/* only the rows near the screen are drawn: over 700 tiles at once made older phones lag */}
         <VirtualGrid id="level-list" class="level-grid" items={shown()}>
-          {({ level, i }) => <LevelTile level={level} number={i + 1} href={`/sokoban/level/${i + 1}`} locked={!playable(i)} current={i === next()} />}
+          {({ level, i }) => <LevelTile level={level} number={i + 1} href={`/sokoban/level/${i + 1}${props.filters.query()}`} locked={!playable(i)} current={i === next()} />}
         </VirtualGrid>
       </Show>
       <Show when={list().length && !shown().length}><p class="muted center">{t('noMatch')}</p></Show>

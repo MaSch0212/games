@@ -3,6 +3,7 @@ import { useNavigate } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
 import { Icon } from '../../shared/Icon';
+import { filterQuery } from '../../shared/LevelFilters';
 import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
 import { colorOf, featuresOf, finalScore, initialState, isWon, loadLevel, shoot, SHOT_BONUS, shotsLeft, starLimits, starsFor, swapped } from '../core/engine.js';
 import { t, tr } from '../i18n';
@@ -19,7 +20,7 @@ type Win = { score: number; bonus: number; shots: number; stars: number; flawles
 
 /** Where the way back leads: the campaign's levels by default. */
 export type Back = { href: string; label: string };
-const LEVELS_BACK = (): Back => ({ href: '/bubbles', label: t('tabLevels') });
+const LEVELS_BACK = (): Back => ({ href: `/bubbles${filterQuery()}`, label: t('tabLevels') }); // the filter it was opened with
 
 /** title: what stands between the way back and the right edge (the level, while playing); "Bubbles" without one. */
 export function GameHeader(props: { title?: JSX.Element; back?: Back }) {

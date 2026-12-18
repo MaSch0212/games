@@ -1,7 +1,7 @@
 // The level filter of a game's overview: all levels, or only those still missing 3 stars, Flawless or Optimal. One
-// choice at a time, remembered per game; the game says what each choice means for a level.
+// choice at a time, kept in the address; the game says what each choice means for a level.
+import { useSearchParams } from '@solidjs/router';
 import { For } from 'solid-js';
-import { createStore } from 'solid-js/store';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
 
@@ -20,26 +20,28 @@ const MODES: { id: FilterMode; icon: string }[] = [
   { id: 'optimal', icon: 'badge-star' },
 ];
 
-function stored(key: string): FilterMode {
-  try {
-    const s = JSON.parse(localStorage.getItem(key)!);
-    if (MODES.some((m) => m.id === s?.show)) return s.show;
-    // Sokoban's earlier toggles: "Badge missing" is now "Not Optimal" (Optimal never comes without Flawless)
-    return s?.stars ? 'stars' : s?.badge ? 'optimal' : 'all';
-  } catch { return 'all'; }
+/** The filter in an address's query (`?filter=stars`), or 'all'. */
+export function filterIn(search: string): FilterMode {
+  const f = new URLSearchParams(search).get('filter');
+  return MODES.some((m) => m.id === f) ? (f as FilterMode) : 'all';
 }
+/** What to add to a link so it keeps the filter of the page shown now: '' or '?filter=stars'. */
+export const filterQuery = (mode: FilterMode = typeof location === 'undefined' ? 'all' : filterIn(location.search)) => (mode === 'all' ? '' : `?filter=${mode}`);
 
-/** The filter, remembered under `key`; `missing(mode, level)`: whether a level still misses what `mode` asks for. */
-export function createLevelFilters<L>(key: string, missing: (mode: Exclude<FilterMode, 'all'>, level: L) => boolean) {
-  const [state, set] = createStore({ show: stored(key) });
+/**
+ * The filter, kept in the address (`?filter=…`), so a level opened from a filtered list, its way back and its "Next"
+ * keep it. `missing(mode, level)`: whether a level still misses what `mode` asks for.
+ */
+export function createLevelFilters<L>(missing: (mode: Exclude<FilterMode, 'all'>, level: L) => boolean) {
+  const [params, setParams] = useSearchParams();
+  const show = () => filterIn(params.filter ? `filter=${params.filter}` : '');
   return {
-    state,
-    pick(show: FilterMode) {
-      set('show', show);
-      try { localStorage.setItem(key, JSON.stringify({ show })); } catch { /* storage unavailable */ }
-    },
-    active: () => state.show !== 'all',
-    passes: (level: L) => state.show === 'all' || missing(state.show, level),
+    state: { get show() { return show(); } },
+    pick(mode: FilterMode) { setParams({ filter: mode === 'all' ? undefined : mode }, { replace: true, scroll: false }); },
+    active: () => show() !== 'all',
+    passes: (level: L) => { const m = show(); return m === 'all' || missing(m, level); },
+    /** '' or '?filter=…', for links. */
+    query: () => filterQuery(show()),
   };
 }
 

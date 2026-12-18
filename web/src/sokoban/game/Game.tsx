@@ -4,6 +4,8 @@ import { createEffect, createSignal, on, onCleanup, onMount, Show, type JSX } fr
 import { BackLink, type BackTo } from '../../shared/BackLink';
 import { christmasDays, holiday, now } from '../../shared/holiday';
 import { Icon } from '../../shared/Icon';
+import { filterIn, filterQuery } from '../../shared/LevelFilters';
+import { missing } from '../hub/filters';
 import { DIR_LIST, laserRefusal, pullsHeld, starLimits } from '../core/engine.js';
 import { tipLimit } from '../core/hint.js';
 import { createAttemptTracker } from '../achievements';
@@ -56,7 +58,10 @@ const BACK = {
 };
 
 /** Where the way back from a level leads, before the page it was opened from (see BackLink): the overview tab it is on. */
-const backOf = (mode: keyof typeof BACK, back?: BackTo): BackTo => { const b = back ?? BACK[mode]; return { href: b.href, label: t(b.label) }; };
+const backOf = (mode: keyof typeof BACK, back?: BackTo): BackTo => {
+  const b = back ?? BACK[mode];
+  return { href: mode === 'campaign' && !back ? `${b.href}${filterQuery()}` : b.href, label: t(b.label) }; // the filter it was opened with
+};
 
 /** title: what stands between the way back and the actions (the level, while playing); "Sokoban" without one. */
 export function GameHeader(props: { mode: keyof typeof BACK; action?: JSX.Element; back?: BackTo; title?: JSX.Element }) {
@@ -168,7 +173,16 @@ export function Game(props: { level: GameLevel }) {
   const single = level.mode === 'mine' || level.mode === 'shared' || level.mode === 'daily' || level.mode === 'holiday';
   const [results, setResults] = createSignal(false);
   const showResults = level.mode === 'daily' && signInEnabled() ? () => setResults(true) : undefined;
-  const last = level.mode === 'holiday' ? !level.next : single || (level.mode === 'campaign' && level.index >= level.list.length - 1);
+  // a campaign level opened from a filtered overview (?filter=…): "Next" leads to the next open level that still passes
+  // the filter, keeping it (asked once the level is won: it may have opened the next one)
+  const filter = filterIn(typeof location === 'undefined' ? '' : location.search);
+  const nextIndex = () => {
+    if (level.mode !== 'campaign') return -1;
+    if (filter === 'all') return level.index + 1 < level.list.length ? level.index + 1 : -1;
+    const { list, index } = level;
+    return list.findIndex((l, k) => k > index && (testing() || save.isPlayable(list, k)) && missing(filter, l));
+  };
+  const last = () => (level.mode === 'holiday' ? !level.next : single || (level.mode === 'campaign' && nextIndex() < 0));
   const nextLabel = t(level.mode === 'endless' ? 'newLevel' : 'nextLevel');
 
   // On a touch screen Restart takes two taps (a stray tap on it should not throw away the moves made)
@@ -220,7 +234,7 @@ export function Game(props: { level: GameLevel }) {
     winTimer = setTimeout(() => setWin({
       moves: session.moves(), par: def.par, stars: result.stars, flawless: result.flawless, hadBadge, optimal: result.optimal, hadOptimal,
       assisted: tipUsed(),
-      newBest: result.isBest && result.hadBest, last, nextLabel,
+      newBest: result.isBest && result.hadBest, last: last(), nextLabel,
     }), reducedMotion ? 0 : 700);
   }
 
@@ -259,7 +273,7 @@ export function Game(props: { level: GameLevel }) {
   };
 
   function next() {
-    if (level.mode === 'campaign') navigate(`/sokoban/level/${level.index + 2}`);
+    if (level.mode === 'campaign') { const k = nextIndex(); if (k >= 0) navigate(`/sokoban/level/${k + 1}${filterQuery(filter)}`); }
     else if (level.mode === 'holiday') { if (level.next) navigate(`/sokoban/holiday/${level.next}`); }
     else { setWin(null); setGenerating(true); }
   }

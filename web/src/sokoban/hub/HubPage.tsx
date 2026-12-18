@@ -41,6 +41,7 @@ export function HubPage() {
   const tab = () => (['#daily', '#holidays'].includes(location.hash) ? 'challenges' : ['#endless', '#workshop'].includes(location.hash) ? location.hash.slice(1) : 'levels');
   const view = (): ChallengesView => (location.hash === '#holidays' ? 'holidays' : 'daily');
   onMount(() => void refreshDaily());
+  const filtered = () => tab() === 'levels' && filters.active(); // the Levels tab shows its levels only, then
   const reminder = () => { const l = todaysDaily(); return l && !save.isDone(l) && location.hash !== '#daily' ? l : null; };
   // The top part (header, tabs, filters) stays at the top while the list scrolls under it: it casts a shadow once
   // something is under it, and its height keeps focused tiles clear of it (scroll-padding-top).
@@ -69,7 +70,7 @@ export function HubPage() {
           <For each={TABS}>
             {(x) => (
               <button type="button" role="tab" aria-selected={tab() === x.id ? 'true' : 'false'} aria-label={t(x.label)}
-                onClick={() => navigate(x.id === 'levels' ? '/sokoban' : `/sokoban#${x.id === 'challenges' ? 'daily' : x.id}`, { replace: true, scroll: false })}>
+                onClick={() => navigate(x.id === 'levels' ? `/sokoban${filters.query()}` : x.id === 'challenges' ? '/sokoban#daily' : `/sokoban${filters.query()}#${x.id}`, { replace: true, scroll: false })}>
                 <Icon name={x.icon} /> <span class="tab-label">{t(x.label)}</span>
               </button>
             )}
@@ -77,6 +78,13 @@ export function HubPage() {
         </nav>
         <Show when={tab() !== 'challenges'}><Filters filters={filters} /></Show>
       </div>
+      {/* above the list: the testing note, today's challenge, the notes; while a filter is on, only the challenge */}
+      <Show when={testing() && !filtered()}>
+        <p class="testing-note" role="note">
+          <Icon name="flask-conical" /> <span>{t('testingNote')}</span>{' '}
+          <button type="button" onClick={() => setTesting(false)}>{t('testingOff')}</button>
+        </p>
+      </Show>
       <Show when={reminder()}>
         {(l) => (
           <p class="daily-reminder" role="note">
@@ -85,17 +93,13 @@ export function HubPage() {
           </p>
         )}
       </Show>
-      <Show when={testing()}>
-        <p class="testing-note" role="note">
-          <Icon name="flask-conical" /> <span>{t('testingNote')}</span>{' '}
-          <button type="button" onClick={() => setTesting(false)}>{t('testingOff')}</button>
-        </p>
+      <Show when={!filtered()}>
+        <SignInNotice />
+        <UpdateNotice />
+        <InstallHint />
+        <AccountPrompt />
+        <UsernamePrompt />
       </Show>
-      <SignInNotice />
-      <UpdateNotice />
-      <InstallHint />
-      <AccountPrompt />
-      <UsernamePrompt />
       <main>
         <section role="tabpanel">
           <Switch>

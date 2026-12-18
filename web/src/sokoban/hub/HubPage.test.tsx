@@ -5,9 +5,9 @@ import { GeneratingDialog } from '../GeneratingDialog';
 
 const levels = ['a', 'b', 'c'].map((id) => ({ id, rows: ['#'], par: 3, score: 1, tier: 1, label: 'Easy', mech: [] }));
 
-async function open() {
+async function open(url = '/sokoban') {
   const { HubPage } = await import('./HubPage');
-  window.history.replaceState(null, '', '/sokoban');
+  window.history.replaceState(null, '', url);
   render(() => (<Router><Route path="/sokoban" component={HubPage} /></Router>));
   await vi.waitFor(() => expect(document.querySelectorAll('#level-list .lvl').length).toBeGreaterThan(0));
   return [...document.querySelectorAll<HTMLElement>('#level-list .lvl')];
@@ -24,24 +24,21 @@ test('unlocked levels are links, locked ones are disabled buttons', async () => 
   expect((tiles[2] as HTMLButtonElement).disabled).toBe(true);
 });
 
-test('"Not 3 stars" hides finished and locked levels and is remembered', async () => {
+test('"Not 3 stars" hides finished and locked levels, and the address keeps it', async () => {
   await open();
   fireEvent.click(screen.getByRole('button', { name: 'Not 3 stars' }));
   const hrefs = () => [...document.querySelectorAll('#level-list .lvl')].map((t) => t.getAttribute('href'));
-  expect(hrefs()).toEqual(['/sokoban/level/2']);
+  await vi.waitFor(() => expect(hrefs()).toEqual(['/sokoban/level/2?filter=stars'])); // a level keeps it, for its Next
+  expect(window.location.search).toBe('?filter=stars');
+  expect(document.querySelector('.continue')).toBeNull(); // the levels only
   cleanup();
-  await open();
-  expect(hrefs()).toEqual(['/sokoban/level/2']);
+  await open('/sokoban?filter=stars');
+  expect(hrefs()).toEqual(['/sokoban/level/2?filter=stars']);
   expect(screen.getByRole('button', { name: 'Not 3 stars' }).getAttribute('aria-pressed')).toBe('true');
   fireEvent.click(screen.getByRole('button', { name: 'All' })); // one filter at a time
-  expect(screen.getByRole('button', { name: 'Not 3 stars' }).getAttribute('aria-pressed')).toBe('false');
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Not 3 stars' }).getAttribute('aria-pressed')).toBe('false'));
   expect(hrefs()).toEqual(['/sokoban/level/1', '/sokoban/level/2', null]);
-});
-
-test('the earlier "Badge missing" toggle becomes "Not Optimal"', async () => {
-  localStorage.setItem('sokoban.filters', JSON.stringify({ stars: false, badge: true }));
-  await open();
-  expect(screen.getByRole('button', { name: 'Not Optimal' }).getAttribute('aria-pressed')).toBe('true');
+  expect(window.location.search).toBe('');
 });
 
 test('leaving the generating dialog cancels the job and reports nothing', async () => {

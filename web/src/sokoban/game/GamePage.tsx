@@ -62,7 +62,7 @@ export function GamePage() {
     const list = await loadCampaign();
     const wanted = Number(params.n);
     const index = Number.isInteger(wanted) && wanted >= 1 && wanted <= list.length && (testing() || save.isPlayable(list, wanted - 1)) ? wanted - 1 : save.nextUp(list);
-    if (String(index + 1) !== params.n) return redirect(`/sokoban/level/${index + 1}`);
+    if (String(index + 1) !== params.n) return redirect(`/sokoban/level/${index + 1}${location.search}`); // the filter stays
     return { mode: 'campaign', def: list[index], list, index };
   });
 

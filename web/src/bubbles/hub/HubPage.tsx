@@ -6,6 +6,7 @@ import { BackLink } from '../../shared/BackLink';
 import { HeadLinks } from '../../shared/account-ui';
 import { Icon } from '../../shared/Icon';
 import { createLevelFilters, filterText, Filters } from '../../shared/LevelFilters';
+import { missing } from '../state/filters';
 import { VirtualGrid } from '../../shared/VirtualGrid';
 import { usePageClass } from '../../shared/page';
 import { setTesting, testing } from '../../sokoban/state/testing';
@@ -42,8 +43,7 @@ export function HubPage() {
   const found = () => HELP_FEATURES.filter((f) => testing() || save.seen(f));
   const playable = (i: number) => testing() || save.isPlayable(LEVELS, i);
   // one flat list, as in Sokoban; the filter shows only the open levels still missing what it asks for
-  const filters = createLevelFilters<(typeof LEVELS)[number]>('bubbles.filters', (mode, lv) =>
-    mode === 'stars' ? save.starsOf(lv) < 3 : mode === 'flawless' ? !save.flawless(lv.id) : !save.optimal(lv.id));
+  const filters = createLevelFilters<(typeof LEVELS)[number]>(missing);
   const shown = createMemo(() => LEVELS.map((level, i) => ({ level, i }))
     .filter(({ level, i }) => !filters.active() || (playable(i) && filters.passes(level))));
   const progress = () => t('progress', { done: done(), total: LEVELS.length });
@@ -68,7 +68,7 @@ export function HubPage() {
         </nav>
         <Show when={tab() === 'levels'}><Filters filters={filters} /></Show>
       </div>
-      <Show when={testing()}>
+      <Show when={testing() && !(tab() === 'levels' && filters.active())}>
         <p class="testing-note" role="note">
           <Icon name="flask-conical" /> <span>{t('testingNote')}</span>{' '}
           <button type="button" onClick={() => setTesting(false)}>{t('testingOff')}</button>
@@ -81,6 +81,8 @@ export function HubPage() {
         <Match when={tab() === 'zen'}><ArcadeTab mode="zen" /></Match>
         <Match when={tab() === 'rush'}><ArcadeTab mode="rush" /></Match>
         <Match when={tab() === 'levels'}>
+        {/* next up; while a filter is on, the levels only */}
+        <Show when={!filters.active()}>
         <Show
           when={done() < LEVELS.length}
           fallback={
@@ -101,6 +103,7 @@ export function HubPage() {
             <div class="c-go"><Icon name="play" /> {t('play')}</div>
           </A>
         </Show>
+        </Show>
         <VirtualGrid id="level-list" class="level-grid" items={shown()}>
           {({ level, i }) => (
             <Show
@@ -111,7 +114,7 @@ export function HubPage() {
                 </button>
               }
             >
-              <A class="lvl" classList={{ done: save.isDone(level), current: i === next() }} data-tier={level.tier} href={`/bubbles/level/${i + 1}`}>
+              <A class="lvl" classList={{ done: save.isDone(level), current: i === next() }} data-tier={level.tier} href={`/bubbles/level/${i + 1}${filters.query()}`}>
                 <span>{i + 1}</span>
                 <span class="stars"><Stars n={save.starsOf(level)} /></span>
                 <span class="pips" title={tr('label.', level.label)}><Pips tier={level.tier} /></span>
