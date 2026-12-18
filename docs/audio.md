@@ -115,6 +115,8 @@ varies the pitch a little, so a repeated sound never sounds mechanical.
 | `pop` | Interface `drop_002`, `drop_003` | Falling bloops: bubbles popping; a chain rises in pitch | `glass_*` (too clean for a bubble) |
 | `blast` (blast and bomb bubbles) | Impact `impactSoft_heavy` ×3 | Deep soft boom, no crackle | `impactPunch_heavy` (violent) |
 | `swap` | Interface `pluck_002` | Softer pluck | `toggle_001` (used for the interface) |
+| `star` (each star coming in on the win screen) | Interface `select_004` | A bright tick; played at 1, 1.26 and 1.5× (a major chord climbing), each as its star pops in | `select_003` (higher, sharper), `glass_001` (glassier, not the set's tick) |
+| `stamp` (each badge landing on the win screen) | Impact `impactWood_heavy_000`–`002`, with `target` an octave up | A thud as the stamp hits (the stars shake with it), then the ding of a box on its target: the badge is earned. The Optimal badge dings an octave higher | `impactPunch_medium` (too muffled), `impactPlate_light` (rings like metal) |
 | `bonus` (each bubble left at a win) | Interface `pluck_001` | Rising in pitch, bubble by bubble | `confirmation_*` (too long to repeat) |
 
 ### Music

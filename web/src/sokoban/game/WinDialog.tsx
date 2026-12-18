@@ -1,6 +1,7 @@
 import { useNavigate } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { useBack, type BackTo } from '../../shared/BackLink';
+import { winScreenSounds } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
 import { starLimits } from '../core/engine.js';
 import { t } from '../i18n';
@@ -30,6 +31,8 @@ export function WinDialog(props: { win: Win; level: LevelDef; rate?: boolean; ba
   const [count, setCount] = createSignal(reducedMotion || w.moves <= 1 ? w.moves : 0);
   let again!: HTMLButtonElement, next: HTMLButtonElement | undefined;
   let frame = 0;
+  const quiet = winScreenSounds(w.stars, [...(w.flawless ? [{ optimal: false, stacked: false }] : []), ...(w.optimal ? [{ optimal: true, stacked: w.flawless }] : [])], reducedMotion);
+  onCleanup(quiet);
   onMount(() => {
     queueMicrotask(() => (next ?? again).focus());
     if (count() === w.moves) return;

@@ -2,7 +2,7 @@
 import { useNavigate } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
-import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
+import { jingle, setMusic, sfx, stopJingle, winScreenSounds } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
 import { filterQuery } from '../../shared/LevelFilters';
 import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
@@ -33,6 +33,12 @@ export function GameHeader(props: { title?: JSX.Element; back?: Back }) {
       <span class="head-spacer" aria-hidden="true" />
     </header>
   );
+}
+
+/** The win screen's stars and badges heard as they come in (the Optimal badge always sits stacked here). */
+function WinSounds(props: { stars: number; flawless: boolean; optimal: boolean }) {
+  onCleanup(winScreenSounds(props.stars, [...(props.flawless ? [{ optimal: false, stacked: false }] : []), ...(props.optimal ? [{ optimal: true, stacked: true }] : [])], reducedMotion));
+  return null;
 }
 
 /** A score with thousands separators, in the page's language. */
@@ -296,6 +302,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
         {(w) => (
           <div class="overlay">
             <div class="dialog win-dialog" data-stars={w.stars}>
+              <WinSounds stars={w.stars} flawless={w.flawless} optimal={w.optimal} />
               <h2 class="win-title">{t(w.optimal ? 'win.optimal' : w.flawless ? 'win.flawless' : 'win.' + w.stars)}</h2>
               <div class="win-rating">
                 <div class="stars big"><Stars n={w.stars} /></div>

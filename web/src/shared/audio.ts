@@ -19,13 +19,14 @@ export type Sfx =
   | 'tap' | 'toggle' | 'open' | 'close' | 'found'
   | 'undo' | 'restart' | 'fall'
   | 'step' | 'push' | 'bump' | 'target' | 'pickup' | 'click' | 'teleport' | 'zap' | 'stuck' | 'tip'
-  | 'shoot' | 'bounce' | 'land' | 'pop' | 'blast' | 'swap' | 'bonus';
+  | 'shoot' | 'bounce' | 'land' | 'pop' | 'blast' | 'swap' | 'bonus'
+  | 'star' | 'stamp';
 
 const KEY = 'games.audio';
 export const DEFAULT_PREFS: Prefs = { sfx: { on: true, volume: 0.5 }, music: { on: true, volume: 0.25 } };
 
 /** How many files a sound has (picked at random: a sound heard often never repeats exactly); the rest have one. */
-const VARIANTS: Partial<Record<Sfx, number>> = { step: 5, push: 5, bump: 3, pop: 2, blast: 3 };
+const VARIANTS: Partial<Record<Sfx, number>> = { step: 5, push: 5, bump: 3, pop: 2, blast: 3, stamp: 3 };
 /** A sound that plays another's file. */
 const FILE: Partial<Record<Sfx, Sfx>> = { bonus: 'pickup' };
 /**
@@ -117,7 +118,7 @@ async function loadBuffer(name: string, url: string): Promise<AudioBuffer | null
 
 /** Every effect's files, loaded once sound is allowed. */
 function preload() {
-  const all: Sfx[] = ['tap', 'toggle', 'open', 'close', 'found', 'undo', 'restart', 'fall', 'step', 'push', 'bump', 'target', 'pickup', 'click', 'teleport', 'zap', 'stuck', 'tip', 'shoot', 'bounce', 'land', 'pop', 'blast', 'swap'];
+  const all: Sfx[] = ['tap', 'toggle', 'open', 'close', 'found', 'undo', 'restart', 'fall', 'step', 'push', 'bump', 'target', 'pickup', 'click', 'teleport', 'zap', 'stuck', 'tip', 'shoot', 'bounce', 'land', 'pop', 'blast', 'swap', 'star', 'stamp'];
   for (const id of all) {
     const n = VARIANTS[id] ?? 1;
     for (let k = 1; k <= n; k++) { const name = n > 1 ? `${id}-${k}` : id; void loadBuffer(name, sfxUrl(name)); }
@@ -190,6 +191,24 @@ export function stopJingle(fade = 0.2) {
   duck.gain.cancelScheduledValues(t);
   duck.gain.setValueAtTime(duck.gain.value, t);
   duck.gain.setTargetAtTime(1, t, fade / 2);
+}
+
+/**
+ * The win screen's stars and badges, each heard as it comes in (the timings of .stars.big and .win-badge in game.css):
+ * a sparkle per star, climbing a major chord, then for each badge a stamp with a ding on top (an octave higher for the
+ * Optimal badge). reduced: the screen does not animate, so they follow each other quickly. Returns the way to stop
+ * what is still to come (the screen was closed).
+ */
+export function winScreenSounds(stars: number, badges: { optimal: boolean; stacked: boolean }[], reduced: boolean): () => void {
+  const timers: ReturnType<typeof setTimeout>[] = [];
+  const at = (s: number, f: () => void) => timers.push(setTimeout(f, s * 1000));
+  const chord = [1, 1.26, 1.5];
+  for (let k = 0; k < stars; k++) at(reduced ? k * 0.12 : 0.22 + k * 0.18, () => sfx('star', { rate: chord[k] ?? 1.5 })); // a star is fullest 0.12 s into its pop
+  badges.forEach((b, k) => at(reduced ? 0.45 + k * 0.2 : b.stacked ? 1.69 : 1.19, () => { // where the stamp lands (stamp-ring)
+    sfx('stamp');
+    sfx('target', { rate: b.optimal ? 2 : 1.5, gain: 0.6 });
+  }));
+  return () => timers.forEach(clearTimeout);
 }
 
 // ---- music ----

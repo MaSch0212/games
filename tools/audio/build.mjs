@@ -39,6 +39,9 @@ export const SFX = {
   pop: [`${I}/drop_002.ogg`, `${I}/drop_003.ogg`],
   blast: range(`${P}/impactSoft_heavy_`, [0, 1, 2]),
   swap: [`${I}/pluck_002.ogg`],
+  // the win screen: a sparkle for each star, a stamp for each badge (with target's ding on top, in the code)
+  star: [`${I}/select_004.ogg`],
+  stamp: range(`${P}/impactWood_heavy_`, [0, 1, 2]),
   // a level's end: a pizzicato scale up and the same scale down (about 1 s each)
   win: [`${J}/jingles_PIZZI02.ogg`],
   lose: [`${J}/jingles_PIZZI01.ogg`],
