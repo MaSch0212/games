@@ -99,6 +99,38 @@ chains and off-centre masses make real choices.
 - **Narrow motifs get overused** (about 10 times in 100 levels each); cap each motif in the campaign.
 - **Dense full-width shapes still look alike** (overlap about 0.75): the fingerprint check is still needed.
 
+## Research round 2: special bubbles (2026-12-18)
+
+Measured on 360 candidates per feature (tiers 1 to 3) and 72 mixed levels per tier on tiers 4 and 5. The test a special
+must pass: the solution sets it off, that shot drops bubbles, and it is not what the greedy player shoots first.
+
+- **Random placement wasted specials.** The old generator left 15 to 30 % of specials unused by the solution (in
+  tier-4/5 mixes 23 % of breakers and 35 % of rainbows), and the greedy player's first shot set off 24 to 45 % of them.
+  Only 33 to 41 % of feature levels passed the test.
+- **Placing by structure alone helps little.** What works are two cheap filters: skip any spot that the greedy
+  player's first shot would set off (from tier 2 up), and after solving turn every special the solution never used
+  back into a colour, then solve once more. With both, 88 to 95 % of tier-2/3 feature levels pass, and a good level
+  costs less solver time than before (blast 1.4 s against 3.6 s, rainbow 2.1 s against 6.0 s). The second solve is the
+  authority: drop the level if the chapter's special was pruned away.
+- **Rules that held up:** a row breaker on row 2 or lower in a row of at least 5 bubbles, where the row and what falls
+  with it clear at most 55 % of the board, scored by what falls per bubble of the row (a waist); a blast 1 to 3 bubbles
+  deep (never on the frontier) whose ring cuts at least 2 bubbles loose and clears at most 60 %, next to a group that
+  reaches the frontier; a rainbow at most 1 deep touching groups of 2 or more in at least two colours, the combo
+  clearing at most 55 % (40 % from tier 3 is safer: a rainbow easily makes a near-win shot).
+- **Fewer specials survive than were asked for:** on average 1.3 to 1.9 blasts, 1.1 to 1.4 breakers, 2.0 to 2.3
+  rainbows. Ask for blast 1 to 2, breaker 1 to 2, rainbow 1 to 3.
+- **Big bombs:** random cells in the bottom two rows already give the "now or later" choice in about 40 % of levels;
+  a look-ahead placement bought nothing. A bottom bomb pops 15 to 20 % of the bubbles but drops almost nothing, so do
+  not judge bombs by drops: accept the level when the solution uses the bomb.
+- **Stones:** they always fall with a big shot, so "used" means nothing; judge them by the greedy gap. A stone on the
+  lowest open cell of the biggest keystone group (a shield) helped most, a little. Stones in the ceiling are a look,
+  not a difficulty tool.
+- **Specials do not deepen decisions** by themselves: the greedy gap stayed at the plain level. They add points and
+  drops; the self-solving test is still needed.
+- **Fewer seeds are usable** (25 to 43 % give a feature level, against 49 to 60 %), but a refused spot is refused
+  before the solver runs, so it costs almost nothing. Endless, Zen and Rush need a fallback (plain bubbles, or
+  specials without the prune step).
+
 ## Lessons
 
 - **Build structure and score it, together.** A prototype that carved a narrow waist and a colour vein into the shapes
