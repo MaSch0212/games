@@ -17,6 +17,7 @@ import { t, tr } from '../i18n';
 import { Pips } from '../Stars';
 import { check, knownCheck, stored, type CheckResult } from '../state/checker';
 import { mine, type PublishResult } from '../state/mine';
+import { EditorTips, tipsDue, touchScreen } from './EditorTips';
 import { cycled, TOOLS, toolOf, toolPictures, toolValue, type ToolId } from './tools';
 
 const AUTHOR_KEY = 'games.bubbles.author';
@@ -75,6 +76,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   const input = () => ({ rows: rows(), seed: seed(), powers: powers() });
   const [result, setResult] = createSignal<CheckResult | null>(knownCheck(input()) ?? null);
   const [publishing, setPublishing] = createSignal(false);
+  const [tips, setTips] = createSignal(!readOnly() && tipsDue());
   const pictures = createMemo(() => toolPictures(colour(), theme()));
 
   // ---- the board ----
@@ -257,6 +259,12 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
         </div>
         <Show when={!readOnly()} fallback={<span class="head-spacer" aria-hidden="true" />}>
           <div class="grp ed-save">
+            {/* touch screens: the controls (the hint below the board is hidden there) */}
+            <Show when={touchScreen()}>
+              <button type="button" data-sfx="open" onClick={() => setTips(true)} aria-label={t('edTip.show')} title={t('edTip.show')}>
+                <Icon name="help" /><span class="lbl" aria-hidden="true">{t('edTip.short')}</span>
+              </button>
+            </Show>
             <button type="button" disabled={!dirty()} onClick={save} aria-label={dirty() ? t('save') : t('saved')}>
               <Icon name="save" /><span class="lbl" aria-hidden="true">{t('save')}</span>
             </button>
@@ -346,6 +354,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
         </div>
       </div>
       <Show when={!readOnly()}><p class="hint">{t('editorHint')}</p></Show>
+      <Show when={tips()}><EditorTips onClose={() => setTips(false)} /></Show>
 
       <Show when={publishing()}>
         <PublishDialog name={name().trim() || t('untitled')} rows={rows()} onClose={() => setPublishing(false)}
