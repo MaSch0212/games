@@ -1,7 +1,7 @@
 // Bubbles overview, in tabs: Levels (the next level on top, then all levels as one grid in play order), Endless
 // (generated levels), Zen (a board without end) and Rush (a board that comes down).
 import { A, useLocation, useNavigate } from '@solidjs/router';
-import { createMemo, For, Match, Show, Switch } from 'solid-js';
+import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
 import { HeadLinks } from '../../shared/account-ui';
 import { Icon } from '../../shared/Icon';
@@ -12,6 +12,7 @@ import { LEVELS } from '../levels';
 import { Badges, Pips, Stars } from '../Stars';
 import { save } from '../state/save';
 import { EndlessTab } from './EndlessTab';
+import { HelpDialog } from '../game/HelpDialog';
 import { ArcadeTab } from './ArcadeTab';
 
 const TABS = [
@@ -25,6 +26,9 @@ type Tab = (typeof TABS)[number]['id'];
 /** A chapter's name: the basics, a special feature's name, or the challenge. */
 const chapterName = (ch = 'basics') => (ch === 'basics' || ch === 'challenge' ? t(`chapter.${ch}`) : t(`feat.${ch}.title`));
 
+/** The special bubbles, in the order the campaign brings them. */
+const HELP_FEATURES = ['stone', 'blast', 'breaker', 'wild', 'bomb', 'pegs'];
+
 export function HubPage() {
   usePageClass('hub', t('title'));
   const location = useLocation();
@@ -32,6 +36,9 @@ export function HubPage() {
   const tab = (): Tab => (TABS.find((x) => `#${x.id}` === location.hash)?.id ?? 'levels');
   const next = createMemo(() => save.nextUp(LEVELS));
   const done = createMemo(() => LEVELS.filter((l) => save.isDone(l)).length);
+  // the help from the menu: the basics and every special bubble met so far (in testing mode, all of them)
+  const [help, setHelp] = createSignal(false);
+  const found = () => HELP_FEATURES.filter((f) => testing() || save.seen(f));
   const playable = (i: number) => testing() || save.isPlayable(LEVELS, i);
   const progress = () => t('progress', { done: done(), total: LEVELS.length });
   const up = () => LEVELS[next()];
@@ -41,7 +48,7 @@ export function HubPage() {
         <header>
           <BackLink href="/" label={t('back')} />
           <h1>{t('title')} <span class="beta-tag" title={t('betaTitle')}>{t('beta')}</span></h1>
-          <HeadLinks />
+          <HeadLinks onHelp={() => setHelp(true)} />
         </header>
         <nav class="tabs" role="tablist">
           <For each={TABS}>
@@ -117,6 +124,9 @@ export function HubPage() {
         </Switch>
         </section>
       </main>
+      <Show when={help()}>
+        <HelpDialog basics feats={found()} review onClose={() => setHelp(false)} />
+      </Show>
     </>
   );
 }

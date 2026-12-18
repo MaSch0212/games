@@ -39,6 +39,7 @@ export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: ()
       class="carousel"
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); go(i() + (e.key === 'ArrowRight' ? 1 : -1)); }
+        else if (e.key === 'Escape' && props.onClose) { e.preventDefault(); e.stopPropagation(); props.onClose(); }
       }}
     >
       <Show when={props.onClose}>

@@ -1,7 +1,8 @@
 /* Signing in: settings page, the question at the first start, provider buttons and notices */
 
 /* the podium and the gear in page headers, as wide as the back link's counterpart so titles stay centred */
-.head-links { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.6rem; width: 4.5rem; }
+.head-links { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.6rem; min-width: 4.5rem; }
+button.head-link { background: none; border: none; padding: 0; min-height: 0; box-shadow: none; cursor: pointer; }
 .head-link { display: inline-flex; color: var(--muted); font-size: 1.35rem; }
 .head-link:hover, .head-link:focus-visible { color: var(--text); text-decoration: none; }
 .home-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem; }

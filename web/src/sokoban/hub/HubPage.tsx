@@ -20,6 +20,9 @@ import { createFilters, Filters } from './Filters';
 import { LevelsTab } from './LevelsTab';
 import { useHubScroll } from './scroll';
 import { WorkshopTab } from './WorkshopTab';
+import { TutorialDialog } from '../game/TutorialDialog';
+import { RULES } from '../game/TutorialScene';
+import { controlsTutorial } from '../state/prefs';
 
 const TABS = [
   { id: 'levels', icon: 'layout-grid', label: 'tabLevels' },
@@ -50,13 +53,16 @@ export function HubPage() {
     size?.observe(top);
     onCleanup(() => { removeEventListener('scroll', onScroll); size?.disconnect(); document.documentElement.style.removeProperty('--hub-top'); });
   });
+  // the help from the menu: the basics, every feature met so far (in testing mode, all of them) and the controls
+  const [help, setHelp] = createSignal(false);
+  const found = () => ['basic', ...Object.keys(RULES).filter((f) => f !== 'basic' && (testing() || save.seen(f))), controlsTutorial()];
   return (
     <>
       <div class="hub-top" classList={{ under: under() }} ref={top}>
         <header>
           <BackLink href="/" label={t('back')} />
           <h1>Sokoban</h1>
-          <HeadLinks game="sokoban" />
+          <HeadLinks game="sokoban" onHelp={() => setHelp(true)} />
         </header>
         <nav class="tabs" role="tablist">
           <For each={TABS}>
@@ -99,6 +105,9 @@ export function HubPage() {
           </Switch>
         </section>
       </main>
+      <Show when={help()}>
+        <TutorialDialog features={found()} review onClose={() => setHelp(false)} />
+      </Show>
     </>
   );
 }

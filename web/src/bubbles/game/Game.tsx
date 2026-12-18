@@ -11,8 +11,7 @@ import { Badges, Pips, Stars } from '../Stars';
 import { save } from '../state/save';
 import { attachInput } from './input';
 import { createRenderer, reducedMotion, rowsAbove } from './renderer.js';
-import { playScene } from './tutorial.js';
-import { Carousel } from '../../shared/Carousel';
+import { HelpDialog } from './HelpDialog';
 
 type State = ReturnType<typeof initialState>;
 type Win = { score: number; bonus: number; shots: number; stars: number; flawless: boolean; hadFlawless: boolean; optimal: boolean; hadOptimal: boolean; beyond: boolean; newBest: boolean };
@@ -340,36 +339,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
         </div>
       </Show>
       <Show when={help()} keyed>
-        {(h) => (
-        <div class="overlay">
-          <div class="dialog bubbles-help">
-            <h2>{h.basics ? t('tut.title') : h.feats.length === 1 ? t('tut.new1') : t('tut.newN')}</h2>
-            {/* one card at a time: a little scene that plays in a loop, and a line about it */}
-            <Carousel doneLabel={t('gotIt')} onDone={closeHelp} onClose={h.review ? closeHelp : undefined} slides={[
-              ...(h.basics ? (['match', 'drop', 'swap', 'bounce', 'tall', 'stars'] as const).map((s, i) => ({
-                section: t('tut.basics'),
-                body: (active: () => boolean) => (<><canvas ref={(c) => queueMicrotask(() => playScene(c, s, active))} aria-hidden="true" /><p>{t(`tut.${i + 1}`)}</p></>),
-              })) : []),
-              ...h.feats.map((f) => ({
-                section: t(`feat.${f}.title`),
-                body: (active: () => boolean) => (<><canvas ref={(c) => queueMicrotask(() => playScene(c, f, active))} aria-hidden="true" /><h3>{t(`feat.${f}.title`)}</h3><p>{t(`feat.${f}.text`)}</p></>),
-              })),
-              ...(h.basics ? [{
-                section: t('tut.controls'),
-                body: () => (
-                  <>
-                    <p>{touchScreen() ? t('touchHint') : t('hint')}</p>
-                    <label class="switch">
-                      <input type="checkbox" role="switch" checked={leftHanded()} onChange={(e) => setLeftHanded(e.currentTarget.checked)} />
-                      <span>{t('leftHanded')}</span>
-                    </label>
-                  </>
-                ),
-              }] : []),
-            ]} />
-          </div>
-        </div>
-        )}
+        {(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} onClose={closeHelp} />}
       </Show>
     </>
   );
