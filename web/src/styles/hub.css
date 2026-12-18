@@ -131,18 +131,18 @@ a.lvl:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--press); }
 .view-switch button[aria-pressed="true"] { background: var(--btn-top-hover); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--line-strong); font-weight: 600; }
 /* shared/DifficultyRange.tsx: which tiers "New level" draws from. A slot with each tier's dots, the chosen span filled;
    two range inputs on it whose handles (rings, --knob wide) sit on the stops: a stop is at --knob/2 + (100% - --knob) * --at */
-.diff-range { --knob: 46px; max-width: 420px; margin: 0.8rem auto 0.4rem; padding: 0 0.6rem; }
+.diff-range { --knob: 30px; max-width: 420px; margin: 0.8rem auto 0.4rem; padding: 0 0.6rem; }
 .diff-range-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; font-size: 0.9rem; margin-bottom: 0.35rem; }
 .diff-range-slot { position: relative; height: 30px; border-radius: 999px; background: rgba(0, 0, 0, 0.35);
   box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 rgba(255, 255, 255, 0.05); }
-.diff-range-fill { position: absolute; top: 3px; bottom: 3px; border-radius: 999px; background: linear-gradient(180deg, #ffd27a, var(--accent));
+.diff-range-fill { position: absolute; top: 3px; bottom: 3px; border-radius: 999px; background: linear-gradient(180deg, #fff3c4, #ffe07a); /* paler than the Hard dot (the accent), so it shows */
   box-shadow: 0 0 10px rgba(255, 181, 71, 0.35);
   left: calc((100% - var(--knob)) * var(--from) + 3px); right: calc((100% - var(--knob)) * (1 - var(--to)) + 3px); }
-.diff-range-stop { position: absolute; top: 0; bottom: 0; width: var(--knob); left: calc((100% - var(--knob)) * var(--at)); display: flex; gap: 2px;
+.diff-range-stop { position: absolute; top: 0; bottom: 0; width: var(--knob); left: calc((100% - var(--knob)) * var(--at)); display: flex;
   align-items: center; justify-content: center; padding: 0; background: none; border: none; box-shadow: none; border-radius: 999px; cursor: pointer; }
 .diff-range-stop:hover, .diff-range-stop:active { background: none; transform: none; }
-.diff-range-stop i { width: 6px; height: 6px; border-radius: 50%; background: var(--tier); opacity: 0.55; }
-/* in the filled span: on a dark capsule (the dots' rings run together), so the colours stand out from the yellow */
+.diff-range-stop i { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--tier); opacity: 0.55; }
+/* in the filled span: with a dark ring, so the colour stands out from the yellow */
 .diff-range-stop.on i { opacity: 1; box-shadow: 0 0 0 2.5px #2a1d05; }
 .diff-range-stop[data-tier="1"] { --tier: #5ed39a; } .diff-range-stop[data-tier="2"] { --tier: #7ec8ff; } .diff-range-stop[data-tier="3"] { --tier: #ffb547; }
 .diff-range-stop[data-tier="4"] { --tier: var(--danger); } .diff-range-stop[data-tier="5"] { --tier: #c58bff; }

@@ -22,10 +22,10 @@ export function rangeOf(v: unknown): TierRange {
 export const tierIn = (r: TierRange, random = Math.random) => r[0] + Math.floor(random() * (r[1] - r[0] + 1));
 
 /**
- * labels: the five tiers' names, Easy first (the range is named at the top right). A slot with each tier's dots (one
- * to five, in its colour, as on the level tiles) and the chosen span filled; two range inputs on it (only their
- * handles, rings around a tier's dots, take the pointer), which may meet but not pass each other. Tapping a tier's
- * dots moves the nearer handle there.
+ * labels: the five tiers' names, Easy first (the range is named at the top right). A slot with a dot per tier (in its
+ * colour, as on the level tiles) and the chosen span filled; two range inputs on it (only their
+ * handles, rings around a tier's dot, take the pointer), which may meet but not pass each other. Tapping a tier's
+ * dot moves the nearer handle there.
  */
 export function DifficultyRange(props: { labels: string[]; value: TierRange; onChange: (r: TierRange) => void }) {
   const at = (tier: number) => String((tier - 1) / 4); // where a tier sits along the handles' way, 0 to 1
@@ -51,7 +51,7 @@ export function DifficultyRange(props: { labels: string[]; value: TierRange; onC
           {(tier) => (
             <button type="button" class="diff-range-stop" tabIndex={-1} aria-hidden="true" data-tier={tier} style={{ '--at': at(tier) }}
               classList={{ on: tier >= props.value[0] && tier <= props.value[1] }} onClick={() => tap(tier)}>
-              <For each={Array.from({ length: tier })}>{() => <i />}</For>
+              <i />
             </button>
           )}
         </For>
