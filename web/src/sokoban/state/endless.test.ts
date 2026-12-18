@@ -79,8 +79,16 @@ test('levels stored under the old numbered ids are still found', () => {
 test('"New level" draws a tier from the range with a random mix; a "Play custom" level makes another like it', async () => {
   const { e, workers } = pool();
   e.setRange([2, 3]);
-  for (let k = 0; k < 20; k++) expect(['medium', 'hard']).toContain(e.random().difficulty);
-  expect(e.random()).toMatchObject({ size: 'medium', feats: [], mix: true });
+  for (let k = 0; k < 20; k++) {
+    const s = e.random();
+    expect(['medium', 'hard']).toContain(s.difficulty);
+    expect(['small', 'medium']).toContain(s.size); // the size suits the tier
+  }
+  e.setRange([5, 5]);
+  expect(['medium', 'large']).toContain(e.random().size);
+  e.setRange([1, 1]);
+  expect(e.random()).toMatchObject({ size: 'small', difficulty: 'easy', feats: [], mix: true });
+  e.setRange([2, 3]);
   expect(createEndless(localStorage, fake).range()).toEqual([2, 3]); // kept
 
   const job = e.generate({ size: 'large', difficulty: 'easy', feats: [], mix: false }); // no features: none at all

@@ -8,6 +8,11 @@ import type { EndlessSettings, LevelDef } from './types';
 
 const KEY = 'games.sokoban.endless.v1';
 const MAX_LEVELS = 1500; // oldest levels are dropped beyond this
+/**
+ * The sizes "New level" picks from per tier (Easy ... Master): small rooms for easy levels, larger ones for hard levels.
+ * Measured (one thread, 7 s budget): every pair hits its tier; Large is slow below Expert (Hard: 2.6 s on average).
+ */
+export const SIZES_BY_TIER = [['small'], ['small', 'medium'], ['small', 'medium'], ['medium', 'large'], ['medium', 'large']];
 
 export type WorkerLike = {
   postMessage(msg: unknown): void;
@@ -113,8 +118,12 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     return { promise: job.promise.then((gen) => (gen ? add(gen, settings) : null)), cancel: job.cancel };
   }
 
-  /** "New level": a tier drawn from the range, a random mix of features (or none), the usual size. */
-  const random = (): EndlessSettings => ({ size: defaults.size, difficulty: DIFFICULTIES[tierIn(store.range)], feats: [], mix: true });
+  /** "New level": a tier drawn from the range, a size that suits it (SIZES_BY_TIER), a random mix of features (or none). */
+  const random = (rng = Math.random): EndlessSettings => {
+    const tier = tierIn(store.range, rng);
+    const sizes = SIZES_BY_TIER[tier - 1];
+    return { size: sizes[Math.floor(rng() * sizes.length)], difficulty: DIFFICULTIES[tier], feats: [], mix: true };
+  };
 
   return {
     random,
