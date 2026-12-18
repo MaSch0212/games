@@ -71,7 +71,7 @@ a.lvl:hover { background: var(--panel-hover); text-decoration: none; }
 #sentinel { height: 1px; }
 
 /* endless */
-.endless-bar { display: flex; gap: 0.5rem; justify-content: center; margin: 0.75rem 0 0.4rem; }
+.endless-bar { display: flex; gap: 0.5rem; justify-content: center; margin: 0.75rem 0 1.4rem; }
 .endless-bar .primary { padding: 0.65rem 1.4rem; font-size: 1.05rem; }
 #settings-summary { margin: 0 0 1rem; font-size: 0.9rem; }
 .settings-body h3 { margin: 1rem 0 0.4rem; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
