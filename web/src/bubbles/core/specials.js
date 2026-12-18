@@ -25,11 +25,11 @@
 //            frontier: popping that group melts it; best where the frozen group is big (the reward)
 //   clear    0 to 2 deep, beside groups of 2+ of two colours or more that reach the frontier (the player picks which
 //            colour it takes by popping one of them)
-//   paint    0 to 2 deep, in a group of 2+ (so a shot pops it), with plain bubbles of other colours around it that
-//            the paint would join to groups of its colour
+//   paint    a bucket 0 to 1 deep (a shot can land beside it), with 3+ colours among the bubbles its splash reaches
+//            and 4+ of them not of the main colour: the splash makes them one group
 //   key      locks first, like clouds (in a mass a cheap group cuts loose, next to it, at most 2 deep): pinned, they
 //            hold the mass; then the key, of their colour, at most 1 deep in a group of 2+, within KEY_RANGE rows
-//   firefly  in the upper half of the level, 1 deep or more, apart (the goal: free them all; generator.js sets it)
+//   firefly  in the upper 60 % of the level, 1 deep or more, apart (the goal: free them all; generator.js sets it)
 // From tier 2 on a spot is refused when the greedy player's first shot would set it off. After the solve,
 // pruneUnused() turns every special the solution never set off back into a colour; solve once more (that solve is
 // the authority) and drop the level when the chapter's special is gone (specialTest()).
@@ -54,9 +54,9 @@ export const PLACE = {
   chameleon: { maxDepth: 1, apart: 3 },
   ice: { depth: [1, 3], size: [1, 3], apart: 3 },
   clear: { depth: [0, 2], apart: 3 },
-  paint: { depth: [0, 2], apart: 3, minOthers: 2 },
+  paint: { depth: [0, 1], apart: 4, minOthers: 4, minColors: 3 },
   key: { locks: [1, 2], maxDepth: 2, minFall: 3, cap: 0.5, range: 9 },
-  firefly: { share: 0.5, minDepth: 1, apart: 3 },
+  firefly: { share: 0.6, minDepth: 1, apart: 2 },
   greedyCheckFrom: 2, // tier from which a spot the greedy first shot sets off is refused
   tries: 12, // spots tried per special before giving up on it
 };
@@ -383,26 +383,21 @@ export function placeSpecials(rows, seed, want, { tier = 3, cols = E.COLS, keys 
     placed.push({ kind: 'clear', cell: o.i });
   }
 
-  // ---- paint: in a group that pops, with bubbles of other colours around it to colour ----
+  // ---- paint: a bucket near the surface among bubbles of several colours, which its splash makes one group ----
   for (let k = 0; k < (want.paint ?? 0); k++) {
     const P = PLACE.paint, dep = depths(L, cells), opts = [];
     for (let i = L.W; i < L.N; i++) {
       if (!coloured(cells[i], i) || dep[i] < P.depth[0] || dep[i] > P.depth[1] || !farFrom(i, 'paint', P.apart)) continue;
-      const own = colorOf(cells[i]), g = new Set(groupAt(L, cells, i));
-      if (g.size < 2) continue;
-      let others = 0, joins = 0;
-      for (let q = 0; q < 6; q++) {
-        const j = L.nb[i * 6 + q];
-        if (j < 0 || g.has(j) || !(cells[j] >= 1 && cells[j] <= COLORS) || cells[j] === own) continue;
-        others++;
-        // a painted neighbour that touches more of the paint's colour (outside its group) makes a new group
-        for (let m = 0; m < 6; m++) { const n = L.nb[j * 6 + m]; if (n >= 0 && n !== i && !g.has(n) && colorOf(cells[n]) === own) { joins++; break; } }
-      }
-      if (others >= P.minOthers) opts.push({ i, score: others + 1.5 * joins + r01() * 2 });
+      const count = new Array(E.COLORS + 1).fill(0);
+      let plain = 0;
+      for (const j of E.around(L, i, E.PAINT_R)) if (cells[j] >= 1 && cells[j] <= E.COLORS) { plain++; count[cells[j]]++; }
+      const most = Math.max(...count), kinds = count.filter((n) => n > 0).length;
+      // what a splash recolours: the bubbles not of the main colour around it
+      if (kinds >= P.minColors && plain - most >= P.minOthers) opts.push({ i, score: plain - most + kinds + r01() * 2 });
     }
     if (!opts.length) break;
     opts.sort((a, b) => b.score - a.score);
-    const o = choose(opts, 4, (v) => E.PAINT + colorOf(v));
+    const o = choose(opts, 4, () => E.PAINT);
     if (!o) break;
     placed.push({ kind: 'paint', cell: o.i });
   }
@@ -483,7 +478,7 @@ export const kindOf = (v) => (isBreaker(v) ? 'breaker' : v === BLAST ? 'blast' :
 export function triggers(r) {
   const t = { blast: r.blasts.length, breaker: 0, wild: 0, bomb: r.bombs.length, stone: 0, pegs: r.path?.some((p) => p.peg) ? 1 : 0,
     cloud: 0, turn: r.lines?.length ?? 0, countdown: 0, chameleon: 0, ice: r.melted?.length ?? 0, clear: r.tinted?.length ?? 0,
-    paint: 0, key: r.keys?.length ?? 0, firefly: r.freed?.length ?? 0, powers: r.charged ?? 0 };
+    paint: r.painted?.length ? 1 : 0, key: r.keys?.length ?? 0, firefly: r.freed?.length ?? 0, powers: r.charged ?? 0 };
   for (const i of r.popped) {
     const v = r.before[i];
     if (isBreaker(v)) t.breaker++;
@@ -491,7 +486,6 @@ export function triggers(r) {
     if (v === CLOUD) t.cloud++;
     if (isCount(v)) t.countdown++;
     if (isCham(v)) t.chameleon++;
-    if (E.isPaint(v)) t.paint++;
   }
   for (const i of r.dropped) if (isCount(r.before[i])) t.countdown++; // dropped in time counts too
   for (const i of r.dropped) if (r.before[i] === STONE) t.stone++; // ceiling stones never fall

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CLOUD, isCham, isCount, isWon, shoot, swapped } from '../core/engine.js';
-import { aimAt, cellOf, SCENES, sceneLevel } from './tutorial-scenes.js';
+import { aimAt, cellOf, PAGES, SCENES, sceneLevel } from './tutorial-scenes.js';
 
 /** What each scene's shots must do, so its card shows what its line says. */
 const SHOWS: Record<string, (r: NonNullable<ReturnType<typeof shoot>>) => boolean> = {
@@ -23,10 +23,15 @@ const SHOWS: Record<string, (r: NonNullable<ReturnType<typeof shoot>>) => boolea
   chameleon: (r) => r.popped.some((i: number) => isCham(r.before[i])) && r.popped.length >= 4,
   ice: (r) => r.melted.length === 2,
   clear: (r) => r.tinted.length === 1,
-  paint: (r) => r.painted.length >= 2,
+  paint: (r) => r.painted.length >= 6 && r.popped.length >= 8,
   key: (r) => r.keys.length === 1 && r.opened.length === 1,
   firefly: (r) => r.freed.length === 1 && isWon(r.state) && r.dropped.length > 0 && r.state.cells.every((c: number) => c === 0),
-  powers: (r) => r.power === 'fire' && r.dropped.length >= 3,
+  lock: (r) => r.popped.length >= 3 && r.dropped.length === 0, // the lock and what hangs from it stay
+  'firefly-fly': (r) => r.moved.length === 1 && r.freed.length === 0,
+  powers: (r) => r.charged === 1 && r.state.charges === 1,
+  'power-blast': (r) => r.power === 'blast' && r.blasts.length === 1 && r.popped.length >= 5,
+  'power-fire': (r) => r.power === 'fire' && r.dropped.length >= 3,
+  'power-wild': (r) => r.power === 'wild' && r.combos.length >= 1,
 };
 
 describe('the tutorial scenes', () => {
@@ -44,4 +49,8 @@ describe('the tutorial scenes', () => {
     }
     expect(SHOWS[id](last!)).toBe(true);
   });
+});
+
+it('every page of a card has its scene', () => {
+  for (const pages of Object.values(PAGES)) for (const p of pages) expect(SCENES).toHaveProperty([p]);
 });

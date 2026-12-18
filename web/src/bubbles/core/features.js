@@ -31,9 +31,9 @@ export const COUNT = {
   chameleon: [[1, 2], [1, 2], [2, 3], [2, 3], [2, 4]],
   ice: [[1, 1], [1, 2], [1, 2], [2, 2], [2, 3]], // clusters of 1 to 3
   clear: [[1, 2], [1, 2], [2, 3], [2, 3], [2, 4]],
-  paint: [[1, 1], [1, 2], [1, 2], [2, 2], [2, 3]],
+  paint: [[1, 1], [1, 1], [1, 1], [1, 2], [1, 2]],
   key: [[1, 1], [1, 1], [1, 1], [1, 2], [1, 2]], // keys; each with 1 or 2 locks
-  firefly: [[2, 2], [2, 3], [3, 3], [3, 4], [3, 5]],
+  firefly: [[4, 5], [5, 6], [5, 7], [6, 8], [7, 9]],
 };
 /** A countdown's number when the level starts, per tier as [min, max]: fewer shots on harder levels. */
 export const COUNTDOWN = [[6, 8], [5, 7], [4, 6], [4, 5], [3, 5]];
@@ -102,3 +102,6 @@ export function wantFor(feature, tier, seed, { mix = null, bomb = false, tutoria
   if (bomb) want.bomb = 1;
   return want;
 }
+
+/** Levels of a feature made bigger than their tier's (rows and bubbles): the fireflies, spread through a longer level. */
+export const SIZE_FOR = { firefly: 1.3 };

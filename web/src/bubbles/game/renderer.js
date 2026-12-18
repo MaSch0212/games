@@ -211,29 +211,33 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = r * 0.14;
       ctx.beginPath(); ctx.moveTo(-r * 0.2, 0); ctx.lineTo(r * 0.62, 0); ctx.moveTo(r * 0.42, 0); ctx.lineTo(r * 0.42, r * 0.22); ctx.moveTo(r * 0.6, 0); ctx.lineTo(r * 0.6, r * 0.2); ctx.stroke();
       ctx.beginPath(); ctx.arc(-r * 0.42, 0, r * 0.26, 0, Math.PI * 2); ctx.stroke();
-    } else if (isPaint(c)) { // a white ring around it and a paintbrush across it, its bristles dipped in its colour
-      const [light, , dark] = COLS[hueOf(c)];
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)'; ctx.lineWidth = r * 0.12;
-      ctx.beginPath(); ctx.arc(x, y, r * 0.9, 0, Math.PI * 2); ctx.stroke();
-      ctx.translate(x + r * 0.05, y); ctx.rotate(-Math.PI / 4); ctx.scale(1.25, 1.25);
-      ctx.strokeStyle = 'rgba(20, 20, 30, 0.75)'; ctx.lineWidth = r * 0.06;
-      ctx.fillStyle = '#ffffff'; // the handle
-      ctx.beginPath(); ctx.roundRect(-r * 0.62, -r * 0.09, r * 0.62, r * 0.18, r * 0.09); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#c9ced9'; // the metal band
-      ctx.beginPath(); ctx.rect(-r * 0.02, -r * 0.14, r * 0.2, r * 0.28); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = light; // the bristles, wet with paint
-      ctx.beginPath(); ctx.moveTo(r * 0.18, -r * 0.16); ctx.quadraticCurveTo(r * 0.62, -r * 0.2, r * 0.66, 0);
-      ctx.quadraticCurveTo(r * 0.62, r * 0.2, r * 0.18, r * 0.16); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(r * 0.56, 0, r * 0.06, 0, Math.PI * 2); ctx.fill();
+    } else if (isPaint(c)) { // a paint bucket on the rainbow: a white pail, its paint every colour, a drip down its side
+      ctx.lineWidth = r * 0.06; ctx.strokeStyle = 'rgba(25, 25, 35, 0.85)';
+      ctx.beginPath(); ctx.arc(x, y - r * 0.18, r * 0.42, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); // the handle
+      const top = y - r * 0.2, bot = y + r * 0.5;
+      const g = ctx.createLinearGradient(x - r * 0.4, 0, x + r * 0.4, 0);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(0.7, '#e6eaf1'); g.addColorStop(1, '#b9c1cf');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(x - r * 0.42, top); ctx.lineTo(x + r * 0.42, top); ctx.lineTo(x + r * 0.32, bot);
+      ctx.quadraticCurveTo(x, bot + r * 0.1, x - r * 0.32, bot); ctx.closePath(); ctx.fill(); ctx.stroke();
+      const p = ctx.createLinearGradient(x - r * 0.42, 0, x + r * 0.42, 0);
+      for (let k = 1; k <= COLORS_N; k++) p.addColorStop((k - 1) / (COLORS_N - 1), COLS[k][1]);
+      ctx.fillStyle = p;
+      ctx.beginPath(); ctx.ellipse(x, top, r * 0.42, r * 0.13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.roundRect(x + r * 0.08, top, r * 0.11, r * 0.34, r * 0.055); ctx.fill(); // the drip
     } else if (isFly(c)) { // a firefly glowing inside: its light pulses
       const p = reducedMotion ? 0.6 : 0.5 + 0.5 * Math.sin(performance.now() / 380 + x * 3);
-      const hr = r * (1.15 + 0.25 * p), gl = ctx.createRadialGradient(x, y, 0, x, y, hr);
-      gl.addColorStop(0, 'rgba(255, 252, 200, 1)'); gl.addColorStop(0.35, `rgba(235, 255, 130, ${0.75 + 0.2 * p})`); gl.addColorStop(1, 'rgba(200, 255, 80, 0)');
+      // a small bright core, so the bubble's colour still shows around it; the halo reaches past its edge
+      const hr = r * (1.05 + 0.2 * p), gl = ctx.createRadialGradient(x, y, 0, x, y, hr);
+      gl.addColorStop(0, 'rgba(255, 252, 200, 0.95)'); gl.addColorStop(0.22, `rgba(240, 255, 150, ${0.45 + 0.2 * p})`);
+      gl.addColorStop(0.55, 'rgba(220, 255, 110, 0.12)'); gl.addColorStop(0.85, `rgba(210, 255, 90, ${0.18 + 0.12 * p})`); gl.addColorStop(1, 'rgba(200, 255, 80, 0)');
       ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, hr, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
-      for (const s of [1, -1]) { ctx.beginPath(); ctx.ellipse(x + s * r * 0.2, y - r * 0.18, r * 0.2, r * 0.11, s * 0.6, 0, Math.PI * 2); ctx.fill(); }
-      ctx.fillStyle = '#3b3410'; ctx.beginPath(); ctx.ellipse(x, y, r * 0.09, r * 0.2, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fbff9c'; ctx.beginPath(); ctx.arc(x, y + r * 0.2, r * 0.12, 0, Math.PI * 2); ctx.fill();
+      // the firefly: two wings, a dark body with a head, and its glowing tail
+      for (const s of [1, -1]) { ctx.beginPath(); ctx.ellipse(x + s * r * 0.3, y - r * 0.22, r * 0.3, r * 0.16, s * 0.6, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = '#3b3410'; ctx.beginPath(); ctx.ellipse(x, y - r * 0.02, r * 0.13, r * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y - r * 0.36, r * 0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbff9c'; ctx.beginPath(); ctx.arc(x, y + r * 0.3, r * 0.17, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }
@@ -274,14 +278,14 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     // per size would paint a new one for every frame of a growing pop, which made big pops stutter
     const size = r <= BR * 1.02 ? BR : BR * 1.5, s = r * PAD + 1 / scale;
     // chameleons are bubbles of their colour with a mark on top; turning breakers share one body, countdowns another
-    const pic = sprite(isBreaker(c) ? `lite${colorOf(c)}` : c === WILD ? 'wildbody' : isTurn(c) ? TURN : isCount(c) ? COUNT : c > COLORS_N && hueOf(c) ? hueOf(c) : c, size, t);
+    const pic = sprite(isBreaker(c) ? `lite${colorOf(c)}` : c === WILD || isPaint(c) ? 'wildbody' : isTurn(c) ? TURN : isCount(c) ? COUNT : c > COLORS_N && hueOf(c) ? hueOf(c) : c, size, t);
     ctx.globalAlpha = alpha;
     if (rot) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
       ctx.drawImage(pic, -s, -s, 2 * s, 2 * s);
       ctx.restore();
     } else ctx.drawImage(pic, x - s, y - s, 2 * s, 2 * s);
-    if (c === WILD) ctx.drawImage(sprite('wildshine', size), x - s, y - s, 2 * s, 2 * s); // its shine stays put
+    if (c === WILD || isPaint(c)) ctx.drawImage(sprite('wildshine', size), x - s, y - s, 2 * s, 2 * s); // its shine stays put
     if (isBreaker(c) && bar) breakerBar(c, x, y, r, alpha);
     if (isTurn(c)) turnBar(c - TURN, x, y, r);
     if (bar) marks(c, x, y, r);
@@ -813,7 +817,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       return { style: 'shards', dur: SWELL + 480, parts: Array.from({ length: v === BOMB ? 9 : 6 }, () => ({
         a: R01() * TAU, v: 1.8 + R01() * 1.8, r: 0.07 + R01() * 0.07, rot: R01() * TAU, spin: (R01() - 0.5) * 18, c: shell[Math.floor(R01() * 3)] })) };
     }
-    const rainbow = v === WILD, base = COLS[hueOf(v)] ?? COLS[1];
+    const rainbow = v === WILD || isPaint(v), base = COLS[hueOf(v)] ?? COLS[1];
     return { style: 'splat', dur: SWELL + 420, ring: rainbow ? '#ffffff' : base[0], parts: Array.from({ length: 6 }, (_, k) => {
       const cols = rainbow ? COLS[(k % 6) + 1] : base;
       return { a: (k / 6) * TAU + R01() * 0.8, v: 1.2 + R01() * 1.6, r: 0.045 + R01() * 0.055, c: cols[1], hi: cols[0] };
@@ -877,6 +881,15 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         if (t < 0) continue;
         const f = Math.min(1, t), dx = e.tx - e.x, dy = e.ty - e.y, d = Math.hypot(dx, dy) || 1;
         powerShot('fire', sx(e.x + dx * f), sy(e.y + dy * f), BR, { x: dx / d, y: dy / d });
+        continue;
+      }
+      if (e.kind === 'wave') { // a splash of paint spreading two cells around the bucket
+        if (t < 0) continue;
+        const rr = BR + (2.3 - BR) * Math.sqrt(t);
+        ctx.save(); ctx.fillStyle = e.color; ctx.globalAlpha = 0.35 * (1 - t);
+        ctx.beginPath(); ctx.arc(sx(e.x), sy(e.y), rr, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.9 * (1 - t); ctx.strokeStyle = e.color; ctx.lineWidth = 0.1;
+        ctx.stroke(); ctx.restore();
         continue;
       }
       if (e.kind === 'ring') { // a bubble that changed: a ring of light grows and fades
@@ -1217,7 +1230,12 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       const ring = (list, color, delay) => { for (const i of list ?? []) effects.push({ kind: 'ring', x: cellX(L, i), y: cellY(L, i), color, t0: now + delay + (fast ? 0 : popAt(i)), dur: 520 }); };
       ring(shot.melted, '#d6f2ff', SWELL);
       ring(shot.tinted, '#ffffff', SWELL);
-      ring(shot.painted, '#ffffff', SWELL + 60);
+      // a paint bucket's splash: a wave of the shot's colour two cells wide, then the bubbles it reached light up
+      const paintC = COLS[shot.color]?.[1] ?? '#ffffff';
+      if (shot.painted?.length) for (const i of shot.popped) if (isPaint(shot.before[i])) {
+        effects.push({ kind: 'wave', x: cellX(L, i), y: cellY(L, i), color: paintC, t0: now, dur: 420 });
+      }
+      ring(shot.painted, paintC, 120);
       ring(shot.opened, '#ffd34d', SWELL + 120);
       for (const i of shot.freed ?? []) effects.push({ kind: 'free', x: cellX(L, i), y: cellY(L, i), t0: now + (fast ? 0 : popAt(i) + SWELL), dur: 1500, side: Math.random() < 0.5 ? -1 : 1 });
       for (const r of shot.rows ?? []) {

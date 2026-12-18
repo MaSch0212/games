@@ -19,7 +19,7 @@ const BOARD = { cols: 9, view: 7, low: 2, shots: 9 };
  * charges: the power meter is on with that many charges.
  *
  * @typedef {{ at?: [number, number], via?: 'wall' | 'peg', deg?: number, power?: string }} Shot
- * @typedef {{ rows: string[], pegs?: number[][], cur: number, next: number, steps: (Shot | 'swap' | 'party')[], goal?: string, powers?: boolean, charges?: number }} Scene
+ * @typedef {{ rows: string[], pegs?: number[][], cur: number, next: number, steps: (Shot | 'swap' | 'party')[], goal?: string, powers?: boolean, charges?: number, meter?: number }} Scene
  * @type {Record<string, Scene>}
  */
 export const SCENES = {
@@ -44,14 +44,24 @@ export const SCENES = {
   ice: { rows: ['2311452', '...\u012b\u012b.'], cur: 1, next: 3, steps: [{ at: [2, 1] }] },
   // the glass bubble beside the shot takes its colour
   clear: { rows: ['2311452', '...G..'], cur: 1, next: 3, steps: [{ at: [2, 1] }] },
-  // the paint bubble pops with the 1s: the 4 beside it and the 5 below it turn 1
-  paint: { rows: ['231\u013a452', '...5..'], cur: 1, next: 3, steps: [{ at: [2, 1] }] },
+  // the shot lands beside the paint bucket: it splashes the shot's colour two cells around, and all that pops
+  paint: { rows: ['2453624', '34\u013a563', '.5.4...'], cur: 1, next: 3, steps: [{ at: [2, 2] }] },
+  // the 1s pop beside the lock: it stays, and so does what hangs from it
+  lock: { rows: ['..11...', '.\u01341..', '.44....'], cur: 1, next: 3, steps: [{ at: [3, 1] }] },
   // the key pops with the 1s: the lock of its colour opens
   key: { rows: ['23\u012e1452', '....\u0134.'], cur: 1, next: 3, steps: [{ at: [2, 1] }] },
+  // the 1s pop and cut the firefly loose: it flies to a bubble of its colour
+  'firefly-fly': { rows: ['3311452', '..\u0143...', '.......'], cur: 1, next: 3, goal: 'fireflies', steps: [{ at: [1, 1] }] },
   // the firefly pops free: that wins, whatever is left
   firefly: { rows: ['23\u01401452', '4....5'], cur: 1, next: 3, goal: 'fireflies', steps: [{ at: [2, 1] }] },
+  // the 1s pop and what hung from them falls: it fills the power meter, and a power-up is ready
+  powers: { rows: ['1124532', '4.....', '66.....'], cur: 1, next: 2, powers: true, meter: 10, steps: [{ at: [1, 1] }] },
+  // a blast shot goes off where it lands: all six around it pop
+  'power-blast': { rows: ['3245132', '24.536', '6.....'], cur: 1, next: 2, powers: true, charges: 1, steps: [{ at: [2, 1], power: 'blast' }] },
+  // a rainbow shot takes the colour of the biggest group it touches, and the groups of two around it along
+  'power-wild': { rows: ['2244335', '.4....'], cur: 1, next: 2, powers: true, charges: 1, steps: [{ at: [3, 1], power: 'wild' }] },
   // a fireball straight up burns the bubble everything hangs from: the rest falls
-  powers: { rows: ['...4...', '.3333.', '..2.2..'], cur: 1, next: 2, powers: true, charges: 1, steps: [{ deg: 90, power: 'fire' }] },
+  'power-fire': { rows: ['...4...', '.3333.', '..2.2..'], cur: 1, next: 2, powers: true, charges: 1, steps: [{ deg: 90, power: 'fire' }] },
 };
 
 /**
@@ -71,8 +81,20 @@ export function sceneLevel(id) {
   });
   const pegs = sc.pegs?.map(([x1, y1, x2, y2]) => [x1 + 1, y1, x2 + 1, y2]);
   const L = loadLevel({ ...BOARD, rows, pegs, ...(id === 'tall' ? { low: 3 } : {}), ...(sc.goal ? { goal: sc.goal } : {}), ...(sc.powers ? { powers: true } : {}) });
-  return { L, st: { ...initialState(L), cur: sc.cur, next: sc.next, ...(sc.charges ? { charges: sc.charges } : {}) } };
+  return { L, st: { ...initialState(L), cur: sc.cur, next: sc.next, ...(sc.charges ? { charges: sc.charges } : {}), ...(sc.meter ? { meter: sc.meter } : {}) } };
 }
+
+/**
+ * The pages of a feature's card in the help, each a scene with its own line (strings: `page.<scene>`, the first page
+ * `feat.<feature>.text`); a feature not listed has one page, its scene of the same name.
+ */
+export const PAGES = {
+  powers: ['powers', 'power-blast', 'power-fire', 'power-wild'],
+  key: ['lock', 'key'],
+  firefly: ['firefly', 'firefly-fly'],
+};
+/** @param {string} f @returns {string[]} */
+export const pagesOf = (f) => /** @type {Record<string, string[]>} */ (PAGES)[f] ?? [f];
 
 /** Cell [col, row] of a scene as written, on its board. */
 export const cellOf = ([col, row]) => /** @type {[number, number]} */ ([col + 1, row]);

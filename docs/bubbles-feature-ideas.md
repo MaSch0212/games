@@ -259,10 +259,15 @@ carries nothing new; it only has to apply the step after each shot.
   opens. Hidden rows: a key only opens the locks on screen, so the generator must put key and locks within one screen
   of each other, or locks stay shut for good; the generator checks that, not the player.
 
-### 13. Paint bubbles (M): implemented
+### 13. Paint bubbles (M): implemented, as a paint bucket
 
-- **As built:** `PAINT + c`. When it pops, the plain and clear bubbles around it take its colour; other specials stay
-  as they are.
+- **As built (changed by the owner, 2026-12-18):** `PAINT`, one value of no colour, drawn as a rainbow bubble with a
+  paint bucket. A shot that sticks beside it splashes the shot's colour from it: the plain and clear bubbles up to
+  `PAINT_R` = 2 steps away take that colour before the shot's group is counted, so they usually pop with it. The bucket
+  is used up. A blast, bomb or line pops it without a splash; a blast shot does not splash. The generator puts it 0 or 1
+  deep among three colours or more, one or two to a level (more made levels too easy).
+- **First version (replaced):** a bubble of a colour that painted its neighbours when it popped; it was hard to tell
+  from a plain bubble and did little.
 
 - **How it plays:** a bubble with a brush mark. When it pops, the bubbles around it take its colour before the drop
   check. If that makes a new group of three or more with the popped group gone, that group stays; it is for the next
@@ -363,7 +368,8 @@ least M even when the rules are short.
 
 ### 20. Free the fireflies (M): implemented
 
-- **As built:** `FLY + c`, `def.goal: 'fireflies'`. Freeing the last one wins, and then everything left on the board
+- **As built:** `FLY + c`, `def.goal: 'fireflies'`. Four to nine fireflies a level (Easy to Master), in the upper 60 %
+  of a level made 30 % bigger than its tier's (`SIZE_FOR` in `core/features.js`). Freeing the last one wins, and then everything left on the board
   falls and scores as dropped (the owner, 2026-12-18: the rest should not just stay). A firefly is free when its bubble pops; cut off, it flies to the
   nearest free spot beside a bubble of its colour (else beside any bubble; with nowhere to go it is free). The view
   rule: in a level of fireflies the view moves up while a firefly is above the screen, letting what is left below come

@@ -11,7 +11,7 @@
 // tests. Plain JS, deterministic from (tier, seed, options): no Math.random.
 import { COLS, featuresOf, initialState, LOW_ROW, loadLevel, PEG_R, rand, RH, VIEW_ROWS } from './engine.js';
 import { composeLevel } from './compose.js';
-import { COMPOSE_FOR, TUTORIAL, wantFor } from './features.js';
+import { COMPOSE_FOR, SIZE_FOR, TUTORIAL, wantFor } from './features.js';
 import { JUDGE, judge, play } from './judge.js';
 import { solvePoints } from './solver.js';
 import { placePegs, placeSpecials, pruneUnused, replay, specialTest } from './specials.js';
@@ -76,7 +76,7 @@ export function candidate(tier, seed, { feature = null, count = null, mix = null
   const cf = COMPOSE_FOR[feature];
   const force = cf && rand((seed ^ 0x7f4a7c15) >>> 0)[1] < cf.chance ? { ...cf.force } : {};
   const rows0 = tutorial ? TUTORIAL.rows[0] + (seed % (TUTORIAL.rows[1] - TUTORIAL.rows[0] + 1)) : undefined;
-  const comp = composeLevel({ seed, tier, avoid, force, rows: rows0, stones });
+  const comp = composeLevel({ seed, tier, avoid, force, rows: rows0, stones, size: SIZE_FOR[feature] ?? 1 });
   res.meta = comp.meta;
   lap('compose');
   const st = structurePass(comp, seed, tier);

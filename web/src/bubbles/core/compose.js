@@ -21,7 +21,7 @@ const SHELF = { beam: 0.25, gapped: 0.25, half: 0.2, none: 0.3 };
 export const SHAPES = ['lean', 'sweep', 'wedge', 'hug', 'rooms2', 'L', 'stairs', 'band'];
 const CEILING_STAMPS = ['icicles', 'curtain', 'cloudRain', 'garland'];
 
-export function compose({ seed, tier = 3, rows: H0, colors: n0, force = {}, avoid = null, stones = true }) {
+export function compose({ seed, tier = 3, rows: H0, colors: n0, force = {}, avoid = null, stones = true, size = 1 }) {
   let s = (seed * 2654435761) >>> 0;
   const r01 = () => { const [n, u] = rand(s); s = n; return u; };
   const range = (a, b) => a + (b - a) * r01();
@@ -32,7 +32,7 @@ export function compose({ seed, tier = 3, rows: H0, colors: n0, force = {}, avoi
   const base = TIERS[tier - 1].compose;
   // no stones (levels before the stones are introduced): no stone chains, no anchor ceiling, stamps' stones as chain
   const cfg = stones ? base : { ...base, stoneChain: 0, ceil: { ...base.ceil, anchor: 0 } };
-  const H = H0 ?? Math.round(range(cfg.rows[0], cfg.rows[1]));
+  const H = H0 ?? Math.round(range(cfg.rows[0], cfg.rows[1]) * size); // size: a bigger level (fireflies), rows and bubbles
   const n = n0 ?? int(cfg.colors[0], cfg.colors[1]);
   const palette = shuffle([1, 2, 3, 4, 5, 6]).slice(0, n);
   const sym = force.sym ?? pickW(cfg.sym);
@@ -153,7 +153,7 @@ export function compose({ seed, tier = 3, rows: H0, colors: n0, force = {}, avoi
     if (layout === 'shape' || layout === 'mixed') addShape(layout === 'mixed');
     if (layout === 'motifs' || layout === 'mixed') {
       const want = layout === 'mixed' ? 1 : 3;
-      const target = (cfg.cells[0] + r01() * (cfg.cells[1] - cfg.cells[0])) * Math.min(1, (bot - top) / H) * (k === 0 ? 1 : 1.1);
+      const target = size * (cfg.cells[0] + r01() * (cfg.cells[1] - cfg.cells[0])) * Math.min(1, (bot - top) / H) * (k === 0 ? 1 : 1.1);
       const roomCells = () => { let m = 0; for (let r = top; r < H; r++) for (const x of G[r]) if (x) m++; return m; };
       const placed = [];
       for (let tries = 0; tries < 60 && placed.length < want && (placed.length === 0 || roomCells() < target * (mirrorRoom || glide ? 0.5 : 0.85)); tries++) {
@@ -324,11 +324,11 @@ export const BUDGET_TRIES = 8;
  * A composition of the tier's size: compose() with sub-seeds of `seed` until the bubble count lies in the tier's
  * `cells` range (the first that fits; else the closest after BUDGET_TRIES). meta.try says which sub-seed it was.
  */
-export function composeLevel({ seed, tier, avoid = null, force = {}, rows = undefined, stones = true }) {
+export function composeLevel({ seed, tier, avoid = null, force = {}, rows = undefined, stones = true, size = 1 }) {
   const [lo, hi] = TIERS[tier - 1].compose.cells;
   let best = null, bd = Infinity;
   for (let k = 0; k < BUDGET_TRIES; k++) {
-    const c = compose({ seed: (Math.imul(seed, 31) + k * 0x9e3779b1) >>> 0, tier, avoid, force, rows, stones });
+    const c = compose({ seed: (Math.imul(seed, 31) + k * 0x9e3779b1) >>> 0, tier, avoid, force, rows, stones, size });
     const n = c.meta.cells, d = n < lo ? lo - n : n > hi ? n - hi : 0;
     c.meta.try = k;
     if (d === 0) return c;

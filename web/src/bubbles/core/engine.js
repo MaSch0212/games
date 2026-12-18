@@ -100,8 +100,14 @@ export const KEY = 141;
  * what hangs from it like the ceiling, until a key of its colour pops: then it is a plain bubble.
  */
 export const LOCK = 147;
-/** A paint bubble of colour c is PAINT + c: a bubble of colour c; when it pops, the bubbles around it take its colour. */
-export const PAINT = 153;
+/**
+ * A paint bucket: a bubble of no colour. A shot that sticks beside it splashes its colour from it: the plain and clear
+ * bubbles up to PAINT_R cells away take that colour, then the shot's group pops. The bucket is used up (it pops). A
+ * blast, bomb or line pops it without a splash. (154: 153 is LOCK + 6; 155 to 159 are free.)
+ */
+export const PAINT = 154;
+/** How far a paint bucket's splash reaches, in steps from cell to cell. */
+export const PAINT_R = 2;
 /**
  * A firefly in a bubble of colour c is FLY + c: it pops with its colour and is free then. In a level with the goal
  * 'fireflies' freeing them all wins, and then everything left on the board falls and scores. Cut off, it flies like a
@@ -121,11 +127,11 @@ export const chamNext = (v) => ((v - CHAM) % 6) + 1;
 export const isIce = (v) => v > ICE && v <= ICE + COLORS;
 export const isKey = (v) => v > KEY && v <= KEY + COLORS;
 export const isLock = (v) => v > LOCK && v <= LOCK + COLORS;
-export const isPaint = (v) => v > PAINT && v <= PAINT + COLORS;
+export const isPaint = (v) => v === PAINT;
 export const isFly = (v) => v > FLY && v <= FLY + COLORS;
 const COLOR = new Uint8Array(256), HUE = new Uint8Array(256);
 for (let c = 1; c <= COLORS; c++) {
-  COLOR[c] = c; COLOR[ROW + c] = c; COLOR[KEY + c] = c; COLOR[PAINT + c] = c; COLOR[FLY + c] = c;
+  COLOR[c] = c; COLOR[ROW + c] = c; COLOR[KEY + c] = c; COLOR[FLY + c] = c;
   for (let d = 1; d <= COLORS; d++) if (d !== c) COLOR[chameleon(c, d)] = c;
 }
 HUE.set(COLOR);
@@ -627,6 +633,16 @@ function resolve(L, st, cell, power, burnt) {
       if (n > best || (n === best && c < color)) { best = n; color = c; }
     }
   }
+  // a paint bucket beside the shot splashes the shot's colour around it, before the shot's group is counted
+  if (cell >= 0 && color && power !== 'blast') for (let k = 0; k < 6; k++) {
+    const p = L.nb[cell * 6 + k];
+    if (p < 0 || !isPaint(cells[p]) || gone[p] || cellRow(L, p) < minRow) continue;
+    pop(p);
+    for (const j of around(L, p, PAINT_R)) {
+      const w = cells[j];
+      if (cellRow(L, j) >= minRow && (w && w <= COLORS || w === CLEAR) && w !== color) { cells[j] = color; painted.push(j); }
+    }
+  }
   if (power === 'blast') pop(cell);
   if (burnt) for (const i of burnt) { // a fireball burns everything it touches, stones, ice and locks too
     if (gone[i] || !cells[i]) continue;
@@ -684,7 +700,7 @@ function resolve(L, st, cell, power, burnt) {
   }
   if (popped.length || thaw.length) {
     // what popped changes the bubbles beside it: keys open their locks, fireflies are free, clear bubbles take the
-    // colour that popped beside them, paint colours its neighbours, ice beside a pop melts (a whole cluster at once)
+    // colour that popped beside them, ice beside a pop melts (a whole cluster at once)
     let got = 0;
     for (const i of popped) {
       const v = cells[i];
@@ -696,15 +712,6 @@ function resolve(L, st, cell, power, burnt) {
         if (j < 0 || gone[j]) continue;
         if (c && cells[j] === CLEAR) { cells[j] = c; tinted.push(j); }
         if (isIce(cells[j])) thaw.push(j);
-      }
-    }
-    for (const i of popped) {
-      const v = cells[i];
-      if (!isPaint(v)) continue;
-      for (let k = 0; k < 6; k++) {
-        const j = L.nb[i * 6 + k], w = j >= 0 && !gone[j] ? cells[j] : 0;
-        // plain and clear bubbles take its colour (specials stay as they are)
-        if (w && (w <= COLORS || w === CLEAR) && w !== v - PAINT) { cells[j] = v - PAINT; painted.push(j); }
       }
     }
     for (let q = 0; q < thaw.length; q++) {
@@ -808,6 +815,19 @@ function resolve(L, st, cell, power, burnt) {
   };
 }
 
+/** The cells up to `steps` steps from cell `i` (not `i` itself). */
+export function around(L, i, steps) {
+  const dist = new Map([[i, 0]]), out = [];
+  for (let q = [i]; q.length;) {
+    const a = q.shift(), d = dist.get(a);
+    if (d === steps) continue;
+    for (let k = 0; k < 6; k++) {
+      const j = L.nb[a * 6 + k];
+      if (j >= 0 && !dist.has(j)) { dist.set(j, d + 1); out.push(j); q.push(j); }
+    }
+  }
+  return out;
+}
 /** The group of colour `c` from cell `i`: cells of that colour or wild, connected. */
 function groupFrom(L, cells, i, c) {
   const seen = new Uint8Array(L.N), group = [i];

@@ -4,6 +4,7 @@ import { Carousel } from '../../shared/Carousel';
 import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
 import { t } from '../i18n';
 import { TutorialScene } from './TutorialScene';
+import { pagesOf } from './tutorial-scenes.js';
 
 const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
@@ -19,10 +20,11 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
             section: t('tut.basics'),
             body: (active: () => boolean) => (<><TutorialScene id={s} active={active} /><p>{t(`tut.${i + 1}`)}</p></>),
           })) : []),
-          ...h.feats.map((f) => ({
+          // a feature's card may take several pages (tutorial-scenes.js PAGES), each with its scene and line
+          ...h.feats.flatMap((f) => pagesOf(f).map((p, k) => ({
             section: t(`feat.${f}.title`),
-            body: (active: () => boolean) => (<><TutorialScene id={f} active={active} /><h3>{t(`feat.${f}.title`)}</h3><p>{t(`feat.${f}.text`)}</p></>),
-          })),
+            body: (active: () => boolean) => (<><TutorialScene id={p} active={active} /><h3>{t(`feat.${f}.title`)}</h3><p>{t(k ? `page.${p}` : `feat.${f}.text`)}</p></>),
+          }))),
           ...(h.basics ? [{
             section: t('tut.controls'),
             body: () => (
