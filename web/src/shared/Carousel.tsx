@@ -83,13 +83,13 @@ export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: ()
       </div>
       <div class="carousel-nav">
         <Show when={n() > 1}>
-          <button type="button" class="carousel-back" disabled={i() === 0} onClick={() => go(i() - 1)}><Icon name="chevron-left" /><span>{t('back')}</span></button>
+          <button type="button" class="carousel-back icon-only" aria-label={t('back')} title={t('back')} disabled={i() === 0} onClick={() => go(i() - 1)}><Icon name="chevron-left" /></button>
           <div class="carousel-dots" aria-hidden="true">
             <For each={props.slides}>{(_, k) => <span classList={{ on: k() === i() }} onClick={() => go(k())} />}</For>
           </div>
         </Show>
         <Show when={i() < n() - 1} fallback={<button ref={primary} type="button" class="primary" onClick={() => props.onDone()}>{props.doneLabel}</button>}>
-          <button ref={primary} type="button" class="primary" onClick={() => go(i() + 1)}><span>{t('next')}</span><Icon name="chevron-right" /></button>
+          <button ref={primary} type="button" class="primary icon-only" aria-label={t('next')} title={t('next')} onClick={() => go(i() + 1)}><Icon name="chevron-right" /></button>
         </Show>
       </div>
     </div>

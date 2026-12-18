@@ -210,6 +210,8 @@ button.primary:active:not(:disabled) { box-shadow: 0 1px 0 #b5741c, inset 0 1px 
 .carousel-nav:has(> :only-child) { justify-content: center; }
 .carousel-nav button { display: inline-flex; align-items: center; gap: 0.3rem; }
 .carousel-back:disabled { visibility: hidden; }
-.carousel-dots { display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: center; }
+/* Back and Next are chevrons only, so the dots get the room between them (the done button keeps its words) */
+.carousel-nav button.icon-only { justify-content: center; width: 2.6rem; height: 2.6rem; padding: 0; flex: none; font-size: 1.15rem; }
+.carousel-dots { flex: 1; min-width: 0; display: flex; gap: 0.35rem; flex-wrap: wrap; justify-content: center; }
 .carousel-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--line); cursor: pointer; transition: background 0.2s, transform 0.2s; }
 .carousel-dots span.on { background: var(--accent); transform: scale(1.3); }
