@@ -333,3 +333,6 @@ canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-inde
 /* a tutorial scene: the board fits into a stage of the same size on every card */
 .tut-stage { width: 100%; height: 170px; display: flex; align-items: center; justify-content: center; }
 .tut-stage canvas { border-radius: 8px; }
+/* the beta notice (shared/BetaNotice.tsx): over any dialog a game opens with */
+.overlay.beta-notice { z-index: 10; }
+.beta-notice .dialog > .i { width: 2.2rem; height: 2.2rem; color: var(--accent); }

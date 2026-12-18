@@ -18,6 +18,10 @@ treats them alike. A new game with levels follows this frame too; a game that di
 
 Levels made on the device (Endless) stay on the device: they are not synced and do not count.
 
+A game still in the works is marked `"beta": true` in `web/public/games.json`: it gets a Beta ribbon on the home page,
+and the first time a player opens any of its pages a dialog says that its levels may change and its progress and
+scores may be reset (`web/src/shared/BetaNotice.tsx`, once per game and browser). Remove the mark at release.
+
 ## How it is wired
 
 - **Games on the server**: `server/internal/games` lists each game with its collections in the `levels` table (campaign,
