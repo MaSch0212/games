@@ -49,10 +49,11 @@ export function DifficultyRange(props: { labels: string[]; value: TierRange; onC
         <div class="diff-range-fill" />
         <For each={[1, 2, 3, 4, 5]}>
           {(tier) => (
-            <button type="button" class="diff-range-stop" tabIndex={-1} aria-hidden="true" data-tier={tier} style={{ '--at': at(tier) }}
+            // a plain element, not a button: Firefox does not stretch an absolute button between top and bottom
+            <span class="diff-range-stop" aria-hidden="true" data-tier={tier} style={{ '--at': at(tier) }}
               classList={{ on: tier >= props.value[0] && tier <= props.value[1] }} onClick={() => tap(tier)}>
               <i />
-            </button>
+            </span>
           )}
         </For>
         <For each={[0, 1] as const}>

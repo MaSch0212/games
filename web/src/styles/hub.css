@@ -138,9 +138,8 @@ a.lvl:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--press); }
 .diff-range-fill { position: absolute; top: 3px; bottom: 3px; border-radius: 999px; background: linear-gradient(180deg, #fff3c4, #ffe07a); /* paler than the Hard dot (the accent), so it shows */
   box-shadow: 0 0 10px rgba(255, 181, 71, 0.35);
   left: calc((100% - var(--knob)) * var(--from) + 3px); right: calc((100% - var(--knob)) * (1 - var(--to)) + 3px); }
-.diff-range-stop { position: absolute; top: 0; bottom: 0; width: var(--knob); left: calc((100% - var(--knob)) * var(--at)); display: flex;
+.diff-range-stop { position: absolute; top: 0; height: 100%; width: var(--knob); left: calc((100% - var(--knob)) * var(--at)); display: flex;
   align-items: center; justify-content: center; padding: 0; background: none; border: none; box-shadow: none; border-radius: 999px; cursor: pointer; }
-.diff-range-stop:hover, .diff-range-stop:active { background: none; transform: none; }
 .diff-range-stop i { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--tier); opacity: 0.55; }
 /* in the filled span: with a dark ring, so the colour stands out from the yellow */
 .diff-range-stop.on i { opacity: 1; box-shadow: 0 0 0 2.5px #2a1d05; }
