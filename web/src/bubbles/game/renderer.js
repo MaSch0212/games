@@ -754,15 +754,15 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         const flick = t < 0.55 ? 1 : ((1 - t) / 0.45) * (0.55 + 0.45 * rnd(999));
         const path = (from, to, seed) => { // a jagged line, pinned at both ends
           const n = Math.max(2, Math.ceil(Math.abs(to - from) / 0.42)), pts = [[from, y]];
-          for (let k = 1; k < n; k++) pts.push([from + ((to - from) * k) / n + (rnd(seed + k * 2) - 0.5) * 0.2, y + (rnd(seed + k * 2 + 1) - 0.5) * 0.5]);
+          for (let k = 1; k < n; k++) pts.push([from + ((to - from) * k) / n + (rnd(seed + k * 2) - 0.5) * 0.2, y + (rnd(seed + k * 2 + 1) - 0.5) * 0.24]);
           pts.push([to, y]);
           return pts;
         };
         const bolts = [path(x, x0, 0), path(x, x1, 200)];
         for (const [b, pts] of bolts.entries()) for (let k = 2; k < pts.length - 1; k += 2) { // forks off the bolt
           if (rnd(400 + b * 100 + k) > 0.55) continue;
-          const [px, py] = pts[k], dir = b ? 1 : -1, up = rnd(500 + k) < 0.5 ? -1 : 1, len = 0.35 + rnd(600 + k) * 0.5;
-          bolts.push([[px, py], [px + dir * len * 0.5, py + up * len * 0.6], [px + dir * len, py + up * len * (0.7 + rnd(700 + k) * 0.5)]]);
+          const [px, py] = pts[k], dir = b ? 1 : -1, up = rnd(500 + k) < 0.5 ? -1 : 1, len = 0.3 + rnd(600 + k) * 0.35;
+          bolts.push([[px, py], [px + dir * len * 0.5, py + up * 0.1], [px + dir * len, py + up * (0.12 + rnd(700 + k) * 0.08)]]); // stays in the row
         }
         const stroke = (w, col) => {
           ctx.strokeStyle = col; ctx.lineWidth = w;
@@ -774,20 +774,20 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         const glow = e.glow ?? '#9cc8ff';
         stroke(0.3, glow + '40'); stroke(0.12, glow + 'c0'); stroke(0.04, '#ffffff');
         if (t < 0.35) { // the flash where it starts, and a flash along the whole row
-          const f = 1 - t / 0.35, fl = ctx.createRadialGradient(x, y, 0, x, y, 1.6);
+          const f = 1 - t / 0.35, fl = ctx.createRadialGradient(x, y, 0, x, y, 0.75);
           fl.addColorStop(0, `rgba(255, 255, 255, ${0.9 * f})`); fl.addColorStop(0.4, `rgba(180, 215, 255, ${0.5 * f})`); fl.addColorStop(1, 'rgba(120, 170, 255, 0)');
-          ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill();
-          const band = ctx.createLinearGradient(0, y - 0.6, 0, y + 0.6);
+          ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(x, y, 0.75, 0, Math.PI * 2); ctx.fill();
+          const band = ctx.createLinearGradient(0, y - 0.38, 0, y + 0.38);
           band.addColorStop(0, 'rgba(150, 190, 255, 0)'); band.addColorStop(0.5, `rgba(190, 220, 255, ${0.35 * f})`); band.addColorStop(1, 'rgba(150, 190, 255, 0)');
-          ctx.fillStyle = band; ctx.fillRect(x0, y - 0.6, x1 - x0, 1.2);
+          ctx.fillStyle = band; ctx.fillRect(x0, y - 0.38, x1 - x0, 0.76);
         }
         if (grow >= 1) for (const wx of [left, right]) { // sparks where it strikes the walls
-          const sp = ctx.createRadialGradient(wx, y, 0, wx, y, 0.6);
+          const sp = ctx.createRadialGradient(wx, y, 0, wx, y, 0.35);
           sp.addColorStop(0, 'rgba(255, 255, 255, 0.9)'); sp.addColorStop(1, 'rgba(150, 200, 255, 0)');
-          ctx.fillStyle = sp; ctx.beginPath(); ctx.arc(wx, y, 0.6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = sp; ctx.beginPath(); ctx.arc(wx, y, 0.35, 0, Math.PI * 2); ctx.fill();
           ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.05;
           for (let k = 0; k < 4; k++) {
-            const a = (wx < x ? 0 : Math.PI) + (rnd(800 + k) - 0.5) * 2.4, l = 0.25 + rnd(900 + k) * 0.35;
+            const a = (wx < x ? 0 : Math.PI) + (rnd(800 + k) - 0.5) * 1.2, l = 0.2 + rnd(900 + k) * 0.2;
             ctx.beginPath(); ctx.moveTo(wx, y); ctx.lineTo(wx + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke();
           }
         }
