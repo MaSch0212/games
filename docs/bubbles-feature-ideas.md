@@ -386,6 +386,23 @@ least M even when the rules are short.
 - **Randomness at play time:** allowed when the level's seed fixes it, so undo and comparisons stay exact, but used on
   purpose and sparingly. A hidden "mystery" bubble adds hidden information on top of the hidden rows; avoid that.
 
+
+### 25. Turned line breakers (S, planned)
+
+- **How it plays (from another game, noted 2026-12-18):** a row breaker (idea 3) whose bar can point along any of the
+  three directions of the hex grid: across (as now), or along one of the two diagonals. When it pops as part of a group
+  or is hit by a blast, every bubble on its line pops, from wall to wall (or ceiling to the bottom of the board).
+  The direction is fixed per bubble in the level, not turned by the player.
+- **Why:** a diagonal line cuts through many rows at once, so it can sever a mass from its anchors that no single row
+  could; it lets the generator aim the prize at a level's structure instead of only at a waist row. The bar shows the
+  player where the line will run.
+- **Touches:** engine (line cells for the two diagonals on the hex grid; the cell value carries the direction, e.g.
+  three variants per colour), level format (letters for the diagonals), renderer (the bar and the laser drawn at an
+  angle), generator, tutorial.
+- **Solver, generator, risk:** no new state, like the row breaker. A diagonal reaches hidden rows above the screen:
+  decide whether the line stops at the top of the view (fairness rule: nothing off screen should decide a shot) or
+  runs on; stopping at the view is the safer choice. Introduce it after row breakers in the campaign.
+
 ## Next (decided 2026-12-18)
 
 1. The casual direction: points, the star meter, generous shot limits, the smaller hit box.
