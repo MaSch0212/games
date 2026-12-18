@@ -93,7 +93,7 @@ export function drawFeature(canvas, id) {
     if (!p) return;
     const h = px / 2, rr = (px / 2 - 1) / PAD;
     if (v === STONE || v === BLAST || v === WILD || v === BOMB) paintSpecial(p, v === STONE ? 'stone' : v === BLAST ? 'blast' : v === BOMB ? 'bomb' : 'wild', h, rr);
-    else { paintBubble(p, null, COLS[colorOf(v)], h, rr, glyph, colorOf(v)); if (v > ROW) paintBreaker(p, h, rr); }
+    else { paintBubble(p, null, COLS[colorOf(v)], h, rr, glyph, colorOf(v)); if (v > ROW) paintBreaker(p, h, rr, glyph, colorOf(v), COLS[colorOf(v)]); }
     const s = r * PAD;
     g.drawImage(pic, x - s, y - s, 2 * s, 2 * s);
   };
@@ -151,6 +151,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   const sx = (x) => WALL + x; // level x to canvas units
   const sy = (y) => TOP + y - view * RH; // level y to canvas units
 
+  /** The picture of cell value c at radius r; 'bar' + colour: a row breaker's bar alone (drawn level over its bubble). */
   function sprite(c, r) {
     const dpr = pixelRatio(), px = Math.ceil(2 * r * PAD * scale * dpr) + 2, key = `${c}|${px}|${deco}`;
     let pic = sprites.get(key);
@@ -161,7 +162,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (g) {
       const h = px / 2, rr = (px / 2 - 1) / PAD;
       if (c === STONE || c === BLAST || c === WILD || c === BOMB) paintSpecial(g, c === STONE ? 'stone' : c === BLAST ? 'blast' : c === BOMB ? 'bomb' : 'wild', h, rr);
-      else { const col = colorOf(c); paintBubble(g, deco, COLS[col], h, rr, glyph, col); if (c > ROW) paintBreaker(g, h, rr); }
+      else if (typeof c === 'string') { const col = Number(c.slice(3)); paintBreaker(g, h, rr, glyph, col, COLS[col]); }
+      else { const col = colorOf(c); paintBubble(g, deco, COLS[col], h, rr, glyph, col); }
     }
     sprites.set(key, pic);
     return pic;
@@ -172,13 +174,14 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (c === WILD && !reducedMotion) rot = performance.now() / 2600; // its rainbow turns slowly
     // two sprite sizes only (the board's, and a larger one for bubbles that grow as they pop), scaled to r: a sprite
     // per size would paint a new one for every frame of a growing pop, which made big pops stutter
-    const pic = sprite(c, r <= BR * 1.02 ? BR : BR * 1.5), s = r * PAD + 1 / scale;
+    const size = r <= BR * 1.02 ? BR : BR * 1.5, pic = sprite(c > ROW ? colorOf(c) : c, size), s = r * PAD + 1 / scale;
     ctx.globalAlpha = alpha;
     if (rot) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
       ctx.drawImage(pic, -s, -s, 2 * s, 2 * s);
       ctx.restore();
     } else ctx.drawImage(pic, x - s, y - s, 2 * s, 2 * s);
+    if (c > ROW) ctx.drawImage(sprite(`bar${colorOf(c)}`, size), x - s, y - s, 2 * s, 2 * s); // the bar stays level
     if (c === BOMB) { // its fuse sparks
       const p = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 90);
       const fx = x + r * 0.4, fy = y - r * 1.12, gl = ctx.createRadialGradient(fx, fy, 0, fx, fy, r * (0.3 + 0.2 * p));

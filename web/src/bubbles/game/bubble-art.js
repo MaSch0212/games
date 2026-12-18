@@ -296,14 +296,22 @@ export function paintSpecial(g, kind, h, rr) {
   shine(g, h - rr * 0.34, h - rr * 0.42, rr * 0.34, rr * 0.2, 0.8);
 }
 
-/** A row breaker's mark over a coloured bubble: a white bar across with arrows at both ends. */
-export function paintBreaker(g, h, rr) {
-  const y = h + rr * 0.04, w = rr * 0.86, t = rr * 0.17;
-  g.fillStyle = 'rgba(255, 255, 255, 0.92)'; g.strokeStyle = 'rgba(20, 24, 36, 0.55)'; g.lineWidth = Math.max(1, rr * 0.05); g.lineJoin = 'round';
+/**
+ * A row breaker's bar: a broad double arrow across the bubble with large tips, and the colour's symbol (`glyph(g, col,
+ * x, y, size)`) on a plate in its middle, in the colour's dark tone (`cols`: light, base, dark), so the colour can be
+ * told without seeing it. Drawn on its own, over the bubble, so a holiday shape that tilts the bubble leaves it level.
+ */
+export function paintBreaker(g, h, rr, glyph, col, cols) {
+  const y = h + rr * 0.02, w = rr * 0.98, t = rr * 0.12, hl = rr * 0.42, hh = rr * 0.36;
+  g.fillStyle = 'rgba(255, 255, 255, 0.96)'; g.strokeStyle = 'rgba(20, 24, 36, 0.7)'; g.lineWidth = Math.max(1, rr * 0.06); g.lineJoin = 'round';
   g.beginPath();
-  g.moveTo(h - w, y); g.lineTo(h - w + t * 1.4, y - t * 1.3); g.lineTo(h - w + t * 1.4, y - t * 0.5);
-  g.lineTo(h + w - t * 1.4, y - t * 0.5); g.lineTo(h + w - t * 1.4, y - t * 1.3); g.lineTo(h + w, y);
-  g.lineTo(h + w - t * 1.4, y + t * 1.3); g.lineTo(h + w - t * 1.4, y + t * 0.5);
-  g.lineTo(h - w + t * 1.4, y + t * 0.5); g.lineTo(h - w + t * 1.4, y + t * 1.3); g.closePath();
+  g.moveTo(h - w, y); g.lineTo(h - w + hl, y - hh); g.lineTo(h - w + hl, y - t);
+  g.lineTo(h + w - hl, y - t); g.lineTo(h + w - hl, y - hh); g.lineTo(h + w, y);
+  g.lineTo(h + w - hl, y + hh); g.lineTo(h + w - hl, y + t);
+  g.lineTo(h - w + hl, y + t); g.lineTo(h - w + hl, y + hh); g.closePath();
   g.fill(); g.stroke();
+  if (!glyph) return;
+  g.beginPath(); g.arc(h, y, rr * 0.3, 0, TAU); g.fill(); g.stroke();
+  g.fillStyle = cols ? cols[2] : 'rgba(20, 24, 36, 0.8)';
+  glyph(g, col, h, y, rr * 0.38);
 }
