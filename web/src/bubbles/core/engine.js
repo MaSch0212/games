@@ -13,7 +13,12 @@
 // and matches nothing (only a fall removes it); a blast goes off when a shot lands next to it (not when a group next to
 // it pops) or another blast reaches it, popping the six cells around it; a wild bubble counts as the colour of the shot that reaches it; a row breaker is
 // a coloured bubble that pops its whole row when it pops. Effects only touch rows on screen (the hidden rows stay as
-// they are). Pegs (flat pieces of wall between the bubbles and the cannon) belong to the
+// they are). Later specials (ideas 7, 8, 24, 25): a cloud holds what hangs from it like the ceiling and pops when a
+// shot lands next to it; a turning line breaker is colourless, goes off like a blast and pops its line from wall to
+// wall, turning to the next of the grid's three directions after every shot; a countdown is a coloured bubble that
+// turns to stone when its number runs out (it counts the shots made while it is on screen); a chameleon is a coloured
+// bubble that swaps between two colours after every shot. All of them are cell values: the number, the colours and
+// the direction change with the shots, so no new state is needed (undo and the solver's duplicate check stay exact). Pegs (flat pieces of wall between the bubbles and the cannon) belong to the
 // screen, not to the level's rows: they do not scroll (idea 5).
 //
 // The colours come from a seeded generator that draws from the colours still on the board, so a level always plays
@@ -56,11 +61,42 @@ export const WILD = 9;
  */
 export const BOMB = 10;
 export const BOMB_R = 3.05;
+/** A cloud: colourless, never falls, holds what hangs from it like the ceiling; pops when a shot lands next to it. */
+export const CLOUD = 11;
+/**
+ * A turning line breaker is TURN + d, d its line now: 0 across, 1 rising to the right (/), 2 falling to the right (\).
+ * Colourless; goes off like a blast and pops every bubble on its line; turns to the next line after every shot.
+ */
+export const TURN = 12;
 /** A row breaker of colour c is ROW + c: a coloured bubble that pops its whole row when it pops. */
 export const ROW = 16;
-/** The colour of a cell value (0 for none: empty, stone, blast, wild, bomb). */
-export const colorOf = (v) => (v >= 1 && v <= COLORS ? v : v > ROW ? v - ROW : 0);
-/** The letter of a cell value in a level's rows ('.' empty, '1'..'6', S stone, B blast, W wild, X bomb, a..f row breakers). */
+/** A countdown of colour c with n shots to go (1..COUNT_MAX) is COUNT + (n - 1) * 6 + c - 1; at 0 it turns to stone. */
+export const COUNT = 32;
+export const COUNT_MAX = 9;
+/** A chameleon of colour c that turns d after the next shot (and back after the one after) is CHAM + (c - 1) * 6 + d - 1. */
+export const CHAM = 96;
+export const countdown = (c, n) => COUNT + (n - 1) * 6 + c - 1;
+export const chameleon = (c, d) => CHAM + (c - 1) * 6 + d - 1;
+export const isBreaker = (v) => v > ROW && v <= ROW + COLORS;
+export const isTurn = (v) => v >= TURN && v < TURN + 3;
+export const isCount = (v) => v >= COUNT && v < COUNT + COUNT_MAX * 6;
+export const isCham = (v) => v >= CHAM && v < CHAM + 36;
+/** A countdown's shots to go. */
+export const countOf = (v) => Math.floor((v - COUNT) / 6) + 1;
+/** A chameleon's other colour (the one it turns next). */
+export const chamNext = (v) => ((v - CHAM) % 6) + 1;
+const COLOR = new Uint8Array(256);
+for (let c = 1; c <= COLORS; c++) {
+  COLOR[c] = c; COLOR[ROW + c] = c;
+  for (let n = 1; n <= COUNT_MAX; n++) COLOR[countdown(c, n)] = c;
+  for (let d = 1; d <= COLORS; d++) if (d !== c) COLOR[chameleon(c, d)] = c;
+}
+/** The colour of a cell value (0 for none: empty, stone, blast, wild, bomb, cloud, turning breaker). */
+export const colorOf = (v) => COLOR[v];
+/**
+ * The letter of a cell value in a level's rows ('.' empty, '1'..'6', S stone, B blast, W wild, X bomb, C cloud, a..f
+ * row breakers, H R L turning breakers (across, /, \); countdowns and chameleons are letters from U+00C0 on).
+ */
 export function cellChar(v) {
   if (!v) return '.';
   if (v <= COLORS) return String(v);
@@ -68,6 +104,9 @@ export function cellChar(v) {
   if (v === BLAST) return 'B';
   if (v === WILD) return 'W';
   if (v === BOMB) return 'X';
+  if (v === CLOUD) return 'C';
+  if (isTurn(v)) return 'HRL'[v - TURN];
+  if (v >= COUNT) return String.fromCharCode(0xc0 + v - COUNT);
   return String.fromCharCode(96 + v - ROW);
 }
 /** The cell value of a letter in a level's rows (see cellChar; 0 for '.' and anything unknown). */
@@ -77,10 +116,16 @@ export function charCell(ch) {
   if (ch === 'B') return BLAST;
   if (ch === 'W') return WILD;
   if (ch === 'X') return BOMB;
+  if (ch === 'C') return CLOUD;
+  if (ch === 'H' || ch === 'R' || ch === 'L') return TURN + 'HRL'.indexOf(ch);
   if (ch >= 'a' && ch <= 'f') return ROW + ch.charCodeAt(0) - 96;
-  return 0;
+  const v = ch.charCodeAt(0) - 0xc0 + COUNT;
+  return isCount(v) || (isCham(v) && COLOR[v]) ? v : 0;
 }
-/** The features a level uses (for its tutorial cards): stone, blast, breaker, wild, bomb, pegs. */
+/**
+ * The features a level uses (for its tutorial cards): stone, blast, breaker, wild, bomb, pegs, cloud, turn,
+ * countdown, chameleon.
+ */
 export function featuresOf(def) {
   const all = def.rows.join(''), out = [];
   if (all.includes('S')) out.push('stone');
@@ -89,6 +134,23 @@ export function featuresOf(def) {
   if (all.includes('W')) out.push('wild');
   if (all.includes('X')) out.push('bomb');
   if (def.pegs?.length) out.push('pegs');
+  if (all.includes('C')) out.push('cloud');
+  if (/[HRL]/.test(all)) out.push('turn');
+  if (/[\u00c0-\u00f5]/.test(all)) out.push('countdown');
+  if (/[\u0100-\u0123]/.test(all)) out.push('chameleon');
+  return out;
+}
+
+/**
+ * The cells on the line of a turning breaker at `i` pointing `d` (see TURN), from wall to wall, without the rows above
+ * `minRow`.
+ */
+export function lineCells(L, i, d, minRow = 0) {
+  if (d === 0) { const r = cellRow(L, i), out = []; for (let c = 0; c < L.rowW(r); c++) out.push(r * L.W + c); return out; }
+  // '/': up and to the right, down and to the left; '\\': up-left, down-right (neighbour slots of loadLevel's list)
+  const dirs = d === 1 ? [3, 4] : [2, 5];
+  const out = [i];
+  for (const k of dirs) for (let j = L.nb[i * 6 + k]; j >= 0 && cellRow(L, j) >= minRow; j = L.nb[j * 6 + k]) out.push(j);
   return out;
 }
 
@@ -129,8 +191,9 @@ export function loadLevel(def) {
       valid[i] = 1;
       const odd = r & 1;
       const list = [[r, c - 1], [r, c + 1], [r - 1, c - 1 + odd], [r - 1, c + odd], [r + 1, c - 1 + odd], [r + 1, c + odd]];
-      let k = 0;
-      for (const [rr, cc] of list) if (rr >= 0 && rr < H && cc >= 0 && cc < rowW(rr)) nb[i * 6 + k++] = rr * W + cc;
+      // slot k is a direction (left, right, up-left, up-right, down-left, down-right), -1 where there is no cell;
+      // the users loop over all six and skip -1
+      list.forEach(([rr, cc], k) => { if (rr >= 0 && rr < H && cc >= 0 && cc < rowW(rr)) nb[i * 6 + k] = rr * W + cc; });
     }
   }
   // the colours of the level: shot when no colour is left on the board but bubbles are (stones, blasts, wild ones)
@@ -226,12 +289,13 @@ export function initialState(L) {
   return { cells, rng, wait, cur, next, shots: 0, left, score: 0, top: viewTop(lowestRow(L, cells), L.low) };
 }
 
-/** The bubbles still to clear: every bubble but stones, which need not go (a level is won when only stones are left). */
+/** The bubbles still to clear: every bubble but stones and clouds, which need not go (a level is won without them). */
 function countLeft(L, cells) {
   let n = 0;
-  for (let i = 0; i < L.N; i++) if (cells[i] && cells[i] !== STONE) n++;
+  for (let i = 0; i < L.N; i++) if (cells[i] && cells[i] !== STONE && cells[i] !== CLOUD) n++;
   return n;
 }
+export const mustClear = (v) => v && v !== STONE && v !== CLOUD;
 
 // ---- points ----
 // Points reward what the game is about: few shots, dropping rather than popping, and much at once. A popped bubble
@@ -405,14 +469,14 @@ export function place(L, st, cell) {
   const cells = st.cells.slice();
   const color = st.cur;
   cells[cell] = color;
-  const popped = [], dropped = [], blasts = [], rows = [], bombs = [], combos = [], moved = [];
+  const popped = [], dropped = [], blasts = [], rows = [], bombs = [], combos = [], moved = [], lines = [];
   const minRow = L.def.mode === 'rush' ? 0 : Math.max(0, st.top); // effects only reach the rows on screen
   const gone = new Uint8Array(L.N);
   const queue = []; // blasts and row breakers set off, still to go off
   const pop = (i) => {
     if (gone[i] || !cells[i] || cells[i] === STONE) return;
     gone[i] = 1; popped.push(i);
-    if (cells[i] === BLAST || cells[i] === BOMB || cells[i] > ROW) queue.push(i);
+    if (cells[i] === BLAST || cells[i] === BOMB || isBreaker(cells[i]) || isTurn(cells[i])) queue.push(i);
   };
   // the group of the new bubble: its colour, passing through wild bubbles (into its own colour only)
   const seen = new Uint8Array(L.N);
@@ -443,8 +507,12 @@ export function place(L, st, cell) {
       }
     }
   }
-  // only the shot sets off a blast or bomb it lands next to (a group popping beside one does not)
-  for (let k = 0; k < 6; k++) { const j = L.nb[cell * 6 + k]; if (j >= 0 && (cells[j] === BLAST || cells[j] === BOMB) && cellRow(L, j) >= minRow) pop(j); }
+  // only the shot sets off a blast, bomb or turning breaker and pops a cloud it lands next to (a group popping beside
+  // one does not)
+  for (let k = 0; k < 6; k++) {
+    const j = L.nb[cell * 6 + k], v = j >= 0 ? cells[j] : 0;
+    if ((v === BLAST || v === BOMB || v === CLOUD || isTurn(v)) && cellRow(L, j) >= minRow) pop(j);
+  }
   // blasts pop the six cells around them, row breakers their row; what they reach may go off in turn
   for (let q = 0; q < queue.length; q++) {
     const i = queue[q];
@@ -458,6 +526,9 @@ export function place(L, st, cell) {
     } else if (cells[i] === BLAST) {
       blasts.push(i);
       for (let k = 0; k < 6; k++) { const j = L.nb[i * 6 + k]; if (j >= 0 && cellRow(L, j) >= minRow) pop(j); }
+    } else if (isTurn(cells[i])) {
+      lines.push([i, cells[i] - TURN]);
+      for (const j of lineCells(L, i, cells[i] - TURN, minRow)) pop(j);
     } else {
       const r = cellRow(L, i);
       rows.push(r);
@@ -469,6 +540,7 @@ export function place(L, st, cell) {
     // what still hangs from the ceiling
     const hang = new Uint8Array(L.N), stack = [];
     for (let c = 0; c < L.W; c++) if (cells[c]) { hang[c] = 1; stack.push(c); }
+    for (let i = L.W; i < L.N; i++) if (cells[i] === CLOUD) { hang[i] = 1; stack.push(i); } // clouds hold like the ceiling
     while (stack.length) {
       const i = stack.pop();
       for (let k = 0; k < 6; k++) {
@@ -491,6 +563,15 @@ export function place(L, st, cell) {
       else dropped.push(i);
     }
   }
+  // after the shot: chameleons swap colours, turning breakers turn, countdowns on screen count down (to stone at 0)
+  const turned = [];
+  for (let i = 0; i < L.N; i++) {
+    const v = cells[i];
+    if (v < TURN) continue;
+    if (isTurn(v)) cells[i] = TURN + ((v - TURN + 1) % 3);
+    else if (isCham(v)) cells[i] = chameleon(chamNext(v), COLOR[v]);
+    else if (isCount(v) && cellRow(L, i) >= minRow) { const n = countOf(v) - 1; cells[i] = n ? countdown(COLOR[v], n) : STONE; if (!n) turned.push(i); }
+  }
   const left = countLeft(L, cells);
   const mask = shotMask(L, cells);
   let rng = st.rng, wait = st.wait ?? 0, cur = st.next, next;
@@ -504,7 +585,7 @@ export function place(L, st, cell) {
   return {
     score: pts,
     state: { ...st, cells, rng, wait, cur, next, shots: st.shots + 1, left, score: (st.score ?? 0) + pts.total, top: left && L.def.mode !== 'rush' ? viewTop(lowestRow(L, cells), L.low) : st.top },
-    color, popped, dropped, before, reloaded, blasts, rows, bombs, combos, moved,
+    color, popped, dropped, before, reloaded, blasts, rows, bombs, combos, moved, lines, turned,
   };
 }
 

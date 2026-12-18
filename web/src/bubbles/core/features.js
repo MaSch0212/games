@@ -2,8 +2,13 @@
 // (tools/bubbles/build-levels.mjs builds it; generator.js makes each level). Plain JS, deterministic from the seed.
 import * as E from './engine.js';
 
-/** The features with a chapter, in play order (turned line breakers go after `breaker` once they exist). */
+/** The features with a chapter, in play order. */
 export const FEATURES = ['stone', 'blast', 'breaker', 'wild', 'pegs'];
+/**
+ * The features added later (2026-12-18): their chapters come after the challenge, so the levels before them keep
+ * their places (and ids).
+ */
+export const LATER = ['cloud', 'turn', 'countdown', 'chameleon'];
 
 /**
  * How many of a special a level asks for, per tier (Easy..Master) as [min, max]; fewer survive the prune (round 2:
@@ -15,7 +20,13 @@ export const COUNT = {
   breaker: [[1, 1], [1, 2], [1, 2], [1, 2], [2, 2]],
   wild: [[1, 2], [1, 3], [2, 3], [2, 3], [2, 3]],
   pegs: [[1, 1], [1, 2], [2, 2], [2, 2], [2, 3]],
+  cloud: [[1, 1], [1, 2], [1, 2], [2, 2], [2, 3]],
+  turn: [[1, 1], [1, 2], [1, 2], [2, 2], [2, 2]],
+  countdown: [[1, 1], [1, 2], [2, 2], [2, 3], [2, 3]],
+  chameleon: [[1, 2], [1, 2], [2, 3], [2, 3], [2, 4]],
 };
+/** A countdown's number when the level starts, per tier as [min, max]: fewer shots on harder levels. */
+export const COUNTDOWN = [[6, 8], [5, 7], [4, 6], [4, 5], [3, 5]];
 /**
  * What a feature asks of compose, with a chance: stone levels get the stone-hook ceiling (stones in the ceiling row: a
  * look); row-breaker levels a full-width shape (rows of 5+ bubbles to put a breaker in).
@@ -54,8 +65,16 @@ export function campaignSlots(seed = 1) {
     slots.push({ chapter: feature, tier, feature, mix, tutorial: i === 0 });
   }));
   for (const tier of CHAPTER.challenge.tiers) slots.push({ chapter: 'challenge', tier, feature: null });
+  const all = [...FEATURES, ...LATER];
+  LATER.forEach((feature, n) => CHAPTER.feature.tiers.forEach((tier, i) => {
+    const k = FEATURES.length + n;
+    const mix = i >= CHAPTER.feature.mixFrom ? all[(k - 1 + i) % k] : null;
+    slots.push({ chapter: feature, tier, feature, mix, tutorial: i === 0 });
+  }));
   // bombs: one slot in `every` from the middle on, spread (phase from the seed)
-  const every = Math.round(1 / BOMB_SHARE), half = Math.floor(slots.length / 2), phase = Math.floor(E.rand(seed >>> 0)[1] * every);
+  // (the middle of the campaign as it was before the later chapters, so the bombs of the levels there stay put)
+  const first = CHAPTER.basics.tiers.length + FEATURES.length * CHAPTER.feature.tiers.length + CHAPTER.challenge.tiers.length;
+  const every = Math.round(1 / BOMB_SHARE), half = Math.floor(first / 2), phase = Math.floor(E.rand(seed >>> 0)[1] * every);
   let n = 0;
   for (let i = half; i < slots.length; i++) if (!slots[i].tutorial && slots[i].tier >= 2 && n++ % every === phase) slots[i].bomb = true;
   return slots;

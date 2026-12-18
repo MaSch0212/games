@@ -193,7 +193,7 @@ export function paintBubble(g, deco, cols, h, rr, glyph, c, tilt = 0) {
  * (a rainbow; turned by the renderer as time goes on, so its sheen moves). They keep their look at every holiday: they
  * must read as what they do.
  */
-export function paintSpecial(g, kind, h, rr) {
+export function paintSpecial(g, kind, h, rr) { // also 'cloud' and 'turn' (a turning breaker's body)
   if (kind === 'stone') {
     // a faceted rock: a broad face on top, toward the light, and a ring of flat facets around it down to an uneven
     // outline; shaded like the bubbles (one gradient over it all), each facet a little lighter or darker by the way
@@ -272,6 +272,27 @@ export function paintSpecial(g, kind, h, rr) {
     g.fillStyle = '#8d93a3';
     for (let k = 0; k < 6; k++) { const a = (k / 6) * TAU + 0.5; g.beginPath(); g.arc(h + Math.cos(a) * rr * 0.75, h + Math.sin(a) * rr * 0.75, rr * 0.06, 0, TAU); g.fill(); }
     shine(g, h - rr * 0.38, h - rr * 0.48, rr * 0.3, rr * 0.16, 0.45);
+    return;
+  }
+  if (kind === 'cloud') {
+    // a cloud: white puffs on a soft blue-grey underside, no outline of a bubble (it is no bubble)
+    const puffs = [[-0.42, 0.12, 0.42], [0.4, 0.14, 0.44], [0, -0.16, 0.52], [-0.12, 0.28, 0.4], [0.18, 0.3, 0.38]];
+    g.fillStyle = 'rgba(40, 60, 100, 0.25)';
+    for (const [x, y, r] of puffs) { g.beginPath(); g.arc(h + x * rr, h + (y + 0.08) * rr, r * rr, 0, TAU); g.fill(); }
+    const body = g.createLinearGradient(0, h - rr * 0.7, 0, h + rr * 0.75);
+    body.addColorStop(0, '#ffffff'); body.addColorStop(0.6, '#eef3fb'); body.addColorStop(1, '#b9c6dc');
+    g.fillStyle = body;
+    for (const [x, y, r] of puffs) { g.beginPath(); g.arc(h + x * rr, h + y * rr, r * rr, 0, TAU); g.fill(); }
+    shine(g, h - rr * 0.12, h - rr * 0.42, rr * 0.26, rr * 0.12, 0.7);
+    return;
+  }
+  if (kind === 'turn') {
+    // a turning line breaker: a glassy steel-blue shell with a dark ring; the game draws its bar on top
+    g.fillStyle = shade(g, h, rr, ['#a9c6dc', '#4d6a86', '#1b2738']);
+    g.beginPath(); g.arc(h, h, rr * 0.97, 0, TAU); g.fill(); outline(g, rr, 0.5);
+    g.strokeStyle = 'rgba(160, 225, 255, 0.55)'; g.lineWidth = rr * 0.08;
+    g.beginPath(); g.arc(h, h, rr * 0.66, 0, TAU); g.stroke();
+    shine(g, h - rr * 0.38, h - rr * 0.48, rr * 0.3, rr * 0.16, 0.5);
     return;
   }
   if (kind === 'bomb') {

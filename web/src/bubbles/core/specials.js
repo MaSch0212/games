@@ -14,14 +14,22 @@
 //            falls with one poppable group)
 //   bomb     one random coloured cell of the bottom two rows (a look-ahead bought nothing in round 2)
 //   pegs     placePegs(): of 8 layouts the one where most of the first position's best shots bounce off a peg
+//   cloud    in the mass a cheap group (2+) cuts loose, next to that group, at most 2 deep: once the group pops the
+//            cloud holds the mass (at least `minFall`, at most `cap` of the board) until a shot lands next to it
+//   turn     like a blast (0 to 2 deep), scored by the best of its three lines (the player can wait for it); its
+//            starting line is drawn from the seed
+//   countdown  1 to 2 deep in a group of two or more of its colour (it can be popped in time); its number from
+//            COUNTDOWN by tier
+//   chameleon  at most 1 deep, its own colour and another touching it in groups of two or more: it swaps between them
 // From tier 2 on a spot is refused when the greedy player's first shot would set it off. After the solve,
 // pruneUnused() turns every special the solution never set off back into a colour; solve once more (that solve is
 // the authority) and drop the level when the chapter's special is gone (specialTest()).
 import * as E from './engine.js';
 import { moves } from './solver.js';
 import { allGroups, bombSet, clearValue, countBubbles, depths, fallAfter, groupAt, ring, rowOf } from './mass.js';
+import { COUNTDOWN } from './features.js';
 
-const { STONE, BLAST, WILD, BOMB, ROW, COLORS, colorOf, cellChar } = E;
+const { STONE, BLAST, WILD, BOMB, ROW, COLORS, CLOUD, TURN, colorOf, cellChar, isBreaker, isTurn, isCount, isCham } = E;
 
 /** Placement rules per special (see the head of the file). */
 export const PLACE = {
@@ -31,6 +39,10 @@ export const PLACE = {
   pegs: { layouts: 8, top: 8, minShots: [1, 1, 2, 2, 2] }, // layouts tried (best kept); the test's bounce shots per tier
   stone: { apart: 2.5, minFall: 4 },
   bomb: { bottomRows: 2 },
+  cloud: { minRow: 1, maxDepth: 2, minFall: 2, cap: 0.5, apart: 3 },
+  turn: { depth: [0, 2], minFall: 2, cap: 0.6, apart: 3 },
+  countdown: { depth: [1, 2], apart: 3 },
+  chameleon: { maxDepth: 1, apart: 3 },
   greedyCheckFrom: 2, // tier from which a spot the greedy first shot sets off is refused
   tries: 12, // spots tried per special before giving up on it
 };
@@ -93,7 +105,7 @@ export function placeSpecials(rows, seed, want, { tier = 3, cols = E.COLS, keys 
     for (let t = 0; t < PLACE.tries && pool.length; t++) {
       const o = pool.splice(Math.floor(r01() ** 2 * Math.min(k, pool.length)), 1)[0];
       const old = cells[o.i];
-      cells[o.i] = code(old);
+      cells[o.i] = code(old, o);
       if (!greedyCheck || !greedyFires(o.i)) return o;
       cells[o.i] = old; refused++;
     }
@@ -230,6 +242,87 @@ export function placeSpecials(rows, seed, want, { tier = 3, cols = E.COLS, keys 
     placed.push({ kind: 'wild', cell: o.i });
   }
 
+  // ---- clouds: in a mass that falls when a cheap group pops, next to that group: the cloud then holds the mass ----
+  for (let k = 0; k < (want.cloud ?? 0); k++) {
+    const P = PLACE.cloud, dep = depths(L, cells), N = countBubbles(L, cells), opts = [];
+    for (const g of allGroups(L, cells).groups) {
+      if (g.cells.length < 2) continue;
+      const gs = new Set(g.cells), f = fallAfter(L, cells, gs);
+      if (f.n < P.minFall || f.n > N * P.cap) continue;
+      for (const i of f.cells) {
+        if (!coloured(cells[i], i) || rowOf(L, i) < P.minRow || dep[i] > P.maxDepth || !farFrom(i, 'cloud', P.apart)) continue;
+        let link = false;
+        for (let q = 0; q < 6 && !link; q++) link = gs.has(L.nb[i * 6 + q]);
+        if (link) opts.push({ i, score: f.n + r01() * 2 });
+      }
+    }
+    if (!opts.length) break;
+    opts.sort((a, b) => b.score - a.score);
+    const o = choose(opts, 4, () => CLOUD);
+    if (!o) break;
+    placed.push({ kind: 'cloud', cell: o.i });
+  }
+
+  // ---- turning breakers: where one of their lines cuts bubbles loose ----
+  for (let k = 0; k < (want.turn ?? 0); k++) {
+    const P = PLACE.turn, dep = depths(L, cells), N = countBubbles(L, cells), opts = [];
+    for (let i = L.W; i < L.N; i++) {
+      if (!coloured(cells[i], i) || dep[i] < P.depth[0] || dep[i] > P.depth[1] || !farFrom(i, 'turn', P.apart)) continue;
+      let best = 0;
+      for (let d = 0; d < 3; d++) {
+        const v = clearValue(L, cells, new Set(E.lineCells(L, i, d).filter((j) => cells[j])));
+        if (v.total <= N * P.cap && v.fall >= P.minFall) best = Math.max(best, v.fall + 0.3 * v.pop);
+      }
+      if (best) opts.push({ i, score: best });
+    }
+    if (!opts.length) break;
+    opts.sort((a, b) => b.score - a.score);
+    const d0 = Math.floor(r01() * 3);
+    const o = choose(opts, 4, () => TURN + d0);
+    if (!o) break;
+    placed.push({ kind: 'turn', cell: o.i });
+  }
+
+  // ---- countdowns: in a group of their colour, so they can be popped in time ----
+  for (let k = 0; k < (want.countdown ?? 0); k++) {
+    const P = PLACE.countdown, dep = depths(L, cells), opts = [];
+    for (let i = L.W; i < L.N; i++) {
+      if (!coloured(cells[i], i) || dep[i] < P.depth[0] || dep[i] > P.depth[1] || !farFrom(i, 'countdown', P.apart)) continue;
+      const g = groupAt(L, cells, i).length;
+      if (g >= 2) opts.push({ i, score: Math.min(g, 5) + r01() * 3 });
+    }
+    if (!opts.length) break;
+    opts.sort((a, b) => b.score - a.score);
+    const [lo, hi] = COUNTDOWN[tier - 1], n = lo + Math.floor(r01() * (hi - lo + 1));
+    const o = choose(opts, 6, (v) => E.countdown(colorOf(v), n));
+    if (!o) break;
+    placed.push({ kind: 'countdown', cell: o.i });
+  }
+
+  // ---- chameleons: between a group of their colour and one of another ----
+  for (let k = 0; k < (want.chameleon ?? 0); k++) {
+    const P = PLACE.chameleon, dep = depths(L, cells), opts = [];
+    for (let i = L.W; i < L.N; i++) {
+      if (!coloured(cells[i], i) || dep[i] < 0 || dep[i] > P.maxDepth || !farFrom(i, 'chameleon', P.apart)) continue;
+      const own = colorOf(cells[i]);
+      let other = 0, size = 0;
+      for (let q = 0; q < 6; q++) {
+        const j = L.nb[i * 6 + q], c = j >= 0 ? colorOf(cells[j]) : 0;
+        if (!c || c === own || !coloured(cells[j])) continue;
+        const g = groupAt(L, cells, j, i).length;
+        if (g >= 2 && g > size) { size = g; other = c; }
+      }
+      if (other && groupAt(L, cells, i).length >= 2) opts.push({ i, other, score: size + r01() * 3 });
+    }
+    if (!opts.length) break;
+    opts.sort((a, b) => b.score - a.score);
+    // the colour it shows first is drawn: its own (the other comes after one shot) or the other
+    const flip = r01() < 0.5;
+    const o = choose(opts, 4, (v, x) => (flip ? E.chameleon(x.other, colorOf(v)) : E.chameleon(colorOf(v), x.other)));
+    if (!o) break;
+    placed.push({ kind: 'chameleon', cell: o.i });
+  }
+
   // ---- big bomb: one random coloured cell of the bottom rows ----
   if (want.bomb) {
     const low = E.lowestRow(L, cells), spots = [];
@@ -242,15 +335,22 @@ export function placeSpecials(rows, seed, want, { tier = 3, cols = E.COLS, keys 
 }
 
 /** Which special a cell value is ('breaker', 'blast', 'wild', 'bomb', 'stone'), or null. */
-export const kindOf = (v) => (v > ROW ? 'breaker' : v === BLAST ? 'blast' : v === WILD ? 'wild' : v === BOMB ? 'bomb' : v === STONE ? 'stone' : null);
+export const kindOf = (v) => (isBreaker(v) ? 'breaker' : v === BLAST ? 'blast' : v === WILD ? 'wild' : v === BOMB ? 'bomb' : v === STONE ? 'stone'
+  : v === CLOUD ? 'cloud' : isTurn(v) ? 'turn' : isCount(v) ? 'countdown' : isCham(v) ? 'chameleon' : null);
 
 /** What one shot set off: counts per kind; stones count when one falls. */
 export function triggers(r) {
-  const t = { blast: r.blasts.length, breaker: 0, wild: 0, bomb: r.bombs.length, stone: 0, pegs: r.path?.some((p) => p.peg) ? 1 : 0 };
+  const t = { blast: r.blasts.length, breaker: 0, wild: 0, bomb: r.bombs.length, stone: 0, pegs: r.path?.some((p) => p.peg) ? 1 : 0,
+    cloud: 0, turn: r.lines?.length ?? 0, countdown: 0, chameleon: 0 };
   for (const i of r.popped) {
-    if (r.before[i] > ROW) t.breaker++;
-    if (r.before[i] === WILD && r.combos.length) t.wild++;
+    const v = r.before[i];
+    if (isBreaker(v)) t.breaker++;
+    if (v === WILD && r.combos.length) t.wild++;
+    if (v === CLOUD) t.cloud++;
+    if (isCount(v)) t.countdown++;
+    if (isCham(v)) t.chameleon++;
   }
+  for (const i of r.dropped) if (isCount(r.before[i])) t.countdown++; // dropped in time counts too
   for (const i of r.dropped) if (r.before[i] === STONE) t.stone++; // ceiling stones never fall
   return t;
 }
@@ -268,7 +368,8 @@ export function replay(def, solution) {
     const r = E.shoot(L, st, m.deg);
     if (!r) break;
     for (const i of r.blasts) fired.add(i);
-    for (const i of r.popped) if (r.before[i] > ROW || (r.before[i] === WILD && r.combos.length)) fired.add(i);
+    for (const i of r.popped) if (isBreaker(r.before[i]) || (r.before[i] === WILD && r.combos.length)) fired.add(i);
+    for (const [i] of r.lines ?? []) fired.add(i);
     if (r.bombs.length) fired.add('bomb');
     shots.push({ t: triggers(r), points: r.score.total, popped: r.popped.length, dropped: r.dropped.length });
     st = r.state;
@@ -284,7 +385,7 @@ export function pruneUnused(rows, fired, cols = E.COLS) {
   g.forEach((row, r) => row.forEach((ch, c) => {
     const i = r * cols + c;
     if (/[a-f]/.test(ch) && !fired.has(i)) { row[c] = String(ch.charCodeAt(0) - 96); n++; }
-    else if (/[BWX]/.test(ch) && !(ch === 'X' ? fired.has('bomb') : fired.has(i))) {
+    else if (/[BWXHRL]/.test(ch) && !(ch === 'X' ? fired.has('bomb') : fired.has(i))) {
       const near = nb(r, c).map(([a, b]) => g[a]?.[b]).filter((x) => x && /[1-6]/.test(x));
       const count = new Map();
       for (const x of near) count.set(x, (count.get(x) ?? 0) + 1);
@@ -319,7 +420,7 @@ export function specialTest(def, solution, feature, tier) {
   const why = [];
   if (feature === 'pegs') { if (mine.length < PLACE.pegs.minShots[tier - 1]) why.push('unused'); }
   else if (!mine.length) why.push('unused');
-  else if ((feature === 'blast' || feature === 'breaker' || feature === 'wild') && !mine.some((x) => x.dropped > 0)) why.push('no drop');
+  else if (['blast', 'breaker', 'wild', 'cloud', 'turn'].includes(feature) && !mine.some((x) => x.dropped > 0)) why.push('no drop');
   if (tier >= PLACE.greedyCheckFrom && gFirst && feature !== 'bomb' && feature !== 'pegs') why.push('greedy first');
   return { pass: !why.length, why, fired: mine.length, share, firstIdx, greedyFirst: gFirst };
 }

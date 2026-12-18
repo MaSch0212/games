@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLAST, BOMB, BOMB_R, cellX, cellY, featuresOf, initialState, isLost, loadLevel, place, shoot, shotMask, starLimits, starsFor, STONE, swapped, trace } from './engine.js';
+import { BLAST, BOMB, BOMB_R, cellChar, cellX, cellY, chameleon, charCell, CLOUD, colorOf, countdown, featuresOf, initialState, isLost, lineCells, loadLevel, place, shoot, shotMask, starLimits, starsFor, STONE, swapped, trace, TURN } from './engine.js';
 import { solve } from './solver.js';
 import { candidate } from './generator.js';
 import { composeLevel } from './compose.js';
@@ -260,7 +260,9 @@ describe('bubbles special bubbles', () => {
 
 describe('bubbles levels', () => {
   it('has the basics, a chapter per feature and the challenge, each from easy to hard, with unique ids', () => {
-    const chapters = ['basics', 'stone', 'blast', 'breaker', 'wild', 'pegs', 'challenge'];
+    // the later features' chapters come after the challenge (core/features.js LATER)
+    const chapters = ['basics', 'stone', 'blast', 'breaker', 'wild', 'pegs', 'challenge', 'cloud', 'turn', 'countdown', 'chameleon'];
+    const specials = chapters.filter((c) => c !== 'basics' && c !== 'challenge');
     expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
     expect([...new Set(LEVELS.map((l) => l.chapter))]).toEqual(chapters);
     expect(LEVELS.map((l) => [l.chapter, l.tier])).toEqual(campaignSlots(1).map((x) => [x.chapter, x.tier]));
@@ -270,8 +272,8 @@ describe('bubbles levels', () => {
     }
     // a feature chapter has its feature in every level, and nothing of a later chapter; stones (a look) and big bombs
     // come after the stones' chapter; the basics are plain
-    chapters.slice(1, -1).forEach((f, k) => {
-      const known = new Set([...chapters.slice(1, k + 2), 'bomb']);
+    specials.forEach((f, k) => {
+      const known = new Set([...specials.slice(0, k + 1), 'stone', 'bomb']);
       for (const l of LEVELS.filter((x) => x.chapter === f)) {
         expect(featuresOf(l)).toContain(f);
         for (const x of featuresOf(l)) expect(known.has(x)).toBe(true);
@@ -301,5 +303,85 @@ describe('bubbles levels', () => {
     expect(st.left).toBe(0);
     expect(st.shots).toBe(def.par);
     expect(def.shots).toBeGreaterThan(def.par);
+  });
+});
+
+describe('bubbles later specials: clouds, turning breakers, countdowns, chameleons', () => {
+  // cols 9: row 0 is cells 0-8, row 1 cells 9-16, row 2 cells 18-26, row 3 cells 27-34
+  it('writes and reads every cell value as one letter', () => {
+    const values = [CLOUD, TURN, TURN + 1, TURN + 2, countdown(1, 1), countdown(6, 9), chameleon(1, 2), chameleon(6, 5)];
+    for (const v of values) expect(charCell(cellChar(v))).toBe(v);
+    expect(featuresOf({ rows: ['C', 'H', cellChar(countdown(2, 3)), cellChar(chameleon(3, 4))] })).toEqual(['cloud', 'turn', 'countdown', 'chameleon']);
+    expect([colorOf(countdown(4, 5)), colorOf(chameleon(3, 5)), colorOf(CLOUD), colorOf(TURN)]).toEqual([4, 3, 0, 0]);
+  });
+
+  it('pops a cloud when a shot lands next to it; what hung from it falls', () => {
+    const L = level(['.........', '.C.......', '.11......']);
+    const st = initialState(L);
+    expect(st.left).toBe(2); // the cloud need not go
+    const r = place(L, { ...st, cur: 2 }, 9);
+    expect(r.popped).toEqual([10]);
+    expect(r.dropped.sort((a, b) => a - b)).toEqual([9, 19, 20]);
+    expect(r.state.left).toBe(0);
+  });
+
+  it('keeps a cloud when only a group beside it pops, and it holds what hangs from it', () => {
+    const L = level(['1........', '1C.......', '.3.......']);
+    const r = place(L, { ...initialState(L), cur: 1 }, 18);
+    expect(r.popped.sort((a, b) => a - b)).toEqual([0, 9, 18]);
+    expect(r.dropped).toEqual([]);
+    expect(r.state.cells[10]).toBe(CLOUD);
+    expect(r.state.left).toBe(1);
+  });
+
+  it('sets off a turning breaker next to a shot along its line now, and turns it after every shot', () => {
+    const L = level(['22H22....']);
+    const r = place(L, { ...initialState(L), cur: 1 }, 10);
+    expect(r.lines).toEqual([[2, 0]]);
+    expect(r.popped.sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4]);
+    expect(r.dropped).toEqual([10]);
+    const K = level(['1H1......']);
+    let st = initialState(K);
+    st = place(K, { ...st, cur: 1 }, 6).state;
+    expect(st.cells[1]).toBe(TURN + 1);
+    st = place(K, { ...st, cur: 1 }, 7).state;
+    expect(st.cells[1]).toBe(TURN + 2);
+    st = place(K, swapped(st), 8).state;
+    expect(st.cells[1]).toBe(TURN);
+  });
+
+  it('follows the two diagonals of the grid from wall to wall', () => {
+    const L = level(['111111111', '11111111', '111111111', '11111111']);
+    const on = (d: number, minRow = 0) => lineCells(L, 10, d, minRow).filter((i: number) => i < 36).sort((a: number, b: number) => a - b);
+    expect(on(1)).toEqual([2, 10, 19, 27]);
+    expect(on(2)).toEqual([1, 10, 20, 29]);
+    expect(on(2, 1)).toEqual([10, 20, 29]); // not above the screen
+  });
+
+  it('counts a countdown down with every shot and turns it to stone at zero', () => {
+    const L = level([cellChar(countdown(1, 2)) + '2.......']);
+    let st = initialState(L);
+    let r = place(L, { ...st, cur: 2 }, 5);
+    expect(r.state.cells[0]).toBe(countdown(1, 1));
+    r = place(L, { ...r.state, cur: 2 }, 7);
+    expect(r.state.cells[0]).toBe(STONE);
+    expect(r.turned).toEqual([0]);
+    expect(r.state.left).toBe(3);
+  });
+
+  it('pops a countdown in time like a bubble of its colour', () => {
+    const L = level([cellChar(countdown(1, 1)) + '1.......']);
+    const r = place(L, { ...initialState(L), cur: 1 }, 2);
+    expect(r.popped.sort((a, b) => a - b)).toEqual([0, 1, 2]);
+    expect(r.turned).toEqual([]);
+  });
+
+  it('swaps a chameleon between its two colours after every shot; it pops as the colour it has', () => {
+    const L = level([cellChar(chameleon(1, 2)) + '22......']);
+    let r = place(L, { ...initialState(L), cur: 1 }, 6);
+    expect(r.popped).toEqual([]);
+    expect(colorOf(r.state.cells[0])).toBe(2);
+    r = place(L, { ...r.state, cur: 2 }, 3);
+    expect(r.popped.sort((a, b) => a - b)).toEqual([0, 1, 2, 3]);
   });
 });

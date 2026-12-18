@@ -32,6 +32,10 @@ export const SCENES = {
   wild: { rows: ['2213345', '.W....'], cur: 1, next: 4, steps: [{ at: [2, 1] }] },
   bomb: { rows: ['3245613', '24X536', '1.....'], cur: 2, next: 4, steps: [{ at: [3, 2] }] },
   pegs: { rows: ['3411452', '4....5'], pegs: [[5.2, 2, 5.6, 3.4]], cur: 1, next: 3, steps: [{ at: [1, 1], via: 'peg' }] },
+  cloud: { rows: ['3245132', '..C...', '..6....', '.66...'], cur: 1, next: 4, steps: [{ at: [3, 1] }] },
+  turn: { rows: ['3245132', '24H536', '.1..2..'], cur: 4, next: 3, steps: [{ at: [2, 2] }] },
+  countdown: { rows: ['3211452', '..Ì...'], cur: 1, next: 3, steps: [{ at: [1, 1] }] }, // a countdown of 1 at 3
+  chameleon: { rows: ['2311452', '..Ē...'], cur: 2, next: 1, steps: [{ at: [0, 1] }, { at: [1, 1] }] }, // 4, then 1
 };
 
 /**

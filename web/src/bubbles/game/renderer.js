@@ -5,7 +5,7 @@ import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { onThemeChange, theme } from '../../shared/theme';
 import { setDeco } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
-import { BLAST, BOMB, BOMB_R, cannonX, cannonY, cellX, cellY, colorOf, LOW_ROW, MIN_ANGLE, PEG_BAR, RH, ROW, STONE, trace, WILD } from '../core/engine.js';
+import { BLAST, BOMB, BOMB_R, cannonX, cannonY, cellX, cellY, chamNext, CLOUD, colorOf, countOf, isBreaker, isCham, isCount, isTurn, lineCells, LOW_ROW, MIN_ANGLE, PEG_BAR, RH, ROW, STONE, trace, TURN, WILD } from '../core/engine.js';
 import { crewMoving, drawCrew } from './crew.js';
 import { PAD, paintBreaker, paintBreakerBeam, paintBubble, paintSpecial } from './bubble-art.js';
 import { drawBackDeco, drawFloorDeco, drawFrontDeco, drawWallDeco } from './festive.js';
@@ -68,7 +68,7 @@ const ROOMS = {
 };
 
 /** The colour of a bit of a popped bubble: its own, or grey for a stone, amber for a blast, white for a wild one. */
-const tint = (v) => (v === STONE ? '#a3a9b6' : v === BLAST || v === BOMB ? '#ffb547' : v === WILD ? '#ffffff' : COLS[colorOf(v)][0]);
+const tint = (v) => (v === STONE ? '#a3a9b6' : v === BLAST || v === BOMB ? '#ffb547' : v === WILD || v === CLOUD ? '#ffffff' : isTurn(v) ? '#9fd8ff' : COLS[colorOf(v)][0]);
 
 /** A small mark inside each colour, so the colours can be told apart without seeing them. */
 export function glyph(g, c, x, y, s) {
@@ -129,7 +129,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (g) {
       const h = px / 2, rr = (px / 2 - 1) / PAD;
       if (c === 'wildbody' || c === 'wildshine') paintSpecial(g, c, h, rr);
-      else if (c === STONE || c === BLAST || c === WILD || c === BOMB) paintSpecial(g, c === STONE ? 'stone' : c === BLAST ? 'blast' : c === BOMB ? 'bomb' : 'wild', h, rr);
+      else if (c === STONE || c === BLAST || c === WILD || c === BOMB || c === CLOUD || c === TURN) paintSpecial(g, c === STONE ? 'stone' : c === BLAST ? 'blast' : c === BOMB ? 'bomb' : c === CLOUD ? 'cloud' : c === TURN ? 'turn' : 'wild', h, rr);
       else if (typeof c === 'string') { // a row breaker's parts: its lighter bubble, the beam and the bar
         const col = Number(c.slice(4));
         if (c.startsWith('lite')) paintBubble(g, deco, LITE[col], h, rr, glyph, col, t);
@@ -151,17 +151,45 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     ctx.drawImage(sprite(`bars${colorOf(c)}`, size), x - s, y - s, 2 * s, 2 * s);
     ctx.globalAlpha = 1;
   }
+  /** What a countdown and a chameleon show on top: the shots to go, the colour that comes next. */
+  function marks(c, x, y, r = BR) {
+    if (isCount(c)) { // its number on a dark disc: the shots left before it turns to stone
+      ctx.fillStyle = 'rgba(16, 18, 28, 0.78)'; ctx.beginPath(); ctx.arc(x, y, r * 0.52, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = countOf(c) <= 1 ? '#ff8a7a' : '#ffffff';
+      ctx.font = `800 ${r * 0.78}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(countOf(c)), x, y + r * 0.04);
+    }
+    if (isCham(c)) { // the colour it turns next, as a bubble on its shoulder (over the neighbours)
+      const nx = x + r * 0.58, ny = y - r * 0.58, nr = r * 0.46;
+      ctx.fillStyle = 'rgba(16, 18, 28, 0.8)'; ctx.beginPath(); ctx.arc(nx, ny, nr + r * 0.09, 0, Math.PI * 2); ctx.fill();
+      ctx.drawImage(sprite(chamNext(c), BR), nx - nr * PAD, ny - nr * PAD, 2 * nr * PAD, 2 * nr * PAD);
+    }
+  }
+  /** A turning breaker's bar along its line now (d: 0 across, 1 /, 2 \\), glowing. */
+  function turnBar(d, x, y, r) {
+    const a = d === 0 ? 0 : d === 1 ? -Math.PI / 3 : Math.PI / 3, p = reducedMotion ? 0.8 : 0.65 + 0.35 * Math.sin(performance.now() / 300);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+    ctx.fillStyle = `rgba(120, 210, 255, ${0.35 * p})`;
+    ctx.beginPath(); ctx.roundRect(-r * 1.05, -r * 0.3, r * 2.1, r * 0.6, r * 0.3); ctx.fill();
+    ctx.fillStyle = '#eaf8ff'; ctx.strokeStyle = 'rgba(10, 30, 50, 0.8)'; ctx.lineWidth = r * 0.08;
+    ctx.beginPath(); ctx.roundRect(-r * 0.86, -r * 0.14, r * 1.72, r * 0.28, r * 0.14); ctx.fill(); ctx.stroke();
+    // arrow tips at both ends, so the line reads as reaching on
+    ctx.fillStyle = '#eaf8ff';
+    for (const s of [1, -1]) { ctx.beginPath(); ctx.moveTo(s * r * 1.02, 0); ctx.lineTo(s * r * 0.74, -r * 0.24); ctx.lineTo(s * r * 0.74, r * 0.24); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+    ctx.restore();
+  }
   /** A bubble (a cell value: a colour or a special bubble) at (x, y), radius r, faded to alpha, turned by rot (radians). */
   function bubble(c, x, y, r = BR, alpha = 1, rot = 0, bar = true) {
     if (!c || r < 0.02) return; // nothing to see (a bubble that starts growing in)
     // a Christmas ornament hangs askew: the tilt is baked into its sprite (in steps), so its light stays on the upper
     // left; the special bubbles are no ornaments and stay level
-    const t = rot && (c <= 6 || c > ROW) ? Math.round(rot / TILT_STEP) * TILT_STEP : 0;
+    const t = rot && colorOf(c) ? Math.round(rot / TILT_STEP) * TILT_STEP : 0;
     rot = c === WILD && !reducedMotion ? performance.now() / 2600 : 0; // the wild bubble's rainbow turns slowly
     // two sprite sizes only (the board's, and a larger one for bubbles that grow as they pop), scaled to r: a sprite
     // per size would paint a new one for every frame of a growing pop, which made big pops stutter
     const size = r <= BR * 1.02 ? BR : BR * 1.5, s = r * PAD + 1 / scale;
-    const pic = sprite(c > ROW ? `lite${colorOf(c)}` : c === WILD ? 'wildbody' : c, size, t);
+    // countdowns and chameleons are bubbles of their colour with a mark on top; turning breakers share one body
+    const pic = sprite(isBreaker(c) ? `lite${colorOf(c)}` : c === WILD ? 'wildbody' : isTurn(c) ? TURN : isCount(c) || isCham(c) ? colorOf(c) : c, size, t);
     ctx.globalAlpha = alpha;
     if (rot) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
@@ -169,7 +197,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       ctx.restore();
     } else ctx.drawImage(pic, x - s, y - s, 2 * s, 2 * s);
     if (c === WILD) ctx.drawImage(sprite('wildshine', size), x - s, y - s, 2 * s, 2 * s); // its shine stays put
-    if (c > ROW && bar) breakerBar(c, x, y, r, alpha);
+    if (isBreaker(c) && bar) breakerBar(c, x, y, r, alpha);
+    if (isTurn(c)) turnBar(c - TURN, x, y, r);
+    if (bar) marks(c, x, y, r);
     if (c === BOMB) { // its fuse sparks
       const p = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(performance.now() / 90);
       const fx = x + r * 0.4, fy = y - r * 1.12, gl = ctx.createRadialGradient(fx, fy, 0, fx, fy, r * (0.3 + 0.2 * p));
@@ -403,10 +433,10 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     // row breakers' beams and bars last, over their neighbours, so they show at a glance
     for (let i = 0; i < L.N; i++) {
       const c = st.cells[i];
-      if (c <= ROW || fading.has(i)) continue;
+      if (!(isBreaker(c) || isCount(c) || isCham(c)) || fading.has(i)) continue;
       const y = sy(cellY(L, i));
       if (y < -R || y > TH) continue;
-      breakerBar(c, sx(cellX(L, i)), y);
+      if (isBreaker(c)) breakerBar(c, sx(cellX(L, i)), y); else marks(c, sx(cellX(L, i)), y);
     }
     // the rows above the screen fade out (the notes above the board say how many there are)
     if (sy(0) - R < -0.3) {
@@ -713,6 +743,16 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         ctx.restore();
         continue;
       }
+      if (e.kind === 'beam') { // a turning breaker's diagonal: a bright beam that fades
+        if (t < 0) continue;
+        const k = t < 0.3 ? t / 0.3 : (1 - t) / 0.7;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = `rgba(120, 210, 255, ${0.45 * k})`; ctx.lineWidth = 0.7;
+        ctx.beginPath(); ctx.moveTo(sx(e.x), sy(e.y)); ctx.lineTo(sx(e.x2), sy(e.y2)); ctx.stroke();
+        ctx.strokeStyle = `rgba(240, 252, 255, ${k})`; ctx.lineWidth = 0.18;
+        ctx.stroke();
+        continue;
+      }
       if (e.kind === 'row') { // a bolt of lightning along the row, out from the breaker to both walls, crackling
         if (t < 0) continue;
         const y = sy(e.y), x = sx(e.x), left = WALL + 0.05, right = TW - WALL - 0.05;
@@ -965,11 +1005,17 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         const x = cellX(L, i), y = cellY(L, i);
         effects.push({ kind: 'blast', big: true, x, y, t0: now + popAt(i), dur: 700 });
       }
+      for (const [i, d] of shot.lines ?? []) { // a turning breaker: across like a row breaker, else a beam along the diagonal
+        if (d === 0) { effects.push({ kind: 'row', x: cellX(L, i), y: cellY(L, i), t0: now + popAt(i), dur: 650, glow: '#9fd8ff' }); continue; }
+        const line = lineCells(L, i, d).filter((j) => L.valid[j]), ys = line.map((j) => cellY(L, j));
+        const a = line[ys.indexOf(Math.min(...ys))], b = line[ys.indexOf(Math.max(...ys))];
+        effects.push({ kind: 'beam', x: cellX(L, a), y: cellY(L, a), x2: cellX(L, b), y2: cellY(L, b), t0: now + popAt(i), dur: 600 });
+      }
       for (const [from, to] of shot.moved ?? []) {
         effects.push({ kind: 'fly', cell: to, x: cellX(L, from), y: cellY(L, from), tx: cellX(L, to), ty: cellY(L, to), t0: now + (fast ? 0 : 200), dur: 650 });
       }
       for (const r of shot.rows ?? []) {
-        const i = shot.popped.find((c) => shot.before[c] > ROW && Math.floor(c / L.W) === r) ?? r * L.W;
+        const i = shot.popped.find((c) => isBreaker(shot.before[c]) && Math.floor(c / L.W) === r) ?? r * L.W;
         effects.push({ kind: 'row', x: cellX(L, i), y: cellY(L, i), t0: now + popAt(i), dur: 650, glow: COLS[colorOf(shot.before[i])]?.[1] });
       }
       // falls start once the pops beside them are through, rippling outwards too

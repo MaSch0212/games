@@ -22,7 +22,7 @@ export const ENDLESS = {
   solveCapMs: 2500,
   beam: 120,
   featureChance: [0, 0.35, 0.5, 0.5, 0.5], // per tier: a level gets one feature
-  features: ['blast', 'breaker', 'wild', 'stone'], // pegs stay out of Endless (they need their tutorial first)
+  features: ['blast', 'breaker', 'wild', 'stone', 'cloud', 'turn', 'countdown', 'chameleon'], // pegs stay out of Endless (they need their tutorial first)
   bombChance: [0, 0, 0.15, 0.2, 0.25],
 };
 
@@ -36,7 +36,7 @@ export function targetTier(random, difficulty) {
 }
 
 /** The special bubbles "Play custom" offers: one of the features per level, and bombs on top. */
-export const CUSTOM = ['blast', 'breaker', 'wild', 'stone', 'bomb'];
+export const CUSTOM = ['blast', 'breaker', 'wild', 'stone', 'cloud', 'turn', 'countdown', 'chameleon', 'bomb'];
 
 /**
  * The light pipeline on one seed: the generator's result (see candidate) for an Endless level of `target`. `choice`

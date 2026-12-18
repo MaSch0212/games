@@ -4,6 +4,8 @@
 
 Collected on 2026-12-17, reviewed by the owner on 2026-12-18. Ideas 1 to 5 (stones, blast bubbles, row breakers, wild
 bubbles and pegs) are implemented, each with its own chapter. Idea 6 (side-wall portals) was built and taken out again.
+Ideas 7, 8, 24 and 25 (chameleons, countdowns, clouds, turning line breakers) were implemented on 2026-12-18, with the
+decisions noted under each; their chapters come after the challenge, so the levels before them kept their places.
 Each idea now says whether it is **planned**, **parked** (not convinced yet, with the reason) or **dropped**.
 
 ## Direction: a casual game (decided 2026-12-18)
@@ -146,7 +148,10 @@ they stay out of those modes.
 These change over time, but the change follows from the number of shots fired, which is in the state already. The solver
 carries nothing new; it only has to apply the step after each shot.
 
-### 7. Chameleons (M)
+### 7. Chameleons (M): implemented
+
+- **As built:** two colours, swapping after every shot (`CHAM` cell values: the colour now and the next). A change of
+  colour never pops anything by itself; only a shot does. The bubble shows the next colour on its shoulder.
 
 - **How it plays:** a bubble split into two or three coloured segments with a pointer. After every shot it switches to
   its next colour, in a fixed order that the bubble shows. It pops like a normal bubble of the colour it has now.
@@ -158,7 +163,11 @@ carries nothing new; it only has to apply the step after each shot.
   can form a group of three by itself changing; decide that such a group pops at once (simplest, and fun to plan) and
   let the engine settle until nothing changes. Keep cycles at two colours in the first chapter.
 
-### 8. Countdown bubbles (M)
+### 8. Countdown bubbles (M): implemented
+
+- **As built:** only the countdown bubble itself turns to stone, not its neighbours. It counts the shots made while it
+  is on screen (its row at or below the view's top). Stones need not be cleared, so a stone left by a countdown never
+  makes a level unwinnable, and the level is not lost early. The number is part of the cell value (`COUNT`).
 
 - **How it plays:** a coloured bubble with a number. The number drops by one with every shot. If it reaches zero while
   the bubble is still there, the bubble and its six neighbours turn to stone. Popping or dropping it in time removes
@@ -377,7 +386,11 @@ least M even when the rules are short.
   that nudges players to buy things; here it belongs to the level.)
 - **Generator:** sparingly, a few levels with one bomb.
 
-### 24. Clouds (S to M, planned)
+### 24. Clouds (S to M): implemented
+
+- **As built:** only a shot landing next to a cloud pops it (and blasts, bombs and lines reaching it); a group popping
+  beside it does not. Clouds need not be cleared for the win, like stones. The generator puts a cloud in the mass a
+  cheap group cuts loose, next to that group: once the group pops, the cloud holds the mass until it is shot.
 
 - **How it plays (from another game, noted 2026-12-18):** a cloud holds bubbles in place, much like a lock (idea 12):
   it is pinned to the back wall, never falls, and what hangs from it does not fall either. Unlike a lock it needs no
@@ -400,7 +413,11 @@ least M even when the rules are short.
   purpose and sparingly. A hidden "mystery" bubble adds hidden information on top of the hidden rows; avoid that.
 
 
-### 25. Turning line breakers (M, planned)
+### 25. Turning line breakers (M): implemented
+
+- **As built:** colourless, like a blast bubble (the owner's decision): a shot landing next to it sets it off, or an
+  explosion reaching it. Letters H, R and L start it across, rising (/) or falling (\\). The line stops at the top of the
+  view. A swap does not turn it.
 
 - **How it plays (from another game, noted 2026-12-18):** a row breaker (idea 3) whose bar points along one of the
   three directions of the hex grid: across (as now), or along one of the two diagonals. It turns to the next direction

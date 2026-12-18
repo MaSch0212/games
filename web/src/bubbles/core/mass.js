@@ -2,7 +2,7 @@
 // No randomness.
 //   fallAfter(set)  what no longer hangs from the ceiling once the cells of `set` are gone (the "mass" of the set)
 //   depths()        how many bubbles lie between a cell and the open space a shot can reach (0: on the frontier)
-import { BOMB_R, cellX, cellY, colorOf, STONE, WILD } from './engine.js';
+import { BOMB_R, cellX, cellY, CLOUD, colorOf, STONE, WILD } from './engine.js';
 
 export const rowOf = (L, i) => Math.floor(i / L.W);
 
@@ -10,6 +10,7 @@ export const rowOf = (L, i) => Math.floor(i / L.W);
 export function fallAfter(L, cells, gone) {
   const hang = new Uint8Array(L.N), stack = [];
   for (let c = 0; c < L.W; c++) if (cells[c] && !gone.has(c)) { hang[c] = 1; stack.push(c); }
+  for (let i = L.W; i < L.N; i++) if (cells[i] === CLOUD && !gone.has(i)) { hang[i] = 1; stack.push(i); } // clouds hold
   while (stack.length) {
     const i = stack.pop();
     for (let k = 0; k < 6; k++) {

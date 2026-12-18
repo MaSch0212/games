@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isWon, shoot, swapped } from '../core/engine.js';
+import { CLOUD, isCham, isCount, isWon, shoot, swapped } from '../core/engine.js';
 import { aimAt, cellOf, SCENES, sceneLevel } from './tutorial-scenes.js';
 
 /** What each scene's shots must do, so its card shows what its line says. */
@@ -16,6 +16,10 @@ const SHOWS: Record<string, (r: NonNullable<ReturnType<typeof shoot>>) => boolea
   wild: (r) => r.combos.length === 1,
   bomb: (r) => r.bombs.length === 1,
   pegs: (r) => r.path.some((p: { peg?: boolean }) => p.peg) && r.popped.length === 3,
+  cloud: (r) => r.popped.some((i: number) => r.before[i] === CLOUD) && r.dropped.length >= 2,
+  turn: (r) => r.lines.length === 1 && r.dropped.length >= 2,
+  countdown: (r) => r.popped.some((i: number) => isCount(r.before[i])),
+  chameleon: (r) => r.popped.some((i: number) => isCham(r.before[i])) && r.popped.length >= 4,
 };
 
 describe('the tutorial scenes', () => {
