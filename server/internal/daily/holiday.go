@@ -71,13 +71,17 @@ type window struct {
 // was off near the end), the newest first. Holidays that went by before the server made any of their levels (before
 // it was set up or updated to make them) are left out.
 func HolidaysWanted(ctx context.Context, d *sql.DB, now time.Time) ([]HolidayRef, error) {
+	return holidaysWanted(ctx, d, HolidayCollection, HolidayID, now)
+}
+
+func holidaysWanted(ctx context.Context, d *sql.DB, collection string, idOf func(string, int, int) string, now time.Time) ([]HolidayRef, error) {
 	today := Today(now)
 	var all []window
 	if err := call(ctx, &all, "holidaysAround", today); err != nil {
 		return nil, err
 	}
 	have := map[string]bool{}
-	rows, err := d.QueryContext(ctx, `SELECT id FROM levels WHERE collection = ?`, HolidayCollection)
+	rows, err := d.QueryContext(ctx, `SELECT id FROM levels WHERE collection = ?`, collection)
 	if err != nil {
 		return nil, err
 	}
@@ -96,7 +100,7 @@ func HolidaysWanted(ctx context.Context, d *sql.DB, now time.Time) ([]HolidayRef
 	var soon, past []HolidayRef
 	begun := func(w window) bool {
 		for n := 1; n <= w.Levels; n++ {
-			if have[HolidayID(w.Holiday, w.Year, n)] {
+			if have[idOf(w.Holiday, w.Year, n)] {
 				return true
 			}
 		}
@@ -104,7 +108,7 @@ func HolidaysWanted(ctx context.Context, d *sql.DB, now time.Time) ([]HolidayRef
 	}
 	add := func(list []HolidayRef, w window) []HolidayRef {
 		for n := 1; n <= w.Levels; n++ {
-			if !have[HolidayID(w.Holiday, w.Year, n)] {
+			if !have[idOf(w.Holiday, w.Year, n)] {
 				list = append(list, HolidayRef{w.Holiday, w.Year, n})
 			}
 		}
@@ -158,9 +162,13 @@ func StoreHoliday(ctx context.Context, d *sql.DB, l HolidayLevel) error {
 // ReleasedHolidays lists the holiday levels served at the time now (their day has begun): the newest holiday first, its
 // levels in order.
 func ReleasedHolidays(ctx context.Context, d *sql.DB, now time.Time) ([]json.RawMessage, error) {
+	return releasedHolidays(ctx, d, HolidayCollection, now)
+}
+
+func releasedHolidays(ctx context.Context, d *sql.DB, collection string, now time.Time) ([]json.RawMessage, error) {
 	rows, err := d.QueryContext(ctx, `
 		SELECT data FROM levels WHERE collection = ? AND active = 1 AND json_extract(data, '$.day') <= ?
-		ORDER BY position / 100 DESC, position`, HolidayCollection, Today(now))
+		ORDER BY position / 100 DESC, position`, collection, Today(now))
 	if err != nil {
 		return nil, err
 	}

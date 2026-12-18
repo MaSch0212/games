@@ -33,6 +33,9 @@ import (
 //go:embed gen.js
 var script string
 
+//go:embed bubbles.js
+var bubblesScript string
+
 // Collection is the levels table's collection of the daily challenges.
 const Collection = "daily"
 
@@ -83,16 +86,17 @@ func monday(date string) string {
 var ErrNoLevel = errors.New("no level found")
 
 var (
-	setupOnce  sync.Once
-	nodePath   string
-	scriptPath string
-	setupErr   error
+	setupOnce   sync.Once
+	nodePath    string
+	scriptPath  string
+	bubblesPath string
+	setupErr    error
 )
 
-// setup finds Node and writes the embedded generator to the temp folder, once. Node is asked for its own path: a
+// setup finds Node and writes the embedded generators (Sokoban's and Bubbles') to the temp folder, once. Node is asked for its own path: a
 // "node" on the PATH may be a version manager's launcher (mise, nvm), and stopping a launcher would leave the real Node
 // running on. The script file is named by its content, so servers of other versions on the same machine keep their own.
-func setup() (node, file string, err error) {
+func setup() (node, file, bubbles string, err error) {
 	setupOnce.Do(func() {
 		out, err := exec.Command("node", "-p", "process.execPath").Output()
 		if err != nil {
@@ -100,20 +104,38 @@ func setup() (node, file string, err error) {
 			return
 		}
 		nodePath = strings.TrimSpace(string(out))
-		sum := sha256.Sum256([]byte(script))
-		scriptPath = filepath.Join(os.TempDir(), "games-daily-"+hex.EncodeToString(sum[:8])+".js")
-		setupErr = os.WriteFile(scriptPath, []byte(script), 0o644)
+		write := func(name, code string) string {
+			sum := sha256.Sum256([]byte(code))
+			path := filepath.Join(os.TempDir(), name+"-"+hex.EncodeToString(sum[:8])+".js")
+			if err := os.WriteFile(path, []byte(code), 0o644); err != nil && setupErr == nil {
+				setupErr = err
+			}
+			return path
+		}
+		scriptPath, bubblesPath = write("games-daily", script), write("games-bubbles", bubblesScript)
 	})
-	return nodePath, scriptPath, setupErr
+	return nodePath, scriptPath, bubblesPath, setupErr
 }
 
 // call runs the function name of gen.js with args in a Node process (`node gen.js <name> <args as JSON>...`, the
 // result as JSON on stdout) and decodes its result into out. It returns ErrNoLevel when the function returns null, and
 // stops the process when ctx ends.
 func call(ctx context.Context, out any, name string, args ...any) error {
-	node, file, err := setup()
+	return run(ctx, false, out, name, args...)
+}
+
+// callBubbles is call for Bubbles' generator (bubbles.js).
+func callBubbles(ctx context.Context, out any, name string, args ...any) error {
+	return run(ctx, true, out, name, args...)
+}
+
+func run(ctx context.Context, bubbles bool, out any, name string, args ...any) error {
+	node, file, bfile, err := setup()
 	if err != nil {
 		return err
+	}
+	if bubbles {
+		file = bfile
 	}
 	argv := []string{file, name}
 	for _, a := range args {
@@ -178,9 +200,13 @@ func Store(ctx context.Context, d *sql.DB, l Level) error {
 
 // Released lists the challenges served at the time now, newest first.
 func Released(ctx context.Context, d *sql.DB, now time.Time) ([]json.RawMessage, error) {
+	return released(ctx, d, Collection, now)
+}
+
+func released(ctx context.Context, d *sql.DB, collection string, now time.Time) ([]json.RawMessage, error) {
 	rows, err := d.QueryContext(ctx, `
 		SELECT data FROM levels WHERE collection = ? AND active = 1 AND json_extract(data, '$.date') <= ?
-		ORDER BY position DESC`, Collection, Today(now))
+		ORDER BY position DESC`, collection, Today(now))
 	if err != nil {
 		return nil, err
 	}
@@ -208,10 +234,14 @@ func IsReleased(ctx context.Context, d *sql.DB, id string, now time.Time) (bool,
 // Wanted lists the dates to generate at the time now, most urgent first: today, then the rest of this week and the
 // next. When the server was off for a while, the days missed since the newest stored level come too (up to 8 weeks).
 func Wanted(ctx context.Context, d *sql.DB, now time.Time) ([]string, error) {
+	return wanted(ctx, d, Collection, now)
+}
+
+func wanted(ctx context.Context, d *sql.DB, collection string, now time.Time) ([]string, error) {
 	today := Today(now)
 	from := monday(today)
 	var newest sql.NullString
-	if err := d.QueryRowContext(ctx, `SELECT MAX(json_extract(data, '$.date')) FROM levels WHERE collection = ?`, Collection).Scan(&newest); err != nil {
+	if err := d.QueryRowContext(ctx, `SELECT MAX(json_extract(data, '$.date')) FROM levels WHERE collection = ?`, collection).Scan(&newest); err != nil {
 		return nil, err
 	}
 	if newest.Valid && newest.String < from {
@@ -219,7 +249,7 @@ func Wanted(ctx context.Context, d *sql.DB, now time.Time) ([]string, error) {
 	}
 	to := addDays(monday(today), 13)
 	have := map[string]bool{}
-	rows, err := d.QueryContext(ctx, `SELECT json_extract(data, '$.date') FROM levels WHERE collection = ? AND json_extract(data, '$.date') >= ?`, Collection, from)
+	rows, err := d.QueryContext(ctx, `SELECT json_extract(data, '$.date') FROM levels WHERE collection = ? AND json_extract(data, '$.date') >= ?`, collection, from)
 	if err != nil {
 		return nil, err
 	}

@@ -110,6 +110,20 @@ func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken str
 		w.Header().Set("Cache-Control", "no-cache")
 		writeJSON(w, http.StatusOK, map[string]any{"levels": levels})
 	})
+	for path, list := range map[string]func(context.Context, *sql.DB, time.Time) ([]json.RawMessage, error){
+		"GET /api/bubbles/daily": daily.ReleasedBubbles, "GET /api/bubbles/holidays": daily.ReleasedBubblesHolidays,
+	} {
+		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
+			levels, err := list(r.Context(), d, time.Now())
+			if err != nil {
+				log.Printf("%s: %v", path, err)
+				writeError(w, http.StatusInternalServerError, "could not read the levels")
+				return
+			}
+			w.Header().Set("Cache-Control", "no-cache")
+			writeJSON(w, http.StatusOK, map[string]any{"levels": levels})
+		})
+	}
 	mux.HandleFunc("POST /api/ratings", submitRating(d))
 	mux.HandleFunc("GET /api/admin/ratings", exportRatings(d, adminToken))
 	accounts.Routes(mux)
