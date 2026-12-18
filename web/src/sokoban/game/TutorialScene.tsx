@@ -43,6 +43,7 @@ export const RULES: Record<string, Scene[]> = {
   door: [
     { rows: ['#######', '#@X x*#', '#######'], moves: 'r' }, // A door is shut while its plate is empty.
     { rows: ['######', '#@ $x#', '##X###', '#  * #', '######'], moves: 'rrldd' }, // A box on the plate keeps the door open.
+    { rows: ['#####', '#@x #', '##X##', '#*  #', '#####'], moves: 'rdd' }, // You can hold a plate yourself: stand on it and walk through.
   ],
   fence: [
     { rows: ['#######', '#@ = *#', '#######'], moves: 'rrr' }, // You can climb over steps.
@@ -95,6 +96,8 @@ export const RULES: Record<string, Scene[]> = {
   ],
   crumble: [
     { rows: ['######', '#@: *#', '######'], moves: 'rrl' }, // Crumbling floor holds you once, then it is a hole.
+    { rows: ['#######', '#@$: .#', '#######'], moves: 'rrr' }, // A box doesn't break it: only you do, by walking off it.
+    { rows: ['########', '#@:  $ #', '#*     #', '########'], moves: 'rrdrrrulll' }, // Once it is a hole, a box pushed in fills it.
   ],
 };
 
