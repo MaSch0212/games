@@ -166,7 +166,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   function bubble(c, x, y, r = BR, alpha = 1, rot = 0) {
     if (!c || r < 0.02) return; // nothing to see (a bubble that starts growing in)
     if (c === WILD && !reducedMotion) rot = performance.now() / 2600; // its rainbow turns slowly
-    const pic = sprite(c, r), s = r * PAD + 1 / scale;
+    // two sprite sizes only (the board's, and a larger one for bubbles that grow as they pop), scaled to r: a sprite
+    // per size would paint a new one for every frame of a growing pop, which made big pops stutter
+    const pic = sprite(c, r <= BR * 1.02 ? BR : BR * 1.5), s = r * PAD + 1 / scale;
     ctx.globalAlpha = alpha;
     if (rot) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
