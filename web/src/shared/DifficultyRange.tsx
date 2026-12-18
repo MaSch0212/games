@@ -22,8 +22,10 @@ export function rangeOf(v: unknown): TierRange {
 export const tierIn = (r: TierRange, random = Math.random) => r[0] + Math.floor(random() * (r[1] - r[0] + 1));
 
 /**
- * labels: the five tiers' names, Easy first. Two range inputs on one track (only their handles take the pointer); the
- * handles may meet (a single tier) but not pass each other. Tapping a tier's name moves the nearer handle to it.
+ * labels: the five tiers' names, Easy first (the range is named at the top right). A slot with each tier's dots (one
+ * to five, in its colour, as on the level tiles) and the chosen span filled; two range inputs on it (only their
+ * handles, rings around a tier's dots, take the pointer), which may meet but not pass each other. Tapping a tier's
+ * dots moves the nearer handle there.
  */
 export function DifficultyRange(props: { labels: string[]; value: TierRange; onChange: (r: TierRange) => void }) {
   const at = (tier: number) => String((tier - 1) / 4); // where a tier sits along the handles' way, 0 to 1
@@ -43,19 +45,22 @@ export function DifficultyRange(props: { labels: string[]; value: TierRange; onC
         <span class="muted">{t('range')}</span>
         <strong>{props.value[0] === props.value[1] ? name(props.value[0]) : `${name(props.value[0])} – ${name(props.value[1])}`}</strong>
       </div>
-      <div class="diff-range-track">
+      <div class="diff-range-slot">
         <div class="diff-range-fill" />
+        <For each={[1, 2, 3, 4, 5]}>
+          {(tier) => (
+            <button type="button" class="diff-range-stop" tabIndex={-1} aria-hidden="true" data-tier={tier} style={{ '--at': at(tier) }}
+              classList={{ on: tier >= props.value[0] && tier <= props.value[1] }} onClick={() => tap(tier)}>
+              <For each={Array.from({ length: tier })}>{() => <i />}</For>
+            </button>
+          )}
+        </For>
         <For each={[0, 1] as const}>
           {(side) => (
             <input type="range" min="1" max="5" step="1" value={props.value[side]} aria-label={t(side ? 'toLabel' : 'fromLabel')}
-              aria-valuetext={name(props.value[side])} data-tier={props.value[side]}
+              aria-valuetext={name(props.value[side])}
               onInput={(e) => { set(side, Number(e.currentTarget.value)); e.currentTarget.value = String(props.value[side]); }} />
           )}
-        </For>
-      </div>
-      <div class="diff-range-ticks" aria-hidden="true">
-        <For each={props.labels}>
-          {(l, i) => <button type="button" tabIndex={-1} data-tier={i() + 1} style={{ '--at': at(i() + 1) }} classList={{ on: i() + 1 >= props.value[0] && i() + 1 <= props.value[1] }} onClick={() => tap(i() + 1)}>{l}</button>}
         </For>
       </div>
     </div>
