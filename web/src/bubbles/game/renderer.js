@@ -608,6 +608,21 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     effects = effects.filter((e) => now - e.t0 < e.dur);
     for (const e of effects) {
       const t = (now - e.t0) / e.dur;
+      if (e.kind === 'num') { // the points of one bubble, rising a little and fading
+        if (t < 0) continue;
+        const a = t < 0.15 ? t / 0.15 : (1 - t) / 0.85;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, a);
+        ctx.font = `800 ${e.big ? 0.46 : 0.36}px system-ui, sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const tx = sx(e.x), ty = sy(e.y) - t * 0.7;
+        ctx.lineWidth = 0.09; ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.strokeText(e.text, tx, ty);
+        ctx.fillStyle = e.big ? '#ffd36b' : '#ffffff';
+        ctx.fillText(e.text, tx, ty);
+        ctx.restore();
+        continue;
+      }
       if (e.kind === 'text') {
         // points rising from where a shot landed
         if (t < 0) continue;
@@ -844,9 +859,16 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       for (const i of shot.dropped) {
         effects.push({ kind: 'fall', cell: i, color: shot.before[i], x: cellX(L, i), y: cellY(L, i), t0: now + popEnd + Math.random() * 60, dur: 900, vx: (Math.random() - 0.5) * 1.6, vy: -1 - Math.random() * 2 });
       }
+      // every bubble shows what it scored, where it went; a big shot shows its sum too
+      const sc = shot.score;
+      if (sc && !fast) {
+        shot.popped.forEach((i, k) => sc.pop[k] && effects.push({ kind: 'num', text: String(sc.pop[k]), x: cellX(L, i), y: cellY(L, i), t0: now + Math.hypot(cellX(L, i) - lx, cellY(L, i) - ly) * 35 + 80, dur: 750, big: false }));
+        shot.dropped.forEach((i, k) => sc.drop[k] && effects.push({ kind: 'num', text: String(sc.drop[k]), x: cellX(L, i), y: cellY(L, i), t0: now + popEnd + 40 + k * 12, dur: 850, big: sc.drop[k] >= 100 }));
+      }
     }
-    if (shot.points && !reducedMotion) {
-      effects.push({ kind: 'text', text: `+${shot.points}`, x: cellX(L, shot.cell), y: cellY(L, shot.cell), t0: now + (fast ? 0 : 60), dur: 900, size: shot.points / 200 });
+    const total = typeof shot.points === 'number' ? shot.points : shot.score?.total ?? 0;
+    if (total >= 300 && !reducedMotion) {
+      effects.push({ kind: 'text', text: `+${total.toLocaleString()}`, x: cellX(L, shot.cell), y: cellY(L, shot.cell), t0: now + (fast ? 0 : 260), dur: 1100, size: total / 1500 });
     }
     if (fast) { if (follow) view = after.top; scroll = null; loop(); return; }
     // the colour coming up left the board: the cannon swaps it, while the pops run

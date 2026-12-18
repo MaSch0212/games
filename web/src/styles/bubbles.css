@@ -2,6 +2,13 @@
 .bubbles-stage { max-width: 520px; }
 .bubbles-stage canvas { cursor: none; /* the renderer draws its own crosshair */ box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
 .stats b.low { color: var(--danger-text); }
+.stats b.score { font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
+.star-meter { position: relative; height: 8px; margin: 0.55rem auto 0.1rem; width: min(100%, 360px); border-radius: 999px; background: var(--tint); border: 1px solid var(--btn-top); }
+.star-meter .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: linear-gradient(90deg, #f6b73c, #ffd76a); transition: width 0.25s ease-out; }
+.star-meter .mark { position: absolute; top: 50%; transform: translate(-50%, -50%); display: flex; gap: 0; padding: 1px 3px; border-radius: 999px; background: var(--bg); border: 1px solid var(--btn-top); line-height: 0; }
+.star-meter .mark .i { width: 12px; height: 12px; color: var(--muted); opacity: 0.6; transition: color 0.2s, opacity 0.2s, transform 0.2s; }
+.star-meter .mark.on .i { color: #f6b73c; opacity: 1; transform: scale(1.15); }
+.win-bonus { text-align: center; margin: 0.3rem 0 0; }
 .bubbles-help { text-align: left; }
 .bubbles-help h2 { text-align: center; }
 .bubbles-help ul { margin: 0 0 0.75rem; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.45rem; line-height: 1.4; }

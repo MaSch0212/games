@@ -6,7 +6,7 @@
 // the screen, so the player never sees it. Each segment has a difficulty of its own, drawn at random (Rush only up to
 // Hard), and a seeded generator draws them, so a run plays the same way from the same seed.
 //
-// Zen: no shot limit, no end; points for every bubble that pops (10) or falls (20).
+// Zen: no shot limit, no end; points as in the campaign (engine.js shotPoints), without the bonus for shots left.
 // Rush: the board slides down by itself (state.top, the view's top row, goes down over time), faster and faster up to
 // a top speed; a run ends when the lowest bubble comes LOSE_ROW rows below the top of the screen. The score is the
 // time the run lasted.
@@ -31,10 +31,8 @@ export const FAST = 4;
 /** How often each difficulty comes up in a segment. */
 const WEIGHTS = { zen: [0.24, 0.3, 0.24, 0.13, 0.09], rush: [0.35, 0.4, 0.25] };
 
-export const POINTS_POP = 10, POINTS_DROP = 20;
-/** Points for a shot (see engine.js place): what popped and what fell. */
-export const pointsFor = (shot) =>
-  shot.popped.length * POINTS_POP + shot.dropped.filter((i) => i !== shot.cell).length * POINTS_DROP; // a shot that only falls itself scores nothing
+/** Points for a shot (see engine.js shotPoints): what popped and what fell. */
+export const pointsFor = (shot) => shot.score.total;
 
 /** Rush: how fast the board moves after `seconds`, in rows per second. */
 export const speedAt = (seconds) => Math.min(VMAX, V0 + ((VMAX - V0) * seconds) / RAMP);

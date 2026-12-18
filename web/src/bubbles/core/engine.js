@@ -201,14 +201,38 @@ export function initialState(L) {
       if (v) cells[r * L.W + c] = v;
     }
   });
-  let left = 0;
-  for (let i = 0; i < L.N; i++) if (cells[i]) left++;
+  const left = countLeft(L, cells);
   const mask = shotMask(L, cells);
   let rng = (L.def.seed ?? 1) >>> 0, wait = 0, cur, next;
   [rng, cur, wait] = draw(rng, mask, wait);
   [rng, next, wait] = draw(rng, mask, wait);
-  return { cells, rng, wait, cur, next, shots: 0, left, top: viewTop(lowestRow(L, cells)) };
+  return { cells, rng, wait, cur, next, shots: 0, left, score: 0, top: viewTop(lowestRow(L, cells)) };
 }
+
+/** The bubbles still to clear: every bubble but stones, which need not go (a level is won when only stones are left). */
+function countLeft(L, cells) {
+  let n = 0;
+  for (let i = 0; i < L.N; i++) if (cells[i] && cells[i] !== STONE) n++;
+  return n;
+}
+
+// ---- points ----
+// Points reward what the game is about: few shots, dropping rather than popping, and much at once. A popped bubble
+// scores 10, more in a big group (+5 for each beyond the third, up to 50); a dropped bubble scores 30, and each further
+// one of the same shot 15 more (up to 200), so a big drop is worth far more than many small ones. Every shot not used
+// when the board is clear scores SHOT_BONUS.
+export const SHOT_BONUS = 500;
+export const popPoints = (k) => Math.min(50, 10 + 5 * Math.max(0, k - 2));
+export const dropPoints = (k) => Math.min(200, 30 + 15 * k);
+/** The points of one shot's bubbles: popped ones in pop order, then dropped ones (the shot itself when it falls: 0). */
+export function shotPoints(shot) {
+  const pop = shot.popped.map((_, k) => popPoints(k));
+  let n = 0;
+  const drop = shot.dropped.map((i) => (i === shot.cell ? 0 : dropPoints(n++)));
+  return { pop, drop, total: pop.reduce((a, b) => a + b, 0) + drop.reduce((a, b) => a + b, 0) };
+}
+/** The score of a won game: its points and the bonus for the shots not used. */
+export const finalScore = (L, st) => st.score + Math.max(0, shotsLeft(L, st)) * SHOT_BONUS;
 
 export const swapped = (st) => ({ ...st, cur: st.next, next: st.cur });
 export const isWon = (st) => st.left === 0;
@@ -414,7 +438,7 @@ export function place(L, st, cell) {
     }
     for (let i = 0; i < L.N; i++) if (cells[i] && !hang[i]) { dropped.push(i); cells[i] = 0; }
   }
-  const left = st.left + 1 - popped.length - dropped.length;
+  const left = countLeft(L, cells);
   const mask = shotMask(L, cells);
   let rng = st.rng, wait = st.wait ?? 0, cur = st.next, next;
   [rng, next, wait] = draw(rng, mask, wait);
@@ -423,8 +447,10 @@ export function place(L, st, cell) {
   if (left > 0 && !(mask & (1 << cur))) { reloaded = cur; [rng, cur, wait] = draw(rng, mask, wait); }
   if (left > 0 && !(mask & (1 << next))) [rng, next, wait] = draw(rng, mask, wait);
   const before = st.cells;
+  const pts = shotPoints({ popped, dropped, cell });
   return {
-    state: { ...st, cells, rng, wait, cur, next, shots: st.shots + 1, left, top: left && L.def.mode !== 'rush' ? viewTop(lowestRow(L, cells)) : st.top },
+    score: pts,
+    state: { ...st, cells, rng, wait, cur, next, shots: st.shots + 1, left, score: (st.score ?? 0) + pts.total, top: left && L.def.mode !== 'rush' ? viewTop(lowestRow(L, cells)) : st.top },
     color, popped, dropped, before, reloaded, blasts, rows,
   };
 }
@@ -495,15 +521,33 @@ export function stateKey(st) {
 }
 
 /**
- * Stars count the bubbles left in the cannon when the board is clear: a fall clears many bubbles with one shot, so
- * cutting bubbles off is what saves them. A win earns 1 star, at least `two` bubbles left 2, at least `three` left 3.
- * The limits come from par (the fewest shots the solver found) and the level's shots.
+ * The best score known for a level: its solution's (`def.points` when the level stores it, else replayed). The stars
+ * are set from it: three for 80 % of it, two for half; a win is one star. The Optimal badge stays on shots (par).
  */
-export function starLimits(def) {
-  const best = def.shots - def.par;
-  return { three: Math.max(1, best - Math.max(1, Math.round(def.par * 0.15))), two: Math.max(1, best - Math.max(3, Math.round(def.par * 0.45))) };
+const bestScores = new WeakMap();
+export function bestScore(def) {
+  if (def.points) return def.points;
+  let s = bestScores.get(def);
+  if (s == null) {
+    const L = loadLevel(def);
+    let st = initialState(L);
+    for (const m of def.solution ?? []) {
+      if (m.swap) st = swapped(st);
+      const r = shoot(L, st, m.deg);
+      if (!r) break;
+      st = r.state;
+    }
+    s = isWon(st) ? finalScore(L, st) : 0;
+    bestScores.set(def, s);
+  }
+  return s;
 }
-export function starsFor(def, left) {
+const round = (v) => Math.max(10, Math.round(v / 10) * 10);
+export function starLimits(def) {
+  const best = bestScore(def);
+  return { three: round(best * 0.8), two: round(best * 0.5) };
+}
+export function starsFor(def, score) {
   const l = starLimits(def);
-  return left >= l.three ? 3 : left >= l.two ? 2 : 1;
+  return score >= l.three ? 3 : score >= l.two ? 2 : 1;
 }

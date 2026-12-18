@@ -4,7 +4,7 @@ import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
 import { Icon } from '../../shared/Icon';
 import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
-import { featuresOf, initialState, isWon, loadLevel, shoot, shotsLeft, starLimits, swapped } from '../core/engine.js';
+import { featuresOf, finalScore, initialState, isWon, loadLevel, shoot, SHOT_BONUS, shotsLeft, starLimits, swapped } from '../core/engine.js';
 import { t, tr } from '../i18n';
 import type { BubbleLevel } from '../levels';
 import { Badges, Pips, Stars } from '../Stars';
@@ -13,7 +13,7 @@ import { attachInput } from './input';
 import { createRenderer, drawFeature, reducedMotion, rowsAbove } from './renderer.js';
 
 type State = ReturnType<typeof initialState>;
-type Win = { left: number; shots: number; stars: number; flawless: boolean; hadFlawless: boolean; optimal: boolean; hadOptimal: boolean; beyond: boolean; newBest: boolean };
+type Win = { score: number; bonus: number; shots: number; stars: number; flawless: boolean; hadFlawless: boolean; optimal: boolean; hadOptimal: boolean; beyond: boolean; newBest: boolean };
 
 /** Where the way back leads: the campaign's levels by default. */
 export type Back = { href: string; label: string };
@@ -30,6 +30,9 @@ export function GameHeader(props: { title?: JSX.Element; back?: Back }) {
     </header>
   );
 }
+
+/** A score with thousands separators, in the page's language. */
+const fmt = (n: number) => n.toLocaleString(document.documentElement.lang || undefined);
 
 const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
@@ -77,8 +80,20 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   }
   /** Room the bubbles count keeps, so it does not change width with each shot. */
   const leftDigits = String(def.shots).length;
-  /** The fewest shots of a win (the save keeps the most bubbles left, the same thing counted the other way). */
-  const bestShots = () => { const b = save.best(def.id); return b == null ? null : def.shots - b; };
+  // The points on the meter: the board's points while playing; at a win the bonus for the shots left counts up on top.
+  const [shown, setShown] = createSignal(0);
+  const meterMax = Math.max(limits.three * 1.12, 1);
+  let countUp = 0;
+  function showScore(to: number, slow = false) {
+    cancelAnimationFrame(countUp);
+    const from = shown(), t0 = performance.now(), dur = slow && !reducedMotion ? 1200 : 0;
+    const step = (now: number) => {
+      const f = dur ? Math.min(1, (now - t0) / dur) : 1;
+      setShown(Math.round(from + (to - from) * (1 - (1 - f) ** 3)));
+      if (f < 1) countUp = requestAnimationFrame(step);
+    };
+    step(t0);
+  }
 
   function setAim(deg: number) {
     aim = Math.min(171, Math.max(9, deg));
@@ -98,6 +113,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     await renderer!.play(shot, shot.state);
     if (no !== shotNo) return; // a newer shot, an undo or a restart came first
     showState(shot.state, true);
+    showScore(shot.state.score);
     if (isWon(shot.state)) won();
     else if (shotsLeft(L, shot.state) <= 0) { setLost(true); renderer?.setMood('shock'); }
   }
@@ -117,6 +133,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     setUsedUndo(true);
     setLost(false);
     showState(h[h.length - 1], true);
+    showScore(h[h.length - 1].score);
     renderer?.rewind(h[h.length - 1]); // like rewinding a tape, as in Sokoban
   }
 
@@ -129,6 +146,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     setWin(null);
     setLost(false);
     showState(initialState(L));
+    showScore(0);
   }
   function restartTapped() {
     if (!touchScreen() || !history().length || restartArmed()) { restart(); return; }
@@ -138,9 +156,11 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
 
   function won() {
     renderer?.setMood('happy');
-    const r = save.recordWin(def, left(), usedUndo());
-    const w = { left: left(), shots: def.shots - left(), stars: r.stars, flawless: r.flawless, hadFlawless: r.hadFlawless, optimal: r.optimal, hadOptimal: r.hadOptimal, beyond: r.beyond, newBest: r.isBest && r.hadBest };
-    setTimeout(() => setWin(w), reducedMotion ? 0 : 500);
+    const s = state(), score = finalScore(L, s);
+    showScore(score, true); // the shots left count up on the meter
+    const r = save.recordWin(def, score, s.shots, usedUndo());
+    const w = { score, bonus: score - s.score, shots: s.shots, stars: r.stars, flawless: r.flawless, hadFlawless: r.hadFlawless, optimal: r.optimal, hadOptimal: r.hadOptimal, beyond: r.beyond, newBest: r.isBest && r.hadBest };
+    setTimeout(() => setWin(w), reducedMotion ? 0 : 1500);
   }
 
   const closeHelp = () => { save.markSeen('basic'); for (const f of feats) save.markSeen(f); setHelp(null); };
@@ -171,6 +191,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     onCleanup(() => {
       detach();
       clearTimeout(restartTimer);
+      cancelAnimationFrame(countUp);
       renderer!.destroy();
     });
   });
@@ -185,21 +206,30 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
           <h1 class="level-title"><span class="level-kind">{props.kind}</span> <span id="level-num">{props.num}</span></h1>
           <div class="level-facts">
             <span class="level-tier" data-tier={def.tier}>{tr('label.', def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
-            <span id="goal" title={t('goalTitle', { n: def.shots - limits.three })}><Icon name="star" class="i star on" /> {t('goal', { n: def.shots - limits.three })}</span>
+            <span id="goal" title={t('goalTitle', { n: fmt(limits.three) })}><Icon name="star" class="i star on" /> {t('goal', { n: fmt(limits.three) })}</span>
           </div>
         </div>
       } />
 
-      {/* the player's own play: one pill, right above the notes and the board. Shots made (what the goal, the best and
-          the stars count, like Sokoban's moves) and the bubbles still in the cannon */}
+      {/* the player's own play: one pill, right above the meter and the board. The bubbles still in the cannon, the
+          points so far (they give the stars) and the best score */}
       <div class="stats">
-        <span><span>{t('shots')}</span> <b style={{ 'min-width': `${leftDigits}ch` }}>{def.shots - left()}</b></span>
         <span><span>{t('left')}</span> <b ref={leftEl} classList={{ low: left() <= 3 }} style={{ 'min-width': `${leftDigits}ch` }}>{left()}</b></span>
-        <span><span>{t('best')}</span> <b>{bestShots() ?? '–'}</b>{' '}
+        <span><span>{t('points')}</span> <b class="score">{fmt(shown())}</b></span>
+        <span><span>{t('best')}</span> <b>{save.best(def.id) != null ? fmt(save.best(def.id)!) : '–'}</b>{' '}
           <span class="stars small">
             <Show when={save.best(def.id) != null}><Stars n={stars()} /><Badges flawless={save.flawless(def.id)} optimal={save.optimal(def.id)} /></Show>
           </span>
         </span>
+      </div>
+      {/* the star meter: the points so far against the marks for two and three stars */}
+      <div class="star-meter" role="meter" aria-label={t('points')} aria-valuemin={0} aria-valuemax={limits.three} aria-valuenow={Math.min(shown(), limits.three)}>
+        <div class="fill" style={{ width: `${Math.min(100, (shown() / meterMax) * 100)}%` }} />
+        {[limits.two, limits.three].map((v, k) => (
+          <span class="mark" classList={{ on: shown() >= v }} style={{ left: `${(v / meterMax) * 100}%` }}>
+            {Array.from({ length: k + 2 }, () => <Icon name="star" class="i star" />)}
+          </span>
+        ))}
       </div>
       {/* notes while playing, in a slot that keeps its height, empty or not: the board never moves */}
       <div class="notes">
@@ -248,11 +278,12 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
                 <Show when={w.optimal}><div class="win-badge optimal stacked"><Icon name="badge-star" class="badge optimal" label={t('optimal')} /></div></Show>
               </div>
               <div class="win-stats">
-                {/* like Sokoban's (moves, best possible, for 3 stars), in shots: three stars is the same as bubbles left */}
-                <div class="stat"><b>{w.shots}</b><span>{t('shots')}</span></div>
-                <div class="stat"><b>{def.par}</b><span>{t('bestPossible')}</span></div>
-                <div class="stat" classList={{ ok: w.stars === 3 }}><b>≤ {def.shots - limits.three}</b><span>{t('for3')}</span></div>
+                {/* the points (the shots left in them), what three stars take, and the shots against the best known */}
+                <div class="stat"><b>{fmt(w.score)}</b><span>{t('points')}</span></div>
+                <div class="stat" classList={{ ok: w.stars === 3 }}><b>{fmt(limits.three)}</b><span>{t('for3')}</span></div>
+                <div class="stat" classList={{ ok: w.shots <= def.par }}><b>{w.shots} / {def.par}</b><span>{t('shotsPar')}</span></div>
               </div>
+              <Show when={w.bonus > 0}><p class="muted small win-bonus">{t('win.bonus', { n: (def.shots - w.shots), p: fmt(w.bonus) })}</p></Show>
               <Show when={w.newBest}><div class="win-tag">{t('newBest')}</div></Show>
               {/* the texts and their order follow Sokoban's win dialog */}
               <p>{w.beyond ? t('win.textBeyond')
@@ -261,7 +292,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
                 : w.shots <= def.par && !w.hadOptimal ? t('win.textOptimal')
                 : w.stars === 3 && !w.hadFlawless ? t('win.textBadge')
                 : w.stars === 3 && !w.hadOptimal ? t('win.textOptimalHint', { n: def.par })
-                : w.stars < 3 ? t('win.textStars', { n: def.shots - limits.three }) : ''}</p>
+                : w.stars < 3 ? t('win.textStars', { n: fmt(limits.three), b: SHOT_BONUS }) : ''}</p>
               <div class="row">
                 <button type="button" onClick={() => navigate((props.back ?? LEVELS_BACK()).href)}><Icon name="arrow-left" /> {(props.back ?? LEVELS_BACK()).label}</button>
                 <button type="button" onClick={restart}>{t('replay')}</button>

@@ -101,9 +101,10 @@ describe('bubbles engine', () => {
     expect(isLost(L, r.state)).toBe(true);
   });
 
-  it('gives stars by the bubbles left', () => {
-    const def = { shots: 20, par: 10 };
+  it('gives stars by points, from the best score known', () => {
+    const def = { shots: 20, par: 10, points: 5000 };
     const l = starLimits(def);
+    expect(l).toEqual({ three: 4000, two: 2500 });
     expect(l.three).toBeGreaterThan(l.two);
     expect(starsFor(def, l.three)).toBe(3);
     expect(starsFor(def, l.three - 1)).toBe(2);
@@ -147,7 +148,7 @@ describe('bubbles special bubbles', () => {
     const L = level(['3BS......']);
     const r = place(L, { ...initialState(L), cur: 1 }, 9);
     expect(r.popped.sort((a, b) => a - b)).toEqual([0, 1, 9]);
-    expect(r.state.left).toBe(1);
+    expect(r.state.left).toBe(0); // the stone stays, but need not go
   });
 
   it('pops the whole row of a row breaker that pops with its group', () => {
