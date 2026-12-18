@@ -41,8 +41,10 @@ export function markBetaSeen(id: string) {
 export function BetaNotice() {
   const location = useLocation();
   const [games] = createResource(async (): Promise<Game[]> => {
-    const res = await fetch('/games.json');
-    return res.ok ? res.json() : [];
+    const res = await fetch('/games.json').catch(() => null); // offline: no notice now, it comes on a later visit
+    if (!res?.ok) return [];
+    const list: unknown = await res.json().catch(() => null);
+    return Array.isArray(list) ? list : []; // anything else (an error page, a test's stand-in server) means no beta game
   });
   const [open, setOpen] = createSignal<Game | null>(null);
   createEffect(() => {
