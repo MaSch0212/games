@@ -330,6 +330,11 @@ least M even when the rules are short.
   the level's seed, so undo, the solver and the daily level stay exact. Bats and fireflies could share one engine rule
   and differ only in look (bats for Halloween, fireflies for the rest), or bats could be a harder variant: they fly to
   the group farthest away, or higher up, so cutting one off costs more than popping it.
+  In that game a special bubble can carry a bat too: a bomb or a row breaker with a bat must be set off where it hangs,
+  and when it is cut off it flies away with the bat instead of falling. That makes the bat a marker on a cell rather
+  than a colour of its own (one flag beside the cell value, or a cell value per special that can carry one), and the
+  flight needs a target rule for bubbles without a colour: a bomb already flies to the nearest free cell where it can
+  stick (idea 23); a breaker would fly to the nearest group of its colour like any bat.
 - **Why:** the player no longer has to clear everything and must decide what to ignore. It also gives the amber glow
   of the art style a job.
 - **Touches:** engine (win check), solver (goal test, and a new estimate of the shots still needed), classifier,
