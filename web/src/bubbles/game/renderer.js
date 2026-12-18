@@ -772,7 +772,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
         ctx.globalAlpha = flick;
         const glow = e.glow ?? '#9cc8ff';
-        stroke(0.55, glow + '40'); stroke(0.24, glow + 'b0'); stroke(0.08, '#ffffff');
+        stroke(0.3, glow + '40'); stroke(0.12, glow + 'c0'); stroke(0.04, '#ffffff');
         if (t < 0.35) { // the flash where it starts, and a flash along the whole row
           const f = 1 - t / 0.35, fl = ctx.createRadialGradient(x, y, 0, x, y, 1.6);
           fl.addColorStop(0, `rgba(255, 255, 255, ${0.9 * f})`); fl.addColorStop(0.4, `rgba(180, 215, 255, ${0.5 * f})`); fl.addColorStop(1, 'rgba(120, 170, 255, 0)');
