@@ -131,6 +131,7 @@ a.ws-card-btn:hover { text-decoration: none; background: var(--panel-hover); }
 /* Bubbles' editor (web/src/bubbles/editor): the game's own board, painted on with a finger or the mouse */
 .bubbles-editor .ed-stage canvas { display: block; touch-action: none; cursor: crosshair; border-radius: 8px; }
 .bubbles-editor .ed-stage canvas.locked { cursor: default; }
+.bubbles-editor .ed-tiles { padding: 3px; }
 .ed-colours { padding: 3px; display: grid; grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(2, 38px); gap: 4px; }
 .ed-colour img { border-radius: 50%; }
 @media (max-width: 420px) {
