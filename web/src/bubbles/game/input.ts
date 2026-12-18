@@ -1,6 +1,7 @@
 // Aiming and shooting with the mouse, a finger or the keyboard, shared by the levels and Zen/Rush.
 // The mouse aims as it moves; a press (or a finger) aims while held and shoots on release. A press on the small bubble
-// swaps, and so do the right mouse button and the wheel. Letting go below the cannon shoots nothing.
+// swaps, and so do the right mouse button and the wheel. Letting go below the cannon shoots nothing: while the press is
+// there, the aim line is hidden, so the player sees the shot is called off.
 import type { createRenderer } from './renderer.js';
 
 type Renderer = ReturnType<typeof createRenderer>;
@@ -26,23 +27,26 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
     const p = h.renderer().pointAt(e.clientX, e.clientY);
     pressed = { swap: p.swap };
     canvas.setPointerCapture?.(e.pointerId);
+    if (!p.swap) h.renderer().setAimOff(p.below);
     if (!p.swap && p.deg != null) h.setAim(p.deg);
   };
   const onMove = (e: PointerEvent) => {
     if (e.pointerType === 'mouse') h.renderer().setPointer(e.clientX, e.clientY);
     if (h.blocked() || (e.pointerType !== 'mouse' && !pressed) || pressed?.swap) return;
     const p = h.renderer().pointAt(e.clientX, e.clientY);
+    if (pressed) h.renderer().setAimOff(p.below);
     if (p.deg != null && (!p.swap || pressed)) h.setAim(p.deg);
   };
   const onUp = (e: PointerEvent) => {
     const was = pressed;
     pressed = null;
+    h.renderer().setAimOff(false);
     if (!was || h.blocked()) return;
     const p = h.renderer().pointAt(e.clientX, e.clientY);
     if (was.swap) { if (p.swap) h.swap(); return; }
     if (!p.below) h.fire();
   };
-  const onCancel = () => { pressed = null; };
+  const onCancel = () => { pressed = null; h.renderer().setAimOff(false); };
   const onMenu = (e: Event) => e.preventDefault(); // the right button swaps
   let lastWheel = 0;
   const onWheel = (e: WheelEvent) => {
