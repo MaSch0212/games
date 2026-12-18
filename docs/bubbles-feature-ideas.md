@@ -165,8 +165,9 @@ carries nothing new; it only has to apply the step after each shot.
 
 ### 8. Countdown bubbles (M): implemented
 
-- **As built:** only the countdown bubble itself turns to stone, not its neighbours. It counts the shots made while it
-  is on screen (its row at or below the view's top). Stones need not be cleared, so a stone left by a countdown never
+- **As built:** colourless (the owner's decision, like the blast bubble): only a shot landing next to it pops it (and
+  blasts, bombs and lines reaching it), a group popping beside it does not. Only the countdown bubble itself turns to
+  stone, not its neighbours. It counts the shots made while it is on screen (its row at or below the view's top). Stones need not be cleared, so a stone left by a countdown never
   makes a level unwinnable, and the level is not lost early. The number is part of the cell value (`COUNT`).
 
 - **How it plays:** a coloured bubble with a number. The number drops by one with every shot. If it reaches zero while
@@ -388,7 +389,8 @@ least M even when the rules are short.
 
 ### 24. Clouds (S to M): implemented
 
-- **As built:** only a shot landing next to a cloud pops it (and blasts, bombs and lines reaching it); a group popping
+- **As built:** a cloud with no bubble left beside it goes by itself (it holds nothing any more). Only a shot landing
+  next to a cloud pops it (and blasts, bombs and lines reaching it); a group popping
   beside it does not. Clouds need not be cleared for the win, like stones. The generator puts a cloud in the mass a
   cheap group cuts loose, next to that group: once the group pops, the cloud holds the mass until it is shot.
 

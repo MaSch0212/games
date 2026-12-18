@@ -13,10 +13,11 @@
 // and matches nothing (only a fall removes it); a blast goes off when a shot lands next to it (not when a group next to
 // it pops) or another blast reaches it, popping the six cells around it; a wild bubble counts as the colour of the shot that reaches it; a row breaker is
 // a coloured bubble that pops its whole row when it pops. Effects only touch rows on screen (the hidden rows stay as
-// they are). Later specials (ideas 7, 8, 24, 25): a cloud holds what hangs from it like the ceiling and pops when a
-// shot lands next to it; a turning line breaker is colourless, goes off like a blast and pops its line from wall to
-// wall, turning to the next of the grid's three directions after every shot; a countdown is a coloured bubble that
-// turns to stone when its number runs out (it counts the shots made while it is on screen); a chameleon is a coloured
+// they are). Later specials (ideas 7, 8, 24, 25): a cloud holds what hangs from it like the ceiling, pops when a
+// shot lands next to it and goes by itself when nothing is left beside it; a turning line breaker is colourless, goes
+// off like a blast and pops its line from wall to wall, turning to the next of the grid's three directions after every
+// shot; a countdown is colourless, pops when a shot lands next to it and turns to stone when its number runs out (it
+// counts the shots made while it is on screen); a chameleon is a coloured
 // bubble that swaps between two colours after every shot. All of them are cell values: the number, the colours and
 // the direction change with the shots, so no new state is needed (undo and the solver's duplicate check stay exact). Pegs (flat pieces of wall between the bubbles and the cannon) belong to the
 // screen, not to the level's rows: they do not scroll (idea 5).
@@ -70,28 +71,30 @@ export const CLOUD = 11;
 export const TURN = 12;
 /** A row breaker of colour c is ROW + c: a coloured bubble that pops its whole row when it pops. */
 export const ROW = 16;
-/** A countdown of colour c with n shots to go (1..COUNT_MAX) is COUNT + (n - 1) * 6 + c - 1; at 0 it turns to stone. */
+/**
+ * A countdown with n shots to go (1..COUNT_MAX) is COUNT + n - 1: colourless, pops when a shot lands next to it (like a
+ * cloud), turns to stone at 0.
+ */
 export const COUNT = 32;
 export const COUNT_MAX = 9;
 /** A chameleon of colour c that turns d after the next shot (and back after the one after) is CHAM + (c - 1) * 6 + d - 1. */
 export const CHAM = 96;
-export const countdown = (c, n) => COUNT + (n - 1) * 6 + c - 1;
+export const countdown = (n) => COUNT + n - 1;
 export const chameleon = (c, d) => CHAM + (c - 1) * 6 + d - 1;
 export const isBreaker = (v) => v > ROW && v <= ROW + COLORS;
 export const isTurn = (v) => v >= TURN && v < TURN + 3;
-export const isCount = (v) => v >= COUNT && v < COUNT + COUNT_MAX * 6;
+export const isCount = (v) => v >= COUNT && v < COUNT + COUNT_MAX;
 export const isCham = (v) => v >= CHAM && v < CHAM + 36;
 /** A countdown's shots to go. */
-export const countOf = (v) => Math.floor((v - COUNT) / 6) + 1;
+export const countOf = (v) => v - COUNT + 1;
 /** A chameleon's other colour (the one it turns next). */
 export const chamNext = (v) => ((v - CHAM) % 6) + 1;
 const COLOR = new Uint8Array(256);
 for (let c = 1; c <= COLORS; c++) {
   COLOR[c] = c; COLOR[ROW + c] = c;
-  for (let n = 1; n <= COUNT_MAX; n++) COLOR[countdown(c, n)] = c;
   for (let d = 1; d <= COLORS; d++) if (d !== c) COLOR[chameleon(c, d)] = c;
 }
-/** The colour of a cell value (0 for none: empty, stone, blast, wild, bomb, cloud, turning breaker). */
+/** The colour of a cell value (0 for none: empty, stone, blast, wild, bomb, cloud, turning breaker, countdown). */
 export const colorOf = (v) => COLOR[v];
 /**
  * The letter of a cell value in a level's rows ('.' empty, '1'..'6', S stone, B blast, W wild, X bomb, C cloud, a..f
@@ -136,7 +139,7 @@ export function featuresOf(def) {
   if (def.pegs?.length) out.push('pegs');
   if (all.includes('C')) out.push('cloud');
   if (/[HRL]/.test(all)) out.push('turn');
-  if (/[\u00c0-\u00f5]/.test(all)) out.push('countdown');
+  if (/[\u00c0-\u00c8]/.test(all)) out.push('countdown');
   if (/[\u0100-\u0123]/.test(all)) out.push('chameleon');
   return out;
 }
@@ -507,11 +510,11 @@ export function place(L, st, cell) {
       }
     }
   }
-  // only the shot sets off a blast, bomb or turning breaker and pops a cloud it lands next to (a group popping beside
-  // one does not)
+  // only the shot sets off a blast, bomb or turning breaker and pops a cloud or countdown it lands next to (a group
+  // popping beside one does not)
   for (let k = 0; k < 6; k++) {
     const j = L.nb[cell * 6 + k], v = j >= 0 ? cells[j] : 0;
-    if ((v === BLAST || v === BOMB || v === CLOUD || isTurn(v)) && cellRow(L, j) >= minRow) pop(j);
+    if ((v === BLAST || v === BOMB || v === CLOUD || isTurn(v) || isCount(v)) && cellRow(L, j) >= minRow) pop(j);
   }
   // blasts pop the six cells around them, row breakers their row; what they reach may go off in turn
   for (let q = 0; q < queue.length; q++) {
@@ -562,6 +565,13 @@ export function place(L, st, cell) {
       if (best >= 0 && countLeft(L, cells) > 0) { cells[best] = BOMB; moved.push([i, best]); }
       else dropped.push(i);
     }
+    // a cloud with nothing left beside it goes too (it holds nothing any more)
+    for (let i = 0; i < L.N; i++) {
+      if (cells[i] !== CLOUD) continue;
+      let alone = true;
+      for (let k = 0; k < 6 && alone; k++) { const j = L.nb[i * 6 + k]; if (j >= 0 && cells[j]) alone = false; }
+      if (alone) { cells[i] = 0; popped.push(i); }
+    }
   }
   // after the shot: chameleons swap colours, turning breakers turn, countdowns on screen count down (to stone at 0)
   const turned = [];
@@ -570,7 +580,7 @@ export function place(L, st, cell) {
     if (v < TURN) continue;
     if (isTurn(v)) cells[i] = TURN + ((v - TURN + 1) % 3);
     else if (isCham(v)) cells[i] = chameleon(chamNext(v), COLOR[v]);
-    else if (isCount(v) && cellRow(L, i) >= minRow) { const n = countOf(v) - 1; cells[i] = n ? countdown(COLOR[v], n) : STONE; if (!n) turned.push(i); }
+    else if (isCount(v) && cellRow(L, i) >= minRow) { const n = countOf(v) - 1; cells[i] = n ? countdown(n) : STONE; if (!n) turned.push(i); }
   }
   const left = countLeft(L, cells);
   const mask = shotMask(L, cells);

@@ -309,10 +309,10 @@ describe('bubbles levels', () => {
 describe('bubbles later specials: clouds, turning breakers, countdowns, chameleons', () => {
   // cols 9: row 0 is cells 0-8, row 1 cells 9-16, row 2 cells 18-26, row 3 cells 27-34
   it('writes and reads every cell value as one letter', () => {
-    const values = [CLOUD, TURN, TURN + 1, TURN + 2, countdown(1, 1), countdown(6, 9), chameleon(1, 2), chameleon(6, 5)];
+    const values = [CLOUD, TURN, TURN + 1, TURN + 2, countdown(1), countdown(9), chameleon(1, 2), chameleon(6, 5)];
     for (const v of values) expect(charCell(cellChar(v))).toBe(v);
-    expect(featuresOf({ rows: ['C', 'H', cellChar(countdown(2, 3)), cellChar(chameleon(3, 4))] })).toEqual(['cloud', 'turn', 'countdown', 'chameleon']);
-    expect([colorOf(countdown(4, 5)), colorOf(chameleon(3, 5)), colorOf(CLOUD), colorOf(TURN)]).toEqual([4, 3, 0, 0]);
+    expect(featuresOf({ rows: ['C', 'H', cellChar(countdown(3)), cellChar(chameleon(3, 4))] })).toEqual(['cloud', 'turn', 'countdown', 'chameleon']);
+    expect([colorOf(countdown(5)), colorOf(chameleon(3, 5)), colorOf(CLOUD), colorOf(TURN)]).toEqual([0, 3, 0, 0]);
   });
 
   it('pops a cloud when a shot lands next to it; what hung from it falls', () => {
@@ -332,6 +332,13 @@ describe('bubbles later specials: clouds, turning breakers, countdowns, chameleo
     expect(r.dropped).toEqual([]);
     expect(r.state.cells[10]).toBe(CLOUD);
     expect(r.state.left).toBe(1);
+  });
+
+  it('lets a cloud go when no bubble is left beside it', () => {
+    const L = level(['111......', '.C.......']);
+    const r = place(L, { ...initialState(L), cur: 1 }, 3);
+    expect(r.popped.sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 10]);
+    expect(r.state.cells[10]).toBe(0);
   });
 
   it('sets off a turning breaker next to a shot along its line now, and turns it after every shot', () => {
@@ -359,20 +366,23 @@ describe('bubbles later specials: clouds, turning breakers, countdowns, chameleo
   });
 
   it('counts a countdown down with every shot and turns it to stone at zero', () => {
-    const L = level([cellChar(countdown(1, 2)) + '2.......']);
+    const L = level([cellChar(countdown(2)) + '2.......']);
     let st = initialState(L);
     let r = place(L, { ...st, cur: 2 }, 5);
-    expect(r.state.cells[0]).toBe(countdown(1, 1));
+    expect(r.state.cells[0]).toBe(countdown(1));
     r = place(L, { ...r.state, cur: 2 }, 7);
     expect(r.state.cells[0]).toBe(STONE);
     expect(r.turned).toEqual([0]);
     expect(r.state.left).toBe(3);
   });
 
-  it('pops a countdown in time like a bubble of its colour', () => {
-    const L = level([cellChar(countdown(1, 1)) + '1.......']);
-    const r = place(L, { ...initialState(L), cur: 1 }, 2);
-    expect(r.popped.sort((a, b) => a - b)).toEqual([0, 1, 2]);
+  it('pops a countdown when a shot lands next to it, not when a group beside it pops', () => {
+    const L = level([cellChar(countdown(1)) + '11......', '1........']);
+    let r = place(L, { ...initialState(L), cur: 1 }, 3); // the group of 1s beside it pops; it runs out
+    expect(r.popped).not.toContain(0);
+    expect(r.state.cells[0]).toBe(STONE);
+    r = place(L, { ...initialState(L), cur: 2 }, 9); // a shot right below it
+    expect(r.popped).toEqual([0]);
     expect(r.turned).toEqual([]);
   });
 

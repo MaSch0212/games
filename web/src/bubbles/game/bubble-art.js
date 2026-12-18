@@ -295,6 +295,22 @@ export function paintSpecial(g, kind, h, rr) { // also 'cloud' and 'turn' (a tur
     shine(g, h - rr * 0.38, h - rr * 0.48, rr * 0.3, rr * 0.16, 0.5);
     return;
   }
+  if (kind === 'count') {
+    // a countdown: a brass stopwatch, ticks around its face; the game draws the number on top
+    g.fillStyle = shade(g, h, rr, ['#f3dc9a', '#b98a2e', '#4e3510']);
+    g.beginPath(); g.arc(h, h, rr * 0.97, 0, TAU); g.fill(); outline(g, rr, 0.5);
+    g.fillStyle = shade(g, h, rr * 0.74, ['#fffaf0', '#e9e1cf', '#b7ab92']);
+    g.beginPath(); g.arc(h, h, rr * 0.72, 0, TAU); g.fill();
+    g.strokeStyle = '#4e3a1a'; g.lineCap = 'round';
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * TAU, long = k % 3 === 0;
+      g.lineWidth = rr * (long ? 0.07 : 0.04);
+      g.beginPath(); g.moveTo(h + Math.cos(a) * rr * (long ? 0.5 : 0.56), h + Math.sin(a) * rr * (long ? 0.5 : 0.56));
+      g.lineTo(h + Math.cos(a) * rr * 0.66, h + Math.sin(a) * rr * 0.66); g.stroke();
+    }
+    shine(g, h - rr * 0.36, h - rr * 0.48, rr * 0.3, rr * 0.15, 0.55);
+    return;
+  }
   if (kind === 'bomb') {
     // a big bomb: a glossy black ball in a red band with a brass cap, a short fuse and its spark
     g.fillStyle = shade(g, h, rr, ['#5b5f6e', '#24262e', '#0a0a0e']);

@@ -5,7 +5,7 @@ import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { onThemeChange, theme } from '../../shared/theme';
 import { setDeco } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
-import { BLAST, BOMB, BOMB_R, cannonX, cannonY, cellX, cellY, chamNext, CLOUD, colorOf, countOf, isBreaker, isCham, isCount, isTurn, lineCells, LOW_ROW, MIN_ANGLE, PEG_BAR, RH, ROW, STONE, trace, TURN, WILD } from '../core/engine.js';
+import { BLAST, BOMB, BOMB_R, cannonX, cannonY, cellX, cellY, chamNext, CLOUD, colorOf, COUNT, countOf, isBreaker, isCham, isCount, isTurn, lineCells, LOW_ROW, MIN_ANGLE, PEG_BAR, RH, ROW, STONE, trace, TURN, WILD } from '../core/engine.js';
 import { crewMoving, drawCrew } from './crew.js';
 import { PAD, paintBreaker, paintBreakerBeam, paintBubble, paintSpecial } from './bubble-art.js';
 import { drawBackDeco, drawFloorDeco, drawFrontDeco, drawWallDeco } from './festive.js';
@@ -68,7 +68,7 @@ const ROOMS = {
 };
 
 /** The colour of a bit of a popped bubble: its own, or grey for a stone, amber for a blast, white for a wild one. */
-const tint = (v) => (v === STONE ? '#a3a9b6' : v === BLAST || v === BOMB ? '#ffb547' : v === WILD || v === CLOUD ? '#ffffff' : isTurn(v) ? '#9fd8ff' : COLS[colorOf(v)][0]);
+const tint = (v) => (v === STONE ? '#a3a9b6' : v === BLAST || v === BOMB ? '#ffb547' : v === WILD || v === CLOUD ? '#ffffff' : isTurn(v) ? '#9fd8ff' : isCount(v) ? '#e8c25a' : COLS[colorOf(v)][0]);
 
 /** A small mark inside each colour, so the colours can be told apart without seeing them. */
 export function glyph(g, c, x, y, s) {
@@ -129,7 +129,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (g) {
       const h = px / 2, rr = (px / 2 - 1) / PAD;
       if (c === 'wildbody' || c === 'wildshine') paintSpecial(g, c, h, rr);
-      else if (c === STONE || c === BLAST || c === WILD || c === BOMB || c === CLOUD || c === TURN) paintSpecial(g, c === STONE ? 'stone' : c === BLAST ? 'blast' : c === BOMB ? 'bomb' : c === CLOUD ? 'cloud' : c === TURN ? 'turn' : 'wild', h, rr);
+      else if (c === STONE || c === BLAST || c === WILD || c === BOMB || c === CLOUD || c === TURN || c === COUNT) paintSpecial(g, c === STONE ? 'stone' : c === BLAST ? 'blast' : c === BOMB ? 'bomb' : c === CLOUD ? 'cloud' : c === TURN ? 'turn' : c === COUNT ? 'count' : 'wild', h, rr);
       else if (typeof c === 'string') { // a row breaker's parts: its lighter bubble, the beam and the bar
         const col = Number(c.slice(4));
         if (c.startsWith('lite')) paintBubble(g, deco, LITE[col], h, rr, glyph, col, t);
@@ -151,13 +151,22 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     ctx.drawImage(sprite(`bars${colorOf(c)}`, size), x - s, y - s, 2 * s, 2 * s);
     ctx.globalAlpha = 1;
   }
+  /**
+   * Text of `size` board units at (x, y), outlined when stroke is given. Drawn at a real font size and scaled down:
+   * Firefox draws nothing for a font below about a pixel, and the board's units are far smaller than that.
+   */
+  function label(text, x, y, size, { fill = '#ffffff', stroke = '', lineWidth = 0, baseline = 'middle' } = {}) {
+    const k = size / 40;
+    ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
+    ctx.font = '800 40px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = baseline;
+    if (stroke) { ctx.lineWidth = lineWidth / k; ctx.strokeStyle = stroke; ctx.strokeText(text, 0, 0); }
+    ctx.fillStyle = fill; ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
   /** What a countdown and a chameleon show on top: the shots to go, the colour that comes next. */
   function marks(c, x, y, r = BR) {
-    if (isCount(c)) { // its number on a dark disc: the shots left before it turns to stone
-      ctx.fillStyle = 'rgba(16, 18, 28, 0.78)'; ctx.beginPath(); ctx.arc(x, y, r * 0.52, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = countOf(c) <= 1 ? '#ff8a7a' : '#ffffff';
-      ctx.font = `800 ${r * 0.78}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(String(countOf(c)), x, y + r * 0.04);
+    if (isCount(c)) { // its number on the watch's face: the shots left before it turns to stone
+      label(String(countOf(c)), x, y + r * 0.05, r * 0.8, { fill: countOf(c) <= 1 ? '#d8321e' : '#2a1d08' });
     }
     if (isCham(c)) { // the colour it turns next, as a bubble on its shoulder (over the neighbours)
       const nx = x + r * 0.58, ny = y - r * 0.58, nr = r * 0.46;
@@ -188,8 +197,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     // two sprite sizes only (the board's, and a larger one for bubbles that grow as they pop), scaled to r: a sprite
     // per size would paint a new one for every frame of a growing pop, which made big pops stutter
     const size = r <= BR * 1.02 ? BR : BR * 1.5, s = r * PAD + 1 / scale;
-    // countdowns and chameleons are bubbles of their colour with a mark on top; turning breakers share one body
-    const pic = sprite(isBreaker(c) ? `lite${colorOf(c)}` : c === WILD ? 'wildbody' : isTurn(c) ? TURN : isCount(c) || isCham(c) ? colorOf(c) : c, size, t);
+    // chameleons are bubbles of their colour with a mark on top; turning breakers share one body, countdowns another
+    const pic = sprite(isBreaker(c) ? `lite${colorOf(c)}` : c === WILD ? 'wildbody' : isTurn(c) ? TURN : isCount(c) ? COUNT : isCham(c) ? colorOf(c) : c, size, t);
     ctx.globalAlpha = alpha;
     if (rot) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
@@ -702,13 +711,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         const a = t < 0.15 ? t / 0.15 : (1 - t) / 0.85;
         ctx.save();
         ctx.globalAlpha = Math.max(0, a);
-        ctx.font = `800 ${e.big ? 0.46 : 0.36}px system-ui, sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const tx = sx(e.x), ty = sy(e.y) - t * 0.7;
-        ctx.lineWidth = 0.09; ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
-        ctx.strokeText(e.text, tx, ty);
-        ctx.fillStyle = e.big ? '#ffd36b' : '#ffffff';
-        ctx.fillText(e.text, tx, ty);
+        label(e.text, sx(e.x), sy(e.y) - t * 0.7, e.big ? 0.46 : 0.36, { fill: e.big ? '#ffd36b' : '#ffffff', stroke: 'rgba(0, 0, 0, 0.55)', lineWidth: 0.09 });
         ctx.restore();
         continue;
       }
@@ -717,14 +720,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         if (t < 0) continue;
         ctx.save();
         ctx.globalAlpha = Math.min(1, (1 - t) * 2.5);
-        ctx.font = `800 ${0.62 + 0.08 * Math.min(1, e.size)}px system-ui, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.lineWidth = 0.12;
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-        const tx = sx(Math.min(L.W - 1, Math.max(1, e.x))), ty = sy(e.y) - 0.3 - t * 1.1;
-        ctx.strokeText(e.text, tx, ty);
-        ctx.fillStyle = '#ffd36b';
-        ctx.fillText(e.text, tx, ty);
+        label(e.text, sx(Math.min(L.W - 1, Math.max(1, e.x))), sy(e.y) - 0.3 - t * 1.1, 0.62 + 0.08 * Math.min(1, e.size),
+          { fill: '#ffd36b', stroke: 'rgba(0, 0, 0, 0.45)', lineWidth: 0.12, baseline: 'alphabetic' });
         ctx.restore();
         continue;
       }

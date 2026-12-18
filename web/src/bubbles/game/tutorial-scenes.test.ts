@@ -18,7 +18,7 @@ const SHOWS: Record<string, (r: NonNullable<ReturnType<typeof shoot>>) => boolea
   pegs: (r) => r.path.some((p: { peg?: boolean }) => p.peg) && r.popped.length === 3,
   cloud: (r) => r.popped.some((i: number) => r.before[i] === CLOUD) && r.dropped.length >= 2,
   turn: (r) => r.lines.length === 1 && r.dropped.length >= 2,
-  countdown: (r) => r.popped.some((i: number) => isCount(r.before[i])),
+  countdown: (r) => r.popped.some((i: number) => isCount(r.before[i])) && r.turned.length === 1,
   chameleon: (r) => r.popped.some((i: number) => isCham(r.before[i])) && r.popped.length >= 4,
 };
 

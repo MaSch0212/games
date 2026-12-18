@@ -18,8 +18,8 @@
 //            cloud holds the mass (at least `minFall`, at most `cap` of the board) until a shot lands next to it
 //   turn     like a blast (0 to 2 deep), scored by the best of its three lines (the player can wait for it); its
 //            starting line is drawn from the seed
-//   countdown  1 to 2 deep in a group of two or more of its colour (it can be popped in time); its number from
-//            COUNTDOWN by tier
+//   countdown  colourless, 0 to 2 deep (a shot can land beside it in time), best where popping it cuts bubbles loose;
+//            its number from COUNTDOWN by tier
 //   chameleon  at most 1 deep, its own colour and another touching it in groups of two or more: it swaps between them
 // From tier 2 on a spot is refused when the greedy player's first shot would set it off. After the solve,
 // pruneUnused() turns every special the solution never set off back into a colour; solve once more (that solve is
@@ -41,7 +41,7 @@ export const PLACE = {
   bomb: { bottomRows: 2 },
   cloud: { minRow: 1, maxDepth: 2, minFall: 2, cap: 0.5, apart: 3 },
   turn: { depth: [0, 2], minFall: 2, cap: 0.6, apart: 3 },
-  countdown: { depth: [1, 2], apart: 3 },
+  countdown: { depth: [0, 2], apart: 3 },
   chameleon: { maxDepth: 1, apart: 3 },
   greedyCheckFrom: 2, // tier from which a spot the greedy first shot sets off is refused
   tries: 12, // spots tried per special before giving up on it
@@ -283,18 +283,17 @@ export function placeSpecials(rows, seed, want, { tier = 3, cols = E.COLS, keys 
     placed.push({ kind: 'turn', cell: o.i });
   }
 
-  // ---- countdowns: in a group of their colour, so they can be popped in time ----
+  // ---- countdowns: near the surface, so a shot can land beside one in time; best where popping it cuts bubbles loose
   for (let k = 0; k < (want.countdown ?? 0); k++) {
     const P = PLACE.countdown, dep = depths(L, cells), opts = [];
     for (let i = L.W; i < L.N; i++) {
       if (!coloured(cells[i], i) || dep[i] < P.depth[0] || dep[i] > P.depth[1] || !farFrom(i, 'countdown', P.apart)) continue;
-      const g = groupAt(L, cells, i).length;
-      if (g >= 2) opts.push({ i, score: Math.min(g, 5) + r01() * 3 });
+      opts.push({ i, score: Math.min(clearValue(L, cells, new Set([i])).fall, 6) + r01() * 3 });
     }
     if (!opts.length) break;
     opts.sort((a, b) => b.score - a.score);
     const [lo, hi] = COUNTDOWN[tier - 1], n = lo + Math.floor(r01() * (hi - lo + 1));
-    const o = choose(opts, 6, (v) => E.countdown(colorOf(v), n));
+    const o = choose(opts, 6, () => E.countdown(n));
     if (!o) break;
     placed.push({ kind: 'countdown', cell: o.i });
   }
