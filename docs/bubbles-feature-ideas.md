@@ -324,6 +324,12 @@ least M even when the rules are short.
   cut off flies to the nearest bubble of its colour, preferably a group, and sits there. A freed firefly could charge
   the current bubble with a spark; another game strikes a random bubble with it, which does not fit here. A fixed rule
   instead, for example "strikes the bubble whose loss drops the most".
+- **Bats (noted 2026-12-18, from another game):** the same idea in a second look: a bat bubble must be popped, and a bat
+  that is cut off flies to another group of its colour instead of falling. In that game the bat seems to pick a group
+  at random. Here the pick must be fixed by the rule (the nearest group of its colour, ties broken by position) or by
+  the level's seed, so undo, the solver and the daily level stay exact. Bats and fireflies could share one engine rule
+  and differ only in look (bats for Halloween, fireflies for the rest), or bats could be a harder variant: they fly to
+  the group farthest away, or higher up, so cutting one off costs more than popping it.
 - **Why:** the player no longer has to clear everything and must decide what to ignore. It also gives the amber glow
   of the art style a job.
 - **Touches:** engine (win check), solver (goal test, and a new estimate of the shots still needed), classifier,
