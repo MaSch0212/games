@@ -51,7 +51,7 @@
 
 /* the daily challenges' week: seven bubbles on a string, growing towards Sunday (bubbles/hub/ChallengesTab.tsx) */
 .bweek { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; gap: 0.3rem; padding: 0.5rem 0 0.25rem; }
-.bweek::before { content: ''; position: absolute; left: 7%; right: 7%; bottom: 2.6rem; border-top: 2px dotted var(--line-strong); }
+.bweek::before { content: ''; position: absolute; left: 7%; right: 7%; bottom: 3.7rem; border-top: 2px dotted var(--line-strong); }
 .bday { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; color: var(--muted); text-decoration: none; min-width: 0; }
 .bday:hover { text-decoration: none; }
 .bday-ball {
@@ -64,7 +64,8 @@
 .bday-name { font-size: 0.68rem; text-transform: capitalize; white-space: nowrap; }
 .bday-num { font-size: 1.05rem; color: var(--text); }
 .bday-lock { width: 0.8rem; height: 0.8rem; opacity: 0.7; }
-.bday-state { min-height: 1.3rem; display: flex; align-items: center; justify-content: center; gap: 0.15rem; flex-wrap: wrap; }
+/* the same height under every day (room for the result on two lines, as on a phone), so the bubbles stay on one line */
+.bday-state { height: 2.4rem; display: flex; align-items: center; align-content: flex-start; justify-content: center; gap: 0.15rem; flex-wrap: wrap; }
 .bday-state .stars .star { width: 0.8rem; height: 0.8rem; }
 .bday-state .badge { width: 0.9rem; height: 0.9rem; }
 .bday-state .pips { display: inline-flex; gap: 2px; }
