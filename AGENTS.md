@@ -19,6 +19,13 @@ such setting: when adding or upgrading a module in `server/go.mod`, choose a ver
 Sound effects and music: read `docs/audio.md` before adding or changing a sound (one style for the whole app, every file
 levelled alike, sources CC0 only).
 
+**Every new feature is heard.** A new button gets the interface's tap by itself (`uiSoundFor` in
+`web/src/shared/audio.ts`); give it `data-sfx` when it opens, closes or toggles something, or when it plays its own
+sound (then `data-sfx="none"`). A new Sokoban tile or move event, or a new Bubbles special or shot result, needs its line in
+`web/src/sokoban/game/sounds.ts` or `web/src/bubbles/game/sounds.ts`: the sound it makes, or why it makes none.
+Their `sounds.test.ts` fails until it has one. Prefer a sound the app already has (at another pitch or level) over a
+new file; a new file follows `docs/audio.md`.
+
 ## Sokoban (`web/src/sokoban/`)
 
 `core/` (rules, solver, classifier, generator) stays plain JavaScript: `tools/*.mjs` import it without a build.

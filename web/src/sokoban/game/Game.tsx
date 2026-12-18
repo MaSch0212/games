@@ -12,6 +12,7 @@ import { createAttemptTracker } from '../achievements';
 import { achievements } from '../../achievements/store';
 import { signInEnabled } from '../../shared/account';
 import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
+import { moveSounds } from './sounds';
 import { formatDate } from '../dates';
 import { GeneratingDialog } from '../GeneratingDialog';
 import { t, tr } from '../i18n';
@@ -248,6 +249,7 @@ export function Game(props: { level: GameLevel }) {
     if (tutorial()) return;
     const parentStuck = detector.isStuck();
     const pull = (pullMode() || shift) && pulls() > 0;
+    const before = session.state();
     const ev = session.move(dir, pull);
     if (!ev) {
       if (session.won()) return;
@@ -258,28 +260,12 @@ export function Game(props: { level: GameLevel }) {
     if (pull || pulls() <= 0) setPullMode(false);
     disarmRestart();
     renderer!.show(session.state(), ev, dir);
-    moveSound(ev);
+    for (const s of moveSounds(session.L, before, session.state(), ev, reducedMotion ? 0 : 0.11)) sfx(s.id, s); // 0.11 s per cell, as the renderer moves
     tracker?.move(ev);
     lookForEgg();
     followTip(ev);
     if (session.won()) won();
     else if (!experiment) detector.check(session.state(), parentStuck, false);
-  }
-
-  /** What a move sounds like: a step or a push at once, then what it did when the player or the box gets there. */
-  function moveSound(ev: any) {
-    const cell = reducedMotion ? 0 : 0.11; // s per cell, as the renderer moves
-    sfx(ev.push ? 'push' : 'step');
-    const box = ev.box, arrive = Math.max(0, (ev.path?.length ?? 2) - 1) * cell;
-    if (box) {
-      const at = Math.max(0, box.path.length - 1) * cell;
-      if (box.consumed) sfx('fall', { delay: at });
-      else if (session.L.target[box.to] && session.L.target[box.to] - 1 === box.color) sfx('target', { delay: at });
-      if (ev.btele) sfx('teleport', { delay: at, rate: 1.2 });
-    }
-    if (ev.key || ev.magnet) sfx('pickup', { delay: arrive });
-    if (ev.lock || ev.latch) sfx('click', { delay: arrive });
-    if (ev.teleport) sfx('teleport', { delay: arrive });
   }
 
   const afterUndo = () => {

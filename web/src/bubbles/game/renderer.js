@@ -1019,6 +1019,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const booms = [...(shot.blasts ?? []), ...(shot.bombs ?? [])];
     booms.slice(0, 3).forEach((i, k) => sound('blast', { delay: quick ? 0 : Math.min(900, dist(i) * POP_WAVE) / 1000 + k * 0.05, gain: k ? 0.6 : 1 }));
     if (shot.dropped.length) sound('fall', { delay: quick ? 0 : (shot.popped.length ? 0.12 : 0) + 0.06, rate: shot.dropped.length > 6 ? 0.85 : 1 });
+    if (shot.rows?.length) sound('blast', { delay: quick ? 0 : 0.05, rate: 1.35, gain: 0.6 }); // a breaker clears its row
+    if (shot.moved?.length) sound('shoot', { delay: quick ? 0 : 0.2, rate: 0.8, gain: 0.7 }); // a bomb flies to a new hold
+    if (shot.reloaded) sound('swap', { delay: quick ? 0 : 0.09, rate: 0.9, gain: 0.8 }); // the cannon changes the colour
   }
 
   function end(cur) {

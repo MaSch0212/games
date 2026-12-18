@@ -1,5 +1,7 @@
 # Bubbles: ideas for new features
 
+**Sound:** every new special bubble, power-up or goal needs its sound (docs/audio.md, "Every feature is heard").
+
 Collected on 2026-12-17, reviewed by the owner on 2026-12-18. Ideas 1 to 5 (stones, blast bubbles, row breakers, wild
 bubbles and pegs) are implemented, each with its own chapter. Idea 6 (side-wall portals) was built and taken out again.
 Each idea now says whether it is **planned**, **parked** (not convinced yet, with the reason) or **dropped**.

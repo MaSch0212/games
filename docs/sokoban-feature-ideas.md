@@ -1,5 +1,7 @@
 # Sokoban: ideas for new features
 
+**Sound:** every new tile or mechanic needs its sound (docs/audio.md, "Every feature is heard").
+
 Collected on 2026-12-06. A list to pick from.
 
 **Implemented (2026-12-10):** fences, sticky targets (plain targets only) and laser beams, each with a campaign chapter

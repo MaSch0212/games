@@ -142,6 +142,19 @@ varies the pitch a little, so a repeated sound never sounds mechanical.
 - **Levelled**: every effect and both jingles at −18 dB (K-weighted, loudest 100 ms, within ±0.5 dB), the music at
   −20 LUFS; the code then sets what happens all the time (steps, bounces) lower.
 
+## Every feature is heard
+
+- **Buttons** play the interface's `tap` by themselves; `open`, `close` and `toggle` follow from what they are
+  (`uiSoundFor`), and `data-sfx` sets another or none (for a button whose action plays its own sound).
+- **Sokoban**: `web/src/sokoban/game/sounds.ts` lists every flag a move's event can carry and every tile kind, each
+  with its sound or why it has none (`moveSounds` plays them, in time with the renderer). Doors are heard as they open
+  and shut, crumbling floor as it gives way.
+- **Bubbles**: `web/src/bubbles/game/sounds.ts` lists every field of a shot's result and every special bubble;
+  `landSound` in `renderer.js` plays them.
+- The `sounds.test.ts` next to each reads the engine and fails for anything new without an entry.
+- New mechanics take a sound the app already has where one fits, at another pitch or level (ice: `bounce` up high and
+  soft; a belt: `click` low; a row breaker: `blast` higher and softer), so the set stays small and of one style.
+
 ## Making the files
 
 `node tools/audio/build.mjs <download folder> web/public/audio` makes every file from the packs above (needs `ffmpeg`
