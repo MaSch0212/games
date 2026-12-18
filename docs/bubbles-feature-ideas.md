@@ -1,8 +1,26 @@
 # Bubbles: ideas for new features
 
-Collected on 2026-12-17. A list to pick from. Ideas 1 to 5 (stones, blast bubbles, row breakers, wild bubbles and
-pegs) are implemented, each with its own chapter. Idea 6 (side-wall portals) was built and taken out again (see there);
-the rest is not implemented and nothing is decided.
+Collected on 2026-12-17, reviewed by the owner on 2026-12-18. Ideas 1 to 5 (stones, blast bubbles, row breakers, wild
+bubbles and pegs) are implemented, each with its own chapter. Idea 6 (side-wall portals) was built and taken out again.
+Each idea now says whether it is **planned**, **parked** (not convinced yet, with the reason) or **dropped**.
+
+## Direction: a casual game (decided 2026-12-18)
+
+Sokoban is the hard game of this app; Bubbles is the casual one, more about fun than about challenge.
+
+- **Winning is easy, three stars are moderate, Optimal is the challenge.** Every level keeps its difficulty rating, but
+  shot limits are generous, so one or two stars come easily even on Master. Three stars take a good game. The Optimal
+  badge stays on shots: no more shots than par, with three stars and without undo, as in Sokoban.
+- **Points instead of bubbles left.** Popping scores, dropping scores more, a bigger single shot scores more, and every
+  unused shot scores a lot. Players are pushed to use few shots, to drop rather than pop, and to do as much damage with
+  one shot as they can. Each scoring bubble shows its points as it goes; a meter at the top shows the stars and how
+  close the next one is. The star thresholds come from the points of the solver's solution.
+- **Challenge lives in its own modes.** Rush is the challenge mode; later variants with their own leaderboards can
+  follow.
+- **Lenient shots.** The shot's hit box is smaller than a bubble, so a shot fits through a one-bubble gap.
+- **Levels that look made by hand.** The generator gets many more shapes and patterns and leaves no stretch where the
+  level solves itself.
+- **Bubbles is in Beta**: breaking changes (new rules, all levels regenerated with new ids, saves reset) are fine.
 
 Version 1 of the bubble shooter has plain coloured bubbles, a swap, a shot limit and levels taller than the screen.
 This list is what could come after it. A feature is meant to arrive the way Sokoban's tiles did: one at a time, each
@@ -23,8 +41,9 @@ less, mostly engine and drawing), **M** (the solver or generator needs real work
   inside a bubble on the board (pop or drop the bubble to get it, like Sokoban's magnets), or a meter filled by play in
   that level. Nothing carries over from one level to the next. So every player has the same means, the solver can use
   them, par includes them, and stars stay comparable.
-- **Everything stays deterministic.** No random effect, no real-time effect. The same shots give the same board, so
-  undo stays exact and a daily level is the same for everyone.
+- **Everything stays deterministic.** No real-time effect. Randomness is allowed only when the level's seed fixes it
+  (the same shots give the same board, so undo stays exact and a daily level is the same for everyone), and only on
+  purpose: a player should rarely depend on something they cannot see coming.
 - **Hidden rows must stay fair.** The solver sees the whole level; the player sees the screen. A special bubble that
   acts over a distance could reach into rows the player has not seen. The rule proposed here: an effect only touches
   cells that are on screen when it happens, and the classifier's playouts only look at visible rows. Par may still
@@ -49,9 +68,9 @@ changes.
 - **Why:** it turns "pop what you can" into "find the bubbles this hangs from". It teaches dropping, which is the
   core skill of the game, better than any text can.
 - **Touches:** engine (group search skips it), colour draw (ignore it), generator, renderer, tutorial.
-- **Solver, generator, risk:** no solver change. The generator must never attach a stone to the ceiling row, or the
-  level cannot be cleared; it places stones below a colour group that holds them. A stone in the top row could be
-  allowed later together with a "clear the marked bubbles" goal (idea 21).
+- **Solver, generator, risk:** no solver change.
+- **Decided 2026-12-18:** stones do not count for the win: a level is won when no coloured bubble is left. So stones may
+  hang in the ceiling row, as fixed structure (arches, pillars) that stays.
 
 ### 2. Blast bubbles (S)
 
@@ -78,17 +97,20 @@ changes.
 
 ### 4. Wild bubbles on the board (S)
 
-- **How it plays:** a bubble with a slow rainbow sheen that counts as every colour. Two red bubbles and a wild one are
-  a group of three; so are two blue ones on its other side. When it pops, only the group that was completed pops with
-  it.
-- **Why:** one wild bubble offers two or three different pops, and only one of them will happen. The player chooses
-  which neighbour to spend it on.
+- **How it plays (decided 2026-12-18):** a bubble with a slow rainbow sheen that counts as every colour. It pops with a
+  group of the shot's colour, and then every colour group of two or more that touches it pops with it: a combo. The
+  first version (only the shot's group popped) felt flat. Other games differ (a wildcard for any colour, a third bubble
+  for a pair, a bubble that copies its neighbour); the combo suits a casual game best.
+- **Why:** one wild bubble set off at the right moment clears several colours at once.
 - **Touches:** engine (group search with a joker), renderer, generator, tutorial.
 - **Solver, generator, risk:** no new state. The group rule needs a clear definition: start the search from the shot's
   colour, let it pass into wild bubbles but not through them into other colours. Write that sentence on the tutorial
   card too.
 
 ### 5. Pegs (M)
+
+Implemented; a good puzzle modifier for the campaign. They do not suit Zen and Rush (the board moves under them), so
+they stay out of those modes.
 
 - **How it plays:** a small fixed metal peg between the cannon and the bubbles, or a short piece of wall. Shots bounce
   off it like off a side wall. Bubbles never stick to it. It is on screen from the start and does not scroll with the
@@ -146,7 +168,10 @@ carries nothing new; it only has to apply the step after each shot.
   player unseen; that makes it "shots since it came into view", which is one small number per countdown in the state.
   Stone attached to the ceiling makes a level unwinnable, so a level is lost at once when that happens, and says why.
 
-### 9. Sliding rows (L)
+### 9. Sliding rows (L): parked
+
+- **Parked 2026-12-18:** the generator leaves free space, and with it a moving row soon drops everything and the level
+  solves itself.
 
 - **How it plays:** a row marked with arrows moves one cell sideways after every shot and wraps around at the walls.
   What hangs below it stays where it is and is now held by other bubbles, or by none, and falls.
@@ -171,8 +196,18 @@ carries nothing new; it only has to apply the step after each shot.
 - **Solver, generator, risk:** the bit is part of the cell, so the state key grows by nothing if a cell value already
   has spare room. Risk: a level whose last bubbles are all frozen with nothing to pop beside them is unwinnable; the
   generator checks with the solver as always, and the engine should detect it and say so.
+- **Decided 2026-12-18:** ice bubbles that touch melt together: a pop next to one melts the whole cluster of ice.
 
-### 11. Shell bubbles (M)
+### 10b. Clear bubbles (M)
+
+- **How it plays:** a colourless glass bubble. Like ice it joins no group; when a group pops next to it, it takes that
+  group's colour and is a normal bubble from then on (the owner saw this in another game).
+- **Why:** the player colours the board by choosing which group to pop next to it.
+- **Touches:** as ice; the colour draw ignores clear bubbles.
+
+### 11. Shell bubbles (M): parked
+
+- **Parked 2026-12-18:** players would treat a shell like a stone and always drop it instead of popping it twice.
 
 - **How it plays:** a bubble with a hard shell. The first pop it takes part in only cracks the shell; the bubbles
   around it pop, it stays. The second pop removes it. Dropping it removes it at once.
@@ -184,9 +219,12 @@ carries nothing new; it only has to apply the step after each shot.
 
 ### 12. Keys and locks (M)
 
-- **How it plays:** a key sits inside a coloured bubble. Padlocked bubbles are fixed like stone, and they also hold on
-  to the ceiling line: nothing hanging from a lock falls. When the key bubble pops or falls, every lock of its colour
-  on screen opens and becomes a normal bubble, and whatever is then loose falls.
+- **How it plays (revised 2026-12-18):** a key sits inside a coloured bubble. Padlocked bubbles are pinned to the back
+  wall: they never fall, and whatever hangs from them does not fall either. The key counts only when its bubble pops,
+  so the player has to pick it up rather than let it fall. A key bubble that is cut off flies to the nearest bubble of
+  its colour (as butterflies do, idea 20) instead of being lost. When the key is collected, every lock of its colour on
+  screen opens and becomes a normal bubble, and whatever is then loose falls. Without the pinning a lock would be a
+  stone, and the generator would have to make sure a lock can never be dropped.
 - **Why:** players know keys already. It gives a level a first half and a second half, and a hidden reward: the drop
   when the locks open.
 - **Touches:** engine (drop check treats locks as anchors), solver, classifier, generator, renderer, tutorial.
@@ -247,6 +285,9 @@ the branching, so the beam needs a rule such as "try a charge only on the best f
 
 ### 18. Longer preview and a hold slot (S / M)
 
+Not a power-up (it is listed here because it changes the queue): the preview would show more bubbles in every level;
+the hold slot could be for every level too, or a feature of some.
+
 - **How it plays:** the queue shows the next three bubbles, not one. With a hold slot, the player may put the
   current bubble aside once and take it back later.
 - **Why:** planning over several shots is the difference between a puzzle and a reflex game. The draw is deterministic
@@ -277,9 +318,12 @@ least M even when the rules are short.
 
 ### 20. Free the fireflies (M)
 
-- **How it plays:** a few bubbles hold a firefly. The level is won when every firefly bubble has been popped or
-  dropped; the rest of the board may stay. The fireflies sit high up or in the hidden rows, and the HUD counts those
-  still held.
+- **How it plays:** a few bubbles hold a firefly. The level is won when every firefly is free; the rest of the board
+  may stay. The fireflies sit high up or in the hidden rows, and the HUD counts those still held.
+- **Revised 2026-12-18 (from another game's butterflies):** a firefly must be popped free. A firefly bubble that is
+  cut off flies to the nearest bubble of its colour, preferably a group, and sits there. A freed firefly could charge
+  the current bubble with a spark; another game strikes a random bubble with it, which does not fit here. A fixed rule
+  instead, for example "strikes the bubble whose loss drops the most".
 - **Why:** the player no longer has to clear everything and must decide what to ignore. It also gives the amber glow
   of the art style a job.
 - **Touches:** engine (win check), solver (goal test, and a new estimate of the shots still needed), classifier,
@@ -290,7 +334,10 @@ least M even when the rules are short.
   firefly once the fireflies on screen are gone, or the generator keeps every firefly reachable without leaving junk.
   That rule needs a prototype before the chapter is planned.
 
-### 21. Marked bubbles (M)
+### 21. Marked bubbles (M): dropped
+
+- **Dropped 2026-12-18:** the win check is the same as the fireflies', and its main use (unremovable structure as
+  decoration) is covered by stones not counting for the win (idea 1).
 
 - **How it plays:** some bubbles carry an amber ring. Clear all ringed bubbles to win. Stones in the ceiling row and
   other things that cannot be removed become legal decoration.
@@ -308,33 +355,34 @@ least M even when the rules are short.
 - **Solver, generator, risk:** a level can become unwinnable when too many bubbles were popped; the engine can tell
   (bubbles left < drops still needed) and should end the level then, with the reason.
 
+### 23. Big bombs (S, planned)
+
+- **How it plays:** a bomb bubble that pops everything within three cells when a shot lands next to it or a pop reaches
+  it. It sits on the board from the start, mostly near the bottom, so the player can set it off at once or keep it for
+  later. A bomb that is cut off flies up to the nearest bubble instead of falling.
+- **Why:** a big, satisfying moment and a choice of when to have it. (Another game hands such bombs out as a reward
+  that nudges players to buy things; here it belongs to the level.)
+- **Generator:** sparingly, a few levels with one bomb.
+
 ## Expensive, or not for this game
 
-- **A ceiling that comes down** (a new row every few shots, lost when the bubbles reach the cannon): the classic
-  pressure rule. It contradicts version 1, where the view follows the lowest bubble and the level has a fixed height.
-  It could be a separate endless "survival" mode with its own rules and no par. **L**.
-- **A cannon that moves** (on a rail, or changing sides after every shot): every angle changes, the solver's list of
-  landing cells has to be made per position. Derived from the shot count, so no new state, but twice the tracing.
-  **M**, and hard to make readable on a phone.
+- **A ceiling that comes down:** that is Rush mode; done.
+- **A cannon that moves:** dropped; it would make the solver, which already takes a while, much slower.
 - **Anything in real time** (timers, bubbles that drift, shots that must be caught): breaks exact undo, the solver and
-  the same daily level for everyone. Not planned.
-- **Anything random at play time** (a mystery bubble with a random effect): the same problem. A "mystery" bubble whose
-  content is fixed by the level and only hidden from the player would be possible, but it is hidden information on top
-  of the hidden rows; one of those is enough.
+  the same daily level for everyone. Out of scope for now.
+- **Randomness at play time:** allowed when the level's seed fixes it, so undo and comparisons stay exact, but used on
+  purpose and sparingly. A hidden "mystery" bubble adds hidden information on top of the hidden rows; avoid that.
 
-## Recommended order for the first six
+## Next (decided 2026-12-18)
 
-1. **Stone bubbles**: cheapest of all, and it teaches dropping, which every later feature builds on.
-2. **Blast bubbles**: still no solver work; the first chain reactions, and the base of the blast shot.
-3. **Ice**: the first feature with new state; a good test of how the solver and classifier take a new cell bit.
-4. **Blast shot, as a pickup inside a bubble**: the first power-up; it sets up charges, the HUD slot and the solver's
-   extra action with the least new engine code.
-5. **Free the fireflies** (or marked bubbles): the first new goal; it changes how a level is read more than any bubble
-   kind and uses the hidden rows well.
-6. **Chameleons**: timing as a new kind of puzzle, and the first use of state derived from the shot count.
+1. The casual direction: points, the star meter, generous shot limits, the smaller hit box.
+2. Rainbow combo (idea 4), stones that do not count (idea 1), big bombs (idea 23).
+3. A much richer generator, then every level generated anew.
+4. Visuals and performance: more depth on the board, better stones, pops that run as a wave, no lag when many bubbles
+   go and the view scrolls.
 
-After those: fireball, keys and locks, pegs, longer preview. Row breakers and wild bubbles fit anywhere as small
-chapters between the larger ones.
+After that, from the planned ideas: ice and clear bubbles, chameleons, countdowns, keys and locks, paint, the
+power-ups, the charge meter and the fireflies. "Later, around the game" stays for when this first feature set is clear.
 
 ## Later, around the game
 
@@ -354,9 +402,8 @@ The app already has these for Sokoban, and most of the plumbing is shared (see `
 - **Achievements:** a new game registers a `Source` with `achievements.register` and ids `bubbles.<name>`, never
   changed once shipped. Ideas that fit: clear a level with shots to spare, drop 20 bubbles with one shot, solve a
   level without a swap, finish a chapter with three stars throughout.
-- **Leaderboard:** the points come from stars and badges per level, counted on the server. Bubbles needs its own
-  badges; "Optimal" (par reached) carries over as it is, and "Flawless" could mean no undo and no restart. Do not add
-  a score from combos or speed: shots against par already measure how well a level was played, and a second score
-  would bring back the arcade scoring this game leaves out.
+- **Leaderboard:** the points come from stars and badges per level, counted on the server, as for Sokoban. The level's
+  own score (pops, drops, combos, shots left; decided 2026-12-18) gives the stars; "Optimal" (par shots, three stars,
+  no undo) carries over. Competitive scores belong to Rush and later challenge modes.
 - **Stuck detection:** Sokoban tells the player when a level cannot be won any more. Here the same solver can say
   "not possible with the shots left", which matters more with stones, countdowns and drop goals.

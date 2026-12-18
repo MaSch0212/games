@@ -42,6 +42,9 @@ node tools/verify.mjs
 
 ## Bubbles (`web/src/bubbles/`)
 
+Bubbles is in Beta (not released): breaking changes are fine there, such as new rules, every level generated anew
+(`--fresh`, new ids) or a save format that starts over. This does not apply to Sokoban, which is released.
+
 `core/` stays plain JavaScript (`tools/bubbles/*.mjs` imports it). How it fits together: the Bubbles section of
 `README.md`. **Ideas for new features: `docs/bubbles-feature-ideas.md`**; read it before adding a special bubble,
 power-up or goal. After changing the engine, the solver or the classifier, run `node tools/bubbles/build-levels.mjs`
