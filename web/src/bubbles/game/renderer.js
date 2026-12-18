@@ -15,6 +15,16 @@ import { drawBackDeco, drawFloorDeco, drawFrontDeco, drawWallDeco } from './fest
 const IDLE_FPS = 24;
 const MAX_FPS = 60;
 export const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// ?perf: time each part of a frame (window.__bubblesPerf: total ms and frames per part), to find what makes frames slow
+const PERF = typeof location !== 'undefined' && new URLSearchParams(location.search).has('perf');
+let perfT = 0;
+function perfMark(k) {
+  const t = performance.now();
+  if (k) { const s = (window.__bubblesPerf ??= {}), e = (s[k] ??= { ms: 0, n: 0, max: 0 }); e.ms += t - perfT; e.n++; e.max = Math.max(e.max, t - perfT); }
+  perfT = t;
+}
+/** ms per unit of distance from the shot: how fast the wave of pops, and of falls, runs out. */
+const POP_WAVE = 60, FALL_WAVE = 35;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 
 const WALL = 0.5; // side walls: their inner faces, seen in perspective like the floor
@@ -358,9 +368,33 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     return { x0: WALL, w: L.W, back: c0 + FLOOR_BACK, front: c0 + FLOOR_FRONT, cannon: { x: cx, y: c0 }, props: { x0: cx + 1.2, x1: TW - WALL - 0.3 } };
   }
 
+  let shadowPic = null;
+  /** A soft round shadow, drawn once per size of the board. */
+  function shadowSprite() {
+    const px = Math.max(8, Math.round(BR * 2.7 * scale * pixelRatio()));
+    if (shadowPic?.width === px) return shadowPic;
+    shadowPic = document.createElement('canvas');
+    shadowPic.width = shadowPic.height = px;
+    const g = shadowPic.getContext('2d');
+    if (g) {
+      const gr = g.createRadialGradient(px / 2, px / 2, 0, px / 2, px / 2, px / 2);
+      gr.addColorStop(0, 'rgba(0, 0, 0, 0.42)'); gr.addColorStop(0.55, 'rgba(0, 0, 0, 0.22)'); gr.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = gr; g.fillRect(0, 0, px, px);
+    }
+    return shadowPic;
+  }
+
   function drawBoard() {
     if (!st) return;
     const fading = new Set(effects.map((e) => e.cell));
+    // a soft shadow under every bubble, on the back wall: it gives the board depth
+    const sh = shadowSprite(), ss = BR * 1.35;
+    for (let i = 0; i < L.N; i++) {
+      if (!st.cells[i] || fading.has(i)) continue;
+      const y = sy(cellY(L, i));
+      if (y < -R || y > TH) continue;
+      ctx.drawImage(sh, sx(cellX(L, i)) + 0.05 - ss, y + 0.14 - ss, 2 * ss, 2 * ss);
+    }
     for (let i = 0; i < L.N; i++) {
       const c = st.cells[i];
       if (!c || fading.has(i)) continue;
@@ -706,13 +740,15 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const dpr = pixelRatio();
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
     ctx.clearRect(0, 0, TW, TH);
-    drawRoom();
-    drawBoard();
+    const P = PERF ? perfMark : (_k) => {};
+    P(null);
+    drawRoom(); P('room');
+    drawBoard(); P('board');
     drawPegs();
-    drawBackDeco(ctx, deco, { x0: WALL, w: L.W, ceiling: sy(0) - R }, now);
+    drawBackDeco(ctx, deco, { x0: WALL, w: L.W, ceiling: sy(0) - R }, now); P('backDeco');
     drawLoseLine();
-    drawEffects(now);
-    drawAim();
+    drawEffects(now); P('effects');
+    drawAim(); P('aim');
     ctx.save(); // holiday things on the floor stay between the walls (and on the floor, which reaches under them)
     { const p = persp(); ctx.beginPath(); ctx.moveTo(WALL, 0); ctx.lineTo(TW - WALL, 0); ctx.lineTo(TW - WALL, p.y0); ctx.lineTo(TW, p.y1); ctx.lineTo(TW, TH); ctx.lineTo(0, TH); ctx.lineTo(0, p.y1); ctx.lineTo(WALL, p.y0); ctx.closePath(); ctx.clip(); }
     drawFloorDeco(ctx, deco, floorAt(), now);
@@ -722,9 +758,11 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const cx = sx(cannonX(L)), c0 = cy();
     drawCrew(ctx, { x: cx - 2.05, feet: c0 + (FLOOR_BACK + FLOOR_FRONT) / 2 + 0.04, lever: { x: cx - 0.7, y: c0 + 0.12 } }, now, crew, scale, dpr, { metal: C.metal });
     drawFrontDeco(ctx, deco, { x0: WALL, w: L.W, cannon: { x: cx, y: c0 } });
+    P('front');
     drawSmoke(now);
     drawPointer();
     if (now - rewindT0 < REWIND_MS) drawRewind((now - rewindT0) / REWIND_MS);
+    P('end');
   }
 
   // An undo plays like rewinding a video tape (the same as Sokoban's): the picture tears into shifted bands, colour
@@ -856,35 +894,42 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     st = { ...after, cells: after.cells.slice() };
     if (!reducedMotion) {
       // pops ripple out from where the shot landed; falls start a moment later (these play on, also when cut short)
+      // a wave: each pop a little after the ones nearer to where the shot landed, so a big pop reads as a chain
       const lx = cellX(L, shot.cell), ly = cellY(L, shot.cell);
+      const popAt = (i) => (fast ? 0 : Math.min(900, Math.hypot(cellX(L, i) - lx, cellY(L, i) - ly) * POP_WAVE));
       for (const i of shot.popped) {
         const x = cellX(L, i), y = cellY(L, i);
-        effects.push({ kind: 'pop', cell: i, color: shot.before[i] || shot.color, x, y, t0: now + (fast ? 0 : Math.hypot(x - lx, y - ly) * 35), dur: 260, spin: Math.random() * 3 });
+        effects.push({ kind: 'pop', cell: i, color: shot.before[i] || shot.color, x, y, t0: now + popAt(i), dur: 260, spin: Math.random() * 3 });
       }
       for (const i of shot.blasts ?? []) {
         const x = cellX(L, i), y = cellY(L, i);
-        effects.push({ kind: 'blast', x, y, t0: now + (fast ? 0 : Math.hypot(x - lx, y - ly) * 35), dur: 480 });
+        effects.push({ kind: 'blast', x, y, t0: now + popAt(i), dur: 480 });
       }
       for (const i of shot.bombs ?? []) {
         const x = cellX(L, i), y = cellY(L, i);
-        effects.push({ kind: 'blast', big: true, x, y, t0: now + (fast ? 0 : Math.hypot(x - lx, y - ly) * 35), dur: 700 });
+        effects.push({ kind: 'blast', big: true, x, y, t0: now + popAt(i), dur: 700 });
       }
       for (const [from, to] of shot.moved ?? []) {
         effects.push({ kind: 'fly', cell: to, x: cellX(L, from), y: cellY(L, from), tx: cellX(L, to), ty: cellY(L, to), t0: now + (fast ? 0 : 200), dur: 650 });
       }
       for (const r of shot.rows ?? []) {
         const i = shot.popped.find((c) => shot.before[c] > ROW && Math.floor(c / L.W) === r) ?? r * L.W;
-        effects.push({ kind: 'row', x: cellX(L, i), y: cellY(L, i), t0: now + (fast ? 0 : Math.hypot(cellX(L, i) - lx, cellY(L, i) - ly) * 35), dur: 520 });
+        effects.push({ kind: 'row', x: cellX(L, i), y: cellY(L, i), t0: now + popAt(i), dur: 520 });
       }
-      const popEnd = shot.popped.length && !fast ? 140 : 0;
+      // falls start once the pops beside them are through, rippling outwards too
+      const popEnd = shot.popped.length && !fast ? 120 : 0;
+      const fallAt = (i) => (fast ? 0 : popEnd + Math.min(700, Math.hypot(cellX(L, i) - lx, cellY(L, i) - ly) * FALL_WAVE) + Math.random() * 40);
+      const falls = new Map();
       for (const i of shot.dropped) {
-        effects.push({ kind: 'fall', cell: i, color: shot.before[i], x: cellX(L, i), y: cellY(L, i), t0: now + popEnd + Math.random() * 60, dur: 900, vx: (Math.random() - 0.5) * 1.6, vy: -1 - Math.random() * 2 });
+        const at = fallAt(i);
+        falls.set(i, at);
+        effects.push({ kind: 'fall', cell: i, color: shot.before[i], x: cellX(L, i), y: cellY(L, i), t0: now + at, dur: 900, vx: (Math.random() - 0.5) * 1.6, vy: -1 - Math.random() * 2 });
       }
       // every bubble shows what it scored, where it went; a big shot shows its sum too
       const sc = shot.score;
       if (sc && !fast) {
-        shot.popped.forEach((i, k) => sc.pop[k] && effects.push({ kind: 'num', text: String(sc.pop[k]), x: cellX(L, i), y: cellY(L, i), t0: now + Math.hypot(cellX(L, i) - lx, cellY(L, i) - ly) * 35 + 80, dur: 750, big: false }));
-        shot.dropped.forEach((i, k) => sc.drop[k] && effects.push({ kind: 'num', text: String(sc.drop[k]), x: cellX(L, i), y: cellY(L, i), t0: now + popEnd + 40 + k * 12, dur: 850, big: sc.drop[k] >= 100 }));
+        shot.popped.forEach((i, k) => sc.pop[k] && effects.push({ kind: 'num', text: String(sc.pop[k]), x: cellX(L, i), y: cellY(L, i), t0: now + popAt(i) + 60, dur: 750, big: false }));
+        shot.dropped.forEach((i, k) => sc.drop[k] && effects.push({ kind: 'num', text: String(sc.drop[k]), x: cellX(L, i), y: cellY(L, i), t0: now + (falls.get(i) ?? 0) + 30, dur: 850, big: sc.drop[k] >= 100 }));
       }
     }
     const total = typeof shot.points === 'number' ? shot.points : shot.score?.total ?? 0;

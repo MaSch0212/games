@@ -183,23 +183,31 @@ export function paintBubble(g, deco, cols, h, rr, glyph, c) {
  */
 export function paintSpecial(g, kind, h, rr) {
   if (kind === 'stone') {
-    // a rough round rock: a lumpy outline, flat facets and two cracks
+    // a smooth granite pebble: a soft, slightly uneven round shape, shaded like the bubbles, with speckles and a
+    // faint vein, lit from the same side
+    const pts = 10, rad = (k) => rr * (0.93 + 0.05 * hash(k % pts, 7));
     g.beginPath();
-    for (let k = 0; k <= 12; k++) {
-      const a = (k / 12) * TAU, q = rr * (0.9 + 0.08 * hash(k % 12, 3));
-      k ? g.lineTo(h + Math.cos(a) * q, h + Math.sin(a) * q) : g.moveTo(h + q, h);
+    for (let k = 0; k <= pts; k++) { // through the midpoints with the points as controls: no corners
+      const a0 = (k / pts) * TAU, a1 = ((k + 1) / pts) * TAU, r0 = rad(k), r1 = rad(k + 1);
+      const x0 = h + Math.cos(a0) * r0, y0 = h + Math.sin(a0) * r0, x1 = h + Math.cos(a1) * r1, y1 = h + Math.sin(a1) * r1;
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      if (!k) g.moveTo(mx, my); else g.quadraticCurveTo(x0, y0, mx, my);
     }
     g.closePath();
-    g.fillStyle = shade(g, h, rr, ['#c4c8d2', '#8a909e', '#4b505c'], 0.35, 0.4); g.fill(); outline(g, rr, 0.4);
+    g.fillStyle = shade(g, h, rr, ['#d9dde5', '#979eac', '#4a4f5c'], 0.3, 0.36); g.fill(); outline(g, rr, 0.35);
     g.save(); g.clip();
-    g.fillStyle = 'rgba(255, 255, 255, 0.12)';
-    g.beginPath(); g.moveTo(h - rr, h - rr * 0.2); g.lineTo(h - rr * 0.1, h - rr * 0.6); g.lineTo(h + rr * 0.2, h - rr); g.lineTo(h - rr, h - rr); g.fill();
-    g.fillStyle = 'rgba(0, 0, 0, 0.14)';
-    g.beginPath(); g.moveTo(h + rr, h + rr * 0.1); g.lineTo(h + rr * 0.2, h + rr * 0.5); g.lineTo(h - rr * 0.3, h + rr); g.lineTo(h + rr, h + rr); g.fill();
-    g.strokeStyle = 'rgba(30, 32, 40, 0.55)'; g.lineWidth = Math.max(1, rr * 0.06); g.lineCap = 'round'; g.lineJoin = 'round';
-    g.beginPath(); g.moveTo(h - rr * 0.15, h - rr * 0.55); g.lineTo(h + rr * 0.05, h - rr * 0.15); g.lineTo(h - rr * 0.1, h + rr * 0.15); g.lineTo(h + rr * 0.15, h + rr * 0.5); g.stroke();
-    g.beginPath(); g.moveTo(h + rr * 0.05, h - rr * 0.15); g.lineTo(h + rr * 0.45, h - rr * 0.05); g.stroke();
+    for (let k = 0; k < 26; k++) { // speckles, dark and light
+      const a = hash(k, 1) * TAU, d = Math.sqrt(hash(k, 2)) * rr * 0.9, sz = rr * (0.025 + 0.035 * hash(k, 3));
+      g.fillStyle = hash(k, 4) < 0.6 ? 'rgba(40, 44, 54, 0.35)' : 'rgba(255, 255, 255, 0.35)';
+      g.beginPath(); g.arc(h + Math.cos(a) * d, h + Math.sin(a) * d, sz, 0, TAU); g.fill();
+    }
+    g.strokeStyle = 'rgba(255, 255, 255, 0.22)'; g.lineWidth = Math.max(1, rr * 0.05); g.lineCap = 'round';
+    g.beginPath(); g.moveTo(h - rr * 0.7, h + rr * 0.25); g.bezierCurveTo(h - rr * 0.2, h + rr * 0.05, h + rr * 0.1, h + rr * 0.45, h + rr * 0.75, h + rr * 0.2); g.stroke();
+    const rim = g.createRadialGradient(h, h, rr * 0.55, h, h, rr * 1.02); // a darker rim: round, not flat
+    rim.addColorStop(0, 'rgba(0, 0, 0, 0)'); rim.addColorStop(1, 'rgba(10, 12, 20, 0.35)');
+    g.fillStyle = rim; g.fillRect(h - rr, h - rr, 2 * rr, 2 * rr);
     g.restore();
+    shine(g, h - rr * 0.34, h - rr * 0.42, rr * 0.3, rr * 0.16, 0.45);
     return;
   }
   if (kind === 'blast') {
