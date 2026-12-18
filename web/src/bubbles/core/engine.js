@@ -573,7 +573,8 @@ export function place(L, st, cell) {
       if (alone) { cells[i] = 0; popped.push(i); }
     }
   }
-  // after the shot: chameleons swap colours, turning breakers turn, countdowns on screen count down (to stone at 0)
+  // after the shot: chameleons swap colours, turning breakers turn, countdowns on screen count down. One that reaches 0
+  // turns to stone, and so does every bubble around it (turned: the cells that became stone, the countdowns first)
   const turned = [];
   for (let i = 0; i < L.N; i++) {
     const v = cells[i];
@@ -581,6 +582,12 @@ export function place(L, st, cell) {
     if (isTurn(v)) cells[i] = TURN + ((v - TURN + 1) % 3);
     else if (isCham(v)) cells[i] = chameleon(chamNext(v), COLOR[v]);
     else if (isCount(v) && cellRow(L, i) >= minRow) { const n = countOf(v) - 1; cells[i] = n ? countdown(n) : STONE; if (!n) turned.push(i); }
+  }
+  for (const i of turned.slice()) {
+    for (let k = 0; k < 6; k++) {
+      const j = L.nb[i * 6 + k];
+      if (j >= 0 && cells[j] && cells[j] !== STONE) { cells[j] = STONE; turned.push(j); }
+    }
   }
   const left = countLeft(L, cells);
   const mask = shotMask(L, cells);

@@ -1123,7 +1123,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (shot.dropped.length) sound('fall', { delay: quick ? 0 : (shot.popped.length ? 0.12 : 0) + 0.06, rate: shot.dropped.length > 6 ? 0.85 : 1 });
     if (shot.rows?.length) sound('blast', { delay: quick ? 0 : 0.05, rate: 1.35, gain: 0.6 }); // a breaker clears its row
     if (shot.lines?.length) sound('blast', { delay: quick ? 0 : 0.05, rate: 1.2, gain: 0.6 }); // a turning breaker clears its line
-    if (shot.turned?.length) sound('land', { delay: quick ? 0 : 0.25, rate: 0.6, gain: 0.9 }); // a countdown ran out: it sets as stone
+    if (shot.turned?.length) sound('land', { delay: quick ? 0 : 0.25, rate: 0.6, gain: 0.9 }); // a countdown ran out: it and its neighbours set as stone
     if (shot.moved?.length) sound('shoot', { delay: quick ? 0 : 0.2, rate: 0.8, gain: 0.7 }); // a bomb flies to a new hold
     if (shot.reloaded) sound('swap', { delay: quick ? 0 : 0.09, rate: 0.9, gain: 0.8 }); // the cannon changes the colour
   }

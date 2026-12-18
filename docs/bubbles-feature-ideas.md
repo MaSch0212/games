@@ -166,8 +166,8 @@ carries nothing new; it only has to apply the step after each shot.
 ### 8. Countdown bubbles (M): implemented
 
 - **As built:** colourless (the owner's decision, like the blast bubble): only a shot landing next to it pops it (and
-  blasts, bombs and lines reaching it), a group popping beside it does not. Only the countdown bubble itself turns to
-  stone, not its neighbours. It counts the shots made while it is on screen (its row at or below the view's top). Stones need not be cleared, so a stone left by a countdown never
+  blasts, bombs and lines reaching it), a group popping beside it does not. At zero it turns to stone and so does every
+  bubble around it, specials included (the owner's decision, 2026-12-18; at first only the countdown itself did). It counts the shots made while it is on screen (its row at or below the view's top). Stones need not be cleared, so a stone left by a countdown never
   makes a level unwinnable, and the level is not lost early. The number is part of the cell value (`COUNT`).
 
 - **How it plays:** a coloured bubble with a number. The number drops by one with every shot. If it reaches zero while

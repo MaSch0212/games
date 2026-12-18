@@ -14,7 +14,7 @@ export const SHOT_SOUNDS: Record<string, Rule> = {
   bombs: { sfx: 'blast' },
   rows: { sfx: 'blast', note: 'higher and softer: a breaker clears its row' },
   lines: { sfx: 'blast', note: 'like rows, a little lower: a turning breaker clears its line' },
-  turned: { sfx: 'land', note: 'low and heavy, after the pops: a countdown ran out and sets as stone' },
+  turned: { sfx: 'land', note: 'low and heavy, after the pops: a countdown ran out: it and the bubbles around it set as stone' },
   moved: { sfx: 'shoot', note: 'lower: a bomb that lost its hold flies to a new place' },
   reloaded: { sfx: 'swap', note: 'the colour coming up left the board: the cannon changes it' },
   combos: { silent: 'a wild bubble\'s extra groups: their pops are heard with the rest' },

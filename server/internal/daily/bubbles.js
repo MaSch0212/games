@@ -725,6 +725,13 @@ var gen = (function(exports) {
 				if (!n) turned.push(i);
 			}
 		}
+		for (const i of turned.slice()) for (let k = 0; k < 6; k++) {
+			const j = L.nb[i * 6 + k];
+			if (j >= 0 && cells[j] && cells[j] !== 7) {
+				cells[j] = 7;
+				turned.push(j);
+			}
+		}
 		const left = countLeft(L, cells);
 		const mask = shotMask(L, cells);
 		let rng = st.rng, wait = st.wait ?? 0, cur = st.next, next;

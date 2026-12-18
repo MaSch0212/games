@@ -365,15 +365,18 @@ describe('bubbles later specials: clouds, turning breakers, countdowns, chameleo
     expect(on(2, 1)).toEqual([10, 20, 29]); // not above the screen
   });
 
-  it('counts a countdown down with every shot and turns it to stone at zero', () => {
-    const L = level([cellChar(countdown(2)) + '2.......']);
+  it('counts a countdown down with every shot; at zero it and every bubble around it turn to stone', () => {
+    const L = level([cellChar(countdown(2)) + '2.......', '3........']);
     let st = initialState(L);
     let r = place(L, { ...st, cur: 2 }, 5);
     expect(r.state.cells[0]).toBe(countdown(1));
     r = place(L, { ...r.state, cur: 2 }, 7);
     expect(r.state.cells[0]).toBe(STONE);
-    expect(r.turned).toEqual([0]);
-    expect(r.state.left).toBe(3);
+    expect(r.state.cells[1]).toBe(STONE); // its neighbour in its row
+    expect(r.state.cells[9]).toBe(STONE); // and the one below
+    expect(r.state.cells[5]).toBe(2); // farther away: untouched
+    expect(r.turned.sort((a: number, b: number) => a - b)).toEqual([0, 1, 9]);
+    expect(r.state.left).toBe(2);
   });
 
   it('pops a countdown when a shot lands next to it, not when a group beside it pops', () => {
