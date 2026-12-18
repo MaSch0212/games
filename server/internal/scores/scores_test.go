@@ -97,6 +97,9 @@ func TestSubmitKeepsTheLargerValueAndBoardsCombineTheDays(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	if mine, err := Mine(ctx, d, ann); err != nil || len(mine) != 4 || mine[2] != (Day{"bubbles", "zen", "2026-12-16", 100}) {
+		t.Errorf("Ann's own: %+v, %v", mine, err)
+	}
 	if got := values(t, d, "zen"); got[ann] != 170 || got[bob] != 10 {
 		t.Errorf("zen: %v", got)
 	}

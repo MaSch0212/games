@@ -25,6 +25,20 @@ describe('bubbles arcade save', () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  it("takes the account's results from other devices: per day the larger value", () => {
+    const a = createArcade(localStorage, vi.fn());
+    a.addZen(30, null as never);
+    a.merge([
+      { game: 'bubbles', mode: 'zen', day: localDay(), value: 20 }, // less than here: stays 30
+      { game: 'bubbles', mode: 'zen', day: '2026-01-02', value: 500 },
+      { game: 'bubbles', mode: 'rush', day: '2026-01-02', value: 90_000 },
+      { game: 'sokoban', mode: 'zen', day: '2026-01-03', value: 7 },
+    ]);
+    expect(a.zenTotal()).toBe(530);
+    expect(a.rushBest()).toBe(90_000);
+    expect(createArcade(localStorage, vi.fn()).zenTotal()).toBe(530); // kept
+  });
+
   it('shows times as m:ss and h:mm:ss', () => {
     expect(clock(65_400)).toBe('1:05');
     expect(clock(3_725_000)).toBe('1:02:05');

@@ -71,6 +71,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/progress", s.signedIn(s.getProgress))
 	mux.HandleFunc("POST /api/progress", s.signedIn(s.syncProgress))
 	mux.HandleFunc("POST /api/scores", s.signedIn(s.submitScore))
+	mux.HandleFunc("GET /api/scores", s.signedIn(s.myScores))
 	mux.HandleFunc("GET /api/levels/mine", s.signedIn(s.getLevels))
 	mux.HandleFunc("POST /api/levels/mine", s.signedIn(s.syncLevels))
 	mux.HandleFunc("POST /api/levels/publish", s.signedIn(s.publishLevel))
@@ -453,6 +454,17 @@ func (s *Service) syncProgress(w http.ResponseWriter, r *http.Request, user int6
 		return
 	}
 	writeJSON(w, http.StatusOK, merged)
+}
+
+// myScores lists the player's own results of the score-based modes, every day.
+func (s *Service) myScores(w http.ResponseWriter, r *http.Request, user int64) {
+	days, err := scores.Mine(r.Context(), s.db, user)
+	if err != nil {
+		log.Printf("scores: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not read the scores")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"scores": days})
 }
 
 // submitScore keeps a day's result of a score-based mode (Bubbles Zen and Rush), unless a larger one is stored.

@@ -130,3 +130,29 @@ func MergeUsers(ctx context.Context, tx *sql.Tx, from, into int64) error {
 	}
 	return nil
 }
+
+// Day is one of a player's own results: a mode's value on a day.
+type Day struct {
+	Game  string `json:"game"`
+	Mode  string `json:"mode"`
+	Day   string `json:"day"`
+	Value int64  `json:"value"`
+}
+
+// Mine lists every result of a user, so another device can show the same totals and bests.
+func Mine(ctx context.Context, d *sql.DB, user int64) ([]Day, error) {
+	rows, err := d.QueryContext(ctx, `SELECT game, mode, day, value FROM scores WHERE user_id = ? ORDER BY game, mode, day`, user)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	all := []Day{}
+	for rows.Next() {
+		var x Day
+		if err := rows.Scan(&x.Game, &x.Mode, &x.Day, &x.Value); err != nil {
+			return nil, err
+		}
+		all = append(all, x)
+	}
+	return all, rows.Err()
+}

@@ -103,8 +103,31 @@ export function submitScore(game: string, mode: string, value: number, day: stri
   } catch { /* never in the way of the game */ }
 }
 
-/** Sends what waits on sign-in and when the network returns. */
+/** One of the player's own results, as the server keeps it. */
+export type ScoreDay = { game: string; mode: string; day: string; value: number };
+const takers: ((days: ScoreDay[]) => void)[] = [];
+
+/**
+ * Hands the player's own results from the account to `take` once after every sign-in (and on start, when signed
+ * in), so a device shows the totals and bests played on others. A game keeps the larger value of each day.
+ */
+export function onAccountScores(take: (days: ScoreDay[]) => void) {
+  takers.push(take);
+}
+
+async function pull() {
+  try {
+    const res = await fetch('/api/scores', { cache: 'no-store' });
+    if (!res.ok) return;
+    const body = await res.json();
+    const days = (Array.isArray(body?.scores) ? body.scores : []).filter((x: ScoreDay) =>
+      x && typeof x.game === 'string' && typeof x.mode === 'string' && DAY.test(x.day) && Number.isFinite(x.value) && x.value >= 0);
+    for (const take of takers) take(days);
+  } catch { /* offline: next time */ }
+}
+
+/** Sends what waits on sign-in and when the network returns, and brings the account's results to this device. */
 export function watchScores() {
-  createRoot(() => createEffect(on(signedIn, (on) => { if (on) void flushScores(); })));
+  createRoot(() => createEffect(on(signedIn, (on) => { if (on) void flushScores().then(pull); })));
   window.addEventListener('online', () => void flushScores());
 }
