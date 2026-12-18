@@ -10,6 +10,10 @@ import { colorOf, featuresOf, finalScore, initialState, isWon, loadLevel, shoot,
 import { t, tr } from '../i18n';
 import type { BubbleLevel } from '../levels';
 import { Badges, Pips, Stars } from '../Stars';
+import { achievements } from '../../achievements/store';
+import { holiday } from '../../shared/holiday';
+import { t as sokobanT } from '../../sokoban/i18n';
+import { wardrobe } from '../../sokoban/state/outfit';
 import { levelWon, shotDone, undone } from '../achievements';
 import { save } from '../state/save';
 import { attachInput } from './input';
@@ -196,7 +200,12 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   function won() {
     const s = state(), score = finalScore(L, s), left = shotsLeft(L, s);
     const r = save.recordWin(def, score, s.shots, usedUndo());
-    if (r.stars >= 1) levelWon(left, usedSwap());
+    if (r.stars >= 1) {
+      levelWon(left, usedSwap());
+      // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
+      const outfit = wardrobe.earn(holiday());
+      if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: sokobanT('outfitNew'), title: sokobanT('outfit.' + outfit), text: sokobanT('outfitText'), href: '/settings' } });
+    }
     const w = { score, bonus: score - s.score, shots: s.shots, stars: r.stars, flawless: r.flawless, hadFlawless: r.hadFlawless, optimal: r.optimal, hadOptimal: r.hadOptimal, beyond: r.beyond, newBest: r.isBest && r.hadBest };
     // the bubbles left fly up out of the cannon, each adding its points on the meter; the win shows once they are through
     const no = shotNo;

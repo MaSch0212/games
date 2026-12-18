@@ -1,4 +1,5 @@
-// The player's outfits. Each holiday has one: the player wears it on those days, and winning a level then keeps it in
+// The outfits of Pim, the character of every game (pushing boxes in Sokoban, loading the cannon in Bubbles). Each
+// holiday has one: Pim wears it on those days, and winning a level in any game then keeps it in
 // the wardrobe for good, to wear any day. What is in the wardrobe is saved with the progress (as "seen" entries, which
 // sync with the account); what is worn is a choice of this device.
 import { createSignal } from 'solid-js';

@@ -24,7 +24,7 @@ test('without signing in the page offers sound, the appearance, the wardrobe and
   await account.refreshAccount();
   open();
   expect(screen.queryByRole('heading', { name: 'Account' })).toBeNull();
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim())).toEqual(['Sound', 'Appearance', 'Wardrobe (Sokoban)', 'Language']);
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim())).toEqual(['Sound', 'Appearance', "Pim's wardrobe", 'Language']);
   const options = within(screen.getByRole('radiogroup', { name: 'Language' })).getAllByRole('radio');
   expect(options.map((o) => [o.textContent, o.getAttribute('aria-checked')])).toEqual([
     ['Device language', 'true'], ['English', 'false'], ['Deutsch', 'false'],
