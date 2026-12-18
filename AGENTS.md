@@ -47,7 +47,7 @@ Bubbles is in Beta (not released): breaking changes are fine there, such as new 
 
 `core/` stays plain JavaScript (`tools/bubbles/*.mjs` imports it). How it fits together: the Bubbles section of
 `README.md`. **Ideas for new features: `docs/bubbles-feature-ideas.md`**; read it before adding a special bubble,
-power-up or goal. **Before changing the level generator, the classifier, the solver's objective or the star thresholds, read
-`docs/bubbles-generator.md`**: what was measured, what went wrong before, and the checks to run before and after. After changing the engine, the solver or the classifier, run `node tools/bubbles/build-levels.mjs`
+power-up or goal. **Before changing the level generator, the judge, the solver's objective or the star lines, read
+`docs/bubbles-generator.md`**: what was measured, what went wrong before, and the checks to run before and after. After changing the engine, the solver or the generator, measure with `node tools/bubbles/measure.mjs` (see that doc), run `node tools/bubbles/build-levels.mjs`
 (never `--fresh` unasked: it changes every level) and `pnpm exec vitest run web/src/bubbles`, which replays every
 level's solution.

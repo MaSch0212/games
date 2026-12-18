@@ -1,10 +1,13 @@
 # Bubbles: how the level generator should work, and what went wrong before
 
-The generator (`web/src/bubbles/core/generator.js`, `tiers.js`, `classify.js`, `solver.js`, and
-`tools/bubbles/build-levels.mjs` for the campaign) makes every level of the campaign, Endless, and the segments of Zen
-and Rush. This document keeps what was measured about it, so a later change does not bring an old problem back. Read it
-before changing the generator, the classifier, the solver's objective or the star thresholds, and **measure** a change
-with the checks below before and after (a change that only looks right often moves nothing; see "Lessons").
+The generator (`web/src/bubbles/core/`: `generator.js` runs one candidate through `compose.js` and `stamps.js`,
+`structure.js`, `specials.js` and `mass.js`, `solver.js` and `judge.js`, with the numbers per tier in `tiers.js` and the
+feature chapters in `features.js`; `tools/bubbles/build-levels.mjs` with `pool.mjs`, `assemble.mjs` and
+`fingerprint.mjs` for the campaign) makes every level of the campaign, Endless (`endless-gen.js`), and the segments of
+Zen and Rush (`arcade.js`). This document keeps what was measured about it, so a later change does not bring an old
+problem back. Read it before changing the generator, the judge, the solver's objective or the star lines, and
+**measure** a change with the checks below before and after (a change that only looks right often moves nothing; see
+"Lessons"). Rounds 1 to 3 below were research on prototypes; "In the game" is what the shipped generator measures.
 
 The owner's direction (2026-12-18, `docs/bubbles-feature-ideas.md`): a casual game. Winning is easy, three stars take a
 good game, the Optimal badge (par shots, three stars, no undo) is the challenge. Points reward few shots, drops over
@@ -234,6 +237,68 @@ What had to be decided or fixed on the way:
 - **Endless** runs the light pipeline in a worker with a time budget and falls back step by step; **Zen and Rush**
   compose segments without the solver.
 
+## In the game (2026-12-18)
+
+The round-3 prototypes ported into `core/` as the design says, and the campaign built with
+`node tools/bubbles/build-levels.mjs --fresh`: 58 levels in 80 s on 20 cores (the pool of 290 accepted candidates 57 s,
+finishing 24 s; 3 of the first 58 chosen levels failed the full judge on the skill band and were replaced in one more
+round). What came up on the way:
+
+- **The composer puts stones everywhere:** stone chains, the stones in some motifs' hooks and anchor ceilings gave the
+  basics and the blast chapter stones before the stones' chapter (the first level with a stone shows its card). The
+  composer now takes `stones: false` (no stone chains, no anchor ceiling, a motif's stones become chain): the basics use
+  it; every chapter from the stones' on keeps stones as part of the look.
+- **The round-3 judge stops at the first failed rule and then gives no stars**, so Endless's fallback "keep the best
+  rejected candidate" had nothing to keep. The candidate takes `collect: true` (judge every rule, solve without the par
+  window); Endless uses it once the budget is 60 % gone, and for its last plain fallback.
+- **Special bubbles must not replace designed keystones and anchors** (a blast on an anchor turns the anchor ceiling
+  into something else): placeSpecials gets the structure pass's `keys` and leaves them alone.
+- **A repeatable build:** workers finish in any order, so the pool of a kind is the first `need` accepted candidates by
+  seed (every seed sent out is finished), not whatever came back first; the same command gives the same campaign.
+- **Zen boards with special bubbles** saved their cells as numbers (`'8'`, `'10'`); `boardRows` and `restoreBoard` now
+  use the level letters, and `prepend()` keeps special bubbles.
+
+Candidates (`node tools/bubbles/measure.mjs --n 100`, plain, light judge, one core per candidate):
+
+| | Easy | Medium | Hard | Expert | Master |
+|---|---|---|---|---|---|
+| accepted | 82 % | 61 % | 37 % | 51 % | 58 % |
+| ms per candidate (mostly the solve) | 428 | 463 | 637 | 1084 | 1608 |
+| par (p10 to p90) | 4.5 (3-6) | 6.5 (5-8) | 8.3 (7-10) | 12.0 (10-14) | 15.8 (13-19) |
+| greedy gap 0 / 1 / 2+ | 60 / 38 / 2 % | 54 / 34 / 11 % | 0 / 41 / 59 % | 0 / 31 / 69 % | 0 / 0 / 100 % |
+| drop share, tail | 0.42, 0.19 | 0.46, 0.16 | 0.52, 0.24 | 0.53, 0.21 | 0.55, 0.20 |
+| largest one-group clear (0.75 or more) | 0.45 (0) | 0.37 (2) | 0.33 (0) | 0.30 (0) | 0.27 (0) |
+| top reasons to reject | skill band, few drops | par low, skill band | self-solving, par low | par low, self-solving | par low, self-solving |
+
+Row breakers (`--feature breaker --n 60`): accepted 47 / 15 / 17 / 25 % on Easy to Expert, 1.2 to 5.9 s per accepted
+level on one core; the main reason is still "pruned breaker" (the shortest solution does not need it).
+
+The shipped campaign (`node tools/bubbles/measure.mjs --levels`; casual games on other seeds than the judge's):
+
+| | Easy | Medium | Hard | Expert | Master |
+|---|---|---|---|---|---|
+| levels | 13 | 14 | 13 | 13 | 5 |
+| par, shots - par | 4.5, 4.7 | 6.1, 5.7 | 7.9, 6.9 | 10.2, 10.6 | 15.6, 13.6 |
+| greedy gap 0 / 1 / 2+ | 77 / 15 / 8 % | 7 / 57 / 36 % | 0 / 54 / 46 % | 0 / 0 / 100 % | 0 / 0 / 100 % |
+| casual win, 3 stars, 2 stars | 0.99, 0.64, 0.92 | 0.98, 0.49, 0.87 | 0.99, 0.38, 0.87 | 0.98, 0.37, 0.85 | 0.96, 0.33, 0.85 |
+
+Feature levels: the special test passes in 40 of 40, the special's shots earn 0.51 of the solution's points. Look: no
+twins (fingerprint under 0.12), 4 look-alike neighbours, 3 levels with a first-screen overlap above 0.8, edge-column
+share 0.20, 6 of 58 shapes exactly mirrored, 18 motifs used at most twice each.
+
+Endless (`--endless --n 12`, one core; the game runs up to 4 workers): every level passed every check; time to a level
+p50 / p90: Easy 0.16 / 0.39 s, Medium 0.26 / 0.48 s, Hard 1.2 / 1.7 s, Expert 1.5 / 3.6 s, Master 1.0 / 3.1 s (max
+6.5 s). Zen and Rush segments (`--segments`): 91 to 94 % of seeds usable, 0.5 to 1.4 ms per try (p90 under 8 ms).
+
+Still open:
+
+- **Expert levels sit at the bottom of their par window:** the shipped Expert levels have par 10 or 11 (window 10 to
+  15), while accepted Expert candidates average 12. The wide beam is not the cause (it changed the par of 1 of 13);
+  the assembly is: it takes the best quality first, and the levels at the window's floor seem to score higher (not
+  measured yet; likely a bigger biggest shot on fewer bubbles). Hard and Expert touch at par 10 and 11; widen the gap by preferring
+  higher par on Expert in the assembly or by raising the window's floor, and measure.
+- Row breakers on Medium and Hard are still rarely needed by the solution (15 to 17 % accepted).
+
 ## Lessons
 
 - **Build structure and score it, together.** A prototype that carved a narrow waist and a colour vein into the shapes
@@ -247,13 +312,28 @@ What had to be decided or fixed on the way:
 
 ## Checks to run after a change
 
-Measure on a few hundred candidates per tier, before and after:
+Measure before and after, with `tools/bubbles/measure.mjs` (it prints every number below per tier):
+
+```
+node tools/bubbles/measure.mjs --n 200                       # plain candidates, seeds 1..200 per tier, in parallel
+node tools/bubbles/measure.mjs --n 100 --feature blast       # a feature (stone, blast, breaker, wild, pegs); also
+                                                             # --tiers 1,2 --mix stone --bomb --tutorial --nostones
+node tools/bubbles/measure.mjs --levels                      # the shipped campaign (web/src/bubbles/levels.json)
+node tools/bubbles/measure.mjs --endless --n 20              # Endless: time to a level on one core, per tier
+node tools/bubbles/measure.mjs --segments                    # Zen and Rush segments: usable share and time
+```
+
+Then rebuild the campaign (`node tools/bubbles/build-levels.mjs`, `--fresh` only when every level should change: it
+prints accept rates, time and the casual win and star rates per tier), run `pnpm exec vitest run web/src/bubbles` (it
+replays every level) and compare `--levels` with the table in "In the game". What to look at, per tier:
 
 - greedy gap: greedy shots minus par (how often 0, 1, 2+), per tier;
 - drop share (bubbles cleared by falling), tail share (shots after the last drop of 5 or more), setup-shot share;
 - the largest share of the board one colour group clears;
 - for feature chapters: the share of the solution's points the special bubbles' shots account for;
 - first-screen overlap with the nearest other level, edge-column share, ceiling fill;
-- par, solve time per candidate, and how many candidates are rejected.
-
-(This section gets the commands once the measuring script lives in `tools/bubbles/`.)
+- par, solve time per candidate, and how many candidates are rejected and why;
+- for the shipped levels: the casual player's win, 3-star and 2-star rates on seeds the judge did not use (3 stars
+  should stay near 0.6 / 0.5 / 0.4 / 0.35 / 0.3 from Easy to Master, wins near 1);
+- Endless: time to a level per tier (Master must stay well inside its 10 s budget on a phone, which is 3 to 5 times
+  slower than a desktop core).

@@ -452,44 +452,72 @@ from the ceiling falls. The aim line shows the whole flight, bounces off the sid
 bubble in the cannon and the next one and may swap them for free. A level has a fixed number of shots; the board must
 be cleared before they run out. The board is 11 bubbles wide (10 in the shifted rows); levels can be taller than the
 screen: the view keeps the lowest bubble at a fixed row (11 rows of bubbles in full view, five rows of room above the
-cannon), so the rows above only come
-into view as the bottom is cleared: the top of the screen stops a shot like the ceiling, so the rows above are out of
-reach until then.
+cannon), so the rows above only come into view as the bottom is cleared: the top of the screen stops a shot like the
+ceiling, so the rows above are out of reach until then. A shot touches a bubble when their centres come closer than
+`HIT` = 0.6 bubbles (`core/engine.js`): well under a bubble's width, so shots are lenient and slip through a one-bubble
+gap (a casual game).
 
 The overview has four tabs: **Levels** (the campaign), **Endless** (levels made on the spot in web workers, of a chosen
 difficulty, kept on the device: `core/endless-gen.js`, `state/endless.ts`), **Zen** and **Rush**. Zen and Rush play a
 board without end (`core/arcade.js`): segments of rows come from above while the ceiling is still far off screen, each
-of its own difficulty (Rush only up to Hard). Zen has no shot limit and counts points (10 per popped bubble, 20 per
-fallen one) and keeps its board; Rush slides the board down from the first shot on, faster up to a top speed, and the
-run ends when a bubble reaches the dashed line above the cannon; its score is the time survived. Both send their
+of its own difficulty (Rush only up to Hard). Zen has no shot limit, counts points as the campaign does (without the
+bonus for shots left) and keeps its board; Rush slides the board down from the first shot on, faster up to a top speed,
+and the run ends when a bubble reaches the dashed line above the cannon; its score is the time survived. Both send their
 scores per day (Zen: that day's points, Rush: that day's best run) to `POST /api/scores` (`web/src/shared/scores.ts`
 keeps them until the player is signed in); the leaderboard adds Zen's days up and takes Rush's best
 (`server/internal/scores`), so boards of a week or a month only need a date range.
 
-Stars count the shots a win took, like Sokoban's moves (falls clear many bubbles with one shot, so they are what saves
-shots; the save keeps the bubbles left, the same number counted the other way); three stars without undo earn Flawless, and no more shots than par without undo earns Optimal (the same badges
-and wording as Sokoban). Unlike Sokoban's, par is the best solution the solver found, not a proven minimum, so a player
-can beat it; the win dialog then says so. The colours come from a seeded generator that draws only colours
-still on the board, so a level plays the same way for the same shots and undo is exact.
+**Points** reward few shots, drops over pops and big single shots (`core/engine.js`): a popped bubble scores 10, more in
+a big group (+5 for each beyond the third, up to 50); a dropped bubble 30, and each further one of the same shot 15 more
+(up to 200); every shot left when the board is clear scores 500. **Stars** come from points: every level stores the best
+score known (`points`: the best of the solver and the generator's simulated players) and its own lines for two and
+three stars (`stars: [two, three]`, set from how a simulated casual player scores on it, so three stars take a good
+game on every difficulty); a win is one star. Three stars without undo earn Flawless, and no more shots than par with
+three stars and without undo earns Optimal (the same badges and wording as Sokoban). Unlike Sokoban's, par is the best
+solution the solver found, not a proven minimum, so a player can beat it; the win dialog then says so. The colours come
+from a seeded generator that draws only colours still on the board, so a level plays the same way for the same shots
+and undo is exact.
 
-Special bubbles and fixtures (`docs/bubbles-feature-ideas.md`, ideas 1 to 5) each have a chapter of the campaign:
-**stones** never pop and only go when they fall; **blast bubbles** go off when a shot lands next to them or a pop
-reaches them and pop the six cells around them (in a chain with other blasts); **row breakers** pop their whole row when
-they pop; **wild bubbles** count as the colour of the shot that reaches them; **pegs** are bars between the bubbles and
-the cannon that shots bounce off. Effects only reach the rows on screen. In a level's rows they are letters beside the
-colour digits (S, B, a to f, W); pegs are fixed to the screen (`pegs`, in screen coordinates). The first level with a feature explains it
-on a card (the Help button shows the cards of the level too). The campaign's chapters, in play order: Basics (Easy and
-Medium), one per feature (5 levels from Easy to Hard, that feature only), then the Challenge (Hard to Master).
+Special bubbles and fixtures (`docs/bubbles-feature-ideas.md`): **stones** never pop and need not go (a level is won
+when only stones are left); they only go when they fall. **Blast bubbles** go off when a shot lands next to them or a
+pop reaches them and pop the six cells around them (in a chain with other blasts). **Row breakers** pop their whole row
+when they pop. **Rainbow bubbles** (wild, W) count as every colour: they pop with the shot's colour, and then every other
+colour group of two or more that touches them pops too (the rainbow combo). **Big bombs** (X) go off like a blast but
+pop everything within three bubbles; one that is cut off flies back to the bubbles instead of falling. **Pegs** are bars
+between the bubbles and the cannon that shots bounce off. Effects only reach the rows on screen. In a level's rows they
+are letters beside the colour digits (S, B, a to f, W, X); pegs are fixed to the screen (`pegs`, in screen
+coordinates). The first level with a feature explains it on a card (the Help button shows the cards of the level too).
 
-`core/` is plain JavaScript like Sokoban's: `engine.js` (rules, shot tracing, pops, falls, the view), `solver.js` (a beam
-search over the cells a shot can reach, with and without the swap; a narrow beam for candidates, then a wide one for
-the levels kept, whose result is the level's par), `classify.js`
-(difficulty from how often a simple greedy player wins within the shots, plus size, colours, hidden rows and slack) and
-`generator.js` (a shape, such as a pillar, a wave, twin pillars or hanging strands, coloured by a pattern, such as
-chevrons, rings, stripes or a checker, with some noise; no lone bubble in the ceiling row); `tiers.js` holds what each difficulty is generated from, shared by the campaign, Endless and the
-segments of Zen and Rush. `node tools/bubbles/build-levels.mjs` fills `web/src/bubbles/levels.json` chapter by chapter (5 levels per
-difficulty in the basics and the challenge, 5 per feature chapter) and keeps the ones already there (`--fresh` starts over and changes every level and its id). The tests in
-`web/src/bubbles/core/engine.test.ts` replay every level's stored solution.
+The campaign's chapters, in play order (`core/features.js` `campaignSlots`, 58 levels): **Basics** (8 levels, Easy to
+Hard, no special bubbles at all), one chapter per feature (**stones, blasts, row breakers, rainbows, pegs**: 8 levels
+each, a tutorial level that fits on one screen and holds one of the feature, then Easy to Expert; the last two also hold
+one special bubble of an earlier chapter), then the **Challenge** (10 levels, Hard to Master). From the middle of the
+campaign on, every fourth level (never a tutorial, never Easy) holds a big bomb. Stones appear in every level after the
+stones' chapter as part of the look (stone chains, anchor ceilings), never before it.
+
+`core/` is plain JavaScript like Sokoban's (`tools/bubbles/*.mjs` import it without a build):
+
+| File | What it does |
+|---|---|
+| `engine.js` | Rules: shot tracing, pops, falls, special bubbles, points, star lines, the view |
+| `solver.js` | A beam search over the cells a shot can reach, with and without the swap; `solvePoints` finishes the layer of the first win and keeps its win worth the most points (one search gives par and a points reference) |
+| `tiers.js` | One table per difficulty: what the composer, the structure pass and the judge use |
+| `stamps.js`, `compose.js` | The composer: hand-drawn motifs hanging on chains, asymmetric full-width shapes, ceiling styles (full, gapped, stone hooks, split, none, a ceiling motif, anchors), symmetry as a setting, colours per part; tall levels are rooms |
+| `structure.js` | The structure pass: anchor ceilings, braces for what hangs from one bubble, keystones and decoys from Hard up, a budget on what one colour group clears, the neck check (a dominator tree says what holds what) |
+| `specials.js`, `mass.js` | Special bubbles placed by rules (a row breaker in a waist, a blast inside a mass, a rainbow where two colours meet, stones as shields, a bomb low down, pegs that the best shots bounce off), the greedy first-shot check, unused specials back to colours, the special test |
+| `judge.js` | Simulated players (greedy, points, casual), the solution's structure, the acceptance rules per tier, the shot limit and the star lines |
+| `generator.js` | One candidate, end to end: compose, structure, specials, greedy, solve, prune and solve again, judge, special test |
+| `features.js` | What a feature level asks for per tier, and the campaign's chapters |
+| `endless-gen.js` | Endless: the light pipeline within a time budget (6 s, Master 10 s) with fallbacks; the next level is made in the background while one is played |
+| `arcade.js` | Zen and Rush: segments composed with the budget only (no solver), now and then a blast, rainbow or bomb |
+
+`node tools/bubbles/build-levels.mjs` builds `web/src/bubbles/levels.json`: a pool of accepted candidates per slot,
+made in parallel (`tools/bubbles/pool.mjs`, worker threads), assembled in play order for variety
+(`tools/bubbles/assemble.mjs`, `fingerprint.mjs`), each chosen level solved again with a wide beam (its par) and judged
+in full, failures replaced. It keeps the levels already there whose solution still replays (`--fresh` starts over and
+changes every level and its id; about a minute and a half on 20 cores). `node tools/bubbles/measure.mjs` measures the
+generator and the shipped levels. How the generator works, what was measured and the checks to run after changing it:
+`docs/bubbles-generator.md`. The tests in `web/src/bubbles/core/engine.test.ts` replay every level's stored solution.
 
 Ideas for what comes next (special bubbles, power-ups, goals; nothing decided): `docs/bubbles-feature-ideas.md`.
 
