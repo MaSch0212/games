@@ -22,6 +22,10 @@ type Config struct {
 	MicrosoftTenant           string // common (default), consumers, organizations or a tenant id
 
 	Apple AppleClient
+
+	// Dev adds the provider "dev" (local development only, server -dev): it signs in at once as a test player, with no
+	// provider to ask.
+	Dev bool
 }
 
 // Client is an OAuth client registered at a provider.
@@ -41,6 +45,9 @@ func (c Config) Enabled() []string {
 		if on[n] {
 			names = append(names, n)
 		}
+	}
+	if c.Dev {
+		names = append(names, "dev")
 	}
 	return names
 }

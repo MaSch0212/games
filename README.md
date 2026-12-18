@@ -24,6 +24,12 @@ Testing mode: open the app with `?test` (e.g. `http://localhost:5173/sokoban?tes
 unlimited tips on every level; `?test=0` or "Switch off" on the Sokoban page ends it. It is remembered on the device and
 works only on `localhost` or the dev server, never on the public site.
 
+The local server (`-dev`, as `pnpm server` starts it) also offers a test sign-in, "Test sign-in (dev)", that signs in
+at once as a test player without any provider (`/api/auth/dev/login?as=2` signs in as another one), and fills the
+database with about 20 test players with usernames, progress in the Sokoban campaign, daily challenges and holiday
+levels, and Bubbles Zen and Rush scores, so the leaderboards have something to show (`server/internal/devseed`; each
+start only adds what is missing, such as the results of new daily challenges). Neither exists without `-dev`.
+
 ## Hosting
 
 The Docker image `masch0212/games` (amd64 and arm64) holds the app and the server. As a Compose file:

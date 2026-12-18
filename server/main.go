@@ -2,6 +2,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -20,6 +21,7 @@ import (
 	"github.com/MaSch0212/games/server/internal/catalog"
 	"github.com/MaSch0212/games/server/internal/daily"
 	"github.com/MaSch0212/games/server/internal/db"
+	"github.com/MaSch0212/games/server/internal/devseed"
 )
 
 func env(name, fallback string) string {
@@ -47,16 +49,17 @@ func main() {
 		}
 		return
 	}
-	if err := run(port, dataDir, webDir); err != nil {
+	if err := run(port, dataDir, webDir, *dev); err != nil {
 		log.Fatal(err)
 	}
 }
 
-func run(port, dataDir, webDir string) error {
+func run(port, dataDir, webDir string, dev bool) error {
 	signIn, err := auth.FromEnv(os.Getenv)
 	if err != nil {
 		return err
 	}
+	signIn.Dev = dev // a test sign-in, with no provider to set up
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -72,11 +75,19 @@ func run(port, dataDir, webDir string) error {
 	if err != nil {
 		return err
 	}
+	if dev {
+		// test players with progress and scores, so the leaderboards have something to show
+		if n, err := devseed.Seed(ctx, database); err != nil {
+			return err
+		} else if n > 0 {
+			log.Printf("dev: added %d test players to the leaderboards", n)
+		}
+	}
 	go daily.Run(ctx, database)         // generates the daily challenges ahead, in the background
 	go daily.RunHolidays(ctx, database) // and the holiday levels, a month ahead
 	accounts := auth.New(database, signIn)
 	if names := accounts.Enabled(); len(names) > 0 {
-		log.Printf("sign-in with %s at %s", strings.Join(names, ", "), signIn.PublicURL)
+		log.Printf("sign-in with %s at %s", strings.Join(names, ", "), cmp.Or(signIn.PublicURL, "this address (test sign-in)"))
 	} else {
 		log.Printf("sign-in off: no provider configured")
 	}

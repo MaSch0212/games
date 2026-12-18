@@ -1,0 +1,177 @@
+// Package devseed fills a local development database (server -dev) with test players, so the leaderboards have
+// something to show: players with a username, their progress in the Sokoban campaign, daily challenges and holiday
+// levels, and Bubbles Zen and Rush scores. Never used outside -dev.
+//
+// It runs at every start and only adds what is missing: the players once, then results for the levels and days that
+// came since (each drawn from the player and the level, so a start never changes what is there).
+package devseed
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"hash/fnv"
+	"math/rand/v2"
+	"strings"
+	"time"
+)
+
+// Provider marks the test players' sign-in accounts. Nobody can sign in with it.
+const Provider = "devseed"
+
+// Players: their usernames, and how much and how well each one plays (0 to 1).
+var Players = []struct {
+	Name        string
+	Keen, Skill float64
+}{
+	{"BoxBaron", 1, 0.95}, {"Pushkin", 0.95, 0.9}, {"CrateExpectations", 0.9, 0.85}, {"Sokobanana", 0.85, 0.8},
+	{"Lumi", 0.8, 0.9}, {"Wanderwal", 0.75, 0.6}, {"KistenKönig", 0.7, 0.75}, {"Pebble", 0.65, 0.5},
+	{"Moira", 0.6, 0.7}, {"TheMover", 0.55, 0.4}, {"Quill", 0.5, 0.85}, {"Bubblegum", 0.45, 0.55},
+	{"Jo", 0.4, 0.3}, {"Fennek", 0.35, 0.65}, {"NightOwl", 0.3, 0.5}, {"Ada", 0.25, 0.95},
+	{"Tobi", 0.2, 0.35}, {"PuzzlePaula", 0.15, 0.6}, {"Rook", 0.1, 0.45}, {"Newbie42", 0.04, 0.2},
+	// the same score as another player, to show a shared rank
+	{"Twin", 0.4, 0.3},
+}
+
+// draw is a random source fixed by the player and what is drawn for.
+func draw(name, what string) *rand.Rand {
+	h := fnv.New64a()
+	fmt.Fprintf(h, "%s|%s", name, what)
+	s := h.Sum64()
+	return rand.New(rand.NewPCG(s, s^0x9e3779b97f4a7c15))
+}
+
+// Seed adds what is missing and tells how many players it added.
+func Seed(ctx context.Context, d *sql.DB) (int, error) {
+	now := time.Now().UTC()
+	stamp := now.Format(time.RFC3339)
+	today := now.Format(time.DateOnly)
+	added := 0
+	users := make([]int64, len(Players))
+	for i, p := range Players {
+		err := d.QueryRowContext(ctx, `SELECT user_id FROM identities WHERE provider = ? AND subject = ?`, Provider, p.Name).Scan(&users[i])
+		if err == sql.ErrNoRows {
+			if users[i], err = addPlayer(ctx, d, p.Name, stamp); err == nil {
+				added++
+			}
+		}
+		if err != nil {
+			return 0, fmt.Errorf("dev players: %w", err)
+		}
+	}
+
+	type level struct {
+		id, collection, day string
+		par, position       int
+	}
+	rows, err := d.QueryContext(ctx, `SELECT id, collection, COALESCE(json_extract(data, '$.par'), 0), position,
+			COALESCE(json_extract(data, '$.date'), json_extract(data, '$.day'), '')
+		FROM levels WHERE active = 1 AND collection IN ('campaign', 'daily', 'holiday') ORDER BY collection, position`)
+	if err != nil {
+		return 0, err
+	}
+	var levels []level
+	campaign := 0
+	for rows.Next() {
+		var l level
+		if err := rows.Scan(&l.id, &l.collection, &l.par, &l.position, &l.day); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		if l.collection == "campaign" {
+			l.position = campaign // the order, counted from 0
+			campaign++
+		}
+		if l.day <= today {
+			levels = append(levels, l)
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+
+	tx, err := d.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	for i, p := range Players {
+		name := p.Name
+		if name == "Twin" {
+			name = "Jo" // plays exactly like Jo
+		}
+		reach := int(p.Keen * p.Keen * float64(campaign)) // how far into the campaign
+		for _, l := range levels {
+			r := draw(name, l.id)
+			switch l.collection {
+			case "campaign":
+				if l.position >= reach {
+					continue
+				}
+			default: // daily and holiday levels: the keen ones play more of them
+				if r.Float64() > p.Keen {
+					continue
+				}
+			}
+			// moves over par: the better the player, the closer
+			extra := int(r.ExpFloat64() * (1.2 - p.Skill) * float64(max(l.par, 4)) * 0.35)
+			moves := l.par + extra
+			var best, assisted any = moves, nil
+			if r.Float64() < 0.15*(1-p.Skill) {
+				best, assisted = nil, moves // solved only with a tip
+			}
+			flawless := best != nil && extra <= max(1, l.par/5) && r.Float64() < 0.4+0.6*p.Skill
+			optimal := flawless && extra == 0
+			onTime := l.collection == "daily" && r.Float64() < 0.7
+			if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO progress (user_id, level_id, best, assisted, flawless, optimal, on_time, updated_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, users[i], l.id, best, assisted, flawless, optimal, onTime, stamp); err != nil {
+				return 0, err
+			}
+		}
+		// Bubbles: Zen points and the best Rush run, on most of the last 30 days
+		for back := 0; back < 30; back++ {
+			day := now.AddDate(0, 0, -back).Format(time.DateOnly)
+			r := draw(name, "scores "+day)
+			if r.Float64() > p.Keen {
+				continue
+			}
+			zen := int64((0.3 + p.Skill) * (2000 + r.Float64()*18000))
+			rush := int64((20 + p.Skill*200 + r.Float64()*60) * 1000)
+			for _, s := range []struct {
+				mode  string
+				value int64
+			}{{"zen", zen}, {"rush", rush}} {
+				if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO scores (user_id, game, mode, day, value, updated_at) VALUES (?, 'bubbles', ?, ?, ?, ?)`,
+					users[i], s.mode, day, s.value, day+"T12:00:00.000Z"); err != nil {
+					return 0, err
+				}
+			}
+		}
+	}
+	return added, tx.Commit()
+}
+
+func addPlayer(ctx context.Context, d *sql.DB, name, stamp string) (int64, error) {
+	tx, err := d.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx, `INSERT INTO users (created_at, username, username_key) VALUES (?, ?, ?)`, stamp, name, usernameKey(name))
+	if err != nil {
+		return 0, err
+	}
+	user, err := res.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO identities (provider, subject, user_id, name, created_at) VALUES (?, ?, ?, ?, ?)`,
+		Provider, name, user, name, stamp); err != nil {
+		return 0, err
+	}
+	return user, tx.Commit()
+}
+
+// usernameKey folds a name as accounts does: no two players share a name in another case.
+func usernameKey(s string) string { return strings.ToLower(strings.ToUpper(s)) }

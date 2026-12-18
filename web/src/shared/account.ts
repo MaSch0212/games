@@ -3,7 +3,8 @@
 // it offline too.
 import { createSignal } from 'solid-js';
 
-export const PROVIDERS = ['google', 'microsoft', 'apple', 'github'] as const;
+/** 'dev': the test sign-in of a local development server (server -dev), which asks no provider. */
+export const PROVIDERS = ['google', 'microsoft', 'apple', 'github', 'dev'] as const;
 export type Provider = (typeof PROVIDERS)[number];
 export type Identity = { provider: Provider; name: string; email: string };
 /** The name shown in the leaderboard; never the sign-in account's name. skipped: the player wants none. */

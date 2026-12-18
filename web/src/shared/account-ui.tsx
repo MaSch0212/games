@@ -12,7 +12,7 @@ import { Icon } from './Icon';
 
 export const { t } = createI18n({
   en: {
-    'p.google': 'Google', 'p.microsoft': 'Microsoft', 'p.apple': 'Apple', 'p.github': 'GitHub',
+    'p.google': 'Google', 'p.microsoft': 'Microsoft', 'p.apple': 'Apple', 'p.github': 'GitHub', 'p.dev': 'Test sign-in (dev)',
     continueWith: 'Continue with {p}', linkWith: 'Link {p}',
     askTitle: 'Sync your progress?', askText: 'Sign in to keep your progress on all your devices. You can also play without an account: your progress then stays on this device.',
     askLater: 'You can sign in later in the settings.', playWithout: 'Play without signing in',
@@ -26,7 +26,7 @@ export const { t } = createI18n({
     'uname.failed': 'That did not work. Check your connection and try again.', 'uname.ok': 'Saved.',
   },
   de: {
-    continueWith: 'Weiter mit {p}', linkWith: '{p} verknüpfen',
+    'p.dev': 'Test-Anmeldung (Entwicklung)', continueWith: 'Weiter mit {p}', linkWith: '{p} verknüpfen',
     askTitle: 'Fortschritt synchronisieren?', askText: 'Melde dich an, um deinen Fortschritt auf all deinen Geräten zu haben. Du kannst auch ohne Konto spielen: Dein Fortschritt bleibt dann auf diesem Gerät.',
     askLater: 'Anmelden kannst du dich auch später in den Einstellungen.', playWithout: 'Ohne Anmeldung spielen',
     'signin.ok': 'Angemeldet. Dein Fortschritt wird jetzt zwischen deinen Geräten synchronisiert.', 'signin.failed': 'Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.',

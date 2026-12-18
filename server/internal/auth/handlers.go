@@ -31,6 +31,7 @@ type Service struct {
 	secure    bool
 	providers map[string]*provider
 	enabled   []string
+	dev       bool
 }
 
 // New sets the service up. With no provider configured only GET /api/auth/providers exists, and it lists none.
@@ -39,7 +40,7 @@ func New(d *sql.DB, c Config) *Service {
 }
 
 func newService(d *sql.DB, c Config, ends map[string]endpoints, client *http.Client) *Service {
-	return &Service{db: d, secure: strings.HasPrefix(c.PublicURL, "https://"), providers: newProviders(c, ends, client), enabled: c.Enabled()}
+	return &Service{db: d, secure: strings.HasPrefix(c.PublicURL, "https://"), providers: newProviders(c, ends, client), enabled: c.Enabled(), dev: c.Dev}
 }
 
 // Enabled lists the configured providers.
@@ -53,6 +54,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	})
 	if len(s.enabled) == 0 {
 		return
+	}
+	if s.dev {
+		mux.HandleFunc("GET /api/auth/dev/login", s.devLogin)
 	}
 	mux.HandleFunc("GET /api/auth/{provider}/login", s.login)
 	mux.HandleFunc("GET /api/auth/{provider}/callback", s.callback)
@@ -216,6 +220,43 @@ func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 	}
 	s.setCookie(w, flowCookie, browser, "/api/auth/", 10*time.Minute, true)
 	http.Redirect(w, r, p.authURL(f), http.StatusFound)
+}
+
+// devLogin signs in as the test player at once (local development only): ?as=<n> as another one, to see the app as
+// several players; ?link=1 adds the test sign-in to the signed-in player instead.
+func (s *Service) devLogin(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	back := safeReturn(r.URL.Query().Get("return"))
+	as := r.URL.Query().Get("as")
+	if len(as) > 16 {
+		as = ""
+	}
+	id := accounts.Identity{Provider: "dev", Subject: "dev" + as, Name: strings.TrimSpace("Test player " + as), Email: "dev" + as + "@localhost"}
+	var link int64
+	if r.URL.Query().Get("link") == "1" {
+		user, err := s.currentUser(w, r)
+		if err != nil {
+			http.Redirect(w, r, withResult(back, "failed"), http.StatusFound)
+			return
+		}
+		link = user
+	}
+	user, err := accounts.SignIn(r.Context(), s.db, id, link)
+	if err == nil && link == 0 {
+		var token string
+		if token, err = accounts.NewSession(r.Context(), s.db, user); err == nil {
+			if old := cookie(r, sessionCookie); old != "" {
+				accounts.EndSession(r.Context(), s.db, old)
+			}
+			s.setCookie(w, sessionCookie, token, "/api", accounts.SessionLife, false)
+		}
+	}
+	if err != nil {
+		log.Printf("sign-in dev: %v", err)
+		http.Redirect(w, r, withResult(back, "failed"), http.StatusFound)
+		return
+	}
+	http.Redirect(w, r, withResult(back, "ok"), http.StatusFound)
 }
 
 func (s *Service) callback(w http.ResponseWriter, r *http.Request) {
