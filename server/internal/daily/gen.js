@@ -3100,13 +3100,16 @@ var gen = (function(exports) {
 		const area = w * h;
 		return area <= 60 ? "small" : area <= 90 ? "medium" : area <= 125 ? "large" : "xlarge";
 	}
-	function configFor(rng, { size, feats, w: fixedW, h: fixedH, boxes: fixedBoxes }, target = 3) {
+	function configFor(rng, { size, feats, mix = void 0, w: fixedW, h: fixedH, boxes: fixedBoxes }, target = 3) {
 		const sc = SIZE_CFG[fixedW && fixedH ? sizeFor(fixedW, fixedH) : size] ?? SIZE_CFG.medium;
 		const boxes = fixedBoxes || (target <= 1 ? randInt(rng, 1, 2) : target === 2 ? randInt(rng, 2, sc.boxes[0]) : pick(rng, sc.boxes) + (target === 5 && rng() < .3 ? 1 : 0));
 		let mech, colors;
 		if (feats.length) {
 			mech = feats.filter((f) => f !== "color");
 			colors = feats.includes("color") ? randInt(rng, 2, Math.min(3, Math.max(2, boxes))) : 0;
+		} else if (mix === false) {
+			mech = [];
+			colors = 0;
 		} else {
 			const pool = [
 				"ice",

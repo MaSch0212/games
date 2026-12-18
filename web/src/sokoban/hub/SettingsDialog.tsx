@@ -38,7 +38,7 @@ export function SettingsDialog(props: { settings: EndlessSettings; room?: { w: n
         </div>
         <div class="row">
           <button type="button" onClick={() => props.onCancel()}>{t('cancel')}</button>
-          <button type="button" class="primary" onClick={() => props.onGenerate({ size: draft.size, difficulty: draft.difficulty, feats: [...draft.feats] })}>{t('generate')}</button>
+          <button type="button" class="primary" onClick={() => props.onGenerate({ size: draft.size, difficulty: draft.difficulty, feats: [...draft.feats], mix: false })}>{t('generate')}</button>
         </div>
       </div>
     </div>

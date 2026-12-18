@@ -9,6 +9,8 @@ export type BubbleLevel = {
   points?: number; stars?: number[];
   /** the campaign chapter: basics, a feature (stone, blast, breaker, wild, pegs) or challenge */
   chapter?: string;
+  /** an Endless level made with "Play custom": its settings, so "New level" after it makes another like it */
+  custom?: { difficulty: string; feats: string[] };
   /** flat pegs [x1, y1, x2, y2], from the top of the screen (core/engine.js) */
   pegs?: number[][];
   /** how wide a search found par (tools/bubbles/build-levels.mjs) */

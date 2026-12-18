@@ -2,11 +2,11 @@
 import { onCleanup } from 'solid-js';
 import { t } from './i18n';
 import type { BubbleLevel } from './levels';
-import { endless, type Difficulty } from './state/endless';
+import { endless, type EndlessSettings } from './state/endless';
 
-export function GeneratingDialog(props: { difficulty: Difficulty; onDone: (level: BubbleLevel) => void; onClose: () => void }) {
+export function GeneratingDialog(props: { settings: EndlessSettings; onDone: (level: BubbleLevel) => void; onClose: () => void }) {
   let gone = false;
-  const job = endless.generate(props.difficulty);
+  const job = endless.generate(props.settings);
   job.promise.then((level) => {
     if (gone) return;
     if (level) props.onDone(level);

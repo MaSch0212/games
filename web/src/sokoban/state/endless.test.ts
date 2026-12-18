@@ -75,3 +75,22 @@ test('levels stored under the old numbered ids are still found', () => {
   localStorage.setItem('games.sokoban.endless.v1', JSON.stringify({ n: 1, levels: [{ id: 'e1', n: 1, rows: ['#'] }] }));
   expect(createEndless(localStorage, fake, 1).find('e1')?.n).toBe(1);
 });
+
+test('"New level" draws a tier from the range with a random mix; a "Play custom" level makes another like it', async () => {
+  const { e, workers } = pool();
+  e.setRange([2, 3]);
+  for (let k = 0; k < 20; k++) expect(['medium', 'hard']).toContain(e.random().difficulty);
+  expect(e.random()).toMatchObject({ size: 'medium', feats: [], mix: true });
+  expect(createEndless(localStorage, fake).range()).toEqual([2, 3]); // kept
+
+  const job = e.generate({ size: 'large', difficulty: 'easy', feats: [], mix: false }); // no features: none at all
+  expect(workers[0].postMessage.mock.calls[0][0].params).toMatchObject({ feats: [], mix: false });
+  reply(workers[0], 1, true);
+  const custom = (await job.promise)!;
+  expect(e.nextFor(custom)).toEqual({ size: 'large', difficulty: 'easy', feats: [], mix: false });
+
+  const plain = e.generate(e.random());
+  reply(workers[3], 2, true);
+  expect(e.nextFor((await plain.promise)!)).toMatchObject({ mix: true }); // and an older level without settings
+  expect(e.nextFor({ ...custom, custom: undefined })).toMatchObject({ mix: true });
+});

@@ -67,7 +67,7 @@ export function HubPage() {
             )}
           </For>
         </nav>
-        <Show when={tab() === 'levels'}><Filters filters={filters} /></Show>
+        <Show when={tab() === 'levels' || tab() === 'endless'}><Filters filters={filters} /></Show>
       </div>
       <Show when={testing() && !(tab() === 'levels' && filters.active())}>
         <p class="testing-note" role="note">
@@ -78,7 +78,7 @@ export function HubPage() {
       <main>
         <section role="tabpanel">
         <Switch>
-        <Match when={tab() === 'endless'}><EndlessTab /></Match>
+        <Match when={tab() === 'endless'}><EndlessTab filters={filters} /></Match>
         <Match when={tab() === 'zen'}><ArcadeTab mode="zen" /></Match>
         <Match when={tab() === 'rush'}><ArcadeTab mode="rush" /></Match>
         <Match when={tab() === 'levels'}>

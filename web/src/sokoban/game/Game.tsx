@@ -452,7 +452,7 @@ export function Game(props: { level: GameLevel }) {
       </Show>
       <Show when={tutorial()} keyed>{(x) => <TutorialDialog features={x.features} review={x.review} onClose={closeTutorial} />}</Show>
       <Show when={generating()}>
-        <GeneratingDialog settings={endless.settings()} onDone={(d) => navigate(`/sokoban/endless/${d.id}`)} onClose={() => setGenerating(false)} />
+        <GeneratingDialog settings={endless.nextFor(def)} onDone={(d) => navigate(`/sokoban/endless/${d.id}`)} onClose={() => setGenerating(false)} />
       </Show>
     </>
   );
