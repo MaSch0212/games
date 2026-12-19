@@ -71,6 +71,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/leaderboard", s.leaderboard)
 	mux.HandleFunc("GET /api/daily/{date}/results", s.dailyResults(games.Sokoban))
 	mux.HandleFunc("GET /api/bubbles/daily/{date}/results", s.dailyResults(games.Bubbles))
+	mux.HandleFunc("GET /api/hive/daily/{date}/results", s.dailyResults(games.Hive))
 	// each game's progress has its own address: /api/progress for Sokoban (the first game), /api/<game>/progress after it
 	for _, g := range games.All {
 		path := "/api/" + g.ID + "/progress"
@@ -88,6 +89,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/bubbles/levels/mine", s.signedIn(getOwnLevels(s, community.MineBubbles)))
 	mux.HandleFunc("POST /api/bubbles/levels/mine", s.signedIn(syncOwnLevels(s, community.SyncBubbles)))
 	mux.HandleFunc("POST /api/bubbles/levels/publish", s.signedIn(publishOwnLevel(s, community.PublishBubbles)))
+	mux.HandleFunc("GET /api/hive/levels/mine", s.signedIn(getOwnLevels(s, community.MineHive)))
+	mux.HandleFunc("POST /api/hive/levels/mine", s.signedIn(syncOwnLevels(s, community.SyncHive)))
+	mux.HandleFunc("POST /api/hive/levels/publish", s.signedIn(publishOwnLevel(s, community.PublishHive)))
 	mux.HandleFunc("GET /api/achievements", s.signedIn(s.getAchievements))
 	mux.HandleFunc("POST /api/achievements", s.signedIn(s.syncAchievements))
 	mux.HandleFunc("GET /api/achievements/stats", s.achievementStats)
@@ -510,7 +514,7 @@ func (s *Service) submitScore(w http.ResponseWriter, r *http.Request, user int64
 }
 
 // Each game with an editor has its own levels at its own address: /api/levels/... for Sokoban, /api/bubbles/levels/...
-// for Bubbles. The handlers are alike; the community package checks and stores the levels of each.
+// for Bubbles, /api/hive/levels/... for Hive. The handlers are alike; the community package checks and stores the levels of each.
 
 func (s *Service) getLevels(w http.ResponseWriter, r *http.Request, user int64) {
 	getOwnLevels(s, community.Mine)(w, r, user)

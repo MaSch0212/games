@@ -85,6 +85,7 @@ func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken str
 	for path, list := range map[string]func(context.Context, *sql.DB) (any, error){
 		"GET /api/levels/shared":         func(ctx context.Context, d *sql.DB) (any, error) { return community.List(ctx, d) },
 		"GET /api/bubbles/levels/shared": func(ctx context.Context, d *sql.DB) (any, error) { return community.ListBubbles(ctx, d) },
+		"GET /api/hive/levels/shared":    func(ctx context.Context, d *sql.DB) (any, error) { return community.ListHive(ctx, d) },
 	} {
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
 			all, err := list(r.Context(), d)
@@ -119,6 +120,7 @@ func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken str
 	})
 	for path, list := range map[string]func(context.Context, *sql.DB, time.Time) ([]json.RawMessage, error){
 		"GET /api/bubbles/daily": daily.ReleasedBubbles, "GET /api/bubbles/holidays": daily.ReleasedBubblesHolidays,
+		"GET /api/hive/daily": daily.ReleasedHive, "GET /api/hive/holidays": daily.ReleasedHiveHolidays,
 	} {
 		mux.HandleFunc(path, func(w http.ResponseWriter, r *http.Request) {
 			levels, err := list(r.Context(), d, time.Now())

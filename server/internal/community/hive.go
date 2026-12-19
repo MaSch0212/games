@@ -1,0 +1,271 @@
+package community
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"slices"
+	"strings"
+)
+
+// Hive's own levels: a comb of w × h positions (rows: its cells, marks: their clues) and the line clues on its edges,
+// in the format of web/src/hive/core/rules.js.
+
+const (
+	maxHiveW     = 33
+	maxHiveH     = 17
+	maxHiveLines = 300
+	maxHivePar   = 100_000 // seconds
+)
+
+var (
+	hiveFeatures = []string{"count", "together", "apart", "hidden", "radius", "line", "lineRun", "hole"}
+	hiveDirs     = []string{"s", "se", "sw"}
+	hiveMods     = []string{"", "c", "a"}
+)
+
+// HiveLine is a line clue: on the cell at (X, Y), along Dir ("s", "se", "sw"), Mod "" plain, "c" together, "a"
+// apart. In JSON it is [x, y, dir, mod], as the app has it.
+type HiveLine struct {
+	X, Y     int
+	Dir, Mod string
+}
+
+func (l HiveLine) MarshalJSON() ([]byte, error) { return json.Marshal([]any{l.X, l.Y, l.Dir, l.Mod}) }
+
+func (l *HiveLine) UnmarshalJSON(raw []byte) error {
+	var a []json.RawMessage
+	if err := json.Unmarshal(raw, &a); err != nil {
+		return err
+	}
+	if len(a) != 4 {
+		*l = HiveLine{X: -1}
+		return nil
+	}
+	for i, into := range []any{&l.X, &l.Y, &l.Dir, &l.Mod} {
+		if err := json.Unmarshal(a[i], into); err != nil {
+			*l = HiveLine{X: -1}
+			return nil
+		}
+	}
+	return nil
+}
+
+// HiveCheck is what the app's solver found for a comb. Status as in Check; when "ok": the difficulty, the most
+// mistakes for two and for three stars, the par time (seconds) and the features the level uses.
+type HiveCheck struct {
+	Status   string   `json:"status"`
+	Tier     int      `json:"tier,omitempty"`
+	Label    string   `json:"label,omitempty"`
+	Stars    []int    `json:"stars,omitempty"`
+	Par      int      `json:"par,omitempty"`
+	Features []string `json:"features,omitempty"`
+}
+
+func (c HiveCheck) solvable() bool {
+	return c.Status == "ok" && c.Tier >= 1 && c.Tier <= 5 && labels[c.Label] && len(c.Stars) == 2 && c.Stars[1] >= 0 &&
+		c.Stars[0] >= c.Stars[1] && c.Stars[0] <= 10_000 && c.Par >= 1 && c.Par <= maxHivePar
+}
+
+// clean keeps what makes sense, so a broken entry never stops a device from syncing.
+func (c HiveCheck) clean() HiveCheck {
+	switch c.Status {
+	case "ok":
+		if !c.solvable() {
+			return HiveCheck{Status: "unknown"}
+		}
+	case "unsolvable", "unknown", "invalid":
+		return HiveCheck{Status: c.Status}
+	default:
+		return HiveCheck{Status: "unknown"}
+	}
+	f := []string{}
+	for _, x := range c.Features {
+		if slices.Contains(hiveFeatures, x) && !slices.Contains(f, x) {
+			f = append(f, x)
+		}
+	}
+	c.Features = f
+	return c
+}
+
+// HiveLevel is a player's own Hive level, in the shape the app keeps it.
+type HiveLevel struct {
+	ID        string     `json:"id"`
+	Name      string     `json:"name"`
+	W         int        `json:"w"`
+	H         int        `json:"h"`
+	Rows      []string   `json:"rows"`
+	Marks     []string   `json:"marks"`
+	Lines     []HiveLine `json:"lines"`
+	Check     HiveCheck  `json:"check"`
+	UpdatedAt int64      `json:"updatedAt"`
+	Deleted   bool       `json:"deleted,omitempty"`
+	Author    string     `json:"author,omitempty"`
+	Published string     `json:"publishedAt,omitempty"`
+	// Copied: made from another level, as for Sokoban. Never cleared once set.
+	Copied bool `json:"copied,omitempty"`
+}
+
+// HiveShared is a published Hive level, as everyone sees it.
+type HiveShared struct {
+	ID        string     `json:"id"`
+	Name      string     `json:"name"`
+	Author    string     `json:"author"`
+	W         int        `json:"w"`
+	H         int        `json:"h"`
+	Rows      []string   `json:"rows"`
+	Marks     []string   `json:"marks"`
+	Lines     []HiveLine `json:"lines"`
+	Tier      int        `json:"tier"`
+	Label     string     `json:"label"`
+	Stars     []int      `json:"stars"`
+	Par       int        `json:"par"`
+	Features  []string   `json:"features"`
+	Published string     `json:"publishedAt"`
+}
+
+// hiveExtra is what user_levels keeps of a Hive level in its extra column (the rows go into rows).
+type hiveExtra struct {
+	Marks []string   `json:"marks"`
+	Lines []HiveLine `json:"lines"`
+}
+
+// validHive tells whether rows, marks and lines make a comb: 1 to 33 × 17 positions of known cells and marks, at least
+// one cell, and line clues on cells with a known direction and kind.
+func validHive(rows, marks []string, lines []HiveLine) bool {
+	h := len(rows)
+	if h < 1 || h > maxHiveH || len(marks) != h || len(lines) > maxHiveLines {
+		return false
+	}
+	w := len(rows[0])
+	if w < 1 || w > maxHiveW {
+		return false
+	}
+	cells := false
+	for y := range rows {
+		if len(rows[y]) != w || len(marks[y]) != w {
+			return false
+		}
+		for x := range w {
+			if !strings.ContainsRune(".eEhH", rune(rows[y][x])) || !strings.ContainsRune(".ncaqr", rune(marks[y][x])) {
+				return false
+			}
+			cells = cells || rows[y][x] != '.'
+		}
+	}
+	for _, l := range lines {
+		if l.X < 0 || l.Y < 0 || l.X >= w || l.Y >= h || rows[l.Y][l.X] == '.' || !slices.Contains(hiveDirs, l.Dir) || !slices.Contains(hiveMods, l.Mod) {
+			return false
+		}
+	}
+	return cells
+}
+
+func (l HiveLevel) valid() bool {
+	return uuid.MatchString(l.ID) && validHive(l.Rows, l.Marks, l.Lines) && l.UpdatedAt > 0
+}
+
+func (l HiveLevel) record() record {
+	checked, _ := json.Marshal(l.Check.clean())
+	lines := l.Lines
+	if lines == nil {
+		lines = []HiveLine{}
+	}
+	extra, _ := json.Marshal(hiveExtra{Marks: l.Marks, Lines: lines})
+	return record{id: l.ID, name: cleanText(l.Name), rows: l.Rows, checked: string(checked), extra: string(extra),
+		updatedAt: l.UpdatedAt, deleted: l.Deleted, author: l.Author, published: l.Published, copied: l.Copied}
+}
+
+func hiveLevel(r record) HiveLevel {
+	l := HiveLevel{ID: r.id, Name: r.name, Rows: r.rows, UpdatedAt: r.updatedAt, Deleted: r.deleted,
+		Author: r.author, Published: r.published, Copied: r.copied, Lines: []HiveLine{}}
+	json.Unmarshal([]byte(r.checked), &l.Check)
+	var x hiveExtra
+	json.Unmarshal([]byte(r.extra), &x)
+	l.Marks = x.Marks
+	if x.Lines != nil {
+		l.Lines = x.Lines
+	}
+	l.H = len(l.Rows)
+	if l.H > 0 {
+		l.W = len(l.Rows[0])
+	}
+	return l
+}
+
+func hiveLevels(rs []record) []HiveLevel {
+	out := make([]HiveLevel, len(rs))
+	for i, r := range rs {
+		out[i] = hiveLevel(r)
+	}
+	return out
+}
+
+func hiveShared(l HiveLevel) HiveShared {
+	f, stars := l.Check.Features, l.Check.Stars
+	if f == nil {
+		f = []string{}
+	}
+	if stars == nil {
+		stars = []int{}
+	}
+	return HiveShared{ID: l.ID, Name: l.Name, Author: l.Author, W: l.W, H: l.H, Rows: l.Rows, Marks: l.Marks, Lines: l.Lines,
+		Tier: l.Check.Tier, Label: l.Check.Label, Stars: stars, Par: l.Check.Par, Features: f, Published: l.Published}
+}
+
+// SyncHive is Sync for Hive: it takes in a device's own Hive levels and returns all of the player's.
+func SyncHive(ctx context.Context, d *sql.DB, user int64, levels []HiveLevel) ([]HiveLevel, error) {
+	if len(levels) > MaxLevels {
+		return nil, ErrTooMany
+	}
+	in := make([]record, 0, len(levels))
+	for _, l := range levels {
+		if l.valid() {
+			in = append(in, l.record())
+		}
+	}
+	out, err := syncKind(ctx, d, user, hive, in)
+	if err != nil {
+		return nil, err
+	}
+	return hiveLevels(out), nil
+}
+
+// MineHive returns the player's own Hive levels, deleted ones included.
+func MineHive(ctx context.Context, d *sql.DB, user int64) ([]HiveLevel, error) {
+	out, err := mineKind(ctx, d, user, hive)
+	if err != nil {
+		return nil, err
+	}
+	return hiveLevels(out), nil
+}
+
+// PublishHive is Publish for Hive: the level must be solvable without a guess (the app's solver decides) and is
+// published only once; publishing the same comb (rows, marks and lines) again changes nothing.
+func PublishHive(ctx context.Context, d *sql.DB, user int64, l HiveLevel) (HiveLevel, error) {
+	if !l.valid() {
+		return HiveLevel{}, ErrInvalid
+	}
+	if !l.Check.solvable() {
+		return HiveLevel{}, ErrUnchecked
+	}
+	r, err := publishKind(ctx, d, user, hive, l.record(), func(r record) any { return hiveShared(hiveLevel(r)) })
+	if err != nil {
+		return HiveLevel{}, err
+	}
+	return hiveLevel(r), nil
+}
+
+// ListHive returns the published Hive levels, newest first.
+func ListHive(ctx context.Context, d *sql.DB) ([]HiveShared, error) {
+	rs, err := listKind(ctx, d, hive)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]HiveShared, len(rs))
+	for i, r := range rs {
+		out[i] = hiveShared(hiveLevel(r))
+	}
+	return out, nil
+}

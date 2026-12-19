@@ -99,6 +99,7 @@ func run(port, dataDir, webDir string, dev bool) error {
 	go daily.Run(ctx, database)         // generates the daily challenges ahead, in the background
 	go daily.RunHolidays(ctx, database) // and the holiday levels, a month ahead
 	go daily.RunBubbles(ctx, database)  // Bubbles' challenges and holiday levels
+	go daily.RunHive(ctx, database)     // Hive's
 	accounts := auth.New(database, signIn)
 	if names := accounts.Enabled(); len(names) > 0 {
 		log.Printf("sign-in with %s at %s", strings.Join(names, ", "), cmp.Or(signIn.PublicURL, "this address (test sign-in)"))

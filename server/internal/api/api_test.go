@@ -211,6 +211,11 @@ func TestSharedLevelsPerGame(t *testing.T) {
 	if r := get(h, "/api/bubbles/levels/shared"); r.Code != 200 || r.Body.String() != `{"levels":[]}` || r.Header().Get("Cache-Control") != "no-cache" {
 		t.Fatalf("shared Bubbles levels %d %s", r.Code, r.Body)
 	}
+	for _, path := range []string{"/api/hive/levels/shared", "/api/hive/daily", "/api/hive/holidays"} {
+		if r := get(h, path); r.Code != 200 || r.Body.String() != `{"levels":[]}` || r.Header().Get("Cache-Control") != "no-cache" {
+			t.Fatalf("%s %d %s", path, r.Code, r.Body)
+		}
+	}
 	u, err := accounts.SignIn(ctx, d, accounts.Identity{Provider: "google", Subject: "1"}, 0)
 	if err != nil {
 		t.Fatal(err)

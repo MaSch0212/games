@@ -562,6 +562,49 @@ func TestOwnBubblesLevelsSyncAndPublish(t *testing.T) {
 	}
 }
 
+// Hive's own levels go to /api/hive/levels/..., its progress to /api/hive/progress: a win without a mistake (0) is a
+// best, and Swift and the fastest time come back as sent.
+func TestOwnHiveLevelsAndProgress(t *testing.T) {
+	w := setup(t)
+	post := func(path, body string) (int, map[string]any) {
+		t.Helper()
+		res, err := w.client.Post(w.app.URL+path, "application/json", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var out map[string]any
+		json.NewDecoder(res.Body).Decode(&out)
+		return res.StatusCode, out
+	}
+	const id = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+	draft := `{"id":"` + id + `","name":"Comb","rows":[".eh.","eHhe"],"marks":[".n..","c.r."],"lines":[[1,0,"s","a"]],"updatedAt":5,` +
+		`"check":{"status":"ok","tier":2,"label":"Medium","stars":[1,0],"par":90,"features":["count","line"]}}`
+	if status, _ := post("/api/hive/levels/mine", `{"levels":[`+draft+`]}`); status != http.StatusUnauthorized {
+		t.Fatalf("sync without session: %d", status)
+	}
+	claims := map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-1"}
+	w.signIn(t, w.client, "google", "return=/", claims, nil)
+	status, got := post("/api/hive/levels/mine", `{"levels":[`+draft+`]}`)
+	if levels, _ := got["levels"].([]any); status != http.StatusOK || len(levels) != 1 {
+		t.Fatalf("sync: %d %v", status, got)
+	}
+	status, got = post("/api/hive/levels/publish", draft)
+	if status != http.StatusOK || got["publishedAt"] == "" {
+		t.Fatalf("publish: %d %v", status, got)
+	}
+	if shared, _ := community.ListHive(context.Background(), w.db); len(shared) != 1 || shared[0].ID != id {
+		t.Fatalf("shared: %+v", shared)
+	}
+	status, got = post("/api/hive/progress", `{"best":{"`+id+`":0},"time":{"`+id+`":42},"flawless":{"`+id+`":true},"swift":{"`+id+`":true},"seen":["line"]}`)
+	best, _ := got["best"].(map[string]any)
+	swift, _ := got["swift"].(map[string]any)
+	times, _ := got["time"].(map[string]any)
+	if status != http.StatusOK || best[id] != float64(0) || swift[id] != true || times[id] != float64(42) {
+		t.Fatalf("progress: %d %v", status, got)
+	}
+}
+
 func TestUsernameAndLeaderboard(t *testing.T) {
 	w := setup(t)
 	post := func(c *http.Client, path, body string) (int, map[string]any) {
@@ -710,14 +753,14 @@ func TestScores(t *testing.T) {
 		return got.Boards
 	}
 	// listed only with a username
-	if b := boards(w.client); len(b) != 5 || len(b[3]["entries"].([]any)) != 0 {
+	if b := boards(w.client); len(b) != 6 || len(b[4]["entries"].([]any)) != 0 {
 		t.Fatalf("without a username: %v", b)
 	}
 	if res, err := w.client.Post(w.app.URL+"/api/account/username", "application/json", strings.NewReader(`{"username":"Popper"}`)); err != nil || res.StatusCode != http.StatusOK {
 		t.Fatalf("username: %v %v", res, err)
 	}
 	b := boards(w.client)
-	zen, rush := b[3], b[4]
+	zen, rush := b[4], b[5]
 	if zen["mode"] != "zen" || zen["unit"] != "points" || zen["me"].(map[string]any)["score"] != 1200.0 || zen["entries"].([]any)[0].(map[string]any)["me"] != true {
 		t.Errorf("zen: %v", zen)
 	}
@@ -725,7 +768,7 @@ func TestScores(t *testing.T) {
 		t.Errorf("rush: %v", rush)
 	}
 	// open to everyone, without an own entry
-	if zen := boards(browser())[3]; zen["me"] != nil || len(zen["entries"].([]any)) != 1 {
+	if zen := boards(browser())[4]; zen["me"] != nil || len(zen["entries"].([]any)) != 1 {
 		t.Errorf("for others: %v", zen)
 	}
 }

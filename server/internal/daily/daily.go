@@ -36,6 +36,9 @@ var script string
 //go:embed bubbles.js
 var bubblesScript string
 
+//go:embed hive.js
+var hiveScript string
+
 // Collection is the levels table's collection of the daily challenges.
 const Collection = "daily"
 
@@ -86,17 +89,16 @@ func monday(date string) string {
 var ErrNoLevel = errors.New("no level found")
 
 var (
-	setupOnce   sync.Once
-	nodePath    string
-	scriptPath  string
-	bubblesPath string
-	setupErr    error
+	setupOnce sync.Once
+	nodePath  string
+	paths     map[string]string // per game its generator's file
+	setupErr  error
 )
 
-// setup finds Node and writes the embedded generators (Sokoban's and Bubbles') to the temp folder, once. Node is asked for its own path: a
+// setup finds Node and writes the embedded generators (Sokoban's, Bubbles' and Hive's) to the temp folder, once. Node is asked for its own path: a
 // "node" on the PATH may be a version manager's launcher (mise, nvm), and stopping a launcher would leave the real Node
 // running on. The script file is named by its content, so servers of other versions on the same machine keep their own.
-func setup() (node, file, bubbles string, err error) {
+func setup() (node string, files map[string]string, err error) {
 	setupOnce.Do(func() {
 		out, err := exec.Command("node", "-p", "process.execPath").Output()
 		if err != nil {
@@ -112,32 +114,35 @@ func setup() (node, file, bubbles string, err error) {
 			}
 			return path
 		}
-		scriptPath, bubblesPath = write("games-daily", script), write("games-bubbles", bubblesScript)
+		paths = map[string]string{"sokoban": write("games-daily", script), "bubbles": write("games-bubbles", bubblesScript),
+			"hive": write("games-hive", hiveScript)}
 	})
-	return nodePath, scriptPath, bubblesPath, setupErr
+	return nodePath, paths, setupErr
 }
 
 // call runs the function name of gen.js with args in a Node process (`node gen.js <name> <args as JSON>...`, the
 // result as JSON on stdout) and decodes its result into out. It returns ErrNoLevel when the function returns null, and
 // stops the process when ctx ends.
 func call(ctx context.Context, out any, name string, args ...any) error {
-	return run(ctx, false, out, name, args...)
+	return run(ctx, "sokoban", out, name, args...)
 }
 
 // callBubbles is call for Bubbles' generator (bubbles.js).
 func callBubbles(ctx context.Context, out any, name string, args ...any) error {
-	return run(ctx, true, out, name, args...)
+	return run(ctx, "bubbles", out, name, args...)
 }
 
-func run(ctx context.Context, bubbles bool, out any, name string, args ...any) error {
-	node, file, bfile, err := setup()
+// callHive is call for Hive's generator (hive.js).
+func callHive(ctx context.Context, out any, name string, args ...any) error {
+	return run(ctx, "hive", out, name, args...)
+}
+
+func run(ctx context.Context, game string, out any, name string, args ...any) error {
+	node, files, err := setup()
 	if err != nil {
 		return err
 	}
-	if bubbles {
-		file = bfile
-	}
-	argv := []string{file, name}
+	argv := []string{files[game], name}
 	for _, a := range args {
 		raw, err := json.Marshal(a)
 		if err != nil {
