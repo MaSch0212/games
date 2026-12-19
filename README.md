@@ -8,6 +8,7 @@ A collection of small browser games, built as one [SolidJS](https://www.solidjs.
 |------|--------|
 | Sokoban | `web/src/sokoban/` |
 | Bubbles | `web/src/bubbles/` |
+| Hive | `web/src/hive/` |
 
 ## Running locally
 
@@ -259,7 +260,7 @@ to update. `go run . -dev` takes the version from `package.json`.
 
 ## Adding a game
 
-A game with levels follows the frame Sokoban and Bubbles share (campaign, Challenges tab with daily and holiday levels
+A game with levels follows the frame Sokoban, Bubbles and Hive share (campaign, Challenges tab with daily and holiday levels
 made by the server, synced progress, daily results, a leaderboard): `docs/game-frame.md` says what that takes.
 
 1. Add the pages under `web/src/<name>/` and their routes in `web/src/App.tsx`.
@@ -585,6 +586,73 @@ and can be shared for good (`POST /api/bubbles/levels/publish`; the server store
 their results sync like the campaign's but count on no leaderboard.
 
 Ideas for what comes next (special bubbles, power-ups, goals; nothing decided): `docs/bubbles-feature-ideas.md`.
+
+## Hive
+
+A logic puzzle on a honeycomb: every capped cell hides honey or is empty, and the player opens each one by saying which.
+Nothing is ever a guess: the open cells' numbers and the clues around the comb settle every cell, one deduction after
+another. A wrong call is a mistake: it is counted and the cell stays capped. Stars come from mistakes: every level has
+two lines (`stars: [two, three]`), a win at or under the second earns three stars, at or under the first two, else one.
+Flawless is a win without a mistake, Swift one without a mistake within the level's par time (`core/par.js`: a good
+player's time, simulated from the solver's steps). The board is drawn on a canvas (`game/renderer.js`) and can be
+zoomed and dragged. With a mouse a left click says honey and a right click empty; on a touch screen a switch says what a
+tap means (Space swaps it).
+
+The clues (`core/rules.js`, one help card each, `game/HelpDialog.tsx`): an open empty cell counts the honey among its
+six neighbours; `{n}` says that honey lies in one run, `-n-` that it does not, `?` hides the count; an open honey cell
+may count the honey within two steps; a **line clue** on the comb's edge counts the honey along its row of cells, with
+`{n}` and `-n-` as well, and may stand at a hole inside the comb; a **patch** is a bordered group of cells whose badge
+counts the honey inside it. The first level with a clue opens with its card, played out on a small board.
+
+On Hard and harder, **tips** charge with play time (one every three minutes, up to three held, `core/tips.js`): a tip
+points at the next cell that can be worked out and lights the clues that settle it. A win after a tip gets silver stars
+and no badge, and is kept only while the level has no win without one.
+
+The overview has four tabs: **Levels** (the campaign), **Challenges** (the daily challenges and the holiday levels:
+`docs/game-frame.md`), **Endless** (levels made on the spot in a web worker, of a chosen difficulty and with features
+drawn by chance, or chosen in "Play custom": `core/endless.js`) and **Workshop**.
+
+The campaign's chapters, in play order (`core/campaign.js` `campaignSlots`, 101 levels): **Basics**, then one chapter per
+clue (**radius counts, line clues, together, apart, hidden counts, lines together and apart, lines in holes,
+patches**), each two small teaching levels that use only its clue, then Easy to Hard or Expert with every clue met so
+far; then the **Challenge** (12 levels, Hard to Master, the last two on the biggest board, 33 × 17) and a tail of 30
+Hard to Master levels with every sixth a breather (Medium or Hard).
+
+`core/` is plain JavaScript like the other games' (`tools/hive/*.mjs` import it without a build):
+
+| File | What it does |
+|---|---|
+| `grid.js` | The board's geometry: flat-topped hexagons in columns, odd columns half a cell lower; at most 33 × 17 |
+| `rules.js` | The level format, what each clue means, and a level's errors |
+| `shapes.js` | The outline of a comb: eleven families (hexagon, lobes, ring, bean, flower, blob, columns, islands, hourglass, diamond, triangle), noise, symmetry, holes for line clues and `air` (gaps and bays) |
+| `solver.js` | Deduces like a player, in rising steps: one clue alone, two clues together, a trial; only from what the player can see |
+| `classify.js` | The difficulty: a cost per hard step over the board's size, and the hardest single step a tier may hold |
+| `generator.js` | One level: a comb, honey, clues grown until the solver settles every cell at the asked tier, then thinned; patches grown, trimmed and dropped when idle; the best of many tries |
+| `features.js`, `campaign.js` | The features a level can use, and the campaign's slots |
+| `par.js`, `tips.js`, `game.js` | Par time, tips, and a level in play |
+| `check.js` | The editor's check and its Generate (in web workers) |
+| `endless.js`, `server.js` | Endless, and the daily and holiday levels the server makes |
+
+`node tools/hive/build-levels.mjs` builds `server/internal/catalog/data/hive.json`: a generated level per slot, kept by
+its key, so a run keeps the levels already there (`--tail 30` adds the tail, `--redo <key prefix>` makes those slots anew,
+`--fresh` starts over and changes every level and its id).
+`tools/hive/sample.mjs` makes a batch of levels for a review, `show.mjs` draws them, `bench.mjs` measures the
+generator's speed. How the generator works, what was measured and the review rounds: `docs/hive-generator.md`.
+
+The daily challenges and the holiday levels are made by the server (`core/server.js`, bundled by
+`node tools/build-daily.mjs` into `server/internal/daily/hive.js`; `server/internal/daily/hive.go`). A week's theme is
+counts only or one clue besides them, never one of the four weeks before; Monday and Tuesday are Medium, Wednesday and
+Thursday Hard, Friday and Saturday Expert, Sunday Master on the biggest board. The holiday levels have Sokoban's
+holidays, counts, opening days and difficulties, with a theme's features drawn per level. Daily results rank by fewest
+mistakes, wins without a tip first, then the fastest.
+
+**Workshop** (as the other games'): the player's own levels and those other players shared. The editor
+(`/hive/editor`, `web/src/hive/editor/`) draws a comb cell by cell (honey, empty, gaps), sets each cell's clue, line
+clues on the edge (tap again to turn one) and patches (drag over cells), or generates a level into the comb drawn, of a
+chosen difficulty and clues. Every change is checked in a web worker (`core/check.js`): a level that can be solved
+without a guess gets its difficulty, star lines and par time, and can be played and shared for good
+(`/api/hive/levels/…`, collection `hive-community`). Own levels are kept on the device and synced with the account
+(`state/mine.ts`); shared levels count on no leaderboard.
 
 ## Icons
 

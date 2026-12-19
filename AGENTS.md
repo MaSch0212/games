@@ -30,10 +30,10 @@ new file; a new file follows `docs/audio.md`.
 
 ## Every game with levels
 
-Sokoban and Bubbles share one frame: a campaign, a Challenges tab with daily and holiday levels made by the server,
+Sokoban, Bubbles and Hive share one frame: a campaign, a Challenges tab with daily and holiday levels made by the server,
 progress synced with the account, results per daily challenge and a leaderboard that adds into the overall one.
 **`docs/game-frame.md` describes it; a new game follows it, and a change to one game's part of it is made in the
-other's too.**
+others' too.**
 
 ## Sokoban (`web/src/sokoban/`)
 
@@ -58,6 +58,14 @@ node tools/build-levels.mjs --master 32   # keeps the shipped generated levels; 
 node tools/test/ids.test.mjs
 node tools/verify.mjs
 ```
+
+## Hive (`web/src/hive/`)
+
+Hive is in Beta too (the same freedom as Bubbles below). `core/` stays plain JavaScript (`tools/hive/*.mjs` imports it).
+How it fits together: the Hive section of `README.md`. **Before changing the generator, the solver or the difficulty,
+read `docs/hive-generator.md`.** After changing `core/`, run `pnpm exec vitest run web/src/hive`, then
+`node tools/hive/build-levels.mjs` when the levels should follow (never `--fresh` unasked) and
+`node tools/build-daily.mjs` (`pnpm test:daily` checks `server/internal/daily/hive.js` is current).
 
 ## Bubbles (`web/src/bubbles/`)
 

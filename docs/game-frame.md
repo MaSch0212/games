@@ -1,22 +1,22 @@
 # The frame every game with levels follows
 
-Sokoban and Bubbles are built the same way around their levels, so players find the same things in both and the server
-treats them alike. A new game with levels follows this frame too; a game that differs needs a reason, written down here.
+Sokoban, Bubbles and Hive are built the same way around their levels, so players find the same things in each and the
+server treats them alike. A new game with levels follows this frame too; a game that differs needs a reason, written down here.
 
 ## What players get
 
-| Part | What it is | Sokoban | Bubbles |
-|---|---|---|---|
-| Campaign | Levels shipped with the app, in play order | `server/internal/catalog/data/levels.json` (the app downloads it) | `server/internal/catalog/data/bubbles.json` (bundled into the app) |
-| Challenges tab | A switch between **Daily** and **Holidays** (`#daily`, `#holidays`) | `web/src/sokoban/hub/ChallengesTab.tsx` | `web/src/bubbles/hub/ChallengesTab.tsx` |
-| Daily challenge | One level a day, the same for everyone, made by the server. A week has a theme and gets harder towards Sunday. Today's card on top, a streak of days won on the day, then one week at a time, picked with arrows or a list. Earlier days stay playable; a win on the day counts as on time. A reminder on the Levels tab while today's is not won. | A floor plan of seven rooms | A string of seven bubbles, growing towards Sunday |
-| Daily results | Per day: the players with a username, ranked, with stars, badges and on time or late | Fewest moves | Most points |
-| Holiday levels | The same holidays, counts and opening days in every game (`web/src/sokoban/core/holidays.js`), made by the server a month ahead. The holiday that is on is on top of the Levels tab and on Challenges; the holidays that are over can be picked on Challenges, Holidays. Shown with the shared board (`web/src/shared/HolidayBoard.tsx`). | | |
-| Synced progress | With sign-in, the device's progress is merged with the account's: per level the best result, a badge once earned, on time once earned, the help cards seen | Fewest moves (with and without a tip apart) | Highest score |
-| Leaderboard | A board of its own that adds into the overall one: points per level for its tier, stars and badges (Flawless, Optimal), campaign and released holiday levels in full, daily challenges at half | 12 per tier, 6 per star, 12 per badge | A third: 4, 2, 4 (the casual game) |
-| Workshop | A tab with the player's own levels (on the device, synced with the account) and the levels other players shared. An editor checks a level in a web worker; one that can be won can be played and shared for good (`/api/<game>/levels/…`, table `user_levels` with its `game`). Shared levels count on no leaderboard. | `web/src/sokoban/editor/`, `/api/levels/…` | `web/src/bubbles/editor/`, `/api/bubbles/levels/…` |
-| Achievements | Only the game's own levels count (campaign, endless, daily, holiday). A level a player built, their own or a shared one, counts only for the Workshop's own achievements (building, sharing, playing others' levels), never for the rest. | `web/src/sokoban/achievements.ts`; `Game.tsx` keeps no attempt tracker for `mine` and `shared` | `web/src/bubbles/achievements.ts` counts campaign and endless; `Game` with `builtBy` counts no shot or win. Workshop: Bubble Builder, On Display, Crowd Favourite (`bubblesSolvers` from the server), Explorer; no ratings, so none about them |
-| Score modes | Modes scored by a number (Bubbles Zen and Rush) have boards of their own and never count on the overall board | | Zen, Rush |
+| Part | What it is | Sokoban | Bubbles | Hive |
+|---|---|---|---|---|
+| Campaign | Levels shipped with the app, in play order | `server/internal/catalog/data/levels.json` (the app downloads it) | `server/internal/catalog/data/bubbles.json` (bundled into the app) | `server/internal/catalog/data/hive.json` (bundled into the app) |
+| Challenges tab | A switch between **Daily** and **Holidays** (`#daily`, `#holidays`) | `web/src/sokoban/hub/ChallengesTab.tsx` | `web/src/bubbles/hub/ChallengesTab.tsx` | `web/src/hive/hub/ChallengesTab.tsx` |
+| Daily challenge | One level a day, the same for everyone, made by the server. A week has a theme and gets harder towards Sunday. Today's card on top, a streak of days won on the day, then one week at a time, picked with arrows or a list. Earlier days stay playable; a win on the day counts as on time. A reminder on the Levels tab while today's is not won. | A floor plan of seven rooms | A string of seven bubbles, growing towards Sunday | Seven cells of a comb that fill with honey; Sunday Master on the biggest board |
+| Daily results | Per day: the players with a username, ranked, with stars, badges and on time or late | Fewest moves | Most points | Fewest mistakes, wins without a tip first, then the fastest |
+| Holiday levels | The same holidays, counts and opening days in every game (`web/src/sokoban/core/holidays.js`), made by the server a month ahead. The holiday that is on is on top of the Levels tab and on Challenges; the holidays that are over can be picked on Challenges, Holidays. Shown with the shared board (`web/src/shared/HolidayBoard.tsx`). | | | |
+| Synced progress | With sign-in, the device's progress is merged with the account's: per level the best result, a badge once earned, on time once earned, the help cards seen | Fewest moves (with and without a tip apart) | Highest score | Fewest mistakes (with and without a tip apart) and the fastest win; badges Flawless and Swift |
+| Leaderboard | A board of its own that adds into the overall one: points per level for its tier, stars and badges (Flawless, Optimal), campaign and released holiday levels in full, daily challenges at half | 12 per tier, 6 per star, 12 per badge | A third: 4, 2, 4 (the casual game) | As Sokoban: 12 per tier (half with a tip), 6 per star, 12 per badge (Flawless, Swift) |
+| Workshop | A tab with the player's own levels (on the device, synced with the account) and the levels other players shared. An editor checks a level in a web worker; one that can be won can be played and shared for good (`/api/<game>/levels/…`, table `user_levels` with its `game`). Shared levels count on no leaderboard. | `web/src/sokoban/editor/`, `/api/levels/…` | `web/src/bubbles/editor/`, `/api/bubbles/levels/…` | `web/src/hive/editor/`, `/api/hive/levels/…` |
+| Achievements | Only the game's own levels count (campaign, endless, daily, holiday). A level a player built, their own or a shared one, counts only for the Workshop's own achievements (building, sharing, playing others' levels), never for the rest. | `web/src/sokoban/achievements.ts`; `Game.tsx` keeps no attempt tracker for `mine` and `shared` | `web/src/bubbles/achievements.ts` counts campaign and endless; `Game` with `builtBy` counts no shot or win. Workshop: Bubble Builder, On Display, Crowd Favourite (`bubblesSolvers` from the server), Explorer; no ratings, so none about them | `web/src/hive/achievements.ts` counts campaign, endless, daily and holiday; Workshop: Comb Builder, On Display, Crowd Favourite (`hiveSolvers` from the server), Explorer |
+| Score modes | Modes scored by a number (Bubbles Zen and Rush) have boards of their own and never count on the overall board | | Zen, Rush | |
 
 Levels made on the device (Endless) stay on the device: they are not synced and do not count.
 
@@ -31,17 +31,18 @@ scores may be reset (`web/src/shared/BetaNotice.tsx`, once per game and browser)
   achievements' player counts and the leaderboards read it. A new game adds an entry there.
 - **Generators**: each game's `web/src/<game>/core/server.js` exports what the server runs with Node: the daily level of
   a date and a holiday level (`holidaysAround` comes from Sokoban's `holidays.js`). `node tools/build-daily.mjs` bundles
-  each into `server/internal/daily/` (`gen.js`, `bubbles.js`; `pnpm test:daily` checks they are current). A new game
-  adds its entry to `BUNDLES` there and its own file in `server/internal/daily/` (see `bubbles.go`: fill the week ahead
+  each into `server/internal/daily/` (`gen.js`, `bubbles.js`, `hive.js`; `pnpm test:daily` checks they are current). A new game
+  adds its entry to `BUNDLES` there and its own file in `server/internal/daily/` (see `bubbles.go` or `hive.go`: fill the week ahead
   and the holidays a month ahead, hourly, beside the other games).
 - **Serving**: `GET /api/<game>/daily` and `GET /api/<game>/holidays` list the released levels (Sokoban, the first game:
   `/api/daily`, `/api/holidays`); the app keeps the last answer on the device (`web/src/shared/server-list.ts`), so they
   play offline.
 - **Progress**: `GET`/`POST /api/<game>/progress` (Sokoban: `/api/progress`), the same JSON shape for every game:
-  `{ best, flawless, optimal, onTime, seen }` (Sokoban adds `assisted`); `best` is moves or points as the game counts.
+  `{ best, flawless, optimal, onTime, seen }` (Sokoban adds `assisted`; Hive sends `swift` for `optimal` and adds
+  `assisted` and `time`, its fastest wins in seconds); `best` is moves or points as the game counts.
   The app syncs with `web/src/shared/sync.ts`; the game's save offers `snapshot`, `absorb` and `onChange`.
 - **Daily results**: `GET /api/<game>/daily/<date>/results` (Sokoban: `/api/daily/<date>/results`),
   `server/internal/leaderboard/daily.go`.
-- **Leaderboard**: a function per game in `server/internal/leaderboard` (see `bubbles.go`), listed in `ranked`, and a
+- **Leaderboard**: a function per game in `server/internal/leaderboard` (see `bubbles.go`, `hive.go`), listed in `ranked`, and a
   "how.<game>" text on the leaderboard page. Points are worked out on every request, so changing them needs no
   migration.
