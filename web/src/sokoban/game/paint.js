@@ -28,8 +28,8 @@ export const defaultGlowMode = webkit ? 'direct' : 'canvas';
 let glowMode = defaultGlowMode;
 export function setGlowMode(mode) { glowMode = mode; forgetGlows(); }
 // Crates (drawBox) have a switch of their own: a picture of a whole crate replaces some fifteen shapes, not one glow,
-// so it may pay off where the glows do not. Measured faster in Chromium; not yet on an iPhone, so WebKit draws them
-// until /sokoban/bench shows otherwise.
+// so it may pay off where the glows do not. Chromium: 12 crates about 70% cheaper. iPhone (Safari 27, dpr 2): within
+// the noise (12 crates 3.45 drawn, 3.28 ms as pictures; level 534 2.55 against 3.33), so WebKit draws them.
 export const defaultCrateMode = defaultGlowMode;
 let crateMode = defaultCrateMode;
 export function setCrateMode(mode) { crateMode = mode; forgetGlows(); }
