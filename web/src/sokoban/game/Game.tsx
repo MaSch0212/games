@@ -101,6 +101,15 @@ export function Game(props: { level: GameLevel }) {
   const togglePull = () => { if (pulls() > 0 && !session.won()) setPullMode((v) => !v); else setPullMode(false); };
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, dpad!: HTMLDivElement, movesEl!: HTMLElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
+  // The tip's bulb glows on and off, timed by the board's frames: a CSS animation would update the screen at its full
+  // rate (up to 120 times a second) while the board idles at 24.
+  let tipBtn: HTMLButtonElement | undefined, bulb = '';
+  const pulse = (ms: number) => {
+    const v = (0.5 - 0.5 * Math.cos((ms / 2400) * 2 * Math.PI)).toFixed(2);
+    if (reducedMotion || !tipBtn || v === bulb) return;
+    bulb = v;
+    tipBtn.style.setProperty('--bulb', v);
+  };
   let winTimer: ReturnType<typeof setTimeout> | undefined;
   // what this level counts for the achievements: only the game's own levels (campaign, endless, daily, holiday), never
   // one a player built (their own or a shared one)
@@ -296,7 +305,7 @@ export function Game(props: { level: GameLevel }) {
 
   onMount(() => {
     setMusic('sokoban');
-    renderer = createRenderer(canvas, stage);
+    renderer = createRenderer(canvas, stage, { onFrame: pulse });
     const unbind = bindInput(canvas, dpad, {
       front: () => (tutorial() ? 'tutorial' : generating() ? 'generating' : results() ? 'dialog' : win() ? 'win' : 'board'),
       move,
@@ -426,7 +435,7 @@ export function Game(props: { level: GameLevel }) {
               <Icon name="help" /><span class="lbl">{t('help')}</span>
             </button>
             <Show when={tipsAllowed() > 0}>
-              <button type="button" data-sfx="none" class="tip-btn" classList={{ busy: tipBusy() }} disabled={tipsLeft() <= 0 || session.won() || stuck() || tipBusy() || !!tip()}
+              <button type="button" data-sfx="none" class="tip-btn" ref={tipBtn} classList={{ busy: tipBusy() }} disabled={tipsLeft() <= 0 || session.won() || stuck() || tipBusy() || !!tip()}
                 title={tipTitle()} aria-label={`${t('tip')}: ${tipTitle()}`} onClick={() => void askTip()}>
                 <Icon name="lightbulb" /><span class="lbl">{t('tip')}</span>
                 <span class="tip-count" aria-hidden="true">{tipsLeft() === Infinity ? '∞' : tipsLeft()}</span>

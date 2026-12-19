@@ -1259,9 +1259,18 @@ export function drawBox(x, y, t, col, home, scale = 1, alpha = 1, lift = 0) {
     ctx.translate(-(x + t / 2), -(y + t / 2));
   }
   if (DECO && holidayBox(kit, DECO, x, y, t, col, light, dark, home)) { ctx.restore(); return; }
+  const blur = home ? Math.round(t * (0.35 + 0.12 * Math.sin(T / 300))) : 0;
+  // A crate of its full size is a picture of the tile (the many shapes of it cost more than copying one); one that
+  // grows or shrinks is drawn, to stay sharp.
+  cached(scale === 1 && !DECO ? `crate|${col}|${home ? blur : '-'}|${t}` : null, x + t / 2, y + t / 2, t / 2 + reach(blur), () => crate(x, y, t, col, home, blur));
+  if (DECO) crateExtras(kit, DECO, x, y, t);
+  ctx.restore();
+}
+function crate(x, y, t, col, home, blur) {
+  const [light, dark] = BOX[col];
+  const m = t * 0.08, w = t - 2 * m, r = t * 0.12;
   const bx = x + m, by = y + m - t * 0.04, h = w + t * 0.02, face = t * 0.16;
   // front face (darker) under the top face; at home it glows
-  const blur = home ? Math.round(t * (0.35 + 0.12 * Math.sin(T / 300))) : 0;
   cached(home ? `boxhome|${col}|${blur}` : null, bx + w / 2, by + h / 2, w / 2 + reach(blur), () => {
     if (home) { ctx.shadowColor = '#5ed39a'; ctx.shadowBlur = blur; }
     ctx.fillStyle = dark;
@@ -1298,8 +1307,6 @@ export function drawBox(x, y, t, col, home, scale = 1, alpha = 1, lift = 0) {
     const cx = bx + w / 2, cy = by + (h - face) / 2;
     ctx.beginPath(); ctx.moveTo(cx - t * 0.1, cy); ctx.lineTo(cx - t * 0.03, cy + t * 0.07); ctx.lineTo(cx + t * 0.11, cy - t * 0.08); ctx.stroke();
   }
-  if (DECO) crateExtras(kit, DECO, x, y, t);
-  ctx.restore();
 }
 
 function mix(a, b, f) {

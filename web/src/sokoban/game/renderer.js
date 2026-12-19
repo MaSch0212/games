@@ -25,8 +25,12 @@ const SWAY_MS = 900, HORN_MS = 800, EGG_MS = 700;
 
 export const reducedMotion = REDUCED;
 
-/** Draws a level on `canvas`, sized to fit `stage`. Does nothing visible without a 2D context. */
-export function createRenderer(canvas, stage) {
+/**
+ * Draws a level on `canvas`, sized to fit `stage`. Does nothing visible without a 2D context. `opts.onFrame(ms)` is
+ * called after every frame drawn: the page times its own small animations by the board's frames, so that the screen
+ * is not updated more often than the board is.
+ */
+export function createRenderer(canvas, stage, opts = {}) {
   const ctx = canvas.getContext('2d');
   let L = null, S = null, tile = 32, pad = 10, inside = new Set(), won = false, stuck = false;
   let walls = [];   // [k, neighbour bits] of the walls that border the room (others are not drawn)
@@ -39,6 +43,7 @@ export function createRenderer(canvas, stage) {
   let face = [0, 1], look = [0, 0.2], blinkAt = 0;
   let idleTimer = 0; // the next idle frame
   let due = 0;       // when the next frame may be drawn (MAX_FPS)
+  let halo = null;  // while stuck: a canvas under the board with the red glow round the room
   let tip = null;   // from findTip (core/hint.js), drawn until cleared
   let fx = null;    // a canvas over the whole window for the confetti, there while it flies
   let reacts = new Map(); // cell -> { t0, kind, dur }: a tile reacting to something (a deflector twanging, a door swinging)
@@ -520,6 +525,37 @@ function resize() {
   canvas.height = ch * dpr;
   paintBackground();
   draw();
+  paintHalo();
+}
+
+// The red glow round the room while it is stuck, drawn once (a CSS filter on the board was worked out anew for every
+// frame the board drew).
+const HALO = 28; // how far it reaches past the board, in CSS pixels
+function paintHalo() {
+  if (!stuck || won || !L || !ctx || !inside.size) { halo?.remove(); halo = null; return; }
+  if (!halo) {
+    halo = document.createElement('canvas');
+    halo.className = 'board-halo';
+    halo.setAttribute('aria-hidden', 'true');
+    canvas.before(halo);
+  }
+  const dpr = pixelRatio(), w = canvas.width / dpr + 2 * HALO, h = canvas.height / dpr + 2 * HALO;
+  halo.style.width = w + 'px'; halo.style.height = h + 'px';
+  const r = canvas.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  halo.style.left = r.left - s.left - stage.clientLeft - HALO + 'px'; halo.style.top = r.top - s.top - stage.clientTop - HALO + 'px';
+  halo.width = Math.round(w * dpr); halo.height = Math.round(h * dpr);
+  const g = halo.getContext('2d');
+  if (!g) return;
+  const off = 1e4; // the room is drawn far off the canvas: only its glow falls on it
+  for (const [blur, col] of [[14, 'rgba(255, 92, 92, 0.55)'], [3, '#ff5c5c']]) {
+    g.setTransform(dpr, 0, 0, dpr, dpr * (HALO + pad - off), dpr * (HALO + pad));
+    g.shadowColor = col; g.shadowBlur = blur * dpr; g.shadowOffsetX = off * dpr;
+    g.fillStyle = '#000';
+    g.beginPath();
+    for (const k of inside) g.rect(cellX(k), cellY(k), tile, tile);
+    for (const [k] of walls) g.rect(cellX(k), cellY(k), tile, tile);
+    g.fill();
+  }
 }
 
 // Something moved or changed: draw at full rate again.
@@ -557,6 +593,7 @@ function frame() {
   confetti = confetti.filter((p) => t - p.t0 < p.life);
   if (stats.on) { const a = performance.now(); draw(); stats.drawMs += performance.now() - a; stats.frames++; } // the ?stats overlay
   else draw();
+  opts.onFrame?.(t);
   // real animations at full rate; the idling (without reduced motion) and a tip's pulse at IDLE_FPS
   if (busy(t)) kick();
   else if (!REDUCED || tip) scheduleIdle(t);
@@ -1111,6 +1148,7 @@ function drawConfetti(tNow) {
       particles = []; confetti = [];
       dropConfettiCanvas();
       won = stuck = false;
+      paintHalo();
       tip = null;
       face = [0, 1];
       introT0 = REDUCED ? 0 : now();
@@ -1185,6 +1223,7 @@ function drawConfetti(tNow) {
     setStuck(v) {
       if (v && !stuck) stuckT0 = now();
       stuck = v;
+      paintHalo();
       kick();
     },
     /** The cell of a hidden Easter egg (-1: none). */
@@ -1198,7 +1237,7 @@ function drawConfetti(tNow) {
     },
     /** Shows a tip (null hides it). */
     setTip(v) { tip = v; kick(); },
-    win(stars) { won = true; wonT0 = now() + (anim ? anim.dur : 0); if (!REDUCED) spawnConfetti(stars); kick(); },
+    win(stars) { won = true; wonT0 = now() + (anim ? anim.dur : 0); if (!REDUCED) spawnConfetti(stars); paintHalo(); kick(); },
     /** The cell under a point in client coordinates, or -1. */
     cellAt(clientX, clientY) {
       if (!L) return -1;
@@ -1242,6 +1281,7 @@ function drawConfetti(tNow) {
       raf = idleTimer = 0;
       L = null;
       dropConfettiCanvas();
+      halo?.remove(); halo = null;
     },
   };
 }

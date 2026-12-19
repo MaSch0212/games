@@ -56,8 +56,7 @@
 :root[data-theme="light"] .win-badge.optimal .badge { filter: drop-shadow(0 2px 4px rgba(31, 143, 214, 0.5)); }
 :root[data-theme="light"] .stars.big .star.on { filter: drop-shadow(0 0 6px rgba(240, 160, 0, 0.45)); }
 :root[data-theme="light"] .stars.big .star.on.assisted { filter: drop-shadow(0 0 6px rgba(120, 135, 165, 0.45)); }
-:root[data-theme="light"] .tip-btn:not(:disabled) .i { animation-name: glow-bulb-light; }
-@keyframes glow-bulb-light { 50% { color: #e09a00; filter: drop-shadow(0 0 4px rgba(240, 170, 0, 0.7)); } }
+:root[data-theme="light"] .tip-btn { --bulb-lit: #e09a00; --bulb-glow: rgba(240, 170, 0, 0.7); }
 
 /* the editor */
 :root[data-theme="light"] .field input { background: #fff; }

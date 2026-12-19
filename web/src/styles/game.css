@@ -313,16 +313,19 @@ header h1:not(.level-title) { background: linear-gradient(90deg, #ffd24a, #ff9f4
 .dpad button:active { background: linear-gradient(180deg, #ffc768, var(--accent)); transform: translateY(2px); }
 .grp button.restart.armed, .grp button.pull-btn.armed { background: linear-gradient(180deg, #ffc768, var(--accent)); color: #1a1300; }
 .tip-count { box-shadow: 0 0 0 2px rgba(255, 181, 71, 0.2); }
-.tip-btn:not(:disabled) .i { animation: glow-bulb 2.4s ease-in-out infinite; }
-@keyframes glow-bulb { 50% { color: #ffd24a; filter: drop-shadow(0 0 4px rgba(255, 210, 74, 0.8)); } }
+/* --bulb (0-1) glows on and off: set by the game in step with the board's frames */
+.tip-btn { --bulb-lit: #ffd24a; --bulb-glow: rgba(255, 210, 74, 0.8); }
+.tip-btn:not(:disabled) .i { color: color-mix(in srgb, var(--bulb-lit) calc(var(--bulb, 0) * 100%), currentColor); filter: drop-shadow(0 0 calc(var(--bulb, 0) * 4px) color-mix(in srgb, var(--bulb-glow) calc(var(--bulb, 0) * 100%), transparent)); }
 .win-dialog .row button { font-weight: 600; }
 /* the way back to the overview: only its arrow where the three buttons would wrap */
 @media (max-width: 480px) { .win-dialog .win-back span { display: none; } }
 .win-dialog .row button.primary { animation: breathe 1.6s ease-in-out 1.4s infinite; }
 @keyframes breathe { 50% { transform: scale(1.05); } }
-@media (prefers-reduced-motion: reduce) { .tip-btn .i, .win-dialog .row button.primary { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .win-dialog .row button.primary { animation: none; } }
 canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 3; pointer-events: none; border-radius: 0; }
-#stage.stuck canvas { filter: drop-shadow(0 0 3px #ff5c5c) drop-shadow(0 0 14px rgba(255, 92, 92, 0.55)); }
+/* the red glow round a stuck room: a canvas the board draws under itself (renderer.js, paintHalo) */
+#stage:has(> .board-halo), #stage > .board-halo + #board { position: relative; }
+#stage > .board-halo { position: absolute; pointer-events: none; border-radius: 0; }
 @media (max-width: 440px) {
   .stats { font-size: 0.92rem; }
   .stats > span { padding: 0.15rem 0.7rem; }
