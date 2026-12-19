@@ -703,6 +703,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   }
 
   function loop() {
+    if (!ctx || !lctx) return; // no canvas to draw on (tests): draw nothing
     if (idleTimer) { clearTimeout(idleTimer); idleTimer = 0; }
     if (!raf) raf = requestAnimationFrame(tick);
   }
