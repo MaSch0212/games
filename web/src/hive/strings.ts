@@ -51,7 +51,7 @@ export const STRINGS = {
     'ctl.view.touch': 'On a big comb, pinch to zoom and drag to move the board. Neither ever opens a cap.',
     'ctl.pause.mouse': 'The clock starts with your first move. The pause button or P stops it and hides the board; leaving the page pauses too. R twice starts the level over.',
     'ctl.pause.touch': 'The clock starts with your first move. The pause button stops it and hides the board; leaving the app pauses too.',
-    swiftHelp: 'Win without a mistake within par time for the Swift badge. The clock starts with your first move; pause any time.',
+    swiftHelp: 'Win without a mistake within par time for the Swift badge.',
   },
   de: {
     title: 'Hive',
@@ -105,6 +105,6 @@ export const STRINGS = {
     'ctl.view.touch': 'Auf einer großen Wabe zoomst du mit zwei Fingern und verschiebst das Feld durch Ziehen. Beides öffnet nie einen Deckel.',
     'ctl.pause.mouse': 'Die Uhr startet mit dem ersten Zug. Der Pausenknopf oder P hält sie an und verdeckt das Feld; wer die Seite verlässt, pausiert auch. Zweimal R startet das Level neu.',
     'ctl.pause.touch': 'Die Uhr startet mit dem ersten Zug. Der Pausenknopf hält sie an und verdeckt das Feld; wer die App verlässt, pausiert auch.',
-    swiftHelp: 'Ohne Fehler in der Par-Zeit gibt es das Abzeichen „Flink“. Die Uhr startet mit dem ersten Zug; pausieren geht jederzeit.',
+    swiftHelp: 'Ohne Fehler in der Par-Zeit gibt es das Abzeichen „Flink“.',
   },
 };

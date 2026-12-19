@@ -103,6 +103,22 @@
 .hive-tut-stage { width: 100%; min-width: 0; height: 240px; contain: size; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .hive-tut-stage canvas { border-radius: 10px; }
 .hive-help .carousel-slide p { margin: 0; line-height: 1.4; max-width: 36ch; }
+/* a phone on its side: the scene beside its text, so a card fits the short height without scrolling */
+@media (orientation: landscape) and (max-height: 520px) {
+  .dialog.hive-help { width: min(880px, 96vw); max-width: none; padding: 0.75rem 1rem; }
+  /* no room for the title: the section names above the card say where one is */
+  .hive-help h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .hive-help .carousel-marks { margin-right: 2.6rem; }
+  .hive-help .carousel-slide { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-auto-flow: row dense;
+    align-content: center; align-items: center; column-gap: 1.25rem; row-gap: 0.5rem; text-align: left; }
+  .hive-help .carousel-slide > .hive-tut-stage { grid-column: 1; grid-row: 1 / span 4; height: min(240px, calc(100dvh - 12rem)); }
+  .hive-help .carousel-slide > :not(.hive-tut-stage) { grid-column: 2; }
+  .hive-help .carousel-slide > h3 { margin: 0; }
+  /* the sections on one line that scrolls sideways */
+  .hive-help .carousel-marks { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .hive-help .carousel-marks button { flex: none; padding: 0.2rem 0.6rem; font-size: 0.78rem; }
+  .hive-help .carousel { gap: 0.5rem; }
+}
 /* the touch mode means nothing to a mouse (its two buttons say honey and empty): shown on touch screens only */
 @media (hover: hover) and (pointer: fine) { .hive-mode { display: none; } }
 /* the Controls pages: a pointer playing the control (an arrow and a mouse, or a hand) */
