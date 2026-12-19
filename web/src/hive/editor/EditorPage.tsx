@@ -21,7 +21,7 @@ import { check, knownCheck, stored, type CheckResult } from '../state/checker';
 import type { Custom } from '../state/endless';
 import { fill } from '../state/fill';
 import { mine, type PublishResult } from '../state/mine';
-import { EditorTips, HexPic, tipsDue, touchScreen } from './EditorTips';
+import { EditorTips, HexPic, tipsDue } from './EditorTips';
 import { combPicture } from './picture';
 import {
   blank, canPlace, capsOff, cellCount, cellsOf, frameAround, isLineTool, lineSpots, paint, tapSpot, sameLevel, toWork, TOOL_GROUPS, trim, untrim, WORK_H, WORK_W,
@@ -309,12 +309,10 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
         </div>
         <Show when={!readOnly()} fallback={<span class="head-spacer" aria-hidden="true" />}>
           <div class="grp ed-save">
-            {/* touch screens: the controls (the hint below the board is hidden there) */}
-            <Show when={touchScreen()}>
-              <button type="button" data-sfx="open" onClick={() => setTips(true)} aria-label={t('edTip.show')} title={t('edTip.show')}>
-                <Icon name="help" /><span class="lbl" aria-hidden="true">{t('edTip.short')}</span>
-              </button>
-            </Show>
+            {/* the controls, with a finger or a mouse (on a touch screen the hint below the board is hidden) */}
+            <button type="button" data-sfx="open" onClick={() => setTips(true)} aria-label={t('edTip.show')} title={t('edTip.show')}>
+              <Icon name="help" /><span class="lbl" aria-hidden="true">{t('edTip.short')}</span>
+            </button>
             <button type="button" disabled={!dirty()} onClick={save} aria-label={dirty() ? t('save') : t('saved')}>
               <Icon name="save" /><span class="lbl" aria-hidden="true">{t('save')}</span>
             </button>

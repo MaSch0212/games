@@ -310,3 +310,22 @@ a.hday:hover .hday-cell { transform: translateY(-3px) scale(1.04); }
   .hv-tap { opacity: 0; }
   .hv-dot-tapped { opacity: 0; }
 }
+
+/* the desktop tips: a mouse pointer (tip on the spot) moves like the finger; in the moving tip a wheel turns beside it */
+.edtip-cursor { position: absolute; width: 16px; height: 22px; pointer-events: none; opacity: 0; z-index: 1; transform-origin: 0 0; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+.edtip-cursor svg { display: block; width: 100%; height: 100%; }
+.edtip-cursor path { fill: #fff; stroke: #111; stroke-width: 1.3; stroke-linejoin: round; }
+.hv-wheel { position: absolute; left: 17px; top: 9px; width: 11px; height: 16px; border: 1.6px solid #fff; border-radius: 6px; opacity: 0; animation: hv-wheel 4.4s ease-in-out infinite; }
+.hv-wheel i { position: absolute; left: 50%; top: 3px; width: 2px; height: 4px; margin-left: -1px; border-radius: 1px; background: #fff; animation: hv-roll 0.55s linear infinite; }
+@keyframes hv-wheel { 0%, 48% { opacity: 0; } 52%, 78% { opacity: 1; } 84%, 100% { opacity: 0; } }
+@keyframes hv-roll { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(6px); opacity: 0; } }
+.hv-mouse { animation: hv-mouse 4.4s ease-in-out infinite; }
+@keyframes hv-mouse {
+  0% { left: 40px; top: 120px; opacity: 0; }
+  10%, 12% { left: 40px; top: 118px; opacity: 1; }
+  40% { left: 40px; top: 84px; opacity: 1; }
+  48% { left: 110px; top: 60px; opacity: 1; }
+  80% { left: 110px; top: 60px; opacity: 1; }
+  88%, 100% { left: 110px; top: 60px; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .hv-mouse, .hv-wheel { animation: none; opacity: 1; } .hv-mouse { left: 110px; top: 60px; } }
