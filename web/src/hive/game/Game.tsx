@@ -14,7 +14,7 @@ import type { HiveLevel } from '../levels';
 import { Badges, clock, Pips, Stars } from '../Stars';
 import { progress } from '../state/progress';
 import { save, starsFor } from '../state/save';
-import { attachInput } from './input';
+import { attachInput, gameKey } from './input';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { HelpDialog } from './HelpDialog';
 import { PLAY_SOUNDS } from './sounds';
@@ -111,21 +111,23 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   let lastReveal = -1;
 
   const elapsed = () => ms + (runningSince >= 0 ? performance.now() - runningSince : 0);
-  const blocked = () => !!win() || !!help() || paused();
+  let done = false; // the level is won (the dialog comes a moment later)
+  const blocked = () => done || !!win() || !!help() || paused();
   function run(on: boolean) {
     if (on && runningSince < 0) { runningSince = performance.now(); tickTimer = window.setInterval(() => setShownSec(Math.floor(elapsed() / 1000)), 250); }
     if (!on && runningSince >= 0) { ms = elapsed(); runningSince = -1; clearInterval(tickTimer); setShownSec(Math.floor(ms / 1000)); }
   }
   /** Runs the clock when the level is under way and nothing stops it. */
-  const sync = () => run(started() && !paused() && !win() && !help() && document.visibilityState === 'visible');
+  const sync = () => run(!done && started() && !paused() && !help() && document.visibilityState === 'visible');
   function pause(on: boolean) {
-    if (win() || !started()) return;
+    if (done || !started()) return;
     setPaused(on);
     renderer?.setHidden(on);
     if (on) renderer?.clearHints();
     sync();
+    keep(); // the time so far, kept (a reload or a closed tab runs no cleanup)
   }
-  const keep = () => { if (started() && !win()) progress.store(def, play, elapsed()); };
+  const keep = () => { if (started() && !done) progress.store(def, play, elapsed()); };
   const refresh = () => setCounts({ mistakes: play.mistakes, caps: cappedLeft(board, play), honey: honeyLeft(board, play) });
 
   function hintKey(h: ReturnType<NonNullable<typeof renderer>['hitAt']>) {
@@ -152,10 +154,11 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   }
 
   function won() {
+    done = true;
     run(false);
     progress.clear(def.id);
     renderer?.clearHints();
-    const seconds = Math.round(ms / 1000);
+    const seconds = Math.floor(ms / 1000); // as the clock shows it
     const r = save.recordWin(def, play.mistakes, seconds);
     renderer?.celebrate();
     jingle('win', 0.1);
@@ -170,6 +173,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     setRestartArmed(false);
     run(false);
     play = newPlay(board);
+    done = false;
     ms = 0; setShownSec(0);
     setStarted(false); setPaused(false); setWin(null);
     progress.clear(def.id);
@@ -180,7 +184,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     refresh();
   }
   function restartTapped() {
-    if (!touchScreen() || !started() || restartArmed()) { restart(); return; }
+    if (!started() || done || restartArmed()) { restart(); return; } // a level under way: a second press confirms
     setRestartArmed(true);
     restartTimer = setTimeout(() => setRestartArmed(false), 3000);
   }
@@ -208,13 +212,13 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
       holdStart: (x, y) => { if (!blocked()) renderer!.setHeld(hintKey(renderer!.hitAt(x, y))); },
       holdEnd: () => renderer!.setHeld(null),
       key: (e) => {
-        if (e.ctrlKey || e.metaKey || e.altKey) return;
-        if (help()) { if (e.key === 'Escape') { e.preventDefault(); closeHelp(); } return; }
-        if (win()) return;
+        if (help()) { if (e.key === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); closeHelp(); } return; }
+        if (win() || done || !gameKey(e, () => !!document.querySelector('.overlay'))) return;
+        e.preventDefault();
         switch (e.key) {
-          case ' ': case 'Tab': e.preventDefault(); setMode(mode() === 'honey' ? 'empty' : 'honey'); heard('mode'); break;
-          case 'p': case 'P': case 'Escape': e.preventDefault(); pause(!paused()); break;
-          case 'r': case 'R': e.preventDefault(); restart(); break;
+          case ' ': setMode(mode() === 'honey' ? 'empty' : 'honey'); heard('mode'); break;
+          case 'p': case 'P': case 'Escape': pause(!paused()); break;
+          case 'r': case 'R': restartTapped(); break;
         }
       },
     });
@@ -226,6 +230,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     const away = () => { if (document.visibilityState !== 'visible' || !document.hasFocus()) pause(true); else sync(); };
     document.addEventListener('visibilitychange', away);
     window.addEventListener('blur', away);
+    window.addEventListener('pagehide', keep);
     sync();
     onCleanup(() => {
       keep();
@@ -236,6 +241,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
       canvas.removeEventListener('pointerleave', onLeave);
       document.removeEventListener('visibilitychange', away);
       window.removeEventListener('blur', away);
+      window.removeEventListener('pagehide', keep);
       clearTimeout(restartTimer); clearTimeout(winTimer);
       renderer!.destroy();
     });

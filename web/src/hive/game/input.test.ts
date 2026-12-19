@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createGestures } from './input';
+import { createGestures, gameKey, mouseButton } from './input';
 
 function rig() {
   const log: string[] = [];
@@ -47,4 +47,45 @@ it('the middle button (button -1) pans from the start', () => {
   const { g, log } = rig();
   g.down(1, 10, 10, -1, 0, 'mouse'); g.move(1, 12, 10, 20); g.up(1, 12, 10, 40);
   expect(log).toEqual(['pan 2,0']);
+});
+
+describe('mouseButton', () => {
+  const ev = (o: Partial<PointerEvent>) => ({ pointerType: 'mouse', button: 0, shiftKey: false, ctrlKey: false, ...o }) as PointerEvent;
+  it('left is 0, right is 2, middle or Shift pans (-1)', () => {
+    expect(mouseButton(ev({}))).toBe(0);
+    expect(mouseButton(ev({ button: 2 }))).toBe(2);
+    expect(mouseButton(ev({ button: 1 }))).toBe(-1);
+    expect(mouseButton(ev({ shiftKey: true }))).toBe(-1);
+  });
+  it('Ctrl+click (a Mac right click) says empty', () => {
+    expect(mouseButton(ev({ ctrlKey: true }))).toBe(2);
+  });
+  it('the back and forward buttons do nothing', () => {
+    expect(mouseButton(ev({ button: 3 }))).toBeNull();
+    expect(mouseButton(ev({ button: 4 }))).toBeNull();
+  });
+  it('a finger is always a tap (0)', () => {
+    expect(mouseButton(ev({ pointerType: 'touch', ctrlKey: true }))).toBe(0);
+  });
+});
+
+describe('gameKey', () => {
+  const key = (k: string, target: Partial<HTMLElement> = { tagName: 'BODY' }, o: Partial<KeyboardEvent> = {}) =>
+    ({ key: k, target, ctrlKey: false, metaKey: false, altKey: false, ...o }) as unknown as KeyboardEvent;
+  const noDialog = () => false, dialog = () => true;
+  it('takes its own keys on the page', () => {
+    expect(gameKey(key(' '), noDialog)).toBe(true);
+    expect(gameKey(key('r'), noDialog)).toBe(true);
+  });
+  it('leaves Tab to the page', () => {
+    expect(gameKey(key('Tab'), noDialog)).toBe(false);
+  });
+  it('leaves keys on a focused button or field alone', () => {
+    expect(gameKey(key(' ', { tagName: 'BUTTON' }), noDialog)).toBe(false);
+    expect(gameKey(key('r', { tagName: 'INPUT' }), noDialog)).toBe(false);
+  });
+  it('takes nothing while a dialog of the app is open, or with Ctrl', () => {
+    expect(gameKey(key('r'), dialog)).toBe(false);
+    expect(gameKey(key('r', undefined, { ctrlKey: true }), noDialog)).toBe(false);
+  });
 });

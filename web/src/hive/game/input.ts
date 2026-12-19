@@ -78,6 +78,27 @@ export type BoardInput = GestureHandlers & {
   key?: (e: KeyboardEvent) => void;
 };
 
+/**
+ * What a press says: 0 honey (a left click, a finger), 2 empty (a right click, or Ctrl+click as a Mac's right click),
+ * -1 a pan from the start (the middle button, or Shift), null nothing (the back and forward buttons).
+ */
+export function mouseButton(e: Pick<PointerEvent, 'pointerType' | 'button' | 'shiftKey' | 'ctrlKey'>): number | null {
+  if (e.pointerType !== 'mouse') return 0;
+  if (e.button === 1 || e.shiftKey) return -1;
+  if (e.button > 2) return null;
+  return e.button === 0 && e.ctrlKey ? 2 : e.button;
+}
+
+const OWN_KEYS = new Set([' ', 'p', 'P', 'Escape', 'r', 'R']);
+const FIELDS = new Set(['BUTTON', 'INPUT', 'TEXTAREA', 'SELECT', 'A']);
+/** Whether the game may take a key: one of its own, with no modifier, not on a focused control, no dialog of the app open. */
+export function gameKey(e: Pick<KeyboardEvent, 'key' | 'target' | 'ctrlKey' | 'metaKey' | 'altKey'>, dialogOpen: () => boolean): boolean {
+  if (e.ctrlKey || e.metaKey || e.altKey || !OWN_KEYS.has(e.key)) return false;
+  const t = e.target as HTMLElement | null;
+  if (t && (FIELDS.has(t.tagName) || t.isContentEditable)) return false;
+  return !dialogOpen();
+}
+
 /** Listens on the canvas (and the window for keys); returns what stops listening. */
 export function attachInput(canvas: HTMLCanvasElement, h: BoardInput): () => void {
   const g = createGestures(h);
@@ -86,9 +107,9 @@ export function attachInput(canvas: HTMLCanvasElement, h: BoardInput): () => voi
   const rel = (e: PointerEvent | WheelEvent) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; };
   const onDown = (e: PointerEvent) => {
     if (e.pointerType === 'mouse' && e.button === 1) e.preventDefault();
+    const button = mouseButton(e);
+    if (button === null) return;
     const [x, y] = rel(e);
-    // middle button or Shift: a pan from the start
-    const button = e.pointerType === 'mouse' && (e.button === 1 || e.shiftKey) ? -1 : e.button;
     try { canvas.setPointerCapture?.(e.pointerId); } catch { /* a pointer the browser no longer tracks */ }
     g.down(e.pointerId, x, y, button, performance.now(), e.pointerType);
     startTick();
