@@ -4,6 +4,7 @@ import { A, useLocation, useNavigate } from '@solidjs/router';
 import { createMemo, createSignal, For, Match, onMount, Show, Switch } from 'solid-js';
 import { EndlessTab } from './EndlessTab';
 import { ChallengesTab } from './ChallengesTab';
+import { WorkshopTab } from './WorkshopTab';
 import { HolidayLevels } from './HolidayBoard';
 import { now } from '../../shared/holiday';
 import { localToday, refreshDaily, todaysDaily } from '../state/daily';
@@ -26,6 +27,7 @@ const TABS = [
   { id: 'levels', icon: 'layout-grid', label: 'tabLevels' },
   { id: 'challenges', icon: 'trophy', label: 'tabChallenges' },
   { id: 'endless', icon: 'infinity', label: 'tabEndless' },
+  { id: 'workshop', icon: 'hammer', label: 'tabWorkshop' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
@@ -83,6 +85,7 @@ export function HubPage() {
         <Switch>
         <Match when={tab() === 'challenges'}><ChallengesTab view={location.hash === '#holidays' ? 'holidays' : 'daily'} /></Match>
         <Match when={tab() === 'endless'}><EndlessTab filters={filters} /></Match>
+        <Match when={tab() === 'workshop'}><WorkshopTab filters={filters} /></Match>
         <Match when={tab() === 'levels'}>
           <Show when={!filters.active() && up()}>
             {(u) => {

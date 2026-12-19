@@ -197,3 +197,42 @@ a.hday:hover .hday-cell { transform: translateY(-3px) scale(1.04); }
 .hday[data-tier="2"] { --tier: #7ec8ff; } .hday[data-tier="3"] { --tier: #ffb547; } .hday[data-tier="4"] { --tier: var(--danger); } .hday[data-tier="5"] { --tier: #c58bff; }
 @keyframes hday-pulse { 50% { filter: brightness(1.35); } }
 @media (prefers-reduced-motion: reduce) { .hday.today .hday-cell { animation: none; } }
+
+/* Hive's editor (web/src/hive/editor): the game's own board over the whole frame, drawn on with a finger or the mouse */
+.hive-editor .ed-stage { position: relative; overflow: hidden; }
+.hive-editor .ed-stage canvas { position: absolute; inset: 0; display: block; touch-action: none; cursor: crosshair; }
+.hive-editor .ed-stage canvas.locked { cursor: grab; }
+.hive-editor .ed-tiles { padding: 3px; }
+@media (min-width: 900px) { .hive-editor .ed-tiles { grid-template-columns: repeat(4, 38px); } }
+@media (min-width: 900px) and (pointer: coarse) { .hive-editor .ed-tiles { grid-template-columns: repeat(4, 44px); } }
+@media (max-width: 420px) {
+  .hive-editor .playbar button { width: 52px; min-width: 52px; padding-inline: 2px; }
+  .hive-editor .playbar .groups { gap: 4px; }
+}
+/* a tool's picture: its cell, with the clue it places */
+.ed-hex-tool { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+.ed-hex-tool > svg { position: absolute; left: 4%; top: 4%; width: 92%; height: 92%; }
+.ed-hex-tool.line::before { content: ''; position: absolute; inset: 22% 8%; border-radius: 6px; background: #3a2819; border: 2px solid #a9864f; }
+:root[data-theme="light"] .ed-hex-tool.line::before { background: #fff3dc; border-color: #9b7330; }
+.ed-glyph { position: relative; font-weight: 800; font-size: 0.85rem; line-height: 1; color: #f8ead0; }
+.ed-glyph.small { font-size: 0.68rem; letter-spacing: -0.03em; }
+.ed-hex-tool:not(.line) .ed-glyph { color: #f8ead0; }
+:root[data-theme="light"] .ed-hex-tool.line .ed-glyph { color: #4a3220; }
+.edtip-hex polygon { stroke-width: 2; }
+.edtip-hex.cap polygon { fill: #e7c46f; stroke: #7a5a22; }
+.edtip-hex.honey polygon { fill: #f3a621; stroke: #6b3a06; }
+.edtip-hex.comb polygon { fill: #4d3624; stroke: #21160c; }
+.edtip-hex.gap polygon { fill: none; stroke: #a9864f; stroke-dasharray: 4 3; }
+.ed-hex-tool .edtip-hex.honey ~ .ed-glyph { color: #3b2003; }
+/* the touch tips' hive scenes (editor/EditorTips.tsx; the rest is shared with Bubbles' in editor.css) */
+.edtip-board .edtip-hex.edtip-bubble { width: 34px; height: 31px; }
+.edtip-row .edtip-hex { width: 34px; height: 31px; margin: -1px 0; flex: none; }
+.edtip-cell { position: absolute; width: 34px; height: 31px; }
+.edtip-slot, .edtip-tab { position: absolute; left: 90px; top: 26px; width: 34px; height: 24px; border-radius: 7px; }
+.edtip-slot { border: 2px dashed #a9864f; }
+.edtip-tab { display: flex; align-items: center; justify-content: center; background: #3a2819; border: 2px solid #a9864f; color: #f8ead0;
+  font-weight: 800; opacity: 0; animation: edtip-tab 3s ease-out infinite; }
+.edtip-tap { left: 107px; top: 38px; animation: edtip-tap 3s ease-in-out infinite; }
+@keyframes edtip-tap { 0% { opacity: 0; transform: scale(1.3); } 20%, 40% { opacity: 1; transform: scale(1); } 46% { transform: scale(0.85); } 55% { opacity: 1; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.3); } }
+@keyframes edtip-tab { 0%, 45% { opacity: 0; transform: scale(0.5); } 52% { opacity: 1; transform: scale(1.12); } 58%, 90% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .edtip-tab { animation: none; opacity: 1; } .edtip-tap { animation: none; opacity: 1; } }

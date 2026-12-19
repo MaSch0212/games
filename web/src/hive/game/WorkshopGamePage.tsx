@@ -1,0 +1,46 @@
+// Workshop levels: the player's own (from the editor, /hive/mine/:id) and those other players shared
+// (/hive/shared/:id). Both go back to the Workshop; an own level offers the editor as its next step. As Bubbles'.
+import { useNavigate, useParams } from '@solidjs/router';
+import { createMemo, createResource, Show } from 'solid-js';
+import { usePageClass } from '../../shared/page';
+import { t } from '../i18n';
+import { mine, playable } from '../state/mine';
+import { findShared, sharedDef } from '../state/shared';
+import { Game } from './Game';
+
+const back = () => ({ href: '/hive#workshop', label: t('tabWorkshop') });
+
+export function OwnGamePage() {
+  usePageClass('game', t('title'));
+  const params = useParams();
+  const navigate = useNavigate();
+  const level = createMemo(() => { const l = mine.find(params.id ?? ''); return l ? playable(l) : null; });
+  return (
+    <Show when={level()} keyed fallback={<>{queueMicrotask(() => navigate('/hive#workshop', { replace: true }))}</>}>
+      {(def) => (
+        <Game def={def} kind={t('tabWorkshop')} num={def.name} back={back()} builtBy="me"
+          onNext={() => navigate(`/hive/editor/${def.id}`)} nextLabel={t('edit')} />
+      )}
+    </Show>
+  );
+}
+
+export function SharedGamePage() {
+  usePageClass('game', t('title'));
+  const params = useParams();
+  const navigate = useNavigate();
+  const [level] = createResource(() => params.id, async (id) => {
+    const l = await findShared(id);
+    if (!l) queueMicrotask(() => navigate('/hive#workshop', { replace: true }));
+    return l;
+  });
+  return (
+    <Show when={level()} keyed>
+      {(l) => {
+        const def = sharedDef(l);
+        return <Game def={def} kind={t('tabWorkshop')} num={def.name || t('untitled')} back={back()} builtBy="player"
+          onNext={() => navigate('/hive#workshop')} nextLabel={t('tabWorkshop')} />;
+      }}
+    </Show>
+  );
+}

@@ -101,8 +101,11 @@ export function lineText(board, line) {
 }
 
 /**
- * board: rules.js parse(). opts.silent: no Pim (the help cards' small boards). Returns the renderer's methods; the
- * caller owns the play state and passes it with load().
+ * board: rules.js parse(). opts.silent: no Pim (the help cards' small boards). opts.editor: the Workshop's editor (with
+ * silent): the whole w × h frame is laid out (gaps drawn as outlines, room above for line clues), every cell shows what
+ * it holds (a capped one under a see-through cap), setBoard() swaps the board of the same frame, setSlots() shows the
+ * spots a line clue may go, and pick() tells what is under a point. Returns the renderer's methods; the caller owns
+ * the play state and passes it with load().
  */
 export function createRenderer(canvas, stage, board, opts = {}) {
   const ctx = canvas.getContext('2d');
@@ -122,9 +125,16 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   };
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const grow = (x, y, r) => { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); };
+  // the editor: positions of the frame (cell or gap) and line clue spots, as for cells
+  const posX = (x) => 1.5 * x, posY = (x, y) => SQ3 * (y + 0.5 * (x & 1));
+  const slotAt = (s) => { const e = EDGE[s.dir], d = SQ3 / 2 + 0.5 - e.ny * TAB_SIDE; return { x: posX(s.x) + e.nx * d, y: posY(s.x, s.y) + e.ny * d, rot: e.rot }; };
+  if (opts.editor) {
+    for (let x = 0; x < board.w; x++) for (let y = 0; y < board.h; y++) grow(posX(x), posY(x, y), 1);
+    for (let x = 0; x < board.w; x++) for (const dir of ['s', 'se', 'sw']) { const t = slotAt({ x, y: 0, dir }); grow(t.x, t.y, 0.55); }
+  }
   for (let c = 0; c < board.n; c++) grow(cx(c), cy(c), 1);
   for (const l of board.lines) { const t = tabAt(l); grow(t.x, t.y, 0.55); }
-  if (!board.n) grow(0, 0, 1);
+  if (!board.n && !opts.editor) grow(0, 0, 1);
   const BW = x1 - x0 + 0.4, BH = y1 - y0 + 0.4;
   x0 -= 0.2; y0 -= 0.2;
 
@@ -173,6 +183,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   // a tip: the cell to work out next (a pulsing ring) and the clues it rests on ('c<cell>' or 'l<line>'), lit like hints
   let tip = null;
   let pointer = null; // mouse position (CSS px), for the hover outline
+  let slots = []; // the editor: spots a line clue may go ({ x, y, dir }), shown while placing them
   let dirty = true, raf = 0, idleTimer = 0, due = 0;
   let fx = []; // { kind: 'open' | 'shake' | 'bee', c, t0, honey? }
   let smoke = [];
@@ -329,6 +340,15 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const lit = hidden ? new Set() : hintCells();
     // the honey counts asked about: kept bright (not counted themselves, but what the spotlight is for)
     const sources = new Set(hidden ? [] : [...hints, ...(held ? [held] : []), ...(tip?.from ?? [])].filter((h) => h[0] === 'r' || h[0] === 'c').map((h) => +h.slice(1)));
+    if (opts.editor) { // the gaps of the frame: a faint outline each, so there is something to draw on
+      lctx.save(); lctx.setLineDash([u * 0.18, u * 0.14]); lctx.lineWidth = Math.max(1, u * 0.05); lctx.strokeStyle = C.tabEdge; lctx.globalAlpha = 0.55;
+      for (let x = 0; x < board.w; x++) for (let y = 0; y < board.h; y++) {
+        if (board.idx[y * board.w + x] >= 0) continue;
+        const [sx, sy] = toScreen(posX(x), posY(x, y));
+        hexPath(lctx, sx, sy, u * 0.9); lctx.stroke();
+      }
+      lctx.restore();
+    }
     // from the top down, so each cell's side lies under the cell in front of it
     for (const c of drawOrder()) {
       const [sx, sy] = toScreen(cx(c), cy(c));
@@ -337,7 +357,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         put(lctx, pics.shape, sx, sy);
         continue;
       }
-      const open = play.open[c];
+      // the editor shows every cell open; a capped one gets its cap over it, see-through (below)
+      const open = opts.editor || play.open[c];
       put(lctx, !open ? pics.cap : board.honey[c] ? pics.honey : pics.comb, sx, sy);
       if (open && board.honey[c]) {
         if (board.mark[c] === RADIUS) label(lctx, String(clueValue(board, { kind: 'cell', cell: c })), sx, sy, fontN, '#3b2003');
@@ -346,6 +367,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         const text = cellText(board, c);
         label(lctx, text, sx, sy, text.length > 2 ? fontS : fontN, board.mark[c] === HIDDEN ? C.numDim : C.num);
       }
+      if (opts.editor && !board.open[c]) { lctx.globalAlpha = 0.55; put(lctx, pics.cap, sx, sy); lctx.globalAlpha = 1; }
       // a hint on: every cell it does not count dimmed, side and all, before the cells in front of it are drawn
       if (lit.size && !lit.has(c) && !sources.has(c)) {
         cellPath(lctx, sx, sy, u * 0.97, u * 0.97 * RISE); lctx.fillStyle = C.veil; lctx.fill();
@@ -393,6 +415,21 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         lctx.fillStyle = C.veil; lctx.fill(veil, 'nonzero');
       }
     });
+    // the editor: the free spots for a line clue, as small dashed rings pointing into their line
+    if (slots.length) {
+      lctx.save(); lctx.lineWidth = Math.max(1, u * 0.06); lctx.strokeStyle = C.tabEdge; lctx.fillStyle = C.tabEdge;
+      for (const s of slots) {
+        if (board.lines.some((l) => l.dir === s.dir && board.pos[l.cell][0] === s.x && board.pos[l.cell][1] === s.y)) continue;
+        const t = slotAt(s), [sx, sy] = toScreen(t.x, t.y);
+        lctx.save(); lctx.translate(sx, sy); lctx.rotate(t.rot);
+        lctx.setLineDash([u * 0.08, u * 0.07]);
+        lctx.beginPath(); lctx.arc(0, -u * 0.04, u * 0.2, 0, Math.PI * 2); lctx.stroke();
+        lctx.setLineDash([]);
+        lctx.beginPath(); lctx.moveTo(-u * 0.09, u * 0.22); lctx.lineTo(0, u * 0.36); lctx.lineTo(u * 0.09, u * 0.22); lctx.closePath(); lctx.fill();
+        lctx.restore();
+      }
+      lctx.restore();
+    }
     dirty = false;
   }
 
@@ -736,6 +773,35 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       left = Math.max(0, Math.round(left)); right = Math.max(0, Math.round(right));
       if (left === IL && right === IR) return;
       IL = left; IR = right; zoom = 1; resize();
+    },
+    /** The editor: another board of the same frame (w × h) to show. */
+    setBoard(b) { board = b; order = null; dirty = true; loop(); },
+    /** The editor: the spots a line clue may go ({ x, y, dir }; none: not shown). */
+    setSlots(s) { slots = s || []; dirty = true; loop(); },
+    /**
+     * The editor: what is under (x, y) (CSS px in the canvas): { kind: 'slot', i } (slots[i], a line clue's spot) or
+     * { kind: 'pos', x, y } (a position of the frame, cell or gap), or null.
+     * @returns {{ kind: 'slot', i: number } | { kind: 'pos', x: number, y: number } | null}
+     */
+    pick(x, y) {
+      const [bx, by] = toBoard(x, y);
+      /** @type {{ kind: 'slot', i: number } | { kind: 'pos', x: number, y: number } | null} */
+      let best = null;
+      let bd = 0.5;
+      slots.forEach((s, i) => { const t = slotAt(s), d = Math.hypot(bx - t.x, by - t.y); if (d < bd) { bd = d; best = { kind: 'slot', i }; } });
+      if (best) return best;
+      bd = 0.95;
+      const gx = Math.round(bx / 1.5);
+      for (let X = gx - 1; X <= gx + 1; X++) {
+        if (X < 0 || X >= board.w) continue;
+        const gy = Math.round(by / SQ3 - 0.5 * (X & 1));
+        for (let Y = gy - 1; Y <= gy + 1; Y++) {
+          if (Y < 0 || Y >= board.h) continue;
+          const d = Math.hypot(bx - posX(X), by - posY(X, Y));
+          if (d < bd) { bd = d; best = { kind: 'pos', x: X, y: Y }; }
+        }
+      }
+      return best;
     },
     /** Pans the tip's cell to the middle of the view. */
     focusTip() {

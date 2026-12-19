@@ -102,9 +102,10 @@ function Hex(props: { kind: 'cap' | 'honey' }) {
 
 /**
  * kind and num: what the header calls the level ("Level", "3 / 89"). onNext: what "Next level" does (none: no such
- * button). back: where the way back leads.
+ * button). back: where the way back leads. builtBy: a level a player built (the Workshop): it counts for no achievement
+ * (the Workshop's own count from its lists).
  */
-export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string }) {
+export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player' }) {
   // a daily challenge: the players' results, when sign-in is set up
   const [results, setResults] = createSignal(false);
   const showResults = props.daily && signInEnabled() ? () => setResults(true) : undefined;
@@ -203,7 +204,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     if (r === 'mistake') { heard('mistake'); renderer?.miss(c); }
     else {
       if (honey) heard('honey'); else heard('empty');
-      cellOpened(honey);
+      if (!props.builtBy) cellOpened(honey);
       renderer?.reveal(c);
       if (tip()?.cell === c) { setTip(null); showTip(false); }
       const now = performance.now(), s = stepAt && stepAt[c] >= 0 ? steps![stepAt[c]] : null;
@@ -225,7 +226,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     renderer?.clearHints();
     const seconds = Math.floor(ms / 1000); // as the clock shows it
     setTip(null); showTip(false);
-    levelWon(play.mistakes, peeked);
+    if (!props.builtBy) levelWon(play.mistakes, peeked);
     const r = save.recordWin(def, play.mistakes, seconds, !!props.daily && props.daily === localToday(today()), tipUsed());
     renderer?.celebrate();
     jingle('win', 0.1);
