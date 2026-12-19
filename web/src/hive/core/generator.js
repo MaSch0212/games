@@ -24,10 +24,11 @@ export function limitsFor(tier, cells = 0) {
 /**
  * A level of w × h positions, of `tier` (1..5), using `features` (see features.js). Deterministic for a seed unless
  * timeMs (55 s unless given: a full-size Master stays under a minute) cuts it short. Returns { level, rating } (the closest tier found when none hit it), or null.
- * @param {{ w: number, h: number, tier: number, features: string[], seed?: number, timeMs?: number, tries?: number, style?: string, teach?: string, air?: number }} opts
+ * `mask` (w × h, 1 = cell): the comb's shape given (the editor's Generate fills a drawn one) instead of one made here.
+ * @param {{ w: number, h: number, tier: number, features: string[], seed?: number, timeMs?: number, tries?: number, style?: string, teach?: string, air?: number, mask?: ArrayLike<number> }} opts
  * @returns {{ level: { w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][], tier: number, stars: number[] }, rating: ReturnType<typeof rate> } | null}
  */
-export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries = w * h <= 300 ? 80 : 30, style, teach, air }) {
+export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries = w * h <= 300 ? 80 : 30, style, teach, air, mask }) {
   const rng = makeRng(seed);
   const t0 = now();
   let best = null;
@@ -50,7 +51,7 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries
     if (attempt % 10 === 0) st = style ?? styles[Math.floor(rng() * styles.length)];
     const t = now();
     // how much of the board stays empty (shapes.js): its own for each level unless asked
-    const cand = attemptOnce(rng, { w, h, tier, features: new Set(features), style: st, teach, air: air ?? rng() });
+    const cand = attemptOnce(rng, { w, h, tier, features: new Set(features), style: st, teach, air: air ?? rng(), given: mask });
     if (cand) {
       if (off(cand) === 0) return finish(cand);
       if (!best || off(cand) < off(best)) best = cand;
@@ -66,13 +67,13 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries
   }
 }
 
-function attemptOnce(rng, { w, h, tier, features, style: st, teach, air }) {
+function attemptOnce(rng, { w, h, tier, features, style: st, teach, air, given }) {
   const holes = features.has('hole') ? 1 + Math.floor(rng() * 3) : rng() < 0.3 ? 1 : 0;
   // a lesson on hole clues keeps to punched holes (gaps scattered by air are holes too, but one cell small)
-  const mask = shape(rng, w, h, { style: st, holes, air, lace: teach !== 'hole' });
+  const mask = given ? Uint8Array.from(given) : shape(rng, w, h, { style: st, holes, air, lace: teach !== 'hole' });
   const board = parse(layout(rng, mask, w, h, tier));
-  // not a scrap of the board asked for
-  if (board.n < Math.max(12, w * h * (w * h <= 150 ? 0.35 : 0.2))) return null;
+  // not a scrap of the board asked for (a shape given is taken as it is)
+  if (!given && board.n < Math.max(12, w * h * (w * h <= 150 ? 0.35 : 0.2))) return null;
   markEmpty(rng, board, features);
   let lines = features.has('line') ? lineCandidates(board, mask, features) : [];
   // a lesson on line clues starts from lines that hold something
