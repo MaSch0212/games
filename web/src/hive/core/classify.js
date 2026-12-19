@@ -9,6 +9,12 @@ export const WEIGHTS = { l2: 1, l3d1: 4, l3d2: 15 };
 /** The highest score of each tier (Master has none). A depth-2 trial is always Master. */
 export const LIMITS = { easy: 0, medium: 4, hard: 16, expert: 60 };
 
+/** The highest score a level of `tier` may have (Master: grows with its capped cells, so big levels stay playable). */
+export function maxScore(tier, capped) {
+  if (tier >= 5) return 120 + capped * 0.15;
+  return LIMITS[TIERS[tier - 1]];
+}
+
 /** { tier: 1..5 (0 when the level needs a guess), score, stats: { l1, l2, l3, l3d2, capped, minFrontier } }. */
 export function rate(board, solved = solve(board)) {
   const st = { l1: 0, l2: 0, l3: 0, l3d2: 0, capped: 0, minFrontier: Infinity };

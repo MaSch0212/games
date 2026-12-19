@@ -15,6 +15,7 @@ import { APART, HIDDEN, NONE, RADIUS, TOGETHER, isTogether } from './rules.js';
 const MAX_ENUM = 12; // capped cells of one run-marked clue whose placements are listed
 const MAX_OPTIONS = 400; // placements of one clue kept for a join
 const TOTAL_PAIR = 20; // the honey total is compared with other clues once this few cells are capped
+const DEEP_CELLS = 24; // nested trials (depth 2) only on this many cells, those where something happened last
 
 /**
  * Solves the board from its open cells. opts: maxLevel (3), maxDepth (2), useTotal (true).
@@ -417,7 +418,8 @@ export function createSolver(board, opts = {}) {
   /** One real decision from a trial of the given depth, or null. */
   function trialRound(depth) {
     const cache = unknown > TOTAL_PAIR + 1; // near the end the honey total joins every trial: no cache
-    for (const c of trialOrder()) {
+    const order = trialOrder();
+    for (const c of depth > 1 ? order.slice(0, DEEP_CELLS) : order) {
       for (const v of [1, 0]) {
         const key = c * 8 + v * 4 + depth;
         const f = cache && failed.get(key);

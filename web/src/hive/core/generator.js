@@ -1,6 +1,6 @@
 // Hive's level generator: a comb, its honey, then clues grown until the solver gets through, then thinned until the
 // level is as hard as asked. Every level it returns can be solved without a guess (the solver proves it).
-import { TIERS, rate, starLines } from './classify.js';
+import { TIERS, maxScore, rate, starLines } from './classify.js';
 import { DIRS, LINE_DIRS, step } from './grid.js';
 import { makeRng, shuffle } from './random.js';
 import { APART, BEHIND, HIDDEN, PLAIN, RADIUS, TOGETHER, isTogether, makeLine, parse, serialize } from './rules.js';
@@ -10,11 +10,12 @@ import { createSolver, solve } from './solver.js';
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 /** Solver limits for a tier: what the player of that tier is expected to do. */
-export function limitsFor(tier) {
+export function limitsFor(tier, cells = 0) {
   if (tier <= 1) return { maxLevel: 1, maxDepth: 1 };
   if (tier === 2) return { maxLevel: 2, maxDepth: 1 };
   if (tier <= 4) return { maxLevel: 3, maxDepth: 1 };
-  return { maxLevel: 3, maxDepth: 2 };
+  // a big Master level gets there by many hard steps; nested trials on it would cost minutes
+  return { maxLevel: 3, maxDepth: cells > 150 ? 1 : 2 };
 }
 
 /**
@@ -50,7 +51,7 @@ function attemptOnce(rng, { w, h, tier, features, style }) {
   const lines = features.has('line') ? lineCandidates(board, mask, features) : [];
   if (features.has('hole') && !lines.some((l) => l.atHole)) return null;
 
-  const limits = limitsFor(tier);
+  const limits = limitsFor(tier, board.n);
   grow(rng, board, lines, features, limits);
   thin(rng, board, features, tier, limits);
   if (features.has('hole') && !board.lines.some((l) => l.atHole)) return null;
@@ -212,7 +213,10 @@ function thin(rng, board, features, tier, limits) {
     const undo = apply(board, it);
     if (!undo) continue;
     const s = solve(board, limits);
-    if (s.solved && rate(board, s).tier <= tier) { if (it.kind === 'hide') hideLeft--; continue; }
+    if (s.solved) {
+      const r = rate(board, s);
+      if (r.tier <= tier && r.score <= maxScore(tier, r.stats.capped)) { if (it.kind === 'hide') hideLeft--; continue; }
+    }
     undo();
   }
 }
