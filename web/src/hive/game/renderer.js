@@ -52,7 +52,7 @@ const PALETTE = {
     honey: ['#ffcf5a', '#f3a621', '#dc8412'], honeyEdge: '#6b3a06', drop: 'rgba(255, 248, 225, 0.85)',
     comb: ['#4d3624', '#3a2819'], combEdge: '#21160c', num: '#f8ead0', numDim: '#bfa98a',
     line: '#f8ead0', tab: '#3a2819', tabEdge: '#a9864f',
-    shape: '#4a3a22', shapeEdge: '#2e2414', shapeSide: '#2a2012',
+    shape: '#4a3a22', shapeEdge: '#2e2414', shapeSide: '#2a2012', edgeMark: '#f2c35a', edgeShade: 'rgba(22, 14, 6, 0.88)',
     veil: 'rgba(16, 9, 3, 0.6)', washEdge: 'rgba(255, 244, 200, 0.95)', hover: 'rgba(255, 255, 255, 0.75)', miss: '#ff5d4a',
   },
   light: {
@@ -61,7 +61,7 @@ const PALETTE = {
     honey: ['#ffd56a', '#f5aa25', '#de8814'], honeyEdge: '#7a4307', drop: 'rgba(255, 250, 232, 0.9)',
     comb: ['#6b4a2f', '#553a24'], combEdge: '#3a2716', num: '#fff3dc', numDim: '#d8c3a2',
     line: '#4a3220', tab: '#fff3dc', tabEdge: '#9b7330',
-    shape: '#dcc690', shapeEdge: '#b89a5c', shapeSide: '#a88a4e',
+    shape: '#dcc690', shapeEdge: '#b89a5c', shapeSide: '#a88a4e', edgeMark: '#f2c35a', edgeShade: 'rgba(70, 44, 12, 0.9)',
     veil: 'rgba(60, 40, 20, 0.45)', washEdge: 'rgba(130, 80, 10, 0.9)', hover: 'rgba(60, 35, 10, 0.7)', miss: '#d8392b',
   },
 };
@@ -544,7 +544,52 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     // smoke: a puff now and then while idle
     if (!reducedMotion && !opts.silent && now > pim.puffAt) { smoke.push({ t0: now, dx: Math.random() - 0.3 }); pim.puffAt = now + 2600 + Math.random() * 2400; }
     smoke = smoke.filter((p) => now - p.t0 < 1800);
+    drawOffscreen();
     drawPim(now);
+  }
+
+  /**
+   * Where cells or line clues lie out of view (zoomed or panned): at that edge, a bar along the stretch they are in and an
+   * arrow at its middle pointing out. A clue counts to the board's end, so the cells it counts must be findable.
+   */
+  function drawOffscreen() {
+    if (opts.silent) return;
+    const u = unit(), out = u * 0.5; // hidden: its middle at least half a cell past the edge
+    const ranges = { left: [Infinity, -Infinity], right: [Infinity, -Infinity], top: [Infinity, -Infinity], bottom: [Infinity, -Infinity] };
+    const add = (x, y) => {
+      const ax = Math.min(W, Math.max(0, x)), ay = Math.min(H, Math.max(0, y));
+      if (x < -out) { ranges.left[0] = Math.min(ranges.left[0], ay); ranges.left[1] = Math.max(ranges.left[1], ay); }
+      if (x > W + out) { ranges.right[0] = Math.min(ranges.right[0], ay); ranges.right[1] = Math.max(ranges.right[1], ay); }
+      if (y < -out) { ranges.top[0] = Math.min(ranges.top[0], ax); ranges.top[1] = Math.max(ranges.top[1], ax); }
+      if (y > H + out) { ranges.bottom[0] = Math.min(ranges.bottom[0], ax); ranges.bottom[1] = Math.max(ranges.bottom[1], ax); }
+    };
+    for (let c = 0; c < board.n; c++) { const [sx, sy] = toScreen(cx(c), cy(c)); add(sx, sy); }
+    for (const line of board.lines) { const t = tabAt(line), [sx, sy] = toScreen(t.x, t.y); add(sx, sy); }
+    const thick = 4, a = 5, pad = 3, badge = 12;
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const [side, [lo, hi]] of Object.entries(ranges)) {
+      if (lo > hi) continue;
+      const vertical = side === 'left' || side === 'right', len = vertical ? H : W;
+      const from = Math.max(pad + badge, lo - u * 0.6), to = Math.min(len - pad - badge, hi + u * 0.6), mid = (from + to) / 2;
+      // the bar along the edge: dark under amber, so it shows over the comb and over the sky
+      const at = (along, inset) => side === 'left' ? [inset, along] : side === 'right' ? [W - inset, along] : side === 'top' ? [along, inset] : [along, H - inset];
+      ctx.beginPath(); ctx.moveTo(...at(from, thick / 2 + 1)); ctx.lineTo(...at(to, thick / 2 + 1));
+      ctx.lineWidth = thick + 3; ctx.strokeStyle = C.edgeShade; ctx.stroke();
+      ctx.lineWidth = thick; ctx.strokeStyle = C.edgeMark; ctx.stroke();
+      // the badge at its middle: a dark disc with an arrow pointing out
+      const [bx, by] = at(mid, badge + 2);
+      ctx.beginPath(); ctx.arc(bx, by, badge, 0, Math.PI * 2);
+      ctx.fillStyle = C.edgeShade; ctx.fill();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = C.edgeMark; ctx.stroke();
+      const [dx, dy] = side === 'left' ? [-1, 0] : side === 'right' ? [1, 0] : side === 'top' ? [0, -1] : [0, 1];
+      ctx.beginPath();
+      ctx.moveTo(bx - dx * a * 0.4 - dy * a, by - dy * a * 0.4 - dx * a);
+      ctx.lineTo(bx + dx * a * 0.6, by + dy * a * 0.6);
+      ctx.lineTo(bx - dx * a * 0.4 + dy * a, by - dy * a * 0.4 + dx * a);
+      ctx.lineWidth = 2.5; ctx.strokeStyle = C.edgeMark; ctx.stroke();
+    }
+    ctx.restore();
   }
 
   function loop() {
