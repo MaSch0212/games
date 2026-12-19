@@ -1,12 +1,12 @@
 // /sokoban/bench: how long the board takes to draw a frame on this device. A tool for comparing versions of the
 // drawing code (run it before and after a change, on the same device), not a page for players: English only, linked
 // from nowhere. Each scene is drawn in rounds of frames with the idle animation running; the median round counts.
-// Glows and crates are each drawn directly, copied from canvases or from images (paint.js): which is faster differs by
-// browser. COMBOS: each mode for both, and the glows drawn directly (as WebKit does) with crates from pictures.
+// Glows and crates are each drawn directly and from cached pictures (paint.js), in every combination: which is faster
+// differs by browser.
 import { A } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { parseLevel } from '../core/engine.js';
-import { setDeco, defaultCrateMode, defaultGlowMode, picturesReady, pixelRatio, setCrateMode, setGlowMode } from '../game/paint.js';
+import { setDeco, defaultCrateMode, defaultGlowMode, glowModes, pixelRatio, setCrateMode, setGlowMode } from '../game/paint.js';
 import { createRenderer } from '../game/renderer.js';
 
 const SCENES = [
@@ -35,7 +35,6 @@ const SCENES = [
   },
 ];
 const WARMUP = 30, ROUND = 120, ROUNDS = 5;
-const COMBOS = [['direct', 'direct'], ['canvas', 'canvas'], ['image', 'image'], ['direct', 'canvas'], ['direct', 'image']];
 
 type Result = { name: string; ms: number; min: number; max: number; size: string };
 
@@ -60,14 +59,13 @@ export function BenchPage() {
     if (!renderer || running()) return;
     setRunning(true);
     setResults([]);
-    for (const [mode, crates] of COMBOS) for (const scene of SCENES) {
+    // glows and crates each drawn directly or copied from pictures, in every combination
+    for (const mode of glowModes) for (const crates of glowModes) for (const scene of SCENES) {
       setGlowMode(mode);
       setCrateMode(crates);
       const L = parseLevel(scene.rows);
       renderer.load(L, L.start, { intro: false });
       await nextFrame();
-      renderer.bench(ROUND); // long enough for every step of the pulsing glows to get its picture
-      await picturesReady(); // and its image
       renderer.bench(WARMUP);
       const rounds: number[] = [];
       for (let i = 0; i < ROUNDS; i++) {

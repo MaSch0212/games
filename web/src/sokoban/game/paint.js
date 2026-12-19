@@ -21,25 +21,22 @@ export const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 // every frame (a door opening). A picture drawn somewhere else is the same picture moved, so a key may ignore where.
 // Whether to use the pictures at all depends on the browser. Chromium and Firefox copy them fast, and a frame takes
 // 20-40% less. Safari's engine (WebKit, in every browser on an iPhone) draws glows fast but copies small canvases
-// slowly: 10-20% slower with them, so it draws directly. /sokoban/bench compares the modes on any device.
-// 'image' (on trial, only the bench uses it): the picture is turned into an image (a PNG data URL in an <img>) once
-// drawn, which a browser may keep on the GPU where it copies a canvas anew; until the image is decoded, the canvas.
-export const glowModes = ['direct', 'canvas', 'image'];
+// slowly: 10-20% slower with them, so it draws directly. /sokoban/bench compares both on any device.
+export const glowModes = ['direct', 'canvas'];
 const webkit = typeof navigator !== 'undefined' && /AppleWebKit\//.test(navigator.userAgent) && !/Chrome\/|Chromium\//.test(navigator.userAgent);
 export const defaultGlowMode = webkit ? 'direct' : 'canvas';
 let glowMode = defaultGlowMode;
 export function setGlowMode(mode) { glowMode = mode; forgetGlows(); }
 // Crates (drawBox) have a switch of their own: a picture of a whole crate replaces some fifteen shapes, not one glow,
-// so it may pay off where the glows do not. Chromium: 12 crates about 70% cheaper. iPhone (Safari 27, dpr 2): within
-// the noise (12 crates 3.45 drawn, 3.28 ms as pictures; level 534 2.55 against 3.33), so WebKit draws them.
+// so it may pay off where the glows do not. Chromium: 12 crates about 70% cheaper. iPhone (Safari 27, dpr 2): 12
+// crates 3.49 ms drawn, 2.99 as pictures, but level 534 (six boxes, as most levels) 2.64 drawn, 3.05-3.32 as pictures,
+// so WebKit draws them. Pictures kept as images (a PNG data URL in an <img>) were slower still there (3.20 ms).
 export const defaultCrateMode = defaultGlowMode;
 let crateMode = defaultCrateMode;
 export function setCrateMode(mode) { crateMode = mode; forgetGlows(); }
-const glows = new Map(); // id -> canvas or image, or null (no canvas: draw directly)
-let glowPixels = 0, decoding = new Set();
-function forgetGlows() { glows.clear(); glowPixels = 0; decoding = new Set(); }
-/** Resolves once every picture of the 'image' mode drawn so far is an image. */
-export const picturesReady = () => Promise.all([...decoding]);
+const glows = new Map(); // id -> canvas, or null (no canvas: draw directly)
+let glowPixels = 0;
+function forgetGlows() { glows.clear(); glowPixels = 0; }
 function cached(key, cx, cy, half, paint, mode = glowMode) {
   const dpr = pixelRatio(), size = Math.ceil(2 * half * dpr);
   if (key === null || !size || mode === 'direct') { paint(); return; }
@@ -58,12 +55,6 @@ function cached(key, cx, cy, half, paint, mode = glowMode) {
       ctx = g;
       try { paint(); } finally { ctx = main; }
       glowPixels += size * size;
-      if (mode === 'image' && typeof Image !== 'undefined') {
-        const img = new Image(), mine = glows, set = decoding;
-        img.src = c.toDataURL();
-        const done = img.decode().then(() => { if (glows === mine && glows.get(id) === c) glows.set(id, img); }, () => {}).finally(() => set.delete(done));
-        set.add(done);
-      }
     }
     glows.set(id, pic);
   }
