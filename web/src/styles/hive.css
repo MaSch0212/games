@@ -50,3 +50,4 @@
 .hive-ctl-pointer.touch .hive-ctl-chip { left: 18px; top: 20px; }
 .hive-ctl-btn { position: absolute; right: 8px; top: 8px; display: flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.5rem; border-radius: 8px; background: var(--tint); border: 1px solid var(--line); font-size: 0.8rem; z-index: 1; }
 .hive-ctl-btn .i { width: 16px; height: 16px; }
+.hive-ctl-pointer.drag { transition: none; }

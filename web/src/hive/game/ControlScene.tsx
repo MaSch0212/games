@@ -23,6 +23,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
   const [btn, setBtn] = createSignal<Btn>(null);
   const show = (what: string, b: Btn) => { setLabel(props.touch ? what : ''); setBtn(b); };
   const [press, setPress] = createSignal(false);
+  const [drag, setDrag] = createSignal(false);
   const [paused, setPaused] = createSignal(false);
   const [secs, setSecs] = createSignal(0);
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -49,7 +50,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
     const reset = () => {
       const play = newPlay(board);
       r!.load(play); r!.clearHints(); r!.setHidden(false); r!.setPointer(null, null);
-      setPaused(false); setSecs(0); clockOn = false; show('', null); setPress(false); setAt(null);
+      setPaused(false); setSecs(0); clockOn = false; show('', null); setPress(false); setDrag(false); setAt(null);
       return play;
     };
     const open = async (play: ReturnType<typeof newPlay>, c: number, my: number) => {
@@ -98,25 +99,29 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
       },
       async view(my) {
         reset();
-        const w = canvas.clientWidth, h = canvas.clientHeight, x = w * 0.62, y = h * 0.55;
+        const w = canvas.clientWidth, h = canvas.clientHeight, x = w * 0.36, y = h * 0.45;
         if (!(await wait(700, my))) return false;
         if (!(await moveTo([x, y], my))) return false;
         show(t('ctl.pinch'), 'wheel');
         for (let k = 0; k < 14; k++) { r!.zoomAt(x, y, 1.07); if (!(await wait(45, my))) return false; }
         show('', null);
         if (!(await wait(500, my))) return false;
-        // a drag moves the board with the pointer
-        show(t('ctl.drag'), 'left'); setPress(true);
-        const steps = 18, dx = -w * 0.3, dy = -h * 0.12;
+        // a drag: the pointer holds on to the board, so it moves exactly as far as the board does (no glide; the board
+        // stops at its edge, and so does the pointer)
+        show(t('ctl.drag'), 'left'); setPress(true); setDrag(true);
+        const steps = 18, dx = w * 0.3, dy = h * 0.12, b0 = r!.pointOf(0);
+        let end: [number, number] = [x, y];
         for (let k = 1; k <= steps; k++) {
           r!.pan(dx / steps, dy / steps);
-          setAt(onStage([x + (dx * k) / steps, y + (dy * k) / steps]));
+          const b = r!.pointOf(0);
+          end = [x + b[0] - b0[0], y + b[1] - b0[1]];
+          setAt(onStage(end));
           if (!(await wait(40, my))) return false;
         }
-        setPress(false);
+        setPress(false); setDrag(false);
         if (!(await wait(700, my))) return false;
         show(t('ctl.pinch'), 'wheel');
-        for (let k = 0; k < 22; k++) { r!.zoomAt(x + dx, y + dy, 1 / 1.07); if (!(await wait(45, my))) return false; }
+        for (let k = 0; k < 22; k++) { r!.zoomAt(end[0], end[1], 1 / 1.07); if (!(await wait(45, my))) return false; }
         show('', null);
         return wait(REST_MS, my);
       },
@@ -168,7 +173,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
       </Show>
       <Show when={at()}>
         {(p) => (
-          <div class="hive-ctl-pointer" classList={{ press: press(), touch: props.touch }} style={{ transform: `translate(${p()[0]}px, ${p()[1]}px)` }}>
+          <div class="hive-ctl-pointer" classList={{ press: press(), touch: props.touch, drag: drag() }} style={{ transform: `translate(${p()[0]}px, ${p()[1]}px)` }}>
             <Show when={props.touch} fallback={
               <svg viewBox="0 0 16 24" width="18" height="27"><path d="M1 1 L1 19 L5.5 15 L8.5 22 L11.5 20.6 L8.5 14 L14 14 Z" /></svg>
             }>
