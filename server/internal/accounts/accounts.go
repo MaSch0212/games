@@ -126,8 +126,8 @@ func merge(ctx context.Context, tx *sql.Tx, from, into int64) error {
 		return err
 	}
 	for _, q := range []string{
-		`INSERT INTO progress (user_id, level_id, best, score, flawless, optimal, assisted, on_time, updated_at)
-			SELECT ?2, level_id, best, score, flawless, optimal, assisted, on_time, updated_at FROM progress WHERE user_id = ?1
+		`INSERT INTO progress (user_id, level_id, best, score, flawless, optimal, assisted, on_time, seconds, updated_at)
+			SELECT ?2, level_id, best, score, flawless, optimal, assisted, on_time, seconds, updated_at FROM progress WHERE user_id = ?1
 			ON CONFLICT (user_id, level_id) DO UPDATE SET updated_at = MAX(updated_at, excluded.updated_at),` + mergeProgress,
 		`INSERT OR IGNORE INTO seen (user_id, feature) SELECT ?2, feature FROM seen WHERE user_id = ?1`,
 		`UPDATE user_levels SET user_id = ?2 WHERE user_id = ?1`,
@@ -195,7 +195,7 @@ func Delete(ctx context.Context, d *sql.DB, user int64) error {
 	}
 	defer tx.Rollback()
 	// the level rows stay (progress and ratings point at them), but nobody is offered them any more
-	if _, err := tx.ExecContext(ctx, `UPDATE levels SET active = 0 WHERE collection IN ('community', 'bubbles-community')
+	if _, err := tx.ExecContext(ctx, `UPDATE levels SET active = 0 WHERE collection IN ('community', 'bubbles-community', 'hive-community')
 		AND id IN (SELECT id FROM user_levels WHERE user_id = ?)`, user); err != nil {
 		return err
 	}
