@@ -8,6 +8,12 @@ import { BEHIND, linesClash } from '../core/rules.js';
 export type Line = [number, number, string, string];
 export type EdLevel = { w: number; h: number; rows: string[]; marks: string[]; lines: Line[] };
 export type Slot = { x: number; y: number; dir: string };
+/**
+ * A gap (or a position beyond the frame) next to the comb, where one line clue may be drawn: `cells` the clues it may
+ * take, in the order taps turn through them (top clue, upper-left, upper-right), `dirs` their directions. Two clues on
+ * one gap would always sit on each other's number, so a gap holds one.
+ */
+export type Spot = { x: number; y: number; cells: Slot[]; dirs: string[] };
 
 export type ToolId = 'honey' | 'empty' | 'together' | 'apart' | 'hidden' | 'radius' | 'gap' | 'cap' | 'line' | 'lineTogether' | 'lineApart';
 
@@ -53,6 +59,53 @@ export function slotFree(lv: EdLevel, x: number, y: number, dir: string): boolea
 /** Whether a line clue on the spot would sit clear of every other line clue's number (rules.js linesClash). */
 export function slotClear(lv: EdLevel, x: number, y: number, dir: string): boolean {
   return lv.lines.every(([a, b, d]) => (a === x && b === y && d === dir) || !linesClash([x, y, dir], [a, b, d]));
+}
+
+// [dx, dy] per direction, for even and odd columns (core/grid.js), here also beyond the frame
+const EVEN: Record<string, [number, number]> = { n: [0, -1], ne: [1, -1], se: [1, 0], s: [0, 1], sw: [-1, 0], nw: [-1, -1] };
+const ODD: Record<string, [number, number]> = { n: [0, -1], ne: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], nw: [-1, 0] };
+const toward = (x: number, y: number, dir: string): [number, number] => { const [dx, dy] = (x & 1 ? ODD : EVEN)[dir]; return [x + dx, y + dy]; };
+
+/** The gap a line clue is drawn on: the position beyond its cell's edge. */
+export const spotOf = (s: Slot): [number, number] => toward(s.x, s.y, BEHIND[s.dir]);
+
+/** The line clues on a spot's gap (indexes into lv.lines). */
+const linesAt = (lv: EdLevel, x: number, y: number) =>
+  lv.lines.flatMap((l, i) => { const [a, b] = spotOf({ x: l[0], y: l[1], dir: l[2] }); return a === x && b === y ? [i] : []; });
+
+/** Every gap a line clue may go on, with the clues it may take (clear of the clues on other gaps). */
+export function lineSpots(lv: EdLevel): Spot[] {
+  const by = new Map<string, Spot>();
+  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) for (const dir of ['s', 'se', 'sw']) {
+    if (!slotFree(lv, x, y, dir)) continue;
+    const [px, py] = spotOf({ x, y, dir });
+    const here = linesAt(lv, px, py);
+    const others = lv.lines.filter((_, i) => !here.includes(i));
+    if (others.some(([a, b, d]) => linesClash([x, y, dir], [a, b, d]))) continue;
+    const k = `${px},${py}`;
+    if (!by.has(k)) by.set(k, { x: px, y: py, cells: [], dirs: [] });
+    by.get(k)!.cells.push({ x, y, dir });
+  }
+  const order = (d: string) => ['s', 'se', 'sw'].indexOf(d);
+  for (const s of by.values()) { s.cells.sort((a, b) => order(a.dir) - order(b.dir)); s.dirs = s.cells.map((c) => c.dir); }
+  return [...by.values()];
+}
+
+/**
+ * A line tool tapped on a spot: an empty gap takes the first clue it may hold, in the tool's kind; a clue there of the
+ * tool's kind turns to the next direction, and after the last is taken away; one of another kind takes the tool's.
+ */
+export function tapSpot(lv: EdLevel, tool: ToolId, spot: Spot): EdLevel {
+  if (!isLineTool(tool) || !spot.cells.length) return lv;
+  const mod = LINE_MOD[tool];
+  const here = linesAt(lv, spot.x, spot.y);
+  const rest = lv.lines.filter((_, i) => !here.includes(i));
+  const put = (c: Slot): EdLevel => ({ ...lv, lines: [...rest, [c.x, c.y, c.dir, mod]] });
+  if (!here.length) return put(spot.cells[0]);
+  const [x, y, dir, m] = lv.lines[here[0]];
+  if (m !== mod) return { ...lv, lines: lv.lines.map((l, i) => (i === here[0] ? [x, y, dir, mod] : l)) };
+  const k = spot.cells.findIndex((c) => c.x === x && c.y === y && c.dir === dir);
+  return k >= 0 && k + 1 < spot.cells.length ? put(spot.cells[k + 1]) : { ...lv, lines: rest };
 }
 
 /** Every spot a line clue may go: free, and clear of the others (a spot that has one stays offered, to change it). */

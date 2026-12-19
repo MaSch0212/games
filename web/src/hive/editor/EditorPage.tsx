@@ -24,7 +24,7 @@ import { mine, type PublishResult } from '../state/mine';
 import { EditorTips, HexPic, tipsDue, touchScreen } from './EditorTips';
 import { combPicture } from './picture';
 import {
-  blank, capsOff, cellCount, isLineTool, lineSlots, paint, placeLine, resized, sameLevel, startLevel, TOOL_GROUPS, type EdLevel, type ToolId,
+  blank, capsOff, cellCount, isLineTool, lineSpots, paint, resized, tapSpot, sameLevel, startLevel, TOOL_GROUPS, type EdLevel, type ToolId,
 } from './tools';
 
 const AUTHOR_KEY = 'games.hive.author';
@@ -80,7 +80,8 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   let stage!: HTMLDivElement, canvas!: HTMLCanvasElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   const frame = createMemo(() => `${level().w}x${level().h}`);
-  const slots = createMemo(() => (isLineTool(tool()) && !readOnly() ? lineSlots(level()) : []));
+  // the gaps a line clue may go on; `taken`: one is there (drawn as its tab, not as a dot)
+  const slots = createMemo(() => (isLineTool(tool()) && !readOnly() ? lineSpots(level()).map((s) => ({ ...s, taken: level().lines.some(([x, y, d]) => s.cells.some((c) => c.x === x && c.y === y && c.dir === d)) })) : []));
   onMount(() => {
     createEffect(on(frame, () => {
       renderer?.destroy();
@@ -150,7 +151,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
     }
     const h = renderer.pick(p[0], p[1]);
     if (e.button === 1 || !h || readOnly()) { pan = p; return; }
-    if (h.kind === 'slot') { commit(placeLine(level(), tool(), slots()[h.i])); return; }
+    if (h.kind === 'slot') { commit(tapSpot(level(), tool(), slots()[h.i])); return; }
     const t = e.button === 2 ? 'gap' : tool();
     if (isLineTool(t)) { pan = p; return; }
     stroke = { start: level(), last: '', open: capsOff(level(), h.x, h.y), tool: t };

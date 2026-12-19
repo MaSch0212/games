@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { levelErrors } from '../core/rules.js';
-import { blank, capsOff, lineSlots, paint, placeLine, resized, sameLevel, slotFree, startLevel, tidy, TOOLS, type EdLevel } from './tools';
+import { blank, capsOff, lineSlots, lineSpots, paint, placeLine, resized, sameLevel, slotFree, startLevel, tapSpot, tidy, TOOLS, type EdLevel } from './tools';
 
 test('the start is a level without faults', () => {
   expect(levelErrors(startLevel())).toEqual([]);
@@ -69,4 +69,33 @@ test('a spot whose number would sit on another line clue is not offered, as the 
 test('tidying drops a line clue that overlaps one kept before it', () => {
   const lv: EdLevel = { w: 3, h: 2, rows: ['.e.', '...'], marks: ['.n.', '...'], lines: [[1, 0, 'sw', ''], [1, 0, 's', 'c'], [1, 0, 'se', 'a']] };
   expect(tidy(lv).lines).toEqual([[1, 0, 'sw', ''], [1, 0, 'se', 'a']]);
+});
+
+test('one spot per gap: taps turn its line clue through the directions it may take, then take it away', () => {
+  // two cells side by side on the top row
+  let lv: EdLevel = { w: 2, h: 2, rows: ['ee', '..'], marks: ['nn', '..'], lines: [] };
+  const above = () => lineSpots(lv).find((s) => s.x === 0 && s.y === -1)!;
+  expect(above().dirs).toEqual(['s']);
+  // spots never overlap: every free spot of the old kind belongs to exactly one spot
+  const keys = lineSpots(lv).map((s) => `${s.x},${s.y}`);
+  expect(new Set(keys).size).toBe(keys.length);
+  for (const sl of lineSlots(lv)) expect(lineSpots(lv).some((sp) => sp.cells.some((c) => c.x === sl.x && c.y === sl.y && c.dir === sl.dir))).toBe(true);
+  // the gap above the right cell (an odd column, set half a cell down): its top clue, or the left cell's upper-right one
+  const own = lineSpots(lv).find((s) => s.x === 1 && s.y === -1)!;
+  expect(own.cells).toEqual([{ x: 1, y: 0, dir: 's' }, { x: 0, y: 0, dir: 'sw' }]);
+  // tapping: the first direction, the next, then nothing
+  const first = tapSpot(lv, 'line', own);
+  expect(first.lines.length).toBe(1);
+  let at = lv;
+  const seen: string[] = [];
+  for (let k = 0; k < own.cells.length + 1; k++) {
+    at = tapSpot(at, 'line', lineSpots(at).find((s) => s.x === own.x && s.y === own.y)!);
+    seen.push(at.lines.map((l) => `${l[0]},${l[1]},${l[2]}`).join('') || 'none');
+  }
+  expect(seen[seen.length - 1]).toBe('none');
+  expect(new Set(seen.slice(0, -1)).size).toBe(own.cells.length);
+  // another kind of line tool on a placed clue changes its kind, not its direction
+  lv = tapSpot(lv, 'line', own);
+  const changed = tapSpot(lv, 'lineApart', lineSpots(lv).find((s) => s.x === own.x && s.y === own.y)!);
+  expect(changed.lines).toEqual([[lv.lines[0][0], lv.lines[0][1], lv.lines[0][2], 'a']]);
 });

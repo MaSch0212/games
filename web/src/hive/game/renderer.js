@@ -183,7 +183,10 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   // a tip: the cell to work out next (a pulsing ring) and the clues it rests on ('c<cell>' or 'l<line>'), lit like hints
   let tip = null;
   let pointer = null; // mouse position (CSS px), for the hover outline
-  let slots = []; // the editor: spots a line clue may go ({ x, y, dir }), shown while placing them
+  // the editor: the gaps a line clue may go on ({ cells: [{ x, y, dir }], taken }), shown while placing them; a spot
+  // sits where its clues' tabs would (their middle), so a tap there turns the clue
+  let slots = [];
+  const spotAt = (s) => { let x = 0, y = 0; for (const c of s.cells) { const t = slotAt(c); x += t.x; y += t.y; } return { x: x / s.cells.length, y: y / s.cells.length }; };
   let dirty = true, raf = 0, idleTimer = 0, due = 0;
   let fx = []; // { kind: 'open' | 'shake' | 'bee', c, t0, honey? }
   let smoke = [];
@@ -415,18 +418,13 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         lctx.fillStyle = C.veil; lctx.fill(veil, 'nonzero');
       }
     });
-    // the editor: the free spots for a line clue, as small dashed rings pointing into their line
+    // the editor: the free gaps for a line clue, each a faint dot (a tap puts a clue there and turns it)
     if (slots.length) {
-      lctx.save(); lctx.lineWidth = Math.max(1, u * 0.06); lctx.strokeStyle = C.tabEdge; lctx.fillStyle = C.tabEdge;
+      lctx.save(); lctx.globalAlpha = 0.5; lctx.fillStyle = C.tabEdge;
       for (const s of slots) {
-        if (board.lines.some((l) => l.dir === s.dir && board.pos[l.cell][0] === s.x && board.pos[l.cell][1] === s.y)) continue;
-        const t = slotAt(s), [sx, sy] = toScreen(t.x, t.y);
-        lctx.save(); lctx.translate(sx, sy); lctx.rotate(t.rot);
-        lctx.setLineDash([u * 0.08, u * 0.07]);
-        lctx.beginPath(); lctx.arc(0, -u * 0.04, u * 0.2, 0, Math.PI * 2); lctx.stroke();
-        lctx.setLineDash([]);
-        lctx.beginPath(); lctx.moveTo(-u * 0.09, u * 0.22); lctx.lineTo(0, u * 0.36); lctx.lineTo(u * 0.09, u * 0.22); lctx.closePath(); lctx.fill();
-        lctx.restore();
+        if (s.taken) continue;
+        const t = spotAt(s), [sx, sy] = toScreen(t.x, t.y);
+        lctx.beginPath(); lctx.arc(sx, sy, Math.max(2, u * 0.09), 0, Math.PI * 2); lctx.fill();
       }
       lctx.restore();
     }
@@ -788,7 +786,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       /** @type {{ kind: 'slot', i: number } | { kind: 'pos', x: number, y: number } | null} */
       let best = null;
       let bd = 0.5;
-      slots.forEach((s, i) => { const t = slotAt(s), d = Math.hypot(bx - t.x, by - t.y); if (d < bd) { bd = d; best = { kind: 'slot', i }; } });
+      bd = 0.6; // a gap's spot: a generous target, they lie a cell apart
+      slots.forEach((s, i) => { const t = spotAt(s), d = Math.hypot(bx - t.x, by - t.y); if (d < bd) { bd = d; best = { kind: 'slot', i }; } });
       if (best) return best;
       bd = 0.95;
       const gx = Math.round(bx / 1.5);
