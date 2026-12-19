@@ -38,6 +38,8 @@ test('several pairs or trials found at once cost more in all, less each', () => 
   const four = stepCost({ level: 3, depth: 1, chain: 2, cells: [1, 2, 3, 4], ways: 4 });
   expect(four).toBeGreaterThan(one);
   expect(four).toBeLessThan(one * 4);
+  // past four it stops growing: many ways at once are one knot
+  expect(stepCost({ level: 3, depth: 2, chain: 2, cells: [1], ways: 11 })).toBe(stepCost({ level: 3, depth: 2, chain: 2, cells: [1], ways: 4 }));
   expect(stepCost({ level: 3, depth: 1, chain: 6, cells: [1], ways: 1 })).toBeGreaterThan(one);
 });
 

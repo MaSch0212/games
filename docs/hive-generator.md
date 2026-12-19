@@ -180,3 +180,39 @@ Changed:
 
 After: all 16 hit their tier and use every feature they ask for; the longest easy run 23-50 % on Hard and up. Full-size
 Master 5 of 5, median 38 s, max 43 s (throttled).
+
+### Round 4 (2026-12-19)
+
+Sample: 22 levels, seed 4: every tier and size, plus one level teaching each feature. Views: play, look and teaching,
+machinery. All three: sign off, with fixes.
+
+Measured: no decision of 1,650 in the sample nor of 84 more levels wrong (brute force); same seed, same level, byte for
+byte; 105 of 106 levels score the same under any numbering of their cells (one full-size Master within 54-62, same
+tier); every teaching level needs its feature. Hit rates (all features): Easy to Hard every size; Expert and Master
+from 18 × 10 up nearly always, below that 0-50 %.
+
+Found: a nested step with 11 working trials cost 44 (more than the whole Expert band: many ways at once are one knot);
+full-size Medium to Expert levels still have runs of easy moves up to 90 % of the board; teaching levels technically
+need their feature but meet it late (ring, radius), teach a hole clue without its edge clue (never "edge 5, hole 1: 4
+between"), or a line of 0; small Masters play like Expert; endgames on the honey total over many caps feel like
+bookkeeping; line clues of 10-12 cells across a big hole are hard to follow.
+
+Changed:
+
+- **Score**: a step costs `base × w × 2 / (1 + w)` with `w = min(ways, 4)`. Expert up to 36 (checked again on the
+  levels of all four rounds; two misses of nine felt Expert/Master levels).
+- **Nested trials** take every cell tied with the last of the 32 most recent, so no cell number decides.
+- **Sets** credits a clue and counts a way only when a pattern took something.
+- **Teaching** (`teaches`): needed (else far off), met early (at most 40 % of the capped cells decided without it),
+  ring lessons show `{}` and `-`, hole lessons have a hole clue and the edge clue of its line (both above 0; thinning
+  keeps the pair), line lessons have no line of 0, a radius lesson keeps its radius cell open from the start, `?`
+  counts as needed when it makes the level at least a point harder.
+- **Pacing** on Hard and Expert with `?`: when the longest run of easy moves is more than half the capped cells or 60,
+  a `?` goes on a cell in it (a 0 first) as long as the run gets shorter and the tier holds.
+- **Lines** span at most 14 positions (gaps included).
+
+For the campaign build (not written yet): keep only levels whose rating hits the asked tier and that use every asked
+feature (`unused` empty), else take the next seed; ask Expert and Master only on boards of 18 × 10 and up; keep Hard
+and lower full-size levels rare (their runs of easy moves stay long when they have no `?`).
+
+After: full-size Master 5 of 5, median 39 s, max 43 s (throttled to two cores at below-normal priority).

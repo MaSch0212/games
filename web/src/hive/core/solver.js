@@ -398,6 +398,7 @@ export function createSolver(board, opts = {}) {
   function sets(ctx) {
     const { st } = ctx;
     const found = new Map();
+    let matched = 0;
     const take = (cells, v) => { for (const c of cells) if (st[c] < 0) found.set(c, v); };
     for (const C of cons) {
       if (C.total || isRun(C)) continue;
@@ -413,16 +414,16 @@ export function createSolver(board, opts = {}) {
           const rest = oc.U.filter((c) => !A.U.includes(c) && !B.U.includes(c));
           const r = oc.r - A.r - B.r;
           if (rest.length && (r < 0 || r > rest.length)) throw new Contradiction();
-          if (rest.length && (r === 0 || r === rest.length)) { take(rest, r === 0 ? 0 : 1); credit(ctx.kinds, C, false); }
+          if (rest.length && (r === 0 || r === rest.length)) { take(rest, r === 0 ? 0 : 1); credit(ctx.kinds, C, false); matched++; }
         }
         if (A.r + B.r === oc.r && oc.U.every((c) => A.U.includes(c) || B.U.includes(c))) {
-          take([...A.U, ...B.U].filter((c) => !inC.has(c)), 0);
-          if (found.size) credit(ctx.kinds, C, false);
+          const out = [...A.U, ...B.U].filter((c) => !inC.has(c));
+          if (out.length) { take(out, 0); credit(ctx.kinds, C, false); matched++; }
         }
       }
     }
     for (const [c, v] of found) if (st[c] < 0) ctx.set(c, v);
-    if (found.size) ctx.pairs = (ctx.pairs ?? 0) + 1;
+    if (found.size) ctx.pairs = (ctx.pairs ?? 0) + matched;
     return [...found.keys()];
   }
 
@@ -554,7 +555,12 @@ export function createSolver(board, opts = {}) {
       for (const id of byCell[c]) if (!cons[id].total) { best = Math.max(best, stamp[id]); k++; }
       recent[c] = best * 16 + k;
     }
-    return cells.sort((a, b) => recent[b] - recent[a]);
+    cells.sort((a, b) => recent[b] - recent[a]);
+    // the nested trials' share: DEEP_CELLS cells and every cell tied with the last of them (so no cell number decides)
+    let k = Math.min(DEEP_CELLS, cells.length);
+    while (k < cells.length && recent[cells[k]] === recent[cells[k - 1]]) k++;
+    cells.deep = k;
+    return cells;
   }
 
   /**
@@ -568,7 +574,7 @@ export function createSolver(board, opts = {}) {
     const found = [];
     let chain = Infinity;
     const kinds = new Set();
-    for (const c of depth > 1 ? order.slice(0, DEEP_CELLS) : order) {
+    for (const c of depth > 1 ? order.slice(0, order.deep) : order) {
       for (const v of [1, 0]) {
         const key = c * 8 + v * 4 + depth;
         const f = cache && failed.get(key);

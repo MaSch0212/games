@@ -9,7 +9,7 @@ export const TIERS = ['easy', 'medium', 'hard', 'expert', 'master'];
 
 /** The highest score of each tier but Master, and the hardest single step it may hold (Medium: no trial). */
 // (calibrated on the levels of round 1 of docs/hive-generator.md: what the play reviewer felt against the score)
-export const LIMITS = { easy: { score: 0, peak: 0 }, medium: { score: 6, peak: 1.5 }, hard: { score: 22, peak: 10 }, expert: { score: 38, peak: 10 } };
+export const LIMITS = { easy: { score: 0, peak: 0 }, medium: { score: 6, peak: 1.5 }, hard: { score: 22, peak: 10 }, expert: { score: 36, peak: 10 } };
 /** Master's ceiling: harder than this is a slog, not a puzzle. */
 export const MASTER_MAX = 100;
 
@@ -26,12 +26,12 @@ export function stepBase(s) {
 }
 
 /**
- * The cost of a hard step that found `ways` pairs or trials at once: each must be found, but the more there are, the
- * easier one is to find: base × ways × 2 / (1 + min(ways, 4)) (one: the base; four: 1.6 × the base).
+ * The cost of a hard step that found `ways` pairs or trials at once: base × w × 2 / (1 + w), w = min(ways, 4) (one: the
+ * base; four or more: 1.6 × the base). Many ways at once are mostly one knot seen from several cells, not separate finds.
  */
 export function stepCost(s) {
-  const ways = Math.max(1, s.ways ?? 1);
-  return (stepBase(s) * ways * 2) / (1 + Math.min(ways, 4));
+  const w = Math.min(4, Math.max(1, s.ways ?? 1));
+  return (stepBase(s) * w * 2) / (1 + w);
 }
 
 /** The highest score a level of `tier` may have. */

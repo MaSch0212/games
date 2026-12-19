@@ -32,9 +32,9 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = Infinity, tr
   // that can be solved without it is far off
   const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length +
     (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) +
-    (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach && !needed(c.board, teach, limitsFor(tier, c.board.n)) ? 10 : 0);
+    (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0);
   for (let attempt = 0; attempt < tries; attempt++) {
-    const cand = attemptOnce(rng, { w, h, tier, features: new Set(features), style });
+    const cand = attemptOnce(rng, { w, h, tier, features: new Set(features), style, teach });
     if (cand) {
       if (off(cand) === 0) return finish(cand);
       if (!best || off(cand) < off(best)) best = cand;
@@ -48,19 +48,21 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = Infinity, tr
   }
 }
 
-function attemptOnce(rng, { w, h, tier, features, style }) {
+function attemptOnce(rng, { w, h, tier, features, style, teach }) {
   const st = style ?? STYLES[Math.floor(rng() * STYLES.length)];
   const holes = features.has('hole') ? 1 + Math.floor(rng() * 3) : rng() < 0.3 ? 1 : 0;
   const mask = shape(rng, w, h, { style: st, holes });
   const board = parse(layout(rng, mask, w, h, tier));
   if (board.n < 4) return null;
   markEmpty(rng, board, features);
-  const lines = features.has('line') ? lineCandidates(board, mask, features) : [];
+  let lines = features.has('line') ? lineCandidates(board, mask, features) : [];
+  // a lesson on line clues starts from lines that hold something
+  if (teach === 'line' || teach === 'hole') lines = lines.filter((l) => l.cells.some((c) => board.honey[c]));
   if (features.has('hole') && !lines.some((l) => l.atHole)) return null;
 
   const limits = limitsFor(tier, board.n);
   grow(rng, board, lines, features, limits);
-  thin(rng, board, features, tier, limits);
+  thin(rng, board, features, tier, limits, teach);
   if (features.has('hole') && !board.lines.some((l) => l.atHole)) return null;
   const solved = solve(board);
   const rating = rate(board, solved);
@@ -72,6 +74,41 @@ function attemptOnce(rng, { w, h, tier, features, style }) {
  * shown as numbers) it can no longer be solved within `limits` (for `hidden`: it gets easier).
  */
 export function needed(board, feature, limits) {
+  const b = strip(board, feature);
+  if (feature === 'hidden') {
+    b.mark = b.mark.map((m) => (m === HIDDEN ? PLAIN : m));
+    return rate(b, solve(b, limits)).score <= rate(board, solve(board, limits)).score - 1;
+  }
+  return !solve(b, limits).solved;
+}
+
+/**
+ * How far a level is from teaching `feature` (0: it does): it must need the feature (10 if not), and meet it early: at
+ * most 40 % of the capped cells can be decided without it (1). Ring lessons show both {} and -; hole lessons add a
+ * hole clue and an edge clue on one line, neither of them 0 (1 each).
+ */
+export function teaches(board, feature, limits) {
+  if (!needed(board, feature, limits)) return 10;
+  let off = 0;
+  if (feature !== 'hidden') {
+    const b = strip(board, feature);
+    const s = solve(b, limits);
+    let capped = 0, decided = 0;
+    for (let c = 0; c < board.n; c++) if (!board.open[c]) { capped++; if (s.state[c] >= 0) decided++; }
+    if (decided > capped * 0.4) off++;
+  }
+  if (feature === 'ring' && !(board.mark.includes(TOGETHER) && board.mark.some((m, c) => m === APART && !board.honey[c]))) off++;
+  if (feature === 'hole') {
+    const count = (l) => l.cells.reduce((k, c) => k + board.honey[c], 0);
+    const pair = board.lines.some((l) => atHole(board, l) && count(l) > 0 && board.lines.some((o) => o !== l && !atHole(board, o) && o.dir === l.dir && count(o) > count(l) && l.cells.every((c) => o.cells.includes(c))));
+    if (!pair) off++;
+  }
+  if (feature === 'line' && board.lines.some((l) => !l.cells.some((c) => board.honey[c]))) off++;
+  return off;
+}
+
+/** The board without a feature's clues (as `needed` takes them away). */
+function strip(board, feature) {
   const b = { ...board, mark: Uint8Array.from(board.mark), lines: board.lines.map((l) => ({ ...l })) };
   const run = (m) => m === TOGETHER || m === APART;
   if (feature === 'ring') b.mark = b.mark.map((m, c) => (run(m) && !b.honey[c] ? PLAIN : m));
@@ -79,11 +116,7 @@ export function needed(board, feature, limits) {
   else if (feature === 'line') b.lines = [];
   else if (feature === 'lineRun') for (const l of b.lines) { if (run(l.mod)) l.mod = PLAIN; }
   else if (feature === 'hole') b.lines = b.lines.filter((l) => !atHole(board, l));
-  else if (feature === 'hidden') {
-    b.mark = b.mark.map((m) => (m === HIDDEN ? PLAIN : m));
-    return rate(b, solve(b, limits)).score < rate(board, solve(board, limits)).score;
-  }
-  return !solve(b, limits).solved;
+  return b;
 }
 
 /** Whether a line clue sits at a hole (the gap behind it does not reach the border). */
@@ -250,7 +283,7 @@ function lineCandidates(board, mask, features) {
       if (p && mask[p[1] * w + p[0]]) continue;
       if (atHole && !features.has('hole')) continue;
       const line = makeLine(board, c, dir);
-      if (line.cells.length < 2 || line.cells.length > MAX_LINE) continue;
+      if (line.cells.length < 2 || line.cells.length > MAX_LINE || span(board, line) > MAX_LINE + 2) continue;
       // a line that leaves the comb and comes back across a notch outside it counts cells far from its number
       if (crossesOutside(board, line, outside)) continue;
       line.atHole = atHole;
@@ -272,6 +305,12 @@ function lineCandidates(board, mask, features) {
     drop.add(a.atHole ? b : a);
   }
   return out.filter((l) => !drop.has(l));
+}
+
+/** How many positions a line runs over, from its clue to its last cell (gaps included). */
+function span(board, line) {
+  const [x0, y0] = board.pos[line.cell], [x1, y1] = board.pos[line.cells[line.cells.length - 1]];
+  return Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) + 1;
 }
 
 /** Whether a line passes positions outside the comb between its cells (holes are fine). */
@@ -393,7 +432,7 @@ const unknownIn = (st, cells) => { let k = 0; for (const c of cells) if (c >= 0 
 const range = (n) => Array.from({ length: n }, (_, i) => i);
 
 /** Takes clues away, one at a time in random order, as long as the level stays solvable and not above `tier`. */
-function thin(rng, board, features, tier, limits) {
+function thin(rng, board, features, tier, limits, teach) {
   const items = [];
   for (let c = 0; c < board.n; c++) {
     if (board.open[c]) items.push({ kind: 'open', c });
@@ -424,6 +463,28 @@ function thin(rng, board, features, tier, limits) {
   const rest = pass(shuffle(rng, [...items.slice(half), ...left]).sort((a, b) => rank[a.kind] - rank[b.kind]), limits, budget);
   // still easier than asked: the clues the budget did not reach get their turn
   if (rate(board, solve(board, limits)).tier < tier) pass(rest, limits, budget);
+  if (tier >= 3 && tier <= 4 && features.has('hidden')) pace(); // (Master's runs are short already; its solves cost most)
+
+  /**
+   * Pacing: every clue left is needed, but a long run of easy moves can still be broken by a `?` inside it (a 0 first:
+   * zeros cascade). Each `?` stays when the level keeps its tier and the run gets shorter.
+   */
+  function pace() {
+    let s = solve(board, limits), cur = rate(board, s);
+    const goal = Math.min(60, cur.stats.capped / 2);
+    for (let tries = 0; tries < 20 && cur.stats.longest > goal; tries++) {
+      const run = longestRun(s.steps);
+      const zero = (c) => board.rings[c].every((v) => v < 0 || !board.honey[v]);
+      const pick = run.filter((c) => !board.honey[c] && !board.open[c] && board.mark[c] === PLAIN).sort((a, b) => zero(b) - zero(a));
+      if (!pick.length) return;
+      const c = pick[Math.min(pick.length - 1, Math.floor(rng() * Math.min(3, pick.length)))];
+      board.mark[c] = HIDDEN;
+      const s2 = uncovered(board) <= coverLimit ? solve(board, limits) : null;
+      const r = s2?.solved ? rate(board, s2) : null;
+      if (r && r.tier <= tier && r.score <= maxScore(tier) && r.stats.longest < cur.stats.longest) { s = s2; cur = r; }
+      else board.mark[c] = PLAIN;
+    }
+  }
 
   /** Tries each item; returns those it could not take away. */
   function pass(list, lim, budget) {
@@ -450,9 +511,15 @@ function thin(rng, board, features, tier, limits) {
     return kept;
   }
 
-  /** Whether the item is the last clue of an asked feature. */
+  /** Whether the item is the last clue of an asked feature (or a piece of the lesson of a taught one). */
   function lastOf(it) {
     const run = (m) => m === TOGETHER || m === APART;
+    // a radius lesson shows its count from the start; a hole lesson keeps the edge clue on the hole clue's line
+    if (teach === 'radius' && it.kind === 'open' && board.mark[it.c] === RADIUS) return true;
+    if (teach === 'hole' && it.kind === 'line' && !it.l.atHole && board.lines.some((h) => h.atHole && h.dir === it.l.dir && h.cells.every((c) => it.l.cells.includes(c)))) return true;
+    if (teach === 'ring' && it.kind === 'unrun' && board.mark.filter((m, c) => m === board.mark[it.c] && !board.honey[c]).length <= 1) return true;
+    if (teach === 'ring' && it.kind === 'hide' && run(board.mark[it.c]) && board.mark.filter((m, c) => m === board.mark[it.c] && !board.honey[c]).length <= 1) return true;
+    if (features.has('ring') && it.kind === 'hide' && run(board.mark[it.c]) && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= 1) return true;
     if (it.kind === 'radius') return features.has('radius') && board.mark.filter((m) => m === RADIUS).length <= 1;
     if (it.kind === 'unrun') return features.has('ring') && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= 1;
     if (it.kind === 'lineUnrun') return features.has('lineRun') && board.lines.filter((l) => run(l.mod)).length <= 1;
@@ -462,6 +529,16 @@ function thin(rng, board, features, tier, limits) {
     }
     return false;
   }
+}
+
+/** The cells of the longest run of single-clue steps in a solution. */
+function longestRun(steps) {
+  let best = [], cur = [];
+  for (const s of steps) {
+    if (s.level === 1) { cur.push(...s.cells); if (cur.length > best.length) best = cur; }
+    else cur = [];
+  }
+  return best;
 }
 
 /** Takes one clue away; returns how to put it back (null when there is nothing to take). */
