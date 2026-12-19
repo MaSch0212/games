@@ -25,3 +25,5 @@
 .hive-tut-stage { width: 100%; height: 240px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .hive-tut-stage canvas { border-radius: 10px; }
 .hive-help .carousel-slide p { margin: 0; line-height: 1.4; max-width: 36ch; }
+/* the touch mode means nothing to a mouse (its two buttons say honey and empty): shown on touch screens only */
+@media (hover: hover) and (pointer: fine) { .hive-mode { display: none; } }

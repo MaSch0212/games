@@ -1,39 +1,42 @@
 // Hive: one help card's scene, played by the game's own renderer on a tiny level (tutorial-scenes.js): the caps come
-// off one after another, a wrong guess shakes, a hint shows what a clue counts. It loops while its card is shown; a card
-// not shown has no renderer. With reduced motion: the board solved, its hint on.
+// off in the order a player would find them, a wrong guess shakes first where the scene has one, the board celebrates
+// where it shows the win, and a honey count or line clue keeps its spotlight on. It loops while its card is shown; a
+// card not shown has no renderer. With reduced motion: the board solved.
 import { createEffect, onCleanup, onMount } from 'solid-js';
 import { guess, newPlay } from '../core/game.js';
-import { parse } from '../core/rules.js';
+import { RADIUS, parse } from '../core/rules.js';
 import { createRenderer, reducedMotion } from './renderer.js';
-import { SCENES, sceneLevel } from './tutorial-scenes.js';
+import { SCENES, sceneLevel, sceneOrder } from './tutorial-scenes.js';
 
-const STEP_MS = 650, START_MS = 700, REST_MS = 1800;
+const STEP_MS = 800, START_MS = 900, REST_MS = 2000, WIN_MS = 1600;
 
 export function TutorialScene(props: { id: string; active: () => boolean }) {
   let stage!: HTMLDivElement, canvas!: HTMLCanvasElement;
   onMount(() => {
-    const sc = SCENES[props.id as keyof typeof SCENES] as { open: number[][]; miss?: number[]; hint?: string } | undefined;
+    const sc = SCENES[props.id as keyof typeof SCENES] as { miss?: number[]; win?: boolean } | undefined;
     if (!sc) return;
-    const board = parse(sceneLevel(props.id));
-    const at = ([x, y]: number[]) => board.idx[y * board.w + x];
-    const hintKey = !sc.hint ? null : sc.hint[0] === 'l' ? sc.hint : 'r' + at(sc.hint.slice(1).split(',').map(Number));
+    const board = parse(sceneLevel(props.id)), order = sceneOrder(props.id);
+    const r0 = [...board.mark].indexOf(RADIUS);
+    const hintKey = r0 >= 0 ? 'r' + r0 : board.lines.length ? 'l' + (board.lines.length - 1) : null;
+    const missAt = sc.miss ? board.idx[sc.miss[1] * board.w + sc.miss[0]] : -1;
     let r: ReturnType<typeof createRenderer> | null = null, run = 0;
     const wait = (ms: number, my: number) => new Promise<boolean>((ok) => setTimeout(() => ok(my === run && !!r), ms));
+    const start = () => { const play = newPlay(board); r!.load(play); r!.calm(); r!.clearHints(); if (hintKey) r!.toggleHint(hintKey); return play; };
     async function loop(my: number) {
       while (my === run && r) {
-        const play = newPlay(board);
-        r.load(play);
-        r.clearHints();
-        if (hintKey) r.toggleHint(hintKey);
+        const play = start();
         if (!(await wait(START_MS, my))) return;
-        if (sc!.miss) { const c = at(sc!.miss); guess(board, play, c, !board.honey[c]); r.miss(c); if (!(await wait(STEP_MS * 1.3, my))) return; }
-        for (const xy of sc!.open) {
-          const c = at(xy);
-          if (c < 0 || play.open[c]) continue;
+        if (missAt >= 0) { // the wrong guess: the cap flashes red three times and stays on
+          guess(board, play, missAt, !board.honey[missAt]);
+          for (let k = 0; k < 3; k++) { r.miss(missAt); if (!(await wait(560, my))) return; }
+          if (!(await wait(STEP_MS * 1.5, my))) return;
+        }
+        for (const c of order) {
           guess(board, play, c, !!board.honey[c]);
           r.reveal(c);
           if (!(await wait(STEP_MS, my))) return;
         }
+        if (sc!.win) { r.clearHints(); r.celebrate(); if (!(await wait(WIN_MS, my))) return; }
         if (!(await wait(REST_MS, my))) return;
       }
     }
@@ -41,14 +44,8 @@ export function TutorialScene(props: { id: string; active: () => boolean }) {
     createEffect(() => {
       if (!props.active()) { stop(); return; }
       if (r) return;
-      r = createRenderer(canvas, stage, board, { silent: true });
-      if (reducedMotion) {
-        const play = newPlay(board);
-        for (const xy of sc.open) { const c = at(xy); if (c >= 0) guess(board, play, c, !!board.honey[c]); }
-        r.load(play);
-        if (hintKey) r.toggleHint(hintKey);
-        return;
-      }
+      r = createRenderer(canvas, stage, board, { silent: !sc.win });
+      if (reducedMotion) { const play = start(); for (const c of order) guess(board, play, c, !!board.honey[c]); r.load(play); return; }
       void loop(++run);
     });
     onCleanup(stop);

@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { APART, HIDDEN, PLAIN, RADIUS, TOGETHER, clueHolds, parse } from '../core/rules.js';
+import { solve } from '../core/solver.js';
+import { CARDS, SCENES, sceneLevel, sceneOrder } from './tutorial-scenes.js';
+
+type Level = ReturnType<typeof sceneLevel>;
+/** What a beginner can do: single clues and pairs, never the honey total or trial and error. */
+const simply = (lv: Level) => solve(parse(lv), { maxLevel: 2, useTotal: false }).solved;
+const marksTo = (lv: Level, from: string, to: string) => ({ ...lv, marks: lv.marks.map((r) => r.replaceAll(from, to)) });
+/** Each scene with its feature taken away: it must not be solvable then. */
+const without: Record<string, (lv: Level) => Level> = {
+  radius: (lv) => marksTo(lv, 'r', '.'),
+  line: (lv) => ({ ...lv, lines: [] }),
+  ring: (lv) => marksTo(lv, 'c', 'n'),
+  apart: (lv) => marksTo(lv, 'a', 'n'),
+  lineRun: (lv) => ({ ...lv, lines: lv.lines.map(([x, y, d]) => [x, y, d, ''] as [number, number, string, string]) }),
+  hole: (lv) => ({ ...lv, lines: lv.lines.slice(0, 1) }),
+};
+
+describe('tutorial scenes', () => {
+  for (const id of Object.keys(SCENES)) {
+    it(`${id}: solvable from what it shows, without guessing`, () => {
+      const lv = sceneLevel(id), b = parse(lv);
+      expect(simply(lv)).toBe(true);
+      for (let c = 0; c < b.n; c++) if (b.mark[c] === TOGETHER || b.mark[c] === APART) expect(clueHolds(b, { kind: 'cell', cell: c })).toBe(true);
+      for (const line of b.lines) expect(clueHolds(b, { kind: 'line', line })).toBe(true);
+      expect(sceneOrder(id).length).toBe([...b.open].filter((o) => !o).length);
+    });
+  }
+  for (const id of Object.keys(without)) {
+    it(`${id}: its feature makes the first move (without it, not one cell can be decided)`, () => {
+      const lv = without[id](sceneLevel(id));
+      expect(solve(parse(lv), { maxLevel: 2, useTotal: false }).steps).toEqual([]);
+    });
+  }
+  it('the basics use plain counts only', () => {
+    for (const id of CARDS.basics) {
+      const lv = sceneLevel(id), b = parse(lv);
+      expect(lv.lines).toEqual([]);
+      for (let c = 0; c < b.n; c++) expect([0, PLAIN]).toContain(b.mark[c]);
+    }
+  });
+  it('hidden: the ? hides a number that alone would have decided its neighbours, so another clue must start', () => {
+    const lv = sceneLevel('hidden'), b = parse(lv), q = [...b.mark].indexOf(HIDDEN);
+    expect(b.open[q]).toBe(1);
+    const caps = b.rings[q].filter((c: number) => c >= 0 && !b.open[c]), honey = caps.filter((c: number) => b.honey[c]).length;
+    expect(caps.length).toBeGreaterThanOrEqual(2);
+    expect(honey === 0 || honey === caps.length).toBe(true);
+    // shown as a plain count, it would decide its caps in the first move; hidden, the first move is elsewhere
+    const plain = solve(parse(marksTo(lv, 'q', 'n')), { maxLevel: 2, useTotal: false }).steps[0].cells;
+    expect(caps.every((c: number) => plain.includes(c))).toBe(true);
+  });
+  it('line: the clue runs diagonally and crosses a gap', () => {
+    const lv = sceneLevel('line');
+    expect(lv.lines[0][2]).not.toBe('s');
+  });
+  it('radius: the honey count is on an open honey cell', () => {
+    const b = parse(sceneLevel('radius')), r = [...b.mark].indexOf(RADIUS);
+    expect(b.open[r] && b.honey[r]).toBe(1);
+  });
+  it('basics: counts first, then a wrong guess, then the win', () => {
+    expect(CARDS.basics).toEqual(['count', 'mistake', 'win']);
+  });
+});

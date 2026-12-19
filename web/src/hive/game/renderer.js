@@ -128,8 +128,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const sprites = new Map();
 
   function resize() {
-    const r = stage.getBoundingClientRect();
-    W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
+    // the layout size, not the box on screen: a help card sliding in is scaled for a moment, and its scene would keep that size
+    W = Math.max(1, stage.clientWidth); H = Math.max(1, stage.clientHeight);
     const dpr = pixelRatio();
     for (const cv of [canvas, layer]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
