@@ -13,6 +13,7 @@ import { now as today } from '../../shared/holiday';
 import { formatDate } from '../../sokoban/dates';
 import { localToday } from '../../sokoban/state/daily';
 import { ResultsDialog } from './ResultsDialog';
+import { cellOpened, levelWon } from '../achievements';
 import { solve } from '../core/solver.js';
 import { cappedLeft, guess, honeyLeft, isWon, newPlay, stepOf } from '../core/game.js';
 import { APART, HIDDEN, RADIUS, TOGETHER, parse } from '../core/rules.js';
@@ -202,6 +203,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     if (r === 'mistake') { heard('mistake'); renderer?.miss(c); }
     else {
       if (honey) heard('honey'); else heard('empty');
+      cellOpened(honey);
       renderer?.reveal(c);
       if (tip()?.cell === c) { setTip(null); showTip(false); }
       const now = performance.now(), s = stepAt && stepAt[c] >= 0 ? steps![stepAt[c]] : null;
@@ -213,6 +215,9 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     else keep();
   }
 
+  /** Whether a clue's cells were lit this attempt (the In Your Head achievement). */
+  let peeked = false;
+
   function won() {
     done = true;
     run(false);
@@ -220,6 +225,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     renderer?.clearHints();
     const seconds = Math.floor(ms / 1000); // as the clock shows it
     setTip(null); showTip(false);
+    levelWon(play.mistakes, peeked);
     const r = save.recordWin(def, play.mistakes, seconds, !!props.daily && props.daily === localToday(today()), tipUsed());
     renderer?.celebrate();
     jingle('win', 0.1);
@@ -235,7 +241,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     run(false);
     play = newPlay(board);
     done = false;
-    ms = 0; setShownSec(0);
+    ms = 0; setShownSec(0); peeked = false;
     tipAt = 0; tipCharge = 0; setTipFill(0); setTipHeld(0); setTipUsed(false); setTip(null); showTip(false);
     setStarted(false); setPaused(false); setWin(null);
     progress.clear(def.id);
@@ -265,14 +271,14 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
         const h = renderer!.hitAt(x, y);
         if (h?.kind === 'tipArrow') { renderer!.focusTip(); return; }
         const key = hintKey(h);
-        if (key) { renderer!.toggleHint(key); heard('hint'); return; }
+        if (key) { renderer!.toggleHint(key); heard('hint'); peeked = true; return; }
         if (h?.kind !== 'cell') return;
         act(h.c, type === 'mouse' ? button === 0 : mode() === 'honey');
       },
       pan: (dx, dy) => { if (!paused()) renderer!.pan(dx, dy); },
       pinch: (x, y, f) => { if (!paused()) renderer!.zoomAt(x, y, f); },
       wheel: (x, y, f) => { if (!paused()) renderer!.zoomAt(x, y, f); },
-      holdStart: (x, y) => { if (!blocked()) renderer!.setHeld(hintKey(renderer!.hitAt(x, y))); },
+      holdStart: (x, y) => { if (blocked()) return; const k = hintKey(renderer!.hitAt(x, y)); if (k) peeked = true; renderer!.setHeld(k); },
       holdEnd: () => renderer!.setHeld(null),
       key: (e) => {
         if (help()) { if (e.key === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); closeHelp(); } return; }
