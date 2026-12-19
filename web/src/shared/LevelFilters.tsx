@@ -23,7 +23,9 @@ const MODES: { id: FilterMode; icon: string }[] = [
 /** What "Next up" goes for once the campaign is done: 3 stars, then Flawless, then Optimal. */
 export type NextGoal = Exclude<FilterMode, 'all'>;
 const GOALS: NextGoal[] = ['stars', 'flawless', 'optimal'];
-export const goalText = (g: NextGoal) => t(g === 'stars' ? 'goStars' : g === 'flawless' ? 'goFlawless' : 'goOptimal');
+/** `second`: a game whose second badge is not Optimal names it (Hive: Swift). */
+export type SecondBadge = { filter: string; goal: string };
+export const goalText = (g: NextGoal, second?: SecondBadge) => (g === 'optimal' && second ? second.goal : t(g === 'stars' ? 'goStars' : g === 'flawless' ? 'goFlawless' : 'goOptimal'));
 
 /**
  * The level "Next up" offers: the campaign's next level (`next`) while some are not done; then the first level still
@@ -65,14 +67,15 @@ export function createLevelFilters<L>(missing: (mode: Exclude<FilterMode, 'all'>
 }
 
 /** One choice at a time; the chosen one also shows its name. */
-export function Filters(props: { filters: { state: { show: FilterMode }; pick: (m: FilterMode) => void } }) {
+export function Filters(props: { filters: { state: { show: FilterMode }; pick: (m: FilterMode) => void }; second?: SecondBadge }) {
+  const name = (m: FilterMode) => (m === 'optimal' && props.second ? props.second.filter : t(m));
   return (
     <div class="filters" role="group" aria-label={t('filters')}>
       <For each={MODES}>
         {(m) => (
           <button type="button" class={`filter-${m.id}`} aria-pressed={props.filters.state.show === m.id ? 'true' : 'false'}
-            aria-label={t(m.id)} title={t(m.id)} onClick={() => props.filters.pick(m.id)}>
-            <Icon name={m.icon} /> <span class="filter-label">{t(m.id)}</span>
+            aria-label={name(m.id)} title={name(m.id)} onClick={() => props.filters.pick(m.id)}>
+            <Icon name={m.icon} /> <span class="filter-label">{name(m.id)}</span>
           </button>
         )}
       </For>

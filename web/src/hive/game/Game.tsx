@@ -3,6 +3,7 @@
 import { useNavigate } from '@solidjs/router';
 import { createEffect, createSignal, on, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
+import { filterQuery } from '../../shared/LevelFilters';
 import { jingle, setMusic, sfx, stopJingle, winScreenSounds } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
 import { leftHanded } from '../../shared/prefs';
@@ -24,7 +25,7 @@ import { PLAY_SOUNDS } from './sounds';
 
 /** Where the way back leads: the campaign's levels by default. */
 export type Back = { href: string; label: string };
-const LEVELS_BACK = (): Back => ({ href: '/hive', label: t('tabLevels') });
+const LEVELS_BACK = (): Back => ({ href: `/hive${filterQuery()}`, label: t('tabLevels') });
 
 export function GameHeader(props: { title?: JSX.Element; back?: Back; action?: JSX.Element }) {
   const back = () => props.back ?? LEVELS_BACK();
