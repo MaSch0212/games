@@ -346,6 +346,11 @@ export function trim(work: EdLevel): { lv: EdLevel; at: Place } {
 }
 
 /** A trimmed level put back where it sat, on a workspace of w × h (the inverse of trim). */
+/** A level the generator filled the comb with, placed back on the work area where the comb was cut from (its patches too). */
+export function filled(g: { w: number; h: number; rows: string[]; marks: string[]; lines: EdLevel['lines']; patches?: string[] }, at: Place): EdLevel {
+  return untrim({ w: g.w, h: g.h, rows: g.rows, marks: g.marks, lines: g.lines, ...(g.patches ? { patches: g.patches } : {}) }, at);
+}
+
 export function untrim(lv: EdLevel, at: Place, w = WORK_W, h = WORK_H): EdLevel {
   const out = blank(w, h);
   const rows = out.rows.map((r) => r.split('')), marks = out.marks.map((r) => r.split('')), patches = out.rows.map((r) => r.split(''));

@@ -24,7 +24,7 @@ import { mine, type PublishResult } from '../state/mine';
 import { EditorTips, HexPic, tipsDue } from './EditorTips';
 import { combPicture } from './picture';
 import {
-  addToPatch, blank, canPlace, capsOff, patchAt, removeFromPatch, tidy, cellCount, cellsOf, frameAround, isLineTool, lineSpots, paint, tapSpot, sameLevel, toWork, TOOL_GROUPS, trim, untrim, WORK_H, WORK_W,
+  addToPatch, blank, canPlace, capsOff, patchAt, removeFromPatch, tidy, cellCount, cellsOf, frameAround, isLineTool, lineSpots, paint, tapSpot, sameLevel, toWork, TOOL_GROUPS, trim, filled, WORK_H, WORK_W,
   type EdLevel, type ToolId,
 } from './tools';
 
@@ -229,7 +229,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
       if (generating() !== job) return; // cancelled
       setGenerating(null);
       if (!g) { alert(t('genFailed')); return; }
-      if (sameLevel(work(), before)) commit(untrim({ w: g.w, h: g.h, rows: g.rows, marks: g.marks, lines: g.lines }, at));
+      if (sameLevel(work(), before)) commit(filled(g, at));
     });
   }
   const cancelFill = () => { const j = generating(); setGenerating(null); j?.cancel(); };

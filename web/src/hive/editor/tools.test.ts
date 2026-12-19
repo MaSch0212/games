@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { levelErrors } from '../core/rules.js';
-import { addToPatch, blank, canPlace, patchAt, removeFromPatch, capsOff, extent, frameAround, lineSlots, lineSpots, paint, placeLine, sameLevel, slotFree, startLevel, tapSpot, tidy, TOOLS, toWork, trim, untrim, WORK_H, WORK_W, type EdLevel } from './tools';
+import { addToPatch, blank, filled, canPlace, patchAt, removeFromPatch, capsOff, extent, frameAround, lineSlots, lineSpots, paint, placeLine, sameLevel, slotFree, startLevel, tapSpot, tidy, TOOLS, toWork, trim, untrim, WORK_H, WORK_W, type EdLevel } from './tools';
 
 test('the start is a level without faults', () => {
   expect(levelErrors(startLevel())).toEqual([]);
@@ -208,3 +208,14 @@ test('a changed patch is a changed level', () => {
   expect(sameLevel(lv, draw(lv, [[0, 0], [0, 1]]))).toBe(false);
   expect(sameLevel(lv, { ...lv, patches: ['..', '..'] })).toBe(true);
 });
+
+test('a generated level comes into the editor with its patches (the generator rated it with them)', () => {
+  const g = { w: 4, h: 3, rows: ['ehhe', 'eeee', 'eehe'], marks: ['nnnn', 'nnnn', 'nnnn'], lines: [], patches: ['.aa.', '..a.', '....'], tier: 1, stars: [0, 0] };
+  const at = { mx: 2, my: 3 };
+  const lv = filled(g, at);
+  expect(lv).toEqual(untrim({ w: 4, h: 3, rows: g.rows, marks: g.marks, lines: [], patches: g.patches }, at));
+  expect(lv.patches?.join('')).toContain('a');
+  // and one without patches stays without
+  expect(filled({ ...g, patches: undefined }, at).patches).toBeUndefined();
+});
+
