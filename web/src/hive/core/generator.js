@@ -15,7 +15,7 @@ export function limitsFor(tier, cells = 0) {
   if (tier === 2) return { maxLevel: 2, maxDepth: 1 };
   if (tier <= 4) return { maxLevel: 3, maxDepth: 1 };
   // a big Master level gets there by many hard steps; nested trials on it would cost minutes
-  return { maxLevel: 3, maxDepth: cells > 150 ? 1 : 2 };
+  return { maxLevel: 3, maxDepth: cells > 300 ? 1 : 2 };
 }
 
 /**
@@ -109,10 +109,13 @@ function layout(rng, mask, w, h, tier) {
   const cells = [];
   for (let i = 0; i < w * h; i++) if (mask[i]) cells.push(i);
   const p = Math.min(0.62, 0.38 + 0.03 * tier + rng() * 0.06); // some honey turns empty below
-  let honey;
+  // the best of a few: balanced across the board, without a wide field of 0s
+  let honey = null, bestBad = Infinity;
   for (let tryNo = 0; tryNo < 6; tryNo++) {
-    honey = nests(rng, mask, w, h, cells, p);
-    if (balanced(honey, w, h, cells)) break;
+    const cand = nests(rng, mask, w, h, cells, p);
+    const bad = imbalance(cand, w, h, cells) + Math.max(0, zeroField(cand, mask, w, h, cells) - (8 + cells.length / 40)) * 0.05;
+    if (bad < bestBad) { bestBad = bad; honey = cand; }
+    if (bad === 0) break;
   }
   // every cell needs an empty neighbour: inside a clump, one becomes empty
   for (let pass = 0; pass < 3; pass++) {
@@ -135,11 +138,14 @@ function layout(rng, mask, w, h, tier) {
 /** Honey grown from nests placed far apart, then smoothed into clumps and runs. */
 function nests(rng, mask, w, h, cells, p) {
   const k = 3 + Math.floor(rng() * 3) + Math.floor(cells.length / 30);
+  // about one nest in three on the rim, or the rim is all 0s
+  const rim = cells.filter((c) => neighbours(mask, w, h, c).length < 6);
   const seeds = [cells[Math.floor(rng() * cells.length)]];
   while (seeds.length < k) {
     let best = -1, bestD = -1;
+    const from = rim.length && seeds.length % 3 === 1 ? rim : cells;
     for (let t = 0; t < 12; t++) {
-      const c = cells[Math.floor(rng() * cells.length)];
+      const c = from[Math.floor(rng() * from.length)];
       const d = Math.min(...seeds.map((s) => hexDist(w, s, c)));
       if (d > bestD) { bestD = d; best = c; }
     }
@@ -160,12 +166,32 @@ function nests(rng, mask, w, h, cells, p) {
   return next;
 }
 
-/** Whether no quarter of the board (with 8 cells or more) is more than 30 points off the honey share of the whole. */
-function balanced(honey, w, h, cells) {
+/** How far the honey share of the board's sixths (3 × 2, those of 8 cells or more) strays past 20 points (0: fine). */
+function imbalance(honey, w, h, cells) {
   const all = cells.reduce((a, c) => a + honey[c], 0) / cells.length;
-  const q = [[0, 0], [0, 0], [0, 0], [0, 0]];
-  for (const c of cells) { const k = (c % w < w / 2 ? 0 : 1) + (Math.floor(c / w) < h / 2 ? 0 : 2); q[k][0]++; q[k][1] += honey[c]; }
-  return q.every(([n, k]) => n < 8 || Math.abs(k / n - all) <= 0.3);
+  const q = Array.from({ length: 6 }, () => [0, 0]);
+  for (const c of cells) { const k = Math.min(2, Math.floor(((c % w) * 3) / w)) + (Math.floor(c / w) < h / 2 ? 0 : 3); q[k][0]++; q[k][1] += honey[c]; }
+  return q.reduce((bad, [n, k]) => bad + (n < 8 ? 0 : Math.max(0, Math.abs(k / n - all) - 0.2)), 0);
+}
+
+/** The largest group of touching empty cells with no honey around them (each shows a 0). */
+function zeroField(honey, mask, w, h, cells) {
+  const zero = (c) => !honey[c] && neighbours(mask, w, h, c).every((k) => !honey[k]);
+  const seen = new Uint8Array(w * h);
+  let most = 0;
+  for (const c of cells) {
+    if (seen[c] || !zero(c)) continue;
+    let size = 0;
+    const stack = [c];
+    seen[c] = 1;
+    while (stack.length) {
+      const i = stack.pop();
+      size++;
+      for (const k of neighbours(mask, w, h, i)) if (!seen[k] && zero(k)) { seen[k] = 1; stack.push(k); }
+    }
+    most = Math.max(most, size);
+  }
+  return most;
 }
 
 /** Empty cells start with {n} or -n- on about 60 % of those where the honey around makes it mean something. */
@@ -198,7 +224,11 @@ function lineCandidates(board, mask, features) {
       line.atHole = atHole;
       const flags = line.cells.map((v) => board.honey[v] === 1);
       const k = flags.filter(Boolean).length;
-      if (features.has('lineRun') && k >= 2 && k < flags.length) line.mod = isTogether(flags, false) ? TOGETHER : APART;
+      // long lines with a big number are arithmetic, not insight
+      if (board.n > 200 && k > 6) continue;
+      // a run mark on a line that jumps a gap would call two cells far apart neighbours: none there
+      const jumps = line.cells.some((v, i) => i > 0 && !adjacent(board, line.cells[i - 1], v, dir));
+      if (features.has('lineRun') && !jumps && k >= 2 && k < flags.length) line.mod = isTogether(flags, false) ? TOGETHER : APART;
       out.push(line);
     }
   }
@@ -212,11 +242,24 @@ function lineCandidates(board, mask, features) {
   return out.filter((l) => !drop.has(l));
 }
 
+/** Whether cell b follows cell a in direction dir. */
+const adjacent = (board, a, b, dir) => {
+  const [x, y] = board.pos[a], p = step(board.w, board.h, x, y, dir);
+  return !!p && p[0] === board.pos[b][0] && p[1] === board.pos[b][1];
+};
+
 /** The longest line clue: longer ones count too many cells to be of use until late (and invite miscounting). */
 const MAX_LINE = 12;
 
-/** Whether a line clue's number would sit on another's (the top edge touches both upper edges of a cell). */
-const clashes = (lines, l) => lines.some((m) => m.cell === l.cell && (m.dir === 's' || l.dir === 's'));
+/** Where a line clue's number sits, in units of a cell's radius (top edge: down; upper-left: down-right; upper-right). */
+const LABEL = { s: [0, -1.25], se: [-1.08, -0.62], sw: [1.08, -0.62] };
+const labelAt = (board, l) => { const [x, y] = board.pos[l.cell]; return [x * 1.5 + LABEL[l.dir][0], (y + (x & 1) * 0.5) * Math.sqrt(3) + LABEL[l.dir][1]]; };
+
+/** Whether a line clue's number would sit on another's (closer than 1.3 radii). */
+const clashes = (board, lines, l) => {
+  const [a, b] = labelAt(board, l);
+  return lines.some((m) => { const [c, d] = labelAt(board, m); return Math.hypot(a - c, b - d) < 1.3; });
+};
 
 /** Gaps that touch the board's border through other gaps. */
 function outsideGaps(mask, w, h) {
@@ -237,7 +280,7 @@ function grow(rng, board, lines, features, limits) {
   const solver = createSolver(board, { maxLevel: limits.maxLevel, maxDepth: 1 });
   const pool = { line: shuffle(rng, [...lines]), radius: features.has('radius') ? shuffle(rng, range(board.n).filter((c) => board.honey[c])) : [] };
   const weights = { reveal: 1, line: pool.line.length ? 3 : 0, radius: pool.radius.length ? 2 : 0 };
-  const addLine = (l) => { pool.line.splice(pool.line.indexOf(l), 1); if (clashes(board.lines, l)) return; board.lines.push(l); solver.addLine(l); };
+  const addLine = (l) => { pool.line.splice(pool.line.indexOf(l), 1); if (clashes(board, board.lines, l)) return; board.lines.push(l); solver.addLine(l); };
   // a level asked for a feature starts with one of its clues, so the solver can use it from the start
   if (features.has('hole')) { const l = pool.line.find((m) => m.atHole); if (l) addLine(l); }
   if (features.has('lineRun')) { const l = pool.line.find((m) => m.mod !== PLAIN && !m.atHole); if (l) addLine(l); }
@@ -249,7 +292,10 @@ function grow(rng, board, lines, features, limits) {
     if (!st.some((v) => v < 0)) return;
     const kind = pickKind(rng, weights, pool);
     if (kind === 'line') {
-      const best = bestOf(rng, pool.line, (l) => (clashes(board.lines, l) ? 0 : unknownIn(st, l.cells)), 8);
+      // not more than half of them along the top: a crown of numbers reads as one wall
+      const top = board.lines.filter((m) => board.pos[m.cell][1] < board.h / 3).length;
+      const crowded = (l) => board.pos[l.cell][1] < board.h / 3 && top >= board.lines.length / 2;
+      const best = bestOf(rng, pool.line, (l) => (clashes(board, board.lines, l) ? 0 : unknownIn(st, l.cells) * (crowded(l) ? 0.25 : 1)), 8);
       if (best) { addLine(best); continue; }
     }
     if (kind === 'radius') {
@@ -260,7 +306,11 @@ function grow(rng, board, lines, features, limits) {
     // (start cells spread: one far from the others scores more)
     const capped = range(board.n).filter((c) => st[c] < 0);
     const near = capped.filter((c) => board.rings[c].some((v) => v >= 0 && st[v] >= 0));
-    const from = near.length ? near : capped;
+    // start cells keep apart: three steps (two on small combs) where the comb allows
+    const opened0 = range(board.n).filter((c) => board.open[c]);
+    const gap = board.n < 60 ? 2 : 3;
+    const far = (list) => list.filter((c) => opened0.every((o) => hexDist(board.w, board.pos[o][1] * board.w + board.pos[o][0], board.pos[c][1] * board.w + board.pos[c][0]) >= gap));
+    const from = [far(near), near, far(capped), capped].find((l) => l.length);
     const opened = range(board.n).filter((c) => board.open[c]).map((c) => board.pos[c][1] * board.w + board.pos[c][0]);
     const apart = (c) => { const i = board.pos[c][1] * board.w + board.pos[c][0]; return opened.length ? Math.min(6, ...opened.map((o) => hexDist(board.w, o, i))) : 0; };
     const best = bestOf(rng, from, (c) => (board.honey[c] ? 0.5 : 1) + unknownIn(st, board.rings[c].filter((v) => v >= 0)) * 0.2 + apart(c) * 0.15, 6);

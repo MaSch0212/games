@@ -15,35 +15,42 @@ const py = (x, y) => (y + (x & 1) * 0.5) * S3;
  */
 export function shape(rng, w, h, opts = {}) {
   const style = opts.style ?? STYLES[Math.floor(rng() * STYLES.length)];
-  const fill = opts.fill ?? (style === 'ring' ? 0.5 : 0.58) + rng() * 0.22;
   const symmetry = opts.symmetry ?? pickSymmetry(rng, w);
   const cx = px(w - 1) / 2, cy = (py(0, h - 1) + py(1, 0)) / 2, rx = px(w - 1) / 2 + 0.75, ry = (h * S3) / 2;
+  // each comb its own size and proportions (not the board's box stretched): a hexagon stays a hexagon on a wide board
+  const unit = Math.min(rx, ry) * (0.78 + rng() * 0.22);
+  const ax = 1 + rng() * (rx / Math.min(rx, ry) - 1), ay = 1 + rng() * (ry / Math.min(rx, ry) - 1);
+  const ox = symmetry === 'horizontal' || symmetry === 'both' ? 0 : (rng() - 0.5) * 0.3;
+  const oy = symmetry === 'vertical' || symmetry === 'both' ? 0 : (rng() - 0.5) * 0.3;
   const base = family(rng, style);
   const field = new Float64Array(w * h);
-  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) field[y * w + x] = base((px(x) - cx) / rx, (py(x, y) - cy) / ry) + rng() * 0.06;
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) field[y * w + x] = base((px(x) - cx) / (unit * ax) - ox, (py(x, y) - cy) / (unit * ay) - oy) + rng() * 0.06;
   symmetrise(field, w, h, symmetry, (a, b) => (a + b) / 2);
+  // the family's own outline (its field above 0), but at least 45 % of the board (a level of a size uses that size;
+  // rings keep their own, or the middle fills); or a share of the board when opts.fill asks for one
   const sorted = Array.from(field).sort((a, b) => b - a);
-  const cut = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * fill))];
+  const at = (share) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))];
+  const cut = opts.fill ? at(opts.fill) : style === 'ring' ? 0 : Math.min(0, at(0.45));
   let mask = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) mask[i] = field[i] > cut ? 1 : 0;
   mask = largest(mask, w, h);
   prune(mask, w, h);
   fillGaps(mask, w, h);
   mask = largest(mask, w, h);
-  const big = mask.reduce((a, b) => a + b, 0) > 150;
+  const size = mask.reduce((a, b) => a + b, 0);
   const holes = [];
-  for (let k = 0; k < (opts.holes ?? 0); k++) punch(rng, mask, w, h, holes, big);
+  for (let k = 0; k < (opts.holes ?? 0); k++) punch(rng, mask, w, h, holes, size);
   symmetrise(mask, w, h, symmetry, (a, b) => a & b);
+  prune(mask, w, h);
   mask = largest(mask, w, h);
   return mask;
 }
 
+/** Most combs are free; a few mirror top to bottom, left to right (odd widths only: the hex grid) or both. */
 function pickSymmetry(rng, w) {
   const r = rng();
-  if (r < 0.55) return 'none';
-  if (w % 2 === 1 && r > 0.85) return 'both';
-  if (w % 2 === 1 && r > 0.7) return 'horizontal';
-  return 'vertical';
+  if (w % 2 === 0) return r < 0.75 ? 'none' : 'vertical';
+  return r < 0.6 ? 'none' : r < 0.8 ? 'vertical' : r < 0.95 ? 'horizontal' : 'both';
 }
 
 /** The base field of a family over normalised coordinates (the board is about -1..1 both ways). */
@@ -52,18 +59,19 @@ function family(rng, style) {
   switch (style) {
     case 'hexagon': return (u, v) => 1 - Math.max(Math.abs(v), 0.5 * Math.abs(v) + 0.866 * Math.abs(u));
     case 'lobes': {
-      const k = 2 + Math.floor(rng() * 2), s = 0.32 + rng() * 0.12;
-      const c = Array.from({ length: k }, (_, i) => { const a = ang + (i * 2 * Math.PI) / k; return [Math.cos(a) * 0.45, Math.sin(a) * 0.45]; });
-      return (u, v) => c.reduce((f, [a, b]) => f + Math.exp(-((u - a) ** 2 + (v - b) ** 2) / (2 * s * s)), 0);
+      // lobes far enough apart to leave a waist between them
+      const k = 2 + Math.floor(rng() * 3), s = 0.27 + rng() * 0.07, r = (0.72 + rng() * 0.1) / (2 * Math.sin(Math.PI / k));
+      const c = Array.from({ length: k }, (_, i) => { const a = ang + (i * 2 * Math.PI) / k; return [Math.cos(a) * r, Math.sin(a) * r]; });
+      return (u, v) => c.reduce((f, [a, b]) => f + Math.exp(-((u - a) ** 2 + (v - b) ** 2) / (2 * s * s)), 0) - 0.4;
     }
     case 'ring': return (u, v) => 1 - Math.abs(Math.hypot(u, v) - 0.62) / 0.3;
     case 'bean': {
-      const bx = Math.cos(ang) * 0.75, by = Math.sin(ang) * 0.75;
-      return (u, v) => 1 - Math.hypot(u, v) - 1.4 * Math.max(0, 0.5 - Math.hypot(u - bx, v - by));
+      const bx = Math.cos(ang) * 0.65, by = Math.sin(ang) * 0.65;
+      return (u, v) => 1 - Math.hypot(u, v) - 1.4 * Math.max(0, 0.6 - Math.hypot(u - bx, v - by));
     }
     case 'flower': {
-      const petals = 5 + Math.floor(rng() * 2);
-      return (u, v) => 1 - Math.hypot(u, v) * (1 - 0.28 * Math.cos(petals * Math.atan2(v, u) + ang));
+      const petals = 3 + Math.floor(rng() * 3);
+      return (u, v) => 1 - Math.hypot(u, v) * (1 - 0.4 * Math.cos(petals * Math.atan2(v, u) + ang));
     }
     default: {
       const bumps = Array.from({ length: 3 + Math.floor(rng() * 3) }, () => ({ x: (rng() - 0.5) * 1.4, y: (rng() - 0.5) * 1.4, s: 0.2 + rng() * 0.25, a: (rng() - 0.35) * 1.6 }));
@@ -135,8 +143,11 @@ function dist(w, a, b) {
   return Math.max(Math.abs(p - s), Math.abs(q - t), Math.abs(r - u));
 }
 
-/** Punches a hole of one or two cells (three or four on big combs) at least two steps inside, three from other holes. */
-function punch(rng, mask, w, h, holes, big) {
+/** Hole forms, as steps from the centre cell: one, a pair, a line of three, a triangle, a rosette of seven. */
+const HOLES = [[[]], [[], [0]], [[], [0], [0, 0]], [[], [0], [1]], [[], [0], [1], [2], [3], [4], [5]]];
+
+/** Punches a compact hole (bigger forms on bigger combs) at least two steps inside, three from other holes. */
+function punch(rng, mask, w, h, holes, size) {
   const deep = [];
   for (let i = 0; i < w * h; i++) {
     if (!mask[i]) continue;
@@ -147,13 +158,15 @@ function punch(rng, mask, w, h, holes, big) {
     deep.push(i);
   }
   if (!deep.length) return;
+  const forms = size > 250 ? [1, 2, 3, 4] : size > 120 ? [1, 2, 3] : [0, 1];
   const i = deep[Math.floor(rng() * deep.length)];
-  const size = big ? 2 + Math.floor(rng() * 3) : 1 + Math.floor(rng() * 2);
-  const take = [i];
-  while (take.length < size) {
-    const nb = take.flatMap((t) => around(w, h, t)).filter((k) => k >= 0 && mask[k] && !take.includes(k));
-    if (!nb.length) break;
-    take.push(nb[Math.floor(rng() * nb.length)]);
-  }
-  for (const t of take) { mask[t] = 0; holes.push(t); }
+  const turn = Math.floor(rng() * 6);
+  const take = HOLES[forms[Math.floor(rng() * forms.length)]].map((path) => {
+    let at = i;
+    for (const d of path) { const k = around(w, h, at)[(d + turn) % 6]; if (k < 0) return -1; at = k; }
+    return at;
+  });
+  // a form that does not fit (or would cut the comb thin) becomes a single cell
+  const fits = take.every((t) => t >= 0 && mask[t] && around(w, h, t).every((k) => k >= 0 && mask[k]));
+  for (const t of fits ? take : [i]) { mask[t] = 0; holes.push(t); }
 }

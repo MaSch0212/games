@@ -33,9 +33,12 @@ test('star lines grow with the hard steps and the board', () => {
   expect(Math.abs(three - 3)).toBeLessThanOrEqual(1);
 });
 
-test('a hard step that decides several cells costs less than one that decides one', () => {
-  expect(stepCost({ level: 2, cells: [1, 2, 3], run: false })).toBeLessThan(stepCost({ level: 2, cells: [1], run: false }));
-  expect(stepCost({ level: 3, depth: 1, chain: 8, cells: [1], ways: 1 })).toBeGreaterThan(stepCost({ level: 3, depth: 1, chain: 2, cells: [1], ways: 1 }));
+test('several pairs or trials found at once cost more in all, less each', () => {
+  const one = stepCost({ level: 3, depth: 1, chain: 2, cells: [1], ways: 1 });
+  const four = stepCost({ level: 3, depth: 1, chain: 2, cells: [1, 2, 3, 4], ways: 4 });
+  expect(four).toBeGreaterThan(one);
+  expect(four).toBeLessThan(one * 4);
+  expect(stepCost({ level: 3, depth: 1, chain: 6, cells: [1], ways: 1 })).toBeGreaterThan(one);
 });
 
 test('the score grows slower than the board', () => {

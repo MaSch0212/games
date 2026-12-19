@@ -92,3 +92,13 @@ test('the solver never decides a cell against the layout', () => {
     for (let c = 0; c < b.n; c++) if (res.state[c] >= 0) expect(res.state[c]).toBe(b.honey[c]);
   }
 });
+
+test('a clue holding two others that share no cells: the rest holds what is left (three clues as sets)', () => {
+  // one column h e h e h, all hidden: a line over all five says 3, lines over the first two and the next two say 1 each
+  const b = parse({ w: 1, h: 5, rows: ['h', 'e', 'h', 'e', 'h'], marks: ['.', 'q', '.', 'q', '.'], lines: [] });
+  b.lines = [[0, 1, 2, 3, 4], [0, 1], [2, 3]].map((cells) => ({ cell: cells[0], dir: 's', mod: 1, cells }));
+  const r = solve(b, { useTotal: false, maxLevel: 2 });
+  const s = r.steps.find((x) => x.cells.includes(4));
+  expect(s).toMatchObject({ level: 2, sets: true });
+  expect(r.state[4]).toBe(1);
+});

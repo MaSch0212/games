@@ -7,23 +7,31 @@ import { solve } from './solver.js';
 
 export const TIERS = ['easy', 'medium', 'hard', 'expert', 'master'];
 
-/** The highest score of each tier but Master, and the hardest single step it may hold. A nested trial is Master. */
-// (calibrated on round 1 of docs/hive-generator.md: what the reviewers felt against the score)
-export const LIMITS = { easy: { score: 0, peak: 0 }, medium: { score: 6, peak: 1.5 }, hard: { score: 14, peak: 7 }, expert: { score: 22, peak: 9 } };
+/** The highest score of each tier but Master, and the hardest single step it may hold (Medium: no trial). */
+// (calibrated on the levels of round 1 of docs/hive-generator.md: what the play reviewer felt against the score)
+export const LIMITS = { easy: { score: 0, peak: 0 }, medium: { score: 6, peak: 1.5 }, hard: { score: 22, peak: 10 }, expert: { score: 38, peak: 10 } };
 /** Master's ceiling: harder than this is a slog, not a puzzle. */
-export const MASTER_MAX = 60;
+export const MASTER_MAX = 100;
 
-/** What a hard step asks: two plain clues 1, with a run mark or the total 1.5, a trial 3 and more for a long chain. */
+/** What a hard step asks: two plain clues 1, with a run mark or the total 1.5, three clues as sets 1.75, the total
+ * alone 0.5, a trial 3 and 1 more per round of its chain beyond two (at most 7), a nested trial 10. */
 export function stepBase(s) {
-  if (s.level === 2) return s.run ? 1.5 : 1;
+  if (s.level === 2) {
+    if (s.sets) return 1.75; // three clues counted as sets
+    if (s.kinds?.length === 1 && s.kinds[0] === 'total') return 0.5; // counting what is left at the end
+    return s.run ? 1.5 : 1;
+  }
   if (s.depth > 1) return 10;
-  return Math.min(7, 3 + 0.5 * Math.max(0, (s.chain ?? 3) - 3));
+  return Math.min(7, 3 + Math.max(0, (s.chain ?? 2) - 2));
 }
 
-/** The cost of a hard step: its base, less when it decides several cells or several trials work. */
+/**
+ * The cost of a hard step that found `ways` pairs or trials at once: each must be found, but the more there are, the
+ * easier one is to find: base × ways × 2 / (1 + min(ways, 4)) (one: the base; four: 1.6 × the base).
+ */
 export function stepCost(s) {
-  const ways = s.level === 2 ? s.cells.length : (s.ways ?? 1);
-  return (stepBase(s) * 2) / (1 + Math.min(ways, 4));
+  const ways = Math.max(1, s.ways ?? 1);
+  return (stepBase(s) * ways * 2) / (1 + Math.min(ways, 4));
 }
 
 /** The highest score a level of `tier` may have. */
@@ -54,11 +62,10 @@ export function rate(board, solved = solve(board)) {
   longest = Math.max(longest, run);
   st.lead = st.capped ? Math.max(0, lead < 0 ? run : lead) / st.capped : 0;
   st.stretch = st.capped ? longest / st.capped : 0;
-  const score = Math.round((sum / Math.max(1, Math.sqrt(st.capped / 100))) * 10) / 10;
+  const score = Math.round((sum / Math.max(0.6, (st.capped / 100) ** 0.35)) * 10) / 10;
   if (!solved.solved) return { tier: 0, score, peak, stats: st };
   let tier = 5;
-  if (st.l3d2) tier = 5;
-  else for (let t = 1; t <= 4; t++) {
+  for (let t = 1; t <= 4; t++) {
     const lim = LIMITS[TIERS[t - 1]];
     if (score <= lim.score && peak <= lim.peak) { tier = t; break; }
   }

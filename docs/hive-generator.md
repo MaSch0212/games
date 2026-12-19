@@ -71,7 +71,7 @@ Changed:
   trials work; summed and divided by `sqrt(capped / 100)` (at least 1). The solver takes every pair at a stuck point
   at once, and of the trials that work among the next few it takes the shortest chain, so the score no longer depends on
   the order. Tiers, calibrated on what the play reviewer felt against the new score of round 1's levels: Medium up to
-  6 with no trial, Hard up to 14, Expert up to 22, Master above (ceiling 60). Stars from the hard steps and the size:
+  6 with no trial, Hard up to 14, Expert up to 22, Master above (ceiling 60). (Round 2 changed all of this.) Stars from the hard steps and the size:
   `three = floor(hard / 12 + capped / 450)`, `two = three + 1 + floor(hard / 8 + capped / 450)`.
 - **Shapes** (`shapes.js`): families (hexagon, lobes, ring, bean, flower, blob) with symmetry top to bottom (keeps the
   hex grid at any width), left to right on odd widths, or both; nubs pruned, bites filled, holes two steps inside and
@@ -89,3 +89,52 @@ Changed:
 
 After: all 16 hit their tier but the full-size count-line-ring Master (Expert); every asked feature used; full-size
 Master median 38 s, max 41 s (throttled to two cores at below-normal priority).
+
+### Round 2 (2026-12-19)
+
+Sample: 16 levels, seed 2. Same three views.
+
+Found:
+
+- **The score was not stable**: the same puzzle with its cells numbered differently scored 9 to 21 (a tier apart).
+  A trial step took the shortest chain among the first few trials that worked, in an order that depends on cell
+  numbers, and "chain" counted the cells the queue happened to set.
+- **The solver could only join two clues**: a clue holding two others that share no cells (a radius count over two
+  counts, a line over two lines) is counting at a glance for a player but took the solver a trial, even a nested one: a
+  level rated Master played Hard.
+- Feature credit said a run mark did the work when the plain count did; a `?` could erase the last `{}`/`-`.
+- **Combs all alike still**: every family stretched to the board's box and cut at a share of it (overlap between
+  families 0.7-0.85); the top-to-bottom mirror on most of them. Honey off the rim (belts of 0s, a field of 42 zeros);
+  line-clue numbers of neighbouring cells pointing into one gap on top of each other; a crown of line clues on the
+  top rim; start cells touching; holes grown into random shapes.
+- A `{}` on a line that jumps a hole calls two far cells neighbours, which looks wrong.
+- Small boards could not reach Expert (the size divisor never went below 1); full-size Master hit 1 in 5 once combs
+  had a fair size.
+
+Changed:
+
+- **Solver**: depth-1 trials try every cell and take all that work as one step (`ways` = how many), so the order no
+  longer matters; a trial's chain is counted in rounds of single clues (`ctx.at`), not cells; level 2 takes every pair
+  of the clues known when the step began (clues its own decisions show wait for the next step); a new step **three
+  clues as sets** (`sets`); a kind of clue is credited only when it did the work (a cell's run mark only when the count
+  alone would not decide; a run-marked line whenever it decides, since its mark rarely decides alone).
+- **Score**: a step costs `base × ways × 2 / (1 + min(ways, 4))`; bases: two clues 1, with a run mark or the total
+  1.5, three as sets 1.75, the total alone 0.5, a trial 3 + 1 per round beyond two (at most 7), a nested trial 10. The
+  sum is divided by `max(0.6, (capped / 100) ^ 0.35)`. A nested trial no longer makes a level Master by itself.
+  Thresholds, calibrated again on the levels of rounds 1 and 2 against the play reviewers' own tiers: Medium up to 6
+  with no trial, Hard up to 22, Expert up to 38, Master above (ceiling 100). One miss left: a 186-cell level felt Hard
+  and scores 26.
+- **Master** may use nested trials on combs up to 300 cells (they cost little now), on the 16 most recent cells.
+- **Shapes**: each comb its own size and proportions (not the board's box): a size from 0.78 to 1 of the shorter
+  half-side, its own aspect, a small offset; cut at the family's own outline but at least 45 % of the board (rings keep
+  their own); lobes 2-4 with a waist; flowers 3-5 petals, deeper; symmetry on 25-40 % of combs; holes compact (a pair,
+  a line of three, a triangle, a rosette of seven on big combs). Overlap between families now 0.5-0.75.
+- **Honey**: one nest in three on the rim; the best of six layouts by balance in sixths of the board (20 points) and
+  by the widest field of 0s (at most 8 + cells / 40).
+- **Clues**: no two line-clue numbers closer than 1.3 cell radii; at most half of them in the top third (soft); start
+  cells three steps apart (two on combs under 60 cells); no run mark on a line that jumps a gap; on boards over 200
+  cells no line holding more than 6 honey.
+
+After: all 16 hit their tier. Full-size Master: 5 of 5 in a bench, median 40 s, max 44 s (throttled). Open:
+`lineRun` asked for but unused on most levels that ask for it; Easy levels open everything from one start (fine) but
+Medium/Hard still show stretches of 55-90 % on some levels.
