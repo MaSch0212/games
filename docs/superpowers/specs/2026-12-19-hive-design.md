@@ -82,9 +82,13 @@ time. Generous by design: a calm first solve should usually earn it, nobody shou
   a pause gives no free thinking time. The game also pauses itself when the tab is hidden or the window loses focus.
 - A level resumed from its save shows its time so far and opens paused; the player resumes it.
 - A replay starts a fresh timer and can earn Swift again.
-- Par: from the level itself at first, about 3 s per capped cell plus 15 s per hard step, doubled (builder's call; to
-  be checked by playing). Later from real play: the time three players in four beat on their first clean solve of a
-  daily, never stricter than the first par.
+- Par (owner: by how hard each move is to see, not a flat rate): a good player's time, simulated from the solver's
+  steps, × 1.5. Per step: clicking (about 0.5 s per cell it opens), finding it (a few seconds, more when it is away
+  from the last move or the board has many open clues) and thinking by kind (one clue 2-3 s, two or three clues
+  together 8-12 s, a trial 20-40 s by its chain, a nested trial about a minute). A full-size Master lands near 15
+  minutes. The owner calibrates the numbers: the play screen logs each reveal's time and its solver step, and the
+  owner's own play fits them. Later, real play can loosen par (the time three players in four beat on their first
+  clean solve of a daily), never tighten it.
 
 ### Difficulty
 
