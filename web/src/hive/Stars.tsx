@@ -2,10 +2,16 @@ import { Index, Show } from 'solid-js';
 import { ICONS } from '../shared/Icon';
 import { t } from './i18n';
 
-export const Stars = (props: { n: number }) => (
+/** `assisted`: earned with a tip, drawn in silver. */
+export const Stars = (props: { n: number; assisted?: boolean }) => (
   <Index each={[0, 1, 2]}>
-    {(i) => <svg class="star" classList={{ on: i() < props.n }} style={{ '--n': i() }} aria-hidden="true"><use href={`${ICONS}#star`} /></svg>}
+    {(i) => <svg class="star" classList={{ on: i() < props.n, assisted: !!props.assisted }} style={{ '--n': i() }} aria-hidden="true"><use href={`${ICONS}#star`} /></svg>}
   </Index>
+);
+
+/** Marks a level won only with the help of a tip so far. */
+export const TipMark = () => (
+  <svg class="tip-mark" role="img" aria-label={t('assisted')}><use href={`${ICONS}#lightbulb`} /></svg>
 );
 
 export const Pips = (props: { tier: number }) => (

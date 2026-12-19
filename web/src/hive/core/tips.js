@@ -24,3 +24,23 @@ export function findTip(board, open) {
   const srcs = r.why.get(best) ?? [];
   return { cell: best, honey: !!board.honey[best], from: [...new Set(srcs.filter((s) => s !== 'total'))], total: srcs.includes('total') };
 }
+
+/** Play time a tip takes to charge (ms), and how many a player can hold. */
+export const TIP_MS = 3 * 60 * 1000;
+export const TIP_MAX = 3;
+
+/** Whether a level of this tier (1 Easy to 5 Master) gives tips: Hard and harder. */
+export const tipsFor = (tier) => tier >= 3;
+
+/**
+ * The tips after `ms` more of play: the charge fills, each full one is a tip held; with TIP_MAX held nothing charges.
+ * @param {{ held: number, charge: number }} s
+ */
+export function chargeTips(s, ms) {
+  let { held, charge } = s;
+  if (held >= TIP_MAX) return { held, charge: 0 };
+  charge += Math.max(0, ms);
+  while (charge >= TIP_MS && held < TIP_MAX) { held++; charge -= TIP_MS; }
+  if (held >= TIP_MAX) charge = 0;
+  return { held, charge };
+}

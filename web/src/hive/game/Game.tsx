@@ -6,12 +6,14 @@ import { BackLink } from '../../shared/BackLink';
 import { jingle, setMusic, sfx, stopJingle, winScreenSounds } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
 import { leftHanded } from '../../sokoban/state/prefs';
+import { testing } from '../../sokoban/state/testing';
 import { solve } from '../core/solver.js';
 import { cappedLeft, guess, honeyLeft, isWon, newPlay, stepOf } from '../core/game.js';
 import { APART, HIDDEN, RADIUS, TOGETHER, parse } from '../core/rules.js';
+import { chargeTips, findTip, TIP_MAX, TIP_MS, tipsFor } from '../core/tips.js';
 import { t } from '../i18n';
 import type { HiveLevel } from '../levels';
-import { Badges, clock, Pips, Stars } from '../Stars';
+import { Badges, clock, Pips, Stars, TipMark } from '../Stars';
 import { progress } from '../state/progress';
 import { save, starsFor } from '../state/save';
 import { attachInput, gameKey } from './input';
@@ -77,7 +79,8 @@ function logReveal(entry: Record<string, unknown>) {
   } catch { /* storage full or off */ }
 }
 
-type Win = { mistakes: number; seconds: number; stars: number; flawless: boolean; hadFlawless: boolean; swift: boolean; newBest: boolean };
+type Win = { mistakes: number; seconds: number; stars: number; flawless: boolean; hadFlawless: boolean; swift: boolean; newBest: boolean; assisted: boolean };
+type Tip = { cell: number; honey: boolean; from: string[]; total: boolean };
 
 /** A cell as a symbol in the stats: a cap, or honey in its wax. */
 function Hex(props: { kind: 'cap' | 'honey' }) {
@@ -108,6 +111,15 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   const [started, setStarted] = createSignal(!!kept);
   const [paused, setPaused] = createSignal(!!kept && !isWon(board, play)); // a level resumed opens paused
   const [mode, setMode] = createSignal<'honey' | 'empty'>('honey');
+  // Tips (Hard and harder): one charges every TIP_MS of play, up to TIP_MAX held; a win after one is assisted (silver
+  // stars, no badge, no best time). A restart is a fresh attempt: nothing held, nothing used. Testing mode: unlimited.
+  const tipsOn = tipsFor(def.tier) || testing();
+  const [tipHeld, setTipHeld] = createSignal(kept?.tips?.held ?? 0);
+  let tipCharge = kept?.tips?.charge ?? 0, tipAt = ms; // the play time charged up to
+  const [tipFill, setTipFill] = createSignal(tipCharge / TIP_MS);
+  const [tipUsed, setTipUsed] = createSignal(kept?.tips?.used ?? false);
+  const [tip, setTip] = createSignal<Tip | null>(null); // the tip given (it stays until its cell is opened)
+  const [tipOn, setTipOn] = createSignal(false); // and whether it shows
   const [win, setWin] = createSignal<Win | null>(null);
   const [restartArmed, setRestartArmed] = createSignal(false);
   const feats = featuresOn(board, def);
@@ -123,11 +135,37 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   let lastReveal = -1;
 
   const elapsed = () => ms + (runningSince >= 0 ? performance.now() - runningSince : 0);
+  /** Charges the tips with the play time since the last call. */
+  function accrue() {
+    if (!tipsOn) return;
+    const e = elapsed(), r = chargeTips({ held: tipHeld(), charge: tipCharge }, e - tipAt);
+    tipAt = e; tipCharge = r.charge;
+    if (r.held > tipHeld()) { setTipHeld(r.held); heard('tipReady'); }
+    setTipFill(r.held >= TIP_MAX ? 1 : r.charge / TIP_MS);
+  }
+  const showTip = (on: boolean) => { setTipOn(on); renderer?.setTip(on ? tip() : null); };
+  function tipTapped() {
+    if (done || win() || help()) return;
+    if (tip()) { if (tipOn()) heard('tipHide'); else heard('tip'); showTip(!tipOn()); return; }
+    if (tipHeld() <= 0 && !testing()) return;
+    let found: Tip | null = null;
+    try { found = findTip(board, play.open); } catch { /* no tip then */ }
+    if (!found) return;
+    if (paused()) pause(false);
+    if (!testing()) setTipHeld(tipHeld() - 1);
+    setTipUsed(true);
+    setTip(found);
+    heard('tip');
+    showTip(true);
+    keep();
+  }
+  const tipTitle = () => testing() ? t('tipUnlimited') : tip() && tipOn() ? t('tipHide')
+    : `${t('tipHeld', { n: tipHeld(), max: TIP_MAX })} · ${tipHeld() >= TIP_MAX ? t('tipFull') : t('tipNext', { t: clock(Math.ceil((1 - tipFill()) * TIP_MS / 1000)) })}`;
   let done = false; // the level is won (the dialog comes a moment later)
   const blocked = () => done || !!win() || !!help() || paused();
   function run(on: boolean) {
-    if (on && runningSince < 0) { runningSince = performance.now(); tickTimer = window.setInterval(() => setShownSec(Math.floor(elapsed() / 1000)), 250); }
-    if (!on && runningSince >= 0) { ms = elapsed(); runningSince = -1; clearInterval(tickTimer); setShownSec(Math.floor(ms / 1000)); }
+    if (on && runningSince < 0) { runningSince = performance.now(); tickTimer = window.setInterval(() => { setShownSec(Math.floor(elapsed() / 1000)); accrue(); }, 250); }
+    if (!on && runningSince >= 0) { accrue(); ms = elapsed(); runningSince = -1; clearInterval(tickTimer); setShownSec(Math.floor(ms / 1000)); }
   }
   /** Runs the clock when the level is under way and nothing stops it. */
   const sync = () => run(!done && started() && !paused() && !help() && document.visibilityState === 'visible');
@@ -139,7 +177,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     sync();
     keep(); // the time so far, kept (a reload or a closed tab runs no cleanup)
   }
-  const keep = () => { if (started() && !done) progress.store(def, play, elapsed()); };
+  const keep = () => { if (started() && !done) progress.store(def, play, elapsed(), tipsOn ? { held: tipHeld(), charge: tipCharge, used: tipUsed() } : undefined); };
   const refresh = () => setCounts({ mistakes: play.mistakes, caps: cappedLeft(board, play), honey: honeyLeft(board, play) });
 
   function hintKey(h: ReturnType<NonNullable<typeof renderer>['hitAt']>) {
@@ -156,6 +194,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     else {
       if (honey) heard('honey'); else heard('empty');
       renderer?.reveal(c);
+      if (tip()?.cell === c) { setTip(null); showTip(false); }
       const now = performance.now(), s = stepAt && stepAt[c] >= 0 ? steps![stepAt[c]] : null;
       logReveal({ level: def.id, ms: Math.round(now - lastReveal), step: stepAt?.[c] ?? -1, kind: s ? (s.level === 3 ? (s.depth! > 1 ? 'nested' : s.pairs ? 'trialPairs' : 'trial') : s.level === 2 ? (s.sets ? 'sets' : 'pair') : 'single') : null, chain: s?.chain, at: Date.now() });
       lastReveal = now;
@@ -171,10 +210,11 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     progress.clear(def.id);
     renderer?.clearHints();
     const seconds = Math.floor(ms / 1000); // as the clock shows it
-    const r = save.recordWin(def, play.mistakes, seconds);
+    setTip(null); showTip(false);
+    const r = save.recordWin(def, play.mistakes, seconds, false, tipUsed());
     renderer?.celebrate();
     jingle('win', 0.1);
-    const w: Win = { mistakes: play.mistakes, seconds, stars: r.stars, flawless: r.flawless, hadFlawless: r.hadFlawless, swift: r.swift, newBest: r.isBest && r.hadBest };
+    const w: Win = { mistakes: play.mistakes, seconds, stars: r.stars, flawless: r.flawless, hadFlawless: r.hadFlawless, swift: r.swift, newBest: r.isBest && r.hadBest, assisted: tipUsed() };
     winTimer = window.setTimeout(() => setWin(w), reducedMotion ? 0 : 1100);
   }
 
@@ -187,6 +227,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     play = newPlay(board);
     done = false;
     ms = 0; setShownSec(0);
+    tipAt = 0; tipCharge = 0; setTipFill(0); setTipHeld(0); setTipUsed(false); setTip(null); showTip(false);
     setStarted(false); setPaused(false); setWin(null);
     progress.clear(def.id);
     renderer?.setHidden(false);
@@ -297,7 +338,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
           <span title={t('bestTitle')}>
             <Icon name="trophy" /><span class="vh">{t('best')}</span> <b>{save.best(def.id) ?? '–'}</b>
             <Show when={save.best(def.id) != null}>
-              <span class="stars small"><Stars n={save.starsOf(def)} /><Badges flawless={save.flawless(def.id)} swift={save.swift(def.id)} /></span>
+              <span class="stars small"><Stars n={save.starsOf(def)} assisted={save.assisted(def.id)} /><Badges flawless={save.flawless(def.id)} swift={save.swift(def.id)} /><Show when={save.assisted(def.id)}><TipMark /></Show></span>
             </Show>
             <Show when={save.bestTime(def.id) != null}>
               <span class="vh">{t('bestTime')}</span> <b class="clock">{clock(save.bestTime(def.id)!)}</b>
@@ -307,7 +348,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
         <div class="stats">
           <span title={t('mistakes')}><Icon name="x" /><span class="vh">{t('mistakes')}</span> <b classList={{ low: counts().mistakes > def.stars[1] }}>{counts().mistakes}</b></span>
           <span title={t('caps')}><Hex kind="cap" /><span class="vh">{t('caps')}</span> <b>{counts().caps}</b></span>
-          <span title={t('honeyLeft')}><Hex kind="honey" /><span class="vh">{t('honeyLeft')}</span> <b>{counts().honey}</b></span>
+          <span title={t('honeyLeft')} classList={{ 'tip-cue': tipOn() && !!tip()?.total }}><Hex kind="honey" /><span class="vh">{t('honeyLeft')}</span> <b>{counts().honey}</b></span>
           <span title={t('parTitle', { t: clock(def.par) })}>
             <Icon name="clock" /><span class="vh">{t('time')}</span> <b class="clock" classList={{ over: shownSec() > def.par }}>{clock(shownSec())}</b>
             <span class="to-beat"><span aria-hidden="true">/</span><span class="vh">{t('toBeat')}</span> {clock(def.par)}</span>
@@ -341,6 +382,14 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
               <Icon name="rotate-ccw" />
               <span class="lbl stack"><span aria-hidden={restartArmed()}>{t('restart')}</span><span aria-hidden={!restartArmed()}>{t('restartConfirm')}</span></span>
             </button>
+            {/* tips: the count held, the next one's charge filling along the bottom */}
+            <Show when={tipsOn}>
+              <button type="button" class="tip-btn hive-tip" data-sfx="none" classList={{ on: tipOn(), full: tipHeld() >= TIP_MAX }} style={{ '--charge': tipFill() }}
+                disabled={!!win() || (!tip() && tipHeld() <= 0 && !testing())} aria-pressed={tipOn()} title={tipTitle()} aria-label={`${t('tip')}: ${tipTitle()}`} onClick={tipTapped}>
+                <Icon name="lightbulb" /><span class="lbl">{t('tip')}</span>
+                <span class="tip-count" aria-hidden="true">{testing() ? '∞' : tipHeld()}</span>
+              </button>
+            </Show>
           </div>
           {/* what a tap says on a touch screen (a mouse has its two buttons); shown on every device, Space swaps */}
           <div class="grp hive-mode">
@@ -362,10 +411,11 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
               <WinSounds stars={w.stars} flawless={w.flawless} swift={w.swift} />
               <h2 class="win-title">{t(w.swift ? 'win.swift' : w.flawless ? 'win.flawless' : 'win.' + w.stars)}</h2>
               <div class="win-rating">
-                <div class="stars big"><Stars n={w.stars} /></div>
+                <div class="stars big"><Stars n={w.stars} assisted={w.assisted} /></div>
                 <Show when={w.flawless}><div class="win-badge"><Icon name="badge-check" class="badge" label={t('flawless')} /></div></Show>
                 <Show when={w.swift}><div class="win-badge optimal stacked"><Icon name="badge-star" class="badge optimal" label={t('swift')} /></div></Show>
               </div>
+              <Show when={w.assisted}><div class="win-tip"><TipMark /> {t('assisted')}</div></Show>
               <div class="win-stats">
                 <div class="stat" classList={{ ok: w.mistakes === 0 }}><b>{w.mistakes}</b><span>{t('mistakes')}</span></div>
                 <div class="stat" classList={{ ok: starsFor(def, w.mistakes) === 3 }}><b>{def.stars[1]}</b><span>{t('for3')}</span></div>

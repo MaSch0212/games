@@ -1,10 +1,12 @@
-// Levels in play, on this device only (never synced): the cells opened, the mistakes and the time so far, written
+// Levels in play, on this device only (never synced): the cells opened, the mistakes, the time so far and the tips
+// (held, the next one's charge, whether one was used), written
 // after every move and cleared at a win or a restart. Each entry carries a hash of the level's layout and is dropped
 // when the level changed (Hive is in Beta: levels may be made anew).
 import { createSignal } from 'solid-js';
 
 const KEY = 'games.hive.progress';
-type Entry = { hash: string; open: string; mistakes: number; ms: number };
+export type TipState = { held: number; charge: number; used: boolean };
+type Entry = { hash: string; open: string; mistakes: number; ms: number; tips?: TipState };
 type Layout = { id: string; rows: string[]; marks: string[]; lines: unknown[] };
 
 export function layoutHash(lv: Layout) {
@@ -24,14 +26,14 @@ export function createProgress(storage?: Storage) {
     /** Whether a level has a game in play kept (the hub marks it). */
     inProgress: (id: string) => { revision(); return !!all[id]; },
     /** The kept game of a level, or null (none, or the level changed since). */
-    load(lv: Layout): { open: Uint8Array; mistakes: number; ms: number } | null {
+    load(lv: Layout): { open: Uint8Array; mistakes: number; ms: number; tips?: TipState } | null {
       const e = all[lv.id];
       if (!e) return null;
       if (e.hash !== layoutHash(lv)) { delete all[lv.id]; write(); return null; }
-      return { open: Uint8Array.from(e.open, (ch) => (ch === '1' ? 1 : 0)), mistakes: e.mistakes, ms: e.ms };
+      return { open: Uint8Array.from(e.open, (ch) => (ch === '1' ? 1 : 0)), mistakes: e.mistakes, ms: e.ms, tips: e.tips };
     },
-    store(lv: Layout, play: { open: Uint8Array; mistakes: number }, ms: number) {
-      all[lv.id] = { hash: layoutHash(lv), open: Array.from(play.open).join(''), mistakes: play.mistakes, ms: Math.round(ms) };
+    store(lv: Layout, play: { open: Uint8Array; mistakes: number }, ms: number, tips?: TipState) {
+      all[lv.id] = { hash: layoutHash(lv), open: Array.from(play.open).join(''), mistakes: play.mistakes, ms: Math.round(ms), ...(tips ? { tips: { ...tips, charge: Math.round(tips.charge) } } : {}) };
       write();
     },
     clear(id: string) { if (all[id]) { delete all[id]; write(); } },

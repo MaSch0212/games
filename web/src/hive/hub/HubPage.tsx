@@ -9,7 +9,7 @@ import { usePageClass } from '../../shared/page';
 import { testing } from '../../sokoban/state/testing';
 import { t } from '../i18n';
 import { LEVELS } from '../levels';
-import { Badges, Pips, Stars } from '../Stars';
+import { Badges, Pips, Stars, TipMark } from '../Stars';
 import { save } from '../state/save';
 import { progress } from '../state/progress';
 import { HelpDialog } from '../game/HelpDialog';
@@ -73,9 +73,10 @@ export function HubPage() {
                         }>
                           <A class="lvl" classList={{ done: save.isDone(level), current: i === next(), 'in-play': progress.inProgress(level.id) }} data-tier={level.tier} href={`/hive/level/${i + 1}`}>
                             <span>{i + 1}</span>
-                            <span class="stars"><Stars n={save.starsOf(level)} /></span>
+                            <span class="stars"><Stars n={save.starsOf(level)} assisted={save.assisted(level.id)} /></span>
                             <span class="pips" title={t('label.' + level.label)}><Pips tier={level.tier} /></span>
                             <Badges flawless={save.flawless(level.id)} swift={save.swift(level.id)} />
+                            <Show when={save.assisted(level.id)}><TipMark /></Show>
                           </A>
                         </Show>
                       );

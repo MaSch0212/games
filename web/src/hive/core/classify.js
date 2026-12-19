@@ -48,6 +48,7 @@ export function maxScore(tier) {
  * hard (hard steps), lead (share of the capped cells decided before the first hard step), stretch (the longest share
  * decided by single clues in a row) } }.
  */
+/** @param {{ solved: boolean, steps: any[], state?: Int8Array, why?: Map<number, string[]> }} [solved] */
 export function rate(board, solved = solve(board)) {
   const st = { l1: 0, l2: 0, l3: 0, l3d2: 0, capped: 0, hard: 0, lead: 0, stretch: 0 };
   for (let c = 0; c < board.n; c++) if (!board.open[c]) st.capped++;
@@ -82,6 +83,7 @@ export function rate(board, solved = solve(board)) {
 }
 
 /** [most mistakes for two stars, for three stars]: more room for more hard steps and a bigger board. */
+/** @param {{ solved: boolean, steps: any[], state?: Int8Array, why?: Map<number, string[]> }} [solved] */
 export function starLines(board, tier, solved = solve(board)) {
   let capped = 0;
   for (let c = 0; c < board.n; c++) if (!board.open[c]) capped++;

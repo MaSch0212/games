@@ -53,7 +53,7 @@ const PALETTE = {
     comb: ['#4d3624', '#3a2819'], combEdge: '#21160c', num: '#f8ead0', numDim: '#bfa98a',
     line: '#f8ead0', tab: '#3a2819', tabEdge: '#a9864f',
     shape: '#4a3a22', shapeEdge: '#2e2414', shapeSide: '#2a2012', edgeMark: '#f2c35a', edgeShade: 'rgba(22, 14, 6, 0.88)',
-    veil: 'rgba(16, 9, 3, 0.6)', washEdge: 'rgba(255, 244, 200, 0.95)', hover: 'rgba(255, 255, 255, 0.75)', miss: '#ff5d4a',
+    tip: '#8ee7ff', veil: 'rgba(16, 9, 3, 0.6)', washEdge: 'rgba(255, 244, 200, 0.95)', hover: 'rgba(255, 255, 255, 0.75)', miss: '#ff5d4a',
   },
   light: {
     bg: '#f4e6c6', bgDot: 'rgba(120, 80, 20, 0.06)',
@@ -62,7 +62,7 @@ const PALETTE = {
     comb: ['#6b4a2f', '#553a24'], combEdge: '#3a2716', num: '#fff3dc', numDim: '#d8c3a2',
     line: '#4a3220', tab: '#fff3dc', tabEdge: '#9b7330',
     shape: '#dcc690', shapeEdge: '#b89a5c', shapeSide: '#a88a4e', edgeMark: '#f2c35a', edgeShade: 'rgba(70, 44, 12, 0.9)',
-    veil: 'rgba(60, 40, 20, 0.45)', washEdge: 'rgba(130, 80, 10, 0.9)', hover: 'rgba(60, 35, 10, 0.7)', miss: '#d8392b',
+    tip: '#0d84b8', veil: 'rgba(60, 40, 20, 0.45)', washEdge: 'rgba(130, 80, 10, 0.9)', hover: 'rgba(60, 35, 10, 0.7)', miss: '#d8392b',
   },
 };
 
@@ -162,6 +162,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   let hidden = false; // paused: no clue shows
   const hints = new Set(); // 'r<cell>' or 'l<line>'
   let held = null;
+  // a tip: the cell to work out next (a pulsing ring) and the clues it rests on ('c<cell>' or 'l<line>'), lit like hints
+  let tip = null;
   let pointer = null; // mouse position (CSS px), for the hover outline
   let dirty = true, raf = 0, idleTimer = 0, due = 0;
   let fx = []; // { kind: 'open' | 'shake' | 'bee', c, t0, honey? }
@@ -298,10 +300,13 @@ export function createRenderer(canvas, stage, board, opts = {}) {
 
   const hintCells = () => {
     const set = new Set();
-    for (const h of [...hints, ...(held ? [held] : [])]) {
-      if (h[0] === 'r') for (const c of board.radius[+h.slice(1)]) set.add(c);
-      else for (const c of board.lines[+h.slice(1)].cells) set.add(c);
+    for (const h of [...hints, ...(held ? [held] : []), ...(tip?.from ?? [])]) {
+      const at = +h.slice(1);
+      if (h[0] === 'r') for (const c of board.radius[at]) set.add(c);
+      else if (h[0] === 'c') for (const c of board.honey[at] ? board.radius[at] : board.rings[at].filter((v) => v >= 0)) set.add(c);
+      else for (const c of board.lines[at].cells) set.add(c);
     }
+    if (set.size && tip) set.add(tip.cell);
     return set;
   };
 
@@ -315,7 +320,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const fontN = u * 0.78, fontS = u * 0.6;
     const lit = hidden ? new Set() : hintCells();
     // the honey counts asked about: kept bright (not counted themselves, but what the spotlight is for)
-    const sources = new Set(hidden ? [] : [...hints, ...(held ? [held] : [])].filter((h) => h[0] === 'r').map((h) => +h.slice(1)));
+    const sources = new Set(hidden ? [] : [...hints, ...(held ? [held] : []), ...(tip?.from ?? [])].filter((h) => h[0] === 'r' || h[0] === 'c').map((h) => +h.slice(1)));
     // from the top down, so each cell's side lies under the cell in front of it
     for (const c of drawOrder()) {
       const [sx, sy] = toScreen(cx(c), cy(c));
@@ -348,7 +353,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     board.lines.forEach((line, i) => {
       if (hidden) return;
       const t = tabAt(line), [sx, sy] = toScreen(t.x, t.y);
-      const on = !hidden && (hints.has('l' + i) || held === 'l' + i);
+      const on = !hidden && (hints.has('l' + i) || held === 'l' + i || !!tip?.from.includes('l' + i));
       lctx.save();
       // its side: the tab set down a little, so it stands like the caps
       lctx.save(); lctx.translate(sx, sy + u * TAB_SIDE); lctx.rotate(t.rot);
@@ -497,7 +502,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const idle = () => {
     const now = performance.now();
     return !fx.length && !(pim.flinchT0 >= 0 && now - pim.flinchT0 < FLINCH_MS) && !(pim.mood === 'happy' && now - pim.moodT0 < WIN_MS) &&
-      !(pim.hopT0 >= 0 && now - pim.hopT0 < HOP_MS) && fade.t0 < 0;
+      !(pim.hopT0 >= 0 && now - pim.hopT0 < HOP_MS) && fade.t0 < 0 && !(tip && !hidden && !reducedMotion);
   };
 
   function draw() {
@@ -532,6 +537,12 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         const q = 1 - (1 - p) ** 2, x = (1 - q) ** 2 * hx + 2 * (1 - q) * q * mx + q * q * sx, y = (1 - q) ** 2 * hy + 2 * (1 - q) * q * my + q * q * sy;
         drawBee(ctx, x, y + Math.sin(now / 40) * 1.5, Math.max(6, Math.min(12, u * 0.35)), Math.atan2(sy - hy, sx - hx) * 0.3);
       }
+    }
+    // the tip's cell: a ring breathing in and out
+    if (tip && !hidden) {
+      const [sx, sy] = toScreen(cx(tip.cell), cy(tip.cell)), k = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260);
+      hexPath(ctx, sx, sy, u * (1.04 + 0.08 * k)); ctx.lineWidth = Math.max(2.5, u * (0.1 + 0.06 * k)); ctx.strokeStyle = C.tip;
+      ctx.shadowColor = C.tip; ctx.shadowBlur = 6 + 10 * k; ctx.stroke(); ctx.shadowBlur = 0;
     }
     // the mouse's cell
     if (pointer && !hidden) {
@@ -666,6 +677,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     toggleHint(key) { const on = !hints.has(key); if (on) hints.add(key); else hints.delete(key); dirty = true; loop(); return on; },
     setHeld(key) { if (held === key) return; held = key; dirty = true; loop(); },
     clearHints() { hints.clear(); held = null; dirty = true; loop(); },
+    /** Shows a tip ({ cell, from }: the cell to work out, the clues it rests on) or, with null, none. */
+    setTip(t) { tip = t; dirty = true; loop(); },
     /** Paused (h) or not: the board fades to its bare shape and back (at once with `instant` or reduced motion). */
     setHidden(h, instant = false) {
       if (hidden !== h) {

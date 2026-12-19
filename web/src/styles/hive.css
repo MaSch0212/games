@@ -123,3 +123,14 @@
 @keyframes hive-hold { from { transform: scale(0.5); border-width: 2px; } to { transform: scale(1.7); border-width: 3px; box-shadow: 0 0 8px var(--accent); } }
 /* near the right edge the mouse goes on the arrow's left, so it stays in view */
 .hive-ctl-pointer.flip .hive-ctl-mouse { left: -44px; }
+
+/* the tip button: the next tip's charge fills along its bottom; lit while its tip shows */
+.hive-tip { position: relative; }
+.hive-tip::after { content: ''; position: absolute; left: 18%; bottom: 0.3rem; height: 3px; border-radius: 2px; width: calc(64% * var(--charge, 0));
+  background: var(--accent); opacity: 0.85; transition: width 0.25s linear; }
+.hive-tip.full::after { opacity: 0; }
+.grp > button.hive-tip.on { background: var(--sunken); }
+.grp > button.hive-tip.on .i { color: #8ee7ff; filter: drop-shadow(0 0 4px rgba(142, 231, 255, 0.8)); }
+:root[data-theme="light"] .grp > button.hive-tip.on .i { color: #0d84b8; filter: none; }
+/* a tip that rests on the honey still hidden: that count glows */
+.hive-stats .tip-cue { box-shadow: inset 0 0 0 2px #8ee7ff; border-radius: 999px; }
