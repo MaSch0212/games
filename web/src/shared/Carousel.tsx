@@ -5,7 +5,7 @@
 // All cards are laid out on top of each other and only the current one shows, so the dialog keeps the height of the
 // tallest card and does not jump as the cards turn. A card's body gets `active`: whether it is the one shown, so a
 // scene plays only there.
-import { createSignal, For, type JSX, onMount, Show } from 'solid-js';
+import { createEffect, createSignal, For, type JSX, onMount, Show } from 'solid-js';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
 
@@ -32,6 +32,18 @@ export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: ()
     queueMicrotask(() => primary?.focus());
   };
   onMount(() => queueMicrotask(() => primary?.focus()));
+  // bookmarks on one line that scrolls (a short screen): the current one is brought into view as the cards turn
+  let marks: HTMLElement | undefined;
+  createEffect(() => {
+    i();
+    queueMicrotask(() => {
+      const on = marks?.querySelector<HTMLElement>('[aria-current="true"]');
+      if (!marks || !on || marks.scrollWidth <= marks.clientWidth) return;
+      const left = on.offsetLeft - (marks.clientWidth - on.offsetWidth) / 2;
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      marks.scrollTo({ left: Math.max(0, left), behavior: still ? 'auto' : 'smooth' });
+    });
+  });
   let downX: number | null = null;
 
   return (
@@ -46,7 +58,7 @@ export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: ()
         {(close) => <button type="button" class="carousel-close" aria-label={t('close')} title={t('close')} onClick={() => close()()}><Icon name="x" /></button>}
       </Show>
       <Show when={sections().length > 1}>
-        <nav class="carousel-marks" aria-label={t('sections')}>
+        <nav class="carousel-marks" ref={marks} aria-label={t('sections')}>
           <For each={sections()}>
             {(s, k) => {
               const last = () => (sections()[k() + 1]?.first ?? n()) - 1;

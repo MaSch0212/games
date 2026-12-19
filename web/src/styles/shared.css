@@ -191,7 +191,9 @@ button.primary:active:not(:disabled) { box-shadow: 0 1px 0 #b5741c, inset 0 1px 
 
 /* ---- a tutorial, one card at a time (shared/Carousel.tsx) ---- */
 .carousel { display: flex; flex-direction: column; gap: 0.75rem; min-height: 0; }
-.carousel-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; }
+.carousel-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; position: relative; }
+/* where they stand on one line that scrolls, a finger moves it sideways (the game page takes every other swipe) */
+body .overlay .carousel-marks.carousel-marks, body .overlay .carousel-marks.carousel-marks * { touch-action: pan-x; }
 .carousel-marks button { border-radius: 999px; padding: 0.25rem 0.75rem; min-height: 0; font-size: 0.85rem; color: var(--muted); }
 .carousel-marks button[aria-current="true"] { background: var(--accent); border-color: var(--accent); color: #1a1300; font-weight: 700; }
 /* every card in the same grid cell: the card area is as tall as the tallest, only the current one shows */
