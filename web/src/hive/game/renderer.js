@@ -50,7 +50,7 @@ const PALETTE = {
   dark: {
     bg: '#1d150c', bgDot: 'rgba(255, 214, 140, 0.04)',
     cap: ['#f6e2a6', '#e7c46f', '#b98d3a'], capEdge: '#7a5a22', capSide: ['#9a6f2c', '#5e4119'], wall: ['#d2aa60', '#a07936'], wallSide: ['#8a6430', '#4a3415'], tabSide: '#5e4119',
-    honey: ['#ffcf5a', '#f0a21b', '#b5650a'], honeyEdge: '#6b3a06', drop: 'rgba(255, 248, 225, 0.85)',
+    honey: ['#ffcf5a', '#f3a621', '#dc8412'], honeyEdge: '#6b3a06', drop: 'rgba(255, 248, 225, 0.85)',
     comb: ['#4d3624', '#3a2819'], combEdge: '#21160c', num: '#f8ead0', numDim: '#bfa98a',
     line: '#f8ead0', tab: '#3a2819', tabEdge: '#a9864f',
     shape: '#4a3a22', shapeEdge: '#2e2414', shapeSide: '#2a2012',
@@ -59,7 +59,7 @@ const PALETTE = {
   light: {
     bg: '#f4e6c6', bgDot: 'rgba(120, 80, 20, 0.06)',
     cap: ['#fff3c9', '#f2d488', '#c99a45'], capEdge: '#9b7330', capSide: ['#c08f45', '#8a6128'], wall: ['#e6c27a', '#bb924a'], wallSide: ['#a87c3c', '#6e4e22'], tabSide: '#8a6128',
-    honey: ['#ffd56a', '#f3a51f', '#b9680c'], honeyEdge: '#7a4307', drop: 'rgba(255, 250, 232, 0.9)',
+    honey: ['#ffd56a', '#f5aa25', '#de8814'], honeyEdge: '#7a4307', drop: 'rgba(255, 250, 232, 0.9)',
     comb: ['#6b4a2f', '#553a24'], combEdge: '#3a2716', num: '#fff3dc', numDim: '#d8c3a2',
     line: '#4a3220', tab: '#fff3dc', tabEdge: '#9b7330',
     shape: '#dcc690', shapeEdge: '#b89a5c', shapeSide: '#a88a4e',
@@ -231,9 +231,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       const q = rr * 0.8;
       if (kind === 'honey') {
         const grad = g.createRadialGradient(m - q * 0.3, m - q * 0.35, q * 0.1, m, m, q * 1.05);
-        grad.addColorStop(0, C.honey[0]); grad.addColorStop(0.5, C.honey[1]); grad.addColorStop(1, C.honey[2]);
+        grad.addColorStop(0, C.honey[0]); grad.addColorStop(0.6, C.honey[1]); grad.addColorStop(1, C.honey[2]);
         hexPath(g, m, m, q); g.fillStyle = grad; g.fill();
-        g.lineWidth = Math.max(1, rr * 0.05); g.strokeStyle = C.honeyEdge; g.stroke();
         g.fillStyle = 'rgba(255, 255, 255, 0.35)';
         g.beginPath(); g.ellipse(m - q * 0.32, m - q * 0.42, q * 0.32, q * 0.12, -0.5, 0, Math.PI * 2); g.fill();
       } else {
@@ -249,8 +248,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         g.closePath();
         g.fillStyle = 'rgba(0, 0, 0, 0.42)'; g.fill('evenodd');
         g.restore();
-        hexPath(g, m, m, q); g.lineWidth = Math.max(1, rr * 0.05); g.strokeStyle = C.combEdge; g.stroke();
       }
+      // where the wall meets what is inside: the same line for both
+      hexPath(g, m, m, q); g.lineWidth = Math.max(1, rr * 0.06); g.strokeStyle = C.capEdge; g.stroke();
     }
     sprites.set(key, pic);
     return pic;
