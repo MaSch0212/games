@@ -7,7 +7,8 @@ export const CHAPTERS = [
   { id: 'basics', adds: ['count'] },
   { id: 'radius', adds: ['radius'] },
   { id: 'line', adds: ['line'] },
-  { id: 'ring', adds: ['ring'] },
+  { id: 'together', adds: ['together'] },
+  { id: 'apart', adds: ['apart'] },
   { id: 'hidden', adds: ['hidden'] },
   { id: 'lineRun', adds: ['lineRun'] },
   { id: 'hole', adds: ['hole'] },
@@ -28,7 +29,8 @@ const STEPS = {
   basics: [1, 1, 1, 2, 2],
   radius: [1, 2, 2, 3, 3],
   line: [1, 2, 2, 3, 3],
-  ring: [2, 2, 3, 3, 4],
+  together: [2, 2, 3, 3],
+  apart: [2, 3, 3, 4],
   hidden: [2, 3, 3, 4],
   lineRun: [2, 3, 3, 4],
   hole: [2, 3, 3, 4, 4],
@@ -76,7 +78,7 @@ export function campaignSlots(tail = 0) {
     const sizes = SIZES[tier];
     const [w, h] = sizes[(i * 7 + 3) % sizes.length];
     // most levels use most features: drop one or two now and then, never counts
-    const drop = [null, 'hole', null, 'lineRun', 'radius', null, 'hidden', 'ring', null, 'line'][i % 10];
+    const drop = [null, 'hole', null, 'lineRun', 'radius', null, 'hidden', i % 20 < 10 ? 'together' : 'apart', null, 'line'][i % 10];
     const features = all.filter((f) => f !== drop && !(drop === 'line' && (f === 'lineRun' || f === 'hole')));
     slots.push({ key: `tail-${i + 1}`, chapter: 'tail', tier, w, h, features });
   }

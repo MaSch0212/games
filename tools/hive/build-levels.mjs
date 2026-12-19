@@ -52,13 +52,15 @@ if (!isMainThread) {
   const tail = +opt('--tail', Math.max(0, old.filter((l) => l.chapter === 'tail').length));
   const slots = campaignSlots(tail);
   const kept = new Map(old.filter((l) => !(redo && l.slot.startsWith(redo))).map((l) => [l.slot, l]));
-  const out = slots.map((s) => kept.get(s.key) ?? null);
+  // a kept level takes its slot's chapter and features as the plan has them now (a split feature renames them)
+  const out = slots.map((s) => { const l = kept.get(s.key); return l ? { ...l, chapter: s.chapter, features: s.features } : null; });
   const todo = slots.map((s, i) => ({ slot: s, index: i })).filter(({ index }) => !out[index]);
   // the slowest first (big Masters), so the threads end together
   todo.sort((a, b) => b.slot.tier * b.slot.w * b.slot.h - a.slot.tier * a.slot.w * a.slot.h);
   console.log(`${slots.length} slots, ${slots.length - todo.length} kept, ${todo.length} to make on ${workers} threads`);
   const save = () => writeFileSync(OUT, JSON.stringify(out.filter(Boolean), null, 0).replace(/\},\{"id"/g, '},\n{"id"') + '\n');
   let done = 0;
+  const total = todo.length;
   const t0 = Date.now();
   await new Promise((resolve) => {
     let running = 0;
@@ -77,7 +79,7 @@ if (!isMainThread) {
         else {
           out[m.index] = m.level;
           const s = slots[m.index];
-          console.log(`${done}/${slots.length - kept.size} ${s.key} tier ${m.level.tier} (asked ${s.tier}) ${s.w}x${s.h} par ${m.level.par} s, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+          console.log(`${done}/${total} ${s.key} tier ${m.level.tier} (asked ${s.tier}) ${s.w}x${s.h} par ${m.level.par} s, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
           if (done % 5 === 0) save();
         }
         next(w);

@@ -6,7 +6,7 @@ import { step } from './grid.js';
 import { BEHIND, levelErrors, parse } from './rules.js';
 
 test('features', () => {
-  expect(FEATURES).toEqual(['count', 'ring', 'hidden', 'radius', 'line', 'lineRun', 'hole']);
+  expect(FEATURES).toEqual(['count', 'together', 'apart', 'hidden', 'radius', 'line', 'lineRun', 'hole']);
 });
 
 test('an Easy level with counts only', () => {
@@ -46,7 +46,7 @@ test('hole line clues sit on a cell below a hole', () => {
 });
 
 test('a Hard level rates Hard and every feature asked for can appear', () => {
-  const g = generate({ w: 10, h: 8, tier: 3, features: ['count', 'line', 'radius', 'ring'], seed: 5 })!;
+  const g = generate({ w: 10, h: 8, tier: 3, features: ['count', 'line', 'radius', 'together', 'apart'], seed: 5 })!;
   expect(g).not.toBeNull();
   expect(levelErrors(g.level)).toEqual([]);
   expect(rate(parse(g.level)).tier).toBe(3);
@@ -54,7 +54,7 @@ test('a Hard level rates Hard and every feature asked for can appear', () => {
 
 test('a level taught a feature needs it', async () => {
   const { needed } = await import('./generator.js');
-  for (const teach of ['ring', 'radius', 'line']) {
+  for (const teach of ['together', 'apart', 'radius', 'line']) {
     const g = generate({ w: 8, h: 6, tier: 2, features: ['count', teach], seed: 3, teach })!;
     const b = parse(g.level);
     expect(needed(b, teach, { maxLevel: 2, maxDepth: 1 }), teach).toBe(true);
@@ -65,4 +65,13 @@ test('a level taught hole clues needs them, also once saved and read back', asyn
   const { needed } = await import('./generator.js');
   const g = generate({ w: 9, h: 7, tier: 2, features: ['count', 'line', 'hole'], seed: 4022, teach: 'hole' })!;
   expect(needed(parse(g.level), 'hole', { maxLevel: 2, maxDepth: 1 })).toBe(true);
+});
+
+test('a level with only one kind of run mark has none of the other', () => {
+  for (const [feat, other] of [['together', 3], ['apart', 2]] as const) {
+    const g = generate({ w: 8, h: 6, tier: 1, features: ['count', feat], seed: 3, teach: feat })!;
+    const b = parse(g.level);
+    expect(b.mark.some((m: number, c: number) => m === other && !b.honey[c]), feat).toBe(false);
+    expect(b.mark.some((m: number, c: number) => m === (other === 3 ? 2 : 3) && !b.honey[c]), feat).toBe(true);
+  }
 });

@@ -447,6 +447,10 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     celebrate() { pim.mood = 'happy'; pim.moodT0 = reducedMotion ? -1 : performance.now(); loop(); },
     calm() { pim.mood = null; loop(); },
     hitAt,
+    /** Where cell c is drawn (CSS px in the canvas): for the help's pointer. @returns {[number, number]} */
+    pointOf(c) { const p = toScreen(cx(c), cy(c)); return [p[0], p[1]]; },
+    /** Where line clue i's tab is drawn (CSS px in the canvas). @returns {[number, number]} */
+    tabPoint(i) { const t = tabAt(board.lines[i]), p = toScreen(t.x, t.y); return [p[0], p[1]]; },
     /** Toggles a hint on (key 'r<cell>' or 'l<line>'); returns whether it is on now. */
     toggleHint(key) { const on = !hints.has(key); if (on) hints.add(key); else hints.delete(key); dirty = true; loop(); return on; },
     setHeld(key) { if (held === key) return; held = key; dirty = true; loop(); },

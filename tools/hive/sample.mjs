@@ -23,15 +23,15 @@ const seed0 = +(args[args.indexOf('--seed') + 1] || 1);
 const png = args.includes('--png');
 mkdirSync(out, { recursive: true });
 
-const ALL = ['count', 'ring', 'hidden', 'radius', 'line', 'lineRun', 'hole'];
+const ALL = ['count', 'together', 'apart', 'hidden', 'radius', 'line', 'lineRun', 'hole'];
 export const SAMPLE = [
   [1, 7, 5, ['count']], [1, 10, 7, ['count', 'line']], [1, 12, 8, ['count', 'radius']],
-  [2, 10, 7, ['count', 'radius']], [2, 12, 8, ['count', 'ring']], [2, 14, 9, ['count', 'line', 'hole']],
-  [3, 12, 8, ['count', 'ring', 'hidden']], [3, 14, 9, ['count', 'line', 'lineRun']], [3, 16, 10, ALL],
+  [2, 10, 7, ['count', 'radius']], [2, 12, 8, ['count', 'together']], [2, 14, 9, ['count', 'line', 'hole']],
+  [3, 12, 8, ['count', 'apart', 'hidden']], [3, 14, 9, ['count', 'line', 'lineRun']], [3, 16, 10, ALL],
   [4, 18, 10, ALL], [4, 22, 12, ['count', 'line', 'radius']], [4, 33, 17, ALL],
-  [5, 14, 9, ALL], [5, 22, 12, ALL], [5, 33, 17, ALL], [5, 33, 17, ['count', 'line', 'ring']],
+  [5, 14, 9, ALL], [5, 22, 12, ALL], [5, 33, 17, ALL], [5, 33, 17, ['count', 'line', 'together', 'apart']],
   // levels that teach one feature (generate's `teach`)
-  [1, 8, 6, ['count', 'ring'], 'ring'], [2, 8, 6, ['count', 'hidden'], 'hidden'], [1, 8, 6, ['count', 'radius'], 'radius'],
+  [1, 8, 6, ['count', 'together'], 'together'], [1, 8, 6, ['count', 'apart'], 'apart'], [2, 8, 6, ['count', 'hidden'], 'hidden'], [1, 8, 6, ['count', 'radius'], 'radius'],
   [1, 8, 6, ['count', 'line'], 'line'], [2, 9, 7, ['count', 'line', 'lineRun'], 'lineRun'], [2, 9, 7, ['count', 'line', 'hole'], 'hole'],
 ];
 

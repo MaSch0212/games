@@ -27,3 +27,26 @@
 .hive-help .carousel-slide p { margin: 0; line-height: 1.4; max-width: 36ch; }
 /* the touch mode means nothing to a mouse (its two buttons say honey and empty): shown on touch screens only */
 @media (hover: hover) and (pointer: fine) { .hive-mode { display: none; } }
+/* the Controls pages: a pointer playing the control, with a label of what it does */
+.hive-ctl { position: relative; }
+.hive-ctl.paused canvas { filter: blur(10px); }
+.hive-ctl-pointer { position: absolute; left: 0; top: 0; pointer-events: none; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); z-index: 2; }
+.hive-ctl-pointer > svg { display: block; fill: #fff; stroke: #222; stroke-width: 1.4; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); transition: transform 0.12s; transform-origin: 1px 1px; }
+.hive-ctl-pointer.press > svg:first-child { transform: scale(0.85); }
+/* the mouse beside the arrow: the button in use lights up */
+.hive-ctl-mouse { position: absolute; left: 16px; top: 16px; }
+.hive-ctl-mouse path, .hive-ctl-mouse rect { fill: #e8e4dc; stroke: #222; stroke-width: 1; transition: fill 0.1s; }
+.hive-ctl-mouse path:not(.body) { stroke: none; }
+.hive-ctl-mouse .body { fill: #fff; }
+.hive-ctl-mouse .lit { fill: var(--accent); }
+.hive-ctl-mouse rect.spin { animation: hive-wheel 0.3s linear infinite; }
+@keyframes hive-wheel { 50% { fill: #fff; } }
+/* touch: a hand whose fingertip is the point; a ring where it presses */
+.hive-ctl-hand { position: absolute; left: -7px; top: -1px; fill: #fff; stroke: #222; stroke-width: 1.2; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); transition: transform 0.12s; transform-origin: 7px 1px; }
+.hive-ctl-pointer.press .hive-ctl-hand { transform: scale(0.88); }
+.hive-ctl-pointer .ripple { position: absolute; width: 24px; height: 24px; left: -12px; top: -12px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; transform: scale(0.4); transition: opacity 0.15s, transform 0.25s; }
+.hive-ctl-pointer.press .ripple { opacity: 1; transform: scale(1); }
+.hive-ctl-chip { position: absolute; left: 16px; top: 18px; white-space: nowrap; font-size: 0.75rem; font-weight: 600; padding: 0.1rem 0.45rem; border-radius: 6px; background: var(--panel); color: var(--accent-text); border: 1px solid var(--accent); }
+.hive-ctl-pointer.touch .hive-ctl-chip { left: 18px; top: 20px; }
+.hive-ctl-btn { position: absolute; right: 8px; top: 8px; display: flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.5rem; border-radius: 8px; background: var(--tint); border: 1px solid var(--line); font-size: 0.8rem; z-index: 1; }
+.hive-ctl-btn .i { width: 16px; height: 16px; }

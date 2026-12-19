@@ -13,7 +13,7 @@ export const SCENES = {
   win: { w: 4, h: 2, rows: ['heeE', 'hhe.'], marks: ['.nnn', '..n.'], win: true },
   radius: { w: 4, h: 3, rows: ['eeee', 'ehee', 'EHee'], marks: ['nnnn', 'n.nn', 'nrnn'] },
   line: { w: 3, h: 3, rows: ['h.e', 'ehh', 'heE'], marks: ['..n', 'n..', '.nn'], lines: [[2, 0, 'sw', '']] },
-  ring: { w: 4, h: 2, rows: ['.Eee', 'hhhE'], marks: ['.cnn', '...n'] },
+  together: { w: 4, h: 2, rows: ['.Eee', 'hhhE'], marks: ['.cnn', '...n'] },
   apart: { w: 4, h: 2, rows: ['.hEh', 'eeee'], marks: ['..a.', 'nnnn'] },
   hidden: { w: 3, h: 3, rows: ['Eeh', 'eee', 'heE'], marks: ['qn.', 'nnn', '.nn'] },
   lineRun: { w: 4, h: 2, rows: ['eehh', 'Eheh'], marks: ['nn..', 'n.n.'], lines: [[3, 0, 'sw', 'a']] },
@@ -35,12 +35,39 @@ export function sceneOrder(id) {
   return solve(board, { maxLevel: 2, useTotal: false }).steps.flatMap((s) => s.cells);
 }
 
+/** The boards of the Controls pages: a pointer plays on them, nothing is solved (see ControlScene.tsx). */
+export const CONTROL_BOARDS = {
+  open: SCENES.count,
+  hint: { w: 4, h: 3, rows: ['eeee', 'ehee', 'EHee'], marks: ['nnnn', 'n.nn', 'nrnn'], lines: [[3, 0, 's', '']] },
+  // big enough to zoom into
+  view: {
+    w: 14, h: 8,
+    rows: ['.....hee.e....', '...hhhhheeee..', '...hEeh.heee..', '....eEehhhhhE.', '.....Eeehhehe.', '.....Eehh.ehh.', '....EEehhEhh..', '....EeEhHeE...'],
+    marks: ['......nn.n....', '........nnnn..', '....nn...nnn..', '....nnn.....n.', '.....nnn..n.n.', '.....nn...n...', '....nnn..n.r..', '....nnn.rnn...'],
+    lines: [[3, 1, 'se', ''], [5, 4, 'se', ''], [12, 4, 'sw', ''], [6, 0, 'se', '']],
+  },
+  pause: SCENES.count,
+};
+
+/** The Controls pages in order (strings: `ctl.<id>.mouse` and `ctl.<id>.touch`). */
+export const CONTROLS = ['open', 'hint', 'view', 'pause'];
+
+/**
+ * The level of a Controls page's board.
+ * @returns {{ w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][] }}
+ */
+export function controlLevel(id) {
+  const s = /** @type {{ w: number, h: number, rows: string[], marks: string[], lines?: unknown[] }} */ (CONTROL_BOARDS[id]);
+  return { w: s.w, h: s.h, rows: s.rows, marks: s.marks, lines: /** @type {[number, number, string, string][]} */ (s.lines ?? []) };
+}
+
 /** The pages of each help card, in order: one scene each, with its own line (strings: `scene.<id>`). */
 export const CARDS = {
   basics: ['count', 'mistake', 'win'],
   radius: ['radius'],
   line: ['line'],
-  ring: ['ring', 'apart'],
+  together: ['together'],
+  apart: ['apart'],
   hidden: ['hidden'],
   lineRun: ['lineRun'],
   hole: ['hole'],

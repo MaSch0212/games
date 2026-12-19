@@ -14,7 +14,7 @@ import { save } from '../state/save';
 import { progress } from '../state/progress';
 import { HelpDialog } from '../game/HelpDialog';
 
-const HELP_FEATURES = ['radius', 'line', 'ring', 'hidden', 'lineRun', 'hole'];
+const HELP_FEATURES = ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole'];
 
 export function HubPage() {
   usePageClass('hub', t('title'));

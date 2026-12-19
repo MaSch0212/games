@@ -2,8 +2,9 @@
 // that the player has not met, one card at a time (shared/Carousel.tsx), each with a small scene and a line about it.
 import { Carousel } from '../../shared/Carousel';
 import { t } from '../i18n';
+import { ControlScene } from './ControlScene';
 import { TutorialScene } from './TutorialScene';
-import { CARDS } from './tutorial-scenes.js';
+import { CARDS, CONTROLS } from './tutorial-scenes.js';
 
 const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
@@ -24,10 +25,16 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
               </>
             ),
           }))),
-          ...(h.basics ? [{
+          ...(h.basics ? CONTROLS.map((id) => ({
             section: t('tut.controls'),
-            body: () => (<><p>{touchScreen() ? t('tut.touch') : t('tut.mouse')}</p><p>{t('swiftHelp')}</p></>),
-          }] : []),
+            body: (active: () => boolean) => (
+              <>
+                <ControlScene id={id} touch={touchScreen()} active={active} />
+                <p>{t(`ctl.${id}.${touchScreen() ? 'touch' : 'mouse'}`)}</p>
+                {id === 'pause' && <p>{t('swiftHelp')}</p>}
+              </>
+            ),
+          })) : []),
         ]} />
       </div>
     </div>

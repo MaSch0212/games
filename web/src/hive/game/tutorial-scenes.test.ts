@@ -11,7 +11,7 @@ const marksTo = (lv: Level, from: string, to: string) => ({ ...lv, marks: lv.mar
 const without: Record<string, (lv: Level) => Level> = {
   radius: (lv) => marksTo(lv, 'r', '.'),
   line: (lv) => ({ ...lv, lines: [] }),
-  ring: (lv) => marksTo(lv, 'c', 'n'),
+  together: (lv) => marksTo(lv, 'c', 'n'),
   apart: (lv) => marksTo(lv, 'a', 'n'),
   lineRun: (lv) => ({ ...lv, lines: lv.lines.map(([x, y, d]) => [x, y, d, ''] as [number, number, string, string]) }),
   hole: (lv) => ({ ...lv, lines: lv.lines.slice(0, 1) }),
@@ -60,5 +60,22 @@ describe('tutorial scenes', () => {
   });
   it('basics: counts first, then a wrong guess, then the win', () => {
     expect(CARDS.basics).toEqual(['count', 'mistake', 'win']);
+  });
+});
+
+describe('the Controls pages', () => {
+  it('have a board each; the lighting page has a line clue and a honey count, the zoom page a big comb', async () => {
+    const { CONTROLS, controlLevel } = await import('./tutorial-scenes.js');
+    for (const id of CONTROLS) expect(parse(controlLevel(id)).n, id).toBeGreaterThan(0);
+    const hint = parse(controlLevel('hint'));
+    expect(hint.lines.length).toBeGreaterThan(0);
+    expect([...hint.mark]).toContain(RADIUS);
+    expect(controlLevel('view').w).toBeGreaterThanOrEqual(12);
+  });
+  it('have their texts for mouse and touch in every language', async () => {
+    const { CONTROLS } = await import('./tutorial-scenes.js');
+    const { STRINGS } = await import('../strings');
+    for (const lang of Object.values(STRINGS) as Record<string, string>[])
+      for (const id of CONTROLS) for (const k of ['mouse', 'touch']) expect(lang[`ctl.${id}.${k}`], `ctl.${id}.${k}`).toBeTruthy();
   });
 });

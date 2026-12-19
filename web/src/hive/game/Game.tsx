@@ -53,7 +53,8 @@ function featuresOn(board: ReturnType<typeof parse>, def: HiveLevel) {
   for (let c = 0; c < board.n; c++) {
     const m = board.mark[c];
     if (m === RADIUS) f.add('radius');
-    if (m === TOGETHER || m === APART) f.add('ring');
+    if (m === TOGETHER) f.add('together');
+    if (m === APART) f.add('apart');
     if (m === HIDDEN) f.add('hidden');
   }
   if (board.lines.length) f.add('line');
@@ -63,7 +64,7 @@ function featuresOn(board: ReturnType<typeof parse>, def: HiveLevel) {
     // a gap inside the board behind the clue's edge: a hole (the board's edge is not)
     return up[0] >= 0 && up[1] >= 0 && up[0] < board.w && up[1] < board.h && board.idx[up[1] * board.w + up[0]] < 0 && board.lines.some((o: { cell: number; dir: string }) => o !== l && o.dir === l.dir);
   })) f.add('hole');
-  return ['radius', 'line', 'ring', 'hidden', 'lineRun', 'hole'].filter((k) => f.has(k));
+  return ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole'].filter((k) => f.has(k));
 }
 
 /** The reveal log (owner's calibration of par): one entry per correct reveal, the time since the last and its step. */

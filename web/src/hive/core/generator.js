@@ -7,6 +7,9 @@ import { APART, BEHIND, HIDDEN, PLAIN, RADIUS, TOGETHER, isTogether, makeLine, p
 import { STYLES, shape } from './shapes.js';
 import { createSolver, outsideOf, solve } from './solver.js';
 
+/** The mark of each kind of run feature. */
+const RUN_MARK = { together: TOGETHER, apart: APART };
+
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 /** Solver limits for a tier: what the player of that tier is expected to do. */
@@ -101,8 +104,8 @@ export function needed(board, feature, limits) {
 
 /**
  * How far a level is from teaching `feature` (0: it does): it must need the feature (10 if not), and meet it early: at
- * most 40 % of the capped cells can be decided without it (1). Ring lessons show both {} and -; hole lessons add a
- * hole clue and an edge clue on one line, neither of them 0 (1 each).
+ * most 40 % of the capped cells can be decided without it (1). Hole lessons add a hole clue and an edge clue on one
+ * line, neither of them 0 (1).
  */
 export function teaches(board, feature, limits) {
   if (!needed(board, feature, limits)) return 10;
@@ -114,7 +117,6 @@ export function teaches(board, feature, limits) {
     for (let c = 0; c < board.n; c++) if (!board.open[c]) { capped++; if (s.state[c] >= 0) decided++; }
     if (decided > capped * 0.4) off++;
   }
-  if (feature === 'ring' && !(board.mark.includes(TOGETHER) && board.mark.some((m, c) => m === APART && !board.honey[c]))) off++;
   if (feature === 'hole') {
     const count = (l) => l.cells.reduce((k, c) => k + board.honey[c], 0);
     const pair = board.lines.some((l) => atHole(board, l) && count(l) > 0 && board.lines.some((o) => o !== l && !atHole(board, o) && o.dir === l.dir && count(o) > count(l) && l.cells.every((c) => o.cells.includes(c))));
@@ -128,7 +130,7 @@ export function teaches(board, feature, limits) {
 function strip(board, feature) {
   const b = { ...board, mark: Uint8Array.from(board.mark), lines: board.lines.map((l) => ({ ...l })) };
   const run = (m) => m === TOGETHER || m === APART;
-  if (feature === 'ring') b.mark = b.mark.map((m, c) => (run(m) && !b.honey[c] ? PLAIN : m));
+  if (feature === 'together' || feature === 'apart') { const k = RUN_MARK[feature]; b.mark = b.mark.map((m, c) => (m === k && !b.honey[c] ? PLAIN : m)); }
   else if (feature === 'radius') b.mark = b.mark.map((m) => (m === RADIUS ? 0 : m));
   else if (feature === 'line') b.lines = [];
   else if (feature === 'lineRun') for (const l of b.lines) { if (run(l.mod)) l.mod = PLAIN; }
@@ -146,10 +148,12 @@ function atHole(board, l) {
 /** The asked features no step of the solution uses (`hidden`: none hidden). */
 export function unused(board, features, solved) {
   const used = new Set(solved.steps.flatMap((s) => s.kinds ?? []));
-  const need = { radius: ['radius'], ring: ['ring'], line: ['line', 'lineRun', 'hole'], lineRun: ['lineRun'], hole: ['hole'] };
+  const need = { radius: ['radius'], line: ['line', 'lineRun', 'hole'], lineRun: ['lineRun'], hole: ['hole'] };
   const out = [];
   for (const f of features) {
     if (f === 'hidden') { if (!board.mark.includes(HIDDEN)) out.push(f); continue; }
+    // together and apart: the mark is there and some step used a run mark (the solver names both 'ring')
+    if (f === 'together' || f === 'apart') { if (!used.has('ring') || !board.mark.some((m, c) => m === RUN_MARK[f] && !board.honey[c])) out.push(f); continue; }
     if (need[f] && !need[f].some((k) => used.has(k))) out.push(f);
   }
   return out;
@@ -274,16 +278,20 @@ function zeroField(honey, mask, w, h, cells) {
   return most;
 }
 
-/** Empty cells start with {n} or -n- on about 60 % of those where the honey around makes it mean something. */
+/**
+ * Empty cells start with {n} (feature together) or -n- (apart) on about 60 % of those where the honey around makes it
+ * mean something; a level with only one of the two leaves the other kind of cell a plain count.
+ */
 function markEmpty(rng, board, features) {
-  if (!features.has('ring')) return;
+  if (!features.has('together') && !features.has('apart')) return;
   for (let c = 0; c < board.n; c++) {
     if (board.honey[c] || rng() >= 0.6) continue;
     const ring = board.rings[c];
     const flags = ring.map((v) => v >= 0 && board.honey[v] === 1);
     const k = flags.filter(Boolean).length, cells = ring.filter((v) => v >= 0).length;
     if (k < 2 || k >= cells) continue;
-    board.mark[c] = isTogether(flags, true) ? TOGETHER : APART;
+    const kind = isTogether(flags, true) ? 'together' : 'apart';
+    if (features.has(kind)) board.mark[c] = RUN_MARK[kind];
   }
 }
 
@@ -538,15 +546,18 @@ function thin(rng, board, features, tier, limits, teach) {
     // a radius lesson shows its count from the start; a hole lesson keeps the edge clue on the hole clue's line
     if (teach === 'radius' && it.kind === 'open' && board.mark[it.c] === RADIUS) return true;
     if (teach === 'hole' && it.kind === 'line' && !it.l.atHole && board.lines.some((h) => h.atHole && h.dir === it.l.dir && h.cells.every((c) => it.l.cells.includes(c)))) return true;
-    if (teach === 'ring' && it.kind === 'unrun' && board.mark.filter((m, c) => m === board.mark[it.c] && !board.honey[c]).length <= 1) return true;
-    if (teach === 'ring' && it.kind === 'hide' && run(board.mark[it.c]) && board.mark.filter((m, c) => m === board.mark[it.c] && !board.honey[c]).length <= 1) return true;
-    if (features.has('ring') && it.kind === 'hide' && run(board.mark[it.c]) && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= 1) return true;
+    const runOn = features.has('together') || features.has('apart');
+    const lastOfKind = () => board.mark.filter((m, c) => m === board.mark[it.c] && !board.honey[c]).length <= 1;
+    if ((teach === 'together' || teach === 'apart') && (it.kind === 'unrun' || it.kind === 'hide') && board.mark[it.c] === RUN_MARK[teach] && lastOfKind()) return true;
+    // a level asked for a kind of run mark keeps its last one of that kind
+    if (it.kind === 'hide' && run(board.mark[it.c]) && features.has(board.mark[it.c] === TOGETHER ? 'together' : 'apart') && lastOfKind()) return true;
     // radius counts: a few per level when asked (radiusCap), not one lonely count
     if (it.kind === 'radius') return features.has('radius') && board.mark.filter((m) => m === RADIUS).length <= radiusCap(board.n);
     // run marks: about one numbered empty cell in seven keeps its {n} or -n- (hexcells.net: 15-35 %), they read well
     if (it.kind === 'unrun') {
       const numbered = board.mark.filter((m, c) => !board.honey[c] && m !== HIDDEN).length;
-      return features.has('ring') && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= Math.max(1, Math.round(numbered / 7));
+      if (features.has(board.mark[it.c] === TOGETHER ? 'together' : 'apart') && lastOfKind()) return true;
+      return runOn && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= Math.max(1, Math.round(numbered / 7));
     }
     if (it.kind === 'lineUnrun') return features.has('lineRun') && board.lines.filter((l) => run(l.mod)).length <= 1;
     if (it.kind === 'line') {
