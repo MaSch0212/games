@@ -32,7 +32,7 @@ const idOf = (rows, seed) => {
   return 'b' + (h >>> 0).toString(36);
 };
 const kindOf = (s) => [s.tier, s.feature ?? '-', s.mix ?? '-', s.bomb ? 'bomb' : '-', s.tutorial ? 'tut' : '-', s.stones === false ? 'nostone' : '-'].join('|');
-const optsOf = (s) => ({ feature: s.feature ?? null, mix: s.mix ?? null, bomb: !!s.bomb, tutorial: !!s.tutorial, stones: s.stones !== false });
+const optsOf = (s) => ({ feature: s.feature ?? null, mix: s.mix ?? null, bomb: !!s.bomb, tutorial: !!s.tutorial, stones: s.stones !== false, heavy: s.heavy ?? false });
 const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
 
 /** Whether a stored level's solution still wins in par shots (the engine may have changed since). */

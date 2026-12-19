@@ -2,19 +2,21 @@
 // "The design"):
 //   compose (compose.js: motifs on chains, shapes, a ceiling style, symmetry, colours per part)
 //   -> structure pass (structure.js: anchor ceiling, braces, keystones and decoys, the budget, the neck check)
-//   -> special bubbles (specials.js: placement rules, the greedy first-shot check) and pegs
+//   -> special bubbles (0 to 3 kinds, features.js PROFILE and specials.js PLACE: counts, placement rules, the
+//      greedy first-shot check), pegs, the fireflies goal, the power meter
 //   -> the greedy player (a level it clears in fewer shots than the tier's least par is dropped before the solve)
 //   -> solve (solver.js solvePoints: the winning layer finished for points)
-//   -> specials the solution never set off back to colours, solve again (this solve decides)
-//   -> judge (judge.js: acceptance rules, skill band, shot limit, stars) -> the special test.
+//   -> specials the solution never set off back to colours, solve again (this solve decides); every kind of the list
+//      must be left, and of the main one at least PROFILE's keep share of what was asked
+//   -> judge (judge.js: acceptance rules, skill band, shot limit, stars) -> the special tests (specialChecks).
 // The same function serves the campaign build (tools/bubbles/build-levels.mjs), Endless (endless-gen.js) and the
 // tests. Plain JS, deterministic from (tier, seed, options): no Math.random.
-import { COLS, featuresOf, initialState, LOW_ROW, loadLevel, PEG_R, rand, RH, VIEW_ROWS } from './engine.js';
+import { COLS, initialState, LOW_ROW, loadLevel, PEG_R, rand, RH, VIEW_ROWS } from './engine.js';
 import { composeLevel } from './compose.js';
-import { COMPOSE_FOR, SIZE_FOR, TUTORIAL, wantFor } from './features.js';
+import { COMPOSE_FOR, MAX_SPECIALS, MULTI_SIZE, PROFILE, SIZE_FOR, TUTORIAL, wantList } from './features.js';
 import { JUDGE, judge, play } from './judge.js';
 import { solvePoints } from './solver.js';
-import { placePegs, placeSpecials, pruneUnused, replay, specialTest } from './specials.js';
+import { countKinds, HINT_FOR, hints, keepPatches, placePegs, placeSpecials, PRUNED, pruneUnused, replay, ruleBreaks, specialTest, usage } from './specials.js';
 import { structurePass } from './structure.js';
 import { TIERS } from './tiers.js';
 
@@ -46,10 +48,57 @@ export function fixtures({ seed, cols = COLS, features = {} }) {
 }
 
 /**
+ * The specials of a level from candidate's options: { list (0 to MAX_SPECIALS kinds, the main one first; pegs and
+ * bomb may be in it), goal ('fireflies' or null), powers, counts ({ [kind]: n } overrides), main (the kind the full
+ * special test is about: the list's first, else the fireflies or the power meter) }. The old options translate:
+ * feature -> the list's first (firefly: the goal; powers: the power meter), mix -> one more with a count of one,
+ * bomb -> 'bomb'. 'firefly' and 'powers' in `specials` mean the goal and the meter too.
+ * @param {{ specials?: string[] | null, goal?: string | null, powers?: boolean, counts?: Record<string, number> | null,
+ *   feature?: string | null, count?: number | null, mix?: string | null, bomb?: boolean }} [opts]
+ * @returns {{ list: string[], goal: string | null, powers: boolean, counts: Record<string, number>, main: string | null }}
+ */
+export function levelSpecials({ specials = null, goal = null, powers = false, counts = null, feature = null, count = null, mix = null, bomb = false } = {}) {
+  const list = [], c = { ...(counts ?? {}) };
+  let legacy = null;
+  const add = (k) => {
+    if (k === 'firefly') goal = 'fireflies';
+    else if (k === 'powers') powers = true;
+    else if (k && !list.includes(k)) list.push(k);
+  };
+  for (const k of specials ?? []) add(k);
+  if (feature) { add(feature); if (count != null) c[feature === 'firefly' ? 'firefly' : feature] = count; legacy = feature; }
+  if (mix) { add(mix); c[mix] ??= 1; }
+  if (bomb) add('bomb');
+  if (list.length > MAX_SPECIALS) throw new Error(`a level has at most ${MAX_SPECIALS} specials: ${list.join(', ')}`);
+  for (const k of list) if (!PROFILE[k]) throw new Error('unknown special: ' + k);
+  // the old feature stays the main one (a firefly or power chapter's mixed-in special is a side special)
+  const main = legacy ?? list[0] ?? (goal === 'fireflies' ? 'firefly' : null);
+  return { list, goal, powers, counts: c, main };
+}
+
+/**
+ * A level that asks for this many of its main special or more holds many of it: the shortest solution sets off only
+ * some of its chains and clusters, and pruning all the rest made it a light level (or a rejected one). Its untouched
+ * patches are pruned, lone ones first, only while PROFILE's `keep` share stays (keepPatches). Placing the pruned ones
+ * again beside the solution's shots was measured: slower, not more levels.
+ */
+export const PRUNE_SPARE = 4;
+/** Prune-and-solve rounds at most (each round after the first only when the new solution left a special unused). */
+export const PRUNE_ROUNDS = 3;
+/** A prunable kind asked for this many times or fewer gets one more placed (the prune trims what the solution leaves). */
+export const SPARE_UPTO = 2;
+
+/**
  * A candidate level for `tier` from `seed`. Options:
- *   feature   the chapter's special ('stone', 'blast', 'breaker', 'wild', 'pegs') or null; `count` overrides how many
- *   mix       one special of an earlier chapter; bomb: one big bomb; tutorial: a feature's first level (one screen,
- *             one special, set off early by the solution with a big shot)
+ *   specials  0 to 3 special kinds, the main one first (it gets PROFILE's main count, sometimes the heavy one; the
+ *             others their side count): 'stone', 'blast', 'breaker', 'wild', 'pegs', 'bomb', 'cloud', 'turn',
+ *             'countdown', 'chameleon', 'ice', 'clear', 'paint', 'key'
+ *   goal      'fireflies' or null (the fireflies come on top of the specials); powers: the power meter
+ *   counts    { [kind]: n } overrides a kind's count (ice and clear count cells, key keys); heavy: true / false
+ *             forces or forbids the main special's heavy counts (null: PROFILE's chance per tier)
+ *   feature, count, mix, bomb   the old options, translated (levelSpecials): the chapter's special and its count,
+ *             one special of an earlier chapter, one big bomb
+ *   tutorial  a feature's first level (one screen, one special, set off early by the solution with a big shot)
  *   avoid     motif names the campaign already has (compose takes them rarely); stones: false for levels before
  *             the stones are introduced (no stone chains, stamps' stones or anchor ceilings)
  *   beam      the solver's beam; mode 'light' (8 casual games: the pool, Endless) or 'full' (24 and a second points
@@ -57,15 +106,20 @@ export function fixtures({ seed, cols = COLS, features = {} }) {
  *   collect   true: judge every rule instead of stopping at the first failed one, so a level that fails still comes
  *             with its shots, stars and solution (Endless's fallback); tests: false skips the special tests
  * Returns { ok, why: [failed rules], level (null when it failed before judging), meta (the composition's), info (the
- * structure pass's), j (the judge's result), test (the special test's), t: { stage: ms } }. The level is { cols,
- * rows, seed, tier, par, shots, points, stars: [two, three], solution, q, ceil, shapes, motifs } (and pegs).
+ * structure pass's), j (the judge's result), test (the main special test's), uses (usage() of the kept solution),
+ * want (the counts asked for), style, t: { stage: ms } }. The level is { cols, rows, seed, tier, par, shots, points,
+ * stars: [two, three], solution, q, ceil, shapes, motifs } (and pegs, goal, powers).
  * @param {number} tier
  * @param {number} seed
- * @param {{ feature?: string | null, count?: number | null, mix?: string | null, bomb?: boolean, tutorial?: boolean,
- *   avoid?: Set<string> | null, stones?: boolean, beam?: number, mode?: 'light' | 'full', deadline?: number,
- *   collect?: boolean, tests?: boolean }} [opts]
+ * @param {{ specials?: string[] | null, goal?: string | null, counts?: Record<string, number> | null,
+ *   heavy?: boolean | null, feature?: string | null, count?: number | null, mix?: string | null, bomb?: boolean,
+ *   tutorial?: boolean, avoid?: Set<string> | null, stones?: boolean, powers?: boolean, beam?: number,
+ *   mode?: 'light' | 'full', deadline?: number, collect?: boolean, tests?: boolean }} [opts]
  */
-export function candidate(tier, seed, { feature = null, count = null, mix = null, bomb = false, tutorial = false, avoid = null, stones = true, powers = false, beam = 120, mode = 'light', deadline = Infinity, collect = false, tests = true } = {}) {
+export function candidate(tier, seed, opts = {}) {
+  const { heavy = null, tutorial = false, avoid = null, stones = true, beam = 120, mode = 'light', deadline = Infinity, collect = false, tests = true } = opts;
+  const sp = levelSpecials(opts);
+  const { list, goal, main } = sp;
   const t = {};
   let t0 = performance.now();
   const lap = (k) => { const n = performance.now(); t[k] = (t[k] ?? 0) + n - t0; t0 = n; };
@@ -73,10 +127,16 @@ export function candidate(tier, seed, { feature = null, count = null, mix = null
   const fail = (why) => { res.why.push(why); return res; };
 
   // ---- compose and structure ----
-  const cf = COMPOSE_FOR[feature];
+  const cf = COMPOSE_FOR[main];
   const force = cf && rand((seed ^ 0x7f4a7c15) >>> 0)[1] < cf.chance ? { ...cf.force } : {};
   const rows0 = tutorial ? TUTORIAL.rows[0] + (seed % (TUTORIAL.rows[1] - TUTORIAL.rows[0] + 1)) : undefined;
-  const comp = composeLevel({ seed, tier, avoid, force, rows: rows0, stones, size: SIZE_FOR[feature] ?? 1 });
+  const { want, style } = wantList(list, tier, seed, { counts: sp.counts, heavy, tutorial, goal, main });
+  // a bigger board for fireflies, a heavy main special that clears fast, and for each special past the first (they
+  // make a board easier: "par low" was the main reject from Expert up; a fireflies board is big already)
+  const extra = Math.max(0, list.filter((k) => k !== 'stone' && k !== 'pegs').length - 1);
+  const size = (goal === 'fireflies' ? SIZE_FOR.firefly : style[main] === 'heavy' ? PROFILE[main].heavy.size ?? 1 : SIZE_FOR[main] ?? 1)
+    * (tutorial ? 1 : 1 + MULTI_SIZE[tier - 1] * extra);
+  const comp = composeLevel({ seed, tier, avoid, force, rows: rows0, stones, size });
   res.meta = comp.meta;
   lap('compose');
   const st = structurePass(comp, seed, tier);
@@ -86,18 +146,20 @@ export function candidate(tier, seed, { feature = null, count = null, mix = null
   let rows = st.rows;
   if (!rows.length || (tutorial && rows.length > TUTORIAL.maxRows)) return fail('shape');
 
-  // ---- special bubbles and pegs ----
-  const pegFeature = feature === 'pegs', pegMix = mix === 'pegs';
-  // the power chapter places nothing: its levels have the power meter
-  const placeFeature = pegFeature || feature === 'powers' ? null : feature;
-  const want = wantFor(placeFeature, tier, seed, { mix: pegMix ? null : mix, bomb, tutorial });
-  if (placeFeature && count != null) want[feature] = count;
-  const pegCount = pegFeature ? (tutorial ? 1 : count ?? wantFor('pegs', tier, seed).pegs) : pegMix ? 1 : 0;
+  // ---- special bubbles, pegs, the goal ----
+  res.want = { ...want };
+  res.style = style;
+  const pegCount = want.pegs ?? 0;
+  delete want.pegs;
   const def = { cols: COLS, rows, seed };
-  if (feature === 'firefly') def.goal = 'fireflies';
-  if (powers || feature === 'powers') def.powers = true;
+  let place = {};
+  if (goal === 'fireflies') def.goal = 'fireflies';
+  if (sp.powers) def.powers = true;
   if (Object.keys(want).length) {
-    const p = placeSpecials(rows, seed, want, { tier, keys: st.keys });
+    // a kind the prune may take away is placed once more when the level asks for one or two of it: the solution
+    // rarely needs every one, and the prune then keeps the one it used (a level left with none of it is dropped)
+    place = Object.fromEntries(Object.entries(want).map(([k, n]) => [k, n + (!tutorial && PRUNED.includes(k) && k !== 'bomb' && n <= SPARE_UPTO ? 1 : 0)]));
+    const p = placeSpecials(rows, seed, place, { tier, keys: st.keys, style });
     const kinds = new Set(p.placed.map((x) => x.kind));
     for (const k of Object.keys(want)) if (!kinds.has(k)) return fail('no spot ' + k);
     def.rows = p.rows;
@@ -121,10 +183,28 @@ export function candidate(tier, seed, { feature = null, count = null, mix = null
   let sol = solveOf(def, gr);
   lap('solve');
   if (!sol) return noSolve(gr);
-  const placed = Object.keys(want).some((k) => k !== 'stone');
-  if (placed) {
-    const pr = pruneUnused(def.rows, replay(def, sol.moves).fired);
-    if (pr.n) {
+  if (Object.keys(want).some((k) => k !== 'stone')) {
+    // many of the main special (PRUNE_SPARE or more asked): its untouched patches go only while `keep` stay
+    const many = (want[main] ?? 0) >= PRUNE_SPARE && PRUNED.includes(main);
+    const needOf = (k) => (k === main ? Math.max(1, Math.ceil(want[k] * (PROFILE[k]?.keep ?? 0))) : 1);
+    const pruneFor = (moves) => {
+      const fired = replay(def, moves).fired;
+      return pruneUnused(def.rows, many ? new Set([...fired, ...keepPatches(def.rows, fired, main, needOf(main))]) : fired);
+    };
+    // each round prunes what the solution left (every kind, on the newest solution); a kind it took away entirely is
+    // placed once more, beside where the solution's shots go (the solve after the prune is needed anyway), but not in
+    // the last round; until nothing is left unused (PRUNE_ROUNDS at most; the special tests check the kept solution)
+    for (let round = 0; round < PRUNE_ROUNDS; round++) {
+      const pr = pruneFor(sol.moves);
+      if (!pr.n) break;
+      if (round < PRUNE_ROUNDS - 1) {
+        const gone = countKinds(pr.rows), again = {};
+        for (const k of Object.keys(want)) if (!gone[k] && PRUNED.includes(k)) again[k] = place[k];
+        if (Object.keys(again).length) {
+          const h = hints(def, sol.moves);
+          pr.rows = placeSpecials(pr.rows, (seed ^ 0x2545f491) >>> 0, again, { tier, keys: st.keys, style, prefer: (k) => h[HINT_FOR[k]] ?? null }).rows;
+        }
+      }
       def.rows = pr.rows;
       gr = greedyOf(def);
       lap('greedy');
@@ -133,11 +213,15 @@ export function candidate(tier, seed, { feature = null, count = null, mix = null
       lap('solve');
       if (!sol) return noSolve(gr);
     }
-    const left = new Set(featuresOf(def));
-    for (const k of Object.keys(want)) if (!left.has(k)) return fail('pruned ' + k);
+    // every kind of the list is left; of the main one at least `keep` of what was asked (a heavy level stays heavy)
+    const left = countKinds(def.rows);
+    for (const k of Object.keys(want)) if ((left[k] ?? 0) < needOf(k)) return fail((left[k] ? 'few ' : 'pruned ') + k);
   }
+  // the placement rules hold on what is left (a broken one is a bug in the placement: never ship it)
+  res.rules = ruleBreaks(def.rows);
+  if (res.rules.length) return fail('rule');
 
-  // ---- judge, then the special test on the kept solution ----
+  // ---- judge, then the special tests on the kept solution ----
   const j = judge(def, sol, tier, { mode, beam, J, collect, greedy: gr.g });
   res.j = j;
   lap('judge');
@@ -145,13 +229,14 @@ export function candidate(tier, seed, { feature = null, count = null, mix = null
   if (!j.stars) return res;
   let solution = j.solution;
   if (tests) {
-    const tested = specialChecks(def, solution, tier, { feature, mix, bomb, tutorial });
+    const tested = specialChecks(def, solution, tier, { ...sp, tutorial });
     // the solver's own solution when the kept one fails and needs as many shots
     if (tested.why.length && sol.shots === j.par && sol.moves !== solution) {
-      const again = specialChecks(def, sol.moves, tier, { feature, mix, bomb, tutorial });
+      const again = specialChecks(def, sol.moves, tier, { ...sp, tutorial });
       if (!again.why.length) { solution = sol.moves; Object.assign(tested, again); }
     }
     res.test = tested.test;
+    res.uses = tested.uses;
     res.why.push(...tested.why);
   }
   res.ok = !res.why.length;
@@ -165,15 +250,22 @@ export function candidate(tier, seed, { feature = null, count = null, mix = null
 }
 
 /**
- * The special tests of a solution (specials.js specialTest): the chapter's special used well, a mixed-in one set off,
- * a bomb used, and a tutorial's special set off early with a big shot. Returns { why: [failed], test }.
+ * The special tests of a solution (specials.js specialTest), for the options of candidate (or levelSpecials' result):
+ * the main special used well (its full test; with 3 or more of it left, PROFILE's `use` share of them set off), every
+ * other special of the list set off at least once, and a tutorial's special set off early with a big shot. Returns
+ * { why: [failed], test (the main special's), uses (usage()) }.
  */
-export function specialChecks(def, solution, tier, { feature = null, mix = null, bomb = false, tutorial = false }) {
+export function specialChecks(def, solution, tier, opts) {
+  const { list, main, tutorial = false } = 'main' in opts && Array.isArray(opts.list) ? opts : { ...levelSpecials(opts), tutorial: opts.tutorial };
   const why = [];
-  const test = feature ? specialTest(def, solution, feature, tier) : null;
-  if (test && !test.pass) why.push(...test.why.map((w) => feature + ' ' + w));
-  if (mix && !specialTest(def, solution, mix, tier).fired) why.push(mix + ' unused');
-  if (bomb && !specialTest(def, solution, 'bomb', tier).pass) why.push('bomb unused');
+  const test = main ? specialTest(def, solution, main, tier) : null;
+  if (test && !test.pass) why.push(...test.why.map((w) => main + ' ' + w));
+  const uses = usage(def, solution);
+  const use = PROFILE[main]?.use, u = uses[main];
+  if (use && u && u.n >= PRUNE_SPARE && u.share < use) why.push(main + ' little used');
+  // every other special the prune could take is set off by this solution (a heavy main special: its use share)
+  for (const [k, x] of Object.entries(uses)) if (PRUNED.includes(k) && x.used < x.n && !(k === main && use && x.n >= PRUNE_SPARE)) why.push(k + ' idle');
+  for (const k of list) if (k !== main && !specialTest(def, solution, k, tier).fired) why.push(k + ' unused');
   if (tutorial && test?.pass) {
     const { shots } = replay(def, solution);
     const big = Math.max(...shots.map((x) => x.points));
@@ -181,5 +273,5 @@ export function specialChecks(def, solution, tier, { feature = null, mix = null,
     if (i >= TUTORIAL.within) why.push('tutorial: late');
     else if (shots[i].points < big && test.share < TUTORIAL.minShare) why.push('tutorial: small');
   }
-  return { why, test };
+  return { why, test, uses };
 }

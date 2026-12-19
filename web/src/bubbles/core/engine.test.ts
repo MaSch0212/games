@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BLAST, BOMB, BOMB_R, burn, cellChar, FLY, ICE, KEY, LOCK, METER, PAINT, cellX, cellY, chameleon, charCell, CLOUD, colorOf, countdown, featuresOf, initialState, isLost, lineCells, loadLevel, place, shoot, shotMask, starLimits, starsFor, STONE, swapped, trace, TURN } from './engine.js';
 import { solve } from './solver.js';
-import { candidate } from './generator.js';
+import { candidate, levelSpecials } from './generator.js';
+import { placeSpecials, ruleBreaks } from './specials.js';
 import { composeLevel } from './compose.js';
 import { structurePass } from './structure.js';
-import { campaignSlots } from './features.js';
+import { campaignSlots, wantList } from './features.js';
 import { TIERS } from './tiers.js';
 import LEVELS from '../../../../server/internal/catalog/data/bubbles.json';
 
@@ -158,10 +159,92 @@ describe('bubbles generator', () => {
 
   it('puts a feature level\'s special where the solution uses it', () => {
     let r: any = null;
-    for (let seed = 1; seed < 60 && !r?.ok; seed++) r = candidate(2, seed, { feature: 'blast', stones: false });
+    for (let seed = 1; seed < 60 && !r?.ok; seed++) r = candidate(2, seed, { feature: 'blast', stones: false, heavy: false });
     expect(r!.ok).toBe(true);
     expect(featuresOf(r!.level!)).toEqual(['blast']);
     expect(r!.test!.pass).toBe(true);
+  });
+});
+
+describe('bubbles levels with several specials', () => {
+  it('translates the old options into a list of specials, the goal and the power meter', () => {
+    expect(levelSpecials({ feature: 'blast', mix: 'stone', bomb: true })).toMatchObject({ list: ['blast', 'stone', 'bomb'], main: 'blast', counts: { stone: 1 } });
+    expect(levelSpecials({ feature: 'firefly', mix: 'ice' })).toMatchObject({ list: ['ice'], goal: 'fireflies', main: 'firefly' });
+    expect(levelSpecials({ feature: 'powers' })).toMatchObject({ list: [], powers: true, main: 'powers' });
+    expect(levelSpecials({ specials: ['ice', 'clear'], goal: 'fireflies' })).toMatchObject({ list: ['ice', 'clear'], main: 'ice', goal: 'fireflies' });
+    expect(() => levelSpecials({ specials: ['ice', 'clear', 'blast', 'wild'] })).toThrow();
+  });
+
+  it('asks for many ice and blast bubbles in a heavy level, few as a side special', () => {
+    const heavy = wantList(['ice', 'blast'], 5, 7, { heavy: true });
+    expect(heavy.style).toEqual({ ice: 'heavy', blast: 'side' });
+    expect(heavy.want.ice).toBeGreaterThanOrEqual(12);
+    expect(heavy.want.blast).toBeLessThanOrEqual(3);
+    expect(wantList(['blast'], 1, 7, { heavy: true }).want.blast).toBeLessThanOrEqual(3); // heavy is a range per tier
+  });
+
+  it('keeps clouds apart, ice in small separate clusters and glass in small panes', () => {
+    const touching = (L: any, cells: Uint8Array, pick: (v: number) => boolean) => {
+      // the sizes of the connected patches of cells that `pick` takes
+      const seen = new Set<number>(), sizes: number[] = [];
+      for (let i = 0; i < L.N; i++) {
+        if (!pick(cells[i]) || seen.has(i)) continue;
+        const g = [i];
+        seen.add(i);
+        for (let q = 0; q < g.length; q++) for (let k = 0; k < 6; k++) {
+          const j = L.nb[g[q] * 6 + k];
+          if (j >= 0 && pick(cells[j]) && !seen.has(j)) { seen.add(j); g.push(j); }
+        }
+        sizes.push(g.length);
+      }
+      return sizes;
+    };
+    let ice = 0, clouds = 0;
+    for (const seed of [3, 5, 8, 13]) {
+      const comp: any = composeLevel({ seed, tier: 5 });
+      const st = structurePass(comp, seed, 5);
+      const p = placeSpecials(st.rows, seed, { ice: 20, cloud: 3, clear: 10 }, { tier: 1, keys: st.keys, style: { ice: 'heavy', clear: 'heavy' } });
+      const L = loadLevel({ cols: 11, rows: p.rows, seed, shots: 9 }), cells = initialState(L).cells;
+      for (const n of touching(L, cells, (v) => v === CLOUD)) expect(n).toBe(1);
+      for (const n of touching(L, cells, (v) => v > ICE && v <= ICE + 6)) expect(n).toBeLessThanOrEqual(4);
+      for (const n of touching(L, cells, (v) => v === charCell('G'))) expect(n).toBeLessThanOrEqual(3);
+      ice += p.placed.filter((x) => x.kind === 'ice').length;
+      clouds += p.placed.filter((x) => x.kind === 'cloud').length;
+    }
+    expect(ice).toBeGreaterThanOrEqual(40); // a heavy Master level holds a lot of ice
+    expect(clouds).toBeGreaterThanOrEqual(4);
+  });
+
+  it('keeps the placement rules with every mix of specials (adjacency, cluster, pane and chain sizes)', () => {
+    const combos = [['cloud', 'countdown', 'chameleon'], ['turn', 'breaker', 'blast'], ['key', 'cloud', 'paint'], ['ice', 'clear', 'blast'],
+      ['blast', 'wild', 'bomb'], ['countdown', 'cloud', 'key']];
+    for (const list of combos) for (const tier of [2, 5]) for (let seed = 1; seed <= 6; seed++) {
+      const comp: any = composeLevel({ seed, tier });
+      const st = structurePass(comp, seed, tier);
+      if (!st.rows.length) continue;
+      const { want, style } = wantList(list, tier, seed, { heavy: true });
+      for (const k of Object.keys(want)) want[k] += 2; // more than a level asks for: the rules must still hold
+      const p = placeSpecials(st.rows, seed, want, { tier, keys: st.keys, style });
+      expect(ruleBreaks(p.rows), `${list} tier ${tier} seed ${seed}`).toEqual([]);
+    }
+  });
+
+  it('never returns a candidate that breaks a placement rule', () => {
+    const combos = [['ice', 'clear', 'blast'], ['turn', 'breaker'], ['cloud', 'key', 'countdown'], ['blast', 'chameleon']];
+    for (const specials of combos) for (let seed = 1; seed <= 3; seed++) {
+      const r: any = candidate(2, seed, { specials, heavy: true });
+      expect(r.why).not.toContain('rule');
+      if (r.level) expect(ruleBreaks(r.level.rows)).toEqual([]);
+    }
+  }, 60000);
+
+  it('makes a level with two specials and the fireflies, each set off by the solution', () => {
+    let r: any = null;
+    for (let seed = 1; seed < 80 && !r?.ok; seed++) r = candidate(2, seed, { specials: ['ice', 'blast'], goal: 'fireflies' });
+    expect(r!.ok).toBe(true);
+    expect(featuresOf(r!.level!)).toEqual(expect.arrayContaining(['ice', 'blast', 'firefly']));
+    expect(r!.uses.ice.used).toBeGreaterThan(0);
+    expect(r!.uses.blast.used).toBeGreaterThan(0);
   });
 });
 

@@ -20,6 +20,7 @@ function compact(r, ms) {
     ok: r.ok, why: r.why, ms: Math.round(ms), t: Object.fromEntries(Object.entries(r.t).map(([k, v]) => [k, Math.round(v)])),
     level: r.level, gap: j.gap, excess: j.excess, s: r.s && { dropShare: r.s.dropShare, top1: r.s.top1, tail: r.s.tail, setup: r.s.setup },
     largest: r.info?.largest, neck: r.info?.neck, test: r.test && { pass: r.test.pass, share: r.test.share, fired: r.test.fired, greedyFirst: r.test.greedyFirst },
+    want: r.want, style: r.style, uses: r.uses,
   };
 }
 

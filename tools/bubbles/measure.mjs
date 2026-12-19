@@ -3,6 +3,9 @@
 //   node tools/bubbles/measure.mjs [--n 200] [--tiers 1,2,3,4,5] [--feature blast] [--mix stone] [--bomb] [--tutorial]
 //        candidates (seeds 1..n per tier, in parallel): accept rate and why, time per candidate, par, greedy gap,
 //        drop share, tail, setup shots, the largest one-group clear, the special test, and the look (fingerprint)
+//   ... --specials blast,ice [--goal fireflies] [--powers] [--heavy | --noheavy] [--counts blast=8,ice=12]
+//        a combination of specials (the first is the main one): also how many of each were asked for and are left
+//        in accepted levels, and the share of them the solution sets off
 //   node tools/bubbles/measure.mjs --levels       the shipped campaign (server/internal/catalog/data/bubbles.json)
 //   node tools/bubbles/measure.mjs --endless [--n 20] [--tiers ...]   Endless: time to a level on one core
 //   node tools/bubbles/measure.mjs --segments [--n 400]               Zen and Rush segments: time and usable share
@@ -12,7 +15,7 @@ import { segmentRows } from '../../web/src/bubbles/core/arcade.js';
 import { generateLevel } from '../../web/src/bubbles/core/endless-gen.js';
 import { featuresOf, initialState, loadLevel } from '../../web/src/bubbles/core/engine.js';
 import { play, solutionStructure } from '../../web/src/bubbles/core/judge.js';
-import { specialTest } from '../../web/src/bubbles/core/specials.js';
+import { countKinds, specialTest } from '../../web/src/bubbles/core/specials.js';
 import { parse, shares } from '../../web/src/bubbles/core/structure.js';
 import { LABELS } from '../../web/src/bubbles/core/tiers.js';
 import { validate } from './assemble.mjs';
@@ -47,6 +50,22 @@ function look(levels) {
     + `; edge-column share ${f2(edge / Math.max(1, all))} (even: about 0.19); shapes exactly mirrored ${mirrored} of ${levels.length}`;
 }
 
+/**
+ * Per special kind: asked for (mean over candidates that got that far; heavy: the share asked with heavy counts), left
+ * in accepted levels (mean, min-max) and the share of them the kept solution sets off.
+ */
+function specialsLine(rs, ok) {
+  const kinds = [...new Set(rs.flatMap((r) => Object.keys(r.want ?? {})))];
+  if (!kinds.length) return 'specials: none';
+  return 'specials: ' + kinds.map((k) => {
+    const asked = rs.filter((r) => r.want?.[k] != null);
+    const heavy = asked.filter((r) => r.style?.[k] === 'heavy').length;
+    const left = ok.map((r) => countKinds(r.level.rows)[k] ?? (k === 'pegs' ? r.level.pegs?.length ?? 0 : 0));
+    const used = ok.map((r) => r.uses?.[k]?.share).filter((x) => x != null);
+    return `${k} asked ${f2(mean(asked.map((r) => r.want[k])))}${heavy ? ` (heavy ${pct(heavy, asked.length)})` : ''} left ${f2(mean(left))} (${Math.min(...left, 99)}-${Math.max(...left, 0)}) used ${f2(mean(used))}`;
+  }).join(' | ');
+}
+
 /** Gap, structure and look of judged levels (accepted candidates or shipped levels). */
 function playLine(list) {
   const gaps = list.map((x) => x.gap).filter((x) => x != null);
@@ -58,6 +77,11 @@ function playLine(list) {
 
 async function candidates() {
   const opts = { feature: arg('feature', null), mix: arg('mix', null), bomb: flag('bomb'), tutorial: flag('tutorial'), stones: !flag('nostones') };
+  if (arg('specials', null)) opts.specials = arg('specials').split(',');
+  if (arg('goal', null)) opts.goal = arg('goal');
+  if (flag('powers')) opts.powers = true;
+  if (flag('heavy') || flag('noheavy')) opts.heavy = flag('heavy');
+  if (arg('counts', null)) opts.counts = Object.fromEntries(arg('counts').split(',').map((x) => x.split('=')).map(([k, v]) => [k, +v]));
   console.log(`candidates: seeds 1..${N} per tier, ${JSON.stringify(opts)}`);
   const pool = createPool();
   const t0 = Date.now();
@@ -76,6 +100,7 @@ async function candidates() {
     console.log('  rejected: ' + Object.entries(why).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(', '));
     if (!accepted.length) continue;
     console.log('  ' + playLine(accepted));
+    console.log('  ' + specialsLine(rs, ok));
     if (opts.feature) {
       const tests = ok.map((r) => r.test).filter(Boolean);
       const judged = rs.filter((r) => r.test);

@@ -304,6 +304,182 @@ Still open:
   higher par on Expert in the assembly or by raising the window's floor, and measure.
 - Row breakers on Medium and Hard are still rarely needed by the solution (15 to 17 % accepted).
 
+## Several specials in a level (2026-12-18)
+
+The owner wants levels like Sokoban's: 0 to 3 specials, the power meter on or off, the normal goal or the fireflies,
+freely combined, and each special in amounts that suit it (blasts in big chains, ice and glass in numbers, clouds never
+side by side). What changed:
+
+- **API.** `candidate(tier, seed, { specials: ['blast', 'ice'], goal: 'fireflies', powers: true })`: the first kind is
+  the main one (PROFILE's main count, sometimes its heavy count), the others get their side count; pegs and bomb may be
+  in the list; the fireflies and the meter are not one of the three. `counts` overrides a count, `heavy: true / false`
+  forces or forbids the heavy style. A kind whose count is given is never heavy by chance (only with `heavy: true`).
+  The old `feature`, `count`, `mix` (count 1) and `bomb` translate to the list (`levelSpecials`), so Endless, Zen,
+  Rush and the campaign build call it as before. Endless and the dailies pass `heavy: false`, the campaign build
+  (`optsOf`) `heavy: false` unless a chapter's spec says `heavy`.
+- **A profile per special** (`features.js PROFILE`, which replaces COUNT; COUNT is now its main column): main and side
+  counts per tier, a heavy variant for stones, blasts, ice and glass (chance 0 to 45 % per tier), `keep` (the share of
+  the asked count that must survive the prune) and `use` (the share the solution must set off once there are 3 or
+  more). Ice and glass are counted in cells, in clusters (ice 1-3, heavy 2-4) and panes (1-2) that never touch another
+  one (an ice cluster melts at once, so two touching would be one). Blasts come in chains of up to 4; a heavy level has
+  several (all rings together at most 75 % of the board) and a 1.2 times bigger board (heavy blast levels fell under
+  the tier's par window). Paint, keys, bombs, breakers and turning breakers stay at 1 or 2.
+- **Rules between kinds** (`specials.js PLACE noTouch`): a cloud never touches a cloud, lock or countdown; a lock never
+  touches a cloud or lock; countdowns, chameleons, turning breakers and paint buckets never touch their own kind (paint
+  splashes never overlap); a turning breaker never touches a row breaker. A rule holds both ways whichever kind lists
+  it (`mayNotTouch`). Specials already on the board count for the spacing. `ruleBreaks(rows)` checks the rules and the
+  patch sizes (`MAX_PATCH`: ice cluster 4, glass pane 2, blast chain 4) on what `candidate()` returns; a level that
+  breaks one is rejected ('rule'; none in about 15 000 candidates measured) and a test runs placement and candidates
+  over a spread of combos against it.
+- **Placement order:** the fireflies, keys and clouds first (they need a mass of their own), then the list's order
+  (main first), the bomb last. Each kind draws from a random stream of its own, so adding a kind does not move the
+  others. A blast chain grows only on cells not beside another chain's blast (chains used to merge into 5 to 7). Grown
+  ice and glass cells keep the depth limits, and the cells greedy's first shot would melt or tint go back (the first
+  cell of a cluster was the only one checked). A rainbow with no spot (greedy shoots each one first) may go a row
+  deeper. The greedy check now
+  also refuses a spot whose ice greedy's first shot melts or whose glass it tints. For a kind a level holds many of
+  (blast, ice, glass) greedy's first shot may set off up to a third of them.
+- **The prune.** It now also turns back ice never melted, glass never tinted and paint never splashed. Three things
+  keep it from throwing levels away: a prunable kind asked for once or twice is placed once more (the prune keeps the
+  one the solution uses); a kind the prune takes away entirely is placed again beside where the first solution's shots
+  land or pop (`hints()`; the solve after the prune runs anyway), and a second prune takes what of it the next solution
+  left. Every round prunes every kind again on the newest solution (up to 3 rounds; a kind gone entirely is placed
+  again in all but the last). The main special of a level that asks for 4 or more keeps its `keep` share: its patches
+  (chains, clusters, panes) the solution never touches go, lone ones and the smallest first (`keepPatches`), while
+  that share stays. Chameleons the solution never pops are pruned too (to their colour). The special tests then reject
+  a level whose kept solution leaves any prunable special idle ('X idle'), except a heavy main special's share.
+  Placing a heavy level's pruned ones again beside the shots was tried too: slower, not more levels (reverted).
+- **The tests:** the main special passes its full test as before, plus its `use` share (blast and ice 0.5, glass 0.4:
+  glass needs a coloured pop beside it, ice any pop); every other kind of the list is set off at least once.
+
+Measured with `measure.mjs --n 30` per tier (seeds 1-30, light judge; seconds per accepted level on one core):
+
+| specials | Easy | Medium | Hard | Expert | Master |
+|---|---|---|---|---|---|
+| blast alone, before | 13 % 3.7 s | 13 % 4.8 s | 10 % 6.4 s | 37 % 2.8 s | 30 % 4.8 s |
+| blast | 30 % 2.3 s | 20 % 3.4 s | 20 % 3.9 s | 33 % 3.6 s | 30 % 5.3 s |
+| ice alone, before | 60 % 1.1 s | 13 % 4.1 s | 20 % 3.3 s | 27 % 3.7 s | 20 % 7.3 s |
+| ice | 57 % 1.2 s | 40 % 1.4 s | 20 % 3.1 s | 27 % 4.0 s | 50 % 2.9 s |
+| glass alone, before | 60 % 1.1 s | 17 % 3.0 s | 17 % 3.8 s | 20 % 5.0 s | 20 % 7.8 s |
+| glass | 63 % 1.1 s | 27 % 2.4 s | 27 % 2.8 s | 37 % 3.4 s | 47 % 3.3 s |
+| stone | 80 % 0.7 s | 53 % 0.6 s | 17 % 3.0 s | 50 % 2.3 s | 50 % 2.9 s |
+| breaker | 63 % 1.2 s | 20 % 3.9 s | 20 % 4.7 s | 47 % 3.2 s | 23 % 8.0 s |
+| wild | 43 % 1.1 s | 27 % 1.4 s | 20 % 3.0 s | 30 % 2.6 s | 33 % 4.6 s |
+| pegs | 37 % 1.8 s | 30 % 1.6 s | 40 % 1.9 s | 40 % 2.9 s | 53 % 3.1 s |
+| bomb | 43 % 1.9 s | 50 % 1.4 s | 27 % 2.7 s | 33 % 3.2 s | 33 % 4.3 s |
+| cloud | 50 % 1.3 s | 60 % 1.0 s | 37 % 1.7 s | 67 % 2.0 s | 47 % 3.9 s |
+| turn | 53 % 1.7 s | 37 % 2.1 s | 30 % 2.6 s | 27 % 5.8 s | 33 % 5.7 s |
+| countdown | 83 % 0.8 s | 37 % 1.4 s | 17 % 3.8 s | 17 % 5.7 s | 37 % 3.9 s |
+| chameleon | 57 % 1.1 s | 23 % 2.2 s | 20 % 2.9 s | 30 % 3.3 s | 53 % 2.7 s |
+| paint | 20 % 4.3 s | 43 % 2.3 s | 17 % 6.8 s | 27 % 7.2 s | 33 % 8.4 s |
+| key | 67 % 0.9 s | 50 % 0.9 s | 20 % 2.7 s | 37 % 2.6 s | 53 % 2.5 s |
+| fireflies | 80 % 0.9 s | 50 % 1.5 s | 27 % 2.6 s | 53 % 2.6 s | 57 % 3.9 s |
+| blast, heavy | 40 % 2.3 s | 30 % 1.9 s | 13 % 4.8 s | 33 % 3.2 s | 23 % 5.8 s |
+| ice, heavy | 63 % 1.0 s | 33 % 1.6 s | 13 % 4.8 s | 23 % 4.6 s | 53 % 2.8 s |
+| glass, heavy | 60 % 1.1 s | 40 % 1.3 s | 20 % 3.2 s | 20 % 5.5 s | 30 % 5.5 s |
+| ice heavy + glass | 60 % 1.3 s | 43 % 1.9 s | 17 % 6.3 s | 30 % 5.8 s | 40 % 6.8 s |
+| blast + ice | 20 % 3.7 s | 13 % 5.6 s | 20 % 4.2 s | 23 % 6.0 s | 33 % 7.3 s |
+| blast + ice + fireflies | 33 % 3.0 s | 23 % 5.3 s | 10 % 14.2 s | 27 % 8.5 s | 30 % 12.0 s |
+| cloud + chameleon | 40 % 1.6 s | 33 % 1.8 s | 33 % 1.9 s | 60 % 2.3 s | 37 % 5.0 s |
+| ice + glass + blast, powers | 23 % 3.1 s | 30 % 3.0 s | 17 % 5.2 s | 17 % 11.5 s | 20 % 12.5 s |
+| rainbow + countdown + bomb | 33 % 2.2 s | 13 % 3.7 s | 17 % 4.1 s | 13 % 8.4 s | 10 % 16.6 s |
+| key + cloud + fireflies | 20 % 3.2 s | 3 % 13.5 s | 10 % 7.0 s | 23 % 5.4 s | 40 % 3.3 s |
+| paint + glass | 27 % 3.6 s | 33 % 3.2 s | 27 % 4.6 s | 30 % 6.3 s | 40 % 7.6 s |
+| turning breaker + stone + ice | 47 % 1.6 s | 33 % 2.3 s | 27 % 2.5 s | 20 % 8.0 s | 33 % 6.5 s |
+
+("before": the same seeds with the code of that morning, `--feature`.) How many survive in accepted levels, Easy to
+Master: heavy blast 2.3 / 3.9 / 6.5 / 6.7 / 8.0 (up to 10), the solution setting off 0.69 to 1.0 of them; heavy ice
+4.9 / 7.0 / 11.3 / 12.6 / 14.2 cells (up to 19), 0.70 to 0.92 melted; heavy glass 3.5 / 4.8 / 6.8 / 9.5 / 9.7 (up to
+14), 0.62 to 0.83 tinted. In combos the side specials survive at 1 to 3 each.
+
+What each step bought, on these 27 settings: placing a prunable kind once more and placing a pruned-away kind again
+beside the solution's shots raised e.g. turn Easy 20 to 53 %, Master 10 to 33 %; paint + glass Hard 3 to 27 %; ice +
+glass + blast Hard 3 to 17 %; blast Easy 10 to 30 % (first run of the new code against the last). Relaxed spots for
+clouds, keys and rainbows (kept: they cost nothing) and more tries against the greedy check moved nothing: rainbows near the surface are
+greedy's first shot (in 13 of 14 tier-3 seeds without a spot the greedy check refused every one), and clouds and keys
+lack masses a cheap group cuts loose. Endless (`--endless --n 10`, one core) p50 / p90: Easy 0.18 / 0.45 s, Medium
+0.46 / 0.76 s, Hard 1.9 / 2.7 s, Expert 1.8 / 2.7 s, Master 1.6 / 6.1 s (the code before, same run: 0.16 / 0.44, 0.38 /
+0.55, 2.0 / 4.3, 1.6 / 3.1, 1.5 / 4.6 s). Zen and Rush segments unchanged (91 to 94 % usable).
+
+Still weak (n = 30 per cell, so about plus or minus 8 points):
+
+- **Slow combos** (over 10 s per accepted level on one core): blast + ice + fireflies on Hard and Master, three
+  specials on Expert and Master (ice + glass + blast, rainbow + countdown + bomb), key + cloud + fireflies on Medium
+  (1 of 30). Their rejects are mostly "par low" (the specials make the board easier than the tier) and "no spot".
+- **Paint** is rarely needed by the shortest solution (pruned in 10 to 18 of 30 before the re-placement; 17 to 43 %
+  accepted now).
+- **Rainbows** next to the surface are what greedy shoots first: "no spot" in a third of Medium candidates.
+- **"Par low"** is the main reject from Expert up for most settings, more than for plain levels: a bigger board for
+  levels with two or three specials (as for heavy blasts) is the next thing to try.
+- Endless, the daily levels and the campaign still ask for one special per level (Endless and the dailies now get the
+  new counts and placement rules); mixing specials there is not done yet.
+
+### Review round 2 (2026-12-18)
+
+A reviewer found: Endless got the heavy placement style with normal counts (an explicit count drew heavy by chance);
+a turning breaker beside a row breaker (the rule was listed on one side only); blast chains merging into chains of 5
+to 7; kinds left unused after the second prune; grown ice and glass cells skipping the depth and greedy checks;
+heavy main specials never pruned (a third unused). All fixed as described above. Also new: a bigger board for each
+special past the first (`features.js MULTI_SIZE`: Medium +6 %, Hard +10 %, Expert and Master +12 % per extra special,
+stones and pegs not counted, fireflies not counted: their board is big already), keys and clouds placed first, a
+kind pruned away placed again in later rounds too.
+
+Measured with the same settings (`measure.mjs --n 30`, seconds per accepted level on one core):
+
+| specials | Easy | Medium | Hard | Expert | Master |
+|---|---|---|---|---|---|
+| stone | 80 % 1.0 s | 53 % 0.8 s | 23 % 2.3 s | 47 % 2.4 s | 47 % 3.3 s |
+| blast | 37 % 2.2 s | 27 % 3.5 s | 17 % 5.0 s | 17 % 9.2 s | 40 % 6.1 s |
+| breaker | 60 % 1.5 s | 27 % 3.5 s | 20 % 5.1 s | 33 % 4.6 s | 27 % 7.7 s |
+| wild | 40 % 1.4 s | 30 % 2.0 s | 17 % 3.8 s | 23 % 4.1 s | 20 % 8.0 s |
+| pegs | 37 % 2.3 s | 30 % 1.8 s | 40 % 2.0 s | 40 % 3.1 s | 53 % 3.2 s |
+| bomb | 47 % 2.3 s | 53 % 1.5 s | 20 % 4.3 s | 43 % 2.5 s | 40 % 4.2 s |
+| cloud | 47 % 1.6 s | 60 % 1.2 s | 37 % 1.8 s | 43 % 3.0 s | 63 % 3.0 s |
+| turn | 50 % 2.0 s | 47 % 1.8 s | 23 % 3.7 s | 33 % 5.2 s | 37 % 5.8 s |
+| countdown | 87 % 0.9 s | 37 % 1.7 s | 10 % 6.9 s | 30 % 3.4 s | 40 % 4.0 s |
+| chameleon | 80 % 1.2 s | 43 % 2.4 s | 23 % 4.4 s | 43 % 4.4 s | 47 % 5.4 s |
+| ice | 60 % 1.4 s | 33 % 2.1 s | 37 % 2.4 s | 37 % 4.1 s | 43 % 5.3 s |
+| glass | 83 % 1.1 s | 43 % 1.8 s | 40 % 2.7 s | 30 % 5.9 s | 33 % 7.0 s |
+| paint | 40 % 2.5 s | 43 % 2.8 s | 23 % 5.8 s | 27 % 8.2 s | 37 % 8.5 s |
+| key | 57 % 1.1 s | 57 % 1.1 s | 10 % 5.2 s | 37 % 2.6 s | 47 % 2.7 s |
+| fireflies | 77 % 1.1 s | 40 % 1.9 s | 23 % 3.0 s | 50 % 3.0 s | 53 % 4.2 s |
+| blast, heavy | 40 % 2.5 s | 33 % 2.1 s | 10 % 9.2 s | 20 % 7.4 s | 33 % 6.5 s |
+| ice, heavy | 70 % 1.1 s | 40 % 1.9 s | 40 % 2.3 s | 43 % 3.4 s | 53 % 5.0 s |
+| glass, heavy | 47 % 1.8 s | 33 % 2.2 s | 23 % 4.6 s | 30 % 5.4 s | 30 % 8.4 s |
+| ice heavy + glass | 60 % 1.6 s | 40 % 2.1 s | 20 % 6.1 s | 23 % 10.8 s | 43 % 7.7 s |
+| blast + ice | 33 % 2.6 s | 27 % 4.1 s | 27 % 4.4 s | 33 % 7.3 s | 40 % 8.1 s |
+| blast + ice + fireflies | 37 % 3.4 s | 17 % 9.4 s | 10 % 12.0 s | 17 % 15.1 s | 23 % 16.8 s |
+| cloud + chameleon | 43 % 2.2 s | 43 % 2.3 s | 23 % 4.7 s | 30 % 7.0 s | 63 % 4.5 s |
+| ice + glass + blast, powers | 13 % 6.7 s | 40 % 3.5 s | 7 % 18.5 s | 30 % 8.4 s | 30 % 9.7 s |
+| rainbow + countdown + bomb | 30 % 2.7 s | 30 % 2.8 s | 13 % 6.7 s | 7 % 28.3 s | 33 % 8.0 s |
+| key + cloud + fireflies | 17 % 3.7 s | 10 % 6.2 s | 13 % 6.0 s | 27 % 5.0 s | 67 % 3.6 s |
+| paint + glass | 33 % 3.2 s | 43 % 2.9 s | 20 % 7.8 s | 30 % 9.9 s | 37 % 10.5 s |
+| turning breaker + stone + ice | 37 % 2.7 s | 37 % 2.2 s | 33 % 3.8 s | 23 % 8.3 s | 37 % 6.7 s |
+
+(n = 30: one level is 3 points; a cell under 15 % is 1 to 4 levels, so a cell's seconds per level swing by a factor of
+two between runs.) Heavy levels now use most of what they keep: the solution sets off 0.92 to 1.0 of the blasts
+(2.3 / 3.3 / 4.7 / 5.5 / 7.0 left, Easy to Master), 0.88 to 1.0 of the ice (4.5 / 5.3 / 8.1 / 10.1 / 10.9 cells),
+0.80 to 0.96 of the glass (3.5 / 4.0 / 4.4 / 6.4 / 6.7 cells).
+
+**Which specials go together** (`features.js AVOID_TOGETHER`, `AVOID_IN_THREE`, `AVOID_WITH_FIREFLIES`,
+`goTogether(list, tier, goal)`): all 91 pairs of the 14 kinds were measured on Medium to Master (n = 20, the
+borderline ones again at n = 30), and 36 random triples of the pairs that passed on Hard to Master (n = 20). A combo
+fails at a tier under 10 % accepted or over 12 s per accepted level. Paint fails with blasts, breakers and rainbows at
+every tier and with pegs, turning breakers, countdowns, ice and glass at one or two (its bucket is rarely what the
+shortest solution needs, and beside a special that clears or recolours the prune takes it); then blast + pegs
+(Medium), blast + rainbow, rainbow + turning breaker, countdown + ice, breaker + turning breaker (Expert), breaker +
+bomb and breaker + pegs (Master), stone + pegs (Medium). 26 of the 36 triples passed at every tier; rainbow + bomb with
+any third failed on Expert ("par low"). With the fireflies, blast + ice fails from Hard up and ice + glass on Expert.
+`candidate()` does not refuse these: the list is for choosing a campaign's combos.
+
+Endless (`--endless`, one core, now `heavy: false`) p50 / p90 / max: Easy 0.17 / 0.45 / 0.56 s, Medium 0.38 / 0.99 /
+1.8 s, Hard 1.3 / 4.2 / 6.0 s (n = 20, 95 % exact), Expert 1.2 / 3.3 / 3.8 s, Master 2.0 / 3.5 / 5.1 s (the code before
+the change: Hard 2.0 / 4.3, Expert 1.6 / 3.1, Master 1.5 / 4.6 / 5.9 s).
+
+Still weak: blast + ice + fireflies (listed), single cells of three-special combos on Hard and Expert (ice + glass +
+blast Hard, 2 of 30), heavy blasts and single blasts on Hard and Expert (10 to 20 %, 7 to 9 s), clouds and keys with
+the fireflies ("no spot": a fireflies board has few masses a cheap group cuts loose).
+
 ## Lessons
 
 - **Build structure and score it, together.** A prototype that carved a narrow waist and a colour vein into the shapes
@@ -331,6 +507,8 @@ Measure before and after, with `tools/bubbles/measure.mjs` (it prints every numb
 node tools/bubbles/measure.mjs --n 200                       # plain candidates, seeds 1..200 per tier, in parallel
 node tools/bubbles/measure.mjs --n 100 --feature blast       # a feature (stone, blast, breaker, wild, pegs); also
                                                              # --tiers 1,2 --mix stone --bomb --tutorial --nostones
+node tools/bubbles/measure.mjs --n 30 --specials blast,ice --goal fireflies --powers   # a combination; also --heavy,
+                                                             # --noheavy, --counts blast=8,ice=12 (how many survive)
 node tools/bubbles/measure.mjs --levels                      # the shipped campaign (server/internal/catalog/data/bubbles.json)
 node tools/bubbles/measure.mjs --endless --n 20              # Endless: time to a level on one core, per tier
 node tools/bubbles/measure.mjs --segments                    # Zen and Rush segments: usable share and time

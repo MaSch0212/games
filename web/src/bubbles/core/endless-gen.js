@@ -53,7 +53,8 @@ export function lightCandidate(target, seed, { features = true, choice = null, c
   const count = feature ? COUNT[feature][target - 1][0] + Math.floor(u(14) * (COUNT[feature][target - 1][1] - COUNT[feature][target - 1][0] + 1)) : null;
   // stones also come in ordinary boards (chains, anchors): a choice without them has none
   const stones = choice ? choice.includes('stone') : true;
-  return candidate(target, seed, { feature, count, bomb, stones, powers: !!cfg.powers, beam: cfg.beam, mode: 'light', deadline, collect, tests });
+  // heavy: false: Endless levels keep the plain counts (heavy levels take longer to find; see docs/bubbles-generator.md)
+  return candidate(target, seed, { feature, count, heavy: false, bomb, stones, powers: !!cfg.powers, beam: cfg.beam, mode: 'light', deadline, collect, tests });
 }
 
 /**

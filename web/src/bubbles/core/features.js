@@ -16,25 +16,107 @@ export const LATER = ['cloud', 'turn', 'countdown', 'chameleon', 'ice', 'clear',
 export const NO_MIX = ['firefly', 'powers'];
 
 /**
- * How many of a special a level asks for, per tier (Easy..Master) as [min, max]; fewer survive the prune (round 2:
- * blast 1.3-1.9 of 1-2 asked, breaker 1.1-1.4, rainbow 2.0-2.3 of 1-3). Stones are not pruned.
+ * How each special is used in a level (2026-12-18: a level has 0 to 3 specials, docs/bubbles-generator.md "Several
+ * specials in a level"). Per tier (Easy..Master) as [min, max]:
+ *   main   how many the level asks for when it is the level's main special (the first of its list)
+ *   side   how many when it is a second or third special
+ *   heavy  { chance, main, size }: the share of levels (per tier) where the main special is the show, its counts then,
+ *          and how much bigger the board is made (many blasts clear a board fast: par fell under the tier's window)
+ *   keep   the share of the main count asked for that must be left after the prune (at least one): a heavy level
+ *          pruned down to one blast is not a blast level any more
+ *   use    the share of the main special's cells the solution must set off once the level holds 3 or more of them
+ *          (ice: melted, glass: tinted, blasts: gone off); see specials.js usage()
+ * Fewer survive the prune than are asked for (round 2: blast 1.3-1.9 of 1-2 asked, breaker 1.1-1.4, rainbow 2.0-2.3 of
+ * 1-3). The placement rules of each (adjacency, clusters, spacing) are specials.js PLACE.
  */
-export const COUNT = {
-  stone: [[2, 3], [2, 4], [3, 5], [3, 5], [4, 6]],
-  blast: [[1, 2], [2, 3], [2, 3], [2, 3], [2, 4]], // two or more can make a chain (specials.js: PLACE.blast.cluster)
-  breaker: [[1, 1], [1, 2], [1, 2], [1, 2], [2, 2]],
-  wild: [[1, 2], [1, 3], [2, 3], [2, 3], [2, 3]],
-  pegs: [[1, 1], [1, 2], [2, 2], [2, 2], [2, 3]],
-  cloud: [[1, 1], [1, 2], [1, 2], [2, 2], [2, 3]],
-  turn: [[1, 1], [1, 2], [1, 2], [2, 2], [2, 2]],
-  countdown: [[1, 1], [1, 2], [2, 2], [2, 3], [2, 3]],
-  chameleon: [[1, 2], [1, 2], [2, 3], [2, 3], [2, 4]],
-  ice: [[1, 1], [1, 2], [1, 2], [2, 2], [2, 3]], // clusters of 1 to 3
-  clear: [[1, 2], [1, 2], [2, 3], [2, 3], [2, 4]],
-  paint: [[1, 1], [1, 1], [1, 1], [1, 2], [1, 2]],
-  key: [[1, 1], [1, 1], [1, 1], [1, 2], [1, 2]], // keys; each with 1 or 2 locks
-  firefly: [[4, 5], [5, 6], [5, 7], [6, 8], [7, 9]],
+export const PROFILE = {
+  // a look and a shield: they never pop, so they cost no shot, and they are not pruned (the greedy gap judges them);
+  // many stones read as a rock face, so a heavy level has up to 12 on Master (PLACE.stone.heavyApart lets them sit closer)
+  stone: { main: [[2, 3], [2, 4], [3, 5], [3, 6], [4, 7]], side: [[1, 2], [1, 2], [2, 3], [2, 4], [2, 4]],
+    heavy: { chance: [0, 0.2, 0.3, 0.3, 0.35], main: [[3, 4], [4, 6], [5, 8], [6, 10], [8, 12]] } },
+  // fun in chains: one shot sets off two to five at once (PLACE.blast.chain). A heavy level has several chains,
+  // up to 10 blasts on Master; half of what was asked must survive the prune, and half of them must go off
+  blast: { main: [[1, 2], [2, 3], [2, 3], [2, 4], [3, 5]], side: [[1, 1], [1, 2], [1, 2], [1, 3], [2, 3]],
+    heavy: { chance: [0, 0.25, 0.3, 0.35, 0.4], main: [[2, 3], [3, 5], [4, 7], [5, 9], [6, 10]], size: 1.2 }, keep: 0.5, use: 0.5 },
+  // a whole row gone is the biggest shot of a level: one or two, and the shortest solution rarely needs them anyway
+  breaker: { main: [[1, 1], [1, 2], [1, 2], [1, 2], [2, 2]], side: [[1, 1], [1, 1], [1, 1], [1, 1], [1, 2]] },
+  // a combo of two or three colours is a near-win shot on a small board: few
+  wild: { main: [[1, 2], [1, 3], [2, 3], [2, 3], [2, 3]], side: [[1, 1], [1, 1], [1, 1], [1, 2], [1, 2]] },
+  // more pegs block the view and make aiming a chore
+  pegs: { main: [[1, 1], [1, 2], [2, 2], [2, 2], [2, 3]], side: [[1, 1], [1, 1], [1, 1], [1, 2], [1, 2]] },
+  // one: it pops a quarter of a small board
+  bomb: { main: [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1]], side: [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1]] },
+  // each holds a mass until a shot lands beside it; never two side by side (they would hold each other for good)
+  cloud: { main: [[1, 1], [1, 2], [1, 2], [2, 2], [2, 3]], side: [[1, 1], [1, 1], [1, 1], [1, 2], [1, 2]] },
+  // a line across the board, turning every shot: two at most, else the board is cut to ribbons
+  turn: { main: [[1, 1], [1, 2], [1, 2], [2, 2], [2, 2]], side: [[1, 1], [1, 1], [1, 1], [1, 1], [1, 2]] },
+  // each one asks for a shot in time; three deadlines at once is a chore, and a missed one walls in its neighbours
+  countdown: { main: [[1, 1], [1, 2], [2, 2], [2, 3], [2, 3]], side: [[1, 1], [1, 1], [1, 1], [1, 2], [1, 2]] },
+  // timing puzzles: a few spread out read well; side by side they swap together and look like noise
+  chameleon: { main: [[1, 2], [1, 2], [2, 3], [2, 4], [3, 5]], side: [[1, 1], [1, 2], [1, 2], [1, 2], [2, 3]] },
+  // counted in cells, in clusters (a cluster melts at once, so clusters stay apart: each wants its own pop). Ice is
+  // a frozen bubble, two steps where there was one: a level can hold a lot of it, up to 20 cells on Master
+  ice: { main: [[2, 3], [3, 5], [4, 7], [5, 8], [6, 10]], side: [[1, 2], [2, 3], [2, 4], [3, 5], [3, 6]],
+    heavy: { chance: [0.25, 0.35, 0.4, 0.4, 0.45], main: [[4, 6], [6, 9], [8, 13], [10, 16], [12, 20]] }, keep: 0.5, use: 0.5 },
+  // glass, counted in cells, in small panes of 1 or 2: the player colours it by choosing what pops beside it.
+  // Like ice it can be a lot; glass falls untinted more often than ice falls frozen (a pop beside ice of any colour
+  // melts it, glass needs a coloured one), so 40 % tinted counts as used
+  clear: { main: [[1, 2], [2, 3], [2, 4], [3, 5], [4, 6]], side: [[1, 1], [1, 2], [1, 2], [2, 3], [2, 4]],
+    heavy: { chance: [0.25, 0.35, 0.4, 0.4, 0.45], main: [[3, 5], [4, 7], [6, 10], [8, 13], [10, 16]] }, keep: 0.5, use: 0.4 },
+  // a splash recolours up to 18 bubbles: one or two buckets, their splashes apart
+  paint: { main: [[1, 1], [1, 1], [1, 1], [1, 2], [1, 2]], side: [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1]] },
+  // keys with their locks (PLACE.key.locks; one lock when the key is a side special): a key is a goal of its own
+  key: { main: [[1, 1], [1, 1], [1, 1], [1, 2], [1, 2]], side: [[1, 1], [1, 1], [1, 1], [1, 1], [1, 1]] },
+  // the goal, not one of the three: free them all
+  firefly: { main: [[4, 5], [5, 6], [5, 7], [6, 8], [7, 9]], side: [[4, 5], [5, 6], [5, 7], [6, 8], [7, 9]] },
 };
+/**
+ * How much bigger the board is made per special past the first (the fireflies count when the level has specials too),
+ * per tier: specials make a board easier, and "par low" was the main reject from Expert up for two or three of them.
+ */
+export const MULTI_SIZE = [0, 0.06, 0.1, 0.12, 0.12];
+/**
+ * Pairs of specials a level should not ask for together, with the tiers (1 Easy to 5 Master) where they fail: under
+ * 10 % of candidates accepted or over 12 s per accepted level on one core (measured 2026-12-18, n = 20 to 30 per tier,
+ * docs/bubbles-generator.md). Paint is a loner: its bucket is rarely what the shortest solution needs, and beside
+ * another special that clears or recolours (blasts, breakers, rainbows, ice, glass, countdowns) the prune takes it
+ * away. Every pair not listed (and every single special) passed at every tier measured. For the campaign's choice of
+ * combos; candidate() does not refuse them (measure.mjs must still measure them).
+ * @type {[string, string, number[]][]}
+ */
+export const AVOID_TOGETHER = [
+  ['paint', 'blast', [1, 2, 3, 4, 5]], ['paint', 'breaker', [1, 2, 3, 4, 5]], ['paint', 'wild', [1, 2, 3, 4, 5]],
+  ['paint', 'pegs', [3]], ['paint', 'turn', [3]], ['paint', 'countdown', [4]], ['paint', 'ice', [3]],
+  ['paint', 'clear', [4, 5]],
+  ['blast', 'pegs', [3]], ['blast', 'wild', [4]], ['wild', 'turn', [4, 5]], ['countdown', 'ice', [4]],
+  ['breaker', 'turn', [4]], ['breaker', 'bomb', [5]], ['breaker', 'pegs', [5]], ['stone', 'pegs', [3]],
+];
+/**
+ * Pairs that pass alone but fail with any third special at these tiers (rainbow and bomb with a third: "par low" on
+ * Expert, 0 to 5 % of three-special candidates; 36 triples measured, the other failures were single cells at n = 20).
+ * @type {[string, string, number[]][]}
+ */
+export const AVOID_IN_THREE = [['wild', 'bomb', [4]]];
+/**
+ * Pairs that fail with the fireflies at these tiers (blast + ice: 10 to 17 % accepted at 12 to 28 s from Hard up; ice
+ * + glass on Expert 16 s; blast + cloud and key + cloud passed).
+ * @type {[string, string, number[]][]}
+ */
+export const AVOID_WITH_FIREFLIES = [['blast', 'ice', [3, 4, 5]], ['ice', 'clear', [4]]];
+/**
+ * The specials of `list` go together at `tier` with the goal `goal`: no pair of AVOID_TOGETHER, of AVOID_IN_THREE
+ * with a third special, of AVOID_WITH_FIREFLIES with the fireflies.
+ * @param {string[]} list
+ * @param {number} tier
+ * @param {string | null} [goal]
+ */
+export const goTogether = (list, tier, goal = null) =>
+  ![...AVOID_TOGETHER, ...(list.length >= 3 ? AVOID_IN_THREE : []), ...(goal === 'fireflies' ? AVOID_WITH_FIREFLIES : [])]
+    .some(([a, b, tiers]) => tiers.includes(tier) && list.includes(a) && list.includes(b));
+/** The most specials a level has (fireflies and the power meter aside). */
+export const MAX_SPECIALS = 3;
+/** How many of a special a level asks for as its main special, per tier as [min, max] (PROFILE's main). */
+export const COUNT = Object.fromEntries(Object.entries(PROFILE).map(([k, p]) => [k, p.main]));
 /** A countdown's number when the level starts, per tier as [min, max]: fewer shots on harder levels. */
 export const COUNTDOWN = [[6, 8], [5, 7], [4, 6], [4, 5], [3, 5]];
 /**
@@ -93,15 +175,37 @@ export function campaignSlots(seed = 1) {
   return slots;
 }
 
-/** The counts a level asks for: { [feature]: n } from COUNT (u from the seed), a mixed-in feature gets one. */
-export function wantFor(feature, tier, seed, { mix = null, bomb = false, tutorial = false } = {}) {
-  const u = E.rand((seed * 2246822519) >>> 0)[1];
-  const want = {};
-  if (feature && COUNT[feature]) { const [a, b] = COUNT[feature][tier - 1]; want[feature] = tutorial ? TUTORIAL.count : a + Math.floor(u * (b - a + 1)); }
-  if (mix) want[mix] = 1;
-  if (bomb) want.bomb = 1;
-  return want;
+/**
+ * What a level with the specials `list` asks for (the first is the main special): { want: { [kind]: n } in the list's
+ * order (fireflies first when `goal` is 'fireflies'), style: { [kind]: 'main' | 'heavy' | 'side' } }. Counts from
+ * PROFILE, each kind drawing from a seed stream of its own; `counts` overrides a kind's count; `heavy` true / false
+ * forces or forbids the main special's heavy style (null: PROFILE's chance, but never for a kind whose count is given);
+ * a tutorial asks for TUTORIAL.count.
+ * @param {string[]} list
+ * @param {number} tier
+ * @param {number} seed
+ * @param {{ counts?: Record<string, number>, heavy?: boolean | null, tutorial?: boolean, goal?: string | null,
+ *   main?: string | null }} [opts]
+ * @returns {{ want: Record<string, number>, style: Record<string, string> }}
+ */
+export function wantList(list, tier, seed, { counts = {}, heavy = null, tutorial = false, goal = null, main = list[0] } = {}) {
+  const u = (kind, salt) => E.rand(((seed * 2246822519) ^ Math.imul(hashKind(kind) + salt, 0x9e3779b9)) >>> 0)[1];
+  const draw = ([a, b], kind) => a + Math.floor(u(kind, 1) * (b - a + 1));
+  const want = {}, style = {};
+  if (goal === 'fireflies') { want.firefly = counts.firefly ?? (tutorial && main === 'firefly' ? TUTORIAL.count : draw(PROFILE.firefly.main[tier - 1], 'firefly')); style.firefly = 'main'; }
+  list.forEach((kind) => {
+    const p = PROFILE[kind];
+    if (!p) return;
+    let s = kind === main ? 'main' : 'side';
+    // heavy by chance only when the count is not given (a given count with heavy placement would be neither)
+    if (s === 'main' && p.heavy && !tutorial && (heavy === true || (heavy == null && counts[kind] == null && u(kind, 2) < p.heavy.chance[tier - 1]))) s = 'heavy';
+    style[kind] = s;
+    want[kind] = counts[kind] ?? (tutorial && kind === main ? TUTORIAL.count : draw((s === 'heavy' ? p.heavy.main : p[s])[tier - 1], kind));
+  });
+  return { want, style };
 }
+const hashKind = (kind) => { let h = 7; for (let i = 0; i < kind.length; i++) h = Math.imul(h ^ kind.charCodeAt(i), 0x01000193) >>> 0; return h; };
+
 
 /** Levels of a feature made bigger than their tier's (rows and bubbles): the fireflies, spread through a longer level. */
 export const SIZE_FOR = { firefly: 1.3 };
