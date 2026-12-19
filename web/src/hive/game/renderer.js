@@ -237,7 +237,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       wall.addColorStop(0, C.wall[0]); wall.addColorStop(1, C.wall[1]);
       hexPath(g, m, m, rr); g.fillStyle = wall; g.fill();
       g.lineWidth = Math.max(1, rr * 0.08); g.strokeStyle = C.capEdge; g.stroke();
-      const q = rr * 0.8;
+      const q = rr * 0.9; // the inside: most of the cell, a thin wall round it
       if (kind === 'honey') {
         const grad = g.createRadialGradient(m - q * 0.3, m - q * 0.35, q * 0.1, m, m, q * 1.05);
         grad.addColorStop(0, C.honey[0]); grad.addColorStop(0.6, C.honey[1]); grad.addColorStop(1, C.honey[2]);
@@ -259,7 +259,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         g.restore();
       }
       // where the wall meets what is inside: the same line for both
-      hexPath(g, m, m, q); g.lineWidth = Math.max(1, rr * 0.06); g.strokeStyle = C.capEdge; g.stroke();
+      hexPath(g, m, m, q); g.lineWidth = Math.max(1, rr * 0.05); g.strokeStyle = C.capEdge; g.stroke();
     }
     sprites.set(key, pic);
     return pic;
