@@ -1,14 +1,17 @@
 // A grid of level tiles that draws only the rows near the screen (Sokoban has over 700 levels: all of them at once made
 // older phones lag). The page itself scrolls: the grid keeps the full height of all its rows, and the tiles of the
 // rows in sight (and a few around them) sit at their place in it. Columns and row height come from the grid's own CSS
-// (`class`), measured on the tiles drawn; until it can be measured (no layout, as in tests) it draws every tile.
+// (`class`), measured on the first PROBE tiles drawn (drawing all of them first made opening a list of 2000 levels lag);
+// when it cannot be measured (no layout, as in tests, or a hidden list) it draws every tile.
 import { createEffect, createMemo, createSignal, For, type JSX, on, onCleanup, onMount } from 'solid-js';
 
 const OVERSCAN = 4; // rows drawn above and below the screen
+const PROBE = 48; // tiles drawn to measure the grid on: a few rows at any width
 
 export function VirtualGrid<T>(props: { items: T[]; class: string; id?: string; children: (item: T) => JSX.Element }) {
   let box!: HTMLDivElement, grid!: HTMLDivElement;
-  const [cols, setCols] = createSignal(0); // 0: not measured yet, draw all
+  const [cols, setCols] = createSignal(0); // 0: not measured yet
+  const [probe, setProbe] = createSignal(true); // not measured yet: the first PROBE tiles only (false: could not, all)
   const [rowH, setRowH] = createSignal(0); // a row and the gap below it
   const [gap, setGap] = createSignal(0);
   const [range, setRange] = createSignal<[number, number]>([0, Infinity]); // rows drawn, from and to (exclusive)
@@ -18,7 +21,7 @@ export function VirtualGrid<T>(props: { items: T[]; class: string; id?: string; 
   const rows = () => (cols() ? Math.ceil(props.items.length / cols()) : 0);
   const shown = createMemo(() => {
     const c = cols();
-    if (!c) return props.items;
+    if (!c) return probe() ? props.items.slice(0, PROBE) : props.items;
     const [a, b] = range();
     return props.items.slice(a * c, Math.min(rows(), b) * c);
   });
@@ -41,9 +44,11 @@ export function VirtualGrid<T>(props: { items: T[]; class: string; id?: string; 
     if (a !== a0 || b !== b0) setRange([a, Math.max(a, b)]);
   }
   /** The width changed: the number of columns may have too. */
-  function remeasure() { setCols(0); setRange([0, Infinity]); requestAnimationFrame(() => { measure(); update(); }); }
+  function remeasure() { setCols(0); setProbe(true); setRange([0, Infinity]); requestAnimationFrame(() => { if (measure()) update(); else setProbe(false); }); }
 
   onMount(() => {
+    // the probe tiles are on the page now: measure them, or draw all where there is no layout
+    if (measure()) update(); else setProbe(false);
     let frame = 0;
     const onScroll = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(update); };
     let width = box.clientWidth;
