@@ -556,7 +556,32 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     if (!reducedMotion && !opts.silent && now > pim.puffAt) { smoke.push({ t0: now, dx: Math.random() - 0.3 }); pim.puffAt = now + 2600 + Math.random() * 2400; }
     smoke = smoke.filter((p) => now - p.t0 < 1800);
     drawOffscreen();
+    drawTipArrow(now);
     drawPim(now);
+  }
+
+  /** Where the tip's arrow sits when its cell is out of view: at the edge towards it ({ x, y, ang }), else null. */
+  function tipArrow() {
+    if (!tip || hidden || opts.silent) return null;
+    const u = unit(), [sx, sy] = toScreen(cx(tip.cell), cy(tip.cell)), m = u * 0.6;
+    if (sx >= m && sx <= W - m && sy >= m && sy <= H - m) return null;
+    const pad = 26, x = Math.min(W - pad, Math.max(pad, sx)), y = Math.min(H - pad, Math.max(pad, sy));
+    return { x, y, ang: Math.atan2(sy - y, sx - x) };
+  }
+  /** The tip's cell out of view: a blue badge at the edge with an arrow to it (a tap on it brings the cell in). */
+  function drawTipArrow(now) {
+    const a = tipArrow();
+    if (!a) return;
+    const k = reducedMotion ? 0 : 0.5 + 0.5 * Math.sin(now / 260), r = 15 + 2 * k;
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.shadowColor = C.tip; ctx.shadowBlur = 6 + 8 * k; ctx.fillStyle = C.tip; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.lineWidth = 2; ctx.strokeStyle = C.edgeShade; ctx.stroke();
+    ctx.rotate(a.ang);
+    ctx.beginPath(); ctx.moveTo(-7, -6); ctx.lineTo(6, 0); ctx.lineTo(-7, 6); ctx.lineTo(-3, 0); ctx.closePath();
+    ctx.fillStyle = C.edgeShade; ctx.fill();
+    ctx.restore();
   }
 
   /**
@@ -621,9 +646,11 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   /**
    * What is under (x, y) (CSS px in the canvas): { kind: 'cell', c } a cap, { kind: 'radius', c } an open honey cell
    * with a count, { kind: 'line', i }, { kind: 'open', c }, or null.
-   * @returns {{ kind: 'cell' | 'radius' | 'open', c: number } | { kind: 'line', i: number } | null}
+   * @returns {{ kind: 'cell' | 'radius' | 'open', c: number } | { kind: 'line', i: number } | { kind: 'tipArrow' } | null}
    */
   function hitAt(x, y) {
+    const arrow = tipArrow();
+    if (arrow && Math.hypot(x - arrow.x, y - arrow.y) < 24) return { kind: 'tipArrow' };
     const [bx, by] = toBoard(x, y);
     for (let i = 0; i < board.lines.length; i++) {
       const t = tabAt(board.lines[i]);
@@ -679,6 +706,12 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     clearHints() { hints.clear(); held = null; dirty = true; loop(); },
     /** Shows a tip ({ cell, from }: the cell to work out, the clues it rests on) or, with null, none. */
     setTip(t) { tip = t; dirty = true; loop(); },
+    /** Pans the tip's cell to the middle of the view. */
+    focusTip() {
+      if (!tip) return;
+      const [sx, sy] = toScreen(cx(tip.cell), cy(tip.cell));
+      ox += W / 2 - sx; oy += H / 2 - sy; clampView(); dirty = true; loop();
+    },
     /** Paused (h) or not: the board fades to its bare shape and back (at once with `instant` or reduced motion). */
     setHidden(h, instant = false) {
       if (hidden !== h) {

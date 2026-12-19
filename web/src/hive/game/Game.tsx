@@ -254,6 +254,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
       tap: (x, y, button, type) => {
         if (blocked()) return;
         const h = renderer!.hitAt(x, y);
+        if (h?.kind === 'tipArrow') { renderer!.focusTip(); return; }
         const key = hintKey(h);
         if (key) { renderer!.toggleHint(key); heard('hint'); return; }
         if (h?.kind !== 'cell') return;
