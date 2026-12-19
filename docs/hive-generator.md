@@ -216,3 +216,37 @@ feature (`unused` empty), else take the next seed; ask Expert and Master only on
 and lower full-size levels rare (their runs of easy moves stay long when they have no `?`).
 
 After: full-size Master 5 of 5, median 39 s, max 43 s (throttled to two cores at below-normal priority).
+
+### Round 5 (2026-12-19): air, after a comparison with hexcells.net
+
+The owner found the round-4 levels denser than Hexcells. hexcells.net's generator runs in the browser; 72 of its
+levels (small to large, easy to extreme) measured: the comb fills 45-68 % of its bounding box, 13-28 % of the cells
+are open at the start, `?` on 0 % (easy) to 55 % (extreme) of the empty cells, run marks on about 15 %, radius counts
+2-18. Ours: 59-83 % box fill, 0-11 % open, `?` up to 19 %. Honey shares were alike (40-49 %).
+
+Changed: an `air` option (0..1, drawn per level unless given) and five more families (columns, islands as separate
+pieces, hourglass, diamond, triangle); `reopen` opens 10-20 % of the cells (by tier) after thinning, in batches kept
+only when the level keeps its tier, features, lesson and pacing; more `?` (to about 30 % of the empty cells on Expert,
+40 % on Master); a few radius counts per level (one per 60 cells, at most four); 80 tries on boards up to 300
+positions.
+
+Reviewers (play, look, audit), all "better": pacing far less front-loaded (largest cascade 18-41 cells, was 48-106);
+sound (1,426 decisions); Expert and Master tier hits up to 22 × 12 from 13/32 to 29/32. Found and fixed after:
+
+- Air shrank the comb instead of making it lighter: it now bites bays into the rim (round families get one even
+  without air) and scatters gaps of two to four cells; the comb keeps its size. Box fill by family on 33 × 17: about
+  59-76 % at air 0, 44-64 % at air 1. Ring thickness and column gaps follow air; small boards get air by the square
+  root of their size.
+- Tiny levels (7-14 cells): a comb must cover 35 % of a board up to 150 positions, 25 % above; islands only from 150.
+- `reopen` could make a long run of easy moves or cost a Medium its second hard step: it no longer keeps such a batch.
+- Too many radius counts on big boards (8-10): at most four kept on purpose.
+- Clue-starved patches (four nested trials in a row) count against a level.
+- A hole lesson gets no scattered gaps (its hole is a punched one).
+- Full-size Master: smaller combs hit sooner, so levels drifted to 109-177 cells; with the size floor 157-220 cells, 5 of
+  5, max 55 s; `generate` now stops at 55 s unless told otherwise (the closest level found).
+
+**Their levels rated by ours** (24, converted to our format): their easy is our Easy (Medium with one pair), their
+medium our Medium (Hard on small boards), their hard our lower Hard (score 5-16), their extreme Expert once; five of
+their extreme levels (and one hard) our solver cannot finish. Brute force on one: a cell there is decided, but only by
+combining clues or the honey total inside a trial (our trials follow single clues). So their hardest levels rest on
+endgame counting our solver does not do; nothing of theirs reaches our Master.

@@ -18,13 +18,15 @@ const py = (x, y) => (y + (x & 1) * 0.5) * S3;
 export function shape(rng, w, h, opts = {}) {
   const style = opts.style ?? STYLES[Math.floor(rng() * STYLES.length)];
   const symmetry = opts.symmetry ?? pickSymmetry(rng, w);
+  // air counts fully from about 15 × 10 up, less below: a small board has little room to spare
+  const air = (opts.air ?? 0) * Math.min(1, Math.sqrt((w * h) / 150));
   const cx = px(w - 1) / 2, cy = (py(0, h - 1) + py(1, 0)) / 2, rx = px(w - 1) / 2 + 0.75, ry = (h * S3) / 2;
   // each comb its own size and proportions (not the board's box stretched): a hexagon stays a hexagon on a wide board
   const unit = Math.min(rx, ry) * (0.78 + rng() * 0.22);
   const ax = 1 + rng() * (rx / Math.min(rx, ry) - 1), ay = 1 + rng() * (ry / Math.min(rx, ry) - 1);
   const ox = symmetry === 'horizontal' || symmetry === 'both' ? 0 : (rng() - 0.5) * 0.3;
   const oy = symmetry === 'vertical' || symmetry === 'both' ? 0 : (rng() - 0.5) * 0.3;
-  const base = family(rng, style);
+  const base = family(rng, style, air);
   const field = new Float64Array(w * h);
   for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) field[y * w + x] = base((px(x) - cx) / (unit * ax) - ox, (py(x, y) - cy) / (unit * ay) - oy) + rng() * 0.06;
   symmetrise(field, w, h, symmetry, (a, b) => (a + b) / 2);
@@ -32,20 +34,25 @@ export function shape(rng, w, h, opts = {}) {
   // rings keep their own, or the middle fills); or a share of the board when opts.fill asks for one
   const sorted = Array.from(field).sort((a, b) => b - a);
   const at = (share) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))];
-  // air counts fully from about 15 × 10 up: a small board has no room to spare
-  const air = (opts.air ?? 0) * Math.min(1, (w * h) / 150);
   const own = style === 'ring' || style === 'columns' || style === 'islands';
   // rings, columns and islands keep their own outline (filled up, their gaps would close), but not below 30 %
-  const cut = opts.fill ? at(opts.fill) : Math.min(own ? 0 : 0.08 * air, at((own ? 0.3 : 0.45) - 0.12 * air));
+  // (air does not shrink the comb: it bites bays and opens gaps below, so the board stays used)
+  const cut = opts.fill ? at(opts.fill) : Math.min(0, at(own ? 0.3 : 0.45));
   // islands keep every piece of a fair size; other combs are one piece
-  const keep = style === 'islands' ? Math.max(10, Math.round(w * h * 0.03)) : Infinity;
+  const keep = style === 'islands' ? Math.max(12, Math.round(w * h * 0.04)) : Infinity;
   let mask = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) mask[i] = field[i] > cut ? 1 : 0;
   mask = largest(mask, w, h, keep);
   prune(mask, w, h);
   fillGaps(mask, w, h);
   mask = largest(mask, w, h, keep);
-  if (air > 0.15) lace(rng, mask, w, h, air);
+  // bays bitten into the rim (round combs get one even without air: their outline is plain), then gaps inside
+  const round = style === 'hexagon' || style === 'blob' || style === 'bean' || style === 'lobes';
+  const bays = Math.round(air * 3) + (round && rng() < 0.6 ? 1 : 0);
+  for (let k = 0; k < bays; k++) bite(rng, mask, w, h);
+  prune(mask, w, h);
+  mask = largest(mask, w, h, keep);
+  if (air > 0.15 && opts.lace !== false) lace(rng, mask, w, h, air);
   const size = mask.reduce((a, b) => a + b, 0);
   const holes = [];
   for (let k = 0; k < (opts.holes ?? 0); k++) punch(rng, mask, w, h, holes, size);
@@ -63,7 +70,7 @@ function pickSymmetry(rng, w) {
 }
 
 /** The base field of a family over normalised coordinates (the board is about -1..1 both ways). */
-function family(rng, style) {
+function family(rng, style, air = 0) {
   const ang = rng() * Math.PI * 2;
   switch (style) {
     case 'hexagon': return (u, v) => 1 - Math.max(Math.abs(v), 0.5 * Math.abs(v) + 0.866 * Math.abs(u));
@@ -73,7 +80,7 @@ function family(rng, style) {
       const c = Array.from({ length: k }, (_, i) => { const a = ang + (i * 2 * Math.PI) / k; return [Math.cos(a) * r, Math.sin(a) * r]; });
       return (u, v) => c.reduce((f, [a, b]) => f + Math.exp(-((u - a) ** 2 + (v - b) ** 2) / (2 * s * s)), 0) - 0.4;
     }
-    case 'ring': return (u, v) => 1 - Math.abs(Math.hypot(u, v) - 0.62) / 0.3;
+    case 'ring': return (u, v) => 1 - Math.abs(Math.hypot(u, v) - 0.62) / (0.3 - 0.07 * air);
     case 'bean': {
       const bx = Math.cos(ang) * 0.65, by = Math.sin(ang) * 0.65;
       return (u, v) => 1 - Math.hypot(u, v) - 1.4 * Math.max(0, 0.6 - Math.hypot(u - bx, v - by));
@@ -87,7 +94,7 @@ function family(rng, style) {
       const period = 2.2 / (3 + Math.floor(rng() * 3)), bar = [-0.62, 0, 0.62][Math.floor(rng() * 3)], phase = rng() * period;
       return (u, v) => {
         const body = 1 - Math.max(Math.abs(u) * 0.85, Math.abs(v));
-        const inGap = Math.cos((2 * Math.PI * (u + phase)) / period) > 0.5 && Math.abs(v - bar) > 0.22;
+        const inGap = Math.cos((2 * Math.PI * (u + phase)) / period) > 0.5 - 0.3 * air && Math.abs(v - bar) > 0.22;
         return inGap ? Math.min(body, -0.2) : body;
       };
     }
@@ -183,20 +190,40 @@ function fillGaps(mask, w, h) {
 function lace(rng, mask, w, h, air) {
   const inner = [];
   for (let i = 0; i < w * h; i++) if (mask[i] && around(w, h, i).every((k) => k >= 0 && mask[k])) inner.push(i);
-  const want = Math.round(inner.length * (air - 0.15) * 0.08);
+  const want = Math.round(inner.length * (air - 0.15) * 0.035);
   const gaps = [];
   for (const i of shuffle(rng, inner)) {
     if (gaps.length >= want) break;
-    if (!mask[i] || gaps.some((g) => dist(w, g, i) < 4)) continue;
+    if (!mask[i] || gaps.some((g) => dist(w, g, i) < 3 + Math.floor(rng() * 4))) continue;
     if (!around(w, h, i).every((k) => k >= 0 && mask[k] && cellsAround(mask, w, h, k) >= 5)) continue;
     mask[i] = 0;
     gaps.push(i);
-    // now and then a second cell beside it
-    if (rng() < 0.6) {
-      const k = around(w, h, i)[Math.floor(rng() * 6)];
-      if (k >= 0 && around(w, h, k).every((m) => m === i || (m >= 0 && mask[m] && cellsAround(mask, w, h, m) >= 4))) mask[k] = 0;
+    // most gaps grow to two to four cells (a single pinhole reads as a flaw)
+    let at = i;
+    for (let more = 1 + Math.floor(rng() * 3); more > 0; more--) {
+      const k = around(w, h, at)[Math.floor(rng() * 6)];
+      if (k < 0 || !mask[k] || !around(w, h, k).every((m) => m >= 0 && (!mask[m] || cellsAround(mask, w, h, m) >= 4))) break;
+      mask[k] = 0;
+      at = k;
     }
   }
+}
+
+/** Bites a bay out of the rim: a round notch two or three cells deep where the comb meets the outside. */
+function bite(rng, mask, w, h) {
+  const rim = [];
+  for (let i = 0; i < w * h; i++) if (mask[i] && around(w, h, i).some((k) => k < 0 || !mask[k])) rim.push(i);
+  if (!rim.length) return;
+  const c = rim[Math.floor(rng() * rim.length)];
+  const size = mask.reduce((a, b) => a + b, 0);
+  const r = size > 250 ? 3 : size > 90 ? 2 : 1;
+  const taken = [];
+  for (let i = 0; i < w * h; i++) if (mask[i] && dist(w, c, i) <= r) { mask[i] = 0; taken.push(i); }
+  // a bay that cuts the comb apart (or leaves thin necks for pruning to eat) goes back
+  const after = mask.slice();
+  prune(after, w, h);
+  const kept = largest(after, w, h).reduce((a, b) => a + b, 0);
+  if (kept < (size - taken.length) * 0.92) for (const i of taken) mask[i] = 1;
 }
 
 /** Hex distance between two positions. */

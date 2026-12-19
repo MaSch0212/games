@@ -20,9 +20,9 @@ export function limitsFor(tier, cells = 0) {
 
 /**
  * A level of w × h positions, of `tier` (1..5), using `features` (see features.js). Deterministic for a seed unless
- * timeMs cuts it short. Returns { level, rating } (the closest tier found when none hit it), or null.
+ * timeMs (55 s unless given: a full-size Master stays under a minute) cuts it short. Returns { level, rating } (the closest tier found when none hit it), or null.
  */
-export function generate({ w, h, tier, features, seed = 1, timeMs = Infinity, tries = w * h <= 300 ? 80 : 30, style, teach, air }) {
+export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries = w * h <= 300 ? 80 : 30, style, teach, air }) {
   const rng = makeRng(seed);
   const t0 = now();
   let best = null;
@@ -32,7 +32,9 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = Infinity, tr
   // that can be solved without it is far off
   const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length +
     (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) +
-    (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0);
+    (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) +
+    // four nested trials in a row: a patch with too few clues, which plays like guessing
+    (knot(c.solved.steps) >= 4 ? 1 : 0);
   for (let attempt = 0; attempt < tries; attempt++) {
     // how much of the board stays empty (shapes.js): its own for each level unless asked
     const cand = attemptOnce(rng, { w, h, tier, features: new Set(features), style, teach, air: air ?? rng() });
@@ -50,11 +52,15 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = Infinity, tr
 }
 
 function attemptOnce(rng, { w, h, tier, features, style, teach, air }) {
-  const st = style ?? STYLES[Math.floor(rng() * STYLES.length)];
+  // islands need room: on a small board they are scraps
+  const styles = w * h < 150 ? STYLES.filter((s) => s !== 'islands') : STYLES;
+  const st = style ?? styles[Math.floor(rng() * styles.length)];
   const holes = features.has('hole') ? 1 + Math.floor(rng() * 3) : rng() < 0.3 ? 1 : 0;
-  const mask = shape(rng, w, h, { style: st, holes, air });
+  // a lesson on hole clues keeps to punched holes (gaps scattered by air are holes too, but one cell small)
+  const mask = shape(rng, w, h, { style: st, holes, air, lace: teach !== 'hole' });
   const board = parse(layout(rng, mask, w, h, tier));
-  if (board.n < 4) return null;
+  // not a scrap of the board asked for
+  if (board.n < Math.max(12, w * h * (w * h <= 150 ? 0.35 : 0.25))) return null;
   markEmpty(rng, board, features);
   let lines = features.has('line') ? lineCandidates(board, mask, features) : [];
   // a lesson on line clues starts from lines that hold something
@@ -367,7 +373,7 @@ function outsideGaps(mask, w, h) {
 function grow(rng, board, lines, features, limits) {
   const solver = createSolver(board, { maxLevel: limits.maxLevel, maxDepth: 1 });
   const pool = { line: shuffle(rng, [...lines]), radius: features.has('radius') ? shuffle(rng, range(board.n).filter((c) => board.honey[c])) : [] };
-  const weights = { reveal: 1, line: pool.line.length ? 3 : 0, radius: pool.radius.length ? 3 : 0 };
+  const weights = { reveal: 1, line: pool.line.length ? 3 : 0, radius: pool.radius.length ? 2 : 0 };
   const addLine = (l) => { pool.line.splice(pool.line.indexOf(l), 1); if (clashes(board, board.lines, l)) return; board.lines.push(l); solver.addLine(l); };
   // a level asked for a feature starts with one of its clues, so the solver can use it from the start
   if (features.has('hole')) {
@@ -446,7 +452,7 @@ function thin(rng, board, features, tier, limits, teach) {
   if (features.has('hidden')) {
     const empties = range(board.n).filter((c) => !board.honey[c]);
     // harder levels hide more: up to about 7 % on Easy, 19 % on Master (more reads as noise)
-    hideLeft = Math.max(1, Math.round(empties.length * ([0, 0.02, 0.06, 0.16, 0.26, 0.36][tier] + rng() * 0.08)));
+    hideLeft = Math.max(1, Math.round(empties.length * ([0, 0.02, 0.06, 0.16, 0.3, 0.42][tier] + rng() * 0.1)));
     for (const c of shuffle(rng, empties)) items.push({ kind: 'hide', c });
   }
   shuffle(rng, items);
@@ -522,8 +528,8 @@ function thin(rng, board, features, tier, limits, teach) {
     if (teach === 'ring' && it.kind === 'unrun' && board.mark.filter((m, c) => m === board.mark[it.c] && !board.honey[c]).length <= 1) return true;
     if (teach === 'ring' && it.kind === 'hide' && run(board.mark[it.c]) && board.mark.filter((m, c) => m === board.mark[it.c] && !board.honey[c]).length <= 1) return true;
     if (features.has('ring') && it.kind === 'hide' && run(board.mark[it.c]) && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= 1) return true;
-    // radius counts: a few per level when asked (one per 40 cells), not one lonely count
-    if (it.kind === 'radius') return features.has('radius') && board.mark.filter((m) => m === RADIUS).length <= Math.max(1, Math.round(board.n / 40));
+    // radius counts: a few per level when asked (one per 60 cells, at most four), not one lonely count
+    if (it.kind === 'radius') return features.has('radius') && board.mark.filter((m) => m === RADIUS).length <= Math.max(1, Math.min(4, Math.round(board.n / 60)));
     if (it.kind === 'unrun') return features.has('ring') && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= 1;
     if (it.kind === 'lineUnrun') return features.has('lineRun') && board.lines.filter((l) => run(l.mod)).length <= 1;
     if (it.kind === 'line') {
@@ -540,12 +546,15 @@ function thin(rng, board, features, tier, limits, teach) {
  * level keeps its tier and the features it uses.
  */
 function reopen(rng, board, features, tier, limits, teach) {
-  const share = [0, 0.1, 0.16, 0.18, 0.16, 0.1][tier] + rng() * 0.06;
+  const share = [0, 0.1, 0.16, 0.18, 0.16, 0.13][tier] + rng() * 0.06;
   let need = Math.round(board.n * share) - board.open.reduce((a, b) => a + b, 0);
   if (need <= 0) return;
   const s0 = solve(board, limits), r0 = rate(board, s0);
   if (!s0.solved) return;
   const missing0 = unused(board, features, s0).length;
+  // pacing as the generator judges it: a run of easy moves over half the board (or 60 cells), a Medium of one hard step
+  const goal = (st) => Math.min(60, st.capped / 2);
+  const paced0 = r0.stats.longest <= goal(r0.stats), hard0 = r0.stats.hard;
   const taught0 = teach ? teaches(board, teach, limits) : 0;
   const easy = [];
   for (const st of s0.steps) if (st.level === 1) for (const c of st.cells) easy.push(c);
@@ -556,7 +565,8 @@ function reopen(rng, board, features, tier, limits, teach) {
     const s = solve(board, limits);
     if (!s.solved) return false;
     const r = rate(board, s);
-    return r.tier === r0.tier && unused(board, features, s).length <= missing0 && (!teach || teaches(board, teach, limits) <= taught0);
+    return r.tier === r0.tier && unused(board, features, s).length <= missing0 && (!teach || teaches(board, teach, limits) <= taught0) &&
+      (!paced0 || r.stats.longest <= goal(r.stats)) && (tier !== 2 || hard0 < 2 || r.stats.hard >= 2);
   };
   let budget = 8;
   const tryOpen = (cells) => {
@@ -567,6 +577,16 @@ function reopen(rng, board, features, tier, limits, teach) {
     if (cells.length > 1) { const m = cells.length >> 1; tryOpen(cells.slice(0, m)); if (need > 0) tryOpen(cells.slice(m, m + need)); }
   };
   tryOpen(pool.slice(0, need));
+}
+
+/** The most nested trials in a row (no single-clue step between them). */
+function knot(steps) {
+  let best = 0, cur = 0;
+  for (const s of steps) {
+    if (s.level === 3 && s.depth > 1) best = Math.max(best, ++cur);
+    else if (s.level === 1) cur = 0;
+  }
+  return best;
 }
 
 /** The cells of the longest run of single-clue steps in a solution. */
