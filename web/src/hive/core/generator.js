@@ -22,13 +22,17 @@ export function limitsFor(tier, cells = 0) {
  * A level of w × h positions, of `tier` (1..5), using `features` (see features.js). Deterministic for a seed unless
  * timeMs cuts it short. Returns { level, rating } (the closest tier found when none hit it), or null.
  */
-export function generate({ w, h, tier, features, seed = 1, timeMs = Infinity, tries = 30, style }) {
+export function generate({ w, h, tier, features, seed = 1, timeMs = Infinity, tries = 30, style, teach }) {
   const rng = makeRng(seed);
   const t0 = now();
   let best = null;
   // how far a level is from what was asked: its tier first, then the asked features it does not use, then (Hard and
   // up) a long stretch of easy moves, which plays like scrolling
-  const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length + (tier >= 3 && c.rating.stats.stretch > 0.5 ? 1 : 0);
+  // (more than half the board, or 60 cells, in one run), and a Medium of one hard step only; a level teaching a feature
+  // that can be solved without it is far off
+  const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length +
+    (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) +
+    (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach && !needed(c.board, teach, limitsFor(tier, c.board.n)) ? 10 : 0);
   for (let attempt = 0; attempt < tries; attempt++) {
     const cand = attemptOnce(rng, { w, h, tier, features: new Set(features), style });
     if (cand) {
@@ -61,6 +65,25 @@ function attemptOnce(rng, { w, h, tier, features, style }) {
   const solved = solve(board);
   const rating = rate(board, solved);
   return rating.tier ? { board, rating, solved, missing: unused(board, features, solved) } : null;
+}
+
+/**
+ * Whether the level needs a feature's clues: without them (run marks plain, radius counts and line clues gone, `?`
+ * shown as numbers) it can no longer be solved within `limits` (for `hidden`: it gets easier).
+ */
+export function needed(board, feature, limits) {
+  const b = { ...board, mark: Uint8Array.from(board.mark), lines: board.lines.map((l) => ({ ...l })) };
+  const run = (m) => m === TOGETHER || m === APART;
+  if (feature === 'ring') b.mark = b.mark.map((m, c) => (run(m) && !b.honey[c] ? PLAIN : m));
+  else if (feature === 'radius') b.mark = b.mark.map((m) => (m === RADIUS ? 0 : m));
+  else if (feature === 'line') b.lines = [];
+  else if (feature === 'lineRun') for (const l of b.lines) { if (run(l.mod)) l.mod = PLAIN; }
+  else if (feature === 'hole') b.lines = b.lines.filter((l) => !l.atHole);
+  else if (feature === 'hidden') {
+    b.mark = b.mark.map((m) => (m === HIDDEN ? PLAIN : m));
+    return rate(b, solve(b, limits)).score < rate(board, solve(board, limits)).score;
+  }
+  return !solve(b, limits).solved;
 }
 
 /** The asked features no step of the solution uses (`hidden`: none hidden). */
@@ -221,6 +244,8 @@ function lineCandidates(board, mask, features) {
       if (atHole && !features.has('hole')) continue;
       const line = makeLine(board, c, dir);
       if (line.cells.length < 2 || line.cells.length > MAX_LINE) continue;
+      // a line that leaves the comb and comes back across a notch outside it counts cells far from its number
+      if (crossesOutside(board, line, outside)) continue;
       line.atHole = atHole;
       const flags = line.cells.map((v) => board.honey[v] === 1);
       const k = flags.filter(Boolean).length;
@@ -240,6 +265,21 @@ function lineCandidates(board, mask, features) {
     drop.add(a.atHole ? b : a);
   }
   return out.filter((l) => !drop.has(l));
+}
+
+/** Whether a line passes positions outside the comb between its cells (holes are fine). */
+function crossesOutside(board, line, outside) {
+  const { w, h } = board;
+  let [x, y] = board.pos[line.cell];
+  const last = line.cells[line.cells.length - 1];
+  for (;;) {
+    const p = step(w, h, x, y, line.dir);
+    if (!p) return false;
+    [x, y] = p;
+    const i = y * w + x;
+    if (board.idx[i] === last) return false;
+    if (board.idx[i] < 0 && outside[i]) return true;
+  }
 }
 
 /** Whether cell b follows cell a in direction dir. */
@@ -282,7 +322,13 @@ function grow(rng, board, lines, features, limits) {
   const weights = { reveal: 1, line: pool.line.length ? 3 : 0, radius: pool.radius.length ? 2 : 0 };
   const addLine = (l) => { pool.line.splice(pool.line.indexOf(l), 1); if (clashes(board, board.lines, l)) return; board.lines.push(l); solver.addLine(l); };
   // a level asked for a feature starts with one of its clues, so the solver can use it from the start
-  if (features.has('hole')) { const l = pool.line.find((m) => m.atHole); if (l) addLine(l); }
+  if (features.has('hole')) {
+    // a hole clue and, when there is one, the clue at the outer end of the same line: the player adds them up
+    const holes = pool.line.filter((m) => m.atHole);
+    const outer = (m) => pool.line.find((o) => !o.atHole && o.dir === m.dir && m.cells.every((c) => o.cells.includes(c)));
+    const l = holes.find((m) => outer(m)) ?? holes[0];
+    if (l) { const o = outer(l); addLine(l); if (o) addLine(o); }
+  }
   if (features.has('lineRun')) { const l = pool.line.find((m) => m.mod !== PLAIN && !m.atHole); if (l) addLine(l); }
   if (features.has('line') && !board.lines.length && pool.line.length) addLine(pool.line[0]);
   if (pool.radius.length) { const c = pool.radius.shift(); board.mark[c] = RADIUS; solver.reveal(c); solver.addRadius(c); }
@@ -351,8 +397,8 @@ function thin(rng, board, features, tier, limits) {
   let hideLeft = 0;
   if (features.has('hidden')) {
     const empties = range(board.n).filter((c) => !board.honey[c]);
-    // harder levels hide more: up to about 10 % on Easy, 40 % on Master
-    hideLeft = Math.max(1, Math.round(empties.length * (0.02 + 0.06 * tier + rng() * 0.03)));
+    // harder levels hide more: up to about 7 % on Easy, 19 % on Master (more reads as noise)
+    hideLeft = Math.max(1, Math.round(empties.length * (0.02 + 0.03 * tier + rng() * 0.02)));
     for (const c of shuffle(rng, empties)) items.push({ kind: 'hide', c });
   }
   shuffle(rng, items);

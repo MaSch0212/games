@@ -138,3 +138,45 @@ Changed:
 After: all 16 hit their tier. Full-size Master: 5 of 5 in a bench, median 40 s, max 44 s (throttled). Open:
 `lineRun` asked for but unused on most levels that ask for it; Easy levels open everything from one start (fine) but
 Medium/Hard still show stretches of 55-90 % on some levels.
+
+### Round 3 (2026-12-19)
+
+Sample: 16 levels, seed 3. Views: play, teaching (can it make the campaign's introductions?), machinery.
+
+Found:
+
+- **A bug**: every line clue not on the board's border counted as a hole clue (the check asked only whether the
+  position behind it was on the board). It hid that `lineRun` went unused, credited holes on levels without any, and
+  made the generator burn all its tries on those levels (a full-size Master took 44 s instead of 5).
+- Nested trials took the first that worked among 16 cells picked by recency: the same puzzle numbered differently
+  scored 25 to 44 and was even unsolved in 4 of 9 numberings.
+- A run of nested trials in one knot was charged in full each time (five in a row: 50 for one insight).
+- A covered-by-two pattern (a clue whose cells lie in two others holding just its honey) cost a trial.
+- The long-easy-run rule let 54-72 % runs through; too many `?` on big boards (42); a line clue could leave the comb
+  and come back across a notch; Medium levels of one hard step then a flood.
+- Teaching: asking for a feature does not make a player need it (`?` never was; radius came late; hole levels never
+  had the add-up of an edge clue and a hole clue on one line).
+- Feature credit still generous: pairs credited to a run mark were decided by the counts; trials credited to a run
+  mark broke on the count. The failed-trial cache never hit (the honey total marked every cell read).
+- Sound: a brute-force check of about 2,000 decisions found none wrong; the same seed gives the same level.
+
+Changed:
+
+- **Holes** are gaps that do not reach the border through other gaps (`outsideOf`); a line clue at one is credited
+  `hole` as well as its own kind (`line` or `lineRun`).
+- **Nested trials** are tried on the 32 most recent cells (ties by position) and every one that works is taken as one
+  step, like depth 1: order-free.
+- **Credit**: two clues are compared by their counts first; a run mark is credited only when the counts decide
+  nothing. A trial is credited to its clue's run mark only when the mark broke. The honey total is not marked read.
+- **Sets** finds both patterns (holds two, covered by two) over all clues against one state.
+- **Score**: nested trials one after another with no easy move between cost 10 for the first and 2 for each after.
+  Thresholds unchanged (checked again on the levels of rounds 1-3).
+- **Generator**: off target also when the longest easy run is more than half the capped cells or 60 cells (Hard and
+  up), or a Medium has one hard step; `?` on 2 % + 3 % per tier (+0-2 %) of the empty cells; no line clue across a
+  notch outside the comb; a hole level starts with a hole clue and the clue at the outer end of its line.
+- **`teach`**: `generate({ ..., teach: feature })` makes a level that cannot be solved without that feature's clues
+  (`needed`: the clues taken away, the level must fail within the tier's limits; for `?`: shown as numbers, the level
+  must get easier).
+
+After: all 16 hit their tier and use every feature they ask for; the longest easy run 23-50 % on Hard and up. Full-size
+Master 5 of 5, median 38 s, max 43 s (throttled).

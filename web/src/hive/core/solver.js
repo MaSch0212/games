@@ -16,7 +16,7 @@ import { APART, BEHIND, HIDDEN, NONE, RADIUS, TOGETHER, isTogether } from './rul
 const MAX_ENUM = 12; // capped cells of one run-marked clue whose placements are listed
 const MAX_OPTIONS = 400; // placements of one clue kept for a join
 const TOTAL_PAIR = 20; // the honey total is compared with other clues once this few cells are capped
-const DEEP_CELLS = 16; // nested trials (depth 2) only on this many cells, those where something happened last
+const DEEP_CELLS = 32; // nested trials (depth 2) only on this many cells, those where something happened last (ties: by position)
 
 /**
  * Solves the board from its open cells. opts: maxLevel (3), maxDepth (2), useTotal (true).
@@ -46,12 +46,37 @@ function cellConstraint(board, c) {
   return { cells, count: count(board, cells), mod: m, order: board.rings[c], ring: true, kind: m === TOGETHER || m === APART ? 'ring' : 'count', plain: 'count' };
 }
 
-/** The constraint of a line clue. */
+/** The constraint of a line clue: kind lineRun when run-marked (plain: line), and `hole` too when it starts at a hole. */
 function lineConstraint(board, line) {
   const [x, y] = board.pos[line.cell];
-  const atHole = !!gridStep(board.w, board.h, x, y, BEHIND[line.dir]);
-  const kind = atHole ? 'hole' : line.mod === TOGETHER || line.mod === APART ? 'lineRun' : 'line';
-  return { cells: line.cells, count: count(board, line.cells), mod: line.mod, order: line.cells, ring: false, kind, plain: kind }; // a run-marked line rarely decides by its mark alone: it counts when it decides
+  const p = gridStep(board.w, board.h, x, y, BEHIND[line.dir]);
+  const atHole = !!p && !outsideOf(board)[p[1] * board.w + p[0]];
+  const run = line.mod === TOGETHER || line.mod === APART;
+  return { cells: line.cells, count: count(board, line.cells), mod: line.mod, order: line.cells, ring: false, kind: run ? 'lineRun' : 'line', plain: 'line', hole: atHole };
+}
+
+/** Gaps that reach the board's border through other gaps (a gap not among them is a hole). Kept on the board. */
+export function outsideOf(board) {
+  if (board._outside) return board._outside;
+  const { w, h } = board;
+  const out = new Uint8Array(w * h);
+  const gap = (i) => board.idx[i] < 0;
+  const stack = [];
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && gap(y * w + x)) stack.push(y * w + x);
+  while (stack.length) {
+    const i = stack.pop();
+    if (out[i]) continue;
+    out[i] = 1;
+    for (const d of ['n', 'ne', 'se', 's', 'sw', 'nw']) { const q = gridStep(w, h, i % w, Math.floor(i / w), d); if (q && gap(q[1] * w + q[0])) stack.push(q[1] * w + q[0]); }
+  }
+  return (board._outside = out);
+}
+
+/** Credits a clue's kinds: its run kind when the mark did the work, else its plain kind; `hole` for a line at a hole. */
+function credit(kinds, con, byRun) {
+  if (!kinds) return;
+  kinds.add(byRun ? con.kind : con.plain);
+  if (con.hole) kinds.add('hole');
 }
 
 function count(board, cells) {
@@ -254,7 +279,7 @@ export function createSolver(board, opts = {}) {
   function single(con, st) {
     const { U, r } = open(con, st);
     byCount = true;
-    if (!U.length) { if (isRun(con) && !runHolds(con, st)) throw new Contradiction(); return []; }
+    if (!U.length) { if (isRun(con) && !runHolds(con, st)) { byCount = false; throw new Contradiction(); } return []; }
     if (r === 0) return U.map((c) => [c, 0]);
     if (r === U.length) return U.map((c) => [c, 1]);
     if (!isRun(con)) return [];
@@ -283,14 +308,16 @@ export function createSolver(board, opts = {}) {
     while (q.size) {
       const id = q.values().next().value;
       q.delete(id);
-      if (ctx.read) for (const c of cons[id].cells) ctx.read[c] = 1;
+      // (the honey total is not marked read: it would mark every cell, and a trial cache would never hold)
+      if (ctx.read && !cons[id].total) for (const c of cons[id].cells) ctx.read[c] = 1;
       ctx.cur = id;
+      byCount = true;
       const con = cons[id];
       // in a trial: how many steps of single clues led here (the cells this clue rests on, plus one)
       let d = 0;
       if (ctx.depth) for (const c of con.cells) d = Math.max(d, ctx.depth.get(c) ?? 0);
       ctx.at = d + 1;
-      for (const [c, v] of single(con, st)) if (st[c] < 0) { ctx.set(c, v, d + 1); decided.push(c); if (ctx.kinds) ctx.kinds.add(byCount ? con.plain : con.kind); }
+      for (const [c, v] of single(con, st)) if (st[c] < 0) { ctx.set(c, v, d + 1); decided.push(c); credit(ctx.kinds, con, !byCount); }
     }
     return decided;
   }
@@ -336,14 +363,16 @@ export function createSolver(board, opts = {}) {
           if (!decides) continue;
         }
         const ob = open(B, st);
-        const res = (runA || isRun(B) ? joint(A, oa, B, ob, st) : null) ?? pair(A, oa, B, ob, st);
+        // the counts first; the run marks only when the counts decide nothing
+        let viaRun = false;
+        let res = runA || isRun(B) ? pair({ ...A, mod: NONE }, oa, { ...B, mod: NONE }, ob, st) : pair(A, oa, B, ob, st);
+        if (!res.length && (runA || isRun(B))) { res = joint(A, oa, B, ob, st) ?? pair(A, oa, B, ob, st); viaRun = true; }
         if (res.length) {
           const decided = [];
           for (const [c, v] of res) if (st[c] < 0) { ctx.set(c, v); decided.push(c); }
           if (decided.length) {
             if (ctx.kinds) {
-              const viaRun = runA || isRun(B);
-              ctx.kinds.add(viaRun ? A.kind : A.plain); ctx.kinds.add(viaRun ? B.kind : B.plain);
+              credit(ctx.kinds, A, viaRun && isRun(A)); credit(ctx.kinds, B, viaRun && isRun(B));
               if (viaRun || A.total || B.total) ctx.run = true;
               ctx.pairs = (ctx.pairs ?? 0) + 1;
             }
@@ -360,40 +389,41 @@ export function createSolver(board, opts = {}) {
   }
 
   /**
-   * Three clues counted as sets: a clue whose capped cells hold those of two others that share none. What is left of
-   * it holds its honey less theirs. (A player counts this at a glance; the solver would need a trial.) Real state only.
+   * Three clues counted as sets (a player counts these at a glance; the solver would need a trial). Real state only;
+   * every set that decides something, found against the same state, is taken at once.
+   * - Holds two: clue C's capped cells hold those of A and B, which share none: the rest of C holds C's honey less theirs.
+   * - Covered by two: clue C's capped cells all lie in A or B (not both), and C needs as much honey as A and B have
+   *   together: all of A's and B's honey is in C, so their other cells are empty.
    */
   function sets(ctx) {
     const { st } = ctx;
-    const decided = [];
+    const found = new Map();
+    const take = (cells, v) => { for (const c of cells) if (st[c] < 0) found.set(c, v); };
     for (const C of cons) {
       if (C.total || isRun(C)) continue;
       const oc = open(C, st);
-      if (oc.U.length < 3) continue;
-      const gen = ++markGen;
-      for (const c of oc.U) mark[c] = gen;
-      // plain clues whose capped cells all lie in C
-      const inner = [];
-      for (const b of C.nb) {
-        const B = cons[b];
-        const ob = open(B, st);
-        if (!ob.U.length || ob.U.length >= oc.U.length || !ob.U.every((c) => mark[c] === gen)) continue;
-        inner.push(ob);
-      }
-      for (let i = 0; i < inner.length && !decided.length; i++) for (let j = i + 1; j < inner.length && !decided.length; j++) {
-        const A = inner[i], B = inner[j];
+      if (oc.U.length < 2) continue;
+      const inC = new Set(oc.U);
+      const near = [];
+      for (const b of C.nb) { const B = cons[b]; if (B.total) continue; const ob = open(B, st); if (ob.U.length) near.push(ob); }
+      for (let i = 0; i < near.length; i++) for (let j = i + 1; j < near.length; j++) {
+        const A = near[i], B = near[j];
         if (A.U.some((c) => B.U.includes(c))) continue;
-        const rest = oc.U.filter((c) => !A.U.includes(c) && !B.U.includes(c));
-        if (!rest.length) continue;
-        const r = oc.r - A.r - B.r;
-        if (r < 0 || r > rest.length) throw new Contradiction();
-        if (r !== 0 && r !== rest.length) continue;
-        for (const c of rest) if (st[c] < 0) { ctx.set(c, r === 0 ? 0 : 1); decided.push(c); }
-        if (ctx.kinds) { ctx.kinds.add(C.plain); ctx.pairs = (ctx.pairs ?? 0) + 1; }
+        if (A.U.length < oc.U.length && B.U.length < oc.U.length && A.U.every((c) => inC.has(c)) && B.U.every((c) => inC.has(c))) {
+          const rest = oc.U.filter((c) => !A.U.includes(c) && !B.U.includes(c));
+          const r = oc.r - A.r - B.r;
+          if (rest.length && (r < 0 || r > rest.length)) throw new Contradiction();
+          if (rest.length && (r === 0 || r === rest.length)) { take(rest, r === 0 ? 0 : 1); credit(ctx.kinds, C, false); }
+        }
+        if (A.r + B.r === oc.r && oc.U.every((c) => A.U.includes(c) || B.U.includes(c))) {
+          take([...A.U, ...B.U].filter((c) => !inC.has(c)), 0);
+          if (found.size) credit(ctx.kinds, C, false);
+        }
       }
-      if (decided.length) return decided;
     }
-    return decided;
+    for (const [c, v] of found) if (st[c] < 0) ctx.set(c, v);
+    if (found.size) ctx.pairs = (ctx.pairs ?? 0) + 1;
+    return [...found.keys()];
   }
 
   function countUnknown(st) { let k = 0; for (let i = 0; i < n; i++) if (st[i] < 0) k++; return k; }
@@ -528,8 +558,8 @@ export function createSolver(board, opts = {}) {
   }
 
   /**
-   * Real decisions from trials of the given depth, or null. Depth 1 tries every cell and takes all that work as one step
-   * (so the step does not depend on the order); depth 2 takes the first that works. { cells, depth, chain (the
+   * Real decisions from trials of the given depth, or null: every cell tried (depth 2: the DEEP_CELLS most recent) and
+   * all that work taken as one step, so the step does not depend on the order. { cells, depth, chain (the
    * shortest), ways (trials that worked), kinds }.
    */
   function trialRound(depth) {
@@ -548,12 +578,11 @@ export function createSolver(board, opts = {}) {
         if (contradicts(Int8Array.from(state), c, v, depth, read, out)) {
           found.push([c, 1 - v]);
           if (out.chain < chain) { chain = out.chain; kinds.clear(); }
-          if (out.chain === chain && out.kind) kinds.add(out.kind);
+          if (out.chain === chain && out.con) credit(kinds, out.con, out.byRun);
           break;
         }
         if (cache) failed.set(key, { epoch: events.length, read });
       }
-      if (depth > 1 && found.length) break;
     }
     if (!found.length) return null;
     // decided after the search, so every trial above saw the same state
@@ -584,7 +613,7 @@ export function createSolver(board, opts = {}) {
   function contradicts(tmp, c, v, depth, read, out) {
     const ctx = hypo(tmp, read);
     ctx.set(c, v);
-    if (!propagate(ctx)) { if (out) { out.chain = ctx.at ?? 1; out.kind = ctx.cur != null ? cons[ctx.cur].kind : null; } return true; }
+    if (!propagate(ctx)) { if (out) { out.chain = ctx.at ?? 1; out.con = ctx.cur != null ? cons[ctx.cur] : null; out.byRun = !byCount; } return true; }
     if (depth <= 1) return false;
     // nested trials, near what the assumption changed
     for (;;) {
@@ -592,10 +621,10 @@ export function createSolver(board, opts = {}) {
       for (const u of nearby(tmp, ctx.changed)) {
         const bad = [];
         for (const w of [1, 0]) { if (contradicts(Int8Array.from(tmp), u, w, depth - 1, read)) bad.push(w); }
-        if (bad.length === 2) { if (out) { out.chain = ctx.at ?? 1; out.kind = null; } return true; }
+        if (bad.length === 2) { if (out) { out.chain = ctx.at ?? 1; out.con = null; } return true; }
         if (bad.length === 1) {
           ctx.set(u, 1 - bad[0]);
-          if (!propagate(ctx)) { if (out) { out.chain = ctx.at ?? 1; out.kind = ctx.cur != null ? cons[ctx.cur].kind : null; } return true; }
+          if (!propagate(ctx)) { if (out) { out.chain = ctx.at ?? 1; out.con = ctx.cur != null ? cons[ctx.cur] : null; out.byRun = !byCount; } return true; }
           moved = true;
           break;
         }

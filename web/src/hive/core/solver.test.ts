@@ -102,3 +102,16 @@ test('a clue holding two others that share no cells: the rest holds what is left
   expect(s).toMatchObject({ level: 2, sets: true });
   expect(r.state[4]).toBe(1);
 });
+
+test('a clue covered by two others that hold just its honey: their other cells are empty (covered by two)', () => {
+  // one column e h e e h e, all hidden: a line over cells 1-4 says 2; lines over 0-2 and 3-5 say 1 each, together 2:
+  // all their honey lies in 1-4, so cells 0 and 5 are empty (no pair of the three says so)
+  const b = parse({ w: 1, h: 6, rows: ['e', 'h', 'e', 'e', 'h', 'e'], marks: ['q', '.', 'q', 'q', '.', 'q'], lines: [] });
+  b.lines = [[1, 2, 3, 4], [0, 1, 2], [3, 4, 5]].map((cells) => ({ cell: cells[0], dir: 's', mod: 1, cells }));
+  const r = solve(b, { useTotal: false, maxLevel: 2 });
+  const s = r.steps.find((x) => x.cells.includes(0));
+  expect(s).toMatchObject({ level: 2, sets: true });
+  expect(s!.cells).toContain(5);
+  expect(r.state[0]).toBe(0);
+  expect(r.state[5]).toBe(0);
+});

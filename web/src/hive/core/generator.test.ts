@@ -51,3 +51,12 @@ test('a Hard level rates Hard and every feature asked for can appear', () => {
   expect(levelErrors(g.level)).toEqual([]);
   expect(rate(parse(g.level)).tier).toBe(3);
 });
+
+test('a level taught a feature needs it', async () => {
+  const { needed } = await import('./generator.js');
+  for (const teach of ['ring', 'radius', 'line']) {
+    const g = generate({ w: 8, h: 6, tier: 2, features: ['count', teach], seed: 3, teach })!;
+    const b = parse(g.level);
+    expect(needed(b, teach, { maxLevel: 2, maxDepth: 1 }), teach).toBe(true);
+  }
+});

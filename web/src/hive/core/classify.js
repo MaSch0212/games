@@ -47,21 +47,26 @@ export function maxScore(tier) {
 export function rate(board, solved = solve(board)) {
   const st = { l1: 0, l2: 0, l3: 0, l3d2: 0, capped: 0, hard: 0, lead: 0, stretch: 0 };
   for (let c = 0; c < board.n; c++) if (!board.open[c]) st.capped++;
-  let sum = 0, peak = 0, run = 0, longest = 0, lead = -1;
+  let sum = 0, peak = 0, run = 0, longest = 0, lead = -1, knot = false;
   for (const s of solved.steps) {
-    if (s.level === 1) { st.l1++; run += s.cells.length; continue; }
+    if (s.level === 1) { st.l1++; run += s.cells.length; knot = false; continue; }
     if (lead < 0) lead = run;
     longest = Math.max(longest, run);
     run = 0;
     st.hard++;
     if (s.level === 2) st.l2++;
     else { st.l3++; if (s.depth > 1) st.l3d2++; }
-    sum += stepCost(s);
+    // nested trials one after another, with no easy move between, are one knot to the player: the first costs in full,
+    // the rest a little each
+    const deep = s.level === 3 && s.depth > 1;
+    sum += deep && knot ? 2 : stepCost(s);
+    knot = deep;
     peak = Math.max(peak, stepBase(s));
   }
   longest = Math.max(longest, run);
   st.lead = st.capped ? Math.max(0, lead < 0 ? run : lead) / st.capped : 0;
   st.stretch = st.capped ? longest / st.capped : 0;
+  st.longest = longest;
   const score = Math.round((sum / Math.max(0.6, (st.capped / 100) ** 0.35)) * 10) / 10;
   if (!solved.solved) return { tier: 0, score, peak, stats: st };
   let tier = 5;

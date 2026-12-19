@@ -48,3 +48,11 @@ test('the score grows slower than the board', () => {
   expect(big).toBeLessThan(small);
   expect(big).toBeGreaterThan(small / 4);
 });
+
+test('nested trials one after another are one knot: they cost less than the same trials apart', () => {
+  const b = parse({ w: 10, h: 10, rows: Array(10).fill('e'.repeat(10)), marks: Array(10).fill('n'.repeat(10)), lines: [] });
+  const deep = { cells: [0], level: 3, depth: 2, chain: 2, ways: 1 }, easy = { cells: [1], level: 1 };
+  const knot = rate(b, { solved: true, state: new Int8Array(0), steps: [deep, deep, deep] }).score;
+  const apart = rate(b, { solved: true, state: new Int8Array(0), steps: [deep, easy, deep, easy, deep] }).score;
+  expect(knot).toBeLessThan(apart);
+});
