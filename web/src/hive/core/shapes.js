@@ -188,24 +188,26 @@ function fillGaps(mask, w, h) {
  * the comb gets lighter without losing its outline.
  */
 function lace(rng, mask, w, h, air) {
+  // gaps until this share of the comb touches air (a border or a gap): an airy comb is thin, not cracked
+  const target = 0.5 + 0.4 * air;
+  const full = (i) => i >= 0 && mask[i];
+  const rimShare = () => {
+    let all = 0, rim = 0;
+    for (let i = 0; i < w * h; i++) if (mask[i]) { all++; if (!around(w, h, i).every(full)) rim++; }
+    return all ? rim / all : 1;
+  };
+  const taken = [];
+  // a gap is round: one cell, or a rosette (a cell and its six neighbours), with comb two cells thick all around it
   const inner = [];
-  for (let i = 0; i < w * h; i++) if (mask[i] && around(w, h, i).every((k) => k >= 0 && mask[k])) inner.push(i);
-  const want = Math.round(inner.length * (air - 0.15) * 0.035);
-  const gaps = [];
+  for (let i = 0; i < w * h; i++) if (mask[i] && around(w, h, i).every((k) => full(k) && around(w, h, k).every(full))) inner.push(i);
   for (const i of shuffle(rng, inner)) {
-    if (gaps.length >= want) break;
-    if (!mask[i] || gaps.some((g) => dist(w, g, i) < 3 + Math.floor(rng() * 4))) continue;
-    if (!around(w, h, i).every((k) => k >= 0 && mask[k] && cellsAround(mask, w, h, k) >= 5)) continue;
-    mask[i] = 0;
-    gaps.push(i);
-    // most gaps grow to two to four cells (a single pinhole reads as a flaw)
-    let at = i;
-    for (let more = 1 + Math.floor(rng() * 3); more > 0; more--) {
-      const k = around(w, h, at)[Math.floor(rng() * 6)];
-      if (k < 0 || !mask[k] || !around(w, h, k).every((m) => m >= 0 && (!mask[m] || cellsAround(mask, w, h, m) >= 4))) break;
-      mask[k] = 0;
-      at = k;
-    }
+    if (rimShare() >= target) break;
+    if (!mask[i]) continue;
+    const ring2 = around(w, h, i).flatMap((k) => around(w, h, k));
+    const rosette = rng() < 0.4 && ring2.every((k) => full(k) && around(w, h, k).every(full));
+    const cells = rosette ? [i, ...around(w, h, i)] : [i];
+    if (cells.some((c) => taken.some((t) => dist(w, c, t) < 3))) continue;
+    for (const c of cells) { mask[c] = 0; taken.push(c); }
   }
 }
 

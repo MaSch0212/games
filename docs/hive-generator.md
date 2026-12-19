@@ -274,3 +274,19 @@ Changed:
 
 Tier hits, 4 seeds each: 63 of 64 at 10 × 7 to 22 × 12, tiers 2-5. 33 × 17 Master 5 of 5, 6-30 s (median 24 s), at most
 one nested trial; 33 × 17 Expert 3 of 3, at most 4 s.
+
+Then the look (the look reviewer found round 6 about the same as round 5: thick combs, gaps like cracks, solid families
+winning, open cells scattered, few run marks):
+
+- `lace` makes round gaps (one cell, or a rosette of seven) with comb two cells thick around them, until a share of the
+  comb touches air: 50 % + 40 % × air. Box fill on 33 × 17: 53-76 % at air 0, 45-63 % at air 1 (hexcells.net 45-68 %).
+- The size floor on boards over 150 positions is 20 % (airy full-size combs are 110-180 cells, hexcells.net's large
+  ones 117-145).
+- A Master of score under 25 (one nested trial in a level otherwise Hard) counts against it.
+- Run marks: about one numbered empty cell in seven keeps its `{}` or `-` (thinning took all but one).
+- `reopen` prefers cells next to the rim or an open cell (seams), and goes on with fresh batches while its budget
+  (16 solves) lasts.
+
+Tier hits, 4 seeds each: 64 of 64 at 10 × 7 to 22 × 12, tiers 2-5. 33 × 17 Master 5 of 5, 6-18 s. The sample (seed 5):
+box fill 52-83 % (full size 52-56 %), open 5-25 % (full-size Master and Expert 5-9 %: opening more costs them their
+tier).

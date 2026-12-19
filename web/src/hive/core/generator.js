@@ -34,7 +34,9 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries
     (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) +
     (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) +
     // more than one nested trial: what a solver finds, not a player (a patch with too few clues)
-    (c.rating.stats.l3d2 > 1 ? 1 : 0);
+    (c.rating.stats.l3d2 > 1 ? 1 : 0) +
+    // a Master by one nested trial in a level otherwise Hard is thin: a Master has an Expert's work besides
+    (tier === 5 && c.rating.score < 25 ? 1 : 0);
   // islands need room: on a small board they are scraps
   const styles = w * h < 150 ? STYLES.filter((s) => s !== 'islands') : STYLES;
   let st = null, longest = 0;
@@ -65,7 +67,7 @@ function attemptOnce(rng, { w, h, tier, features, style: st, teach, air }) {
   const mask = shape(rng, w, h, { style: st, holes, air, lace: teach !== 'hole' });
   const board = parse(layout(rng, mask, w, h, tier));
   // not a scrap of the board asked for
-  if (board.n < Math.max(12, w * h * (w * h <= 150 ? 0.35 : 0.25))) return null;
+  if (board.n < Math.max(12, w * h * (w * h <= 150 ? 0.35 : 0.2))) return null;
   markEmpty(rng, board, features);
   let lines = features.has('line') ? lineCandidates(board, mask, features) : [];
   // a lesson on line clues starts from lines that hold something
@@ -539,7 +541,11 @@ function thin(rng, board, features, tier, limits, teach) {
     if (features.has('ring') && it.kind === 'hide' && run(board.mark[it.c]) && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= 1) return true;
     // radius counts: a few per level when asked (radiusCap), not one lonely count
     if (it.kind === 'radius') return features.has('radius') && board.mark.filter((m) => m === RADIUS).length <= radiusCap(board.n);
-    if (it.kind === 'unrun') return features.has('ring') && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= 1;
+    // run marks: about one numbered empty cell in seven keeps its {n} or -n- (hexcells.net: 15-35 %), they read well
+    if (it.kind === 'unrun') {
+      const numbered = board.mark.filter((m, c) => !board.honey[c] && m !== HIDDEN).length;
+      return features.has('ring') && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= Math.max(1, Math.round(numbered / 7));
+    }
     if (it.kind === 'lineUnrun') return features.has('lineRun') && board.lines.filter((l) => run(l.mod)).length <= 1;
     if (it.kind === 'line') {
       if (features.has('line') && board.lines.length <= 1) return true;
@@ -567,9 +573,13 @@ function reopen(rng, board, features, tier, limits, teach) {
   const taught0 = teach ? teaches(board, teach, limits) : 0;
   const easy = [];
   for (const st of s0.steps) if (st.level === 1) for (const c of st.cells) easy.push(c);
-  // radius counts first (an open honey cell shows its count), then empty cells with a number
+  // radius counts first (an open honey cell shows its count), then empty cells with a number; next to an open cell or
+  // the rim before others (open cells in seams, as hexcells.net's, read better than scattered ones)
   const pool = shuffle(rng, easy).sort((a, b) => rank(b) - rank(a));
-  function rank(c) { return board.mark[c] === RADIUS ? 2 : !board.honey[c] && board.mark[c] !== HIDDEN ? 1 : 0; }
+  function rank(c) {
+    const kind = board.mark[c] === RADIUS ? 2 : !board.honey[c] && board.mark[c] !== HIDDEN ? 1 : 0;
+    return kind + (board.rings[c].some((v) => v < 0 || board.open[v]) ? 0.5 : 0);
+  }
   const ok = () => {
     const s = solve(board, limits);
     if (!s.solved) return false;
@@ -577,15 +587,21 @@ function reopen(rng, board, features, tier, limits, teach) {
     return r.tier === r0.tier && unused(board, features, s).length <= missing0 && (!teach || teaches(board, teach, limits) <= taught0) &&
       (!paced0 || r.stats.longest <= goal(r.stats)) && (tier !== 2 || hard0 < 2 || r.stats.hard >= 2);
   };
-  let budget = 8;
+  let budget = 16;
+  const tried = new Set();
   const tryOpen = (cells) => {
     if (!cells.length || budget-- <= 0) return;
-    for (const c of cells) board.open[c] = 1;
+    for (const c of cells) { board.open[c] = 1; tried.add(c); }
     if (ok()) { need -= cells.length; return; }
     for (const c of cells) board.open[c] = 0;
     if (cells.length > 1) { const m = cells.length >> 1; tryOpen(cells.slice(0, m)); if (need > 0) tryOpen(cells.slice(m, m + need)); }
   };
-  tryOpen(pool.slice(0, need));
+  // batches from the rest of the pool while cells are still wanted and the budget lasts
+  while (need > 0 && budget > 0) {
+    const next = pool.filter((c) => !tried.has(c) && !board.open[c]).slice(0, need);
+    if (!next.length) break;
+    tryOpen(next);
+  }
 }
 
 /** How many radius counts a level keeps at most: one per 25 cells, two to eight. */
