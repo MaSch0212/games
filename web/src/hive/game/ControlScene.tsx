@@ -67,7 +67,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
     };
     const open = async (play: ReturnType<typeof newPlay>, c: number, my: number) => {
       const honey = !!board.honey[c];
-      if (withSwitch() && (mode() === 'honey') !== honey) {
+      if (withSwitch() && honeyBtn && (mode() === 'honey') !== honey) {
         if (!(await moveTo(centre(honey ? honeyBtn : emptyBtn), my))) return false;
         if (!(await click('left', my))) return false;
         setMode(honey ? 'honey' : 'empty');
@@ -208,7 +208,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
       </Show>
       <Show when={at()}>
         {(p) => (
-          <div class="hive-ctl-pointer" classList={{ press: press(), touch: props.touch, drag: drag(), hold: hold() }} style={{ transform: `translate(${p()[0]}px, ${p()[1]}px)` }}>
+          <div class="hive-ctl-pointer" classList={{ press: press(), touch: props.touch, drag: drag(), hold: hold(), flip: p()[0] > stage.clientWidth - 70 }} style={{ transform: `translate(${p()[0]}px, ${p()[1]}px)` }}>
             <Show when={props.touch} fallback={
               <svg viewBox="0 0 16 24" width="18" height="27"><path d="M1 1 L1 19 L5.5 15 L8.5 22 L11.5 20.6 L8.5 14 L14 14 Z" /></svg>
             }>

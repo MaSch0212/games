@@ -22,7 +22,7 @@
 .lvl.in-play { outline: 2px dashed var(--accent); outline-offset: -3px; }
 .hive-help { text-align: left; max-height: calc(100dvh - 2rem); overflow-y: auto; }
 .hive-help h2 { text-align: center; }
-.hive-tut-stage { width: 100%; height: 240px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.hive-tut-stage { width: 100%; min-width: 0; height: 240px; contain: size; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .hive-tut-stage canvas { border-radius: 10px; }
 .hive-help .carousel-slide p { margin: 0; line-height: 1.4; max-width: 36ch; }
 /* the touch mode means nothing to a mouse (its two buttons say honey and empty): shown on touch screens only */
@@ -46,7 +46,7 @@
 .hive-ctl-pointer.press .hive-ctl-hand { transform: scale(0.88); }
 .hive-ctl-pointer .ripple { position: absolute; width: 24px; height: 24px; left: -12px; top: -12px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; transform: scale(0.4); transition: opacity 0.15s, transform 0.25s; }
 .hive-ctl-pointer.press .ripple { opacity: 1; transform: scale(1); }
-.hive-ctl-pointer.touch .hive-ctl-btn { position: absolute; right: 8px; top: 8px; display: flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.5rem; border-radius: 8px; background: var(--tint); border: 1px solid var(--line); font-size: 0.8rem; z-index: 1; }
+.hive-ctl-btn { position: absolute; right: 8px; top: 8px; display: flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.5rem; border-radius: 8px; background: var(--tint); border: 1px solid var(--line); font-size: 0.8rem; z-index: 1; }
 .hive-ctl-btn .i { width: 16px; height: 16px; }
 .hive-ctl-pointer.drag { transition: none; }
 .hive-ctl-mode { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; gap: 2px; padding: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; z-index: 1; font-size: 0.8rem; }
@@ -58,3 +58,5 @@
 /* a long press: the ring grows and thickens while the finger stays */
 .hive-ctl-pointer.touch.hold .ripple { animation: hive-hold 1.1s ease-out forwards; }
 @keyframes hive-hold { from { transform: scale(0.5); border-width: 2px; } to { transform: scale(1.7); border-width: 3px; box-shadow: 0 0 8px var(--accent); } }
+/* near the right edge the mouse goes on the arrow's left, so it stays in view */
+.hive-ctl-pointer.flip .hive-ctl-mouse { left: -44px; }
