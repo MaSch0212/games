@@ -1,0 +1,84 @@
+// Saved progress of Hive, keyed by level id: the fewest mistakes of a win (0 is a best), Flawless (no mistake), Swift
+// (no mistake within par time), the daily challenges won on their own day (onTime) and the help cards already seen.
+// Synced with the account like the other games' (shared/sync.ts).
+import { createSignal } from 'solid-js';
+import { createStore, unwrap } from 'solid-js/store';
+
+const KEY = 'games.hive.v1';
+type Data = { best: Record<string, number>; flawless: Record<string, boolean>; swift: Record<string, boolean>; onTime: Record<string, boolean>; seen: string[] };
+type Starred = { id: string; stars: [number, number] | number[]; par: number };
+
+/** Stars for a win with `mistakes`: three up to the level's second line, two up to its first, else one. */
+export function starsFor(lv: { stars: [number, number] | number[] }, mistakes: number) {
+  return mistakes <= lv.stars[1] ? 3 : mistakes <= lv.stars[0] ? 2 : 1;
+}
+
+export function createSave(storage?: Storage) {
+  const read = (): Data => {
+    try {
+      const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
+      if (s && typeof s === 'object') return { best: s.best || {}, flawless: s.flawless || {}, swift: s.swift || {}, onTime: s.onTime || {}, seen: Array.isArray(s.seen) ? s.seen : [] };
+    } catch { /* ignore */ }
+    return { best: {}, flawless: {}, swift: {}, onTime: {}, seen: [] };
+  };
+  const [data, setData] = createStore<Data>(read());
+  const [revision, setRevision] = createSignal(0);
+  const listeners = new Set<() => void>();
+  const write = () => { try { (storage ?? localStorage).setItem(KEY, JSON.stringify(unwrap(data))); } catch { /* storage unavailable */ } setRevision((r) => r + 1); };
+  const persist = () => { write(); for (const f of listeners) f(); };
+  const best = (id: string): number | undefined => data.best[id];
+  const isDone = (lv: { id: string }) => best(lv.id) != null;
+  return {
+    revision,
+    snapshot: (): Data => JSON.parse(JSON.stringify(unwrap(data))),
+    best,
+    isDone,
+    flawless: (id: string) => !!data.flawless[id],
+    swift: (id: string) => !!data.swift[id],
+    onTime: (id: string) => !!data.onTime[id],
+    starsOf: (lv: Starred) => (best(lv.id) == null ? 0 : starsFor(lv, best(lv.id)!)),
+    seen: (what: string) => data.seen.includes(what),
+    markSeen(what: string) { if (!data.seen.includes(what)) { setData('seen', [...data.seen, what]); persist(); } },
+    /** A win with `mistakes` in `seconds` (the timer's). onTime: a daily challenge won on its own day. */
+    recordWin(lv: Starred, mistakes: number, seconds: number, onTime = false) {
+      const stars = starsFor(lv, mistakes);
+      if (onTime) setData('onTime', lv.id, true);
+      const prev = best(lv.id);
+      const isBest = prev == null || mistakes < prev;
+      if (isBest) setData('best', lv.id, mistakes);
+      const hadFlawless = !!data.flawless[lv.id], hadSwift = !!data.swift[lv.id];
+      const flawless = mistakes === 0, swift = flawless && seconds <= lv.par;
+      if (flawless) setData('flawless', lv.id, true);
+      if (swift) setData('swift', lv.id, true);
+      persist();
+      return { stars, isBest, hadBest: prev != null, flawless, hadFlawless, swift, hadSwift };
+    },
+    /** Takes in the progress merged on the server (the best of both sides); tells whether anything changed. */
+    absorb(other: Partial<Data>): boolean {
+      let changed = false;
+      for (const [id, n] of Object.entries(other.best ?? {})) {
+        if (!Number.isInteger(n) || n < 0 || (data.best[id] != null && data.best[id] <= n)) continue;
+        setData('best', id, n);
+        changed = true;
+      }
+      for (const key of ['flawless', 'swift', 'onTime'] as const) {
+        for (const [id, on] of Object.entries(other[key] ?? {})) {
+          if (on !== true || data[key][id] || data.best[id] == null) continue;
+          setData(key, id, true);
+          changed = true;
+        }
+      }
+      const fresh = (Array.isArray(other.seen) ? other.seen : []).filter((f) => typeof f === 'string' && !data.seen.includes(f));
+      if (fresh.length) { setData('seen', [...data.seen, ...fresh]); changed = true; }
+      if (changed) write();
+      return changed;
+    },
+    onChange(f: () => void) { listeners.add(f); return () => listeners.delete(f); },
+    /** The first level not won yet (the last one when all are). */
+    nextUp(list: { id: string }[]) { const i = list.findIndex((l) => !isDone(l)); return i < 0 ? list.length - 1 : i; },
+    /** A level opens once the one before is won. */
+    isPlayable(list: { id: string }[], i: number) { return i === 0 || isDone(list[i - 1]); },
+  };
+}
+
+export const save = createSave();
