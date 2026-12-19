@@ -294,7 +294,7 @@ tier).
 ## Patches (2026-12-19)
 
 A patch is a bordered group of cells whose number counts the honey among them (`rules.js` `patches`). The generator
-grows one where the solver is stuck (`grow`, weight 2 beside reveal 1, line 3 and radius 2): the best of twelve tries,
+grows one where the solver is stuck (`grow`, weight 2 beside reveal 1, line 3 and radius 2): the best of sixteen tries (see the review rounds below),
 each grown from an undecided capped cell through neighbours not in a patch, three cells or more (two always lie on a
 line), its third cell off the line of the first two, and never straight (all cells sharing a cube coordinate). One that
 touches another patch is taken only when no other can be grown. Thinning takes patches away like any clue; a level
@@ -402,3 +402,34 @@ Changed:
 
 After: tiers as before on every board, sizes 3-8, no straight or touching patch but 1 of 90, every patch used; the
 chapter's seven levels all with needed patches, none open inside, lessons teaching 0 (`teaches`).
+
+### Patch review round 3 (2026-12-20)
+
+Sample: `sample.mjs --seed 33 --set patch` and the rebuilt chapter. Same three views; the machinery audit measured 632
+levels (924 patches) and 636 levels without patches against the generator before patches (all identical). All three
+would ship.
+
+Found: no J shape, bite, ring, straight patch or open cell in a patch in the sample; tiers right; 31 of 34 patches
+unsolvable without, the rest harder without; badges clear (none within 2.4 of an equal number in the sample). Left:
+
+- `dropIdle` kept the clues it took for a patch it then dropped: 4 of 96 big Easy and Medium levels shipped cells no
+  clue counts.
+- grow's fallback still put open cells in patches on Expert and Master with counts and patches only (6 of 70 patch-week
+  dailies), on tries already off target that won all the same.
+- A patch the level is easier without (Hard 6.2 with it, Medium 5.8 without) counted as needed.
+- Big combs looked patch-starved: one 5-cell patch on 187 cells.
+- Left as they are: lessons both teach a 0 and a partial count where the partial one settles its last cell; a lone
+  patch on a big Master often settles only its own last cell; line clues in a bite (5 of 1415).
+
+Changed:
+
+- `dropIdle` puts back the clues it took when the patch stays idle, and keeps the patch if dropping it leaves cells no
+  clue counts; idle is solved at the same tier or easier without it.
+- `trimOpen` after thinning takes open cells out of their patch when the rest is one piece of a patch's shape and the
+  level keeps its tier.
+- Off target: a comb over 100 cells whose patches hold under 30 % of the cells its caps allow (`starved`).
+- The build tries up to sixteen seeds while a level lacks its chapter's feature.
+
+After: the chapter's seven levels all with needed patches, no open cell in a patch, no uncovered cell, every asked
+feature used (the 7 × 5 Easy with all nine too); the other 94 campaign levels unchanged; full-size Master with all
+features median 19.6 s, max 27.4 s.

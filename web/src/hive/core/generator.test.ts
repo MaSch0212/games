@@ -237,3 +237,34 @@ test('a level of 50 cells or more asked for patches has at least five cells in t
   expect(total).toBeGreaterThan(9);
   expect(thin).toBe(0);
 }, 300000);
+
+test('review round 3: no idle patch (easier or the same without it), no open cell in a patch, no uncovered cell on Medium, big combs not starved', async () => {
+  const { patchCaps, uncovered } = await import('./generator.js');
+  const ALLF = ['count', 'together', 'apart', 'hidden', 'radius', 'line', 'lineRun', 'hole', 'patch'];
+  const runs: [number, number, number, string[], number][] = [
+    [14, 9, 3, ['count', 'radius', 'patch'], 33006], [20, 12, 2, ALLF, 3], [20, 12, 1, ALLF, 5],
+    ...[1, 2, 3, 4].map((s) => [22, 12, 4, ['count', 'patch'], s * 101] as [number, number, number, string[], number]),
+    ...[1, 2].map((s) => [26, 14, 5, ['count', 'patch'], s * 37] as [number, number, number, string[], number]),
+  ];
+  let starved = 0, big = 0;
+  for (const [w, h, tier, features, seed] of runs) {
+    const tag = `${w}x${h} T${tier} seed ${seed}`;
+    const g = generate({ w, h, tier, features, seed, tries: 30, timeMs: 1e9 });
+    const b = parse(g!.level) as any;
+    const t = rate(b).tier;
+    for (const p of b.patches) {
+      for (const c of p.cells) expect(b.open[c], `open cell in a patch, ${tag}`).toBe(0);
+      const without = rate({ ...b, patches: b.patches.filter((q: unknown) => q !== p) }).tier;
+      expect(without === 0 || without > t, `idle patch, ${tag}`).toBe(true);
+    }
+    if (t <= 2) expect(uncovered(b), `uncovered, ${tag}`).toBe(0);
+    if (b.n > 100) {
+      big++;
+      const cells = b.patches.reduce((k: number, p: { cells: number[] }) => k + p.cells.length, 0);
+      // (one that is, the generator counts as off target: it wins only when no try hits)
+      if (cells < 0.3 * patchCaps(b.n, features.length - 2, false).cells) { starved++; expect(g!.off, `starved and on target, ${tag}`).toBeGreaterThan(0); }
+    }
+  }
+  expect(big).toBeGreaterThanOrEqual(4);
+  expect(starved).toBeLessThanOrEqual(2);
+}, 600000);

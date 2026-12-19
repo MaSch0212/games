@@ -23,7 +23,8 @@ try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* 
  */
 function make(slot, index) {
   let best = null;
-  for (let k = 0; k < 4; k++) {
+  // four seeds, up to sixteen while none shows the chapter's feature (a small comb asked for many features)
+  for (let k = 0; k < 16 && (k < 4 || best?.off >= 10); k++) {
     const seed = 7919 * (index + 1) + k * 104729;
     const g = generate({ w: slot.w, h: slot.h, tier: slot.tier, features: slot.features, seed, teach: slot.teach });
     if (!g) continue;

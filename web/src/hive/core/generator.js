@@ -23,10 +23,11 @@ export function limitsFor(tier, cells = 0) {
 
 /**
  * A level of w × h positions, of `tier` (1..5), using `features` (see features.js). Deterministic for a seed unless
- * timeMs (55 s unless given: a full-size Master stays under a minute) cuts it short. Returns { level, rating } (the closest tier found when none hit it), or null.
+ * timeMs (55 s unless given: a full-size Master stays under a minute) cuts it short. Returns { level, rating, off } (the closest found when none hit it; off: how far it is from what
+ * was asked, 0 when it hits), or null.
  * `mask` (w × h, 1 = cell): the comb's shape given (the editor's Generate fills a drawn one) instead of one made here.
  * @param {{ w: number, h: number, tier: number, features: string[], seed?: number, timeMs?: number, tries?: number, style?: string, teach?: string, air?: number, mask?: ArrayLike<number> }} opts
- * @returns {{ level: { w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][], patches?: string[], tier: number, stars: number[] }, rating: ReturnType<typeof rate> } | null}
+ * @returns {{ level: { w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][], patches?: string[], tier: number, stars: number[] }, rating: ReturnType<typeof rate>, off: number } | null}
  */
 export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries = w * h <= 300 ? 80 : 30, style, teach, air, mask }) {
   const rng = makeRng(seed);
@@ -45,8 +46,9 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries
     (tier === 5 && c.rating.score < 25 ? 1 : 0) +
     // an open cell inside a patch (grow opens one only when nothing else is left): its number sits by the patch's
     (c.board.patches.some((p) => p.cells.some((v) => c.board.open[v])) ? 1 : 0) +
-    // a comb of 50 cells or more whose patches hold fewer than five cells: a lone small patch looks forgotten
-    (c.board.patches.length && c.board.n >= 50 && c.board.patches.reduce((k, p) => k + p.cells.length, 0) < 5 ? 1 : 0) +
+    // a comb of 50 cells or more whose patches hold fewer than five cells, or one over 100 with under 30 % of the cells
+    // its caps allow: a lone small patch looks forgotten
+    (c.board.patches.length && starved(c.board, features) ? 1 : 0) +
     // a lesson on patches whose patches all count 0 or all their cells: it teaches a glance, not a count
     (teach === 'patch' && c.board.patches.every((p) => { const k = p.cells.reduce((a, v) => a + c.board.honey[v], 0); return k === 0 || k === p.cells.length; }) ? 1 : 0);
   // islands need room: on a small board they are scraps
@@ -90,6 +92,7 @@ function attemptOnce(rng, { w, h, tier, features, style: st, teach, air, given }
   const limits = limitsFor(tier, board.n);
   grow(rng, board, lines, features, limits, teach);
   thin(rng, board, features, tier, limits, teach);
+  trimOpen(board);
   reopen(rng, board, features, tier, limits, teach);
   dropIdle(rng, board, features, tier, limits, teach);
   if (features.has('hole') && !board.lines.some((l) => l.atHole)) return null;
@@ -473,6 +476,13 @@ function pickKind(rng, weights, pool) {
 
 const PATCH_IDS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
+/** Whether a level's patches look forgotten (generate's off: see there). */
+function starved(board, features) {
+  const cells = board.patches.reduce((k, p) => k + p.cells.length, 0);
+  const others = features.filter((f) => f !== 'count' && f !== 'patch').length;
+  return (board.n >= 50 && cells < 5) || (board.n > 100 && cells < 0.3 * patchCaps(board.n, others, false).cells);
+}
+
 /**
  * How many patches a level may have, and how many cells they may cover together: about one per 18 cells and up to
  * 30 % of a small comb's cells, falling to 12 % on a big one (patches everywhere make a big level a grid of boxes);
@@ -537,6 +547,29 @@ function wraps(board, cells) {
     }
   }
   return false;
+}
+
+/**
+ * Takes open cells out of their patch (grow opens one only when nothing else is left, and thinning could not close
+ * it): when the rest is still one piece of three cells or more, in a shape a patch may have, and the level keeps its
+ * tier.
+ */
+function trimOpen(board) {
+  for (const p of board.patches) {
+    if (!p.cells.some((c) => board.open[c])) continue;
+    const rest = p.cells.filter((c) => !board.open[c]);
+    if (rest.length < 3 || !connected(board, rest) || straightCells(board, rest) || runShare(board, rest) >= 0.75 || wraps(board, rest)) continue;
+    const tier0 = rate(board).tier, cells = p.cells;
+    p.cells = rest;
+    if (rate(board).tier !== tier0) p.cells = cells;
+  }
+}
+
+/** Whether the cells are one piece. */
+function connected(board, cells) {
+  const inside = new Set(cells), seen = new Set([cells[0]]), todo = [cells[0]];
+  while (todo.length) for (const v of board.rings[todo.pop()]) if (v >= 0 && inside.has(v) && !seen.has(v)) { seen.add(v); todo.push(v); }
+  return seen.size === cells.length;
 }
 
 /** The longest straight run of the cells over their count (three in a row and a stub reads as a line clue). */
@@ -801,7 +834,9 @@ function dropIdle(rng, board, features, tier, limits, teach) {
   const idle = (p) => {
     const i = board.patches.indexOf(p);
     board.patches.splice(i, 1);
-    const yes = rate(board).tier === tier0 && (teach !== 'patch' || teaches(board, teach, limits) <= taught0);
+    // (easier without it counts too: the solver may happen on a longer way with it)
+    const t = rate(board).tier;
+    const yes = t > 0 && t <= tier0 && (teach !== 'patch' || teaches(board, teach, limits) <= taught0);
     board.patches.splice(i, 0, p);
     return yes;
   };
@@ -815,16 +850,21 @@ function dropIdle(rng, board, features, tier, limits, teach) {
       ...range(board.n).filter((c) => board.mark[c] === RADIUS && board.radius[c].some((v) => p.cells.includes(v))).map((c) => ({ kind: 'radius', c })),
     ];
     let still = true;
+    const undos = [];
     for (const it of shuffle(rng, items).slice(0, 12)) {
       const undo = apply(board, it);
       if (!undo) continue;
       if (uncovered(board) > coverLimit || rate(board).tier !== tier0 || others() > others0) { undo(); continue; }
+      undos.push(undo);
       if (!idle(p)) { still = false; break; }
     }
     if (!still) continue;
+    // still idle: the clues taken for it come back, and it goes (unless that leaves another feature unused or cells
+    // no clue counts)
+    for (const undo of undos.reverse()) undo();
     const i = board.patches.indexOf(p);
     board.patches.splice(i, 1);
-    if (others() > others0) board.patches.splice(i, 0, p);
+    if (others() > others0 || uncovered(board) > coverLimit) board.patches.splice(i, 0, p);
   }
 }
 
