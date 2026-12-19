@@ -1,8 +1,8 @@
 // The holidays behind every page: a canvas under the content with snow at Christmas, fireworks at New Year, a bunny and
 // grass at Easter, confetti at Carnival, rising hearts on Valentine's Day and bats under a moon at Halloween. The game
-// page gets less (lighter snow, no fireworks, grass or visitors), the editor nothing. It runs at 24 frames a second, as a
+// and editor pages get less (lighter snow, no fireworks, grass or visitors). It runs at 24 frames a second, as a
 // board idles, and pauses while the page is hidden; with reduced motion it draws one still picture (no fireworks, no
-// bunny, no bats). On a game page it draws in the board's own frames (shared/frames.ts), so that the screen is not
+// bunny, no bats). Behind a board it draws in the board's own frames (shared/frames.ts), so that the screen is not
 // updated more often than the board updates it anyway.
 // Also the greeting on the start page, with the countdown to midnight on New Year's Eve.
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
@@ -22,12 +22,12 @@ type Bit = { x: number; y: number; vx: number; vy: number; s: number; ph: number
 
 const page = () => {
   const b = document.body.classList;
-  return b.contains('game') ? 'game' : b.contains('editor') ? 'editor' : 'other';
+  return b.contains('game') || b.contains('editor') ? 'game' : 'other'; // an editor shows a board too
 };
 const light = () => document.documentElement.dataset.theme === 'light';
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 /** Whether holiday `hd` animates on page `pg` (else one still picture is enough, or nothing). */
-const moves = (hd: HolidayId | null, pg: string) => !!hd && hd !== 'aprilfools' && pg !== 'editor' && (pg !== 'game' || hd === 'christmas');
+const moves = (hd: HolidayId | null, pg: string) => !!hd && hd !== 'aprilfools' && (pg !== 'game' || hd === 'christmas');
 
 function bunny(c: CanvasRenderingContext2D, x: number, y: number, s: number, hop: number) {
   c.save();
@@ -154,7 +154,7 @@ function runAmbience(canvas: HTMLCanvasElement): () => void {
       nextShot = t + 800; nextVisit = t + rand(3000, 8000);
     }
     c.clearRect(0, 0, w, h);
-    if (!hd || pg === 'editor' || (pg === 'game' && hd !== 'christmas')) return;
+    if (!hd || (pg === 'game' && hd !== 'christmas')) return;
     const lt = light();
     if (hd === 'christmas') {
       c.fillStyle = lt ? 'rgba(140, 165, 210, 0.75)' : 'rgba(255, 255, 255, 0.8)';
