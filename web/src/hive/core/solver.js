@@ -73,6 +73,13 @@ export function createSolver(board, opts = {}) {
     state, steps, cons,
     get unknown() { let k = 0; for (let i = 0; i < n; i++) if (state[i] < 0) k++; return k; },
     run,
+    // The generator adds clues while it solves, then calls run() again to go on from where it got stuck.
+    /** Opens cell c (a start cell): it is known and its clue visible. */
+    reveal(c) { board.open[c] = 1; if (state[c] < 0) decide(c, board.honey[c]); },
+    /** A new line clue (already in board.lines). */
+    addLine(line) { add({ cells: line.cells, count: count(board, line.cells), mod: line.mod, order: line.cells, ring: false }); },
+    /** Honey cell c shows its radius count from now on (board.mark[c] already RADIUS). */
+    addRadius(c) { if (state[c] === 1) add(cellConstraint(board, c)); },
   };
   // open cells are known from the start
   for (let c = 0; c < n; c++) if (board.open[c]) { state[c] = board.honey[c]; add(cellConstraint(board, c)); }
