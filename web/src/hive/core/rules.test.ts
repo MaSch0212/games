@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { APART, TOGETHER, clueHolds, clueValue, isTogether, levelErrors, parse, radiusCells, ringCells, serialize } from './rules.js';
+import { APART, TOGETHER, clueHolds, clueValue, isTogether, levelErrors, parse, patchBadge, radiusCells, ringCells, serialize } from './rules.js';
 
 // 4 × 3: column 1 has a hole in the middle row
 const small = {
@@ -71,4 +71,24 @@ test('levelErrors', () => {
   expect(levelErrors({ ...small, lines: [[0, 1, 's', '']] })).toContain('lineEdge'); // above (0,1) is a cell
   expect(levelErrors({ ...small, lines: [[1, 2, 's', '']] })).not.toContain('lineEdge');
   expect(levelErrors({ w: 2, h: 1, rows: ['Eh'], marks: ['ar'], lines: [] })).toContain('apartSmall');
+});
+
+test('patches parse and serialize back; a level without them keeps no key', () => {
+  const lv = { w: 4, h: 2, rows: ['eehe', 'ehee'], marks: ['nn.n', 'n.nn'], lines: [], patches: ['.aa.', '.aa.'] };
+  const b = parse(lv);
+  expect(b.patches).toEqual([{ id: 'a', cells: [1, 2, 5, 6] }]);
+  expect(serialize(b).patches).toEqual(['.aa.', '.aa.']);
+  expect('patches' in serialize(parse({ ...lv, patches: undefined }))).toBe(false);
+  // the badge sits on the shared edge nearest the patch's middle: here (1,0) and (2,1) meet right in it
+  expect(patchBadge(b, b.patches[0])).toEqual([1, 6]);
+});
+
+test('a patch is one connected group of two or more comb cells; touching patches are fine', () => {
+  const lv = (patches: string[], rows = ['eeee', 'eeee']) => ({ w: 4, h: 2, rows, marks: ['nnnn', 'nnnn'], lines: [], patches });
+  expect(levelErrors(lv(['a..a', '....']))).toEqual(['patchShape']);
+  expect(levelErrors(lv(['a...', '....']))).toEqual(['patchShape']);
+  expect(levelErrors(lv(['aa..', '....'], ['.eee', 'eeee']))).toContain('patchGap');
+  expect(levelErrors(lv(['aa.', '....']))).toEqual(['size']);
+  expect(levelErrors(lv(['a1..', '....']))).toEqual(['size']);
+  expect(levelErrors(lv(['aabb', '....']))).toEqual([]);
 });

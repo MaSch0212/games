@@ -7,6 +7,8 @@
 //   lines:       a line clue on cell (x, y), drawn on its top edge ('s': counts down), upper-left edge ('se': counts
 //                down-right) or upper-right edge ('sw': counts down-left); mod '' plain, 'c' together, 'a' apart.
 //                It counts the honey from its cell (included) to the board's end; gaps on the way are skipped.
+//   patches[y][x] (optional): '.' or a letter: the cells of one letter are a patch, one connected group of two or more
+//                cells; its number (drawn on the inner edge nearest its middle) counts the honey in it.
 import { MAX_H, MAX_W, lineFrom, ring, within2 } from './grid.js';
 
 /** Clue marks (Board.mark, Line.mod). */
@@ -55,9 +57,49 @@ export function parse(level) {
   const radius = pos.map(([x, y]) => within2(w, h, x, y).map(at).filter((c) => c >= 0));
   /** @type {{ cell: number, dir: string, mod: number, cells: number[] }[]} */
   const lines = [];
-  const board = { w, h, n, idx, pos, honey, open, mark, rings, radius, lines };
+  /** @type {{ id: string, cells: number[] }[]} */
+  const patches = [];
+  const byId = new Map();
+  if (level.patches) pos.forEach(([x, y], c) => {
+    const id = level.patches[y]?.[x];
+    if (!id || !PATCH_ID.test(id)) return;
+    if (!byId.has(id)) { byId.set(id, { id, cells: [] }); patches.push(byId.get(id)); }
+    byId.get(id).cells.push(c);
+  });
+  const board = { w, h, n, idx, pos, honey, open, mark, rings, radius, lines, patches };
   board.lines = (level.lines || []).map(([x, y, dir, mod]) => makeLine(board, idx[y * w + x], dir, MOD_OF[mod] ?? PLAIN));
   return board;
+}
+
+const PATCH_ID = /^[a-zA-Z]$/;
+/** A cell's centre in units of a cell's radius (odd-q, flat-topped). @returns {[number, number]} */
+const centre = (board, c) => { const [x, y] = board.pos[c]; return [x * 1.5, (y + (x & 1) * 0.5) * Math.sqrt(3)]; };
+
+/** Whether a patch's cells form one connected group. */
+export function patchConnected(board, patch) {
+  const inside = new Set(patch.cells), seen = new Set([patch.cells[0]]), todo = [patch.cells[0]];
+  while (todo.length) for (const v of board.rings[todo.pop()]) if (inside.has(v) && !seen.has(v)) { seen.add(v); todo.push(v); }
+  return seen.size === inside.size;
+}
+
+/**
+ * The two cells whose shared edge carries a patch's number: the inner edge nearest the patch's middle (the mean of its
+ * cell centres); on a tie the topmost, then the leftmost. Null for a patch with no inner edge.
+ * @returns {[number, number] | null}
+ */
+export function patchBadge(board, patch) {
+  const inside = new Set(patch.cells);
+  let mx = 0, my = 0;
+  for (const c of patch.cells) { const [x, y] = centre(board, c); mx += x; my += y; }
+  mx /= patch.cells.length; my /= patch.cells.length;
+  let best = null, bd = Infinity, by = 0, bx = 0;
+  for (const a of patch.cells) for (const b of board.rings[a]) {
+    if (b <= a || !inside.has(b)) continue;
+    const [ax, ay] = centre(board, a), [cx, cy] = centre(board, b);
+    const x = (ax + cx) / 2, y = (ay + cy) / 2, d = Math.hypot(x - mx, y - my);
+    if (d < bd - 1e-9 || (Math.abs(d - bd) <= 1e-9 && (y < by - 1e-9 || (Math.abs(y - by) <= 1e-9 && x < bx)))) { best = [a, b]; bd = d; by = y; bx = x; }
+  }
+  return best;
 }
 
 /** A line clue on `cell` counting along `dir`. */
@@ -82,7 +124,13 @@ export function serialize(board, extra = {}) {
     marks.push(m);
   }
   const lines = board.lines.map((l) => [...board.pos[l.cell], l.dir, MOD_CH[l.mod]]);
-  return { ...extra, w: board.w, h: board.h, rows, marks, lines };
+  const out = { ...extra, w: board.w, h: board.h, rows, marks, lines };
+  if (board.patches?.length) {
+    const grid = Array.from({ length: board.h }, () => Array(board.w).fill('.'));
+    for (const p of board.patches) for (const c of p.cells) { const [x, y] = board.pos[c]; grid[y][x] = p.id; }
+    out.patches = grid.map((r) => r.join(''));
+  }
+  return out;
 }
 
 /** @returns {number[]} */
@@ -135,14 +183,19 @@ export function clueHolds(board, clue) {
   return mod === TOGETHER ? together : !together;
 }
 
-/** What is wrong with a level: 'size', 'empty', 'mark', 'lineEdge', 'apartSmall', 'run'. */
+/** What is wrong with a level: 'size', 'empty', 'mark', 'lineEdge', 'apartSmall', 'run', 'patchShape', 'patchGap'. */
 export function levelErrors(level) {
   const errs = new Set();
   const { w, h } = level;
   if (!(w >= 1 && h >= 1 && w <= MAX_W && h <= MAX_H) || level.rows?.length !== h || level.rows.some((r) => r.length !== w) || level.marks?.length !== h || level.marks.some((r) => r.length !== w)) {
     return ['size'];
   }
+  if (level.patches && (level.patches.length !== h || level.patches.some((r) => r.length !== w || /[^.a-zA-Z]/.test(r)))) return ['size'];
   const b = parse(level);
+  if (level.patches) {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (level.patches[y][x] !== '.' && level.rows[y][x] === '.') errs.add('patchGap');
+    for (const p of b.patches) if (p.cells.length < 2 || !patchConnected(b, p)) errs.add('patchShape');
+  }
   if (!b.n) errs.add('empty');
   for (let c = 0; c < b.n; c++) {
     const m = level.marks[b.pos[c][1]][b.pos[c][0]];

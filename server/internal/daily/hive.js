@@ -370,6 +370,25 @@ var gen = (function(exports) {
 		});
 		/** @param {number[] | null} p @returns {number} */
 		const at = (p) => p ? idx[p[1] * w + p[0]] : -1;
+		const rings = pos.map(([x, y]) => ring(w, h, x, y).map(at));
+		const radius = pos.map(([x, y]) => within2(w, h, x, y).map(at).filter((c) => c >= 0));
+		/** @type {{ cell: number, dir: string, mod: number, cells: number[] }[]} */
+		const lines = [];
+		/** @type {{ id: string, cells: number[] }[]} */
+		const patches = [];
+		const byId = /* @__PURE__ */ new Map();
+		if (level.patches) pos.forEach(([x, y], c) => {
+			const id = level.patches[y]?.[x];
+			if (!id || !PATCH_ID.test(id)) return;
+			if (!byId.has(id)) {
+				byId.set(id, {
+					id,
+					cells: []
+				});
+				patches.push(byId.get(id));
+			}
+			byId.get(id).cells.push(c);
+		});
 		const board = {
 			w,
 			h,
@@ -379,13 +398,15 @@ var gen = (function(exports) {
 			honey,
 			open,
 			mark,
-			rings: pos.map(([x, y]) => ring(w, h, x, y).map(at)),
-			radius: pos.map(([x, y]) => within2(w, h, x, y).map(at).filter((c) => c >= 0)),
-			lines: []
+			rings,
+			radius,
+			lines,
+			patches
 		};
 		board.lines = (level.lines || []).map(([x, y, dir, mod]) => makeLine(board, idx[y * w + x], dir, MOD_OF[mod] ?? 1));
 		return board;
 	}
+	var PATCH_ID = /^[a-zA-Z]$/;
 	/** A line clue on `cell` counting along `dir`. */
 	function makeLine(board, cell, dir, mod = 1) {
 		const [x, y] = board.pos[cell];
@@ -419,7 +440,7 @@ var gen = (function(exports) {
 			l.dir,
 			MOD_CH[l.mod]
 		]);
-		return {
+		const out = {
 			...extra,
 			w: board.w,
 			h: board.h,
@@ -427,6 +448,15 @@ var gen = (function(exports) {
 			marks,
 			lines
 		};
+		if (board.patches?.length) {
+			const grid = Array.from({ length: board.h }, () => Array(board.w).fill("."));
+			for (const p of board.patches) for (const c of p.cells) {
+				const [x, y] = board.pos[c];
+				grid[y][x] = p.id;
+			}
+			out.patches = grid.map((r) => r.join(""));
+		}
+		return out;
 	}
 	/** Whether the honey positions form one run (0 or 1 honey: yes). On a ring the run may wrap around. */
 	function isTogether(flags, circular) {
