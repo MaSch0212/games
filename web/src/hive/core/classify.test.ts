@@ -1,0 +1,33 @@
+import { expect, test } from 'vitest';
+import { TIERS, rate, starLines } from './classify.js';
+import { parse } from './rules.js';
+import { solve } from './solver.js';
+
+const full = (w: number, h: number) => parse({ w, h, rows: Array(h).fill('e'.repeat(w)), marks: Array(h).fill('n'.repeat(w)), lines: [] });
+
+test('tiers', () => expect(TIERS).toEqual(['easy', 'medium', 'hard', 'expert', 'master']));
+
+test('a level solved by single clues is Easy', () => {
+  const r = rate(parse({ w: 2, h: 1, rows: ['Eh'], marks: ['n.'], lines: [] }));
+  expect(r.tier).toBe(1);
+  expect(r.stats.l2 + r.stats.l3).toBe(0);
+});
+
+test('a level needing a trial is at least Hard', () => {
+  const b = parse({ w: 4, h: 1, rows: ['eheh'], marks: ['q.q.'], lines: [] });
+  b.lines = [[0, 1], [1, 2], [0, 2, 3]].map((cells) => ({ cell: cells[0], dir: 's', mod: 1, cells }));
+  const r = rate(b, solve(b, { useTotal: false })); // with the honey total, two clues would do
+  expect(r.tier).toBeGreaterThanOrEqual(3);
+  expect(r.stats.l3).toBeGreaterThan(0);
+});
+
+test('an unsolvable level has no tier', () => {
+  expect(rate(parse({ w: 1, h: 2, rows: ['e', 'h'], marks: ['n', '.'], lines: [] })).tier).toBe(0);
+});
+
+test('star lines grow with the capped cells and the tier', () => {
+  expect(starLines(full(5, 5), 1)).toEqual([1, 0]);
+  const [two, three] = starLines(full(33, 17), 5);
+  expect(Math.abs(two - 8)).toBeLessThanOrEqual(1);
+  expect(Math.abs(three - 3)).toBeLessThanOrEqual(1);
+});
