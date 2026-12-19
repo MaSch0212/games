@@ -13,6 +13,7 @@ import { watchSync as watchHiveSync } from './hive/state/sync';
 import { watchSync } from './sokoban/state/sync';
 import { watchMine } from './sokoban/state/mine';
 import { watchMine as watchBubblesMine } from './bubbles/state/mine';
+import { watchMine as watchHiveMine } from './hive/state/mine';
 import { fillOptimal } from './sokoban/state/fill-optimal';
 import { watchAchievements } from './achievements/watch';
 
@@ -29,6 +30,7 @@ watchHiveSync();
 watchScores();
 watchMine();
 watchBubblesMine();
+watchHiveMine();
 void fillOptimal();
 watchAchievements();
 registerApp();
