@@ -16,7 +16,7 @@ type Renderer = ReturnType<typeof createRenderer>;
 type Btn = 'left' | 'right' | 'wheel' | null;
 
 export function ControlScene(props: { id: string; touch: boolean; active: () => boolean }) {
-  let stage!: HTMLDivElement, canvas!: HTMLCanvasElement, pauseBtn!: HTMLSpanElement;
+  let stage!: HTMLDivElement, canvas!: HTMLCanvasElement, pauseBtn!: HTMLSpanElement, honeyBtn!: HTMLSpanElement, emptyBtn!: HTMLSpanElement;
   const [at, setAt] = createSignal<[number, number] | null>(null);
   // touch: a label beside the fingertip; mouse: a small mouse with the button in use lit
   const [label, setLabel] = createSignal('');
@@ -24,6 +24,9 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
   const show = (what: string, b: Btn) => { setLabel(props.touch ? what : ''); setBtn(b); };
   const [press, setPress] = createSignal(false);
   const [drag, setDrag] = createSignal(false);
+  // touch, the page about opening caps: the game's Honey/Empty switch, which the hand taps before a cap of the other kind
+  const [mode, setMode] = createSignal<'honey' | 'empty'>('honey');
+  const withSwitch = () => props.touch && props.id === 'open';
   const [paused, setPaused] = createSignal(false);
   const [secs, setSecs] = createSignal(0);
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -50,13 +53,20 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
     const reset = () => {
       const play = newPlay(board);
       r!.load(play); r!.clearHints(); r!.setHidden(false); r!.setPointer(null, null);
-      setPaused(false); setSecs(0); clockOn = false; show('', null); setPress(false); setDrag(false); setAt(null);
+      setPaused(false); setSecs(0); clockOn = false; show('', null); setPress(false); setDrag(false); setAt(null); setMode('honey');
       return play;
     };
+    const centre = (el: HTMLElement): [number, number] => [el.offsetLeft + el.offsetWidth / 2 - canvas.offsetLeft, el.offsetTop + el.offsetHeight / 2 - canvas.offsetTop];
     const open = async (play: ReturnType<typeof newPlay>, c: number, my: number) => {
-      if (!(await moveTo(r!.pointOf(c), my))) return false;
       const honey = !!board.honey[c];
-      const what = honey ? t('modeHoney') : t('modeEmpty');
+      if (withSwitch() && (mode() === 'honey') !== honey) {
+        if (!(await moveTo(centre(honey ? honeyBtn : emptyBtn), my))) return false;
+        if (!(await click('', 'left', my))) return false;
+        setMode(honey ? 'honey' : 'empty');
+        if (!(await wait(300, my))) return false;
+      }
+      if (!(await moveTo(r!.pointOf(c), my))) return false;
+      const what = withSwitch() ? '' : honey ? t('modeHoney') : t('modeEmpty');
       if (!(await click(what, honey ? 'left' : 'right', my))) return false;
       guess(board, play, c, honey); r!.reveal(c);
       return wait(350, my);
@@ -170,6 +180,12 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
       <canvas ref={canvas} />
       <Show when={props.id === 'pause'}>
         <span ref={pauseBtn} class="hive-ctl-btn"><Icon name={paused() ? 'play' : 'pause'} /><b>{fmt(secs())}</b></span>
+      </Show>
+      <Show when={withSwitch()}>
+        <div class="hive-ctl-mode">
+          <span ref={honeyBtn} classList={{ on: mode() === 'honey' }}><span class="hive-chip honey" />{t('modeHoney')}</span>
+          <span ref={emptyBtn} classList={{ on: mode() === 'empty' }}><span class="hive-chip empty" />{t('modeEmpty')}</span>
+        </div>
       </Show>
       <Show when={at()}>
         {(p) => (
