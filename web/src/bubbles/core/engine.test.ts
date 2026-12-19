@@ -229,7 +229,7 @@ describe('bubbles levels with several specials', () => {
       const p = placeSpecials(st.rows, seed, want, { tier, keys: st.keys, style });
       expect(ruleBreaks(p.rows, undefined, style), `${list} tier ${tier} seed ${seed}`).toEqual([]);
     }
-  });
+  }, 30000); // about 3 s on a desktop core; CI runs slower
 
   it('stores solutions that clear a pegs level in par shots (a landing angle that was traced, not between two)', () => {
     // pegs levels whose solution went astray at a bounce before the fix (an angle in a run's middle never traced)
@@ -255,12 +255,13 @@ describe('bubbles levels with several specials', () => {
 
   it('makes a level with two specials and the fireflies, each set off by the solution', () => {
     let r: any = null;
-    for (let seed = 1; seed < 80 && !r?.ok; seed++) r = candidate(2, seed, { specials: ['ice', 'blast'], goal: 'fireflies' });
+    // seed 4 is the first that passes (about 2 s on a desktop core; seeds 1 to 3 took as long again)
+    for (let seed = 4; seed < 80 && !r?.ok; seed++) r = candidate(2, seed, { specials: ['ice', 'blast'], goal: 'fireflies' });
     expect(r!.ok).toBe(true);
     expect(featuresOf(r!.level!)).toEqual(expect.arrayContaining(['ice', 'blast', 'firefly']));
     expect(r!.uses.ice.used).toBeGreaterThan(0);
     expect(r!.uses.blast.used).toBeGreaterThan(0);
-  });
+  }, 30000);
 });
 
 describe('bubbles special bubbles', () => {
