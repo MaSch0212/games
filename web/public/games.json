@@ -3,11 +3,7 @@
     "id": "sokoban",
     "title": "Sokoban",
     "description": "Push every box onto a target. Don't get stuck!",
-    "i18n": {
-      "de": {
-        "description": "Schiebe jede Kiste auf ein Ziel. Fahr dich nicht fest!"
-      }
-    },
+    "i18n": { "de": { "description": "Schiebe jede Kiste auf ein Ziel. Fahr dich nicht fest!" } },
     "path": "/sokoban",
     "icon": "package",
     "cover": "/covers/sokoban.webp"
@@ -16,11 +12,7 @@
     "id": "bubbles",
     "title": "Bubbles",
     "description": "Shoot, match three, cut whole clusters loose. Clear the board before the cannon runs dry.",
-    "i18n": {
-      "de": {
-        "description": "Schießen, drei gleiche verbinden, ganze Trauben abschneiden. Räume das Feld, bevor die Kanone leer ist."
-      }
-    },
+    "i18n": { "de": { "description": "Schießen, drei gleiche verbinden, ganze Trauben abschneiden. Räume das Feld, bevor die Kanone leer ist." } },
     "path": "/bubbles",
     "icon": "bubbles",
     "cover": "/covers/bubbles.webp",
@@ -30,11 +22,7 @@
     "id": "hive",
     "title": "Hive",
     "description": "Uncover the honeycomb: every number tells how much honey lies around it. Never guess.",
-    "i18n": {
-      "de": {
-        "description": "Decke die Honigwabe auf: jede Zahl verrät, wie viel Honig um sie liegt. Raten musst du nie."
-      }
-    },
+    "i18n": { "de": { "description": "Decke die Honigwabe auf: jede Zahl verrät, wie viel Honig um sie liegt. Raten musst du nie." } },
     "path": "/hive",
     "icon": "hexagon",
     "cover": "/covers/hive.webp",
