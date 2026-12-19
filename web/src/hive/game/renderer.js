@@ -26,6 +26,8 @@ const FACE_MS = 700, FLINCH_MS = 1400;
 const HOP_MS = 340;
 /** How far every cell stands up (of its radius), and how deep an empty cell's hollow is (honey fills its cell). */
 const RISE = 0.26, SINK = 0.22;
+/** How far a line clue's tab stands up (of a cell's radius). */
+const TAB_SIDE = 0.16;
 
 /** Pausing and resuming: the board fades between its play and its bare shape. */
 const FADE_MS = 450;
@@ -105,7 +107,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const cx = (c) => 1.5 * board.pos[c][0];
   const cy = (c) => SQ3 * (board.pos[c][1] + 0.5 * (board.pos[c][0] & 1));
   const tabAt = (line) => {
-    const e = EDGE[line.dir], d = SQ3 / 2 + 0.5;
+    // out from the cell's edge, and further by what of its side (TAB_SIDE, straight down) points at the cell
+    const e = EDGE[line.dir], d = SQ3 / 2 + 0.5 - e.ny * TAB_SIDE;
     return { x: cx(line.cell) + e.nx * d, y: cy(line.cell) + e.ny * d, rot: e.rot };
   };
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -340,7 +343,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       const on = !hidden && (hints.has('l' + i) || held === 'l' + i);
       lctx.save();
       // its side: the tab set down a little, so it stands like the caps
-      lctx.save(); lctx.translate(sx, sy + u * 0.16); lctx.rotate(t.rot);
+      lctx.save(); lctx.translate(sx, sy + u * TAB_SIDE); lctx.rotate(t.rot);
       lctx.beginPath(); lctx.roundRect(-u * 0.5, -u * 0.36, u, u * 0.72, u * 0.2); lctx.fillStyle = C.tabSide; lctx.fill();
       lctx.restore();
       lctx.translate(sx, sy); lctx.rotate(t.rot);
