@@ -2,9 +2,7 @@
 <defs><linearGradient id="bg" x2="0" y2="1"><stop offset="0" stop-color="#3a4460"/><stop offset="1" stop-color="#14171f"/></linearGradient>
 <radialGradient id="shadow" gradientUnits="userSpaceOnUse" cy="0.2" r="1.45"><stop offset="0" stop-color="#000" stop-opacity="0.65"/><stop offset="0.6207" stop-color="#000" stop-opacity="0.55"/><stop offset="0.7586" stop-color="#000" stop-opacity="0.25"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
 <radialGradient id="pim" gradientUnits="userSpaceOnUse" fx="-0.35" fy="-0.45" fr="0.1" cx="0" cy="0" r="1.05"><stop offset="0" stop-color="#a6d6ff"/><stop offset="0.45" stop-color="#5aa9ff"/><stop offset="1" stop-color="#2d6fd6"/></radialGradient></defs>
-<rect width="512" height="512" fill="url(#bg)"/>
-<g transform="translate(256 256) scale(189.44)">
-<circle cy="0.2" r="1.45" fill="url(#shadow)"/>
+<g transform="translate(256 256) scale(243.2)">
 <circle r="1" fill="url(#pim)"/>
 <circle r="1" fill="none" stroke="rgb(10 30 70 / 0.55)" stroke-width="0.09"/>
 <ellipse cx="-0.42" cy="-0.5" rx="0.2" ry="0.12" transform="rotate(-34 -0.42 -0.5)" fill="rgb(255 255 255 / 0.45)"/>

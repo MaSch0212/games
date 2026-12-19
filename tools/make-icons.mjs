@@ -1,4 +1,4 @@
-// Draws the app icons into web/public: Pim, the character of every game, in the middle of the app's background, with a
+// Draws the app icons into web/public (the favicon is Pim alone, on a clear background): Pim, the character of every game, in the middle of the app's background, with a
 // soft shadow below and the background lighter at the top. (iOS 26 gives a web app's icon such a background and
 // shadow only when the icon is transparent, and then on a grey of its own; drawn here they keep the app's colours.) Pim is
 // drawn as the games draw Pim (drawPlayer in web/src/sokoban/game/paint.js), at rest. One
@@ -30,7 +30,8 @@ const PIM = [
 
 // Where Pim sits, in units of the icon's size: middle and radius. The maskable icon keeps all of Pim inside the inner
 // circle (radius 0.4) that every platform mask leaves visible.
-const PLACES = { normal: { x: 0.5, y: 0.5, r: 0.37 }, maskable: { x: 0.5, y: 0.5, r: 0.32 } };
+// The favicon is Pim alone, as large as the rim allows.
+const PLACES = { normal: { x: 0.5, y: 0.5, r: 0.37 }, maskable: { x: 0.5, y: 0.5, r: 0.32 }, favicon: { x: 0.5, y: 0.5, r: 0.475 } };
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
@@ -61,12 +62,13 @@ function shadowAlpha(p, d) {
   return 0;
 }
 
-// v: height in the icon, 0 at the top and 1 at the bottom
-function paintAt(x, y, v) {
-  let c = mix(hex(BG.top), hex(BG.bottom), v);
+// v: height in the icon, 0 at the top and 1 at the bottom. A clear icon (the favicon) is Pim alone: no background, no
+// shadow. Gives red, green, blue and opacity.
+function paintAt(x, y, v, clear) {
+  let c = clear ? [0, 0, 0, 0] : [...mix(hex(BG.top), hex(BG.bottom), v), 1];
   for (const p of PIM) {
     let fill = null;
-    if (p.shape === 'shadow') fill = [0, 0, 0, shadowAlpha(p, Math.hypot(x, y - p.y))];
+    if (p.shape === 'shadow') { if (!clear) fill = [0, 0, 0, shadowAlpha(p, Math.hypot(x, y - p.y))]; }
     else if (p.shape === 'body') { if (x * x + y * y <= 1) fill = gradientAt(x, y); }
     else if (p.shape === 'ring') { if (Math.abs(Math.hypot(x, y) - p.r) <= p.width / 2) fill = p.fill; }
     else {
@@ -74,24 +76,31 @@ function paintAt(x, y, v) {
       const ex = ux * Math.cos(a) + uy * Math.sin(a), ey = -ux * Math.sin(a) + uy * Math.cos(a);
       if ((ex / p.rx) ** 2 + (ey / p.ry) ** 2 <= 1) fill = p.fill;
     }
-    if (fill) c = c.map((v, i) => v + (fill[i] - v) * fill[3]);
+    if (fill) { // source over
+      const a = fill[3] + c[3] * (1 - fill[3]);
+      if (a > 0) c = [0, 1, 2].map((i) => (fill[i] * fill[3] + c[i] * c[3] * (1 - fill[3])) / a).concat(a);
+    }
   }
   return c;
 }
 
-function png(size, place) {
+function png(size, place, clear = false) {
   const SS = 4; // samples per pixel and axis
-  const raw = Buffer.alloc((size * 3 + 1) * size);
+  const ch = clear ? 4 : 3, raw = Buffer.alloc((size * ch + 1) * size);
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
-      const sum = [0, 0, 0];
+      const sum = [0, 0, 0, 0]; // colour weighted by opacity, and opacity
       for (let sy = 0; sy < SS; sy++) {
         for (let sx = 0; sx < SS; sx++) {
           const u = (px + (sx + 0.5) / SS) / size, v = (py + (sy + 0.5) / SS) / size;
-          paintAt((u - place.x) / place.r, (v - place.y) / place.r, v).forEach((c, i) => { sum[i] += c; });
+          const c = paintAt((u - place.x) / place.r, (v - place.y) / place.r, v, clear);
+          for (let i = 0; i < 3; i++) sum[i] += c[i] * c[3];
+          sum[3] += c[3];
         }
       }
-      sum.forEach((v, i) => { raw[py * (size * 3 + 1) + 1 + px * 3 + i] = Math.round(v / (SS * SS)); });
+      const o = py * (size * ch + 1) + 1 + px * ch;
+      for (let i = 0; i < 3; i++) raw[o + i] = sum[3] ? Math.round(sum[i] / sum[3]) : 0;
+      if (clear) raw[o + 3] = Math.round((sum[3] / (SS * SS)) * 255);
     }
   }
   const chunk = (type, data) => {
@@ -105,17 +114,17 @@ function png(size, place) {
   const header = Buffer.alloc(13);
   header.writeUInt32BE(size, 0);
   header.writeUInt32BE(size, 4);
-  header.set([8, 2, 0, 0, 0], 8); // 8 bit RGB
+  header.set([8, clear ? 6 : 2, 0, 0, 0], 8); // 8 bit RGBA or RGB
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', header), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-function svg(place) {
+function svg(place, clear = false) {
   const n = (v) => +v.toFixed(4);
   const rgba = ([r, g, b, a]) => `rgb(${r} ${g} ${b}${a < 1 ? ` / ${a}` : ''})`;
   const { x0, y0, r0, x1, y1, r1, stops } = GRADIENT;
   const shadow = PIM.find((p) => p.shape === 'shadow'), reach = shadow.stops.at(-1)[0];
   const parts = PIM.map((p) => {
-    if (p.shape === 'shadow') return `<circle cy="${p.y}" r="${reach}" fill="url(#shadow)"/>`;
+    if (p.shape === 'shadow') return clear ? '' : `<circle cy="${p.y}" r="${reach}" fill="url(#shadow)"/>`;
     if (p.shape === 'body') return '<circle r="1" fill="url(#pim)"/>';
     if (p.shape === 'ring') return `<circle r="${p.r}" fill="none" stroke="${rgba(p.fill)}" stroke-width="${p.width}"/>`;
     const rot = p.rot ? ` transform="rotate(${p.rot} ${n(p.x)} ${n(p.y)})"` : '';
@@ -125,16 +134,16 @@ function svg(place) {
 <defs><linearGradient id="bg" x2="0" y2="1"><stop offset="0" stop-color="${BG.top}"/><stop offset="1" stop-color="${BG.bottom}"/></linearGradient>
 <radialGradient id="shadow" gradientUnits="userSpaceOnUse" cy="${shadow.y}" r="${reach}">${shadow.stops.map(([d, a]) => `<stop offset="${n(d / reach)}" stop-color="#000" stop-opacity="${a}"/>`).join('')}</radialGradient>
 <radialGradient id="pim" gradientUnits="userSpaceOnUse" fx="${x0}" fy="${y0}" fr="${r0}" cx="${x1}" cy="${y1}" r="${r1}">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</radialGradient></defs>
-<rect width="512" height="512" fill="url(#bg)"/>
-<g transform="translate(${n(place.x * 512)} ${n(place.y * 512)}) scale(${n(place.r * 512)})">
-${parts.join('\n')}
+${clear ? '' : '<rect width="512" height="512" fill="url(#bg)"/>\n'}<g transform="translate(${n(place.x * 512)} ${n(place.y * 512)}) scale(${n(place.r * 512)})">
+${parts.filter(Boolean).join('\n')}
 </g>
 </svg>
 `;
 }
 
 const out = (name) => new URL(`../web/public/${name}`, import.meta.url);
-writeFileSync(out('favicon.svg'), svg(PLACES.normal));
+writeFileSync(out('favicon.svg'), svg(PLACES.favicon, true));
+writeFileSync(out('favicon.png'), png(64, PLACES.favicon, true)); // for browsers without SVG favicons
 for (const [name, size, place] of [['icon-192', 192, PLACES.normal], ['icon-512', 512, PLACES.normal], ['icon-maskable-512', 512, PLACES.maskable], ['apple-touch-icon', 180, PLACES.normal]]) {
   writeFileSync(out(`${name}.png`), png(size, place));
 }
