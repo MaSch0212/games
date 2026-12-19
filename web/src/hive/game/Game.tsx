@@ -1,7 +1,7 @@
 // One level of Hive on screen. A new level is a new instance: everything is set up on mount and released on cleanup.
 // The level in play is kept on the device after every move (state/progress.ts) and comes back paused.
 import { useNavigate } from '@solidjs/router';
-import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
 import { jingle, setMusic, sfx, stopJingle, winScreenSounds } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
@@ -296,14 +296,27 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
       bar.style.left = `${Math.round(x)}px`;
       bar.style.top = `${Math.round(h.top + h.height / 2 - bar.offsetHeight / 2)}px`;
     };
-    const watch = new ResizeObserver(placeBar);
-    watch.observe(document.body); watch.observe(stats); watch.observe(bar);
+    // a phone on its side: the stats stand in a column at the side; the board keeps clear of it
+    const side = matchMedia('(pointer: coarse) and (orientation: landscape) and (max-height: 520px)');
+    const clearStats = () => {
+      if (!side.matches) { renderer?.setInsets(0, 0); return; }
+      const s = stats.getBoundingClientRect(), g = stage.getBoundingClientRect();
+      // left-handed: the buttons on the left come down below the back link, so the board keeps clear of them too
+      if (leftHanded()) renderer?.setInsets(bar.querySelector('.groups')!.getBoundingClientRect().right - g.left + 8, g.right - s.left + 8);
+      else renderer?.setInsets(s.right - g.left + 8, 0);
+    };
+    const onLayout = () => { placeBar(); clearStats(); };
+    const watch = new ResizeObserver(onLayout);
+    watch.observe(document.body); watch.observe(stats); watch.observe(bar); watch.observe(stage);
     wide.addEventListener('change', placeBar);
-    placeBar();
+    side.addEventListener('change', onLayout);
+    onLayout();
+    createEffect(on(leftHanded, () => requestAnimationFrame(onLayout), { defer: true })); // the column changes sides
     sync();
     onCleanup(() => {
       watch.disconnect();
       wide.removeEventListener('change', placeBar);
+      side.removeEventListener('change', onLayout);
       keep();
       run(false);
       stopJingle();

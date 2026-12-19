@@ -130,6 +130,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
 
   // the view: fit (CSS px per unit), zoom (1 = fit), offset of the board's corner (CSS px)
   let W = 1, H = 1, fit = 20, zoom = 1, ox = 0, oy = 0;
+  // CSS px along the left and right edges kept clear of the board (a column of infos over the canvas)
+  let IL = 0, IR = 0;
   // Pim's size and spot (resize sets them): tile, body radius, x of his middle
   let PIM = PIM_MIN, PR = PIM * 0.33, PX = 10 + PIM * 0.42;
   const unit = () => fit * zoom;
@@ -140,12 +142,12 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const u = unit(), bw = BW * u, bh = BH * u, m = slack();
     // the board stays on screen: around the middle when it fits, else no further than its edges (give or take the slack)
     const lim = (o, size, room) => (size <= room ? Math.min((room - size) / 2 + m, Math.max((room - size) / 2 - m, o)) : Math.min(m, Math.max(room - size - m, o)));
-    ox = lim(ox, bw, W); oy = lim(oy, bh, H);
+    ox = IL + lim(ox - IL, bw, W - IL - IR); oy = lim(oy, bh, H);
   }
   /** The board in the middle; if a cell or clue would sit under Pim, moved right (within the slack) until none does. */
   function place() {
     const u = unit();
-    ox = (W - BW * u) / 2; oy = (H - BH * u) / 2;
+    ox = IL + (W - IL - IR - BW * u) / 2; oy = (H - BH * u) / 2;
     if (opts.silent) return;
     const px1 = PIM * 1.75, py0 = H - PIM * 1.35;
     const under = () => {
@@ -181,7 +183,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     for (const cv of [canvas, layer]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
     const before = unit();
-    fit = Math.max(4, Math.min((W - 8) / BW, (H - 8) / BH, FIT_MAX));
+    fit = Math.max(4, Math.min((W - IL - IR - 8) / BW, (H - 8) / BH, FIT_MAX));
     zoom = Math.min(zoom, maxZoom());
     if (before !== unit()) sprites.clear();
     if (zoom === 1) place(); else clampView();
@@ -720,6 +722,12 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     clearHints() { hints.clear(); held = null; dirty = true; loop(); },
     /** Shows a tip ({ cell, from }: the cell to work out, the clues it rests on) or, with null, none. */
     setTip(t) { tip = t; dirty = true; loop(); },
+    /** Keeps `left` and `right` CSS px along those edges clear of the board when it fits (0: none). */
+    setInsets(left, right) {
+      left = Math.max(0, Math.round(left)); right = Math.max(0, Math.round(right));
+      if (left === IL && right === IR) return;
+      IL = left; IR = right; zoom = 1; resize();
+    },
     /** Pans the tip's cell to the middle of the view. */
     focusTip() {
       if (!tip) return;
