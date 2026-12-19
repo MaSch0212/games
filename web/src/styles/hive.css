@@ -34,13 +34,13 @@
 .hive-ctl-pointer > svg { display: block; fill: #fff; stroke: #222; stroke-width: 1.4; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); transition: transform 0.12s; transform-origin: 1px 1px; }
 .hive-ctl-pointer.press > svg:first-child { transform: scale(0.85); }
 /* the mouse beside the arrow: the button in use lights up */
-.hive-ctl-mouse { position: absolute; left: 16px; top: 16px; }
-.hive-ctl-mouse path, .hive-ctl-mouse rect { fill: #e8e4dc; stroke: #222; stroke-width: 1; transition: fill 0.1s; }
+.hive-ctl-mouse { position: absolute; left: 18px; top: 20px; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.6)); }
+.hive-ctl-mouse path, .hive-ctl-mouse rect { fill: #8d8a84; stroke: #111; stroke-width: 1.3; transition: fill 0.1s; }
 .hive-ctl-mouse path:not(.body) { stroke: none; }
-.hive-ctl-mouse .body { fill: #fff; }
-.hive-ctl-mouse .lit { fill: var(--accent); }
+.hive-ctl-mouse .body { fill: #55524d; stroke: #f4f1ea; stroke-width: 1.4; }
+.hive-ctl-mouse .lit { fill: var(--accent); filter: drop-shadow(0 0 2px var(--accent)); }
 .hive-ctl-mouse rect.spin { animation: hive-wheel 0.3s linear infinite; }
-@keyframes hive-wheel { 50% { fill: #fff; } }
+@keyframes hive-wheel { 50% { fill: #8d8a84; } }
 /* touch: a hand whose fingertip is the point; a ring where it presses */
 .hive-ctl-hand { position: absolute; left: -7px; top: -1px; fill: #fff; stroke: #222; stroke-width: 1.2; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); transition: transform 0.12s; transform-origin: 7px 1px; }
 .hive-ctl-pointer.press .hive-ctl-hand { transform: scale(0.88); }

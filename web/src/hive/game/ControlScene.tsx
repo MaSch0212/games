@@ -178,7 +178,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
               </svg>
             </Show>
             <Show when={!props.touch}>
-              <svg class="hive-ctl-mouse" viewBox="0 0 20 30" width="20" height="30">
+              <svg class="hive-ctl-mouse" viewBox="0 0 20 30" width="40" height="60">
                 <path class="body" d="M2 11 Q2 1 10 1 Q18 1 18 11 L18 20 Q18 29 10 29 Q2 29 2 20 Z" />
                 <path classList={{ lit: press() && btn() === 'left' }} d="M2.6 11 Q2.6 1.6 9.4 1.6 L9.4 11 Z" />
                 <path classList={{ lit: press() && btn() === 'right' }} d="M10.6 1.6 Q17.4 1.6 17.4 11 L10.6 11 Z" />
