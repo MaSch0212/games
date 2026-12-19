@@ -13,6 +13,7 @@ import { boardFrame } from '../../shared/frames';
 import { drawBang, drawPlayer, outfit, setDeco, use } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
 import { APART, HIDDEN, RADIUS, TOGETHER, clueValue } from '../core/rules.js';
+import { badgeAt, badgesOf, patchAt, patchEdges } from './patches.js';
 
 const IDLE_FPS = 24;
 const MAX_FPS = 60;
@@ -53,6 +54,7 @@ const PALETTE = {
     comb: ['#4d3624', '#3a2819'], combEdge: '#21160c', num: '#f8ead0', numDim: '#bfa98a',
     line: '#f8ead0', tab: '#3a2819', tabEdge: '#a9864f',
     shape: '#4a3a22', shapeEdge: '#2e2414', shapeSide: '#2a2012', edgeMark: '#f2c35a', edgeShade: 'rgba(22, 14, 6, 0.88)',
+    seam: 'rgba(226, 190, 104, 0.92)', patchEdge: '#120a04',
     tip: '#8ee7ff', veil: 'rgba(16, 9, 3, 0.6)', washEdge: 'rgba(255, 244, 200, 0.95)', hover: 'rgba(255, 255, 255, 0.75)', miss: '#ff5d4a',
   },
   light: {
@@ -62,6 +64,7 @@ const PALETTE = {
     comb: ['#6b4a2f', '#553a24'], combEdge: '#3a2716', num: '#fff3dc', numDim: '#d8c3a2',
     line: '#4a3220', tab: '#fff3dc', tabEdge: '#9b7330',
     shape: '#dcc690', shapeEdge: '#b89a5c', shapeSide: '#a88a4e', edgeMark: '#f2c35a', edgeShade: 'rgba(70, 44, 12, 0.9)',
+    seam: 'rgba(238, 205, 128, 0.92)', patchEdge: '#3a2412',
     tip: '#0d84b8', veil: 'rgba(60, 40, 20, 0.45)', washEdge: 'rgba(130, 80, 10, 0.9)', hover: 'rgba(60, 35, 10, 0.7)', miss: '#d8392b',
   },
 };
@@ -135,6 +138,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   }
   for (let c = 0; c < board.n; c++) grow(cx(c), cy(c), 1);
   for (const l of board.lines) { const t = tabAt(l); grow(t.x, t.y, 0.55); }
+  for (const b of badgesOf(board)) grow(b.x, b.y, 0.5);
   if (!board.n && !opts.editor) grow(0, 0, 1);
   const BW = x1 - x0 + 0.4, BH = y1 - y0 + 0.4;
   x0 -= 0.2; y0 -= 0.2;
@@ -341,6 +345,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     for (const h of [...hints, ...(held ? [held] : []), ...(tip?.from ?? [])]) {
       const at = +h.slice(1);
       if (h[0] === 'r') for (const c of board.radius[at]) set.add(c);
+      else if (h[0] === 'p') for (const c of board.patches[at].cells) set.add(c);
       else if (h[0] === 'c') for (const c of board.honey[at] ? board.radius[at] : board.rings[at].filter((v) => v >= 0)) set.add(c);
       else for (const c of board.lines[at].cells) set.add(c);
     }
@@ -392,6 +397,21 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         cellPath(lctx, sx, sy, u * 0.97, u * 0.97 * RISE); lctx.fillStyle = C.veil; lctx.fill();
       }
     }
+    // patches: the seams between their own cells soft, a dark border round each (where two touch, one border)
+    if (!hidden && board.patches.length) {
+      const seg = (e) => { const [a, b] = toScreen(e[0], e[1]), [c, d] = toScreen(e[2], e[3]); lctx.moveTo(a, b); lctx.lineTo(c, d); };
+      lctx.save(); lctx.lineCap = 'round';
+      for (const p of board.patches) {
+        const { inner } = patchEdges(board, p);
+        lctx.beginPath(); for (const e of inner) seg(e);
+        lctx.lineWidth = Math.max(3, u * 0.24); lctx.strokeStyle = C.seam; lctx.stroke();
+        // a hint on elsewhere: the seams dim with their cells
+        if (lit.size && !p.cells.some((c) => lit.has(c))) { lctx.strokeStyle = C.veil; lctx.stroke(); }
+      }
+      lctx.beginPath(); for (const p of board.patches) for (const e of patchEdges(board, p).outer) seg(e);
+      lctx.lineWidth = Math.max(3, u * 0.2); lctx.strokeStyle = C.patchEdge; lctx.stroke();
+      lctx.restore();
+    }
     // the cells the hint counts: outlined
     for (const c of lit) {
       const [sx, sy] = toScreen(cx(c), cy(c));
@@ -433,6 +453,20 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         const veil = new Path2D(); veil.addPath(shape(0)); veil.addPath(shape(u * TAB_SIDE));
         lctx.fillStyle = C.veil; lctx.fill(veil, 'nonzero');
       }
+    });
+    // patch numbers: a dark badge on an inner edge; faint once every cell of the patch is open
+    board.patches.forEach((p, i) => {
+      if (hidden) return;
+      const b = badgeAt(board, p), [sx, sy] = toScreen(b.x, b.y), key = 'p' + i;
+      const on = hints.has(key) || held === key || !!tip?.from.includes(key);
+      const done = !opts.editor && p.cells.every((c) => play.open[c]);
+      let k = 0;
+      for (const c of p.cells) k += board.honey[c];
+      lctx.beginPath(); lctx.arc(sx, sy, u * 0.44, 0, Math.PI * 2);
+      lctx.fillStyle = on ? C.washEdge : C.patchEdge; lctx.fill();
+      lctx.lineWidth = Math.max(1, u * 0.05); lctx.strokeStyle = C.tabEdge; lctx.stroke();
+      label(lctx, String(k), sx, sy, k > 9 ? u * 0.52 : u * 0.64, on ? C.tab : done ? C.numDim : C.line);
+      if (lit.size && !on) { lctx.beginPath(); lctx.arc(sx, sy, u * 0.47, 0, Math.PI * 2); lctx.fillStyle = C.veil; lctx.fill(); }
     });
     // the editor: the free gaps for a line clue, each a faint dot (a tap puts a clue there and turns it)
     if (slots.length) {
@@ -721,12 +755,13 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   /**
    * What is under (x, y) (CSS px in the canvas): { kind: 'cell', c } a cap, { kind: 'radius', c } an open honey cell
    * with a count, { kind: 'line', i }, { kind: 'open', c }, or null.
-   * @returns {{ kind: 'cell' | 'radius' | 'open', c: number } | { kind: 'line', i: number } | { kind: 'tipArrow' } | null}
+   * @returns {{ kind: 'cell' | 'radius' | 'open', c: number } | { kind: 'line' | 'patch', i: number } | { kind: 'tipArrow' } | null}
    */
   function hitAt(x, y) {
     const arrow = tipArrow();
     if (arrow && Math.hypot(x - arrow.x, y - arrow.y) < 24) return { kind: 'tipArrow' };
     const [bx, by] = toBoard(x, y);
+    if (!hidden) { const p = patchAt(board, bx, by, 0.42); if (p >= 0) return { kind: 'patch', i: p }; }
     for (let i = 0; i < board.lines.length; i++) {
       const t = tabAt(board.lines[i]);
       if (Math.hypot(bx - t.x, by - t.y) < 0.55) return { kind: 'line', i };
@@ -775,7 +810,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     pointOf(c) { const p = toScreen(cx(c), cy(c)); return [p[0], p[1]]; },
     /** Where line clue i's tab is drawn (CSS px in the canvas). @returns {[number, number]} */
     tabPoint(i) { const t = tabAt(board.lines[i]), p = toScreen(t.x, t.y); return [p[0], p[1]]; },
-    /** Toggles a hint on (key 'r<cell>' or 'l<line>'); returns whether it is on now. */
+    /** Where patch i's number is drawn (CSS px in the canvas). @returns {[number, number]} */
+    badgePoint(i) { const b = badgeAt(board, board.patches[i]), p = toScreen(b.x, b.y); return [p[0], p[1]]; },
+    /** Toggles a hint on (key 'r<cell>', 'l<line>' or 'p<patch>'); returns whether it is on now. */
     toggleHint(key) { const on = !hints.has(key); if (on) hints.add(key); else hints.delete(key); dirty = true; loop(); return on; },
     setHeld(key) { if (held === key) return; held = key; dirty = true; loop(); },
     clearHints() { hints.clear(); held = null; dirty = true; loop(); },

@@ -192,7 +192,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   const refresh = () => setCounts({ mistakes: play.mistakes, caps: cappedLeft(board, play), honey: honeyLeft(board, play) });
 
   function hintKey(h: ReturnType<NonNullable<typeof renderer>['hitAt']>) {
-    return !h ? null : h.kind === 'line' ? 'l' + h.i : h.kind === 'radius' ? 'r' + h.c : null;
+    return !h ? null : h.kind === 'line' ? 'l' + h.i : h.kind === 'patch' ? 'p' + h.i : h.kind === 'radius' ? 'r' + h.c : null;
   }
 
   function act(c: number, honey: boolean) {

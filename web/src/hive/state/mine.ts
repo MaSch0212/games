@@ -19,7 +19,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 
 type Line = [number, number, string, string];
 /** The comb of a level: what the editor changes. */
-export type Layout = { w: number; h: number; rows: string[]; marks: string[]; lines: Line[] };
+export type Layout = { w: number; h: number; rows: string[]; marks: string[]; lines: Line[]; patches?: string[] };
 
 /** What the editor's check found (core/check.js), as kept with the level (and as the server takes it). */
 export type HiveCheck =
@@ -70,7 +70,7 @@ export function playable(l: Pick<MyHiveLevel, 'id' | 'name' | 'check'> & Layout)
   const c = l.check;
   if (!c || c.status !== 'ok') return null;
   return {
-    id: l.id, w: l.w, h: l.h, rows: l.rows, marks: l.marks, lines: l.lines, tier: c.tier, label: TIERS[c.tier - 1],
+    id: l.id, w: l.w, h: l.h, rows: l.rows, marks: l.marks, lines: l.lines, ...(l.patches ? { patches: l.patches } : {}), tier: c.tier, label: TIERS[c.tier - 1],
     stars: [c.stars[0], c.stars[1]], par: c.par, features: c.features, name: l.name,
   };
 }

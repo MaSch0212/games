@@ -446,8 +446,10 @@ var gen = (function(exports) {
 			h: board.h,
 			rows,
 			marks,
-			lines
+			lines,
+			patches: void 0
 		};
+		delete out.patches;
 		if (board.patches?.length) {
 			const grid = Array.from({ length: board.h }, () => Array(board.w).fill("."));
 			for (const p of board.patches) for (const c of p.cells) {

@@ -124,7 +124,8 @@ export function serialize(board, extra = {}) {
     marks.push(m);
   }
   const lines = board.lines.map((l) => [...board.pos[l.cell], l.dir, MOD_CH[l.mod]]);
-  const out = { ...extra, w: board.w, h: board.h, rows, marks, lines };
+  const out = { ...extra, w: board.w, h: board.h, rows, marks, lines, patches: /** @type {string[] | undefined} */ (undefined) };
+  delete out.patches; // only a level with patches has the key
   if (board.patches?.length) {
     const grid = Array.from({ length: board.h }, () => Array(board.w).fill('.'));
     for (const p of board.patches) for (const c of p.cells) { const [x, y] = board.pos[c]; grid[y][x] = p.id; }
