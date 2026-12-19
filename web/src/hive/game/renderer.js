@@ -377,7 +377,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         const shape = (dy) => {
           const m = new DOMMatrix().translate(sx, sy + dy).rotate((t.rot * 180) / Math.PI), p = new Path2D();
           p.roundRect(-u * 0.53, -u * 0.39, u * 1.06, u * 0.78, u * 0.21);
-          p.moveTo(-u * 0.18, u * 0.36); p.lineTo(0, u * 0.58); p.lineTo(u * 0.18, u * 0.36); p.closePath();
+          // wound the same way as the rectangle, so where they overlap the union is filled, not cut out
+          p.moveTo(u * 0.18, u * 0.36); p.lineTo(0, u * 0.58); p.lineTo(-u * 0.18, u * 0.36); p.closePath();
           const out = new Path2D(); out.addPath(p, m); return out;
         };
         const veil = new Path2D(); veil.addPath(shape(0)); veil.addPath(shape(u * TAB_SIDE));
