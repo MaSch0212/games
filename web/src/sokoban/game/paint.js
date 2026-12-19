@@ -1324,7 +1324,7 @@ function mix(a, b, f) {
 
 // The face of a player who has just seen there is no way out: wide eyes with tiny pupils, raised brows, an open
 // mouth, a bead of sweat and an exclamation mark. `k` (0-1) fades it in.
-function drawShocked(px, cy, rx, ry, t, k) {
+function drawShocked(px, cy, rx, ry, t, k, bang = true) {
   const ey = cy - ry * 0.12, ex = rx * 0.33, er = rx * 0.24 * (0.8 + 0.2 * k);
   const jit = T ? Math.sin(T / 30) * rx * 0.02 : 0; // the pupils tremble
   for (const s of [-1, 1]) {
@@ -1350,7 +1350,14 @@ function drawShocked(px, cy, rx, ry, t, k) {
   ctx.fillStyle = '#bfe6ff';
   ctx.beginPath(); ctx.moveTo(sx, sy - rx * 0.2); ctx.quadraticCurveTo(sx + rx * 0.14, sy, sx, sy + rx * 0.08); ctx.quadraticCurveTo(sx - rx * 0.14, sy, sx, sy - rx * 0.2); ctx.fill();
   ctx.globalAlpha = 1;
-  // "!" over its head, popping in
+  if (bang) drawBang(px, cy, rx, ry, t, k);
+}
+
+/**
+ * The red "!" over the player's head, popping in as `k` (0-1) rises. Drawn by drawPlayer's shocked face, or by a game
+ * itself (o.bang false) when it puts something on the head first (Hive's beekeeper hat).
+ */
+export function drawBang(px, cy, rx, ry, t, k) {
   const bob = T ? Math.sin(T / 140) * t * 0.02 : 0, s = 1.35 * (k < 1 ? 0.6 + 0.4 * k + 0.25 * Math.sin(Math.PI * k) : 1);
   const bx = px + rx * 0.55, by = cy - ry - t * 0.22 + bob;
   ctx.save();
@@ -1364,10 +1371,10 @@ function drawShocked(px, cy, rx, ry, t, k) {
 }
 
 // The player: a round blue critter. `o` animates it: sx/sy squash and stretch, lookX/lookY (-1-1) where the eyes look,
-// blink (0-1) closes them, happy draws smiling ^ ^ eyes, shock (0-1) a shocked face, lift raises it off the floor (its shadow stays), tilt
+// blink (0-1) closes them, happy draws smiling ^ ^ eyes, shock (0-1) a shocked face (with a "!" unless bang is false), lift raises it off the floor (its shadow stays), tilt
 // (radians) leans it from its feet.
 export function drawPlayer(px, py, t, pScale = 1, o = {}) {
-  const { sx = 1, sy = 1, lookX = 0, lookY = 0.2, blink = 0, happy = false, lift = 0, shock = 0, tilt = 0, wince = false } = o;
+  const { sx = 1, sy = 1, lookX = 0, lookY = 0.2, blink = 0, happy = false, lift = 0, shock = 0, tilt = 0, wince = false, bang = true } = o;
   const r = t * 0.33 * pScale;
   ctx.save();
   ctx.fillStyle = `rgba(${R.shadow}, ${0.35 * R.shadowK})`;
@@ -1389,7 +1396,7 @@ export function drawPlayer(px, py, t, pScale = 1, o = {}) {
   // cheeks
   ctx.fillStyle = 'rgba(255, 130, 170, 0.45)';
   for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(px + s * rx * 0.55 + lookX * rx * 0.12, cy + ry * 0.2 + lookY * ry * 0.08, rx * 0.14, ry * 0.08, 0, 0, Math.PI * 2); ctx.fill(); }
-  if (shock) drawShocked(px, cy, rx, ry, t, shock);
+  if (shock) drawShocked(px, cy, rx, ry, t, shock, bang);
   else if (wince) drawWince(px, cy, rx, ry, t, lookX);
   else drawEyes(px, cy, rx, ry, t, lookX, lookY, blink, happy);
   if (OUTFIT) outfitFront(ctx, OUTFIT, px, cy, rx, ry, t, { ...o, lookX, clock: T }, SCARF);

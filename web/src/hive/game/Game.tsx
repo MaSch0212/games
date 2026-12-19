@@ -45,7 +45,6 @@ function WinSounds(props: { stars: number; flawless: boolean; swift: boolean }) 
   return null;
 }
 
-const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 /** The clue features a board shows (help cards are opened for the new ones). */
 function featuresOn(board: ReturnType<typeof parse>, def: HiveLevel) {
@@ -196,7 +195,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     setMusic('sokoban'); // a calm track (docs/audio.md: no new files without need)
     renderer = createRenderer(canvas, stage, board);
     renderer.load(play);
-    if (paused()) renderer.setHidden(true);
+    if (paused()) renderer.setHidden(true, true); // a level resumed from its save opens with the curtain down
     setTimeout(() => { try { const s = solve(board); steps = s.steps; stepAt = stepOf(board, s); } catch { /* the log goes without steps */ } }, 300);
     const detach = attachInput(canvas, {
       tap: (x, y, button, type) => {
@@ -275,13 +274,16 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
       <div id="stage" class="hive-stage" ref={stage} classList={{ paused: paused() }}>
         <canvas id="board" ref={canvas} />
         <Show when={paused()}>
-          <button type="button" class="hive-paused" data-sfx="toggle" onClick={() => pause(false)}>
-            <Icon name="play" /><b>{t('paused')}</b><span>{t('pausedText')}</span>
-          </button>
+          {/* centred by its wrapper: a button's own transform is the shared press effect */}
+          <div class="hive-paused-at">
+            <button type="button" class="hive-paused" data-sfx="toggle" onClick={() => pause(false)}>
+              <Icon name="play" /><b>{t('paused')}</b><span>{t('pausedText')}</span>
+            </button>
+          </div>
         </Show>
       </div>
 
-      <div class="playbar" classList={{ 'left-handed': leftHanded() }}>
+      <div class="playbar hive-bar" classList={{ 'left-handed': leftHanded() }}>
         <div class="groups">
           <div class="grp">
             <button type="button" data-sfx="open" aria-label={t('howTo')} onClick={() => { setHelp({ basics: true, feats, review: true }); sync(); }}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
@@ -306,7 +308,6 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
           </div>
         </div>
       </div>
-      <p class="hint">{touchScreen() ? t('touchHint') : t('hint')}</p>
 
       <Show when={win()} keyed>
         {(w) => (

@@ -1,6 +1,8 @@
 // Hive's board on a canvas: flat-topped hexagons in columns (odd columns half a cell down), wax caps, amber honey,
-// dark comb with its counts, line clues on tabs outside the comb, hint overlays, and Pim at the lower corner in a
-// beekeeper's veil with a smoker. The board is fit to the stage; the wheel or two fingers zoom, a drag pans.
+// dark comb with its counts, line clues on tabs outside the comb, hint overlays, and Pim on a wooden ledge in the lower
+// left corner, in a beekeeper's hat (unless he wears a holiday outfit) beside his smoker. The canvas is transparent: the
+// comb sits on the page. The board is fit to the stage; the wheel or two fingers zoom, a drag pans (a little past the
+// edges, so a cell under Pim can be moved out). Paused, Pim pulls a cord and a curtain comes down over the board.
 //
 // Performance (as Bubbles' renderer): the cells are drawn from pictures cached per kind and size, the static board is
 // kept in a layer redrawn only when something on it changes, frames run at up to MAX_FPS while something moves and at
@@ -8,7 +10,7 @@
 import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { onThemeChange, theme } from '../../shared/theme';
 import { boardFrame } from '../../shared/frames';
-import { drawPlayer, setDeco, use } from '../../sokoban/game/paint.js';
+import { drawBang, drawPlayer, outfit, setDeco, use } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
 import { APART, HIDDEN, RADIUS, TOGETHER, clueValue } from '../core/rules.js';
 
@@ -17,9 +19,15 @@ const MAX_FPS = 60;
 export const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 const SQ3 = Math.sqrt(3);
-const OPEN_MS = 280, SHAKE_MS = 420, BEE_MS = 650, FLINCH_MS = 450, WIN_MS = 1400;
-/** Pim's tile, CSS pixels (it stands at the stage's lower left corner, over the board). */
-const PIM = 64;
+const OPEN_MS = 280, SHAKE_MS = 420, BEE_MS = 650, WIN_MS = 1400;
+/** A mistake: Pim's shocked face (FACE_MS), and the "!" over his head (FLINCH_MS, fading at its end). */
+const FACE_MS = 700, FLINCH_MS = 1400;
+/** Pim's hop when a cap comes off. */
+const HOP_MS = 340;
+/** The curtain: Pim jumps for the cord, pulls it, and the curtain runs. */
+const CURTAIN_MS = 1100, PULL_MS = 420;
+/** Pim's tile, CSS pixels (he stands in the stage's lower left corner, over the board): grows with the stage. */
+const PIM_MIN = 64, PIM_MAX = 96;
 /** The largest a cell is drawn to fit (its radius, CSS pixels): small levels do not fill the screen with huge cells. */
 const FIT_MAX = 40;
 /** The most a cell grows when zoomed in, CSS pixels across. */
@@ -105,13 +113,30 @@ export function createRenderer(canvas, stage, board, opts = {}) {
 
   // the view: fit (CSS px per unit), zoom (1 = fit), offset of the board's corner (CSS px)
   let W = 1, H = 1, fit = 20, zoom = 1, ox = 0, oy = 0;
+  // Pim's size and spot (resize sets them): tile, body radius, x of his middle
+  let PIM = PIM_MIN, PR = PIM * 0.33, PX = 10 + PIM * 0.42;
   const unit = () => fit * zoom;
   const maxZoom = () => Math.max(1, MAX_CELL / 2 / fit);
+  /** How far the board may be moved past where it would stop (CSS px): enough to take a cell out from under Pim. */
+  const slack = () => (opts.silent ? 0 : PIM * 1.7);
   function clampView() {
-    const u = unit(), bw = BW * u, bh = BH * u;
-    // the board stays on screen: centred when it fits, else no further than its edges
-    ox = bw <= W ? (W - bw) / 2 : Math.min(0, Math.max(W - bw, ox));
-    oy = bh <= H ? (H - bh) / 2 : Math.min(0, Math.max(H - bh, oy));
+    const u = unit(), bw = BW * u, bh = BH * u, m = slack();
+    // the board stays on screen: around the middle when it fits, else no further than its edges (give or take the slack)
+    const lim = (o, size, room) => (size <= room ? Math.min((room - size) / 2 + m, Math.max((room - size) / 2 - m, o)) : Math.min(m, Math.max(room - size - m, o)));
+    ox = lim(ox, bw, W); oy = lim(oy, bh, H);
+  }
+  /** The board in the middle; if a cell or clue would sit under Pim, moved right (within the slack) until none does. */
+  function place() {
+    const u = unit();
+    ox = (W - BW * u) / 2; oy = (H - BH * u) / 2;
+    if (opts.silent) return;
+    const px1 = PIM * 1.75, py0 = H - PIM * 1.35;
+    const under = () => {
+      for (let c = 0; c < board.n; c++) { const [sx, sy] = toScreen(cx(c), cy(c)); if (sx - u < px1 && sy + u > py0) return true; }
+      return false;
+    };
+    for (let k = 0; k < 12 && under(); k++) ox += slack() / 12;
+    clampView();
   }
   const toScreen = (x, y) => [ox + (x - x0) * unit(), oy + (y - y0) * unit()];
   const toBoard = (sx, sy) => [(sx - ox) / unit() + x0, (sy - oy) / unit() + y0];
@@ -124,12 +149,15 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   let dirty = true, raf = 0, idleTimer = 0, due = 0;
   let fx = []; // { kind: 'open' | 'shake' | 'bee', c, t0, honey? }
   let smoke = [];
-  const pim = { mood: null, moodT0: -1, flinchT0: -1, puffAt: 0, blinkAt: 0 };
+  const pim = { mood: null, moodT0: -1, flinchT0: -1, puffAt: 0, blinkAt: 0, hopT0: -1 };
+  // the curtain: p 0 up, 1 down; it runs from `from` to `to` from t0 (after Pim's pull)
+  const curtain = { p: 0, from: 0, to: 0, t0: -1 };
   const sprites = new Map();
 
   function resize() {
     // the layout size, not the box on screen: a help card sliding in is scaled for a moment, and its scene would keep that size
     W = Math.max(1, stage.clientWidth); H = Math.max(1, stage.clientHeight);
+    PIM = Math.round(Math.min(PIM_MAX, Math.max(PIM_MIN, Math.min(W, H) * 0.1))); PR = PIM * 0.33; PX = 10 + PIM * 0.42;
     const dpr = pixelRatio();
     for (const cv of [canvas, layer]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
@@ -137,7 +165,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     fit = Math.max(4, Math.min((W - 8) / BW, (H - 8) / BH, FIT_MAX));
     zoom = Math.min(zoom, maxZoom());
     if (before !== unit()) sprites.clear();
-    clampView();
+    if (zoom === 1) place(); else clampView();
     dirty = true;
     loop();
   }
@@ -265,17 +293,128 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     dirty = false;
   }
 
-  /** Pim at the lower left: beekeeper's veil, smoker in hand; flinches at a mistake, bounces at a win. */
-  function drawPim(now) {
+  // Pim's spot: he stands at (PX, py()), on a ledge in the lower left corner; his smoker stands beside him on it
+  const pimY = () => H - PR - PIM * 0.4;
+  /** The smoker's spout, CSS px (bees and smoke come out of it). */
+  const spout = () => [PX + PR * 2.05, pimY() - PR * 0.55];
+  /** The cord's foot when it hangs still (Pim's head is under it). */
+  const cordX = () => PX + PR * 0.15;
+
+  /** The ledge: a wooden step in the corner, Pim's ground. */
+  function drawLedge() {
+    const top = pimY() + PR * 0.9, w = PX + PR * 2.75;
+    const wood = ctx.createLinearGradient(0, top, 0, H);
+    wood.addColorStop(0, '#c48a47'); wood.addColorStop(0.18, '#9a6430'); wood.addColorStop(1, '#6e431c');
+    ctx.fillStyle = wood;
+    ctx.beginPath(); ctx.moveTo(0, top); ctx.lineTo(w - 6, top); ctx.quadraticCurveTo(w, top, w, top + 6); ctx.lineTo(w, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(60, 30, 8, 0.55)'; ctx.lineWidth = 1;
+    ctx.stroke();
+    // the top board's edge and the grain of the planks below it
+    ctx.fillStyle = 'rgba(255, 220, 160, 0.35)'; ctx.fillRect(0, top, w - 6, 2);
+    ctx.strokeStyle = 'rgba(50, 25, 6, 0.35)';
+    for (const f of [0.45, 0.75]) { const y = top + (H - top) * f; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(255, 230, 190, 0.12)';
+    for (let k = 0; k < 4; k++) { const y = top + 6 + k * 3.5; ctx.beginPath(); ctx.moveTo(4 + k * 9, y); ctx.quadraticCurveTo(w * 0.5, y + 1.5, w - 10 - k * 6, y); ctx.stroke(); }
+  }
+
+  /** The smoker: a tin can with a hinged spout lid, and its leather bellows; smoke curls from the spout. */
+  function drawSmoker(now) {
+    const r = PR, bx = PX + r * 2.05, base = pimY() + r * 0.9, h = r * 1.15, w = r * 0.72;
+    // bellows behind the can: two boards and the leather between them
+    ctx.fillStyle = '#7b4a22'; ctx.strokeStyle = '#3d2410'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(bx + w * 0.45, base - h * 0.15); ctx.lineTo(bx + w * 1.25, base - h * 0.3); ctx.lineTo(bx + w * 1.15, base - h * 0.95); ctx.lineTo(bx + w * 0.45, base - h * 0.85); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(40, 20, 6, 0.5)';
+    for (const f of [0.35, 0.55, 0.75]) { ctx.beginPath(); ctx.moveTo(bx + w * (0.5 + f * 0.7), base - h * (0.18 + f * 0.1)); ctx.lineTo(bx + w * (0.5 + f * 0.62), base - h * (0.88 - f * 0.05)); ctx.stroke(); }
+    ctx.fillStyle = '#c99a5b';
+    ctx.beginPath(); ctx.roundRect(bx + w * 1.12, base - h * 1.0, w * 0.2, h * 0.75, 2); ctx.fill(); ctx.stroke();
+    // the can
+    const tin = ctx.createLinearGradient(bx - w / 2, 0, bx + w / 2, 0);
+    tin.addColorStop(0, '#7d8794'); tin.addColorStop(0.35, '#e3e8ee'); tin.addColorStop(1, '#8c96a3');
+    ctx.fillStyle = tin; ctx.strokeStyle = '#4b535e';
+    ctx.beginPath(); ctx.roundRect(bx - w / 2, base - h * 0.78, w, h * 0.78, r * 0.08); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(60, 66, 76, 0.45)'; ctx.fillRect(bx - w / 2, base - h * 0.3, w, h * 0.07);
+    // the lid: a cone up to a spout bent toward the comb
+    ctx.fillStyle = tin;
+    ctx.beginPath(); ctx.moveTo(bx - w / 2, base - h * 0.78); ctx.quadraticCurveTo(bx - w * 0.2, base - h * 1.12, bx + w * 0.02, base - h * 1.18);
+    ctx.lineTo(bx + w * 0.22, base - h * 1.22); ctx.lineTo(bx + w * 0.26, base - h * 1.08); ctx.quadraticCurveTo(bx + w * 0.4, base - h * 0.95, bx + w / 2, base - h * 0.78); ctx.closePath(); ctx.fill(); ctx.stroke();
+    for (const p of smoke) {
+      const a = (now - p.t0) / 1800;
+      if (a < 0 || a >= 1) continue;
+      ctx.fillStyle = `rgba(235, 235, 230, ${0.45 * (1 - a)})`;
+      ctx.beginPath(); ctx.arc(bx + w * 0.2 + p.dx * a * r * 1.6 + a * r * 0.6, base - h * 1.25 - a * r * 2.2, r * (0.14 + 0.32 * a), 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  /** The curtain's place now (0 up, 1 down) and where Pim's hands are on the cord (0 hanging, 1 pulled down). */
+  function curtainAt(now) {
+    if (curtain.t0 < 0) return { p: curtain.p, pull: 0, jump: 0 };
+    const w = now - curtain.t0;
+    // Pim jumps (0 to PULL_MS/2), pulls the cord down as he lands (to PULL_MS), and the curtain runs after it
+    const jump = w < PULL_MS ? Math.sin((Math.PI * w) / PULL_MS) : 0;
+    const pull = w < PULL_MS / 2 ? 0 : w < PULL_MS ? (w - PULL_MS / 2) / (PULL_MS / 2) : Math.max(0, 1 - (w - PULL_MS) / 250);
+    const q = Math.min(1, Math.max(0, (w - PULL_MS * 0.6) / (CURTAIN_MS - PULL_MS * 0.6)));
+    const e = q < 0.5 ? 2 * q * q : 1 - (-2 * q + 2) ** 2 / 2;
+    curtain.p = curtain.from + (curtain.to - curtain.from) * e;
+    if (w >= CURTAIN_MS + 250) curtain.t0 = -1;
+    return { p: curtain.p, pull, jump };
+  }
+
+  /** The curtain, down to p of the stage: amber velvet in folds, a scalloped hem with a gold fringe. */
+  function drawCurtain(p, now) {
+    if (p <= 0.001) return;
+    const bottom = H * p, folds = Math.max(6, Math.round(W / 70)), fw = W / folds;
+    const sway = reducedMotion ? 0 : Math.sin(now / 900) * 1.5;
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, bottom);
+    for (let k = folds - 1; k >= 0; k--) ctx.quadraticCurveTo(k * fw + fw / 2 + sway, bottom + 14, k * fw, bottom);
+    ctx.closePath(); ctx.clip();
+    for (let k = 0; k < folds; k++) {
+      const g = ctx.createLinearGradient(k * fw, 0, (k + 1) * fw, 0);
+      g.addColorStop(0, '#5a2408'); g.addColorStop(0.45, '#b4561a'); g.addColorStop(0.6, '#c8692a'); g.addColorStop(1, '#5a2408');
+      ctx.fillStyle = g; ctx.fillRect(k * fw, 0, fw + 1, bottom + 16);
+    }
+    // a little honeycomb stitched in near the top of each other fold
+    ctx.strokeStyle = 'rgba(255, 200, 110, 0.22)'; ctx.lineWidth = 1.2;
+    for (let k = 1; k < folds; k += 2) hexPath(ctx, k * fw + fw / 2, Math.min(bottom - 30, 40), 8), ctx.stroke();
+    ctx.restore();
+    // the hem's fringe
+    ctx.strokeStyle = '#e8b84a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(0, bottom);
+    for (let k = 0; k < folds; k++) ctx.quadraticCurveTo(k * fw + fw / 2 + sway, bottom + 14, (k + 1) * fw, bottom);
+    ctx.stroke();
+    // a shadow on what it covers
+    const sh = ctx.createLinearGradient(0, bottom, 0, bottom + 26);
+    sh.addColorStop(0, 'rgba(0, 0, 0, 0.3)'); sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = sh; ctx.fillRect(0, bottom, W, 26);
+  }
+
+  /** The cord: from the top down to Pim, a tassel at its end; pulled, it follows his hands down. */
+  function drawCord(pull, headY) {
+    // hanging, its tassel is just above Pim's head (his jump reaches it); pulled, it comes down with him
+    const x = cordX(), y = headY - PR * 0.75 + pull * PR * 0.9;
+    ctx.strokeStyle = '#e8b84a'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y); ctx.stroke();
+    ctx.fillStyle = '#e8b84a';
+    ctx.beginPath(); ctx.arc(x, y + 2, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x - 2, y + 4); ctx.lineTo(x - 5, y + 14); ctx.lineTo(x + 5, y + 14); ctx.lineTo(x + 2, y + 4); ctx.closePath(); ctx.fill();
+  }
+
+  /**
+   * Pim on his ledge: hat and veil (unless a holiday outfit is on), smoker beside him; he hops when a cap comes off,
+   * starts with a shocked face and a "!" at a mistake, bounces at a win, and jumps for the curtain's cord.
+   */
+  function drawPim(now, pullState) {
     if (opts.silent) return;
-    const dpr = pixelRatio();
-    const t = PIM, r = t * 0.33, px = 10 + t * 0.4, py = H - r - 6;
+    const dpr = pixelRatio(), t = PIM, r = PR, px = PX, py = pimY();
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     use(ctx);
-    const o = { lookX: 0.6, lookY: -0.1 };
+    drawLedge();
+    drawSmoker(now);
+    const o = { lookX: 0.6, lookY: -0.1, bang: false };
     const flinch = pim.flinchT0 >= 0 ? now - pim.flinchT0 : -1;
-    if (flinch >= 0 && flinch < FLINCH_MS) { o.shock = 1 - flinch / FLINCH_MS; o.sx = 1.05; o.sy = 0.92; o.tilt = -0.08; }
+    const shocked = flinch >= 0 && flinch < FACE_MS;
+    if (shocked) { o.shock = 1 - flinch / FACE_MS; o.sx = 1.05; o.sy = 0.92; o.tilt = -0.08; }
     else {
       const breathe = reducedMotion ? 0 : Math.sin(now / 480);
       o.sy = 1 + 0.03 * breathe; o.sx = 1 - 0.02 * breathe;
@@ -286,42 +425,42 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     let lift = 0;
     if (pim.mood === 'happy' && pim.moodT0 >= 0) {
       const w = now - pim.moodT0;
-      if (w < WIN_MS) { lift = Math.abs(Math.sin((Math.PI * w) / 350)) * (1 - w / WIN_MS); o.lift = 0.3 * lift; o.happy = true; o.lookY = -0.3; }
+      if (w < WIN_MS) { lift = Math.abs(Math.sin((Math.PI * w) / 350)) * (1 - w / WIN_MS) * 0.3; o.happy = true; o.lookY = -0.3; }
       else o.happy = true;
     }
+    const hop = pim.hopT0 >= 0 ? now - pim.hopT0 : -1;
+    if (hop >= 0 && hop < HOP_MS) lift = Math.max(lift, Math.sin((Math.PI * hop) / HOP_MS) * 0.16);
+    if (pullState.jump) { lift = Math.max(lift, pullState.jump * 0.42); o.lookY = -0.6; o.lookX = 0; }
+    if (lift) o.lift = lift;
     drawPlayer(px, py, t, 1, o);
-    // the veil: a straw hat and a mesh hanging from its brim
-    const top = py - r - lift * 0.3 * t;
-    ctx.fillStyle = 'rgba(240, 240, 235, 0.32)';
-    ctx.beginPath();
-    ctx.moveTo(px - r * 1.15, top + r * 0.18);
-    ctx.lineTo(px + r * 1.15, top + r * 0.18);
-    ctx.lineTo(px + r * 1.05, top + r * 1.25);
-    ctx.quadraticCurveTo(px, top + r * 1.45, px - r * 1.05, top + r * 1.25);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(60, 60, 60, 0.22)'; ctx.lineWidth = 0.8;
-    for (let k = -4; k <= 4; k++) { ctx.beginPath(); ctx.moveTo(px + k * r * 0.25, top + r * 0.2); ctx.lineTo(px + k * r * 0.23, top + r * 1.3); ctx.stroke(); }
-    ctx.fillStyle = '#e9cf8a';
-    ctx.beginPath(); ctx.ellipse(px, top + r * 0.16, r * 1.3, r * 0.22, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#d7b866';
-    ctx.beginPath(); ctx.ellipse(px, top - r * 0.08, r * 0.62, r * 0.36, 0, Math.PI, 0); ctx.fill();
-    ctx.fillRect(px - r * 0.62, top - r * 0.08, r * 1.24, r * 0.22);
-    // the smoker: a tin can with a spout, held at its right
-    const sx = px + r * 1.25, sy = py + r * 0.35;
-    ctx.fillStyle = '#a9b1bd'; ctx.strokeStyle = '#59616d'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect(sx - r * 0.28, sy - r * 0.45, r * 0.56, r * 0.8, r * 0.1); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(sx - r * 0.2, sy - r * 0.45); ctx.lineTo(sx, sy - r * 0.75); ctx.lineTo(sx + r * 0.2, sy - r * 0.45); ctx.closePath(); ctx.fill(); ctx.stroke();
-    for (const p of smoke) {
-      const a = (now - p.t0) / 1800;
-      if (a < 0 || a >= 1) continue;
-      ctx.fillStyle = `rgba(235, 235, 230, ${0.4 * (1 - a)})`;
-      ctx.beginPath(); ctx.arc(sx + p.dx * a * r * 2, sy - r * 0.8 - a * r * 2.2, r * (0.15 + 0.35 * a), 0, Math.PI * 2); ctx.fill();
+    const ry = r * (o.sy ?? 1), cy = py + r - ry - lift * t, top = cy - ry;
+    if (!outfit()) {
+      // the beekeeper's hat: a straw brim with a veil hanging at the back and the sides, the face left free
+      ctx.fillStyle = 'rgba(240, 240, 235, 0.3)';
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(px + s * r * 1.25, top + r * 0.2); ctx.lineTo(px + s * r * 0.86, top + r * 0.2);
+        ctx.quadraticCurveTo(px + s * r * 1.02, top + r * 0.8, px + s * r * 0.95, top + r * 1.25); ctx.lineTo(px + s * r * 1.2, top + r * 1.15);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = 'rgba(60, 60, 60, 0.25)'; ctx.lineWidth = 0.8;
+      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const x = px + s * r * (0.92 + k * 0.11); ctx.beginPath(); ctx.moveTo(x, top + r * 0.22); ctx.lineTo(x + s * r * 0.04, top + r * 1.2); ctx.stroke(); }
+      ctx.fillStyle = '#e9cf8a'; ctx.strokeStyle = 'rgba(120, 90, 30, 0.6)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(px, top + r * 0.16, r * 1.3, r * 0.22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#d7b866';
+      ctx.beginPath(); ctx.ellipse(px, top - r * 0.08, r * 0.62, r * 0.36, 0, Math.PI, 0); ctx.fill();
+      ctx.fillRect(px - r * 0.62, top - r * 0.08, r * 1.24, r * 0.22);
+      ctx.fillStyle = '#8a5a1c'; ctx.fillRect(px - r * 0.62, top + r * 0.02, r * 1.24, r * 0.08);
+    }
+    // the "!": over the hat, longer than the shocked face, fading at its end
+    if (flinch >= 0 && flinch < FLINCH_MS) {
+      const k = Math.min(1, flinch / 150, (FLINCH_MS - flinch) / 300); // pops in, stays, fades
+      ctx.save(); ctx.globalAlpha = Math.min(1, k);
+      drawBang(px, cy - r * 0.45, r * (o.sx ?? 1), ry, t, k);
+      ctx.restore();
     }
     ctx.restore();
   }
-
-  /** Where Pim's smoker is, CSS px (bees start there). */
-  const pimHand = () => [10 + PIM * 0.4 + PIM * 0.33 * 1.25, H - PIM * 0.33 - 6 - PIM * 0.1];
 
   function drawBee(g, x, y, s, a) {
     g.save();
@@ -336,14 +475,17 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     g.restore();
   }
 
-  const idle = () => !fx.length && !(pim.flinchT0 >= 0 && performance.now() - pim.flinchT0 < FLINCH_MS) && !(pim.mood === 'happy' && performance.now() - pim.moodT0 < WIN_MS);
+  const idle = () => {
+    const now = performance.now();
+    return !fx.length && !(pim.flinchT0 >= 0 && now - pim.flinchT0 < FLINCH_MS) && !(pim.mood === 'happy' && now - pim.moodT0 < WIN_MS) &&
+      !(pim.hopT0 >= 0 && now - pim.hopT0 < HOP_MS) && curtain.t0 < 0;
+  };
 
   function draw() {
     const now = performance.now(), dpr = pixelRatio(), u = unit();
     if (dirty) drawLayer();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = C.bg;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, canvas.width, canvas.height); // no backdrop: the comb sits on the page
     ctx.drawImage(layer, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fx = fx.filter((f) => now - f.t0 < (f.kind === 'open' ? OPEN_MS : f.kind === 'shake' ? SHAKE_MS : BEE_MS));
@@ -358,11 +500,11 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         ctx.globalAlpha = 1;
       } else if (f.kind === 'shake') { // a wrong guess: the cap shakes, with a red rim
         const dx = Math.sin(p * Math.PI * 7) * u * 0.12 * (1 - p);
-        hexPath(ctx, sx, sy, u * 1.02); ctx.fillStyle = C.bg; ctx.fill();
+        ctx.save(); hexPath(ctx, sx, sy, u * 1.02); ctx.clip(); ctx.clearRect(sx - u * 1.1, sy - u * 1.1, u * 2.2, u * 2.2); ctx.restore();
         ctx.drawImage(cap, sx + dx - cap.width / dpr / 2, sy - cap.height / dpr / 2, cap.width / dpr, cap.height / dpr);
         hexPath(ctx, sx + dx, sy, u * 0.95); ctx.lineWidth = Math.max(2, u * 0.12); ctx.strokeStyle = C.miss; ctx.globalAlpha = 1 - p; ctx.stroke(); ctx.globalAlpha = 1;
       } else if (f.kind === 'bee' && !opts.silent) { // a bee from Pim's smoker to the opened cell
-        const [hx, hy] = pimHand(), mx = (hx + sx) / 2, my = Math.min(hy, sy) - 60;
+        const [hx, hy] = spout(), mx = (hx + sx) / 2, my = Math.min(hy, sy) - 60;
         const q = 1 - (1 - p) ** 2, x = (1 - q) ** 2 * hx + 2 * (1 - q) * q * mx + q * q * sx, y = (1 - q) ** 2 * hy + 2 * (1 - q) * q * my + q * q * sy;
         drawBee(ctx, x, y + Math.sin(now / 40) * 1.5, Math.max(6, Math.min(12, u * 0.35)), Math.atan2(sy - hy, sx - hx) * 0.3);
       }
@@ -378,7 +520,13 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     // smoke: a puff now and then while idle
     if (!reducedMotion && !opts.silent && now > pim.puffAt) { smoke.push({ t0: now, dx: Math.random() - 0.3 }); pim.puffAt = now + 2600 + Math.random() * 2400; }
     smoke = smoke.filter((p) => now - p.t0 < 1800);
-    drawPim(now);
+    const cs = curtainAt(now);
+    drawCurtain(cs.p, now);
+    if (!opts.silent && (cs.p > 0 || curtain.t0 >= 0)) {
+      // the cord hangs while the curtain is down or moving
+      drawCord(cs.pull, pimY() - PR);
+    }
+    drawPim(now, cs);
   }
 
   function loop() {
@@ -436,7 +584,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     /** Cell c was opened right: the cap lifts off, a bee flies to it (honey). */
     reveal(c) {
       dirty = true;
-      if (!reducedMotion) { fx.push({ kind: 'open', c, t0: performance.now() }); if (board.honey[c]) fx.push({ kind: 'bee', c, t0: performance.now() }); }
+      if (!reducedMotion) { fx.push({ kind: 'open', c, t0: performance.now() }); if (board.honey[c]) fx.push({ kind: 'bee', c, t0: performance.now() }); pim.hopT0 = performance.now(); }
       loop();
     },
     /** A wrong guess on c: the cap shakes, Pim flinches. */
@@ -455,7 +603,16 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     toggleHint(key) { const on = !hints.has(key); if (on) hints.add(key); else hints.delete(key); dirty = true; loop(); return on; },
     setHeld(key) { if (held === key) return; held = key; dirty = true; loop(); },
     clearHints() { hints.clear(); held = null; dirty = true; loop(); },
-    setHidden(h) { hidden = h; dirty = true; loop(); },
+    /** Paused (h) or not: clues hide, and Pim pulls the curtain down or up (at once with `instant` or reduced motion). */
+    setHidden(h, instant = false) {
+      const to = h ? 1 : 0;
+      if (hidden !== h || curtain.to !== to) {
+        hidden = h; dirty = true;
+        if (instant || reducedMotion) { curtain.p = curtain.from = curtain.to = to; curtain.t0 = -1; }
+        else { curtain.from = curtain.p; curtain.to = to; curtain.t0 = performance.now(); }
+      }
+      loop();
+    },
     setPointer(x, y) { pointer = x == null ? null : [x, y]; loop(); },
     pan(dx, dy) { ox += dx; oy += dy; clampView(); dirty = true; loop(); },
     zoomAt(x, y, f) {

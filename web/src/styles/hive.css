@@ -1,12 +1,20 @@
-/* Hive: what the game page needs beyond the shared game layout (game.css) */
-.hive-stage { position: relative; width: 100%; max-width: 1100px; height: clamp(300px, calc(100dvh - 17rem), 900px); margin: 0 auto; }
-@media (max-width: 560px) { #stage.hive-stage { width: 100vw; max-width: 100vw; margin-inline: calc(50% - 50vw); height: calc(100dvh - 15.5rem); } }
-.hive-stage canvas { display: block; width: 100%; height: 100%; border-radius: 10px; touch-action: none; user-select: none; -webkit-user-select: none;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3); }
-/* paused: the board blurred under a card that resumes it */
-.hive-stage.paused canvas { filter: blur(14px); }
-.hive-paused { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
+/* Hive: what the game page needs beyond the shared game layout (game.css). The board has no frame of its own: the comb
+   sits on the page, and Pim on his ledge in the lower left corner. */
+#stage.hive-stage { position: relative; width: 100%; max-width: 1100px; height: clamp(300px, calc(100dvh - 15rem), 900px); margin: 0 auto; }
+@media (max-width: 560px) { #stage.hive-stage { width: 100vw; max-width: 100vw; margin-inline: calc(50% - 50vw); height: calc(100dvh - 14rem); } }
+/* a desktop: the board takes the whole width and height left, the buttons go up to the header's right */
+@media (hover: hover) and (pointer: fine) and (min-width: 820px) {
+  #stage.hive-stage { max-width: none; height: auto; flex: 1; }
+  .playbar.hive-bar { position: fixed; top: max(0.75rem, var(--app-top)); right: max(0.75rem, env(safe-area-inset-right)); width: auto; max-width: none; z-index: 5; }
+  .playbar.hive-bar .groups { gap: 0.4rem; }
+  .playbar.hive-bar .grp > button { height: 3rem; min-width: 3.6rem; font-size: 0.72rem; }
+}
+.hive-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* paused: Pim draws a curtain over the board (renderer.js); this card on it resumes */
+.hive-paused-at { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.hive-paused { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; height: auto;
   padding: 1.1rem 1.6rem; max-width: 18rem; border-radius: 14px; background: var(--bg); border: 1px solid var(--btn-top); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+.hive-paused:hover:not(:disabled) { background: var(--panel); }
 .hive-paused .i { width: 28px; height: 28px; color: var(--accent-text); }
 .hive-paused b { font-size: 1.2rem; }
 .hive-paused span { color: var(--muted); font-size: 0.85rem; text-align: center; }
@@ -29,7 +37,6 @@
 @media (hover: hover) and (pointer: fine) { .hive-mode { display: none; } }
 /* the Controls pages: a pointer playing the control (an arrow and a mouse, or a hand) */
 .hive-ctl { position: relative; }
-.hive-ctl.paused canvas { filter: blur(10px); }
 .hive-ctl-pointer { position: absolute; left: 0; top: 0; pointer-events: none; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); z-index: 2; }
 .hive-ctl-pointer > svg { display: block; fill: #fff; stroke: #222; stroke-width: 1.4; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); transition: transform 0.12s; transform-origin: 1px 1px; }
 .hive-ctl-pointer.press > svg:first-child { transform: scale(0.85); }
