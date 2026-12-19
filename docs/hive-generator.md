@@ -290,3 +290,36 @@ winning, open cells scattered, few run marks):
 Tier hits, 4 seeds each: 64 of 64 at 10 × 7 to 22 × 12, tiers 2-5. 33 × 17 Master 5 of 5, 6-18 s. The sample (seed 5):
 box fill 52-83 % (full size 52-56 %), open 5-25 % (full-size Master and Expert 5-9 %: opening more costs them their
 tier).
+
+## Patches (2026-12-19)
+
+A patch is a bordered group of cells whose number counts the honey among them (`rules.js` `patches`). The generator
+grows one where the solver is stuck (`grow`, weight 2 beside reveal 1, line 3 and radius 2): the best of twelve tries,
+each grown from an undecided capped cell through neighbours not in a patch, three cells or more (two always lie on a
+line), its third cell off the line of the first two, and never straight (all cells sharing a cube coordinate). One that
+touches another patch is taken only when no other can be grown. Thinning takes patches away like any clue; a level
+asked for patches keeps its last.
+
+**Caps** (`patchCaps(cells, otherFeatures, teach)`): about one patch per 18 cells (1 to 10), and their cells together
+at most 30 % of a small comb falling to 12 % at 400 cells; each other feature asked beyond the first takes a tenth of
+both (down to half); a lesson may use 1.4 times the share (at most 40 %) and one patch more. A patch is drawn from
+three cells up to 1.4 times the average size the caps leave (cells / count).
+
+**First measurement** (`node tools/hive/patches.mjs`, six seeds per row, counts and patches): one patch per level of
+about 14 cells, often over half a small comb. The caps then allowed one patch per 35 cells and sizes up to 1.6 times
+the average: few, big patches. Changed to one per 18 cells and 1.4 times.
+
+**Second measurement**, after the change:
+
+| Board | Tiers | Patches per level | Cells in patches | Sizes | Straight | Touching | Used |
+|-------|-------|-------------------|------------------|-------|----------|----------|------|
+| 8 × 6 | 1-5 | 1-2 | 25-30 % | 3-8 | 0 | 0/24 | 24/24 |
+| 14 × 9 | 1-5 | 1-2 | 16-21 % | 3-8 | 0 | 0/24 | 24/24 |
+| 20 × 12 | 1-5 | 1-5 | 11-19 % | 3-8 | 0 | 0/24 | 24/24 |
+| 33 × 17 | 1-5 | 1-5 | 8-12 % | 3-7 | 0 | 0/24 | 24/24 |
+| lessons 8 × 6, 10 × 7 | 1-2 | 1-3 | 23-34 % | 3-7 | 0 | 0/24 | 24/24 |
+| all features 14 × 9, 20 × 12 | 3, 5 | 1-2 | 11-15 % | 3-10 | 0 | 0/24 | 24/24 |
+
+Every tier was hit below Master; Master on a small board with only counts and patches came out 1-2 of 6, as with
+counts alone (2 of 6 at 14 × 9: such a board rarely holds a Master), and 6 of 6 with all features. Times stay as before
+(median under 4 s at 33 × 17 Master).

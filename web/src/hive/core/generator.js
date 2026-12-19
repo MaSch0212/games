@@ -462,18 +462,18 @@ function pickKind(rng, weights, pool) {
 const PATCH_IDS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 /**
- * How many patches a level may have, and how many cells they may cover together: about one per 35 cells and up to
+ * How many patches a level may have, and how many cells they may cover together: about one per 18 cells and up to
  * 30 % of a small comb's cells, falling to 12 % on a big one (patches everywhere make a big level a grid of boxes);
  * less beside other features (each other feature asked takes a tenth, down to half), more in a lesson on patches.
  * @returns {{ count: number, cells: number }}
  */
 export function patchCaps(cells, otherFeatures, teach) {
   const small = Math.max(0, Math.min(1, (400 - cells) / 350));
-  let share = 0.12 + 0.18 * small, count = Math.max(1, Math.min(8, Math.round(cells / 35)));
+  let share = 0.12 + 0.18 * small, count = Math.max(1, Math.min(10, Math.round(cells / 18)));
   const busy = Math.max(0.5, 1 - 0.1 * Math.max(0, otherFeatures - 1));
   share *= busy;
   count = Math.max(1, Math.round(count * busy));
-  if (teach) { share = Math.min(0.45, share * 1.5); count += 1; }
+  if (teach) { share = Math.min(0.4, share * 1.4); count += 1; }
   return { count, cells: Math.max(4, Math.round(cells * share)) };
 }
 
@@ -496,7 +496,7 @@ function bestPatch(rng, board, st, room, caps) {
   const touches = (cells) => cells.some((c) => board.rings[c].some((v) => v >= 0 && taken.has(v)));
   let best = null, bestScore = 0, bestTouch = true;
   for (let i = 0; i < 12; i++) {
-    const size = Math.min(room, 3 + Math.floor(rng() * Math.max(1, avg * 1.6 - 2)));
+    const size = Math.min(room, 3 + Math.floor(rng() * Math.max(1, Math.round(avg * 1.4) - 2)));
     const cells = growCells(rng, board, free[Math.floor(rng() * free.length)], size, taken);
     if (cells.length < 3 || straightCells(board, cells)) continue;
     const touch = touches(cells);
