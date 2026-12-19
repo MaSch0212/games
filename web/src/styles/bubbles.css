@@ -107,13 +107,15 @@ a.bday:hover .bday-ball { transform: translateY(-3px) scale(1.04); }
 .power-pick button { display: flex; align-items: center; gap: 0.5rem; justify-content: flex-start; width: 100%; }
 .power-pick kbd { margin-left: auto; }
 @keyframes pick-in { from { opacity: 0; transform: translate(-50%, 6px); } }
-/* a power-up to use: the button calls for attention, its ring glowing and the wand swinging */
+/* a power-up to use: the button calls for attention, its ring glowing and the wand swinging (--power 0-1 and --wiggle in
+   degrees: set by the game in step with the board's frames) */
 .playbar .power-btn.ready:not(.armed):not(:disabled) { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--panel, #1d2130)); }
-.playbar .power-btn.ready:not(.armed):not(:disabled) .power-ring { animation: power-glow 1.3s ease-in-out infinite; }
-.playbar .power-btn.ready:not(.armed):not(:disabled) .power-ring > .i { animation: power-wiggle 2.6s ease-in-out infinite; }
-@keyframes power-glow { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 1.3rem var(--accent); transform: scale(1.1); } }
-@keyframes power-wiggle { 0%, 70%, 100% { rotate: 0deg; } 76% { rotate: -16deg; } 84% { rotate: 14deg; } 92% { rotate: -8deg; } }
-@media (prefers-reduced-motion: reduce) { .playbar .power-btn .power-ring, .playbar .power-btn .power-ring > .i, .power-pick { animation: none !important; } }
+.playbar .power-btn.ready:not(.armed):not(:disabled) .power-ring {
+  box-shadow: 0 0 0 calc(var(--power, 0) * 3px) color-mix(in srgb, var(--accent) 45%, transparent),
+    0 0 calc(0.7rem + var(--power, 0) * 0.6rem) color-mix(in srgb, var(--accent) calc(70% + var(--power, 0) * 30%), transparent);
+  transform: scale(calc(1 + var(--power, 0) * 0.1)); }
+.playbar .power-btn.ready:not(.armed):not(:disabled) .power-ring > .i { rotate: calc(var(--wiggle, 0) * 1deg); }
+@media (prefers-reduced-motion: reduce) { .power-pick { animation: none !important; } }
 .power-pick kbd { font-size: 0.75em; opacity: 0.6; }
 @media (pointer: coarse) { .power-pick kbd { display: none; } }
 .playbar .power-btn.armed .power-ring > .i { background: transparent; }

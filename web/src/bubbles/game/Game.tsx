@@ -22,6 +22,7 @@ import { levelWon, shotDone, undone } from '../achievements';
 import { save } from '../state/save';
 import { attachInput } from './input';
 import { createRenderer, reducedMotion, rowsAbove } from './renderer.js';
+import { onBoardFrame } from '../../shared/frames';
 import { HelpDialog } from './HelpDialog';
 import { StarMeter } from './StarMeter';
 
@@ -136,6 +137,26 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   };
   document.addEventListener('pointerdown', closePick);
   onCleanup(() => document.removeEventListener('pointerdown', closePick));
+  // A power-up to use: the button's ring glows (--power, 0-1) and the wand swings now and then (--wiggle, degrees),
+  // timed by the board's frames: a CSS animation would update the screen at its full rate (up to 120 times a second)
+  // while the board idles at 24.
+  let powerShown = '';
+  const smooth = (q: number) => q * q * (3 - 2 * q);
+  const WIGGLE: [number, number][] = [[0, 0], [0.7, 0], [0.76, -16], [0.84, 14], [0.92, -8], [1, 0]]; // [part of 2.6 s, deg]
+  const wiggleAt = (q: number) => {
+    let i = 1;
+    while (q > WIGGLE[i][0]) i++;
+    const [q0, a0] = WIGGLE[i - 1], [q1, a1] = WIGGLE[i];
+    return a0 + (a1 - a0) * smooth((q - q0) / (q1 - q0));
+  };
+  onCleanup(onBoardFrame((ms) => {
+    if (reducedMotion || !powerBtn) return;
+    const power = (0.5 - 0.5 * Math.cos((ms / 1300) * 2 * Math.PI)).toFixed(2), wiggle = wiggleAt((ms % 2600) / 2600).toFixed(1);
+    if (power + wiggle === powerShown) return;
+    powerShown = power + wiggle;
+    powerBtn.style.setProperty('--power', power);
+    powerBtn.style.setProperty('--wiggle', wiggle);
+  }));
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, leftEl!: HTMLElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let aim = 90;
