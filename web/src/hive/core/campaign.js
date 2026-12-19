@@ -38,6 +38,17 @@ const STEPS = {
 const CHALLENGE = [3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5];
 
 /**
+ * The tail's tier at `i` of `n`: Hard and Expert at first, more Master towards the end, and every sixth level a breather
+ * (Medium, then Hard, by turns) as a pause from the hard ones.
+ */
+export function tailTier(i, n) {
+  if (i % 6 === 5) return Math.floor(i / 6) % 2 === 0 ? 2 : 3;
+  const p = i / Math.max(1, n);
+  const pool = p < 0.3 ? [3, 4, 3, 4, 5] : p < 0.65 ? [4, 5, 3, 4, 5] : [5, 4, 5, 5, 4];
+  return pool[(i - Math.floor(i / 6)) % 5];
+}
+
+/**
  * The slots in play order: { key, chapter, tier, w, h, features, teach? }. `tail` adds that many Hard to Master levels
  * after the challenge (all features, sizes and tiers mixed by a fixed pattern).
  */
@@ -73,8 +84,7 @@ export function campaignSlots(tail = 0) {
   }
   const all = [...have];
   for (let i = 0; i < tail; i++) {
-    // the tail: Hard, Expert and Master in a mix like Sokoban's later levels (more Expert than the rest)
-    const tier = [3, 4, 4, 5, 4, 3, 5, 4][i % 8];
+    const tier = tailTier(i, tail);
     const sizes = SIZES[tier];
     const [w, h] = sizes[(i * 7 + 3) % sizes.length];
     // most levels use most features: drop one or two now and then, never counts
