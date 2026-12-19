@@ -1,7 +1,7 @@
 // The help: the basics (on the first level, through Help, or from the menu) and a card for each special bubble, one card
 // at a time (shared/Carousel.tsx), each with a little scene that plays in a loop and a line about it.
 import { Carousel } from '../../shared/Carousel';
-import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
+import { leftHanded, setLeftHanded } from '../../shared/prefs';
 import { t } from '../i18n';
 import { TutorialScene } from './TutorialScene';
 import { pagesOf } from './tutorial-scenes.js';

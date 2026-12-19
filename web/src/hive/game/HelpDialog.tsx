@@ -1,7 +1,7 @@
 // The help: the basics (on the first level, through Help, or from the menu) and a card for each clue the level has
 // that the player has not met, one card at a time (shared/Carousel.tsx), each with a small scene and a line about it.
 import { Carousel } from '../../shared/Carousel';
-import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
+import { leftHanded, setLeftHanded } from '../../shared/prefs';
 import { t } from '../i18n';
 import { ControlScene } from './ControlScene';
 import { TutorialScene } from './TutorialScene';

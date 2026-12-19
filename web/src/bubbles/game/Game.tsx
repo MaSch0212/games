@@ -5,7 +5,7 @@ import { BackLink } from '../../shared/BackLink';
 import { jingle, setMusic, sfx, stopJingle, winScreenSounds } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
 import { filterQuery } from '../../shared/LevelFilters';
-import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
+import { leftHanded, setLeftHanded } from '../../shared/prefs';
 import { canPower, colorOf, featuresOf, finalScore, initialState, isWon, loadLevel, MAX_CHARGES, METER, POWERS, shoot, SHOT_BONUS, shotsLeft, starLimits, starsFor, swapped } from '../core/engine.js';
 import { t, tr } from '../i18n';
 import type { BubbleLevel } from '../levels';

@@ -20,11 +20,11 @@ const open = () => {
   render(() => <Router><Route path="/settings" component={SettingsPage} /></Router>);
 };
 
-test('without signing in the page offers sound, the appearance, the wardrobe and the language alone', async () => {
+test('without signing in the page offers sound, the controls, the appearance, the wardrobe and the language alone', async () => {
   await account.refreshAccount();
   open();
   expect(screen.queryByRole('heading', { name: 'Account' })).toBeNull();
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim())).toEqual(['Sound', 'Appearance', "Pim's wardrobe", 'Language']);
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim())).toEqual(['Sound', 'Controls', 'Appearance', "Pim's wardrobe", 'Language']);
   const options = within(screen.getByRole('radiogroup', { name: 'Language' })).getAllByRole('radio');
   expect(options.map((o) => [o.textContent, o.getAttribute('aria-checked')])).toEqual([
     ['Device language', 'true'], ['English', 'false'], ['Deutsch', 'false'],

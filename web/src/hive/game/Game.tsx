@@ -5,7 +5,7 @@ import { createEffect, createSignal, on, onCleanup, onMount, Show, type JSX } fr
 import { BackLink } from '../../shared/BackLink';
 import { jingle, setMusic, sfx, stopJingle, winScreenSounds } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
-import { leftHanded } from '../../sokoban/state/prefs';
+import { leftHanded } from '../../shared/prefs';
 import { testing } from '../../sokoban/state/testing';
 import { solve } from '../core/solver.js';
 import { cappedLeft, guess, honeyLeft, isWon, newPlay, stepOf } from '../core/game.js';
@@ -301,8 +301,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     const clearStats = () => {
       if (!side.matches) { renderer?.setInsets(0, 0); return; }
       const s = stats.getBoundingClientRect(), g = stage.getBoundingClientRect();
-      // left-handed: the buttons on the left come down below the back link, so the board keeps clear of them too
-      if (leftHanded()) renderer?.setInsets(bar.querySelector('.groups')!.getBoundingClientRect().right - g.left + 8, g.right - s.left + 8);
+      if (leftHanded()) renderer?.setInsets(0, g.right - s.left + 8); // left-handed: the column on the right
       else renderer?.setInsets(s.right - g.left + 8, 0);
     };
     const onLayout = () => { placeBar(); clearStats(); };
@@ -311,7 +310,8 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     wide.addEventListener('change', placeBar);
     side.addEventListener('change', onLayout);
     onLayout();
-    createEffect(on(leftHanded, () => requestAnimationFrame(onLayout), { defer: true })); // the column changes sides
+    // left-handed: Pim and his ledge in the lower right corner, out of the way of the hand
+    createEffect(on(leftHanded, (l) => { renderer?.setMirror(l); requestAnimationFrame(onLayout); })); // the column changes sides too
     sync();
     onCleanup(() => {
       watch.disconnect();

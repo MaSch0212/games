@@ -13,6 +13,7 @@ import { usePageClass } from '../shared/page';
 import { Wardrobe } from '../sokoban/Wardrobe';
 import { tr } from '../sokoban/i18n';
 import { testing } from '../sokoban/state/testing';
+import { leftHanded, setLeftHanded } from '../shared/prefs';
 
 const { t, lang } = createI18n({
   en: {
@@ -30,6 +31,8 @@ const { t, lang } = createI18n({
     language: 'Language', langDevice: 'Device language',
     sound: 'Sound', sfx: 'Sound effects', music: 'Music',
     soundCredits: 'Sounds by Kenney, music by MintoDog, both free to use (CC0).',
+    controls: 'Controls', hand: 'The hand you play with', handRight: 'Right', handLeft: 'Left',
+    handText: 'On a touch screen, the games put their most used buttons on that side. For this device only.',
     appearance: 'Appearance', themeDevice: 'Like the device', themeLight: 'Light', themeDark: 'Dark',
     holidays: 'Holiday decorations', on: 'On', off: 'Off', wardrobe: "Pim's wardrobe",
     preview: 'Show the decorations of', previewNone: 'Today (the real date)', previewAdvent: 'Advent', previewEve: 'Christmas Eve',
@@ -52,6 +55,8 @@ const { t, lang } = createI18n({
     language: 'Sprache', langDevice: 'Sprache des Geräts',
     sound: 'Ton', sfx: 'Soundeffekte', music: 'Musik',
     soundCredits: 'Sounds von Kenney, Musik von MintoDog, beide frei verwendbar (CC0).',
+    controls: 'Steuerung', hand: 'Die Hand, mit der du spielst', handRight: 'Rechts', handLeft: 'Links',
+    handText: 'Auf einem Touchscreen legen die Spiele ihre meistgenutzten Knöpfe auf diese Seite. Nur für dieses Gerät.',
     appearance: 'Darstellung', themeDevice: 'Wie das Gerät', themeLight: 'Hell', themeDark: 'Dunkel',
     holidays: 'Feiertagsschmuck', on: 'An', off: 'Aus', wardrobe: 'Pims Kleiderschrank',
     preview: 'Schmuck zeigen von', previewNone: 'Heute (das echte Datum)', previewAdvent: 'Advent', previewEve: 'Heiligabend',
@@ -158,6 +163,15 @@ export function SettingsPage() {
           <VolumeRow channel="sfx" icon="volume-2" label={t('sfx')} />
           <VolumeRow channel="music" icon="music" label={t('music')} />
           <p class="muted small">{t('soundCredits')}</p>
+        </section>
+        <section class="panel" aria-labelledby="controls-title">
+          <h2 id="controls-title"><Icon name="gamepad-2" /> <span>{t('controls')}</span></h2>
+          <h3 id="hand-title">{t('hand')}</h3>
+          <div class="seg" role="radiogroup" aria-labelledby="hand-title">
+            <button type="button" role="radio" aria-checked={leftHanded() ? 'false' : 'true'} onClick={() => setLeftHanded(false)}>{t('handRight')}</button>
+            <button type="button" role="radio" aria-checked={leftHanded() ? 'true' : 'false'} onClick={() => setLeftHanded(true)}>{t('handLeft')}</button>
+          </div>
+          <p class="muted small">{t('handText')}</p>
         </section>
         <section class="panel" aria-labelledby="appearance-title">
           <h2 id="appearance-title"><Icon name="sun-moon" /> <span>{t('appearance')}</span></h2>

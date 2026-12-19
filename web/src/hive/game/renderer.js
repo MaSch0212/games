@@ -134,6 +134,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   let IL = 0, IR = 0;
   // Pim's size and spot (resize sets them): tile, body radius, x of his middle
   let PIM = PIM_MIN, PR = PIM * 0.33, PX = 10 + PIM * 0.42;
+  // left-handed: Pim in the lower right corner, drawn mirrored (he faces the comb either way)
+  let mirror = false;
+  const mx = (x) => (mirror ? W - x : x);
   const unit = () => fit * zoom;
   const maxZoom = () => Math.max(1, MAX_CELL / 2 / fit);
   /** How far the board may be moved past where it would stop (CSS px): enough to take a cell out from under Pim. */
@@ -151,10 +154,13 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     if (opts.silent) return;
     const px1 = PIM * 1.75, py0 = H - PIM * 1.35;
     const under = () => {
-      for (let c = 0; c < board.n; c++) { const [sx, sy] = toScreen(cx(c), cy(c)); if (sx - u < px1 && sy + u > py0) return true; }
+      for (let c = 0; c < board.n; c++) {
+        const [sx, sy] = toScreen(cx(c), cy(c));
+        if ((mirror ? sx + u > W - px1 : sx - u < px1) && sy + u > py0) return true;
+      }
       return false;
     };
-    for (let k = 0; k < 12 && under(); k++) ox += slack() / 12;
+    for (let k = 0; k < 12 && under(); k++) ox += (mirror ? -1 : 1) * slack() / 12;
     clampView();
   }
   const toScreen = (x, y) => [ox + (x - x0) * unit(), oy + (y - y0) * unit()];
@@ -393,7 +399,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   // Pim's spot: he stands at (PX, py()), on a ledge in the lower left corner; his smoker stands beside him on it
   const pimY = () => H - PR - PIM * 0.4;
   /** The smoker's spout, CSS px (bees and smoke come out of it). */
-  const spout = () => [PX + PR * 2.05, pimY() - PR * 0.55];
+  const spout = () => [mx(PX + PR * 2.05), pimY() - PR * 0.55];
   /** The ledge: a wooden step in the corner, Pim's ground. */
   function drawLedge() {
     const top = pimY() + PR * 0.9, w = PX + PR * 2.75;
@@ -447,7 +453,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     if (opts.silent) return;
     const dpr = pixelRatio(), t = PIM, r = PR, px = PX, py = pimY();
     ctx.save();
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // mirrored: everything of his drawn as on the left, then flipped over to the right
+    if (mirror) ctx.setTransform(-dpr, 0, 0, dpr, W * dpr, 0); else ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     use(ctx);
     drawLedge();
     drawSmoker(now);
@@ -722,6 +729,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     clearHints() { hints.clear(); held = null; dirty = true; loop(); },
     /** Shows a tip ({ cell, from }: the cell to work out, the clues it rests on) or, with null, none. */
     setTip(t) { tip = t; dirty = true; loop(); },
+    /** Left-handed (true): Pim in the lower right corner. */
+    setMirror(m) { m = !!m; if (m === mirror) return; mirror = m; if (zoom === 1) place(); else clampView(); dirty = true; loop(); },
     /** Keeps `left` and `right` CSS px along those edges clear of the board when it fits (0: none). */
     setInsets(left, right) {
       left = Math.max(0, Math.round(left)); right = Math.max(0, Math.round(right));

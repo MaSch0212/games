@@ -5,7 +5,7 @@ import { useCameFrom } from '../../shared/BackLink';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
-import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
+import { leftHanded, setLeftHanded } from '../../shared/prefs';
 import { arcadeLevel, boardRows, depth, FAST, grow, LOSE_ROW, newBoard, pointsFor, restoreBoard, rushLost, speedAt, travelAt, V0 } from '../core/arcade.js';
 import { shoot, swapped } from '../core/engine.js';
 import { lang, t } from '../i18n';
