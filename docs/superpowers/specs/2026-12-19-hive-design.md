@@ -24,7 +24,8 @@ results, a leaderboard, achievements, holiday decorations, sounds, Pim. It ships
 
 ## Non-goals
 
-- No undo (a cap is only ever opened correctly), no tips, no timer, no Optimal badge.
+- No undo (a cap is only ever opened correctly), no tips. A timer shows how long a level has taken (see Stars and
+  badges); there is no Optimal badge (no fewest moves to aim for), Swift takes its place.
 - No score modes (no Zen or Rush equivalent).
 - The in-progress state of a level is kept on the device only, never synced.
 
@@ -70,7 +71,20 @@ Clues (each one is part of the level, placed by the generator or the author):
 A win gets 1 to 3 stars by its mistakes: each level stores `stars: [twoMax, threeMax]`, the most mistakes for two and
 for three stars. Lines come from size and difficulty (builder's call, as a function in `core/`): small Easy levels
 `[1, 0]` (three stars only without a mistake), a full-size Master about `[8, 3]`. **Flawless**: a win without a
-mistake (it always has three stars). No Optimal. A restart is a fresh attempt (mistakes back to 0, caps back).
+mistake (it always has three stars). A restart is a fresh attempt (mistakes back to 0, caps back, timer back to 0).
+
+**Swift** (Hive's second badge, in Optimal's place; owner, 2026-12-19): a win without a mistake within the level's par
+time. Generous by design: a calm first solve should usually earn it, nobody should replay a level for it.
+
+- The timer starts with the first reveal (owner: a player who can remember a hard level has earned it) and is shown
+  small in the HUD.
+- A pause button stops it and blurs the board; while paused the board, its overlays and the held hints are hidden, so
+  a pause gives no free thinking time. The game also pauses itself when the tab is hidden or the window loses focus.
+- A level resumed from its save shows its time so far and opens paused; the player resumes it.
+- A replay starts a fresh timer and can earn Swift again.
+- Par: from the level itself at first, about 3 s per capped cell plus 15 s per hard step, doubled (builder's call; to
+  be checked by playing). Later from real play: the time three players in four beat on their first clean solve of a
+  daily, never stricter than the first par.
 
 ### Difficulty
 
@@ -159,7 +173,7 @@ hexagon-edge tab pointing into its line. Accessible contrast in light and dark t
 
 ### Progress and state
 
-- `state/save.ts` as Bubbles': `{ best, flawless, onTime, seen }` with `best` = fewest mistakes of a win. Zero is a
+- `state/save.ts` as Bubbles': `{ best, flawless, swift, onTime, seen }` with `best` = fewest mistakes of a win. Zero is a
   valid best, so the server's progress check (which accepts moves ≥ 1) learns that this game's best may be 0.
 - `state/progress.ts`: the cells opened and the mistakes per level in play, on the device, written after every move,
   cleared on a win or restart. The hub marks levels in progress. The saved state carries a hash of the level's layout
@@ -194,7 +208,7 @@ Hard/Expert with what came before):
 
 - Daily: one level a day from the server; a week has a theme (a set of features, every week different from the last
   four), Monday Medium up to Sunday Master and the biggest board. The week is shown as seven cells of a comb that fill
-  with honey as they are won. Results rank by fewest mistakes; equal mistakes share a rank and are listed by who won first (our call: there is no timer).
+  with honey as they are won. Results rank by fewest mistakes, then by time (our call, now that there is a timer).
 - Holidays: Sokoban's holidays, counts, opening days and difficulty split; the server makes them a month ahead.
 - Endless: a web worker generates a level of a chosen size, difficulty and features; kept on the device.
 - Editor: draw cells and gaps, set honey/empty and open/capped, set clues (cell variants, radius count, line clues
@@ -203,9 +217,10 @@ Hard/Expert with what came before):
 
 ### Leaderboard
 
-Owner: between Sokoban and Bubbles, **8 per tier step, 4 per star, 8 for Flawless** (Hive has no second badge). Daily at
-half. The whole campaign done perfectly is worth as much as Sokoban's (710 levels today: 12 × 2301 tier steps + 42 ×
-710 = 57,432 points). At 8 × tier + 20 per level that takes about 1,250 Hive levels (with an average tier near 3.2):
+Owner (2026-12-19, changed from 8/4/8: the two games are about as hard): **as Sokoban, 12 per tier step, 6 per star,
+12 per badge** (Flawless and Swift). Daily at half. The whole campaign done perfectly is worth as much as Sokoban's (710
+levels today: 12 × 2301 tier steps + 42 × 710 = 57,432 points). At 12 × tier + 42 per level that takes about 710 Hive
+levels at Sokoban's mix of tiers:
 the chapters below, then a long generated tail like Sokoban's, sized by the build script to hit the total.
 
 ### Achievements
