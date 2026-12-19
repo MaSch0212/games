@@ -66,7 +66,7 @@ type game struct {
 }
 
 // games, in the order the app shows them. A new game adds its own function here.
-var ranked = []game{{games.Sokoban.ID, sokoban}, {games.Bubbles.ID, bubbles}}
+var ranked = []game{{games.Sokoban.ID, sokoban}, {games.Bubbles.ID, bubbles}, {games.Hive.ID, hive}}
 
 // Sokoban points per campaign level: 12 per difficulty tier for solving it (half when only solved with a tip), 6 per
 // star and 12 for each badge: Flawless (3 stars without undo) and Optimal (the best possible number of moves, without

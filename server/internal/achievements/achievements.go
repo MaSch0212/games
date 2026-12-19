@@ -30,6 +30,8 @@ type Community struct {
 	Liked   int `json:"liked"`   // the most ratings of one of the player's shared levels that averages 4 stars or more
 	// BubblesSolvers is Solvers for the player's shared Bubbles levels (Bubbles has no ratings)
 	BubblesSolvers int `json:"bubblesSolvers"`
+	// HiveSolvers is Solvers for the player's shared Hive levels (Hive has no ratings)
+	HiveSolvers int `json:"hiveSolvers"`
 }
 
 // State is everything the server keeps for a player.
@@ -217,6 +219,9 @@ func community(ctx context.Context, tx *sql.Tx, user int64) (Community, error) {
 		return c, err
 	}
 	if err := solvers("bubbles", &c.BubblesSolvers); err != nil {
+		return c, err
+	}
+	if err := solvers("hive", &c.HiveSolvers); err != nil {
 		return c, err
 	}
 	err := tx.QueryRowContext(ctx, `

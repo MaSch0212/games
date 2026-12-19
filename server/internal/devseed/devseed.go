@@ -1,6 +1,6 @@
 // Package devseed fills a local development database (server -dev) with test players, so the leaderboards have
-// something to show: players with a username, their progress in the Sokoban campaign, daily challenges and holiday
-// levels, and Bubbles Zen and Rush scores. Never used outside -dev.
+// something to show: players with a username, their progress in the campaigns, daily challenges and holiday levels
+// of Sokoban, Bubbles and Hive, and Bubbles Zen and Rush scores. Never used outside -dev.
 //
 // It runs at every start and only adds what is missing: the players once, then results for the levels and days that
 // came since (each drawn from the player and the level, so a start never changes what is there).
@@ -64,10 +64,13 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 		id, collection, day string
 		par, position       int
 		points              float64 // Bubbles: the best score known
+		twoStars            int     // Hive: the most mistakes for two stars
 	}
 	rows, err := d.QueryContext(ctx, `SELECT id, collection, COALESCE(json_extract(data, '$.par'), 0), position,
-			COALESCE(json_extract(data, '$.date'), json_extract(data, '$.day'), ''), COALESCE(json_extract(data, '$.points'), 0)
-		FROM levels WHERE active = 1 AND collection IN ('campaign', 'daily', 'holiday', 'bubbles-campaign', 'bubbles-daily', 'bubbles-holiday')
+			COALESCE(json_extract(data, '$.date'), json_extract(data, '$.day'), ''), COALESCE(json_extract(data, '$.points'), 0),
+			COALESCE(json_extract(data, '$.stars[0]'), 0)
+		FROM levels WHERE active = 1 AND collection IN ('campaign', 'daily', 'holiday', 'bubbles-campaign', 'bubbles-daily', 'bubbles-holiday',
+			'hive-campaign', 'hive-daily', 'hive-holiday')
 		ORDER BY collection, position`)
 	if err != nil {
 		return 0, err
@@ -76,11 +79,13 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 	campaign := map[string]int{} // levels per campaign
 	for rows.Next() {
 		var l level
-		if err := rows.Scan(&l.id, &l.collection, &l.par, &l.position, &l.day, &l.points); err != nil {
+		var stars float64
+		if err := rows.Scan(&l.id, &l.collection, &l.par, &l.position, &l.day, &l.points, &stars); err != nil {
 			rows.Close()
 			return 0, err
 		}
-		if l.collection == "campaign" || l.collection == "bubbles-campaign" {
+		l.twoStars = int(stars)
+		if l.collection == "campaign" || l.collection == "bubbles-campaign" || l.collection == "hive-campaign" {
 			l.position = campaign[l.collection] // the order, counted from 0
 			campaign[l.collection]++
 		}
@@ -106,7 +111,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 		for _, l := range levels {
 			r := draw(name, l.id)
 			switch l.collection {
-			case "campaign", "bubbles-campaign":
+			case "campaign", "bubbles-campaign", "hive-campaign":
 				if l.position >= int(p.Keen*p.Keen*float64(campaign[l.collection])) { // how far into the campaign
 					continue
 				}
@@ -123,6 +128,27 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 				onTime := l.collection == "bubbles-daily" && r.Float64() < 0.7
 				if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO progress (user_id, level_id, score, flawless, optimal, on_time, updated_at)
 					VALUES (?, ?, ?, ?, ?, ?, ?)`, users[i], l.id, score, flawless, flawless && r.Float64() < 0.5, onTime, stamp); err != nil {
+					return 0, err
+				}
+				continue
+			}
+			if strings.HasPrefix(l.collection, "hive-") {
+				// mistakes: the better the player, the fewer; a quick one within par
+				mistakes := int(r.ExpFloat64() * (1.1 - p.Skill) * float64(max(l.twoStars, 1)))
+				var best, assisted any = mistakes, nil
+				if r.Float64() < 0.15*(1-p.Skill) {
+					best, assisted = nil, mistakes // solved only with a tip
+				}
+				seconds := int(float64(max(l.par, 30)) * (1.6 - p.Skill + 0.4*r.Float64()))
+				flawless := best != nil && mistakes == 0
+				swift := flawless && seconds <= l.par
+				onTime := l.collection == "hive-daily" && r.Float64() < 0.7
+				var secs any = seconds
+				if best == nil {
+					secs = nil
+				}
+				if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO progress (user_id, level_id, best, assisted, flawless, optimal, on_time, seconds, updated_at)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, users[i], l.id, best, assisted, flawless, swift, onTime, secs, stamp); err != nil {
 					return 0, err
 				}
 				continue

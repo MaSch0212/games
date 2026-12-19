@@ -86,8 +86,9 @@ func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(boards) != 5 || boards[0].Game != Overall || boards[1].Game != "sokoban" || boards[1].Levels != 2 || boards[2].Game != "bubbles" || boards[2].Mode != "" ||
-		boards[3].Game != "bubbles" || boards[3].Mode != "zen" || boards[3].Unit != "points" || boards[4].Mode != "rush" || boards[4].Unit != "ms" {
+	if len(boards) != 6 || boards[0].Game != Overall || boards[1].Game != "sokoban" || boards[1].Levels != 2 || boards[2].Game != "bubbles" || boards[2].Mode != "" ||
+		boards[3].Game != "hive" || boards[3].Mode != "" ||
+		boards[4].Game != "bubbles" || boards[4].Mode != "zen" || boards[4].Unit != "points" || boards[5].Mode != "rush" || boards[5].Unit != "ms" {
 		t.Fatalf("boards: %+v", boards)
 	}
 	for _, b := range boards[:2] {
@@ -168,7 +169,7 @@ func TestModeBoards(t *testing.T) {
 		}
 		return out
 	}
-	zen, rush := boards[3], boards[4]
+	zen, rush := boards[4], boards[5]
 	if got, want := rows(zen), []row{{1, "Ann", 500, false}, {1, "bob", 500, true}, {1, "Cid", 500, false}}; fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("zen: %v, want %v", got, want)
 	}
