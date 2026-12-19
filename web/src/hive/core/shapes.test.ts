@@ -48,3 +48,20 @@ test('families differ in how much of the board they fill', () => {
   const fills = STYLES.map((style) => shape(makeRng(1), 22, 12, { style }).reduce((a, b) => a + b, 0));
   expect(new Set(fills).size).toBeGreaterThan(3);
 });
+
+test('air leaves more of the board empty', () => {
+  let dense = 0, airy = 0;
+  for (const style of STYLES) for (let s = 1; s <= 4; s++) {
+    dense += shape(makeRng(s), 22, 12, { style, air: 0 }).reduce((a, b) => a + b, 0);
+    airy += shape(makeRng(s), 22, 12, { style, air: 1 }).reduce((a, b) => a + b, 0);
+  }
+  expect(airy).toBeLessThan(dense * 0.85);
+});
+
+test('airy families: columns, islands, hourglass, diamond, triangle', () => {
+  for (const style of ['columns', 'islands', 'hourglass', 'diamond', 'triangle']) {
+    expect(STYLES).toContain(style);
+    const m = shape(makeRng(2), 22, 12, { style });
+    expect(m.reduce((a, b) => a + b, 0), style).toBeGreaterThan(40);
+  }
+});

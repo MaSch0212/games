@@ -1,9 +1,11 @@
-// The outline of a comb. A family gives the base shape (hexagon, lobes, ring, bean, flower, blob), a little noise
-// makes it its own; it may be symmetric (top to bottom, left to right on odd widths, or both). Nubs are pruned, small
-// gaps filled, and holes for line clues punched well inside, apart from each other.
+// The outline of a comb. A family gives the base shape (hexagon, lobes, ring, bean, flower, blob, columns, islands,
+// hourglass, diamond, triangle), a little noise makes it its own; it may be symmetric (top to bottom, left to right on
+// odd widths, or both). Nubs are pruned, small gaps filled, and holes for line clues punched well inside, apart from
+// each other. `air` (0..1) leaves more of the board empty: a smaller comb and gaps scattered through it.
 import { DIRS, step } from './grid.js';
+import { shuffle } from './random.js';
 
-export const STYLES = ['hexagon', 'lobes', 'ring', 'bean', 'flower', 'blob'];
+export const STYLES = ['hexagon', 'lobes', 'ring', 'bean', 'flower', 'blob', 'columns', 'islands', 'hourglass', 'diamond', 'triangle'];
 
 const S3 = Math.sqrt(3);
 const px = (x) => x * 1.5;
@@ -11,7 +13,7 @@ const py = (x, y) => (y + (x & 1) * 0.5) * S3;
 
 /**
  * A mask (1 = cell) of w × h positions. opts: { style, fill (share of positions that are cells), holes, symmetry
- * ('none' | 'vertical' | 'horizontal' | 'both') }.
+ * ('none' | 'vertical' | 'horizontal' | 'both'), air (0..1, default 0) }.
  */
 export function shape(rng, w, h, opts = {}) {
   const style = opts.style ?? STYLES[Math.floor(rng() * STYLES.length)];
@@ -30,19 +32,26 @@ export function shape(rng, w, h, opts = {}) {
   // rings keep their own, or the middle fills); or a share of the board when opts.fill asks for one
   const sorted = Array.from(field).sort((a, b) => b - a);
   const at = (share) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))];
-  const cut = opts.fill ? at(opts.fill) : style === 'ring' ? 0 : Math.min(0, at(0.45));
+  // air counts fully from about 15 × 10 up: a small board has no room to spare
+  const air = (opts.air ?? 0) * Math.min(1, (w * h) / 150);
+  const own = style === 'ring' || style === 'columns' || style === 'islands';
+  // rings, columns and islands keep their own outline (filled up, their gaps would close), but not below 30 %
+  const cut = opts.fill ? at(opts.fill) : Math.min(own ? 0 : 0.08 * air, at((own ? 0.3 : 0.45) - 0.12 * air));
+  // islands keep every piece of a fair size; other combs are one piece
+  const keep = style === 'islands' ? Math.max(10, Math.round(w * h * 0.03)) : Infinity;
   let mask = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) mask[i] = field[i] > cut ? 1 : 0;
-  mask = largest(mask, w, h);
+  mask = largest(mask, w, h, keep);
   prune(mask, w, h);
   fillGaps(mask, w, h);
-  mask = largest(mask, w, h);
+  mask = largest(mask, w, h, keep);
+  if (air > 0.15) lace(rng, mask, w, h, air);
   const size = mask.reduce((a, b) => a + b, 0);
   const holes = [];
   for (let k = 0; k < (opts.holes ?? 0); k++) punch(rng, mask, w, h, holes, size);
   symmetrise(mask, w, h, symmetry, (a, b) => a & b);
   prune(mask, w, h);
-  mask = largest(mask, w, h);
+  mask = largest(mask, w, h, keep);
   return mask;
 }
 
@@ -73,6 +82,36 @@ function family(rng, style) {
       const petals = 3 + Math.floor(rng() * 3);
       return (u, v) => 1 - Math.hypot(u, v) * (1 - 0.4 * Math.cos(petals * Math.atan2(v, u) + ang));
     }
+    case 'columns': {
+      // upright bands with gaps between them, joined by a bar across (top, middle or bottom)
+      const period = 2.2 / (3 + Math.floor(rng() * 3)), bar = [-0.62, 0, 0.62][Math.floor(rng() * 3)], phase = rng() * period;
+      return (u, v) => {
+        const body = 1 - Math.max(Math.abs(u) * 0.85, Math.abs(v));
+        const inGap = Math.cos((2 * Math.PI * (u + phase)) / period) > 0.5 && Math.abs(v - bar) > 0.22;
+        return inGap ? Math.min(body, -0.2) : body;
+      };
+    }
+    case 'islands': {
+      // three or four round islands, apart
+      const k = 3 + Math.floor(rng() * 2), r = 0.76;
+      const c = Array.from({ length: k }, (_, i) => { const a = ang + (i * 2 * Math.PI) / k + (rng() - 0.5) * 0.5; return [Math.cos(a) * r, Math.sin(a) * r, (0.39 + rng() * 0.05) * (k === 3 ? 1.12 : 1)]; });
+      return (u, v) => { let f = -1; for (const [a, b, s] of c) f = Math.max(f, 1 - Math.hypot(u - a, v - b) / s); return f; };
+    }
+    case 'hourglass': {
+      // wide ends, a narrow waist; upright or lying
+      const side = rng() < 0.5;
+      return (u0, v0) => { const [u, v] = side ? [v0, u0] : [u0, v0]; return Math.min(0.25 + 0.75 * Math.abs(v) - Math.abs(u), 0.95 - Math.abs(v)); };
+    }
+    case 'diamond': {
+      const side = rng() < 0.5;
+      return (u0, v0) => { const [u, v] = side ? [v0, u0] : [u0, v0]; return 1 - Math.abs(u) * 0.95 - Math.abs(v); };
+    }
+    case 'triangle': {
+      // pointing up, down, left or right
+      const a0 = (Math.floor(rng() * 4) * Math.PI) / 2 + Math.PI / 2;
+      const n = [0, 1, 2].map((i) => [Math.cos(a0 + (i * 2 * Math.PI) / 3), Math.sin(a0 + (i * 2 * Math.PI) / 3)]);
+      return (u, v) => 0.5 - Math.max(...n.map(([a, b]) => a * u + b * (v - 0.15)));
+    }
     default: {
       const bumps = Array.from({ length: 3 + Math.floor(rng() * 3) }, () => ({ x: (rng() - 0.5) * 1.4, y: (rng() - 0.5) * 1.4, s: 0.2 + rng() * 0.25, a: (rng() - 0.35) * 1.6 }));
       return (u, v) => 1 - Math.hypot(u, v) + bumps.reduce((f, b) => f + b.a * Math.exp(-(((u - b.x) / b.s) ** 2 + ((v - b.y) / b.s) ** 2)), 0);
@@ -102,9 +141,9 @@ function symmetrise(arr, w, h, symmetry, f) {
 const around = (w, h, i) => DIRS.map((d) => step(w, h, i % w, Math.floor(i / w), d)).map((p) => (p ? p[1] * w + p[0] : -1));
 const cellsAround = (mask, w, h, i) => around(w, h, i).filter((k) => k >= 0 && mask[k]).length;
 
-/** Keeps the largest group of touching cells. */
-function largest(mask, w, h) {
-  const comp = new Int32Array(w * h).fill(-1);
+/** Keeps the largest group of touching cells (`keep`: also every other group of at least that many cells). */
+function largest(mask, w, h, keep = Infinity) {
+  const comp = new Int32Array(w * h).fill(-1), sizes = new Map();
   let best = -1, bestSize = 0;
   for (let i = 0; i < w * h; i++) {
     if (!mask[i] || comp[i] >= 0) continue;
@@ -117,9 +156,10 @@ function largest(mask, w, h) {
       for (const k of around(w, h, j)) if (k >= 0 && mask[k] && comp[k] < 0) { comp[k] = i; stack.push(k); }
     }
     if (size > bestSize) { bestSize = size; best = i; }
+    sizes.set(i, size);
   }
   const out = new Uint8Array(w * h);
-  for (let i = 0; i < w * h; i++) out[i] = comp[i] === best ? 1 : 0;
+  if (best >= 0) for (let i = 0; i < w * h; i++) out[i] = comp[i] === best || (comp[i] >= 0 && sizes.get(comp[i]) >= keep) ? 1 : 0;
   return out;
 }
 
@@ -134,6 +174,29 @@ function prune(mask, w, h) {
 /** Fills gaps that have five or six cells around them (bites, not holes). */
 function fillGaps(mask, w, h) {
   for (let i = 0; i < w * h; i++) if (!mask[i] && cellsAround(mask, w, h, i) >= 5) mask[i] = 1;
+}
+
+/**
+ * Scatters gaps of one or two cells through the comb (each well inside and apart from the others), more with more air:
+ * the comb gets lighter without losing its outline.
+ */
+function lace(rng, mask, w, h, air) {
+  const inner = [];
+  for (let i = 0; i < w * h; i++) if (mask[i] && around(w, h, i).every((k) => k >= 0 && mask[k])) inner.push(i);
+  const want = Math.round(inner.length * (air - 0.15) * 0.08);
+  const gaps = [];
+  for (const i of shuffle(rng, inner)) {
+    if (gaps.length >= want) break;
+    if (!mask[i] || gaps.some((g) => dist(w, g, i) < 4)) continue;
+    if (!around(w, h, i).every((k) => k >= 0 && mask[k] && cellsAround(mask, w, h, k) >= 5)) continue;
+    mask[i] = 0;
+    gaps.push(i);
+    // now and then a second cell beside it
+    if (rng() < 0.6) {
+      const k = around(w, h, i)[Math.floor(rng() * 6)];
+      if (k >= 0 && around(w, h, k).every((m) => m === i || (m >= 0 && mask[m] && cellsAround(mask, w, h, m) >= 4))) mask[k] = 0;
+    }
+  }
 }
 
 /** Hex distance between two positions. */

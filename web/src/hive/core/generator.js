@@ -22,7 +22,7 @@ export function limitsFor(tier, cells = 0) {
  * A level of w × h positions, of `tier` (1..5), using `features` (see features.js). Deterministic for a seed unless
  * timeMs cuts it short. Returns { level, rating } (the closest tier found when none hit it), or null.
  */
-export function generate({ w, h, tier, features, seed = 1, timeMs = Infinity, tries = 30, style, teach }) {
+export function generate({ w, h, tier, features, seed = 1, timeMs = Infinity, tries = w * h <= 300 ? 80 : 30, style, teach, air }) {
   const rng = makeRng(seed);
   const t0 = now();
   let best = null;
@@ -34,7 +34,8 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = Infinity, tr
     (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) +
     (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0);
   for (let attempt = 0; attempt < tries; attempt++) {
-    const cand = attemptOnce(rng, { w, h, tier, features: new Set(features), style, teach });
+    // how much of the board stays empty (shapes.js): its own for each level unless asked
+    const cand = attemptOnce(rng, { w, h, tier, features: new Set(features), style, teach, air: air ?? rng() });
     if (cand) {
       if (off(cand) === 0) return finish(cand);
       if (!best || off(cand) < off(best)) best = cand;
@@ -48,10 +49,10 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = Infinity, tr
   }
 }
 
-function attemptOnce(rng, { w, h, tier, features, style, teach }) {
+function attemptOnce(rng, { w, h, tier, features, style, teach, air }) {
   const st = style ?? STYLES[Math.floor(rng() * STYLES.length)];
   const holes = features.has('hole') ? 1 + Math.floor(rng() * 3) : rng() < 0.3 ? 1 : 0;
-  const mask = shape(rng, w, h, { style: st, holes });
+  const mask = shape(rng, w, h, { style: st, holes, air });
   const board = parse(layout(rng, mask, w, h, tier));
   if (board.n < 4) return null;
   markEmpty(rng, board, features);
@@ -63,6 +64,7 @@ function attemptOnce(rng, { w, h, tier, features, style, teach }) {
   const limits = limitsFor(tier, board.n);
   grow(rng, board, lines, features, limits);
   thin(rng, board, features, tier, limits, teach);
+  reopen(rng, board, features, tier, limits, teach);
   if (features.has('hole') && !board.lines.some((l) => l.atHole)) return null;
   const solved = solve(board);
   const rating = rate(board, solved);
@@ -365,7 +367,7 @@ function outsideGaps(mask, w, h) {
 function grow(rng, board, lines, features, limits) {
   const solver = createSolver(board, { maxLevel: limits.maxLevel, maxDepth: 1 });
   const pool = { line: shuffle(rng, [...lines]), radius: features.has('radius') ? shuffle(rng, range(board.n).filter((c) => board.honey[c])) : [] };
-  const weights = { reveal: 1, line: pool.line.length ? 3 : 0, radius: pool.radius.length ? 2 : 0 };
+  const weights = { reveal: 1, line: pool.line.length ? 3 : 0, radius: pool.radius.length ? 3 : 0 };
   const addLine = (l) => { pool.line.splice(pool.line.indexOf(l), 1); if (clashes(board, board.lines, l)) return; board.lines.push(l); solver.addLine(l); };
   // a level asked for a feature starts with one of its clues, so the solver can use it from the start
   if (features.has('hole')) {
@@ -444,7 +446,7 @@ function thin(rng, board, features, tier, limits, teach) {
   if (features.has('hidden')) {
     const empties = range(board.n).filter((c) => !board.honey[c]);
     // harder levels hide more: up to about 7 % on Easy, 19 % on Master (more reads as noise)
-    hideLeft = Math.max(1, Math.round(empties.length * (0.02 + 0.03 * tier + rng() * 0.02)));
+    hideLeft = Math.max(1, Math.round(empties.length * ([0, 0.02, 0.06, 0.16, 0.26, 0.36][tier] + rng() * 0.08)));
     for (const c of shuffle(rng, empties)) items.push({ kind: 'hide', c });
   }
   shuffle(rng, items);
@@ -520,7 +522,8 @@ function thin(rng, board, features, tier, limits, teach) {
     if (teach === 'ring' && it.kind === 'unrun' && board.mark.filter((m, c) => m === board.mark[it.c] && !board.honey[c]).length <= 1) return true;
     if (teach === 'ring' && it.kind === 'hide' && run(board.mark[it.c]) && board.mark.filter((m, c) => m === board.mark[it.c] && !board.honey[c]).length <= 1) return true;
     if (features.has('ring') && it.kind === 'hide' && run(board.mark[it.c]) && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= 1) return true;
-    if (it.kind === 'radius') return features.has('radius') && board.mark.filter((m) => m === RADIUS).length <= 1;
+    // radius counts: a few per level when asked (one per 40 cells), not one lonely count
+    if (it.kind === 'radius') return features.has('radius') && board.mark.filter((m) => m === RADIUS).length <= Math.max(1, Math.round(board.n / 40));
     if (it.kind === 'unrun') return features.has('ring') && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= 1;
     if (it.kind === 'lineUnrun') return features.has('lineRun') && board.lines.filter((l) => run(l.mod)).length <= 1;
     if (it.kind === 'line') {
@@ -529,6 +532,41 @@ function thin(rng, board, features, tier, limits, teach) {
     }
     return false;
   }
+}
+
+/**
+ * Opens more cells at the start (thinning leaves only the ones it needs): a share of the board by tier, so a level
+ * starts with something to look at. Cells decided by a single clue are opened, in batches that are kept when the
+ * level keeps its tier and the features it uses.
+ */
+function reopen(rng, board, features, tier, limits, teach) {
+  const share = [0, 0.1, 0.16, 0.18, 0.16, 0.1][tier] + rng() * 0.06;
+  let need = Math.round(board.n * share) - board.open.reduce((a, b) => a + b, 0);
+  if (need <= 0) return;
+  const s0 = solve(board, limits), r0 = rate(board, s0);
+  if (!s0.solved) return;
+  const missing0 = unused(board, features, s0).length;
+  const taught0 = teach ? teaches(board, teach, limits) : 0;
+  const easy = [];
+  for (const st of s0.steps) if (st.level === 1) for (const c of st.cells) easy.push(c);
+  // radius counts first (an open honey cell shows its count), then empty cells with a number
+  const pool = shuffle(rng, easy).sort((a, b) => rank(b) - rank(a));
+  function rank(c) { return board.mark[c] === RADIUS ? 2 : !board.honey[c] && board.mark[c] !== HIDDEN ? 1 : 0; }
+  const ok = () => {
+    const s = solve(board, limits);
+    if (!s.solved) return false;
+    const r = rate(board, s);
+    return r.tier === r0.tier && unused(board, features, s).length <= missing0 && (!teach || teaches(board, teach, limits) <= taught0);
+  };
+  let budget = 8;
+  const tryOpen = (cells) => {
+    if (!cells.length || budget-- <= 0) return;
+    for (const c of cells) board.open[c] = 1;
+    if (ok()) { need -= cells.length; return; }
+    for (const c of cells) board.open[c] = 0;
+    if (cells.length > 1) { const m = cells.length >> 1; tryOpen(cells.slice(0, m)); if (need > 0) tryOpen(cells.slice(m, m + need)); }
+  };
+  tryOpen(pool.slice(0, need));
 }
 
 /** The cells of the longest run of single-clue steps in a solution. */
