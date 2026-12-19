@@ -180,3 +180,18 @@ loops), stereo MP3 at 112 kbit/s. MP3, because every browser decodes it.
 
 A new sound: pick it from the same packs where possible, compare it with `sheet.mjs` against the sounds it stands
 next to, add it to `build.mjs` and to the table above.
+
+### Making a song loop
+
+`node tools/audio/loop.mjs <song.wav>` cuts a seamless loop out of a song that was not made as one (a generated
+track, say). It finds the tempo and the beats, then the two points a whole number of bars apart, both in the steady
+part of the song (not the intro, not a fade-out), where the two bars before and after each point sound the most alike
+(the notes playing and the timbre). It aligns the end to the start to the sample and blends the seam with what
+followed the end in the song (0.25 s, `--fade`), so a reverb tail carries over. It lists the best candidates with
+their match (1 = the same; how low a match still sounds seamless is not measured yet: listen to the seam) and writes `<song>.loop.wav` and
+`<song>.loop.seam.wav` (the loop's last 8 s, then its first 8 s: the seam, to listen to). `--pick N` writes another
+candidate; `--bpm` corrects a tempo detected at half or double; `--min` and `--max` set the length (40 to 240 s).
+
+Start from a WAV: MP3 and M4A add silence at both ends, which shifts the cut. Tested on MintoDog's tracks, which
+are loops already: three copies of Stage Select gave 153.600 s (two loops), and In-Game 1 with an intro and a fade
+added gave 130.17 s, its own loop.
