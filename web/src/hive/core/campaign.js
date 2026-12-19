@@ -16,7 +16,7 @@ export const CHAPTERS = [
 ];
 
 /** Board sizes per tier (smaller to larger within a chapter). */
-const SIZES = {
+export const SIZES = {
   1: [[7, 5], [8, 6], [10, 7], [12, 8]],
   2: [[10, 7], [12, 8], [14, 9]],
   3: [[14, 9], [16, 10], [18, 10]],

@@ -1,0 +1,27 @@
+import { expect, test, vi } from 'vitest';
+import { createEndless } from './endless';
+
+const fake = () => ({ postMessage: vi.fn(), terminate: vi.fn(), onmessage: null as any, onerror: null as any });
+const made = { w: 7, h: 5, rows: ['eh'], marks: ['..'], lines: [], tier: 2, stars: [1, 0], par: 60, features: ['count'], exact: true };
+
+test('"New level" aims at a tier from the range; "Play custom" sends its features; both are kept, newest first', async () => {
+  localStorage.clear();
+  const workers: ReturnType<typeof fake>[] = [];
+  const e = createEndless(localStorage, () => { const w = fake(); workers.push(w); return w; }, 1);
+  e.setRange([4, 4]);
+  const job = e.generate(e.random());
+  expect(workers[0].postMessage.mock.calls[0][0]).toMatchObject({ tier: 4, features: null });
+  workers[0].onmessage({ data: { type: 'done', level: made } });
+  const random = (await job.promise)!;
+  expect(random.label).toBe('medium');
+  expect(e.nextFor(random)).toEqual({ range: [4, 4] });
+
+  const mine = e.generate({ difficulty: 'easy', feats: ['radius'] });
+  const w = workers.find((x) => x.postMessage.mock.calls[0]?.[0].features)!;
+  expect(w.postMessage.mock.calls[0][0]).toMatchObject({ tier: 1, features: ['radius'] });
+  w.onmessage({ data: { type: 'done', level: made } });
+  const custom = (await mine.promise)!;
+  expect(e.nextFor(custom)).toEqual({ difficulty: 'easy', feats: ['radius'] });
+  expect(e.list().map((l) => l.n)).toEqual([2, 1]);
+  expect(createEndless(localStorage, fake).range()).toEqual([4, 4]);
+});

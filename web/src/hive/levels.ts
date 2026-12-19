@@ -9,8 +9,10 @@ export type HiveLevel = {
   par: number;
   /** the campaign chapter (core/campaign.js), its slot, the features it may use, the feature it teaches */
   chapter?: string; slot?: string; features?: string[]; teach?: string;
-  /** Endless levels: their number in the player's list */
-  n?: number;
+  /** Endless levels: their number in the player's list, and the "Play custom" choice they were made with */
+  n?: number; custom?: { difficulty: string; feats: string[] };
+  /** Daily and holiday levels: their date, or their holiday's days */
+  date?: string; holiday?: string; year?: number; from?: string; to?: string; day?: string;
 };
 
 /** The levels, each with the label of its tier. */

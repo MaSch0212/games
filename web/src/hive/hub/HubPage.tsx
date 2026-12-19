@@ -1,7 +1,8 @@
 // Hive overview: the next level on top, then the campaign's levels as one grid in play order (as in the other games:
 // the chapters that bring each clue stay in the order, unnamed).
-import { A } from '@solidjs/router';
-import { createMemo, createSignal, Show } from 'solid-js';
+import { A, useLocation, useNavigate } from '@solidjs/router';
+import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
+import { EndlessTab } from './EndlessTab';
 import { BackLink } from '../../shared/BackLink';
 import { HeadLinks } from '../../shared/account-ui';
 import { Icon } from '../../shared/Icon';
@@ -17,10 +18,19 @@ import { save } from '../state/save';
 import { progress } from '../state/progress';
 import { HelpDialog } from '../game/HelpDialog';
 
+const TABS = [
+  { id: 'levels', icon: 'layout-grid', label: 'tabLevels' },
+  { id: 'endless', icon: 'infinity', label: 'tabEndless' },
+] as const;
+type Tab = (typeof TABS)[number]['id'];
+
 const HELP_FEATURES = ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole'];
 
 export function HubPage() {
   usePageClass('hub', t('title'));
+  const location = useLocation();
+  const navigate = useNavigate();
+  const tab = (): Tab => TABS.find((x) => `#${x.id}` === location.hash)?.id ?? 'levels';
   const next = createMemo(() => save.nextUp(LEVELS));
   const done = createMemo(() => LEVELS.filter((l) => save.isDone(l)).length);
   const [help, setHelp] = createSignal(false);
@@ -40,10 +50,23 @@ export function HubPage() {
           <h1>{t('title')} <span class="beta-tag" title={t('betaTitle')}>{t('beta')}</span></h1>
           <HeadLinks game="hive" onHelp={() => setHelp(true)} />
         </header>
+        <nav class="tabs" role="tablist">
+          <For each={TABS}>
+            {(x) => (
+              <button type="button" role="tab" aria-selected={tab() === x.id ? 'true' : 'false'} aria-label={t(x.label)}
+                onClick={() => navigate(x.id === 'levels' ? '/hive' : `/hive#${x.id}`, { replace: true, scroll: false })}>
+                <Icon name={x.icon} /> <span class="tab-label">{t(x.label)}</span>
+              </button>
+            )}
+          </For>
+        </nav>
         <Filters filters={filters} second={second} />
       </div>
       <main>
-        <section>
+        <section role="tabpanel">
+        <Switch>
+        <Match when={tab() === 'endless'}><EndlessTab filters={filters} /></Match>
+        <Match when={tab() === 'levels'}>
           <Show when={!filters.active() && up()}>
             {(u) => {
               const lv = () => LEVELS[u().i];
@@ -84,6 +107,8 @@ export function HubPage() {
             )}
           </VirtualGrid>
           <Show when={!shown().length}><p class="muted center">{filterText('noMatch')}</p></Show>
+        </Match>
+        </Switch>
         </section>
       </main>
       <Show when={help()}>
