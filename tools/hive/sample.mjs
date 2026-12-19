@@ -11,7 +11,8 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { rate } from '../../web/src/hive/core/classify.js';
-import { generate } from '../../web/src/hive/core/generator.js';
+import { generate, uncovered, unused } from '../../web/src/hive/core/generator.js';
+import { solve } from '../../web/src/hive/core/solver.js';
 import { RADIUS, TOGETHER, APART, HIDDEN, clueValue, parse } from '../../web/src/hive/core/rules.js';
 
 try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* not allowed: run as is */ }
@@ -33,12 +34,12 @@ export const SAMPLE = [
 
 const browser = process.env.EDGE ?? ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/chromium'].find(existsSync);
 const levels = [];
-let md = '| # | asked | size | features | time | tier | score | steps 1/2/3 (nested) | cells | honey % | open | lines | radius | {} - | ? | zeros % |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n';
+let md = '| # | asked | size | features | time | tier | score | peak | steps 1/2/3 (nested) | lead % | stretch % | uncovered | unused | cells | honey % | open | lines | radius | {} - | ? | zeros % |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n';
 SAMPLE.forEach(([tier, w, h, features], i) => {
   const t0 = performance.now();
   const g = generate({ w, h, tier, features, seed: seed0 * 1000 + i });
   const ms = performance.now() - t0;
-  if (!g) { md += `| ${i + 1} | ${tier} | ${w}×${h} | ${features.join(' ')} | ${(ms / 1000).toFixed(1)} s | none | | | | | | | | | | |\n`; return; }
+  if (!g) { md += `| ${i + 1} | ${tier} | ${w}×${h} | ${features.join(' ')} | ${(ms / 1000).toFixed(1)} s | none | | | | | | | | | | | | | | | | |\n`; return; }
   const level = { ...g.level, id: `sample-${i + 1}` };
   levels.push(level);
   const b = parse(level), r = rate(b);
@@ -51,7 +52,7 @@ SAMPLE.forEach(([tier, w, h, features], i) => {
     if (!b.honey[c]) { empties++; if (clueValue(b, { kind: 'cell', cell: c }) === 0) zeros++; }
   }
   run += b.lines.filter((l) => l.mod === TOGETHER || l.mod === APART).length;
-  md += `| ${i + 1} | ${tier} | ${w}×${h} | ${features.join(' ')} | ${(ms / 1000).toFixed(1)} s | ${r.tier} | ${r.score} | ${r.stats.l1}/${r.stats.l2}/${r.stats.l3} (${r.stats.l3d2}) | ${b.n} | ${Math.round((100 * honey) / b.n)} | ${open} | ${b.lines.length} | ${radius} | ${run} | ${hidden} | ${Math.round((100 * zeros) / Math.max(1, empties))} |\n`;
+  md += `| ${i + 1} | ${tier} | ${w}×${h} | ${features.join(' ')} | ${(ms / 1000).toFixed(1)} s | ${r.tier} | ${r.score} | ${r.peak} | ${r.stats.l1}/${r.stats.l2}/${r.stats.l3} (${r.stats.l3d2}) | ${Math.round(r.stats.lead * 100)} | ${Math.round(r.stats.stretch * 100)} | ${uncovered(b)} | ${unused(b, new Set(features), solve(b)).join(' ') || '-'} | ${b.n} | ${Math.round((100 * honey) / b.n)} | ${open} | ${b.lines.length} | ${radius} | ${run} | ${hidden} | ${Math.round((100 * zeros) / Math.max(1, empties))} |\n`;
   const file = path.join(out, `${i + 1}.json`);
   writeFileSync(file, JSON.stringify(level));
   const html = path.join(out, `${i + 1}.html`);

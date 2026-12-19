@@ -10,16 +10,21 @@
 //
 // Speed: work queues. Level 1 re-checks only clues whose cells changed; level 2 pairs only clues that changed since
 // they were last paired; a trial starts from the clues of the cell it assumes.
-import { APART, HIDDEN, NONE, RADIUS, TOGETHER, isTogether } from './rules.js';
+import { step as gridStep } from './grid.js';
+import { APART, BEHIND, HIDDEN, NONE, RADIUS, TOGETHER, isTogether } from './rules.js';
 
 const MAX_ENUM = 12; // capped cells of one run-marked clue whose placements are listed
 const MAX_OPTIONS = 400; // placements of one clue kept for a join
 const TOTAL_PAIR = 20; // the honey total is compared with other clues once this few cells are capped
 const DEEP_CELLS = 24; // nested trials (depth 2) only on this many cells, those where something happened last
+const MORE_TRIALS = 6; // after a trial that works, this many more are tried: the step takes all that work
 
 /**
  * Solves the board from its open cells. opts: maxLevel (3), maxDepth (2), useTotal (true).
- * Returns { solved, state (per cell -1 unknown, 0 empty, 1 honey), steps: { cells, level, depth, frontier }[] }.
+ * Returns { solved, state (per cell -1 unknown, 0 empty, 1 honey), steps }. A step: { cells (decided), level, kinds (of
+ * the clues that decided it: count, ring, radius, line, lineRun, hole, total), and for level 2 `run` (a run mark or the
+ * total was involved), for level 3 depth, chain (fewest cells a working trial set before its contradiction), ways
+ * (how many trials worked) }.
  */
 export function solve(board, opts = {}) {
   const s = createSolver(board, opts);
@@ -35,11 +40,19 @@ function cellConstraint(board, c) {
   const m = board.mark[c];
   if (board.honey[c]) {
     if (m !== RADIUS) return null;
-    return { cells: board.radius[c], count: count(board, board.radius[c]), mod: NONE, order: null, ring: false };
+    return { cells: board.radius[c], count: count(board, board.radius[c]), mod: NONE, order: null, ring: false, kind: 'radius' };
   }
   if (m === HIDDEN || m === NONE) return null;
   const cells = board.rings[c].filter((v) => v >= 0);
-  return { cells, count: count(board, cells), mod: m, order: board.rings[c], ring: true };
+  return { cells, count: count(board, cells), mod: m, order: board.rings[c], ring: true, kind: m === TOGETHER || m === APART ? 'ring' : 'count' };
+}
+
+/** The constraint of a line clue. */
+function lineConstraint(board, line) {
+  const [x, y] = board.pos[line.cell];
+  const atHole = !!gridStep(board.w, board.h, x, y, BEHIND[line.dir]);
+  const kind = atHole ? 'hole' : line.mod === TOGETHER || line.mod === APART ? 'lineRun' : 'line';
+  return { cells: line.cells, count: count(board, line.cells), mod: line.mod, order: line.cells, ring: false, kind };
 }
 
 function count(board, cells) {
@@ -90,10 +103,10 @@ export function createSolver(board, opts = {}) {
     dirty.add(con.id);
   };
 
-  for (const line of board.lines) add({ cells: line.cells, count: count(board, line.cells), mod: line.mod, order: line.cells, ring: false });
+  for (const line of board.lines) add(lineConstraint(board, line));
   if (useTotal) {
     const all = Array.from({ length: n }, (_, i) => i);
-    total = { cells: all, count: count(board, all), mod: NONE, order: null, ring: false, total: true };
+    total = { cells: all, count: count(board, all), mod: NONE, order: null, ring: false, total: true, kind: 'total' };
     add(total);
   }
 
@@ -102,6 +115,8 @@ export function createSolver(board, opts = {}) {
     st: state,
     q: q1,
     dirty,
+    all: true, // level 2 takes every pair that decides something, not only the first
+    kinds: new Set(),
     set(c, v) {
       state[c] = v;
       unknown--;
@@ -122,24 +137,25 @@ export function createSolver(board, opts = {}) {
     /** Opens cell c (a start cell): it is known and its clue visible. */
     reveal(c) { board.open[c] = 1; if (state[c] < 0) real.set(c, board.honey[c]); },
     /** A new line clue (already in board.lines). */
-    addLine(line) { add({ cells: line.cells, count: count(board, line.cells), mod: line.mod, order: line.cells, ring: false }); events.push(line.cells); },
+    addLine(line) { add(lineConstraint(board, line)); events.push(line.cells); },
     /** Honey cell c shows its radius count from now on (board.mark[c] already RADIUS). */
     addRadius(c) { if (state[c] === 1) { const con = cellConstraint(board, c); add(con); events.push(con.cells); } },
   };
 
   function run() {
     while (unknown > 0) {
-      const frontier = frontierCells(state).length;
+      real.kinds = new Set();
+      real.run = false;
       let found = level1(real);
-      if (found.length) { steps.push({ cells: found, level: 1, frontier }); continue; }
+      if (found.length) { steps.push({ cells: found, level: 1, kinds: [...real.kinds] }); continue; }
       if (maxLevel >= 2) {
         found = level2(real);
-        if (found.length) { steps.push({ cells: found, level: 2, frontier }); continue; }
+        if (found.length) { steps.push({ cells: found, level: 2, kinds: [...real.kinds], run: real.run }); continue; }
       }
       if (maxLevel >= 3) {
         let t = null;
         for (let d = 1; d <= maxDepth && !t; d++) t = trialRound(d);
-        if (t) { steps.push({ cells: [t.cell], level: 3, depth: t.depth, frontier }); continue; }
+        if (t) { steps.push({ cells: t.cells, level: 3, depth: t.depth, chain: t.chain, ways: t.ways, kinds: [...t.kinds] }); continue; }
       }
       return;
     }
@@ -263,23 +279,31 @@ export function createSolver(board, opts = {}) {
       const id = q.values().next().value;
       q.delete(id);
       if (ctx.read) for (const c of cons[id].cells) ctx.read[c] = 1;
-      for (const [c, v] of single(cons[id], st)) if (st[c] < 0) { ctx.set(c, v); decided.push(c); }
+      ctx.cur = id;
+      for (const [c, v] of single(cons[id], st)) if (st[c] < 0) { ctx.set(c, v); decided.push(c); if (ctx.kinds) ctx.kinds.add(cons[id].kind); }
     }
     return decided;
   }
 
   // ---- two constraints ----
 
-  /** Level 2: pairs with a changed constraint, until the first that decides something. */
+  /**
+   * Level 2: pairs with a changed constraint, until the first that decides something (ctx.all: every pair of the
+   * constraints changed so far, so the step does not depend on which pair came first).
+   */
   function level2(ctx) {
     const { st, dirty } = ctx;
     const few = useTotal && countUnknown(st) <= TOTAL_PAIR;
-    while (dirty.size) {
-      const a = dirty.values().next().value;
+    const todo = ctx.all ? [...dirty] : null;
+    const all = [];
+    while (todo ? todo.length : dirty.size) {
+      const a = todo ? todo[todo.length - 1] : dirty.values().next().value;
+      if (todo && !dirty.has(a)) { todo.pop(); continue; }
       const A = cons[a];
       if (A.total && !few) { dirty.delete(a); continue; }
       const oa = open(A, st);
       if (!oa.U.length) { dirty.delete(a); continue; }
+      let again = false;
       if (ctx.read) for (const c of A.cells) ctx.read[c] = 1;
       const gen = ++markGen;
       for (const c of oa.U) mark[c] = gen;
@@ -304,12 +328,18 @@ export function createSolver(board, opts = {}) {
         if (res.length) {
           const decided = [];
           for (const [c, v] of res) if (st[c] < 0) { ctx.set(c, v); decided.push(c); }
-          if (decided.length) return decided; // `a` stays dirty: it may pair with others still
+          if (decided.length) {
+            if (ctx.kinds) { ctx.kinds.add(A.kind); ctx.kinds.add(B.kind); if (runA || isRun(B) || A.total || B.total) ctx.run = true; }
+            if (!ctx.all) return decided; // `a` stays dirty: it may pair with others still
+            all.push(...decided);
+            again = true;
+            break; // `a` again, with what it now knows
+          }
         }
       }
-      dirty.delete(a);
+      if (!again) dirty.delete(a);
     }
-    return [];
+    return all;
   }
 
   function countUnknown(st) { let k = 0; for (let i = 0; i < n; i++) if (st[i] < 0) k++; return k; }
@@ -443,21 +473,40 @@ export function createSolver(board, opts = {}) {
     return cells.sort((a, b) => recent[b] - recent[a]);
   }
 
-  /** One real decision from a trial of the given depth, or null. */
+  /**
+   * A real decision from trials of the given depth, or null: of the first trial that works and (depth 1) the next few
+   * cells tried, the one with the shortest chain. { cells, depth, chain, ways (trials that worked), kinds }.
+   */
   function trialRound(depth) {
     const cache = unknown > TOTAL_PAIR + 1; // near the end the honey total joins every trial: no cache
     const order = trialOrder();
+    const found = [];
+    let chain = Infinity, more = -1, best = null;
+    const kinds = new Set();
     for (const c of depth > 1 ? order.slice(0, DEEP_CELLS) : order) {
+      if (more >= 0 && more-- === 0) break;
       for (const v of [1, 0]) {
+        if (state[c] >= 0) break;
         const key = c * 8 + v * 4 + depth;
         const f = cache && failed.get(key);
         if (f && stillFails(f)) continue;
         const read = new Uint8Array(n);
-        if (contradicts(Int8Array.from(state), c, v, depth, read)) { real.set(c, 1 - v); return { cell: c, depth }; }
+        const out = {};
+        if (contradicts(Int8Array.from(state), c, v, depth, read, out)) {
+          if (out.chain < chain) { chain = out.chain; best = [c, 1 - v]; kinds.clear(); if (out.kind) kinds.add(out.kind); }
+          found.push(c);
+          if (depth > 1) break;
+          if (more < 0) more = MORE_TRIALS;
+          break;
+        }
         if (cache) failed.set(key, { epoch: events.length, read });
       }
+      if (depth > 1 && found.length) break;
     }
-    return null;
+    if (!found.length) return null;
+    // the shortest chain is the step (a player takes the easiest); the others found count as ways to go on
+    real.set(best[0], best[1]);
+    return { cells: [best[0]], depth, chain, ways: found.length, kinds };
   }
 
   /** Whether a failed trial would fail again: nothing it read changed since. */
@@ -476,11 +525,14 @@ export function createSolver(board, opts = {}) {
     };
   }
 
-  /** Whether assuming cell c = v runs into a contradiction (with nested trials when depth > 1). */
-  function contradicts(tmp, c, v, depth, read) {
+  /**
+   * Whether assuming cell c = v runs into a contradiction (with nested trials when depth > 1). out (optional) gets the
+   * cells set before the contradiction (chain) and the kind of the clue that broke.
+   */
+  function contradicts(tmp, c, v, depth, read, out) {
     const ctx = hypo(tmp, read);
     ctx.set(c, v);
-    if (!propagate(ctx)) return true;
+    if (!propagate(ctx)) { if (out) { out.chain = ctx.changed.length; out.kind = ctx.cur != null ? cons[ctx.cur].kind : null; } return true; }
     if (depth <= 1) return false;
     // nested trials, near what the assumption changed
     for (;;) {
@@ -488,10 +540,10 @@ export function createSolver(board, opts = {}) {
       for (const u of nearby(tmp, ctx.changed)) {
         const bad = [];
         for (const w of [1, 0]) { if (contradicts(Int8Array.from(tmp), u, w, depth - 1, read)) bad.push(w); }
-        if (bad.length === 2) return true;
+        if (bad.length === 2) { if (out) { out.chain = ctx.changed.length; out.kind = null; } return true; }
         if (bad.length === 1) {
           ctx.set(u, 1 - bad[0]);
-          if (!propagate(ctx)) return true;
+          if (!propagate(ctx)) { if (out) { out.chain = ctx.changed.length; out.kind = ctx.cur != null ? cons[ctx.cur].kind : null; } return true; }
           moved = true;
           break;
         }

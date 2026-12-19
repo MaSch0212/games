@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { TIERS, rate, starLines } from './classify.js';
+import { TIERS, rate, starLines, stepCost } from './classify.js';
 import { parse } from './rules.js';
 import { solve } from './solver.js';
 
@@ -25,9 +25,23 @@ test('an unsolvable level has no tier', () => {
   expect(rate(parse({ w: 1, h: 2, rows: ['e', 'h'], marks: ['n', '.'], lines: [] })).tier).toBe(0);
 });
 
-test('star lines grow with the capped cells and the tier', () => {
-  expect(starLines(full(5, 5), 1)).toEqual([1, 0]);
-  const [two, three] = starLines(full(33, 17), 5);
+test('star lines grow with the hard steps and the board', () => {
+  const steps = (k: number) => ({ solved: true, state: new Int8Array(0), steps: Array.from({ length: k }, () => ({ cells: [0], level: 2 })) });
+  expect(starLines(full(5, 5), 1, steps(0))).toEqual([1, 0]);
+  const [two, three] = starLines(full(33, 17), 5, steps(30));
   expect(Math.abs(two - 8)).toBeLessThanOrEqual(1);
   expect(Math.abs(three - 3)).toBeLessThanOrEqual(1);
+});
+
+test('a hard step that decides several cells costs less than one that decides one', () => {
+  expect(stepCost({ level: 2, cells: [1, 2, 3], run: false })).toBeLessThan(stepCost({ level: 2, cells: [1], run: false }));
+  expect(stepCost({ level: 3, depth: 1, chain: 8, cells: [1], ways: 1 })).toBeGreaterThan(stepCost({ level: 3, depth: 1, chain: 2, cells: [1], ways: 1 }));
+});
+
+test('the score grows slower than the board', () => {
+  const b = (w: number, h: number) => parse({ w, h, rows: Array(h).fill('e'.repeat(w)), marks: Array(h).fill('n'.repeat(w)), lines: [] });
+  const hard = { solved: true, state: new Int8Array(0), steps: [{ cells: [0], level: 3, depth: 1, chain: 3, ways: 1 }] };
+  const small = rate(b(10, 10), hard).score, big = rate(b(20, 20), hard).score;
+  expect(big).toBeLessThan(small);
+  expect(big).toBeGreaterThan(small / 4);
 });

@@ -19,7 +19,8 @@ test('two line clues compared (a subset) need level 2', () => {
   expect(solve(b, { maxLevel: 1 }).solved).toBe(false);
   const r = solve(b, { maxLevel: 2 });
   expect(r.solved).toBe(true);
-  expect(r.steps[0]).toMatchObject({ level: 2, cells: [0] });
+  expect(r.steps[0].level).toBe(2);
+  expect(r.steps[0].cells).toContain(0);
 });
 
 test('a capped cell keeps its clue to itself', () => {

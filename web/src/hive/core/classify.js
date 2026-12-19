@@ -1,48 +1,75 @@
-// Hive's difficulty: from the steps the solver needed. The numbers are a first guess, tuned in the polish rounds
-// (docs/hive-generator.md).
+// Hive's difficulty: from the steps the solver needed (docs/hive-generator.md has how the numbers were found).
+//
+// Each hard step (two clues together, or a trial) has a cost: what it asks of the player, less when several ways lead
+// on (a player who finds one of four is not stuck long). The score is their sum over the board's size (a big board
+// may hold more hard steps for the same difficulty, but not in proportion: each still has to be found).
 import { solve } from './solver.js';
 
 export const TIERS = ['easy', 'medium', 'hard', 'expert', 'master'];
 
-/** Weight of a round by its step: a single clue, two clues, a trial of depth 1 or 2. */
-export const WEIGHTS = { l2: 1, l3d1: 4, l3d2: 15 };
-/** The highest score of each tier (Master has none). A depth-2 trial is always Master. */
-export const LIMITS = { easy: 0, medium: 4, hard: 16, expert: 60 };
+/** The highest score of each tier but Master, and the hardest single step it may hold. A nested trial is Master. */
+// (calibrated on round 1 of docs/hive-generator.md: what the reviewers felt against the score)
+export const LIMITS = { easy: { score: 0, peak: 0 }, medium: { score: 6, peak: 1.5 }, hard: { score: 14, peak: 7 }, expert: { score: 22, peak: 9 } };
+/** Master's ceiling: harder than this is a slog, not a puzzle. */
+export const MASTER_MAX = 60;
 
-/** The highest score a level of `tier` may have (Master: grows with its capped cells, so big levels stay playable). */
-export function maxScore(tier, capped) {
-  if (tier >= 5) return 120 + capped * 0.15;
-  return LIMITS[TIERS[tier - 1]];
+/** What a hard step asks: two plain clues 1, with a run mark or the total 1.5, a trial 3 and more for a long chain. */
+export function stepBase(s) {
+  if (s.level === 2) return s.run ? 1.5 : 1;
+  if (s.depth > 1) return 10;
+  return Math.min(7, 3 + 0.5 * Math.max(0, (s.chain ?? 3) - 3));
 }
 
-/** { tier: 1..5 (0 when the level needs a guess), score, stats: { l1, l2, l3, l3d2, capped, minFrontier } }. */
+/** The cost of a hard step: its base, less when it decides several cells or several trials work. */
+export function stepCost(s) {
+  const ways = s.level === 2 ? s.cells.length : (s.ways ?? 1);
+  return (stepBase(s) * 2) / (1 + Math.min(ways, 4));
+}
+
+/** The highest score a level of `tier` may have. */
+export function maxScore(tier) {
+  return tier >= 5 ? MASTER_MAX : LIMITS[TIERS[tier - 1]].score;
+}
+
+/**
+ * { tier: 1..5 (0 when the level needs a guess), score, peak (hardest single step), stats: { l1, l2, l3, l3d2, capped,
+ * hard (hard steps), lead (share of the capped cells decided before the first hard step), stretch (the longest share
+ * decided by single clues in a row) } }.
+ */
 export function rate(board, solved = solve(board)) {
-  const st = { l1: 0, l2: 0, l3: 0, l3d2: 0, capped: 0, minFrontier: Infinity };
+  const st = { l1: 0, l2: 0, l3: 0, l3d2: 0, capped: 0, hard: 0, lead: 0, stretch: 0 };
   for (let c = 0; c < board.n; c++) if (!board.open[c]) st.capped++;
+  let sum = 0, peak = 0, run = 0, longest = 0, lead = -1;
   for (const s of solved.steps) {
-    if (s.level === 1) st.l1++;
-    else {
-      if (s.level === 2) st.l2++;
-      else { st.l3++; if (s.depth > 1) st.l3d2++; }
-      st.minFrontier = Math.min(st.minFrontier, s.frontier);
-    }
+    if (s.level === 1) { st.l1++; run += s.cells.length; continue; }
+    if (lead < 0) lead = run;
+    longest = Math.max(longest, run);
+    run = 0;
+    st.hard++;
+    if (s.level === 2) st.l2++;
+    else { st.l3++; if (s.depth > 1) st.l3d2++; }
+    sum += stepCost(s);
+    peak = Math.max(peak, stepBase(s));
   }
-  const score = st.l2 * WEIGHTS.l2 + (st.l3 - st.l3d2) * WEIGHTS.l3d1 + st.l3d2 * WEIGHTS.l3d2;
-  if (!solved.solved) return { tier: 0, score, stats: st };
-  let tier;
+  longest = Math.max(longest, run);
+  st.lead = st.capped ? Math.max(0, lead < 0 ? run : lead) / st.capped : 0;
+  st.stretch = st.capped ? longest / st.capped : 0;
+  const score = Math.round((sum / Math.max(1, Math.sqrt(st.capped / 100))) * 10) / 10;
+  if (!solved.solved) return { tier: 0, score, peak, stats: st };
+  let tier = 5;
   if (st.l3d2) tier = 5;
-  else if (score <= LIMITS.easy) tier = 1;
-  else if (score <= LIMITS.medium && !st.l3) tier = 2;
-  else if (score <= LIMITS.hard) tier = 3;
-  else if (score <= LIMITS.expert) tier = 4;
-  else tier = 5;
-  return { tier, score, stats: st };
+  else for (let t = 1; t <= 4; t++) {
+    const lim = LIMITS[TIERS[t - 1]];
+    if (score <= lim.score && peak <= lim.peak) { tier = t; break; }
+  }
+  return { tier, score, peak, stats: st };
 }
 
-/** [most mistakes for two stars, for three stars]: more room on big and hard levels. */
-export function starLines(board, tier) {
+/** [most mistakes for two stars, for three stars]: more room for more hard steps and a bigger board. */
+export function starLines(board, tier, solved = solve(board)) {
   let capped = 0;
   for (let c = 0; c < board.n; c++) if (!board.open[c]) capped++;
-  const three = Math.floor((capped * tier) / 750);
-  return [three + 1 + Math.floor((capped * tier) / 550), three];
+  const hard = solved.steps.filter((s) => s.level > 1).length;
+  const three = Math.floor(hard / 12 + capped / 450);
+  return [three + 1 + Math.floor(hard / 8 + capped / 450), three];
 }
