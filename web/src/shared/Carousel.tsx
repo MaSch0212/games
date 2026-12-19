@@ -5,7 +5,7 @@
 // All cards are laid out on top of each other and only the current one shows, so the dialog keeps the height of the
 // tallest card and does not jump as the cards turn. A card's body gets `active`: whether it is the one shown, so a
 // scene plays only there.
-import { createEffect, createSignal, For, type JSX, onMount, Show } from 'solid-js';
+import { createEffect, createSignal, For, type JSX, onCleanup, onMount, Show } from 'solid-js';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
 
@@ -34,6 +34,18 @@ export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: ()
   onMount(() => queueMicrotask(() => primary?.focus()));
   // bookmarks on one line that scrolls (a short screen): the current one is brought into view as the cards turn
   let marks: HTMLElement | undefined;
+  // which ends have more beyond them (data-more="start end"), for a style to fade just those
+  const ends = () => {
+    if (!marks) return;
+    const more = [marks.scrollLeft > 1 ? 'start' : '', marks.scrollLeft + marks.clientWidth < marks.scrollWidth - 1 ? 'end' : ''].filter(Boolean).join(' ');
+    if (marks.dataset.more !== more) marks.dataset.more = more;
+  };
+  onMount(() => {
+    if (!marks) return;
+    ends();
+    const ro = new ResizeObserver(ends); ro.observe(marks);
+    onCleanup(() => ro.disconnect());
+  });
   createEffect(() => {
     i();
     queueMicrotask(() => {
@@ -58,7 +70,7 @@ export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: ()
         {(close) => <button type="button" class="carousel-close" aria-label={t('close')} title={t('close')} onClick={() => close()()}><Icon name="x" /></button>}
       </Show>
       <Show when={sections().length > 1}>
-        <nav class="carousel-marks" ref={marks} aria-label={t('sections')}>
+        <nav class="carousel-marks" ref={marks} aria-label={t('sections')} onScroll={ends}>
           <For each={sections()}>
             {(s, k) => {
               const last = () => (sections()[k() + 1]?.first ?? n()) - 1;

@@ -116,8 +116,11 @@
   .hive-help .carousel-slide > h3 { margin: 0; }
   /* the sections on one line that scrolls sideways */
   .hive-help .carousel-marks { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none;
-    /* its ends fade, so the names cut off read as more to swipe to */
-    mask-image: linear-gradient(to right, transparent, #000 1.2rem, #000 calc(100% - 2rem), transparent); padding-inline: 0.6rem; }
+    padding: 0.1rem 0.6rem 0.35rem; /* room for the buttons' raised edge: a scrolling row clips what sticks out */ }
+  /* an end with more beyond it fades, so the names cut off there read as more to swipe to */
+  .hive-help .carousel-marks[data-more~="start"] { mask-image: linear-gradient(to right, transparent, #000 2rem); }
+  .hive-help .carousel-marks[data-more~="end"] { mask-image: linear-gradient(to left, transparent, #000 2rem); }
+  .hive-help .carousel-marks[data-more~="start"][data-more~="end"] { mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); }
   .hive-help .carousel-marks button { flex: none; padding: 0.2rem 0.6rem; font-size: 0.78rem; }
   .hive-help .carousel { gap: 0.5rem; }
 }
