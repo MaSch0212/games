@@ -111,6 +111,14 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   const [results, setResults] = createSignal(false);
   const showResults = props.daily && signInEnabled() ? () => setResults(true) : undefined;
   const def = props.def;
+  // room for each stat's widest value in this level (digits are equal-width, hive.css): a number that grows or shrinks
+  // while playing never moves the bar or makes it wrap (on a phone a 0 is wider than a 1)
+  const cells = def.rows.join('');
+  const room = {
+    caps: { 'min-width': `${String(cells.replace(/[^eh]/g, '').length).length}ch` },
+    honey: { 'min-width': `${String(cells.replace(/[^hH]/g, '').length).length}ch` },
+  };
+  const clockRoom = () => ({ 'min-width': `${Math.max(clock(def.par).length, clock(shownSec()).length) - 0.4}ch` });
   const navigate = useNavigate();
   const board = parse(def);
   const kept = progress.load(def);
@@ -384,10 +392,10 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
         </div>
         <div class="stats">
           <span title={t('mistakes')}><Icon name="x" /><span class="vh">{t('mistakes')}</span> <b classList={{ low: counts().mistakes > def.stars[1] }}>{counts().mistakes}</b></span>
-          <span title={t('caps')}><Hex kind="cap" /><span class="vh">{t('caps')}</span> <b>{counts().caps}</b></span>
-          <span title={t('honeyLeft')} classList={{ 'tip-cue': tipOn() && !!tip()?.total }}><Hex kind="honey" /><span class="vh">{t('honeyLeft')}</span> <b>{counts().honey}</b></span>
+          <span title={t('caps')}><Hex kind="cap" /><span class="vh">{t('caps')}</span> <b style={room.caps}>{counts().caps}</b></span>
+          <span title={t('honeyLeft')} classList={{ 'tip-cue': tipOn() && !!tip()?.total }}><Hex kind="honey" /><span class="vh">{t('honeyLeft')}</span> <b style={room.honey}>{counts().honey}</b></span>
           <span title={t('parTitle', { t: clock(def.par) })}>
-            <Icon name="clock" /><span class="vh">{t('time')}</span> <b class="clock" classList={{ over: shownSec() > def.par }}>{clock(shownSec())}</b>
+            <Icon name="clock" /><span class="vh">{t('time')}</span> <b class="clock" style={clockRoom()} classList={{ over: shownSec() > def.par }}>{clock(shownSec())}</b>
             <span class="to-beat"><span aria-hidden="true">/</span><span class="vh">{t('toBeat')}</span> {clock(def.par)}</span>
           </span>
         </div>

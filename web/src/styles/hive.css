@@ -47,6 +47,7 @@
 }
 .hive-stats { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.3rem 0.5rem; }
 .hive-stats .stats > span { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.hive-stats .stats b { display: inline-block; text-align: center; font-variant-numeric: tabular-nums; }
 .hive-stats .stats .i { width: 1.1em; height: 1.1em; flex: none; }
 .hive-stats .hex .wall { fill: #f6e2a6; stroke: #9b7330; stroke-width: 1.5; }
 .hive-stats .hex.honey .fill { fill: #ec8f0c; stroke: #8a4a06; stroke-width: 1; }
