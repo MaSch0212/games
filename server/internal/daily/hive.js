@@ -2870,8 +2870,15 @@ var gen = (function(exports) {
 				"line",
 				"hole"
 			]
+		},
+		{
+			id: "patch",
+			features: ["count", "patch"]
 		}
 	];
+	/** The first week with patches among the themes: the weeks before keep the themes drawn without them. */
+	var PATCH_FROM = "2027-01-04";
+	var themesOn = (date) => date < "2027-01-04" ? THEMES.filter((t) => t.id !== "patch") : THEMES;
 	/** How many weeks before a theme may come again. */
 	var THEME_GAP = 4;
 	/** The tier of each weekday, Monday first. */
@@ -2920,10 +2927,11 @@ var gen = (function(exports) {
 	/** The theme of the week `date` is in: drawn among those not used in the THEME_GAP weeks before. */
 	function weekTheme(date) {
 		const week = Math.floor((dayNumber(mondayOf(date)) - dayNumber(EPOCH)) / 7);
-		if (week < 0) return THEMES[hash("hive-week-" + week) % THEMES.length];
+		const before = themesOn("0000-00-00");
+		if (week < 0) return before[hash("hive-week-" + week) % before.length];
 		while (themeOrder.length <= week) {
 			const i = themeOrder.length, recent = themeOrder.slice(-4);
-			const free = THEMES.filter((t) => !recent.includes(t));
+			const free = themesOn(addDays(EPOCH, 7 * i)).filter((t) => !recent.includes(t));
 			themeOrder.push(free[hash("hive-week-" + i) % free.length]);
 		}
 		return themeOrder[week];
@@ -2982,7 +2990,8 @@ var gen = (function(exports) {
 	/** A holiday level: { id, holiday, year, n, from, to, day, features, ...the level } or null. */
 	function generateHiveHoliday(holiday, year, n, opts = {}) {
 		const plan = holidayPlan(holiday, year, n), tier = HOLIDAY_DIFFICULTIES.indexOf(plan.difficulty) + 2;
-		const theme = THEMES[hash("hive-" + plan.id) % THEMES.length];
+		const themes = themesOn(plan.from);
+		const theme = themes[hash("hive-" + plan.id) % themes.length];
 		const sizes = HOLIDAY_SIZES[tier], [w, h] = sizes[plan.seed % sizes.length];
 		const level = makeLevel({
 			w,
@@ -3006,6 +3015,7 @@ var gen = (function(exports) {
 	}
 	exports.DAY_SIZES = DAY_SIZES;
 	exports.DAY_TIERS = DAY_TIERS;
+	exports.PATCH_FROM = PATCH_FROM;
 	exports.THEMES = THEMES;
 	exports.THEME_GAP = THEME_GAP;
 	exports.generateHiveDaily = generateHiveDaily;

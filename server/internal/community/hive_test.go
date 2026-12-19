@@ -166,3 +166,10 @@ func TestHivePatchesKept(t *testing.T) {
 		t.Fatalf("a level without patches says patches: %s", raw)
 	}
 }
+
+func TestHiveCheckKeepsPatchFeature(t *testing.T) {
+	c := HiveCheck{Status: "ok", Tier: 2, Label: "Medium", Stars: []int{1, 0}, Par: 60, Features: []string{"count", "patch", "nope"}}.clean()
+	if strings.Join(c.Features, ",") != "count,patch" {
+		t.Fatalf("features %v", c.Features)
+	}
+}

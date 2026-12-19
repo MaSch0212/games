@@ -11,7 +11,7 @@
 //
 // The generator stops at a time budget, so a level may depend on the machine as well as on its date: the server makes
 // each one once and keeps it.
-import { dayNumber, mondayOf, weekday } from '../../sokoban/core/dates.js';
+import { addDays, dayNumber, mondayOf, weekday } from '../../sokoban/core/dates.js';
 import { HOLIDAY_DIFFICULTIES, holidayPlan } from '../../sokoban/core/holidays.js';
 import { generate } from './generator.js';
 import { parSeconds } from './par.js';
@@ -32,7 +32,11 @@ export const THEMES = [
   { id: 'hidden', features: ['count', 'hidden'] },
   { id: 'lineRun', features: ['count', 'line', 'lineRun'] },
   { id: 'hole', features: ['count', 'line', 'hole'] },
+  { id: 'patch', features: ['count', 'patch'] },
 ];
+/** The first week with patches among the themes: the weeks before keep the themes drawn without them. */
+export const PATCH_FROM = '2027-01-04';
+const themesOn = (date) => (date < PATCH_FROM ? THEMES.filter((t) => t.id !== 'patch') : THEMES);
 /** How many weeks before a theme may come again. */
 export const THEME_GAP = 4;
 /** The tier of each weekday, Monday first. */
@@ -57,10 +61,12 @@ const themeOrder = [];
 /** The theme of the week `date` is in: drawn among those not used in the THEME_GAP weeks before. */
 export function weekTheme(date) {
   const week = Math.floor((dayNumber(mondayOf(date)) - dayNumber(EPOCH)) / 7);
-  if (week < 0) return THEMES[hash('hive-week-' + week) % THEMES.length];
+  const before = themesOn('0000-00-00');
+  if (week < 0) return before[hash('hive-week-' + week) % before.length];
   while (themeOrder.length <= week) {
     const i = themeOrder.length, recent = themeOrder.slice(-THEME_GAP);
-    const free = THEMES.filter((t) => !recent.includes(t));
+    const monday = addDays(EPOCH, 7 * i);
+    const free = themesOn(monday).filter((t) => !recent.includes(t));
     themeOrder.push(free[hash('hive-week-' + i) % free.length]);
   }
   return themeOrder[week];
@@ -96,7 +102,8 @@ export function generateHiveDaily(date, opts = {}) {
 /** A holiday level: { id, holiday, year, n, from, to, day, features, ...the level } or null. */
 export function generateHiveHoliday(holiday, year, n, opts = {}) {
   const plan = holidayPlan(holiday, year, n), tier = HOLIDAY_DIFFICULTIES.indexOf(plan.difficulty) + 2;
-  const theme = THEMES[hash('hive-' + plan.id) % THEMES.length];
+  const themes = themesOn(plan.from);
+  const theme = themes[hash('hive-' + plan.id) % themes.length];
   const sizes = HOLIDAY_SIZES[tier], [w, h] = sizes[plan.seed % sizes.length];
   const level = makeLevel({ w, h, tier, features: theme.features, seed: plan.seed, budgetMs: opts.budgetMs ?? BUDGET[tier - 1] });
   return level && { id: 'h' + plan.id, holiday, year, n, from: plan.from, to: plan.to, day: plan.day, features: theme.features, ...level };

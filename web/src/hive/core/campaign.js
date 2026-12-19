@@ -12,6 +12,7 @@ export const CHAPTERS = [
   { id: 'hidden', adds: ['hidden'] },
   { id: 'lineRun', adds: ['lineRun'] },
   { id: 'hole', adds: ['hole'] },
+  { id: 'patch', adds: ['patch'] },
   { id: 'challenge', adds: [] },
 ];
 
@@ -34,6 +35,7 @@ const STEPS = {
   hidden: [2, 3, 3, 4],
   lineRun: [2, 3, 3, 4],
   hole: [2, 3, 3, 4, 4],
+  patch: [1, 2, 2, 3, 3],
 };
 const CHALLENGE = [3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5];
 
@@ -57,7 +59,8 @@ export function campaignSlots(tail = 0) {
   const have = [];
   for (const ch of CHAPTERS) {
     have.push(...ch.adds);
-    const features = [...have];
+    // the challenge keeps to what came before patches (they came later, and its levels were built before them)
+    const features = ch.id === 'challenge' ? have.filter((f) => f !== 'patch') : [...have];
     if (ch.id === 'challenge') {
       CHALLENGE.forEach((tier, i) => {
         const sizes = SIZES[tier], last = i >= CHALLENGE.length - 2;
@@ -88,7 +91,7 @@ export function campaignSlots(tail = 0) {
     const sizes = SIZES[tier];
     const [w, h] = sizes[(i * 7 + 3) % sizes.length];
     // most levels use most features: drop one or two now and then, never counts
-    const drop = [null, 'hole', null, 'lineRun', 'radius', null, 'hidden', i % 20 < 10 ? 'together' : 'apart', null, 'line'][i % 10];
+    const drop = [null, 'hole', 'patch', 'lineRun', 'radius', null, 'hidden', i % 20 < 10 ? 'together' : 'apart', null, 'line'][i % 10];
     const features = all.filter((f) => f !== drop && !(drop === 'line' && (f === 'lineRun' || f === 'hole')));
     slots.push({ key: `tail-${i + 1}`, chapter: 'tail', tier, w, h, features });
   }

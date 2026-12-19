@@ -18,15 +18,16 @@ export const SCENES = {
   hidden: { w: 3, h: 3, rows: ['Eeh', 'eee', 'heE'], marks: ['qn.', 'nnn', '.nn'] },
   lineRun: { w: 4, h: 2, rows: ['eehh', 'Eheh'], marks: ['nn..', 'n.n.'], lines: [[3, 0, 'sw', 'a']] },
   hole: { w: 3, h: 4, rows: ['eee', 'hh.', 'Eeh', 'eEh'], marks: ['nnn', '...', 'nn.', 'nn.'], lines: [[2, 0, 's', ''], [2, 2, 's', '']] },
+  patch: { w: 4, h: 3, rows: ['eeee', 'ehe.', 'hhEh'], marks: ['nnnn', 'n.n.', '..n.'], patches: ['.a..', '.aa.', '....'] },
 };
 
 /**
  * The level of a scene (rules.js format).
- * @returns {{ w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][] }}
+ * @returns {{ w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][], patches?: string[] }}
  */
 export function sceneLevel(id) {
-  const s = SCENES[id];
-  return { w: s.w, h: s.h, rows: s.rows, marks: s.marks, lines: /** @type {[number, number, string, string][]} */ (s.lines ?? []) };
+  const s = /** @type {{ w: number, h: number, rows: string[], marks: string[], lines?: unknown[], patches?: string[] }} */ (SCENES[id]);
+  return { w: s.w, h: s.h, rows: s.rows, marks: s.marks, lines: /** @type {[number, number, string, string][]} */ (s.lines ?? []), ...(s.patches ? { patches: s.patches } : {}) };
 }
 
 /** The capped cells (board indices) in the order a player finds them: step by step, as the solver decides them. */
@@ -71,4 +72,5 @@ export const CARDS = {
   hidden: ['hidden'],
   lineRun: ['lineRun'],
   hole: ['hole'],
+  patch: ['patch'],
 };

@@ -31,7 +31,7 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
-const HELP_FEATURES = ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole'];
+const HELP_FEATURES = ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole', 'patch'];
 
 export function HubPage() {
   usePageClass('hub', t('title'));

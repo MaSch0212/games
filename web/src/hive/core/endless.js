@@ -7,7 +7,7 @@ import { makeRng, pick } from './random.js';
 import { parse } from './rules.js';
 
 /** The features a player may pick (counts are always there). */
-export const CUSTOM = ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole'];
+export const CUSTOM = ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole', 'patch'];
 export const DIFFICULTIES = ['mixed', 'easy', 'medium', 'hard', 'expert', 'master'];
 /** How a mixed level's tier falls: mostly Medium to Expert. */
 const MIXED = [0.1, 0.25, 0.3, 0.2, 0.15];

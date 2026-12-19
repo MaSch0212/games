@@ -73,7 +73,8 @@ function featuresOn(board: ReturnType<typeof parse>, def: HiveLevel) {
     // a gap inside the board behind the clue's edge: a hole (the board's edge is not)
     return up[0] >= 0 && up[1] >= 0 && up[0] < board.w && up[1] < board.h && board.idx[up[1] * board.w + up[0]] < 0 && board.lines.some((o: { cell: number; dir: string }) => o !== l && o.dir === l.dir);
   })) f.add('hole');
-  return ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole'].filter((k) => f.has(k));
+  if (board.patches?.length) f.add('patch');
+  return ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole', 'patch'].filter((k) => f.has(k));
 }
 
 /** The reveal log (owner's calibration of par): one entry per correct reveal, the time since the last and its step. */

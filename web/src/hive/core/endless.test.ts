@@ -23,3 +23,8 @@ test('an Easy level comes with its par and features', () => {
   expect(l!.par).toBeGreaterThan(0);
   expect(l!.rows.length).toBeGreaterThan(0);
 });
+
+test('patches are among the features an Endless level may have', async () => {
+  const { CUSTOM } = await import('./endless.js');
+  expect(CUSTOM).toContain('patch');
+});

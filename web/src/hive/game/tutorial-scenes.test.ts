@@ -15,6 +15,7 @@ const without: Record<string, (lv: Level) => Level> = {
   apart: (lv) => marksTo(lv, 'a', 'n'),
   lineRun: (lv) => ({ ...lv, lines: lv.lines.map(([x, y, d]) => [x, y, d, ''] as [number, number, string, string]) }),
   hole: (lv) => ({ ...lv, lines: lv.lines.slice(0, 1) }),
+  patch: (lv) => ({ ...lv, patches: undefined }),
 };
 
 describe('tutorial scenes', () => {
@@ -78,4 +79,9 @@ describe('the Controls pages', () => {
     for (const lang of Object.values(STRINGS) as Record<string, string>[])
       for (const id of CONTROLS) for (const k of ['mouse', 'touch']) expect(lang[`ctl.${id}.${k}`], `ctl.${id}.${k}`).toBeTruthy();
   });
+});
+
+it('the patch card has its scene, with a patch', () => {
+  expect(CARDS.patch).toEqual(['patch']);
+  expect(sceneLevel('patch').patches).toBeDefined();
 });

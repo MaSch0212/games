@@ -19,7 +19,7 @@ const (
 )
 
 var (
-	hiveFeatures = []string{"count", "together", "apart", "hidden", "radius", "line", "lineRun", "hole"}
+	hiveFeatures = []string{"count", "together", "apart", "hidden", "radius", "line", "lineRun", "hole", "patch"}
 	hiveDirs     = []string{"s", "se", "sw"}
 	hiveMods     = []string{"", "c", "a"}
 )

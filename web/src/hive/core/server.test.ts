@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, test } from 'vitest';
 import { addDays } from '../../sokoban/core/dates.js';
 import { levelErrors } from './rules.js';
 import { DAY_SIZES, DAY_TIERS, THEME_GAP, THEMES, generateHiveDaily, generateHiveHoliday, weekTheme } from './server.js';
@@ -23,7 +23,7 @@ describe('Hive daily challenges', () => {
 
   it('never gives a week the theme of the weeks just before', () => {
     const ids = THEMES.map((t) => t.id);
-    expect(ids).toEqual(['plain', 'radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole']);
+    expect(ids).toEqual(['plain', 'radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole', 'patch']);
     let monday = '2024-01-01';
     const seen: string[] = [];
     for (let w = 0; w < 300; w++, monday = addDays(monday, 7)) {
@@ -43,4 +43,13 @@ describe('Hive daily challenges', () => {
     expect(l.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(levelErrors(l)).toEqual([]);
   }, 60000);
+});
+
+test('the weeks before patches came keep their themes; patch weeks come after', async () => {
+  const { weekTheme } = await import('./server.js');
+  const pinned = [["2026-06-08","lineRun"],["2026-06-15","apart"],["2026-06-22","together"],["2026-06-29","hole"],["2026-07-06","plain"],["2026-07-13","line"],["2026-07-20","hidden"],["2026-07-27","lineRun"],["2026-08-03","radius"],["2026-08-10","together"],["2026-08-17","apart"],["2026-08-24","hole"],["2026-08-31","plain"],["2026-09-07","radius"],["2026-09-14","lineRun"],["2026-09-21","apart"],["2026-09-28","together"],["2026-10-05","plain"],["2026-10-12","hole"],["2026-10-19","hidden"],["2026-10-26","line"],["2026-11-02","radius"],["2026-11-09","lineRun"],["2026-11-16","together"],["2026-11-23","hidden"],["2026-11-30","hole"],["2026-12-07","plain"],["2026-12-14","line"],["2026-12-21","apart"],["2026-12-28","lineRun"]];
+  for (const [date, id] of pinned) expect(weekTheme(date).id, date).toBe(id);
+  const later = Array.from({ length: 40 }, (_, i) => weekTheme(new Date(Date.UTC(2027, 0, 4 + 7 * i)).toISOString().slice(0, 10)));
+  expect(later.some((t) => t.id === 'patch')).toBe(true);
+  expect(later.find((t) => t.id === 'patch')!.features).toEqual(['count', 'patch']);
 });
