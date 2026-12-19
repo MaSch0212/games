@@ -35,7 +35,7 @@ const R = 20, S3 = Math.sqrt(3);
 const C = { wax: '#f2d27a', waxEdge: '#c99a2e', honey: '#e8930c', honeyEdge: '#9a5a05', empty: '#3b2a20', emptyEdge: '#1f1510', text: '#fff6e0', dark: '#3b2a20', line: '#7a4a10' };
 
 const hexPath = (cx, cy) => Array.from({ length: 6 }, (_, i) => { const a = (Math.PI / 3) * i; return `${(cx + R * 0.94 * Math.cos(a)).toFixed(1)},${(cy + R * 0.94 * Math.sin(a)).toFixed(1)}`; }).join(' ');
-const centre = (x, y) => [R + x * 1.5 * R, R * 1.6 + (y + (x & 1) * 0.5) * S3 * R];
+const centre = (x, y) => [R * 2.4 + x * 1.5 * R, R * 1.8 + (y + (x & 1) * 0.5) * S3 * R];
 const label = (v, mod) => (mod === HIDDEN ? '?' : mod === TOGETHER ? `{${v}}` : mod === APART ? `-${v}-` : `${v}`);
 const EDGE = { s: -90, se: -150, sw: -30 }; // where the clue sits: above the top edge, the upper-left or upper-right edge
 
@@ -44,7 +44,7 @@ function draw(level, solution) {
   const solved = solution ? solve(b) : null;
   const stepOf = new Map();
   solved?.steps.forEach((s, i) => s.cells.forEach((c) => stepOf.set(c, { n: i + 1, level: s.level, depth: s.depth })));
-  const W = R * 2 + (b.w - 1) * 1.5 * R + R, H = R * 3.2 + (b.h + 0.5) * S3 * R;
+  const W = R * 4.8 + (b.w - 1) * 1.5 * R, H = R * 3.4 + (b.h + 0.5) * S3 * R;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W.toFixed(0)}" height="${H.toFixed(0)}" style="background:#2a1d14">`;
   for (let c = 0; c < b.n; c++) {
     const [x, y] = b.pos[c];

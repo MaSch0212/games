@@ -1,0 +1,67 @@
+// A sample of Hive levels for judging the generator (docs/hive-generator.md): every tier, several sizes and feature
+// mixes. Runs at below-normal priority.
+//
+//   node tools/hive/sample.mjs <out dir> [--seed 1] [--png]
+//
+// Writes <out>/levels.json, <out>/stats.md (per level: time, tier, solver steps, clue counts) and, per level,
+// <out>/<n>.html (the start and the solution with the solver's steps) and with --png <out>/<n>.png (headless Edge or
+// Chrome: EDGE=<path> picks one).
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { rate } from '../../web/src/hive/core/classify.js';
+import { generate } from '../../web/src/hive/core/generator.js';
+import { RADIUS, TOGETHER, APART, HIDDEN, clueValue, parse } from '../../web/src/hive/core/rules.js';
+
+try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* not allowed: run as is */ }
+
+const args = process.argv.slice(2);
+const out = path.resolve(args[0] ?? 'hive-sample');
+const seed0 = +(args[args.indexOf('--seed') + 1] || 1);
+const png = args.includes('--png');
+mkdirSync(out, { recursive: true });
+
+const ALL = ['count', 'ring', 'hidden', 'radius', 'line', 'lineRun', 'hole'];
+export const SAMPLE = [
+  [1, 7, 5, ['count']], [1, 10, 7, ['count', 'line']], [1, 12, 8, ['count', 'radius']],
+  [2, 10, 7, ['count', 'radius']], [2, 12, 8, ['count', 'ring']], [2, 14, 9, ['count', 'line', 'hole']],
+  [3, 12, 8, ['count', 'ring', 'hidden']], [3, 14, 9, ['count', 'line', 'lineRun']], [3, 16, 10, ALL],
+  [4, 18, 10, ALL], [4, 22, 12, ['count', 'line', 'radius']], [4, 33, 17, ALL],
+  [5, 14, 9, ALL], [5, 22, 12, ALL], [5, 33, 17, ALL], [5, 33, 17, ['count', 'line', 'ring']],
+];
+
+const browser = process.env.EDGE ?? ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/chromium'].find(existsSync);
+const levels = [];
+let md = '| # | asked | size | features | time | tier | score | steps 1/2/3 (nested) | cells | honey % | open | lines | radius | {} - | ? | zeros % |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n';
+SAMPLE.forEach(([tier, w, h, features], i) => {
+  const t0 = performance.now();
+  const g = generate({ w, h, tier, features, seed: seed0 * 1000 + i });
+  const ms = performance.now() - t0;
+  if (!g) { md += `| ${i + 1} | ${tier} | ${w}×${h} | ${features.join(' ')} | ${(ms / 1000).toFixed(1)} s | none | | | | | | | | | | |\n`; return; }
+  const level = { ...g.level, id: `sample-${i + 1}` };
+  levels.push(level);
+  const b = parse(level), r = rate(b);
+  let honey = 0, open = 0, radius = 0, run = 0, hidden = 0, zeros = 0, empties = 0;
+  for (let c = 0; c < b.n; c++) {
+    honey += b.honey[c]; open += b.open[c];
+    if (b.mark[c] === RADIUS) radius++;
+    if (b.mark[c] === TOGETHER || b.mark[c] === APART) run++;
+    if (b.mark[c] === HIDDEN) hidden++;
+    if (!b.honey[c]) { empties++; if (clueValue(b, { kind: 'cell', cell: c }) === 0) zeros++; }
+  }
+  run += b.lines.filter((l) => l.mod === TOGETHER || l.mod === APART).length;
+  md += `| ${i + 1} | ${tier} | ${w}×${h} | ${features.join(' ')} | ${(ms / 1000).toFixed(1)} s | ${r.tier} | ${r.score} | ${r.stats.l1}/${r.stats.l2}/${r.stats.l3} (${r.stats.l3d2}) | ${b.n} | ${Math.round((100 * honey) / b.n)} | ${open} | ${b.lines.length} | ${radius} | ${run} | ${hidden} | ${Math.round((100 * zeros) / Math.max(1, empties))} |\n`;
+  const file = path.join(out, `${i + 1}.json`);
+  writeFileSync(file, JSON.stringify(level));
+  const html = path.join(out, `${i + 1}.html`);
+  execFileSync(process.execPath, [path.join(import.meta.dirname, 'show.mjs'), file, '--solution', '--out', html]);
+  if (png && browser) {
+    const width = Math.round((w * 1.5 + 4) * 20 * 2 + 60), height = Math.round((h + 3) * 35 + 90);
+    execFileSync(browser, ['--headless', '--disable-gpu', `--user-data-dir=${path.join(os.tmpdir(), 'hive-sample-browser')}`, `--screenshot=${path.join(out, `${i + 1}.png`)}`, `--window-size=${width},${height}`, 'file:///' + html.replace(/\\/g, '/')], { stdio: 'ignore' });
+  }
+  process.stdout.write(`${i + 1} `);
+});
+writeFileSync(path.join(out, 'levels.json'), JSON.stringify(levels, null, 1));
+writeFileSync(path.join(out, 'stats.md'), md);
+console.log(`\n${levels.length} levels -> ${out}`);
