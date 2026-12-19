@@ -1,17 +1,21 @@
-// Draws the app icons into web/public: Pim, the character of every game, in the middle of the app's background. Pim is
+// Draws the app icons into web/public: Pim, the character of every game, in the middle of the app's background, with a
+// soft shadow below and the background lighter at the top. (iOS 26 gives a web app's icon such a background and
+// shadow only when the icon is transparent, and then on a grey of its own; drawn here they keep the app's colours.) Pim is
 // drawn as the games draw Pim (drawPlayer in web/src/sokoban/game/paint.js), at rest. One
 // description of the shapes makes both the SVG favicon and the PNGs. Run after changing the artwork:
 //   node tools/make-icons.mjs
 import { writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 
-const BG = '#14171f';
+const BG = { top: '#3a4460', bottom: '#14171f' }; // from top to bottom of the icon
 
 // Pim in units of Pim's radius, middle at 0,0. Painted in this order, each over the ones before.
 const GRADIENT = { x0: -0.35, y0: -0.45, r0: 0.1, x1: 0, y1: 0, r1: 1.05, stops: [[0, '#a6d6ff'], [0.45, '#5aa9ff'], [1, '#2d6fd6']] };
 const LOOK = 0.2; // as at rest in the games: a little down, at the player
 const EYE_Y = -0.08 + LOOK * 0.12, PUPIL_Y = EYE_Y + LOOK * 0.23 * 0.35;
 const PIM = [
+  // the shadow: black, its opacity by the distance from its middle, a little below Pim's
+  { shape: 'shadow', y: 0.2, stops: [[0, 0.65], [0.9, 0.55], [1.1, 0.25], [1.45, 0]] },
   { shape: 'body' },
   { shape: 'ring', r: 1, width: 0.09, fill: [10, 30, 70, 0.55] },
   { shape: 'ellipse', x: -0.42, y: -0.5, rx: 0.2, ry: 0.12, rot: -34, fill: [255, 255, 255, 0.45] }, // shine
@@ -47,11 +51,23 @@ function gradientAt(x, y) {
   return [...hex(stops.at(-1)[1]), 1];
 }
 
-function paintAt(x, y) {
-  let c = hex(BG);
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+
+function shadowAlpha(p, d) {
+  for (let i = 1; i < p.stops.length; i++) {
+    const [da, aa] = p.stops[i - 1], [db, ab] = p.stops[i];
+    if (d <= db) return aa + (ab - aa) * (d - da) / (db - da);
+  }
+  return 0;
+}
+
+// v: height in the icon, 0 at the top and 1 at the bottom
+function paintAt(x, y, v) {
+  let c = mix(hex(BG.top), hex(BG.bottom), v);
   for (const p of PIM) {
     let fill = null;
-    if (p.shape === 'body') { if (x * x + y * y <= 1) fill = gradientAt(x, y); }
+    if (p.shape === 'shadow') fill = [0, 0, 0, shadowAlpha(p, Math.hypot(x, y - p.y))];
+    else if (p.shape === 'body') { if (x * x + y * y <= 1) fill = gradientAt(x, y); }
     else if (p.shape === 'ring') { if (Math.abs(Math.hypot(x, y) - p.r) <= p.width / 2) fill = p.fill; }
     else {
       const a = ((p.rot ?? 0) * Math.PI) / 180, ux = x - p.x, uy = y - p.y;
@@ -72,7 +88,7 @@ function png(size, place) {
       for (let sy = 0; sy < SS; sy++) {
         for (let sx = 0; sx < SS; sx++) {
           const u = (px + (sx + 0.5) / SS) / size, v = (py + (sy + 0.5) / SS) / size;
-          paintAt((u - place.x) / place.r, (v - place.y) / place.r).forEach((c, i) => { sum[i] += c; });
+          paintAt((u - place.x) / place.r, (v - place.y) / place.r, v).forEach((c, i) => { sum[i] += c; });
         }
       }
       sum.forEach((v, i) => { raw[py * (size * 3 + 1) + 1 + px * 3 + i] = Math.round(v / (SS * SS)); });
@@ -97,15 +113,19 @@ function svg(place) {
   const n = (v) => +v.toFixed(4);
   const rgba = ([r, g, b, a]) => `rgb(${r} ${g} ${b}${a < 1 ? ` / ${a}` : ''})`;
   const { x0, y0, r0, x1, y1, r1, stops } = GRADIENT;
+  const shadow = PIM.find((p) => p.shape === 'shadow'), reach = shadow.stops.at(-1)[0];
   const parts = PIM.map((p) => {
+    if (p.shape === 'shadow') return `<circle cy="${p.y}" r="${reach}" fill="url(#shadow)"/>`;
     if (p.shape === 'body') return '<circle r="1" fill="url(#pim)"/>';
     if (p.shape === 'ring') return `<circle r="${p.r}" fill="none" stroke="${rgba(p.fill)}" stroke-width="${p.width}"/>`;
     const rot = p.rot ? ` transform="rotate(${p.rot} ${n(p.x)} ${n(p.y)})"` : '';
     return `<ellipse cx="${n(p.x)}" cy="${n(p.y)}" rx="${p.rx}" ry="${p.ry}"${rot} fill="${rgba(p.fill)}"/>`;
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><radialGradient id="pim" gradientUnits="userSpaceOnUse" fx="${x0}" fy="${y0}" fr="${r0}" cx="${x1}" cy="${y1}" r="${r1}">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</radialGradient></defs>
-<rect width="512" height="512" fill="${BG}"/>
+<defs><linearGradient id="bg" x2="0" y2="1"><stop offset="0" stop-color="${BG.top}"/><stop offset="1" stop-color="${BG.bottom}"/></linearGradient>
+<radialGradient id="shadow" gradientUnits="userSpaceOnUse" cy="${shadow.y}" r="${reach}">${shadow.stops.map(([d, a]) => `<stop offset="${n(d / reach)}" stop-color="#000" stop-opacity="${a}"/>`).join('')}</radialGradient>
+<radialGradient id="pim" gradientUnits="userSpaceOnUse" fx="${x0}" fy="${y0}" fr="${r0}" cx="${x1}" cy="${y1}" r="${r1}">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</radialGradient></defs>
+<rect width="512" height="512" fill="url(#bg)"/>
 <g transform="translate(${n(place.x * 512)} ${n(place.y * 512)}) scale(${n(place.r * 512)})">
 ${parts.join('\n')}
 </g>
