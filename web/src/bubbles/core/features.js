@@ -2,18 +2,14 @@
 // (tools/bubbles/build-levels.mjs builds it; generator.js makes each level). Plain JS, deterministic from the seed.
 import * as E from './engine.js';
 
-/** The features with a chapter, in play order. */
-export const FEATURES = ['stone', 'blast', 'breaker', 'wild', 'pegs'];
 /**
- * The features added later (2026-12-18): their chapters come after the challenge, so the levels before them keep
- * their places (and ids).
+ * The campaign's chapters in play order (2026-12-19): the basics, then one chapter per special bubble, the fireflies
+ * goal and the power meter. Each starts with HAND levels built by hand (tools/bubbles/levels/tutorials.json), then
+ * CHAPTER_TIERS generated ones; then the waves (WAVES), every special mixed.
  */
-export const LATER = ['cloud', 'turn', 'countdown', 'chameleon', 'ice', 'clear', 'paint', 'key', 'firefly', 'powers'];
-/**
- * Chapters that are no special bubble of their own to mix into other levels: the fireflies are a goal, the powers the
- * power meter (on in every level of its chapter).
- */
-export const NO_MIX = ['firefly', 'powers'];
+export const CHAPTERS = ['basics', 'stone', 'blast', 'bomb', 'breaker', 'wild', 'pegs', 'cloud', 'turn', 'countdown', 'chameleon', 'ice', 'clear', 'paint', 'key', 'firefly', 'powers'];
+/** The special bubbles (a level has 0 to 3 of them), in the order the campaign brings them. */
+export const SPECIALS = CHAPTERS.filter((c) => !['basics', 'firefly', 'powers'].includes(c));
 
 /**
  * How each special is used in a level (2026-12-18: a level has 0 to 3 specials, docs/bubbles-generator.md "Several
@@ -124,19 +120,6 @@ export const COUNTDOWN = [[6, 8], [5, 7], [4, 6], [4, 5], [3, 5]];
  * look); row-breaker levels a full-width shape (rows of 5+ bubbles to put a breaker in).
  */
 export const COMPOSE_FOR = { stone: { force: { ceil: 'hooks' }, chance: 0.4 }, breaker: { force: { layout: 'shape' }, chance: 0.6 } };
-/** Big bombs: in about one level in BOMB_SHARE from the middle of the campaign on (never in a tutorial), at most one. */
-export const BOMB_SHARE = 0.25;
-
-/**
- * The chapter layout. Every feature chapter: a tutorial level, then levels from Easy up; the last two mix the feature
- * with one feature from an earlier chapter (one of it). Basics and the challenge are plain (bombs aside).
- */
-export const CHAPTER = {
-  basics: { tiers: [1, 1, 1, 2, 2, 2, 2, 3] },
-  feature: { tiers: [1, 1, 2, 2, 3, 3, 4, 4], mixFrom: 6 }, // slot 0 is the tutorial
-  challenge: { tiers: [3, 3, 4, 4, 4, 5, 5, 5, 5, 5] },
-};
-
 /** The tutorial level of a feature: fits on one screen, one special (pegs: one), shown early and worth the most. */
 export const TUTORIAL = {
   maxRows: E.LOW_ROW + 1, // the whole level on the first screen
@@ -146,33 +129,107 @@ export const TUTORIAL = {
   minShare: 0.3, // and that shot earns at least this share of the solution's points (or is its biggest shot)
 };
 
-/** The campaign's slots in play order: { chapter, tier, feature, mix, tutorial, bomb, stones } (bomb: gets one). */
+/** Levels built by hand at the start of every chapter. */
+export const HAND = 3;
+/** The tiers of a chapter's generated levels, after its hand-built ones; from MIX_FROM on they add an earlier special. */
+export const CHAPTER_TIERS = [1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4];
+export const MIX_FROM = 8;
+/** Generated levels of a chapter (by index) whose main special comes heavy, if it has a heavy style. */
+export const CHAPTER_HEAVY = [6, 10];
+/**
+ * After the chapters: `count` waves of `size` levels, every special mixed. Each wave rises from easier to a hard end,
+ * and every wave starts and ends a little harder than the one before (`rise`: the share of the score from the wave's
+ * place in the campaign; `climb`: from the level's place in its wave; `jitter`: a little disorder).
+ * Per level: 0 to 3 specials (`specials[n]` from the start to the end of the campaign), the fireflies goal, the
+ * power meter, a heavy main special, a tall board (`tall`: its chance from the start to the end, and how much taller).
+ */
+export const WAVES = {
+  count: 75, size: 25, rise: 0.75, climb: 0.45, jitter: 0.12,
+  specials: [[0.14, 0.48, 0.28, 0.1], [0.08, 0.28, 0.38, 0.26]],
+  fireflies: 0.14, powers: 0.2, heavy: 0.3, tall: { chance: [0, 0.25], size: [1.4, 2] },
+};
+/**
+ * How many levels of each tier the whole campaign has: three times Sokoban's (74 / 101 / 225 / 200 / 110 of 710), as
+ * Bubbles gives a third of Sokoban's points per level (server/internal/leaderboard/bubbles.go): finishing every level
+ * is worth the same in both games.
+ */
+export const CAMPAIGN_TIERS = [222, 303, 675, 600, 330];
+
+/**
+ * The campaign's slots in play order: { chapter, wave?, tier, hand?, specials, goal, powers, heavy, tall, stones,
+ * alts } (hand: the index of a hand-built level of the chapter; alts: simpler variants to fall back on, in order, when
+ * the generator cannot make the slot's level). Deterministic from `seed`.
+ */
 export function campaignSlots(seed = 1) {
+  let r = (seed * 2654435761) >>> 0;
+  const u = () => { const [n, x] = E.rand(r); r = n; return x; };
   const slots = [];
-  // the basics come before the stones' chapter: no stones there (the composer uses them as a look and in anchor
-  // ceilings everywhere else)
-  for (const tier of CHAPTER.basics.tiers) slots.push({ chapter: 'basics', tier, feature: null, stones: false });
-  FEATURES.forEach((feature, k) => CHAPTER.feature.tiers.forEach((tier, i) => {
-    const mix = i >= CHAPTER.feature.mixFrom && k > 0 ? FEATURES[(k - 1 + i) % k] : null; // an earlier feature
-    slots.push({ chapter: feature, tier, feature, mix, tutorial: i === 0 });
-  }));
-  for (const tier of CHAPTER.challenge.tiers) slots.push({ chapter: 'challenge', tier, feature: null });
-  const all = [...FEATURES, ...LATER];
-  LATER.forEach((feature, n) => CHAPTER.feature.tiers.forEach((tier, i) => {
-    const k = FEATURES.length + n;
-    // the first later chapters mix as they always did (their levels keep their places); from ice on a chapter mixes
-    // the two special bubbles before it
-    const earlier = all.slice(0, k).filter((f) => !NO_MIX.includes(f));
-    const mix = i < CHAPTER.feature.mixFrom ? null : k <= all.indexOf('chameleon') ? all[(k - 1 + i) % k] : earlier[earlier.length - 1 - (i - CHAPTER.feature.mixFrom)];
-    slots.push({ chapter: feature, tier, feature, mix, tutorial: i === 0, ...(feature === 'powers' ? { powers: true } : {}) });
-  }));
-  // bombs: one slot in `every` from the middle on, spread (phase from the seed)
-  // (the middle of the campaign as it was before the later chapters, so the bombs of the levels there stay put)
-  const first = CHAPTER.basics.tiers.length + FEATURES.length * CHAPTER.feature.tiers.length + CHAPTER.challenge.tiers.length;
-  const every = Math.round(1 / BOMB_SHARE), half = Math.floor(first / 2), phase = Math.floor(E.rand(seed >>> 0)[1] * every);
-  let n = 0;
-  for (let i = half; i < slots.length; i++) if (!slots[i].tutorial && slots[i].tier >= 2 && n++ % every === phase) slots[i].bomb = true;
+  const heavyOk = (k) => !!PROFILE[k]?.heavy;
+  // ---- the chapters ----
+  CHAPTERS.forEach((chapter, ci) => {
+    for (let k = 0; k < HAND; k++) slots.push({ chapter, tier: 1, hand: k });
+    const earlier = SPECIALS.filter((k) => CHAPTERS.indexOf(k) < ci && k !== chapter);
+    CHAPTER_TIERS.forEach((tier, i) => {
+      const own = SPECIALS.includes(chapter) ? [chapter] : [];
+      const s = { chapter, tier, specials: own, goal: chapter === 'firefly' ? 'fireflies' : null, powers: chapter === 'powers', heavy: false, tall: 1, stones: chapter !== 'basics' };
+      if (i >= MIX_FROM && earlier.length) {
+        // an earlier special that goes with this one at this tier, the most recent first, a different one each level
+        const fit = earlier.filter((k) => goTogether([...own, k], tier, s.goal));
+        if (fit.length) s.specials = [...own, fit[(((fit.length - 1 - (i - MIX_FROM)) % fit.length) + fit.length) % fit.length]];
+      }
+      if (own.length && heavyOk(chapter) && CHAPTER_HEAVY.includes(i)) s.heavy = true;
+      slots.push(withAlts(s));
+    });
+  });
+  // ---- the waves: tiers first (the campaign's counts exactly), then what each level has ----
+  const left = [...CAMPAIGN_TIERS];
+  for (const s of slots) left[s.tier - 1]--;
+  if (left.some((n) => n < 0)) throw new Error('the chapters have more levels of a tier than the campaign');
+  const W = WAVES, waves = [];
+  for (let c = 0; c < W.count; c++) for (let j = 0; j < W.size; j++) {
+    waves.push({ c, j, score: (c / (W.count - 1)) * W.rise + (j / (W.size - 1)) * W.climb + (u() - 0.5) * W.jitter });
+  }
+  if (waves.length !== left.reduce((a, b) => a + b, 0)) throw new Error('the waves do not fill the campaign');
+  [...waves].sort((a, b) => a.score - b.score).forEach((w, k) => {
+    let t = 0, acc = left[0];
+    while (k >= acc) acc += left[++t];
+    w.tier = t + 1;
+  });
+  const used = Object.fromEntries(SPECIALS.map((k) => [k, 0]));
+  const lerp = (a, b, p) => a + (b - a) * p;
+  for (const w of waves) {
+    const p = w.c / (W.count - 1), tier = w.tier;
+    const goal = u() < W.fireflies ? 'fireflies' : null, powers = u() < W.powers;
+    const weights = W.specials[0].map((a, n) => lerp(a, W.specials[1][n], p));
+    let n = 0, x = u() * weights.reduce((a, b) => a + b, 0);
+    while (n < 3 && x >= weights[n]) x -= weights[n++];
+    // the least used specials first (by chance among them), only ones that go together; the bomb never leads
+    const list = [];
+    for (let k = 0; k < n; k++) {
+      const pool = SPECIALS.filter((s) => !list.includes(s) && goTogether([...list, s], tier, goal) && !(k === 0 && s === 'bomb'));
+      if (!pool.length) break;
+      const pick = pool.map((s) => ({ s, v: u() / (1 + used[s]) })).sort((a, b) => b.v - a.v)[0].s;
+      list.push(pick);
+      used[pick]++;
+    }
+    // heavy glass from Expert up and heavy blasts with two others are slow to find (docs/bubbles-generator.md)
+    const heavy = !!list.length && heavyOk(list[0]) && u() < W.heavy && !(list[0] === 'clear' && tier >= 4) && !(list[0] === 'blast' && list.length === 3);
+    const tallU = u(), tall = goal !== 'fireflies' && tallU < lerp(W.tall.chance[0], W.tall.chance[1], p)
+      ? Math.round(lerp(W.tall.size[0], W.tall.size[1], u()) * 5) / 5 : 1;
+    slots.push(withAlts({ chapter: 'mixed', wave: w.c + 1, tier, specials: list, goal, powers, heavy, tall, stones: true }));
+  }
   return slots;
+}
+
+/** A slot with its fallbacks: without the tall board, then not heavy, then one special fewer each time. */
+function withAlts(s) {
+  const alts = [];
+  let a = s;
+  const add = (b) => { a = b; alts.push(b); };
+  if (a.tall > 1) add({ ...a, tall: 1 });
+  if (a.heavy) add({ ...a, heavy: false });
+  while (a.specials.length > 1) add({ ...a, specials: a.specials.slice(0, -1) });
+  return { ...s, alts: alts.map(({ alts: _, ...b }) => b) };
 }
 
 /**

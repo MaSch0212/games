@@ -12,6 +12,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { segmentRows } from '../../web/src/bubbles/core/arcade.js';
+import { SPECIALS } from '../../web/src/bubbles/core/features.js';
 import { generateLevel } from '../../web/src/bubbles/core/endless-gen.js';
 import { featuresOf, initialState, loadLevel } from '../../web/src/bubbles/core/engine.js';
 import { play, solutionStructure } from '../../web/src/bubbles/core/judge.js';
@@ -114,14 +115,15 @@ async function candidates() {
 
 function shipped() {
   const file = fileURLToPath(new URL('../../server/internal/catalog/data/bubbles.json', import.meta.url));
-  const levels = JSON.parse(readFileSync(file, 'utf8'));
+  const sols = JSON.parse(readFileSync(fileURLToPath(new URL('./levels/solutions.json', import.meta.url)), 'utf8'));
+  const levels = JSON.parse(readFileSync(file, 'utf8')).map((l) => ({ ...l, solution: sols[l.id].solution, motifs: sols[l.id].motifs }));
   console.log(`${levels.length} levels: ${file}`);
   const rows = levels.map((l) => {
-    const L = loadLevel({ ...l, shots: 80 });
+    const L = loadLevel({ ...l, shots: Math.max(80, l.shots + 20) });
     const g = play(L, 'greedy', 1);
     const s = solutionStructure(L, l.solution);
     const fs = featuresOf(l);
-    const main = ['stone', 'blast', 'breaker', 'wild', 'pegs'].includes(l.chapter) ? l.chapter : null;
+    const main = SPECIALS.includes(l.chapter) ? l.chapter : null;
     const test = main && fs.includes(main) ? specialTest(l, l.solution, main, l.tier) : null;
     return { ...l, gap: (g.won ? g.shots : 99) - l.par, s, largest: shares(parse(l.rows)).largest, test, check: validate(l, 32), cells: initialState(L).left };
   });

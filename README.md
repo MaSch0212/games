@@ -502,12 +502,19 @@ between the bubbles and the cannon that shots bounce off. Effects only reach the
 are letters beside the colour digits (S, B, a to f, W, X); pegs are fixed to the screen (`pegs`, in screen
 coordinates). The first level with a feature explains it on a card (the Help button shows the cards of the level too).
 
-The campaign's chapters, in play order (`core/features.js` `campaignSlots`, 58 levels): **Basics** (8 levels, Easy to
-Hard, no special bubbles at all), one chapter per feature (**stones, blasts, row breakers, rainbows, pegs**: 8 levels
-each, a tutorial level that fits on one screen and holds one of the feature, then Easy to Expert; the last two also hold
-one special bubble of an earlier chapter), then the **Challenge** (10 levels, Hard to Master). From the middle of the
-campaign on, every fourth level (never a tutorial, never Easy) holds a big bomb. Stones appear in every level after the
-stones' chapter as part of the look (stone chains, anchor ceilings), never before it.
+The campaign has 2130 levels (`core/features.js` `campaignSlots`), three times Sokoban's 710 with three times its
+tiers, so finishing every Bubbles level is worth as many leaderboard points as finishing every Sokoban level. First 17
+chapters of 15 levels: **Basics** (no special bubbles at all), one chapter per special (**stones, blasts, big bombs,
+row breakers, rainbows, pegs, clouds, turning breakers, countdowns, chameleons, ice, glass, paint, keys**), the
+**fireflies** goal and the **power meter**. Each starts with three levels built by hand that teach it
+(`tools/bubbles/levels/tutorials.json`, checked and finished by `tools/bubbles/hand.mjs`), then twelve generated ones
+from Easy to Expert; the last four also hold a special of an earlier chapter, and two of a heavy special's levels have
+lots of it. Then 75 waves of 25 levels with every special mixed: 0 to 3 specials per level (more towards the end), the
+fireflies goal or the power meter now and then, heavy specials, and tall boards (up to twice the rows) more often the
+further down. Each wave rises from easier to a hard end and starts and ends a little harder than the one before. Stones
+appear after the stones' chapter as part of the look (stone chains, anchor ceilings), never before it.
+`tools/bubbles/build-levels.mjs` builds it; the solutions are kept in `tools/bubbles/levels/solutions.json` (the
+tests replay them), not shipped with the app.
 
 `core/` is plain JavaScript like Sokoban's (`tools/bubbles/*.mjs` import it without a build):
 

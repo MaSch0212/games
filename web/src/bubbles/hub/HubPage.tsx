@@ -13,6 +13,7 @@ import { usePageClass } from '../../shared/page';
 import { setTesting, testing } from '../../sokoban/state/testing';
 import { t, tr } from '../i18n';
 import { LEVELS } from '../levels';
+import { CHAPTERS } from '../core/features.js';
 import { Badges, Pips, Stars } from '../Stars';
 import { save } from '../state/save';
 import { EndlessTab } from './EndlessTab';
@@ -33,10 +34,8 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
-/** A chapter's name: the basics, a special feature's name, or the challenge. */
-
-/** The special bubbles, in the order the campaign brings them. */
-const HELP_FEATURES = ['stone', 'blast', 'breaker', 'wild', 'bomb', 'pegs', 'cloud', 'turn', 'countdown', 'chameleon', 'ice', 'clear', 'paint', 'key', 'firefly', 'powers'];
+/** The special bubbles, the fireflies and the power meter, in the order the campaign brings them. */
+const HELP_FEATURES = CHAPTERS.filter((c) => c !== 'basics');
 
 export function HubPage() {
   usePageClass('hub', t('title'));

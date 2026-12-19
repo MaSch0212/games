@@ -623,3 +623,41 @@ replays every level) and compare `--levels` with the table in "In the game". Wha
   should stay near 0.6 / 0.5 / 0.4 / 0.35 / 0.3 from Easy to Master, wins near 1);
 - Endless: time to a level per tier (Master must stay well inside its 10 s budget on a phone, which is 3 to 5 times
   slower than a desktop core).
+
+## The campaign of 2130 levels (2026-12-19)
+
+2130 levels, three times Sokoban's 710 with three times its tier counts (`CAMPAIGN_TIERS` 222/303/675/600/330), so
+finishing every level of either game is worth the same points. `features.js` `campaignSlots` lays it out: 17 chapters
+of 15 (3 hand-built tutorials from `tools/bubbles/levels/tutorials.json`, checked by `tools/bubbles/hand.mjs`, then 12
+generated, Easy to Expert), then 75 waves of 25 mixed levels. A wave's tiers come from cutting the waves' scores by
+quantiles, so the counts are exact; 0 to 3 specials per level, more further down; fireflies 14 %, power meter 20 %,
+heavy 30 % (not glass from tier 4, not blasts with 3 specials), tall boards from 0 to 25 % of a wave's levels.
+
+**Tall boards.** `candidate(..., { tall })` multiplies the size of the composed level (1.4 to 2: 30 to 57 rows), and
+`judgeFor(tier, { tall })` widens the par window sub-linearly (floor +0.25·(tall−1), ceiling +0.6·(tall−1)): a tall
+level is not twice as hard to read, and a linear window rejected nearly all of them ("par low"). Measured, 12 seeds
+each: 4 to 6 of 12 accepted, 2 to 5 s each; tier 5 with blast and ice 3 of 12 at 13 s. Over 35 rows the final solve
+uses a beam of 200 instead of 600.
+
+**The build** (`build-levels.mjs`): a pool per kind of slot (tier, specials, goal, powers, heavy, tall), the
+assembly, the final judge, and replacements for what fails, up to 20 rounds. Every candidate and finished level is
+cached in `tools/bubbles/.cache/` under a hash of `core/` and `pool.mjs`, so a stopped build continues (`--cores N`;
+it runs at below-normal priority). On 10 cores from an empty cache: about 3 hours for the pool, 20 minutes to finish.
+
+What went wrong: the motif gap (a motif not within 25 levels of its last use) was a hard rule, and a few motifs are
+on most candidates (pearls on 1671 of 11326, carrot 1460): about 420 slots had no candidate left in every round, and
+more candidates did not help. The motif gap and the shape cap are now soft: when every candidate breaks one, the best
+is taken at a cost (the motif used longest ago wins). Twins stay a hard rule. The final judge drops 10 % of the
+finished levels in the first round (mostly "skill band" and a special unused or idle), then fewer each round; the
+build needed 10 rounds.
+
+| tier | candidates | accepted | ms each | levels | par | shots − par | casual win / 3★ / 2★ |
+|---|---|---|---|---|---|---|---|
+| 1 | 854 | 50 % | 407 | 222 | 4.1 | 4.9 | 0.99 / 0.55 / 0.89 |
+| 2 | 2020 | 36 % | 703 | 303 | 6.6 | 5.9 | 0.98 / 0.49 / 0.87 |
+| 3 | 7360 | 21 % | 1012 | 675 | 8.5 | 7.5 | 0.97 / 0.40 / 0.86 |
+| 4 | 4896 | 28 % | 1740 | 600 | 11.9 | 11.0 | 0.96 / 0.35 / 0.85 |
+| 5 | 2008 | 35 % | 2562 | 330 | 16.0 | 16.7 | 0.95 / 0.30 / 0.84 |
+
+The solutions are in `tools/bubbles/levels/solutions.json`, not in the shipped `bubbles.json` (1 MB without them);
+the tests replay all of them.

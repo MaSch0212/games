@@ -3,13 +3,15 @@
 import os from 'node:os';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { initialState, loadLevel, shoot, swapped } from '../../web/src/bubbles/core/engine.js';
-import { candidate, specialChecks } from '../../web/src/bubbles/core/generator.js';
-import { JUDGE, judge, play } from '../../web/src/bubbles/core/judge.js';
+import { candidate, judgeFor, specialChecks } from '../../web/src/bubbles/core/generator.js';
+import { judge, play } from '../../web/src/bubbles/core/judge.js';
 import { solvePoints } from '../../web/src/bubbles/core/solver.js';
 import { validate } from './assemble.mjs';
 
 /** The beam of a campaign level's final solve (its par). */
 export const TIGHT_BEAM = 600;
+/** The wide beam on a board taller than TALL_ROWS (a tall level: 600 took minutes there). */
+export const TALL_BEAM = 200, TALL_ROWS = 35;
 /** The longest a candidate's solve may take in the campaign build (row breakers on Expert take up to ~25 s). */
 export const SOLVE_CAP_MS = 40000;
 
@@ -40,14 +42,15 @@ const TASKS = {
   finalize(lv, slot) {
     const t0 = performance.now();
     const def = { cols: lv.cols, rows: lv.rows, seed: lv.seed, ...(lv.pegs ? { pegs: lv.pegs } : {}), ...(lv.goal ? { goal: lv.goal } : {}), ...(lv.powers ? { powers: true } : {}) };
-    const L = loadLevel({ ...def, shots: 80 });
-    const wide = solvePoints(L, initialState(L), { beam: TIGHT_BEAM, maxShots: lv.par });
+    const { J, room } = judgeFor(lv.tier, { tutorial: !!slot.tutorial, tall: slot.tall ?? 1 });
+    const L = loadLevel({ ...def, shots: room });
+    const beam = lv.rows.length > TALL_ROWS ? TALL_BEAM : TIGHT_BEAM;
+    const wide = solvePoints(L, initialState(L), { beam, maxShots: lv.par });
     let st = initialState(L);
     for (const m of lv.solution) { if (m.swap) st = swapped(st); st = shoot(L, st, m.deg).state; }
     const base = { shots: lv.solution.length, points: st.score, moves: lv.solution };
     const sol = wide && (wide.shots < base.shots || (wide.shots === base.shots && wide.points > base.points)) ? wide : base;
-    const J = slot.tutorial ? { ...JUDGE[lv.tier - 1], gap: 0 } : JUDGE[lv.tier - 1];
-    const j = judge(def, sol, lv.tier, { mode: 'full', J, greedy: play(L, 'greedy', 1) });
+    const j = judge(def, sol, lv.tier, { mode: 'full', J, greedy: play(L, 'greedy', 1), room });
     const why = [...j.why];
     let solution = j.solution;
     if (j.stars) {
@@ -60,7 +63,7 @@ const TASKS = {
     }
     const out = { ok: !why.length, why, parPool: lv.par, wideShots: wide?.shots ?? null, ms: Math.round(performance.now() - t0) };
     if (!j.stars) return out;
-    const level = { ...lv, par: j.par, shots: j.shots, points: j.points, stars: j.stars, solution, q: +j.q.toFixed(3) };
+    const level = { ...lv, par: j.par, shots: j.shots, points: j.points, stars: j.stars, solution, q: +j.q.toFixed(3), beam };
     return { ...out, level, gap: j.gap, check: validate({ ...def, shots: j.shots, stars: j.stars }, 32) };
   },
 };

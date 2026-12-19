@@ -6,3 +6,6 @@ Thumbs.db
 tools/out/
 dist/
 .data/
+
+# Bubbles campaign build: results of a stopped build, to pick up from (tools/bubbles/build-levels.mjs)
+tools/bubbles/.cache/

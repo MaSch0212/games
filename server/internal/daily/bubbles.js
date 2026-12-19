@@ -2429,7 +2429,29 @@ C C C C C
 		}
 		return () => false;
 	}
-	// web/src/bubbles/core/features.js
+	[
+		"basics",
+		"stone",
+		"blast",
+		"bomb",
+		"breaker",
+		"wild",
+		"pegs",
+		"cloud",
+		"turn",
+		"countdown",
+		"chameleon",
+		"ice",
+		"clear",
+		"paint",
+		"key",
+		"firefly",
+		"powers"
+	].filter((c) => ![
+		"basics",
+		"firefly",
+		"powers"
+	].includes(c));
 	/**
 	* How each special is used in a level (2026-12-18: a level has 0 to 3 specials, docs/bubbles-generator.md "Several
 	* specials in a level"). Per tier (Easy..Master) as [min, max]:
@@ -5403,6 +5425,29 @@ C C C C C
 	/** The least share of a heavy level's main special its solution sets off (the others idle are part of the look). */
 	var HEAVY_USE = .75;
 	/**
+	* The judge's rules for a level of `tier` (judge.js JUDGE): a tutorial may be straightforward (no greedy gap); a tall
+	* level (`tall` > 1: that many times the tier's rows and bubbles) has its par window and skill band scaled (by half of `tall`'s growth),
+	* and `room`, the shots the simulated players and the solver get, grows with it.
+	* @param {number} tier
+	* @param {{ tutorial?: boolean, tall?: number }} [o]
+	*/
+	function judgeFor(tier, { tutorial = false, tall = 1 } = {}) {
+		const J0 = JUDGE[tier - 1];
+		const J = tutorial ? {
+			...J0,
+			gap: 0
+		} : tall > 1 ? { ...J0 } : J0;
+		if (tall > 1) {
+			const lo = 1 + (tall - 1) * .25, hi = 1 + (tall - 1) * .6;
+			J.par = [Math.round(J0.par[0] * lo), Math.round(J0.par[1] * hi)];
+			J.band = [J0.band[0] * lo, J0.band[1] * hi];
+		}
+		return {
+			J,
+			room: Math.max(80, Math.ceil(J.par[1] * 2.5) + 20)
+		};
+	}
+	/**
 	* A candidate level for `tier` from `seed`. Options:
 	*   specials  0 to 3 special kinds, the main one first (it gets PROFILE's main count, sometimes the heavy one; the
 	*             others their side count): 'stone', 'blast', 'breaker', 'wild', 'pegs', 'bomb', 'cloud', 'turn',
@@ -5412,6 +5457,7 @@ C C C C C
 	*             forces or forbids the main special's heavy counts (null: PROFILE's chance per tier)
 	*   feature, count, mix, bomb   the old options, translated (levelSpecials): the chapter's special and its count,
 	*             one special of an earlier chapter, one big bomb
+	*   tall      > 1: a taller level, that many times the tier's rows and bubbles, with its par window scaled (judgeFor)
 	*   tutorial  a feature's first level (one screen, one special, set off early by the solution with a big shot)
 	*   avoid     motif names the campaign already has (compose takes them rarely); stones: false for levels before
 	*             the stones are introduced (no stone chains, stamps' stones or anchor ceilings)
@@ -5431,7 +5477,7 @@ C C C C C
 	*   mode?: 'light' | 'full', deadline?: number, collect?: boolean, tests?: boolean }} [opts]
 	*/
 	function candidate(tier, seed, opts = {}) {
-		const { heavy = null, tutorial = false, avoid = null, stones = true, beam = 120, mode = "light", deadline = 1e400, collect = false, tests = true } = opts;
+		const { heavy = null, tutorial = false, tall = 1, avoid = null, stones = true, beam = 120, mode = "light", deadline = 1e400, collect = false, tests = true } = opts;
 		const sp = levelSpecials(opts);
 		const { list, goal, main } = sp;
 		const t = {};
@@ -5469,7 +5515,7 @@ C C C C C
 			force,
 			rows: rows0,
 			stones,
-			size: (goal === "fireflies" ? SIZE_FOR.firefly : style[main] === "heavy" ? PROFILE[main].heavy.size ?? 1 : SIZE_FOR[main] ?? 1) * (tutorial ? 1 : 1 + MULTI_SIZE[tier - 1] * extra)
+			size: (goal === "fireflies" ? SIZE_FOR.firefly : style[main] === "heavy" ? PROFILE[main].heavy.size ?? 1 : SIZE_FOR[main] ?? 1) * (tutorial ? 1 : 1 + MULTI_SIZE[tier - 1] * extra) * (tutorial ? 1 : tall)
 		});
 		res.meta = comp.meta;
 		lap("compose");
@@ -5504,18 +5550,18 @@ C C C C C
 		}
 		if (pegCount) def.pegs = placePegs(def, pegCount, fixtures);
 		lap("specials");
-		const J = tutorial ? {
-			...JUDGE[tier - 1],
-			gap: 0
-		} : JUDGE[tier - 1];
+		const { J, room } = judgeFor(tier, {
+			tutorial,
+			tall
+		});
 		const greedyOf = (d) => {
 			const g = play(loadLevel({
 				...d,
-				shots: 80
+				shots: room
 			}), "greedy", 1);
 			return {
 				g,
-				shots: g.won ? g.shots : 99
+				shots: g.won ? g.shots : room + 19
 			};
 		};
 		let gr = greedyOf(def);
@@ -5525,12 +5571,12 @@ C C C C C
 		const solveOf = (d, g) => {
 			const L = loadLevel({
 				...d,
-				shots: 80
+				shots: room
 			}), t1 = Date.now();
 			const r = solvePoints(L, initialState(L), {
 				beam,
 				deadline,
-				maxShots: collect ? 60 : Math.min(J.par[1], g.shots - J.gap)
+				maxShots: collect ? Math.max(60, J.par[1]) : Math.min(J.par[1], g.shots - J.gap)
 			});
 			solveMs = Date.now() - t1;
 			return r;
@@ -5609,7 +5655,8 @@ C C C C C
 			beam,
 			J,
 			collect,
-			greedy: gr.g
+			greedy: gr.g,
+			room
 		});
 		res.j = j;
 		lap("judge");

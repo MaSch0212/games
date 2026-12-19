@@ -5,9 +5,13 @@ import { candidate, levelSpecials } from './generator.js';
 import { placeSpecials, ruleBreaks } from './specials.js';
 import { composeLevel } from './compose.js';
 import { structurePass } from './structure.js';
-import { campaignSlots, wantList } from './features.js';
+import { CAMPAIGN_TIERS, campaignSlots, CHAPTERS, SPECIALS, wantList } from './features.js';
 import { TIERS } from './tiers.js';
-import LEVELS from '../../../../server/internal/catalog/data/bubbles.json';
+import LEVELS0 from '../../../../server/internal/catalog/data/bubbles.json';
+import SOLUTIONS from '../../../../tools/bubbles/levels/solutions.json';
+
+/** The campaign as the app has it (the solutions are kept apart, in tools/bubbles/levels/solutions.json). */
+const LEVELS = LEVELS0 as unknown as ({ id: string; chapter: string; wave?: number; tier: number; cols: number; rows: string[]; seed: number; par: number; shots: number; points: number; stars: number[]; goal?: string; powers?: boolean; pegs?: number[][] })[];
 
 const level = (rows: string[], extra: object = {}) => loadLevel({ cols: 9, rows, seed: 1, shots: 30, ...extra });
 
@@ -358,34 +362,36 @@ describe('bubbles special bubbles', () => {
 });
 
 describe('bubbles levels', () => {
-  it('has the basics, a chapter per feature and the challenge, each from easy to hard, with unique ids', () => {
-    // the later features' chapters come after the challenge (core/features.js LATER)
-    const chapters = ['basics', 'stone', 'blast', 'breaker', 'wild', 'pegs', 'challenge', 'cloud', 'turn', 'countdown', 'chameleon', 'ice', 'clear', 'paint', 'key', 'firefly', 'powers'];
-    const specials = chapters.filter((c) => c !== 'basics' && c !== 'challenge');
+  it('follows the campaign layout: the chapters, then the waves, with three times Sokoban\'s tiers and unique ids', () => {
     expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
-    expect([...new Set(LEVELS.map((l) => l.chapter))]).toEqual(chapters);
-    expect(LEVELS.map((l) => [l.chapter, l.tier])).toEqual(campaignSlots(1).map((x) => [x.chapter, x.tier]));
-    for (const ch of chapters) {
-      const tiers = LEVELS.filter((l) => l.chapter === ch).map((l) => l.tier);
-      expect([...tiers].sort()).toEqual(tiers);
-    }
-    // a feature chapter has its feature in every level, and nothing of a later chapter; stones (a look) and big bombs
-    // come after the stones' chapter; the basics are plain
-    specials.forEach((f, k) => {
-      const known = new Set([...specials.slice(0, k + 1), 'stone', 'bomb']);
-      for (const l of LEVELS.filter((x) => x.chapter === f)) {
-        expect(featuresOf(l)).toContain(f);
-        for (const x of featuresOf(l)) expect(known.has(x)).toBe(true);
+    expect([...new Set(LEVELS.map((l) => l.chapter))]).toEqual([...CHAPTERS, 'mixed']);
+    expect(LEVELS.map((l: any) => [l.chapter, l.wave ?? null, l.tier])).toEqual(campaignSlots(1).map((x: any) => [x.chapter, x.wave ?? null, x.tier]));
+    expect([1, 2, 3, 4, 5].map((t) => LEVELS.filter((l) => l.tier === t).length)).toEqual(CAMPAIGN_TIERS);
+  });
+
+  it('has a chapter\'s special in each of its levels and nothing of a later chapter; the basics are plain', () => {
+    CHAPTERS.forEach((ch, k) => {
+      const known = new Set([...CHAPTERS.slice(1, k + 1), 'stone']);
+      for (const l of LEVELS.filter((x) => x.chapter === ch) as any[]) {
+        const fs = featuresOf(l).filter((f) => f !== 'firefly' && f !== 'powers');
+        if (ch === 'basics') expect(fs).toEqual([]);
+        else if (SPECIALS.includes(ch)) expect(fs).toContain(ch);
+        for (const x of fs) expect(known.has(x)).toBe(true);
+        if (ch === 'firefly') expect(l.goal).toBe('fireflies');
+        if (ch === 'powers') expect(l.powers).toBe(true);
       }
     });
-    for (const l of LEVELS.filter((x) => x.chapter === 'basics')) expect(featuresOf(l)).toEqual([]);
-    for (const l of LEVELS.filter((x) => x.chapter === 'challenge')) for (const x of featuresOf(l)) expect(['stone', 'bomb']).toContain(x);
+    // at most 3 specials in a mixed level, besides the stones of its look (stone chains, anchor ceilings)
+    for (const l of LEVELS.filter((x) => x.chapter === 'mixed')) {
+      expect(featuresOf(l).filter((f) => f !== 'firefly' && f !== 'powers' && f !== 'stone').length).toBeLessThanOrEqual(3);
+    }
   });
 
   it('stores its best score and star lines', () => {
     for (const l of LEVELS) {
       expect(l.stars[0]).toBeLessThan(l.stars[1]);
-      expect(l.stars[1]).toBeLessThanOrEqual(l.points);
+      expect(l.stars[1]).toBeLessThan(l.stars[2]);
+      expect(l.stars[2]).toBeLessThanOrEqual(l.points);
       expect(l.shots).toBeGreaterThanOrEqual(l.par + 4);
     }
   });
@@ -393,7 +399,7 @@ describe('bubbles levels', () => {
   it.each(LEVELS.map((l, i) => [i + 1, l] as const))('level %i replays its solution in par shots', (_n, def) => {
     const L = loadLevel(def);
     let st = initialState(L);
-    for (const m of def.solution) {
+    for (const m of (SOLUTIONS as Record<string, { solution: { deg: number; swap: boolean }[] }>)[def.id].solution) {
       if (m.swap) st = swapped(st);
       const r = shoot(L, st, m.deg);
       expect(r).not.toBeNull();
