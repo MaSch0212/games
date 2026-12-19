@@ -78,6 +78,17 @@ function logReveal(entry: Record<string, unknown>) {
 
 type Win = { mistakes: number; seconds: number; stars: number; flawless: boolean; hadFlawless: boolean; swift: boolean; newBest: boolean };
 
+/** A cell as a symbol in the stats: a cap, or honey in its wax. */
+function Hex(props: { kind: 'cap' | 'honey' }) {
+  const pts = (r: number) => [0, 1, 2, 3, 4, 5].map((k) => `${12 + r * Math.cos((k * Math.PI) / 3)},${12 + r * Math.sin((k * Math.PI) / 3)}`).join(' ');
+  return (
+    <svg class={`i hex ${props.kind}`} viewBox="0 0 24 24" aria-hidden="true">
+      <polygon points={pts(10.5)} class="wall" />
+      <Show when={props.kind === 'honey'}><polygon points={pts(7)} class="fill" /></Show>
+    </svg>
+  );
+}
+
 /**
  * kind and num: what the header calls the level ("Level", "3 / 89"). onNext: what "Next level" does (none: no such
  * button). back: where the way back leads.
@@ -278,20 +289,28 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
         </div>
       } />
 
-      {/* what is happening now, then the level's records and the time to beat (Swift: no mistake within it) */}
+      {/* symbols, not words, so it fits on one line (a phone puts the record above): the level's record, then the play
+          now, its time against the time to beat (Swift: no mistake within it) */}
       <div class="hive-stats" ref={stats}>
-        <div class="stats">
-          <span><span>{t('mistakes')}</span> <b classList={{ low: counts().mistakes > def.stars[1] }}>{counts().mistakes}</b></span>
-          <span><span>{t('caps')}</span> <b>{counts().caps}</b></span>
-          <span><span>{t('honeyLeft')}</span> <b>{counts().honey}</b></span>
-          <span><span>{t('time')}</span> <b class="clock" classList={{ over: shownSec() > def.par }}>{clock(shownSec())}</b></span>
+        <div class="stats hive-record">
+          <span title={t('bestTitle')}>
+            <Icon name="trophy" /><span class="vh">{t('best')}</span> <b>{save.best(def.id) ?? '–'}</b>
+            <Show when={save.best(def.id) != null}>
+              <span class="stars small"><Stars n={save.starsOf(def)} /><Badges flawless={save.flawless(def.id)} swift={save.swift(def.id)} /></span>
+            </Show>
+            <Show when={save.bestTime(def.id) != null}>
+              <span class="vh">{t('bestTime')}</span> <b class="clock">{clock(save.bestTime(def.id)!)}</b>
+            </Show>
+          </span>
         </div>
         <div class="stats">
-          <span><span>{t('best')}</span> <b>{save.best(def.id) ?? '–'}</b>{' '}
-            <span class="stars small"><Show when={save.best(def.id) != null}><Stars n={save.starsOf(def)} /><Badges flawless={save.flawless(def.id)} swift={save.swift(def.id)} /></Show></span>
+          <span title={t('mistakes')}><Icon name="x" /><span class="vh">{t('mistakes')}</span> <b classList={{ low: counts().mistakes > def.stars[1] }}>{counts().mistakes}</b></span>
+          <span title={t('caps')}><Hex kind="cap" /><span class="vh">{t('caps')}</span> <b>{counts().caps}</b></span>
+          <span title={t('honeyLeft')}><Hex kind="honey" /><span class="vh">{t('honeyLeft')}</span> <b>{counts().honey}</b></span>
+          <span title={t('parTitle', { t: clock(def.par) })}>
+            <Icon name="clock" /><span class="vh">{t('time')}</span> <b class="clock" classList={{ over: shownSec() > def.par }}>{clock(shownSec())}</b>
+            <span class="to-beat"><span aria-hidden="true">/</span><span class="vh">{t('toBeat')}</span> {clock(def.par)}</span>
           </span>
-          <span><span>{t('bestTime')}</span> <b class="clock">{save.bestTime(def.id) != null ? clock(save.bestTime(def.id)!) : '–'}</b></span>
-          <span title={t('parTitle', { t: clock(def.par) })}><span>{t('toBeat')}</span> <b class="clock">{clock(def.par)}</b></span>
         </div>
       </div>
 

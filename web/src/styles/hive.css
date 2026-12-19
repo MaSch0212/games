@@ -12,8 +12,14 @@
   .playbar.hive-bar .groups { gap: 0.4rem; }
   .playbar.hive-bar .grp > button { height: 3rem; min-width: 3.6rem; font-size: 0.72rem; }
 }
-.hive-stats { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
-.hive-stats .stats + .stats { font-size: 0.85em; }
+.hive-stats { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.3rem 0.5rem; }
+.hive-stats .stats > span { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.hive-stats .stats .i { width: 1.1em; height: 1.1em; flex: none; }
+.hive-stats .hex .wall { fill: #f6e2a6; stroke: #9b7330; stroke-width: 1.5; }
+.hive-stats .hex.honey .fill { fill: #ec8f0c; stroke: #8a4a06; stroke-width: 1; }
+.hive-stats .to-beat { color: var(--muted); font-variant-numeric: tabular-nums; }
+.hive-stats .to-beat > span[aria-hidden] { margin-right: 0.25rem; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .hive-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
 /* paused: the board fades to its bare shape (renderer.js); this card on it resumes */
 .hive-paused-at { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
