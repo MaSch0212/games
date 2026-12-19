@@ -1,8 +1,12 @@
 // Hive overview: the next level on top, then the campaign's levels as one grid in play order (as in the other games:
 // the chapters that bring each clue stay in the order, unnamed).
 import { A, useLocation, useNavigate } from '@solidjs/router';
-import { createMemo, createSignal, For, Match, Show, Switch } from 'solid-js';
+import { createMemo, createSignal, For, Match, onMount, Show, Switch } from 'solid-js';
 import { EndlessTab } from './EndlessTab';
+import { ChallengesTab } from './ChallengesTab';
+import { HolidayLevels } from './HolidayBoard';
+import { now } from '../../shared/holiday';
+import { localToday, refreshDaily, todaysDaily } from '../state/daily';
 import { BackLink } from '../../shared/BackLink';
 import { HeadLinks } from '../../shared/account-ui';
 import { Icon } from '../../shared/Icon';
@@ -20,6 +24,7 @@ import { HelpDialog } from '../game/HelpDialog';
 
 const TABS = [
   { id: 'levels', icon: 'layout-grid', label: 'tabLevels' },
+  { id: 'challenges', icon: 'trophy', label: 'tabChallenges' },
   { id: 'endless', icon: 'infinity', label: 'tabEndless' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
@@ -30,7 +35,10 @@ export function HubPage() {
   usePageClass('hub', t('title'));
   const location = useLocation();
   const navigate = useNavigate();
-  const tab = (): Tab => TABS.find((x) => `#${x.id}` === location.hash)?.id ?? 'levels';
+  const tab = (): Tab => (['#daily', '#holidays'].includes(location.hash) ? 'challenges' : TABS.find((x) => `#${x.id}` === location.hash)?.id ?? 'levels');
+  onMount(() => void refreshDaily());
+  // today's challenge, while it is not won yet (not on the Challenges tab itself)
+  const reminder = () => { const l = todaysDaily(localToday(now())); return l && !save.isDone(l) && tab() !== 'challenges' ? l : null; };
   const next = createMemo(() => save.nextUp(LEVELS));
   const done = createMemo(() => LEVELS.filter((l) => save.isDone(l)).length);
   const [help, setHelp] = createSignal(false);
@@ -54,17 +62,26 @@ export function HubPage() {
           <For each={TABS}>
             {(x) => (
               <button type="button" role="tab" aria-selected={tab() === x.id ? 'true' : 'false'} aria-label={t(x.label)}
-                onClick={() => navigate(x.id === 'levels' ? '/hive' : `/hive#${x.id}`, { replace: true, scroll: false })}>
+                onClick={() => navigate(x.id === 'levels' ? '/hive' : x.id === 'challenges' ? '/hive#daily' : `/hive#${x.id}`, { replace: true, scroll: false })}>
                 <Icon name={x.icon} /> <span class="tab-label">{t(x.label)}</span>
               </button>
             )}
           </For>
         </nav>
-        <Filters filters={filters} second={second} />
+        <Show when={tab() !== 'challenges'}><Filters filters={filters} second={second} /></Show>
       </div>
+      <Show when={reminder()}>
+        {(l) => (
+          <p class="daily-reminder" role="note">
+            <Icon name="calendar-days" /> <span>{t('dailyReminder')}</span>{' '}
+            <button type="button" class="primary" onClick={() => navigate(`/hive/daily/${l().date}`)}><Icon name="play" /> {t('play')}</button>
+          </p>
+        )}
+      </Show>
       <main>
         <section role="tabpanel">
         <Switch>
+        <Match when={tab() === 'challenges'}><ChallengesTab view={location.hash === '#holidays' ? 'holidays' : 'daily'} /></Match>
         <Match when={tab() === 'endless'}><EndlessTab filters={filters} /></Match>
         <Match when={tab() === 'levels'}>
           <Show when={!filters.active() && up()}>
@@ -91,6 +108,7 @@ export function HubPage() {
               );
             }}
           </Show>
+          <Show when={!filters.active()}><HolidayLevels /></Show>
           <VirtualGrid id="level-list" class="level-grid" items={shown()}>
             {({ level, i }) => (
               <Show when={playable(i)} fallback={

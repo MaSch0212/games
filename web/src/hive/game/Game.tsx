@@ -8,6 +8,11 @@ import { jingle, setMusic, sfx, stopJingle, winScreenSounds } from '../../shared
 import { Icon } from '../../shared/Icon';
 import { leftHanded } from '../../shared/prefs';
 import { testing } from '../../sokoban/state/testing';
+import { signInEnabled } from '../../shared/account';
+import { now as today } from '../../shared/holiday';
+import { formatDate } from '../../sokoban/dates';
+import { localToday } from '../../sokoban/state/daily';
+import { ResultsDialog } from './ResultsDialog';
 import { solve } from '../core/solver.js';
 import { cappedLeft, guess, honeyLeft, isWon, newPlay, stepOf } from '../core/game.js';
 import { APART, HIDDEN, RADIUS, TOGETHER, parse } from '../core/rules.js';
@@ -98,7 +103,10 @@ function Hex(props: { kind: 'cap' | 'honey' }) {
  * kind and num: what the header calls the level ("Level", "3 / 89"). onNext: what "Next level" does (none: no such
  * button). back: where the way back leads.
  */
-export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?: () => void; nextLabel?: string; back?: Back }) {
+export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string }) {
+  // a daily challenge: the players' results, when sign-in is set up
+  const [results, setResults] = createSignal(false);
+  const showResults = props.daily && signInEnabled() ? () => setResults(true) : undefined;
   const def = props.def;
   const navigate = useNavigate();
   const board = parse(def);
@@ -212,7 +220,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     renderer?.clearHints();
     const seconds = Math.floor(ms / 1000); // as the clock shows it
     setTip(null); showTip(false);
-    const r = save.recordWin(def, play.mistakes, seconds, false, tipUsed());
+    const r = save.recordWin(def, play.mistakes, seconds, !!props.daily && props.daily === localToday(today()), tipUsed());
     renderer?.celebrate();
     jingle('win', 0.1);
     const w: Win = { mistakes: play.mistakes, seconds, stars: r.stars, flawless: r.flawless, hadFlawless: r.hadFlawless, swift: r.swift, newBest: r.isBest && r.hadBest, assisted: tipUsed() };
@@ -336,7 +344,13 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
 
   return (
     <>
-      <GameHeader back={props.back} title={
+      <GameHeader back={props.back} action={showResults ? (
+        <span class="head-actions">
+          <button type="button" class="head-btn" title={t('resultsTitle')} aria-label={t('resultsTitle')} data-sfx="open" onClick={showResults}>
+            <Icon name="podium" /> <span class="lbl">{t('results')}</span>
+          </button>
+        </span>
+      ) : undefined} title={
         <div class="level-head">
           <h1 class="level-title"><span class="level-kind">{props.kind}</span> <span id="level-num">{props.num}</span></h1>
           <div class="level-facts">
@@ -441,11 +455,15 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
               <div class="row">
                 <button type="button" onClick={() => navigate((props.back ?? LEVELS_BACK()).href)}><Icon name="arrow-left" /> {(props.back ?? LEVELS_BACK()).label}</button>
                 <button type="button" data-sfx="none" onClick={restart}>{t('replay')}</button>
+                <Show when={showResults}>{(open) => <button type="button" data-sfx="open" onClick={() => open()()}><Icon name="podium" /> {t('results')}</button>}</Show>
                 <Show when={props.onNext}>{(next) => <button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={() => next()()}>{props.nextLabel ?? t('nextLevel')}</button>}</Show>
               </div>
             </div>
           </div>
         )}
+      </Show>
+      <Show when={results() && props.daily}>
+        {(date) => <ResultsDialog date={date()} title={formatDate(date(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} onClose={() => setResults(false)} />}
       </Show>
       <Show when={help()} keyed>
         {(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} onClose={closeHelp} />}

@@ -24,6 +24,8 @@ import { RushPage as BubblesRushPage, ZenPage as BubblesZenPage } from './bubble
 import { HubPage as HiveHubPage } from './hive/hub/HubPage';
 import { GamePage as HiveGamePage } from './hive/game/GamePage';
 import { EndlessGamePage as HiveEndlessGamePage } from './hive/game/EndlessGamePage';
+import { DailyGamePage as HiveDailyGamePage } from './hive/game/DailyGamePage';
+import { HolidayGamePage as HiveHolidayGamePage } from './hive/game/HolidayGamePage';
 import './styles/shared.css';
 import './styles/game.css';
 import './styles/hub.css';
@@ -65,6 +67,8 @@ export function App() {
         <Route path="/hive" component={HiveHubPage} />
         <Route path="/hive/level/:n" component={HiveGamePage} />
         <Route path="/hive/endless/:id" component={HiveEndlessGamePage} />
+        <Route path="/hive/daily/:date" component={HiveDailyGamePage} />
+        <Route path="/hive/holiday/:id" component={HiveHolidayGamePage} />
         <Route path="*" component={() => <Navigate href="/" />} />
       </Router>
     </>
