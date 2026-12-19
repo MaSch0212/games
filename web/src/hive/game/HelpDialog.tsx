@@ -1,6 +1,7 @@
 // The help: the basics (on the first level, through Help, or from the menu) and a card for each clue the level has
 // that the player has not met, one card at a time (shared/Carousel.tsx), each with a small scene and a line about it.
 import { Carousel } from '../../shared/Carousel';
+import { leftHanded, setLeftHanded } from '../../sokoban/state/prefs';
 import { t } from '../i18n';
 import { ControlScene } from './ControlScene';
 import { TutorialScene } from './TutorialScene';
@@ -32,6 +33,13 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
                 <ControlScene id={id} touch={touchScreen()} active={active} />
                 <p>{t(`ctl.${id}.${touchScreen() ? 'touch' : 'mouse'}`)}</p>
                 {id === 'pause' && <p>{t('swiftHelp')}</p>}
+                {/* a touch screen's buttons stand at the side of the board: which side, here (shared with the other games) */}
+                {id === CONTROLS[CONTROLS.length - 1] && touchScreen() && (
+                  <label class="switch">
+                    <input type="checkbox" role="switch" checked={leftHanded()} onChange={(e) => setLeftHanded(e.currentTarget.checked)} />
+                    <span>{t('leftHanded')}</span>
+                  </label>
+                )}
               </>
             ),
           })) : []),
