@@ -1,0 +1,92 @@
+// Generates the Hive campaign into server/internal/catalog/data/hive.json (core/campaign.js has the plan). Levels
+// already there are kept by their slot's key, so a rerun only fills new or missing slots.
+//   node tools/hive/build-levels.mjs [--tail 30] [--workers 2]   fills the missing slots
+//   node tools/hive/build-levels.mjs --fresh                      makes every level anew (new ids)
+//   node tools/hive/build-levels.mjs --redo <key prefix>          makes the levels of those slots anew
+// Runs at below-normal priority on --workers threads (default 2: the owner uses the machine meanwhile).
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { isMainThread, parentPort, Worker } from 'node:worker_threads';
+import { campaignSlots } from '../../web/src/hive/core/campaign.js';
+import { generate } from '../../web/src/hive/core/generator.js';
+import { parSeconds } from '../../web/src/hive/core/par.js';
+import { parse } from '../../web/src/hive/core/rules.js';
+
+try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* run as is */ }
+
+/** A slot's level: seeds tried in turn until one hits the tier (the closest kept otherwise). */
+function make(slot, index) {
+  let best = null;
+  for (let k = 0; k < 4; k++) {
+    const seed = 7919 * (index + 1) + k * 104729;
+    const g = generate({ w: slot.w, h: slot.h, tier: slot.tier, features: slot.features, seed, teach: slot.teach });
+    if (!g) continue;
+    const off = Math.abs(g.rating.tier - slot.tier);
+    if (!best || off < best.off) best = { g, off, seed };
+    if (off === 0) break;
+  }
+  if (!best) return null;
+  const { level } = best.g;
+  const rows = level.rows.join('/') + level.marks.join('/') + JSON.stringify(level.lines);
+  let h = 2166136261;
+  for (const ch of rows) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return {
+    id: 'h' + (h >>> 0).toString(36), slot: slot.key, chapter: slot.chapter, features: slot.features, ...(slot.teach ? { teach: slot.teach } : {}),
+    ...level, par: parSeconds(parse(level)),
+  };
+}
+
+if (!isMainThread) {
+  parentPort.on('message', ({ slot, index }) => {
+    try { parentPort.postMessage({ index, level: make(slot, index) }); } catch (e) { parentPort.postMessage({ index, error: String(e?.stack ?? e) }); }
+  });
+} else {
+  const args = process.argv.slice(2);
+  const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+  const OUT = fileURLToPath(new URL('../../server/internal/catalog/data/hive.json', import.meta.url));
+  const fresh = args.includes('--fresh');
+  const redo = opt('--redo', null);
+  const workers = Math.max(1, +opt('--workers', 2));
+  const old = !fresh && existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : [];
+  const tail = +opt('--tail', Math.max(0, old.filter((l) => l.chapter === 'tail').length));
+  const slots = campaignSlots(tail);
+  const kept = new Map(old.filter((l) => !(redo && l.slot.startsWith(redo))).map((l) => [l.slot, l]));
+  const out = slots.map((s) => kept.get(s.key) ?? null);
+  const todo = slots.map((s, i) => ({ slot: s, index: i })).filter(({ index }) => !out[index]);
+  // the slowest first (big Masters), so the threads end together
+  todo.sort((a, b) => b.slot.tier * b.slot.w * b.slot.h - a.slot.tier * a.slot.w * a.slot.h);
+  console.log(`${slots.length} slots, ${slots.length - todo.length} kept, ${todo.length} to make on ${workers} threads`);
+  const save = () => writeFileSync(OUT, JSON.stringify(out.filter(Boolean), null, 0).replace(/\},\{"id"/g, '},\n{"id"') + '\n');
+  let done = 0;
+  const t0 = Date.now();
+  await new Promise((resolve) => {
+    let running = 0;
+    const pool = Array.from({ length: Math.min(workers, todo.length) }, () => new Worker(fileURLToPath(import.meta.url)));
+    const next = (w) => {
+      const job = todo.shift();
+      if (!job) { w.terminate(); if (--running === 0) resolve(); return; }
+      w.postMessage(job);
+    };
+    for (const w of pool) {
+      running++;
+      w.on('message', (m) => {
+        done++;
+        if (m.error) console.error(`slot ${slots[m.index].key}: ${m.error}`);
+        else if (!m.level) console.error(`slot ${slots[m.index].key}: no level`);
+        else {
+          out[m.index] = m.level;
+          const s = slots[m.index];
+          console.log(`${done}/${slots.length - kept.size} ${s.key} tier ${m.level.tier} (asked ${s.tier}) ${s.w}x${s.h} par ${m.level.par} s, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+          if (done % 5 === 0) save();
+        }
+        next(w);
+      });
+      next(w);
+    }
+    if (!pool.length) resolve();
+  });
+  save();
+  const off = out.filter(Boolean).filter((l, i) => l.tier !== slots[i]?.tier);
+  console.log(`wrote ${out.filter(Boolean).length} levels to ${OUT}; ${off.length} off their tier: ${off.map((l) => l.slot).join(' ')}`);
+}
