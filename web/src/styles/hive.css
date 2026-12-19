@@ -10,7 +10,7 @@
   .playbar.hive-bar .grp > button { height: 3rem; min-width: 3.6rem; font-size: 0.72rem; }
 }
 .hive-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
-/* paused: Pim draws a curtain over the board (renderer.js); this card on it resumes */
+/* paused: the board fades to its bare shape (renderer.js); this card on it resumes */
 .hive-paused-at { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
 .hive-paused { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; height: auto;
   padding: 1.1rem 1.6rem; max-width: 18rem; border-radius: 14px; background: var(--bg); border: 1px solid var(--btn-top); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }

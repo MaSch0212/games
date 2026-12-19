@@ -2,7 +2,7 @@
 // dark comb with its counts, line clues on tabs outside the comb, hint overlays, and Pim on a wooden ledge in the lower
 // left corner, in a beekeeper's hat (unless he wears a holiday outfit) beside his smoker. The canvas is transparent: the
 // comb sits on the page. The board is fit to the stage; the wheel or two fingers zoom, a drag pans (a little past the
-// edges, so a cell under Pim can be moved out). Paused, Pim pulls a cord and a curtain comes down over the board.
+// edges, so a cell under Pim can be moved out). Paused, the board fades to the comb's bare shape: no numbers, no clues.
 //
 // Performance (as Bubbles' renderer): the cells are drawn from pictures cached per kind and size, the static board is
 // kept in a layer redrawn only when something on it changes, frames run at up to MAX_FPS while something moves and at
@@ -24,8 +24,8 @@ const OPEN_MS = 280, SHAKE_MS = 420, BEE_MS = 650, WIN_MS = 1400;
 const FACE_MS = 700, FLINCH_MS = 1400;
 /** Pim's hop when a cap comes off. */
 const HOP_MS = 340;
-/** The curtain: Pim jumps for the cord, pulls it, and the curtain runs. */
-const CURTAIN_MS = 1100, PULL_MS = 420;
+/** Pausing and resuming: the board fades between its play and its bare shape. */
+const FADE_MS = 450;
 /** Pim's tile, CSS pixels (he stands in the stage's lower left corner, over the board): grows with the stage. */
 const PIM_MIN = 64, PIM_MAX = 96;
 /** The largest a cell is drawn to fit (its radius, CSS pixels): small levels do not fill the screen with huge cells. */
@@ -47,6 +47,7 @@ const PALETTE = {
     honey: ['#ffcf5a', '#f0a21b', '#b5650a'], honeyEdge: '#6b3a06', drop: 'rgba(255, 248, 225, 0.85)',
     comb: ['#4d3624', '#3a2819'], combEdge: '#21160c', num: '#f8ead0', numDim: '#bfa98a',
     line: '#f8ead0', tab: '#3a2819', tabEdge: '#a9864f',
+    shape: '#4a3a22', shapeEdge: '#2e2414',
     veil: 'rgba(16, 9, 3, 0.6)', washEdge: 'rgba(255, 244, 200, 0.95)', hover: 'rgba(255, 255, 255, 0.75)', miss: '#ff5d4a',
   },
   light: {
@@ -55,6 +56,7 @@ const PALETTE = {
     honey: ['#ffd56a', '#f3a51f', '#b9680c'], honeyEdge: '#7a4307', drop: 'rgba(255, 250, 232, 0.9)',
     comb: ['#6b4a2f', '#553a24'], combEdge: '#3a2716', num: '#fff3dc', numDim: '#d8c3a2',
     line: '#4a3220', tab: '#fff3dc', tabEdge: '#9b7330',
+    shape: '#dcc690', shapeEdge: '#b89a5c',
     veil: 'rgba(60, 40, 20, 0.45)', washEdge: 'rgba(130, 80, 10, 0.9)', hover: 'rgba(60, 35, 10, 0.7)', miss: '#d8392b',
   },
 };
@@ -150,8 +152,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   let fx = []; // { kind: 'open' | 'shake' | 'bee', c, t0, honey? }
   let smoke = [];
   const pim = { mood: null, moodT0: -1, flinchT0: -1, puffAt: 0, blinkAt: 0, hopT0: -1 };
-  // the curtain: p 0 up, 1 down; it runs from `from` to `to` from t0 (after Pim's pull)
-  const curtain = { p: 0, from: 0, to: 0, t0: -1 };
+  // a fade between the board before and after pausing: the old picture fades out over the new from t0
+  const fade = { pic: document.createElement('canvas'), t0: -1 };
   const sprites = new Map();
 
   function resize() {
@@ -250,7 +252,12 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     for (let c = 0; c < board.n; c++) {
       const [sx, sy] = toScreen(cx(c), cy(c));
       if (sx < -u * 2 || sy < -u * 2 || sx > W + u * 2 || sy > H + u * 2) continue;
-      const open = play.open[c] && !hidden;
+      if (hidden) { // paused: the comb's bare shape, nothing to read in it
+        hexPath(lctx, sx, sy, u * 0.97); lctx.fillStyle = C.shape; lctx.fill();
+        lctx.lineWidth = Math.max(1, u * 0.08); lctx.strokeStyle = C.shapeEdge; lctx.stroke();
+        continue;
+      }
+      const open = play.open[c];
       const pic = !open ? pics.cap : board.honey[c] ? pics.honey : pics.comb;
       lctx.drawImage(pic, sx - pic.width / dpr / 2, sy - pic.height / dpr / 2, pic.width / dpr, pic.height / dpr);
       if (!open) continue;
@@ -274,6 +281,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     }
     // line clues: a tab just outside the cell's top edge, its number turned to read along it
     board.lines.forEach((line, i) => {
+      if (hidden) return;
       const t = tabAt(line), [sx, sy] = toScreen(t.x, t.y);
       const on = !hidden && (hints.has('l' + i) || held === 'l' + i);
       lctx.save();
@@ -297,9 +305,6 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const pimY = () => H - PR - PIM * 0.4;
   /** The smoker's spout, CSS px (bees and smoke come out of it). */
   const spout = () => [PX + PR * 2.05, pimY() - PR * 0.55];
-  /** The cord's foot when it hangs still (Pim's head is under it). */
-  const cordX = () => PX + PR * 0.15;
-
   /** The ledge: a wooden step in the corner, Pim's ground. */
   function drawLedge() {
     const top = pimY() + PR * 0.9, w = PX + PR * 2.75;
@@ -345,65 +350,11 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     }
   }
 
-  /** The curtain's place now (0 up, 1 down) and where Pim's hands are on the cord (0 hanging, 1 pulled down). */
-  function curtainAt(now) {
-    if (curtain.t0 < 0) return { p: curtain.p, pull: 0, jump: 0 };
-    const w = now - curtain.t0;
-    // Pim jumps (0 to PULL_MS/2), pulls the cord down as he lands (to PULL_MS), and the curtain runs after it
-    const jump = w < PULL_MS ? Math.sin((Math.PI * w) / PULL_MS) : 0;
-    const pull = w < PULL_MS / 2 ? 0 : w < PULL_MS ? (w - PULL_MS / 2) / (PULL_MS / 2) : Math.max(0, 1 - (w - PULL_MS) / 250);
-    const q = Math.min(1, Math.max(0, (w - PULL_MS * 0.6) / (CURTAIN_MS - PULL_MS * 0.6)));
-    const e = q < 0.5 ? 2 * q * q : 1 - (-2 * q + 2) ** 2 / 2;
-    curtain.p = curtain.from + (curtain.to - curtain.from) * e;
-    if (w >= CURTAIN_MS + 250) curtain.t0 = -1;
-    return { p: curtain.p, pull, jump };
-  }
-
-  /** The curtain, down to p of the stage: amber velvet in folds, a scalloped hem with a gold fringe. */
-  function drawCurtain(p, now) {
-    if (p <= 0.001) return;
-    const bottom = H * p, folds = Math.max(6, Math.round(W / 70)), fw = W / folds;
-    const sway = reducedMotion ? 0 : Math.sin(now / 900) * 1.5;
-    ctx.save();
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, bottom);
-    for (let k = folds - 1; k >= 0; k--) ctx.quadraticCurveTo(k * fw + fw / 2 + sway, bottom + 14, k * fw, bottom);
-    ctx.closePath(); ctx.clip();
-    for (let k = 0; k < folds; k++) {
-      const g = ctx.createLinearGradient(k * fw, 0, (k + 1) * fw, 0);
-      g.addColorStop(0, '#5a2408'); g.addColorStop(0.45, '#b4561a'); g.addColorStop(0.6, '#c8692a'); g.addColorStop(1, '#5a2408');
-      ctx.fillStyle = g; ctx.fillRect(k * fw, 0, fw + 1, bottom + 16);
-    }
-    // a little honeycomb stitched in near the top of each other fold
-    ctx.strokeStyle = 'rgba(255, 200, 110, 0.22)'; ctx.lineWidth = 1.2;
-    for (let k = 1; k < folds; k += 2) hexPath(ctx, k * fw + fw / 2, Math.min(bottom - 30, 40), 8), ctx.stroke();
-    ctx.restore();
-    // the hem's fringe
-    ctx.strokeStyle = '#e8b84a'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(0, bottom);
-    for (let k = 0; k < folds; k++) ctx.quadraticCurveTo(k * fw + fw / 2 + sway, bottom + 14, (k + 1) * fw, bottom);
-    ctx.stroke();
-    // a shadow on what it covers
-    const sh = ctx.createLinearGradient(0, bottom, 0, bottom + 26);
-    sh.addColorStop(0, 'rgba(0, 0, 0, 0.3)'); sh.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = sh; ctx.fillRect(0, bottom, W, 26);
-  }
-
-  /** The cord: from the top down to Pim, a tassel at its end; pulled, it follows his hands down. */
-  function drawCord(pull, headY) {
-    // hanging, its tassel is just above Pim's head (his jump reaches it); pulled, it comes down with him
-    const x = cordX(), y = headY - PR * 0.75 + pull * PR * 0.9;
-    ctx.strokeStyle = '#e8b84a'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y); ctx.stroke();
-    ctx.fillStyle = '#e8b84a';
-    ctx.beginPath(); ctx.arc(x, y + 2, 3.5, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(x - 2, y + 4); ctx.lineTo(x - 5, y + 14); ctx.lineTo(x + 5, y + 14); ctx.lineTo(x + 2, y + 4); ctx.closePath(); ctx.fill();
-  }
-
   /**
    * Pim on his ledge: hat and veil (unless a holiday outfit is on), smoker beside him; he hops when a cap comes off,
-   * starts with a shocked face and a "!" at a mistake, bounces at a win, and jumps for the curtain's cord.
+   * starts with a shocked face and a "!" at a mistake, and bounces at a win.
    */
-  function drawPim(now, pullState) {
+  function drawPim(now) {
     if (opts.silent) return;
     const dpr = pixelRatio(), t = PIM, r = PR, px = PX, py = pimY();
     ctx.save();
@@ -430,7 +381,6 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     }
     const hop = pim.hopT0 >= 0 ? now - pim.hopT0 : -1;
     if (hop >= 0 && hop < HOP_MS) lift = Math.max(lift, Math.sin((Math.PI * hop) / HOP_MS) * 0.16);
-    if (pullState.jump) { lift = Math.max(lift, pullState.jump * 0.42); o.lookY = -0.6; o.lookX = 0; }
     if (lift) o.lift = lift;
     drawPlayer(px, py, t, 1, o);
     const ry = r * (o.sy ?? 1), cy = py + r - ry - lift * t, top = cy - ry;
@@ -478,7 +428,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const idle = () => {
     const now = performance.now();
     return !fx.length && !(pim.flinchT0 >= 0 && now - pim.flinchT0 < FLINCH_MS) && !(pim.mood === 'happy' && now - pim.moodT0 < WIN_MS) &&
-      !(pim.hopT0 >= 0 && now - pim.hopT0 < HOP_MS) && curtain.t0 < 0;
+      !(pim.hopT0 >= 0 && now - pim.hopT0 < HOP_MS) && fade.t0 < 0;
   };
 
   function draw() {
@@ -486,7 +436,13 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     if (dirty) drawLayer();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height); // no backdrop: the comb sits on the page
-    ctx.drawImage(layer, 0, 0);
+    if (fade.t0 >= 0) { // pausing or resuming: the new picture fades in over the old
+      const k = Math.min(1, (now - fade.t0) / FADE_MS), e = k * k * (3 - 2 * k);
+      ctx.globalAlpha = 1 - e; ctx.drawImage(fade.pic, 0, 0);
+      ctx.globalAlpha = e; ctx.drawImage(layer, 0, 0);
+      ctx.globalAlpha = 1;
+      if (k >= 1) fade.t0 = -1;
+    } else ctx.drawImage(layer, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fx = fx.filter((f) => now - f.t0 < (f.kind === 'open' ? OPEN_MS : f.kind === 'shake' ? SHAKE_MS : BEE_MS));
     const cap = sprite('cap');
@@ -520,13 +476,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     // smoke: a puff now and then while idle
     if (!reducedMotion && !opts.silent && now > pim.puffAt) { smoke.push({ t0: now, dx: Math.random() - 0.3 }); pim.puffAt = now + 2600 + Math.random() * 2400; }
     smoke = smoke.filter((p) => now - p.t0 < 1800);
-    const cs = curtainAt(now);
-    drawCurtain(cs.p, now);
-    if (!opts.silent && (cs.p > 0 || curtain.t0 >= 0)) {
-      // the cord hangs while the curtain is down or moving
-      drawCord(cs.pull, pimY() - PR);
-    }
-    drawPim(now, cs);
+    drawPim(now);
   }
 
   function loop() {
@@ -603,13 +553,17 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     toggleHint(key) { const on = !hints.has(key); if (on) hints.add(key); else hints.delete(key); dirty = true; loop(); return on; },
     setHeld(key) { if (held === key) return; held = key; dirty = true; loop(); },
     clearHints() { hints.clear(); held = null; dirty = true; loop(); },
-    /** Paused (h) or not: clues hide, and Pim pulls the curtain down or up (at once with `instant` or reduced motion). */
+    /** Paused (h) or not: the board fades to its bare shape and back (at once with `instant` or reduced motion). */
     setHidden(h, instant = false) {
-      const to = h ? 1 : 0;
-      if (hidden !== h || curtain.to !== to) {
+      if (hidden !== h) {
+        if (!instant && !reducedMotion) {
+          // keep the picture as it is now to fade out from
+          if (dirty) drawLayer();
+          fade.pic.width = layer.width; fade.pic.height = layer.height;
+          fade.pic.getContext('2d').drawImage(layer, 0, 0);
+          fade.t0 = performance.now();
+        }
         hidden = h; dirty = true;
-        if (instant || reducedMotion) { curtain.p = curtain.from = curtain.to = to; curtain.t0 = -1; }
-        else { curtain.from = curtain.p; curtain.to = to; curtain.t0 = performance.now(); }
       }
       loop();
     },
