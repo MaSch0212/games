@@ -23,8 +23,21 @@ describe('hive gestures', () => {
 
   it('a drag pans and is no tap', () => {
     const { g, log } = rig();
-    g.down(1, 10, 10, 0, 0, 'touch'); g.move(1, 30, 10, 50); g.move(1, 40, 15, 80); g.up(1, 40, 15, 100);
-    expect(log).toEqual(['pan 20,0', 'pan 10,5']);
+    g.down(1, 10, 10, 0, 0, 'touch'); g.move(1, 40, 10, 50); g.move(1, 50, 15, 80); g.up(1, 50, 15, 100);
+    expect(log).toEqual(['pan 30,0', 'pan 10,5']);
+  });
+
+  it('a mouse that slips a little while clicking still opens the cell', () => {
+    const { g, log } = rig();
+    g.down(1, 10, 10, 0, 0, 'mouse'); g.move(1, 20, 14, 40); g.up(1, 20, 14, 80);
+    expect(log).toEqual(['tap 10,10 0']);
+  });
+
+  it('a finger gets more room than a mouse before the board moves', () => {
+    const { g, log } = rig();
+    g.down(1, 10, 10, 0, 0, 'touch'); g.move(1, 28, 10, 40); g.up(1, 28, 10, 80);
+    g.down(1, 10, 10, 0, 100, 'mouse'); g.move(1, 28, 10, 140); g.up(1, 28, 10, 180);
+    expect(log).toEqual(['tap 10,10 0', 'pan 18,0']);
   });
 
   it('a press held long shows a hint while held, and is no tap', () => {

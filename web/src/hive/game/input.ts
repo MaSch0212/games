@@ -12,8 +12,12 @@ export type GestureHandlers = {
   holdEnd: () => void;
 };
 
-/** Moved this far (CSS pixels): no tap any more. */
-export const SLOP = 8;
+/**
+ * Moved further than this (CSS pixels) while pressed: the board moves, no cell opens. A hand slips a little in a quick
+ * click; a finger, broad and on glass, more.
+ */
+export const SLOP = { mouse: 12, touch: 20 };
+const slop = (type: string) => (type === 'mouse' ? SLOP.mouse : SLOP.touch);
 /** Held this long (ms): a hint, no tap. */
 export const HOLD_MS = 420;
 
@@ -42,7 +46,7 @@ export function createGestures(h: GestureHandlers) {
       }
       const dx = x - p.x, dy = y - p.y;
       p.x = x; p.y = y;
-      if (mode === 'press' && Math.hypot(x - p.x0, y - p.y0) > SLOP) { mode = 'pan'; h.pan(x - p.x0, y - p.y0); return; }
+      if (mode === 'press' && Math.hypot(x - p.x0, y - p.y0) > slop(p.type)) { mode = 'pan'; h.pan(x - p.x0, y - p.y0); return; }
       if (mode === 'pan') h.pan(dx, dy);
     },
     /** Time passes (the caller ticks while a press is down): a press held still turns into a hint. */
@@ -57,7 +61,7 @@ export function createGestures(h: GestureHandlers) {
       pts.delete(id);
       if (mode === 'press' && pts.size === 0) {
         if (t - p.t0 >= HOLD_MS) { h.holdStart(p.x0, p.y0); h.holdEnd(); } // held without ticks: a hint flashed
-        else if (Math.hypot(x - p.x0, y - p.y0) <= SLOP) h.tap(p.x0, p.y0, p.button, p.type);
+        else if (Math.hypot(x - p.x0, y - p.y0) <= slop(p.type)) h.tap(p.x0, p.y0, p.button, p.type);
       }
       if (mode === 'hold') h.holdEnd();
       if (pts.size === 0) mode = 'none';
