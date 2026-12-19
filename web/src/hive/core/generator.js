@@ -44,7 +44,7 @@ function attemptOnce(rng, { w, h, tier, features, style }) {
   const st = style ?? STYLES[Math.floor(rng() * STYLES.length)];
   const holes = features.has('hole') ? 1 + Math.floor(rng() * 3) : rng() < 0.3 ? 1 : 0;
   const mask = shape(rng, w, h, { style: st, holes });
-  const board = parse(layout(rng, mask, w, h));
+  const board = parse(layout(rng, mask, w, h, tier));
   if (board.n < 4) return null;
   markEmpty(board, features);
   const lines = features.has('line') ? lineCandidates(board, mask, features) : [];
@@ -59,9 +59,9 @@ function attemptOnce(rng, { w, h, tier, features, style }) {
   return rating.tier ? { board, rating } : null;
 }
 
-/** Rows of capped cells: about 35-50 % honey, in clumps. */
-function layout(rng, mask, w, h) {
-  const p = 0.35 + rng() * 0.15;
+/** Rows of capped cells: in clumps, about 35-45 % honey on Easy up to 45-55 % on Master (honey shows no count). */
+function layout(rng, mask, w, h, tier) {
+  const p = 0.325 + 0.025 * tier + rng() * 0.1;
   let honey = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) honey[i] = mask[i] && rng() < p ? 1 : 0;
   // one smoothing pass: a cell follows its neighbours a little, so honey forms clumps and runs
@@ -140,6 +140,11 @@ function grow(rng, board, lines, features, limits) {
   const solver = createSolver(board, { maxLevel: limits.maxLevel, maxDepth: 1 });
   const pool = { line: shuffle(rng, [...lines]), radius: features.has('radius') ? shuffle(rng, range(board.n).filter((c) => board.honey[c])) : [] };
   const weights = { reveal: 1, line: pool.line.length ? 3 : 0, radius: pool.radius.length ? 2 : 0 };
+  if (features.has('hole')) {
+    // a level asked to have hole clues starts with one
+    const hole = pool.line.find((l) => l.atHole);
+    if (hole) { pool.line.splice(pool.line.indexOf(hole), 1); board.lines.push(hole); solver.addLine(hole); }
+  }
   for (let guard = 0; guard < board.n * 4; guard++) {
     solver.run();
     const st = solver.state;
@@ -195,12 +200,15 @@ function thin(rng, board, features, tier, limits) {
   let hideLeft = 0;
   if (features.has('hidden')) {
     const empties = range(board.n).filter((c) => !board.honey[c]);
-    hideLeft = Math.max(1, Math.round(empties.length * (0.06 + rng() * 0.1)));
-    for (const c of empties) items.push({ kind: 'hide', c });
+    // harder levels hide more: up to about 10 % on Easy, 40 % on Master
+    hideLeft = Math.max(1, Math.round(empties.length * (0.02 + 0.075 * tier + rng() * 0.04)));
+    for (const c of shuffle(rng, empties)) items.push({ kind: 'hide', c });
   }
   shuffle(rng, items);
   for (const it of items) {
     if (it.kind === 'hide' && hideLeft <= 0) continue;
+    // a level asked to have hole clues keeps its last one
+    if (it.kind === 'line' && it.l.atHole && features.has('hole') && board.lines.filter((l) => l.atHole).length <= 1) continue;
     const undo = apply(board, it);
     if (!undo) continue;
     const s = solve(board, limits);

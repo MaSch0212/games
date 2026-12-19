@@ -1,16 +1,19 @@
 // Hive's solver: deduces like a player, in rising steps, from what the player can see.
 //
 // Level 1: one clue alone (its count, and the placements its run mark {n} / -n- allows).
-// Level 2: two clues sharing capped cells (bounds on the shared part; placements of both when small), and the honey
-//          total near the end.
+// Level 2: two clues sharing capped cells (bounds on the shared part; the placements of both, joined, when a run mark
+//          is involved), and the honey total near the end.
 // Level 3: a trial: "if this cell were honey (empty), levels 1-2 run into a contradiction", depth 1, then depth 2.
 //
 // A clue counts only once the player can see it: line clues always, a cell's clue once it is open or decided. A trial
 // never looks under the cap of a cell it only assumes.
+//
+// Speed: work queues. Level 1 re-checks only clues whose cells changed; level 2 pairs only clues that changed since
+// they were last paired; a trial starts from the clues of the cell it assumes.
 import { APART, HIDDEN, NONE, RADIUS, TOGETHER, isTogether } from './rules.js';
 
-const MAX_ENUM = 12; // capped cells of one clue whose placements are listed (2^12)
-const MAX_JOINT = 14; // capped cells of two clues listed together
+const MAX_ENUM = 12; // capped cells of one run-marked clue whose placements are listed
+const MAX_OPTIONS = 400; // placements of one clue kept for a join
 const TOTAL_PAIR = 20; // the honey total is compared with other clues once this few cells are capped
 
 /**
@@ -44,6 +47,10 @@ function count(board, cells) {
   return k;
 }
 
+const isRun = (con) => con.mod === TOGETHER || con.mod === APART;
+
+class Contradiction extends Error {}
+
 export function createSolver(board, opts = {}) {
   const maxLevel = opts.maxLevel ?? 3;
   const maxDepth = opts.maxDepth ?? 2;
@@ -52,14 +59,24 @@ export function createSolver(board, opts = {}) {
   const state = new Int8Array(n).fill(-1);
   const cons = []; // all visible constraints
   const byCell = Array.from({ length: n }, () => []); // constraint ids per cell
+  const stamp = []; // per constraint: the step at which one of its cells was last decided
   const steps = [];
+  let unknown = n;
   let total = null;
+  // the real solve's queues
+  const q1 = new Set(), dirty = new Set();
+  // trials that found nothing, with the cells their propagation read: still nothing while none of those cells changed
+  const failed = new Map(); // `${cell},${value},${depth}` -> { epoch, read }
+  const events = []; // per real decision: the cells it changed (the cell and its new clue's cells)
 
   const add = (con) => {
     if (!con || !con.cells.length) return;
     con.id = cons.length;
     cons.push(con);
+    stamp.push(steps.length);
     for (const c of con.cells) byCell[c].push(con.id);
+    q1.add(con.id);
+    dirty.add(con.id);
   };
 
   for (const line of board.lines) add({ cells: line.cells, count: count(board, line.cells), mod: line.mod, order: line.cells, ring: false });
@@ -69,81 +86,98 @@ export function createSolver(board, opts = {}) {
     add(total);
   }
 
-  const self = {
+  /** The real state: a decision opens the cell and shows its clue. */
+  const real = {
+    st: state,
+    q: q1,
+    dirty,
+    set(c, v) {
+      state[c] = v;
+      unknown--;
+      for (const id of byCell[c]) { q1.add(id); dirty.add(id); stamp[id] = steps.length; }
+      const con = cellConstraint(board, c);
+      add(con);
+      events.push(con ? [c, ...con.cells] : [c]);
+    },
+  };
+
+  for (let c = 0; c < n; c++) if (board.open[c]) real.set(c, board.honey[c]);
+
+  return {
     state, steps, cons,
-    get unknown() { let k = 0; for (let i = 0; i < n; i++) if (state[i] < 0) k++; return k; },
+    get unknown() { return unknown; },
     run,
     // The generator adds clues while it solves, then calls run() again to go on from where it got stuck.
     /** Opens cell c (a start cell): it is known and its clue visible. */
-    reveal(c) { board.open[c] = 1; if (state[c] < 0) decide(c, board.honey[c]); },
+    reveal(c) { board.open[c] = 1; if (state[c] < 0) real.set(c, board.honey[c]); },
     /** A new line clue (already in board.lines). */
-    addLine(line) { add({ cells: line.cells, count: count(board, line.cells), mod: line.mod, order: line.cells, ring: false }); },
+    addLine(line) { add({ cells: line.cells, count: count(board, line.cells), mod: line.mod, order: line.cells, ring: false }); events.push(line.cells); },
     /** Honey cell c shows its radius count from now on (board.mark[c] already RADIUS). */
-    addRadius(c) { if (state[c] === 1) add(cellConstraint(board, c)); },
+    addRadius(c) { if (state[c] === 1) { const con = cellConstraint(board, c); add(con); events.push(con.cells); } },
   };
-  // open cells are known from the start
-  for (let c = 0; c < n; c++) if (board.open[c]) { state[c] = board.honey[c]; add(cellConstraint(board, c)); }
-  return self;
-
-  /** Decides cell c for real: it opens, its clue becomes visible. */
-  function decide(c, v) {
-    state[c] = v;
-    add(cellConstraint(board, c));
-  }
 
   function run() {
-    for (;;) {
-      if (!unknownLeft()) return;
-      const frontier = frontierSize();
-      let found = level1(state, true);
+    while (unknown > 0) {
+      const frontier = frontierCells(state).length;
+      let found = level1(real);
       if (found.length) { steps.push({ cells: found, level: 1, frontier }); continue; }
       if (maxLevel >= 2) {
-        found = level2(state, true);
+        found = level2(real);
         if (found.length) { steps.push({ cells: found, level: 2, frontier }); continue; }
       }
       if (maxLevel >= 3) {
-        let done = false;
-        for (let d = 1; d <= maxDepth && !done; d++) {
-          const t = trialRound(d);
-          if (t) { steps.push({ cells: [t.cell], level: 3, depth: d, frontier }); done = true; }
-        }
-        if (done) continue;
+        let t = null;
+        for (let d = 1; d <= maxDepth && !t; d++) t = trialRound(d);
+        if (t) { steps.push({ cells: [t.cell], level: 3, depth: t.depth, frontier }); continue; }
       }
       return;
     }
   }
 
-  function unknownLeft() { for (let i = 0; i < n; i++) if (state[i] < 0) return true; return false; }
-
-  function frontierSize() {
-    let k = 0;
-    for (let c = 0; c < n; c++) if (state[c] < 0 && byCell[c].some((id) => !cons[id].total)) k++;
-    return k;
-  }
-
   // ---- one constraint ----
 
-  /** Unknown cells and the honey still to place, or null on a contradiction. */
+  /** Unknown cells and the honey still to place; throws on a contradiction. */
   function open(con, st) {
     const U = [];
     let k = 0;
     for (const c of con.cells) { const v = st[c]; if (v < 0) U.push(c); else k += v; }
     const r = con.count - k;
-    if (r < 0 || r > U.length) return null;
+    if (r < 0 || r > U.length) throw new Contradiction();
     return { U, r };
   }
 
   /**
-   * The placements of a run-marked constraint: { canH, canE } over U (whether each unknown can be honey / empty in some
-   * placement), or null when there is none (a contradiction), or 'skip' when there are too many to list.
+   * The placements a constraint allows: arrays of 0/1 over U. null when there are too many to list (then only the
+   * counts are used). Throws when there is none.
    */
-  function runOptions(con, st, U, r) {
-    const canH = new Uint8Array(U.length), canE = new Uint8Array(U.length);
-    let any = false;
-    if (!con.ring && con.mod === TOGETHER) {
+  function options(con, st, U, r) {
+    // the same cells in the same state give the same placements: kept per constraint
+    const sig = sigOf(con, st);
+    const memo = (con.memo ??= new Map());
+    let res = memo.get(sig);
+    if (res === undefined) {
+      try { res = listOptions(con, st, U, r); } catch (e) { if (!(e instanceof Contradiction)) throw e; res = false; }
+      memo.set(sig, res);
+    }
+    if (res === false) throw new Contradiction();
+    return res;
+  }
+
+  function sigOf(con, st) {
+    let sig = '';
+    for (const c of con.cells) sig += String.fromCharCode(66 + st[c]);
+    return sig;
+  }
+
+  function listOptions(con, st, U, r) {
+    if (!U.length) {
+      if (isRun(con) && !runHolds(con, st)) throw new Contradiction();
+      return [[]];
+    }
+    const out = [];
+    if (isRun(con) && !con.ring && con.mod === TOGETHER) {
       const L = con.order.length, k = con.count;
       const at = new Map(U.map((c, i) => [c, i]));
-      if (k === 0) return { canH, canE: canE.fill(1) };
       for (let s0 = 0; s0 + k <= L; s0++) {
         let ok = true;
         for (let i = 0; i < L && ok; i++) {
@@ -151,78 +185,31 @@ export function createSolver(board, opts = {}) {
           if ((inside && v === 0) || (!inside && v === 1)) ok = false;
         }
         if (!ok) continue;
-        any = true;
-        for (let i = 0; i < L; i++) {
-          const j = at.get(con.order[i]);
-          if (j === undefined) continue;
-          if (i >= s0 && i < s0 + k) canH[j] = 1; else canE[j] = 1;
-        }
+        const a = new Array(U.length).fill(0);
+        for (let i = s0; i < s0 + k; i++) { const j = at.get(con.order[i]); if (j !== undefined) a[j] = 1; }
+        out.push(a);
       }
-      return any ? { canH, canE } : null;
-    }
-    if (U.length > MAX_ENUM) return 'skip';
-    const masks = placements(con, st, U, r);
-    if (!masks.length) return null;
-    for (const m of masks) for (let j = 0; j < U.length; j++) { if (m & (1 << j)) canH[j] = 1; else canE[j] = 1; }
-    return { canH, canE };
-  }
-
-  /** Every way to put r honey on U (bitmasks over U) that keeps con's run mark. */
-  function placements(con, st, U, r) {
-    const out = [];
-    const want = con.mod === TOGETHER;
-    const runMarked = con.mod === TOGETHER || con.mod === APART;
-    const pos = runMarked ? new Map(U.map((c, j) => [c, j])) : null;
-    const flags = runMarked ? new Array(con.order.length) : null;
-    for (let m = 0; m < 1 << U.length; m++) {
-      if (popcount(m) !== r) continue;
-      if (runMarked) {
-        for (let i = 0; i < con.order.length; i++) {
-          const c = con.order[i];
-          if (c < 0) { flags[i] = false; continue; }
-          const j = pos.get(c);
-          flags[i] = j === undefined ? st[c] === 1 : (m & (1 << j)) !== 0;
-        }
-        if (isTogether(flags, con.ring) !== want) continue;
-      }
-      out.push(m);
-    }
-    return out;
-  }
-
-  /** Level 1 over every constraint until nothing changes. real: decisions open cells. Returns decided cells or null on a contradiction (trials). */
-  function level1(st, real) {
-    const decided = [];
-    let changed = true;
-    while (changed) {
-      changed = false;
-      for (let i = 0; i < cons.length; i++) {
-        const con = cons[i];
-        const o = open(con, st);
-        if (!o) { if (real) throw new Error('contradiction in a real solve'); return null; }
-        const { U, r } = o;
-        if (!U.length) {
-          if ((con.mod === TOGETHER || con.mod === APART) && !runHolds(con, st)) { if (real) throw new Error('run broken'); return null; }
-          continue;
-        }
-        let setH = null, setE = null;
-        if (r === 0) setE = U;
-        else if (r === U.length) setH = U;
-        if ((con.mod === TOGETHER || con.mod === APART)) {
-          const opt = runOptions(con, st, U, r);
-          if (opt === null) { if (real) throw new Error('no placement'); return null; }
-          if (opt !== 'skip') {
-            setH = U.filter((_, j) => opt.canH[j] && !opt.canE[j]);
-            setE = U.filter((_, j) => opt.canE[j] && !opt.canH[j]);
-            if (U.some((_, j) => !opt.canH[j] && !opt.canE[j])) { if (real) throw new Error('no placement'); return null; }
+    } else {
+      if (U.length > MAX_ENUM || binom(U.length, r) > MAX_OPTIONS) return null;
+      const run = isRun(con);
+      const pos = run ? new Map(U.map((c, j) => [c, j])) : null;
+      const flags = run ? new Array(con.order.length) : null;
+      const want = con.mod === TOGETHER;
+      forCombos(U.length, r, (a) => {
+        if (run) {
+          for (let i = 0; i < con.order.length; i++) {
+            const c = con.order[i];
+            if (c < 0) { flags[i] = false; continue; }
+            const j = pos.get(c);
+            flags[i] = j === undefined ? st[c] === 1 : a[j] === 1;
           }
+          if (isTogether(flags, con.ring) !== want) return;
         }
-        for (const c of setH || []) if (st[c] < 0) { set(st, c, 1, real); decided.push(c); changed = true; }
-        for (const c of setE || []) if (st[c] < 0) { set(st, c, 0, real); decided.push(c); changed = true; }
-      }
-      if (!real && changed) continue;
+        out.push(a.slice());
+      });
     }
-    return decided;
+    if (!out.length) throw new Contradiction();
+    return out;
   }
 
   function runHolds(con, st) {
@@ -230,87 +217,145 @@ export function createSolver(board, opts = {}) {
     return isTogether(flags, con.ring) === (con.mod === TOGETHER);
   }
 
-  function set(st, c, v, real) {
-    if (real) decide(c, v); else st[c] = v;
+  /** Cells one constraint decides: [cell, value][]. */
+  function single(con, st) {
+    const { U, r } = open(con, st);
+    if (!U.length) { if (isRun(con) && !runHolds(con, st)) throw new Contradiction(); return []; }
+    if (r === 0) return U.map((c) => [c, 0]);
+    if (r === U.length) return U.map((c) => [c, 1]);
+    if (!isRun(con)) return [];
+    const opts = options(con, st, U, r);
+    if (!opts) return [];
+    return forced(U, opts);
+  }
+
+  /** Cells equal in every placement. */
+  function forced(U, opts) {
+    const out = [];
+    for (let j = 0; j < U.length; j++) {
+      const v = opts[0][j];
+      let same = true;
+      for (let i = 1; i < opts.length && same; i++) if (opts[i][j] !== v) same = false;
+      if (same) out.push([U[j], v]);
+    }
+    return out;
+  }
+
+  /** Level 1 until its queue is empty. ctx: { st, q, dirty, set(c, v) }. Returns the decided cells. */
+  function level1(ctx) {
+    const decided = [];
+    const { st, q } = ctx;
+    while (q.size) {
+      const id = q.values().next().value;
+      q.delete(id);
+      if (ctx.read) for (const c of cons[id].cells) ctx.read[c] = 1;
+      for (const [c, v] of single(cons[id], st)) if (st[c] < 0) { ctx.set(c, v); decided.push(c); }
+    }
+    return decided;
   }
 
   // ---- two constraints ----
 
-  function level2(st, real) {
-    const few = countUnknown(st) <= TOTAL_PAIR;
-    for (let a = 0; a < cons.length; a++) {
+  /** Level 2: pairs with a changed constraint, until the first that decides something. */
+  function level2(ctx) {
+    const { st, dirty } = ctx;
+    const few = useTotal && countUnknown(st) <= TOTAL_PAIR;
+    while (dirty.size) {
+      const a = dirty.values().next().value;
       const A = cons[a];
-      if (A.total && !few) continue;
+      if (A.total && !few) { dirty.delete(a); continue; }
       const oa = open(A, st);
-      if (!oa) return real ? fail() : null;
-      if (!oa.U.length) continue;
-      const seen = new Set();
-      const partners = A.total ? cons.map((c) => c.id) : neighbours(A, st);
-      for (const b of partners) {
-        if (b === a || seen.has(b)) continue;
-        seen.add(b);
+      if (!oa.U.length) { dirty.delete(a); continue; }
+      if (ctx.read) for (const c of A.cells) ctx.read[c] = 1;
+      for (const b of partners(A, st, few)) {
         const B = cons[b];
-        if (B.total && !few) continue;
+        if (ctx.read) for (const c of B.cells) ctx.read[c] = 1;
         const ob = open(B, st);
-        if (!ob) return real ? fail() : null;
+        if (!ob.U.length) continue;
         const res = pair(A, oa, B, ob, st);
-        if (res === null) return real ? fail() : null;
         if (res.length) {
-          for (const [c, v] of res) if (st[c] < 0) set(st, c, v, real);
-          return res.map(([c]) => c);
+          const decided = [];
+          for (const [c, v] of res) if (st[c] < 0) { ctx.set(c, v); decided.push(c); }
+          if (decided.length) return decided; // `a` stays dirty: it may pair with others still
         }
       }
+      dirty.delete(a);
     }
     return [];
   }
 
-  function fail() { throw new Error('contradiction in a real solve'); }
-
   function countUnknown(st) { let k = 0; for (let i = 0; i < n; i++) if (st[i] < 0) k++; return k; }
 
-  /** Constraint ids sharing an unknown cell with A. */
-  function neighbours(A, st) {
-    const out = [];
-    for (const c of A.cells) if (st[c] < 0) for (const id of byCell[c]) if (id !== A.id && !cons[id].total) out.push(id);
+  /** Constraint ids sharing an unknown cell with A (and the total, near the end). */
+  function partners(A, st, few) {
+    const out = new Set();
+    if (A.total) { for (const c of cons) if (c.id !== A.id) out.add(c.id); return out; }
+    for (const c of A.cells) if (st[c] < 0) for (const id of byCell[c]) if (id !== A.id && !cons[id].total) out.add(id);
+    if (few && total) out.add(total.id);
     return out;
   }
 
-  /** Cells two constraints decide together: [cell, value][], [] for nothing, null for a contradiction. */
+  /** Cells two constraints decide together: [cell, value][]. Throws on a contradiction. */
   function pair(A, oa, B, ob, st) {
     const inB = new Set(ob.U);
     const S = oa.U.filter((c) => inB.has(c));
     if (!S.length) return [];
+    if (isRun(A) || isRun(B)) {
+      const res = joint(A, oa, B, ob, st);
+      if (res) return res;
+    }
     const inS = new Set(S);
     const Aonly = oa.U.filter((c) => !inS.has(c)), Bonly = ob.U.filter((c) => !inS.has(c));
+    const lo = Math.max(0, oa.r - Aonly.length, ob.r - Bonly.length);
+    const hi = Math.min(S.length, oa.r, ob.r);
+    if (lo > hi) throw new Contradiction();
     const out = [];
-    const runA = A.mod === TOGETHER || A.mod === APART, runB = B.mod === TOGETHER || B.mod === APART;
-    if ((runA || runB) && oa.U.length + Bonly.length <= MAX_JOINT) return joint(A, oa, B, ob, st);
-    let lo = Math.max(0, oa.r - Aonly.length, ob.r - Bonly.length);
-    let hi = Math.min(S.length, oa.r, ob.r);
-    if (lo > hi) return null;
     if (hi === 0) for (const c of S) out.push([c, 0]);
     if (lo === S.length) for (const c of S) out.push([c, 1]);
     if (oa.r - lo === 0) for (const c of Aonly) out.push([c, 0]);
     if (oa.r - hi === Aonly.length) for (const c of Aonly) out.push([c, 1]);
     if (ob.r - lo === 0) for (const c of Bonly) out.push([c, 0]);
     if (ob.r - hi === Bonly.length) for (const c of Bonly) out.push([c, 1]);
-    // keep only cells this pair decides beyond what A or B alone did (level 1 left them open)
-    return out.filter(([c]) => st[c] < 0);
+    return out;
   }
 
-  /** Both constraints' placements listed together. */
+  /** Both constraints' placements joined on their shared cells; null when either has too many to list. */
   function joint(A, oa, B, ob, st) {
-    const U = [...new Set([...oa.U, ...ob.U])];
-    const canH = new Uint8Array(U.length), canE = new Uint8Array(U.length);
-    const tmp = Int8Array.from(st);
-    let any = false;
-    for (let m = 0; m < 1 << U.length; m++) {
-      for (let j = 0; j < U.length; j++) tmp[U[j]] = (m >> j) & 1;
-      if (!fits(A, tmp) || !fits(B, tmp)) continue;
-      any = true;
-      for (let j = 0; j < U.length; j++) { if ((m >> j) & 1) canH[j] = 1; else canE[j] = 1; }
+    const key = B.id + ':' + sigOf(A, st) + ':' + sigOf(B, st);
+    const memo = (A.jmemo ??= new Map());
+    let res = memo.get(key);
+    if (res === undefined) {
+      try { res = listJoint(A, oa, B, ob, st); } catch (e) { if (!(e instanceof Contradiction)) throw e; res = false; }
+      memo.set(key, res);
     }
-    if (!any) return null;
+    if (res === false) throw new Contradiction();
+    return res;
+  }
+
+  function listJoint(A, oa, B, ob, st) {
+    if (!isRun(B)) return runWithCount(A, oa, B, ob, st);
+    if (!isRun(A)) return runWithCount(B, ob, A, oa, st);
+    const pa = options(A, st, oa.U, oa.r), pb = options(B, st, ob.U, ob.r);
+    if (!pa || !pb) return null;
+    const U = [...new Set([...oa.U, ...ob.U])];
+    const ia = oa.U.map((c) => U.indexOf(c)), ib = ob.U.map((c) => U.indexOf(c));
+    // a placement of A fits one of B when they agree on the shared cells: group both by those cells' values
+    const sa = [], sb = [];
+    ob.U.forEach((c, j) => { const i = oa.U.indexOf(c); if (i >= 0) { sa.push(i); sb.push(j); } });
+    const key = (p, idx) => { let k = ''; for (const i of idx) k += p[i]; return k; };
+    const keysA = new Set(pa.map((a) => key(a, sa))), keysB = new Set(pb.map((b) => key(b, sb)));
+    const canH = new Uint8Array(U.length), canE = new Uint8Array(U.length);
+    let any = false;
+    for (const a of pa) {
+      if (!keysB.has(key(a, sa))) continue;
+      any = true;
+      for (let j = 0; j < a.length; j++) if (a[j]) canH[ia[j]] = 1; else canE[ia[j]] = 1;
+    }
+    for (const b of pb) {
+      if (!keysA.has(key(b, sb))) continue;
+      for (let j = 0; j < b.length; j++) if (b[j]) canH[ib[j]] = 1; else canE[ib[j]] = 1;
+    }
+    if (!any) throw new Contradiction();
     const out = [];
     for (let j = 0; j < U.length; j++) {
       if (canH[j] && !canE[j]) out.push([U[j], 1]);
@@ -319,16 +364,33 @@ export function createSolver(board, opts = {}) {
     return out;
   }
 
-  /** Whether a constraint holds for a fully known part of the state (its cells all set in tmp). */
-  function fits(con, tmp) {
-    let k = 0;
-    for (const c of con.cells) k += tmp[c] === 1 ? 1 : 0;
-    if (k !== con.count) {
-      // cells of con outside both U stay as they were: all known (level 1 settled), so this is exact
-      return false;
+  /**
+   * A run-marked constraint R joined with a plain count P: per placement of R, P's honey left for its own cells must
+   * fit them. Cells decided: R's cells equal in every placement that fits, P's own cells when every fitting placement
+   * leaves them none or all.
+   */
+  function runWithCount(R, or, P, op, st) {
+    const pr = options(R, st, or.U, or.r);
+    if (!pr) return null;
+    const idx = []; // P's shared cells: their index in R's unknowns
+    const own = [];
+    for (const c of op.U) { const i = or.U.indexOf(c); if (i >= 0) idx.push(i); else own.push(c); }
+    const fit = [];
+    let allNone = true, allFull = true;
+    for (const a of pr) {
+      let x = 0;
+      for (const i of idx) x += a[i];
+      const left = op.r - x;
+      if (left < 0 || left > own.length) continue;
+      fit.push(a);
+      if (left !== 0) allNone = false;
+      if (left !== own.length) allFull = false;
     }
-    if (con.mod === TOGETHER || con.mod === APART) return runHolds(con, tmp);
-    return true;
+    if (!fit.length) throw new Contradiction();
+    const out = forced(or.U, fit);
+    if (own.length && allNone) for (const c of own) out.push([c, 0]);
+    else if (own.length && allFull) for (const c of own) out.push([c, 1]);
+    return out;
   }
 
   // ---- trials (level 3) ----
@@ -337,48 +399,114 @@ export function createSolver(board, opts = {}) {
   function frontierCells(st) {
     const out = [];
     for (let c = 0; c < n; c++) if (st[c] < 0 && byCell[c].some((id) => !cons[id].total)) out.push(c);
-    // most constrained first: a contradiction shows soonest there
-    return out.sort((a, b) => byCell[b].length - byCell[a].length);
+    return out;
+  }
+
+  /** Real frontier cells, those whose clues changed most recently first (a player looks where things just happened). */
+  function trialOrder() {
+    const cells = frontierCells(state);
+    const recent = new Float64Array(n);
+    for (const c of cells) {
+      let best = -1, k = 0;
+      for (const id of byCell[c]) if (!cons[id].total) { best = Math.max(best, stamp[id]); k++; }
+      recent[c] = best * 16 + k;
+    }
+    return cells.sort((a, b) => recent[b] - recent[a]);
   }
 
   /** One real decision from a trial of the given depth, or null. */
   function trialRound(depth) {
-    for (const c of frontierCells(state)) {
+    const cache = unknown > TOTAL_PAIR + 1; // near the end the honey total joins every trial: no cache
+    for (const c of trialOrder()) {
       for (const v of [1, 0]) {
-        const tmp = Int8Array.from(state);
-        tmp[c] = v;
-        if (contradicts(tmp, depth)) { decide(c, 1 - v); return { cell: c }; }
+        const key = c * 8 + v * 4 + depth;
+        const f = cache && failed.get(key);
+        if (f && stillFails(f)) continue;
+        const read = new Uint8Array(n);
+        if (contradicts(Int8Array.from(state), c, v, depth, read)) { real.set(c, 1 - v); return { cell: c, depth }; }
+        if (cache) failed.set(key, { epoch: events.length, read });
       }
     }
     return null;
   }
 
-  /** Whether levels 1-2 (and, with depth > 1, nested trials) run the assumed state into a contradiction. */
-  function contradicts(tmp, depth) {
+  /** Whether a failed trial would fail again: nothing it read changed since. */
+  function stillFails(f) {
+    for (let e = f.epoch; e < events.length; e++) for (const c of events[e]) if (f.read[c]) return false;
+    f.epoch = events.length;
+    return true;
+  }
+
+  /** A hypothetical state: decisions only set the cell (no clue shows) and queue its constraints. */
+  function hypo(st, read) {
+    const q = new Set(), d = new Set(), changed = [];
+    return {
+      st, q, dirty: d, changed, read,
+      set(c, v) { st[c] = v; changed.push(c); for (const id of byCell[c]) { q.add(id); d.add(id); } },
+    };
+  }
+
+  /** Whether assuming cell c = v runs into a contradiction (with nested trials when depth > 1). */
+  function contradicts(tmp, c, v, depth, read) {
+    const ctx = hypo(tmp, read);
+    ctx.set(c, v);
+    if (!propagate(ctx)) return true;
+    if (depth <= 1) return false;
+    // nested trials, near what the assumption changed
     for (;;) {
-      if (!propagate(tmp)) return true;
-      if (depth <= 1) return false;
       let moved = false;
-      for (const u of frontierCells(tmp)) {
-        const bad = [1, 0].filter((w) => { const t2 = Int8Array.from(tmp); t2[u] = w; return contradicts(t2, depth - 1); });
+      for (const u of nearby(tmp, ctx.changed)) {
+        const bad = [];
+        for (const w of [1, 0]) { if (contradicts(Int8Array.from(tmp), u, w, depth - 1, read)) bad.push(w); }
         if (bad.length === 2) return true;
-        if (bad.length === 1) { tmp[u] = 1 - bad[0]; moved = true; break; }
+        if (bad.length === 1) {
+          ctx.set(u, 1 - bad[0]);
+          if (!propagate(ctx)) return true;
+          moved = true;
+          break;
+        }
       }
       if (!moved) return false;
     }
   }
 
-  /** Levels 1-2 on a hypothetical state until nothing changes; false on a contradiction. */
-  function propagate(tmp) {
-    for (;;) {
-      const a = level1(tmp, false);
-      if (a === null) return false;
-      if (maxLevel < 2) return true;
-      const b = level2(tmp, false);
-      if (b === null) return false;
-      if (!a.length && !b.length) return true;
+  /** Unknown cells sharing a constraint with the given cells. */
+  function nearby(st, cells) {
+    const out = new Set();
+    for (const c of cells) for (const id of byCell[c]) if (!cons[id].total) for (const u of cons[id].cells) if (st[u] < 0) out.add(u);
+    return out;
+  }
+
+  /** Levels 1-2 until nothing changes; false on a contradiction. */
+  function propagate(ctx) {
+    try {
+      for (;;) {
+        level1(ctx);
+        if (maxLevel < 2) return true;
+        if (!level2(ctx).length && !ctx.q.size) return true;
+      }
+    } catch (e) {
+      if (e instanceof Contradiction) return false;
+      throw e;
     }
   }
 }
 
-function popcount(m) { let k = 0; while (m) { m &= m - 1; k++; } return k; }
+function binom(n, k) {
+  if (k < 0 || k > n) return 0;
+  let r = 1;
+  for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i;
+  return r;
+}
+
+/** Calls f with every 0/1 array of length n holding k ones (the same array, changed in place). */
+function forCombos(n, k, f) {
+  const a = new Array(n).fill(0);
+  const rec = (i, left) => {
+    if (left === 0) { f(a); return; }
+    if (n - i < left) return;
+    a[i] = 1; rec(i + 1, left - 1); a[i] = 0;
+    rec(i + 1, left);
+  };
+  rec(0, k);
+}
