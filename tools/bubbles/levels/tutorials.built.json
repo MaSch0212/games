@@ -1,0 +1,2066 @@
+{
+ "levels": [
+  {
+   "chapter": "basics",
+   "name": "Three lanterns",
+   "cols": 11,
+   "rows": [
+    "111.222.333",
+    "11..22..33",
+    ".3...1...2."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 7,
+   "points": 2360,
+   "stars": [
+    1220,
+    1620,
+    1910
+   ],
+   "solution": [
+    {
+     "deg": 127,
+     "swap": false
+    },
+    {
+     "deg": 42.5,
+     "swap": false
+    },
+    {
+     "deg": 78,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "basics",
+   "name": "Balloons",
+   "cols": 11,
+   "rows": [
+    ".11.33..22.",
+    ".2..1...3.",
+    ".33.22..11.",
+    "222.1..333",
+    ".33.....11.",
+    ".2......3."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 8,
+   "points": 4420,
+   "stars": [
+    2210,
+    2950,
+    3800
+   ],
+   "solution": [
+    {
+     "deg": 82,
+     "swap": false
+    },
+    {
+     "deg": 98.5,
+     "swap": false
+    },
+    {
+     "deg": 54,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "basics",
+   "name": "Behind the bell",
+   "cols": 11,
+   "rows": [
+    "33..11...22",
+    "2...2....3",
+    "23..33...32",
+    "...222....",
+    "...3333....",
+    "..22222...",
+    "..333333...",
+    ".2222222.."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 7,
+   "points": 6910,
+   "stars": [
+    3410,
+    4540,
+    5350
+   ],
+   "solution": [
+    {
+     "deg": 54,
+     "swap": true
+    },
+    {
+     "deg": 29,
+     "swap": false
+    },
+    {
+     "deg": 102,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "stone",
+   "name": "Hanging rocks",
+   "cols": 11,
+   "rows": [
+    "111.33..222",
+    "SS..S...SS",
+    ".3..12...1."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 8,
+   "points": 3025,
+   "stars": [
+    1640,
+    2180,
+    2600
+   ],
+   "solution": [
+    {
+     "deg": 78,
+     "swap": false
+    },
+    {
+     "deg": 101.5,
+     "swap": false
+    },
+    {
+     "deg": 35,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "stone",
+   "name": "Stone bar",
+   "cols": 11,
+   "rows": [
+    ".11..22..33",
+    ".SSSS.SSSS",
+    "..313..121.",
+    "..22...33."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 11,
+   "points": 5710,
+   "stars": [
+    2790,
+    3720,
+    4960
+   ],
+   "solution": [
+    {
+     "deg": 87.5,
+     "swap": false
+    },
+    {
+     "deg": 113.5,
+     "swap": false
+    },
+    {
+     "deg": 12.5,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "stone",
+   "name": "Stone shelf",
+   "cols": 11,
+   "rows": [
+    "3...11...22",
+    "3...2....1",
+    "3...33...31",
+    "2..222....",
+    ".2.........",
+    ".SSSSSSSS.",
+    "..31.11.31."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 4,
+   "shots": 8,
+   "points": 4425,
+   "stars": [
+    2470,
+    3290,
+    4070
+   ],
+   "solution": [
+    {
+     "deg": 120.5,
+     "swap": false
+    },
+    {
+     "deg": 35,
+     "swap": false
+    },
+    {
+     "deg": 29,
+     "swap": false
+    },
+    {
+     "deg": 113,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "blast",
+   "name": "Blast!",
+   "cols": 11,
+   "rows": [
+    "11..32...22",
+    "2...B....1",
+    "32..11...13",
+    "...222....",
+    "....11....."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 7,
+   "points": 2720,
+   "stars": [
+    1360,
+    1810,
+    2500
+   ],
+   "solution": [
+    {
+     "deg": 54,
+     "swap": false
+    },
+    {
+     "deg": 44,
+     "swap": false
+    },
+    {
+     "deg": 29,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "blast",
+   "name": "The fuse",
+   "cols": 11,
+   "rows": [
+    "22..13...11",
+    "3...B1...2",
+    "1...B22..32",
+    "...B111...",
+    "....222....",
+    "....11...."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 7,
+   "points": 3035,
+   "stars": [
+    1570,
+    2090,
+    2460
+   ],
+   "solution": [
+    {
+     "deg": 102.5,
+     "swap": false
+    },
+    {
+     "deg": 75,
+     "swap": false
+    },
+    {
+     "deg": 32,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "blast",
+   "name": "Hourglass",
+   "cols": 11,
+   "rows": [
+    "..1122333..",
+    "..331133..",
+    "....232....",
+    "....BB....",
+    "....121....",
+    "...33333..",
+    "...11111...",
+    "...2222...",
+    "....333...."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 4,
+   "shots": 12,
+   "points": 6905,
+   "stars": [
+    2950,
+    3930,
+    5380
+   ],
+   "solution": [
+    {
+     "deg": 127,
+     "swap": false
+    },
+    {
+     "deg": 117,
+     "swap": false
+    },
+    {
+     "deg": 60,
+     "swap": true
+    },
+    {
+     "deg": 57,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "bomb",
+   "name": "Big bang",
+   "cols": 11,
+   "rows": [
+    "11.1231..22",
+    "2.23123..3",
+    "2.312312..3",
+    ".123X231.."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 7,
+   "points": 3100,
+   "stars": [
+    1820,
+    2420,
+    2850
+   ],
+   "solution": [
+    {
+     "deg": 90,
+     "swap": false
+    },
+    {
+     "deg": 43.5,
+     "swap": false
+    },
+    {
+     "deg": 74,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "bomb",
+   "name": "Bell with a bomb",
+   "cols": 11,
+   "rows": [
+    "33..23...22",
+    "2...X....3",
+    "23..23...32",
+    "...312....",
+    "...1231....",
+    "..23123...",
+    "..312312...",
+    ".1231231.."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 7,
+   "points": 5270,
+   "stars": [
+    2960,
+    3950,
+    4650
+   ],
+   "solution": [
+    {
+     "deg": 54,
+     "swap": true
+    },
+    {
+     "deg": 29,
+     "swap": false
+    },
+    {
+     "deg": 102,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "bomb",
+   "name": "Powder trail",
+   "cols": 11,
+   "rows": [
+    "11.1231..22",
+    "2.23123..3",
+    "2.312312..3",
+    ".123X231..",
+    "..31B312...",
+    "..2B123...",
+    "....231....",
+    "...11.....",
+    ".3232......",
+    "2323......"
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 4,
+   "shots": 8,
+   "points": 4490,
+   "stars": [
+    2370,
+    3160,
+    3720
+   ],
+   "solution": [
+    {
+     "deg": 86,
+     "swap": true
+    },
+    {
+     "deg": 103,
+     "swap": false
+    },
+    {
+     "deg": 74,
+     "swap": false
+    },
+    {
+     "deg": 43.5,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "breaker",
+   "name": "Row breaker",
+   "cols": 11,
+   "rows": [
+    "22222.33333",
+    "3123a13123",
+    "12312.12312",
+    "31231.3123",
+    ".2312.1231."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 7,
+   "points": 6520,
+   "stars": [
+    3830,
+    5100,
+    6000
+   ],
+   "solution": [
+    {
+     "deg": 88.5,
+     "swap": true
+    },
+    {
+     "deg": 110.5,
+     "swap": false
+    },
+    {
+     "deg": 75,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "breaker",
+   "name": "Across the gaps",
+   "cols": 11,
+   "rows": [
+    "22221113333",
+    "31a1..3123",
+    "1231...2312",
+    "312....123",
+    "1231...2312",
+    "312....123",
+    ".23.....31."
+   ],
+   "seed": 5,
+   "tier": 1,
+   "par": 3,
+   "shots": 8,
+   "points": 7720,
+   "stars": [
+    4520,
+    6020,
+    7080
+   ],
+   "solution": [
+    {
+     "deg": 84,
+     "swap": false
+    },
+    {
+     "deg": 44,
+     "swap": true
+    },
+    {
+     "deg": 110.5,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "breaker",
+   "name": "Two floors",
+   "cols": 11,
+   "rows": [
+    "2222...3333",
+    "c323123123",
+    "..3123123..",
+    "..231231..",
+    "..312b223..",
+    "31231.3123",
+    "12312..2312",
+    "31231.3123",
+    ".2312..231."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 5,
+   "shots": 9,
+   "points": 9765,
+   "stars": [
+    5610,
+    7480,
+    8810
+   ],
+   "solution": [
+    {
+     "deg": 86.5,
+     "swap": false
+    },
+    {
+     "deg": 100.5,
+     "swap": true
+    },
+    {
+     "deg": 120.5,
+     "swap": true
+    },
+    {
+     "deg": 110.5,
+     "swap": false
+    },
+    {
+     "deg": 75,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "wild",
+   "name": "Rainbow",
+   "cols": 11,
+   "rows": [
+    "22.1122..11",
+    "3..3W3...2",
+    "13....12..3",
+    ".....231..",
+    ".....312...",
+    ".....23..."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 8,
+   "points": 4210,
+   "stars": [
+    2120,
+    2830,
+    3340
+   ],
+   "solution": [
+    {
+     "deg": 63,
+     "swap": true
+    },
+    {
+     "deg": 102.5,
+     "swap": false
+    },
+    {
+     "deg": 95,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "wild",
+   "name": "Double rainbow",
+   "cols": 11,
+   "rows": [
+    "..3332111.2",
+    "..311211.2",
+    "...3WW2..13",
+    "....333...",
+    "....23123..",
+    "....12312.",
+    "....23123..",
+    ".....23..."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 8,
+   "points": 5435,
+   "stars": [
+    3190,
+    4250,
+    5000
+   ],
+   "solution": [
+    {
+     "deg": 126.5,
+     "swap": true
+    },
+    {
+     "deg": 76,
+     "swap": false
+    },
+    {
+     "deg": 129,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "wild",
+   "name": "Twin rainbows",
+   "cols": 11,
+   "rows": [
+    "33112233211",
+    "2113231223",
+    "22W31231W33",
+    "22......33",
+    "131.....212",
+    "23......13",
+    "312.....321",
+    "1........2"
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 5,
+   "shots": 9,
+   "points": 4840,
+   "stars": [
+    2380,
+    3170,
+    3740
+   ],
+   "solution": [
+    {
+     "deg": 78.5,
+     "swap": true
+    },
+    {
+     "deg": 92.5,
+     "swap": false
+    },
+    {
+     "deg": 50,
+     "swap": true
+    },
+    {
+     "deg": 74.5,
+     "swap": false
+    },
+    {
+     "deg": 110.5,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "pegs",
+   "name": "Christmas tree",
+   "cols": 11,
+   "rows": [
+    "3...11....2",
+    "3...1....2",
+    "2...23...3.",
+    "2..312...3",
+    "3..1231..2.",
+    "3.23123..2",
+    "..312312...",
+    ".1231231..",
+    "....32....."
+   ],
+   "seed": 1,
+   "pegs": [
+    [
+     8.94,
+     12,
+     10.06,
+     10.6
+    ]
+   ],
+   "tier": 1,
+   "par": 3,
+   "shots": 11,
+   "points": 9275,
+   "stars": [
+    4440,
+    5920,
+    7320
+   ],
+   "solution": [
+    {
+     "deg": 39.5,
+     "swap": true
+    },
+    {
+     "deg": 135,
+     "swap": false
+    },
+    {
+     "deg": 153,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "pegs",
+   "name": "Two bells",
+   "cols": 11,
+   "rows": [
+    ".11..3..22.",
+    ".1..3...2.",
+    ".23..2..31.",
+    "312..1.123",
+    "1231...2312",
+    "3123..3123",
+    "12312.12312"
+   ],
+   "seed": 1,
+   "pegs": [
+    [
+     2.34,
+     10,
+     3.16,
+     11.6
+    ],
+    [
+     7.84,
+     11.6,
+     8.66,
+     10
+    ]
+   ],
+   "tier": 1,
+   "par": 4,
+   "shots": 9,
+   "points": 7995,
+   "stars": [
+    4230,
+    5640,
+    6640
+   ],
+   "solution": [
+    {
+     "deg": 11,
+     "swap": true
+    },
+    {
+     "deg": 60,
+     "swap": false
+    },
+    {
+     "deg": 93.5,
+     "swap": true
+    },
+    {
+     "deg": 168.5,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "pegs",
+   "name": "Spark on the peg",
+   "cols": 11,
+   "rows": [
+    "22..13...33",
+    "1...B....1",
+    "3...22....2",
+    "3..131...2",
+    "...2132...1",
+    "..32132..1",
+    "..132213..3",
+    ".2131321.3",
+    ".32133213.2",
+    "....11...2",
+    "....23....."
+   ],
+   "seed": 1,
+   "pegs": [
+    [
+     1.19,
+     10.6,
+     2.31,
+     12
+    ]
+   ],
+   "tier": 1,
+   "par": 3,
+   "shots": 11,
+   "points": 11445,
+   "stars": [
+    5760,
+    7680,
+    9040
+   ],
+   "solution": [
+    {
+     "deg": 139.5,
+     "swap": false
+    },
+    {
+     "deg": 102,
+     "swap": true
+    },
+    {
+     "deg": 74,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "cloud",
+   "name": "Cloud",
+   "cols": 11,
+   "rows": [
+    "22..11...33",
+    "3...2....1",
+    "1...C....2.",
+    "...3......",
+    "...12......",
+    "..231.....",
+    "...12......",
+    "...3......"
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 8,
+   "points": 3730,
+   "stars": [
+    1970,
+    2630,
+    3090
+   ],
+   "solution": [
+    {
+     "deg": 123,
+     "swap": true
+    },
+    {
+     "deg": 43.5,
+     "swap": false
+    },
+    {
+     "deg": 29,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "cloud",
+   "name": "Hammock",
+   "cols": 11,
+   "rows": [
+    ".22.....33.",
+    ".3......1.",
+    "..C.....C..",
+    "..231231..",
+    "....231....",
+    "....123...",
+    ".....31...."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 4,
+   "shots": 8,
+   "points": 4135,
+   "stars": [
+    2250,
+    3000,
+    3530
+   ],
+   "solution": [
+    {
+     "deg": 120.5,
+     "swap": false
+    },
+    {
+     "deg": 63,
+     "swap": false
+    },
+    {
+     "deg": 78,
+     "swap": true
+    },
+    {
+     "deg": 39.5,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "cloud",
+   "name": "Cloud ladder",
+   "cols": 11,
+   "rows": [
+    "22..11...33",
+    "3..312...1",
+    "1..1231..2.",
+    "...312....",
+    "....C......",
+    "....12....",
+    "....231....",
+    "...3123...",
+    "....231....",
+    ".....C....",
+    ".....31....",
+    "....123...",
+    ".....31...."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 5,
+   "shots": 11,
+   "points": 7200,
+   "stars": [
+    2930,
+    3900,
+    4590
+   ],
+   "solution": [
+    {
+     "deg": 140.5,
+     "swap": false
+    },
+    {
+     "deg": 124,
+     "swap": false
+    },
+    {
+     "deg": 105.5,
+     "swap": false
+    },
+    {
+     "deg": 136,
+     "swap": false
+    },
+    {
+     "deg": 57,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "turn",
+   "name": "Line breaker",
+   "cols": 11,
+   "rows": [
+    "33333.22222",
+    "3123H23123",
+    "1231.312312",
+    ".123.2312.",
+    "..31.3123..",
+    "..2..231..",
+    ".....31...."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 7,
+   "points": 7170,
+   "stars": [
+    4210,
+    5610,
+    6600
+   ],
+   "solution": [
+    {
+     "deg": 94,
+     "swap": false
+    },
+    {
+     "deg": 110.5,
+     "swap": false
+    },
+    {
+     "deg": 75,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "turn",
+   "name": "A slanted line",
+   "cols": 11,
+   "rows": [
+    "1111..22222",
+    "3123L23123",
+    ".231.31231.",
+    "..23.231..",
+    "...3.31....",
+    "..3..3...."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 8,
+   "points": 4830,
+   "stars": [
+    1870,
+    2490,
+    3250
+   ],
+   "solution": [
+    {
+     "deg": 94,
+     "swap": false
+    },
+    {
+     "deg": 91,
+     "swap": true
+    },
+    {
+     "deg": 51.5,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "turn",
+   "name": "Two plugs",
+   "cols": 11,
+   "rows": [
+    "11111.22222",
+    "3123R23123",
+    "12313312312",
+    ".12311312.",
+    "..312.123..",
+    "..23..31..",
+    "...1...2..."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 4,
+   "shots": 11,
+   "points": 7955,
+   "stars": [
+    3530,
+    4700,
+    5530
+   ],
+   "solution": [
+    {
+     "deg": 90,
+     "swap": true
+    },
+    {
+     "deg": 86,
+     "swap": false
+    },
+    {
+     "deg": 23,
+     "swap": false
+    },
+    {
+     "deg": 110.5,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "countdown",
+   "name": "Countdown",
+   "cols": 11,
+   "rows": [
+    "22...Ä...33",
+    "1...1....1",
+    "3...23....2",
+    "...312....",
+    "....23.....",
+    "....1....."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 9,
+   "points": 4030,
+   "stars": [
+    1680,
+    2240,
+    2670
+   ],
+   "solution": [
+    {
+     "deg": 54,
+     "swap": false
+    },
+    {
+     "deg": 43.5,
+     "swap": true
+    },
+    {
+     "deg": 74,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "countdown",
+   "name": "Which first?",
+   "cols": 11,
+   "rows": [
+    ".Æ..111..Ã.",
+    ".3......3.",
+    ".11.....22.",
+    ".33....33.",
+    "..2.....1.."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 10,
+   "points": 4375,
+   "stars": [
+    1900,
+    2530,
+    3250
+   ],
+   "solution": [
+    {
+     "deg": 113,
+     "swap": false
+    },
+    {
+     "deg": 88,
+     "swap": false
+    },
+    {
+     "deg": 67,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "countdown",
+   "name": "Just in time",
+   "cols": 11,
+   "rows": [
+    "22..111..33",
+    "3..3123..1",
+    "13.12Ã12.21",
+    "2.23..31.3",
+    "3.3133223.2",
+    "..233231..",
+    "...12312...",
+    "...3123...",
+    "....231...."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 8,
+   "points": 9575,
+   "stars": [
+    5590,
+    7450,
+    8770
+   ],
+   "solution": [
+    {
+     "deg": 60,
+     "swap": true
+    },
+    {
+     "deg": 44,
+     "swap": false
+    },
+    {
+     "deg": 29,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "chameleon",
+   "name": "Chameleon",
+   "cols": 11,
+   "rows": [
+    "22..1Ă...33",
+    "1...2....1",
+    "3...33....2",
+    "...222....",
+    "....33.....",
+    "....2....."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 12,
+   "points": 5550,
+   "stars": [
+    1670,
+    2220,
+    3690
+   ],
+   "solution": [
+    {
+     "deg": 54,
+     "swap": true
+    },
+    {
+     "deg": 43.5,
+     "swap": false
+    },
+    {
+     "deg": 74,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "chameleon",
+   "name": "Wait for the colour",
+   "cols": 11,
+   "rows": [
+    "33..2ā2..11",
+    "2...33...3",
+    "1...111..2.",
+    "....33...."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 11,
+   "points": 4780,
+   "stars": [
+    1430,
+    1910,
+    2960
+   ],
+   "solution": [
+    {
+     "deg": 136,
+     "swap": true
+    },
+    {
+     "deg": 145,
+     "swap": false
+    },
+    {
+     "deg": 43.5,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "chameleon",
+   "name": "Two chameleons",
+   "cols": 11,
+   "rows": [
+    ".1Č.22..č3.",
+    ".2..1...1.",
+    ".11.33..22.",
+    ".2..2...1.",
+    ".33.....33.",
+    ".1......2."
+   ],
+   "seed": 3,
+   "tier": 1,
+   "par": 3,
+   "shots": 9,
+   "points": 4350,
+   "stars": [
+    2280,
+    3400,
+    4000
+   ],
+   "solution": [
+    {
+     "deg": 134,
+     "swap": false
+    },
+    {
+     "deg": 99,
+     "swap": false
+    },
+    {
+     "deg": 54,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "ice",
+   "name": "Thin ice",
+   "cols": 11,
+   "rows": [
+    ".22ĨĨĨ33...",
+    ".3..2.....",
+    ".13........",
+    ".2........",
+    ".3........."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 7,
+   "points": 2435,
+   "stars": [
+    1430,
+    1900,
+    2240
+   ],
+   "solution": [
+    {
+     "deg": 46,
+     "swap": false
+    },
+    {
+     "deg": 96.5,
+     "swap": false
+    },
+    {
+     "deg": 63,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "ice",
+   "name": "Frozen neck",
+   "cols": 11,
+   "rows": [
+    "..33ĨĨ...22",
+    "....2....3",
+    "....33.....",
+    "....2....."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 4,
+   "shots": 8,
+   "points": 2260,
+   "stars": [
+    1100,
+    1460,
+    1720
+   ],
+   "solution": [
+    {
+     "deg": 74,
+     "swap": true
+    },
+    {
+     "deg": 122.5,
+     "swap": false
+    },
+    {
+     "deg": 93.5,
+     "swap": false
+    },
+    {
+     "deg": 35,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "ice",
+   "name": "Frozen crown",
+   "cols": 11,
+   "rows": [
+    "1133ĩĩ33.22",
+    "3...1...31",
+    "2...32....3",
+    "...213....",
+    "...3132....",
+    "...231....",
+    "....12.....",
+    "....3....."
+   ],
+   "seed": 2,
+   "tier": 1,
+   "par": 5,
+   "shots": 12,
+   "points": 5965,
+   "stars": [
+    2770,
+    3690,
+    4770
+   ],
+   "solution": [
+    {
+     "deg": 105.5,
+     "swap": true
+    },
+    {
+     "deg": 54,
+     "swap": false
+    },
+    {
+     "deg": 54,
+     "swap": true
+    },
+    {
+     "deg": 103.5,
+     "swap": true
+    },
+    {
+     "deg": 78.5,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "clear",
+   "name": "Glass",
+   "cols": 11,
+   "rows": [
+    "33G3.....11",
+    "2.1......2",
+    "1.22.....3.",
+    "2.1......."
+   ],
+   "seed": 81,
+   "tier": 1,
+   "par": 4,
+   "shots": 11,
+   "points": 3890,
+   "stars": [
+    1480,
+    1970,
+    3580
+   ],
+   "solution": [
+    {
+     "deg": 107,
+     "swap": false
+    },
+    {
+     "deg": 29,
+     "swap": false
+    },
+    {
+     "deg": 44,
+     "swap": false
+    },
+    {
+     "deg": 117,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "clear",
+   "name": "Pick a colour",
+   "cols": 11,
+   "rows": [
+    "11G22...33.",
+    ".2.1....1.",
+    "..33....22.",
+    "..1.....1."
+   ],
+   "seed": 7,
+   "tier": 1,
+   "par": 4,
+   "shots": 12,
+   "points": 4540,
+   "stars": [
+    1370,
+    1820,
+    3030
+   ],
+   "solution": [
+    {
+     "deg": 111.5,
+     "swap": false
+    },
+    {
+     "deg": 30,
+     "swap": true
+    },
+    {
+     "deg": 50.5,
+     "swap": true
+    },
+    {
+     "deg": 15,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "clear",
+   "name": "Two windows",
+   "cols": 11,
+   "rows": [
+    "33G3.2.1G11",
+    "2.1.2..2.3",
+    "1.22...33.2",
+    "2.1....2.3"
+   ],
+   "seed": 7,
+   "tier": 1,
+   "par": 5,
+   "shots": 19,
+   "points": 7725,
+   "stars": [
+    2450,
+    3270,
+    5640
+   ],
+   "solution": [
+    {
+     "deg": 73,
+     "swap": false
+    },
+    {
+     "deg": 107,
+     "swap": true
+    },
+    {
+     "deg": 131.5,
+     "swap": false
+    },
+    {
+     "deg": 93.5,
+     "swap": false
+    },
+    {
+     "deg": 117,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "paint",
+   "name": "Paint bucket",
+   "cols": 11,
+   "rows": [
+    "22...ĺ...33",
+    "1....2...1",
+    "3....31...2",
+    "....123...",
+    ".....31....",
+    ".....2...."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 8,
+   "points": 3530,
+   "stars": [
+    1400,
+    1860,
+    2190
+   ],
+   "solution": [
+    {
+     "deg": 126,
+     "swap": false
+    },
+    {
+     "deg": 43.5,
+     "swap": true
+    },
+    {
+     "deg": 74,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "paint",
+   "name": "Splash",
+   "cols": 11,
+   "rows": [
+    "22..2312..3",
+    "1..3123..3",
+    "3..12ĺ12..1",
+    "...3123...",
+    "....2.1....",
+    "...3..3...",
+    "...1...2..."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 5,
+   "shots": 12,
+   "points": 4350,
+   "stars": [
+    1400,
+    1860,
+    2850
+   ],
+   "solution": [
+    {
+     "deg": 90,
+     "swap": true
+    },
+    {
+     "deg": 46.5,
+     "swap": false
+    },
+    {
+     "deg": 117,
+     "swap": false
+    },
+    {
+     "deg": 71,
+     "swap": false
+    },
+    {
+     "deg": 52.5,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "paint",
+   "name": "Two buckets",
+   "cols": 11,
+   "rows": [
+    "1231.1.2312",
+    "3ĺ2.2..1ĺ3",
+    "..3..3..3..",
+    ".1..1...2.",
+    ".....2.....",
+    "....3.....",
+    "....21.....",
+    "...1.3...."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 4,
+   "shots": 12,
+   "points": 5260,
+   "stars": [
+    1610,
+    2140,
+    3610
+   ],
+   "solution": [
+    {
+     "deg": 115.5,
+     "swap": false
+    },
+    {
+     "deg": 123.5,
+     "swap": true
+    },
+    {
+     "deg": 64.5,
+     "swap": false
+    },
+    {
+     "deg": 85.5,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "key",
+   "name": "Key and lock",
+   "cols": 11,
+   "rows": [
+    "33.1į21..22",
+    "1..111...3",
+    "2...3ĵ....1",
+    "...213....",
+    "....32.....",
+    "....1....."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 4,
+   "shots": 9,
+   "points": 3490,
+   "stars": [
+    1930,
+    2570,
+    3210
+   ],
+   "solution": [
+    {
+     "deg": 53.5,
+     "swap": true
+    },
+    {
+     "deg": 54,
+     "swap": false
+    },
+    {
+     "deg": 74,
+     "swap": false
+    },
+    {
+     "deg": 43.5,
+     "swap": false
+    }
+   ]
+  },
+  {
+   "chapter": "key",
+   "name": "One key, two locks",
+   "cols": 11,
+   "rows": [
+    ".11..İ..22.",
+    ".2..3...1.",
+    ".3Ķ..3..Ķ3.",
+    ".12....21.",
+    ".213...312.",
+    ".32....23.",
+    "..1.....1.."
+   ],
+   "seed": 1,
+   "tier": 1,
+   "par": 3,
+   "shots": 8,
+   "points": 5955,
+   "stars": [
+    2100,
+    2800,
+    3690
+   ],
+   "solution": [
+    {
+     "deg": 83,
+     "swap": false
+    },
+    {
+     "deg": 46,
+     "swap": false
+    },
+    {
+     "deg": 85.5,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "key",
+   "name": "Key first",
+   "cols": 11,
+   "rows": [
+    "..33....22.",
+    ".1Ĵ....3..",
+    ".232....13.",
+    ".121...21.",
+    ".3123..Į32.",
+    ".231...12.",
+    "..12....3..",
+    "..3......."
+   ],
+   "seed": 2,
+   "tier": 1,
+   "par": 3,
+   "shots": 9,
+   "points": 6450,
+   "stars": [
+    2820,
+    3760,
+    5230
+   ],
+   "solution": [
+    {
+     "deg": 75.5,
+     "swap": true
+    },
+    {
+     "deg": 47.5,
+     "swap": false
+    },
+    {
+     "deg": 131,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "firefly",
+   "name": "Fireflies",
+   "cols": 11,
+   "rows": [
+    "33..22...11",
+    "ł...Ł...ŀ.",
+    ".1...3...2.",
+    ".2..1...3.",
+    "..........."
+   ],
+   "seed": 1,
+   "goal": "fireflies",
+   "tier": 1,
+   "par": 3,
+   "shots": 8,
+   "points": 2860,
+   "stars": [
+    1500,
+    2000,
+    2420
+   ],
+   "solution": [
+    {
+     "deg": 126.5,
+     "swap": false
+    },
+    {
+     "deg": 137,
+     "swap": false
+    },
+    {
+     "deg": 44,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "firefly",
+   "name": "Fly home",
+   "cols": 11,
+   "rows": [
+    "222..11..33",
+    "22..3...3.",
+    "....13..ł1.",
+    "...311..2.",
+    "...1Ł3.....",
+    "...31.....",
+    "....3......"
+   ],
+   "seed": 1,
+   "goal": "fireflies",
+   "tier": 1,
+   "par": 3,
+   "shots": 9,
+   "points": 4445,
+   "stars": [
+    2240,
+    2980,
+    3900
+   ],
+   "solution": [
+    {
+     "deg": 123,
+     "swap": true
+    },
+    {
+     "deg": 103,
+     "swap": false
+    },
+    {
+     "deg": 29.5,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "firefly",
+   "name": "Firefly tree",
+   "cols": 11,
+   "rows": [
+    "...2113....",
+    "..3231....",
+    "..112Ł23...",
+    ".2321132..",
+    ".3ŀ13.2ł1..",
+    ".23....31.",
+    "..1.....2..",
+    ".1......3.",
+    ".3.......1."
+   ],
+   "seed": 2,
+   "goal": "fireflies",
+   "tier": 1,
+   "par": 3,
+   "shots": 9,
+   "points": 6570,
+   "stars": [
+    2700,
+    3600,
+    4240
+   ],
+   "solution": [
+    {
+     "deg": 75.5,
+     "swap": false
+    },
+    {
+     "deg": 99,
+     "swap": false
+    },
+    {
+     "deg": 100,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "powers",
+   "name": "Power up",
+   "cols": 11,
+   "rows": [
+    "22..11...33",
+    "1...1....1",
+    "3...23....2",
+    "...3223...",
+    "...23232...",
+    "...3232...",
+    "....232....",
+    "....32...."
+   ],
+   "seed": 1,
+   "powers": true,
+   "tier": 1,
+   "par": 3,
+   "shots": 8,
+   "points": 5705,
+   "stars": [
+    2520,
+    3360,
+    3960
+   ],
+   "solution": [
+    {
+     "deg": 56.5,
+     "swap": true
+    },
+    {
+     "deg": 43.5,
+     "swap": false
+    },
+    {
+     "deg": 74,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "powers",
+   "name": "Two charges",
+   "cols": 11,
+   "rows": [
+    ".33.....22.",
+    ".1......1.",
+    ".23.....32.",
+    "321....213",
+    "1321...3123",
+    "213....123",
+    ".31.....21.",
+    ".2......3."
+   ],
+   "seed": 1,
+   "powers": true,
+   "tier": 1,
+   "par": 3,
+   "shots": 7,
+   "points": 6560,
+   "stars": [
+    3500,
+    4670,
+    5510
+   ],
+   "solution": [
+    {
+     "deg": 83,
+     "swap": false
+    },
+    {
+     "deg": 46,
+     "swap": false
+    },
+    {
+     "deg": 49,
+     "swap": true
+    }
+   ]
+  },
+  {
+   "chapter": "powers",
+   "name": "The swing",
+   "cols": 11,
+   "rows": [
+    "..11...22..",
+    "..3....3..",
+    "..2.....1..",
+    "..1....2..",
+    "..3.....3..",
+    ".21....21.",
+    ".323123123.",
+    ".13123123.",
+    "..2312312..",
+    "...2312..."
+   ],
+   "seed": 1,
+   "powers": true,
+   "tier": 1,
+   "par": 5,
+   "shots": 9,
+   "points": 7230,
+   "stars": [
+    2670,
+    3560,
+    4480
+   ],
+   "solution": [
+    {
+     "deg": 39,
+     "swap": false
+    },
+    {
+     "deg": 82,
+     "swap": false
+    },
+    {
+     "deg": 66,
+     "swap": true
+    },
+    {
+     "deg": 63,
+     "swap": false
+    },
+    {
+     "deg": 51.5,
+     "swap": true
+    }
+   ]
+  }
+ ]
+}
