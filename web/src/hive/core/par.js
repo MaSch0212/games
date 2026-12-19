@@ -1,0 +1,29 @@
+// Par time (the Swift badge): how long a good player takes, simulated from the solver's steps, times 1.5 (generous by
+// design; spec "Stars and badges"). The numbers are first guesses; the owner calibrates them from the play screen's
+// reveal log (each reveal's time and its step).
+import { solve } from './solver.js';
+
+/** Seconds per cell opened (the click itself). */
+export const CLICK = 0.5;
+/** Finding the next move: a little for each step, more on a board with many clues to scan. */
+const FIND = 1;
+const SLACK = 1.5;
+
+/** A good player's seconds for one solver step (its thinking and finding; clicks are counted per cell). */
+export function stepSeconds(s, cells = 100) {
+  const find = FIND + Math.min(3, cells / 100);
+  if (s.level === 1) return find + 2 * s.cells.length; // one clue: about 2 s per cell it decides (several at once)
+  if (s.level === 2) return find + (s.sets ? 12 : 9) + (s.cells.length - 1);
+  if (s.depth > 1) return find + 60;
+  if (s.pairs) return find + Math.min(45, 30 + 5 * Math.max(0, (s.chain ?? 2) - 2));
+  return find + Math.min(40, 20 + 5 * Math.max(0, (s.chain ?? 2) - 2));
+}
+
+/** Par for a level, in seconds (rounded up to 5). */
+export function parSeconds(board, solved = solve(board)) {
+  let capped = 0;
+  for (let c = 0; c < board.n; c++) if (!board.open[c]) capped++;
+  let t = capped * CLICK;
+  for (const s of solved.steps) t += stepSeconds(s, board.n);
+  return Math.ceil((t * SLACK) / 5) * 5;
+}
