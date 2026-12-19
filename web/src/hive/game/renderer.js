@@ -49,7 +49,7 @@ const EDGE = {
 const PALETTE = {
   dark: {
     bg: '#1d150c', bgDot: 'rgba(255, 214, 140, 0.04)',
-    cap: ['#f6e2a6', '#e7c46f', '#b98d3a'], capEdge: '#7a5a22', capSide: ['#9a6f2c', '#5e4119'], honeySide: ['#b5650a', '#6e3a05'], combSide: ['#8a6430', '#4a3415'], tabSide: '#5e4119',
+    cap: ['#f6e2a6', '#e7c46f', '#b98d3a'], capEdge: '#7a5a22', capSide: ['#9a6f2c', '#5e4119'], wall: ['#d2aa60', '#a07936'], wallSide: ['#8a6430', '#4a3415'], tabSide: '#5e4119',
     honey: ['#ffcf5a', '#f0a21b', '#b5650a'], honeyEdge: '#6b3a06', drop: 'rgba(255, 248, 225, 0.85)',
     comb: ['#4d3624', '#3a2819'], combEdge: '#21160c', num: '#f8ead0', numDim: '#bfa98a',
     line: '#f8ead0', tab: '#3a2819', tabEdge: '#a9864f',
@@ -58,7 +58,7 @@ const PALETTE = {
   },
   light: {
     bg: '#f4e6c6', bgDot: 'rgba(120, 80, 20, 0.06)',
-    cap: ['#fff3c9', '#f2d488', '#c99a45'], capEdge: '#9b7330', capSide: ['#c08f45', '#8a6128'], honeySide: ['#b9680c', '#7a4307'], combSide: ['#a87c3c', '#6e4e22'], tabSide: '#8a6128',
+    cap: ['#fff3c9', '#f2d488', '#c99a45'], capEdge: '#9b7330', capSide: ['#c08f45', '#8a6128'], wall: ['#e6c27a', '#bb924a'], wallSide: ['#a87c3c', '#6e4e22'], tabSide: '#8a6128',
     honey: ['#ffd56a', '#f3a51f', '#b9680c'], honeyEdge: '#7a4307', drop: 'rgba(255, 250, 232, 0.9)',
     comb: ['#6b4a2f', '#553a24'], combEdge: '#3a2716', num: '#fff3dc', numDim: '#d8c3a2',
     line: '#4a3220', tab: '#fff3dc', tabEdge: '#9b7330',
@@ -195,13 +195,13 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     {
       // the side: the same hexagon set down by its height, darker to the bottom; the top covers all but its lower rim
       const side = g.createLinearGradient(0, m, 0, m + rr + rise);
-      const [s0, s1] = kind === 'shape' ? [C.shapeSide, C.shapeSide] : C[kind + 'Side'];
+      const [s0, s1] = kind === 'shape' ? [C.shapeSide, C.shapeSide] : kind === 'cap' ? C.capSide : C.wallSide;
       side.addColorStop(0, s0); side.addColorStop(1, s1);
       g.beginPath();
       for (let k = 0; k <= 3; k++) { const a = (Math.PI / 3) * k; g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a) + rise); }
       for (let k = 3; k >= 0; k--) { const a = (Math.PI / 3) * k; g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a)); }
       g.closePath(); g.fillStyle = side; g.fill();
-      g.lineWidth = Math.max(1, rr * 0.04); g.strokeStyle = C[kind + 'Edge']; g.stroke();
+      g.lineWidth = Math.max(1, rr * 0.04); g.strokeStyle = kind === 'shape' ? C.shapeEdge : C.capEdge; g.stroke();
       // the side's corners: an edge where two faces meet
       g.strokeStyle = 'rgba(0, 0, 0, 0.18)'; g.lineWidth = Math.max(1, rr * 0.04);
       for (const k of [1, 2]) { const a = (Math.PI / 3) * k, x = m + rr * Math.cos(a), y = m + rr * Math.sin(a); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + rise); g.stroke(); }
@@ -222,33 +222,35 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       g.beginPath();
       for (let k = 3; k <= 6; k++) { const a = (Math.PI / 3) * k, q = rr * 0.92; g.lineTo(m + q * Math.cos(a), m + q * Math.sin(a)); }
       g.lineWidth = Math.max(1, rr * 0.07); g.strokeStyle = 'rgba(255, 255, 255, 0.45)'; g.stroke();
-    } else if (kind === 'honey') {
-      const grad = g.createRadialGradient(m - rr * 0.3, m - rr * 0.35, rr * 0.1, m, m, rr * 1.05);
-      grad.addColorStop(0, C.honey[0]); grad.addColorStop(0.5, C.honey[1]); grad.addColorStop(1, C.honey[2]);
-      hexPath(g, m, m, rr); g.fillStyle = grad; g.fill();
-      g.lineWidth = Math.max(1, rr * 0.08); g.strokeStyle = C.honeyEdge; g.stroke();
-      g.fillStyle = 'rgba(255, 255, 255, 0.35)';
-      g.beginPath(); g.ellipse(m - rr * 0.32, m - rr * 0.42, rr * 0.32, rr * 0.12, -0.5, 0, Math.PI * 2); g.fill();
     } else {
-      const grad = g.createLinearGradient(m, m - rr, m, m + rr);
-      grad.addColorStop(0, C.comb[0]); grad.addColorStop(1, C.comb[1]);
-      hexPath(g, m, m, rr); g.fillStyle = grad; g.fill();
-      g.lineWidth = Math.max(1, rr * 0.1); g.strokeStyle = C.combEdge; g.stroke();
-      hexPath(g, m, m, rr * 0.82); g.lineWidth = Math.max(1, rr * 0.04); g.strokeStyle = 'rgba(0, 0, 0, 0.25)'; g.stroke();
-    }
-    if (kind === 'comb') {
-      // hollow: the cell's upper wall in shade (the cell less itself set down) and a light lip on its lower edge
-      g.save(); hexPath(g, m, m, rr * 0.96); g.clip();
-      g.beginPath();
-      for (let k = 0; k < 6; k++) { const a = (Math.PI / 3) * k; g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a)); }
-      g.closePath();
-      for (let k = 5; k >= 0; k--) { const a = (Math.PI / 3) * k; g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a) + rr * SINK); }
-      g.closePath();
-      g.fillStyle = 'rgba(0, 0, 0, 0.42)'; g.fill('evenodd');
-      g.restore();
-      g.beginPath();
-      for (let k = 0; k <= 3; k++) { const a = (Math.PI / 3) * k, q = rr * 0.93; g.lineTo(m + q * Math.cos(a), m + q * Math.sin(a)); }
-      g.lineWidth = Math.max(1, rr * 0.05); g.strokeStyle = 'rgba(255, 235, 190, 0.22)'; g.stroke();
+      // an opened cell: the same wax wall round every one, only what is inside differs (honey, or the empty hollow)
+      const wall = g.createLinearGradient(m, m - rr, m, m + rr);
+      wall.addColorStop(0, C.wall[0]); wall.addColorStop(1, C.wall[1]);
+      hexPath(g, m, m, rr); g.fillStyle = wall; g.fill();
+      g.lineWidth = Math.max(1, rr * 0.08); g.strokeStyle = C.capEdge; g.stroke();
+      const q = rr * 0.8;
+      if (kind === 'honey') {
+        const grad = g.createRadialGradient(m - q * 0.3, m - q * 0.35, q * 0.1, m, m, q * 1.05);
+        grad.addColorStop(0, C.honey[0]); grad.addColorStop(0.5, C.honey[1]); grad.addColorStop(1, C.honey[2]);
+        hexPath(g, m, m, q); g.fillStyle = grad; g.fill();
+        g.lineWidth = Math.max(1, rr * 0.05); g.strokeStyle = C.honeyEdge; g.stroke();
+        g.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        g.beginPath(); g.ellipse(m - q * 0.32, m - q * 0.42, q * 0.32, q * 0.12, -0.5, 0, Math.PI * 2); g.fill();
+      } else {
+        const grad = g.createLinearGradient(m, m - q, m, m + q);
+        grad.addColorStop(0, C.comb[0]); grad.addColorStop(1, C.comb[1]);
+        hexPath(g, m, m, q); g.fillStyle = grad; g.fill();
+        // hollow: its upper inner wall in shade (the hollow less itself set down)
+        g.save(); hexPath(g, m, m, q); g.clip();
+        g.beginPath();
+        for (let k = 0; k < 6; k++) { const a = (Math.PI / 3) * k; g.lineTo(m + q * Math.cos(a), m + q * Math.sin(a)); }
+        g.closePath();
+        for (let k = 5; k >= 0; k--) { const a = (Math.PI / 3) * k; g.lineTo(m + q * Math.cos(a), m + q * Math.sin(a) + q * SINK); }
+        g.closePath();
+        g.fillStyle = 'rgba(0, 0, 0, 0.42)'; g.fill('evenodd');
+        g.restore();
+        hexPath(g, m, m, q); g.lineWidth = Math.max(1, rr * 0.05); g.strokeStyle = C.combEdge; g.stroke();
+      }
     }
     sprites.set(key, pic);
     return pic;
