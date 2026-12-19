@@ -21,6 +21,8 @@ export function limitsFor(tier, cells = 0) {
 /**
  * A level of w × h positions, of `tier` (1..5), using `features` (see features.js). Deterministic for a seed unless
  * timeMs (55 s unless given: a full-size Master stays under a minute) cuts it short. Returns { level, rating } (the closest tier found when none hit it), or null.
+ * @param {{ w: number, h: number, tier: number, features: string[], seed?: number, timeMs?: number, tries?: number, style?: string, teach?: string, air?: number }} opts
+ * @returns {{ level: { w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][], tier: number, stars: number[] }, rating: ReturnType<typeof rate> } | null}
  */
 export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries = w * h <= 300 ? 80 : 30, style, teach, air }) {
   const rng = makeRng(seed);

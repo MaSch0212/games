@@ -21,6 +21,8 @@ import { EndlessGamePage as BubblesEndlessPage } from './bubbles/game/EndlessGam
 import { EditorPage as BubblesEditorPage } from './bubbles/editor/EditorPage';
 import { OwnGamePage as BubblesOwnPage, SharedGamePage as BubblesSharedPage } from './bubbles/game/WorkshopGamePage';
 import { RushPage as BubblesRushPage, ZenPage as BubblesZenPage } from './bubbles/game/ArcadePage';
+import { HubPage as HiveHubPage } from './hive/hub/HubPage';
+import { GamePage as HiveGamePage } from './hive/game/GamePage';
 import './styles/shared.css';
 import './styles/game.css';
 import './styles/hub.css';
@@ -31,6 +33,7 @@ import './styles/leaderboard.css';
 import './styles/achievements.css';
 import './styles/daily.css';
 import './styles/bubbles.css';
+import './styles/hive.css';
 import './styles/light.css';
 import './styles/holiday.css';
 
@@ -58,6 +61,8 @@ export function App() {
         <Route path="/bubbles/shared/:id" component={BubblesSharedPage} />
         <Route path="/bubbles/zen" component={BubblesZenPage} />
         <Route path="/bubbles/rush" component={BubblesRushPage} />
+        <Route path="/hive" component={HiveHubPage} />
+        <Route path="/hive/level/:n" component={HiveGamePage} />
         <Route path="*" component={() => <Navigate href="/" />} />
       </Router>
     </>

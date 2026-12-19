@@ -15,7 +15,7 @@ const MARK_OF = { '.': NONE, n: PLAIN, c: TOGETHER, a: APART, q: HIDDEN, r: RADI
 const MARK_CH = ['.', 'n', 'c', 'a', 'q', 'r'];
 const MOD_OF = { '': PLAIN, c: TOGETHER, a: APART };
 const MOD_CH = { [PLAIN]: '', [TOGETHER]: 'c', [APART]: 'a' };
-/** The position beyond a line clue's edge (where the clue is drawn). */
+/** The position beyond a line clue's edge (where the clue is drawn). @type {Record<string, string>} */
 export const BEHIND = { s: 'n', se: 'nw', sw: 'ne' };
 
 /**
@@ -35,10 +35,13 @@ export function parse(level) {
     open[c] = ch === 'E' || ch === 'H' ? 1 : 0;
     mark[c] = MARK_OF[level.marks?.[y]?.[x] ?? '.'] ?? NONE;
   });
+  /** @param {number[] | null} p @returns {number} */
   const at = (p) => (p ? idx[p[1] * w + p[0]] : -1);
   const rings = pos.map(([x, y]) => ring(w, h, x, y).map(at));
   const radius = pos.map(([x, y]) => within2(w, h, x, y).map(at).filter((c) => c >= 0));
-  const board = { w, h, n, idx, pos, honey, open, mark, rings, radius, lines: [] };
+  /** @type {{ cell: number, dir: string, mod: number, cells: number[] }[]} */
+  const lines = [];
+  const board = { w, h, n, idx, pos, honey, open, mark, rings, radius, lines };
   board.lines = (level.lines || []).map(([x, y, dir, mod]) => makeLine(board, idx[y * w + x], dir, MOD_OF[mod] ?? PLAIN));
   return board;
 }
@@ -68,7 +71,9 @@ export function serialize(board, extra = {}) {
   return { ...extra, w: board.w, h: board.h, rows, marks, lines };
 }
 
+/** @returns {number[]} */
 export const ringCells = (board, c) => board.rings[c];
+/** @returns {number[]} */
 export const radiusCells = (board, c) => board.radius[c];
 
 /** The cells a clue counts: { kind: 'cell', cell } or { kind: 'line', line }. */

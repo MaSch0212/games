@@ -1,0 +1,27 @@
+/* Hive: what the game page needs beyond the shared game layout (game.css) */
+.hive-stage { position: relative; width: 100%; max-width: 1100px; height: clamp(300px, calc(100dvh - 17rem), 900px); margin: 0 auto; }
+@media (max-width: 560px) { #stage.hive-stage { width: 100vw; max-width: 100vw; margin-inline: calc(50% - 50vw); height: calc(100dvh - 15.5rem); } }
+.hive-stage canvas { display: block; width: 100%; height: 100%; border-radius: 10px; touch-action: none; user-select: none; -webkit-user-select: none;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3); }
+/* paused: the board blurred under a card that resumes it */
+.hive-stage.paused canvas { filter: blur(14px); }
+.hive-paused { position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
+  padding: 1.1rem 1.6rem; max-width: 18rem; border-radius: 14px; background: var(--bg); border: 1px solid var(--btn-top); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+.hive-paused .i { width: 28px; height: 28px; color: var(--accent-text); }
+.hive-paused b { font-size: 1.2rem; }
+.hive-paused span { color: var(--muted); font-size: 0.85rem; text-align: center; }
+.stats b.clock { font-variant-numeric: tabular-nums; min-width: 3.4ch; display: inline-block; }
+.stats b.clock.over, .stats b.low { color: var(--danger-text); }
+/* the touch mode: honey or empty, the one on lit */
+.hive-mode button { opacity: 0.6; }
+.hive-mode button.on { opacity: 1; background: var(--tint); border-color: var(--accent); }
+.hive-chip { display: inline-block; width: 22px; height: 20px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.hive-chip.honey { background: linear-gradient(160deg, #ffcf5a, #f0a21b 55%, #b5650a); }
+.hive-chip.empty { background: linear-gradient(180deg, #4d3624, #3a2819); }
+.hive-chapter { margin: 1.4rem 0 0.5rem; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.lvl.in-play { outline: 2px dashed var(--accent); outline-offset: -3px; }
+.hive-help { text-align: left; max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.hive-help h2 { text-align: center; }
+.hive-tut-stage { width: 100%; height: 240px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.hive-tut-stage canvas { border-radius: 10px; }
+.hive-help .carousel-slide p { margin: 0; line-height: 1.4; max-width: 36ch; }

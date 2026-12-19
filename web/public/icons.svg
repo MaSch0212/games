@@ -18,6 +18,10 @@
     <circle cx="18" cy="18" r="2.5" />
     <path d="M6 13.5a2 2 0 0 1 2-1.5" />
   </symbol>
+  <symbol id="hexagon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M7.5 3h9l4.5 9-4.5 9h-9L3 12z" />
+    <path d="M10 9h4l2 3-2 3h-4l-2-3z" />
+  </symbol>
   <symbol id="undo-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M9 14 4 9l5-5" />
     <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11" />

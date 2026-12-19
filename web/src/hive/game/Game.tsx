@@ -1,0 +1,336 @@
+// One level of Hive on screen. A new level is a new instance: everything is set up on mount and released on cleanup.
+// The level in play is kept on the device after every move (state/progress.ts) and comes back paused.
+import { useNavigate } from '@solidjs/router';
+import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
+import { BackLink } from '../../shared/BackLink';
+import { jingle, setMusic, sfx, stopJingle, winScreenSounds } from '../../shared/audio';
+import { Icon } from '../../shared/Icon';
+import { leftHanded } from '../../sokoban/state/prefs';
+import { solve } from '../core/solver.js';
+import { cappedLeft, guess, honeyLeft, isWon, newPlay, stepOf } from '../core/game.js';
+import { APART, HIDDEN, RADIUS, TOGETHER, parse } from '../core/rules.js';
+import { t } from '../i18n';
+import type { HiveLevel } from '../levels';
+import { Badges, clock, Pips, Stars } from '../Stars';
+import { progress } from '../state/progress';
+import { save, starsFor } from '../state/save';
+import { attachInput } from './input';
+import { createRenderer, reducedMotion } from './renderer.js';
+import { HelpDialog } from './HelpDialog';
+import { PLAY_SOUNDS } from './sounds';
+
+/** Where the way back leads: the campaign's levels by default. */
+export type Back = { href: string; label: string };
+const LEVELS_BACK = (): Back => ({ href: '/hive', label: t('tabLevels') });
+
+export function GameHeader(props: { title?: JSX.Element; back?: Back; action?: JSX.Element }) {
+  const back = () => props.back ?? LEVELS_BACK();
+  return (
+    <header>
+      <BackLink href={back().href} label={back().label} />
+      <Show when={props.title} fallback={<h1>{t('title')}</h1>}>{props.title}</Show>
+      <Show when={props.action} fallback={<span class="head-spacer" aria-hidden="true" />}>{props.action}</Show>
+    </header>
+  );
+}
+
+/** Plays what sounds.ts lists for a play event (sounds.test.ts checks every event has its line). */
+function heard(e: keyof typeof PLAY_SOUNDS) {
+  const r = PLAY_SOUNDS[e];
+  if ('sfx' in r) sfx(r.sfx, { rate: r.rate });
+}
+
+function WinSounds(props: { stars: number; flawless: boolean; swift: boolean }) {
+  onCleanup(winScreenSounds(props.stars, [...(props.flawless ? [{ optimal: false, stacked: false }] : []), ...(props.swift ? [{ optimal: true, stacked: true }] : [])], reducedMotion));
+  return null;
+}
+
+const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+/** The clue features a board shows (help cards are opened for the new ones). */
+function featuresOn(board: ReturnType<typeof parse>, def: HiveLevel) {
+  const f = new Set<string>();
+  for (let c = 0; c < board.n; c++) {
+    const m = board.mark[c];
+    if (m === RADIUS) f.add('radius');
+    if (m === TOGETHER || m === APART) f.add('ring');
+    if (m === HIDDEN) f.add('hidden');
+  }
+  if (board.lines.length) f.add('line');
+  if (board.lines.some((l: { mod: number }) => l.mod === TOGETHER || l.mod === APART)) f.add('lineRun');
+  if (def.features?.includes('hole') && board.lines.some((l: { cell: number; dir: string }) => {
+    const [x, y] = board.pos[l.cell], up = l.dir === 's' ? [x, y - 1] : l.dir === 'se' ? [x - 1, y - (x & 1 ? 0 : 1)] : [x + 1, y - (x & 1 ? 0 : 1)];
+    // a gap inside the board behind the clue's edge: a hole (the board's edge is not)
+    return up[0] >= 0 && up[1] >= 0 && up[0] < board.w && up[1] < board.h && board.idx[up[1] * board.w + up[0]] < 0 && board.lines.some((o: { cell: number; dir: string }) => o !== l && o.dir === l.dir);
+  })) f.add('hole');
+  return ['radius', 'line', 'ring', 'hidden', 'lineRun', 'hole'].filter((k) => f.has(k));
+}
+
+/** The reveal log (owner's calibration of par): one entry per correct reveal, the time since the last and its step. */
+const LOG = 'games.hive.timelog';
+function logReveal(entry: Record<string, unknown>) {
+  try {
+    const log = JSON.parse(localStorage.getItem(LOG) || '[]');
+    log.push(entry);
+    localStorage.setItem(LOG, JSON.stringify(log.slice(-5000)));
+  } catch { /* storage full or off */ }
+}
+
+type Win = { mistakes: number; seconds: number; stars: number; flawless: boolean; hadFlawless: boolean; swift: boolean; newBest: boolean };
+
+/**
+ * kind and num: what the header calls the level ("Level", "3 / 89"). onNext: what "Next level" does (none: no such
+ * button). back: where the way back leads.
+ */
+export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?: () => void; nextLabel?: string; back?: Back }) {
+  const def = props.def;
+  const navigate = useNavigate();
+  const board = parse(def);
+  const kept = progress.load(def);
+  let play = newPlay(board);
+  if (kept && kept.open.length === board.n) { play.open = kept.open as typeof play.open; play.mistakes = kept.mistakes; }
+  const [counts, setCounts] = createSignal({ mistakes: play.mistakes, caps: cappedLeft(board, play), honey: honeyLeft(board, play) });
+  // the clock: ms counted while running; it starts with the first guess and stops while paused
+  let ms = kept?.ms ?? 0, runningSince = -1;
+  const [shownSec, setShownSec] = createSignal(Math.floor(ms / 1000));
+  const [started, setStarted] = createSignal(!!kept);
+  const [paused, setPaused] = createSignal(!!kept && !isWon(board, play)); // a level resumed opens paused
+  const [mode, setMode] = createSignal<'honey' | 'empty'>('honey');
+  const [win, setWin] = createSignal<Win | null>(null);
+  const [restartArmed, setRestartArmed] = createSignal(false);
+  const feats = featuresOn(board, def);
+  const fresh = feats.filter((f) => !save.seen(f));
+  const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; review?: boolean } | null>(
+    !save.seen('basic') ? { basics: true, feats } : fresh.length ? { basics: false, feats: fresh } : null,
+  );
+  let canvas!: HTMLCanvasElement, stage!: HTMLDivElement;
+  let renderer: ReturnType<typeof createRenderer> | undefined;
+  let tickTimer = 0, restartTimer: ReturnType<typeof setTimeout> | undefined, winTimer = 0;
+  // the solver's step for each cell, for the reveal log (worked out once, after the board shows)
+  let steps: { level: number; depth?: number; chain?: number; pairs?: boolean; sets?: boolean }[] | null = null, stepAt: Int16Array | null = null;
+  let lastReveal = -1;
+
+  const elapsed = () => ms + (runningSince >= 0 ? performance.now() - runningSince : 0);
+  const blocked = () => !!win() || !!help() || paused();
+  function run(on: boolean) {
+    if (on && runningSince < 0) { runningSince = performance.now(); tickTimer = window.setInterval(() => setShownSec(Math.floor(elapsed() / 1000)), 250); }
+    if (!on && runningSince >= 0) { ms = elapsed(); runningSince = -1; clearInterval(tickTimer); setShownSec(Math.floor(ms / 1000)); }
+  }
+  /** Runs the clock when the level is under way and nothing stops it. */
+  const sync = () => run(started() && !paused() && !win() && !help() && document.visibilityState === 'visible');
+  function pause(on: boolean) {
+    if (win() || !started()) return;
+    setPaused(on);
+    renderer?.setHidden(on);
+    if (on) renderer?.clearHints();
+    sync();
+  }
+  const keep = () => { if (started() && !win()) progress.store(def, play, elapsed()); };
+  const refresh = () => setCounts({ mistakes: play.mistakes, caps: cappedLeft(board, play), honey: honeyLeft(board, play) });
+
+  function hintKey(h: ReturnType<NonNullable<typeof renderer>['hitAt']>) {
+    return !h ? null : h.kind === 'line' ? 'l' + h.i : h.kind === 'radius' ? 'r' + h.c : null;
+  }
+
+  function act(c: number, honey: boolean) {
+    if (blocked()) return;
+    if (!started()) { setStarted(true); lastReveal = performance.now(); }
+    sync();
+    const r = guess(board, play, c, honey);
+    if (r === 'none') return;
+    if (r === 'mistake') { heard('mistake'); renderer?.miss(c); }
+    else {
+      if (honey) heard('honey'); else heard('empty');
+      renderer?.reveal(c);
+      const now = performance.now(), s = stepAt && stepAt[c] >= 0 ? steps![stepAt[c]] : null;
+      logReveal({ level: def.id, ms: Math.round(now - lastReveal), step: stepAt?.[c] ?? -1, kind: s ? (s.level === 3 ? (s.depth! > 1 ? 'nested' : s.pairs ? 'trialPairs' : 'trial') : s.level === 2 ? (s.sets ? 'sets' : 'pair') : 'single') : null, chain: s?.chain, at: Date.now() });
+      lastReveal = now;
+    }
+    refresh();
+    if (isWon(board, play)) won();
+    else keep();
+  }
+
+  function won() {
+    run(false);
+    progress.clear(def.id);
+    renderer?.clearHints();
+    const seconds = Math.round(ms / 1000);
+    const r = save.recordWin(def, play.mistakes, seconds);
+    renderer?.celebrate();
+    jingle('win', 0.1);
+    const w: Win = { mistakes: play.mistakes, seconds, stars: r.stars, flawless: r.flawless, hadFlawless: r.hadFlawless, swift: r.swift, newBest: r.isBest && r.hadBest };
+    winTimer = window.setTimeout(() => setWin(w), reducedMotion ? 0 : 1100);
+  }
+
+  function restart() {
+    stopJingle();
+    heard('restart');
+    clearTimeout(restartTimer); clearTimeout(winTimer);
+    setRestartArmed(false);
+    run(false);
+    play = newPlay(board);
+    ms = 0; setShownSec(0);
+    setStarted(false); setPaused(false); setWin(null);
+    progress.clear(def.id);
+    renderer?.setHidden(false);
+    renderer?.clearHints();
+    renderer?.calm();
+    renderer?.load(play);
+    refresh();
+  }
+  function restartTapped() {
+    if (!touchScreen() || !started() || restartArmed()) { restart(); return; }
+    setRestartArmed(true);
+    restartTimer = setTimeout(() => setRestartArmed(false), 3000);
+  }
+
+  const closeHelp = () => { save.markSeen('basic'); for (const f of feats) save.markSeen(f); setHelp(null); sync(); };
+
+  onMount(() => {
+    setMusic('sokoban'); // a calm track (docs/audio.md: no new files without need)
+    renderer = createRenderer(canvas, stage, board);
+    renderer.load(play);
+    if (paused()) renderer.setHidden(true);
+    setTimeout(() => { try { const s = solve(board); steps = s.steps; stepAt = stepOf(board, s); } catch { /* the log goes without steps */ } }, 300);
+    const detach = attachInput(canvas, {
+      tap: (x, y, button, type) => {
+        if (blocked()) return;
+        const h = renderer!.hitAt(x, y);
+        const key = hintKey(h);
+        if (key) { renderer!.toggleHint(key); heard('hint'); return; }
+        if (h?.kind !== 'cell') return;
+        act(h.c, type === 'mouse' ? button === 0 : mode() === 'honey');
+      },
+      pan: (dx, dy) => { if (!paused()) renderer!.pan(dx, dy); },
+      pinch: (x, y, f) => { if (!paused()) renderer!.zoomAt(x, y, f); },
+      wheel: (x, y, f) => { if (!paused()) renderer!.zoomAt(x, y, f); },
+      holdStart: (x, y) => { if (!blocked()) renderer!.setHeld(hintKey(renderer!.hitAt(x, y))); },
+      holdEnd: () => renderer!.setHeld(null),
+      key: (e) => {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (help()) { if (e.key === 'Escape') { e.preventDefault(); closeHelp(); } return; }
+        if (win()) return;
+        switch (e.key) {
+          case ' ': case 'Tab': e.preventDefault(); setMode(mode() === 'honey' ? 'empty' : 'honey'); heard('mode'); break;
+          case 'p': case 'P': case 'Escape': e.preventDefault(); pause(!paused()); break;
+          case 'r': case 'R': e.preventDefault(); restart(); break;
+        }
+      },
+    });
+    const onMouse = (e: PointerEvent) => { if (e.pointerType === 'mouse') { const r = canvas.getBoundingClientRect(); renderer?.setPointer(e.clientX - r.left, e.clientY - r.top); } };
+    const onLeave = () => renderer?.setPointer(null, null);
+    canvas.addEventListener('pointermove', onMouse);
+    canvas.addEventListener('pointerleave', onLeave);
+    // the page hidden or the window left: the level pauses itself (the board hidden too, so no free thinking time)
+    const away = () => { if (document.visibilityState !== 'visible' || !document.hasFocus()) pause(true); else sync(); };
+    document.addEventListener('visibilitychange', away);
+    window.addEventListener('blur', away);
+    sync();
+    onCleanup(() => {
+      keep();
+      run(false);
+      stopJingle();
+      detach();
+      canvas.removeEventListener('pointermove', onMouse);
+      canvas.removeEventListener('pointerleave', onLeave);
+      document.removeEventListener('visibilitychange', away);
+      window.removeEventListener('blur', away);
+      clearTimeout(restartTimer); clearTimeout(winTimer);
+      renderer!.destroy();
+    });
+  });
+
+  const goal = () => (def.stars[1] === 0 ? t('goal0') : t('goal', { n: def.stars[1] }));
+
+  return (
+    <>
+      <GameHeader back={props.back} title={
+        <div class="level-head">
+          <h1 class="level-title"><span class="level-kind">{props.kind}</span> <span id="level-num">{props.num}</span></h1>
+          <div class="level-facts">
+            <span class="level-tier" data-tier={def.tier}>{t('label.' + def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
+            <span id="goal" title={def.stars[1] === 0 ? t('goal0Title') : t('goalTitle', { n: def.stars[1] })}><Icon name="star" class="i star on" /> {goal()}</span>
+          </div>
+        </div>
+      } />
+
+      <div class="stats">
+        <span><span>{t('mistakes')}</span> <b classList={{ low: counts().mistakes > def.stars[1] }}>{counts().mistakes}</b></span>
+        <span><span>{t('caps')}</span> <b>{counts().caps}</b></span>
+        <span><span>{t('honeyLeft')}</span> <b>{counts().honey}</b></span>
+        <span title={t('parTitle', { t: clock(def.par) })}><span>{t('time')}</span> <b class="clock" classList={{ over: shownSec() > def.par }}>{clock(shownSec())}</b></span>
+        <span><span>{t('best')}</span> <b>{save.best(def.id) ?? '–'}</b>{' '}
+          <span class="stars small"><Show when={save.best(def.id) != null}><Stars n={save.starsOf(def)} /><Badges flawless={save.flawless(def.id)} swift={save.swift(def.id)} /></Show></span>
+        </span>
+      </div>
+
+      <div id="stage" class="hive-stage" ref={stage} classList={{ paused: paused() }}>
+        <canvas id="board" ref={canvas} />
+        <Show when={paused()}>
+          <button type="button" class="hive-paused" data-sfx="toggle" onClick={() => pause(false)}>
+            <Icon name="play" /><b>{t('paused')}</b><span>{t('pausedText')}</span>
+          </button>
+        </Show>
+      </div>
+
+      <div class="playbar" classList={{ 'left-handed': leftHanded() }}>
+        <div class="groups">
+          <div class="grp">
+            <button type="button" data-sfx="open" aria-label={t('howTo')} onClick={() => { setHelp({ basics: true, feats, review: true }); sync(); }}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
+            <button type="button" data-sfx="toggle" disabled={!started() || !!win()} onClick={() => pause(!paused())} aria-pressed={paused()}>
+              <Icon name={paused() ? 'play' : 'pause'} /><span class="lbl">{paused() ? t('resumeGame') : t('pause')}</span>
+            </button>
+          </div>
+          {/* what a tap says on a touch screen (a mouse has its two buttons); shown on every device, Space swaps */}
+          <div class="grp hive-mode" role="radiogroup" aria-label={t('modeTitle')} title={t('modeTitle')}>
+            <button type="button" role="radio" data-sfx="toggle" aria-checked={mode() === 'honey'} classList={{ on: mode() === 'honey' }} onClick={() => setMode('honey')}>
+              <span class="hive-chip honey" /><span class="lbl">{t('modeHoney')}</span>
+            </button>
+            <button type="button" role="radio" data-sfx="toggle" aria-checked={mode() === 'empty'} classList={{ on: mode() === 'empty' }} onClick={() => setMode('empty')}>
+              <span class="hive-chip empty" /><span class="lbl">{t('modeEmpty')}</span>
+            </button>
+          </div>
+          <div class="grp" data-sfx="none">
+            <button type="button" class="restart" classList={{ armed: restartArmed() }} onClick={restartTapped}>
+              <Icon name="rotate-ccw" />
+              <span class="lbl stack"><span aria-hidden={restartArmed()}>{t('restart')}</span><span aria-hidden={!restartArmed()}>{t('restartConfirm')}</span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">{touchScreen() ? t('touchHint') : t('hint')}</p>
+
+      <Show when={win()} keyed>
+        {(w) => (
+          <div class="overlay">
+            <div class="dialog win-dialog" data-stars={w.stars}>
+              <WinSounds stars={w.stars} flawless={w.flawless} swift={w.swift} />
+              <h2 class="win-title">{t(w.swift ? 'win.swift' : w.flawless ? 'win.flawless' : 'win.' + w.stars)}</h2>
+              <div class="win-rating">
+                <div class="stars big"><Stars n={w.stars} /></div>
+                <Show when={w.flawless}><div class="win-badge"><Icon name="badge-check" class="badge" label={t('flawless')} /></div></Show>
+                <Show when={w.swift}><div class="win-badge optimal stacked"><Icon name="badge-star" class="badge optimal" label={t('swift')} /></div></Show>
+              </div>
+              <div class="win-stats">
+                <div class="stat" classList={{ ok: w.mistakes === 0 }}><b>{w.mistakes}</b><span>{t('mistakes')}</span></div>
+                <div class="stat" classList={{ ok: starsFor(def, w.mistakes) === 3 }}><b>{def.stars[1]}</b><span>{t('for3')}</span></div>
+                <div class="stat" classList={{ ok: w.seconds <= def.par }}><b>{clock(w.seconds)} / {clock(def.par)}</b><span>{t('timeTaken')} / {t('parTime')}</span></div>
+              </div>
+              <Show when={w.newBest}><div class="win-tag">{t('newBest')}</div></Show>
+              <p>{w.swift ? t('win.textSwift') : w.flawless ? t('win.textFlawless', { t: clock(def.par) }) : w.stars < 3 ? t('win.textStars', { n: def.stars[1] }) : t('win.text3')}</p>
+              <div class="row">
+                <button type="button" onClick={() => navigate((props.back ?? LEVELS_BACK()).href)}><Icon name="arrow-left" /> {(props.back ?? LEVELS_BACK()).label}</button>
+                <button type="button" data-sfx="none" onClick={restart}>{t('replay')}</button>
+                <Show when={props.onNext}>{(next) => <button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={() => next()()}>{props.nextLabel ?? t('nextLevel')}</button>}</Show>
+              </div>
+            </div>
+          </div>
+        )}
+      </Show>
+      <Show when={help()} keyed>
+        {(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} onClose={closeHelp} />}
+      </Show>
+    </>
+  );
+}
