@@ -324,8 +324,54 @@ export function createSolver(board, opts = {}) {
     return true;
   }
 
-  // ---- trials (level 3, Task 4) ----
-  function trialRound() { return null; }
+  // ---- trials (level 3) ----
+
+  /** Cells a trial may assume: capped and counted by a visible clue (not only the total). */
+  function frontierCells(st) {
+    const out = [];
+    for (let c = 0; c < n; c++) if (st[c] < 0 && byCell[c].some((id) => !cons[id].total)) out.push(c);
+    // most constrained first: a contradiction shows soonest there
+    return out.sort((a, b) => byCell[b].length - byCell[a].length);
+  }
+
+  /** One real decision from a trial of the given depth, or null. */
+  function trialRound(depth) {
+    for (const c of frontierCells(state)) {
+      for (const v of [1, 0]) {
+        const tmp = Int8Array.from(state);
+        tmp[c] = v;
+        if (contradicts(tmp, depth)) { decide(c, 1 - v); return { cell: c }; }
+      }
+    }
+    return null;
+  }
+
+  /** Whether levels 1-2 (and, with depth > 1, nested trials) run the assumed state into a contradiction. */
+  function contradicts(tmp, depth) {
+    for (;;) {
+      if (!propagate(tmp)) return true;
+      if (depth <= 1) return false;
+      let moved = false;
+      for (const u of frontierCells(tmp)) {
+        const bad = [1, 0].filter((w) => { const t2 = Int8Array.from(tmp); t2[u] = w; return contradicts(t2, depth - 1); });
+        if (bad.length === 2) return true;
+        if (bad.length === 1) { tmp[u] = 1 - bad[0]; moved = true; break; }
+      }
+      if (!moved) return false;
+    }
+  }
+
+  /** Levels 1-2 on a hypothetical state until nothing changes; false on a contradiction. */
+  function propagate(tmp) {
+    for (;;) {
+      const a = level1(tmp, false);
+      if (a === null) return false;
+      if (maxLevel < 2) return true;
+      const b = level2(tmp, false);
+      if (b === null) return false;
+      if (!a.length && !b.length) return true;
+    }
+  }
 }
 
 function popcount(m) { let k = 0; while (m) { m &= m - 1; k++; } return k; }

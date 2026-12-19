@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { parse } from './rules.js';
 import { solve } from './solver.js';
+import { makeRng } from './random.js';
 
 const col = (rows: string[], marks: string[], lines: unknown[] = []) => parse({ w: 1, h: rows.length, rows, marks, lines });
 
@@ -54,4 +55,39 @@ test('-2- around a cell rules out the cell that would join the two', () => {
   expect(r.solved).toBe(true);
   expect(r.state[ok.idx[1 * 3 + 2]]).toBe(0);
   expect(b.n).toBe(ok.n);
+});
+
+test('three clues in a chain need a trial', () => {
+  // a+b = 1, b+c = 1, a+c+d = 1: if a were honey, c would be too and a+c+d would be 2. So a is empty.
+  const b = parse({ w: 4, h: 1, rows: ['eheh'], marks: ['q.q.'], lines: [] });
+  b.lines = [[0, 1], [1, 2], [0, 2, 3]].map((cells) => ({ cell: cells[0], dir: 's', mod: 1, cells }));
+  expect(solve(b, { maxLevel: 2, useTotal: false }).solved).toBe(false);
+  const r = solve(b, { maxLevel: 3, useTotal: false });
+  expect(r.solved).toBe(true);
+  expect(r.steps.some((s) => s.level === 3 && s.depth === 1)).toBe(true);
+  expect(Array.from(r.state)).toEqual([0, 1, 0, 1]);
+});
+
+test('a level with two answers is not solved', () => {
+  expect(solve(col(['h', 'e'], ['.', 'q'], [[0, 0, 's', '']])).solved).toBe(false);
+});
+
+test('the solver never decides a cell against the layout', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const rng = makeRng(seed);
+    const w = 10, h = 8;
+    const rows: string[] = [], marks: string[] = [];
+    for (let y = 0; y < h; y++) {
+      let r = '', m = '';
+      for (let x = 0; x < w; x++) {
+        const honey = rng() < 0.4, open = rng() < 0.2;
+        r += honey ? (open ? 'H' : 'h') : open ? 'E' : 'e';
+        m += honey ? (rng() < 0.3 ? 'r' : '.') : 'n';
+      }
+      rows.push(r); marks.push(m);
+    }
+    const b = parse({ w, h, rows, marks, lines: Array.from({ length: w }, (_, x) => [x, 0, 's', '']) });
+    const res = solve(b);
+    for (let c = 0; c < b.n; c++) if (res.state[c] >= 0) expect(res.state[c]).toBe(b.honey[c]);
+  }
 });
