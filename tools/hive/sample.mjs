@@ -1,5 +1,5 @@
 // A sample of Hive levels for judging the generator (docs/hive-generator.md): every tier, several sizes and feature
-// mixes. Runs at below-normal priority.
+// mixes, and one level teaching each feature. Runs at below-normal priority.
 //
 //   node tools/hive/sample.mjs <out dir> [--seed 1] [--png]
 //
@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { rate } from '../../web/src/hive/core/classify.js';
-import { generate, uncovered, unused } from '../../web/src/hive/core/generator.js';
+import { generate, limitsFor, needed, uncovered, unused } from '../../web/src/hive/core/generator.js';
 import { solve } from '../../web/src/hive/core/solver.js';
 import { RADIUS, TOGETHER, APART, HIDDEN, clueValue, parse } from '../../web/src/hive/core/rules.js';
 
@@ -30,14 +30,17 @@ export const SAMPLE = [
   [3, 12, 8, ['count', 'ring', 'hidden']], [3, 14, 9, ['count', 'line', 'lineRun']], [3, 16, 10, ALL],
   [4, 18, 10, ALL], [4, 22, 12, ['count', 'line', 'radius']], [4, 33, 17, ALL],
   [5, 14, 9, ALL], [5, 22, 12, ALL], [5, 33, 17, ALL], [5, 33, 17, ['count', 'line', 'ring']],
+  // levels that teach one feature (generate's `teach`)
+  [1, 8, 6, ['count', 'ring'], 'ring'], [2, 8, 6, ['count', 'hidden'], 'hidden'], [1, 8, 6, ['count', 'radius'], 'radius'],
+  [1, 8, 6, ['count', 'line'], 'line'], [2, 9, 7, ['count', 'line', 'lineRun'], 'lineRun'], [2, 9, 7, ['count', 'line', 'hole'], 'hole'],
 ];
 
 const browser = process.env.EDGE ?? ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/chromium'].find(existsSync);
 const levels = [];
 let md = '| # | asked | size | features | time | tier | score | peak | steps 1/2/3 (nested) | lead % | stretch % | uncovered | unused | cells | honey % | open | lines | radius | {} - | ? | zeros % |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n';
-SAMPLE.forEach(([tier, w, h, features], i) => {
+SAMPLE.forEach(([tier, w, h, features, teach], i) => {
   const t0 = performance.now();
-  const g = generate({ w, h, tier, features, seed: seed0 * 1000 + i });
+  const g = generate({ w, h, tier, features, seed: seed0 * 1000 + i, teach });
   const ms = performance.now() - t0;
   if (!g) { md += `| ${i + 1} | ${tier} | ${w}×${h} | ${features.join(' ')} | ${(ms / 1000).toFixed(1)} s | none | | | | | | | | | | | | | | | | |\n`; return; }
   const level = { ...g.level, id: `sample-${i + 1}` };
@@ -52,7 +55,7 @@ SAMPLE.forEach(([tier, w, h, features], i) => {
     if (!b.honey[c]) { empties++; if (clueValue(b, { kind: 'cell', cell: c }) === 0) zeros++; }
   }
   run += b.lines.filter((l) => l.mod === TOGETHER || l.mod === APART).length;
-  md += `| ${i + 1} | ${tier} | ${w}×${h} | ${features.join(' ')} | ${(ms / 1000).toFixed(1)} s | ${r.tier} | ${r.score} | ${r.peak} | ${r.stats.l1}/${r.stats.l2}/${r.stats.l3} (${r.stats.l3d2}) | ${Math.round(r.stats.lead * 100)} | ${Math.round(r.stats.stretch * 100)} | ${uncovered(b)} | ${unused(b, new Set(features), solve(b)).join(' ') || '-'} | ${b.n} | ${Math.round((100 * honey) / b.n)} | ${open} | ${b.lines.length} | ${radius} | ${run} | ${hidden} | ${Math.round((100 * zeros) / Math.max(1, empties))} |\n`;
+  md += `| ${i + 1} | ${tier} | ${w}×${h} | ${features.join(' ')}${teach ? ` (teach ${teach}: ${needed(b, teach, limitsFor(tier, b.n)) ? 'needed' : 'NOT needed'})` : ''} | ${(ms / 1000).toFixed(1)} s | ${r.tier} | ${r.score} | ${r.peak} | ${r.stats.l1}/${r.stats.l2}/${r.stats.l3} (${r.stats.l3d2}) | ${Math.round(r.stats.lead * 100)} | ${Math.round(r.stats.stretch * 100)} | ${uncovered(b)} | ${unused(b, new Set(features), solve(b)).join(' ') || '-'} | ${b.n} | ${Math.round((100 * honey) / b.n)} | ${open} | ${b.lines.length} | ${radius} | ${run} | ${hidden} | ${Math.round((100 * zeros) / Math.max(1, empties))} |\n`;
   const file = path.join(out, `${i + 1}.json`);
   writeFileSync(file, JSON.stringify(level));
   const html = path.join(out, `${i + 1}.html`);

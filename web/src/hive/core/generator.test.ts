@@ -60,3 +60,9 @@ test('a level taught a feature needs it', async () => {
     expect(needed(b, teach, { maxLevel: 2, maxDepth: 1 }), teach).toBe(true);
   }
 });
+
+test('a level taught hole clues needs them, also once saved and read back', async () => {
+  const { needed } = await import('./generator.js');
+  const g = generate({ w: 9, h: 7, tier: 2, features: ['count', 'line', 'hole'], seed: 4022, teach: 'hole' })!;
+  expect(needed(parse(g.level), 'hole', { maxLevel: 2, maxDepth: 1 })).toBe(true);
+});

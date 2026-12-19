@@ -5,7 +5,7 @@ import { DIRS, LINE_DIRS, step } from './grid.js';
 import { makeRng, shuffle } from './random.js';
 import { APART, BEHIND, HIDDEN, PLAIN, RADIUS, TOGETHER, isTogether, makeLine, parse, serialize } from './rules.js';
 import { STYLES, shape } from './shapes.js';
-import { createSolver, solve } from './solver.js';
+import { createSolver, outsideOf, solve } from './solver.js';
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -78,12 +78,19 @@ export function needed(board, feature, limits) {
   else if (feature === 'radius') b.mark = b.mark.map((m) => (m === RADIUS ? 0 : m));
   else if (feature === 'line') b.lines = [];
   else if (feature === 'lineRun') for (const l of b.lines) { if (run(l.mod)) l.mod = PLAIN; }
-  else if (feature === 'hole') b.lines = b.lines.filter((l) => !l.atHole);
+  else if (feature === 'hole') b.lines = b.lines.filter((l) => !atHole(board, l));
   else if (feature === 'hidden') {
     b.mark = b.mark.map((m) => (m === HIDDEN ? PLAIN : m));
     return rate(b, solve(b, limits)).score < rate(board, solve(board, limits)).score;
   }
   return !solve(b, limits).solved;
+}
+
+/** Whether a line clue sits at a hole (the gap behind it does not reach the border). */
+function atHole(board, l) {
+  const [x, y] = board.pos[l.cell];
+  const p = step(board.w, board.h, x, y, BEHIND[l.dir]);
+  return !!p && !outsideOf(board)[p[1] * board.w + p[0]];
 }
 
 /** The asked features no step of the solution uses (`hidden`: none hidden). */
