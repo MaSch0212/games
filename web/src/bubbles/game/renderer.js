@@ -1017,6 +1017,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   }
 
   function draw() {
+    if (!ctx) return; // no canvas to draw on (tests): draw nothing
     const now = performance.now();
     if (scroll) {
       const t = Math.min(1, (now - scroll.t0) / scroll.dur);

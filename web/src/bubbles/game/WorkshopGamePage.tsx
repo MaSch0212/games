@@ -1,5 +1,5 @@
 // Workshop levels: the player's own (from the editor, /bubbles/mine/:id) and those other players shared
-// (/bubbles/shared/:id). Both go back to the Workshop; an own level offers the editor as its next step.
+// (/bubbles/shared/:id). An own level goes back to its editor (as Sokoban's), a shared one to the Workshop.
 import { useNavigate, useParams } from '@solidjs/router';
 import { createMemo, createResource, Show } from 'solid-js';
 import { usePageClass } from '../../shared/page';
@@ -18,7 +18,7 @@ export function OwnGamePage() {
   return (
     <Show when={level()} keyed fallback={<>{queueMicrotask(() => navigate('/bubbles#workshop', { replace: true }))}</>}>
       {(def) => (
-        <Game def={def} kind={t('tabWorkshop')} num={def.name} back={back()} builtBy="me"
+        <Game def={def} kind={t('tabWorkshop')} num={def.name} back={{ href: `/bubbles/editor/${def.id}`, label: t('editorTitle') }} builtBy="me"
           onNext={() => navigate(`/bubbles/editor/${def.id}`)} nextLabel={t('edit')} />
       )}
     </Show>
