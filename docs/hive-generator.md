@@ -250,3 +250,27 @@ medium our Medium (Hard on small boards), their hard our lower Hard (score 5-16)
 their extreme levels (and one hard) our solver cannot finish. Brute force on one: a cell there is decided, but only by
 combining clues or the honey total inside a trial (our trials follow single clues). So their hardest levels rest on
 endgame counting our solver does not do; nothing of theirs reaches our Master.
+
+### Round 6 (2026-12-19): reviewed against hexcells.net's own levels
+
+The reviewers played and drew hexcells.net's levels (converted) beside ours. Play: their hard steps are two clues
+combined, radius with ring clues, and the honey total, in the middle of a level; ours got hard by nested trials, piled
+up at the end in patches with few ring clues. Audit: sound (1,363 decisions), deterministic; the knot penalty never
+fired, the radius cap was soft, a 55 s cap could end at 66 s. Look: about the same as round 5 (below).
+
+Changed:
+
+- **A trial may follow two clues and the honey total** (`trialPairs`, on by default; at the end it may also assume a
+  cell only the total counts). It is tried after plain trials and before nested ones, costs 6 (+1 per round over two,
+  at most 9). All six hexcells.net levels our solver could not finish now solve (1-6 ms). Many of our "nested" steps
+  were this: our old Expert and Master levels rate a tier lower now.
+- **Tiers recalibrated** (`LIMITS`): Hard score 14, peak 7 (plain trials); Expert 30, peak 9 (trials with pairs);
+  Master above (a nested trial or more of everything). Their hard levels land in our Hard, their extreme ones in Hard
+  and Expert.
+- More than one nested trial counts against a level (replaces the knot penalty).
+- One family for ten tries (drawn per try, blob and hexagon won ever more often).
+- No try starts that would end past `timeMs`.
+- Radius counts of at most 7; one per 25 cells, two to eight, a hard cap in `grow`.
+
+Tier hits, 4 seeds each: 63 of 64 at 10 × 7 to 22 × 12, tiers 2-5. 33 × 17 Master 5 of 5, 6-30 s (median 24 s), at most
+one nested trial; 33 × 17 Expert 3 of 3, at most 4 s.

@@ -93,8 +93,10 @@ export function createSolver(board, opts = {}) {
   const maxLevel = opts.maxLevel ?? 3;
   const maxDepth = opts.maxDepth ?? 2;
   const useTotal = opts.useTotal ?? true;
-  // a trial follows single clues only (as a player does "if this were honey..."); trialPairs: two clues as well
-  const trialPairs = opts.trialPairs ?? false;
+  // a trial follows single clues first (as a player does "if this were honey..."); then, as its own kind of step,
+  // two clues together and the honey total too (trialPairs: false leaves that out)
+  const pairTrials = opts.trialPairs ?? true;
+  let trialPairs = false; // whether the trial running now follows pairs
   const n = board.n;
   const state = new Int8Array(n).fill(-1);
   const cons = []; // all visible constraints
@@ -181,9 +183,10 @@ export function createSolver(board, opts = {}) {
         if (found.length) { steps.push({ cells: found, level: 2, sets: true, kinds: [...real.kinds], ways: real.pairs }); continue; }
       }
       if (maxLevel >= 3) {
-        let t = null;
-        for (let d = 1; d <= maxDepth && !t; d++) t = trialRound(d);
-        if (t) { steps.push({ cells: t.cells, level: 3, depth: t.depth, chain: t.chain, ways: t.ways, kinds: [...t.kinds] }); continue; }
+        let t = trialRound(1, false);
+        if (!t && pairTrials) t = trialRound(1, true);
+        for (let d = 2; d <= maxDepth && !t; d++) t = trialRound(d, false);
+        if (t) { steps.push({ cells: t.cells, level: 3, depth: t.depth, chain: t.chain, ways: t.ways, kinds: [...t.kinds], ...(t.pairs ? { pairs: true } : {}) }); continue; }
       }
       return;
     }
@@ -539,16 +542,16 @@ export function createSolver(board, opts = {}) {
 
   // ---- trials (level 3) ----
 
-  /** Cells a trial may assume: capped and counted by a visible clue (not only the total). */
-  function frontierCells(st) {
+  /** Cells a trial may assume: capped and counted by a visible clue (with pairs: also those only the total counts). */
+  function frontierCells(st, all = false) {
     const out = [];
-    for (let c = 0; c < n; c++) if (st[c] < 0 && byCell[c].some((id) => !cons[id].total)) out.push(c);
+    for (let c = 0; c < n; c++) if (st[c] < 0 && (all || byCell[c].some((id) => !cons[id].total))) out.push(c);
     return out;
   }
 
   /** Real frontier cells, those whose clues changed most recently first (a player looks where things just happened). */
-  function trialOrder() {
-    const cells = frontierCells(state);
+  function trialOrder(all = false) {
+    const cells = frontierCells(state, all);
     const recent = new Float64Array(n);
     for (const c of cells) {
       let best = -1, k = 0;
@@ -568,9 +571,11 @@ export function createSolver(board, opts = {}) {
    * all that work taken as one step, so the step does not depend on the order. { cells, depth, chain (the
    * shortest), ways (trials that worked), kinds }.
    */
-  function trialRound(depth) {
-    const cache = unknown > TOTAL_PAIR + 1; // near the end the honey total joins every trial: no cache
-    const order = trialOrder();
+  function trialRound(depth, pairs) {
+    trialPairs = pairs;
+    // near the end the honey total joins every trial, and trials with pairs read too much: no cache then
+    const cache = !pairs && unknown > TOTAL_PAIR + 1;
+    const order = trialOrder(pairs && unknown <= TOTAL_PAIR);
     const found = [];
     let chain = Infinity;
     const kinds = new Set();
@@ -590,10 +595,11 @@ export function createSolver(board, opts = {}) {
         if (cache) failed.set(key, { epoch: events.length, read });
       }
     }
+    trialPairs = false;
     if (!found.length) return null;
     // decided after the search, so every trial above saw the same state
     for (const [c, v] of found) if (state[c] < 0) real.set(c, v);
-    return { cells: found.map(([c]) => c), depth, chain, ways: found.length, kinds };
+    return { cells: found.map(([c]) => c), depth, chain, ways: found.length, kinds, pairs };
   }
 
   /** Whether a failed trial would fail again: nothing it read changed since. */

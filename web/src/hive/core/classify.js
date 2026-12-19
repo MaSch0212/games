@@ -8,13 +8,15 @@ import { solve } from './solver.js';
 export const TIERS = ['easy', 'medium', 'hard', 'expert', 'master'];
 
 /** The highest score of each tier but Master, and the hardest single step it may hold (Medium: no trial). */
-// (calibrated on the levels of round 1 of docs/hive-generator.md: what the play reviewer felt against the score)
-export const LIMITS = { easy: { score: 0, peak: 0 }, medium: { score: 6, peak: 1.5 }, hard: { score: 22, peak: 10 }, expert: { score: 36, peak: 10 } };
+// (calibrated in round 6 of docs/hive-generator.md: hexcells.net's hard levels are our Hard, its extreme ones our Expert;
+// Hard holds plain trials, Expert trials that need two clues on the way, Master a nested trial or more of everything)
+export const LIMITS = { easy: { score: 0, peak: 0 }, medium: { score: 6, peak: 1.5 }, hard: { score: 14, peak: 7 }, expert: { score: 30, peak: 9 } };
 /** Master's ceiling: harder than this is a slog, not a puzzle. */
 export const MASTER_MAX = 100;
 
 /** What a hard step asks: two plain clues 1, with a run mark or the total 1.5, three clues as sets 1.75, the total
- * alone 0.5, a trial 3 and 1 more per round of its chain beyond two (at most 7), a nested trial 10. */
+ * alone 0.5, a trial 3 and 1 more per round of its chain beyond two (at most 7), a trial that needs two clues or the
+ * total on the way 6 (at most 9), a nested trial 10. */
 export function stepBase(s) {
   if (s.level === 2) {
     if (s.sets) return 1.75; // three clues counted as sets
@@ -22,6 +24,8 @@ export function stepBase(s) {
     return s.run ? 1.5 : 1;
   }
   if (s.depth > 1) return 10;
+  // a trial that needs two clues together or the honey total on the way: between a plain trial and a nested one
+  if (s.pairs) return Math.min(9, 6 + Math.max(0, (s.chain ?? 2) - 2));
   return Math.min(7, 3 + Math.max(0, (s.chain ?? 2) - 2));
 }
 

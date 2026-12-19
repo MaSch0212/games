@@ -33,16 +33,24 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries
   const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length +
     (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) +
     (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) +
-    // four nested trials in a row: a patch with too few clues, which plays like guessing
-    (knot(c.solved.steps) >= 4 ? 1 : 0);
+    // more than one nested trial: what a solver finds, not a player (a patch with too few clues)
+    (c.rating.stats.l3d2 > 1 ? 1 : 0);
+  // islands need room: on a small board they are scraps
+  const styles = w * h < 150 ? STYLES.filter((s) => s !== 'islands') : STYLES;
+  let st = null, longest = 0;
   for (let attempt = 0; attempt < tries; attempt++) {
+    // one family for ten tries (drawn each try, the solid families that hit a tier easily crowd out the airy ones)
+    if (attempt % 10 === 0) st = style ?? styles[Math.floor(rng() * styles.length)];
+    const t = now();
     // how much of the board stays empty (shapes.js): its own for each level unless asked
-    const cand = attemptOnce(rng, { w, h, tier, features: new Set(features), style, teach, air: air ?? rng() });
+    const cand = attemptOnce(rng, { w, h, tier, features: new Set(features), style: st, teach, air: air ?? rng() });
     if (cand) {
       if (off(cand) === 0) return finish(cand);
       if (!best || off(cand) < off(best)) best = cand;
     }
-    if (now() - t0 > timeMs) break;
+    // no try that would end past the time given
+    longest = Math.max(longest, now() - t);
+    if (now() - t0 + longest > timeMs) break;
   }
   return best ? finish(best) : null;
 
@@ -51,10 +59,7 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries
   }
 }
 
-function attemptOnce(rng, { w, h, tier, features, style, teach, air }) {
-  // islands need room: on a small board they are scraps
-  const styles = w * h < 150 ? STYLES.filter((s) => s !== 'islands') : STYLES;
-  const st = style ?? styles[Math.floor(rng() * styles.length)];
+function attemptOnce(rng, { w, h, tier, features, style: st, teach, air }) {
   const holes = features.has('hole') ? 1 + Math.floor(rng() * 3) : rng() < 0.3 ? 1 : 0;
   // a lesson on hole clues keeps to punched holes (gaps scattered by air are holes too, but one cell small)
   const mask = shape(rng, w, h, { style: st, holes, air, lace: teach !== 'hole' });
@@ -372,7 +377,10 @@ function outsideGaps(mask, w, h) {
 /** Adds clues (start cells, line clues, radius counts) while the solver gets stuck, until it gets through. */
 function grow(rng, board, lines, features, limits) {
   const solver = createSolver(board, { maxLevel: limits.maxLevel, maxDepth: 1 });
-  const pool = { line: shuffle(rng, [...lines]), radius: features.has('radius') ? shuffle(rng, range(board.n).filter((c) => board.honey[c])) : [] };
+  // radius counts of at most 7 (counting more by eye is tedious), at most radiusCap of them
+  const low = (c) => board.radius[c].filter((v) => v >= 0 && board.honey[v]).length <= 7;
+  const pool = { line: shuffle(rng, [...lines]), radius: features.has('radius') ? shuffle(rng, range(board.n).filter((c) => board.honey[c] && low(c))) : [] };
+  const radiusFull = () => board.mark.filter((m) => m === RADIUS).length >= radiusCap(board.n);
   const weights = { reveal: 1, line: pool.line.length ? 3 : 0, radius: pool.radius.length ? 2 : 0 };
   const addLine = (l) => { pool.line.splice(pool.line.indexOf(l), 1); if (clashes(board, board.lines, l)) return; board.lines.push(l); solver.addLine(l); };
   // a level asked for a feature starts with one of its clues, so the solver can use it from the start
@@ -390,6 +398,7 @@ function grow(rng, board, lines, features, limits) {
     solver.run();
     const st = solver.state;
     if (!st.some((v) => v < 0)) return;
+    if (pool.radius.length && radiusFull()) pool.radius.length = 0;
     const kind = pickKind(rng, weights, pool);
     if (kind === 'line') {
       // not more than half of them along the top: a crown of numbers reads as one wall
@@ -528,8 +537,8 @@ function thin(rng, board, features, tier, limits, teach) {
     if (teach === 'ring' && it.kind === 'unrun' && board.mark.filter((m, c) => m === board.mark[it.c] && !board.honey[c]).length <= 1) return true;
     if (teach === 'ring' && it.kind === 'hide' && run(board.mark[it.c]) && board.mark.filter((m, c) => m === board.mark[it.c] && !board.honey[c]).length <= 1) return true;
     if (features.has('ring') && it.kind === 'hide' && run(board.mark[it.c]) && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= 1) return true;
-    // radius counts: a few per level when asked (one per 60 cells, at most four), not one lonely count
-    if (it.kind === 'radius') return features.has('radius') && board.mark.filter((m) => m === RADIUS).length <= Math.max(1, Math.min(4, Math.round(board.n / 60)));
+    // radius counts: a few per level when asked (radiusCap), not one lonely count
+    if (it.kind === 'radius') return features.has('radius') && board.mark.filter((m) => m === RADIUS).length <= radiusCap(board.n);
     if (it.kind === 'unrun') return features.has('ring') && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= 1;
     if (it.kind === 'lineUnrun') return features.has('lineRun') && board.lines.filter((l) => run(l.mod)).length <= 1;
     if (it.kind === 'line') {
@@ -579,14 +588,9 @@ function reopen(rng, board, features, tier, limits, teach) {
   tryOpen(pool.slice(0, need));
 }
 
-/** The most nested trials in a row (no single-clue step between them). */
-function knot(steps) {
-  let best = 0, cur = 0;
-  for (const s of steps) {
-    if (s.level === 3 && s.depth > 1) best = Math.max(best, ++cur);
-    else if (s.level === 1) cur = 0;
-  }
-  return best;
+/** How many radius counts a level keeps at most: one per 25 cells, two to eight. */
+function radiusCap(n) {
+  return Math.max(2, Math.min(8, Math.round(n / 25)));
 }
 
 /** The cells of the longest run of single-clue steps in a solution. */
