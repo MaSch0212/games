@@ -11,7 +11,6 @@ import { BackLink } from '../../shared/BackLink';
 import { Icon } from '../../shared/Icon';
 import { usePageClass } from '../../shared/page';
 import { TIERS } from '../core/classify.js';
-import { MAX_H, MAX_W } from '../core/grid.js';
 import { parse } from '../core/rules.js';
 import { createRenderer } from '../game/renderer.js';
 import { CustomDialog } from '../hub/CustomDialog';
@@ -24,7 +23,8 @@ import { mine, type PublishResult } from '../state/mine';
 import { EditorTips, HexPic, tipsDue, touchScreen } from './EditorTips';
 import { combPicture } from './picture';
 import {
-  blank, capsOff, cellCount, isLineTool, lineSpots, paint, resized, tapSpot, sameLevel, startLevel, TOOL_GROUPS, type EdLevel, type ToolId,
+  blank, canPlace, capsOff, cellCount, cellsOf, frameAround, isLineTool, lineSpots, paint, tapSpot, sameLevel, toWork, TOOL_GROUPS, trim, untrim, WORK_H, WORK_W,
+  type EdLevel, type ToolId,
 } from './tools';
 
 const AUTHOR_KEY = 'games.hive.author';
@@ -59,10 +59,14 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   if (id && !found) queueMicrotask(() => navigate('/hive#workshop', { replace: true }));
   const readOnly = () => !!(id && mine.find(id)?.publishedAt);
   const layoutOf = (l: EdLevel): EdLevel => ({ w: l.w, h: l.h, rows: [...l.rows], marks: [...l.marks], lines: l.lines.map((x) => [...x] as EdLevel['lines'][number]) });
-  const START = startLevel();
+  const START = blank(WORK_W, WORK_H);
 
   const [name, setName] = createSignal(found?.name ?? '');
-  const [level, setLevel] = createSignal<EdLevel>(found ? layoutOf(found) : START);
+  // what is drawn on: a workspace twice the largest level (tools.ts); `level`, the comb trimmed out of it, is what is
+  // checked, saved and played
+  const [work, setWork] = createSignal<EdLevel>(found ? toWork(layoutOf(found)) : START);
+  const cut = createMemo(() => trim(work()));
+  const level = () => cut().lv;
   const snapshot = () => JSON.stringify({ n: name().trim() || t('untitled'), l: layoutOf(level()) });
   const [saved, setSaved] = createSignal(found ? JSON.stringify({ n: found.name, l: layoutOf(found) }) : null);
   const dirty = () => saved() !== snapshot();
@@ -79,49 +83,53 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   // ---- the board ----
   let stage!: HTMLDivElement, canvas!: HTMLCanvasElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
-  const frame = createMemo(() => `${level().w}x${level().h}`);
   // the gaps a line clue may go on; `taken`: one is there (drawn as its tab, not as a dot)
-  const slots = createMemo(() => (isLineTool(tool()) && !readOnly() ? lineSpots(level()).map((s) => ({ ...s, taken: level().lines.some(([x, y, d]) => s.cells.some((c) => c.x === x && c.y === y && c.dir === d)) })) : []));
+  const slots = createMemo(() => (isLineTool(tool()) && !readOnly() ? lineSpots(work()).map((s) => ({ ...s, taken: work().lines.some(([x, y, d]) => s.cells.some((c) => c.x === x && c.y === y && c.dir === d)) })) : []));
+  // the gaps outlined to draw on (near the comb, where a cell may go)
+  const outline = createMemo(() => (readOnly() ? [] : frameAround(work())));
+  const shown = createMemo(() => new Set(outline().map(([x, y]) => `${x},${y}`)));
   onMount(() => {
-    createEffect(on(frame, () => {
-      renderer?.destroy();
-      renderer = createRenderer(canvas, stage, parse(level()), { silent: true, editor: true });
-      renderer.setSlots(slots());
-    }));
-    createEffect(on(level, (l) => renderer?.setBoard(parse(l)), { defer: true }));
+    renderer = createRenderer(canvas, stage, parse(work()), { silent: true, editor: true });
+    renderer.setSlots(slots());
+    renderer.setOutline(outline());
+    renderer.frameView([...cellsOf(work()), ...outline()]);
+    createEffect(on(work, (l) => renderer?.setBoard(parse(l)), { defer: true }));
     createEffect(on(slots, (s) => renderer?.setSlots(s), { defer: true }));
+    createEffect(on(outline, (o) => renderer?.setOutline(o), { defer: true }));
     canvas.addEventListener('wheel', onWheel, { passive: false });
   });
   onCleanup(() => { renderer?.destroy(); canvas?.removeEventListener('wheel', onWheel); });
 
   // ---- editing ----
   function commit(next: EdLevel) {
-    if (sameLevel(next, level())) return;
-    setPast((p) => [...p.slice(-HISTORY + 1), level()]);
+    if (sameLevel(next, work())) return;
+    setPast((p) => [...p.slice(-HISTORY + 1), work()]);
     setFuture([]);
-    setLevel(next);
+    setWork(next);
   }
   const undo = () => {
     const p = past();
     if (!p.length || readOnly()) return;
-    setFuture((f) => [level(), ...f]);
+    setFuture((f) => [work(), ...f]);
     setPast(p.slice(0, -1));
-    setLevel(p[p.length - 1]);
+    setWork(p[p.length - 1]);
   };
   const redo = () => {
     const f = future();
     if (!f.length || readOnly()) return;
-    setPast((p) => [...p, level()]);
+    setPast((p) => [...p, work()]);
     setFuture(f.slice(1));
-    setLevel(f[0]);
+    setWork(f[0]);
   };
-  const setSize = (w: number, h: number) => commit(resized(level(), w, h));
 
-  // One stroke (press, drag, release) is one step of the history. Two fingers move and zoom the board; one finger (or
-  // the mouse) from outside the frame, or the middle button, moves it; the wheel zooms. The right button draws gaps.
+  // One stroke (press, drag, release) is one step of the history. Two fingers move and zoom the board; a drag that
+  // starts on empty space (no cell, no outline), or with the middle button, moves it, and a tap there puts a cell; the
+  // wheel zooms. The right button draws gaps.
   const pts = new Map<number, [number, number]>();
   let stroke: { start: EdLevel; last: string; open: boolean; tool: ToolId } | null = null;
   let pan: [number, number] | null = null;
+  // a press on empty space: a move if it drags, else a tap that puts a cell there
+  let maybe: { at: [number, number]; x: number; y: number; tool: ToolId } | null = null;
   let pinch: { d: number; x: number; y: number } | null = null;
   const local = (e: PointerEvent | WheelEvent): [number, number] => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const two = () => {
@@ -133,8 +141,8 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
     const k = `${x},${y}`;
     if (k === stroke.last) return;
     stroke.last = k;
-    const next = paint(level(), stroke.tool, x, y, tap, stroke.open);
-    if (next !== level()) setLevel(next);
+    const next = paint(work(), stroke.tool, x, y, tap, stroke.open);
+    if (next !== work()) setWork(next);
   }
   function onDown(e: PointerEvent) {
     if (!renderer || e.button > 2) return;
@@ -144,17 +152,18 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
     pts.set(e.pointerId, p);
     if (pts.size > 1) {
       // a second finger: the stroke so far was the start of a move, not drawing
-      if (stroke) { setLevel(stroke.start); stroke = null; }
-      pan = null;
+      if (stroke) { setWork(stroke.start); stroke = null; }
+      pan = null; maybe = null;
       pinch = two();
       return;
     }
     const h = renderer.pick(p[0], p[1]);
     if (e.button === 1 || !h || readOnly()) { pan = p; return; }
-    if (h.kind === 'slot') { commit(tapSpot(level(), tool(), slots()[h.i])); return; }
+    if (h.kind === 'slot') { commit(tapSpot(work(), tool(), slots()[h.i])); return; }
     const t = e.button === 2 ? 'gap' : tool();
     if (isLineTool(t)) { pan = p; return; }
-    stroke = { start: level(), last: '', open: capsOff(level(), h.x, h.y), tool: t };
+    if (work().rows[h.y][h.x] === '.' && !shown().has(`${h.x},${h.y}`)) { maybe = { at: p, x: h.x, y: h.y, tool: t }; return; }
+    stroke = { start: work(), last: '', open: capsOff(work(), h.x, h.y), tool: t };
     paintAt(h.x, h.y, true);
   }
   function onMove(e: PointerEvent) {
@@ -168,6 +177,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
       pinch = now;
       return;
     }
+    if (maybe && Math.hypot(p[0] - maybe.at[0], p[1] - maybe.at[1]) > 8) { renderer.pan(p[0] - maybe.at[0], p[1] - maybe.at[1]); pan = p; maybe = null; return; }
     if (pan) { renderer.pan(p[0] - pan[0], p[1] - pan[1]); pan = p; return; }
     if (stroke) { const h = renderer.pick(p[0], p[1]); if (h?.kind === 'pos') paintAt(h.x, h.y, false); }
   }
@@ -175,10 +185,11 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
     pts.delete(e.pointerId);
     if (pinch) { pinch = null; if (pts.size === 1) pan = [...pts.values()][0]; return; }
     if (pan) { pan = pts.size ? [...pts.values()][0] : null; return; }
+    if (maybe) { const m = maybe; maybe = null; if (m.tool !== 'gap' && canPlace(work(), m.x, m.y)) commit(paint(work(), m.tool, m.x, m.y, true)); return; }
     if (!stroke) return;
     const start = stroke.start;
     stroke = null;
-    if (!sameLevel(start, level())) { setPast((p) => [...p.slice(-HISTORY + 1), start]); setFuture([]); }
+    if (!sameLevel(start, work())) { setPast((p) => [...p.slice(-HISTORY + 1), start]); setFuture([]); }
   }
   function onWheel(e: WheelEvent) {
     if (!renderer) return;
@@ -199,14 +210,14 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   function startFill(choice: Custom) {
     setChoosing(false);
     lastChoice = choice;
-    const before = level();
-    const job = fill(layoutOf(before), choice);
+    const before = work(), at = cut().at;
+    const job = fill(layoutOf(level()), choice);
     setGenerating(job);
     void job.promise.then((g) => {
       if (generating() !== job) return; // cancelled
       setGenerating(null);
       if (!g) { alert(t('genFailed')); return; }
-      if (sameLevel(level(), before)) commit({ w: g.w, h: g.h, rows: g.rows, marks: g.marks, lines: g.lines });
+      if (sameLevel(work(), before)) commit(untrim({ w: g.w, h: g.h, rows: g.rows, marks: g.marks, lines: g.lines }, at));
     });
   }
   const cancelFill = () => { const j = generating(); setGenerating(null); j?.cancel(); };
@@ -218,7 +229,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
 
   // ---- checking ----
   let checkTimer: ReturnType<typeof setTimeout> | undefined;
-  createEffect(on(level, () => {
+  createEffect(on(cut, () => {
     clearTimeout(checkTimer);
     const lv = layoutOf(level());
     const known = knownCheck(lv);
@@ -261,7 +272,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   }
   useBeforeLeave((e) => {
     if (readOnly() || !dirty() || e.defaultPrevented) return;
-    if (!saved() && sameLevel(level(), START) && !name().trim()) return; // nobody touched it
+    if (!saved() && sameLevel(work(), START) && !name().trim()) return; // nobody touched it
     e.preventDefault();
     setTimeout(() => { if (window.confirm(t('leaveConfirm'))) e.retry(true); }, 0);
   });
@@ -310,22 +321,6 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
         </Show>
       </header>
 
-      <Show when={!readOnly()}>
-        <div class="stats ed-size">
-          <span>
-            {t('width')}
-            <button type="button" aria-label={`${t('width')} −`} disabled={level().w <= 1} onClick={() => setSize(level().w - 1, level().h)}>−</button>
-            <b>{level().w}</b>
-            <button type="button" aria-label={`${t('width')} +`} disabled={level().w >= MAX_W} onClick={() => setSize(level().w + 1, level().h)}>+</button>
-          </span>
-          <span>
-            {t('height')}
-            <button type="button" aria-label={`${t('height')} −`} disabled={level().h <= 1} onClick={() => setSize(level().w, level().h - 1)}>−</button>
-            <b>{level().h}</b>
-            <button type="button" aria-label={`${t('height')} +`} disabled={level().h >= MAX_H} onClick={() => setSize(level().w, level().h + 1)}>+</button>
-          </span>
-        </div>
-      </Show>
 
       <ul class="ed-problems">
         <Show when={readOnly()}><li class="ed-note">{t('publishedNote')}</li></Show>
@@ -372,7 +367,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
                 <button type="button" data-sfx="open" title={t('fillTitle')} onClick={askFill}>
                   <Icon name="wand-sparkles" /><span class="lbl">{t('generate')}</span>
                 </button>
-                <button type="button" onClick={() => { if (window.confirm(t('clearConfirm'))) commit(blank(level().w, level().h)); }}>
+                <button type="button" onClick={() => commit(START)}>
                   <Icon name="trash-2" /><span class="lbl">{t('clearBoard')}</span>
                 </button>
               </div>

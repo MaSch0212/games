@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { levelErrors } from '../core/rules.js';
-import { blank, capsOff, lineSlots, lineSpots, paint, placeLine, resized, sameLevel, slotFree, startLevel, tapSpot, tidy, TOOLS, type EdLevel } from './tools';
+import { blank, canPlace, capsOff, extent, frameAround, lineSlots, lineSpots, paint, placeLine, sameLevel, slotFree, startLevel, tapSpot, tidy, TOOLS, toWork, trim, untrim, WORK_H, WORK_W, type EdLevel } from './tools';
 
 test('the start is a level without faults', () => {
   expect(levelErrors(startLevel())).toEqual([]);
@@ -40,15 +40,6 @@ test('line clues go only on spots facing a gap or the border, and go away when a
   expect(lv.lines).toEqual([]);
   expect(levelErrors(lv)).toEqual([]);
   expect(tidy(lv)).toBe(lv);
-});
-
-test('a resized frame cuts or pads at the right and the bottom and keeps only the line clues inside', () => {
-  const lv: EdLevel = { w: 3, h: 2, rows: ['eee', 'eeh'], marks: ['nnn', 'nn.'], lines: [[2, 0, 's', ''], [0, 0, 's', '']] };
-  const small = resized(lv, 2, 1);
-  expect(small).toEqual({ w: 2, h: 1, rows: ['ee'], marks: ['nn'], lines: [[0, 0, 's', '']] });
-  const big = resized(small, 3, 2);
-  expect(big.rows).toEqual(['ee.', '...']);
-  expect(resized(lv, 99, 99).w).toBe(33);
 });
 
 test('a spot whose number would sit on another line clue is not offered, as the generator keeps them apart', () => {
@@ -98,4 +89,56 @@ test('one spot per gap: taps turn its line clue through the directions it may ta
   lv = tapSpot(lv, 'line', own);
   const changed = tapSpot(lv, 'lineApart', lineSpots(lv).find((s) => s.x === own.x && s.y === own.y)!);
   expect(changed.lines).toEqual([[lv.lines[0][0], lv.lines[0][1], lv.lines[0][2], 'a']]);
+});
+
+test('the workspace: a level placed in it and trimmed out again is the same level', () => {
+  const lv = startLevel();
+  const work = toWork(lv);
+  expect([work.w, work.h]).toEqual([WORK_W, WORK_H]);
+  expect(sameLevel(trim(work).lv, lv)).toBe(true);
+  expect(trim(blank(5, 5)).lv.rows.join('').replace(/\./g, '')).toBe('');
+});
+
+test('trimming keeps the shape of the comb when it starts on an odd column (its columns trade their half-cell offset)', () => {
+  // (3, 5) and its upper-right neighbour (4, 5), with a line clue on the first
+  let work = blank(9, 9);
+  work = paint(paint(work, 'empty', 3, 5, true), 'empty', 4, 5, true);
+  work = { ...work, lines: [[3, 5, 's', '']] };
+  const { lv, at } = trim(work);
+  expect(lv.rows).toEqual(['.e', 'e.']);
+  expect(lv.lines).toEqual([[0, 1, 's', '']]);
+  expect(sameLevel(untrim(lv, at, 9, 9), work)).toBe(true);
+});
+
+test('the comb grows anywhere, but never past 33 × 17', () => {
+  let work = blank(WORK_W, WORK_H);
+  for (let x = 10; x < 10 + 33; x++) work = paint(work, 'empty', x, 10, true);
+  expect(extent(work)).toEqual({ w: 33, h: 1 });
+  expect(canPlace(work, 9, 10)).toBe(false);
+  expect(canPlace(work, 43, 10)).toBe(false);
+  expect(paint(work, 'honey', 9, 10, true)).toBe(work);
+  expect(canPlace(work, 20, 2)).toBe(true);
+  // a cell already there may always change, and a gap may always be drawn
+  expect(paint(work, 'honey', 10, 10, true)).not.toBe(work);
+  let tall = blank(WORK_W, WORK_H);
+  for (let y = 5; y < 5 + 17; y++) tall = paint(tall, 'empty', 20, y, true);
+  expect(canPlace(tall, 20, 4)).toBe(false);
+  // an odd column to the right sits half a cell lower: its row 5 fits, its row 4 would make an 18th
+  expect(canPlace(tall, 21, 5)).toBe(true);
+  expect(canPlace(tall, 21, 4)).toBe(false);
+  expect(canPlace(tall, 19, 21)).toBe(false);
+});
+
+test('the positions outlined to draw on: around the comb, or a patch in the middle when there is none', () => {
+  const empty = frameAround(blank(WORK_W, WORK_H));
+  expect(empty.length).toBeGreaterThan(20);
+  const mid = empty.reduce((s, [x, y]) => [s[0] + x / empty.length, s[1] + y / empty.length], [0, 0]);
+  expect(Math.abs(mid[0] - WORK_W / 2)).toBeLessThan(2);
+  expect(Math.abs(mid[1] - WORK_H / 2)).toBeLessThan(2);
+  const one = paint(blank(WORK_W, WORK_H), 'empty', 20, 10, true);
+  const around = frameAround(one);
+  expect(around).toContainEqual([20, 9]);
+  expect(around).toContainEqual([20, 8]); // two steps away
+  expect(around).not.toContainEqual([20, 7]);
+  expect(around).not.toContainEqual([20, 10]); // the cell itself is not a gap
 });

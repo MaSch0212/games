@@ -143,6 +143,7 @@ function withCell(lv: EdLevel, x: number, y: number, ch: string, mark: string): 
  */
 export function paint(lv: EdLevel, tool: ToolId, x: number, y: number, tap: boolean, open = true): EdLevel {
   if (x < 0 || y < 0 || x >= lv.w || y >= lv.h || isLineTool(tool)) return lv;
+  if (tool !== 'gap' && !canPlace(lv, x, y)) return lv;
   const ch = lv.rows[y][x], mark = lv.marks[y][x];
   const isOpen = ch === 'E' || ch === 'H';
   const honey = (on: boolean) => (on ? (isOpen ? 'H' : 'h') : isOpen ? 'E' : 'e');
@@ -186,15 +187,108 @@ export function placeLine(lv: EdLevel, tool: ToolId, s: Slot): EdLevel {
   return { ...lv, lines };
 }
 
-/** The level on a frame of w × h (columns and rows added or taken away at the right and the bottom). */
-export function resized(lv: EdLevel, w: number, h: number): EdLevel {
-  w = Math.max(1, Math.min(MAX_W, w));
-  h = Math.max(1, Math.min(MAX_H, h));
-  if (w === lv.w && h === lv.h) return lv;
-  const fit = (s: string) => (s.length >= w ? s.slice(0, w) : s + '.'.repeat(w - s.length));
-  const rows = Array.from({ length: h }, (_, y) => fit(lv.rows[y] ?? ''));
-  const marks = Array.from({ length: h }, (_, y) => fit(lv.marks[y] ?? ''));
-  return tidy({ w, h, rows, marks, lines: lv.lines.filter(([x, y]) => x < w && y < h) });
+// ---- the workspace ----
+// The editor draws on a workspace twice the largest level's size, so a comb may start anywhere and grow either way;
+// what is saved, checked and played is the comb trimmed out of it (trim). A comb never grows past MAX_W × MAX_H.
+
+export const WORK_W = 2 * MAX_W + 1;
+export const WORK_H = 2 * MAX_H + 1;
+/** Where a trimmed level sat in the workspace: its leftmost column and, after the shift below, its top row. */
+export type Place = { mx: number; my: number };
+
+/**
+ * Moving a comb left by an odd number of columns turns its high columns into low ones (odd-q: odd columns sit half a
+ * cell lower); the columns that were odd then move a row down so every cell keeps its neighbours.
+ */
+const down = (mx: number, x: number) => ((mx & 1) && (x & 1) ? 1 : 0);
+
+export function cellsOf(lv: EdLevel): [number, number][] {
+  const out: [number, number][] = [];
+  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) if (lv.rows[y][x] !== '.') out.push([x, y]);
+  return out;
+}
+
+/** The size of the comb trimmed out of its frame (0 × 0 for none). */
+export function extent(lv: EdLevel, extra?: [number, number]): { w: number; h: number } {
+  const cells = cellsOf(lv);
+  if (extra) cells.push(extra);
+  if (!cells.length) return { w: 0, h: 0 };
+  let mx = Infinity, Mx = -Infinity;
+  for (const [x] of cells) { mx = Math.min(mx, x); Mx = Math.max(Mx, x); }
+  let my = Infinity, My = -Infinity;
+  for (const [x, y] of cells) { const v = y + down(mx, x); my = Math.min(my, v); My = Math.max(My, v); }
+  return { w: Mx - mx + 1, h: My - my + 1 };
+}
+
+/** Whether a cell may be on (x, y): one is there already, or the comb with it still fits MAX_W × MAX_H. */
+export function canPlace(lv: EdLevel, x: number, y: number): boolean {
+  if (x < 0 || y < 0 || x >= lv.w || y >= lv.h) return false;
+  if (lv.rows[y][x] !== '.') return true;
+  const e = extent(lv, [x, y]);
+  return e.w <= MAX_W && e.h <= MAX_H;
+}
+
+/** The comb cut out of the workspace (blank 1 × 1 for none), and where it sat. */
+export function trim(work: EdLevel): { lv: EdLevel; at: Place } {
+  const cells = cellsOf(work);
+  if (!cells.length) return { lv: blank(1, 1), at: { mx: 0, my: 0 } };
+  const mx = Math.min(...cells.map(([x]) => x));
+  const my = Math.min(...cells.map(([x, y]) => y + down(mx, x)));
+  const { w, h } = extent(work);
+  const rows = Array.from({ length: h }, () => '.'.repeat(w).split('')), marks = rows.map((r) => [...r]);
+  for (const [x, y] of cells) { rows[y + down(mx, x) - my][x - mx] = work.rows[y][x]; marks[y + down(mx, x) - my][x - mx] = work.marks[y][x]; }
+  const lines = work.lines.map(([x, y, d, m]) => [x - mx, y + down(mx, x) - my, d, m] as Line);
+  return { lv: { w, h, rows: rows.map((r) => r.join('')), marks: marks.map((r) => r.join('')), lines }, at: { mx, my } };
+}
+
+/** A trimmed level put back where it sat, on a workspace of w × h (the inverse of trim). */
+export function untrim(lv: EdLevel, at: Place, w = WORK_W, h = WORK_H): EdLevel {
+  const out = blank(w, h);
+  const rows = out.rows.map((r) => r.split('')), marks = out.marks.map((r) => r.split(''));
+  const to = (x: number, y: number): [number, number] => { const X = x + at.mx; return [X, y + at.my - down(at.mx, X)]; };
+  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) {
+    if (lv.rows[y][x] === '.') continue;
+    const [X, Y] = to(x, y);
+    if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+    rows[Y][X] = lv.rows[y][x]; marks[Y][X] = lv.marks[y][x];
+  }
+  const lines = lv.lines.map(([x, y, d, m]) => [...to(x, y), d, m] as Line);
+  return tidy({ w, h, rows: rows.map((r) => r.join('')), marks: marks.map((r) => r.join('')), lines });
+}
+
+/** A level put in the middle of a fresh workspace (moved by an even number of columns: its shape stays as stored). */
+export function toWork(lv: EdLevel): EdLevel {
+  const mx = Math.floor((WORK_W - lv.w) / 4) * 2, my = Math.floor((WORK_H - lv.h) / 2);
+  return untrim(lv, { mx, my });
+}
+
+/**
+ * The positions outlined on the workspace to draw on: the gaps up to two steps from the comb that a cell may go on,
+ * or with no comb a patch in the middle.
+ */
+export function frameAround(lv: EdLevel): [number, number][] {
+  const cells = cellsOf(lv);
+  if (!cells.length) {
+    const out: [number, number][] = [];
+    const x0 = Math.floor((lv.w - 9) / 4) * 2, y0 = Math.floor((lv.h - 7) / 2);
+    for (let x = x0; x < x0 + 9; x++) for (let y = y0; y < y0 + 7; y++) if (x >= 0 && y >= 0 && x < lv.w && y < lv.h) out.push([x, y]);
+    return out;
+  }
+  const seen = new Set(cells.map(([x, y]) => y * lv.w + x));
+  let ring = cells;
+  const out: [number, number][] = [];
+  for (let k = 0; k < 2; k++) {
+    const next: [number, number][] = [];
+    for (const [x, y] of ring) for (const d of ['n', 'ne', 'se', 's', 'sw', 'nw']) {
+      const p = step(lv.w, lv.h, x, y, d) as [number, number] | null;
+      if (!p || seen.has(p[1] * lv.w + p[0])) continue;
+      seen.add(p[1] * lv.w + p[0]);
+      next.push(p);
+      if (canPlace(lv, p[0], p[1])) out.push(p);
+    }
+    ring = next;
+  }
+  return out;
 }
 
 /** How many cells the level has. */

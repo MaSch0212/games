@@ -102,9 +102,10 @@ export function lineText(board, line) {
 
 /**
  * board: rules.js parse(). opts.silent: no Pim (the help cards' small boards). opts.editor: the Workshop's editor (with
- * silent): the whole w × h frame is laid out (gaps drawn as outlines, room above for line clues), every cell shows what
- * it holds (a capped one under a see-through cap), setBoard() swaps the board of the same frame, setSlots() shows the
- * spots a line clue may go, and pick() tells what is under a point. Returns the renderer's methods; the caller owns
+ * silent): the whole w × h workspace is laid out, zoomed and moved freely, the gaps given to setOutline() drawn as
+ * outlines; every cell shows what it holds (a capped one under a see-through cap), setBoard() swaps the board of the
+ * same frame, setSlots() shows the spots a line clue may go, frameView() brings positions into view, and pick() tells
+ * what is under a point. Returns the renderer's methods; the caller owns
  * the play state and passes it with load().
  */
 export function createRenderer(canvas, stage, board, opts = {}) {
@@ -149,6 +150,20 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const mx = (x) => (mirror ? W - x : x);
   const unit = () => fit * zoom;
   const maxZoom = () => Math.max(1, MAX_CELL / 2 / fit);
+  // the editor: the gaps outlined to draw on ([x, y]), and the positions to bring into view at the next resize
+  let outline = [];
+  let focusOn = null;
+  /** The editor: zooms and moves the view so the positions (a box in board units) fill it, within the zoom's range. */
+  function applyFocus() {
+    const [bx0, by0, bx1, by1] = focusOn;
+    focusOn = null;
+    const u = Math.min((W - IL - IR - 16) / (bx1 - bx0), (H - 16) / (by1 - by0));
+    zoom = Math.min(maxZoom(), Math.max(1, u / fit));
+    sprites.clear();
+    ox = IL + (W - IL - IR) / 2 - ((bx0 + bx1) / 2 - x0) * unit();
+    oy = H / 2 - ((by0 + by1) / 2 - y0) * unit();
+    clampView();
+  }
   /** How far the board may be moved past where it would stop (CSS px): enough to take a cell out from under Pim. */
   const slack = () => (opts.silent ? 0 : PIM * 1.7);
   function clampView() {
@@ -206,7 +221,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     fit = Math.max(4, Math.min((W - IL - IR - 8) / BW, (H - 8) / BH, FIT_MAX));
     zoom = Math.min(zoom, maxZoom());
     if (before !== unit()) sprites.clear();
-    if (zoom === 1) place(); else clampView();
+    if (focusOn) applyFocus();
+    else if (zoom === 1) place(); else clampView();
     dirty = true;
     loop();
   }
@@ -343,9 +359,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const lit = hidden ? new Set() : hintCells();
     // the honey counts asked about: kept bright (not counted themselves, but what the spotlight is for)
     const sources = new Set(hidden ? [] : [...hints, ...(held ? [held] : []), ...(tip?.from ?? [])].filter((h) => h[0] === 'r' || h[0] === 'c').map((h) => +h.slice(1)));
-    if (opts.editor) { // the gaps of the frame: a faint outline each, so there is something to draw on
+    if (opts.editor) { // the gaps near the comb: a faint outline each, so there is something to draw on
       lctx.save(); lctx.setLineDash([u * 0.18, u * 0.14]); lctx.lineWidth = Math.max(1, u * 0.05); lctx.strokeStyle = C.tabEdge; lctx.globalAlpha = 0.55;
-      for (let x = 0; x < board.w; x++) for (let y = 0; y < board.h; y++) {
+      for (const [x, y] of outline) {
         if (board.idx[y * board.w + x] >= 0) continue;
         const [sx, sy] = toScreen(posX(x), posY(x, y));
         hexPath(lctx, sx, sy, u * 0.9); lctx.stroke();
@@ -771,6 +787,16 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       left = Math.max(0, Math.round(left)); right = Math.max(0, Math.round(right));
       if (left === IL && right === IR) return;
       IL = left; IR = right; zoom = 1; resize();
+    },
+    /** The editor: the gaps to outline ([x, y] positions). */
+    setOutline(list) { outline = list || []; dirty = true; loop(); },
+    /** The editor: zooms and moves the view onto these positions ([x, y]), now or once the canvas has its size. */
+    frameView(list) {
+      if (!list.length) return;
+      let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+      for (const [x, y] of list) { a = Math.min(a, posX(x) - 1); b = Math.min(b, posY(x, y) - 1); c = Math.max(c, posX(x) + 1); d = Math.max(d, posY(x, y) + 1); }
+      focusOn = [a, b - 0.6, c, d]; // room above for line clues
+      if (W > 1) { applyFocus(); dirty = true; loop(); }
     },
     /** The editor: another board of the same frame (w × h) to show. */
     setBoard(b) { board = b; order = null; dirty = true; loop(); },
