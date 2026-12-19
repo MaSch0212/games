@@ -35,7 +35,8 @@ export function featuresUsed(board) {
     const p = step(board.w, board.h, x, y, BEHIND[l.dir]);
     if (p && board.idx[p[1] * board.w + p[0]] < 0 && !outside[p[1] * board.w + p[0]]) f.add('hole');
   }
-  return ['count', 'together', 'apart', 'hidden', 'radius', 'line', 'lineRun', 'hole'].filter((x) => f.has(x));
+  if (board.patches?.length) f.add('patch');
+  return ['count', 'together', 'apart', 'hidden', 'radius', 'line', 'lineRun', 'hole', 'patch'].filter((x) => f.has(x));
 }
 
 /**

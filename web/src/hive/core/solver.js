@@ -55,6 +55,11 @@ function lineConstraint(board, line) {
   return { cells: line.cells, count: count(board, line.cells), mod: line.mod, order: line.cells, ring: false, kind: run ? 'lineRun' : 'line', plain: 'line', hole: atHole, src: 'l' + board.lines.indexOf(line) };
 }
 
+/** The constraint of a patch: the honey among its cells, in no order. */
+function patchConstraint(board, patch) {
+  return { cells: patch.cells, count: count(board, patch.cells), mod: NONE, order: null, ring: false, kind: 'patch', plain: 'patch', src: 'p' + board.patches.indexOf(patch) };
+}
+
 /** Gaps that reach the board's border through other gaps (a gap not among them is a hole). Kept on the board. */
 export function outsideOf(board) {
   if (board._outside) return board._outside;
@@ -103,7 +108,7 @@ export function createSolver(board, opts = {}) {
   const byCell = Array.from({ length: n }, () => []); // constraint ids per cell
   const stamp = []; // per constraint: the step at which one of its cells was last decided
   const steps = [];
-  // per cell decided without a trial: the clues that decided it ('c<cell>', 'l<line>' or 'total'), for tips
+  // per cell decided without a trial: the clues that decided it ('c<cell>', 'l<line>', 'p<patch>' or 'total'), for tips
   const why = new Map();
   const because = (ctx, cells, srcs) => { if (ctx === real) for (const c of cells) if (!why.has(c)) why.set(c, srcs); };
   let unknown = n;
@@ -134,6 +139,7 @@ export function createSolver(board, opts = {}) {
   };
 
   for (const line of board.lines) add(lineConstraint(board, line));
+  for (const patch of board.patches ?? []) add(patchConstraint(board, patch));
   if (useTotal) {
     const all = Array.from({ length: n }, (_, i) => i);
     total = { cells: all, count: count(board, all), mod: NONE, order: null, ring: false, total: true, kind: 'total', plain: 'total', src: 'total' };
@@ -169,6 +175,8 @@ export function createSolver(board, opts = {}) {
     reveal(c) { board.open[c] = 1; if (state[c] < 0) real.set(c, board.honey[c]); },
     /** A new line clue (already in board.lines). */
     addLine(line) { add(lineConstraint(board, line)); events.push(line.cells); },
+    /** A new patch (already in board.patches). */
+    addPatch(patch) { add(patchConstraint(board, patch)); events.push(patch.cells); },
     /** Honey cell c shows its radius count from now on (board.mark[c] already RADIUS). */
     addRadius(c) { if (state[c] === 1) { const con = cellConstraint(board, c); add(con); events.push(con.cells); } },
   };

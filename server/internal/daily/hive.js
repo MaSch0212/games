@@ -543,6 +543,19 @@ var gen = (function(exports) {
 			src: "l" + board.lines.indexOf(line)
 		};
 	}
+	/** The constraint of a patch: the honey among its cells, in no order. */
+	function patchConstraint(board, patch) {
+		return {
+			cells: patch.cells,
+			count: count(board, patch.cells),
+			mod: 0,
+			order: null,
+			ring: false,
+			kind: "patch",
+			plain: "patch",
+			src: "p" + board.patches.indexOf(patch)
+		};
+	}
 	/** Gaps that reach the board's border through other gaps (a gap not among them is a hole). Kept on the board. */
 	function outsideOf(board) {
 		if (board._outside) return board._outside;
@@ -627,6 +640,7 @@ var gen = (function(exports) {
 			dirty.add(con.id);
 		};
 		for (const line of board.lines) add(lineConstraint(board, line));
+		for (const patch of board.patches ?? []) add(patchConstraint(board, patch));
 		if (useTotal) {
 			const all = Array.from({ length: n }, (_, i) => i);
 			total = {
@@ -681,6 +695,11 @@ var gen = (function(exports) {
 			addLine(line) {
 				add(lineConstraint(board, line));
 				events.push(line.cells);
+			},
+			/** A new patch (already in board.patches). */
+			addPatch(patch) {
+				add(patchConstraint(board, patch));
+				events.push(patch.cells);
 			},
 			/** Honey cell c shows its radius count from now on (board.mark[c] already RADIUS). */
 			addRadius(c) {

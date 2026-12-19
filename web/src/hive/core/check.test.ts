@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { LEVELS } from '../levels';
 import { checkLevel, fillShape } from './check.js';
-import { levelErrors } from './rules.js';
+import { levelErrors, parse } from './rules.js';
 
 test('a campaign level checks as it was built: its tier, star lines and par', () => {
   for (const l of LEVELS.slice(0, 40).filter((_, i) => i % 8 === 0)) {
@@ -27,4 +27,12 @@ test('Generate fills the drawn comb and nothing else', () => {
   expect(g!.rows.map((r: string) => r.replace(/[^.]/g, 'x'))).toEqual(rows.map((r) => r.replace(/[^.]/g, 'x')));
   expect(levelErrors(g)).toEqual([]);
   expect(checkLevel(g!).status).toBe('ok');
+});
+
+test('a level with a patch lists the patch among its features, last', async () => {
+  const { featuresUsed } = await import('./check.js');
+  const b = parse({ w: 1, h: 3, rows: ['h', 'h', 'E'], marks: ['.', '.', 'n'], lines: [], patches: ['a', 'a', '.'] });
+  expect(featuresUsed(b)).toEqual(['count', 'patch']);
+  const { FEATURES } = await import('./features.js');
+  expect(FEATURES.at(-1)).toBe('patch');
 });

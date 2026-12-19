@@ -115,3 +115,15 @@ test('a clue covered by two others that hold just its honey: their other cells a
   expect(r.state[0]).toBe(0);
   expect(r.state[5]).toBe(0);
 });
+
+test('a patch counts the honey among its cells: with its number the level solves, without it not', () => {
+  // three capped cells down a column, the top two one patch holding 2: both honey, the third then by the total
+  const lv = { w: 1, h: 3, rows: ['h', 'h', 'e'], marks: ['.', '.', '.'], lines: [] };
+  expect(solve(parse(lv), { useTotal: false }).solved).toBe(false);
+  const r = solve(parse({ ...lv, patches: ['a', 'a', '.'] }), { useTotal: false });
+  expect(r.solved).toBe(false); // the third cell needs the total
+  expect([r.state[0], r.state[1]]).toEqual([1, 1]);
+  const all = solve(parse({ ...lv, patches: ['a', 'a', '.'] }));
+  expect(all.solved).toBe(true);
+  expect(all.steps.some((s: { kinds: string[] }) => s.kinds.includes('patch'))).toBe(true);
+});

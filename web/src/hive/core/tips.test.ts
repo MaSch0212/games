@@ -53,3 +53,8 @@ test('a tip names only clues the player can see', () => {
   const b = parse({ w: 5, h: 1, rows: ['eEeeh'], marks: ['qnnn.'], lines: [] });
   expect(findTip(b, newPlay(b).open)?.from).toEqual(['c1']);
 });
+
+test('a tip names the patch that settles a cell', () => {
+  const b = parse({ w: 1, h: 3, rows: ['h', 'h', 'e'], marks: ['.', '.', '.'], lines: [], patches: ['a', 'a', '.'] });
+  expect(findTip(b, newPlay(b).open)).toEqual({ cell: 0, honey: true, from: ['p0'], total: false });
+});

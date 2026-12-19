@@ -8,4 +8,5 @@ export const FEATURES = [
   'line', // line clues from the comb's edge
   'lineRun', // {n} and -n- on line clues
   'hole', // line clues at holes inside the comb
+  'patch', // patches: a bordered group of cells with the honey among them
 ];

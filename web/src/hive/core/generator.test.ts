@@ -6,7 +6,7 @@ import { step } from './grid.js';
 import { BEHIND, levelErrors, parse } from './rules.js';
 
 test('features', () => {
-  expect(FEATURES).toEqual(['count', 'together', 'apart', 'hidden', 'radius', 'line', 'lineRun', 'hole']);
+  expect(FEATURES).toEqual(['count', 'together', 'apart', 'hidden', 'radius', 'line', 'lineRun', 'hole', 'patch']);
 });
 
 test('an Easy level with counts only', () => {
