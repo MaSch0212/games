@@ -8,11 +8,20 @@ import { InstallHint } from '../shared/InstallHint';
 import { usePageClass } from '../shared/page';
 import { UpdateNotice } from '../shared/UpdateNotice';
 
+/** The project on GitHub: its releases (every change, from the changesets) and its code. */
+export const REPO = 'https://github.com/MaSch0212/games';
+
 type Game = { id: string; title: string; description?: string; path: string; icon?: string; cover?: string; beta?: boolean; i18n?: Record<string, { title?: string; description?: string }> };
 
 const { lang, t } = createI18n({
-  en: { title: 'Games', sub: 'Pick a game to play.', err: 'Could not load games.json ({msg}).', beta: 'Beta', betaTitle: 'Still in the works: levels and features may change' },
-  de: { title: 'Spiele', sub: 'Wähle ein Spiel.', err: 'games.json konnte nicht geladen werden ({msg}).', beta: 'Beta', betaTitle: 'Noch in Arbeit: Level und Funktionen können sich ändern' },
+  en: {
+    title: 'Games', sub: 'Pick a game to play.', err: 'Could not load games.json ({msg}).', beta: 'Beta', betaTitle: 'Still in the works: levels and features may change',
+    releases: 'Release notes', releasesTitle: 'Every change of every version, on GitHub', source: 'GitHub', sourceTitle: 'The source code of the games, on GitHub',
+  },
+  de: {
+    title: 'Spiele', sub: 'Wähle ein Spiel.', err: 'games.json konnte nicht geladen werden ({msg}).', beta: 'Beta', betaTitle: 'Noch in Arbeit: Level und Funktionen können sich ändern',
+    releases: 'Versionshinweise', releasesTitle: 'Jede Änderung jeder Version, auf GitHub', source: 'GitHub', sourceTitle: 'Der Quellcode der Spiele, auf GitHub',
+  },
 });
 
 export function HomePage() {
@@ -52,6 +61,11 @@ export function HomePage() {
           </For>
         </div>
       </Show>
+      {/* the full release notes and the code, in a new tab (What's new shows only the big things) */}
+      <nav class="home-links">
+        <a href={`${REPO}/releases`} target="_blank" rel="noopener" title={t('releasesTitle')}><Icon name="scroll-text" /> {t('releases')}</a>
+        <a href={REPO} target="_blank" rel="noopener" title={t('sourceTitle')}><Icon name="logo-github" /> {t('source')}</a>
+      </nav>
     </main>
   );
 }

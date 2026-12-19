@@ -236,6 +236,18 @@ game plays but cannot be used offline. Put a reverse proxy with a certificate (o
 
 The icons in `web/public/` are drawn by `node tools/make-icons.mjs`.
 
+## What's new and the release notes
+
+After an update, a dialog shows what is new (`web/src/shared/WhatsNew.tsx`): the announcements of `NEWS` in
+`web/src/shared/news.ts` that this browser has not seen, one card each, newest first, with a bookmark per announcement
+when several have added up. Only the big things go there, such as a new game or mode; every change is in the release
+notes, which the changesets make (`.changeset/README.md`) and which the home page links to on GitHub, next to the
+code. A first visit marks every announcement as seen, so a new player is not shown news; a browser that already has
+the app's data (its progress, the first start's sound setup) gets all it has not seen. The dialog shows only on the
+home page and the games' overviews, after the sound setup, the question about signing in and the beta notice.
+To announce something, add an entry at the top of `NEWS` with an id that is never used again (`news.test.tsx` checks
+both languages).
+
 ## Adding a game
 
 A game with levels follows the frame Sokoban and Bubbles share (campaign, Challenges tab with daily and holiday levels
@@ -252,6 +264,7 @@ made by the server, synced progress, daily results, a leaderboard): `docs/game-f
    `node scripts/bubbles-cover.cjs web/public/covers/bubbles.webp` (the same; `CHROMIUM=<path>` picks a Chromium when
    Playwright's own is missing). `"beta": true` puts a Beta ribbon on the card, for a game still
    in the works.
+3. Announce it in What's new (below).
 
 ## Sokoban
 

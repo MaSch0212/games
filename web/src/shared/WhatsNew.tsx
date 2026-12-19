@@ -1,0 +1,64 @@
+// What's new: after an update, the announcements this browser has not seen (shared/news.ts), one card each in one
+// dialog, newest first, with a bookmark per announcement when there are several (shared/Carousel.tsx). Only on the home
+// page and the games' overviews, never in the middle of a level, and after the first start's sound setup, the question
+// about signing in and the beta notice. Closing it marks every announcement it showed as seen. Mounted once, in the
+// router's root (App.tsx).
+import { useLocation, useNavigate } from '@solidjs/router';
+import { createSignal, Show } from 'solid-js';
+import { accountPromptOpen } from './account-ui';
+import { betaNoticeOpen } from './BetaNotice';
+import { Carousel } from './Carousel';
+import { createI18n } from './i18n';
+import { Icon } from './Icon';
+import { type Lang, markNewsSeen, type News, unseenNews } from './news';
+import { soundSetupOpen } from './SoundSetup';
+
+const { lang, t } = createI18n({
+  en: { title: "What's new", ok: 'Got it' },
+  de: { title: 'Was ist neu', ok: 'Verstanden' },
+});
+
+/** The announcements' language: the app's, English for any other */
+const L: Lang = lang === 'de' ? 'de' : 'en';
+
+/** The pages it may show on: the home page and each game's overview. */
+export const NEWS_PAGES = ['/', '/sokoban', '/bubbles'];
+
+const dateOf = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
+
+export function WhatsNew() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [news, setNews] = createSignal<News[]>(unseenNews());
+  const shown = () => news().length > 0 && NEWS_PAGES.includes(location.pathname)
+    && !soundSetupOpen() && !accountPromptOpen() && !betaNoticeOpen();
+  const close = () => { markNewsSeen(news().map((n) => n.id)); setNews([]); };
+  return (
+    <Show when={shown()}>
+      <div class="overlay whats-new" role="dialog" aria-modal="true" aria-labelledby="whats-new-title">
+        <div class="dialog">
+          <h2 id="whats-new-title"><Icon name="sparkles" /> {t('title')}</h2>
+          <Carousel doneLabel={t('ok')} onDone={close} onClose={close} slides={news().map((n) => ({
+            section: n.title[L],
+            body: () => (
+              <>
+                <Show when={n.image}>{(src) => <img class="news-image" src={src()} alt="" width="1200" height="675" />}</Show>
+                <h3><Icon name={n.icon} /> {n.title[L]}</h3>
+                <time class="news-date" dateTime={n.date}>{dateOf(n.date)}</time>
+                <p>{n.text[L]}</p>
+                <Show when={n.points?.[L]}>{(points) => <ul class="news-points">{points().map((p) => <li>{p}</li>)}</ul>}</Show>
+                <Show when={n.link}>
+                  {(link) => (
+                    <button type="button" class="news-go" onClick={() => { close(); navigate(link().href); }}>
+                      <Icon name="play" /> {link().label[L]}
+                    </button>
+                  )}
+                </Show>
+              </>
+            ),
+          }))} />
+        </div>
+      </div>
+    </Show>
+  );
+}

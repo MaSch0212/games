@@ -38,6 +38,10 @@ export function markBetaSeen(id: string) {
   if (!seen.includes(id)) localStorage.setItem(KEY, JSON.stringify([...seen, id]));
 }
 
+const [shown, setShown] = createSignal(false);
+/** Whether the beta notice is open (what comes after it, such as What's new, waits). */
+export const betaNoticeOpen = shown;
+
 export function BetaNotice() {
   const location = useLocation();
   const [games] = createResource(async (): Promise<Game[]> => {
@@ -51,6 +55,7 @@ export function BetaNotice() {
     const g = betaGameFor(games() ?? [], location.pathname);
     if (g && !betaSeen().includes(g.id) && !soundSetupOpen()) setOpen(g); // after the first start's sound setup
   });
+  createEffect(() => setShown(!!open()));
   const close = () => { const g = open(); if (g) markBetaSeen(g.id); setOpen(null); };
   return (
     <Show when={open()}>

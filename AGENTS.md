@@ -10,6 +10,8 @@ daily-challenge bundle, `pnpm test:release` for changesets. Run the full `pnpm c
 A change that players or whoever runs the server will notice also gets a changeset, in the same commit:
 `pnpm changeset add <major|minor|patch> <breaking|security|feat|improve|perf|fix> "<what changed, for them>"` (see
 `.changeset/README.md`). Do not edit the version or `CHANGELOG.md` by hand; the Release workflow does that.
+Something big that every player should hear of (a new game, a new mode) also gets an announcement in What's new
+(`NEWS` in `web/src/shared/news.ts`, see the README); ask the owner first, it is not for ordinary changes.
 
 Dependencies must be at least 7 days old. For npm packages pnpm enforces it (`minimumReleaseAge` in
 `pnpm-workspace.yaml`); if an install fails on it, pick an older version instead of excluding the package. Go has no
