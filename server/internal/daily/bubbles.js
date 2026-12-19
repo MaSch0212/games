@@ -1114,7 +1114,7 @@ var gen = (function(exports) {
 			}
 		}
 		const out = /* @__PURE__ */ new Map();
-		for (const [cell, r] of runs) out.set(cell, 9 + (r[0] + (r[1] - 1) / 2) * SWEEP_STEP);
+		for (const [cell, r] of runs) out.set(cell, 9 + (r[0] + Math.floor((r[1] - 1) / 2)) * SWEEP_STEP);
 		return out;
 	}
 	/** Same-colour groups on the board: their sizes. */
@@ -2501,8 +2501,8 @@ C C C C C
 					.4
 				],
 				main: [
-					[2, 3],
-					[3, 5],
+					[3, 4],
+					[4, 6],
 					[4, 7],
 					[5, 9],
 					[6, 10]
@@ -2828,6 +2828,7 @@ C C C C C
 			if (s === "main" && p.heavy && !tutorial && (heavy === true || heavy == null && counts[kind] == null && u(kind, 2) < p.heavy.chance[tier - 1])) s = "heavy";
 			style[kind] = s;
 			want[kind] = counts[kind] ?? (tutorial && kind === main ? TUTORIAL.count : draw((s === "heavy" ? p.heavy.main : p[s])[tier - 1], kind));
+			if (s === "heavy" && counts[kind] == null) want[kind] = Math.max(want[kind], p.main[tier - 1][1] + 1);
 		});
 		return {
 			want,
@@ -3344,6 +3345,7 @@ C C C C C
 			cap: .6,
 			total: .75,
 			apart: 3,
+			heavyApart: 5,
 			cluster: .8,
 			chain: 4,
 			heavyChain: 4
@@ -3386,7 +3388,9 @@ C C C C C
 			noTouch: [
 				"cloud",
 				"lock",
-				"countdown"
+				"countdown",
+				"blast",
+				"key"
 			],
 			relaxed: {
 				maxDepth: 3,
@@ -3454,7 +3458,9 @@ C C C C C
 			apart: 2
 		},
 		greedyCheckFrom: 2,
-		tries: 12
+		tries: 12,
+		spread: 2,
+		spreadFactor: .35
 	};
 	/** Two kinds may not sit side by side when either lists the other in PLACE noTouch (the rule holds both ways). */
 	var mayNotTouch = (a, b) => !!(PLACE[a]?.noTouch?.includes(b) || PLACE[b]?.noTouch?.includes(a));
@@ -3465,11 +3471,11 @@ C C C C C
 	};
 	/** The kind of a cell value for the placement rules: as kindOf, but a lock is 'lock' (a key stays 'key'). */
 	var ruleKind = (v) => v > COLORS ? isLock(v) ? "lock" : kindOf(v) : null;
-	/** The most cells one patch of a kind may have: an ice cluster, a glass pane, a blast chain (PLACE). */
+	/** The most cells one patch of a kind may have, normal and heavy: an ice cluster, a glass pane, a blast chain (PLACE). */
 	var MAX_PATCH = {
-		ice: Math.max(PLACE.ice.size[1], PLACE.ice.heavySize[1]),
-		clear: Math.max(PLACE.clear.pane[1], PLACE.clear.heavyPane[1]),
-		blast: Math.max(PLACE.blast.chain, PLACE.blast.heavyChain)
+		ice: [PLACE.ice.size[1], PLACE.ice.heavySize[1]],
+		clear: [PLACE.clear.pane[1], PLACE.clear.heavyPane[1]],
+		blast: [PLACE.blast.chain, PLACE.blast.heavyChain]
 	};
 	/** The patches (connected cells) of each kind on `cells`: { [kind]: [[cells], ...] }. */
 	function patches(L, cells) {
@@ -3492,11 +3498,13 @@ C C C C C
 	}
 	/**
 	* The placement rules a level's rows break (none: []): two specials side by side that may not touch (noTouch), an ice
-	* cluster, glass pane or blast chain bigger than MAX_PATCH. generator.js rejects a candidate that breaks one ('rule').
+	* cluster, glass pane or blast chain bigger than MAX_PATCH (the heavy size for a kind `style` marks heavy).
+	* generator.js rejects a candidate that breaks one ('rule').
 	* @param {string[]} rows
 	* @param {number} [cols]
+	* @param {Record<string, string>} [style]
 	*/
-	function ruleBreaks(rows, cols = 11) {
+	function ruleBreaks(rows, cols = 11, style = {}) {
 		const L = loadLevel({
 			cols,
 			rows,
@@ -3510,7 +3518,7 @@ C C C C C
 				if (b && mayNotTouch(a, b)) out.push(`${a} beside ${b}`);
 			}
 		}
-		for (const [k, list] of Object.entries(patches(L, cells))) for (const g of list) if (MAX_PATCH[k] && g.length > MAX_PATCH[k]) out.push(`${k} patch of ${g.length}`);
+		for (const [k, list] of Object.entries(patches(L, cells))) for (const g of list) if (MAX_PATCH[k] && g.length > MAX_PATCH[k][style[k] === "heavy" ? 1 : 0]) out.push(`${k} patch of ${g.length}`);
 		return out;
 	}
 	/**
@@ -3530,8 +3538,9 @@ C C C C C
 			seed: 1
 		});
 		const all = patches(L, initialState(L).cells)[kind] ?? [];
-		let left = all.reduce((a, g) => a + g.length, 0);
 		const idle = all.filter((g) => !g.some((i) => fired.has(i))).sort((a, b) => a.length - b.length);
+		let left = idle.reduce((a, g) => a + g.length, 0);
+		for (const g of all) for (const i of g) if (fired.has(i)) left++;
 		const out = /* @__PURE__ */ new Set();
 		for (const g of idle) if (left - g.length >= keep) left -= g.length;
 		else for (const i of g) out.add(i);
@@ -3601,7 +3610,7 @@ C C C C C
 				pre: true
 			});
 		}
-		let refused = 0, preferred = null;
+		let refused = 0, preferred = null, current = "";
 		const greedyCheck = tier >= PLACE.greedyCheckFrom;
 		const dist = (a, b) => Math.hypot(cellX(L, a) - cellX(L, b), cellY(L, a) - cellY(L, b));
 		const farFrom = (i, kind, d) => placed.every((p) => p.kind !== kind || dist(p.cell, i) >= d);
@@ -3644,8 +3653,16 @@ C C C C C
 			}
 			return back;
 		};
+		const crowded = (i) => placed.some((p) => p.kind !== current && !(current === "key" && p.kind === "lock") && dist(p.cell, i) < PLACE.spread);
 		const choose = (opts, k, code) => {
 			let pool = opts.slice();
+			if (pool.some((o) => crowded(o.i))) {
+				const sc = pool.every((o) => typeof o.score === "number" && o.score > 0);
+				pool = pool.map((o, n) => ({
+					o,
+					s: sc ? o.score * (crowded(o.i) ? PLACE.spreadFactor : 1) : (crowded(o.i) ? -1 : 0) - n * 1e-6
+				})).sort((a, b) => b.s - a.s).map((x) => x.o);
+			}
 			if (preferred) {
 				const a = pool.filter((o) => preferred.has(o.i));
 				if (a.length) pool = [...a, ...pool.filter((o) => !preferred.has(o.i))];
@@ -3799,9 +3816,10 @@ C C C C C
 						const v = clearValue(L, cells, ring(L, cells, i));
 						if (v.total > N * P.cap || v.fall < 1) continue;
 						if (allRings.size + ring(L, cells, i).size > N * P.total) continue;
+						const near = style.blast === "heavy" && chains.length && !farFrom(i, "blast", P.heavyApart) ? .3 : 1;
 						(v.fall >= need ? opts : weak).push({
 							i,
-							score: (v.fall + .3 * v.pop + (trig ? 3 : 0) + (dep[i] === 1 ? 1 : 0)) * (dom(i) >= v.fall ? .25 : 1)
+							score: (v.fall + .3 * v.pop + (trig ? 3 : 0) + (dep[i] === 1 ? 1 : 0)) * (dom(i) >= v.fall ? .25 : 1) * near
 						});
 					}
 					if (!opts.length) opts.push(...weak);
@@ -4009,7 +4027,7 @@ C C C C C
 						let other = false;
 						for (let m = 0; m < 6 && !other; m++) {
 							const x = L.nb[j * 6 + m];
-							other = isIceAt(x) && !mine.includes(x);
+							other = x >= 0 && (isIceAt(x) && !mine.includes(x) || cells[x] > COLORS && !isIce(cells[x]));
 						}
 						if (other) continue;
 						plain.set(j, cells[j]);
@@ -4065,7 +4083,7 @@ C C C C C
 						for (let m = 0; m < 6; m++) {
 							const x = L.nb[j * 6 + m];
 							if (x < 0) continue;
-							if (cells[x] === 15 && !mine.includes(x)) other = true;
+							if (cells[x] === 15 ? !mine.includes(x) : cells[x] > COLORS) other = true;
 							if (colorOf(cells[x]) && x !== j) touch = true;
 						}
 						if (other || !touch) continue;
@@ -4224,6 +4242,7 @@ C C C C C
 		for (const kind of order) {
 			s = (seed ^ 0x51ed27a3 ^ kindSalt(kind)) >>> 0;
 			preferred = prefer?.(kind) ?? null;
+			current = kind;
 			PLACERS[kind](want[kind]);
 		}
 		return {
@@ -4302,7 +4321,8 @@ C C C C C
 	/**
 	* Replays `solution` on `def`: the cells of the specials it set off (`fired`, a Set: blasts, breakers, rainbows in a
 	* combo, turning breakers, ice it melted, glass it tinted, paint that splashed; the bomb as 'bomb'), the same per kind
-	* (`used`: { [kind]: Set of cells }) and per shot what it set off, its points, pops and drops.
+	* (`used`: { [kind]: Set of cells }), `first` (cell -> the index of the shot that first set it off) and per shot what
+	* it set off, its points, pops and drops.
 	*/
 	function replay(def, solution) {
 		const L = loadLevel({
@@ -4310,7 +4330,7 @@ C C C C C
 			shots: 200
 		});
 		let st = initialState(L);
-		const fired = /* @__PURE__ */ new Set(), shots = [], used = {};
+		const fired = /* @__PURE__ */ new Set(), shots = [], used = {}, first = /* @__PURE__ */ new Map();
 		for (const m of solution) {
 			if (m.swap) st = swapped(st);
 			const r = shoot(L, st, m.deg);
@@ -4318,7 +4338,10 @@ C C C C C
 			for (const [k, list] of Object.entries(usedCells(r))) {
 				if (!list.length) continue;
 				used[k] ??= /* @__PURE__ */ new Set();
-				for (const i of list) used[k].add(i);
+				for (const i of list) {
+					used[k].add(i);
+					if (!first.has(i)) first.set(i, shots.length);
+				}
 				if (PRUNED.includes(k)) for (const i of list) fired.add(i);
 			}
 			if (r.bombs.length) fired.add("bomb");
@@ -4333,6 +4356,7 @@ C C C C C
 		return {
 			fired,
 			used,
+			first,
 			shots,
 			won: st.left === 0,
 			L
@@ -5376,6 +5400,8 @@ C C C C C
 			main
 		};
 	}
+	/** The least share of a heavy level's main special its solution sets off (the others idle are part of the look). */
+	var HEAVY_USE = .75;
 	/**
 	* A candidate level for `tier` from `seed`. Options:
 	*   specials  0 to 3 special kinds, the main one first (it gets PROFILE's main count, sometimes the heavy one; the
@@ -5495,24 +5521,28 @@ C C C C C
 		let gr = greedyOf(def);
 		lap("greedy");
 		if (gr.shots < J.par[0] && !collect) return fail("par low");
+		let solveMs = 0;
 		const solveOf = (d, g) => {
 			const L = loadLevel({
 				...d,
 				shots: 80
-			});
-			return solvePoints(L, initialState(L), {
+			}), t1 = Date.now();
+			const r = solvePoints(L, initialState(L), {
 				beam,
 				deadline,
 				maxShots: collect ? 60 : Math.min(J.par[1], g.shots - J.gap)
 			});
+			solveMs = Date.now() - t1;
+			return r;
 		};
 		const noSolve = (g) => fail(Date.now() > deadline ? "deadline" : g.shots - J.gap < J.par[1] ? "self-solving" : "par high");
 		let sol = solveOf(def, gr);
 		lap("solve");
 		if (!sol) return noSolve(gr);
+		const many = (want[main] ?? 0) >= 4 && PRUNED.includes(main);
+		const heavyMain = style[main] === "heavy";
 		if (Object.keys(want).some((k) => k !== "stone")) {
-			const many = (want[main] ?? 0) >= 4 && PRUNED.includes(main);
-			const needOf = (k) => k === main ? Math.max(1, Math.ceil(want[k] * (PROFILE[k]?.keep ?? 0))) : 1;
+			const needOf = (k) => k !== main ? 1 : Math.max(1, Math.ceil(want[k] * (PROFILE[k]?.keep ?? 0)), heavyMain ? PROFILE[k].main[tier - 1][1] + 1 : 0);
 			const pruneFor = (moves) => {
 				const fired = replay(def, moves).fired;
 				return pruneUnused(def.rows, many ? /* @__PURE__ */ new Set([...fired, ...keepPatches(def.rows, fired, main, needOf(main))]) : fired);
@@ -5525,7 +5555,7 @@ C C C C C
 					for (const k of Object.keys(want)) if (!gone[k] && PRUNED.includes(k)) again[k] = place[k];
 					if (Object.keys(again).length) {
 						const h = hints(def, sol.moves);
-						pr.rows = placeSpecials(pr.rows, (seed ^ 625341585) >>> 0, again, {
+						pr.rows = placeSpecials(pr.rows, (seed ^ 625341585 ^ Math.imul(round + 1, 0x9e3779b9)) >>> 0, again, {
 							tier,
 							keys: st.keys,
 							style,
@@ -5541,10 +5571,38 @@ C C C C C
 				lap("solve");
 				if (!sol) return noSolve(gr);
 			}
+			let capped = 0;
+			const rp = replay(def, sol.moves), before = {
+				rows: def.rows,
+				gr,
+				sol
+			};
+			for (const k of Object.keys(want)) {
+				if (!(place[k] > want[k]) || (countKinds(def.rows)[k] ?? 0) <= want[k]) continue;
+				const best = [...rp.used[k] ?? []].sort((a, b) => (rp.shots[rp.first.get(b)]?.points ?? 0) - (rp.shots[rp.first.get(a)]?.points ?? 0));
+				const pr = pruneUnused(def.rows, new Set(best.slice(0, want[k])), 11, [], [k]);
+				def.rows = pr.rows;
+				capped += pr.n;
+			}
+			if (capped && Date.now() + 1.5 * solveMs > deadline) Object.assign(def, { rows: before.rows }), capped = 0;
+			if (capped) {
+				const g2 = greedyOf(def);
+				const s2 = g2.shots >= J.par[0] || collect ? solveOf(def, g2) : null;
+				lap("solve");
+				const idle = s2 && Object.entries(usage(def, s2.moves)).some(([k, x]) => PRUNED.includes(k) && x.used < x.n && !(k === main && many));
+				if (!s2 || idle) Object.assign(def, { rows: before.rows }), {gr, sol} = before;
+				else {
+					gr = g2;
+					sol = s2;
+				}
+			}
 			const left = countKinds(def.rows);
-			for (const k of Object.keys(want)) if ((left[k] ?? 0) < needOf(k)) return fail((left[k] ? "few " : "pruned ") + k);
+			for (const k of Object.keys(want)) {
+				if ((left[k] ?? 0) >= needOf(k)) continue;
+				return fail(!left[k] ? "pruned " + k : k === main && heavyMain ? "not heavy" : "few " + k);
+			}
 		}
-		res.rules = ruleBreaks(def.rows);
+		res.rules = ruleBreaks(def.rows, 11, style);
 		if (res.rules.length) return fail("rule");
 		const j = judge(def, sol, tier, {
 			mode,
@@ -5561,12 +5619,16 @@ C C C C C
 		if (tests) {
 			const tested = specialChecks(def, solution, tier, {
 				...sp,
-				tutorial
+				tutorial,
+				many,
+				heavy: heavyMain
 			});
 			if (tested.why.length && sol.shots === j.par && sol.moves !== solution) {
 				const again = specialChecks(def, sol.moves, tier, {
 					...sp,
-					tutorial
+					tutorial,
+					many,
+					heavy: heavyMain
 				});
 				if (!again.why.length) {
 					solution = sol.moves;
@@ -5577,6 +5639,8 @@ C C C C C
 			res.uses = tested.uses;
 			res.why.push(...tested.why);
 		}
+		const rp = replay(def, solution);
+		if (!rp.won || rp.shots.length !== j.par || solution.length !== j.par) res.why.push("replay");
 		res.ok = !res.why.length;
 		res.s = j.s;
 		res.level = {
@@ -5614,9 +5678,10 @@ C C C C C
 		const test = main ? specialTest(def, solution, main, tier) : null;
 		if (test && !test.pass) why.push(...test.why.map((w) => main + " " + w));
 		const uses = usage(def, solution);
-		const use = PROFILE[main]?.use, u = uses[main];
-		if (use && u && u.n >= 4 && u.share < use) why.push(main + " little used");
-		for (const [k, x] of Object.entries(uses)) if (PRUNED.includes(k) && x.used < x.n && !(k === main && use && x.n >= 4)) why.push(k + " idle");
+		const u = uses[main], many = !!(opts.many ?? (u && u.n >= 4)) && !!u;
+		const use = opts.heavy ? HEAVY_USE : PROFILE[main]?.use ?? 0;
+		if (many && u.share < use) why.push(main + " little used");
+		for (const [k, x] of Object.entries(uses)) if (PRUNED.includes(k) && x.used < x.n && !(k === main && many)) why.push(k + " idle");
 		for (const k of list) if (k !== main && !specialTest(def, solution, k, tier).fired) why.push(k + " unused");
 		if (tutorial && test?.pass) {
 			const { shots } = replay(def, solution);

@@ -54,13 +54,15 @@ export const PLACE = {
   breaker: { minRow: 2, minFill: 4, cap: 0.55, apart: 3, depthWeight: [0.35, 1, 1, 0.6] }, // by depth 0, 1, 2, 3+
   // chains of up to `chain` (heavy: `heavyChain`, so a heavy level has several); a chain's rings clear at most `cap`,
   // every blast's rings together at most `total`; the first blast of a later chain needs only `minFallMore` to fall
-  blast: { depth: [0, 3], minFall: 2, minFallMore: 1, cap: 0.6, total: 0.75, apart: 3, cluster: 0.8, chain: 4, heavyChain: 4 },
+  // a heavy level's chains start `heavyApart` from every blast placed when they can (several chains to choose between)
+  blast: { depth: [0, 3], minFall: 2, minFallMore: 1, cap: 0.6, total: 0.75, apart: 3, heavyApart: 5, cluster: 0.8, chain: 4, heavyChain: 4 },
   wild: { maxDepth: 1, cap: [0.55, 0.55, 0.4, 0.4, 0.4], apart: 3, minFall: 2 }, // the combo must cut 2+ loose
   pegs: { layouts: 8, top: 8, minShots: [1, 1, 2, 2, 2] }, // layouts tried (best kept); the test's bounce shots per tier
   stone: { apart: 2.5, heavyApart: 1.9, minFall: 4 }, // heavy: two stones may sit one cell apart, not side by side
   bomb: { bottomRows: 2 },
-  // clouds hold like the ceiling and never fall: two side by side, or a cloud beside a lock, would hold each other
-  cloud: { minRow: 1, maxDepth: 2, minFall: 2, cap: 0.5, apart: 3, noTouch: ['cloud', 'lock', 'countdown'], relaxed: { maxDepth: 3, minFall: 1, cap: 0.6 } },
+  // clouds hold like the ceiling and never fall: two side by side, or a cloud beside a lock, would hold each other; a
+  // cloud beside a blast is blown up before it holds anything, beside a key it holds the key's mass twice
+  cloud: { minRow: 1, maxDepth: 2, minFall: 2, cap: 0.5, apart: 3, noTouch: ['cloud', 'lock', 'countdown', 'blast', 'key'], relaxed: { maxDepth: 3, minFall: 1, cap: 0.6 } },
   turn: { depth: [0, 2], minFall: 2, cap: 0.6, apart: 3, noTouch: ['turn', 'breaker'] },
   // a countdown at 0 turns its neighbours to stone: never beside another countdown or a cloud
   countdown: { depth: [0, 2], apart: 3, noTouch: ['countdown', 'cloud'] },
@@ -76,6 +78,9 @@ export const PLACE = {
   firefly: { share: 0.6, minDepth: 1, apart: 2 },
   greedyCheckFrom: 2, // tier from which a spot the greedy first shot sets off is refused
   tries: 12, // spots tried per special before giving up on it
+  // specials of different kinds: a spot closer than `spread` (in cells) to one of another kind scores `spreadFactor`
+  // of its score (a preference, not a rule: crowded combos still find spots)
+  spread: 2, spreadFactor: 0.35,
 };
 
 
@@ -85,9 +90,9 @@ const kindSalt = (kind) => { let h = 0x811c9dc5; for (let i = 0; i < kind.length
 /** The kind of a cell value for the placement rules: as kindOf, but a lock is 'lock' (a key stays 'key'). */
 const ruleKind = (v) => (v > COLORS ? (E.isLock(v) ? 'lock' : kindOf(v)) : null);
 
-/** The most cells one patch of a kind may have: an ice cluster, a glass pane, a blast chain (PLACE). */
-export const MAX_PATCH = { ice: Math.max(PLACE.ice.size[1], PLACE.ice.heavySize[1]), clear: Math.max(PLACE.clear.pane[1], PLACE.clear.heavyPane[1]),
-  blast: Math.max(PLACE.blast.chain, PLACE.blast.heavyChain) };
+/** The most cells one patch of a kind may have, normal and heavy: an ice cluster, a glass pane, a blast chain (PLACE). */
+export const MAX_PATCH = { ice: [PLACE.ice.size[1], PLACE.ice.heavySize[1]], clear: [PLACE.clear.pane[1], PLACE.clear.heavyPane[1]],
+  blast: [PLACE.blast.chain, PLACE.blast.heavyChain] };
 
 /** The patches (connected cells) of each kind on `cells`: { [kind]: [[cells], ...] }. */
 function patches(L, cells) {
@@ -108,11 +113,13 @@ function patches(L, cells) {
 
 /**
  * The placement rules a level's rows break (none: []): two specials side by side that may not touch (noTouch), an ice
- * cluster, glass pane or blast chain bigger than MAX_PATCH. generator.js rejects a candidate that breaks one ('rule').
+ * cluster, glass pane or blast chain bigger than MAX_PATCH (the heavy size for a kind `style` marks heavy).
+ * generator.js rejects a candidate that breaks one ('rule').
  * @param {string[]} rows
  * @param {number} [cols]
+ * @param {Record<string, string>} [style]
  */
-export function ruleBreaks(rows, cols = E.COLS) {
+export function ruleBreaks(rows, cols = E.COLS, style = {}) {
   const L = E.loadLevel({ cols, rows, seed: 1 }), cells = E.initialState(L).cells, out = [];
   for (let i = 0; i < L.N; i++) {
     const a = ruleKind(cells[i]);
@@ -122,7 +129,7 @@ export function ruleBreaks(rows, cols = E.COLS) {
       if (b && mayNotTouch(a, b)) out.push(`${a} beside ${b}`);
     }
   }
-  for (const [k, list] of Object.entries(patches(L, cells))) for (const g of list) if (MAX_PATCH[k] && g.length > MAX_PATCH[k]) out.push(`${k} patch of ${g.length}`);
+  for (const [k, list] of Object.entries(patches(L, cells))) for (const g of list) if (MAX_PATCH[k] && g.length > MAX_PATCH[k][style[k] === 'heavy' ? 1 : 0]) out.push(`${k} patch of ${g.length}`);
   return out;
 }
 
@@ -139,8 +146,10 @@ export function ruleBreaks(rows, cols = E.COLS) {
 export function keepPatches(rows, fired, kind, keep, cols = E.COLS) {
   const L = E.loadLevel({ cols, rows, seed: 1 }), cells = E.initialState(L).cells;
   const all = patches(L, cells)[kind] ?? [];
-  let left = all.reduce((a, g) => a + g.length, 0);
+  // what stays: the cells the solution set off (the rest of a touched patch goes in the prune) and the idle patches
   const idle = all.filter((g) => !g.some((i) => fired.has(i))).sort((a, b) => a.length - b.length);
+  let left = idle.reduce((a, g) => a + g.length, 0);
+  for (const g of all) for (const i of g) if (fired.has(i)) left++;
   const out = new Set();
   for (const g of idle) {
     if (left - g.length >= keep) left -= g.length; // goes
@@ -195,7 +204,7 @@ export function placeSpecials(rows, seed, want, { tier = 3, cols = E.COLS, keys 
     const v = cells[i], k = v > COLORS ? (E.isLock(v) ? 'lock' : kindOf(v)) : null;
     if (k) placed.push({ kind: k, cell: i, pre: true });
   }
-  let refused = 0, preferred = null;
+  let refused = 0, preferred = null, current = '';
   const greedyCheck = tier >= PLACE.greedyCheckFrom;
   const dist = (a, b) => Math.hypot(E.cellX(L, a) - E.cellX(L, b), E.cellY(L, a) - E.cellY(L, b));
   const farFrom = (i, kind, d) => placed.every((p) => p.kind !== kind || dist(p.cell, i) >= d);
@@ -240,8 +249,15 @@ export function placeSpecials(rows, seed, want, { tier = 3, cols = E.COLS, keys 
     return back;
   };
   // options sorted best first; the u^2 draw favours the top `k`; with the greedy check the first spot greedy leaves
+  // a special of another kind closer than PLACE.spread (a key and its locks are one)
+  const crowded = (i) => placed.some((p) => p.kind !== current && !(current === 'key' && p.kind === 'lock') && dist(p.cell, i) < PLACE.spread);
   const choose = (opts, k, code) => {
     let pool = opts.slice();
+    if (pool.some((o) => crowded(o.i))) { // the spread: crowded spots score less (or go last when there is no score)
+      const sc = pool.every((o) => typeof o.score === 'number' && o.score > 0);
+      pool = pool.map((o, n) => ({ o, s: sc ? o.score * (crowded(o.i) ? PLACE.spreadFactor : 1) : (crowded(o.i) ? -1 : 0) - n * 1e-6 }))
+        .sort((a, b) => b.s - a.s).map((x) => x.o);
+    }
     if (preferred) { // the hinted spots first, best first, then the rest
       const a = pool.filter((o) => preferred.has(o.i));
       if (a.length) pool = [...a, ...pool.filter((o) => !preferred.has(o.i))];
@@ -369,7 +385,9 @@ export function placeSpecials(rows, seed, want, { tier = 3, cols = E.COLS, keys 
           const v = clearValue(L, cells, ring(L, cells, i));
           if (v.total > N * P.cap || v.fall < 1) continue;
           if (allRings.size + ring(L, cells, i).size > N * P.total) continue;
-          (v.fall >= need ? opts : weak).push({ i, score: (v.fall + 0.3 * v.pop + (trig ? 3 : 0) + (dep[i] === 1 ? 1 : 0)) * (dom(i) >= v.fall ? 0.25 : 1) });
+          // a heavy level's next chain away from the others (several chains, apart, to choose between)
+          const near = style.blast === 'heavy' && chains.length && !farFrom(i, 'blast', P.heavyApart) ? 0.3 : 1;
+          (v.fall >= need ? opts : weak).push({ i, score: (v.fall + 0.3 * v.pop + (trig ? 3 : 0) + (dep[i] === 1 ? 1 : 0)) * (dom(i) >= v.fall ? 0.25 : 1) * near });
         }
         if (!opts.length) opts.push(...weak);
         if (!opts.length) break;
@@ -539,8 +557,8 @@ export function placeSpecials(rows, seed, want, { tier = 3, cols = E.COLS, keys 
           for (let q = 0; q < 6 && mine.length < target; q++) {
             const j = L.nb[mine[h] * 6 + q];
             if (j < L.W || cells[j] !== c || held.has(j) || dep[j] < d0 || dep[j] > d1 || !free(j, 'ice')) continue;
-            let other = false; // touches ice of another cluster
-            for (let m = 0; m < 6 && !other; m++) { const x = L.nb[j * 6 + m]; other = isIceAt(x) && !mine.includes(x); }
+            let other = false; // touches ice of another cluster, or a special of another kind
+            for (let m = 0; m < 6 && !other; m++) { const x = L.nb[j * 6 + m]; other = x >= 0 && ((isIceAt(x) && !mine.includes(x)) || (cells[x] > COLORS && !E.isIce(cells[x]))); }
             if (other) continue;
             plain.set(j, cells[j]); cells[j] = E.ICE + c; mine.push(j); placed.push({ kind: 'ice', cell: j }); made++;
           }
@@ -581,7 +599,7 @@ export function placeSpecials(rows, seed, want, { tier = 3, cols = E.COLS, keys 
             for (let m = 0; m < 6; m++) {
               const x = L.nb[j * 6 + m];
               if (x < 0) continue;
-              if (cells[x] === E.CLEAR && !mine.includes(x)) other = true;
+              if (cells[x] === E.CLEAR ? !mine.includes(x) : cells[x] > COLORS) other = true; // another pane or kind
               if (colorOf(cells[x]) && x !== j) touch = true;
             }
             if (other || !touch) continue;
@@ -698,6 +716,7 @@ export function placeSpecials(rows, seed, want, { tier = 3, cols = E.COLS, keys 
   for (const kind of order) {
     s = (seed ^ 0x51ed27a3 ^ kindSalt(kind)) >>> 0; // adding a kind to a level does not move the others
     preferred = prefer?.(kind) ?? null;
+    current = kind;
     PLACERS[kind](want[kind]);
   }
   return { rows: toRows(L, cells, nrows), placed: placed.filter((p) => !p.pre), refused };
@@ -750,12 +769,13 @@ export function usedCells(r) {
 /**
  * Replays `solution` on `def`: the cells of the specials it set off (`fired`, a Set: blasts, breakers, rainbows in a
  * combo, turning breakers, ice it melted, glass it tinted, paint that splashed; the bomb as 'bomb'), the same per kind
- * (`used`: { [kind]: Set of cells }) and per shot what it set off, its points, pops and drops.
+ * (`used`: { [kind]: Set of cells }), `first` (cell -> the index of the shot that first set it off) and per shot what
+ * it set off, its points, pops and drops.
  */
 export function replay(def, solution) {
   const L = E.loadLevel({ ...def, shots: 200 });
   let st = E.initialState(L);
-  const fired = new Set(), shots = [], used = {};
+  const fired = new Set(), shots = [], used = {}, first = new Map(); // first: cell -> the shot that first set it off
   for (const m of solution) {
     if (m.swap) st = E.swapped(st);
     const r = E.shoot(L, st, m.deg);
@@ -763,14 +783,14 @@ export function replay(def, solution) {
     for (const [k, list] of Object.entries(usedCells(r))) {
       if (!list.length) continue;
       used[k] ??= new Set();
-      for (const i of list) used[k].add(i);
+      for (const i of list) { used[k].add(i); if (!first.has(i)) first.set(i, shots.length); }
       if (PRUNED.includes(k)) for (const i of list) fired.add(i);
     }
     if (r.bombs.length) fired.add('bomb');
     shots.push({ t: triggers(r), points: r.score.total, popped: r.popped.length, dropped: r.dropped.length });
     st = r.state;
   }
-  return { fired, used, shots, won: st.left === 0, L };
+  return { fired, used, first, shots, won: st.left === 0, L };
 }
 
 /**

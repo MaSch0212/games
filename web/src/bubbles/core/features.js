@@ -37,7 +37,7 @@ export const PROFILE = {
   // fun in chains: one shot sets off two to five at once (PLACE.blast.chain). A heavy level has several chains,
   // up to 10 blasts on Master; half of what was asked must survive the prune, and half of them must go off
   blast: { main: [[1, 2], [2, 3], [2, 3], [2, 4], [3, 5]], side: [[1, 1], [1, 2], [1, 2], [1, 3], [2, 3]],
-    heavy: { chance: [0, 0.25, 0.3, 0.35, 0.4], main: [[2, 3], [3, 5], [4, 7], [5, 9], [6, 10]], size: 1.2 }, keep: 0.5, use: 0.5 },
+    heavy: { chance: [0, 0.25, 0.3, 0.35, 0.4], main: [[3, 4], [4, 6], [4, 7], [5, 9], [6, 10]], size: 1.2 }, keep: 0.5, use: 0.5 },
   // a whole row gone is the biggest shot of a level: one or two, and the shortest solution rarely needs them anyway
   breaker: { main: [[1, 1], [1, 2], [1, 2], [1, 2], [2, 2]], side: [[1, 1], [1, 1], [1, 1], [1, 1], [1, 2]] },
   // a combo of two or three colours is a near-win shot on a small board: few
@@ -201,6 +201,8 @@ export function wantList(list, tier, seed, { counts = {}, heavy = null, tutorial
     if (s === 'main' && p.heavy && !tutorial && (heavy === true || (heavy == null && counts[kind] == null && u(kind, 2) < p.heavy.chance[tier - 1]))) s = 'heavy';
     style[kind] = s;
     want[kind] = counts[kind] ?? (tutorial && kind === main ? TUTORIAL.count : draw((s === 'heavy' ? p.heavy.main : p[s])[tier - 1], kind));
+    // heavy is more than a normal level of the tier can have (generator.js keeps at least that many)
+    if (s === 'heavy' && counts[kind] == null) want[kind] = Math.max(want[kind], p.main[tier - 1][1] + 1);
   });
   return { want, style };
 }

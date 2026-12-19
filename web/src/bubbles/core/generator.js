@@ -83,6 +83,8 @@ export function levelSpecials({ specials = null, goal = null, powers = false, co
  * again beside the solution's shots was measured: slower, not more levels.
  */
 export const PRUNE_SPARE = 4;
+/** The least share of a heavy level's main special its solution sets off (the others idle are part of the look). */
+export const HEAVY_USE = 0.75;
 /** Prune-and-solve rounds at most (each round after the first only when the new solution left a special unused). */
 export const PRUNE_ROUNDS = 3;
 /** A prunable kind asked for this many times or fewer gets one more placed (the prune trims what the solution leaves). */
@@ -133,6 +135,8 @@ export function candidate(tier, seed, opts = {}) {
   const { want, style } = wantList(list, tier, seed, { counts: sp.counts, heavy, tutorial, goal, main });
   // a bigger board for fireflies, a heavy main special that clears fast, and for each special past the first (they
   // make a board easier: "par low" was the main reject from Expert up; a fireflies board is big already)
+  // (stones and pegs are not counted; a bomb is: without it, 3 bomb combos accepted 103 of 450 candidates instead of
+  // 121, mostly "par low" on Hard to Master)
   const extra = Math.max(0, list.filter((k) => k !== 'stone' && k !== 'pegs').length - 1);
   const size = (goal === 'fireflies' ? SIZE_FOR.firefly : style[main] === 'heavy' ? PROFILE[main].heavy.size ?? 1 : SIZE_FOR[main] ?? 1)
     * (tutorial ? 1 : 1 + MULTI_SIZE[tier - 1] * extra);
@@ -175,18 +179,25 @@ export function candidate(tier, seed, opts = {}) {
   // par is at most greedy's shots: a level greedy clears under the tier's least par fails without a solve, and the
   // solve need not look past greedy - gap (a longer par fails the self-solving rule) nor past the par window
   if (gr.shots < J.par[0] && !collect) return fail('par low');
+  let solveMs = 0; // the last solve's time
   const solveOf = (d, g) => {
-    const L = loadLevel({ ...d, shots: 80 });
-    return solvePoints(L, initialState(L), { beam, deadline, maxShots: collect ? 60 : Math.min(J.par[1], g.shots - J.gap) });
+    const L = loadLevel({ ...d, shots: 80 }), t1 = Date.now();
+    const r = solvePoints(L, initialState(L), { beam, deadline, maxShots: collect ? 60 : Math.min(J.par[1], g.shots - J.gap) });
+    solveMs = Date.now() - t1;
+    return r;
   };
   const noSolve = (g) => fail(Date.now() > deadline ? 'deadline' : g.shots - J.gap < J.par[1] ? 'self-solving' : 'par high');
   let sol = solveOf(def, gr);
   lap('solve');
   if (!sol) return noSolve(gr);
+  // many of the main special (PRUNE_SPARE or more asked): its untouched patches go only while `keep` stay, and it is
+  // judged by the share the solution sets off (one threshold for the prune and the tests)
+  const many = (want[main] ?? 0) >= PRUNE_SPARE && PRUNED.includes(main);
+  const heavyMain = style[main] === 'heavy';
   if (Object.keys(want).some((k) => k !== 'stone')) {
-    // many of the main special (PRUNE_SPARE or more asked): its untouched patches go only while `keep` stay
-    const many = (want[main] ?? 0) >= PRUNE_SPARE && PRUNED.includes(main);
-    const needOf = (k) => (k === main ? Math.max(1, Math.ceil(want[k] * (PROFILE[k]?.keep ?? 0))) : 1);
+    // a heavy level keeps more of its main special than a normal level can have (else it is not heavy)
+    const needOf = (k) => (k !== main ? 1
+      : Math.max(1, Math.ceil(want[k] * (PROFILE[k]?.keep ?? 0)), heavyMain ? PROFILE[k].main[tier - 1][1] + 1 : 0));
     const pruneFor = (moves) => {
       const fired = replay(def, moves).fired;
       return pruneUnused(def.rows, many ? new Set([...fired, ...keepPatches(def.rows, fired, main, needOf(main))]) : fired);
@@ -202,7 +213,7 @@ export function candidate(tier, seed, opts = {}) {
         for (const k of Object.keys(want)) if (!gone[k] && PRUNED.includes(k)) again[k] = place[k];
         if (Object.keys(again).length) {
           const h = hints(def, sol.moves);
-          pr.rows = placeSpecials(pr.rows, (seed ^ 0x2545f491) >>> 0, again, { tier, keys: st.keys, style, prefer: (k) => h[HINT_FOR[k]] ?? null }).rows;
+          pr.rows = placeSpecials(pr.rows, (seed ^ 0x2545f491 ^ Math.imul(round + 1, 0x9e3779b9)) >>> 0, again, { tier, keys: st.keys, style, prefer: (k) => h[HINT_FOR[k]] ?? null }).rows;
         }
       }
       def.rows = pr.rows;
@@ -213,12 +224,38 @@ export function candidate(tier, seed, opts = {}) {
       lap('solve');
       if (!sol) return noSolve(gr);
     }
+    // a kind asked once or twice was placed once more: at most the asked count stays, the ones set off by the
+    // solution's best shots (the rest turn back into colours, and the board is solved once more)
+    let capped = 0;
+    const rp = replay(def, sol.moves), before = { rows: def.rows, gr, sol };
+    for (const k of Object.keys(want)) {
+      if (!(place[k] > want[k]) || (countKinds(def.rows)[k] ?? 0) <= want[k]) continue;
+      const best = [...(rp.used[k] ?? [])].sort((a, b) => (rp.shots[rp.first.get(b)]?.points ?? 0) - (rp.shots[rp.first.get(a)]?.points ?? 0));
+      const pr = pruneUnused(def.rows, new Set(best.slice(0, want[k])), COLS, [], [k]);
+      def.rows = pr.rows;
+      capped += pr.n;
+    }
+    // (not when the deadline would cut the solve short: Endless keeps the level with one more instead)
+    if (capped && Date.now() + 1.5 * solveMs > deadline) Object.assign(def, { rows: before.rows }), (capped = 0);
+    if (capped) {
+      // solved once more; when the new solution leaves a special idle (it needed the one taken away), the level stays
+      // as it was, with one more than asked (measured: rejecting those cost a third of the two-special levels)
+      const g2 = greedyOf(def);
+      const s2 = g2.shots >= J.par[0] || collect ? solveOf(def, g2) : null;
+      lap('solve');
+      const idle = s2 && Object.entries(usage(def, s2.moves)).some(([k, x]) => PRUNED.includes(k) && x.used < x.n && !(k === main && many));
+      if (!s2 || idle) Object.assign(def, { rows: before.rows }), ({ gr, sol } = before);
+      else { gr = g2; sol = s2; }
+    }
     // every kind of the list is left; of the main one at least `keep` of what was asked (a heavy level stays heavy)
     const left = countKinds(def.rows);
-    for (const k of Object.keys(want)) if ((left[k] ?? 0) < needOf(k)) return fail((left[k] ? 'few ' : 'pruned ') + k);
+    for (const k of Object.keys(want)) {
+      if ((left[k] ?? 0) >= needOf(k)) continue;
+      return fail(!left[k] ? 'pruned ' + k : k === main && heavyMain ? 'not heavy' : 'few ' + k);
+    }
   }
   // the placement rules hold on what is left (a broken one is a bug in the placement: never ship it)
-  res.rules = ruleBreaks(def.rows);
+  res.rules = ruleBreaks(def.rows, COLS, style);
   if (res.rules.length) return fail('rule');
 
   // ---- judge, then the special tests on the kept solution ----
@@ -229,16 +266,19 @@ export function candidate(tier, seed, opts = {}) {
   if (!j.stars) return res;
   let solution = j.solution;
   if (tests) {
-    const tested = specialChecks(def, solution, tier, { ...sp, tutorial });
+    const tested = specialChecks(def, solution, tier, { ...sp, tutorial, many, heavy: heavyMain });
     // the solver's own solution when the kept one fails and needs as many shots
     if (tested.why.length && sol.shots === j.par && sol.moves !== solution) {
-      const again = specialChecks(def, sol.moves, tier, { ...sp, tutorial });
+      const again = specialChecks(def, sol.moves, tier, { ...sp, tutorial, many, heavy: heavyMain });
       if (!again.why.length) { solution = sol.moves; Object.assign(tested, again); }
     }
     res.test = tested.test;
     res.uses = tested.uses;
     res.why.push(...tested.why);
   }
+  // the safety net: the stored solution, shot by shot as the game plays it, clears the board in exactly par shots
+  const rp = replay(def, solution);
+  if (!rp.won || rp.shots.length !== j.par || solution.length !== j.par) res.why.push('replay');
   res.ok = !res.why.length;
   res.s = j.s;
   res.level = {
@@ -261,10 +301,12 @@ export function specialChecks(def, solution, tier, opts) {
   const test = main ? specialTest(def, solution, main, tier) : null;
   if (test && !test.pass) why.push(...test.why.map((w) => main + ' ' + w));
   const uses = usage(def, solution);
-  const use = PROFILE[main]?.use, u = uses[main];
-  if (use && u && u.n >= PRUNE_SPARE && u.share < use) why.push(main + ' little used');
-  // every other special the prune could take is set off by this solution (a heavy main special: its use share)
-  for (const [k, x] of Object.entries(uses)) if (PRUNED.includes(k) && x.used < x.n && !(k === main && use && x.n >= PRUNE_SPARE)) why.push(k + ' idle');
+  // a main special the level has many of (the same `many` as the prune's) is judged by its share set off: PROFILE's
+  // `use`, HEAVY_USE for a heavy level; every other special the prune could take is set off by this solution
+  const u = uses[main], many = !!(opts.many ?? (u && u.n >= PRUNE_SPARE)) && !!u;
+  const use = opts.heavy ? HEAVY_USE : PROFILE[main]?.use ?? 0;
+  if (many && u.share < use) why.push(main + ' little used');
+  for (const [k, x] of Object.entries(uses)) if (PRUNED.includes(k) && x.used < x.n && !(k === main && many)) why.push(k + ' idle');
   for (const k of list) if (k !== main && !specialTest(def, solution, k, tier).fired) why.push(k + ' unused');
   if (tutorial && test?.pass) {
     const { shots } = replay(def, solution);

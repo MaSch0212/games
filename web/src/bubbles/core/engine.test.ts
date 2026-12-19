@@ -180,7 +180,9 @@ describe('bubbles levels with several specials', () => {
     expect(heavy.style).toEqual({ ice: 'heavy', blast: 'side' });
     expect(heavy.want.ice).toBeGreaterThanOrEqual(12);
     expect(heavy.want.blast).toBeLessThanOrEqual(3);
-    expect(wantList(['blast'], 1, 7, { heavy: true }).want.blast).toBeLessThanOrEqual(3); // heavy is a range per tier
+    const easy = wantList(['blast'], 1, 7, { heavy: true }).want.blast; // heavy is a range per tier, above the normal most
+    expect(easy).toBeGreaterThanOrEqual(3);
+    expect(easy).toBeLessThanOrEqual(4);
   });
 
   it('keeps clouds apart, ice in small separate clusters and glass in small panes', () => {
@@ -225,16 +227,29 @@ describe('bubbles levels with several specials', () => {
       const { want, style } = wantList(list, tier, seed, { heavy: true });
       for (const k of Object.keys(want)) want[k] += 2; // more than a level asks for: the rules must still hold
       const p = placeSpecials(st.rows, seed, want, { tier, keys: st.keys, style });
-      expect(ruleBreaks(p.rows), `${list} tier ${tier} seed ${seed}`).toEqual([]);
+      expect(ruleBreaks(p.rows, undefined, style), `${list} tier ${tier} seed ${seed}`).toEqual([]);
     }
   });
+
+  it('stores solutions that clear a pegs level in par shots (a landing angle that was traced, not between two)', () => {
+    // pegs levels whose solution went astray at a bounce before the fix (an angle in a run's middle never traced)
+    for (const [specials, tier, seed] of [[['pegs'], 5, 9], [['pegs'], 4, 20], [['pegs', 'bomb', 'ice'], 2, 10], [['pegs', 'bomb', 'ice'], 5, 8]] as const) {
+      const r: any = candidate(tier, seed, { specials: [...specials] });
+      if (!r.level) continue;
+      const L = loadLevel({ ...r.level, shots: 200 });
+      let st = initialState(L);
+      for (const m of r.level.solution) { if (m.swap) st = swapped(st); const x: any = shoot(L, st, m.deg); expect(x).toBeTruthy(); st = x.state; }
+      expect(st.left, `${specials} tier ${tier} seed ${seed}`).toBe(0);
+      expect(r.level.solution.length).toBe(r.level.par);
+    }
+  }, 60000);
 
   it('never returns a candidate that breaks a placement rule', () => {
     const combos = [['ice', 'clear', 'blast'], ['turn', 'breaker'], ['cloud', 'key', 'countdown'], ['blast', 'chameleon']];
     for (const specials of combos) for (let seed = 1; seed <= 3; seed++) {
       const r: any = candidate(2, seed, { specials, heavy: true });
       expect(r.why).not.toContain('rule');
-      if (r.level) expect(ruleBreaks(r.level.rows)).toEqual([]);
+      if (r.level) expect(ruleBreaks(r.level.rows, undefined, r.style)).toEqual([]);
     }
   }, 60000);
 

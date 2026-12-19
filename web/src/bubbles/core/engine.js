@@ -877,7 +877,9 @@ export function landings(L, st) {
     if (r[3] > r[1]) { r[0] = r[2]; r[1] = r[3]; }
   }
   const out = new Map();
-  for (const [cell, r] of runs) out.set(cell, MIN_ANGLE + (r[0] + (r[1] - 1) / 2) * SWEEP_STEP);
+  // the middle of the longest run, at an angle that was sampled (the mean of an even run's middle two was not, and a
+  // shot there can bounce off a peg elsewhere)
+  for (const [cell, r] of runs) out.set(cell, MIN_ANGLE + (r[0] + Math.floor((r[1] - 1) / 2)) * SWEEP_STEP);
   return out;
 }
 
