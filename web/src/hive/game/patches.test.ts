@@ -101,3 +101,21 @@ test('a patch number keeps clear of an open cell\'s number', () => {
   const q = badgeAt(b, b.patches[0]);
   expect(Math.hypot(q.x - 1.5, q.y - S3 * 1.5)).toBeGreaterThan(2);
 });
+
+test('when every spot on the rim sits among line clues, a patch number moves to a corner inside the patch', () => {
+  const b = under([[1, 1, 's', 0], [2, 1, 's', 0], [3, 1, 's', 0]]);
+  const q = badgeAt(b, b.patches[0]);
+  for (const [x, dir] of [[1, 's'], [2, 's'], [3, 's']] as const) {
+    const t = tab(x, 1, dir);
+    expect(Math.hypot(q.x - t.x, q.y - t.y), `line on (${x},1)`).toBeGreaterThan(1.8);
+  }
+});
+
+test('a patch whose rim spots all sit among line clues takes a corner inside it (a 33 × 17 level from review round 2)', async () => {
+  const b = parse((await import('../core/fixtures/patch-crowded.json')).default);
+  const tabs = b.lines.map((l: { cell: number; dir: string }) => tab(b.pos[l.cell][0], b.pos[l.cell][1], l.dir as 's' | 'se' | 'sw'));
+  for (const p of b.patches) {
+    const q = badgeAt(b, p);
+    expect(Math.min(...tabs.map((t: { x: number; y: number }) => Math.hypot(q.x - t.x, q.y - t.y))), `patch ${p.id}`).toBeGreaterThan(1.75);
+  }
+});

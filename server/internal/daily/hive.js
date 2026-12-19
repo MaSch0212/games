@@ -1908,7 +1908,7 @@ var gen = (function(exports) {
 		const rng = makeRng(seed);
 		const t0 = now();
 		let best = null;
-		const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length + (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) + (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) + (c.rating.stats.l3d2 > 1 ? 1 : 0) + (tier === 5 && c.rating.score < 25 ? 1 : 0) + (c.board.patches.some((p) => p.cells.some((v) => c.board.open[v])) ? 1 : 0) + (teach === "patch" && c.board.patches.every((p) => {
+		const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length + (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) + (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) + (c.rating.stats.l3d2 > 1 ? 1 : 0) + (tier === 5 && c.rating.score < 25 ? 1 : 0) + (c.board.patches.some((p) => p.cells.some((v) => c.board.open[v])) ? 1 : 0) + (c.board.patches.length && c.board.n >= 50 && c.board.patches.reduce((k, p) => k + p.cells.length, 0) < 5 ? 1 : 0) + (teach === "patch" && c.board.patches.every((p) => {
 			const k = p.cells.reduce((a, v) => a + c.board.honey[v], 0);
 			return k === 0 || k === p.cells.length;
 		}) ? 1 : 0);
@@ -1941,7 +1941,12 @@ var gen = (function(exports) {
 					tier: rating.tier,
 					stars: starLines(board, rating.tier, solved)
 				}),
-				rating
+				rating,
+				off: off({
+					board,
+					rating,
+					missing: unused(board, new Set(features), solved)
+				})
 			};
 		}
 	}
@@ -1963,7 +1968,7 @@ var gen = (function(exports) {
 		grow(rng, board, lines, features, limits, teach);
 		thin(rng, board, features, tier, limits, teach);
 		reopen(rng, board, features, tier, limits, teach);
-		dropIdle(board, limits, teach);
+		dropIdle(rng, board, features, tier, limits, teach);
 		if (features.has("hole") && !board.lines.some((l) => l.atHole)) return null;
 		const solved = solve(board);
 		const rating = rate(board, solved);
@@ -2387,7 +2392,7 @@ var gen = (function(exports) {
 					continue;
 				}
 			}
-			const inPatch = new Set(board.patches.flatMap((p) => p.cells));
+			const inPatch = /* @__PURE__ */ new Set([...board.patches.flatMap((p) => p.cells), ...bitten(board)]);
 			const capped = range(board.n).filter((c) => st[c] < 0 && !inPatch.has(c));
 			const near = capped.filter((c) => board.rings[c].some((v) => v >= 0 && st[v] >= 0));
 			const opened0 = range(board.n).filter((c) => board.open[c]);
@@ -2480,7 +2485,7 @@ var gen = (function(exports) {
 		for (let i = 0; i < 16; i++) {
 			const size = Math.min(room, 3 + Math.floor(rng() * Math.max(1, Math.round(avg * 1.4) - 2)));
 			const cells = growCells(rng, board, free[Math.floor(rng() * free.length)], size, taken, st);
-			if (cells.length < 3 || straightCells(board, cells) || wraps(board, cells)) continue;
+			if (cells.length < 3 || straightCells(board, cells) || wraps(board, cells) || runShare(board, cells) >= .75 || bites(board, cells)) continue;
 			const honey = cells.reduce((k, c) => k + board.honey[c], 0);
 			const rank = (touches(cells) ? 2 : 0) + (honey === 0 || honey === cells.length ? 1 : 0);
 			const score = compact(board, cells) + Math.min(4, apartFrom(board, cells, taken)) * .3 + rng() * .3;
@@ -2511,6 +2516,45 @@ var gen = (function(exports) {
 			}
 		}
 		return false;
+	}
+	/** The longest straight run of the cells over their count (three in a row and a stub reads as a line clue). */
+	function runShare(board, cells) {
+		const cube = new Set(cells.map((c) => {
+			const [x, y] = board.pos[c];
+			return `${x},${y - (x - (x & 1)) / 2}`;
+		}));
+		let best = 1;
+		for (const key of cube) {
+			const [x, r] = key.split(",").map(Number);
+			for (const [dx, dr] of [
+				[0, 1],
+				[1, 0],
+				[1, -1]
+			]) {
+				let k = 1;
+				while (cube.has(`${x + dx * k},${r + dr * k}`)) k++;
+				best = Math.max(best, k);
+			}
+		}
+		return best / cells.length;
+	}
+	/** Whether an open numbered cell outside the patch has three or more neighbours in it (its number reads as the patch's). */
+	function bites(board, cells) {
+		const inside = new Set(cells);
+		for (const c of cells) for (const v of board.rings[c]) {
+			if (v < 0 || inside.has(v) || !board.open[v] || board.honey[v] && board.mark[v] !== 5) continue;
+			if (board.rings[v].filter((u) => u >= 0 && inside.has(u)).length >= 3) return true;
+		}
+		return false;
+	}
+	/** Cells with three or more neighbours in one patch: opened, their number would sit in the patch's bite. */
+	function bitten(board) {
+		const out = /* @__PURE__ */ new Set();
+		for (const p of board.patches) {
+			const inside = new Set(p.cells);
+			for (let c = 0; c < board.n; c++) if (!inside.has(c) && board.rings[c].filter((u) => u >= 0 && inside.has(u)).length >= 3) out.add(c);
+		}
+		return out;
 	}
 	/** Shared sides per cell (a blob has more than a snake). */
 	function compact(board, cells) {
@@ -2610,6 +2654,9 @@ var gen = (function(exports) {
 			});
 		}
 		shuffle(rng, items);
+		const inPatch = new Set(board.patches.flatMap((p) => p.cells));
+		const first = (it) => it.kind === "open" && inPatch.has(it.c) ? 0 : 1;
+		items.sort((a, b) => first(a) - first(b));
 		const coverLimit = Math.max(tier <= 2 ? 0 : 2, uncovered(board));
 		const cheap = {
 			maxLevel: Math.min(2, limits.maxLevel),
@@ -2631,7 +2678,7 @@ var gen = (function(exports) {
 			hide: 3
 		};
 		const budget = Math.max(120, Math.round(12e4 / board.n));
-		const rest = pass(shuffle(rng, [...items.slice(half), ...left]).sort((a, b) => rank[a.kind] - rank[b.kind]), limits, budget);
+		const rest = pass(shuffle(rng, [...items.slice(half), ...left]).sort((a, b) => first(a) - first(b) || rank[a.kind] - rank[b.kind]), limits, budget);
 		if (rate(board, solve(board, limits)).tier < tier) pass(rest, limits, budget);
 		if (tier >= 3 && tier <= 4 && features.has("hidden")) pace();
 		/**
@@ -2742,7 +2789,7 @@ var gen = (function(exports) {
 		const taught0 = teach ? teaches(board, teach, limits) : 0;
 		const easy = [];
 		for (const st of s0.steps) if (st.level === 1) for (const c of st.cells) easy.push(c);
-		const inPatch = new Set(board.patches.flatMap((p) => p.cells));
+		const inPatch = /* @__PURE__ */ new Set([...board.patches.flatMap((p) => p.cells), ...bitten(board)]);
 		const pool = shuffle(rng, easy.filter((c) => !inPatch.has(c))).sort((a, b) => rank(b) - rank(a));
 		function rank(c) {
 			return (board.mark[c] === 5 ? 2 : !board.honey[c] && board.mark[c] !== 4 ? 1 : 0) + (board.rings[c].some((v) => v < 0 || board.open[v]) ? .5 : 0);
@@ -2779,17 +2826,61 @@ var gen = (function(exports) {
 		}
 	}
 	/**
-	* Takes away each patch the level does not need: without it the level is solved at the same tier (opening cells at the
-	* start can make one idle). A patch has a border that draws the eye; one that does nothing misleads. The last one goes
-	* too, so a level asked for patches without one needed is off target (`unused`) and another try wins.
+	* Makes every patch needed or takes it away. A patch is idle when the level is solved at the same tier without it
+	* (thinning keeps the last patch while it takes the clues around it, opening cells at the start can do the same). An
+	* idle patch first gets to be needed: the clues on and around its cells (open cells, line clues through it, radius
+	* counts over it) are taken away one at a time while the level keeps its tier and its features. One still idle goes:
+	* a patch has a border that draws the eye, and one that does nothing misleads. The last one goes too, so a level asked
+	* for patches without one needed is off target (`unused`) and another try wins; but not when taking it away leaves
+	* another asked feature unused.
 	*/
-	function dropIdle(board, limits, teach) {
+	function dropIdle(rng, board, features, tier, limits, teach) {
+		if (!board.patches.length) return;
 		const tier0 = rate(board).tier;
 		const taught0 = teach === "patch" ? teaches(board, teach, limits) : 0;
-		for (const p of [...board.patches]) {
+		const others = () => unused(board, features, solve(board)).filter((f) => f !== "patch").length;
+		const coverLimit = Math.max(tier <= 2 ? 0 : 2, uncovered(board));
+		const idle = (p) => {
 			const i = board.patches.indexOf(p);
 			board.patches.splice(i, 1);
-			if (rate(board).tier !== tier0 || teach === "patch" && teaches(board, teach, limits) > taught0) board.patches.splice(i, 0, p);
+			const yes = rate(board).tier === tier0 && (teach !== "patch" || teaches(board, teach, limits) <= taught0);
+			board.patches.splice(i, 0, p);
+			return yes;
+		};
+		for (const p of [...board.patches]) {
+			if (!idle(p)) continue;
+			const others0 = others();
+			const items = [
+				...[...new Set(p.cells.flatMap((c) => [c, ...board.rings[c].filter((v) => v >= 0)]))].filter((c) => board.open[c]).map((c) => ({
+					kind: "open",
+					c
+				})),
+				...board.lines.filter((l) => l.cells.some((c) => p.cells.includes(c))).map((l) => ({
+					kind: "line",
+					l
+				})),
+				...range(board.n).filter((c) => board.mark[c] === 5 && board.radius[c].some((v) => p.cells.includes(v))).map((c) => ({
+					kind: "radius",
+					c
+				}))
+			];
+			let still = true;
+			for (const it of shuffle(rng, items).slice(0, 12)) {
+				const undo = apply(board, it);
+				if (!undo) continue;
+				if (uncovered(board) > coverLimit || rate(board).tier !== tier0 || others() > others0) {
+					undo();
+					continue;
+				}
+				if (!idle(p)) {
+					still = false;
+					break;
+				}
+			}
+			if (!still) continue;
+			const i = board.patches.indexOf(p);
+			board.patches.splice(i, 1);
+			if (others() > others0) board.patches.splice(i, 0, p);
 		}
 	}
 	/** How many radius counts a level keeps at most: one per 25 cells, two to eight. */

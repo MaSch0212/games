@@ -18,7 +18,8 @@ try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* 
 
 /**
  * A slot's level: seeds tried in turn until one hits the tier and uses every feature asked (the closest kept otherwise:
- * its tier first, then the chapter's own feature, which a level of that chapter must show, then the others).
+ * its tier first, then the chapter's own feature, which a level of that chapter must show, then the generator's own
+ * judgement of it, unused features included).
  */
 function make(slot, index) {
   let best = null;
@@ -27,7 +28,8 @@ function make(slot, index) {
     const g = generate({ w: slot.w, h: slot.h, tier: slot.tier, features: slot.features, seed, teach: slot.teach });
     if (!g) continue;
     const b = parse(g.level), missing = unused(b, new Set(slot.features), solve(b));
-    const off = Math.abs(g.rating.tier - slot.tier) * 100 + (missing.includes(slot.chapter) ? 10 : 0) + missing.length;
+    // the generator's own judgement (open cells in patches, lessons, pacing, ...) after the tier and the chapter's feature
+    const off = Math.abs(g.rating.tier - slot.tier) * 100 + (missing.includes(slot.chapter) ? 10 : 0) + g.off;
     if (!best || off < best.off) best = { g, off, seed };
     if (off === 0) break;
   }

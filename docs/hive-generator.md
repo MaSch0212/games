@@ -353,7 +353,7 @@ Changed:
   skip them unless nothing else is left; `reopen` skips them).
 - A patch that leaves a cell or a gap with four or more of its six neighbours inside is not taken.
 - Each try draws its size (3 to 1.4 times the average); of sixteen tries the generator prefers one that does not
-  touch, then one whose count is neither 0 nor all its cells (a lesson's first patch may be), then the most compact
+  touch, then one whose count is neither 0 nor all its cells, then the most compact
   and farthest from other patches.
 - `dropIdle` after `reopen` takes away each patch without which the level keeps its tier (and a lesson still teaches);
   a level asked for patches that loses its last is off target, and another try wins.
@@ -367,3 +367,38 @@ Changed:
 
 After (`patches.mjs`, six seeds): every tier below Master hit 6/6 on every board; sizes 3-8 with a median of 6-7,
 none straight, none touching, every patch used; Master as before.
+
+### Patch review round 2 (2026-12-20)
+
+Sample: `sample.mjs --seed 22 --set patch` and the rebuilt chapter. Same three views; the machinery audit measured 264
+levels and compared 121 levels without patches against the generator before patches (all identical).
+
+Found: round 1's problems gone (no open cell in a patch, no ring, sizes 3-8, idle patches 0 %, every level fair).
+New or left:
+
+- **J shapes**: three cells in a row and a stub, the badge at the run's end where a line clue sits.
+- **Numbers in a bite**: an open number or a hole's line clue with three neighbours in the patch reads as the patch's.
+- **Badges on a rim crowded with line clues** (every rim spot near some): the cost could only pick the least bad.
+- **Small Easy levels and lessons lost their patch** in most tries: thinning keeps the last patch while it takes the
+  clues around it, so the patch ends idle and is dropped. A level asked for all nine features on an 8 × 6 comb misses
+  its target 15 times in 16 with or without patches: too much for its size.
+- **The build judged more loosely than the generator** (a level the generator rated off target could pass); grow's
+  fallback still left an open cell in a patch now and then (Hard and up); a lone 3-cell patch on a 60-cell comb looked
+  forgotten (the chapter's Hard levels had one); the chapter's first level after the lessons kept an idle patch.
+
+Changed:
+
+- A patch whose longest straight run is 75 % of its cells or more is not taken, nor one that would put an open number
+  in a bite (three neighbours inside); grow's reveals and `reopen` skip cells in a bite.
+- Thinning tries an open cell inside a patch first.
+- `dropIdle` first tries to make an idle patch needed (takes the open cells, line clues and radius counts on and around
+  it one at a time while the level keeps its tier and features), then drops it, but not when that leaves another asked
+  feature unused; nothing to do without patches.
+- Off target: a comb of 50 cells or more whose patches hold fewer than five cells.
+- `generate` returns its judgement (`off`); `build-levels.mjs` uses it after the tier and the chapter's feature.
+- Badges: when the best rim spot still pays more than 1 for nearby numbers, a corner where three of its cells meet may
+  win.
+- Tried and dropped: on Easy and Medium, calling a patch useful when it shortens the solution (no difference measured).
+
+After: tiers as before on every board, sizes 3-8, no straight or touching patch but 1 of 90, every patch used; the
+chapter's seven levels all with needed patches, none open inside, lessons teaching 0 (`teaches`).

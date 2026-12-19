@@ -31,7 +31,7 @@ export function patchEdges(board, patch) {
 }
 
 /** How far out a badge outside the comb sits (from its cell's centre), and its clear room. */
-const OUT = 1.3, ROOM = 0.95, NEAR = 2.4;
+const OUT = 1.3, ROOM = 0.95, NEAR = 2.4, CROWDED = 1;
 /** Each ring direction's outward normal (n, ne, se, s, sw, nw). */
 const NORMAL = [[0, -1], [SQ3 / 2, -0.5], [SQ3 / 2, 0.5], [0, 1], [-SQ3 / 2, 0.5], [-SQ3 / 2, -0.5]];
 /** The edge a line clue sits on (its direction's opposite: s on the top edge, se upper-left, sw upper-right). */
@@ -93,14 +93,19 @@ export function badgesOf(board) {
     }
     for (const { x, y, n } of corners.values()) if (n >= 2) tiers[n >= 3 ? 1 : 3].push({ x, y, d: 0 });
     let best = null;
-    for (const tier of tiers) {
-      for (const p of tier) {
+    const pick = (list) => {
+      for (const p of list) {
         if (room(p.x, p.y) < ROOM) continue;
-        const d = Math.hypot(p.x - mx, p.y - my) + p.d + crowd(p.x, p.y, value);
-        if (better(d, p.y, p.x, best)) best = { d, x: p.x, y: p.y };
+        const k = crowd(p.x, p.y, value), d = Math.hypot(p.x - mx, p.y - my) + p.d + k;
+        if (better(d, p.y, p.x, best)) best = { d, x: p.x, y: p.y, k };
       }
+    };
+    for (const tier of tiers) {
+      pick(tier);
       if (best) break;
     }
+    // the best spot on the rim still among numbers: a corner where three of its cells meet may read better
+    if (best && best.k > CROWDED && tiers[0].length) pick(tiers[1]);
     if (!best) for (const p of tiers.flat()) { const r = room(p.x, p.y); if (!best || r > best.d) best = { d: r, x: p.x, y: p.y }; }
     const at = best ? { x: best.x, y: best.y } : { x: cx(board, patch.cells[0]), y: cy(board, patch.cells[0]) };
     taken.push(at);
