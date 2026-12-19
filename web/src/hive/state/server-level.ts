@@ -10,7 +10,7 @@ const strings = (a: unknown) => Array.isArray(a) && a.every((r) => typeof r === 
 export function isHiveLevel(x: unknown): x is HiveLevel {
   const l = x as HiveLevel;
   return !!l && typeof l.id === 'string' && Number.isInteger(l.w) && Number.isInteger(l.h) && strings(l.rows) && strings(l.marks) &&
-    Array.isArray(l.lines) && Number.isInteger(l.tier) && l.tier >= 1 && l.tier <= 5 && Array.isArray(l.stars) && l.stars.length === 2 &&
+    (l.patches === undefined || (strings(l.patches) && l.patches.length === l.h)) && Array.isArray(l.lines) && Number.isInteger(l.tier) && l.tier >= 1 && l.tier <= 5 && Array.isArray(l.stars) && l.stars.length === 2 &&
     typeof l.par === 'number' && l.par > 0;
 }
 

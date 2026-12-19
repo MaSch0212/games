@@ -7,11 +7,11 @@ import { createSignal } from 'solid-js';
 const KEY = 'games.hive.progress';
 export type TipState = { held: number; charge: number; used: boolean };
 type Entry = { hash: string; open: string; mistakes: number; ms: number; tips?: TipState };
-type Layout = { id: string; rows: string[]; marks: string[]; lines: unknown[] };
+type Layout = { id: string; rows: string[]; marks: string[]; lines: unknown[]; patches?: string[] };
 
 export function layoutHash(lv: Layout) {
   let h = 2166136261;
-  for (const ch of lv.rows.join('/') + '|' + lv.marks.join('/') + '|' + JSON.stringify(lv.lines)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  for (const ch of lv.rows.join('/') + '|' + lv.marks.join('/') + '|' + JSON.stringify(lv.lines) + (lv.patches ? '|' + lv.patches.join('/') : '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return (h >>> 0).toString(36);
 }
 

@@ -98,6 +98,7 @@ type HiveLevel struct {
 	Rows      []string   `json:"rows"`
 	Marks     []string   `json:"marks"`
 	Lines     []HiveLine `json:"lines"`
+	Patches   []string   `json:"patches,omitempty"`
 	Check     HiveCheck  `json:"check"`
 	UpdatedAt int64      `json:"updatedAt"`
 	Deleted   bool       `json:"deleted,omitempty"`
@@ -117,6 +118,7 @@ type HiveShared struct {
 	Rows      []string   `json:"rows"`
 	Marks     []string   `json:"marks"`
 	Lines     []HiveLine `json:"lines"`
+	Patches   []string   `json:"patches,omitempty"`
 	Tier      int        `json:"tier"`
 	Label     string     `json:"label"`
 	Stars     []int      `json:"stars"`
@@ -127,8 +129,9 @@ type HiveShared struct {
 
 // hiveExtra is what user_levels keeps of a Hive level in its extra column (the rows go into rows).
 type hiveExtra struct {
-	Marks []string   `json:"marks"`
-	Lines []HiveLine `json:"lines"`
+	Marks   []string   `json:"marks"`
+	Lines   []HiveLine `json:"lines"`
+	Patches []string   `json:"patches,omitempty"`
 }
 
 // validHive tells whether rows, marks and lines make a comb: 1 to 33 × 17 positions of known cells and marks, at least
@@ -162,8 +165,65 @@ func validHive(rows, marks []string, lines []HiveLine) bool {
 	return cells
 }
 
+// validHivePatches tells whether patches (none, or one row per row of the comb) mark groups of cells: '.' or a letter
+// per position, letters only on cells, each letter one connected group of at least two (odd-q, as web/src/hive/core).
+func validHivePatches(rows, patches []string) bool {
+	if patches == nil {
+		return true
+	}
+	h := len(rows)
+	if len(patches) != h {
+		return false
+	}
+	w := len(rows[0])
+	groups := map[byte][][2]int{}
+	for y := range patches {
+		if len(patches[y]) != w {
+			return false
+		}
+		for x := range w {
+			ch := patches[y][x]
+			if ch == '.' {
+				continue
+			}
+			if !(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z') || rows[y][x] == '.' {
+				return false
+			}
+			groups[ch] = append(groups[ch], [2]int{x, y})
+		}
+	}
+	for ch, cells := range groups {
+		if len(cells) < 2 {
+			return false
+		}
+		seen := map[[2]int]bool{cells[0]: true}
+		todo := [][2]int{cells[0]}
+		for len(todo) > 0 {
+			c := todo[len(todo)-1]
+			todo = todo[:len(todo)-1]
+			x, y := c[0], c[1]
+			// odd-q: odd columns sit half a cell lower
+			dy := -1
+			if x%2 == 1 {
+				dy = 0
+			}
+			for _, n := range [][2]int{{x, y - 1}, {x, y + 1}, {x - 1, y + dy}, {x - 1, y + dy + 1}, {x + 1, y + dy}, {x + 1, y + dy + 1}} {
+				if n[0] < 0 || n[1] < 0 || n[0] >= w || n[1] >= h || seen[n] || patches[n[1]][n[0]] != ch {
+					continue
+				}
+				seen[n] = true
+				todo = append(todo, n)
+			}
+		}
+		if len(seen) != len(cells) {
+			return false
+		}
+	}
+	return true
+}
+
 func (l HiveLevel) valid() bool {
-	return uuid.MatchString(l.ID) && validHive(l.Rows, l.Marks, l.Lines) && l.UpdatedAt > 0
+	return uuid.MatchString(l.ID) && validHive(l.Rows, l.Marks, l.Lines) && validHivePatches(l.Rows, l.Patches) && l.UpdatedAt > 0
 }
 
 func (l HiveLevel) record() record {
@@ -172,7 +232,7 @@ func (l HiveLevel) record() record {
 	if lines == nil {
 		lines = []HiveLine{}
 	}
-	extra, _ := json.Marshal(hiveExtra{Marks: l.Marks, Lines: lines})
+	extra, _ := json.Marshal(hiveExtra{Marks: l.Marks, Lines: lines, Patches: l.Patches})
 	return record{id: l.ID, name: cleanText(l.Name), rows: l.Rows, checked: string(checked), extra: string(extra),
 		updatedAt: l.UpdatedAt, deleted: l.Deleted, author: l.Author, published: l.Published, copied: l.Copied}
 }
@@ -184,6 +244,7 @@ func hiveLevel(r record) HiveLevel {
 	var x hiveExtra
 	json.Unmarshal([]byte(r.extra), &x)
 	l.Marks = x.Marks
+	l.Patches = x.Patches
 	if x.Lines != nil {
 		l.Lines = x.Lines
 	}
@@ -210,7 +271,7 @@ func hiveShared(l HiveLevel) HiveShared {
 	if stars == nil {
 		stars = []int{}
 	}
-	return HiveShared{ID: l.ID, Name: l.Name, Author: l.Author, W: l.W, H: l.H, Rows: l.Rows, Marks: l.Marks, Lines: l.Lines,
+	return HiveShared{ID: l.ID, Name: l.Name, Author: l.Author, W: l.W, H: l.H, Rows: l.Rows, Marks: l.Marks, Lines: l.Lines, Patches: l.Patches,
 		Tier: l.Check.Tier, Label: l.Check.Label, Stars: stars, Par: l.Check.Par, Features: f, Published: l.Published}
 }
 

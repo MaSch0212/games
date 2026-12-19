@@ -122,3 +122,47 @@ func TestHiveDraftsSyncAndPublish(t *testing.T) {
 		t.Fatalf("still shared: %+v", list)
 	}
 }
+
+func TestHivePatches(t *testing.T) {
+	for name, p := range map[string][]string{
+		"none":     nil,
+		"one":      {"..a.", "..a.", "...."},
+		"touching": {".ab.", ".ab.", "...."},
+	} {
+		if !validHivePatches(comb, p) {
+			t.Errorf("refused %s", name)
+		}
+	}
+	for name, p := range map[string][]string{
+		"split":        {".a..", "...a", "...."},
+		"one cell":     {".a..", "....", "...."},
+		"on a gap":     {"a...", "a...", "...."},
+		"short row":    {"..a", "..a", "..."},
+		"too few rows": {"..a.", "..a."},
+		"a digit":      {"..1.", "..1.", "...."},
+	} {
+		if validHivePatches(comb, p) {
+			t.Errorf("took %s", name)
+		}
+	}
+}
+
+func TestHivePatchesKept(t *testing.T) {
+	l := HiveLevel{ID: "00000000-0000-4000-8000-000000000001", Name: "p", Rows: comb, Marks: combMarks, Lines: combLines,
+		Patches: []string{"..a.", "..a.", "...."}, Check: hiveOK, UpdatedAt: 1}
+	if !l.valid() {
+		t.Fatal("refused a level with a patch")
+	}
+	back := hiveLevel(l.record())
+	if strings.Join(back.Patches, "/") != "..a./..a./...." || strings.Join(hiveShared(back).Patches, "/") != "..a./..a./...." {
+		t.Fatalf("patches lost: %v", back.Patches)
+	}
+	l.Patches = []string{".a..", "....", "...."}
+	if l.valid() {
+		t.Fatal("took a one-cell patch")
+	}
+	plain := hiveLevel(HiveLevel{ID: l.ID, Rows: comb, Marks: combMarks, UpdatedAt: 1}.record())
+	if raw, _ := json.Marshal(plain); strings.Contains(string(raw), "patches") {
+		t.Fatalf("a level without patches says patches: %s", raw)
+	}
+}

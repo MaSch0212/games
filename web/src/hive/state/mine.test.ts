@@ -86,3 +86,20 @@ test('only a level that can be won without a guess can be shared, and a shared o
   expect(mod.mine.update(l.id, 'Changed', comb)).toBe(false);
   expect(mod.mine.remove(l.id)).toBe(false);
 });
+
+test('patches stay with an own level: kept, played, synced, and a changed patch drops the check', async () => {
+  const withPatch: Layout = { ...comb, patches: ['.a.', '.a.'] };
+  const l = mod.mine.create('Patched', withPatch, ok);
+  expect(mod.mine.find(l.id)!.patches).toEqual(['.a.', '.a.']);
+  expect(mod.playable(mod.mine.find(l.id)!)!.patches).toEqual(['.a.', '.a.']);
+  mod.mine.update(l.id, 'Patched', { ...comb, patches: ['aa.', '...'] });
+  expect(mod.mine.find(l.id)!.check).toBeUndefined();
+  vi.resetModules();
+  const again = await import('./mine');
+  expect(again.mine.find(l.id)!.patches).toEqual(['aa.', '...']);
+  const held: MyHiveLevel[] = [];
+  server(held);
+  await account.refreshAccount();
+  await mod.createMineSync().now();
+  expect(held.find((x) => x.id === l.id)!.patches).toEqual(['aa.', '...']);
+});

@@ -42,14 +42,17 @@ export type MyHiveLevel = Layout & {
 
 export type PublishResult = 'ok' | 'offline' | 'signin' | 'refused' | 'error';
 
-const layoutKey = (l: Layout) => JSON.stringify([l.w, l.h, l.rows, l.marks, l.lines]);
+// a level without patches keeps the key it had before there were patches
+const layoutKey = (l: Layout) => JSON.stringify([l.w, l.h, l.rows, l.marks, l.lines, ...(l.patches ? [l.patches] : [])]);
 const strings = (a: unknown, n: number) => Array.isArray(a) && a.length === n && a.every((r) => typeof r === 'string');
-const copyLayout = (l: Layout): Layout => ({ w: l.w, h: l.h, rows: [...l.rows], marks: [...l.marks], lines: l.lines.map((x) => [...x] as Line) });
+const copyLayout = (l: Layout): Layout => ({
+  w: l.w, h: l.h, rows: [...l.rows], marks: [...l.marks], lines: l.lines.map((x) => [...x] as Line), ...(l.patches ? { patches: [...l.patches] } : {}),
+});
 
 function isLevel(x: unknown): x is MyHiveLevel {
   const l = x as MyHiveLevel;
   return !!l && typeof l.id === 'string' && UUID.test(l.id) && typeof l.name === 'string' && Number.isInteger(l.w) && l.w >= 1 &&
-    Number.isInteger(l.h) && l.h >= 1 && strings(l.rows, l.h) && strings(l.marks, l.h) && typeof l.updatedAt === 'number';
+    Number.isInteger(l.h) && l.h >= 1 && strings(l.rows, l.h) && strings(l.marks, l.h) && (l.patches === undefined || strings(l.patches, l.h)) && typeof l.updatedAt === 'number';
 }
 
 /** A level as stored or received, with a check that makes sense (or none: "unknown" is the server's word for none). */
@@ -117,6 +120,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
       const l = levels[at(id)];
       if (!l || l.deleted || l.publishedAt) return false;
       const next: MyHiveLevel = { ...l, name, ...copyLayout(layout), updatedAt: clock() };
+      if (!layout.patches) delete next.patches;
       if (layoutKey(l) !== layoutKey(layout)) delete next.check;
       if (JSON.stringify({ ...l, updatedAt: 0 }) === JSON.stringify({ ...next, updatedAt: 0 })) return true;
       put(next);
