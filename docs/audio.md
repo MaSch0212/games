@@ -192,6 +192,6 @@ their match (1 = the same; how low a match still sounds seamless is not measured
 `<song>.loop.seam.wav` (the loop's last 8 s, then its first 8 s: the seam, to listen to). `--pick N` writes another
 candidate; `--bpm` corrects a tempo detected at half or double; `--min` and `--max` set the length (40 to 240 s).
 
-Start from a WAV: MP3 and M4A add silence at both ends, which shifts the cut. Tested on MintoDog's tracks, which
+Any format ffmpeg reads works, MP3 included: both cut points lie inside the song, so the silence MP3 adds at its ends does not matter. Tested on MintoDog's tracks, which
 are loops already: three copies of Stage Select gave 153.600 s (two loops), and In-Game 1 with an intro and a fade
 added gave 130.17 s, its own loop.

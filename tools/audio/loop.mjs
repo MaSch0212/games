@@ -11,8 +11,8 @@
 //   --pick N           write candidate N of that list instead of the best one
 //
 // Writes <out>.wav (default: <song>.loop.wav next to the song) and <out>.seam.wav: the loop's last 8 s and its first
-// 8 s, to hear the seam without waiting for it. The song can be any format ffmpeg reads; WAV is best (MP3 and M4A
-// add silence at both ends, which shifts the cut). See docs/audio.md, "Making a song loop".
+// 8 s, to hear the seam without waiting for it. The song can be any format ffmpeg reads (MP3 too: the
+// cut points lie inside the song, so the silence an MP3 adds at its ends does not matter). See docs/audio.md, "Making a song loop".
 import { execFileSync } from 'node:child_process';
 import { basename, dirname, extname, join } from 'node:path';
 const FF = process.env.FFMPEG ?? 'ffmpeg'; // ffmpeg on the PATH, or its path in FFMPEG
