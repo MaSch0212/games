@@ -24,8 +24,11 @@ const OPEN_MS = 280, SHAKE_MS = 420, BEE_MS = 650, WIN_MS = 1400;
 const FACE_MS = 700, FLINCH_MS = 1400;
 /** Pim's hop when a cap comes off. */
 const HOP_MS = 340;
-/** How far a cap stands up from the comb, and how deep an opened cell sinks (of a cell's radius). */
-const RISE = 0.26, SINK = 0.22;
+/**
+ * How far a cell stands up (of its radius): a cap, and lower an opened cell; how deep an empty cell's hollow is
+ * (honey fills its cell, so it has none).
+ */
+const RISE = 0.26, RISE_OPEN = 0.2, SINK = 0.22;
 
 /** Pausing and resuming: the board fades between its play and its bare shape. */
 const FADE_MS = 450;
@@ -46,7 +49,7 @@ const EDGE = {
 const PALETTE = {
   dark: {
     bg: '#1d150c', bgDot: 'rgba(255, 214, 140, 0.04)',
-    cap: ['#f6e2a6', '#e7c46f', '#b98d3a'], capEdge: '#7a5a22', capSide: ['#9a6f2c', '#5e4119'], tabSide: '#5e4119',
+    cap: ['#f6e2a6', '#e7c46f', '#b98d3a'], capEdge: '#7a5a22', capSide: ['#9a6f2c', '#5e4119'], honeySide: ['#b5650a', '#6e3a05'], combSide: ['#8a6430', '#4a3415'], tabSide: '#5e4119',
     honey: ['#ffcf5a', '#f0a21b', '#b5650a'], honeyEdge: '#6b3a06', drop: 'rgba(255, 248, 225, 0.85)',
     comb: ['#4d3624', '#3a2819'], combEdge: '#21160c', num: '#f8ead0', numDim: '#bfa98a',
     line: '#f8ead0', tab: '#3a2819', tabEdge: '#a9864f',
@@ -55,7 +58,7 @@ const PALETTE = {
   },
   light: {
     bg: '#f4e6c6', bgDot: 'rgba(120, 80, 20, 0.06)',
-    cap: ['#fff3c9', '#f2d488', '#c99a45'], capEdge: '#9b7330', capSide: ['#c08f45', '#8a6128'], tabSide: '#8a6128',
+    cap: ['#fff3c9', '#f2d488', '#c99a45'], capEdge: '#9b7330', capSide: ['#c08f45', '#8a6128'], honeySide: ['#b9680c', '#7a4307'], combSide: ['#a87c3c', '#6e4e22'], tabSide: '#8a6128',
     honey: ['#ffd56a', '#f3a51f', '#b9680c'], honeyEdge: '#7a4307', drop: 'rgba(255, 250, 232, 0.9)',
     comb: ['#6b4a2f', '#553a24'], combEdge: '#3a2716', num: '#fff3dc', numDim: '#d8c3a2',
     line: '#4a3220', tab: '#fff3dc', tabEdge: '#9b7330',
@@ -177,28 +180,28 @@ export function createRenderer(canvas, stage, board, opts = {}) {
 
   /**
    * A cell's picture at the current size: 'cap', 'honey', 'comb' or 'shape' (paused). Seen a little from the front,
-   * like Sokoban's blocks: a cap (and the paused shape) stands up, its side showing below its top; an opened cell is
-   * sunk into the comb, its upper wall in shade. The picture is as wide as the cell and taller by the cap's side; its
-   * top part is the cell (draw it with `put`).
+   * like Sokoban's blocks: every cell stands up, its side showing below its top, a cap (and the paused shape) higher
+   * than an opened cell; an empty cell is hollow, its upper wall in shade. The picture is as wide as the cell and taller
+   * by its side; its top part is the cell (draw it with `put`).
    */
   function sprite(kind) {
     const dpr = pixelRatio(), r = unit() * 0.97, px = Math.ceil(2 * r * dpr) + 4, key = `${kind}|${px}`;
     let pic = sprites.get(key);
     if (pic) return pic;
     pic = document.createElement('canvas');
-    const m = px / 2, rr = r * dpr, rise = rr * RISE;
+    const m = px / 2, rr = r * dpr, rise = rr * (kind === 'cap' || kind === 'shape' ? RISE : RISE_OPEN);
     pic.width = px; pic.height = px + Math.ceil(rise);
     const g = pic.getContext('2d');
-    if (kind === 'cap' || kind === 'shape') {
+    {
       // the side: the same hexagon set down by its height, darker to the bottom; the top covers all but its lower rim
       const side = g.createLinearGradient(0, m, 0, m + rr + rise);
-      const [s0, s1] = kind === 'cap' ? C.capSide : [C.shapeSide, C.shapeSide];
+      const [s0, s1] = kind === 'shape' ? [C.shapeSide, C.shapeSide] : C[kind + 'Side'];
       side.addColorStop(0, s0); side.addColorStop(1, s1);
       g.beginPath();
       for (let k = 0; k <= 3; k++) { const a = (Math.PI / 3) * k; g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a) + rise); }
       for (let k = 3; k >= 0; k--) { const a = (Math.PI / 3) * k; g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a)); }
       g.closePath(); g.fillStyle = side; g.fill();
-      g.lineWidth = Math.max(1, rr * 0.06); g.strokeStyle = kind === 'cap' ? C.capEdge : C.shapeEdge; g.stroke();
+      g.lineWidth = Math.max(1, rr * 0.04); g.strokeStyle = C[kind + 'Edge']; g.stroke();
       // the side's corners: an edge where two faces meet
       g.strokeStyle = 'rgba(0, 0, 0, 0.18)'; g.lineWidth = Math.max(1, rr * 0.04);
       for (const k of [1, 2]) { const a = (Math.PI / 3) * k, x = m + rr * Math.cos(a), y = m + rr * Math.sin(a); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + rise); g.stroke(); }
@@ -233,15 +236,15 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       g.lineWidth = Math.max(1, rr * 0.1); g.strokeStyle = C.combEdge; g.stroke();
       hexPath(g, m, m, rr * 0.82); g.lineWidth = Math.max(1, rr * 0.04); g.strokeStyle = 'rgba(0, 0, 0, 0.25)'; g.stroke();
     }
-    if (kind === 'honey' || kind === 'comb') {
-      // sunk: the cell's upper wall in shade (the cell less itself set down) and a light lip on its lower edge
+    if (kind === 'comb') {
+      // hollow: the cell's upper wall in shade (the cell less itself set down) and a light lip on its lower edge
       g.save(); hexPath(g, m, m, rr * 0.96); g.clip();
       g.beginPath();
       for (let k = 0; k < 6; k++) { const a = (Math.PI / 3) * k; g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a)); }
       g.closePath();
       for (let k = 5; k >= 0; k--) { const a = (Math.PI / 3) * k; g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a) + rr * SINK); }
       g.closePath();
-      g.fillStyle = kind === 'honey' ? 'rgba(90, 40, 0, 0.4)' : 'rgba(0, 0, 0, 0.42)'; g.fill('evenodd');
+      g.fillStyle = 'rgba(0, 0, 0, 0.42)'; g.fill('evenodd');
       g.restore();
       g.beginPath();
       for (let k = 0; k <= 3; k++) { const a = (Math.PI / 3) * k, q = rr * 0.93; g.lineTo(m + q * Math.cos(a), m + q * Math.sin(a)); }
@@ -302,7 +305,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const lit = hidden ? new Set() : hintCells();
     // the honey counts asked about: kept bright (not counted themselves, but what the spotlight is for)
     const sources = new Set(hidden ? [] : [...hints, ...(held ? [held] : [])].filter((h) => h[0] === 'r').map((h) => +h.slice(1)));
-    // the opened cells first (sunk), then the caps over them from the top down, each side over what lies below it
+    // the opened cells first (lower), then the caps over them from the top down, each side over what lies below it
     for (const raised of [false, true]) for (const c of drawOrder()) {
       const [sx, sy] = toScreen(cx(c), cy(c));
       if (sx < -u * 2 || sy < -u * 2 || sx > W + u * 2 || sy > H + u * 2) continue;
