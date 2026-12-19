@@ -86,7 +86,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
       },
       async hint(my) {
         reset();
-        const tab = r!.tabPoint(0), cell = r!.pointOf(radius), tap = t('ctl.tap');
+        const tab = r!.tabPoint(0), cell = r!.pointOf(radius), tap = '';
         if (!(await wait(700, my))) return false;
         // light the line, then the honey count beside it: both stay lit
         for (const [p, key] of [[tab, 'l0'], [cell, 'r' + radius]] as const) {
@@ -144,7 +144,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
         const btn = (): [number, number] => [pauseBtn.offsetLeft + pauseBtn.offsetWidth / 2 - canvas.offsetLeft, pauseBtn.offsetTop + pauseBtn.offsetHeight / 2 - canvas.offsetTop];
         const pressBtn = async () => {
           if (!(await moveTo(btn(), my))) return false;
-          return click(t('ctl.tap'), 'left', my);
+          return click('', 'left', my);
         };
         if (!(await wait(700, my))) return false;
         for (const c of order.slice(0, 2)) { if (!(await open(play, c, my))) return false; clockOn = true; }
