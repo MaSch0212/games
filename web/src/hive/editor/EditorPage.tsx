@@ -8,6 +8,7 @@ import { useBeforeLeave, useNavigate, useParams } from '@solidjs/router';
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { signedIn, signInEnabled, username } from '../../shared/account';
 import { BackLink } from '../../shared/BackLink';
+import { ClearButton } from '../../shared/ClearButton';
 import { Icon } from '../../shared/Icon';
 import { usePageClass } from '../../shared/page';
 import { TIERS } from '../core/classify.js';
@@ -367,9 +368,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
                 <button type="button" data-sfx="open" title={t('fillTitle')} onClick={askFill}>
                   <Icon name="wand-sparkles" /><span class="lbl">{t('generate')}</span>
                 </button>
-                <button type="button" onClick={() => commit(START)}>
-                  <Icon name="trash-2" /><span class="lbl">{t('clearBoard')}</span>
-                </button>
+                <ClearButton label={t('clearBoard')} confirm={t('restartConfirm')} empty={cellCount(level()) === 0} onClear={() => commit(START)} />
               </div>
             </Show>
             <div class="grp">

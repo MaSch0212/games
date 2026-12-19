@@ -6,6 +6,7 @@ import { useBeforeLeave, useNavigate, useParams } from '@solidjs/router';
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
 import { signedIn, signInEnabled, username } from '../../shared/account';
 import { BackLink } from '../../shared/BackLink';
+import { ClearButton } from '../../shared/ClearButton';
 import { Icon } from '../../shared/Icon';
 import { usePageClass } from '../../shared/page';
 import { theme } from '../../shared/theme';
@@ -332,9 +333,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
                 <button type="button" data-sfx="toggle" title={t('powerMeterTitle')} aria-pressed={powers()} class="ed-toggle" classList={{ on: powers() }} onClick={() => setPowers((p) => !p)}>
                   <Icon name="zap" /><span class="lbl">{t('powerMeter')}</span>
                 </button>
-                <button type="button" onClick={() => { if (window.confirm(t('clearConfirm'))) commit(['.'.repeat(EDITOR_COLS)]); }}>
-                  <Icon name="trash-2" /><span class="lbl">{t('clearBoard')}</span>
-                </button>
+                <ClearButton label={t('clearBoard')} confirm={t('restartConfirm')} empty={rows().every((r) => !/[^.]/.test(r))} onClear={() => commit(['.'.repeat(EDITOR_COLS)])} />
               </div>
             </Show>
             <div class="grp">
