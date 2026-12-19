@@ -1,0 +1,147 @@
+// Hive's level format and the meaning of its clues.
+//
+// A level: { id?, w, h, rows: string[], marks: string[], lines: [x, y, dir, mod][], stars?, tier? }
+//   rows[y][x]:  '.' gap, 'e' empty capped, 'E' empty open, 'h' honey capped, 'H' honey open
+//   marks[y][x]: on empty cells 'n' a count, 'c' a count whose honey is together {n}, 'a' apart -n-, 'q' hidden ?;
+//                on honey cells 'r' shows the honey within two steps, '.' nothing; '.' on gaps
+//   lines:       a line clue on cell (x, y), drawn on its top edge ('s': counts down), upper-left edge ('se': counts
+//                down-right) or upper-right edge ('sw': counts down-left); mod '' plain, 'c' together, 'a' apart.
+//                It counts the honey from its cell (included) to the board's end; gaps on the way are skipped.
+import { MAX_H, MAX_W, lineFrom, ring, within2 } from './grid.js';
+
+/** Clue marks (Board.mark, Line.mod). */
+export const NONE = 0, PLAIN = 1, TOGETHER = 2, APART = 3, HIDDEN = 4, RADIUS = 5;
+const MARK_OF = { '.': NONE, n: PLAIN, c: TOGETHER, a: APART, q: HIDDEN, r: RADIUS };
+const MARK_CH = ['.', 'n', 'c', 'a', 'q', 'r'];
+const MOD_OF = { '': PLAIN, c: TOGETHER, a: APART };
+const MOD_CH = { [PLAIN]: '', [TOGETHER]: 'c', [APART]: 'a' };
+/** The position beyond a line clue's edge (where the clue is drawn). */
+export const BEHIND = { s: 'n', se: 'nw', sw: 'ne' };
+
+/**
+ * The level as arrays: cells numbered 0..n-1 row by row. idx: position (y * w + x) -> cell or -1. rings[c]: the six
+ * ring entries (cell or -1); radius[c]: the cells within two steps; lines: { cell, dir, mod, cells }.
+ */
+export function parse(level) {
+  const { w, h } = level;
+  const idx = new Int16Array(w * h).fill(-1);
+  const pos = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (level.rows[y][x] !== '.') { idx[y * w + x] = pos.length; pos.push([x, y]); }
+  const n = pos.length;
+  const honey = new Uint8Array(n), open = new Uint8Array(n), mark = new Uint8Array(n);
+  pos.forEach(([x, y], c) => {
+    const ch = level.rows[y][x];
+    honey[c] = ch === 'h' || ch === 'H' ? 1 : 0;
+    open[c] = ch === 'E' || ch === 'H' ? 1 : 0;
+    mark[c] = MARK_OF[level.marks?.[y]?.[x] ?? '.'] ?? NONE;
+  });
+  const at = (p) => (p ? idx[p[1] * w + p[0]] : -1);
+  const rings = pos.map(([x, y]) => ring(w, h, x, y).map(at));
+  const radius = pos.map(([x, y]) => within2(w, h, x, y).map(at).filter((c) => c >= 0));
+  const board = { w, h, n, idx, pos, honey, open, mark, rings, radius, lines: [] };
+  board.lines = (level.lines || []).map(([x, y, dir, mod]) => makeLine(board, idx[y * w + x], dir, MOD_OF[mod] ?? PLAIN));
+  return board;
+}
+
+/** A line clue on `cell` counting along `dir`. */
+export function makeLine(board, cell, dir, mod = PLAIN) {
+  const [x, y] = board.pos[cell];
+  const cells = lineFrom(board.w, board.h, x, y, dir).map(([a, b]) => board.idx[b * board.w + a]).filter((c) => c >= 0);
+  return { cell, dir, mod, cells };
+}
+
+/** The level JSON of a board (keeps id, stars and tier when given in `extra`). */
+export function serialize(board, extra = {}) {
+  const rows = [], marks = [];
+  for (let y = 0; y < board.h; y++) {
+    let r = '', m = '';
+    for (let x = 0; x < board.w; x++) {
+      const c = board.idx[y * board.w + x];
+      if (c < 0) { r += '.'; m += '.'; continue; }
+      r += board.honey[c] ? (board.open[c] ? 'H' : 'h') : board.open[c] ? 'E' : 'e';
+      m += MARK_CH[board.mark[c]];
+    }
+    rows.push(r);
+    marks.push(m);
+  }
+  const lines = board.lines.map((l) => [...board.pos[l.cell], l.dir, MOD_CH[l.mod]]);
+  return { ...extra, w: board.w, h: board.h, rows, marks, lines };
+}
+
+export const ringCells = (board, c) => board.rings[c];
+export const radiusCells = (board, c) => board.radius[c];
+
+/** The cells a clue counts: { kind: 'cell', cell } or { kind: 'line', line }. */
+export function clueCells(board, clue) {
+  if (clue.kind === 'line') return clue.line.cells;
+  return board.honey[clue.cell] ? board.radius[clue.cell] : board.rings[clue.cell].filter((c) => c >= 0);
+}
+
+/** The number a clue shows. */
+export function clueValue(board, clue) {
+  let k = 0;
+  for (const c of clueCells(board, clue)) k += board.honey[c];
+  return k;
+}
+
+/** The clue's mark: PLAIN, TOGETHER, APART, HIDDEN or RADIUS. */
+export const clueMod = (board, clue) => (clue.kind === 'line' ? clue.line.mod : board.mark[clue.cell]);
+
+/** Whether the honey positions form one run (0 or 1 honey: yes). On a ring the run may wrap around. */
+export function isTogether(flags, circular) {
+  const n = flags.length;
+  let k = 0;
+  for (const f of flags) k += f ? 1 : 0;
+  if (k <= 1) return true;
+  if (k === n) return true;
+  let starts = 0;
+  for (let i = 0; i < n; i++) {
+    const prev = i === 0 ? (circular ? flags[n - 1] : 0) : flags[i - 1];
+    if (flags[i] && !prev) starts++;
+  }
+  return starts === 1;
+}
+
+/** The order a clue's run mark judges: the ring's six positions (a gap is never honey), or the line's cells. */
+export function runFlags(board, clue, isHoney = (c) => board.honey[c] === 1) {
+  if (clue.kind === 'line') return clue.line.cells.map(isHoney);
+  return board.rings[clue.cell].map((c) => c >= 0 && isHoney(c));
+}
+
+/** Whether the clue's run mark holds for the board's honey (true for plain and hidden counts). */
+export function clueHolds(board, clue) {
+  const mod = clueMod(board, clue);
+  if (mod !== TOGETHER && mod !== APART) return true;
+  const together = isTogether(runFlags(board, clue), clue.kind === 'cell');
+  return mod === TOGETHER ? together : !together;
+}
+
+/** What is wrong with a level: 'size', 'empty', 'mark', 'lineEdge', 'apartSmall', 'run'. */
+export function levelErrors(level) {
+  const errs = new Set();
+  const { w, h } = level;
+  if (!(w >= 1 && h >= 1 && w <= MAX_W && h <= MAX_H) || level.rows?.length !== h || level.rows.some((r) => r.length !== w) || level.marks?.length !== h || level.marks.some((r) => r.length !== w)) {
+    return ['size'];
+  }
+  const b = parse(level);
+  if (!b.n) errs.add('empty');
+  for (let c = 0; c < b.n; c++) {
+    const m = level.marks[b.pos[c][1]][b.pos[c][0]];
+    const ok = b.honey[c] ? m === '.' || m === 'r' : 'ncaq'.includes(m);
+    if (!ok) errs.add('mark');
+    else if (!b.honey[c]) checkRun(b, { kind: 'cell', cell: c });
+  }
+  for (const [x, y, dir] of level.lines || []) {
+    const c = x >= 0 && y >= 0 && x < w && y < h ? b.idx[y * w + x] : -1;
+    const behind = c >= 0 && BEHIND[dir] ? ring(w, h, x, y)[['n', 'ne', 'se', 's', 'sw', 'nw'].indexOf(BEHIND[dir])] : null;
+    if (c < 0 || !BEHIND[dir] || (behind && b.idx[behind[1] * w + behind[0]] >= 0)) errs.add('lineEdge');
+  }
+  for (const line of b.lines) if (line.cell >= 0) checkRun(b, { kind: 'line', line });
+  return [...errs];
+
+  function checkRun(board, clue) {
+    const mod = clueMod(board, clue);
+    if (mod === APART && clueValue(board, clue) < 2) errs.add('apartSmall');
+    else if (!clueHolds(board, clue)) errs.add('run');
+  }
+}
