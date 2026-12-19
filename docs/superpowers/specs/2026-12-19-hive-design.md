@@ -54,15 +54,16 @@ Clues (each one is part of the level, placed by the generator or the author):
    clue (a plain `2` says nothing about touching); thinning may drop a mark or turn a count into `?`, never remove it.
 2. **Honey cell**: may show how many honey cells lie within two steps (the 18 positions around it, itself excluded). No
    `{}` or `-` variants.
-3. **Line clue**: sits on a position without a cell (outside the comb or in a hole) and points along one of the six
-   directions of the hex grid (vertical, or across the slanted edges), drawn rotated towards the cell edge it faces.
-   A clue sits on the gap right next to the cell edge it faces (so one gap can hold several clues, one per
-   direction); clue positions are inside the 33 × 17 grid, so the comb itself is at most 31 × 15 when edges carry clues
-   (our call). It counts the honey cells on that line from the clue to the end of the board; gaps on the way do not stop it. A
-   clue in a hole counts only the cells beyond it, so on one line an outer clue includes everything an inner clue
-   counts (owner's example: an edge `5` and a hole `1` further along mean 4 honey cells between them). Variants `{n}`
-   (the honey cells of that stretch are consecutive in the order of the stretch's cells, gaps skipped) and `-n-` (not
-   consecutive, n ≥ 2). No `?` on lines.
+3. **Line clue**: belongs to the first cell of the line it counts and is drawn just outside one of that cell's three
+   **top edges** (owner: so the numbers stay readable, never upside down), rotated towards that edge: on the top edge
+   it counts the column downwards, on the upper-left edge the line down-right, on the upper-right edge the line
+   down-left. The position beyond that edge must be a gap (outside the comb or a hole). It counts the honey cells from
+   its cell (included) to the end of the board along that direction; gaps on the way do not stop it. So a clue at a
+   hole counts only the cells beyond the hole, and on one line an outer clue includes everything an inner one counts
+   (owner's example: an edge `5` and a hole `1` further along mean 4 honey cells between them). Clues are drawn in
+   the margin around the grid where needed, so a level with line clues is still up to 33 × 17 cells. Variants `{n}`
+   (the honey cells of the stretch are consecutive in the order of its cells, gaps skipped) and `-n-` (not
+   consecutive, n ≥ 2), optional per clue as on cells. No `?` on lines.
 
 ### Stars and badges
 
@@ -175,7 +176,9 @@ a line (the owner's 5 and 1 example); the controls for the device in use (mouse 
 
 ### Campaign
 
-About 70 levels. Chapters (each: a help card, 2-3 tiny tutorial levels that need only that feature, then Easy up to
+The chapters below (about 70 levels), then the generated tail (above, Leaderboard), Hard to Master in mixed order.
+The full campaign is built only after the owner signs off the generator (after the polish rounds), so it is not
+regenerated. Chapters (each: a help card, 2-3 tiny tutorial levels that need only that feature, then Easy up to
 Hard/Expert with what came before):
 
 1. Basics: neighbour counts, open start cells.
@@ -200,7 +203,10 @@ Hard/Expert with what came before):
 
 ### Leaderboard
 
-Sokoban's scale (12 per tier step, 6 per star, 12 for Flawless): Hive levels take a while like Sokoban's. Daily at half.
+Owner: between Sokoban and Bubbles, **8 per tier step, 4 per star, 8 for Flawless** (Hive has no second badge). Daily at
+half. The whole campaign done perfectly is worth as much as Sokoban's (710 levels today: 12 × 2301 tier steps + 42 ×
+710 = 57,432 points). At 8 × tier + 20 per level that takes about 1,250 Hive levels (with an average tier near 3.2):
+the chapters below, then a long generated tail like Sokoban's, sized by the build script to hit the total.
 
 ### Achievements
 
@@ -237,7 +243,8 @@ Each step is playable and committed before the next (with a changeset where play
 
 1. Core: grid, rules, solver, classifier, generator, bench (Master full size < 60 s), tests.
 2. Play screen: renderer, controls, overlays, mistakes, saved state, help cards, sounds, Pim.
-3. Campaign build script, then the 4 polish rounds with subagents, then the shipped campaign.
+3. Campaign build script and a small sample campaign, then the 4 polish rounds with subagents; the owner signs off
+   the generator; only then the full campaign is built.
 4. Hub, Endless, daily and holidays (server), leaderboard, achievements, Workshop and editor, holiday art.
 5. README section, `docs/game-frame.md` column, `games.json` entry (Beta), cover.
 
