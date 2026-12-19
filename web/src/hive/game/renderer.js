@@ -568,9 +568,10 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     // smoke: a puff now and then while idle
     if (!reducedMotion && !opts.silent && now > pim.puffAt) { smoke.push({ t0: now, dx: Math.random() - 0.3 }); pim.puffAt = now + 2600 + Math.random() * 2400; }
     smoke = smoke.filter((p) => now - p.t0 < 1800);
+    drawPim(now);
+    // over Pim: what lies out of view must show wherever it is
     drawOffscreen();
     drawTipArrow(now);
-    drawPim(now);
   }
 
   /** Where the tip's arrow sits when its cell is out of view: at the edge towards it ({ x, y, ang }), else null. */
