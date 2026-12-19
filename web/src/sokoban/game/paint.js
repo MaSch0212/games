@@ -27,12 +27,18 @@ const webkit = typeof navigator !== 'undefined' && /AppleWebKit\//.test(navigato
 export const defaultGlowMode = webkit ? 'direct' : 'canvas';
 let glowMode = defaultGlowMode;
 export function setGlowMode(mode) { glowMode = mode; forgetGlows(); }
+// Crates (drawBox) have a switch of their own: a picture of a whole crate replaces some fifteen shapes, not one glow,
+// so it may pay off where the glows do not. Measured faster in Chromium; not yet on an iPhone, so WebKit draws them
+// until /sokoban/bench shows otherwise.
+export const defaultCrateMode = defaultGlowMode;
+let crateMode = defaultCrateMode;
+export function setCrateMode(mode) { crateMode = mode; forgetGlows(); }
 const glows = new Map(); // id -> canvas, or null (no canvas: draw directly)
 let glowPixels = 0;
 function forgetGlows() { glows.clear(); glowPixels = 0; }
-function cached(key, cx, cy, half, paint) {
+function cached(key, cx, cy, half, paint, mode = glowMode) {
   const dpr = pixelRatio(), size = Math.ceil(2 * half * dpr);
-  if (key === null || !size || glowMode === 'direct') { paint(); return; }
+  if (key === null || !size || mode === 'direct') { paint(); return; }
   const id = `${key}|${size}|${dpr}`;
   let pic = glows.get(id);
   if (pic === undefined) {
@@ -1262,7 +1268,7 @@ export function drawBox(x, y, t, col, home, scale = 1, alpha = 1, lift = 0) {
   const blur = home ? Math.round(t * (0.35 + 0.12 * Math.sin(T / 300))) : 0;
   // A crate of its full size is a picture of the tile (the many shapes of it cost more than copying one); one that
   // grows or shrinks is drawn, to stay sharp.
-  cached(scale === 1 && !DECO ? `crate|${col}|${home ? blur : '-'}|${t}` : null, x + t / 2, y + t / 2, t / 2 + reach(blur), () => crate(x, y, t, col, home, blur));
+  cached(scale === 1 && !DECO ? `crate|${col}|${home ? blur : '-'}|${t}` : null, x + t / 2, y + t / 2, t / 2 + reach(blur), () => crate(x, y, t, col, home, blur), crateMode);
   if (DECO) crateExtras(kit, DECO, x, y, t);
   ctx.restore();
 }

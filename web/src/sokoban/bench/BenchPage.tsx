@@ -1,10 +1,12 @@
 // /sokoban/bench: how long the board takes to draw a frame on this device. A tool for comparing versions of the
 // drawing code (run it before and after a change, on the same device), not a page for players: English only, linked
 // from nowhere. Each scene is drawn in rounds of frames with the idle animation running; the median round counts.
+// Glows and crates are each drawn directly and from cached pictures (paint.js), in every combination: which is faster
+// differs by browser.
 import { A } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { parseLevel } from '../core/engine.js';
-import { setDeco, defaultGlowMode, glowModes, pixelRatio, setGlowMode } from '../game/paint.js';
+import { setDeco, defaultCrateMode, defaultGlowMode, glowModes, pixelRatio, setCrateMode, setGlowMode } from '../game/paint.js';
 import { createRenderer } from '../game/renderer.js';
 
 const SCENES = [
@@ -27,6 +29,10 @@ const SCENES = [
     name: 'level 534 (12 x 10, lasers and doors)',
     rows: ['############', '### ########', '# #I #######', '# # $  #D###', '#X@.    *###', '#  # U #.###', '# x $  $$  #', '#   #  #   #', '#      ..###', '############'],
   },
+  {
+    name: 'crates (12, four of them home)',
+    rows: ['###########', '#@        #', '# $ $ $ $ #', '# * * * * #', '#         #', '# $ $ $ $ #', '# . . . . #', '# . . . . #', '###########'],
+  },
 ];
 const WARMUP = 30, ROUND = 120, ROUNDS = 5;
 
@@ -44,7 +50,7 @@ export function BenchPage() {
 
   const device = () => [
     `devicePixelRatio ${window.devicePixelRatio}, drawn at ${pixelRatio()}`,
-    `glows in this browser: ${defaultGlowMode}`,
+    `glows in this browser: ${defaultGlowMode}, crates: ${defaultCrateMode}`,
     `reduced motion ${matchMedia('(prefers-reduced-motion: reduce)').matches ? 'on (idle animation off)' : 'off'}`,
     navigator.userAgent,
   ];
@@ -53,8 +59,10 @@ export function BenchPage() {
     if (!renderer || running()) return;
     setRunning(true);
     setResults([]);
-    for (const mode of glowModes) for (const scene of SCENES) {
+    // glows and crates each drawn directly or copied from pictures, in every combination
+    for (const mode of glowModes) for (const crates of glowModes) for (const scene of SCENES) {
       setGlowMode(mode);
+      setCrateMode(crates);
       const L = parseLevel(scene.rows);
       renderer.load(L, L.start, { intro: false });
       await nextFrame();
@@ -66,9 +74,10 @@ export function BenchPage() {
         rounds.push(renderer.bench(ROUND));
       }
       rounds.sort((a, b) => a - b);
-      setResults((r) => [...r, { name: `${scene.name}, glows ${mode}`, ms: rounds[ROUNDS >> 1], min: rounds[0], max: rounds[ROUNDS - 1], size: `${canvas.width} x ${canvas.height} px` }]);
+      setResults((r) => [...r, { name: `${scene.name}, glows ${mode}, crates ${crates}`, ms: rounds[ROUNDS >> 1], min: rounds[0], max: rounds[ROUNDS - 1], size: `${canvas.width} x ${canvas.height} px` }]);
     }
     setGlowMode(defaultGlowMode);
+    setCrateMode(defaultCrateMode);
     setRunning(false);
   }
 
@@ -79,7 +88,7 @@ export function BenchPage() {
     renderer = createRenderer(canvas, stage);
     setTimeout(run, 300); // after the first layout, so the board has its size
   });
-  onCleanup(() => { stopped = true; setGlowMode(defaultGlowMode); renderer?.destroy(); });
+  onCleanup(() => { stopped = true; setGlowMode(defaultGlowMode); setCrateMode(defaultCrateMode); renderer?.destroy(); });
 
   return (
     <main style={{ padding: '12px', display: 'flex', 'flex-direction': 'column', gap: '12px', 'align-items': 'center' }}>
