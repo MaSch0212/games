@@ -371,6 +371,18 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         const text = lineText(board, line);
         label(lctx, text, sx, sy, text.length > 2 ? u * 0.5 : u * 0.62, on ? C.tab : C.line, t.rot);
       }
+      // a hint or tip on: a line clue outside it dims like the cells, side and all
+      if (lit.size && !on) {
+        // one path (the tab, its pointer, its side set down) so the overlaps are not dimmed twice
+        const shape = (dy) => {
+          const m = new DOMMatrix().translate(sx, sy + dy).rotate((t.rot * 180) / Math.PI), p = new Path2D();
+          p.roundRect(-u * 0.53, -u * 0.39, u * 1.06, u * 0.78, u * 0.21);
+          p.moveTo(-u * 0.18, u * 0.36); p.lineTo(0, u * 0.58); p.lineTo(u * 0.18, u * 0.36); p.closePath();
+          const out = new Path2D(); out.addPath(p, m); return out;
+        };
+        const veil = new Path2D(); veil.addPath(shape(0)); veil.addPath(shape(u * TAB_SIDE));
+        lctx.fillStyle = C.veil; lctx.fill(veil, 'nonzero');
+      }
     });
     dirty = false;
   }
