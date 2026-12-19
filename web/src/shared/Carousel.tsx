@@ -43,6 +43,7 @@ export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: ()
   onMount(() => {
     if (!marks) return;
     ends();
+    if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(ends); ro.observe(marks);
     onCleanup(() => ro.disconnect());
   });
