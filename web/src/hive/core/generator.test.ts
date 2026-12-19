@@ -75,3 +75,53 @@ test('a level with only one kind of run mark has none of the other', () => {
     expect(b.mark.some((m: number, c: number) => m === (other === 3 ? 2 : 3) && !b.honey[c]), feat).toBe(true);
   }
 });
+
+// ---- patches ----
+/** Whether the cells lie on one straight line (odd-q to cube: one of q, r, s the same for all). */
+const straight = (b: { pos: [number, number][] }, cells: number[]) => {
+  const cube = cells.map((c) => { const [x, y] = b.pos[c]; const r = y - (x - (x & 1)) / 2; return [x, r, -x - r]; });
+  return [0, 1, 2].some((k) => cube.every((v) => v[k] === cube[0][k]));
+};
+const touching = (b: { rings: number[][]; patches: { cells: number[] }[] }) => {
+  const of = new Map<number, number>();
+  b.patches.forEach((p, i) => p.cells.forEach((c) => of.set(c, i)));
+  return b.patches.some((p, i) => p.cells.some((c) => b.rings[c].some((v) => v >= 0 && of.has(v) && of.get(v) !== i)));
+};
+
+test('patch caps: relatively more on a small comb, less beside many other features, more in a lesson', async () => {
+  const { patchCaps } = await import('./generator.js');
+  expect(patchCaps(50, 1, false).cells / 50).toBeGreaterThan(patchCaps(400, 1, false).cells / 400);
+  expect(patchCaps(200, 6, false).cells).toBeLessThan(patchCaps(200, 1, false).cells);
+  expect(patchCaps(200, 6, false).count).toBeLessThanOrEqual(patchCaps(200, 1, false).count);
+  expect(patchCaps(50, 0, true).cells).toBeGreaterThan(patchCaps(50, 0, false).cells);
+  expect(patchCaps(400, 1, false).count).toBeGreaterThan(patchCaps(50, 1, false).count);
+});
+
+test('a level teaching patches has them and needs them', async () => {
+  const { needed } = await import('./generator.js');
+  const g = generate({ w: 8, h: 6, tier: 1, features: ['count', 'patch'], seed: 5, teach: 'patch' })!;
+  expect(levelErrors(g.level)).toEqual([]);
+  const b = parse(g.level);
+  expect(b.patches.length).toBeGreaterThan(0);
+  expect(needed(b, 'patch', { maxLevel: 2, maxDepth: 1 })).toBe(true);
+});
+
+test('generated patches: never straight, within the caps, rarely touching; none when not asked', async () => {
+  const { patchCaps } = await import('./generator.js');
+  let touches = 0, levels = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const g = generate({ w: 14, h: 9, tier: 2, features: ['count', 'patch'], seed, timeMs: 8000 });
+    if (!g) continue;
+    levels++;
+    expect(levelErrors(g.level), `seed ${seed}`).toEqual([]);
+    const b = parse(g.level) as any;
+    const caps = patchCaps(b.n, 0, false);
+    expect(b.patches.length, `seed ${seed}`).toBeLessThanOrEqual(caps.count);
+    expect(b.patches.reduce((k: number, p: { cells: number[] }) => k + p.cells.length, 0), `seed ${seed}`).toBeLessThanOrEqual(caps.cells);
+    for (const p of b.patches) expect(straight(b, p.cells), `seed ${seed}`).toBe(false);
+    if (touching(b)) touches++;
+  }
+  expect(levels).toBeGreaterThan(15);
+  expect(touches).toBeLessThanOrEqual(levels / 5);
+  expect(generate({ w: 10, h: 7, tier: 2, features: ['count', 'line'], seed: 2 })!.level.patches).toBeUndefined();
+}, 300000);

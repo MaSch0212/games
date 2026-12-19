@@ -26,7 +26,7 @@ export function limitsFor(tier, cells = 0) {
  * timeMs (55 s unless given: a full-size Master stays under a minute) cuts it short. Returns { level, rating } (the closest tier found when none hit it), or null.
  * `mask` (w × h, 1 = cell): the comb's shape given (the editor's Generate fills a drawn one) instead of one made here.
  * @param {{ w: number, h: number, tier: number, features: string[], seed?: number, timeMs?: number, tries?: number, style?: string, teach?: string, air?: number, mask?: ArrayLike<number> }} opts
- * @returns {{ level: { w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][], tier: number, stars: number[] }, rating: ReturnType<typeof rate> } | null}
+ * @returns {{ level: { w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][], patches?: string[], tier: number, stars: number[] }, rating: ReturnType<typeof rate> } | null}
  */
 export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries = w * h <= 300 ? 80 : 30, style, teach, air, mask }) {
   const rng = makeRng(seed);
@@ -81,7 +81,7 @@ function attemptOnce(rng, { w, h, tier, features, style: st, teach, air, given }
   if (features.has('hole') && !lines.some((l) => l.atHole)) return null;
 
   const limits = limitsFor(tier, board.n);
-  grow(rng, board, lines, features, limits);
+  grow(rng, board, lines, features, limits, teach);
   thin(rng, board, features, tier, limits, teach);
   reopen(rng, board, features, tier, limits, teach);
   if (features.has('hole') && !board.lines.some((l) => l.atHole)) return null;
@@ -136,6 +136,7 @@ function strip(board, feature) {
   else if (feature === 'line') b.lines = [];
   else if (feature === 'lineRun') for (const l of b.lines) { if (run(l.mod)) l.mod = PLAIN; }
   else if (feature === 'hole') b.lines = b.lines.filter((l) => !atHole(board, l));
+  else if (feature === 'patch') b.patches = [];
   return b;
 }
 
@@ -149,7 +150,7 @@ function atHole(board, l) {
 /** The asked features no step of the solution uses (`hidden`: none hidden). */
 export function unused(board, features, solved) {
   const used = new Set(solved.steps.flatMap((s) => s.kinds ?? []));
-  const need = { radius: ['radius'], line: ['line', 'lineRun', 'hole'], lineRun: ['lineRun'], hole: ['hole'] };
+  const need = { radius: ['radius'], line: ['line', 'lineRun', 'hole'], lineRun: ['lineRun'], hole: ['hole'], patch: ['patch'] };
   const out = [];
   for (const f of features) {
     if (f === 'hidden') { if (!board.mark.includes(HIDDEN)) out.push(f); continue; }
@@ -164,6 +165,7 @@ export function unused(board, features, solved) {
 export function uncovered(board) {
   const covered = new Uint8Array(board.n);
   for (const l of board.lines) for (const c of l.cells) covered[c] = 1;
+  for (const p of board.patches ?? []) for (const c of p.cells) covered[c] = 1;
   for (let c = 0; c < board.n; c++) {
     const cells = board.honey[c] ? (board.mark[c] === RADIUS ? board.radius[c] : null) : board.mark[c] !== HIDDEN ? board.rings[c] : null;
     if (cells) for (const v of cells) if (v >= 0) covered[v] = 1;
@@ -384,8 +386,20 @@ function outsideGaps(mask, w, h) {
 }
 
 /** Adds clues (start cells, line clues, radius counts) while the solver gets stuck, until it gets through. */
-function grow(rng, board, lines, features, limits) {
+function grow(rng, board, lines, features, limits, teach) {
   const solver = createSolver(board, { maxLevel: limits.maxLevel, maxDepth: 1 });
+  // patches: grown on the fly where the solver is stuck, within the caps for this comb
+  const others = [...features].filter((f) => f !== 'count' && f !== 'patch').length;
+  const caps = features.has('patch') ? patchCaps(board.n, others, teach === 'patch') : { count: 0, cells: 0 };
+  const patchRoom = () => Math.min(caps.cells - board.patches.reduce((k, p) => k + p.cells.length, 0), caps.count > board.patches.length ? Infinity : 0);
+  const addPatch = (cells) => { const p = { id: PATCH_IDS[board.patches.length], cells }; board.patches.push(p); solver.addPatch(p); };
+  const growPatch = (st) => {
+    const room = patchRoom();
+    if (room < 3) return false;
+    const best = bestPatch(rng, board, st, room, caps);
+    if (best) addPatch(best);
+    return !!best;
+  };
   // radius counts of at most 7 (counting more by eye is tedious), at most radiusCap of them
   const low = (c) => board.radius[c].filter((v) => v >= 0 && board.honey[v]).length <= 7;
   const pool = { line: shuffle(rng, [...lines]), radius: features.has('radius') ? shuffle(rng, range(board.n).filter((c) => board.honey[c] && low(c))) : [] };
@@ -403,12 +417,14 @@ function grow(rng, board, lines, features, limits) {
   if (features.has('lineRun')) { const l = pool.line.find((m) => m.mod !== PLAIN && !m.atHole); if (l) addLine(l); }
   if (features.has('line') && !board.lines.length && pool.line.length) addLine(pool.line[0]);
   if (pool.radius.length) { const c = pool.radius.shift(); board.mark[c] = RADIUS; solver.reveal(c); solver.addRadius(c); }
+  if (caps.count) growPatch(solver.state);
   for (let guard = 0; guard < board.n * 4; guard++) {
     solver.run();
     const st = solver.state;
     if (!st.some((v) => v < 0)) return;
     if (pool.radius.length && radiusFull()) pool.radius.length = 0;
-    const kind = pickKind(rng, weights, pool);
+    const kind = pickKind(rng, { ...weights, patch: caps.count && patchRoom() >= 3 ? 2 : 0 }, pool);
+    if (kind === 'patch' && growPatch(st)) continue;
     if (kind === 'line') {
       // not more than half of them along the top: a crown of numbers reads as one wall
       const top = board.lines.filter((m) => board.pos[m.cell][1] < board.h / 3).length;
@@ -437,10 +453,72 @@ function grow(rng, board, lines, features, limits) {
 }
 
 function pickKind(rng, weights, pool) {
-  const w = { reveal: weights.reveal, line: pool.line.length ? weights.line : 0, radius: pool.radius.length ? weights.radius : 0 };
-  let r = rng() * (w.reveal + w.line + w.radius);
-  for (const k of ['line', 'radius', 'reveal']) { if ((r -= w[k]) < 0) return k; }
+  const w = { reveal: weights.reveal, line: pool.line.length ? weights.line : 0, radius: pool.radius.length ? weights.radius : 0, patch: weights.patch ?? 0 };
+  let r = rng() * (w.reveal + w.line + w.radius + w.patch);
+  for (const k of ['line', 'radius', 'patch', 'reveal']) { if ((r -= w[k]) < 0) return k; }
   return 'reveal';
+}
+
+const PATCH_IDS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/**
+ * How many patches a level may have, and how many cells they may cover together: about one per 35 cells and up to
+ * 30 % of a small comb's cells, falling to 12 % on a big one (patches everywhere make a big level a grid of boxes);
+ * less beside other features (each other feature asked takes a tenth, down to half), more in a lesson on patches.
+ * @returns {{ count: number, cells: number }}
+ */
+export function patchCaps(cells, otherFeatures, teach) {
+  const small = Math.max(0, Math.min(1, (400 - cells) / 350));
+  let share = 0.12 + 0.18 * small, count = Math.max(1, Math.min(8, Math.round(cells / 35)));
+  const busy = Math.max(0.5, 1 - 0.1 * Math.max(0, otherFeatures - 1));
+  share *= busy;
+  count = Math.max(1, Math.round(count * busy));
+  if (teach) { share = Math.min(0.45, share * 1.5); count += 1; }
+  return { count, cells: Math.max(4, Math.round(cells * share)) };
+}
+
+/** Whether cells lie on one straight line (a patch like that reads as a line clue). */
+function straightCells(board, cells) {
+  const cube = cells.map((c) => { const [x, y] = board.pos[c]; const r = y - (x - (x & 1)) / 2; return [x, r, -x - r]; });
+  return [0, 1, 2].some((k) => cube.every((v) => v[k] === cube[0][k]));
+}
+
+/**
+ * A new patch where the solver is stuck: the best of a few grown from capped cells not yet decided, three cells or more
+ * (two always lie on a line), not straight, of at most `room` cells, a size the caps leave (patches of a level differ in
+ * size). One that touches another patch only when no other can be grown. Scored by the undecided cells it covers.
+ */
+function bestPatch(rng, board, st, room, caps) {
+  const taken = new Set(board.patches.flatMap((p) => p.cells));
+  const free = range(board.n).filter((c) => st[c] < 0 && !taken.has(c));
+  if (free.length < 3) return null;
+  const avg = Math.max(3, Math.round(caps.cells / Math.max(1, caps.count)));
+  const touches = (cells) => cells.some((c) => board.rings[c].some((v) => v >= 0 && taken.has(v)));
+  let best = null, bestScore = 0, bestTouch = true;
+  for (let i = 0; i < 12; i++) {
+    const size = Math.min(room, 3 + Math.floor(rng() * Math.max(1, avg * 1.6 - 2)));
+    const cells = growCells(rng, board, free[Math.floor(rng() * free.length)], size, taken);
+    if (cells.length < 3 || straightCells(board, cells)) continue;
+    const touch = touches(cells);
+    const score = unknownIn(st, cells) + rng() * 0.5;
+    if ((bestTouch && !touch) || (touch === bestTouch && score > bestScore)) { best = cells; bestScore = score; bestTouch = touch; }
+  }
+  return best;
+}
+
+/** Cells grown from c, `size` at most, through neighbours not in `taken`; after two, off the line of the first two. */
+function growCells(rng, board, c, size, taken) {
+  const cells = [c], inside = new Set(cells);
+  while (cells.length < size) {
+    const edge = [];
+    for (const a of cells) for (const v of board.rings[a]) if (v >= 0 && !inside.has(v) && !taken.has(v)) edge.push(v);
+    if (!edge.length) break;
+    // a third cell off the line of the first two: the patch bends early, so it never reads as a line
+    const off = cells.length === 2 ? edge.filter((v) => !straightCells(board, [...cells, v])) : edge;
+    const pick = (off.length ? off : edge)[Math.floor(rng() * (off.length ? off : edge).length)];
+    cells.push(pick); inside.add(pick);
+  }
+  return cells;
 }
 
 /** The best of `k` random picks by `score` (null when all score 0 or the list is empty). */
@@ -466,6 +544,7 @@ function thin(rng, board, features, tier, limits, teach) {
     if (board.mark[c] === TOGETHER || board.mark[c] === APART) items.push({ kind: 'unrun', c });
   }
   for (const l of board.lines) { items.push({ kind: 'line', l }); if (l.mod !== PLAIN) items.push({ kind: 'lineUnrun', l }); }
+  for (const p of board.patches ?? []) items.push({ kind: 'patch', p });
   let hideLeft = 0;
   if (features.has('hidden')) {
     const empties = range(board.n).filter((c) => !board.honey[c]);
@@ -556,6 +635,7 @@ function thin(rng, board, features, tier, limits, teach) {
       if (features.has(board.mark[it.c] === TOGETHER ? 'together' : 'apart') && lastOfKind()) return true;
       return runOn && board.mark.filter((m, c) => run(m) && !board.honey[c]).length <= Math.max(1, Math.round(numbered / 7));
     }
+    if (it.kind === 'patch') return features.has('patch') && board.patches.length <= 1;
     if (it.kind === 'lineUnrun') return features.has('lineRun') && board.lines.filter((l) => run(l.mod)).length <= 1;
     if (it.kind === 'line') {
       if (features.has('line') && board.lines.length <= 1) return true;
@@ -638,6 +718,7 @@ function apply(board, it) {
     case 'unrun': { const m = board.mark[c]; if (m !== TOGETHER && m !== APART) return null; board.mark[c] = PLAIN; return () => { board.mark[c] = m; }; }
     case 'hide': { const m = board.mark[c]; if (m === HIDDEN || board.honey[c] || board.open[c]) return null; board.mark[c] = HIDDEN; return () => { board.mark[c] = m; }; }
     case 'line': { const i = board.lines.indexOf(l); if (i < 0) return null; board.lines.splice(i, 1); return () => { board.lines.splice(i, 0, l); }; }
+    case 'patch': { const i = board.patches.indexOf(it.p); if (i < 0) return null; board.patches.splice(i, 1); return () => { board.patches.splice(i, 0, it.p); }; }
     case 'lineUnrun': { const m = l.mod; if (m === PLAIN || !board.lines.includes(l)) return null; l.mod = PLAIN; return () => { l.mod = m; }; }
   }
   return null;
