@@ -158,3 +158,31 @@ test('review round 1: patches avoid open cells, never ring a cell, are all neede
   expect(sizes.size).toBeGreaterThanOrEqual(4);
   expect(trivial).toBeLessThanOrEqual(patches / 5);
 }, 300000);
+
+test('an Easy level asked for patches keeps one it needs (opening cells at the start must not make it idle)', () => {
+  let withPatch = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const g = generate({ w: 7, h: 5, tier: 1, features: ['count', 'patch'], seed });
+    if (g && parse(g.level).patches.length) withPatch++;
+  }
+  expect(withPatch).toBeGreaterThanOrEqual(5);
+});
+
+test('lessons on patches start with no open cell inside a patch', () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    const g = generate({ w: 9, h: 7, tier: 1, features: ['count', 'patch'], seed: 7919 * seed, teach: 'patch' });
+    const b = parse(g!.level) as any;
+    for (const p of b.patches) for (const c of p.cells) expect(b.open[c], `seed ${7919 * seed}`).toBe(0);
+  }
+});
+
+test('lessons on patches count part of their cells (a 0 or a full patch decides every cell at a glance)', () => {
+  let plain = 0;
+  for (let seed = 1; seed <= 8; seed++) {
+    const g = generate({ w: 9, h: 7, tier: 1, features: ['count', 'patch'], seed: 7919 * seed, teach: 'patch' });
+    const b = parse(g!.level) as any;
+    const p = b.patches[0], honey = p.cells.reduce((k: number, c: number) => k + b.honey[c], 0);
+    if (honey === 0 || honey === p.cells.length) plain++;
+  }
+  expect(plain).toBeLessThanOrEqual(1);
+});

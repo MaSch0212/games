@@ -358,6 +358,10 @@ Changed:
 - `dropIdle` after `reopen` takes away each patch without which the level keeps its tier (and a lesson still teaches);
   a level asked for patches that loses its last is off target, and another try wins.
 - `thin` ranks patches with line clues.
+- A level with an open cell inside a patch is off target (grow opens one only when nothing else is left), and so is a
+  lesson whose patches all count 0 or all their cells: lessons teach a part, as the help card does.
+- `build-levels.mjs` judges a try by its tier, then whether it shows its chapter's feature, then the other features it
+  leaves unused (a 7 × 5 Easy asked for all nine features came out without its patch).
 - Badges (`badgesOf`): each spot also pays for every number within 2.4 (line clue, open cell, badge placed), twice for
   an equal one.
 

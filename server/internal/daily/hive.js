@@ -1908,7 +1908,10 @@ var gen = (function(exports) {
 		const rng = makeRng(seed);
 		const t0 = now();
 		let best = null;
-		const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length + (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) + (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) + (c.rating.stats.l3d2 > 1 ? 1 : 0) + (tier === 5 && c.rating.score < 25 ? 1 : 0);
+		const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length + (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) + (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) + (c.rating.stats.l3d2 > 1 ? 1 : 0) + (tier === 5 && c.rating.score < 25 ? 1 : 0) + (c.board.patches.some((p) => p.cells.some((v) => c.board.open[v])) ? 1 : 0) + (teach === "patch" && c.board.patches.every((p) => {
+			const k = p.cells.reduce((a, v) => a + c.board.honey[v], 0);
+			return k === 0 || k === p.cells.length;
+		}) ? 1 : 0);
 		const styles = w * h < 150 ? STYLES.filter((s) => s !== "islands") : STYLES;
 		let st = null, longest = 0;
 		for (let attempt = 0; attempt < tries; attempt++) {
@@ -2313,7 +2316,7 @@ var gen = (function(exports) {
 		const growPatch = (st) => {
 			const room = patchRoom();
 			if (room < 3) return false;
-			const best = bestPatch(rng, board, st, room, caps, teach);
+			const best = bestPatch(rng, board, st, room, caps);
 			if (best) addPatch(best);
 			return !!best;
 		};
@@ -2465,22 +2468,21 @@ var gen = (function(exports) {
 	* puts its number beside the patch's), three cells or more (two always lie on a line), not straight, not wrapped around
 	* a cell or a gap, of a size drawn for each (3 to 1.4 times the average the caps leave, at most `room`: patches of a
 	* level differ in size). Among those, one that does not touch another patch, then one whose count is neither 0 nor all
-	* its cells (those decide every cell at a glance; a lesson's first patch may), then compact and far from the others.
+	* its cells (those decide every cell at a glance; lessons too, as the help card teaches a part), then compact and far from the others.
 	*/
-	function bestPatch(rng, board, st, room, caps, teach) {
+	function bestPatch(rng, board, st, room, caps) {
 		const taken = new Set(board.patches.flatMap((p) => p.cells));
 		const free = range(board.n).filter((c) => st[c] < 0 && !taken.has(c));
 		if (free.length < 3) return null;
 		const avg = Math.max(3, Math.round(caps.cells / Math.max(1, caps.count)));
 		const touches = (cells) => cells.some((c) => board.rings[c].some((v) => v >= 0 && taken.has(v)));
-		const plain = teach === "patch" && !board.patches.length;
 		let best = null, bestScore = -1e400, bestRank = 1e400;
 		for (let i = 0; i < 16; i++) {
 			const size = Math.min(room, 3 + Math.floor(rng() * Math.max(1, Math.round(avg * 1.4) - 2)));
 			const cells = growCells(rng, board, free[Math.floor(rng() * free.length)], size, taken, st);
 			if (cells.length < 3 || straightCells(board, cells) || wraps(board, cells)) continue;
 			const honey = cells.reduce((k, c) => k + board.honey[c], 0);
-			const rank = (touches(cells) ? 2 : 0) + (!plain && (honey === 0 || honey === cells.length) ? 1 : 0);
+			const rank = (touches(cells) ? 2 : 0) + (honey === 0 || honey === cells.length ? 1 : 0);
 			const score = compact(board, cells) + Math.min(4, apartFrom(board, cells, taken)) * .3 + rng() * .3;
 			if (rank < bestRank || rank === bestRank && score > bestScore) {
 				best = cells;
