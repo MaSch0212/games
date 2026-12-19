@@ -5,9 +5,10 @@
 /* a desktop: the board takes the whole width and height left, the buttons go up into the header, right of the infos */
 @media (hover: hover) and (pointer: fine) and (min-width: 820px) {
   #stage.hive-stage { max-width: none; height: auto; flex: 1; }
-  /* in the header's empty right column (it is 720px wide, centred), on the back link's line: mirrors it */
-  .playbar.hive-bar { position: fixed; top: calc(max(0.75rem, var(--app-top)) - 4px);
-    right: max(0.75rem, env(safe-area-inset-right), calc(50% - 360px)); width: auto; max-width: none; z-index: 5; }
+  /* beside the infos on the back link's line, as far right of them as the back link is left (Game.tsx sets left and
+     top; until then, the top right) */
+  .playbar.hive-bar { position: fixed; top: max(0.75rem, var(--app-top)); right: auto; left: auto; width: auto; max-width: none; z-index: 5; }
+  .playbar.hive-bar:not([style*="left"]) { right: max(0.75rem, env(safe-area-inset-right)); }
   .playbar.hive-bar .groups { gap: 0.4rem; }
   .playbar.hive-bar .grp > button { height: 3rem; min-width: 3.6rem; font-size: 0.72rem; }
 }

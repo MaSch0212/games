@@ -103,7 +103,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; review?: boolean } | null>(
     !save.seen('basic') ? { basics: true, feats } : fresh.length ? { basics: false, feats: fresh } : null,
   );
-  let canvas!: HTMLCanvasElement, stage!: HTMLDivElement;
+  let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, stats!: HTMLDivElement, bar!: HTMLDivElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let tickTimer = 0, restartTimer: ReturnType<typeof setTimeout> | undefined, winTimer = 0;
   // the solver's step for each cell, for the reveal log (worked out once, after the board shows)
@@ -231,8 +231,25 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     document.addEventListener('visibilitychange', away);
     window.addEventListener('blur', away);
     window.addEventListener('pagehide', keep);
+    // a desktop: the buttons go up beside the infos, as far right of them as the back link is left of them
+    const wide = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 820px)');
+    const placeBar = () => {
+      const head = document.querySelector('.game header'), back = head?.querySelector('.back'), title = head?.querySelector('.level-head');
+      if (!wide.matches || !head || !back || !title || !stats) { bar.style.left = bar.style.top = ''; return; }
+      const b = back.getBoundingClientRect(), t1 = title.getBoundingClientRect(), t2 = stats.getBoundingClientRect(), h = head.getBoundingClientRect();
+      const left = Math.min(t1.left, t2.left), right = Math.max(t1.right, t2.right);
+      const x = Math.min(right + (left - b.right), window.innerWidth - bar.offsetWidth - 12);
+      bar.style.left = `${Math.round(x)}px`;
+      bar.style.top = `${Math.round(h.top + h.height / 2 - bar.offsetHeight / 2)}px`;
+    };
+    const watch = new ResizeObserver(placeBar);
+    watch.observe(document.body); watch.observe(stats); watch.observe(bar);
+    wide.addEventListener('change', placeBar);
+    placeBar();
     sync();
     onCleanup(() => {
+      watch.disconnect();
+      wide.removeEventListener('change', placeBar);
       keep();
       run(false);
       stopJingle();
@@ -261,7 +278,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
         </div>
       } />
 
-      <div class="stats">
+      <div class="stats" ref={stats}>
         <span><span>{t('mistakes')}</span> <b classList={{ low: counts().mistakes > def.stars[1] }}>{counts().mistakes}</b></span>
         <span><span>{t('caps')}</span> <b>{counts().caps}</b></span>
         <span><span>{t('honeyLeft')}</span> <b>{counts().honey}</b></span>
@@ -283,7 +300,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
         </Show>
       </div>
 
-      <div class="playbar hive-bar" classList={{ 'left-handed': leftHanded() }}>
+      <div class="playbar hive-bar" ref={bar} classList={{ 'left-handed': leftHanded() }}>
         <div class="groups">
           <div class="grp">
             <button type="button" data-sfx="open" aria-label={t('howTo')} onClick={() => { setHelp({ basics: true, feats, review: true }); sync(); }}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
