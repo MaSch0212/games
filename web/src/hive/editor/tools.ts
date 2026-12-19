@@ -208,16 +208,29 @@ export function cellsOf(lv: EdLevel): [number, number][] {
   return out;
 }
 
+/**
+ * How a comb is cut out: moved left by `sx` columns (its leftmost column, or one more: then an empty column comes first
+ * and every column's offset swaps, which can save a row), and the size that gives. The first way that fits
+ * MAX_W × MAX_H is taken, else the plain one.
+ */
+function cutOf(cells: [number, number][]): { sx: number; my: number; w: number; h: number } {
+  let mx = Infinity, Mx = -Infinity;
+  for (const [x] of cells) { mx = Math.min(mx, x); Mx = Math.max(Mx, x); }
+  const ways = [mx, mx - 1].map((sx) => {
+    let my = Infinity, My = -Infinity;
+    for (const [x, y] of cells) { const v = y + down(sx, x); my = Math.min(my, v); My = Math.max(My, v); }
+    return { sx, my, w: Mx - sx + 1, h: My - my + 1 };
+  });
+  return ways.find((c) => c.w <= MAX_W && c.h <= MAX_H) ?? ways[0];
+}
+
 /** The size of the comb trimmed out of its frame (0 × 0 for none). */
 export function extent(lv: EdLevel, extra?: [number, number]): { w: number; h: number } {
   const cells = cellsOf(lv);
   if (extra) cells.push(extra);
   if (!cells.length) return { w: 0, h: 0 };
-  let mx = Infinity, Mx = -Infinity;
-  for (const [x] of cells) { mx = Math.min(mx, x); Mx = Math.max(Mx, x); }
-  let my = Infinity, My = -Infinity;
-  for (const [x, y] of cells) { const v = y + down(mx, x); my = Math.min(my, v); My = Math.max(My, v); }
-  return { w: Mx - mx + 1, h: My - my + 1 };
+  const { w, h } = cutOf(cells);
+  return { w, h };
 }
 
 /** Whether a cell may be on (x, y): one is there already, or the comb with it still fits MAX_W × MAX_H. */
@@ -232,9 +245,7 @@ export function canPlace(lv: EdLevel, x: number, y: number): boolean {
 export function trim(work: EdLevel): { lv: EdLevel; at: Place } {
   const cells = cellsOf(work);
   if (!cells.length) return { lv: blank(1, 1), at: { mx: 0, my: 0 } };
-  const mx = Math.min(...cells.map(([x]) => x));
-  const my = Math.min(...cells.map(([x, y]) => y + down(mx, x)));
-  const { w, h } = extent(work);
+  const { sx: mx, my, w, h } = cutOf(cells);
   const rows = Array.from({ length: h }, () => '.'.repeat(w).split('')), marks = rows.map((r) => [...r]);
   for (const [x, y] of cells) { rows[y + down(mx, x) - my][x - mx] = work.rows[y][x]; marks[y + down(mx, x) - my][x - mx] = work.marks[y][x]; }
   const lines = work.lines.map(([x, y, d, m]) => [x - mx, y + down(mx, x) - my, d, m] as Line);

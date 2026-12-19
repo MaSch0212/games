@@ -123,10 +123,23 @@ test('the comb grows anywhere, but never past 33 × 17', () => {
   let tall = blank(WORK_W, WORK_H);
   for (let y = 5; y < 5 + 17; y++) tall = paint(tall, 'empty', 20, y, true);
   expect(canPlace(tall, 20, 4)).toBe(false);
-  // an odd column to the right sits half a cell lower: its row 5 fits, its row 4 would make an 18th
-  expect(canPlace(tall, 21, 5)).toBe(true);
-  expect(canPlace(tall, 21, 4)).toBe(false);
-  expect(canPlace(tall, 19, 21)).toBe(false);
+  // a cell half a row above the column, on either side, still fits 17 rows (stored with the columns' offsets swapped,
+  // an empty column first); a whole row above does not
+  expect(canPlace(tall, 21, 4)).toBe(true);
+  expect(canPlace(tall, 19, 4)).toBe(true);
+  expect(canPlace(tall, 20, 4)).toBe(false);
+  const both = paint(tall, 'empty', 21, 4, true);
+  const { lv, at } = trim(both);
+  expect([lv.w, lv.h]).toEqual([3, 17]);
+  expect(lv.rows.every((r) => r[0] === '.')).toBe(true);
+  expect(sameLevel(untrim(lv, at), both)).toBe(true);
+  // a full width leaves no room for the empty column: then it stays 18 rows, not allowed
+  let wide = paint(tall, 'empty', 21, 5, true);
+  for (let x = 22; x < 20 + 33; x++) wide = paint(wide, 'empty', x, 12, true);
+  expect(extent(wide).w).toBe(33);
+  expect(canPlace(wide, 21, 4)).toBe(false);
+  expect(canPlace(tall, 19, 21)).toBe(true); // an odd column's last row reaches half a cell below: still 17 rows
+  expect(canPlace(tall, 19, 22)).toBe(false);
 });
 
 test('the positions outlined to draw on: around the comb, or a patch in the middle when there is none', () => {
