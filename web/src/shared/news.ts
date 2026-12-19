@@ -3,13 +3,17 @@
 // linked from the home page); an announcement is for what a player should not miss. Several unseen announcements
 // show together, one card each, newest first. A first visit marks all of them as seen: a new player has everything new.
 //
-// To announce something: add an entry at the top of NEWS, with an id that is never used again.
+// To announce something: add an entry at the top of NEWS, with an id that is never used again and `after` the version in
+// package.json now.
 
 export type News = {
   /** never changes, never reused: the seen list keeps it */
   id: string;
-  /** when it came, YYYY-MM-DD */
-  date: string;
+  /**
+   * The app's version when it was written (package.json): it comes out with the next one, and the card shows the day
+   * that one first started on the server (shared/versions.ts); before that, or offline, no date.
+   */
+  after: string;
   /** an icon of web/public/icons.svg */
   icon: string;
   /** a picture above the text (16:9), e.g. a game's cover */
@@ -27,7 +31,7 @@ export type Lang = 'en' | 'de';
 export const NEWS: News[] = [
   {
     id: '2026-12-bubbles',
-    date: '2026-12-19',
+    after: '1.6.0',
     icon: 'bubbles',
     image: '/covers/bubbles.webp',
     link: { href: '/bubbles', label: { en: 'Play Bubbles', de: 'Bubbles spielen' } },

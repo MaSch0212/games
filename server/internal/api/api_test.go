@@ -11,11 +11,13 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/MaSch0212/games/server/internal/accounts"
 	"github.com/MaSch0212/games/server/internal/catalog"
 	"github.com/MaSch0212/games/server/internal/community"
 	"github.com/MaSch0212/games/server/internal/db"
+	"github.com/MaSch0212/games/server/internal/versions"
 )
 
 func server(t *testing.T) (http.Handler, func()) {
@@ -226,5 +228,29 @@ func TestSharedLevelsPerGame(t *testing.T) {
 	}
 	if r := get(h, "/api/levels/shared"); r.Body.String() != `{"levels":[]}` {
 		t.Fatalf("a Bubbles level shared as Sokoban: %s", r.Body)
+	}
+}
+
+func TestVersions(t *testing.T) {
+	d, err := db.Open(filepath.Join(t.TempDir(), "games.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Close() })
+	ctx := context.Background()
+	start := time.Date(2026, 12, 19, 20, 0, 0, 0, time.UTC)
+	if err := versions.Record(ctx, d, "1.6.0", start); err != nil {
+		t.Fatal(err)
+	}
+	if err := versions.Record(ctx, d, "1.7.0", start.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	versions.Current = "1.7.0"
+	t.Cleanup(func() { versions.Current = "" })
+	h := New(d, catalog.Document{Version: "v1"}, []byte(`{}`), fstest.MapFS{}, "", nil)
+	res := get(h, "/api/versions")
+	want := `{"current":"1.7.0","versions":[{"version":"1.6.0","firstStarted":"2026-12-19T20:00:00Z"},{"version":"1.7.0","firstStarted":"2026-12-19T21:00:00Z"}]}`
+	if res.Code != http.StatusOK || strings.TrimSpace(res.Body.String()) != want {
+		t.Fatalf("%d %s", res.Code, res.Body.String())
 	}
 }

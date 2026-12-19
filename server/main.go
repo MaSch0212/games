@@ -4,6 +4,7 @@ package main
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"flag"
 	"log"
@@ -22,7 +23,12 @@ import (
 	"github.com/MaSch0212/games/server/internal/daily"
 	"github.com/MaSch0212/games/server/internal/db"
 	"github.com/MaSch0212/games/server/internal/devseed"
+	"github.com/MaSch0212/games/server/internal/versions"
 )
+
+// version is the app's version (package.json), set by the Docker build: -ldflags "-X main.version=1.7.0". Empty in a
+// build without it; with -dev it is read from ../package.json.
+var version string
 
 func env(name, fallback string) string {
 	if v := os.Getenv(name); v != "" {
@@ -68,6 +74,13 @@ func run(port, dataDir, webDir string, dev bool) error {
 		return err
 	}
 	defer database.Close()
+	if version == "" && dev {
+		version = devVersion("../package.json")
+	}
+	versions.Current = version
+	if err := versions.Record(ctx, database, version, time.Now()); err != nil {
+		return err
+	}
 	if err := catalog.Import(ctx, database, catalog.Embedded); err != nil {
 		return err
 	}
@@ -107,9 +120,22 @@ func run(port, dataDir, webDir string, dev bool) error {
 		defer cancel()
 		server.Shutdown(shutdown)
 	}()
-	log.Printf("serving on :%s, %d campaign levels, catalog %.12s", port, len(doc.Campaign), doc.Version)
+	log.Printf("serving version %s on :%s, %d campaign levels, catalog %.12s", cmp.Or(version, "(none)"), port, len(doc.Campaign), doc.Version)
 	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 	return nil
+}
+
+// devVersion reads the version from package.json, for a local server without one built in ("" if it cannot).
+func devVersion(path string) string {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	var pkg struct{ Version string }
+	if json.Unmarshal(b, &pkg) != nil {
+		return ""
+	}
+	return pkg.Version
 }

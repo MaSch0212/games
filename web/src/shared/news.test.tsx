@@ -2,8 +2,9 @@ import { Route, Router } from '@solidjs/router';
 import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { beforeEach, expect, test } from 'vitest';
 import { markNewsSeen, NEWS, type News, unseenNews } from './news';
+import { compareVersions } from './versions';
 
-const item = (id: string): News => ({ id, date: '2026-12-19', icon: 'sparkles', title: { en: id, de: id }, text: { en: 'text', de: 'Text' } });
+const item = (id: string): News => ({ id, after: '1.0.0', icon: 'sparkles', title: { en: id, de: id }, text: { en: 'text', de: 'Text' } });
 const a = item('a'), b = item('b'), c = item('c');
 
 beforeEach(() => localStorage.clear());
@@ -36,15 +37,16 @@ test('unseen announcements add up until they are seen, newest first', () => {
 test('every announcement has a lasting id, a date and its words in both languages', () => {
   expect(new Set(NEWS.map((n) => n.id)).size).toBe(NEWS.length);
   for (const n of NEWS) {
-    expect(n.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(n.after).toMatch(/^\d+\.\d+\.\d+$/);
     for (const l of ['en', 'de'] as const) {
       expect(n.title[l] && n.text[l]).toBeTruthy();
       if (n.points) expect(n.points[l].length).toBe(n.points.en.length);
       if (n.link) expect(n.link.label[l]).toBeTruthy();
     }
   }
-  // newest first
-  expect(NEWS.map((n) => n.date)).toEqual([...NEWS.map((n) => n.date)].sort().reverse());
+  // newest first, none written for a version after the app's own
+  expect(NEWS.map((n) => n.after)).toEqual([...NEWS.map((n) => n.after)].sort(compareVersions).reverse());
+  for (const n of NEWS) expect(compareVersions(n.after, __APP_VERSION__)).toBeLessThanOrEqual(0);
 });
 
 test('the dialog shows on the home page after an update, not in a level, and does not come back once closed', async () => {

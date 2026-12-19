@@ -7,6 +7,7 @@ import { Icon } from '../shared/Icon';
 import { InstallHint } from '../shared/InstallHint';
 import { usePageClass } from '../shared/page';
 import { UpdateNotice } from '../shared/UpdateNotice';
+import { deployedVersion } from '../shared/versions';
 
 /** The project on GitHub: its releases (every change, from the changesets) and its code. */
 export const REPO = 'https://github.com/MaSch0212/games';
@@ -16,11 +17,11 @@ type Game = { id: string; title: string; description?: string; path: string; ico
 const { lang, t } = createI18n({
   en: {
     title: 'Games', sub: 'Pick a game to play.', err: 'Could not load games.json ({msg}).', beta: 'Beta', betaTitle: 'Still in the works: levels and features may change',
-    releases: 'Release notes', releasesTitle: 'Every change of every version, on GitHub', source: 'GitHub', sourceTitle: 'The source code of the games, on GitHub',
+    releases: 'Release notes', releasesTitle: 'Every change of every version, on GitHub. This server runs version {v}: a newer one is out there? Ask whoever runs it to update.', source: 'GitHub', sourceTitle: 'The source code of the games, on GitHub',
   },
   de: {
     title: 'Spiele', sub: 'Wähle ein Spiel.', err: 'games.json konnte nicht geladen werden ({msg}).', beta: 'Beta', betaTitle: 'Noch in Arbeit: Level und Funktionen können sich ändern',
-    releases: 'Versionshinweise', releasesTitle: 'Jede Änderung jeder Version, auf GitHub', source: 'GitHub', sourceTitle: 'Der Quellcode der Spiele, auf GitHub',
+    releases: 'Versionshinweise', releasesTitle: 'Jede Änderung jeder Version, auf GitHub. Dieser Server hat Version {v}: Gibt es eine neuere? Bitte den Betreiber, sie zu installieren.', source: 'GitHub', sourceTitle: 'Der Quellcode der Spiele, auf GitHub',
   },
 });
 
@@ -61,9 +62,12 @@ export function HomePage() {
           </For>
         </div>
       </Show>
-      {/* the full release notes and the code, in a new tab (What's new shows only the big things) */}
+      {/* the full release notes and the code, in a new tab (What's new shows only the big things); the version the server
+          runs, so a player can tell whether their host is behind */}
       <nav class="home-links">
-        <a href={`${REPO}/releases`} target="_blank" rel="noopener" title={t('releasesTitle')}><Icon name="scroll-text" /> {t('releases')}</a>
+        <a href={`${REPO}/releases`} target="_blank" rel="noopener" title={t('releasesTitle', { v: deployedVersion() })}>
+          <Icon name="scroll-text" /> {t('releases')} <span class="home-version">v{deployedVersion()}</span>
+        </a>
         <a href={REPO} target="_blank" rel="noopener" title={t('sourceTitle')}><Icon name="logo-github" /> {t('source')}</a>
       </nav>
     </main>

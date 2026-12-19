@@ -18,8 +18,11 @@ WORKDIR /src
 COPY server/go.mod server/go.sum ./
 RUN go mod download
 COPY server ./
+# the app's version, built into the server: it records when each version first started (What's new dates by it)
+COPY package.json /package.json
 ARG TARGETOS TARGETARCH
-RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/games-server .
+RUN VERSION=$(sed -n 's/^ *"version": *"\([^"]*\)".*/\1/p' /package.json | head -n 1) && test -n "$VERSION" && \
+    CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w -X main.version=$VERSION" -o /out/games-server .
 
 # Node runs the daily-challenge generator (server/internal/daily). The server is a static binary, so Alpine's musl is no
 # matter. Runs as root (the owner's choice): any folder mounted to /data is writable without setting permissions up.

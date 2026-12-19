@@ -19,6 +19,7 @@ import (
 	"github.com/MaSch0212/games/server/internal/catalog"
 	"github.com/MaSch0212/games/server/internal/community"
 	"github.com/MaSch0212/games/server/internal/daily"
+	"github.com/MaSch0212/games/server/internal/versions"
 )
 
 // the runtime image has no system MIME table, and Go's own list lacks the web app manifest
@@ -130,6 +131,17 @@ func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken str
 			writeJSON(w, http.StatusOK, map[string]any{"levels": levels})
 		})
 	}
+	// the app's versions and when each first started here (What's new dates its announcements by them)
+	mux.HandleFunc("GET /api/versions", func(w http.ResponseWriter, r *http.Request) {
+		list, err := versions.List(r.Context(), d)
+		if err != nil {
+			log.Printf("versions: %v", err)
+			writeError(w, http.StatusInternalServerError, "could not read the versions")
+			return
+		}
+		w.Header().Set("Cache-Control", "no-cache")
+		writeJSON(w, http.StatusOK, map[string]any{"current": versions.Current, "versions": list})
+	})
 	mux.HandleFunc("POST /api/ratings", submitRating(d))
 	mux.HandleFunc("GET /api/admin/ratings", exportRatings(d, adminToken))
 	accounts.Routes(mux)

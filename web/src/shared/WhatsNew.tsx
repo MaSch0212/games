@@ -12,6 +12,7 @@ import { createI18n } from './i18n';
 import { Icon } from './Icon';
 import { type Lang, markNewsSeen, type News, unseenNews } from './news';
 import { soundSetupOpen } from './SoundSetup';
+import { localDate, releasedAfter, serverVersions } from './versions';
 
 const { lang, t } = createI18n({
   en: { title: "What's new", ok: 'Got it' },
@@ -24,7 +25,6 @@ const L: Lang = lang === 'de' ? 'de' : 'en';
 /** The pages it may show on: the home page and each game's overview. */
 export const NEWS_PAGES = ['/', '/sokoban', '/bubbles'];
 
-const dateOf = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
 
 export function WhatsNew() {
   const location = useLocation();
@@ -44,7 +44,10 @@ export function WhatsNew() {
               <>
                 <Show when={n.image}>{(src) => <img class="news-image" src={src()} alt="" width="1200" height="675" />}</Show>
                 <h3><Icon name={n.icon} /> {n.title[L]}</h3>
-                <time class="news-date" dateTime={n.date}>{dateOf(n.date)}</time>
+                {/* the day the version that brought it first started on the server, in the player's time zone */}
+                <Show when={releasedAfter(n.after, serverVersions()?.versions ?? [])}>
+                  {(at) => <time class="news-date" dateTime={at()}>{localDate(at(), lang)}</time>}
+                </Show>
                 <p>{n.text[L]}</p>
                 <Show when={n.points?.[L]}>{(points) => <ul class="news-points">{points().map((p) => <li>{p}</li>)}</ul>}</Show>
                 <Show when={n.link}>

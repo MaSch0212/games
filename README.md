@@ -245,8 +245,17 @@ notes, which the changesets make (`.changeset/README.md`) and which the home pag
 code. A first visit marks every announcement as seen, so a new player is not shown news; a browser that already has
 the app's data (its progress, the first start's sound setup) gets all it has not seen. The dialog shows only on the
 home page and the games' overviews, after the sound setup, the question about signing in and the beta notice.
-To announce something, add an entry at the top of `NEWS` with an id that is never used again (`news.test.tsx` checks
-both languages).
+To announce something, add an entry at the top of `NEWS` with an id that is never used again and `after` set to the
+version in `package.json` now (`news.test.tsx` checks both languages).
+
+An announcement's date is the day its release came out on the server it is played on. The Docker build puts the version
+of `package.json` into the server (`-X main.version=…`); at each start the server records a version it has not run
+before with the moment it first started, in UTC (`server/internal/versions`, table `app_versions`), and
+`GET /api/versions` lists them with the version it runs now. An announcement written at version `after` came out with
+the first version after it: the card shows that version's first start as a date in the player's time zone
+(`web/src/shared/versions.ts`). Until it has started there (or offline) the card has no date. The release notes button
+shows the version the server runs (offline: the app's own), so a player whose host is behind can see it and ask them
+to update. `go run . -dev` takes the version from `package.json`.
 
 ## Adding a game
 
