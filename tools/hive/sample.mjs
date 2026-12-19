@@ -1,7 +1,7 @@
 // A sample of Hive levels for judging the generator (docs/hive-generator.md): every tier, several sizes and feature
 // mixes, and one level teaching each feature. Runs at below-normal priority.
 //
-//   node tools/hive/sample.mjs <out dir> [--seed 1] [--png]
+//   node tools/hive/sample.mjs <out dir> [--seed 1] [--png] [--set patch]
 //
 // Writes <out>/levels.json, <out>/stats.md (per level: time, tier, solver steps, clue counts) and, per level,
 // <out>/<n>.html (the start and the solution with the solver's steps) and with --png <out>/<n>.png (headless Edge or
@@ -35,10 +35,20 @@ export const SAMPLE = [
   [1, 8, 6, ['count', 'line'], 'line'], [2, 9, 7, ['count', 'line', 'lineRun'], 'lineRun'], [2, 9, 7, ['count', 'line', 'hole'], 'hole'],
 ];
 
+// --set patch: levels with patches (docs/hive-generator.md, Patches): two lessons, then every tier, sizes and mixes
+const ALLP = [...ALL, 'patch'];
+const PATCH = [
+  [1, 8, 6, ['count', 'patch'], 'patch'], [1, 9, 7, ['count', 'patch'], 'patch'],
+  [1, 10, 7, ['count', 'patch']], [2, 12, 8, ['count', 'patch']], [2, 14, 9, ['count', 'line', 'patch']], [2, 10, 7, ALLP],
+  [3, 14, 9, ['count', 'radius', 'patch']], [3, 16, 10, ALLP], [3, 18, 10, ['count', 'together', 'apart', 'patch']],
+  [4, 18, 10, ALLP], [4, 22, 12, ['count', 'line', 'hidden', 'patch']], [4, 33, 17, ALLP],
+  [5, 22, 12, ALLP], [5, 26, 14, ['count', 'patch']], [5, 33, 17, ALLP], [5, 33, 17, ['count', 'line', 'radius', 'patch']],
+];
+const LIST = args.includes('--set') && args[args.indexOf('--set') + 1] === 'patch' ? PATCH : SAMPLE;
 const browser = process.env.EDGE ?? ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/chromium'].find(existsSync);
 const levels = [];
-let md = '| # | asked | size | features | time | tier | score | peak | steps 1/2/3 (nested) | lead % | stretch % | uncovered | unused | cells | box fill % | honey % | open % | lines | radius | {} - | ? % of empty | zeros % |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n';
-SAMPLE.forEach(([tier, w, h, features, teach], i) => {
+let md = '| # | asked | size | features | time | tier | score | peak | steps 1/2/3 (nested) | lead % | stretch % | uncovered | unused | cells | box fill % | honey % | open % | lines | radius | {} - | ? % of empty | zeros % | patches (cells) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n';
+LIST.forEach(([tier, w, h, features, teach], i) => {
   const t0 = performance.now();
   const g = generate({ w, h, tier, features, seed: seed0 * 1000 + i, teach });
   const ms = performance.now() - t0;
@@ -55,7 +65,7 @@ SAMPLE.forEach(([tier, w, h, features, teach], i) => {
     if (!b.honey[c]) { empties++; if (clueValue(b, { kind: 'cell', cell: c }) === 0) zeros++; }
   }
   run += b.lines.filter((l) => l.mod === TOGETHER || l.mod === APART).length;
-  md += `| ${i + 1} | ${tier} | ${w}×${h} | ${features.join(' ')}${teach ? ` (teach ${teach}: ${needed(b, teach, limitsFor(tier, b.n)) ? 'needed' : 'NOT needed'})` : ''} | ${(ms / 1000).toFixed(1)} s | ${r.tier} | ${r.score} | ${r.peak} | ${r.stats.l1}/${r.stats.l2}/${r.stats.l3} (${r.stats.l3d2}) | ${Math.round(r.stats.lead * 100)} | ${Math.round(r.stats.stretch * 100)} | ${uncovered(b)} | ${unused(b, new Set(features), solve(b)).join(' ') || '-'} | ${b.n} | ${boxFill(b)} | ${Math.round((100 * honey) / b.n)} | ${Math.round((100 * open) / b.n)} | ${b.lines.length} | ${radius} | ${run} | ${Math.round((100 * hidden) / Math.max(1, empties))} | ${Math.round((100 * zeros) / Math.max(1, empties))} |\n`;
+  md += `| ${i + 1} | ${tier} | ${w}×${h} | ${features.join(' ')}${teach ? ` (teach ${teach}: ${needed(b, teach, limitsFor(tier, b.n)) ? 'needed' : 'NOT needed'})` : ''} | ${(ms / 1000).toFixed(1)} s | ${r.tier} | ${r.score} | ${r.peak} | ${r.stats.l1}/${r.stats.l2}/${r.stats.l3} (${r.stats.l3d2}) | ${Math.round(r.stats.lead * 100)} | ${Math.round(r.stats.stretch * 100)} | ${uncovered(b)} | ${unused(b, new Set(features), solve(b)).join(' ') || '-'} | ${b.n} | ${boxFill(b)} | ${Math.round((100 * honey) / b.n)} | ${Math.round((100 * open) / b.n)} | ${b.lines.length} | ${radius} | ${run} | ${Math.round((100 * hidden) / Math.max(1, empties))} | ${Math.round((100 * zeros) / Math.max(1, empties))} | ${b.patches.length ? `${b.patches.length} (${b.patches.map((p) => p.cells.length).join(', ')})` : '-'} |\n`;
   const file = path.join(out, `${i + 1}.json`);
   writeFileSync(file, JSON.stringify(level));
   const html = path.join(out, `${i + 1}.html`);

@@ -13,6 +13,7 @@ import { FEATURES } from '../../web/src/hive/core/features.js';
 import { generate } from '../../web/src/hive/core/generator.js';
 import { APART, HIDDEN, RADIUS, TOGETHER, clueValue, parse } from '../../web/src/hive/core/rules.js';
 import { solve } from '../../web/src/hive/core/solver.js';
+import { badgesOf, patchEdges } from '../../web/src/hive/game/patches.js';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes('--' + name);
@@ -65,6 +66,20 @@ function draw(level, solution) {
       svg += `<text x="${cx}" y="${cy - 8}" text-anchor="middle" font-family="sans-serif" font-size="7" fill="${hard ? '#ff6b6b' : '#c8b8a0'}">${tag}</text>`;
     }
   }
+  // patches as the game draws them: a dark border, fainter seams inside, the honey count on its badge
+  const at = (bx, by) => [R * 2.4 + R * bx, R * 1.8 + R * by];
+  const seg = ([x1, y1, x2, y2], colour, width) => { const [a, b2] = at(x1, y1), [c, d] = at(x2, y2); return `<line x1="${a.toFixed(1)}" y1="${b2.toFixed(1)}" x2="${c.toFixed(1)}" y2="${d.toFixed(1)}" stroke="${colour}" stroke-width="${width}" stroke-linecap="round"/>`; };
+  const badges = b.patches.length ? badgesOf(b) : [];
+  b.patches.forEach((p, i) => {
+    const { outer, inner } = patchEdges(b, p);
+    for (const e of inner) svg += seg(e, 'rgba(226,190,104,0.9)', 4);
+    for (const e of outer) svg += seg(e, '#120a04', 4);
+  });
+  b.patches.forEach((p, i) => {
+    const [bx, by] = at(badges[i].x, badges[i].y);
+    const v = p.cells.reduce((k, c) => k + b.honey[c], 0);
+    svg += `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${(R * 0.44).toFixed(1)}" fill="#120a04" stroke="#a9864f" stroke-width="1.5"/><text x="${bx.toFixed(1)}" y="${(by + 4.5).toFixed(1)}" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#ffd77a">${v}</text>`;
+  });
   for (const l of b.lines) {
     const [x, y] = b.pos[l.cell];
     const [cx, cy] = centre(x, y);
@@ -83,7 +98,7 @@ for (const level of levels) {
   let honey = 0;
   for (let c = 0; c < b.n; c++) honey += b.honey[c];
   html += `<section style="margin:16px 0"><h3>${level.id ?? ''} · ${level.w}×${level.h} · tier ${r.tier} (stored ${level.tier ?? '-'}) · score ${r.score} · ${b.n} cells, ${honey} honey · stars ${JSON.stringify(level.stars ?? null)}</h3>`;
-  html += `<p style="font-size:12px;opacity:.8">steps: single ${r.stats.l1}, pairs ${r.stats.l2}, trials ${r.stats.l3} (nested ${r.stats.l3d2}); line clues ${b.lines.length}</p>`;
+  html += `<p style="font-size:12px;opacity:.8">steps: single ${r.stats.l1}, pairs ${r.stats.l2}, trials ${r.stats.l3} (nested ${r.stats.l3d2}); line clues ${b.lines.length}; patches ${b.patches.length}${b.patches.length ? ` (cells ${b.patches.map((p) => p.cells.length).join(', ')})` : ''}</p>`;
   html += draw(level, false);
   if (flag('solution')) html += ' ' + draw(level, true);
   html += '</section>';
