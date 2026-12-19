@@ -1,6 +1,7 @@
 // The animated board. A move of the drawing, animation and confetti code of the former sokoban.js.
 import { stats } from './stats';
 import { onThemeChange } from '../../shared/theme';
+import { boardFrame } from '../../shared/frames';
 import { K, pressedPlates, doorOpen, keysHeld, pullsHeld, DIRS, DIR_LIST } from '../core/engine.js';
 import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawGate, drawGateFlippers, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip, DOOR_LIFT, drawFloorDeco, drawWallDrift, drawWallSnow, deco, outfit } from './paint.js';
 import { drawBurstPiece, hiddenEgg } from './holiday-paint.js';
@@ -594,6 +595,7 @@ function frame() {
   if (stats.on) { const a = performance.now(); draw(); stats.drawMs += performance.now() - a; stats.frames++; } // the ?stats overlay
   else draw();
   opts.onFrame?.(t);
+  boardFrame(t); // the holiday background draws in the same frames
   // real animations at full rate; the idling (without reduced motion) and a tip's pulse at IDLE_FPS
   if (busy(t)) kick();
   else if (!REDUCED || tip) scheduleIdle(t);

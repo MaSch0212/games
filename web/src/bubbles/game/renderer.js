@@ -3,6 +3,7 @@
 import { sfx } from '../../shared/audio';
 import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { onThemeChange, theme } from '../../shared/theme';
+import { boardFrame } from '../../shared/frames';
 import { setDeco } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
 import { BLAST, BOMB, BOMB_R, burn, cannonX, cannonY, cellX, cellY, chamNext, CLEAR, CLOUD, colorOf, COUNT, countOf, fireLine, hueOf, isBreaker, isCham, isCount, isFly, isIce, isKey, isLock, isPaint, isTurn, lineCells, LOW_ROW, MIN_ANGLE, PEG_BAR, place, RH, ROW, STONE, trace, TURN, WILD } from '../core/engine.js';
@@ -1138,6 +1139,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (t < due - 2) { raf = requestAnimationFrame(tick); return; }
     due = t - due > 1000 / MAX_FPS ? t + 1000 / MAX_FPS : due + 1000 / MAX_FPS;
     draw();
+    boardFrame(t); // the holiday background draws in the same frames
     if (!idle()) loop();
     else if (!reducedMotion && !idleTimer) idleTimer = setTimeout(() => { idleTimer = 0; loop(); }, Math.max(0, t + 1000 / IDLE_FPS - performance.now()));
   }

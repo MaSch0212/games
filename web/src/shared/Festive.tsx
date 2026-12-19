@@ -1,15 +1,20 @@
 // The holidays behind every page: a canvas under the content with snow at Christmas, fireworks at New Year, a bunny and
 // grass at Easter, confetti at Carnival, rising hearts on Valentine's Day and bats under a moon at Halloween. The game
-// page gets less (lighter snow, no fireworks, grass or visitors), the editor nothing. It runs at most 30 frames a second and pauses while
-// the page is hidden; with reduced motion it draws one still picture (no fireworks, no bunny, no bats).
+// page gets less (lighter snow, no fireworks, grass or visitors), the editor nothing. It runs at 24 frames a second, as a
+// board idles, and pauses while the page is hidden; with reduced motion it draws one still picture (no fireworks, no
+// bunny, no bats). On a game page it draws in the board's own frames (shared/frames.ts), so that the screen is not
+// updated more often than the board updates it anyway.
 // Also the greeting on the start page, with the countdown to midnight on New Year's Eve.
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { drawBurstPiece } from '../sokoban/game/holiday-paint.js';
+import { boardDrawing, onBoardFrame } from './frames';
 import { christmasDays, clockNow, holiday, HOLIDAY_ICON, now, type HolidayId } from './holiday';
 import { createI18n } from './i18n';
 
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const FPS = 30;
+const FPS = 24;
+// in a board's frames: at most every other one while it moves (60 a second), every one while it idles (24)
+const BOARD_GAP = 1000 / 30 - 2;
 const TAU = Math.PI * 2;
 const CONFETTI = ['#ff5c8a', '#ffd23f', '#5aa9ff', '#5ed39a', '#c58bff', '#ff9f1c'];
 
@@ -76,7 +81,7 @@ function moon(c: CanvasRenderingContext2D, w: number, h: number) {
 function runAmbience(canvas: HTMLCanvasElement): () => void {
   const c = canvas.getContext('2d');
   if (!c) return () => {};
-  let raf = 0, last = 0, w = 0, h = 0, shown: HolidayId | null | undefined, where = '';
+  let raf = 0, tick = 0, last = 0, w = 0, h = 0, shown: HolidayId | null | undefined, where = '';
   let bits: Bit[] = [], sparks: Bit[] = [];
   let nextShot = 0, nextVisit = 0, visitor: { kind: string; t0: number; y: number; dir: number; dur: number } | null = null;
 
@@ -117,10 +122,29 @@ function runAmbience(canvas: HTMLCanvasElement): () => void {
     nextShot = t + (near ? rand(250, 700) : rand(1800, 4500));
   };
 
+  // its own frames, FPS a second, while no board draws (a timer: a frame request would wake the page at the screen's
+  // rate, up to 120 times a second, only to wait)
+  const schedule = (t: number) => {
+    clearTimeout(tick);
+    tick = window.setTimeout(() => {
+      tick = 0;
+      if (boardDrawing()) schedule(performance.now()); // drawn with the board's frames
+      else raf = requestAnimationFrame(frame);
+    }, Math.max(0, t + 1000 / FPS - performance.now()));
+  };
   const frame = (t: number) => {
+    raf = 0;
     const hd = holiday(), pg = page(), moving = !REDUCED && moves(hd, pg);
-    raf = moving && !document.hidden ? requestAnimationFrame(frame) : 0;
-    if (moving && t - last < 1000 / FPS - 2) return;
+    if (moving && !document.hidden) schedule(t);
+    paint(t, hd, pg, moving);
+  };
+  const stopBoard = onBoardFrame((t) => {
+    if (document.hidden || t - last < BOARD_GAP) return;
+    const hd = holiday(), pg = page(), moving = !REDUCED && moves(hd, pg);
+    if (moving && tick) paint(t, hd, pg, moving); // once its own loop runs (check starts it)
+  });
+
+  const paint = (t: number, hd: HolidayId | null, pg: string, moving: boolean) => {
     const dt = moving ? Math.min(0.1, (t - last) / 1000 || 0) : 0;
     last = t;
     if (hd !== shown || pg !== where || canvas.width !== Math.round(window.innerWidth * Math.min(2, window.devicePixelRatio || 1))) {
@@ -214,13 +238,13 @@ function runAmbience(canvas: HTMLCanvasElement): () => void {
   // Draws when something changed: a still picture, or the start of the animation. Checked every second (the holiday
   // starts at midnight, the page changes), so no frame is drawn for nothing on the days without a holiday.
   const check = () => {
-    if (raf || document.hidden) return;
+    if (raf || tick || document.hidden) return;
     const hd = holiday(), pg = page();
     if (hd === shown && pg === where && !moves(hd, pg) && canvas.width === Math.round(window.innerWidth * Math.min(2, window.devicePixelRatio || 1))) return;
     last = performance.now();
     frame(last);
   };
-  const onVisible = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else check(); };
+  const onVisible = () => { if (document.hidden) { cancelAnimationFrame(raf); clearTimeout(tick); raf = tick = 0; } else check(); };
   const onResize = () => { shown = undefined; check(); };
   document.addEventListener('visibilitychange', onVisible);
   window.addEventListener('resize', onResize);
@@ -228,6 +252,8 @@ function runAmbience(canvas: HTMLCanvasElement): () => void {
   check();
   return () => {
     cancelAnimationFrame(raf);
+    clearTimeout(tick);
+    stopBoard();
     clearInterval(timer);
     document.removeEventListener('visibilitychange', onVisible);
     window.removeEventListener('resize', onResize);
