@@ -1,5 +1,5 @@
-// Draws the app icons into web/public: Pim, the character of every game, peeking up from the bottom edge on the app's
-// background. Pim is drawn as the games draw Pim (drawPlayer in web/src/sokoban/game/paint.js), looking up. One
+// Draws the app icons into web/public: Pim, the character of every game, in the middle of the app's background. Pim is
+// drawn as the games draw Pim (drawPlayer in web/src/sokoban/game/paint.js), at rest. One
 // description of the shapes makes both the SVG favicon and the PNGs. Run after changing the artwork:
 //   node tools/make-icons.mjs
 import { writeFileSync } from 'node:fs';
@@ -9,14 +9,14 @@ const BG = '#14171f';
 
 // Pim in units of Pim's radius, middle at 0,0. Painted in this order, each over the ones before.
 const GRADIENT = { x0: -0.35, y0: -0.45, r0: 0.1, x1: 0, y1: 0, r1: 1.05, stops: [[0, '#a6d6ff'], [0.45, '#5aa9ff'], [1, '#2d6fd6']] };
-const LOOK = -0.5; // looking up
+const LOOK = 0.2; // as at rest in the games: a little down, at the player
 const EYE_Y = -0.08 + LOOK * 0.12, PUPIL_Y = EYE_Y + LOOK * 0.23 * 0.35;
 const PIM = [
   { shape: 'body' },
   { shape: 'ring', r: 1, width: 0.09, fill: [10, 30, 70, 0.55] },
   { shape: 'ellipse', x: -0.42, y: -0.5, rx: 0.2, ry: 0.12, rot: -34, fill: [255, 255, 255, 0.45] }, // shine
   ...[-1, 1].flatMap((s) => [
-    { shape: 'ellipse', x: s * 0.55, y: 0.2, rx: 0.14, ry: 0.08, fill: [255, 130, 170, 0.45] }, // cheek
+    { shape: 'ellipse', x: s * 0.55, y: 0.2 + LOOK * 0.08, rx: 0.14, ry: 0.08, fill: [255, 130, 170, 0.45] }, // cheek
     { shape: 'ellipse', x: s * 0.32, y: EYE_Y, rx: 0.17, ry: 0.23, fill: [255, 255, 255, 1] },
     { shape: 'ellipse', x: s * 0.32, y: PUPIL_Y, rx: 0.1, ry: 0.14, fill: [13, 27, 46, 1] },
     // the glint, larger than in the game so that it still shows in a small icon
@@ -24,9 +24,9 @@ const PIM = [
   ]),
 ];
 
-// Where Pim sits, in units of the icon's size: middle and radius. The maskable icon keeps the eyes inside the inner
-// circle that every platform mask leaves visible.
-const PLACES = { normal: { x: 0.5, y: 0.86, r: 0.45 }, maskable: { x: 0.5, y: 0.8, r: 0.4 } };
+// Where Pim sits, in units of the icon's size: middle and radius. The maskable icon keeps all of Pim inside the inner
+// circle (radius 0.4) that every platform mask leaves visible.
+const PLACES = { normal: { x: 0.5, y: 0.5, r: 0.37 }, maskable: { x: 0.5, y: 0.5, r: 0.32 } };
 
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
