@@ -15,11 +15,14 @@ export function tipsDue(): boolean {
 function seen() { try { localStorage.setItem(SEEN, 'seen'); } catch { /* storage unavailable */ } }
 
 const Finger = (props: { class: string }) => <span class={`edtip-finger ${props.class}`} aria-hidden="true" />;
-/** A mouse pointer, its tip on the spot (moves like a finger, with the same classes); `wheel`: a wheel turning beside it. */
+/**
+ * A mouse pointer, its tip on the spot (moves like a finger, with the same classes); `wheel`: beside it a mouse whose
+ * middle button is held, then whose wheel turns.
+ */
 const Cursor = (props: { class: string; wheel?: boolean }) => (
   <span class={`edtip-cursor ${props.class}`} aria-hidden="true">
     <svg viewBox="0 0 16 22"><path d="M1,1 L1,17 L5,13.5 L8,20.5 L11,19 L8,12.3 L13.5,12.3 Z" /></svg>
-    {props.wheel && <span class="hv-wheel"><i /></span>}
+    {props.wheel && <span class="hv-wheel"><b /><i /></span>}
   </span>
 );
 const Pointer = (props: { mouse: boolean; class: string }) => (props.mouse ? <Cursor class={props.class} /> : <Finger class={props.class} />);
@@ -95,7 +98,7 @@ function MoveScene() {
   );
 }
 
-/** A mouse drags the board up from empty space, then its wheel zooms in where it points. */
+/** A mouse drags the board up with its middle button held, starting on a cell; then its wheel zooms in where it points. */
 function MouseMoveScene() {
   const kinds: Kind[] = ['cap', 'honey', 'cap', 'comb', 'cap'];
   const cells = grid(10, 6).filter((p) => p.c >= 2 && p.c <= 7 && p.r <= 3 && (p.c * 7 + p.r * 3) % 11 !== 0);
