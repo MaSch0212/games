@@ -8,6 +8,7 @@ import { Icon } from '../../shared/Icon';
 import { guess, newPlay } from '../core/game.js';
 import { RADIUS, parse } from '../core/rules.js';
 import { t } from '../i18n';
+import { ModeTrack } from './ModeTrack';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { controlLevel, sceneOrder } from './tutorial-scenes.js';
 
@@ -19,7 +20,7 @@ type Renderer = ReturnType<typeof createRenderer>;
 type Btn = 'left' | 'right' | 'wheel' | null;
 
 export function ControlScene(props: { id: string; touch: boolean; active: () => boolean }) {
-  let stage!: HTMLDivElement, canvas!: HTMLCanvasElement, pauseBtn!: HTMLSpanElement, honeyBtn!: HTMLSpanElement, emptyBtn!: HTMLSpanElement;
+  let stage!: HTMLDivElement, canvas!: HTMLCanvasElement, pauseBtn!: HTMLSpanElement, switchEl!: HTMLSpanElement;
   const [at, setAt] = createSignal<[number, number] | null>(null);
   // mouse: the button in use, lit on the mouse beside the arrow
   const [btn, setBtn] = createSignal<Btn>(null);
@@ -67,8 +68,8 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
     };
     const open = async (play: ReturnType<typeof newPlay>, c: number, my: number) => {
       const honey = !!board.honey[c];
-      if (withSwitch() && honeyBtn && (mode() === 'honey') !== honey) {
-        if (!(await moveTo(centre(honey ? honeyBtn : emptyBtn), my))) return false;
+      if (withSwitch() && switchEl && (mode() === 'honey') !== honey) {
+        if (!(await moveTo(centre(switchEl), my))) return false;
         if (!(await click('left', my))) return false;
         setMode(honey ? 'honey' : 'empty');
         if (!(await wait(300, my))) return false;
@@ -201,10 +202,9 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
         <span ref={pauseBtn} class="hive-ctl-btn"><Icon name={paused() ? 'play' : 'pause'} /><b>{fmt(secs())}</b></span>
       </Show>
       <Show when={withSwitch()}>
-        <div class="hive-ctl-mode">
-          <span ref={honeyBtn} classList={{ on: mode() === 'honey' }}><span class="hive-chip honey" />{t('modeHoney')}</span>
-          <span ref={emptyBtn} classList={{ on: mode() === 'empty' }}><span class="hive-chip empty" />{t('modeEmpty')}</span>
-        </div>
+        <span ref={switchEl} class="hive-ctl-mode hive-switch" classList={{ empty: mode() === 'empty' }}>
+          <ModeTrack /><span class="lbl">{mode() === 'honey' ? t('modeHoney') : t('modeEmpty')}</span>
+        </span>
       </Show>
       <Show when={at()}>
         {(p) => (

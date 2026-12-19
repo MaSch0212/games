@@ -17,6 +17,7 @@ import { save, starsFor } from '../state/save';
 import { attachInput, gameKey } from './input';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { HelpDialog } from './HelpDialog';
+import { ModeTrack } from './ModeTrack';
 import { PLAY_SOUNDS } from './sounds';
 
 /** Where the way back leads: the campaign's levels by default. */
@@ -342,12 +343,11 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
             </button>
           </div>
           {/* what a tap says on a touch screen (a mouse has its two buttons); shown on every device, Space swaps */}
-          <div class="grp hive-mode" role="radiogroup" aria-label={t('modeTitle')} title={t('modeTitle')}>
-            <button type="button" role="radio" data-sfx="toggle" aria-checked={mode() === 'honey'} classList={{ on: mode() === 'honey' }} onClick={() => setMode('honey')}>
-              <span class="hive-chip honey" /><span class="lbl">{t('modeHoney')}</span>
-            </button>
-            <button type="button" role="radio" data-sfx="toggle" aria-checked={mode() === 'empty'} classList={{ on: mode() === 'empty' }} onClick={() => setMode('empty')}>
-              <span class="hive-chip empty" /><span class="lbl">{t('modeEmpty')}</span>
+          <div class="grp hive-mode">
+            <button type="button" role="switch" class="hive-switch" data-sfx="toggle" aria-checked={mode() === 'empty'} aria-label={t('modeTitle')}
+              title={t('modeTitle')} classList={{ empty: mode() === 'empty' }} onClick={() => setMode(mode() === 'honey' ? 'empty' : 'honey')}>
+              <ModeTrack />
+              <span class="lbl">{mode() === 'honey' ? t('modeHoney') : t('modeEmpty')}</span>
             </button>
           </div>
         </div>

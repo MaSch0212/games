@@ -7,7 +7,7 @@
   #stage.hive-stage { max-width: none; height: auto; flex: 1; }
   /* beside the infos on the back link's line, as far right of them as the back link is left (Game.tsx sets left and
      top; until then, the top right) */
-  .playbar.hive-bar { position: fixed; top: max(0.75rem, var(--app-top)); right: auto; left: auto; width: auto; max-width: none; z-index: 5; }
+  .playbar.hive-bar { position: fixed; top: max(0.75rem, var(--app-top)); right: auto; left: auto; width: auto; max-width: none; z-index: 1; }
   .playbar.hive-bar:not([style*="left"]) { right: max(0.75rem, env(safe-area-inset-right)); }
   .playbar.hive-bar .groups { gap: 0.4rem; }
   .playbar.hive-bar .grp > button { height: 3rem; min-width: 3.6rem; font-size: 0.72rem; }
@@ -15,7 +15,7 @@
 /* not a desktop: Help goes up into the header's right corner (the back link is in its left); below the board, pausing
    and restarting on one side, the tap's mode on the other (the hand's side: left-handed swaps them) */
 @media (pointer: coarse), (hover: none), (max-width: 819.98px) {
-  .playbar.hive-bar .hive-help { position: fixed; z-index: 5; top: max(0.75rem, var(--app-top), env(safe-area-inset-top));
+  .playbar.hive-bar .hive-help { position: fixed; z-index: 1; top: max(0.75rem, var(--app-top), env(safe-area-inset-top));
     right: max(0.75rem, env(safe-area-inset-right)); }
   .playbar.hive-bar .hive-help > button { height: 2.75rem; min-width: 3.2rem; font-size: 0.68rem; }
 }
@@ -55,8 +55,16 @@
 .stats b.clock { font-variant-numeric: tabular-nums; min-width: 3.4ch; display: inline-block; }
 .stats b.clock.over, .stats b.low { color: var(--danger-text); }
 /* the touch mode: honey or empty, the one on lit */
-.hive-mode button { opacity: 0.6; }
-.hive-mode button.on { opacity: 1; background: var(--tint); border-color: var(--accent); }
+/* the Honey/Empty switch: a track with both, the knob sliding under the one a tap says; every tap flips it */
+.hive-switch .sw-track { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center;
+  width: 3.6rem; height: 1.7rem; padding: 0 0.15rem; border-radius: 999px; background: var(--sunken, rgba(0, 0, 0, 0.3)); border: 1px solid var(--line); }
+.hive-switch .sw-knob { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: 999px;
+  background: var(--tint); box-shadow: inset 0 0 0 1.5px var(--accent); transition: transform 0.18s ease; }
+.hive-switch.empty .sw-knob { transform: translateX(100%); }
+.hive-switch .hive-chip { position: relative; width: 16px; height: 14px; opacity: 0.45; transition: opacity 0.18s; }
+.hive-switch:not(.empty) .hive-chip.honey, .hive-switch.empty .hive-chip.empty { opacity: 1; }
+.hive-switch .hive-chip.empty { box-shadow: inset 0 0 0 1px #f6e2a6; }
+@media (prefers-reduced-motion: reduce) { .hive-switch .sw-knob, .hive-switch .hive-chip { transition: none; } }
 .hive-chip { display: inline-block; width: 22px; height: 20px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
 .hive-chip.honey { background: linear-gradient(160deg, #ffcf5a, #f0a21b 55%, #b5650a); }
 .hive-chip.empty { background: linear-gradient(180deg, #4d3624, #3a2819); }
@@ -90,10 +98,8 @@
 .hive-ctl-btn { position: absolute; right: 8px; top: 8px; display: flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.5rem; border-radius: 8px; background: var(--tint); border: 1px solid var(--line); font-size: 0.8rem; z-index: 1; }
 .hive-ctl-btn .i { width: 16px; height: 16px; }
 .hive-ctl-pointer.drag { transition: none; }
-.hive-ctl-mode { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; gap: 2px; padding: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; z-index: 1; font-size: 0.8rem; }
-.hive-ctl-mode > span { display: flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem; border-radius: 7px; border: 1px solid transparent; opacity: 0.6; transition: opacity 0.15s, background 0.15s, border-color 0.15s; }
-.hive-ctl-mode > span.on { opacity: 1; background: var(--tint); border-color: var(--accent); }
-.hive-ctl-mode .hive-chip { width: 14px; height: 13px; }
+.hive-ctl-mode { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.1rem;
+  padding: 0.3rem 0.55rem 0.2rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; z-index: 1; font-size: 0.7rem; }
 .hive-ctl-pointer.second .hive-ctl-hand { transform: rotate(180deg); }
 .hive-ctl-pointer.second.press .hive-ctl-hand { transform: rotate(180deg) scale(0.88); }
 /* a long press: the ring grows and thickens while the finger stays */
