@@ -1,11 +1,12 @@
-// Saved progress of Hive, keyed by level id: the fewest mistakes of a win (0 is a best), Flawless (no mistake), Swift
+// Saved progress of Hive, keyed by level id: the fewest mistakes of a win (0 is a best), the fastest win (seconds),
+// Flawless (no mistake), Swift
 // (no mistake within par time), the daily challenges won on their own day (onTime) and the help cards already seen.
 // Synced with the account like the other games' (shared/sync.ts).
 import { createSignal } from 'solid-js';
 import { createStore, unwrap } from 'solid-js/store';
 
 const KEY = 'games.hive.v1';
-type Data = { best: Record<string, number>; flawless: Record<string, boolean>; swift: Record<string, boolean>; onTime: Record<string, boolean>; seen: string[] };
+type Data = { best: Record<string, number>; time: Record<string, number>; flawless: Record<string, boolean>; swift: Record<string, boolean>; onTime: Record<string, boolean>; seen: string[] };
 type Starred = { id: string; stars: [number, number] | number[]; par: number };
 
 /** Stars for a win with `mistakes`: three up to the level's second line, two up to its first, else one. */
@@ -17,9 +18,9 @@ export function createSave(storage?: Storage) {
   const read = (): Data => {
     try {
       const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
-      if (s && typeof s === 'object') return { best: s.best || {}, flawless: s.flawless || {}, swift: s.swift || {}, onTime: s.onTime || {}, seen: Array.isArray(s.seen) ? s.seen : [] };
+      if (s && typeof s === 'object') return { best: s.best || {}, time: s.time || {}, flawless: s.flawless || {}, swift: s.swift || {}, onTime: s.onTime || {}, seen: Array.isArray(s.seen) ? s.seen : [] };
     } catch { /* ignore */ }
-    return { best: {}, flawless: {}, swift: {}, onTime: {}, seen: [] };
+    return { best: {}, time: {}, flawless: {}, swift: {}, onTime: {}, seen: [] };
   };
   const [data, setData] = createStore<Data>(read());
   const [revision, setRevision] = createSignal(0);
@@ -33,6 +34,8 @@ export function createSave(storage?: Storage) {
     snapshot: (): Data => JSON.parse(JSON.stringify(unwrap(data))),
     best,
     isDone,
+    /** The fastest win (seconds), with or without mistakes. */
+    bestTime: (id: string): number | undefined => data.time[id],
     flawless: (id: string) => !!data.flawless[id],
     swift: (id: string) => !!data.swift[id],
     onTime: (id: string) => !!data.onTime[id],
@@ -46,6 +49,8 @@ export function createSave(storage?: Storage) {
       const prev = best(lv.id);
       const isBest = prev == null || mistakes < prev;
       if (isBest) setData('best', lv.id, mistakes);
+      const prevTime = data.time[lv.id];
+      if (prevTime == null || seconds < prevTime) setData('time', lv.id, seconds);
       const hadFlawless = !!data.flawless[lv.id], hadSwift = !!data.swift[lv.id];
       const flawless = mistakes === 0, swift = flawless && seconds <= lv.par;
       if (flawless) setData('flawless', lv.id, true);
@@ -59,6 +64,11 @@ export function createSave(storage?: Storage) {
       for (const [id, n] of Object.entries(other.best ?? {})) {
         if (!Number.isInteger(n) || n < 0 || (data.best[id] != null && data.best[id] <= n)) continue;
         setData('best', id, n);
+        changed = true;
+      }
+      for (const [id, n] of Object.entries(other.time ?? {})) {
+        if (!Number.isInteger(n) || n < 0 || data.best[id] == null || (data.time[id] != null && data.time[id] <= n)) continue;
+        setData('time', id, n);
         changed = true;
       }
       for (const key of ['flawless', 'swift', 'onTime'] as const) {

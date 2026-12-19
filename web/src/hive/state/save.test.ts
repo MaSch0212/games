@@ -31,3 +31,23 @@ test('absorb takes the better best, and badges only for won levels', () => {
   expect(s.best('y')).toBeUndefined();
   expect(s.swift('z')).toBe(false);
 });
+
+test('a win keeps the fastest time, with or without mistakes', () => {
+  const s = createSave(store());
+  expect(s.bestTime('x')).toBeUndefined();
+  s.recordWin(lv, 2, 80);
+  expect(s.bestTime('x')).toBe(80);
+  s.recordWin(lv, 0, 120);
+  expect(s.bestTime('x')).toBe(80);
+  s.recordWin(lv, 1, 45);
+  expect(s.bestTime('x')).toBe(45);
+});
+
+test('absorb takes the faster time, for won levels only', () => {
+  const s = createSave(store());
+  s.recordWin(lv, 0, 90);
+  expect(s.absorb({ best: { x: 0 }, time: { x: 60, y: 10 } })).toBe(true);
+  expect(s.bestTime('x')).toBe(60);
+  expect(s.bestTime('y')).toBeUndefined();
+  expect(s.absorb({ time: { x: 70 } })).toBe(false);
+});

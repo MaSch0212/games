@@ -12,6 +12,8 @@
   .playbar.hive-bar .groups { gap: 0.4rem; }
   .playbar.hive-bar .grp > button { height: 3rem; min-width: 3.6rem; font-size: 0.72rem; }
 }
+.hive-stats { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.hive-stats .stats + .stats { font-size: 0.85em; }
 .hive-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
 /* paused: the board fades to its bare shape (renderer.js); this card on it resumes */
 .hive-paused-at { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }

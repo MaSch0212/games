@@ -278,14 +278,21 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
         </div>
       } />
 
-      <div class="stats" ref={stats}>
-        <span><span>{t('mistakes')}</span> <b classList={{ low: counts().mistakes > def.stars[1] }}>{counts().mistakes}</b></span>
-        <span><span>{t('caps')}</span> <b>{counts().caps}</b></span>
-        <span><span>{t('honeyLeft')}</span> <b>{counts().honey}</b></span>
-        <span title={t('parTitle', { t: clock(def.par) })}><span>{t('time')}</span> <b class="clock" classList={{ over: shownSec() > def.par }}>{clock(shownSec())}</b></span>
-        <span><span>{t('best')}</span> <b>{save.best(def.id) ?? '–'}</b>{' '}
-          <span class="stars small"><Show when={save.best(def.id) != null}><Stars n={save.starsOf(def)} /><Badges flawless={save.flawless(def.id)} swift={save.swift(def.id)} /></Show></span>
-        </span>
+      {/* what is happening now, then the level's records and the time to beat (Swift: no mistake within it) */}
+      <div class="hive-stats" ref={stats}>
+        <div class="stats">
+          <span><span>{t('mistakes')}</span> <b classList={{ low: counts().mistakes > def.stars[1] }}>{counts().mistakes}</b></span>
+          <span><span>{t('caps')}</span> <b>{counts().caps}</b></span>
+          <span><span>{t('honeyLeft')}</span> <b>{counts().honey}</b></span>
+          <span><span>{t('time')}</span> <b class="clock" classList={{ over: shownSec() > def.par }}>{clock(shownSec())}</b></span>
+        </div>
+        <div class="stats">
+          <span><span>{t('best')}</span> <b>{save.best(def.id) ?? '–'}</b>{' '}
+            <span class="stars small"><Show when={save.best(def.id) != null}><Stars n={save.starsOf(def)} /><Badges flawless={save.flawless(def.id)} swift={save.swift(def.id)} /></Show></span>
+          </span>
+          <span><span>{t('bestTime')}</span> <b class="clock">{save.bestTime(def.id) != null ? clock(save.bestTime(def.id)!) : '–'}</b></span>
+          <span title={t('parTitle', { t: clock(def.par) })}><span>{t('toBeat')}</span> <b class="clock">{clock(def.par)}</b></span>
+        </div>
       </div>
 
       <div id="stage" class="hive-stage" ref={stage} classList={{ paused: paused() }}>
