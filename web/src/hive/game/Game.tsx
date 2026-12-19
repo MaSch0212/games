@@ -328,10 +328,17 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
 
       <div class="playbar hive-bar" ref={bar} classList={{ 'left-handed': leftHanded() }}>
         <div class="groups">
-          <div class="grp">
+          {/* help alone (a phone puts it up in the header's corner), pausing and restarting together, the tap's mode */}
+          <div class="grp hive-help">
             <button type="button" data-sfx="open" aria-label={t('howTo')} onClick={() => { setHelp({ basics: true, feats, review: true }); sync(); }}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
+          </div>
+          <div class="grp hive-play" data-sfx="none">
             <button type="button" data-sfx="toggle" disabled={!started() || !!win()} onClick={() => pause(!paused())} aria-pressed={paused()}>
               <Icon name={paused() ? 'play' : 'pause'} /><span class="lbl">{paused() ? t('resumeGame') : t('pause')}</span>
+            </button>
+            <button type="button" class="restart" classList={{ armed: restartArmed() }} onClick={restartTapped}>
+              <Icon name="rotate-ccw" />
+              <span class="lbl stack"><span aria-hidden={restartArmed()}>{t('restart')}</span><span aria-hidden={!restartArmed()}>{t('restartConfirm')}</span></span>
             </button>
           </div>
           {/* what a tap says on a touch screen (a mouse has its two buttons); shown on every device, Space swaps */}
@@ -341,12 +348,6 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
             </button>
             <button type="button" role="radio" data-sfx="toggle" aria-checked={mode() === 'empty'} classList={{ on: mode() === 'empty' }} onClick={() => setMode('empty')}>
               <span class="hive-chip empty" /><span class="lbl">{t('modeEmpty')}</span>
-            </button>
-          </div>
-          <div class="grp" data-sfx="none">
-            <button type="button" class="restart" classList={{ armed: restartArmed() }} onClick={restartTapped}>
-              <Icon name="rotate-ccw" />
-              <span class="lbl stack"><span aria-hidden={restartArmed()}>{t('restart')}</span><span aria-hidden={!restartArmed()}>{t('restartConfirm')}</span></span>
             </button>
           </div>
         </div>
