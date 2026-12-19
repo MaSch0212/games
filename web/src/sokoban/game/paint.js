@@ -21,8 +21,10 @@ export const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 // every frame (a door opening). A picture drawn somewhere else is the same picture moved, so a key may ignore where.
 // Whether to use the pictures at all depends on the browser. Chromium and Firefox copy them fast, and a frame takes
 // 20-40% less. Safari's engine (WebKit, in every browser on an iPhone) draws glows fast but copies small canvases
-// slowly: 10-20% slower with them, so it draws directly. /sokoban/bench compares both on any device.
-export const glowModes = ['direct', 'canvas'];
+// slowly: 10-20% slower with them, so it draws directly. /sokoban/bench compares the modes on any device.
+// 'image' (on trial, only the bench uses it): the picture is turned into an image (a PNG data URL in an <img>) once
+// drawn, which a browser may keep on the GPU where it copies a canvas anew; until the image is decoded, the canvas.
+export const glowModes = ['direct', 'canvas', 'image'];
 const webkit = typeof navigator !== 'undefined' && /AppleWebKit\//.test(navigator.userAgent) && !/Chrome\/|Chromium\//.test(navigator.userAgent);
 export const defaultGlowMode = webkit ? 'direct' : 'canvas';
 let glowMode = defaultGlowMode;
@@ -33,9 +35,11 @@ export function setGlowMode(mode) { glowMode = mode; forgetGlows(); }
 export const defaultCrateMode = defaultGlowMode;
 let crateMode = defaultCrateMode;
 export function setCrateMode(mode) { crateMode = mode; forgetGlows(); }
-const glows = new Map(); // id -> canvas, or null (no canvas: draw directly)
-let glowPixels = 0;
-function forgetGlows() { glows.clear(); glowPixels = 0; }
+const glows = new Map(); // id -> canvas or image, or null (no canvas: draw directly)
+let glowPixels = 0, decoding = new Set();
+function forgetGlows() { glows.clear(); glowPixels = 0; decoding = new Set(); }
+/** Resolves once every picture of the 'image' mode drawn so far is an image. */
+export const picturesReady = () => Promise.all([...decoding]);
 function cached(key, cx, cy, half, paint, mode = glowMode) {
   const dpr = pixelRatio(), size = Math.ceil(2 * half * dpr);
   if (key === null || !size || mode === 'direct') { paint(); return; }
@@ -54,6 +58,12 @@ function cached(key, cx, cy, half, paint, mode = glowMode) {
       ctx = g;
       try { paint(); } finally { ctx = main; }
       glowPixels += size * size;
+      if (mode === 'image' && typeof Image !== 'undefined') {
+        const img = new Image(), mine = glows, set = decoding;
+        img.src = c.toDataURL();
+        const done = img.decode().then(() => { if (glows === mine && glows.get(id) === c) glows.set(id, img); }, () => {}).finally(() => set.delete(done));
+        set.add(done);
+      }
     }
     glows.set(id, pic);
   }
