@@ -28,7 +28,8 @@ function make(slot, index) {
   }
   if (!best) return null;
   const { level } = best.g;
-  const rows = level.rows.join('/') + level.marks.join('/') + JSON.stringify(level.lines);
+  // a level without patches keeps the id it had before there were patches
+  const rows = level.rows.join('/') + level.marks.join('/') + JSON.stringify(level.lines) + (level.patches ? level.patches.join('/') : '');
   let h = 2166136261;
   for (const ch of rows) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return {
@@ -53,7 +54,8 @@ if (!isMainThread) {
   const slots = campaignSlots(tail);
   const kept = new Map(old.filter((l) => !(redo && l.slot.startsWith(redo))).map((l) => [l.slot, l]));
   // a kept level takes its slot's chapter and features as the plan has them now (a split feature renames them)
-  const out = slots.map((s) => { const l = kept.get(s.key); return l ? { ...l, chapter: s.chapter, features: s.features } : null; });
+  // (patches only when it has some: levels built before patches came stay without)
+  const out = slots.map((s) => { const l = kept.get(s.key); return l ? { ...l, chapter: s.chapter, features: s.features.filter((f) => f !== 'patch' || l.patches) } : null; });
   const todo = slots.map((s, i) => ({ slot: s, index: i })).filter(({ index }) => !out[index]);
   // the slowest first (big Masters), so the threads end together
   todo.sort((a, b) => b.slot.tier * b.slot.w * b.slot.h - a.slot.tier * a.slot.w * a.slot.h);
