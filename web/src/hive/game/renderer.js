@@ -24,6 +24,9 @@ const OPEN_MS = 280, SHAKE_MS = 420, BEE_MS = 650, WIN_MS = 1400;
 const FACE_MS = 700, FLINCH_MS = 1400;
 /** Pim's hop when a cap comes off. */
 const HOP_MS = 340;
+/** How far a cap stands up from the comb, and how deep an opened cell sinks (of a cell's radius). */
+const RISE = 0.26, SINK = 0.22;
+
 /** Pausing and resuming: the board fades between its play and its bare shape. */
 const FADE_MS = 450;
 /** Pim's tile, CSS pixels (he stands in the stage's lower left corner, over the board): grows with the stage. */
@@ -43,20 +46,20 @@ const EDGE = {
 const PALETTE = {
   dark: {
     bg: '#1d150c', bgDot: 'rgba(255, 214, 140, 0.04)',
-    cap: ['#f6e2a6', '#e7c46f', '#b98d3a'], capEdge: '#7a5a22',
+    cap: ['#f6e2a6', '#e7c46f', '#b98d3a'], capEdge: '#7a5a22', capSide: ['#9a6f2c', '#5e4119'], tabSide: '#5e4119',
     honey: ['#ffcf5a', '#f0a21b', '#b5650a'], honeyEdge: '#6b3a06', drop: 'rgba(255, 248, 225, 0.85)',
     comb: ['#4d3624', '#3a2819'], combEdge: '#21160c', num: '#f8ead0', numDim: '#bfa98a',
     line: '#f8ead0', tab: '#3a2819', tabEdge: '#a9864f',
-    shape: '#4a3a22', shapeEdge: '#2e2414',
+    shape: '#4a3a22', shapeEdge: '#2e2414', shapeSide: '#2a2012',
     veil: 'rgba(16, 9, 3, 0.6)', washEdge: 'rgba(255, 244, 200, 0.95)', hover: 'rgba(255, 255, 255, 0.75)', miss: '#ff5d4a',
   },
   light: {
     bg: '#f4e6c6', bgDot: 'rgba(120, 80, 20, 0.06)',
-    cap: ['#fff3c9', '#f2d488', '#c99a45'], capEdge: '#9b7330',
+    cap: ['#fff3c9', '#f2d488', '#c99a45'], capEdge: '#9b7330', capSide: ['#c08f45', '#8a6128'], tabSide: '#8a6128',
     honey: ['#ffd56a', '#f3a51f', '#b9680c'], honeyEdge: '#7a4307', drop: 'rgba(255, 250, 232, 0.9)',
     comb: ['#6b4a2f', '#553a24'], combEdge: '#3a2716', num: '#fff3dc', numDim: '#d8c3a2',
     line: '#4a3220', tab: '#fff3dc', tabEdge: '#9b7330',
-    shape: '#dcc690', shapeEdge: '#b89a5c',
+    shape: '#dcc690', shapeEdge: '#b89a5c', shapeSide: '#a88a4e',
     veil: 'rgba(60, 40, 20, 0.45)', washEdge: 'rgba(130, 80, 10, 0.9)', hover: 'rgba(60, 35, 10, 0.7)', miss: '#d8392b',
   },
 };
@@ -172,16 +175,38 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     loop();
   }
 
-  /** A cell's picture at the current size: 'cap', 'honey' or 'comb'. */
+  /**
+   * A cell's picture at the current size: 'cap', 'honey', 'comb' or 'shape' (paused). Seen a little from the front,
+   * like Sokoban's blocks: a cap (and the paused shape) stands up, its side showing below its top; an opened cell is
+   * sunk into the comb, its upper wall in shade. The picture is as wide as the cell and taller by the cap's side; its
+   * top part is the cell (draw it with `put`).
+   */
   function sprite(kind) {
     const dpr = pixelRatio(), r = unit() * 0.97, px = Math.ceil(2 * r * dpr) + 4, key = `${kind}|${px}`;
     let pic = sprites.get(key);
     if (pic) return pic;
     pic = document.createElement('canvas');
-    pic.width = pic.height = px;
+    const m = px / 2, rr = r * dpr, rise = rr * RISE;
+    pic.width = px; pic.height = px + Math.ceil(rise);
     const g = pic.getContext('2d');
-    const m = px / 2, rr = r * dpr;
-    if (kind === 'cap') {
+    if (kind === 'cap' || kind === 'shape') {
+      // the side: the same hexagon set down by its height, darker to the bottom; the top covers all but its lower rim
+      const side = g.createLinearGradient(0, m, 0, m + rr + rise);
+      const [s0, s1] = kind === 'cap' ? C.capSide : [C.shapeSide, C.shapeSide];
+      side.addColorStop(0, s0); side.addColorStop(1, s1);
+      g.beginPath();
+      for (let k = 0; k <= 3; k++) { const a = (Math.PI / 3) * k; g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a) + rise); }
+      for (let k = 3; k >= 0; k--) { const a = (Math.PI / 3) * k; g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a)); }
+      g.closePath(); g.fillStyle = side; g.fill();
+      g.lineWidth = Math.max(1, rr * 0.06); g.strokeStyle = kind === 'cap' ? C.capEdge : C.shapeEdge; g.stroke();
+      // the side's corners: an edge where two faces meet
+      g.strokeStyle = 'rgba(0, 0, 0, 0.18)'; g.lineWidth = Math.max(1, rr * 0.04);
+      for (const k of [1, 2]) { const a = (Math.PI / 3) * k, x = m + rr * Math.cos(a), y = m + rr * Math.sin(a); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + rise); g.stroke(); }
+    }
+    if (kind === 'shape') {
+      hexPath(g, m, m, rr); g.fillStyle = C.shape; g.fill();
+      g.lineWidth = Math.max(1, rr * 0.08); g.strokeStyle = C.shapeEdge; g.stroke();
+    } else if (kind === 'cap') {
       const grad = g.createLinearGradient(m - rr, m - rr, m + rr * 0.6, m + rr);
       grad.addColorStop(0, C.cap[0]); grad.addColorStop(0.55, C.cap[1]); grad.addColorStop(1, C.cap[2]);
       hexPath(g, m, m, rr); g.fillStyle = grad; g.fill();
@@ -190,6 +215,10 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       const sheen = g.createRadialGradient(m - rr * 0.35, m - rr * 0.4, 0, m - rr * 0.35, m - rr * 0.4, rr * 0.8);
       sheen.addColorStop(0, 'rgba(255, 255, 255, 0.55)'); sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
       hexPath(g, m, m, rr * 0.9); g.fillStyle = sheen; g.fill();
+      // a light rim on its upper edges, where the top meets the light
+      g.beginPath();
+      for (let k = 3; k <= 6; k++) { const a = (Math.PI / 3) * k, q = rr * 0.92; g.lineTo(m + q * Math.cos(a), m + q * Math.sin(a)); }
+      g.lineWidth = Math.max(1, rr * 0.07); g.strokeStyle = 'rgba(255, 255, 255, 0.45)'; g.stroke();
     } else if (kind === 'honey') {
       const grad = g.createRadialGradient(m - rr * 0.3, m - rr * 0.35, rr * 0.1, m, m, rr * 1.05);
       grad.addColorStop(0, C.honey[0]); grad.addColorStop(0.5, C.honey[1]); grad.addColorStop(1, C.honey[2]);
@@ -204,9 +233,33 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       g.lineWidth = Math.max(1, rr * 0.1); g.strokeStyle = C.combEdge; g.stroke();
       hexPath(g, m, m, rr * 0.82); g.lineWidth = Math.max(1, rr * 0.04); g.strokeStyle = 'rgba(0, 0, 0, 0.25)'; g.stroke();
     }
+    if (kind === 'honey' || kind === 'comb') {
+      // sunk: the cell's upper wall in shade (the cell less itself set down) and a light lip on its lower edge
+      g.save(); hexPath(g, m, m, rr * 0.96); g.clip();
+      g.beginPath();
+      for (let k = 0; k < 6; k++) { const a = (Math.PI / 3) * k; g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a)); }
+      g.closePath();
+      for (let k = 5; k >= 0; k--) { const a = (Math.PI / 3) * k; g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a) + rr * SINK); }
+      g.closePath();
+      g.fillStyle = kind === 'honey' ? 'rgba(90, 40, 0, 0.4)' : 'rgba(0, 0, 0, 0.42)'; g.fill('evenodd');
+      g.restore();
+      g.beginPath();
+      for (let k = 0; k <= 3; k++) { const a = (Math.PI / 3) * k, q = rr * 0.93; g.lineTo(m + q * Math.cos(a), m + q * Math.sin(a)); }
+      g.lineWidth = Math.max(1, rr * 0.05); g.strokeStyle = 'rgba(255, 235, 190, 0.22)'; g.stroke();
+    }
     sprites.set(key, pic);
     return pic;
   }
+
+  /** Draws a cell's picture with its cell at (x, y), scaled by k (1: its size). */
+  function put(g, pic, x, y, k = 1) {
+    const dpr = pixelRatio(), w = (pic.width / dpr) * k, h = (pic.height / dpr) * k;
+    g.drawImage(pic, x - w / 2, y - w / 2, w, h);
+  }
+
+  /** Cells in drawing order: from the top of the screen down, so a cap's side lies over the cell under it. */
+  let order = null;
+  const drawOrder = () => order ??= [...Array(board.n).keys()].sort((a, b) => cy(a) - cy(b) || cx(a) - cx(b));
 
   /** A honey drop, so honey is told apart from comb without its colour. */
   function drop(g, x, y, s) {
@@ -244,22 +297,22 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     lctx.setTransform(1, 0, 0, 1, 0, 0);
     lctx.clearRect(0, 0, layer.width, layer.height);
     lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const pics = { cap: sprite('cap'), honey: sprite('honey'), comb: sprite('comb') };
+    const pics = { cap: sprite('cap'), honey: sprite('honey'), comb: sprite('comb'), shape: sprite('shape') };
     const fontN = u * 0.78, fontS = u * 0.6;
     const lit = hidden ? new Set() : hintCells();
     // the honey counts asked about: kept bright (not counted themselves, but what the spotlight is for)
     const sources = new Set(hidden ? [] : [...hints, ...(held ? [held] : [])].filter((h) => h[0] === 'r').map((h) => +h.slice(1)));
-    for (let c = 0; c < board.n; c++) {
+    // the opened cells first (sunk), then the caps over them from the top down, each side over what lies below it
+    for (const raised of [false, true]) for (const c of drawOrder()) {
       const [sx, sy] = toScreen(cx(c), cy(c));
       if (sx < -u * 2 || sy < -u * 2 || sx > W + u * 2 || sy > H + u * 2) continue;
       if (hidden) { // paused: the comb's bare shape, nothing to read in it
-        hexPath(lctx, sx, sy, u * 0.97); lctx.fillStyle = C.shape; lctx.fill();
-        lctx.lineWidth = Math.max(1, u * 0.08); lctx.strokeStyle = C.shapeEdge; lctx.stroke();
+        if (raised) put(lctx, pics.shape, sx, sy);
         continue;
       }
       const open = play.open[c];
-      const pic = !open ? pics.cap : board.honey[c] ? pics.honey : pics.comb;
-      lctx.drawImage(pic, sx - pic.width / dpr / 2, sy - pic.height / dpr / 2, pic.width / dpr, pic.height / dpr);
+      if (open === raised) continue;
+      put(lctx, !open ? pics.cap : board.honey[c] ? pics.honey : pics.comb, sx, sy);
       if (!open) continue;
       if (board.honey[c]) {
         if (board.mark[c] === RADIUS) label(lctx, String(clueValue(board, { kind: 'cell', cell: c })), sx, sy, fontN, '#3b2003');
@@ -285,6 +338,10 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       const t = tabAt(line), [sx, sy] = toScreen(t.x, t.y);
       const on = !hidden && (hints.has('l' + i) || held === 'l' + i);
       lctx.save();
+      // its side: the tab set down a little, so it stands like the caps
+      lctx.save(); lctx.translate(sx, sy + u * 0.16); lctx.rotate(t.rot);
+      lctx.beginPath(); lctx.roundRect(-u * 0.5, -u * 0.36, u, u * 0.72, u * 0.2); lctx.fillStyle = C.tabSide; lctx.fill();
+      lctx.restore();
       lctx.translate(sx, sy); lctx.rotate(t.rot);
       lctx.beginPath(); lctx.roundRect(-u * 0.5, -u * 0.36, u, u * 0.72, u * 0.2);
       lctx.fillStyle = on ? C.washEdge : C.tab; lctx.fill();
@@ -451,13 +508,12 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       if (f.kind === 'open' && !hidden) { // the cap lifts off: shrinks and fades over the opened cell
         const k = 1 - p;
         ctx.globalAlpha = k;
-        const w = (cap.width / dpr) * (0.6 + 0.4 * k);
-        ctx.drawImage(cap, sx - w / 2, sy - w / 2 - p * u * 0.4, w, w);
+        put(ctx, cap, sx, sy - p * u * 0.4, 0.6 + 0.4 * k);
         ctx.globalAlpha = 1;
       } else if (f.kind === 'shake') { // a wrong guess: the cap shakes, with a red rim
         const dx = Math.sin(p * Math.PI * 7) * u * 0.12 * (1 - p);
         ctx.save(); hexPath(ctx, sx, sy, u * 1.02); ctx.clip(); ctx.clearRect(sx - u * 1.1, sy - u * 1.1, u * 2.2, u * 2.2); ctx.restore();
-        ctx.drawImage(cap, sx + dx - cap.width / dpr / 2, sy - cap.height / dpr / 2, cap.width / dpr, cap.height / dpr);
+        put(ctx, cap, sx + dx, sy);
         hexPath(ctx, sx + dx, sy, u * 0.95); ctx.lineWidth = Math.max(2, u * 0.12); ctx.strokeStyle = C.miss; ctx.globalAlpha = 1 - p; ctx.stroke(); ctx.globalAlpha = 1;
       } else if (f.kind === 'bee' && !opts.silent) { // a bee from Pim's smoker to the opened cell
         const [hx, hy] = spout(), mx = (hx + sx) / 2, my = Math.min(hy, sy) - 60;
