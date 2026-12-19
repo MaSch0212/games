@@ -28,7 +28,7 @@ const DEEP_CELLS = 32; // nested trials (depth 2) only on this many cells, those
 export function solve(board, opts = {}) {
   const s = createSolver(board, opts);
   s.run();
-  return { solved: s.unknown === 0, state: s.state, steps: s.steps };
+  return { solved: s.unknown === 0, state: s.state, steps: s.steps, why: s.why };
 }
 
 /** Whether the board can be solved without a guess. */
@@ -39,11 +39,11 @@ function cellConstraint(board, c) {
   const m = board.mark[c];
   if (board.honey[c]) {
     if (m !== RADIUS) return null;
-    return { cells: board.radius[c], count: count(board, board.radius[c]), mod: NONE, order: null, ring: false, kind: 'radius', plain: 'radius' };
+    return { cells: board.radius[c], count: count(board, board.radius[c]), mod: NONE, order: null, ring: false, kind: 'radius', plain: 'radius', src: 'c' + c };
   }
   if (m === HIDDEN || m === NONE) return null;
   const cells = board.rings[c].filter((v) => v >= 0);
-  return { cells, count: count(board, cells), mod: m, order: board.rings[c], ring: true, kind: m === TOGETHER || m === APART ? 'ring' : 'count', plain: 'count' };
+  return { cells, count: count(board, cells), mod: m, order: board.rings[c], ring: true, kind: m === TOGETHER || m === APART ? 'ring' : 'count', plain: 'count', src: 'c' + c };
 }
 
 /** The constraint of a line clue: kind lineRun when run-marked (plain: line), and `hole` too when it starts at a hole. */
@@ -52,7 +52,7 @@ function lineConstraint(board, line) {
   const p = gridStep(board.w, board.h, x, y, BEHIND[line.dir]);
   const atHole = !!p && !outsideOf(board)[p[1] * board.w + p[0]];
   const run = line.mod === TOGETHER || line.mod === APART;
-  return { cells: line.cells, count: count(board, line.cells), mod: line.mod, order: line.cells, ring: false, kind: run ? 'lineRun' : 'line', plain: 'line', hole: atHole };
+  return { cells: line.cells, count: count(board, line.cells), mod: line.mod, order: line.cells, ring: false, kind: run ? 'lineRun' : 'line', plain: 'line', hole: atHole, src: 'l' + board.lines.indexOf(line) };
 }
 
 /** Gaps that reach the board's border through other gaps (a gap not among them is a hole). Kept on the board. */
@@ -103,6 +103,9 @@ export function createSolver(board, opts = {}) {
   const byCell = Array.from({ length: n }, () => []); // constraint ids per cell
   const stamp = []; // per constraint: the step at which one of its cells was last decided
   const steps = [];
+  // per cell decided without a trial: the clues that decided it ('c<cell>', 'l<line>' or 'total'), for tips
+  const why = new Map();
+  const because = (ctx, cells, srcs) => { if (ctx === real) for (const c of cells) if (!why.has(c)) why.set(c, srcs); };
   let unknown = n;
   let total = null;
   const mark = new Int32Array(n); // scratch: cells of the constraint being paired
@@ -133,7 +136,7 @@ export function createSolver(board, opts = {}) {
   for (const line of board.lines) add(lineConstraint(board, line));
   if (useTotal) {
     const all = Array.from({ length: n }, (_, i) => i);
-    total = { cells: all, count: count(board, all), mod: NONE, order: null, ring: false, total: true, kind: 'total', plain: 'total' };
+    total = { cells: all, count: count(board, all), mod: NONE, order: null, ring: false, total: true, kind: 'total', plain: 'total', src: 'total' };
     add(total);
   }
 
@@ -157,7 +160,7 @@ export function createSolver(board, opts = {}) {
   for (let c = 0; c < n; c++) if (board.open[c]) real.set(c, board.honey[c]);
 
   return {
-    state, steps, cons,
+    state, steps, cons, why,
     get unknown() { return unknown; },
     run,
     // The generator adds clues while it solves, then calls run() again to go on from where it got stuck.
@@ -169,8 +172,9 @@ export function createSolver(board, opts = {}) {
     addRadius(c) { if (state[c] === 1) { const con = cellConstraint(board, c); add(con); events.push(con.cells); } },
   };
 
+  // opts.maxSteps: stop after that many steps (a tip needs only the next one)
   function run() {
-    while (unknown > 0) {
+    while (unknown > 0 && !(opts.maxSteps && steps.length >= opts.maxSteps)) {
       real.kinds = new Set();
       real.run = false;
       real.pairs = 0;
@@ -320,7 +324,7 @@ export function createSolver(board, opts = {}) {
       let d = 0;
       if (ctx.depth) for (const c of con.cells) d = Math.max(d, ctx.depth.get(c) ?? 0);
       ctx.at = d + 1;
-      for (const [c, v] of single(con, st)) if (st[c] < 0) { ctx.set(c, v, d + 1); decided.push(c); credit(ctx.kinds, con, !byCount); }
+      for (const [c, v] of single(con, st)) if (st[c] < 0) { ctx.set(c, v, d + 1); decided.push(c); credit(ctx.kinds, con, !byCount); because(ctx, [c], [con.src]); }
     }
     return decided;
   }
@@ -374,6 +378,7 @@ export function createSolver(board, opts = {}) {
           const decided = [];
           for (const [c, v] of res) if (st[c] < 0) { ctx.set(c, v); decided.push(c); }
           if (decided.length) {
+            because(ctx, decided, [A.src, B.src]);
             if (ctx.kinds) {
               credit(ctx.kinds, A, viaRun && isRun(A)); credit(ctx.kinds, B, viaRun && isRun(B));
               if (viaRun || A.total || B.total) ctx.run = true;
@@ -402,14 +407,14 @@ export function createSolver(board, opts = {}) {
     const { st } = ctx;
     const found = new Map();
     let matched = 0;
-    const take = (cells, v) => { for (const c of cells) if (st[c] < 0) found.set(c, v); };
+    const take = (cells, v, srcs) => { for (const c of cells) if (st[c] < 0) { found.set(c, v); because(ctx, [c], srcs); } };
     for (const C of cons) {
       if (C.total || isRun(C)) continue;
       const oc = open(C, st);
       if (oc.U.length < 2) continue;
       const inC = new Set(oc.U);
       const near = [];
-      for (const b of C.nb) { const B = cons[b]; if (B.total) continue; const ob = open(B, st); if (ob.U.length) near.push(ob); }
+      for (const b of C.nb) { const B = cons[b]; if (B.total) continue; const ob = open(B, st); if (ob.U.length) near.push({ ...ob, src: B.src }); }
       for (let i = 0; i < near.length; i++) for (let j = i + 1; j < near.length; j++) {
         const A = near[i], B = near[j];
         if (A.U.some((c) => B.U.includes(c))) continue;
@@ -417,11 +422,11 @@ export function createSolver(board, opts = {}) {
           const rest = oc.U.filter((c) => !A.U.includes(c) && !B.U.includes(c));
           const r = oc.r - A.r - B.r;
           if (rest.length && (r < 0 || r > rest.length)) throw new Contradiction();
-          if (rest.length && (r === 0 || r === rest.length)) { take(rest, r === 0 ? 0 : 1); credit(ctx.kinds, C, false); matched++; }
+          if (rest.length && (r === 0 || r === rest.length)) { take(rest, r === 0 ? 0 : 1, [C.src, A.src, B.src]); credit(ctx.kinds, C, false); matched++; }
         }
         if (A.r + B.r === oc.r && oc.U.every((c) => A.U.includes(c) || B.U.includes(c))) {
           const out = [...A.U, ...B.U].filter((c) => !inC.has(c));
-          if (out.length) { take(out, 0); credit(ctx.kinds, C, false); matched++; }
+          if (out.length) { take(out, 0, [C.src, A.src, B.src]); credit(ctx.kinds, C, false); matched++; }
         }
       }
     }

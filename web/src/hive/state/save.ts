@@ -1,4 +1,5 @@
-// Saved progress of Hive, keyed by level id: the fewest mistakes of a win (0 is a best), the fastest win (seconds),
+// Saved progress of Hive, keyed by level id: the fewest mistakes of a win without a tip (0 is a best), the fewest of a
+// win with one (assisted: shown while there is no win without), the fastest win without a tip (seconds),
 // Flawless (no mistake), Swift
 // (no mistake within par time), the daily challenges won on their own day (onTime) and the help cards already seen.
 // Synced with the account like the other games' (shared/sync.ts).
@@ -6,7 +7,7 @@ import { createSignal } from 'solid-js';
 import { createStore, unwrap } from 'solid-js/store';
 
 const KEY = 'games.hive.v1';
-type Data = { best: Record<string, number>; time: Record<string, number>; flawless: Record<string, boolean>; swift: Record<string, boolean>; onTime: Record<string, boolean>; seen: string[] };
+type Data = { best: Record<string, number>; assisted: Record<string, number>; time: Record<string, number>; flawless: Record<string, boolean>; swift: Record<string, boolean>; onTime: Record<string, boolean>; seen: string[] };
 type Starred = { id: string; stars: [number, number] | number[]; par: number };
 
 /** Stars for a win with `mistakes`: three up to the level's second line, two up to its first, else one. */
@@ -18,22 +19,25 @@ export function createSave(storage?: Storage) {
   const read = (): Data => {
     try {
       const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
-      if (s && typeof s === 'object') return { best: s.best || {}, time: s.time || {}, flawless: s.flawless || {}, swift: s.swift || {}, onTime: s.onTime || {}, seen: Array.isArray(s.seen) ? s.seen : [] };
+      if (s && typeof s === 'object') return { best: s.best || {}, assisted: s.assisted || {}, time: s.time || {}, flawless: s.flawless || {}, swift: s.swift || {}, onTime: s.onTime || {}, seen: Array.isArray(s.seen) ? s.seen : [] };
     } catch { /* ignore */ }
-    return { best: {}, time: {}, flawless: {}, swift: {}, onTime: {}, seen: [] };
+    return { best: {}, assisted: {}, time: {}, flawless: {}, swift: {}, onTime: {}, seen: [] };
   };
   const [data, setData] = createStore<Data>(read());
   const [revision, setRevision] = createSignal(0);
   const listeners = new Set<() => void>();
   const write = () => { try { (storage ?? localStorage).setItem(KEY, JSON.stringify(unwrap(data))); } catch { /* storage unavailable */ } setRevision((r) => r + 1); };
   const persist = () => { write(); for (const f of listeners) f(); };
-  const best = (id: string): number | undefined => data.best[id];
+  /** The result shown: the fewest mistakes of a win without a tip, else of one with a tip. */
+  const best = (id: string): number | undefined => data.best[id] ?? data.assisted[id];
   const isDone = (lv: { id: string }) => best(lv.id) != null;
   return {
     revision,
     snapshot: (): Data => JSON.parse(JSON.stringify(unwrap(data))),
     best,
     isDone,
+    /** Won, but only with the help of a tip so far (its stars are silver). */
+    assisted: (id: string) => data.best[id] == null && data.assisted[id] != null,
     /** The fastest win (seconds), with or without mistakes. */
     bestTime: (id: string): number | undefined => data.time[id],
     flawless: (id: string) => !!data.flawless[id],
@@ -42,11 +46,21 @@ export function createSave(storage?: Storage) {
     starsOf: (lv: Starred) => (best(lv.id) == null ? 0 : starsFor(lv, best(lv.id)!)),
     seen: (what: string) => data.seen.includes(what),
     markSeen(what: string) { if (!data.seen.includes(what)) { setData('seen', [...data.seen, what]); persist(); } },
-    /** A win with `mistakes` in `seconds` (the timer's). onTime: a daily challenge won on its own day. */
-    recordWin(lv: Starred, mistakes: number, seconds: number, onTime = false) {
+    /**
+     * A win with `mistakes` in `seconds` (the timer's). onTime: a daily challenge won on its own day. usedTip: a win
+     * with a tip is kept only while the level has no win without one, and earns no badge and no best time.
+     */
+    recordWin(lv: Starred, mistakes: number, seconds: number, onTime = false, usedTip = false) {
       const stars = starsFor(lv, mistakes);
       if (onTime) setData('onTime', lv.id, true);
-      const prev = best(lv.id);
+      if (usedTip) {
+        const shown = best(lv.id);
+        const kept = data.best[lv.id] == null && (data.assisted[lv.id] == null || mistakes < data.assisted[lv.id]);
+        if (kept) setData('assisted', lv.id, mistakes);
+        persist();
+        return { stars, isBest: kept, hadBest: shown != null, flawless: false, hadFlawless: !!data.flawless[lv.id], swift: false, hadSwift: !!data.swift[lv.id] };
+      }
+      const prev = data.best[lv.id];
       const isBest = prev == null || mistakes < prev;
       if (isBest) setData('best', lv.id, mistakes);
       const prevTime = data.time[lv.id];
@@ -64,6 +78,11 @@ export function createSave(storage?: Storage) {
       for (const [id, n] of Object.entries(other.best ?? {})) {
         if (!Number.isInteger(n) || n < 0 || (data.best[id] != null && data.best[id] <= n)) continue;
         setData('best', id, n);
+        changed = true;
+      }
+      for (const [id, n] of Object.entries(other.assisted ?? {})) {
+        if (!Number.isInteger(n) || n < 0 || (data.assisted[id] != null && data.assisted[id] <= n)) continue;
+        setData('assisted', id, n);
         changed = true;
       }
       for (const [id, n] of Object.entries(other.time ?? {})) {

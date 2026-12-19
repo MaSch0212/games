@@ -51,3 +51,25 @@ test('absorb takes the faster time, for won levels only', () => {
   expect(s.bestTime('y')).toBeUndefined();
   expect(s.absorb({ time: { x: 70 } })).toBe(false);
 });
+
+test('a win with a tip is shown (assisted) only while there is no win without one, and earns no badge or time', () => {
+  const s = createSave(store());
+  let r = s.recordWin(lv, 0, 50, false, true);
+  expect(r).toMatchObject({ stars: 3, flawless: false, swift: false, isBest: true, hadBest: false });
+  expect([s.best('x'), s.assisted('x'), s.isDone(lv), s.starsOf(lv), s.flawless('x'), s.bestTime('x')]).toEqual([0, true, true, 3, false, undefined]);
+  r = s.recordWin(lv, 2, 90, false, true);
+  expect(r.isBest).toBe(false);
+  s.recordWin(lv, 4, 200);
+  expect([s.best('x'), s.assisted('x'), s.starsOf(lv), s.bestTime('x')]).toEqual([4, false, 1, 200]);
+  s.recordWin(lv, 0, 30, false, true);
+  expect([s.best('x'), s.assisted('x')]).toEqual([4, false]);
+});
+
+test('assisted results are taken in from the account, while there is no win without a tip', () => {
+  const s = createSave(store());
+  expect(s.absorb({ assisted: { a: 2, b: 0, c: -1 } })).toBe(true);
+  expect([s.best('a'), s.assisted('a'), s.best('b'), s.isDone({ id: 'c' })]).toEqual([2, true, 0, false]);
+  expect(s.absorb({ assisted: { a: 3 } })).toBe(false);
+  expect(s.absorb({ best: { a: 5 } })).toBe(true);
+  expect([s.best('a'), s.assisted('a')]).toEqual([5, false]);
+});
