@@ -151,7 +151,8 @@ export function createSolver(board, opts = {}) {
       state[c] = v;
       unknown--;
       for (const id of byCell[c]) { q1.add(id); dirty.add(id); stamp[id] = steps.length; }
-      const con = cellConstraint(board, c);
+      // opts.reveal false: a cell decided keeps its clue to itself (what the clues in view settle, nothing after)
+      const con = opts.reveal === false && !board.open[c] ? null : cellConstraint(board, c);
       add(con);
       events.push(con ? [c, ...con.cells] : [c]);
     },

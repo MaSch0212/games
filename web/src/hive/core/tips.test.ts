@@ -39,3 +39,17 @@ test('tips charge while playing, one every three minutes, at most three held', (
 test('tips are for Hard and harder levels', () => {
   expect([1, 2, 3, 4, 5].map(tipsFor)).toEqual([false, false, true, true, true]);
 });
+
+test('a tip prefers a cell whose clue leads on over a "?" that tells nothing', () => {
+  // a row: ? | 0 (open) | 0 | 1 | honey. The open 0 settles both of its neighbours; the one to the right shows a 0
+  // that goes on, the one to the left a "?".
+  const b = parse({ w: 5, h: 1, rows: ['eEeeh'], marks: ['qnnn.'], lines: [] });
+  expect(findTip(b, newPlay(b).open)?.cell).toBe(2);
+  const m = parse({ w: 5, h: 1, rows: ['heeEe'], marks: ['.nnnq'], lines: [] }); // the same, mirrored
+  expect(findTip(m, newPlay(m).open)?.cell).toBe(2);
+});
+
+test('a tip names only clues the player can see', () => {
+  const b = parse({ w: 5, h: 1, rows: ['eEeeh'], marks: ['qnnn.'], lines: [] });
+  expect(findTip(b, newPlay(b).open)?.from).toEqual(['c1']);
+});

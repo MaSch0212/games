@@ -2,11 +2,11 @@
 import { solve } from './solver.js';
 
 /**
- * The next cell the solver decides from the cells open now (`open`: 1 per open cell, as a play keeps it), the clues it
- * rests on ('c<cell>' a cell's count, 'l<line>' a line clue) and whether the honey total is one of them (only when
- * the clues on the board settle nothing). A cell
- * settled by single clues is taken before one that needs two, and that before one that needs a trial (no clues named
- * then). Null when nothing is left to work out (or nothing can be).
+ * The cell to work out next from the cells open now (`open`: 1 per open cell, as a play keeps it), the clues it rests
+ * on ('c<cell>' a cell's count, 'l<line>' a line clue) and whether the honey total is one of them (only when the clues
+ * on the board settle nothing). Of the cells the clues in view settle, the one whose own clue settles the most cells
+ * after it (a "?" or a plain honey cell settles none); then the one resting on fewer clues. A step that needs a trial
+ * names no clues. Null when nothing is left to work out (or nothing can be).
  * @returns {{ cell: number, honey: boolean, from: string[], total: boolean } | null}
  */
 export function findTip(board, open) {
@@ -16,10 +16,21 @@ export function findTip(board, open) {
   if (!r.steps.length) r = solve(now, { maxSteps: 1 });
   const step = r.steps[0];
   if (!step) return null;
-  let best = -1, size = Infinity;
-  for (const c of step.cells) {
-    const n = r.why.get(c)?.length ?? Infinity;
-    if (best < 0 || n < size) { best = c; size = n; }
+  // the solver goes on with the clues of the cells it opens itself: only those settled by clues in view count
+  const seen = (src) => src[0] !== 'c' || !!now.open[+src.slice(1)];
+  let cands = step.cells.filter((c) => r.why.get(c)?.every(seen));
+  if (!cands.length) cands = step.cells;
+  const settled = new Set(cands);
+  const leads = (c) => {
+    if (cands.length === 1) return 0;
+    const next = Uint8Array.from(now.open); next[c] = 1;
+    const r2 = solve({ ...board, open: next }, { maxLevel: 1, maxSteps: 1, useTotal: false, reveal: false });
+    return r2.steps[0] ? r2.steps[0].cells.filter((x) => !settled.has(x)).length : 0;
+  };
+  let best = -1, bestLeads = -1, bestSize = Infinity;
+  for (const c of cands.slice(0, 60)) {
+    const n = leads(c), size = r.why.get(c)?.length ?? Infinity;
+    if (n > bestLeads || (n === bestLeads && size < bestSize)) { best = c; bestLeads = n; bestSize = size; }
   }
   const srcs = r.why.get(best) ?? [];
   return { cell: best, honey: !!board.honey[best], from: [...new Set(srcs.filter((s) => s !== 'total'))], total: srcs.includes('total') };
