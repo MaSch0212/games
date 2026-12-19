@@ -18,6 +18,20 @@ const MOD_CH = { [PLAIN]: '', [TOGETHER]: 'c', [APART]: 'a' };
 /** The position beyond a line clue's edge (where the clue is drawn). @type {Record<string, string>} */
 export const BEHIND = { s: 'n', se: 'nw', sw: 'ne' };
 
+/** Where a line clue's number sits, in units of a cell's radius from its cell (top edge; upper-left; upper-right). */
+const LABEL = { s: [0, -1.25], se: [-1.08, -0.62], sw: [1.08, -0.62] };
+/** @param {[number, number, string]} l a line clue's cell and direction @returns {[number, number]} */
+const labelAt = ([x, y, dir]) => [x * 1.5 + LABEL[dir][0], (y + (x & 1) * 0.5) * Math.sqrt(3) + LABEL[dir][1]];
+/**
+ * Whether two line clues' numbers would sit on each other (closer than 1.3 radii): the generator never makes such a
+ * pair and the editor never offers one. On one cell, the top clue clashes with either side one; the two sides do not.
+ * @param {[number, number, string]} a @param {[number, number, string]} b
+ */
+export function linesClash(a, b) {
+  const [p, q] = labelAt(a), [r, s] = labelAt(b);
+  return Math.hypot(p - r, q - s) < 1.3;
+}
+
 /**
  * The level as arrays: cells numbered 0..n-1 row by row. idx: position (y * w + x) -> cell or -1. rings[c]: the six
  * ring entries (cell or -1); radius[c]: the cells within two steps; lines: { cell, dir, mod, cells }.

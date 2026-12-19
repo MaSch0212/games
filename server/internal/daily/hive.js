@@ -331,6 +331,23 @@ var gen = (function(exports) {
 		se: "nw",
 		sw: "ne"
 	};
+	/** Where a line clue's number sits, in units of a cell's radius from its cell (top edge; upper-left; upper-right). */
+	var LABEL = {
+		s: [0, -1.25],
+		se: [-1.08, -.62],
+		sw: [1.08, -.62]
+	};
+	/** @param {[number, number, string]} l a line clue's cell and direction @returns {[number, number]} */
+	var labelAt = ([x, y, dir]) => [x * 1.5 + LABEL[dir][0], (y + (x & 1) * .5) * Math.sqrt(3) + LABEL[dir][1]];
+	/**
+	* Whether two line clues' numbers would sit on each other (closer than 1.3 radii): the generator never makes such a
+	* pair and the editor never offers one. On one cell, the top clue clashes with either side one; the two sides do not.
+	* @param {[number, number, string]} a @param {[number, number, string]} b
+	*/
+	function linesClash(a, b) {
+		const [p, q] = labelAt(a), [r, s] = labelAt(b);
+		return Math.hypot(p - r, q - s) < 1.3;
+	}
 	/**
 	* The level as arrays: cells numbered 0..n-1 row by row. idx: position (y * w + x) -> cell or -1. rings[c]: the six
 	* ring entries (cell or -1); radius[c]: the cells within two steps; lines: { cell, dir, mod, cells }.
@@ -2197,23 +2214,10 @@ var gen = (function(exports) {
 	};
 	/** The longest line clue: longer ones count too many cells to be of use until late (and invite miscounting). */
 	var MAX_LINE = 12;
-	/** Where a line clue's number sits, in units of a cell's radius (top edge: down; upper-left: down-right; upper-right). */
-	var LABEL = {
-		s: [0, -1.25],
-		se: [-1.08, -.62],
-		sw: [1.08, -.62]
-	};
-	var labelAt = (board, l) => {
-		const [x, y] = board.pos[l.cell];
-		return [x * 1.5 + LABEL[l.dir][0], (y + (x & 1) * .5) * Math.sqrt(3) + LABEL[l.dir][1]];
-	};
-	/** Whether a line clue's number would sit on another's (closer than 1.3 radii). */
+	/** Whether a line clue's number would sit on another's (rules.js linesClash). */
 	var clashes = (board, lines, l) => {
-		const [a, b] = labelAt(board, l);
-		return lines.some((m) => {
-			const [c, d] = labelAt(board, m);
-			return Math.hypot(a - c, b - d) < 1.3;
-		});
+		const at = (m) => [...board.pos[m.cell], m.dir];
+		return lines.some((m) => linesClash(at(l), at(m)));
 	};
 	/** Gaps that touch the board's border through other gaps. */
 	function outsideGaps(mask, w, h) {

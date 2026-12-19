@@ -3,7 +3,7 @@
 // for them. Pure functions: every edit returns a new level (or the same one when nothing changed), always tidy (no
 // line clue where none may be).
 import { MAX_H, MAX_W, step } from '../core/grid.js';
-import { BEHIND } from '../core/rules.js';
+import { BEHIND, linesClash } from '../core/rules.js';
 
 export type Line = [number, number, string, string];
 export type EdLevel = { w: number; h: number; rows: string[]; marks: string[]; lines: Line[] };
@@ -50,20 +50,25 @@ export function slotFree(lv: EdLevel, x: number, y: number, dir: string): boolea
   return !p || !isCell(lv, p[0], p[1]);
 }
 
-/** Every spot a line clue may go. */
+/** Whether a line clue on the spot would sit clear of every other line clue's number (rules.js linesClash). */
+export function slotClear(lv: EdLevel, x: number, y: number, dir: string): boolean {
+  return lv.lines.every(([a, b, d]) => (a === x && b === y && d === dir) || !linesClash([x, y, dir], [a, b, d]));
+}
+
+/** Every spot a line clue may go: free, and clear of the others (a spot that has one stays offered, to change it). */
 export function lineSlots(lv: EdLevel): Slot[] {
   const out: Slot[] = [];
-  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) for (const dir of ['s', 'se', 'sw']) if (slotFree(lv, x, y, dir)) out.push({ x, y, dir });
+  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) for (const dir of ['s', 'se', 'sw']) if (slotFree(lv, x, y, dir) && slotClear(lv, x, y, dir)) out.push({ x, y, dir });
   return out;
 }
 
-/** The level without line clues where none may be (or twice on one spot). */
+/** The level without line clues where none may be (twice on one spot, or on another's number: the first stays). */
 export function tidy(lv: EdLevel): EdLevel {
-  const seen = new Set<string>();
-  const lines = lv.lines.filter(([x, y, dir]) => {
-    const k = `${x},${y},${dir}`;
-    if (seen.has(k) || !slotFree(lv, x, y, dir)) return false;
-    seen.add(k);
+  const kept: EdLevel['lines'] = [];
+  const lines = lv.lines.filter((l) => {
+    const [x, y, dir] = l;
+    if (!slotFree(lv, x, y, dir) || kept.some(([a, b, d]) => (a === x && b === y && d === dir) || linesClash([x, y, dir], [a, b, d]))) return false;
+    kept.push(l);
     return true;
   });
   return lines.length === lv.lines.length ? lv : { ...lv, lines };
@@ -118,7 +123,7 @@ export const capsOff = (lv: EdLevel, x: number, y: number) => lv.rows[y]?.[x] ==
  * away; one of another kind becomes the tool's.
  */
 export function placeLine(lv: EdLevel, tool: ToolId, s: Slot): EdLevel {
-  if (!isLineTool(tool) || !slotFree(lv, s.x, s.y, s.dir)) return lv;
+  if (!isLineTool(tool) || !slotFree(lv, s.x, s.y, s.dir) || !slotClear(lv, s.x, s.y, s.dir)) return lv;
   const mod = LINE_MOD[tool];
   const i = lv.lines.findIndex(([x, y, dir]) => x === s.x && y === s.y && dir === s.dir);
   if (i < 0) return { ...lv, lines: [...lv.lines, [s.x, s.y, s.dir, mod]] };

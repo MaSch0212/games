@@ -3,7 +3,7 @@
 import { TIERS, maxScore, rate, starLines } from './classify.js';
 import { DIRS, LINE_DIRS, step } from './grid.js';
 import { makeRng, shuffle } from './random.js';
-import { APART, BEHIND, HIDDEN, PLAIN, RADIUS, TOGETHER, isTogether, makeLine, parse, serialize } from './rules.js';
+import { APART, BEHIND, HIDDEN, PLAIN, RADIUS, TOGETHER, isTogether, linesClash, makeLine, parse, serialize } from './rules.js';
 import { STYLES, shape } from './shapes.js';
 import { createSolver, outsideOf, solve } from './solver.js';
 
@@ -363,14 +363,10 @@ const adjacent = (board, a, b, dir) => {
 /** The longest line clue: longer ones count too many cells to be of use until late (and invite miscounting). */
 const MAX_LINE = 12;
 
-/** Where a line clue's number sits, in units of a cell's radius (top edge: down; upper-left: down-right; upper-right). */
-const LABEL = { s: [0, -1.25], se: [-1.08, -0.62], sw: [1.08, -0.62] };
-const labelAt = (board, l) => { const [x, y] = board.pos[l.cell]; return [x * 1.5 + LABEL[l.dir][0], (y + (x & 1) * 0.5) * Math.sqrt(3) + LABEL[l.dir][1]]; };
-
-/** Whether a line clue's number would sit on another's (closer than 1.3 radii). */
+/** Whether a line clue's number would sit on another's (rules.js linesClash). */
 const clashes = (board, lines, l) => {
-  const [a, b] = labelAt(board, l);
-  return lines.some((m) => { const [c, d] = labelAt(board, m); return Math.hypot(a - c, b - d) < 1.3; });
+  const at = (m) => /** @type {[number, number, string]} */ ([...board.pos[m.cell], m.dir]);
+  return lines.some((m) => linesClash(at(l), at(m)));
 };
 
 /** Gaps that touch the board's border through other gaps. */

@@ -50,3 +50,23 @@ test('a resized frame cuts or pads at the right and the bottom and keeps only th
   expect(big.rows).toEqual(['ee.', '...']);
   expect(resized(lv, 99, 99).w).toBe(33);
 });
+
+test('a spot whose number would sit on another line clue is not offered, as the generator keeps them apart', () => {
+  // one cell on the top row: every edge faces the border, so all three spots are free at first
+  let lv: EdLevel = { w: 3, h: 2, rows: ['.e.', '...'], marks: ['.n.', '...'], lines: [] };
+  const dirs = () => lineSlots(lv).filter((s) => s.x === 1 && s.y === 0).map((s) => s.dir).sort();
+  expect(dirs()).toEqual(['s', 'se', 'sw']);
+  lv = placeLine(lv, 'line', { x: 1, y: 0, dir: 's' });
+  // the top clue's number would overlap a side one's: both sides go, but the top one itself stays offered (to change it)
+  expect(dirs()).toEqual(['s']);
+  expect(placeLine(lv, 'line', { x: 1, y: 0, dir: 'se' })).toBe(lv);
+  // upper-left and upper-right sit apart: both may be there
+  lv = placeLine(placeLine(placeLine(lv, 'line', { x: 1, y: 0, dir: 's' }), 'line', { x: 1, y: 0, dir: 'se' }), 'line', { x: 1, y: 0, dir: 'sw' });
+  expect(lv.lines.map((l) => l[2]).sort()).toEqual(['se', 'sw']);
+  expect(dirs()).toEqual(['se', 'sw']);
+});
+
+test('tidying drops a line clue that overlaps one kept before it', () => {
+  const lv: EdLevel = { w: 3, h: 2, rows: ['.e.', '...'], marks: ['.n.', '...'], lines: [[1, 0, 'sw', ''], [1, 0, 's', 'c'], [1, 0, 'se', 'a']] };
+  expect(tidy(lv).lines).toEqual([[1, 0, 'sw', ''], [1, 0, 'se', 'a']]);
+});
