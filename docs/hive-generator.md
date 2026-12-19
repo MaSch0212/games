@@ -323,3 +323,43 @@ the average: few, big patches. Changed to one per 18 cells and 1.4 times.
 Every tier was hit below Master; Master on a small board with only counts and patches came out 1-2 of 6, as with
 counts alone (2 of 6 at 14 × 9: such a board rarely holds a Master), and 6 of 6 with all features. Times stay as before
 (median under 4 s at 33 × 17 Master).
+
+### Patch review round 1 (2026-12-19)
+
+Sample: `node tools/hive/sample.mjs <dir> --seed 11 --png --set patch` (16 levels with patches: two lessons, every tier,
+sizes up to 33 × 17) and the patch chapter's seven campaign levels. Three Opus reviewers: play (solved nine by hand),
+look, machinery (an audit with its own measurements over 96 levels).
+
+Found:
+
+- **Open cells inside patches** (14 of 16 levels): the patch grew through cells already open, and its badge landed
+  beside that cell's number, often the same number (badge 2 by an open 2; badge 4, line clue 4 and `{4}` in one corner).
+- **Badges crowded by line clues**: the badge took the spot nearest the patch's middle that kept the bare minimum room.
+- **Rings**: two patches wrapped all the way round a cell, which then read as a patch of its own.
+- **Sizes piled up at the cap** (median 7 everywhere): the best of twelve tries was the one covering most undecided
+  cells, which is the biggest.
+- **Idle patches** (15 % of patches): a level solved as well without them, mostly after `reopen` opened cells (the
+  last patch was kept regardless).
+- **Counts of 0 or all** opened too many patches, Expert ones too (a 6-of-7 patch deciding 54 cells in one sweep);
+  lessons taught nothing else.
+- **Bug**: `thin`'s ordering had no rank for patches, so its comparator returned NaN and scrambled the second pass on
+  Hard and up.
+- Fine: every level fair, tiers hit as before (Master on small boards as rare as without patches), no straight or
+  touching patches, caps kept, levels without patches unchanged byte for byte, earlier daily weeks keep their themes.
+
+Changed:
+
+- A patch grows only through undecided cells, and the generator never opens a patch's cell at the start (grow's reveals
+  skip them unless nothing else is left; `reopen` skips them).
+- A patch that leaves a cell or a gap with four or more of its six neighbours inside is not taken.
+- Each try draws its size (3 to 1.4 times the average); of sixteen tries the generator prefers one that does not
+  touch, then one whose count is neither 0 nor all its cells (a lesson's first patch may be), then the most compact
+  and farthest from other patches.
+- `dropIdle` after `reopen` takes away each patch without which the level keeps its tier (and a lesson still teaches);
+  a level asked for patches that loses its last is off target, and another try wins.
+- `thin` ranks patches with line clues.
+- Badges (`badgesOf`): each spot also pays for every number within 2.4 (line clue, open cell, badge placed), twice for
+  an equal one.
+
+After (`patches.mjs`, six seeds): every tier below Master hit 6/6 on every board; sizes 3-8 with a median of 6-7,
+none straight, none touching, every patch used; Master as before.

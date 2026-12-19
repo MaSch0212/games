@@ -125,3 +125,36 @@ test('generated patches: never straight, within the caps, rarely touching; none 
   expect(touches).toBeLessThanOrEqual(levels / 5);
   expect(generate({ w: 10, h: 7, tier: 2, features: ['count', 'line'], seed: 2 })!.level.patches).toBeUndefined();
 }, 300000);
+
+test('review round 1: patches avoid open cells, never ring a cell, are all needed, vary in size, rarely give 0 or all', async () => {
+  const { patchCaps } = await import('./generator.js');
+  const { DIRS } = await import('./grid.js');
+  const sizes = new Set<number>();
+  let trivial = 0, patches = 0;
+  for (const [w, h, tier] of [[12, 8, 2], [14, 9, 3], [20, 11, 4], [16, 10, 2]] as const) for (let seed = 1; seed <= 5; seed++) {
+    const g = generate({ w, h, tier, features: ['count', 'line', 'patch'], seed, timeMs: 8000 });
+    if (!g) continue;
+    const b = parse(g.level) as any;
+    const of = new Set<number>(b.patches.flatMap((p: { cells: number[] }) => p.cells));
+    for (const p of b.patches) {
+      patches++;
+      sizes.add(p.cells.length);
+      const honey = p.cells.reduce((k: number, c: number) => k + b.honey[c], 0);
+      if (honey === 0 || honey === p.cells.length) trivial++;
+      for (const c of p.cells) expect(b.open[c], `open cell in a patch, ${w}x${h} seed ${seed}`).toBe(0);
+      // no position outside the patch has four or more of its neighbours in it
+      const inP = new Set(p.cells.map((c: number) => b.pos[c].join(',')));
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        if (inP.has(`${x},${y}`)) continue;
+        const k = DIRS.filter((d: string) => { const q = step(w, h, x, y, d); return q && inP.has(q.join(',')); }).length;
+        expect(k, `a patch rings (${x},${y}), ${w}x${h} seed ${seed}`).toBeLessThan(4);
+      }
+      // every patch is needed: without it the level no longer solves at its tier
+      const without = { ...b, patches: b.patches.filter((q: unknown) => q !== p) };
+      expect(rate(without).tier !== rate(b).tier, `patch not needed, ${w}x${h} seed ${seed}`).toBe(true);
+    }
+    expect(of.size).toBeLessThanOrEqual(patchCaps(b.n, 1, false).cells);
+  }
+  expect(sizes.size).toBeGreaterThanOrEqual(4);
+  expect(trivial).toBeLessThanOrEqual(patches / 5);
+}, 300000);

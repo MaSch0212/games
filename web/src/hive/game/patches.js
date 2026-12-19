@@ -1,6 +1,8 @@
 // Where a patch is drawn, in board units (a cell's radius is 1; odd-q, flat-topped, as the renderer draws): its outer
 // edges (the dark border), its inner edges (drawn fainter) and its badge (the number; see badgesOf).
 
+import { RADIUS, clueValue } from '../core/rules.js';
+
 const SQ3 = Math.sqrt(3);
 const cx = (board, c) => 1.5 * board.pos[c][0];
 const cy = (board, c) => SQ3 * (board.pos[c][1] + 0.5 * (board.pos[c][0] & 1));
@@ -29,7 +31,7 @@ export function patchEdges(board, patch) {
 }
 
 /** How far out a badge outside the comb sits (from its cell's centre), and its clear room. */
-const OUT = 1.3, ROOM = 0.95;
+const OUT = 1.3, ROOM = 0.95, NEAR = 2.4;
 /** Each ring direction's outward normal (n, ne, se, s, sw, nw). */
 const NORMAL = [[0, -1], [SQ3 / 2, -0.5], [SQ3 / 2, 0.5], [0, 1], [-SQ3 / 2, 0.5], [-SQ3 / 2, -0.5]];
 /** The edge a line clue sits on (its direction's opposite: s on the top edge, se upper-left, sw upper-right). */
@@ -57,12 +59,20 @@ export function badgesOf(board) {
   const taken = board.lines.map((l) => tabOf(board, l));
   const used = new Set(board.lines.map((l) => l.cell * 6 + LINE_EDGE[l.dir]));
   const room = (x, y) => Math.min(Infinity, ...taken.map((t) => Math.hypot(t.x - x, t.y - y)));
+  // numbers already on the board (line clues, open cells, badges placed): a badge near one reads as part of it, the
+  // more so when they are equal, so a spot pays for each number within NEAR
+  const numbers = board.lines.map((l) => ({ ...tabOf(board, l), v: clueValue(board, { kind: 'line', line: l }) }));
+  for (let c = 0; c < board.n; c++) {
+    if (board.open[c] && (!board.honey[c] || board.mark[c] === RADIUS)) numbers.push({ x: cx(board, c), y: cy(board, c), v: clueValue(board, { kind: 'cell', cell: c }) });
+  }
+  const crowd = (x, y, v) => numbers.reduce((k, o) => { const r = Math.hypot(o.x - x, o.y - y); return r < NEAR ? k + (NEAR - r) * (o.v === v ? 2 : 1) : k; }, 0);
   // a badge in a gap must not reach over a cell
   const clear = (x, y) => { for (let c = 0; c < board.n; c++) if (Math.hypot(cx(board, c) - x, cy(board, c) - y) < 1.25) return false; return true; };
   const out = board.patches.map((patch) => {
     let mx = 0, my = 0;
     for (const c of patch.cells) { mx += cx(board, c); my += cy(board, c); }
     mx /= patch.cells.length; my /= patch.cells.length;
+    const value = patch.cells.reduce((k, c) => k + board.honey[c], 0);
     const inside = new Set(patch.cells);
     /** @type {{ x: number, y: number, d: number }[][]} */
     const tiers = [[], [], [], []];
@@ -86,7 +96,7 @@ export function badgesOf(board) {
     for (const tier of tiers) {
       for (const p of tier) {
         if (room(p.x, p.y) < ROOM) continue;
-        const d = Math.hypot(p.x - mx, p.y - my) + p.d;
+        const d = Math.hypot(p.x - mx, p.y - my) + p.d + crowd(p.x, p.y, value);
         if (better(d, p.y, p.x, best)) best = { d, x: p.x, y: p.y };
       }
       if (best) break;
@@ -94,6 +104,7 @@ export function badgesOf(board) {
     if (!best) for (const p of tiers.flat()) { const r = room(p.x, p.y); if (!best || r > best.d) best = { d: r, x: p.x, y: p.y }; }
     const at = best ? { x: best.x, y: best.y } : { x: cx(board, patch.cells[0]), y: cy(board, patch.cells[0]) };
     taken.push(at);
+    numbers.push({ ...at, v: value });
     return at;
   });
   Object.defineProperty(board, '_badges', { value: out, configurable: true });

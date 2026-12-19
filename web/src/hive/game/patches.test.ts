@@ -77,3 +77,27 @@ test('patch numbers never overlap each other, nor a line clue, even with many sm
     for (let i = 0; i < qs.length; i++) for (let j = i + 1; j < qs.length; j++) expect(Math.hypot(qs[i].x - qs[j].x, qs[i].y - qs[j].y)).toBeGreaterThanOrEqual(0.9);
   }
 });
+
+// a patch under a row of gaps: (1,1) (2,1) (3,1) (2,2), every one of its top edges a spot for its number
+const under = (lines: unknown[], rows = ['.....', 'ehhhe', 'eehee']) =>
+  parse({ w: 5, h: 3, rows, marks: ['.....', 'nnnnn', 'nnnnn'], lines, patches: ['.....', '.aaa.', '..a..'] });
+const S3 = Math.sqrt(3);
+const tab = (x: number, y: number, dir: 's' | 'se' | 'sw') => {
+  const n = { s: [0, -1], se: [-S3 / 2, -0.5], sw: [S3 / 2, -0.5] }[dir], d = S3 / 2 + 0.5 - n[1] * 0.16;
+  return { x: 1.5 * x + n[0] * d, y: S3 * (y + 0.5 * (x & 1)) + n[1] * d };
+};
+
+test('a patch number keeps clear of line clues when its edge has room elsewhere (numbers side by side read as one)', () => {
+  for (const [x, dir] of [[1, 'sw'], [2, 's'], [3, 'se']] as const) {
+    const b = under([[x, 1, dir, 0]]);
+    const q = badgeAt(b, b.patches[0]), t = tab(x, 1, dir);
+    expect(Math.hypot(q.x - t.x, q.y - t.y), `line on (${x},1) ${dir}`).toBeGreaterThan(1.8);
+  }
+});
+
+test('a patch number keeps clear of an open cell\'s number', () => {
+  // (1,1) open and empty: its number sits at its centre
+  const b = under([], ['.....', 'eEhhe', 'eehee']);
+  const q = badgeAt(b, b.patches[0]);
+  expect(Math.hypot(q.x - 1.5, q.y - S3 * 1.5)).toBeGreaterThan(2);
+});
