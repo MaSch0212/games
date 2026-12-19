@@ -56,7 +56,11 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
       setPaused(false); setSecs(0); clockOn = false; show('', null); setPress(false); setDrag(false); setAt(null); setMode('honey');
       return play;
     };
-    const centre = (el: HTMLElement): [number, number] => [el.offsetLeft + el.offsetWidth / 2 - canvas.offsetLeft, el.offsetTop + el.offsetHeight / 2 - canvas.offsetTop];
+    // an element's centre in canvas px (measured on screen: the switch's halves sit inside the switch, not the stage)
+    const centre = (el: HTMLElement): [number, number] => {
+      const e = el.getBoundingClientRect(), c = canvas.getBoundingClientRect(), k = canvas.clientWidth / (c.width || 1);
+      return [(e.left + e.width / 2 - c.left) * k, (e.top + e.height / 2 - c.top) * k];
+    };
     const open = async (play: ReturnType<typeof newPlay>, c: number, my: number) => {
       const honey = !!board.honey[c];
       if (withSwitch() && (mode() === 'honey') !== honey) {

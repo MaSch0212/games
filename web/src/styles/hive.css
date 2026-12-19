@@ -51,7 +51,7 @@
 .hive-ctl-btn { position: absolute; right: 8px; top: 8px; display: flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.5rem; border-radius: 8px; background: var(--tint); border: 1px solid var(--line); font-size: 0.8rem; z-index: 1; }
 .hive-ctl-btn .i { width: 16px; height: 16px; }
 .hive-ctl-pointer.drag { transition: none; }
-.hive-ctl-mode { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; z-index: 1; font-size: 0.8rem; }
-.hive-ctl-mode > span { display: flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.6rem; background: var(--panel); opacity: 0.6; transition: opacity 0.15s, background 0.15s; }
-.hive-ctl-mode > span.on { opacity: 1; background: var(--tint); box-shadow: inset 0 0 0 1px var(--accent); }
+.hive-ctl-mode { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; gap: 2px; padding: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; z-index: 1; font-size: 0.8rem; }
+.hive-ctl-mode > span { display: flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.55rem; border-radius: 7px; border: 1px solid transparent; opacity: 0.6; transition: opacity 0.15s, background 0.15s, border-color 0.15s; }
+.hive-ctl-mode > span.on { opacity: 1; background: var(--tint); border-color: var(--accent); }
 .hive-ctl-mode .hive-chip { width: 14px; height: 13px; }
