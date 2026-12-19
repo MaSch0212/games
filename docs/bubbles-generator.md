@@ -559,6 +559,22 @@ Still weak: heavy glass from Hard up and ice heavy + glass (10 to 13 %, 12 to 21
 specials (blast + ice + cloud heavy: 3 to 20 %, "blast little used": the shortest solution sets off few of the
 chains); the combos already listed in AVOID_TOGETHER and AVOID_WITH_FIREFLIES (not measured again).
 
+
+### Heavy levels in Endless (2026-12-19)
+
+Endless draws heavy levels (35 %) for ice, blasts and glass on Easy and Medium only (`ENDLESS.heavy` in
+`endless-gen.js`), and only before `relaxAt`: a device that runs out of time gets a normal level of the feature.
+Measured with every level of a pair heavy ("Play custom" with that one special), 12 levels on one desktop core:
+
+| | Easy | Medium | Hard | Expert |
+|---|---|---|---|---|
+| ice, heavy: exact, p90 | 12/12, 0.6 s | 12/12, 1.7 s | 9/12, 6.0 s | 10/12, 6.0 s |
+| blast, heavy | 12/12, 2.9 s | 12/12, 3.4 s | | |
+| glass, heavy | 12/12, 0.9 s | 12/12, 4.7 s | | |
+
+Hard and Expert stay out: a phone is 3 to 5 times slower. Endless as drawn by chance (`--endless --n 20`): Easy p90
+0.44 s, Medium 0.79 s, Hard 4.4 s (90 % exact), Expert 3.6 s, Master 4.6 s (max 9.5 s), as in round 3.
+
 ## Lessons
 
 - **Build structure and score it, together.** A prototype that carved a narrow waist and a colour vein into the shapes

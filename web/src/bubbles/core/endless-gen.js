@@ -25,6 +25,12 @@ export const ENDLESS = {
   features: ['blast', 'breaker', 'wild', 'stone', 'cloud', 'turn', 'countdown', 'chameleon', 'ice', 'clear', 'paint', 'key', 'firefly'], // pegs stay out of Endless (they need their tutorial first)
   bombChance: [0, 0, 0.15, 0.2, 0.25],
   powers: true, // every Endless level (and the server's daily and holiday levels) has the power meter
+  // per tier, the chance a level of this feature is heavy (more of it: blast chains, ice clusters, glass panes); only
+  // where a heavy level is cheap enough to find within the budget on a phone, 3 to 5 times slower than a desktop core.
+  // Measured with every level heavy, one desktop core, 12 levels (2026-12-19): Easy and Medium p90 0.6 to 4.8 s, 11
+  // or 12 of 12 exact; heavy ice on Hard and Expert p90 6 s, 9 and 10 of 12 (too slow for a phone). Heavy is tried
+  // only before relaxAt, so a slow device falls back to a normal level of the feature.
+  heavy: { ice: [0.35, 0.35, 0, 0, 0], blast: [0.35, 0.35, 0, 0, 0], clear: [0.35, 0.35, 0, 0, 0] },
 };
 
 /** The tier to aim for (1-5); `random` gives numbers in [0, 1). */
@@ -50,11 +56,12 @@ export function lightCandidate(target, seed, { features = true, choice = null, c
   const feature = own ? (own.length ? own[Math.floor(u(12) * own.length)] : null)
     : features && u(11) < cfg.featureChance[target - 1] ? cfg.features[Math.floor(u(12) * cfg.features.length)] : null;
   const bomb = choice ? choice.includes('bomb') : features && u(13) < cfg.bombChance[target - 1];
-  const count = feature ? COUNT[feature][target - 1][0] + Math.floor(u(14) * (COUNT[feature][target - 1][1] - COUNT[feature][target - 1][0] + 1)) : null;
+  const heavy = !!feature && features && !collect && u(15) < (cfg.heavy?.[feature]?.[target - 1] ?? 0);
+  const count = heavy ? null : feature ? COUNT[feature][target - 1][0] + Math.floor(u(14) * (COUNT[feature][target - 1][1] - COUNT[feature][target - 1][0] + 1)) : null;
   // stones also come in ordinary boards (chains, anchors): a choice without them has none
   const stones = choice ? choice.includes('stone') : true;
-  // heavy: false: Endless levels keep the plain counts (heavy levels take longer to find; see docs/bubbles-generator.md)
-  return candidate(target, seed, { feature, count, heavy: false, bomb, stones, powers: !!cfg.powers, beam: cfg.beam, mode: 'light', deadline, collect, tests });
+  // heavy only where ENDLESS.heavy allows it (the profile's heavy counts); otherwise the plain counts
+  return candidate(target, seed, { feature, count, heavy, bomb, stones, powers: !!cfg.powers, beam: cfg.beam, mode: 'light', deadline, collect, tests });
 }
 
 /**

@@ -5737,7 +5737,30 @@ C C C C C
 			.2,
 			.25
 		],
-		powers: true
+		powers: true,
+		heavy: {
+			ice: [
+				.35,
+				.35,
+				0,
+				0,
+				0
+			],
+			blast: [
+				.35,
+				.35,
+				0,
+				0,
+				0
+			],
+			clear: [
+				.35,
+				.35,
+				0,
+				0,
+				0
+			]
+		}
 	};
 	/**
 	* The light pipeline on one seed: the generator's result (see candidate) for an Endless level of `target`. `choice`
@@ -5749,10 +5772,11 @@ C C C C C
 		const own = choice?.filter((f) => f !== "bomb");
 		const feature = own ? own.length ? own[Math.floor(u(12) * own.length)] : null : features && u(11) < cfg.featureChance[target - 1] ? cfg.features[Math.floor(u(12) * cfg.features.length)] : null;
 		const bomb = choice ? choice.includes("bomb") : features && u(13) < cfg.bombChance[target - 1];
+		const heavy = !!feature && features && !collect && u(15) < (cfg.heavy?.[feature]?.[target - 1] ?? 0);
 		return candidate(target, seed, {
 			feature,
-			count: feature ? COUNT[feature][target - 1][0] + Math.floor(u(14) * (COUNT[feature][target - 1][1] - COUNT[feature][target - 1][0] + 1)) : null,
-			heavy: false,
+			count: heavy ? null : feature ? COUNT[feature][target - 1][0] + Math.floor(u(14) * (COUNT[feature][target - 1][1] - COUNT[feature][target - 1][0] + 1)) : null,
+			heavy,
 			bomb,
 			stones: choice ? choice.includes("stone") : true,
 			powers: !!cfg.powers,
