@@ -203,8 +203,18 @@ a.hday:hover .hday-cell { transform: translateY(-3px) scale(1.04); }
 .hive-editor .ed-stage canvas { position: absolute; inset: 0; display: block; touch-action: none; cursor: crosshair; }
 .hive-editor .ed-stage canvas.locked { cursor: grab; }
 .hive-editor .ed-tiles { padding: 3px; }
-@media (min-width: 900px) { .hive-editor .ed-tiles { grid-template-columns: repeat(4, 38px); } }
-@media (min-width: 900px) and (pointer: coarse) { .hive-editor .ed-tiles { grid-template-columns: repeat(4, 44px); } }
+/* the board takes the whole width, as the play area does; the tools sit in one row under it, above the buttons */
+.ed-main.hive-editor { max-width: none; }
+.hive-editor .ed-palette { justify-content: safe center; }
+@media (min-width: 900px) {
+  .ed-main.hive-editor { grid-template: "stage" minmax(0, 1fr) "palette" auto "bar" auto / minmax(0, 1fr); }
+  .hive-editor .ed-palette { flex-direction: row; gap: 1.25rem; width: auto; overflow: visible; padding: 0; }
+  .hive-editor .ed-tiles { grid-auto-flow: column; grid-template-rows: 38px; grid-template-columns: none; grid-auto-columns: 38px; grid-auto-rows: auto; }
+}
+@media (min-width: 900px) and (pointer: coarse) {
+  .hive-editor .ed-palette { width: auto; }
+  .hive-editor .ed-tiles { grid-template-rows: 44px; grid-auto-columns: 44px; }
+}
 @media (max-width: 420px) {
   .hive-editor .playbar button { width: 52px; min-width: 52px; padding-inline: 2px; }
   .hive-editor .playbar .groups { gap: 4px; }
