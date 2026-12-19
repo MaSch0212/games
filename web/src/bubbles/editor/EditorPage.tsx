@@ -22,7 +22,8 @@ import { cycled, TOOLS, toolOf, toolPictures, toolValue, type ToolId } from './t
 
 const AUTHOR_KEY = 'games.bubbles.author';
 const HISTORY = 100;
-const START = ['11223344556', '1122334455', '..2.33.4...'];
+/** A new level: an empty field (one row of empty cells, the least the rows of a level keep) */
+const START = ['.'.repeat(EDITOR_COLS)];
 
 const randomSeed = () => (Math.random() * 0x100000000) >>> 0;
 /** Rows from the cells of the edit grid, without the empty rows at the bottom. */
