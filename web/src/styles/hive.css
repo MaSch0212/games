@@ -236,3 +236,77 @@ a.hday:hover .hday-cell { transform: translateY(-3px) scale(1.04); }
 @keyframes edtip-tap { 0% { opacity: 0; transform: scale(1.3); } 20%, 40% { opacity: 1; transform: scale(1); } 46% { transform: scale(0.85); } 55% { opacity: 1; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.3); } }
 @keyframes edtip-tab { 0%, 45% { opacity: 0; transform: scale(0.5); } 52% { opacity: 1; transform: scale(1.12); } 58%, 90% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .edtip-tab { animation: none; opacity: 1; } .edtip-tap { animation: none; opacity: 1; } }
+
+/* the editor tips' scenes (EditorTips.tsx): an SVG board drawn like the editor */
+.edtip-board.hive { background: var(--sunken); }
+.edtip-board.hive svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.edtip-board.hive .hx { stroke-width: 1.6; stroke-linejoin: round; }
+.edtip-board.hive .hx.gap { fill: none; stroke: #a9864f; stroke-dasharray: 3.5 3; opacity: 0.55; }
+.edtip-board.hive .hx.cap { fill: #e7c46f; stroke: #7a5a22; }
+.edtip-board.hive .hx.honey { fill: #f3a621; stroke: #6b3a06; }
+.edtip-board.hive .hx.comb { fill: #4d3624; stroke: #21160c; }
+.edtip-board.hive .hx.pop { transform-box: fill-box; transform-origin: center; }
+/* drawing: the finger goes along the row as its cells appear (edtip-b0…b4, at 8 % … 62 %) */
+.hv-drag { top: 59px; animation: hv-drag 3.2s ease-in-out infinite; }
+@keyframes hv-drag {
+  0% { left: 44px; top: 52px; opacity: 0; transform: scale(1.3); }
+  8% { left: 44px; top: 65px; opacity: 1; transform: scale(1); }
+  21.5% { left: 67px; top: 52px; } 35% { left: 89.5px; top: 65px; } 48.5% { left: 112px; top: 52px; }
+  62% { left: 134.5px; top: 65px; opacity: 1; transform: scale(1); }
+  72%, 100% { left: 134.5px; top: 65px; opacity: 0; transform: scale(1.3); }
+}
+/* line clues: four taps on the middle dot: the clue points down, down-right, down-left, then is gone; the finger lifts
+   between taps so the clue shows */
+.hv-dot { fill: #c9a467; opacity: 0.6; }
+.hv-dot-tapped { animation: hv-dot 5.6s linear infinite; }
+@keyframes hv-dot { 0%, 6% { opacity: 0.6; } 7%, 72% { opacity: 0; } 73%, 100% { opacity: 0.6; } }
+.hv-tab { transform-box: view-box; transform-origin: 0 0; animation: hv-tab 5.6s ease-out infinite; }
+.hv-tab path { fill: #3a2819; stroke: #a9864f; stroke-width: 1.6; }
+.hv-tab text { fill: #f8ead0; font-weight: 800; font-size: 11px; }
+@keyframes hv-tab {
+  0%, 6% { opacity: 0; transform: translate(89.5px, 39px) rotate(0deg) scale(0.5); }
+  8%, 27% { opacity: 1; transform: translate(89.5px, 39px) rotate(0deg) scale(1); }
+  30%, 49% { opacity: 1; transform: translate(95px, 41px) rotate(-60deg) scale(1); }
+  52%, 71% { opacity: 1; transform: translate(84px, 41px) rotate(60deg) scale(1); }
+  73%, 100% { opacity: 0; transform: translate(84px, 41px) rotate(60deg) scale(0.5); }
+}
+.hv-tap { left: 92px; top: 44px; opacity: 0; animation: hv-tap 5.6s ease-in-out infinite; }
+@keyframes hv-tap {
+  0% { opacity: 0; transform: scale(1.3); } 4% { opacity: 1; transform: scale(1); } 6% { transform: scale(0.82); } 8% { opacity: 1; transform: scale(1); } 12% { opacity: 0; transform: scale(1.3); }
+  23% { opacity: 0; transform: scale(1.3); } 26% { opacity: 1; transform: scale(1); } 28% { transform: scale(0.82); } 30% { opacity: 1; transform: scale(1); } 34% { opacity: 0; transform: scale(1.3); }
+  45% { opacity: 0; transform: scale(1.3); } 48% { opacity: 1; transform: scale(1); } 50% { transform: scale(0.82); } 52% { opacity: 1; transform: scale(1); } 56% { opacity: 0; transform: scale(1.3); }
+  67% { opacity: 0; transform: scale(1.3); } 70% { opacity: 1; transform: scale(1); } 72% { transform: scale(0.82); } 74% { opacity: 1; transform: scale(1); } 78%, 100% { opacity: 0; transform: scale(1.3); }
+}
+/* moving: up together, then apart to zoom in on the middle */
+.hv-move { transform-box: view-box; transform-origin: 110px 60px; animation: hv-move 4.4s ease-in-out infinite; }
+@keyframes hv-move {
+  0%, 12% { transform: translateY(0) scale(1); }
+  40%, 48% { transform: translateY(-34px) scale(1); }
+  76%, 86% { transform: translateY(-34px) scale(1.45); }
+  100% { transform: translateY(0) scale(1); }
+}
+.hv-two { top: 96px; animation: hv-two-l 4.4s ease-in-out infinite; }
+.hv-left { left: 90px; }
+.hv-right { left: 130px; animation-name: hv-two-r; }
+@keyframes hv-two-l {
+  0% { opacity: 0; transform: translate(0, 0) scale(1.3); }
+  10%, 12% { opacity: 1; transform: translate(0, 0) scale(1); }
+  40%, 48% { transform: translate(0, -34px); }
+  76% { opacity: 1; transform: translate(-26px, -34px) scale(1); }
+  86%, 100% { opacity: 0; transform: translate(-26px, -34px) scale(1.3); }
+}
+@keyframes hv-two-r {
+  0% { opacity: 0; transform: translate(0, 0) scale(1.3); }
+  10%, 12% { opacity: 1; transform: translate(0, 0) scale(1); }
+  40%, 48% { transform: translate(0, -34px); }
+  76% { opacity: 1; transform: translate(26px, -34px) scale(1); }
+  86%, 100% { opacity: 0; transform: translate(26px, -34px) scale(1.3); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hv-drag, .hv-tap, .hv-two, .hv-move, .hv-dot-tapped { animation: none; }
+  .hv-drag { left: 134.5px; top: 65px; opacity: 1; }
+  .hv-two { opacity: 1; }
+  .hv-tab { animation: none; opacity: 1; transform: translate(89.5px, 39px); }
+  .hv-tap { opacity: 0; }
+  .hv-dot-tapped { opacity: 0; }
+}
