@@ -77,6 +77,15 @@ function hexPath(g, x, y, r) {
   g.closePath();
 }
 
+/** A standing cell's outline seen from the front: its top and the side below it (rise: the side's height). */
+function cellPath(g, x, y, r, rise) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  for (let k = 0; k <= 3; k++) { const a = (Math.PI / 3) * k; g.lineTo(x + r * Math.cos(a), y + r * Math.sin(a) + rise); }
+  for (let k = 3; k <= 6; k++) { const a = (Math.PI / 3) * k; g.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); }
+  g.closePath();
+}
+
 /** The text of an empty cell's clue: n, {n}, -n- or ?. */
 export function cellText(board, c) {
   const m = board.mark[c];
@@ -317,24 +326,23 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       }
       const open = play.open[c];
       put(lctx, !open ? pics.cap : board.honey[c] ? pics.honey : pics.comb, sx, sy);
-      if (!open) continue;
-      if (board.honey[c]) {
+      if (open && board.honey[c]) {
         if (board.mark[c] === RADIUS) label(lctx, String(clueValue(board, { kind: 'cell', cell: c })), sx, sy, fontN, '#3b2003');
         else drop(lctx, sx, sy, u * 0.32);
-      } else {
+      } else if (open) {
         const text = cellText(board, c);
         label(lctx, text, sx, sy, text.length > 2 ? fontS : fontN, board.mark[c] === HIDDEN ? C.numDim : C.num);
       }
-    }
-    // hint overlays: a spotlight, every cell the clue does not count dimmed, the counted ones outlined
-    if (lit.size) {
-      for (let c = 0; c < board.n; c++) {
-        const [sx, sy] = toScreen(cx(c), cy(c));
-        if (sx < -u * 2 || sy < -u * 2 || sx > W + u * 2 || sy > H + u * 2) continue;
-        hexPath(lctx, sx, sy, u * 0.98);
-        if (lit.has(c)) { lctx.lineWidth = Math.max(1.5, u * 0.09); lctx.strokeStyle = C.washEdge; lctx.stroke(); }
-        else if (!sources.has(c)) { lctx.fillStyle = C.veil; lctx.fill(); }
+      // a hint on: every cell it does not count dimmed, side and all, before the cells in front of it are drawn
+      if (lit.size && !lit.has(c) && !sources.has(c)) {
+        cellPath(lctx, sx, sy, u * 0.97, u * 0.97 * RISE); lctx.fillStyle = C.veil; lctx.fill();
       }
+    }
+    // the cells the hint counts: outlined
+    for (const c of lit) {
+      const [sx, sy] = toScreen(cx(c), cy(c));
+      if (sx < -u * 2 || sy < -u * 2 || sx > W + u * 2 || sy > H + u * 2) continue;
+      hexPath(lctx, sx, sy, u * 0.98); lctx.lineWidth = Math.max(1.5, u * 0.09); lctx.strokeStyle = C.washEdge; lctx.stroke();
     }
     // line clues: a tab just outside the cell's top edge, its number turned to read along it
     board.lines.forEach((line, i) => {
