@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { levelErrors } from '../core/rules.js';
-import { blank, canPlace, capsOff, extent, frameAround, lineSlots, lineSpots, paint, placeLine, sameLevel, slotFree, startLevel, tapSpot, tidy, TOOLS, toWork, trim, untrim, WORK_H, WORK_W, type EdLevel } from './tools';
+import { addToPatch, blank, canPlace, patchAt, removeFromPatch, capsOff, extent, frameAround, lineSlots, lineSpots, paint, placeLine, sameLevel, slotFree, startLevel, tapSpot, tidy, TOOLS, toWork, trim, untrim, WORK_H, WORK_W, type EdLevel } from './tools';
 
 test('the start is a level without faults', () => {
   expect(levelErrors(startLevel())).toEqual([]);
@@ -154,4 +154,57 @@ test('the positions outlined to draw on: around the comb, or a patch in the midd
   expect(around).toContainEqual([20, 8]); // two steps away
   expect(around).not.toContainEqual([20, 7]);
   expect(around).not.toContainEqual([20, 10]); // the cell itself is not a gap
+});
+
+// ---- patches ----
+const field = (w: number, h: number): EdLevel => ({ w, h, rows: Array(h).fill('e'.repeat(w)), marks: Array(h).fill('n'.repeat(w)), lines: [] });
+const draw = (lv: EdLevel, cells: [number, number][], id: string | null = null) => {
+  for (const [x, y] of cells) { lv = addToPatch(lv, x, y, id); id ??= patchAt(lv, x, y); }
+  return tidy(lv);
+};
+
+test('a drag with the patch tool makes one patch; one starting in a patch adds to it; a cell of another is refused', () => {
+  let lv = draw(field(5, 4), [[0, 0], [0, 1], [0, 2]]);
+  expect(lv.patches).toEqual(['a....', 'a....', 'a....', '.....']);
+  lv = draw(lv, [[0, 2], [0, 3]], patchAt(lv, 0, 2));
+  expect(lv.patches![3]).toBe('a....');
+  lv = draw(lv, [[2, 0], [2, 1]]);
+  expect(patchAt(lv, 2, 1)).toBe('b');
+  expect(addToPatch(lv, 2, 1, 'a')).toBe(lv);
+  expect(addToPatch(lv, 4, 3, null).patches![3]).toBe('a...c'); // a new patch takes the first unused letter
+  expect(levelErrors(lv)).toEqual([]);
+});
+
+test('taking a cell out: pieces of one cell go, longer pieces become patches of their own', () => {
+  let lv = draw(field(1, 5), [[0, 0], [0, 1], [0, 2]]);
+  expect(removeFromPatch(lv, 0, 1).patches).toBeUndefined();
+  lv = draw(field(1, 5), [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]]);
+  const p = removeFromPatch(lv, 0, 2).patches!;
+  expect(p[0]).toBe(p[1]);
+  expect(p[3]).toBe(p[4]);
+  expect(p[0]).not.toBe(p[3]);
+  expect(p[2]).toBe('.');
+});
+
+test('a gap drawn on a patch cell takes it out of the patch', () => {
+  const lv = draw(field(1, 4), [[0, 0], [0, 1], [0, 2]]);
+  expect(paint(lv, 'gap', 0, 2, true).patches).toEqual(['a', 'a', '.', '.']);
+  expect(paint(lv, 'gap', 0, 1, true).patches).toBeUndefined();
+});
+
+test('patches keep their cells through trim and untrim, also moved by an odd number of columns', () => {
+  const work = draw(field(9, 7), [[3, 2], [4, 2], [4, 3], [5, 3]]);
+  const gaps = { ...work, rows: work.rows.map((r, y) => [...r].map((c, x) => (x >= 3 && x <= 5 && y >= 2 && y <= 3 ? c : '.')).join('')), marks: work.marks.map((r, y) => [...r].map((c, x) => (x >= 3 && x <= 5 && y >= 2 && y <= 3 ? c : '.')).join('')) };
+  const { lv, at } = trim(gaps);
+  expect(at.mx & 1).toBe(1);
+  expect(levelErrors(lv)).toEqual([]);
+  expect(lv.patches!.join('').replace(/\./g, '')).toBe('aaaa');
+  const back = untrim(lv, at, gaps.w, gaps.h);
+  expect(sameLevel(back, gaps)).toBe(true);
+});
+
+test('a changed patch is a changed level', () => {
+  const lv = field(2, 2);
+  expect(sameLevel(lv, draw(lv, [[0, 0], [0, 1]]))).toBe(false);
+  expect(sameLevel(lv, { ...lv, patches: ['..', '..'] })).toBe(true);
 });

@@ -1,6 +1,6 @@
 // How the editor is worked, shown once (and from the Help button), with a finger on a touch screen and a mouse on a
 // desktop: the chosen cell is drawn by tap or drag (a right click draws gaps),
-// line clues go on the dots beside the comb (a tap turns them), two fingers move and zoom the board. Cards of the shared carousel, each with a
+// line clues go on the dots beside the comb (a tap turns them), a drag with the patch tool groups cells, two fingers move and zoom the board. Cards of the shared carousel, each with a
 // little scene in CSS that loops (as Bubbles').
 import { For } from 'solid-js';
 import { Carousel } from '../../shared/Carousel';
@@ -81,6 +81,28 @@ function LineScene(props: { mouse: boolean }) {
   );
 }
 
+/**
+ * A finger dragged along a row of caps groups them into a patch: each cell takes the patch's dark border as the finger
+ * passes, then the patch's number shows on it.
+ */
+function PatchScene(props: { mouse: boolean }) {
+  const row = [1, 2, 3, 4, 5];
+  const bx = (hx(3) + hx(4)) / 2, by = (hy(3, 1) + hy(4, 1)) / 2;
+  return (
+    <div class="edtip-board hive hv-patch" aria-hidden="true">
+      <svg viewBox="0 0 220 130">
+        <For each={grid(9, 4)}>{(p) => <Cell c={p.c} r={p.r} kind={(p.c * 5 + p.r * 3) % 7 ? 'cap' : 'comb'} />}</For>
+        <For each={row}>{(c, k) => <Cell c={c} r={1} kind="cap" class={`patched pop edtip-b${k()}`} />}</For>
+        <g class="hv-badge edtip-b4" style={{ 'transform-origin': `${bx}px ${by}px` }}>
+          <circle cx={bx} cy={by} r="7.5" />
+          <text x={bx} y={by + 3.6} text-anchor="middle">2</text>
+        </g>
+      </svg>
+      <Pointer mouse={props.mouse} class="hv-drag" />
+    </div>
+  );
+}
+
 /** Two fingers move the board up, then spread apart: it zooms in. */
 function MoveScene() {
   const kinds: Kind[] = ['cap', 'honey', 'cap', 'comb', 'cap', 'honey'];
@@ -127,6 +149,7 @@ export function EditorTips(props: { onClose: () => void }) {
         <Carousel doneLabel={t('gotIt')} onDone={close} onClose={close} slides={[
           { section: t('edTip.title'), body: () => <><PaintScene mouse={mouse} /><p>{say('edTip.paint')}</p></> },
           { section: t('edTip.title'), body: () => <><LineScene mouse={mouse} /><p>{say('edTip.lines')}</p></> },
+          { section: t('edTip.title'), body: () => <><PatchScene mouse={mouse} /><p>{say('edTip.patch')}</p></> },
           { section: t('edTip.title'), body: () => <>{mouse ? <MouseMoveScene /> : <MoveScene />}<p>{say('edTip.move')}</p></> },
         ]} />
       </div>

@@ -24,7 +24,7 @@ import { mine, type PublishResult } from '../state/mine';
 import { EditorTips, HexPic, tipsDue } from './EditorTips';
 import { combPicture } from './picture';
 import {
-  blank, canPlace, capsOff, cellCount, cellsOf, frameAround, isLineTool, lineSpots, paint, tapSpot, sameLevel, toWork, TOOL_GROUPS, trim, untrim, WORK_H, WORK_W,
+  addToPatch, blank, canPlace, capsOff, patchAt, removeFromPatch, tidy, cellCount, cellsOf, frameAround, isLineTool, lineSpots, paint, tapSpot, sameLevel, toWork, TOOL_GROUPS, trim, untrim, WORK_H, WORK_W,
   type EdLevel, type ToolId,
 } from './tools';
 
@@ -43,11 +43,11 @@ export function EditorPage() {
 
 /** A tool's picture in the palette: the cell it makes, with its clue. */
 function ToolPic(props: { id: ToolId }): JSX.Element {
-  const glyph: Partial<Record<ToolId, string>> = { empty: '2', together: '{2}', apart: '-2-', hidden: '?', radius: '3', line: '2', lineTogether: '{2}', lineApart: '-2-' };
-  const kind = (): 'honey' | 'comb' | 'cap' | 'gap' => (props.id === 'honey' || props.id === 'radius' ? 'honey' : props.id === 'gap' ? 'gap' : props.id === 'cap' ? 'cap' : 'comb');
+  const glyph: Partial<Record<ToolId, string>> = { patch: '3', empty: '2', together: '{2}', apart: '-2-', hidden: '?', radius: '3', line: '2', lineTogether: '{2}', lineApart: '-2-' };
+  const kind = (): 'honey' | 'comb' | 'cap' | 'gap' => (props.id === 'honey' || props.id === 'radius' ? 'honey' : props.id === 'gap' ? 'gap' : props.id === 'cap' || props.id === 'patch' ? 'cap' : 'comb');
   return (
-    <span class="ed-hex-tool" classList={{ line: isLineTool(props.id) }} aria-hidden="true">
-      <Show when={!isLineTool(props.id)}><HexPic kind={kind()} /></Show>
+    <span class="ed-hex-tool" classList={{ line: isLineTool(props.id), patch: props.id === 'patch' }} aria-hidden="true">
+      <Show when={!isLineTool(props.id)}><HexPic kind={kind()} class={props.id === 'patch' ? 'patch' : ''} /></Show>
       <Show when={glyph[props.id]}><span class="ed-glyph" classList={{ small: glyph[props.id]!.length > 2 }}>{glyph[props.id]}</span></Show>
     </span>
   );
@@ -59,7 +59,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   const found = id ? mine.find(id) : null;
   if (id && !found) queueMicrotask(() => navigate('/hive#workshop', { replace: true }));
   const readOnly = () => !!(id && mine.find(id)?.publishedAt);
-  const layoutOf = (l: EdLevel): EdLevel => ({ w: l.w, h: l.h, rows: [...l.rows], marks: [...l.marks], lines: l.lines.map((x) => [...x] as EdLevel['lines'][number]) });
+  const layoutOf = (l: EdLevel): EdLevel => ({ w: l.w, h: l.h, rows: [...l.rows], marks: [...l.marks], lines: l.lines.map((x) => [...x] as EdLevel['lines'][number]), ...(l.patches ? { patches: [...l.patches] } : {}) });
   const START = blank(WORK_W, WORK_H);
 
   const [name, setName] = createSignal(found?.name ?? '');
@@ -125,9 +125,10 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
 
   // One stroke (press, drag, release) is one step of the history. Two fingers move and zoom the board; a drag that
   // starts on empty space (no cell, no outline), or with the middle button, moves it, and a tap there puts a cell; the
-  // wheel zooms. The right button draws gaps.
+  // wheel zooms. The right button draws gaps. With the patch tool a stroke groups the cells it passes into one patch
+  // (the one it starts in, or a new one), a tap on a patch cell takes it out, and so does the right button.
   const pts = new Map<number, [number, number]>();
-  let stroke: { start: EdLevel; last: string; open: boolean; tool: ToolId } | null = null;
+  let stroke: { start: EdLevel; last: string; open: boolean; tool: ToolId; patch?: string | null; out?: [number, number] | null } | null = null;
   let pan: [number, number] | null = null;
   // a press on empty space: a move if it drags, else a tap that puts a cell there
   let maybe: { at: [number, number]; x: number; y: number; tool: ToolId } | null = null;
@@ -142,6 +143,14 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
     const k = `${x},${y}`;
     if (k === stroke.last) return;
     stroke.last = k;
+    if (stroke.tool === 'patch') {
+      const had = patchAt(work(), x, y);
+      if (tap && had) { stroke.patch = had; stroke.out = [x, y]; return; }
+      stroke.out = null;
+      const next = addToPatch(work(), x, y, stroke.patch ?? null);
+      if (next !== work()) { stroke.patch ??= patchAt(next, x, y); setWork(next); }
+      return;
+    }
     const next = paint(work(), stroke.tool, x, y, tap, stroke.open);
     if (next !== work()) setWork(next);
   }
@@ -161,6 +170,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
     const h = renderer.pick(p[0], p[1]);
     if (e.button === 1 || !h || readOnly()) { pan = p; return; }
     if (h.kind === 'slot') { commit(tapSpot(work(), tool(), slots()[h.i])); return; }
+    if (e.button === 2 && tool() === 'patch') { if (patchAt(work(), h.x, h.y)) commit(removeFromPatch(work(), h.x, h.y)); return; }
     const t = e.button === 2 ? 'gap' : tool();
     if (isLineTool(t)) { pan = p; return; }
     if (work().rows[h.y][h.x] === '.' && !shown().has(`${h.x},${h.y}`)) { maybe = { at: p, x: h.x, y: h.y, tool: t }; return; }
@@ -189,6 +199,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
     if (maybe) { const m = maybe; maybe = null; if (m.tool !== 'gap' && canPlace(work(), m.x, m.y)) commit(paint(work(), m.tool, m.x, m.y, true)); return; }
     if (!stroke) return;
     const start = stroke.start;
+    if (stroke.tool === 'patch') setWork(tidy(stroke.out ? removeFromPatch(work(), ...stroke.out) : work()));
     stroke = null;
     if (!sameLevel(start, work())) { setPast((p) => [...p.slice(-HISTORY + 1), start]); setFuture([]); }
   }

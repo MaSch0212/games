@@ -19,6 +19,8 @@ test('the tips open by themselves once, with a finger on a touch screen and a mo
   expect(phone.container.querySelector('.edtip-finger')).not.toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(phone.container.querySelector('.hv-patch')).not.toBeNull(); // the patch tool's scene
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
   fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
   expect(closed).toHaveBeenCalled();
   expect(tipsDue()).toBe(false);

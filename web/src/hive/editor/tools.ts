@@ -1,12 +1,13 @@
-// The Hive editor's tools and the edits they make on a level ({ w, h, rows, marks, lines }, core/rules.js): cells of
-// honey or empty comb with their clue, gaps, caps taken off or put back, and line clues on the spots the comb leaves
-// for them. Pure functions: every edit returns a new level (or the same one when nothing changed), always tidy (no
+// The Hive editor's tools and the edits they make on a level ({ w, h, rows, marks, lines, patches? }, core/rules.js):
+// cells of honey or empty comb with their clue, gaps, caps taken off or put back, line clues on the spots the comb
+// leaves for them, and patches (groups of cells that show the honey among them). Pure functions: every edit returns a new level (or the same one when nothing changed), always tidy (no
 // line clue where none may be).
-import { MAX_H, MAX_W, step } from '../core/grid.js';
+import { DIRS, MAX_H, MAX_W, step } from '../core/grid.js';
 import { BEHIND, linesClash } from '../core/rules.js';
 
 export type Line = [number, number, string, string];
-export type EdLevel = { w: number; h: number; rows: string[]; marks: string[]; lines: Line[] };
+/** `patches`: per row '.' or the letter of the patch a cell belongs to (core/rules.js); left out when there are none. */
+export type EdLevel = { w: number; h: number; rows: string[]; marks: string[]; lines: Line[]; patches?: string[] };
 export type Slot = { x: number; y: number; dir: string };
 /**
  * A gap (or a position beyond the frame) next to the comb, where one line clue may be drawn: `cells` the clues it may
@@ -15,7 +16,7 @@ export type Slot = { x: number; y: number; dir: string };
  */
 export type Spot = { x: number; y: number; cells: Slot[]; dirs: string[] };
 
-export type ToolId = 'honey' | 'empty' | 'together' | 'apart' | 'hidden' | 'radius' | 'gap' | 'cap' | 'line' | 'lineTogether' | 'lineApart';
+export type ToolId = 'honey' | 'empty' | 'together' | 'apart' | 'hidden' | 'radius' | 'gap' | 'cap' | 'line' | 'lineTogether' | 'lineApart' | 'patch';
 
 /** The tools in the palette's order, in groups; `title`: the string key of its name. */
 export const TOOL_GROUPS: { title: string; tools: { id: ToolId; title: string }[] }[] = [
@@ -24,7 +25,7 @@ export const TOOL_GROUPS: { title: string; tools: { id: ToolId; title: string }[
   ] },
   { title: 'edGroup.clues', tools: [
     { id: 'together', title: 'feat.together.title' }, { id: 'apart', title: 'feat.apart.title' }, { id: 'hidden', title: 'feat.hidden.title' },
-    { id: 'radius', title: 'feat.radius.title' },
+    { id: 'radius', title: 'feat.radius.title' }, { id: 'patch', title: 'feat.patch.title' },
   ] },
   { title: 'edGroup.lines', tools: [
     { id: 'line', title: 'tool.line' }, { id: 'lineTogether', title: 'tool.lineTogether' }, { id: 'lineApart', title: 'tool.lineApart' },
@@ -115,8 +116,16 @@ export function lineSlots(lv: EdLevel): Slot[] {
   return out;
 }
 
-/** The level without line clues where none may be (twice on one spot, or on another's number: the first stays). */
-export function tidy(lv: EdLevel): EdLevel {
+/**
+ * The level without line clues where none may be (twice on one spot, or on another's number: the first stays), and
+ * with its patches whole: a letter only on cells, each patch one connected group (a piece cut off becomes a patch of
+ * its own) of two cells or more (`keep`: a patch being drawn, which may still be one cell).
+ */
+export function tidy(lv: EdLevel, keep?: string): EdLevel {
+  return tidyPatches(tidyLines(lv), keep);
+}
+
+function tidyLines(lv: EdLevel): EdLevel {
   const kept: EdLevel['lines'] = [];
   const lines = lv.lines.filter((l) => {
     const [x, y, dir] = l;
@@ -133,6 +142,85 @@ function withCell(lv: EdLevel, x: number, y: number, ch: string, mark: string): 
   rows[y] = setAt(rows[y], x, ch);
   marks[y] = setAt(marks[y], x, mark);
   return tidy({ ...lv, rows, marks });
+}
+
+// ---- patches ----
+
+const LETTERS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+/** The letter of the patch the cell at (x, y) belongs to, or null. */
+export function patchAt(lv: EdLevel, x: number, y: number): string | null {
+  const ch = lv.patches?.[y]?.[x];
+  return ch && ch !== '.' ? ch : null;
+}
+
+const withPatches = (lv: EdLevel, grid: string[][]): EdLevel => {
+  const patches = grid.map((r) => r.join(''));
+  const out: EdLevel = { ...lv, patches };
+  if (!patches.some((r) => /[^.]/.test(r))) delete out.patches;
+  return out;
+};
+const gridOf = (lv: EdLevel) => Array.from({ length: lv.h }, (_, y) => (lv.patches?.[y] ?? '.'.repeat(lv.w)).padEnd(lv.w, '.').slice(0, lv.w).split(''));
+
+/**
+ * The cell at (x, y) put into patch `id`, or into a new patch (the first unused letter) when id is null. A gap, a cell
+ * of another patch, or a new patch when all letters are used: the level unchanged.
+ */
+export function addToPatch(lv: EdLevel, x: number, y: number, id: string | null): EdLevel {
+  if (!isCell(lv, x, y)) return lv;
+  const now = patchAt(lv, x, y);
+  if (now) return lv;
+  const grid = gridOf(lv);
+  const used = new Set(grid.flat());
+  const letter = id ?? [...LETTERS].find((c) => !used.has(c));
+  if (!letter) return lv;
+  grid[y][x] = letter;
+  return withPatches(lv, grid);
+}
+
+/** The cell at (x, y) taken out of its patch; what is left falls into pieces as tidy says. */
+export function removeFromPatch(lv: EdLevel, x: number, y: number): EdLevel {
+  if (!patchAt(lv, x, y)) return lv;
+  const grid = gridOf(lv);
+  grid[y][x] = '.';
+  return tidyPatches(withPatches(lv, grid));
+}
+
+function tidyPatches(lv: EdLevel, keep?: string): EdLevel {
+  if (!lv.patches) return lv;
+  const grid = gridOf(lv);
+  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) if (grid[y][x] !== '.' && (!isCell(lv, x, y) || !LETTERS.includes(grid[y][x]))) grid[y][x] = '.';
+  const seen = new Set<number>(), used = new Set<string>(), pieces: { ch: string; cells: [number, number][] }[] = [];
+  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) {
+    const ch = grid[y][x];
+    if (ch === '.' || seen.has(y * lv.w + x)) continue;
+    const cells: [number, number][] = [[x, y]];
+    seen.add(y * lv.w + x);
+    for (let i = 0; i < cells.length; i++) for (const d of DIRS) {
+      const p = step(lv.w, lv.h, cells[i][0], cells[i][1], d) as [number, number] | null;
+      if (!p || seen.has(p[1] * lv.w + p[0]) || grid[p[1]][p[0]] !== ch) continue;
+      seen.add(p[1] * lv.w + p[0]);
+      cells.push(p);
+    }
+    pieces.push({ ch, cells });
+  }
+  // the first piece of a letter keeps it; later ones take unused letters; pieces of one cell go (but the one drawn)
+  const out = grid.map((r) => r.map(() => '.'));
+  const later: typeof pieces = [];
+  for (const pc of pieces) {
+    if (pc.cells.length < 2 && pc.ch !== keep) continue;
+    if (used.has(pc.ch)) { later.push(pc); continue; }
+    used.add(pc.ch);
+    for (const [x, y] of pc.cells) out[y][x] = pc.ch;
+  }
+  for (const pc of later) {
+    const ch = [...LETTERS].find((c) => !used.has(c));
+    if (!ch) break;
+    used.add(ch);
+    for (const [x, y] of pc.cells) out[y][x] = ch;
+  }
+  const next = withPatches(lv, out);
+  return JSON.stringify(next.patches) === JSON.stringify(lv.patches) ? lv : next;
 }
 
 /**
@@ -247,24 +335,29 @@ export function trim(work: EdLevel): { lv: EdLevel; at: Place } {
   if (!cells.length) return { lv: blank(1, 1), at: { mx: 0, my: 0 } };
   const { sx: mx, my, w, h } = cutOf(cells);
   const rows = Array.from({ length: h }, () => '.'.repeat(w).split('')), marks = rows.map((r) => [...r]);
-  for (const [x, y] of cells) { rows[y + down(mx, x) - my][x - mx] = work.rows[y][x]; marks[y + down(mx, x) - my][x - mx] = work.marks[y][x]; }
+  const patches = rows.map((r) => r.map(() => '.'));
+  for (const [x, y] of cells) {
+    const Y = y + down(mx, x) - my, X = x - mx;
+    rows[Y][X] = work.rows[y][x]; marks[Y][X] = work.marks[y][x]; patches[Y][X] = patchAt(work, x, y) ?? '.';
+  }
   const lines = work.lines.map(([x, y, d, m]) => [x - mx, y + down(mx, x) - my, d, m] as Line);
-  return { lv: { w, h, rows: rows.map((r) => r.join('')), marks: marks.map((r) => r.join('')), lines }, at: { mx, my } };
+  const lv = withPatches({ w, h, rows: rows.map((r) => r.join('')), marks: marks.map((r) => r.join('')), lines }, patches);
+  return { lv, at: { mx, my } };
 }
 
 /** A trimmed level put back where it sat, on a workspace of w × h (the inverse of trim). */
 export function untrim(lv: EdLevel, at: Place, w = WORK_W, h = WORK_H): EdLevel {
   const out = blank(w, h);
-  const rows = out.rows.map((r) => r.split('')), marks = out.marks.map((r) => r.split(''));
+  const rows = out.rows.map((r) => r.split('')), marks = out.marks.map((r) => r.split('')), patches = out.rows.map((r) => r.split(''));
   const to = (x: number, y: number): [number, number] => { const X = x + at.mx; return [X, y + at.my - down(at.mx, X)]; };
   for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) {
     if (lv.rows[y][x] === '.') continue;
     const [X, Y] = to(x, y);
     if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
-    rows[Y][X] = lv.rows[y][x]; marks[Y][X] = lv.marks[y][x];
+    rows[Y][X] = lv.rows[y][x]; marks[Y][X] = lv.marks[y][x]; patches[Y][X] = patchAt(lv, x, y) ?? '.';
   }
   const lines = lv.lines.map(([x, y, d, m]) => [...to(x, y), d, m] as Line);
-  return tidy({ w, h, rows: rows.map((r) => r.join('')), marks: marks.map((r) => r.join('')), lines });
+  return tidy(withPatches({ w, h, rows: rows.map((r) => r.join('')), marks: marks.map((r) => r.join('')), lines }, patches));
 }
 
 /** A level put in the middle of a fresh workspace (moved by an even number of columns: its shape stays as stored). */
@@ -306,4 +399,5 @@ export function frameAround(lv: EdLevel): [number, number][] {
 export const cellCount = (lv: EdLevel) => lv.rows.reduce((k, r) => k + r.replace(/\./g, '').length, 0);
 
 /** The same level? (for the history and saving) */
-export const sameLevel = (a: EdLevel, b: EdLevel) => JSON.stringify([a.w, a.h, a.rows, a.marks, a.lines]) === JSON.stringify([b.w, b.h, b.rows, b.marks, b.lines]);
+const keyOf = (l: EdLevel) => JSON.stringify([l.w, l.h, l.rows, l.marks, l.lines, l.patches?.some((r) => /[^.]/.test(r)) ? l.patches : null]);
+export const sameLevel = (a: EdLevel, b: EdLevel) => keyOf(a) === keyOf(b);

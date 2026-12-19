@@ -256,6 +256,11 @@ a.hday:hover .hday-cell { transform: translateY(-3px) scale(1.04); }
 .edtip-board.hive .hx.honey { fill: #f3a621; stroke: #6b3a06; }
 .edtip-board.hive .hx.comb { fill: #4d3624; stroke: #21160c; }
 .edtip-board.hive .hx.pop { transform-box: fill-box; transform-origin: center; }
+.edtip-board.hive .hx.patched { stroke: #120a04; stroke-width: 3.2; stroke-linejoin: round; }
+.edtip-board.hive .hv-badge circle { fill: #120a04; stroke: #a9864f; stroke-width: 1.4; }
+.edtip-board.hive .hv-badge text { fill: #f8ead0; font-weight: 800; font-size: 10px; }
+.ed-hex-tool .edtip-hex.patch polygon { stroke: #120a04; stroke-width: 4.5; }
+.ed-hex-tool.patch .ed-glyph { display: flex; align-items: center; justify-content: center; width: 1.35em; height: 1.35em; border-radius: 50%; background: #120a04; box-shadow: 0 0 0 1.5px #a9864f; }
 /* drawing: the finger goes along the row as its cells appear (edtip-b0…b4, at 8 % … 62 %) */
 .hv-drag { top: 59px; animation: hv-drag 3.2s ease-in-out infinite; }
 @keyframes hv-drag {
