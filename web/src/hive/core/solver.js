@@ -3,7 +3,7 @@
 // Level 1: one clue alone (its count, and the placements its run mark {n} / -n- allows).
 // Level 2: two clues sharing capped cells (bounds on the shared part; the placements of both, joined, when a run mark
 //          is involved), and the honey total near the end.
-// Level 3: a trial: "if this cell were honey (empty), levels 1-2 run into a contradiction", depth 1, then depth 2.
+// Level 3: a trial: "if this cell were honey (empty), single clues run into a contradiction", depth 1, then depth 2.
 //
 // A clue counts only once the player can see it: line clues always, a cell's clue once it is open or decided. A trial
 // never looks under the cap of a cell it only assumes.
@@ -56,6 +56,8 @@ export function createSolver(board, opts = {}) {
   const maxLevel = opts.maxLevel ?? 3;
   const maxDepth = opts.maxDepth ?? 2;
   const useTotal = opts.useTotal ?? true;
+  // a trial follows single clues only (as a player does "if this were honey..."); trialPairs: two clues as well
+  const trialPairs = opts.trialPairs ?? false;
   const n = board.n;
   const state = new Int8Array(n).fill(-1);
   const cons = []; // all visible constraints
@@ -64,6 +66,8 @@ export function createSolver(board, opts = {}) {
   const steps = [];
   let unknown = n;
   let total = null;
+  const mark = new Int32Array(n); // scratch: cells of the constraint being paired
+  let markGen = 0;
   // the real solve's queues
   const q1 = new Set(), dirty = new Set();
   // trials that found nothing, with the cells their propagation read: still nothing while none of those cells changed
@@ -75,6 +79,12 @@ export function createSolver(board, opts = {}) {
     con.id = cons.length;
     cons.push(con);
     stamp.push(steps.length);
+    // constraints sharing a cell, kept both ways (the total pairs with everything near the end, separately)
+    con.nb = [];
+    if (!con.total) {
+      const seen = new Set();
+      for (const c of con.cells) for (const id of byCell[c]) if (!cons[id].total && !seen.has(id)) { seen.add(id); con.nb.push(id); cons[id].nb.push(con.id); }
+    }
     for (const c of con.cells) byCell[c].push(con.id);
     q1.add(con.id);
     dirty.add(con.id);
@@ -164,9 +174,12 @@ export function createSolver(board, opts = {}) {
     return res;
   }
 
+  /** The state of a constraint's cells as one number (base 3; exact up to 33 cells) or, beyond, a string. */
   function sigOf(con, st) {
+    const cells = con.cells;
+    if (cells.length <= 33) { let s = 0; for (const c of cells) s = s * 3 + st[c] + 1; return s; }
     let sig = '';
-    for (const c of con.cells) sig += String.fromCharCode(66 + st[c]);
+    for (const c of cells) sig += String.fromCharCode(66 + st[c]);
     return sig;
   }
 
@@ -268,12 +281,26 @@ export function createSolver(board, opts = {}) {
       const oa = open(A, st);
       if (!oa.U.length) { dirty.delete(a); continue; }
       if (ctx.read) for (const c of A.cells) ctx.read[c] = 1;
-      for (const b of partners(A, st, few)) {
+      const gen = ++markGen;
+      for (const c of oa.U) mark[c] = gen;
+      const runA = isRun(A);
+      for (const b of partners(A, few)) {
         const B = cons[b];
+        // counts first, without building anything: most pairs decide nothing
+        let uB = 0, kB = 0, sB = 0;
+        for (const c of B.cells) { const v = st[c]; if (v < 0) { uB++; if (mark[c] === gen) sB++; } else kB += v; }
+        if (!sB) continue;
         if (ctx.read) for (const c of B.cells) ctx.read[c] = 1;
+        if (!runA && !isRun(B)) {
+          const rB = B.count - kB, aOnly = oa.U.length - sB, bOnly = uB - sB;
+          if (rB < 0 || rB > uB) throw new Contradiction();
+          const lo = Math.max(0, oa.r - aOnly, rB - bOnly), hi = Math.min(sB, oa.r, rB);
+          if (lo > hi) throw new Contradiction();
+          const decides = hi === 0 || lo === sB || (aOnly && (oa.r - lo === 0 || oa.r - hi === aOnly)) || (bOnly && (rB - lo === 0 || rB - hi === bOnly));
+          if (!decides) continue;
+        }
         const ob = open(B, st);
-        if (!ob.U.length) continue;
-        const res = pair(A, oa, B, ob, st);
+        const res = (runA || isRun(B) ? joint(A, oa, B, ob, st) : null) ?? pair(A, oa, B, ob, st);
         if (res.length) {
           const decided = [];
           for (const [c, v] of res) if (st[c] < 0) { ctx.set(c, v); decided.push(c); }
@@ -287,13 +314,10 @@ export function createSolver(board, opts = {}) {
 
   function countUnknown(st) { let k = 0; for (let i = 0; i < n; i++) if (st[i] < 0) k++; return k; }
 
-  /** Constraint ids sharing an unknown cell with A (and the total, near the end). */
-  function partners(A, st, few) {
-    const out = new Set();
-    if (A.total) { for (const c of cons) if (c.id !== A.id) out.add(c.id); return out; }
-    for (const c of A.cells) if (st[c] < 0) for (const id of byCell[c]) if (id !== A.id && !cons[id].total) out.add(id);
-    if (few && total) out.add(total.id);
-    return out;
+  /** Constraint ids sharing a cell with A (and the total, near the end); the caller skips those sharing no unknown. */
+  function partners(A, few) {
+    if (A.total) return cons.filter((c) => c.id !== A.id).map((c) => c.id);
+    return few && total ? [...A.nb, total.id] : A.nb;
   }
 
   /** Cells two constraints decide together: [cell, value][]. Throws on a contradiction. */
@@ -322,12 +346,16 @@ export function createSolver(board, opts = {}) {
 
   /** Both constraints' placements joined on their shared cells; null when either has too many to list. */
   function joint(A, oa, B, ob, st) {
-    const key = B.id + ':' + sigOf(A, st) + ':' + sigOf(B, st);
-    const memo = (A.jmemo ??= new Map());
-    let res = memo.get(key);
+    const jm = (A.jmemo ??= new Map());
+    let byB = jm.get(B.id);
+    if (!byB) jm.set(B.id, (byB = new Map()));
+    const sa = sigOf(A, st), sb = sigOf(B, st);
+    let byA = byB.get(sa);
+    if (!byA) byB.set(sa, (byA = new Map()));
+    let res = byA.get(sb);
     if (res === undefined) {
       try { res = listJoint(A, oa, B, ob, st); } catch (e) { if (!(e instanceof Contradiction)) throw e; res = false; }
-      memo.set(key, res);
+      byA.set(sb, res);
     }
     if (res === false) throw new Contradiction();
     return res;
@@ -484,7 +512,7 @@ export function createSolver(board, opts = {}) {
     try {
       for (;;) {
         level1(ctx);
-        if (maxLevel < 2) return true;
+        if (!trialPairs) return true;
         if (!level2(ctx).length && !ctx.q.size) return true;
       }
     } catch (e) {

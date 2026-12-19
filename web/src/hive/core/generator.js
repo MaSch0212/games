@@ -206,18 +206,35 @@ function thin(rng, board, features, tier, limits) {
     for (const c of shuffle(rng, empties)) items.push({ kind: 'hide', c });
   }
   shuffle(rng, items);
-  for (const it of items) {
-    if (it.kind === 'hide' && hideLeft <= 0) continue;
-    // a level asked to have hole clues keeps its last one
-    if (it.kind === 'line' && it.l.atHole && features.has('hole') && board.lines.filter((l) => l.atHole).length <= 1) continue;
-    const undo = apply(board, it);
-    if (!undo) continue;
-    const s = solve(board, limits);
-    if (s.solved) {
-      const r = rate(board, s);
-      if (r.tier <= tier && r.score <= maxScore(tier, r.stats.capped)) { if (it.kind === 'hide') hideLeft--; continue; }
+  // Two passes: first without trials (a solve then costs a few milliseconds), then the clues still there again with
+  // the tier's own limits, within a budget of solves that shrinks as the board grows (deterministic, unlike a clock).
+  const cheap = { maxLevel: Math.min(2, limits.maxLevel), maxDepth: 1 };
+  if (limits.maxLevel <= cheap.maxLevel) { pass(items, limits, Infinity); return; }
+  // only half the clues in the cheap pass: taken all the way, it leaves a level no trial can thin further
+  const half = Math.ceil(items.length / 2);
+  const left = pass(items.slice(0, half), cheap, Infinity);
+  pass(shuffle(rng, [...items.slice(half), ...left]), limits, Math.max(120, Math.round(120000 / board.n)));
+
+  /** Tries each item; returns those it could not take away. */
+  function pass(list, lim, budget) {
+    const kept = [];
+    for (const it of list) {
+      if (it.kind === 'hide' && hideLeft <= 0) continue;
+      // a level asked to have hole clues keeps its last one
+      if (it.kind === 'line' && it.l.atHole && features.has('hole') && board.lines.filter((l) => l.atHole).length <= 1) { kept.push(it); continue; }
+      if (budget <= 0) { kept.push(it); continue; }
+      const undo = apply(board, it);
+      if (!undo) continue;
+      budget--;
+      const s = solve(board, lim);
+      if (s.solved) {
+        const r = rate(board, s);
+        if (r.tier <= tier && r.score <= maxScore(tier, r.stats.capped)) { if (it.kind === 'hide') hideLeft--; continue; }
+      }
+      undo();
+      kept.push(it);
     }
-    undo();
+    return kept;
   }
 }
 
