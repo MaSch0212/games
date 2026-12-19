@@ -55,16 +55,31 @@
 .stats b.clock { font-variant-numeric: tabular-nums; min-width: 3.4ch; display: inline-block; }
 .stats b.clock.over, .stats b.low { color: var(--danger-text); }
 /* the touch mode: honey or empty, the one on lit */
-/* the Honey/Empty switch: a track with both, the knob sliding under the one a tap says; every tap flips it */
-.hive-switch .sw-track { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; justify-items: center;
-  width: 3.6rem; height: 1.7rem; padding: 0 0.15rem; border-radius: 999px; background: var(--sunken, rgba(0, 0, 0, 0.3)); border: 1px solid var(--line); }
-.hive-switch .sw-knob { position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px); border-radius: 999px;
-  background: var(--tint); box-shadow: inset 0 0 0 1.5px var(--accent); transition: transform 0.18s ease; }
-.hive-switch.empty .sw-knob { transform: translateX(100%); }
-.hive-switch .hive-chip { position: relative; width: 16px; height: 14px; opacity: 0.45; transition: opacity 0.18s; }
-.hive-switch:not(.empty) .hive-chip.honey, .hive-switch.empty .hive-chip.empty { opacity: 1; }
-.hive-switch .hive-chip.empty { box-shadow: inset 0 0 0 1px #f6e2a6; }
-@media (prefers-reduced-motion: reduce) { .hive-switch .sw-knob, .hive-switch .hive-chip { transition: none; } }
+/* the Honey/Empty switch: a big track, honey-gold or dark comb, and a wax knob carrying the cell a tap says now; every
+   tap flips it, the knob springing over (and rolling its cell) to the other end */
+.grp.hive-mode { background: none; border: 0; box-shadow: none; overflow: visible; }
+.grp.hive-mode > button.hive-switch { height: auto; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none; border-radius: 999px; }
+.hive-switch { --w: 5.6rem; --h: 3rem; --k: calc(var(--h) - 8px); }
+.hive-switch .sw-track { position: relative; display: block; width: var(--w); height: var(--h); border-radius: 999px;
+  background: linear-gradient(180deg, #f7b733, #d9860c); border: 2px solid #8a5a12;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.3), 0 3px 0 var(--press, rgba(0, 0, 0, 0.35)); transition: background 0.3s, border-color 0.3s; }
+.hive-switch.empty .sw-track { background: linear-gradient(180deg, #3a2819, #4d3624); border-color: #a07936; }
+/* the other cell, waiting at the far end */
+.hive-switch .sw-end { position: absolute; top: 50%; width: 1.25rem; height: 1.1rem; translate: 0 -50%; opacity: 0.55; transition: opacity 0.3s; }
+.hive-switch .sw-end.honey { left: 0.55rem; }
+.hive-switch .sw-end.empty { right: 0.55rem; box-shadow: inset 0 0 0 1.5px #f6e2a6; }
+.hive-switch:not(.empty) .sw-end.honey, .hive-switch.empty .sw-end.empty { opacity: 0; }
+.hive-switch .sw-knob { position: absolute; top: 2px; left: 2px; width: var(--k); height: var(--k); border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #fffaf0, #f6e2a6 55%, #d9b56a); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+  transition: transform 0.42s cubic-bezier(0.34, 1.7, 0.5, 1); }
+.hive-switch.empty .sw-knob { transform: translateX(calc(var(--w) - var(--k) - 8px)); }
+.hive-switch .sw-knob .hive-chip { grid-area: 1 / 1; width: 1.6rem; height: 1.4rem; transition: opacity 0.2s, transform 0.42s cubic-bezier(0.34, 1.7, 0.5, 1); }
+.hive-switch .sw-knob .hive-chip.empty { opacity: 0; transform: rotate(-180deg) scale(0.4); box-shadow: inset 0 0 0 1.5px #a07936; }
+.hive-switch.empty .sw-knob .hive-chip.empty { opacity: 1; transform: none; }
+.hive-switch.empty .sw-knob .hive-chip.honey { opacity: 0; transform: rotate(180deg) scale(0.4); }
+/* pressed: the knob squashes a little under the thumb */
+.hive-switch:active .sw-knob { scale: 1.08 0.9; }
+@media (prefers-reduced-motion: reduce) { .hive-switch .sw-knob, .hive-switch .hive-chip, .hive-switch .sw-track { transition: none; } }
 .hive-chip { display: inline-block; width: 22px; height: 20px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
 .hive-chip.honey { background: linear-gradient(160deg, #ffcf5a, #f0a21b 55%, #b5650a); }
 .hive-chip.empty { background: linear-gradient(180deg, #4d3624, #3a2819); }
@@ -98,8 +113,9 @@
 .hive-ctl-btn { position: absolute; right: 8px; top: 8px; display: flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.5rem; border-radius: 8px; background: var(--tint); border: 1px solid var(--line); font-size: 0.8rem; z-index: 1; }
 .hive-ctl-btn .i { width: 16px; height: 16px; }
 .hive-ctl-pointer.drag { transition: none; }
-.hive-ctl-mode { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 0.1rem;
-  padding: 0.3rem 0.55rem 0.2rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; z-index: 1; font-size: 0.7rem; }
+.hive-ctl-mode { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 1; --w: 4.2rem; --h: 2.25rem; }
+.hive-ctl-mode .sw-knob .hive-chip { width: 1.2rem; height: 1.05rem; }
+.hive-ctl-mode .sw-end { width: 0.95rem; height: 0.85rem; }
 .hive-ctl-pointer.second .hive-ctl-hand { transform: rotate(180deg); }
 .hive-ctl-pointer.second.press .hive-ctl-hand { transform: rotate(180deg) scale(0.88); }
 /* a long press: the ring grows and thickens while the finger stays */

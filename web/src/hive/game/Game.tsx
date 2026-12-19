@@ -344,10 +344,12 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
           </div>
           {/* what a tap says on a touch screen (a mouse has its two buttons); shown on every device, Space swaps */}
           <div class="grp hive-mode">
-            <button type="button" role="switch" class="hive-switch" data-sfx="toggle" aria-checked={mode() === 'empty'} aria-label={t('modeTitle')}
-              title={t('modeTitle')} classList={{ empty: mode() === 'empty' }} onClick={() => setMode(mode() === 'honey' ? 'empty' : 'honey')}>
+            {/* on: a tap says empty; its name says which it is now */}
+            <button type="button" role="switch" class="hive-switch" data-sfx="toggle" aria-checked={mode() === 'empty'}
+              aria-label={`${t('modeTitle')}: ${mode() === 'honey' ? t('modeHoney') : t('modeEmpty')}`}
+              title={`${t('modeTitle')}: ${mode() === 'honey' ? t('modeHoney') : t('modeEmpty')}`}
+              classList={{ empty: mode() === 'empty' }} onClick={() => setMode(mode() === 'honey' ? 'empty' : 'honey')}>
               <ModeTrack />
-              <span class="lbl">{mode() === 'honey' ? t('modeHoney') : t('modeEmpty')}</span>
             </button>
           </div>
         </div>

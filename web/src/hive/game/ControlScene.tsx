@@ -203,7 +203,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
       </Show>
       <Show when={withSwitch()}>
         <span ref={switchEl} class="hive-ctl-mode hive-switch" classList={{ empty: mode() === 'empty' }}>
-          <ModeTrack /><span class="lbl">{mode() === 'honey' ? t('modeHoney') : t('modeEmpty')}</span>
+          <ModeTrack />
         </span>
       </Show>
       <Show when={at()}>
