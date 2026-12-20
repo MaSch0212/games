@@ -7,7 +7,8 @@ import { geometryOf } from './index.js';
 type Level = { w: number; h: number; rows: string[]; marks: string[]; lines: [number, number, string, string][] };
 
 test('hexagon boards are what they were', () => {
-  for (const level of data as Level[]) {
+  // (the campaign's hexagon levels: its octagon and block levels have their own tests)
+  for (const level of (data as Level[]).filter((l) => !(l as { tiling?: string }).tiling)) {
     const { w, h } = level;
     const board = parse(level);
     const at = (p: number[] | null) => (p ? board.idx[p[1] * w + p[0]] : -1);

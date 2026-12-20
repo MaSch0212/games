@@ -32,7 +32,7 @@ test('the layout hash of hexagon levels is what it was; the tiling changes it', 
     for (const ch of lv.rows.join('/') + '|' + lv.marks.join('/') + '|' + JSON.stringify(lv.lines) + (lv.patches ? '|' + lv.patches.join('/') : '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     return (h >>> 0).toString(36);
   };
-  for (const lv of data as { id: string; rows: string[]; marks: string[]; lines: unknown[]; patches?: string[] }[]) expect(layoutHash(lv)).toBe(before(lv));
+  for (const lv of (data as { id: string; rows: string[]; marks: string[]; lines: unknown[]; patches?: string[]; tiling?: string }[]).filter((l) => !l.tiling)) expect(layoutHash(lv)).toBe(before(lv));
   const lv = (data as { id: string; rows: string[]; marks: string[]; lines: unknown[] }[])[0];
   expect(layoutHash({ ...lv, tiling: 'oct' })).not.toBe(layoutHash(lv));
   expect(layoutHash({ ...lv, tiling: 'blocks', blocks: lv.rows.map((r) => '.'.repeat(r.length)) })).not.toBe(layoutHash({ ...lv, tiling: 'blocks' }));

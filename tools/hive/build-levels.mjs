@@ -12,6 +12,7 @@ import { campaignSlots } from '../../web/src/hive/core/campaign.js';
 import { generate, unused } from '../../web/src/hive/core/generator.js';
 import { parSeconds } from '../../web/src/hive/core/par.js';
 import { parse } from '../../web/src/hive/core/rules.js';
+import { sizeFor } from '../../web/src/hive/core/sizes.js';
 import { solve } from '../../web/src/hive/core/solver.js';
 
 try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* run as is */ }
@@ -26,7 +27,8 @@ function make(slot, index) {
   // four seeds, up to sixteen while none shows the chapter's feature (a small comb asked for many features)
   for (let k = 0; k < 16 && (k < 4 || best?.off >= 10); k++) {
     const seed = 7919 * (index + 1) + k * 104729;
-    const g = generate({ w: slot.w, h: slot.h, tier: slot.tier, features: slot.features, seed, teach: slot.teach });
+    // (a tiling slot's size is a hexagon size: its tiling's board stands in for it)
+    const g = generate({ ...sizeFor(slot.tiling, slot.w, slot.h), tier: slot.tier, features: slot.features, seed, teach: slot.teach, tiling: slot.tiling });
     if (!g) continue;
     const b = parse(g.level), missing = unused(b, new Set(slot.features), solve(b));
     // the generator's own judgement (open cells in patches, lessons, pacing, ...) after the tier and the chapter's feature
