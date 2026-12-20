@@ -244,7 +244,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     ox = IL + (W - IL - IR - BW * u) / 2; oy = (H - BH * u) / 2;
     if (opts.silent) return;
     // Pim, his ledge (longer at a holiday: its props) and the honey sign over him
-    const px1 = PIM * (deco ? 1.95 : 1.75), py0 = H - PIM * (opts.editor ? 1.35 : 2.05);
+    const px1 = PIM * (deco ? 1.95 : 1.75), py0 = H - PIM * (opts.editor ? 1.35 : 2.2);
     const under = () => {
       for (let c = 0; c < board.n; c++) {
         const [sx, sy] = toScreen(cx(c), cy(c));
@@ -705,7 +705,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const n = honeyLeft(board, play);
     if (honey.left >= 0 && n !== honey.left && !reducedMotion) honey.popT0 = now;
     honey.left = n;
-    const r = PR, h = r * 1.85, text = String(n), label = t('honeySign'), bottom = pimY() - r * 1.95;
+    const r = PR, h = r * 1.85, text = String(n), label = t('honeySign'), bottom = pimY() - r * 2.4; // room over Pim's hat
     const sans = 'system-ui, -apple-system, "Segoe UI", sans-serif';
     const numFont = `800 ${Math.round(h * 0.55)}px ${sans}`, labelFont = `700 ${Math.round(h * 0.24)}px ${sans}`;
     ctx.font = numFont; const tw = ctx.measureText(text).width;
