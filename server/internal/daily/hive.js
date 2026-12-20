@@ -2073,7 +2073,7 @@ var gen = (function(exports) {
 			const k = p.cells.reduce((a, v) => a + c.board.honey[v], 0);
 			return k === 0 || k === p.cells.length;
 		}) ? 1 : 0);
-		const styles = w * h < 150 ? STYLES.filter((s) => s !== "islands") : STYLES;
+		const styles = [...w * h < 150 ? STYLES.filter((s) => s !== "islands") : STYLES, "wild"];
 		let st = null, longest = 0;
 		for (let attempt = 0; attempt < tries; attempt++) {
 			if (attempt % 10 === 0) st = style ?? styles[Math.floor(rng() * styles.length)];

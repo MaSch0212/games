@@ -500,3 +500,5 @@ On the 56 runs: 52 hit (49), median 0.21 s (0.32 s), max 6.2 s (25 s). Patch lev
 none with an open cell in a patch. Full-size Master: 4 of 4 Master (3), median 7.7 s (29.5 s), max 13.8 s. Gaps and
 the missing 0s seem to give the tiers more to work with: more cells meet the outside, and no 0 opens a region for free.
 
+Wild counts twice in the draw of a level's family (about one level in six or seven): it is the one family whose combs
+never repeat.

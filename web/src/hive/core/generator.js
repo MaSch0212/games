@@ -53,7 +53,8 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries
     // a lesson on patches whose patches all count 0 or all their cells: it teaches a glance, not a count
     (teach === 'patch' && c.board.patches.every((p) => { const k = p.cells.reduce((a, v) => a + c.board.honey[v], 0); return k === 0 || k === p.cells.length; }) ? 1 : 0);
   // islands need room: on a small board they are scraps
-  const styles = w * h < 150 ? STYLES.filter((s) => s !== 'islands') : STYLES;
+  // (wild counts twice: no two of its combs look alike)
+  const styles = [...(w * h < 150 ? STYLES.filter((s) => s !== 'islands') : STYLES), 'wild'];
   let st = null, longest = 0;
   for (let attempt = 0; attempt < tries; attempt++) {
     // one family for ten tries (drawn each try, the solid families that hit a tier easily crowd out the airy ones)
