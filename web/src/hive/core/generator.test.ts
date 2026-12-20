@@ -227,7 +227,7 @@ test('review round 2: small Easy levels keep a patch, no J shapes, no number in 
 
 test('a level of 50 cells or more asked for patches has at least five cells in them (a lone 3-cell patch looks forgotten)', () => {
   let thin = 0, total = 0;
-  for (const [w, h, tier] of [[16, 10, 3], [18, 10, 3], [16, 10, 2]] as const) for (let seed = 1; seed <= 4; seed++) {
+  for (const [w, h, tier] of [[16, 10, 3], [18, 10, 3], [16, 10, 2]] as const) for (let seed = 1; seed <= 5; seed++) {
     const g = generate({ w, h, tier, features: ['count', 'radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole', 'patch'], seed: 7919 * seed, tries: 30, timeMs: 1e9 });
     const b = parse(g!.level) as any;
     if (b.n < 50 || !b.patches.length) continue;

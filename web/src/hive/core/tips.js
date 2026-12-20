@@ -36,22 +36,26 @@ export function findTip(board, open) {
   return { cell: best, honey: !!board.honey[best], from: [...new Set(srcs.filter((s) => s !== 'total'))], total: srcs.includes('total') };
 }
 
-/** Play time a tip takes to charge (ms), and how many a player can hold. */
-export const TIP_MS = 3 * 60 * 1000;
+/** How many tips a player can hold. */
 export const TIP_MAX = 3;
 
-/** Whether a level of this tier (1 Easy to 5 Master) gives tips: Hard and harder. */
-export const tipsFor = (tier) => tier >= 3;
+/**
+ * Play time a tip takes to charge (ms): about 60 % of the level's par, between 30 s and 3 minutes (a quick level charges
+ * quickly; a long one as before).
+ */
+export function tipMs(par = 0) {
+  return Math.min(180, Math.max(30, Math.round((par * 0.6) / 5) * 5)) * 1000;
+}
 
 /**
- * The tips after `ms` more of play: the charge fills, each full one is a tip held; with TIP_MAX held nothing charges.
+ * The tips after `ms` more of play (`every`: a tip's charge, tipMs of the level's par): the charge fills, each full one is a tip held; with TIP_MAX held nothing charges.
  * @param {{ held: number, charge: number }} s
  */
-export function chargeTips(s, ms) {
+export function chargeTips(s, ms, every = tipMs()) {
   let { held, charge } = s;
   if (held >= TIP_MAX) return { held, charge: 0 };
   charge += Math.max(0, ms);
-  while (charge >= TIP_MS && held < TIP_MAX) { held++; charge -= TIP_MS; }
+  while (charge >= every && held < TIP_MAX) { held++; charge -= every; }
   if (held >= TIP_MAX) charge = 0;
   return { held, charge };
 }

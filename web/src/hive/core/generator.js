@@ -13,10 +13,14 @@ const RUN_MARK = { together: TOGETHER, apart: APART };
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-/** Solver limits for a tier: what the player of that tier is expected to do. */
+/**
+ * Solver limits for a tier: what the player of that tier is expected to do. Easy and Medium never need the honey total
+ * (the counter of honey left), and Medium pairs two clues only when one's caps all lie in the other's: a new player does
+ * not think of the counter, and two clues that only partly overlap are Hard (classify.js `rate` holds them to it too).
+ */
 export function limitsFor(tier, cells = 0) {
-  if (tier <= 1) return { maxLevel: 1, maxDepth: 1 };
-  if (tier === 2) return { maxLevel: 2, maxDepth: 1 };
+  if (tier <= 1) return { maxLevel: 1, maxDepth: 1, useTotal: false, overlap: false };
+  if (tier === 2) return { maxLevel: 2, maxDepth: 1, useTotal: false, overlap: false };
   if (tier <= 4) return { maxLevel: 3, maxDepth: 1 };
   // a big Master level gets there by many hard steps; nested trials on it would cost minutes
   return { maxLevel: 3, maxDepth: cells > 300 ? 1 : 2 };
@@ -400,7 +404,7 @@ const clashes = (board, lines, l) => {
 
 /** Adds clues (start cells, line clues, radius counts) while the solver gets stuck, until it gets through. */
 function grow(rng, board, lines, features, limits, teach) {
-  const solver = createSolver(board, { maxLevel: limits.maxLevel, maxDepth: 1 });
+  const solver = createSolver(board, { maxLevel: limits.maxLevel, maxDepth: 1, useTotal: limits.useTotal, overlap: limits.overlap });
   // patches: grown on the fly where the solver is stuck, within the caps for this comb
   const others = [...features].filter((f) => f !== 'count' && f !== 'patch').length;
   const caps = features.has('patch') ? patchCaps(board.n, others, teach === 'patch') : { count: 0, cells: 0 };
@@ -731,7 +735,7 @@ function thin(rng, board, features, tier, limits, teach) {
   const coverLimit = Math.max(tier <= 2 ? 0 : 2, uncovered(board));
   // Two passes: first without trials (a solve then costs a few milliseconds), then the clues still there again with
   // the tier's own limits, within a budget of solves that shrinks as the board grows (deterministic, unlike a clock).
-  const cheap = { maxLevel: Math.min(2, limits.maxLevel), maxDepth: 1 };
+  const cheap = { maxLevel: Math.min(2, limits.maxLevel), maxDepth: 1, useTotal: limits.useTotal, overlap: limits.overlap };
   if (limits.maxLevel <= cheap.maxLevel) { pass(items, limits, Infinity); return; }
   // only half the clues in the cheap pass: taken all the way, it leaves a level no trial can thin further
   const half = Math.ceil(items.length / 2);

@@ -19,7 +19,7 @@ import { cellOpened, levelWon } from '../achievements';
 import { solve } from '../core/solver.js';
 import { cappedLeft, guess, honeyLeft, isWon, newPlay, stepOf } from '../core/game.js';
 import { parse } from '../core/rules.js';
-import { chargeTips, findTip, TIP_MAX, TIP_MS, tipsFor } from '../core/tips.js';
+import { chargeTips, findTip, TIP_MAX, tipMs } from '../core/tips.js';
 import { t } from '../i18n';
 import type { HiveLevel } from '../levels';
 import { Badges, clock, Pips, Stars, TipMark } from '../Stars';
@@ -111,9 +111,10 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   const [started, setStarted] = createSignal(!!kept);
   const [paused, setPaused] = createSignal(!!kept && !isWon(board, play)); // a level resumed opens paused
   const [mode, setMode] = createSignal<'honey' | 'empty'>('honey');
-  // Tips (Hard and harder): one charges every TIP_MS of play, up to TIP_MAX held; a win after one is assisted (silver
-  // stars, no badge, no best time). A restart is a fresh attempt: nothing held, nothing used. Testing mode: unlimited.
-  const tipsOn = tipsFor(def.tier) || testing();
+  // Tips (every level): one charges every TIP_MS of play (about 60 % of the par), up to TIP_MAX held; a win after one is
+  // assisted (silver stars, no badge, no best time). A restart is a fresh attempt: nothing held, nothing used. Testing
+  // mode: unlimited.
+  const TIP_MS = tipMs(def.par);
   const [tipHeld, setTipHeld] = createSignal(kept?.tips?.held ?? 0);
   let tipCharge = kept?.tips?.charge ?? 0, tipAt = ms; // the play time charged up to
   const [tipFill, setTipFill] = createSignal(tipCharge / TIP_MS);
@@ -122,7 +123,8 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   const [tipOn, setTipOn] = createSignal(false); // and whether it shows
   const [win, setWin] = createSignal<Win | null>(null);
   const [restartArmed, setRestartArmed] = createSignal(false);
-  const feats = featuresOn(board, def);
+  // the honey total gets its card on the first level that needs it (never Easy or Medium: generator.js limitsFor)
+  const feats = [...featuresOn(board, def), ...(solve(board, { useTotal: false }).solved ? [] : ['total'])];
   const fresh = feats.filter((f) => !save.seen(f));
   const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; review?: boolean } | null>(
     !save.seen('basic') ? { basics: true, feats } : fresh.length ? { basics: false, feats: fresh } : null,
@@ -137,8 +139,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   const elapsed = () => ms + (runningSince >= 0 ? performance.now() - runningSince : 0);
   /** Charges the tips with the play time since the last call. */
   function accrue() {
-    if (!tipsOn) return;
-    const e = elapsed(), r = chargeTips({ held: tipHeld(), charge: tipCharge }, e - tipAt);
+    const e = elapsed(), r = chargeTips({ held: tipHeld(), charge: tipCharge }, e - tipAt, TIP_MS);
     tipAt = e; tipCharge = r.charge;
     if (r.held > tipHeld()) { setTipHeld(r.held); heard('tipReady'); }
     setTipFill(r.held >= TIP_MAX ? 1 : r.charge / TIP_MS);
@@ -177,7 +178,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     sync();
     keep(); // the time so far, kept (a reload or a closed tab runs no cleanup)
   }
-  const keep = () => { if (started() && !done) progress.store(def, play, elapsed(), tipsOn ? { held: tipHeld(), charge: tipCharge, used: tipUsed() } : undefined); };
+  const keep = () => { if (started() && !done) progress.store(def, play, elapsed(), { held: tipHeld(), charge: tipCharge, used: tipUsed() }); };
   const refresh = () => setCounts({ mistakes: play.mistakes, caps: cappedLeft(board, play), honey: honeyLeft(board, play) });
 
   function hintKey(h: ReturnType<NonNullable<typeof renderer>['hitAt']>) {
@@ -418,13 +419,11 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
               <span class="lbl stack"><span aria-hidden={restartArmed()}>{t('restart')}</span><span aria-hidden={!restartArmed()}>{t('restartConfirm')}</span></span>
             </button>
             {/* tips: the count held, the next one's charge filling along the bottom */}
-            <Show when={tipsOn}>
-              <button type="button" class="tip-btn hive-tip" data-sfx="none" classList={{ on: tipOn(), full: tipHeld() >= TIP_MAX }} style={{ '--charge': tipFill() }}
-                disabled={!!win() || (!tip() && tipHeld() <= 0 && !testing())} aria-pressed={tipOn()} title={tipTitle()} aria-label={`${t('tip')}: ${tipTitle()}`} onClick={tipTapped}>
-                <Icon name="lightbulb" /><span class="lbl">{t('tip')}</span>
-                <span class="tip-count" aria-hidden="true">{testing() ? '∞' : tipHeld()}</span>
-              </button>
-            </Show>
+            <button type="button" class="tip-btn hive-tip" data-sfx="none" classList={{ on: tipOn(), full: tipHeld() >= TIP_MAX }} style={{ '--charge': tipFill() }}
+              disabled={!!win() || (!tip() && tipHeld() <= 0 && !testing())} aria-pressed={tipOn()} title={tipTitle()} aria-label={`${t('tip')}: ${tipTitle()}`} onClick={tipTapped}>
+              <Icon name="lightbulb" /><span class="lbl">{t('tip')}</span>
+              <span class="tip-count" aria-hidden="true">{testing() ? '∞' : tipHeld()}</span>
+            </button>
           </div>
           {/* what a tap says on a touch screen (a mouse has its two buttons); shown on every device, Space swaps */}
           <div class="grp hive-mode">

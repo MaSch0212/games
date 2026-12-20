@@ -4,7 +4,9 @@ import { clueCells, clueHolds, parse } from './rules.js';
 import samples from '../dev/tiling-samples.json';
 import data from '../../../../server/internal/catalog/data/hive.json';
 const campaign = (data as any).levels ?? data;
-import { chargeTips, findTip, TIP_MAX, TIP_MS, tipsFor } from './tips.js';
+import { chargeTips, findTip, TIP_MAX, tipMs } from './tips.js';
+
+const TIP_MS = tipMs(300);
 
 test('a tip names the next cell to work out and the clue that settles it', () => {
   const b = parse({ w: 2, h: 1, rows: ['Eh'], marks: ['n.'], lines: [] });
@@ -27,20 +29,24 @@ test('a tip goes on from what the player has opened; the honey total counts as a
   expect(findTip(b, play.open)).toBeNull();
 });
 
-test('tips charge while playing, one every three minutes, at most three held', () => {
+test('tips charge while playing, one per charge time, at most three held', () => {
   let s = { held: 0, charge: 0 };
-  s = chargeTips(s, TIP_MS - 1);
+  s = chargeTips(s, TIP_MS - 1, TIP_MS);
   expect(s).toEqual({ held: 0, charge: TIP_MS - 1 });
-  s = chargeTips(s, 2);
+  s = chargeTips(s, 2, TIP_MS);
   expect(s).toEqual({ held: 1, charge: 1 });
-  s = chargeTips(s, TIP_MS * 5);
+  s = chargeTips(s, TIP_MS * 5, TIP_MS);
   expect(s).toEqual({ held: TIP_MAX, charge: 0 }); // full: no charge kept beyond the third
-  s = chargeTips({ ...s, held: 2 }, 1000);
+  s = chargeTips({ ...s, held: 2 }, 1000, TIP_MS);
   expect(s).toEqual({ held: 2, charge: 1000 }); // one used: the next starts from nothing
 });
 
-test('tips are for Hard and harder levels', () => {
-  expect([1, 2, 3, 4, 5].map(tipsFor)).toEqual([false, false, true, true, true]);
+test('a tip charges in about 60 % of the par, from 30 s to three minutes', () => {
+  expect(tipMs(60)).toBe(35_000);
+  expect(tipMs(20)).toBe(30_000);
+  expect(tipMs(240)).toBe(145_000);
+  expect(tipMs(1200)).toBe(180_000);
+  expect(TIP_MS).toBe(180_000);
 });
 
 test('a tip prefers a cell whose clue leads on over a "?" that tells nothing', () => {

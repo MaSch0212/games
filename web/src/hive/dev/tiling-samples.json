@@ -271,7 +271,7 @@
   "rows": [
    "..........",
    "hee....eeh",
-   "hheh..heeE",
+   "hhEh..heeE",
    "hhhhhhEhhh",
    "eEhhhEhhhh",
    "hEeeeeehhh",
@@ -334,69 +334,87 @@
   "tiling": "blocks",
   "blocks": [
    ".............",
-   ".aa..........",
-   ".aa..........",
-   ".bb..........",
-   ".......cc..dd",
-   ".eee...f...dd",
-   ".eee...f...gg",
-   ".eee....hh.ii",
-   ".jj.........k",
-   "............k"
+   "..aa.........",
+   "........bb...",
+   "........ccc..",
+   "..........d..",
+   ".e..ff....d..",
+   ".e..ff..gg..h",
+   ".iij....gg..h",
+   "..kj......ll.",
+   "..k.........."
   ],
   "w": 13,
   "h": 10,
   "rows": [
-   "Eh.........Eh",
-   "EEE.......ehH",
-   "hEEhe...eEheh",
-   "hhhhhEheehhhh",
-   "hhhhhehhheehh",
-   "Eeeehhheehhhh",
-   "eeeeeeheEEeee",
-   "heeeh...eehee",
-   "Eee.......eEe",
-   "hE.........He"
+   ".ee.......he.",
+   ".Ehh.....eeE.",
+   "ehhhhe..eeehe",
+   ".hhhEheEHHHhh",
+   ".eh.hhH.eHhEe",
+   ".ee.eeh.ehhEh",
+   ".eeheeeehhhEe",
+   "heeEee..hhehe",
+   ".ehE.....hee.",
+   ".eh.......eh."
   ],
   "marks": [
-   "n..........c.",
-   "an........n.r",
-   "....c...nn.n.",
-   ".....n.nn....",
-   ".....n...nn..",
-   "nn.....na....",
-   "n...nn..nann.",
-   "........n..n.",
-   "nn........nnn",
-   ".n.........r."
+   ".nn........n.",
+   ".c.......nnn.",
+   "c....n..n.n.n",
+   "....n.nn.....",
+   ".n......nr.nn",
+   ".na.n...n..nr",
+   "..n...nn...nn",
+   ".n.nnn....a..",
+   ".a........n..",
+   ".n........n.."
   ],
   "lines": [
    [
-    0,
+    8,
+    7,
+    "e",
+    ""
+   ],
+   [
+    11,
     0,
     "s",
     ""
    ],
    [
-    0,
-    4,
+    1,
+    3,
     "e",
     ""
    ],
    [
-    0,
-    6,
-    "e",
-    ""
-   ],
-   [
-    12,
+    2,
     0,
     "s",
+    ""
+   ],
+   [
+    5,
+    2,
+    "s",
+    ""
+   ],
+   [
+    3,
+    1,
+    "s",
+    ""
+   ],
+   [
+    1,
+    5,
+    "e",
     ""
    ]
   ],
-  "par": 210
+  "par": 225
  },
  {
   "id": "try-blocks-3",

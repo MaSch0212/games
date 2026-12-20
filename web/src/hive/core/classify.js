@@ -52,6 +52,18 @@ export function maxScore(tier) {
  */
 /** @param {{ solved: boolean, steps: any[], state?: Int8Array, why?: Map<number, string[]> }} [solved] */
 export function rate(board, solved = solve(board)) {
+  const r = rateSteps(board, solved);
+  // Easy and Medium never need the honey total (a new player does not think of the counter) nor two clues that only
+  // partly overlap: a level that does is Hard at least, and one that is harder without them is rated without them
+  if (r.tier >= 1 && r.tier <= 2 && solved.steps.some((s) => s.level > 1 || s.kinds?.includes('total'))) {
+    const plain = solve(board, { useTotal: false, overlap: false });
+    r.tier = plain.solved ? Math.max(r.tier, rateSteps(board, plain).tier) : 3;
+  }
+  return r;
+}
+
+/** The rating of a solve's steps as they are. @param {{ solved: boolean, steps: any[] }} solved */
+function rateSteps(board, solved) {
   const st = { l1: 0, l2: 0, l3: 0, l3d2: 0, capped: 0, hard: 0, lead: 0, stretch: 0 };
   for (let c = 0; c < board.n; c++) if (!board.open[c]) st.capped++;
   let sum = 0, peak = 0, run = 0, longest = 0, lead = -1, knot = false;

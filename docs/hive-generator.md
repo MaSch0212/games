@@ -618,3 +618,25 @@ Built with `build-levels.mjs --tail 637 --rerate --workers 18` in 6.5 minutes: 8
 slot now asks another tier, 607 new, all on their tier. Median par 4.8 minutes; only the 35 long slots run over 10
 (at most 28). Hive is in Beta, so the 18 hexagon slots whose id changed were re-pinned (`campaign-ids.json`), and every
 new hexagon slot was pinned.
+
+## What Easy and Medium may ask (2026-12-20)
+
+The owner found campaign level 6 (basics-4, Medium) unfair for a new player: its end needed the honey total (the sign
+over Pim, never explained), and its middle two clues that only partly overlap ("the 1 allows at most one of the two
+shared caps, so the 2's third cap is honey"). Pairs where one clue's caps all lie in the other's are plain subtraction
+and stay Medium; partial overlaps and the total are Hard.
+
+Changed:
+
+- **Solver**: `overlap: false` pairs two clues only when one's capped cells all lie in the other's (sets, three clues
+  counted at a glance, stay).
+- **`limitsFor`**: Easy and Medium solve with `useTotal: false, overlap: false`.
+- **`rate`**: a level rated Easy or Medium whose solve used a pair or the total is solved again without the total and
+  partial overlaps; unsolved it is Hard, else it takes the higher tier of the two.
+- **Help**: a card for the honey total (`scene.total`), opened on the first level that cannot be solved without it.
+- **Tips** on every tier, charging in 60 % of the par (30 s to 3 min, `tipMs`).
+
+Before: 131 of the campaign's 184 Easy and Medium levels needed one or the other (95 of the first 101 levels used the
+total somewhere). Medium samples (10 × 7 to 18 × 10) still hit their tier with two or three subset pairs each.
+`build-levels.mjs --rerate` made the 131 anew (10 s); Hive is in Beta, so the 109 hexagon slots whose id changed were
+re-pinned. The golden levels and the tiling samples were written again (Easy and Medium levels change).

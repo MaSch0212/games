@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { APART, HIDDEN, PLAIN, RADIUS, TOGETHER, clueHolds, parse } from '../core/rules.js';
 import { solve } from '../core/solver.js';
-import { CARDS, SCENES, sceneLevel, sceneOrder } from './tutorial-scenes.js';
+import { CARDS, SCENES, sceneLevel, sceneOrder, sceneSteps } from './tutorial-scenes.js';
 
 type Level = ReturnType<typeof sceneLevel>;
-/** What a beginner can do: single clues and pairs, never the honey total or trial and error. */
-const simply = (lv: Level) => solve(parse(lv), { maxLevel: 2, useTotal: false }).solved;
+/** What a beginner can do: single clues and pairs, never trial and error, and the honey total only where it is taught. */
+const simply = (lv: Level, total = false) => solve(parse(lv), { maxLevel: 2, useTotal: total }).solved;
 const marksTo = (lv: Level, from: string, to: string) => ({ ...lv, marks: lv.marks.map((r) => r.replaceAll(from, to)) });
 /** Each scene with its feature taken away: it must not be solvable then. */
 const without: Record<string, (lv: Level) => Level> = {
@@ -22,7 +22,7 @@ describe('tutorial scenes', () => {
   for (const id of Object.keys(SCENES)) {
     it(`${id}: solvable from what it shows, without guessing`, () => {
       const lv = sceneLevel(id), b = parse(lv);
-      expect(simply(lv)).toBe(true);
+      expect(simply(lv, id === 'total')).toBe(true);
       for (let c = 0; c < b.n; c++) if (b.mark[c] === TOGETHER || b.mark[c] === APART) expect(clueHolds(b, { kind: 'cell', cell: c })).toBe(true);
       for (const line of b.lines) expect(clueHolds(b, { kind: 'line', line })).toBe(true);
       expect(sceneOrder(id).length).toBe([...b.open].filter((o) => !o).length);
@@ -79,6 +79,15 @@ describe('the Controls pages', () => {
     for (const lang of Object.values(STRINGS) as Record<string, string>[])
       for (const id of CONTROLS) for (const k of ['mouse', 'touch']) expect(lang[`ctl.${id}.${k}`], `ctl.${id}.${k}`).toBeTruthy();
   });
+});
+
+it('the honey-total card: nothing can be decided without the total, and with it the first move is made', () => {
+  expect(CARDS.total).toEqual(['total']);
+  const lv = sceneLevel('total');
+  expect(solve(parse(lv), { maxLevel: 2, useTotal: false }).steps).toEqual([]);
+  const steps = sceneSteps('total');
+  expect(steps[0].kinds).toContain('total');
+  expect(steps.slice(1).every((s) => !s.kinds.includes('total'))).toBe(true);
 });
 
 it('the patch card has its scene, with a patch', () => {

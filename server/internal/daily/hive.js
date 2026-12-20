@@ -1152,7 +1152,8 @@ var gen = (function(exports) {
 	var TOTAL_PAIR = 20;
 	var DEEP_CELLS = 32;
 	/**
-	* Solves the board from its open cells. opts: maxLevel (3), maxDepth (2), useTotal (true).
+	* Solves the board from its open cells. opts: maxLevel (3), maxDepth (2), useTotal (true), overlap (true: two clues that
+	* only partly overlap are paired too; false: only when one's capped cells lie in the other's).
 	* Returns { solved, state (per cell -1 unknown, 0 empty, 1 honey), steps }. A step: { cells (decided), level, kinds (of
 	* the clues that decided it: count, ring, radius, line, lineRun, hole, total; a run mark only when the mark did the
 	* work), ways (pairs or trials that worked), and for level 2 `run` (a run mark or the total was involved), for level 3
@@ -1242,6 +1243,7 @@ var gen = (function(exports) {
 		const maxLevel = opts.maxLevel ?? 3;
 		const maxDepth = opts.maxDepth ?? 2;
 		const useTotal = opts.useTotal ?? true;
+		const overlap = opts.overlap ?? true;
 		const pairTrials = opts.trialPairs ?? true;
 		let trialPairs = false;
 		const n = board.n;
@@ -1613,9 +1615,11 @@ var gen = (function(exports) {
 						} else kB += v;
 					}
 					if (!sB) continue;
+					const aOnly = oa.U.length - sB, bOnly = uB - sB;
+					if (!overlap && aOnly && bOnly) continue;
 					if (ctx.read) for (const c of B.cells) ctx.read[c] = 1;
 					if (!runA && !isRun(B)) {
-						const rB = B.count - kB, aOnly = oa.U.length - sB, bOnly = uB - sB;
+						const rB = B.count - kB;
 						if (rB < 0 || rB > uB) throw new Contradiction();
 						const lo = Math.max(0, oa.r - aOnly, rB - bOnly), hi = Math.min(sB, oa.r, rB);
 						if (lo > hi) throw new Contradiction();
@@ -2095,6 +2099,18 @@ var gen = (function(exports) {
 	*/
 	/** @param {{ solved: boolean, steps: any[], state?: Int8Array, why?: Map<number, string[]> }} [solved] */
 	function rate(board, solved = solve(board)) {
+		const r = rateSteps(board, solved);
+		if (r.tier >= 1 && r.tier <= 2 && solved.steps.some((s) => s.level > 1 || s.kinds?.includes("total"))) {
+			const plain = solve(board, {
+				useTotal: false,
+				overlap: false
+			});
+			r.tier = plain.solved ? Math.max(r.tier, rateSteps(board, plain).tier) : 3;
+		}
+		return r;
+	}
+	/** The rating of a solve's steps as they are. @param {{ solved: boolean, steps: any[] }} solved */
+	function rateSteps(board, solved) {
 		const st = {
 			l1: 0,
 			l2: 0,
@@ -2953,15 +2969,23 @@ var gen = (function(exports) {
 		apart: 3
 	};
 	var now = () => typeof performance !== "undefined" ? performance.now() : Date.now();
-	/** Solver limits for a tier: what the player of that tier is expected to do. */
+	/**
+	* Solver limits for a tier: what the player of that tier is expected to do. Easy and Medium never need the honey total
+	* (the counter of honey left), and Medium pairs two clues only when one's caps all lie in the other's: a new player does
+	* not think of the counter, and two clues that only partly overlap are Hard (classify.js `rate` holds them to it too).
+	*/
 	function limitsFor(tier, cells = 0) {
 		if (tier <= 1) return {
 			maxLevel: 1,
-			maxDepth: 1
+			maxDepth: 1,
+			useTotal: false,
+			overlap: false
 		};
 		if (tier === 2) return {
 			maxLevel: 2,
-			maxDepth: 1
+			maxDepth: 1,
+			useTotal: false,
+			overlap: false
 		};
 		if (tier <= 4) return {
 			maxLevel: 3,
@@ -3376,7 +3400,9 @@ var gen = (function(exports) {
 	function grow(rng, board, lines, features, limits, teach) {
 		const solver = createSolver(board, {
 			maxLevel: limits.maxLevel,
-			maxDepth: 1
+			maxDepth: 1,
+			useTotal: limits.useTotal,
+			overlap: limits.overlap
 		});
 		const others = [...features].filter((f) => f !== "count" && f !== "patch").length;
 		const caps = features.has("patch") ? patchCaps(board.n, others, teach === "patch") : {
@@ -3783,7 +3809,9 @@ var gen = (function(exports) {
 		const coverLimit = Math.max(tier <= 2 ? 0 : 2, uncovered(board));
 		const cheap = {
 			maxLevel: Math.min(2, limits.maxLevel),
-			maxDepth: 1
+			maxDepth: 1,
+			useTotal: limits.useTotal,
+			overlap: limits.overlap
 		};
 		if (limits.maxLevel <= cheap.maxLevel) {
 			pass(items, limits, 1e400);

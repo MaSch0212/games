@@ -20,7 +20,8 @@ const TOTAL_PAIR = 20; // the honey total is compared with other clues once this
 const DEEP_CELLS = 32; // nested trials (depth 2) only on this many cells, those where something happened last (ties: by position)
 
 /**
- * Solves the board from its open cells. opts: maxLevel (3), maxDepth (2), useTotal (true).
+ * Solves the board from its open cells. opts: maxLevel (3), maxDepth (2), useTotal (true), overlap (true: two clues that
+ * only partly overlap are paired too; false: only when one's capped cells lie in the other's).
  * Returns { solved, state (per cell -1 unknown, 0 empty, 1 honey), steps }. A step: { cells (decided), level, kinds (of
  * the clues that decided it: count, ring, radius, line, lineRun, hole, total; a run mark only when the mark did the
  * work), ways (pairs or trials that worked), and for level 2 `run` (a run mark or the total was involved), for level 3
@@ -79,6 +80,9 @@ export function createSolver(board, opts = {}) {
   const maxLevel = opts.maxLevel ?? 3;
   const maxDepth = opts.maxDepth ?? 2;
   const useTotal = opts.useTotal ?? true;
+  // overlap: false pairs two clues only when one's capped cells all lie in the other's (subtracting one from the other);
+  // two clues that only partly overlap ("at most one of the shared caps, so...") are left out (Easy and Medium)
+  const overlap = opts.overlap ?? true;
   // a trial follows single clues first (as a player does "if this were honey..."); then, as its own kind of step,
   // two clues together and the honey total too (trialPairs: false leaves that out)
   const pairTrials = opts.trialPairs ?? true;
@@ -364,9 +368,11 @@ export function createSolver(board, opts = {}) {
         let uB = 0, kB = 0, sB = 0;
         for (const c of B.cells) { const v = st[c]; if (v < 0) { uB++; if (mark[c] === gen) sB++; } else kB += v; }
         if (!sB) continue;
+        const aOnly = oa.U.length - sB, bOnly = uB - sB;
+        if (!overlap && aOnly && bOnly) continue;
         if (ctx.read) for (const c of B.cells) ctx.read[c] = 1;
         if (!runA && !isRun(B)) {
-          const rB = B.count - kB, aOnly = oa.U.length - sB, bOnly = uB - sB;
+          const rB = B.count - kB;
           if (rB < 0 || rB > uB) throw new Contradiction();
           const lo = Math.max(0, oa.r - aOnly, rB - bOnly), hi = Math.min(sB, oa.r, rB);
           if (lo > hi) throw new Contradiction();
