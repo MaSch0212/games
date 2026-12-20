@@ -6,6 +6,8 @@ import { BackLink } from '../../shared/BackLink';
 import { filterQuery } from '../../shared/LevelFilters';
 import { jingle, setMusic, sfx, stopJingle, winScreenSounds } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
+import { HeadActions, type HeadAction } from '../../shared/HeadActions';
+import { mine } from '../state/mine';
 import { leftHanded } from '../../shared/prefs';
 import { testing } from '../../sokoban/state/testing';
 import { signInEnabled } from '../../shared/account';
@@ -290,13 +292,14 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     window.addEventListener('pagehide', keep);
     // a desktop: the buttons go up beside the infos, as far right of them as the back link is left of them
     const wide = matchMedia('(hover: hover) and (pointer: fine) and (min-width: 820px)');
+    // a desktop: the bar up in the header, just before its right corner (Help and what the level offers), which keeps
+    // room for it (--lead) and folds into More sooner
     const placeBar = () => {
-      const head = document.querySelector('.game header'), back = head?.querySelector('.back'), title = head?.querySelector('.level-head');
-      if (!wide.matches || !head || !back || !title || !stats) { bar.style.left = bar.style.top = ''; return; }
-      const b = back.getBoundingClientRect(), t1 = title.getBoundingClientRect(), t2 = stats.getBoundingClientRect(), h = head.getBoundingClientRect();
-      const left = Math.min(t1.left, t2.left), right = Math.max(t1.right, t2.right);
-      const x = Math.min(right + (left - b.right), window.innerWidth - bar.offsetWidth - 12);
-      bar.style.left = `${Math.round(x)}px`;
+      const head = document.querySelector<HTMLElement>('.game header'), corner = head?.querySelector('.head-actions');
+      if (!wide.matches || !head || !corner) { bar.style.left = bar.style.top = ''; head?.style.removeProperty('--lead'); return; }
+      head.style.setProperty('--lead', `${bar.offsetWidth + 12}px`);
+      const c = corner.getBoundingClientRect(), h = head.getBoundingClientRect();
+      bar.style.left = `${Math.round(c.left)}px`;
       bar.style.top = `${Math.round(h.top + h.height / 2 - bar.offsetHeight / 2)}px`;
     };
     // a phone on its side: the stats stand in a column at the side; the board keeps clear of it
@@ -310,6 +313,8 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     const onLayout = () => { placeBar(); clearStats(); };
     const watch = new ResizeObserver(onLayout);
     watch.observe(document.body); watch.observe(stats); watch.observe(bar); watch.observe(stage);
+    const corner = document.querySelector('.game header .head-actions');
+    if (corner) watch.observe(corner);
     wide.addEventListener('change', placeBar);
     side.addEventListener('change', onLayout);
     onLayout();
@@ -336,15 +341,24 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
 
   const goal = () => (def.stars[1] === 0 ? t('goal0') : t('goal', { n: def.stars[1] }));
 
+  const openHelp = () => { setHelp({ basics: true, feats, review: true }); sync(); };
+  // a copy in the editor: any level but an own one (its back link leads to the editor), once won
+  const canEdit = () => props.builtBy !== 'me' && save.isDone(def);
+  /** the copy's name: the level as the header names it, without the campaign's count */
+  const copyName = () => (props.builtBy ? props.num : `${props.kind} ${props.num.replace(/ \/ \d+$/, '')}`);
+  function openInEditor() {
+    const copy = mine.create(t('copyOf', { name: copyName() }), def, undefined, true);
+    navigate(`/hive/editor/${copy.id}`);
+  }
+  /** The header's corner: Help, and before it the daily's results and, once won, a copy to edit */
+  const headActions = (): HeadAction[] => [
+    ...(showResults ? [{ icon: 'podium', label: t('results'), title: t('resultsTitle'), sfx: 'open', onClick: showResults }] : []),
+    ...(canEdit() ? [{ icon: 'pencil', label: t('editCopy'), title: t('editCopyTitle'), onClick: openInEditor }] : []),
+  ];
+
   return (
     <>
-      <GameHeader back={props.back} action={showResults ? (
-        <span class="head-actions">
-          <button type="button" class="head-btn" title={t('resultsTitle')} aria-label={t('resultsTitle')} data-sfx="open" onClick={showResults}>
-            <Icon name="podium" /> <span class="lbl">{t('results')}</span>
-          </button>
-        </span>
-      ) : undefined} title={
+      <GameHeader back={props.back} action={<HeadActions help={{ icon: 'help', label: t('help'), title: t('howTo'), sfx: 'open', onClick: openHelp }} actions={headActions()} more={t('more')} />} title={
         <div class="level-head">
           <h1 class="level-title"><span class="level-kind">{props.kind}</span> <span id="level-num">{props.num}</span></h1>
           <div class="level-facts">
@@ -394,10 +408,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
 
       <div class="playbar hive-bar" ref={bar} classList={{ 'left-handed': leftHanded() }}>
         <div class="groups">
-          {/* help alone (a phone puts it up in the header's corner), pausing and restarting together, the tap's mode */}
-          <div class="grp hive-help">
-            <button type="button" data-sfx="open" aria-label={t('howTo')} onClick={() => { setHelp({ basics: true, feats, review: true }); sync(); }}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
-          </div>
+          {/* pausing and restarting together, the tap's mode (Help is up in the header's corner) */}
           <div class="grp hive-play" data-sfx="none">
             <button type="button" data-sfx="toggle" disabled={!started() || !!win()} onClick={() => pause(!paused())} aria-pressed={paused()}>
               <Icon name={paused() ? 'play' : 'pause'} /><span class="lbl">{paused() ? t('resumeGame') : t('pause')}</span>

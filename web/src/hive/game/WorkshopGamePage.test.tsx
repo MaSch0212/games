@@ -1,8 +1,11 @@
-import { render, screen } from '@solidjs/testing-library';
+import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { Route, Router } from '@solidjs/router';
 import { expect, test, vi } from 'vitest';
 import { mine } from '../state/mine';
 import { OwnGamePage } from './WorkshopGamePage';
+import { Game } from './Game';
+import { LEVELS } from '../levels';
+import { save } from '../state/save';
 
 test('an own level, played from the editor, leads back to its editor', () => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -13,4 +16,21 @@ test('an own level, played from the editor, leads back to its editor', () => {
   window.history.replaceState(null, '', `/hive/mine/${l.id}`);
   render(() => <Router><Route path="/hive/mine/:id" component={OwnGamePage} /><Route path="*" component={() => null} /></Router>);
   expect(screen.getByRole('link', { name: /Level editor/ }).getAttribute('href')).toBe(`/hive/editor/${l.id}`);
+});
+
+test('a level, once won, opens a copy of its own in the editor (an own level does not: its editor is the way back)', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  localStorage.setItem('games.hive.intro', 'seen');
+  const lv = LEVELS[0];
+  window.history.replaceState(null, '', '/hive/level/1');
+  const page = () => <Game def={lv} kind="Level" num={`1 / ${LEVELS.length}`} />;
+  const { unmount } = render(() => <Router><Route path="/hive/level/:n" component={page} /><Route path="*" component={() => null} /></Router>);
+  expect(screen.queryByRole('button', { name: 'Open a copy of this level in the editor' })).toBeNull(); // not won yet
+  save.recordWin(lv, 0, 30);
+  fireEvent.click(screen.getByRole('button', { name: 'Open a copy of this level in the editor' }));
+  const copy = mine.list()[0];
+  await vi.waitFor(() => expect(location.pathname).not.toBe('/hive/level/1'));
+  expect([copy.name, copy.copied, location.pathname]).toEqual(['Level 1 (copy)', true, `/hive/editor/${copy.id}`]);
+  unmount();
 });

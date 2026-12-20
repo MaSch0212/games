@@ -4,6 +4,8 @@ import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { BackLink } from '../../shared/BackLink';
 import { jingle, setMusic, sfx, stopJingle, winScreenSounds } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
+import { HeadActions, type HeadAction } from '../../shared/HeadActions';
+import { mine } from '../state/mine';
 import { filterQuery } from '../../shared/LevelFilters';
 import { leftHanded, setLeftHanded } from '../../shared/prefs';
 import { canPower, colorOf, featuresOf, finalScore, initialState, isWon, loadLevel, MAX_CHARGES, METER, POWERS, shoot, SHOT_BONUS, shotsLeft, starLimits, starsFor, swapped } from '../core/engine.js';
@@ -343,16 +345,25 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
 
   const stars = () => save.starsOf(def);
 
+  const openHelp = () => setHelp({ basics: true, feats, review: true });
+  // a copy in the editor: any level but an own one (its back link leads to the editor), once won
+  const canEdit = () => props.builtBy !== 'me' && save.isDone(def);
+  /** the copy's name: the level as the header names it, without the campaign's count */
+  const copyName = () => (props.builtBy ? props.num : `${props.kind} ${props.num.replace(/ \/ \d+$/, '')}`);
+  function openInEditor() {
+    const copy = mine.create(t('copyOf', { name: copyName() }), def.rows, def.seed, !!def.powers, undefined, true);
+    navigate(`/bubbles/editor/${copy.id}`);
+  }
+  /** The header's corner: Help, and before it the daily's results and, once won, a copy to edit */
+  const headActions = (): HeadAction[] => [
+    ...(showResults ? [{ icon: 'podium', label: t('results'), title: t('resultsTitle'), sfx: 'open', onClick: showResults }] : []),
+    ...(canEdit() ? [{ icon: 'pencil', label: t('editCopy'), title: t('editCopyTitle'), onClick: openInEditor }] : []),
+  ];
+
   return (
     <>
       {/* the level in the header: its name, then what it is (difficulty, the goal for 3 stars) */}
-      <GameHeader back={props.back} action={showResults ? (
-        <span class="head-actions">
-          <button type="button" class="head-btn" title={t('resultsTitle')} aria-label={t('resultsTitle')} onClick={showResults}>
-            <Icon name="podium" /> <span class="lbl">{t('results')}</span>
-          </button>
-        </span>
-      ) : undefined} title={
+      <GameHeader back={props.back} action={<HeadActions help={{ icon: 'help', label: t('help'), title: t('howTo'), sfx: 'open', onClick: openHelp }} actions={headActions()} more={t('more')} />} title={
         <div class="level-head">
           <h1 class="level-title"><span class="level-kind">{props.kind}</span> <span id="level-num">{props.num}</span></h1>
           <div class="level-facts">
@@ -401,7 +412,6 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
       <div class="playbar" ref={playbar} classList={{ 'left-handed': leftHanded() }}>
         <div class="groups">
           <div class="grp">
-            <button type="button" data-sfx="open" aria-label={t('howTo')} onClick={() => setHelp({ basics: true, feats, review: true })}><Icon name="help" /><span class="lbl">{t('help')}</span></button>
             <button type="button" data-sfx="none" title={t('swapTitle')} disabled={blocked() || over() || state().cur === state().next} onClick={swap}>
               <Icon name="shuffle" /><span class="lbl">{t('swap')}</span>
             </button>

@@ -4,6 +4,7 @@ import { createEffect, createSignal, on, onCleanup, onMount, Show, type JSX } fr
 import { BackLink, type BackTo } from '../../shared/BackLink';
 import { christmasDays, holiday, now } from '../../shared/holiday';
 import { Icon } from '../../shared/Icon';
+import { HeadActions, type HeadAction } from '../../shared/HeadActions';
 import { filterIn, filterQuery } from '../../shared/LevelFilters';
 import { missing } from '../hub/filters';
 import { DIR_LIST, laserRefusal, pullsHeld, starLimits } from '../core/engine.js';
@@ -351,13 +352,12 @@ export function Game(props: { level: GameLevel }) {
     const copy = mine.create(t('copyOf', { name: nameOf(level) }), def.rows, check, true);
     navigate(`/sokoban/editor/${copy.id}`);
   }
-  const editButton = (
-    <Show when={canEdit()} fallback={<span class="head-spacer" aria-hidden="true" />}>
-      <button type="button" class="head-btn" title={t('editCopyTitle')} aria-label={t('editCopyTitle')} onClick={openInEditor}>
-        <Icon name="pencil" /> <span class="lbl">{t('editCopy')}</span>
-      </button>
-    </Show>
-  );
+  const openHelp = () => setTutorial({ features: ['basic', ...session.L.mech, controlsTutorial()], review: true });
+  /** The header's corner: Help, and before it the daily's results and, once won, a copy to edit */
+  const headActions = (): HeadAction[] => [
+    ...(showResults ? [{ icon: 'podium', label: t('results'), title: t('resultsTitle'), sfx: 'open', onClick: showResults }] : []),
+    ...(canEdit() ? [{ icon: 'pencil', label: t('editCopy'), title: t('editCopyTitle'), onClick: openInEditor }] : []),
+  ];
   const stars = () => save.starsOf(def);
   const ownBack = level.mode === 'mine' ? { href: `/sokoban/editor/${def.id}`, label: 'editorTitle' } // its back link leads to the editor
     : level.mode === 'holiday' && level.past ? { href: '/sokoban#holidays', label: 'viewHolidays' } : undefined; // an earlier holiday's level: from Challenges, Holidays
@@ -379,14 +379,7 @@ export function Game(props: { level: GameLevel }) {
             </div>
           </Show>
         </div>
-      } action={showResults ? (
-        <span class="head-actions">
-          <button type="button" class="head-btn" title={t('resultsTitle')} aria-label={t('resultsTitle')} onClick={showResults}>
-            <Icon name="podium" /> <span class="lbl">{t('results')}</span>
-          </button>
-          {editButton}
-        </span>
-      ) : editButton} />
+      } action={<HeadActions help={{ icon: 'help', label: t('help'), title: t('howTo'), sfx: 'open', onClick: openHelp }} actions={headActions()} more={t('more')} />} />
 
       {/* the player's own play: one pill, right above the notes and the board */}
       <div class="stats">
@@ -431,9 +424,6 @@ export function Game(props: { level: GameLevel }) {
       <div class="playbar" classList={{ 'left-handed': leftHanded(), 'with-dpad': dpadShown() }}>
         <div class="groups">
           <div class="grp">
-            <button type="button" data-sfx="open" aria-label={t('howTo')} onClick={() => setTutorial({ features: ['basic', ...session.L.mech, controlsTutorial()], review: true })}>
-              <Icon name="help" /><span class="lbl">{t('help')}</span>
-            </button>
             <Show when={tipsAllowed() > 0}>
               <button type="button" data-sfx="none" class="tip-btn" ref={tipBtn} classList={{ busy: tipBusy() }} disabled={tipsLeft() <= 0 || session.won() || stuck() || tipBusy() || !!tip()}
                 title={tipTitle()} aria-label={`${t('tip')}: ${tipTitle()}`} onClick={() => void askTip()}>
