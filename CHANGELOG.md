@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.8.1 (2026-12-20)
+
+### ✨ New features
+
+- Hive: a help card for the honey-left sign, shown on the first level that needs it ([`d47bf72`](https://github.com/MaSch0212/games/commit/d47bf726e312042f96ed0126cecc9eb502d83a43)) by @claude
+- Hive: tips on every level, not only Hard and harder; a tip charges in about 60 % of the level's par (30 seconds to 3 minutes) ([`d47bf72`](https://github.com/MaSch0212/games/commit/d47bf726e312042f96ed0126cecc9eb502d83a43)) by @claude
+
+### 💎 Improvements
+
+- Hive: Easy and Medium levels never need the honey-left sign or two clues that only partly overlap, and the campaign levels that did were made anew ([`d47bf72`](https://github.com/MaSch0212/games/commit/d47bf726e312042f96ed0126cecc9eb502d83a43), [`e2afbe0`](https://github.com/MaSch0212/games/commit/e2afbe0c34a29b45d23adbe9f15f091359dceaf6)) by @claude
+- Hive: the early campaign levels are made by the newest generator, without big fields of 0s; with the change above, 179 levels are new (their stars and best times start over) ([`e2afbe0`](https://github.com/MaSch0212/games/commit/e2afbe0c34a29b45d23adbe9f15f091359dceaf6)) by @claude
+- Hive: three stars allow at least one mistake on every level and more on hard and big ones (no mistake at all earns the Flawless badge); two stars allow twice as many ([`3192ccb`](https://github.com/MaSch0212/games/commit/3192ccb9ccc88ac6cd8cd5d53413cfe680c1b393)) by @claude
+
 ## v1.8.0 (2026-12-20)
 
 ### ✨ New features
