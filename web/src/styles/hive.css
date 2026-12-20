@@ -50,7 +50,6 @@
 .hive-stats .stats b { display: inline-block; text-align: center; font-variant-numeric: tabular-nums; }
 .hive-stats .stats .i { width: 1.1em; height: 1.1em; flex: none; }
 .hive-stats .hex .wall { fill: #f6e2a6; stroke: #9b7330; stroke-width: 1.5; }
-.hive-stats .hex.honey .fill { fill: #ec8f0c; stroke: #8a4a06; stroke-width: 1; }
 .hive-stats .to-beat { color: var(--muted); font-variant-numeric: tabular-nums; }
 .hive-stats .to-beat > span[aria-hidden] { margin-right: 0.25rem; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -164,7 +163,6 @@
 .grp > button.hive-tip.on .i { color: #8ee7ff; filter: drop-shadow(0 0 4px rgba(142, 231, 255, 0.8)); }
 :root[data-theme="light"] .grp > button.hive-tip.on .i { color: #0d84b8; filter: none; }
 /* a tip that rests on the honey still hidden: that count glows */
-.hive-stats .tip-cue { box-shadow: inset 0 0 0 2px #8ee7ff; border-radius: 999px; }
 
 /* the daily week: seven cells of a comb, every other one set half a cell down as in a honeycomb; a day won fills with
    honey, a day to come stays capped (wax), today's is ringed */

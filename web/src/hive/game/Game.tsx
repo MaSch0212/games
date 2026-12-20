@@ -70,13 +70,12 @@ function logReveal(entry: Record<string, unknown>) {
 type Win = { mistakes: number; seconds: number; stars: number; flawless: boolean; hadFlawless: boolean; swift: boolean; newBest: boolean; assisted: boolean };
 type Tip = { cell: number; honey: boolean; from: string[]; total: boolean };
 
-/** A cell as a symbol in the stats: a cap, or honey in its wax. */
-function Hex(props: { kind: 'cap' | 'honey' }) {
+/** A cell as a symbol in the stats: a cap. */
+function Hex(props: { kind: 'cap' }) {
   const pts = (r: number) => [0, 1, 2, 3, 4, 5].map((k) => `${12 + r * Math.cos((k * Math.PI) / 3)},${12 + r * Math.sin((k * Math.PI) / 3)}`).join(' ');
   return (
     <svg class={`i hex ${props.kind}`} viewBox="0 0 24 24" aria-hidden="true">
       <polygon points={pts(10.5)} class="wall" />
-      <Show when={props.kind === 'honey'}><polygon points={pts(7)} class="fill" /></Show>
     </svg>
   );
 }
@@ -96,7 +95,6 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   const cells = def.rows.join('');
   const room = {
     caps: { 'min-width': `${String(cells.replace(/[^eh]/g, '').length).length}ch` },
-    honey: { 'min-width': `${String(cells.replace(/[^hH]/g, '').length).length}ch` },
   };
   const clockRoom = () => ({ 'min-width': `${Math.max(clock(def.par).length, clock(shownSec()).length) - 0.4}ch` });
   const navigate = useNavigate();
@@ -373,7 +371,8 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
         <div class="stats">
           <span title={t('mistakes')}><Icon name="x" /><span class="vh">{t('mistakes')}</span> <b classList={{ low: counts().mistakes > def.stars[1] }}>{counts().mistakes}</b></span>
           <span title={t('caps')}><Hex kind="cap" /><span class="vh">{t('caps')}</span> <b style={room.caps}>{counts().caps}</b></span>
-          <span title={t('honeyLeft')} classList={{ 'tip-cue': tipOn() && !!tip()?.total }}><Hex kind="honey" /><span class="vh">{t('honeyLeft')}</span> <b style={room.honey}>{counts().honey}</b></span>
+          {/* the honey left is on the board, over Pim (renderer.js); read out here */}
+          <span class="vh" aria-live="polite">{t('honeyLeft')} {counts().honey}</span>
           <span title={t('parTitle', { t: clock(def.par) })}>
             <Icon name="clock" /><span class="vh">{t('time')}</span> <b class="clock" style={clockRoom()} classList={{ over: shownSec() > def.par }}>{clock(shownSec())}</b>
             <span class="to-beat"><span aria-hidden="true">/</span><span class="vh">{t('toBeat')}</span> {clock(def.par)}</span>

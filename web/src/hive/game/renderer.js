@@ -13,6 +13,7 @@ import { boardFrame } from '../../shared/frames';
 import { drawBang, drawPlayer, outfit, setDeco, use } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
 import { honeyLeft } from '../core/game.js';
+import { JAR_ASPECT, drawHoneyJar } from './honey-jar.js';
 import { APART, HIDDEN, RADIUS, TOGETHER, clueValue } from '../core/rules.js';
 import { UNIT } from '../core/tilings/blocks.js';
 import { cornerJoints } from '../core/tilings/joints.js';
@@ -703,10 +704,11 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const n = honeyLeft(board, play);
     if (honey.left >= 0 && n !== honey.left && !reducedMotion) honey.popT0 = now;
     honey.left = n;
-    const r = PR, h = r * 1.55, text = String(n), bottom = pimY() - r * 2.1;
+    const r = PR, h = r * 1.55, text = String(n), bottom = pimY() - r * 1.95;
     const font = `800 ${Math.round(h * 0.68)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
     ctx.font = font;
-    const jar = h * 0.72, w = jar + h * 0.3 + ctx.measureText(text).width + h * 0.5;
+    // the jar is taller than the plaque: it stands on its lower edge, its lid above it
+    const jar = h * 1.5, jw = jar * JAR_ASPECT, w = h * 0.2 + jw + h * 0.15 + ctx.measureText(text).width + h * 0.45;
     // over Pim, but within the screen
     const cx0 = mirror ? Math.min(W - w / 2 - 8, mx(PX)) : Math.max(w / 2 + 8, PX);
     const p = honey.popT0 >= 0 ? (now - honey.popT0) / POP_MS : 1, k = p < 1 ? 1 + 0.18 * Math.sin(Math.PI * p) : 1;
@@ -722,18 +724,10 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       ctx.strokeStyle = C.tip; ctx.lineWidth = Math.max(2.5, h * (0.08 + 0.05 * q)); ctx.shadowColor = C.tip; ctx.shadowBlur = 6 + 10 * q;
       ctx.beginPath(); ctx.roundRect(x0 - 3, y0 - 3, w + 6, h + 6, h * 0.5 + 3); ctx.stroke(); ctx.shadowBlur = 0;
     }
-    // a honey pot: amber, a lid, a shine
-    const jx = x0 + h * 0.25 + jar / 2, jy = h * 0.04;
-    const amber = ctx.createLinearGradient(jx - jar / 2, 0, jx + jar / 2, 0);
-    amber.addColorStop(0, '#ffd45a'); amber.addColorStop(0.6, '#f2a516'); amber.addColorStop(1, '#c77a06');
-    ctx.fillStyle = n ? amber : 'rgba(200, 170, 110, 0.45)';
-    ctx.beginPath(); ctx.ellipse(jx, jy + jar * 0.08, jar * 0.46, jar * 0.4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = n ? '#8a5a1c' : 'rgba(140, 110, 70, 0.6)';
-    ctx.beginPath(); ctx.roundRect(jx - jar * 0.3, jy - jar * 0.44, jar * 0.6, jar * 0.16, jar * 0.05); ctx.fill();
-    if (n) { ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'; ctx.beginPath(); ctx.ellipse(jx - jar * 0.18, jy - jar * 0.05, jar * 0.08, jar * 0.14, 0.3, 0, Math.PI * 2); ctx.fill(); }
+    drawHoneyJar(ctx, x0 + h * 0.2 + jw / 2, h / 2 + h * 0.08, jar, n > 0);
     // the number
     ctx.fillStyle = n ? C.signText : C.signRim; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(text, x0 + h * 0.25 + jar + h * 0.12, h * 0.05);
+    ctx.fillText(text, x0 + h * 0.2 + jw + h * 0.15, h * 0.05);
     ctx.restore();
   }
 
