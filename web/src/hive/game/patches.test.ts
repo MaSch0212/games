@@ -119,3 +119,45 @@ test('a patch whose rim spots all sit among line clues takes a corner inside it 
     expect(Math.min(...tabs.map((t: { x: number; y: number }) => Math.hypot(q.x - t.x, q.y - t.y))), `patch ${p.id}`).toBeGreaterThan(1.75);
   }
 });
+
+// a segment-to-point distance, for "the badge sits on an inner edge"
+const onSegment = ([x1, y1, x2, y2]: number[], x: number, y: number) => {
+  const dx = x2 - x1, dy = y2 - y1, t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(x1 + t * dx - x, y1 + t * dy - y) < 1e-6;
+};
+
+test('octagons: a patch inside the comb has every outline edge once and its badge on its inside', () => {
+  // 9 x 9 doubled coordinates, every cell there; the patch: octagons (2, 2) and (4, 2) and the square (3, 3) below them
+  const rows = Array.from({ length: 9 }, (_, y) => Array.from({ length: 9 }, (_, x) => ((x & 1) === (y & 1) ? 'e' : '.')).join(''));
+  const patches = rows.map((r, y) => [...r].map((_, x) => ((x === 2 || x === 4) && y === 2) || (x === 3 && y === 3) ? 'a' : '.').join(''));
+  const board = parse({ tiling: 'oct', w: 9, h: 9, rows, marks: rows.map((r) => r.replace(/e/g, 'n')), lines: [], patches });
+  const p = board.patches[0];
+  expect(p.cells).toHaveLength(3);
+  const { outer, inner } = patchEdges(board, p);
+  expect(outer).toHaveLength(14);
+  expect(inner).toHaveLength(3);
+  const b = badgeAt(board, p);
+  expect(inner.some((e) => onSegment(e, b.x, b.y))).toBe(true);
+});
+
+test('blocks: a patch of a 2 x 2 block and two cells has its unit edges and its badge on its inside', () => {
+  const rows = Array(5).fill('eeeeee'), blocks = ['......', '.aa...', '.aa...', '......', '......'];
+  const marks = ['nnnnnn', 'nn.nnn', 'n..nnn', 'nnnnnn', 'nnnnnn'];
+  const patches = ['......', '.a.a..', '...a..', '......', '......'];
+  const board = parse({ tiling: 'blocks', w: 6, h: 5, rows, marks, blocks, lines: [], patches });
+  const p = board.patches[0];
+  expect(p.cells).toHaveLength(3);
+  const { outer, inner } = patchEdges(board, p);
+  expect(outer).toHaveLength(10);
+  expect(inner).toHaveLength(3);
+  const b = badgeAt(board, p);
+  expect(inner.some((e) => onSegment(e, b.x, b.y))).toBe(true);
+});
+
+test('a patch at a board edge of another tiling shows its number just outside, clear of every cell', () => {
+  const rows = Array(4).fill('eeee');
+  const board = parse({ tiling: 'blocks', w: 4, h: 4, rows, marks: Array(4).fill('nnnn'), lines: [], patches: ['aa..', '....', '....', '....'] });
+  const b = badgeAt(board, board.patches[0]);
+  expect(b.y).toBeLessThan(-0.8);
+  expect(patchAt(board, b.x, b.y, 0.42)).toBe(0);
+});

@@ -1,19 +1,22 @@
-// Where a patch is drawn, in board units (a cell's radius is 1; odd-q, flat-topped, as the renderer draws): its outer
-// edges (the dark border), its inner edges (drawn fainter) and its badge (the number; see badgesOf).
+// Where a patch is drawn, in board units (a hexagon's radius is 1; the cells' shapes from the board's tiling, as the
+// renderer draws them): its outer edges (the dark border), its inner edges (drawn fainter) and its badge (the number;
+// see badgesOf).
 
 import { RADIUS, clueValue } from '../core/rules.js';
+import { pickCell } from './shape-path.js';
 
-const SQ3 = Math.sqrt(3);
-const cx = (board, c) => 1.5 * board.pos[c][0];
-const cy = (board, c) => SQ3 * (board.pos[c][1] + 0.5 * (board.pos[c][0] & 1));
-/** The corners (k × 60°, clockwise from the right) bounding the edge toward each ring direction (n, ne, se, s, sw, nw). */
-const EDGE_CORNERS = [[4, 5], [5, 0], [0, 1], [1, 2], [2, 3], [3, 4]];
+const cx = (board, c) => board.geo.centre(board, c)[0];
+const cy = (board, c) => board.geo.centre(board, c)[1];
+/** A cell's edges, each { a, b, nb, n } (core/tilings), kept on the board. */
+const edgesOf = (board, c) => {
+  if (!board._edges) Object.defineProperty(board, '_edges', { value: [], configurable: true });
+  return (board._edges[c] ??= board.geo.edges(board, c));
+};
 
-/** The edge of cell c toward ring direction i: [x1, y1, x2, y2] at radius r. */
-function edge(board, c, i, r = 1) {
-  const x = cx(board, c), y = cy(board, c);
-  const [k1, k2] = EDGE_CORNERS[i], a1 = (Math.PI / 3) * k1, a2 = (Math.PI / 3) * k2;
-  return [x + r * Math.cos(a1), y + r * Math.sin(a1), x + r * Math.cos(a2), y + r * Math.sin(a2)];
+/** Edge i of cell c: [x1, y1, x2, y2]. */
+function edge(board, c, i) {
+  const x = cx(board, c), y = cy(board, c), e = edgesOf(board, c)[i];
+  return [x + e.a[0], y + e.a[1], x + e.b[0], y + e.b[1]];
 }
 
 /**
@@ -23,23 +26,23 @@ function edge(board, c, i, r = 1) {
  */
 export function patchEdges(board, patch) {
   const inside = new Set(patch.cells), outer = [], inner = [];
-  for (const c of patch.cells) board.rings[c].forEach((v, i) => {
+  for (const c of patch.cells) edgesOf(board, c).forEach(({ nb: v }, i) => {
     if (!inside.has(v)) outer.push(edge(board, c, i));
     else if (v > c) inner.push(edge(board, c, i));
   });
   return { outer, inner };
 }
 
-/** How far out a badge outside the comb sits (from its cell's centre), and its clear room. */
-const OUT = 1.3, ROOM = 0.95, NEAR = 2.4, CROWDED = 1;
-/** Each ring direction's outward normal (n, ne, se, s, sw, nw). */
-const NORMAL = [[0, -1], [SQ3 / 2, -0.5], [SQ3 / 2, 0.5], [0, 1], [-SQ3 / 2, 0.5], [-SQ3 / 2, -0.5]];
-/** The edge a line clue sits on (its direction's opposite: s on the top edge, se upper-left, sw upper-right). */
-const LINE_EDGE = { s: 0, se: 5, sw: 1 };
+/** How far out a badge outside the comb sits (from its edge: a hexagon's centre 1.3 out), and its clear room. */
+const OUT = 1.3 - Math.sqrt(3) / 2, ROOM = 0.95, NEAR = 2.4, CROWDED = 1;
 /** Where a line clue's tab is drawn (as renderer.js tabAt). */
-const tabOf = (board, l) => {
-  const [nx, ny] = NORMAL[LINE_EDGE[l.dir]], d = SQ3 / 2 + 0.5 - ny * 0.16;
-  return { x: cx(board, l.cell) + nx * d, y: cy(board, l.cell) + ny * d };
+const tabOf = (board, l) => { const t = board.geo.tab(...(l.at ?? board.pos[l.cell]), l.dir); return { x: t.x, y: t.y }; };
+/** The edge of its cell a line clue's tab sits on: the one nearest the tab. */
+const lineEdge = (board, l) => {
+  const t = tabOf(board, l), x = cx(board, l.cell), y = cy(board, l.cell);
+  let best = 0, bd = Infinity;
+  edgesOf(board, l.cell).forEach((e, i) => { const d = Math.hypot(x + (e.a[0] + e.b[0]) / 2 - t.x, y + (e.a[1] + e.b[1]) / 2 - t.y); if (d < bd) { bd = d; best = i; } });
+  return best;
 };
 const better = (d, y, x, best) => !best || d < best.d - 1e-9 || (Math.abs(d - best.d) <= 1e-9 && (y < best.y - 1e-9 || (Math.abs(y - best.y) <= 1e-9 && x < best.x)));
 
@@ -57,7 +60,7 @@ const better = (d, y, x, best) => !best || d < best.d - 1e-9 || (Math.abs(d - be
 export function badgesOf(board) {
   if (board._badges) return board._badges;
   const taken = board.lines.map((l) => tabOf(board, l));
-  const used = new Set(board.lines.map((l) => l.cell * 6 + LINE_EDGE[l.dir]));
+  const used = new Set(board.lines.map((l) => `${l.cell}:${lineEdge(board, l)}`));
   const room = (x, y) => Math.min(Infinity, ...taken.map((t) => Math.hypot(t.x - x, t.y - y)));
   // numbers already on the board (line clues, open cells, badges placed): a badge near one reads as part of it, the
   // more so when they are equal, so a spot pays for each number within NEAR
@@ -66,8 +69,10 @@ export function badgesOf(board) {
     if (board.open[c] && (!board.honey[c] || board.mark[c] === RADIUS)) numbers.push({ x: cx(board, c), y: cy(board, c), v: clueValue(board, { kind: 'cell', cell: c }) });
   }
   const crowd = (x, y, v) => numbers.reduce((k, o) => { const r = Math.hypot(o.x - x, o.y - y); return r < NEAR ? k + (NEAR - r) * (o.v === v ? 2 : 1) : k; }, 0);
-  // a badge in a gap must not reach over a cell
-  const clear = (x, y) => { for (let c = 0; c < board.n; c++) if (Math.hypot(cx(board, c) - x, cy(board, c) - y) < 1.25) return false; return true; };
+  // a badge in a gap must not reach over a cell (hexagons: 1.25 from every cell's centre; others: its rim off every cell)
+  const clear = board.geo.id === 'hex'
+    ? (x, y) => { for (let c = 0; c < board.n; c++) if (Math.hypot(cx(board, c) - x, cy(board, c) - y) < 1.25) return false; return true; }
+    : (x, y) => [...Array(12).keys()].every((k) => pickCell(board, x + 0.42 * Math.cos((k * Math.PI) / 6), y + 0.42 * Math.sin((k * Math.PI) / 6)) < 0) && pickCell(board, x, y) < 0;
   const out = board.patches.map((patch) => {
     let mx = 0, my = 0;
     for (const c of patch.cells) { mx += cx(board, c); my += cy(board, c); }
@@ -76,18 +81,19 @@ export function badgesOf(board) {
     const inside = new Set(patch.cells);
     /** @type {{ x: number, y: number, d: number }[][]} */
     const tiers = [[], [], [], []];
-    for (const c of patch.cells) board.rings[c].forEach((v, i) => {
+    for (const c of patch.cells) edgesOf(board, c).forEach(({ a, b, nb: v, n }, i) => {
+      const ex = cx(board, c) + (a[0] + b[0]) / 2, ey = cy(board, c) + (a[1] + b[1]) / 2;
       if (v >= 0) {
-        if (inside.has(v) && v > c) tiers[2].push({ x: (cx(board, c) + cx(board, v)) / 2, y: (cy(board, c) + cy(board, v)) / 2, d: 0 });
+        if (inside.has(v) && v > c) tiers[2].push({ x: ex, y: ey, d: 0 });
         return;
       }
-      if (used.has(c * 6 + i)) return;
-      const x = cx(board, c) + NORMAL[i][0] * OUT, y = cy(board, c) + NORMAL[i][1] * OUT;
-      if (clear(x, y)) tiers[0].push({ x, y, d: NORMAL[i][1] > 0 ? 0.6 : 0 });
+      if (used.has(`${c}:${i}`)) return;
+      const x = ex + n[0] * OUT, y = ey + n[1] * OUT;
+      if (clear(x, y)) tiers[0].push({ x, y, d: n[1] > 0 ? 0.6 : 0 });
     });
     const corners = new Map();
-    for (const c of patch.cells) for (let k = 0; k < 6; k++) {
-      const x = cx(board, c) + Math.cos((Math.PI / 3) * k), y = cy(board, c) + Math.sin((Math.PI / 3) * k);
+    for (const c of patch.cells) for (const [px, py] of board.geo.outline(board, c).points) {
+      const x = cx(board, c) + px, y = cy(board, c) + py;
       const key = `${x.toFixed(3)},${y.toFixed(3)}`;
       corners.set(key, { x, y, n: (corners.get(key)?.n ?? 0) + 1 });
     }
