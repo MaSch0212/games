@@ -1,5 +1,25 @@
 # Changelog
 
+## v1.8.0 (2026-12-20)
+
+### ✨ New features
+
+- Hive, a new honeycomb logic puzzle (Beta): uncover the comb by its clues, a campaign of 710 levels, most of them Medium and Hard, on combs of hexagons, octagons and blocks, daily challenges, holiday levels, Endless and a workshop, with a timer, pause and help for every clue ([`022aa2f`](https://github.com/MaSch0212/games/commit/022aa2f82c5b8e67307aadafab72ba838cde4cce), [`925dbe2`](https://github.com/MaSch0212/games/commit/925dbe20764600584226b0e013bb025b6192d48f), [`6a41e1a`](https://github.com/MaSch0212/games/commit/6a41e1a92bd363335670fcbff44ce93af48eb640)) by @MaSch0212
+- The settings have a Controls section: choose the hand you play with, and every game puts its most used buttons on that side ([`a592837`](https://github.com/MaSch0212/games/commit/a592837087bff444f79d1fdcfa4a070ec7f9c1b9)) by @MaSch0212
+- Bubbles: a won level can be opened as a copy in the editor ([`f4c1caa`](https://github.com/MaSch0212/games/commit/f4c1caaddd64d1f14eb027c14bb4637e004c5606)) by @MaSch0212
+- What's new announces Hive, the new game ([`5fee644`](https://github.com/MaSch0212/games/commit/5fee64457bad41b152c90aa90d4d94eb6ca58e0c)) by @MaSch0212
+
+### 💎 Improvements
+
+- The Bubbles level editor's Clear asks for a second press, like Restart, instead of a browser dialog ([`6ccbd4e`](https://github.com/MaSch0212/games/commit/6ccbd4e777d60b0c5011a4940c7aaadb168dbfd2)) by @MaSch0212
+- The level editors show the holiday background too: snow at Christmas, as behind the game board ([`ee25d2d`](https://github.com/MaSch0212/games/commit/ee25d2db05bef5bed014b11c72d6a0c4028f6b66)) by @MaSch0212
+- Help sits in the top right corner of every game's level, and the leaderboard and Edit a copy beside it fold into a More menu (⋯) on narrow screens ([`f4c1caa`](https://github.com/MaSch0212/games/commit/f4c1caaddd64d1f14eb027c14bb4637e004c5606)) by @MaSch0212
+- Leaderboard: one tab per game; Bubbles' Levels, Zen and Rush boards are a switch below its tab, and the tabs show only icons when their names do not fit ([`599de50`](https://github.com/MaSch0212/games/commit/599de50fc51560a02e9e3efa0d4862414513ecf1)) by @MaSch0212
+- Home page on phones: the games are a compact list with a small square picture each, so all of them show at once ([`473a9d0`](https://github.com/MaSch0212/games/commit/473a9d0db37b8253547242abf782e0ad9d634571)) by @MaSch0212
+- Phones: Sokoban on its side gives the board more room, the editors' name and check fit, and the back link keeps its name wherever it fits ([`771d883`](https://github.com/MaSch0212/games/commit/771d883979e13cd44fbc3512b2dac4fb1abf70ff)) by @MaSch0212
+- Phones and tablets: tutorials beside their pictures on a phone on its side, no help card cut off on narrow phones, left-handed buttons in their column, editor buttons that fit at 320 px, larger tap targets in the headers and the workshop ([`5153178`](https://github.com/MaSch0212/games/commit/51531782087db9afc1a6ffd1af4eb5e67134f866)) by @MaSch0212
+- Bubbles on touch screens: a finger that slips a little as it lifts no longer turns the shot; it goes where it was aimed ([`33bac94`](https://github.com/MaSch0212/games/commit/33bac949c2cc36f33f24610bf5c16236121ba4d1)) by @MaSch0212
+
 ## v1.7.0 (2026-12-19)
 
 ### ✨ New features
