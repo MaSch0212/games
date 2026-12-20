@@ -25,3 +25,17 @@ test('"New level" aims at a tier from the range; "Play custom" sends its feature
   expect(e.list().map((l) => l.n)).toEqual([2, 1]);
   expect(createEndless(localStorage, fake).range()).toEqual([4, 4]);
 });
+
+test('the tilings on: all three by default and for an old save, sent to the workers, never none', () => {
+  localStorage.clear();
+  localStorage.setItem('games.hive.endless.v1', JSON.stringify({ n: 0, custom: { difficulty: 'mixed', feats: [] }, range: [1, 5], levels: [] }));
+  const workers: ReturnType<typeof fake>[] = [];
+  const e = createEndless(localStorage, () => { const w = fake(); workers.push(w); return w; }, 1);
+  expect(e.tilings()).toEqual(['hex', 'oct', 'blocks']);
+  e.setTilings(['oct']);
+  e.setTilings([]);
+  expect(e.tilings()).toEqual(['oct']);
+  expect(createEndless(localStorage, fake).tilings()).toEqual(['oct']);
+  e.generate(e.random());
+  expect(workers[0].postMessage.mock.calls[0][0]).toMatchObject({ tilings: ['oct'] });
+});

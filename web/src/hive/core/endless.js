@@ -5,6 +5,7 @@ import { generate } from './generator.js';
 import { parSeconds } from './par.js';
 import { makeRng, pick } from './random.js';
 import { parse } from './rules.js';
+import { sizeFor } from './sizes.js';
 
 /** The features a player may pick (counts are always there). */
 export const CUSTOM = ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole', 'patch'];
@@ -37,16 +38,29 @@ export function featuresOf(choice) {
   return [...f];
 }
 
+/** The tilings a player may switch on, and how often each comes among those on. */
+export const TILINGS = ['hex', 'oct', 'blocks'];
+const TILING_WEIGHT = { hex: 80, oct: 10, blocks: 10 };
+
+/** A tiling among those on, by weight (no draw when only one is on: hexagons alone draw as before). */
+export function pickTiling(rng, on) {
+  if (on.length <= 1) return on[0] ?? 'hex';
+  let r = rng() * on.reduce((a, t) => a + TILING_WEIGHT[t], 0);
+  for (const t of on) if ((r -= TILING_WEIGHT[t]) < 0) return t;
+  return on[on.length - 1];
+}
+
 /**
  * One Endless level: { w, h, rows, marks, lines, tier, stars, par, features, exact } or null. `features`: null draws
- * them; `exact`: whether it hit the tier.
- * @param {{ tier: number, features?: string[] | null, seed?: number, timeMs?: number }} opts
+ * them; `exact`: whether it hit the tier; `tilings`: those switched on (one drawn per level, sizes.js maps its board).
+ * @param {{ tier: number, features?: string[] | null, seed?: number, timeMs?: number, tilings?: string[] }} opts
  */
-export function makeEndless({ tier, features = null, seed = 1, timeMs = BUDGET[tier - 1] }) {
+export function makeEndless({ tier, features = null, seed = 1, timeMs = BUDGET[tier - 1], tilings = ['hex'] }) {
   const rng = makeRng(seed);
-  const [w, h] = pick(rng, SIZES[tier]);
+  const [hw, hh] = pick(rng, SIZES[tier]);
   const feats = featuresOf(features ?? randomFeatures(rng));
-  const g = generate({ w, h, tier, features: feats, seed, timeMs });
+  const tiling = pickTiling(rng, tilings), { w, h } = sizeFor(tiling, hw, hh);
+  const g = generate({ w, h, tier, features: feats, seed, timeMs, tiling });
   if (!g) return null;
   return { ...g.level, par: parSeconds(parse(g.level)), features: feats, exact: g.rating.tier === tier };
 }

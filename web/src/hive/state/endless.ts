@@ -4,15 +4,15 @@ import { createSignal } from 'solid-js';
 import { rangeOf, tierIn, type TierRange } from '../../shared/DifficultyRange';
 import { uuid } from '../../shared/uuid';
 import { TIERS } from '../core/classify.js';
-import { makeEndless, targetTier } from '../core/endless.js';
+import { makeEndless, targetTier, TILINGS } from '../core/endless.js';
 import type { HiveLevel } from '../levels';
 
 const KEY = 'games.hive.endless.v1';
 const MAX_LEVELS = 1000;
 
 export type Difficulty = 'mixed' | 'easy' | 'medium' | 'hard' | 'expert' | 'master';
-/** "New level": a tier from `range`, features by chance; "Play custom": `difficulty` and `feats`. */
-export type EndlessSettings = { range: TierRange } | { difficulty: Difficulty; feats: string[] };
+/** "New level": a tier from `range`, features by chance; "Play custom": `difficulty` and `feats`. Both: the tilings on. */
+export type EndlessSettings = ({ range: TierRange } | { difficulty: Difficulty; feats: string[] }) & { tilings?: string[] };
 export type Custom = { difficulty: Difficulty; feats: string[] };
 type WorkerLike = { postMessage(m: unknown): void; terminate(): void; onmessage: ((e: MessageEvent) => void) | null; onerror: ((e: ErrorEvent) => void) | null };
 type Generated = Omit<HiveLevel, 'id' | 'n' | 'label'> & { exact: boolean };
@@ -26,7 +26,7 @@ const WORKERS = typeof navigator === 'undefined' ? 1 : Math.min(3, Math.max(1, (
 export function generateRaw(settings: EndlessSettings, { spawn = spawnWorker, workers = WORKERS, timeMs }: { spawn?: () => WorkerLike; workers?: number; timeMs?: number } = {}) {
   const c = own(settings);
   const tier = c ? targetTier(Math.random, c.difficulty) : tierIn((settings as { range: TierRange }).range);
-  const features = c ? [...c.feats] : null;
+  const features = c ? [...c.feats] : null, tilings = settings.tilings ?? ['hex'];
   const running = new Set<WorkerLike>();
   const found: Generated[] = [];
   let settled = false, pending = 0;
@@ -55,26 +55,28 @@ export function generateRaw(settings: EndlessSettings, { spawn = spawnWorker, wo
       w.onerror = () => answered(w, null);
       running.add(w);
       pending++;
-      w.postMessage({ tier, features, seed: seed(), timeMs });
+      w.postMessage({ tier, features, seed: seed(), timeMs, tilings });
     } catch { break; }
   }
   // no workers (tests, old browsers): on this thread, after the dialog is shown
-  if (!pending) setTimeout(() => finish(makeEndless({ tier, features, seed: seed(), timeMs: timeMs ?? 5000 }) as Generated | null), 0);
+  if (!pending) setTimeout(() => finish(makeEndless({ tier, features, seed: seed(), timeMs: timeMs ?? 5000, tilings }) as Generated | null), 0);
   return { promise, cancel: () => finish(null) };
 }
 
 export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawnWorker, workers = WORKERS) {
-  type Store = { n: number; custom: Custom; range: TierRange; levels: HiveLevel[] };
+  type Store = { n: number; custom: Custom; range: TierRange; tilings: string[]; levels: HiveLevel[] };
+  // (all three on until the player switches one off; a save from before tilings has none)
+  const tilingsOf = (t: unknown): string[] => { const l = Array.isArray(t) ? TILINGS.filter((x) => t.includes(x)) : []; return l.length ? l : [...TILINGS]; };
   const fresh = (): Custom => ({ difficulty: 'mixed', feats: [] });
   const read = (): Store => {
     try {
       const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
       if (s && typeof s === 'object') {
         const c = s.custom && typeof s.custom === 'object' ? { difficulty: s.custom.difficulty || 'mixed', feats: Array.isArray(s.custom.feats) ? s.custom.feats : [] } : fresh();
-        return { n: s.n | 0, custom: c, range: rangeOf(s.range), levels: Array.isArray(s.levels) ? s.levels : [] };
+        return { n: s.n | 0, custom: c, range: rangeOf(s.range), tilings: tilingsOf(s.tilings), levels: Array.isArray(s.levels) ? s.levels : [] };
       }
     } catch { /* ignore */ }
-    return { n: 0, custom: fresh(), range: rangeOf(null), levels: [] };
+    return { n: 0, custom: fresh(), range: rangeOf(null), tilings: [...TILINGS], levels: [] };
   };
   const store = read();
   const [version, setVersion] = createSignal(0);
@@ -100,12 +102,16 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     setRange(r: TierRange) { store.range = rangeOf(r); persist(); },
     custom: (): Custom => { version(); return { difficulty: store.custom.difficulty, feats: [...store.custom.feats] }; },
     setCustom(c: Custom) { store.custom = { difficulty: c.difficulty, feats: [...c.feats] }; persist(); },
+    /** The tilings on (hexagons, octagons, blocks), shared by "New level" and "Play custom"; at least one stays on. */
+    tilings: (): string[] => { version(); return [...store.tilings]; },
+    setTilings(list: string[]) { if (!list.some((t) => TILINGS.includes(t))) return; store.tilings = tilingsOf(list); persist(); },
     count: () => { version(); return store.levels.length; },
     /** Newest first. */
     list: (): HiveLevel[] => { version(); return store.levels.slice().reverse().map(withLabel); },
     find: (id: string) => { version(); const l = store.levels.find((x) => x.id === id); return l ? withLabel(l) : null; },
     /** A new level; the next one with the same settings is made in the background while this one is played. */
-    generate(settings: EndlessSettings, opts: { timeMs?: number } = {}) {
+    generate(given: EndlessSettings, opts: { timeMs?: number } = {}) {
+      const settings = given.tilings ? given : { ...given, tilings: [...store.tilings] };
       const key = JSON.stringify(settings);
       const c = own(settings);
       let job: { promise: Promise<Generated | null>; cancel(): void };
