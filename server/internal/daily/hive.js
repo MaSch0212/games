@@ -2944,10 +2944,10 @@ var gen = (function(exports) {
 	* timeMs (55 s unless given: a full-size Master stays under a minute) cuts it short. Returns { level, rating, off } (the closest found when none hit it; off: how far it is from what
 	* was asked, 0 when it hits), or null.
 	* `mask` (w × h, 1 = cell): the comb's shape given (the editor's Generate fills a drawn one) instead of one made here.
-	* @param {{ w: number, h: number, tier: number, features: string[], seed?: number, timeMs?: number, tries?: number, style?: string, teach?: string, air?: number, mask?: ArrayLike<number>, tiling?: string }} opts
+	* @param {{ w: number, h: number, tier: number, features: string[], seed?: number, timeMs?: number, tries?: number, style?: string, teach?: string, air?: number, mask?: ArrayLike<number>, tiling?: string, blocks?: string[] }} opts
 	* @returns {{ level: { tiling?: string, blocks?: string[], w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][], patches?: string[], tier: number, stars: number[] }, rating: ReturnType<typeof rate>, off: number } | null}
 	*/
-	function generate({ w, h, tier, features, seed = 1, timeMs = 55e3, tries, style, teach, air, mask, tiling = "hex" }) {
+	function generate({ w, h, tier, features, seed = 1, timeMs = 55e3, tries, style, teach, air, mask, tiling = "hex", blocks }) {
 		const size = latticeOf(tiling, w, h).size;
 		tries ??= size <= 300 ? 80 : 30;
 		const rng = makeRng(seed);
@@ -2972,7 +2972,8 @@ var gen = (function(exports) {
 				air: air ?? rng(),
 				given: mask,
 				tiling,
-				size
+				size,
+				blocks
 			});
 			if (cand) {
 				if (off(cand) === 0) return finish(cand);
@@ -2997,7 +2998,7 @@ var gen = (function(exports) {
 			};
 		}
 	}
-	function attemptOnce(rng, { w, h, tier, features, style: st, teach, air, given, tiling, size }) {
+	function attemptOnce(rng, { w, h, tier, features, style: st, teach, air, given, tiling, size, blocks }) {
 		const holes = features.has("hole") ? 1 + Math.floor(rng() * 3) : rng() < .3 ? 1 : 0;
 		const mask = given ? Uint8Array.from(given) : shape(rng, w, h, {
 			style: st,
@@ -3006,7 +3007,7 @@ var gen = (function(exports) {
 			lace: teach !== "hole",
 			tiling
 		});
-		const board = parse(skeleton(rng, tiling, mask, w, h));
+		const board = parse(skeleton(rng, tiling, mask, w, h, blocks));
 		layHoney(rng, board, tier);
 		const comb = mask.reduce((a, b) => a + b, 0);
 		if (!given && comb < Math.max(12, size * (size <= 150 ? .35 : .2))) return null;
@@ -3132,8 +3133,11 @@ var gen = (function(exports) {
 	}
 	/** The cells next to cell c. */
 	var neighbours = (board, c) => board.rings[c].filter((v) => v >= 0);
-	/** The level of a comb (w × h, 1 = cell), all cells empty, capped and plain; blocks are packed from the comb's units. */
-	function skeleton(rng, tiling, mask, w, h) {
+	/**
+	* The level of a comb (w × h, 1 = cell), all cells empty, capped and plain; blocks are packed from the comb's units,
+	* or taken as given (the editor's comb with its blocks drawn).
+	*/
+	function skeleton(rng, tiling, mask, w, h, given) {
 		const rows = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => mask[y * w + x] ? "e" : ".").join(""));
 		const level = {
 			w,
@@ -3146,7 +3150,7 @@ var gen = (function(exports) {
 		return {
 			tiling,
 			...level,
-			...tiling === "blocks" ? { blocks: packBlocks(rng, mask, w, h) } : {}
+			...tiling === "blocks" ? { blocks: given ? [...given] : packBlocks(rng, mask, w, h) } : {}
 		};
 	}
 	/**

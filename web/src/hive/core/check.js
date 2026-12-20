@@ -75,7 +75,8 @@ export function fillShape({ level, tier, feats, seed = 1, timeMs = 20000 }) {
   let features = featuresOf(feats);
   // lines in holes need a hole in the comb
   if (features.includes('hole') && !hasHole(level)) features = features.filter((f) => f !== 'hole');
-  const g = generate({ w, h, tier, features, seed, timeMs, mask });
+  // the comb's own cells: its tiling, and on blocks the blocks drawn
+  const g = generate({ w, h, tier, features, seed, timeMs, mask, ...(level.tiling ? { tiling: level.tiling } : {}), ...(level.blocks ? { blocks: level.blocks } : {}) });
   if (!g) return null;
   return { ...g.level, exact: g.rating.tier === tier };
 }

@@ -8,7 +8,7 @@ const KEY = 'games.hive.shared.v1';
 
 export type SharedHiveLevel = {
   id: string; name: string; author: string; w: number; h: number; rows: string[]; marks: string[]; lines: [number, number, string, string][];
-  patches?: string[];
+  patches?: string[]; tiling?: 'oct' | 'blocks'; blocks?: string[];
   tier: number; label: string; stars: number[]; par: number; features: string[]; publishedAt: string;
 };
 
@@ -18,7 +18,8 @@ function isShared(x: unknown): x is SharedHiveLevel {
   const l = x as SharedHiveLevel;
   return !!l && typeof l.id === 'string' && typeof l.name === 'string' && Number.isInteger(l.w) && Number.isInteger(l.h) &&
     strings(l.rows) && l.rows.length === l.h && strings(l.marks) && l.marks.length === l.h && Array.isArray(l.lines) &&
-    (l.patches === undefined || (strings(l.patches) && l.patches.length === l.h)) && Number.isInteger(l.tier) && l.tier >= 1 && l.tier <= 5 && Array.isArray(l.stars) && l.stars.length === 2 &&
+    (l.patches === undefined || (strings(l.patches) && l.patches.length === l.h)) &&
+    (l.tiling === undefined || l.tiling === 'oct' || (l.tiling === 'blocks' && strings(l.blocks) && l.blocks!.length === l.h)) && Number.isInteger(l.tier) && l.tier >= 1 && l.tier <= 5 && Array.isArray(l.stars) && l.stars.length === 2 &&
     Number.isInteger(l.par) && l.par >= 1 && Array.isArray(l.features);
 }
 
@@ -60,7 +61,8 @@ export function refreshShared(): Promise<void> {
 /** The level as the game plays it. */
 export function sharedDef(l: SharedHiveLevel): HiveLevel & { name: string } {
   return {
-    id: l.id, w: l.w, h: l.h, rows: l.rows, marks: l.marks, lines: l.lines, ...(l.patches ? { patches: l.patches } : {}), tier: l.tier, label: TIERS[l.tier - 1],
+    id: l.id, w: l.w, h: l.h, rows: l.rows, marks: l.marks, lines: l.lines, ...(l.patches ? { patches: l.patches } : {}),
+    ...(l.tiling ? { tiling: l.tiling } : {}), ...(l.tiling === 'blocks' ? { blocks: l.blocks } : {}), tier: l.tier, label: TIERS[l.tier - 1],
     stars: [l.stars[0], l.stars[1]], par: l.par, features: l.features, name: l.name,
   };
 }

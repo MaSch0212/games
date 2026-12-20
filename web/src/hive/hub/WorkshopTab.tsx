@@ -6,7 +6,7 @@ import { signedIn, signInEnabled } from '../../shared/account';
 import { Icon } from '../../shared/Icon';
 import { filterText, type createLevelFilters } from '../../shared/LevelFilters';
 import { TIERS } from '../core/classify.js';
-import { combPicture } from '../editor/picture';
+import { combPicture, type PictureLevel } from '../editor/picture';
 import { t } from '../i18n';
 import type { HiveLevel } from '../levels';
 import { Badges, clock, Pips, Stars, TipMark } from '../Stars';
@@ -25,8 +25,8 @@ function Result(props: { def: HiveLevel }) {
   );
 }
 
-const Picture = (props: { rows: string[] }) => {
-  const src = () => combPicture(props.rows, 160);
+const Picture = (props: { level: PictureLevel }) => {
+  const src = () => combPicture(props.level, 160);
   return <div class="ws-card-pic">{src() ? <img src={src()} alt="" draggable={false} /> : null}</div>;
 };
 
@@ -49,7 +49,7 @@ function MyCard(props: { level: MyHiveLevel }) {
   return (
     <div class="ws-card" data-tier={def()?.tier}>
       <A class="ws-card-main" href={`/hive/editor/${props.level.id}`} aria-label={`${props.level.name}: ${t('edit')}`}>
-        <Picture rows={props.level.rows} />
+        <Picture level={props.level} />
         <div class="ws-card-body">
           <div class="ws-card-title">{props.level.name}</div>
           <div class="ws-card-meta">
@@ -79,7 +79,8 @@ export function WorkshopTab(props: { filters: ReturnType<typeof createLevelFilte
   createEffect(() => {
     for (const l of mine.list()) {
       if (l.check || l.publishedAt) continue;
-      const lv = { w: l.w, h: l.h, rows: l.rows, marks: l.marks, lines: l.lines };
+      // the whole layout: patches and the tiling change what the level is
+      const lv = { w: l.w, h: l.h, rows: l.rows, marks: l.marks, lines: l.lines, ...(l.patches ? { patches: l.patches } : {}), ...(l.tiling ? { tiling: l.tiling } : {}), ...(l.blocks ? { blocks: l.blocks } : {}) };
       void check(lv).then((r) => { if (r) mine.setCheck(l.id, lv, stored(r)); });
     }
   });
@@ -108,7 +109,7 @@ export function WorkshopTab(props: { filters: ReturnType<typeof createLevelFilte
             {({ level, def }) => (
               <div class="ws-card" data-tier={def.tier}>
                 <A class="ws-card-main" href={`/hive/shared/${level.id}`}>
-                  <Picture rows={level.rows} />
+                  <Picture level={level} />
                   <div class="ws-card-body">
                     <div class="ws-card-title">{level.name || t('untitled')}</div>
                     <div class="ws-card-meta muted">{t('byAuthor', { name: level.author || t('anonymous') })}</div>

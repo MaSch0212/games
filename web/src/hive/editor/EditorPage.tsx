@@ -456,19 +456,19 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
       </Show>
 
       <Show when={publishing()}>
-        <PublishDialog name={name().trim() || t('untitled')} rows={level().rows} onClose={() => setPublishing(false)}
+        <PublishDialog name={name().trim() || t('untitled')} level={level()} onClose={() => setPublishing(false)}
           onPublish={async (author) => { const lid = save(); return mine.publish(lid, author); }} />
       </Show>
     </>
   );
 }
 
-function PublishDialog(props: { name: string; rows: string[]; onClose: () => void; onPublish: (author: string) => Promise<PublishResult> }) {
+function PublishDialog(props: { name: string; level: EdLevel; onClose: () => void; onPublish: (author: string) => Promise<PublishResult> }) {
   const known = (() => { try { return localStorage.getItem(AUTHOR_KEY); } catch { return null; } })();
   const [author, setAuthor] = createSignal(known ?? username() ?? '');
   const [busy, setBusy] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
-  const picture = () => combPicture(props.rows, 240);
+  const picture = () => combPicture(props.level, 240);
   async function go() {
     setBusy(true);
     setError(null);

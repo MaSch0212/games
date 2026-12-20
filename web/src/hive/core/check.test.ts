@@ -36,3 +36,16 @@ test('a level with a patch lists the patch among its features, last', async () =
   const { FEATURES } = await import('./features.js');
   expect(FEATURES.at(-1)).toBe('patch');
 });
+
+test('filling a comb of octagons or blocks keeps its cells: the tiling and the blocks drawn', async () => {
+  const { fillShape } = await import('./check.js');
+  const rows = ['eeeeee', 'eeeeee', 'eeeeee', 'eeeeee', 'eeeeee'];
+  const blocks = ['aa....', 'aa.bb.', '......', '.cc...', '......'];
+  const b = fillShape({ level: { w: 6, h: 5, tiling: 'blocks', rows, marks: rows.map((r) => r.replace(/e/g, 'n')), lines: [], blocks }, tier: 1, feats: [], seed: 3, timeMs: 3000 }) as any;
+  expect(b).not.toBeNull();
+  expect(b.tiling).toBe('blocks');
+  expect(b.blocks.map((r: string) => r.replace(/[a-z]/gi, 'x'))).toEqual(blocks.map((r) => r.replace(/[a-z]/g, 'x')));
+  const orows = ['e.e.e.e', '.e.e.e.', 'e.e.e.e', '.e.e.e.', 'e.e.e.e'];
+  const o = fillShape({ level: { w: 7, h: 5, tiling: 'oct', rows: orows, marks: orows.map((r) => r.replace(/e/g, 'n')), lines: [] }, tier: 1, feats: [], seed: 3, timeMs: 3000 }) as any;
+  expect(o?.tiling).toBe('oct');
+}, 30000);
