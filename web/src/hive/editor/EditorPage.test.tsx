@@ -58,3 +58,23 @@ test('the tips open by themselves the first time and again from Help', () => {
   fireEvent.click(button('Show the controls'));
   expect(screen.getByRole('heading', { name: 'How the editor works' })).toBeTruthy();
 });
+
+test('a new level offers hexagons, octagons or blocks (hexagons first); blocks bring the block tool', () => {
+  localStorage.setItem('games.hive.editorTips', 'seen');
+  open('/hive/editor');
+  const choice = (name: string) => screen.getByRole('radio', { name }) as HTMLButtonElement;
+  expect(choice('Hexagons').getAttribute('aria-checked')).toBe('true');
+  expect(choice('Octagons').getAttribute('aria-checked')).toBe('false');
+  expect(choice('Blocks').getAttribute('data-sfx')).toBe('toggle');
+  expect(screen.queryByRole('radio', { name: /Join into a block/ })).toBeNull();
+  fireEvent.click(choice('Blocks'));
+  expect(choice('Blocks').getAttribute('aria-checked')).toBe('true');
+  expect(screen.getByRole('radio', { name: /Join into a block/ })).toBeTruthy();
+});
+
+test('a saved level has no tiling choice: its cells are what they are', () => {
+  localStorage.setItem('games.hive.editorTips', 'seen');
+  const l = mine.create('Octagons', { w: 3, h: 3, tiling: 'oct', rows: ['e.e', '.e.', 'e.e'], marks: ['n.n', '.n.', 'n.n'], lines: [] });
+  open(`/hive/editor/${l.id}`);
+  expect(screen.queryByRole('radio', { name: 'Hexagons' })).toBeNull();
+});

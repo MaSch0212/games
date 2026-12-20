@@ -103,6 +103,24 @@ function PatchScene(props: { mouse: boolean }) {
   );
 }
 
+/**
+ * Blocks: a finger drags from one square unit to the one diagonally below it; the four units under it turn into one
+ * block.
+ */
+function BlockScene(props: { mouse: boolean }) {
+  const S = 26, X0 = 45, Y0 = 13, units = Array.from({ length: 20 }, (_, i) => ({ c: i % 5, r: Math.floor(i / 5) }));
+  const joined = (u: { c: number; r: number }) => u.c >= 1 && u.c <= 2 && u.r >= 1 && u.r <= 2;
+  return (
+    <div class="edtip-board hive hv-block" aria-hidden="true">
+      <svg viewBox="0 0 220 130">
+        <For each={units}>{(u) => <rect class={`hx ${(u.c * 3 + u.r) % 4 ? 'cap' : 'comb'} ${joined(u) ? 'hv-unit' : ''}`} x={X0 + u.c * S + 1} y={Y0 + u.r * S + 1} width={S - 2} height={S - 2} rx="3" />}</For>
+        <rect class="hx cap hv-joined" x={X0 + S + 1} y={Y0 + S + 1} width={2 * S - 2} height={2 * S - 2} rx="4" />
+      </svg>
+      <Pointer mouse={props.mouse} class="hv-diag" />
+    </div>
+  );
+}
+
 /** Two fingers move the board up, then spread apart: it zooms in. */
 function MoveScene() {
   const kinds: Kind[] = ['cap', 'honey', 'cap', 'comb', 'cap', 'honey'];
@@ -150,6 +168,7 @@ export function EditorTips(props: { onClose: () => void }) {
           { section: t('edTip.title'), body: () => <><PaintScene mouse={mouse} /><p>{say('edTip.paint')}</p></> },
           { section: t('edTip.title'), body: () => <><LineScene mouse={mouse} /><p>{say('edTip.lines')}</p></> },
           { section: t('edTip.title'), body: () => <><PatchScene mouse={mouse} /><p>{say('edTip.patch')}</p></> },
+          { section: t('edTip.title'), body: () => <><BlockScene mouse={mouse} /><p>{say('edTip.cells')}</p></> },
           { section: t('edTip.title'), body: () => <>{mouse ? <MouseMoveScene /> : <MoveScene />}<p>{say('edTip.move')}</p></> },
         ]} />
       </div>

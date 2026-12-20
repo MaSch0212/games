@@ -15,6 +15,7 @@ import { TIERS } from '../core/classify.js';
 import { parse } from '../core/rules.js';
 import { createRenderer } from '../game/renderer.js';
 import { CustomDialog } from '../hub/CustomDialog';
+import { TILINGS } from '../core/endless.js';
 import { t } from '../i18n';
 import { clock, Pips } from '../Stars';
 import { check, knownCheck, stored, type CheckResult } from '../state/checker';
@@ -24,7 +25,7 @@ import { mine, type PublishResult } from '../state/mine';
 import { EditorTips, HexPic, tipsDue } from './EditorTips';
 import { combPicture } from './picture';
 import {
-  addToPatch, blank, canPlace, joinBlock, splitBlock, capsOff, patchAt, removeFromPatch, tidy, cellCount, cellsOf, frameAround, isLineTool, lineSpots, paint, tapSpot, sameLevel, toWork, TOOL_GROUPS, trim, filled, WORK_H, WORK_W,
+  addToPatch, blank, canPlace, joinBlock, splitBlock, capsOff, patchAt, removeFromPatch, tidy, cellCount, cellsOf, frameAround, isLineTool, lineSpots, paint, tapSpot, sameLevel, toWork, TOOL_GROUPS, trim, filled, workspace, type Tiling,
   type EdLevel, type ToolId,
 } from './tools';
 
@@ -67,12 +68,13 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   const readOnly = () => !!(id && mine.find(id)?.publishedAt);
   const layoutOf = (l: EdLevel): EdLevel => ({ w: l.w, h: l.h, rows: [...l.rows], marks: [...l.marks], lines: l.lines.map((x) => [...x] as EdLevel['lines'][number]), ...(l.patches ? { patches: [...l.patches] } : {}),
     ...(l.tiling ? { tiling: l.tiling } : {}), ...(l.blocks ? { blocks: [...l.blocks] } : {}) });
-  const START = blank(WORK_W, WORK_H);
+  // a fresh workspace of a tiling (none: hexagons), empty
+  const startOf = (tiling?: Tiling) => { const ws = workspace(tiling); return blank(ws.w, ws.h, tiling); };
 
   const [name, setName] = createSignal(found?.name ?? '');
   // what is drawn on: a workspace twice the largest level (tools.ts); `level`, the comb trimmed out of it, is what is
   // checked, saved and played
-  const [work, setWork] = createSignal<EdLevel>(found ? toWork(layoutOf(found)) : START);
+  const [work, setWork] = createSignal<EdLevel>(found ? toWork(layoutOf(found)) : startOf());
   const cut = createMemo(() => trim(work()));
   const level = () => cut().lv;
   const snapshot = () => JSON.stringify({ n: name().trim() || t('untitled'), l: layoutOf(level()) });
@@ -96,12 +98,19 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   // the gaps outlined to draw on (near the comb, where a cell may go)
   const outline = createMemo(() => (readOnly() ? [] : frameAround(work())));
   const shown = createMemo(() => new Set(outline().map(([x, y]) => `${x},${y}`)));
-  onMount(() => {
+  // the renderer is made for one workspace: another tiling (picked, or by undo) gets a new one
+  let mounted: Tiling | undefined;
+  function mount() {
+    renderer?.destroy();
+    mounted = work().tiling;
     renderer = createRenderer(canvas, stage, parse(work()), { silent: true, editor: true });
     renderer.setSlots(slots());
     renderer.setOutline(outline());
     renderer.frameView([...cellsOf(work()), ...outline()]);
-    createEffect(on(work, (l) => renderer?.setBoard(parse(l)), { defer: true }));
+  }
+  onMount(() => {
+    mount();
+    createEffect(on(work, (l) => (l.tiling !== mounted ? mount() : renderer?.setBoard(parse(l))), { defer: true }));
     createEffect(on(slots, (s) => renderer?.setSlots(s), { defer: true }));
     createEffect(on(outline, (o) => renderer?.setOutline(o), { defer: true }));
     canvas.addEventListener('wheel', onWheel, { passive: false });
@@ -302,7 +311,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   }
   useBeforeLeave((e) => {
     if (readOnly() || !dirty() || e.defaultPrevented) return;
-    if (!saved() && sameLevel(work(), START) && !name().trim()) return; // nobody touched it
+    if (!saved() && !cellsOf(work()).length && !name().trim()) return; // nobody touched it
     e.preventDefault();
     setTimeout(() => { if (window.confirm(t('leaveConfirm'))) e.retry(true); }, 0);
   });
@@ -365,6 +374,20 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
 
         <Show when={!readOnly()}>
           <div class="ed-palette">
+            {/* an empty board: which cells the level has */}
+            <Show when={!cellsOf(work()).length}>
+              <div class="ed-group">
+                <div class="ed-group-name">{t('setTilings')}</div>
+                <div class="seg ed-tiling" role="radiogroup" aria-label={t('setTilings')}>
+                  <For each={TILINGS}>
+                    {(k) => (
+                      <button type="button" role="radio" data-sfx="toggle" aria-checked={(work().tiling ?? 'hex') === k ? 'true' : 'false'}
+                        onClick={() => { if ((work().tiling ?? 'hex') !== k) setWork(startOf(k === 'hex' ? undefined : (k as Tiling))); }}>{t(`tiling.${k}`)}</button>
+                    )}
+                  </For>
+                </div>
+              </div>
+            </Show>
             <For each={TOOL_GROUPS}>
               {(g) => (
                 <div class="ed-group">
@@ -395,7 +418,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
                 <button type="button" data-sfx="open" title={t('fillTitle')} onClick={askFill}>
                   <Icon name="wand-sparkles" /><span class="lbl">{t('generate')}</span>
                 </button>
-                <ClearButton label={t('clearBoard')} confirm={t('restartConfirm')} empty={cellCount(level()) === 0} onClear={() => commit(START)} />
+                <ClearButton label={t('clearBoard')} confirm={t('restartConfirm')} empty={cellCount(level()) === 0} onClear={() => commit(startOf(work().tiling))} />
               </div>
             </Show>
             <div class="grp">
