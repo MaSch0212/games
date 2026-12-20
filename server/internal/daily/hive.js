@@ -278,7 +278,7 @@ var gen = (function(exports) {
 	// web/src/hive/core/tilings/blocks.js
 	/** A unit's side in board units (a hexagon's radius is 1). */
 	var UNIT = 1.6;
-	var KING = [
+	var KING$1 = [
 		[-1, -1],
 		[0, -1],
 		[1, -1],
@@ -310,7 +310,7 @@ var gen = (function(exports) {
 			for (let y = y1; y >= y0 - 1; y--) out.push([x0 - 1, y]);
 			return out;
 		};
-		const around = (x, y) => KING.map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => on(a, b));
+		const around = (x, y) => KING$1.map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => on(a, b));
 		const at = (x, y) => [x * UNIT, y * UNIT];
 		return {
 			id: "blocks",
@@ -696,7 +696,7 @@ var gen = (function(exports) {
 	var T = Math.tan(Math.PI / 8);
 	var D = 1 - T;
 	/** Octagon ring steps (and its edges, in the same order), clockwise from the top. */
-	var OCT_STEPS = [
+	var OCT_STEPS$1 = [
 		[0, -2],
 		[1, -1],
 		[2, 0],
@@ -707,7 +707,7 @@ var gen = (function(exports) {
 		[-1, -1]
 	];
 	/** Square ring steps: the octagons on its four edges. */
-	var SQ_STEPS = [
+	var SQ_STEPS$1 = [
 		[1, -1],
 		[1, 1],
 		[-1, 1],
@@ -750,7 +750,7 @@ var gen = (function(exports) {
 	function octGeometry(w, h) {
 		const valid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (x & 1) === (y & 1);
 		const isOct = (x) => (x & 1) === 0;
-		const stepsAt = (x) => isOct(x) ? OCT_STEPS : SQ_STEPS;
+		const stepsAt = (x) => isOct(x) ? OCT_STEPS$1 : SQ_STEPS$1;
 		/** the lattice positions next to (x, y), on the board (gaps too) */
 		const around = (x, y) => stepsAt(x).map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => valid(a, b));
 		const cellOf = (board, x, y) => valid(x, y) ? board.idx[y * w + x] : -1;
@@ -2159,6 +2159,200 @@ var gen = (function(exports) {
 		}
 		return arr;
 	}
+	// web/src/hive/core/lattice.js
+	var S3 = Math.sqrt(3);
+	var OCT_STEPS = [
+		[0, -2],
+		[1, -1],
+		[2, 0],
+		[1, 1],
+		[0, 2],
+		[-1, 1],
+		[-2, 0],
+		[-1, -1]
+	];
+	var SQ_STEPS = [
+		[1, -1],
+		[1, 1],
+		[-1, 1],
+		[-1, -1]
+	];
+	var KING = [
+		[0, -1],
+		[1, -1],
+		[1, 0],
+		[1, 1],
+		[0, 1],
+		[-1, 1],
+		[-1, 0],
+		[-1, -1]
+	];
+	/** Hexagon hole forms, as steps from the centre cell: one, a pair, a line of three, a triangle, a rosette of seven. */
+	var HEX_HOLES = [
+		[[]],
+		[[], [0]],
+		[
+			[],
+			[0],
+			[0, 0]
+		],
+		[
+			[],
+			[0],
+			[1]
+		],
+		[
+			[],
+			[0],
+			[1],
+			[2],
+			[3],
+			[4],
+			[5]
+		]
+	];
+	/**
+	* @typedef {object} Lattice
+	* @property {string} tiling
+	* @property {number} w
+	* @property {number} h
+	* @property {number} size positions that can hold a cell
+	* @property {(i: number) => boolean} valid
+	* @property {(x: number, y: number) => boolean} onLattice whether (x, y), on the board or off it, is a lattice position
+	* @property {(x: number, y: number) => [number, number]} centre in board units, for any integer position
+	* @property {{ cx: number, cy: number, rx: number, ry: number }} extent the board's middle and half sizes (board units)
+	* @property {(i: number) => number[]} around the neighbouring positions in ring order, -1 off the board
+	* @property {(i: number) => number} full the length of its ring of neighbours (off-board ones counted)
+	* @property {(i: number, j: number) => number} dist steps between two positions over the lattice
+	* @property {(x: number, y: number) => number | null} flipY the position mirrored top to bottom, or null
+	* @property {(x: number, y: number) => number | null} flipX the position mirrored left to right, or null
+	* @property {(rng: () => number) => string} pickSymmetry
+	* @property {(x0: number, x1: number, y0: number, y1: number, symmetry: string) => [number, number]} shift how far to
+	*   move a comb spanning x0..x1, y0..y1 to the middle (keeping the lattice)
+	* @property {(i: number) => number[][]} holeForms hole forms as paths of ring indices from the hole's centre
+	*/
+	/** @returns {Lattice} */
+	function latticeOf(tiling = "hex", w, h) {
+		const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
+		let steps, centre, extent, onLattice, dist, flipY, flipX, pickSymmetry, shift, holeForms;
+		if (tiling === "hex") {
+			onLattice = () => true;
+			steps = (x, y) => DIRS.map((d) => step(w, h, x, y, d)).map((p) => p ? p[1] * w + p[0] : -1);
+			centre = (x, y) => [x * 1.5, (y + (x & 1) * .5) * S3];
+			extent = {
+				cx: (w - 1) * 1.5 / 2,
+				cy: ((h - 1) * S3 + .5 * S3) / 2,
+				rx: (w - 1) * 1.5 / 2 + .75,
+				ry: h * S3 / 2
+			};
+			const cube = (i) => {
+				const x = i % w, y = Math.floor(i / w);
+				const q = x, r = y - (x - (x & 1) >> 1);
+				return [
+					q,
+					r,
+					-q - r
+				];
+			};
+			dist = (a, b) => {
+				const [p, q, r] = cube(a), [s, t, u] = cube(b);
+				return Math.max(Math.abs(p - s), Math.abs(q - t), Math.abs(r - u));
+			};
+			flipY = (x, y) => {
+				const m = h - 1 - y - (x & 1);
+				return m >= 0 && m < h ? m * w + x : null;
+			};
+			flipX = (x, y) => w % 2 === 1 ? y * w + (w - 1 - x) : null;
+			pickSymmetry = (rng) => {
+				const r = rng();
+				if (w % 2 === 0) return r < .75 ? "none" : "vertical";
+				return r < .6 ? "none" : r < .8 ? "vertical" : r < .95 ? "horizontal" : "both";
+			};
+			shift = (x0, x1, y0, y1, sym) => [sym === "horizontal" || sym === "both" ? 0 : 2 * Math.round((w - 1 - x1 - x0) / 4), sym === "vertical" || sym === "both" ? 0 : Math.round((h - 1 - y1 - y0) / 2)];
+			holeForms = () => HEX_HOLES;
+		} else {
+			const oct = tiling === "oct";
+			onLattice = oct ? (x, y) => (x & 1) === (y & 1) : () => true;
+			steps = (x, y) => (oct ? x & 1 ? SQ_STEPS : OCT_STEPS : KING).map(([dx, dy]) => on(x + dx, y + dy) ? (y + dy) * w + x + dx : -1);
+			const u = oct ? 1 : UNIT;
+			centre = (x, y) => [x * u, y * u];
+			extent = oct ? {
+				cx: (w - 1) / 2,
+				cy: (h - 1) / 2,
+				rx: (w - 1) / 2 + 1,
+				ry: (h - 1) / 2 + 1
+			} : {
+				cx: (w - 1) * u / 2,
+				cy: (h - 1) * u / 2,
+				rx: w * u / 2,
+				ry: h * u / 2
+			};
+			if (oct) {
+				const cache = /* @__PURE__ */ new Map();
+				dist = (a, b) => {
+					let d = cache.get(a);
+					if (!d) {
+						d = new Int16Array(w * h).fill(-1);
+						d[a] = 0;
+						for (let front = [a], k = 1; front.length; k++) {
+							const next = [];
+							for (const i of front) for (const j of around[i]) if (j >= 0 && d[j] < 0) {
+								d[j] = k;
+								next.push(j);
+							}
+							front = next;
+						}
+						cache.set(a, d);
+					}
+					return d[b];
+				};
+			} else dist = (a, b) => Math.max(Math.abs(a % w - b % w), Math.abs(Math.floor(a / w) - Math.floor(b / w)));
+			flipY = (x, y) => (h - 1 - y) * w + x;
+			flipX = (x, y) => y * w + (w - 1 - x);
+			pickSymmetry = (rng) => {
+				const r = rng();
+				return r < .6 ? "none" : r < .8 ? "vertical" : r < .95 ? "horizontal" : "both";
+			};
+			const by = oct ? (d) => 2 * Math.round(d / 4) : (d) => Math.round(d / 2);
+			shift = (x0, x1, y0, y1, sym) => [sym === "horizontal" || sym === "both" ? 0 : by(w - 1 - x1 - x0), sym === "vertical" || sym === "both" ? 0 : by(h - 1 - y1 - y0)];
+			holeForms = (i) => [
+				[[]],
+				[[], [0]],
+				[
+					[],
+					[0],
+					[0, 0]
+				],
+				[
+					[],
+					[0],
+					[1]
+				],
+				[[], ...around[i].map((_, d) => [d])]
+			];
+		}
+		const around = Array.from({ length: w * h }, (_, i) => onLattice(i % w, Math.floor(i / w)) ? steps(i % w, Math.floor(i / w)) : []);
+		let size = 0;
+		for (let i = 0; i < w * h; i++) if (onLattice(i % w, Math.floor(i / w))) size++;
+		return {
+			tiling,
+			w,
+			h,
+			size,
+			onLattice,
+			centre,
+			extent,
+			dist,
+			flipY,
+			flipX,
+			pickSymmetry,
+			shift,
+			holeForms,
+			valid: (i) => onLattice(i % w, Math.floor(i / w)),
+			around: (i) => around[i],
+			full: (i) => around[i].length
+		};
+	}
 	// web/src/hive/core/shapes.js
 	var STYLES = [
 		"hexagon",
@@ -2174,21 +2368,20 @@ var gen = (function(exports) {
 		"triangle",
 		"wild"
 	];
-	var S3 = Math.sqrt(3);
-	var px = (x) => x * 1.5;
-	var py = (x, y) => (y + (x & 1) * .5) * S3;
 	/**
 	* A mask (1 = cell) of w × h positions. opts: { style, fill (share of positions that are cells), holes, symmetry
-	* ('none' | 'vertical' | 'horizontal' | 'both'), air (0..1, default 0) }.
+	* ('none' | 'vertical' | 'horizontal' | 'both'), air (0..1, default 0), tiling ('hex' | 'oct' | 'blocks', default hex:
+	* octagon boards in doubled coordinates, blocks on units) }.
 	* @returns {Uint8Array}
 	*/
 	function shape(rng, w, h, opts = {}) {
+		const lat = latticeOf(opts.tiling ?? "hex", w, h);
 		const style = opts.style ?? STYLES[Math.floor(rng() * STYLES.length)];
-		let symmetry = opts.symmetry ?? pickSymmetry(rng, w);
+		let symmetry = opts.symmetry ?? lat.pickSymmetry(rng);
 		if (style === "bean" && !opts.symmetry) symmetry = symmetry === "both" ? "horizontal" : symmetry === "vertical" ? "none" : symmetry;
 		if (style === "wild" && !opts.symmetry) symmetry = "none";
-		const air = (opts.air ?? 0) * Math.min(1, Math.sqrt(w * h / 150)), gapAir = opts.air ?? 0;
-		const cx = px(w - 1) / 2, cy = (py(0, h - 1) + py(1, 0)) / 2, rx = px(w - 1) / 2 + .75, ry = h * S3 / 2;
+		const air = (opts.air ?? 0) * Math.min(1, Math.sqrt(lat.size / 150)), gapAir = opts.air ?? 0;
+		const { cx, cy, rx, ry } = lat.extent;
 		const wide = Math.max(1, rx / ry);
 		const half = .4 + rng() * .3;
 		const ax = 1 + ({
@@ -2202,21 +2395,28 @@ var gen = (function(exports) {
 			flower: half,
 			triangle: half
 		}[style] ?? 0) * (wide - 1);
-		const base = family(rng, style, air, w * h);
-		const unit = style === "wild" ? ry * .98 : fit(base, w, h, cx, cy, ax) * (.9 + rng() * .1);
+		const base = family(rng, style, air, lat.size);
+		const unit = style === "wild" ? ry * .98 : fit(base, lat, cx, cy, ax) * (.9 + rng() * .1);
 		const field = new Float64Array(w * h);
-		for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) field[y * w + x] = base((px(x) - cx) / (unit * ax), (py(x, y) - cy) / unit) + rng() * .06;
-		symmetrise(field, w, h, symmetry, (a, b) => (a + b) / 2);
-		const sorted = Array.from(field).sort((a, b) => b - a);
-		const share = opts.fill ?? (style === "wild" ? (w * h < 150 ? .5 : .42) + rng() * .13 : 0);
+		for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) {
+			if (!lat.onLattice(x, y)) {
+				field[y * w + x] = -1e400;
+				continue;
+			}
+			const [X, Y] = lat.centre(x, y);
+			field[y * w + x] = base((X - cx) / (unit * ax), (Y - cy) / unit) + rng() * .06;
+		}
+		symmetrise(field, lat, symmetry, (a, b) => (a + b) / 2);
+		const sorted = Array.from(field).filter((v) => v > -1e400).sort((a, b) => b - a);
+		const share = opts.fill ?? (style === "wild" ? (lat.size < 150 ? .5 : .42) + rng() * .13 : 0);
 		const cut = share ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] : 0;
-		const keep = Math.max(12, Math.round(w * h * .04));
+		const keep = Math.max(12, Math.round(lat.size * .04));
 		let mask = new Uint8Array(w * h);
 		for (let i = 0; i < w * h; i++) mask[i] = field[i] > cut ? 1 : 0;
-		mask = largest(mask, w, h, keep);
-		prune(mask, w, h);
-		fillGaps(mask, w, h);
-		mask = largest(mask, w, h, keep);
+		mask = largest(mask, lat, keep);
+		prune(mask, lat);
+		fillGaps(mask, lat);
+		mask = largest(mask, lat, keep);
 		const round = style === "blob";
 		const bays = [
 			"hexagon",
@@ -2227,21 +2427,21 @@ var gen = (function(exports) {
 			"diamond",
 			"triangle"
 		].includes(style) ? 0 : Math.round(air * 3) + (round && rng() < .6 ? 1 : 0);
-		for (let k = 0; k < bays; k++) bite(rng, mask, w, h, keep);
-		prune(mask, w, h);
-		mask = largest(mask, w, h, keep);
+		for (let k = 0; k < bays; k++) bite(rng, mask, lat, keep);
+		prune(mask, lat);
+		mask = largest(mask, lat, keep);
 		const solid = mask;
 		const finish = (a) => {
 			const m = solid.slice();
-			if (rng() < .3 * a) for (let t = 0; t < 6 && !rift(rng, m, w, h, keep); t++);
-			if (a > .05) lace(rng, m, w, h, a, symmetry);
+			if (rng() < .3 * a) for (let t = 0; t < 6 && !rift(rng, m, lat, keep); t++);
+			if (a > .05) lace(rng, m, lat, a, symmetry);
 			const size = m.reduce((a, b) => a + b, 0);
 			const holes = [];
-			for (let k = 0; k < (opts.holes ?? 0); k++) punch(rng, m, w, h, holes, size);
-			symmetrise(m, w, h, symmetry, (a, b) => a & b);
+			for (let k = 0; k < (opts.holes ?? 0); k++) punch(rng, m, lat, holes, size);
+			symmetrise(m, lat, symmetry, (a, b) => a & b);
 			const pre = m.reduce((x, y) => x + y, 0);
-			prune(m, w, h);
-			const out = largest(m, w, h, keep);
+			prune(m, lat);
+			const out = largest(m, lat, keep);
 			return {
 				out,
 				fine: out.reduce((x, y) => x + y, 0) >= pre * .85
@@ -2256,12 +2456,15 @@ var gen = (function(exports) {
 			mask = out;
 			if (fine) break;
 		}
-		return centre(mask, w, h, symmetry);
+		return centre(mask, lat, symmetry);
 	}
 	/** The largest unit (board units per field unit) at which no position just off the board lies inside the outline. */
-	function fit(f, w, h, cx, cy, ax) {
-		const off = [];
-		for (let x = -1; x <= w; x++) for (let y = -1; y <= h; y++) if (x < 0 || y < 0 || x >= w || y >= h) off.push([px(x) - cx, py(x, y) - cy]);
+	function fit(f, lat, cx, cy, ax) {
+		const { w, h } = lat, off = [];
+		for (let x = -1; x <= w; x++) for (let y = -1; y <= h; y++) if ((x < 0 || y < 0 || x >= w || y >= h) && lat.onLattice(x, y)) {
+			const [X, Y] = lat.centre(x, y);
+			off.push([X - cx, Y - cy]);
+		}
 		let lo = .5, hi = 40;
 		for (let k = 0; k < 24; k++) {
 			const mid = (lo + hi) / 2;
@@ -2270,8 +2473,9 @@ var gen = (function(exports) {
 		}
 		return lo;
 	}
-	/** The comb moved to the middle of the board (left to right by whole pairs of columns: the hex grid's rows stay). */
-	function centre(mask, w, h, symmetry) {
+	/** The comb moved to the middle of the board (by steps that keep the lattice: on hexagons whole pairs of columns). */
+	function centre(mask, lat, symmetry) {
+		const { w, h } = lat;
 		let x0 = w, x1 = -1, y0 = h, y1 = -1;
 		for (let i = 0; i < w * h; i++) if (mask[i]) {
 			const x = i % w, y = Math.floor(i / w);
@@ -2281,18 +2485,11 @@ var gen = (function(exports) {
 			y1 = Math.max(y1, y);
 		}
 		if (x1 < 0) return mask;
-		const dx = symmetry === "horizontal" || symmetry === "both" ? 0 : 2 * Math.round((w - 1 - x1 - x0) / 4);
-		const dy = symmetry === "vertical" || symmetry === "both" ? 0 : Math.round((h - 1 - y1 - y0) / 2);
+		const [dx, dy] = lat.shift(x0, x1, y0, y1, symmetry);
 		if (!dx && !dy) return mask;
 		const out = new Uint8Array(w * h);
 		for (let i = 0; i < w * h; i++) if (mask[i]) out[(Math.floor(i / w) + dy) * w + i % w + dx] = 1;
 		return out;
-	}
-	/** Most combs are free; a few mirror top to bottom, left to right (odd widths only: the hex grid) or both. */
-	function pickSymmetry(rng, w) {
-		const r = rng();
-		if (w % 2 === 0) return r < .75 ? "none" : "vertical";
-		return r < .6 ? "none" : r < .8 ? "vertical" : r < .95 ? "horizontal" : "both";
 	}
 	/** The base field of a family over normalised coordinates (the board is about -1..1 both ways). */
 	function family(rng, style, air = 0, area = 400) {
@@ -2415,22 +2612,20 @@ var gen = (function(exports) {
 			return f / sum;
 		};
 	}
-	/** The position mirrored top to bottom in the same column (keeps the hex grid), or null off the board. */
-	function flipY(w, h, x, y) {
-		const m = h - 1 - y - (x & 1);
-		return m >= 0 && m < h ? m : null;
-	}
 	/** Combines each value with its mirror images: f(a, b) for each pair (in place). */
-	function symmetrise(arr, w, h, symmetry, f) {
+	function symmetrise(arr, lat, symmetry, f) {
 		if (symmetry === "none") return;
-		const pairs = [];
+		const { w, h } = lat, pairs = [];
 		for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) {
 			const i = y * w + x;
 			if (symmetry === "vertical" || symmetry === "both") {
-				const m = flipY(w, h, x, y);
-				pairs.push([i, m === null ? -1 : m * w + x]);
+				const m = lat.flipY(x, y);
+				pairs.push([i, m === null ? -1 : m]);
 			}
-			if ((symmetry === "horizontal" || symmetry === "both") && w % 2 === 1) pairs.push([i, y * w + (w - 1 - x)]);
+			if (symmetry === "horizontal" || symmetry === "both") {
+				const m = lat.flipX(x, y);
+				if (m !== null) pairs.push([i, m]);
+			}
 		}
 		for (const [i, j] of pairs) {
 			if (j < 0) {
@@ -2440,10 +2635,10 @@ var gen = (function(exports) {
 			arr[i] = arr[j] = f(arr[i], arr[j]);
 		}
 	}
-	var around = (w, h, i) => DIRS.map((d) => step(w, h, i % w, Math.floor(i / w), d)).map((p) => p ? p[1] * w + p[0] : -1);
-	var cellsAround = (mask, w, h, i) => around(w, h, i).filter((k) => k >= 0 && mask[k]).length;
+	var cellsAround = (mask, lat, i) => lat.around(i).filter((k) => k >= 0 && mask[k]).length;
 	/** Keeps the largest group of touching cells (`keep`: also every other group of at least that many cells). */
-	function largest(mask, w, h, keep = 1e400) {
+	function largest(mask, lat, keep = 1e400) {
+		const { w, h } = lat;
 		const comp = new Int32Array(w * h).fill(-1), sizes = /* @__PURE__ */ new Map();
 		let best = -1, bestSize = 0;
 		for (let i = 0; i < w * h; i++) {
@@ -2454,7 +2649,7 @@ var gen = (function(exports) {
 			while (stack.length) {
 				const j = stack.pop();
 				size++;
-				for (const k of around(w, h, j)) if (k >= 0 && mask[k] && comp[k] < 0) {
+				for (const k of lat.around(j)) if (k >= 0 && mask[k] && comp[k] < 0) {
 					comp[k] = i;
 					stack.push(k);
 				}
@@ -2470,18 +2665,19 @@ var gen = (function(exports) {
 		return out;
 	}
 	/** Drops cells hanging on by two neighbours or fewer, until none is left. */
-	function prune(mask, w, h) {
+	function prune(mask, lat) {
+		const { w, h } = lat;
 		for (let changed = true; changed;) {
 			changed = false;
-			for (let i = 0; i < w * h; i++) if (mask[i] && cellsAround(mask, w, h, i) <= 2) {
+			for (let i = 0; i < w * h; i++) if (mask[i] && cellsAround(mask, lat, i) <= 2) {
 				mask[i] = 0;
 				changed = true;
 			}
 		}
 	}
-	/** Fills gaps that have five or six cells around them (bites, not holes). */
-	function fillGaps(mask, w, h) {
-		for (let i = 0; i < w * h; i++) if (!mask[i] && cellsAround(mask, w, h, i) >= 5) mask[i] = 1;
+	/** Fills gaps with five sixths or more of their neighbours cells (bites, not holes: on hexagons five or six). */
+	function fillGaps(mask, lat) {
+		for (let i = 0; i < mask.length; i++) if (!mask[i] && lat.valid(i) && cellsAround(mask, lat, i) >= Math.ceil(lat.full(i) * 5 / 6)) mask[i] = 1;
 	}
 	/**
 	* Scatters gaps through the comb: a share of its cells that grows with air (6 % to 26 %, at least one gap), now and then
@@ -2489,25 +2685,25 @@ var gen = (function(exports) {
 	* where they cut the comb apart. A gap that would leave a cell beside it hanging on by two neighbours or fewer stays comb
 	* (pruning would eat it).
 	*/
-	function lace(rng, mask, w, h, air, symmetry) {
+	function lace(rng, mask, lat, air, symmetry) {
 		const images = symmetry === "both" ? 4 : symmetry === "none" ? 1 : 2;
 		const size = mask.reduce((a, b) => a + b, 0);
 		let left = Math.max(1, Math.round((.06 + .2 * air) * size / images));
-		const held = (i) => i >= 0 && mask[i] && cellsAround(mask, w, h, i) <= 2;
+		const held = (i) => i >= 0 && mask[i] && cellsAround(mask, lat, i) <= 2;
 		const take = (cells) => {
 			for (const c of cells) mask[c] = 0;
-			if (cells.some((c) => around(w, h, c).some(held))) {
+			if (cells.some((c) => lat.around(c).some(held))) {
 				for (const c of cells) mask[c] = 1;
 				return 0;
 			}
 			return cells.length;
 		};
 		const all = [];
-		for (let i = 0; i < w * h; i++) if (mask[i]) all.push([i, rng() * (cellsAround(mask, w, h, i) === 6 ? 1 : .35)]);
+		for (let i = 0; i < mask.length; i++) if (mask[i]) all.push([i, rng() * (cellsAround(mask, lat, i) === lat.full(i) ? 1 : .35)]);
 		for (const [i] of all.sort((a, b) => b[1] - a[1])) {
 			if (left <= 0) break;
 			if (!mask[i]) continue;
-			const next = around(w, h, i).filter((k) => k >= 0 && mask[k]);
+			const next = lat.around(i).filter((k) => k >= 0 && mask[k]);
 			left -= take(rng() < .3 && next.length ? [i, next[Math.floor(rng() * next.length)]] : [i]);
 		}
 	}
@@ -2515,42 +2711,50 @@ var gen = (function(exports) {
 	* A rift: a winding crack of gaps from the rim across the comb until it meets the outside again. Kept (true) only when it
 	* leaves two or more pieces, each of a fair size, and loses no more to scraps and pruning than the crack itself.
 	*/
-	function rift(rng, mask, w, h, keep) {
+	function rift(rng, mask, lat, keep) {
+		const { w, h } = lat;
 		const rim = [];
-		for (let i = 0; i < w * h; i++) if (mask[i] && around(w, h, i).some((k) => k < 0 || !mask[k])) rim.push(i);
+		for (let i = 0; i < w * h; i++) if (mask[i] && lat.around(i).some((k) => k < 0 || !mask[k])) rim.push(i);
 		if (!rim.length) return false;
 		let at = rim[Math.floor(rng() * rim.length)];
-		let dir = [
-			0,
-			1,
-			2,
-			3,
-			4,
-			5
-		].sort((a, b) => depth(mask, w, h, around(w, h, at)[b]) - depth(mask, w, h, around(w, h, at)[a]))[0];
+		const first = lat.around(at).map((_, d) => d).sort((a, b) => depth(mask, lat, lat.around(at)[b]) - depth(mask, lat, lat.around(at)[a]))[0];
 		const size = mask.reduce((a, b) => a + b, 0), taken = [];
+		let dir = first, heading = lat.tiling === "hex" ? 0 : angle(lat, at, lat.around(at)[first]);
 		for (let n = 0; n < w + h && at >= 0 && mask[at]; n++) {
 			mask[at] = 0;
 			taken.push(at);
 			const turn = rng();
-			if (turn < .2) dir = (dir + 5) % 6;
-			else if (turn < .4) dir = (dir + 1) % 6;
-			at = around(w, h, at)[dir];
+			if (lat.tiling === "hex") {
+				if (turn < .2) dir = (dir + 5) % 6;
+				else if (turn < .4) dir = (dir + 1) % 6;
+				at = lat.around(at)[dir];
+			} else {
+				if (turn < .2) heading -= Math.PI / 4;
+				else if (turn < .4) heading += Math.PI / 4;
+				const from = at;
+				at = lat.around(from).filter((k) => k >= 0).sort((p, q) => off(angle(lat, from, p), heading) - off(angle(lat, from, q), heading))[0] ?? -1;
+			}
 		}
 		const after = mask.slice();
-		prune(after, w, h);
-		const kept = largest(after, w, h, keep);
+		prune(after, lat);
+		const kept = largest(after, lat, keep);
 		const left = kept.reduce((a, b) => a + b, 0);
-		if (pieces(kept, w, h) >= 2 && left >= (size - taken.length) * .92) {
+		if (pieces(kept, lat) >= 2 && left >= (size - taken.length) * .92) {
 			mask.set(kept);
 			return true;
 		}
 		for (const i of taken) mask[i] = 1;
 		return false;
 	}
-	var depth = (mask, w, h, i) => i < 0 || !mask[i] ? -1 : cellsAround(mask, w, h, i);
+	var depth = (mask, lat, i) => i < 0 || !mask[i] ? -1 : cellsAround(mask, lat, i);
+	var angle = (lat, i, j) => {
+		const [x1, y1] = lat.centre(i % lat.w, Math.floor(i / lat.w)), [x2, y2] = lat.centre(j % lat.w, Math.floor(j / lat.w));
+		return Math.atan2(y2 - y1, x2 - x1);
+	};
+	var off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 	/** How many separate pieces a mask has. */
-	function pieces(mask, w, h) {
+	function pieces(mask, lat) {
+		const { w, h } = lat;
 		const seen = new Uint8Array(w * h);
 		let n = 0;
 		for (let i = 0; i < w * h; i++) {
@@ -2558,7 +2762,7 @@ var gen = (function(exports) {
 			n++;
 			const stack = [i];
 			seen[i] = 1;
-			while (stack.length) for (const k of around(w, h, stack.pop())) if (k >= 0 && mask[k] && !seen[k]) {
+			while (stack.length) for (const k of lat.around(stack.pop())) if (k >= 0 && mask[k] && !seen[k]) {
 				seen[k] = 1;
 				stack.push(k);
 			}
@@ -2566,69 +2770,33 @@ var gen = (function(exports) {
 		return n;
 	}
 	/** Bites a bay out of the rim: a round notch two or three cells deep where the comb meets the outside. */
-	function bite(rng, mask, w, h, keep) {
+	function bite(rng, mask, lat, keep) {
+		const { w, h } = lat;
 		const rim = [];
-		for (let i = 0; i < w * h; i++) if (mask[i] && around(w, h, i).some((k) => k < 0 || !mask[k])) rim.push(i);
+		for (let i = 0; i < w * h; i++) if (mask[i] && lat.around(i).some((k) => k < 0 || !mask[k])) rim.push(i);
 		if (!rim.length) return;
 		const c = rim[Math.floor(rng() * rim.length)];
 		const size = mask.reduce((a, b) => a + b, 0);
 		const r = size > 250 ? 3 : size > 90 ? 2 : 1;
 		const taken = [];
-		for (let i = 0; i < w * h; i++) if (mask[i] && dist(w, c, i) <= r) {
+		for (let i = 0; i < w * h; i++) if (mask[i] && lat.dist(c, i) <= r) {
 			mask[i] = 0;
 			taken.push(i);
 		}
 		const after = mask.slice();
-		prune(after, w, h);
-		if (largest(after, w, h, keep).reduce((a, b) => a + b, 0) < (size - taken.length) * .92) for (const i of taken) mask[i] = 1;
+		prune(after, lat);
+		if (largest(after, lat, keep).reduce((a, b) => a + b, 0) < (size - taken.length) * .92) for (const i of taken) mask[i] = 1;
 	}
-	/** Hex distance between two positions. */
-	function dist(w, a, b) {
-		const cube = (i) => {
-			const x = i % w, y = Math.floor(i / w);
-			const q = x, r = y - (x - (x & 1) >> 1);
-			return [
-				q,
-				r,
-				-q - r
-			];
-		};
-		const [p, q, r] = cube(a), [s, t, u] = cube(b);
-		return Math.max(Math.abs(p - s), Math.abs(q - t), Math.abs(r - u));
-	}
-	/** Hole forms, as steps from the centre cell: one, a pair, a line of three, a triangle, a rosette of seven. */
-	var HOLES = [
-		[[]],
-		[[], [0]],
-		[
-			[],
-			[0],
-			[0, 0]
-		],
-		[
-			[],
-			[0],
-			[1]
-		],
-		[
-			[],
-			[0],
-			[1],
-			[2],
-			[3],
-			[4],
-			[5]
-		]
-	];
 	/** Punches a compact hole (bigger forms on bigger combs) at least two steps inside, three from other holes. */
-	function punch(rng, mask, w, h, holes, size) {
+	function punch(rng, mask, lat, holes, size) {
+		const { w, h } = lat;
 		const deep = [];
 		for (let i = 0; i < w * h; i++) {
 			if (!mask[i]) continue;
-			const ring1 = around(w, h, i);
+			const ring1 = lat.around(i);
 			if (!ring1.every((k) => k >= 0 && mask[k])) continue;
-			if (!ring1.every((k) => around(w, h, k).every((m) => m >= 0 && mask[m]))) continue;
-			if (holes.some((hh) => dist(w, hh, i) < 4)) continue;
+			if (!ring1.every((k) => lat.around(k).every((m) => m >= 0 && mask[m]))) continue;
+			if (holes.some((hh) => lat.dist(hh, i) < 4)) continue;
 			deep.push(i);
 		}
 		if (!deep.length) return;
@@ -2643,17 +2811,17 @@ var gen = (function(exports) {
 			3
 		] : [0, 1];
 		const i = deep[Math.floor(rng() * deep.length)];
-		const turn = Math.floor(rng() * 6);
-		const take = HOLES[forms[Math.floor(rng() * forms.length)]].map((path) => {
+		const turn = Math.floor(rng() * lat.full(i));
+		const take = lat.holeForms(i)[forms[Math.floor(rng() * forms.length)]].map((path) => {
 			let at = i;
 			for (const d of path) {
-				const k = around(w, h, at)[(d + turn) % 6];
+				const k = lat.around(at)[(d + turn) % lat.full(at)];
 				if (k < 0) return -1;
 				at = k;
 			}
 			return at;
 		});
-		const fits = take.every((t) => t >= 0 && mask[t] && around(w, h, t).every((k) => k >= 0 && mask[k]));
+		const fits = take.every((t) => t >= 0 && mask[t] && lat.around(t).every((k) => k >= 0 && mask[k]));
 		for (const t of fits ? take : [i]) {
 			mask[t] = 0;
 			holes.push(t);

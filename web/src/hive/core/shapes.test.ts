@@ -129,3 +129,57 @@ test('air scatters gaps freely: some side by side, and now and then cutting the 
   expect(split).toBeGreaterThan(0);
   expect(pairs).toBeGreaterThan(10);
 });
+
+// ---- other tilings: octagons (doubled coordinates, squares at odd/odd) and blocks (a mask of units) ----
+const OCT_RING: Record<string, number[][]> = { oct: [[0, -2], [1, -1], [2, 0], [1, 1], [0, 2], [-1, 1], [-2, 0], [-1, -1]], sq: [[1, -1], [1, 1], [-1, 1], [-1, -1]] };
+const octAround = (m: Uint8Array, w: number, h: number, i: number) => {
+  const x = i % w, y = Math.floor(i / w);
+  return OCT_RING[x & 1 ? 'sq' : 'oct'].filter(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < w && y + dy < h && m[(y + dy) * w + x + dx]).length;
+};
+const KING = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
+const unitAround = (m: Uint8Array, w: number, h: number, i: number) => {
+  const x = i % w, y = Math.floor(i / w);
+  return KING.filter(([dx, dy]) => x + dx >= 0 && y + dy >= 0 && x + dx < w && y + dy < h && m[(y + dy) * w + x + dx]).length;
+};
+const count = (m: Uint8Array) => m.reduce((a, b) => a + b, 0);
+
+test('octagon combs: no position of mixed parity, every square with 3+ octagons, every octagon with 3+ neighbours', () => {
+  for (const [w, h] of [[9, 7], [17, 11], [29, 17]]) for (const style of STYLES) for (let s = 1; s <= 2; s++) {
+    const m = shape(makeRng(s), w, h, { style, tiling: 'oct', holes: 1, air: 0.5 });
+    // (thin families on small boards may not survive pruning, as on hexagons: the generator then tries another comb)
+    if (!(['ring', 'columns', 'islands'].includes(style) && w * h < 300)) expect(count(m), `${style} ${w}x${h} ${s}`).toBeGreaterThan(0);
+    for (let i = 0; i < w * h; i++) {
+      if (!m[i]) continue;
+      const x = i % w, y = Math.floor(i / w);
+      expect((x & 1) === (y & 1), `${style} parity at ${x},${y}`).toBe(true);
+      expect(octAround(m, w, h, i), `${style} ${s} ${x},${y}`).toBeGreaterThanOrEqual(3);
+    }
+  }
+});
+
+test('blocks combs on units: every style fills a fair share, no unit hangs on by two or fewer', () => {
+  for (const [w, h] of [[13, 9], [33, 17]]) for (const style of STYLES) for (let s = 1; s <= 2; s++) {
+    const m = shape(makeRng(s), w, h, { style, tiling: 'blocks', air: 0.3 });
+    expect(count(m), `${style} ${w}x${h} ${s}`).toBeGreaterThan(w * h * 0.2);
+    for (let i = 0; i < w * h; i++) if (m[i]) expect(unitAround(m, w, h, i), `${style} ${s} ${i}`).toBeGreaterThan(2);
+  }
+});
+
+test('mirrored octagon and blocks combs are their own mirror images', () => {
+  for (const tiling of ['oct', 'blocks']) for (const symmetry of ['vertical', 'horizontal', 'both']) for (let s = 1; s <= 4; s++) {
+    const w = 15, h = 11, m = shape(makeRng(s), w, h, { style: 'blob', tiling, symmetry });
+    for (let i = 0; i < w * h; i++) {
+      const x = i % w, y = Math.floor(i / w);
+      if (symmetry !== 'horizontal') expect(m[(h - 1 - y) * w + x], `${tiling} ${symmetry} ${s} ${x},${y}`).toBe(m[i]);
+      if (symmetry !== 'vertical') expect(m[y * w + (w - 1 - x)], `${tiling} ${symmetry} ${s} ${x},${y}`).toBe(m[i]);
+    }
+  }
+});
+
+test('an octagon comb never keeps a square that touches only two octagons', () => {
+  // a hexagon-family comb filling most of a small board: its rim has squares beside two octagons only, all pruned
+  for (let s = 1; s <= 20; s++) {
+    const w = 9, h = 9, m = shape(makeRng(s), w, h, { style: 'diamond', tiling: 'oct', fill: 0.9 });
+    for (let i = 0; i < w * h; i++) if (m[i] && (i % w) & 1) expect(octAround(m, w, h, i), `seed ${s} at ${i}`).toBeGreaterThanOrEqual(3);
+  }
+});

@@ -3,31 +3,30 @@
 // centred, so a hexagon stays a hexagon and a bean keeps its dent. A little noise makes it its own; it may be symmetric
 // (top to bottom, left to right on odd widths, or both). Nubs are pruned, small gaps filled, and holes for line clues
 // punched well inside, apart from each other. `air` (0..1) bites bays into the rim and scatters gaps through it.
-import { DIRS, step } from './grid.js';
+import { latticeOf } from './lattice.js';
 import { shuffle } from './random.js';
 
 export const STYLES = ['hexagon', 'lobes', 'ring', 'bean', 'flower', 'blob', 'columns', 'islands', 'hourglass', 'diamond', 'triangle', 'wild'];
 
-const S3 = Math.sqrt(3);
-const px = (x) => x * 1.5;
-const py = (x, y) => (y + (x & 1) * 0.5) * S3;
 
 /**
  * A mask (1 = cell) of w × h positions. opts: { style, fill (share of positions that are cells), holes, symmetry
- * ('none' | 'vertical' | 'horizontal' | 'both'), air (0..1, default 0) }.
+ * ('none' | 'vertical' | 'horizontal' | 'both'), air (0..1, default 0), tiling ('hex' | 'oct' | 'blocks', default hex:
+ * octagon boards in doubled coordinates, blocks on units) }.
  * @returns {Uint8Array}
  */
 export function shape(rng, w, h, opts = {}) {
+  const lat = latticeOf(opts.tiling ?? 'hex', w, h);
   const style = opts.style ?? STYLES[Math.floor(rng() * STYLES.length)];
-  let symmetry = opts.symmetry ?? pickSymmetry(rng, w);
+  let symmetry = opts.symmetry ?? lat.pickSymmetry(rng);
   // a bean mirrored top to bottom would have a dent on both sides
   if (style === 'bean' && !opts.symmetry) symmetry = symmetry === 'both' ? 'horizontal' : symmetry === 'vertical' ? 'none' : symmetry;
   // a wild comb is random through and through: a mirror would make it a bow tie
   if (style === 'wild' && !opts.symmetry) symmetry = 'none';
   // air's bays and thinner shapes count fully from about 15 × 10 up, less below: a small board has little room to spare
   // (its gaps count fully: they are what makes a small comb more than a blot)
-  const air = (opts.air ?? 0) * Math.min(1, Math.sqrt((w * h) / 150)), gapAir = opts.air ?? 0;
-  const cx = px(w - 1) / 2, cy = (py(0, h - 1) + py(1, 0)) / 2, rx = px(w - 1) / 2 + 0.75, ry = (h * S3) / 2;
+  const air = (opts.air ?? 0) * Math.min(1, Math.sqrt(lat.size / 150)), gapAir = opts.air ?? 0;
+  const { cx, cy, rx, ry } = lat.extent;
   // proportions: shapes of their own (hexagon, bean, diamond) keep them; the others stretch towards the board's
   // (columns and islands all the way, so they spread over it; flowers and triangles half way: their points reach the
   // board's top and bottom first, so unstretched they would leave its sides empty)
@@ -35,49 +34,53 @@ export function shape(rng, w, h, opts = {}) {
   const half = 0.4 + rng() * 0.3;
   const stretch = { lobes: rng(), blob: rng(), hourglass: rng(), ring: Math.min(1, 0.4 / Math.max(0.01, wide - 1)) * rng(), columns: 1, islands: 1, wild: 1, flower: half, triangle: half }[style] ?? 0;
   const ax = 1 + stretch * (wide - 1);
-  const base = family(rng, style, air, w * h);
+  const base = family(rng, style, air, lat.size);
   // as large as the outline fits on the board (the edge cuts none of it off), a little smaller now and then
-  const unit = style === 'wild' ? ry * 0.98 : fit(base, w, h, cx, cy, ax) * (0.9 + rng() * 0.1);
+  const unit = style === 'wild' ? ry * 0.98 : fit(base, lat, cx, cy, ax) * (0.9 + rng() * 0.1);
   const field = new Float64Array(w * h);
-  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) field[y * w + x] = base((px(x) - cx) / (unit * ax), (py(x, y) - cy) / unit) + rng() * 0.06;
-  symmetrise(field, w, h, symmetry, (a, b) => (a + b) / 2);
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) {
+    if (!lat.onLattice(x, y)) { field[y * w + x] = -Infinity; continue; }
+    const [X, Y] = lat.centre(x, y);
+    field[y * w + x] = base((X - cx) / (unit * ax), (Y - cy) / unit) + rng() * 0.06;
+  }
+  symmetrise(field, lat, symmetry, (a, b) => (a + b) / 2);
   // the family's own outline (its field above 0), or a share of the board when opts.fill asks for one
-  const sorted = Array.from(field).sort((a, b) => b - a);
+  const sorted = Array.from(field).filter((v) => v > -Infinity).sort((a, b) => b - a);
   // (wild combs: a share of the board, 42-55 %, is land, 50-62 % on small boards: noise has no outline of its own)
-  const share = opts.fill ?? (style === 'wild' ? (w * h < 150 ? 0.5 : 0.42) + rng() * 0.13 : 0);
+  const share = opts.fill ?? (style === 'wild' ? (lat.size < 150 ? 0.5 : 0.42) + rng() * 0.13 : 0);
   const cut = share ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] : 0;
   // every piece of a fair size stays (islands are pieces; lakes, bays and gaps may cut a comb apart), scraps go
-  const keep = Math.max(12, Math.round(w * h * 0.04));
+  const keep = Math.max(12, Math.round(lat.size * 0.04));
   let mask = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) mask[i] = field[i] > cut ? 1 : 0;
-  mask = largest(mask, w, h, keep);
-  prune(mask, w, h);
-  fillGaps(mask, w, h);
-  mask = largest(mask, w, h, keep);
+  mask = largest(mask, lat, keep);
+  prune(mask, lat);
+  fillGaps(mask, lat);
+  mask = largest(mask, lat, keep);
   // bays bitten into the rim (round combs get one even without air: their outline is plain), then gaps inside; shapes
   // known by their corners and points (hexagon, lobes, bean, flower, hourglass, diamond, triangle) get no bays: a bay takes a
   // corner off and the shape turns into a blob; their air is all in gaps
   const round = style === 'blob';
   const crisp = ['hexagon', 'lobes', 'bean', 'flower', 'hourglass', 'diamond', 'triangle'].includes(style);
   const bays = crisp ? 0 : Math.round(air * 3) + (round && rng() < 0.6 ? 1 : 0);
-  for (let k = 0; k < bays; k++) bite(rng, mask, w, h, keep);
-  prune(mask, w, h);
-  mask = largest(mask, w, h, keep);
+  for (let k = 0; k < bays; k++) bite(rng, mask, lat, keep);
+  prune(mask, lat);
+  mask = largest(mask, lat, keep);
   // now and then a rift cuts the comb in two (more often with more air), then gaps, then holes for line clues; a thin
   // comb that pruning and scraps would then shred by more than 15 % (gaps with their mirror images leave thin necks)
   // tries again with half the air, then with none
   const solid = mask;
   const finish = (a) => {
     const m = solid.slice();
-    if (rng() < 0.3 * a) for (let t = 0; t < 6 && !rift(rng, m, w, h, keep); t++);
-    if (a > 0.05) lace(rng, m, w, h, a, symmetry);
+    if (rng() < 0.3 * a) for (let t = 0; t < 6 && !rift(rng, m, lat, keep); t++);
+    if (a > 0.05) lace(rng, m, lat, a, symmetry);
     const size = m.reduce((a, b) => a + b, 0);
     const holes = [];
-    for (let k = 0; k < (opts.holes ?? 0); k++) punch(rng, m, w, h, holes, size);
-    symmetrise(m, w, h, symmetry, (a, b) => a & b);
+    for (let k = 0; k < (opts.holes ?? 0); k++) punch(rng, m, lat, holes, size);
+    symmetrise(m, lat, symmetry, (a, b) => a & b);
     const pre = m.reduce((x, y) => x + y, 0);
-    prune(m, w, h);
-    const out = largest(m, w, h, keep);
+    prune(m, lat);
+    const out = largest(m, lat, keep);
     return { out, fine: out.reduce((x, y) => x + y, 0) >= pre * 0.85 };
   };
   for (const a of opts.lace === false ? [0] : [gapAir, gapAir / 2, 0]) {
@@ -85,13 +88,13 @@ export function shape(rng, w, h, opts = {}) {
     mask = out;
     if (fine) break;
   }
-  return centre(mask, w, h, symmetry);
+  return centre(mask, lat, symmetry);
 }
 
 /** The largest unit (board units per field unit) at which no position just off the board lies inside the outline. */
-function fit(f, w, h, cx, cy, ax) {
-  const off = [];
-  for (let x = -1; x <= w; x++) for (let y = -1; y <= h; y++) if (x < 0 || y < 0 || x >= w || y >= h) off.push([px(x) - cx, py(x, y) - cy]);
+function fit(f, lat, cx, cy, ax) {
+  const { w, h } = lat, off = [];
+  for (let x = -1; x <= w; x++) for (let y = -1; y <= h; y++) if ((x < 0 || y < 0 || x >= w || y >= h) && lat.onLattice(x, y)) { const [X, Y] = lat.centre(x, y); off.push([X - cx, Y - cy]); }
   let lo = 0.5, hi = 40;
   for (let k = 0; k < 24; k++) {
     const mid = (lo + hi) / 2;
@@ -100,24 +103,17 @@ function fit(f, w, h, cx, cy, ax) {
   return lo;
 }
 
-/** The comb moved to the middle of the board (left to right by whole pairs of columns: the hex grid's rows stay). */
-function centre(mask, w, h, symmetry) {
+/** The comb moved to the middle of the board (by steps that keep the lattice: on hexagons whole pairs of columns). */
+function centre(mask, lat, symmetry) {
+  const { w, h } = lat;
   let x0 = w, x1 = -1, y0 = h, y1 = -1;
   for (let i = 0; i < w * h; i++) if (mask[i]) { const x = i % w, y = Math.floor(i / w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   if (x1 < 0) return mask;
-  const dx = symmetry === 'horizontal' || symmetry === 'both' ? 0 : 2 * Math.round((w - 1 - x1 - x0) / 4);
-  const dy = symmetry === 'vertical' || symmetry === 'both' ? 0 : Math.round((h - 1 - y1 - y0) / 2);
+  const [dx, dy] = lat.shift(x0, x1, y0, y1, symmetry);
   if (!dx && !dy) return mask;
   const out = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) if (mask[i]) out[(Math.floor(i / w) + dy) * w + (i % w) + dx] = 1;
   return out;
-}
-
-/** Most combs are free; a few mirror top to bottom, left to right (odd widths only: the hex grid) or both. */
-function pickSymmetry(rng, w) {
-  const r = rng();
-  if (w % 2 === 0) return r < 0.75 ? 'none' : 'vertical';
-  return r < 0.6 ? 'none' : r < 0.8 ? 'vertical' : r < 0.95 ? 'horizontal' : 'both';
 }
 
 /** The base field of a family over normalised coordinates (the board is about -1..1 both ways). */
@@ -219,17 +215,14 @@ function fractal(rng, freq, octaves) {
   };
 }
 
-/** The position mirrored top to bottom in the same column (keeps the hex grid), or null off the board. */
-function flipY(w, h, x, y) { const m = h - 1 - y - (x & 1); return m >= 0 && m < h ? m : null; }
-
 /** Combines each value with its mirror images: f(a, b) for each pair (in place). */
-function symmetrise(arr, w, h, symmetry, f) {
+function symmetrise(arr, lat, symmetry, f) {
   if (symmetry === 'none') return;
-  const pairs = [];
+  const { w, h } = lat, pairs = [];
   for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) {
     const i = y * w + x;
-    if (symmetry === 'vertical' || symmetry === 'both') { const m = flipY(w, h, x, y); pairs.push([i, m === null ? -1 : m * w + x]); }
-    if ((symmetry === 'horizontal' || symmetry === 'both') && w % 2 === 1) pairs.push([i, y * w + (w - 1 - x)]);
+    if (symmetry === 'vertical' || symmetry === 'both') { const m = lat.flipY(x, y); pairs.push([i, m === null ? -1 : m]); }
+    if (symmetry === 'horizontal' || symmetry === 'both') { const m = lat.flipX(x, y); if (m !== null) pairs.push([i, m]); }
   }
   for (const [i, j] of pairs) {
     if (j < 0) { arr[i] = f(arr[i], 0); continue; }
@@ -238,11 +231,11 @@ function symmetrise(arr, w, h, symmetry, f) {
   }
 }
 
-const around = (w, h, i) => DIRS.map((d) => step(w, h, i % w, Math.floor(i / w), d)).map((p) => (p ? p[1] * w + p[0] : -1));
-const cellsAround = (mask, w, h, i) => around(w, h, i).filter((k) => k >= 0 && mask[k]).length;
+const cellsAround = (mask, lat, i) => lat.around(i).filter((k) => k >= 0 && mask[k]).length;
 
 /** Keeps the largest group of touching cells (`keep`: also every other group of at least that many cells). */
-function largest(mask, w, h, keep = Infinity) {
+function largest(mask, lat, keep = Infinity) {
+  const { w, h } = lat;
   const comp = new Int32Array(w * h).fill(-1), sizes = new Map();
   let best = -1, bestSize = 0;
   for (let i = 0; i < w * h; i++) {
@@ -253,7 +246,7 @@ function largest(mask, w, h, keep = Infinity) {
     while (stack.length) {
       const j = stack.pop();
       size++;
-      for (const k of around(w, h, j)) if (k >= 0 && mask[k] && comp[k] < 0) { comp[k] = i; stack.push(k); }
+      for (const k of lat.around(j)) if (k >= 0 && mask[k] && comp[k] < 0) { comp[k] = i; stack.push(k); }
     }
     if (size > bestSize) { bestSize = size; best = i; }
     sizes.set(i, size);
@@ -264,16 +257,18 @@ function largest(mask, w, h, keep = Infinity) {
 }
 
 /** Drops cells hanging on by two neighbours or fewer, until none is left. */
-function prune(mask, w, h) {
+function prune(mask, lat) {
+  const { w, h } = lat;
+  // (on octagon boards this keeps a square only with three of its four octagons)
   for (let changed = true; changed;) {
     changed = false;
-    for (let i = 0; i < w * h; i++) if (mask[i] && cellsAround(mask, w, h, i) <= 2) { mask[i] = 0; changed = true; }
+    for (let i = 0; i < w * h; i++) if (mask[i] && cellsAround(mask, lat, i) <= 2) { mask[i] = 0; changed = true; }
   }
 }
 
-/** Fills gaps that have five or six cells around them (bites, not holes). */
-function fillGaps(mask, w, h) {
-  for (let i = 0; i < w * h; i++) if (!mask[i] && cellsAround(mask, w, h, i) >= 5) mask[i] = 1;
+/** Fills gaps with five sixths or more of their neighbours cells (bites, not holes: on hexagons five or six). */
+function fillGaps(mask, lat) {
+  for (let i = 0; i < mask.length; i++) if (!mask[i] && lat.valid(i) && cellsAround(mask, lat, i) >= Math.ceil((lat.full(i) * 5) / 6)) mask[i] = 1;
 }
 
 /**
@@ -282,24 +277,24 @@ function fillGaps(mask, w, h) {
  * where they cut the comb apart. A gap that would leave a cell beside it hanging on by two neighbours or fewer stays comb
  * (pruning would eat it).
  */
-function lace(rng, mask, w, h, air, symmetry) {
+function lace(rng, mask, lat, air, symmetry) {
   // (a mirrored comb takes each gap's mirror images too: fewer drawn, as many in the end)
   const images = symmetry === 'both' ? 4 : symmetry === 'none' ? 1 : 2;
   const size = mask.reduce((a, b) => a + b, 0);
   let left = Math.max(1, Math.round(((0.06 + 0.2 * air) * size) / images));
-  const held = (i) => i >= 0 && mask[i] && cellsAround(mask, w, h, i) <= 2;
+  const held = (i) => i >= 0 && mask[i] && cellsAround(mask, lat, i) <= 2;
   const take = (cells) => {
     for (const c of cells) mask[c] = 0;
-    if (cells.some((c) => around(w, h, c).some(held))) { for (const c of cells) mask[c] = 1; return 0; }
+    if (cells.some((c) => lat.around(c).some(held))) { for (const c of cells) mask[c] = 1; return 0; }
     return cells.length;
   };
   // inside cells first (in random order), a few rim cells among them
   const all = [];
-  for (let i = 0; i < w * h; i++) if (mask[i]) all.push([i, rng() * (cellsAround(mask, w, h, i) === 6 ? 1 : 0.35)]);
+  for (let i = 0; i < mask.length; i++) if (mask[i]) all.push([i, rng() * (cellsAround(mask, lat, i) === lat.full(i) ? 1 : 0.35)]);
   for (const [i] of all.sort((a, b) => b[1] - a[1])) {
     if (left <= 0) break;
     if (!mask[i]) continue;
-    const next = around(w, h, i).filter((k) => k >= 0 && mask[k]);
+    const next = lat.around(i).filter((k) => k >= 0 && mask[k]);
     left -= take(rng() < 0.3 && next.length ? [i, next[Math.floor(rng() * next.length)]] : [i]);
   }
 }
@@ -308,35 +303,47 @@ function lace(rng, mask, w, h, air, symmetry) {
  * A rift: a winding crack of gaps from the rim across the comb until it meets the outside again. Kept (true) only when it
  * leaves two or more pieces, each of a fair size, and loses no more to scraps and pruning than the crack itself.
  */
-function rift(rng, mask, w, h, keep) {
+function rift(rng, mask, lat, keep) {
+  const { w, h } = lat;
   const rim = [];
-  for (let i = 0; i < w * h; i++) if (mask[i] && around(w, h, i).some((k) => k < 0 || !mask[k])) rim.push(i);
+  for (let i = 0; i < w * h; i++) if (mask[i] && lat.around(i).some((k) => k < 0 || !mask[k])) rim.push(i);
   if (!rim.length) return false;
   let at = rim[Math.floor(rng() * rim.length)];
   // head inwards: the direction whose neighbour has the most comb around it
-  let dir = [0, 1, 2, 3, 4, 5].sort((a, b) => depth(mask, w, h, around(w, h, at)[b]) - depth(mask, w, h, around(w, h, at)[a]))[0];
+  const first = lat.around(at).map((_, d) => d).sort((a, b) => depth(mask, lat, lat.around(at)[b]) - depth(mask, lat, lat.around(at)[a]))[0];
   const size = mask.reduce((a, b) => a + b, 0), taken = [];
+  // hexagons keep a ring index; elsewhere (rings of 8 and 4) a heading, and each step takes the neighbour nearest to it
+  let dir = first, heading = lat.tiling === 'hex' ? 0 : angle(lat, at, lat.around(at)[first]);
   for (let n = 0; n < w + h && at >= 0 && mask[at]; n++) {
     mask[at] = 0;
     taken.push(at);
-    // mostly straight on, now and then a sixth of a turn
+    // mostly straight on, now and then a sixth (an eighth) of a turn
     const turn = rng();
-    if (turn < 0.2) dir = (dir + 5) % 6; else if (turn < 0.4) dir = (dir + 1) % 6;
-    at = around(w, h, at)[dir];
+    if (lat.tiling === 'hex') {
+      if (turn < 0.2) dir = (dir + 5) % 6; else if (turn < 0.4) dir = (dir + 1) % 6;
+      at = lat.around(at)[dir];
+    } else {
+      if (turn < 0.2) heading -= Math.PI / 4; else if (turn < 0.4) heading += Math.PI / 4;
+      const from = at;
+      at = lat.around(from).filter((k) => k >= 0).sort((p, q) => off(angle(lat, from, p), heading) - off(angle(lat, from, q), heading))[0] ?? -1;
+    }
   }
   const after = mask.slice();
-  prune(after, w, h);
-  const kept = largest(after, w, h, keep);
+  prune(after, lat);
+  const kept = largest(after, lat, keep);
   const left = kept.reduce((a, b) => a + b, 0);
-  if (pieces(kept, w, h) >= 2 && left >= (size - taken.length) * 0.92) { mask.set(kept); return true; }
+  if (pieces(kept, lat) >= 2 && left >= (size - taken.length) * 0.92) { mask.set(kept); return true; }
   for (const i of taken) mask[i] = 1;
   return false;
 }
 
-const depth = (mask, w, h, i) => (i < 0 || !mask[i] ? -1 : cellsAround(mask, w, h, i));
+const depth = (mask, lat, i) => (i < 0 || !mask[i] ? -1 : cellsAround(mask, lat, i));
+const angle = (lat, i, j) => { const [x1, y1] = lat.centre(i % lat.w, Math.floor(i / lat.w)), [x2, y2] = lat.centre(j % lat.w, Math.floor(j / lat.w)); return Math.atan2(y2 - y1, x2 - x1); };
+const off = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
 /** How many separate pieces a mask has. */
-function pieces(mask, w, h) {
+function pieces(mask, lat) {
+  const { w, h } = lat;
   const seen = new Uint8Array(w * h);
   let n = 0;
   for (let i = 0; i < w * h; i++) {
@@ -344,59 +351,52 @@ function pieces(mask, w, h) {
     n++;
     const stack = [i];
     seen[i] = 1;
-    while (stack.length) for (const k of around(w, h, stack.pop())) if (k >= 0 && mask[k] && !seen[k]) { seen[k] = 1; stack.push(k); }
+    while (stack.length) for (const k of lat.around(stack.pop())) if (k >= 0 && mask[k] && !seen[k]) { seen[k] = 1; stack.push(k); }
   }
   return n;
 }
 
 /** Bites a bay out of the rim: a round notch two or three cells deep where the comb meets the outside. */
-function bite(rng, mask, w, h, keep) {
+function bite(rng, mask, lat, keep) {
+  const { w, h } = lat;
   const rim = [];
-  for (let i = 0; i < w * h; i++) if (mask[i] && around(w, h, i).some((k) => k < 0 || !mask[k])) rim.push(i);
+  for (let i = 0; i < w * h; i++) if (mask[i] && lat.around(i).some((k) => k < 0 || !mask[k])) rim.push(i);
   if (!rim.length) return;
   const c = rim[Math.floor(rng() * rim.length)];
   const size = mask.reduce((a, b) => a + b, 0);
   const r = size > 250 ? 3 : size > 90 ? 2 : 1;
   const taken = [];
-  for (let i = 0; i < w * h; i++) if (mask[i] && dist(w, c, i) <= r) { mask[i] = 0; taken.push(i); }
+  for (let i = 0; i < w * h; i++) if (mask[i] && lat.dist(c, i) <= r) { mask[i] = 0; taken.push(i); }
   // a bay may cut the comb apart, but one that leaves scraps or thin necks for pruning to eat goes back
   const after = mask.slice();
-  prune(after, w, h);
-  const kept = largest(after, w, h, keep).reduce((a, b) => a + b, 0);
+  prune(after, lat);
+  const kept = largest(after, lat, keep).reduce((a, b) => a + b, 0);
   if (kept < (size - taken.length) * 0.92) for (const i of taken) mask[i] = 1;
 }
 
-/** Hex distance between two positions. */
-function dist(w, a, b) {
-  const cube = (i) => { const x = i % w, y = Math.floor(i / w); const q = x, r = y - ((x - (x & 1)) >> 1); return [q, r, -q - r]; };
-  const [p, q, r] = cube(a), [s, t, u] = cube(b);
-  return Math.max(Math.abs(p - s), Math.abs(q - t), Math.abs(r - u));
-}
-
-/** Hole forms, as steps from the centre cell: one, a pair, a line of three, a triangle, a rosette of seven. */
-const HOLES = [[[]], [[], [0]], [[], [0], [0, 0]], [[], [0], [1]], [[], [0], [1], [2], [3], [4], [5]]];
 
 /** Punches a compact hole (bigger forms on bigger combs) at least two steps inside, three from other holes. */
-function punch(rng, mask, w, h, holes, size) {
+function punch(rng, mask, lat, holes, size) {
+  const { w, h } = lat;
   const deep = [];
   for (let i = 0; i < w * h; i++) {
     if (!mask[i]) continue;
-    const ring1 = around(w, h, i);
+    const ring1 = lat.around(i);
     if (!ring1.every((k) => k >= 0 && mask[k])) continue;
-    if (!ring1.every((k) => around(w, h, k).every((m) => m >= 0 && mask[m]))) continue;
-    if (holes.some((hh) => dist(w, hh, i) < 4)) continue;
+    if (!ring1.every((k) => lat.around(k).every((m) => m >= 0 && mask[m]))) continue;
+    if (holes.some((hh) => lat.dist(hh, i) < 4)) continue;
     deep.push(i);
   }
   if (!deep.length) return;
   const forms = size > 250 ? [1, 2, 3, 4] : size > 120 ? [1, 2, 3] : [0, 1];
   const i = deep[Math.floor(rng() * deep.length)];
-  const turn = Math.floor(rng() * 6);
-  const take = HOLES[forms[Math.floor(rng() * forms.length)]].map((path) => {
+  const turn = Math.floor(rng() * lat.full(i));
+  const take = lat.holeForms(i)[forms[Math.floor(rng() * forms.length)]].map((path) => {
     let at = i;
-    for (const d of path) { const k = around(w, h, at)[(d + turn) % 6]; if (k < 0) return -1; at = k; }
+    for (const d of path) { const k = lat.around(at)[(d + turn) % lat.full(at)]; if (k < 0) return -1; at = k; }
     return at;
   });
   // a form that does not fit (or would cut the comb thin) becomes a single cell
-  const fits = take.every((t) => t >= 0 && mask[t] && around(w, h, t).every((k) => k >= 0 && mask[k]));
+  const fits = take.every((t) => t >= 0 && mask[t] && lat.around(t).every((k) => k >= 0 && mask[k]));
   for (const t of fits ? take : [i]) { mask[t] = 0; holes.push(t); }
 }
