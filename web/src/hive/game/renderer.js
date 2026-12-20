@@ -13,6 +13,8 @@ import { boardFrame } from '../../shared/frames';
 import { drawBang, drawPlayer, outfit, setDeco, use } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
 import { APART, HIDDEN, RADIUS, TOGETHER, clueValue } from '../core/rules.js';
+import { UNIT } from '../core/tilings/blocks.js';
+import { cornerJoints } from '../core/tilings/joints.js';
 import { badgeAt, badgesOf, patchAt, patchEdges } from './patches.js';
 import { lowerChain, pickCell, scaled, shapePath, standPath, upperChain } from './shape-path.js';
 
@@ -408,6 +410,16 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       if (lit.size && !lit.has(c) && !sources.has(c)) {
         standPath(lctx, scaled(outlineOf(c), 0.97), sx, sy, u, u * 0.97 * RISE); lctx.fillStyle = C.veil; lctx.fill();
       }
+    }
+    // blocks: where two cells touch only at a corner, a small wax joint (they count each other)
+    let joints = [];
+    if (board.tiling === 'blocks') joints = board._joints ??= cornerJoints(board);
+    for (const j of joints) {
+      const [sx, sy] = toScreen(j.x, j.y), d = 0.17 * UNIT * u;
+      lctx.beginPath(); lctx.moveTo(sx, sy - d); lctx.lineTo(sx + d, sy); lctx.lineTo(sx, sy + d); lctx.lineTo(sx - d, sy); lctx.closePath();
+      lctx.fillStyle = hidden ? C.shape : C.wall[0]; lctx.fill();
+      lctx.lineWidth = Math.max(1, u * 0.048); lctx.strokeStyle = hidden ? C.shapeEdge : C.capEdge; lctx.stroke();
+      if (lit.size && !j.cells.some((c) => lit.has(c) || sources.has(c))) { lctx.fillStyle = C.veil; lctx.fill(); }
     }
     // patches: the seams between their own cells soft, a dark border round each (where two touch, one border)
     if (!hidden && board.patches.length) {
