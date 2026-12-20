@@ -119,13 +119,6 @@ header > .head-actions:last-child { justify-self: stretch; }
 /* the title first: it gets its full width while it can, and the corner what is left, at least More alone (HeadActions
    sets --corner and folds what does not fit); centred while there is room, a little left of the middle when not */
 header:has(> .head-actions) { grid-template-columns: minmax(auto, 1fr) auto minmax(var(--corner, 0px), 1fr); }
-/* the back link loses its name when the title needs the room (HeadActions decides, not the width of the screen) */
-@media (max-width: 400px) {
-  header:has(> .head-actions):not(.back-small) .back { padding-right: 0.95rem; }
-  header:has(> .head-actions):not(.back-small) .back-label { position: static; width: auto; height: auto; clip-path: none; }
-}
-header.back-small .back { padding-right: 0.25rem; }
-header.back-small .back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .head-actions > .head-btn, .head-more > .head-btn { flex: none; }
 /* like the play bar's buttons: the icon over its name */
 .head-actions .head-btn { flex-direction: column; gap: 0.15rem; height: 3rem; min-width: 3.6rem; min-height: 0; padding: 0 0.5rem;

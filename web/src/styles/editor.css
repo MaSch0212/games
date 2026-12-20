@@ -33,6 +33,12 @@ body.editor header { max-width: 1100px; }
 .ed-check.bad { color: var(--danger-text); }
 .ed-check.ok .ed-check-text .i { color: var(--ok); }
 .ed-check-text { overflow: hidden; text-overflow: ellipsis; }
+/* a phone: the name a little smaller, the check's words on a second line rather than cut off */
+@media (max-width: 440px) {
+  .ed-name input { font-size: 0.85em; padding-inline: 0.2rem; }
+  .ed-check.level-facts { flex-wrap: wrap; row-gap: 0; white-space: normal; }
+  .ed-check-text { text-wrap: balance; }
+}
 .ed-save { justify-self: end; }
 .ed-save > button { min-width: 3.6rem; height: 3rem; font-size: 0.7rem; }
 

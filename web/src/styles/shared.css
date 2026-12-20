@@ -180,11 +180,10 @@ button.primary:active:not(:disabled) { box-shadow: 0 1px 0 #b5741c, inset 0 1px 
 }
 .back:hover .back-icon { transform: translateX(-2px); }
 .back-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* narrow phones: the coin alone; the label stays for screen readers */
-@media (max-width: 400px) {
-  .back { padding-right: 0.25rem; }
-  .back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}
+/* the coin alone where the name does not fit beside the page's title (shared/BackLink.tsx and HeadActions.tsx measure);
+   the label stays for screen readers */
+header.back-small .back { padding-right: 0.25rem; }
+header.back-small .back-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (prefers-reduced-motion: reduce) { .back, .back-icon { transition: none; } }
 .rate-stars button, .install-hint button { box-shadow: none; background: transparent; }
 .rate-stars button:hover:not(:disabled), .install-hint button:hover { background: transparent; }
