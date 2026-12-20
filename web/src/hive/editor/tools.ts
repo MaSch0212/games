@@ -4,6 +4,7 @@
 // line clue where none may be).
 import { DIRS, MAX_H, MAX_W, step } from '../core/grid.js';
 import { BEHIND, linesClash } from '../core/rules.js';
+import { geometryOf } from '../core/tilings/index.js';
 
 export type Line = [number, number, string, string];
 /**
@@ -289,6 +290,13 @@ export function placeLine(lv: EdLevel, tool: ToolId, s: Slot): EdLevel {
 
 export const WORK_W = 2 * MAX_W + 1;
 export const WORK_H = 2 * MAX_H + 1;
+/** The largest level of a tiling (hexagons 33 × 17, octagons 29 × 17, blocks 33 × 17). */
+const maxOf = (tiling?: Tiling) => { const g = geometryOf({ tiling, w: 1, h: 1 }); return { w: g.maxW, h: g.maxH }; };
+/** The workspace of a tiling: twice its largest level and one more (odd: octagons sit at even/even on it). */
+export function workspace(tiling?: Tiling): { w: number; h: number } {
+  const m = maxOf(tiling);
+  return { w: 2 * m.w + 1, h: 2 * m.h + 1 };
+}
 /** Where a trimmed level sat in the workspace: its leftmost column and, after the shift below, its top row. */
 export type Place = { mx: number; my: number };
 
@@ -296,7 +304,9 @@ export type Place = { mx: number; my: number };
  * Moving a comb left by an odd number of columns turns its high columns into low ones (odd-q: odd columns sit half a
  * cell lower); the columns that were odd then move a row down so every cell keeps its neighbours.
  */
-const down = (mx: number, x: number) => ((mx & 1) && (x & 1) ? 1 : 0);
+const down = (mx: number, x: number, tiling?: Tiling) => (!tiling && (mx & 1) && (x & 1) ? 1 : 0);
+// octagons move by even steps only (an octagon stays an octagon, a square a square)
+const even = (v: number) => v - (v & 1);
 
 export function cellsOf(lv: EdLevel): [number, number][] {
   const out: [number, number][] = [];
@@ -309,9 +319,16 @@ export function cellsOf(lv: EdLevel): [number, number][] {
  * and every column's offset swaps, which can save a row), and the size that gives. The first way that fits
  * MAX_W × MAX_H is taken, else the plain one.
  */
-function cutOf(cells: [number, number][]): { sx: number; my: number; w: number; h: number } {
+function cutOf(cells: [number, number][], tiling?: Tiling): { sx: number; my: number; w: number; h: number } {
   let mx = Infinity, Mx = -Infinity;
   for (const [x] of cells) { mx = Math.min(mx, x); Mx = Math.max(Mx, x); }
+  if (tiling) {
+    // octagons and blocks: no column offsets; octagons cut at even positions
+    let my = Infinity, My = -Infinity;
+    for (const [, y] of cells) { my = Math.min(my, y); My = Math.max(My, y); }
+    const sx = tiling === 'oct' ? even(mx) : mx, sy = tiling === 'oct' ? even(my) : my;
+    return { sx, my: sy, w: Mx - sx + 1, h: My - sy + 1 };
+  }
   const ways = [mx, mx - 1].map((sx) => {
     let my = Infinity, My = -Infinity;
     for (const [x, y] of cells) { const v = y + down(sx, x); my = Math.min(my, v); My = Math.max(My, v); }
@@ -325,31 +342,35 @@ export function extent(lv: EdLevel, extra?: [number, number]): { w: number; h: n
   const cells = cellsOf(lv);
   if (extra) cells.push(extra);
   if (!cells.length) return { w: 0, h: 0 };
-  const { w, h } = cutOf(cells);
+  const { w, h } = cutOf(cells, lv.tiling);
   return { w, h };
 }
 
-/** Whether a cell may be on (x, y): one is there already, or the comb with it still fits MAX_W × MAX_H. */
+/**
+ * Whether a cell may be on (x, y): one is there already, or the comb with it still fits its tiling's largest level
+ * (and on octagons, (x, y) is on the lattice).
+ */
 export function canPlace(lv: EdLevel, x: number, y: number): boolean {
   if (x < 0 || y < 0 || x >= lv.w || y >= lv.h) return false;
   if (lv.rows[y][x] !== '.') return true;
-  const e = extent(lv, [x, y]);
-  return e.w <= MAX_W && e.h <= MAX_H;
+  if (lv.tiling === 'oct' && (x + y) % 2) return false;
+  const e = extent(lv, [x, y]), m = maxOf(lv.tiling);
+  return e.w <= m.w && e.h <= m.h;
 }
 
 /** The comb cut out of the workspace (blank 1 × 1 for none), and where it sat. */
 export function trim(work: EdLevel): { lv: EdLevel; at: Place } {
   const cells = cellsOf(work);
   if (!cells.length) return { lv: blank(1, 1), at: { mx: 0, my: 0 } };
-  const { sx: mx, my, w, h } = cutOf(cells);
+  const { sx: mx, my, w, h } = cutOf(cells, work.tiling);
   const rows = Array.from({ length: h }, () => '.'.repeat(w).split('')), marks = rows.map((r) => [...r]);
   const patches = rows.map((r) => r.map(() => '.')), blocks = rows.map((r) => r.map(() => '.'));
   for (const [x, y] of cells) {
-    const Y = y + down(mx, x) - my, X = x - mx;
+    const Y = y + down(mx, x, work.tiling) - my, X = x - mx;
     rows[Y][X] = work.rows[y][x]; marks[Y][X] = work.marks[y][x]; patches[Y][X] = patchAt(work, x, y) ?? '.';
     blocks[Y][X] = work.blocks?.[y]?.[x] ?? '.';
   }
-  const lines = work.lines.map(([x, y, d, m]) => [x - mx, y + down(mx, x) - my, d, m] as Line);
+  const lines = work.lines.map(([x, y, d, m]) => [x - mx, y + down(mx, x, work.tiling) - my, d, m] as Line);
   const lv = withPatches({ w, h, rows: rows.map((r) => r.join('')), marks: marks.map((r) => r.join('')), lines, ...tilingOf({ tiling: work.tiling, blocks: work.tiling === 'blocks' ? blocks.map((r) => r.join('')) : undefined }) }, patches);
   return { lv, at: { mx, my } };
 }
@@ -360,11 +381,12 @@ export function filled(g: { w: number; h: number; rows: string[]; marks: string[
   return untrim({ w: g.w, h: g.h, rows: g.rows, marks: g.marks, lines: g.lines, ...(g.patches ? { patches: g.patches } : {}), ...tilingOf(g) }, at);
 }
 
-export function untrim(lv: EdLevel, at: Place, w = WORK_W, h = WORK_H): EdLevel {
+export function untrim(lv: EdLevel, at: Place, w = workspace(lv.tiling).w, h = workspace(lv.tiling).h): EdLevel {
+  if (lv.tiling === 'oct') at = { mx: even(at.mx), my: even(at.my) };
   const out = blank(w, h, lv.tiling);
   const rows = out.rows.map((r) => r.split('')), marks = out.marks.map((r) => r.split('')), patches = out.rows.map((r) => r.split(''));
   const blocks = out.rows.map((r) => r.split(''));
-  const to = (x: number, y: number): [number, number] => { const X = x + at.mx; return [X, y + at.my - down(at.mx, X)]; };
+  const to = (x: number, y: number): [number, number] => { const X = x + at.mx; return [X, y + at.my - down(at.mx, X, lv.tiling)]; };
   for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) {
     if (lv.rows[y][x] === '.') continue;
     const [X, Y] = to(x, y);
@@ -379,7 +401,8 @@ export function untrim(lv: EdLevel, at: Place, w = WORK_W, h = WORK_H): EdLevel 
 
 /** A level put in the middle of a fresh workspace (moved by an even number of columns: its shape stays as stored). */
 export function toWork(lv: EdLevel): EdLevel {
-  const mx = Math.floor((WORK_W - lv.w) / 4) * 2, my = Math.floor((WORK_H - lv.h) / 2);
+  const ws = workspace(lv.tiling);
+  const mx = Math.floor((ws.w - lv.w) / 4) * 2, my = lv.tiling === 'oct' ? Math.floor((ws.h - lv.h) / 4) * 2 : Math.floor((ws.h - lv.h) / 2);
   return untrim(lv, { mx, my });
 }
 
@@ -391,17 +414,18 @@ export function frameAround(lv: EdLevel): [number, number][] {
   const cells = cellsOf(lv);
   if (!cells.length) {
     const out: [number, number][] = [];
-    const x0 = Math.floor((lv.w - 9) / 4) * 2, y0 = Math.floor((lv.h - 7) / 2);
-    for (let x = x0; x < x0 + 9; x++) for (let y = y0; y < y0 + 7; y++) if (x >= 0 && y >= 0 && x < lv.w && y < lv.h) out.push([x, y]);
+    const x0 = Math.floor((lv.w - 9) / 4) * 2, y0 = lv.tiling === 'oct' ? Math.floor((lv.h - 7) / 4) * 2 : Math.floor((lv.h - 7) / 2);
+    for (let x = x0; x < x0 + 9; x++) for (let y = y0; y < y0 + 7; y++) if (x >= 0 && y >= 0 && x < lv.w && y < lv.h && !(lv.tiling === 'oct' && (x + y) % 2)) out.push([x, y]);
     return out;
   }
   const seen = new Set(cells.map(([x, y]) => y * lv.w + x));
+  const geo = lv.tiling ? geometryOf(lv) : null;
+  const near = (x: number, y: number) => (geo ? geo.positionsAround(x, y) : ['n', 'ne', 'se', 's', 'sw', 'nw'].map((d) => step(lv.w, lv.h, x, y, d) as [number, number] | null));
   let ring = cells;
   const out: [number, number][] = [];
   for (let k = 0; k < 2; k++) {
     const next: [number, number][] = [];
-    for (const [x, y] of ring) for (const d of ['n', 'ne', 'se', 's', 'sw', 'nw']) {
-      const p = step(lv.w, lv.h, x, y, d) as [number, number] | null;
+    for (const [x, y] of ring) for (const p of near(x, y)) {
       if (!p || seen.has(p[1] * lv.w + p[0])) continue;
       seen.add(p[1] * lv.w + p[0]);
       next.push(p);
@@ -412,8 +436,18 @@ export function frameAround(lv: EdLevel): [number, number][] {
   return out;
 }
 
-/** How many cells the level has. */
-export const cellCount = (lv: EdLevel) => lv.rows.reduce((k, r) => k + r.replace(/\./g, '').length, 0);
+/** How many cells the level has (a block once). */
+export function cellCount(lv: EdLevel): number {
+  const seen = new Set<string>();
+  let k = 0;
+  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) {
+    if (lv.rows[y][x] === '.') continue;
+    const b = lv.blocks?.[y]?.[x] ?? '.';
+    if (b === '.' || !seen.has(b)) k++;
+    if (b !== '.') seen.add(b);
+  }
+  return k;
+}
 
 /** The same level? (for the history and saving) */
 const keyOf = (l: EdLevel) => JSON.stringify([l.w, l.h, l.rows, l.marks, l.lines, l.patches?.some((r) => /[^.]/.test(r)) ? l.patches : null, ...(l.tiling ? [l.tiling, l.blocks ?? null] : [])]);

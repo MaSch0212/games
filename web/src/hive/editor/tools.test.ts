@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { levelErrors } from '../core/rules.js';
-import { addToPatch, blank, filled, canPlace, patchAt, removeFromPatch, capsOff, extent, frameAround, lineSlots, lineSpots, paint, placeLine, sameLevel, slotFree, startLevel, tapSpot, tidy, TOOLS, toWork, trim, untrim, WORK_H, WORK_W, type EdLevel } from './tools';
+import { addToPatch, blank, cellCount, filled, canPlace, workspace, patchAt, removeFromPatch, capsOff, extent, frameAround, lineSlots, lineSpots, paint, placeLine, sameLevel, slotFree, startLevel, tapSpot, tidy, TOOLS, toWork, trim, untrim, WORK_H, WORK_W, type EdLevel } from './tools';
 
 test('the start is a level without faults', () => {
   expect(levelErrors(startLevel())).toEqual([]);
@@ -233,4 +233,33 @@ test('an editor level carries its tiling: blank, the history key, trim and untri
   expect(back.tiling).toBe('blocks');
   expect(back.blocks).toEqual(['aa.', 'aa.']);
   expect(back.rows).toEqual(lv.rows);
+});
+
+const octComb: EdLevel = { w: 5, h: 3, tiling: 'oct', rows: ['e.h.e', '.E.e.', 'h.e.e'], marks: ['n...n', '.n.n.', '..n.n'], lines: [] };
+
+test('a workspace per tiling: octagons keep their parity, blocks their blocks', () => {
+  expect(workspace()).toEqual({ w: WORK_W, h: WORK_H });
+  const ws = workspace('oct');
+  expect(ws.w % 2 && ws.h % 2).toBe(1);
+  expect(ws.w).toBe(59);
+  for (const at of [{ mx: 4, my: 6 }, { mx: 7, my: 3 }, { mx: 2, my: 9 }]) {
+    const work = untrim(octComb, at);
+    expect(work.w).toBe(ws.w);
+    // every cell on the lattice (even/even or odd/odd)
+    for (let y = 0; y < work.h; y++) for (let x = 0; x < work.w; x++) if (work.rows[y][x] !== '.') expect((x + y) % 2, `${x},${y}`).toBe(0);
+    expect(trim(work).lv.rows).toEqual(octComb.rows);
+  }
+  const blocks: EdLevel = { w: 3, h: 2, tiling: 'blocks', rows: ['eeh', 'eeh'], marks: ['n..', '...'], lines: [], blocks: ['aa.', 'aa.'] };
+  for (const at of [{ mx: 3, my: 5 }, { mx: 8, my: 2 }]) expect(trim(untrim(blocks, at)).lv).toEqual(blocks);
+  expect(cellCount(blocks)).toBe(3);
+});
+
+test('octagon combs stay within 29 columns; the frame around them is on the lattice', () => {
+  const work = toWork(octComb);
+  const row = work.rows.findIndex((r) => r.includes('e'));
+  const x0 = work.rows[row].indexOf('e');
+  expect(canPlace(work, x0 + 28, row)).toBe(true);
+  expect(canPlace(work, x0 + 30, row)).toBe(false);
+  for (const [x, y] of frameAround(work)) expect((x + y) % 2, `${x},${y}`).toBe(0);
+  for (const [x, y] of frameAround(blank(59, 35, 'oct'))) expect((x + y) % 2, `${x},${y}`).toBe(0);
 });

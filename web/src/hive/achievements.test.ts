@@ -21,3 +21,11 @@ test('progress counts campaign and Endless wins, Master, badges and the biggest 
   expect(v['hive.first-comb']).toBe(3);
   expect(v['hive.favourite']).toBe(4);
 });
+
+test('a full-size level is the largest board of its own tiling', async () => {
+  const { isFullSize } = await import('./achievements');
+  expect(isFullSize({ w: 33, h: 17 } as never)).toBe(true);
+  expect(isFullSize({ w: 29, h: 17, tiling: 'oct' } as never)).toBe(true);
+  expect(isFullSize({ w: 32, h: 17, tiling: 'blocks' } as never)).toBe(true);
+  expect(isFullSize({ w: 22, h: 12, tiling: 'blocks' } as never)).toBe(false);
+});

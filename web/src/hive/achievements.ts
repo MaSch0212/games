@@ -7,6 +7,7 @@
 import { achievements as defaultStore, type Achievements, type Context, type Counter, type Def, type Medal, type Source } from '../achievements/store';
 import { createI18n } from '../shared/i18n';
 import { MAX_H, MAX_W } from './core/grid.js';
+import { sizeFor } from './core/sizes.js';
 import type { HiveLevel } from './levels';
 import { LEVELS } from './levels';
 import { endless } from './state/endless';
@@ -116,7 +117,8 @@ const defaultWorld = (): World => ({
   mine: () => workshop.mine(), owns: (id) => workshop.owns(id), shared: () => workshop.shared(),
 });
 
-const fullSize = (l: HiveLevel) => l.w >= MAX_W && l.h >= MAX_H;
+/** A level on the largest board of its tiling (the one standing in for hexagons' 33 × 17, sizes.js). */
+export const isFullSize = (l: HiveLevel) => { const m = sizeFor(l.tiling ?? 'hex', MAX_W, MAX_H); return l.w >= m.w && l.h >= m.h; };
 
 export function hiveSource(world: World = defaultWorld()): Source {
   return {
@@ -136,7 +138,7 @@ export function hiveSource(world: World = defaultWorld()): Source {
         if (l.tier >= 5) master++;
         if (s.flawless[l.id]) flawless++;
         if (s.swift[l.id]) swift++;
-        if (fullSize(l)) full++;
+        if (isFullSize(l)) full++;
       }
       for (const l of campaign) if (won(l)) { campaignWon++; if (world.save.starsOf(l) >= 3) starry++; }
       for (const l of endlessLevels) if (won(l)) { endlessWon++; if (l.tier >= 5) endlessMaster++; }
