@@ -1,4 +1,4 @@
-// Hive's board on a canvas: flat-topped hexagons in columns (odd columns half a cell down), wax caps, amber honey,
+// Hive's board on a canvas: its cells (hexagons, octagons and squares, or blocks: core/tilings), wax caps, amber honey,
 // dark comb with its counts, line clues on tabs outside the comb, hint overlays, and Pim on a wooden ledge in the lower
 // left corner, in a beekeeper's hat (unless he wears a holiday outfit) beside his smoker. The canvas is transparent: the
 // comb sits on the page. The board is fit to the stage; the wheel or two fingers zoom, a drag pans (a little past the
@@ -14,6 +14,7 @@ import { drawBang, drawPlayer, outfit, setDeco, use } from '../../sokoban/game/p
 import { wardrobe } from '../../sokoban/state/outfit';
 import { APART, HIDDEN, RADIUS, TOGETHER, clueValue } from '../core/rules.js';
 import { badgeAt, badgesOf, patchAt, patchEdges } from './patches.js';
+import { lowerChain, pickCell, scaled, shapePath, standPath, upperChain } from './shape-path.js';
 
 const IDLE_FPS = 24;
 const MAX_FPS = 60;
@@ -69,7 +70,7 @@ const PALETTE = {
   },
 };
 
-/** A hexagon's path (flat-topped) around (x, y) with radius r. */
+/** A hexagon's path (flat-topped) around (x, y) with radius r (the editor's gaps; cells: shape-path.js). */
 function hexPath(g, x, y, r) {
   g.beginPath();
   for (let k = 0; k < 6; k++) {
@@ -80,14 +81,13 @@ function hexPath(g, x, y, r) {
   g.closePath();
 }
 
-/** A standing cell's outline seen from the front: its top and the side below it (rise: the side's height). */
-function cellPath(g, x, y, r, rise) {
-  g.beginPath();
-  g.moveTo(x + r, y);
-  for (let k = 0; k <= 3; k++) { const a = (Math.PI / 3) * k; g.lineTo(x + r * Math.cos(a), y + r * Math.sin(a) + rise); }
-  for (let k = 3; k <= 6; k++) { const a = (Math.PI / 3) * k; g.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)); }
-  g.closePath();
-}
+/** How far an outline reaches from its middle along either axis (a hexagon: 1). */
+const reach = (points) => Math.max(...points.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y))));
+/** Half an outline's width and height. @returns {[number, number]} */
+const halves = (points) => {
+  const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
+  return [(Math.max(...xs) - Math.min(...xs)) / 2, (Math.max(...ys) - Math.min(...ys)) / 2];
+};
 
 /** The text of an empty cell's clue: n, {n}, -n- or ?. */
 export function cellText(board, c) {
@@ -119,14 +119,16 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const deco = holiday();
   setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today()));
 
-  // board units: a cell's radius is 1
-  const cx = (c) => 1.5 * board.pos[c][0];
-  const cy = (c) => SQ3 * (board.pos[c][1] + 0.5 * (board.pos[c][0] & 1));
-  const tabAt = (line) => {
-    // out from the cell's edge, and further by what of its side (TAB_SIDE, straight down) points at the cell
-    const e = EDGE[line.dir], d = SQ3 / 2 + 0.5 - e.ny * TAB_SIDE;
-    return { x: cx(line.cell) + e.nx * d, y: cy(line.cell) + e.ny * d, rot: e.rot };
-  };
+  // board units: a hexagon's radius is 1; the cells' middles and outlines come from the board's tiling (core/tilings)
+  let centres = null, outlines = null;
+  const cx = (c) => (centres ??= board.pos.map((_, k) => board.geo.centre(board, k)))[c][0];
+  const cy = (c) => (centres ??= board.pos.map((_, k) => board.geo.centre(board, k)))[c][1];
+  /** @returns {{ key: string, points: [number, number][] }} */
+  const outlineOf = (c) => (outlines ??= board.pos.map((_, k) => board.geo.outline(board, k)))[c];
+  /** A line clue's tab: out from its cell's edge, and further by what of its side (TAB_SIDE, straight down) points at it. */
+  const tabAt = (line) => board.geo.tab(...(line.at ?? board.pos[line.cell]), line.dir);
+  /** How big a cell's numbers are against a hexagon's: by its height or width, whichever is less (at most 1.5). */
+  const textScale = (c) => { const o = outlineOf(c); if (o.key === 'hex') return 1; const [a, b] = halves(o.points); return Math.min(1.5, (2 * Math.min(a, b)) / SQ3); };
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const grow = (x, y, r) => { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); };
   // the editor: positions of the frame (cell or gap) and line clue spots, as for cells
@@ -136,7 +138,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     for (let x = 0; x < board.w; x++) for (let y = 0; y < board.h; y++) grow(posX(x), posY(x, y), 1);
     for (let x = 0; x < board.w; x++) for (const dir of ['s', 'se', 'sw']) { const t = slotAt({ x, y: 0, dir }); grow(t.x, t.y, 0.55); }
   }
-  for (let c = 0; c < board.n; c++) grow(cx(c), cy(c), 1);
+  for (let c = 0; c < board.n; c++) grow(cx(c), cy(c), reach(outlineOf(c).points));
   for (const l of board.lines) { const t = tabAt(l); grow(t.x, t.y, 0.55); }
   for (const b of badgesOf(board)) grow(b.x, b.y, 0.5);
   if (!board.n && !opts.editor) grow(0, 0, 1);
@@ -232,78 +234,89 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   }
 
   /**
-   * A cell's picture at the current size: 'cap', 'honey', 'comb' or 'shape' (paused). Seen a little from the front,
-   * like Sokoban's blocks: every cell stands up alike, its side showing below its top; an empty cell is hollow, its
-   * upper wall in shade. The picture is as wide as the cell and taller
-   * by its side; its top part is the cell (draw it with `put`).
+   * Cell c's picture at the current size: 'cap', 'honey', 'comb' or 'shape' (paused). Seen a little from the front,
+   * like Sokoban's blocks: every cell stands up alike, its side showing below its lower edges; an empty cell is hollow,
+   * its upper wall in shade. The picture is square, as wide as the cell's widest reach and taller by its side; its top
+   * part is the cell (draw it with `put`). Kept per kind, cell shape and size.
    */
-  function sprite(kind) {
-    const dpr = pixelRatio(), r = unit() * 0.97, px = Math.ceil(2 * r * dpr) + 4, key = `${kind}|${px}`;
+  function sprite(kind, c) {
+    const o = outlineOf(c), dpr = pixelRatio(), S = unit() * dpr, rr = S * 0.97, hex = o.key === 'hex';
+    /** the outline at a hexagon's size f, in device px */
+    const at = (f) => scaled(o, f).map(([x, y]) => /** @type {[number, number]} */ ([x * S, y * S]));
+    const top = at(0.97), px = Math.ceil(2 * reach(top)) + 4, key = `${kind}|${o.key}|${px}`;
     let pic = sprites.get(key);
     if (pic) return pic;
     pic = document.createElement('canvas');
-    const m = px / 2, rr = r * dpr, rise = rr * RISE;
+    const m = px / 2, rise = rr * RISE;
+    // half its width and height (a hexagon: its radius both ways), for the light and shade
+    const [ex, ey] = hex ? [rr, rr] : halves(top);
     pic.width = px; pic.height = px + Math.ceil(rise);
     const g = pic.getContext('2d');
+    const trace = (pts, dy = 0) => shapePath(g, pts, m, m + dy, 1);
     {
-      // the side: the same hexagon set down by its height, darker to the bottom; the top covers all but its lower rim
-      const side = g.createLinearGradient(0, m, 0, m + rr + rise);
+      // the side: the lower edges set down by its height, darker to the bottom; the top covers all but its lower rim
+      const side = g.createLinearGradient(0, m, 0, m + ey + rise);
       const [s0, s1] = kind === 'shape' ? [C.shapeSide, C.shapeSide] : C.capSide;
       side.addColorStop(0, s0); side.addColorStop(1, s1);
+      const low = lowerChain(top);
       g.beginPath();
-      for (let k = 0; k <= 3; k++) { const a = (Math.PI / 3) * k; g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a) + rise); }
-      for (let k = 3; k >= 0; k--) { const a = (Math.PI / 3) * k; g.lineTo(m + rr * Math.cos(a), m + rr * Math.sin(a)); }
+      for (const [x, y] of low) g.lineTo(m + x, m + y + rise);
+      for (const [x, y] of [...low].reverse()) g.lineTo(m + x, m + y);
       g.closePath(); g.fillStyle = side; g.fill();
       g.lineWidth = Math.max(1, rr * 0.04); g.strokeStyle = kind === 'shape' ? C.shapeEdge : C.capEdge; g.stroke();
       // the side's corners: an edge where two faces meet
       g.strokeStyle = 'rgba(0, 0, 0, 0.18)'; g.lineWidth = Math.max(1, rr * 0.04);
-      for (const k of [1, 2]) { const a = (Math.PI / 3) * k, x = m + rr * Math.cos(a), y = m + rr * Math.sin(a); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + rise); g.stroke(); }
+      for (const [x, y] of low.slice(1, -1)) { g.beginPath(); g.moveTo(m + x, m + y); g.lineTo(m + x, m + y + rise); g.stroke(); }
     }
     if (kind === 'shape') {
-      hexPath(g, m, m, rr); g.fillStyle = C.shape; g.fill();
+      trace(top); g.fillStyle = C.shape; g.fill();
       g.lineWidth = Math.max(1, rr * 0.08); g.strokeStyle = C.shapeEdge; g.stroke();
     } else if (kind === 'cap') {
-      const grad = g.createLinearGradient(m - rr, m - rr, m + rr * 0.6, m + rr);
+      const grad = g.createLinearGradient(m - ex, m - ey, m + ex * 0.6, m + ey);
       grad.addColorStop(0, C.cap[0]); grad.addColorStop(0.55, C.cap[1]); grad.addColorStop(1, C.cap[2]);
-      hexPath(g, m, m, rr); g.fillStyle = grad; g.fill();
+      trace(top); g.fillStyle = grad; g.fill();
       g.lineWidth = Math.max(1, rr * 0.08); g.strokeStyle = C.capEdge; g.stroke();
       // the wax's sheen: a soft light at the upper left
-      const sheen = g.createRadialGradient(m - rr * 0.35, m - rr * 0.4, 0, m - rr * 0.35, m - rr * 0.4, rr * 0.8);
+      const sheen = g.createRadialGradient(m - ex * 0.35, m - ey * 0.4, 0, m - ex * 0.35, m - ey * 0.4, Math.min(ex, ey) * 0.8);
       sheen.addColorStop(0, 'rgba(255, 255, 255, 0.55)'); sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
-      hexPath(g, m, m, rr * 0.9); g.fillStyle = sheen; g.fill();
+      trace(at(0.97 * 0.9)); g.fillStyle = sheen; g.fill();
       // a light rim on its upper edges, where the top meets the light
       g.beginPath();
-      for (let k = 3; k <= 6; k++) { const a = (Math.PI / 3) * k, q = rr * 0.92; g.lineTo(m + q * Math.cos(a), m + q * Math.sin(a)); }
+      for (const [x, y] of upperChain(at(0.97 * 0.92))) g.lineTo(m + x, m + y);
       g.lineWidth = Math.max(1, rr * 0.07); g.strokeStyle = 'rgba(255, 255, 255, 0.45)'; g.stroke();
     } else {
       // an opened cell: the same wax wall round every one, only what is inside differs (honey, or the empty hollow)
-      const wall = g.createLinearGradient(m, m - rr, m, m + rr);
+      const wall = g.createLinearGradient(m, m - ey, m, m + ey);
       wall.addColorStop(0, C.wall[0]); wall.addColorStop(1, C.wall[1]);
-      hexPath(g, m, m, rr); g.fillStyle = wall; g.fill();
+      trace(top); g.fillStyle = wall; g.fill();
       g.lineWidth = Math.max(1, rr * 0.08); g.strokeStyle = C.capEdge; g.stroke();
-      const q = rr * 0.9; // the inside: most of the cell, a thin wall round it
+      const inner = at(0.97 * 0.9), q = rr * 0.9; // the inside: most of the cell, a thin wall round it
+      const [qx, qy] = hex ? [q, q] : halves(inner);
       if (kind === 'honey') {
-        const grad = g.createRadialGradient(m - q * 0.3, m - q * 0.35, q * 0.1, m, m, q * 1.05);
+        const grad = g.createRadialGradient(m - qx * 0.3, m - qy * 0.35, Math.min(qx, qy) * 0.1, m, m, Math.max(qx, qy) * 1.05);
         grad.addColorStop(0, C.honey[0]); grad.addColorStop(0.6, C.honey[1]); grad.addColorStop(1, C.honey[2]);
-        hexPath(g, m, m, q); g.fillStyle = grad; g.fill();
+        trace(inner); g.fillStyle = grad; g.fill();
         g.fillStyle = 'rgba(255, 255, 255, 0.35)';
-        g.beginPath(); g.ellipse(m - q * 0.32, m - q * 0.42, q * 0.32, q * 0.12, -0.5, 0, Math.PI * 2); g.fill();
+        const k = Math.min(qx, qy);
+        g.beginPath(); g.ellipse(m - qx * 0.32, m - qy * 0.42, k * 0.32, k * 0.12, -0.5, 0, Math.PI * 2); g.fill();
       } else {
-        const grad = g.createLinearGradient(m, m - q, m, m + q);
+        const grad = g.createLinearGradient(m, m - qy, m, m + qy);
         grad.addColorStop(0, C.comb[0]); grad.addColorStop(1, C.comb[1]);
-        hexPath(g, m, m, q); g.fillStyle = grad; g.fill();
+        trace(inner); g.fillStyle = grad; g.fill();
         // hollow: its upper inner wall in shade (the hollow less itself set down)
-        g.save(); hexPath(g, m, m, q); g.clip();
+        g.save(); trace(inner); g.clip();
+        // from the corner where the lower edges start (a hexagon's right corner), round and back the other way set down
+        const s0 = inner.indexOf(lowerChain(inner)[0]), ring = [...inner.slice(s0), ...inner.slice(0, s0)];
         g.beginPath();
-        for (let k = 0; k < 6; k++) { const a = (Math.PI / 3) * k; g.lineTo(m + q * Math.cos(a), m + q * Math.sin(a)); }
+        ring.forEach(([x, y], i) => (i ? g.lineTo(m + x, m + y) : g.moveTo(m + x, m + y)));
         g.closePath();
-        for (let k = 5; k >= 0; k--) { const a = (Math.PI / 3) * k; g.lineTo(m + q * Math.cos(a), m + q * Math.sin(a) + q * SINK); }
+        for (const [x, y] of [...ring].reverse()) g.lineTo(m + x, m + y + q * SINK);
         g.closePath();
         g.fillStyle = 'rgba(0, 0, 0, 0.42)'; g.fill('evenodd');
         g.restore();
       }
       // where the wall meets what is inside: the same line for both
-      hexPath(g, m, m, q); g.lineWidth = Math.max(1, rr * 0.05); g.strokeStyle = C.capEdge; g.stroke();
+      trace(inner); g.lineWidth = Math.max(1, rr * 0.05); g.strokeStyle = C.capEdge; g.stroke();
     }
     sprites.set(key, pic);
     return pic;
@@ -359,7 +372,6 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     lctx.setTransform(1, 0, 0, 1, 0, 0);
     lctx.clearRect(0, 0, layer.width, layer.height);
     lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const pics = { cap: sprite('cap'), honey: sprite('honey'), comb: sprite('comb'), shape: sprite('shape') };
     const fontN = u * 0.78, fontS = u * 0.6;
     const lit = hidden ? new Set() : hintCells();
     // the honey counts asked about: kept bright (not counted themselves, but what the spotlight is for)
@@ -378,23 +390,23 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       const [sx, sy] = toScreen(cx(c), cy(c));
       if (sx < -u * 2 || sy < -u * 2 || sx > W + u * 2 || sy > H + u * 2) continue;
       if (hidden) { // paused: the comb's bare shape, nothing to read in it
-        put(lctx, pics.shape, sx, sy);
+        put(lctx, sprite('shape', c), sx, sy);
         continue;
       }
       // the editor shows every cell open; a capped one gets its cap over it, see-through (below)
-      const open = opts.editor || play.open[c];
-      put(lctx, !open ? pics.cap : board.honey[c] ? pics.honey : pics.comb, sx, sy);
+      const open = opts.editor || play.open[c], k = textScale(c);
+      put(lctx, sprite(!open ? 'cap' : board.honey[c] ? 'honey' : 'comb', c), sx, sy);
       if (open && board.honey[c]) {
-        if (board.mark[c] === RADIUS) label(lctx, String(clueValue(board, { kind: 'cell', cell: c })), sx, sy, fontN, '#3b2003');
-        else drop(lctx, sx, sy, u * 0.32);
+        if (board.mark[c] === RADIUS) label(lctx, String(clueValue(board, { kind: 'cell', cell: c })), sx, sy, fontN * k, '#3b2003');
+        else drop(lctx, sx, sy, u * 0.32 * k);
       } else if (open) {
         const text = cellText(board, c);
-        label(lctx, text, sx, sy, text.length > 2 ? fontS : fontN, board.mark[c] === HIDDEN ? C.numDim : C.num);
+        label(lctx, text, sx, sy, (text.length > 2 ? fontS : fontN) * k, board.mark[c] === HIDDEN ? C.numDim : C.num);
       }
-      if (opts.editor && !board.open[c]) { lctx.globalAlpha = 0.55; put(lctx, pics.cap, sx, sy); lctx.globalAlpha = 1; }
+      if (opts.editor && !board.open[c]) { lctx.globalAlpha = 0.55; put(lctx, sprite('cap', c), sx, sy); lctx.globalAlpha = 1; }
       // a hint on: every cell it does not count dimmed, side and all, before the cells in front of it are drawn
       if (lit.size && !lit.has(c) && !sources.has(c)) {
-        cellPath(lctx, sx, sy, u * 0.97, u * 0.97 * RISE); lctx.fillStyle = C.veil; lctx.fill();
+        standPath(lctx, scaled(outlineOf(c), 0.97), sx, sy, u, u * 0.97 * RISE); lctx.fillStyle = C.veil; lctx.fill();
       }
     }
     // patches: the seams between their own cells soft, a dark border round each (where two touch, one border)
@@ -416,7 +428,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     for (const c of lit) {
       const [sx, sy] = toScreen(cx(c), cy(c));
       if (sx < -u * 2 || sy < -u * 2 || sx > W + u * 2 || sy > H + u * 2) continue;
-      hexPath(lctx, sx, sy, u * 0.98); lctx.lineWidth = Math.max(1.5, u * 0.09); lctx.strokeStyle = C.washEdge; lctx.stroke();
+      shapePath(lctx, scaled(outlineOf(c), 0.98), sx, sy, u); lctx.lineWidth = Math.max(1.5, u * 0.09); lctx.strokeStyle = C.washEdge; lctx.stroke();
     }
     // line clues: a tab just outside the cell's top edge, its number turned to read along it
     board.lines.forEach((line, i) => {
@@ -626,8 +638,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     } else ctx.drawImage(layer, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     fx = fx.filter((f) => now - f.t0 < (f.kind === 'open' ? OPEN_MS : f.kind === 'shake' ? SHAKE_MS : BEE_MS));
-    const cap = sprite('cap');
     for (const f of fx) {
+      const cap = sprite('cap', f.c), o = outlineOf(f.c);
       const [sx, sy] = toScreen(cx(f.c), cy(f.c)), p = (now - f.t0) / (f.kind === 'open' ? OPEN_MS : f.kind === 'shake' ? SHAKE_MS : BEE_MS);
       if (f.kind === 'open' && !hidden) { // the cap lifts off: shrinks and fades over the opened cell
         const k = 1 - p;
@@ -636,9 +648,10 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         ctx.globalAlpha = 1;
       } else if (f.kind === 'shake') { // a wrong guess: the cap shakes, with a red rim
         const dx = Math.sin(p * Math.PI * 7) * u * 0.12 * (1 - p);
-        ctx.save(); hexPath(ctx, sx, sy, u * 1.02); ctx.clip(); ctx.clearRect(sx - u * 1.1, sy - u * 1.1, u * 2.2, u * 2.2); ctx.restore();
+        const r = reach(o.points) * u * 1.1;
+        ctx.save(); shapePath(ctx, scaled(o, 1.02), sx, sy, u); ctx.clip(); ctx.clearRect(sx - r, sy - r, 2 * r, 2 * r); ctx.restore();
         put(ctx, cap, sx + dx, sy);
-        hexPath(ctx, sx + dx, sy, u * 0.95); ctx.lineWidth = Math.max(2, u * 0.12); ctx.strokeStyle = C.miss; ctx.globalAlpha = 1 - p; ctx.stroke(); ctx.globalAlpha = 1;
+        shapePath(ctx, scaled(o, 0.95), sx + dx, sy, u); ctx.lineWidth = Math.max(2, u * 0.12); ctx.strokeStyle = C.miss; ctx.globalAlpha = 1 - p; ctx.stroke(); ctx.globalAlpha = 1;
       } else if (f.kind === 'bee' && !opts.silent) { // a bee from Pim's smoker to the opened cell
         const [hx, hy] = spout(), mx = (hx + sx) / 2, my = Math.min(hy, sy) - 60;
         const q = 1 - (1 - p) ** 2, x = (1 - q) ** 2 * hx + 2 * (1 - q) * q * mx + q * q * sx, y = (1 - q) ** 2 * hy + 2 * (1 - q) * q * my + q * q * sy;
@@ -648,7 +661,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     // the tip's cell: a ring breathing in and out
     if (tip && !hidden) {
       const [sx, sy] = toScreen(cx(tip.cell), cy(tip.cell)), k = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260);
-      hexPath(ctx, sx, sy, u * (1.04 + 0.08 * k)); ctx.lineWidth = Math.max(2.5, u * (0.1 + 0.06 * k)); ctx.strokeStyle = C.tip;
+      shapePath(ctx, scaled(outlineOf(tip.cell), 1.04 + 0.08 * k), sx, sy, u); ctx.lineWidth = Math.max(2.5, u * (0.1 + 0.06 * k)); ctx.strokeStyle = C.tip;
       ctx.shadowColor = C.tip; ctx.shadowBlur = 6 + 10 * k; ctx.stroke(); ctx.shadowBlur = 0;
     }
     // the mouse's cell
@@ -656,7 +669,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       const h = hitAt(pointer[0], pointer[1]);
       if (h && (h.kind === 'cell' || h.kind === 'radius')) {
         const [sx, sy] = toScreen(cx(h.c), cy(h.c));
-        hexPath(ctx, sx, sy, u * 0.92); ctx.lineWidth = Math.max(1.5, u * 0.07); ctx.strokeStyle = C.hover; ctx.stroke();
+        shapePath(ctx, scaled(outlineOf(h.c), 0.92), sx, sy, u); ctx.lineWidth = Math.max(1.5, u * 0.07); ctx.strokeStyle = C.hover; ctx.stroke();
       }
     }
     // smoke: a puff now and then while idle
@@ -766,19 +779,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       const t = tabAt(board.lines[i]);
       if (Math.hypot(bx - t.x, by - t.y) < 0.55) return { kind: 'line', i };
     }
-    let best = -1, bd = 0.92;
-    const gx = Math.round(bx / 1.5);
-    for (let X = gx - 1; X <= gx + 1; X++) {
-      if (X < 0 || X >= board.w) continue;
-      const gy = Math.round(by / SQ3 - 0.5 * (X & 1));
-      for (let Y = gy - 1; Y <= gy + 1; Y++) {
-        if (Y < 0 || Y >= board.h) continue;
-        const c = board.idx[Y * board.w + X];
-        if (c < 0) continue;
-        const d = Math.hypot(bx - cx(c), by - cy(c));
-        if (d < bd) { bd = d; best = c; }
-      }
-    }
+    const best = pickCell(board, bx, by);
     if (best < 0) return null;
     if (!play.open[best]) return { kind: 'cell', c: best };
     return board.honey[best] && board.mark[best] === RADIUS ? { kind: 'radius', c: best } : { kind: 'open', c: best };
@@ -837,7 +838,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       if (W > 1) { applyFocus(); dirty = true; loop(); }
     },
     /** The editor: another board of the same frame (w × h) to show. */
-    setBoard(b) { board = b; order = null; dirty = true; loop(); },
+    setBoard(b) { board = b; order = null; centres = null; outlines = null; dirty = true; loop(); },
     /** The editor: the spots a line clue may go ({ x, y, dir }; none: not shown). */
     setSlots(s) { slots = s || []; dirty = true; loop(); },
     /**
