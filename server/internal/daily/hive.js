@@ -1543,7 +1543,8 @@ var gen = (function(exports) {
 		"islands",
 		"hourglass",
 		"diamond",
-		"triangle"
+		"triangle",
+		"wild"
 	];
 	var S3 = Math.sqrt(3);
 	var px = (x) => x * 1.5;
@@ -1554,30 +1555,49 @@ var gen = (function(exports) {
 	*/
 	function shape(rng, w, h, opts = {}) {
 		const style = opts.style ?? STYLES[Math.floor(rng() * STYLES.length)];
-		const symmetry = opts.symmetry ?? pickSymmetry(rng, w);
+		let symmetry = opts.symmetry ?? pickSymmetry(rng, w);
+		if (style === "bean" && !opts.symmetry) symmetry = symmetry === "both" ? "horizontal" : symmetry === "vertical" ? "none" : symmetry;
+		if (style === "wild" && !opts.symmetry) symmetry = "none";
 		const air = (opts.air ?? 0) * Math.min(1, Math.sqrt(w * h / 150));
 		const cx = px(w - 1) / 2, cy = (py(0, h - 1) + py(1, 0)) / 2, rx = px(w - 1) / 2 + .75, ry = h * S3 / 2;
-		const unit = Math.min(rx, ry) * (.78 + rng() * .22);
-		const ax = 1 + rng() * (rx / Math.min(rx, ry) - 1), ay = 1 + rng() * (ry / Math.min(rx, ry) - 1);
-		const ox = symmetry === "horizontal" || symmetry === "both" ? 0 : (rng() - .5) * .3;
-		const oy = symmetry === "vertical" || symmetry === "both" ? 0 : (rng() - .5) * .3;
-		const base = family(rng, style, air);
+		const wide = Math.max(1, rx / ry);
+		const half = .4 + rng() * .3;
+		const ax = 1 + ({
+			lobes: rng(),
+			blob: rng(),
+			hourglass: rng(),
+			ring: Math.min(1, .4 / Math.max(.01, wide - 1)) * rng(),
+			columns: 1,
+			islands: 1,
+			wild: 1,
+			flower: half,
+			triangle: half
+		}[style] ?? 0) * (wide - 1);
+		const base = family(rng, style, air, w * h);
+		const unit = style === "wild" ? ry * .98 : fit(base, w, h, cx, cy, ax) * (.9 + rng() * .1);
 		const field = new Float64Array(w * h);
-		for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) field[y * w + x] = base((px(x) - cx) / (unit * ax) - ox, (py(x, y) - cy) / (unit * ay) - oy) + rng() * .06;
+		for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) field[y * w + x] = base((px(x) - cx) / (unit * ax), (py(x, y) - cy) / unit) + rng() * .06;
 		symmetrise(field, w, h, symmetry, (a, b) => (a + b) / 2);
 		const sorted = Array.from(field).sort((a, b) => b - a);
-		const at = (share) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))];
-		const own = style === "ring" || style === "columns" || style === "islands";
-		const cut = opts.fill ? at(opts.fill) : Math.min(0, at(own ? .3 : .45));
-		const keep = style === "islands" ? Math.max(12, Math.round(w * h * .04)) : 1e400;
+		const share = opts.fill ?? (style === "wild" ? (w * h < 150 ? .5 : .42) + rng() * .13 : 0);
+		const cut = share ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] : 0;
+		const keep = style === "islands" || style === "wild" ? Math.max(12, Math.round(w * h * .04)) : 1e400;
 		let mask = new Uint8Array(w * h);
 		for (let i = 0; i < w * h; i++) mask[i] = field[i] > cut ? 1 : 0;
 		mask = largest(mask, w, h, keep);
 		prune(mask, w, h);
 		fillGaps(mask, w, h);
 		mask = largest(mask, w, h, keep);
-		const round = style === "hexagon" || style === "blob" || style === "bean" || style === "lobes";
-		const bays = Math.round(air * 3) + (round && rng() < .6 ? 1 : 0);
+		const round = style === "blob";
+		const bays = [
+			"hexagon",
+			"lobes",
+			"bean",
+			"flower",
+			"hourglass",
+			"diamond",
+			"triangle"
+		].includes(style) ? 0 : Math.round(air * 3) + (round && rng() < .6 ? 1 : 0);
 		for (let k = 0; k < bays; k++) bite(rng, mask, w, h);
 		prune(mask, w, h);
 		mask = largest(mask, w, h, keep);
@@ -1588,7 +1608,37 @@ var gen = (function(exports) {
 		symmetrise(mask, w, h, symmetry, (a, b) => a & b);
 		prune(mask, w, h);
 		mask = largest(mask, w, h, keep);
-		return mask;
+		return centre(mask, w, h, symmetry);
+	}
+	/** The largest unit (board units per field unit) at which no position just off the board lies inside the outline. */
+	function fit(f, w, h, cx, cy, ax) {
+		const off = [];
+		for (let x = -1; x <= w; x++) for (let y = -1; y <= h; y++) if (x < 0 || y < 0 || x >= w || y >= h) off.push([px(x) - cx, py(x, y) - cy]);
+		let lo = .5, hi = 40;
+		for (let k = 0; k < 24; k++) {
+			const mid = (lo + hi) / 2;
+			if (off.every(([X, Y]) => f(X / (mid * ax), Y / mid) <= 0)) lo = mid;
+			else hi = mid;
+		}
+		return lo;
+	}
+	/** The comb moved to the middle of the board (left to right by whole pairs of columns: the hex grid's rows stay). */
+	function centre(mask, w, h, symmetry) {
+		let x0 = w, x1 = -1, y0 = h, y1 = -1;
+		for (let i = 0; i < w * h; i++) if (mask[i]) {
+			const x = i % w, y = Math.floor(i / w);
+			x0 = Math.min(x0, x);
+			x1 = Math.max(x1, x);
+			y0 = Math.min(y0, y);
+			y1 = Math.max(y1, y);
+		}
+		if (x1 < 0) return mask;
+		const dx = symmetry === "horizontal" || symmetry === "both" ? 0 : 2 * Math.round((w - 1 - x1 - x0) / 4);
+		const dy = symmetry === "vertical" || symmetry === "both" ? 0 : Math.round((h - 1 - y1 - y0) / 2);
+		if (!dx && !dy) return mask;
+		const out = new Uint8Array(w * h);
+		for (let i = 0; i < w * h; i++) if (mask[i]) out[(Math.floor(i / w) + dy) * w + i % w + dx] = 1;
+		return out;
 	}
 	/** Most combs are free; a few mirror top to bottom, left to right (odd widths only: the hex grid) or both. */
 	function pickSymmetry(rng, w) {
@@ -1597,36 +1647,49 @@ var gen = (function(exports) {
 		return r < .6 ? "none" : r < .8 ? "vertical" : r < .95 ? "horizontal" : "both";
 	}
 	/** The base field of a family over normalised coordinates (the board is about -1..1 both ways). */
-	function family(rng, style, air = 0) {
+	function family(rng, style, air = 0, area = 400) {
 		const ang = rng() * Math.PI * 2;
 		switch (style) {
 			case "hexagon": return (u, v) => 1 - Math.max(Math.abs(v), .5 * Math.abs(v) + .866 * Math.abs(u));
 			case "lobes": {
-				const k = 2 + Math.floor(rng() * 3), s = .27 + rng() * .07, r = (.72 + rng() * .1) / (2 * Math.sin(Math.PI / k));
+				const k = 3 + Math.floor(rng() * 2), r = .6, s = r * Math.sin(Math.PI / k) * (1 + rng() * .08);
 				const c = Array.from({ length: k }, (_, i) => {
 					const a = ang + i * 2 * Math.PI / k;
 					return [Math.cos(a) * r, Math.sin(a) * r];
 				});
-				return (u, v) => c.reduce((f, [a, b]) => f + Math.exp(-((u - a) ** 2 + (v - b) ** 2) / (2 * s * s)), 0) - .4;
+				return (u, v) => Math.max(1 - Math.hypot(u, v) / (r * .55), ...c.map(([a, b]) => 1 - Math.hypot(u - a, v - b) / s));
 			}
 			case "ring": return (u, v) => 1 - Math.abs(Math.hypot(u, v) - .62) / (.3 - .07 * air);
 			case "bean": {
-				const bx = Math.cos(ang) * .65, by = Math.sin(ang) * .65;
-				return (u, v) => 1 - Math.hypot(u, v) - 1.4 * Math.max(0, .6 - Math.hypot(u - bx, v - by));
+				const s = rng() < .5 ? 1 : -1;
+				return (u, v) => Math.min(1 - Math.hypot(u, v / .62), (Math.hypot(u, v - s * .66) - .46) / .46);
 			}
 			case "flower": {
-				const petals = 3 + Math.floor(rng() * 3);
+				const petals = 4 + Math.floor(rng() * 3);
 				return (u, v) => 1 - Math.hypot(u, v) * (1 - .4 * Math.cos(petals * Math.atan2(v, u) + ang));
 			}
 			case "columns": {
-				const period = 2.2 / (3 + Math.floor(rng() * 3)), bar = [
+				const k = 2 + Math.floor(rng() * 3), period = 2 / k, half = period * (.3 - .05 * air);
+				const bar = [
 					-.62,
 					0,
 					.62
-				][Math.floor(rng() * 3)], phase = rng() * period;
+				][Math.floor(rng() * 3)], reach = 1 - period / 2;
 				return (u, v) => {
-					const body = 1 - Math.max(Math.abs(u) * .85, Math.abs(v));
-					return Math.cos(2 * Math.PI * (u + phase) / period) > .5 - .3 * air && Math.abs(v - bar) > .22 ? Math.min(body, -.2) : body;
+					let band = -1;
+					for (let i = 0; i < k; i++) band = Math.max(band, (half - Math.abs(u + 1 - period * (i + .5))) / half);
+					const across = Math.min((.2 - Math.abs(v - bar)) / .2, (reach - Math.abs(u)) / half);
+					return Math.min(1 - Math.abs(v), Math.max(band, across));
+				};
+			}
+			case "wild": {
+				const coarse = .6 + .4 * Math.min(1, Math.sqrt(area / 400));
+				const noise = fractal(rng, (.9 + rng() * .5) * coarse * 1.6, 4), lakes = fractal(rng, (1.1 + rng() * .6) * coarse, 2);
+				const wet = area < 150 ? 9 : .12 + rng() * .12;
+				return (u, v) => {
+					const d = Math.hypot(u, v * 1.1);
+					const land = 1.4 * noise(u, v) + .8 - d - 2 * Math.max(0, Math.max(Math.abs(u), Math.abs(v)) - .85);
+					return Math.min(land, 3 * (lakes(u, v) + wet));
 				};
 			}
 			case "islands": {
@@ -1653,11 +1716,8 @@ var gen = (function(exports) {
 				};
 			}
 			case "diamond": {
-				const side = rng() < .5;
-				return (u0, v0) => {
-					const [u, v] = side ? [v0, u0] : [u0, v0];
-					return 1 - Math.abs(u) * .95 - Math.abs(v);
-				};
+				const k = .55 + rng() * .2;
+				return (u, v) => 1 - Math.abs(u) * k - Math.abs(v);
 			}
 			case "triangle": {
 				const a0 = Math.floor(rng() * 4) * Math.PI / 2 + Math.PI / 2;
@@ -1666,7 +1726,7 @@ var gen = (function(exports) {
 					1,
 					2
 				].map((i) => [Math.cos(a0 + i * 2 * Math.PI / 3), Math.sin(a0 + i * 2 * Math.PI / 3)]);
-				return (u, v) => .5 - Math.max(...n.map(([a, b]) => a * u + b * (v - .15)));
+				return (u, v) => .5 - Math.max(...n.map(([a, b]) => a * u + b * v));
 			}
 			default: {
 				const bumps = Array.from({ length: 3 + Math.floor(rng() * 3) }, () => ({
@@ -1678,6 +1738,34 @@ var gen = (function(exports) {
 				return (u, v) => 1 - Math.hypot(u, v) + bumps.reduce((f, b) => f + b.a * Math.exp(-(((u - b.x) / b.s) ** 2 + ((v - b.y) / b.s) ** 2)), 0);
 			}
 		}
+	}
+	/**
+	* Smooth noise in about -1..1: value noise (random heights on a lattice, eased between them) at `octaves` scales from
+	* `freq` up, each twice as fine and half as strong.
+	*/
+	function fractal(rng, freq, octaves) {
+		const seeds = Array.from({ length: octaves }, () => Math.floor(rng() * 2 ** 30));
+		const at = (seed, i, j) => {
+			let t = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ seed;
+			t = Math.imul(t ^ t >>> 13, 0x4bf19f61);
+			return ((t ^ t >>> 16) >>> 0) / 0x80000000 - 1;
+		};
+		const ease = (t) => t * t * (3 - 2 * t);
+		const layer = (seed, x, y) => {
+			const i = Math.floor(x), j = Math.floor(y), a = ease(x - i), b = ease(y - j);
+			const top = at(seed, i, j) * (1 - a) + at(seed, i + 1, j) * a, low = at(seed, i, j + 1) * (1 - a) + at(seed, i + 1, j + 1) * a;
+			return top * (1 - b) + low * b;
+		};
+		return (u, v) => {
+			let f = 0, k = freq, amp = 1, sum = 0;
+			for (const seed of seeds) {
+				f += amp * layer(seed, u * k + 50, v * k + 50);
+				sum += amp;
+				k *= 2;
+				amp /= 2;
+			}
+			return f / sum;
+		};
 	}
 	/** The position mirrored top to bottom in the same column (keeps the hex grid), or null off the board. */
 	function flipY(w, h, x, y) {
@@ -1909,7 +1997,7 @@ var gen = (function(exports) {
 		const rng = makeRng(seed);
 		const t0 = now();
 		let best = null;
-		const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length + (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) + (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) + (c.rating.stats.l3d2 > 1 ? 1 : 0) + (tier === 5 && c.rating.score < 25 ? 1 : 0) + (c.board.patches.some((p) => p.cells.some((v) => c.board.open[v])) ? 1 : 0) + (c.board.patches.length && starved(c.board, features) ? 1 : 0) + (teach === "patch" && c.board.patches.every((p) => {
+		const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length + (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) + (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) + (c.rating.stats.l3d2 > 1 ? 1 : 0) + (tier === 5 && c.rating.score < 25 ? 1 : 0) + (c.board.patches.some((p) => p.cells.some((v) => c.board.open[v])) ? 3 : 0) + (c.board.patches.length && starved(c.board, features) ? 3 : 0) + (teach === "patch" && c.board.patches.every((p) => {
 			const k = p.cells.reduce((a, v) => a + c.board.honey[v], 0);
 			return k === 0 || k === p.cells.length;
 		}) ? 1 : 0);
@@ -1971,6 +2059,8 @@ var gen = (function(exports) {
 		trimOpen(board);
 		reopen(rng, board, features, tier, limits, teach);
 		dropIdle(rng, board, features, tier, limits, teach);
+		trimOpen(board);
+		dropOpen(board);
 		if (features.has("hole") && !board.lines.some((l) => l.atHole)) return null;
 		const solved = solve(board);
 		const rating = rate(board, solved);
@@ -2314,7 +2404,7 @@ var gen = (function(exports) {
 		const patchRoom = () => Math.min(caps.cells - board.patches.reduce((k, p) => k + p.cells.length, 0), caps.count > board.patches.length ? 1e400 : 0);
 		const addPatch = (cells) => {
 			const p = {
-				id: PATCH_IDS[board.patches.length],
+				id: [...PATCH_IDS].find((x) => !board.patches.some((q) => q.id === x)),
 				cells
 			};
 			board.patches.push(p);
@@ -2400,11 +2490,28 @@ var gen = (function(exports) {
 			const opened0 = range(board.n).filter((c) => board.open[c]);
 			const gap = board.n < 60 ? 2 : 3;
 			const far = (list) => list.filter((c) => opened0.every((o) => hexDist(board.w, board.pos[o][1] * board.w + board.pos[o][0], board.pos[c][1] * board.w + board.pos[c][0]) >= gap));
+			const patchCells = new Set(board.patches.flatMap((p) => p.cells));
+			const notPatch = range(board.n).filter((c) => st[c] < 0 && !patchCells.has(c));
+			if (!capped.length && !notPatch.length) {
+				const line = bestOf(rng, pool.line.filter((l) => unknownIn(st, l.cells) && !clashes(board, board.lines, l)), (l) => unknownIn(st, l.cells), 8);
+				if (line) {
+					addLine(line);
+					continue;
+				}
+				const rad = bestOf(rng, pool.radius.filter((c) => st[c] === 1 && unknownIn(st, board.radius[c])), (c) => unknownIn(st, board.radius[c]), 8);
+				if (rad != null) {
+					pool.radius.splice(pool.radius.indexOf(rad), 1);
+					board.mark[rad] = 5;
+					solver.addRadius(rad);
+					continue;
+				}
+			}
 			const from = [
 				far(near),
 				near,
 				far(capped),
 				capped,
+				notPatch,
 				range(board.n).filter((c) => st[c] < 0)
 			].find((l) => l.length);
 			const opened = range(board.n).filter((c) => board.open[c]).map((c) => board.pos[c][1] * board.w + board.pos[c][0]);
@@ -2412,7 +2519,19 @@ var gen = (function(exports) {
 				const i = board.pos[c][1] * board.w + board.pos[c][0];
 				return opened.length ? Math.min(6, ...opened.map((o) => hexDist(board.w, o, i))) : 0;
 			};
-			const best = bestOf(rng, from, (c) => (board.honey[c] ? .5 : 1) + unknownIn(st, board.rings[c].filter((v) => v >= 0)) * .2 + apart(c) * .15, 6);
+			const owner = (c) => board.patches.find((p) => p.cells.includes(c));
+			const rest = (c) => owner(c).cells.filter((v) => v !== c);
+			const trims = (c) => {
+				const r = rest(c), at = new Set(r);
+				return r.length >= 3 && connected(board, r) && !straightCells(board, r) && runShare(board, r) < .75 && !wraps(board, r) && board.rings[c].filter((v) => v >= 0 && at.has(v)).length < 3;
+			};
+			const inside = from.length && patchCells.has(from[0]);
+			if (inside && !from.some(trims)) {
+				board.patches.splice(board.patches.indexOf(owner(from[0])), 1);
+				continue;
+			}
+			const best = bestOf(rng, inside ? from.filter(trims) : from, (c) => (board.honey[c] ? .5 : 1) + unknownIn(st, board.rings[c].filter((v) => v >= 0)) * .2 + apart(c) * .15, 6);
+			if (inside) owner(best).cells = rest(best);
 			solver.reveal(best);
 		}
 	}
@@ -2528,16 +2647,31 @@ var gen = (function(exports) {
 	/**
 	* Takes open cells out of their patch (grow opens one only when nothing else is left, and thinning could not close
 	* it): when the rest is still one piece of three cells or more, in a shape a patch may have, and the level keeps its
-	* tier.
+	* tier. Else the cells are capped again (a cell open at the start is only a head start) when the level keeps its tier.
 	*/
 	function trimOpen(board) {
 		for (const p of board.patches) {
-			if (!p.cells.some((c) => board.open[c])) continue;
+			const opened = p.cells.filter((c) => board.open[c]);
+			if (!opened.length) continue;
+			const tier0 = rate(board).tier;
 			const rest = p.cells.filter((c) => !board.open[c]);
-			if (rest.length < 3 || !connected(board, rest) || straightCells(board, rest) || runShare(board, rest) >= .75 || wraps(board, rest)) continue;
-			const tier0 = rate(board).tier, cells = p.cells;
-			p.cells = rest;
-			if (rate(board).tier !== tier0) p.cells = cells;
+			if (rest.length >= 3 && connected(board, rest) && !straightCells(board, rest) && runShare(board, rest) < .75 && !wraps(board, rest)) {
+				const cells = p.cells;
+				p.cells = rest;
+				if (rate(board).tier === tier0) continue;
+				p.cells = cells;
+			}
+			for (const c of opened) board.open[c] = 0;
+			if (rate(board).tier !== tier0) for (const c of opened) board.open[c] = 1;
+		}
+	}
+	/** Drops a patch that still holds an open cell, when the level keeps its tier without it. */
+	function dropOpen(board) {
+		for (const p of [...board.patches]) {
+			if (!p.cells.some((c) => board.open[c])) continue;
+			const tier0 = rate(board).tier, at = board.patches.indexOf(p);
+			board.patches.splice(at, 1);
+			if (rate(board).tier !== tier0) board.patches.splice(at, 0, p);
 		}
 	}
 	/** Whether the cells are one piece. */

@@ -433,3 +433,44 @@ Changed:
 After: the chapter's seven levels all with needed patches, no open cell in a patch, no uncovered cell, every asked
 feature used (the 7 × 5 Easy with all nine too); the other 94 campaign levels unchanged; full-size Master with all
 features median 19.6 s, max 27.4 s.
+
+## Comb shapes sharpened (2026-12-20)
+
+The owner found the families too alike. A sheet of all of them showed why: every comb had to cover at least 45 % of the
+board, so its outline was cut at a lower level until it ran past the board's edge and was clipped there (a hexagon
+became a band with points, a diamond a lump), and bays bitten into the rim took the corners off the rest. Measured
+with a nearest-outline test (each comb's outline in a 12 × 12 grid of its box against the families' mean outlines, 1,272
+combs over five board sizes): 29 % told apart (chance 9 %), 255 combs below the generator's size floor.
+
+Changed (`shapes.js`):
+
+- **Drawn whole, centred**: each family's own outline (its field above 0), scaled to the largest size at which no
+  position just off the board lies inside it (`fit`), a little smaller now and then; then moved to the middle (by whole
+  pairs of columns, so the grid's rows stay). The 45 % floor is gone; the generator's size floor stays.
+- **Proportions**: hexagon, bean and diamond keep theirs; flowers and triangles stretch half way to the board's
+  (unstretched, their points meet the top and bottom first); lobes, blobs, hourglasses partly; columns and islands
+  all the way.
+- **Families**: bean a lying oval with a round dent in one side (never mirrored top to bottom: two dents are a bow
+  tie); lobes a clover (three or four round lobes around a solid middle, notches between); flowers four to six
+  petals (three read as a triangle); diamonds lying; columns two to four bands joined by a bar.
+- **No bays on shapes known by their corners** (hexagon, lobes, bean, flower, hourglass, diamond, triangle): their
+  air is all in gaps.
+- **Wild**, a twelfth family: terrain as games make their worlds. Value noise (random heights on a lattice, eased
+  between) in four octaves, each twice as fine and half as strong, with a round fall-off towards the edge; a second,
+  zoomed-out noise cuts a few big lakes that may split the comb (every piece of 12 cells or 4 % of the board kept, as
+  islands); the cut takes 42-55 % of the board (50-62 % below 150 positions, which get no lakes); never mirrored.
+
+After: 45 % told apart (hexagon 73 %, bean 85 %, diamond 80 %, ring 65 %; blob, the shapeless one, 7 %); 0 combs off
+centre (was up to 34 of 120 per family); combs bigger (10 × 7 about 40 cells, was 30; 26 × 14 about 161, was 138).
+Tier hits on the same 56 runs (7 sizes, Easy to Master, four feature mixes): 49 before and after; median 0.32 s (was
+0.34 s). Full-size Master: median 29.5 s, max 34.3 s, 3 of 4 hit (one comb of 254 cells came out Expert).
+
+On the way, open cells in patches came back on other seeds (the tests' fixed seeds now drew other combs): with only
+counts and patches, the cells left undecided at the end of `grow` lie in patches, and it opened one of them. Now it
+takes such a cell out of its patch as it opens it (the solver needs no word: with the cell open, the old count says
+what the smaller patch's does) when the rest is still a patch and the cell is not in its bite; when no cell can leave
+cleanly, the patch is dropped (a try left unsolved is thrown away). `trimOpen` also caps an open cell again when that
+keeps the tier, and runs once more at the end with `dropOpen`. Open cells in patches and starved patches weigh 3 in
+judging the tries (were 1, as the mild flaws). Patch levels (48: 14 × 9 to 26 × 14, counts and patches): open cell in a
+patch 0 (was 3), every target hit 24 (24).
+

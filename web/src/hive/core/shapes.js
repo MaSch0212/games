@@ -1,11 +1,12 @@
 // The outline of a comb. A family gives the base shape (hexagon, lobes, ring, bean, flower, blob, columns, islands,
-// hourglass, diamond, triangle), a little noise makes it its own; it may be symmetric (top to bottom, left to right on
-// odd widths, or both). Nubs are pruned, small gaps filled, and holes for line clues punched well inside, apart from
-// each other. `air` (0..1) leaves more of the board empty: a smaller comb and gaps scattered through it.
+// hourglass, diamond, triangle, wild), drawn whole: as large as it fits on the board without the edge cutting it off, then
+// centred, so a hexagon stays a hexagon and a bean keeps its dent. A little noise makes it its own; it may be symmetric
+// (top to bottom, left to right on odd widths, or both). Nubs are pruned, small gaps filled, and holes for line clues
+// punched well inside, apart from each other. `air` (0..1) bites bays into the rim and scatters gaps through it.
 import { DIRS, step } from './grid.js';
 import { shuffle } from './random.js';
 
-export const STYLES = ['hexagon', 'lobes', 'ring', 'bean', 'flower', 'blob', 'columns', 'islands', 'hourglass', 'diamond', 'triangle'];
+export const STYLES = ['hexagon', 'lobes', 'ring', 'bean', 'flower', 'blob', 'columns', 'islands', 'hourglass', 'diamond', 'triangle', 'wild'];
 
 const S3 = Math.sqrt(3);
 const px = (x) => x * 1.5;
@@ -17,38 +18,46 @@ const py = (x, y) => (y + (x & 1) * 0.5) * S3;
  */
 export function shape(rng, w, h, opts = {}) {
   const style = opts.style ?? STYLES[Math.floor(rng() * STYLES.length)];
-  const symmetry = opts.symmetry ?? pickSymmetry(rng, w);
+  let symmetry = opts.symmetry ?? pickSymmetry(rng, w);
+  // a bean mirrored top to bottom would have a dent on both sides
+  if (style === 'bean' && !opts.symmetry) symmetry = symmetry === 'both' ? 'horizontal' : symmetry === 'vertical' ? 'none' : symmetry;
+  // a wild comb is random through and through: a mirror would make it a bow tie
+  if (style === 'wild' && !opts.symmetry) symmetry = 'none';
   // air counts fully from about 15 × 10 up, less below: a small board has little room to spare
   const air = (opts.air ?? 0) * Math.min(1, Math.sqrt((w * h) / 150));
   const cx = px(w - 1) / 2, cy = (py(0, h - 1) + py(1, 0)) / 2, rx = px(w - 1) / 2 + 0.75, ry = (h * S3) / 2;
-  // each comb its own size and proportions (not the board's box stretched): a hexagon stays a hexagon on a wide board
-  const unit = Math.min(rx, ry) * (0.78 + rng() * 0.22);
-  const ax = 1 + rng() * (rx / Math.min(rx, ry) - 1), ay = 1 + rng() * (ry / Math.min(rx, ry) - 1);
-  const ox = symmetry === 'horizontal' || symmetry === 'both' ? 0 : (rng() - 0.5) * 0.3;
-  const oy = symmetry === 'vertical' || symmetry === 'both' ? 0 : (rng() - 0.5) * 0.3;
-  const base = family(rng, style, air);
+  // proportions: shapes of their own (hexagon, bean, diamond) keep them; the others stretch towards the board's
+  // (columns and islands all the way, so they spread over it; flowers and triangles half way: their points reach the
+  // board's top and bottom first, so unstretched they would leave its sides empty)
+  const wide = Math.max(1, rx / ry);
+  const half = 0.4 + rng() * 0.3;
+  const stretch = { lobes: rng(), blob: rng(), hourglass: rng(), ring: Math.min(1, 0.4 / Math.max(0.01, wide - 1)) * rng(), columns: 1, islands: 1, wild: 1, flower: half, triangle: half }[style] ?? 0;
+  const ax = 1 + stretch * (wide - 1);
+  const base = family(rng, style, air, w * h);
+  // as large as the outline fits on the board (the edge cuts none of it off), a little smaller now and then
+  const unit = style === 'wild' ? ry * 0.98 : fit(base, w, h, cx, cy, ax) * (0.9 + rng() * 0.1);
   const field = new Float64Array(w * h);
-  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) field[y * w + x] = base((px(x) - cx) / (unit * ax) - ox, (py(x, y) - cy) / (unit * ay) - oy) + rng() * 0.06;
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) field[y * w + x] = base((px(x) - cx) / (unit * ax), (py(x, y) - cy) / unit) + rng() * 0.06;
   symmetrise(field, w, h, symmetry, (a, b) => (a + b) / 2);
-  // the family's own outline (its field above 0), but at least 45 % of the board (a level of a size uses that size;
-  // rings keep their own, or the middle fills); or a share of the board when opts.fill asks for one
+  // the family's own outline (its field above 0), or a share of the board when opts.fill asks for one
   const sorted = Array.from(field).sort((a, b) => b - a);
-  const at = (share) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))];
-  const own = style === 'ring' || style === 'columns' || style === 'islands';
-  // rings, columns and islands keep their own outline (filled up, their gaps would close), but not below 30 %
-  // (air does not shrink the comb: it bites bays and opens gaps below, so the board stays used)
-  const cut = opts.fill ? at(opts.fill) : Math.min(0, at(own ? 0.3 : 0.45));
-  // islands keep every piece of a fair size; other combs are one piece
-  const keep = style === 'islands' ? Math.max(12, Math.round(w * h * 0.04)) : Infinity;
+  // (wild combs: a share of the board, 42-55 %, is land, 50-62 % on small boards: noise has no outline of its own)
+  const share = opts.fill ?? (style === 'wild' ? (w * h < 150 ? 0.5 : 0.42) + rng() * 0.13 : 0);
+  const cut = share ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] : 0;
+  // islands and wild combs keep every piece of a fair size (a wild comb's lakes may cut it apart); others are one piece
+  const keep = style === 'islands' || style === 'wild' ? Math.max(12, Math.round(w * h * 0.04)) : Infinity;
   let mask = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) mask[i] = field[i] > cut ? 1 : 0;
   mask = largest(mask, w, h, keep);
   prune(mask, w, h);
   fillGaps(mask, w, h);
   mask = largest(mask, w, h, keep);
-  // bays bitten into the rim (round combs get one even without air: their outline is plain), then gaps inside
-  const round = style === 'hexagon' || style === 'blob' || style === 'bean' || style === 'lobes';
-  const bays = Math.round(air * 3) + (round && rng() < 0.6 ? 1 : 0);
+  // bays bitten into the rim (round combs get one even without air: their outline is plain), then gaps inside; shapes
+  // known by their corners and points (hexagon, lobes, bean, flower, hourglass, diamond, triangle) get no bays: a bay takes a
+  // corner off and the shape turns into a blob; their air is all in gaps
+  const round = style === 'blob';
+  const crisp = ['hexagon', 'lobes', 'bean', 'flower', 'hourglass', 'diamond', 'triangle'].includes(style);
+  const bays = crisp ? 0 : Math.round(air * 3) + (round && rng() < 0.6 ? 1 : 0);
   for (let k = 0; k < bays; k++) bite(rng, mask, w, h);
   prune(mask, w, h);
   mask = largest(mask, w, h, keep);
@@ -59,7 +68,32 @@ export function shape(rng, w, h, opts = {}) {
   symmetrise(mask, w, h, symmetry, (a, b) => a & b);
   prune(mask, w, h);
   mask = largest(mask, w, h, keep);
-  return mask;
+  return centre(mask, w, h, symmetry);
+}
+
+/** The largest unit (board units per field unit) at which no position just off the board lies inside the outline. */
+function fit(f, w, h, cx, cy, ax) {
+  const off = [];
+  for (let x = -1; x <= w; x++) for (let y = -1; y <= h; y++) if (x < 0 || y < 0 || x >= w || y >= h) off.push([px(x) - cx, py(x, y) - cy]);
+  let lo = 0.5, hi = 40;
+  for (let k = 0; k < 24; k++) {
+    const mid = (lo + hi) / 2;
+    if (off.every(([X, Y]) => f(X / (mid * ax), Y / mid) <= 0)) lo = mid; else hi = mid;
+  }
+  return lo;
+}
+
+/** The comb moved to the middle of the board (left to right by whole pairs of columns: the hex grid's rows stay). */
+function centre(mask, w, h, symmetry) {
+  let x0 = w, x1 = -1, y0 = h, y1 = -1;
+  for (let i = 0; i < w * h; i++) if (mask[i]) { const x = i % w, y = Math.floor(i / w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < 0) return mask;
+  const dx = symmetry === 'horizontal' || symmetry === 'both' ? 0 : 2 * Math.round((w - 1 - x1 - x0) / 4);
+  const dy = symmetry === 'vertical' || symmetry === 'both' ? 0 : Math.round((h - 1 - y1 - y0) / 2);
+  if (!dx && !dy) return mask;
+  const out = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) if (mask[i]) out[(Math.floor(i / w) + dy) * w + (i % w) + dx] = 1;
+  return out;
 }
 
 /** Most combs are free; a few mirror top to bottom, left to right (odd widths only: the hex grid) or both. */
@@ -70,32 +104,49 @@ function pickSymmetry(rng, w) {
 }
 
 /** The base field of a family over normalised coordinates (the board is about -1..1 both ways). */
-function family(rng, style, air = 0) {
+function family(rng, style, air = 0, area = 400) {
   const ang = rng() * Math.PI * 2;
   switch (style) {
     case 'hexagon': return (u, v) => 1 - Math.max(Math.abs(v), 0.5 * Math.abs(v) + 0.866 * Math.abs(u));
     case 'lobes': {
-      // lobes far enough apart to leave a waist between them
-      const k = 2 + Math.floor(rng() * 3), s = 0.27 + rng() * 0.07, r = (0.72 + rng() * 0.1) / (2 * Math.sin(Math.PI / k));
+      // a clover: three or four round lobes around a solid middle, a notch between each two
+      const k = 3 + Math.floor(rng() * 2), r = 0.6, s = r * Math.sin(Math.PI / k) * (1.0 + rng() * 0.08);
       const c = Array.from({ length: k }, (_, i) => { const a = ang + (i * 2 * Math.PI) / k; return [Math.cos(a) * r, Math.sin(a) * r]; });
-      return (u, v) => c.reduce((f, [a, b]) => f + Math.exp(-((u - a) ** 2 + (v - b) ** 2) / (2 * s * s)), 0) - 0.4;
+      return (u, v) => Math.max(1 - Math.hypot(u, v) / (r * 0.55), ...c.map(([a, b]) => 1 - Math.hypot(u - a, v - b) / s));
     }
     case 'ring': return (u, v) => 1 - Math.abs(Math.hypot(u, v) - 0.62) / (0.3 - 0.07 * air);
     case 'bean': {
-      const bx = Math.cos(ang) * 0.65, by = Math.sin(ang) * 0.65;
-      return (u, v) => 1 - Math.hypot(u, v) - 1.4 * Math.max(0, 0.6 - Math.hypot(u - bx, v - by));
+      // a lying oval with a round dent in its top or bottom side
+      const s = rng() < 0.5 ? 1 : -1;
+      return (u, v) => Math.min(1 - Math.hypot(u, v / 0.62), (Math.hypot(u, v - s * 0.66) - 0.46) / 0.46);
     }
     case 'flower': {
-      const petals = 3 + Math.floor(rng() * 3);
+      const petals = 4 + Math.floor(rng() * 3);
       return (u, v) => 1 - Math.hypot(u, v) * (1 - 0.4 * Math.cos(petals * Math.atan2(v, u) + ang));
     }
     case 'columns': {
-      // upright bands with gaps between them, joined by a bar across (top, middle or bottom)
-      const period = 2.2 / (3 + Math.floor(rng() * 3)), bar = [-0.62, 0, 0.62][Math.floor(rng() * 3)], phase = rng() * period;
+      // two to four upright bands with gaps between them, joined by a bar across (top, middle or bottom)
+      const k = 2 + Math.floor(rng() * 3), period = 2 / k, half = period * (0.3 - 0.05 * air);
+      const bar = [-0.62, 0, 0.62][Math.floor(rng() * 3)], reach = 1 - period / 2;
       return (u, v) => {
-        const body = 1 - Math.max(Math.abs(u) * 0.85, Math.abs(v));
-        const inGap = Math.cos((2 * Math.PI * (u + phase)) / period) > 0.5 - 0.3 * air && Math.abs(v - bar) > 0.22;
-        return inGap ? Math.min(body, -0.2) : body;
+        let band = -1;
+        for (let i = 0; i < k; i++) band = Math.max(band, (half - Math.abs(u + 1 - period * (i + 0.5))) / half);
+        const across = Math.min((0.2 - Math.abs(v - bar)) / 0.2, (reach - Math.abs(u)) / half);
+        return Math.min(1 - Math.abs(v), Math.max(band, across));
+      };
+    }
+    case 'wild': {
+      // terrain as games make their worlds: smooth noise at a few scales added up (coasts and bays of its own), falling
+      // off towards the edge so it stays an island on the board, and a second, zoomed-out noise for lakes: where it dips,
+      // water, a few big lakes that may cut the comb apart (coarser on small boards, where fine noise is scraps)
+      const coarse = 0.6 + 0.4 * Math.min(1, Math.sqrt(area / 400));
+      const noise = fractal(rng, (0.9 + rng() * 0.5) * coarse * 1.6, 4), lakes = fractal(rng, (1.1 + rng() * 0.6) * coarse, 2);
+      // (no lakes on a small board: as with islands, the pieces would be scraps)
+      const wet = area < 150 ? 9 : 0.12 + rng() * 0.12;
+      return (u, v) => {
+        const d = Math.hypot(u, v * 1.1);
+        const land = 1.4 * noise(u, v) + 0.8 - d - 2 * Math.max(0, Math.max(Math.abs(u), Math.abs(v)) - 0.85);
+        return Math.min(land, 3 * (lakes(u, v) + wet));
       };
     }
     case 'islands': {
@@ -110,20 +161,45 @@ function family(rng, style, air = 0) {
       return (u0, v0) => { const [u, v] = side ? [v0, u0] : [u0, v0]; return Math.min(0.25 + 0.75 * Math.abs(v) - Math.abs(u), 0.95 - Math.abs(v)); };
     }
     case 'diamond': {
-      const side = rng() < 0.5;
-      return (u0, v0) => { const [u, v] = side ? [v0, u0] : [u0, v0]; return 1 - Math.abs(u) * 0.95 - Math.abs(v); };
+      // pointed, lying, longer or squatter
+      const k = 0.55 + rng() * 0.2;
+      return (u, v) => 1 - Math.abs(u) * k - Math.abs(v);
     }
     case 'triangle': {
       // pointing up, down, left or right
       const a0 = (Math.floor(rng() * 4) * Math.PI) / 2 + Math.PI / 2;
       const n = [0, 1, 2].map((i) => [Math.cos(a0 + (i * 2 * Math.PI) / 3), Math.sin(a0 + (i * 2 * Math.PI) / 3)]);
-      return (u, v) => 0.5 - Math.max(...n.map(([a, b]) => a * u + b * (v - 0.15)));
+      return (u, v) => 0.5 - Math.max(...n.map(([a, b]) => a * u + b * v));
     }
     default: {
       const bumps = Array.from({ length: 3 + Math.floor(rng() * 3) }, () => ({ x: (rng() - 0.5) * 1.4, y: (rng() - 0.5) * 1.4, s: 0.2 + rng() * 0.25, a: (rng() - 0.35) * 1.6 }));
       return (u, v) => 1 - Math.hypot(u, v) + bumps.reduce((f, b) => f + b.a * Math.exp(-(((u - b.x) / b.s) ** 2 + ((v - b.y) / b.s) ** 2)), 0);
     }
   }
+}
+
+/**
+ * Smooth noise in about -1..1: value noise (random heights on a lattice, eased between them) at `octaves` scales from
+ * `freq` up, each twice as fine and half as strong.
+ */
+function fractal(rng, freq, octaves) {
+  const seeds = Array.from({ length: octaves }, () => Math.floor(rng() * 2 ** 30));
+  const at = (seed, i, j) => {
+    let t = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ seed;
+    t = Math.imul(t ^ (t >>> 13), 1274126177);
+    return ((t ^ (t >>> 16)) >>> 0) / 2147483648 - 1;
+  };
+  const ease = (t) => t * t * (3 - 2 * t);
+  const layer = (seed, x, y) => {
+    const i = Math.floor(x), j = Math.floor(y), a = ease(x - i), b = ease(y - j);
+    const top = at(seed, i, j) * (1 - a) + at(seed, i + 1, j) * a, low = at(seed, i, j + 1) * (1 - a) + at(seed, i + 1, j + 1) * a;
+    return top * (1 - b) + low * b;
+  };
+  return (u, v) => {
+    let f = 0, k = freq, amp = 1, sum = 0;
+    for (const seed of seeds) { f += amp * layer(seed, u * k + 50, v * k + 50); sum += amp; k *= 2; amp /= 2; }
+    return f / sum;
+  };
 }
 
 /** The position mirrored top to bottom in the same column (keeps the hex grid), or null off the board. */

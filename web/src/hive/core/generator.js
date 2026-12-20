@@ -44,11 +44,12 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries
     (c.rating.stats.l3d2 > 1 ? 1 : 0) +
     // a Master by one nested trial in a level otherwise Hard is thin: a Master has an Expert's work besides
     (tier === 5 && c.rating.score < 25 ? 1 : 0) +
-    // an open cell inside a patch (grow opens one only when nothing else is left): its number sits by the patch's
-    (c.board.patches.some((p) => p.cells.some((v) => c.board.open[v])) ? 1 : 0) +
+    // an open cell inside a patch (grow opens one only when nothing else is left): its number sits by the patch's and
+    // reads as a mistake, so it weighs more than the mild flaws (below a missed tier still)
+    (c.board.patches.some((p) => p.cells.some((v) => c.board.open[v])) ? 3 : 0) +
     // a comb of 50 cells or more whose patches hold fewer than five cells, or one over 100 with under 30 % of the cells
-    // its caps allow: a lone small patch looks forgotten
-    (c.board.patches.length && starved(c.board, features) ? 1 : 0) +
+    // its caps allow: a lone small patch looks forgotten (weighs as an open cell in a patch: both read as mistakes)
+    (c.board.patches.length && starved(c.board, features) ? 3 : 0) +
     // a lesson on patches whose patches all count 0 or all their cells: it teaches a glance, not a count
     (teach === 'patch' && c.board.patches.every((p) => { const k = p.cells.reduce((a, v) => a + c.board.honey[v], 0); return k === 0 || k === p.cells.length; }) ? 1 : 0);
   // islands need room: on a small board they are scraps
@@ -95,6 +96,9 @@ function attemptOnce(rng, { w, h, tier, features, style: st, teach, air, given }
   trimOpen(board);
   reopen(rng, board, features, tier, limits, teach);
   dropIdle(rng, board, features, tier, limits, teach);
+  // the steps after trimming may leave an open cell in a patch again: trim once more, then drop what still has one
+  trimOpen(board);
+  dropOpen(board);
   if (features.has('hole') && !board.lines.some((l) => l.atHole)) return null;
   const solved = solve(board);
   const rating = rate(board, solved);
@@ -403,7 +407,7 @@ function grow(rng, board, lines, features, limits, teach) {
   const others = [...features].filter((f) => f !== 'count' && f !== 'patch').length;
   const caps = features.has('patch') ? patchCaps(board.n, others, teach === 'patch') : { count: 0, cells: 0 };
   const patchRoom = () => Math.min(caps.cells - board.patches.reduce((k, p) => k + p.cells.length, 0), caps.count > board.patches.length ? Infinity : 0);
-  const addPatch = (cells) => { const p = { id: PATCH_IDS[board.patches.length], cells }; board.patches.push(p); solver.addPatch(p); };
+  const addPatch = (cells) => { const p = { id: [...PATCH_IDS].find((x) => !board.patches.some((q) => q.id === x)), cells }; board.patches.push(p); solver.addPatch(p); };
   const growPatch = (st) => {
     const room = patchRoom();
     if (room < 3) return false;
@@ -458,11 +462,38 @@ function grow(rng, board, lines, features, limits, teach) {
     const opened0 = range(board.n).filter((c) => board.open[c]);
     const gap = board.n < 60 ? 2 : 3;
     const far = (list) => list.filter((c) => opened0.every((o) => hexDist(board.w, board.pos[o][1] * board.w + board.pos[o][0], board.pos[c][1] * board.w + board.pos[c][0]) >= gap));
-    // (a patch's cell only when nothing else is left: the patch's own count cannot place its honey)
-    const from = [far(near), near, far(capped), capped, range(board.n).filter((c) => st[c] < 0)].find((l) => l.length);
+    // (a patch's cell only when nothing else is left: the patch's own count cannot place its honey; before that a
+    // cell in a patch's bite, then a line or radius clue reaching the undecided cells)
+    const patchCells = new Set(board.patches.flatMap((p) => p.cells));
+    const notPatch = range(board.n).filter((c) => st[c] < 0 && !patchCells.has(c));
+    if (!capped.length && !notPatch.length) {
+      const line = bestOf(rng, pool.line.filter((l) => unknownIn(st, l.cells) && !clashes(board, board.lines, l)), (l) => unknownIn(st, l.cells), 8);
+      if (line) { addLine(line); continue; }
+      const rad = bestOf(rng, pool.radius.filter((c) => st[c] === 1 && unknownIn(st, board.radius[c])), (c) => unknownIn(st, board.radius[c]), 8);
+      if (rad != null) { pool.radius.splice(pool.radius.indexOf(rad), 1); board.mark[rad] = RADIUS; solver.addRadius(rad); continue; }
+    }
+    const from = [far(near), near, far(capped), capped, notPatch, range(board.n).filter((c) => st[c] < 0)].find((l) => l.length);
     const opened = range(board.n).filter((c) => board.open[c]).map((c) => board.pos[c][1] * board.w + board.pos[c][0]);
     const apart = (c) => { const i = board.pos[c][1] * board.w + board.pos[c][0]; return opened.length ? Math.min(6, ...opened.map((o) => hexDist(board.w, o, i))) : 0; };
-    const best = bestOf(rng, from, (c) => (board.honey[c] ? 0.5 : 1) + unknownIn(st, board.rings[c].filter((v) => v >= 0)) * 0.2 + apart(c) * 0.15, 6);
+    // a patch's cell is taken out of its patch as it opens, when the rest is still a patch (the solver needs no word:
+    // with the cell open, the patch's old count says what the smaller patch's does)
+    const owner = (c) => board.patches.find((p) => p.cells.includes(c));
+    const rest = (c) => owner(c).cells.filter((v) => v !== c);
+    // (and the cell does not sit in the smaller patch's bite: its number would read as the patch's)
+    const trims = (c) => {
+      const r = rest(c), at = new Set(r);
+      return r.length >= 3 && connected(board, r) && !straightCells(board, r) && runShare(board, r) < 0.75 && !wraps(board, r) &&
+        board.rings[c].filter((v) => v >= 0 && at.has(v)).length < 3;
+    };
+    const inside = from.length && patchCells.has(from[0]);
+    if (inside && !from.some(trims)) {
+      // no cell leaves cleanly: the patch goes (its cells open like any others; a try left unsolved is dropped)
+      board.patches.splice(board.patches.indexOf(owner(from[0])), 1);
+      continue;
+    }
+    const pick = inside ? from.filter(trims) : from;
+    const best = bestOf(rng, pick, (c) => (board.honey[c] ? 0.5 : 1) + unknownIn(st, board.rings[c].filter((v) => v >= 0)) * 0.2 + apart(c) * 0.15, 6);
+    if (inside) owner(best).cells = rest(best);
     solver.reveal(best);
   }
 }
@@ -552,16 +583,32 @@ function wraps(board, cells) {
 /**
  * Takes open cells out of their patch (grow opens one only when nothing else is left, and thinning could not close
  * it): when the rest is still one piece of three cells or more, in a shape a patch may have, and the level keeps its
- * tier.
+ * tier. Else the cells are capped again (a cell open at the start is only a head start) when the level keeps its tier.
  */
 function trimOpen(board) {
   for (const p of board.patches) {
-    if (!p.cells.some((c) => board.open[c])) continue;
+    const opened = p.cells.filter((c) => board.open[c]);
+    if (!opened.length) continue;
+    const tier0 = rate(board).tier;
     const rest = p.cells.filter((c) => !board.open[c]);
-    if (rest.length < 3 || !connected(board, rest) || straightCells(board, rest) || runShare(board, rest) >= 0.75 || wraps(board, rest)) continue;
-    const tier0 = rate(board).tier, cells = p.cells;
-    p.cells = rest;
-    if (rate(board).tier !== tier0) p.cells = cells;
+    if (rest.length >= 3 && connected(board, rest) && !straightCells(board, rest) && runShare(board, rest) < 0.75 && !wraps(board, rest)) {
+      const cells = p.cells;
+      p.cells = rest;
+      if (rate(board).tier === tier0) continue;
+      p.cells = cells;
+    }
+    for (const c of opened) board.open[c] = 0;
+    if (rate(board).tier !== tier0) for (const c of opened) board.open[c] = 1;
+  }
+}
+
+/** Drops a patch that still holds an open cell, when the level keeps its tier without it. */
+function dropOpen(board) {
+  for (const p of [...board.patches]) {
+    if (!p.cells.some((c) => board.open[c])) continue;
+    const tier0 = rate(board).tier, at = board.patches.indexOf(p);
+    board.patches.splice(at, 1);
+    if (rate(board).tier !== tier0) board.patches.splice(at, 0, p);
   }
 }
 

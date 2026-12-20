@@ -65,3 +65,42 @@ test('airy families: columns, islands, hourglass, diamond, triangle', () => {
     expect(m.reduce((a, b) => a + b, 0), style).toBeGreaterThan(40);
   }
 });
+
+test('a comb sits in the middle of the board (its free margins differ by two columns and a row at most)', () => {
+  for (const style of STYLES) for (let s = 1; s <= 6; s++) {
+    const w = 22, h = 12, m = shape(makeRng(s), w, h, { style, symmetry: 'none', air: (s % 3) / 2 });
+    let x0 = w, x1 = -1, y0 = h, y1 = -1;
+    for (let i = 0; i < w * h; i++) if (m[i]) { const x = i % w, y = Math.floor(i / w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    expect(Math.abs(x0 - (w - 1 - x1)), `${style} ${s} left/right`).toBeLessThanOrEqual(2);
+    expect(Math.abs(y0 - (h - 1 - y1)), `${style} ${s} top/bottom`).toBeLessThanOrEqual(1);
+  }
+});
+
+test('a comb is drawn whole: no family is cut off into a band by the board (a hexagon stays well short of the sides)', () => {
+  for (let s = 1; s <= 6; s++) {
+    const w = 22, h = 12, m = shape(makeRng(s), w, h, { style: 'hexagon', symmetry: 'none' });
+    let x0 = w, x1 = -1;
+    for (let i = 0; i < w * h; i++) if (m[i]) { x0 = Math.min(x0, i % w); x1 = Math.max(x1, i % w); }
+    // a regular hexagon as tall as the board is about 13 of its 22 columns wide
+    expect(x1 - x0 + 1, `seed ${s}`).toBeLessThanOrEqual(16);
+  }
+});
+
+test('a bean is never mirrored top to bottom (two dents would make it a bow tie)', () => {
+  for (let s = 1; s <= 8; s++) {
+    const w = 22, h = 12, m = shape(makeRng(s), w, h, { style: 'bean', air: 0 });
+    let diff = 0;
+    for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) { const my = h - 1 - y - (x & 1); if (my >= 0 && my < h && m[y * w + x] !== m[my * w + x]) diff++; }
+    expect(diff, `seed ${s}`).toBeGreaterThan(4);
+  }
+});
+
+test('wild combs are noise: each its own, never mirrored, a fair share of the board', () => {
+  const seen = new Set<string>();
+  for (let s = 1; s <= 8; s++) {
+    const w = 22, h = 12, m = shape(makeRng(s), w, h, { style: 'wild' });
+    seen.add(m.join(''));
+    expect(m.reduce((a, b) => a + b, 0), `seed ${s}`).toBeGreaterThan(w * h * 0.25);
+  }
+  expect(seen.size).toBe(8);
+});
