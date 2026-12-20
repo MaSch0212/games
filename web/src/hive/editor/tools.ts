@@ -6,8 +6,12 @@ import { DIRS, MAX_H, MAX_W, step } from '../core/grid.js';
 import { BEHIND, linesClash } from '../core/rules.js';
 
 export type Line = [number, number, string, string];
-/** `patches`: per row '.' or the letter of the patch a cell belongs to (core/rules.js); left out when there are none. */
-export type EdLevel = { w: number; h: number; rows: string[]; marks: string[]; lines: Line[]; patches?: string[] };
+/**
+ * `patches`: per row '.' or the letter of the patch a cell belongs to (core/rules.js); left out when there are none.
+ * `tiling`: octagons or blocks (none: hexagons), `blocks` per row the block a unit belongs to (rules.js).
+ */
+export type Tiling = 'oct' | 'blocks';
+export type EdLevel = { w: number; h: number; rows: string[]; marks: string[]; lines: Line[]; patches?: string[]; tiling?: Tiling; blocks?: string[] };
 export type Slot = { x: number; y: number; dir: string };
 /**
  * A gap (or a position beyond the frame) next to the comb, where one line clue may be drawn: `cells` the clues it may
@@ -39,10 +43,14 @@ const LINE_MOD: Record<string, string> = { line: '', lineTogether: 'c', lineApar
 const isCell = (lv: EdLevel, x: number, y: number) => x >= 0 && y >= 0 && x < lv.w && y < lv.h && lv.rows[y][x] !== '.';
 const setAt = (s: string, x: number, ch: string) => s.slice(0, x) + ch + s.slice(x + 1);
 
-/** A level of w × h gaps. */
-export function blank(w: number, h: number): EdLevel {
-  return { w, h, rows: Array.from({ length: h }, () => '.'.repeat(w)), marks: Array.from({ length: h }, () => '.'.repeat(w)), lines: [] };
+/** A level of w × h gaps (of a tiling: none for hexagons). */
+export function blank(w: number, h: number, tiling?: Tiling): EdLevel {
+  const empty = () => Array.from({ length: h }, () => '.'.repeat(w));
+  return { w, h, rows: empty(), marks: empty(), lines: [], ...(tiling ? { tiling } : {}), ...(tiling === 'blocks' ? { blocks: empty() } : {}) };
 }
+
+/** What a level adds to hexagons' fields: its tiling and, on blocks, the blocks grid (as it is; none for hexagons). */
+const tilingOf = (lv: { tiling?: Tiling; blocks?: string[] }) => (lv.tiling ? { tiling: lv.tiling, ...(lv.blocks ? { blocks: [...lv.blocks] } : {}) } : {});
 
 /** A new level's start: a small comb of capped empty cells, its middle open. */
 export function startLevel(): EdLevel {
@@ -335,34 +343,38 @@ export function trim(work: EdLevel): { lv: EdLevel; at: Place } {
   if (!cells.length) return { lv: blank(1, 1), at: { mx: 0, my: 0 } };
   const { sx: mx, my, w, h } = cutOf(cells);
   const rows = Array.from({ length: h }, () => '.'.repeat(w).split('')), marks = rows.map((r) => [...r]);
-  const patches = rows.map((r) => r.map(() => '.'));
+  const patches = rows.map((r) => r.map(() => '.')), blocks = rows.map((r) => r.map(() => '.'));
   for (const [x, y] of cells) {
     const Y = y + down(mx, x) - my, X = x - mx;
     rows[Y][X] = work.rows[y][x]; marks[Y][X] = work.marks[y][x]; patches[Y][X] = patchAt(work, x, y) ?? '.';
+    blocks[Y][X] = work.blocks?.[y]?.[x] ?? '.';
   }
   const lines = work.lines.map(([x, y, d, m]) => [x - mx, y + down(mx, x) - my, d, m] as Line);
-  const lv = withPatches({ w, h, rows: rows.map((r) => r.join('')), marks: marks.map((r) => r.join('')), lines }, patches);
+  const lv = withPatches({ w, h, rows: rows.map((r) => r.join('')), marks: marks.map((r) => r.join('')), lines, ...tilingOf({ tiling: work.tiling, blocks: work.tiling === 'blocks' ? blocks.map((r) => r.join('')) : undefined }) }, patches);
   return { lv, at: { mx, my } };
 }
 
 /** A trimmed level put back where it sat, on a workspace of w × h (the inverse of trim). */
 /** A level the generator filled the comb with, placed back on the work area where the comb was cut from (its patches too). */
-export function filled(g: { w: number; h: number; rows: string[]; marks: string[]; lines: EdLevel['lines']; patches?: string[] }, at: Place): EdLevel {
-  return untrim({ w: g.w, h: g.h, rows: g.rows, marks: g.marks, lines: g.lines, ...(g.patches ? { patches: g.patches } : {}) }, at);
+export function filled(g: { w: number; h: number; rows: string[]; marks: string[]; lines: EdLevel['lines']; patches?: string[]; tiling?: Tiling; blocks?: string[] }, at: Place): EdLevel {
+  return untrim({ w: g.w, h: g.h, rows: g.rows, marks: g.marks, lines: g.lines, ...(g.patches ? { patches: g.patches } : {}), ...tilingOf(g) }, at);
 }
 
 export function untrim(lv: EdLevel, at: Place, w = WORK_W, h = WORK_H): EdLevel {
-  const out = blank(w, h);
+  const out = blank(w, h, lv.tiling);
   const rows = out.rows.map((r) => r.split('')), marks = out.marks.map((r) => r.split('')), patches = out.rows.map((r) => r.split(''));
+  const blocks = out.rows.map((r) => r.split(''));
   const to = (x: number, y: number): [number, number] => { const X = x + at.mx; return [X, y + at.my - down(at.mx, X)]; };
   for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) {
     if (lv.rows[y][x] === '.') continue;
     const [X, Y] = to(x, y);
     if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
     rows[Y][X] = lv.rows[y][x]; marks[Y][X] = lv.marks[y][x]; patches[Y][X] = patchAt(lv, x, y) ?? '.';
+    blocks[Y][X] = lv.blocks?.[y]?.[x] ?? '.';
   }
   const lines = lv.lines.map(([x, y, d, m]) => [...to(x, y), d, m] as Line);
-  return tidy(withPatches({ w, h, rows: rows.map((r) => r.join('')), marks: marks.map((r) => r.join('')), lines }, patches));
+  const tiled = tilingOf({ tiling: lv.tiling, blocks: lv.tiling === 'blocks' ? blocks.map((r) => r.join('')) : undefined });
+  return tidy(withPatches({ w, h, rows: rows.map((r) => r.join('')), marks: marks.map((r) => r.join('')), lines, ...tiled }, patches));
 }
 
 /** A level put in the middle of a fresh workspace (moved by an even number of columns: its shape stays as stored). */
@@ -404,5 +416,5 @@ export function frameAround(lv: EdLevel): [number, number][] {
 export const cellCount = (lv: EdLevel) => lv.rows.reduce((k, r) => k + r.replace(/\./g, '').length, 0);
 
 /** The same level? (for the history and saving) */
-const keyOf = (l: EdLevel) => JSON.stringify([l.w, l.h, l.rows, l.marks, l.lines, l.patches?.some((r) => /[^.]/.test(r)) ? l.patches : null]);
+const keyOf = (l: EdLevel) => JSON.stringify([l.w, l.h, l.rows, l.marks, l.lines, l.patches?.some((r) => /[^.]/.test(r)) ? l.patches : null, ...(l.tiling ? [l.tiling, l.blocks ?? null] : [])]);
 export const sameLevel = (a: EdLevel, b: EdLevel) => keyOf(a) === keyOf(b);

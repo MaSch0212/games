@@ -219,3 +219,18 @@ test('a generated level comes into the editor with its patches (the generator ra
   expect(filled({ ...g, patches: undefined }, at).patches).toBeUndefined();
 });
 
+
+test('an editor level carries its tiling: blank, the history key, trim and untrim', () => {
+  const b = blank(5, 3, 'blocks');
+  expect(b.tiling).toBe('blocks');
+  expect(b.blocks).toEqual(['.....', '.....', '.....']);
+  expect(blank(5, 3).tiling).toBeUndefined();
+  const hex: EdLevel = { w: 2, h: 1, rows: ['ee'], marks: ['nn'], lines: [] };
+  expect(sameLevel(hex, { ...hex })).toBe(true);
+  expect(sameLevel(hex, { ...hex, tiling: 'oct' })).toBe(false);
+  const lv: EdLevel = { w: 3, h: 2, tiling: 'blocks', rows: ['eeh', 'eeh'], marks: ['n..', '...'], lines: [], blocks: ['aa.', 'aa.'] };
+  const back = trim(untrim(lv, { mx: 4, my: 3 })).lv;
+  expect(back.tiling).toBe('blocks');
+  expect(back.blocks).toEqual(['aa.', 'aa.']);
+  expect(back.rows).toEqual(lv.rows);
+});

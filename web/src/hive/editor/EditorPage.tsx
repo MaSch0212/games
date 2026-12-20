@@ -59,7 +59,8 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   const found = id ? mine.find(id) : null;
   if (id && !found) queueMicrotask(() => navigate('/hive#workshop', { replace: true }));
   const readOnly = () => !!(id && mine.find(id)?.publishedAt);
-  const layoutOf = (l: EdLevel): EdLevel => ({ w: l.w, h: l.h, rows: [...l.rows], marks: [...l.marks], lines: l.lines.map((x) => [...x] as EdLevel['lines'][number]), ...(l.patches ? { patches: [...l.patches] } : {}) });
+  const layoutOf = (l: EdLevel): EdLevel => ({ w: l.w, h: l.h, rows: [...l.rows], marks: [...l.marks], lines: l.lines.map((x) => [...x] as EdLevel['lines'][number]), ...(l.patches ? { patches: [...l.patches] } : {}),
+    ...(l.tiling ? { tiling: l.tiling } : {}), ...(l.blocks ? { blocks: [...l.blocks] } : {}) });
   const START = blank(WORK_W, WORK_H);
 
   const [name, setName] = createSignal(found?.name ?? '');

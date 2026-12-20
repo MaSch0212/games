@@ -103,3 +103,10 @@ test('patches stay with an own level: kept, played, synced, and a changed patch 
   await mod.createMineSync().now();
   expect(held.find((x) => x.id === l.id)!.patches).toEqual(['aa.', '...']);
 });
+
+test('a level turned back into hexagons loses its tiling', () => {
+  const l = mod.mine.create('Blocks', { ...comb, tiling: 'blocks', blocks: ['...', '...'] });
+  mod.mine.update(l.id, 'Blocks', comb);
+  expect(mod.mine.find(l.id)!.tiling).toBeUndefined();
+  expect(mod.mine.find(l.id)!.blocks).toBeUndefined();
+});

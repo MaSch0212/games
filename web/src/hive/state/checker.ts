@@ -5,7 +5,7 @@ import type { HiveCheck } from './mine';
 
 export type CheckResult = HiveCheck | { status: 'invalid'; errors: string[] };
 
-export type CheckInput = { w: number; h: number; rows: string[]; marks: string[]; lines: [number, number, string, string][]; patches?: string[] };
+export type CheckInput = { w: number; h: number; rows: string[]; marks: string[]; lines: [number, number, string, string][]; patches?: string[]; tiling?: 'oct' | 'blocks'; blocks?: string[] };
 type Job = { id: number; key: string; level: CheckInput; resolve: (r: CheckResult | null) => void };
 
 const done = new Map<string, CheckResult>();
@@ -38,7 +38,7 @@ function abort() {
   queue = [];
 }
 
-export const keyOf = (l: CheckInput) => JSON.stringify([l.w, l.h, l.rows, l.marks, l.lines, ...(l.patches ? [l.patches] : [])]);
+export const keyOf = (l: CheckInput) => JSON.stringify([l.w, l.h, l.rows, l.marks, l.lines, ...(l.patches ? [l.patches] : []), ...(l.tiling ? [l.tiling, l.blocks ?? null] : [])]);
 
 /** The result for a level if it is known already. */
 export const knownCheck = (l: CheckInput): CheckResult | undefined => done.get(keyOf(l));
@@ -55,7 +55,8 @@ export function check(level: CheckInput, { replace = false } = {}): Promise<Chec
   const pending = running.get(k);
   if (pending) return pending;
   if (worker === undefined) start();
-  const copy: CheckInput = { w: level.w, h: level.h, rows: [...level.rows], marks: [...level.marks], lines: level.lines.map((l) => [...l] as CheckInput['lines'][number]), ...(level.patches ? { patches: [...level.patches] } : {}) };
+  const copy: CheckInput = { w: level.w, h: level.h, rows: [...level.rows], marks: [...level.marks], lines: level.lines.map((l) => [...l] as CheckInput['lines'][number]), ...(level.patches ? { patches: [...level.patches] } : {}),
+    ...(level.tiling ? { tiling: level.tiling } : {}), ...(level.blocks ? { blocks: [...level.blocks] } : {}) };
   const p = new Promise<CheckResult | null>((resolve) => {
     if (!worker) { setTimeout(() => resolve(checkLevel(copy) as CheckResult), 0); return; }
     const job = { id: ++nextId, key: k, level: copy, resolve };

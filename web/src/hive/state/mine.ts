@@ -123,6 +123,8 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
       if (!l || l.deleted || l.publishedAt) return false;
       const next: MyHiveLevel = { ...l, name, ...copyLayout(layout), updatedAt: clock() };
       if (!layout.patches) delete next.patches;
+      if (!layout.tiling) delete next.tiling;
+      if (!layout.blocks) delete next.blocks;
       if (layoutKey(l) !== layoutKey(layout)) delete next.check;
       if (JSON.stringify({ ...l, updatedAt: 0 }) === JSON.stringify({ ...next, updatedAt: 0 })) return true;
       put(next);
