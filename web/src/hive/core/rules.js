@@ -9,7 +9,8 @@
 //                It counts the honey from its cell (included) to the board's end; gaps on the way are skipped.
 //   patches[y][x] (optional): '.' or a letter: the cells of one letter are a patch, one connected group of two or more
 //                cells; its number (drawn on the inner edge nearest its middle) counts the honey in it.
-import { MAX_H, MAX_W, lineFrom, ring, within2 } from './grid.js';
+import { MAX_H, MAX_W, ring } from './grid.js';
+import { geometryOf } from './tilings/index.js';
 
 /** Clue marks (Board.mark, Line.mod). */
 export const NONE = 0, PLAIN = 1, TOGETHER = 2, APART = 3, HIDDEN = 4, RADIUS = 5;
@@ -40,9 +41,8 @@ export function linesClash(a, b) {
  */
 export function parse(level) {
   const { w, h } = level;
-  const idx = new Int16Array(w * h).fill(-1);
-  const pos = [];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (level.rows[y][x] !== '.') { idx[y * w + x] = pos.length; pos.push([x, y]); }
+  const geo = geometryOf(level);
+  const { idx, pos } = geo.cells(level);
   const n = pos.length;
   const honey = new Uint8Array(n), open = new Uint8Array(n), mark = new Uint8Array(n);
   pos.forEach(([x, y], c) => {
@@ -51,10 +51,6 @@ export function parse(level) {
     open[c] = ch === 'E' || ch === 'H' ? 1 : 0;
     mark[c] = MARK_OF[level.marks?.[y]?.[x] ?? '.'] ?? NONE;
   });
-  /** @param {number[] | null} p @returns {number} */
-  const at = (p) => (p ? idx[p[1] * w + p[0]] : -1);
-  const rings = pos.map(([x, y]) => ring(w, h, x, y).map(at));
-  const radius = pos.map(([x, y]) => within2(w, h, x, y).map(at).filter((c) => c >= 0));
   /** @type {{ cell: number, dir: string, mod: number, cells: number[] }[]} */
   const lines = [];
   /** @type {{ id: string, cells: number[] }[]} */
@@ -66,14 +62,16 @@ export function parse(level) {
     if (!byId.has(id)) { byId.set(id, { id, cells: [] }); patches.push(byId.get(id)); }
     byId.get(id).cells.push(c);
   });
-  const board = { w, h, n, idx, pos, honey, open, mark, rings, radius, lines, patches };
+  const board = { w, h, n, idx, pos, honey, open, mark, rings: /** @type {number[][]} */ ([]), radius: /** @type {number[][]} */ ([]), lines, patches, geo, tiling: geo.id };
+  board.rings = geo.rings(board);
+  board.radius = geo.radius(board);
   board.lines = (level.lines || []).map(([x, y, dir, mod]) => makeLine(board, idx[y * w + x], dir, MOD_OF[mod] ?? PLAIN));
   return board;
 }
 
 const PATCH_ID = /^[a-zA-Z]$/;
-/** A cell's centre in units of a cell's radius (odd-q, flat-topped). @returns {[number, number]} */
-const centre = (board, c) => { const [x, y] = board.pos[c]; return [x * 1.5, (y + (x & 1) * 0.5) * Math.sqrt(3)]; };
+/** A cell's centre in board units. @returns {[number, number]} */
+const centre = (board, c) => board.geo.centre(board, c);
 
 /** Whether a patch's cells form one connected group. */
 export function patchConnected(board, patch) {
@@ -104,9 +102,7 @@ export function patchBadge(board, patch) {
 
 /** A line clue on `cell` counting along `dir`. */
 export function makeLine(board, cell, dir, mod = PLAIN) {
-  const [x, y] = board.pos[cell];
-  const cells = lineFrom(board.w, board.h, x, y, dir).map(([a, b]) => board.idx[b * board.w + a]).filter((c) => c >= 0);
-  return { cell, dir, mod, cells };
+  return { cell, dir, mod, cells: board.geo.lineCells(board, cell, dir) };
 }
 
 /** The level JSON of a board (keeps id, stars and tier when given in `extra`). */

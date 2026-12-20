@@ -299,6 +299,141 @@ var gen = (function(exports) {
 		for (let p = [x, y]; p; p = step(w, h, p[0], p[1], dir)) out.push(p);
 		return out;
 	}
+	// web/src/hive/core/tilings/hex.js
+	var SQ3 = Math.sqrt(3);
+	/** The position a line clue's edge faces (where the clue is drawn). */
+	var BEHIND$1 = {
+		s: "n",
+		se: "nw",
+		sw: "ne"
+	};
+	/** A line clue's edge: its outward direction, and how its number turns to read along the line. */
+	var EDGE = {
+		s: {
+			nx: 0,
+			ny: -1,
+			rot: 0
+		},
+		se: {
+			nx: -SQ3 / 2,
+			ny: -.5,
+			rot: -Math.PI / 3
+		},
+		sw: {
+			nx: SQ3 / 2,
+			ny: -.5,
+			rot: Math.PI / 3
+		}
+	};
+	/** How far a clue's tab sits out past its edge by the cell's side (renderer.js draws it there). */
+	var TAB_SIDE = .16;
+	/** The corners, clockwise from the top-left; edge k runs from corner k to k + 1 and faces DIRS[k]. @type {[number, number][]} */
+	var CORNERS = [
+		240,
+		300,
+		0,
+		60,
+		120,
+		180
+	].map((a) => [Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)]);
+	/** @type {[number, number][]} */
+	var NORMALS = CORNERS.map(([x, y], k) => {
+		const [p, q] = CORNERS[(k + 1) % 6];
+		const mx = (x + p) / 2, my = (y + q) / 2, d = Math.hypot(mx, my);
+		return [mx / d, my / d];
+	});
+	/** @param {number} w @param {number} h @returns {import('./index.js').Geometry} */
+	function hexGeometry(w, h) {
+		/** @param {[number, number]} p */
+		const at = (x, y) => [1.5 * x, SQ3 * (y + .5 * (x & 1))];
+		const cellAt = (board) => (p) => p ? board.idx[p[1] * w + p[0]] : -1;
+		return {
+			id: "hex",
+			w,
+			h,
+			lineDirs: [
+				"s",
+				"se",
+				"sw"
+			],
+			maxW: 33,
+			maxH: 17,
+			cells(level) {
+				const idx = new Int16Array(w * h).fill(-1);
+				/** @type {[number, number][]} */
+				const pos = [];
+				for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (level.rows[y][x] !== ".") {
+					idx[y * w + x] = pos.length;
+					pos.push([x, y]);
+				}
+				return {
+					pos,
+					idx
+				};
+			},
+			rings: (board) => board.pos.map(([x, y]) => ring(w, h, x, y).map(cellAt(board))),
+			radius: (board) => board.pos.map(([x, y]) => within2(w, h, x, y).map(cellAt(board)).filter((c) => c >= 0)),
+			lineCells: (board, cell, dir) => lineFrom(w, h, ...board.pos[cell], dir).map(cellAt(board)).filter((c) => c >= 0),
+			behind: (x, y, dir) => step(w, h, x, y, BEHIND$1[dir]),
+			positionsAround: (x, y) => DIRS.map((d) => step(w, h, x, y, d)).filter(Boolean),
+			at,
+			centre: (board, c) => at(...board.pos[c]),
+			outline: () => ({
+				key: "hex",
+				points: CORNERS
+			}),
+			edges: (board, c) => CORNERS.map((a, k) => ({
+				a,
+				b: CORNERS[(k + 1) % 6],
+				nb: board.rings[c][k],
+				n: NORMALS[k]
+			})),
+			tab(x, y, dir) {
+				const e = EDGE[dir], d = SQ3 / 2 + .5 - e.ny * TAB_SIDE, [px, py] = at(x, y);
+				return {
+					x: px + e.nx * d,
+					y: py + e.ny * d,
+					rot: e.rot
+				};
+			}
+		};
+	}
+	// web/src/hive/core/tilings/index.js
+	/** @typedef {'hex' | 'oct' | 'blocks'} TilingId */
+	/** @typedef {[number, number]} Pt */
+	/**
+	* A tiling bound to a level's w × h positions.
+	* @typedef {object} Geometry
+	* @property {TilingId} id
+	* @property {number} w
+	* @property {number} h
+	* @property {string[]} lineDirs the directions a line clue may count in
+	* @property {(level: any) => { pos: Pt[], idx: Int16Array }} cells each cell's anchor position (a block's top-left
+	*   unit); idx: every position to its cell or -1 (all units of a block to the block)
+	* @property {(board: any) => number[][]} rings the neighbours clockwise from the top, -1 for a gap or off the board
+	* @property {(board: any) => number[][]} radius the cells at distance 1 or 2 (over the whole lattice, gaps included)
+	* @property {(board: any, cell: number, dir: string) => number[]} lineCells from the cell to the board's end, each once
+	* @property {(x: number, y: number, dir: string) => Pt | null} behind the position a clue's edge faces; null off the board
+	* @property {(x: number, y: number) => Pt[]} positionsAround the positions next to a position (gaps too), on the board
+	* @property {(x: number, y: number) => Pt} at a position's centre in board units
+	* @property {(board: any, c: number) => Pt} centre a cell's centre in board units (a hexagon's radius is 1)
+	* @property {(board: any, c: number) => { key: string, points: Pt[] }} outline corners relative to the centre,
+	*   clockwise from the top-left; key names the shape (sprites are kept per shape)
+	* @property {(board: any, c: number) => { a: Pt, b: Pt, nb: number, n: Pt }[]} edges relative to the centre, n the
+	*   outward unit normal, nb the cell across or -1
+	* @property {(x: number, y: number, dir: string) => { x: number, y: number, rot: number }} tab where a line clue on the
+	*   cell at (x, y) sits (board units) and how its number turns
+	* @property {number} maxW
+	* @property {number} maxH
+	*/
+	/** @type {Record<string, (w: number, h: number) => Geometry>} */
+	var MAKERS = { hex: hexGeometry };
+	/** The geometry of a level (`tiling` absent: hexagons). @param {{ tiling?: string, w: number, h: number }} level */
+	function geometryOf(level) {
+		const make = MAKERS[level.tiling ?? "hex"];
+		if (!make) throw new Error(`unknown tiling ${level.tiling}`);
+		return make(level.w, level.h);
+	}
 	var MARK_OF = {
 		".": 0,
 		n: 1,
@@ -354,12 +489,8 @@ var gen = (function(exports) {
 	*/
 	function parse(level) {
 		const { w, h } = level;
-		const idx = new Int16Array(w * h).fill(-1);
-		const pos = [];
-		for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (level.rows[y][x] !== ".") {
-			idx[y * w + x] = pos.length;
-			pos.push([x, y]);
-		}
+		const geo = geometryOf(level);
+		const { idx, pos } = geo.cells(level);
 		const n = pos.length;
 		const honey = new Uint8Array(n), open = new Uint8Array(n), mark = new Uint8Array(n);
 		pos.forEach(([x, y], c) => {
@@ -368,10 +499,6 @@ var gen = (function(exports) {
 			open[c] = ch === "E" || ch === "H" ? 1 : 0;
 			mark[c] = MARK_OF[level.marks?.[y]?.[x] ?? "."] ?? 0;
 		});
-		/** @param {number[] | null} p @returns {number} */
-		const at = (p) => p ? idx[p[1] * w + p[0]] : -1;
-		const rings = pos.map(([x, y]) => ring(w, h, x, y).map(at));
-		const radius = pos.map(([x, y]) => within2(w, h, x, y).map(at).filter((c) => c >= 0));
 		/** @type {{ cell: number, dir: string, mod: number, cells: number[] }[]} */
 		const lines = [];
 		/** @type {{ id: string, cells: number[] }[]} */
@@ -398,23 +525,26 @@ var gen = (function(exports) {
 			honey,
 			open,
 			mark,
-			rings,
-			radius,
+			rings: [],
+			radius: [],
 			lines,
-			patches
+			patches,
+			geo,
+			tiling: geo.id
 		};
+		board.rings = geo.rings(board);
+		board.radius = geo.radius(board);
 		board.lines = (level.lines || []).map(([x, y, dir, mod]) => makeLine(board, idx[y * w + x], dir, MOD_OF[mod] ?? 1));
 		return board;
 	}
 	var PATCH_ID = /^[a-zA-Z]$/;
 	/** A line clue on `cell` counting along `dir`. */
 	function makeLine(board, cell, dir, mod = 1) {
-		const [x, y] = board.pos[cell];
 		return {
 			cell,
 			dir,
 			mod,
-			cells: lineFrom(board.w, board.h, x, y, dir).map(([a, b]) => board.idx[b * board.w + a]).filter((c) => c >= 0)
+			cells: board.geo.lineCells(board, cell, dir)
 		};
 	}
 	/** The level JSON of a board (keeps id, stars and tier when given in `extra`). */
