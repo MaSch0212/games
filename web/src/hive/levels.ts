@@ -6,6 +6,8 @@ export type HiveLevel = {
   id: string; w: number; h: number; rows: string[]; marks: string[]; lines: [number, number, string, string][];
   /** the patches: per row '.' or the letter of the patch the cell belongs to (core/rules.js) */
   patches?: string[];
+  /** the cell grid: octagons with squares or blocks (core/tilings); absent: hexagons. blocks: per row '.' or a block's letter */
+  tiling?: 'oct' | 'blocks'; blocks?: string[];
   tier: number; label: string; stars: [number, number];
   /** a good player's time × 1.5, seconds (Swift) */
   par: number;

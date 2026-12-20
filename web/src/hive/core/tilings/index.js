@@ -1,6 +1,7 @@
 // The cell grids a Hive level may have (its `tiling`): hexagons (no tiling given), octagons with squares, or blocks. Each
 // gives its geometry; nothing outside these modules knows the shape of a cell.
 import { hexGeometry } from './hex.js';
+import { octGeometry } from './oct.js';
 
 /** @typedef {'hex' | 'oct' | 'blocks'} TilingId */
 /** @typedef {[number, number]} Pt */
@@ -31,7 +32,7 @@ import { hexGeometry } from './hex.js';
  */
 
 /** @type {Record<string, (w: number, h: number) => Geometry>} */
-const MAKERS = { hex: hexGeometry };
+const MAKERS = { hex: hexGeometry, oct: octGeometry };
 
 /** The geometry of a level (`tiling` absent: hexagons). @param {{ tiling?: string, w: number, h: number }} level */
 export function geometryOf(level) {

@@ -326,7 +326,7 @@ var gen = (function(exports) {
 		}
 	};
 	/** How far a clue's tab sits out past its edge by the cell's side (renderer.js draws it there). */
-	var TAB_SIDE = .16;
+	var TAB_SIDE$1 = .16;
 	/** The corners, clockwise from the top-left; edge k runs from corner k to k + 1 and faces DIRS[k]. @type {[number, number][]} */
 	var CORNERS = [
 		240,
@@ -389,11 +389,159 @@ var gen = (function(exports) {
 				n: NORMALS[k]
 			})),
 			tab(x, y, dir) {
-				const e = EDGE[dir], d = SQ3 / 2 + .5 - e.ny * TAB_SIDE, [px, py] = at(x, y);
+				const e = EDGE[dir], d = SQ3 / 2 + .5 - e.ny * TAB_SIDE$1, [px, py] = at(x, y);
 				return {
 					x: px + e.nx * d,
 					y: py + e.ny * d,
 					rot: e.rot
+				};
+			}
+		};
+	}
+	// web/src/hive/core/tilings/oct.js
+	var T = Math.tan(Math.PI / 8);
+	var D = 1 - T;
+	/** Octagon ring steps (and its edges, in the same order), clockwise from the top. */
+	var OCT_STEPS = [
+		[0, -2],
+		[1, -1],
+		[2, 0],
+		[1, 1],
+		[0, 2],
+		[-1, 1],
+		[-2, 0],
+		[-1, -1]
+	];
+	/** Square ring steps: the octagons on its four edges. */
+	var SQ_STEPS = [
+		[1, -1],
+		[1, 1],
+		[-1, 1],
+		[-1, -1]
+	];
+	/** @type {Record<string, [number, number]>} */
+	var LINE = {
+		s: [0, 2],
+		e: [2, 0],
+		se: [1, 1],
+		sw: [-1, 1]
+	};
+	/** Corners clockwise from the top-left; edge k (corner k to k + 1) faces ring step k. @type {[number, number][]} */
+	var OCT_CORNERS = [
+		[-T, -1],
+		[T, -1],
+		[1, -T],
+		[1, T],
+		[T, 1],
+		[-T, 1],
+		[-1, T],
+		[-1, -T]
+	];
+	/** @type {[number, number][]} */
+	var SQ_CORNERS = [
+		[0, -D],
+		[D, 0],
+		[0, D],
+		[-D, 0]
+	];
+	var TAB_SIDE = .16;
+	var normalsOf = (corners) => corners.map(([x, y], k) => {
+		const [p, q] = corners[(k + 1) % corners.length];
+		const mx = (x + p) / 2, my = (y + q) / 2, d = Math.hypot(mx, my);
+		return [mx / d, my / d];
+	});
+	var OCT_NORMALS = normalsOf(OCT_CORNERS);
+	var SQ_NORMALS = normalsOf(SQ_CORNERS);
+	/** @param {number} w @param {number} h @returns {import('./index.js').Geometry} */
+	function octGeometry(w, h) {
+		const valid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (x & 1) === (y & 1);
+		const isOct = (x) => (x & 1) === 0;
+		const stepsAt = (x) => isOct(x) ? OCT_STEPS : SQ_STEPS;
+		/** the lattice positions next to (x, y), on the board (gaps too) */
+		const around = (x, y) => stepsAt(x).map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => valid(a, b));
+		const cellOf = (board, x, y) => valid(x, y) ? board.idx[y * w + x] : -1;
+		return {
+			id: "oct",
+			w,
+			h,
+			lineDirs: [
+				"s",
+				"e",
+				"se",
+				"sw"
+			],
+			maxW: 29,
+			maxH: 17,
+			cells(level) {
+				const idx = new Int16Array(w * h).fill(-1);
+				/** @type {[number, number][]} */
+				const pos = [];
+				for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (valid(x, y) && level.rows[y][x] !== ".") {
+					idx[y * w + x] = pos.length;
+					pos.push([x, y]);
+				}
+				return {
+					pos,
+					idx
+				};
+			},
+			rings: (board) => board.pos.map(([x, y]) => stepsAt(x).map(([dx, dy]) => cellOf(board, x + dx, y + dy))),
+			radius(board) {
+				return board.pos.map(([x, y], c) => {
+					const seen = /* @__PURE__ */ new Set([y * w + x]), out = [];
+					let front = [[x, y]];
+					for (let d = 0; d < 2; d++) {
+						const next = [];
+						for (const [a, b] of front) for (const [p, q] of around(a, b)) {
+							if (seen.has(q * w + p)) continue;
+							seen.add(q * w + p);
+							next.push([p, q]);
+							const k = board.idx[q * w + p];
+							if (k >= 0 && k !== c) out.push(k);
+						}
+						front = next;
+					}
+					return out.sort((a, b) => a - b);
+				});
+			},
+			lineCells(board, cell, dir) {
+				const [dx, dy] = LINE[dir], out = [];
+				for (let [x, y] = board.pos[cell]; x >= 0 && y >= 0 && x < w && y < h; x += dx, y += dy) {
+					const k = board.idx[y * w + x];
+					if (k >= 0) out.push(k);
+				}
+				return out;
+			},
+			behind(x, y, dir) {
+				const [dx, dy] = LINE[dir];
+				return valid(x - dx, y - dy) ? [x - dx, y - dy] : null;
+			},
+			positionsAround: around,
+			at: (x, y) => [x, y],
+			centre: (board, c) => [...board.pos[c]],
+			outline: (board, c) => isOct(board.pos[c][0]) ? {
+				key: "oct",
+				points: OCT_CORNERS
+			} : {
+				key: "sq",
+				points: SQ_CORNERS
+			},
+			edges(board, c) {
+				const oct = isOct(board.pos[c][0]), corners = oct ? OCT_CORNERS : SQ_CORNERS, normals = oct ? OCT_NORMALS : SQ_NORMALS;
+				return corners.map((a, k) => ({
+					a,
+					b: corners[(k + 1) % corners.length],
+					nb: board.rings[c][k],
+					n: normals[k]
+				}));
+			},
+			tab(x, y, dir) {
+				const [dx, dy] = LINE[dir], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+				const d = (isOct(x) ? 1 : D / Math.SQRT2) + .5 + uy * TAB_SIDE;
+				return {
+					x: x - ux * d,
+					y: y - uy * d,
+					rot: Math.atan2(uy, ux) - Math.PI / 2
 				};
 			}
 		};
@@ -427,7 +575,10 @@ var gen = (function(exports) {
 	* @property {number} maxH
 	*/
 	/** @type {Record<string, (w: number, h: number) => Geometry>} */
-	var MAKERS = { hex: hexGeometry };
+	var MAKERS = {
+		hex: hexGeometry,
+		oct: octGeometry
+	};
 	/** The geometry of a level (`tiling` absent: hexagons). @param {{ tiling?: string, w: number, h: number }} level */
 	function geometryOf(level) {
 		const make = MAKERS[level.tiling ?? "hex"];
