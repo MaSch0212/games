@@ -112,6 +112,12 @@ header > .head-actions:last-child { justify-self: stretch; }
    sets --corner and folds what does not fit); centred while there is room, a little left of the middle when not */
 header:has(> .head-actions) { grid-template-columns: minmax(auto, 1fr) auto minmax(var(--corner, 0px), 1fr); }
 .head-actions > .head-btn, .head-more > .head-btn { flex: none; }
+/* like the play bar's buttons: the icon over its name */
+.head-actions .head-btn { flex-direction: column; gap: 0.15rem; height: 3rem; min-width: 3.6rem; min-height: 0; padding: 0 0.5rem;
+  font-size: 0.72rem; line-height: 1.1; white-space: nowrap; }
+.head-actions .head-btn .i { width: 1.3rem; height: 1.3rem; }
+/* a phone: the names go (editor.css), the buttons are squares as tall as the back link */
+@media (max-width: 440px) { .head-actions .head-btn { height: 2.75rem; min-width: 2.75rem; padding: 0; } }
 .head-more { position: relative; display: inline-flex; }
 .head-menu { position: absolute; z-index: 20; top: calc(100% + 0.35rem); right: 0; min-width: min(14rem, calc(100vw - 1.5rem)); max-width: calc(100vw - 1.5rem); display: flex; flex-direction: column;
   gap: 0.2rem; padding: 0.35rem; border-radius: 12px; background: var(--panel); border: 1px solid var(--line);
