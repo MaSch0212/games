@@ -12,6 +12,7 @@ import { onThemeChange, theme } from '../../shared/theme';
 import { boardFrame } from '../../shared/frames';
 import { drawBang, drawPlayer, outfit, setDeco, use } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
+import { honeyLeft } from '../core/game.js';
 import { APART, HIDDEN, RADIUS, TOGETHER, clueValue } from '../core/rules.js';
 import { UNIT } from '../core/tilings/blocks.js';
 import { cornerJoints } from '../core/tilings/joints.js';
@@ -29,6 +30,8 @@ const OPEN_MS = 280, SHAKE_MS = 420, BEE_MS = 650, WIN_MS = 1400;
 const FACE_MS = 700, FLINCH_MS = 1400;
 /** Pim's hop when a cap comes off. */
 const HOP_MS = 340;
+/** The honey sign's pop when its number changes. */
+const POP_MS = 420;
 /** How far every cell stands up (of its radius), and how deep an empty cell's hollow is (honey fills its cell). */
 const RISE = 0.26, SINK = 0.22;
 /** A blocks joint's half-diagonal (board units). */
@@ -61,6 +64,7 @@ const PALETTE = {
     line: '#f8ead0', tab: '#3a2819', tabEdge: '#a9864f',
     shape: '#4a3a22', shapeEdge: '#2e2414', shapeSide: '#2a2012', edgeMark: '#f2c35a', edgeShade: 'rgba(22, 14, 6, 0.88)',
     seam: 'rgba(226, 190, 104, 0.92)', patchEdge: '#120a04',
+    signBg: 'rgba(40, 24, 8, 0.88)', signRim: 'rgba(200, 160, 90, 0.5)', signText: '#ffe7a8',
     tip: '#8ee7ff', veil: 'rgba(16, 9, 3, 0.6)', washEdge: 'rgba(255, 244, 200, 0.95)', hover: 'rgba(255, 255, 255, 0.75)', miss: '#ff5d4a',
   },
   light: {
@@ -71,6 +75,7 @@ const PALETTE = {
     line: '#4a3220', tab: '#fff3dc', tabEdge: '#9b7330',
     shape: '#dcc690', shapeEdge: '#b89a5c', shapeSide: '#a88a4e', edgeMark: '#f2c35a', edgeShade: 'rgba(70, 44, 12, 0.9)',
     seam: 'rgba(238, 205, 128, 0.92)', patchEdge: '#3a2412',
+    signBg: 'rgba(255, 246, 222, 0.95)', signRim: 'rgba(150, 110, 50, 0.45)', signText: '#5a3507',
     tip: '#0d84b8', veil: 'rgba(60, 40, 20, 0.45)', washEdge: 'rgba(130, 80, 10, 0.9)', hover: 'rgba(60, 35, 10, 0.7)', miss: '#d8392b',
   },
 };
@@ -236,7 +241,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const u = unit();
     ox = IL + (W - IL - IR - BW * u) / 2; oy = (H - BH * u) / 2;
     if (opts.silent) return;
-    const px1 = PIM * (deco ? 1.95 : 1.75), py0 = H - PIM * 1.35; // a holiday's ledge is longer (its props)
+    // Pim, his ledge (longer at a holiday: its props) and the honey sign over him
+    const px1 = PIM * (deco ? 1.95 : 1.75), py0 = H - PIM * (opts.editor ? 1.35 : 2.05);
     const under = () => {
       for (let c = 0; c < board.n; c++) {
         const [sx, sy] = toScreen(cx(c), cy(c));
@@ -690,6 +696,47 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     ctx.restore();
   }
 
+  /** The honey still capped, on a sign over Pim (the last clues of a level may count with it). */
+  const honey = { left: -1, popT0: -1 };
+  function drawHoneySign(now) {
+    if (opts.silent || opts.editor) return;
+    const n = honeyLeft(board, play);
+    if (honey.left >= 0 && n !== honey.left && !reducedMotion) honey.popT0 = now;
+    honey.left = n;
+    const r = PR, h = r * 1.55, text = String(n), bottom = pimY() - r * 2.1;
+    const font = `800 ${Math.round(h * 0.68)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+    ctx.font = font;
+    const jar = h * 0.72, w = jar + h * 0.3 + ctx.measureText(text).width + h * 0.5;
+    // over Pim, but within the screen
+    const cx0 = mirror ? Math.min(W - w / 2 - 8, mx(PX)) : Math.max(w / 2 + 8, PX);
+    const p = honey.popT0 >= 0 ? (now - honey.popT0) / POP_MS : 1, k = p < 1 ? 1 + 0.18 * Math.sin(Math.PI * p) : 1;
+    if (p >= 1) honey.popT0 = -1;
+    ctx.save();
+    ctx.translate(cx0, bottom - h / 2); ctx.scale(k, k);
+    const x0 = -w / 2, y0 = -h / 2;
+    // the plaque: dark wax with an amber rim, the tip's ring when the tip counts the honey
+    ctx.fillStyle = C.signBg; ctx.strokeStyle = n ? '#f2b233' : C.signRim; ctx.lineWidth = Math.max(1.5, h * 0.07);
+    ctx.beginPath(); ctx.roundRect(x0, y0, w, h, h * 0.5); ctx.fill(); ctx.stroke();
+    if (tip?.total && !hidden) {
+      const q = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260);
+      ctx.strokeStyle = C.tip; ctx.lineWidth = Math.max(2.5, h * (0.08 + 0.05 * q)); ctx.shadowColor = C.tip; ctx.shadowBlur = 6 + 10 * q;
+      ctx.beginPath(); ctx.roundRect(x0 - 3, y0 - 3, w + 6, h + 6, h * 0.5 + 3); ctx.stroke(); ctx.shadowBlur = 0;
+    }
+    // a honey pot: amber, a lid, a shine
+    const jx = x0 + h * 0.25 + jar / 2, jy = h * 0.04;
+    const amber = ctx.createLinearGradient(jx - jar / 2, 0, jx + jar / 2, 0);
+    amber.addColorStop(0, '#ffd45a'); amber.addColorStop(0.6, '#f2a516'); amber.addColorStop(1, '#c77a06');
+    ctx.fillStyle = n ? amber : 'rgba(200, 170, 110, 0.45)';
+    ctx.beginPath(); ctx.ellipse(jx, jy + jar * 0.08, jar * 0.46, jar * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = n ? '#8a5a1c' : 'rgba(140, 110, 70, 0.6)';
+    ctx.beginPath(); ctx.roundRect(jx - jar * 0.3, jy - jar * 0.44, jar * 0.6, jar * 0.16, jar * 0.05); ctx.fill();
+    if (n) { ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'; ctx.beginPath(); ctx.ellipse(jx - jar * 0.18, jy - jar * 0.05, jar * 0.08, jar * 0.14, 0.3, 0, Math.PI * 2); ctx.fill(); }
+    // the number
+    ctx.fillStyle = n ? C.signText : C.signRim; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, x0 + h * 0.25 + jar + h * 0.12, h * 0.05);
+    ctx.restore();
+  }
+
   function drawBee(g, x, y, s, a) {
     g.save();
     g.translate(x, y); g.rotate(a);
@@ -706,7 +753,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const idle = () => {
     const now = performance.now();
     return !fx.length && !(pim.flinchT0 >= 0 && now - pim.flinchT0 < FLINCH_MS) && !(pim.mood === 'happy' && now - pim.moodT0 < WIN_MS) &&
-      !(pim.hopT0 >= 0 && now - pim.hopT0 < HOP_MS) && fade.t0 < 0 && !(tip && !hidden && !reducedMotion);
+      !(pim.hopT0 >= 0 && now - pim.hopT0 < HOP_MS) && honey.popT0 < 0 && fade.t0 < 0 && !(tip && !hidden && !reducedMotion);
   };
 
   function draw() {
@@ -768,6 +815,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     if (!reducedMotion && !opts.silent && now > pim.puffAt) { smoke.push({ t0: now, dx: Math.random() - 0.3 }); pim.puffAt = now + 2600 + Math.random() * 2400; }
     smoke = smoke.filter((p) => now - p.t0 < 1800);
     drawPim(now);
+    drawHoneySign(now);
     // over Pim: what lies out of view must show wherever it is
     drawOffscreen();
     drawTipArrow(now);
