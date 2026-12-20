@@ -38,6 +38,11 @@ const STEPS = {
   patch: [1, 2, 2, 3, 3],
 };
 const CHALLENGE = [3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5];
+/**
+ * The longest par a campaign level may have (s): most levels are short. Only the long slots (`long: true`, about 5 %, in
+ * the finale: the challenge's last level and Masters of the tail as the share allows, on the biggest board) may run longer.
+ */
+export const PAR_MAX = 600;
 
 /**
  * The tail's tier at `i` of `n`: Hard and Expert at first, more Master towards the end, and every sixth level a breather
@@ -54,7 +59,7 @@ export function tailTier(i, n) {
 const TILING_AFTER = { oct: 'together', blocks: 'hidden' };
 
 /**
- * The slots in play order: { key, chapter, tier, w, h, features, teach?, tiling? }. `tail` adds that many Hard to Master
+ * The slots in play order: { key, chapter, tier, w, h, features, teach?, tiling?, long? }. `tail` adds that many Hard to Master
  * levels after the challenge (all features, sizes and tiers mixed by a fixed pattern). w and h are hexagon sizes: a
  * tiling slot's board is the one standing in for it (sizes.js).
  */
@@ -101,7 +106,7 @@ function hexSlots(tail) {
       CHALLENGE.forEach((tier, i) => {
         const sizes = SIZES[tier], last = i >= CHALLENGE.length - 2;
         const [w, h] = last ? [33, 17] : sizes[i % sizes.length];
-        slots.push({ key: `challenge-${i + 1}`, chapter: ch.id, tier, w, h, features });
+        slots.push({ key: `challenge-${i + 1}`, chapter: ch.id, tier, w, h, features, ...(i === CHALLENGE.length - 1 ? { long: true } : {}) });
       });
       continue;
     }
@@ -125,11 +130,13 @@ function hexSlots(tail) {
   for (let i = 0; i < tail; i++) {
     const tier = tailTier(i, tail);
     const sizes = SIZES[tier];
-    const [w, h] = sizes[(i * 7 + 3) % sizes.length];
+    // a Master is a long one, on the biggest board, while the long ones so far are fewer than 5 % of the levels so far
+    const long = tier === 5 && slots.filter((x) => x.long).length + 1 <= Math.round((slots.length + 1) * 0.05);
+    const [w, h] = long ? [33, 17] : sizes[(i * 7 + 3) % sizes.length];
     // most levels use most features: drop one or two now and then, never counts
     const drop = [null, 'hole', 'patch', 'lineRun', 'radius', null, 'hidden', i % 20 < 10 ? 'together' : 'apart', null, 'line'][i % 10];
     const features = all.filter((f) => f !== drop && !(drop === 'line' && (f === 'lineRun' || f === 'hole')));
-    slots.push({ key: `tail-${i + 1}`, chapter: 'tail', tier, w, h, features });
+    slots.push({ key: `tail-${i + 1}`, chapter: 'tail', tier, w, h, features, ...(long ? { long: true } : {}) });
   }
   return slots;
 }

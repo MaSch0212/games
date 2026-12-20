@@ -4,13 +4,14 @@
 //   node tools/hive/build-levels.mjs --fresh                      makes every level anew (new ids)
 //   node tools/hive/build-levels.mjs --redo <key prefix>          makes the levels of those slots anew
 //   node tools/hive/build-levels.mjs --rerate                     rates kept levels anew (tier, stars, par) and makes
-//                                                                 those anew that left their slot's tier
+//                                                                 those anew that left their slot's tier or run over
+//                                                                 PAR_MAX (campaign.js) in a slot that is not long
 // Runs at below-normal priority on --workers threads (default 2: the owner uses the machine meanwhile).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { isMainThread, parentPort, Worker } from 'node:worker_threads';
-import { campaignSlots } from '../../web/src/hive/core/campaign.js';
+import { PAR_MAX, campaignSlots } from '../../web/src/hive/core/campaign.js';
 import { rate, starLines } from '../../web/src/hive/core/classify.js';
 import { generate, unused } from '../../web/src/hive/core/generator.js';
 import { parSeconds } from '../../web/src/hive/core/par.js';
@@ -20,24 +21,37 @@ import { solve } from '../../web/src/hive/core/solver.js';
 
 try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* run as is */ }
 
+/** The best level of a slot on the hexagon board hw × hh: { g, off, seed, par } or null. */
+function makeOn(slot, index, hw, hh) {
+  let best = null;
+  // four seeds, up to sixteen while none shows the chapter's feature (a small comb asked for many features)
+  for (let k = 0; k < 16 && (k < 4 || best?.off >= 10); k++) {
+    const seed = 7919 * (index + 1) + k * 104729;
+    // (a tiling slot's size is a hexagon size: its tiling's board stands in for it)
+    const g = generate({ ...sizeFor(slot.tiling, hw, hh), tier: slot.tier, features: slot.features, seed, teach: slot.teach, tiling: slot.tiling });
+    if (!g) continue;
+    const b = parse(g.level), solved = solve(b), missing = unused(b, new Set(slot.features), solved);
+    // the generator's own judgement (open cells in patches, lessons, pacing, ...) after the tier and the chapter's feature
+    const off = Math.abs(g.rating.tier - slot.tier) * 100 + (missing.includes(slot.chapter) ? 10 : 0) + g.off;
+    if (!best || off < best.off) best = { g, off, seed, par: parSeconds(b, solved) };
+    if (off === 0) break;
+  }
+  return best;
+}
+
 /**
  * A slot's level: seeds tried in turn until one hits the tier and uses every feature asked (the closest kept otherwise:
  * its tier first, then the chapter's own feature, which a level of that chapter must show, then the generator's own
  * judgement of it, unused features included).
  */
 function make(slot, index) {
+  // a level whose par runs over PAR_MAX is made again on a smaller board (15 % less each time, at most four times),
+  // unless its slot is a long one; the shortest is kept when none fits
   let best = null;
-  // four seeds, up to sixteen while none shows the chapter's feature (a small comb asked for many features)
-  for (let k = 0; k < 16 && (k < 4 || best?.off >= 10); k++) {
-    const seed = 7919 * (index + 1) + k * 104729;
-    // (a tiling slot's size is a hexagon size: its tiling's board stands in for it)
-    const g = generate({ ...sizeFor(slot.tiling, slot.w, slot.h), tier: slot.tier, features: slot.features, seed, teach: slot.teach, tiling: slot.tiling });
-    if (!g) continue;
-    const b = parse(g.level), missing = unused(b, new Set(slot.features), solve(b));
-    // the generator's own judgement (open cells in patches, lessons, pacing, ...) after the tier and the chapter's feature
-    const off = Math.abs(g.rating.tier - slot.tier) * 100 + (missing.includes(slot.chapter) ? 10 : 0) + g.off;
-    if (!best || off < best.off) best = { g, off, seed };
-    if (off === 0) break;
+  for (let s = 0; s <= 4 && !(best && (slot.long || best.par <= PAR_MAX)); s++) {
+    const f = 0.85 ** s, hw = Math.max(7, Math.round(slot.w * f)), hh = Math.max(5, Math.round(slot.h * f));
+    const got = makeOn(slot, index, hw, hh);
+    if (got && (!best || got.off < best.off || (got.off === best.off && got.par < best.par))) best = got;
   }
   if (!best) return null;
   const { level } = best.g;
@@ -69,12 +83,13 @@ if (!isMainThread) {
   let kept = new Map(old.filter((l) => !(redo && l.slot.startsWith(redo))).map((l) => [l.slot, l]));
   if (args.includes('--rerate')) {
     // after a change to the rating or the par: a kept level keeps its id while it stays in its slot's tier
-    const tierOf = new Map(slots.map((s) => [s.key, s.tier]));
+    const tierOf = new Map(slots.map((s) => [s.key, s.tier])), longOf = new Map(slots.map((s) => [s.key, !!s.long]));
     let left = 0;
     kept = new Map([...kept].flatMap(([key, l]) => {
       const b = parse(l), solved = solve(b), tier = Math.max(1, rate(b, solved).tier);
-      if (tier !== tierOf.get(key)) { left++; return []; }
-      return [[key, { ...l, tier, stars: starLines(b, tier, solved), par: parSeconds(b, solved) }]];
+      const par = parSeconds(b, solved);
+      if (tier !== tierOf.get(key) || (par > PAR_MAX && !longOf.get(key))) { left++; return []; }
+      return [[key, { ...l, tier, stars: starLines(b, tier, solved), par }]];
     }));
     console.log(`rerated: ${left} left their tier`);
   }

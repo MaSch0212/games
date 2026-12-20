@@ -588,3 +588,13 @@ Changed:
 - **Dailies and holidays** (`server.js`): dailies are Hard Monday to Thursday and Expert Friday to Sunday, as in
   Sokoban. Holidays keep Sokoban's Medium to Master. A daily level's par stays within 10 minutes (`PAR_MAX`), a holiday
   level's within 20 (`HOLIDAY_PAR_MAX`); a longer level is made again on a board 15 % smaller, up to four times.
+
+## Campaign within 10 minutes (2026-12-20)
+
+The owner wants most campaign levels short and a few long ones in the finale. A campaign level's par stays within
+10 minutes (`PAR_MAX` in `campaign.js`). Only the long slots may run longer: the challenge's last level, and as many
+tail Masters as keep the long ones at 5 % of the levels so far, on the biggest board. The build makes a level that runs
+over the cap again on a board 15 % smaller, up to four times; `--rerate` remakes kept levels that run over.
+
+Rebuilt: 10 levels remade, all on their tier. Par now (median / longest, minutes): Easy 1.0 / 1.7, Medium 1.9 / 3.8,
+Hard 4.1 / 6.0, Expert 7.1 / 9.3, Master 9.7 / 16.3. Over 10 minutes: only the five long slots (13.6–16.3).

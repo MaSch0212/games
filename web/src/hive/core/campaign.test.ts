@@ -76,3 +76,16 @@ test('a new clue is practised on hexagons first: no tiling slot right after a te
   const s = campaignSlots(646) as Slot[];
   for (const [i, x] of s.entries()) if (x.tiling && !x.key.endsWith('-intro')) expect(s[i - 1].teach, x.key).toBeUndefined();
 });
+
+test('about one level in twenty may run long, all in the finale, spread out', () => {
+  for (const tail of [30, 120, 646]) {
+    const s = campaignSlots(tail) as (Slot & { long?: boolean })[];
+    const long = s.map((x, i) => (x.long ? i : -1)).filter((i) => i >= 0);
+    expect(long.length / s.length, String(tail)).toBeGreaterThanOrEqual(0.04);
+    expect(long.length / s.length, String(tail)).toBeLessThanOrEqual(0.06);
+    for (const i of long) expect(['challenge', 'tail']).toContain(s[i].chapter);
+    for (const i of long) expect(s[i].tier).toBe(5);
+    // never two long ones in a row
+    for (let k = 1; k < long.length; k++) expect(long[k] - long[k - 1]).toBeGreaterThan(1);
+  }
+});
