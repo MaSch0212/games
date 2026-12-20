@@ -2,7 +2,8 @@
 // already there are kept by their slot's key, so a rerun only fills new or missing slots.
 //   node tools/hive/build-levels.mjs [--tail 637] [--workers 2]  fills the missing slots (TAIL in campaign.js: the full campaign)
 //   node tools/hive/build-levels.mjs --fresh                      makes every level anew (new ids)
-//   node tools/hive/build-levels.mjs --redo <key prefix>          makes the levels of those slots anew
+//   node tools/hive/build-levels.mjs --redo <key prefix>[,...]    makes the levels of those slots anew (a key ending in $:
+//                                                                 that slot only)
 //   node tools/hive/build-levels.mjs --rerate                     rates kept levels anew (tier, stars, par) and makes
 //                                                                 those anew that left their slot's tier or run over
 //                                                                 PAR_MAX (campaign.js) in a slot that is not long
@@ -83,7 +84,10 @@ if (!isMainThread) {
   const old = !fresh && existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : [];
   const tail = +opt('--tail', Math.max(0, old.filter((l) => l.chapter === 'tail').length));
   const slots = campaignSlots(tail);
-  let kept = new Map(old.filter((l) => !(redo && l.slot.startsWith(redo))).map((l) => [l.slot, l]));
+  // --redo: key prefixes, comma-separated; one ending in $ is a whole key
+  const redoes = redo ? redo.split(',').filter(Boolean) : [];
+  const redone = (slot) => redoes.some((k) => (k.endsWith('$') ? slot === k.slice(0, -1) : slot.startsWith(k)));
+  let kept = new Map(old.filter((l) => !redone(l.slot)).map((l) => [l.slot, l]));
   if (args.includes('--rerate')) {
     // after a change to the rating or the par: a kept level keeps its id while it stays in its slot's tier
     const tierOf = new Map(slots.map((s) => [s.key, s.tier])), longOf = new Map(slots.map((s) => [s.key, !!s.long]));
