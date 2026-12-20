@@ -13,7 +13,7 @@ import { boardFrame } from '../../shared/frames';
 import { drawBang, drawPlayer, outfit, setDeco, use } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
 import { honeyLeft } from '../core/game.js';
-import { JAR_ASPECT, drawHoneyJar } from './honey-jar.js';
+import { COMB_ASPECT, drawComb } from './comb-icon.js';
 import { APART, HIDDEN, RADIUS, TOGETHER, clueValue } from '../core/rules.js';
 import { UNIT } from '../core/tilings/blocks.js';
 import { cornerJoints } from '../core/tilings/joints.js';
@@ -707,8 +707,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const r = PR, h = r * 1.55, text = String(n), bottom = pimY() - r * 1.95;
     const font = `800 ${Math.round(h * 0.68)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
     ctx.font = font;
-    // the jar is taller than the plaque: it stands on its lower edge, its lid above it
-    const jar = h * 1.5, jw = jar * JAR_ASPECT, w = h * 0.2 + jw + h * 0.15 + ctx.measureText(text).width + h * 0.45;
+    // honey still under the caps: a piece of capped comb, taller than the plaque
+    const jar = h * 1.4, jw = jar * COMB_ASPECT, w = h * 0.2 + jw + h * 0.15 + ctx.measureText(text).width + h * 0.45;
     // over Pim, but within the screen
     const cx0 = mirror ? Math.min(W - w / 2 - 8, mx(PX)) : Math.max(w / 2 + 8, PX);
     const p = honey.popT0 >= 0 ? (now - honey.popT0) / POP_MS : 1, k = p < 1 ? 1 + 0.18 * Math.sin(Math.PI * p) : 1;
@@ -724,7 +724,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       ctx.strokeStyle = C.tip; ctx.lineWidth = Math.max(2.5, h * (0.08 + 0.05 * q)); ctx.shadowColor = C.tip; ctx.shadowBlur = 6 + 10 * q;
       ctx.beginPath(); ctx.roundRect(x0 - 3, y0 - 3, w + 6, h + 6, h * 0.5 + 3); ctx.stroke(); ctx.shadowBlur = 0;
     }
-    drawHoneyJar(ctx, x0 + h * 0.2 + jw / 2, h / 2 + h * 0.08, jar, n > 0);
+    drawComb(ctx, x0 + h * 0.15 + jw / 2, -h * 0.08, jar, C, n > 0);
     // the number
     ctx.fillStyle = n ? C.signText : C.signRim; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.fillText(text, x0 + h * 0.2 + jw + h * 0.15, h * 0.05);
