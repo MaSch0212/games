@@ -160,3 +160,5 @@ a.lvl:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--press); }
   .hub header { grid-template-columns: auto minmax(0, 1fr) auto; }
   .hub header h1 { justify-self: center; text-align: center; line-height: 1.15; }
 }
+/* a phone on its side: the tabs and filters scroll away with the list, which would otherwise have half the screen */
+@media (max-height: 500px) { .hub-top { position: static; } }

@@ -186,3 +186,14 @@ a.ws-card-btn:hover { text-decoration: none; background: var(--panel-hover); }
   .edtip-drag { left: 179px; opacity: 1; }
   .edtip-two { opacity: 1; }
 }
+
+/* a phone on its side: the board, the tiles and the buttons side by side, the buttons in their column rather than floating
+   over the board as in a game (game.css) */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .ed-main { grid-template: "stage palette bar" minmax(0, 1fr) / minmax(0, 1fr) auto auto; align-items: stretch; }
+  .ed-stage { min-height: 0; }
+  .ed-palette { flex-direction: column; overflow-x: hidden; overflow-y: auto; min-height: 0; padding: 0 0.25rem 0 0; }
+  .ed-tiles { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(3, 44px); grid-auto-rows: 44px; }
+  .ed-main > .playbar.playbar { position: static; width: auto; flex-direction: column; justify-content: flex-end; align-items: flex-end; }
+  .ed-main > .playbar.left-handed { align-items: flex-start; }
+}
