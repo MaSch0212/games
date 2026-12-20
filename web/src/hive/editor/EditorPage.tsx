@@ -415,7 +415,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
             <Show when={!readOnly()} fallback={<span />}>
               <div class="grp">
                 <button type="button" disabled={!past().length} onClick={undo} title="Ctrl+Z" aria-label={t('undo')}>
-                  <Icon name="undo-2" /><span class="lbl" aria-hidden="true">{t('undo')}</span>
+                  <Icon name="undo-2" /><span class="lbl" aria-hidden="true">{t('undoShort')}</span>
                 </button>
                 <button type="button" data-sfx="open" title={t('fillTitle')} onClick={askFill}>
                   <Icon name="wand-sparkles" /><span class="lbl">{t('generate')}</span>

@@ -207,6 +207,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
 
   // the view: fit (CSS px per unit), zoom (1 = fit), offset of the board's corner (CSS px)
   let W = 1, H = 1, fit = 20, zoom = 1, ox = 0, oy = 0;
+  let fitted = 20; // the size the stage gives (fit is that, or a little less where Pim needs the room: place())
   // CSS px along the left and right edges kept clear of the board (a column of infos over the canvas)
   let IL = 0, IR = 0;
   // Pim's size and spot (resize sets them): tile, body radius, x of his middle
@@ -238,8 +239,10 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const lim = (o, size, room) => (size <= room ? Math.min((room - size) / 2 + m, Math.max((room - size) / 2 - m, o)) : Math.min(m, Math.max(room - size - m, o)));
     ox = IL + lim(ox - IL, bw, W - IL - IR); oy = lim(oy, bh, H);
   }
-  /** The board in the middle; if a cell or clue would sit under Pim, moved right (within the slack) until none does. */
+  /** The board in the middle; if a cell or clue would sit under Pim, moved right (within the slack and the stage) until
+   none does, or made a little smaller when it cannot move. */
   function place() {
+    if (fit !== fitted) { fit = fitted; sprites.clear(); }
     const u = unit();
     ox = IL + (W - IL - IR - BW * u) / 2; oy = (H - BH * u) / 2;
     if (opts.silent) return;
@@ -252,7 +255,14 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       }
       return false;
     };
-    for (let k = 0; k < 12 && under(); k++) ox += (mirror ? -1 : 1) * slack() / 12;
+    // moved aside no further than the stage's edge; a board with no room left to move shrinks a little instead
+    const room = (step) => (mirror ? ox - step >= IL : ox + BW * unit() + step <= W - IR);
+    for (let shrink = 0; ; shrink++) {
+      for (let k = 0; k < 12 && under() && room(slack() / 12); k++) ox += (mirror ? -1 : 1) * slack() / 12;
+      if (!under() || shrink === 8) break;
+      fit *= 0.95; sprites.clear();
+      ox = IL + (W - IL - IR - BW * unit()) / 2; oy = (H - BH * unit()) / 2;
+    }
     clampView();
   }
   const toScreen = (x, y) => [ox + (x - x0) * unit(), oy + (y - y0) * unit()];
@@ -278,6 +288,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const sprites = new Map();
 
   function resize() {
+    // zoomed in: the board point in the middle of the view before, to keep it there (a turned phone, a resized window)
+    const mid = W > 1 && zoom !== 1 ? [x0 + (IL + (W - IL - IR) / 2 - ox) / unit(), y0 + (H / 2 - oy) / unit()] : null;
     // the layout size, not the box on screen: a help card sliding in is scaled for a moment, and its scene would keep that size
     W = Math.max(1, stage.clientWidth); H = Math.max(1, stage.clientHeight);
     PIM = Math.round(Math.min(PIM_MAX, Math.max(PIM_MIN, Math.min(W, H) * 0.1))); PR = PIM * 0.33; PX = 10 + PIM * 0.42;
@@ -285,11 +297,15 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     for (const cv of [canvas, layer]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
     const before = unit();
-    fit = Math.max(4, Math.min((W - IL - IR - 8) / BW, (H - 8) / BH, FIT_MAX));
+    fit = fitted = Math.max(4, Math.min((W - IL - IR - 8) / BW, (H - 8) / BH, FIT_MAX));
     zoom = Math.min(zoom, maxZoom());
     if (before !== unit()) sprites.clear();
     if (focusOn) applyFocus();
-    else if (zoom === 1) place(); else clampView();
+    else if (zoom === 1) place();
+    else {
+      if (mid) { ox = IL + (W - IL - IR) / 2 - (mid[0] - x0) * unit(); oy = H / 2 - (mid[1] - y0) * unit(); }
+      clampView();
+    }
     dirty = true;
     loop();
   }

@@ -27,12 +27,13 @@
   .playbar.hive-bar.left-handed .hive-mode { position: fixed; left: max(0.75rem, env(safe-area-inset-left)); bottom: max(0.75rem, env(safe-area-inset-bottom)); }
   .playbar.hive-bar .grp > button { height: 2.9rem; min-width: 3.2rem; font-size: 0.68rem; }
   /* height is short: the stats leave the top for a column on the left, below the back link (left-handed: on the right,
-     below the buttons), and the board takes the height they had (Game.tsx keeps it clear of the column) */
+     below the header's corner), and the board takes the height they had (Game.tsx keeps it clear of the column) */
   #stage.hive-stage { height: auto; flex: 1; min-height: 0; max-width: none; width: 100%; margin-inline: 0; }
   body .hive-stats { position: fixed; z-index: 1; left: max(0.75rem, env(safe-area-inset-left)); top: calc(max(0.75rem, var(--app-top)) + 3.1rem);
     flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0.35rem; font-size: 0.8rem; }
   /* solid: a zoomed board may pass under it */
-  body:has(.hive-bar.left-handed) .hive-stats { left: auto; right: max(0.75rem, env(safe-area-inset-right)); top: calc(max(0.75rem, var(--app-top)) + 7.2rem); }
+  /* left-handed: right under the header's corner (3rem buttons), clear of the honey sign above Pim lower down */
+  body:has(.hive-bar.left-handed) .hive-stats { left: auto; right: max(0.75rem, env(safe-area-inset-right)); top: calc(max(0.75rem, var(--app-top)) + 3.4rem); }
   body .hive-stats .stats { flex-direction: column; align-items: stretch; border-radius: 12px; background: var(--bg); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
   body .hive-stats .stats > span { padding: 0.25rem 0.6rem; flex-wrap: wrap; }
   body .hive-stats .stats > span + span { border-left: 0; border-top: 1px solid var(--btn-top); }
@@ -102,7 +103,9 @@
   .hive-help .carousel-slide { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-auto-flow: row dense;
     align-content: center; align-items: center; column-gap: 1.25rem; row-gap: 0.5rem; text-align: left; }
   .hive-help .carousel-slide > .hive-tut-stage { grid-column: 1; grid-row: 1 / span 4; height: min(240px, calc(100dvh - 12rem)); }
-  .hive-help .carousel-slide > :not(.hive-tut-stage) { grid-column: 2; }
+  /* the editor's tips: their little board the scene */
+  .hive-help .carousel-slide > .edtip-board { grid-column: 1; grid-row: 1 / span 4; justify-self: center; margin: 0; }
+  .hive-help .carousel-slide > :not(.hive-tut-stage, .edtip-board) { grid-column: 2; }
   .hive-help .carousel-slide > h3 { margin: 0; }
   /* the sections on one line that scrolls sideways */
   .hive-help .carousel-marks { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none;

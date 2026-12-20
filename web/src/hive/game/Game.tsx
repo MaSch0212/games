@@ -454,12 +454,12 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
               <div class="win-stats">
                 <div class="stat" classList={{ ok: w.mistakes === 0 }}><b>{w.mistakes}</b><span>{t('mistakes')}</span></div>
                 <div class="stat" classList={{ ok: starsFor(def, w.mistakes) === 3 }}><b>{def.stars[1]}</b><span>{t('for3')}</span></div>
-                <div class="stat" classList={{ ok: w.seconds <= def.par }}><b>{clock(w.seconds)} / {clock(def.par)}</b><span>{t('timeTaken')} / {t('parTime')}</span></div>
+                <div class="stat stat-pair" classList={{ ok: w.seconds <= def.par }}><b>{clock(w.seconds)} / {clock(def.par)}</b><span>{t('timeTaken')} / {t('parTime')}</span></div>
               </div>
               <Show when={w.newBest}><div class="win-tag">{t('newBest')}</div></Show>
               <p>{w.swift ? t('win.textSwift') : w.flawless ? t('win.textFlawless', { t: clock(def.par) }) : w.stars < 3 ? t('win.textStars', { n: def.stars[1] }) : t('win.text3')}</p>
               <div class="row">
-                <button type="button" onClick={() => navigate((props.back ?? LEVELS_BACK()).href)}><Icon name="arrow-left" /> {(props.back ?? LEVELS_BACK()).label}</button>
+                <button type="button" class="win-back" aria-label={(props.back ?? LEVELS_BACK()).label} title={(props.back ?? LEVELS_BACK()).label} onClick={() => navigate((props.back ?? LEVELS_BACK()).href)}><Icon name="arrow-left" /> <span>{(props.back ?? LEVELS_BACK()).label}</span></button>
                 <button type="button" data-sfx="none" onClick={restart}>{t('replay')}</button>
                 <Show when={showResults}>{(open) => <button type="button" data-sfx="open" onClick={() => open()()}><Icon name="podium" /> {t('results')}</button>}</Show>
                 <Show when={props.onNext}>{(next) => <button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={() => next()()}>{props.nextLabel ?? t('nextLevel')}</button>}</Show>

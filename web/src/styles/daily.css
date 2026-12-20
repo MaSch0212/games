@@ -105,6 +105,14 @@ a.room:hover { text-decoration: none; background: var(--panel-hover); }
 .result-moves { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.9rem; }
 .result-marks { display: inline-flex; align-items: center; gap: 0.2rem; }
 .result-marks .badge, .result-marks .tip-mark { width: 1rem; height: 1rem; }
+/* a phone: the moves (or points, mistakes and time) under the name, so the name keeps the row's width */
+@media (max-width: 480px) {
+  .result { grid-template-columns: 2.2rem 1fr auto; row-gap: 0; }
+  .result-rank { grid-row: 1 / span 2; }
+  .result-name { grid-row: 1; grid-column: 2; }
+  .result-marks { grid-row: 1 / span 2; grid-column: 3; }
+  .result-moves { grid-row: 2; grid-column: 2; font-size: 0.8rem; }
+}
 /* the header's right corner (shared/HeadActions.tsx): Help last, what the level offers before it, folding into More */
 .head-actions { display: flex; justify-content: flex-end; gap: 0.4rem; min-width: 0; width: 100%; padding-left: var(--lead, 0px); }
 header > .head-actions:last-child { justify-self: stretch; }

@@ -270,6 +270,8 @@ button.alert:not(:disabled) { border-color: var(--danger); animation: nudge 1.2s
 .stat { background: var(--tint); border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0.25rem 0.5rem; animation: stat-in 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
 .stat:nth-child(1) { animation-delay: 0.3s; } .stat:nth-child(2) { animation-delay: 0.42s; } .stat:nth-child(3) { animation-delay: 0.54s; }
 .stat b { display: block; font-size: 1.55rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+/* two values in one (Hive: the time and its par): smaller, on one line */
+.stat.stat-pair b { font-size: 1.15rem; line-height: 1.55; white-space: nowrap; }
 .stat span { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .stat.ok b { color: var(--ok); }
 @keyframes stat-in { from { opacity: 0; transform: translateY(14px) scale(0.92); } }

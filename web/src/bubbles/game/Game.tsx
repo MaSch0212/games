@@ -478,7 +478,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
                 : w.stars === 3 && !w.hadOptimal ? t('win.textOptimalHint', { n: def.par })
                 : w.stars < 3 ? t('win.textStars', { n: fmt(limits.three), b: SHOT_BONUS }) : ''}</p>
               <div class="row">
-                <button type="button" onClick={() => navigate((props.back ?? LEVELS_BACK()).href)}><Icon name="arrow-left" /> {(props.back ?? LEVELS_BACK()).label}</button>
+                <button type="button" class="win-back" aria-label={(props.back ?? LEVELS_BACK()).label} title={(props.back ?? LEVELS_BACK()).label} onClick={() => navigate((props.back ?? LEVELS_BACK()).href)}><Icon name="arrow-left" /> <span>{(props.back ?? LEVELS_BACK()).label}</span></button>
                 <button type="button" data-sfx="none" onClick={restart}>{t('replay')}</button>
                 <Show when={showResults}>{(open) => <button type="button" onClick={() => open()()}><Icon name="podium" /> {t('results')}</button>}</Show>
                 <Show when={props.onNext}>{(next) => <button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={() => next()()}>{props.nextLabel ?? t('nextLevel')}</button>}</Show>
