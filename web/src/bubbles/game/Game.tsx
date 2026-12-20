@@ -138,7 +138,10 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     dismissed = !!stage?.contains(e.target as Node);
   };
   document.addEventListener('pointerdown', closePick);
-  onCleanup(() => document.removeEventListener('pointerdown', closePick));
+  // a turned phone or a resized window: the popover was placed for the bar as it was; closed, it opens in its place again
+  const closeOnResize = () => setPicking(false);
+  addEventListener('resize', closeOnResize);
+  onCleanup(() => { document.removeEventListener('pointerdown', closePick); removeEventListener('resize', closeOnResize); });
   // A power-up to use: the button's ring glows (--power, 0-1) and the wand swings now and then (--wiggle, degrees),
   // timed by the board's frames: a CSS animation would update the screen at its full rate (up to 120 times a second)
   // while the board idles at 24.

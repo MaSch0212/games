@@ -22,6 +22,17 @@
 /* the tutorial's cards (shared/Carousel.tsx): the scene large, a title and a line */
 .bubbles-tut-stage { width: 100%; height: 300px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .bubbles-tut-stage canvas { border-radius: 10px; }
+/* a phone on its side: the scene beside its title and line, as Hive's help does, so a card fits the short height */
+@media (orientation: landscape) and (max-height: 520px) {
+  .dialog.bubbles-help { width: min(820px, 96vw); max-width: none; padding: 0.75rem 1rem; }
+  /* no room for the title: the section names above the card say where one is */
+  .bubbles-help:has(.carousel) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bubbles-help .carousel-marks { margin-right: 2.6rem; }
+  .bubbles-help .carousel-slide { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-content: center; align-items: center;
+    column-gap: 1.25rem; row-gap: 0.5rem; text-align: left; }
+  .bubbles-help .carousel-slide > .bubbles-tut-stage { grid-column: 1; grid-row: 1 / span 4; height: min(240px, calc(100dvh - 10.5rem)); }
+  .bubbles-help .carousel-slide > :not(.bubbles-tut-stage) { grid-column: 2; }
+}
 .bubbles-help .carousel-slide h3 { margin: 0; font-size: 1.1rem; color: var(--accent-text); }
 .bubbles-help .carousel-slide p { margin: 0; line-height: 1.4; max-width: 34ch; }
 .notes .low-note { color: var(--danger-text); font-weight: 600; }
