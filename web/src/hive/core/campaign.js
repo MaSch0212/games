@@ -50,11 +50,44 @@ export function tailTier(i, n) {
   return pool[(i - Math.floor(i / 6)) % 5];
 }
 
+/** Where the other tilings come in: an intro level right after the chapter named. */
+const TILING_AFTER = { oct: 'together', blocks: 'hidden' };
+
 /**
- * The slots in play order: { key, chapter, tier, w, h, features, teach? }. `tail` adds that many Hard to Master levels
- * after the challenge (all features, sizes and tiers mixed by a fixed pattern).
+ * The slots in play order: { key, chapter, tier, w, h, features, teach?, tiling? }. `tail` adds that many Hard to Master
+ * levels after the challenge (all features, sizes and tiers mixed by a fixed pattern). w and h are hexagon sizes: a
+ * tiling slot's board is the one standing in for it (sizes.js).
  */
 export function campaignSlots(tail = 0) {
+  return withTilings(hexSlots(tail));
+}
+
+/**
+ * Octagons and blocks sprinkled in: each enters with an Easy intro of counts on its own after its chapter; then, counting
+ * the levels after an intro that teach nothing, octagons at every tenth from the fifth and, once blocks are in, blocks at
+ * every tenth from the tenth (about 10 %, then 20 %), never two in a row. A tiling slot's key gets the tiling's name (a
+ * slot of its own: its level is made anew, the others stay).
+ */
+function withTilings(hex) {
+  const out = [];
+  let k = -1, j = -1;
+  for (const [i, slot] of hex.entries()) {
+    const prev = out[out.length - 1];
+    let tiling = null;
+    if (!slot.teach && k >= 0 && j < 0 && k++ % 10 === 4) tiling = 'oct';
+    else if (!slot.teach && j >= 0) { const m = j++ % 10; tiling = m === 4 ? 'oct' : m === 9 ? 'blocks' : null; }
+    if (tiling && prev?.tiling) tiling = null;
+    out.push(tiling ? { ...slot, key: `${slot.key}-${tiling}`, tiling } : slot);
+    for (const [t, after] of Object.entries(TILING_AFTER)) {
+      if (slot.chapter !== after || hex[i + 1]?.chapter === after) continue;
+      out.push({ key: `${t}-intro`, chapter: after, tier: 1, w: TEACH[1][0], h: TEACH[1][1], features: ['count'], tiling: t });
+      if (t === 'oct') k = 0; else j = 0;
+    }
+  }
+  return out;
+}
+
+function hexSlots(tail) {
   const slots = [];
   const have = [];
   for (const ch of CHAPTERS) {
