@@ -443,9 +443,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         const g = lctx.createLinearGradient(0, sy, 0, sy + d + rise); g.addColorStop(0, hidden ? C.shapeSide : C.capSide[0]); g.addColorStop(1, hidden ? C.shapeSide : C.capSide[1]);
         lctx.fillStyle = g; lctx.fill(sides); lctx.stroke(sides);
       }
+      // the top: the very colour of the borders between the cells, edge and all
       diamond(0);
-      if (hidden) lctx.fillStyle = C.shape;
-      else { const g = lctx.createLinearGradient(sx, sy - d, sx, sy + d); g.addColorStop(0, C.capSide[0]); g.addColorStop(1, C.capEdge); lctx.fillStyle = g; }
+      lctx.fillStyle = lctx.strokeStyle = hidden ? C.shapeEdge : C.capEdge;
       lctx.fill(); lctx.stroke();
       if (lit.size) { lctx.fillStyle = C.veil; diamond(0); lctx.fill(); lctx.fill(sides); }
     }
