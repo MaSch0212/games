@@ -32,7 +32,8 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
-const HELP_FEATURES = ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole', 'patch'];
+/** The help's pages after the basics, in the campaign's order: each clue, and the other combs where they come in. */
+const HELP_FEATURES = ['radius', 'line', 'together', 'oct', 'apart', 'hidden', 'blocks', 'lineRun', 'hole', 'patch'];
 
 export function HubPage() {
   usePageClass('hub', t('title'));
