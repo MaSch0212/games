@@ -616,8 +616,9 @@ drawn by chance, or chosen in "Play custom": `core/endless.js`) and **Workshop**
 The campaign's chapters, in play order (`core/campaign.js` `campaignSlots`, 101 levels): **Basics**, then one chapter per
 clue (**radius counts, line clues, together, apart, hidden counts, lines together and apart, lines in holes,
 patches**), each two small teaching levels that use only its clue, then Easy to Hard or Expert with every clue met so
-far; then the **Challenge** (12 levels, Hard to Master, the last two on the biggest board, 33 × 17) and a tail of 30
-Hard to Master levels with every sixth a breather (Medium or Hard).
+far; then the **Challenge** (12 levels, Hard to Master, the last two on the biggest board, 33 × 17) and a tail of 637
+levels, mostly Medium and Hard, Expert and Master coming in later, with every sixth a breather (Medium or Hard): 710
+levels in all, as many as Sokoban.
 
 `core/` is plain JavaScript like the other games' (`tools/hive/*.mjs` import it without a build):
 
@@ -635,7 +636,7 @@ Hard to Master levels with every sixth a breather (Medium or Hard).
 | `endless.js`, `server.js` | Endless, and the daily and holiday levels the server makes |
 
 `node tools/hive/build-levels.mjs` builds `server/internal/catalog/data/hive.json`: a generated level per slot, kept by
-its key, so a run keeps the levels already there (`--tail 30` adds the tail, `--redo <key prefix>` makes those slots anew,
+its key, so a run keeps the levels already there (`--tail 637` makes the full tail, `--redo <key prefix>` makes those slots anew,
 `--fresh` starts over and changes every level and its id).
 `tools/hive/sample.mjs` makes a batch of levels for a review, `show.mjs` draws them, `bench.mjs` measures the
 generator's speed. How the generator works, what was measured and the review rounds: `docs/hive-generator.md`.

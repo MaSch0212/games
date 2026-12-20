@@ -46,15 +46,20 @@ const CHALLENGE = [3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5];
 export const PAR_MAX = 600;
 
 /**
- * The tail's tier at `i` of `n`: Hard and Expert at first, more Master towards the end, and every sixth level a breather
- * (Medium, then Hard, by turns) as a pause from the hard ones.
+ * The tail's tier at `i` of `n`: mostly Medium and Hard, as the owner asked (Hard the most, as in Sokoban), Expert coming
+ * in after the first fifth and Master from the middle on, the most of both at the end; every sixth level a breather
+ * (Medium, then Hard, by turns) as a pause from the hard ones. At the full tail (TAIL) the campaign has about 20 Easy,
+ * 165 Medium, 275 Hard, 150 Expert and 100 Master levels.
  */
 export function tailTier(i, n) {
   if (i % 6 === 5) return Math.floor(i / 6) % 2 === 0 ? 2 : 3;
   const p = i / Math.max(1, n);
-  const pool = p < 0.3 ? [3, 4, 3, 4, 5] : p < 0.65 ? [4, 5, 3, 4, 5] : [5, 4, 5, 5, 4];
+  const pool = p < 0.2 ? [2, 2, 3, 2, 3] : p < 0.45 ? [3, 2, 3, 4, 3] : p < 0.7 ? [3, 4, 3, 4, 5] : [4, 5, 3, 4, 5];
   return pool[(i - Math.floor(i / 6)) % 5];
 }
+
+/** The tail's length for a campaign as long as Sokoban's (710 levels). */
+export const TAIL = 637;
 
 /** Where the other tilings come in: an intro level right after the chapter named. */
 const TILING_AFTER = { oct: 'together', blocks: 'hidden' };

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { campaignSlots, tailTier } from './campaign.js';
+import { campaignSlots, TAIL, tailTier } from './campaign.js';
 
 test('the tail pauses every sixth level with a Medium or Hard one', () => {
   const tiers = Array.from({ length: 60 }, (_, i) => tailTier(i, 600));
@@ -12,10 +12,19 @@ test('the tail gets harder: more Master at the end than at the start', () => {
   expect(masters(500, 600)).toBeGreaterThan(masters(0, 100));
 });
 
-test('about 719 levels with a tail of 646 (two of them tiling intros), keys unique', () => {
-  const s = campaignSlots(646);
-  expect(s.length).toBe(719);
-  expect(new Set(s.map((x) => x.key)).size).toBe(719);
+test('as many levels as Sokoban (710) with the full tail (two of them tiling intros), keys unique', () => {
+  const s = campaignSlots(TAIL);
+  expect(s.length).toBe(710);
+  expect(new Set(s.map((x) => x.key)).size).toBe(710);
+});
+
+test('the full campaign is mostly Medium and Hard: Hard the most, then Medium and Expert, Easy and Master the fewest', () => {
+  const n = [0, 0, 0, 0, 0, 0];
+  for (const x of campaignSlots(TAIL)) n[x.tier]++;
+  expect(n[3]).toBeGreaterThan(n[2]);
+  expect(n[2] + n[3]).toBeGreaterThan(0.55 * 710);
+  expect(n[2]).toBeGreaterThan(n[5]);
+  expect(n[4]).toBeGreaterThan(n[5]);
 });
 
 test('the patch chapter comes after the hole chapter, before the challenge', () => {
@@ -38,7 +47,7 @@ test('the finale (challenge and tail) has nearly every clue: most levels all of 
 type Slot = { key: string; chapter: string; tier: number; features: string[]; teach?: string; tiling?: string };
 
 test('octagons come in after the together chapter, blocks after the hidden chapter, each with an Easy intro of counts', () => {
-  const s = campaignSlots(646) as Slot[], keys = s.map((x) => x.key);
+  const s = campaignSlots(TAIL) as Slot[], keys = s.map((x) => x.key);
   const oct = keys.indexOf('oct-intro'), blocks = keys.indexOf('blocks-intro');
   expect(s[oct - 1].chapter).toBe('together');
   expect(s[oct + 1].chapter).toBe('apart');
@@ -52,7 +61,7 @@ test('octagons come in after the together chapter, blocks after the hidden chapt
 });
 
 test('tiling slots: never teaching levels, never two in a row, about 10 % then 20 %', () => {
-  const s = campaignSlots(646) as Slot[], keys = s.map((x) => x.key);
+  const s = campaignSlots(TAIL) as Slot[], keys = s.map((x) => x.key);
   const oct = keys.indexOf('oct-intro'), blocks = keys.indexOf('blocks-intro');
   for (const [i, x] of s.entries()) {
     if (!x.tiling) continue;
@@ -68,7 +77,7 @@ test('tiling slots: never teaching levels, never two in a row, about 10 % then 2
 });
 
 test('hexagon slots keep their keys and order; a tiling slot has a key of its own', () => {
-  const s = campaignSlots(646) as Slot[];
+  const s = campaignSlots(TAIL) as Slot[];
   const hex = s.filter((x) => !x.tiling).map((x) => x.key);
   // (today's keys: chapter-t1/t2, chapter-n, challenge-n, tail-n, in this order)
   for (const x of s.filter((y) => y.tiling && !y.key.endsWith('-intro'))) expect(x.key).toMatch(/-(oct|blocks)$/);
@@ -78,12 +87,12 @@ test('hexagon slots keep their keys and order; a tiling slot has a key of its ow
 });
 
 test('a new clue is practised on hexagons first: no tiling slot right after a teaching level', () => {
-  const s = campaignSlots(646) as Slot[];
+  const s = campaignSlots(TAIL) as Slot[];
   for (const [i, x] of s.entries()) if (x.tiling && !x.key.endsWith('-intro')) expect(s[i - 1].teach, x.key).toBeUndefined();
 });
 
 test('about one level in twenty may run long, all in the finale, spread out', () => {
-  for (const tail of [30, 120, 646]) {
+  for (const tail of [30, 120, TAIL]) {
     const s = campaignSlots(tail) as (Slot & { long?: boolean })[];
     const long = s.map((x, i) => (x.long ? i : -1)).filter((i) => i >= 0);
     expect(long.length / s.length, String(tail)).toBeGreaterThanOrEqual(0.04);

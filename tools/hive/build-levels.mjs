@@ -1,6 +1,6 @@
 // Generates the Hive campaign into server/internal/catalog/data/hive.json (core/campaign.js has the plan). Levels
 // already there are kept by their slot's key, so a rerun only fills new or missing slots.
-//   node tools/hive/build-levels.mjs [--tail 30] [--workers 2]   fills the missing slots
+//   node tools/hive/build-levels.mjs [--tail 637] [--workers 2]  fills the missing slots (TAIL in campaign.js: the full campaign)
 //   node tools/hive/build-levels.mjs --fresh                      makes every level anew (new ids)
 //   node tools/hive/build-levels.mjs --redo <key prefix>          makes the levels of those slots anew
 //   node tools/hive/build-levels.mjs --rerate                     rates kept levels anew (tier, stars, par) and makes
