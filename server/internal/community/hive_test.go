@@ -20,7 +20,7 @@ var (
 )
 
 func TestHiveCombs(t *testing.T) {
-	if !validHive(comb, combMarks, combLines) {
+	if !validHive("", comb, combMarks, nil, combLines) {
 		t.Fatal("refused a comb")
 	}
 	for name, c := range map[string]struct {
@@ -39,7 +39,7 @@ func TestHiveCombs(t *testing.T) {
 		"a bad direction":   {comb, combMarks, []HiveLine{{X: 1, Y: 0, Dir: "n"}}},
 		"a bad kind":        {comb, combMarks, []HiveLine{{X: 1, Y: 0, Dir: "s", Mod: "q"}}},
 	} {
-		if validHive(c.rows, c.marks, c.lines) {
+		if validHive("", c.rows, c.marks, nil, c.lines) {
 			t.Errorf("took %s", name)
 		}
 	}
@@ -129,7 +129,7 @@ func TestHivePatches(t *testing.T) {
 		"one":      {"..a.", "..a.", "...."},
 		"touching": {".ab.", ".ab.", "...."},
 	} {
-		if !validHivePatches(comb, p) {
+		if !validHivePatches("", comb, nil, p) {
 			t.Errorf("refused %s", name)
 		}
 	}
@@ -141,7 +141,7 @@ func TestHivePatches(t *testing.T) {
 		"too few rows": {"..a.", "..a."},
 		"a digit":      {"..1.", "..1.", "...."},
 	} {
-		if validHivePatches(comb, p) {
+		if validHivePatches("", comb, nil, p) {
 			t.Errorf("took %s", name)
 		}
 	}
@@ -171,5 +171,110 @@ func TestHiveCheckKeepsPatchFeature(t *testing.T) {
 	c := HiveCheck{Status: "ok", Tier: 2, Label: "Medium", Stars: []int{1, 0}, Par: 60, Features: []string{"count", "patch", "nope"}}.clean()
 	if strings.Join(c.Features, ",") != "count,patch" {
 		t.Fatalf("features %v", c.Features)
+	}
+}
+
+// all cells empty with a count: n on cells, '.' on gaps
+func countMarks(rows []string) []string {
+	out := make([]string, len(rows))
+	for i, r := range rows {
+		out[i] = strings.Map(func(c rune) rune {
+			if c == '.' {
+				return '.'
+			}
+			return 'n'
+		}, r)
+	}
+	return out
+}
+
+func TestHiveOctagons(t *testing.T) {
+	oct := []string{"e.e", ".e.", "e.E"}
+	ok := func(rows []string, lines ...HiveLine) bool {
+		return validHive("oct", rows, countMarks(rows), nil, lines)
+	}
+	if !ok(oct) {
+		t.Fatal("refused octagons")
+	}
+	if ok([]string{"ee.", ".e.", "e.e"}) {
+		t.Error("took a cell at mixed parity")
+	}
+	wide := strings.Repeat("e.", 15)[:29]
+	if !ok([]string{wide}) || ok([]string{wide + ".e"}) {
+		t.Error("29 wide is the most")
+	}
+	for _, l := range []HiveLine{{X: 0, Y: 0, Dir: "e"}, {X: 0, Y: 0, Dir: "s"}, {X: 1, Y: 1, Dir: "se"}, {X: 1, Y: 1, Dir: "sw", Mod: "c"}} {
+		if !ok(oct, l) {
+			t.Errorf("refused the line %v", l)
+		}
+	}
+	for _, l := range []HiveLine{{X: 1, Y: 1, Dir: "s"}, {X: 1, Y: 1, Dir: "e"}, {X: 0, Y: 0, Dir: "x"}, {X: 1, Y: 0, Dir: "s"}} {
+		if ok(oct, l) {
+			t.Errorf("took the line %v", l)
+		}
+	}
+	if validHive("hex", comb, combMarks, nil, nil) || validHive("tri", comb, combMarks, nil, nil) {
+		t.Error("took an unknown tiling")
+	}
+}
+
+func TestHiveBlocks(t *testing.T) {
+	ok := func(rows, marks, blocks []string, lines ...HiveLine) bool {
+		return validHive("blocks", rows, marks, blocks, lines)
+	}
+	e3 := []string{"eee", "eee"}
+	if !ok(e3, []string{"n.n", "..n"}, []string{"aa.", "aa."}) {
+		t.Fatal("refused a 2×2 block")
+	}
+	for name, c := range map[string]struct{ rows, marks, blocks []string }{
+		"a clue on a unit not its anchor": {e3, []string{"nnn", "..n"}, []string{"aa.", "aa."}},
+		"an L":                            {e3, []string{"n.n", ".nn"}, []string{"aa.", "a.."}},
+		"4 × 1":                           {[]string{"eeee"}, []string{"n..."}, []string{"aaaa"}},
+		"a letter on one unit":            {[]string{"eee"}, []string{"nnn"}, []string{"a.."}},
+		"a block over a gap":              {[]string{"e.e"}, []string{"n.n"}, []string{"aa."}},
+		"two states in a block":           {[]string{"eh"}, []string{"n."}, []string{"aa"}},
+		"blocks of the wrong height":      {e3, []string{"n.n", "..n"}, []string{"aa."}},
+		"no blocks":                       {e3, []string{"n.n", "..n"}, nil},
+	} {
+		if ok(c.rows, c.marks, c.blocks) {
+			t.Errorf("took %s", name)
+		}
+	}
+	if !ok(e3, []string{"n..", "..."}, []string{"aaa", "aaa"}) {
+		t.Error("refused a 3×2 block")
+	}
+	if !ok([]string{"eeeee"}, []string{"n.n.."}, []string{"aa.aa"}[:1]) || !ok([]string{"eeeee"}, []string{"n.nn."}, []string{"aa.bb"}) {
+		t.Error("refused blocks apart, or touching ones with letters of their own")
+	}
+	if ok([]string{"eeee"}, []string{"n.n."}, []string{"aaaa"}) {
+		t.Error("took two blocks of one letter that touch")
+	}
+	if !ok(e3, []string{"n.n", "..n"}, []string{"aa.", "aa."}, HiveLine{X: 0, Y: 0, Dir: "e"}, HiveLine{X: 2, Y: 0, Dir: "s"}) {
+		t.Error("refused lines along a row and a column")
+	}
+	if ok(e3, []string{"n.n", "..n"}, []string{"aa.", "aa."}, HiveLine{X: 0, Y: 0, Dir: "se"}) {
+		t.Error("took a diagonal line on blocks")
+	}
+}
+
+func TestHiveTilingPatches(t *testing.T) {
+	oct := []string{"e.e", ".e.", "e.e"}
+	for _, p := range [][]string{{"a.a", ".a.", "..."}, {"a.a", "...", "..."}, {"a..", "...", "a.."}} {
+		if !validHivePatches("oct", oct, nil, p) {
+			t.Errorf("refused the octagon patch %v", p)
+		}
+	}
+	if validHivePatches("oct", oct, nil, []string{"a..", "...", "..a"}) {
+		t.Error("took two octagons that do not touch as one patch")
+	}
+	rows, blocks := []string{"eee", "eee", "eee"}, []string{"aa.", "aa.", "..."}
+	if validHivePatches("blocks", rows, blocks, []string{"pp.", "pp.", "..."}) {
+		t.Error("took a patch of one block")
+	}
+	if !validHivePatches("blocks", rows, blocks, []string{"pp.", "pp.", "..p"}) {
+		t.Error("refused a block and the cell at its corner")
+	}
+	if validHivePatches("blocks", rows, blocks, []string{"pp.", "p..", "..p"}) {
+		t.Error("took a patch on part of a block")
 	}
 }

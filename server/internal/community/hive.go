@@ -20,11 +20,25 @@ const (
 
 var (
 	hiveFeatures = []string{"count", "together", "apart", "hidden", "radius", "line", "lineRun", "hole", "patch"}
-	hiveDirs     = []string{"s", "se", "sw"}
 	hiveMods     = []string{"", "c", "a"}
+	// the tilings ("" hexagons): the largest board and the directions a line clue may take (web/src/hive/core/tilings)
+	hiveTilings = map[string]struct {
+		w, h int
+		dirs []string
+	}{
+		"":       {maxHiveW, maxHiveH, []string{"s", "se", "sw"}},
+		"oct":    {29, 17, []string{"s", "e", "se", "sw"}},
+		"blocks": {maxHiveW, maxHiveH, []string{"s", "e"}},
+	}
+	// the sizes a block may have (w × h), bigger than one unit
+	hiveBlockSizes = [][2]int{{1, 2}, {2, 1}, {1, 3}, {3, 1}, {2, 2}, {2, 3}, {3, 2}, {3, 3}}
+	// neighbours by tiling: octagons (even x, even y) and squares (odd x, odd y), the units of blocks
+	octSteps  = [][2]int{{0, -2}, {1, -1}, {2, 0}, {1, 1}, {0, 2}, {-1, 1}, {-2, 0}, {-1, -1}}
+	sqSteps   = [][2]int{{1, -1}, {1, 1}, {-1, 1}, {-1, -1}}
+	kingSteps = [][2]int{{-1, -1}, {0, -1}, {1, -1}, {1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}}
 )
 
-// HiveLine is a line clue: on the cell at (X, Y), along Dir ("s", "se", "sw"), Mod "" plain, "c" together, "a"
+// HiveLine is a line clue: on the cell at (X, Y), along Dir ("s", "se", "sw"; octagons also "e", blocks "s" and "e"), Mod "" plain, "c" together, "a"
 // apart. In JSON it is [x, y, dir, mod], as the app has it.
 type HiveLine struct {
 	X, Y     int
@@ -91,19 +105,22 @@ func (c HiveCheck) clean() HiveCheck {
 
 // HiveLevel is a player's own Hive level, in the shape the app keeps it.
 type HiveLevel struct {
-	ID        string     `json:"id"`
-	Name      string     `json:"name"`
-	W         int        `json:"w"`
-	H         int        `json:"h"`
-	Rows      []string   `json:"rows"`
-	Marks     []string   `json:"marks"`
-	Lines     []HiveLine `json:"lines"`
-	Patches   []string   `json:"patches,omitempty"`
-	Check     HiveCheck  `json:"check"`
-	UpdatedAt int64      `json:"updatedAt"`
-	Deleted   bool       `json:"deleted,omitempty"`
-	Author    string     `json:"author,omitempty"`
-	Published string     `json:"publishedAt,omitempty"`
+	ID      string     `json:"id"`
+	Name    string     `json:"name"`
+	W       int        `json:"w"`
+	H       int        `json:"h"`
+	Rows    []string   `json:"rows"`
+	Marks   []string   `json:"marks"`
+	Lines   []HiveLine `json:"lines"`
+	Patches []string   `json:"patches,omitempty"`
+	// Tiling: "oct" or "blocks"; none for hexagons. Blocks: on blocks, the block of each unit ('.' or a letter).
+	Tiling    string    `json:"tiling,omitempty"`
+	Blocks    []string  `json:"blocks,omitempty"`
+	Check     HiveCheck `json:"check"`
+	UpdatedAt int64     `json:"updatedAt"`
+	Deleted   bool      `json:"deleted,omitempty"`
+	Author    string    `json:"author,omitempty"`
+	Published string    `json:"publishedAt,omitempty"`
 	// Copied: made from another level, as for Sokoban. Never cleared once set.
 	Copied bool `json:"copied,omitempty"`
 }
@@ -134,15 +151,18 @@ type hiveExtra struct {
 	Patches []string   `json:"patches,omitempty"`
 }
 
-// validHive tells whether rows, marks and lines make a comb: 1 to 33 × 17 positions of known cells and marks, at least
-// one cell, and line clues on cells with a known direction and kind.
-func validHive(rows, marks []string, lines []HiveLine) bool {
+// validHive tells whether rows, marks and lines make a comb of the tiling ("" hexagons, "oct", "blocks"): 1 to the
+// tiling's largest board of known cells and marks, at least one cell, and line clues on cells with a direction of the
+// tiling and a known kind. Octagons sit at even x and y, squares at odd x and y, nothing between; a line on a square
+// runs diagonally. On blocks, blocks gives each unit's block (hiveBlocks), its clue on its top-left unit.
+func validHive(tiling string, rows, marks, blocks []string, lines []HiveLine) bool {
+	t, known := hiveTilings[tiling]
 	h := len(rows)
-	if h < 1 || h > maxHiveH || len(marks) != h || len(lines) > maxHiveLines {
+	if !known || h < 1 || h > t.h || len(marks) != h || len(lines) > maxHiveLines {
 		return false
 	}
 	w := len(rows[0])
-	if w < 1 || w > maxHiveW {
+	if w < 1 || w > t.w {
 		return false
 	}
 	cells := false
@@ -154,20 +174,100 @@ func validHive(rows, marks []string, lines []HiveLine) bool {
 			if !strings.ContainsRune(".eEhH", rune(rows[y][x])) || !strings.ContainsRune(".ncaqr", rune(marks[y][x])) {
 				return false
 			}
+			if tiling == "oct" && x%2 != y%2 && (rows[y][x] != '.' || marks[y][x] != '.') {
+				return false
+			}
 			cells = cells || rows[y][x] != '.'
 		}
 	}
 	for _, l := range lines {
-		if l.X < 0 || l.Y < 0 || l.X >= w || l.Y >= h || rows[l.Y][l.X] == '.' || !slices.Contains(hiveDirs, l.Dir) || !slices.Contains(hiveMods, l.Mod) {
+		if l.X < 0 || l.Y < 0 || l.X >= w || l.Y >= h || rows[l.Y][l.X] == '.' || !slices.Contains(t.dirs, l.Dir) || !slices.Contains(hiveMods, l.Mod) {
 			return false
+		}
+		if tiling == "oct" && l.X%2 == 1 && l.Dir != "se" && l.Dir != "sw" {
+			return false
+		}
+	}
+	if tiling != "blocks" {
+		return cells && blocks == nil
+	}
+	found, ok := hiveBlocks(rows, blocks)
+	if !ok {
+		return false
+	}
+	for _, b := range found {
+		for _, u := range b[1:] {
+			if marks[u[1]][u[0]] != '.' {
+				return false
+			}
 		}
 	}
 	return cells
 }
 
+// hiveBlocks reads the blocks of a level of blocks: one row of '.' or letters per row of the comb. Units of one letter
+// that touch by an edge make a block: a full rectangle of a size in hiveBlockSizes, all on cells of one state. The
+// blocks come as their units, the top-left one first; false when the grid breaks a rule.
+func hiveBlocks(rows, blocks []string) ([][][2]int, bool) {
+	h, w := len(rows), len(rows[0])
+	if len(blocks) != h {
+		return nil, false
+	}
+	for y := range blocks {
+		if len(blocks[y]) != w {
+			return nil, false
+		}
+		for x := range w {
+			ch := blocks[y][x]
+			if ch != '.' && (!(ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z') || rows[y][x] == '.') {
+				return nil, false
+			}
+		}
+	}
+	seen := map[[2]int]bool{}
+	var out [][][2]int
+	for y := range h {
+		for x := range w {
+			ch := blocks[y][x]
+			if ch == '.' || seen[[2]int{x, y}] {
+				continue
+			}
+			// scanning row by row, the first unit met is the top-left one
+			units := [][2]int{{x, y}}
+			seen[units[0]] = true
+			x1, y1 := x, y
+			for i := 0; i < len(units); i++ {
+				u := units[i]
+				for _, d := range [][2]int{{0, -1}, {1, 0}, {0, 1}, {-1, 0}} {
+					n := [2]int{u[0] + d[0], u[1] + d[1]}
+					if n[0] < 0 || n[1] < 0 || n[0] >= w || n[1] >= h || seen[n] || blocks[n[1]][n[0]] != ch {
+						continue
+					}
+					seen[n] = true
+					units = append(units, n)
+					x1, y1 = max(x1, n[0]), max(y1, n[1])
+				}
+			}
+			bw, bh := x1-x+1, y1-y+1
+			if len(units) != bw*bh || !slices.Contains(hiveBlockSizes, [2]int{bw, bh}) {
+				return nil, false
+			}
+			for _, u := range units {
+				if u[0] < x || u[1] < y || rows[u[1]][u[0]] != rows[y][x] {
+					return nil, false
+				}
+			}
+			out = append(out, units)
+		}
+	}
+	return out, true
+}
+
 // validHivePatches tells whether patches (none, or one row per row of the comb) mark groups of cells: '.' or a letter
-// per position, letters only on cells, each letter one connected group of at least two (odd-q, as web/src/hive/core).
-func validHivePatches(rows, patches []string) bool {
+// per position, letters only on cells, each letter one connected group of at least two cells, connected as the
+// tiling's cells touch (hexagons odd-q, as web/src/hive/core; octagons and squares by their sides; blocks by their
+// units' sides and corners). A block's units all carry its patch letter, and it counts as one cell.
+func validHivePatches(tiling string, rows, blocks, patches []string) bool {
 	if patches == nil {
 		return true
 	}
@@ -176,6 +276,22 @@ func validHivePatches(rows, patches []string) bool {
 		return false
 	}
 	w := len(rows[0])
+	// on blocks: each unit's block, and every block's units of one patch letter
+	block := map[[2]int]int{}
+	if tiling == "blocks" {
+		found, ok := hiveBlocks(rows, blocks)
+		if !ok {
+			return false
+		}
+		for i, b := range found {
+			for _, u := range b {
+				block[u] = i + 1
+				if len(patches[u[1]]) != w || patches[u[1]][u[0]] != patches[b[0][1]][b[0][0]] {
+					return false
+				}
+			}
+		}
+	}
 	groups := map[byte][][2]int{}
 	for y := range patches {
 		if len(patches[y]) != w {
@@ -192,22 +308,37 @@ func validHivePatches(rows, patches []string) bool {
 			groups[ch] = append(groups[ch], [2]int{x, y})
 		}
 	}
-	for ch, cells := range groups {
-		if len(cells) < 2 {
-			return false
-		}
-		seen := map[[2]int]bool{cells[0]: true}
-		todo := [][2]int{cells[0]}
-		for len(todo) > 0 {
-			c := todo[len(todo)-1]
-			todo = todo[:len(todo)-1]
-			x, y := c[0], c[1]
+	around := func(x, y int) [][2]int {
+		var steps [][2]int
+		switch tiling {
+		case "oct":
+			steps = sqSteps
+			if x%2 == 0 {
+				steps = octSteps
+			}
+		case "blocks":
+			steps = kingSteps
+		default:
 			// odd-q: odd columns sit half a cell lower
 			dy := -1
 			if x%2 == 1 {
 				dy = 0
 			}
-			for _, n := range [][2]int{{x, y - 1}, {x, y + 1}, {x - 1, y + dy}, {x - 1, y + dy + 1}, {x + 1, y + dy}, {x + 1, y + dy + 1}} {
+			steps = [][2]int{{0, -1}, {0, 1}, {-1, dy}, {-1, dy + 1}, {1, dy}, {1, dy + 1}}
+		}
+		out := make([][2]int, 0, len(steps))
+		for _, d := range steps {
+			out = append(out, [2]int{x + d[0], y + d[1]})
+		}
+		return out
+	}
+	for ch, cells := range groups {
+		seen := map[[2]int]bool{cells[0]: true}
+		todo := [][2]int{cells[0]}
+		for len(todo) > 0 {
+			c := todo[len(todo)-1]
+			todo = todo[:len(todo)-1]
+			for _, n := range around(c[0], c[1]) {
 				if n[0] < 0 || n[1] < 0 || n[0] >= w || n[1] >= h || seen[n] || patches[n[1]][n[0]] != ch {
 					continue
 				}
@@ -218,12 +349,24 @@ func validHivePatches(rows, patches []string) bool {
 		if len(seen) != len(cells) {
 			return false
 		}
+		// its size in cells: a block once
+		size := map[[2]int]bool{}
+		for _, c := range cells {
+			if b := block[c]; b > 0 {
+				size[[2]int{-b, -b}] = true
+			} else {
+				size[c] = true
+			}
+		}
+		if len(size) < 2 {
+			return false
+		}
 	}
 	return true
 }
 
 func (l HiveLevel) valid() bool {
-	return uuid.MatchString(l.ID) && validHive(l.Rows, l.Marks, l.Lines) && validHivePatches(l.Rows, l.Patches) && l.UpdatedAt > 0
+	return uuid.MatchString(l.ID) && validHive(l.Tiling, l.Rows, l.Marks, l.Blocks, l.Lines) && validHivePatches(l.Tiling, l.Rows, l.Blocks, l.Patches) && l.UpdatedAt > 0
 }
 
 func (l HiveLevel) record() record {
