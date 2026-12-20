@@ -14,8 +14,11 @@ export function fitTabs(nav: HTMLElement) {
   };
   fit();
   if (typeof ResizeObserver === 'undefined') return; // tests (jsdom)
+  // the page around them: folded, the tabs take only what their icons need and would not grow with a wider page
   const ro = new ResizeObserver(() => fit());
   ro.observe(nav);
+  if (nav.parentElement) ro.observe(nav.parentElement);
+  ro.observe(document.body);
   // another tab opened: its name shows, the one before loses it
   const mo = new MutationObserver(() => fit());
   mo.observe(nav, { subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
