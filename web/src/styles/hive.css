@@ -223,6 +223,7 @@ a.hday:hover .hday-cell { transform: translateY(-3px) scale(1.04); }
 /* a tool's picture: its cell, with the clue it places */
 .ed-hex-tool { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
 .ed-hex-tool > svg { position: absolute; left: 4%; top: 4%; width: 92%; height: 92%; }
+.ed-block-seam { fill: none; stroke: #6b4a22; stroke-width: 2; stroke-dasharray: 3 3; }
 .ed-hex-tool.line::before { content: ''; position: absolute; inset: 22% 8%; border-radius: 6px; background: #3a2819; border: 2px solid #a9864f; }
 :root[data-theme="light"] .ed-hex-tool.line::before { background: #fff3dc; border-color: #9b7330; }
 .ed-glyph { position: relative; font-weight: 800; font-size: 0.85rem; line-height: 1; color: #f8ead0; }

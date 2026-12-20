@@ -24,7 +24,7 @@ import { mine, type PublishResult } from '../state/mine';
 import { EditorTips, HexPic, tipsDue } from './EditorTips';
 import { combPicture } from './picture';
 import {
-  addToPatch, blank, canPlace, capsOff, patchAt, removeFromPatch, tidy, cellCount, cellsOf, frameAround, isLineTool, lineSpots, paint, tapSpot, sameLevel, toWork, TOOL_GROUPS, trim, filled, WORK_H, WORK_W,
+  addToPatch, blank, canPlace, joinBlock, splitBlock, capsOff, patchAt, removeFromPatch, tidy, cellCount, cellsOf, frameAround, isLineTool, lineSpots, paint, tapSpot, sameLevel, toWork, TOOL_GROUPS, trim, filled, WORK_H, WORK_W,
   type EdLevel, type ToolId,
 } from './tools';
 
@@ -45,6 +45,12 @@ export function EditorPage() {
 function ToolPic(props: { id: ToolId }): JSX.Element {
   const glyph: Partial<Record<ToolId, string>> = { patch: '3', empty: '2', together: '{2}', apart: '-2-', hidden: '?', radius: '3', line: '2', lineTogether: '{2}', lineApart: '-2-' };
   const kind = (): 'honey' | 'comb' | 'cap' | 'gap' => (props.id === 'honey' || props.id === 'radius' ? 'honey' : props.id === 'gap' ? 'gap' : props.id === 'cap' || props.id === 'patch' ? 'cap' : 'comb');
+  // the block tool: four units, joined into one
+  if (props.id === 'block') return (
+    <span class="ed-hex-tool" aria-hidden="true">
+      <svg class="edtip-hex cap" viewBox="0 0 40 36"><polygon points="3,2 37,2 37,34 3,34" /><path d="M20 2V34M3 18H37" class="ed-block-seam" /></svg>
+    </span>
+  );
   return (
     <span class="ed-hex-tool" classList={{ line: isLineTool(props.id), patch: props.id === 'patch' }} aria-hidden="true">
       <Show when={!isLineTool(props.id)}><HexPic kind={kind()} class={props.id === 'patch' ? 'patch' : ''} /></Show>
@@ -134,6 +140,8 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   // a press on empty space: a move if it drags, else a tap that puts a cell there
   let maybe: { at: [number, number]; x: number; y: number; tool: ToolId } | null = null;
   let pinch: { d: number; x: number; y: number } | null = null;
+  // the block tool: a drag from one unit to another joins the rectangle between them, a tap splits a block
+  let blockDrag: { from: [number, number]; to: [number, number] } | null = null;
   const local = (e: PointerEvent | WheelEvent): [number, number] => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const two = () => {
     const [a, b] = [...pts.values()];
@@ -174,6 +182,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
     if (e.button === 2 && tool() === 'patch') { if (patchAt(work(), h.x, h.y)) commit(removeFromPatch(work(), h.x, h.y)); return; }
     const t = e.button === 2 ? 'gap' : tool();
     if (isLineTool(t)) { pan = p; return; }
+    if (t === 'block') { if (work().rows[h.y][h.x] === '.') { pan = p; return; } blockDrag = { from: [h.x, h.y], to: [h.x, h.y] }; return; }
     if (work().rows[h.y][h.x] === '.' && !shown().has(`${h.x},${h.y}`)) { maybe = { at: p, x: h.x, y: h.y, tool: t }; return; }
     stroke = { start: work(), last: '', open: capsOff(work(), h.x, h.y), tool: t };
     paintAt(h.x, h.y, true);
@@ -191,12 +200,20 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
     }
     if (maybe && Math.hypot(p[0] - maybe.at[0], p[1] - maybe.at[1]) > 8) { renderer.pan(p[0] - maybe.at[0], p[1] - maybe.at[1]); pan = p; maybe = null; return; }
     if (pan) { renderer.pan(p[0] - pan[0], p[1] - pan[1]); pan = p; return; }
+    if (blockDrag) { const h = renderer.pick(p[0], p[1]); if (h?.kind === 'pos') blockDrag.to = [h.x, h.y]; return; }
     if (stroke) { const h = renderer.pick(p[0], p[1]); if (h?.kind === 'pos') paintAt(h.x, h.y, false); }
   }
   function onUp(e: PointerEvent) {
     pts.delete(e.pointerId);
     if (pinch) { pinch = null; if (pts.size === 1) pan = [...pts.values()][0]; return; }
     if (pan) { pan = pts.size ? [...pts.values()][0] : null; return; }
+    if (blockDrag) {
+      const { from, to } = blockDrag;
+      blockDrag = null;
+      if (from[0] === to[0] && from[1] === to[1]) commit(splitBlock(work(), ...from));
+      else commit(joinBlock(work(), from[0], from[1], to[0], to[1]) ?? work());
+      return;
+    }
     if (maybe) { const m = maybe; maybe = null; if (m.tool !== 'gap' && canPlace(work(), m.x, m.y)) commit(paint(work(), m.tool, m.x, m.y, true)); return; }
     if (!stroke) return;
     const start = stroke.start;
@@ -353,7 +370,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
                 <div class="ed-group">
                   <div class="ed-group-name">{t(g.title)}</div>
                   <div class="ed-tiles" role="radiogroup" aria-label={t(g.title)}>
-                    <For each={g.tools}>
+                    <For each={g.tools.filter((x) => x.id !== 'block' || work().tiling === 'blocks')}>
                       {(x) => (
                         <button type="button" role="radio" class="ed-tile" aria-checked={tool() === x.id ? 'true' : 'false'}
                           title={t(x.title)} aria-label={t(x.title)} onClick={() => setTool(x.id)}>

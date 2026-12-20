@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { levelErrors } from '../core/rules.js';
-import { addToPatch, blank, cellCount, filled, canPlace, workspace, patchAt, removeFromPatch, capsOff, extent, frameAround, lineSlots, lineSpots, paint, placeLine, sameLevel, slotFree, startLevel, tapSpot, tidy, TOOLS, toWork, trim, untrim, WORK_H, WORK_W, type EdLevel } from './tools';
+import { addToPatch, blank, joinBlock, splitBlock, cellCount, filled, canPlace, workspace, patchAt, removeFromPatch, capsOff, extent, frameAround, lineSlots, lineSpots, paint, placeLine, sameLevel, slotFree, startLevel, tapSpot, tidy, TOOLS, toWork, trim, untrim, WORK_H, WORK_W, type EdLevel } from './tools';
 
 test('the start is a level without faults', () => {
   expect(levelErrors(startLevel())).toEqual([]);
@@ -292,4 +292,45 @@ test('line clues on blocks: one per column a block covers, along rows from its l
   expect(has(3, 2, 's')).toBe(true);
   expect(has(3, 2, 'e')).toBe(false); // the block lies before it
   for (const s of slots) expect(['s', 'e']).toContain(s.dir);
+});
+
+const grid: EdLevel = { w: 4, h: 3, tiling: 'blocks', rows: ['eeeh', 'eEeh', 'hhhh'], marks: ['nnn.', 'nnn.', '....'], lines: [], blocks: ['....', '....', '....'] };
+
+test('joining a rectangle of units makes one block: the top-left unit\'s state and clue, on its anchor only', () => {
+  const lv = joinBlock(grid, 1, 1, 0, 0)!;
+  expect(lv.blocks!.slice(0, 2).map((r) => r.slice(0, 2))).toEqual([lv.blocks![0][0].repeat(2), lv.blocks![0][0].repeat(2)]);
+  expect(lv.blocks![0][0]).not.toBe('.');
+  expect(lv.rows.map((r) => r.slice(0, 2))).toEqual(['ee', 'ee', 'hh']);
+  expect(lv.marks.map((r) => r.slice(0, 2))).toEqual(['n.', '..', '..']);
+  expect(cellCount(lv)).toBe(12 - 3);
+  expect(levelErrors(lv)).toEqual([]);
+  expect(joinBlock(grid, 0, 0, 3, 0)).toBeNull(); // 4 × 1: no such block
+  expect(joinBlock(grid, 0, 0, 0, 0)).toBeNull();
+  // a block reaching out of the rectangle
+  expect(joinBlock(lv, 1, 0, 2, 0)).toBeNull();
+  // over a gap
+  expect(joinBlock({ ...grid, rows: ['.eeh', 'eEeh', 'hhhh'], marks: ['.nn.', 'nnn.', '....'] }, 0, 0, 1, 0)).toBeNull();
+});
+
+test('splitting a block gives back single cells; painting a block paints all of it', () => {
+  const lv = joinBlock(grid, 0, 0, 1, 1)!;
+  const back = splitBlock(lv, 1, 1);
+  expect(back.blocks).toEqual(['....', '....', '....']);
+  expect(back.rows).toEqual(['eeeh', 'eeeh', 'hhhh']);
+  expect(back.marks.map((r) => r.slice(0, 2))).toEqual(['nn', 'nn', '..']);
+  const honey = paint(lv, 'honey', 1, 1, true);
+  expect(honey.rows.map((r) => r.slice(0, 2))).toEqual(['hh', 'hh', 'hh']);
+  expect(honey.marks.map((r) => r.slice(0, 2))).toEqual(['..', '..', '..']);
+  const gone = paint(lv, 'gap', 1, 0, true);
+  expect(gone.rows.map((r) => r.slice(0, 2))).toEqual(['..', '..', 'hh']);
+  expect(gone.blocks!.map((r) => r.slice(0, 2))).toEqual(['..', '..', '..']);
+});
+
+test('patches on blocks: a block joins as a whole; touching blocks are one patch', () => {
+  const lv = joinBlock(grid, 0, 0, 1, 1)!;
+  const one = addToPatch(lv, 1, 1, null);
+  expect(one.patches!.slice(0, 2).map((r) => r.slice(0, 2)).join('')).toMatch(/^(\w)\1\1\1$/);
+  const two = addToPatch(one, 2, 0, patchAt(one, 0, 0));
+  expect(tidy(two).patches![0][2]).toBe(patchAt(one, 0, 0));
+  expect(removeFromPatch(two, 0, 1).patches?.[0]?.[2] ?? '.').toBe('.'); // one cell left: no patch
 });

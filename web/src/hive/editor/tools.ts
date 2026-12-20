@@ -4,6 +4,7 @@
 // line clue where none may be).
 import { DIRS, MAX_H, MAX_W, step } from '../core/grid.js';
 import { BEHIND, linesClash } from '../core/rules.js';
+import { BLOCK_SIZES } from '../core/tilings/blocks.js';
 import { geometryOf } from '../core/tilings/index.js';
 
 export type Line = [number, number, string, string];
@@ -21,12 +22,13 @@ export type Slot = { x: number; y: number; dir: string };
  */
 export type Spot = { x: number; y: number; cells: Slot[]; dirs: string[] };
 
-export type ToolId = 'honey' | 'empty' | 'together' | 'apart' | 'hidden' | 'radius' | 'gap' | 'cap' | 'line' | 'lineTogether' | 'lineApart' | 'patch';
+export type ToolId = 'honey' | 'empty' | 'together' | 'apart' | 'hidden' | 'radius' | 'gap' | 'cap' | 'block' | 'line' | 'lineTogether' | 'lineApart' | 'patch';
 
 /** The tools in the palette's order, in groups; `title`: the string key of its name. */
 export const TOOL_GROUPS: { title: string; tools: { id: ToolId; title: string }[] }[] = [
   { title: 'edGroup.cells', tools: [
     { id: 'honey', title: 'tool.honey' }, { id: 'empty', title: 'tool.empty' }, { id: 'gap', title: 'tool.gap' }, { id: 'cap', title: 'tool.cap' },
+    { id: 'block', title: 'tool.block' }, // blocks levels only
   ] },
   { title: 'edGroup.clues', tools: [
     { id: 'together', title: 'feat.together.title' }, { id: 'apart', title: 'feat.apart.title' }, { id: 'hidden', title: 'feat.hidden.title' },
@@ -164,12 +166,73 @@ function tidyLines(lv: EdLevel): EdLevel {
   return lines.length === lv.lines.length ? lv : { ...lv, lines };
 }
 
+/**
+ * The units of the cell at (x, y), its anchor (top-left unit) first: on blocks all of a block's units, else (x, y) alone.
+ */
+function unitsOf(lv: EdLevel, x: number, y: number): [number, number][] {
+  if (lv.tiling !== 'blocks' || !isCell(lv, x, y)) return [[x, y]];
+  const { idx } = geoOf(lv).cells(lv), c = idx[y * lv.w + x], out: [number, number][] = [];
+  for (let j = 0; j < lv.h; j++) for (let i = 0; i < lv.w; i++) if (idx[j * lv.w + i] === c) out.push([i, j]);
+  return out;
+}
+
+/** The cell at (x, y) (all of a block) set to ch, its mark on its anchor; a gap takes a block's units out of it. */
 function withCell(lv: EdLevel, x: number, y: number, ch: string, mark: string): EdLevel {
-  if (lv.rows[y][x] === ch && lv.marks[y][x] === mark) return lv;
-  const rows = [...lv.rows], marks = [...lv.marks];
-  rows[y] = setAt(rows[y], x, ch);
-  marks[y] = setAt(marks[y], x, mark);
-  return tidy({ ...lv, rows, marks });
+  const units = unitsOf(lv, x, y);
+  if (units.every(([i, j], k) => lv.rows[j][i] === ch && lv.marks[j][i] === (k ? '.' : mark))) return lv;
+  const rows = [...lv.rows], marks = [...lv.marks], blocks = lv.blocks && [...lv.blocks];
+  units.forEach(([i, j], k) => {
+    rows[j] = setAt(rows[j], i, ch);
+    marks[j] = setAt(marks[j], i, k ? '.' : mark);
+    if (blocks && ch === '.') blocks[j] = setAt(blocks[j], i, '.');
+  });
+  return tidy({ ...lv, rows, marks, ...(blocks ? { blocks } : {}) });
+}
+
+// ---- blocks ----
+
+/**
+ * The units of the rectangle (x0, y0)-(x1, y1) joined into one block (blocks levels): it needs an allowed block size
+ * bigger than one unit, a cell on every unit, and every block already on it inside it. The block takes its top-left
+ * unit's state, clue (on that unit only) and patch. Null when it may not be.
+ */
+export function joinBlock(lv: EdLevel, x0: number, y0: number, x1: number, y1: number): EdLevel | null {
+  if (lv.tiling !== 'blocks') return null;
+  [x0, x1] = [Math.min(x0, x1), Math.max(x0, x1)];
+  [y0, y1] = [Math.min(y0, y1), Math.max(y0, y1)];
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  if (bw * bh < 2 || !BLOCK_SIZES.some(([a, b]) => a === bw && b === bh)) return null;
+  const inside = (i: number, j: number) => i >= x0 && i <= x1 && j >= y0 && j <= y1;
+  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+    if (!isCell(lv, i, j) || unitsOf(lv, i, j).some(([a, b]) => !inside(a, b))) return null;
+  }
+  // a letter no block uses yet (letters may repeat for blocks apart, but a fresh one never merges with a neighbour)
+  const used = new Set((lv.blocks ?? []).join(''));
+  const around = new Set<string>();
+  for (let j = y0 - 1; j <= y1 + 1; j++) for (let i = x0 - 1; i <= x1 + 1; i++) if (!inside(i, j)) around.add(lv.blocks?.[j]?.[i] ?? '.');
+  const letter = [...LETTERS].find((c) => !used.has(c)) ?? [...LETTERS].find((c) => !around.has(c))!;
+  const ch = lv.rows[y0][x0], mark = lv.marks[y0][x0], patch = patchAt(lv, x0, y0) ?? '.';
+  const rows = [...lv.rows], marks = [...lv.marks], blocks = [...(lv.blocks ?? blank(lv.w, lv.h).rows)];
+  const patches = lv.patches && [...lv.patches];
+  for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+    rows[j] = setAt(rows[j], i, ch);
+    marks[j] = setAt(marks[j], i, i === x0 && j === y0 ? mark : '.');
+    blocks[j] = setAt(blocks[j], i, letter);
+    if (patches) patches[j] = setAt(patches[j].padEnd(lv.w, '.'), i, patch);
+  }
+  return tidy({ ...lv, rows, marks, blocks, ...(patches ? { patches } : {}) });
+}
+
+/** The block at (x, y) split into single cells of its state: the clue stays on the anchor, the others count. */
+export function splitBlock(lv: EdLevel, x: number, y: number): EdLevel {
+  const units = unitsOf(lv, x, y);
+  if (units.length < 2 || !lv.blocks) return lv;
+  const rows = lv.rows, marks = [...lv.marks], blocks = [...lv.blocks];
+  units.forEach(([i, j], k) => {
+    blocks[j] = setAt(blocks[j], i, '.');
+    if (k) marks[j] = setAt(marks[j], i, rows[j][i] === 'e' || rows[j][i] === 'E' ? 'n' : '.');
+  });
+  return tidy({ ...lv, marks, blocks });
 }
 
 // ---- patches ----
@@ -202,7 +265,7 @@ export function addToPatch(lv: EdLevel, x: number, y: number, id: string | null)
   const used = new Set(grid.flat());
   const letter = id ?? [...LETTERS].find((c) => !used.has(c));
   if (!letter) return lv;
-  grid[y][x] = letter;
+  for (const [i, j] of unitsOf(lv, x, y)) grid[j][i] = letter;
   return withPatches(lv, grid);
 }
 
@@ -210,7 +273,7 @@ export function addToPatch(lv: EdLevel, x: number, y: number, id: string | null)
 export function removeFromPatch(lv: EdLevel, x: number, y: number): EdLevel {
   if (!patchAt(lv, x, y)) return lv;
   const grid = gridOf(lv);
-  grid[y][x] = '.';
+  for (const [i, j] of unitsOf(lv, x, y)) grid[j][i] = '.';
   return tidyPatches(withPatches(lv, grid));
 }
 
@@ -219,13 +282,16 @@ function tidyPatches(lv: EdLevel, keep?: string): EdLevel {
   const grid = gridOf(lv);
   for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) if (grid[y][x] !== '.' && (!isCell(lv, x, y) || !LETTERS.includes(grid[y][x]))) grid[y][x] = '.';
   const seen = new Set<number>(), used = new Set<string>(), pieces: { ch: string; cells: [number, number][] }[] = [];
+  // neighbours by the level's tiling (blocks: by an edge or a corner); a piece's size in cells (a block once)
+  const geo = lv.tiling ? geoOf(lv) : null, idx = lv.tiling === 'blocks' ? geo!.cells(lv).idx : null;
+  const near = (x: number, y: number) => (geo ? geo.positionsAround(x, y) : DIRS.map((d) => step(lv.w, lv.h, x, y, d) as [number, number] | null));
+  const size = (cells: [number, number][]) => (idx ? new Set(cells.map(([x, y]) => idx[y * lv.w + x])).size : cells.length);
   for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) {
     const ch = grid[y][x];
     if (ch === '.' || seen.has(y * lv.w + x)) continue;
     const cells: [number, number][] = [[x, y]];
     seen.add(y * lv.w + x);
-    for (let i = 0; i < cells.length; i++) for (const d of DIRS) {
-      const p = step(lv.w, lv.h, cells[i][0], cells[i][1], d) as [number, number] | null;
+    for (let i = 0; i < cells.length; i++) for (const p of near(cells[i][0], cells[i][1])) {
       if (!p || seen.has(p[1] * lv.w + p[0]) || grid[p[1]][p[0]] !== ch) continue;
       seen.add(p[1] * lv.w + p[0]);
       cells.push(p);
@@ -236,7 +302,7 @@ function tidyPatches(lv: EdLevel, keep?: string): EdLevel {
   const out = grid.map((r) => r.map(() => '.'));
   const later: typeof pieces = [];
   for (const pc of pieces) {
-    if (pc.cells.length < 2 && pc.ch !== keep) continue;
+    if (size(pc.cells) < 2 && pc.ch !== keep) continue;
     if (used.has(pc.ch)) { later.push(pc); continue; }
     used.add(pc.ch);
     for (const [x, y] of pc.cells) out[y][x] = pc.ch;
@@ -260,6 +326,7 @@ function tidyPatches(lv: EdLevel, keep?: string): EdLevel {
 export function paint(lv: EdLevel, tool: ToolId, x: number, y: number, tap: boolean, open = true): EdLevel {
   if (x < 0 || y < 0 || x >= lv.w || y >= lv.h || isLineTool(tool)) return lv;
   if (tool !== 'gap' && !canPlace(lv, x, y)) return lv;
+  [x, y] = unitsOf(lv, x, y)[0]; // a block: its anchor holds its clue
   const ch = lv.rows[y][x], mark = lv.marks[y][x];
   const isOpen = ch === 'E' || ch === 'H';
   const honey = (on: boolean) => (on ? (isOpen ? 'H' : 'h') : isOpen ? 'E' : 'e');
