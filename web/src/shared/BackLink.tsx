@@ -1,5 +1,5 @@
 // The way back at the top left of a page. A page opened from another page of the app (a link with `state={cameFrom()}`,
-// such as the leaderboard opened from Sokoban) leads back there, through the browser history so that page comes back
+// such as the leaderboard opened from Crates) leads back there, through the browser history so that page comes back
 // as it was. Otherwise, and when opened on its own (a new tab, a bookmark), it leads to the page's parent.
 import { A, useLocation, useNavigate } from '@solidjs/router';
 import { onCleanup, onMount } from 'solid-js';

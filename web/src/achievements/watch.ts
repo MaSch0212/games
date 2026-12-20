@@ -8,19 +8,19 @@ import { save as hiveSave } from '../hive/state/save';
 import { arcade } from '../bubbles/state/arcade';
 import { endless as bubblesEndless } from '../bubbles/state/endless';
 import { save as bubblesSave } from '../bubbles/state/save';
-import { sokobanSource } from '../sokoban/achievements';
-import { catalogVersion } from '../sokoban/state/levels';
-import { mine } from '../sokoban/state/mine';
-import { save } from '../sokoban/state/save';
-import { sharedLevels } from '../sokoban/state/shared';
-import { testing } from '../sokoban/state/testing';
+import { cratesSource } from '../crates/achievements';
+import { catalogVersion } from '../crates/state/levels';
+import { mine } from '../crates/state/mine';
+import { save } from '../crates/state/save';
+import { sharedLevels } from '../crates/state/shared';
+import { testing } from '../crates/state/testing';
 import { registerGlobal } from './global';
 import { achievements } from './store';
 import { watchAchievementSync } from './sync';
 
 export function watchAchievements() {
   registerGlobal(achievements);
-  achievements.register(sokobanSource());
+  achievements.register(cratesSource());
   achievements.register(bubblesSource());
   achievements.register(hiveSource());
   const check = () => void achievements.check();

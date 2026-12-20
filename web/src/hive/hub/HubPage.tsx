@@ -16,7 +16,7 @@ import { createLevelFilters, filterText, Filters, goalText, nextUpOf } from '../
 import { VirtualGrid } from '../../shared/VirtualGrid';
 import { missing } from '../state/filters';
 import { usePageClass } from '../../shared/page';
-import { testing } from '../../sokoban/state/testing';
+import { testing } from '../../crates/state/testing';
 import { t } from '../i18n';
 import { LEVELS } from '../levels';
 import { Badges, Pips, Stars, TipMark } from '../Stars';

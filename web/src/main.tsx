@@ -1,3 +1,4 @@
+import './shared/renamed'; // first: moves the data saved under Crates' former name before anything reads it
 import { render } from 'solid-js/web';
 import { App } from './App';
 import { watchAccount } from './shared/account';
@@ -6,15 +7,15 @@ import { registerApp } from './shared/pwa';
 import { watchHoliday } from './shared/holiday';
 import { watchTheme } from './shared/theme';
 import { watchAudio } from './shared/audio';
-import { watchForUpdates } from './sokoban/state/levels';
-import { watchOutbox } from './sokoban/state/ratings';
+import { watchForUpdates } from './crates/state/levels';
+import { watchOutbox } from './crates/state/ratings';
 import { watchSync as watchBubblesSync } from './bubbles/state/sync';
 import { watchSync as watchHiveSync } from './hive/state/sync';
-import { watchSync } from './sokoban/state/sync';
-import { watchMine } from './sokoban/state/mine';
+import { watchSync } from './crates/state/sync';
+import { watchMine } from './crates/state/mine';
 import { watchMine as watchBubblesMine } from './bubbles/state/mine';
 import { watchMine as watchHiveMine } from './hive/state/mine';
-import { fillOptimal } from './sokoban/state/fill-optimal';
+import { fillOptimal } from './crates/state/fill-optimal';
 import { watchAchievements } from './achievements/watch';
 
 watchTheme();

@@ -9,11 +9,11 @@ import { Icon } from '../../shared/Icon';
 import { HeadActions, type HeadAction } from '../../shared/HeadActions';
 import { mine } from '../state/mine';
 import { leftHanded } from '../../shared/prefs';
-import { testing } from '../../sokoban/state/testing';
+import { testing } from '../../crates/state/testing';
 import { signInEnabled } from '../../shared/account';
 import { now as today } from '../../shared/holiday';
-import { formatDate } from '../../sokoban/dates';
-import { localToday } from '../../sokoban/state/daily';
+import { formatDate } from '../../crates/dates';
+import { localToday } from '../../crates/state/daily';
 import { ResultsDialog } from './ResultsDialog';
 import { cellOpened, levelWon } from '../achievements';
 import { solve } from '../core/solver.js';
@@ -251,7 +251,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   const closeHelp = () => { save.markSeen('basic'); for (const f of feats) save.markSeen(f); setHelp(null); sync(); };
 
   onMount(() => {
-    setMusic('sokoban'); // a calm track (docs/audio.md: no new files without need)
+    setMusic('crates'); // a calm track (docs/audio.md: no new files without need)
     renderer = createRenderer(canvas, stage, board);
     renderer.load(play);
     if (paused()) renderer.setHidden(true, true); // a level resumed from its save opens with the curtain down

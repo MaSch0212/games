@@ -10,8 +10,8 @@
 import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { onThemeChange, theme } from '../../shared/theme';
 import { boardFrame } from '../../shared/frames';
-import { drawBang, drawPlayer, outfit, setDeco, use } from '../../sokoban/game/paint.js';
-import { wardrobe } from '../../sokoban/state/outfit';
+import { drawBang, drawPlayer, outfit, setDeco, use } from '../../crates/game/paint.js';
+import { wardrobe } from '../../crates/state/outfit';
 import { honeyLeft } from '../core/game.js';
 import { t } from '../i18n';
 import { COMB_ASPECT, drawComb } from './comb-icon.js';
@@ -313,7 +313,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
 
   /**
    * Cell c's picture at the current size: 'cap', 'honey', 'comb' or 'shape' (paused). Seen a little from the front,
-   * like Sokoban's blocks: every cell stands up alike, its side showing below its lower edges; an empty cell is hollow,
+   * like Crates' blocks: every cell stands up alike, its side showing below its lower edges; an empty cell is hollow,
    * its upper wall in shade. The picture is square, as wide as the cell's widest reach and taller by its side; its top
    * part is the cell (draw it with `put`). Kept per kind, cell shape and size.
    */

@@ -245,7 +245,7 @@ func TestGoogleSignInAndSync(t *testing.T) {
 		t.Fatalf("before signing in: %d", status)
 	}
 	claims := map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-1", "email": "ann@example.com", "name": "Ann"}
-	if to := w.signIn(t, w.client, "google", "return=/sokoban%23endless", claims, nil); to != "/sokoban?signin=ok#endless" {
+	if to := w.signIn(t, w.client, "google", "return=/crates%23endless", claims, nil); to != "/crates?signin=ok#endless" {
 		t.Fatalf("sent back to %q", to)
 	}
 	status, ids := w.account(t, w.client)
@@ -524,23 +524,23 @@ func TestOwnBubblesLevelsSyncAndPublish(t *testing.T) {
 	if l := levels[0].(map[string]any); l["seed"] != float64(4294967295) || l["powers"] != true {
 		t.Fatalf("sync lost the seed or powers: %v", l)
 	}
-	// the Sokoban levels are another list
+	// the Crates levels are another list
 	res, err := w.client.Get(w.app.URL + "/api/levels/mine")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var sokoban map[string]any
-	json.NewDecoder(res.Body).Decode(&sokoban)
+	var crates map[string]any
+	json.NewDecoder(res.Body).Decode(&crates)
 	res.Body.Close()
-	if l, _ := sokoban["levels"].([]any); len(l) != 0 {
-		t.Fatalf("a Bubbles level among the Sokoban ones: %v", sokoban)
+	if l, _ := crates["levels"].([]any); len(l) != 0 {
+		t.Fatalf("a Bubbles level among the Crates ones: %v", crates)
 	}
 	if status, got := post("/api/bubbles/levels/publish", strings.Replace(draft, `"status":"ok"`, `"status":"unsolvable"`, 1)); status != http.StatusBadRequest {
 		t.Fatalf("publishing an unsolvable level: %d %v", status, got)
 	}
 	if status, _ := post("/api/levels/publish", `{"id":"`+id+`","rows":["#####","#@$.#","#####"],"updatedAt":9,`+
 		`"check":{"status":"ok","par":1,"score":2,"tier":1,"label":"Easy"}}`); status != http.StatusConflict {
-		t.Fatalf("a Bubbles id published as Sokoban: %d", status)
+		t.Fatalf("a Bubbles id published as Crates: %d", status)
 	}
 	status, got = post("/api/bubbles/levels/publish", strings.Replace(draft, `"name"`, `"author":"Ann","name"`, 1))
 	if status != http.StatusOK || got["publishedAt"] == "" || got["author"] != "Ann" || got["seed"] != float64(4294967295) {
@@ -553,7 +553,7 @@ func TestOwnBubblesLevelsSyncAndPublish(t *testing.T) {
 		t.Fatalf("shared: %+v", shared)
 	}
 	if shared, _ := community.List(context.Background(), w.db); len(shared) != 0 {
-		t.Fatalf("shared as Sokoban: %+v", shared)
+		t.Fatalf("shared as Crates: %+v", shared)
 	}
 	// progress on it is kept with Bubbles' progress
 	status, got = post("/api/bubbles/progress", `{"best":{"`+id+`":450}}`)
@@ -700,12 +700,12 @@ func TestAchievements(t *testing.T) {
 		t.Fatalf("without a session: %d", status)
 	}
 	w.signIn(t, w.client, "google", "return=/", map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-1"}, nil)
-	status, got := post(w.client, `{"device":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","counters":{"sokoban.undo":3},"earned":{"sokoban.first":[1000]}}`)
-	if status != http.StatusOK || got["earned"].(map[string]any)["sokoban.first"] == nil || got["devices"].(map[string]any)["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"] == nil {
+	status, got := post(w.client, `{"device":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","counters":{"crates.undo":3},"earned":{"crates.first":[1000]}}`)
+	if status != http.StatusOK || got["earned"].(map[string]any)["crates.first"] == nil || got["devices"].(map[string]any)["aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"] == nil {
 		t.Fatalf("sync: %d %v", status, got)
 	}
 	s := stats()
-	if s["players"].(map[string]any)["sokoban"] != 1.0 || s["earned"].(map[string]any)["sokoban.first"].([]any)[0] != 1.0 {
+	if s["players"].(map[string]any)["crates"] != 1.0 || s["earned"].(map[string]any)["crates.first"].([]any)[0] != 1.0 {
 		t.Fatalf("stats: %v", s)
 	}
 }

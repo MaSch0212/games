@@ -1,11 +1,11 @@
 package daily
 
-// Bubbles' daily challenges and holiday levels, made like Sokoban's (this package) by Bubbles' own generator
+// Bubbles' daily challenges and holiday levels, made like Crates' (this package) by Bubbles' own generator
 // (web/src/bubbles/core/server.js, bundled into bubbles.js): one level per day, a week's levels sharing a theme (a
-// special bubble, or plain bubbles), and the same holidays, counts and opening days as Sokoban's. Stored in the levels
+// special bubble, or plain bubbles), and the same holidays, counts and opening days as Crates'. Stored in the levels
 // table in collections of their own ('bubbles-daily', id "bdaily-YYYY-MM-DD"; 'bubbles-holiday', id
 // "bholiday-<holiday>-<year>-<n>"), which internal/games names as Bubbles', so progress and the leaderboards keep
-// them apart from Sokoban's.
+// them apart from Crates'.
 //
 // A level searches within a time budget (30 s for Medium up to 90 s for Master), so the week ahead takes a few minutes.
 
@@ -75,7 +75,7 @@ func storeBubbles(ctx context.Context, d *sql.DB, collection, set string, positi
 	return err
 }
 
-// FillBubblesDaily generates and stores the missing Bubbles challenges (the days Wanted lists for Sokoban), one after
+// FillBubblesDaily generates and stores the missing Bubbles challenges (the days Wanted lists for Crates), one after
 // the other. It returns when they are done or ctx ends.
 func FillBubblesDaily(ctx context.Context, d *sql.DB, now func() time.Time) error {
 	dates, err := wanted(ctx, d, BubblesDailyCollection, now())
@@ -162,7 +162,7 @@ func ReleasedBubblesHolidays(ctx context.Context, d *sql.DB, now time.Time) ([]j
 }
 
 // RunBubbles keeps Bubbles' challenges and holiday levels generated ahead: now, then every hour, until ctx ends. It
-// runs beside Sokoban's, so neither holds up the other; the challenges come first.
+// runs beside Crates', so neither holds up the other; the challenges come first.
 func RunBubbles(ctx context.Context, d *sql.DB) {
 	for {
 		if err := FillBubblesDaily(ctx, d, time.Now); err != nil && ctx.Err() == nil {

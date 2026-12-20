@@ -2,7 +2,7 @@
 // its first game's name, so a setting made before stays.
 import { createSignal } from 'solid-js';
 
-const KEY = 'games.sokoban.prefs';
+const KEY = 'games.crates.prefs';
 /** dpad: the arrow buttons shown; leftHanded: the most used buttons and the arrows on the left (else the right). */
 type Prefs = { dpad: boolean; leftHanded: boolean };
 
@@ -23,7 +23,7 @@ function set(next: Partial<Prefs>) {
 export const dpadShown = () => prefs().dpad;
 export const setDpadShown = (on: boolean) => set({ dpad: on });
 /**
- * Left-handed: the most used controls on the left (Sokoban's Undo, Restart and arrows; Bubbles' buttons; Hive's
+ * Left-handed: the most used controls on the left (Crates' Undo, Restart and arrows; Bubbles' buttons; Hive's
  * Honey/Empty switch, Pim moving to the right). Set in the settings and in each game's help.
  */
 export const leftHanded = () => prefs().leftHanded;

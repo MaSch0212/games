@@ -4,7 +4,7 @@ Browser games as one SolidJS app (`web/`), built with Vite; `README.md` explains
 
 Before you call a change done, run the checks it needs, not the whole `pnpm check` (it takes long): `pnpm typecheck`
 for TypeScript, `pnpm exec vitest run <files or folder>` for the web tests near the change, `pnpm test:go` for the
-server, `pnpm test:solver` / `pnpm test:levels` for the Sokoban core and levels (see below), `pnpm test:daily` for the
+server, `pnpm test:solver` / `pnpm test:levels` for the Crates core and levels (see below), `pnpm test:daily` for the
 daily-challenge bundle, `pnpm test:release` for changesets. Run the full `pnpm check` only when asked or before a release.
 
 A change that players or whoever runs the server will notice also gets a changeset, in the same commit:
@@ -23,28 +23,28 @@ levelled alike, sources CC0 only).
 
 **Every new feature is heard.** A new button gets the interface's tap by itself (`uiSoundFor` in
 `web/src/shared/audio.ts`); give it `data-sfx` when it opens, closes or toggles something, or when it plays its own
-sound (then `data-sfx="none"`). A new Sokoban tile or move event, or a new Bubbles special or shot result, needs its line in
-`web/src/sokoban/game/sounds.ts` or `web/src/bubbles/game/sounds.ts`: the sound it makes, or why it makes none.
+sound (then `data-sfx="none"`). A new Crates tile or move event, or a new Bubbles special or shot result, needs its line in
+`web/src/crates/game/sounds.ts` or `web/src/bubbles/game/sounds.ts`: the sound it makes, or why it makes none.
 Their `sounds.test.ts` fails until it has one. Prefer a sound the app already has (at another pitch or level) over a
 new file; a new file follows `docs/audio.md`.
 
 ## Every game with levels
 
-Sokoban, Bubbles and Hive share one frame: a campaign, a Challenges tab with daily and holiday levels made by the server,
+Crates, Bubbles and Hive share one frame: a campaign, a Challenges tab with daily and holiday levels made by the server,
 progress synced with the account, results per daily challenge and a leaderboard that adds into the overall one.
 **`docs/game-frame.md` describes it; a new game follows it, and a change to one game's part of it is made in the
 others' too.**
 
-## Sokoban (`web/src/sokoban/`)
+## Crates (`web/src/crates/`)
 
-Players see this game as **Crates**: "Sokoban" is a trademark and never appears in visible text (titles, strings,
-news, achievements). Code, routes, API paths, save keys and docs keep the name `sokoban`.
+The game had another name before, a trademark: do not bring it back, in text, code or data. It is kept only in the
+redirects to the new name (see the top of `README.md`).
 
 `core/` (rules, solver, classifier, generator) stays plain JavaScript: `tools/*.mjs` import it without a build.
 
-- How the game, the level pipeline and the tools fit together: the Sokoban section of `README.md`.
+- How the game, the level pipeline and the tools fit together: the Crates section of `README.md`.
 - Hand-built levels, their file format and how to check them: `tools/levels/DESIGN.md`.
-- **Ideas for new features (not implemented, nothing decided yet): `docs/sokoban-feature-ideas.md`.** Read it before
+- **Ideas for new features (not implemented, nothing decided yet): `docs/crates-feature-ideas.md`.** Read it before
   proposing or adding a new tile type or mechanic.
 
 After changing anything in `core/`, run `node tools/build-daily.mjs`: the server runs the daily-challenge generator
@@ -73,7 +73,7 @@ read `docs/hive-generator.md`.** After changing `core/`, run `pnpm exec vitest r
 ## Bubbles (`web/src/bubbles/`)
 
 Bubbles is in Beta (not released): breaking changes are fine there, such as new rules, every level generated anew
-(`--fresh`, new ids) or a save format that starts over. This does not apply to Sokoban, which is released.
+(`--fresh`, new ids) or a save format that starts over. This does not apply to Crates, which is released.
 
 `core/` stays plain JavaScript (`tools/bubbles/*.mjs` imports it). How it fits together: the Bubbles section of
 `README.md`. **Ideas for new features: `docs/bubbles-feature-ideas.md`**; read it before adding a special bubble,

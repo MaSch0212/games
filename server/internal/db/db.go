@@ -6,9 +6,11 @@ import (
 	"embed"
 	"fmt"
 	"io/fs"
+	"log"
 	"os"
 	"path/filepath"
 	"sort"
+	"time"
 
 	_ "modernc.org/sqlite"
 )
@@ -32,14 +34,31 @@ func Open(path string) (*sql.DB, error) {
 	}
 	// SQLite allows one writer at a time; a single connection avoids "database is locked" under load.
 	d.SetMaxOpenConns(1)
-	if err := migrate(d); err != nil {
+	if err := migrate(d, path); err != nil {
 		d.Close()
 		return nil, err
 	}
 	return d, nil
 }
 
-func migrate(d *sql.DB) error {
+// now is the clock the backups are named by (tests replace it).
+var now = time.Now
+
+// Backup copies the database, consistent and compacted, to a new file next to it: <file>.v<schema>-<UTC time>.bak. A
+// backup is restored by stopping the server and putting it in place of the database file (removing its -wal and -shm
+// files). It returns the backup's path.
+func Backup(d *sql.DB, path string, schema int) (string, error) {
+	to := fmt.Sprintf("%s.v%d-%s.bak", path, schema, now().UTC().Format("20060102T150405Z"))
+	if _, err := os.Stat(to); err == nil {
+		return "", fmt.Errorf("backup %s exists already", to)
+	}
+	if _, err := d.Exec(`VACUUM INTO ?`, to); err != nil {
+		return "", fmt.Errorf("backup before migrating: %w", err)
+	}
+	return to, nil
+}
+
+func migrate(d *sql.DB, path string) error {
 	names, err := fs.Glob(migrations, "migrations/*.sql")
 	if err != nil {
 		return err
@@ -51,6 +70,16 @@ func migrate(d *sql.DB) error {
 	}
 	if applied > len(names) {
 		return fmt.Errorf("database schema %d is newer than this server (%d): do not downgrade the image", applied, len(names))
+	}
+	// Before changing a database that has data, a copy of it as it was: a migration that goes wrong (or a release
+	// that must be undone, as an older server refuses the newer schema) can be undone by putting it back. A new
+	// database (schema 0) has nothing to keep. If the copy fails, nothing is migrated.
+	if applied > 0 && applied < len(names) {
+		to, err := Backup(d, path, applied)
+		if err != nil {
+			return err
+		}
+		log.Printf("database backed up to %s before migrating from schema %d to %d", to, applied, len(names))
 	}
 	for i := applied; i < len(names); i++ {
 		script, err := migrations.ReadFile(names[i])

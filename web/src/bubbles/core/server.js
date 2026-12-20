@@ -1,20 +1,20 @@
 // What the server runs with Node for Bubbles: the daily challenges and the holiday levels. tools/build-daily.mjs bundles
-// this file into server/internal/daily/bubbles.js (Sokoban's into gen.js); the server stores what it returns.
+// this file into server/internal/daily/bubbles.js (Crates' into gen.js); the server stores what it returns.
 //
 // A week runs Monday to Sunday and has a theme: one special bubble all its levels use, or plain bubbles. The themes
 // come round in a shuffled order, so no special comes again within a few weeks. The difficulty climbs through the week:
 // Monday and Tuesday Medium, Wednesday and Thursday Hard, Friday and Saturday Expert, Sunday Master.
 //
-// The holiday levels have the same holidays, counts, opening days and difficulties as Sokoban's (holidays.js there),
+// The holiday levels have the same holidays, counts, opening days and difficulties as Crates' (holidays.js there),
 // with special bubbles drawn as in Endless.
 //
 // The generator searches within a time budget (endless-gen.js), so a level depends on the machine as well as on its
 // date: the server makes each one once and keeps it.
 import { ENDLESS, generateLevel } from './endless-gen.js';
-import { dayNumber, mondayOf, weekday } from '../../sokoban/core/dates.js';
-import { HOLIDAY_DIFFICULTIES, holidayPlan } from '../../sokoban/core/holidays.js';
+import { dayNumber, mondayOf, weekday } from '../../crates/core/dates.js';
+import { HOLIDAY_DIFFICULTIES, holidayPlan } from '../../crates/core/holidays.js';
 
-export { holidaysAround } from '../../sokoban/core/holidays.js';
+export { holidaysAround } from '../../crates/core/holidays.js';
 
 /** The themes of the weeks: plain bubbles or one special bubble. */
 export const THEMES = ['plain', ...ENDLESS.features];

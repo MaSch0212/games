@@ -3,24 +3,24 @@
 //
 // A week runs Monday to Sunday and has a theme, the cells of the week: hexagons, and from TILING_FROM about one week in
 // five octagons or blocks (never the same as in one of the four weeks before). Every level has nearly every clue, a mix
-// drawn per level (features.js clueMix: all of them in half the levels, one or two left out in the rest). Like Sokoban's, Monday to Thursday are Hard and Friday to Sunday Expert;
+// drawn per level (features.js clueMix: all of them in half the levels, one or two left out in the rest). Like Crates', Monday to Thursday are Hard and Friday to Sunday Expert;
 // the board grows through the week. No daily level's par runs over PAR_MAX (10 minutes), no holiday level's over
 // HOLIDAY_PAR_MAX (20 minutes: a holiday level stays open for days): a longer one is made again on a smaller board.
 //
-// The holiday levels have the same holidays, counts, opening days and difficulties as Sokoban's (holidays.js there),
+// The holiday levels have the same holidays, counts, opening days and difficulties as Crates' (holidays.js there),
 // with the clue mix drawn per level; from TILING_FROM one in ten on octagons and one in ten on blocks.
 //
 // The generator stops at a time budget, so a level may depend on the machine as well as on its date: the server makes
 // each one once and keeps it.
-import { addDays, dayNumber, mondayOf, weekday } from '../../sokoban/core/dates.js';
-import { HOLIDAY_DIFFICULTIES, holidayPlan } from '../../sokoban/core/holidays.js';
+import { addDays, dayNumber, mondayOf, weekday } from '../../crates/core/dates.js';
+import { HOLIDAY_DIFFICULTIES, holidayPlan } from '../../crates/core/holidays.js';
 import { clueMix } from './features.js';
 import { generate } from './generator.js';
 import { parSeconds } from './par.js';
 import { parse } from './rules.js';
 import { sizeFor } from './sizes.js';
 
-export { holidaysAround } from '../../sokoban/core/holidays.js';
+export { holidaysAround } from '../../crates/core/holidays.js';
 
 /** The themes of the weeks: the cells of the week. */
 export const THEMES = [

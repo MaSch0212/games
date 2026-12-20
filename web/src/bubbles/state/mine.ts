@@ -1,4 +1,4 @@
-// The Bubbles levels the player built in the editor, as Sokoban's (web/src/sokoban/state/mine.ts): kept on the device
+// The Bubbles levels the player built in the editor, as Crates' (web/src/crates/state/mine.ts): kept on the device
 // and, when signed in, synced with the account (/api/bubbles/levels/mine). Per level the newer edit wins, a deletion is
 // kept as a marker so other devices learn of it, and a published level never changes again. Publishing needs the
 // server (and an account); everything else works offline.

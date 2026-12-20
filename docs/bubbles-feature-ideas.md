@@ -13,11 +13,11 @@ Each idea now says whether it is **planned**, **parked** (not convinced yet, wit
 
 ## Direction: a casual game (decided 2026-12-18)
 
-Sokoban is the hard game of this app; Bubbles is the casual one, more about fun than about challenge.
+Crates is the hard game of this app; Bubbles is the casual one, more about fun than about challenge.
 
 - **Winning is easy, three stars are moderate, Optimal is the challenge.** Every level keeps its difficulty rating, but
   shot limits are generous, so one or two stars come easily even on Master. Three stars take a good game. The Optimal
-  badge stays on shots: no more shots than par, with three stars and without undo, as in Sokoban.
+  badge stays on shots: no more shots than par, with three stars and without undo, as in Crates.
 - **Points instead of bubbles left.** Popping scores, dropping scores more, a bigger single shot scores more, and every
   unused shot scores a lot. Players are pushed to use few shots, to drop rather than pop, and to do as much damage with
   one shot as they can. Each scoring bubble shows its points as it goes; a meter at the top shows the stars and how
@@ -30,7 +30,7 @@ Sokoban is the hard game of this app; Bubbles is the casual one, more about fun 
 - **Bubbles is in Beta**: breaking changes (new rules, all levels regenerated with new ids, saves reset) are fine.
 
 Version 1 of the bubble shooter has plain coloured bubbles, a swap, a shot limit and levels taller than the screen.
-This list is what could come after it. A feature is meant to arrive the way Sokoban's tiles did: one at a time, each
+This list is what could come after it. A feature is meant to arrive the way Crates' tiles did: one at a time, each
 with its own chapter of levels that starts easy and uses nothing newer, and a tutorial card on the first level of the
 chapter. Later chapters may mix it with what came before. A feature that cannot be explained on one card is too big.
 
@@ -45,7 +45,7 @@ less, mostly engine and drawing), **M** (the solver or generator needs real work
   bought, nothing waits on a timer, nothing is handed out for coming back, and no level is tuned to be lost without a
   power-up.
 - **Power-ups belong to the level.** A power-up is either a fixed number of charges the level starts with, a pickup
-  inside a bubble on the board (pop or drop the bubble to get it, like Sokoban's magnets), or a meter filled by play in
+  inside a bubble on the board (pop or drop the bubble to get it, like Crates' magnets), or a meter filled by play in
   that level. Nothing carries over from one level to the next. So every player has the same means, the solver can use
   them, par includes them, and stars stay comparable.
 - **Everything stays deterministic.** No real-time effect. Randomness is allowed only when the level's seed fixes it
@@ -143,7 +143,7 @@ they stay out of those modes.
 - **Why:** it gives every aim angle a second meaning and opens cells that no bounce can reach.
 - **Touches:** engine (tracing), aim guide (must draw the jump), renderer, generator, tutorial.
 - **Solver, generator, risk:** as for pegs, only the tracer changes. The portals are fixed on screen, not on level rows,
-  so they do not scroll. Risk: with pegs in the same level, loops become possible; reject such levels as Sokoban
+  so they do not scroll. Risk: with pegs in the same level, loops become possible; reject such levels as Crates
   rejects belt loops.
 
 ## Derived state (follows from the shot count)
@@ -358,7 +358,7 @@ the hold slot could be for every level too, or a feature of some.
   find. Build it only after one power-up has had its own chapter with fixed charges.
 
 An **aim guide** is not a power-up. A short guide is on for everyone. A full guide, through the first bounce to the
-landing cell, belongs in the settings as a help, and a level solved with it can be recorded as such, the way Sokoban
+landing cell, belongs in the settings as a help, and a level solved with it can be recorded as such, the way Crates
 records a result with or without a tip.
 
 ## Changes the win condition
@@ -497,15 +497,15 @@ power-ups, the charge meter and the fireflies. "Later, around the game" stays fo
 
 ## Later, around the game
 
-The app already has these for Sokoban, and most of the plumbing is shared (see `README.md`).
+The app already has these for Crates, and most of the plumbing is shared (see `README.md`).
 
-- **Daily challenge:** Sokoban's is generated on the server from the date alone (`core/daily.js`, bundled for the
+- **Daily challenge:** Crates' is generated on the server from the date alone (`core/daily.js`, bundled for the
   server by `tools/build-daily.mjs`, stored once, results per day under the username). Bubbles can follow the same
   pattern once its generator is steady: a level per day, Hard or Expert, with a weekly theme drawn from the features
   that exist by then. The generator must give the same level for the same seed on every machine, so it must not depend
   on floating-point results that differ between engines; keep the seeded draw and the grid in integers.
-- **Endless:** Sokoban generates levels in a web worker and keeps them in `localStorage`, with "Customize" for size,
-  difficulty and required features. The bubble generator is much faster than Sokoban's, so this is mostly a list page
+- **Endless:** Crates generates levels in a web worker and keeps them in `localStorage`, with "Customize" for size,
+  difficulty and required features. The bubble generator is much faster than Crates', so this is mostly a list page
   and a feature list. A natural extra here: a long level of many screens as a relaxed mode.
 - **Level editor and Workshop:** done (2026-12-18, `web/src/bubbles/editor/`, README). The shot limit, star lines and
   difficulty come from the check (`core/check.js`); an author's slack on the shot limit and pegs are not in the editor
@@ -513,8 +513,8 @@ The app already has these for Sokoban, and most of the plumbing is shared (see `
 - **Achievements:** a new game registers a `Source` with `achievements.register` and ids `bubbles.<name>`, never
   changed once shipped. Ideas that fit: clear a level with shots to spare, drop 20 bubbles with one shot, solve a
   level without a swap, finish a chapter with three stars throughout.
-- **Leaderboard:** the points come from stars and badges per level, counted on the server, as for Sokoban. The level's
+- **Leaderboard:** the points come from stars and badges per level, counted on the server, as for Crates. The level's
   own score (pops, drops, combos, shots left; decided 2026-12-18) gives the stars; "Optimal" (par shots, three stars,
   no undo) carries over. Competitive scores belong to Rush and later challenge modes.
-- **Stuck detection:** Sokoban tells the player when a level cannot be won any more. Here the same solver can say
+- **Stuck detection:** Crates tells the player when a level cannot be won any more. Here the same solver can say
   "not possible with the shots left", which matters more with stones, countdowns and drop goals.

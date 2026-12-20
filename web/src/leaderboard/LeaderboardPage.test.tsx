@@ -9,7 +9,7 @@ const entry = (rank: number, username: string, score: number, me = false) => ({ 
 function serve(boards: Board[], signedIn: boolean, profile: object = {}) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (url === '/api/leaderboard') return Response.json({ boards });
-    if (url === '/games.json') return Response.json([{ id: 'sokoban', title: 'Crates', icon: 'package' }, { id: 'bubbles', title: 'Bubbles', icon: 'bubbles' }]);
+    if (url === '/games.json') return Response.json([{ id: 'crates', title: 'Crates', icon: 'package' }, { id: 'bubbles', title: 'Bubbles', icon: 'bubbles' }]);
     if (url === '/api/auth/providers') return Response.json({ providers: ['google'] });
     if (url === '/api/account') return signedIn ? Response.json({ identities: [{ provider: 'google', name: 'Ann', email: '' }], ...profile }) : new Response('{}', { status: 401 });
     return new Response('no', { status: 404 });
@@ -23,7 +23,7 @@ function page(path = '/leaderboard') {
 
 test('the first three stand on the podium in gold, silver and bronze; the own row is marked', async () => {
   const overall: Board = { game: 'overall', levels: 3, entries: [entry(1, 'Ann', 90), entry(2, 'Bob', 50), entry(2, 'Cid', 50), entry(4, 'Dee', 10, true)], me: entry(4, 'Dee', 10, true) };
-  serve([overall, { game: 'sokoban', levels: 3, entries: [entry(1, 'Ann', 90)], me: null }], true, { username: 'Dee' });
+  serve([overall, { game: 'crates', levels: 3, entries: [entry(1, 'Ann', 90)], me: null }], true, { username: 'Dee' });
   await account.refreshAccount();
   page();
   const podium = await screen.findByRole('list', { name: 'The top three' });
@@ -74,7 +74,7 @@ const value = (rank: number, username: string, score: number, me = false) => ({ 
 test('the Zen and Rush boards show points and times, with their own words', async () => {
   const zen: Board = { game: 'bubbles', mode: 'zen', unit: 'points', levels: 0, entries: [value(1, 'Ann', 1234567), value(2, 'Bob', 5000, true)], me: value(2, 'Bob', 5000, true) };
   const rush: Board = { game: 'bubbles', mode: 'rush', unit: 'ms', levels: 0, entries: [value(1, 'Ann', 3_725_000), value(2, 'Cid', 95_500)], me: null };
-  serve([{ game: 'overall', levels: 3, entries: [], me: null }, { game: 'sokoban', levels: 3, entries: [], me: null }, { game: 'bubbles', levels: 3, entries: [], me: null }, zen, rush], true, { username: 'Bob' });
+  serve([{ game: 'overall', levels: 3, entries: [], me: null }, { game: 'crates', levels: 3, entries: [], me: null }, { game: 'bubbles', levels: 3, entries: [], me: null }, zen, rush], true, { username: 'Bob' });
   await account.refreshAccount();
   page('/leaderboard#bubbles-zen');
   const podium = await screen.findByRole('list', { name: 'The top three' });

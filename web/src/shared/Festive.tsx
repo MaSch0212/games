@@ -6,7 +6,7 @@
 // updated more often than the board updates it anyway.
 // Also the greeting on the start page, with the countdown to midnight on New Year's Eve.
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
-import { drawBurstPiece } from '../sokoban/game/holiday-paint.js';
+import { drawBurstPiece } from '../crates/game/holiday-paint.js';
 import { boardDrawing, onBoardFrame } from './frames';
 import { christmasDays, clockNow, holiday, HOLIDAY_ICON, now, type HolidayId } from './holiday';
 import { createI18n } from './i18n';

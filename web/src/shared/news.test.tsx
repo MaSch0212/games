@@ -15,7 +15,7 @@ test('a new visitor sees none of the announcements there are now, but those that
 });
 
 test('a player who used the app before the news came gets every announcement', () => {
-  localStorage.setItem('games.sokoban.v2', '{}');
+  localStorage.setItem('games.crates.v2', '{}');
   expect(unseenNews([b, a]).map((n) => n.id)).toEqual(['b', 'a']);
 });
 
@@ -54,7 +54,7 @@ test('the dialog shows on the home page after an update, not in a level, and doe
   localStorage.setItem('games.soundSetup', 'done');
   localStorage.setItem('games.newsSeen', '[]');
   const { WhatsNew } = await import('./WhatsNew');
-  window.history.replaceState(null, '', '/sokoban/level/3');
+  window.history.replaceState(null, '', '/crates/level/3');
   const level = render(() => <Router root={(p) => <>{p.children}<WhatsNew /></>}><Route path="*" component={() => null} /></Router>);
   expect(screen.queryByRole('dialog', { name: "What's new" })).toBeNull();
   level.unmount();

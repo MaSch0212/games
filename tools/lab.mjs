@@ -1,7 +1,7 @@
 // Level lab: the level designer's workbench. Checks hand-made levels and helps to tune them.
 //
 // A level file is a JSON array; every entry is { "idea": "...", "want": "Hard", "rows": ["#####", ...] } (or just the rows).
-// Text format of the rows: see web/src/sokoban/core/engine.js.
+// Text format of the rows: see web/src/crates/core/engine.js.
 //
 //   node tools/lab.mjs check  file.json [--only 3,4] [--solution] [--show]
 //       Verifies every level: valid, solvable, best possible moves, measurements, difficulty, whether each special
@@ -14,12 +14,12 @@
 //   node tools/lab.mjs gen [--size medium] [--tier Expert] [--feats ice,door] [--count 3] [--seed 1]
 //       Prints generated levels (raw material; hand-made levels should be designed, not generated).
 import { readFileSync } from 'node:fs';
-import { parseLevel, step } from '../web/src/sokoban/core/engine.js';
-import { search } from '../web/src/sokoban/core/solver.js';
-import { trace, assignmentBound } from '../web/src/sokoban/core/analyze.js';
-import { classify, WEIGHTS } from '../web/src/sokoban/core/classify.js';
-import { rate, generateLevel, STRIP, exitDecorative, matters } from '../web/src/sokoban/core/endless-gen.js';
-import { makeRng, proposeGoals } from '../web/src/sokoban/core/generator.js';
+import { parseLevel, step } from '../web/src/crates/core/engine.js';
+import { search } from '../web/src/crates/core/solver.js';
+import { trace, assignmentBound } from '../web/src/crates/core/analyze.js';
+import { classify, WEIGHTS } from '../web/src/crates/core/classify.js';
+import { rate, generateLevel, STRIP, exitDecorative, matters } from '../web/src/crates/core/endless-gen.js';
+import { makeRng, proposeGoals } from '../web/src/crates/core/generator.js';
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flag = (name) => rest.includes('--' + name);

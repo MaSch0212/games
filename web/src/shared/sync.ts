@@ -1,6 +1,6 @@
 // Syncs a game's saved progress with the signed-in account: sends this device's progress, takes in the merged result.
 // Merging keeps the best of both sides, so sending everything every time is safe and needs no bookkeeping. Every game
-// with levels does this (docs/game-frame.md), each at its own address: /api/progress for Sokoban, /api/<game>/progress.
+// with levels does this (docs/game-frame.md), each at its own address: /api/progress for Crates, /api/<game>/progress.
 import { createEffect, createRoot, on } from 'solid-js';
 import { refreshAccount, setSync, signedIn, signedOutElsewhere } from './account';
 

@@ -3,11 +3,11 @@
 // (Hard) to Sunday (Expert, the biggest comb). "Today" is the date on this device: a challenge won on its own date
 // counts as on time, one won later as late. Like Bubbles' (bubbles/state/daily.ts).
 import { createServerList } from '../../shared/server-list';
-import { addDays, mondayOf } from '../../sokoban/core/dates.js';
+import { addDays, mondayOf } from '../../crates/core/dates.js';
 import type { HiveLevel } from '../levels';
 import { DATE, isHiveLevel, labelled } from './server-level';
 
-export { localToday } from '../../sokoban/state/daily';
+export { localToday } from '../../crates/state/daily';
 
 export type HiveDaily = HiveLevel & { date: string; theme: string };
 

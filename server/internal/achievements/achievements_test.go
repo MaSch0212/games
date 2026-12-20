@@ -49,32 +49,32 @@ func TestMergeKeepsTiersAndLargestCounters(t *testing.T) {
 	d := database(t)
 	st, err := Merge(ctx, d, 1, Sync{
 		Device:   phone,
-		Counters: map[string]int64{"sokoban.undo": 40, "sokoban.teleport": 3},
-		Earned:   map[string][]int64{"sokoban.flawless": {1000, 2000}, "global.hunter": {500}},
+		Counters: map[string]int64{"crates.undo": 40, "crates.teleport": 3},
+		Earned:   map[string][]int64{"crates.flawless": {1000, 2000}, "global.hunter": {500}},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(st.Earned, map[string][]int64{"sokoban.flawless": {1000, 2000}, "global.hunter": {500}}) {
+	if !reflect.DeepEqual(st.Earned, map[string][]int64{"crates.flawless": {1000, 2000}, "global.hunter": {500}}) {
 		t.Fatalf("earned %v", st.Earned)
 	}
 	// another device: its own counters, an earlier time for a tier, a new tier; lower values never win
 	st, err = Merge(ctx, d, 1, Sync{
 		Device:   laptop,
-		Counters: map[string]int64{"sokoban.undo": 7},
-		Earned:   map[string][]int64{"sokoban.flawless": {800, 3000, 4000}},
+		Counters: map[string]int64{"crates.undo": 7},
+		Earned:   map[string][]int64{"crates.flawless": {800, 3000, 4000}},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := st.Earned["sokoban.flawless"]; !reflect.DeepEqual(got, []int64{800, 2000, 4000}) {
+	if got := st.Earned["crates.flawless"]; !reflect.DeepEqual(got, []int64{800, 2000, 4000}) {
 		t.Fatalf("flawless %v", got)
 	}
-	st, err = Merge(ctx, d, 1, Sync{Device: phone, Counters: map[string]int64{"sokoban.undo": 12}})
+	st, err = Merge(ctx, d, 1, Sync{Device: phone, Counters: map[string]int64{"crates.undo": 12}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]map[string]int64{phone: {"sokoban.undo": 40, "sokoban.teleport": 3}, laptop: {"sokoban.undo": 7}}
+	want := map[string]map[string]int64{phone: {"crates.undo": 40, "crates.teleport": 3}, laptop: {"crates.undo": 7}}
 	if !reflect.DeepEqual(st.Devices, want) {
 		t.Fatalf("devices %v", st.Devices)
 	}
@@ -88,8 +88,8 @@ func TestMergeSkipsNonsense(t *testing.T) {
 	later := time.Now().Add(48 * time.Hour).UnixMilli()
 	st, err := Merge(ctx, d, 1, Sync{
 		Device:   "not-a-uuid",
-		Counters: map[string]int64{"sokoban.undo": 5},
-		Earned:   map[string][]int64{"Bad Id": {1}, "nodot": {1}, "sokoban.ok": {1, 2, 3, 4, 5}, "sokoban.future": {later}},
+		Counters: map[string]int64{"crates.undo": 5},
+		Earned:   map[string][]int64{"Bad Id": {1}, "nodot": {1}, "crates.ok": {1, 2, 3, 4, 5}, "crates.future": {later}},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -97,13 +97,13 @@ func TestMergeSkipsNonsense(t *testing.T) {
 	if len(st.Devices) != 0 {
 		t.Fatalf("counters of a device without a proper id were kept: %v", st.Devices)
 	}
-	if len(st.Earned) != 2 || len(st.Earned["sokoban.ok"]) != MaxTier {
+	if len(st.Earned) != 2 || len(st.Earned["crates.ok"]) != MaxTier {
 		t.Fatalf("earned %v", st.Earned)
 	}
-	if at := st.Earned["sokoban.future"][0]; at >= later {
+	if at := st.Earned["crates.future"][0]; at >= later {
 		t.Fatalf("a time in the future was kept: %d", at)
 	}
-	st, err = Merge(ctx, d, 1, Sync{Device: phone, Counters: map[string]int64{"sokoban.neg": -1, "sokoban.huge": maxCountValue + 1, "x": 3}})
+	st, err = Merge(ctx, d, 1, Sync{Device: phone, Counters: map[string]int64{"crates.neg": -1, "crates.huge": maxCountValue + 1, "x": 3}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestMergeSkipsNonsense(t *testing.T) {
 	}
 	big := map[string]int64{}
 	for i := 0; i <= maxEntries; i++ {
-		big["sokoban.c"+string(rune('a'+i%26))+string(rune('a'+i/26))] = 1
+		big["crates.c"+string(rune('a'+i%26))+string(rune('a'+i/26))] = 1
 	}
 	if _, err := Merge(ctx, d, 1, Sync{Device: phone, Counters: big}); !errors.Is(err, ErrTooMuch) {
 		t.Fatalf("too many counters: %v", err)
@@ -122,9 +122,9 @@ func TestMergeSkipsNonsense(t *testing.T) {
 func TestDeviceLimit(t *testing.T) {
 	d := database(t)
 	for i := range maxDevices {
-		exec(t, d, `INSERT INTO achievement_counters (user_id, device, name, value) VALUES (1, 'd`+string(rune('a'+i))+`', 'sokoban.undo', 1)`)
+		exec(t, d, `INSERT INTO achievement_counters (user_id, device, name, value) VALUES (1, 'd`+string(rune('a'+i))+`', 'crates.undo', 1)`)
 	}
-	st, err := Merge(ctx, d, 1, Sync{Device: phone, Counters: map[string]int64{"sokoban.undo": 3}, Earned: map[string][]int64{"sokoban.first": {1}}})
+	st, err := Merge(ctx, d, 1, Sync{Device: phone, Counters: map[string]int64{"crates.undo": 3}, Earned: map[string][]int64{"crates.first": {1}}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,10 +169,10 @@ func TestCommunity(t *testing.T) {
 func TestCount(t *testing.T) {
 	d := database(t)
 	exec(t, d, `INSERT INTO progress (user_id, level_id, best, updated_at) VALUES (1, 'c1', 5, 't'), (2, 'c1', 5, 't')`)
-	if _, err := Merge(ctx, d, 1, Sync{Earned: map[string][]int64{"sokoban.flawless": {1, 2, 3}, "global.hunter": {1}}}); err != nil {
+	if _, err := Merge(ctx, d, 1, Sync{Earned: map[string][]int64{"crates.flawless": {1, 2, 3}, "global.hunter": {1}}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Merge(ctx, d, 2, Sync{Earned: map[string][]int64{"sokoban.flawless": {1}}}); err != nil {
+	if _, err := Merge(ctx, d, 2, Sync{Earned: map[string][]int64{"crates.flawless": {1}}}); err != nil {
 		t.Fatal(err)
 	}
 	// player 3 only has an achievement of another game; player 4 did nothing and is no player of anything
@@ -183,10 +183,10 @@ func TestCount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(s.Players, map[string]int{"global": 3, "sokoban": 2, "chess": 1}) {
+	if !reflect.DeepEqual(s.Players, map[string]int{"global": 3, "crates": 2, "chess": 1}) {
 		t.Fatalf("players %v", s.Players)
 	}
-	want := map[string][]int{"sokoban.flawless": {2, 1, 1}, "global.hunter": {1, 0, 0}, "chess.mate": {1, 1, 0}}
+	want := map[string][]int{"crates.flawless": {2, 1, 1}, "global.hunter": {1, 0, 0}, "chess.mate": {1, 1, 0}}
 	if !reflect.DeepEqual(s.Earned, want) {
 		t.Fatalf("earned %v", s.Earned)
 	}
@@ -194,10 +194,10 @@ func TestCount(t *testing.T) {
 
 func TestMergeUsers(t *testing.T) {
 	d := database(t)
-	if _, err := Merge(ctx, d, 1, Sync{Device: phone, Counters: map[string]int64{"sokoban.undo": 4}, Earned: map[string][]int64{"sokoban.flawless": {50}}}); err != nil {
+	if _, err := Merge(ctx, d, 1, Sync{Device: phone, Counters: map[string]int64{"crates.undo": 4}, Earned: map[string][]int64{"crates.flawless": {50}}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Merge(ctx, d, 2, Sync{Device: phone, Counters: map[string]int64{"sokoban.undo": 9}, Earned: map[string][]int64{"sokoban.flawless": {70, 80}}}); err != nil {
+	if _, err := Merge(ctx, d, 2, Sync{Device: phone, Counters: map[string]int64{"crates.undo": 9}, Earned: map[string][]int64{"crates.flawless": {70, 80}}}); err != nil {
 		t.Fatal(err)
 	}
 	tx, err := d.Begin()
@@ -214,10 +214,28 @@ func TestMergeUsers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !reflect.DeepEqual(st.Earned["sokoban.flawless"], []int64{50, 80}) || st.Devices[phone]["sokoban.undo"] != 9 {
+	if !reflect.DeepEqual(st.Earned["crates.flawless"], []int64{50, 80}) || st.Devices[phone]["crates.undo"] != 9 {
 		t.Fatalf("merged %+v", st)
 	}
 	if st, _ := Load(ctx, d, 2); len(st.Earned) != 0 || len(st.Devices) != 0 {
 		t.Fatalf("left behind %+v", st)
+	}
+}
+
+func TestAnAppFromBeforeTheRenameSyncsUnderTheNewName(t *testing.T) {
+	d := database(t)
+	st, err := Merge(ctx, d, 1, Sync{
+		Device:   phone,
+		Counters: map[string]int64{formerPrefix + "undo": 5},
+		Earned:   map[string][]int64{formerPrefix + "flawless": {100}, "crates.flawless": {50, 200}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(st.Earned, map[string][]int64{"crates.flawless": {50, 200}}) {
+		t.Fatalf("earned %v", st.Earned)
+	}
+	if !reflect.DeepEqual(st.Devices, map[string]map[string]int64{phone: {"crates.undo": 5}}) {
+		t.Fatalf("devices %v", st.Devices)
 	}
 }

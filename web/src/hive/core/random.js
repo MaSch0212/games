@@ -1,4 +1,4 @@
-// A seeded random generator (the same as Sokoban's), so a seed gives the same level everywhere.
+// A seeded random generator (the same as Crates'), so a seed gives the same level everywhere.
 export function makeRng(seed) {
   let a = seed >>> 0;
   return () => {

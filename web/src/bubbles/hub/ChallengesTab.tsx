@@ -1,4 +1,4 @@
-// The "Challenges" tab, like Sokoban's: a switch between the daily challenges and the holiday levels (#daily,
+// The "Challenges" tab, like Crates': a switch between the daily challenges and the holiday levels (#daily,
 // #holidays, so coming back from a level shows the same one), and Bubbles' own Rush (#rush).
 //
 // Daily: today's challenge on top, then one week at a time as a string of seven bubbles, Monday to Sunday, growing with
@@ -10,8 +10,8 @@ import { createMemo, createSignal, For, Match, onMount, Show, Switch } from 'sol
 import { Icon } from '../../shared/Icon';
 import { now } from '../../shared/holiday';
 import { previousPage } from '../../shared/page';
-import { HOLIDAY_LEVELS } from '../../sokoban/core/holidays.js';
-import { formatDate } from '../../sokoban/dates';
+import { HOLIDAY_LEVELS } from '../../crates/core/holidays.js';
+import { formatDate } from '../../crates/dates';
 import { levelPicture } from '../game/level-picture';
 import { t, tr } from '../i18n';
 import { Badges, Pips, Stars } from '../Stars';

@@ -1,5 +1,5 @@
 import { describe, expect, it, test } from 'vitest';
-import { addDays } from '../../sokoban/core/dates.js';
+import { addDays } from '../../crates/core/dates.js';
 import { FEATURES, clueMix } from './features.js';
 import { levelErrors } from './rules.js';
 import { DAY_SIZES, DAY_TIERS, PAR_MAX, THEME_GAP, THEMES, generateHiveDaily, generateHiveHoliday, weekTheme } from './server.js';
@@ -21,7 +21,7 @@ describe('Hive daily challenges', () => {
     }
   }, 60000);
 
-  it('plays Hard Monday to Thursday and Expert Friday to Sunday, as Sokoban does', () => {
+  it('plays Hard Monday to Thursday and Expert Friday to Sunday, as Crates does', () => {
     expect(DAY_TIERS).toEqual([3, 3, 3, 3, 4, 4, 4]);
   });
 
@@ -102,7 +102,7 @@ test('a tiling day: its level has the week\'s cells and its own clue mix', async
 
 test('holiday levels from TILING_FROM: about one in five on octagons or blocks; the ones before unchanged', async () => {
   const { holidayTiling, TILING_FROM } = await import('./server.js');
-  const { HOLIDAYS, holidayPlan } = await import('../../sokoban/core/holidays.js');
+  const { HOLIDAYS, holidayPlan } = await import('../../crates/core/holidays.js');
   const xmas = holidayPlan('christmas', 2026, 1);
   expect(xmas.from < TILING_FROM).toBe(true);
   expect(holidayTiling(xmas)).toBeNull();

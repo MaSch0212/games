@@ -1,4 +1,4 @@
-// A grid of level tiles that draws only the rows near the screen (Sokoban has over 700 levels: all of them at once made
+// A grid of level tiles that draws only the rows near the screen (Crates has over 700 levels: all of them at once made
 // older phones lag). The page itself scrolls: the grid keeps the full height of all its rows, and the tiles of the
 // rows in sight (and a few around them) sit at their place in it. Columns and row height come from the grid's own CSS
 // (`class`), measured on the first PROBE tiles drawn (drawing all of them first made opening a list of 2000 levels lag);

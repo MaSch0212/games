@@ -1,13 +1,13 @@
 // Bubbles' daily challenges: one level a day, the same for everyone, made by the server (core/server.js,
 // server/internal/daily/bubbles.go). A week has a theme, one special bubble or plain bubbles, and its levels get harder
 // from Monday (Medium) to Sunday (Master). "Today" is the date on this device: a challenge won on its own date counts as
-// on time, one won later as late. Like Sokoban's (sokoban/state/daily.ts).
+// on time, one won later as late. Like Crates' (crates/state/daily.ts).
 import { createServerList } from '../../shared/server-list';
-import { addDays, mondayOf } from '../../sokoban/core/dates.js';
+import { addDays, mondayOf } from '../../crates/core/dates.js';
 import type { BubbleLevel } from '../levels';
 import { DATE, isBubbleLevel, labelled } from './server-level';
 
-export { localToday } from '../../sokoban/state/daily';
+export { localToday } from '../../crates/state/daily';
 
 export type BubbleDaily = BubbleLevel & { date: string; theme: string };
 

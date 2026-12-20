@@ -72,6 +72,17 @@ func GameOf(id string) string {
 
 var now = func() time.Time { return time.Now() }
 
+// formerPrefix is Crates' achievements and counters under the game's former name, as an app from before the rename
+// still sends them (until it updates). They are kept under the new name, as migration 0017 moved the stored ones.
+const formerPrefix = "sokoban."
+
+func current(id string) string {
+	if rest, ok := strings.CutPrefix(id, formerPrefix); ok {
+		return games.Crates.ID + "." + rest
+	}
+	return id
+}
+
 // Merge adds a device's achievements and counters to the player's and returns the result. A tier is kept once earned
 // (with the earliest time it was earned), a counter keeps its largest value. Entries that make no sense are skipped,
 // not refused, so one broken entry never stops a device from syncing.
@@ -97,6 +108,7 @@ func Merge(ctx context.Context, d *sql.DB, user int64, s Sync) (State, error) {
 		if !idPattern.MatchString(id) {
 			continue
 		}
+		id = current(id)
 		for i, at := range times[:min(len(times), MaxTier)] {
 			if at <= 0 || at > latest {
 				at = now().UnixMilli()
@@ -125,6 +137,7 @@ func Merge(ctx context.Context, d *sql.DB, user int64, s Sync) (State, error) {
 				if !idPattern.MatchString(name) || v <= 0 || v > maxCountValue {
 					continue
 				}
+				name = current(name)
 				if _, err := count.ExecContext(ctx, user, s.Device, name, v); err != nil {
 					return State{}, err
 				}
@@ -215,7 +228,7 @@ func community(ctx context.Context, tx *sql.Tx, user int64) (Community, error) {
 			WHERE l.user_id = ? AND l.game = ? AND l.published_at IS NOT NULL
 			GROUP BY l.id)`, user, game).Scan(into)
 	}
-	if err := solvers("sokoban", &c.Solvers); err != nil {
+	if err := solvers("crates", &c.Solvers); err != nil {
 		return c, err
 	}
 	if err := solvers("bubbles", &c.BubblesSolvers); err != nil {
@@ -228,7 +241,7 @@ func community(ctx context.Context, tx *sql.Tx, user int64) (Community, error) {
 		SELECT COALESCE(MAX(n), 0) FROM (
 			SELECT COUNT(*) AS n
 			FROM user_levels l JOIN ratings r ON r.level_id = l.id
-			WHERE l.user_id = ? AND l.game = 'sokoban' AND l.published_at IS NOT NULL
+			WHERE l.user_id = ? AND l.game = 'crates' AND l.published_at IS NOT NULL
 			GROUP BY l.id HAVING AVG(r.stars) >= 4)`, user).Scan(&c.Liked)
 	return c, err
 }

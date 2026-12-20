@@ -5,7 +5,7 @@
 **Goal:** The games run as one SolidJS single-page app built with Vite, with the same features and look as today, and
 endless levels generate on several workers.
 
-**Architecture:** `web/` holds the app. The rules, solver and generator move unchanged to `web/src/sokoban/core/`
+**Architecture:** `web/` holds the app. The rules, solver and generator move unchanged to `web/src/crates/core/`
 (plain JS, also imported by `tools/*.mjs`). UI state becomes small TypeScript modules plus Solid components; the canvas
 renderer stays imperative. Level JSON is served as static files from `web/public/data/` until stage 2.
 
@@ -19,9 +19,9 @@ renderer stays imperative. Level JSON is served as static files from `web/public
 
 - Work on branch `feat/solidjs-port`; do not push or merge without being asked.
 - No behaviour or look changes, except the parallel generation of Task 8. The source of truth for behaviour is the old
-  code in `games/sokoban/` and `index.html`; read the file you are porting.
+  code in `games/crates/` and `index.html`; read the file you are porting.
 - `core/` stays plain JavaScript with no DOM or Solid imports. `node tools/*.mjs` must keep working without a build.
-- localStorage keys and formats are unchanged: `games.sokoban.v2`, `games.sokoban.endless.v1`, `sokoban.filters`,
+- localStorage keys and formats are unchanged: `games.crates.v2`, `games.crates.endless.v1`, `crates.filters`,
   `games.lang`.
 - Languages en and de, `?lang=` override, strings copied from `strings.js` unchanged.
 - Nothing is loaded from the internet at runtime.
@@ -45,14 +45,14 @@ renderer stays imperative. Level JSON is served as static files from `web/public
 **Files:**
 - Create: `package.json` (extend), `pnpm-lock.yaml`, `mise.toml`, `tsconfig.json`, `vite.config.ts`,
   `web/index.html`, `web/src/main.tsx`
-- Move: `games/sokoban/{engine,fast,solver,analyze,classify,generator,endless-gen}.js` -> `web/src/sokoban/core/`;
-  `games/sokoban/{levels,compare-levels,compare-ratings}.json` -> `web/public/data/`;
+- Move: `games/crates/{engine,fast,solver,analyze,classify,generator,endless-gen}.js` -> `web/src/crates/core/`;
+  `games/crates/{levels,compare-levels,compare-ratings}.json` -> `web/public/data/`;
   `shared/icons.svg`, `shared/icons-LICENSE.txt`, `games.json` -> `web/public/`
 - Modify: `tools/*.mjs`, `tools/test/*.mjs` (import and output paths), `.gitignore` (`dist/`), `AGENTS.md`,
-  `.claude/skills/sokoban-level-design/SKILL.md` (paths)
+  `.claude/skills/crates-level-design/SKILL.md` (paths)
 
 **Interfaces:**
-- Produces: core modules at `web/src/sokoban/core/<name>.js` with unchanged exports; data at `/data/*.json`, icons at
+- Produces: core modules at `web/src/crates/core/<name>.js` with unchanged exports; data at `/data/*.json`, icons at
   `/icons.svg`.
 
 - [ ] Step 1: `git switch -c feat/solidjs-port`; move files with `git mv` and fix the tool paths.
@@ -62,12 +62,12 @@ renderer stays imperative. Level JSON is served as static files from `web/public
   `include: ['src/**/*.test.{ts,tsx}']`; tsconfig `strict`, `allowJs`, `checkJs: false`, `jsx: 'preserve'`,
   `jsxImportSource: 'solid-js'`.
 - [ ] Step 5: `pnpm build && pnpm typecheck`. Expected: both succeed, `dist/data/levels.json` exists.
-- [ ] Step 6: Commit `Move the Sokoban core into web/ and add the Vite toolchain`.
+- [ ] Step 6: Commit `Move the Crates core into web/ and add the Vite toolchain`.
 
 ### Task 2: App shell, translations, styles, home page
 
 **Files:**
-- Create: `web/src/App.tsx`, `web/src/shared/{i18n.ts,Icon.tsx,page.ts}`, `web/src/sokoban/strings.ts`,
+- Create: `web/src/App.tsx`, `web/src/shared/{i18n.ts,Icon.tsx,page.ts}`, `web/src/crates/strings.ts`,
   `web/src/home/HomePage.tsx`, `web/src/styles/{shared,game,hub,home}.css`
 - Test: `web/src/shared/i18n.test.ts`, `web/src/App.test.tsx`
 
@@ -75,8 +75,8 @@ renderer stays imperative. Level JSON is served as static files from `web/public
 - Produces: `createI18n(dicts): { lang, t(key: string, vars?: Record<string, unknown>): string }`;
   `<Icon name="play" class?="..."/>` (renders `<svg class="i"><use href="/icons.svg#play"/>`);
   `usePageClass(name: 'home' | 'hub' | 'game'): void` (sets that class on `<body>`, removes it on cleanup).
-- Routes: `/` home, `/sokoban` overview (`#endless`, `#lab` select the tab), `/sokoban/level/:n`,
-  `/sokoban/endless/:id`, `/sokoban/lab/:id`; anything else redirects to `/`.
+- Routes: `/` home, `/crates` overview (`#endless`, `#lab` select the tab), `/crates/level/:n`,
+  `/crates/endless/:id`, `/crates/lab/:id`; anything else redirects to `/`.
 
 - [ ] Step 1: Write failing tests.
 
@@ -87,14 +87,14 @@ test('german falls back to english, then to the key', () => {
   expect([t('b'), t('a', { n: 2 }), t('zz')]).toEqual(['Be', 'A 2', 'zz']);
 });
 test('the page class follows the route', async () => {
-  // render <App/> at "/", then navigate to "/sokoban"
+  // render <App/> at "/", then navigate to "/crates"
   expect(document.body.classList.contains('hub')).toBe(true);
   expect(document.body.classList.contains('home')).toBe(false);
 });
 ```
 
 - [ ] Step 2: `pnpm test`. Expected: FAIL (modules missing).
-- [ ] Step 3: Implement. Port the CSS from `shared/style.css`, `games/sokoban/style.css`, `hub.css` and the inline
+- [ ] Step 3: Implement. Port the CSS from `shared/style.css`, `games/crates/style.css`, `hub.css` and the inline
   style of `index.html`; every rule on `html`, `body` or a bare `header` is scoped to the page class
   (`body.game`, `html:has(body.game)`, ...). Import order: shared, game, hub, home.
 - [ ] Step 4: `pnpm test && pnpm typecheck`. Expected: PASS.
@@ -103,8 +103,8 @@ test('the page class follows the route', async () => {
 ### Task 3: Saved progress and endless store
 
 **Files:**
-- Create: `web/src/sokoban/state/{save.ts,endless.ts,levels.ts,types.ts}`, `web/src/sokoban/workers/endless-worker.js`
-- Test: `web/src/sokoban/state/{save,endless}.test.ts`
+- Create: `web/src/crates/state/{save.ts,endless.ts,levels.ts,types.ts}`, `web/src/crates/workers/endless-worker.js`
+- Test: `web/src/crates/state/{save,endless}.test.ts`
 
 **Interfaces:**
 - Produces:
@@ -122,12 +122,12 @@ test('the page class follows the route', async () => {
 
 ```ts
 test('reads progress written by the old app', () => {
-  localStorage.setItem('games.sokoban.v2', JSON.stringify({ best: { 'basics-01': 3 }, flawless: {}, seen: ['basic'] }));
+  localStorage.setItem('games.crates.v2', JSON.stringify({ best: { 'basics-01': 3 }, flawless: {}, seen: ['basic'] }));
   const s = createSave(localStorage);
   expect([s.best('basics-01'), s.seen('basic')]).toEqual([3, true]);
 });
 test.each(['not json', 'null', '5', '{"best":null}'])('survives stored garbage %s', (raw) => {
-  localStorage.setItem('games.sokoban.v2', raw);
+  localStorage.setItem('games.crates.v2', raw);
   expect(createSave(localStorage).best('x')).toBeUndefined();
 });
 test('works when storage throws', () => {
@@ -153,12 +153,12 @@ test('a cancelled generation stores nothing and resolves null', async () => {
 - [ ] Step 4: `pnpm test && pnpm typecheck`. Expected: PASS.
 - [ ] Step 5: Commit `Port saved progress and the endless store`.
 
-### Task 4: Sokoban overview (Levels and Endless)
+### Task 4: Crates overview (Levels and Endless)
 
 **Files:**
-- Create: `web/src/sokoban/hub/{HubPage,LevelsTab,EndlessTab,LevelTile,Filters,SettingsDialog}.tsx`,
-  `web/src/sokoban/GeneratingDialog.tsx`
-- Test: `web/src/sokoban/hub/HubPage.test.tsx`
+- Create: `web/src/crates/hub/{HubPage,LevelsTab,EndlessTab,LevelTile,Filters,SettingsDialog}.tsx`,
+  `web/src/crates/GeneratingDialog.tsx`
+- Test: `web/src/crates/hub/HubPage.test.tsx`
 
 **Interfaces:**
 - Consumes: Tasks 2 and 3.
@@ -167,25 +167,25 @@ test('a cancelled generation stores nothing and resolves null', async () => {
   `usePassesFilter(): (level: LevelDef) => boolean` from `Filters.tsx`.
 
 - [ ] Step 1: Write failing tests: with three stubbed levels and progress on the first, tiles 1 and 2 are links to
-  `/sokoban/level/1` and `/2` and tile 3 is a disabled button; "Not 3 stars" hides a three-star level and the locked
+  `/crates/level/1` and `/2` and tile 3 is a disabled button; "Not 3 stars" hides a three-star level and the locked
   one and survives a remount; unmounting `GeneratingDialog` calls `cancel` and `onDone` is never called.
 - [ ] Step 2: `pnpm test`. Expected: FAIL.
 - [ ] Step 3: Implement from `hub.js` and `index.html`; the endless list keeps lazy loading (48 per page,
   `IntersectionObserver`, disconnected on cleanup).
 - [ ] Step 4: `pnpm test && pnpm typecheck`. Expected: PASS.
-- [ ] Step 5: Commit `Port the Sokoban overview`.
+- [ ] Step 5: Commit `Port the Crates overview`.
 
 ### Task 5: AI lab tab
 
 **Files:**
-- Create: `web/src/sokoban/lab/{LabTab,LabTip}.tsx`, `web/src/sokoban/lab/preview.ts`
-- Test: `web/src/sokoban/lab/LabTab.test.tsx`
+- Create: `web/src/crates/lab/{LabTab,LabTip}.tsx`, `web/src/crates/lab/preview.ts`
+- Test: `web/src/crates/lab/LabTab.test.tsx`
 
 **Interfaces:**
 - Consumes: `LevelTile` styles, `loadLab`, `usePassesFilter`.
 - Produces: `drawPreview(rows: string[]): HTMLCanvasElement` (returns the canvas even without a 2D context).
 
-- [ ] Step 1: Write failing tests with one stubbed set: a tile links to `/sokoban/lab/<id>`; its description is not in
+- [ ] Step 1: Write failing tests with one stubbed set: a tile links to `/crates/lab/<id>`; its description is not in
   the document until focus or the info button; Escape removes it; a failing fetch shows the `loadError` text.
 - [ ] Step 2: `pnpm test`. Expected: FAIL.
 - [ ] Step 3: Implement from `lab.js`; window listeners and the popup are removed on cleanup.
@@ -195,9 +195,9 @@ test('a cancelled generation stores nothing and resolves null', async () => {
 ### Task 6: Game page
 
 **Files:**
-- Create: `web/src/sokoban/game/{GamePage,WinDialog,TutorialDialog}.tsx`,
-  `web/src/sokoban/game/{session,renderer,stuck,input}.ts`, `web/src/sokoban/workers/stuck-worker.js`
-- Test: `web/src/sokoban/game/{session.test.ts,GamePage.test.tsx}`
+- Create: `web/src/crates/game/{GamePage,WinDialog,TutorialDialog}.tsx`,
+  `web/src/crates/game/{session,renderer,stuck,input}.ts`, `web/src/crates/workers/stuck-worker.js`
+- Test: `web/src/crates/game/{session.test.ts,GamePage.test.tsx}`
 
 **Interfaces:**
 - Consumes: core, `save`, `endless`, loaders, `GeneratingDialog`.
@@ -226,12 +226,12 @@ test('move, undo, win', () => {
 ```
 
   `GamePage.test.tsx`, with stubbed loaders: after opening level 1, going to the overview and opening it again, one
-  `ArrowRight` keydown shows `Moves 1`; the stuck worker was terminated on leave; `/sokoban/level/99` and
-  `/sokoban/level/abc` open the highest unlocked level and rewrite the URL; `/sokoban/endless/nope` redirects to
-  `/sokoban#endless`; `/sokoban/lab/nope` opens the first lab level.
+  `ArrowRight` keydown shows `Moves 1`; the stuck worker was terminated on leave; `/crates/level/99` and
+  `/crates/level/abc` open the highest unlocked level and rewrite the URL; `/crates/endless/nope` redirects to
+  `/crates#endless`; `/crates/lab/nope` opens the first lab level.
 
 - [ ] Step 2: `pnpm test`. Expected: FAIL.
-- [ ] Step 3: Implement from `sokoban.js` and `play.html`. `renderer.ts` is a move of the drawing, animation, confetti
+- [ ] Step 3: Implement from `crates.js` and `play.html`. `renderer.ts` is a move of the drawing, animation, confetti
   and tutorial illustration code, not a rewrite. Changing the route parameter loads the new level without a reload;
   every listener, timer, frame, observer and worker is released in `onCleanup`.
 - [ ] Step 4: `pnpm test && pnpm typecheck`. Expected: PASS.
@@ -254,8 +254,8 @@ test('move, undo, win', () => {
 ### Task 8: Parallel endless generation
 
 **Files:**
-- Modify: `web/src/sokoban/core/endless-gen.js`, `web/src/sokoban/state/endless.ts`
-- Test: `web/src/sokoban/state/endless.test.ts`
+- Modify: `web/src/crates/core/endless-gen.js`, `web/src/crates/state/endless.ts`
+- Test: `web/src/crates/state/endless.test.ts`
 
 **Interfaces:**
 - Produces: `generateLevel(params, opts)` also accepts `opts.target` (1-5) instead of drawing one from the seed;

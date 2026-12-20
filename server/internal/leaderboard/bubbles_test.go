@@ -27,8 +27,8 @@ func TestBubbleStarsFollowTheApp(t *testing.T) {
 	}
 }
 
-// Bubbles progress syncs on its own (the highest score wins, its help cards apart from Sokoban's), earns a third of
-// what Sokoban's levels earn, and adds into the overall board.
+// Bubbles progress syncs on its own (the highest score wins, its help cards apart from Crates'), earns a third of
+// what Crates' levels earn, and adds into the overall board.
 func TestBubblesProgressAndBoard(t *testing.T) {
 	d := setup(t)
 	if err := catalog.Import(ctx, d, fstest.MapFS{
@@ -53,13 +53,13 @@ func TestBubblesProgressAndBoard(t *testing.T) {
 		t.Errorf("lower score replaced the best: %+v", got.Best)
 	}
 	if p, _ := accounts.Load(ctx, d, ann); len(p.Best) != 1 || p.Best[easy] != 10 || len(p.Seen) != 1 || p.Seen[0] != "ice" {
-		t.Errorf("sokoban progress: %+v", p)
+		t.Errorf("crates progress: %+v", p)
 	}
 	boards, err := Compute(ctx, d, ann)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// b1: tier 2, 3 stars, Flawless: 8 + 6 + 4; b2: tier 5, 2 stars: 20 + 4. Sokoban: 12 + 18 + 12 (+ 12 Optimal at par)
+	// b1: tier 2, 3 stars, Flawless: 8 + 6 + 4; b2: tier 5, 2 stars: 20 + 4. Crates: 12 + 18 + 12 (+ 12 Optimal at par)
 	if b := boards[2]; b.Game != "bubbles" || b.Levels != 2 || len(b.Entries) != 1 || b.Entries[0].Score != 42 || b.Entries[0].Stars != 5 {
 		t.Fatalf("bubbles board: %+v", b)
 	}

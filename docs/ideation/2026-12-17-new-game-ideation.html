@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ideation: A second game next to Sokoban</title>
+<title>Ideation: A second game next to Crates</title>
 <style>
   :root {
     --bg: #fbfaf7; --panel: #ffffff; --ink: #1f2430; --muted: #5a6274; --line: #dcd9d1;
@@ -55,7 +55,7 @@
 <main>
 
 <header>
-  <h1>Ideation: A second game next to Sokoban</h1>
+  <h1>Ideation: A second game next to Crates</h1>
   <p class="lede"><time datetime="2026-12-17">17 December 2026</time> · Focus: a new, original game with levels that feels satisfying, starts easy, can get quite difficult, never frustrates, and shows the player why they failed.</p>
 </header>
 
@@ -71,11 +71,11 @@
 <h2>Grounding Context</h2>
 <h4>Codebase Context</h4>
 <ul class="plain">
-  <li>The app is one SolidJS and Vite project with a Go server, installable and playable offline, in English and German. Sokoban is the only game today. A second game is a new folder under <code>web/src/</code>, a few routes in <code>web/src/App.tsx</code> and one entry in <code>web/public/games.json</code>.</li>
-  <li>Accounts, progress sync, achievements, the leaderboard, ratings, theme and language handling are shared and take a second game as a registration. The rules engine, solver, difficulty rating, level generator, daily challenge, hints and stuck detection are Sokoban's own; a new game needs its own.</li>
-  <li>Sokoban levels are proven solvable by a solver, rated 0 to 100 by a classifier (plan length, detours, how far a greedy player gets, how easy it is to lose without noticing) and partly generated. A single maintainer keeps the game supplied, so a game whose levels can be generated and machine-checked is much cheaper than one that needs hundreds of hand-made levels.</li>
-  <li>Sokoban already covers: box pushing, coloured boxes, holes, ice, one-way gates, plates and doors, teleporters, fences, sticky targets, lasers and mirrors, paint, keys and locks, exits, conveyor belts, crumbling floor, switches and magnets. A new game should stay clear of all of these.</li>
-  <li>Sokoban's weakness as a genre is that one early move can make a level unwinnable without the player noticing until much later. The app softens this with undo and stuck detection. The brief asks for a game that does not have this problem in the first place.</li>
+  <li>The app is one SolidJS and Vite project with a Go server, installable and playable offline, in English and German. Crates is the only game today. A second game is a new folder under <code>web/src/</code>, a few routes in <code>web/src/App.tsx</code> and one entry in <code>web/public/games.json</code>.</li>
+  <li>Accounts, progress sync, achievements, the leaderboard, ratings, theme and language handling are shared and take a second game as a registration. The rules engine, solver, difficulty rating, level generator, daily challenge, hints and stuck detection are Crates' own; a new game needs its own.</li>
+  <li>Crates levels are proven solvable by a solver, rated 0 to 100 by a classifier (plan length, detours, how far a greedy player gets, how easy it is to lose without noticing) and partly generated. A single maintainer keeps the game supplied, so a game whose levels can be generated and machine-checked is much cheaper than one that needs hundreds of hand-made levels.</li>
+  <li>Crates already covers: box pushing, coloured boxes, holes, ice, one-way gates, plates and doors, teleporters, fences, sticky targets, lasers and mirrors, paint, keys and locks, exits, conveyor belts, crumbling floor, switches and magnets. A new game should stay clear of all of these.</li>
+  <li>Crates' weakness as a genre is that one early move can make a level unwinnable without the player noticing until much later. The app softens this with undo and stuck detection. The brief asks for a game that does not have this problem in the first place.</li>
 </ul>
 <h4>External context</h4>
 <ul class="plain">
@@ -170,7 +170,7 @@
     </dd>
     <dt>Axis</dt><dd>Move step by step with undo</dd>
     <dt>Basis</dt>
-    <dd><code>reasoned:</code> the state only ever grows, so a wrong sheet is visibly wrong at once and the wrong move is always the latest one. That removes the delayed discovery the brief rules out. A sheet can still look clean and be a dead end (a fold needed later would print too much); the state is a small set of cells with 10 to 14 possible folds, so the game can check after every move whether the target is still reachable and say so immediately. <code>direct:</code> the app already holds itself to that standard in Sokoban: <code>web/src/sokoban/core/fast.js:1</code> reads "Fast Sokoban search core, shared by the verifier, the classifier, the generator and the game's stuck detection." Here the same check is a search over a few thousand states.</dd>
+    <dd><code>reasoned:</code> the state only ever grows, so a wrong sheet is visibly wrong at once and the wrong move is always the latest one. That removes the delayed discovery the brief rules out. A sheet can still look clean and be a dead end (a fold needed later would print too much); the state is a small set of cells with 10 to 14 possible folds, so the game can check after every move whether the target is still reachable and say so immediately. <code>direct:</code> the app already holds itself to that standard in Crates: <code>web/src/crates/core/fast.js:1</code> reads "Fast Crates search core, shared by the verifier, the classifier, the generator and the game's stuck detection." Here the same check is a search over a few thousand states.</dd>
     <dt>Rationale</dt>
     <dd>It has the smallest rule set of all 44 candidates (one verb) and the clearest failure, and it is the cheapest to build and to keep supplied: generate by folding random blots at random, keep the levels where the fold order is forced, rate by the number of folds and by how far a player gets who takes any fold that looks harmless. The reviewer ranked it first.</dd>
     <dt>Downsides</dt>
@@ -206,9 +206,9 @@
     </dd>
     <dt>Axis</dt><dd>Set up, then watch it run</dd>
     <dt>Basis</dt>
-    <dd><code>external:</code> in metals, grains that grow at equal speed from scattered starting points divide the material by nearest starting point, and staggered starting times shift the boundaries; these are the game's rule and its "late seed" variation. <code>reasoned:</code> the owner of every cell is decided by comparing two arrival times, so every failure reduces to two numbers the game can show. One freeze is a single flood fill, so a checker can try every placement of a few seeds on a few dozen spots. <code>direct:</code> the existing difficulty rating has a measure that carries over: <code>web/src/sokoban/core/classify.js:9</code> reads "search  14  how far a greedy "push every box towards its target" player gets: positions it tries per push needed". Here the greedy player is the one who puts every seed next to its marker, and the generator keeps only levels where that fails.</dd>
+    <dd><code>external:</code> in metals, grains that grow at equal speed from scattered starting points divide the material by nearest starting point, and staggered starting times shift the boundaries; these are the game's rule and its "late seed" variation. <code>reasoned:</code> the owner of every cell is decided by comparing two arrival times, so every failure reduces to two numbers the game can show. One freeze is a single flood fill, so a checker can try every placement of a few seeds on a few dozen spots. <code>direct:</code> the existing difficulty rating has a measure that carries over: <code>web/src/crates/core/classify.js:9</code> reads "search  14  how far a greedy "push every box towards its target" player gets: positions it tries per push needed". Here the greedy player is the one who puts every seed next to its marker, and the generator keeps only levels where that fails.</dd>
     <dt>Rationale</dt>
-    <dd>It has the most striking run phase of the set and the shortest loop from attempt to explanation. It is a different kind of play from Sokoban (plan, then watch), which matters if the second game should widen the app and not repeat its feel.</dd>
+    <dd>It has the most striking run phase of the set and the shortest loop from attempt to explanation. It is a different kind of play from Crates (plan, then watch), which matters if the second game should widen the app and not repeat its feel.</dd>
     <dt>Downsides</dt>
     <dd>Depth is the open question, and the reviewer doubted it: if the obvious placement wins most levels, difficulty would have to come from added conditions such as exact crystal sizes, which is the clutter the brief wants to avoid. I ranked it third all the same because crystals blocking each other's routes is a source of difficulty that needs no new rule; that judgement is mine and untested. Play can also slide into nudging seeds by one cell until it works, which is persistence and not insight. Puzzle games built on nearest-point regions exist (for example <a href="https://apps.apple.com/bm/app/voronoid/id6642674832">Voronoid</a>, about making cells of a given size); one search found none built on a growth race.</dd>
     <dt>Confidence</dt><dd>50%</dd>
@@ -244,7 +244,7 @@
     <tr><td>18</td><td>Five Rise: move boats through a staircase of canal locks on a water budget</td><td>Charming but niche, and the rules take long to explain; its stated basis did not support it.</td></tr>
     <tr><td>19</td><td>Tidewalk: raise and lower water regions to walk across</td><td>Rules underspecified; the promise to detect lost positions was asserted, not shown.</td></tr>
     <tr><td>20</td><td>Spindle: rotate columns so rows of arrows agree and clear</td><td>Unclear win condition; hard to predict what a move will do.</td></tr>
-    <tr><td>21</td><td>Echo Courier (merged with "Echo Grid"): record yourself, then cooperate with your recordings</td><td>Refuted: an existing genre, and it leans on plates and doors, which Sokoban already has.</td></tr>
+    <tr><td>21</td><td>Echo Courier (merged with "Echo Grid"): record yourself, then cooperate with your recordings</td><td>Refuted: an existing genre, and it leans on plates and doors, which Crates already has.</td></tr>
     <tr><td>22</td><td>Backstep: play a solved board backwards to its start</td><td>The forward rules were never specified, so there is no game yet.</td></tr>
     <tr><td>23</td><td>Unweave: pull strands out of a weave in the right order</td><td>An existing family of removal puzzles; the lock preview makes it trivial.</td></tr>
     <tr><td>24</td><td>Hang Even: hang weights on a mobile until every rod is level</td><td>Balance puzzles exist; a live tilt invites fiddling over reasoning.</td></tr>
@@ -257,9 +257,9 @@
     <tr><td>31</td><td>Loom (merged with "Thread Together"): draw one thread through pegs with rules</td><td>Refuted: belongs to an existing family of loop-drawing puzzles; its own authors rated originality lowest.</td></tr>
     <tr><td>32</td><td>Knotwork: set crossings and pull ropes to a target linking</td><td>Crossings are hard to read on a phone, and the reason a tangle cannot be undone is not intuitive.</td></tr>
     <tr><td>33</td><td>Bridge Budget: place beams under a simple load rule</td><td>A cousin of existing bridge builders with a thin failure story.</td></tr>
-    <tr><td>34</td><td>Clackstone: flick a stone with a counted power that passes on through collisions</td><td>Too near Sokoban's sliding and pushing; the physical feel it claims is not earned by counting cells.</td></tr>
+    <tr><td>34</td><td>Clackstone: flick a stone with a counted power that passes on through collisions</td><td>Too near Crates' sliding and pushing; the physical feel it claims is not earned by counting cells.</td></tr>
     <tr><td>35</td><td>One Lever: one lever sets every fork while marbles roll</td><td>With a rewind bar and one yes-or-no choice per beat, trying everything is easier than thinking.</td></tr>
-    <tr><td>36</td><td>Lantern Run: pick a heading and bounce to light beacons</td><td>Overlaps Sokoban's lasers and mirrors.</td></tr>
+    <tr><td>36</td><td>Lantern Run: pick a heading and bounce to light beacons</td><td>Overlaps Crates' lasers and mirrors.</td></tr>
     <tr><td>37</td><td>Lumen Drift: one-button rail glider on a beat</td><td>A rhythm runner; real timing skill, which the brief rules out as a source of difficulty.</td></tr>
     <tr><td>38</td><td>Tide Tables: choose when each gate opens on repeating cycles</td><td>Its own author called it scheduling homework.</td></tr>
     <tr><td>39</td><td>Combination "Any Order": Flipfall where one plan must work for every marble queue</td><td>A variant of a rejected idea, not a game of its own.</td></tr>

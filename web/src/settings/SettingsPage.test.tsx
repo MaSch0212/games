@@ -2,7 +2,7 @@ import { Route, Router } from '@solidjs/router';
 import { fireEvent, render, screen, within } from '@solidjs/testing-library';
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as account from '../shared/account';
-import { save } from '../sokoban/state/save';
+import { save } from '../crates/state/save';
 import { setVolume } from '../shared/audio';
 
 const setLang = vi.fn();
@@ -69,9 +69,9 @@ test('the wardrobe offers the holiday outfit, nothing, and only the outfits won'
   expect((within(group).getByRole('radio', { name: /Not yet: win a level on Easter/ }) as HTMLButtonElement).disabled).toBe(true);
   expect(within(group).getByRole('radio', { name: 'Holiday outfit' }).getAttribute('aria-checked')).toBe('true');
   fireEvent.click(santa);
-  expect(localStorage.getItem('games.sokoban.outfit')).toBe('santa');
+  expect(localStorage.getItem('games.crates.outfit')).toBe('santa');
   fireEvent.click(within(group).getByRole('radio', { name: 'Holiday outfit' }));
-  expect(localStorage.getItem('games.sokoban.outfit')).toBe(null);
+  expect(localStorage.getItem('games.crates.outfit')).toBe(null);
 });
 
 test('the chosen language is marked', () => {
@@ -97,7 +97,7 @@ test('the appearance follows the device until one is chosen, and changes at once
 });
 
 test('in testing mode a holiday can be picked to see its decorations; back to the real date after', async () => {
-  const { setTesting } = await import('../sokoban/state/testing');
+  const { setTesting } = await import('../crates/state/testing');
   const { holiday } = await import('../shared/holiday');
   open();
   expect(screen.queryByRole('combobox', { name: 'Show the decorations of' })).toBeNull();

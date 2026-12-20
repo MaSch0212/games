@@ -586,7 +586,7 @@ Changed:
   30 had left their slot's tier and were made anew. Hive was not released yet, so the 24 changed hexagon ids were
   re-pinned (`campaign-ids.json`).
 - **Dailies and holidays** (`server.js`): dailies are Hard Monday to Thursday and Expert Friday to Sunday, as in
-  Sokoban. Holidays keep Sokoban's Medium to Master. A daily level's par stays within 10 minutes (`PAR_MAX`), a holiday
+  Crates. Holidays keep Crates' Medium to Master. A daily level's par stays within 10 minutes (`PAR_MAX`), a holiday
   level's within 20 (`HOLIDAY_PAR_MAX`); a longer level is made again on a board 15 % smaller, up to four times.
 
 ## Campaign within 10 minutes (2026-12-20)
@@ -609,10 +609,10 @@ seeds while a level outside a long slot is over the 10-minute par cap.
 
 ## The full campaign (2026-12-20)
 
-The owner asked for a campaign as long as Sokoban's, with more Medium and Hard levels. The tail is now `TAIL` (637)
+The owner asked for a campaign as long as Crates', with more Medium and Hard levels. The tail is now `TAIL` (637)
 levels long, for 710 in all, and `tailTier` leans on Medium and Hard: Medium and Hard in its first fifth, Expert from
 there, Master from the middle on, the most of both at the end, a Medium or Hard breather every sixth level. The
-campaign now has 20 Easy, 164 Medium, 278 Hard, 153 Expert and 95 Master levels (Sokoban: 74, 101, 225, 200, 110).
+campaign now has 20 Easy, 164 Medium, 278 Hard, 153 Expert and 95 Master levels (Crates: 74, 101, 225, 200, 110).
 
 Built with `build-levels.mjs --tail 637 --rerate --workers 18` in 6.5 minutes: 81 levels kept, 22 remade because their
 slot now asks another tier, 607 new, all on their tier. Median par 4.8 minutes; only the 35 long slots run over 10

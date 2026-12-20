@@ -21,7 +21,7 @@ export const SFX = {
   undo: [`${I}/minimize_007.ogg`],
   restart: [`${I}/minimize_006.ogg`],
   fall: [`${I}/minimize_008.ogg`],
-  // Sokoban
+  // Crates
   step: range(`${P}/impactGeneric_light_`, [0, 1, 2, 3, 4]),
   push: range(`${P}/impactWood_light_`, [0, 1, 2, 3, 4]),
   bump: range(`${P}/impactSoft_medium_`, [0, 1, 2]),
@@ -49,7 +49,7 @@ export const SFX = {
 };
 const MUSIC = {
   menu: `${M}/cozy_puzzle_stage_select_bpm100.ogg`,
-  sokoban: `${M}/cozy_puzzle_in-game_2_bpm90.ogg`,
+  crates: `${M}/cozy_puzzle_in-game_2_bpm90.ogg`,
   bubbles: `${M}/cozy_puzzle_in-game_1_bpm118.ogg`,
 };
 

@@ -12,7 +12,7 @@ test('the tail gets harder: more Master at the end than at the start', () => {
   expect(masters(500, 600)).toBeGreaterThan(masters(0, 100));
 });
 
-test('as many levels as Sokoban (710) with the full tail (two of them tiling intros), keys unique', () => {
+test('as many levels as Crates (710) with the full tail (two of them tiling intros), keys unique', () => {
   const s = campaignSlots(TAIL);
   expect(s.length).toBe(710);
   expect(new Set(s.map((x) => x.key)).size).toBe(710);

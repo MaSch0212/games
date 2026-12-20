@@ -10,8 +10,8 @@ import { createMemo, createSignal, For, Match, onMount, Show, Switch } from 'sol
 import { Icon } from '../../shared/Icon';
 import { now } from '../../shared/holiday';
 import { previousPage } from '../../shared/page';
-import { HOLIDAY_LEVELS } from '../../sokoban/core/holidays.js';
-import { formatDate } from '../../sokoban/dates';
+import { HOLIDAY_LEVELS } from '../../crates/core/holidays.js';
+import { formatDate } from '../../crates/dates';
 import { t } from '../i18n';
 import { Badges, Pips, Stars } from '../Stars';
 import { dailyState, localToday, refreshDaily, streak, todaysDaily, weeks, type HiveDaily, type Week } from '../state/daily';

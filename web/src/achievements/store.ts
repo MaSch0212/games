@@ -10,7 +10,7 @@
 //   touching what the player earned. It starts empty, and then counts only the progress made since (the games' own
 //   progress, like solved levels, is shared with the real store); or, by hand, as a copy of the real one.
 import { createSignal } from 'solid-js';
-import { testing } from '../sokoban/state/testing';
+import { testing } from '../crates/state/testing';
 import { uuid } from '../shared/uuid';
 
 export type Medal = 'bronze' | 'silver' | 'gold';
@@ -56,7 +56,7 @@ export type Source = {
   values: (ctx: Context) => Record<string, number>;
 };
 
-/** What other players did with the player's shared levels (the server counts it): Sokoban's, and Bubbles' solvers. */
+/** What other players did with the player's shared levels (the server counts it): Crates', and Bubbles' solvers. */
 export type Community = { solvers: number; liked: number; bubblesSolvers: number; hiveSolvers?: number };
 /** Something else earned, shown in the same toast (a new outfit, say): a medal with its icon, the texts and a link. */
 export type Notice = { icon: string; kicker: string; title: string; text: string; href: string };

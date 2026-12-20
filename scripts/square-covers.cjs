@@ -27,10 +27,10 @@ function vignette(ctx, S) {
   ctx.fillStyle = v; ctx.fillRect(0, 0, S, S);
 }
 
-/** Sokoban: Pim, happy, pushing a crate onto its glowing target, in a corner of a room seen close up. */
-async function sokoban([S, backdropSrc, vignetteSrc]) {
+/** Crates: Pim, happy, pushing a crate onto its glowing target, in a corner of a room seen close up. */
+async function crates([S, backdropSrc, vignetteSrc]) {
   const backdrop = new Function(`return ${backdropSrc}`)(), vignette = new Function(`return ${vignetteSrc}`)();
-  const P = await import('/src/sokoban/game/paint.js');
+  const P = await import('/src/crates/game/paint.js');
   const cv = document.createElement('canvas'); cv.width = cv.height = S;
   const ctx = cv.getContext('2d'); P.use(ctx); P.setClock(1650);
   backdrop(ctx, S, 'rgba(255, 170, 70, 0.3)', 'rgba(140, 90, 255, 0.32)');
@@ -131,7 +131,7 @@ async function hive([S, backdropSrc, vignetteSrc]) {
   const p2 = await (await b.newContext({ viewport: { width: 1000, height: 800 }, deviceScaleFactor: 1.6 })).newPage();
   await p2.goto(process.env.DEV_URL || 'http://localhost:5173/');
   await p2.evaluate(() => { localStorage.setItem('games.holidays', 'off'); localStorage.setItem('games.soundSetup', 'done'); localStorage.setItem('games.theme', 'dark'); });
-  for (const [name, draw, page] of [['sokoban', sokoban, p], ['bubbles', bubbles, p], ['hive', hive, p2]]) {
+  for (const [name, draw, page] of [['crates', crates, p], ['bubbles', bubbles, p], ['hive', hive, p2]]) {
     const p = page;
     await p.goto(process.env.DEV_URL || 'http://localhost:5173/'); await p.waitForTimeout(400);
     const url = await p.evaluate(draw, args);

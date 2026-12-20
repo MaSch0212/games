@@ -38,12 +38,12 @@ func TestDailyChallengesEarnHalfPointsOnTimeOrLate(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sokoban := boards[1]
+	crates := boards[1]
 	// the campaign's 2 levels and the 2 challenges served so far
-	if sokoban.Levels != 4 || len(sokoban.Entries) != 2 {
-		t.Fatalf("board: %+v", sokoban)
+	if crates.Levels != 4 || len(crates.Entries) != 2 {
+		t.Fatalf("board: %+v", crates)
 	}
-	for _, e := range sokoban.Entries {
+	for _, e := range crates.Entries {
 		if e.Score != 45 || e.Rank != 1 || e.Badges != 2 || e.Solved != 1 {
 			t.Errorf("entry %+v", e)
 		}
@@ -60,7 +60,7 @@ func TestDailyResultsListPlayersWithAUsername(t *testing.T) {
 	player(t, d, "dan", "Dan", accounts.Progress{Assisted: map[string]int{day: 9}, OnTime: map[string]bool{day: true}}) // a tip: after the others
 	player(t, d, "eve", "", accounts.Progress{Best: map[string]int{day: 9}})                                            // no username: not listed
 
-	got, err := Daily(ctx, d, games.Sokoban, "2026-12-16", ann, clock)
+	got, err := Daily(ctx, d, games.Crates, "2026-12-16", ann, clock)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestDailyResultsListPlayersWithAUsername(t *testing.T) {
 	}
 	// a challenge not served yet, and a campaign level, have no results
 	for _, date := range []string{"2026-12-17", "2026-12-01"} {
-		if _, err := Daily(ctx, d, games.Sokoban, date, 0, clock); !errors.Is(err, sql.ErrNoRows) {
+		if _, err := Daily(ctx, d, games.Crates, date, 0, clock); !errors.Is(err, sql.ErrNoRows) {
 			t.Errorf("%s: %v", date, err)
 		}
 	}
@@ -104,9 +104,9 @@ func TestHolidayLevelsEarnFullPointsFromTheirFirstDay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	sokoban := boards[1]
+	crates := boards[1]
 	// the campaign's 2 levels, the 2 challenges and the 1 holiday level served so far
-	if sokoban.Levels != 5 || len(sokoban.Entries) != 1 || sokoban.Entries[0].Score != 90 || sokoban.Entries[0].Solved != 1 {
-		t.Fatalf("board: %+v", sokoban)
+	if crates.Levels != 5 || len(crates.Entries) != 1 || crates.Entries[0].Score != 90 || crates.Entries[0].Solved != 1 {
+		t.Fatalf("board: %+v", crates)
 	}
 }

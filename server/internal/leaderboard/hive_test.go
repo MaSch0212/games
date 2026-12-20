@@ -27,7 +27,7 @@ func TestHiveStarsFollowTheApp(t *testing.T) {
 }
 
 // Hive progress syncs on its own (the fewest mistakes win and 0 is a result, Swift and the fastest time travel as
-// such), earns what Sokoban's levels earn, and adds into the overall board.
+// such), earns what Crates' levels earn, and adds into the overall board.
 func TestHiveProgressAndBoard(t *testing.T) {
 	d := setup(t)
 	if err := catalog.Import(ctx, d, fstest.MapFS{
@@ -59,7 +59,7 @@ func TestHiveProgressAndBoard(t *testing.T) {
 		t.Errorf("merged: %+v", got)
 	}
 	if p, _ := accounts.Load(ctx, d, ann); len(p.Best) != 1 || p.Best[easy] != 10 || len(p.Seen) != 1 || p.Seen[0] != "ice" || p.Swift != nil {
-		t.Errorf("sokoban progress: %+v", p)
+		t.Errorf("crates progress: %+v", p)
 	}
 	// solved only with a tip: half the tier's points, no badge
 	bob := player(t, d, "bob", "Bob", accounts.Progress{})

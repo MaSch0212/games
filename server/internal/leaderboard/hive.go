@@ -10,7 +10,7 @@ import (
 	"github.com/MaSch0212/games/server/internal/games"
 )
 
-// Hive points per level, as Sokoban's (the two games are about as hard): 12 per tier for solving it (half when only
+// Hive points per level, as Crates' (the two games are about as hard): 12 per tier for solving it (half when only
 // solved with a tip), 6 per star and 12 for each badge, Flawless (no mistake) and Swift (no mistake within the par
 // time). The campaign and the holiday levels count and, at half the points, the daily challenges.
 const (

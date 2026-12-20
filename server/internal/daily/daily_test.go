@@ -29,7 +29,7 @@ func TestTodayIsTheNewestDateThatHasBegun(t *testing.T) {
 	}
 }
 
-// The same level as the app's generator gives in Node (node -e "import('./web/src/sokoban/core/daily.js')
+// The same level as the app's generator gives in Node (node -e "import('./web/src/crates/core/daily.js')
 // .then(m => console.log(JSON.stringify(m.generateDaily('2027-01-25'))))"). When this fails after a change to the
 // generator, the levels of future days change too: that is fine, update the level here.
 func TestGeneratesTheSameLevelAsTheApp(t *testing.T) {

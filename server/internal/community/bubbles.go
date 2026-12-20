@@ -71,7 +71,7 @@ type BubblesLevel struct {
 	Deleted   bool         `json:"deleted,omitempty"`
 	Author    string       `json:"author,omitempty"`
 	Published string       `json:"publishedAt,omitempty"`
-	// Copied: made from another level, as for Sokoban. Never cleared once set.
+	// Copied: made from another level, as for Crates. Never cleared once set.
 	Copied bool `json:"copied,omitempty"`
 }
 

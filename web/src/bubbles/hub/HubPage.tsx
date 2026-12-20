@@ -1,5 +1,5 @@
 // Bubbles overview, in tabs: Levels (the next level on top, then all levels as one grid in play order), Challenges (the
-// daily challenges and the holiday levels, as in Sokoban, and Rush: a board that comes down), Zen (a board without end),
+// daily challenges and the holiday levels, as in Crates, and Rush: a board that comes down), Zen (a board without end),
 // Endless (generated levels) and Workshop (levels players build).
 import { A, useLocation, useNavigate } from '@solidjs/router';
 import { createMemo, createSignal, For, Match, onMount, Show, Switch } from 'solid-js';
@@ -11,7 +11,7 @@ import { createLevelFilters, filterText, Filters, goalText, nextUpOf } from '../
 import { missing } from '../state/filters';
 import { VirtualGrid } from '../../shared/VirtualGrid';
 import { usePageClass } from '../../shared/page';
-import { setTesting, testing } from '../../sokoban/state/testing';
+import { setTesting, testing } from '../../crates/state/testing';
 import { t, tr } from '../i18n';
 import { LEVELS } from '../levels';
 import { CHAPTERS } from '../core/features.js';
@@ -54,7 +54,7 @@ export function HubPage() {
   const [help, setHelp] = createSignal(false);
   const found = () => HELP_FEATURES.filter((f) => testing() || save.seen(f));
   const playable = (i: number) => testing() || save.isPlayable(LEVELS, i);
-  // one flat list, as in Sokoban; the filter shows only the open levels still missing what it asks for
+  // one flat list, as in Crates; the filter shows only the open levels still missing what it asks for
   const filters = createLevelFilters<(typeof LEVELS)[number]>(missing);
   const shown = createMemo(() => LEVELS.map((level, i) => ({ level, i }))
     .filter(({ level, i }) => !filters.active() || (playable(i) && filters.passes(level))));

@@ -1,11 +1,11 @@
-// Bubbles: the character from Sokoban beside the cannon, in the same outfits. It works the cannon: pulls the lever on
+// Bubbles: the character from Crates beside the cannon, in the same outfits. It works the cannon: pulls the lever on
 // the cannon's side when a shot goes off, hops and looks from the reserve's hole to the cannon when the bubbles are swapped or reloaded, follows the
 // aim with its eyes, smiles at a win and is shocked when the run is lost. Positions are in the renderer's canvas units
-// (one bubble = 1); Sokoban's drawPlayer draws in pixels, so the character is drawn in CSS pixels.
-import { drawPlayer, use } from '../../sokoban/game/paint.js';
+// (one bubble = 1); Crates' drawPlayer draws in pixels, so the character is drawn in CSS pixels.
+import { drawPlayer, use } from '../../crates/game/paint.js';
 
 export const PULL_MS = 480; // the lever: pulled with the shot, then back up
-export const WIN_MS = 1100; // the happy bounces at a win, as in Sokoban
+export const WIN_MS = 1100; // the happy bounces at a win, as in Crates
 export const PARTY_FADE_MS = 360; // the last bounce after the bubbles left have flown out
 export const HOP_MS = 420;
 const WINCE_MS = 360; // eyes squeezed shut (>.<) at the bang // a hop and a look across for a swap or a reload
@@ -77,7 +77,7 @@ export function drawCrew(ctx, at, now, anim, px, dpr, colors) {
     sx: 1 + pull.squash * 0.6, sy: 1 - pull.squash, lift, lookX, lookY, tilt: pull.lean + (hop >= 0 ? Math.sin(hop * Math.PI * 2) * 0.08 : 0),
     happy: anim.mood === 'happy', shock: anim.mood === 'shock' ? 1 : 0, sway, bob: lift * 3,
   };
-  if (!pull.reach && hop < 0) { // at rest: breathes and blinks now and then, like Sokoban's character
+  if (!pull.reach && hop < 0) { // at rest: breathes and blinks now and then, like Crates' character
     const breathe = Math.sin(now / 420);
     o.sy *= 1 + 0.035 * breathe; o.sx *= 1 - 0.025 * breathe;
     if (!anim.blinkAt || now > anim.blinkAt) anim.blinkAt = now + 2200 + Math.random() * 3000;
@@ -90,7 +90,7 @@ export function drawCrew(ctx, at, now, anim, px, dpr, colors) {
     const f = Math.sin(Math.PI * Math.min(1, bang / 160)) * (1 - bang / WINCE_MS);
     o.sx *= 1 + 0.06 * f; o.sy *= 1 - 0.08 * f; o.tilt -= 0.06 * f; // ducks a little, away from the cannon
   }
-  if (anim.mood === 'happy' && anim.moodT0 >= 0) { // a win: bounces that die down, like Sokoban's character at a win
+  if (anim.mood === 'happy' && anim.moodT0 >= 0) { // a win: bounces that die down, like Crates' character at a win
     // partyEnd: they keep their height until then (the bubbles left fly out), then die down quickly
     const w = now - anim.moodT0, end = anim.partyEnd || 0, fade = end ? PARTY_FADE_MS : WIN_MS;
     const d = now - (end || anim.moodT0);

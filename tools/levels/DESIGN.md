@@ -43,7 +43,7 @@ A JSON array. One entry per level, in play order:
 { "idea": "Park the first box in the alcove so the second one can pass.", "want": "Hard", "rows": ["#######", "#  .  #", "..."] }
 ```
 
-- `rows`: the level text, format and rules at the top of `web/src/sokoban/core/engine.js`. Fill everything outside the room with `#`.
+- `rows`: the level text, format and rules at the top of `web/src/crates/core/engine.js`. Fill everything outside the room with `#`.
 - `want`: the difficulty the level must be rated at (`Easy`, `Medium`, `Hard`, `Expert`, `Master`).
 - `idea`: one sentence on what the player has to work out. Not shown in the game; it keeps the design honest.
 
@@ -136,7 +136,7 @@ ingredients, and for every special tile type on the map whether the best solutio
 `node tools/lab.mjs goals` and `starts` propose target or start positions for a room you drew (see the top of
 `tools/lab.mjs`).
 
-How the difficulty is made up (`web/src/sokoban/core/classify.js`):
+How the difficulty is made up (`web/src/crates/core/classify.js`):
 
 | Ingredient | Weight | Rises with |
 |------------|--------|-----------|
@@ -162,7 +162,7 @@ levels built on that are rated lower than they play.
 - Hard because of thinking (order, parking, getting behind a box), not because of walking distance or box count.
 - The first levels of a chapter teach the new tile in a few moves: one rule at a time, no way to get stuck by accident.
 - Every level in a chapter looks and plays differently from the others.
-- Original work: not a copy or variation of a published Sokoban level.
+- Original work: not a copy or variation of a published Crates level.
 
 - Not a repeat: no level may be the same as another one, rotated, mirrored or with the colours swapped, or differ
   from it in only a few cells (the same room with the boxes moved a little). `node tools/similar.mjs FILE.json` checks

@@ -4,7 +4,7 @@ import { createMemo, Show } from 'solid-js';
 import { filterIn, filterQuery } from '../../shared/LevelFilters';
 import { usePageClass } from '../../shared/page';
 import { missing } from '../state/filters';
-import { testing } from '../../sokoban/state/testing';
+import { testing } from '../../crates/state/testing';
 import { t } from '../i18n';
 import { LEVELS } from '../levels';
 import { save } from '../state/save';

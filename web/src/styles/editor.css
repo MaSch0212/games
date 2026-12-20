@@ -1,4 +1,4 @@
-/* Level editor (/sokoban/editor): the board fills the window; the palette sits beside it on wide screens and below it
+/* Level editor (/crates/editor): the board fills the window; the palette sits beside it on wide screens and below it
    on narrow ones */
 html:has(body.editor), body.editor { height: 100%; overflow: hidden; }
 body.editor {

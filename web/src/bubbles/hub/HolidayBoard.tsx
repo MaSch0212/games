@@ -3,8 +3,8 @@
 import { createMemo, onMount, Show } from 'solid-js';
 import { HolidayBoard as Board, type BoardGame } from '../../shared/HolidayBoard';
 import { now } from '../../shared/holiday';
-import { localToday } from '../../sokoban/state/daily';
-import { testing } from '../../sokoban/state/testing';
+import { localToday } from '../../crates/state/daily';
+import { testing } from '../../crates/state/testing';
 import { t } from '../i18n';
 import { Stars } from '../Stars';
 import { holidaySetOn, isOpen, refreshHolidays, type BubbleHolidayLevel, type BubbleHolidaySet } from '../state/holiday-levels';

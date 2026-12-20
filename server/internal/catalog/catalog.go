@@ -58,7 +58,7 @@ func HiveHashParts(tiling string, blocks []string) []string {
 	return append([]string{"tiling:" + tiling}, blocks...)
 }
 
-// Import replaces the campaign levels with those of the files, in one transaction: Sokoban's (levels.json) and
+// Import replaces the campaign levels with those of the files, in one transaction: Crates' (levels.json) and
 // Bubbles' and Hive's (bubbles.json and hive.json, which the app bundles; the server keeps them so progress and the
 // leaderboard know them). Levels of the former AI lab are campaign levels now (they kept their ids); what is left of
 // the lab is switched off.

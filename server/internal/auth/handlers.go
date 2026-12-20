@@ -69,13 +69,13 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/account/delete", s.signedIn(s.delete))
 	mux.HandleFunc("POST /api/account/username", s.signedIn(s.username))
 	mux.HandleFunc("GET /api/leaderboard", s.leaderboard)
-	mux.HandleFunc("GET /api/daily/{date}/results", s.dailyResults(games.Sokoban))
+	mux.HandleFunc("GET /api/daily/{date}/results", s.dailyResults(games.Crates))
 	mux.HandleFunc("GET /api/bubbles/daily/{date}/results", s.dailyResults(games.Bubbles))
 	mux.HandleFunc("GET /api/hive/daily/{date}/results", s.dailyResults(games.Hive))
-	// each game's progress has its own address: /api/progress for Sokoban (the first game), /api/<game>/progress after it
+	// each game's progress has its own address: /api/progress for Crates (the first game), /api/<game>/progress after it
 	for _, g := range games.All {
 		path := "/api/" + g.ID + "/progress"
-		if g.ID == games.Sokoban.ID {
+		if g.ID == games.Crates.ID {
 			path = "/api/progress"
 		}
 		mux.HandleFunc("GET "+path, s.signedIn(s.getProgress(g)))
@@ -513,7 +513,7 @@ func (s *Service) submitScore(w http.ResponseWriter, r *http.Request, user int64
 	}
 }
 
-// Each game with an editor has its own levels at its own address: /api/levels/... for Sokoban, /api/bubbles/levels/...
+// Each game with an editor has its own levels at its own address: /api/levels/... for Crates, /api/bubbles/levels/...
 // for Bubbles, /api/hive/levels/... for Hive. The handlers are alike; the community package checks and stores the levels of each.
 
 func (s *Service) getLevels(w http.ResponseWriter, r *http.Request, user int64) {

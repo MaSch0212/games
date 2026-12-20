@@ -362,7 +362,7 @@ describe('bubbles special bubbles', () => {
 });
 
 describe('bubbles levels', () => {
-  it('follows the campaign layout: the chapters, then the waves, with three times Sokoban\'s tiers and unique ids', () => {
+  it('follows the campaign layout: the chapters, then the waves, with three times Crates\'s tiers and unique ids', () => {
     expect(new Set(LEVELS.map((l) => l.id)).size).toBe(LEVELS.length);
     expect([...new Set(LEVELS.map((l) => l.chapter))]).toEqual([...CHAPTERS, 'mixed']);
     expect(LEVELS.map((l: any) => [l.chapter, l.wave ?? null, l.tier])).toEqual(campaignSlots(1).map((x: any) => [x.chapter, x.wave ?? null, x.tier]));

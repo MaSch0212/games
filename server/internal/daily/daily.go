@@ -1,5 +1,5 @@
 // Package daily makes the levels that are the same for everyone: the daily challenges, one generated level per day,
-// and the holiday levels (holiday.go). The generators are the app's own (web/src/sokoban/core/daily.js and
+// and the holiday levels (holiday.go). The generators are the app's own (web/src/crates/core/daily.js and
 // holidays.js), bundled into gen.js by tools/build-daily.mjs, embedded here and run with Node (the node on the PATH; the
 // container image has one). They have no clock in them, so a date always gives the same level.
 //
@@ -95,7 +95,7 @@ var (
 	setupErr  error
 )
 
-// setup finds Node and writes the embedded generators (Sokoban's, Bubbles' and Hive's) to the temp folder, once. Node is asked for its own path: a
+// setup finds Node and writes the embedded generators (Crates', Bubbles' and Hive's) to the temp folder, once. Node is asked for its own path: a
 // "node" on the PATH may be a version manager's launcher (mise, nvm), and stopping a launcher would leave the real Node
 // running on. The script file is named by its content, so servers of other versions on the same machine keep their own.
 func setup() (node string, files map[string]string, err error) {
@@ -114,7 +114,7 @@ func setup() (node string, files map[string]string, err error) {
 			}
 			return path
 		}
-		paths = map[string]string{"sokoban": write("games-daily", script), "bubbles": write("games-bubbles", bubblesScript),
+		paths = map[string]string{"crates": write("games-daily", script), "bubbles": write("games-bubbles", bubblesScript),
 			"hive": write("games-hive", hiveScript)}
 	})
 	return nodePath, paths, setupErr
@@ -124,7 +124,7 @@ func setup() (node string, files map[string]string, err error) {
 // result as JSON on stdout) and decodes its result into out. It returns ErrNoLevel when the function returns null, and
 // stops the process when ctx ends.
 func call(ctx context.Context, out any, name string, args ...any) error {
-	return run(ctx, "sokoban", out, name, args...)
+	return run(ctx, "crates", out, name, args...)
 }
 
 // callBubbles is call for Bubbles' generator (bubbles.js).

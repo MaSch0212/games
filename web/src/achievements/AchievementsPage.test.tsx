@@ -7,17 +7,17 @@ import { achievements, type Def } from './store';
 import { AchievementToast } from './Toast';
 
 const def = (name: string, goals: number[], hidden = false): Def => ({
-  id: 'sokoban.' + name, game: 'sokoban', group: 'g', icon: 'star', hidden,
+  id: 'crates.' + name, game: 'crates', group: 'g', icon: 'star', hidden,
   tiers: goals.map((goal, i) => ({ medal: (['bronze', 'silver', 'gold'] as const)[i], goal })),
   title: () => 'Title ' + name, text: (n) => `Do ${name} ${n} times`,
 });
 
 function serve() {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    if (url === '/games.json') return Response.json([{ id: 'sokoban', title: 'Crates', icon: 'package' }]);
+    if (url === '/games.json') return Response.json([{ id: 'crates', title: 'Crates', icon: 'package' }]);
     if (url === '/api/auth/providers') return Response.json({ providers: ['google'] });
     if (url === '/api/account') return Response.json({ identities: [{ provider: 'google', name: 'Ann', email: '' }] });
-    if (url === '/api/achievements/stats') return Response.json({ players: { sokoban: 8, global: 10 }, earned: { 'sokoban.wins': [4, 1] } });
+    if (url === '/api/achievements/stats') return Response.json({ players: { crates: 8, global: 10 }, earned: { 'crates.wins': [4, 1] } });
     return new Response('no', { status: 404 });
   }));
 }
@@ -25,20 +25,20 @@ function serve() {
 test('the page lists the achievements with their medals, progress and how many players hold them', async () => {
   serve();
   await account.refreshAccount();
-  const values: Record<string, number> = { 'sokoban.wins': 7, 'sokoban.secret': 0 };
+  const values: Record<string, number> = { 'crates.wins': 7, 'crates.secret': 0 };
   achievements.register({
-    game: 'sokoban', defs: [def('wins', [5, 10, 20]), def('secret', [1], true)], counters: [],
+    game: 'crates', defs: [def('wins', [5, 10, 20]), def('secret', [1], true)], counters: [],
     groups: [{ id: 'g', title: () => 'Group' }], ready: async () => {}, values: () => values,
   });
   await achievements.check();
-  window.history.replaceState(null, '', '/achievements#sokoban');
+  window.history.replaceState(null, '', '/achievements#crates');
   render(() => (
     <Router root={(p) => <>{p.children}<AchievementToast /></>}>
       <Route path="/achievements" component={AchievementsPage} />
     </Router>
   ));
   const card = await vi.waitFor(() => {
-    const c = document.querySelector<HTMLElement>('[data-id="sokoban.wins"]');
+    const c = document.querySelector<HTMLElement>('[data-id="crates.wins"]');
     if (!c) throw new Error('not there yet');
     return c;
   });
@@ -49,14 +49,14 @@ test('the page lists the achievements with their medals, progress and how many p
   await vi.waitFor(() => expect(card.textContent).toContain('50%')); // 4 of 8 players hold bronze
   expect(card.textContent).toContain('13%');
   // a secret stays one until earned
-  const secret = document.querySelector<HTMLElement>('[data-id="sokoban.secret"]')!;
+  const secret = document.querySelector<HTMLElement>('[data-id="crates.secret"]')!;
   expect(secret.textContent).toContain('Secret achievement');
   expect(secret.textContent).not.toContain('Title secret');
 
   // the first check gave what was there without fuss: one welcome
   expect(screen.getByRole('status').textContent).toContain('You already earned an achievement');
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-  values['sokoban.secret'] = 1;
+  values['crates.secret'] = 1;
   await achievements.check();
   const toast = await screen.findByRole('status');
   expect(toast.textContent).toContain('Bronze achievement unlocked');

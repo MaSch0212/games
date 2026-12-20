@@ -1,6 +1,6 @@
 // Bubbles: the holiday looks of the board (shared/holiday.ts says which holiday it is). Only looks: a bubble keeps its
 // colour and symbol. Everything is in the renderer's canvas units (one bubble = 1). The character's outfit comes from
-// Sokoban (sokoban/game/paint.js setDeco), like the holiday itself.
+// Crates (crates/game/paint.js setDeco), like the holiday itself.
 const TAU = Math.PI * 2;
 const BULBS = ['#ff5c5c', '#ffd23f', '#5ed39a', '#5aa9ff', '#ff7eb6'];
 const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };

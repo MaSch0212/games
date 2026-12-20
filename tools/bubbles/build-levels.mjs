@@ -2,7 +2,7 @@
 // tools/bubbles/levels/solutions.json (docs/bubbles-generator.md, "The campaign of 2130 levels"). The layout is
 // core/features.js campaignSlots: 17 chapters (the basics, every special, the fireflies, the power meter), each three
 // levels built by hand (tools/bubbles/levels/tutorials.built.json, made by tools/bubbles/hand.mjs) and twelve
-// generated ones; then 75 waves of 25 levels with every special mixed. The tiers add up to three times Sokoban's.
+// generated ones; then 75 waves of 25 levels with every special mixed. The tiers add up to three times Crates'.
 //   node tools/bubbles/build-levels.mjs            keeps the levels already there whose slot is the same and whose
 //                                                  solution still replays
 //   node tools/bubbles/build-levels.mjs --fresh    starts over (changes every level and its id)

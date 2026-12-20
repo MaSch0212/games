@@ -1,4 +1,4 @@
-/* Bubbles: what the game page needs beyond Sokoban's layout (game.css), which it shares */
+/* Bubbles: what the game page needs beyond Crates' layout (game.css), which it shares */
 .bubbles-stage { max-width: 520px; }
 /* a phone: the stage reaches the screen's edges, past the page's padding, so the board can take the whole width */
 @media (max-width: 560px) { #stage.bubbles-stage { width: 100vw; max-width: 100vw; margin-inline: calc(50% - 50vw); } .bubbles-stage canvas { border-radius: 6px; } }

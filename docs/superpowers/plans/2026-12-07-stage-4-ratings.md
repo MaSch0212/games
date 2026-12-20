@@ -54,13 +54,13 @@ storage and sends it whenever the server can be reached.
 ### Task 2: Stars in the "Level complete" dialog
 
 **Files:**
-- Create: `web/src/sokoban/state/{ratings.ts,ratings.test.ts}`, `web/src/sokoban/game/{RateLevel.tsx,RateLevel.test.tsx}`
+- Create: `web/src/crates/state/{ratings.ts,ratings.test.ts}`, `web/src/crates/game/{RateLevel.tsx,RateLevel.test.tsx}`
 - Modify: `game/{WinDialog.tsx,Game.tsx}`, `strings.ts`, `main.tsx`, `vite.config.ts` (`__APP_VERSION__`),
   `styles/game.css`, `README.md`
 
 **Interfaces:**
 - `ratingOf(id): number` (0 = not rated), `rate(level: {id, rows}, stars): void`, `flush(): Promise<void>`,
-  `canRate(id): boolean` (v4 UUID only). Storage key `games.sokoban.ratings.v1`.
+  `canRate(id): boolean` (v4 UUID only). Storage key `games.crates.ratings.v1`.
 - `flush` sends oldest first; drops an entry on success or a 4xx refusal (not 408/429); stops on no network or 5xx;
   one flush at a time. Runs after `rate`, at start and when the network returns.
 - `<RateLevel level={def}/>`: five buttons "Rate N of 5 stars"; after a vote they show it and are disabled.

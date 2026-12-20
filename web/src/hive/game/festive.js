@@ -1,4 +1,4 @@
-// Hive: the holiday looks of the board (shared/holiday.ts says which holiday it is; Pim's outfit comes from Sokoban's
+// Hive: the holiday looks of the board (shared/holiday.ts says which holiday it is; Pim's outfit comes from Crates'
 // wardrobe, like the holiday itself). Only looks: a cap stays a cap, an opened cell, its number and the clues look as on
 // any other day. The caps (covered cells) get a touch of the holiday (snow, glitter, flowers, confetti, a wax heart,
 // cobwebs and lanterns, googly eyes), the smoker puffs the holiday (snowflakes, sparkles, petals, confetti, hearts, wisps,

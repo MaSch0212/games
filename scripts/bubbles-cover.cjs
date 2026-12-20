@@ -45,7 +45,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
     const board = window.__board, L = window.__L;
     const W = 1200, H = 675, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
-    // backdrop: night blue with warm and violet glows, as Sokoban's
+    // backdrop: night blue with warm and violet glows, as Crates'
     const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1f2747'); bg.addColorStop(1, '#10131d');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     for (const [x, y, rr, c] of [[W * 0.85, H * 0.15, 420, 'rgba(56, 208, 224, 0.22)'], [W * 0.1, H * 0.95, 460, 'rgba(169, 124, 255, 0.3)'], [W * 0.45, H * 0.4, 520, 'rgba(80, 140, 255, 0.18)']]) {

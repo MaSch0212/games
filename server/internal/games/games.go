@@ -11,7 +11,7 @@ type Game struct {
 	Daily    string   // one level a day (daily)
 	Holiday  string   // the holiday levels (daily)
 	Other    []string // further collections whose progress is kept (the players' own levels)
-	// Scored: a result is points, the more the better (Bubbles); otherwise moves, the fewer the better (Sokoban).
+	// Scored: a result is points, the more the better (Bubbles); otherwise moves, the fewer the better (Crates).
 	Scored bool
 	// Mistakes: a result is the mistakes made, the fewer the better, and 0 is a result (Hive); a game of moves needs 1.
 	Mistakes bool
@@ -23,11 +23,11 @@ type Game struct {
 }
 
 var (
-	Sokoban = Game{ID: "sokoban", Campaign: "campaign", Daily: "daily", Holiday: "holiday", Other: []string{"community"}}
+	Crates  = Game{ID: "crates", Campaign: "campaign", Daily: "daily", Holiday: "holiday", Other: []string{"community"}}
 	Bubbles = Game{ID: "bubbles", Campaign: "bubbles-campaign", Daily: "bubbles-daily", Holiday: "bubbles-holiday", Other: []string{"bubbles-community"}, Scored: true, SeenPrefix: "bubbles-"}
 	Hive    = Game{ID: "hive", Campaign: "hive-campaign", Daily: "hive-daily", Holiday: "hive-holiday", Other: []string{"hive-community"}, Mistakes: true, Swift: true, SeenPrefix: "hive-"}
 	// All, in the order the app shows them.
-	All = []Game{Sokoban, Bubbles, Hive}
+	All = []Game{Crates, Bubbles, Hive}
 )
 
 // MinBest is the smallest result of a win: 0 mistakes, or 1 move or point.

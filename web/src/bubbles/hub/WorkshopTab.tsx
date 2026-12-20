@@ -1,4 +1,4 @@
-// The "Workshop" tab, as Sokoban's: the player's own levels (to edit, play and share) and the levels other players
+// The "Workshop" tab, as Crates': the player's own levels (to edit, play and share) and the levels other players
 // shared, with the overview's filter.
 import { A, useNavigate } from '@solidjs/router';
 import { createEffect, For, onMount, Show } from 'solid-js';

@@ -10,9 +10,9 @@ import { VolumeRow } from '../shared/VolumeRow';
 import { chosenTheme, setTheme, type Theme } from '../shared/theme';
 import { HOLIDAY_ICON, HOLIDAYS, holidaysOn, previewHoliday, previewShown, setHolidaysOn, type Preview } from '../shared/holiday';
 import { usePageClass } from '../shared/page';
-import { Wardrobe } from '../sokoban/Wardrobe';
-import { tr } from '../sokoban/i18n';
-import { testing } from '../sokoban/state/testing';
+import { Wardrobe } from '../crates/Wardrobe';
+import { tr } from '../crates/i18n';
+import { testing } from '../crates/state/testing';
 import { leftHanded, setLeftHanded } from '../shared/prefs';
 
 const { t, lang } = createI18n({

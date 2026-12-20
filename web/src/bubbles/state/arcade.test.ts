@@ -32,7 +32,7 @@ describe('bubbles arcade save', () => {
       { game: 'bubbles', mode: 'zen', day: localDay(), value: 20 }, // less than here: stays 30
       { game: 'bubbles', mode: 'zen', day: '2026-01-02', value: 500 },
       { game: 'bubbles', mode: 'rush', day: '2026-01-02', value: 90_000 },
-      { game: 'sokoban', mode: 'zen', day: '2026-01-03', value: 7 },
+      { game: 'crates', mode: 'zen', day: '2026-01-03', value: 7 },
     ]);
     expect(a.zenTotal()).toBe(530);
     expect(a.rushBest()).toBe(90_000);

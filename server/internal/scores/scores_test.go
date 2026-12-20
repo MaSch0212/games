@@ -57,7 +57,7 @@ func TestSubmitChecksTheInput(t *testing.T) {
 		game, mode, day string
 		value           int64
 	}{
-		{"sokoban", "zen", "2026-12-17", 1},              // no such game
+		{"crates", "zen", "2026-12-17", 1},               // no such game
 		{"bubbles", "endless", "2026-12-17", 1},          // no such mode
 		{"bubbles", "zen", "2026-12-17", -1},             // negative
 		{"bubbles", "zen", "2026-12-17", 10_000_000_001}, // too much

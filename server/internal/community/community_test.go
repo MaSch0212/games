@@ -260,7 +260,7 @@ func TestBubblesDraftsSync(t *testing.T) {
 		t.Fatalf("got  %s\nwant %s", raw, want)
 	}
 	if mine, _ := Mine(ctx, d, u); len(mine) != 0 {
-		t.Fatalf("a Bubbles level among the Sokoban ones: %+v", mine)
+		t.Fatalf("a Bubbles level among the Crates ones: %+v", mine)
 	}
 }
 
@@ -270,11 +270,11 @@ func TestBubblesPublish(t *testing.T) {
 	level := BubblesLevel{ID: levelA, Name: "Pop", Author: "Ann", Rows: board, Seed: 42, Powers: true, Check: bubbleOK, UpdatedAt: 10}
 	for _, c := range []BubblesCheck{
 		{Status: "unsolvable"},
-		{Status: "ok", Par: 4, Shots: 12, Points: 900, Stars: []int{300, 600}, Tier: 2, Label: "Medium"},        // two stars
-		{Status: "ok", Par: 4, Shots: 3, Points: 900, Stars: []int{300, 600, 800}, Tier: 2, Label: "Medium"},    // fewer shots than par
-		{Status: "ok", Par: 4, Shots: 12, Points: 700, Stars: []int{300, 600, 800}, Tier: 2, Label: "Medium"},   // more for stars than there is
-		{Status: "ok", Par: 4, Shots: 12, Points: 900, Stars: []int{0, 600, 800}, Tier: 2, Label: "Medium"},     // a star for nothing
-		{Status: "ok", Par: 4, Shots: 12, Points: 900, Stars: []int{300, 600, 800}, Tier: 6, Label: "Medium"},   // no such tier
+		{Status: "ok", Par: 4, Shots: 12, Points: 900, Stars: []int{300, 600}, Tier: 2, Label: "Medium"},         // two stars
+		{Status: "ok", Par: 4, Shots: 3, Points: 900, Stars: []int{300, 600, 800}, Tier: 2, Label: "Medium"},     // fewer shots than par
+		{Status: "ok", Par: 4, Shots: 12, Points: 700, Stars: []int{300, 600, 800}, Tier: 2, Label: "Medium"},    // more for stars than there is
+		{Status: "ok", Par: 4, Shots: 12, Points: 900, Stars: []int{0, 600, 800}, Tier: 2, Label: "Medium"},      // a star for nothing
+		{Status: "ok", Par: 4, Shots: 12, Points: 900, Stars: []int{300, 600, 800}, Tier: 6, Label: "Medium"},    // no such tier
 		{Status: "ok", Par: 301, Shots: 320, Points: 900, Stars: []int{300, 600, 800}, Tier: 2, Label: "Medium"}, // par too high
 	} {
 		l := level
@@ -316,16 +316,16 @@ func TestBubblesPublish(t *testing.T) {
 	if raw, _ := json.Marshal(list[0]); data != string(raw) {
 		t.Fatalf("levels.data %s, listed %s", data, raw)
 	}
-	if sokoban, _ := List(ctx, d); len(sokoban) != 0 {
-		t.Fatalf("a Bubbles level shared as Sokoban: %+v", sokoban)
+	if crates, _ := List(ctx, d); len(crates) != 0 {
+		t.Fatalf("a Bubbles level shared as Crates: %+v", crates)
 	}
-	// progress on it is Bubbles progress, not Sokoban's
+	// progress on it is Bubbles progress, not Crates'
 	progress, err := accounts.MergeGame(ctx, d, u, games.Bubbles, accounts.Progress{Best: map[string]int{levelA: 700}})
 	if err != nil || progress.Best[levelA] != 700 {
 		t.Fatalf("progress: %+v %v", progress, err)
 	}
 	if progress, _ := accounts.Load(ctx, d, u); len(progress.Best) != 0 {
-		t.Fatalf("Sokoban progress: %+v", progress)
+		t.Fatalf("Crates progress: %+v", progress)
 	}
 
 	// deleting the account takes it off the list
@@ -350,13 +350,13 @@ func TestTheGamesKeepTheirLevelsApart(t *testing.T) {
 		t.Fatalf("Bubbles levels: %+v", got)
 	}
 	if got := must(Sync(ctx, d, u, []Level{{ID: levelB, Name: "taken", Rows: room, UpdatedAt: 99}})); len(got) != 1 || got[0].ID != levelA || got[0].Name != "box" {
-		t.Fatalf("Sokoban levels: %+v", got)
+		t.Fatalf("Crates levels: %+v", got)
 	}
 	if _, err := PublishBubbles(ctx, d, u, BubblesLevel{ID: levelA, Rows: board, Check: bubbleOK, UpdatedAt: 99}); !errors.Is(err, ErrNotYours) {
-		t.Fatalf("a Sokoban id published for Bubbles: %v", err)
+		t.Fatalf("a Crates id published for Bubbles: %v", err)
 	}
 	if _, err := Publish(ctx, d, u, Level{ID: levelB, Rows: room, Check: ok, UpdatedAt: 99}); !errors.Is(err, ErrNotYours) {
-		t.Fatalf("a Bubbles id published for Sokoban: %v", err)
+		t.Fatalf("a Bubbles id published for Crates: %v", err)
 	}
 	if got := must2(MineBubbles(ctx, d, u)); got[0].Name != "pop" {
 		t.Fatalf("Bubbles level changed: %+v", got[0])
@@ -366,15 +366,15 @@ func TestTheGamesKeepTheirLevelsApart(t *testing.T) {
 	must1(Publish(ctx, d, u, Level{ID: levelA, Name: "box", Rows: room, Check: ok, UpdatedAt: 20}))
 	must1(PublishBubbles(ctx, d, u, BubblesLevel{ID: levelB, Rows: board, Check: bubbleOK, UpdatedAt: 20}))
 	if list, _ := List(ctx, d); len(list) != 1 || list[0].ID != levelA {
-		t.Fatalf("Sokoban list: %+v", list)
+		t.Fatalf("Crates list: %+v", list)
 	}
 	if list, _ := ListBubbles(ctx, d); len(list) != 1 || list[0].ID != levelB {
 		t.Fatalf("Bubbles list: %+v", list)
 	}
-	// a Sokoban level stays in the shape it always had
+	// a Crates level stays in the shape it always had
 	raw, _ := json.Marshal(must(Mine(ctx, d, u))[0])
 	if s := string(raw); strings.Contains(s, "seed") || strings.Contains(s, "powers") || !strings.HasPrefix(s, `{"id":"`+levelA+`","name":"box","rows":["#####","#@$.#","#####"],"check":{"status":"ok","par":1,"score":3,"tier":1,"label":"Easy"},"updatedAt":20,"publishedAt":`) {
-		t.Fatalf("Sokoban level: %s", s)
+		t.Fatalf("Crates level: %s", s)
 	}
 }
 

@@ -3,7 +3,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach } from 'vitest';
 import { cleanup } from '@solidjs/testing-library';
 import { reloadAccount } from '../shared/account';
-import { forgetCatalog } from '../sokoban/state/levels';
+import { forgetCatalog } from '../crates/state/levels';
 import { achievements } from '../achievements/store';
 
 afterEach(() => {

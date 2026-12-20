@@ -53,9 +53,9 @@ func TestHiveLevelsAreGeneratedStoredAndServed(t *testing.T) {
 	if err != nil || len(served) != 1 || string(served[0]) != string(raw) {
 		t.Fatalf("served %s %v", served, err)
 	}
-	// the Sokoban challenges know nothing of it
+	// the Crates challenges know nothing of it
 	if s, _ := Released(ctx, d, after); len(s) != 0 {
-		t.Fatalf("a Hive level among Sokoban's: %s", s)
+		t.Fatalf("a Hive level among Crates': %s", s)
 	}
 }
 

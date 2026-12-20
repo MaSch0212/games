@@ -16,7 +16,7 @@ import (
 type DailyResult struct {
 	Rank     int    `json:"rank"`
 	Username string `json:"username"`
-	Moves    int    `json:"moves,omitempty"`    // Sokoban: the fewest moves without a tip, else with one
+	Moves    int    `json:"moves,omitempty"`    // Crates: the fewest moves without a tip, else with one
 	Points   int    `json:"points,omitempty"`   // a scored game (Bubbles): the highest score
 	Mistakes *int   `json:"mistakes,omitempty"` // Hive: the fewest mistakes without a tip, else with one (0 is sent)
 	Seconds  int    `json:"seconds,omitempty"`  // Hive: the fastest win without a tip, when known
@@ -32,13 +32,13 @@ type DailyResult struct {
 // DailyResults of a daily challenge: who solved it and how.
 type DailyResults struct {
 	Date    string        `json:"date"`
-	Par     int           `json:"par"`    // Sokoban: the fewest moves possible; Bubbles: the fewest shots; Hive: seconds
+	Par     int           `json:"par"`    // Crates: the fewest moves possible; Bubbles: the fewest shots; Hive: seconds
 	Solved  int           `json:"solved"` // players with a username who solved it
 	Entries []DailyResult `json:"entries"`
 	Me      *DailyResult  `json:"me"`
 }
 
-// Daily lists the players with a username who solved a game's challenge of date: the best result first (Sokoban: the
+// Daily lists the players with a username who solved a game's challenge of date: the best result first (Crates: the
 // fewest moves, wins without a tip before those with one; Bubbles: the most points; Hive: the fewest mistakes, wins
 // without a tip first, then the fastest win), then those who solved it on its day. me is the asking player (0: not signed in). It returns sql.ErrNoRows when there is no released challenge for the
 // date.

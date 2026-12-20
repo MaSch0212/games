@@ -1,4 +1,4 @@
-// Benchmark for the Sokoban core (fast.js and what is built on it): solving, classifying, stuck checks and generating,
+// Benchmark for the Crates core (fast.js and what is built on it): solving, classifying, stuck checks and generating,
 // on a fixed workload, so two versions of the code can be compared. Prints the time per section (median, min and max
 // over the runs) and a fingerprint of every result: a speed-up must leave the fingerprint unchanged.
 //   node tools/bench.mjs [--runs 3] [--only solve,classify,stuck,generate] [--quick] [--levels other-levels.json]
@@ -10,12 +10,12 @@
 //   generate  endless generation (generateLevel) with fixed seeds and a fixed number of tries instead of a time budget
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { parseLevel, step, stateKey } from '../web/src/sokoban/core/engine.js';
-import { search } from '../web/src/sokoban/core/solver.js';
-import { solve, measure } from '../web/src/sokoban/core/analyze.js';
-import { Search } from '../web/src/sokoban/core/fast.js';
-import { makeRng, layout, proposeGoals } from '../web/src/sokoban/core/generator.js';
-import { configFor, generateLevel, WANT, SIZE_CFG } from '../web/src/sokoban/core/endless-gen.js';
+import { parseLevel, step, stateKey } from '../web/src/crates/core/engine.js';
+import { search } from '../web/src/crates/core/solver.js';
+import { solve, measure } from '../web/src/crates/core/analyze.js';
+import { Search } from '../web/src/crates/core/fast.js';
+import { makeRng, layout, proposeGoals } from '../web/src/crates/core/generator.js';
+import { configFor, generateLevel, WANT, SIZE_CFG } from '../web/src/crates/core/endless-gen.js';
 
 const argv = process.argv;
 const arg = (name, def) => { const i = argv.indexOf('--' + name); return i > 0 ? argv[i + 1] : def; };

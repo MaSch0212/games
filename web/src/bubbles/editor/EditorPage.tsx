@@ -1,7 +1,7 @@
 // The Bubbles level editor, for the Workshop: a board of 11 columns drawn by the game's own renderer, a palette of
 // every bubble the campaign has, the colour to place them in, a new draw of the bubbles to shoot and the power meter.
 // Every change is checked in a worker (core/check.js): whether the level can be played, its par, shot limit, star
-// lines and difficulty. Saved by hand, as in Sokoban's editor; a level that can be cleared can be played and shared.
+// lines and difficulty. Saved by hand, as in Crates' editor; a level that can be cleared can be played and shared.
 import { useBeforeLeave, useNavigate, useParams } from '@solidjs/router';
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
 import { signedIn, signInEnabled, username } from '../../shared/account';

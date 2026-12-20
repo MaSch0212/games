@@ -66,9 +66,9 @@ levels without a new release.
 
 ### Layout
 
-- `web/`: SolidJS app (TypeScript), one single-page app with routes for the game list, the Sokoban overview (Levels,
+- `web/`: SolidJS app (TypeScript), one single-page app with routes for the game list, the Crates overview (Levels,
   Endless, AI lab) and the game.
-- `web/src/sokoban/core/`: engine, solver, classifier and generator stay plain JavaScript, because `tools/*.mjs` use
+- `web/src/crates/core/`: engine, solver, classifier and generator stay plain JavaScript, because `tools/*.mjs` use
   them in Node. The canvas renderer stays imperative, wrapped in a component.
 - `server/`: Go, `net/http`, SQLite through `modernc.org/sqlite` (no CGO), embedded numbered migrations.
 - The port keeps the current features, look, languages (en, de) and stuck/endless web workers.

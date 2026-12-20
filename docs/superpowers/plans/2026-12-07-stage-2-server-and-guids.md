@@ -25,7 +25,7 @@ and imports into SQLite at every start. The app loads one catalog document from 
 1. Restart on an existing database: no duplicates, version unchanged when the files are unchanged (Task 2).
 2. A level removed or edited in the files: removed one leaves the catalog but stays in the table; edited one keeps its
    id and changes the version (Task 2).
-3. Deep link reload on the server (`/sokoban/level/3`) serves the app; an unknown `/api/...` path is a 404, not HTML;
+3. Deep link reload on the server (`/crates/level/3`) serves the app; an unknown `/api/...` path is a 404, not HTML;
    no path escapes `WEB_DIR` (Task 3).
 4. Server unreachable: the app shows the load error, no blank page (Task 4).
 5. Endless entries stored with the old `e<n>` ids still open after the change (Task 4).
@@ -98,7 +98,7 @@ and imports into SQLite at every start. The app loads one catalog document from 
 - `main`: reads the environment, imports, serves with read and write timeouts, shuts down on SIGTERM;
   `games-server -healthcheck` requests `/api/health` on `PORT` and exits 0 or 1.
 
-- [ ] Step 1: `httptest` tests for each line above, including `GET /sokoban/level/3` returning the index,
+- [ ] Step 1: `httptest` tests for each line above, including `GET /crates/level/3` returning the index,
   `GET /api/nope` returning 404 JSON and `GET /../go.mod` not leaving the web root.
 - [ ] Step 2: `go test ./...`. Expected: FAIL.
 - [ ] Step 3: Implement.
@@ -109,7 +109,7 @@ and imports into SQLite at every start. The app loads one catalog document from 
 
 **Files:**
 - Create: `web/src/shared/uuid.ts`
-- Modify: `web/src/sokoban/state/{levels.ts,endless.ts,types.ts}`, tests that stub fetch, `vite.config.ts` (proxy
+- Modify: `web/src/crates/state/{levels.ts,endless.ts,types.ts}`, tests that stub fetch, `vite.config.ts` (proxy
   `/api` to `localhost:8080`), `package.json` (`server`, `test:go`, `check`), `.claude/launch.json`, `README.md`
 
 **Interfaces:**

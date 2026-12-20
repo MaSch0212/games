@@ -1,7 +1,7 @@
 // Draws the app icons into web/public (the favicon is Pim alone, on a clear background): Pim, the character of every game, in the middle of the app's background, with a
 // soft shadow below and the background lighter at the top. (iOS 26 gives a web app's icon such a background and
 // shadow only when the icon is transparent, and then on a grey of its own; drawn here they keep the app's colours.) Pim is
-// drawn as the games draw Pim (drawPlayer in web/src/sokoban/game/paint.js), at rest. One
+// drawn as the games draw Pim (drawPlayer in web/src/crates/game/paint.js), at rest. One
 // description of the shapes makes both the SVG favicon and the PNGs. Run after changing the artwork:
 //   node tools/make-icons.mjs
 import { writeFileSync } from 'node:fs';

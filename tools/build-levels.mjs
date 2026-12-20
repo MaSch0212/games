@@ -17,8 +17,8 @@
 // Usage: node tools/build-levels.mjs [--hard 30] [--expert 40] [--master 30] [--fresh] [--replace id,...]
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { rate } from '../web/src/sokoban/core/endless-gen.js';
-import { makeRng } from '../web/src/sokoban/core/generator.js';
+import { rate } from '../web/src/crates/core/endless-gen.js';
+import { makeRng } from '../web/src/crates/core/generator.js';
 import { similarLevels, TOO_SIMILAR } from './similar.mjs';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? Number(process.argv[i + 1]) : def; };

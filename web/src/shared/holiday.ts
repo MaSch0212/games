@@ -4,7 +4,7 @@
 // on from the time it was set to, so a countdown runs. It is honoured only on localhost and the Vite dev server.
 // The decorations only ever change looks: box colours, targets and tiles stay as they are.
 import { createSignal } from 'solid-js';
-import { easterSunday as easterDate, holidayDays as holidayDates } from '../sokoban/core/holidays.js';
+import { easterSunday as easterDate, holidayDays as holidayDates } from '../crates/core/holidays.js';
 
 export type HolidayId = 'christmas' | 'newyear' | 'easter' | 'carnival' | 'valentine' | 'halloween' | 'aprilfools';
 export const HOLIDAYS: HolidayId[] = ['christmas', 'newyear', 'easter', 'carnival', 'valentine', 'halloween', 'aprilfools'];
@@ -24,7 +24,7 @@ export const easterSunday = (year: number): Date => local(easterDate(year));
 
 /**
  * The first and last day of each holiday in `year` (both included). New Year runs from 31 December into `year` + 1.
- * The calendar is the one the server makes the holiday levels by (sokoban/core/holidays.js).
+ * The calendar is the one the server makes the holiday levels by (crates/core/holidays.js).
  */
 export function holidayDays(id: HolidayId, year: number): [Date, Date] {
   const [from, to] = holidayDates(id, year) as [string, string];
@@ -62,7 +62,7 @@ export function previewDate(id: HolidayId, from = new Date()): Date {
 const SHIFT = 'games.clockShift';
 const OFF = 'games.holidays'; // "off" while the player switched the decorations off
 
-/** Served from this computer, or by `pnpm dev` (the same rule as Sokoban's testing mode). */
+/** Served from this computer, or by `pnpm dev` (the same rule as Crates' testing mode). */
 function localApp(host = typeof location === 'undefined' ? '' : location.hostname) {
   return import.meta.env.DEV || host === 'localhost' || host.endsWith('.localhost') || host === '127.0.0.1' || host === '[::1]' || host === '::1';
 }

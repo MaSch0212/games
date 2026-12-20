@@ -9,17 +9,17 @@ challenge on its own day, streaks, whole weeks on time), and also catching up on
 
 ## The achievements
 
-A new section of the Sokoban achievements, "Daily challenges" (`group: 'daily'`), after Endless. All visible from the
+A new section of the Crates achievements, "Daily challenges" (`group: 'daily'`), after Endless. All visible from the
 start; their medals count for Achievement Hunter like every other.
 
 | id | Name | Counts | Goals |
 |---|---|---|---|
-| `sokoban.punctual` | Punctual | dailies solved on their own day | 7 / 30 / 100 |
-| `sokoban.daily-habit` | Daily Habit | the longest run of days in a row solved on their day | 3 / 7 / 30 |
-| `sokoban.perfect-week` | Perfect Week | weeks (Monday to Sunday) with all seven days solved on their day | 1 / 4 / 12 |
-| `sokoban.regular` | Regular | dailies solved, any day | 10 / 50 / 150 |
-| `sokoban.week-complete` | Week Complete | weeks with all seven days solved, any day | 1 / 5 / 15 |
-| `sokoban.sunday-best` | Sunday Best | Sunday challenges (the big room) solved, any day | 1 / 5 / 20 |
+| `crates.punctual` | Punctual | dailies solved on their own day | 7 / 30 / 100 |
+| `crates.daily-habit` | Daily Habit | the longest run of days in a row solved on their day | 3 / 7 / 30 |
+| `crates.perfect-week` | Perfect Week | weeks (Monday to Sunday) with all seven days solved on their day | 1 / 4 / 12 |
+| `crates.regular` | Regular | dailies solved, any day | 10 / 50 / 150 |
+| `crates.week-complete` | Week Complete | weeks with all seven days solved, any day | 1 / 5 / 15 |
+| `crates.sunday-best` | Sunday Best | Sunday challenges (the big room) solved, any day | 1 / 5 / 20 |
 
 ## Decisions
 
@@ -29,10 +29,10 @@ start; their medals count for Achievement Hunter like every other.
   values do not wait for it, and solves from other devices count at once.
 - The longest run is worked out from all on-time dates, not kept as a counter: it is never lost, on any device.
 - No server change: achievements are counted in the app.
-- English and German texts; tests in `web/src/sokoban/achievements.test.ts`.
+- English and German texts; tests in `web/src/crates/achievements.test.ts`.
 
 ## Approaches
 
-Only one fits: values in the Sokoban source, like the other achievements. A server-side count would split
-achievements between app and server; a separate achievement source for the dailies would duplicate the Sokoban one's
+Only one fits: values in the Crates source, like the other achievements. A server-side count would split
+achievements between app and server; a separate achievement source for the dailies would duplicate the Crates one's
 data for no gain.

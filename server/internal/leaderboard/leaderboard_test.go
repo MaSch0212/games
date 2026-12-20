@@ -86,7 +86,7 @@ func TestBoardsRankPlayersWithAUsername(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(boards) != 6 || boards[0].Game != Overall || boards[1].Game != "sokoban" || boards[1].Levels != 2 || boards[2].Game != "bubbles" || boards[2].Mode != "" ||
+	if len(boards) != 6 || boards[0].Game != Overall || boards[1].Game != "crates" || boards[1].Levels != 2 || boards[2].Game != "bubbles" || boards[2].Mode != "" ||
 		boards[3].Game != "hive" || boards[3].Mode != "" ||
 		boards[4].Game != "bubbles" || boards[4].Mode != "zen" || boards[4].Unit != "points" || boards[5].Mode != "rush" || boards[5].Unit != "ms" {
 		t.Fatalf("boards: %+v", boards)

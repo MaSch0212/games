@@ -149,8 +149,8 @@ export const WAVES = {
   fireflies: 0.14, powers: 0.2, heavy: 0.3, tall: { chance: [0, 0.25], size: [1.4, 2] },
 };
 /**
- * How many levels of each tier the whole campaign has: three times Sokoban's (74 / 101 / 225 / 200 / 110 of 710), as
- * Bubbles gives a third of Sokoban's points per level (server/internal/leaderboard/bubbles.go): finishing every level
+ * How many levels of each tier the whole campaign has: three times Crates' (74 / 101 / 225 / 200 / 110 of 710), as
+ * Bubbles gives a third of Crates' points per level (server/internal/leaderboard/bubbles.go): finishing every level
  * is worth the same in both games.
  */
 export const CAMPAIGN_TIERS = [222, 303, 675, 600, 330];

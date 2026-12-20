@@ -6,13 +6,14 @@ A collection of small browser games, built as one [SolidJS](https://www.solidjs.
 
 | Game | Folder |
 |------|--------|
-| Crates | `web/src/sokoban/` |
+| Crates | `web/src/crates/` |
 | Bubbles | `web/src/bubbles/` |
 | Hive | `web/src/hive/` |
 
-Crates is a Sokoban-style game. Players see it as **Crates** ("Sokoban" is a registered trademark of Falcon Co., Ltd.,
-so the name is never shown in the app). The code, the routes (`/sokoban`), the API, the save keys and these docs still
-call it Sokoban, which keeps links and saved progress working.
+Crates had another name before, a trademark that is not ours to use. The old name is kept only where it leads to the
+new one: the redirect from its former addresses (`FormerAddress` in `web/src/App.tsx`), the move of the data saved on
+the device (`web/src/shared/renamed.ts`), the server's migration `0017_crates.sql` (with the released migrations before
+it, which never change) and the achievement ids an app from before the rename still sends (`achievements.go`).
 
 ## Running locally
 
@@ -25,13 +26,13 @@ pnpm dev        # http://localhost:5173, passes /api to the server
 pnpm check      # typecheck, tests, level checks, Go tests, build
 ```
 
-Testing mode: open the app with `?test` (e.g. `http://localhost:5173/sokoban?test`) to open every campaign level and get
-unlimited tips on every level; `?test=0` or "Switch off" on the Sokoban page ends it. It is remembered on the device and
+Testing mode: open the app with `?test` (e.g. `http://localhost:5173/crates?test`) to open every campaign level and get
+unlimited tips on every level; `?test=0` or "Switch off" on the Crates page ends it. It is remembered on the device and
 works only on `localhost` or the dev server, never on the public site.
 
 The local server (`-dev`, as `pnpm server` starts it) also offers a test sign-in, "Test sign-in (dev)", that signs in
 at once as a test player without any provider (`/api/auth/dev/login?as=2` signs in as another one), and fills the
-database with about 20 test players with usernames, progress in the Sokoban campaign, daily challenges and holiday
+database with about 20 test players with usernames, progress in the Crates campaign, daily challenges and holiday
 levels, and Bubbles Zen and Rush scores, so the leaderboards have something to show (`server/internal/devseed`; each
 start only adds what is missing, such as the results of new daily challenges). Neither exists without `-dev`.
 
@@ -69,6 +70,10 @@ volumes:
 - Serve it at the root of a host name (not in a sub-folder), behind HTTPS (see below).
 - A named volume or a folder of the NAS mounted to `/data` works as is: the container runs as `root`.
 - Back up by stopping the container and copying `/data`. Update with `docker compose pull` and `docker compose up -d`.
+- Before an update changes the database (a new migration), the server copies it next to itself first:
+  `/data/games.db.v<schema>-<UTC time>.bak`. To undo an update, stop the container, put that file in place of
+  `games.db` (removing `games.db-wal` and `games.db-shm`) and start the older image. The copies are not removed
+  automatically; delete old ones when they are no longer needed.
 - `latest` is the newest release, `X.Y.Z` a particular one, `edge` the current state of `main`.
 
 The levels are embedded in the server from `server/internal/catalog/data/` and imported at every start. Besides
@@ -91,7 +96,7 @@ curl.exe -H "Authorization: Bearer $env:ADMIN_TOKEN" "https://games.example.com/
 Players can sign in with Google, Microsoft, Apple or GitHub to have their progress on all their devices. It is optional:
 the first start asks once (the answer is remembered), and the gear on the start page opens the settings, where players
 sign in, link further sign-ins, sign out or delete their account at any time. Progress made on a device before signing
-in, or offline, is combined with the account's: per level the best result wins (Sokoban: the fewest moves, with and
+in, or offline, is combined with the account's: per level the best result wins (Crates: the fewest moves, with and
 without a tip apart; Bubbles: the highest score), a badge is kept once earned. Each game syncs on its own
 (`docs/game-frame.md`).
 Endless levels stay on the device that generated them.
@@ -126,7 +131,7 @@ spaces, dots, dashes or underscores, unique regardless of case); "No username" i
 change or remove it at any time. Only players with a username and something solved appear, under that name alone: the
 names and email addresses of the sign-in accounts are never shown to anyone else.
 
-Sokoban counts the campaign and holiday levels: 12 points per difficulty step for solving a level (half when it was only
+Crates counts the campaign and holiday levels: 12 points per difficulty step for solving a level (half when it was only
 solved with a tip), 6 per star and 12 for each badge (Flawless and Optimal). Bubbles counts the same way at a third of
 that (4, 2 and 4): it is the casual game. Daily challenges earn half, also when solved later, so players who join later
 can catch up. The overall score adds up the games' scores; the score-based modes (Bubbles Zen and Rush) have boards of
@@ -143,12 +148,12 @@ not count on the leaderboard.
 - The app decides when one is earned and the server keeps it (it trusts the app, as with the progress). A tier is
   never taken away, and goals are fixed numbers ("700 levels", never "every level"), so new levels never make an earned
   achievement harder.
-- Most of Sokoban's come from the saved progress, so players get what they already did at once (one toast for all of
+- Most of Crates' come from the saved progress, so players get what they already did at once (one toast for all of
   it); the rest are counted from then on (undos, teleports, wins in a row, ...). Those counters are kept per device on
   the server (`achievement_counters`) and the app adds the devices up.
-- A new game registers a `Source` with `achievements.register` (`web/src/achievements/store.ts`, Sokoban's is
-  `web/src/sokoban/achievements.ts`) with ids `<game>.<name>`; never change an id once shipped. The server counts a game's
-  players by that prefix and, for Sokoban, by its progress (`server/internal/achievements`).
+- A new game registers a `Source` with `achievements.register` (`web/src/achievements/store.ts`, Crates' is
+  `web/src/crates/achievements.ts`) with ids `<game>.<name>`; never change an id once shipped. The server counts a game's
+  players by that prefix and, for Crates, by its progress (`server/internal/achievements`).
 - In testing mode the achievements are kept apart, start as a copy of the real ones and are never synced; the page
   offers to start over and to show a toast, to try the unlock animation.
 
@@ -264,7 +269,7 @@ to update. `go run . -dev` takes the version from `package.json`.
 
 ## Adding a game
 
-A game with levels follows the frame Sokoban, Bubbles and Hive share (campaign, Challenges tab with daily and holiday levels
+A game with levels follows the frame Crates, Bubbles and Hive share (campaign, Challenges tab with daily and holiday levels
 made by the server, synced progress, daily results, a leaderboard): `docs/game-frame.md` says what that takes.
 
 1. Add the pages under `web/src/<name>/` and their routes in `web/src/App.tsx`.
@@ -273,17 +278,17 @@ made by the server, synced progress, daily results, a leaderboard): `docs/game-f
    { "id": "name", "title": "Name", "description": "One line.", "i18n": { "de": { "description": "Eine Zeile." } }, "path": "/name", "icon": "gamepad-2" }
    ```
    An optional `"cover": "/covers/<name>.webp"` (16:9, in `web/public/covers/`) shows a picture on the home page card
-   instead of the big icon. Sokoban's is drawn with the game's own tile art by `node scripts/sokoban-cover.cjs
-   web/public/covers/sokoban.webp` (needs Playwright and `pnpm dev`), Bubbles' and Hive's with the games' own
+   instead of the big icon. Crates' is drawn with the game's own tile art by `node scripts/crates-cover.cjs
+   web/public/covers/crates.webp` (needs Playwright and `pnpm dev`), Bubbles' and Hive's with the games' own
    renderers by `node scripts/bubbles-cover.cjs web/public/covers/bubbles.webp` and `node scripts/hive-cover.cjs
    web/public/covers/hive.webp` (the same; `CHROMIUM=<path>` picks a Chromium when Playwright's own is missing). The compact list on phones shows a small square cover (`"square"` in games.json), a scene of its own for
    about 100 px: `node scripts/square-covers.cjs web/public/covers` draws all three. `"beta": true` puts a Beta ribbon on the card, for a game still
    in the works.
 3. Announce it in What's new (below).
 
-## Sokoban
+## Crates
 
-Clicking Sokoban opens the overview (`/sokoban`) with four tabs:
+Clicking Crates opens the overview (`/crates`) with four tabs:
 
 - **Levels**: the next level to play on top, below it all levels as one grid in play order. A level can be played once the level before it is completed (or when it was completed itself), so levels added in the middle of the campaign never lock levels a player already reached. Each level shows its difficulty (Easy to Master) when you play it.
 - **Daily**: one level a day, the same for everyone (see "Daily challenges" below). While today's level is not solved,
@@ -292,8 +297,8 @@ Clicking Sokoban opens the overview (`/sokoban`) with four tabs:
 
 - **Workshop**: the player's own levels and the levels other players shared (see "Level editor" below).
 
-The game itself is `/sokoban/level/<number>`, `/sokoban/endless/<id>`, `/sokoban/mine/<id>` (an
-own level), `/sokoban/shared/<id>` (a shared one), `/sokoban/daily/<YYYY-MM-DD>` (a daily challenge) or `/sokoban/holiday/<id>` (a holiday level). `/sokoban/lab/<id>`, the address of a level of the former AI lab,
+The game itself is `/crates/level/<number>`, `/crates/endless/<id>`, `/crates/mine/<id>` (an
+own level), `/crates/shared/<id>` (a shared one), `/crates/daily/<YYYY-MM-DD>` (a daily challenge) or `/crates/holiday/<id>` (a holiday level). `/crates/lab/<id>`, the address of a level of the former AI lab,
 leads to that level in the campaign.
 
 ### Daily challenges
@@ -316,7 +321,7 @@ earlier day stays playable; days to come are locked.
   (today's first), stores each once in the database and serves a day (`GET /api/daily`) once it has begun anywhere on
   Earth (UTC+14). One level takes from seconds to a few minutes of one CPU core (a rare combination of tiles gets up to
   100 attempts before a tile is dropped); a level that takes over 20 minutes is searched again in a medium room.
-  Sunday's room is the largest size, with 5 boxes. After a change to `web/src/sokoban/core/`, run `node
+  Sunday's room is the largest size, with 5 boxes. After a change to `web/src/crates/core/`, run `node
   tools/build-daily.mjs` (`pnpm test:daily` checks the bundle is current); levels already stored never change.
 - **On time**: "today" is the date on the player's device. A win on the challenge's own date marks it as on time (kept
   once earned, synced like a badge); a later win counts as late.
@@ -325,7 +330,7 @@ earlier day stays playable; days to come are locked.
 
 ### Level editor
 
-`/sokoban/editor` (a new level) and `/sokoban/editor/<id>` (`web/src/sokoban/editor/`). Players draw with every tile
+`/crates/editor` (a new level) and `/crates/editor/<id>` (`web/src/crates/editor/`). Players draw with every tile
 of the game (the palette shows them drawn by the game's renderer), resize the room, undo and save. After every change
 the level is checked in a web worker (`core/check.js`, `workers/check-worker.js`): whether it is complete, whether it
 can be solved, its best solution and its difficulty, rated like the shipped levels. "Best solution" plays the solution
@@ -334,7 +339,7 @@ with the fewest moves step by step, so authors can see whether there is a shorte
 - A level is saved on the device (`state/mine.ts`) and, when signed in, synced with the account: per level the newer
   edit wins, and a deletion travels to the other devices.
 - Only a level with a solution can be shared. Unsolvable or incomplete ones can still be saved, and the author can play
-  any complete one (`/sokoban/mine/<id>`) to try things out: without a known solution there are no stuck warnings and
+  any complete one (`/crates/mine/<id>`) to try things out: without a known solution there are no stuck warnings and
   no tips, only a notice, and nothing is recorded. The game's back link leads to the editor.
 - Sharing needs an account. A shared level is listed for everyone (`/api/levels/shared`, kept on the device for offline
   play) and can never be changed or deleted again; its author can still edit a copy. Progress and ratings on shared
@@ -400,16 +405,16 @@ The first 325 levels are designed by hand, chapter by chapter: Basics, Colours, 
 
 ### Level pipeline
 
-The rules live in `web/src/sokoban/core/engine.js`. Solver, classifier and generator live next to it (plain JavaScript) because the browser uses them too (stuck detection and endless mode); the `tools/*.mjs` scripts use the same modules in Node.
+The rules live in `web/src/crates/core/engine.js`. Solver, classifier and generator live next to it (plain JavaScript) because the browser uses them too (stuck detection and endless mode); the `tools/*.mjs` scripts use the same modules in Node.
 
 | File | What it does |
 |------|--------------|
-| `web/src/sokoban/core/fast.js` | Search core. Searches push by push instead of step by step, never stores positions that are provably lost (boxes that cannot reach a target, frozen boxes), and keeps positions in typed arrays |
-| `web/src/sokoban/core/solver.js` | Entry points: fewest moves, fewest pushes, or "can this still be solved?" |
-| `web/src/sokoban/core/analyze.js` | Verifier (`solve`: the shortest solution, stored as `par` and shown to players as "best possible"; every solution is replayed in the engine) and the measurements for the classifier (`measure`) |
-| `web/src/sokoban/core/classify.js` | Classifier: score 0-100 from how long the plan is (box sessions, pushes), how many detour pushes it needs (parking boxes, moving them out of the way), how far a greedy player gets, how easy it is to lose without noticing, and the mechanics used. Not from the size of the search space |
-| `web/src/sokoban/core/generator.js` | Generator: carves a room, places tiles and boxes, explores every position the boxes can be pushed into and puts the targets where the solution is long and tricky. Solvable by construction |
-| `web/src/sokoban/core/endless-gen.js` | Generates a level for a wanted size, difficulty and feature set (endless mode and `tools/generate.mjs`) |
+| `web/src/crates/core/fast.js` | Search core. Searches push by push instead of step by step, never stores positions that are provably lost (boxes that cannot reach a target, frozen boxes), and keeps positions in typed arrays |
+| `web/src/crates/core/solver.js` | Entry points: fewest moves, fewest pushes, or "can this still be solved?" |
+| `web/src/crates/core/analyze.js` | Verifier (`solve`: the shortest solution, stored as `par` and shown to players as "best possible"; every solution is replayed in the engine) and the measurements for the classifier (`measure`) |
+| `web/src/crates/core/classify.js` | Classifier: score 0-100 from how long the plan is (box sessions, pushes), how many detour pushes it needs (parking boxes, moving them out of the way), how far a greedy player gets, how easy it is to lose without noticing, and the mechanics used. Not from the size of the search space |
+| `web/src/crates/core/generator.js` | Generator: carves a room, places tiles and boxes, explores every position the boxes can be pushed into and puts the targets where the solution is long and tricky. Solvable by construction |
+| `web/src/crates/core/endless-gen.js` | Generates a level for a wanted size, difficulty and feature set (endless mode and `tools/generate.mjs`) |
 | `tools/lab.mjs` | Workbench for hand-made levels: checks a level file and proposes target or start positions for a room |
 | `tools/generate.mjs` | Writes generated, rated levels to `tools/out/` |
 | `tools/build-levels.mjs` | Builds `server/internal/catalog/data/levels.json`: the hand-built levels in order with the extra levels mixed into the finale, then the generated ones in mixed order (new ones that are too similar to another level are left out) |
@@ -429,14 +434,14 @@ node tools/test/solver.test.mjs                # after touching engine.js or fas
 node tools/bench.mjs                           # before and after a change meant to make the core faster
 ```
 
-Difficulty weights and thresholds are in `web/src/sokoban/core/classify.js`; after changing them, rerun `build-levels`.
+Difficulty weights and thresholds are in `web/src/crates/core/classify.js`; after changing them, rerun `build-levels`.
 
 The core stays plain JavaScript on purpose: a port of `fast.js` to Go compiled to WebAssembly gave the same results but ran about 1.8x slower than the JavaScript (see the commit "Experiment: the search core in Go, compiled to WebAssembly").
 
 ## Holidays
 
 On holidays the app dresses up, from the device's own date (`web/src/shared/holiday.ts`; the calendar, Easter
-included, is `web/src/sokoban/core/holidays.js`, which the server uses for the holiday levels too):
+included, is `web/src/crates/core/holidays.js`, which the server uses for the holiday levels too):
 
 | Holiday | Days | Board | Pages |
 |---------|------|-------|-------|
@@ -449,13 +454,13 @@ included, is `web/src/sokoban/core/holidays.js`, which the server uses for the h
 | Halloween | 20 October - 2 November | witch hat, pumpkins, cobwebs, bats on a win | moon and bats |
 
 Only the looks change: a box keeps its colour, the glow and check mark of a box at home, and every tile stays as it
-is. The board's holiday art is in `web/src/sokoban/game/holiday-paint.js`, the pages' in `web/src/shared/Festive.tsx`
+is. The board's holiday art is in `web/src/crates/game/holiday-paint.js`, the pages' in `web/src/shared/Festive.tsx`
 (at most 30 frames a second, nothing drawn on days without a holiday, a still picture with reduced motion). Players
 switch it all off in the settings ("Holiday decorations").
 
 - **Holiday levels**: the big holidays (at least 14 days each) get 24 levels, Valentine's Day and April Fools' Day 4, a
   quarter each Medium, Hard, Expert and Master in that order (so everyone can solve at least half; the Advent calendar
-  builds up to Christmas); the same for everyone, made by the server (`web/src/sokoban/core/holidays.js`, run with Node
+  builds up to Christmas); the same for everyone, made by the server (`web/src/crates/core/holidays.js`, run with Node
   by `server/internal/daily/holiday.go`, in the background beside the daily challenges). They are generated from 30 days
   before the holiday's first day, Medium and Hard in medium rooms, Expert and Master in large ones, the tiles taking
   turns from a list that suits the holiday (Christmas ice, New Year lasers, Easter paint, ...; every third level any
@@ -467,17 +472,17 @@ switch it all off in the settings ("Holiday decorations").
   day (`GET /api/holidays`, once the day has begun at UTC+14, like a daily): at Christmas level n from n December, an
   Advent calendar; at the other holidays all from the first day. They stay playable afterwards and count on the
   leaderboard like campaign levels. While the holiday is on, the Levels tab shows its board on top
-  (`web/src/sokoban/hub/HolidayBoard.tsx`: Advent doors on a hinge, shut until solved (dimmer until their day) and wide
+  (`web/src/crates/hub/HolidayBoard.tsx`: Advent doors on a hinge, shut until solved (dimmer until their day) and wide
   open with a treat once solved; eggs hidden in a meadow that get painted, rockets in the night sky that go off, masks
   on garlands, a pumpkin patch, hearts, joke boxes). The Challenges tab has a Daily | Holidays switch: Holidays shows
   the holiday that is on and lets players pick any earlier one (`#daily`, `#holidays`). A level is
-  `/sokoban/holiday/<id>`.
+  `/crates/holiday/<id>`.
 - **Wardrobe**: winning a level on a holiday keeps its outfit (synced with the progress, as `outfit-*` entries of
-  `seen`); the settings let players wear one every day. `web/src/sokoban/state/outfit.ts`.
+  `seen`); the settings let players wear one every day. `web/src/crates/state/outfit.ts`.
 - **Egg hunt** (Easter week): about every third campaign level hides an egg on a floor tile, the same for everyone
-  (`web/src/sokoban/state/eggs.ts`); the Levels tab counts the eggs found.
+  (`web/src/crates/state/eggs.ts`); the Levels tab counts the eggs found.
 - **Your year** (27 December - 7 January): wins, levels, moves and the best day of the year, counted on the device
-  (`web/src/sokoban/state/year.ts`).
+  (`web/src/crates/state/year.ts`).
 
 To try a holiday on a locally served app, add `?holiday=christmas` (or `newyear`, `easter`, `carnival`, `valentine`,
 `halloween`, `aprilfools`), or `?today=2026-12-24` / `?today=2026-12-31T23:58` for a day and time. The shifted clock
@@ -498,7 +503,7 @@ ceiling, so the rows above are out of reach until then. A shot touches a bubble 
 gap (a casual game).
 
 The overview has five tabs: **Levels** (the campaign), **Challenges** (the daily challenges and the holiday levels, as
-in Sokoban: `docs/game-frame.md`, and **Rush** as a third switch, `#rush`), **Zen**, **Endless** (levels made on the
+in Crates: `docs/game-frame.md`, and **Rush** as a third switch, `#rush`), **Zen**, **Endless** (levels made on the
 spot in web workers, of a chosen difficulty, kept on the device: `core/endless-gen.js`, `state/endless.ts`) and
 **Workshop**. Zen and Rush play a
 board without end (`core/arcade.js`): segments of rows come from above while the ceiling is still far off screen, each
@@ -515,7 +520,7 @@ a big group (+5 for each beyond the third, up to 50); a dropped bubble 30, and e
 score known (`points`: the best of the solver and the generator's simulated players) and its own lines for two and
 three stars (`stars: [two, three]`, set from how a simulated casual player scores on it, so three stars take a good
 game on every difficulty); a win is one star. Three stars without undo earn Flawless, and no more shots than par with
-three stars and without undo earns Optimal (the same badges and wording as Sokoban). Unlike Sokoban's, par is the best
+three stars and without undo earns Optimal (the same badges and wording as Crates). Unlike Crates', par is the best
 solution the solver found, not a proven minimum, so a player can beat it; the win dialog then says so. The colours come
 from a seeded generator that draws only colours still on the board, so a level plays the same way for the same shots
 and undo is exact.
@@ -530,8 +535,8 @@ between the bubbles and the cannon that shots bounce off. Effects only reach the
 are letters beside the colour digits (S, B, a to f, W, X); pegs are fixed to the screen (`pegs`, in screen
 coordinates). The first level with a feature explains it on a card (the Help button shows the cards of the level too).
 
-The campaign has 2130 levels (`core/features.js` `campaignSlots`), three times Sokoban's 710 with three times its
-tiers, so finishing every Bubbles level is worth as many leaderboard points as finishing every Sokoban level. First 17
+The campaign has 2130 levels (`core/features.js` `campaignSlots`), three times Crates' 710 with three times its
+tiers, so finishing every Bubbles level is worth as many leaderboard points as finishing every Crates level. First 17
 chapters of 15 levels: **Basics** (no special bubbles at all), one chapter per special (**stones, blasts, big bombs,
 row breakers, rainbows, pegs, clouds, turning breakers, countdowns, chameleons, ice, glass, paint, keys**), the
 **fireflies** goal and the **power meter**. Each starts with three levels built by hand that teach it
@@ -544,7 +549,7 @@ appear after the stones' chapter as part of the look (stone chains, anchor ceili
 `tools/bubbles/build-levels.mjs` builds it; the solutions are kept in `tools/bubbles/levels/solutions.json` (the
 tests replay them), not shipped with the app.
 
-`core/` is plain JavaScript like Sokoban's (`tools/bubbles/*.mjs` import it without a build):
+`core/` is plain JavaScript like Crates' (`tools/bubbles/*.mjs` import it without a build):
 
 | File | What it does |
 |---|---|
@@ -568,15 +573,15 @@ changes every level and its id; about a minute and a half on 20 cores). `node to
 generator and the shipped levels. How the generator works, what was measured and the checks to run after changing it:
 `docs/bubbles-generator.md`. The tests in `web/src/bubbles/core/engine.test.ts` replay every level's stored solution.
 
-The daily challenges and the holiday levels are made by the server, like Sokoban's (`core/server.js`, bundled by
+The daily challenges and the holiday levels are made by the server, like Crates' (`core/server.js`, bundled by
 `node tools/build-daily.mjs` into `server/internal/daily/bubbles.js`; `server/internal/daily/bubbles.go`), with
 Endless's generator and a longer budget (30 s for Medium up to 90 s for Master). A week's theme is one special bubble or
 plain bubbles, every theme once in a shuffled round; Monday and Tuesday are Medium, Wednesday and Thursday Hard, Friday
-and Saturday Expert, Sunday Master. The holiday levels have Sokoban's holidays, counts, opening days and difficulties.
-The campaign file lives with Sokoban's in `server/internal/catalog/data/` so the server knows its levels for the synced
+and Saturday Expert, Sunday Master. The holiday levels have Crates' holidays, counts, opening days and difficulties.
+The campaign file lives with Crates' in `server/internal/catalog/data/` so the server knows its levels for the synced
 progress and the leaderboard; the app bundles it.
 
-**Workshop** (as Sokoban's): the player's own levels and those other players shared. The editor
+**Workshop** (as Crates'): the player's own levels and those other players shared. The editor
 (`/bubbles/editor`, `/bubbles/editor/<id>`, `web/src/bubbles/editor/`) draws the board with the game's renderer (levels of up to 100 rows; about 20 rows in view, the rest scrolls with
 two fingers, from the walls or with the mouse wheel); the
 palette holds every special bubble in a chosen colour (tapping a turning breaker, countdown or chameleon again changes
@@ -625,7 +630,7 @@ clue (**radius counts, line clues, together, apart, hidden counts, lines togethe
 patches**), each two small teaching levels that use only its clue, then Easy to Hard or Expert with every clue met so
 far; then the **Challenge** (12 levels, Hard to Master, the last two on the biggest board, 33 × 17) and a tail of 637
 levels, mostly Medium and Hard, Expert and Master coming in later, with every sixth a breather (Medium or Hard): 710
-levels in all, as many as Sokoban.
+levels in all, as many as Crates.
 
 `core/` is plain JavaScript like the other games' (`tools/hive/*.mjs` import it without a build):
 
@@ -652,8 +657,8 @@ The daily challenges and the holiday levels are made by the server (`core/server
 `node tools/build-daily.mjs` into `server/internal/daily/hive.js`; `server/internal/daily/hive.go`). A week's theme is
 its cells: hexagons, and about one week in five octagons or blocks. Every daily and holiday level has nearly every clue
 (a mix per level: all of them in half the levels, one or two left out in the rest; `clueMix` in `core/features.js`), as
-do the campaign's challenge and tail. As Sokoban's, Monday to Thursday are Hard and Friday to Sunday Expert, on boards
-that grow through the week. The holiday levels have Sokoban's holidays, counts, opening days and difficulties. A daily level's par stays within 10 minutes, a
+do the campaign's challenge and tail. As Crates', Monday to Thursday are Hard and Friday to Sunday Expert, on boards
+that grow through the week. The holiday levels have Crates' holidays, counts, opening days and difficulties. A daily level's par stays within 10 minutes, a
 holiday level's within 20 (a longer one is made again on a smaller board). Daily results rank by fewest
 mistakes, wins without a tip first, then the fastest.
 
@@ -673,7 +678,7 @@ Use one with `<Icon name="undo-2" />`. To add an icon, copy its `<symbol>` conte
 ## Sound and music
 
 Effects and music live in `web/public/audio/` (all CC0: Kenney's sounds, MintoDog's music; see its `LICENSE.txt`) and
-play through `web/src/shared/audio.ts`: `sfx('pop')`, `jingle('win')`, `setMusic('sokoban')`. Clicks on buttons and
+play through `web/src/shared/audio.ts`: `sfx('pop')`, `jingle('win')`, `setMusic('crates')`. Clicks on buttons and
 links sound by themselves; `data-sfx="none"` (or another sound's id) on an element or a parent changes that. Players mute
 either channel or set its volume in the settings. Sound starts with the player's first tap or key (browsers allow none
 before). **`docs/audio.md`** has the audio direction, every sound with its source and the alternatives weighed, and how
@@ -682,6 +687,6 @@ the files are made (`tools/audio/`); add a new sound the same way, so the set st
 ## Languages
 
 The UI is available in English and German and follows the browser language unless the player picks one in the settings
-(the gear on the start page and in Sokoban; the settings page is always there, its account parts only while signing in
+(the gear on the start page and in Crates; the settings page is always there, its account parts only while signing in
 is offered). Choosing reloads the page in that language; it is kept on the device. Adding `?lang=de` or `?lang=en` to a
-URL does the same, for testing. Texts live in `web/src/sokoban/strings.ts` and `web/src/home/HomePage.tsx`; the helper is `web/src/shared/i18n.ts`. Game descriptions in `games.json` can carry an optional `i18n` block per language.
+URL does the same, for testing. Texts live in `web/src/crates/strings.ts` and `web/src/home/HomePage.tsx`; the helper is `web/src/shared/i18n.ts`. Game descriptions in `games.json` can carry an optional `i18n` block per language.

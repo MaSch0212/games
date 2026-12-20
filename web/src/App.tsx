@@ -1,19 +1,19 @@
-import { Navigate, Route, Router } from '@solidjs/router';
+import { Navigate, Route, Router, useLocation } from '@solidjs/router';
 import { lazy } from 'solid-js';
 import { HomePage } from './home/HomePage';
 import { BetaNotice } from './shared/BetaNotice';
 import { WhatsNew } from './shared/WhatsNew';
 import { SoundSetup } from './shared/SoundSetup';
 import { Festive } from './shared/Festive';
-import { GamePage } from './sokoban/game/GamePage';
+import { GamePage } from './crates/game/GamePage';
 import { SettingsPage } from './settings/SettingsPage';
 import { LeaderboardPage } from './leaderboard/LeaderboardPage';
 import { AchievementsPage } from './achievements/AchievementsPage';
 import { AchievementToast } from './achievements/Toast';
-import { HubPage } from './sokoban/hub/HubPage';
-import { EditorPage } from './sokoban/editor/EditorPage';
-import { BenchPage } from './sokoban/bench/BenchPage';
-import { SolverBenchPage } from './sokoban/bench/SolverBenchPage';
+import { HubPage } from './crates/hub/HubPage';
+import { EditorPage } from './crates/editor/EditorPage';
+import { BenchPage } from './crates/bench/BenchPage';
+import { SolverBenchPage } from './crates/bench/SolverBenchPage';
 import { HubPage as BubblesHubPage } from './bubbles/hub/HubPage';
 import { GamePage as BubblesGamePage } from './bubbles/game/GamePage';
 import { HolidayGamePage as BubblesHolidayPage } from './bubbles/game/HolidayGamePage';
@@ -44,6 +44,15 @@ import './styles/light.css';
 import './styles/holiday.css';
 
 
+// Crates' former addresses (shared links, bookmarks, a saved home screen icon) lead to the same page under /crates,
+// with the query and the tab (#endless) kept. The old name stays only in the redirects (also shared/renamed.ts and
+// server migration 0017).
+const FORMER = '/sokoban';
+function FormerAddress() {
+  const location = useLocation();
+  return <Navigate href={'/crates' + location.pathname.slice(FORMER.length) + location.search + location.hash} />;
+}
+
 // dev only: sample levels of the new tilings to try (left out of production builds)
 const HiveTryPage = import.meta.env.DEV ? lazy(() => import('./hive/dev/TryPage')) : null;
 export function App() {
@@ -55,11 +64,12 @@ export function App() {
         <Route path="/settings" component={SettingsPage} />
         <Route path="/leaderboard" component={LeaderboardPage} />
         <Route path="/achievements" component={AchievementsPage} />
-        <Route path="/sokoban" component={HubPage} />
-        <Route path={['/sokoban/level/:n', '/sokoban/endless/:id', '/sokoban/lab/:id', '/sokoban/mine/:id', '/sokoban/shared/:id', '/sokoban/daily/:date', '/sokoban/holiday/:id']} component={GamePage} />
-        <Route path="/sokoban/editor/:id?" component={EditorPage} />
-        <Route path="/sokoban/bench" component={BenchPage} />
-        <Route path="/sokoban/bench/solver" component={SolverBenchPage} />
+        <Route path="/crates" component={HubPage} />
+        <Route path={['/crates/level/:n', '/crates/endless/:id', '/crates/lab/:id', '/crates/mine/:id', '/crates/shared/:id', '/crates/daily/:date', '/crates/holiday/:id']} component={GamePage} />
+        <Route path="/crates/editor/:id?" component={EditorPage} />
+        <Route path="/crates/bench" component={BenchPage} />
+        <Route path="/crates/bench/solver" component={SolverBenchPage} />
+        <Route path={[FORMER, `${FORMER}/*rest`]} component={FormerAddress} />
         <Route path="/bubbles" component={BubblesHubPage} />
         <Route path="/bubbles/level/:n" component={BubblesGamePage} />
         <Route path="/bubbles/holiday/:id" component={BubblesHolidayPage} />

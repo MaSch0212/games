@@ -1,4 +1,4 @@
-// "Play custom": the difficulty and the special bubbles of one Endless level, as Sokoban's generator settings.
+// "Play custom": the difficulty and the special bubbles of one Endless level, as Crates' generator settings.
 import { For, onCleanup } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { CUSTOM, DIFFICULTIES } from '../core/endless-gen.js';

@@ -4,15 +4,15 @@ import { sfx } from '../../shared/audio';
 import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { onThemeChange, theme } from '../../shared/theme';
 import { boardFrame } from '../../shared/frames';
-import { setDeco } from '../../sokoban/game/paint.js';
-import { wardrobe } from '../../sokoban/state/outfit';
+import { setDeco } from '../../crates/game/paint.js';
+import { wardrobe } from '../../crates/state/outfit';
 import { BLAST, BOMB, BOMB_R, burn, cannonX, cannonY, cellX, cellY, chamNext, CLEAR, CLOUD, colorOf, COUNT, countOf, fireLine, hueOf, isBreaker, isCham, isCount, isFly, isIce, isKey, isLock, isPaint, isTurn, lineCells, LOW_ROW, MIN_ANGLE, PEG_BAR, place, RH, ROW, STONE, trace, TURN, WILD } from '../core/engine.js';
 import { crewMoving, drawCrew } from './crew.js';
 import { PAD, paintBreaker, paintBreakerBeam, paintBubble, paintSpecial } from './bubble-art.js';
 import { drawBackDeco, drawFloorDeco, drawFrontDeco, drawWallDeco } from './festive.js';
 
 // When nothing moves, the board only idles (the character breathes and blinks, holiday lights twinkle): it is drawn
-// IDLE_FPS times a second instead of at the display's rate, as in Sokoban; phones grow warm when the whole board is
+// IDLE_FPS times a second instead of at the display's rate, as in Crates; phones grow warm when the whole board is
 // drawn 60 to 120 times a second for nothing. Shots and other real animations: at most MAX_FPS, also on fast screens.
 const IDLE_FPS = 24;
 const MAX_FPS = 60;
@@ -48,7 +48,7 @@ const COLORS_N = 6; // the plain colours: a cell value above them with a colour 
 const ICE_MIN = 135; // cell values from here on (ice, keys, locks, paint, fireflies) have an overlay
 const BR = 0.44; // as drawn on the board: a little smaller, so holiday shapes have room around them
 const FLOOR_BACK = 0.5, FLOOR_FRONT = 1.3; // the floor's walkable top, from its back edge to its front edge (below the cannon's centre)
-const REWIND_MS = 420; // an undo: the picture plays like a video tape rewinding (as in Sokoban)
+const REWIND_MS = 420; // an undo: the picture plays like a video tape rewinding (as in Crates)
 // light, base and dark tone of each colour
 export const COLS = [null,
   ['#ffa0a8', '#e35d6a', '#8f2633'], ['#9ccbff', '#4f9bff', '#1f5aa8'], ['#ffdc97', '#ffb547', '#b5741c'],
@@ -112,7 +112,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   let smoke = []; // puffs from the muzzle, in canvas units: { x, y, vx, vy, t0, dur, r }
   let pointer = null; // the mouse over the board, in canvas units: our own crosshair is drawn there
   let armed = null; // a power-up loaded in the cannon instead of its bubble: 'blast', 'fire' or 'wild'
-  // the holiday (decorations, and the character's outfit, which Sokoban's paint.js draws)
+  // the holiday (decorations, and the character's outfit, which Crates' paint.js draws)
   const deco = holiday();
   setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today()));
   const crew = { pullT0: -1, hopT0: -1, bangT0: -1, aim: null, mood: null, moodT0: -1, partyEnd: 0 }; // the character beside the cannon (crew.js)
@@ -1052,7 +1052,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     P('end');
   }
 
-  // An undo plays like rewinding a video tape (the same as Sokoban's): the picture tears into shifted bands, colour
+  // An undo plays like rewinding a video tape (the same as Crates'): the picture tears into shifted bands, colour
   // fringes, scan lines and a rolling bar of noise, with a rewind sign in the corner.
   function drawRewind(p) {
     const W = canvas.width, H = canvas.height, dpr = pixelRatio(), k = 1 - p;

@@ -18,7 +18,7 @@ const uuid = (n) => `${n}${n}${n}${n}${n}${n}${n}${n}-1111-4111-8111-11111111111
 const options = ['--hard', '1', '--expert', '0', '--master', '0'];
 
 try {
-  for (const path of ['tools/build-levels.mjs', 'tools/similar.mjs', 'web/src/sokoban/core', 'package.json']) {
+  for (const path of ['tools/build-levels.mjs', 'tools/similar.mjs', 'web/src/crates/core', 'package.json']) {
     cpSync(join(repo, path), join(dir, path), { recursive: true });
   }
   put('tools/levels/01-basics.json', [{ id: uuid(1), rows: corridor(1) }]);

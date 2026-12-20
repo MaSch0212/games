@@ -2,8 +2,8 @@
 // and no two levels are the same puzzle (also rotated or mirrored) or nearly so (tools/similar.mjs).
 // Usage: node tools/verify.mjs
 import { readFileSync } from 'node:fs';
-import { parseLevel } from '../web/src/sokoban/core/engine.js';
-import { rate } from '../web/src/sokoban/core/endless-gen.js';
+import { parseLevel } from '../web/src/crates/core/engine.js';
+import { rate } from '../web/src/crates/core/endless-gen.js';
 import { similarLevels } from './similar.mjs';
 
 const { levels } = JSON.parse(readFileSync(new URL('../server/internal/catalog/data/levels.json', import.meta.url), 'utf8'));

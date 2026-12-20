@@ -1,4 +1,4 @@
-/* Holidays: the canvas behind the pages (shared/Festive.tsx), the greeting, the Sokoban holiday cards (holiday
+/* Holidays: the canvas behind the pages (shared/Festive.tsx), the greeting, the Crates holiday cards (holiday
    levels, egg hunt, "Your year"), the wardrobe and a little snow on the cards at Christmas. <html> carries data-holiday. */
 .festive { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
 
@@ -26,7 +26,7 @@ html[data-holiday="christmas"] :is(.card, .holiday-levels)::after, html[data-hol
   border-radius: var(--radius) var(--radius) 0 0;
 }
 
-/* ---- holiday levels (Sokoban, Levels tab): the holiday's own colours, set per holiday below ---- */
+/* ---- holiday levels (Crates, Levels tab): the holiday's own colours, set per holiday below ---- */
 .holiday-levels {
   --hl-a: #3d4f8f; --hl-b: #1e2547; --hl-edge: #6577c4; --hl-ink: #f4f6ff; --hl-glow: rgba(60, 80, 180, 0.35);
   position: relative; margin-bottom: 1.25rem; padding: 1rem 1.1rem 1.1rem; border-radius: var(--radius); color: var(--hl-ink);
@@ -47,7 +47,7 @@ html[data-holiday="christmas"] :is(.card, .holiday-levels)::after, html[data-hol
 .hl-count { opacity: 0.85; }
 .hl-text { opacity: 0.8; }
 
-/* the board (sokoban/hub/HolidayBoard.tsx): a grid of pieces, or pieces placed freely (New Year, Carnival) */
+/* the board (crates/hub/HolidayBoard.tsx): a grid of pieces, or pieces placed freely (New Year, Carnival) */
 .hb-board { position: relative; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.5rem 0.4rem; }
 .hb-board.hb-few { grid-template-columns: repeat(4, minmax(0, 110px)); justify-content: center; gap: 1.2rem; padding: 0.4rem 0 0.6rem; }
 .hb-board.hb-free { display: block; aspect-ratio: 8 / 3.6; }

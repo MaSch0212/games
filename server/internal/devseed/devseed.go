@@ -1,6 +1,6 @@
 // Package devseed fills a local development database (server -dev) with test players, so the leaderboards have
 // something to show: players with a username, their progress in the campaigns, daily challenges and holiday levels
-// of Sokoban, Bubbles and Hive, and Bubbles Zen and Rush scores. Never used outside -dev.
+// of Crates, Bubbles and Hive, and Bubbles Zen and Rush scores. Never used outside -dev.
 //
 // It runs at every start and only adds what is missing: the players once, then results for the levels and days that
 // came since (each drawn from the player and the level, so a start never changes what is there).
@@ -24,7 +24,7 @@ var Players = []struct {
 	Name        string
 	Keen, Skill float64
 }{
-	{"BoxBaron", 1, 0.95}, {"Pushkin", 0.95, 0.9}, {"CrateExpectations", 0.9, 0.85}, {"Sokobanana", 0.85, 0.8},
+	{"BoxBaron", 1, 0.95}, {"Pushkin", 0.95, 0.9}, {"CrateExpectations", 0.9, 0.85}, {"CrateDiem", 0.85, 0.8},
 	{"Lumi", 0.8, 0.9}, {"Wanderwal", 0.75, 0.6}, {"KistenKönig", 0.7, 0.75}, {"Pebble", 0.65, 0.5},
 	{"Moira", 0.6, 0.7}, {"TheMover", 0.55, 0.4}, {"Quill", 0.5, 0.85}, {"Bubblegum", 0.45, 0.55},
 	{"Jo", 0.4, 0.3}, {"Fennek", 0.35, 0.65}, {"NightOwl", 0.3, 0.5}, {"Ada", 0.25, 0.95},

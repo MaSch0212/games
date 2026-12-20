@@ -4,7 +4,7 @@ Status: draft for approval, 2026-12-19.
 
 ## Intent
 
-A third game with levels, beside Sokoban and Bubbles: a calm deduction puzzle on a honeycomb. Every cell under a wax
+A third game with levels, beside Crates and Bubbles: a calm deduction puzzle on a honeycomb. Every cell under a wax
 cap is either **honey** or **empty comb**; clues on the board say how many honey cells lie around a cell or along a
 line, and the player uncovers the whole comb without guessing. It is a game in the genre of Hexcells (the rules work as
 the owner described them), with its own name, theme and art: nothing of the original's name, palette or look.
@@ -213,7 +213,7 @@ Hard/Expert with what came before):
 - Daily: one level a day from the server; a week has a theme (a set of features, every week different from the last
   four), Monday Medium up to Sunday Master and the biggest board. The week is shown as seven cells of a comb that fill
   with honey as they are won. Results rank by fewest mistakes, then by time (our call, now that there is a timer).
-- Holidays: Sokoban's holidays, counts, opening days and difficulty split; the server makes them a month ahead.
+- Holidays: Crates' holidays, counts, opening days and difficulty split; the server makes them a month ahead.
 - Endless: a web worker generates a level of a chosen size, difficulty and features; kept on the device.
 - Editor: draw cells and gaps, set honey/empty and open/capped, set clues (cell variants, radius count, line clues
   placed on gaps with a direction); checked in a worker (solvable without a guess, difficulty, star lines); Generate
@@ -221,11 +221,11 @@ Hard/Expert with what came before):
 
 ### Leaderboard
 
-Owner (2026-12-19, changed from 8/4/8: the two games are about as hard): **as Sokoban, 12 per tier step, 6 per star,
-12 per badge** (Flawless and Swift). Daily at half. The whole campaign done perfectly is worth as much as Sokoban's (710
+Owner (2026-12-19, changed from 8/4/8: the two games are about as hard): **as Crates, 12 per tier step, 6 per star,
+12 per badge** (Flawless and Swift). Daily at half. The whole campaign done perfectly is worth as much as Crates' (710
 levels today: 12 × 2301 tier steps + 42 × 710 = 57,432 points). At 12 × tier + 42 per level that takes about 710 Hive
-levels at Sokoban's mix of tiers:
-the chapters below, then a long generated tail like Sokoban's, sized by the build script to hit the total.
+levels at Crates' mix of tiers:
+the chapters below, then a long generated tail like Crates', sized by the build script to hit the total.
 
 ### Achievements
 

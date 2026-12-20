@@ -3,10 +3,10 @@
 //   proposeGoals   explores only as deep as the wanted pushes and reads the node store directly
 //   generateLevel  does not solve levels whose rating shows they cannot be picked
 // Usage: node tools/test/generate.test.mjs [--rooms 300] [--levels 40]
-import { parseLevel } from '../../web/src/sokoban/core/engine.js';
-import { Search } from '../../web/src/sokoban/core/fast.js';
-import { makeRng, layout, proposeGoals } from '../../web/src/sokoban/core/generator.js';
-import { configFor, decorative, stickyRows, exitRows, generateLevel, rate, WANT, SIZE_CFG, DEFAULTS, targetTier } from '../../web/src/sokoban/core/endless-gen.js';
+import { parseLevel } from '../../web/src/crates/core/engine.js';
+import { Search } from '../../web/src/crates/core/fast.js';
+import { makeRng, layout, proposeGoals } from '../../web/src/crates/core/generator.js';
+import { configFor, decorative, stickyRows, exitRows, generateLevel, rate, WANT, SIZE_CFG, DEFAULTS, targetTier } from '../../web/src/crates/core/endless-gen.js';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? Number(process.argv[i + 1]) : def; };
 let bad = 0;

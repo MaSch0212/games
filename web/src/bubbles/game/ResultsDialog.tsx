@@ -1,5 +1,5 @@
 // How the players with a username did on a Bubbles daily challenge (GET /api/bubbles/daily/<date>/results), like
-// Sokoban's: only usernames and results.
+// Crates': only usernames and results.
 import { createResource, For, onCleanup, onMount, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
 import { t } from '../i18n';

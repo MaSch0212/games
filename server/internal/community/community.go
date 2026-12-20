@@ -1,7 +1,7 @@
 // Package community stores the levels players build in the editor: their drafts, synced between their devices, and
 // the levels they published for everyone to play. A published level never changes again.
 //
-// Each game with an editor (Sokoban, Bubbles, Hive) has its own levels in the same table: a kind tells them apart, and one
+// Each game with an editor (Crates, Bubbles, Hive) has its own levels in the same table: a kind tells them apart, and one
 // game's sync or publish never sees, changes or reveals a level of the other.
 package community
 
@@ -51,7 +51,7 @@ type kind struct {
 }
 
 var (
-	sokoban = kind{game: "sokoban", collection: "community", reusable: []string{"endless", "community"}}
+	crates  = kind{game: "crates", collection: "community", reusable: []string{"endless", "community"}}
 	bubbles = kind{game: "bubbles", collection: "bubbles-community", reusable: []string{"bubbles-community"}}
 	hive    = kind{game: "hive", collection: "hive-community", reusable: []string{"hive-community"}}
 )
@@ -115,7 +115,7 @@ func cleanMech(in []string) []string {
 	return m
 }
 
-// Level is a player's own Sokoban level, in the shape the app keeps it.
+// Level is a player's own Crates level, in the shape the app keeps it.
 type Level struct {
 	ID        string   `json:"id"`
 	Name      string   `json:"name"`
@@ -129,7 +129,7 @@ type Level struct {
 	Copied bool `json:"copied,omitempty"`
 }
 
-// Shared is a published Sokoban level, as everyone sees it.
+// Shared is a published Crates level, as everyone sees it.
 type Shared struct {
 	ID        string   `json:"id"`
 	Name      string   `json:"name"`
@@ -163,17 +163,17 @@ func (l Level) record() record {
 		updatedAt: l.UpdatedAt, deleted: l.Deleted, author: l.Author, published: l.Published, copied: l.Copied}
 }
 
-func sokobanLevel(r record) Level {
+func cratesLevel(r record) Level {
 	l := Level{ID: r.id, Name: r.name, Rows: r.rows, UpdatedAt: r.updatedAt, Deleted: r.deleted, Author: r.author,
 		Published: r.published, Copied: r.copied}
 	json.Unmarshal([]byte(r.checked), &l.Check)
 	return l
 }
 
-func sokobanLevels(rs []record) []Level {
+func cratesLevels(rs []record) []Level {
 	out := make([]Level, len(rs))
 	for i, r := range rs {
-		out[i] = sokobanLevel(r)
+		out[i] = cratesLevel(r)
 	}
 	return out
 }
@@ -190,20 +190,20 @@ func Sync(ctx context.Context, d *sql.DB, user int64, levels []Level) ([]Level, 
 			in = append(in, l.record())
 		}
 	}
-	out, err := syncKind(ctx, d, user, sokoban, in)
+	out, err := syncKind(ctx, d, user, crates, in)
 	if err != nil {
 		return nil, err
 	}
-	return sokobanLevels(out), nil
+	return cratesLevels(out), nil
 }
 
 // Mine returns the player's own levels, deleted ones included.
 func Mine(ctx context.Context, d *sql.DB, user int64) ([]Level, error) {
-	out, err := mineKind(ctx, d, user, sokoban)
+	out, err := mineKind(ctx, d, user, crates)
 	if err != nil {
 		return nil, err
 	}
-	return sokobanLevels(out), nil
+	return cratesLevels(out), nil
 }
 
 // Publish stores the level as given and shares it with everyone. It must have a solution (the app's solver decides)
@@ -215,11 +215,11 @@ func Publish(ctx context.Context, d *sql.DB, user int64, l Level) (Level, error)
 	if !l.Check.solvable() {
 		return Level{}, ErrUnchecked
 	}
-	r, err := publishKind(ctx, d, user, sokoban, l.record(), func(r record) any { return shared(sokobanLevel(r)) })
+	r, err := publishKind(ctx, d, user, crates, l.record(), func(r record) any { return shared(cratesLevel(r)) })
 	if err != nil {
 		return Level{}, err
 	}
-	return sokobanLevel(r), nil
+	return cratesLevel(r), nil
 }
 
 func shared(l Level) Shared {
@@ -233,13 +233,13 @@ func shared(l Level) Shared {
 
 // List returns the published levels, newest first.
 func List(ctx context.Context, d *sql.DB) ([]Shared, error) {
-	rs, err := listKind(ctx, d, sokoban)
+	rs, err := listKind(ctx, d, crates)
 	if err != nil {
 		return nil, err
 	}
 	out := make([]Shared, len(rs))
 	for i, r := range rs {
-		out[i] = shared(sokobanLevel(r))
+		out[i] = shared(cratesLevel(r))
 	}
 	return out, nil
 }

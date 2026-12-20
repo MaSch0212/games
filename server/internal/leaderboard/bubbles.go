@@ -10,8 +10,8 @@ import (
 	"github.com/MaSch0212/games/server/internal/games"
 )
 
-// Bubbles points per level, counted like Sokoban's (tier, stars, the Flawless and Optimal badges; the campaign, the
-// holiday levels and at half the points the daily challenges) but lower: Bubbles is the casual game, and a Sokoban
+// Bubbles points per level, counted like Crates' (tier, stars, the Flawless and Optimal badges; the campaign, the
+// holiday levels and at half the points the daily challenges) but lower: Bubbles is the casual game, and a Crates
 // level takes far more to solve.
 const (
 	bubblesPerTier  = 4

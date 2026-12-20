@@ -29,10 +29,10 @@ were not considered.
 | Source | Author | Licence | Used for |
 |---|---|---|---|
 | [Interface Sounds](https://kenney.nl/assets/interface-sounds) | Kenney | CC0 | Interface, undo, tones in both games |
-| [Impact Sounds](https://kenney.nl/assets/impact-sounds) | Kenney | CC0 | Sokoban's steps, pushes and bumps; Bubbles' blasts |
+| [Impact Sounds](https://kenney.nl/assets/impact-sounds) | Kenney | CC0 | Crates' steps, pushes and bumps; Bubbles' blasts |
 | [Music Jingles](https://kenney.nl/assets/music-jingles) | Kenney | CC0 | Win and loss jingles |
 | [Cozy Puzzle Stage Select](https://opengameart.org/content/cozy-puzzle-stage-select) | MintoDog | CC0 | Music: start page, overviews, settings |
-| [Cozy Puzzle In-Game 2](https://opengameart.org/content/cozy-puzzle-in-game-2) | MintoDog | CC0 | Music: a Sokoban level |
+| [Cozy Puzzle In-Game 2](https://opengameart.org/content/cozy-puzzle-in-game-2) | MintoDog | CC0 | Music: a Crates level |
 | [Cozy Puzzle In-Game 1](https://opengameart.org/content/cozy-puzzle-in-game-1) | MintoDog | CC0 | Music: a Bubbles level |
 
 Two creators in total: Kenney for every effect and both jingles (most from one pack, Interface Sounds, which was made
@@ -90,7 +90,7 @@ varies the pitch a little, so a repeated sound never sounds mechanical.
 | `win` | Kenney Music Jingles `PIZZI02` | A rising pizzicato scale, 1 s: a clear "done", over before the next level | MintoDog Cozy Puzzle Clear (5.6 s, same band as the music, but too long; used first), `STEEL02` (rising too, but steel drums are a new, tropical timbre), `PIZZI10` (rises less) |
 | `lose` | Kenney Music Jingles `PIZZI01` | The same scale falling: pairs with `win` | MintoDog Cozy Puzzle Failure (6 s), `PIZZI11`, `PIZZI14` (falling, shorter or lower) |
 
-### Sokoban
+### Crates
 
 | Id | Chosen | Why | Alternatives |
 |---|---|---|---|
@@ -111,7 +111,7 @@ varies the pitch a little, so a repeated sound never sounds mechanical.
 |---|---|---|---|
 | `shoot` | Interface `drop_004` | A rising "bwoop" | `drop_001` (rises to 10 kHz, shrill) |
 | `bounce` (side wall) | Interface `glass_005` | Tiny bright tick; played quietly | `tick_004` |
-| `land` (sticks, nothing pops) | Interface `bong_001` | A soft low "bong" | `impactSoft_medium` (used for Sokoban's wall) |
+| `land` (sticks, nothing pops) | Interface `bong_001` | A soft low "bong" | `impactSoft_medium` (used for Crates' wall) |
 | `pop` | Interface `drop_002`, `drop_003` | Falling bloops: bubbles popping; a chain rises in pitch | `glass_*` (too clean for a bubble) |
 | `blast` (blast and bomb bubbles) | Impact `impactSoft_heavy` ×3 | Deep soft boom, no crackle | `impactPunch_heavy` (violent) |
 | `swap` | Interface `pluck_002` | Softer pluck | `toggle_001` (used for the interface) |
@@ -124,7 +124,7 @@ varies the pitch a little, so a repeated sound never sounds mechanical.
 | Where | Chosen | Alternatives |
 |---|---|---|
 | Start page, overviews, settings, editor | MintoDog Cozy Puzzle Stage Select (100 BPM) | Cozy Puzzle Title (95 BPM, more of an intro) |
-| A Sokoban level | MintoDog Cozy Puzzle In-Game 2 (90 BPM, the calmest: for thinking) | In-Game 3 (108 BPM) |
+| A Crates level | MintoDog Cozy Puzzle In-Game 2 (90 BPM, the calmest: for thinking) | In-Game 3 (108 BPM) |
 | A Bubbles level | MintoDog Cozy Puzzle In-Game 1 (118 BPM, the liveliest: an action game) | In-Game 3 (108 BPM) |
 | — | — | CleytonKauffman Snow Theme (CC0, another composer, mixed 20 dB quieter, a different sound: rejected) |
 
@@ -159,7 +159,7 @@ once per browser (`games.soundSetup` in localStorage), so players who had the ap
 
 - **Buttons** play the interface's `tap` by themselves; `open`, `close` and `toggle` follow from what they are
   (`uiSoundFor`), and `data-sfx` sets another or none (for a button whose action plays its own sound).
-- **Sokoban**: `web/src/sokoban/game/sounds.ts` lists every flag a move's event can carry and every tile kind, each
+- **Crates**: `web/src/crates/game/sounds.ts` lists every flag a move's event can carry and every tile kind, each
   with its sound or why it has none (`moveSounds` plays them, in time with the renderer). Doors are heard as they open
   and shut, crumbling floor as it gives way.
 - **Bubbles**: `web/src/bubbles/game/sounds.ts` lists every field of a shot's result and every special bubble;

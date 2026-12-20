@@ -306,7 +306,7 @@ Still open:
 
 ## Several specials in a level (2026-12-18)
 
-The owner wants levels like Sokoban's: 0 to 3 specials, the power meter on or off, the normal goal or the fireflies,
+The owner wants levels like Crates': 0 to 3 specials, the power meter on or off, the normal goal or the fireflies,
 freely combined, and each special in amounts that suit it (blasts in big chains, ice and glass in numbers, clouds never
 side by side). What changed:
 
@@ -626,7 +626,7 @@ replays every level) and compare `--levels` with the table in "In the game". Wha
 
 ## The campaign of 2130 levels (2026-12-19)
 
-2130 levels, three times Sokoban's 710 with three times its tier counts (`CAMPAIGN_TIERS` 222/303/675/600/330), so
+2130 levels, three times Crates' 710 with three times its tier counts (`CAMPAIGN_TIERS` 222/303/675/600/330), so
 finishing every level of either game is worth the same points. `features.js` `campaignSlots` lays it out: 17 chapters
 of 15 (3 hand-built tutorials from `tools/bubbles/levels/tutorials.json`, checked by `tools/bubbles/hand.mjs`, then 12
 generated, Easy to Expert), then 75 waves of 25 mixed levels. A wave's tiers come from cutting the waves' scores by

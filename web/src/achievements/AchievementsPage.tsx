@@ -8,7 +8,7 @@ import { signedIn, signInEnabled } from '../shared/account';
 import { BackLink, useBackState, useCameFrom } from '../shared/BackLink';
 import { Icon } from '../shared/Icon';
 import { usePageClass } from '../shared/page';
-import { testing } from '../sokoban/state/testing';
+import { testing } from '../crates/state/testing';
 import { Medal } from './Medal';
 import { achievements, type Def, type Medal as MedalKind } from './store';
 import { fmtPercent, lang, t } from './strings';
@@ -147,7 +147,7 @@ function Recent() {
 }
 
 function TestingPanel() {
-  const sample = () => achievements.defs().find((d) => d.id === 'sokoban.steady-hands') ?? achievements.defs()[0];
+  const sample = () => achievements.defs().find((d) => d.id === 'crates.steady-hands') ?? achievements.defs()[0];
   return (
     <div class="panel ach-testing">
       <p class="small"><Icon name="flask-conical" /> {t('testing')}</p>

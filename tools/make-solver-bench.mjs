@@ -1,13 +1,13 @@
-// Picks the positions for the solver benchmark (/sokoban/bench/solver) and writes them to
-// web/src/sokoban/bench/solver-positions.json. Each position is a level and the moves that lead to it from the start,
+// Picks the positions for the solver benchmark (/crates/bench/solver) and writes them to
+// web/src/crates/bench/solver-positions.json. Each position is a level and the moves that lead to it from the start,
 // with the verdict and the number of states the stuck check's long search needs, so the benchmark can check that a
 // faster solver still decides the same. Kept: positions the game's quick check (2500 states) cannot decide, the ones
 // that send the long search (up to 1.5M states, in a web worker) to work after a move. Also each level's best
 // solution, which the benchmark plays through move by move as the game checks it.
 //   node tools/make-solver-bench.mjs            (takes a few minutes)
 import { readFileSync, writeFileSync } from 'node:fs';
-import { parseLevel, step } from '../web/src/sokoban/core/engine.js';
-import { search } from '../web/src/sokoban/core/solver.js';
+import { parseLevel, step } from '../web/src/crates/core/engine.js';
+import { search } from '../web/src/crates/core/solver.js';
 
 const { levels } = JSON.parse(readFileSync(new URL('../server/internal/catalog/data/levels.json', import.meta.url), 'utf8'));
 const QUICK = 2500, LONG = 1500000;
@@ -73,6 +73,6 @@ for (const lvl of picked) {
 const used = [...new Set(out.map((p) => p.id))];
 const rows = Object.fromEntries(used.map((id) => [id, levels.find((l) => l.id === id).rows]));
 const best = Object.fromEntries(used.map((id) => [id, solutions[id]]));
-writeFileSync(new URL('../web/src/sokoban/bench/solver-positions.json', import.meta.url),
+writeFileSync(new URL('../web/src/crates/bench/solver-positions.json', import.meta.url),
   JSON.stringify({ quick: QUICK, long: LONG, rows, solutions: best, positions: out.map(({ id, n, moves, verdict, states }) => ({ id, n, moves, verdict, states })) }, null, 1) + '\n');
 console.log(`${out.length} positions from ${new Set(out.map((p) => p.n)).size} levels`);

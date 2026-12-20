@@ -2,7 +2,7 @@ package daily
 
 // Hive's daily challenges and holiday levels, made like Bubbles' (bubbles.go) by Hive's own generator
 // (web/src/hive/core/server.js, bundled into hive.js): one level per day, a week's levels sharing a theme (the cells of
-// the week), and the same holidays, counts and opening days as Sokoban's. Stored in the levels table in collections of
+// the week), and the same holidays, counts and opening days as Crates'. Stored in the levels table in collections of
 // their own ('hive-daily', id "hdaily-YYYY-MM-DD"; 'hive-holiday', id "hholiday-<holiday>-<year>-<n>"), which
 // internal/games names as Hive's.
 //
@@ -80,7 +80,7 @@ func storeHive(ctx context.Context, d *sql.DB, collection, set string, position 
 	return err
 }
 
-// FillHiveDaily generates and stores the missing Hive challenges (the days Wanted lists for Sokoban), one after
+// FillHiveDaily generates and stores the missing Hive challenges (the days Wanted lists for Crates), one after
 // the other. It returns when they are done or ctx ends.
 func FillHiveDaily(ctx context.Context, d *sql.DB, now func() time.Time) error {
 	dates, err := wanted(ctx, d, HiveDailyCollection, now())
@@ -167,7 +167,7 @@ func ReleasedHiveHolidays(ctx context.Context, d *sql.DB, now time.Time) ([]json
 }
 
 // RunHive keeps Hive's challenges and holiday levels generated ahead: now, then every hour, until ctx ends. It
-// runs beside Sokoban's, so neither holds up the other; the challenges come first.
+// runs beside Crates', so neither holds up the other; the challenges come first.
 func RunHive(ctx context.Context, d *sql.DB) {
 	for {
 		if err := FillHiveDaily(ctx, d, time.Now); err != nil && ctx.Err() == nil {

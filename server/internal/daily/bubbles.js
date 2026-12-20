@@ -5882,7 +5882,7 @@ C C C C C
 		}
 		return null;
 	}
-	// web/src/sokoban/core/dates.js
+	// web/src/crates/core/dates.js
 	var EPOCH = Date.UTC(2024, 0, 1);
 	var DAY = 864e5;
 	var DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -5905,7 +5905,7 @@ C C C C C
 	var weekday = (date) => (dayNumber(date) % 7 + 7) % 7;
 	/** The Monday of the week date is in. */
 	var mondayOf = (date) => addDays(date, -weekday(date));
-	// web/src/sokoban/core/engine.js
+	// web/src/crates/core/engine.js
 	var DIRS = {
 		up: [0, -1],
 		down: [0, 1],
@@ -5932,10 +5932,10 @@ C C C C C
 		MAGNET: 16
 	};
 	K.ICE, K.BELT, K.DEFLECT;
-	// web/src/sokoban/core/fast.js
+	// web/src/crates/core/fast.js
 	var { WALL, HOLE, ICE, ARROW, DOOR, PLATE, TELE, FENCE, KEY, LOCK, BELT, DEFLECT, BTELE, CRUMB, LATCH, MAGNET } = K;
 	Object.values(DIRS);
-	// web/src/sokoban/core/holidays.js
+	// web/src/crates/core/holidays.js
 	/** The holidays, in the order of the year. */
 	var HOLIDAYS = [
 		"carnival",

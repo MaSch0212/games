@@ -26,7 +26,7 @@ switch (two buttons, `aria-pressed`, `navigate(..., { replace: true, scroll: fal
 
 - A past holiday level's back link without a page it came from (opened by URL) → leads to `#holidays`, labelled
   Holidays; a current one still leads to Levels. Test in Task 1.
-- `/sokoban#daily` (old links, `Game.tsx` BACK, `GamePage` redirect) → Challenges with Daily. Test in Task 1.
+- `/crates#daily` (old links, `Game.tsx` BACK, `GamePage` redirect) → Challenges with Daily. Test in Task 1.
 - No holidays at all (first days of the server) → the Holidays view shows one line, not an empty page. Test in Task 1.
 
 ---
@@ -34,13 +34,13 @@ switch (two buttons, `aria-pressed`, `navigate(..., { replace: true, scroll: fal
 ### Task 1: Challenges tab with the Daily | Holidays switch
 
 **Files:**
-- Create: `web/src/sokoban/hub/ChallengesTab.tsx` (`ChallengesTab`, `HolidaysTab`, `PastHolidays` moved from DailyTab)
-- Modify: `web/src/sokoban/hub/HubPage.tsx` (TABS, `tab()`, reminder, filters, header comment)
-- Modify: `web/src/sokoban/hub/DailyTab.tsx` (drop `PastHolidays` and its imports; header comment)
-- Modify: `web/src/sokoban/game/Game.tsx` (BACK.holiday for `past` levels: `/sokoban#holidays`, label `viewHolidays`)
-- Modify: `web/src/sokoban/strings.ts` (EN and DE)
+- Create: `web/src/crates/hub/ChallengesTab.tsx` (`ChallengesTab`, `HolidaysTab`, `PastHolidays` moved from DailyTab)
+- Modify: `web/src/crates/hub/HubPage.tsx` (TABS, `tab()`, reminder, filters, header comment)
+- Modify: `web/src/crates/hub/DailyTab.tsx` (drop `PastHolidays` and its imports; header comment)
+- Modify: `web/src/crates/game/Game.tsx` (BACK.holiday for `past` levels: `/crates#holidays`, label `viewHolidays`)
+- Modify: `web/src/crates/strings.ts` (EN and DE)
 - Modify: `web/src/styles/hub.css` (`.view-switch`, flatter than the tabs, like the filters)
-- Test: `web/src/sokoban/hub/DailyTab.test.tsx`
+- Test: `web/src/crates/hub/DailyTab.test.tsx`
 
 **Interfaces:**
 - Produces strings: `tabChallenges` ('Challenges' / 'Challenges'), `viewHolidays` ('Holidays' / 'Feiertage'),
@@ -55,8 +55,8 @@ switch (two buttons, `aria-pressed`, `navigate(..., { replace: true, scroll: fal
     'Holidays' → `location.hash === '#holidays'`, no week plan, `holidaysNone` text shown (fetch serves no holidays);
     click 'Daily' → `#daily` again.
   - `'the tabs are Levels, Challenges, Endless, Workshop'`: tab names in order.
-- [ ] **Step 2: Run** `pnpm exec vitest run src/sokoban/hub/DailyTab.test.tsx` — Expected: the two new tests FAIL.
+- [ ] **Step 2: Run** `pnpm exec vitest run src/crates/hub/DailyTab.test.tsx` — Expected: the two new tests FAIL.
 - [ ] **Step 3: Implement** as in Architecture and Files; past-holiday picker and board unchanged.
-- [ ] **Step 4: Run** the hub tests, `pnpm exec vitest run src/sokoban` and `pnpm typecheck` — Expected: all pass.
+- [ ] **Step 4: Run** the hub tests, `pnpm exec vitest run src/crates` and `pnpm typecheck` — Expected: all pass.
 - [ ] **Step 5: Update** the README hub description and the holiday changeset text if they mention the Daily tab.
-- [ ] **Step 6: Commit** "Sokoban: a Challenges tab with Daily and Holidays; past holidays are easy to find".
+- [ ] **Step 6: Commit** "Crates: a Challenges tab with Daily and Holidays; past holidays are easy to find".

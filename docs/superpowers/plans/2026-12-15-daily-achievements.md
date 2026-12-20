@@ -2,10 +2,10 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Six achievements for the Sokoban daily challenges, in a new "Daily challenges" section.
+**Goal:** Six achievements for the Crates daily challenges, in a new "Daily challenges" section.
 
 **Architecture:** A pure function works the six values out of the saved results (`best`, `assisted`, `onTime`), using
-the date in each daily's id (`daily-YYYY-MM-DD`) and the date helpers of `core/dates.js`. The Sokoban achievement
+the date in each daily's id (`daily-YYYY-MM-DD`) and the date helpers of `core/dates.js`. The Crates achievement
 source merges its result into the values it already returns.
 
 **Tech Stack:** TypeScript, SolidJS app, Vitest.
@@ -32,13 +32,13 @@ source merges its result into the values it already returns.
 ### Task 1: The six daily achievements
 
 **Files:**
-- Modify: `web/src/sokoban/achievements.ts` (texts en/de, `GROUPS`, `DEFS`, new `dailyValues`, merged in `values`)
-- Test: `web/src/sokoban/achievements.test.ts`
+- Modify: `web/src/crates/achievements.ts` (texts en/de, `GROUPS`, `DEFS`, new `dailyValues`, merged in `values`)
+- Test: `web/src/crates/achievements.test.ts`
 
 **Interfaces:**
 - Produces: `export function dailyValues(s: { best: Record<string, number>; assisted: Record<string, number>; onTime: Record<string, boolean> }): Record<string, number>`
-  returning the keys `sokoban.punctual`, `sokoban.daily-habit`, `sokoban.perfect-week`, `sokoban.regular`,
-  `sokoban.week-complete`, `sokoban.sunday-best`.
+  returning the keys `crates.punctual`, `crates.daily-habit`, `crates.perfect-week`, `crates.regular`,
+  `crates.week-complete`, `crates.sunday-best`.
 
 - [ ] **Step 1: Write the failing tests** in `achievements.test.ts`:
 
@@ -51,8 +51,8 @@ test('the daily challenges count on time, streaks, whole weeks and Sundays', () 
   for (const id of ids('2026-12-28', 8)) onTime[id] = true;                    // over the year's end, no best (sync)
   const v = dailyValues({ best, assisted: { 'daily-2026-12-20': 9, 'campaign-2026-12-21': 3, 'daily-x': 1, 'daily-2026-02-30': 1 }, onTime });
   expect(v).toEqual({
-    'sokoban.punctual': 15, 'sokoban.daily-habit': 8, 'sokoban.perfect-week': 2,
-    'sokoban.regular': 22, 'sokoban.week-complete': 3, 'sokoban.sunday-best': 3,
+    'crates.punctual': 15, 'crates.daily-habit': 8, 'crates.perfect-week': 2,
+    'crates.regular': 22, 'crates.week-complete': 3, 'crates.sunday-best': 3,
   });
 });
 ```
@@ -65,7 +65,7 @@ Also, in the existing test `the saved progress counts at once`, expect the six v
 
 - [ ] **Step 2: Run it to see it fail**
 
-Run: `pnpm exec vitest run web/src/sokoban/achievements.test.ts`
+Run: `pnpm exec vitest run web/src/crates/achievements.test.ts`
 Expected: FAIL, `dailyValues` is not exported.
 
 - [ ] **Step 3: Implement `dailyValues` and the definitions** in `achievements.ts`
@@ -91,15 +91,15 @@ another, week-complete `badge-check`, sunday-best `crown` or another that exists
 
 - [ ] **Step 4: Run the tests and typecheck**
 
-Run: `pnpm exec vitest run web/src/sokoban web/src/achievements` and `pnpm typecheck`
+Run: `pnpm exec vitest run web/src/crates web/src/achievements` and `pnpm typecheck`
 Expected: all pass.
 
-- [ ] **Step 5: Check the section in the browser** (`/achievements#sokoban?test`): six cards under "Daily challenges".
+- [ ] **Step 5: Check the section in the browser** (`/achievements#crates?test`): six cards under "Daily challenges".
 
 - [ ] **Step 6: Commit and push** (the daily changeset already covers it, the feature is unreleased):
 
 ```bash
-git add web/src/sokoban/achievements.ts web/src/sokoban/achievements.test.ts docs/superpowers
-git commit -m "Sokoban: achievements for the daily challenges"
+git add web/src/crates/achievements.ts web/src/crates/achievements.test.ts docs/superpowers
+git commit -m "Crates: achievements for the daily challenges"
 git push
 ```

@@ -17,7 +17,7 @@ import { createSignal } from 'solid-js';
 
 export type Channel = 'sfx' | 'music';
 export type Prefs = Record<Channel, { on: boolean; volume: number }>;
-export type Track = 'menu' | 'sokoban' | 'bubbles';
+export type Track = 'menu' | 'crates' | 'bubbles';
 export type Jingle = 'win' | 'lose';
 export type Sfx =
   | 'tap' | 'toggle' | 'open' | 'close' | 'found'

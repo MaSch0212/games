@@ -61,7 +61,7 @@ var (
 // endless levels belong to the device that generated them. Entries that make no sense are skipped, not refused, so
 // one broken entry never stops a device from syncing.
 func Merge(ctx context.Context, d *sql.DB, user int64, p Progress) (Progress, error) {
-	return MergeGame(ctx, d, user, games.Sokoban, p)
+	return MergeGame(ctx, d, user, games.Crates, p)
 }
 
 // in is the SQL list of a game's collections.
@@ -143,9 +143,9 @@ func MergeGame(ctx context.Context, d *sql.DB, user int64, g games.Game, p Progr
 	return merged, tx.Commit()
 }
 
-// Load returns the user's Sokoban progress.
+// Load returns the user's Crates progress.
 func Load(ctx context.Context, d *sql.DB, user int64) (Progress, error) {
-	return LoadGame(ctx, d, user, games.Sokoban)
+	return LoadGame(ctx, d, user, games.Crates)
 }
 
 // LoadGame returns the user's progress in a game.

@@ -11,7 +11,7 @@ Sound effects and jingles (sfx/): Kenney (www.kenney.nl)
 
 Music (music/): MintoDog
   - menu.mp3     Cozy Puzzle Stage Select     https://opengameart.org/content/cozy-puzzle-stage-select
-  - sokoban.mp3  Cozy Puzzle In-Game 2        https://opengameart.org/content/cozy-puzzle-in-game-2
+  - crates.mp3  Cozy Puzzle In-Game 2        https://opengameart.org/content/cozy-puzzle-in-game-2
   - bubbles.mp3  Cozy Puzzle In-Game 1        https://opengameart.org/content/cozy-puzzle-in-game-1
 
 Thank you, Kenney and MintoDog.

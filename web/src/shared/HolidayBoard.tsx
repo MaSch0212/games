@@ -6,7 +6,7 @@
 // games: each passes its own set of levels, its progress (solved, badges, stars) and where a level is played.
 import { A, useNavigate } from '@solidjs/router';
 import { createMemo, createSignal, For, Show, type JSX } from 'solid-js';
-import { HOLIDAY_LEVELS } from '../sokoban/core/holidays.js';
+import { HOLIDAY_LEVELS } from '../crates/core/holidays.js';
 import { HOLIDAY_ICON, type HolidayId } from './holiday';
 import { createI18n } from './i18n';
 
@@ -45,7 +45,7 @@ export type BoardGame<L extends BoardLevel = BoardLevel> = {
   /** The stars of a solved level, drawn the game's way. */
   stars: (l: L) => JSX.Element;
   href: (l: L) => string;
-  /** The line under the title: what the holiday's levels are (per game: Sokoban's count on the leaderboard). */
+  /** The line under the title: what the holiday's levels are (per game: Crates' count on the leaderboard). */
   text: (holiday: HolidayId) => string;
 };
 

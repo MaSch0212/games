@@ -1,5 +1,5 @@
 // Workshop levels: the player's own (from the editor, /hive/mine/:id) and those other players shared
-// (/hive/shared/:id). An own level goes back to its editor (as Sokoban's), a shared one to the Workshop. As Bubbles'.
+// (/hive/shared/:id). An own level goes back to its editor (as Crates'), a shared one to the Workshop. As Bubbles'.
 import { useNavigate, useParams } from '@solidjs/router';
 import { createMemo, createResource, Show } from 'solid-js';
 import { usePageClass } from '../../shared/page';

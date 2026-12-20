@@ -1,10 +1,10 @@
 // Compares the fast solver with the simple reference solver on the shipped levels and on random levels with all mechanics.
 // Usage: node tools/test/solver.test.mjs [--random 3000] [--seed 1]
 import { readFileSync } from 'node:fs';
-import { parseLevel, step, isWon } from '../../web/src/sokoban/core/engine.js';
-import { search } from '../../web/src/sokoban/core/solver.js';
-import { Search } from '../../web/src/sokoban/core/fast.js';
-import { measure } from '../../web/src/sokoban/core/analyze.js';
+import { parseLevel, step, isWon } from '../../web/src/crates/core/engine.js';
+import { search } from '../../web/src/crates/core/solver.js';
+import { Search } from '../../web/src/crates/core/fast.js';
+import { measure } from '../../web/src/crates/core/analyze.js';
 import { refSearch } from './ref-solver.mjs';
 
 const arg = (name, def) => { const i = process.argv.indexOf('--' + name); return i > 0 ? Number(process.argv[i + 1]) : def; };

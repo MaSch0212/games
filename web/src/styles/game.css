@@ -370,7 +370,7 @@ canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-inde
 .sound-setup .volume-row { text-align: left; margin: 0.6rem 0; }
 .sound-setup .dialog > button.primary { margin-top: 0.9rem; min-width: 8rem; }
 
-/* Sokoban on a phone on its side: the stats and the notes leave the top for a column at the side, below the back link
+/* Crates on a phone on its side: the stats and the notes leave the top for a column at the side, below the back link
    (left-handed: on the right), above the buttons in the bottom corner, and the board takes the height they had */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
   body:has(#stage:not(.bubbles-stage, .hive-stage) > #board) .stats, body:has(#stage:not(.bubbles-stage, .hive-stage) > #board) .notes { position: fixed; z-index: 1; left: max(0.75rem, env(safe-area-inset-left)); width: 10rem; margin: 0; }

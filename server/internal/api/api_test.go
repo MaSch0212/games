@@ -92,7 +92,7 @@ func TestWebFiles(t *testing.T) {
 	h, _ := server(t)
 	cases := []struct{ path, body, cache string }{
 		{"/", "<html>app</html>", "no-cache"},
-		{"/sokoban/level/3", "<html>app</html>", "no-cache"},
+		{"/crates/level/3", "<html>app</html>", "no-cache"},
 		{"/games.json", "[]", "no-cache"},
 		{"/assets/app-1a.js", "js", "public, max-age=31536000, immutable"},
 		{"/../go.mod", "<html>app</html>", "no-cache"},
@@ -232,7 +232,7 @@ func TestSharedLevelsPerGame(t *testing.T) {
 		t.Fatalf("shared Bubbles levels %s", r.Body)
 	}
 	if r := get(h, "/api/levels/shared"); r.Body.String() != `{"levels":[]}` {
-		t.Fatalf("a Bubbles level shared as Sokoban: %s", r.Body)
+		t.Fatalf("a Bubbles level shared as Crates: %s", r.Body)
 	}
 }
 

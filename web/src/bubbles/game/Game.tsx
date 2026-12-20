@@ -15,11 +15,11 @@ import { Badges, Pips, Stars } from '../Stars';
 import { achievements } from '../../achievements/store';
 import { holiday, now } from '../../shared/holiday';
 import { signInEnabled } from '../../shared/account';
-import { formatDate } from '../../sokoban/dates';
-import { localToday } from '../../sokoban/state/daily';
+import { formatDate } from '../../crates/dates';
+import { localToday } from '../../crates/state/daily';
 import { ResultsDialog } from './ResultsDialog';
-import { t as sokobanT } from '../../sokoban/i18n';
-import { wardrobe } from '../../sokoban/state/outfit';
+import { t as cratesT } from '../../crates/i18n';
+import { wardrobe } from '../../crates/state/outfit';
 import { levelWon, shotDone, undone } from '../achievements';
 import { save } from '../state/save';
 import { attachInput } from './input';
@@ -100,7 +100,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   const [short, setShort] = createSignal<number | null>(null);
   let shortTimer = 0, winTimer = 0;
   // the help: the basics on the first level, a card for each special feature the first time a level has it (as in
-  // Sokoban); the Help button shows both
+  // Crates); the Help button shows both
   const feats = featuresOf(def);
   const fresh = feats.filter((f) => !save.seen(f));
   const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; fresh?: boolean; review?: boolean } | null>(
@@ -261,7 +261,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
     setLost(false);
     showState(h[h.length - 1], true);
     showScore(h[h.length - 1].score);
-    renderer?.rewind(h[h.length - 1]); // like rewinding a tape, as in Sokoban
+    renderer?.rewind(h[h.length - 1]); // like rewinding a tape, as in Crates
   }
 
   function restart() {
@@ -298,7 +298,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
       if (!props.builtBy) levelWon(left, usedSwap());
       // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
       const outfit = wardrobe.earn(holiday());
-      if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: sokobanT('outfitNew'), title: sokobanT('outfit.' + outfit), text: sokobanT('outfitText'), href: '/settings' } });
+      if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: cratesT('outfitNew'), title: cratesT('outfit.' + outfit), text: cratesT('outfitText'), href: '/settings' } });
     }
     const w = { score, bonus: score - s.score, shots: s.shots, stars: r.stars, flawless: r.flawless, hadFlawless: r.hadFlawless, optimal: r.optimal, hadOptimal: r.hadOptimal, beyond: r.beyond, newBest: r.isBest && r.hadBest };
     // the bubbles left fly up out of the cannon, each adding its points on the meter; the win shows once they are through
@@ -410,7 +410,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
 
       <div id="stage" class="bubbles-stage" ref={stage}><canvas id="board" ref={canvas} /></div>
 
-      {/* Below the board, as in Sokoban: the tools (Help, Swap) and the most used buttons (Undo, Restart) as two groups,
+      {/* Below the board, as in Crates: the tools (Help, Swap) and the most used buttons (Undo, Restart) as two groups,
           each button an icon over its label, the most used on the hand's side (right, or left for the left-handed) */}
       <div class="playbar" ref={playbar} classList={{ 'left-handed': leftHanded() }}>
         <div class="groups">
@@ -472,7 +472,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
               </div>
               <Show when={w.bonus > 0}><p class="muted small win-bonus">{t('win.bonus', { n: (def.shots - w.shots), p: fmt(w.bonus) })}</p></Show>
               <Show when={w.newBest}><div class="win-tag">{t('newBest')}</div></Show>
-              {/* the texts and their order follow Sokoban's win dialog */}
+              {/* the texts and their order follow Crates' win dialog */}
               <p>{w.beyond ? t('win.textBeyond')
                 : w.optimal ? t('win.textBoth')
                 : w.flawless ? t('win.textFlawless')

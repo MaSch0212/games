@@ -66,9 +66,9 @@ type game struct {
 }
 
 // games, in the order the app shows them. A new game adds its own function here.
-var ranked = []game{{games.Sokoban.ID, sokoban}, {games.Bubbles.ID, bubbles}, {games.Hive.ID, hive}}
+var ranked = []game{{games.Crates.ID, crates}, {games.Bubbles.ID, bubbles}, {games.Hive.ID, hive}}
 
-// Sokoban points per campaign level: 12 per difficulty tier for solving it (half when only solved with a tip), 6 per
+// Crates points per campaign level: 12 per difficulty tier for solving it (half when only solved with a tip), 6 per
 // star and 12 for each badge: Flawless (3 stars without undo) and Optimal (the best possible number of moves, without
 // undo or a tip). The campaign and the holiday levels count and, at half the points, the daily challenges (late solves
 // too, so players who join later can catch up): the same levels for everyone, and nobody can add more. Players' own
@@ -94,12 +94,12 @@ func starsFor(moves, par int) int {
 	return 1
 }
 
-// counted is the SQL condition for the levels of the Sokoban board, on levels l: the campaign, and the daily challenges
+// counted is the SQL condition for the levels of the Crates board, on levels l: the campaign, and the daily challenges
 // and holiday levels released so far (both parameters: daily.Today).
 const counted = `l.active = 1 AND (l.collection = 'campaign' OR (l.collection = 'daily' AND json_extract(l.data, '$.date') <= ?)
 	OR (l.collection = 'holiday' AND json_extract(l.data, '$.day') <= ?))`
 
-func sokoban(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
+func crates(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
 	today := daily.Today(now())
 	var levels int
 	if err := d.QueryRowContext(ctx, `SELECT COUNT(*) FROM levels l WHERE `+counted, today, today).Scan(&levels); err != nil {

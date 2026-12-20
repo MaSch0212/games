@@ -1,6 +1,6 @@
 // Saved progress of Bubbles, keyed by level id: the best score of a win, Flawless (three stars without undo), Optimal
 // (three stars in no more shots than the best solution known, par, without undo), the daily challenges won on their own
-// day (onTime) and the help cards already seen. Synced with the account like Sokoban's (state/sync.ts).
+// day (onTime) and the help cards already seen. Synced with the account like Crates' (state/sync.ts).
 // v2: scores instead of the bubbles left (Bubbles is in Beta; the old progress starts over).
 import { createSignal } from 'solid-js';
 import { createStore, unwrap } from 'solid-js/store';

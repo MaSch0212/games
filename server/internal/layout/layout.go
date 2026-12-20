@@ -1,4 +1,4 @@
-// Package layout checks Sokoban level layouts sent by the app: the rows of tile characters of web/src/sokoban/core/engine.js.
+// Package layout checks Crates level layouts sent by the app: the rows of tile characters of web/src/crates/core/engine.js.
 package layout
 
 import (

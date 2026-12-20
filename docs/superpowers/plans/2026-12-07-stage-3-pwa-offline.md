@@ -25,15 +25,15 @@ cached copy and compares version hashes in the background.
 2. IndexedDB unavailable or throwing (private mode): the app still works online (Task 1).
 3. A catalog update while a level is open does not restart or replace the level (Task 1).
 4. Offline with nothing cached: a clear message, not a blank page (existing load error, Task 1 keeps it).
-5. Offline reload of a deep link such as `/sokoban/level/3` (Task 2, browser check).
+5. Offline reload of a deep link such as `/crates/level/3` (Task 2, browser check).
 
 ---
 
 ### Task 1: Cached catalog with background updates
 
 **Files:**
-- Create: `web/src/sokoban/state/catalog-store.ts`, `web/src/sokoban/state/levels.test.ts` (extend)
-- Modify: `web/src/sokoban/state/levels.ts`, `hub/LevelsTab.tsx`, `lab/LabTab.tsx`, `web/src/main.tsx`, `test/setup.ts`
+- Create: `web/src/crates/state/catalog-store.ts`, `web/src/crates/state/levels.test.ts` (extend)
+- Modify: `web/src/crates/state/levels.ts`, `hub/LevelsTab.tsx`, `lab/LabTab.tsx`, `web/src/main.tsx`, `test/setup.ts`
 
 **Interfaces:**
 - Produces: `readCatalog(): Promise<Catalog | undefined>`, `writeCatalog(c): Promise<void>` (both swallow storage
@@ -71,6 +71,6 @@ cached copy and compares version hashes in the background.
 - [ ] Step 3: Implement. Workbox: precache `**/*.{js,css,html,svg,png,json,webmanifest}`, `navigateFallback:
   /index.html`, denylist `^/api/`, `clientsClaim` off, no `skipWaiting` on install.
 - [ ] Step 4: `pnpm check`. Expected: PASS and `dist/sw.js`, `dist/manifest.webmanifest` exist.
-- [ ] Step 5: Browser against the Go server: wait for the worker, stop the server, reload `/sokoban/level/3`, play,
+- [ ] Step 5: Browser against the Go server: wait for the worker, stop the server, reload `/crates/level/3`, play,
   open the overview and the endless tab. Expected: all work; console has no errors but the failed version check.
 - [ ] Step 6: Commit `Make the app installable and playable offline`.

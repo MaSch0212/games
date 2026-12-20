@@ -1,13 +1,13 @@
 [
   {
-    "id": "sokoban",
+    "id": "crates",
     "title": "Crates",
     "description": "Push every box onto a target. Don't get stuck!",
     "i18n": { "de": { "description": "Schiebe jede Kiste auf ein Ziel. Fahr dich nicht fest!" } },
-    "path": "/sokoban",
+    "path": "/crates",
     "icon": "package",
-    "cover": "/covers/sokoban.webp",
-    "square": "/covers/sokoban-square.webp"
+    "cover": "/covers/crates.webp",
+    "square": "/covers/crates-square.webp"
   },
   {
     "id": "bubbles",

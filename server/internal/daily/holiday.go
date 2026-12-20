@@ -1,7 +1,7 @@
 package daily
 
 // The holiday levels: 24 per big holiday and 4 on the one-day holidays, a quarter each Medium, Hard, Expert and Master
-// (web/src/sokoban/core/holidays.js), generated in the background
+// (web/src/crates/core/holidays.js), generated in the background
 // from a month before the holiday starts. Each is served from its day on (once that has begun at UTC+14, like a daily
 // challenge): at Christmas level n from n December, an Advent calendar; at the other holidays all from the first day.
 // They stay playable afterwards. They are stored in the levels table (collection 'holiday', id

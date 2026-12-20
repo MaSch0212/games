@@ -1,4 +1,4 @@
-// Endless, as in Sokoban: "New level" (a tier from the range, special bubbles by chance), "Play custom" (the player's
+// Endless, as in Crates: "New level" (a tier from the range, special bubbles by chance), "Play custom" (the player's
 // own difficulty and special bubbles) and the levels made before, newest first, with the overview's filter.
 import { A, useNavigate } from '@solidjs/router';
 import { createMemo, createSignal, Show } from 'solid-js';
