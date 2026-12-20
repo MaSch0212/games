@@ -56,9 +56,9 @@ export function octGeometry(w, h) {
         return out.sort((a, b) => a - b);
       });
     },
-    lineCells(board, cell, dir) {
+    lineCells(board, cell, dir, from = board.pos[cell]) {
       const [dx, dy] = LINE[dir], out = [];
-      for (let [x, y] = board.pos[cell]; x >= 0 && y >= 0 && x < w && y < h; x += dx, y += dy) { const k = board.idx[y * w + x]; if (k >= 0) out.push(k); }
+      for (let [x, y] = from; x >= 0 && y >= 0 && x < w && y < h; x += dx, y += dy) { const k = board.idx[y * w + x]; if (k >= 0) out.push(k); }
       return out;
     },
     behind(x, y, dir) { const [dx, dy] = LINE[dir]; return valid(x - dx, y - dy) ? [x - dx, y - dy] : null; },
@@ -70,6 +70,7 @@ export function octGeometry(w, h) {
       const oct = isOct(board.pos[c][0]), corners = oct ? OCT_CORNERS : SQ_CORNERS, normals = oct ? OCT_NORMALS : SQ_NORMALS;
       return corners.map((a, k) => ({ a, b: corners[(k + 1) % corners.length], nb: board.rings[c][k], n: normals[k] }));
     },
+    fields: () => ({ tiling: 'oct' }),
     tab(x, y, dir) {
       // out through the edge that faces back along the line, by half a tab and what of the cell's side shows
       const [dx, dy] = LINE[dir], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;

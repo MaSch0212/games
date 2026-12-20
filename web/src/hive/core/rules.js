@@ -9,7 +9,7 @@
 //                It counts the honey from its cell (included) to the board's end; gaps on the way are skipped.
 //   patches[y][x] (optional): '.' or a letter: the cells of one letter are a patch, one connected group of two or more
 //                cells; its number (drawn on the inner edge nearest its middle) counts the honey in it.
-import { MAX_H, MAX_W, ring } from './grid.js';
+import { blockErrors } from './tilings/blocks.js';
 import { geometryOf } from './tilings/index.js';
 
 /** Clue marks (Board.mark, Line.mod). */
@@ -37,7 +37,7 @@ export function linesClash(a, b) {
 
 /**
  * The level as arrays: cells numbered 0..n-1 row by row. idx: position (y * w + x) -> cell or -1. rings[c]: the six
- * ring entries (cell or -1); radius[c]: the cells within two steps; lines: { cell, dir, mod, cells }.
+ * ring entries (cell or -1); radius[c]: the cells within two steps; lines: { cell, dir, mod, at (its start), cells }.
  */
 export function parse(level) {
   const { w, h } = level;
@@ -51,7 +51,7 @@ export function parse(level) {
     open[c] = ch === 'E' || ch === 'H' ? 1 : 0;
     mark[c] = MARK_OF[level.marks?.[y]?.[x] ?? '.'] ?? NONE;
   });
-  /** @type {{ cell: number, dir: string, mod: number, cells: number[] }[]} */
+  /** @type {{ cell: number, dir: string, mod: number, at?: [number, number], cells: number[] }[]} */
   const lines = [];
   /** @type {{ id: string, cells: number[] }[]} */
   const patches = [];
@@ -65,7 +65,7 @@ export function parse(level) {
   const board = { w, h, n, idx, pos, honey, open, mark, rings: /** @type {number[][]} */ ([]), radius: /** @type {number[][]} */ ([]), lines, patches, geo, tiling: geo.id };
   board.rings = geo.rings(board);
   board.radius = geo.radius(board);
-  board.lines = (level.lines || []).map(([x, y, dir, mod]) => makeLine(board, idx[y * w + x], dir, MOD_OF[mod] ?? PLAIN));
+  board.lines = (level.lines || []).map(([x, y, dir, mod]) => makeLine(board, idx[y * w + x], dir, MOD_OF[mod] ?? PLAIN, [x, y]));
   return board;
 }
 
@@ -101,8 +101,8 @@ export function patchBadge(board, patch) {
 }
 
 /** A line clue on `cell` counting along `dir`. */
-export function makeLine(board, cell, dir, mod = PLAIN) {
-  return { cell, dir, mod, cells: board.geo.lineCells(board, cell, dir) };
+export function makeLine(board, cell, dir, mod = PLAIN, at = board.pos[cell]) {
+  return { cell, dir, mod, at: /** @type {[number, number]} */ ([...at]), cells: board.geo.lineCells(board, cell, dir, at) };
 }
 
 /** The level JSON of a board (keeps id, stars and tier when given in `extra`). */
@@ -114,13 +114,14 @@ export function serialize(board, extra = {}) {
       const c = board.idx[y * board.w + x];
       if (c < 0) { r += '.'; m += '.'; continue; }
       r += board.honey[c] ? (board.open[c] ? 'H' : 'h') : board.open[c] ? 'E' : 'e';
-      m += MARK_CH[board.mark[c]];
+      const [px, py] = board.pos[c];
+      m += px === x && py === y ? MARK_CH[board.mark[c]] : '.';
     }
     rows.push(r);
     marks.push(m);
   }
-  const lines = board.lines.map((l) => [...board.pos[l.cell], l.dir, MOD_CH[l.mod]]);
-  const out = { ...extra, w: board.w, h: board.h, rows, marks, lines, patches: /** @type {string[] | undefined} */ (undefined) };
+  const lines = board.lines.map((l) => [...(l.at ?? board.pos[l.cell]), l.dir, MOD_CH[l.mod]]);
+  const out = { ...extra, ...board.geo.fields(board), w: board.w, h: board.h, rows, marks, lines, patches: /** @type {string[] | undefined} */ (undefined) };
   delete out.patches; // only a level with patches has the key
   if (board.patches?.length) {
     const grid = Array.from({ length: board.h }, () => Array(board.w).fill('.'));
@@ -184,11 +185,16 @@ export function clueHolds(board, clue) {
 export function levelErrors(level) {
   const errs = new Set();
   const { w, h } = level;
-  if (!(w >= 1 && h >= 1 && w <= MAX_W && h <= MAX_H) || level.rows?.length !== h || level.rows.some((r) => r.length !== w) || level.marks?.length !== h || level.marks.some((r) => r.length !== w)) {
+  let geo;
+  try { geo = geometryOf(level); } catch { return ['tiling']; }
+  if (!(w >= 1 && h >= 1 && w <= geo.maxW && h <= geo.maxH) || level.rows?.length !== h || level.rows.some((r) => r.length !== w) || level.marks?.length !== h || level.marks.some((r) => r.length !== w)) {
     return ['size'];
   }
   if (level.patches && (level.patches.length !== h || level.patches.some((r) => r.length !== w || /[^.a-zA-Z]/.test(r)))) return ['size'];
+  if (level.blocks && (geo.id !== 'blocks' || level.blocks.length !== h || level.blocks.some((r) => r.length !== w || /[^.a-zA-Z]/.test(r)))) return ['size'];
   const b = parse(level);
+  if (geo.id === 'oct') for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((x & 1) !== (y & 1) && level.rows[y][x] !== '.') errs.add('parity');
+  if (geo.id === 'blocks') for (const e of blockErrors(level, b)) errs.add(e);
   if (level.patches) {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (level.patches[y][x] !== '.' && level.rows[y][x] === '.') errs.add('patchGap');
     for (const p of b.patches) if (p.cells.length < 2 || !patchConnected(b, p)) errs.add('patchShape');
@@ -202,8 +208,8 @@ export function levelErrors(level) {
   }
   for (const [x, y, dir] of level.lines || []) {
     const c = x >= 0 && y >= 0 && x < w && y < h ? b.idx[y * w + x] : -1;
-    const behind = c >= 0 && BEHIND[dir] ? ring(w, h, x, y)[['n', 'ne', 'se', 's', 'sw', 'nw'].indexOf(BEHIND[dir])] : null;
-    if (c < 0 || !BEHIND[dir] || (behind && b.idx[behind[1] * w + behind[0]] >= 0)) errs.add('lineEdge');
+    const ok = geo.lineDirs.includes(dir), behind = c >= 0 && ok ? geo.behind(x, y, dir) : null;
+    if (c < 0 || !ok || (behind && b.idx[behind[1] * w + behind[0]] >= 0)) errs.add('lineEdge');
   }
   for (const line of b.lines) if (line.cell >= 0) checkRun(b, { kind: 'line', line });
   return [...errs];

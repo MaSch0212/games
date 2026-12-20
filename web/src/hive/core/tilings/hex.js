@@ -36,6 +36,7 @@ export function hexGeometry(w, h) {
     centre: (board, c) => at(...board.pos[c]),
     outline: () => ({ key: 'hex', points: CORNERS }),
     edges: (board, c) => CORNERS.map((a, k) => ({ a, b: CORNERS[(k + 1) % 6], nb: board.rings[c][k], n: NORMALS[k] })),
+    fields: () => ({}),
     tab(x, y, dir) {
       const e = EDGE[dir], d = SQ3 / 2 + 0.5 - e.ny * TAB_SIDE, [px, py] = at(x, y);
       return { x: px + e.nx * d, y: py + e.ny * d, rot: e.rot };

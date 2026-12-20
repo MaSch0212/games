@@ -1,6 +1,7 @@
 // The cell grids a Hive level may have (its `tiling`): hexagons (no tiling given), octagons with squares, or blocks. Each
 // gives its geometry; nothing outside these modules knows the shape of a cell.
 import { hexGeometry } from './hex.js';
+import { blocksGeometry } from './blocks.js';
 import { octGeometry } from './oct.js';
 
 /** @typedef {'hex' | 'oct' | 'blocks'} TilingId */
@@ -16,7 +17,8 @@ import { octGeometry } from './oct.js';
  *   unit); idx: every position to its cell or -1 (all units of a block to the block)
  * @property {(board: any) => number[][]} rings the neighbours clockwise from the top, -1 for a gap or off the board
  * @property {(board: any) => number[][]} radius the cells at distance 1 or 2 (over the whole lattice, gaps included)
- * @property {(board: any, cell: number, dir: string) => number[]} lineCells from the cell to the board's end, each once
+ * @property {(board: any, cell: number, dir: string, from?: Pt) => number[]} lineCells from the cell (at position from,
+ *   by default its anchor) to the board's end, each cell once
  * @property {(x: number, y: number, dir: string) => Pt | null} behind the position a clue's edge faces; null off the board
  * @property {(x: number, y: number) => Pt[]} positionsAround the positions next to a position (gaps too), on the board
  * @property {(x: number, y: number) => Pt} at a position's centre in board units
@@ -27,12 +29,13 @@ import { octGeometry } from './oct.js';
  *   outward unit normal, nb the cell across or -1
  * @property {(x: number, y: number, dir: string) => { x: number, y: number, rot: number }} tab where a line clue on the
  *   cell at (x, y) sits (board units) and how its number turns
+ * @property {(board: any) => Record<string, unknown>} fields what a level of this tiling stores beyond hexagons'
  * @property {number} maxW
  * @property {number} maxH
  */
 
 /** @type {Record<string, (w: number, h: number) => Geometry>} */
-const MAKERS = { hex: hexGeometry, oct: octGeometry };
+const MAKERS = { hex: hexGeometry, oct: octGeometry, blocks: blocksGeometry };
 
 /** The geometry of a level (`tiling` absent: hexagons). @param {{ tiling?: string, w: number, h: number }} level */
 export function geometryOf(level) {

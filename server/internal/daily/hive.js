@@ -299,6 +299,213 @@ var gen = (function(exports) {
 		for (let p = [x, y]; p; p = step(w, h, p[0], p[1], dir)) out.push(p);
 		return out;
 	}
+	// web/src/hive/core/tilings/blocks.js
+	/** A unit's side in board units (a hexagon's radius is 1). */
+	var UNIT = 1.6;
+	var KING = [
+		[-1, -1],
+		[0, -1],
+		[1, -1],
+		[1, 0],
+		[1, 1],
+		[0, 1],
+		[-1, 1],
+		[-1, 0]
+	];
+	var LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+	/** @param {number} w @param {number} h @returns {import('./index.js').Geometry} */
+	function blocksGeometry(w, h) {
+		const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
+		const cellAt = (board, x, y) => on(x, y) ? board.idx[y * w + x] : -1;
+		/** a cell's size in units, read from idx */
+		const span = (board, c) => {
+			const [x, y] = board.pos[c];
+			let bw = 1, bh = 1;
+			while (cellAt(board, x + bw, y) === c) bw++;
+			while (cellAt(board, x, y + bh) === c) bh++;
+			return [bw, bh];
+		};
+		/** the units around a cell's rectangle, clockwise from the one above its top-left unit */
+		const perimeter = (board, c) => {
+			const [x0, y0] = board.pos[c], [bw, bh] = span(board, c), x1 = x0 + bw - 1, y1 = y0 + bh - 1, out = [];
+			for (let x = x0; x <= x1 + 1; x++) out.push([x, y0 - 1]);
+			for (let y = y0; y <= y1 + 1; y++) out.push([x1 + 1, y]);
+			for (let x = x1; x >= x0 - 1; x--) out.push([x, y1 + 1]);
+			for (let y = y1; y >= y0 - 1; y--) out.push([x0 - 1, y]);
+			return out;
+		};
+		const around = (x, y) => KING.map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => on(a, b));
+		const at = (x, y) => [x * UNIT, y * UNIT];
+		return {
+			id: "blocks",
+			w,
+			h,
+			lineDirs: ["s", "e"],
+			maxW: 33,
+			maxH: 17,
+			cells(level) {
+				const idx = new Int16Array(w * h).fill(-1);
+				/** @type {[number, number][]} */
+				const pos = [];
+				const letter = (x, y) => level.blocks?.[y]?.[x] ?? ".";
+				for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+					if (level.rows[y][x] === "." || idx[y * w + x] >= 0) continue;
+					const c = pos.length, ch = letter(x, y);
+					pos.push([x, y]);
+					idx[y * w + x] = c;
+					if (ch === ".") continue;
+					for (const todo = [[x, y]]; todo.length;) {
+						const [a, b] = todo.pop();
+						for (const [p, q] of [
+							[a + 1, b],
+							[a - 1, b],
+							[a, b + 1],
+							[a, b - 1]
+						]) {
+							if (!on(p, q) || idx[q * w + p] >= 0 || level.rows[q][p] === "." || letter(p, q) !== ch) continue;
+							idx[q * w + p] = c;
+							todo.push([p, q]);
+						}
+					}
+				}
+				return {
+					pos,
+					idx
+				};
+			},
+			rings: (board) => board.pos.map((_, c) => {
+				const out = [];
+				for (const [x, y] of perimeter(board, c)) {
+					const k = cellAt(board, x, y);
+					if (out[out.length - 1] !== k) out.push(k);
+				}
+				if (out.length > 1 && out[0] === out[out.length - 1]) out.pop();
+				return out;
+			}),
+			radius(board) {
+				const node = (x, y) => {
+					const k = board.idx[y * w + x];
+					return k >= 0 ? k : -1 - (y * w + x);
+				};
+				const unitsOf = (v) => {
+					if (v < 0) {
+						const i = -1 - v;
+						return [[i % w, Math.floor(i / w)]];
+					}
+					const [x0, y0] = board.pos[v], [bw, bh] = span(board, v), out = [];
+					for (let y = y0; y < y0 + bh; y++) for (let x = x0; x < x0 + bw; x++) out.push([x, y]);
+					return out;
+				};
+				return board.pos.map((_, c) => {
+					const seen = /* @__PURE__ */ new Set([c]), out = [];
+					let front = [c];
+					for (let d = 0; d < 2; d++) {
+						const next = [];
+						for (const v of front) for (const [x, y] of unitsOf(v)) for (const [p, q] of around(x, y)) {
+							const u = node(p, q);
+							if (seen.has(u)) continue;
+							seen.add(u);
+							next.push(u);
+							if (u >= 0) out.push(u);
+						}
+						front = next;
+					}
+					return out.sort((a, b) => a - b);
+				});
+			},
+			lineCells(board, cell, dir, from = board.pos[cell]) {
+				const [dx, dy] = dir === "e" ? [1, 0] : [0, 1], out = [];
+				for (let [x, y] = from; on(x, y); x += dx, y += dy) {
+					const k = board.idx[y * w + x];
+					if (k >= 0 && out[out.length - 1] !== k) out.push(k);
+				}
+				return out;
+			},
+			behind(x, y, dir) {
+				const [p, q] = dir === "e" ? [x - 1, y] : [x, y - 1];
+				return on(p, q) ? [p, q] : null;
+			},
+			positionsAround: around,
+			at,
+			centre(board, c) {
+				const [x, y] = board.pos[c], [bw, bh] = span(board, c);
+				return at(x + (bw - 1) / 2, y + (bh - 1) / 2);
+			},
+			outline(board, c) {
+				const [bw, bh] = span(board, c), a = bw * UNIT / 2, b = bh * UNIT / 2;
+				return {
+					key: `b${bw}x${bh}`,
+					points: [
+						[-a, -b],
+						[a, -b],
+						[a, b],
+						[-a, b]
+					]
+				};
+			},
+			edges(board, c) {
+				const [x0, y0] = board.pos[c], [bw, bh] = span(board, c), a = bw * UNIT / 2, b = bh * UNIT / 2, out = [];
+				for (let i = 0; i < bw; i++) out.push({
+					a: [-a + i * UNIT, -b],
+					b: [-a + (i + 1) * UNIT, -b],
+					nb: cellAt(board, x0 + i, y0 - 1),
+					n: [0, -1]
+				});
+				for (let i = 0; i < bh; i++) out.push({
+					a: [a, -b + i * UNIT],
+					b: [a, -b + (i + 1) * UNIT],
+					nb: cellAt(board, x0 + bw, y0 + i),
+					n: [1, 0]
+				});
+				for (let i = bw - 1; i >= 0; i--) out.push({
+					a: [-a + (i + 1) * UNIT, b],
+					b: [-a + i * UNIT, b],
+					nb: cellAt(board, x0 + i, y0 + bh),
+					n: [0, 1]
+				});
+				for (let i = bh - 1; i >= 0; i--) out.push({
+					a: [-a, -b + (i + 1) * UNIT],
+					b: [-a, -b + i * UNIT],
+					nb: cellAt(board, x0 - 1, y0 + i),
+					n: [-1, 0]
+				});
+				return out;
+			},
+			tab(x, y, dir) {
+				const [px, py] = at(x, y);
+				if (dir === "e") return {
+					x: px - 1.3,
+					y: py,
+					rot: -Math.PI / 2
+				};
+				return {
+					x: px,
+					y: py - 1.46,
+					rot: 0
+				};
+			},
+			fields(board) {
+				const grid = Array.from({ length: h }, () => Array(w).fill(".")), letterOf = /* @__PURE__ */ new Map();
+				let next = 0;
+				board.pos.forEach(([x, y], c) => {
+					const [bw, bh] = span(board, c);
+					if (bw === 1 && bh === 1) return;
+					const near = /* @__PURE__ */ new Set();
+					for (const e of this.edges(board, c)) if (letterOf.has(e.nb)) near.add(letterOf.get(e.nb));
+					let k = next;
+					while (near.has(LETTERS[k % 52])) k++;
+					const ch = LETTERS[k % 52];
+					next = (k + 1) % 52;
+					letterOf.set(c, ch);
+					for (let j = y; j < y + bh; j++) for (let i = x; i < x + bw; i++) grid[j][i] = ch;
+				});
+				return {
+					tiling: "blocks",
+					blocks: grid.map((r) => r.join(""))
+				};
+			}
+		};
+	}
 	// web/src/hive/core/tilings/hex.js
 	var SQ3 = Math.sqrt(3);
 	/** The position a line clue's edge faces (where the clue is drawn). */
@@ -388,6 +595,7 @@ var gen = (function(exports) {
 				nb: board.rings[c][k],
 				n: NORMALS[k]
 			})),
+			fields: () => ({}),
 			tab(x, y, dir) {
 				const e = EDGE[dir], d = SQ3 / 2 + .5 - e.ny * TAB_SIDE$1, [px, py] = at(x, y);
 				return {
@@ -504,9 +712,9 @@ var gen = (function(exports) {
 					return out.sort((a, b) => a - b);
 				});
 			},
-			lineCells(board, cell, dir) {
+			lineCells(board, cell, dir, from = board.pos[cell]) {
 				const [dx, dy] = LINE[dir], out = [];
-				for (let [x, y] = board.pos[cell]; x >= 0 && y >= 0 && x < w && y < h; x += dx, y += dy) {
+				for (let [x, y] = from; x >= 0 && y >= 0 && x < w && y < h; x += dx, y += dy) {
 					const k = board.idx[y * w + x];
 					if (k >= 0) out.push(k);
 				}
@@ -535,6 +743,7 @@ var gen = (function(exports) {
 					n: normals[k]
 				}));
 			},
+			fields: () => ({ tiling: "oct" }),
 			tab(x, y, dir) {
 				const [dx, dy] = LINE[dir], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
 				const d = (isOct(x) ? 1 : D / Math.SQRT2) + .5 + uy * TAB_SIDE;
@@ -560,7 +769,8 @@ var gen = (function(exports) {
 	*   unit); idx: every position to its cell or -1 (all units of a block to the block)
 	* @property {(board: any) => number[][]} rings the neighbours clockwise from the top, -1 for a gap or off the board
 	* @property {(board: any) => number[][]} radius the cells at distance 1 or 2 (over the whole lattice, gaps included)
-	* @property {(board: any, cell: number, dir: string) => number[]} lineCells from the cell to the board's end, each once
+	* @property {(board: any, cell: number, dir: string, from?: Pt) => number[]} lineCells from the cell (at position from,
+	*   by default its anchor) to the board's end, each cell once
 	* @property {(x: number, y: number, dir: string) => Pt | null} behind the position a clue's edge faces; null off the board
 	* @property {(x: number, y: number) => Pt[]} positionsAround the positions next to a position (gaps too), on the board
 	* @property {(x: number, y: number) => Pt} at a position's centre in board units
@@ -571,13 +781,15 @@ var gen = (function(exports) {
 	*   outward unit normal, nb the cell across or -1
 	* @property {(x: number, y: number, dir: string) => { x: number, y: number, rot: number }} tab where a line clue on the
 	*   cell at (x, y) sits (board units) and how its number turns
+	* @property {(board: any) => Record<string, unknown>} fields what a level of this tiling stores beyond hexagons'
 	* @property {number} maxW
 	* @property {number} maxH
 	*/
 	/** @type {Record<string, (w: number, h: number) => Geometry>} */
 	var MAKERS = {
 		hex: hexGeometry,
-		oct: octGeometry
+		oct: octGeometry,
+		blocks: blocksGeometry
 	};
 	/** The geometry of a level (`tiling` absent: hexagons). @param {{ tiling?: string, w: number, h: number }} level */
 	function geometryOf(level) {
@@ -636,7 +848,7 @@ var gen = (function(exports) {
 	}
 	/**
 	* The level as arrays: cells numbered 0..n-1 row by row. idx: position (y * w + x) -> cell or -1. rings[c]: the six
-	* ring entries (cell or -1); radius[c]: the cells within two steps; lines: { cell, dir, mod, cells }.
+	* ring entries (cell or -1); radius[c]: the cells within two steps; lines: { cell, dir, mod, at (its start), cells }.
 	*/
 	function parse(level) {
 		const { w, h } = level;
@@ -650,7 +862,7 @@ var gen = (function(exports) {
 			open[c] = ch === "E" || ch === "H" ? 1 : 0;
 			mark[c] = MARK_OF[level.marks?.[y]?.[x] ?? "."] ?? 0;
 		});
-		/** @type {{ cell: number, dir: string, mod: number, cells: number[] }[]} */
+		/** @type {{ cell: number, dir: string, mod: number, at?: [number, number], cells: number[] }[]} */
 		const lines = [];
 		/** @type {{ id: string, cells: number[] }[]} */
 		const patches = [];
@@ -685,17 +897,18 @@ var gen = (function(exports) {
 		};
 		board.rings = geo.rings(board);
 		board.radius = geo.radius(board);
-		board.lines = (level.lines || []).map(([x, y, dir, mod]) => makeLine(board, idx[y * w + x], dir, MOD_OF[mod] ?? 1));
+		board.lines = (level.lines || []).map(([x, y, dir, mod]) => makeLine(board, idx[y * w + x], dir, MOD_OF[mod] ?? 1, [x, y]));
 		return board;
 	}
 	var PATCH_ID = /^[a-zA-Z]$/;
 	/** A line clue on `cell` counting along `dir`. */
-	function makeLine(board, cell, dir, mod = 1) {
+	function makeLine(board, cell, dir, mod = 1, at = board.pos[cell]) {
 		return {
 			cell,
 			dir,
 			mod,
-			cells: board.geo.lineCells(board, cell, dir)
+			at: [...at],
+			cells: board.geo.lineCells(board, cell, dir, at)
 		};
 	}
 	/** The level JSON of a board (keeps id, stars and tier when given in `extra`). */
@@ -711,18 +924,20 @@ var gen = (function(exports) {
 					continue;
 				}
 				r += board.honey[c] ? board.open[c] ? "H" : "h" : board.open[c] ? "E" : "e";
-				m += MARK_CH[board.mark[c]];
+				const [px, py] = board.pos[c];
+				m += px === x && py === y ? MARK_CH[board.mark[c]] : ".";
 			}
 			rows.push(r);
 			marks.push(m);
 		}
 		const lines = board.lines.map((l) => [
-			...board.pos[l.cell],
+			...l.at ?? board.pos[l.cell],
 			l.dir,
 			MOD_CH[l.mod]
 		]);
 		const out = {
 			...extra,
+			...board.geo.fields(board),
 			w: board.w,
 			h: board.h,
 			rows,
