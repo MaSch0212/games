@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isTogether, parse } from '../rules.js';
+import { isTogether, levelErrors, parse } from '../rules.js';
 
 // 3 × 3 octagons (doubled coordinates: octagons at even x and y, squares at odd x and y), the middle octagon a gap
 const level = { tiling: 'oct', w: 5, h: 5, rows: ['e.e.e', '.e.e.', 'e...e', '.e.e.', 'e.e.e'], marks: ['n.n.n', '.n.n.', 'n...n', '.n.n.', 'n.n.n'], lines: [] };
@@ -45,4 +45,15 @@ test('outlines and edges line up with the ring', () => {
   const [ox, oy] = board.geo.centre(board, at(0, 0)), [sx, sy] = board.geo.centre(board, at(1, 1));
   const oc = o.points.map(([x, y]: number[]) => [x + ox, y + oy]), sc = s.points.map(([x, y]: number[]) => [x + sx, y + sy]);
   expect(sc.some(([x, y]: number[]) => oc.some(([p, q]: number[]) => Math.hypot(x - p, y - q) < 1e-9))).toBe(true);
+});
+
+test('a square starts only diagonal lines: down and right it has a corner, not an edge', () => {
+  const l = { tiling: 'oct', w: 5, h: 5, rows: ['e.e.e', '.e.e.', 'e.e.e', '.e.e.', 'e.e.e'], marks: ['n.n.n', '.n.n.', 'n.n.n', '.n.n.', 'n.n.n'] };
+  const g = parse({ ...l, lines: [] }).geo;
+  expect(g.starts(1, 1, 's')).toBe(false);
+  expect(g.starts(1, 1, 'e')).toBe(false);
+  expect(g.starts(1, 1, 'se')).toBe(true);
+  expect(g.starts(0, 0, 's')).toBe(true);
+  expect(levelErrors({ ...l, rows: ['..e.e', '.e.e.', 'e.e.e', '.e.e.', 'e.e.e'], marks: ['..n.n', '.n.n.', 'n.n.n', '.n.n.', 'n.n.n'], lines: [[1, 1, 'se', '']] })).toEqual([]);
+  expect(levelErrors({ ...l, lines: [[1, 1, 's', '']] })).toContain('lineEdge');
 });

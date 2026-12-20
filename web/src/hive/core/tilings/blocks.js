@@ -95,6 +95,7 @@ export function blocksGeometry(w, h) {
       for (let [x, y] = from; on(x, y); x += dx, y += dy) { const k = board.idx[y * w + x]; if (k >= 0 && out[out.length - 1] !== k) out.push(k); }
       return out;
     },
+    starts: () => true,
     behind(x, y, dir) { const [p, q] = dir === 'e' ? [x - 1, y] : [x, y - 1]; return on(p, q) ? [p, q] : null; },
     positionsAround: around,
     at,

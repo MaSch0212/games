@@ -354,6 +354,7 @@ var gen = (function(exports) {
 				}
 				return out;
 			},
+			starts: () => true,
 			behind(x, y, dir) {
 				const [p, q] = dir === "e" ? [x - 1, y] : [x, y - 1];
 				return on(p, q) ? [p, q] : null;
@@ -591,6 +592,7 @@ var gen = (function(exports) {
 			rings: (board) => board.pos.map(([x, y]) => ring(w, h, x, y).map(cellAt(board))),
 			radius: (board) => board.pos.map(([x, y]) => within2(w, h, x, y).map(cellAt(board)).filter((c) => c >= 0)),
 			lineCells: (board, cell, dir) => lineFrom(w, h, ...board.pos[cell], dir).map(cellAt(board)).filter((c) => c >= 0),
+			starts: () => true,
 			behind: (x, y, dir) => step(w, h, x, y, BEHIND$1[dir]),
 			positionsAround: (x, y) => DIRS.map((d) => step(w, h, x, y, d)).filter(Boolean),
 			at,
@@ -738,6 +740,7 @@ var gen = (function(exports) {
 				}
 				return out;
 			},
+			starts: (x, y, dir) => isOct(x) || dir === "se" || dir === "sw",
 			behind(x, y, dir) {
 				const [dx, dy] = LINE[dir];
 				return valid(x - dx, y - dy) ? [x - dx, y - dy] : null;
@@ -793,6 +796,8 @@ var gen = (function(exports) {
 	* @property {(board: any) => number[][]} radius the cells at distance 1 or 2 (over the whole lattice, gaps included)
 	* @property {(board: any, cell: number, dir: string, from?: Pt) => number[]} lineCells from the cell (at position from,
 	*   by default its anchor) to the board's end, each cell once
+	* @property {(x: number, y: number, dir: string) => boolean} starts whether a line clue may start on the cell at (x, y)
+	*   counting along dir (it needs an edge facing back along it)
 	* @property {(x: number, y: number, dir: string) => Pt | null} behind the position a clue's edge faces; null off the board
 	* @property {(x: number, y: number) => Pt[]} positionsAround the positions next to a position (gaps too), on the board
 	* @property {(x: number, y: number) => Pt} at a position's centre in board units

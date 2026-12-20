@@ -233,7 +233,7 @@ export function levelErrors(level) {
   }
   for (const [x, y, dir] of level.lines || []) {
     const c = x >= 0 && y >= 0 && x < w && y < h ? b.idx[y * w + x] : -1;
-    const ok = geo.lineDirs.includes(dir), behind = c >= 0 && ok ? geo.behind(x, y, dir) : null;
+    const ok = geo.lineDirs.includes(dir) && geo.starts(x, y, dir), behind = c >= 0 && ok ? geo.behind(x, y, dir) : null;
     if (c < 0 || !ok || (behind && b.idx[behind[1] * w + behind[0]] >= 0)) errs.add('lineEdge');
   }
   for (const line of b.lines) if (line.cell >= 0) checkRun(b, { kind: 'line', line });

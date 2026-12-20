@@ -61,6 +61,8 @@ export function octGeometry(w, h) {
       for (let [x, y] = from; x >= 0 && y >= 0 && x < w && y < h; x += dx, y += dy) { const k = board.idx[y * w + x]; if (k >= 0) out.push(k); }
       return out;
     },
+    // a square has edges only on its diagonals: down and right it has a corner, and no clue's tab fits there
+    starts: (x, y, dir) => isOct(x) || dir === 'se' || dir === 'sw',
     behind(x, y, dir) { const [dx, dy] = LINE[dir]; return valid(x - dx, y - dy) ? [x - dx, y - dy] : null; },
     positionsAround: around,
     at: (x, y) => [x, y],
