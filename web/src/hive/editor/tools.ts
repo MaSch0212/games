@@ -59,16 +59,33 @@ export function startLevel(): EdLevel {
   return { w: 7, h: 5, rows, marks: rows.map((r) => r.replace(/[eE]/g, 'n')), lines: [] };
 }
 
-/** Whether a line clue may sit on (x, y) along dir: a cell there, and no cell on the edge it is drawn on. */
+/** The level's tiling (core/tilings): its line directions, where clues start and what lies behind them. */
+const geoOf = (lv: EdLevel) => geometryOf(lv);
+/** The directions a line clue may count in (hexagons: down, down-right, down-left; the order taps turn through). */
+const dirsOf = (lv: EdLevel) => (lv.tiling ? geoOf(lv).lineDirs : ['s', 'se', 'sw']);
+const clash = (lv: EdLevel, a: [number, number, string], b: [number, number, string]) => (lv.tiling ? linesClash(a, b, geoOf(lv)) : linesClash(a, b));
+
+/**
+ * Whether a line clue may sit on (x, y) along dir: a cell there that may start one (octagons: not a square along a row
+ * or column), and no cell on the edge it is drawn on (on blocks, a unit of the same block is a cell: a clue sits on a
+ * block's outer side). Octagons and blocks: the edge must face a position of the workspace.
+ */
 export function slotFree(lv: EdLevel, x: number, y: number, dir: string): boolean {
-  if (!isCell(lv, x, y) || !BEHIND[dir]) return false;
-  const p = step(lv.w, lv.h, x, y, BEHIND[dir]);
-  return !p || !isCell(lv, p[0], p[1]);
+  if (!isCell(lv, x, y)) return false;
+  if (!lv.tiling) {
+    if (!BEHIND[dir]) return false;
+    const p = step(lv.w, lv.h, x, y, BEHIND[dir]);
+    return !p || !isCell(lv, p[0], p[1]);
+  }
+  const geo = geoOf(lv);
+  if (!geo.lineDirs.includes(dir) || !geo.starts(x, y, dir)) return false;
+  const p = geo.behind(x, y, dir);
+  return !!p && !isCell(lv, p[0], p[1]);
 }
 
 /** Whether a line clue on the spot would sit clear of every other line clue's number (rules.js linesClash). */
 export function slotClear(lv: EdLevel, x: number, y: number, dir: string): boolean {
-  return lv.lines.every(([a, b, d]) => (a === x && b === y && d === dir) || !linesClash([x, y, dir], [a, b, d]));
+  return lv.lines.every(([a, b, d]) => (a === x && b === y && d === dir) || !clash(lv, [x, y, dir], [a, b, d]));
 }
 
 // [dx, dy] per direction, for even and odd columns (core/grid.js), here also beyond the frame
@@ -76,27 +93,29 @@ const EVEN: Record<string, [number, number]> = { n: [0, -1], ne: [1, -1], se: [1
 const ODD: Record<string, [number, number]> = { n: [0, -1], ne: [1, 0], se: [1, 1], s: [0, 1], sw: [-1, 1], nw: [-1, 0] };
 const toward = (x: number, y: number, dir: string): [number, number] => { const [dx, dy] = (x & 1 ? ODD : EVEN)[dir]; return [x + dx, y + dy]; };
 
-/** The gap a line clue is drawn on: the position beyond its cell's edge. */
-export const spotOf = (s: Slot): [number, number] => toward(s.x, s.y, BEHIND[s.dir]);
+/** The gap a line clue is drawn on: the position beyond its cell's edge (octagons and blocks: given the level). */
+export const spotOf = (s: Slot, lv?: EdLevel): [number, number] =>
+  (lv?.tiling ? (geoOf(lv).behind(s.x, s.y, s.dir) as [number, number]) : toward(s.x, s.y, BEHIND[s.dir]));
 
 /** The line clues on a spot's gap (indexes into lv.lines). */
 const linesAt = (lv: EdLevel, x: number, y: number) =>
-  lv.lines.flatMap((l, i) => { const [a, b] = spotOf({ x: l[0], y: l[1], dir: l[2] }); return a === x && b === y ? [i] : []; });
+  lv.lines.flatMap((l, i) => { const p = spotOf({ x: l[0], y: l[1], dir: l[2] }, lv); return p && p[0] === x && p[1] === y ? [i] : []; });
 
 /** Every gap a line clue may go on, with the clues it may take (clear of the clues on other gaps). */
 export function lineSpots(lv: EdLevel): Spot[] {
   const by = new Map<string, Spot>();
-  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) for (const dir of ['s', 'se', 'sw']) {
+  const dirs = dirsOf(lv);
+  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) for (const dir of dirs) {
     if (!slotFree(lv, x, y, dir)) continue;
-    const [px, py] = spotOf({ x, y, dir });
+    const [px, py] = spotOf({ x, y, dir }, lv);
     const here = linesAt(lv, px, py);
     const others = lv.lines.filter((_, i) => !here.includes(i));
-    if (others.some(([a, b, d]) => linesClash([x, y, dir], [a, b, d]))) continue;
+    if (others.some(([a, b, d]) => clash(lv, [x, y, dir], [a, b, d]))) continue;
     const k = `${px},${py}`;
     if (!by.has(k)) by.set(k, { x: px, y: py, cells: [], dirs: [] });
     by.get(k)!.cells.push({ x, y, dir });
   }
-  const order = (d: string) => ['s', 'se', 'sw'].indexOf(d);
+  const order = (d: string) => dirs.indexOf(d);
   for (const s of by.values()) { s.cells.sort((a, b) => order(a.dir) - order(b.dir)); s.dirs = s.cells.map((c) => c.dir); }
   return [...by.values()];
 }
@@ -121,7 +140,7 @@ export function tapSpot(lv: EdLevel, tool: ToolId, spot: Spot): EdLevel {
 /** Every spot a line clue may go: free, and clear of the others (a spot that has one stays offered, to change it). */
 export function lineSlots(lv: EdLevel): Slot[] {
   const out: Slot[] = [];
-  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) for (const dir of ['s', 'se', 'sw']) if (slotFree(lv, x, y, dir) && slotClear(lv, x, y, dir)) out.push({ x, y, dir });
+  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) for (const dir of dirsOf(lv)) if (slotFree(lv, x, y, dir) && slotClear(lv, x, y, dir)) out.push({ x, y, dir });
   return out;
 }
 
@@ -138,7 +157,7 @@ function tidyLines(lv: EdLevel): EdLevel {
   const kept: EdLevel['lines'] = [];
   const lines = lv.lines.filter((l) => {
     const [x, y, dir] = l;
-    if (!slotFree(lv, x, y, dir) || kept.some(([a, b, d]) => (a === x && b === y && d === dir) || linesClash([x, y, dir], [a, b, d]))) return false;
+    if (!slotFree(lv, x, y, dir) || kept.some(([a, b, d]) => (a === x && b === y && d === dir) || clash(lv, [x, y, dir], [a, b, d]))) return false;
     kept.push(l);
     return true;
   });
@@ -436,17 +455,10 @@ export function frameAround(lv: EdLevel): [number, number][] {
   return out;
 }
 
-/** How many cells the level has (a block once). */
+/** How many cells the level has (a block once; one letter may name blocks apart from each other). */
 export function cellCount(lv: EdLevel): number {
-  const seen = new Set<string>();
-  let k = 0;
-  for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) {
-    if (lv.rows[y][x] === '.') continue;
-    const b = lv.blocks?.[y]?.[x] ?? '.';
-    if (b === '.' || !seen.has(b)) k++;
-    if (b !== '.') seen.add(b);
-  }
-  return k;
+  if (lv.tiling === 'blocks') return geoOf(lv).cells(lv).pos.length;
+  return lv.rows.reduce((k, r) => k + r.replace(/\./g, '').length, 0);
 }
 
 /** The same level? (for the history and saving) */

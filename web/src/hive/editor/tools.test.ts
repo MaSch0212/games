@@ -263,3 +263,33 @@ test('octagon combs stay within 29 columns; the frame around them is on the latt
   for (const [x, y] of frameAround(work)) expect((x + y) % 2, `${x},${y}`).toBe(0);
   for (const [x, y] of frameAround(blank(59, 35, 'oct'))) expect((x + y) % 2, `${x},${y}`).toBe(0);
 });
+
+test('line clues on octagons: rows and columns from octagons, diagonals from squares too; a tap turns through them', () => {
+  // octagons at even/even, squares at odd/odd; comb placed with room around it
+  const lv: EdLevel = { w: 9, h: 7, tiling: 'oct', rows: ['.........', '.........', '..e.e.e..', '...e.e...', '..e.e.e..', '.........', '.........'], marks: Array(7).fill('.........'), lines: [] };
+  const slots = lineSlots(lv);
+  const has = (x: number, y: number, dir: string) => slots.some((s) => s.x === x && s.y === y && s.dir === dir);
+  expect(has(2, 2, 'e')).toBe(true);
+  expect(has(2, 2, 's')).toBe(true);
+  expect(has(2, 2, 'se')).toBe(true);
+  // a square never counts along a row or column
+  for (const s of slots) if (s.x % 2) expect(['se', 'sw']).toContain(s.dir);
+  const spot = lineSpots(lv).find((s) => s.cells.length > 1)!;
+  let cur = tapSpot(lv, 'line', spot);
+  const seen = [cur.lines[0][2]];
+  for (let i = 1; i < spot.cells.length; i++) { cur = tapSpot(cur, 'line', spot); seen.push(cur.lines[0][2]); }
+  expect(seen).toEqual(spot.dirs);
+  expect(tapSpot(cur, 'line', spot).lines).toEqual([]);
+});
+
+test('line clues on blocks: one per column a block covers, along rows from its left side', () => {
+  const lv: EdLevel = { w: 6, h: 5, tiling: 'blocks', rows: ['......', '.ee...', '.eee..', '......', '......'], marks: Array(5).fill('......'), lines: [], blocks: ['......', '.aa...', '.aa...', '......', '......'] };
+  const slots = lineSlots(lv);
+  const has = (x: number, y: number, dir: string) => slots.some((s) => s.x === x && s.y === y && s.dir === dir);
+  expect(has(1, 1, 's') && has(2, 1, 's')).toBe(true);
+  expect(has(1, 1, 'e') && has(1, 2, 'e')).toBe(true);
+  expect(has(1, 2, 's')).toBe(false); // inside the block
+  expect(has(3, 2, 's')).toBe(true);
+  expect(has(3, 2, 'e')).toBe(false); // the block lies before it
+  for (const s of slots) expect(['s', 'e']).toContain(s.dir);
+});

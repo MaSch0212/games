@@ -74,6 +74,37 @@ const PALETTE = {
   },
 };
 
+/**
+ * The position (on the board and the lattice) whose centre is nearest a point in board units, if the point lies within
+ * about half a cell's spacing of it (the editor's pointer); else null.
+ * @param {import('../core/tilings/index.js').Geometry} geo @param {number} bx @param {number} by
+ * @returns {[number, number] | null}
+ */
+export function positionAt(geo, bx, by) {
+  const [ox, oy] = geo.at(0, 0), ux = geo.at(1, 0)[0] - ox, uy = geo.at(0, 1)[1] - oy;
+  // the spacing of neighbours, from a position away from the edges
+  const mid = [Math.min(2, geo.w - 1), Math.min(2, geo.h - 1)], [mx, my] = geo.at(mid[0], mid[1]);
+  const gap = Math.min(...geo.positionsAround(mid[0], mid[1]).map(([x, y]) => { const [px, py] = geo.at(x, y); return Math.hypot(px - mx, py - my); }));
+  let best = null, bd = geo.id === 'hex' ? 0.95 : 0.56 * gap;
+  const gx = Math.round((bx - ox) / ux), gy = Math.round((by - oy) / uy);
+  for (let X = gx - 2; X <= gx + 2; X++) for (let Y = gy - 2; Y <= gy + 2; Y++) {
+    if (X < 0 || Y < 0 || X >= geo.w || Y >= geo.h || !geo.onLattice(X, Y)) continue;
+    const [px, py] = geo.at(X, Y), d = Math.hypot(bx - px, by - py);
+    if (d < bd) { bd = d; best = /** @type {[number, number]} */ ([X, Y]); }
+  }
+  return best;
+}
+
+/** A polygon's path (corners relative to its centre, board units scaled by s) around a screen point (editor gaps). */
+function gapPath(g, x, y, s, points) {
+  g.beginPath();
+  points.forEach(([px, py], k) => (k ? g.lineTo(x + px * s, y + py * s) : g.moveTo(x + px * s, y + py * s)));
+  g.closePath();
+}
+/** No cells: what a gap's outline is asked with (a lone position, as a 1 × 1 cell). */
+const gapIdx = new WeakMap();
+const GAP_IDX = (board) => { if (!gapIdx.has(board)) gapIdx.set(board, new Int16Array(board.w * board.h).fill(-1)); return gapIdx.get(board); };
+
 /** A hexagon's path (flat-topped) around (x, y) with radius r (the editor's gaps; cells: shape-path.js). */
 function hexPath(g, x, y, r) {
   g.beginPath();
@@ -152,11 +183,11 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const grow = (x, y, r) => { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); };
   // the editor: positions of the frame (cell or gap) and line clue spots, as for cells
-  const posX = (x) => 1.5 * x, posY = (x, y) => SQ3 * (y + 0.5 * (x & 1));
-  const slotAt = (s) => { const e = EDGE[s.dir], d = SQ3 / 2 + 0.5 - e.ny * TAB_SIDE; return { x: posX(s.x) + e.nx * d, y: posY(s.x, s.y) + e.ny * d, rot: e.rot }; };
+  const posX = (x, y = 0) => board.geo.at(x, y)[0], posY = (x, y) => board.geo.at(x, y)[1];
+  const slotAt = (s) => board.geo.tab(s.x, s.y, s.dir);
   if (opts.editor) {
-    for (let x = 0; x < board.w; x++) for (let y = 0; y < board.h; y++) grow(posX(x), posY(x, y), 1);
-    for (let x = 0; x < board.w; x++) for (const dir of ['s', 'se', 'sw']) { const t = slotAt({ x, y: 0, dir }); grow(t.x, t.y, 0.55); }
+    for (let x = 0; x < board.w; x++) for (let y = 0; y < board.h; y++) grow(posX(x, y), posY(x, y), 1);
+    for (let x = 0; x < board.w; x++) for (const dir of board.geo.lineDirs) { const t = slotAt({ x, y: 0, dir }); grow(t.x, t.y, 0.55); }
   }
   for (let c = 0; c < board.n; c++) grow(cx(c), cy(c), reach(outlineOf(c).points));
   for (const l of board.lines) { const t = tabAt(l); grow(t.x, t.y, 0.55); }
@@ -400,8 +431,10 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       lctx.save(); lctx.setLineDash([u * 0.18, u * 0.14]); lctx.lineWidth = Math.max(1, u * 0.05); lctx.strokeStyle = C.tabEdge; lctx.globalAlpha = 0.55;
       for (const [x, y] of outline) {
         if (board.idx[y * board.w + x] >= 0) continue;
-        const [sx, sy] = toScreen(posX(x), posY(x, y));
-        hexPath(lctx, sx, sy, u * 0.9); lctx.stroke();
+        const [sx, sy] = toScreen(posX(x, y), posY(x, y));
+        if (board.geo.id === 'hex') hexPath(lctx, sx, sy, u * 0.9);
+        else gapPath(lctx, sx, sy, u * 0.9, board.geo.outline({ pos: [[x, y]], idx: GAP_IDX(board), w: board.w, h: board.h }, 0).points);
+        lctx.stroke();
       }
       lctx.restore();
     }
@@ -876,7 +909,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     frameView(list) {
       if (!list.length) return;
       let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
-      for (const [x, y] of list) { a = Math.min(a, posX(x) - 1); b = Math.min(b, posY(x, y) - 1); c = Math.max(c, posX(x) + 1); d = Math.max(d, posY(x, y) + 1); }
+      for (const [x, y] of list) { a = Math.min(a, posX(x, y) - 1); b = Math.min(b, posY(x, y) - 1); c = Math.max(c, posX(x, y) + 1); d = Math.max(d, posY(x, y) + 1); }
       focusOn = [a, b - 0.6, c, d]; // room above for line clues
       if (W > 1) { applyFocus(); dirty = true; loop(); }
     },
@@ -897,18 +930,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       bd = 0.6; // a gap's spot: a generous target, they lie a cell apart
       slots.forEach((s, i) => { const t = spotAt(s), d = Math.hypot(bx - t.x, by - t.y); if (d < bd) { bd = d; best = { kind: 'slot', i }; } });
       if (best) return best;
-      bd = 0.95;
-      const gx = Math.round(bx / 1.5);
-      for (let X = gx - 1; X <= gx + 1; X++) {
-        if (X < 0 || X >= board.w) continue;
-        const gy = Math.round(by / SQ3 - 0.5 * (X & 1));
-        for (let Y = gy - 1; Y <= gy + 1; Y++) {
-          if (Y < 0 || Y >= board.h) continue;
-          const d = Math.hypot(bx - posX(X), by - posY(X, Y));
-          if (d < bd) { bd = d; best = { kind: 'pos', x: X, y: Y }; }
-        }
-      }
-      return best;
+      const p = positionAt(board.geo, bx, by);
+      return p ? { kind: 'pos', x: p[0], y: p[1] } : null;
     },
     /** Pans the tip's cell to the middle of the view. */
     focusTip() {
