@@ -413,7 +413,9 @@ function cutOf(cells: [number, number][], tiling?: Tiling): { sx: number; my: nu
     let my = Infinity, My = -Infinity;
     for (const [, y] of cells) { my = Math.min(my, y); My = Math.max(My, y); }
     const sx = tiling === 'oct' ? even(mx) : mx, sy = tiling === 'oct' ? even(my) : my;
-    return { sx, my: sy, w: Mx - sx + 1, h: My - sy + 1 };
+    // octagon boards have odd sizes (an octagon at each corner's lattice, core/lattice.js mirrors them so)
+    const odd = (n: number) => (tiling === 'oct' ? n | 1 : n);
+    return { sx, my: sy, w: odd(Mx - sx + 1), h: odd(My - sy + 1) };
   }
   const ways = [mx, mx - 1].map((sx) => {
     let my = Infinity, My = -Infinity;
@@ -451,9 +453,12 @@ export function trim(work: EdLevel): { lv: EdLevel; at: Place } {
   const { sx: mx, my, w, h } = cutOf(cells, work.tiling);
   const rows = Array.from({ length: h }, () => '.'.repeat(w).split('')), marks = rows.map((r) => [...r]);
   const patches = rows.map((r) => r.map(() => '.')), blocks = rows.map((r) => r.map(() => '.'));
+  // while editing a block's patch letter is on all its units; the level has it on its top-left unit (core/rules.js)
+  const anchors = anchorsOf(work);
   for (const [x, y] of cells) {
     const Y = y + down(mx, x, work.tiling) - my, X = x - mx;
-    rows[Y][X] = work.rows[y][x]; marks[Y][X] = work.marks[y][x]; patches[Y][X] = patchAt(work, x, y) ?? '.';
+    rows[Y][X] = work.rows[y][x]; marks[Y][X] = work.marks[y][x];
+    patches[Y][X] = !anchors || anchors(x, y)[0] === x && anchors(x, y)[1] === y ? patchAt(work, x, y) ?? '.' : '.';
     blocks[Y][X] = work.blocks?.[y]?.[x] ?? '.';
   }
   const lines = work.lines.map(([x, y, d, m]) => [x - mx, y + down(mx, x, work.tiling) - my, d, m] as Line);
@@ -467,17 +472,27 @@ export function filled(g: { w: number; h: number; rows: string[]; marks: string[
   return untrim({ w: g.w, h: g.h, rows: g.rows, marks: g.marks, lines: g.lines, ...(g.patches ? { patches: g.patches } : {}), ...tilingOf(g) }, at);
 }
 
+/** On blocks: the top-left unit of the cell at each unit (one look over the level); null for other tilings. */
+function anchorsOf(lv: EdLevel): ((x: number, y: number) => [number, number]) | null {
+  if (lv.tiling !== 'blocks') return null;
+  const { idx, pos } = geoOf(lv).cells(lv);
+  return (x, y) => { const c = idx[y * lv.w + x]; return c >= 0 ? pos[c] as [number, number] : [x, y]; };
+}
+
 export function untrim(lv: EdLevel, at: Place, w = workspace(lv.tiling).w, h = workspace(lv.tiling).h): EdLevel {
   if (lv.tiling === 'oct') at = { mx: even(at.mx), my: even(at.my) };
   const out = blank(w, h, lv.tiling);
   const rows = out.rows.map((r) => r.split('')), marks = out.marks.map((r) => r.split('')), patches = out.rows.map((r) => r.split(''));
   const blocks = out.rows.map((r) => r.split(''));
   const to = (x: number, y: number): [number, number] => { const X = x + at.mx; return [X, y + at.my - down(at.mx, X, lv.tiling)]; };
+  // a block's patch letter (on its top-left unit) goes on all its units while editing
+  const anchors = anchorsOf(lv);
   for (let y = 0; y < lv.h; y++) for (let x = 0; x < lv.w; x++) {
     if (lv.rows[y][x] === '.') continue;
     const [X, Y] = to(x, y);
     if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
-    rows[Y][X] = lv.rows[y][x]; marks[Y][X] = lv.marks[y][x]; patches[Y][X] = patchAt(lv, x, y) ?? '.';
+    rows[Y][X] = lv.rows[y][x]; marks[Y][X] = lv.marks[y][x]; const [ax, ay] = anchors ? anchors(x, y) : [x, y];
+    patches[Y][X] = patchAt(lv, ax, ay) ?? '.';
     blocks[Y][X] = lv.blocks?.[y]?.[x] ?? '.';
   }
   const lines = lv.lines.map(([x, y, d, m]) => [...to(x, y), d, m] as Line);

@@ -80,3 +80,12 @@ test('a saved level has no tiling choice: its cells are what they are', () => {
   open(`/hive/editor/${l.id}`);
   expect(screen.queryByRole('radio', { name: 'Hexagons' })).toBeNull();
 });
+
+test('leaving blocks puts the block tool down: honey is chosen again', () => {
+  localStorage.setItem('games.hive.editorTips', 'seen');
+  open('/hive/editor');
+  fireEvent.click(screen.getByRole('radio', { name: 'Blocks' }));
+  fireEvent.click(screen.getByRole('radio', { name: /Join into a block/ }));
+  fireEvent.click(screen.getByRole('radio', { name: 'Hexagons' }));
+  expect(screen.getByRole('radio', { name: 'Honey' }).getAttribute('aria-checked')).toBe('true');
+});

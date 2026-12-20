@@ -334,3 +334,31 @@ test('patches on blocks: a block joins as a whole; touching blocks are one patch
   expect(tidy(two).patches![0][2]).toBe(patchAt(one, 0, 0));
   expect(removeFromPatch(two, 0, 1).patches?.[0]?.[2] ?? '.').toBe('.'); // one cell left: no patch
 });
+
+test('a block\'s patch is written as the game reads it: on its top-left unit; a level read so is kept', () => {
+  const row = { w: 5, h: 2, tiling: 'blocks' as const, rows: ['eeeee', 'eeeee'], marks: ['nnnnn', 'nnnnn'], lines: [], blocks: ['.....', '.....'] };
+  let work = toWork(row);
+  const cells = trim(work).at;
+  const at = (x: number, y: number): [number, number] => [x + cells.mx, y + cells.my];
+  work = joinBlock(work, ...at(0, 0), ...at(1, 1))!;
+  work = joinBlock(work, ...at(2, 0), ...at(3, 1))!;
+  work = addToPatch(work, ...at(0, 0), null);
+  work = addToPatch(work, ...at(2, 1), patchAt(work, ...at(0, 0)));
+  const lv = trim(work).lv;
+  expect(lv.patches).toEqual(['p.p..'.replace(/p/g, lv.patches![0][0]), '.....']);
+  expect(levelErrors(lv)).toEqual([]);
+  // read back: the patch is still there, on all units while editing
+  const again = toWork(lv);
+  expect(trim(again).lv.patches).toEqual(lv.patches);
+  expect(patchAt(again, ...at(1, 1))).toBe(lv.patches![0][0]);
+});
+
+test('octagon combs are cut to odd sizes', () => {
+  const ws = workspace('oct');
+  const work = blank(ws.w, ws.h, 'oct');
+  const rows = work.rows.map((r) => r.split(''));
+  for (const [x, y] of [[21, 21], [22, 22], [23, 23]]) rows[y][x] = 'e';
+  const lv = trim({ ...work, rows: rows.map((r) => r.join('')), marks: rows.map((r) => r.join('').replace(/e/g, 'n')) }).lv;
+  expect([lv.w % 2, lv.h % 2]).toEqual([1, 1]);
+  expect(levelErrors(lv)).toEqual([]);
+});

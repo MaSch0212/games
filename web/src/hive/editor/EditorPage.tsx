@@ -81,6 +81,8 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
   const [saved, setSaved] = createSignal(found ? JSON.stringify({ n: found.name, l: layoutOf(found) }) : null);
   const dirty = () => saved() !== snapshot();
   const [tool, setTool] = createSignal<ToolId>('honey');
+  // the block tool is for blocks only: another tiling (picked, cleared, undone) puts it down
+  createEffect(() => { if (tool() === 'block' && work().tiling !== 'blocks') setTool('honey'); });
   const [past, setPast] = createSignal<EdLevel[]>([]);
   const [future, setFuture] = createSignal<EdLevel[]>([]);
   const [result, setResult] = createSignal<CheckResult | null>(knownCheck(level()) ?? null);
