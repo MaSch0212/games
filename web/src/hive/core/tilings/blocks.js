@@ -3,6 +3,8 @@
 // A block's state, mark and patch letter sit on its top-left unit (its anchor). Neighbours touch by an edge or a corner.
 // Line clues count down a column or along a row; a block counts once in each it covers.
 
+import { tabsOverlap } from './tabs.js';
+
 /** The block sizes, w × h in units. */
 export const BLOCK_SIZES = [[1, 1], [1, 2], [2, 1], [1, 3], [3, 1], [2, 2], [2, 3], [3, 2], [3, 3]];
 /** A unit's side in board units (a hexagon's radius is 1). */
@@ -114,7 +116,7 @@ export function blocksGeometry(w, h) {
       for (let i = bh - 1; i >= 0; i--) out.push({ a: [-a, -b + (i + 1) * UNIT], b: [-a, -b + i * UNIT], nb: cellAt(board, x0 - 1, y0 + i), n: [-1, 0] });
       return /** @type {{ a: [number, number], b: [number, number], nb: number, n: [number, number] }[]} */ (out);
     },
-    clash(a, b) { const p = this.tab(...a), q = this.tab(...b); return Math.hypot(p.x - q.x, p.y - q.y) < 0.9; },
+    clash(a, b) { return tabsOverlap(this.tab(...a), this.tab(...b)); },
     tab(x, y, dir) {
       const [px, py] = at(x, y);
       if (dir === 'e') { const d = UNIT / 2 + 0.5; return { x: px - d, y: py, rot: -Math.PI / 2 }; }

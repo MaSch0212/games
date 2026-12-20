@@ -232,6 +232,49 @@ var gen = (function(exports) {
 			seed: hash$1(holidayId(holiday, year, n))
 		};
 	}
+	// web/src/hive/core/tilings/tabs.js
+	/** A tab's corners (board units): w × h (default 1 × 0.72) about its centre, turned by rot. */
+	function corners(t, pad) {
+		const w = (t.w ?? 1) / 2 + pad, h = (t.h ?? .72) / 2 + pad, c = Math.cos(t.rot), s = Math.sin(t.rot);
+		return [
+			[-w, -h],
+			[w, -h],
+			[w, h],
+			[-w, h]
+		].map(([a, b]) => [t.x + a * c - b * s, t.y + a * s + b * c]);
+	}
+	/** How far below its face a tab's side shows (renderer.js draws it there). */
+	var TAB_DROP = .16;
+	/**
+	* Whether two tabs touch, each grown by `pad`: a face on the other's face or on its side set down below it (where
+	* only the sides meet, the lower tab is drawn last and covers the other's side).
+	*/
+	function tabsOverlap(p, q, pad = .04) {
+		const down = (t) => ({
+			...t,
+			y: t.y + TAB_DROP
+		});
+		return rectsOverlap(p, q, pad) || rectsOverlap(p, down(q), pad) || rectsOverlap(down(p), q, pad);
+	}
+	function rectsOverlap(p, q, pad) {
+		const P = corners(p, pad), Q = corners(q, pad);
+		for (const poly of [P, Q]) for (let i = 0; i < 4; i++) {
+			const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % 4], nx = y1 - y2, ny = x2 - x1;
+			let a0 = 1e400, a1 = -1e400, b0 = 1e400, b1 = -1e400;
+			for (const [x, y] of P) {
+				const v = x * nx + y * ny;
+				a0 = Math.min(a0, v);
+				a1 = Math.max(a1, v);
+			}
+			for (const [x, y] of Q) {
+				const v = x * nx + y * ny;
+				b0 = Math.min(b0, v);
+				b1 = Math.max(b1, v);
+			}
+			if (a1 <= b0 || b1 <= a0) return false;
+		}
+		return true;
+	}
 	// web/src/hive/core/tilings/blocks.js
 	/** A unit's side in board units (a hexagon's radius is 1). */
 	var UNIT = 1.6;
@@ -407,8 +450,7 @@ var gen = (function(exports) {
 				return out;
 			},
 			clash(a, b) {
-				const p = this.tab(...a), q = this.tab(...b);
-				return Math.hypot(p.x - q.x, p.y - q.y) < .9;
+				return tabsOverlap(this.tab(...a), this.tab(...b));
 			},
 			tab(x, y, dir) {
 				const [px, py] = at(x, y);
@@ -769,16 +811,18 @@ var gen = (function(exports) {
 			},
 			fields: () => ({ tiling: "oct" }),
 			clash(a, b) {
-				const p = this.tab(...a), q = this.tab(...b);
-				return Math.hypot(p.x - q.x, p.y - q.y) < 1.15;
+				return tabsOverlap(this.tab(...a), this.tab(...b));
 			},
 			tab(x, y, dir) {
 				const [dx, dy] = LINE[dir], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
-				const d = (isOct(x) ? 1 : D / Math.SQRT2) + .5 + uy * TAB_SIDE;
+				const diag = dx !== 0 && dy !== 0, [w, h] = diag ? [.78, .62] : [1, .72];
+				const apo = isOct(x) ? 1 : D / Math.SQRT2, d = diag ? apo + .42 : apo + .5 + uy * TAB_SIDE;
 				return {
 					x: x - ux * d,
 					y: y - uy * d,
-					rot: Math.atan2(uy, ux) - Math.PI / 2
+					rot: Math.atan2(uy, ux) - Math.PI / 2,
+					w,
+					h
 				};
 			}
 		};
@@ -811,8 +855,8 @@ var gen = (function(exports) {
 	*   clockwise from the top-left; key names the shape (sprites are kept per shape)
 	* @property {(board: any, c: number) => { a: Pt, b: Pt, nb: number, n: Pt }[]} edges relative to the centre, n the
 	*   outward unit normal, nb the cell across or -1
-	* @property {(x: number, y: number, dir: string) => { x: number, y: number, rot: number }} tab where a line clue on the
-	*   cell at (x, y) sits (board units) and how its number turns
+	* @property {(x: number, y: number, dir: string) => { x: number, y: number, rot: number, w?: number, h?: number }} tab
+	*   where a line clue on the cell at (x, y) sits (board units), how its number turns, and its size (1 × 0.72 unless given)
 	* @property {(board: any) => Record<string, unknown>} fields what a level of this tiling stores beyond hexagons'
 	* @property {(a: [number, number, string], b: [number, number, string]) => boolean} clash whether two line clues'
 	*   numbers (cell position and direction) would sit on each other

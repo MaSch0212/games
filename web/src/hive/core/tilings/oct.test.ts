@@ -63,10 +63,26 @@ test('octagon line tabs that would overlap clash (a right tab over the next row\
   const g = parse({ tiling: 'oct', w: 9, h: 9, rows: Array(9).fill('e.e.e.e.e'), marks: Array(9).fill('n.n.n.n.n'), lines: [] }).geo;
   expect(linesClash([4, 6, 'e'], [4, 8, 'se'], g)).toBe(true);
   expect(linesClash([4, 6, 'e'], [2, 8, 'sw'], g)).toBe(true);
-  expect(linesClash([0, 0, 's'], [0, 0, 'se'], g)).toBe(false);
+  // a down tab reaches over the octagon's corner into the notch a diagonal one fills; down and right are clear
+  expect(linesClash([4, 4, 's'], [4, 4, 'se'], g)).toBe(true);
+  expect(linesClash([4, 4, 's'], [4, 4, 'e'], g)).toBe(false);
+  expect(linesClash([4, 4, 's'], [6, 4, 's'], g)).toBe(false);
 });
 
 test('a full octagon board has no hole: the in-between positions are not gaps', () => {
   const rows = ['e.e.e', '.e.e.', 'e.e.e', '.e.e.', 'e.e.e'];
   expect(hasHole({ tiling: 'oct', w: 5, h: 5, rows, marks: rows.map((r) => r.replace(/e/g, 'n')), lines: [] })).toBe(false);
+});
+
+test('a diagonal tab fits the notch a square would fill: narrower, and clear of the octagons beside it', () => {
+  const g = parse({ tiling: 'oct', w: 5, h: 5, rows: ['e.e.e', '.e.e.', 'e.e.e', '.e.e.', 'e.e.e'], marks: ['n.n.n', '.n.n.', 'n.n.n', '.n.n.', 'n.n.n'], lines: [] }).geo;
+  const t = g.tab(2, 2, 'se') as { x: number; y: number; rot: number; w: number; h: number };
+  expect(t.w).toBeLessThanOrEqual(2 * Math.tan(Math.PI / 8)); // the square's side
+  // its corners lie inside the empty square at (1, 1): |dx| + |dy| <= the square's half-diagonal
+  const c = Math.cos(t.rot), s = Math.sin(t.rot);
+  for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const x = t.x + (a * t.w / 2) * c - (b * t.h / 2) * s - 1, y = t.y + (a * t.w / 2) * s + (b * t.h / 2) * c - 1;
+    expect(Math.abs(x) + Math.abs(y)).toBeLessThanOrEqual(1 - Math.tan(Math.PI / 8) + 1e-9);
+  }
+  expect(g.tab(2, 2, 's')).toMatchObject({ w: 1, h: 0.72 });
 });

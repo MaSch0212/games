@@ -3,6 +3,8 @@
 // octagons sit 2 apart and position (x, y) is centred at (x, y). Neighbours share an edge: an octagon has up to 8 (4
 // octagons, 4 squares), a square up to 4 (octagons). Line clues count down, right and along both diagonals.
 
+import { tabsOverlap } from './tabs.js';
+
 const T = Math.tan(Math.PI / 8); // half an octagon's side
 const D = 1 - T; // a square's half-diagonal
 /** Octagon ring steps (and its edges, in the same order), clockwise from the top. */
@@ -74,12 +76,14 @@ export function octGeometry(w, h) {
       return corners.map((a, k) => ({ a, b: corners[(k + 1) % corners.length], nb: board.rings[c][k], n: normals[k] }));
     },
     fields: () => ({ tiling: 'oct' }),
-    clash(a, b) { const p = this.tab(...a), q = this.tab(...b); return Math.hypot(p.x - q.x, p.y - q.y) < 1.15; }, // tabs are 1 × 0.72: closer, they overlap
+    clash(a, b) { return tabsOverlap(this.tab(...a), this.tab(...b)); },
     tab(x, y, dir) {
-      // out through the edge that faces back along the line, by half a tab and what of the cell's side shows
+      // out through the edge that faces back along the line, by half a tab and what of the cell's side shows; a
+      // diagonal one smaller, so it fits the notch a square would fill between the two octagons beside it
       const [dx, dy] = LINE[dir], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
-      const apo = isOct(x) ? 1 : D / Math.SQRT2, d = apo + 0.5 + uy * TAB_SIDE;
-      return { x: x - ux * d, y: y - uy * d, rot: Math.atan2(uy, ux) - Math.PI / 2 };
+      const diag = dx !== 0 && dy !== 0, [w, h] = diag ? [0.78, 0.62] : [1, 0.72];
+      const apo = isOct(x) ? 1 : D / Math.SQRT2, d = diag ? apo + 0.42 : apo + 0.5 + uy * TAB_SIDE;
+      return { x: x - ux * d, y: y - uy * d, rot: Math.atan2(uy, ux) - Math.PI / 2, w, h };
     },
   };
 }

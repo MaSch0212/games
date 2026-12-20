@@ -31,8 +31,8 @@ import { octGeometry } from './oct.js';
  *   clockwise from the top-left; key names the shape (sprites are kept per shape)
  * @property {(board: any, c: number) => { a: Pt, b: Pt, nb: number, n: Pt }[]} edges relative to the centre, n the
  *   outward unit normal, nb the cell across or -1
- * @property {(x: number, y: number, dir: string) => { x: number, y: number, rot: number }} tab where a line clue on the
- *   cell at (x, y) sits (board units) and how its number turns
+ * @property {(x: number, y: number, dir: string) => { x: number, y: number, rot: number, w?: number, h?: number }} tab
+ *   where a line clue on the cell at (x, y) sits (board units), how its number turns, and its size (1 × 0.72 unless given)
  * @property {(board: any) => Record<string, unknown>} fields what a level of this tiling stores beyond hexagons'
  * @property {(a: [number, number, string], b: [number, number, string]) => boolean} clash whether two line clues'
  *   numbers (cell position and direction) would sit on each other
