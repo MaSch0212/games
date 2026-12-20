@@ -624,7 +624,7 @@ Hard to Master levels with every sixth a breather (Medium or Hard).
 |---|---|
 | `grid.js` | The board's geometry: flat-topped hexagons in columns, odd columns half a cell lower; at most 33 × 17 |
 | `rules.js` | The level format, what each clue means, and a level's errors |
-| `shapes.js` | The outline of a comb: twelve families (hexagon, lobes, ring, bean, flower, blob, columns, islands, hourglass, diamond, triangle, and wild: fractal noise with lakes), each drawn whole as large as it fits and centred; noise, symmetry, holes for line clues and `air` (gaps and bays) |
+| `shapes.js` | The outline of a comb: twelve families (hexagon, lobes, ring, bean, flower, blob, columns, islands, hourglass, diamond, triangle, and wild: fractal noise with lakes), each drawn whole as large as it fits and centred; noise, symmetry, holes for line clues and `air` (gaps anywhere, bays, now and then a rift that splits the comb) |
 | `solver.js` | Deduces like a player, in rising steps: one clue alone, two clues together, a trial; only from what the player can see |
 | `classify.js` | The difficulty: a cost per hard step over the board's size, and the hardest single step a tier may hold |
 | `generator.js` | One level: a comb, honey, clues grown until the solver settles every cell at the asked tier, then thinned; patches grown, trimmed and dropped when idle; the best of many tries |

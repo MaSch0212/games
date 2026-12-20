@@ -104,3 +104,28 @@ test('wild combs are noise: each its own, never mirrored, a fair share of the bo
   }
   expect(seen.size).toBe(8);
 });
+
+test('air scatters gaps freely: some side by side, and now and then cutting the comb apart', () => {
+  const w = 22, h = 12;
+  const around = (i: number) => DIRS.map((d) => step(w, h, i % w, Math.floor(i / w), d)).map((p) => (p ? p[1] * w + p[0] : -1));
+  let split = 0, pairs = 0;
+  for (let s = 1; s <= 40; s++) {
+    const m = shape(makeRng(s), w, h, { style: ['hexagon', 'blob', 'bean', 'lobes'][s % 4], symmetry: 'none', air: 1 });
+    // pieces
+    const seen = new Uint8Array(w * h);
+    let pieces = 0;
+    for (let i = 0; i < w * h; i++) {
+      if (!m[i] || seen[i]) continue;
+      pieces++;
+      const stack = [i];
+      seen[i] = 1;
+      while (stack.length) for (const k of around(stack.pop()!)) if (k >= 0 && m[k] && !seen[k]) { seen[k] = 1; stack.push(k); }
+    }
+    if (pieces > 1) split++;
+    // two gaps side by side, each with comb on four sides or more
+    const gap = (i: number) => i >= 0 && !m[i] && around(i).filter((k) => k >= 0 && m[k]).length >= 4;
+    for (let i = 0; i < w * h; i++) if (gap(i) && around(i).some((k) => k > i && gap(k))) pairs++;
+  }
+  expect(split).toBeGreaterThan(0);
+  expect(pairs).toBeGreaterThan(10);
+});

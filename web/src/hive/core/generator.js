@@ -205,7 +205,7 @@ const neighbours = (mask, w, h, i) => {
 
 /**
  * Honey in nests spread over the comb (about 35-45 % on Easy, up to 58 % on Master: honey shows no count), balanced
- * across the board, and every cell next to an empty one (so some clue counts it).
+ * across the board, every cell next to an empty one (so some clue counts it), and few 0s.
  */
 function layout(rng, mask, w, h, tier) {
   const cells = [];
@@ -226,6 +226,12 @@ function layout(rng, mask, w, h, tier) {
       if (nb.some((k) => !honey[k])) continue;
       honey[nb[Math.floor(rng() * nb.length)]] = 0;
     }
+  }
+  // 0s are rare: most empty cells with no honey around turn to honey themselves (each of their neighbours, all empty,
+  // then counts one more, and the cell keeps empty neighbours of its own)
+  for (const i of shuffle(rng, [...cells])) {
+    if (honey[i] || neighbours(mask, w, h, i).some((k) => honey[k])) continue;
+    if (rng() < 0.85) honey[i] = 1;
   }
   const rows = [], marks = [];
   for (let y = 0; y < h; y++) {

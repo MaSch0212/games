@@ -474,3 +474,29 @@ keeps the tier, and runs once more at the end with `dropOpen`. Open cells in pat
 judging the tries (were 1, as the mild flaws). Patch levels (48: 14 × 9 to 26 × 14, counts and patches): open cell in a
 patch 0 (was 3), every target hit 24 (24).
 
+## More gaps, rarer 0s (2026-12-20)
+
+The owner played levels from hexcells.net and found them better for their many gaps, and noticed how many 0s ours
+had, most on the easy tiers. Their generator (read for ideas, no code taken) skips each cell of the outline with a
+chance of 5-25 % (none on one level in ten), with no rule on where; and after placing the blue cells it turns most
+cells that would show 0 blue. Measured on 48 levels (10 × 7 to 22 × 12, Easy to Expert, counts / lines / lines,
+holes and runs): gaps inside the comb were 6-8 % of its cells, and 0s 23-30 % of the shown numbers (30 % on Easy).
+
+Changed:
+
+- **Gaps** (`lace`): a share of the comb's cells, 6 % at no air to 26 % at full air (at least one), most of them
+  inside (a gap at the rim is only a notch), now and then a run of two, side by side or apart: no more rule that a gap
+  needs two cells of comb all round and three steps to the next. Only a gap that would leave a cell beside it on two
+  neighbours or fewer stays comb. Gaps no longer shrink on small boards (bays and thinner shapes still do).
+- **Splits allowed**: every family keeps each piece of 12 cells or 4 % of the board (islands and wild did already),
+  so a bay or the gaps may cut a comb in two. And now and then (30 % × air) a **rift**, a winding crack from rim to
+  rim, splits it on purpose, kept only when each piece is a fair size. A comb that pruning would then shred by more
+  than 15 % tries again with half the air, then with none.
+- **0s rare** (`layout`): after the honey is laid out, each empty cell with no honey around turns to honey with a
+  chance of 85 %.
+
+After, on the same 48: gaps 11-15 % of the comb, 0s 0-1.8 % of the shown numbers; every target hit (48, as before).
+On the 56 runs: 52 hit (49), median 0.21 s (0.32 s), max 6.2 s (25 s). Patch levels: 38 of 48 hit every target (24),
+none with an open cell in a patch. Full-size Master: 4 of 4 Master (3), median 7.7 s (29.5 s), max 13.8 s. Gaps and
+the missing 0s seem to give the tiers more to work with: more cells meet the outside, and no 0 opens a region for free.
+

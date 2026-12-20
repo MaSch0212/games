@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { rate } from './classify.js';
 import { FEATURES } from './features.js';
 import { generate } from './generator.js';
-import { step } from './grid.js';
+import { DIRS, step } from './grid.js';
 import { BEHIND, levelErrors, parse } from './rules.js';
 
 test('features', () => {
@@ -268,3 +268,18 @@ test('review round 3: no idle patch (easier or the same without it), no open cel
   expect(big).toBeGreaterThanOrEqual(4);
   expect(starved).toBeLessThanOrEqual(2);
 }, 600000);
+
+test('0 cells are rare: under one shown number in ten, on Easy too', () => {
+  let nums = 0, zeros = 0;
+  for (const [w, h, tier] of [[10, 7, 1], [12, 8, 1], [12, 8, 2], [14, 9, 2], [14, 9, 3]] as const) for (let seed = 1; seed <= 4; seed++) {
+    const g = generate({ w, h, tier, features: ['count'], seed, timeMs: 1e9 })!;
+    const { rows, marks } = g.level;
+    const at = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? '.' : rows[y][x]);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (!/[eE]/.test(at(x, y)) || marks[y][x] === '?') continue;
+      nums++;
+      if (!DIRS.some((d) => { const p = step(w, h, x, y, d); return p && /[hH]/.test(at(p[0], p[1])); })) zeros++;
+    }
+  }
+  expect(zeros / nums).toBeLessThan(0.1);
+});

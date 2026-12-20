@@ -15,6 +15,7 @@ const py = (x, y) => (y + (x & 1) * 0.5) * S3;
 /**
  * A mask (1 = cell) of w × h positions. opts: { style, fill (share of positions that are cells), holes, symmetry
  * ('none' | 'vertical' | 'horizontal' | 'both'), air (0..1, default 0) }.
+ * @returns {Uint8Array}
  */
 export function shape(rng, w, h, opts = {}) {
   const style = opts.style ?? STYLES[Math.floor(rng() * STYLES.length)];
@@ -23,8 +24,9 @@ export function shape(rng, w, h, opts = {}) {
   if (style === 'bean' && !opts.symmetry) symmetry = symmetry === 'both' ? 'horizontal' : symmetry === 'vertical' ? 'none' : symmetry;
   // a wild comb is random through and through: a mirror would make it a bow tie
   if (style === 'wild' && !opts.symmetry) symmetry = 'none';
-  // air counts fully from about 15 × 10 up, less below: a small board has little room to spare
-  const air = (opts.air ?? 0) * Math.min(1, Math.sqrt((w * h) / 150));
+  // air's bays and thinner shapes count fully from about 15 × 10 up, less below: a small board has little room to spare
+  // (its gaps count fully: they are what makes a small comb more than a blot)
+  const air = (opts.air ?? 0) * Math.min(1, Math.sqrt((w * h) / 150)), gapAir = opts.air ?? 0;
   const cx = px(w - 1) / 2, cy = (py(0, h - 1) + py(1, 0)) / 2, rx = px(w - 1) / 2 + 0.75, ry = (h * S3) / 2;
   // proportions: shapes of their own (hexagon, bean, diamond) keep them; the others stretch towards the board's
   // (columns and islands all the way, so they spread over it; flowers and triangles half way: their points reach the
@@ -44,8 +46,8 @@ export function shape(rng, w, h, opts = {}) {
   // (wild combs: a share of the board, 42-55 %, is land, 50-62 % on small boards: noise has no outline of its own)
   const share = opts.fill ?? (style === 'wild' ? (w * h < 150 ? 0.5 : 0.42) + rng() * 0.13 : 0);
   const cut = share ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * share))] : 0;
-  // islands and wild combs keep every piece of a fair size (a wild comb's lakes may cut it apart); others are one piece
-  const keep = style === 'islands' || style === 'wild' ? Math.max(12, Math.round(w * h * 0.04)) : Infinity;
+  // every piece of a fair size stays (islands are pieces; lakes, bays and gaps may cut a comb apart), scraps go
+  const keep = Math.max(12, Math.round(w * h * 0.04));
   let mask = new Uint8Array(w * h);
   for (let i = 0; i < w * h; i++) mask[i] = field[i] > cut ? 1 : 0;
   mask = largest(mask, w, h, keep);
@@ -58,16 +60,31 @@ export function shape(rng, w, h, opts = {}) {
   const round = style === 'blob';
   const crisp = ['hexagon', 'lobes', 'bean', 'flower', 'hourglass', 'diamond', 'triangle'].includes(style);
   const bays = crisp ? 0 : Math.round(air * 3) + (round && rng() < 0.6 ? 1 : 0);
-  for (let k = 0; k < bays; k++) bite(rng, mask, w, h);
+  for (let k = 0; k < bays; k++) bite(rng, mask, w, h, keep);
   prune(mask, w, h);
   mask = largest(mask, w, h, keep);
-  if (air > 0.15 && opts.lace !== false) lace(rng, mask, w, h, air);
-  const size = mask.reduce((a, b) => a + b, 0);
-  const holes = [];
-  for (let k = 0; k < (opts.holes ?? 0); k++) punch(rng, mask, w, h, holes, size);
-  symmetrise(mask, w, h, symmetry, (a, b) => a & b);
-  prune(mask, w, h);
-  mask = largest(mask, w, h, keep);
+  // now and then a rift cuts the comb in two (more often with more air), then gaps, then holes for line clues; a thin
+  // comb that pruning and scraps would then shred by more than 15 % (gaps with their mirror images leave thin necks)
+  // tries again with half the air, then with none
+  const solid = mask;
+  const finish = (a) => {
+    const m = solid.slice();
+    if (rng() < 0.3 * a) for (let t = 0; t < 6 && !rift(rng, m, w, h, keep); t++);
+    if (a > 0.05) lace(rng, m, w, h, a, symmetry);
+    const size = m.reduce((a, b) => a + b, 0);
+    const holes = [];
+    for (let k = 0; k < (opts.holes ?? 0); k++) punch(rng, m, w, h, holes, size);
+    symmetrise(m, w, h, symmetry, (a, b) => a & b);
+    const pre = m.reduce((x, y) => x + y, 0);
+    prune(m, w, h);
+    const out = largest(m, w, h, keep);
+    return { out, fine: out.reduce((x, y) => x + y, 0) >= pre * 0.85 };
+  };
+  for (const a of opts.lace === false ? [0] : [gapAir, gapAir / 2, 0]) {
+    const { out, fine } = finish(a);
+    mask = out;
+    if (fine) break;
+  }
   return centre(mask, w, h, symmetry);
 }
 
@@ -260,35 +277,80 @@ function fillGaps(mask, w, h) {
 }
 
 /**
- * Scatters gaps of one or two cells through the comb (each well inside and apart from the others), more with more air:
- * the comb gets lighter without losing its outline.
+ * Scatters gaps through the comb: a share of its cells that grows with air (6 % to 26 %, at least one gap), now and then
+ * with a neighbour or two (runs of gaps), mostly inside (a gap at the rim is only a notch), side by side or apart, even
+ * where they cut the comb apart. A gap that would leave a cell beside it hanging on by two neighbours or fewer stays comb
+ * (pruning would eat it).
  */
-function lace(rng, mask, w, h, air) {
-  // gaps until this share of the comb touches air (a border or a gap): an airy comb is thin, not cracked
-  const target = 0.5 + 0.4 * air;
-  const full = (i) => i >= 0 && mask[i];
-  const rimShare = () => {
-    let all = 0, rim = 0;
-    for (let i = 0; i < w * h; i++) if (mask[i]) { all++; if (!around(w, h, i).every(full)) rim++; }
-    return all ? rim / all : 1;
+function lace(rng, mask, w, h, air, symmetry) {
+  // (a mirrored comb takes each gap's mirror images too: fewer drawn, as many in the end)
+  const images = symmetry === 'both' ? 4 : symmetry === 'none' ? 1 : 2;
+  const size = mask.reduce((a, b) => a + b, 0);
+  let left = Math.max(1, Math.round(((0.06 + 0.2 * air) * size) / images));
+  const held = (i) => i >= 0 && mask[i] && cellsAround(mask, w, h, i) <= 2;
+  const take = (cells) => {
+    for (const c of cells) mask[c] = 0;
+    if (cells.some((c) => around(w, h, c).some(held))) { for (const c of cells) mask[c] = 1; return 0; }
+    return cells.length;
   };
-  const taken = [];
-  // a gap is round: one cell, or a rosette (a cell and its six neighbours), with comb two cells thick all around it
-  const inner = [];
-  for (let i = 0; i < w * h; i++) if (mask[i] && around(w, h, i).every((k) => full(k) && around(w, h, k).every(full))) inner.push(i);
-  for (const i of shuffle(rng, inner)) {
-    if (rimShare() >= target) break;
+  // inside cells first (in random order), a few rim cells among them
+  const all = [];
+  for (let i = 0; i < w * h; i++) if (mask[i]) all.push([i, rng() * (cellsAround(mask, w, h, i) === 6 ? 1 : 0.35)]);
+  for (const [i] of all.sort((a, b) => b[1] - a[1])) {
+    if (left <= 0) break;
     if (!mask[i]) continue;
-    const ring2 = around(w, h, i).flatMap((k) => around(w, h, k));
-    const rosette = rng() < 0.4 && ring2.every((k) => full(k) && around(w, h, k).every(full));
-    const cells = rosette ? [i, ...around(w, h, i)] : [i];
-    if (cells.some((c) => taken.some((t) => dist(w, c, t) < 3))) continue;
-    for (const c of cells) { mask[c] = 0; taken.push(c); }
+    const next = around(w, h, i).filter((k) => k >= 0 && mask[k]);
+    left -= take(rng() < 0.3 && next.length ? [i, next[Math.floor(rng() * next.length)]] : [i]);
   }
 }
 
+/**
+ * A rift: a winding crack of gaps from the rim across the comb until it meets the outside again. Kept (true) only when it
+ * leaves two or more pieces, each of a fair size, and loses no more to scraps and pruning than the crack itself.
+ */
+function rift(rng, mask, w, h, keep) {
+  const rim = [];
+  for (let i = 0; i < w * h; i++) if (mask[i] && around(w, h, i).some((k) => k < 0 || !mask[k])) rim.push(i);
+  if (!rim.length) return false;
+  let at = rim[Math.floor(rng() * rim.length)];
+  // head inwards: the direction whose neighbour has the most comb around it
+  let dir = [0, 1, 2, 3, 4, 5].sort((a, b) => depth(mask, w, h, around(w, h, at)[b]) - depth(mask, w, h, around(w, h, at)[a]))[0];
+  const size = mask.reduce((a, b) => a + b, 0), taken = [];
+  for (let n = 0; n < w + h && at >= 0 && mask[at]; n++) {
+    mask[at] = 0;
+    taken.push(at);
+    // mostly straight on, now and then a sixth of a turn
+    const turn = rng();
+    if (turn < 0.2) dir = (dir + 5) % 6; else if (turn < 0.4) dir = (dir + 1) % 6;
+    at = around(w, h, at)[dir];
+  }
+  const after = mask.slice();
+  prune(after, w, h);
+  const kept = largest(after, w, h, keep);
+  const left = kept.reduce((a, b) => a + b, 0);
+  if (pieces(kept, w, h) >= 2 && left >= (size - taken.length) * 0.92) { mask.set(kept); return true; }
+  for (const i of taken) mask[i] = 1;
+  return false;
+}
+
+const depth = (mask, w, h, i) => (i < 0 || !mask[i] ? -1 : cellsAround(mask, w, h, i));
+
+/** How many separate pieces a mask has. */
+function pieces(mask, w, h) {
+  const seen = new Uint8Array(w * h);
+  let n = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (!mask[i] || seen[i]) continue;
+    n++;
+    const stack = [i];
+    seen[i] = 1;
+    while (stack.length) for (const k of around(w, h, stack.pop())) if (k >= 0 && mask[k] && !seen[k]) { seen[k] = 1; stack.push(k); }
+  }
+  return n;
+}
+
 /** Bites a bay out of the rim: a round notch two or three cells deep where the comb meets the outside. */
-function bite(rng, mask, w, h) {
+function bite(rng, mask, w, h, keep) {
   const rim = [];
   for (let i = 0; i < w * h; i++) if (mask[i] && around(w, h, i).some((k) => k < 0 || !mask[k])) rim.push(i);
   if (!rim.length) return;
@@ -297,10 +359,10 @@ function bite(rng, mask, w, h) {
   const r = size > 250 ? 3 : size > 90 ? 2 : 1;
   const taken = [];
   for (let i = 0; i < w * h; i++) if (mask[i] && dist(w, c, i) <= r) { mask[i] = 0; taken.push(i); }
-  // a bay that cuts the comb apart (or leaves thin necks for pruning to eat) goes back
+  // a bay may cut the comb apart, but one that leaves scraps or thin necks for pruning to eat goes back
   const after = mask.slice();
   prune(after, w, h);
-  const kept = largest(after, w, h).reduce((a, b) => a + b, 0);
+  const kept = largest(after, w, h, keep).reduce((a, b) => a + b, 0);
   if (kept < (size - taken.length) * 0.92) for (const i of taken) mask[i] = 1;
 }
 
