@@ -1,5 +1,5 @@
 // Hive: the picture on the sign of the honey left over Pim (renderer.js): a piece of honeycomb, its cells still under
-// their wax caps (the board's colours), honey along their seams and dripping from every one: honey still to find. With
+// their wax caps (the board's colours), honey seeping from under each, a few drops of its own: honey still to find. With
 // none left the caps fade and nothing seeps.
 const TAU = Math.PI * 2;
 const SQ3 = Math.sqrt(3);
@@ -40,19 +40,21 @@ export function drawComb(g, x, y, s, C, full) {
   if (full) {
     // honey under every cap: an amber seam along its lower edges, and drops hanging from them over the cell's side
     // (the upper cell's onto the two below)
-    const drops = [[-0.62, 0.55], [-0.15, 1], [0.35, 0.7], [0.78, 0.4]]; // where on the lower edges (-1 left, 1 right), length
+    // each cell its own few drops: where on the lower edges (-1 its left corner, 0 its bottom point, 1 its right
+    // corner) and how long
+    const drops = [[[-0.45, 0.8], [0.6, 0.35]], [[-0.7, 0.4], [0.15, 1]], [[0.4, 0.65]]];
     cells.forEach(([cx, cy], i) => {
       const at = (f) => { // a point on the lower edges: from the left corner down to the bottom point and up to the right
         const lx = cx - (r * SQ3) / 2, rx = cx + (r * SQ3) / 2, sideY = cy + r / 2, by = cy + r;
         return f < 0 ? [cx + (lx - cx) * -f, by + (sideY - by) * -f] : [cx + (rx - cx) * f, by + (sideY - by) * f];
       };
+      // the seam: only where the drops are, a little to each side
+      const fs = drops[i].map(([f]) => f), lo = Math.max(-1, Math.min(...fs) - 0.25), hi = Math.min(1, Math.max(...fs) + 0.25);
+      g.strokeStyle = '#f2a516'; g.lineWidth = Math.max(1, s * 0.035); g.lineCap = 'round';
       g.beginPath();
-      for (let k = 0; k <= 10; k++) { const [px, py] = at(-1 + k / 5); k ? g.lineTo(px, py) : g.moveTo(px, py); }
-      g.strokeStyle = '#f2a516'; g.lineWidth = Math.max(1.2, s * 0.045); g.lineCap = 'round'; g.stroke();
-      for (const [f, len] of drops) {
-        const [px, py] = at(i ? f : -f * 0.9); // the upper cell's mirrored, so the drops do not line up
-        drop(g, px, py, s * (0.05 + 0.11 * len), s * 0.042, s);
-      }
+      for (let k = 0; k <= 8; k++) { const [px, py] = at(lo + (k / 8) * (hi - lo)); k ? g.lineTo(px, py) : g.moveTo(px, py); }
+      g.stroke();
+      for (const [f, len] of drops[i]) { const [px, py] = at(f); drop(g, px, py, s * (0.05 + 0.11 * len), s * 0.04, s); }
     });
   }
   g.restore();

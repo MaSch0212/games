@@ -13,6 +13,7 @@ import { boardFrame } from '../../shared/frames';
 import { drawBang, drawPlayer, outfit, setDeco, use } from '../../sokoban/game/paint.js';
 import { wardrobe } from '../../sokoban/state/outfit';
 import { honeyLeft } from '../core/game.js';
+import { t } from '../i18n';
 import { COMB_ASPECT, drawComb } from './comb-icon.js';
 import { APART, HIDDEN, RADIUS, TOGETHER, clueValue } from '../core/rules.js';
 import { UNIT } from '../core/tilings/blocks.js';
@@ -65,7 +66,7 @@ const PALETTE = {
     line: '#f8ead0', tab: '#3a2819', tabEdge: '#a9864f',
     shape: '#4a3a22', shapeEdge: '#2e2414', shapeSide: '#2a2012', edgeMark: '#f2c35a', edgeShade: 'rgba(22, 14, 6, 0.88)',
     seam: 'rgba(226, 190, 104, 0.92)', patchEdge: '#120a04',
-    signBg: 'rgba(40, 24, 8, 0.88)', signRim: 'rgba(200, 160, 90, 0.5)', signText: '#ffe7a8',
+    signBg: 'rgba(40, 24, 8, 0.88)', signRim: 'rgba(200, 160, 90, 0.5)', signText: '#ffe7a8', signLabel: 'rgba(255, 220, 150, 0.75)',
     tip: '#8ee7ff', veil: 'rgba(16, 9, 3, 0.6)', washEdge: 'rgba(255, 244, 200, 0.95)', hover: 'rgba(255, 255, 255, 0.75)', miss: '#ff5d4a',
   },
   light: {
@@ -76,7 +77,7 @@ const PALETTE = {
     line: '#4a3220', tab: '#fff3dc', tabEdge: '#9b7330',
     shape: '#dcc690', shapeEdge: '#b89a5c', shapeSide: '#a88a4e', edgeMark: '#f2c35a', edgeShade: 'rgba(70, 44, 12, 0.9)',
     seam: 'rgba(238, 205, 128, 0.92)', patchEdge: '#3a2412',
-    signBg: 'rgba(255, 246, 222, 0.95)', signRim: 'rgba(150, 110, 50, 0.45)', signText: '#5a3507',
+    signBg: 'rgba(255, 246, 222, 0.95)', signRim: 'rgba(150, 110, 50, 0.45)', signText: '#5a3507', signLabel: 'rgba(110, 70, 20, 0.8)',
     tip: '#0d84b8', veil: 'rgba(60, 40, 20, 0.45)', washEdge: 'rgba(130, 80, 10, 0.9)', hover: 'rgba(60, 35, 10, 0.7)', miss: '#d8392b',
   },
 };
@@ -704,30 +705,36 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const n = honeyLeft(board, play);
     if (honey.left >= 0 && n !== honey.left && !reducedMotion) honey.popT0 = now;
     honey.left = n;
-    const r = PR, h = r * 1.55, text = String(n), bottom = pimY() - r * 1.95;
-    const font = `800 ${Math.round(h * 0.68)}px system-ui, -apple-system, "Segoe UI", sans-serif`;
-    ctx.font = font;
-    // honey still under the caps: a piece of capped comb, taller than the plaque
-    const jar = h * 1.4, jw = jar * COMB_ASPECT, w = h * 0.2 + jw + h * 0.15 + ctx.measureText(text).width + h * 0.45;
+    const r = PR, h = r * 1.85, text = String(n), label = t('honeySign'), bottom = pimY() - r * 1.95;
+    const sans = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+    const numFont = `800 ${Math.round(h * 0.55)}px ${sans}`, labelFont = `700 ${Math.round(h * 0.24)}px ${sans}`;
+    ctx.font = numFont; const tw = ctx.measureText(text).width;
+    ctx.font = labelFont; const lw = ctx.measureText(label).width;
+    // honey still under the caps: a piece of capped comb, taller than the plaque; the number, "Left" under it
+    const jar = h * 1.15, jw = jar * COMB_ASPECT, col = Math.max(tw, lw), w = h * 0.15 + jw + h * 0.12 + col + h * 0.3;
     // over Pim, but within the screen
     const cx0 = mirror ? Math.min(W - w / 2 - 8, mx(PX)) : Math.max(w / 2 + 8, PX);
     const p = honey.popT0 >= 0 ? (now - honey.popT0) / POP_MS : 1, k = p < 1 ? 1 + 0.18 * Math.sin(Math.PI * p) : 1;
     if (p >= 1) honey.popT0 = -1;
     ctx.save();
     ctx.translate(cx0, bottom - h / 2); ctx.scale(k, k);
-    const x0 = -w / 2, y0 = -h / 2;
+    const x0 = -w / 2, y0 = -h / 2, round = h * 0.36;
     // the plaque: dark wax with an amber rim, the tip's ring when the tip counts the honey
-    ctx.fillStyle = C.signBg; ctx.strokeStyle = n ? '#f2b233' : C.signRim; ctx.lineWidth = Math.max(1.5, h * 0.07);
-    ctx.beginPath(); ctx.roundRect(x0, y0, w, h, h * 0.5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C.signBg; ctx.strokeStyle = n ? '#f2b233' : C.signRim; ctx.lineWidth = Math.max(1.5, h * 0.06);
+    ctx.beginPath(); ctx.roundRect(x0, y0, w, h, round); ctx.fill(); ctx.stroke();
     if (tip?.total && !hidden) {
       const q = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260);
-      ctx.strokeStyle = C.tip; ctx.lineWidth = Math.max(2.5, h * (0.08 + 0.05 * q)); ctx.shadowColor = C.tip; ctx.shadowBlur = 6 + 10 * q;
-      ctx.beginPath(); ctx.roundRect(x0 - 3, y0 - 3, w + 6, h + 6, h * 0.5 + 3); ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.strokeStyle = C.tip; ctx.lineWidth = Math.max(2.5, h * (0.07 + 0.04 * q)); ctx.shadowColor = C.tip; ctx.shadowBlur = 6 + 10 * q;
+      ctx.beginPath(); ctx.roundRect(x0 - 3, y0 - 3, w + 6, h + 6, round + 3); ctx.stroke(); ctx.shadowBlur = 0;
     }
-    drawComb(ctx, x0 + h * 0.15 + jw / 2, -h * 0.08, jar, C, n > 0);
-    // the number
-    ctx.fillStyle = n ? C.signText : C.signRim; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(text, x0 + h * 0.2 + jw + h * 0.15, h * 0.05);
+    drawComb(ctx, x0 + h * 0.15 + jw / 2, -h * 0.06, jar, C, n > 0);
+    // the number, and under it what it counts
+    const mid = x0 + h * 0.15 + jw + h * 0.12 + col / 2;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = n ? C.signText : C.signRim; ctx.font = numFont;
+    ctx.fillText(text, mid, -h * 0.1);
+    ctx.fillStyle = C.signLabel; ctx.font = labelFont;
+    ctx.fillText(label, mid, h * 0.27);
     ctx.restore();
   }
 
