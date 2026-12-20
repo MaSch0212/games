@@ -85,3 +85,20 @@ it('the patch card has its scene, with a patch', () => {
   expect(CARDS.patch).toEqual(['patch']);
   expect(sceneLevel('patch').patches).toBeDefined();
 });
+
+it('the octagon and block cards: a board of their tiling each, with an open square and an open block', () => {
+  expect(CARDS.oct).toEqual(['oct']);
+  expect(CARDS.blocks).toEqual(['blocks']);
+  const oct = parse(sceneLevel('oct')), blocks = parse(sceneLevel('blocks'));
+  expect(oct.geo.id).toBe('oct');
+  expect(blocks.geo.id).toBe('blocks');
+  // a square (odd x and y) shows its number
+  expect(oct.pos.some(([x, y]: number[], c: number) => x % 2 === 1 && y % 2 === 1 && oct.open[c])).toBe(true);
+  expect(blocks.pos.length).toBeLessThan(sceneLevel('blocks').rows.join('').replace(/\./g, '').length);
+});
+
+it('the tiling cards have their texts in every language', async () => {
+  const { STRINGS } = await import('../strings');
+  for (const lang of Object.values(STRINGS) as Record<string, string>[])
+    for (const k of ['feat.oct.title', 'feat.blocks.title', 'scene.oct', 'scene.blocks']) expect(lang[k], k).toBeTruthy();
+});

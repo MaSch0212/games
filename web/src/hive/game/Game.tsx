@@ -16,7 +16,7 @@ import { ResultsDialog } from './ResultsDialog';
 import { cellOpened, levelWon } from '../achievements';
 import { solve } from '../core/solver.js';
 import { cappedLeft, guess, honeyLeft, isWon, newPlay, stepOf } from '../core/game.js';
-import { APART, HIDDEN, RADIUS, TOGETHER, behindOf, parse } from '../core/rules.js';
+import { parse } from '../core/rules.js';
 import { chargeTips, findTip, TIP_MAX, TIP_MS, tipsFor } from '../core/tips.js';
 import { t } from '../i18n';
 import type { HiveLevel } from '../levels';
@@ -25,6 +25,7 @@ import { progress } from '../state/progress';
 import { save, starsFor } from '../state/save';
 import { attachInput, gameKey } from './input';
 import { createRenderer, reducedMotion } from './renderer.js';
+import { featuresOn } from './features-on';
 import { HelpDialog } from './HelpDialog';
 import { ModeTrack } from './ModeTrack';
 import { PLAY_SOUNDS } from './sounds';
@@ -55,27 +56,6 @@ function WinSounds(props: { stars: number; flawless: boolean; swift: boolean }) 
   return null;
 }
 
-
-/** The clue features a board shows (help cards are opened for the new ones). */
-function featuresOn(board: ReturnType<typeof parse>, def: HiveLevel) {
-  const f = new Set<string>();
-  for (let c = 0; c < board.n; c++) {
-    const m = board.mark[c];
-    if (m === RADIUS) f.add('radius');
-    if (m === TOGETHER) f.add('together');
-    if (m === APART) f.add('apart');
-    if (m === HIDDEN) f.add('hidden');
-  }
-  if (board.lines.length) f.add('line');
-  if (board.lines.some((l: { mod: number }) => l.mod === TOGETHER || l.mod === APART)) f.add('lineRun');
-  if (def.features?.includes('hole') && board.lines.some((l: { cell: number; dir: string }) => {
-    const up = behindOf(board, l);
-    // a gap inside the board behind the clue's edge: a hole (the board's edge is not)
-    return !!up && board.idx[up[1] * board.w + up[0]] < 0 && board.lines.some((o: { cell: number; dir: string }) => o !== l && o.dir === l.dir);
-  })) f.add('hole');
-  if (board.patches?.length) f.add('patch');
-  return ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole', 'patch'].filter((k) => f.has(k));
-}
 
 /** The reveal log (owner's calibration of par): one entry per correct reveal, the time since the last and its step. */
 const LOG = 'games.hive.timelog';

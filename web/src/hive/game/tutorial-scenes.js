@@ -2,7 +2,8 @@
 // (TutorialScene.tsx): the caps come off in the order the solver finds them. A feature's board needs that feature: taken
 // away, not one cell can be decided at the start (tutorial-scenes.test.ts checks both). Found by searching small boards.
 // Rows: . gap, e/E empty capped/open, h/H honey capped/open. Marks: n count, c together, a apart, q hidden, r honey
-// count. `miss`: a wrong guess first, on that cell ([x, y]). `win`: the board celebrates when done.
+// count. `miss`: a wrong guess first, on that cell ([x, y]). `win`: the board celebrates when done. `tiling` and `blocks`:
+// a board of octagons or blocks (rules.js).
 import { parse } from '../core/rules.js';
 import { solve } from '../core/solver.js';
 
@@ -19,15 +20,22 @@ export const SCENES = {
   lineRun: { w: 4, h: 2, rows: ['eehh', 'Eheh'], marks: ['nn..', 'n.n.'], lines: [[3, 0, 'sw', 'a']] },
   hole: { w: 3, h: 4, rows: ['eee', 'hh.', 'Eeh', 'eEh'], marks: ['nnn', '...', 'nn.', 'nn.'], lines: [[2, 0, 's', ''], [2, 2, 's', '']] },
   patch: { w: 4, h: 3, rows: ['eeee', 'ehe.', 'hhEh'], marks: ['nnnn', 'n.n.', '..n.'], patches: ['.a..', '.aa.', '....'] },
+  // octagons: an open octagon counts the octagons and squares around it, the two open squares their four octagons each
+  oct: { w: 5, h: 5, tiling: 'oct', rows: ['h.E.e', '.E.E.', 'e.h.e', '.h.e.', 'h.h.e'], marks: ['..n.n', '.n.n.', 'n...n', '...n.', '....n'] },
+  // blocks: the open 2 × 2 block counts every cell touching it, the one at its corner too
+  blocks: { w: 4, h: 3, tiling: 'blocks', rows: ['EEeh', 'EEEe', 'hEhe'], marks: ['nnn.', 'nnnn', '.n.n'], blocks: ['aa..', 'aa..', '....'] },
 };
 
 /**
  * The level of a scene (rules.js format).
- * @returns {{ w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][], patches?: string[] }}
+ * @returns {{ w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][], patches?: string[], tiling?: string, blocks?: string[] }}
  */
 export function sceneLevel(id) {
-  const s = /** @type {{ w: number, h: number, rows: string[], marks: string[], lines?: unknown[], patches?: string[] }} */ (SCENES[id]);
-  return { w: s.w, h: s.h, rows: s.rows, marks: s.marks, lines: /** @type {[number, number, string, string][]} */ (s.lines ?? []), ...(s.patches ? { patches: s.patches } : {}) };
+  const s = /** @type {{ w: number, h: number, rows: string[], marks: string[], lines?: unknown[], patches?: string[], tiling?: string, blocks?: string[] }} */ (SCENES[id]);
+  return {
+    w: s.w, h: s.h, rows: s.rows, marks: s.marks, lines: /** @type {[number, number, string, string][]} */ (s.lines ?? []),
+    ...(s.patches ? { patches: s.patches } : {}), ...(s.tiling ? { tiling: s.tiling } : {}), ...(s.blocks ? { blocks: s.blocks } : {}),
+  };
 }
 
 /** The capped cells (board indices) in the order a player finds them: step by step, as the solver decides them. */
@@ -73,4 +81,6 @@ export const CARDS = {
   lineRun: ['lineRun'],
   hole: ['hole'],
   patch: ['patch'],
+  oct: ['oct'],
+  blocks: ['blocks'],
 };
