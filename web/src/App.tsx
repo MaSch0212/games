@@ -1,4 +1,5 @@
 import { Navigate, Route, Router } from '@solidjs/router';
+import { lazy } from 'solid-js';
 import { HomePage } from './home/HomePage';
 import { BetaNotice } from './shared/BetaNotice';
 import { WhatsNew } from './shared/WhatsNew';
@@ -42,6 +43,9 @@ import './styles/hive.css';
 import './styles/light.css';
 import './styles/holiday.css';
 
+
+// dev only: sample levels of the new tilings to try (left out of production builds)
+const HiveTryPage = import.meta.env.DEV ? lazy(() => import('./hive/dev/TryPage')) : null;
 export function App() {
   return (
     <>
@@ -74,6 +78,7 @@ export function App() {
         <Route path="/hive/editor/:id?" component={HiveEditorPage} />
         <Route path="/hive/mine/:id" component={HiveOwnPage} />
         <Route path="/hive/shared/:id" component={HiveSharedPage} />
+        {HiveTryPage && <Route path="/hive/try/:n" component={HiveTryPage} />}
         <Route path="*" component={() => <Navigate href="/" />} />
       </Router>
     </>
