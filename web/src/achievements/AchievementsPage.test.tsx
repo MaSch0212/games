@@ -14,7 +14,7 @@ const def = (name: string, goals: number[], hidden = false): Def => ({
 
 function serve() {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    if (url === '/games.json') return Response.json([{ id: 'sokoban', title: 'Sokoban', icon: 'package' }]);
+    if (url === '/games.json') return Response.json([{ id: 'sokoban', title: 'Crates', icon: 'package' }]);
     if (url === '/api/auth/providers') return Response.json({ providers: ['google'] });
     if (url === '/api/account') return Response.json({ identities: [{ provider: 'google', name: 'Ann', email: '' }] });
     if (url === '/api/achievements/stats') return Response.json({ players: { sokoban: 8, global: 10 }, earned: { 'sokoban.wins': [4, 1] } });

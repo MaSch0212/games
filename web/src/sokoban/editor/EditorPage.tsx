@@ -31,7 +31,7 @@ const HISTORY = 200;
  * editor again: while this page is open, that address counts as the one it was opened with.
  */
 export function EditorPage() {
-  usePageClass('editor', 'Sokoban');
+  usePageClass('editor', 'Crates');
   const params = useParams();
   const [alias, setAlias] = createSignal<Record<string, string>>({});
   const key = () => (params.id ? alias()[params.id] ?? params.id : 'new');

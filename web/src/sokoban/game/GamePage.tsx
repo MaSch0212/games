@@ -17,7 +17,7 @@ import type { LevelDef } from '../state/types';
 import { Game, GameHeader, type GameLevel } from './Game';
 
 export function GamePage() {
-  usePageClass('game', 'Sokoban');
+  usePageClass('game', 'Crates');
   const location = useLocation();
   const navigate = useNavigate();
   const params = useParams();

@@ -34,7 +34,7 @@ const TABS = [
 ];
 
 export function HubPage() {
-  usePageClass('hub', 'Sokoban');
+  usePageClass('hub', 'Crates');
   useHubScroll();
   const location = useLocation();
   const navigate = useNavigate();
@@ -64,7 +64,7 @@ export function HubPage() {
       <div class="hub-top" classList={{ under: under() }} ref={top}>
         <header>
           <BackLink href="/" label={t('back')} />
-          <h1>Sokoban</h1>
+          <h1>Crates</h1>
           <HeadLinks game="sokoban" onHelp={() => setHelp(true)} />
         </header>
         <nav class="tabs" role="tablist" ref={(el) => onMount(() => fitTabs(el))}>

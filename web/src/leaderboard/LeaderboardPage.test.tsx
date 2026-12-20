@@ -9,7 +9,7 @@ const entry = (rank: number, username: string, score: number, me = false) => ({ 
 function serve(boards: Board[], signedIn: boolean, profile: object = {}) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     if (url === '/api/leaderboard') return Response.json({ boards });
-    if (url === '/games.json') return Response.json([{ id: 'sokoban', title: 'Sokoban', icon: 'package' }, { id: 'bubbles', title: 'Bubbles', icon: 'bubbles' }]);
+    if (url === '/games.json') return Response.json([{ id: 'sokoban', title: 'Crates', icon: 'package' }, { id: 'bubbles', title: 'Bubbles', icon: 'bubbles' }]);
     if (url === '/api/auth/providers') return Response.json({ providers: ['google'] });
     if (url === '/api/account') return signedIn ? Response.json({ identities: [{ provider: 'google', name: 'Ann', email: '' }], ...profile }) : new Response('{}', { status: 401 });
     return new Response('no', { status: 404 });
@@ -39,7 +39,7 @@ test('the first three stand on the podium in gold, silver and bronze; the own ro
   expect(screen.getByText('40 points to overtake Cid')).toBeTruthy();
   expect(screen.queryByText(/appear here/)).toBeNull();
 
-  fireEvent.click(screen.getByRole('tab', { name: 'Sokoban' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Crates' }));
   await vi.waitFor(() => expect(screen.getByRole('list', { name: 'The top three' }).textContent).toContain('Ann'));
   expect(screen.queryByRole('list', { name: 'Everyone else' })).toBeNull();
   expect(screen.getByText(/Solve a level to appear here/)).toBeTruthy();
@@ -93,12 +93,12 @@ test('the Zen and Rush boards show points and times, with their own words', asyn
   expect(top.textContent).not.toContain('pts');
   expect(screen.getByText('Play Bubbles Rush to appear here.')).toBeTruthy();
   expect(screen.getByText('The longest a player survived in Rush mode.')).toBeTruthy();
-  expect(screen.getAllByRole('tab').map((b) => b.textContent?.trim())).toEqual(['Overall', 'Sokoban', 'Bubbles']);
+  expect(screen.getAllByRole('tab').map((b) => b.textContent?.trim())).toEqual(['Overall', 'Crates', 'Bubbles']);
   expect(screen.getByRole('group', { name: 'Boards' }).textContent).toBe('LevelsZenRush');
 
   fireEvent.click(screen.getByRole('button', { name: 'Levels' }));
   await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Levels' }).getAttribute('aria-pressed')).toBe('true'));
-  fireEvent.click(screen.getByRole('tab', { name: 'Sokoban' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Crates' }));
   await vi.waitFor(() => expect(screen.queryByRole('group', { name: 'Boards' })).toBeNull());
 });
 

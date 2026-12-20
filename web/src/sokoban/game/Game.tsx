@@ -72,7 +72,7 @@ export function GameHeader(props: { mode: keyof typeof BACK; action?: JSX.Elemen
   return (
     <header>
       <BackLink href={back().href} label={back().label} />
-      <Show when={props.title} fallback={<h1>Sokoban</h1>}>{props.title}</Show>
+      <Show when={props.title} fallback={<h1>Crates</h1>}>{props.title}</Show>
       <Show when={props.action} fallback={<span class="head-spacer" aria-hidden="true" />}>{props.action}</Show>
     </header>
   );

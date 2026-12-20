@@ -37,6 +37,9 @@ others' too.**
 
 ## Sokoban (`web/src/sokoban/`)
 
+Players see this game as **Crates**: "Sokoban" is a trademark and never appears in visible text (titles, strings,
+news, achievements). Code, routes, API paths, save keys and docs keep the name `sokoban`.
+
 `core/` (rules, solver, classifier, generator) stays plain JavaScript: `tools/*.mjs` import it without a build.
 
 - How the game, the level pipeline and the tools fit together: the Sokoban section of `README.md`.

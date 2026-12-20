@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { BackLink, useCameFrom } from './BackLink';
 
 function From() {
-  document.title = 'Sokoban';
+  document.title = 'Crates';
   const cameFrom = useCameFrom();
   return <A href="/board" state={cameFrom()}>to the board</A>;
 }
@@ -19,13 +19,13 @@ const open = (path: string) => {
     </Router>
   ));
 };
-const back = () => screen.getByRole('link', { name: /Games|Sokoban/ });
+const back = () => screen.getByRole('link', { name: /Games|Crates/ });
 
 test('a page opened from another one leads back there', async () => {
   open('/game#levels');
   fireEvent.click(screen.getByRole('link', { name: 'to the board' }));
   await expect.poll(() => location.pathname).toBe('/board');
-  expect(back().textContent).toBe('Sokoban');
+  expect(back().textContent).toBe('Crates');
   expect(back().getAttribute('href')).toBe('/game#levels');
   fireEvent.click(back());
   await expect.poll(() => location.pathname + location.hash).toBe('/game#levels');

@@ -6,9 +6,13 @@ A collection of small browser games, built as one [SolidJS](https://www.solidjs.
 
 | Game | Folder |
 |------|--------|
-| Sokoban | `web/src/sokoban/` |
+| Crates | `web/src/sokoban/` |
 | Bubbles | `web/src/bubbles/` |
 | Hive | `web/src/hive/` |
+
+Crates is a Sokoban-style game. Players see it as **Crates** ("Sokoban" is a registered trademark of Falcon Co., Ltd.,
+so the name is never shown in the app). The code, the routes (`/sokoban`), the API, the save keys and these docs still
+call it Sokoban, which keeps links and saved progress working.
 
 ## Running locally
 

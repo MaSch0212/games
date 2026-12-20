@@ -50,7 +50,7 @@ describe('interface sounds', () => {
   it('tap for buttons, open for links forward, close for the way back, toggle for choices', async () => {
     const { uiSoundFor } = await fresh();
     expect(uiSoundFor(html('<button>Ok</button>'))).toBe('tap');
-    expect(uiSoundFor(html('<a href="/sokoban"><b>Sokoban</b></a>').querySelector('b'))).toBe('open');
+    expect(uiSoundFor(html('<a href="/sokoban"><b>Crates</b></a>').querySelector('b'))).toBe('open');
     expect(uiSoundFor(html('<a class="back" href="/">Games</a>'))).toBe('close');
     expect(uiSoundFor(html('<button role="radio">Dark</button>'))).toBe('toggle');
     expect(uiSoundFor(html('<button aria-pressed="false">Pull</button>'))).toBe('toggle');
