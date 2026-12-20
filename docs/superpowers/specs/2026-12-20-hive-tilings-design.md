@@ -15,13 +15,12 @@ octagons read much like hexagons; blocks play well, with fewer big blocks than t
 - **Octagons**: octagons with squares between them (truncated square tiling).
 - **Blocks**: a square grid whose cells are rectangles of 1×1 up to 3×3 squares.
 - In the campaign 20 % of the levels (about 10 % each) after each tiling's introduction, sprinkled, never a section.
-- In Endless at the same rate; in the daily challenges as weekly themes; in the editor, buildable and shareable.
+- In Endless at the same rate, with a toggle per tiling; in holiday levels at the same rate; in the daily challenges as
+  weekly themes (one week in five); in the editor, buildable and shareable.
 
 ## Non-goals
 
 - Other tilings (triangles, plain squares with 4 neighbours, mixed hex tilings).
-- A choice of tiling in Endless (it is drawn, like the comb family).
-- Tilings in holiday levels: they stay hexagons (they mix many clue types; a tiling is a week's theme, see Dailies).
 - Changing anything for hexagon levels: their format, ids, look and play stay as they are.
 
 ## Anti-goals
@@ -142,12 +141,19 @@ hex assumptions (`grid.js`, `rules.js`, `solver.js`, `generator.js`, `shapes.js`
   ask for it). After a tiling's intro, a fixed pattern makes about 10 % of the later slots that tiling (20 % once both
   are in), never two tiling levels in a row, never a chapter's own teaching levels. Slots that become tiling slots get
   new levels and ids (Hive is in Beta); all other built levels stay.
-- **Endless**: about 10 % each, from the start, with no gate (my call: Endless has no gate for clue types either; its
-  levels draw from everything).
-- **Dailies**: two new weekly themes, `octagons` and `blocks`, in `THEMES` (`core/server.js`): that week's seven levels
-  are in the tiling, with most clue types: all of them, one or two dropped per day in a fixed pattern like the campaign
-  tail's (owner: tiling weeks should have mostly all clue types). From a start date like `PATCH_FROM`, so earlier weeks
-  keep their themes. The Challenges tab names the week by its tiling instead of a clue. Holiday levels stay hexagons.
+- **Endless** (owner): the player chooses the tilings, with a toggle for each of the three (hexagons, octagons, blocks)
+  both in the custom level dialog (`hub/CustomDialog.tsx`) and on the Endless page itself (`hub/EndlessTab.tsx`), so
+  someone who dislikes one can switch it off. At least one stays on. Each level draws among the tilings on, weighted
+  hexagons 80, octagons 10, blocks 10 (so with all on, 20 % are new tilings; with only one on, all are that one). The
+  choice is saved like the other Endless choices. No gate: tilings may come from the start (Endless has none for clue
+  types either).
+- **Dailies** (owner): two new weekly themes, `octagons` and `blocks`, in `THEMES` (`core/server.js`), drawn so that one
+  week in five is a tiling week (about one in ten each); the clue themes share the other four in five, and the gap rule
+  (`THEME_GAP`) keeps applying. A tiling week's seven levels are in that tiling, with most clue types: all of them, one
+  or two dropped per day in a fixed pattern like the campaign tail's. From a start date like `PATCH_FROM`, so earlier
+  weeks keep their themes. The Challenges tab names the week by its tiling instead of a clue.
+- **Holidays** (owner): each holiday level is a new tiling with a 20 % chance (10 % each), drawn per level and fixed by
+  its date like the rest of it; its clues are drawn as holiday levels draw them today.
 - **Editor**: a tiling picker for a new level (hexagons by default); all tools work on every tiling; for blocks a tool to
   join units into a block (drag over a rectangle of an allowed size) and to split one (tap). Generate, validation,
   publishing and the shared list carry the tiling. The editor's tutorial animations gain the block tool.
