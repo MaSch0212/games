@@ -426,7 +426,9 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
                 <button type="button" onClick={editCopy}><Icon name="copy" /><span class="lbl">{t('editCopy')}</span></button>
               </Show>
               <Show when={!readOnly() && signInEnabled()}>
-                <button type="button" data-sfx="open" disabled={!solvable()} title={!solvable() ? t('checkNote') : signedIn() ? t('publishTitle') : t('publishSignIn')}
+                {/* octagons and blocks: the server does not take them yet */}
+                <button type="button" data-sfx="open" disabled={!solvable() || !!level().tiling}
+                  title={level().tiling ? t('publishTilingSoon') : !solvable() ? t('checkNote') : signedIn() ? t('publishTitle') : t('publishSignIn')}
                   onClick={() => setPublishing(true)}>
                   <Icon name="share-2" /><span class="lbl">{t('publish')}</span>
                 </button>
