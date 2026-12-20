@@ -548,3 +548,43 @@ older sample numbers above stand: they were levels of one seed, not wrong ones.)
 For the difficulty work after the tilings (all three tilings, the owner's request): the largest octagon board holds
 fewer cells than a hexagon one (clamped at 29 × 17), so its Expert and Master levels are shorter; a blocks Master reached
 a score of 78.9 (hexagons stay near 30-35). No per-tiling change to the classifier yet.
+
+## Blind play test (2026-12-20)
+
+Ten testers each played five levels through `tools/hive/play.mjs`, without being told the tier. That made 50 Endless
+levels, 10 per tier: 6 hexagon, 2 octagon and 2 block levels each, every one exactly on its tier, at Endless's board
+sizes. For each level they reported how hard it felt (1–5), where a normal player would get stuck, and how many minutes
+such a player would need.
+
+What they found:
+
+- **The tiers' order held.** The average felt difficulty climbed from 1.4 (Easy) to 4.1 (Master); score and felt
+  difficulty correlated at 0.75.
+- **Hard was too easy.** Every Hard level with no trial (peak 1.5–1.75) felt Medium, even at a score of 6–7. Hard
+  levels felt Hard once they needed a small case split.
+- **Expert spread widely.** Hexagon Experts with scores of 15–25 often felt Hard; octagon and block Experts with
+  overlapping radius counts felt Expert. Scores up to about 32 felt like Hard or Expert.
+- **The honey total was the step people miss.** Testers named it in most levels, especially for cells no clue touches.
+  The solver already prices a pair with the total like a run mark (1.5), and none of the 50 levels had a step that used
+  the total alone, so raising that cost changed nothing.
+- **Three levels made testers guess** (octagon Master 5301, hexagon Expert 4005, hexagon Master 5001), though the solver
+  solves all three. They are fair, but harder in practice than their score says.
+- **Par ranked well** (0.94 on a log scale). Compared with Easy, though, it ran 15–25 % short from Hard up: a case split
+  was priced at 20–60 s, and testers said people stall for minutes there. In absolute terms the owner finds Easy and
+  Medium pars too long, so only the shape came from the test.
+
+Changed:
+
+- **`LIMITS`**: Medium up to a score of 10 with no trial (peak 1.75: three clues as sets are still Medium), Hard up to
+  20, Expert up to 33. Tier matches with the testers rose from 23 to 32 of 50; the mean distance from the felt tier fell
+  from 0.63 to 0.43.
+- **`stepSeconds`**: finding a move 0.5 s (was 1), a single clue 1.5 s per cell (was 2), a pair with the total 12 s
+  (was 9), sets 14 s (was 12), a trial 40 s plus 8 per round (at most 75; was 20 + 5, at most 40), a trial with pairs
+  60 s plus 8 (at most 100; was 30 + 5, at most 45), a nested trial 120 s (was 60). On the 50 levels, par compared with
+  before: Easy × 0.80, Medium × 0.87, Hard × 0.95, Expert × 1.10, Master × 1.16.
+- **Campaign**: `build-levels.mjs --rerate` rated every kept level anew. 73 kept their ids, with new par and star lines;
+  30 had left their slot's tier and were made anew. Hive was not released yet, so the 24 changed hexagon ids were
+  re-pinned (`campaign-ids.json`).
+- **Dailies and holidays** (`server.js`): dailies are Hard Monday to Thursday and Expert Friday to Sunday, as in
+  Sokoban. Holidays keep Sokoban's Medium to Master. A daily level's par stays within 10 minutes (`PAR_MAX`), a holiday
+  level's within 20 (`HOLIDAY_PAR_MAX`); a longer level is made again on a board 15 % smaller, up to four times.

@@ -1,8 +1,8 @@
 // The "Challenges" tab, like the other games': a switch between the daily challenges and the holiday levels (#daily,
 // #holidays, so coming back from a level shows the same one).
 //
-// Daily: today's challenge on top, then one week at a time as seven cells of a comb, Monday to Sunday (Medium on Monday
-// to Master on Sunday). A cell fills with honey once its level is won and tells whether it was won on the day; days to
+// Daily: today's challenge on top, then one week at a time as seven cells of a comb, Monday to Sunday (Hard from Monday,
+// Expert from Friday). A cell fills with honey once its level is won and tells whether it was won on the day; days to
 // come stay capped. The week's clue names its theme.
 // Holidays: the holiday that is on (its board, also on top of the Levels tab), then those that are over, one at a time.
 import { A, useNavigate } from '@solidjs/router';

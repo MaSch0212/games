@@ -1,11 +1,11 @@
 import { describe, expect, it, test } from 'vitest';
 import { addDays } from '../../sokoban/core/dates.js';
 import { levelErrors } from './rules.js';
-import { DAY_SIZES, DAY_TIERS, THEME_GAP, THEMES, generateHiveDaily, generateHiveHoliday, weekTheme } from './server.js';
+import { DAY_SIZES, DAY_TIERS, PAR_MAX, THEME_GAP, THEMES, generateHiveDaily, generateHiveHoliday, weekTheme } from './server.js';
 
 describe('Hive daily challenges', () => {
   it('gives a date a valid level of its weekday’s tier, board and the week’s clue', () => {
-    for (const date of ['2026-12-21', '2026-12-23']) { // a Monday (Medium) and a Wednesday (Hard)
+    for (const date of ['2026-12-21', '2026-12-23']) { // a Monday and a Wednesday (Hard)
       const day = date === '2026-12-21' ? 0 : 2;
       const l = generateHiveDaily(date)!;
       expect(l.id).toBe('hdaily-' + date);
@@ -20,6 +20,20 @@ describe('Hive daily challenges', () => {
       expect(l.features).toEqual(theme.features);
     }
   }, 60000);
+
+  it('plays Hard Monday to Thursday and Expert Friday to Sunday, as Sokoban does', () => {
+    expect(DAY_TIERS).toEqual([3, 3, 3, 3, 4, 4, 4]);
+  });
+
+  it('keeps a Sunday within ten minutes of par, on a smaller board when the biggest runs longer', () => {
+    expect(PAR_MAX).toBe(600);
+    for (const date of ['2026-12-27', '2027-01-03']) {
+      const l = generateHiveDaily(date, { budgetMs: 8000 })!;
+      expect(l.tier).toBe(4);
+      expect(l.par).toBeLessThanOrEqual(PAR_MAX);
+      expect(levelErrors(l)).toEqual([]);
+    }
+  }, 240000);
 
   it('never gives a week the theme of the weeks just before', () => {
     const ids = THEMES.map((t) => t.id);

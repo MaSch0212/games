@@ -2017,15 +2017,15 @@ var gen = (function(exports) {
 			peak: 0
 		},
 		medium: {
-			score: 6,
-			peak: 1.5
+			score: 10,
+			peak: 1.75
 		},
 		hard: {
-			score: 14,
+			score: 20,
 			peak: 7
 		},
 		expert: {
-			score: 30,
+			score: 33,
 			peak: 9
 		}
 	};
@@ -4052,16 +4052,16 @@ var gen = (function(exports) {
 	/** Seconds per cell opened (the click itself). */
 	var CLICK = .5;
 	/** Finding the next move: a little for each step, more on a board with many clues to scan. */
-	var FIND = 1;
+	var FIND = .5;
 	var SLACK = 1.5;
 	/** A good player's seconds for one solver step (its thinking and finding; clicks are counted per cell). */
 	function stepSeconds(s, cells = 100) {
 		const find = FIND + Math.min(3, cells / 100);
-		if (s.level === 1) return find + 2 * s.cells.length;
-		if (s.level === 2) return find + (s.sets ? 12 : 9) + (s.cells.length - 1);
-		if (s.depth > 1) return find + 60;
-		if (s.pairs) return find + Math.min(45, 30 + 5 * Math.max(0, (s.chain ?? 2) - 2));
-		return find + Math.min(40, 20 + 5 * Math.max(0, (s.chain ?? 2) - 2));
+		if (s.level === 1) return find + 1.5 * s.cells.length;
+		if (s.level === 2) return find + (s.sets ? 14 : s.kinds?.includes("total") ? 12 : 9) + (s.cells.length - 1);
+		if (s.depth > 1) return find + 120;
+		if (s.pairs) return find + Math.min(100, 60 + 8 * Math.max(0, (s.chain ?? 2) - 2));
+		return find + Math.min(75, 40 + 8 * Math.max(0, (s.chain ?? 2) - 2));
 	}
 	/** Par for a level, in seconds (rounded up to 5). */
 	function parSeconds(board, solved = solve(board)) {
@@ -4207,23 +4207,23 @@ var gen = (function(exports) {
 	var THEME_GAP = 4;
 	/** The tier of each weekday, Monday first. */
 	var DAY_TIERS = [
-		2,
-		2,
+		3,
+		3,
 		3,
 		3,
 		4,
 		4,
-		5
+		4
 	];
-	/** The board of each weekday (w × h positions), Monday first: Sunday's is the biggest there is. */
+	/** The board of each weekday (w × h positions), Monday first (smaller when its par would run over PAR_MAX). */
 	var DAY_SIZES = [
-		[12, 8],
 		[14, 9],
+		[16, 10],
 		[16, 10],
 		[18, 10],
 		[20, 11],
 		[22, 12],
-		[33, 17]
+		[26, 14]
 	];
 	/** Boards a holiday level of a tier may have. */
 	var HOLIDAY_SIZES = {
@@ -4232,6 +4232,13 @@ var gen = (function(exports) {
 		4: [[20, 11], [22, 12]],
 		5: [[26, 14], [33, 17]]
 	};
+	/** The longest par a daily level may have (s): a level of the day should not feel like a chore. */
+	var PAR_MAX = 600;
+	/** The longest par a holiday level may have (s). */
+	var HOLIDAY_PAR_MAX = 1200;
+	/** Each smaller board tried when a level's par runs over PAR_MAX: this share of the width and height, at most SHRINKS times. */
+	var SHRINK = .85;
+	var SHRINKS = 4;
 	/** How long one level may search (ms), all seeds together, per tier. */
 	var BUDGET = [
 		0,
@@ -4299,16 +4306,36 @@ var gen = (function(exports) {
 		};
 	}
 	/**
+	* A level as makeLevel makes it on the board standing in for the hexagon board hw × hh; when its par runs over maxPar,
+	* again on smaller boards (the shortest kept when none fits).
+	*/
+	function fittedLevel({ hw, hh, tiling = "hex", maxPar = 600, ...rest }) {
+		let best = null;
+		for (let k = 0; k <= SHRINKS; k++) {
+			const f = SHRINK ** k, { w, h } = sizeFor(tiling, Math.max(7, Math.round(hw * f)), Math.max(5, Math.round(hh * f)));
+			const level = makeLevel({
+				...rest,
+				w,
+				h,
+				tiling
+			});
+			const rank = (l) => Math.abs(l.tier - rest.tier) * 1e6 + l.par;
+			if (level && (!best || rank(level) < rank(best))) best = level;
+			if (best && best.tier === rest.tier && best.par <= maxPar) break;
+		}
+		return best;
+	}
+	/**
 	* The challenge of a date: { id, date, theme, features, w, h, rows, marks, lines, tier, stars, par } (and `tiling`,
 	* `blocks` in a tiling week, its board the one standing in for the weekday's) or null.
 	*/
 	function generateHiveDaily(date, opts = {}) {
 		const theme = weekTheme(date), day = weekday(date), tier = DAY_TIERS[day];
 		const features = theme.tiling ? theme.features.filter((f) => !TILING_DROP[day].includes(f)) : theme.features;
-		const { w, h } = sizeFor(theme.tiling ?? "hex", ...DAY_SIZES[day]);
-		const level = makeLevel({
-			w,
-			h,
+		const [hw, hh] = DAY_SIZES[day];
+		const level = fittedLevel({
+			hw,
+			hh,
 			tier,
 			features,
 			seed: hash("hive-daily-" + date),
@@ -4334,15 +4361,16 @@ var gen = (function(exports) {
 		const themes = themesOn(plan.from);
 		const theme = themes[hash("hive-" + plan.id) % themes.length];
 		const sizes = HOLIDAY_SIZES[tier], tiling = holidayTiling(plan) ?? "hex";
-		const { w, h } = sizeFor(tiling, ...sizes[plan.seed % sizes.length]);
-		const level = makeLevel({
-			w,
-			h,
+		const [hw, hh] = sizes[plan.seed % sizes.length];
+		const level = fittedLevel({
+			hw,
+			hh,
 			tier,
 			features: theme.features,
 			seed: plan.seed,
 			budgetMs: opts.budgetMs ?? BUDGET[tier - 1],
-			tiling
+			tiling,
+			maxPar: HOLIDAY_PAR_MAX
 		});
 		return level && {
 			id: "h" + plan.id,
@@ -4358,11 +4386,14 @@ var gen = (function(exports) {
 	}
 	exports.DAY_SIZES = DAY_SIZES;
 	exports.DAY_TIERS = DAY_TIERS;
+	exports.HOLIDAY_PAR_MAX = HOLIDAY_PAR_MAX;
+	exports.PAR_MAX = PAR_MAX;
 	exports.PATCH_FROM = PATCH_FROM;
 	exports.THEMES = THEMES;
 	exports.THEME_GAP = THEME_GAP;
 	exports.TILING_DROP = TILING_DROP;
 	exports.TILING_FROM = TILING_FROM;
+	exports.fittedLevel = fittedLevel;
 	exports.generateHiveDaily = generateHiveDaily;
 	exports.generateHiveHoliday = generateHiveHoliday;
 	exports.holidayTiling = holidayTiling;

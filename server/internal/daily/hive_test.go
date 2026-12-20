@@ -10,7 +10,7 @@ import (
 	"github.com/MaSch0212/games/server/internal/db"
 )
 
-// Hive's generator (hive.js) gives a Monday a Medium level of the week's clue, and a holiday level its plan's day;
+// Hive's generator (hive.js) gives a Monday a Hard level of the week's clue, and a holiday level its plan's day;
 // stored, a challenge is served from its day on.
 func TestHiveLevelsAreGeneratedStoredAndServed(t *testing.T) {
 	if testing.Short() {
@@ -20,7 +20,7 @@ func TestHiveLevelsAreGeneratedStoredAndServed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l.ID != "hdaily-2026-12-21" || l.Date != "2026-12-21" || l.Tier != 2 || l.W != 12 || l.H != 8 || !l.valid() {
+	if l.ID != "hdaily-2026-12-21" || l.Date != "2026-12-21" || l.Tier != 3 || l.W != 14 || l.H != 9 || !l.valid() {
 		t.Fatalf("daily: %+v", l)
 	}
 	for _, field := range []string{`"theme":"`, `"features":[`, `"lines":[`, `"marks":[`} {
