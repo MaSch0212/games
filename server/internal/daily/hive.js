@@ -354,6 +354,7 @@ var gen = (function(exports) {
 				}
 				return out;
 			},
+			onLattice: () => true,
 			starts: () => true,
 			behind(x, y, dir) {
 				const [p, q] = dir === "e" ? [x - 1, y] : [x, y - 1];
@@ -592,6 +593,7 @@ var gen = (function(exports) {
 			rings: (board) => board.pos.map(([x, y]) => ring(w, h, x, y).map(cellAt(board))),
 			radius: (board) => board.pos.map(([x, y]) => within2(w, h, x, y).map(cellAt(board)).filter((c) => c >= 0)),
 			lineCells: (board, cell, dir) => lineFrom(w, h, ...board.pos[cell], dir).map(cellAt(board)).filter((c) => c >= 0),
+			onLattice: () => true,
 			starts: () => true,
 			behind: (x, y, dir) => step(w, h, x, y, BEHIND$1[dir]),
 			positionsAround: (x, y) => DIRS.map((d) => step(w, h, x, y, d)).filter(Boolean),
@@ -740,6 +742,7 @@ var gen = (function(exports) {
 				}
 				return out;
 			},
+			onLattice: (x, y) => (x & 1) === (y & 1),
 			starts: (x, y, dir) => isOct(x) || dir === "se" || dir === "sw",
 			behind(x, y, dir) {
 				const [dx, dy] = LINE[dir];
@@ -767,7 +770,7 @@ var gen = (function(exports) {
 			fields: () => ({ tiling: "oct" }),
 			clash(a, b) {
 				const p = this.tab(...a), q = this.tab(...b);
-				return Math.hypot(p.x - q.x, p.y - q.y) < .9;
+				return Math.hypot(p.x - q.x, p.y - q.y) < 1.15;
 			},
 			tab(x, y, dir) {
 				const [dx, dy] = LINE[dir], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
@@ -796,6 +799,8 @@ var gen = (function(exports) {
 	* @property {(board: any) => number[][]} radius the cells at distance 1 or 2 (over the whole lattice, gaps included)
 	* @property {(board: any, cell: number, dir: string, from?: Pt) => number[]} lineCells from the cell (at position from,
 	*   by default its anchor) to the board's end, each cell once
+	* @property {(x: number, y: number) => boolean} onLattice whether a cell could stand at (x, y) (octagon boards: not at
+	*   mixed parity; such positions are never gaps nor holes)
 	* @property {(x: number, y: number, dir: string) => boolean} starts whether a line clue may start on the cell at (x, y)
 	*   counting along dir (it needs an edge facing back along it)
 	* @property {(x: number, y: number, dir: string) => Pt | null} behind the position a clue's edge faces; null off the board
@@ -887,6 +892,7 @@ var gen = (function(exports) {
 		const out = new Uint8Array(w * h);
 		const gap = (i) => board.idx[i] < 0;
 		const stack = [];
+		for (let i = 0; i < w * h; i++) if (!board.geo.onLattice(i % w, Math.floor(i / w))) out[i] = 1;
 		for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && gap(y * w + x)) stack.push(y * w + x);
 		while (stack.length) {
 			const i = stack.pop();

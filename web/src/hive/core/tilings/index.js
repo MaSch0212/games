@@ -19,6 +19,8 @@ import { octGeometry } from './oct.js';
  * @property {(board: any) => number[][]} radius the cells at distance 1 or 2 (over the whole lattice, gaps included)
  * @property {(board: any, cell: number, dir: string, from?: Pt) => number[]} lineCells from the cell (at position from,
  *   by default its anchor) to the board's end, each cell once
+ * @property {(x: number, y: number) => boolean} onLattice whether a cell could stand at (x, y) (octagon boards: not at
+ *   mixed parity; such positions are never gaps nor holes)
  * @property {(x: number, y: number, dir: string) => boolean} starts whether a line clue may start on the cell at (x, y)
  *   counting along dir (it needs an edge facing back along it)
  * @property {(x: number, y: number, dir: string) => Pt | null} behind the position a clue's edge faces; null off the board

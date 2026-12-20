@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { isTogether, levelErrors, parse } from '../rules.js';
+import { hasHole } from '../check.js';
+import { isTogether, levelErrors, linesClash, parse } from '../rules.js';
 
 // 3 × 3 octagons (doubled coordinates: octagons at even x and y, squares at odd x and y), the middle octagon a gap
 const level = { tiling: 'oct', w: 5, h: 5, rows: ['e.e.e', '.e.e.', 'e...e', '.e.e.', 'e.e.e'], marks: ['n.n.n', '.n.n.', 'n...n', '.n.n.', 'n.n.n'], lines: [] };
@@ -56,4 +57,16 @@ test('a square starts only diagonal lines: down and right it has a corner, not a
   expect(g.starts(0, 0, 's')).toBe(true);
   expect(levelErrors({ ...l, rows: ['..e.e', '.e.e.', 'e.e.e', '.e.e.', 'e.e.e'], marks: ['..n.n', '.n.n.', 'n.n.n', '.n.n.', 'n.n.n'], lines: [[1, 1, 'se', '']] })).toEqual([]);
   expect(levelErrors({ ...l, lines: [[1, 1, 's', '']] })).toContain('lineEdge');
+});
+
+test('octagon line tabs that would overlap clash (a right tab over the next row\'s diagonal ones)', () => {
+  const g = parse({ tiling: 'oct', w: 9, h: 9, rows: Array(9).fill('e.e.e.e.e'), marks: Array(9).fill('n.n.n.n.n'), lines: [] }).geo;
+  expect(linesClash([4, 6, 'e'], [4, 8, 'se'], g)).toBe(true);
+  expect(linesClash([4, 6, 'e'], [2, 8, 'sw'], g)).toBe(true);
+  expect(linesClash([0, 0, 's'], [0, 0, 'se'], g)).toBe(false);
+});
+
+test('a full octagon board has no hole: the in-between positions are not gaps', () => {
+  const rows = ['e.e.e', '.e.e.', 'e.e.e', '.e.e.', 'e.e.e'];
+  expect(hasHole({ tiling: 'oct', w: 5, h: 5, rows, marks: rows.map((r) => r.replace(/e/g, 'n')), lines: [] })).toBe(false);
 });

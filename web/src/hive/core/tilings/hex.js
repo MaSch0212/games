@@ -32,6 +32,7 @@ export function hexGeometry(w, h) {
     rings: (board) => board.pos.map(([x, y]) => ring(w, h, x, y).map(cellAt(board))),
     radius: (board) => board.pos.map(([x, y]) => within2(w, h, x, y).map(cellAt(board)).filter((c) => c >= 0)),
     lineCells: (board, cell, dir) => lineFrom(w, h, ...board.pos[cell], dir).map(cellAt(board)).filter((c) => c >= 0),
+    onLattice: () => true,
     starts: () => true,
     behind: (x, y, dir) => step(w, h, x, y, BEHIND[dir]),
     positionsAround: (x, y) => /** @type {[number, number][]} */ (DIRS.map((d) => step(w, h, x, y, d)).filter(Boolean)),

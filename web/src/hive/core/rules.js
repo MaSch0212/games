@@ -50,6 +50,8 @@ export function outsideOf(board) {
   const out = new Uint8Array(w * h);
   const gap = (i) => board.idx[i] < 0;
   const stack = [];
+  // positions no cell could stand on are outside: they are no gaps, and never close a hole
+  for (let i = 0; i < w * h; i++) if (!board.geo.onLattice(i % w, Math.floor(i / w))) out[i] = 1;
   for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && gap(y * w + x)) stack.push(y * w + x);
   while (stack.length) {
     const i = /** @type {number} */ (stack.pop());
