@@ -26,3 +26,10 @@ test('a tiling intro is Easy with counts only', () => {
     expect(l.marks.join('').replace(/[.n]/g, ''), key).toBe('');
   }
 });
+
+// Stars and results are kept per level id: a hexagon level is never made anew. campaign-ids.json pins each hexagon
+// slot's id (add a line for a new slot; a changed id means players lose that level's progress).
+test('every hexagon level keeps its id', async () => {
+  const pinned = (await import('./campaign-ids.json')).default as Record<string, string>;
+  for (const [slot, id] of Object.entries(pinned)) expect(bySlot.get(slot)?.id, slot).toBe(id);
+});

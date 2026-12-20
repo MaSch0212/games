@@ -65,18 +65,21 @@ export function campaignSlots(tail = 0) {
 /**
  * Octagons and blocks sprinkled in: each enters with an Easy intro of counts on its own after its chapter; then, counting
  * the levels after an intro that teach nothing, octagons at every tenth from the fifth and, once blocks are in, blocks at
- * every tenth from the tenth (about 10 %, then 20 %), never two in a row. A tiling slot's key gets the tiling's name (a
- * slot of its own: its level is made anew, the others stay).
+ * every tenth from the tenth (about 10 %, then 20 %), never two in a row nor right after a teaching level (it waits for
+ * the next slot). A tiling slot's key gets the tiling's name (a slot of its own: its level is made anew, the others
+ * stay).
  */
 function withTilings(hex) {
   const out = [];
-  let k = -1, j = -1;
+  let k = -1, j = -1, due = null;
   for (const [i, slot] of hex.entries()) {
     const prev = out[out.length - 1];
-    let tiling = null;
-    if (!slot.teach && k >= 0 && j < 0 && k++ % 10 === 4) tiling = 'oct';
-    else if (!slot.teach && j >= 0) { const m = j++ % 10; tiling = m === 4 ? 'oct' : m === 9 ? 'blocks' : null; }
-    if (tiling && prev?.tiling) tiling = null;
+    if (!slot.teach && k >= 0 && j < 0 && k++ % 10 === 4) due = 'oct';
+    else if (!slot.teach && j >= 0) { const m = j++ % 10; if (m === 4 || m === 9) due = m === 4 ? 'oct' : 'blocks'; }
+    // a due tiling waits for a slot that follows neither a teaching level (a new clue is practised on hexagons first)
+    // nor another tiling
+    const tiling = due && !slot.teach && !prev?.teach && !prev?.tiling ? due : null;
+    if (tiling) due = null;
     out.push(tiling ? { ...slot, key: `${slot.key}-${tiling}`, tiling } : slot);
     for (const [t, after] of Object.entries(TILING_AFTER)) {
       if (slot.chapter !== after || hex[i + 1]?.chapter === after) continue;

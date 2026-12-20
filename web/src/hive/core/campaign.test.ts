@@ -71,3 +71,8 @@ test('hexagon slots keep their keys and order; a tiling slot has a key of its ow
   expect(plain.filter((k) => hex.includes(k))).toEqual(hex.filter((k) => !k.endsWith('-intro')));
   expect(new Set(s.map((x) => x.key)).size).toBe(s.length);
 });
+
+test('a new clue is practised on hexagons first: no tiling slot right after a teaching level', () => {
+  const s = campaignSlots(646) as Slot[];
+  for (const [i, x] of s.entries()) if (x.tiling && !x.key.endsWith('-intro')) expect(s[i - 1].teach, x.key).toBeUndefined();
+});
