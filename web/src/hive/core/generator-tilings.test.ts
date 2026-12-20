@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
 import { generate, lineCandidates } from './generator.js';
 import { RADIUS, levelErrors, linesClash, parse } from './rules.js';
+import { sizeFor } from './sizes.js';
 import { isSolvable } from './solver.js';
 
 const ALL = ['count', 'together', 'apart', 'hidden', 'radius', 'line', 'lineRun', 'hole'];
 const SIZE: Record<string, [number, number]> = { oct: [15, 11], blocks: [13, 9] };
-const SMALL: Record<string, [number, number]> = { oct: [9, 7], blocks: [9, 7] };
 
 for (const tiling of ['oct', 'blocks']) {
   test(`${tiling}: Easy, Hard and Master levels, sound`, () => {
@@ -35,7 +35,8 @@ for (const tiling of ['oct', 'blocks']) {
   }, 120000);
 
   test(`${tiling}: the smallest board gives an Easy level within 5 s`, () => {
-    const [w, h] = SMALL[tiling];
+    // (the board that stands in for the campaign's smallest hexagon board)
+    const { w, h } = sizeFor(tiling, 7, 5);
     for (let seed = 1; seed <= 3; seed++) {
       const t = performance.now();
       const got = generate({ w, h, tier: 1, features: ['count'], seed, tiling, timeMs: 5000 });
