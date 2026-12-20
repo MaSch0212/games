@@ -17,6 +17,7 @@ body.game .overlay, body.game .overlay * { touch-action: pan-y; }
 
 /* back link, title, links: the title stays centred however long the back link's label is */
 header { width: 100%; max-width: 720px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.75rem; }
+@media (max-width: 400px) { header { gap: 0.5rem; } }
 header > :first-child { justify-self: start; }
 header > :last-child { justify-self: end; }
 header h1 { margin: 0; font-size: 1.4rem; }
@@ -26,6 +27,8 @@ header h1 { margin: 0; font-size: 1.4rem; }
 .level-head { min-width: 0; text-align: center; line-height: 1.2; }
 header h1.level-title { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
 .level-facts { display: flex; justify-content: center; align-items: center; gap: 0.6rem; margin-top: 0.15rem; font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
+/* a narrow phone: the facts may take two lines rather than run under the corners */
+@media (max-width: 360px) { .level-facts { flex-wrap: wrap; row-gap: 0; } }
 .level-tier { display: inline-flex; align-items: center; gap: 0.35rem; }
 .level-tier .pips { display: inline-flex; gap: 3px; }
 .level-tier .pip { width: 6px; height: 6px; border-radius: 50%; background: var(--off); }
@@ -70,7 +73,8 @@ canvas { display: block; touch-action: none; border-radius: 8px; }
   .playbar > * { pointer-events: auto; }
   .playbar .groups { flex-direction: column; align-items: flex-start; }
   .playbar.left-handed { flex-direction: row-reverse; }
-  .playbar.left-handed .groups { flex-direction: column; align-items: flex-end; }
+  /* (doubled: the mirrored row further down must not win over the column) */
+  .playbar.playbar.left-handed .groups { flex-direction: column; align-items: flex-end; }
   .playbar:not(.with-dpad) { justify-content: flex-start; flex-direction: row-reverse; }
   .playbar.left-handed:not(.with-dpad) { flex-direction: row; }
   .playbar.with-dpad .dpad { --cell: 52px; opacity: 0.85; }
@@ -188,6 +192,17 @@ button.primary:hover:not(:disabled) { background: #ffc468; }
 .tut h3 { margin: 0; font-size: 1.15rem; color: var(--accent-text); }
 .tut p { margin: 0; color: var(--text); line-height: 1.45; max-width: 36ch; }
 .tut canvas { border-radius: 8px; background: var(--board-bg); }
+/* a phone on its side: the scene beside its name and line, so a card fits the short height */
+@media (orientation: landscape) and (max-height: 520px) {
+  #tutorial .dialog.wide { width: min(820px, 96vw); max-width: none; padding: 0.75rem 1rem; }
+  #tutorial .dialog.wide > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #tutorial .carousel-marks { margin-right: 2.6rem; }
+  #tutorial .tut:has(> :is(div, canvas, .tut-controls)) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1.25rem; row-gap: 0.5rem;
+    align-content: center; align-items: center; justify-items: start; text-align: left; }
+  #tutorial .tut > :is(div, canvas, .tut-controls) { grid-column: 1; grid-row: 1 / span 3; }
+  #tutorial .tut canvas { max-height: calc(100dvh - 10rem); width: auto; }
+  #tutorial .tut > :not(div, canvas, .tut-controls) { grid-column: 2; }
+}
 .tut-controls { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; text-align: left; max-width: 36ch; }
 .tut-controls li { display: flex; gap: 0.7rem; align-items: center; line-height: 1.35; }
 .tut-controls .i { flex: none; width: 1.3em; height: 1.3em; color: var(--accent-text); }

@@ -28,7 +28,7 @@
   /* no room for the title: the section names above the card say where one is */
   .bubbles-help:has(.carousel) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bubbles-help .carousel-marks { margin-right: 2.6rem; }
-  .bubbles-help .carousel-slide { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-content: center; align-items: center;
+  .bubbles-help .carousel-slide:has(> .bubbles-tut-stage) { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-content: center; align-items: center;
     column-gap: 1.25rem; row-gap: 0.5rem; text-align: left; }
   .bubbles-help .carousel-slide > .bubbles-tut-stage { grid-column: 1; grid-row: 1 / span 4; height: min(240px, calc(100dvh - 10.5rem)); }
   .bubbles-help .carousel-slide > :not(.bubbles-tut-stage) { grid-column: 2; }

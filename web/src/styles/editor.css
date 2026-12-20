@@ -104,6 +104,8 @@ body.editor header { max-width: 1100px; }
 .publish-dialog { text-align: left; }
 .publish-dialog h2 { text-align: center; }
 .publish-pic { display: block; margin: 0 auto 0.5rem; max-width: 100%; border-radius: 8px; }
+/* a phone on its side: the picture leaves room for the name and the buttons */
+@media (max-height: 500px) { .publish-pic { max-height: 42vh; width: auto; } }
 .field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; color: var(--muted); }
 
 /* the workshop tab: cards with a picture of the level */
@@ -123,6 +125,7 @@ body.editor header { max-width: 1100px; }
 .tag { padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid var(--off); color: var(--muted); font-size: 0.75rem; }
 .tag.shared { border-color: rgba(94, 211, 154, 0.6); color: var(--ok); }
 .ws-card-actions { position: absolute; top: 0.4rem; right: 0.4rem; display: flex; gap: 0.3rem; }
+@media (pointer: coarse) { .ws-card-btn.ws-card-btn { height: 2.75rem; } }
 .ws-card-btn { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; padding: 0; border-radius: 8px;
   background: var(--glass); border: 1px solid var(--line); color: var(--text); box-shadow: none; }
 a.ws-card-btn:hover { text-decoration: none; background: var(--panel-hover); }
@@ -144,6 +147,12 @@ a.ws-card-btn:hover { text-decoration: none; background: var(--panel-hover); }
 @media (max-width: 420px) {
   .bubbles-editor .playbar button { width: 52px; min-width: 52px; padding-inline: 2px; }
   .bubbles-editor .playbar .groups { gap: 4px; }
+}
+/* a narrow phone: every editor's five buttons fit side by side */
+@media (max-width: 360px) {
+  .ed-main .playbar .grp > button { width: 54px; min-width: 54px; padding-inline: 2px; font-size: 0.66rem; }
+  .ed-main .playbar .groups { gap: 4px; }
+  .ed-main.bubbles-editor .playbar .grp > button { width: 46px; min-width: 46px; font-size: 0.62rem; }
 }
 /* a tall board scrolls (the renderer keeps about 20 rows in view) */
 .bubbles-editor .ed-stage { overflow-y: auto; overflow-x: hidden; align-items: flex-start; scrollbar-gutter: stable; overscroll-behavior: contain; }
@@ -202,4 +211,5 @@ a.ws-card-btn:hover { text-decoration: none; background: var(--panel-hover); }
   .ed-tiles { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(3, 44px); grid-auto-rows: 44px; }
   .ed-main > .playbar.playbar { position: static; width: auto; flex-direction: column; justify-content: flex-end; align-items: flex-end; }
   .ed-main > .playbar.left-handed { align-items: flex-start; }
+  .ed-main > .playbar.left-handed .groups { flex-direction: column; align-items: flex-start; }
 }

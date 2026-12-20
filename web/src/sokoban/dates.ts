@@ -10,6 +10,11 @@ export function formatDate(date: string, opts: Intl.DateTimeFormatOptions): stri
   }
 }
 
+/** A date for a title, which never breaks over two lines ("20. Dez."): opts as for Intl.DateTimeFormat. */
+export function titleDate(date: string, opts: Intl.DateTimeFormatOptions): string {
+  return formatDate(date, opts).replace(/ /g, '\u00a0');
+}
+
 /** Two dates 'YYYY-MM-DD' as a range in the player's language ("Dec 14 – 20"); opts as for Intl.DateTimeFormat. */
 export function formatDateRange(from: string, to: string, opts: Intl.DateTimeFormatOptions): string {
   try {

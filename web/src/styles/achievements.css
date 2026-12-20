@@ -144,10 +144,12 @@ body.achievements main { font-variant-numeric: tabular-nums; }
 @keyframes ach-slide { from { opacity: 0; transform: translateY(8px); } }
 
 @media (max-width: 520px) {
-  .ach-cards { grid-template-columns: 1fr; }
+  .ach-cards { grid-template-columns: minmax(0, 1fr); }
   .ach-summary { flex-wrap: wrap; }
   .ach-game .ach-counts { display: none; }
 }
+/* a narrow phone: the medal counts on a line of their own below the summary's words */
+@media (max-width: 360px) { .ach-summary .text { flex-basis: calc(100% - 3.2rem); } }
 @media (prefers-reduced-motion: reduce) {
   .ach-medal::after, .ach-medal.burst, .ach-medal .sparks::before, .ach-medal .sparks::after, .ach-bar i, .ach-summary, .ach-card { animation: none !important; }
   .ach-toast { animation: ach-fade 0.2s ease-out; }

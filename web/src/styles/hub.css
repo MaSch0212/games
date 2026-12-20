@@ -123,6 +123,9 @@ a.lvl:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--press); }
 .tabs.compact button { flex: 0 0 auto; padding-inline: 0.9rem; }
 .tabs.compact button[aria-selected="false"] .tab-label { display: none; }
 .tabs.compact button[aria-selected="true"] { flex: 1 1 auto; }
+/* a narrow phone: the folded tabs closer, the open one's name cut short rather than past its pill */
+@media (max-width: 360px) { .tabs.compact button[aria-selected="false"] { padding-inline: 0.65rem; } }
+.tabs.compact button[aria-selected="true"] .tab-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* Challenges: the switch between Daily and Holidays, flatter and smaller than the tabs above */
 .view-switch { display: flex; justify-content: center; margin: 0 auto 1rem; width: fit-content; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 3px; }

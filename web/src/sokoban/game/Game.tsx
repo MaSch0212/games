@@ -14,7 +14,7 @@ import { achievements } from '../../achievements/store';
 import { signInEnabled } from '../../shared/account';
 import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
 import { moveSounds } from './sounds';
-import { formatDate } from '../dates';
+import { formatDate, titleDate } from '../dates';
 import { GeneratingDialog } from '../GeneratingDialog';
 import { t, tr } from '../i18n';
 import { Badges, Pips, Stars, TipMark } from '../Stars';
@@ -337,7 +337,7 @@ export function Game(props: { level: GameLevel }) {
     movesEl.classList.add('bump');
   }, { defer: true }));
 
-  const number = level.mode === 'daily' ? formatDate(level.date, { day: 'numeric', month: 'short', year: 'numeric' })
+  const number = level.mode === 'daily' ? titleDate(level.date, { day: 'numeric', month: 'short', year: 'numeric' })
     : single ? def.name ?? `#${def.n}` : level.mode === 'endless' ? `#${def.n}` : `${level.index + 1} / ${level.list.length}`;
   /** Room the moves count keeps: digits for twice the 3-star limit, so it does not change width with each move. */
   const movesDigits = String(Math.max(10, starLimits(def.par).three * 2)).length;

@@ -196,7 +196,7 @@ body .overlay .carousel-marks.carousel-marks, body .overlay .carousel-marks.caro
 .carousel-marks button { border-radius: 999px; padding: 0.25rem 0.75rem; min-height: 0; font-size: 0.85rem; color: var(--muted); }
 .carousel-marks button[aria-current="true"] { background: var(--accent); border-color: var(--accent); color: #1a1300; font-weight: 700; }
 /* every card in the same grid cell: the card area is as tall as the tallest, only the current one shows */
-.carousel-card { overflow: hidden; touch-action: pan-y; display: grid; }
+.carousel-card { overflow: hidden; touch-action: pan-y; display: grid; grid-template-columns: minmax(0, 1fr); }
 /* room at the bottom for a button's raised edge (a 3px shadow) and focus outline, which the card would cut off */
 .carousel-slide { padding-bottom: 6px; grid-area: 1 / 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; text-align: center; }
 .carousel-slide:not(.active) { visibility: hidden; }

@@ -4,7 +4,7 @@ import { useNavigate, useParams } from '@solidjs/router';
 import { createResource, Show } from 'solid-js';
 import { now } from '../../shared/holiday';
 import { usePageClass } from '../../shared/page';
-import { formatDate } from '../../sokoban/dates';
+import { titleDate } from '../../sokoban/dates';
 import { testing } from '../../sokoban/state/testing';
 import { t } from '../i18n';
 import { findDaily, localToday } from '../state/daily';
@@ -22,7 +22,7 @@ export function DailyGamePage() {
   return (
     <Show when={level()} keyed>
       {(l) => (
-        <Game def={l} kind={t('dailyKind')} num={formatDate(l.date, { day: 'numeric', month: 'short' })} daily={l.date}
+        <Game def={l} kind={t('dailyKind')} num={titleDate(l.date, { day: 'numeric', month: 'short' })} daily={l.date}
           back={{ href: '/hive#daily', label: t('tabChallenges') }} />
       )}
     </Show>
