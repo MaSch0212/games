@@ -6,17 +6,19 @@ import { solve } from './solver.js';
 /** Seconds per cell opened (the click itself). */
 export const CLICK = 0.5;
 /** Finding the next move: a little for each step, more on a board with many clues to scan. */
-const FIND = 1;
+const FIND = 0.5;
 const SLACK = 1.5;
 
 /** A good player's seconds for one solver step (its thinking and finding; clicks are counted per cell). */
 export function stepSeconds(s, cells = 100) {
   const find = FIND + Math.min(3, cells / 100);
-  if (s.level === 1) return find + 2 * s.cells.length; // one clue: about 2 s per cell it decides (several at once)
-  if (s.level === 2) return find + (s.sets ? 12 : 9) + (s.cells.length - 1);
-  if (s.depth > 1) return find + 60;
-  if (s.pairs) return find + Math.min(45, 30 + 5 * Math.max(0, (s.chain ?? 2) - 2));
-  return find + Math.min(40, 20 + 5 * Math.max(0, (s.chain ?? 2) - 2));
+  // (calibrated 2026-12-20 by a blind play test of 50 levels, docs/hive-generator.md: single clues went quicker than
+  // this said, trials and counting the total far slower)
+  if (s.level === 1) return find + 1.5 * s.cells.length; // one clue: about 1.5 s per cell it decides (several at once)
+  if (s.level === 2) return find + (s.sets ? 14 : s.kinds?.includes('total') ? 12 : 9) + (s.cells.length - 1);
+  if (s.depth > 1) return find + 120;
+  if (s.pairs) return find + Math.min(100, 60 + 8 * Math.max(0, (s.chain ?? 2) - 2));
+  return find + Math.min(75, 40 + 8 * Math.max(0, (s.chain ?? 2) - 2));
 }
 
 /** Par for a level, in seconds (rounded up to 5). */

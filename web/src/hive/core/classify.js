@@ -10,7 +10,9 @@ export const TIERS = ['easy', 'medium', 'hard', 'expert', 'master'];
 /** The highest score of each tier but Master, and the hardest single step it may hold (Medium: no trial). */
 // (calibrated in round 6 of docs/hive-generator.md: hexcells.net's hard levels are our Hard, its extreme ones our Expert;
 // Hard holds plain trials, Expert trials that need two clues on the way, Master a nested trial or more of everything)
-export const LIMITS = { easy: { score: 0, peak: 0 }, medium: { score: 6, peak: 1.5 }, hard: { score: 14, peak: 7 }, expert: { score: 30, peak: 9 } };
+// (widened 2026-12-20 by a blind play test: a level of two-clue steps only felt Medium at any size, Hard and Expert felt
+// a tier easier below 20 and 33)
+export const LIMITS = { easy: { score: 0, peak: 0 }, medium: { score: 10, peak: 1.75 }, hard: { score: 20, peak: 7 }, expert: { score: 33, peak: 9 } };
 /** Master's ceiling: harder than this is a slog, not a puzzle. */
 export const MASTER_MAX = 100;
 

@@ -3,12 +3,15 @@
 //   node tools/hive/build-levels.mjs [--tail 30] [--workers 2]   fills the missing slots
 //   node tools/hive/build-levels.mjs --fresh                      makes every level anew (new ids)
 //   node tools/hive/build-levels.mjs --redo <key prefix>          makes the levels of those slots anew
+//   node tools/hive/build-levels.mjs --rerate                     rates kept levels anew (tier, stars, par) and makes
+//                                                                 those anew that left their slot's tier
 // Runs at below-normal priority on --workers threads (default 2: the owner uses the machine meanwhile).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { campaignSlots } from '../../web/src/hive/core/campaign.js';
+import { rate, starLines } from '../../web/src/hive/core/classify.js';
 import { generate, unused } from '../../web/src/hive/core/generator.js';
 import { parSeconds } from '../../web/src/hive/core/par.js';
 import { parse } from '../../web/src/hive/core/rules.js';
@@ -63,7 +66,18 @@ if (!isMainThread) {
   const old = !fresh && existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')) : [];
   const tail = +opt('--tail', Math.max(0, old.filter((l) => l.chapter === 'tail').length));
   const slots = campaignSlots(tail);
-  const kept = new Map(old.filter((l) => !(redo && l.slot.startsWith(redo))).map((l) => [l.slot, l]));
+  let kept = new Map(old.filter((l) => !(redo && l.slot.startsWith(redo))).map((l) => [l.slot, l]));
+  if (args.includes('--rerate')) {
+    // after a change to the rating or the par: a kept level keeps its id while it stays in its slot's tier
+    const tierOf = new Map(slots.map((s) => [s.key, s.tier]));
+    let left = 0;
+    kept = new Map([...kept].flatMap(([key, l]) => {
+      const b = parse(l), solved = solve(b), tier = Math.max(1, rate(b, solved).tier);
+      if (tier !== tierOf.get(key)) { left++; return []; }
+      return [[key, { ...l, tier, stars: starLines(b, tier, solved), par: parSeconds(b, solved) }]];
+    }));
+    console.log(`rerated: ${left} left their tier`);
+  }
   // a kept level takes its slot's chapter and features as the plan has them now (a split feature renames them)
   // (patches only when it has some: levels built before patches came stay without)
   const out = slots.map((s) => { const l = kept.get(s.key); return l ? { ...l, chapter: s.chapter, features: s.features.filter((f) => f !== 'patch' || l.patches) } : null; });
