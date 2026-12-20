@@ -63,8 +63,16 @@ export function HeadActions(props: { help: HeadAction; actions: HeadAction[]; mo
   onMount(() => {
     fit();
     if (typeof ResizeObserver === 'undefined') return; // tests (jsdom)
+    // the corner, the header and the title: a title that grows (a best time once won) takes room from the corner
     const ro = new ResizeObserver(() => fit());
     ro.observe(box);
+    if (box.parentElement) ro.observe(box.parentElement);
+    const title = box.previousElementSibling;
+    if (title) ro.observe(title);
+    // its text may grow without its box growing (a line that does not wrap): watched as text
+    const mo = title ? new MutationObserver(() => fit()) : null;
+    if (title) mo!.observe(title, { subtree: true, childList: true, characterData: true });
+    onCleanup(() => mo?.disconnect());
     onCleanup(() => ro.disconnect());
   });
   // other buttons (a level just won offers its copy): measured anew, unfolded first
