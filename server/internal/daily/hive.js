@@ -288,7 +288,7 @@ var gen = (function(exports) {
 		[-1, 1],
 		[-1, 0]
 	];
-	var LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+	var LETTERS$1 = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 	/** @param {number} w @param {number} h @returns {import('./index.js').Geometry} */
 	function blocksGeometry(w, h) {
 		const on = (x, y) => x >= 0 && y >= 0 && x < w && y < h;
@@ -487,8 +487,8 @@ var gen = (function(exports) {
 					const near = /* @__PURE__ */ new Set();
 					for (const e of this.edges(board, c)) if (letterOf.has(e.nb)) near.add(letterOf.get(e.nb));
 					let k = next;
-					while (near.has(LETTERS[k % 52])) k++;
-					const ch = LETTERS[k % 52];
+					while (near.has(LETTERS$1[k % 52])) k++;
+					const ch = LETTERS$1[k % 52];
 					next = (k + 1) % 52;
 					letterOf.set(c, ch);
 					for (let j = y; j < y + bh; j++) for (let i = x; i < x + bw; i++) grid[j][i] = ch;
@@ -2827,6 +2827,103 @@ var gen = (function(exports) {
 			holes.push(t);
 		}
 	}
+	// web/src/hive/core/tilings/pack.js
+	var SIZES = [
+		[
+			1,
+			1,
+			66
+		],
+		[
+			1,
+			2,
+			10
+		],
+		[
+			2,
+			1,
+			10
+		],
+		[
+			2,
+			2,
+			6
+		],
+		[
+			2,
+			3,
+			1.5
+		],
+		[
+			3,
+			2,
+			1.5
+		],
+		[
+			3,
+			3,
+			1
+		],
+		[
+			1,
+			3,
+			2
+		],
+		[
+			3,
+			1,
+			2
+		]
+	];
+	var TOTAL = SIZES.reduce((k, s) => k + s[2], 0);
+	var LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+	/**
+	* The blocks rows for a mask of units (w × h, 1 = comb): `.` for single squares and gaps, a letter per bigger block,
+	* blocks that touch by an edge lettered apart.
+	* @param {() => number} rng
+	* @param {ArrayLike<number>} mask
+	* @param {number} w
+	* @param {number} h
+	* @returns {string[]}
+	*/
+	function packBlocks(rng, mask, w, h) {
+		const owner = new Int32Array(w * h).fill(-1), sizes = [];
+		for (const i of shuffle(rng, [...Array(w * h).keys()])) {
+			if (!mask[i] || owner[i] >= 0) continue;
+			const x = i % w, y = Math.floor(i / w);
+			let r = rng() * TOTAL, [bw, bh] = SIZES[0];
+			for (const [a, b, k] of SIZES) if ((r -= k) < 0) {
+				[bw, bh] = [a, b];
+				break;
+			}
+			const fits = (x0, y0) => {
+				for (let q = y0; q < y0 + bh; q++) for (let p = x0; p < x0 + bw; p++) if (p < 0 || q < 0 || p >= w || q >= h || !mask[q * w + p] || owner[q * w + p] >= 0) return false;
+				return true;
+			};
+			const at = shuffle(rng, Array.from({ length: bw * bh }, (_, k) => [x - k % bw, y - Math.floor(k / bw)])).find(([x0, y0]) => fits(x0, y0));
+			const [x0, y0] = at ?? [x, y];
+			if (!at) [bw, bh] = [1, 1];
+			for (let q = y0; q < y0 + bh; q++) for (let p = x0; p < x0 + bw; p++) owner[q * w + p] = sizes.length;
+			sizes.push([bw, bh]);
+		}
+		const letter = Array(sizes.length).fill(".");
+		sizes.forEach(([bw, bh], k) => {
+			if (bw === 1 && bh === 1) return;
+			const near = /* @__PURE__ */ new Set();
+			for (let i = 0; i < w * h; i++) {
+				if (owner[i] !== k) continue;
+				const x = i % w, y = Math.floor(i / w);
+				for (const [p, q] of [
+					[x + 1, y],
+					[x - 1, y],
+					[x, y + 1],
+					[x, y - 1]
+				]) if (p >= 0 && q >= 0 && p < w && q < h && owner[q * w + p] >= 0) near.add(letter[owner[q * w + p]]);
+			}
+			letter[k] = [...LETTERS].find((ch) => !near.has(ch));
+		});
+		return Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => owner[y * w + x] < 0 ? "." : letter[owner[y * w + x]]).join(""));
+	}
 	// web/src/hive/core/generator.js
 	/** The mark of each kind of run feature. */
 	var RUN_MARK = {
@@ -2854,14 +2951,17 @@ var gen = (function(exports) {
 		};
 	}
 	/**
-	* A level of w × h positions, of `tier` (1..5), using `features` (see features.js). Deterministic for a seed unless
+	* A level of w × h positions (in the tiling's own grid: octagon boards in doubled coordinates, blocks in units), of
+	* `tier` (1..5), using `features` (see features.js), on `tiling` ('hex' unless given; see tilings/). Deterministic for a seed unless
 	* timeMs (55 s unless given: a full-size Master stays under a minute) cuts it short. Returns { level, rating, off } (the closest found when none hit it; off: how far it is from what
 	* was asked, 0 when it hits), or null.
 	* `mask` (w × h, 1 = cell): the comb's shape given (the editor's Generate fills a drawn one) instead of one made here.
-	* @param {{ w: number, h: number, tier: number, features: string[], seed?: number, timeMs?: number, tries?: number, style?: string, teach?: string, air?: number, mask?: ArrayLike<number> }} opts
-	* @returns {{ level: { w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][], patches?: string[], tier: number, stars: number[] }, rating: ReturnType<typeof rate>, off: number } | null}
+	* @param {{ w: number, h: number, tier: number, features: string[], seed?: number, timeMs?: number, tries?: number, style?: string, teach?: string, air?: number, mask?: ArrayLike<number>, tiling?: string }} opts
+	* @returns {{ level: { tiling?: string, blocks?: string[], w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][], patches?: string[], tier: number, stars: number[] }, rating: ReturnType<typeof rate>, off: number } | null}
 	*/
-	function generate({ w, h, tier, features, seed = 1, timeMs = 55e3, tries = w * h <= 300 ? 80 : 30, style, teach, air, mask }) {
+	function generate({ w, h, tier, features, seed = 1, timeMs = 55e3, tries, style, teach, air, mask, tiling = "hex" }) {
+		const size = latticeOf(tiling, w, h).size;
+		tries ??= size <= 300 ? 80 : 30;
 		const rng = makeRng(seed);
 		const t0 = now();
 		let best = null;
@@ -2869,7 +2969,7 @@ var gen = (function(exports) {
 			const k = p.cells.reduce((a, v) => a + c.board.honey[v], 0);
 			return k === 0 || k === p.cells.length;
 		}) ? 1 : 0);
-		const styles = [...w * h < 150 ? STYLES.filter((s) => s !== "islands") : STYLES, "wild"];
+		const styles = [...size < 150 ? STYLES.filter((s) => s !== "islands") : STYLES, "wild"];
 		let st = null, longest = 0;
 		for (let attempt = 0; attempt < tries; attempt++) {
 			if (attempt % 10 === 0) st = style ?? styles[Math.floor(rng() * styles.length)];
@@ -2882,7 +2982,9 @@ var gen = (function(exports) {
 				style: st,
 				teach,
 				air: air ?? rng(),
-				given: mask
+				given: mask,
+				tiling,
+				size
 			});
 			if (cand) {
 				if (off(cand) === 0) return finish(cand);
@@ -2907,16 +3009,19 @@ var gen = (function(exports) {
 			};
 		}
 	}
-	function attemptOnce(rng, { w, h, tier, features, style: st, teach, air, given }) {
+	function attemptOnce(rng, { w, h, tier, features, style: st, teach, air, given, tiling, size }) {
 		const holes = features.has("hole") ? 1 + Math.floor(rng() * 3) : rng() < .3 ? 1 : 0;
 		const mask = given ? Uint8Array.from(given) : shape(rng, w, h, {
 			style: st,
 			holes,
 			air,
-			lace: teach !== "hole"
+			lace: teach !== "hole",
+			tiling
 		});
-		const board = parse(layout(rng, mask, w, h, tier));
-		if (!given && board.n < Math.max(12, w * h * (w * h <= 150 ? .35 : .2))) return null;
+		const board = parse(skeleton(rng, tiling, mask, w, h));
+		layHoney(rng, board, tier);
+		const comb = mask.reduce((a, b) => a + b, 0);
+		if (!given && comb < Math.max(12, size * (size <= 150 ? .35 : .2))) return null;
 		markEmpty(rng, board, features);
 		let lines = features.has("line") ? lineCandidates(board, mask, features) : [];
 		if (teach === "line" || teach === "hole") lines = lines.filter((l) => l.cells.some((c) => board.honey[c]));
@@ -3037,32 +3142,36 @@ var gen = (function(exports) {
 		for (let c = 0; c < board.n; c++) if (!board.open[c] && !covered[c]) k++;
 		return k;
 	}
-	/** Hex distance between positions i and j of a w-wide board. */
-	function hexDist(w, i, j) {
-		const q1 = i % w, r1 = Math.floor(i / w) - (q1 - (q1 & 1) >> 1);
-		const q2 = j % w, r2 = Math.floor(j / w) - (q2 - (q2 & 1) >> 1);
-		return Math.max(Math.abs(q1 - q2), Math.abs(r1 - r2), Math.abs(q1 + r1 - q2 - r2));
+	/** The cells next to cell c. */
+	var neighbours = (board, c) => board.rings[c].filter((v) => v >= 0);
+	/** The level of a comb (w × h, 1 = cell), all cells empty, capped and plain; blocks are packed from the comb's units. */
+	function skeleton(rng, tiling, mask, w, h) {
+		const rows = Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => mask[y * w + x] ? "e" : ".").join(""));
+		const level = {
+			w,
+			h,
+			rows,
+			marks: rows.map((r) => r.replace(/e/g, "n")),
+			lines: []
+		};
+		if (tiling === "hex") return level;
+		return {
+			tiling,
+			...level,
+			...tiling === "blocks" ? { blocks: packBlocks(rng, mask, w, h) } : {}
+		};
 	}
-	var neighbours = (mask, w, h, i) => {
-		const out = [];
-		for (const d of DIRS) {
-			const q = step(w, h, i % w, Math.floor(i / w), d);
-			if (q && mask[q[1] * w + q[0]]) out.push(q[1] * w + q[0]);
-		}
-		return out;
-	};
 	/**
 	* Honey in nests spread over the comb (about 35-45 % on Easy, up to 58 % on Master: honey shows no count), balanced
-	* across the board, every cell next to an empty one (so some clue counts it), and few 0s.
+	* across the board, every cell next to an empty one (so some clue counts it), and few 0s. Sets honey and marks.
 	*/
-	function layout(rng, mask, w, h, tier) {
-		const cells = [];
-		for (let i = 0; i < w * h; i++) if (mask[i]) cells.push(i);
+	function layHoney(rng, board, tier) {
+		const cells = range(board.n);
 		const p = Math.min(.62, .38 + .03 * tier + rng() * .06);
 		let honey = null, bestBad = 1e400;
 		for (let tryNo = 0; tryNo < 6; tryNo++) {
-			const cand = nests(rng, mask, w, h, cells, p);
-			const bad = imbalance(cand, w, h, cells) + Math.max(0, zeroField(cand, mask, w, h, cells) - (8 + cells.length / 40)) * .05;
+			const cand = nests(rng, board, p);
+			const bad = imbalance(cand, board) + Math.max(0, zeroField(cand, board) - (8 + cells.length / 40)) * .05;
 			if (bad < bestBad) {
 				bestBad = bad;
 				honey = cand;
@@ -3070,44 +3179,31 @@ var gen = (function(exports) {
 			if (bad === 0) break;
 		}
 		for (let pass = 0; pass < 3; pass++) for (const i of shuffle(rng, [...cells])) {
-			const nb = neighbours(mask, w, h, i);
+			const nb = neighbours(board, i);
 			if (nb.some((k) => !honey[k])) continue;
 			honey[nb[Math.floor(rng() * nb.length)]] = 0;
 		}
 		for (const i of shuffle(rng, [...cells])) {
-			if (honey[i] || neighbours(mask, w, h, i).some((k) => honey[k])) continue;
+			if (honey[i] || neighbours(board, i).some((k) => honey[k])) continue;
 			if (rng() < .85) honey[i] = 1;
 		}
-		const rows = [], marks = [];
-		for (let y = 0; y < h; y++) {
-			let r = "", m = "";
-			for (let x = 0; x < w; x++) {
-				const i = y * w + x;
-				r += !mask[i] ? "." : honey[i] ? "h" : "e";
-				m += !mask[i] || honey[i] ? "." : "n";
-			}
-			rows.push(r);
-			marks.push(m);
+		for (const c of cells) {
+			board.honey[c] = honey[c];
+			board.mark[c] = honey[c] ? 0 : 1;
 		}
-		return {
-			w,
-			h,
-			rows,
-			marks,
-			lines: []
-		};
 	}
 	/** Honey grown from nests placed far apart, then smoothed into clumps and runs. */
-	function nests(rng, mask, w, h, cells, p) {
+	function nests(rng, board, p) {
+		const cells = range(board.n), dist = (a, b) => a >= 0 && b >= 0 ? board.geo.cellSteps(board, a, b) : NaN;
 		const k = 3 + Math.floor(rng() * 3) + Math.floor(cells.length / 30);
-		const rim = cells.filter((c) => neighbours(mask, w, h, c).length < 6);
+		const rim = cells.filter((c) => board.rings[c].some((v) => v < 0));
 		const seeds = [cells[Math.floor(rng() * cells.length)]];
 		while (seeds.length < k) {
 			let best = -1, bestD = -1;
 			const from = rim.length && seeds.length % 3 === 1 ? rim : cells;
 			for (let t = 0; t < 12; t++) {
 				const c = from[Math.floor(rng() * from.length)];
-				const d = Math.min(...seeds.map((s) => hexDist(w, s, c)));
+				const d = Math.min(...seeds.map((s) => dist(s, c)));
 				if (d > bestD) {
 					bestD = d;
 					best = c;
@@ -3116,35 +3212,39 @@ var gen = (function(exports) {
 			seeds.push(best);
 		}
 		const sigma = 1 + rng() * .9;
-		const field = new Map(cells.map((c) => [c, seeds.reduce((f, s) => f + Math.exp(-(hexDist(w, s, c) ** 2) / (2 * sigma * sigma)), 0) + rng() * .35]));
+		const field = new Map(cells.map((c) => [c, seeds.reduce((f, s) => f + Math.exp(-(dist(s, c) ** 2) / (2 * sigma * sigma)), 0) + rng() * .35]));
 		const order = [...cells].sort((a, b) => field.get(b) - field.get(a));
-		let honey = new Uint8Array(w * h);
+		let honey = new Uint8Array(board.n);
 		for (let i = 0; i < Math.round(p * cells.length); i++) honey[order[i]] = 1;
-		const next = new Uint8Array(w * h);
+		const next = new Uint8Array(board.n);
 		for (const i of cells) {
-			const nb = neighbours(mask, w, h, i);
+			const nb = neighbours(board, i);
 			const share = nb.length ? nb.reduce((a, k) => a + honey[k], 0) / nb.length : 0;
 			next[i] = rng() < .55 ? honey[i] : share > .5 ? 1 : share < .34 ? 0 : honey[i];
 		}
 		return next;
 	}
 	/** How far the honey share of the board's sixths (3 × 2, those of 8 cells or more) strays past 20 points (0: fine). */
-	function imbalance(honey, w, h, cells) {
-		const all = cells.reduce((a, c) => a + honey[c], 0) / cells.length;
+	function imbalance(honey, board) {
+		const { w, h, n } = board;
+		let all = 0;
+		for (let c = 0; c < n; c++) all += honey[c];
+		all /= n;
 		const q = Array.from({ length: 6 }, () => [0, 0]);
-		for (const c of cells) {
-			const k = Math.min(2, Math.floor(c % w * 3 / w)) + (Math.floor(c / w) < h / 2 ? 0 : 3);
+		for (let c = 0; c < n; c++) {
+			const [x, y] = board.pos[c];
+			const k = Math.min(2, Math.floor(x * 3 / w)) + (y < h / 2 ? 0 : 3);
 			q[k][0]++;
 			q[k][1] += honey[c];
 		}
 		return q.reduce((bad, [n, k]) => bad + (n < 8 ? 0 : Math.max(0, Math.abs(k / n - all) - .2)), 0);
 	}
 	/** The largest group of touching empty cells with no honey around them (each shows a 0). */
-	function zeroField(honey, mask, w, h, cells) {
-		const zero = (c) => !honey[c] && neighbours(mask, w, h, c).every((k) => !honey[k]);
-		const seen = new Uint8Array(w * h);
+	function zeroField(honey, board) {
+		const zero = (c) => !honey[c] && neighbours(board, c).every((k) => !honey[k]);
+		const seen = new Uint8Array(board.n);
 		let most = 0;
-		for (const c of cells) {
+		for (let c = 0; c < board.n; c++) {
 			if (seen[c] || !zero(c)) continue;
 			let size = 0;
 			const stack = [c];
@@ -3152,7 +3252,7 @@ var gen = (function(exports) {
 			while (stack.length) {
 				const i = stack.pop();
 				size++;
-				for (const k of neighbours(mask, w, h, i)) if (!seen[k] && zero(k)) {
+				for (const k of neighbours(board, i)) if (!seen[k] && zero(k)) {
 					seen[k] = 1;
 					stack.push(k);
 				}
@@ -3355,7 +3455,7 @@ var gen = (function(exports) {
 			const near = capped.filter((c) => board.rings[c].some((v) => v >= 0 && st[v] >= 0));
 			const opened0 = range(board.n).filter((c) => board.open[c]);
 			const gap = board.n < 60 ? 2 : 3;
-			const far = (list) => list.filter((c) => opened0.every((o) => hexDist(board.w, board.pos[o][1] * board.w + board.pos[o][0], board.pos[c][1] * board.w + board.pos[c][0]) >= gap));
+			const far = (list) => list.filter((c) => opened0.every((o) => board.geo.cellSteps(board, o, c) >= gap));
 			const patchCells = new Set(board.patches.flatMap((p) => p.cells));
 			const notPatch = range(board.n).filter((c) => st[c] < 0 && !patchCells.has(c));
 			if (!capped.length && !notPatch.length) {
@@ -3380,11 +3480,8 @@ var gen = (function(exports) {
 				notPatch,
 				range(board.n).filter((c) => st[c] < 0)
 			].find((l) => l.length);
-			const opened = range(board.n).filter((c) => board.open[c]).map((c) => board.pos[c][1] * board.w + board.pos[c][0]);
-			const apart = (c) => {
-				const i = board.pos[c][1] * board.w + board.pos[c][0];
-				return opened.length ? Math.min(6, ...opened.map((o) => hexDist(board.w, o, i))) : 0;
-			};
+			const opened = range(board.n).filter((c) => board.open[c]);
+			const apart = (c) => opened.length ? Math.min(6, ...opened.map((o) => board.geo.cellSteps(board, o, c))) : 0;
 			const owner = (c) => board.patches.find((p) => p.cells.includes(c));
 			const rest = (c) => owner(c).cells.filter((v) => v !== c);
 			const trims = (c) => {
@@ -3598,8 +3695,7 @@ var gen = (function(exports) {
 	/** Steps from the patch to the nearest cell of another patch (6 when there is none). */
 	function apartFrom(board, cells, taken) {
 		let d = 6;
-		const at = (c) => board.pos[c][1] * board.w + board.pos[c][0];
-		for (const t of taken) for (const c of cells) d = Math.min(d, hexDist(board.w, at(t), at(c)));
+		for (const t of taken) for (const c of cells) d = Math.min(d, board.geo.cellSteps(board, t, c));
 		return d;
 	}
 	/**
