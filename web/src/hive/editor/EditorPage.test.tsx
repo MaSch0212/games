@@ -63,6 +63,8 @@ test('a new level offers hexagons, octagons or blocks (hexagons first); blocks b
   localStorage.setItem('games.hive.editorTips', 'seen');
   open('/hive/editor');
   const choice = (name: string) => screen.getByRole('radio', { name }) as HTMLButtonElement;
+  // its own group, apart from the cell tools
+  expect(screen.getByRole('radiogroup', { name: 'Cell shape' })).toBeTruthy();
   expect(choice('Hexagons').getAttribute('aria-checked')).toBe('true');
   expect(choice('Octagons').getAttribute('aria-checked')).toBe('false');
   expect(choice('Blocks').getAttribute('data-sfx')).toBe('toggle');

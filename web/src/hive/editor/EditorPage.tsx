@@ -377,8 +377,8 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
             {/* an empty board: which cells the level has */}
             <Show when={!cellsOf(work()).length}>
               <div class="ed-group">
-                <div class="ed-group-name">{t('setTilings')}</div>
-                <div class="seg ed-tiling" role="radiogroup" aria-label={t('setTilings')}>
+                <div class="ed-group-name">{t('edTiling')}</div>
+                <div class="seg ed-tiling" role="radiogroup" aria-label={t('edTiling')}>
                   <For each={TILINGS}>
                     {(k) => (
                       <button type="button" role="radio" data-sfx="toggle" aria-checked={(work().tiling ?? 'hex') === k ? 'true' : 'false'}
