@@ -640,3 +640,9 @@ Before: 131 of the campaign's 184 Easy and Medium levels needed one or the other
 total somewhere). Medium samples (10 × 7 to 18 × 10) still hit their tier with two or three subset pairs each.
 `build-levels.mjs --rerate` made the 131 anew (10 s); Hive is in Beta, so the 109 hexagon slots whose id changed were
 re-pinned. The golden levels and the tiling samples were written again (Easy and Medium levels change).
+
+The owner then found the early levels full of 0s (up to ten in one group): the first 101 slots were built before "More
+gaps, rarer 0s" and kept by every later build. `build-levels.mjs --redo` now takes several keys (comma-separated, a key
+ending in `$` is that slot only); the first 101 slots were made again: 73 came out as they were (already the newest
+generator's), 28 anew. No level has a group of more than three 0s now (two have one of three). With the rule above,
+179 levels changed since v1.8.0; their hexagon ids were re-pinned.
