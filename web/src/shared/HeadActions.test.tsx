@@ -69,3 +69,17 @@ test('the header keeps room on its right for the smallest corner: More alone', a
   render(() => <Head><HeadActions help={help()} actions={actions()} more="More" /></Head>);
   await vi.waitFor(() => expect(document.querySelector('header')!.style.getPropertyValue('--corner')).toBe('40px')); // measured once shown
 });
+
+test('the back link loses its name before the level\'s buttons fold, and keeps it while there is room', async () => {
+  let room = 200;
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+    if (this.matches('.head-btn, .head-more')) return 40;
+    if (this.matches('.back')) return this.closest('header')!.classList.contains('back-small') ? 40 : 100;
+    return 0;
+  });
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.tagName === 'HEADER' ? room : 0; });
+  render(() => <Head><HeadActions help={help()} actions={actions()} more="More" /></Head>);
+  const head = document.querySelector('header')!;
+  // 100 + 120 does not fit in 200, 40 + 120 does: every button, the back link as its arrow
+  await vi.waitFor(() => expect([head.classList.contains('back-small'), names().length]).toEqual([true, 3]));
+});
