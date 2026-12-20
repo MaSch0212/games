@@ -12,7 +12,9 @@ import { deployedVersion } from '../shared/versions';
 /** The project on GitHub: its releases (every change, from the changesets) and its code. */
 export const REPO = 'https://github.com/MaSch0212/games';
 
-type Game = { id: string; title: string; description?: string; path: string; icon?: string; cover?: string; beta?: boolean; i18n?: Record<string, { title?: string; description?: string }> };
+/** The screens where the games are a compact list, each with its square picture: a phone, upright or on its side. */
+const COMPACT = '(max-width: 600px), (max-height: 500px)';
+type Game = { id: string; title: string; description?: string; path: string; icon?: string; cover?: string; square?: string; beta?: boolean; i18n?: Record<string, { title?: string; description?: string }> };
 
 const { lang, t } = createI18n({
   en: {
@@ -51,7 +53,13 @@ export function HomePage() {
             {(g, i) => (
               <A class="card" classList={{ 'has-cover': !!g.cover }} href={g.path} style={{ '--i': i() }}>
                 <Show when={g.cover} fallback={<div class="icon"><Icon name={g.icon ?? 'gamepad-2'} /></div>}>
-                  <div class="cover"><img src={g.cover} alt="" width="1200" height="675" /></div>
+                  <div class="cover">
+                    {/* a phone: the small square picture of the compact list (home.css, the same media) */}
+                    <picture>
+                      <Show when={g.square}><source media={COMPACT} srcset={g.square} width="360" height="360" /></Show>
+                      <img src={g.cover} alt="" width="1200" height="675" />
+                    </picture>
+                  </div>
                 </Show>
                 {/* a game still in the works: a ribbon over the corner of the card */}
                 <Show when={g.beta}><span class="beta-ribbon" title={t('betaTitle')}>{t('beta')}</span></Show>

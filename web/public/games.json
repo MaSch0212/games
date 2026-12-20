@@ -6,7 +6,8 @@
     "i18n": { "de": { "description": "Schiebe jede Kiste auf ein Ziel. Fahr dich nicht fest!" } },
     "path": "/sokoban",
     "icon": "package",
-    "cover": "/covers/sokoban.webp"
+    "cover": "/covers/sokoban.webp",
+    "square": "/covers/sokoban-square.webp"
   },
   {
     "id": "bubbles",
@@ -16,6 +17,7 @@
     "path": "/bubbles",
     "icon": "bubbles",
     "cover": "/covers/bubbles.webp",
+    "square": "/covers/bubbles-square.webp",
     "beta": true
   },
   {
@@ -26,6 +28,7 @@
     "path": "/hive",
     "icon": "hexagon",
     "cover": "/covers/hive.webp",
+    "square": "/covers/hive-square.webp",
     "beta": true
   }
 ]

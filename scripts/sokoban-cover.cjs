@@ -4,7 +4,9 @@
 // Run it again after changing the drawing in web/src/sokoban/game/paint.js.
 const { chromium } = require('playwright'); const fs = require('fs');
 (async () => {
-  const b = await chromium.launch(); const p = await (await b.newContext({ viewport: { width: 1300, height: 800 } })).newPage();
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined }); const p = await (await b.newContext({ viewport: { width: 1300, height: 800 } })).newPage();
+  await p.goto(process.env.DEV_URL || 'http://localhost:5173/');
+  await p.evaluate(() => { localStorage.setItem('games.holidays', 'off'); localStorage.setItem('games.soundSetup', 'done'); localStorage.setItem('games.theme', 'dark'); });
   await p.goto(process.env.DEV_URL || 'http://localhost:5173/'); await p.waitForTimeout(400);
   const url = await p.evaluate(async () => {
     const P = await import('/src/sokoban/game/paint.js');
@@ -74,5 +76,6 @@ const { chromium } = require('playwright'); const fs = require('fs');
     return cv.toDataURL('image/webp', 0.86);
   });
   fs.writeFileSync(process.argv[2], Buffer.from(url.split(',')[1], 'base64'));
+  await require('./cover-square.cjs')(p, process.argv[2]); // and the small square one beside it
   await b.close();
 })();
