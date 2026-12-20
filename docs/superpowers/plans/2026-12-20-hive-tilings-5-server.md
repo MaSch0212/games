@@ -25,7 +25,8 @@ patches connected by that tiling's neighbours)").
   patches. Line dirs `s`, `e`, `se`, `sw`; a line on a square only `se` or `sw`.
 - Blocks: `blocks` has `h` rows of `w` characters, `.` or a letter; units with one letter that touch by an edge form one
   block, a full rectangle of an allowed size (1×2, 2×1, 1×3, 3×1, 2×2, 2×3, 3×2, 3×3), all on cells, one state
-  (`rows`) and one patch letter on all its units, its mark on its top-left unit and `.` on the others. Line dirs `s`,
+  (`rows`); its mark and its patch letter on its top-left unit and `.` on the others (as `core/tilings/blocks.js`
+  `blockErrors`; the spec's "same on all its units" is overruled by the shipped levels). Line dirs `s`,
   `e`.
 - Patches connect by the tiling's neighbours: hex odd-q (as now); oct: an octagon's 8 (`[0,±2]`, `[±2,0]`, `[±1,±1]`),
   a square's 4 (`[±1,±1]`); blocks: the 8 units around a unit (king). A patch holds at least two cells (a block counts

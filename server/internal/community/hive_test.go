@@ -268,13 +268,66 @@ func TestHiveTilingPatches(t *testing.T) {
 		t.Error("took two octagons that do not touch as one patch")
 	}
 	rows, blocks := []string{"eee", "eee", "eee"}, []string{"aa.", "aa.", "..."}
-	if validHivePatches("blocks", rows, blocks, []string{"pp.", "pp.", "..."}) {
+	// as web/src/hive/core: a block's patch letter sits on its top-left unit only
+	if validHivePatches("blocks", rows, blocks, []string{"p..", "...", "..."}) {
 		t.Error("took a patch of one block")
 	}
-	if !validHivePatches("blocks", rows, blocks, []string{"pp.", "pp.", "..p"}) {
+	if !validHivePatches("blocks", rows, blocks, []string{"p..", "...", "..p"}) {
 		t.Error("refused a block and the cell at its corner")
 	}
-	if validHivePatches("blocks", rows, blocks, []string{"pp.", "p..", "..p"}) {
-		t.Error("took a patch on part of a block")
+	if !validHivePatches("blocks", rows, blocks, []string{"p.p", "...", "..."}) {
+		t.Error("refused a block and the cell beside its other unit")
+	}
+	if validHivePatches("blocks", rows, blocks, []string{"pp.", "pp.", "..p"}) {
+		t.Error("took a patch letter on a unit that is not the block's top-left one")
+	}
+}
+
+func TestHiveTilingKept(t *testing.T) {
+	d := database(t)
+	u := user(t, d, "1")
+	oct := []string{"e.e", ".h.", "e.E"}
+	octLevel := HiveLevel{ID: levelA, Name: "Octagons", Tiling: "oct", Rows: oct, Marks: countMarks(oct),
+		Lines: []HiveLine{{X: 0, Y: 0, Dir: "e"}}, Check: hiveOK, UpdatedAt: 100}
+	rows := []string{"eee", "eee"}
+	blockLevel := HiveLevel{ID: levelB, Name: "Blocks", Tiling: "blocks", Rows: rows, Marks: []string{"n.n", "..n"},
+		Blocks: []string{"aa.", "aa."}, Patches: []string{"p..", "..p"}, Check: hiveOK, UpdatedAt: 100}
+	got, err := SyncHive(ctx, d, u, []HiveLevel{octLevel, blockLevel})
+	if err != nil || len(got) != 2 {
+		t.Fatalf("sync: %+v %v", got, err)
+	}
+	mine, _ := MineHive(ctx, d, u)
+	byID := map[string]HiveLevel{}
+	for _, l := range mine {
+		byID[l.ID] = l
+	}
+	if l := byID[levelA]; l.Tiling != "oct" || l.Blocks != nil || l.Lines[0].Dir != "e" {
+		t.Fatalf("octagons came back as %+v", l)
+	}
+	if l := byID[levelB]; l.Tiling != "blocks" || strings.Join(l.Blocks, "/") != "aa./aa." || strings.Join(l.Patches, "/") != "p../..p" {
+		t.Fatalf("blocks came back as %+v", l)
+	}
+	blockLevel.Author = "Ann"
+	if _, err := PublishHive(ctx, d, u, blockLevel); err != nil {
+		t.Fatal(err)
+	}
+	list, _ := ListHive(ctx, d)
+	if len(list) != 1 || list[0].Tiling != "blocks" || strings.Join(list[0].Blocks, "/") != "aa./aa." {
+		t.Fatalf("listed %+v", list)
+	}
+	// the blocks are part of the level: another grid is another level
+	moved := blockLevel
+	moved.Blocks = []string{".aa", ".aa"}
+	moved.Marks, moved.Patches = []string{"nn.", "n.."}, nil
+	if !moved.valid() {
+		t.Fatal("the moved blocks make no level")
+	}
+	if _, err := PublishHive(ctx, d, u, moved); !errors.Is(err, ErrPublished) {
+		t.Fatalf("changed the blocks of a published level: %v", err)
+	}
+	// a hexagon level keeps as before: no tiling in what is stored
+	hex := HiveLevel{ID: levelA, Rows: comb, Marks: combMarks, Lines: combLines, UpdatedAt: 1}
+	if r := hex.record(); strings.Contains(r.extra, "tiling") || strings.Contains(r.extra, "blocks") {
+		t.Fatalf("a hexagon level stores %s", r.extra)
 	}
 }

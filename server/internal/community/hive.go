@@ -136,6 +136,8 @@ type HiveShared struct {
 	Marks     []string   `json:"marks"`
 	Lines     []HiveLine `json:"lines"`
 	Patches   []string   `json:"patches,omitempty"`
+	Tiling    string     `json:"tiling,omitempty"`
+	Blocks    []string   `json:"blocks,omitempty"`
 	Tier      int        `json:"tier"`
 	Label     string     `json:"label"`
 	Stars     []int      `json:"stars"`
@@ -149,6 +151,9 @@ type hiveExtra struct {
 	Marks   []string   `json:"marks"`
 	Lines   []HiveLine `json:"lines"`
 	Patches []string   `json:"patches,omitempty"`
+	// none for hexagons, so their stored levels stay as they were
+	Tiling string   `json:"tiling,omitempty"`
+	Blocks []string `json:"blocks,omitempty"`
 }
 
 // validHive tells whether rows, marks and lines make a comb of the tiling ("" hexagons, "oct", "blocks"): 1 to the
@@ -266,7 +271,7 @@ func hiveBlocks(rows, blocks []string) ([][][2]int, bool) {
 // validHivePatches tells whether patches (none, or one row per row of the comb) mark groups of cells: '.' or a letter
 // per position, letters only on cells, each letter one connected group of at least two cells, connected as the
 // tiling's cells touch (hexagons odd-q, as web/src/hive/core; octagons and squares by their sides; blocks by their
-// units' sides and corners). A block's units all carry its patch letter, and it counts as one cell.
+// units' sides and corners). On blocks, as in web/src/hive/core, a block's letter sits on its top-left unit only.
 func validHivePatches(tiling string, rows, blocks, patches []string) bool {
 	if patches == nil {
 		return true
@@ -276,17 +281,23 @@ func validHivePatches(tiling string, rows, blocks, patches []string) bool {
 		return false
 	}
 	w := len(rows[0])
-	// on blocks: each unit's block, and every block's units of one patch letter
-	block := map[[2]int]int{}
+	for y := range patches {
+		if len(patches[y]) != w {
+			return false
+		}
+	}
+	// on blocks: the units of each block, by its top-left unit, and the top-left unit of each unit
+	units, anchor := map[[2]int][][2]int{}, map[[2]int][2]int{}
 	if tiling == "blocks" {
 		found, ok := hiveBlocks(rows, blocks)
 		if !ok {
 			return false
 		}
-		for i, b := range found {
+		for _, b := range found {
+			units[b[0]] = b
 			for _, u := range b {
-				block[u] = i + 1
-				if len(patches[u[1]]) != w || patches[u[1]][u[0]] != patches[b[0][1]][b[0][0]] {
+				anchor[u] = b[0]
+				if u != b[0] && patches[u[1]][u[0]] != '.' {
 					return false
 				}
 			}
@@ -294,9 +305,6 @@ func validHivePatches(tiling string, rows, blocks, patches []string) bool {
 	}
 	groups := map[byte][][2]int{}
 	for y := range patches {
-		if len(patches[y]) != w {
-			return false
-		}
 		for x := range w {
 			ch := patches[y][x]
 			if ch == '.' {
@@ -308,37 +316,57 @@ func validHivePatches(tiling string, rows, blocks, patches []string) bool {
 			groups[ch] = append(groups[ch], [2]int{x, y})
 		}
 	}
-	around := func(x, y int) [][2]int {
-		var steps [][2]int
+	// the cells around a cell, each by its top-left unit
+	around := func(c [2]int) [][2]int {
+		x, y := c[0], c[1]
+		var out [][2]int
 		switch tiling {
 		case "oct":
-			steps = sqSteps
+			steps := sqSteps
 			if x%2 == 0 {
 				steps = octSteps
 			}
+			for _, d := range steps {
+				out = append(out, [2]int{x + d[0], y + d[1]})
+			}
 		case "blocks":
-			steps = kingSteps
+			own := units[c]
+			if own == nil {
+				own = [][2]int{c}
+			}
+			for _, u := range own {
+				for _, d := range kingSteps {
+					n := [2]int{u[0] + d[0], u[1] + d[1]}
+					if a, in := anchor[n]; in {
+						n = a
+					}
+					if n != c {
+						out = append(out, n)
+					}
+				}
+			}
 		default:
 			// odd-q: odd columns sit half a cell lower
 			dy := -1
 			if x%2 == 1 {
 				dy = 0
 			}
-			steps = [][2]int{{0, -1}, {0, 1}, {-1, dy}, {-1, dy + 1}, {1, dy}, {1, dy + 1}}
-		}
-		out := make([][2]int, 0, len(steps))
-		for _, d := range steps {
-			out = append(out, [2]int{x + d[0], y + d[1]})
+			for _, d := range [][2]int{{0, -1}, {0, 1}, {-1, dy}, {-1, dy + 1}, {1, dy}, {1, dy + 1}} {
+				out = append(out, [2]int{x + d[0], y + d[1]})
+			}
 		}
 		return out
 	}
 	for ch, cells := range groups {
+		if len(cells) < 2 {
+			return false
+		}
 		seen := map[[2]int]bool{cells[0]: true}
 		todo := [][2]int{cells[0]}
 		for len(todo) > 0 {
 			c := todo[len(todo)-1]
 			todo = todo[:len(todo)-1]
-			for _, n := range around(c[0], c[1]) {
+			for _, n := range around(c) {
 				if n[0] < 0 || n[1] < 0 || n[0] >= w || n[1] >= h || seen[n] || patches[n[1]][n[0]] != ch {
 					continue
 				}
@@ -347,18 +375,6 @@ func validHivePatches(tiling string, rows, blocks, patches []string) bool {
 			}
 		}
 		if len(seen) != len(cells) {
-			return false
-		}
-		// its size in cells: a block once
-		size := map[[2]int]bool{}
-		for _, c := range cells {
-			if b := block[c]; b > 0 {
-				size[[2]int{-b, -b}] = true
-			} else {
-				size[c] = true
-			}
-		}
-		if len(size) < 2 {
 			return false
 		}
 	}
@@ -375,7 +391,7 @@ func (l HiveLevel) record() record {
 	if lines == nil {
 		lines = []HiveLine{}
 	}
-	extra, _ := json.Marshal(hiveExtra{Marks: l.Marks, Lines: lines, Patches: l.Patches})
+	extra, _ := json.Marshal(hiveExtra{Marks: l.Marks, Lines: lines, Patches: l.Patches, Tiling: l.Tiling, Blocks: l.Blocks})
 	return record{id: l.ID, name: cleanText(l.Name), rows: l.Rows, checked: string(checked), extra: string(extra),
 		updatedAt: l.UpdatedAt, deleted: l.Deleted, author: l.Author, published: l.Published, copied: l.Copied}
 }
@@ -388,6 +404,7 @@ func hiveLevel(r record) HiveLevel {
 	json.Unmarshal([]byte(r.extra), &x)
 	l.Marks = x.Marks
 	l.Patches = x.Patches
+	l.Tiling, l.Blocks = x.Tiling, x.Blocks
 	if x.Lines != nil {
 		l.Lines = x.Lines
 	}
@@ -415,7 +432,7 @@ func hiveShared(l HiveLevel) HiveShared {
 		stars = []int{}
 	}
 	return HiveShared{ID: l.ID, Name: l.Name, Author: l.Author, W: l.W, H: l.H, Rows: l.Rows, Marks: l.Marks, Lines: l.Lines, Patches: l.Patches,
-		Tier: l.Check.Tier, Label: l.Check.Label, Stars: stars, Par: l.Check.Par, Features: f, Published: l.Published}
+		Tiling: l.Tiling, Blocks: l.Blocks, Tier: l.Check.Tier, Label: l.Check.Label, Stars: stars, Par: l.Check.Par, Features: f, Published: l.Published}
 }
 
 // SyncHive is Sync for Hive: it takes in a device's own Hive levels and returns all of the player's.
