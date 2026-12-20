@@ -1,7 +1,10 @@
 // A sample of Hive levels for judging the generator (docs/hive-generator.md): every tier, several sizes and feature
 // mixes, and one level teaching each feature. Runs at below-normal priority.
 //
-//   node tools/hive/sample.mjs <out dir> [--seed 1] [--png] [--set patch]
+//   node tools/hive/sample.mjs <out dir> [--seed 1] [--png] [--set patch] [--tiling hex|oct|blocks]
+//
+// Sizes are hexagon boards; another tiling takes the board standing in for each (sizes.js), and its levels get no html
+// or png (show.mjs draws hexagons: play them on the dev Try page).
 //
 // Writes <out>/levels.json, <out>/stats.md (per level: time, tier, solver steps, clue counts) and, per level,
 // <out>/<n>.html (the start and the solution with the solver's steps) and with --png <out>/<n>.png (headless Edge or
@@ -12,6 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { rate } from '../../web/src/hive/core/classify.js';
 import { generate, limitsFor, needed, uncovered, unused } from '../../web/src/hive/core/generator.js';
+import { sizeFor } from '../../web/src/hive/core/sizes.js';
 import { solve } from '../../web/src/hive/core/solver.js';
 import { RADIUS, TOGETHER, APART, HIDDEN, clueValue, parse } from '../../web/src/hive/core/rules.js';
 
@@ -19,8 +23,9 @@ try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* 
 
 const args = process.argv.slice(2);
 const out = path.resolve(args[0] ?? 'hive-sample');
-const seed0 = +(args[args.indexOf('--seed') + 1] || 1);
+const seed0 = args.includes('--seed') ? +args[args.indexOf('--seed') + 1] : 1;
 const png = args.includes('--png');
+const tiling = args.includes('--tiling') ? args[args.indexOf('--tiling') + 1] : 'hex';
 mkdirSync(out, { recursive: true });
 
 const ALL = ['count', 'together', 'apart', 'hidden', 'radius', 'line', 'lineRun', 'hole'];
@@ -48,9 +53,10 @@ const LIST = args.includes('--set') && args[args.indexOf('--set') + 1] === 'patc
 const browser = process.env.EDGE ?? ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/chromium'].find(existsSync);
 const levels = [];
 let md = '| # | asked | size | features | time | tier | score | peak | steps 1/2/3 (nested) | lead % | stretch % | uncovered | unused | cells | box fill % | honey % | open % | lines | radius | {} - | ? % of empty | zeros % | patches (cells) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n';
-LIST.forEach(([tier, w, h, features, teach], i) => {
+LIST.forEach(([tier, hw, hh, features, teach], i) => {
+  const { w, h } = sizeFor(tiling, hw, hh);
   const t0 = performance.now();
-  const g = generate({ w, h, tier, features, seed: seed0 * 1000 + i, teach });
+  const g = generate({ w, h, tier, features, seed: seed0 * 1000 + i, teach, tiling });
   const ms = performance.now() - t0;
   if (!g) { md += `| ${i + 1} | ${tier} | ${w}×${h} | ${features.join(' ')} | ${(ms / 1000).toFixed(1)} s | none | | | | | | | | | | | | | | | | |\n`; return; }
   const level = { ...g.level, id: `sample-${i + 1}` };
@@ -69,8 +75,8 @@ LIST.forEach(([tier, w, h, features, teach], i) => {
   const file = path.join(out, `${i + 1}.json`);
   writeFileSync(file, JSON.stringify(level));
   const html = path.join(out, `${i + 1}.html`);
-  execFileSync(process.execPath, [path.join(import.meta.dirname, 'show.mjs'), file, '--solution', '--out', html]);
-  if (png && browser) {
+  if (tiling === 'hex') execFileSync(process.execPath, [path.join(import.meta.dirname, 'show.mjs'), file, '--solution', '--out', html]);
+  if (png && browser && tiling === 'hex') {
     const width = Math.round((w * 1.5 + 4) * 20 * 2 + 60), height = Math.round((h + 3) * 35 + 90);
     execFileSync(browser, ['--headless', '--disable-gpu', `--user-data-dir=${path.join(os.tmpdir(), 'hive-sample-browser')}`, `--screenshot=${path.join(out, `${i + 1}.png`)}`, `--window-size=${width},${height}`, 'file:///' + html.replace(/\\/g, '/')], { stdio: 'ignore' });
   }

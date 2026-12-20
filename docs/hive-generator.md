@@ -502,3 +502,49 @@ the missing 0s seem to give the tiers more to work with: more cells meet the out
 
 Wild counts twice in the draw of a level's family (about one level in six or seven): it is the one family whose combs
 never repeat.
+
+## Octagons and blocks (2026-12-20)
+
+The generator makes levels of every tiling (`generate({ ..., tiling })`, plan 2 of the tilings spec). Hexagon levels
+come out byte for byte as before: `generator.golden.json` pins ten levels and the twelve comb families, and two runs of
+36 cases each (small boards, empty combs, lines, holes, patches) matched the generator before the change.
+
+How:
+
+- **Combs on a lattice** (`lattice.js`): `shapes.js` draws on positions with a centre, a ring of neighbours, steps,
+  mirrors and a centring move per tiling. Octagon boards in doubled coordinates (octagons at even/even, squares at
+  odd/odd); blocks on units. Pruning keeps two or fewer neighbours out on every tiling, which on octagons also drops a
+  square that touches fewer than three octagons. Gaps fill with five sixths of their ring as cells; rifts on other
+  tilings follow a heading (turns of an eighth).
+- **Packing** (`tilings/pack.js`): a block comb is cut into blocks in random order. Each unit draws a size (1×1 66,
+  1×2 and 2×1 10 each, 2×2 6, 1×3 and 3×1 2 each, 2×3 and 3×2 1.5 each, 3×3 1) and takes the first placement that
+  covers it on free units, else stays a single square. On a full 13 × 9: single squares 64 % of the area, 1×2 and 2×1
+  19 %, 2×2 7 %; 2.1 blocks of 2×2 and 0.26 of 3×3 per level (the prototype the owner played: 58 / 21 / 11; packing
+  row by row fits more, but the spec asks for random order, and with only the unit as top-left 75 % stayed single).
+- **The board, then honey**: the comb becomes an all-empty level, parsed; honey, lines, patches and start cells then
+  work on cells, asking the geometry for steps between cells (`cellSteps`), line walks (`next`) and line keys
+  (`lineKeys`: patches on one line are refused).
+- **Line clues on blocks** start at any unit of a block's side that faces a gap or the border against the line
+  (under a hole in the middle of a wide block too); two units giving the same cells keep one line.
+- **Sizes** (`sizes.js`): `sizeFor(tiling, w, h)` gives the board standing in for a hexagon board, about as many
+  cells and the same shape, clamped to the largest (octagons 29 × 17, blocks 33 × 17): hexagon 7 × 5 → octagons 9 × 7,
+  blocks 7 × 6; 14 × 9 → 19 × 13 and 15 × 11; 33 × 17 → 29 × 17 and 32 × 17.
+
+Measured (bench full-size Master, three seeds; sample of 23 levels per tiling, sizes through `sizeFor`, seeds 1000+):
+
+| | full-size Master | sample hits | sample time max | largest boards' capped cells (tiers 4-5) |
+|---|---|---|---|---|
+| hexagons | (as before) | 23 of 23 | 12.6 s | 133-171 |
+| octagons 29 × 17 | 2.1-3.6 s | 23 of 23 | 3.0 s | 72-112 |
+| blocks 32 × 17 | 2.6-3.8 s | 23 of 23 | 4.8 s | 129-235 |
+
+**Radius on blocks**: a 1×1's reach holds 15 cells (median; 35 at most), a 1×2's 17, a 2×2's 21, a 3×3's 36. A count
+over 30 cells is arithmetic, so the generator offers a radius clue only on a honey cell whose reach holds at most 20
+cells (and at most 7 honey, as on hexagons). The radius clues the sample used reached 8-17 cells.
+
+(The sample tool's seed was NaN without `--seed`, so every level of a sample used seed 0; fixed with this round. The
+older sample numbers above stand: they were levels of one seed, not wrong ones.)
+
+For the difficulty work after the tilings (all three tilings, the owner's request): the largest octagon board holds
+fewer cells than a hexagon one (clamped at 29 × 17), so its Expert and Master levels are shorter; a blocks Master reached
+a score of 78.9 (hexagons stay near 30-35). No per-tiling change to the classifier yet.
