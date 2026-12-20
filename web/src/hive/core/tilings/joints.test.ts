@@ -25,3 +25,8 @@ test('hexagons and octagons have none', () => {
   expect(cornerJoints(parse({ w: 2, h: 2, rows: ['ee', 'ee'], marks: ['nn', 'nn'], lines: [] }))).toEqual([]);
   expect(cornerJoints(parse({ tiling: 'oct', w: 3, h: 3, rows: ['e.e', '.e.', 'e.e'], marks: ['n.n', '.n.', 'n.n'], lines: [] }))).toEqual([]);
 });
+
+test('a joint knows the cells below it (left, right; -1 a gap), where its side may show', () => {
+  expect(cornerJoints(blocks(['e.', '.e']))[0].below).toEqual([-1, 1]);
+  expect(cornerJoints(blocks(['ee', 'ee']))[0].below).toEqual([2, 3]);
+});

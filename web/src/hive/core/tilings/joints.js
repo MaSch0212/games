@@ -2,7 +2,7 @@
 // there so that touch is seen (the look picked in the prototype). Other tilings need none: their cells share edges.
 import { UNIT } from './blocks.js';
 
-/** The points (board units) where two cells of a blocks board touch only at a corner, one per point: { x, y, cells }. */
+/** The points (board units) where two cells of a blocks board touch only at a corner, one per point: { x, y, cells, below } (below: the cells under it, left and right, -1 a gap). */
 export function cornerJoints(board) {
   if (board.geo.id !== 'blocks') return [];
   const { w, h, idx } = board, out = [];
@@ -11,7 +11,7 @@ export function cornerJoints(board) {
     const [a, b, c, d] = [idx[(j - 1) * w + i - 1], idx[(j - 1) * w + i], idx[j * w + i - 1], idx[j * w + i]];
     // a diagonal pair touches only here when neither other unit belongs to either of them
     const only = (p, q, r, s) => p >= 0 && q >= 0 && p !== q && r !== p && r !== q && s !== p && s !== q;
-    if (only(a, d, b, c) || only(b, c, a, d)) out.push({ x: (i - 0.5) * UNIT, y: (j - 0.5) * UNIT, cells: [a, b, c, d].filter((v) => v >= 0) });
+    if (only(a, d, b, c) || only(b, c, a, d)) out.push({ x: (i - 0.5) * UNIT, y: (j - 0.5) * UNIT, cells: [a, b, c, d].filter((v) => v >= 0), below: [c, d] });
   }
   return out;
 }

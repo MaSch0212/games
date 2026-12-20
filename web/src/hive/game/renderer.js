@@ -432,16 +432,22 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     // blocks: where two cells touch only at a corner, a small wax joint (they count each other)
     // in the cells' border colour, with a side set down like theirs; under a hint it dims with the rest
     for (const j of jointsOf()) {
-      const [sx, sy] = toScreen(j.x, j.y), d = JOINT * u, rise = u * RISE * 0.6;
+      const [sx, sy] = toScreen(j.x, j.y), d = JOINT * u, rise = u * 0.97 * RISE;
       const diamond = (dy) => { lctx.beginPath(); lctx.moveTo(sx, sy - d + dy); lctx.lineTo(sx + d, sy + dy); lctx.lineTo(sx, sy + d + dy); lctx.lineTo(sx - d, sy + dy); lctx.closePath(); };
-      lctx.beginPath(); lctx.moveTo(sx - d, sy); lctx.lineTo(sx, sy + d); lctx.lineTo(sx + d, sy); lctx.lineTo(sx + d, sy + rise); lctx.lineTo(sx, sy + d + rise); lctx.lineTo(sx - d, sy + rise); lctx.closePath();
-      lctx.fillStyle = hidden ? C.shapeSide : C.capSide[1]; lctx.fill();
-      lctx.lineWidth = Math.max(1, u * 0.04); lctx.strokeStyle = hidden ? C.shapeEdge : C.tabSide; lctx.stroke();
+      // its side, as tall as the cells': only where a gap lies below (on a cell, that cell's top hides it)
+      const sides = new Path2D();
+      if (j.below[0] < 0) { sides.moveTo(sx - d, sy); sides.lineTo(sx, sy + d); sides.lineTo(sx, sy + d + rise); sides.lineTo(sx - d, sy + rise); sides.closePath(); }
+      if (j.below[1] < 0) { sides.moveTo(sx, sy + d); sides.lineTo(sx + d, sy); sides.lineTo(sx + d, sy + rise); sides.lineTo(sx, sy + d + rise); sides.closePath(); }
+      lctx.lineWidth = Math.max(1, u * 0.04); lctx.strokeStyle = hidden ? C.shapeEdge : C.tabSide;
+      if (j.below[0] < 0 || j.below[1] < 0) {
+        const g = lctx.createLinearGradient(0, sy, 0, sy + d + rise); g.addColorStop(0, hidden ? C.shapeSide : C.capSide[0]); g.addColorStop(1, hidden ? C.shapeSide : C.capSide[1]);
+        lctx.fillStyle = g; lctx.fill(sides); lctx.stroke(sides);
+      }
       diamond(0);
       if (hidden) lctx.fillStyle = C.shape;
       else { const g = lctx.createLinearGradient(sx, sy - d, sx, sy + d); g.addColorStop(0, C.capSide[0]); g.addColorStop(1, C.capEdge); lctx.fillStyle = g; }
       lctx.fill(); lctx.stroke();
-      if (lit.size) { lctx.beginPath(); lctx.moveTo(sx, sy - d); lctx.lineTo(sx + d, sy); lctx.lineTo(sx + d, sy + rise); lctx.lineTo(sx, sy + d + rise); lctx.lineTo(sx - d, sy + rise); lctx.lineTo(sx - d, sy); lctx.closePath(); lctx.fillStyle = C.veil; lctx.fill(); }
+      if (lit.size) { lctx.fillStyle = C.veil; diamond(0); lctx.fill(); lctx.fill(sides); }
     }
     // patches: the seams between their own cells soft, a dark border round each (where two touch, one border)
     if (!hidden && board.patches.length) {
