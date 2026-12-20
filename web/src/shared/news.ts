@@ -30,6 +30,32 @@ export type Lang = 'en' | 'de';
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-hive',
+    after: '1.7.0',
+    icon: 'hexagon',
+    image: '/covers/hive.webp',
+    link: { href: '/hive', label: { en: 'Play Hive', de: 'Hive spielen' } },
+    title: { en: 'A new game: Hive', de: 'Ein neues Spiel: Hive' },
+    text: {
+      en: 'Uncover the honeycomb: every number tells how much honey lies around it, and you never have to guess. It is in beta: levels may still change.',
+      de: 'Decke die Honigwabe auf: Jede Zahl verrät, wie viel Honig um sie liegt, und raten musst du nie. Es ist in der Beta: Level können sich noch ändern.',
+    },
+    points: {
+      en: [
+        '710 levels, with new kinds of clues that come one chapter at a time',
+        'Combs of hexagons, octagons and blocks',
+        'Daily challenges and holiday levels, with their own leaderboard',
+        'Endless, and a workshop to build your own levels and share them',
+      ],
+      de: [
+        '710 Level, mit neuen Arten von Hinweisen, die Kapitel für Kapitel dazukommen',
+        'Waben aus Sechsecken, Achtecken und Blöcken',
+        'Tägliche Herausforderungen und Feiertagslevel, mit eigener Bestenliste',
+        'Endlos, und eine Werkstatt, um eigene Level zu bauen und zu teilen',
+      ],
+    },
+  },
+  {
     id: '2026-12-bubbles',
     after: '1.6.0',
     icon: 'bubbles',
@@ -59,7 +85,7 @@ export const NEWS: News[] = [
 
 const KEY = 'games.newsSeen';
 /** Keys only a player who has used the app before has: their progress, or the first start's sound setup done. */
-const RETURNING = ['games.sokoban.v2', 'games.bubbles.v2', 'games.account', 'games.theme', 'games.betaSeen'];
+const RETURNING = ['games.sokoban.v2', 'games.bubbles.v2', 'games.hive.v1', 'games.account', 'games.theme', 'games.betaSeen'];
 
 function read(): string[] | null {
   try {
