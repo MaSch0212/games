@@ -1,5 +1,5 @@
 // Hive's daily challenges: one level a day, the same for everyone, made by the server (core/server.js,
-// server/internal/daily/hive.go). A week has a theme, one clue or plain counts, and its levels get harder from Monday
+// server/internal/daily/hive.go). A week has a theme, its cells, and its levels get harder from Monday
 // (Hard) to Sunday (Expert, the biggest comb). "Today" is the date on this device: a challenge won on its own date
 // counts as on time, one won later as late. Like Bubbles' (bubbles/state/daily.ts).
 import { createServerList } from '../../shared/server-list';

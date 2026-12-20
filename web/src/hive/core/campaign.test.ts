@@ -18,7 +18,7 @@ test('about 719 levels with a tail of 646 (two of them tiling intros), keys uniq
   expect(new Set(s.map((x) => x.key)).size).toBe(719);
 });
 
-test('the patch chapter comes after the hole chapter, before the challenge, which keeps to the earlier features', () => {
+test('the patch chapter comes after the hole chapter, before the challenge', () => {
   // (a tiling slot's key has the tiling's name after it)
   const s = campaignSlots(30), keys = s.map((x) => x.key.replace(/-(oct|blocks)$/, ''));
   const from = keys.indexOf('patch-t1');
@@ -26,8 +26,13 @@ test('the patch chapter comes after the hole chapter, before the challenge, whic
   expect(keys[from - 1]).toBe('hole-5');
   expect(keys[from + 7]).toBe('challenge-1');
   expect(s.filter((x) => x.chapter === 'patch' && (x as { teach?: string }).teach).map((x) => x.features)).toEqual([['count', 'patch'], ['count', 'patch']]);
-  for (const x of s.filter((y) => y.chapter === 'challenge')) expect(x.features).not.toContain('patch');
-  expect(s.filter((x) => x.chapter === 'tail' && x.features.includes('patch')).length).toBeGreaterThan(20);
+});
+
+test('the finale (challenge and tail) has nearly every clue: most levels all of them, the rest one or two fewer', () => {
+  const fin = campaignSlots(120).filter((x) => x.chapter === 'challenge' || x.chapter === 'tail');
+  const all = fin.filter((x) => x.features.length === 9).length;
+  expect(all / fin.length).toBeGreaterThan(0.4);
+  for (const x of fin) expect(x.features.length).toBeGreaterThanOrEqual(7);
 });
 
 type Slot = { key: string; chapter: string; tier: number; features: string[]; teach?: string; tiling?: string };

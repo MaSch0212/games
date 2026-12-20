@@ -3,7 +3,7 @@
 //
 // Daily: today's challenge on top, then one week at a time as seven cells of a comb, Monday to Sunday (Hard from Monday,
 // Expert from Friday). A cell fills with honey once its level is won and tells whether it was won on the day; days to
-// come stay capped. The week's clue names its theme.
+// come stay capped. The week's cells name its theme.
 // Holidays: the holiday that is on (its board, also on top of the Levels tab), then those that are over, one at a time.
 import { A, useNavigate } from '@solidjs/router';
 import { createMemo, createSignal, For, Match, onMount, Show, Switch } from 'solid-js';
@@ -41,11 +41,9 @@ export function ChallengesTab(props: { view: ChallengesView }) {
   );
 }
 
-/** A week's theme in words: its clue, plain counts, or its cells ("Cells of the week: Octagons"). */
-const TILING_THEMES: Record<string, string> = { octagons: 'oct', blocks: 'blocks' };
-export const themeLine = (theme: string) =>
-  TILING_THEMES[theme] ? t('weekTiling', { theme: t(`tiling.${TILING_THEMES[theme]}`) })
-    : t('weekTheme', { theme: theme === 'plain' ? t('theme.plain') : t(`feat.${theme}.title`) });
+/** A week's theme in words: its cells ("Cells of the week: Octagons"); nothing for a theme this app does not know. */
+const TILING_THEMES: Record<string, string> = { hexagons: 'hex', octagons: 'oct', blocks: 'blocks' };
+export const themeLine = (theme: string) => (TILING_THEMES[theme] ? t('weekTiling', { theme: t(`tiling.${TILING_THEMES[theme]}`) }) : '');
 
 /** The result of a challenge: stars, badges and whether it was won on the day. */
 function DailyResult(props: { level: HiveDaily }) {

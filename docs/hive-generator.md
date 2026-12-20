@@ -598,3 +598,11 @@ over the cap again on a board 15 % smaller, up to four times; `--rerate` remakes
 
 Rebuilt: 10 levels remade, all on their tier. Par now (median / longest, minutes): Easy 1.0 / 1.7, Medium 1.9 / 3.8,
 Hard 4.1 / 6.0, Expert 7.1 / 9.3, Master 9.7 / 16.3. Over 10 minutes: only the five long slots (13.6–16.3).
+
+## Clue mix (2026-12-20)
+
+A daily, a holiday and a finale level (challenge and tail) ask for nearly every clue: `clueMix(key)` in
+`core/features.js` keeps all of them in half the levels, drops one in about a third and two in the rest (never the
+counts or the line clues). Levels with few clues played dull. The week's theme is now only its cells (hexagons, or from
+2027-01-18 octagons or blocks in about one week in five); a clue is no longer a theme. The campaign builder tries more
+seeds while a level outside a long slot is over the 10-minute par cap.

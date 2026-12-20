@@ -1,5 +1,6 @@
 import { describe, expect, it, test } from 'vitest';
 import { addDays } from '../../sokoban/core/dates.js';
+import { FEATURES, clueMix } from './features.js';
 import { levelErrors } from './rules.js';
 import { DAY_SIZES, DAY_TIERS, PAR_MAX, THEME_GAP, THEMES, generateHiveDaily, generateHiveHoliday, weekTheme } from './server.js';
 
@@ -15,9 +16,8 @@ describe('Hive daily challenges', () => {
       expect(levelErrors(l)).toEqual([]);
       expect(l.stars).toHaveLength(2);
       expect(l.par).toBeGreaterThan(0);
-      const theme = weekTheme(date);
-      expect(l.theme).toBe(theme.id);
-      expect(l.features).toEqual(theme.features);
+      expect(l.theme).toBe(weekTheme(date).id);
+      expect(l.features).toEqual(clueMix('hive-daily-' + date));
     }
   }, 60000);
 
@@ -35,19 +35,13 @@ describe('Hive daily challenges', () => {
     }
   }, 240000);
 
-  it('never gives a week the theme of the weeks just before', () => {
-    const ids = THEMES.map((t) => t.id);
-    expect(ids).toEqual(['plain', 'radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole', 'patch', 'octagons', 'blocks']);
+  it('themes a week by its cells: hexagons, now and then octagons or blocks', () => {
+    expect(THEMES.map((t) => t.id)).toEqual(['hexagons', 'octagons', 'blocks']);
     let monday = '2024-01-01';
-    const seen: string[] = [];
     for (let w = 0; w < 300; w++, monday = addDays(monday, 7)) {
-      const theme = weekTheme(monday).id;
-      expect(seen.slice(-THEME_GAP)).not.toContain(theme);
       // the whole week shares it
-      expect(weekTheme(addDays(monday, 6)).id).toBe(theme);
-      seen.push(theme);
+      expect(weekTheme(addDays(monday, 6)).id).toBe(weekTheme(monday).id);
     }
-    expect(new Set(seen).size).toBe(THEMES.length);
   });
 
   it('makes a holiday level with the plan’s id and days', () => {
@@ -59,46 +53,51 @@ describe('Hive daily challenges', () => {
   }, 60000);
 });
 
-test('the weeks before patches came keep their themes; patch weeks come after', async () => {
-  const { weekTheme } = await import('./server.js');
-  const pinned = [["2026-06-08","lineRun"],["2026-06-15","apart"],["2026-06-22","together"],["2026-06-29","hole"],["2026-07-06","plain"],["2026-07-13","line"],["2026-07-20","hidden"],["2026-07-27","lineRun"],["2026-08-03","radius"],["2026-08-10","together"],["2026-08-17","apart"],["2026-08-24","hole"],["2026-08-31","plain"],["2026-09-07","radius"],["2026-09-14","lineRun"],["2026-09-21","apart"],["2026-09-28","together"],["2026-10-05","plain"],["2026-10-12","hole"],["2026-10-19","hidden"],["2026-10-26","line"],["2026-11-02","radius"],["2026-11-09","lineRun"],["2026-11-16","together"],["2026-11-23","hidden"],["2026-11-30","hole"],["2026-12-07","plain"],["2026-12-14","line"],["2026-12-21","apart"],["2026-12-28","lineRun"]];
-  for (const [date, id] of pinned) expect(weekTheme(date).id, date).toBe(id);
-  const later = Array.from({ length: 40 }, (_, i) => weekTheme(new Date(Date.UTC(2027, 0, 4 + 7 * i)).toISOString().slice(0, 10)));
-  expect(later.some((t) => t.id === 'patch')).toBe(true);
-  expect(later.find((t) => t.id === 'patch')!.features).toEqual(['count', 'patch']);
+test('a level has nearly every clue: all in about half, one or two left out in the rest, counts and lines always', () => {
+  const left = [0, 0, 0];
+  for (let i = 0; i < 1000; i++) {
+    const mix = clueMix('k' + i);
+    expect(mix).toContain('count');
+    expect(mix).toContain('line');
+    left[FEATURES.length - mix.length]++;
+  }
+  expect(left[0]).toBeGreaterThan(400);
+  expect(left[1]).toBeGreaterThan(250);
+  expect(left[2]).toBeGreaterThan(80);
+  expect(left[0] + left[1] + left[2]).toBe(1000);
 });
 
 test('from TILING_FROM about one week in five has octagons or blocks, the gap kept; before it nothing changes', async () => {
   const { TILING_FROM } = await import('./server.js');
   expect(TILING_FROM).toBe('2027-01-18');
   let monday = '2024-01-01';
-  for (; monday < TILING_FROM; monday = addDays(monday, 7)) expect(weekTheme(monday).tiling, monday).toBeUndefined();
+  for (; monday < TILING_FROM; monday = addDays(monday, 7)) expect(weekTheme(monday).id, monday).toBe('hexagons');
   const seen: string[] = [];
   let tiled = 0;
   const kinds = new Set<string>();
   for (let w = 0; w < 500; w++, monday = addDays(monday, 7)) {
     const theme = weekTheme(monday);
-    expect(seen.slice(-THEME_GAP)).not.toContain(theme.id);
+    if (theme.tiling !== 'hex') {
+      expect(seen.slice(-THEME_GAP)).not.toContain(theme.id);
+      tiled++; kinds.add(theme.tiling);
+    }
     seen.push(theme.id);
-    if (theme.tiling) { tiled++; kinds.add(theme.tiling); }
   }
   expect(tiled / 500).toBeGreaterThan(0.16);
   expect(tiled / 500).toBeLessThan(0.24);
   expect([...kinds].sort()).toEqual(['blocks', 'oct']);
 });
 
-test('a tiling day: its level has the tiling, every clue but the day\'s dropped ones', async () => {
+test('a tiling day: its level has the week\'s cells and its own clue mix', async () => {
   const { TILING_FROM } = await import('./server.js');
   let monday = TILING_FROM;
-  for (let i = 0; i < 60 && !weekTheme(monday).tiling; i++) monday = addDays(monday, 7);
+  for (let i = 0; i < 60 && weekTheme(monday).tiling === 'hex'; i++) monday = addDays(monday, 7);
   const theme = weekTheme(monday);
-  const l = generateHiveDaily(monday, { budgetMs: 3000 }) as any; // Monday drops patches and holes
+  const l = generateHiveDaily(monday, { budgetMs: 3000 }) as any;
   expect(l.theme).toBe(theme.id);
   expect(l.tiling).toBe(theme.tiling);
-  expect(l.features).toEqual(['count', 'radius', 'line', 'together', 'apart', 'hidden', 'lineRun']);
+  expect(l.features).toEqual(clueMix('hive-daily-' + monday));
   expect(levelErrors(l)).toEqual([]);
-  const sunday = generateHiveDaily(addDays(monday, 6), { budgetMs: 1 }) as any;
-  expect(sunday.features).toEqual(theme.features);
 }, 60000);
 
 test('holiday levels from TILING_FROM: about one in five on octagons or blocks; the ones before unchanged', async () => {

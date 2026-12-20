@@ -1,7 +1,7 @@
 package daily
 
 // Hive's daily challenges and holiday levels, made like Bubbles' (bubbles.go) by Hive's own generator
-// (web/src/hive/core/server.js, bundled into hive.js): one level per day, a week's levels sharing a theme (the clue of
+// (web/src/hive/core/server.js, bundled into hive.js): one level per day, a week's levels sharing a theme (the cells of
 // the week), and the same holidays, counts and opening days as Sokoban's. Stored in the levels table in collections of
 // their own ('hive-daily', id "hdaily-YYYY-MM-DD"; 'hive-holiday', id "hholiday-<holiday>-<year>-<n>"), which
 // internal/games names as Hive's.

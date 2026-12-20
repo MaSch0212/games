@@ -232,6 +232,40 @@ var gen = (function(exports) {
 			seed: hash$1(holidayId(holiday, year, n))
 		};
 	}
+	// web/src/hive/core/features.js
+	var FEATURES = [
+		"count",
+		"together",
+		"apart",
+		"hidden",
+		"radius",
+		"line",
+		"lineRun",
+		"hole",
+		"patch"
+	];
+	/** The clues a mix may leave out: all but counts and line clues (lineRun and hole need them, so lines stay). */
+	var SPARABLE = [
+		"radius",
+		"together",
+		"apart",
+		"hidden",
+		"lineRun",
+		"hole",
+		"patch"
+	];
+	/**
+	* The clues of a level that should have nearly all of them (daily, holiday and finale levels), drawn from `key`: every
+	* clue in half of them, one left out in 35 %, two in 15 %. Same key, same mix.
+	*/
+	function clueMix(key) {
+		let h = 0x811c9dc5;
+		for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619) >>> 0;
+		const r = h % 20, n = r < 10 ? 0 : r < 17 ? 1 : 2;
+		const out = /* @__PURE__ */ new Set();
+		for (let k = 0; out.size < n; k++) out.add(SPARABLE[(Math.floor(h / 20) + k * 3) % SPARABLE.length]);
+		return FEATURES.filter((f) => !out.has(f));
+	}
 	// web/src/hive/core/tilings/tabs.js
 	/** A tab's corners (board units): w × h (default 1 × 0.72) about its centre, turned by rot. */
 	function corners(t, pad) {
@@ -4115,94 +4149,23 @@ var gen = (function(exports) {
 		return best;
 	}
 	// web/src/hive/core/server.js
-	var ALL = [
-		"count",
-		"radius",
-		"line",
-		"together",
-		"apart",
-		"hidden",
-		"lineRun",
-		"hole",
-		"patch"
-	];
-	/**
-	* The themes of the weeks, the clue of the week: counts only ('plain') or one feature (features.js) besides them, with
-	* line clues where that feature is one of theirs; or the cells of the week (`tiling`), with every clue.
-	*/
+	/** The themes of the weeks: the cells of the week. */
 	var THEMES = [
 		{
-			id: "plain",
-			features: ["count"]
-		},
-		{
-			id: "radius",
-			features: ["count", "radius"]
-		},
-		{
-			id: "line",
-			features: ["count", "line"]
-		},
-		{
-			id: "together",
-			features: ["count", "together"]
-		},
-		{
-			id: "apart",
-			features: ["count", "apart"]
-		},
-		{
-			id: "hidden",
-			features: ["count", "hidden"]
-		},
-		{
-			id: "lineRun",
-			features: [
-				"count",
-				"line",
-				"lineRun"
-			]
-		},
-		{
-			id: "hole",
-			features: [
-				"count",
-				"line",
-				"hole"
-			]
-		},
-		{
-			id: "patch",
-			features: ["count", "patch"]
+			id: "hexagons",
+			tiling: "hex"
 		},
 		{
 			id: "octagons",
-			tiling: "oct",
-			features: ALL
+			tiling: "oct"
 		},
 		{
 			id: "blocks",
-			tiling: "blocks",
-			features: ALL
+			tiling: "blocks"
 		}
 	];
-	/** The first week that may be played on octagons or blocks (a Monday): the weeks before keep their themes. */
+	/** The first week that may be played on octagons or blocks (a Monday): the weeks before are hexagons. */
 	var TILING_FROM = "2027-01-18";
-	/** The clues a tiling week leaves out on each weekday, Monday first (Sunday has them all). */
-	var TILING_DROP = [
-		["patch", "hole"],
-		["lineRun"],
-		["radius"],
-		["hidden"],
-		["together"],
-		["apart"],
-		[]
-	];
-	var CLUE_THEMES = THEMES.filter((t) => !t.tiling);
-	var TILING_THEMES = THEMES.filter((t) => t.tiling);
-	/** The first week with patches among the themes: the weeks before keep the themes drawn without them. */
-	var PATCH_FROM = "2027-01-04";
-	var themesOn = (date) => date < "2027-01-04" ? CLUE_THEMES.filter((t) => t.id !== "patch") : CLUE_THEMES;
 	/** How many weeks before a theme may come again. */
 	var THEME_GAP = 4;
 	/** The tier of each weekday, Monday first. */
@@ -4256,19 +4219,16 @@ var gen = (function(exports) {
 	}
 	var themeOrder = [];
 	/**
-	* The theme of the week `date` is in: drawn among those not used in the THEME_GAP weeks before. From TILING_FROM a week
-	* in five (by its own hash) draws among the tiling themes instead, while one of them is free.
+	* The theme of the week `date` is in: hexagons, or from TILING_FROM in a week in five (by its own hash) octagons or
+	* blocks, one not used in the THEME_GAP weeks before.
 	*/
 	function weekTheme(date) {
 		const week = Math.floor((dayNumber(mondayOf(date)) - dayNumber(EPOCH)) / 7);
-		const before = themesOn("0000-00-00");
-		if (week < 0) return before[hash("hive-week-" + week) % before.length];
+		if (week < 0) return THEMES[0];
 		while (themeOrder.length <= week) {
 			const i = themeOrder.length, recent = themeOrder.slice(-4);
-			const monday = addDays(EPOCH, 7 * i);
-			const tiles = monday >= "2027-01-18" && hash("hive-tiling-" + i) % 5 === 0 ? TILING_THEMES.filter((t) => !recent.includes(t)) : [];
-			const free = tiles.length ? tiles : themesOn(monday).filter((t) => !recent.includes(t));
-			themeOrder.push(free[hash("hive-week-" + i) % free.length]);
+			const tiles = addDays(EPOCH, 7 * i) >= "2027-01-18" && hash("hive-tiling-" + i) % 5 === 0 ? THEMES.slice(1).filter((t) => !recent.includes(t)) : [];
+			themeOrder.push(tiles.length ? tiles[hash("hive-week-" + i) % tiles.length] : THEMES[0]);
 		}
 		return themeOrder[week];
 	}
@@ -4331,7 +4291,7 @@ var gen = (function(exports) {
 	*/
 	function generateHiveDaily(date, opts = {}) {
 		const theme = weekTheme(date), day = weekday(date), tier = DAY_TIERS[day];
-		const features = theme.tiling ? theme.features.filter((f) => !TILING_DROP[day].includes(f)) : theme.features;
+		const features = clueMix("hive-daily-" + date);
 		const [hw, hh] = DAY_SIZES[day];
 		const level = fittedLevel({
 			hw,
@@ -4358,15 +4318,14 @@ var gen = (function(exports) {
 	/** A holiday level: { id, holiday, year, n, from, to, day, features, ...the level } or null. */
 	function generateHiveHoliday(holiday, year, n, opts = {}) {
 		const plan = holidayPlan(holiday, year, n), tier = HOLIDAY_DIFFICULTIES.indexOf(plan.difficulty) + 2;
-		const themes = themesOn(plan.from);
-		const theme = themes[hash("hive-" + plan.id) % themes.length];
+		const features = clueMix("hive-" + plan.id);
 		const sizes = HOLIDAY_SIZES[tier], tiling = holidayTiling(plan) ?? "hex";
 		const [hw, hh] = sizes[plan.seed % sizes.length];
 		const level = fittedLevel({
 			hw,
 			hh,
 			tier,
-			features: theme.features,
+			features,
 			seed: plan.seed,
 			budgetMs: opts.budgetMs ?? BUDGET[tier - 1],
 			tiling,
@@ -4380,7 +4339,7 @@ var gen = (function(exports) {
 			from: plan.from,
 			to: plan.to,
 			day: plan.day,
-			features: theme.features,
+			features,
 			...level
 		};
 	}
@@ -4388,10 +4347,8 @@ var gen = (function(exports) {
 	exports.DAY_TIERS = DAY_TIERS;
 	exports.HOLIDAY_PAR_MAX = HOLIDAY_PAR_MAX;
 	exports.PAR_MAX = PAR_MAX;
-	exports.PATCH_FROM = PATCH_FROM;
 	exports.THEMES = THEMES;
 	exports.THEME_GAP = THEME_GAP;
-	exports.TILING_DROP = TILING_DROP;
 	exports.TILING_FROM = TILING_FROM;
 	exports.fittedLevel = fittedLevel;
 	exports.generateHiveDaily = generateHiveDaily;

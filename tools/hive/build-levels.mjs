@@ -24,7 +24,8 @@ try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* 
 /** The best level of a slot on the hexagon board hw × hh: { g, off, seed, par } or null. */
 function makeOn(slot, index, hw, hh) {
   let best = null;
-  // four seeds, up to sixteen while none shows the chapter's feature (a small comb asked for many features)
+  // four seeds, up to sixteen while none shows the chapter's feature (a small comb asked for many features) or fits
+  // within PAR_MAX
   for (let k = 0; k < 16 && (k < 4 || best?.off >= 10); k++) {
     const seed = 7919 * (index + 1) + k * 104729;
     // (a tiling slot's size is a hexagon size: its tiling's board stands in for it)
@@ -32,8 +33,10 @@ function makeOn(slot, index, hw, hh) {
     if (!g) continue;
     const b = parse(g.level), solved = solve(b), missing = unused(b, new Set(slot.features), solved);
     // the generator's own judgement (open cells in patches, lessons, pacing, ...) after the tier and the chapter's feature
-    const off = Math.abs(g.rating.tier - slot.tier) * 100 + (missing.includes(slot.chapter) ? 10 : 0) + g.off;
-    if (!best || off < best.off) best = { g, off, seed, par: parSeconds(b, solved) };
+    // (a par over PAR_MAX outside a long slot counts like a missing feature: more seeds are tried)
+    const par = parSeconds(b, solved);
+    const off = Math.abs(g.rating.tier - slot.tier) * 100 + (missing.includes(slot.chapter) ? 10 : 0) + (!slot.long && par > PAR_MAX ? 20 : 0) + g.off;
+    if (!best || off < best.off) best = { g, off, seed, par };
     if (off === 0) break;
   }
   return best;

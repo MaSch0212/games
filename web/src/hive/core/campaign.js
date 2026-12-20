@@ -1,6 +1,7 @@
 // The campaign's plan (spec "Campaign"): a chapter per feature, each a few levels that teach it alone and then Easy up
 // to Hard or Expert with everything met so far; a challenge chapter; then a tail of Hard to Master levels. The build
 // (tools/hive/build-levels.mjs) fills each slot with a generated level and keeps it by its key.
+import { clueMix } from './features.js';
 
 /** The chapters in play order: the help card each opens with and the features it adds. */
 export const CHAPTERS = [
@@ -100,13 +101,13 @@ function hexSlots(tail) {
   const have = [];
   for (const ch of CHAPTERS) {
     have.push(...ch.adds);
-    // the challenge keeps to what came before patches (they came later, and its levels were built before them)
-    const features = ch.id === 'challenge' ? have.filter((f) => f !== 'patch') : [...have];
+    const features = [...have];
     if (ch.id === 'challenge') {
       CHALLENGE.forEach((tier, i) => {
         const sizes = SIZES[tier], last = i >= CHALLENGE.length - 2;
         const [w, h] = last ? [33, 17] : sizes[i % sizes.length];
-        slots.push({ key: `challenge-${i + 1}`, chapter: ch.id, tier, w, h, features, ...(i === CHALLENGE.length - 1 ? { long: true } : {}) });
+        // the finale has nearly every clue: a mix per level, now and then one or two left out
+        slots.push({ key: `challenge-${i + 1}`, chapter: ch.id, tier, w, h, features: clueMix(`challenge-${i + 1}`), ...(i === CHALLENGE.length - 1 ? { long: true } : {}) });
       });
       continue;
     }
@@ -133,9 +134,8 @@ function hexSlots(tail) {
     // a Master is a long one, on the biggest board, while the long ones so far are fewer than 5 % of the levels so far
     const long = tier === 5 && slots.filter((x) => x.long).length + 1 <= Math.round((slots.length + 1) * 0.05);
     const [w, h] = long ? [33, 17] : sizes[(i * 7 + 3) % sizes.length];
-    // most levels use most features: drop one or two now and then, never counts
-    const drop = [null, 'hole', 'patch', 'lineRun', 'radius', null, 'hidden', i % 20 < 10 ? 'together' : 'apart', null, 'line'][i % 10];
-    const features = all.filter((f) => f !== drop && !(drop === 'line' && (f === 'lineRun' || f === 'hole')));
+    // nearly every clue: a mix per level, now and then one or two left out
+    const features = clueMix(`tail-${i + 1}`).filter((f) => all.includes(f));
     slots.push({ key: `tail-${i + 1}`, chapter: 'tail', tier, w, h, features, ...(long ? { long: true } : {}) });
   }
   return slots;

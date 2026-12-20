@@ -641,9 +641,10 @@ generator's speed. How the generator works, what was measured and the review rou
 
 The daily challenges and the holiday levels are made by the server (`core/server.js`, bundled by
 `node tools/build-daily.mjs` into `server/internal/daily/hive.js`; `server/internal/daily/hive.go`). A week's theme is
-counts only or one clue besides them, never one of the four weeks before; as Sokoban's, Monday to Thursday are Hard and
-Friday to Sunday Expert, on boards that grow through the week. The holiday levels have Sokoban's holidays, counts,
-opening days and difficulties, with a theme's features drawn per level. A daily level's par stays within 10 minutes, a
+its cells: hexagons, and about one week in five octagons or blocks. Every daily and holiday level has nearly every clue
+(a mix per level: all of them in half the levels, one or two left out in the rest; `clueMix` in `core/features.js`), as
+do the campaign's challenge and tail. As Sokoban's, Monday to Thursday are Hard and Friday to Sunday Expert, on boards
+that grow through the week. The holiday levels have Sokoban's holidays, counts, opening days and difficulties. A daily level's par stays within 10 minutes, a
 holiday level's within 20 (a longer one is made again on a smaller board). Daily results rank by fewest
 mistakes, wins without a tip first, then the fastest.
 

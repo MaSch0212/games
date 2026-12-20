@@ -1,21 +1,20 @@
 // What the server runs with Node for Hive: the daily challenges and the holiday levels. tools/build-daily.mjs bundles
 // this file into server/internal/daily/hive.js; the server stores what it returns.
 //
-// A week runs Monday to Sunday and has a theme, the clue of the week: counts only or one feature besides them, never
-// the theme of one of the four weeks before. Like Sokoban's, Monday to Thursday are Hard and Friday to Sunday Expert;
+// A week runs Monday to Sunday and has a theme, the cells of the week: hexagons, and from TILING_FROM about one week in
+// five octagons or blocks (never the same as in one of the four weeks before). Every level has nearly every clue, a mix
+// drawn per level (features.js clueMix: all of them in half the levels, one or two left out in the rest). Like Sokoban's, Monday to Thursday are Hard and Friday to Sunday Expert;
 // the board grows through the week. No daily level's par runs over PAR_MAX (10 minutes), no holiday level's over
 // HOLIDAY_PAR_MAX (20 minutes: a holiday level stays open for days): a longer one is made again on a smaller board.
 //
-// From TILING_FROM about one week in five is played on octagons or blocks instead: all clues, one or two of them left
-// out per day (TILING_DROP).
-//
 // The holiday levels have the same holidays, counts, opening days and difficulties as Sokoban's (holidays.js there),
-// with the features of a theme drawn per level; from TILING_FROM one in ten on octagons and one in ten on blocks.
+// with the clue mix drawn per level; from TILING_FROM one in ten on octagons and one in ten on blocks.
 //
 // The generator stops at a time budget, so a level may depend on the machine as well as on its date: the server makes
 // each one once and keeps it.
 import { addDays, dayNumber, mondayOf, weekday } from '../../sokoban/core/dates.js';
 import { HOLIDAY_DIFFICULTIES, holidayPlan } from '../../sokoban/core/holidays.js';
+import { clueMix } from './features.js';
 import { generate } from './generator.js';
 import { parSeconds } from './par.js';
 import { parse } from './rules.js';
@@ -23,32 +22,14 @@ import { sizeFor } from './sizes.js';
 
 export { holidaysAround } from '../../sokoban/core/holidays.js';
 
-const ALL = ['count', 'radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole', 'patch'];
-/**
- * The themes of the weeks, the clue of the week: counts only ('plain') or one feature (features.js) besides them, with
- * line clues where that feature is one of theirs; or the cells of the week (`tiling`), with every clue.
- */
+/** The themes of the weeks: the cells of the week. */
 export const THEMES = [
-  { id: 'plain', features: ['count'] },
-  { id: 'radius', features: ['count', 'radius'] },
-  { id: 'line', features: ['count', 'line'] },
-  { id: 'together', features: ['count', 'together'] },
-  { id: 'apart', features: ['count', 'apart'] },
-  { id: 'hidden', features: ['count', 'hidden'] },
-  { id: 'lineRun', features: ['count', 'line', 'lineRun'] },
-  { id: 'hole', features: ['count', 'line', 'hole'] },
-  { id: 'patch', features: ['count', 'patch'] },
-  { id: 'octagons', tiling: 'oct', features: ALL },
-  { id: 'blocks', tiling: 'blocks', features: ALL },
+  { id: 'hexagons', tiling: 'hex' },
+  { id: 'octagons', tiling: 'oct' },
+  { id: 'blocks', tiling: 'blocks' },
 ];
-/** The first week that may be played on octagons or blocks (a Monday): the weeks before keep their themes. */
+/** The first week that may be played on octagons or blocks (a Monday): the weeks before are hexagons. */
 export const TILING_FROM = '2027-01-18';
-/** The clues a tiling week leaves out on each weekday, Monday first (Sunday has them all). */
-export const TILING_DROP = [['patch', 'hole'], ['lineRun'], ['radius'], ['hidden'], ['together'], ['apart'], []];
-const CLUE_THEMES = THEMES.filter((t) => !t.tiling), TILING_THEMES = THEMES.filter((t) => t.tiling);
-/** The first week with patches among the themes: the weeks before keep the themes drawn without them. */
-export const PATCH_FROM = '2027-01-04';
-const themesOn = (date) => (date < PATCH_FROM ? CLUE_THEMES.filter((t) => t.id !== 'patch') : CLUE_THEMES);
 /** How many weeks before a theme may come again. */
 export const THEME_GAP = 4;
 /** The tier of each weekday, Monday first. */
@@ -77,19 +58,16 @@ function hash(text) {
 
 const themeOrder = [];
 /**
- * The theme of the week `date` is in: drawn among those not used in the THEME_GAP weeks before. From TILING_FROM a week
- * in five (by its own hash) draws among the tiling themes instead, while one of them is free.
+ * The theme of the week `date` is in: hexagons, or from TILING_FROM in a week in five (by its own hash) octagons or
+ * blocks, one not used in the THEME_GAP weeks before.
  */
 export function weekTheme(date) {
   const week = Math.floor((dayNumber(mondayOf(date)) - dayNumber(EPOCH)) / 7);
-  const before = themesOn('0000-00-00');
-  if (week < 0) return before[hash('hive-week-' + week) % before.length];
+  if (week < 0) return THEMES[0];
   while (themeOrder.length <= week) {
     const i = themeOrder.length, recent = themeOrder.slice(-THEME_GAP);
-    const monday = addDays(EPOCH, 7 * i);
-    const tiles = monday >= TILING_FROM && hash('hive-tiling-' + i) % 5 === 0 ? TILING_THEMES.filter((t) => !recent.includes(t)) : [];
-    const free = tiles.length ? tiles : themesOn(monday).filter((t) => !recent.includes(t));
-    themeOrder.push(free[hash('hive-week-' + i) % free.length]);
+    const tiles = addDays(EPOCH, 7 * i) >= TILING_FROM && hash('hive-tiling-' + i) % 5 === 0 ? THEMES.slice(1).filter((t) => !recent.includes(t)) : [];
+    themeOrder.push(tiles.length ? tiles[hash('hive-week-' + i) % tiles.length] : THEMES[0]);
   }
   return themeOrder[week];
 }
@@ -137,7 +115,7 @@ export function fittedLevel({ hw, hh, tiling = 'hex', maxPar = PAR_MAX, ...rest 
  */
 export function generateHiveDaily(date, opts = {}) {
   const theme = weekTheme(date), day = weekday(date), tier = DAY_TIERS[day];
-  const features = theme.tiling ? theme.features.filter((f) => !TILING_DROP[day].includes(f)) : theme.features;
+  const features = clueMix('hive-daily-' + date);
   const [hw, hh] = DAY_SIZES[day];
   const level = fittedLevel({ hw, hh, tier, features, seed: hash('hive-daily-' + date), budgetMs: opts.budgetMs ?? BUDGET[tier - 1], tiling: theme.tiling });
   return level && { id: 'hdaily-' + date, date, theme: theme.id, features, ...level };
@@ -152,10 +130,9 @@ export function holidayTiling(plan) {
 /** A holiday level: { id, holiday, year, n, from, to, day, features, ...the level } or null. */
 export function generateHiveHoliday(holiday, year, n, opts = {}) {
   const plan = holidayPlan(holiday, year, n), tier = HOLIDAY_DIFFICULTIES.indexOf(plan.difficulty) + 2;
-  const themes = themesOn(plan.from);
-  const theme = themes[hash('hive-' + plan.id) % themes.length];
+  const features = clueMix('hive-' + plan.id);
   const sizes = HOLIDAY_SIZES[tier], tiling = holidayTiling(plan) ?? 'hex';
   const [hw, hh] = sizes[plan.seed % sizes.length];
-  const level = fittedLevel({ hw, hh, tier, features: theme.features, seed: plan.seed, budgetMs: opts.budgetMs ?? BUDGET[tier - 1], tiling, maxPar: HOLIDAY_PAR_MAX });
-  return level && { id: 'h' + plan.id, holiday, year, n, from: plan.from, to: plan.to, day: plan.day, features: theme.features, ...level };
+  const level = fittedLevel({ hw, hh, tier, features, seed: plan.seed, budgetMs: opts.budgetMs ?? BUDGET[tier - 1], tiling, maxPar: HOLIDAY_PAR_MAX });
+  return level && { id: 'h' + plan.id, holiday, year, n, from: plan.from, to: plan.to, day: plan.day, features, ...level };
 }
