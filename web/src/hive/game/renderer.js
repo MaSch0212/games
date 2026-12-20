@@ -30,6 +30,8 @@ const FACE_MS = 700, FLINCH_MS = 1400;
 const HOP_MS = 340;
 /** How far every cell stands up (of its radius), and how deep an empty cell's hollow is (honey fills its cell). */
 const RISE = 0.26, SINK = 0.22;
+/** A blocks joint's half-diagonal (board units). */
+const JOINT = 0.17 * UNIT;
 /** How far a line clue's tab stands up (of a cell's radius). */
 const TAB_SIDE = 0.16;
 
@@ -127,6 +129,22 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const cy = (c) => (centres ??= board.pos.map((_, k) => board.geo.centre(board, k)))[c][1];
   /** @returns {{ key: string, points: [number, number][] }} */
   const outlineOf = (c) => (outlines ??= board.pos.map((_, k) => board.geo.outline(board, k)))[c];
+  const jointsOf = () => (board.tiling === 'blocks' ? (board._joints ??= cornerJoints(board)) : []);
+  /** A cell's outline with its corners cut where a joint sits, along the joint's edges (for outlines drawn on it). */
+  const cutOutlineOf = (c) => {
+    const o = outlineOf(c), joints = jointsOf();
+    if (!joints.length) return o;
+    const at = new Set(joints.map((j) => `${Math.round(j.x * 100)},${Math.round(j.y * 100)}`)), x0 = cx(c), y0 = cy(c), n = o.points.length;
+    const points = [];
+    o.points.forEach((p, i) => {
+      if (!at.has(`${Math.round((x0 + p[0]) * 100)},${Math.round((y0 + p[1]) * 100)}`)) { points.push(p); return; }
+      for (const q of [o.points[(i + n - 1) % n], o.points[(i + 1) % n]]) {
+        const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        points.push([p[0] + ((q[0] - p[0]) / len) * JOINT, p[1] + ((q[1] - p[1]) / len) * JOINT]);
+      }
+    });
+    return { key: o.key + '/cut', points };
+  };
   /** A line clue's tab: out from its cell's edge, and further by what of its side (TAB_SIDE, straight down) points at it. */
   const tabAt = (line) => board.geo.tab(...(line.at ?? board.pos[line.cell]), line.dir);
   /** How big a cell's numbers are against a hexagon's: by its height or width, whichever is less (at most 1.5). */
@@ -412,14 +430,18 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       }
     }
     // blocks: where two cells touch only at a corner, a small wax joint (they count each other)
-    let joints = [];
-    if (board.tiling === 'blocks') joints = board._joints ??= cornerJoints(board);
-    for (const j of joints) {
-      const [sx, sy] = toScreen(j.x, j.y), d = 0.17 * UNIT * u;
-      lctx.beginPath(); lctx.moveTo(sx, sy - d); lctx.lineTo(sx + d, sy); lctx.lineTo(sx, sy + d); lctx.lineTo(sx - d, sy); lctx.closePath();
-      lctx.fillStyle = hidden ? C.shape : C.wall[0]; lctx.fill();
-      lctx.lineWidth = Math.max(1, u * 0.048); lctx.strokeStyle = hidden ? C.shapeEdge : C.capEdge; lctx.stroke();
-      if (lit.size && !j.cells.some((c) => lit.has(c) || sources.has(c))) { lctx.fillStyle = C.veil; lctx.fill(); }
+    // in the cells' border colour, with a side set down like theirs; under a hint it dims with the rest
+    for (const j of jointsOf()) {
+      const [sx, sy] = toScreen(j.x, j.y), d = JOINT * u, rise = u * RISE * 0.6;
+      const diamond = (dy) => { lctx.beginPath(); lctx.moveTo(sx, sy - d + dy); lctx.lineTo(sx + d, sy + dy); lctx.lineTo(sx, sy + d + dy); lctx.lineTo(sx - d, sy + dy); lctx.closePath(); };
+      lctx.beginPath(); lctx.moveTo(sx - d, sy); lctx.lineTo(sx, sy + d); lctx.lineTo(sx + d, sy); lctx.lineTo(sx + d, sy + rise); lctx.lineTo(sx, sy + d + rise); lctx.lineTo(sx - d, sy + rise); lctx.closePath();
+      lctx.fillStyle = hidden ? C.shapeSide : C.capSide[1]; lctx.fill();
+      lctx.lineWidth = Math.max(1, u * 0.04); lctx.strokeStyle = hidden ? C.shapeEdge : C.tabSide; lctx.stroke();
+      diamond(0);
+      if (hidden) lctx.fillStyle = C.shape;
+      else { const g = lctx.createLinearGradient(sx, sy - d, sx, sy + d); g.addColorStop(0, C.capSide[0]); g.addColorStop(1, C.capEdge); lctx.fillStyle = g; }
+      lctx.fill(); lctx.stroke();
+      if (lit.size) { lctx.beginPath(); lctx.moveTo(sx, sy - d); lctx.lineTo(sx + d, sy); lctx.lineTo(sx + d, sy + rise); lctx.lineTo(sx, sy + d + rise); lctx.lineTo(sx - d, sy + rise); lctx.lineTo(sx - d, sy); lctx.closePath(); lctx.fillStyle = C.veil; lctx.fill(); }
     }
     // patches: the seams between their own cells soft, a dark border round each (where two touch, one border)
     if (!hidden && board.patches.length) {
@@ -440,38 +462,41 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     for (const c of lit) {
       const [sx, sy] = toScreen(cx(c), cy(c));
       if (sx < -u * 2 || sy < -u * 2 || sx > W + u * 2 || sy > H + u * 2) continue;
-      shapePath(lctx, scaled(outlineOf(c), 0.98), sx, sy, u); lctx.lineWidth = Math.max(1.5, u * 0.09); lctx.strokeStyle = C.washEdge; lctx.stroke();
+      shapePath(lctx, scaled(cutOutlineOf(c), 0.98), sx, sy, u); lctx.lineWidth = Math.max(1.5, u * 0.09); lctx.strokeStyle = C.washEdge; lctx.stroke();
     }
     // line clues: a tab just outside the cell's top edge, its number turned to read along it
-    board.lines.forEach((line, i) => {
+    // top to bottom: a lower tab covers the side of the one above it
+    const tabOrder = board.lines.map((_, i) => i).sort((a, b) => tabAt(board.lines[a]).y - tabAt(board.lines[b]).y);
+    tabOrder.forEach((i) => {
+      const line = board.lines[i];
       if (hidden) return;
-      const t = tabAt(line), [sx, sy] = toScreen(t.x, t.y);
+      const t = tabAt(line), [sx, sy] = toScreen(t.x, t.y), k = (t.h ?? 0.72) / 0.72, hw = (u * (t.w ?? 1)) / 2, hh = u * 0.36 * k, rad = u * 0.2 * k;
       const on = !hidden && (hints.has('l' + i) || held === 'l' + i || !!tip?.from.includes('l' + i));
       lctx.save();
       // its side: the tab set down a little, so it stands like the caps
       lctx.save(); lctx.translate(sx, sy + u * TAB_SIDE); lctx.rotate(t.rot);
-      lctx.beginPath(); lctx.roundRect(-u * 0.5, -u * 0.36, u, u * 0.72, u * 0.2); lctx.fillStyle = C.tabSide; lctx.fill();
+      lctx.beginPath(); lctx.roundRect(-hw, -hh, hw * 2, hh * 2, rad); lctx.fillStyle = C.tabSide; lctx.fill();
       lctx.restore();
       lctx.translate(sx, sy); lctx.rotate(t.rot);
-      lctx.beginPath(); lctx.roundRect(-u * 0.5, -u * 0.36, u, u * 0.72, u * 0.2);
+      lctx.beginPath(); lctx.roundRect(-hw, -hh, hw * 2, hh * 2, rad);
       lctx.fillStyle = on ? C.washEdge : C.tab; lctx.fill();
       lctx.lineWidth = Math.max(1, u * 0.06); lctx.strokeStyle = C.tabEdge; lctx.stroke();
       // a small pointer into the line
-      lctx.beginPath(); lctx.moveTo(-u * 0.16, u * 0.36); lctx.lineTo(0, u * 0.55); lctx.lineTo(u * 0.16, u * 0.36); lctx.closePath();
+      lctx.beginPath(); lctx.moveTo(-u * 0.16 * k, hh); lctx.lineTo(0, hh + u * 0.19 * k); lctx.lineTo(u * 0.16 * k, hh); lctx.closePath();
       lctx.fillStyle = C.tabEdge; lctx.fill();
       lctx.restore();
       if (!hidden) {
         const text = lineText(board, line);
-        label(lctx, text, sx, sy, text.length > 2 ? u * 0.5 : u * 0.62, on ? C.tab : C.line, t.rot);
+        label(lctx, text, sx, sy, (text.length > 2 ? u * 0.5 : u * 0.62) * Math.min(1, (t.w ?? 1) / 0.9), on ? C.tab : C.line, t.rot);
       }
       // a hint or tip on: a line clue outside it dims like the cells, side and all
       if (lit.size && !on) {
         // one path (the tab, its pointer, its side set down) so the overlaps are not dimmed twice
         const shape = (dy) => {
           const m = new DOMMatrix().translate(sx, sy + dy).rotate((t.rot * 180) / Math.PI), p = new Path2D();
-          p.roundRect(-u * 0.53, -u * 0.39, u * 1.06, u * 0.78, u * 0.21);
+          p.roundRect(-hw - u * 0.03, -hh - u * 0.03, hw * 2 + u * 0.06, hh * 2 + u * 0.06, rad + u * 0.01);
           // wound the same way as the rectangle, so where they overlap the union is filled, not cut out
-          p.moveTo(u * 0.18, u * 0.36); p.lineTo(0, u * 0.58); p.lineTo(-u * 0.18, u * 0.36); p.closePath();
+          p.moveTo(u * 0.18 * k, hh); p.lineTo(0, hh + u * 0.22 * k); p.lineTo(-u * 0.18 * k, hh); p.closePath();
           const out = new Path2D(); out.addPath(p, m); return out;
         };
         const veil = new Path2D(); veil.addPath(shape(0)); veil.addPath(shape(u * TAB_SIDE));
@@ -681,7 +706,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       const h = hitAt(pointer[0], pointer[1]);
       if (h && (h.kind === 'cell' || h.kind === 'radius')) {
         const [sx, sy] = toScreen(cx(h.c), cy(h.c));
-        shapePath(ctx, scaled(outlineOf(h.c), 0.92), sx, sy, u); ctx.lineWidth = Math.max(1.5, u * 0.07); ctx.strokeStyle = C.hover; ctx.stroke();
+        shapePath(ctx, scaled(cutOutlineOf(h.c), 0.92), sx, sy, u); ctx.lineWidth = Math.max(1.5, u * 0.07); ctx.strokeStyle = C.hover; ctx.stroke();
       }
     }
     // smoke: a puff now and then while idle
@@ -789,7 +814,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     if (!hidden) { const p = patchAt(board, bx, by, 0.42); if (p >= 0) return { kind: 'patch', i: p }; }
     for (let i = 0; i < board.lines.length; i++) {
       const t = tabAt(board.lines[i]);
-      if (Math.hypot(bx - t.x, by - t.y) < 0.55) return { kind: 'line', i };
+      if (Math.hypot(bx - t.x, by - t.y) < 0.55 * (t.w ?? 1)) return { kind: 'line', i };
     }
     const best = pickCell(board, bx, by);
     if (best < 0) return null;
