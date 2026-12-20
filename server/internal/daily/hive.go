@@ -43,6 +43,8 @@ type hiveLevel struct {
 	H       int      `json:"h"`
 	Rows    []string `json:"rows"`
 	Marks   []string `json:"marks"`
+	Tiling  string   `json:"tiling"` // none for hexagons
+	Blocks  []string `json:"blocks"`
 	Par     int      `json:"par"` // seconds
 	Tier    int      `json:"tier"`
 	Stars   []int    `json:"stars"` // the most mistakes for two and for three stars
@@ -74,7 +76,7 @@ func storeHive(ctx context.Context, d *sql.DB, collection, set string, position 
 		INSERT INTO levels (id, collection, set_key, position, rows, data, layout_hash, active)
 		VALUES (?, ?, ?, ?, ?, ?, ?, 1)
 		ON CONFLICT (id) DO NOTHING`,
-		l.ID, collection, set, position, strings.Join(l.Rows, "\n"), string(raw), catalog.LayoutHash(l.Rows))
+		l.ID, collection, set, position, strings.Join(l.Rows, "\n"), string(raw), catalog.LayoutHash(l.Rows, catalog.HiveHashParts(l.Tiling, l.Blocks)...))
 	return err
 }
 

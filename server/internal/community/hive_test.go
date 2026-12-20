@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/MaSch0212/games/server/internal/accounts"
+	"github.com/MaSch0212/games/server/internal/catalog"
 	"github.com/MaSch0212/games/server/internal/games"
 )
 
@@ -329,5 +330,26 @@ func TestHiveTilingKept(t *testing.T) {
 	hex := HiveLevel{ID: levelA, Rows: comb, Marks: combMarks, Lines: combLines, UpdatedAt: 1}
 	if r := hex.record(); strings.Contains(r.extra, "tiling") || strings.Contains(r.extra, "blocks") {
 		t.Fatalf("a hexagon level stores %s", r.extra)
+	}
+}
+
+func TestHiveTilingHash(t *testing.T) {
+	d := database(t)
+	u := user(t, d, "1")
+	rows := []string{"e.e", ".h.", "e.E"}
+	base := HiveLevel{Name: "Same rows", Author: "Ann", Rows: rows, Marks: countMarks(rows), Check: hiveOK, UpdatedAt: 100}
+	hex, oct := base, base
+	hex.ID, oct.ID, oct.Tiling = levelA, levelB, "oct"
+	for _, l := range []HiveLevel{hex, oct} {
+		if _, err := PublishHive(ctx, d, u, l); err != nil {
+			t.Fatal(err)
+		}
+	}
+	hash := func(id string) (h string) {
+		d.QueryRow(`SELECT layout_hash FROM levels WHERE id = ?`, id).Scan(&h)
+		return
+	}
+	if hash(levelA) != catalog.LayoutHash(rows) || hash(levelB) == hash(levelA) {
+		t.Fatalf("hashes: hexagons %s, octagons %s", hash(levelA), hash(levelB))
 	}
 }

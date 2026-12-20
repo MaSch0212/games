@@ -22,6 +22,9 @@ type Document struct {
 type level struct {
 	ID   string   `json:"id"`
 	Rows []string `json:"rows"`
+	// Hive's: none for hexagons
+	Tiling string   `json:"tiling"`
+	Blocks []string `json:"blocks"`
 }
 
 func readJSON(files fs.FS, name string, into any) error {
@@ -35,10 +38,24 @@ func readJSON(files fs.FS, name string, into any) error {
 	return nil
 }
 
-// LayoutHash identifies a layout, so a rating can tell which version of a level it was given for.
-func LayoutHash(rows []string) string {
-	sum := sha256.Sum256([]byte(strings.Join(rows, "\n")))
+// LayoutHash identifies a layout, so a rating can tell which version of a level it was given for: its rows and, when
+// given, more parts of it (HiveHashParts); without them the hash of the rows alone, as always.
+func LayoutHash(rows []string, more ...string) string {
+	s := strings.Join(rows, "\n")
+	for _, p := range more {
+		s += "\n#" + p
+	}
+	sum := sha256.Sum256([]byte(s))
 	return hex.EncodeToString(sum[:])
+}
+
+// HiveHashParts is what a Hive level's tiling adds to its layout hash: nothing for hexagons, else the tiling and, on
+// blocks, the blocks grid.
+func HiveHashParts(tiling string, blocks []string) []string {
+	if tiling == "" {
+		return nil
+	}
+	return append([]string{"tiling:" + tiling}, blocks...)
 }
 
 // Import replaces the campaign levels with those of the files, in one transaction: Sokoban's (levels.json) and
@@ -79,7 +96,7 @@ func Import(ctx context.Context, d *sql.DB, files fs.FS) error {
 			ON CONFLICT (id) DO UPDATE SET collection = excluded.collection, set_key = excluded.set_key,
 				position = excluded.position, rows = excluded.rows, data = excluded.data,
 				layout_hash = excluded.layout_hash, active = 1`,
-			l.ID, collection, "", position, strings.Join(l.Rows, "\n"), string(raw), LayoutHash(l.Rows))
+			l.ID, collection, "", position, strings.Join(l.Rows, "\n"), string(raw), LayoutHash(l.Rows, HiveHashParts(l.Tiling, l.Blocks)...))
 		return err
 	}
 	for i, raw := range campaign.Levels {

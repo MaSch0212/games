@@ -68,6 +68,8 @@ type record struct {
 	author    string
 	published string
 	copied    bool
+	// what the layout hash takes besides the rows (Hive's tiling, catalog.HiveHashParts)
+	hashed []string
 }
 
 // Check is what the app's solver found for a layout. Status: "ok" (solvable; the other fields are set), "unsolvable",
@@ -419,7 +421,7 @@ func publishKind(ctx context.Context, d *sql.DB, user int64, k kind, l record, s
 		INSERT INTO levels (id, collection, rows, data, layout_hash, active) VALUES (?, ?, ?, ?, ?, 1)
 		ON CONFLICT (id) DO UPDATE SET collection = excluded.collection, rows = excluded.rows, data = excluded.data,
 			layout_hash = excluded.layout_hash, active = 1`,
-		l.id, k.collection, joined, string(data), catalog.LayoutHash(l.rows)); err != nil {
+		l.id, k.collection, joined, string(data), catalog.LayoutHash(l.rows, l.hashed...)); err != nil {
 		return record{}, err
 	}
 	return l, tx.Commit()

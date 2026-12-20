@@ -2,7 +2,9 @@ package catalog
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"path/filepath"
 	"testing"
@@ -128,5 +130,19 @@ func TestEmbeddedFilesImport(t *testing.T) {
 	}
 	if len(doc.Campaign) != 710 {
 		t.Fatalf("%d campaign levels", len(doc.Campaign))
+	}
+}
+
+func TestLayoutHashTiling(t *testing.T) {
+	rows := []string{"e.e", ".e.", "e.e"}
+	sum := sha256.Sum256([]byte("e.e\n.e.\ne.e"))
+	if LayoutHash(rows) != hex.EncodeToString(sum[:]) || LayoutHash(rows, HiveHashParts("", nil)...) != LayoutHash(rows) {
+		t.Fatal("a hexagon level's hash changed")
+	}
+	oct := LayoutHash(rows, HiveHashParts("oct", nil)...)
+	b1 := LayoutHash(rows, HiveHashParts("blocks", []string{"aa.", "aa.", "..."})...)
+	b2 := LayoutHash(rows, HiveHashParts("blocks", []string{".aa", ".aa", "..."})...)
+	if oct == LayoutHash(rows) || b1 == oct || b1 == b2 {
+		t.Fatal("the tiling or the blocks do not count")
 	}
 }

@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"slices"
 	"strings"
+
+	"github.com/MaSch0212/games/server/internal/catalog"
 )
 
 // Hive's own levels: a comb of w × h positions (rows: its cells, marks: their clues) and the line clues on its edges,
@@ -393,7 +395,8 @@ func (l HiveLevel) record() record {
 	}
 	extra, _ := json.Marshal(hiveExtra{Marks: l.Marks, Lines: lines, Patches: l.Patches, Tiling: l.Tiling, Blocks: l.Blocks})
 	return record{id: l.ID, name: cleanText(l.Name), rows: l.Rows, checked: string(checked), extra: string(extra),
-		updatedAt: l.UpdatedAt, deleted: l.Deleted, author: l.Author, published: l.Published, copied: l.Copied}
+		updatedAt: l.UpdatedAt, deleted: l.Deleted, author: l.Author, published: l.Published, copied: l.Copied,
+		hashed: catalog.HiveHashParts(l.Tiling, l.Blocks)}
 }
 
 func hiveLevel(r record) HiveLevel {
