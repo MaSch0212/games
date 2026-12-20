@@ -147,8 +147,9 @@ export function lineText(board, line) {
 }
 
 /**
- * board: rules.js parse(). opts.silent: no Pim (the help cards' small boards). opts.editor: the Workshop's editor (with
- * silent): the whole w × h workspace is laid out, zoomed and moved freely, the gaps given to setOutline() drawn as
+ * board: rules.js parse(). opts.silent: no Pim (the help cards' small boards). opts.sign: false, Pim without the honey
+ * sign over him (a cover). opts.editor: the Workshop's editor (with silent): the whole w × h workspace is laid out,
+ * zoomed and moved freely, the gaps given to setOutline() drawn as
  * outlines; every cell shows what it holds (a capped one under a see-through cap), setBoard() swaps the board of the
  * same frame, setSlots() shows the spots a line clue may go, frameView() brings positions into view, and pick() tells
  * what is under a point. Returns the renderer's methods; the caller owns
@@ -717,7 +718,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   /** The honey still capped, on a sign over Pim (the last clues of a level may count with it). */
   const honey = { left: -1, popT0: -1 };
   function drawHoneySign(now) {
-    if (opts.silent || opts.editor) return;
+    if (opts.silent || opts.editor || opts.sign === false) return; // sign: false, a picture of the game (scripts/square-covers.cjs)
     const n = honeyLeft(board, play);
     if (honey.left >= 0 && n !== honey.left && !reducedMotion) honey.popT0 = now;
     honey.left = n;

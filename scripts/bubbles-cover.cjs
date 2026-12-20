@@ -80,6 +80,5 @@ const { chromium } = require('playwright'); const fs = require('fs');
     return cv.toDataURL('image/webp', 0.86);
   });
   fs.writeFileSync(process.argv[2], Buffer.from(url.split(',')[1], 'base64'));
-  await require('./cover-square.cjs')(p, process.argv[2]); // and the small square one beside it
   await b.close();
 })();

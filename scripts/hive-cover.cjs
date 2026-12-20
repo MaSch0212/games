@@ -72,6 +72,5 @@ async function drawCover() {
   await p.goto(process.env.DEV_URL || 'http://localhost:5173/'); await p.waitForTimeout(400);
   const url = await p.evaluate(drawCover);
   fs.writeFileSync(process.argv[2], Buffer.from(url.split(',')[1], 'base64'));
-  await require('./cover-square.cjs')(p, process.argv[2]); // and the small square one beside it
   await b.close();
 })();

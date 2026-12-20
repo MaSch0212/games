@@ -272,8 +272,8 @@ made by the server, synced progress, daily results, a leaderboard): `docs/game-f
    instead of the big icon. Sokoban's is drawn with the game's own tile art by `node scripts/sokoban-cover.cjs
    web/public/covers/sokoban.webp` (needs Playwright and `pnpm dev`), Bubbles' and Hive's with the games' own
    renderers by `node scripts/bubbles-cover.cjs web/public/covers/bubbles.webp` and `node scripts/hive-cover.cjs
-   web/public/covers/hive.webp` (the same; `CHROMIUM=<path>` picks a Chromium when Playwright's own is missing). Each script also writes `<name>-square.webp`, a square crop for the compact list on phones (`"square"` in
-   games.json; `node scripts/cover-square.cjs <cover>.webp` crops it again without drawing). `"beta": true` puts a Beta ribbon on the card, for a game still
+   web/public/covers/hive.webp` (the same; `CHROMIUM=<path>` picks a Chromium when Playwright's own is missing). The compact list on phones shows a small square cover (`"square"` in games.json), a scene of its own for
+   about 100 px: `node scripts/square-covers.cjs web/public/covers` draws all three. `"beta": true` puts a Beta ribbon on the card, for a game still
    in the works.
 3. Announce it in What's new (below).
 
