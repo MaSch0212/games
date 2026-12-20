@@ -510,12 +510,6 @@ var gen = (function(exports) {
 		"sw",
 		"nw"
 	];
-	/** Directions a line clue counts in: from the cell's top edge down, upper-left edge down-right, upper-right down-left. */
-	var LINE_DIRS = [
-		"s",
-		"se",
-		"sw"
-	];
 	var EVEN = {
 		n: [0, -1],
 		ne: [1, -1],
@@ -570,7 +564,7 @@ var gen = (function(exports) {
 	// web/src/hive/core/tilings/hex.js
 	var SQ3 = Math.sqrt(3);
 	/** The position a line clue's edge faces (where the clue is drawn). */
-	var BEHIND$1 = {
+	var BEHIND = {
 		s: "n",
 		se: "nw",
 		sw: "ne"
@@ -659,7 +653,7 @@ var gen = (function(exports) {
 				return [dir === "s" ? `s${x}` : dir === "se" ? `se${r}` : `sw${x + r}`];
 			},
 			starts: () => true,
-			behind: (x, y, dir) => step(w, h, x, y, BEHIND$1[dir]),
+			behind: (x, y, dir) => step(w, h, x, y, BEHIND[dir]),
 			positionsAround: (x, y) => DIRS.map((d) => step(w, h, x, y, d)).filter(Boolean),
 			at,
 			centre: (board, c) => at(...board.pos[c]),
@@ -954,12 +948,6 @@ var gen = (function(exports) {
 		[1]: "",
 		[2]: "c",
 		[3]: "a"
-	};
-	/** On hexagons, the position beyond a line clue's edge (where the clue is drawn). @type {Record<string, string>} */
-	var BEHIND = {
-		s: "n",
-		se: "nw",
-		sw: "ne"
 	};
 	var HEX = geometryOf({
 		w: 1,
@@ -3023,7 +3011,7 @@ var gen = (function(exports) {
 		const comb = mask.reduce((a, b) => a + b, 0);
 		if (!given && comb < Math.max(12, size * (size <= 150 ? .35 : .2))) return null;
 		markEmpty(rng, board, features);
-		let lines = features.has("line") ? lineCandidates(board, mask, features) : [];
+		let lines = features.has("line") ? lineCandidates(board, features) : [];
 		if (teach === "line" || teach === "hole") lines = lines.filter((l) => l.cells.some((c) => board.honey[c]));
 		if (features.has("hole") && !lines.some((l) => l.atHole)) return null;
 		const limits = limitsFor(tier, board.n);
@@ -3277,31 +3265,37 @@ var gen = (function(exports) {
 			if (features.has(kind)) board.mark[c] = RUN_MARK[kind];
 		}
 	}
-	/** Every line clue the comb allows: on a cell whose top edge faces the outside (or a hole, with the feature). */
-	function lineCandidates(board, mask, features) {
-		const { w, h } = board;
-		const outside = outsideGaps(mask, w, h);
+	/**
+	* Every line clue the comb allows: on a cell whose edge faces the outside (or a hole, with the feature) against the
+	* line's direction. A block may start one at any unit of the side facing that way.
+	*/
+	function lineCandidates(board, features) {
+		const { w, geo } = board;
+		const outside = outsideOf(board);
 		const out = [];
-		for (let c = 0; c < board.n; c++) {
-			const [x, y] = board.pos[c];
-			for (const dir of LINE_DIRS) {
-				const p = step(w, h, x, y, BEHIND[dir]);
-				const atHole = !!p && !mask[p[1] * w + p[0]] && !outside[p[1] * w + p[0]];
-				if (p && mask[p[1] * w + p[0]]) continue;
-				if (atHole && !features.has("hole")) continue;
-				const line = makeLine(board, c, dir);
-				if (line.cells.length < 2 || line.cells.length > MAX_LINE || span(board, line) > MAX_LINE + 2) continue;
-				if (crossesOutside(board, line, outside)) continue;
-				line.atHole = atHole;
-				const flags = line.cells.map((v) => board.honey[v] === 1);
-				const k = flags.filter(Boolean).length;
-				if (board.n > 200 && k > 6) continue;
-				const jumps = line.cells.some((v, i) => i > 0 && !adjacent(board, line.cells[i - 1], v, dir));
-				if (features.has("lineRun") && !jumps && k >= 2 && k < flags.length) line.mod = isTogether(flags, false) ? 2 : 3;
-				out.push(line);
-			}
+		for (let c = 0; c < board.n; c++) for (const dir of geo.lineDirs) for (const [x, y] of unitsOf(board, c)) {
+			if (!geo.starts(x, y, dir)) continue;
+			const p = geo.behind(x, y, dir);
+			if ((p ? board.idx[p[1] * w + p[0]] : -1) >= 0) continue;
+			const atHole = !!p && !outside[p[1] * w + p[0]];
+			if (atHole && !features.has("hole")) continue;
+			const line = makeLine(board, c, dir, 1, [x, y]);
+			if (line.cells.length < 2 || line.cells.length > MAX_LINE || span(board, line) > MAX_LINE + 2) continue;
+			if (crossesOutside(board, line, outside)) continue;
+			line.atHole = atHole;
+			const flags = line.cells.map((v) => board.honey[v] === 1);
+			const k = flags.filter(Boolean).length;
+			if (board.n > 200 && k > 6) continue;
+			const jumps = walk(board, line).some(([p, q]) => board.idx[q * w + p] < 0);
+			if (features.has("lineRun") && !jumps && k >= 2 && k < flags.length) line.mod = isTogether(flags, false) ? 2 : 3;
+			out.push(line);
 		}
-		const drop = /* @__PURE__ */ new Set();
+		const drop = /* @__PURE__ */ new Set(), same = /* @__PURE__ */ new Map();
+		for (const l of out) {
+			const key = `${l.dir}:${l.cells.join(",")}`;
+			if (same.has(key)) drop.add(l);
+			else same.set(key, l);
+		}
 		for (const a of out) for (const b of out) {
 			if (a === b || a.dir !== b.dir || drop.has(a) || drop.has(b) || b.cells.length <= a.cells.length) continue;
 			if (b.cells.length - a.cells.length > 2 || !a.cells.every((c) => b.cells.includes(c))) continue;
@@ -3309,30 +3303,30 @@ var gen = (function(exports) {
 		}
 		return out.filter((l) => !drop.has(l));
 	}
-	/** How many positions a line runs over, from its clue to its last cell (gaps included). */
-	function span(board, line) {
-		const [x0, y0] = board.pos[line.cell], [x1, y1] = board.pos[line.cells[line.cells.length - 1]];
-		return Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) + 1;
-	}
-	/** Whether a line passes positions outside the comb between its cells (holes are fine). */
-	function crossesOutside(board, line, outside) {
-		const { w, h } = board;
-		let [x, y] = board.pos[line.cell];
-		const last = line.cells[line.cells.length - 1];
-		for (;;) {
-			const p = step(w, h, x, y, line.dir);
-			if (!p) return false;
-			[x, y] = p;
-			const i = y * w + x;
-			if (board.idx[i] === last) return false;
-			if (board.idx[i] < 0 && outside[i]) return true;
+	/** The positions a line passes from its start to its last cell (gaps between included; the last cell's first). */
+	function walk(board, line) {
+		const { w } = board, last = line.cells[line.cells.length - 1], out = [];
+		let p = line.at ?? board.pos[line.cell];
+		while (p) {
+			out.push(p);
+			if (board.idx[p[1] * w + p[0]] === last) break;
+			p = board.geo.next(p[0], p[1], line.dir);
 		}
+		return out;
 	}
-	/** Whether cell b follows cell a in direction dir. */
-	var adjacent = (board, a, b, dir) => {
-		const [x, y] = board.pos[a], p = step(board.w, board.h, x, y, dir);
-		return !!p && p[0] === board.pos[b][0] && p[1] === board.pos[b][1];
-	};
+	/** How many positions a line spans, from its start to its last cell. */
+	var span = (board, line) => walk(board, line).length;
+	/** Whether a line passes positions outside the comb between its cells (holes are fine). */
+	var crossesOutside = (board, line, outside) => walk(board, line).some(([x, y]) => board.idx[y * board.w + x] < 0 && outside[y * board.w + x]);
+	/** The positions a cell covers (one but on blocks; kept on the board). */
+	function unitsOf(board, c) {
+		if (board.tiling !== "blocks") return [board.pos[c]];
+		if (!board._units) {
+			board._units = Array.from({ length: board.n }, () => []);
+			for (let i = 0; i < board.w * board.h; i++) if (board.idx[i] >= 0) board._units[board.idx[i]].push([i % board.w, Math.floor(i / board.w)]);
+		}
+		return board._units[c];
+	}
 	/** The longest line clue: longer ones count too many cells to be of use until late (and invite miscounting). */
 	var MAX_LINE = 12;
 	/** Whether a line clue's number would sit on another's (rules.js linesClash). */
@@ -3340,22 +3334,6 @@ var gen = (function(exports) {
 		const at = (m) => [...m.at ?? board.pos[m.cell], m.dir];
 		return lines.some((m) => linesClash(at(l), at(m), board.geo));
 	};
-	/** Gaps that touch the board's border through other gaps. */
-	function outsideGaps(mask, w, h) {
-		const out = new Uint8Array(w * h);
-		const stack = [];
-		for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && !mask[y * w + x]) stack.push(y * w + x);
-		while (stack.length) {
-			const i = stack.pop();
-			if (out[i]) continue;
-			out[i] = 1;
-			for (const d of DIRS) {
-				const q = step(w, h, i % w, Math.floor(i / w), d);
-				if (q && !mask[q[1] * w + q[0]]) stack.push(q[1] * w + q[0]);
-			}
-		}
-		return out;
-	}
 	/** Adds clues (start cells, line clues, radius counts) while the solver gets stuck, until it gets through. */
 	function grow(rng, board, lines, features, limits, teach) {
 		const solver = createSolver(board, {
@@ -3383,7 +3361,7 @@ var gen = (function(exports) {
 			if (best) addPatch(best);
 			return !!best;
 		};
-		const low = (c) => board.radius[c].filter((v) => v >= 0 && board.honey[v]).length <= 7;
+		const low = (c) => board.radius[c].filter((v) => v >= 0 && board.honey[v]).length <= 7 && (board.tiling !== "blocks" || board.radius[c].filter((v) => v >= 0).length <= 20);
 		const pool = {
 			line: shuffle(rng, [...lines]),
 			radius: features.has("radius") ? shuffle(rng, range(board.n).filter((c) => board.honey[c] && low(c))) : []
@@ -3543,20 +3521,8 @@ var gen = (function(exports) {
 	}
 	/** Whether cells lie on one straight line (a patch like that reads as a line clue). */
 	function straightCells(board, cells) {
-		const cube = cells.map((c) => {
-			const [x, y] = board.pos[c];
-			const r = y - (x - (x & 1)) / 2;
-			return [
-				x,
-				r,
-				-x - r
-			];
-		});
-		return [
-			0,
-			1,
-			2
-		].some((k) => cube.every((v) => v[k] === cube[0][k]));
+		const { geo } = board;
+		return geo.lineDirs.some((d) => geo.lineKeys(board, cells[0], d).some((k) => cells.every((c) => geo.lineKeys(board, c, d).includes(k))));
 	}
 	/**
 	* A new patch where the solver is stuck: the best of a few grown from capped cells not yet decided (an open cell inside
@@ -3589,21 +3555,15 @@ var gen = (function(exports) {
 	}
 	/** Whether some place outside the patch (a cell or a gap) has four or more of its six neighbours in it. */
 	function wraps(board, cells) {
-		const inside = new Set(cells.map((c) => board.pos[c][1] * board.w + board.pos[c][0]));
+		const { w, geo } = board, inside = /* @__PURE__ */ new Set();
+		for (const c of cells) for (const [x, y] of unitsOf(board, c)) inside.add(y * w + x);
 		const seen = /* @__PURE__ */ new Set();
-		for (const c of cells) {
-			const [x, y] = board.pos[c];
-			for (const d of DIRS) {
-				const q = step(board.w, board.h, x, y, d);
-				if (!q || inside.has(q[1] * board.w + q[0]) || seen.has(q[1] * board.w + q[0])) continue;
-				seen.add(q[1] * board.w + q[0]);
-				let k = 0;
-				for (const e of DIRS) {
-					const o = step(board.w, board.h, q[0], q[1], e);
-					if (o && inside.has(o[1] * board.w + o[0])) k++;
-				}
-				if (k >= 4) return true;
-			}
+		for (const i of inside) for (const [p, q] of geo.positionsAround(i % w, Math.floor(i / w))) {
+			const j = q * w + p;
+			if (inside.has(j) || seen.has(j)) continue;
+			seen.add(j);
+			const around = geo.positionsAround(p, q);
+			if (around.filter(([a, b]) => inside.has(b * w + a)).length >= (board.tiling === "hex" ? 4 : Math.ceil(around.length * 2 / 3))) return true;
 		}
 		return false;
 	}
@@ -3648,22 +3608,19 @@ var gen = (function(exports) {
 	}
 	/** The longest straight run of the cells over their count (three in a row and a stub reads as a line clue). */
 	function runShare(board, cells) {
-		const cube = new Set(cells.map((c) => {
-			const [x, y] = board.pos[c];
-			return `${x},${y - (x - (x & 1)) / 2}`;
-		}));
+		const { w, geo } = board, inside = new Set(cells);
 		let best = 1;
-		for (const key of cube) {
-			const [x, r] = key.split(",").map(Number);
-			for (const [dx, dr] of [
-				[0, 1],
-				[1, 0],
-				[1, -1]
-			]) {
-				let k = 1;
-				while (cube.has(`${x + dx * k},${r + dr * k}`)) k++;
-				best = Math.max(best, k);
+		for (const c of cells) for (const d of geo.lineDirs) {
+			let k = 1, at = c, p = board.pos[c];
+			for (;;) {
+				p = geo.next(p[0], p[1], d);
+				const v = p ? board.idx[p[1] * w + p[0]] : -1;
+				if (v === at) continue;
+				if (v < 0 || !inside.has(v)) break;
+				k++;
+				at = v;
 			}
+			best = Math.max(best, k);
 		}
 		return best / cells.length;
 	}
