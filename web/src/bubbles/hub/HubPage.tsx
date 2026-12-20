@@ -3,6 +3,7 @@
 // Endless (generated levels) and Workshop (levels players build).
 import { A, useLocation, useNavigate } from '@solidjs/router';
 import { createMemo, createSignal, For, Match, onMount, Show, Switch } from 'solid-js';
+import { fitTabs } from '../../shared/fitTabs';
 import { BackLink } from '../../shared/BackLink';
 import { HeadLinks } from '../../shared/account-ui';
 import { Icon } from '../../shared/Icon';
@@ -66,7 +67,7 @@ export function HubPage() {
           <h1>{t('title')} <span class="beta-tag" title={t('betaTitle')}>{t('beta')}</span></h1>
           <HeadLinks game="bubbles" onHelp={() => setHelp(true)} />
         </header>
-        <nav class="tabs" role="tablist">
+        <nav class="tabs" role="tablist" ref={(el) => onMount(() => fitTabs(el))}>
           <For each={TABS}>
             {(x) => (
               <button type="button" role="tab" aria-selected={tab() === x.id ? 'true' : 'false'} aria-label={t(x.label)}

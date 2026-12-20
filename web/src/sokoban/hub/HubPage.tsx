@@ -4,6 +4,7 @@
 // a reminder sits on top of everything but the daily challenges.
 import { useLocation, useNavigate } from '@solidjs/router';
 import { createSignal, For, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
+import { fitTabs } from '../../shared/fitTabs';
 import { BackLink } from '../../shared/BackLink';
 import { AccountPrompt, HeadLinks, SignInNotice, UsernamePrompt } from '../../shared/account-ui';
 import { Icon } from '../../shared/Icon';
@@ -66,7 +67,7 @@ export function HubPage() {
           <h1>Sokoban</h1>
           <HeadLinks game="sokoban" onHelp={() => setHelp(true)} />
         </header>
-        <nav class="tabs" role="tablist">
+        <nav class="tabs" role="tablist" ref={(el) => onMount(() => fitTabs(el))}>
           <For each={TABS}>
             {(x) => (
               <button type="button" role="tab" aria-selected={tab() === x.id ? 'true' : 'false'} aria-label={t(x.label)}

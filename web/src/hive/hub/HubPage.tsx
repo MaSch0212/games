@@ -2,6 +2,7 @@
 // the chapters that bring each clue stay in the order, unnamed).
 import { A, useLocation, useNavigate } from '@solidjs/router';
 import { createMemo, createSignal, For, Match, onMount, Show, Switch } from 'solid-js';
+import { fitTabs } from '../../shared/fitTabs';
 import { EndlessTab } from './EndlessTab';
 import { ChallengesTab } from './ChallengesTab';
 import { WorkshopTab } from './WorkshopTab';
@@ -60,7 +61,7 @@ export function HubPage() {
           <h1>{t('title')} <span class="beta-tag" title={t('betaTitle')}>{t('beta')}</span></h1>
           <HeadLinks game="hive" onHelp={() => setHelp(true)} />
         </header>
-        <nav class="tabs" role="tablist">
+        <nav class="tabs" role="tablist" ref={(el) => onMount(() => fitTabs(el))}>
           <For each={TABS}>
             {(x) => (
               <button type="button" role="tab" aria-selected={tab() === x.id ? 'true' : 'false'} aria-label={t(x.label)}
