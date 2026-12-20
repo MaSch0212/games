@@ -14,6 +14,7 @@ import { Badges, Pips, Stars, TipMark } from '../Stars';
 import { endless, type EndlessSettings } from '../state/endless';
 import { save } from '../state/save';
 import { CustomDialog } from './CustomDialog';
+import { TilingToggles } from './TilingToggles';
 
 export function EndlessTab(props: { filters: ReturnType<typeof createLevelFilters<HiveLevel>> }) {
   const navigate = useNavigate();
@@ -24,6 +25,7 @@ export function EndlessTab(props: { filters: ReturnType<typeof createLevelFilter
     <>
       <p class="muted center">{t('endlessIntro')}</p>
       <DifficultyRange labels={TIERS.map((d: string) => t('label.' + d))} value={endless.range()} onChange={(r) => endless.setRange(r)} />
+      <TilingToggles centered value={endless.tilings()} onChange={(l) => endless.setTilings(l)} />
       <div class="endless-bar">
         <button type="button" class="primary" data-sfx="open" onClick={() => setGenerating(endless.random())}><Icon name="play" /> {t('newLevel')}</button>
         <button type="button" data-sfx="open" onClick={() => setCustomizing(true)}><Icon name="sliders-horizontal" /> {t('customize')}</button>
@@ -42,8 +44,8 @@ export function EndlessTab(props: { filters: ReturnType<typeof createLevelFilter
       </VirtualGrid>
       <Show when={endless.count() && !shown().length}><p class="muted center">{filterText('noMatch')}</p></Show>
       <Show when={customizing()}>
-        <CustomDialog settings={endless.custom()} onCancel={() => setCustomizing(false)}
-          onGenerate={(s) => { endless.setCustom(s); setCustomizing(false); setGenerating(s); }} />
+        <CustomDialog settings={endless.custom()} tilings={endless.tilings()} onCancel={() => setCustomizing(false)}
+          onGenerate={(s) => { endless.setCustom(s); endless.setTilings(s.tilings); setCustomizing(false); setGenerating(s); }} />
       </Show>
       <Show when={generating()}>
         {(s) => <GeneratingDialog settings={s()} onDone={(l) => { setGenerating(null); navigate(`/hive/endless/${l.id}`); }} onClose={() => setGenerating(null)} />}

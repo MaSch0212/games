@@ -1,12 +1,13 @@
-// "Play custom": the difficulty and the clues of one Endless level (counts always come).
-import { For, onCleanup } from 'solid-js';
+// "Play custom": the difficulty, the clues (counts always come) and the cells of one Endless level.
+import { For, onCleanup, Show } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import { CUSTOM, DIFFICULTIES } from '../core/endless.js';
 import { t } from '../i18n';
 import type { Custom, Difficulty } from '../state/endless';
+import { TilingToggles } from './TilingToggles';
 
-export function CustomDialog(props: { settings: Custom; onCancel: () => void; onGenerate: (s: Custom) => void }) {
-  const [draft, set] = createStore<Custom>({ difficulty: props.settings.difficulty, feats: [...props.settings.feats] });
+export function CustomDialog(props: { settings: Custom; tilings?: string[]; onCancel: () => void; onGenerate: (s: Custom & { tilings: string[] }) => void }) {
+  const [draft, set] = createStore<Custom & { tilings: string[] }>({ difficulty: props.settings.difficulty, feats: [...props.settings.feats], tilings: [...(props.tilings ?? ['hex'])] });
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') props.onCancel(); };
   window.addEventListener('keydown', onKey);
   onCleanup(() => window.removeEventListener('keydown', onKey));
@@ -29,10 +30,15 @@ export function CustomDialog(props: { settings: Custom; onCancel: () => void; on
             </For>
           </div>
           <p class="muted small">{t('cluesHint')}</p>
+          {/* (Endless only: the editor's level has its tiling already) */}
+          <Show when={props.tilings}>
+            <h3>{t('setTilings')}</h3>
+            <TilingToggles value={draft.tilings} onChange={(l) => set('tilings', l)} />
+          </Show>
         </div>
         <div class="row">
           <button type="button" data-sfx="close" onClick={() => props.onCancel()}>{t('cancel')}</button>
-          <button type="button" class="primary" onClick={() => props.onGenerate({ difficulty: draft.difficulty, feats: [...draft.feats] })}>{t('generate')}</button>
+          <button type="button" class="primary" onClick={() => props.onGenerate({ difficulty: draft.difficulty, feats: [...draft.feats], tilings: [...draft.tilings] })}>{t('generate')}</button>
         </div>
       </div>
     </div>
