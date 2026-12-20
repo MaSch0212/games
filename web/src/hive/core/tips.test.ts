@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest';
 import { guess, newPlay } from './game.js';
-import { parse } from './rules.js';
+import { clueCells, clueHolds, parse } from './rules.js';
+import samples from '../dev/tiling-samples.json';
+import data from '../../../../server/internal/catalog/data/hive.json';
+const campaign = (data as any).levels ?? data;
 import { chargeTips, findTip, TIP_MAX, TIP_MS, tipsFor } from './tips.js';
 
 test('a tip names the next cell to work out and the clue that settles it', () => {
@@ -57,4 +60,35 @@ test('a tip names only clues the player can see', () => {
 test('a tip names the patch that settles a cell', () => {
   const b = parse({ w: 1, h: 3, rows: ['h', 'h', 'e'], marks: ['.', '.', '.'], lines: [], patches: ['a', 'a', '.'] });
   expect(findTip(b, newPlay(b).open)).toEqual({ cell: 0, honey: true, from: ['p0'], total: false });
+});
+
+// whether the clues `from` (and the honey total) alone, against what is open, leave the tip's cell only one way
+function settledBy(board: any, open: Uint8Array, tip: { cell: number; from: string[]; total: boolean }) {
+  const clues = tip.from.map((s) => (s[0] === 'l' ? { kind: 'line', line: board.lines[+s.slice(1)] } : s[0] === 'p' ? { kind: 'patch', cells: board.patches[+s.slice(1)].cells } : { kind: 'cell', cell: +s.slice(1) }));
+  const cellsOf = (k: any) => (k.kind === 'patch' ? k.cells : clueCells(board, k));
+  const all = tip.total ? [...Array(board.n).keys()] : [...new Set(clues.flatMap(cellsOf))];
+  const free = all.filter((c) => !open[c]);
+  if (free.length > 22) return true; // too many to try: not judged
+  const ways = new Set<number>();
+  for (let m = 0; m < 1 << free.length; m++) {
+    const honey = Uint8Array.from(board.honey);
+    free.forEach((c, i) => (honey[c] = (m >> i) & 1));
+    const b2 = { ...board, honey };
+    const ok = clues.every((k: any) => cellsOf(k).reduce((s: number, c: number) => s + honey[c], 0) === cellsOf(k).reduce((s: number, c: number) => s + board.honey[c], 0)
+      && (k.kind === 'patch' || clueHolds(b2, k)))
+      && (!tip.total || honey.reduce((s, v) => s + v, 0) === board.honey.reduce((s: number, v: number) => s + v, 0));
+    if (ok) ways.add(honey[tip.cell]);
+  }
+  return ways.size === 1;
+}
+
+test('every tip, played through each sample tiling level and the first campaign levels, is settled by the clues it lights', () => {
+  const levels = [...samples, ...campaign.slice(0, 40)];
+  for (const l of levels) {
+    const board = parse(l), open = Uint8Array.from(newPlay(board).open);
+    for (let tip = findTip(board, open); tip; tip = findTip(board, open)) {
+      if (tip.from.length || tip.total) expect(settledBy(board, open, tip), `${l.id} cell ${tip.cell} from ${tip.from}`).toBe(true);
+      open[tip.cell] = 1;
+    }
+  }
 });

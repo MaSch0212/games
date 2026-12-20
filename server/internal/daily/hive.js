@@ -1131,10 +1131,13 @@ var gen = (function(exports) {
 		const stamp = [];
 		const steps = [];
 		const why = /* @__PURE__ */ new Map();
+		const setAt = new Int32Array(n).fill(-1);
+		const bySrc = /* @__PURE__ */ new Map();
 		const because = (ctx, cells, srcs) => {
-			if (ctx === real) {
-				for (const c of cells) if (!why.has(c)) why.set(c, srcs);
-			}
+			if (ctx !== real) return;
+			const now = steps.length;
+			if (!srcs.every((s) => bySrc.get(s)?.cells.every((x) => setAt[x] !== now || cells.includes(x)) ?? true)) return;
+			for (const c of cells) if (!why.has(c)) why.set(c, srcs);
 		};
 		let unknown = n;
 		let total = null;
@@ -1148,6 +1151,7 @@ var gen = (function(exports) {
 			if (!con || !con.cells.length) return;
 			con.id = cons.length;
 			cons.push(con);
+			bySrc.set(con.src, con);
 			stamp.push(steps.length);
 			con.nb = [];
 			if (!con.total) {
@@ -1188,6 +1192,7 @@ var gen = (function(exports) {
 			kinds: /* @__PURE__ */ new Set(),
 			set(c, v) {
 				state[c] = v;
+				setAt[c] = steps.length;
 				unknown--;
 				for (const id of byCell[c]) {
 					q1.add(id);
@@ -1200,6 +1205,7 @@ var gen = (function(exports) {
 			}
 		};
 		for (let c = 0; c < n; c++) if (board.open[c]) real.set(c, board.honey[c]);
+		setAt.fill(-1);
 		return {
 			state,
 			steps,
@@ -1434,12 +1440,13 @@ var gen = (function(exports) {
 				let d = 0;
 				if (ctx.depth) for (const c of con.cells) d = Math.max(d, ctx.depth.get(c) ?? 0);
 				ctx.at = d + 1;
-				for (const [c, v] of single(con, st)) if (st[c] < 0) {
+				const got = single(con, st).filter(([c]) => st[c] < 0);
+				for (const [c, v] of got) {
 					ctx.set(c, v, d + 1);
 					decided.push(c);
 					credit(ctx.kinds, con, !byCount);
-					because(ctx, [c], [con.src]);
 				}
+				if (got.length) because(ctx, got.map(([c]) => c), [con.src]);
 			}
 			return decided;
 		}

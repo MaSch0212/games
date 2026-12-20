@@ -91,7 +91,16 @@ export function createSolver(board, opts = {}) {
   const steps = [];
   // per cell decided without a trial: the clues that decided it ('c<cell>', 'l<line>', 'p<patch>' or 'total'), for tips
   const why = new Map();
-  const because = (ctx, cells, srcs) => { if (ctx === real) for (const c of cells) if (!why.has(c)) why.set(c, srcs); };
+  // a reason counts only when its clues rest on what was known before this step: within a step the solver goes on
+  // from its own decisions, which the player does not see yet
+  const setAt = new Int32Array(n).fill(-1); // per cell: the step in which the real solve decided it
+  const bySrc = new Map(); // 'c3', 'l0', ... -> constraint
+  const because = (ctx, cells, srcs) => {
+    if (ctx !== real) return;
+    const now = steps.length;
+    if (!srcs.every((s) => bySrc.get(s)?.cells.every((x) => setAt[x] !== now || cells.includes(x)) ?? true)) return;
+    for (const c of cells) if (!why.has(c)) why.set(c, srcs);
+  };
   let unknown = n;
   let total = null;
   const mark = new Int32Array(n); // scratch: cells of the constraint being paired
@@ -107,6 +116,7 @@ export function createSolver(board, opts = {}) {
     if (!con || !con.cells.length) return;
     con.id = cons.length;
     cons.push(con);
+    bySrc.set(con.src, con);
     stamp.push(steps.length);
     // constraints sharing a cell, kept both ways (the total pairs with everything near the end, separately)
     con.nb = [];
@@ -136,6 +146,7 @@ export function createSolver(board, opts = {}) {
     kinds: new Set(),
     set(c, v) {
       state[c] = v;
+      setAt[c] = steps.length;
       unknown--;
       for (const id of byCell[c]) { q1.add(id); dirty.add(id); stamp[id] = steps.length; }
       // opts.reveal false: a cell decided keeps its clue to itself (what the clues in view settle, nothing after)
@@ -146,6 +157,7 @@ export function createSolver(board, opts = {}) {
   };
 
   for (let c = 0; c < n; c++) if (board.open[c]) real.set(c, board.honey[c]);
+  setAt.fill(-1); // open from the start: known before any step
 
   return {
     state, steps, cons, why,
@@ -314,7 +326,9 @@ export function createSolver(board, opts = {}) {
       let d = 0;
       if (ctx.depth) for (const c of con.cells) d = Math.max(d, ctx.depth.get(c) ?? 0);
       ctx.at = d + 1;
-      for (const [c, v] of single(con, st)) if (st[c] < 0) { ctx.set(c, v, d + 1); decided.push(c); credit(ctx.kinds, con, !byCount); because(ctx, [c], [con.src]); }
+      const got = single(con, st).filter(([c]) => st[c] < 0);
+      for (const [c, v] of got) { ctx.set(c, v, d + 1); decided.push(c); credit(ctx.kinds, con, !byCount); }
+      if (got.length) because(ctx, got.map(([c]) => c), [con.src]);
     }
     return decided;
   }
