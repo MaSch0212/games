@@ -96,12 +96,16 @@ function rateSteps(board, solved) {
   return { tier, score, peak, stats: st };
 }
 
-/** [most mistakes for two stars, for three stars]: more room for more hard steps and a bigger board. */
+/**
+ * [most mistakes for two stars, for three stars]: three stars allow a mistake on every level (no mistake at all is the
+ * Flawless badge's), one more per four hard steps and per 100 capped cells; two stars allow twice that.
+ * Easy and Medium 1 / 2, Hard about 2 / 4, Master about 3 / 6, a full-size Master 5 / 10.
+ */
 /** @param {{ solved: boolean, steps: any[], state?: Int8Array, why?: Map<number, string[]> }} [solved] */
 export function starLines(board, tier, solved = solve(board)) {
   let capped = 0;
   for (let c = 0; c < board.n; c++) if (!board.open[c]) capped++;
   const hard = solved.steps.filter((s) => s.level > 1).length;
-  const three = Math.floor(hard / 12 + capped / 450);
-  return [three + 1 + Math.floor(hard / 8 + capped / 450), three];
+  const three = 1 + Math.floor(hard / 4 + capped / 100);
+  return [2 * three, three];
 }

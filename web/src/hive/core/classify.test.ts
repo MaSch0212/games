@@ -25,12 +25,13 @@ test('an unsolvable level has no tier', () => {
   expect(rate(parse({ w: 1, h: 2, rows: ['e', 'h'], marks: ['n', '.'], lines: [] })).tier).toBe(0);
 });
 
-test('star lines grow with the hard steps and the board', () => {
+test('star lines: one mistake still earns three stars, more on harder and bigger boards', () => {
   const steps = (k: number) => ({ solved: true, state: new Int8Array(0), steps: Array.from({ length: k }, () => ({ cells: [0], level: 2 })) });
-  expect(starLines(full(5, 5), 1, steps(0))).toEqual([1, 0]);
+  expect(starLines(full(5, 5), 1, steps(0))).toEqual([2, 1]);
+  expect(starLines(full(8, 6), 3, steps(4))).toEqual([4, 2]);
   const [two, three] = starLines(full(33, 17), 5, steps(30));
-  expect(Math.abs(two - 8)).toBeLessThanOrEqual(1);
-  expect(Math.abs(three - 3)).toBeLessThanOrEqual(1);
+  expect(three).toBeGreaterThanOrEqual(8);
+  expect(two).toBe(2 * three);
 });
 
 test('several pairs or trials found at once cost more in all, less each', () => {
