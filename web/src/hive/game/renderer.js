@@ -1,7 +1,7 @@
 // Hive's board on a canvas: its cells (hexagons, octagons and squares, or blocks: core/tilings), wax caps, amber honey,
 // dark comb with its counts, line clues on tabs outside the comb, hint overlays, and Pim on a wooden ledge in the lower
-// left corner, in a beekeeper's hat (unless he wears a holiday outfit) beside his smoker. The canvas is transparent: the
-// comb sits on the page. The board is fit to the stage; the wheel or two fingers zoom, a drag pans (a little past the
+// left corner, in a beekeeper's hat (unless he wears a holiday outfit) beside his smoker. A holiday's looks on all of
+// it: festive.js. The canvas is transparent: the comb sits on the page. The board is fit to the stage; the wheel or two fingers zoom, a drag pans (a little past the
 // edges, so a cell under Pim can be moved out). Paused, the board fades to the comb's bare shape: no numbers, no clues.
 //
 // Performance (as Bubbles' renderer): the cells are drawn from pictures cached per kind and size, the static board is
@@ -16,6 +16,7 @@ import { APART, HIDDEN, RADIUS, TOGETHER, clueValue } from '../core/rules.js';
 import { UNIT } from '../core/tilings/blocks.js';
 import { cornerJoints } from '../core/tilings/joints.js';
 import { badgeAt, badgesOf, patchAt, patchEdges } from './patches.js';
+import { capVariant, decorateCap, drawBat, drawLedgeDecor, drawPuff, drawTrail } from './festive.js';
 import { lowerChain, pickCell, scaled, shapePath, standPath, upperChain } from './shape-path.js';
 
 const IDLE_FPS = 24;
@@ -151,8 +152,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const layer = document.createElement('canvas');
   const lctx = layer.getContext('2d');
   let C = PALETTE[theme()];
-  const deco = holiday();
-  setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today()));
+  // the help cards' small boards stay plain: they show what a cell means
+  const deco = opts.silent ? null : holiday();
+  setDeco(holiday(), wardrobe.worn(), holiday() === 'christmas' && christmasDays(today())); // Pim's outfit (shared)
 
   // board units: a hexagon's radius is 1; the cells' middles and outlines come from the board's tiling (core/tilings)
   let centres = null, outlines = null;
@@ -234,7 +236,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const u = unit();
     ox = IL + (W - IL - IR - BW * u) / 2; oy = (H - BH * u) / 2;
     if (opts.silent) return;
-    const px1 = PIM * 1.75, py0 = H - PIM * 1.35;
+    const px1 = PIM * (deco ? 1.95 : 1.75), py0 = H - PIM * 1.35; // a holiday's ledge is longer (its props)
     const under = () => {
       for (let c = 0; c < board.n; c++) {
         const [sx, sy] = toScreen(cx(c), cy(c));
@@ -294,7 +296,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const o = outlineOf(c), dpr = pixelRatio(), S = unit() * dpr, rr = S * 0.97, hex = o.key === 'hex';
     /** the outline at a hexagon's size f, in device px */
     const at = (f) => scaled(o, f).map(([x, y]) => /** @type {[number, number]} */ ([x * S, y * S]));
-    const top = at(0.97), px = Math.ceil(2 * reach(top)) + 4, key = `${kind}|${o.key}|${px}`;
+    // a cap's holiday picture: one of a few per holiday (festive.js), by the cell
+    const v = kind === 'cap' && !opts.editor ? capVariant(deco, c) : 0;
+    const top = at(0.97), px = Math.ceil(2 * reach(top)) + 4, key = `${kind}|${o.key}|${px}|${v}`;
     let pic = sprites.get(key);
     if (pic) return pic;
     pic = document.createElement('canvas');
@@ -335,6 +339,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       g.beginPath();
       for (const [x, y] of upperChain(at(0.97 * 0.92))) g.lineTo(m + x, m + y);
       g.lineWidth = Math.max(1, rr * 0.07); g.strokeStyle = 'rgba(255, 255, 255, 0.45)'; g.stroke();
+      if (deco && !opts.editor) decorateCap(g, deco, v, { m, top, upper: upperChain(top), ex, ey, rr });
     } else {
       // an opened cell: the same wax wall round every one, only what is inside differs (honey, or the empty hollow)
       const wall = g.createLinearGradient(m, m - ey, m, m + ey);
@@ -574,8 +579,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   /** The smoker's spout, CSS px (bees and smoke come out of it). */
   const spout = () => [mx(PX + PR * 2.05), pimY() - PR * 0.55];
   /** The ledge: a wooden step in the corner, Pim's ground. */
-  function drawLedge() {
-    const top = pimY() + PR * 0.9, w = PX + PR * 2.75;
+  function drawLedge(now) {
+    // at a holiday the ledge is longer: its props stand past the smoker
+    const top = pimY() + PR * 0.9, w = PX + PR * (deco ? 3.7 : 2.75);
     const wood = ctx.createLinearGradient(0, top, 0, H);
     wood.addColorStop(0, '#c48a47'); wood.addColorStop(0.18, '#9a6430'); wood.addColorStop(1, '#6e431c');
     ctx.fillStyle = wood;
@@ -588,6 +594,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     for (const f of [0.45, 0.75]) { const y = top + (H - top) * f; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
     ctx.strokeStyle = 'rgba(255, 230, 190, 0.12)';
     for (let k = 0; k < 4; k++) { const y = top + 6 + k * 3.5; ctx.beginPath(); ctx.moveTo(4 + k * 9, y); ctx.quadraticCurveTo(w * 0.5, y + 1.5, w - 10 - k * 6, y); ctx.stroke(); }
+    drawLedgeDecor(ctx, deco, { top, w, H, r: PR, px: PX, sx: PX + PR * 2.05, now });
   }
 
   /** The smoker: a tin can with a hinged spout lid, and its leather bellows; smoke curls from the spout. */
@@ -610,12 +617,14 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     ctx.fillStyle = tin;
     ctx.beginPath(); ctx.moveTo(bx - w / 2, base - h * 0.78); ctx.quadraticCurveTo(bx - w * 0.2, base - h * 1.12, bx + w * 0.02, base - h * 1.18);
     ctx.lineTo(bx + w * 0.22, base - h * 1.22); ctx.lineTo(bx + w * 0.26, base - h * 1.08); ctx.quadraticCurveTo(bx + w * 0.4, base - h * 0.95, bx + w / 2, base - h * 0.78); ctx.closePath(); ctx.fill(); ctx.stroke();
-    for (const p of smoke) {
+    smoke.forEach((p, i) => {
       const a = (now - p.t0) / 1800;
-      if (a < 0 || a >= 1) continue;
+      if (a < 0 || a >= 1) return;
+      const x = bx + w * 0.2 + p.dx * a * r * 1.6 + a * r * 0.6, y = base - h * 1.25 - a * r * 2.2;
+      if (drawPuff(ctx, deco, x, y, r * (0.22 + 0.22 * a), a, Math.round(p.t0) + i)) return; // the holiday's puff
       ctx.fillStyle = `rgba(235, 235, 230, ${0.45 * (1 - a)})`;
-      ctx.beginPath(); ctx.arc(bx + w * 0.2 + p.dx * a * r * 1.6 + a * r * 0.6, base - h * 1.25 - a * r * 2.2, r * (0.14 + 0.32 * a), 0, Math.PI * 2); ctx.fill();
-    }
+      ctx.beginPath(); ctx.arc(x, y, r * (0.14 + 0.32 * a), 0, Math.PI * 2); ctx.fill();
+    });
   }
 
   /**
@@ -629,7 +638,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     // mirrored: everything of his drawn as on the left, then flipped over to the right
     if (mirror) ctx.setTransform(-dpr, 0, 0, dpr, W * dpr, 0); else ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     use(ctx);
-    drawLedge();
+    drawLedge(now);
     drawSmoker(now);
     const o = { lookX: 0.6, lookY: -0.1, bang: false };
     const flinch = pim.flinchT0 >= 0 ? now - pim.flinchT0 : -1;
@@ -731,7 +740,14 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       } else if (f.kind === 'bee' && !opts.silent) { // a bee from Pim's smoker to the opened cell
         const [hx, hy] = spout(), mx = (hx + sx) / 2, my = Math.min(hy, sy) - 60;
         const q = 1 - (1 - p) ** 2, x = (1 - q) ** 2 * hx + 2 * (1 - q) * q * mx + q * q * sx, y = (1 - q) ** 2 * hy + 2 * (1 - q) * q * my + q * q * sy;
-        drawBee(ctx, x, y + Math.sin(now / 40) * 1.5, Math.max(6, Math.min(12, u * 0.35)), Math.atan2(sy - hy, sx - hx) * 0.3);
+        const bs = Math.max(6, Math.min(12, u * 0.35));
+        // its trail (a holiday's sparkles, hearts or snowflakes): where it was a little before
+        if (deco && deco !== 'halloween') for (let k = 1; k <= 3; k++) {
+          const qk = Math.max(0, q - k * 0.07), tx = (1 - qk) ** 2 * hx + 2 * (1 - qk) * qk * mx + qk * qk * sx, ty = (1 - qk) ** 2 * hy + 2 * (1 - qk) * qk * my + qk * qk * sy;
+          ctx.globalAlpha = 1 - k * 0.28; drawTrail(ctx, deco, tx, ty, bs, now, k); ctx.globalAlpha = 1;
+        }
+        if (deco === 'halloween') drawBat(ctx, x, y + Math.sin(now / 40) * 1.5, bs * 1.1, now);
+        else drawBee(ctx, x, y + Math.sin(now / 40) * 1.5, bs, Math.atan2(sy - hy, sx - hx) * 0.3);
       }
     }
     // the tip's cell: a ring breathing in and out
