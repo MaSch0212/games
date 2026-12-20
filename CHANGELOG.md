@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.9.0 (2026-12-20)
+
+### ✨ New features
+
+- Before an update changes the database, the server saves a copy of it next to the database file (games.db.v<schema>-<time>.bak), so an update can be undone. ([`03a8a9f`](https://github.com/MaSch0212/games/commit/03a8a9f0824c81c03bf1df740f32450c91fee585)) by @claude
+
+### 💎 Improvements
+
+- The box-pushing game is now called Crates and lives at /crates. Old links and bookmarks still work and lead to the same page; your progress, levels and achievements move over by themselves. ([`03a8a9f`](https://github.com/MaSch0212/games/commit/03a8a9f0824c81c03bf1df740f32450c91fee585)) by @claude
+
 ## v1.8.1 (2026-12-20)
 
 ### ✨ New features
