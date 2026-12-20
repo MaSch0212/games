@@ -357,7 +357,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   /** The header's corner: Help, and before it the daily's results and, once won, a copy to edit */
   const headActions = (): HeadAction[] => [
     ...(showResults ? [{ icon: 'podium', label: t('results'), title: t('resultsTitle'), sfx: 'open', onClick: showResults }] : []),
-    ...(canEdit() ? [{ icon: 'pencil', label: t('editCopy'), title: t('editCopyTitle'), onClick: openInEditor }] : []),
+    ...(canEdit() ? [{ icon: 'pencil', label: t('editCopyBtn'), title: t('editCopyTitle'), onClick: openInEditor }] : []),
   ];
 
   return (
