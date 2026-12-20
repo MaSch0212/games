@@ -3,7 +3,7 @@
 import { TIERS, maxScore, rate, starLines } from './classify.js';
 import { DIRS, LINE_DIRS, step } from './grid.js';
 import { makeRng, shuffle } from './random.js';
-import { APART, BEHIND, HIDDEN, PLAIN, RADIUS, TOGETHER, isTogether, linesClash, makeLine, parse, serialize } from './rules.js';
+import { APART, BEHIND, HIDDEN, PLAIN, RADIUS, TOGETHER, atHole, isTogether, linesClash, makeLine, parse, serialize } from './rules.js';
 import { STYLES, shape } from './shapes.js';
 import { createSolver, outsideOf, solve } from './solver.js';
 
@@ -156,12 +156,6 @@ function strip(board, feature) {
   return b;
 }
 
-/** Whether a line clue sits at a hole (the gap behind it does not reach the border). */
-function atHole(board, l) {
-  const [x, y] = board.pos[l.cell];
-  const p = step(board.w, board.h, x, y, BEHIND[l.dir]);
-  return !!p && !outsideOf(board)[p[1] * board.w + p[0]];
-}
 
 /** The asked features no step of the solution uses (`hidden`: none hidden). */
 export function unused(board, features, solved) {
@@ -389,8 +383,8 @@ const MAX_LINE = 12;
 
 /** Whether a line clue's number would sit on another's (rules.js linesClash). */
 const clashes = (board, lines, l) => {
-  const at = (m) => /** @type {[number, number, string]} */ ([...board.pos[m.cell], m.dir]);
-  return lines.some((m) => linesClash(at(l), at(m)));
+  const at = (m) => /** @type {[number, number, string]} */ ([...(m.at ?? board.pos[m.cell]), m.dir]);
+  return lines.some((m) => linesClash(at(l), at(m), board.geo));
 };
 
 /** Gaps that touch the board's border through other gaps. */

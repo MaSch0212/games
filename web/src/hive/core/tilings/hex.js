@@ -6,6 +6,8 @@ const SQ3 = Math.sqrt(3);
 const BEHIND = { s: 'n', se: 'nw', sw: 'ne' };
 /** A line clue's edge: its outward direction, and how its number turns to read along the line. */
 const EDGE = { s: { nx: 0, ny: -1, rot: 0 }, se: { nx: -SQ3 / 2, ny: -0.5, rot: -Math.PI / 3 }, sw: { nx: SQ3 / 2, ny: -0.5, rot: Math.PI / 3 } };
+/** Where a line clue's number sits, in cell radii from its cell, to tell clashes (rules.js linesClash). */
+const LABEL = { s: [0, -1.25], se: [-1.08, -0.62], sw: [1.08, -0.62] };
 /** How far a clue's tab sits out past its edge by the cell's side (renderer.js draws it there). */
 const TAB_SIDE = 0.16;
 /** The corners, clockwise from the top-left; edge k runs from corner k to k + 1 and faces DIRS[k]. @type {[number, number][]} */
@@ -37,6 +39,11 @@ export function hexGeometry(w, h) {
     outline: () => ({ key: 'hex', points: CORNERS }),
     edges: (board, c) => CORNERS.map((a, k) => ({ a, b: CORNERS[(k + 1) % 6], nb: board.rings[c][k], n: NORMALS[k] })),
     fields: () => ({}),
+    clash(a, b) {
+      const label = ([x, y, dir]) => { const [px, py] = at(x, y); return [px + LABEL[dir][0], py + LABEL[dir][1]]; };
+      const [p, q] = label(a), [r, s] = label(b);
+      return Math.hypot(p - r, q - s) < 1.3;
+    },
     tab(x, y, dir) {
       const e = EDGE[dir], d = SQ3 / 2 + 0.5 - e.ny * TAB_SIDE, [px, py] = at(x, y);
       return { x: px + e.nx * d, y: py + e.ny * d, rot: e.rot };

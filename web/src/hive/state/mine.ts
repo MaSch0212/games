@@ -19,7 +19,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 
 type Line = [number, number, string, string];
 /** The comb of a level: what the editor changes. */
-export type Layout = { w: number; h: number; rows: string[]; marks: string[]; lines: Line[]; patches?: string[] };
+export type Layout = { w: number; h: number; rows: string[]; marks: string[]; lines: Line[]; patches?: string[]; tiling?: 'oct' | 'blocks'; blocks?: string[] };
 
 /** What the editor's check found (core/check.js), as kept with the level (and as the server takes it). */
 export type HiveCheck =
@@ -42,17 +42,19 @@ export type MyHiveLevel = Layout & {
 
 export type PublishResult = 'ok' | 'offline' | 'signin' | 'refused' | 'error';
 
-// a level without patches keeps the key it had before there were patches
-const layoutKey = (l: Layout) => JSON.stringify([l.w, l.h, l.rows, l.marks, l.lines, ...(l.patches ? [l.patches] : [])]);
+// a level without patches keeps the key it had before there were patches, a hexagon level the key from before tilings
+const layoutKey = (l: Layout) => JSON.stringify([l.w, l.h, l.rows, l.marks, l.lines, ...(l.patches ? [l.patches] : []), ...(l.tiling ? [l.tiling, l.blocks ?? []] : [])]);
 const strings = (a: unknown, n: number) => Array.isArray(a) && a.length === n && a.every((r) => typeof r === 'string');
 const copyLayout = (l: Layout): Layout => ({
   w: l.w, h: l.h, rows: [...l.rows], marks: [...l.marks], lines: l.lines.map((x) => [...x] as Line), ...(l.patches ? { patches: [...l.patches] } : {}),
+  ...(l.tiling ? { tiling: l.tiling } : {}), ...(l.blocks ? { blocks: [...l.blocks] } : {}),
 });
 
 function isLevel(x: unknown): x is MyHiveLevel {
   const l = x as MyHiveLevel;
   return !!l && typeof l.id === 'string' && UUID.test(l.id) && typeof l.name === 'string' && Number.isInteger(l.w) && l.w >= 1 &&
-    Number.isInteger(l.h) && l.h >= 1 && strings(l.rows, l.h) && strings(l.marks, l.h) && (l.patches === undefined || strings(l.patches, l.h)) && typeof l.updatedAt === 'number';
+    Number.isInteger(l.h) && l.h >= 1 && strings(l.rows, l.h) && strings(l.marks, l.h) && (l.patches === undefined || strings(l.patches, l.h)) &&
+    (l.tiling === undefined || l.tiling === 'oct' || l.tiling === 'blocks') && (l.blocks === undefined || strings(l.blocks, l.h)) && typeof l.updatedAt === 'number';
 }
 
 /** A level as stored or received, with a check that makes sense (or none: "unknown" is the server's word for none). */
@@ -73,7 +75,7 @@ export function playable(l: Pick<MyHiveLevel, 'id' | 'name' | 'check'> & Layout)
   const c = l.check;
   if (!c || c.status !== 'ok') return null;
   return {
-    id: l.id, w: l.w, h: l.h, rows: l.rows, marks: l.marks, lines: l.lines, ...(l.patches ? { patches: l.patches } : {}), tier: c.tier, label: TIERS[c.tier - 1],
+    id: l.id, w: l.w, h: l.h, rows: l.rows, marks: l.marks, lines: l.lines, ...(l.patches ? { patches: l.patches } : {}), ...(l.tiling ? { tiling: l.tiling } : {}), ...(l.blocks ? { blocks: l.blocks } : {}), tier: c.tier, label: TIERS[c.tier - 1],
     stars: [c.stars[0], c.stars[1]], par: c.par, features: c.features, name: l.name,
   };
 }

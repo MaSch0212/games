@@ -7,9 +7,9 @@
 import { TIERS, rate, starLines } from './classify.js';
 import { featuresOf } from './endless.js';
 import { generate } from './generator.js';
-import { MAX_H, MAX_W, step } from './grid.js';
+import { MAX_H, MAX_W } from './grid.js';
 import { parSeconds } from './par.js';
-import { APART, BEHIND, HIDDEN, PLAIN, RADIUS, TOGETHER, levelErrors, parse } from './rules.js';
+import { APART, HIDDEN, PLAIN, RADIUS, TOGETHER, atHole, levelErrors, parse } from './rules.js';
 import { outsideOf, solve } from './solver.js';
 
 /** The tier names as the server keeps them (capitalised). */
@@ -27,13 +27,10 @@ export function featuresUsed(board) {
     else if (m === APART) f.add('apart');
     else if (m === HIDDEN) f.add('hidden');
   }
-  const outside = board.lines.length ? outsideOf(board) : null;
   for (const l of board.lines) {
     f.add('line');
     if (l.mod === TOGETHER || l.mod === APART) f.add('lineRun');
-    const [x, y] = board.pos[l.cell];
-    const p = step(board.w, board.h, x, y, BEHIND[l.dir]);
-    if (p && board.idx[p[1] * board.w + p[0]] < 0 && !outside[p[1] * board.w + p[0]]) f.add('hole');
+    if (atHole(board, l)) f.add('hole');
   }
   if (board.patches?.length) f.add('patch');
   return ['count', 'together', 'apart', 'hidden', 'radius', 'line', 'lineRun', 'hole', 'patch'].filter((x) => f.has(x));

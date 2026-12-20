@@ -7,11 +7,13 @@ import { createSignal } from 'solid-js';
 const KEY = 'games.hive.progress';
 export type TipState = { held: number; charge: number; used: boolean };
 type Entry = { hash: string; open: string; mistakes: number; ms: number; tips?: TipState };
-type Layout = { id: string; rows: string[]; marks: string[]; lines: unknown[]; patches?: string[] };
+type Layout = { id: string; rows: string[]; marks: string[]; lines: unknown[]; patches?: string[]; tiling?: string; blocks?: string[] };
 
 export function layoutHash(lv: Layout) {
   let h = 2166136261;
-  for (const ch of lv.rows.join('/') + '|' + lv.marks.join('/') + '|' + JSON.stringify(lv.lines) + (lv.patches ? '|' + lv.patches.join('/') : '')) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  // a hexagon level (no tiling) keeps the hash it had before there were tilings
+  const tiling = lv.tiling ? '|' + lv.tiling + '|' + (lv.blocks ?? []).join('/') : '';
+  for (const ch of lv.rows.join('/') + '|' + lv.marks.join('/') + '|' + JSON.stringify(lv.lines) + (lv.patches ? '|' + lv.patches.join('/') : '') + tiling) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return (h >>> 0).toString(36);
 }
 

@@ -16,7 +16,7 @@ import { ResultsDialog } from './ResultsDialog';
 import { cellOpened, levelWon } from '../achievements';
 import { solve } from '../core/solver.js';
 import { cappedLeft, guess, honeyLeft, isWon, newPlay, stepOf } from '../core/game.js';
-import { APART, HIDDEN, RADIUS, TOGETHER, parse } from '../core/rules.js';
+import { APART, HIDDEN, RADIUS, TOGETHER, behindOf, parse } from '../core/rules.js';
 import { chargeTips, findTip, TIP_MAX, TIP_MS, tipsFor } from '../core/tips.js';
 import { t } from '../i18n';
 import type { HiveLevel } from '../levels';
@@ -69,9 +69,9 @@ function featuresOn(board: ReturnType<typeof parse>, def: HiveLevel) {
   if (board.lines.length) f.add('line');
   if (board.lines.some((l: { mod: number }) => l.mod === TOGETHER || l.mod === APART)) f.add('lineRun');
   if (def.features?.includes('hole') && board.lines.some((l: { cell: number; dir: string }) => {
-    const [x, y] = board.pos[l.cell], up = l.dir === 's' ? [x, y - 1] : l.dir === 'se' ? [x - 1, y - (x & 1 ? 0 : 1)] : [x + 1, y - (x & 1 ? 0 : 1)];
+    const up = behindOf(board, l);
     // a gap inside the board behind the clue's edge: a hole (the board's edge is not)
-    return up[0] >= 0 && up[1] >= 0 && up[0] < board.w && up[1] < board.h && board.idx[up[1] * board.w + up[0]] < 0 && board.lines.some((o: { cell: number; dir: string }) => o !== l && o.dir === l.dir);
+    return !!up && board.idx[up[1] * board.w + up[0]] < 0 && board.lines.some((o: { cell: number; dir: string }) => o !== l && o.dir === l.dir);
   })) f.add('hole');
   if (board.patches?.length) f.add('patch');
   return ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole', 'patch'].filter((k) => f.has(k));

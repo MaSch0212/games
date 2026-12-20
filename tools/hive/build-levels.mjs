@@ -36,8 +36,9 @@ function make(slot, index) {
   }
   if (!best) return null;
   const { level } = best.g;
-  // a level without patches keeps the id it had before there were patches
-  const rows = level.rows.join('/') + level.marks.join('/') + JSON.stringify(level.lines) + (level.patches ? level.patches.join('/') : '');
+  // a level without patches keeps the id it had before there were patches, a hexagon level the id from before tilings
+  const rows = level.rows.join('/') + level.marks.join('/') + JSON.stringify(level.lines) + (level.patches ? level.patches.join('/') : '') +
+    (level.tiling ? '|' + level.tiling + '|' + (level.blocks ?? []).join('/') : '');
   let h = 2166136261;
   for (const ch of rows) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return {

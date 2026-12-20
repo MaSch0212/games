@@ -112,6 +112,7 @@ export function blocksGeometry(w, h) {
       for (let i = bh - 1; i >= 0; i--) out.push({ a: [-a, -b + (i + 1) * UNIT], b: [-a, -b + i * UNIT], nb: cellAt(board, x0 - 1, y0 + i), n: [-1, 0] });
       return /** @type {{ a: [number, number], b: [number, number], nb: number, n: [number, number] }[]} */ (out);
     },
+    clash(a, b) { const p = this.tab(...a), q = this.tab(...b); return Math.hypot(p.x - q.x, p.y - q.y) < 0.9; },
     tab(x, y, dir) {
       const [px, py] = at(x, y);
       if (dir === 'e') { const d = UNIT / 2 + 0.5; return { x: px - d, y: py, rot: -Math.PI / 2 }; }

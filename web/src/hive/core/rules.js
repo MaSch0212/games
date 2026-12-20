@@ -18,21 +18,46 @@ const MARK_OF = { '.': NONE, n: PLAIN, c: TOGETHER, a: APART, q: HIDDEN, r: RADI
 const MARK_CH = ['.', 'n', 'c', 'a', 'q', 'r'];
 const MOD_OF = { '': PLAIN, c: TOGETHER, a: APART };
 const MOD_CH = { [PLAIN]: '', [TOGETHER]: 'c', [APART]: 'a' };
-/** The position beyond a line clue's edge (where the clue is drawn). @type {Record<string, string>} */
+/** On hexagons, the position beyond a line clue's edge (where the clue is drawn). @type {Record<string, string>} */
 export const BEHIND = { s: 'n', se: 'nw', sw: 'ne' };
 
-/** Where a line clue's number sits, in units of a cell's radius from its cell (top edge; upper-left; upper-right). */
-const LABEL = { s: [0, -1.25], se: [-1.08, -0.62], sw: [1.08, -0.62] };
-/** @param {[number, number, string]} l a line clue's cell and direction @returns {[number, number]} */
-const labelAt = ([x, y, dir]) => [x * 1.5 + LABEL[dir][0], (y + (x & 1) * 0.5) * Math.sqrt(3) + LABEL[dir][1]];
+const HEX = geometryOf({ w: 1, h: 1 });
 /**
- * Whether two line clues' numbers would sit on each other (closer than 1.3 radii): the generator never makes such a
- * pair and the editor never offers one. On one cell, the top clue clashes with either side one; the two sides do not.
- * @param {[number, number, string]} a @param {[number, number, string]} b
+ * Whether two line clues' numbers would sit on each other: the generator never makes such a pair and the editor never
+ * offers one. Hexagons (no geometry given): on one cell, the top clue clashes with either side one; the sides do not.
+ * @param {[number, number, string]} a @param {[number, number, string]} b @param {import('./tilings/index.js').Geometry} [geo]
  */
-export function linesClash(a, b) {
-  const [p, q] = labelAt(a), [r, s] = labelAt(b);
-  return Math.hypot(p - r, q - s) < 1.3;
+export function linesClash(a, b, geo = HEX) {
+  return geo.clash(a, b);
+}
+
+/** The position a line clue's edge faces (on the board, or null). */
+export function behindOf(board, line) {
+  const [x, y] = line.at ?? board.pos[line.cell];
+  return board.geo.behind(x, y, line.dir);
+}
+
+/** Whether a line clue starts at a hole: the gap behind its edge does not reach the board's border. */
+export function atHole(board, line) {
+  const p = behindOf(board, line);
+  return !!p && board.idx[p[1] * board.w + p[0]] < 0 && !outsideOf(board)[p[1] * board.w + p[0]];
+}
+
+/** Gaps that reach the board's border through other gaps (a gap not among them is a hole). Kept on the board. */
+export function outsideOf(board) {
+  if (board._outside) return board._outside;
+  const { w, h } = board;
+  const out = new Uint8Array(w * h);
+  const gap = (i) => board.idx[i] < 0;
+  const stack = [];
+  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && gap(y * w + x)) stack.push(y * w + x);
+  while (stack.length) {
+    const i = /** @type {number} */ (stack.pop());
+    if (out[i]) continue;
+    out[i] = 1;
+    for (const [p, q] of board.geo.positionsAround(i % w, Math.floor(i / w))) if (gap(q * w + p)) stack.push(q * w + p);
+  }
+  return (board._outside = out);
 }
 
 /**

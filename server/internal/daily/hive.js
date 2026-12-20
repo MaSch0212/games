@@ -232,73 +232,6 @@ var gen = (function(exports) {
 			seed: hash$1(holidayId(holiday, year, n))
 		};
 	}
-	// web/src/hive/core/grid.js
-	/** The six directions in ring order, clockwise from the top. */
-	var DIRS = [
-		"n",
-		"ne",
-		"se",
-		"s",
-		"sw",
-		"nw"
-	];
-	/** Directions a line clue counts in: from the cell's top edge down, upper-left edge down-right, upper-right down-left. */
-	var LINE_DIRS = [
-		"s",
-		"se",
-		"sw"
-	];
-	var EVEN = {
-		n: [0, -1],
-		ne: [1, -1],
-		se: [1, 0],
-		s: [0, 1],
-		sw: [-1, 0],
-		nw: [-1, -1]
-	};
-	var ODD = {
-		n: [0, -1],
-		ne: [1, 0],
-		se: [1, 1],
-		s: [0, 1],
-		sw: [-1, 1],
-		nw: [-1, 0]
-	};
-	/** The position one step from (x, y) in `dir`, or null off the board. */
-	function step(w, h, x, y, dir) {
-		const [dx, dy] = (x & 1 ? ODD : EVEN)[dir];
-		const nx = x + dx, ny = y + dy;
-		return nx < 0 || ny < 0 || nx >= w || ny >= h ? null : [nx, ny];
-	}
-	/** The six positions around (x, y) in DIRS order, null where off the board. */
-	function ring(w, h, x, y) {
-		return DIRS.map((d) => step(w, h, x, y, d));
-	}
-	var cube = (x, y) => {
-		const q = x, r = y - (x - (x & 1) >> 1);
-		return [
-			q,
-			r,
-			-q - r
-		];
-	};
-	/** The positions at distance 1 or 2 from (x, y) on the board (18 away from the border). */
-	function within2(w, h, x, y) {
-		const [a, b, c] = cube(x, y);
-		const out = [];
-		for (let nx = Math.max(0, x - 2); nx <= Math.min(w - 1, x + 2); nx++) for (let ny = Math.max(0, y - 3); ny <= Math.min(h - 1, y + 3); ny++) {
-			const [p, q, r] = cube(nx, ny);
-			const d = Math.max(Math.abs(p - a), Math.abs(q - b), Math.abs(r - c));
-			if (d >= 1 && d <= 2) out.push([nx, ny]);
-		}
-		return out;
-	}
-	/** The positions from (x, y), included, to the board's end along `dir`. */
-	function lineFrom(w, h, x, y, dir) {
-		const out = [];
-		for (let p = [x, y]; p; p = step(w, h, p[0], p[1], dir)) out.push(p);
-		return out;
-	}
 	// web/src/hive/core/tilings/blocks.js
 	/** A unit's side in board units (a hexagon's radius is 1). */
 	var UNIT = 1.6;
@@ -471,6 +404,10 @@ var gen = (function(exports) {
 				});
 				return out;
 			},
+			clash(a, b) {
+				const p = this.tab(...a), q = this.tab(...b);
+				return Math.hypot(p.x - q.x, p.y - q.y) < .9;
+			},
 			tab(x, y, dir) {
 				const [px, py] = at(x, y);
 				if (dir === "e") return {
@@ -506,6 +443,73 @@ var gen = (function(exports) {
 			}
 		};
 	}
+	// web/src/hive/core/grid.js
+	/** The six directions in ring order, clockwise from the top. */
+	var DIRS = [
+		"n",
+		"ne",
+		"se",
+		"s",
+		"sw",
+		"nw"
+	];
+	/** Directions a line clue counts in: from the cell's top edge down, upper-left edge down-right, upper-right down-left. */
+	var LINE_DIRS = [
+		"s",
+		"se",
+		"sw"
+	];
+	var EVEN = {
+		n: [0, -1],
+		ne: [1, -1],
+		se: [1, 0],
+		s: [0, 1],
+		sw: [-1, 0],
+		nw: [-1, -1]
+	};
+	var ODD = {
+		n: [0, -1],
+		ne: [1, 0],
+		se: [1, 1],
+		s: [0, 1],
+		sw: [-1, 1],
+		nw: [-1, 0]
+	};
+	/** The position one step from (x, y) in `dir`, or null off the board. */
+	function step(w, h, x, y, dir) {
+		const [dx, dy] = (x & 1 ? ODD : EVEN)[dir];
+		const nx = x + dx, ny = y + dy;
+		return nx < 0 || ny < 0 || nx >= w || ny >= h ? null : [nx, ny];
+	}
+	/** The six positions around (x, y) in DIRS order, null where off the board. */
+	function ring(w, h, x, y) {
+		return DIRS.map((d) => step(w, h, x, y, d));
+	}
+	var cube = (x, y) => {
+		const q = x, r = y - (x - (x & 1) >> 1);
+		return [
+			q,
+			r,
+			-q - r
+		];
+	};
+	/** The positions at distance 1 or 2 from (x, y) on the board (18 away from the border). */
+	function within2(w, h, x, y) {
+		const [a, b, c] = cube(x, y);
+		const out = [];
+		for (let nx = Math.max(0, x - 2); nx <= Math.min(w - 1, x + 2); nx++) for (let ny = Math.max(0, y - 3); ny <= Math.min(h - 1, y + 3); ny++) {
+			const [p, q, r] = cube(nx, ny);
+			const d = Math.max(Math.abs(p - a), Math.abs(q - b), Math.abs(r - c));
+			if (d >= 1 && d <= 2) out.push([nx, ny]);
+		}
+		return out;
+	}
+	/** The positions from (x, y), included, to the board's end along `dir`. */
+	function lineFrom(w, h, x, y, dir) {
+		const out = [];
+		for (let p = [x, y]; p; p = step(w, h, p[0], p[1], dir)) out.push(p);
+		return out;
+	}
 	// web/src/hive/core/tilings/hex.js
 	var SQ3 = Math.sqrt(3);
 	/** The position a line clue's edge faces (where the clue is drawn). */
@@ -531,6 +535,12 @@ var gen = (function(exports) {
 			ny: -.5,
 			rot: Math.PI / 3
 		}
+	};
+	/** Where a line clue's number sits, in cell radii from its cell, to tell clashes (rules.js linesClash). */
+	var LABEL = {
+		s: [0, -1.25],
+		se: [-1.08, -.62],
+		sw: [1.08, -.62]
 	};
 	/** How far a clue's tab sits out past its edge by the cell's side (renderer.js draws it there). */
 	var TAB_SIDE$1 = .16;
@@ -596,6 +606,14 @@ var gen = (function(exports) {
 				n: NORMALS[k]
 			})),
 			fields: () => ({}),
+			clash(a, b) {
+				const label = ([x, y, dir]) => {
+					const [px, py] = at(x, y);
+					return [px + LABEL[dir][0], py + LABEL[dir][1]];
+				};
+				const [p, q] = label(a), [r, s] = label(b);
+				return Math.hypot(p - r, q - s) < 1.3;
+			},
 			tab(x, y, dir) {
 				const e = EDGE[dir], d = SQ3 / 2 + .5 - e.ny * TAB_SIDE$1, [px, py] = at(x, y);
 				return {
@@ -744,6 +762,10 @@ var gen = (function(exports) {
 				}));
 			},
 			fields: () => ({ tiling: "oct" }),
+			clash(a, b) {
+				const p = this.tab(...a), q = this.tab(...b);
+				return Math.hypot(p.x - q.x, p.y - q.y) < .9;
+			},
 			tab(x, y, dir) {
 				const [dx, dy] = LINE[dir], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
 				const d = (isOct(x) ? 1 : D / Math.SQRT2) + .5 + uy * TAB_SIDE;
@@ -782,6 +804,8 @@ var gen = (function(exports) {
 	* @property {(x: number, y: number, dir: string) => { x: number, y: number, rot: number }} tab where a line clue on the
 	*   cell at (x, y) sits (board units) and how its number turns
 	* @property {(board: any) => Record<string, unknown>} fields what a level of this tiling stores beyond hexagons'
+	* @property {(a: [number, number, string], b: [number, number, string]) => boolean} clash whether two line clues'
+	*   numbers (cell position and direction) would sit on each other
 	* @property {number} maxW
 	* @property {number} maxH
 	*/
@@ -823,28 +847,49 @@ var gen = (function(exports) {
 		[2]: "c",
 		[3]: "a"
 	};
-	/** The position beyond a line clue's edge (where the clue is drawn). @type {Record<string, string>} */
+	/** On hexagons, the position beyond a line clue's edge (where the clue is drawn). @type {Record<string, string>} */
 	var BEHIND = {
 		s: "n",
 		se: "nw",
 		sw: "ne"
 	};
-	/** Where a line clue's number sits, in units of a cell's radius from its cell (top edge; upper-left; upper-right). */
-	var LABEL = {
-		s: [0, -1.25],
-		se: [-1.08, -.62],
-		sw: [1.08, -.62]
-	};
-	/** @param {[number, number, string]} l a line clue's cell and direction @returns {[number, number]} */
-	var labelAt = ([x, y, dir]) => [x * 1.5 + LABEL[dir][0], (y + (x & 1) * .5) * Math.sqrt(3) + LABEL[dir][1]];
+	var HEX = geometryOf({
+		w: 1,
+		h: 1
+	});
 	/**
-	* Whether two line clues' numbers would sit on each other (closer than 1.3 radii): the generator never makes such a
-	* pair and the editor never offers one. On one cell, the top clue clashes with either side one; the two sides do not.
-	* @param {[number, number, string]} a @param {[number, number, string]} b
+	* Whether two line clues' numbers would sit on each other: the generator never makes such a pair and the editor never
+	* offers one. Hexagons (no geometry given): on one cell, the top clue clashes with either side one; the sides do not.
+	* @param {[number, number, string]} a @param {[number, number, string]} b @param {import('./tilings/index.js').Geometry} [geo]
 	*/
-	function linesClash(a, b) {
-		const [p, q] = labelAt(a), [r, s] = labelAt(b);
-		return Math.hypot(p - r, q - s) < 1.3;
+	function linesClash(a, b, geo = HEX) {
+		return geo.clash(a, b);
+	}
+	/** The position a line clue's edge faces (on the board, or null). */
+	function behindOf(board, line) {
+		const [x, y] = line.at ?? board.pos[line.cell];
+		return board.geo.behind(x, y, line.dir);
+	}
+	/** Whether a line clue starts at a hole: the gap behind its edge does not reach the board's border. */
+	function atHole(board, line) {
+		const p = behindOf(board, line);
+		return !!p && board.idx[p[1] * board.w + p[0]] < 0 && !outsideOf(board)[p[1] * board.w + p[0]];
+	}
+	/** Gaps that reach the board's border through other gaps (a gap not among them is a hole). Kept on the board. */
+	function outsideOf(board) {
+		if (board._outside) return board._outside;
+		const { w, h } = board;
+		const out = new Uint8Array(w * h);
+		const gap = (i) => board.idx[i] < 0;
+		const stack = [];
+		for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && gap(y * w + x)) stack.push(y * w + x);
+		while (stack.length) {
+			const i = stack.pop();
+			if (out[i]) continue;
+			out[i] = 1;
+			for (const [p, q] of board.geo.positionsAround(i % w, Math.floor(i / w))) if (gap(q * w + p)) stack.push(q * w + p);
+		}
+		return board._outside = out;
 	}
 	/**
 	* The level as arrays: cells numbered 0..n-1 row by row. idx: position (y * w + x) -> cell or -1. rings[c]: the six
@@ -1023,9 +1068,6 @@ var gen = (function(exports) {
 	}
 	/** The constraint of a line clue: kind lineRun when run-marked (plain: line), and `hole` too when it starts at a hole. */
 	function lineConstraint(board, line) {
-		const [x, y] = board.pos[line.cell];
-		const p = step(board.w, board.h, x, y, BEHIND[line.dir]);
-		const atHole = !!p && !outsideOf(board)[p[1] * board.w + p[0]];
 		const run = line.mod === 2 || line.mod === 3;
 		return {
 			cells: line.cells,
@@ -1035,7 +1077,7 @@ var gen = (function(exports) {
 			ring: false,
 			kind: run ? "lineRun" : "line",
 			plain: "line",
-			hole: atHole,
+			hole: atHole(board, line),
 			src: "l" + board.lines.indexOf(line)
 		};
 	}
@@ -1051,32 +1093,6 @@ var gen = (function(exports) {
 			plain: "patch",
 			src: "p" + board.patches.indexOf(patch)
 		};
-	}
-	/** Gaps that reach the board's border through other gaps (a gap not among them is a hole). Kept on the board. */
-	function outsideOf(board) {
-		if (board._outside) return board._outside;
-		const { w, h } = board;
-		const out = new Uint8Array(w * h);
-		const gap = (i) => board.idx[i] < 0;
-		const stack = [];
-		for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && gap(y * w + x)) stack.push(y * w + x);
-		while (stack.length) {
-			const i = stack.pop();
-			if (out[i]) continue;
-			out[i] = 1;
-			for (const d of [
-				"n",
-				"ne",
-				"se",
-				"s",
-				"sw",
-				"nw"
-			]) {
-				const q = step(w, h, i % w, Math.floor(i / w), d);
-				if (q && gap(q[1] * w + q[0])) stack.push(q[1] * w + q[0]);
-			}
-		}
-		return board._outside = out;
 	}
 	/** Credits a clue's kinds: its run kind when the mark did the work, else its plain kind; `hole` for a line at a hole. */
 	function credit(kinds, con, byRun) {
@@ -2694,12 +2710,6 @@ var gen = (function(exports) {
 		else if (feature === "patch") b.patches = [];
 		return b;
 	}
-	/** Whether a line clue sits at a hole (the gap behind it does not reach the border). */
-	function atHole(board, l) {
-		const [x, y] = board.pos[l.cell];
-		const p = step(board.w, board.h, x, y, BEHIND[l.dir]);
-		return !!p && !outsideOf(board)[p[1] * board.w + p[0]];
-	}
 	/** The asked features no step of the solution uses (`hidden`: none hidden). */
 	function unused(board, features, solved) {
 		const used = new Set(solved.steps.flatMap((s) => s.kinds ?? []));
@@ -2943,8 +2953,8 @@ var gen = (function(exports) {
 	var MAX_LINE = 12;
 	/** Whether a line clue's number would sit on another's (rules.js linesClash). */
 	var clashes = (board, lines, l) => {
-		const at = (m) => [...board.pos[m.cell], m.dir];
-		return lines.some((m) => linesClash(at(l), at(m)));
+		const at = (m) => [...m.at ?? board.pos[m.cell], m.dir];
+		return lines.some((m) => linesClash(at(l), at(m), board.geo));
 	};
 	/** Gaps that touch the board's border through other gaps. */
 	function outsideGaps(mask, w, h) {

@@ -71,6 +71,7 @@ export function octGeometry(w, h) {
       return corners.map((a, k) => ({ a, b: corners[(k + 1) % corners.length], nb: board.rings[c][k], n: normals[k] }));
     },
     fields: () => ({ tiling: 'oct' }),
+    clash(a, b) { const p = this.tab(...a), q = this.tab(...b); return Math.hypot(p.x - q.x, p.y - q.y) < 0.9; },
     tab(x, y, dir) {
       // out through the edge that faces back along the line, by half a tab and what of the cell's side shows
       const [dx, dy] = LINE[dir], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;

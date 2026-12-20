@@ -30,6 +30,8 @@ import { octGeometry } from './oct.js';
  * @property {(x: number, y: number, dir: string) => { x: number, y: number, rot: number }} tab where a line clue on the
  *   cell at (x, y) sits (board units) and how its number turns
  * @property {(board: any) => Record<string, unknown>} fields what a level of this tiling stores beyond hexagons'
+ * @property {(a: [number, number, string], b: [number, number, string]) => boolean} clash whether two line clues'
+ *   numbers (cell position and direction) would sit on each other
  * @property {number} maxW
  * @property {number} maxH
  */

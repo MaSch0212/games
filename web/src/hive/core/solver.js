@@ -10,8 +10,9 @@
 //
 // Speed: work queues. Level 1 re-checks only clues whose cells changed; level 2 pairs only clues that changed since
 // they were last paired; a trial starts from the clues of the cell it assumes.
-import { step as gridStep } from './grid.js';
-import { APART, BEHIND, HIDDEN, NONE, RADIUS, TOGETHER, isTogether } from './rules.js';
+import { APART, HIDDEN, NONE, RADIUS, TOGETHER, atHole, isTogether, outsideOf } from './rules.js';
+
+export { outsideOf };
 
 const MAX_ENUM = 12; // capped cells of one run-marked clue whose placements are listed
 const MAX_OPTIONS = 400; // placements of one clue kept for a join
@@ -48,33 +49,13 @@ function cellConstraint(board, c) {
 
 /** The constraint of a line clue: kind lineRun when run-marked (plain: line), and `hole` too when it starts at a hole. */
 function lineConstraint(board, line) {
-  const [x, y] = board.pos[line.cell];
-  const p = gridStep(board.w, board.h, x, y, BEHIND[line.dir]);
-  const atHole = !!p && !outsideOf(board)[p[1] * board.w + p[0]];
   const run = line.mod === TOGETHER || line.mod === APART;
-  return { cells: line.cells, count: count(board, line.cells), mod: line.mod, order: line.cells, ring: false, kind: run ? 'lineRun' : 'line', plain: 'line', hole: atHole, src: 'l' + board.lines.indexOf(line) };
+  return { cells: line.cells, count: count(board, line.cells), mod: line.mod, order: line.cells, ring: false, kind: run ? 'lineRun' : 'line', plain: 'line', hole: atHole(board, line), src: 'l' + board.lines.indexOf(line) };
 }
 
 /** The constraint of a patch: the honey among its cells, in no order. */
 function patchConstraint(board, patch) {
   return { cells: patch.cells, count: count(board, patch.cells), mod: NONE, order: null, ring: false, kind: 'patch', plain: 'patch', src: 'p' + board.patches.indexOf(patch) };
-}
-
-/** Gaps that reach the board's border through other gaps (a gap not among them is a hole). Kept on the board. */
-export function outsideOf(board) {
-  if (board._outside) return board._outside;
-  const { w, h } = board;
-  const out = new Uint8Array(w * h);
-  const gap = (i) => board.idx[i] < 0;
-  const stack = [];
-  for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) if ((x === 0 || y === 0 || x === w - 1 || y === h - 1) && gap(y * w + x)) stack.push(y * w + x);
-  while (stack.length) {
-    const i = stack.pop();
-    if (out[i]) continue;
-    out[i] = 1;
-    for (const d of ['n', 'ne', 'se', 's', 'sw', 'nw']) { const q = gridStep(w, h, i % w, Math.floor(i / w), d); if (q && gap(q[1] * w + q[0])) stack.push(q[1] * w + q[0]); }
-  }
-  return (board._outside = out);
 }
 
 /** Credits a clue's kinds: its run kind when the mark did the work, else its plain kind; `hole` for a line at a hole. */
