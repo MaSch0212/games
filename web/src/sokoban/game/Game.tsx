@@ -344,9 +344,10 @@ export function Game(props: { level: GameLevel }) {
   /** The word before the name: what kind of level it is, where the name alone does not say. */
   const kind = level.mode === 'campaign' ? t('level') : level.mode === 'daily' ? t('tabDaily') : level.mode === 'endless' ? t('tabEndless') : '';
 
-  // The editor: any level but an own one (its back link leads to the editor), once solved, opens as a copy of its own,
-  // marked as copied: the editor never shows its best solution.
-  const canEdit = () => level.mode !== 'mine' && (save.isDone(def) || testing());
+  // The editor: any level but an own one (its back link leads to the editor), once won, opens as a copy of its own,
+  // marked as copied: the editor never shows its best solution. Test mode does not change it (it opens levels, it does
+  // not win them), as in Bubbles and Hive.
+  const canEdit = () => level.mode !== 'mine' && save.isDone(def);
   function openInEditor() {
     const check = { status: 'ok' as const, par: def.par, score: def.score, tier: def.tier, label: def.label, mech: [...def.mech] };
     const copy = mine.create(t('copyOf', { name: nameOf(level) }), def.rows, check, true);

@@ -2,6 +2,7 @@ import { render, screen, fireEvent } from '@solidjs/testing-library';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../../App';
 import { save } from '../state/save';
+import { setTesting } from '../state/testing';
 
 const level = (id: string, tier = 1) => ({ id, rows: ['########', '#@ $  .#', '########'], par: 4, score: 1, tier, label: tier >= 3 ? 'Hard' : 'Easy', mech: [] });
 const workers: { terminated: boolean }[] = [];
@@ -163,4 +164,18 @@ test('the win dialog leads back to the overview tab the level is on', async () =
   const back = await screen.findByRole('button', { name: 'Levels' }, { timeout: 2000 });
   fireEvent.click(back);
   await vi.waitFor(() => expect(location.pathname).toBe('/sokoban'));
+});
+
+test('Edit a copy only for a level the player has won, test mode or not', async () => {
+  setTesting(true);
+  try {
+    const edit = () => document.querySelector('[title="Open a copy of this level in the editor"]');
+    // levels no earlier test has won
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ version: 'v2', campaign: [level('fresh1'), level('fresh2')] }))));
+    open('/sokoban/level/2');
+    await vi.waitFor(() => expect(document.getElementById('level-num')?.textContent).toBe('2 / 2'));
+    expect(edit()).toBeNull();
+    save.recordWin(level('fresh2') as never, 4, false);
+    await vi.waitFor(() => expect(edit()).toBeTruthy());
+  } finally { setTesting(false); }
 });
