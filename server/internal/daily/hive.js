@@ -398,6 +398,19 @@ var gen = (function(exports) {
 				return out;
 			},
 			onLattice: () => true,
+			next(x, y, dir) {
+				const [p, q] = dir === "e" ? [x + 1, y] : [x, y + 1];
+				return on(p, q) ? [p, q] : null;
+			},
+			cellSteps(board, a, b) {
+				const [ax, ay] = board.pos[a], [aw, ah] = span(board, a), [bx, by] = board.pos[b], [bw, bh] = span(board, b);
+				const dx = Math.max(0, bx - (ax + aw - 1), ax - (bx + bw - 1)), dy = Math.max(0, by - (ay + ah - 1), ay - (by + bh - 1));
+				return Math.max(dx, dy);
+			},
+			lineKeys(board, c, dir) {
+				const [x, y] = board.pos[c], [bw, bh] = span(board, c);
+				return dir === "s" ? Array.from({ length: bw }, (_, i) => `s${x + i}`) : Array.from({ length: bh }, (_, i) => `e${y + i}`);
+			},
 			starts: () => true,
 			behind(x, y, dir) {
 				const [p, q] = dir === "e" ? [x - 1, y] : [x, y - 1];
@@ -636,6 +649,15 @@ var gen = (function(exports) {
 			radius: (board) => board.pos.map(([x, y]) => within2(w, h, x, y).map(cellAt(board)).filter((c) => c >= 0)),
 			lineCells: (board, cell, dir) => lineFrom(w, h, ...board.pos[cell], dir).map(cellAt(board)).filter((c) => c >= 0),
 			onLattice: () => true,
+			next: (x, y, dir) => step(w, h, x, y, dir),
+			cellSteps(board, a, b) {
+				const [x1, y1] = board.pos[a], [x2, y2] = board.pos[b], r1 = y1 - (x1 - (x1 & 1) >> 1), r2 = y2 - (x2 - (x2 & 1) >> 1);
+				return Math.max(Math.abs(x1 - x2), Math.abs(r1 - r2), Math.abs(x1 + r1 - x2 - r2));
+			},
+			lineKeys(board, c, dir) {
+				const [x, y] = board.pos[c], r = y - (x - (x & 1) >> 1);
+				return [dir === "s" ? `s${x}` : dir === "se" ? `se${r}` : `sw${x + r}`];
+			},
 			starts: () => true,
 			behind: (x, y, dir) => step(w, h, x, y, BEHIND$1[dir]),
 			positionsAround: (x, y) => DIRS.map((d) => step(w, h, x, y, d)).filter(Boolean),
@@ -785,6 +807,32 @@ var gen = (function(exports) {
 				return out;
 			},
 			onLattice: (x, y) => (x & 1) === (y & 1),
+			next(x, y, dir) {
+				const [dx, dy] = LINE[dir];
+				return valid(x + dx, y + dy) ? [x + dx, y + dy] : null;
+			},
+			cellSteps(board, a, b) {
+				const dist = (board._steps ??= /* @__PURE__ */ new Map()).get(a) ?? (() => {
+					const d = new Int16Array(w * h).fill(-1), [x0, y0] = board.pos[a];
+					d[y0 * w + x0] = 0;
+					for (let front = [[x0, y0]], k = 1; front.length; k++) {
+						const next = [];
+						for (const [x, y] of front) for (const [p, q] of around(x, y)) if (d[q * w + p] < 0) {
+							d[q * w + p] = k;
+							next.push([p, q]);
+						}
+						front = next;
+					}
+					board._steps.set(a, d);
+					return d;
+				})();
+				const [x, y] = board.pos[b];
+				return dist[y * w + x];
+			},
+			lineKeys(board, c, dir) {
+				const [x, y] = board.pos[c];
+				return [dir === "s" ? `s${x}` : dir === "e" ? `e${y}` : dir === "se" ? `se${x - y}` : `sw${x + y}`];
+			},
 			starts: (x, y, dir) => isOct(x) || dir === "se" || dir === "sw",
 			behind(x, y, dir) {
 				const [dx, dy] = LINE[dir];
@@ -843,6 +891,12 @@ var gen = (function(exports) {
 	* @property {(board: any) => number[][]} radius the cells at distance 1 or 2 (over the whole lattice, gaps included)
 	* @property {(board: any, cell: number, dir: string, from?: Pt) => number[]} lineCells from the cell (at position from,
 	*   by default its anchor) to the board's end, each cell once
+	* @property {(x: number, y: number, dir: string) => Pt | null} next the position one line step on along dir, or null
+	*   off the board
+	* @property {(board: any, a: number, b: number) => number} cellSteps steps between two cells over the whole lattice
+	*   (gaps count as positions; 1 for neighbours)
+	* @property {(board: any, c: number, dir: string) => string[]} lineKeys the lines along dir through cell c: cells that
+	*   share a key lie on one line
 	* @property {(x: number, y: number) => boolean} onLattice whether a cell could stand at (x, y) (octagon boards: not at
 	*   mixed parity; such positions are never gaps nor holes)
 	* @property {(x: number, y: number, dir: string) => boolean} starts whether a line clue may start on the cell at (x, y)

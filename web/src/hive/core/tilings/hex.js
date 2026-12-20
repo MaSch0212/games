@@ -33,6 +33,13 @@ export function hexGeometry(w, h) {
     radius: (board) => board.pos.map(([x, y]) => within2(w, h, x, y).map(cellAt(board)).filter((c) => c >= 0)),
     lineCells: (board, cell, dir) => lineFrom(w, h, ...board.pos[cell], dir).map(cellAt(board)).filter((c) => c >= 0),
     onLattice: () => true,
+    next: (x, y, dir) => step(w, h, x, y, dir),
+    cellSteps(board, a, b) {
+      const [x1, y1] = board.pos[a], [x2, y2] = board.pos[b], r1 = y1 - ((x1 - (x1 & 1)) >> 1), r2 = y2 - ((x2 - (x2 & 1)) >> 1);
+      return Math.max(Math.abs(x1 - x2), Math.abs(r1 - r2), Math.abs(x1 + r1 - x2 - r2));
+    },
+    // a column keeps x, down-right keeps the cube r, down-left keeps q + r
+    lineKeys(board, c, dir) { const [x, y] = board.pos[c], r = y - ((x - (x & 1)) >> 1); return [dir === 's' ? `s${x}` : dir === 'se' ? `se${r}` : `sw${x + r}`]; },
     starts: () => true,
     behind: (x, y, dir) => step(w, h, x, y, BEHIND[dir]),
     positionsAround: (x, y) => /** @type {[number, number][]} */ (DIRS.map((d) => step(w, h, x, y, d)).filter(Boolean)),

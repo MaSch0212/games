@@ -65,6 +65,24 @@ export function octGeometry(w, h) {
     },
     // a square has edges only on its diagonals: down and right it has a corner, and no clue's tab fits there
     onLattice: (x, y) => (x & 1) === (y & 1),
+    next(x, y, dir) { const [dx, dy] = LINE[dir]; return valid(x + dx, y + dy) ? [x + dx, y + dy] : null; },
+    cellSteps(board, a, b) {
+      // breadth-first over the whole lattice (gaps are positions too), once per start cell
+      const dist = ((board._steps ??= new Map()).get(a)) ?? (() => {
+        const d = new Int16Array(w * h).fill(-1), [x0, y0] = board.pos[a];
+        d[y0 * w + x0] = 0;
+        for (let front = [[x0, y0]], k = 1; front.length; k++) {
+          const next = [];
+          for (const [x, y] of front) for (const [p, q] of around(x, y)) if (d[q * w + p] < 0) { d[q * w + p] = k; next.push([p, q]); }
+          front = next;
+        }
+        board._steps.set(a, d);
+        return d;
+      })();
+      const [x, y] = board.pos[b];
+      return dist[y * w + x];
+    },
+    lineKeys(board, c, dir) { const [x, y] = board.pos[c]; return [dir === 's' ? `s${x}` : dir === 'e' ? `e${y}` : dir === 'se' ? `se${x - y}` : `sw${x + y}`]; },
     starts: (x, y, dir) => isOct(x) || dir === 'se' || dir === 'sw',
     behind(x, y, dir) { const [dx, dy] = LINE[dir]; return valid(x - dx, y - dy) ? [x - dx, y - dy] : null; },
     positionsAround: around,

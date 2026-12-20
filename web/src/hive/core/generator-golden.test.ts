@@ -1,5 +1,4 @@
 import { expect, test } from 'vitest';
-// @ts-expect-error a tool, plain JS without types
 import { goldenLevels, goldenShapes } from '../../../../tools/hive/golden.mjs';
 import golden from './generator.golden.json';
 

@@ -98,6 +98,17 @@ export function blocksGeometry(w, h) {
       return out;
     },
     onLattice: () => true,
+    next(x, y, dir) { const [p, q] = dir === 'e' ? [x + 1, y] : [x, y + 1]; return on(p, q) ? [p, q] : null; },
+    cellSteps(board, a, b) {
+      // king steps between the nearest units of the two rectangles
+      const [ax, ay] = board.pos[a], [aw, ah] = span(board, a), [bx, by] = board.pos[b], [bw, bh] = span(board, b);
+      const dx = Math.max(0, bx - (ax + aw - 1), ax - (bx + bw - 1)), dy = Math.max(0, by - (ay + ah - 1), ay - (by + bh - 1));
+      return Math.max(dx, dy);
+    },
+    lineKeys(board, c, dir) {
+      const [x, y] = board.pos[c], [bw, bh] = span(board, c);
+      return dir === 's' ? Array.from({ length: bw }, (_, i) => `s${x + i}`) : Array.from({ length: bh }, (_, i) => `e${y + i}`);
+    },
     starts: () => true,
     behind(x, y, dir) { const [p, q] = dir === 'e' ? [x - 1, y] : [x, y - 1]; return on(p, q) ? [p, q] : null; },
     positionsAround: around,
