@@ -3,6 +3,7 @@
 // each tier (when the server can tell).
 import { A, useLocation, useNavigate } from '@solidjs/router';
 import { createMemo, createResource, For, onMount, Show } from 'solid-js';
+import { fitTabs } from '../shared/fitTabs';
 import { signedIn, signInEnabled } from '../shared/account';
 import { BackLink, useBackState, useCameFrom } from '../shared/BackLink';
 import { Icon } from '../shared/Icon';
@@ -188,10 +189,10 @@ export function AchievementsPage() {
         </span>
       </header>
       <main>
-        <nav class="tabs" role="tablist">
+        <nav class="tabs" role="tablist" ref={(el) => onMount(() => fitTabs(el))}>
           <For each={tabs()}>
             {(id) => (
-              <button type="button" role="tab" aria-selected={tab() === id ? 'true' : 'false'} onClick={() => go(id)}>
+              <button type="button" role="tab" aria-selected={tab() === id ? 'true' : 'false'} aria-label={label(id)} title={label(id)} onClick={() => go(id)}>
                 <Icon name={icon(id)} /> <span class="tab-label">{label(id)}</span>
               </button>
             )}

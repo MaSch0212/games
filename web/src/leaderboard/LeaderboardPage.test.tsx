@@ -74,7 +74,7 @@ const value = (rank: number, username: string, score: number, me = false) => ({ 
 test('the Zen and Rush boards show points and times, with their own words', async () => {
   const zen: Board = { game: 'bubbles', mode: 'zen', unit: 'points', levels: 0, entries: [value(1, 'Ann', 1234567), value(2, 'Bob', 5000, true)], me: value(2, 'Bob', 5000, true) };
   const rush: Board = { game: 'bubbles', mode: 'rush', unit: 'ms', levels: 0, entries: [value(1, 'Ann', 3_725_000), value(2, 'Cid', 95_500)], me: null };
-  serve([{ game: 'overall', levels: 3, entries: [], me: null }, { game: 'sokoban', levels: 3, entries: [], me: null }, zen, rush], true, { username: 'Bob' });
+  serve([{ game: 'overall', levels: 3, entries: [], me: null }, { game: 'sokoban', levels: 3, entries: [], me: null }, { game: 'bubbles', levels: 3, entries: [], me: null }, zen, rush], true, { username: 'Bob' });
   await account.refreshAccount();
   page('/leaderboard#bubbles-zen');
   const podium = await screen.findByRole('list', { name: 'The top three' });
@@ -82,16 +82,24 @@ test('the Zen and Rush boards show points and times, with their own words', asyn
   expect(podium.querySelector('.lb-stats')).toBeNull();
   expect(screen.getByText('1,229,567 points to overtake Ann')).toBeTruthy();
   expect(screen.getByText(/Points from popped and cut-off bubbles in Zen mode/)).toBeTruthy();
-  expect(screen.getByRole('tab', { name: 'Bubbles Zen' }).getAttribute('aria-selected')).toBe('true');
+  // one tab per game: Bubbles' boards are a switch below its tab
+  expect(screen.getByRole('tab', { name: 'Bubbles' }).getAttribute('aria-selected')).toBe('true');
+  expect(screen.getByRole('button', { name: 'Zen' }).getAttribute('aria-pressed')).toBe('true');
 
-  fireEvent.click(screen.getByRole('tab', { name: 'Bubbles Rush' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Rush' }));
   await vi.waitFor(() => expect(screen.getByRole('list', { name: 'The top three' }).textContent).toContain('1:02:05'));
   const top = screen.getByRole('list', { name: 'The top three' });
   expect(top.textContent).toContain('1:35');
   expect(top.textContent).not.toContain('pts');
   expect(screen.getByText('Play Bubbles Rush to appear here.')).toBeTruthy();
   expect(screen.getByText('The longest a player survived in Rush mode.')).toBeTruthy();
-  expect(screen.getAllByRole('tab').map((b) => b.textContent?.trim())).toEqual(['Overall', 'Sokoban', 'Bubbles Zen', 'Bubbles Rush']);
+  expect(screen.getAllByRole('tab').map((b) => b.textContent?.trim())).toEqual(['Overall', 'Sokoban', 'Bubbles']);
+  expect(screen.getByRole('group', { name: 'Boards' }).textContent).toBe('LevelsZenRush');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Levels' }));
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Levels' }).getAttribute('aria-pressed')).toBe('true'));
+  fireEvent.click(screen.getByRole('tab', { name: 'Sokoban' }));
+  await vi.waitFor(() => expect(screen.queryByRole('group', { name: 'Boards' })).toBeNull());
 });
 
 test('times read m:ss, and h:mm:ss from an hour on', () => {

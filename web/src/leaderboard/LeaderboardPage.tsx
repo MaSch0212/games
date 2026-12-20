@@ -2,7 +2,8 @@
 // from the overall one; their value is points or a time instead of a score from levels). Only players who chose a username appear, and only
 // under that name; the server never sends anything else about them.
 import { A, useLocation, useNavigate } from '@solidjs/router';
-import { createResource, createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js';
+import { createResource, createSignal, For, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
+import { fitTabs } from '../shared/fitTabs';
 import { signedIn, signInEnabled, username } from '../shared/account';
 import { createI18n } from '../shared/i18n';
 import { BackLink, useBackState, useCameFrom } from '../shared/BackLink';
@@ -29,7 +30,7 @@ const { lang, t } = createI18n({
     'place.1': 'First place', 'place.2': 'Second place', 'place.3': 'Third place', podium: 'The top three', rest: 'Everyone else',
     points: 'pts', yourPlace: 'You are in place {n}', leading: 'You lead the field. Defend your crown!',
     toNext: '{n} points to overtake {name}', keepGoing: 'Keep solving to climb up.',
-    'mode.zen': 'Zen', 'mode.rush': 'Rush', toNextTime: '{n} more to overtake {name}', keepPlaying: 'Keep playing to climb up.',
+    'mode.zen': 'Zen', 'mode.rush': 'Rush', 'mode.main': 'Levels', modes: 'Boards', toNextTime: '{n} more to overtake {name}', keepPlaying: 'Keep playing to climb up.',
     notYetMode: 'Play {mode} to appear here.',
     'how.bubbles-zen': 'Points from popped and cut-off bubbles in Zen mode, all runs together.',
     'how.bubbles-rush': 'The longest a player survived in Rush mode.',
@@ -48,7 +49,7 @@ const { lang, t } = createI18n({
     'place.1': 'Erster Platz', 'place.2': 'Zweiter Platz', 'place.3': 'Dritter Platz', podium: 'Die besten drei', rest: 'Alle anderen',
     points: 'Pkt.', yourPlace: 'Du bist auf Platz {n}', leading: 'Du führst das Feld an. Verteidige deine Krone!',
     toNext: 'Noch {n} Punkte bis zu {name}', keepGoing: 'Löse weiter Level, um aufzusteigen.',
-    'mode.zen': 'Zen', 'mode.rush': 'Rush', toNextTime: 'Noch {n} bis zu {name}', keepPlaying: 'Spiel weiter, um aufzusteigen.',
+    'mode.zen': 'Zen', 'mode.rush': 'Rush', 'mode.main': 'Level', modes: 'Bestenlisten', toNextTime: 'Noch {n} bis zu {name}', keepPlaying: 'Spiel weiter, um aufzusteigen.',
     notYetMode: 'Spiele {mode}, um hier zu erscheinen.',
     'how.bubbles-zen': 'Punkte aus geplatzten und abgeschnittenen Blasen im Zen-Modus, alle Runden zusammen.',
     'how.bubbles-rush': 'Die längste Zeit, die ein Spieler im Rush-Modus überlebt hat.',
@@ -236,6 +237,10 @@ export function LeaderboardPage() {
   const modeName = (b: Board) => (b.mode ? t('mode.' + b.mode) : '');
   const label = (b: Board) => (b.mode ? `${title(b.game)} ${modeName(b)}` : title(b.game));
   const icon = (id: string) => (id === 'overall' ? 'podium' : gameOf(id)?.icon ?? 'gamepad-2');
+  // one tab per game; a game's score modes (Bubbles' Zen and Rush) are a switch below its tab
+  const tabs = () => boards()?.filter((b, i, all) => all.findIndex((o) => o.game === b.game) === i) ?? [];
+  const modesOf = (game: string) => boards()?.filter((b) => b.game === game) ?? [];
+  const go = (b: Board) => navigate(keyOf(b) === 'overall' ? '/leaderboard' : `/leaderboard#${keyOf(b)}`, { replace: true, scroll: false, state: opened() });
   const meBelow = () => {
     const b = board();
     return b?.me && !b.entries.some((e) => e.me) ? b.me : null;
@@ -253,17 +258,27 @@ export function LeaderboardPage() {
         </Show>
       </header>
       <main>
-        <Show when={(boards()?.length ?? 0) > 1}>
-          <nav class="tabs" role="tablist">
-            <For each={boards()}>
+        <Show when={tabs().length > 1}>
+          <nav class="tabs" role="tablist" ref={(el) => onMount(() => fitTabs(el))}>
+            <For each={tabs()}>
               {(b) => (
-                <button type="button" role="tab" aria-selected={board() && keyOf(board()!) === keyOf(b) ? 'true' : 'false'}
-                  onClick={() => navigate(keyOf(b) === 'overall' ? '/leaderboard' : `/leaderboard#${keyOf(b)}`, { replace: true, scroll: false, state: opened() })}>
-                  <Icon name={icon(b.game)} /> <span class="tab-label">{label(b)}</span>
+                <button type="button" role="tab" aria-selected={board()?.game === b.game ? 'true' : 'false'} aria-label={title(b.game)} title={title(b.game)} onClick={() => go(b)}>
+                  <Icon name={icon(b.game)} /> <span class="tab-label">{title(b.game)}</span>
                 </button>
               )}
             </For>
           </nav>
+        </Show>
+        <Show when={board() && modesOf(board()!.game).length > 1}>
+          <div class="view-switch" role="group" aria-label={t('modes')}>
+            <For each={modesOf(board()!.game)}>
+              {(b) => (
+                <button type="button" aria-pressed={board() && keyOf(board()!) === keyOf(b) ? 'true' : 'false'} onClick={() => go(b)}>
+                  {t('mode.' + (b.mode ?? 'main'))}
+                </button>
+              )}
+            </For>
+          </div>
         </Show>
         <Switch>
           <Match when={boards.error}>

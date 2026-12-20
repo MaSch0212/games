@@ -224,6 +224,8 @@ body .overlay .carousel-marks.carousel-marks, body .overlay .carousel-marks.caro
 .whats-new h2 { display: flex; align-items: center; justify-content: center; gap: 0.4rem; }
 .whats-new h2 .i { color: var(--accent-text); }
 .whats-new .news-image { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 0.6rem; }
+/* a phone on its side: the picture a strip, so the news' words show from the start */
+@media (max-height: 500px) { .whats-new .news-image { max-height: 38vh; } }
 .whats-new .carousel-slide h3 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 0.35rem; color: var(--accent-text); }
 .whats-new .news-date { color: var(--muted); font-size: 0.85rem; margin-top: -0.4rem; }
 .whats-new .carousel-slide p { margin: 0; line-height: 1.4; }

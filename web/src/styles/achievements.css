@@ -92,7 +92,7 @@ body.achievements main { font-variant-numeric: tabular-nums; }
 .ach-card.secret .name { color: var(--muted); }
 .ach-card .body { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; flex: 1; }
 .ach-card .line { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
-.ach-card .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ach-card .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ach-card .state { color: var(--muted); white-space: nowrap; }
 .ach-card.complete .state { color: var(--ok); font-weight: 600; }
 .ach-card .text { line-height: 1.35; }
