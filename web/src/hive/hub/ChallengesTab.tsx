@@ -41,8 +41,11 @@ export function ChallengesTab(props: { view: ChallengesView }) {
   );
 }
 
-/** A week's theme in words: its clue, or plain counts. */
-const themeName = (theme: string) => (theme === 'plain' ? t('theme.plain') : t(`feat.${theme}.title`));
+/** A week's theme in words: its clue, plain counts, or its cells ("Cells of the week: Octagons"). */
+const TILING_THEMES: Record<string, string> = { octagons: 'oct', blocks: 'blocks' };
+export const themeLine = (theme: string) =>
+  TILING_THEMES[theme] ? t('weekTiling', { theme: t(`tiling.${TILING_THEMES[theme]}`) })
+    : t('weekTheme', { theme: theme === 'plain' ? t('theme.plain') : t(`feat.${theme}.title`) });
 
 /** The result of a challenge: stars, badges and whether it was won on the day. */
 function DailyResult(props: { level: HiveDaily }) {
@@ -127,7 +130,7 @@ function DailyTab() {
                 <div class="daily-card-row">
                   <div class="daily-card-info">
                     <span class="chip" data-tier={l().tier}>{t('label.' + l().label)} <span class="pips"><Pips tier={l().tier} /></span></span>
-                    <span class="muted small">{t('weekTheme', { theme: themeName(l().theme) })}</span>
+                    <span class="muted small">{themeLine(l().theme)}</span>
                     <span class="daily-card-result"><DailyResult level={l()} /></span>
                   </div>
                   <span class="button primary daily-play"><Icon name="play" /> {t('play')}</span>
@@ -161,7 +164,7 @@ function DailyTab() {
                   onClick={() => setChosen(played()[at() - 1].monday)}><Icon name="chevron-right" /></button>
               </nav>
               <h2 class="week-head">
-                <span class="chip">{t('weekTheme', { theme: themeName(w().theme!) })}</span>
+                <span class="chip">{themeLine(w().theme!)}</span>
                 <span class="week-progress" classList={{ done: won(w()) === 7 }}>
                   <Show when={won(w()) === 7} fallback={t('weekProgress', { n: won(w()) })}>
                     <Icon name={perfect() ? 'crown' : 'trophy'} /> {perfect() ? t('weekPerfect') : t('weekDone')}
