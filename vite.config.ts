@@ -41,7 +41,22 @@ export default defineConfig({
       },
     }),
   ],
-  build: { outDir: '../dist', emptyOutDir: true },
+  build: {
+    outDir: '../dist',
+    emptyOutDir: true,
+    // the campaigns bundled with the app (Bubbles' alone is about a megabyte) in files of their own: one file for all
+    // would outgrow what the service worker keeps for offline play (2 MiB a file)
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'levels-bubbles', test: /catalog[\\/]data[\\/]bubbles\.json/ },
+            { name: 'levels-hive', test: /catalog[\\/]data[\\/]hive\.json/ },
+          ],
+        },
+      },
+    },
+  },
   worker: { format: 'es' },
   server: { proxy: { '/api': 'http://localhost:8080' } },
   test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'], restoreMocks: true, setupFiles: ['src/test/setup.ts'] },
