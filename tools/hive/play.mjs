@@ -3,7 +3,8 @@
 // the cells it counts; a move says a covered cell is honey or empty, and a wrong one is a mistake (the cell stays
 // covered), as in the game (core/game.js).
 //
-//   node tools/hive/play.mjs start <session> <levels.json> <index>   a level of the file (a list, or { levels })
+//   node tools/hive/play.mjs start <session> <levels.json> <index>   a level of the file (a list, or { levels }; JSON
+//                                                                    or base64 JSON)
 //   node tools/hive/play.mjs show <session>
 //   node tools/hive/play.mjs mark <session> <cell> honey|empty [<cell> honey|empty ...]
 //
@@ -29,7 +30,9 @@ const DIRS = { s: 'down', e: 'to the right', se: 'down and to the right', sw: 'd
 
 if (cmd === 'start') {
   const [file, index] = rest;
-  const all = JSON.parse(readFileSync(file, 'utf8'));
+  // a list as JSON, or encoded as the sessions are (a tester's levels, kept unread)
+  const text = readFileSync(file, 'utf8').trim();
+  const all = text.startsWith('[') || text.startsWith('{') ? JSON.parse(text) : decode(text);
   const list = Array.isArray(all) ? all : all.levels ?? [all];
   const lv = list[Number(index)];
   if (!lv) { console.error('no such level'); process.exit(2); }
