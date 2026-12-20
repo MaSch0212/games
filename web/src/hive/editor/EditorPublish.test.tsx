@@ -19,15 +19,11 @@ function open(path: string) {
 }
 afterEach(() => cleanup());
 
-test('octagon and block levels wait for the server to publish; hexagon levels publish as before', () => {
+test('octagon and block levels publish like hexagon ones', () => {
   localStorage.setItem('games.hive.editorTips', 'seen');
-  const hex = mine.create('Hexagons', { w: 3, h: 2, rows: ['eEh', '.e.'], marks: ['nn.', '.n.'], lines: [] });
-  open(`/hive/editor/${hex.id}`);
-  expect((screen.getByRole('button', { name: /^Share/ }) as HTMLButtonElement).disabled).toBe(false);
-  cleanup();
   const oct = mine.create('Octagons', { w: 3, h: 3, tiling: 'oct', rows: ['e.e', '.e.', 'e.E'], marks: ['n.n', '.n.', 'n..'], lines: [] });
   open(`/hive/editor/${oct.id}`);
   const b = screen.getByRole('button', { name: /^Share/ }) as HTMLButtonElement;
-  expect(b.disabled).toBe(true);
-  expect(b.title).toMatch(/soon/i);
+  expect(b.disabled).toBe(false);
+  expect(b.title).toBe('Share this level with all players');
 });
