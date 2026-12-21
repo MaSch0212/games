@@ -1015,6 +1015,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       const p = positionAt(board.geo, bx, by);
       return p ? { kind: 'pos', x: p[0], y: p[1] } : null;
     },
+    /** Whether the tip's cell lies within `px` CSS px of the canvas's top (a note laid over the top would cover it). */
+    tipNearTop(px) { if (!tip) return false; const sy = toScreen(cx(tip.cell), cy(tip.cell))[1]; return sy < px + unit(); },
     /** Pans the tip's cell to the middle of the view. */
     focusTip() {
       if (!tip) return;

@@ -29,6 +29,7 @@ import { attachInput, gameKey } from './input';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { featuresOn } from './features-on';
 import { HelpDialog } from './HelpDialog';
+import { GuideDialog } from './GuideDialog';
 import { ModeTrack } from './ModeTrack';
 import { PLAY_SOUNDS } from './sounds';
 
@@ -73,7 +74,7 @@ function logReveal(entry: Record<string, unknown>) {
 }
 
 type Win = { mistakes: number; seconds: number; stars: number; flawless: boolean; hadFlawless: boolean; swift: boolean; newBest: boolean; assisted: boolean };
-type Tip = { cell: number; honey: boolean; from: string[]; total: boolean };
+type Tip = { cell: number; honey: boolean; from: string[]; total: boolean; tech: string };
 
 /** A cell as a symbol in the stats: a cap. */
 function Hex(props: { kind: 'cap' }) {
@@ -132,6 +133,8 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; review?: boolean } | null>(
     !save.seen('basic') ? { basics: true, feats } : fresh.length ? { basics: false, feats: fresh } : null,
   );
+  // the strategy guide, opened from a tip (at its technique) or from the help
+  const [guide, setGuide] = createSignal<string | null>(null);
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, stats!: HTMLDivElement, bar!: HTMLDivElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let tickTimer = 0, restartTimer: ReturnType<typeof setTimeout> | undefined, winTimer = 0;
@@ -147,9 +150,11 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     if (r.held > tipHeld()) { setTipHeld(r.held); heard('tipReady'); }
     setTipFill(r.held >= TIP_MAX ? 1 : r.charge / TIP_MS);
   }
-  const showTip = (on: boolean) => { setTipOn(on); renderer?.setTip(on ? tip() : null); };
+  // the tip's note lies over the top of the board, or over its bottom when the tip's cell is up there
+  const [tipLow, setTipLow] = createSignal(false);
+  const showTip = (on: boolean) => { setTipOn(on); renderer?.setTip(on ? tip() : null); if (on) setTipLow(!!renderer?.tipNearTop(96)); };
   function tipTapped() {
-    if (done || win() || help()) return;
+    if (done || win() || help() || guide() != null) return;
     if (tip()) { if (tipOn()) heard('tipHide'); else heard('tip'); showTip(!tipOn()); return; }
     if (tipHeld() <= 0 && !testing()) return;
     let found: Tip | null = null;
@@ -166,13 +171,13 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   const tipTitle = () => testing() ? t('tipUnlimited') : tip() && tipOn() ? t('tipHide')
     : `${t('tipHeld', { n: tipHeld(), max: TIP_MAX })} · ${tipHeld() >= TIP_MAX ? t('tipFull') : t('tipNext', { t: clock(Math.ceil((1 - tipFill()) * TIP_MS / 1000)) })}`;
   let done = false; // the level is won (the dialog comes a moment later)
-  const blocked = () => done || !!win() || !!help() || paused();
+  const blocked = () => done || !!win() || !!help() || guide() != null || paused();
   function run(on: boolean) {
     if (on && runningSince < 0) { runningSince = performance.now(); tickTimer = window.setInterval(() => { setShownSec(Math.floor(elapsed() / 1000)); accrue(); }, 250); }
     if (!on && runningSince >= 0) { accrue(); ms = elapsed(); runningSince = -1; clearInterval(tickTimer); setShownSec(Math.floor(ms / 1000)); }
   }
   /** Runs the clock when the level is under way and nothing stops it. */
-  const sync = () => run(!done && started() && !paused() && !help() && document.visibilityState === 'visible');
+  const sync = () => run(!done && started() && !paused() && !help() && guide() == null && document.visibilityState === 'visible');
   function pause(on: boolean) {
     if (done || !started()) return;
     setPaused(on);
@@ -252,6 +257,8 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   }
 
   const closeHelp = () => { save.markSeen('basic'); for (const f of feats) save.markSeen(f); setHelp(null); sync(); };
+  const openGuide = (tech: string) => { setGuide(tech); sync(); };
+  const closeGuide = () => { setGuide(null); sync(); };
 
   onMount(() => {
     setMusic('crates'); // a calm track (docs/audio.md: no new files without need)
@@ -275,6 +282,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
       holdStart: (x, y) => { if (blocked()) return; const k = hintKey(renderer!.hitAt(x, y)); if (k) peeked = true; renderer!.setHeld(k); },
       holdEnd: () => renderer!.setHeld(null),
       key: (e) => {
+        if (guide() != null) { if (e.key === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); closeGuide(); } return; }
         if (help()) { if (e.key === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); closeHelp(); } return; }
         if (win() || done || !gameKey(e, () => !!document.querySelector('.overlay'))) return;
         e.preventDefault();
@@ -400,6 +408,16 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
 
       <div id="stage" class="hive-stage" ref={stage} classList={{ paused: paused() }}>
         <canvas id="board" ref={canvas} />
+        {/* the tip in words: its technique and how to think, with the way to its card in the strategy guide */}
+        <Show when={tipOn() && !paused() ? tip() : null} keyed>
+          {(tp) => (
+            <div class="hive-tip-note" classList={{ low: tipLow() }} role="status">
+              <Icon name="lightbulb" />
+              <p><b>{t(`tech.${tp.tech}.name`)}</b> {t(`tech.${tp.tech}.tip`)}</p>
+              <button type="button" data-sfx="open" onClick={() => openGuide(tp.tech)}>{t('guide.how')}</button>
+            </div>
+          )}
+        </Show>
         <Show when={paused()}>
           {/* centred by its wrapper: a button's own transform is the shared press effect */}
           <div class="hive-paused-at">
@@ -474,7 +492,10 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
         {(date) => <ResultsDialog date={date()} title={formatDate(date(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} onClose={() => setResults(false)} />}
       </Show>
       <Show when={help()} keyed>
-        {(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} onClose={closeHelp} />}
+        {(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} onClose={closeHelp} onGuide={h.review ? () => { closeHelp(); openGuide(''); } : undefined} />}
+      </Show>
+      <Show when={guide() != null}>
+        <GuideDialog start={guide() || undefined} onClose={closeGuide} />
       </Show>
     </>
   );

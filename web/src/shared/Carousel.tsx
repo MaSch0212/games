@@ -17,8 +17,9 @@ const { t } = createI18n({
 /** A card: the section it belongs to (its bookmark's label) and what it shows. */
 export type Slide = { section: string; body: (active: () => boolean) => JSX.Element };
 
-export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: () => void; onClose?: () => void }) {
-  const [i, setI] = createSignal(0);
+/** start: the card shown first (the first unless given). */
+export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: () => void; onClose?: () => void; start?: number }) {
+  const [i, setI] = createSignal(Math.min(Math.max(0, props.start ?? 0), props.slides.length - 1));
   const [dir, setDir] = createSignal(0); // the way the last turn went: the card slides in from that side
   const n = () => props.slides.length;
   const sections = () => props.slides.reduce<{ label: string; first: number }[]>((out, s, k) => {

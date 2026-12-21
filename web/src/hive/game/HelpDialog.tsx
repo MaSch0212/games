@@ -1,6 +1,8 @@
 // The help: the basics (on the first level, through Help, or from the menu) and a card for each clue the level has
 // that the player has not met, one card at a time (shared/Carousel.tsx), each with a small scene and a line about it.
+import { Show } from 'solid-js';
 import { Carousel } from '../../shared/Carousel';
+import { Icon } from '../../shared/Icon';
 import { leftHanded, setLeftHanded } from '../../shared/prefs';
 import { t } from '../i18n';
 import { ControlScene } from './ControlScene';
@@ -9,8 +11,11 @@ import { CARDS, CONTROLS } from './tutorial-scenes.js';
 
 const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
-/** review: opened by the player (Help), so it has an × to close it from any card. */
-export function HelpDialog(props: { basics: boolean; feats: string[]; review?: boolean; onClose: () => void }) {
+/**
+ * review: opened by the player (Help), so it has an × to close it from any card. onGuide: a button to the strategy
+ * guide (GuideDialog.tsx) below the cards.
+ */
+export function HelpDialog(props: { basics: boolean; feats: string[]; review?: boolean; onClose: () => void; onGuide?: () => void }) {
   const h = props;
   return (
     <div class="overlay">
@@ -44,6 +49,9 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
             ),
           })) : []),
         ]} />
+        <Show when={h.onGuide}>
+          {(guide) => <button type="button" class="hive-guide-link" data-sfx="open" onClick={() => guide()()}><Icon name="lightbulb" /> {t('guide.title')}</button>}
+        </Show>
       </div>
     </div>
   );

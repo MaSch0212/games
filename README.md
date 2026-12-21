@@ -643,9 +643,12 @@ over Pim (the honey still capped) is a clue too: Easy and Medium levels never ne
 opens with its card.
 
 On every level, **tips** charge with play time (one in about 60 % of the level's par, 30 seconds to 3 minutes, up to
-three held, `core/tips.js`): a tip
-points at the next cell that can be worked out and lights the clues that settle it. A win after a tip gets silver stars
-and no badge, and is kept only while the level has no win without one.
+three held, `core/tips.js`): a tip points at the next cell that can be worked out, lights the clues that settle it and
+says in a note over the board which technique it is and how to think. A win after a tip gets silver stars and no
+badge, and is kept only while the level has no win without one. The **strategy guide** (`game/GuideDialog.tsx`, opened
+from a tip's note at its technique, or from the help) has a card per technique, easiest first: a small board
+(`game/guide-scenes.js`, found by `tools/hive/guide-scenes.mjs`) played as a tip shows it, a few lines about it, and
+the difficulty whose levels first ask for it.
 
 The overview has four tabs: **Levels** (the campaign), **Challenges** (the daily challenges and the holiday levels:
 `docs/game-frame.md`), **Endless** (levels made on the spot in a web worker, of a chosen difficulty and with features
