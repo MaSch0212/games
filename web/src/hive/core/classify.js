@@ -17,7 +17,7 @@ export const LIMITS = { easy: { score: 0, peak: 0 }, medium: { score: 10, peak: 
 export const MASTER_MAX = 100;
 
 /** What a hard step asks: two plain clues 1, with a run mark or the total 1.5, three clues as sets 1.75, the total
- * alone 0.5, a trial 3 and 1 more per round of its chain beyond two (at most 7), a trial that needs two clues or the
+ * alone 0.5, a group of clues 2 or 2.5, a trial 3 and 1 more per round of its chain beyond two (at most 7), a trial that needs two clues or the
  * total on the way 6 (at most 9), a nested trial 10. */
 export function stepBase(s) {
   if (s.level === 2) {
@@ -25,6 +25,8 @@ export function stepBase(s) {
     if (s.kinds?.length === 1 && s.kinds[0] === 'total') return 0.5; // counting what is left at the end
     return s.run ? 1.5 : 1;
   }
+  // a group (the solver's `local` bound): three clues weighed at once 2.5, two clues with the honey total 2
+  if (s.group) return s.clues >= 3 ? 2.5 : 2;
   if (s.depth > 1) return 10;
   // a trial that needs two clues together or the honey total on the way: between a plain trial and a nested one
   if (s.pairs) return Math.min(9, 6 + Math.max(0, (s.chain ?? 2) - 2));

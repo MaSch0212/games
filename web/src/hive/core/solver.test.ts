@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { parse } from './rules.js';
 import { solve } from './solver.js';
 import { makeRng } from './random.js';
@@ -126,4 +126,57 @@ test('a patch counts the honey among its cells: with its number the level solves
   const all = solve(parse({ ...lv, patches: ['a', 'a', '.'] }));
   expect(all.solved).toBe(true);
   expect(all.steps.some((s: { kinds: string[] }) => s.kinds.includes('patch'))).toBe(true);
+});
+
+describe('local: a hard step within reach of the eye (hexcells.net bound)', () => {
+  // campaign level tail-203 (Hard): solvable by three clues weighed together, not by pairs alone
+  const level = {
+    tier: 3, w: 16, h: 10,
+    rows: ['................', '................', '.........heE....', '.......eE.eh....', '.......Eh...ee..', '.......Heheehh..', '.....Eh...eehh..', '....hEhh.Eeee...', '....hHhhe.h.....', '................'],
+    marks: ['................', '................', '..........nn....', '.......nn.q.....', '.......a....nn..', '.......ra.nq....', '.....n....nn....', '.....c...nnnn...', '.....r..q.......', '................'],
+    lines: [[7, 7, 'sw', ''], [13, 4, 'sw', ''], [12, 4, 's', 'c'], [7, 3, 's', ''], [5, 6, 'se', 'c']],
+    patches: ['................', '................', '................', '................', '............aa..', '............aa..', '............aa..', '................', '................', '................'],
+  };
+  const local = { clues: 3, cells: 14, totalAt: 16 };
+
+  test('three clues together solve it without a trial, every decision right', () => {
+    const b = parse(level);
+    const r = solve(b, { maxDepth: 1, local });
+    expect(r.solved).toBe(true);
+    expect(Array.from(r.state)).toEqual(Array.from(b.honey));
+    expect(r.steps.some((s) => s.group && s.clues === 3)).toBe(true);
+    expect(r.steps.some((s) => s.level === 3 && !s.group)).toBe(false);
+  });
+
+  test('two clues at most, or few capped cells per group, leave it unsolved', () => {
+    expect(solve(parse(level), { maxDepth: 1, local: { ...local, clues: 2 } }).solved).toBe(false);
+    expect(solve(parse(level), { maxDepth: 1, local: { ...local, cells: 6 } }).solved).toBe(false);
+  });
+
+  test('the honey total joins other clues only once totalAt cells or fewer are capped', () => {
+    // (alone, when it settles every capped cell at once, it may come any time)
+    const b = parse(level);
+    const r = solve(b, { maxDepth: 1, local: { ...local, totalAt: 0 } });
+    expect(r.steps.some((s) => s.level > 1 && s.kinds.includes('total'))).toBe(false);
+  });
+
+  test('random boards: what local decides is right', () => {
+    const rng = makeRng(7);
+    for (let k = 0; k < 40; k++) {
+      const w = 6 + Math.floor(rng() * 4), h = 5 + Math.floor(rng() * 3);
+      const rows = [], marks = [];
+      for (let y = 0; y < h; y++) {
+        let r = '', m = '';
+        for (let x = 0; x < w; x++) {
+          const honey = rng() < 0.45, open = rng() < 0.2;
+          r += honey ? (open ? 'H' : 'h') : open ? 'E' : 'e';
+          m += honey ? '.' : rng() < 0.15 ? 'q' : 'n';
+        }
+        rows.push(r); marks.push(m);
+      }
+      const b = parse({ w, h, rows, marks, lines: [] });
+      const r = solve(b, { maxDepth: 1, local: { clues: 3, cells: 20, totalAt: 24 } });
+      for (let c = 0; c < b.n; c++) if (r.state[c] >= 0) expect(r.state[c]).toBe(b.honey[c]);
+    }
+  });
 });

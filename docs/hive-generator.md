@@ -646,3 +646,112 @@ gaps, rarer 0s" and kept by every later build. `build-levels.mjs --redo` now tak
 ending in `$` is that slot only); the first 101 slots were made again: 73 came out as they were (already the newest
 generator's), 28 anew. No level has a group of more than three 0s now (two have one of three). With the rule above,
 179 levels changed since v1.8.0; their hexagon ids were re-pinned.
+
+## Local limit: hexcells.net's solver compared (2026-12-21, in progress)
+
+The owner finds Hive far harder than hexcells.net. Their generator and solver run in the browser (a web worker,
+`/assets/worker-DcZTpMsC.js` on 2026-12-21); it was read for ideas, no code taken.
+
+### How their solver works
+
+It has **no trials**. Every step weighs all the ways the honey can lie among a small group of clues, and each tier caps
+the group:
+
+| Their tier | Clues together | Capped cells in the group | The honey total with clues only when… |
+|---|---|---|---|
+| easy | 1 | – | ≤ 8 caps are left, with 1 clue |
+| medium | 2 (overlapping or not) | ≤ 10 | ≤ 12 caps are left, with up to 2 clues that share no cell |
+| hard | 3 | ≤ 14 | ≤ 16 caps are left, with up to 2 clues |
+| extreme | 3 | ≤ 20 | ≤ 24 caps are left, with up to 2 clues |
+
+- Three clues are one clue and two that share capped cells with it; a group of more than 24 caps is never weighed.
+- A step is labelled with the lowest tier whose limits find it. The total alone (no honey left, or only honey) counts
+  at any time.
+- **Their difficulty** per cell: by one clue 1, the total 2, two clues 3, three clues 5; the level's difficulty is the
+  mean over its cells. It only picks between candidates while clues are taken away; it does not decide the tier.
+- **Their tier** of a level: it must solve within the tier's limits, open with a step of at least 3 cells, and have
+  enough hard cells: decided by two clues or more 25 % (medium), 35 % (hard), 40 % (extreme) of the cells, by three
+  clues 10 % (hard) and 14 % (extreme); an extreme level needs at least one step only extreme's limits find.
+
+So they make a level harder by **more** two- and three-clue steps, never by **deeper** ones.
+
+### Ours against it
+
+Our campaign (`server/internal/catalog/data/hive.json`), solved with each tier's own limits:
+
+| Tier | Levels | With a trial | A trial with pairs or the total | A nested trial | Trials per level |
+|---|---|---|---|---|---|
+| Easy | 20 | 0 % | 0 % | 0 % | 0 |
+| Medium | 164 | 0 % | 0 % | 0 % | 0 |
+| Hard | 278 | 89 % | 24 % | 0 % | 1.0 |
+| Expert | 153 | 100 % | 61 % | 0 % | 2.4 |
+| Master | 95 | 100 % | 80 % | 18 % | 3.8 |
+
+A trial's chain is 3 rounds in the median, up to 11. What makes ours harder:
+
+- Our Hard already asks what their extreme never does: a trial, with no bound on how many clues or cells it runs
+  through.
+- Hard's peak of 7 lets a short trial with pairs in (cost 6 or 7), though `classify.js` says Hard holds plain trials;
+  that is the 24 %.
+- The honey total joins other clues from 20 caps left (`TOTAL_PAIR`) and inside trials with pairs; theirs from 24
+  caps at most and never in a deeper step. The blind play test named the total as the step people miss.
+- Round 6 matched their tiers to ours by solving their levels with our solver, trials included; on their own terms
+  their levels never need a trial, so our Hard sits about a tier above their extreme.
+
+### The `local` option (built)
+
+`solve(board, { local: { clues, cells, totalAt, trials } })` binds a hard step as theirs:
+
+- **Group step** (level 3, `group: true`, `clues` 2 or 3, `total`): one clue and two that share capped cells with it,
+  at most `cells` caps among them (and 24), every way their honey can lie weighed at once; near the end two clues with
+  the honey total (it then decides the caps outside them too). Taken after pairs and sets, before trials. Groups of
+  three that found nothing are skipped until one of their clues changes.
+- Pairs and sets over more than `cells` caps are left out; the total joins clues only once `totalAt` caps or fewer are
+  left.
+- Trials only with `trials: true`.
+- `classify.js` prices a group provisionally: three clues 2.5, two with the total 2 (between sets 1.75 and a trial 3).
+  Without `local` nothing changes (all Hive core tests pass as before).
+
+Checked: on every campaign level, with both bounds and with trials, all 133,481 decisions are right; tests in
+`solver.test.ts` (a level needing three clues, the caps and the total's bound, random boards).
+
+### Measured
+
+**The campaign within their limits** (`node tools/hive/local.mjs`, no trials):
+
+| Tier | Levels | Their hard (3 clues, 14 caps) | Their extreme (3 clues, 20 caps) |
+|---|---|---|---|
+| Hard | 278 | 190 (68 %) | 190 (68 %) |
+| Expert | 153 | 33 (22 %) | 35 (23 %) |
+| Master | 95 | 3 (3 %) | 7 (7 %) |
+
+- Where it gets stuck, the median level still has 39-46 % of its caps left: not a near miss.
+- The cap on cells hardly matters (14 or 20 give the same Hard levels); what our levels need beyond theirs is **more
+  clues at once** (trials through 4 or more).
+- A solve takes 1-39 ms on average, at most 363 ms (a Master at 20 caps).
+
+**The generator bound like theirs** (`node tools/hive/local-probe.mjs`: a copy of the core with Hard at 3 clues / 14
+caps and Expert at 3 clues / 20 caps, no trials, for building and rating; 4 sizes 10 × 7 to 22 × 12, 3 clue mixes, 2
+seeds, 30 s each):
+
+| | Hard on its tier | Hard time (median / max) | Expert on its tier | Expert time (median / max) |
+|---|---|---|---|---|
+| Now | 24 / 24 (score 7.2, 0.5 trials) | 0.1 / 0.2 s | 23 / 24 (score 24.8, 2.2 trials) | 0.4 / 1.2 s |
+| Bound | 24 / 24 (score 5.5, 0.7 groups, no trial) | 0.1 / 0.6 s | **0 / 24**, all rated Hard (score 1.7-12.7) | 18 / 328 s |
+
+- Hard bound like theirs comes easily and fast.
+- Expert cannot be reached that way with our rating: without trials the score stays far below Expert's floor of 20
+  (cheap steps: pairs 1-1.75, groups 2-2.5). Their extreme is not a costlier step but a **share** of hard cells (40 %
+  by two clues or more, 14 % by three), which our score does not express.
+- One try ran 328 s past a 30 s `timeMs`: the time is checked between tries, and a bound Expert try that never lands
+  thins and reopens with many solves. To watch if this goes on.
+
+### Open (not decided)
+
+1. Bind Hard like their extreme (3 clues, ~14-20 caps, total near the end, no trials)? Measured to work; 88 Hard
+   levels (32 %) would be made anew, the dailies Monday to Thursday change.
+2. Expert: short plain trials with the bound, or their way (shares of two- and three-clue cells instead of a score)?
+   Needs a rating for the second: e.g. floors on the share of cells decided by groups, as theirs.
+3. Master keeps trials and nested trials (nothing of theirs reaches it), or is bound too with a larger group?
+4. The cost of a group step (2.5 / 2) and where `stepSeconds` (par) puts it are provisional; a blind play test should
+   set them.

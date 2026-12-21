@@ -21,11 +21,18 @@ const DEEP_CELLS = 32; // nested trials (depth 2) only on this many cells, those
 
 /**
  * Solves the board from its open cells. opts: maxLevel (3), maxDepth (2), useTotal (true), overlap (true: two clues that
- * only partly overlap are paired too; false: only when one's capped cells lie in the other's).
+ * only partly overlap are paired too; false: only when one's capped cells lie in the other's), local (null, or
+ * { clues, cells, totalAt, trials }: hexcells.net's bound on a hard step, see below).
  * Returns { solved, state (per cell -1 unknown, 0 empty, 1 honey), steps }. A step: { cells (decided), level, kinds (of
  * the clues that decided it: count, ring, radius, line, lineRun, hole, total; a run mark only when the mark did the
  * work), ways (pairs or trials that worked), and for level 2 `run` (a run mark or the total was involved), for level 3
- * depth and chain (the fewest rounds of single clues a working trial took to its contradiction) }.
+ * depth and chain (the fewest rounds of single clues a working trial took to its contradiction), for a group (level 3,
+ * `group: true`) clues (2 or 3) and total (whether the honey total took part) }.
+ *
+ * `local` keeps every hard step within reach of the eye, as hexcells.net's solver does: two or three clues together
+ * (three: one and two that share capped cells with it) whose capped cells number `cells` at most, every way their honey
+ * can lie weighed at once (a group step, level 3); the honey total only once `totalAt` cells or fewer are capped (then
+ * with one or two clues); a trial only when `trials` is true.
  */
 export function solve(board, opts = {}) {
   const s = createSolver(board, opts);
@@ -86,6 +93,8 @@ export function createSolver(board, opts = {}) {
   // a trial follows single clues first (as a player does "if this were honey..."); then, as its own kind of step,
   // two clues together and the honey total too (trialPairs: false leaves that out)
   const pairTrials = opts.trialPairs ?? true;
+  const local = opts.local ?? null;
+  const totalAt = local ? local.totalAt ?? 0 : TOTAL_PAIR;
   let trialPairs = false; // whether the trial running now follows pairs
   const n = board.n;
   const state = new Int8Array(n).fill(-1);
@@ -115,6 +124,9 @@ export function createSolver(board, opts = {}) {
   // trials that found nothing, with the cells their propagation read: still nothing while none of those cells changed
   const failed = new Map(); // `${cell},${value},${depth}` -> { epoch, read }
   const events = []; // per real decision: the cells it changed (the cell and its new clue's cells)
+  // per group of three clues ('a,b,c'): the step at which it last found nothing (still nothing while none of the three
+  // changed since)
+  const groupFailed = new Map();
 
   const add = (con) => {
     if (!con || !con.cells.length) return;
@@ -192,7 +204,11 @@ export function createSolver(board, opts = {}) {
         found = sets(real);
         if (found.length) { steps.push({ cells: found, level: 2, sets: true, kinds: [...real.kinds], ways: real.pairs }); continue; }
       }
-      if (maxLevel >= 3) {
+      if (maxLevel >= 3 && local) {
+        const g = groups();
+        if (g) { steps.push({ cells: g.cells, level: 3, group: true, clues: g.clues, total: g.total, kinds: [...g.kinds], ways: g.ways }); continue; }
+      }
+      if (maxLevel >= 3 && (!local || local.trials)) {
         let t = trialRound(1, false);
         if (!t && pairTrials) t = trialRound(1, true);
         for (let d = 2; d <= maxDepth && !t; d++) t = trialRound(d, false);
@@ -345,7 +361,7 @@ export function createSolver(board, opts = {}) {
    */
   function level2(ctx) {
     const { st, dirty } = ctx;
-    const few = useTotal && countUnknown(st) <= TOTAL_PAIR;
+    const few = useTotal && countUnknown(st) <= totalAt;
     const todo = ctx.all ? [...dirty] : null;
     const known = cons.length; // clues shown by this step's own decisions wait for the next step
     const all = [];
@@ -370,6 +386,7 @@ export function createSolver(board, opts = {}) {
         if (!sB) continue;
         const aOnly = oa.U.length - sB, bOnly = uB - sB;
         if (!overlap && aOnly && bOnly) continue;
+        if (local && !B.total && !A.total && oa.U.length + bOnly > local.cells) continue;
         if (ctx.read) for (const c of B.cells) ctx.read[c] = 1;
         if (!runA && !isRun(B)) {
           const rB = B.count - kB;
@@ -428,6 +445,7 @@ export function createSolver(board, opts = {}) {
       for (let i = 0; i < near.length; i++) for (let j = i + 1; j < near.length; j++) {
         const A = near[i], B = near[j];
         if (A.U.some((c) => B.U.includes(c))) continue;
+        if (local && new Set([...oc.U, ...A.U, ...B.U]).size > local.cells) continue;
         if (A.U.length < oc.U.length && B.U.length < oc.U.length && A.U.every((c) => inC.has(c)) && B.U.every((c) => inC.has(c))) {
           const rest = oc.U.filter((c) => !A.U.includes(c) && !B.U.includes(c));
           const r = oc.r - A.r - B.r;
@@ -555,6 +573,116 @@ export function createSolver(board, opts = {}) {
     return out;
   }
 
+  // ---- groups (level 3 with `local`) ----
+
+  /**
+   * Real decisions from groups of clues weighed at once (every way their honey can lie): three clues that share capped
+   * cells (one and two of its neighbours), and near the end one or two clues with the honey total. All that work, found
+   * against the same state, are one step: { cells, clues (the fewest of a group that worked), total, ways, kinds }.
+   */
+  function groups() {
+    const st = state;
+    const few = useTotal && total && unknown <= totalAt;
+    const found = new Map();
+    let ways = 0, clues = Infinity, withTotal = false;
+    const kinds = new Set();
+    const live = (id) => !cons[id].total && cons[id].cells.some((c) => st[c] < 0);
+    const tryGroup = (ids, useT) => {
+      const key = useT ? null : ids.join(',');
+      const last = key && groupFailed.get(key);
+      if (last !== undefined && last !== null && ids.every((id) => stamp[id] < last)) return;
+      const got = weigh(ids.map((id) => cons[id]), useT);
+      if (!got.length) { if (key) groupFailed.set(key, steps.length); return; }
+      ways++;
+      for (const [c, v] of got) found.set(c, v);
+      const k = ids.length;
+      if (k < clues || (k === clues && !useT && withTotal)) { clues = k; withTotal = useT; kinds.clear(); }
+      if (k === clues && useT === withTotal) { for (const id of ids) credit(kinds, cons[id], isRun(cons[id])); if (useT) kinds.add('total'); }
+      because(real, got.map(([c]) => c), [...ids.map((id) => cons[id].src), ...(useT ? ['total'] : [])]);
+    };
+    if ((local.clues ?? 3) >= 3) {
+      const seen = new Set();
+      for (const C of cons) {
+        if (C.total || !live(C.id)) continue;
+        const near = C.nb.filter((id) => live(id) && cons[id].cells.some((c) => st[c] < 0 && C.cells.includes(c)));
+        for (let i = 0; i < near.length; i++) for (let j = i + 1; j < near.length; j++) {
+          const ids = [C.id, near[i], near[j]].sort((a, b) => a - b);
+          const key = ids.join(',');
+          if (seen.has(key)) continue;
+          seen.add(key);
+          tryGroup(ids, false);
+        }
+      }
+    }
+    if (few) {
+      // one clue with the total is a pair (level 2); two clues with it, anywhere on the board
+      const ids = cons.filter((c) => live(c.id)).map((c) => c.id);
+      for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) tryGroup([ids[i], ids[j]], true);
+    }
+    if (!found.size) return null;
+    for (const [c, v] of found) if (state[c] < 0) real.set(c, v);
+    return { cells: [...found.keys()], clues, total: withTotal, ways, kinds };
+  }
+
+  /**
+   * Every way the honey can lie in the capped cells of the given clues (and, with the total, the honey left for the
+   * capped cells outside them): the cells that are the same in all, as [cell, value][]. Nothing when they hold more than
+   * local.cells capped cells. Throws when there is no way at all.
+   */
+  function weigh(group, useT) {
+    const st = state;
+    const U = [];
+    const at = new Map();
+    for (const con of group) for (const c of con.cells) if (st[c] < 0 && !at.has(c)) { at.set(c, U.length); U.push(c); }
+    if (U.length > local.cells || U.length > 24) return [];
+    const m = group.length;
+    const idx = group.map((con) => con.cells.filter((c) => st[c] < 0).map((c) => at.get(c)));
+    const need = group.map((con) => open(con, st).r);
+    // per cell of U, the clues it is in
+    const of = U.map(() => []);
+    idx.forEach((list, g) => { for (const i of list) of[i].push(g); });
+    const h = new Array(m).fill(0), left = idx.map((l) => l.length);
+    const free = useT ? unknown - U.length : 0;
+    const needT = useT ? open(total, st).r : 0;
+    let hT = 0;
+    const val = new Int8Array(U.length).fill(-1);
+    const canH = new Uint8Array(U.length), canE = new Uint8Array(U.length);
+    let freeSome = false, freeNone = false, any = false;
+    const tmp = Int8Array.from(st);
+    const leaf = () => {
+      for (let g = 0; g < m; g++) if (isRun(group[g])) {
+        for (const i of idx[g]) tmp[U[i]] = val[i];
+        if (!runHolds(group[g], tmp)) { for (const i of idx[g]) tmp[U[i]] = -1; return; }
+        for (const i of idx[g]) tmp[U[i]] = -1;
+      }
+      any = true;
+      for (let i = 0; i < U.length; i++) if (val[i]) canH[i] = 1; else canE[i] = 1;
+      if (useT) { const r = needT - hT; if (r > 0) freeSome = true; if (r < free) freeNone = true; }
+    };
+    const rec = (i) => {
+      if (i === U.length) { leaf(); return; }
+      for (const v of [0, 1]) {
+        val[i] = v;
+        let ok = true;
+        for (const g of of[i]) { h[g] += v; left[g]--; if (h[g] > need[g] || h[g] + left[g] < need[g]) ok = false; }
+        if (useT) { hT += v; if (hT > needT || hT + (U.length - i - 1) + free < needT) ok = false; }
+        if (ok) rec(i + 1);
+        for (const g of of[i]) { h[g] -= v; left[g]++; }
+        if (useT) hT -= v;
+      }
+      val[i] = -1;
+    };
+    rec(0);
+    if (!any) throw new Contradiction();
+    const out = [];
+    for (let i = 0; i < U.length; i++) if (canH[i] !== canE[i]) out.push([U[i], canH[i] ? 1 : 0]);
+    if (useT && free > 0 && freeSome !== freeNone) {
+      const inU = new Set(U);
+      for (let c = 0; c < n; c++) if (st[c] < 0 && !inU.has(c)) out.push([c, freeSome ? 1 : 0]);
+    }
+    return out;
+  }
+
   // ---- trials (level 3) ----
 
   /** Cells a trial may assume: capped and counted by a visible clue (with pairs: also those only the total counts). */
@@ -589,8 +717,8 @@ export function createSolver(board, opts = {}) {
   function trialRound(depth, pairs) {
     trialPairs = pairs;
     // near the end the honey total joins every trial, and trials with pairs read too much: no cache then
-    const cache = !pairs && unknown > TOTAL_PAIR + 1;
-    const order = trialOrder(pairs && unknown <= TOTAL_PAIR);
+    const cache = !pairs && unknown > totalAt + 1;
+    const order = trialOrder(pairs && unknown <= totalAt);
     const found = [];
     let chain = Infinity;
     const kinds = new Set();
