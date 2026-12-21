@@ -1,0 +1,216 @@
+# Hive's difficulty: where it stands
+
+A living document for the work on Hive's difficulty that began on 2026-12-21. It holds what the owner wants, the
+rules as they are now, every round of play-testing with its results, and the decisions still open.
+
+**Keeping it current.** After a round of verdicts or a change to the rating, the generator or the campaign:
+
+- add the round or finding to "Findings" with its date (raw results in, not only the conclusion);
+- bring "Where it stands" and "Open decisions" up to date, and strike what was decided by moving it to "Decided";
+- keep the mechanics in `docs/hive-generator.md` (the grades, the windows, what was measured): this document says
+  what is true and why it was chosen, that one how it works.
+
+## What the owner wants
+
+Said on 2026-12-21, as "not a strict guideline":
+
+| Tier | The owner's words, in short |
+|---|---|
+| Easy | solvable by beginners: one clue leads to honey |
+| Medium | a bit harder: some honey needs two clues combined, but only obvious ones |
+| Hard | complicated reasoning may start, limited to a couple of situations; the "exclusion" case (a 2 next to a 1 sharing two cells: one shared cell is honey, the 1's other cells are empty) may show up; can already need three clues |
+| Expert | more of the complex combinations, even some combining three clues |
+| Master | very hard but not unfair. There is no notes system, so nothing to count or remember at length; small counting (the honey left, deduced from about three places) is fine. Trial and error "just not too deep, maybe max of 2 or 3". A bit harder than hexcells.net's hardest |
+
+Also theirs:
+
+- Every tip must be useful to a human on the way to the solution; tips should teach.
+- A difficulty played for the first time shows its strategies in the tutorial dialog.
+- Easy and Medium are too feature-heavy when every clue is in; restrict clues on the easier tiers.
+- The campaign is too hard at its start. Wanted: each clue introduced with some Easy and some moderate levels; once
+  every clue is in, start again with easier levels and get harder by and by; later levels still sprinkle in easier
+  ones; Master very late and very sparingly ("probably too hard for most players").
+- An "Extreme" mode for Endless, harder than Master, was asked about as an idea.
+
+## Where it stands (2026-12-21)
+
+All of this is on the branch `hive-difficulty`, **not on `main`** and not released.
+
+**The ladder.** The solver grades every step (1 to 5, 6 is off the ladder); a tier is the hardest grade a level asks
+and how often. `docs/hive-generator.md`, "The ladder", has the windows.
+
+| Tier | Asks at most | And |
+|---|---|---|
+| Easy | grade 1: one clue at a time | never the honey left |
+| Medium | grade 2: two clues, one inside the other; one clue with the honey left (to 16 caps) | |
+| Hard | grade 3: two clues that overlap, a clue that holds two others | a few such steps (`fewFor`); at least one that is not a count of the honey left |
+| Expert | grade 4: three clues, wider windows | more grade 3 steps, a few of grade 4 |
+| Master | grade 5: the widest windows, trials of at most three steps | at most `masterMax` grade 5 steps |
+
+**Clue load.** A level whose clues are drawn (Endless without a custom pick, Medium holiday levels, the pack) keeps
+what its tier carries (`featuresFor` in `core/features.js`): Easy counts and one simple kind (line clues, or the run
+marks), Medium three kinds at most, Hard and up everything. Easy boards are 12 × 8 at most.
+
+**Octagons and blocks.** A window counts 1.3 times its cells there (`WIDE`), a tier holds one step fewer of its own
+grade, the par is 1.4 times as long (`SLOWER`).
+
+**Teaching.** A tip names its technique in a note over the board, with a line on how to think and a button to the
+strategy guide (nine cards, each a small board played out). The first level of a difficulty opens the guide with the
+techniques new on it.
+
+**What uses it.** Endless, the daily and holiday levels (made by the server from the bundle) and the test pack.
+**The campaign does not:** `server/internal/catalog/data/hive.json` still holds the 710 levels of the old score
+rating with their old tiers (20 Easy, 164 Medium, 278 Hard, 153 Expert, 95 Master). Many of its Expert and Master
+levels need steps off the ladder.
+
+**Not released.** Four changesets wait in `.changeset/`. No What's new entry (the owner decides).
+
+## The test pack
+
+Fifty generated levels to judge by playing: every tier, small boards to the largest, plain counts to every clue,
+hexagons, octagons and blocks.
+
+- Play: `pnpm dev`, open `/hive/try` (dev builds only). Each level has verdict buttons (Too easy, Fits, Too hard,
+  Unfair) and a note; "Copy results" gives a text table and the median seconds per step by grade. All of it is kept in
+  the browser (`games.hive.pack`, the Hive save, `games.hive.timelog`).
+- Make: `node tools/hive/pack.mjs` writes `web/src/hive/dev/pack.json`. **Before making it anew, raise `ROUND`** in
+  that file: the ids become `pack<round>-NN`, so verdicts kept in the browser never land on other levels. Then
+  `pnpm exec vitest run web/src/hive/dev web/src/hive/core/tips.test.ts`.
+- The "Steps" column counts the solver's steps of grade 2 / 3 / 4 / 5 (single clues are not shown).
+
+| Round | Made | Levels | Played |
+|---|---|---|---|
+| 1 | 2026-12-21, commit `b6dbfcb` (`pack.json` there) | ids `pack-NN` | 1 to 21, results below |
+| 2 | 2026-12-21, commit `8f1d546` | ids `pack2-NN` | not yet |
+
+## Findings
+
+### 2026-12-21: hexcells.net's tools
+
+Its level checker and generator (shipped as a web worker; read in the browser, nothing copied) never use trial and
+error: four techniques, each an exact count over at most three clues, with caps per difficulty on the clues and the
+hidden cells a step spans. Ours rated how much hard work a level held, not what kind, and allowed trials of any
+length from Hard on. This is where the ladder comes from.
+
+Sixty-seven levels were judged by its own checker (before the changes of round 1's verdicts; not repeated since):
+
+| Our tier | Ladder generator | Old campaign |
+|---|---|---|
+| Easy | 10 of 10 easy | not checked |
+| Medium | 10 of 10 medium | 5 of 5 medium |
+| Hard | 9 medium, 1 hard | 2 hard, 2 extreme, 1 "cannot be solved without guessing" |
+| Expert | 6 hard, 4 extreme | 3 extreme, 2 cannot be solved |
+| Master | 7 extreme, 3 cannot be solved | 2 of 2 extreme |
+
+So our Hard is about its upper medium, Expert its hard and extreme, Master its extreme and a little past it.
+
+### 2026-12-21: round 1, levels 1 to 21 (the owner)
+
+The owner's own caveat: "These were just my feelings when playing them."
+
+| # | Tier | Cells | Size | Clues | Steps 2/3/4/5 | Result | Verdict | Note |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Easy | hex | 8×6 | counts | 0/0/0/0 | 0 mistakes, 0:15 of 1:00 | fits | |
+| 2 | Easy | hex | 10×7 | line | 0/0/0/0 | 0 mistakes, 0:42 of 1:30 | fits | |
+| 3 | Easy | oct | 10×7 | line | 0/0/0/0 | 1 mistake, 0:39 of 1:15 | fits | "My mistake was because I was too fast not because the level was too hard." |
+| 4 | Easy | blocks | 10×7 | counts | 0/0/0/0 | 0 mistakes, tip, par 1:35 | too hard | "The diagonals are hard to remember, especially at the start when learning, easy is not right for blocks I think. I would rate it medium" |
+| 5 | Easy | hex | 12×8 | radius, together, apart | 0/0/0/0 | 0 mistakes, tip, par 2:00 | too hard | "The honey number clue is too difficult for easy. Maybe we should think about restricting some features in easier difficulties. I would rate this medium." |
+| 6 | Easy | hex | 14×9 | line, patch | 0/0/0/0 | 2 mistakes, tip, par 3:40 | too hard | "There is too much going on for easy. This level was medium I would rate it that." |
+| 7 | Medium | hex | 10×7 | counts | 2/0/0/0 | 0 mistakes, 0:36 of 1:35 | fits | "I think when playing a new difficulty for the first time the strategies should be shown in the tutorial dialog" |
+| 8 | Medium | hex | 12×8 | line | 2/0/0/0 | 0 mistakes, tip, par 1:55 | fits | |
+| 9 | Medium | hex | 12×8 | together, apart | 2/0/0/0 | 0 mistakes, 0:50 of 2:05 | fits | |
+| 10 | Medium | oct | 12×8 | line, radius | 2/0/0/0 | 0 mistakes, 2:49 of 1:50 | too hard | "I would have rated this hard" |
+| 11 | Medium | blocks | 12×8 | line | 2/0/0/0 | 1 mistake, 5:18 of 3:20 | too hard | "Hard" |
+| 12 | Medium | hex | 14×9 | radius, hidden | 2/0/0/0 | 1 mistake, tip, par 3:05 | fits | |
+| 13 | Medium | hex | 14×9 | line, patch | 2/0/0/0 | 0 mistakes, 2:08 of 3:10 | fits | |
+| 14 | Medium | hex | 16×10 | line, lineRun, hole | 2/0/0/0 | 0 mistakes, 1:06 of 1:45 | fits | |
+| 15 | Medium | oct | 14×9 | all | 2/0/0/0 | 0 mistakes, 3:41 of 2:55 | too hard | "Hard" |
+| 16 | Medium | blocks | 14×9 | together, apart, patch | 2/0/0/0 | 1 mistake, tip, par 3:00 | too hard | "Hard" |
+| 17 | Hard | hex | 12×8 | counts | 2/1/0/0 | 0 mistakes, tip, par 3:10 | fits | |
+| 18 | Hard | hex | 14×9 | line | 1/2/0/0 | 0 mistakes, tip, par 3:00 | fits | |
+| 19 | Hard | hex | 14×9 | together, apart, hidden | 2/1/0/0 | 2 mistakes, 1:34 of 3:15 | too easy | "I think if the player knows about the strategy to use the left honey count, this one is too easy. I guess introducing this on Medium make sense." |
+| 20 | Hard | hex | 16×10 | radius, line | 4/2/0/0 | 0 mistakes, tip, par 5:50 | fits | |
+| 21 | Hard | hex | 18×10 | line, lineRun, hole | 2/3/0/0 | 0 mistakes, tip, par 6:05 | fits | "The end was quite tricky. I cannot decide whether is should be hard or expert." |
+
+Seconds between reveals, by the grade of the step (per cell, which understates a step: its first cell takes the
+thinking, the rest follow at once; the page reports per step since): grade 1, 849 cells, median 1.0 s; grade 2, 76
+cells, 2.1 s; grade 3, 33 cells, 1.6 s.
+
+What it says:
+
+- **The step grades hold on hexagons.** Twelve hexagon levels with one or two kinds of clue: eleven fit, one too easy.
+- **Level 19 was Hard only by a count of the honey left** (checked: its one grade 3 step was `count`; the same for
+  22, 25 and 26, not played).
+- **Easy carried too much**: level 5 the radius count (taken to be the "honey number clue": one clue, 18 cells to
+  scan), level 6 a 14 × 9 board with lines and patches.
+- **Octagons and blocks played a tier harder**: five of six. Their Mediums took 1.3 to 1.6 times the par; hexagon
+  levels a quarter to two thirds of it. Six levels, played by someone new to these cells.
+- **A tip was used on 10 of the 21**, on four of the five Hards. "Fits" there means Hard is real work.
+- **Hexagon pars on Easy and Medium look about twice too long** (the owner's hunch of 2026-12-20).
+
+What was changed for it (commit `8f1d546`; details in `docs/hive-generator.md`, "After the first verdicts"): the
+honey left on Medium, a Hard needs a real step of its grade, the clue load per tier, the relief for octagons and
+blocks, the pack's round 2. And the first-contact technique cards (commit `69843e5`).
+
+### Round 2
+
+Made, not played. Worth watching: levels 4, 6, 10, 11, 15, 16 and 24 to 27 (octagons and blocks after the relief; their
+Mediums now hold two to four narrow pairs where they held two wide ones, which may or may not read as easier), the
+Mediums (each uses the honey left now), and everything from 29 on (Expert and Master, never played by the owner).
+
+## Decided
+
+- The tiers stay as they are in kind; the campaign's start gets easier by its mix, not by softer Medium and Hard
+  (proposed 2026-12-21 after round 1; the owner asked for the Easy to Hard changes on that basis).
+- The honey left is Medium's, never Easy's (2026-12-21; on 2026-12-20 it had been kept from Medium too).
+- Trials only on Master, at most three steps.
+- Hive is in Beta: the campaign may be built anew with new ids.
+
+## Open decisions (the owner's)
+
+1. **The campaign's shape.** Proposed, not decided: a teaching part (each clue with a few Easy, then a few Medium
+   levels on small hexagon boards, no Hard; octagons and blocks each in a chapter of their own later, a tier lower),
+   then a main part from Easy up again with everything mixed, Expert from about 40 % of the way, Master only in the
+   last 15 % and about one level in eight there, a breather every fifth or sixth level. Rough mix: 15 % Easy, 35 %
+   Medium, 30 % Hard, 15 % Expert, 5 % Master. Code: `core/campaign.js` (`CHAPTERS`, `STEPS`, `tailTier`, `TAIL`),
+   built by `tools/hive/build-levels.mjs`.
+2. **Lessons per technique.** Proposed: two or three levels per technique just before the tier that first asks for it
+   (inside, honey left and counting before the first Medium; shared caps and one holds two before the first Hard;
+   three clues before Expert; what-if before Master): a small hexagon board with counts where it is needed once at an
+   obvious spot, then one or two normal ones. The generator needs a check that a level needs the technique (as
+   `needed` does for a clue), and for techniques of one grade a solver switch to turn a single one off.
+3. **Extreme.** Feasible (the solver solves anything that needs no guess; the generator would stop capping), but close
+   to the old Expert and Master the owner called nearly unsolvable. Suggested: Endless only, after the campaign, as a
+   task of its own (a sixth tier touches points, the pips and the server for all three games, `docs/game-frame.md`).
+4. **Par.** Hexagon pars on Easy and Medium look twice too long; octagon and block pars got × 1.4 as a first guess.
+   Wait for the per-step times of round 2. The leaderboard's points wait for the same.
+5. **Octagons and blocks.** Whether the relief is enough, and what an Easy on blocks should be: its difficulty is
+   seeing a cell's neighbours, which no rating changes. A press on a clue that lights the cells it counts would help
+   more than any rule (not looked into).
+6. **Medium is minimal.** The generator thins a Medium down to two or three hard steps; a Master with only counts
+   often has just two of its hardest. Fine or too thin: by the owner's verdicts.
+7. **Merging and release.** The branch goes to `main` by rebase (the owner's rule: linear history, push to `main`).
+   That releases the new Endless, daily and holiday levels while the campaign is still the old one: better together
+   with the campaign's rebuild. A What's new entry is the owner's call.
+
+## Next steps
+
+1. The owner plays round 2 and sends the copied results; they go into "Findings".
+2. Tune from them (`gradeOf`'s windows, `fewFor`, `lean`, `featuresFor`, `WIDE`), make round 3 if needed.
+3. Settle the campaign's shape and the technique lessons, then rebuild the campaign (`build-levels.mjs`, new ids are
+   fine in Beta; never `--fresh` unasked) and check its first hundred levels against the owner's wishes.
+4. Calibrate the par from the reveal log, then the points.
+5. Rebase onto `main`, run the checks, push.
+
+## Checks after a change
+
+```
+pnpm exec vitest run web/src/hive
+pnpm typecheck
+node tools/hive/golden.mjs        # only when hexagon levels may change; then look at what changed
+node tools/build-daily.mjs        # the server's bundle; pnpm test:daily checks it is current
+pnpm test:go                      # the server keeps a level in daily_test.go
+pnpm test:release                 # changesets
+```
+
+A change players notice gets a changeset in the same commit (`AGENTS.md`).

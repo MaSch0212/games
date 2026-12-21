@@ -682,6 +682,7 @@ its key, so a run keeps the levels already there (`--tail 637` makes the full ta
 `tools/hive/sample.mjs` makes a batch of levels for a review, `show.mjs` draws them, `bench.mjs` measures the
 generator's speed, `pack.mjs` makes the test pack (50 levels of every tier, size and tiling, played at `/hive/try` in
 dev with a verdict to give on each). How the generator works, what was measured and the review rounds: `docs/hive-generator.md`.
+Where the work on the difficulty stands, the owner's verdicts per round and the decisions still open: `docs/hive-difficulty.md`.
 
 The daily challenges and the holiday levels are made by the server (`core/server.js`, bundled by
 `node tools/build-daily.mjs` into `server/internal/daily/hive.js`; `server/internal/daily/hive.go`). A week's theme is

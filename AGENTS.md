@@ -66,7 +66,9 @@ node tools/verify.mjs
 
 Hive is in Beta too (the same freedom as Bubbles below). `core/` stays plain JavaScript (`tools/hive/*.mjs` imports it).
 How it fits together: the Hive section of `README.md`. **Before changing the generator, the solver or the difficulty,
-read `docs/hive-generator.md`.** After changing `core/`, run `pnpm exec vitest run web/src/hive`, then
+read `docs/hive-generator.md`** (how it works, what was measured) **and `docs/hive-difficulty.md`** (what the owner
+wants, where the difficulty work stands, the play-test rounds and the open decisions; add new findings to it). After
+changing `core/`, run `pnpm exec vitest run web/src/hive`, then
 `node tools/hive/build-levels.mjs` when the levels should follow (never `--fresh` unasked) and
 `node tools/build-daily.mjs` (`pnpm test:daily` checks `server/internal/daily/hive.js` is current).
 
