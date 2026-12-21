@@ -33,6 +33,13 @@ export const GUIDE = {
 export const GUIDE_ORDER = ['single', 'run', 'inside', 'left', 'count', 'overlap', 'holds', 'three', 'trial'];
 export const GUIDE_TIER = { single: 1, run: 1, inside: 2, left: 2, count: 2, overlap: 3, holds: 3, three: 4, trial: 5 };
 
+/**
+ * The techniques a level of `tier` asks for beyond single clues (those of its tier and the tiers below), in the guide's
+ * order: what a player meeting the tier for the first time is shown. Easy's are the basics' help cards already.
+ * @param {number} tier @returns {string[]}
+ */
+export const techsFor = (tier) => GUIDE_ORDER.filter((id) => GUIDE_TIER[id] > 1 && GUIDE_TIER[id] <= tier);
+
 /** The guide's card for a tip's technique (a step off the ladder has none of its own: the last card is the nearest). */
 export const guideCard = (tech) => (tech in GUIDE ? tech : 'trial');
 

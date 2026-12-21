@@ -123,7 +123,7 @@ export const STRINGS = {
     swiftHelp: 'Win without a mistake within par time for the Swift badge.',
     // the strategy guide (game/GuideDialog.tsx) and what a tip says of its technique (core/tips.js TECHS): name, the
     // tip's line in the game, the guide card's text about its small board (game/guide-scenes.js)
-    'guide.title': 'Solving techniques', 'guide.how': 'How it works', 'guide.from': 'From {tier} on',
+    'guide.title': 'Solving techniques', 'guide.fresh': 'New on {tier}', 'guide.how': 'How it works', 'guide.from': 'From {tier} on',
     'tech.single.name': 'One clue',
     'tech.single.tip': 'One lit clue settles this cap by itself: it has all its honey already, or it needs every cap it still counts.',
     'tech.single.text': 'Start where one number says it all. A clue that has all its honey leaves only empty cells under its caps; a clue that needs as many as it has caps left makes them all honey. Here the 0 has no honey at all, so every cap around it is empty.',
@@ -320,7 +320,7 @@ export const STRINGS = {
     'ctl.pause.touch': 'Die Uhr startet mit dem ersten Zug. Der Pausenknopf hält sie an und verdeckt das Feld; wer die App verlässt, pausiert auch.',
     swiftHelp: 'Ohne Fehler in der Par-Zeit gibt es das Abzeichen „Flink“.',
     // die Lösungstechniken (game/GuideDialog.tsx) und was ein Tipp über seine Technik sagt
-    'guide.title': 'Lösungstechniken', 'guide.how': 'So geht das', 'guide.from': 'Ab {tier}',
+    'guide.title': 'Lösungstechniken', 'guide.fresh': 'Neu auf {tier}', 'guide.how': 'So geht das', 'guide.from': 'Ab {tier}',
     'tech.single.name': 'Eine Zahl allein',
     'tech.single.tip': 'Eine leuchtende Zahl klärt diesen Deckel allein: sie hat schon all ihren Honig, oder sie braucht jeden Deckel, den sie noch zählt.',
     'tech.single.text': 'Fang dort an, wo eine Zahl alles sagt. Eine Zahl, die all ihren Honig hat, lässt unter ihren Deckeln nur leere Zellen; eine, die so viel braucht, wie sie Deckel hat, macht alle zu Honig. Hier hat die 0 gar keinen Honig, also ist jeder Deckel um sie leer.',

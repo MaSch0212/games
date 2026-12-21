@@ -30,6 +30,7 @@ import { createRenderer, reducedMotion } from './renderer.js';
 import { featuresOn } from './features-on';
 import { HelpDialog } from './HelpDialog';
 import { GuideDialog } from './GuideDialog';
+import { techsFor } from './guide-scenes.js';
 import { ModeTrack } from './ModeTrack';
 import { PLAY_SOUNDS } from './sounds';
 
@@ -127,14 +128,16 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   const [tipOn, setTipOn] = createSignal(false); // and whether it shows
   const [win, setWin] = createSignal<Win | null>(null);
   const [restartArmed, setRestartArmed] = createSignal(false);
-  // the honey total gets its card on the first level that needs it (never Easy or Medium: generator.js limitsFor)
+  // the honey total gets its card on the first level that needs it (never an Easy one: generator.js limitsFor)
   const feats = [...featuresOn(board, def), ...(solve(board, { useTotal: false }).solved ? [] : ['total'])];
   const fresh = feats.filter((f) => !save.seen(f));
   const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; review?: boolean } | null>(
     !save.seen('basic') ? { basics: true, feats } : fresh.length ? { basics: false, feats: fresh } : null,
   );
-  // the strategy guide, opened from a tip (at its technique) or from the help
-  const [guide, setGuide] = createSignal<string | null>(null);
+  // the strategy guide, opened from a tip (at its technique) or from the help; and by itself with the techniques of
+  // the level's difficulty the player has not been shown yet (after the help cards, when the level has new ones)
+  const newTechs = () => techsFor(def.tier).filter((id) => !save.seen('tech.' + id));
+  const [guide, setGuide] = createSignal<{ start?: string; only?: string[] } | null>(!help() && newTechs().length ? { only: newTechs() } : null);
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, stats!: HTMLDivElement, bar!: HTMLDivElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let tickTimer = 0, restartTimer: ReturnType<typeof setTimeout> | undefined, winTimer = 0;
@@ -257,9 +260,16 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     restartTimer = setTimeout(() => setRestartArmed(false), 3000);
   }
 
-  const closeHelp = () => { save.markSeen('basic'); for (const f of feats) save.markSeen(f); setHelp(null); sync(); };
-  const openGuide = (tech: string) => { setGuide(tech); sync(); };
-  const closeGuide = () => { setGuide(null); sync(); };
+  const closeHelp = () => {
+    const review = help()?.review;
+    save.markSeen('basic');
+    for (const f of feats) save.markSeen(f);
+    setHelp(null);
+    if (!review && newTechs().length) setGuide({ only: newTechs() });
+    sync();
+  };
+  const openGuide = (tech: string) => { setGuide({ start: tech || undefined }); sync(); };
+  const closeGuide = () => { for (const id of guide()?.only ?? []) save.markSeen('tech.' + id); setGuide(null); sync(); };
 
   onMount(() => {
     setMusic('crates'); // a calm track (docs/audio.md: no new files without need)
@@ -495,8 +505,8 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
       <Show when={help()} keyed>
         {(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} onClose={closeHelp} onGuide={h.review ? () => { closeHelp(); openGuide(''); } : undefined} />}
       </Show>
-      <Show when={guide() != null}>
-        <GuideDialog start={guide() || undefined} onClose={closeGuide} />
+      <Show when={guide()} keyed>
+        {(g) => <GuideDialog start={g.start} only={g.only} tier={def.tier} onClose={closeGuide} />}
       </Show>
     </>
   );

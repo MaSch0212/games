@@ -5,7 +5,7 @@ import { parse } from '../core/rules.js';
 import { solve } from '../core/solver.js';
 import { findTip, TECHS } from '../core/tips.js';
 import { STRINGS } from '../strings';
-import { GUIDE, GUIDE_ORDER, GUIDE_TIER, guideCard, guideLevel } from './guide-scenes.js';
+import { GUIDE, GUIDE_ORDER, GUIDE_TIER, guideCard, guideLevel, techsFor } from './guide-scenes.js';
 
 /** How many clues a tip of each technique lights on its guide board, and whether it counts the honey left. */
 const LIT: Record<string, [number, boolean]> = {
@@ -32,6 +32,13 @@ describe('the strategy guide', () => {
       if (tier > 1) expect(solve(b, { ...limitsFor(tier - 1), useTotal: tip.total && tier > 2 }).steps).toEqual([]);
     });
   }
+  it('a difficulty met for the first time shows its techniques and those of the difficulties below, none on Easy', () => {
+    expect(techsFor(1)).toEqual([]);
+    expect(techsFor(2)).toEqual(['inside', 'left', 'count']);
+    expect(techsFor(3)).toEqual(['inside', 'left', 'count', 'overlap', 'holds']);
+    expect(techsFor(5)).toEqual(GUIDE_ORDER.filter((id: string) => id !== 'single' && id !== 'run'));
+    for (const lang of Object.values(STRINGS) as Record<string, string>[]) expect(lang['guide.fresh']).toContain('{tier}');
+  });
   it('every technique has its name and its line for a tip in each language, every card its text', () => {
     for (const lang of Object.values(STRINGS) as Record<string, string>[]) {
       for (const t of TECHS) { expect(lang[`tech.${t}.name`]).toBeTruthy(); expect(lang[`tech.${t}.tip`]).toBeTruthy(); }
