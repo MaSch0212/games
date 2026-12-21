@@ -1151,13 +1151,59 @@ var gen = (function(exports) {
 	var MAX_OPTIONS = 400;
 	var TOTAL_PAIR = 20;
 	var DEEP_CELLS = 32;
+	var TOTAL_WINDOW = 24;
 	/**
-	* Solves the board from its open cells. opts: maxLevel (3), maxDepth (2), useTotal (true), overlap (true: two clues that
-	* only partly overlap are paired too; false: only when one's capped cells lie in the other's).
-	* Returns { solved, state (per cell -1 unknown, 0 empty, 1 honey), steps }. A step: { cells (decided), level, kinds (of
-	* the clues that decided it: count, ring, radius, line, lineRun, hole, total; a run mark only when the mark did the
-	* work), ways (pairs or trials that worked), and for level 2 `run` (a run mark or the total was involved), for level 3
-	* depth and chain (the fewest rounds of single clues a working trial took to its contradiction) }.
+	* The grade (2-5; 0: not on the ladder) of `k` clues taken together. shape: for two clues 'in' (one's capped cells
+	* inside the other's) or 'over'; for three 'holds' (one holds the other two, which share nothing) or 'mix'; with the
+	* honey total 'apart' (the clues share nothing) or 'over'. run: a run mark is needed. size: the capped cells the clues
+	* count together, with the total (`tot`) all capped cells of the board.
+	*/
+	function gradeOf(k, shape, run, size, tot) {
+		const by = (limits) => {
+			for (const [max, g] of limits) if (size <= max) return g;
+			return 0;
+		};
+		if (tot) {
+			if (k === 1) return by([
+				[10, 2],
+				[16, 3],
+				[24, 4]
+			]);
+			if (k === 2) return shape === "apart" ? by([
+				[12, 3],
+				[18, 4],
+				[24, 5]
+			]) : by([[14, 4], [20, 5]]);
+			return shape === "apart" ? by([[14, 4], [24, 5]]) : 0;
+		}
+		if (k === 2) return run ? by([
+			[8, 3],
+			[12, 4],
+			[16, 5]
+		]) : shape === "in" ? by([
+			[10, 2],
+			[16, 3],
+			[24, 4]
+		]) : by([
+			[10, 3],
+			[14, 4],
+			[20, 5]
+		]);
+		if (run) return by([[14, 5]]);
+		return shape === "holds" ? by([
+			[12, 3],
+			[18, 4],
+			[24, 5]
+		]) : by([[12, 4], [18, 5]]);
+	}
+	/**
+	* Solves the board from its open cells. opts: scale (1-5: the ladder up to that grade only), or maxLevel (3; 1: single
+	* clues, 2: no trials), maxDepth (2), useTotal (true).
+	* Returns { solved, state (per cell -1 unknown, 0 empty, 1 honey), steps, why (per cell decided: the clues that
+	* decided it), how (per cell: the technique, see tips.js TECHS) }. A step: { cells (decided), level, grade (1-5 on the ladder, 6 beyond), kinds (of the clues that
+	* decided it: count, ring, radius, line, lineRun, hole, patch, total; a run mark only when the mark did the work), ways
+	* (sets of clues or trials that worked), for grades 2-5 `tech` (inside, overlap, holds, three, count, trial), for
+	* level 3 depth and chain (the fewest rounds of single clues a working trial took to its contradiction) }.
 	*/
 	function solve(board, opts = {}) {
 		const s = createSolver(board, opts);
@@ -1166,7 +1212,8 @@ var gen = (function(exports) {
 			solved: s.unknown === 0,
 			state: s.state,
 			steps: s.steps,
-			why: s.why
+			why: s.why,
+			how: s.how
 		};
 	}
 	/** The constraint of a visible cell clue, or null. */
@@ -1240,12 +1287,13 @@ var gen = (function(exports) {
 	var isRun = (con) => con.mod === 2 || con.mod === 3;
 	var Contradiction = class extends Error {};
 	function createSolver(board, opts = {}) {
-		const maxLevel = opts.maxLevel ?? 3;
+		const scale = opts.scale ?? 0;
+		const maxLevel = scale ? scale > 1 ? 2 : 1 : opts.maxLevel ?? 3;
 		const maxDepth = opts.maxDepth ?? 2;
 		const useTotal = opts.useTotal ?? true;
-		const overlap = opts.overlap ?? true;
 		const pairTrials = opts.trialPairs ?? true;
 		let trialPairs = false;
+		let chainCap = 0;
 		const n = board.n;
 		const state = new Int8Array(n).fill(-1);
 		const cons = [];
@@ -1253,15 +1301,31 @@ var gen = (function(exports) {
 		const stamp = [];
 		const steps = [];
 		const why = /* @__PURE__ */ new Map();
+		const how = /* @__PURE__ */ new Map();
 		const setAt = new Int32Array(n).fill(-1);
 		const bySrc = /* @__PURE__ */ new Map();
-		const because = (ctx, cells, srcs) => {
+		const because = (ctx, cells, srcs, tech) => {
 			if (ctx !== real) return;
 			const now = steps.length;
 			if (!srcs.every((s) => bySrc.get(s)?.cells.every((x) => setAt[x] !== now || cells.includes(x)) ?? true)) return;
-			for (const c of cells) if (!why.has(c)) why.set(c, srcs);
+			for (const c of cells) if (!why.has(c)) {
+				why.set(c, srcs);
+				how.set(c, tech);
+			}
 		};
+		const passedAt = [
+			0,
+			0,
+			0,
+			0,
+			0,
+			0
+		];
+		const ws = new Int8Array(n);
+		const wtag = new Int32Array(n), wmask = new Uint8Array(n), ntag = new Int32Array(n);
+		let wgen = 0, ngen = 0;
 		let unknown = n;
+		let ver = 0;
 		let total = null;
 		const mark = new Int32Array(n);
 		let byCount = true;
@@ -1316,6 +1380,7 @@ var gen = (function(exports) {
 				state[c] = v;
 				setAt[c] = steps.length;
 				unknown--;
+				ver++;
 				for (const id of byCell[c]) {
 					q1.add(id);
 					dirty.add(id);
@@ -1333,6 +1398,7 @@ var gen = (function(exports) {
 			steps,
 			cons,
 			why,
+			how,
 			get unknown() {
 				return unknown;
 			},
@@ -1362,6 +1428,8 @@ var gen = (function(exports) {
 			}
 		};
 		function run() {
+			const top = scale || (maxLevel >= 2 ? 5 : 1);
+			const shortTrials = scale ? scale >= 5 : maxLevel >= 3;
 			while (unknown > 0 && !(opts.maxSteps && steps.length >= opts.maxSteps)) {
 				real.kinds = /* @__PURE__ */ new Set();
 				real.run = false;
@@ -1371,16 +1439,40 @@ var gen = (function(exports) {
 					steps.push({
 						cells: found,
 						level: 1,
+						grade: 1,
 						kinds: [...real.kinds]
 					});
 					continue;
 				}
+				let step = null;
+				for (let g = 2; g <= top && !step; g++) {
+					step = ladder(g);
+					if (!step && g === 5 && shortTrials) {
+						const t = trialRound(1, false, 3);
+						if (t) step = {
+							cells: t.cells,
+							level: 3,
+							grade: 5,
+							tech: "trial",
+							depth: 1,
+							chain: t.chain,
+							ways: t.ways,
+							kinds: [...t.kinds]
+						};
+					}
+				}
+				if (step) {
+					steps.push(step);
+					continue;
+				}
+				if (scale) return;
 				if (maxLevel >= 2) {
 					found = level2(real);
 					if (found.length) {
 						steps.push({
 							cells: found,
 							level: 2,
+							grade: 6,
 							kinds: [...real.kinds],
 							run: real.run,
 							ways: real.pairs
@@ -1392,6 +1484,7 @@ var gen = (function(exports) {
 						steps.push({
 							cells: found,
 							level: 2,
+							grade: 6,
 							sets: true,
 							kinds: [...real.kinds],
 							ways: real.pairs
@@ -1407,6 +1500,7 @@ var gen = (function(exports) {
 						steps.push({
 							cells: t.cells,
 							level: 3,
+							grade: 6,
 							depth: t.depth,
 							chain: t.chain,
 							ways: t.ways,
@@ -1418,6 +1512,276 @@ var gen = (function(exports) {
 				}
 				return;
 			}
+		}
+		/** A clue's capped cells and the honey still to place among them, against the real state. */
+		function info(con) {
+			if (con.oVer !== ver) {
+				con.oVer = ver;
+				con.o = open(con, state);
+			}
+			return con.o;
+		}
+		/**
+		* One step of grade g, or null: every pair and triple of clues of that grade (gradeOf) is solved exactly against
+		* the same state, and all they decide is taken at once (so the step does not depend on their order). Sets none of
+		* whose clues changed since the grade last found nothing are skipped.
+		*/
+		function ladder(g) {
+			const p = passedAt[g];
+			const best = /* @__PURE__ */ new Map();
+			const kinds = /* @__PURE__ */ new Set();
+			let ways = 0;
+			const changed = (con) => stamp[con.id] >= p;
+			const take = (cells, v, S, tech, tot) => {
+				const size = S.length * 100 + cells.length + (tot ? 50 : 0);
+				for (const c of cells) {
+					const b = best.get(c);
+					if (!b || size < b.size) best.set(c, {
+						v,
+						size,
+						tech,
+						srcs: [...S.map((x) => x.src), ...tot ? ["total"] : []]
+					});
+				}
+			};
+			/** The clues S (the first the one that shares cells with the others) taken together, with the honey total or not. */
+			const tryWindow = (S, tot) => {
+				const k = S.length, M = 1 << k, gen = ++wgen, cells = [], need = [];
+				for (let i = 0; i < k; i++) {
+					const o = info(S[i]);
+					need.push(o.r);
+					for (const c of o.U) {
+						if (wtag[c] !== gen) {
+							wtag[c] = gen;
+							wmask[c] = 0;
+							cells.push(c);
+						}
+						wmask[c] |= 1 << i;
+					}
+				}
+				const sizes = new Array(M).fill(0);
+				for (const c of cells) sizes[wmask[c]]++;
+				let shape;
+				if (tot) {
+					shape = "apart";
+					for (let m = 3; m < M; m++) if (sizes[m] && m & m - 1) shape = "over";
+				} else if (k === 2) {
+					if (!sizes[3]) return;
+					shape = !sizes[1] || !sizes[2] ? "in" : "over";
+				} else {
+					if (sizes[6] + sizes[7] && !(S[0].id < S[1].id && S[0].id < S[2].id)) return;
+					shape = !sizes[2] && !sizes[4] && !sizes[6] && !sizes[7] ? "holds" : "mix";
+				}
+				const hasRun = !tot && S.some(isRun);
+				const gp = gradeOf(k, shape, false, tot ? unknown : cells.length, tot);
+				const gr = hasRun ? gradeOf(k, shape, true, cells.length, false) : 0;
+				if (gp !== g && gr !== g) return;
+				const tech = tot ? "count" : k === 2 ? shape === "in" ? "inside" : "overlap" : shape === "holds" ? "holds" : "three";
+				let plain = false, viaRun = false;
+				const done = /* @__PURE__ */ new Set();
+				if (gp === g) {
+					const free = tot ? unknown - cells.length : 0;
+					const b = regionBounds(sizes, need, k, tot ? info(total).r : -1, free);
+					for (let m = 1; m < M; m++) {
+						if (!sizes[m] || b.lo[m] !== b.hi[m] || b.lo[m] !== 0 && b.lo[m] !== sizes[m]) continue;
+						const part = cells.filter((c) => wmask[c] === m);
+						take(part, b.lo[m] ? 1 : 0, S, tech, tot);
+						for (const c of part) done.add(c);
+						plain = true;
+					}
+					if (tot && free > 0 && b.oLo === b.oHi && (b.oLo === 0 || b.oLo === free)) {
+						const rest = [];
+						for (let c = 0; c < n; c++) if (state[c] < 0 && wtag[c] !== gen) rest.push(c);
+						take(rest, b.oLo ? 1 : 0, S, tech, tot);
+						plain = true;
+					}
+				}
+				if (gr === g) {
+					const can = runBounds(S, cells, need);
+					for (let j = 0; j < cells.length; j++) {
+						if (can[j] === 3 || done.has(cells[j])) continue;
+						take([cells[j]], can[j] === 2 ? 1 : 0, S, tech, false);
+						viaRun = true;
+					}
+				}
+				if (!plain && !viaRun) return;
+				ways++;
+				for (const con of S) credit(kinds, con, viaRun && !plain && isRun(con));
+				if (viaRun && plain) {
+					for (const con of S) if (isRun(con)) credit(kinds, con, true);
+				}
+				if (tot) kinds.add("total");
+			};
+			const act = [];
+			for (const con of cons) if (!con.total && info(con).U.length) act.push(con);
+			for (const A of act) {
+				const gen = ++ngen;
+				for (const c of info(A).U) ntag[c] = gen;
+				const nb = [];
+				for (const b of A.nb) {
+					const B = cons[b];
+					if (B.total) continue;
+					const U = info(B).U;
+					for (let i = 0; i < U.length; i++) if (ntag[U[i]] === gen) {
+						nb.push(B);
+						break;
+					}
+				}
+				const a = changed(A);
+				for (const B of nb) if (B.id > A.id && (a || changed(B))) tryWindow([A, B], false);
+				if (g < 3) continue;
+				for (let i = 0; i < nb.length; i++) {
+					const bi = a || changed(nb[i]);
+					for (let j = i + 1; j < nb.length; j++) if (bi || changed(nb[j])) tryWindow([
+						A,
+						nb[i],
+						nb[j]
+					], false);
+				}
+			}
+			if (useTotal && total && unknown <= TOTAL_WINDOW) for (let i = 0; i < act.length; i++) {
+				tryWindow([act[i]], true);
+				if (g < 3) continue;
+				for (let j = i + 1; j < act.length; j++) {
+					tryWindow([act[i], act[j]], true);
+					if (g >= 4) for (let l = j + 1; l < act.length; l++) tryWindow([
+						act[i],
+						act[j],
+						act[l]
+					], true);
+				}
+			}
+			if (!best.size) {
+				passedAt[g] = steps.length;
+				return null;
+			}
+			let tech = null, least = 1e400;
+			for (const [c, b] of best) {
+				if (b.size < least) {
+					least = b.size;
+					tech = b.tech;
+				}
+				if (!why.has(c)) {
+					why.set(c, b.srcs);
+					how.set(c, b.tech);
+				}
+			}
+			for (const [c, b] of best) real.set(c, b.v);
+			return {
+				cells: [...best.keys()],
+				level: 2,
+				grade: g,
+				tech,
+				kinds: [...kinds],
+				ways
+			};
+		}
+		/**
+		* Plain counts over a window: the cells that the same clues count are alike, so only how much honey each such group
+		* holds matters. sizes[m]: the cells counted by the clues of bit mask m; need[i]: clue i's honey left; T: the honey
+		* left on the board (-1: not used) and `free` the capped cells outside the window. Returns per group the least and
+		* the most honey it can hold (lo, hi), and for the cells outside (oLo, oHi).
+		*/
+		function regionBounds(sizes, need, k, T, free) {
+			const M = 1 << k, lo = new Array(M).fill(1e400), hi = new Array(M).fill(-1), x = new Array(M).fill(0);
+			const after = [];
+			for (let m = M - 1, acc = new Array(k).fill(0); m >= 1; m--) {
+				after[m] = acc.slice();
+				for (let i = 0; i < k; i++) if (m & 1 << i) acc[i] += sizes[m];
+			}
+			const left = need.slice();
+			let oLo = 1e400, oHi = -1, sum = 0, any = false;
+			const rec = (m) => {
+				while (m < M && !sizes[m]) m++;
+				if (m === M) {
+					for (let i = 0; i < k; i++) if (left[i] !== 0) return;
+					if (T >= 0) {
+						const o = T - sum;
+						if (o < 0 || o > free) return;
+						if (o < oLo) oLo = o;
+						if (o > oHi) oHi = o;
+					}
+					any = true;
+					for (let q = 1; q < M; q++) if (sizes[q]) {
+						if (x[q] < lo[q]) lo[q] = x[q];
+						if (x[q] > hi[q]) hi[q] = x[q];
+					}
+					return;
+				}
+				let vmax = sizes[m], vmin = 0;
+				for (let i = 0; i < k; i++) if (m & 1 << i) {
+					vmax = Math.min(vmax, left[i]);
+					vmin = Math.max(vmin, left[i] - after[m][i]);
+				}
+				if (T >= 0) vmax = Math.min(vmax, T - sum);
+				for (let v = vmin; v <= vmax; v++) {
+					x[m] = v;
+					sum += v;
+					for (let i = 0; i < k; i++) if (m & 1 << i) left[i] -= v;
+					rec(m + 1);
+					for (let i = 0; i < k; i++) if (m & 1 << i) left[i] += v;
+					sum -= v;
+				}
+				x[m] = 0;
+			};
+			rec(1);
+			if (!any) throw new Contradiction();
+			return {
+				lo,
+				hi,
+				oLo,
+				oHi
+			};
+		}
+		/**
+		* A window with run marks, cell by cell: per cell of `cells` 1 when it can only be empty, 2 only honey, 3 either
+		* (every placement the clues S allow together is tried; need[i]: clue i's honey left).
+		*/
+		function runBounds(S, cells, need) {
+			const k = S.length, L = cells.length, can = new Uint8Array(L);
+			ws.set(state);
+			const left = need.slice(), room = new Array(k).fill(0);
+			for (const c of cells) for (let i = 0; i < k; i++) if (wmask[c] & 1 << i) room[i]++;
+			const runs = S.filter(isRun);
+			let open2 = L * 2, any = false;
+			const rec = (j) => {
+				if (open2 === 0) return;
+				if (j === L) {
+					for (const con of runs) if (!runHolds(con, ws)) return;
+					any = true;
+					for (let q = 0; q < L; q++) {
+						const bit = ws[cells[q]] ? 2 : 1;
+						if (!(can[q] & bit)) {
+							can[q] |= bit;
+							open2--;
+						}
+					}
+					return;
+				}
+				const c = cells[j], m = wmask[c];
+				for (let i = 0; i < k; i++) if (m & 1 << i) room[i]--;
+				for (let v = 1; v >= 0; v--) {
+					let ok = true;
+					for (let i = 0; i < k && ok; i++) if (m & 1 << i) {
+						const l = left[i] - v;
+						if (l < 0 || l > room[i]) ok = false;
+					}
+					if (!ok) continue;
+					ws[c] = v;
+					if (v) {
+						for (let i = 0; i < k; i++) if (m & 1 << i) left[i]--;
+					}
+					rec(j + 1);
+					if (v) {
+						for (let i = 0; i < k; i++) if (m & 1 << i) left[i]++;
+					}
+				}
+				ws[c] = -1;
+				for (let i = 0; i < k; i++) if (m & 1 << i) room[i]++;
+			};
+			rec(0);
+			if (!any) throw new Contradiction();
+			return can;
 		}
 		/** Unknown cells and the honey still to place; throws on a contradiction. */
 		function open(con, st) {
@@ -1557,18 +1921,21 @@ var gen = (function(exports) {
 				q.delete(id);
 				if (ctx.read && !cons[id].total) for (const c of cons[id].cells) ctx.read[c] = 1;
 				ctx.cur = id;
+				ctx.curB = void 0;
 				byCount = true;
 				const con = cons[id];
 				let d = 0;
 				if (ctx.depth) for (const c of con.cells) d = Math.max(d, ctx.depth.get(c) ?? 0);
+				if (ctx.maxAt && d + 1 > ctx.maxAt) continue;
 				ctx.at = d + 1;
 				const got = single(con, st).filter(([c]) => st[c] < 0);
 				for (const [c, v] of got) {
 					ctx.set(c, v, d + 1);
+					if (ctx.via) ctx.via.set(c, [id]);
 					decided.push(c);
 					credit(ctx.kinds, con, !byCount);
 				}
-				if (got.length) because(ctx, got.map(([c]) => c), [con.src]);
+				if (got.length) because(ctx, got.map(([c]) => c), [con.src], con.total ? "left" : byCount ? "single" : "run");
 			}
 			return decided;
 		}
@@ -1593,6 +1960,8 @@ var gen = (function(exports) {
 					dirty.delete(a);
 					continue;
 				}
+				ctx.cur = a;
+				ctx.curB = void 0;
 				const oa = open(A, st);
 				if (!oa.U.length) {
 					dirty.delete(a);
@@ -1616,7 +1985,7 @@ var gen = (function(exports) {
 					}
 					if (!sB) continue;
 					const aOnly = oa.U.length - sB, bOnly = uB - sB;
-					if (!overlap && aOnly && bOnly) continue;
+					ctx.curB = b;
 					if (ctx.read) for (const c of B.cells) ctx.read[c] = 1;
 					if (!runA && !isRun(B)) {
 						const rB = B.count - kB;
@@ -1642,10 +2011,11 @@ var gen = (function(exports) {
 						const decided = [];
 						for (const [c, v] of res) if (st[c] < 0) {
 							ctx.set(c, v);
+							if (ctx.via) ctx.via.set(c, [a, b]);
 							decided.push(c);
 						}
 						if (decided.length) {
-							because(ctx, decided, [A.src, B.src]);
+							because(ctx, decided, [A.src, B.src], "deep");
 							if (ctx.kinds) {
 								credit(ctx.kinds, A, viaRun && isRun(A));
 								credit(ctx.kinds, B, viaRun && isRun(B));
@@ -1677,7 +2047,7 @@ var gen = (function(exports) {
 			const take = (cells, v, srcs) => {
 				for (const c of cells) if (st[c] < 0) {
 					found.set(c, v);
-					because(ctx, [c], srcs);
+					because(ctx, [c], srcs, "deep");
 				}
 			};
 			for (const C of cons) {
@@ -1885,21 +2255,26 @@ var gen = (function(exports) {
 		* all that work taken as one step, so the step does not depend on the order. { cells, depth, chain (the
 		* shortest), ways (trials that worked), kinds }.
 		*/
-		function trialRound(depth, pairs) {
+		function trialRound(depth, pairs, maxChain = 0) {
 			trialPairs = pairs;
+			chainCap = maxChain;
 			const cache = !pairs && unknown > 21;
 			const order = trialOrder(pairs && unknown <= TOTAL_PAIR);
 			const found = [];
 			let chain = 1e400;
 			const kinds = /* @__PURE__ */ new Set();
 			for (const c of depth > 1 ? order.slice(0, order.deep) : order) for (const v of [1, 0]) {
-				const key = c * 8 + v * 4 + depth;
+				const key = (c * 8 + v * 4 + depth) * 2 + (maxChain ? 1 : 0);
 				const f = cache && failed.get(key);
 				if (f && stillFails(f)) continue;
 				const read = new Uint8Array(n);
 				const out = {};
 				if (contradicts(Int8Array.from(state), c, v, depth, read, out)) {
 					found.push([c, 1 - v]);
+					if (out.srcs && !why.has(c)) {
+						why.set(c, out.srcs);
+						how.set(c, maxChain ? "trial" : "deep");
+					}
 					if (out.chain < chain) {
 						chain = out.chain;
 						kinds.clear();
@@ -1913,6 +2288,7 @@ var gen = (function(exports) {
 				});
 			}
 			trialPairs = false;
+			chainCap = 0;
 			if (!found.length) return null;
 			for (const [c, v] of found) if (state[c] < 0) real.set(c, v);
 			return {
@@ -1940,6 +2316,8 @@ var gen = (function(exports) {
 				changed,
 				read,
 				depth,
+				via: /* @__PURE__ */ new Map(),
+				maxAt: chainCap,
 				set(c, v, at = 0) {
 					st[c] = v;
 					changed.push(c);
@@ -1963,6 +2341,7 @@ var gen = (function(exports) {
 					out.chain = ctx.at ?? 1;
 					out.con = ctx.cur != null ? cons[ctx.cur] : null;
 					out.byRun = !byCount;
+					out.srcs = chainOf(ctx);
 				}
 				return true;
 			}
@@ -1995,6 +2374,16 @@ var gen = (function(exports) {
 				}
 				if (!moved) return false;
 			}
+		}
+		/** The clues of a trial's chain: the one that broke, and those that set the cells it rests on, back to the start. */
+		function chainOf(ctx) {
+			if (ctx.cur == null) return [];
+			const seen = new Set(ctx.curB === void 0 ? [ctx.cur] : [ctx.cur, ctx.curB]), todo = [...seen];
+			while (todo.length) for (const c of cons[todo.pop()].cells) for (const id of ctx.via.get(c) ?? []) if (!seen.has(id)) {
+				seen.add(id);
+				todo.push(id);
+			}
+			return [...seen].map((id) => cons[id].src);
 		}
 		/** Unknown cells sharing a constraint with the given cells. */
 		function nearby(st, cells) {
@@ -2041,93 +2430,69 @@ var gen = (function(exports) {
 		rec(0, k);
 	}
 	// web/src/hive/core/classify.js
-	var TIERS = [
-		"easy",
-		"medium",
-		"hard",
-		"expert",
-		"master"
+	/** What a step of each grade weighs in the score (a level's load, to compare levels of one tier). */
+	var WEIGHT = [
+		0,
+		0,
+		1,
+		3,
+		6,
+		10,
+		15
 	];
-	/** The highest score of each tier but Master, and the hardest single step it may hold (Medium: no trial). */
-	var LIMITS = {
-		easy: {
-			score: 0,
-			peak: 0
-		},
-		medium: {
-			score: 10,
-			peak: 1.75
-		},
-		hard: {
-			score: 20,
-			peak: 7
-		},
-		expert: {
-			score: 33,
-			peak: 9
-		}
-	};
-	/** What a hard step asks: two plain clues 1, with a run mark or the total 1.5, three clues as sets 1.75, the total
-	* alone 0.5, a trial 3 and 1 more per round of its chain beyond two (at most 7), a trial that needs two clues or the
-	* total on the way 6 (at most 9), a nested trial 10. */
-	function stepBase(s) {
-		if (s.level === 2) {
-			if (s.sets) return 1.75;
-			if (s.kinds?.length === 1 && s.kinds[0] === "total") return .5;
-			return s.run ? 1.5 : 1;
-		}
-		if (s.depth > 1) return 10;
-		if (s.pairs) return Math.min(9, 6 + Math.max(0, (s.chain ?? 2) - 2));
-		return Math.min(7, 3 + Math.max(0, (s.chain ?? 2) - 2));
-	}
+	/** How many steps of its own top grade Hard (grade 3) and Expert (grade 4) may hold: a few, a little more on a big board. */
+	var fewFor = (capped) => 2 + Math.floor(capped / 60);
+	/** How many steps of grade 5 a Master may hold: more is a slog, not a puzzle. */
+	var masterMax = (capped) => 4 + Math.floor(capped / 40);
+	/** A step's grade (steps of older solves carry only a level). */
+	var gradeOfStep = (s) => s.grade ?? (s.level === 1 ? 1 : 6);
 	/**
-	* The cost of a hard step that found `ways` pairs or trials at once: base × w × 2 / (1 + w), w = min(ways, 4) (one: the
-	* base; four or more: 1.6 × the base). Many ways at once are mostly one knot seen from several cells, not separate finds.
-	*/
-	function stepCost(s) {
-		const w = Math.min(4, Math.max(1, s.ways ?? 1));
-		return stepBase(s) * w * 2 / (1 + w);
-	}
-	/** The highest score a level of `tier` may have. */
-	function maxScore(tier) {
-		return tier >= 5 ? 100 : LIMITS[TIERS[tier - 1]].score;
-	}
-	/**
-	* { tier: 1..5 (0 when the level needs a guess), score, peak (hardest single step), stats: { l1, l2, l3, l3d2, capped,
-	* hard (hard steps), lead (share of the capped cells decided before the first hard step), stretch (the longest share
-	* decided by single clues in a row) } }.
+	* { tier: 1..5 (0 when the level needs a guess), score, peak (the highest grade), beyond (a step off the ladder),
+	* stats: { g (steps per grade, g[1]..g[6]), l1, l2, l3, capped, hard (steps above grade 1), lead (share of the capped
+	* cells decided before the first hard step), stretch (the longest share decided by single clues in a row), longest
+	* (that run in cells) } }.
 	*/
 	/** @param {{ solved: boolean, steps: any[], state?: Int8Array, why?: Map<number, string[]> }} [solved] */
 	function rate(board, solved = solve(board)) {
 		const r = rateSteps(board, solved);
-		if (r.tier >= 1 && r.tier <= 2 && solved.steps.some((s) => s.level > 1 || s.kinds?.includes("total"))) {
-			const plain = solve(board, {
-				useTotal: false,
-				overlap: false
-			});
-			r.tier = plain.solved ? Math.max(r.tier, rateSteps(board, plain).tier) : 3;
+		if (r.tier >= 1 && r.tier <= 2 && solved.steps.some((s) => s.kinds?.includes("total"))) {
+			const plain = solve(board, { useTotal: false });
+			const p = plain.solved ? rateSteps(board, plain) : null;
+			if (p && p.tier <= 2) return p;
+			r.tier = 3;
 		}
 		return r;
 	}
 	/** The rating of a solve's steps as they are. @param {{ solved: boolean, steps: any[] }} solved */
 	function rateSteps(board, solved) {
 		const st = {
+			g: [
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0
+			],
 			l1: 0,
 			l2: 0,
 			l3: 0,
-			l3d2: 0,
 			capped: 0,
 			hard: 0,
 			lead: 0,
-			stretch: 0
+			stretch: 0,
+			longest: 0
 		};
 		for (let c = 0; c < board.n; c++) if (!board.open[c]) st.capped++;
-		let sum = 0, peak = 0, run = 0, longest = 0, lead = -1, knot = false;
+		let score = 0, peak = 0, run = 0, longest = 0, lead = -1;
 		for (const s of solved.steps) {
+			const g = gradeOfStep(s);
+			st.g[g]++;
+			peak = Math.max(peak, g);
 			if (s.level === 1) {
 				st.l1++;
 				run += s.cells.length;
-				knot = false;
 				continue;
 			}
 			if (lead < 0) lead = run;
@@ -2135,40 +2500,47 @@ var gen = (function(exports) {
 			run = 0;
 			st.hard++;
 			if (s.level === 2) st.l2++;
-			else {
-				st.l3++;
-				if (s.depth > 1) st.l3d2++;
-			}
-			const deep = s.level === 3 && s.depth > 1;
-			sum += deep && knot ? 2 : stepCost(s);
-			knot = deep;
-			peak = Math.max(peak, stepBase(s));
+			else st.l3++;
+			score += WEIGHT[g];
 		}
 		longest = Math.max(longest, run);
 		st.lead = st.capped ? Math.max(0, lead < 0 ? run : lead) / st.capped : 0;
 		st.stretch = st.capped ? longest / st.capped : 0;
 		st.longest = longest;
-		const score = Math.round(sum / Math.max(.6, (st.capped / 100) ** .35) * 10) / 10;
+		const beyond = st.g[6] > 0;
 		if (!solved.solved) return {
 			tier: 0,
 			score,
 			peak,
+			beyond,
 			stats: st
 		};
-		let tier = 5;
-		for (let t = 1; t <= 4; t++) {
-			const lim = LIMITS[TIERS[t - 1]];
-			if (score <= lim.score && peak <= lim.peak) {
-				tier = t;
-				break;
-			}
-		}
+		const few = fewFor(st.capped);
 		return {
-			tier,
+			tier: peak <= 1 ? 1 : peak === 2 ? 2 : peak === 3 ? st.g[3] <= few ? 3 : 4 : peak === 4 ? st.g[4] <= few ? 4 : 5 : 5,
 			score,
 			peak,
+			beyond,
 			stats: st
 		};
+	}
+	/** Whether a rating fits a level asked to be of `tier` at most: not above it, on the ladder, and no slog. */
+	function within(rating, tier) {
+		return rating.tier > 0 && rating.tier <= tier && !rating.beyond && rating.stats.g[5] <= masterMax(rating.stats.capped);
+	}
+	/**
+	* Whether a level of `tier` holds too little of what its tier is about (the generator tries again): a Medium two steps
+	* of two clues, a Hard three steps above single clues with one of its own grade among them (not Hard by the honey left
+	* alone), an Expert a step of its own grade and four of grade 3 and up, a Master two of its own and six of grade 3 and
+	* up; one more (Master: two) on a board of 80 capped cells or more.
+	*/
+	function lean(rating, tier) {
+		const g = rating.stats.g, big = rating.stats.capped >= 80 ? 1 : 0;
+		if (tier === 2) return g[2] < 2 + big;
+		if (tier === 3) return !g[3] || g[2] + g[3] < 3 + big;
+		if (tier === 4) return !g[4] || g[3] + g[4] < 4 + big;
+		if (tier === 5) return g[5] < 2 || g[3] + g[4] + g[5] < 6 + 2 * big;
+		return false;
 	}
 	/**
 	* [most mistakes for two stars, for three stars]: three stars allow a mistake on every level (no mistake at all is the
@@ -2974,31 +3346,16 @@ var gen = (function(exports) {
 	};
 	var now = () => typeof performance !== "undefined" ? performance.now() : Date.now();
 	/**
-	* Solver limits for a tier: what the player of that tier is expected to do. Easy and Medium never need the honey total
-	* (the counter of honey left), and Medium pairs two clues only when one's caps all lie in the other's: a new player does
-	* not think of the counter, and two clues that only partly overlap are Hard (classify.js `rate` holds them to it too).
+	* Solver limits for a tier: what the player of that tier is expected to do (the ladder up to the tier's grade). Easy
+	* and Medium never need the honey left: a new player does not think of the counter (classify.js `rate` holds them to
+	* it too).
 	*/
-	function limitsFor(tier, cells = 0) {
-		if (tier <= 1) return {
-			maxLevel: 1,
-			maxDepth: 1,
-			useTotal: false,
-			overlap: false
-		};
-		if (tier === 2) return {
-			maxLevel: 2,
-			maxDepth: 1,
-			useTotal: false,
-			overlap: false
-		};
-		if (tier <= 4) return {
-			maxLevel: 3,
-			maxDepth: 1
-		};
-		return {
-			maxLevel: 3,
-			maxDepth: cells > 300 ? 1 : 2
-		};
+	function limitsFor(tier) {
+		const scale = Math.max(1, Math.min(5, tier));
+		return scale <= 2 ? {
+			scale,
+			useTotal: false
+		} : { scale };
 	}
 	/**
 	* A level of w × h positions (in the tiling's own grid: octagon boards in doubled coordinates, blocks in units), of
@@ -3015,7 +3372,7 @@ var gen = (function(exports) {
 		const rng = makeRng(seed);
 		const t0 = now();
 		let best = null;
-		const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length + (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) + (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) + (c.rating.stats.l3d2 > 1 ? 1 : 0) + (tier === 5 && c.rating.score < 25 ? 1 : 0) + (c.board.patches.some((p) => p.cells.some((v) => c.board.open[v])) ? 3 : 0) + (c.board.patches.length && starved(c.board, features) ? 3 : 0) + (teach === "patch" && c.board.patches.every((p) => {
+		const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length + (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) + (lean(c.rating, tier) ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) + (c.rating.beyond ? 10 : 0) + (tier >= 2 && c.rating.stats.hard && c.rating.stats.lead === 0 ? 1 : 0) + (c.board.patches.some((p) => p.cells.some((v) => c.board.open[v])) ? 3 : 0) + (c.board.patches.length && starved(c.board, features) ? 3 : 0) + (teach === "patch" && c.board.patches.every((p) => {
 			const k = p.cells.reduce((a, v) => a + c.board.honey[v], 0);
 			return k === 0 || k === p.cells.length;
 		}) ? 1 : 0);
@@ -3402,12 +3759,7 @@ var gen = (function(exports) {
 	};
 	/** Adds clues (start cells, line clues, radius counts) while the solver gets stuck, until it gets through. */
 	function grow(rng, board, lines, features, limits, teach) {
-		const solver = createSolver(board, {
-			maxLevel: limits.maxLevel,
-			maxDepth: 1,
-			useTotal: limits.useTotal,
-			overlap: limits.overlap
-		});
+		const solver = createSolver(board, limits);
 		const others = [...features].filter((f) => f !== "count" && f !== "patch").length;
 		const caps = features.has("patch") ? patchCaps(board.n, others, teach === "patch") : {
 			count: 0,
@@ -3811,13 +4163,8 @@ var gen = (function(exports) {
 		const first = (it) => it.kind === "open" && inPatch.has(it.c) ? 0 : 1;
 		items.sort((a, b) => first(a) - first(b));
 		const coverLimit = Math.max(tier <= 2 ? 0 : 2, uncovered(board));
-		const cheap = {
-			maxLevel: Math.min(2, limits.maxLevel),
-			maxDepth: 1,
-			useTotal: limits.useTotal,
-			overlap: limits.overlap
-		};
-		if (limits.maxLevel <= cheap.maxLevel) {
+		const cheap = limitsFor(Math.max(2, limits.scale - 1));
+		if (limits.scale <= 2) {
 			pass(items, limits, 1e400);
 			return;
 		}
@@ -3852,7 +4199,7 @@ var gen = (function(exports) {
 				board.mark[c] = 4;
 				const s2 = uncovered(board) <= coverLimit ? solve(board, limits) : null;
 				const r = s2?.solved ? rate(board, s2) : null;
-				if (r && r.tier <= tier && r.score <= maxScore(tier) && r.stats.longest < cur.stats.longest) {
+				if (r && within(r, tier) && r.stats.longest < cur.stats.longest) {
 					s = s2;
 					cur = r;
 				} else board.mark[c] = 1;
@@ -3885,8 +4232,7 @@ var gen = (function(exports) {
 				budget--;
 				const s = solve(board, lim);
 				if (s.solved) {
-					const r = rate(board, s);
-					if (r.tier <= tier && r.score <= maxScore(tier)) {
+					if (within(rate(board, s), tier)) {
 						if (it.kind === "hide") hideLeft--;
 						continue;
 					}
@@ -3940,7 +4286,7 @@ var gen = (function(exports) {
 		if (!s0.solved) return;
 		const missing0 = unused(board, features, s0).length;
 		const goal = (st) => Math.min(60, st.capped / 2);
-		const paced0 = r0.stats.longest <= goal(r0.stats), hard0 = r0.stats.hard;
+		const paced0 = r0.stats.longest <= goal(r0.stats), lean0 = lean(r0, tier);
 		const taught0 = teach ? teaches(board, teach, limits) : 0;
 		const easy = [];
 		for (const st of s0.steps) if (st.level === 1) for (const c of st.cells) easy.push(c);
@@ -3953,7 +4299,7 @@ var gen = (function(exports) {
 			const s = solve(board, limits);
 			if (!s.solved) return false;
 			const r = rate(board, s);
-			return r.tier === r0.tier && unused(board, features, s).length <= missing0 && (!teach || teaches(board, teach, limits) <= taught0) && (!paced0 || r.stats.longest <= goal(r.stats)) && (tier !== 2 || hard0 < 2 || r.stats.hard >= 2);
+			return r.tier === r0.tier && unused(board, features, s).length <= missing0 && (!teach || teaches(board, teach, limits) <= taught0) && (!paced0 || r.stats.longest <= goal(r.stats)) && (lean0 || !lean(r, tier));
 		};
 		let budget = 16;
 		const tried = /* @__PURE__ */ new Set();
@@ -4124,7 +4470,16 @@ var gen = (function(exports) {
 	function stepSeconds(s, cells = 100) {
 		const find = FIND + Math.min(3, cells / 100);
 		if (s.level === 1) return find + 1.5 * s.cells.length;
-		if (s.level === 2) return find + (s.sets ? 14 : s.kinds?.includes("total") ? 12 : 9) + (s.cells.length - 1);
+		const g = s.grade ?? 6;
+		if (g <= 5) return find + [
+			0,
+			0,
+			7,
+			14,
+			30,
+			50
+		][g] + (s.tech === "count" ? 4 : 0) + (s.cells.length - 1);
+		if (s.level === 2) return find + 40 + (s.cells.length - 1);
 		if (s.depth > 1) return find + 120;
 		if (s.pairs) return find + Math.min(100, 60 + 8 * Math.max(0, (s.chain ?? 2) - 2));
 		return find + Math.min(75, 40 + 8 * Math.max(0, (s.chain ?? 2) - 2));

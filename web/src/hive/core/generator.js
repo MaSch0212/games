@@ -1,6 +1,6 @@
 // Hive's level generator: a comb, its honey, then clues grown until the solver gets through, then thinned until the
 // level is as hard as asked. Every level it returns can be solved without a guess (the solver proves it).
-import { TIERS, maxScore, rate, starLines } from './classify.js';
+import { TIERS, lean, rate, starLines, within } from './classify.js';
 import { makeRng, shuffle } from './random.js';
 import { APART, HIDDEN, NONE, PLAIN, RADIUS, TOGETHER, atHole, isTogether, linesClash, makeLine, parse, serialize } from './rules.js';
 import { latticeOf } from './lattice.js';
@@ -14,16 +14,13 @@ const RUN_MARK = { together: TOGETHER, apart: APART };
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
 /**
- * Solver limits for a tier: what the player of that tier is expected to do. Easy and Medium never need the honey total
- * (the counter of honey left), and Medium pairs two clues only when one's caps all lie in the other's: a new player does
- * not think of the counter, and two clues that only partly overlap are Hard (classify.js `rate` holds them to it too).
+ * Solver limits for a tier: what the player of that tier is expected to do (the ladder up to the tier's grade). Easy
+ * and Medium never need the honey left: a new player does not think of the counter (classify.js `rate` holds them to
+ * it too).
  */
-export function limitsFor(tier, cells = 0) {
-  if (tier <= 1) return { maxLevel: 1, maxDepth: 1, useTotal: false, overlap: false };
-  if (tier === 2) return { maxLevel: 2, maxDepth: 1, useTotal: false, overlap: false };
-  if (tier <= 4) return { maxLevel: 3, maxDepth: 1 };
-  // a big Master level gets there by many hard steps; nested trials on it would cost minutes
-  return { maxLevel: 3, maxDepth: cells > 300 ? 1 : 2 };
+export function limitsFor(tier) {
+  const scale = Math.max(1, Math.min(5, tier));
+  return scale <= 2 ? { scale, useTotal: false } : { scale };
 }
 
 /**
@@ -44,15 +41,15 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries
   let best = null;
   // how far a level is from what was asked: its tier first, then the asked features it does not use, then (Hard and
   // up) a long stretch of easy moves, which plays like scrolling
-  // (more than half the board, or 60 cells, in one run), and a Medium of one hard step only; a level teaching a feature
+  // (more than half the board, or 60 cells, in one run), and a level lean for its tier (classify.js); a level teaching a feature
   // that can be solved without it is far off
   const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length +
     (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) +
-    (tier === 2 && c.rating.stats.hard < 2 ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) +
-    // more than one nested trial: what a solver finds, not a player (a patch with too few clues)
-    (c.rating.stats.l3d2 > 1 ? 1 : 0) +
-    // a Master by one nested trial in a level otherwise Hard is thin: a Master has an Expert's work besides
-    (tier === 5 && c.rating.score < 25 ? 1 : 0) +
+    (lean(c.rating, tier) ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) +
+    // a step off the ladder: what a solver finds, not a player
+    (c.rating.beyond ? 10 : 0) +
+    // a level that opens with a hard step: nothing to get going on
+    (tier >= 2 && c.rating.stats.hard && c.rating.stats.lead === 0 ? 1 : 0) +
     // an open cell inside a patch (grow opens one only when nothing else is left): its number sits by the patch's and
     // reads as a mistake, so it weighs more than the mild flaws (below a missed tier still)
     (c.board.patches.some((p) => p.cells.some((v) => c.board.open[v])) ? 3 : 0) +
@@ -404,7 +401,7 @@ const clashes = (board, lines, l) => {
 
 /** Adds clues (start cells, line clues, radius counts) while the solver gets stuck, until it gets through. */
 function grow(rng, board, lines, features, limits, teach) {
-  const solver = createSolver(board, { maxLevel: limits.maxLevel, maxDepth: 1, useTotal: limits.useTotal, overlap: limits.overlap });
+  const solver = createSolver(board, limits);
   // patches: grown on the fly where the solver is stuck, within the caps for this comb
   const others = [...features].filter((f) => f !== 'count' && f !== 'patch').length;
   const caps = features.has('patch') ? patchCaps(board.n, others, teach === 'patch') : { count: 0, cells: 0 };
@@ -733,11 +730,11 @@ function thin(rng, board, features, tier, limits, teach) {
   items.sort((a, b) => first(a) - first(b));
   // cells no clue counts: none on Easy and Medium, two at most above
   const coverLimit = Math.max(tier <= 2 ? 0 : 2, uncovered(board));
-  // Two passes: first without trials (a solve then costs a few milliseconds), then the clues still there again with
-  // the tier's own limits, within a budget of solves that shrinks as the board grows (deterministic, unlike a clock).
-  const cheap = { maxLevel: Math.min(2, limits.maxLevel), maxDepth: 1, useTotal: limits.useTotal, overlap: limits.overlap };
-  if (limits.maxLevel <= cheap.maxLevel) { pass(items, limits, Infinity); return; }
-  // only half the clues in the cheap pass: taken all the way, it leaves a level no trial can thin further
+  // Two passes: first with the tier below's limits (those solves cost least), then the clues still there again with
+  // the tier's own, within a budget of solves that shrinks as the board grows (deterministic, unlike a clock).
+  const cheap = limitsFor(Math.max(2, limits.scale - 1));
+  if (limits.scale <= 2) { pass(items, limits, Infinity); return; }
+  // only half the clues in the cheap pass: taken all the way, it leaves a level the tier's own steps cannot thin further
   const half = Math.ceil(items.length / 2);
   const left = pass(items.slice(0, half), cheap, Infinity);
   // start cells and whole clues before run marks, the '?' last: they matter most for how much is left to deduce
@@ -764,7 +761,7 @@ function thin(rng, board, features, tier, limits, teach) {
       board.mark[c] = HIDDEN;
       const s2 = uncovered(board) <= coverLimit ? solve(board, limits) : null;
       const r = s2?.solved ? rate(board, s2) : null;
-      if (r && r.tier <= tier && r.score <= maxScore(tier) && r.stats.longest < cur.stats.longest) { s = s2; cur = r; }
+      if (r && within(r, tier) && r.stats.longest < cur.stats.longest) { s = s2; cur = r; }
       else board.mark[c] = PLAIN;
     }
   }
@@ -786,7 +783,7 @@ function thin(rng, board, features, tier, limits, teach) {
       const s = solve(board, lim);
       if (s.solved) {
         const r = rate(board, s);
-        if (r.tier <= tier && r.score <= maxScore(tier)) { if (it.kind === 'hide') hideLeft--; continue; }
+        if (within(r, tier)) { if (it.kind === 'hide') hideLeft--; continue; }
       }
       undo();
       kept.push(it);
@@ -835,9 +832,9 @@ function reopen(rng, board, features, tier, limits, teach) {
   const s0 = solve(board, limits), r0 = rate(board, s0);
   if (!s0.solved) return;
   const missing0 = unused(board, features, s0).length;
-  // pacing as the generator judges it: a run of easy moves over half the board (or 60 cells), a Medium of one hard step
+  // pacing as the generator judges it: a run of easy moves over half the board (or 60 cells), a level lean for its tier
   const goal = (st) => Math.min(60, st.capped / 2);
-  const paced0 = r0.stats.longest <= goal(r0.stats), hard0 = r0.stats.hard;
+  const paced0 = r0.stats.longest <= goal(r0.stats), lean0 = lean(r0, tier);
   const taught0 = teach ? teaches(board, teach, limits) : 0;
   const easy = [];
   for (const st of s0.steps) if (st.level === 1) for (const c of st.cells) easy.push(c);
@@ -854,7 +851,7 @@ function reopen(rng, board, features, tier, limits, teach) {
     if (!s.solved) return false;
     const r = rate(board, s);
     return r.tier === r0.tier && unused(board, features, s).length <= missing0 && (!teach || teaches(board, teach, limits) <= taught0) &&
-      (!paced0 || r.stats.longest <= goal(r.stats)) && (tier !== 2 || hard0 < 2 || r.stats.hard >= 2);
+      (!paced0 || r.stats.longest <= goal(r.stats)) && (lean0 || !lean(r, tier));
   };
   let budget = 16;
   const tried = new Set();

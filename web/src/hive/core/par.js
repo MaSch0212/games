@@ -15,7 +15,12 @@ export function stepSeconds(s, cells = 100) {
   // (calibrated 2026-12-20 by a blind play test of 50 levels, docs/hive-generator.md: single clues went quicker than
   // this said, trials and counting the total far slower)
   if (s.level === 1) return find + 1.5 * s.cells.length; // one clue: about 1.5 s per cell it decides (several at once)
-  if (s.level === 2) return find + (s.sets ? 14 : s.kinds?.includes('total') ? 12 : 9) + (s.cells.length - 1);
+  // on the ladder (2026-12-21): by grade. One clue inside another 7 s, two that overlap 14 s, three together 30 s, the
+  // widest windows and short trials 50 s; counting the honey left takes a little longer than its grade
+  const g = s.grade ?? 6;
+  if (g <= 5) return find + [0, 0, 7, 14, 30, 50][g] + (s.tech === 'count' ? 4 : 0) + (s.cells.length - 1);
+  // beyond the ladder (a player's own level, a level made before the ladder)
+  if (s.level === 2) return find + 40 + (s.cells.length - 1);
   if (s.depth > 1) return find + 120;
   if (s.pairs) return find + Math.min(100, 60 + 8 * Math.max(0, (s.chain ?? 2) - 2));
   return find + Math.min(75, 40 + 8 * Math.max(0, (s.chain ?? 2) - 2));

@@ -62,9 +62,9 @@ test('a level taught a feature needs it', async () => {
 });
 
 test('a level taught hole clues needs them, also once saved and read back', async () => {
-  const { needed } = await import('./generator.js');
+  const { limitsFor, needed } = await import('./generator.js');
   const g = generate({ w: 9, h: 7, tier: 2, features: ['count', 'line', 'hole'], seed: 4022, teach: 'hole' })!;
-  expect(needed(parse(g.level), 'hole', { maxLevel: 2, maxDepth: 1 })).toBe(true);
+  expect(needed(parse(g.level), 'hole', limitsFor(2))).toBe(true);
 });
 
 test('a level with only one kind of run mark has none of the other', () => {

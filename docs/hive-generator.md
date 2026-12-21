@@ -13,15 +13,17 @@ Read this before changing the generator, the solver or the rating.
 3. **Marks**: every empty cell shows a count; with the `ring` feature `{n}`/`-n-` where it means something.
 4. **Grow**: the solver runs with the tier's limits; when it gets stuck, a clue is added (a start cell, a line clue, a
    radius count) and the solver goes on from where it stopped.
-5. **Thin**: clues are taken away in random order while the level stays solvable within the tier's limits and not
-   above the tier's score: first half of them without trials (cheap), then the rest with the tier's limits within a
+5. **Thin**: clues are taken away in random order while the level stays solvable with the tier's steps and within
+   its tier: first half of them with the tier below's steps (cheap), then the rest with the tier's own within a
    budget of `max(120, 120000 / cells)` solves (deterministic, unlike a clock).
-6. **Rate** (`classify.js`): the solver's steps give a score; a level that misses its tier is tried again (30 tries),
-   the closest kept.
+6. **Rate** (`classify.js`): the solver's steps, each with a grade, give the tier; a level that misses its tier is
+   tried again (80 tries, 30 on large boards), the closest kept.
 
-The solver (`solver.js`) deduces from what the player sees, in rising steps: one clue alone, two clues together
-(bounds on the shared cells; placements joined when a `{}`/`-` mark is involved), a trial (assume a cell, follow single
-clues to a contradiction), a nested trial. It never reads the clue under a cap it only assumed.
+The solver (`solver.js`) deduces from what the player sees, on a ladder of graded steps: one clue alone, two clues
+with one inside the other, two that overlap, three together, clues with the honey left, and at the top a short trial
+(assume a cell, follow single clues for at most three rounds to a contradiction). It never reads the clue under a cap
+it only assumed. **"The ladder" below has the grades, the tiers and why** (the paragraphs of the review rounds that
+speak of scores and `LIMITS` describe the rating before it).
 
 ## Speed (2026-12-19)
 
@@ -646,3 +648,105 @@ gaps, rarer 0s" and kept by every later build. `build-levels.mjs --redo` now tak
 ending in `$` is that slot only); the first 101 slots were made again: 73 came out as they were (already the newest
 generator's), 28 anew. No level has a group of more than three 0s now (two have one of three). With the rule above,
 179 levels changed since v1.8.0; their hexagon ids were re-pinned.
+
+## The ladder (2026-12-21)
+
+**Why.** The owner played the released levels against hexcells.net's: a Medium already asked for "this 2 and that 1
+share two cells, so one of them is honey and the 1's other cells are empty", Expert and Master were "nearly unsolvable
+for a human", and a tip often lit one cell and no clue. The rating until then was a score: a cost per hard step over
+the board's size. It said how *much* hard work a level held, not *what kind*: two clues were one kind of step whether
+the player compared a 1 with the 2 beside it or two line clues across twenty cells, and a trial of any length was
+allowed from Hard on. The smoke test with the new solver showed it: of the 103 campaign levels most Mediums need grade
+3, the Hards grade 4 or 5, and nearly every Expert and Master a step off the ladder altogether.
+
+**hexcells.net's tools** (the level checker and generator the page ships as a web worker; read, not copied). Its
+"human scale" has four techniques, each an exact count over the hidden cells of up to three clues taken together (the
+*window*): one clue, a pair, a triple, and clues with the number of blue cells left once few cells are hidden. It never
+uses a trial. A difficulty is a cap on that: easy one clue (and the count with 8 cells left), medium pairs in a window
+of 10, hard triples in 14, extreme triples in 20. A level's difficulty also needs a share of cells decided above one
+clue (medium 25 %, hard 35 %, extreme 40 %) and, for hard and extreme, a share at three clues (10 %, 14 %); it opens
+with a single-clue step of three cells or more; and the generator steers each clue it adds toward a step of the wanted
+kind. A pasted level that needs more than triples is "extreme" if a one-cell search solves it, else "cannot be solved
+without guessing".
+
+**The grades** (`gradeOf` in `solver.js`). A step is graded by what it asks the player to hold in view: how many clues,
+how they lie to each other, and the size of the window (the capped cells they count together). A step of a grade is
+taken only when no lower grade decides anything.
+
+| Grade | Step | Window |
+|---|---|---|
+| 1 | one clue (its count, its run mark), or the honey left alone | |
+| 2 | two clues, one's capped cells inside the other's (`inside`); one clue and the honey left (`count`) | 10 |
+| 3 | two clues that overlap (`overlap`): the owner's "exclusion"; a pair with a run mark (8); a clue that holds two others (`holds`, 12); `inside` to 16; `count` with one clue to 16, with two apart to 12 | 10 |
+| 4 | `overlap` to 14; three clues together (`three`, 12); `holds` to 18; `inside` to 24; `count` to 24 with one clue, 18 with two apart, 14 with two overlapping or three apart | 14 |
+| 5 | `overlap` to 20; `three` to 18; `holds` and `count` to 24; a **short trial** (`trial`): suppose the opposite, follow single clues, a clue breaks within `CHAIN_MAX` = 3 rounds | 20 |
+| 6 | beyond the ladder: wider windows, longer trials, trials following two clues, nested trials | |
+
+`solve(board, { scale })` uses the ladder up to that grade and nothing else; without `scale` the solver also takes
+grade 6 steps, so any level that needs no guess is still solved (the editor, old levels).
+
+**The tiers** (`classify.js`), from the owner's wishes and hexcells.net's caps:
+
+| Tier | Hardest grade | And |
+|---|---|---|
+| Easy | 1 | one clue at a time |
+| Medium | 2 | |
+| Hard | 3 | at most `fewFor` = 2 + cells / 60 steps of grade 3 (more: Expert) |
+| Expert | 3 or 4 | at most `fewFor` steps of grade 4 (more: Master) |
+| Master | 4 or 5 | short trials; at most `masterMax` = 4 + cells / 40 steps of grade 5 |
+
+A level with a grade 6 step is `beyond`: the generator never makes one. `lean` is a level that holds too little of
+its tier's work (a Medium with one pair, a Hard without a grade 3 step, a Master with one grade 5 step): the generator
+counts it as a miss by one and prefers another try. A level that opens with a hard step (no single-clue start) is a
+miss by one too.
+
+**The honey left stays out of Easy and Medium** ("What Easy and Medium may ask" above, decided a day before the
+ladder): `limitsFor` solves those tiers with `useTotal: false`, and `rate` rates a level that came out Easy or Medium
+with the honey left from a solve without it; one that cannot do without is Hard. The ladder's own grades for the honey
+left (alone grade 1, with one clue from grade 2) therefore count from Hard on. That section's `overlap: false` is gone:
+two clues that only partly overlap are grade 3, which Easy and Medium never reach.
+
+The owner's request for Master was "very hard but not unfair": no notes system, so no long chains to remember; trials
+allowed but short (two or three steps); a bit above hexcells.net's hardest. Hence trials only at grade 5 and only
+three rounds deep, and windows of at most 24 cells.
+
+**The generator** grows and thins with `limitsFor(tier)`, the ladder up to the tier's grade (the cheap thinning pass with
+the tier below's). Nothing else
+changed: shapes, honey, marks, patches, pacing.
+
+**Tips** carry the technique (`TECHS` in `tips.js`: single, run, left, inside, overlap, holds, three, count, trial,
+deep) and always the clues: a trial's are the clues of its chain, traced back from the clue that breaks. A tip takes
+the clues on the board before the honey left, unless counting is the easier grade.
+
+**Par** (`par.js`): seconds per step by grade (find + 0, 7, 14, 30, 50 for grades 1 to 5, 4 more with the honey
+left), not measured on players yet: the reveal log (`games.hive.timelog`) now keeps each reveal's grade and technique
+for that.
+
+**Measured** (hexagons unless said; 4 feature mixes × 2 seeds per size):
+
+- Every tier hit on every size, 8 × 6 to 26 × 14: Easy to Expert in 1 s or less on average (2.1 s at most), Master
+  3.2 s on average at 22 × 12 (10 s at most). Octagons and blocks the same (Master 1.7 to 3.4 s on average, 7 s at
+  most). Full size (30 × 16 and 33 × 17, every clue, all three tilings): every tier hit, 10 s at most.
+- Steps above one clue per level: Medium 2 to 6 of grade 2; Hard 1 to 4 of grade 2 and 1 to 3 of grade 3; Expert 1 to
+  4 of grade 3 and 1 to 3 of grade 4; Master 1 to 3 of grade 5 on top. Share of cells decided above one clue: Medium
+  and Hard 8 to 20 %, Expert 19 to 33 %, Master 17 to 35 % (hexcells.net asks 25 to 40 %: ours are gentler on
+  purpose).
+- Master on plain counts only often stays lean (one grade 5 step): counts alone give few kinds of deduction. With
+  lines, marks or patches it meets its floor.
+- **hexcells.net's own checker** on 50 levels of the new generator (10 per tier, no patches) and 17 of the campaign
+  before it (pasted into its page as level text and judged by its worker):
+
+  | Ours | new generator | campaign before |
+  |---|---|---|
+  | Easy | 10 easy | |
+  | Medium | 10 medium | 5 medium |
+  | Hard | 9 medium, 1 hard | 2 hard, 2 extreme, 1 "cannot be solved without guessing" |
+  | Expert | 6 hard, 4 extreme | 3 extreme, 2 "cannot be solved" |
+  | Master | 7 extreme, 3 "cannot be solved" | 2 extreme |
+
+  So Hard is the upper end of its medium, Expert its hard and extreme, Master its extreme and a little past it (the
+  three it could not solve need our grade 5 `three` or a three-round trial).
+
+**Not done.** The campaign (`hive.json`) still holds the levels of the score rating with their old tiers: rebuilding
+it is the owner's call after playing the test pack (`tools/hive/pack.mjs`, 50 levels at `/hive/try` in dev, each with
+a verdict to give). The leaderboard's points and par times wait for measured play times.

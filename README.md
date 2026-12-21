@@ -665,8 +665,8 @@ levels in all, as many as Crates.
 | `grid.js` | The board's geometry: flat-topped hexagons in columns, odd columns half a cell lower; at most 33 × 17 |
 | `rules.js` | The level format, what each clue means, and a level's errors |
 | `shapes.js` | The outline of a comb: twelve families (hexagon, lobes, ring, bean, flower, blob, columns, islands, hourglass, diamond, triangle, and wild: fractal noise with lakes), each drawn whole as large as it fits and centred; noise, symmetry, holes for line clues and `air` (gaps anywhere, bays, now and then a rift that splits the comb) |
-| `solver.js` | Deduces like a player, in rising steps: one clue alone, two clues together, a trial; only from what the player can see |
-| `classify.js` | The difficulty: a cost per hard step over the board's size, and the hardest single step a tier may hold |
+| `solver.js` | Deduces like a player, on a ladder of graded steps: one clue alone, two clues one inside the other, two that overlap, three together, clues with the honey left, a short trial; only from what the player can see |
+| `classify.js` | The difficulty: the hardest grade of step a level asks for and how often (Easy one clue at a time, Master short trials) |
 | `generator.js` | One level: a comb, honey, clues grown until the solver settles every cell at the asked tier, then thinned; patches grown, trimmed and dropped when idle; the best of many tries |
 | `features.js`, `campaign.js` | The features a level can use, and the campaign's slots |
 | `par.js`, `tips.js`, `game.js` | Par time, tips, and a level in play |
@@ -677,7 +677,8 @@ levels in all, as many as Crates.
 its key, so a run keeps the levels already there (`--tail 637` makes the full tail, `--redo <key prefix>` makes those slots anew,
 `--fresh` starts over and changes every level and its id).
 `tools/hive/sample.mjs` makes a batch of levels for a review, `show.mjs` draws them, `bench.mjs` measures the
-generator's speed. How the generator works, what was measured and the review rounds: `docs/hive-generator.md`.
+generator's speed, `pack.mjs` makes the test pack (50 levels of every tier, size and tiling, played at `/hive/try` in
+dev with a verdict to give on each). How the generator works, what was measured and the review rounds: `docs/hive-generator.md`.
 
 The daily challenges and the holiday levels are made by the server (`core/server.js`, bundled by
 `node tools/build-daily.mjs` into `server/internal/daily/hive.js`; `server/internal/daily/hive.go`). A week's theme is

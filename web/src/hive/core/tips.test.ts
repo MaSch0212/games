@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { guess, newPlay } from './game.js';
 import { clueCells, clueHolds, parse } from './rules.js';
-import samples from '../dev/tiling-samples.json';
+import pack from '../dev/pack.json';
 import data from '../../../../server/internal/catalog/data/hive.json';
 const campaign = (data as any).levels ?? data;
 import { chargeTips, findTip, TIP_MAX, tipMs } from './tips.js';
@@ -10,21 +10,21 @@ const TIP_MS = tipMs(300);
 
 test('a tip names the next cell to work out and the clue that settles it', () => {
   const b = parse({ w: 2, h: 1, rows: ['Eh'], marks: ['n.'], lines: [] });
-  expect(findTip(b, newPlay(b).open)).toEqual({ cell: 1, honey: true, from: ['c0'], total: false });
+  expect(findTip(b, newPlay(b).open)).toEqual({ cell: 1, honey: true, from: ['c0'], total: false, tech: 'single' });
 });
 
 test('two clues together: the tip names both', () => {
   // a b c down one column: a line from a (all three) says 1, a line from b (b and c) says 1, so a is empty
   const b = parse({ w: 1, h: 3, rows: ['e', 'h', 'e'], marks: ['n', '.', 'q'], lines: [[0, 0, 's', ''], [0, 1, 's', '']] });
   const tip = findTip(b, newPlay(b).open)!;
-  expect([tip.cell, tip.honey, [...tip.from].sort(), tip.total]).toEqual([0, false, ['l0', 'l1'], false]);
+  expect([tip.cell, tip.honey, [...tip.from].sort(), tip.total, tip.tech]).toEqual([0, false, ['l0', 'l1'], false, 'inside']);
 });
 
 test('a tip goes on from what the player has opened; the honey total counts as a reason too', () => {
   const b = parse({ w: 3, h: 1, rows: ['Ehe'], marks: ['n.n'], lines: [] }), play = newPlay(b);
   expect(findTip(b, play.open)?.cell).toBe(1);
   guess(b, play, 1, true);
-  expect(findTip(b, play.open)).toEqual({ cell: 2, honey: false, from: [], total: true });
+  expect(findTip(b, play.open)).toEqual({ cell: 2, honey: false, from: [], total: true, tech: 'left' });
   guess(b, play, 2, false);
   expect(findTip(b, play.open)).toBeNull();
 });
@@ -65,7 +65,7 @@ test('a tip names only clues the player can see', () => {
 
 test('a tip names the patch that settles a cell', () => {
   const b = parse({ w: 1, h: 3, rows: ['h', 'h', 'e'], marks: ['.', '.', '.'], lines: [], patches: ['a', 'a', '.'] });
-  expect(findTip(b, newPlay(b).open)).toEqual({ cell: 0, honey: true, from: ['p0'], total: false });
+  expect(findTip(b, newPlay(b).open)).toEqual({ cell: 0, honey: true, from: ['p0'], total: false, tech: 'single' });
 });
 
 // whether the clues `from` (and the honey total) alone, against what is open, leave the tip's cell only one way
@@ -88,8 +88,8 @@ function settledBy(board: any, open: Uint8Array, tip: { cell: number; from: stri
   return ways.size === 1;
 }
 
-test('every tip, played through each sample tiling level and the first campaign levels, is settled by the clues it lights', () => {
-  const levels = [...samples, ...campaign.slice(0, 40)];
+test('every tip, played through levels of the test pack (every tier and tiling) and the first campaign levels, is settled by the clues it lights', () => {
+  const levels = [...(pack as any[]).filter((_, k) => k % 3 === 0), ...campaign.slice(0, 40)];
   for (const l of levels) {
     const board = parse(l), open = Uint8Array.from(newPlay(board).open);
     for (let tip = findTip(board, open); tip; tip = findTip(board, open)) {

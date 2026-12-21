@@ -18,7 +18,7 @@ for (let i = 0; i < n; i++) {
   const ms = performance.now() - t0;
   times.push(ms);
   const s = g?.rating.stats;
-  console.log(`seed ${seed0 + i}: ${(ms / 1000).toFixed(1)} s, tier ${g?.rating.tier ?? '-'} (asked ${tier}), score ${g?.rating.score ?? '-'}, cells ${s?.capped ?? '-'}, rounds l1 ${s?.l1} l2 ${s?.l2} l3 ${s?.l3} (depth 2: ${s?.l3d2}), lines ${g?.level.lines.length ?? '-'}`);
+  console.log(`seed ${seed0 + i}: ${(ms / 1000).toFixed(1)} s, tier ${g?.rating.tier ?? '-'} (asked ${tier}), score ${g?.rating.score ?? '-'}, cells ${s?.capped ?? '-'}, steps by grade ${s?.g.slice(1, 6).join('/')}${g?.rating.beyond ? ' (beyond the ladder)' : ''}, lines ${g?.level.lines.length ?? '-'}`);
 }
 times.sort((a, b) => a - b);
 const median = times[Math.floor(times.length / 2)];

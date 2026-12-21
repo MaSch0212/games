@@ -1,15 +1,25 @@
 import { expect, test } from 'vitest';
 import { LEVELS } from '../levels';
 import { checkLevel, fillShape } from './check.js';
+import { TIERS } from './classify.js';
+import { generate } from './generator.js';
 import { levelErrors, parse } from './rules.js';
 
-test('a campaign level checks as it was built: its tier, star lines and par', () => {
-  for (const l of LEVELS.slice(0, 40).filter((_, i) => i % 8 === 0)) {
+test('a generated level checks as it was made: its tier and star lines', () => {
+  for (const [tier, w, h] of [[1, 8, 6], [2, 10, 7], [3, 14, 9], [4, 18, 10]]) {
+    const l = generate({ w, h, tier, features: ['count', 'line', 'radius'], seed: 4 })!.level;
     const r = checkLevel(l);
-    expect(r).toMatchObject({ status: 'ok', tier: l.tier, stars: l.stars, par: l.par });
-    expect(r.label).toBe(l.label[0].toUpperCase() + l.label.slice(1));
+    expect(r).toMatchObject({ status: 'ok', tier: l.tier, stars: l.stars });
+    expect(r.label).toBe(TIERS[l.tier - 1][0].toUpperCase() + TIERS[l.tier - 1].slice(1));
     expect(r.features).toContain('count');
+    expect(r.par).toBeGreaterThan(0);
   }
+});
+
+// (the campaign's levels were made before the ladder, 2026-12-21: they keep the tier they were built with, and some
+// need a longer chain than a level made now may)
+test('every campaign level still checks as solvable', () => {
+  for (const l of LEVELS.filter((_, i) => i % 8 === 0)) expect(checkLevel(l).status).toBe('ok');
 });
 
 test('faults, a level with nothing to open and one that needs a guess are told apart', () => {

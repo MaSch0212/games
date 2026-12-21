@@ -52,7 +52,7 @@ const PATCH = [
 const LIST = args.includes('--set') && args[args.indexOf('--set') + 1] === 'patch' ? PATCH : SAMPLE;
 const browser = process.env.EDGE ?? ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/chromium'].find(existsSync);
 const levels = [];
-let md = '| # | asked | size | features | time | tier | score | peak | steps 1/2/3 (nested) | lead % | stretch % | uncovered | unused | cells | box fill % | honey % | open % | lines | radius | {} - | ? % of empty | zeros % | patches (cells) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n';
+let md = '| # | asked | size | features | time | tier | score | peak | steps by grade 1-5 (beyond) | lead % | stretch % | uncovered | unused | cells | box fill % | honey % | open % | lines | radius | {} - | ? % of empty | zeros % | patches (cells) |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n';
 LIST.forEach(([tier, hw, hh, features, teach], i) => {
   const { w, h } = sizeFor(tiling, hw, hh);
   const t0 = performance.now();
@@ -71,7 +71,7 @@ LIST.forEach(([tier, hw, hh, features, teach], i) => {
     if (!b.honey[c]) { empties++; if (clueValue(b, { kind: 'cell', cell: c }) === 0) zeros++; }
   }
   run += b.lines.filter((l) => l.mod === TOGETHER || l.mod === APART).length;
-  md += `| ${i + 1} | ${tier} | ${w}×${h} | ${features.join(' ')}${teach ? ` (teach ${teach}: ${needed(b, teach, limitsFor(tier, b.n)) ? 'needed' : 'NOT needed'})` : ''} | ${(ms / 1000).toFixed(1)} s | ${r.tier} | ${r.score} | ${r.peak} | ${r.stats.l1}/${r.stats.l2}/${r.stats.l3} (${r.stats.l3d2}) | ${Math.round(r.stats.lead * 100)} | ${Math.round(r.stats.stretch * 100)} | ${uncovered(b)} | ${unused(b, new Set(features), solve(b)).join(' ') || '-'} | ${b.n} | ${boxFill(b)} | ${Math.round((100 * honey) / b.n)} | ${Math.round((100 * open) / b.n)} | ${b.lines.length} | ${radius} | ${run} | ${Math.round((100 * hidden) / Math.max(1, empties))} | ${Math.round((100 * zeros) / Math.max(1, empties))} | ${b.patches.length ? `${b.patches.length} (${b.patches.map((p) => p.cells.length).join(', ')})` : '-'} |\n`;
+  md += `| ${i + 1} | ${tier} | ${w}×${h} | ${features.join(' ')}${teach ? ` (teach ${teach}: ${needed(b, teach, limitsFor(tier, b.n)) ? 'needed' : 'NOT needed'})` : ''} | ${(ms / 1000).toFixed(1)} s | ${r.tier} | ${r.score} | ${r.peak} | ${r.stats.g.slice(1, 6).join('/')} (${r.stats.g[6]}) | ${Math.round(r.stats.lead * 100)} | ${Math.round(r.stats.stretch * 100)} | ${uncovered(b)} | ${unused(b, new Set(features), solve(b)).join(' ') || '-'} | ${b.n} | ${boxFill(b)} | ${Math.round((100 * honey) / b.n)} | ${Math.round((100 * open) / b.n)} | ${b.lines.length} | ${radius} | ${run} | ${Math.round((100 * hidden) / Math.max(1, empties))} | ${Math.round((100 * zeros) / Math.max(1, empties))} | ${b.patches.length ? `${b.patches.length} (${b.patches.map((p) => p.cells.length).join(', ')})` : '-'} |\n`;
   const file = path.join(out, `${i + 1}.json`);
   writeFileSync(file, JSON.stringify(level));
   const html = path.join(out, `${i + 1}.html`);

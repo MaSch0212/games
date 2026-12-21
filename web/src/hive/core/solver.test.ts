@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { parse } from './rules.js';
-import { solve } from './solver.js';
+import { CHAIN_MAX, gradeOf, solve } from './solver.js';
 import { makeRng } from './random.js';
+import data from '../../../../server/internal/catalog/data/hive.json';
 
 const col = (rows: string[], marks: string[], lines: unknown[] = []) => parse({ w: 1, h: rows.length, rows, marks, lines });
 
@@ -58,15 +59,90 @@ test('-2- around a cell rules out the cell that would join the two', () => {
   expect(b.n).toBe(ok.n);
 });
 
-test('three clues in a chain need a trial', () => {
+test('three clues in a chain are taken together: a step of grade 4', () => {
   // a+b = 1, b+c = 1, a+c+d = 1: if a were honey, c would be too and a+c+d would be 2. So a is empty.
   const b = parse({ w: 4, h: 1, rows: ['eheh'], marks: ['q.q.'], lines: [] });
   b.lines = [[0, 1], [1, 2], [0, 2, 3]].map((cells) => ({ cell: cells[0], dir: 's', mod: 1, cells }));
-  expect(solve(b, { maxLevel: 2, useTotal: false }).solved).toBe(false);
-  const r = solve(b, { maxLevel: 3, useTotal: false });
+  expect(solve(b, { scale: 3, useTotal: false }).solved).toBe(false);
+  const r = solve(b, { scale: 4, useTotal: false });
   expect(r.solved).toBe(true);
-  expect(r.steps.some((s) => s.level === 3 && s.depth === 1)).toBe(true);
+  expect(r.steps.find((s) => s.grade > 1)).toMatchObject({ level: 2, grade: 4, tech: 'three' });
   expect(Array.from(r.state)).toEqual([0, 1, 0, 1]);
+});
+
+const lined = (rows: string[], lines: number[][]) => {
+  const b = parse({ w: 1, h: rows.length, rows, marks: rows.map((r) => (r === 'h' ? '.' : 'q')), lines: [] });
+  b.lines = lines.map((cells) => ({ cell: cells[0], dir: 's', mod: 1, cells }));
+  return b;
+};
+
+test('one clue inside another: the rest holds what is left (grade 2, Medium)', () => {
+  // a line over three cells says 1, a line over the first two says 1: the third is empty
+  const b = lined(['h', 'e', 'e'], [[0, 1, 2], [0, 1]]);
+  expect(solve(b, { scale: 1, useTotal: false }).state[2]).toBe(-1);
+  const r = solve(b, { scale: 2, useTotal: false });
+  expect(r.steps[0]).toMatchObject({ level: 2, grade: 2, tech: 'inside', cells: [2] });
+  expect(r.state[2]).toBe(0);
+  expect(r.why.get(2)!.sort()).toEqual(['l0', 'l1']);
+  expect(r.how.get(2)).toBe('inside');
+});
+
+test('two clues that overlap: "one of the shared cells is honey, so ..." (grade 3, Hard)', () => {
+  // a 2 over cells 0-2 and a 1 over cells 1-3: at least one of 1 and 2 is honey, so 3 is empty and 0 is honey
+  const b = lined(['h', 'h', 'e', 'e'], [[0, 1, 2], [1, 2, 3]]);
+  expect(solve(b, { scale: 2, useTotal: false }).steps).toEqual([]);
+  const r = solve(b, { scale: 3, useTotal: false });
+  expect(r.steps[0]).toMatchObject({ level: 2, grade: 3, tech: 'overlap' });
+  expect([r.state[0], r.state[3]]).toEqual([1, 0]);
+});
+
+test('a clue and the honey left: the cells it does not count are settled (grade 2 near the end)', () => {
+  // five capped cells, two honey: a line over the first three says 2, so the other two are empty
+  const b = lined(['h', 'e', 'h', 'e', 'e'], [[0, 1, 2]]);
+  expect(solve(b, { scale: 5, useTotal: false }).steps).toEqual([]);
+  const r = solve(b, { scale: 2 });
+  expect(r.steps[0]).toMatchObject({ grade: 2, tech: 'count' });
+  expect(r.steps[0].cells.sort()).toEqual([3, 4]);
+  expect(r.why.get(3)).toEqual(['l0', 'total']);
+});
+
+test('the window of clues sets the grade: wider windows are harder', () => {
+  expect(gradeOf(2, 'in', false, 10, false)).toBe(2);
+  expect(gradeOf(2, 'in', false, 11, false)).toBe(3);
+  expect(gradeOf(2, 'over', false, 10, false)).toBe(3);
+  expect(gradeOf(2, 'over', false, 14, false)).toBe(4);
+  expect(gradeOf(2, 'over', false, 21, false)).toBe(0);
+  expect(gradeOf(2, 'in', true, 8, false)).toBe(3);
+  expect(gradeOf(3, 'holds', false, 12, false)).toBe(3);
+  expect(gradeOf(3, 'mix', false, 12, false)).toBe(4);
+  expect(gradeOf(3, 'mix', false, 18, false)).toBe(5);
+  expect(gradeOf(3, 'mix', false, 19, false)).toBe(0);
+  expect(gradeOf(1, 'apart', false, 10, true)).toBe(2);
+  expect(gradeOf(3, 'apart', false, 24, true)).toBe(5);
+});
+
+test('a short trial is the ladder\'s last step: a chain of at most three single clues, and never wrong', () => {
+  // (the campaign's levels were made before the ladder: many need a trial, some a longer one than the ladder has)
+  let trials = 0;
+  for (const l of (data as any[]).slice(0, 200)) {
+    const b = parse(l), r = solve(b, { scale: 5 });
+    for (const s of r.steps) {
+      expect(s.grade).toBeLessThanOrEqual(5);
+      if (s.level !== 3) continue;
+      trials++;
+      expect(s).toMatchObject({ grade: 5, tech: 'trial', depth: 1 });
+      expect(s.chain).toBeLessThanOrEqual(CHAIN_MAX);
+    }
+    for (let c = 0; c < b.n; c++) if (r.state[c] >= 0) expect(r.state[c]).toBe(b.honey[c]);
+  }
+  expect(trials).toBeGreaterThan(5);
+});
+
+test('with a scale the solver takes no step beyond it; without one it solves whatever needs no guess', () => {
+  const b = parse({ w: 4, h: 1, rows: ['eheh'], marks: ['q.q.'], lines: [] });
+  b.lines = [[0, 1], [1, 2], [0, 2, 3]].map((cells) => ({ cell: cells[0], dir: 's', mod: 1, cells }));
+  for (const scale of [1, 2, 3]) expect(solve(b, { scale, useTotal: false }).solved).toBe(false);
+  expect(solve(b, { useTotal: false }).solved).toBe(true);
 });
 
 test('a level with two answers is not solved', () => {
@@ -99,7 +175,7 @@ test('a clue holding two others that share no cells: the rest holds what is left
   b.lines = [[0, 1, 2, 3, 4], [0, 1], [2, 3]].map((cells) => ({ cell: cells[0], dir: 's', mod: 1, cells }));
   const r = solve(b, { useTotal: false, maxLevel: 2 });
   const s = r.steps.find((x) => x.cells.includes(4));
-  expect(s).toMatchObject({ level: 2, sets: true });
+  expect(s).toMatchObject({ level: 2, grade: 3, tech: 'holds' });
   expect(r.state[4]).toBe(1);
 });
 
@@ -110,7 +186,7 @@ test('a clue covered by two others that hold just its honey: their other cells a
   b.lines = [[1, 2, 3, 4], [0, 1, 2], [3, 4, 5]].map((cells) => ({ cell: cells[0], dir: 's', mod: 1, cells }));
   const r = solve(b, { useTotal: false, maxLevel: 2 });
   const s = r.steps.find((x) => x.cells.includes(0));
-  expect(s).toMatchObject({ level: 2, sets: true });
+  expect(s).toMatchObject({ level: 2, grade: 4, tech: 'three' });
   expect(s!.cells).toContain(5);
   expect(r.state[0]).toBe(0);
   expect(r.state[5]).toBe(0);

@@ -54,9 +54,9 @@ function FormerAddress() {
   return <Navigate href={'/crates' + location.pathname.slice(FORMER.length) + location.search + location.hash} />;
 }
 
-// dev only: sample levels of the new tilings to try (left out of production builds)
 // for admins only: most players never open it, so it loads on its own
 const AdminStatsPage = lazy(() => import('./stats/AdminStatsPage'));
+// dev only: the test pack, 50 generated levels to judge the difficulty by playing (left out of production builds)
 const HiveTryPage = import.meta.env.DEV ? lazy(() => import('./hive/dev/TryPage')) : null;
 export function App() {
   return (
@@ -92,7 +92,7 @@ export function App() {
         <Route path="/hive/editor/:id?" component={HiveEditorPage} />
         <Route path="/hive/mine/:id" component={HiveOwnPage} />
         <Route path="/hive/shared/:id" component={HiveSharedPage} />
-        {HiveTryPage && <Route path="/hive/try/:n" component={HiveTryPage} />}
+        {HiveTryPage && <Route path={['/hive/try', '/hive/try/:n']} component={HiveTryPage} />}
         <Route path="*" component={() => <Navigate href="/" />} />
       </Router>
     </>

@@ -1,19 +1,32 @@
-// Tips: the next cell a player can work out from what is open now, and the clues that settle it.
+// Tips: the next cell a player can work out from what is open now, the clues that settle it and the way they do.
 import { solve } from './solver.js';
 
 /**
+ * The ways of working a cell out, easiest first: what a tip names and the strategy guide explains (game/guide).
+ * single: one clue has all its honey, or needs every capped cell left. run: one clue's run mark. left: the honey left
+ * on the board. inside: one clue's capped cells lie inside another's. overlap: two clues share cells. holds: a clue
+ * holds two others. three: three clues together. count: clues and the honey left. trial: suppose the opposite and
+ * follow single clues to a clue that cannot be met. deep: a longer chain than a level made here asks for.
+ */
+export const TECHS = ['single', 'run', 'left', 'inside', 'overlap', 'holds', 'three', 'count', 'trial', 'deep'];
+
+/**
  * The cell to work out next from the cells open now (`open`: 1 per open cell, as a play keeps it), the clues it rests
- * on ('c<cell>' a cell's count, 'l<line>' a line clue) and whether the honey total is one of them (only when the clues
- * on the board settle nothing). Of the cells the clues in view settle, the one whose own clue settles the most cells
- * after it (a "?" or a plain honey cell settles none); then the one resting on fewer clues. A step that needs a trial
- * names no clues. Null when nothing is left to work out (or nothing can be).
- * @returns {{ cell: number, honey: boolean, from: string[], total: boolean } | null}
+ * on ('c<cell>' a cell's count, 'l<line>' a line clue, 'p<patch>' a patch), whether the honey total is one of them, and
+ * the technique (TECHS). The easiest step there is: the clues on the board before the honey total unless counting it is
+ * the easier way. Of the cells that step settles, the one whose own clue settles the most cells after it (a "?" or a
+ * plain honey cell settles none); then the one resting on fewer clues. A trial names the clues of its chain. Null when
+ * nothing is left to work out (or nothing can be).
+ * @returns {{ cell: number, honey: boolean, from: string[], total: boolean, tech: string } | null}
  */
 export function findTip(board, open) {
   const now = { ...board, open: Uint8Array.from(open) };
-  // the clues on the board first; the honey total only when they settle nothing
+  // the clues on the board first; the honey total when they settle nothing, or only by a harder step than it takes
   let r = solve(now, { maxSteps: 1, useTotal: false });
-  if (!r.steps.length) r = solve(now, { maxSteps: 1 });
+  if (!r.steps.length || r.steps[0].grade > 1) {
+    const t = solve(now, { maxSteps: 1 });
+    if (t.steps.length && (!r.steps.length || t.steps[0].grade < r.steps[0].grade)) r = t;
+  }
   const step = r.steps[0];
   if (!step) return null;
   // the solver goes on with the clues of the cells it opens itself: only those settled by clues in view count
@@ -33,7 +46,7 @@ export function findTip(board, open) {
     if (n > bestLeads || (n === bestLeads && size < bestSize)) { best = c; bestLeads = n; bestSize = size; }
   }
   const srcs = r.why.get(best) ?? [];
-  return { cell: best, honey: !!board.honey[best], from: [...new Set(srcs.filter((s) => s !== 'total'))], total: srcs.includes('total') };
+  return { cell: best, honey: !!board.honey[best], from: [...new Set(srcs.filter((s) => s !== 'total'))], total: srcs.includes('total'), tech: r.how.get(best) ?? 'deep' };
 }
 
 /** How many tips a player can hold. */

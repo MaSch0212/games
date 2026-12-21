@@ -59,7 +59,10 @@ function WinSounds(props: { stars: number; flawless: boolean; swift: boolean }) 
 }
 
 
-/** The reveal log (owner's calibration of par): one entry per correct reveal, the time since the last and its step. */
+/**
+ * The reveal log (owner's calibration of par): one entry per correct reveal, the time since the last and its step (its
+ * grade on the solver's ladder and its technique).
+ */
 const LOG = 'games.hive.timelog';
 function logReveal(entry: Record<string, unknown>) {
   try {
@@ -133,7 +136,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let tickTimer = 0, restartTimer: ReturnType<typeof setTimeout> | undefined, winTimer = 0;
   // the solver's step for each cell, for the reveal log (worked out once, after the board shows)
-  let steps: { level: number; depth?: number; chain?: number; pairs?: boolean; sets?: boolean }[] | null = null, stepAt: Int16Array | null = null;
+  let steps: { level: number; grade?: number; tech?: string; depth?: number; chain?: number; pairs?: boolean; sets?: boolean }[] | null = null, stepAt: Int16Array | null = null;
   let lastReveal = -1;
 
   const elapsed = () => ms + (runningSince >= 0 ? performance.now() - runningSince : 0);
@@ -198,7 +201,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
       renderer?.reveal(c);
       if (tip()?.cell === c) { setTip(null); showTip(false); }
       const now = performance.now(), s = stepAt && stepAt[c] >= 0 ? steps![stepAt[c]] : null;
-      logReveal({ level: def.id, ms: Math.round(now - lastReveal), step: stepAt?.[c] ?? -1, kind: s ? (s.level === 3 ? (s.depth! > 1 ? 'nested' : s.pairs ? 'trialPairs' : 'trial') : s.level === 2 ? (s.sets ? 'sets' : 'pair') : 'single') : null, chain: s?.chain, at: Date.now() });
+      logReveal({ level: def.id, ms: Math.round(now - lastReveal), step: stepAt?.[c] ?? -1, grade: s?.grade, kind: s ? s.tech ?? (s.level === 3 ? (s.depth! > 1 ? 'nested' : s.pairs ? 'trialPairs' : 'trial') : s.level === 2 ? (s.sets ? 'sets' : 'pair') : 'single') : null, chain: s?.chain, at: Date.now() });
       lastReveal = now;
     }
     refresh();

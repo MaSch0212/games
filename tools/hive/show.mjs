@@ -44,7 +44,7 @@ function draw(level, solution) {
   const b = parse(level);
   const solved = solution ? solve(b) : null;
   const stepOf = new Map();
-  solved?.steps.forEach((s, i) => s.cells.forEach((c) => stepOf.set(c, { n: i + 1, level: s.level, depth: s.depth })));
+  solved?.steps.forEach((s, i) => s.cells.forEach((c) => stepOf.set(c, { n: i + 1, level: s.level, grade: s.grade, depth: s.depth })));
   const W = R * 4.8 + (b.w - 1) * 1.5 * R, H = R * 3.4 + (b.h + 0.5) * S3 * R;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W.toFixed(0)}" height="${H.toFixed(0)}" style="background:#2a1d14">`;
   for (let c = 0; c < b.n; c++) {
@@ -61,7 +61,7 @@ function draw(level, solution) {
     }
     if (solution) {
       const s = stepOf.get(c);
-      const tag = b.open[c] ? 'start' : s ? `${s.n}·L${s.level}${s.depth > 1 ? '*' : ''}` : '?';
+      const tag = b.open[c] ? 'start' : s ? `${s.n}·G${s.grade ?? s.level}${s.depth > 1 ? '*' : ''}` : '?';
       const hard = s && s.level > 1;
       svg += `<text x="${cx}" y="${cy - 8}" text-anchor="middle" font-family="sans-serif" font-size="7" fill="${hard ? '#ff6b6b' : '#c8b8a0'}">${tag}</text>`;
     }
@@ -98,7 +98,7 @@ for (const level of levels) {
   let honey = 0;
   for (let c = 0; c < b.n; c++) honey += b.honey[c];
   html += `<section style="margin:16px 0"><h3>${level.id ?? ''} · ${level.w}×${level.h} · tier ${r.tier} (stored ${level.tier ?? '-'}) · score ${r.score} · ${b.n} cells, ${honey} honey · stars ${JSON.stringify(level.stars ?? null)}</h3>`;
-  html += `<p style="font-size:12px;opacity:.8">steps: single ${r.stats.l1}, pairs ${r.stats.l2}, trials ${r.stats.l3} (nested ${r.stats.l3d2}); line clues ${b.lines.length}; patches ${b.patches.length}${b.patches.length ? ` (cells ${b.patches.map((p) => p.cells.length).join(', ')})` : ''}</p>`;
+  html += `<p style="font-size:12px;opacity:.8">steps by grade 1-5: ${r.stats.g.slice(1, 6).join(' / ')}, beyond the ladder ${r.stats.g[6]}; line clues ${b.lines.length}; patches ${b.patches.length}${b.patches.length ? ` (cells ${b.patches.map((p) => p.cells.length).join(', ')})` : ''}</p>`;
   html += draw(level, false);
   if (flag('solution')) html += ' ' + draw(level, true);
   html += '</section>';
