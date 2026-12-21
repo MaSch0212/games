@@ -17,6 +17,7 @@ import { watchMine as watchBubblesMine } from './bubbles/state/mine';
 import { watchMine as watchHiveMine } from './hive/state/mine';
 import { fillOptimal } from './crates/state/fill-optimal';
 import { watchAchievements } from './achievements/watch';
+import { watchPlayTime } from './shared/playtime';
 
 watchTheme();
 watchAudio();
@@ -34,6 +35,7 @@ watchBubblesMine();
 watchHiveMine();
 void fillOptimal();
 watchAchievements();
+watchPlayTime();
 registerApp();
 // asks the browser not to drop the saved progress and levels when space gets short
 void navigator.storage?.persist?.();

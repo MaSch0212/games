@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -17,6 +18,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/MaSch0212/games/server/internal/accounts"
 	"github.com/MaSch0212/games/server/internal/api"
 	"github.com/MaSch0212/games/server/internal/auth"
 	"github.com/MaSch0212/games/server/internal/catalog"
@@ -40,6 +42,8 @@ func env(name, fallback string) string {
 func main() {
 	healthcheck := flag.Bool("healthcheck", false, "ask the running server for its health and exit")
 	dev := flag.Bool("dev", false, "local development from server/: database in ../.data, web app from ../dist")
+	grant := flag.String("admin", "", "make the player with this username an admin (the statistics page) and exit")
+	revoke := flag.String("revoke-admin", "", "take the admin rights of the player with this username and exit")
 	flag.Parse()
 	port := env("PORT", "8080")
 	dataDir, webDir := "/data", "web"
@@ -52,6 +56,12 @@ func main() {
 		res, err := client.Get("http://127.0.0.1:" + port + "/api/health")
 		if err != nil || res.StatusCode != http.StatusOK {
 			os.Exit(1)
+		}
+		return
+	}
+	if *grant != "" || *revoke != "" {
+		if err := setAdmin(filepath.Join(dataDir, "games.db"), *grant, *revoke); err != nil {
+			log.Fatal(err)
 		}
 		return
 	}
@@ -124,6 +134,25 @@ func run(port, dataDir, webDir string, dev bool) error {
 	log.Printf("serving version %s on :%s, %d campaign levels, catalog %.12s", cmp.Or(version, "(none)"), port, len(doc.Campaign), doc.Version)
 	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
+	}
+	return nil
+}
+
+// setAdmin gives or takes a player's admin rights, in the database the server uses (it may be running meanwhile).
+func setAdmin(path, grant, revoke string) error {
+	database, err := db.Open(path)
+	if err != nil {
+		return err
+	}
+	defer database.Close()
+	for name, admin := range map[string]bool{grant: true, revoke: false} {
+		if name == "" {
+			continue
+		}
+		if err := accounts.SetAdmin(context.Background(), database, name, admin); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
+		log.Printf("%s is an admin now: %t", name, admin)
 	}
 	return nil
 }

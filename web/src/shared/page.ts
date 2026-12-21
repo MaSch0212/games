@@ -1,7 +1,7 @@
 import { onCleanup } from 'solid-js';
 import { setMusic } from './audio';
 
-export type PageName = 'home' | 'hub' | 'game' | 'settings' | 'editor' | 'leaderboard' | 'achievements';
+export type PageName = 'home' | 'hub' | 'game' | 'settings' | 'editor' | 'leaderboard' | 'achievements' | 'stats';
 let current: PageName | null = null, previous: PageName | null = null;
 
 /** Marks <body> with the current page, so each page's layout rules only apply while it is shown. */

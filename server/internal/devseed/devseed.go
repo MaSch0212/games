@@ -11,6 +11,7 @@ import (
 	"database/sql"
 	"fmt"
 	"hash/fnv"
+	"math"
 	"math/rand/v2"
 	"strings"
 	"time"
@@ -188,7 +189,59 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 			}
 		}
 	}
+	if err := seedPlayTime(ctx, tx, users, now); err != nil {
+		return 0, err
+	}
 	return added, tx.Commit()
+}
+
+// seedPlayTime: time played over the last 120 days, by the test players (signed in) and by devices that never signed
+// in, coming and going as real players do, so the statistics page has something to show.
+func seedPlayTime(ctx context.Context, tx *sql.Tx, users []int64, now time.Time) error {
+	const span = 120
+	type device struct {
+		id    string
+		user  any
+		start int     // days ago it first played
+		keen  float64 // how likely it plays on a day, falling as it loses interest
+		fade  float64
+	}
+	var devices []device
+	for i, p := range Players {
+		r := draw(p.Name, "device")
+		devices = append(devices, device{id: "devseed-" + p.Name, user: users[i], start: span - 1 - int(r.Float64()*40*(1-p.Keen)), keen: 0.3 + 0.6*p.Keen, fade: 0.002})
+	}
+	for n := range 160 {
+		r := draw(fmt.Sprint(n), "anonymous device")
+		devices = append(devices, device{id: fmt.Sprintf("devseed-anon-%d", n), start: int(r.Float64() * span), keen: 0.15 + 0.6*r.Float64()*r.Float64(), fade: 0.02 + 0.1*r.Float64()})
+	}
+	gamesBy := []string{"crates", "bubbles", "hive"}
+	for _, dv := range devices {
+		r := draw(dv.id, "play time")
+		likes := []float64{r.Float64() + 0.6, r.Float64() + 0.2, r.Float64()} // Crates first
+		for back := dv.start; back >= 0; back-- {
+			day := now.AddDate(0, 0, -back).Format(time.DateOnly)
+			age := float64(dv.start - back)
+			if back != dv.start && r.Float64() > dv.keen*math.Exp(-dv.fade*age) {
+				continue
+			}
+			for g, game := range gamesBy {
+				if r.Float64() > likes[g]/1.6 {
+					continue
+				}
+				seconds := 60 + int(r.ExpFloat64()*900*likes[g])
+				if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO play_time (device, game, day, seconds, user_id, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+					dv.id, game, day, seconds, dv.user, day+"T12:00:00Z"); err != nil {
+					return err
+				}
+			}
+			if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO play_time (device, game, day, seconds, user_id, updated_at) VALUES (?, 'other', ?, ?, ?, ?)`,
+				dv.id, day, 20+r.IntN(200), dv.user, day+"T12:00:00Z"); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func addPlayer(ctx context.Context, d *sql.DB, name, stamp string) (int64, error) {

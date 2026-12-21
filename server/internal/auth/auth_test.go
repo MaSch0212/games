@@ -26,6 +26,7 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/MaSch0212/games/server/internal/accounts"
 	"github.com/MaSch0212/games/server/internal/catalog"
 	"github.com/MaSch0212/games/server/internal/community"
 	"github.com/MaSch0212/games/server/internal/db"
@@ -770,5 +771,71 @@ func TestScores(t *testing.T) {
 	// open to everyone, without an own entry
 	if zen := boards(browser())[4]; zen["me"] != nil || len(zen["entries"].([]any)) != 1 {
 		t.Errorf("for others: %v", zen)
+	}
+}
+
+func TestStatisticsAreForAdminsOnly(t *testing.T) {
+	w := setup(t)
+	get := func(c *http.Client, path string) (int, map[string]any) {
+		t.Helper()
+		res, err := c.Get(w.app.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var got map[string]any
+		json.NewDecoder(res.Body).Decode(&got)
+		return res.StatusCode, got
+	}
+	post := func(c *http.Client, kind, body string) int {
+		t.Helper()
+		res, err := c.Post(w.app.URL+"/api/activity", kind, strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if status, _ := get(w.client, "/api/admin/stats"); status != http.StatusUnauthorized {
+		t.Fatalf("without a session: %d", status)
+	}
+	// time played comes in without a session, but only as JSON
+	today := time.Now().UTC().Format(time.DateOnly)
+	if status := post(browser(), "text/plain", `{}`); status != http.StatusUnsupportedMediaType {
+		t.Fatalf("as text: %d", status)
+	}
+	if status := post(browser(), "application/json", `{"device":"x","entries":[]}`); status != http.StatusBadRequest {
+		t.Fatalf("bad device: %d", status)
+	}
+	if status := post(browser(), "application/json", `{"device":"bbbbbbbb-bbbb","entries":[{"day":"`+today+`","game":"hive","seconds":60}]}`); status != http.StatusNoContent {
+		t.Fatalf("anonymous play time: %d", status)
+	}
+	w.signIn(t, w.client, "google", "return=/", map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-1"}, nil)
+	if status := post(w.client, "application/json", `{"device":"aaaaaaaa-aaaa","entries":[{"day":"`+today+`","game":"crates","seconds":600}]}`); status != http.StatusNoContent {
+		t.Fatalf("play time: %d", status)
+	}
+	if status, _ := get(w.client, "/api/admin/stats"); status != http.StatusForbidden {
+		t.Fatalf("not an admin: %d", status)
+	}
+	status, mine := get(w.client, "/api/account/stats?today="+today)
+	if status != http.StatusOK || mine["seconds"] != 600.0 || mine["streak"] != 1.0 {
+		t.Fatalf("own stats: %d %v", status, mine)
+	}
+	if _, acc := get(w.client, "/api/account"); acc["admin"] != nil {
+		t.Fatalf("account says admin: %v", acc)
+	}
+	w.db.Exec(`UPDATE users SET username = 'Boss', username_key = 'boss'`)
+	if err := accounts.SetAdmin(context.Background(), w.db, "BOSS", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, acc := get(w.client, "/api/account"); acc["admin"] != true {
+		t.Fatalf("account does not say admin: %v", acc)
+	}
+	status, report := get(w.client, "/api/admin/stats")
+	if status != http.StatusOK || report["overview"].(map[string]any)["devices"] != 2.0 || report["overview"].(map[string]any)["accounts"] != 1.0 {
+		t.Fatalf("report: %d %v", status, report["overview"])
+	}
+	if err := accounts.SetAdmin(context.Background(), w.db, "nobody", true); err != accounts.ErrNoSuchPlayer {
+		t.Fatalf("unknown player: %v", err)
 	}
 }

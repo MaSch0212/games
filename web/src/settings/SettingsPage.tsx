@@ -1,7 +1,7 @@
 // Settings: sound and music, the look, the language, and while the server offers signing in the account and the username for the leaderboard.
 import { A } from '@solidjs/router';
 import { createSignal, For, Match, Show, Switch } from 'solid-js';
-import { deleteAccount, identities, PROVIDERS, providers, signedIn, signInEnabled, signOut, sync, unlink, type Provider } from '../shared/account';
+import { deleteAccount, identities, isAdmin, PROVIDERS, providers, signedIn, signInEnabled, signOut, sync, unlink, type Provider } from '../shared/account';
 import { providerName, SignInButtons, SignInNotice, UsernameForm } from '../shared/account-ui';
 import { chosenLang, createI18n, LANGUAGES, setLang } from '../shared/i18n';
 import { BackLink, useCameFrom } from '../shared/BackLink';
@@ -14,6 +14,7 @@ import { Wardrobe } from '../crates/Wardrobe';
 import { tr } from '../crates/i18n';
 import { testing } from '../crates/state/testing';
 import { leftHanded, setLeftHanded } from '../shared/prefs';
+import { MyStats } from '../stats/MyStats';
 
 const { t, lang } = createI18n({
   en: {
@@ -28,6 +29,7 @@ const { t, lang } = createI18n({
     failed: 'That did not work. Check your connection and try again.',
     leaderboard: 'Leaderboard', usernameText: 'Your username is shown in the leaderboard; your real name never is. Without a username you do not appear there.',
     openLeaderboard: 'Open the leaderboard',
+    stats: 'Your statistics', adminStats: 'Statistics of all players (admin)',
     language: 'Language', langDevice: 'Device language',
     sound: 'Sound', sfx: 'Sound effects', music: 'Music',
     soundCredits: 'Sounds by Kenney, music by MintoDog, both free to use (CC0).',
@@ -52,6 +54,7 @@ const { t, lang } = createI18n({
     failed: 'Das hat nicht geklappt. Prüfe die Verbindung und versuche es erneut.',
     leaderboard: 'Bestenliste', usernameText: 'Dein Benutzername wird in der Bestenliste angezeigt, dein echter Name nie. Ohne Benutzernamen erscheinst du dort nicht.',
     openLeaderboard: 'Zur Bestenliste',
+    stats: 'Deine Statistik', adminStats: 'Statistik aller Spieler (Admin)',
     language: 'Sprache', langDevice: 'Sprache des Geräts',
     sound: 'Ton', sfx: 'Soundeffekte', music: 'Musik',
     soundCredits: 'Sounds von Kenney, Musik von MintoDog, beide frei verwendbar (CC0).',
@@ -158,6 +161,13 @@ export function SettingsPage() {
             <p><A href="/leaderboard" state={cameFrom()}>{t('openLeaderboard')}</A></p>
           </section>
         </Show>
+        <section class="panel" aria-labelledby="stats-title">
+          <h2 id="stats-title"><Icon name="clock" /> <span>{t('stats')}</span></h2>
+          <MyStats />
+          <Show when={isAdmin()}>
+            <p class="st-admin-link"><A href="/admin/stats" state={cameFrom()}><Icon name="shield-check" /> {t('adminStats')}</A></p>
+          </Show>
+        </section>
         <section class="panel" aria-labelledby="sound-title">
           <h2 id="sound-title"><Icon name="volume-2" /> <span>{t('sound')}</span></h2>
           <VolumeRow channel="sfx" icon="volume-2" label={t('sfx')} />

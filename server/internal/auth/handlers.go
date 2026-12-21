@@ -19,6 +19,7 @@ import (
 	"github.com/MaSch0212/games/server/internal/games"
 	"github.com/MaSch0212/games/server/internal/leaderboard"
 	"github.com/MaSch0212/games/server/internal/scores"
+	"github.com/MaSch0212/games/server/internal/stats"
 )
 
 const (
@@ -54,6 +55,8 @@ func (s *Service) Routes(mux *http.ServeMux) {
 		w.Header().Set("Cache-Control", "no-cache")
 		writeJSON(w, http.StatusOK, map[string][]string{"providers": s.enabled})
 	})
+	// time played comes from every device, signed in or not (internal/stats)
+	mux.HandleFunc("POST /api/activity", s.activity)
 	if len(s.enabled) == 0 {
 		return
 	}
@@ -95,6 +98,8 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/achievements", s.signedIn(s.getAchievements))
 	mux.HandleFunc("POST /api/achievements", s.signedIn(s.syncAchievements))
 	mux.HandleFunc("GET /api/achievements/stats", s.achievementStats)
+	mux.HandleFunc("GET /api/account/stats", s.signedIn(s.myStats))
+	mux.HandleFunc("GET /api/admin/stats", s.admin(s.adminStats))
 }
 
 func writeJSON(w http.ResponseWriter, status int, body any) {
@@ -162,6 +167,23 @@ func (s *Service) signedIn(next userHandler) http.HandlerFunc {
 		}
 		next(w, r, user)
 	}
+}
+
+// admin lets only admins (users.admin) through: 401 without a session, 403 for everyone else.
+func (s *Service) admin(next userHandler) http.HandlerFunc {
+	return s.signedIn(func(w http.ResponseWriter, r *http.Request, user int64) {
+		ok, err := accounts.IsAdmin(r.Context(), s.db, user)
+		if err != nil {
+			log.Printf("admin: %v", err)
+			writeError(w, http.StatusInternalServerError, "could not read the account")
+			return
+		}
+		if !ok {
+			writeError(w, http.StatusForbidden, "admins only")
+			return
+		}
+		next(w, r, user)
+	})
 }
 
 func isJSON(r *http.Request) bool {
@@ -260,6 +282,10 @@ func (s *Service) devLogin(w http.ResponseWriter, r *http.Request) {
 		link = user
 	}
 	user, err := accounts.SignIn(r.Context(), s.db, id, link)
+	if err == nil && as == "" {
+		// the first test player is an admin, to try the statistics page; the others (?as=) are not
+		_, err = s.db.ExecContext(r.Context(), `UPDATE users SET admin = 1 WHERE id = ?`, user)
+	}
 	if err == nil && link == 0 {
 		var token string
 		if token, err = accounts.NewSession(r.Context(), s.db, user); err == nil {
@@ -627,4 +653,60 @@ func (s *Service) achievementStats(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-cache")
 	writeJSON(w, http.StatusOK, st)
+}
+
+// activity records a device's time played (stats.Record). Signed in, the time counts for the account too.
+func (s *Service) activity(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if !isJSON(r) {
+		writeError(w, http.StatusUnsupportedMediaType, "send application/json")
+		return
+	}
+	var body struct {
+		Device  string        `json:"device"`
+		Entries []stats.Entry `json:"entries"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	var user int64
+	if len(s.enabled) > 0 {
+		user, _ = s.currentUser(w, r) // without a session the time is the device's alone
+	}
+	err := stats.Record(r.Context(), s.db, body.Device, user, body.Entries, time.Now())
+	if errors.Is(err, stats.ErrInvalid) {
+		writeError(w, http.StatusBadRequest, "invalid play time")
+		return
+	}
+	if err != nil {
+		log.Printf("activity: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not keep the play time")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// myStats: the player's own numbers. ?today= is the player's date (their time zone); without it, the server's (UTC).
+func (s *Service) myStats(w http.ResponseWriter, r *http.Request, user int64) {
+	today := r.URL.Query().Get("today")
+	if !stats.ValidDay(today) {
+		today = time.Now().UTC().Format(time.DateOnly)
+	}
+	m, err := stats.MyStats(r.Context(), s.db, user, today)
+	if err != nil {
+		log.Printf("my stats: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not read the statistics")
+		return
+	}
+	writeJSON(w, http.StatusOK, m)
+}
+
+func (s *Service) adminStats(w http.ResponseWriter, r *http.Request, user int64) {
+	report, err := stats.Make(r.Context(), s.db, time.Now())
+	if err != nil {
+		log.Printf("admin stats: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not make the statistics")
+		return
+	}
+	writeJSON(w, http.StatusOK, report)
 }

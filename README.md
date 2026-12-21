@@ -123,6 +123,32 @@ show with a shared one), the username they chose for the leaderboard and the ach
 counters behind them, per device). Ratings stay anonymous; nothing links them to an account. Deleting the account in the settings
 removes all of it, shared levels included.
 
+#### Time played and the statistics
+
+Every device sends how long it played each game per day (`POST /api/activity`, table `play_time`): only while the app is
+in front and the player did something in the last three minutes (`web/src/shared/playtime.ts`), with a random id the
+app chose for the device and the day in the player's time zone, nothing else about the device. It works without
+sign-in: everyone who plays counts. While signed in, the device's time (its earlier time too) counts for the account,
+and the settings show the player their own statistics (`GET /api/account/stats`): time per game, days played, days in
+a row and their levels; signed out, what the device itself played in the last 40 days. Deleting the account keeps
+the time, without the link to the account.
+
+Admins see the statistics of all players at `/admin/stats` (the settings link there): players per day, week and
+month, how many come back (day 1, 7 and 30, and weekly cohorts), the hours played per game, day, month and day of the
+week, how long a player plays on a day, and per game the campaign funnel, the daily challenges, tips, ratings and own
+levels, plus achievements, sign-in providers and versions (`server/internal/stats`). A "player" there is a device;
+accounts are counted apart. `GET /api/admin/stats` answers 401 without a session and 403 to anyone but an admin.
+
+An admin is a player with `admin = 1` in the `users` table. Nothing in the app sets it; the player needs an account
+with a username, then, on the server (the server can keep running):
+
+```sh
+docker compose exec games /app/games-server -admin "<username>"         # or -revoke-admin "<username>"
+```
+
+Locally, the test sign-in (`/api/auth/dev/login`) is an admin, and `-dev` adds the play time of the test players and
+of devices that never signed in.
+
 #### Leaderboard
 
 With sign-in set up, the trophy on the start page opens the leaderboard (`/leaderboard`, open to everyone): one board

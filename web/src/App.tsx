@@ -42,6 +42,7 @@ import './styles/bubbles.css';
 import './styles/hive.css';
 import './styles/light.css';
 import './styles/holiday.css';
+import './styles/stats.css';
 
 
 // Crates' former addresses (shared links, bookmarks, a saved home screen icon) lead to the same page under /crates,
@@ -54,6 +55,8 @@ function FormerAddress() {
 }
 
 // dev only: sample levels of the new tilings to try (left out of production builds)
+// for admins only: most players never open it, so it loads on its own
+const AdminStatsPage = lazy(() => import('./stats/AdminStatsPage'));
 const HiveTryPage = import.meta.env.DEV ? lazy(() => import('./hive/dev/TryPage')) : null;
 export function App() {
   return (
@@ -64,6 +67,7 @@ export function App() {
         <Route path="/settings" component={SettingsPage} />
         <Route path="/leaderboard" component={LeaderboardPage} />
         <Route path="/achievements" component={AchievementsPage} />
+        <Route path="/admin/stats" component={AdminStatsPage} />
         <Route path="/crates" component={HubPage} />
         <Route path={['/crates/level/:n', '/crates/endless/:id', '/crates/lab/:id', '/crates/mine/:id', '/crates/shared/:id', '/crates/daily/:date', '/crates/holiday/:id']} component={GamePage} />
         <Route path="/crates/editor/:id?" component={EditorPage} />

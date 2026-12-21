@@ -24,6 +24,8 @@ const (
 type Profile struct {
 	Username string `json:"username"`
 	Skipped  bool   `json:"usernameSkipped"`
+	// Admin: the player may see the statistics page (users.admin, set by the server's owner).
+	Admin bool `json:"admin,omitempty"`
 }
 
 // CleanUsername trims a username and joins runs of spaces. ok is false when it does not make a valid one.
@@ -51,7 +53,7 @@ func usernameKey(s string) string { return strings.ToLower(strings.ToUpper(s)) }
 func GetProfile(ctx context.Context, d *sql.DB, user int64) (Profile, error) {
 	var p Profile
 	var name sql.NullString
-	err := d.QueryRowContext(ctx, `SELECT username, username_skipped FROM users WHERE id = ?`, user).Scan(&name, &p.Skipped)
+	err := d.QueryRowContext(ctx, `SELECT username, username_skipped, admin FROM users WHERE id = ?`, user).Scan(&name, &p.Skipped, &p.Admin)
 	p.Username = name.String
 	return p, err
 }

@@ -20,11 +20,13 @@ const open = () => {
   render(() => <Router><Route path="/settings" component={SettingsPage} /></Router>);
 };
 
-test('without signing in the page offers sound, the controls, the appearance, the wardrobe and the language alone', async () => {
+test('without signing in the page offers the statistics, sound, the controls, the appearance, the wardrobe and the language alone', async () => {
   await account.refreshAccount();
   open();
   expect(screen.queryByRole('heading', { name: 'Account' })).toBeNull();
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim())).toEqual(['Sound', 'Controls', 'Appearance', "Pim's wardrobe", 'Language']);
+  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim())).toEqual(['Your statistics', 'Sound', 'Controls', 'Appearance', "Pim's wardrobe", 'Language']);
+  expect(screen.getByText(/Nothing played yet/)).toBeTruthy();
+  expect(screen.queryByRole('link', { name: /Statistics of all players/ })).toBeNull();
   const options = within(screen.getByRole('radiogroup', { name: 'Language' })).getAllByRole('radio');
   expect(options.map((o) => [o.textContent, o.getAttribute('aria-checked')])).toEqual([
     ['Device language', 'true'], ['English', 'false'], ['Deutsch', 'false'],
@@ -112,4 +114,21 @@ test('in testing mode a holiday can be picked to see its decorations; back to th
   fireEvent.change(pick, { target: { value: '' } });
   expect(localStorage.getItem('games.clockShift')).toBeNull();
   setTesting(false);
+});
+
+test('signed in, the statistics come from the account, and an admin finds the way to everyone\'s', async () => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/auth/providers') return Response.json({ providers: ['google'] });
+    if (url === '/api/account') return Response.json({ identities: [{ provider: 'google', name: 'Me', email: '' }], username: 'Me', admin: true });
+    if (url.startsWith('/api/account/stats')) {
+      return Response.json({ seconds: 7500, days: 3, first: '2026-12-01', streak: 2, bestStreak: 2, achievements: 0, recent: [],
+        games: [{ id: 'crates', seconds: 7500, days: 3, solved: 12, daily: 2, onTime: 1, flawless: 4, built: 0, shared: 0 }] });
+    }
+    return new Response(null, { status: 204 });
+  }));
+  await account.refreshAccount();
+  open();
+  expect((await screen.findAllByText('2 h 05 min')).length).toBe(2); // in all, and Crates' bar
+  expect(screen.getByText('12')).toBeTruthy(); // Crates levels solved
+  expect(screen.getByRole('link', { name: /Statistics of all players/ }).getAttribute('href')).toBe('/admin/stats');
 });

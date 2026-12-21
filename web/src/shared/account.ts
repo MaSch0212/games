@@ -8,7 +8,7 @@ export const PROVIDERS = ['google', 'microsoft', 'apple', 'github', 'dev'] as co
 export type Provider = (typeof PROVIDERS)[number];
 export type Identity = { provider: Provider; name: string; email: string };
 /** The name shown in the leaderboard; never the sign-in account's name. skipped: the player wants none. */
-export type Profile = { username: string | null; skipped: boolean };
+export type Profile = { username: string | null; skipped: boolean; admin?: boolean };
 export type SyncState = { status: 'idle' | 'syncing' | 'ok' | 'offline' | 'error'; at?: number };
 
 const PROVIDERS_KEY = 'games.account.providers';
@@ -68,6 +68,8 @@ export const shouldAskUsername = () => {
   return signedIn() && p != null && !p.username && !p.skipped;
 };
 export const username = () => (signedIn() ? profile()?.username ?? null : null);
+/** Whether the player may see the statistics page (the server decides; this only shows the way there). */
+export const isAdmin = () => signedIn() && profile()?.admin === true;
 
 function setAccount(ids: Identity[] | null) {
   setIdentities(ids);
@@ -81,9 +83,10 @@ function setProfile(p: Profile | null) {
   store(PROFILE_KEY, p);
 }
 
-const readProfile = (body: { username?: unknown; usernameSkipped?: unknown }): Profile => ({
+const readProfile = (body: { username?: unknown; usernameSkipped?: unknown; admin?: unknown }): Profile => ({
   username: typeof body?.username === 'string' && body.username ? body.username : null,
   skipped: body?.usernameSkipped === true,
+  ...(body?.admin === true ? { admin: true } : {}),
 });
 
 function remember(c: string) {
@@ -190,7 +193,7 @@ export async function saveUsername(name: string): Promise<UsernameResult> {
 
 /** The player wants no username: they stay off the leaderboard and are not asked again. Settings can still set one. */
 export async function skipUsername(): Promise<void> {
-  setProfile({ username: null, skipped: true });
+  setProfile({ ...profile(), username: null, skipped: true });
   try {
     const res = await post('/api/account/username', { username: '', skip: true });
     if (res.ok) setProfile(readProfile(await res.json()));

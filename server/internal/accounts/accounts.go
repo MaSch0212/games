@@ -133,6 +133,8 @@ func merge(ctx context.Context, tx *sql.Tx, from, into int64) error {
 		`UPDATE user_levels SET user_id = ?2 WHERE user_id = ?1`,
 		`UPDATE identities SET user_id = ?2 WHERE user_id = ?1`,
 		`UPDATE sessions SET user_id = ?2 WHERE user_id = ?1`,
+		`UPDATE play_time SET user_id = ?2 WHERE user_id = ?1`,
+		`UPDATE users SET admin = MAX(admin, (SELECT admin FROM users WHERE id = ?1)) WHERE id = ?2`,
 		`DELETE FROM users WHERE id = ?1`,
 	} {
 		if _, err := tx.ExecContext(ctx, q, from, into); err != nil {
