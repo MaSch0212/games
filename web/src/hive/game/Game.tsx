@@ -31,6 +31,7 @@ import { featuresOn } from './features-on';
 import { HelpDialog } from './HelpDialog';
 import { GuideDialog } from './GuideDialog';
 import { techsFor } from './guide-scenes.js';
+import { tipCluesText } from './tip-clues';
 import { ModeTrack } from './ModeTrack';
 import { PLAY_SOUNDS } from './sounds';
 
@@ -424,7 +425,11 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
           {(tp) => (
             <div class="hive-tip-note" classList={{ low: tipLow() }} role="status">
               <Icon name="lightbulb" />
-              <p><b>{t(`tech.${tp.tech}.name`)}</b> {t(`tech.${tp.tech}.tip`)}</p>
+              <p>
+                <b>{t(`tech.${tp.tech}.name`)}</b> {t(`tech.${tp.tech}.tip`)}
+                {/* which clues those are: a clue's own cells light up with it, so the note counts them by kind */}
+                <Show when={tipCluesText(board, tp)}>{(list) => <small>{t('tip.from', { list: list() })}</small>}</Show>
+              </p>
               <button type="button" data-sfx="open" onClick={() => openGuide(tp.tech)}>{t('guide.how')}</button>
             </div>
           )}

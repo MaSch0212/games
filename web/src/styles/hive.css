@@ -102,8 +102,8 @@
 .hive-guide-left { position: absolute; left: 0.4rem; bottom: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.8rem;
   background: var(--sunken); border: 2px solid transparent; color: var(--muted); }
 .hive-guide-left b { color: var(--accent-text); font-size: 0.95rem; }
-.hive-guide-left.on { border-color: #8ee7ff; box-shadow: 0 0 8px rgba(142, 231, 255, 0.7); color: inherit; }
-:root[data-theme="light"] .hive-guide-left.on { border-color: #0d84b8; box-shadow: none; }
+.hive-guide-left.on { border-color: #dca8ff; box-shadow: 0 0 8px rgba(220, 168, 255, 0.7); color: inherit; }
+:root[data-theme="light"] .hive-guide-left.on { border-color: #8a3fd1; box-shadow: none; }
 .hive-help .carousel-slide p.hive-guide-from { font-size: 0.8rem; }
 .hive-guide-link { display: flex; align-items: center; gap: 0.4rem; margin: 0.75rem auto 0; font-size: 0.9rem; }
 /* a tip in words, at the top of the board: its technique, how to think, and the way to its guide card */
@@ -115,6 +115,8 @@
 :root[data-theme="light"] .hive-tip-note > .i { color: #0d84b8; }
 .hive-tip-note p { margin: 0; font-size: 0.85rem; line-height: 1.3; }
 .hive-tip-note p b { display: block; }
+.hive-tip-note p small { display: block; margin-top: 0.15rem; font-size: 0.75rem; color: #dca8ff; } /* the board's rim around a tip's clues */
+:root[data-theme="light"] .hive-tip-note p small { color: #8a3fd1; }
 .hive-tip-note button { flex: none; padding: 0.3rem 0.6rem; font-size: 0.8rem; min-height: 0; }
 .hive-tip-note.low { top: auto; bottom: 0.4rem; }
 @media (max-width: 560px) { .hive-tip-note { width: calc(100% - 1rem); } .hive-tip-note p { font-size: 0.8rem; }

@@ -67,7 +67,7 @@ const PALETTE = {
     shape: '#4a3a22', shapeEdge: '#2e2414', shapeSide: '#2a2012', edgeMark: '#f2c35a', edgeShade: 'rgba(22, 14, 6, 0.88)',
     seam: 'rgba(226, 190, 104, 0.92)', patchEdge: '#120a04',
     signBg: 'rgba(40, 24, 8, 0.88)', signRim: 'rgba(200, 160, 90, 0.5)', signText: '#ffe7a8', signLabel: 'rgba(255, 220, 150, 0.75)',
-    tip: '#8ee7ff', veil: 'rgba(16, 9, 3, 0.6)', washEdge: 'rgba(255, 244, 200, 0.95)', hover: 'rgba(255, 255, 255, 0.75)', miss: '#ff5d4a',
+    tip: '#8ee7ff', clue: '#dca8ff', veil: 'rgba(16, 9, 3, 0.6)', washEdge: 'rgba(255, 244, 200, 0.95)', hover: 'rgba(255, 255, 255, 0.75)', miss: '#ff5d4a',
   },
   light: {
     bg: '#f4e6c6', bgDot: 'rgba(120, 80, 20, 0.06)',
@@ -78,7 +78,7 @@ const PALETTE = {
     shape: '#dcc690', shapeEdge: '#b89a5c', shapeSide: '#a88a4e', edgeMark: '#f2c35a', edgeShade: 'rgba(70, 44, 12, 0.9)',
     seam: 'rgba(238, 205, 128, 0.92)', patchEdge: '#3a2412',
     signBg: 'rgba(255, 246, 222, 0.95)', signRim: 'rgba(150, 110, 50, 0.45)', signText: '#5a3507', signLabel: 'rgba(110, 70, 20, 0.8)',
-    tip: '#0d84b8', veil: 'rgba(60, 40, 20, 0.45)', washEdge: 'rgba(130, 80, 10, 0.9)', hover: 'rgba(60, 35, 10, 0.7)', miss: '#d8392b',
+    tip: '#0d84b8', clue: '#8a3fd1', veil: 'rgba(60, 40, 20, 0.45)', washEdge: 'rgba(130, 80, 10, 0.9)', hover: 'rgba(60, 35, 10, 0.7)', miss: '#d8392b',
   },
 };
 
@@ -273,7 +273,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   let hidden = false; // paused: no clue shows
   const hints = new Set(); // 'r<cell>' or 'l<line>'
   let held = null;
-  // a tip: the cell to work out next (a pulsing ring) and the clues it rests on ('c<cell>' or 'l<line>'), lit like hints
+  // a tip: the cell to work out next (a pulsing ring) and the clues it rests on ('c<cell>', 'l<line>', 'p<patch>'):
+  // each rimmed in violet, the caps they count and the honey they have outlined, the rest of the board dimmed
   let tip = null;
   let pointer = null; // mouse position (CSS px), for the hover outline
   // the editor: the gaps a line clue may go on ({ cells: [{ x, y, dir }], taken }), shown while placing them; a spot
@@ -434,15 +435,25 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     g.restore();
   }
 
-  const hintCells = () => {
+  /** The cells the clues of `keys` count ('c<cell>', 'r<cell>', 'l<line>', 'p<patch>'). */
+  const countedBy = (keys) => {
     const set = new Set();
-    for (const h of [...hints, ...(held ? [held] : []), ...(tip?.from ?? [])]) {
+    for (const h of keys) {
       const at = +h.slice(1);
       if (h[0] === 'r') for (const c of board.radius[at]) set.add(c);
       else if (h[0] === 'p') for (const c of board.patches[at].cells) set.add(c);
       else if (h[0] === 'c') for (const c of board.honey[at] ? board.radius[at] : board.rings[at].filter((v) => v >= 0)) set.add(c);
       else for (const c of board.lines[at].cells) set.add(c);
     }
+    return set;
+  };
+  /** The player's own hints (a clue tapped or held). */
+  const ownHints = () => [...hints, ...(held ? [held] : [])];
+  const hintCells = () => {
+    const set = countedBy(ownHints());
+    // a tip's clues: of the cells they count, the caps (what a clue still asks about) and the honey found (what it has
+    // already). An open empty cell says nothing about them, and lit beside them its number reads as a clue of the tip
+    if (tip) for (const c of countedBy(tip.from)) if (!play.open[c] || board.honey[c]) set.add(c);
     if (set.size && tip) set.add(tip.cell);
     return set;
   };
@@ -533,6 +544,13 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       if (sx < -u * 2 || sy < -u * 2 || sx > W + u * 2 || sy > H + u * 2) continue;
       shapePath(lctx, scaled(cutOutlineOf(c), 0.98), sx, sy, u); lctx.lineWidth = Math.max(1.5, u * 0.09); lctx.strokeStyle = C.washEdge; lctx.stroke();
     }
+    // a tip's clues on cells (a count, a honey count): rimmed in the clues' colour, as its line clues and patches are
+    // (not the tip's blue: that is the ring around the cell to work out)
+    if (tip && !hidden) for (const h of tip.from) {
+      if (h[0] !== 'c' && h[0] !== 'r') continue;
+      const c = +h.slice(1), [sx, sy] = toScreen(cx(c), cy(c));
+      shapePath(lctx, scaled(cutOutlineOf(c), 0.98), sx, sy, u); lctx.lineWidth = Math.max(2, u * 0.11); lctx.strokeStyle = C.clue; lctx.stroke();
+    }
     // line clues: a tab just outside the cell's top edge, its number turned to read along it
     // top to bottom: a lower tab covers the side of the one above it
     const tabOrder = board.lines.map((_, i) => i).sort((a, b) => tabAt(board.lines[a]).y - tabAt(board.lines[b]).y);
@@ -540,7 +558,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       const line = board.lines[i];
       if (hidden) return;
       const t = tabAt(line), [sx, sy] = toScreen(t.x, t.y), k = (t.h ?? 0.72) / 0.72, hw = (u * (t.w ?? 1)) / 2, hh = u * 0.36 * k, rad = u * 0.2 * k;
-      const on = !hidden && (hints.has('l' + i) || held === 'l' + i || !!tip?.from.includes('l' + i));
+      const tipped = !hidden && !!tip?.from.includes('l' + i);
+      const on = !hidden && (hints.has('l' + i) || held === 'l' + i || tipped);
       lctx.save();
       // its side: the tab set down a little, so it stands like the caps
       lctx.save(); lctx.translate(sx, sy + u * TAB_SIDE); lctx.rotate(t.rot);
@@ -549,7 +568,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       lctx.translate(sx, sy); lctx.rotate(t.rot);
       lctx.beginPath(); lctx.roundRect(-hw, -hh, hw * 2, hh * 2, rad);
       lctx.fillStyle = on ? C.washEdge : C.tab; lctx.fill();
-      lctx.lineWidth = Math.max(1, u * 0.06); lctx.strokeStyle = C.tabEdge; lctx.stroke();
+      // (a tip's clue: rimmed in the clues' colour)
+      lctx.lineWidth = tipped ? Math.max(2, u * 0.11) : Math.max(1, u * 0.06); lctx.strokeStyle = tipped ? C.clue : C.tabEdge; lctx.stroke();
       // a small pointer into the line
       lctx.beginPath(); lctx.moveTo(-u * 0.16 * k, hh); lctx.lineTo(0, hh + u * 0.19 * k); lctx.lineTo(u * 0.16 * k, hh); lctx.closePath();
       lctx.fillStyle = C.tabEdge; lctx.fill();
@@ -576,13 +596,14 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     board.patches.forEach((p, i) => {
       if (hidden) return;
       const b = badgeAt(board, p), [sx, sy] = toScreen(b.x, b.y), key = 'p' + i;
-      const on = hints.has(key) || held === key || !!tip?.from.includes(key);
+      const tipped = !!tip?.from.includes(key);
+      const on = hints.has(key) || held === key || tipped;
       const done = !opts.editor && p.cells.every((c) => play.open[c]);
       let k = 0;
       for (const c of p.cells) k += board.honey[c];
       lctx.beginPath(); lctx.arc(sx, sy, u * 0.44, 0, Math.PI * 2);
       lctx.fillStyle = on ? C.washEdge : C.patchEdge; lctx.fill();
-      lctx.lineWidth = Math.max(1, u * 0.05); lctx.strokeStyle = C.tabEdge; lctx.stroke();
+      lctx.lineWidth = tipped ? Math.max(2, u * 0.11) : Math.max(1, u * 0.05); lctx.strokeStyle = tipped ? C.clue : C.tabEdge; lctx.stroke();
       label(lctx, String(k), sx, sy, k > 9 ? u * 0.52 : u * 0.64, on ? C.tab : done ? C.numDim : C.line);
       if (lit.size && !on) { lctx.beginPath(); lctx.arc(sx, sy, u * 0.47, 0, Math.PI * 2); lctx.fillStyle = C.veil; lctx.fill(); }
     });
@@ -741,7 +762,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     ctx.beginPath(); ctx.roundRect(x0, y0, w, h, round); ctx.fill(); ctx.stroke();
     if (tip?.total && !hidden) {
       const q = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260);
-      ctx.strokeStyle = C.tip; ctx.lineWidth = Math.max(2.5, h * (0.07 + 0.04 * q)); ctx.shadowColor = C.tip; ctx.shadowBlur = 6 + 10 * q;
+      ctx.strokeStyle = C.clue; ctx.lineWidth = Math.max(2.5, h * (0.07 + 0.04 * q)); ctx.shadowColor = C.clue; ctx.shadowBlur = 6 + 10 * q;
       ctx.beginPath(); ctx.roundRect(x0 - 3, y0 - 3, w + 6, h + 6, round + 3); ctx.stroke(); ctx.shadowBlur = 0;
     }
     drawComb(ctx, x0 + h * 0.15 + jw / 2, -h * 0.06, jar, C, n > 0);

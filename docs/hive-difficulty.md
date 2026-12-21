@@ -54,8 +54,8 @@ marks), Medium three kinds at most, Hard and up everything. Easy boards are 12 Ã
 **Octagons and blocks.** A window counts 1.3 times its cells there (`WIDE`), a tier holds one step fewer of its own
 grade, the par is 1.4 times as long (`SLOWER`).
 
-**Teaching.** A tip names its technique in a note over the board, with a line on how to think and a button to the
-strategy guide (nine cards, each a small board played out). The first level of a difficulty opens the guide with the
+**Teaching.** A tip rims its clues in violet and names its technique in a note over the board, with a line on how to
+think, the kinds of clue it rests on and a button to the strategy guide (nine cards, each a small board played out). The first level of a difficulty opens the guide with the
 techniques new on it.
 
 **What uses it.** Endless, the daily and holiday levels (made by the server from the bundle) and the test pack.
@@ -81,7 +81,7 @@ hexagons, octagons and blocks.
 | Round | Made | Levels | Played |
 |---|---|---|---|
 | 1 | 2026-12-21, commit `b6dbfcb` (`pack.json` there) | ids `pack-NN` | 1 to 21, results below |
-| 2 | 2026-12-21, commit `8f1d546` | ids `pack2-NN` | not yet |
+| 2 | 2026-12-21, commit `8f1d546` | ids `pack2-NN` | under way |
 
 ## Findings
 
@@ -152,9 +152,25 @@ What was changed for it (commit `8f1d546`; details in `docs/hive-generator.md`, 
 honey left on Medium, a Hard needs a real step of its grade, the clue load per tier, the relief for octagons and
 blocks, the pack's round 2. And the first-contact technique cards (commit `69843e5`).
 
+### 2026-12-22: a tip's clues could not be told from the cells they count (the owner, round 2, level 32)
+
+A "Three clues" tip rested on two line clues and the 3 beside the ringed cell. The owner saw the two line clues and
+could not tell "which other clue it means": the board outlined every cell the three clues count, so eleven open
+numbers along the two lines and around the 3 glowed exactly like the 3 itself.
+
+Changed: a tip's clues are rimmed in violet (a count or honey count on its cell, a line clue's tab, a patch's badge,
+the honey-left sign); of the cells they count only the caps and the honey already found are lit and outlined, an open
+empty cell is dimmed like the rest of the board (its number says nothing about the clue); and the note ends with what
+is rimmed, by kind ("Rimmed in violet: 1 number, 2 line clues."). A clue the player taps still lights every cell it
+counts.
+
+Two tries were wrong first, both seen by the owner within minutes: the rim in the tip's blue ("the ring around the
+tip's cell is already blue"), and open counted cells left bright but without their outline ("a bit broken"). The
+ring's blue stays the cell's alone.
+
 ### Round 2
 
-Made, not played. Worth watching: levels 4, 6, 10, 11, 15, 16 and 24 to 27 (octagons and blocks after the relief; their
+Being played (the owner, from 2026-12-22). Worth watching: levels 4, 6, 10, 11, 15, 16 and 24 to 27 (octagons and blocks after the relief; their
 Mediums now hold two to four narrow pairs where they held two wide ones, which may or may not read as easier), the
 Mediums (each uses the honey left now), and everything from 29 on (Expert and Master, never played by the owner).
 
