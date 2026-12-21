@@ -168,6 +168,20 @@ Two tries were wrong first, both seen by the owner within minutes: the rim in th
 tip's cell is already blue"), and open counted cells left bright but without their outline ("a bit broken"). The
 ring's blue stays the cell's alone.
 
+### 2026-12-22: the tip's words did not lead to the answer (the owner, round 2, level 32)
+
+The same tip, once its three clues were plain to see: "I still do not get how to determine whether the tip is honey
+or not." The line under "Three clues" says to start with the clue that has the fewest caps and pass on what one
+learns. That gets as far as "one of the ringed cell and the cap above it" (the line clue 2) and "one of the ringed
+cell and the cap above the 3" (the 3), and never says what decides between the two outcomes: the third clue counts
+both of those caps and cannot have both empty (the line 5 needs three of its four caps).
+
+What explained it, for the rewrite: two of the clues each tie the ringed cell to one other cap, so those two caps are
+alike (both honey or both empty); the third clue counts both and rules one case out.
+
+The owner on the texts as a whole: the strategy guide's and the tutorial's texts "are not optimal right now" and
+"need to be more clear"; they want to go through them together later. Until then they stay as they are.
+
 ### Round 2
 
 Being played (the owner, from 2026-12-22). Worth watching: levels 4, 6, 10, 11, 15, 16 and 24 to 27 (octagons and blocks after the relief; their
@@ -205,7 +219,12 @@ Mediums (each uses the honey left now), and everything from 29 on (Expert and Ma
    more than any rule (not looked into).
 6. **Medium is minimal.** The generator thins a Medium down to two or three hard steps; a Master with only counts
    often has just two of its hardest. Fine or too thin: by the owner's verdicts.
-7. **Merging and release.** The branch goes to `main` by rebase (the owner's rule: linear history, push to `main`).
+7. **The texts.** The tips' lines, the strategy guide's cards and the tutorial's cards need to be clearer (the owner,
+   2026-12-22; see the finding of that day). To be gone through with the owner, in both languages
+   (`web/src/hive/strings.ts`: `tech.*`, `scene.*`, `feat.*`). A tip's line should say how its clues work together
+   here, not only name the technique; whether one fixed line per technique can do that, or the line has to be built
+   from the step (which clue ties what to what), is open.
+8. **Merging and release.** The branch goes to `main` by rebase (the owner's rule: linear history, push to `main`).
    That releases the new Endless, daily and holiday levels while the campaign is still the old one: better together
    with the campaign's rebuild. A What's new entry is the owner's call.
 
@@ -215,8 +234,9 @@ Mediums (each uses the honey left now), and everything from 29 on (Expert and Ma
 2. Tune from them (`gradeOf`'s windows, `fewFor`, `lean`, `featuresFor`, `WIDE`), make round 3 if needed.
 3. Settle the campaign's shape and the technique lessons, then rebuild the campaign (`build-levels.mjs`, new ids are
    fine in Beta; never `--fresh` unasked) and check its first hundred levels against the owner's wishes.
-4. Calibrate the par from the reveal log, then the points.
-5. Rebase onto `main`, run the checks, push.
+4. Go through the tips', the guide's and the tutorial's texts with the owner.
+5. Calibrate the par from the reveal log, then the points.
+6. Rebase onto `main`, run the checks, push.
 
 ## Checks after a change
 
