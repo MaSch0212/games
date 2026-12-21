@@ -266,6 +266,76 @@ var gen = (function(exports) {
 		for (let k = 0; out.size < n; k++) out.add(SPARABLE[(Math.floor(h / 20) + k * 3) % SPARABLE.length]);
 		return FEATURES.filter((f) => !out.has(f));
 	}
+	/**
+	* The kinds of clue beyond counts, as a player meets them: the two run marks are one kind, line runs and hole clues
+	* come with line clues.
+	*/
+	var KINDS = [
+		["line"],
+		["together", "apart"],
+		["radius"],
+		["hidden"],
+		["patch"],
+		["lineRun"],
+		["hole"]
+	];
+	/** The kinds an Easy level may have: those read at a glance (a radius count spans 18 cells, a patch has its own rule). */
+	var EASY_KINDS = [["line"], ["together", "apart"]];
+	/** The most kinds beyond counts a level of a tier has when its clues are drawn (index: tier; Hard and up: all). */
+	var KINDS_MAX = [
+		0,
+		1,
+		3
+	];
+	/**
+	* The clues of `features` a drawn level of `tier` keeps: an Easy level counts and one simple kind, a Medium level at
+	* most three kinds; from Hard on all of them. Which ones stay is drawn with `random` (line runs and hole clues only
+	* with room for line clues too). The owner found an Easy with radius counts or with lines and patches a Medium, and a
+	* Medium with every clue a Hard (docs/hive-generator.md). Not for a level whose clues were chosen: a player's own pick
+	* in Endless and a campaign lesson stay as asked.
+	*/
+	function featuresFor(tier, features, random = Math.random) {
+		const max = KINDS_MAX[tier];
+		if (max === void 0) return features;
+		const has = (k) => k.some((f) => features.includes(f));
+		const pool = (tier <= 1 ? EASY_KINDS : KINDS).filter(has);
+		for (let i = pool.length - 1; i > 0; i--) {
+			const j = Math.floor(random() * (i + 1));
+			[pool[i], pool[j]] = [pool[j], pool[i]];
+		}
+		const keep = /* @__PURE__ */ new Set();
+		let kinds = 0;
+		for (const k of pool) {
+			const withLine = (k[0] === "lineRun" || k[0] === "hole") && !keep.has("line");
+			if (k[0] === "line" && keep.has("line")) continue;
+			if (kinds + (withLine ? 2 : 1) > max) continue;
+			if (withLine) {
+				keep.add("line");
+				kinds++;
+			}
+			for (const f of k) if (features.includes(f)) keep.add(f);
+			kinds++;
+		}
+		return FEATURES.filter((f) => f === "count" || keep.has(f));
+	}
+	// web/src/hive/core/random.js
+	function makeRng(seed) {
+		let a = seed >>> 0;
+		return () => {
+			a = a + 0x6d2b79f5 >>> 0;
+			let t = a;
+			t = Math.imul(t ^ t >>> 15, t | 1);
+			t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+			return ((t ^ t >>> 14) >>> 0) / 4294967296;
+		};
+	}
+	function shuffle(rng, arr) {
+		for (let i = arr.length - 1; i > 0; i--) {
+			const j = Math.floor(rng() * (i + 1));
+			[arr[i], arr[j]] = [arr[j], arr[i]];
+		}
+		return arr;
+	}
 	// web/src/hive/core/tilings/tabs.js
 	/** A tab's corners (board units): w × h (default 1 × 0.72) about its centre, turned by rot. */
 	function corners(t, pad) {
@@ -1153,6 +1223,16 @@ var gen = (function(exports) {
 	var DEEP_CELLS = 32;
 	var TOTAL_WINDOW = 24;
 	/**
+	* How much wider a window of cells reads on a tiling than on hexagons: a cell there has up to eight neighbours of two
+	* shapes, some met at a corner only, so the same cells are more to hold in view (the owner rated every octagon and
+	* block Medium of the first test pack a Hard, docs/hive-generator.md). The windows of the ladder count this much more.
+	*/
+	var WIDE = {
+		hex: 1,
+		oct: 1.3,
+		blocks: 1.3
+	};
+	/**
 	* The grade (2-5; 0: not on the ladder) of `k` clues taken together. shape: for two clues 'in' (one's capped cells
 	* inside the other's) or 'over'; for three 'holds' (one holds the other two, which share nothing) or 'mix'; with the
 	* honey total 'apart' (the clues share nothing) or 'over'. run: a run mark is needed. size: the capped cells the clues
@@ -1164,11 +1244,7 @@ var gen = (function(exports) {
 			return 0;
 		};
 		if (tot) {
-			if (k === 1) return by([
-				[10, 2],
-				[16, 3],
-				[24, 4]
-			]);
+			if (k === 1) return by([[16, 2], [24, 3]]);
 			if (k === 2) return shape === "apart" ? by([
 				[12, 3],
 				[18, 4],
@@ -1288,6 +1364,7 @@ var gen = (function(exports) {
 	var Contradiction = class extends Error {};
 	function createSolver(board, opts = {}) {
 		const scale = opts.scale ?? 0;
+		const wide = WIDE[board.tiling] ?? 1;
 		const maxLevel = scale ? scale > 1 ? 2 : 1 : opts.maxLevel ?? 3;
 		const maxDepth = opts.maxDepth ?? 2;
 		const useTotal = opts.useTotal ?? true;
@@ -1573,8 +1650,8 @@ var gen = (function(exports) {
 					shape = !sizes[2] && !sizes[4] && !sizes[6] && !sizes[7] ? "holds" : "mix";
 				}
 				const hasRun = !tot && S.some(isRun);
-				const gp = gradeOf(k, shape, false, tot ? unknown : cells.length, tot);
-				const gr = hasRun ? gradeOf(k, shape, true, cells.length, false) : 0;
+				const gp = gradeOf(k, shape, false, tot ? unknown : Math.ceil(cells.length * wide), tot);
+				const gr = hasRun ? gradeOf(k, shape, true, Math.ceil(cells.length * wide), false) : 0;
 				if (gp !== g && gr !== g) return;
 				const tech = tot ? "count" : k === 2 ? shape === "in" ? "inside" : "overlap" : shape === "holds" ? "holds" : "three";
 				let plain = false, viaRun = false;
@@ -2440,26 +2517,29 @@ var gen = (function(exports) {
 		10,
 		15
 	];
-	/** How many steps of its own top grade Hard (grade 3) and Expert (grade 4) may hold: a few, a little more on a big board. */
-	var fewFor = (capped) => 2 + Math.floor(capped / 60);
+	/**
+	* How many steps of its own top grade Hard (grade 3) and Expert (grade 4) may hold: a few, a little more on a big board;
+	* one fewer on octagons and blocks, where each such step asks more (solver.js WIDE).
+	*/
+	var fewFor = (capped, tiling = "hex") => (tiling === "hex" ? 2 : 1) + Math.floor(capped / 60);
 	/** How many steps of grade 5 a Master may hold: more is a slog, not a puzzle. */
 	var masterMax = (capped) => 4 + Math.floor(capped / 40);
 	/** A step's grade (steps of older solves carry only a level). */
 	var gradeOfStep = (s) => s.grade ?? (s.level === 1 ? 1 : 6);
 	/**
 	* { tier: 1..5 (0 when the level needs a guess), score, peak (the highest grade), beyond (a step off the ladder),
-	* stats: { g (steps per grade, g[1]..g[6]), l1, l2, l3, capped, hard (steps above grade 1), lead (share of the capped
+	* stats: { g (steps per grade, g[1]..g[6]), left (those of them that count clues against the honey left), l1, l2, l3, capped, hard (steps above grade 1), lead (share of the capped
 	* cells decided before the first hard step), stretch (the longest share decided by single clues in a row), longest
 	* (that run in cells) } }.
 	*/
 	/** @param {{ solved: boolean, steps: any[], state?: Int8Array, why?: Map<number, string[]> }} [solved] */
 	function rate(board, solved = solve(board)) {
 		const r = rateSteps(board, solved);
-		if (r.tier >= 1 && r.tier <= 2 && solved.steps.some((s) => s.kinds?.includes("total"))) {
+		if (r.tier === 1 && solved.steps.some((s) => s.kinds?.includes("total"))) {
 			const plain = solve(board, { useTotal: false });
 			const p = plain.solved ? rateSteps(board, plain) : null;
-			if (p && p.tier <= 2) return p;
-			r.tier = 3;
+			if (p && p.tier === 1) return p;
+			r.tier = 2;
 		}
 		return r;
 	}
@@ -2467,6 +2547,15 @@ var gen = (function(exports) {
 	function rateSteps(board, solved) {
 		const st = {
 			g: [
+				0,
+				0,
+				0,
+				0,
+				0,
+				0,
+				0
+			],
+			left: [
 				0,
 				0,
 				0,
@@ -2489,6 +2578,7 @@ var gen = (function(exports) {
 		for (const s of solved.steps) {
 			const g = gradeOfStep(s);
 			st.g[g]++;
+			if (s.tech === "count") st.left[g]++;
 			peak = Math.max(peak, g);
 			if (s.level === 1) {
 				st.l1++;
@@ -2515,7 +2605,7 @@ var gen = (function(exports) {
 			beyond,
 			stats: st
 		};
-		const few = fewFor(st.capped);
+		const few = fewFor(st.capped, board.tiling);
 		return {
 			tier: peak <= 1 ? 1 : peak === 2 ? 2 : peak === 3 ? st.g[3] <= few ? 3 : 4 : peak === 4 ? st.g[4] <= few ? 4 : 5 : 5,
 			score,
@@ -2530,14 +2620,14 @@ var gen = (function(exports) {
 	}
 	/**
 	* Whether a level of `tier` holds too little of what its tier is about (the generator tries again): a Medium two steps
-	* of two clues, a Hard three steps above single clues with one of its own grade among them (not Hard by the honey left
-	* alone), an Expert a step of its own grade and four of grade 3 and up, a Master two of its own and six of grade 3 and
+	* of two clues, a Hard three steps above single clues with one of its own grade among them that is not a count of the
+	* honey left (that is no harder than Medium's, only later), an Expert a step of its own grade and four of grade 3 and up, a Master two of its own and six of grade 3 and
 	* up; one more (Master: two) on a board of 80 capped cells or more.
 	*/
 	function lean(rating, tier) {
 		const g = rating.stats.g, big = rating.stats.capped >= 80 ? 1 : 0;
 		if (tier === 2) return g[2] < 2 + big;
-		if (tier === 3) return !g[3] || g[2] + g[3] < 3 + big;
+		if (tier === 3) return g[3] - rating.stats.left[3] < 1 || g[2] + g[3] < 3 + big;
 		if (tier === 4) return !g[4] || g[3] + g[4] < 4 + big;
 		if (tier === 5) return g[5] < 2 || g[3] + g[4] + g[5] < 6 + 2 * big;
 		return false;
@@ -2554,24 +2644,6 @@ var gen = (function(exports) {
 		const hard = solved.steps.filter((s) => s.level > 1).length;
 		const three = 1 + Math.floor(hard / 4 + capped / 100);
 		return [2 * three, three];
-	}
-	// web/src/hive/core/random.js
-	function makeRng(seed) {
-		let a = seed >>> 0;
-		return () => {
-			a = a + 0x6d2b79f5 >>> 0;
-			let t = a;
-			t = Math.imul(t ^ t >>> 15, t | 1);
-			t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-			return ((t ^ t >>> 14) >>> 0) / 4294967296;
-		};
-	}
-	function shuffle(rng, arr) {
-		for (let i = arr.length - 1; i > 0; i--) {
-			const j = Math.floor(rng() * (i + 1));
-			[arr[i], arr[j]] = [arr[j], arr[i]];
-		}
-		return arr;
 	}
 	// web/src/hive/core/lattice.js
 	var S3$1 = Math.sqrt(3);
@@ -3347,12 +3419,11 @@ var gen = (function(exports) {
 	var now = () => typeof performance !== "undefined" ? performance.now() : Date.now();
 	/**
 	* Solver limits for a tier: what the player of that tier is expected to do (the ladder up to the tier's grade). Easy
-	* and Medium never need the honey left: a new player does not think of the counter (classify.js `rate` holds them to
-	* it too).
+	* never needs the honey left: a new player does not think of the counter (classify.js `rate` holds it to that too).
 	*/
 	function limitsFor(tier) {
 		const scale = Math.max(1, Math.min(5, tier));
-		return scale <= 2 ? {
+		return scale <= 1 ? {
 			scale,
 			useTotal: false
 		} : { scale };
@@ -4466,6 +4537,15 @@ var gen = (function(exports) {
 	/** Finding the next move: a little for each step, more on a board with many clues to scan. */
 	var FIND = .5;
 	var SLACK = 1.5;
+	/**
+	* How much longer a board of a tiling takes than one of hexagons with the same steps (the owner's first test pack: 1.3
+	* to 1.6 times the par on octagon and block Mediums, under two thirds of it on hexagons).
+	*/
+	var SLOWER = {
+		hex: 1,
+		oct: 1.4,
+		blocks: 1.4
+	};
 	/** A good player's seconds for one solver step (its thinking and finding; clicks are counted per cell). */
 	function stepSeconds(s, cells = 100) {
 		const find = FIND + Math.min(3, cells / 100);
@@ -4490,7 +4570,7 @@ var gen = (function(exports) {
 		for (let c = 0; c < board.n; c++) if (!board.open[c]) capped++;
 		let t = capped * CLICK;
 		for (const s of solved.steps) t += stepSeconds(s, board.n);
-		return Math.ceil(t * SLACK / 5) * 5;
+		return Math.ceil(t * SLACK * (SLOWER[board.tiling] ?? 1) / 5) * 5;
 	}
 	// web/src/hive/core/sizes.js
 	var S3 = Math.sqrt(3);
@@ -4705,7 +4785,7 @@ var gen = (function(exports) {
 	/** A holiday level: { id, holiday, year, n, from, to, day, features, ...the level } or null. */
 	function generateHiveHoliday(holiday, year, n, opts = {}) {
 		const plan = holidayPlan(holiday, year, n), tier = HOLIDAY_DIFFICULTIES.indexOf(plan.difficulty) + 2;
-		const features = clueMix("hive-" + plan.id);
+		const features = featuresFor(tier, clueMix("hive-" + plan.id), makeRng(hash("hive-mix-" + plan.id)));
 		const sizes = HOLIDAY_SIZES[tier], tiling = holidayTiling(plan) ?? "hex";
 		const [hw, hh] = sizes[plan.seed % sizes.length];
 		const level = fittedLevel({

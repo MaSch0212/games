@@ -28,8 +28,8 @@ describe('the strategy guide', () => {
       const tier = GUIDE_TIER[id as keyof typeof GUIDE_TIER];
       expect(solve(b, limitsFor(tier)).solved).toBe(true);
       // and no easier way in: a tier lower cannot make the first step (Easy has none below; the honey left only where
-      // the tip counts it, and never below Hard)
-      if (tier > 1) expect(solve(b, { ...limitsFor(tier - 1), useTotal: tip.total && tier > 3 }).steps).toEqual([]);
+      // the tip counts it, and never on Easy)
+      if (tier > 1) expect(solve(b, { ...limitsFor(tier - 1), useTotal: tip.total && tier > 2 }).steps).toEqual([]);
     });
   }
   it('every technique has its name and its line for a tip in each language, every card its text', () => {

@@ -28,10 +28,10 @@ export const GUIDE = {
 
 /**
  * The techniques in the guide's order, easiest first, and the tier (1 Easy to 5 Master) whose levels first ask for each.
- * The honey left is simple to use but no Easy or Medium level needs it (generator.js limitsFor): Hard.
+ * The honey left is simple to use, but no Easy level needs it (generator.js limitsFor): Medium.
  */
 export const GUIDE_ORDER = ['single', 'run', 'inside', 'left', 'count', 'overlap', 'holds', 'three', 'trial'];
-export const GUIDE_TIER = { single: 1, run: 1, inside: 2, left: 3, count: 3, overlap: 3, holds: 3, three: 4, trial: 5 };
+export const GUIDE_TIER = { single: 1, run: 1, inside: 2, left: 2, count: 2, overlap: 3, holds: 3, three: 4, trial: 5 };
 
 /** The guide's card for a tip's technique (a step off the ladder has none of its own: the last card is the nearest). */
 export const guideCard = (tech) => (tech in GUIDE ? tech : 'trial');

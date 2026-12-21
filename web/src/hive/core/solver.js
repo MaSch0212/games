@@ -36,6 +36,13 @@ const TOTAL_WINDOW = 24; // the honey total joins the ladder's clues once this f
 export const CHAIN_MAX = 3;
 
 /**
+ * How much wider a window of cells reads on a tiling than on hexagons: a cell there has up to eight neighbours of two
+ * shapes, some met at a corner only, so the same cells are more to hold in view (the owner rated every octagon and
+ * block Medium of the first test pack a Hard, docs/hive-generator.md). The windows of the ladder count this much more.
+ */
+export const WIDE = { hex: 1, oct: 1.3, blocks: 1.3 };
+
+/**
  * The grade (2-5; 0: not on the ladder) of `k` clues taken together. shape: for two clues 'in' (one's capped cells
  * inside the other's) or 'over'; for three 'holds' (one holds the other two, which share nothing) or 'mix'; with the
  * honey total 'apart' (the clues share nothing) or 'over'. run: a run mark is needed. size: the capped cells the clues
@@ -44,7 +51,9 @@ export const CHAIN_MAX = 3;
 export function gradeOf(k, shape, run, size, tot) {
   const by = (limits) => { for (const [max, g] of limits) if (size <= max) return g; return 0; };
   if (tot) {
-    if (k === 1) return by([[10, 2], [16, 3], [24, 4]]);
+    // one clue and the honey left: "it needs all that is left, so every other cap is empty" reads the same however
+    // many caps there are (the owner found it Medium work at 16; it was graded 3 from 11 on)
+    if (k === 1) return by([[16, 2], [24, 3]]);
     if (k === 2) return shape === 'apart' ? by([[12, 3], [18, 4], [24, 5]]) : by([[14, 4], [20, 5]]);
     return shape === 'apart' ? by([[14, 4], [24, 5]]) : 0;
   }
@@ -113,6 +122,7 @@ class Contradiction extends Error {}
 
 export function createSolver(board, opts = {}) {
   const scale = opts.scale ?? 0;
+  const wide = WIDE[board.tiling] ?? 1;
   const maxLevel = scale ? (scale > 1 ? 2 : 1) : opts.maxLevel ?? 3;
   const maxDepth = opts.maxDepth ?? 2;
   const useTotal = opts.useTotal ?? true;
@@ -310,8 +320,9 @@ export function createSolver(board, opts = {}) {
         shape = !sizes[2] && !sizes[4] && !sizes[6] && !sizes[7] ? 'holds' : 'mix';
       }
       const hasRun = !tot && S.some(isRun);
-      const gp = gradeOf(k, shape, false, tot ? unknown : cells.length, tot);
-      const gr = hasRun ? gradeOf(k, shape, true, cells.length, false) : 0;
+      // (with the honey left the window is every cap on the board: counted, not held in view)
+      const gp = gradeOf(k, shape, false, tot ? unknown : Math.ceil(cells.length * wide), tot);
+      const gr = hasRun ? gradeOf(k, shape, true, Math.ceil(cells.length * wide), false) : 0;
       if (gp !== g && gr !== g) return;
       const tech = tot ? 'count' : k === 2 ? (shape === 'in' ? 'inside' : 'overlap') : shape === 'holds' ? 'holds' : 'three';
       let plain = false, viaRun = false;

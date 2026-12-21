@@ -26,3 +26,40 @@ export function clueMix(key) {
   for (let k = 0; out.size < n; k++) out.add(SPARABLE[(Math.floor(h / 20) + k * 3) % SPARABLE.length]);
   return FEATURES.filter((f) => !out.has(f));
 }
+
+/**
+ * The kinds of clue beyond counts, as a player meets them: the two run marks are one kind, line runs and hole clues
+ * come with line clues.
+ */
+const KINDS = [['line'], ['together', 'apart'], ['radius'], ['hidden'], ['patch'], ['lineRun'], ['hole']];
+/** The kinds an Easy level may have: those read at a glance (a radius count spans 18 cells, a patch has its own rule). */
+const EASY_KINDS = [['line'], ['together', 'apart']];
+/** The most kinds beyond counts a level of a tier has when its clues are drawn (index: tier; Hard and up: all). */
+export const KINDS_MAX = [0, 1, 3];
+
+/**
+ * The clues of `features` a drawn level of `tier` keeps: an Easy level counts and one simple kind, a Medium level at
+ * most three kinds; from Hard on all of them. Which ones stay is drawn with `random` (line runs and hole clues only
+ * with room for line clues too). The owner found an Easy with radius counts or with lines and patches a Medium, and a
+ * Medium with every clue a Hard (docs/hive-generator.md). Not for a level whose clues were chosen: a player's own pick
+ * in Endless and a campaign lesson stay as asked.
+ */
+export function featuresFor(tier, features, random = Math.random) {
+  const max = KINDS_MAX[tier];
+  if (max === undefined) return features;
+  const has = (k) => k.some((f) => features.includes(f));
+  const pool = (tier <= 1 ? EASY_KINDS : KINDS).filter(has);
+  // (Fisher-Yates, so the same `random` gives the same clues)
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const keep = new Set();
+  let kinds = 0;
+  for (const k of pool) {
+    const withLine = (k[0] === 'lineRun' || k[0] === 'hole') && !keep.has('line');
+    if (k[0] === 'line' && keep.has('line')) continue;
+    if (kinds + (withLine ? 2 : 1) > max) continue;
+    if (withLine) { keep.add('line'); kinds++; }
+    for (const f of k) if (features.includes(f)) keep.add(f);
+    kinds++;
+  }
+  return FEATURES.filter((f) => f === 'count' || keep.has(f));
+}

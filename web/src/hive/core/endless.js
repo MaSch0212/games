@@ -1,6 +1,8 @@
-// Endless levels: one level of a tier, a board size of that tier (as the campaign's) and features drawn by chance, or
-// the player's own choice ("Play custom"). The web worker runs makeEndless; the page keeps what it returns.
+// Endless levels: one level of a tier, a board size of that tier (as the campaign's) and features drawn by chance (an
+// Easy level one simple kind beyond counts, a Medium level three kinds at most), or the player's own choice ("Play
+// custom"). The web worker runs makeEndless; the page keeps what it returns.
 import { SIZES } from './campaign.js';
+import { featuresFor } from './features.js';
 import { generate } from './generator.js';
 import { parSeconds } from './par.js';
 import { makeRng, pick } from './random.js';
@@ -58,7 +60,8 @@ export function pickTiling(rng, on) {
 export function makeEndless({ tier, features = null, seed = 1, timeMs = BUDGET[tier - 1], tilings = ['hex'] }) {
   const rng = makeRng(seed);
   const [hw, hh] = pick(rng, SIZES[tier]);
-  const feats = featuresOf(features ?? randomFeatures(rng));
+  // (drawn clues keep to what the tier carries, features.js featuresFor; a player's own choice stays as it is)
+  const feats = features ? featuresOf(features) : featuresFor(tier, featuresOf(randomFeatures(rng)), rng);
   const tiling = pickTiling(rng, tilings), { w, h } = sizeFor(tiling, hw, hh);
   const g = generate({ w, h, tier, features: feats, seed, timeMs, tiling });
   if (!g) return null;

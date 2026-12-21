@@ -15,12 +15,11 @@ const now = () => (typeof performance !== 'undefined' ? performance.now() : Date
 
 /**
  * Solver limits for a tier: what the player of that tier is expected to do (the ladder up to the tier's grade). Easy
- * and Medium never need the honey left: a new player does not think of the counter (classify.js `rate` holds them to
- * it too).
+ * never needs the honey left: a new player does not think of the counter (classify.js `rate` holds it to that too).
  */
 export function limitsFor(tier) {
   const scale = Math.max(1, Math.min(5, tier));
-  return scale <= 2 ? { scale, useTotal: false } : { scale };
+  return scale <= 1 ? { scale, useTotal: false } : { scale };
 }
 
 /**

@@ -24,6 +24,14 @@ test('an Easy level comes with its par and features', () => {
   expect(l!.rows.length).toBeGreaterThan(0);
 });
 
+test('a drawn Easy level keeps to what Easy carries: counts and one simple kind of clue; the player\'s own pick stays', () => {
+  for (const seed of [1, 2, 3, 4, 5, 6]) {
+    const f = makeEndless({ tier: 1, seed })!.features;
+    expect(f.length).toBeLessThanOrEqual(3);
+    for (const x of f.slice(1)) expect(['line', 'together', 'apart']).toContain(x);
+  }
+});
+
 test('patches are among the features an Endless level may have', async () => {
   const { CUSTOM } = await import('./endless.js');
   expect(CUSTOM).toContain('patch');

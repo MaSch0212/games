@@ -204,9 +204,10 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
       if (honey) heard('honey'); else heard('empty');
       if (!props.builtBy) cellOpened(honey);
       renderer?.reveal(c);
-      if (tip()?.cell === c) { setTip(null); showTip(false); }
+      const tipped = tip()?.cell === c;
+      if (tipped) { setTip(null); showTip(false); }
       const now = performance.now(), s = stepAt && stepAt[c] >= 0 ? steps![stepAt[c]] : null;
-      logReveal({ level: def.id, ms: Math.round(now - lastReveal), step: stepAt?.[c] ?? -1, grade: s?.grade, kind: s ? s.tech ?? (s.level === 3 ? (s.depth! > 1 ? 'nested' : s.pairs ? 'trialPairs' : 'trial') : s.level === 2 ? (s.sets ? 'sets' : 'pair') : 'single') : null, chain: s?.chain, at: Date.now() });
+      logReveal({ level: def.id, ms: Math.round(now - lastReveal), step: stepAt?.[c] ?? -1, tipped, grade: s?.grade, kind: s ? s.tech ?? (s.level === 3 ? (s.depth! > 1 ? 'nested' : s.pairs ? 'trialPairs' : 'trial') : s.level === 2 ? (s.sets ? 'sets' : 'pair') : 'single') : null, chain: s?.chain, at: Date.now() });
       lastReveal = now;
     }
     refresh();

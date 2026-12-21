@@ -676,9 +676,9 @@ taken only when no lower grade decides anything.
 | Grade | Step | Window |
 |---|---|---|
 | 1 | one clue (its count, its run mark), or the honey left alone | |
-| 2 | two clues, one's capped cells inside the other's (`inside`); one clue and the honey left (`count`) | 10 |
-| 3 | two clues that overlap (`overlap`): the owner's "exclusion"; a pair with a run mark (8); a clue that holds two others (`holds`, 12); `inside` to 16; `count` with one clue to 16, with two apart to 12 | 10 |
-| 4 | `overlap` to 14; three clues together (`three`, 12); `holds` to 18; `inside` to 24; `count` to 24 with one clue, 18 with two apart, 14 with two overlapping or three apart | 14 |
+| 2 | two clues, one's capped cells inside the other's (`inside`); one clue and the honey left (`count`, to 16) | 10 |
+| 3 | two clues that overlap (`overlap`): the owner's "exclusion"; a pair with a run mark (8); a clue that holds two others (`holds`, 12); `inside` to 16; `count` with one clue to 24, with two apart to 12 | 10 |
+| 4 | `overlap` to 14; three clues together (`three`, 12); `holds` to 18; `inside` to 24; `count` to 18 with two clues apart, 14 with two overlapping or three apart | 14 |
 | 5 | `overlap` to 20; `three` to 18; `holds` and `count` to 24; a **short trial** (`trial`): suppose the opposite, follow single clues, a clue breaks within `CHAIN_MAX` = 3 rounds | 20 |
 | 6 | beyond the ladder: wider windows, longer trials, trials following two clues, nested trials | |
 
@@ -700,11 +700,10 @@ its tier's work (a Medium with one pair, a Hard without a grade 3 step, a Master
 counts it as a miss by one and prefers another try. A level that opens with a hard step (no single-clue start) is a
 miss by one too.
 
-**The honey left stays out of Easy and Medium** ("What Easy and Medium may ask" above, decided a day before the
-ladder): `limitsFor` solves those tiers with `useTotal: false`, and `rate` rates a level that came out Easy or Medium
-with the honey left from a solve without it; one that cannot do without is Hard. The ladder's own grades for the honey
-left (alone grade 1, with one clue from grade 2) therefore count from Hard on. That section's `overlap: false` is gone:
-two clues that only partly overlap are grade 3, which Easy and Medium never reach.
+**The honey left stays out of Easy** ("What Easy and Medium may ask" above kept it out of Medium too; "After the
+first verdicts" below gave it to Medium): `limitsFor` solves Easy with `useTotal: false`, and `rate` rates a level that
+came out Easy with the honey left from a solve without it; one that cannot do without is Medium. That section's
+`overlap: false` is gone: two clues that only partly overlap are grade 3, which Easy and Medium never reach.
 
 The owner's request for Master was "very hard but not unfair": no notes system, so no long chains to remember; trials
 allowed but short (two or three steps); a bit above hexcells.net's hardest. Hence trials only at grade 5 and only
@@ -750,3 +749,32 @@ for that.
 **Not done.** The campaign (`hive.json`) still holds the levels of the score rating with their old tiers: rebuilding
 it is the owner's call after playing the test pack (`tools/hive/pack.mjs`, 50 levels at `/hive/try` in dev, each with
 a verdict to give). The leaderboard's points and par times wait for measured play times.
+
+## After the first verdicts (2026-12-21)
+
+The owner played levels 1 to 21 of the pack (Easy, Medium and five Hards) and gave each a verdict. All twelve hexagon
+levels with one or two kinds of clue fit their tier but one; every miss had one of three causes the tier did not
+measure.
+
+| What the owner found | Levels | Changed |
+|---|---|---|
+| A Hard whose only grade 3 step counted the honey left was "too easy", and "introducing this on Medium makes sense" | 19 (and 22, 25, 26, not played: the same) | The honey left is Medium's: `limitsFor` keeps it from Easy only. One clue with the honey left is grade 2 to 16 caps (was 10) and grade 3 to 24 (was grade 4). `lean`: a Hard needs a grade 3 step that is not such a count (`stats.left`). |
+| An Easy with radius counts, or with lines and patches on 14 × 9, was a Medium; a Medium with every clue a Hard | 5, 6, 15 | `featuresFor` (`features.js`): a *drawn* Easy has counts and one simple kind (line clues, or the run marks), a drawn Medium three kinds at most. Used by Endless when it draws the clues and by Medium holiday levels; a player's own pick and a campaign lesson stay as asked. Easy boards were at most 12 × 8 already (`SIZES`), the pack's 14 × 9 was its own. |
+| Every octagon and block Medium was a Hard, the block Easy a Medium ("the diagonals are hard to remember"); they took 1.3 to 1.6 times the par, hexagons a quarter to two thirds of it | 4, 10, 11, 15, 16 | `WIDE` (`solver.js`): off hexagons a window counts 1.3 times its cells, so a step is a grade-2 one to 7 cells instead of 10, and so on up the ladder (not for counts of the honey left, whose window is the whole board). `fewFor` allows one step fewer of a tier's own grade. Par × 1.4 (`par.js` `SLOWER`). |
+
+Not settled by this: an Easy on blocks is still single clues, only with more time; what is hard there is seeing a
+cell's neighbours, which is the campaign intro's and the help's to teach. Five octagon and block levels are a small
+sample, played by someone new to them; the pack's second round has their Hards too. Hexagon pars look about twice too
+long on Easy and Medium (0:15 of 1:00, 0:36 of 1:35, 0:50 of 2:05); left for when more times are in. The pack page now
+reports the time per step (the longest wait before one of its cells, tips left out), not per cell.
+
+Measured after the change: the pack's 50 slots (round 2, ids `pack2-NN`) each hit their tier with nothing amiss on
+the first seed (46) or within twelve; every Hard has an `overlap`, `holds` or wide `inside` step. Octagon and block
+Mediums now hold two to four narrow pairs where they held two wide ones.
+
+The owner's plan for the campaign, for its rebuild: lessons on each clue with Easy and some Medium levels and no Hard;
+then, with every clue met, from Easy up again, harder by and by, with easier levels sprinkled in; Master very late and
+rare (a rough mix of 15 % Easy, 35 % Medium, 30 % Hard, 15 % Expert, 5 % Master was proposed, not decided). Two or
+three lesson levels per solving technique just before the tier that first asks for it (the generator would need to
+check a level needs the technique, as `needed` does for a clue). An "Extreme" difficulty for Endless (levels off the
+ladder) was discussed for later: it is close to the old Expert and Master, and a sixth tier touches the shared frame.

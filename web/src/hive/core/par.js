@@ -8,6 +8,11 @@ export const CLICK = 0.5;
 /** Finding the next move: a little for each step, more on a board with many clues to scan. */
 const FIND = 0.5;
 const SLACK = 1.5;
+/**
+ * How much longer a board of a tiling takes than one of hexagons with the same steps (the owner's first test pack: 1.3
+ * to 1.6 times the par on octagon and block Mediums, under two thirds of it on hexagons).
+ */
+const SLOWER = { hex: 1, oct: 1.4, blocks: 1.4 };
 
 /** A good player's seconds for one solver step (its thinking and finding; clicks are counted per cell). */
 export function stepSeconds(s, cells = 100) {
@@ -32,5 +37,5 @@ export function parSeconds(board, solved = solve(board)) {
   for (let c = 0; c < board.n; c++) if (!board.open[c]) capped++;
   let t = capped * CLICK;
   for (const s of solved.steps) t += stepSeconds(s, board.n);
-  return Math.ceil((t * SLACK) / 5) * 5;
+  return Math.ceil((t * SLACK * (SLOWER[board.tiling] ?? 1)) / 5) * 5;
 }

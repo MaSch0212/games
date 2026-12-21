@@ -687,7 +687,8 @@ The daily challenges and the holiday levels are made by the server (`core/server
 `node tools/build-daily.mjs` into `server/internal/daily/hive.js`; `server/internal/daily/hive.go`). A week's theme is
 its cells: hexagons, and about one week in five octagons or blocks. Every daily and holiday level has nearly every clue
 (a mix per level: all of them in half the levels, one or two left out in the rest; `clueMix` in `core/features.js`), as
-do the campaign's challenge and tail. As Crates', Monday to Thursday are Hard and Friday to Sunday Expert, on boards
+do the campaign's challenge and tail. A level whose clues are drawn carries what its tier can (`featuresFor` there): an
+Easy one counts and one simple kind of clue, a Medium one three kinds at most (Endless, Medium holiday levels). As Crates', Monday to Thursday are Hard and Friday to Sunday Expert, on boards
 that grow through the week. The holiday levels have Crates' holidays, counts, opening days and difficulties. A daily level's par stays within 10 minutes, a
 holiday level's within 20 (a longer one is made again on a smaller board). Daily results rank by fewest
 mistakes, wins without a tip first, then the fastest.

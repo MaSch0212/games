@@ -40,6 +40,16 @@ test('the tier is the hardest kind of step, and how often it is asked', () => {
   expect(rate(b, steps(1, 5)).tier).toBe(5);
   expect(rate(full(5, 5), steps(3, 3)).tier).toBe(3); // a small board holds two
   expect(rate(full(5, 5), steps(3, 3, 3)).tier).toBe(4);
+  // octagons and blocks hold one fewer: each such step asks more there
+  expect([fewFor(100, 'oct'), fewFor(100, 'blocks'), fewFor(40, 'oct')]).toEqual([2, 2, 1]);
+});
+
+test('Easy never needs the honey left: a level of single clues that does is Medium', () => {
+  // two caps and nothing open: only the honey left (0) says they are empty
+  const b = parse({ w: 2, h: 1, rows: ['ee'], marks: ['nn'], lines: [] });
+  b.open.fill(0);
+  const r = rate(b);
+  expect([r.peak, r.tier]).toEqual([1, 2]);
 });
 
 test('a step beyond the ladder makes a level Master and marks it: no level asked for may hold one', () => {
@@ -58,7 +68,10 @@ test('a level holds enough of what its tier is about', () => {
   expect(lean(rate(b, steps(1, 2, 2)), 2)).toBe(false);
   expect(lean(rate(b, steps(2, 3)), 3)).toBe(true);
   expect(lean(rate(b, steps(2, 2, 3)), 3)).toBe(false);
-  expect(lean(rate(b, steps(2, 2, 2)), 3)).toBe(true); // Hard by the honey left alone: none of Hard's own steps
+  expect(lean(rate(b, steps(2, 2, 2)), 3)).toBe(true); // none of Hard's own steps
+  // a count of the honey left is not one of them: it is Medium's work, only with more caps left
+  const counted = { ...steps(2, 2, 3), steps: [...steps(2, 2).steps, { cells: [0], level: 2, grade: 3, tech: 'count' }] };
+  expect(lean(rate(b, counted), 3)).toBe(true);
   expect(lean(rate(b, steps(3, 3, 3, 3)), 4)).toBe(true); // an Expert has a step of its own grade
   expect(lean(rate(b, steps(3, 3, 3, 4)), 4)).toBe(false);
   expect(lean(rate(b, steps(3, 3, 4, 4, 5)), 5)).toBe(true);

@@ -29,13 +29,24 @@ function note(id: string, change: { verdict?: string; note?: string }) {
   try { localStorage.setItem(KEY, JSON.stringify(next)); } catch { /* storage off */ }
 }
 
-/** The seconds between reveals in the pack's levels by the grade of the step that settled the cell (Game's log). */
+/**
+ * The seconds a step of each grade took in this pack's levels (Game's reveal log): per solver step the longest wait
+ * before one of its cells (the thinking; its other cells follow at once), steps a tip pointed at left out.
+ */
 function paceByGrade() {
   try {
-    const log = JSON.parse(localStorage.getItem('games.hive.timelog') || '[]') as { level: string; ms: number; grade?: number }[];
+    const log = JSON.parse(localStorage.getItem('games.hive.timelog') || '[]') as { level: string; ms: number; step?: number; grade?: number; tipped?: boolean }[];
+    const ids = new Set(LEVELS.map((l) => l.id)), steps = new Map<string, { grade: number; ms: number; tipped: boolean }>();
+    for (const e of log) {
+      if (!ids.has(e.level) || !e.grade || e.step == null || e.step < 0 || e.ms >= 300000) continue;
+      const key = `${e.level}|${e.step}`, s = steps.get(key) ?? { grade: e.grade, ms: 0, tipped: false };
+      s.ms = Math.max(s.ms, e.ms);
+      s.tipped ||= !!e.tipped;
+      steps.set(key, s);
+    }
     const by: number[][] = [[], [], [], [], [], [], []];
-    for (const e of log) if (e.level?.startsWith('pack-') && e.grade && e.ms < 300000) by[e.grade].push(e.ms / 1000);
-    return by.map((v, g) => (v.length ? `grade ${g}: ${v.length} cells, median ${v.sort((a, b) => a - b)[v.length >> 1].toFixed(1)} s` : '')).filter(Boolean);
+    for (const s of steps.values()) if (!s.tipped) by[s.grade].push(s.ms / 1000);
+    return by.map((v, g) => (v.length ? `grade ${g}: ${v.length} steps, median ${v.sort((a, b) => a - b)[v.length >> 1].toFixed(1)} s` : '')).filter(Boolean);
   } catch { return []; }
 }
 
@@ -46,7 +57,7 @@ function results() {
       best == null ? 'not played' : `${best} mistakes${save.assisted(l.id) ? ' (tip)' : ''}${time != null ? `, ${clock(time)}` : ''} of ${clock(l.par)}`,
       n.verdict ?? '-', n.note ?? ''].join(' | ');
   });
-  return ['Hive test pack: level | tier | cells | size | clues | steps of grade 2/3/4/5 | result | verdict | note', ...rows, '', ...paceByGrade()].join('\n');
+  return ['Hive test pack, round 2: level | tier | cells | size | clues | steps of grade 2/3/4/5 | result | verdict | note', ...rows, '', ...paceByGrade()].join('\n');
 }
 
 function List() {
@@ -60,7 +71,7 @@ function List() {
         <h1 style={{ margin: 0 }}>Test pack</h1>
         <button type="button" onClick={copy}>{copied() ? 'Copied' : 'Copy results'}</button>
       </header>
-      <p>50 levels from the retuned generator. Steps: how often the level asks for more than one clue, by grade (2 two clues one inside the other, 3 two that overlap, 4 three clues or a wider view, 5 the widest and short trials). Give each level a verdict after playing; "Copy results" copies everything as text.</p>
+      <p>Round 2: 50 levels from the generator after the first verdicts (honey left from Medium on, fewer kinds of clue on Easy and Medium, octagons and blocks eased). Steps: how often the level asks for more than one clue, by grade (2 two clues one inside the other, 3 two that overlap, 4 three clues or a wider view, 5 the widest and short trials). Give each level a verdict after playing; "Copy results" copies everything as text.</p>
       <style>{'.pack-list td, .pack-list th { padding: 4px 8px; } .pack-list .nw { white-space: nowrap; }'}</style>
       <table class="pack-list" style={{ width: '100%', 'border-collapse': 'collapse', 'font-size': '14px' }}>
         <thead><tr style={{ 'text-align': 'left' }}><th>#</th><th>Tier</th><th>Cells</th><th>Size</th><th>Clues</th><th>Steps 2/3/4/5</th><th>Your result</th><th>Verdict</th><th>Note</th></tr></thead>

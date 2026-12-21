@@ -8,13 +8,14 @@
 // HOLIDAY_PAR_MAX (20 minutes: a holiday level stays open for days): a longer one is made again on a smaller board.
 //
 // The holiday levels have the same holidays, counts, opening days and difficulties as Crates' (holidays.js there),
-// with the clue mix drawn per level; from TILING_FROM one in ten on octagons and one in ten on blocks.
+// with the clue mix drawn per level (a Medium one three kinds of clue at most); from TILING_FROM one in ten on octagons and one in ten on blocks.
 //
 // The generator stops at a time budget, so a level may depend on the machine as well as on its date: the server makes
 // each one once and keeps it.
 import { addDays, dayNumber, mondayOf, weekday } from '../../crates/core/dates.js';
 import { HOLIDAY_DIFFICULTIES, holidayPlan } from '../../crates/core/holidays.js';
-import { clueMix } from './features.js';
+import { clueMix, featuresFor } from './features.js';
+import { makeRng } from './random.js';
 import { generate } from './generator.js';
 import { parSeconds } from './par.js';
 import { parse } from './rules.js';
@@ -130,7 +131,8 @@ export function holidayTiling(plan) {
 /** A holiday level: { id, holiday, year, n, from, to, day, features, ...the level } or null. */
 export function generateHiveHoliday(holiday, year, n, opts = {}) {
   const plan = holidayPlan(holiday, year, n), tier = HOLIDAY_DIFFICULTIES.indexOf(plan.difficulty) + 2;
-  const features = clueMix('hive-' + plan.id);
+  // (a Medium holiday level has three kinds of clue beyond counts at most, features.js featuresFor)
+  const features = featuresFor(tier, clueMix('hive-' + plan.id), makeRng(hash('hive-mix-' + plan.id)));
   const sizes = HOLIDAY_SIZES[tier], tiling = holidayTiling(plan) ?? 'hex';
   const [hw, hh] = sizes[plan.seed % sizes.length];
   const level = fittedLevel({ hw, hh, tier, features, seed: plan.seed, budgetMs: opts.budgetMs ?? BUDGET[tier - 1], tiling, maxPar: HOLIDAY_PAR_MAX });
