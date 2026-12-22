@@ -56,9 +56,11 @@
 .playbar button.fast-forward { touch-action: none; user-select: none; -webkit-user-select: none; }
 .playbar button.fast-forward.held { background: var(--accent); color: #1a1300; border-color: var(--accent); }
 .stats b.fast { color: var(--accent-text); }
-/* the stars card: the meter above its scene, the scene shorter by as much, so the card keeps the others' height */
+/* the help's stars card: the meter above its scene, in the scene's box (a level's own rules for its meter, which a
+   phone on its side moves to the edge of the screen, do not reach this one) */
 .bubbles-tut-stage.short { height: calc(300px - 2.6rem); }
-.bubbles-help .star-meter { margin-top: 1.3rem; width: min(100%, 300px); }
+.dialog.hb .hb-stage > .bubbles-tut-stage.short { height: auto; }
+.dialog.hb .hb-stage > .star-meter { position: relative; inset: auto; flex: none; margin: 1.5rem auto 0.3rem; width: min(86%, 300px); }
 
 /* the daily challenges' week: seven bubbles on a string, growing towards Sunday (bubbles/hub/ChallengesTab.tsx) */
 .bweek { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; gap: 0.3rem; padding: 0.5rem 0 0.25rem; }

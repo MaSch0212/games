@@ -1,7 +1,7 @@
 // Every special tile type is explained the first time a level contains it ("basic" is shown on the very first level).
 // The controls ("touch" on touch screens, "keys" elsewhere) are explained on the first level played on such a device.
-import { For, Show } from 'solid-js';
-import { Carousel } from '../../shared/Carousel';
+import { For } from 'solid-js';
+import { HelpBook } from '../../shared/HelpBook';
 import { Icon } from '../../shared/Icon';
 import { t } from '../i18n';
 import { dpadShown, leftHanded, setDpadShown, setLeftHanded } from '../state/prefs';
@@ -48,30 +48,27 @@ export function TutorialDialog(props: { features: string[]; review?: boolean; on
     : !tiles.length ? t('tutControls')
     : tiles.length === 1 ? t('tutNew1') : t('tutNewN');
 
-  // one card per feature (shared/Carousel.tsx): its bookmark at the top, Back and Next below
+  // a topic per feature (shared/HelpBook.tsx), a card per rule of it: a scene that shows that one rule, and a line
+  // about it; the controls are a card of rows and switches, without a scene
   return (
-    <div id="tutorial" class="overlay">
-      <div class="dialog wide">
-        <h2>{title}</h2>
-        <Carousel doneLabel={props.review ? t('close') : t('tutGo')} onDone={() => props.onClose()} onClose={props.review ? () => props.onClose() : undefined} slides={ids.flatMap((id) => (RULES[id] ?? [null]).map((scene, k) => ({
-          section: t(`f.${id}.title`),
-          // a card per rule: the feature's name, a scene that shows that one rule, and a line about it
-          body: (active: () => boolean) => (
-            <div class="tut">
-              <Show when={k === 0 && !props.review && tiles.length > 1 && !CONTROLS.includes(id)}><span class="new">{t('tutNewTag')}</span></Show>
-              <h3>{t(`f.${id}.title`)}</h3>
-              <Show when={CONTROLS.includes(id)} fallback={
-                <>
-                  <TutorialScene id={id} scene={scene ?? undefined} active={active} />
-                  <p>{t(`f.${id}.r${k + 1}`)}</p>
-                </>
-              }>
-                <Controls id={id} />
-              </Show>
-            </div>
-          ),
-        })))} />
-      </div>
-    </div>
+    <HelpBook
+      class="crates-book"
+      title={title}
+      contents={props.review}
+      closable={props.review}
+      doneLabel={props.review ? t('close') : t('tutGo')}
+      onClose={() => props.onClose()}
+      groups={[{
+        id: 'how', label: t('howTo'),
+        topics: ids.map((id) => ({
+          id, label: t(`f.${id}.title`),
+          cards: CONTROLS.includes(id) ? [{ body: () => <Controls id={id} /> }] : (RULES[id] ?? [null]).map((scene, k) => ({
+            tag: k === 0 && !props.review && tiles.length > 1 ? t('tutNewTag') : undefined,
+            scene: () => <TutorialScene id={id} scene={scene ?? undefined} active={() => true} />,
+            body: () => <p>{t(`f.${id}.r${k + 1}`)}</p>,
+          })),
+        })),
+      }]}
+    />
   );
 }

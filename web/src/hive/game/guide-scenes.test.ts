@@ -69,7 +69,7 @@ describe('the strategy guide', () => {
     });
   }
   it('no sentence is left over from an example that is gone', () => {
-    const keys = new Set(['guide.title', 'guide.fresh', 'guide.how', 'guide.from', 'guide.step', 'guide.rest', 'guide.replay', 'guide.any', 'guide.any.run']);
+    const keys = new Set(['guide.title', 'guide.fresh', 'guide.how', 'guide.from', 'guide.short', 'guide.rest', 'guide.replay', 'guide.any', 'guide.any.run']);
     for (const lang of LANGS) for (const k of keys) expect(lang[k], k).toBeTruthy();
     for (const c of guideCards()) { keys.add(`guide.${c.tech}.${c.id}`); for (const s of guideSteps(c.tech, c.example)) keys.add(s.key); }
     for (const lang of LANGS) expect(Object.keys(lang).filter((k) => k.startsWith('guide.') && !keys.has(k))).toEqual([]);

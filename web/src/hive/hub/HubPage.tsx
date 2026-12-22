@@ -23,7 +23,6 @@ import { Badges, Pips, Stars, TipMark } from '../Stars';
 import { save } from '../state/save';
 import { progress } from '../state/progress';
 import { HelpDialog } from '../game/HelpDialog';
-import { GuideDialog } from '../game/GuideDialog';
 
 const TABS = [
   { id: 'levels', icon: 'layout-grid', label: 'tabLevels' },
@@ -47,7 +46,6 @@ export function HubPage() {
   const next = createMemo(() => save.nextUp(LEVELS));
   const done = createMemo(() => LEVELS.filter((l) => save.isDone(l)).length);
   const [help, setHelp] = createSignal(false);
-  const [guide, setGuide] = createSignal(false);
   const found = () => HELP_FEATURES.filter((f) => testing() || save.seen(f));
   const playable = (i: number) => testing() || save.isPlayable(LEVELS, i);
   // the campaign's next level; once all are done the first still missing 3 stars, then Flawless, then Swift
@@ -137,10 +135,7 @@ export function HubPage() {
         </section>
       </main>
       <Show when={help()}>
-        <HelpDialog basics feats={found()} review onClose={() => setHelp(false)} onGuide={() => { setHelp(false); setGuide(true); }} />
-      </Show>
-      <Show when={guide()}>
-        <GuideDialog onClose={() => setGuide(false)} />
+        <HelpDialog basics feats={found()} review onClose={() => setHelp(false)} />
       </Show>
     </>
   );

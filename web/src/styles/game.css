@@ -187,28 +187,12 @@ button.primary:hover:not(:disabled) { background: #ffc468; }
 .level-grid .stars { font-size: 0.6rem; gap: 1px; }
 .level-grid button.done { border-color: var(--done-line); }
 
-/* ---- tutorial ---- */
-.tut { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; text-align: center; padding: 0.25rem 0; }
-.tut h3 { margin: 0; font-size: 1.15rem; color: var(--accent-text); }
-.tut p { margin: 0; color: var(--text); line-height: 1.45; max-width: 36ch; }
-.tut canvas { border-radius: 8px; background: var(--board-bg); }
-/* a phone on its side: the scene beside its name and line, so a card fits the short height */
-@media (orientation: landscape) and (max-height: 520px) {
-  #tutorial .dialog.wide { width: min(820px, 96vw); max-width: none; padding: 0.75rem 1rem; }
-  #tutorial .dialog.wide > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  #tutorial .carousel-marks { margin-right: 2.6rem; }
-  #tutorial .tut:has(> :is(div, canvas, .tut-controls)) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 1.25rem; row-gap: 0.5rem;
-    align-content: center; align-items: center; justify-items: start; text-align: left; }
-  #tutorial .tut > :is(div, canvas, .tut-controls) { grid-column: 1; grid-row: 1 / span 3; }
-  #tutorial .tut canvas { max-height: calc(100dvh - 10rem); width: auto; }
-  #tutorial .tut > :not(div, canvas, .tut-controls) { grid-column: 2; }
-}
+/* ---- tutorial (the dialog itself: shared.css, "a game's help") ---- */
 .tut-controls { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; text-align: left; max-width: 36ch; }
 .tut-controls li { display: flex; gap: 0.7rem; align-items: center; line-height: 1.35; }
 .tut-controls .i { flex: none; width: 1.3em; height: 1.3em; color: var(--accent-text); }
 .switch { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.4rem; cursor: pointer; }
 .switch input { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); margin: 0; }
-.tut .new { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: #1a1300; background: var(--accent); border-radius: 999px; padding: 0.1rem 0.55rem; }
 .level-grid button:disabled { opacity: 0.35; }
 .level-grid button .i { width: 1em; height: 1em; }
 

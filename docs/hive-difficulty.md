@@ -74,7 +74,7 @@ techniques new on it (Master has none of its own).
 rating with their old tiers (20 Easy, 164 Medium, 278 Hard, 153 Expert, 95 Master). Many of its Expert and Master
 levels need steps off the ladder, trials among them: with trials gone from the game, its rebuild matters more.
 
-**Not released.** Nineteen changesets wait in `.changeset/`. No What's new entry (the owner decides).
+**Not released.** Twenty changesets wait in `.changeset/`. No What's new entry (the owner decides).
 
 ## The test pack
 
@@ -671,8 +671,18 @@ Not done with this: the tips' own lines (open decision 7) are as they were, and 
   new clue; the techniques new on a difficulty) has no contents and no tabs, only the new cards, counted in the
   header; the new clue's ends in "Got it" with nothing to close early, the techniques' keeps its × (New on Medium is
   seven examples).
+- **Built (2026-12-22, the owner: "Yes, build it").** One viewer for all three games, `web/src/shared/HelpBook.tsx`:
+  layout D as drawn, and Hive's help with the two tabs. Each game's dialog only lists its topics and cards
+  (`hive/game/help-topics.tsx`, `crates/game/TutorialDialog.tsx`, `bubbles/game/HelpDialog.tsx`). The button under
+  the help's cards and the hub's separate guide dialog are gone; a tip's "How it works" opens the help at its
+  example, and the way back from there shows the techniques' list. `GuideDialog.tsx` is only the "New on …" view.
+  What's new and the editors' tips keep the carousel. Seen in the browser at 375 × 812, 812 × 375, 820 × 1180 and
+  1440 × 900 in all three games, dark and light. Found on the way: a selected row lost its colour under the
+  pointer (the owner; fixed). Not changed: Escape still closes a help that opened by itself (each game's own key
+  handling, as before).
 
-The campaign's rebuild waits for this: the lessons per technique (open decision 2) rest on this list.
+The campaign's rebuild waited for this and can start now: the lessons per technique (open decision 2) rest on this
+list.
 
 ## Decided
 
@@ -699,6 +709,8 @@ The campaign's rebuild waits for this: the lessons per technique (open decision 
   over (the owner, 2026-12-22: "learning works best by doing"). So a tip does not play its steps on the player's
   board, and its line does not spell the step out with the level's own numbers.
 - Two lesson levels per technique in the campaign, before the tier that first asks for it (open decision 2).
+- The help's layout: D, one viewer for all three games, the solving techniques as the second tab of Hive's help (the
+  owner, 2026-12-22: "D looks good", "Yes, build it"). Built.
 - The campaign's shape as proposed in open decision 1 (the owner, 2026-12-22: "yes, sounds good"). Not built yet.
 - Hive is in Beta: the campaign may be built anew with new ids.
 

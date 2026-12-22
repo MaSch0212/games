@@ -135,13 +135,13 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   // the honey total gets its card on the first level that needs it (never an Easy one: generator.js limitsFor)
   const feats = [...featuresOn(board, def), ...(solve(board, { useTotal: false }).solved ? [] : ['total'])];
   const fresh = feats.filter((f) => !save.seen(f));
-  const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; review?: boolean } | null>(
+  const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; review?: boolean; at?: { tech: string; variant?: string | null } } | null>(
     !save.seen('basic') ? { basics: true, feats } : fresh.length ? { basics: false, feats: fresh } : null,
   );
-  // the strategy guide, opened from a tip (at its technique) or from the help; and by itself with the techniques of
-  // the level's difficulty the player has not been shown yet (after the help cards, when the level has new ones)
+  // the solving techniques of the level's difficulty the player has not been shown yet, by themselves (after the help
+  // cards, when the level has new ones); the whole guide is a tab of the help
   const newTechs = () => techsFor(def.tier).filter((id) => !save.seen('tech.' + id));
-  const [guide, setGuide] = createSignal<{ start?: string; variant?: string | null; only?: string[] } | null>(!help() && newTechs().length ? { only: newTechs() } : null);
+  const [guide, setGuide] = createSignal<{ only: string[] } | null>(!help() && newTechs().length ? { only: newTechs() } : null);
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, stats!: HTMLDivElement, bar!: HTMLDivElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let tickTimer = 0, restartTimer: ReturnType<typeof setTimeout> | undefined, winTimer = 0;
@@ -291,9 +291,9 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     if (!review && newTechs().length) setGuide({ only: newTechs() });
     sync();
   };
-  // (from a tip or a mistake explained: at the example of its own variation, told from the board as it stands)
-  const openGuide = (tech: string, of?: { cell: number; honey: boolean; from: string[] }) => {
-    setGuide({ start: tech || undefined, variant: of ? tipVariant(board, play.open, { ...of, tech }) : null });
+  // (from a tip or a mistake explained: the help at the example of its own variation, told from the board as it stands)
+  const openGuide = (tech: string, of: { cell: number; honey: boolean; from: string[] }) => {
+    setHelp({ basics: true, feats, review: true, at: { tech, variant: tipVariant(board, play.open, { ...of, tech }) } });
     sync();
   };
   const closeGuide = () => { for (const id of guide()?.only ?? []) save.markSeen('tech.' + id); setGuide(null); sync(); };
@@ -553,10 +553,10 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
         {(date) => <ResultsDialog date={date()} title={formatDate(date(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} onClose={() => setResults(false)} />}
       </Show>
       <Show when={help()} keyed>
-        {(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} onClose={closeHelp} onGuide={h.review ? () => { closeHelp(); openGuide(''); } : undefined} />}
+        {(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} at={h.at} onClose={closeHelp} />}
       </Show>
       <Show when={guide()} keyed>
-        {(g) => <GuideDialog start={g.start} variant={g.variant} only={g.only} tier={def.tier} onClose={closeGuide} />}
+        {(g) => <GuideDialog only={g.only} tier={def.tier} onClose={closeGuide} />}
       </Show>
     </>
   );
