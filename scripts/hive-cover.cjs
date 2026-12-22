@@ -1,5 +1,5 @@
 // Draws the Hive cover for the home page (web/public/covers/hive.webp) with the game's own art: a comb half uncovered,
-// floating on the night sky as on the play page, and a big Pim running along the ledge with the bees behind them.
+// floating on the night sky as on the play page, and Pim running along a ledge in the corner with the bees behind them.
 // Needs Playwright with a Chromium (not a dependency of this project; CHROMIUM=<path> picks a Chromium of its own) and
 // the dev server running (`pnpm dev`):
 //   node scripts/hive-cover.cjs web/public/covers/hive.webp
@@ -36,15 +36,15 @@ async function drawCover() {
   // backdrop: night blue with warm honey and violet glows, as the other covers
   const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#222b4d'); bg.addColorStop(1, '#10131d');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  for (const [x, y, rr, c] of [[W * 0.68, H * 0.42, 560, 'rgba(255, 176, 60, 0.26)'], [W * 0.05, H * 0.9, 520, 'rgba(169, 124, 255, 0.32)']]) {
+  for (const [x, y, rr, c] of [[W * 0.61, H * 0.48, 580, 'rgba(255, 176, 60, 0.26)'], [W * 0.05, H * 0.9, 520, 'rgba(169, 124, 255, 0.32)']]) {
     const g = ctx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
   for (let i = 0; i < 70; i++) { const x = (Math.sin(i * 91.7) * 0.5 + 0.5) * W, y = (Math.sin(i * 47.3) * 0.5 + 0.5) * H; ctx.fillStyle = `rgba(255,255,255,${0.15 + 0.35 * ((i * 37) % 10) / 10})`; ctx.beginPath(); ctx.arc(x, y, 0.8 + (i % 3) * 0.6, 0, TAU); ctx.fill(); }
 
-  // the comb, tilted, straight on the sky
-  const k = 740 / cvs.height;
+  // the comb, tilted, straight on the sky; larger than the frame, it runs out of it
+  const k = 1110 / cvs.height;
   ctx.save();
-  ctx.translate(832, 334); ctx.rotate(-0.05); ctx.scale(k, k);
+  ctx.translate(824, 380); ctx.rotate(-0.05); ctx.scale(k, k);
   ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 22;
   ctx.drawImage(cvs, -cvs.width / 2, -cvs.height / 2);
   ctx.restore();
@@ -54,7 +54,9 @@ async function drawCover() {
   const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.45)');
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
 
-  // the ledge: the game's wooden step, large
+  // Pim's scene, drawn large and set small into the lower left corner: the comb is what the cover is about
+  ctx.save(); ctx.translate(0, H); ctx.scale(0.58, 0.58); ctx.translate(0, -H);
+  // the ledge: the game's wooden step
   const top = 588, end = 560;
   const wood = ctx.createLinearGradient(0, top, 0, H);
   wood.addColorStop(0, '#c48a47'); wood.addColorStop(0.18, '#9a6430'); wood.addColorStop(1, '#6e431c');
@@ -100,11 +102,12 @@ async function drawCover() {
   chase(98, 270, 44, 0.25, [20, 200, -10, 330, -20, 180]);
   chase(172, 148, 36, 0.3, [100, 60, 60, 190, -20, 90]);
   chase(338, 92, 30, 0.1, [270, 30, 240, 130, 200, 40]);
-  chase(1108, 588, 34, -0.35, [1050, 660, 1150, 670, 1220, 630]);
+  ctx.restore();
+  chase(300, 262, 34, 0.15, [230, 190, 190, 330, 130, 280]);
 
   // sparkles around the comb
   const spark = (x, y, rr, col) => { ctx.save(); ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 14; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, q = i % 2 ? rr * 0.3 : rr; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.fill(); ctx.restore(); };
-  for (const [x, y, rr, c] of [[470, 150, 13, '#ffe27a'], [1130, 130, 14, '#ffe27a'], [1165, 250, 9, '#ffffff'], [622, 622, 9, '#ffe27a']]) spark(x, y, rr, c);
+  for (const [x, y, rr, c] of [[232, 118, 14, '#ffe27a'], [120, 226, 9, '#ffffff'], [404, 600, 10, '#ffe27a'], [1120, 70, 12, '#ffe27a']]) spark(x, y, rr, c);
   return cv.toDataURL('image/webp', 0.88);
   // --- cover:end
 }
