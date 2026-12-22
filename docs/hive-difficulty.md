@@ -665,6 +665,12 @@ Not done with this: the tips' own lines (open decision 7) are as they were, and 
     into scene, title and text for one component to place the board on every screen; What's new and the editors'
     tips use the carousel too and need a plain mode; the dots are 7 px and not reachable by keyboard; a swipe
     counts any sideways move, also during a scroll.
+  The owner: "D looks good". Proposed with it, drawn, not yet answered: one Help with two tabs, "How to play" (basics,
+  controls, every clue met) and "Solving techniques", in place of the button under the help's cards (Crates and
+  Bubbles have no second tab); a tip's "How it works" opens its example directly as today. What opens by itself (a
+  new clue; the techniques new on a difficulty) has no contents and no tabs, only the new cards, counted in the
+  header; the new clue's ends in "Got it" with nothing to close early, the techniques' keeps its × (New on Medium is
+  seven examples).
 
 The campaign's rebuild waits for this: the lessons per technique (open decision 2) rest on this list.
 
