@@ -82,7 +82,7 @@ hexagons, octagons and blocks.
 | Round | Made | Levels | Played |
 |---|---|---|---|
 | 1 | 2026-12-21, commit `b6dbfcb` (`pack.json` there) | ids `pack-NN` | 1 to 21, results below |
-| 2 | 2026-12-21, commit `8f1d546` | ids `pack2-NN` | under way |
+| 2 | 2026-12-21, commit `8f1d546` | ids `pack2-NN` | 1 to 37 (2026-12-22); 38 to 50 not played |
 
 ## Findings
 
@@ -308,11 +308,106 @@ honey-left sign is rimmed, but it stands in a corner far from the board (and was
 And whether this is an Expert step at all: three clues and the honey left over 14 caps is a sum of four numbers
 against what the owner asked of Master ("small counting, honey left from about three places").
 
-### Round 2
+### 2026-12-22: round 2, levels 1 to 37 (the owner)
 
-Being played (the owner, from 2026-12-22). Worth watching: levels 4, 6, 10, 11, 15, 16 and 24 to 27 (octagons and blocks after the relief; their
-Mediums now hold two to four narrow pairs where they held two wide ones, which may or may not read as easier), the
-Mediums (each uses the honey left now), and everything from 29 on (Expert and Master, never played by the owner).
+Played: all Easy, Medium and Hard, nine of twelve Expert, no Master. "I did not touch master, as expert was already
+very difficult, so my guess is that master will just be unreasonable to solve, especially with the trials strategy.
+I think I know now why Hexcells fully dropped it."
+
+| # | Tier | Board | Clues | Steps 2/3/4/5 | Result (of par) | Verdict | The owner's note |
+|---|---|---|---|---|---|---|---|
+| 1 | Easy | hex 8×6 | counts | 0/0/0/0 | 0:13 of 1:00 | fits | |
+| 2 | Easy | hex 10×7 | line | 0/0/0/0 | 0:37 of 1:30 | fits | |
+| 3 | Easy | oct 10×7 | line | 0/0/0/0 | 0:40 of 1:45 | fits | |
+| 4 | Easy | blocks 10×7 | counts | 0/0/0/0 | 0:50 of 2:15 | fits | |
+| 5 | Easy | hex 12×8 | together, apart | 0/0/0/0 | 0:49 of 1:55 | fits | |
+| 6 | Easy | oct 12×8 | counts | 0/0/0/0 | 0:36 of 2:05 | fits | |
+| 7 | Medium | hex 10×7 | counts | 2/0/0/0 | 0:27 of 1:40 | fits | |
+| 8 | Medium | hex 12×8 | line | 2/0/0/0 | 0:42 of 2:10 | fits | |
+| 9 | Medium | hex 12×8 | together, apart | 2/0/0/0 | 0:27 of 1:45 | fits | |
+| 10 | Medium | oct 12×8 | radius, line | 4/0/0/0 | 1 mistake, 1:17 of 3:10 | fits | |
+| 11 | Medium | blocks 12×8 | line | 3/0/0/0 | 1 mistake, 3:35 of 4:15 | fits | "Fits barely, maybe a little to hard idk" |
+| 12 | Medium | hex 14×9 | hidden, radius | 3/0/0/0 | 1 mistake, 3:55 of 3:30 | fits | "A little on the harder side, but I think this still fits medium" |
+| 13 | Medium | hex 14×9 | line, patch | 3/0/0/0 | 1:48 of 3:00 | fits | |
+| 14 | Medium | hex 16×10 | line, lineRun, hole | 2/0/0/0 | 0:53 of 2:05 | fits | |
+| 15 | Medium | oct 14×9 | hidden, line, patch | 2/0/0/0 | 2:38 of 4:00 | fits | |
+| 16 | Medium | blocks 14×9 | together, apart, patch | 3/0/0/0 | 4:00 of 4:30 | **too hard** | "I needed to count multiple patches and comb clues to get to the solution. I think this was too hard and should be in hard." |
+| 17 | Hard | hex 12×8 | counts | 1/2/0/0 | 2:23 of 2:55 | fits | |
+| 18 | Hard | hex 14×9 | line | 1/2/0/0 | 2:47 of 3:00 | fits | |
+| 19 | Hard | hex 14×9 | together, apart, hidden | 2/1/0/0 | 1 mistake, 3:29 of 3:45 | fits | |
+| 20 | Hard | hex 16×10 | radius, line | 4/2/0/0 | 1 mistake, a tip | fits | "Harder end of hard, maybe a bit too hard, not sure." |
+| 21 | Hard | hex 18×10 | line, lineRun, hole | 2/3/0/0 | a tip | fits | |
+| 22 | Hard | hex 18×10 | patch, hidden | 2/1/0/0 | 1:15 of 3:00 | **too easy** | |
+| 23 | Hard | hex 20×11 | everything | 3/3/0/0 | a tip | fits | |
+| 24 | Hard | oct 14×9 | line | 3/1/0/0 | 2:10 of 4:00 | fits | "Maybe slightly too easy?" |
+| 25 | Hard | oct 18×10 | everything | 3/1/0/0 | 9:10 of 6:00 | fits | |
+| 26 | Hard | blocks 14×9 | radius | 3/1/0/0 | 3:12 of 3:05 | fits | |
+| 27 | Hard | blocks 18×10 | everything | 2/1/0/0 | 1 mistake, 3:58 of 5:15 | fits | |
+| 28 | Hard | hex 24×13 | line, together, apart | 2/1/0/0 | 2:07 of 3:35 | fits | |
+| 29 | Expert | hex 14×9 | counts | 1/2/2/0 | 2:13 of 4:35 | **too easy** | |
+| 30 | Expert | hex 16×10 | line, radius | 0/2/2/0 | 2 mistakes, a tip | fits | |
+| 31 | Expert | hex 18×10 | together, apart, hidden | 0/4/1/0 | a tip | fits | |
+| 32 | Expert | hex 20×11 | line, lineRun, hole | 0/3/1/0 | 1 mistake, a tip | **too hard** | "The line 5, line 2, comb 3 combination was very hard to solve even with a tip. Maybe it just needs some more strategy variations so the tip can better explain it." |
+| 33 | Expert | hex 22×12 | everything | 2/3/1/0 | a tip | fits | |
+| 34 | Expert | hex 22×12 | patch, line | 3/2/2/0 | a tip | **too hard** | "Maybe the 3 clues combines with the total was a bit much at the end for expert." |
+| 35 | Expert | hex 26×14 | everything | 2/4/1/0 | 2 mistakes, a tip | **too hard** | "I think the 3-clue steps that span 3 different clue types should be on master. It is quite hard to see the overlaps for those. Maybe have only 2 types be involved max in expert and open it up on master." |
+| 36 | Expert | oct 18×10 | line, radius | 0/2/2/0 | 1 mistake, a tip | **too hard** | |
+| 37 | Expert | oct 22×12 | everything | 5/2/3/0 | 1 mistake, a tip, 16:00 | **too hard** | "The end was way too hard and also the rest was quite a bit to difficult for expert. I think now that maybe master should not inlcude the trials clues. This now is already very hard to solve." |
+
+38 to 50 not played (three Expert, all ten Master). Time per step, tipped steps left out: grade 1, 127 steps, median
+7.4 s; grade 2, 65 steps, 8.6 s; grade 3, 35 steps, 18.8 s; grade 4, 7 steps, 39.5 s.
+
+**Easy, Medium and Hard hold.** 26 of 28 fit. Round 1's complaints are gone: the octagon Mediums fit (10, 15), no
+Easy felt like a Medium, no Hard was a count of the honey left. What is left:
+
+- Blocks on Medium: 16 too hard (a patch with a run-marked count, and a patch with the honey left), 11 "barely".
+  Their times are 0.84 and 0.89 of the par, the hexagon Mediums' 0.32, the octagons' 0.41 and 0.66.
+- 22 too easy: the only hexagon Hard with a single grade 3 step (17 to 21, 23 and 28 have two or more). Octagon and
+  block Hards with one such step fit (24 "maybe slightly too easy").
+
+**Expert does not hold.** Of nine played, five too hard, one too easy, and a tip on eight. What their grade 3 and 4
+steps are (the solver on each level, up to its grade):
+
+| # | Verdict | Grade 4 steps | |
+|---|---|---|---|
+| 29 | too easy | three counts; three counts and the honey left | counts only |
+| 30 | fits (2 mistakes, tip) | radius + line + count; line + line + count | |
+| 31 | fits (tip) | three counts and the honey left | |
+| 33 | fits (tip) | a wide pair (line + patch) | no three-clue step of grade 4 |
+| 32 | too hard | line + line + count | the tip of that step was the one not understood |
+| 34 | too hard | three lines and the honey left, twice | |
+| 35 | too hard | radius + line + count | three kinds |
+| 36 | too hard | line + count + count, twice | octagons |
+| 37 | too hard | line + patch + count twice; radius + line + line; line + line + count; two lines, a count and the honey left three times | octagons; nine sets of clues of grade 4 in three steps |
+
+Reading (mine): three numbers on cells are no trouble, with the honey left or without (29 too easy, 31 fits). What
+is hard is a third clue that is a **line** (its caps lie far from the others; 32, 34, 36, 37, and 30 only with two
+mistakes and a tip), three **kinds** of clue in one step (35, 37; the owner's own rule: "only 2 types ... max in
+expert"), three clues **with the honey left** when lines are among them (34, 37), and all of it on **octagons** (36
+with nothing but two-kind steps). One grade "three clues" is too coarse.
+
+**Master and trials.** The owner did not play Master and doubts trials belong in it at all. Taken with the above:
+what Expert asks now is about what Master should ask, and what Master asks now (trials) is the "Extreme" discussed
+for Endless.
+
+**Times.** Played time over par, without a tip: Easy 0.2 to 0.4; Medium hexagons 0.3 (0.26 to 0.6, one 1.1),
+octagons 0.4 and 0.7, blocks 0.85; Hard hexagons 0.8 (0.4 to 0.9), octagons 0.5 and 1.5, blocks 1.0 and 0.8. The
+par assumes a two-clue step costs 7 s more than a one-clue step; measured it is about 1 s more (8.6 against 7.4),
+grade 3 about 11 s more (14 assumed), grade 4 about 32 s more (30 assumed, seven steps only). So Easy and Medium
+pars are two to three times too long, Hard's about right.
+
+### Proposed after round 2 (not decided, nothing changed)
+
+1. **Master without trials; trials become Extreme or go.** Grade 5 would be what is too hard for Expert now (below),
+   and a level that needs a trial is off the campaign, the daily levels and plain Endless.
+2. **Expert's three-clue steps: number cells only, or two kinds with one line at most.** To grade 5 go: three kinds
+   in one step, two or more lines among three clues, three clues with the honey left unless all three are numbers
+   on cells. Open: whether 30's radius + line + count (played with a tip, "fits") speaks against it.
+3. **Octagons and blocks: a three-clue step is one grade higher** (as their windows count 1.3 times already).
+4. **Hexagon Hards need two grade 3 steps** (22).
+5. **Blocks on Medium: a pair with a patch is grade 3** (16), or no patches on a blocks Medium.
+6. **Par: grade 2 costs about 2 s, not 7; and Easy's base is too long.** From the reveal log, with the next round.
+7. A round 3 pack for Expert and Master only (Easy to Hard are settled), once 1 to 3 are decided.
 
 ## Decided
 
@@ -339,7 +434,7 @@ Mediums (each uses the honey left now), and everything from 29 on (Expert and Ma
    three clues before Expert; what-if before Master): a small hexagon board with counts where it is needed once at an
    obvious spot, then one or two normal ones. The generator needs a check that a level needs the technique (as
    `needed` does for a clue), and for techniques of one grade a solver switch to turn a single one off.
-3. **Extreme.** Feasible (the solver solves anything that needs no guess; the generator would stop capping), but close
+3. **Extreme.** After round 2 it would be where trials go (see "Proposed after round 2"). Feasible (the solver solves anything that needs no guess; the generator would stop capping), but close
    to the old Expert and Master the owner called nearly unsolvable. Suggested: Endless only, after the campaign, as a
    task of its own (a sixth tier touches points, the pips and the server for all three games, `docs/game-frame.md`).
 4. **Par.** Hexagon pars on Easy and Medium look twice too long; octagon and block pars got × 1.4 as a first guess.
@@ -362,8 +457,9 @@ Mediums (each uses the honey left now), and everything from 29 on (Expert and Ma
 
 ## Next steps
 
-1. The owner plays round 2 and sends the copied results; they go into "Findings".
-2. Tune from them (`gradeOf`'s windows, `fewFor`, `lean`, `featuresFor`, `WIDE`), make round 3 if needed.
+1. Round 2 is in "Findings" (2026-12-22): Easy to Hard hold, Expert does not, Master was not played.
+2. The owner decides on "Proposed after round 2"; then tune (`gradeOf`, `fewFor`, `lean`, `featuresFor`, `WIDE`) and
+   make round 3 for Expert and Master.
 3. Settle the campaign's shape and the technique lessons, then rebuild the campaign (`build-levels.mjs`, new ids are
    fine in Beta; never `--fresh` unasked) and check its first hundred levels against the owner's wishes.
 4. Go through the tips', the guide's and the tutorial's texts with the owner.
