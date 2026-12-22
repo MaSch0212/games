@@ -28,8 +28,11 @@ export const reducedMotion = typeof matchMedia === 'function' && matchMedia('(pr
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 const SQ3 = Math.sqrt(3);
 const OPEN_MS = 280, SHAKE_MS = 420, BEE_MS = 650, WIN_MS = 1400;
-/** A mistake: Pim's shocked face (FACE_MS), and the "!" over his head (FLINCH_MS, fading at its end). */
-const FACE_MS = 700, FLINCH_MS = 1400;
+/**
+ * A mistake: Pim's shocked face (FACE_MS), and the "!" over his head (FLINCH_MS, fading at its end). While the
+ * mistake is explained on the board the face stays, and eases off in CALM_MS once the explanation goes.
+ */
+const FACE_MS = 700, FLINCH_MS = 1400, CALM_MS = 250;
 /** Pim's hop when a cap comes off. */
 const HOP_MS = 340;
 /** The honey sign's pop when its number changes. */
@@ -289,7 +292,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   let dirty = true, raf = 0, idleTimer = 0, due = 0;
   let fx = []; // { kind: 'open' | 'shake' | 'bee', c, t0, honey? }
   let smoke = [];
-  const pim = { mood: null, moodT0: -1, flinchT0: -1, puffAt: 0, blinkAt: 0, hopT0: -1 };
+  const pim = { mood: null, moodT0: -1, flinchT0: -1, calmT0: -1, puffAt: 0, blinkAt: 0, hopT0: -1 };
   // a fade between the board before and after pausing: the old picture fades out over the new from t0
   const fade = { pic: document.createElement('canvas'), t0: -1 };
   const sprites = new Map();
@@ -702,13 +705,19 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const o = { lookX: 0.6, lookY: -0.1, bang: false };
     const flinch = pim.flinchT0 >= 0 ? now - pim.flinchT0 : -1;
     const shocked = flinch >= 0 && flinch < FACE_MS;
-    if (shocked) { o.shock = 1 - flinch / FACE_MS; o.sx = 1.05; o.sy = 0.92; o.tilt = -0.08; }
+    // a mistake explained on the board (`tip.wrong`): the face stays as long as it shows, then eases off
+    const held = !!tip?.wrong, calm = pim.calmT0 >= 0 ? now - pim.calmT0 : -1;
+    if (shocked) { o.shock = held ? 1 : 1 - flinch / FACE_MS; o.sx = 1.05; o.sy = 0.92; o.tilt = -0.08; }
     else {
       const breathe = reducedMotion ? 0 : Math.sin(now / 480);
       o.sy = 1 + 0.03 * breathe; o.sx = 1 - 0.02 * breathe;
-      if (!pim.blinkAt || now > pim.blinkAt) pim.blinkAt = now + 2400 + Math.random() * 3000;
-      const b = pim.blinkAt - now;
-      if (b < 130) o.blink = Math.sin(Math.PI * (1 - b / 130));
+      if (held) o.shock = 1;
+      else if (calm >= 0 && calm < CALM_MS) o.shock = 1 - calm / CALM_MS;
+      else {
+        if (!pim.blinkAt || now > pim.blinkAt) pim.blinkAt = now + 2400 + Math.random() * 3000;
+        const b = pim.blinkAt - now;
+        if (b < 130) o.blink = Math.sin(Math.PI * (1 - b / 130));
+      }
     }
     let lift = 0;
     if (pim.mood === 'happy' && pim.moodT0 >= 0) {
@@ -804,7 +813,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
 
   const idle = () => {
     const now = performance.now();
-    return !fx.length && !(pim.flinchT0 >= 0 && now - pim.flinchT0 < FLINCH_MS) && !(pim.mood === 'happy' && now - pim.moodT0 < WIN_MS) &&
+    return !fx.length && !(pim.flinchT0 >= 0 && now - pim.flinchT0 < FLINCH_MS) && !(pim.calmT0 >= 0 && now - pim.calmT0 < CALM_MS) && !(pim.mood === 'happy' && now - pim.moodT0 < WIN_MS) &&
       !(pim.hopT0 >= 0 && now - pim.hopT0 < HOP_MS) && honey.popT0 < 0 && fade.t0 < 0 && !(tip && !hidden && !reducedMotion);
   };
 
@@ -1013,7 +1022,11 @@ export function createRenderer(canvas, stage, board, opts = {}) {
      * Shows a tip ({ cell, from }: the cell to work out, the clues it rests on) or, with null, none. With `wrong`: a
      * mistake explained, the cell and the clues the move went against, in red.
      */
-    setTip(t) { tip = t; dirty = true; loop(); },
+    setTip(t) {
+      // (a mistake's explanation going: Pim's face eases off, unless another mistake follows at once)
+      if (tip?.wrong && !t?.wrong) pim.calmT0 = reducedMotion ? -1 : performance.now();
+      tip = t; dirty = true; loop();
+    },
     /** Left-handed (true): Pim in the lower right corner. */
     setMirror(m) { m = !!m; if (m === mirror) return; mirror = m; if (zoom === 1) place(); else clampView(); dirty = true; loop(); },
     /** Keeps `left` and `right` CSS px along those edges clear of the board when it fits (0: none). */

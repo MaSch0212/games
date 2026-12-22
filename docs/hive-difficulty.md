@@ -74,7 +74,7 @@ techniques new on it (Master has none of its own).
 rating with their old tiers (20 Easy, 164 Medium, 278 Hard, 153 Expert, 95 Master). Many of its Expert and Master
 levels need steps off the ladder, trials among them: with trials gone from the game, its rebuild matters more.
 
-**Not released.** Fourteen changesets wait in `.changeset/`. No What's new entry (the owner decides).
+**Not released.** Fifteen changesets wait in `.changeset/`. No What's new entry (the owner decides).
 
 ## The test pack
 
@@ -463,6 +463,8 @@ Which clues (`explain` in `core/tips.js`), the easiest reason first, only from w
 Measured on round 3's pack: on the cell of every tip along every level (the caps a player is working on) there is a
 reason of four clues at most, all in view (a test holds that). Of caps taken across the board, most have none: they
 are not settled yet. An explanation takes 1 ms on average, 17 ms at most.
+
+Pim keeps his shocked face for as long as the explanation shows (the owner, the same day; it lasted 0.7 s).
 
 Open: the cap's ring and the clues' rims are the same red (with tips the owner wanted two colours); here the cap is
 the one just pressed. And the note's lines are new texts for the review of the texts (open decision 7).
