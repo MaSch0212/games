@@ -15,7 +15,7 @@ import { GUIDE_ORDER, GUIDE_TIER, guideCard } from './guide-scenes.js';
  */
 export function GuideDialog(props: { start?: string; only?: string[]; tier?: number; onClose: () => void }) {
   const cards = props.only ? GUIDE_ORDER.filter((id) => props.only!.includes(id)) : GUIDE_ORDER;
-  const first = props.start ? Math.max(0, cards.indexOf(guideCard(props.start))) : 0;
+  const first = props.start ? Math.max(0, cards.indexOf(guideCard(props.start) ?? '')) : 0;
   return (
     <div class="overlay">
       <div class="dialog hive-help hive-guide">

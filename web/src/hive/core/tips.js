@@ -6,10 +6,11 @@ import { createSolver, solve, TOTAL_WINDOW } from './solver.js';
  * The ways of working a cell out, easiest first: what a tip names and the strategy guide explains (game/guide).
  * single: one clue has all its honey, or needs every capped cell left. run: one clue's run mark. left: the honey left
  * on the board. inside: one clue's capped cells lie inside another's. overlap: two clues share cells. holds: a clue
- * holds two others. three: three clues together. count: clues and the honey left. trial: suppose the opposite and
- * follow single clues to a clue that cannot be met. deep: a longer chain than a level made here asks for.
+ * holds two others. three: three clues together. count: clues and the honey left. deep: none of these, a trial
+ * (suppose the opposite and follow the clues to one that cannot be met): no level made here asks for one, a level
+ * made before the ladder or a player's own may.
  */
-export const TECHS = ['single', 'run', 'left', 'inside', 'overlap', 'holds', 'three', 'count', 'trial', 'deep'];
+export const TECHS = ['single', 'run', 'left', 'inside', 'overlap', 'holds', 'three', 'count', 'deep'];
 
 /** What single clues settle from the cells open, each going on from the last but none shown that is not in view. */
 const easyStep = (board, open) => solve({ ...board, open }, { maxLevel: 1, maxSteps: 1, useTotal: false, reveal: false });

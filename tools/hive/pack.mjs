@@ -1,5 +1,6 @@
-// The test pack: 50 levels made by the generator to judge its difficulty by playing: every tier, small boards to the
-// largest, plain counts to every clue, on hexagons, octagons and blocks. Written to web/src/hive/dev/pack.json and
+// The test pack: levels made by the generator to judge its difficulty by playing: small boards to the largest, plain
+// counts to every clue, on hexagons, octagons and blocks (round 1 and 2: 50 levels of every tier; round 3: 30, mostly
+// Expert and Master). Written to web/src/hive/dev/pack.json and
 // played at /hive/try in dev (web/src/hive/dev/TryPage.tsx). Each level takes the first seed that hits what was asked
 // (its tier, its features in use, not lean: off 0); its seed, the features asked and its steps by grade are kept.
 // ROUND numbers the pack: a pack made anew after the owner's verdicts gets the next one, so the verdicts and results
@@ -15,30 +16,27 @@ import { makeRng } from '../../web/src/hive/core/random.js';
 import { parse } from '../../web/src/hive/core/rules.js';
 import { sizeFor } from '../../web/src/hive/core/sizes.js';
 
-const ROUND = 2;
+const ROUND = 3;
 const ALL = ['count', 'together', 'apart', 'hidden', 'radius', 'line', 'lineRun', 'hole', 'patch'];
 const f = (s) => (s === 'all' ? ALL : ['count', ...s.split(' ').filter(Boolean)]);
-/** [tier, tiling, the hexagon board it stands in for, features] */
+/**
+ * [tier, tiling, the hexagon board it stands in for, features]. Round 3 (after the owner's second round, when Easy to
+ * Hard held and Expert did not): Expert and Master, and a few levels of what changed below them (blocks on Medium,
+ * hexagon Hards).
+ */
 export const PACK = [
-  // Easy
-  [1, 'hex', 8, 6, ''], [1, 'hex', 10, 7, 'line'], [1, 'oct', 10, 7, 'line'], [1, 'blocks', 10, 7, ''],
-  [1, 'hex', 12, 8, 'together apart'], [1, 'oct', 12, 8, ''],
-  // Medium
-  [2, 'hex', 10, 7, ''], [2, 'hex', 12, 8, 'line'], [2, 'hex', 12, 8, 'together apart'], [2, 'oct', 12, 8, 'line radius'],
-  [2, 'blocks', 12, 8, 'line'], [2, 'hex', 14, 9, 'radius hidden'], [2, 'hex', 14, 9, 'line patch'],
-  [2, 'hex', 16, 10, 'line lineRun hole'], [2, 'oct', 14, 9, 'all'], [2, 'blocks', 14, 9, 'together apart patch'],
-  // Hard
-  [3, 'hex', 12, 8, ''], [3, 'hex', 14, 9, 'line'], [3, 'hex', 14, 9, 'together apart hidden'], [3, 'hex', 16, 10, 'radius line'],
-  [3, 'hex', 18, 10, 'line lineRun hole'], [3, 'hex', 18, 10, 'patch hidden'], [3, 'hex', 20, 11, 'all'], [3, 'oct', 14, 9, 'line'],
-  [3, 'oct', 18, 10, 'all'], [3, 'blocks', 14, 9, 'radius'], [3, 'blocks', 18, 10, 'all'], [3, 'hex', 24, 13, 'line together apart'],
+  // Medium on blocks (round 2's 11 and 16: "barely" and too hard)
+  [2, 'blocks', 12, 8, 'line'], [2, 'blocks', 14, 9, 'together apart patch'],
+  // Hard (round 2's 22 was too easy: a hexagon Hard holds two places of its own grade now)
+  [3, 'hex', 14, 9, 'line'], [3, 'hex', 18, 10, 'patch hidden'], [3, 'hex', 20, 11, 'all'], [3, 'blocks', 18, 10, 'all'],
   // Expert
-  [4, 'hex', 14, 9, ''], [4, 'hex', 16, 10, 'line radius'], [4, 'hex', 18, 10, 'together apart hidden'], [4, 'hex', 20, 11, 'line lineRun hole'],
+  [4, 'hex', 16, 10, ''], [4, 'hex', 16, 10, 'line radius'], [4, 'hex', 18, 10, 'together apart hidden'], [4, 'hex', 20, 11, 'line lineRun hole'],
   [4, 'hex', 22, 12, 'all'], [4, 'hex', 22, 12, 'patch line'], [4, 'hex', 26, 14, 'all'], [4, 'oct', 18, 10, 'line radius'],
   [4, 'oct', 22, 12, 'all'], [4, 'blocks', 18, 10, 'line'], [4, 'blocks', 22, 12, 'all'], [4, 'hex', 30, 16, 'all'],
   // Master
-  [5, 'hex', 16, 10, 'line'], [5, 'hex', 18, 10, 'together apart hidden radius'], [5, 'hex', 22, 12, 'all'], [5, 'hex', 22, 12, 'line lineRun hole patch'],
-  [5, 'hex', 26, 14, 'all'], [5, 'hex', 33, 17, 'all'], [5, 'oct', 22, 12, 'all'], [5, 'oct', 26, 14, 'line radius hidden'],
-  [5, 'blocks', 22, 12, 'all'], [5, 'blocks', 26, 14, 'all'],
+  [5, 'hex', 16, 10, 'line'], [5, 'hex', 18, 10, 'together apart hidden line'], [5, 'hex', 20, 11, 'line radius patch'], [5, 'hex', 22, 12, 'all'],
+  [5, 'hex', 22, 12, 'line lineRun hole patch'], [5, 'hex', 26, 14, 'all'], [5, 'hex', 33, 17, 'all'], [5, 'oct', 18, 10, 'line'],
+  [5, 'oct', 22, 12, 'all'], [5, 'oct', 26, 14, 'line radius hidden'], [5, 'blocks', 22, 12, 'all'], [5, 'blocks', 26, 14, 'all'],
 ];
 
 const SEEDS = 12;

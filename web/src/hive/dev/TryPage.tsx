@@ -1,4 +1,4 @@
-// Dev only (App.tsx routes it when import.meta.env.DEV): the test pack, 50 levels made by tools/hive/pack.mjs to judge
+// Dev only (App.tsx routes it when import.meta.env.DEV): the test pack, levels made by tools/hive/pack.mjs to judge
 // the generator's difficulty by playing. /hive/try lists them with the player's result and a verdict to give on each
 // (kept on this device, copied out with "Copy results"); /hive/try/<n> plays one.
 import { A, useNavigate, useParams } from '@solidjs/router';
@@ -57,7 +57,7 @@ function results() {
       best == null ? 'not played' : `${best} mistakes${save.assisted(l.id) ? ' (tip)' : ''}${time != null ? `, ${clock(time)}` : ''} of ${clock(l.par)}`,
       n.verdict ?? '-', n.note ?? ''].join(' | ');
   });
-  return ['Hive test pack, round 2: level | tier | cells | size | clues | steps of grade 2/3/4/5 | result | verdict | note', ...rows, '', ...paceByGrade()].join('\n');
+  return ['Hive test pack, round 3: level | tier | cells | size | clues | steps of grade 2/3/4/5 | result | verdict | note', ...rows, '', ...paceByGrade()].join('\n');
 }
 
 function List() {
@@ -71,7 +71,7 @@ function List() {
         <h1 style={{ margin: 0 }}>Test pack</h1>
         <button type="button" onClick={copy}>{copied() ? 'Copied' : 'Copy results'}</button>
       </header>
-      <p>Round 2: 50 levels from the generator after the first verdicts (honey left from Medium on, fewer kinds of clue on Easy and Medium, octagons and blocks eased). Steps: how often the level asks for more than one clue, by grade (2 two clues one inside the other, 3 two that overlap, 4 three clues or a wider view, 5 the widest and short trials). Give each level a verdict after playing; "Copy results" copies everything as text.</p>
+      <p>Round 3: 30 levels after the second verdicts, mostly Expert and Master. No level asks for a trial any more. Three clues of three kinds, or with two line clues among them, are Master work; on octagons and blocks any three clues are. Harder steps never come right after one another. Steps: how often the level asks for more than one clue, by grade (2 two clues one inside the other, 3 two that overlap, 4 three clues that are easy to hold together or a wider view, 5 three clues that are hard to hold together or the widest view). Give each level a verdict after playing it; verdicts, notes and results are kept in this browser. "Copy results" puts everything on the clipboard as text.</p>
       <style>{'.pack-list td, .pack-list th { padding: 4px 8px; } .pack-list .nw { white-space: nowrap; }'}</style>
       <table class="pack-list" style={{ width: '100%', 'border-collapse': 'collapse', 'font-size': '14px' }}>
         <thead><tr style={{ 'text-align': 'left' }}><th>#</th><th>Tier</th><th>Cells</th><th>Size</th><th>Clues</th><th>Steps 2/3/4/5</th><th>Your result</th><th>Verdict</th><th>Note</th></tr></thead>

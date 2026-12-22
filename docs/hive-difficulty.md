@@ -32,44 +32,55 @@ Also theirs:
   ones; Master very late and very sparingly ("probably too hard for most players").
 - An "Extreme" mode for Endless, harder than Master, was asked about as an idea.
 
-## Where it stands (2026-12-21)
+## Where it stands (2026-12-22)
 
 All of this is on the branch `hive-difficulty`, **not on `main`** and not released.
 
 **The ladder.** The solver grades every step (1 to 5, 6 is off the ladder); a tier is the hardest grade a level asks
-and how often. `docs/hive-generator.md`, "The ladder", has the windows.
+and how often. `docs/hive-generator.md`, "The ladder" and "After the second verdicts", has the windows.
 
 | Tier | Asks at most | And |
 |---|---|---|
 | Easy | grade 1: one clue at a time | never the honey left |
-| Medium | grade 2: two clues, one inside the other; one clue with the honey left (to 16 caps) | |
-| Hard | grade 3: two clues that overlap, a clue that holds two others | a few such steps (`fewFor`); at least one that is not a count of the honey left |
-| Expert | grade 4: three clues, wider windows | more grade 3 steps, a few of grade 4 |
-| Master | grade 5: the widest windows, trials of at most three steps | at most `masterMax` grade 5 steps |
+| Medium | grade 2: two clues, one inside the other; one clue with the honey left (to 16 caps) | at least two such steps |
+| Hard | grade 3: two clues that overlap, a clue that holds two others | a few such steps (`fewFor`); at least one that is not a count of the honey left; on hexagons two places of its own grade |
+| Expert | grade 4: three clues that are easy to hold together (numbers on cells, or two kinds of clue with one line clue at most), wider windows | a grade 4 step and three of grade 3 and up (four on bigger boards) |
+| Master | grade 5: three clues of three kinds or with two line clues among them, the widest windows | two grade 5 steps (at most `masterMax`) and four of grade 3 and up |
+
+**No trial** ("were this cap honey ...") on any tier since 2026-12-22: a level that needs one is off the ladder
+(`beyond`), the generator makes none. Only levels made before (the campaign as it is) and players' own can ask for
+one; a tip there says so in words, the guide has no card for it.
+
+**Spacing.** From Hard on no two harder steps (grade 3 and up) come right after one another: at least three cells
+decided by easier steps lie between them (`RELIEF`, `spaced`).
 
 **Clue load.** A level whose clues are drawn (Endless without a custom pick, Medium holiday levels, the pack) keeps
 what its tier carries (`featuresFor` in `core/features.js`): Easy counts and one simple kind (line clues, or the run
 marks), Medium three kinds at most, Hard and up everything. Easy boards are 12 × 8 at most.
 
 **Octagons and blocks.** A window counts 1.3 times its cells there (`WIDE`), a tier holds one step fewer of its own
-grade, the par is 1.4 times as long (`SLOWER`).
+grade, three clues together are a grade higher, on blocks two clues with a patch are never Medium work, and the par
+is 1.6 (octagons) and 2 (blocks) times as long (`SLOWER`).
 
 **Teaching.** A tip points at the cell that leads on (past an easy dead end, up to the level's grade; several cells
 when only together they lead on), rims its clues in violet and names its technique in a note over the board, with a line on how to
-think, the kinds of clue it rests on and a button to the strategy guide (nine cards, each a small board played out). The first level of a difficulty opens the guide with the
-techniques new on it.
+think, the kinds of clue it rests on and a button to the strategy guide (eight cards, each a small board played out). The first level of a difficulty opens the guide with 
+techniques new on it (Master has none of its own).
+
+**The par** is fitted to the owner's times of round 2 (one player; `par.js`).
 
 **What uses it.** Endless, the daily and holiday levels (made by the server from the bundle) and the test pack.
 **The campaign does not:** `server/internal/catalog/data/hive.json` still holds the 710 levels of the old score
 rating with their old tiers (20 Easy, 164 Medium, 278 Hard, 153 Expert, 95 Master). Many of its Expert and Master
-levels need steps off the ladder.
+levels need steps off the ladder, trials among them: with trials gone from the game, its rebuild matters more.
 
-**Not released.** Four changesets wait in `.changeset/`. No What's new entry (the owner decides).
+**Not released.** Thirteen changesets wait in `.changeset/`. No What's new entry (the owner decides).
 
 ## The test pack
 
-Fifty generated levels to judge by playing: every tier, small boards to the largest, plain counts to every clue,
-hexagons, octagons and blocks.
+Generated levels to judge by playing: small boards to the largest, plain counts to every clue, hexagons, octagons
+and blocks. Rounds 1 and 2 were fifty levels of every tier; round 3 is thirty: two blocks Mediums, four Hards, twelve
+Experts, twelve Masters.
 
 - Play: `pnpm dev`, open `/hive/try` (dev builds only). Each level has verdict buttons (Too easy, Fits, Too hard,
   Unfair) and a note; "Copy results" gives a text table and the median seconds per step by grade. All of it is kept in
@@ -83,6 +94,7 @@ hexagons, octagons and blocks.
 |---|---|---|---|
 | 1 | 2026-12-21, commit `b6dbfcb` (`pack.json` there) | ids `pack-NN` | 1 to 21, results below |
 | 2 | 2026-12-21, commit `8f1d546` | ids `pack2-NN` | 1 to 37 (2026-12-22); 38 to 50 not played |
+| 3 | 2026-12-22 | ids `pack3-NN`, 30 levels | not yet |
 
 ## Findings
 
@@ -362,8 +374,9 @@ Easy felt like a Medium, no Hard was a count of the honey left. What is left:
 
 - Blocks on Medium: 16 too hard (a patch with a run-marked count, and a patch with the honey left), 11 "barely".
   Their times are 0.84 and 0.89 of the par, the hexagon Mediums' 0.32, the octagons' 0.41 and 0.66.
-- 22 too easy: the only hexagon Hard with a single grade 3 step (17 to 21, 23 and 28 have two or more). Octagon and
-  block Hards with one such step fit (24 "maybe slightly too easy").
+- 22 too easy: the only hexagon Hard with a single *place* of grade 3, one set of clues to find (19 and 28 have one
+  grade 3 step too, but with two places in it; the others two steps or more). Octagon and block Hards with one place
+  fit (24 "maybe slightly too easy"). (First written here as "a single grade 3 step": 19 and 28 showed that wrong.)
 
 **Expert does not hold.** Of nine played, five too hard, one too easy, and a tip on eight. What their grade 3 and 4
 steps are (the solver on each level, up to its grade):
@@ -396,25 +409,46 @@ par assumes a two-clue step costs 7 s more than a one-clue step; measured it is 
 grade 3 about 11 s more (14 assumed), grade 4 about 32 s more (30 assumed, seven steps only). So Easy and Medium
 pars are two to three times too long, Hard's about right.
 
-### Proposed after round 2 (not decided, nothing changed)
+### 2026-12-22: after round 2, decided and done
 
-1. **Master without trials; trials become Extreme or go.** Grade 5 would be what is too hard for Expert now (below),
-   and a level that needs a trial is off the campaign, the daily levels and plain Endless.
-2. **Expert's three-clue steps: number cells only, or two kinds with one line at most.** To grade 5 go: three kinds
-   in one step, two or more lines among three clues, three clues with the honey left unless all three are numbers
-   on cells. Open: whether 30's radius + line + count (played with a tip, "fits") speaks against it.
-3. **Octagons and blocks: a three-clue step is one grade higher** (as their windows count 1.3 times already).
-4. **Hexagon Hards need two grade 3 steps** (22).
-5. **Blocks on Medium: a pair with a patch is grade 3** (16), or no patches on a blocks Medium.
-6. **Par: grade 2 costs about 2 s, not 7; and Easy's base is too long.** From the reveal log, with the next round.
-7. A round 3 pack for Expert and Master only (Easy to Hard are settled), once 1 to 3 are decided.
+Proposed from the reading above: Master without trials; Expert's three-clue steps only of numbers on cells or of two
+kinds with one line clue at most; three clues a grade higher on octagons and blocks; a hexagon Hard with two places
+of its own grade; on blocks no pair with a patch on Medium; the par from the times; a round 3 for Expert and Master.
+
+The owner (2026-12-22): "I agree with your findings. I think dropping trials all together is a good idea, even on
+extreme mode in endless. Extreme can just have a lof of 3-type-clues and other harder clues which should be capped on
+master. I think it is not very fun to be stuck on one move just to move on to another move where players get stuck
+again. Not sure if there is a way to change the generator to try to space out the harder clues a bit more to make it
+more fun. Apply those changes now."
+
+All of it is in (`docs/hive-generator.md`, "After the second verdicts", has the table of what changed where, and the
+measurements). What came out of doing it:
+
+- **The new grades fit the verdicts.** Round 2's pack rated anew: the five Experts found too hard and level 30
+  (two mistakes and a tip, "fits") are Master; 29, 31 and 33 stay Expert; 16 is a Hard; all ten Masters need a trial
+  and are off the ladder.
+- **Spacing can be built in.** 22 of round 2's 34 Hard to Master levels had harder steps back to back (every Master,
+  up to five pairs). Thinning now refuses to bring two together; no tier allows it. Round 3's levels have none.
+- **Hard steps of a tier's own grade are rare finds.** A single try of the generator is quick (0.1 to 0.2 s) but
+  gives an Expert or Master with enough hard steps only now and then, before the change as after it; steering the
+  generator toward them did not help (three ways tried, see the generator document). So the floors were set to what
+  the verdicts call an Expert and a Master: an Expert a grade 4 step and three or four of grade 3 and up, a Master
+  two grade 5 steps and four or five. The Experts the owner found too hard held just that.
+- **A Master needs line clues** (or patches with other kinds): without them nothing is hard to hold together, and a
+  Master of counts, run marks and honey counts mostly comes out with one grade 5 step. Endless with such a pick
+  gives the nearest level, as before.
+- **Blocks are slow rather than hard**: about twice a hexagon level's time on Medium and Hard. The par has it now.
 
 ## Decided
 
 - The tiers stay as they are in kind; the campaign's start gets easier by its mix, not by softer Medium and Hard
   (proposed 2026-12-21 after round 1; the owner asked for the Easy to Hard changes on that basis).
 - The honey left is Medium's, never Easy's (2026-12-21; on 2026-12-20 it had been kept from Medium too).
-- Trials only on Master, at most three steps.
+- No trials at all, on no tier and not in an Extreme mode either (the owner, 2026-12-22, after playing Expert; until
+  then: only on Master, at most three steps).
+- Three clues of three kinds, or with two line clues, are Master's; Expert's three-clue steps are numbers on cells,
+  or two kinds with one line clue at most (2026-12-22; the owner's rule was "only 2 types ... max in expert").
+- Harder steps are spaced out (2026-12-22).
 - A tip is chosen by what follows it: a single clue first, else a harder step, never above the level's grade. A
   harder step that a single clue follows comes before an easy cell that only makes a harder step possible
   (2026-12-22).
@@ -431,14 +465,15 @@ pars are two to three times too long, Hard's about right.
    built by `tools/hive/build-levels.mjs`.
 2. **Lessons per technique.** Proposed: two or three levels per technique just before the tier that first asks for it
    (inside, honey left and counting before the first Medium; shared caps and one holds two before the first Hard;
-   three clues before Expert; what-if before Master): a small hexagon board with counts where it is needed once at an
+   three clues before Expert; Master has no technique of its own now): a small hexagon board with counts where it is needed once at an
    obvious spot, then one or two normal ones. The generator needs a check that a level needs the technique (as
    `needed` does for a clue), and for techniques of one grade a solver switch to turn a single one off.
-3. **Extreme.** After round 2 it would be where trials go (see "Proposed after round 2"). Feasible (the solver solves anything that needs no guess; the generator would stop capping), but close
-   to the old Expert and Master the owner called nearly unsolvable. Suggested: Endless only, after the campaign, as a
-   task of its own (a sixth tier touches points, the pips and the server for all three games, `docs/game-frame.md`).
-4. **Par.** Hexagon pars on Easy and Medium look twice too long; octagon and block pars got × 1.4 as a first guess.
-   Wait for the per-step times of round 2. The leaderboard's points wait for the same.
+3. **Extreme.** The owner (2026-12-22): no trials there either; "a lof of 3-type-clues and other harder clues which
+   should be capped on master", so Master's steps without Master's cap (`masterMax`), perhaps in wider windows. Not
+   built. Endless only, as a task of its own (a sixth tier touches points, the pips and the server for all three
+   games, `docs/game-frame.md`). Open with it: whether its harder steps are spaced out as everywhere else.
+4. **Par.** Fitted to the owner's round 2 times (2026-12-22): one player, 26 levels, no Master. To be checked with
+   round 3's times. The leaderboard's points still wait.
 5. **Octagons and blocks.** Whether the relief is enough, and what an Easy on blocks should be: its difficulty is
    seeing a cell's neighbours, which no rating changes. A press on a clue that lights the cells it counts would help
    more than any rule (not looked into).
@@ -457,13 +492,14 @@ pars are two to three times too long, Hard's about right.
 
 ## Next steps
 
-1. Round 2 is in "Findings" (2026-12-22): Easy to Hard hold, Expert does not, Master was not played.
-2. The owner decides on "Proposed after round 2"; then tune (`gradeOf`, `fewFor`, `lean`, `featuresFor`, `WIDE`) and
-   make round 3 for Expert and Master.
+1. The owner plays round 3 (30 levels at `/hive/try`) and sends the copied results; they go into "Findings". Worth
+   watching: whether Expert is now a tier between Hard and Master rather than a wall (7 to 18), whether Master
+   without trials is playable at all (19 to 30), the two blocks Mediums (1, 2), and whether the spacing is felt.
+2. Tune from them (`gradeOf` and its `of`, `shortfall`, `RELIEF`, `fewFor`, `featuresFor`, `WIDE`, `par.js`).
 3. Settle the campaign's shape and the technique lessons, then rebuild the campaign (`build-levels.mjs`, new ids are
    fine in Beta; never `--fresh` unasked) and check its first hundred levels against the owner's wishes.
 4. Go through the tips', the guide's and the tutorial's texts with the owner.
-5. Calibrate the par from the reveal log, then the points.
+5. The points, once the par has held for a round.
 6. Rebase onto `main`, run the checks, push.
 
 ## Checks after a change

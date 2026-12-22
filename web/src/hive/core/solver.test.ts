@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { parse } from './rules.js';
-import { CHAIN_MAX, gradeOf, solve } from './solver.js';
+import { gradeOf, mixOf, solve } from './solver.js';
 import { makeRng } from './random.js';
 import data from '../../../../server/internal/catalog/data/hive.json';
 
@@ -59,14 +59,15 @@ test('-2- around a cell rules out the cell that would join the two', () => {
   expect(b.n).toBe(ok.n);
 });
 
-test('three clues in a chain are taken together: a step of grade 4', () => {
+test('three clues in a chain are taken together: of line clues, a step of grade 5', () => {
   // a+b = 1, b+c = 1, a+c+d = 1: if a were honey, c would be too and a+c+d would be 2. So a is empty.
   const b = parse({ w: 4, h: 1, rows: ['eheh'], marks: ['q.q.'], lines: [] });
   b.lines = [[0, 1], [1, 2], [0, 2, 3]].map((cells) => ({ cell: cells[0], dir: 's', mod: 1, cells }));
-  expect(solve(b, { scale: 3, useTotal: false }).solved).toBe(false);
-  const r = solve(b, { scale: 4, useTotal: false });
+  // (three line clues: two or more of them among three clues are never Expert's work)
+  expect(solve(b, { scale: 4, useTotal: false }).solved).toBe(false);
+  const r = solve(b, { scale: 5, useTotal: false });
   expect(r.solved).toBe(true);
-  expect(r.steps.find((s) => s.grade > 1)).toMatchObject({ level: 2, grade: 4, tech: 'three' });
+  expect(r.steps.find((s) => s.grade > 1)).toMatchObject({ level: 2, grade: 5, tech: 'three', spots: 1, spotsLeft: 0 });
   expect(Array.from(r.state)).toEqual([0, 1, 0, 1]);
 });
 
@@ -121,21 +122,54 @@ test('the window of clues sets the grade: wider windows are harder', () => {
   expect(gradeOf(3, 'apart', false, 24, true)).toBe(5);
 });
 
-test('a short trial is the ladder\'s last step: a chain of at most three single clues, and never wrong', () => {
-  // (the campaign's levels were made before the ladder: many need a trial, some a longer one than the ladder has)
-  let trials = 0;
+test('three clues are graded by what they are: three kinds or two line clues are Master work', () => {
+  // (the owner's second test round, docs/hive-difficulty.md: a line clue's caps lie far from the others)
+  const of = (kinds: string[], tiling = 'hex') => mixOf(kinds.map((plain) => ({ plain })), tiling);
+  const cells = of(['count', 'count', 'count']);
+  expect(cells).toMatchObject({ kinds: 1, lines: 0, cells: 3 });
+  expect(gradeOf(3, 'mix', false, 12, false, cells)).toBe(4);
+  expect(gradeOf(3, 'mix', false, 12, false, of(['count', 'count', 'line']))).toBe(4); // two kinds, one line clue
+  expect(gradeOf(3, 'mix', false, 12, false, of(['count', 'patch', 'patch']))).toBe(4);
+  expect(gradeOf(3, 'mix', false, 12, false, of(['count', 'line', 'line']))).toBe(5); // two line clues
+  expect(gradeOf(3, 'mix', false, 12, false, of(['radius', 'line', 'count']))).toBe(5); // three kinds
+  expect(gradeOf(3, 'holds', false, 12, false, of(['radius', 'line', 'patch']))).toBe(5); // also when one holds the others
+  expect(gradeOf(3, 'holds', false, 12, false, cells)).toBe(3);
+  expect(gradeOf(3, 'mix', false, 19, false, of(['radius', 'line', 'count']))).toBe(0); // (never past the ladder's window)
+  // with the honey left: only three numbers on cells stay Expert work
+  expect(gradeOf(3, 'apart', false, 14, true, cells)).toBe(4);
+  expect(gradeOf(3, 'apart', false, 14, true, of(['line', 'line', 'line']))).toBe(5);
+  expect(gradeOf(3, 'apart', false, 14, true, of(['count', 'count', 'line']))).toBe(5);
+  // two clues are as they were, whatever they are
+  expect(gradeOf(2, 'over', false, 10, false, of(['line', 'patch']))).toBe(3);
+});
+
+test('on octagons and blocks three clues are a grade higher; on blocks two clues with a patch are never Medium work', () => {
+  const of = (kinds: string[], tiling: string) => mixOf(kinds.map((plain) => ({ plain })), tiling);
+  for (const tiling of ['oct', 'blocks']) {
+    const cells = of(['count', 'count', 'count'], tiling);
+    expect(gradeOf(3, 'mix', false, 12, false, cells)).toBe(5);
+    expect(gradeOf(3, 'mix', false, 18, false, cells)).toBe(0); // grade 5 on hexagons: off the ladder here
+    expect(gradeOf(3, 'holds', false, 12, false, cells)).toBe(4);
+    expect(gradeOf(3, 'apart', false, 14, true, cells)).toBe(5);
+    expect(gradeOf(3, 'mix', false, 12, false, of(['radius', 'line', 'count'], tiling))).toBe(5);
+    expect(gradeOf(2, 'over', false, 10, false, of(['count', 'count'], tiling))).toBe(3); // two clues as on hexagons
+  }
+  expect(gradeOf(2, 'in', false, 10, false, of(['patch', 'count'], 'blocks'))).toBe(3);
+  expect(gradeOf(2, 'in', false, 10, false, of(['count', 'count'], 'blocks'))).toBe(2);
+  expect(gradeOf(2, 'in', false, 10, false, of(['patch', 'count'], 'oct'))).toBe(2);
+  expect(gradeOf(2, 'in', false, 10, false, of(['patch', 'count'], 'hex'))).toBe(2);
+});
+
+test('no trial is on the ladder: the ladder never supposes, and what it decides is never wrong', () => {
+  // (the campaign's levels were made before the ladder: many need a trial, which only a solve without a scale takes)
+  let stuck = 0;
   for (const l of (data as any[]).slice(0, 200)) {
     const b = parse(l), r = solve(b, { scale: 5 });
-    for (const s of r.steps) {
-      expect(s.grade).toBeLessThanOrEqual(5);
-      if (s.level !== 3) continue;
-      trials++;
-      expect(s).toMatchObject({ grade: 5, tech: 'trial', depth: 1 });
-      expect(s.chain).toBeLessThanOrEqual(CHAIN_MAX);
-    }
+    for (const s of r.steps) { expect(s.grade).toBeLessThanOrEqual(5); expect(s.level).toBeLessThan(3); }
     for (let c = 0; c < b.n; c++) if (r.state[c] >= 0) expect(r.state[c]).toBe(b.honey[c]);
+    if (!r.solved) stuck++;
   }
-  expect(trials).toBeGreaterThan(5);
+  expect(stuck).toBeGreaterThan(5);
 });
 
 test('with a scale the solver takes no step beyond it; without one it solves whatever needs no guess', () => {
@@ -175,7 +209,7 @@ test('a clue holding two others that share no cells: the rest holds what is left
   b.lines = [[0, 1, 2, 3, 4], [0, 1], [2, 3]].map((cells) => ({ cell: cells[0], dir: 's', mod: 1, cells }));
   const r = solve(b, { useTotal: false, maxLevel: 2 });
   const s = r.steps.find((x) => x.cells.includes(4));
-  expect(s).toMatchObject({ level: 2, grade: 3, tech: 'holds' });
+  expect(s).toMatchObject({ level: 2, grade: 5, tech: 'holds' }); // (grade 3 with numbers on cells: these are line clues)
   expect(r.state[4]).toBe(1);
 });
 
@@ -186,7 +220,7 @@ test('a clue covered by two others that hold just its honey: their other cells a
   b.lines = [[1, 2, 3, 4], [0, 1, 2], [3, 4, 5]].map((cells) => ({ cell: cells[0], dir: 's', mod: 1, cells }));
   const r = solve(b, { useTotal: false, maxLevel: 2 });
   const s = r.steps.find((x) => x.cells.includes(0));
-  expect(s).toMatchObject({ level: 2, grade: 4, tech: 'three' });
+  expect(s).toMatchObject({ level: 2, grade: 5, tech: 'three' }); // (grade 4 with numbers on cells)
   expect(s!.cells).toContain(5);
   expect(r.state[0]).toBe(0);
   expect(r.state[5]).toBe(0);

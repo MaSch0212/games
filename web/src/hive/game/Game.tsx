@@ -30,7 +30,7 @@ import { createRenderer, reducedMotion } from './renderer.js';
 import { featuresOn } from './features-on';
 import { HelpDialog } from './HelpDialog';
 import { GuideDialog } from './GuideDialog';
-import { techsFor } from './guide-scenes.js';
+import { guideCard, techsFor } from './guide-scenes.js';
 import { tipCluesText } from './tip-clues';
 import { ModeTrack } from './ModeTrack';
 import { PLAY_SOUNDS } from './sounds';
@@ -439,7 +439,8 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
                 {/* which clues those are: a clue's own cells light up with it, so the note counts them by kind */}
                 <Show when={tipCluesText(board, tp)}>{(list) => <small>{t('tip.from', { list: list() })}</small>}</Show>
               </p>
-              <button type="button" data-sfx="open" onClick={() => openGuide(tp.tech)}>{t('guide.how')}</button>
+              {/* (a step no card explains, a trial on a level made before the ladder, has no way to one) */}
+              <Show when={guideCard(tp.tech)}><button type="button" data-sfx="open" onClick={() => openGuide(tp.tech)}>{t('guide.how')}</button></Show>
             </div>
           )}
         </Show>

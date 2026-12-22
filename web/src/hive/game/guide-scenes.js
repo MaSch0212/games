@@ -22,16 +22,15 @@ export const GUIDE = {
   three: { w: 4, h: 3, rows: ['eE.e', 'eEhh', 'hEeh'], marks: ['nn.n', 'nn..', '.nn.'] },
   // one honey left, and the 1 needs it among its two caps: the other two caps are empty
   count: { w: 3, h: 2, rows: ['eh.', 'eeE'], marks: ['n..', 'nnn'] },
-  // were the ringed cap honey: the top 1 is used up, both 2s need all their other caps, and the bottom 1 counts two
-  trial: { w: 4, h: 5, rows: ['.Eee', 'eheh', 'eEEe', '.hEe', 'eE.h'], marks: ['.nnn', 'n.n.', 'nnnn', '..nn', 'nn..'] },
 };
 
 /**
  * The techniques in the guide's order, easiest first, and the tier (1 Easy to 5 Master) whose levels first ask for each.
- * The honey left is simple to use, but no Easy level needs it (generator.js limitsFor): Medium.
+ * The honey left is simple to use, but no Easy level needs it (generator.js limitsFor): Medium. Master has no
+ * technique of its own: it asks for Expert's in wider windows and with clues that are harder to hold together.
  */
-export const GUIDE_ORDER = ['single', 'run', 'inside', 'left', 'count', 'overlap', 'holds', 'three', 'trial'];
-export const GUIDE_TIER = { single: 1, run: 1, inside: 2, left: 2, count: 2, overlap: 3, holds: 3, three: 4, trial: 5 };
+export const GUIDE_ORDER = ['single', 'run', 'inside', 'left', 'count', 'overlap', 'holds', 'three'];
+export const GUIDE_TIER = { single: 1, run: 1, inside: 2, left: 2, count: 2, overlap: 3, holds: 3, three: 4 };
 
 /**
  * The techniques a level of `tier` asks for beyond single clues (those of its tier and the tiers below), in the guide's
@@ -40,8 +39,8 @@ export const GUIDE_TIER = { single: 1, run: 1, inside: 2, left: 2, count: 2, ove
  */
 export const techsFor = (tier) => GUIDE_ORDER.filter((id) => GUIDE_TIER[id] > 1 && GUIDE_TIER[id] <= tier);
 
-/** The guide's card for a tip's technique (a step off the ladder has none of its own: the last card is the nearest). */
-export const guideCard = (tech) => (tech in GUIDE ? tech : 'trial');
+/** The guide's card for a tip's technique, or null: a step off the ladder (a trial) has none, no level made here asks for one. */
+export const guideCard = (tech) => (tech in GUIDE ? tech : null);
 
 /**
  * The level of a guide scene (rules.js format).

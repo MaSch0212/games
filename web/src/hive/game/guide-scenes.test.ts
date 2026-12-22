@@ -9,14 +9,14 @@ import { GUIDE, GUIDE_ORDER, GUIDE_TIER, guideCard, guideLevel, techsFor } from 
 
 /** How many clues a tip of each technique lights on its guide board, and whether it counts the honey left. */
 const LIT: Record<string, [number, boolean]> = {
-  single: [1, false], run: [1, false], left: [0, true], inside: [2, false], count: [1, true], overlap: [2, false], holds: [3, false], three: [3, false], trial: [4, false],
+  single: [1, false], run: [1, false], left: [0, true], inside: [2, false], count: [1, true], overlap: [2, false], holds: [3, false], three: [3, false],
 };
 
 describe('the strategy guide', () => {
   it('has a card for every technique a tip can name on a level made here', () => {
     expect([...GUIDE_ORDER].sort()).toEqual(TECHS.filter((t: string) => t !== 'deep').sort());
     expect(Object.keys(GUIDE).sort()).toEqual([...GUIDE_ORDER].sort());
-    for (const t of TECHS) expect(GUIDE_ORDER).toContain(guideCard(t));
+    for (const t of TECHS) expect(guideCard(t)).toBe(t === 'deep' ? null : t);
   });
   for (const id of GUIDE_ORDER) {
     it(`${id}: a tip on its board names it, lights the clues its text speaks of, and the board solves at its tier`, () => {
@@ -36,7 +36,9 @@ describe('the strategy guide', () => {
     expect(techsFor(1)).toEqual([]);
     expect(techsFor(2)).toEqual(['inside', 'left', 'count']);
     expect(techsFor(3)).toEqual(['inside', 'left', 'count', 'overlap', 'holds']);
-    expect(techsFor(5)).toEqual(GUIDE_ORDER.filter((id: string) => id !== 'single' && id !== 'run'));
+    // (Master asks for no technique of its own: Expert's, harder)
+    expect(techsFor(4)).toEqual(GUIDE_ORDER.filter((id: string) => id !== 'single' && id !== 'run'));
+    expect(techsFor(5)).toEqual(techsFor(4));
     for (const lang of Object.values(STRINGS) as Record<string, string>[]) expect(lang['guide.fresh']).toContain('{tier}');
   });
   it('every technique has its name and its line for a tip in each language, every card its text', () => {

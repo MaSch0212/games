@@ -679,8 +679,14 @@ taken only when no lower grade decides anything.
 | 2 | two clues, one's capped cells inside the other's (`inside`); one clue and the honey left (`count`, to 16) | 10 |
 | 3 | two clues that overlap (`overlap`): the owner's "exclusion"; a pair with a run mark (8); a clue that holds two others (`holds`, 12); `inside` to 16; `count` with one clue to 24, with two apart to 12 | 10 |
 | 4 | `overlap` to 14; three clues together (`three`, 12); `holds` to 18; `inside` to 24; `count` to 18 with two clues apart, 14 with two overlapping or three apart | 14 |
-| 5 | `overlap` to 20; `three` to 18; `holds` and `count` to 24; a **short trial** (`trial`): suppose the opposite, follow single clues, a clue breaks within `CHAIN_MAX` = 3 rounds | 20 |
-| 6 | beyond the ladder: wider windows, longer trials, trials following two clues, nested trials | |
+| 5 | `overlap` to 20; `three` to 18; `holds` and `count` to 24; and any three clues that are hard to hold together (below) | 20 |
+| 6 | beyond the ladder: wider windows, every trial (suppose the opposite and follow the clues until one breaks) | |
+
+Since the second verdicts (2026-12-22, "After the second verdicts" below) three clues are also graded by **what they
+are** (`mixOf`): of three kinds (a number on a cell, a honey count, a line clue, a patch), or with two line clues
+among them, they are grade 5 in any window of the ladder; with the honey left, when not all three are numbers on
+cells. On octagons and blocks any three clues are a grade higher (past 5: off the ladder), and on blocks two clues
+with a patch among them are never grade 2. **No trial is on the ladder** (grade 5 held a short one until then).
 
 `solve(board, { scale })` uses the ladder up to that grade and nothing else; without `scale` the solver also takes
 grade 6 steps, so any level that needs no guess is still solved (the editor, old levels).
@@ -693,12 +699,13 @@ grade 6 steps, so any level that needs no guess is still solved (the editor, old
 | Medium | 2 | |
 | Hard | 3 | at most `fewFor` = 2 + cells / 60 steps of grade 3 (more: Expert) |
 | Expert | 3 or 4 | at most `fewFor` steps of grade 4 (more: Master) |
-| Master | 4 or 5 | short trials; at most `masterMax` = 4 + cells / 40 steps of grade 5 |
+| Master | 4 or 5 | at most `masterMax` = 4 + cells / 40 steps of grade 5 |
 
 A level with a grade 6 step is `beyond`: the generator never makes one. `lean` is a level that holds too little of
-its tier's work (a Medium with one pair, a Hard without a grade 3 step, a Master with one grade 5 step): the generator
-counts it as a miss by one and prefers another try. A level that opens with a hard step (no single-clue start) is a
-miss by one too.
+its tier's work (`shortfall`: a Medium with one pair, a Hard without a grade 3 step, a Master with one grade 5 step):
+the generator counts it as a miss by one and prefers another try. A level that opens with a hard step (no
+single-clue start) is a miss by one too, and from Hard on one whose harder steps come right after one another
+(`spaced`).
 
 **The honey left stays out of Easy** ("What Easy and Medium may ask" above kept it out of Medium too; "After the
 first verdicts" below gave it to Medium): `limitsFor` solves Easy with `useTotal: false`, and `rate` rates a level that
@@ -707,14 +714,16 @@ came out Easy with the honey left from a solve without it; one that cannot do wi
 
 The owner's request for Master was "very hard but not unfair": no notes system, so no long chains to remember; trials
 allowed but short (two or three steps); a bit above hexcells.net's hardest. Hence trials only at grade 5 and only
-three rounds deep, and windows of at most 24 cells.
+three rounds deep, and windows of at most 24 cells. (After playing Expert in the second round the owner dropped
+trials altogether: see "After the second verdicts".)
 
 **The generator** grows and thins with `limitsFor(tier)`, the ladder up to the tier's grade (the cheap thinning pass with
 the tier below's). Nothing else
 changed: shapes, honey, marks, patches, pacing.
 
-**Tips** carry the technique (`TECHS` in `tips.js`: single, run, left, inside, overlap, holds, three, count, trial,
-deep) and always the clues: a trial's are the clues of its chain, traced back from the clue that breaks. A tip takes
+**Tips** carry the technique (`TECHS` in `tips.js`: single, run, left, inside, overlap, holds, three, count, and
+deep for a trial, which only a level made before or a player's own can ask for) and always the clues: a trial's are
+the clues of its chain, traced back from the clue that breaks. A tip takes
 the clues on the board before the honey left, unless counting is the easier grade. Which cell is chosen by what
 follows it: one a single clue follows, of the easiest step or else of a harder one up to the level's grade, else one
 that makes a harder step possible, and several cells as one tip when only together they lead on (`findTip`'s comment
@@ -722,8 +731,8 @@ has the order; the solver's `peek(g)` gives a grade's cells
 without the easier ones applied first; `docs/hive-difficulty.md`, 2026-12-22).
 
 **Par** (`par.js`): seconds per step by grade (find + 0, 7, 14, 30, 50 for grades 1 to 5, 4 more with the honey
-left), not measured on players yet: the reveal log (`games.hive.timelog`) now keeps each reveal's grade and technique
-for that.
+left) at first; since 2026-12-22 from the owner's times (find + 0, 4, 30, 45, 60, and 0.8 s of thought per cell a
+single clue decides; "After the second verdicts").
 
 **Measured** (hexagons unless said; 4 feature mixes × 2 seeds per size):
 
@@ -782,3 +791,71 @@ rare (a rough mix of 15 % Easy, 35 % Medium, 30 % Hard, 15 % Expert, 5 % Master 
 three lesson levels per solving technique just before the tier that first asks for it (the generator would need to
 check a level needs the technique, as `needed` does for a clue). An "Extreme" difficulty for Endless (levels off the
 ladder) was discussed for later: it is close to the old Expert and Master, and a sixth tier touches the shared frame.
+
+## After the second verdicts (2026-12-22)
+
+The owner played levels 1 to 37 of round 2 (`docs/hive-difficulty.md` has every verdict and note). Easy, Medium and
+Hard held (26 of 28 fit). Expert did not: five of nine too hard, a tip on eight. Master was not played: "expert was
+already very difficult, so my guess is that master will just be unreasonable to solve, especially with the trials
+strategy". Broken down by the clues of their grade 4 steps, the Experts that fit asked for three numbers on cells
+(also with the honey left) or a wide pair; those too hard asked for a line clue among three, three kinds of clue in
+one step, the honey left with line clues, or any of it on octagons.
+
+**Changed** (the owner: "Apply those changes now", and "dropping trials all together is a good idea, even on extreme"):
+
+| What | Where |
+|---|---|
+| No trial on the ladder. Grade 5 is the widest windows and the three-clue steps too hard for Expert; a level that needs a trial is `beyond` | `solver.js` `run` (`CHAIN_MAX` and the chain cap are gone) |
+| Three clues of three kinds, or with two line clues, are grade 5; with the honey left unless all three are numbers on cells | `gradeOf`'s `of`, `mixOf` |
+| On octagons and blocks three clues are a grade higher; on blocks two clues with a patch are grade 3 at least (a blocks Medium with patches was too hard) | `gradeOf` |
+| A hexagon Hard holds two places of its own grade (a step's `spots`: the sets of clues its cells rest on). Round 2's level 22, the one Hard found too easy, had one; 19 and 28 had one step with two and fit | `shortfall` (`lean` is `shortfall > 0`) |
+| Expert's floor: a grade 4 step and three of grade 3 and up (four on 80 capped cells and more). Master's: two grade 5 steps and four of grade 3 and up (five on 150 and more) | `shortfall` |
+| Harder steps (grade 3 and up) lie apart: at least `RELIEF` = 3 cells decided by easier steps between two of them | `classify.js` `stats.close`, `spaced`; kept by `thin` and `reopen`, a miss by one in `generate` |
+| `reopen` keeps what a level has of its tier (it took hard steps away from a level that was lean already) | `generator.js` |
+| The par from the owner's times; octagons × 1.6, blocks × 2 | `par.js` |
+| The guide's "What if" card is gone; a tip on a step no card explains (a trial on an older level) says what to do and has no button to the guide | `guide-scenes.js`, `Game.tsx`, `strings.ts` |
+
+**Spacing.** The owner: "It is not very fun to be stuck on one move just to move on to another move where players
+get stuck again." In round 2's pack 22 of the 34 Hard to Master levels had two harder steps with fewer than three
+easy cells between them (3 of 12 Hards, 9 of 12 Experts, every Master, up to five such pairs in one). The solver takes a harder step only when no easier one
+is left, so two in a row are two moments of being stuck. Thinning now refuses a clue's removal when it would bring
+two harder steps together. A Master allowed one such pair hit a little more often (38 of 60 against 33): not worth a
+second rule, so none on any tier.
+
+**The new grades against the verdicts.** Round 2's pack rated anew: the five Experts found too hard and level 30
+(played with two mistakes and a tip, "fits") come out Master, with one to three grade 5 steps and four or five of
+grade 3 and up; 29, 31 and 33 (too easy, fits, fits) stay Expert; the blocks Medium found too hard (16) is a Hard;
+every Master of that pack is `beyond` (it needs a trial).
+
+**What a single try gives** (measured, hexagons 22 × 12, every clue, 100 tries each): the generator makes a level in
+0.1 to 0.2 s and relies on tries. A try comes out at the asked tier about half the time; with a grade 4 step and four
+or more of grade 3 and up in 9 of 100, five or more in 3; Master with two grade 5 steps and four or more in 19, five
+or more in 11, six or more in 7. Before the change it was no better (Expert 4 of 50 tries, Master 2 of 50): the old
+floors were met by trying up to 80 times. Hence the floors above, which are also what the verdicts say an Expert and
+a Master hold.
+
+**Tried and dropped** (neither raised the share of tries that hit): steering the thinning (of the next four or
+eight clues that could go, the one after which the level lacks least of its tier), steering the growing (of eight or
+sixteen start cells, the one that leaves a hard step to take), and thinning all the way at the grade below first.
+Steps of exactly the tier's grade are rare in a board whatever order the clues go in; what helps is a floor that
+fits and another try.
+
+**Measured after the change** (4 sizes 14 × 9 to 26 × 14 × 5 clue mixes, one seed): Hard hits 59 of 60 across the
+three tilings (0.2 to 0.3 s on average, 1.4 s at most), Expert 50 of 60 (0.8 to 1.1 s, 3.9 s at most), Master 33 of
+60 (1.1 to 1.9 s, 7.5 s at most; before the change 7 of 20 on hexagons). The misses are lean levels: plain counts
+only, and Master without line clues (its own steps need them: of twelve seeds for 18 × 10 with run marks, `?` and
+honey counts none had two). Full size Master (`bench.mjs`): 0.5 to 12 s on the three tilings.
+
+**The par** from 26 levels the owner played without a tip. Their time over the old par: Easy 0.2 to 0.4, Medium on
+hexagons 0.3, Hard about 0.8; blocks on Medium 0.85 where hexagons were 0.3. The longest pause per step was (median)
+7.4 s with a single clue, 8.6 s at grade 2, 18.8 s at grade 3, 39.5 s at grade 4 (seven steps). Whole levels with
+grade 3 steps took longer than those pauses add up to (a least-squares fit over the hexagon levels gave about 1.7 s
+per cell and 40 s per grade 3 step, on fourteen levels). Set: 0.8 s of thought per cell of a single clue, + 4, 30, 45
+and 60 s for grades 2 to 5, octagons × 1.6, blocks × 2. With it the owner's times are 0.3 to 0.65 of the par on
+Easy, 0.4 to 0.9 on Medium, 0.5 to 1.1 on Hard (one Medium 1.6, one octagon Hard 1.6). One player: a first fit.
+
+The round 3 pack (`pack3-NN`): 30 levels, two blocks Mediums, four Hards, twelve Experts and twelve Masters; every
+slot hit on the first seed but two. Its Experts' grade 4 steps are three numbers on cells, wide pairs and counts with
+the honey left; its Masters' grade 5 steps are two line clues with a third clue, three kinds, and on octagons and
+blocks three clues of any kind.
+

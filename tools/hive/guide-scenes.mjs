@@ -15,7 +15,7 @@ const want = args.length ? args : TECHS.filter((t) => t !== 'deep');
 const rng = makeRng(seed);
 const pick = (a, b) => a + Math.floor(rng() * (b - a + 1));
 /** How many clues a tip of the technique lights. */
-const CLUES = { single: [1, 1], run: [1, 1], left: [0, 0], inside: [2, 2], overlap: [2, 2], holds: [3, 3], three: [3, 3], count: [1, 2], trial: [2, 6] };
+const CLUES = { single: [1, 1], run: [1, 1], left: [0, 0], inside: [2, 2], overlap: [2, 2], holds: [3, 3], three: [3, 3], count: [1, 2] };
 const best = Object.fromEntries(want.map((t) => [t, []]));
 
 for (let k = 0; k < tries; k++) {

@@ -1,6 +1,6 @@
 // Hive's level generator: a comb, its honey, then clues grown until the solver gets through, then thinned until the
 // level is as hard as asked. Every level it returns can be solved without a guess (the solver proves it).
-import { TIERS, lean, rate, starLines, within } from './classify.js';
+import { TIERS, lean, rate, shortfall, spaced, starLines, within } from './classify.js';
 import { makeRng, shuffle } from './random.js';
 import { APART, HIDDEN, NONE, PLAIN, RADIUS, TOGETHER, atHole, isTogether, linesClash, makeLine, parse, serialize } from './rules.js';
 import { latticeOf } from './lattice.js';
@@ -40,11 +40,12 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries
   let best = null;
   // how far a level is from what was asked: its tier first, then the asked features it does not use, then (Hard and
   // up) a long stretch of easy moves, which plays like scrolling
-  // (more than half the board, or 60 cells, in one run), and a level lean for its tier (classify.js); a level teaching a feature
+  // (more than half the board, or 60 cells, in one run), a level lean for its tier and one whose harder steps come
+  // one right after the other (classify.js `spaced`); a level teaching a feature
   // that can be solved without it is far off
   const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length +
     (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) +
-    (lean(c.rating, tier) ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) +
+    (lean(c.rating, tier) ? 1 : 0) + (tier >= 3 && !spaced(c.rating) ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) +
     // a step off the ladder: what a solver finds, not a player
     (c.rating.beyond ? 10 : 0) +
     // a level that opens with a hard step: nothing to get going on
@@ -765,7 +766,10 @@ function thin(rng, board, features, tier, limits, teach) {
     }
   }
 
-  /** Tries each item; returns those it could not take away. */
+  /**
+   * Tries each item; returns those it could not take away. A clue goes when the level stays within its tier and its
+   * harder steps stay apart (classify.js `spaced`).
+   */
   function pass(list, lim, budget) {
     const kept = [];
     for (const it of list) {
@@ -782,7 +786,7 @@ function thin(rng, board, features, tier, limits, teach) {
       const s = solve(board, lim);
       if (s.solved) {
         const r = rate(board, s);
-        if (within(r, tier)) { if (it.kind === 'hide') hideLeft--; continue; }
+        if (within(r, tier) && (tier < 3 || spaced(r))) { if (it.kind === 'hide') hideLeft--; continue; }
       }
       undo();
       kept.push(it);
@@ -831,9 +835,10 @@ function reopen(rng, board, features, tier, limits, teach) {
   const s0 = solve(board, limits), r0 = rate(board, s0);
   if (!s0.solved) return;
   const missing0 = unused(board, features, s0).length;
-  // pacing as the generator judges it: a run of easy moves over half the board (or 60 cells), a level lean for its tier
+  // pacing as the generator judges it: a run of easy moves over half the board (or 60 cells), what the level lacks of
+  // its tier (opening cells takes hard steps away) and its harder steps apart
   const goal = (st) => Math.min(60, st.capped / 2);
-  const paced0 = r0.stats.longest <= goal(r0.stats), lean0 = lean(r0, tier);
+  const paced0 = r0.stats.longest <= goal(r0.stats), lack0 = shortfall(r0, tier), spaced0 = spaced(r0);
   const taught0 = teach ? teaches(board, teach, limits) : 0;
   const easy = [];
   for (const st of s0.steps) if (st.level === 1) for (const c of st.cells) easy.push(c);
@@ -850,7 +855,7 @@ function reopen(rng, board, features, tier, limits, teach) {
     if (!s.solved) return false;
     const r = rate(board, s);
     return r.tier === r0.tier && unused(board, features, s).length <= missing0 && (!teach || teaches(board, teach, limits) <= taught0) &&
-      (!paced0 || r.stats.longest <= goal(r.stats)) && (lean0 || !lean(r, tier));
+      (!paced0 || r.stats.longest <= goal(r.stats)) && shortfall(r, tier) <= lack0 && (!spaced0 || spaced(r));
   };
   let budget = 16;
   const tried = new Set();
