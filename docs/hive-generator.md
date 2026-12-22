@@ -877,3 +877,24 @@ Measured after it, as above: Hard 59 of 60, Expert 48 of 60 (was 50), Master 34 
 level of its tier. The pack made anew (`pack4-NN`): every slot hit, 25 of 30 levels the same as round 3's (9, 11,
 19, 20 and 21 are new), no Expert counts the honey against three clues.
 
+## The campaign made anew (2026-12-22)
+
+The campaign was the last thing still made by the old score rating: many of its Expert and Master levels needed a
+step off the ladder. `core/campaign.js` is a new plan (an introduction that teaches, a main part with every clue
+mixed; `docs/hive-difficulty.md` has the shape and why), and all 710 levels were generated anew:
+`build-levels.mjs --fresh --workers 18`, two minutes, every level on its slot's tier.
+
+**Lessons on a technique** are picked, not built: the generator is unchanged. For such a slot the build tries seeds
+on a tiny board (up to 800 on Medium, 500 on Hard, 400 on Expert) and scores each level by what it asks for
+(`techniqueSteps` in `core/tips.js`: the solver's steps taken as a tip takes them, each with its technique and
+variation): 60 off when the technique is missing, 40 for each technique taught later, 5 when the variation wanted is
+missing, 2 for each other harder step, 1 for each use of the technique beyond two. Measured on tiny Mediums with
+counts only: 95 % ask for one inside another and for a count with the honey left together, about 3 % for one inside
+another alone, under 2 % for the count alone, under 1 % for the honey left. On tiny Hards two clues that overlap
+alone come in about 5 %; a clue that holds two others is the rarest. Three clues alone come in about 8 % of tiny
+Experts. The generator's own judgement only breaks ties there: it wants more of a tier's work than a lesson has
+(`lean`).
+
+Tiers: 121 Easy, 243 Medium, 228 Hard, 106 Expert, 12 Master. Par, median / longest in minutes: 1.2 / 3.8, 1.8 / 5.9,
+3.6 / 8.7, 6.1 / 10.0, 9.6 / 17.7. `campaign-ids.json` pins the 575 hexagon levels again (all ids are new).
+

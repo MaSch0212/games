@@ -69,12 +69,11 @@ techniques new on it (Master has none of its own).
 
 **The par** is fitted to the owner's times of round 2 (one player; `par.js`).
 
-**What uses it.** Endless, the daily and holiday levels (made by the server from the bundle) and the test pack.
-**The campaign does not:** `server/internal/catalog/data/hive.json` still holds the 710 levels of the old score
-rating with their old tiers (20 Easy, 164 Medium, 278 Hard, 153 Expert, 95 Master). Many of its Expert and Master
-levels need steps off the ladder, trials among them: with trials gone from the game, its rebuild matters more.
+**What uses it.** Endless, the daily and holiday levels (made by the server from the bundle), the test pack, and
+since 2026-12-22 **the campaign**: all 710 levels made anew by the ladder (the finding of that day, "the campaign
+made anew"), 121 Easy, 243 Medium, 228 Hard, 106 Expert and 12 Master, none with a step off the ladder.
 
-**Not released.** Twenty-two changesets wait in `.changeset/`. No What's new entry (the owner decides).
+**Not released.** Twenty-three changesets wait in `.changeset/`. No What's new entry (the owner decides).
 
 ## The test pack
 
@@ -700,7 +699,34 @@ Not done with this: the tips' own lines (open decision 7) are as they were, and 
     bad and cost height). So: one thin line where the lessons end, and perhaps a small mark on a lesson's tile,
     which costs no height. Built with the campaign.
 
-The campaign's rebuild waited for this and can start now: the lessons per technique (open decision 2) rest on this
+- **The campaign made anew (2026-12-22, the owner: "rebuilt the hive campaign as we discussed").**
+  `core/campaign.js` is the agreed shape (open decision 1) with the lessons (decision 2):
+  - *Introduction*, 65 levels, never Hard: basics (two lessons on one clue, three Easy), then Medium's techniques
+    (two lessons each on one inside another, the honey left, counting the rest, then three Medium), then a chapter
+    per clue (two lessons with only that clue, then Easy and Medium with every clue met so far, on small boards),
+    then octagons and blocks, a chapter each (an intro of counts, then Easy, Easy, Medium).
+  - *Main part*, 645 levels, every clue mixed: Easy and Medium for 28 levels, then Hard (level 98), Expert from level
+    289 (41 %), Master from level 608 (the last 15 %, 12 in all, about one in eight there, the last level one of
+    them); every sixth level a breather; octagons and blocks at every tenth level each, a difficulty lower. Two
+    lessons per technique right before the first level of the difficulty that asks for it: shared caps and one holds
+    two at 94 to 97, three clues at 287 and 288.
+  - *The mix*: 17 % Easy, 34 % Medium, 32 % Hard, 15 % Expert, 2 % Master (the rough 5 % of Master did not fit
+    "only in the last 15 % and one in eight there"; the rule won). Par, median / longest in minutes: 1.2 / 3.8,
+    1.8 / 5.9, 3.6 / 8.7, 6.1 / 10.0, 9.6 / 17.7; over ten minutes only the four long Masters of the last twentieth.
+  - *How a lesson is made*: no change to the generator. The build tries seeds on a tiny board until a level asks for
+    the technique and for none taught later, preferring the variation wanted and few other harder steps
+    (`lessonOff`; `techniqueSteps` in `core/tips.js` tells what a level asks for). Of generated Mediums on 7 × 5
+    about 3 % ask for one inside another alone and under 1 % for the honey left; "one holds two" is the rarest (its
+    two lessons took a minute of the build's two). Found: both lessons on the honey left show "none left" (no level
+    with "all that is left" came up in 800 seeds), and both come with a step of one inside another, taught before.
+  - *In the overview*: a lesson's tile has a violet corner (the owner chose against a bulb: it reads as a tip
+    used), and one line, "All clues taught", stands where the introduction ends. Chapter headings stay out.
+  - Built with `build-levels.mjs --fresh --workers 18` in two minutes; every level on its slot's difficulty. All ids
+    are new (Beta): players' campaign results start over. `campaign-ids.json` pins the 575 hexagon levels again.
+  - **Not as the owner put it:** the line says "All clues taught", not "everything": the lessons on Hard's and
+    Expert's techniques stand later, right before those difficulties begin (decision 2), marked on their tiles.
+
+The campaign's rebuild waited for this: the lessons per technique (open decision 2) rest on this
 list.
 
 ## Decided
@@ -730,12 +756,12 @@ list.
 - Two lesson levels per technique in the campaign, before the tier that first asks for it (open decision 2).
 - The help's layout: D, one viewer for all three games, the solving techniques as the second tab of Hive's help (the
   owner, 2026-12-22: "D looks good", "Yes, build it"). Built.
-- The campaign's shape as proposed in open decision 1 (the owner, 2026-12-22: "yes, sounds good"). Not built yet.
+- The campaign's shape as proposed in open decision 1 (the owner, 2026-12-22: "yes, sounds good"). Built that day.
 - Hive is in Beta: the campaign may be built anew with new ids.
 
 ## Open decisions (the owner's)
 
-1. **The campaign's shape.** Proposed, not decided: a teaching part (each clue with a few Easy, then a few Medium
+1. **The campaign's shape: decided and built** (2026-12-22, the finding "the campaign made anew"). As proposed: a teaching part (each clue with a few Easy, then a few Medium
    levels on small hexagon boards, no Hard; octagons and blocks each in a chapter of their own later, a tier lower),
    then a main part from Easy up again with everything mixed, Expert from about 40 % of the way, Master only in the
    last 15 % and about one level in eight there, a breather every fifth or sixth level. Rough mix: 15 % Easy, 35 %
@@ -745,9 +771,8 @@ list.
    before the difficulty is introduced that uses that technique"). Two levels per technique just before the tier that
    first asks for it (inside, honey left and counting before the first Medium; shared caps and one holds two before
    the first Hard; three clues before Expert; Master has no technique of its own now): a small hexagon board with
-   counts where it is needed once at an obvious spot. Not built: the generator needs a check that a level needs the
-   technique (as `needed` does for a clue), and for techniques of one grade a solver switch to turn a single one off.
-   It is built with the campaign, after the tutorial dialog's redesign.
+   counts where it is needed once at an obvious spot. Built with the campaign (2026-12-22): the build picks such a
+   level from generated ones, the generator is as it was.
 3. **Extreme.** The owner (2026-12-22): no trials there either; "a lof of 3-type-clues and other harder clues which
    should be capped on master", so Master's steps without Master's cap (`masterMax`), perhaps in wider windows. Not
    built. Endless only, as a task of its own (a sixth tier touches points, the pips and the server for all three
@@ -775,8 +800,8 @@ list.
 1. The ladder stands (round 3 played in part, all fitting; the owner tests no more). Not judged by play: the
    octagon and block Experts and Masters and most hexagon Masters. Tune only on what players say.
 2. Go over the open decisions with the owner (asked for on 2026-12-22), the campaign first.
-3. Settle the campaign's shape and the technique lessons, then rebuild the campaign (`build-levels.mjs`, new ids are
-   fine in Beta; never `--fresh` unasked) and check its first hundred levels against the owner's wishes.
+3. The campaign is rebuilt (2026-12-22). The owner has not played it: its first hundred levels against the wishes,
+   and the lessons (do they show their technique at an obvious spot?).
 4. Go through the tips', the guide's and the tutorial's texts with the owner.
 5. The points, once the par has held for a round.
 6. Rebase onto `main`, run the checks, push.

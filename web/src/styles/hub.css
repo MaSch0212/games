@@ -67,7 +67,13 @@ a.lvl:hover { background: var(--panel-hover); text-decoration: none; }
 .lvl[data-tier="1"] { --tier: #5ed39a; } .lvl[data-tier="2"] { --tier: #7ec8ff; } .lvl[data-tier="3"] { --tier: #ffb547; }
 .lvl[data-tier="4"] { --tier: var(--danger); } .lvl[data-tier="5"] { --tier: #c58bff; }
 .level-grid { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
-#level-list { overflow: visible; padding-right: 0; } /* the game page's popup scrolls this list; here the badges must stick out */
+#level-list, #level-list-main { overflow: visible; padding-right: 0; } /* the game page's popup scrolls this list; here the badges must stick out */
+/* a lesson's tile (a level that brings a clue or a technique): a corner in the colour the solving techniques have */
+.lvl.lesson::before { content: ""; position: absolute; top: -1px; left: -1px; width: 15px; height: 15px; border-top-left-radius: inherit; background: #dca8ff; clip-path: polygon(0 0, 100% 0, 0 100%); }
+:root[data-theme="light"] .lvl.lesson::before { background: #8a3fd1; }
+/* where a campaign's introduction ends: one thin line with its name, between the two grids */
+.lessons-end { display: flex; align-items: center; gap: 0.75rem; margin: 0.6rem 0; font-size: 0.8125rem; color: var(--muted); }
+.lessons-end::before, .lessons-end::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 #sentinel { height: 1px; }
 
 /* endless */

@@ -1,23 +1,20 @@
-// The campaign's plan (spec "Campaign"): a chapter per feature, each a few levels that teach it alone and then Easy up
-// to Hard or Expert with everything met so far; a challenge chapter; then a tail of Hard to Master levels. The build
-// (tools/hive/build-levels.mjs) fills each slot with a generated level and keeps it by its key.
+// The campaign's plan (docs/hive-difficulty.md, "The campaign's shape"): an introduction that teaches, then a main part
+// with everything mixed. The build (tools/hive/build-levels.mjs) fills each slot with a generated level and keeps it by
+// its key.
+//
+// The introduction: a chapter per clue, each two lessons that teach it alone and then a few Easy and Medium levels
+// with every clue met so far, on small hexagon boards; right after the basics the three techniques Medium asks for,
+// two lessons each; at its end octagons and blocks, a chapter each. No Hard.
+// The main part: from Easy up again, every clue mixed. Hard after a short warm-up, Expert from about 40 % of the
+// campaign, Master only in its last 15 % and about one level in eight there; every sixth level a breather. Two
+// lessons per technique stand right before the first level of the difficulty that asks for it (Hard: shared caps,
+// one holds two; Expert: three clues). Octagons and blocks come at every tenth level each, a difficulty lower.
 import { clueMix } from './features.js';
 
-/** The chapters in play order: the help card each opens with and the features it adds. */
-export const CHAPTERS = [
-  { id: 'basics', adds: ['count'] },
-  { id: 'radius', adds: ['radius'] },
-  { id: 'line', adds: ['line'] },
-  { id: 'together', adds: ['together'] },
-  { id: 'apart', adds: ['apart'] },
-  { id: 'hidden', adds: ['hidden'] },
-  { id: 'lineRun', adds: ['lineRun'] },
-  { id: 'hole', adds: ['hole'] },
-  { id: 'patch', adds: ['patch'] },
-  { id: 'challenge', adds: [] },
-];
+/** How many levels the campaign has (as many as Crates'). */
+export const LENGTH = 710;
 
-/** Board sizes per tier (smaller to larger within a chapter). */
+/** Board sizes per tier (hexagon sizes; smaller to larger). */
 export const SIZES = {
   1: [[7, 5], [8, 6], [10, 7], [12, 8]],
   2: [[10, 7], [12, 8], [14, 9]],
@@ -25,123 +22,143 @@ export const SIZES = {
   4: [[18, 10], [20, 11], [22, 12]],
   5: [[22, 12], [26, 14], [33, 17]],
 };
+/** A lesson's board: tiny. */
 const TEACH = [[8, 6], [9, 7], [10, 7]];
-/** Tiers of each feature chapter after its teaching levels. */
-const STEPS = {
-  basics: [1, 1, 1, 2, 2],
-  radius: [1, 2, 2, 3, 3],
-  line: [1, 2, 2, 3, 3],
-  together: [2, 2, 3, 3],
-  apart: [2, 3, 3, 4],
-  hidden: [2, 3, 3, 4],
-  lineRun: [2, 3, 3, 4],
-  hole: [2, 3, 3, 4, 4],
-  patch: [1, 2, 2, 3, 3],
-};
-const CHALLENGE = [3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5];
+/** The introduction's boards per tier: small. */
+const SMALL = { 1: [[8, 6], [10, 7]], 2: [[10, 7], [12, 8]] };
 /**
- * The longest par a campaign level may have (s): most levels are short. Only the long slots (`long: true`, about 5 %, in
- * the finale: the challenge's last level and Masters of the tail as the share allows, on the biggest board) may run longer.
+ * The longest par a campaign level may have (s): most levels are short. Only the long slots (`long: true`: the Masters
+ * of the last twentieth, on the biggest board) may run longer.
  */
 export const PAR_MAX = 600;
 
 /**
- * The tail's tier at `i` of `n`: mostly Medium and Hard, as the owner asked (Hard the most, as in Crates), Expert coming
- * in after the first fifth and Master from the middle on, the most of both at the end; every sixth level a breather
- * (Medium, then Hard, by turns) as a pause from the hard ones. At the full tail (TAIL) the campaign has about 20 Easy,
- * 165 Medium, 275 Hard, 150 Expert and 100 Master levels.
+ * The introduction's chapters in play order. adds: the clue it brings (its help card opens the chapter). steps: the
+ * tiers of its levels after the lessons. tiling: a chapter on octagons or blocks. techs: lessons on techniques.
  */
-export function tailTier(i, n) {
-  if (i % 6 === 5) return Math.floor(i / 6) % 2 === 0 ? 2 : 3;
-  const p = i / Math.max(1, n);
-  const pool = p < 0.2 ? [2, 2, 3, 2, 3] : p < 0.45 ? [3, 2, 3, 4, 3] : p < 0.7 ? [3, 4, 3, 4, 5] : [4, 5, 3, 4, 5];
-  return pool[(i - Math.floor(i / 6)) % 5];
-}
-
-/** The tail's length for a campaign as long as Crates' (710 levels). */
-export const TAIL = 637;
-
-/** Where the other tilings come in: an intro level right after the chapter named. */
-const TILING_AFTER = { oct: 'together', blocks: 'hidden' };
+export const CHAPTERS = [
+  { id: 'basics', adds: ['count'], steps: [1, 1, 1] },
+  { id: 'medium', adds: [], techs: 2, steps: [2, 2, 2] },
+  { id: 'radius', adds: ['radius'], steps: [1, 1, 2, 2] },
+  { id: 'line', adds: ['line'], steps: [1, 1, 2, 2] },
+  { id: 'together', adds: ['together'], steps: [1, 2, 2] },
+  { id: 'apart', adds: ['apart'], steps: [1, 2, 2] },
+  { id: 'hidden', adds: ['hidden'], steps: [2, 2, 2] },
+  { id: 'lineRun', adds: ['lineRun'], steps: [2, 2, 2] },
+  { id: 'hole', adds: ['hole'], steps: [2, 2, 2] },
+  { id: 'patch', adds: ['patch'], steps: [1, 1, 2, 2] },
+  { id: 'oct', adds: [], tiling: 'oct', steps: [1, 1, 2] },
+  { id: 'blocks', adds: [], tiling: 'blocks', steps: [1, 1, 2] },
+];
 
 /**
- * The slots in play order: { key, chapter, tier, w, h, features, teach?, tiling?, long? }. `tail` adds that many Hard to Master
- * levels after the challenge (all features, sizes and tiers mixed by a fixed pattern). w and h are hexagon sizes: a
- * tiling slot's board is the one standing in for it (sizes.js).
+ * The techniques taught by lessons of their own (core/tips.js TECHS), by the tier that first asks for them: two
+ * levels each, one per variation where it has two (VARIANTS). One clue is the basics' own lessons; together and
+ * apart come with their clues' chapters.
  */
-export function campaignSlots(tail = 0) {
-  return withTilings(hexSlots(tail));
+export const TECH_LESSONS = {
+  2: [['inside', ['same', 'more']], ['left', ['none', 'all']], ['count', ['rest', 'fill']]],
+  3: [['overlap', ['numbers', 'line']], ['holds', ['used', 'used']]],
+  4: [['three', ['chain', 'knot']]],
+};
+/** The order the techniques are taught in: a lesson may ask for those before its own, never for a later one. */
+const TAUGHT = ['single', 'run', 'inside', 'left', 'count', 'overlap', 'holds', 'three'];
+
+/**
+ * The lessons on the techniques of `tier`: { key, chapter, tier, w, h, features, lesson, variant, allow }. A lesson's
+ * level asks for its technique (in that variation when one can be found) and for none taught later (`allow`).
+ */
+function techLessons(tier, chapter) {
+  return TECH_LESSONS[tier].flatMap(([tech, variants]) => variants.map((variant, i) => ({
+    key: `tech-${tech}-${i + 1}`, chapter, tier, w: TEACH[i][0], h: TEACH[i][1],
+    // (a line clue among the two takes line clues)
+    features: variant === 'line' ? ['count', 'line'] : ['count'],
+    lesson: tech, variant, allow: TAUGHT.slice(0, TAUGHT.indexOf(tech) + 1).filter((t) => t !== 'run'),
+  })));
 }
 
 /**
- * Octagons and blocks sprinkled in: each enters with an Easy intro of counts on its own after its chapter; then, counting
- * the levels after an intro that teach nothing, octagons at every tenth from the fifth and, once blocks are in, blocks at
- * every tenth from the tenth (about 10 %, then 20 %), never two in a row nor right after a teaching level (it waits for
- * the next slot). A tiling slot's key gets the tiling's name (a slot of its own: its level is made anew, the others
- * stay).
+ * The main part's tier at `i` of `n`, `before` levels into the campaign (the phases go by the place in the whole
+ * campaign). Every sixth level is a breather, easier than its neighbours. The last level is a Master.
  */
-function withTilings(hex) {
-  const out = [];
-  let k = -1, j = -1, due = null;
-  for (const [i, slot] of hex.entries()) {
-    const prev = out[out.length - 1];
-    if (!slot.teach && k >= 0 && j < 0 && k++ % 10 === 4) due = 'oct';
-    else if (!slot.teach && j >= 0) { const m = j++ % 10; if (m === 4 || m === 9) due = m === 4 ? 'oct' : 'blocks'; }
-    // a due tiling waits for a slot that follows neither a teaching level (a new clue is practised on hexagons first)
-    // nor another tiling
-    const tiling = due && !slot.teach && !prev?.teach && !prev?.tiling ? due : null;
-    if (tiling) due = null;
-    out.push(tiling ? { ...slot, key: `${slot.key}-${tiling}`, tiling } : slot);
-    for (const [t, after] of Object.entries(TILING_AFTER)) {
-      if (slot.chapter !== after || hex[i + 1]?.chapter === after) continue;
-      out.push({ key: `${t}-intro`, chapter: after, tier: 1, w: TEACH[1][0], h: TEACH[1][1], features: ['count'], tiling: t });
-      if (t === 'oct') k = 0; else j = 0;
-    }
-  }
-  return out;
+export function mainTier(i, n, before = 0) {
+  if (i === n - 1) return 5;
+  if (i === n - 2) return 3; // (a breath before the finale)
+  const q = (before + i) / Math.max(1, before + n);
+  const turn = Math.floor(i / 6) % 2;
+  if (i % 6 === 5) return q < 0.3 ? 1 : q < 0.62 ? 1 + turn : q < 0.85 ? 2 : 2 + turn;
+  const k = i - Math.floor(i / 6);
+  // the last 15 %: Master about one level in eight
+  if (q >= 0.85) return k % 7 === 6 ? 5 : [4, 3, 4, 4, 3, 4][k % 6];
+  const pool = q < 0.13 ? [1, 2, 1, 2, 2] : q < 0.24 ? [2, 2, 3, 2, 3] : q < 0.4 ? [3, 2, 3, 3, 2] : q < 0.62 ? [3, 4, 2, 3, 2] : [3, 4, 3, 4, 3];
+  return pool[k % 5];
 }
 
-function hexSlots(tail) {
-  const slots = [];
-  const have = [];
+/**
+ * The introduction's slots: { key, chapter, tier, w, h, features, teach?, lesson?, variant?, allow?, tiling? }. A
+ * lesson is a slot with `teach` (a clue), or `lesson` (a technique, with the techniques it may ask for in `allow`; or
+ * a tiling's intro).
+ */
+function introSlots() {
+  const slots = [], have = [];
   for (const ch of CHAPTERS) {
     have.push(...ch.adds);
-    const features = [...have];
-    if (ch.id === 'challenge') {
-      CHALLENGE.forEach((tier, i) => {
-        const sizes = SIZES[tier], last = i >= CHALLENGE.length - 2;
-        const [w, h] = last ? [33, 17] : sizes[i % sizes.length];
-        // the finale has nearly every clue: a mix per level, now and then one or two left out
-        slots.push({ key: `challenge-${i + 1}`, chapter: ch.id, tier, w, h, features: clueMix(`challenge-${i + 1}`), ...(i === CHALLENGE.length - 1 ? { long: true } : {}) });
-      });
-      continue;
-    }
-    // teaching levels: tiny, Easy (Medium for what needs two clues together), only this chapter's feature besides counts
+    const all = [...have];
     if (ch.id === 'basics') {
-      [[7, 5], [8, 6]].forEach(([w, h], i) => slots.push({ key: `basics-t${i + 1}`, chapter: ch.id, tier: 1, w, h, features: ['count'] }));
+      // the first two levels: one clue, in its two variations
+      [['full', [7, 5]], ['need', [8, 6]]].forEach(([variant, [w, h]], i) => slots.push({ key: `basics-t${i + 1}`, chapter: ch.id, tier: 1, w, h, features: ['count'], lesson: 'single', variant, allow: ['single'] }));
+    } else if (ch.techs) {
+      slots.push(...techLessons(ch.techs, ch.id));
+    } else if (ch.tiling) {
+      // an intro of counts on its own, as easy as its tiling gets
+      slots.push({ key: `${ch.id}-intro`, chapter: ch.id, tier: 1, w: TEACH[1][0], h: TEACH[1][1], features: ['count'], tiling: ch.tiling, lesson: ch.id });
     } else {
+      // two lessons: tiny, Easy (Medium for what needs two clues together), only this chapter's clue besides counts
       const feat = ch.adds[0];
       const base = feat === 'lineRun' || feat === 'hole' ? ['count', 'line', feat] : ['count', feat];
       const tier = feat === 'hidden' || feat === 'lineRun' || feat === 'hole' ? 2 : 1;
       [0, 1].forEach((i) => slots.push({ key: `${ch.id}-t${i + 1}`, chapter: ch.id, tier, w: TEACH[i][0], h: TEACH[i][1], features: base, teach: feat }));
     }
-    const steps = STEPS[ch.id];
-    steps.forEach((tier, i) => {
-      const sizes = SIZES[tier];
-      const [w, h] = sizes[Math.min(sizes.length - 1, Math.floor((i / steps.length) * sizes.length))];
-      slots.push({ key: `${ch.id}-${i + 1}`, chapter: ch.id, tier, w, h, features });
+    ch.steps.forEach((tier, i) => {
+      const sizes = SMALL[tier];
+      const [w, h] = sizes[Math.min(sizes.length - 1, Math.floor((i / ch.steps.length) * sizes.length))];
+      // (a tiling's first level after its intro: counts and line clues only)
+      const features = ch.id === 'medium' ? ['count'] : ch.tiling && i === 0 ? ['count', 'line'] : all;
+      slots.push({ key: `${ch.id}-${i + 1}`, chapter: ch.id, tier, w, h, features, ...(ch.tiling ? { tiling: ch.tiling } : {}) });
     });
-  }
-  const all = [...have];
-  for (let i = 0; i < tail; i++) {
-    const tier = tailTier(i, tail);
-    const sizes = SIZES[tier];
-    // a Master is a long one, on the biggest board, while the long ones so far are fewer than 5 % of the levels so far
-    const long = tier === 5 && slots.filter((x) => x.long).length + 1 <= Math.round((slots.length + 1) * 0.05);
-    const [w, h] = long ? [33, 17] : sizes[(i * 7 + 3) % sizes.length];
-    // nearly every clue: a mix per level, now and then one or two left out
-    const features = clueMix(`tail-${i + 1}`).filter((f) => all.includes(f));
-    slots.push({ key: `tail-${i + 1}`, chapter: 'tail', tier, w, h, features, ...(long ? { long: true } : {}) });
   }
   return slots;
 }
+
+/**
+ * The slots in play order: the introduction, then the main part up to `length` levels in all. w and h are hexagon
+ * sizes: a tiling slot's board is the one standing in for it (sizes.js). A slot of the main part on octagons or blocks
+ * has the tiling's name after its key.
+ */
+export function campaignSlots(length = LENGTH) {
+  const slots = introSlots();
+  const before = slots.length;
+  const lessons = [3, 4].reduce((n, t) => n + techLessons(t, 'main').length, 0);
+  const n = Math.max(0, length - before - lessons);
+  const taught = new Set();
+  for (let i = 0; i < n; i++) {
+    // octagons at every tenth level from the fifth, blocks from the tenth (about a fifth of the main part), a
+    // difficulty lower: their difficulty is also seeing a cell's neighbours
+    const tiling = i % 10 === 4 ? 'oct' : i % 10 === 9 ? 'blocks' : null;
+    const asked = mainTier(i, n, before);
+    const tier = tiling ? Math.max(1, asked - 1) : asked;
+    // the lessons of a difficulty's techniques, right before its first level
+    for (const t of [3, 4]) if (tier >= t && !taught.has(t)) { taught.add(t); slots.push(...techLessons(t, 'main')); }
+    const sizes = SIZES[tier];
+    // the Masters of the last twentieth are the long ones, on the biggest board
+    const long = tier === 5 && i >= n * 0.95;
+    const [w, h] = long ? [33, 17] : sizes[(i * 7 + 3) % sizes.length];
+    // nearly every clue: a mix per level, now and then one or two left out
+    const key = `main-${i + 1}${tiling ? '-' + tiling : ''}`;
+    slots.push({ key, chapter: 'main', tier, w, h, features: clueMix(`main-${i + 1}`), ...(tiling ? { tiling } : {}), ...(long ? { long: true } : {}) });
+  }
+  return slots;
+}
+
+/** Where the introduction ends: the index of the main part's first level. */
+export const introLength = () => introSlots().length;

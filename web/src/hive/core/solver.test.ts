@@ -168,7 +168,8 @@ test('on octagons and blocks three clues are a grade higher; on blocks two clues
 });
 
 test('no trial is on the ladder: the ladder never supposes, and what it decides is never wrong', () => {
-  // (the campaign's levels were made before the ladder: many need a trial, which only a solve without a scale takes)
+  // (the campaign was made anew with the ladder on 2026-12-22: none of its levels needs a step beyond it; before, many
+  // needed a trial, which only a solve without a scale takes)
   let stuck = 0;
   for (const l of (data as any[]).slice(0, 200)) {
     const b = parse(l), r = solve(b, { scale: 5 });
@@ -176,7 +177,7 @@ test('no trial is on the ladder: the ladder never supposes, and what it decides 
     for (let c = 0; c < b.n; c++) if (r.state[c] >= 0) expect(r.state[c]).toBe(b.honey[c]);
     if (!r.solved) stuck++;
   }
-  expect(stuck).toBeGreaterThan(5);
+  expect(stuck).toBe(0);
 });
 
 test('with a scale the solver takes no step beyond it; without one it solves whatever needs no guess', () => {

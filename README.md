@@ -685,12 +685,18 @@ The overview has four tabs: **Levels** (the campaign), **Challenges** (the daily
 `docs/game-frame.md`), **Endless** (levels made on the spot in a web worker, of a chosen difficulty and with features
 drawn by chance, or chosen in "Play custom": `core/endless.js`) and **Workshop**.
 
-The campaign's chapters, in play order (`core/campaign.js` `campaignSlots`, 101 levels): **Basics**, then one chapter per
-clue (**radius counts, line clues, together, apart, hidden counts, lines together and apart, lines in holes,
-patches**), each two small teaching levels that use only its clue, then Easy to Hard or Expert with every clue met so
-far; then the **Challenge** (12 levels, Hard to Master, the last two on the biggest board, 33 × 17) and a tail of 637
-levels, mostly Medium and Hard, Expert and Master coming in later, with every sixth a breather (Medium or Hard): 710
-levels in all, as many as Crates.
+The campaign (`core/campaign.js` `campaignSlots`, 710 levels, as many as Crates) is an introduction and a main
+part. The **introduction** (65 levels, never Hard) has a chapter per clue in play order: **Basics**, then **radius
+counts, line clues, together, apart, hidden counts, lines together and apart, lines in holes, patches**, each two
+small lessons that use only its clue and then a few Easy and Medium levels with every clue met so far; right after
+the basics come the techniques Medium asks for (one inside another, the honey left, counting the rest), two lessons
+each; at its end octagons and blocks, a chapter each. The **main part** starts from Easy again with every clue mixed:
+Hard after a short warm-up, Expert from about 40 % of the campaign, Master only in its last 15 % and about one level
+in eight there, every sixth level a breather, octagons and blocks at every tenth level each and a difficulty lower.
+Two lessons per technique stand right before the first level of the difficulty that asks for it (Hard: shared caps,
+one holds two; Expert: three clues). A lesson's level is picked from generated ones: it asks for its technique, in
+the variation wanted where one is found, and for none taught later (`lessonOff` in `tools/hive/build-levels.mjs`).
+The overview marks a lesson's tile with a violet corner and draws a line where the introduction ends.
 
 `core/` is plain JavaScript like the other games' (`tools/hive/*.mjs` import it without a build):
 
@@ -708,7 +714,7 @@ levels in all, as many as Crates.
 | `endless.js`, `server.js` | Endless, and the daily and holiday levels the server makes |
 
 `node tools/hive/build-levels.mjs` builds `server/internal/catalog/data/hive.json`: a generated level per slot, kept by
-its key, so a run keeps the levels already there (`--tail 637` makes the full tail, `--redo <key prefix>` makes those slots anew,
+its key, so a run keeps the levels already there (`--redo <key prefix>` makes those slots anew,
 `--fresh` starts over and changes every level and its id).
 `tools/hive/sample.mjs` makes a batch of levels for a review, `show.mjs` draws them, `bench.mjs` measures the
 generator's speed, `pack.mjs` makes the test pack (levels to judge the difficulty by, of several sizes and every tiling, played at `/hive/try` in

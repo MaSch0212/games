@@ -11,8 +11,11 @@ export type HiveLevel = {
   tier: number; label: string; stars: [number, number];
   /** a good player's time × 1.5, seconds (Swift) */
   par: number;
-  /** the campaign chapter (core/campaign.js), its slot, the features it may use, the feature it teaches */
-  chapter?: string; slot?: string; features?: string[]; teach?: string;
+  /**
+   * the campaign chapter (core/campaign.js), its slot, the features it may use; a lesson: the clue it teaches (teach),
+   * or the technique or tiling (lesson)
+   */
+  chapter?: string; slot?: string; features?: string[]; teach?: string; lesson?: string;
   /** Endless levels: their number in the player's list, and the "Play custom" choice they were made with */
   n?: number; custom?: { difficulty: string; feats: string[] };
   /** Daily and holiday levels: their date, or their holiday's days */

@@ -7,8 +7,14 @@ import { isSolvable } from './core/solver.js';
 const bySlot = new Map((levels as any[]).map((l) => [l.slot, l]));
 
 test('every campaign slot has its level, a tiling slot one of its tiling, sound and solvable', () => {
-  const slots = campaignSlots((levels as any[]).filter((l) => l.chapter === 'tail').length) as any[];
-  expect(levels.length).toBe(slots.length);
+  const slots = campaignSlots() as any[];
+  expect((levels as any[]).map((l) => l.slot)).toEqual(slots.map((s) => s.key));
+  // each on its slot's difficulty, a lesson marked as one
+  for (const [i, s] of slots.entries()) {
+    const l = (levels as any[])[i];
+    expect(l.tier, s.key).toBe(s.tier);
+    expect([l.teach, l.lesson], s.key).toEqual([s.teach, s.lesson]);
+  }
   for (const s of slots.filter((x) => x.tiling)) {
     const l = bySlot.get(s.key);
     expect(l, s.key).toBeTruthy();

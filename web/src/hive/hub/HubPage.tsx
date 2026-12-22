@@ -34,6 +34,8 @@ const TABS = [
 type Tab = (typeof TABS)[number]['id'];
 
 /** The help's pages after the basics, in the campaign's order: each clue, and the other combs where they come in. */
+/** Where the campaign's introduction ends: the main part's first level (core/campaign.js). */
+const INTRO = LEVELS.findIndex((l) => l.chapter === 'main');
 const HELP_FEATURES = ['radius', 'line', 'together', 'oct', 'apart', 'hidden', 'blocks', 'lineRun', 'hole', 'patch'];
 
 export function HubPage() {
@@ -55,6 +57,26 @@ export function HubPage() {
   const filters = createLevelFilters<(typeof LEVELS)[number]>(missing);
   const shown = createMemo(() => LEVELS.map((level, i) => ({ level, i }))
     .filter(({ level, i }) => !filters.active() || (playable(i) && filters.passes(level))));
+  // the introduction (a chapter per clue, with its lessons) and the main part are two grids with a line between them;
+  // a filter's matches are one list
+  const split = () => !filters.active() && INTRO > 0;
+  const tile = ({ level, i }: { level: (typeof LEVELS)[number]; i: number }) => {
+    const lesson = !!(level.teach || level.lesson);
+    return (
+      <Show when={playable(i)} fallback={
+        <button type="button" class="lvl" classList={{ lesson }} data-tier={level.tier} disabled aria-label={t('levelLocked', { n: i + 1 })}><span>{i + 1}</span><Icon name="lock" /></button>
+      }>
+        <A class="lvl" classList={{ lesson, done: save.isDone(level), current: i === up()?.i, 'in-play': progress.inProgress(level.id) }} data-tier={level.tier} href={`/hive/level/${i + 1}${filters.query()}`}
+          title={lesson ? t('lesson') : undefined}>
+          <span>{i + 1}</span>
+          <span class="stars"><Stars n={save.starsOf(level)} assisted={save.assisted(level.id)} /></span>
+          <span class="pips" title={t('label.' + level.label)}><Pips tier={level.tier} /></span>
+          <Badges flawless={save.flawless(level.id)} swift={save.swift(level.id)} />
+          <Show when={save.assisted(level.id)}><TipMark /></Show>
+        </A>
+      </Show>
+    );
+  };
   return (
     <>
       <div class="hub-top">
@@ -115,21 +137,11 @@ export function HubPage() {
             }}
           </Show>
           <Show when={!filters.active()}><HolidayLevels /></Show>
-          <VirtualGrid id="level-list" class="level-grid" items={shown()}>
-            {({ level, i }) => (
-              <Show when={playable(i)} fallback={
-                <button type="button" class="lvl" data-tier={level.tier} disabled aria-label={t('levelLocked', { n: i + 1 })}><span>{i + 1}</span><Icon name="lock" /></button>
-              }>
-                <A class="lvl" classList={{ done: save.isDone(level), current: i === up()?.i, 'in-play': progress.inProgress(level.id) }} data-tier={level.tier} href={`/hive/level/${i + 1}${filters.query()}`}>
-                  <span>{i + 1}</span>
-                  <span class="stars"><Stars n={save.starsOf(level)} assisted={save.assisted(level.id)} /></span>
-                  <span class="pips" title={t('label.' + level.label)}><Pips tier={level.tier} /></span>
-                  <Badges flawless={save.flawless(level.id)} swift={save.swift(level.id)} />
-                  <Show when={save.assisted(level.id)}><TipMark /></Show>
-                </A>
-              </Show>
-            )}
-          </VirtualGrid>
+          <VirtualGrid id="level-list" class="level-grid" items={split() ? shown().slice(0, INTRO) : shown()}>{tile}</VirtualGrid>
+          <Show when={split()}>
+            <p class="lessons-end"><span>{t('lessonsEnd')}</span></p>
+            <VirtualGrid id="level-list-main" class="level-grid" items={shown().slice(INTRO)}>{tile}</VirtualGrid>
+          </Show>
           <Show when={!shown().length}><p class="muted center">{filterText('noMatch')}</p></Show>
         </Match>
         </Switch>
