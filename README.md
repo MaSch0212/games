@@ -668,8 +668,10 @@ On every level, **tips** charge with play time (one in about 60 % of the level's
 three held, `core/tips.js`): a tip points at the next cell that can be worked out (chosen by what follows it: a cell a single clue follows,
 of the easiest step or else of a harder one up to the level's grade, else one that makes a harder step possible; up to four
 cells in one tip when only together they lead on: `findTip`; `tools/hive/tip-leads.mjs` measures it), rims the clues that settle it in
-violet (the caps they count and the honey they have are lit, the rest dimmed) and says in a note over the board which technique it is, how to think and
-which kinds of clue it rests on. A win after a tip gets silver stars and no
+violet (the caps they count and the honey they have are lit, the rest dimmed) and says in a note over the board which technique it is, in which
+variation (a line per variation, seventeen: what to look for, never the working out) and
+which kinds of clue it rests on. A tip nothing follows from says so and is not used up (`dead`). A press on any number, in the comb or beside it,
+lights the cells it counts (`hintKeyOf` in `game/input.ts`): no tip, it shows which cells touch. A win after a tip gets silver stars and no
 badge, and is kept only while the level has no win without one. The **strategy guide** is the second tab of the help, "Solving techniques"
 (`game/help-topics.tsx`; a tip's note opens the help there, at the example of the tip's own variation). Before a
 level the game shows what it brings that the player has not seen: new clues, then the examples of the techniques
@@ -686,7 +688,10 @@ the player carries the idea over.
 
 The overview has four tabs: **Levels** (the campaign), **Challenges** (the daily challenges and the holiday levels:
 `docs/game-frame.md`), **Endless** (levels made on the spot in a web worker, of a chosen difficulty and with features
-drawn by chance, or chosen in "Play custom": `core/endless.js`) and **Workshop**.
+drawn by chance, or chosen in "Play custom" with the comb's size: `core/endless.js`) and **Workshop**. "Play custom"
+also has **Extreme**, a difficulty above Master that only Endless has: a level rated Master with more harder steps
+than a Master (three of the hardest grade at least), which may follow each other directly, always with every kind of
+clue (`EXTREME` in `core/classify.js`).
 
 The campaign (`core/campaign.js` `campaignSlots`, 710 levels, as many as Crates) is an introduction and a main
 part. The **introduction** (65 levels, never Hard) has a chapter per clue in play order: **Basics**, then **radius
@@ -719,7 +724,8 @@ The overview marks a lesson's tile with a violet corner and draws a line where t
 `node tools/hive/build-levels.mjs` builds `server/internal/catalog/data/hive.json`: a generated level per slot, kept by
 its key, so a run keeps the levels already there (`--redo <key prefix>` makes those slots anew,
 `--fresh` starts over and changes every level and its id).
-`tools/hive/sample.mjs` makes a batch of levels for a review, `show.mjs` draws them, `bench.mjs` measures the
+`tools/hive/texts.mjs` writes one page with every text of the help, the tips and the notes in both languages, for a
+read-through. `tools/hive/sample.mjs` makes a batch of levels for a review, `show.mjs` draws them, `bench.mjs` measures the
 generator's speed, `pack.mjs` makes the test pack (levels to judge the difficulty by, of several sizes and every tiling, played at `/hive/try` in
 dev with a verdict to give on each). How the generator works, what was measured and the review rounds: `docs/hive-generator.md`.
 Where the work on the difficulty stands, the owner's verdicts per round and the decisions still open: `docs/hive-difficulty.md`.

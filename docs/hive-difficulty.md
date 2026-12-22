@@ -73,7 +73,7 @@ techniques new on it (Master has none of its own).
 since 2026-12-22 **the campaign**: all 710 levels made anew by the ladder (the finding of that day, "the campaign
 made anew"), 121 Easy, 243 Medium, 228 Hard, 106 Expert and 12 Master, none with a step off the ladder.
 
-**Not released.** Twenty-five changesets wait in `.changeset/`. A What's new entry tells players who have played Hive
+**Not released.** Thirty changesets wait in `.changeset/`. A What's new entry tells players who have played Hive
 of the new difficulty and the results that start over (the owner asked for it, 2026-12-22).
 
 ## The test pack
@@ -797,37 +797,45 @@ list.
    the first Hard; three clues before Expert; Master has no technique of its own now): a small hexagon board with
    counts where it is needed once at an obvious spot. Built with the campaign (2026-12-22): the build picks such a
    level from generated ones, the generator is as it was.
-3. **Extreme: decided** (the owner, 2026-12-22: "Build it now", "No spacing"). A sixth difficulty for Endless only:
-   Master's kinds of step without Master's cap on how many (`masterMax`), no trials, and its harder steps may follow
-   each other directly (the one difficulty without the spacing). On the device only, as all of Endless: no points.
+3. **Extreme: decided and built** (the owner, 2026-12-22: "Build it now", "No spacing"). A sixth difficulty in
+   Endless's "Play custom": rated Master, no trials, its harder steps may follow each other directly. **Not as
+   asked:** Master's cap was never what held a Master back (a Master has one or two of the hardest steps, far under
+   it), so lifting it made nothing harder. What does: every kind of clue (always, for an Extreme), every clue
+   thinned that can go, no cell opened afterwards, and the pick of many tries. The result has about one and a half
+   times to twice a Master's harder steps, three of the hardest at least; more would need a generator that lays
+   clues out for hard steps on purpose. `docs/hive-generator.md`, "Extreme", has the numbers. The owner has not
+   played one.
 4. **Par and points: decided** (the owner, 2026-12-22: "Keep both, refit later"). The par stays as fitted to round 2,
    the leaderboard's points as Crates'. Both are refitted from the times the server stores per win, once real
    players have played for some weeks (points are worked out on every request: no migration).
-5. **Octagons and blocks: decided** (the owner, 2026-12-22). A press on an open clue lights the cells it counts, on
+5. **Octagons and blocks: decided and built** (the owner, 2026-12-22). A press on an open clue lights the cells it counts, on
    every board, hexagons too: it shows neighbours, never an answer, costs nothing and is no tip. Octagon and block
    levels stay a difficulty lower in the campaign.
 6. **Medium is minimal: decided, it stays** (the owner, 2026-12-22: "Keep it").
-7. **The texts: decided** (the owner, 2026-12-22). A tip's line is per variation (seventeen, as the guide has
+7. **The texts: decided, the lines built, the read-through open** (the owner, 2026-12-22). A tip's line is per variation (seventeen, as the guide has
    examples), still naming the technique and what to look for and leaving the working out to the player. Every text
    (guide, tips, tutorial cards, English and German) goes on one page for the owner to read; what they find unclear
-   is fixed then.
-8. **A tip that leads nowhere: decided** (the owner, 2026-12-22: "Say so, and cost nothing"). Its note says that
+   is fixed then. The page: `node --experimental-strip-types tools/hive/texts.mjs <out.html>` (184 texts, numbered
+   like C12); made as an artifact for the owner on 2026-12-22, "Hive texts to read".
+8. **A tip that leads nowhere: decided and built** (the owner, 2026-12-22: "Say so, and cost nothing"). Its note says that
    nothing follows from the cell directly, and the tip is not used up; the win still counts as helped.
 9. **Merging and release: decided** (the owner, 2026-12-22: "You tell me when"). Everything is built on the branch;
    it goes to `main` by rebase (linear history) only on the owner's word. The release is theirs (the Release workflow).
 
-Also decided that day: a lesson's tile keeps the violet corner ("The violet corner is good, so keep it").
+Also decided that day: a lesson's tile keeps the violet corner ("The violet corner is good, so keep it"). And asked
+for while Extreme was built: "Play custom" lets the player choose the comb's size (auto, small 10 × 7, medium
+16 × 10, large 22 × 12, huge 33 × 17, as hexagon boards); built.
 
 ## Next steps
 
 1. The ladder stands (round 3 played in part, all fitting; the owner tests no more). Not judged by play: the
    octagon and block Experts and Masters and most hexagon Masters. Tune only on what players say.
-2. Go over the open decisions with the owner (asked for on 2026-12-22), the campaign first.
-3. The campaign is rebuilt (2026-12-22). The owner has not played it: its first hundred levels against the wishes,
-   and the lessons (do they show their technique at an obvious spot?).
-4. Go through the tips', the guide's and the tutorial's texts with the owner.
-5. The points, once the par has held for a round.
-6. Rebase onto `main`, run the checks, push.
+2. Every decision is made and built (2026-12-22, "The decisions" above).
+3. The owner has not played the new campaign: its first hundred levels against the wishes, and the lessons (do they
+   show their technique at an obvious spot?). Nor an Extreme.
+4. The owner reads the texts (the page "Hive texts to read", made by `tools/hive/texts.mjs`); fix what they name.
+5. The par and the points: refit from the times the server stores, once real players have played for some weeks.
+6. On the owner's word: rebase onto `main`, run the checks, push. The release is theirs.
 
 ## Checks after a change
 

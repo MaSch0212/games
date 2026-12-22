@@ -898,3 +898,38 @@ Experts. The generator's own judgement only breaks ties there: it wants more of 
 Tiers: 121 Easy, 243 Medium, 228 Hard, 106 Expert, 12 Master. Par, median / longest in minutes: 1.2 / 3.8, 1.8 / 5.9,
 3.6 / 8.7, 6.1 / 10.0, 9.6 / 17.7. `campaign-ids.json` pins the 575 hexagon levels again (all ids are new).
 
+## Extreme (2026-12-22)
+
+The owner asked for a difficulty above Master for Endless: Master's kinds of step without Master's cap on how many
+(`masterMax`), no trials, and no spacing between the harder steps.
+
+**The cap was not what holds a Master back.** Measured on Master's boards (40 tries each, every kind of clue): a
+Master has one or two steps of grade 5 (median 1, most 4) and four harder steps in all (grade 3 and up), against a cap
+of 5 to 9. Lifting the cap alone changed nothing. The solver takes the easiest step there is, so most cells of any
+level fall to single clues; the harder steps are the few bottlenecks thinning leaves.
+
+**What makes more of them**, in order of effect:
+
+- *Every kind of clue.* The hardest steps are three clues of three kinds or with two line clues. With counts only a
+  try held one step of grade 5 (most 1 in 40 tries, two harder steps in all); with counts and line clues a median of
+  1 and at most 4. So an Extreme always has all eight kinds, whatever the player chose.
+- *Thinning all the way.* For an Extreme every clue gets its turn with the tier's own limits and no budget (a try
+  still takes under a second), and no cell is opened afterwards (`reopen` gives a level something to start from and
+  takes harder steps away).
+- *No spacing*, as decided: a clue may go although two harder steps then follow each other.
+- *The pick of many tries.* A try is an Extreme when it is rated Master, is on the ladder and holds three steps of
+  grade 5 and, of grade 3 and up, four and one more per 50 capped cells (`shortfall`, tier 6). Single tries, medians:
+  five harder steps on 26 × 14 and six on 33 × 17 against four of a Master; the bar is what about one try in ten
+  holds. With every kind of clue one worker found one in 12 of 12 runs, within 8 seconds; the game runs three.
+  A stricter bar (five and one per 40) was missed by one worker in 4 of 12 runs, after up to 45 seconds.
+
+So an Extreme has about one and a half times to twice a Master's harder steps: for example 3/1/5 of grades 3/4/5 on
+183 caps, or 1/0/5 on 101. Not "a lot" more: for that the generator would have to lay clues out for hard steps on
+purpose, which it does not. When no try holds the bar within 30 seconds, the hardest Master found is taken and named
+Master.
+
+In code Extreme is a sixth tier asked of the generator (`EXTREME` in `classify.js`); a rating still has five, and the
+level carries `tier: 5` and `extreme: true`. Only Endless's "Play custom" offers it (not the range of "New level",
+not the editor's Generate, not the server): the level stays on the device and counts as a Master.
+The golden levels did not change: tiers 1 to 5 are made as before.
+
