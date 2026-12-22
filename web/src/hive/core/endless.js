@@ -1,7 +1,9 @@
 // Endless levels: one level of a tier, a board size of that tier (as the campaign's) and features drawn by chance (an
 // Easy level one simple kind beyond counts, a Medium level three kinds at most), or the player's own choice ("Play
-// custom"). The web worker runs makeEndless; the page keeps what it returns.
+// custom": the difficulty, Extreme among them, the clues and the comb's size). The web worker runs makeEndless; the
+// page keeps what it returns.
 import { SIZES } from './campaign.js';
+import { EXTREME, lean } from './classify.js';
 import { featuresFor } from './features.js';
 import { generate } from './generator.js';
 import { parSeconds } from './par.js';
@@ -11,11 +13,19 @@ import { sizeFor } from './sizes.js';
 
 /** The features a player may pick (counts are always there). */
 export const CUSTOM = ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole', 'patch'];
-export const DIFFICULTIES = ['mixed', 'easy', 'medium', 'hard', 'expert', 'master'];
+/** (extreme: "Play custom" only, classify.js EXTREME; a mixed level and the range of "New level" stop at Master) */
+export const DIFFICULTIES = ['mixed', 'easy', 'medium', 'hard', 'expert', 'master', 'extreme'];
+/**
+ * The comb sizes a player may pick, as the hexagon board each stands for (sizes.js maps it for octagons and blocks);
+ * 'auto' draws one of the difficulty's own.
+ */
+export const BOARD_SIZES = { small: [10, 7], medium: [16, 10], large: [22, 12], huge: [33, 17] };
+export const SIZE_CHOICES = ['auto', 'small', 'medium', 'large', 'huge'];
 /** How a mixed level's tier falls: mostly Medium to Expert. */
 const MIXED = [0.1, 0.25, 0.3, 0.2, 0.15];
 /** How long one level may search, ms, by tier. */
-export const BUDGET = [8000, 15000, 25000, 40000, 55000];
+// (Extreme: most levels are found within ten seconds; one that is not by then is rarely found later: the best so far is taken)
+export const BUDGET = [8000, 15000, 25000, 40000, 55000, 30000];
 
 /** The tier of a level for `difficulty` ('mixed' draws one). */
 export function targetTier(random, difficulty) {
@@ -54,16 +64,24 @@ export function pickTiling(rng, on) {
 
 /**
  * One Endless level: { w, h, rows, marks, lines, tier, stars, par, features, exact } or null. `features`: null draws
- * them; `exact`: whether it hit the tier; `tilings`: those switched on (one drawn per level, sizes.js maps its board).
- * @param {{ tier: number, features?: string[] | null, seed?: number, timeMs?: number, tilings?: string[] }} opts
+ * them; `exact`: whether it hit the tier; `tilings`: those switched on (one drawn per level, sizes.js maps its board);
+ * `size`: one of BOARD_SIZES ('auto' or none: one of the tier's own). Extreme (tier 6): a level rated Master and
+ * marked `extreme` when it holds what an Extreme asks for (else it is the Master, or less, that was found).
+ * @param {{ tier: number, features?: string[] | null, seed?: number, timeMs?: number, tilings?: string[], size?: string }} opts
  */
-export function makeEndless({ tier, features = null, seed = 1, timeMs = BUDGET[tier - 1], tilings = ['hex'] }) {
+export function makeEndless({ tier, features = null, seed = 1, timeMs = BUDGET[tier - 1], tilings = ['hex'], size = 'auto' }) {
   const rng = makeRng(seed);
-  const [hw, hh] = pick(rng, SIZES[tier]);
+  // (drawn also when a size is given: the same seed then makes the same clues and tiling)
+  const drawn = pick(rng, SIZES[Math.min(tier, 5)]);
+  const [hw, hh] = BOARD_SIZES[size] ?? drawn;
   // (drawn clues keep to what the tier carries, features.js featuresFor; a player's own choice stays as it is)
-  const feats = features ? featuresOf(features) : featuresFor(tier, featuresOf(randomFeatures(rng)), rng);
+  // An Extreme has every kind of clue, whatever was chosen: its hardest steps are three clues of three kinds, and with
+  // few kinds a level holds one or two of them at most (counts only: one in forty tries held more than one)
+  const feats = tier >= EXTREME ? featuresOf(CUSTOM) : features ? featuresOf(features) : featuresFor(tier, featuresOf(randomFeatures(rng)), rng);
   const tiling = pickTiling(rng, tilings), { w, h } = sizeFor(tiling, hw, hh);
-  const g = generate({ w, h, tier, features: feats, seed, timeMs, tiling });
+  // (an Extreme is the hardest of many tries: it takes all it gets within its time unless one holds enough)
+  const g = generate({ w, h, tier, features: feats, seed, timeMs, tiling, ...(tier >= EXTREME && { tries: 1000 }) });
   if (!g) return null;
-  return { ...g.level, par: parSeconds(parse(g.level)), features: feats, exact: g.rating.tier === tier };
+  const extreme = tier >= EXTREME && g.rating.tier === 5 && !g.rating.beyond && !lean(g.rating, EXTREME);
+  return { ...g.level, par: parSeconds(parse(g.level)), features: feats, exact: tier >= EXTREME ? extreme : g.rating.tier === tier, ...(extreme && { extreme: true }) };
 }

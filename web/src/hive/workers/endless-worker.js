@@ -1,10 +1,10 @@
 // Web worker: makes one Hive Endless level without blocking the page.
-// In: { tier, features, seed, timeMs?, tilings? }   Out: { type: 'done', level | null }
+// In: { tier, features, seed, timeMs?, tilings?, size? }   Out: { type: 'done', level | null }
 import { makeEndless } from '../core/endless.js';
 
 onmessage = (e) => {
-  const { tier, features, seed, timeMs, tilings } = e.data;
+  const { tier, features, seed, timeMs, tilings, size } = e.data;
   let level = null;
-  try { level = makeEndless({ tier, features, seed, timeMs, tilings }); } catch { /* none */ }
+  try { level = makeEndless({ tier, features, seed, timeMs, tilings, size }); } catch { /* none */ }
   postMessage({ type: 'done', level });
 };

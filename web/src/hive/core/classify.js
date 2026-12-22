@@ -93,9 +93,19 @@ function rateSteps(board, solved) {
   return { tier: solved.solved ? reach : 0, reach, score, peak, beyond, stats: st };
 }
 
-/** Whether a rating fits a level asked to be of `tier` at most: not above it, on the ladder, and no slog. */
+/**
+ * Extreme, asked of the generator as a tier above Master (Endless only): Master's kinds of step, as many as a level
+ * can be made to hold, and they may follow each other directly. A level made so is rated Master like any other (a
+ * rating has five tiers); what makes it Extreme is how many harder steps it holds (`shortfall`): about one and a half
+ * times to twice a Master's, three of them of the hardest grade. Master's cap (`masterMax`) is not what holds a Master back (measured 2026-12-22: a Master has one or two
+ * steps of grade 5, far under its cap): the generator thins every clue it can and opens no cell for an Extreme, and
+ * keeps the hardest of many tries (generator.js).
+ */
+export const EXTREME = 6;
+
+/** Whether a rating fits a level asked to be of `tier` at most: not above it, on the ladder, and no slog (Extreme is one). */
 export function within(rating, tier) {
-  return rating.tier > 0 && rating.tier <= tier && !rating.beyond && rating.stats.g[5] <= masterMax(rating.stats.capped);
+  return rating.tier > 0 && rating.tier <= tier && !rating.beyond && (tier >= EXTREME || rating.stats.g[5] <= masterMax(rating.stats.capped));
 }
 
 /**
@@ -121,6 +131,10 @@ export function shortfall(rating, tier) {
   if (tier === 3) return 3 * miss(st.spots[3] - st.spotsLeft[3], 1) + miss(st.spots[3], st.tiling === 'hex' ? 2 : 1) + miss(g[2] + g[3], 3 + big);
   if (tier === 4) return 3 * miss(g[4], 1) + miss(g[3] + g[4], 3 + big);
   if (tier === 5) return 3 * miss(g[5], 2) + miss(g[3] + g[4] + g[5], 4 + (st.capped >= 150 ? 1 : 0));
+  // Extreme: three steps of grade 5 and, with those of grade 3 and 4, four and one more per 50 capped cells. About one
+  // try in ten to twenty holds that, and a try takes under a second (a Master's median is one step of grade 5 and four
+  // in all). Five and one per 40 was tried: one worker missed it in 4 of 12 levels, after up to 45 s.
+  if (tier >= EXTREME) return 3 * miss(g[5], 3) + miss(g[3] + g[4] + g[5], 4 + Math.floor(st.capped / 50));
   return 0;
 }
 

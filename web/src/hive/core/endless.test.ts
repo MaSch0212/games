@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { featuresOf, makeEndless, randomFeatures, targetTier } from './endless.js';
+import { EXTREME, lean, shortfall, within } from './classify.js';
+import { BOARD_SIZES, featuresOf, makeEndless, randomFeatures, SIZE_CHOICES, targetTier } from './endless.js';
 import { makeRng } from './random.js';
 
 test('a chosen difficulty is its tier; mixed draws one of the five', () => {
@@ -59,3 +60,40 @@ test('Endless with hexagons only draws what it drew; with blocks only, blocks', 
     expect(l.tiling).toBe('blocks');
   }
 });
+
+test('Extreme is a difficulty of its own above Master, never drawn by mixed', () => {
+  expect(targetTier(Math.random, 'extreme')).toBe(EXTREME);
+  for (let i = 0; i < 200; i++) expect(targetTier(Math.random, 'mixed')).toBeLessThanOrEqual(5);
+});
+
+test('an Extreme asks for three of the hardest steps and more harder steps than a Master, and is no slog by Master\'s cap', () => {
+  const rating = (g3: number, g4: number, g5: number, capped = 120) => ({ tier: 5, beyond: false, stats: { g: [0, 0, 0, g3, g4, g5, 0], capped, close: 2, spots: [], spotsLeft: [], tiling: 'hex' } });
+  expect(shortfall(rating(2, 1, 2) as any, 5)).toBe(0); // a Master
+  expect(lean(rating(2, 1, 2) as any, EXTREME)).toBe(true);
+  expect(lean(rating(4, 1, 2) as any, EXTREME)).toBe(true); // three of grade 5
+  expect(lean(rating(1, 1, 3) as any, EXTREME)).toBe(true);
+  expect(lean(rating(2, 1, 3) as any, EXTREME)).toBe(false); // 4 + 120 / 50 = six harder steps
+  expect(lean(rating(3, 2, 3, 260) as any, EXTREME)).toBe(true); // a bigger comb asks for more: nine
+  expect(lean(rating(3, 3, 3, 260) as any, EXTREME)).toBe(false);
+  // Master may hold 4 + capped / 40 steps of grade 5; an Extreme any number
+  expect(within(rating(0, 0, 20) as any, 5)).toBe(false);
+  expect(within(rating(0, 0, 20) as any, EXTREME)).toBe(true);
+});
+
+test('a chosen size is the comb\'s board, whatever the difficulty; auto is one of the difficulty\'s own', () => {
+  expect(SIZE_CHOICES).toEqual(['auto', ...Object.keys(BOARD_SIZES)]);
+  const small = makeEndless({ tier: 1, features: [], seed: 4, size: 'small' })!;
+  expect([small.w, small.h]).toEqual(BOARD_SIZES.small);
+  const large = makeEndless({ tier: 1, features: [], seed: 4, size: 'large' })!;
+  expect([large.w, large.h]).toEqual(BOARD_SIZES.large);
+  // the same seed makes the same level as before sizes: auto draws as it drew
+  expect(makeEndless({ tier: 1, features: [], seed: 4, size: 'auto' })).toEqual(makeEndless({ tier: 1, features: [], seed: 4 }));
+});
+
+test('an Extreme has every kind of clue, whatever was chosen', () => {
+  const l = makeEndless({ tier: EXTREME, features: [], seed: 3, size: 'small', timeMs: 3000 })!;
+  expect(l.features).toEqual(['count', 'radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole', 'patch']);
+  expect(l.tier).toBeLessThanOrEqual(5);
+  if (l.extreme) expect(l.tier).toBe(5);
+}, 20_000);
+

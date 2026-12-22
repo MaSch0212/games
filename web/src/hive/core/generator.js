@@ -1,6 +1,6 @@
 // Hive's level generator: a comb, its honey, then clues grown until the solver gets through, then thinned until the
 // level is as hard as asked. Every level it returns can be solved without a guess (the solver proves it).
-import { TIERS, lean, rate, shortfall, spaced, starLines, within } from './classify.js';
+import { EXTREME, TIERS, lean, rate, shortfall, spaced, starLines, within } from './classify.js';
 import { makeRng, shuffle } from './random.js';
 import { APART, HIDDEN, NONE, PLAIN, RADIUS, TOGETHER, atHole, isTogether, linesClash, makeLine, parse, serialize } from './rules.js';
 import { latticeOf } from './lattice.js';
@@ -24,7 +24,7 @@ export function limitsFor(tier) {
 
 /**
  * A level of w × h positions (in the tiling's own grid: octagon boards in doubled coordinates, blocks in units), of
- * `tier` (1..5), using `features` (see features.js), on `tiling` ('hex' unless given; see tilings/). Deterministic for a seed unless
+ * `tier` (1..5, or 6 for Extreme: classify.js EXTREME), using `features` (see features.js), on `tiling` ('hex' unless given; see tilings/). Deterministic for a seed unless
  * timeMs (55 s unless given: a full-size Master stays under a minute) cuts it short. Returns { level, rating, off } (the closest found when none hit it; off: how far it is from what
  * was asked, 0 when it hits), or null.
  * `mask` (w × h, 1 = cell): the comb's shape given (the editor's Generate fills a drawn one) instead of one made here.
@@ -43,9 +43,10 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries
   // (more than half the board, or 60 cells, in one run), a level lean for its tier and one whose harder steps come
   // one right after the other (classify.js `spaced`); a level teaching a feature
   // that can be solved without it is far off
-  const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length +
+  // (Extreme is asked as a tier above Master and rated Master: classify.js EXTREME)
+  const off = (c) => Math.abs(c.rating.tier - Math.min(tier, 5)) * 10 + c.missing.length +
     (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) +
-    (lean(c.rating, tier) ? 1 : 0) + (tier >= 3 && !spaced(c.rating) ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) +
+    (lean(c.rating, tier) ? 1 : 0) + (tier >= 3 && tier < EXTREME && !spaced(c.rating) ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) +
     // a step off the ladder: what a solver finds, not a player
     (c.rating.beyond ? 10 : 0) +
     // a level that opens with a hard step: nothing to get going on
@@ -70,7 +71,8 @@ export function generate({ w, h, tier, features, seed = 1, timeMs = 55000, tries
     const cand = attemptOnce(rng, { w, h, tier, features: new Set(features), style: st, teach, air: air ?? rng(), given: mask, tiling, size, blocks });
     if (cand) {
       if (off(cand) === 0) return finish(cand);
-      if (!best || off(cand) < off(best)) best = cand;
+      // (of two Extremes equally far off, the one that asks more)
+      if (!best || off(cand) < off(best) || (tier >= EXTREME && off(cand) === off(best) && cand.rating.score > best.rating.score)) best = cand;
     }
     // no try that would end past the time given
     longest = Math.max(longest, now() - t);
@@ -719,7 +721,7 @@ function thin(rng, board, features, tier, limits, teach) {
   if (features.has('hidden')) {
     const empties = range(board.n).filter((c) => !board.honey[c]);
     // harder levels hide more: up to about 7 % on Easy, 19 % on Master (more reads as noise)
-    hideLeft = Math.max(1, Math.round(empties.length * ([0, 0.02, 0.06, 0.16, 0.3, 0.42][tier] + rng() * 0.1)));
+    hideLeft = Math.max(1, Math.round(empties.length * ([0, 0.02, 0.06, 0.16, 0.3, 0.42, 0.6][tier] + rng() * 0.1)));
     for (const c of shuffle(rng, empties)) items.push({ kind: 'hide', c });
   }
   shuffle(rng, items);
@@ -734,6 +736,8 @@ function thin(rng, board, features, tier, limits, teach) {
   // the tier's own, within a budget of solves that shrinks as the board grows (deterministic, unlike a clock).
   const cheap = limitsFor(Math.max(2, limits.scale - 1));
   if (limits.scale <= 2) { pass(items, limits, Infinity); return; }
+  // Extreme: every clue gets its turn with the hardest steps allowed, whatever it costs: what is left is all needed
+  if (tier >= EXTREME) { pass(items, limits, Infinity); return; }
   // only half the clues in the cheap pass: taken all the way, it leaves a level the tier's own steps cannot thin further
   const half = Math.ceil(items.length / 2);
   const left = pass(items.slice(0, half), cheap, Infinity);
@@ -786,7 +790,7 @@ function thin(rng, board, features, tier, limits, teach) {
       const s = solve(board, lim);
       if (s.solved) {
         const r = rate(board, s);
-        if (within(r, tier) && (tier < 3 || spaced(r))) { if (it.kind === 'hide') hideLeft--; continue; }
+        if (within(r, tier) && (tier < 3 || tier >= EXTREME || spaced(r))) { if (it.kind === 'hide') hideLeft--; continue; }
       }
       undo();
       kept.push(it);
@@ -829,6 +833,7 @@ function thin(rng, board, features, tier, limits, teach) {
  * level keeps its tier and the features it uses.
  */
 function reopen(rng, board, features, tier, limits, teach) {
+  if (tier >= EXTREME) return; // Extreme starts from the cells thinning left: a cell opened takes a hard step away
   const share = [0, 0.1, 0.16, 0.18, 0.16, 0.13][tier] + rng() * 0.06;
   let need = Math.round(board.n * share) - board.open.reduce((a, b) => a + b, 0);
   if (need <= 0) return;

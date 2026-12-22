@@ -17,7 +17,9 @@ export type HiveLevel = {
    */
   chapter?: string; slot?: string; features?: string[]; teach?: string; lesson?: string;
   /** Endless levels: their number in the player's list, and the "Play custom" choice they were made with */
-  n?: number; custom?: { difficulty: string; feats: string[] };
+  n?: number; custom?: { difficulty: string; feats: string[]; size?: string };
+  /** an Endless level made as Extreme (core/classify.js EXTREME): rated Master, with more harder steps than a Master and no spacing between them */
+  extreme?: boolean;
   /** Daily and holiday levels: their date, or their holiday's days */
   date?: string; holiday?: string; year?: number; from?: string; to?: string; day?: string;
 };

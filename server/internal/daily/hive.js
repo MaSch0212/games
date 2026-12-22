@@ -2715,9 +2715,9 @@ var gen = (function(exports) {
 			stats: st
 		};
 	}
-	/** Whether a rating fits a level asked to be of `tier` at most: not above it, on the ladder, and no slog. */
+	/** Whether a rating fits a level asked to be of `tier` at most: not above it, on the ladder, and no slog (Extreme is one). */
 	function within(rating, tier) {
-		return rating.tier > 0 && rating.tier <= tier && !rating.beyond && rating.stats.g[5] <= masterMax(rating.stats.capped);
+		return rating.tier > 0 && rating.tier <= tier && !rating.beyond && (tier >= 6 || rating.stats.g[5] <= masterMax(rating.stats.capped));
 	}
 	/**
 	* Whether a level's harder steps are spaced out: none comes within RELIEF cells of the one before it. The generator
@@ -2741,6 +2741,7 @@ var gen = (function(exports) {
 		if (tier === 3) return 3 * miss(st.spots[3] - st.spotsLeft[3], 1) + miss(st.spots[3], st.tiling === "hex" ? 2 : 1) + miss(g[2] + g[3], 3 + big);
 		if (tier === 4) return 3 * miss(g[4], 1) + miss(g[3] + g[4], 3 + big);
 		if (tier === 5) return 3 * miss(g[5], 2) + miss(g[3] + g[4] + g[5], 4 + (st.capped >= 150 ? 1 : 0));
+		if (tier >= 6) return 3 * miss(g[5], 3) + miss(g[3] + g[4] + g[5], 4 + Math.floor(st.capped / 50));
 		return 0;
 	}
 	/** Whether a level of `tier` holds too little of what its tier is about (see `shortfall`). */
@@ -3543,7 +3544,7 @@ var gen = (function(exports) {
 	}
 	/**
 	* A level of w × h positions (in the tiling's own grid: octagon boards in doubled coordinates, blocks in units), of
-	* `tier` (1..5), using `features` (see features.js), on `tiling` ('hex' unless given; see tilings/). Deterministic for a seed unless
+	* `tier` (1..5, or 6 for Extreme: classify.js EXTREME), using `features` (see features.js), on `tiling` ('hex' unless given; see tilings/). Deterministic for a seed unless
 	* timeMs (55 s unless given: a full-size Master stays under a minute) cuts it short. Returns { level, rating, off } (the closest found when none hit it; off: how far it is from what
 	* was asked, 0 when it hits), or null.
 	* `mask` (w × h, 1 = cell): the comb's shape given (the editor's Generate fills a drawn one) instead of one made here.
@@ -3556,7 +3557,7 @@ var gen = (function(exports) {
 		const rng = makeRng(seed);
 		const t0 = now();
 		let best = null;
-		const off = (c) => Math.abs(c.rating.tier - tier) * 10 + c.missing.length + (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) + (lean(c.rating, tier) ? 1 : 0) + (tier >= 3 && !spaced(c.rating) ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) + (c.rating.beyond ? 10 : 0) + (tier >= 2 && c.rating.stats.hard && c.rating.stats.lead === 0 ? 1 : 0) + (c.board.patches.some((p) => p.cells.some((v) => c.board.open[v])) ? 3 : 0) + (c.board.patches.length && starved(c.board, features) ? 3 : 0) + (teach === "patch" && c.board.patches.every((p) => {
+		const off = (c) => Math.abs(c.rating.tier - Math.min(tier, 5)) * 10 + c.missing.length + (tier >= 3 && c.rating.stats.longest > Math.min(60, c.rating.stats.capped / 2) ? 1 : 0) + (lean(c.rating, tier) ? 1 : 0) + (tier >= 3 && tier < 6 && !spaced(c.rating) ? 1 : 0) + (teach ? teaches(c.board, teach, limitsFor(tier, c.board.n)) : 0) + (c.rating.beyond ? 10 : 0) + (tier >= 2 && c.rating.stats.hard && c.rating.stats.lead === 0 ? 1 : 0) + (c.board.patches.some((p) => p.cells.some((v) => c.board.open[v])) ? 3 : 0) + (c.board.patches.length && starved(c.board, features) ? 3 : 0) + (teach === "patch" && c.board.patches.every((p) => {
 			const k = p.cells.reduce((a, v) => a + c.board.honey[v], 0);
 			return k === 0 || k === p.cells.length;
 		}) ? 1 : 0);
@@ -3580,7 +3581,7 @@ var gen = (function(exports) {
 			});
 			if (cand) {
 				if (off(cand) === 0) return finish(cand);
-				if (!best || off(cand) < off(best)) best = cand;
+				if (!best || off(cand) < off(best) || tier >= 6 && off(cand) === off(best) && cand.rating.score > best.rating.score) best = cand;
 			}
 			longest = Math.max(longest, now() - t);
 			if (now() - t0 + longest > timeMs) break;
@@ -4335,7 +4336,8 @@ var gen = (function(exports) {
 				.06,
 				.16,
 				.3,
-				.42
+				.42,
+				.6
 			][tier] + rng() * .1)));
 			for (const c of shuffle(rng, empties)) items.push({
 				kind: "hide",
@@ -4349,6 +4351,10 @@ var gen = (function(exports) {
 		const coverLimit = Math.max(tier <= 2 ? 0 : 2, uncovered(board));
 		const cheap = limitsFor(Math.max(2, limits.scale - 1));
 		if (limits.scale <= 2) {
+			pass(items, limits, 1e400);
+			return;
+		}
+		if (tier >= 6) {
 			pass(items, limits, 1e400);
 			return;
 		}
@@ -4420,7 +4426,7 @@ var gen = (function(exports) {
 				const s = solve(board, lim);
 				if (s.solved) {
 					const r = rate(board, s);
-					if (within(r, tier) && (tier < 3 || spaced(r))) {
+					if (within(r, tier) && (tier < 3 || tier >= 6 || spaced(r))) {
 						if (it.kind === "hide") hideLeft--;
 						continue;
 					}
@@ -4460,6 +4466,7 @@ var gen = (function(exports) {
 	* level keeps its tier and the features it uses.
 	*/
 	function reopen(rng, board, features, tier, limits, teach) {
+		if (tier >= 6) return;
 		const share = [
 			0,
 			.1,
