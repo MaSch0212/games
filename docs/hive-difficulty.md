@@ -654,8 +654,17 @@ Not done with this: the tips' own lines (open decision 7) are as they were, and 
   honey count or a patch.
 - The dialog itself, in all three games: too small, and the row of topics wraps and takes the room from the content
   (eight techniques in three rows on a phone). A full screen on phones and a bigger dialog on tablet and desktop are
-  asked for; a redesign of the shared tutorial dialog (`shared/Carousel.tsx`) is being drawn as mockups, at least
-  three options on four screen sizes, for the owner to choose from. The campaign waits for it.
+  asked for. Drawn as mockups on four screen sizes (phone portrait and landscape, tablet, desktop), for the owner to
+  choose from; nothing built. The campaign waits for it. The options:
+  - A: a contents screen first, then a reader that takes the whole screen (no row of topics in it).
+  - B: the list of topics beside the reader on tablet and desktop; on a phone the title opens it as a sheet.
+  - C: no cards: a page per technique that scrolls, every step listed, tap a step to see it on the board.
+  - D, recommended: A on phones, B's list on larger screens, and there the steps already read stay in view (the ones
+    not reached yet blank). An Opus 5.6 agent asked for its own options arrived at the same mix, and named what it
+    costs in `Carousel.tsx`: a card's body is one block that each game's styles rearrange, so it has to be split
+    into scene, title and text for one component to place the board on every screen; What's new and the editors'
+    tips use the carousel too and need a plain mode; the dots are 7 px and not reachable by keyboard; a swipe
+    counts any sideways move, also during a scroll.
 
 The campaign's rebuild waits for this: the lessons per technique (open decision 2) rest on this list.
 
