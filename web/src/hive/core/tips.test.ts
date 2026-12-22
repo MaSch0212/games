@@ -58,6 +58,23 @@ test('a tip prefers a cell whose clue leads on over a "?" that tells nothing', (
   expect(findTip(m, newPlay(m).open)?.cell).toBe(2);
 });
 
+test('a tip takes the clue that leads on, not the first one that settles a cell', () => {
+  // a row: honey | 1 || honey | 2 | honey | 1 | cap. The first 1 settles its honey, and nothing follows from that. The
+  // 2 settles both of its honey, and the right one completes the second 1, whose cap is then empty.
+  const b = parse({ w: 8, h: 1, rows: ['hE.hEhEe'], marks: ['.n..n.nn'], lines: [] });
+  expect(findTip(b, newPlay(b).open)).toEqual({ cell: 4, honey: true, from: ['c3'], total: false, tech: 'single' });
+  const m = parse({ w: 8, h: 1, rows: ['eEhEh.Eh'], marks: ['nn.n..n.'], lines: [] }); // the same, mirrored
+  expect(findTip(m, newPlay(m).open)?.cell).toBe(2);
+});
+
+test('with nothing that leads on, a tip takes a cell that shows a number', () => {
+  // a row: honey | 1 || 0 | cap || "?" | 0. Neither empty cap settles anything more; the first shows a number
+  const b = parse({ w: 8, h: 1, rows: ['hE.Ee.eE'], marks: ['.n.nn.qn'], lines: [] });
+  expect(findTip(b, newPlay(b).open)?.cell).toBe(3);
+  const m = parse({ w: 8, h: 1, rows: ['Ee.eE.Eh'], marks: ['nq.nn.n.'], lines: [] });
+  expect(findTip(m, newPlay(m).open)?.cell).toBe(2);
+});
+
 test('a tip names only clues the player can see', () => {
   const b = parse({ w: 5, h: 1, rows: ['eEeeh'], marks: ['qnnn.'], lines: [] });
   expect(findTip(b, newPlay(b).open)?.from).toEqual(['c1']);

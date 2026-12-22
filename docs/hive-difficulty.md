@@ -54,7 +54,7 @@ marks), Medium three kinds at most, Hard and up everything. Easy boards are 12 Ã
 **Octagons and blocks.** A window counts 1.3 times its cells there (`WIDE`), a tier holds one step fewer of its own
 grade, the par is 1.4 times as long (`SLOWER`).
 
-**Teaching.** A tip rims its clues in violet and names its technique in a note over the board, with a line on how to
+**Teaching.** A tip points at the cell that leads on when one does, rims its clues in violet and names its technique in a note over the board, with a line on how to
 think, the kinds of clue it rests on and a button to the strategy guide (nine cards, each a small board played out). The first level of a difficulty opens the guide with the
 techniques new on it.
 
@@ -188,28 +188,32 @@ The owner: "sometimes the tips are giving me tips that does not give more clues"
 help anywhere", once a "?". They had taken it that a tip only shows a cell which, once opened, shows a new clue or
 helps to find something else.
 
-It is not so. `findTip` takes the solver's next step (the easiest there is) and only among that step's cells prefers
-the one that leads on; when none does, or the step has one cell, the tip is that cell all the same. And the
-preference does not work as meant: `leads` counts, for every candidate alike, the cells the solver reaches through
-its own decisions within the step (on the pack's first level each of five candidates "led to" the same five cells),
-so the first candidate wins. It also judges a single cell, where a player applies the whole clue.
+It was not so. `findTip` took the solver's next step (the easiest there is) and only among that step's cells
+preferred the one that leads on. That preference did not work as meant: `leads` counted, for every candidate alike,
+the cells the solver reaches through its own decisions within the step (on the pack's first level each of five
+candidates "led to" the same five cells), so the first candidate won. It also judged a single cell, where a player
+applies the whole clue.
+
+Changed the same day (`leading` in `core/tips.js`): of everything that can be worked out at the easiest grade (a
+harder step holds every cell its grade settles, so the choice is among all of them) the tip takes, in this order,
+the cell that itself opens the most, the cell whose clue applied in full opens the most, a cell that shows a number,
+the one resting on fewer clues. "Opens" = cells that one clue in view then settles and none did before.
 
 Measured with `node tools/hive/tip-leads.mjs` on round 2's 50 levels, a tip at every move, its clue applied in full;
 "leads nowhere" = no cell can then be worked out from one clue in view that could not before:
 
-| | Tips | Lead nowhere | |
-|---|---|---|---|
-| One clue | 1840 | 644 (35 %) | in 257 of them another clue in view did lead on |
-| A harder step | 494 | 228 (46 %) | |
-| On honey or a "?" | 1432 | 634 (44 %) | |
+| | Tips | Lead nowhere | where another clue did lead on: before | after |
+|---|---|---|---|---|
+| One clue | 1730 | 583 | 294 of 615 | 0 |
+| A harder step | 289 | 85 | 2 of 87 | 0 |
 
-(A tip at every move is not how a player asks, mostly when stuck; the numbers say how often it can happen, not how
-often it did.)
+The misses are gone; the tips that lead nowhere are not, and cannot all be. A tip at every move takes each leftover
+cell in the end (every honey gets marked at some point), which is not how a player asks. And "leads nowhere" is
+narrow: a number that settles nothing by itself may still be half of a pair.
 
-To change (not done): among everything that can be worked out at the easiest grade, the tip takes what leads on (a
-number that shows and settles something, or honey that completes a clue), judged for the clue applied in full; a
-cell that leads nowhere only when nothing else is left at that grade. Open: whether a slightly harder step that
-leads on should come before an easier dead end, and whether a tip that leads nowhere should say so or cost nothing.
+What a player can still meet: a tip on honey or a "?" that opens nothing, when no cell at the easiest grade does
+better. Mostly that is an easy cell they overlooked while stuck on a harder step somewhere else. Whether the tip
+should then pass over it is the owner's call (open decision 8).
 
 ### Round 2
 
@@ -253,7 +257,11 @@ Mediums (each uses the honey left now), and everything from 29 on (Expert and Ma
    (`web/src/hive/strings.ts`: `tech.*`, `scene.*`, `feat.*`). A tip's line should say how its clues work together
    here, not only name the technique; whether one fixed line per technique can do that, or the line has to be built
    from the step (which clue ties what to what), is open.
-8. **Merging and release.** The branch goes to `main` by rebase (the owner's rule: linear history, push to `main`).
+8. **A tip that leads nowhere.** Since 2026-12-22 a tip takes the cell that leads on whenever one does at the easiest
+   grade. Open: whether a harder step that leads on should come before an easier cell that does not (a player stuck
+   on the harder step gains nothing from the easy one, but a tip that skips an easy step teaches the hard way
+   first), and whether a tip that leads nowhere should say so, or not use up a tip.
+9. **Merging and release.** The branch goes to `main` by rebase (the owner's rule: linear history, push to `main`).
    That releases the new Endless, daily and holiday levels while the campaign is still the old one: better together
    with the campaign's rebuild. A What's new entry is the owner's call.
 
@@ -263,10 +271,9 @@ Mediums (each uses the honey left now), and everything from 29 on (Expert and Ma
 2. Tune from them (`gradeOf`'s windows, `fewFor`, `lean`, `featuresFor`, `WIDE`), make round 3 if needed.
 3. Settle the campaign's shape and the technique lessons, then rebuild the campaign (`build-levels.mjs`, new ids are
    fine in Beta; never `--fresh` unasked) and check its first hundred levels against the owner's wishes.
-4. Make a tip lead on (`findTip`; the finding of 2026-12-22), and measure again with `tools/hive/tip-leads.mjs`.
-5. Go through the tips', the guide's and the tutorial's texts with the owner.
-6. Calibrate the par from the reveal log, then the points.
-7. Rebase onto `main`, run the checks, push.
+4. Go through the tips', the guide's and the tutorial's texts with the owner.
+5. Calibrate the par from the reveal log, then the points.
+6. Rebase onto `main`, run the checks, push.
 
 ## Checks after a change
 
@@ -276,6 +283,7 @@ pnpm typecheck
 node tools/hive/golden.mjs        # only when hexagon levels may change; then look at what changed
 node tools/build-daily.mjs        # the server's bundle; pnpm test:daily checks it is current
 pnpm test:go                      # the server keeps a level in daily_test.go
+node tools/hive/tip-leads.mjs     # after changing how a tip picks its cell: no tip may miss a clue that leads on
 pnpm test:release                 # changesets
 ```
 

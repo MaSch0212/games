@@ -1,4 +1,5 @@
 // Tips: the next cell a player can work out from what is open now, the clues that settle it and the way they do.
+import { HIDDEN, NONE, RADIUS } from './rules.js';
 import { solve } from './solver.js';
 
 /**
@@ -11,12 +12,56 @@ import { solve } from './solver.js';
 export const TECHS = ['single', 'run', 'left', 'inside', 'overlap', 'holds', 'three', 'count', 'trial', 'deep'];
 
 /**
+ * The cells one clue in view settles by itself once `open` is open: what a player sees next without holding anything
+ * in mind. (The solver goes on from its own decisions within a step; those cells have no reason of their own.)
+ */
+function plainFrom(board, open) {
+  const r = solve({ ...board, open }, { maxLevel: 1, maxSteps: 1, useTotal: false, reveal: false });
+  return (r.steps[0]?.cells ?? []).filter((c) => r.why.has(c));
+}
+
+/** Whether a cell shows a number once open (a "?" and plain honey show none). */
+const showsClue = (board, c) => (board.honey[c] ? board.mark[c] === RADIUS : board.mark[c] !== HIDDEN && board.mark[c] !== NONE);
+
+/**
+ * Of the cells a step settles (`cands`, each with its clues in `why`), the one that leads on: first by what opening
+ * that very cell lets a player work out next, then by what its clue does once applied in full (a clue that needs
+ * three honey often leads on only when all three are marked), then a cell that shows a number, then fewer clues.
+ * "Next" is what one clue in view settles that none did before.
+ */
+function leading(board, open, cands, why) {
+  const known = new Set([...cands, ...plainFrom(board, Uint8Array.from(open))]);
+  const news = (cells) => {
+    const next = Uint8Array.from(open);
+    for (const c of cells) next[c] = 1;
+    let k = 0;
+    for (const c of plainFrom(board, next)) if (!known.has(c)) k++;
+    return k;
+  };
+  const byClue = new Map();
+  for (const c of cands) {
+    const key = why.get(c)?.join() ?? 'cell' + c;
+    if (!byClue.has(key)) byClue.set(key, []);
+    byClue.get(key).push(c);
+  }
+  let best = cands[0], top = null;
+  for (const cells of byClue.values()) {
+    const whole = news(cells);
+    for (const c of cells) {
+      const score = [cells.length === 1 ? whole : news([c]), whole, showsClue(board, c) ? 1 : 0, -(why.get(c)?.length ?? Infinity)];
+      if (!top || score.some((v, i) => v !== top[i] && score.slice(0, i).every((w, j) => w === top[j]) && v > top[i])) { best = c; top = score; }
+    }
+  }
+  return best;
+}
+
+/**
  * The cell to work out next from the cells open now (`open`: 1 per open cell, as a play keeps it), the clues it rests
  * on ('c<cell>' a cell's count, 'l<line>' a line clue, 'p<patch>' a patch), whether the honey total is one of them, and
  * the technique (TECHS). The easiest step there is: the clues on the board before the honey total unless counting it is
- * the easier way. Of the cells that step settles, the one whose own clue settles the most cells after it (a "?" or a
- * plain honey cell settles none); then the one resting on fewer clues. A trial names the clues of its chain. Null when
- * nothing is left to work out (or nothing can be).
+ * the easier way. Of all the cells that can be worked out that way, the one that leads on (`leading`): a tip on a
+ * cell that opens nothing further only when no other does. A trial names the clues of its chain. Null when nothing is
+ * left to work out (or nothing can be).
  * @returns {{ cell: number, honey: boolean, from: string[], total: boolean, tech: string } | null}
  */
 export function findTip(board, open) {
@@ -33,18 +78,7 @@ export function findTip(board, open) {
   const seen = (src) => src[0] !== 'c' || !!now.open[+src.slice(1)];
   let cands = step.cells.filter((c) => r.why.get(c)?.every(seen));
   if (!cands.length) cands = step.cells;
-  const settled = new Set(cands);
-  const leads = (c) => {
-    if (cands.length === 1) return 0;
-    const next = Uint8Array.from(now.open); next[c] = 1;
-    const r2 = solve({ ...board, open: next }, { maxLevel: 1, maxSteps: 1, useTotal: false, reveal: false });
-    return r2.steps[0] ? r2.steps[0].cells.filter((x) => !settled.has(x)).length : 0;
-  };
-  let best = -1, bestLeads = -1, bestSize = Infinity;
-  for (const c of cands.slice(0, 60)) {
-    const n = leads(c), size = r.why.get(c)?.length ?? Infinity;
-    if (n > bestLeads || (n === bestLeads && size < bestSize)) { best = c; bestLeads = n; bestSize = size; }
-  }
+  const best = cands.length > 1 ? leading(board, now.open, cands, r.why) : cands[0];
   const srcs = r.why.get(best) ?? [];
   return { cell: best, honey: !!board.honey[best], from: [...new Set(srcs.filter((s) => s !== 'total'))], total: srcs.includes('total'), tech: r.how.get(best) ?? 'deep' };
 }

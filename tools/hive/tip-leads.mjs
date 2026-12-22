@@ -29,17 +29,34 @@ const freshAfter = (board, open, cells, before) => {
   let n = 0; for (const c of flat(direct(board, o))) if (!before.has(c)) n++;
   return n;
 };
+// the cells of the harder step a tip comes from, by the clues that settle them (as `findTip` finds the step)
+const harder = (board, open) => {
+  const now = { ...board, open: Uint8Array.from(open) };
+  let r = solve(now, { maxSteps: 1, useTotal: false });
+  if (!r.steps.length || r.steps[0].grade > 1) {
+    const t = solve(now, { maxSteps: 1 });
+    if (t.steps.length && (!r.steps.length || t.steps[0].grade < r.steps[0].grade)) r = t;
+  }
+  const groups = new Map();
+  for (const c of r.steps[0]?.cells ?? []) {
+    const k = r.why.get(c)?.join(',') ?? 'cell' + c;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(c);
+  }
+  return groups;
+};
 const rows = {};
 for (const l of pack) {
   const board = parse(l);
   const open = Uint8Array.from(board.open);
-  const r = (rows[l.tier] ??= { easy: 0, easyDead: 0, easyDeadAlt: 0, hard: 0, hardDead: 0, mute: 0, muteDead: 0 });
+  const r = (rows[l.tier] ??= { easy: 0, easyDead: 0, easyDeadAlt: 0, hard: 0, hardDead: 0, hardDeadAlt: 0, mute: 0, muteDead: 0 });
   for (let guard = 0; guard < 3000; guard++) {
     const tip = findTip(board, open);
     if (!tip) break;
     const groups = direct(board, open), before = flat(groups);
     const easy = tip.tech === 'single' || tip.tech === 'run';
-    const mine = (easy && [...groups.values()].find((g) => g.includes(tip.cell))) || [tip.cell];
+    const steps = easy ? groups : harder(board, open);
+    const mine = [...steps.values()].find((g) => g.includes(tip.cell)) ?? [tip.cell];
     const fresh = freshAfter(board, open, mine, before);
     const left = board.honey.length - open.reduce((a, b) => a + b, 0) - mine.length;
     const mute = tip.honey ? board.mark[tip.cell] !== RADIUS : board.mark[tip.cell] === HIDDEN;
@@ -48,11 +65,14 @@ for (const l of pack) {
     if (easy) {
       r.easy++;
       if (dead) { r.easyDead++; if ([...groups.values()].some((g) => g !== mine && freshAfter(board, open, g, before) > 0)) r.easyDeadAlt++; }
-    } else { r.hard++; if (dead) r.hardDead++; }
+    } else {
+      r.hard++;
+      if (dead) { r.hardDead++; if ([...steps.values()].some((g) => g !== mine && freshAfter(board, open, g, before) > 0)) r.hardDeadAlt++; }
+    }
     for (const c of mine) open[c] = 1;
   }
 }
-console.log('tier | one-clue tips | lead nowhere | of those: another clue in view led on | harder tips | lead nowhere | tips on honey or "?" | lead nowhere');
-const sum = { easy: 0, easyDead: 0, easyDeadAlt: 0, hard: 0, hardDead: 0, mute: 0, muteDead: 0 };
-for (const [t, r] of Object.entries(rows)) { console.log(t, '|', r.easy, '|', r.easyDead, '|', r.easyDeadAlt, '|', r.hard, '|', r.hardDead, '|', r.mute, '|', r.muteDead); for (const k in sum) sum[k] += r[k]; }
-console.log('all', '|', sum.easy, '|', sum.easyDead, '|', sum.easyDeadAlt, '|', sum.hard, '|', sum.hardDead, '|', sum.mute, '|', sum.muteDead);
+console.log('tier | one-clue tips | lead nowhere | of those: another clue in view led on | harder tips | lead nowhere | of those: other clues of that step led on | tips on honey or "?" | lead nowhere');
+const sum = { easy: 0, easyDead: 0, easyDeadAlt: 0, hard: 0, hardDead: 0, hardDeadAlt: 0, mute: 0, muteDead: 0 };
+for (const [t, r] of Object.entries(rows)) { console.log(t, '|', r.easy, '|', r.easyDead, '|', r.easyDeadAlt, '|', r.hard, '|', r.hardDead, '|', r.hardDeadAlt, '|', r.mute, '|', r.muteDead); for (const k in sum) sum[k] += r[k]; }
+console.log('all', '|', sum.easy, '|', sum.easyDead, '|', sum.easyDeadAlt, '|', sum.hard, '|', sum.hardDead, '|', sum.hardDeadAlt, '|', sum.mute, '|', sum.muteDead);
