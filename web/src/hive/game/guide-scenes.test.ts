@@ -96,3 +96,20 @@ describe('the strategy guide', () => {
     }
   });
 });
+
+it('a tip has a line of its own for every variation, in both languages, and a name for it (the guide\'s example)', () => {
+  for (const lang of ['en', 'de'] as const) {
+    const lines = new Set<string>();
+    for (const [tech, variants] of Object.entries(VARIANTS)) {
+      for (const v of variants) {
+        const line = (STRINGS[lang] as Record<string, string>)[`tech.${tech}.tip.${v}`];
+        expect(line, `${lang} ${tech}.${v}`).toBeTruthy();
+        expect((STRINGS[lang] as Record<string, string>)[`guide.${tech}.${v}`], `${lang} ${tech}.${v}`).toBeTruthy();
+        lines.add(line);
+      }
+    }
+    expect(lines.size).toBe(17);
+    expect((STRINGS[lang] as Record<string, string>)['tip.dead']).toBeTruthy();
+  }
+});
+

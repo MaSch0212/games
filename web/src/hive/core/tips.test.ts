@@ -78,7 +78,8 @@ test('with nothing that leads on, a tip takes a number that still counts caps', 
     lines: [],
   };
   const b = parse(level);
-  expect(findTip(b, newPlay(b).open)).toEqual({ cell: 3, honey: false, from: ['c2'], total: false, tech: 'single' });
+  // (nothing follows from it: the tip says so, `dead`, and the game does not use it up)
+  expect(findTip(b, newPlay(b).open)).toEqual({ cell: 3, honey: false, from: ['c2'], total: false, tech: 'single', dead: true });
 });
 
 test('a number with every cell around it open tells nothing: no better than honey', () => {
@@ -169,7 +170,7 @@ test('a tip of several cells holds only those it takes to lead on', () => {
 test('a harder step that leads nowhere either does not come first', () => {
   // a is a "?": working it out opens nothing, so the tip stays with the easiest step
   const b = beside('q');
-  expect(findTip(b, newPlay(b).open)).toEqual({ cell: 1, honey: true, from: ['c2'], total: false, tech: 'single' });
+  expect(findTip(b, newPlay(b).open)).toEqual({ cell: 1, honey: true, from: ['c2'], total: false, tech: 'single', dead: true });
 });
 
 test('a tip names only clues the player can see', () => {
@@ -179,7 +180,18 @@ test('a tip names only clues the player can see', () => {
 
 test('a tip names the patch that settles a cell', () => {
   const b = parse({ w: 1, h: 3, rows: ['h', 'h', 'e'], marks: ['.', '.', '.'], lines: [], patches: ['a', 'a', '.'] });
-  expect(findTip(b, newPlay(b).open)).toEqual({ cell: 0, honey: true, from: ['p0'], total: false, tech: 'single' });
+  expect(findTip(b, newPlay(b).open)).toEqual({ cell: 0, honey: true, from: ['p0'], total: false, tech: 'single', dead: true });
+});
+
+test('a tip nothing follows from says so, but not one that leads on, and not the last cap of a level', () => {
+  // a row: cap a (honey) | 1 | cap b (empty) | 0. The 1 between the caps settles neither; the 0 settles b, and then the 1 settles a
+  const b = parse({ w: 4, h: 1, rows: ['hEeE'], marks: ['.nnn'], lines: [] });
+  const play = newPlay(b);
+  const first = findTip(b, play.open)!;
+  expect([first.cell, first.dead]).toEqual([2, undefined]); // b: the 1 then says where its honey is
+  guess(b, play, 2, false);
+  const second = findTip(b, play.open)!;
+  expect([second.cell, second.dead]).toEqual([0, undefined]); // the last cap: nothing can follow, and nothing has to
 });
 
 // whether the clues `from` (and the honey total) alone, against what is open, leave the tip's cell only one way

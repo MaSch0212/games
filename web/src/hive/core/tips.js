@@ -176,12 +176,13 @@ function rungsAbove(board, open, grade, top, reach) {
  *    nothing from plain honey or a "?" they overlooked.
  * 3. A cell that makes a harder step possible (`onward`): of the easiest step first, then of the harder ones; then
  *    the fewest cells of the easiest step that do so together.
- * 4. The best cell of the easiest step, though nothing follows from it.
+ * 4. The best cell of the easiest step, though nothing follows from it. Such a tip says so (`dead`), unless its cap is
+ *    the last one: the game tells the player and does not use the tip up.
  * Nothing here goes above the level's own grade (`opts.top`: its tier, 1 to 5): more can be worked out on a board
  * than its level asks for (three clues together often settle what one clue and then two do), and a Medium is not
  * shown that. An Easy knows single clues only.
  * @param {{ top?: number }} [opts]
- * @returns {{ cell: number, honey: boolean, from: string[], total: boolean, tech: string, cells?: { cell: number, honey: boolean, from: string[], tech: string }[] } | null}
+ * @returns {{ cell: number, honey: boolean, from: string[], total: boolean, tech: string, dead?: boolean, cells?: { cell: number, honey: boolean, from: string[], tech: string }[] } | null}
  */
 export function findTip(board, open, opts = {}) {
   const now = { ...board, open: Uint8Array.from(open) };
@@ -205,6 +206,8 @@ export function findTip(board, open, opts = {}) {
     cells: cells.map((c) => ({ cell: c, honey: !!board.honey[c], from: r.why.get(c) ?? [], tech: r.how.get(c) ?? 'deep' })),
   });
   const after = (cells) => { const next = Uint8Array.from(now.open); for (const c of cells) next[c] = 1; return next; };
+  // nothing follows from the cell, and it is not the last cap
+  const last = (cell) => { const t = mine(cell); return now.open.some((o, c) => !o && c !== cell) ? { ...t, dead: true } : t; };
   const top = Math.min(opts.top ?? 5, 5);
   const pick = leading(board, now.open, cands, r.why);
   if (pick.opens) return mine(pick.cell);
@@ -213,7 +216,7 @@ export function findTip(board, open, opts = {}) {
     const set = together(cands, r.why, (cells) => plainFrom(board, after(cells)).some((c) => !plain.has(c)));
     if (set) return several(set);
   }
-  if (top < 2) return mine(pick.cell);
+  if (top < 2) return last(pick.cell);
 
   // cell -> the lowest grade that settles it from the board as it stands (single clues also through their own decisions)
   const reach = new Map();
@@ -243,7 +246,7 @@ export function findTip(board, open, opts = {}) {
     });
     if (set) return several(set);
   }
-  return mine(pick.cell);
+  return last(pick.cell);
 }
 
 /** How many tips a player can hold. */

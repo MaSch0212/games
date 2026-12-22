@@ -83,7 +83,7 @@ function logReveal(entry: Record<string, unknown>) {
 
 type Win = { mistakes: number; seconds: number; stars: number; flawless: boolean; hadFlawless: boolean; swift: boolean; newBest: boolean; assisted: boolean };
 // (`cells`: a tip of several cells that only together lead on, each with its own clues; `cell` is the first of them)
-type Tip = { cell: number; honey: boolean; from: string[]; total: boolean; tech: string; cells?: { cell: number; honey: boolean; from: string[]; tech: string }[] };
+type Tip = { cell: number; honey: boolean; from: string[]; total: boolean; tech: string; dead?: boolean; cells?: { cell: number; honey: boolean; from: string[]; tech: string }[] };
 /** A mistake explained: the cell, what it holds, and the clues in view the move went against (none: `tech` null). */
 type Wrong = { cell: number; honey: boolean; from: string[]; total: boolean; tech: string | null };
 
@@ -191,13 +191,21 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     try { found = findTip(board, play.open, { top: def.tier }); } catch { /* no tip then */ }
     if (!found) return;
     if (paused()) pause(false);
-    if (!testing()) setTipHeld(tipHeld() - 1);
+    // (a tip nothing follows from is not used up; the win still counts as helped)
+    if (!testing() && !found.dead) setTipHeld(tipHeld() - 1);
     setTipUsed(true);
     setTip(found);
     heard('tip');
     showTip(true);
     keep();
   }
+  /** A tip's words: its technique and the variation of it (as the guide names its example), then what to look for. */
+  const tipLine = (tp: Tip) => {
+    const variant = tipVariant(board, play.open, tp);
+    return variant
+      ? <><b>{t(`tech.${tp.tech}.name`)}: {t(`guide.${tp.tech}.${variant}`)}</b> {t(`tech.${tp.tech}.tip.${variant}`)}</>
+      : <><b>{t(`tech.${tp.tech}.name`)}</b> {t(`tech.${tp.tech}.tip`)}</>;
+  };
   const tipTitle = () => testing() ? t('tipUnlimited') : tip() && tipOn() ? t('tipHide')
     : `${t('tipHeld', { n: tipHeld(), max: TIP_MAX })} · ${tipHeld() >= TIP_MAX ? t('tipFull') : t('tipNext', { t: clock(Math.ceil((1 - tipFill()) * TIP_MS / 1000)) })}`;
   let done = false; // the level is won (the dialog comes a moment later)
@@ -479,9 +487,10 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
             <div class="hive-tip-note" classList={{ low: tipLow() }} role="status">
               <Icon name="lightbulb" />
               <p>
-                <Show when={tp.cells} fallback={<><b>{t(`tech.${tp.tech}.name`)}</b> {t(`tech.${tp.tech}.tip`)}</>}>
+                <Show when={tp.cells} fallback={tipLine(tp)}>
                   <b>{t('tip.several.name')}</b> {t('tip.several.tip')}
                 </Show>
+                <Show when={tp.dead}><em>{t(testing() ? 'tip.dead.testing' : 'tip.dead')}</em></Show>
                 {/* which clues those are: a clue's own cells light up with it, so the note counts them by kind */}
                 <Show when={tipCluesText(board, tp)}>{(list) => <small>{t('tip.from', { list: list() })}</small>}</Show>
               </p>
