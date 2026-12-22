@@ -324,6 +324,7 @@ export function createAchievements(isTesting: () => boolean = testing) {
      */
     settle() {
       for (const d of new Set([real, data()])) d.quiet = true;
+      try { localStorage.setItem(REAL, JSON.stringify(real)); } catch { /* storage unavailable */ }
       write();
       void check();
     },

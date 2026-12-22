@@ -1,4 +1,5 @@
 // Keyboard, swipes and taps (anywhere on the game screen) and the D-pad.
+import { closesHelp } from '../../shared/dialog-keys';
 import type { Dir } from './session';
 
 const KEYS: Record<string, Dir> = {
@@ -32,7 +33,7 @@ export function bindInput(board: HTMLElement, dpad: HTMLElement, h: InputHandler
   on(window, 'keydown', (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const front = h.front();
-    if (front === 'tutorial') { if (e.key === 'Escape') h.closeTutorial(); return; } // Enter/Space activate the focused button
+    if (front === 'tutorial') { if (closesHelp(e)) h.closeTutorial(); return; } // Enter/Space activate the focused button
     if (front === 'generating' || front === 'dialog') return; // the dialog handles its own keys
     if (front === 'win') {
       if (e.key === 'r' || e.key === 'R') h.restart();

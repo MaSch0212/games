@@ -45,7 +45,8 @@ export function HelpBook(props: {
   const [wide, setWide] = createSignal(!!mq?.matches);
   onMount(() => {
     if (!mq?.addEventListener) return;
-    const on = () => setWide(mq.matches);
+    // (narrowed or turned, the reader may make way for the list, and its button with the focus goes)
+    const on = () => { setWide(mq.matches); if (!root.contains(document.activeElement)) focus(); };
     mq.addEventListener('change', on);
     onCleanup(() => mq.removeEventListener('change', on));
   });

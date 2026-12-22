@@ -29,9 +29,10 @@ export function SoundSetup() {
   if (pending()) beginSoundSetup();
   const close = () => { finishSoundSetup(); setPending(false); };
   const shown = () => pending() && !accountPromptOpen();
-  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && shown()) close(); };
-  onMount(() => window.addEventListener('keydown', onKey));
-  onCleanup(() => window.removeEventListener('keydown', onKey));
+  // (caught first: a game's dialog underneath must not close with it)
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && shown()) { e.stopImmediatePropagation(); if (!e.repeat) close(); } };
+  onMount(() => window.addEventListener('keydown', onKey, true));
+  onCleanup(() => window.removeEventListener('keydown', onKey, true));
   return (
     <Show when={shown()}>
       <div class="overlay sound-setup" role="dialog" aria-modal="true" aria-labelledby="sound-setup-title">

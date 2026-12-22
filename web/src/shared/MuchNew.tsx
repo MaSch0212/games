@@ -2,6 +2,7 @@
 // question whether to learn them in the campaign first, which introduces them one at a time, or to play anyway (the
 // game's help then shows the new cards, shared/HelpBook.tsx). Each game says what is new, in its own words (`what`).
 import { onCleanup, onMount } from 'solid-js';
+import { appDialogOpen } from './dialog-keys';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
 
@@ -28,10 +29,10 @@ export function MuchNew(props: { much: Much; onStay: () => void }) {
   // Escape plays on, to the new cards. Caught before the game's own keys: there it closes the help, which marks every
   // card as seen, the ones never shown too.
   const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape') return;
+    if (e.key !== 'Escape' || appDialogOpen()) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    props.onStay();
+    if (!e.repeat) props.onStay();
   };
   onMount(() => window.addEventListener('keydown', onKey, true));
   onCleanup(() => window.removeEventListener('keydown', onKey, true));

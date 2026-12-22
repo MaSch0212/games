@@ -69,9 +69,10 @@ export const accountPromptOpen = () => prompts() > 0 && (!accountChecked() || sh
 /** Asks once whether to sign in. Either answer is remembered. */
 export function AccountPrompt() {
   countPrompt();
-  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && shouldAsk()) playWithoutSignIn(); };
-  window.addEventListener('keydown', onKey);
-  onCleanup(() => window.removeEventListener('keydown', onKey));
+  // (caught first: a dialog underneath, or the one that comes next, must not close with it)
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && shouldAsk()) { e.stopImmediatePropagation(); if (!e.repeat) playWithoutSignIn(); } };
+  window.addEventListener('keydown', onKey, true);
+  onCleanup(() => window.removeEventListener('keydown', onKey, true));
   return (
     <Show when={shouldAsk()}>
       <div class="overlay">
