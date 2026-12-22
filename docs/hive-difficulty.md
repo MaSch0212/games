@@ -45,7 +45,7 @@ and how often. `docs/hive-generator.md`, "The ladder" and "After the second verd
 | Medium | grade 2: two clues, one inside the other; one clue with the honey left (to 16 caps) | at least two such steps |
 | Hard | grade 3: two clues that overlap, a clue that holds two others | a few such steps (`fewFor`); at least one that is not a count of the honey left; on hexagons two places of its own grade |
 | Expert | grade 4: three clues that are easy to hold together (numbers on cells, or two kinds of clue with one line clue at most), wider windows | a grade 4 step and three of grade 3 and up (four on bigger boards) |
-| Master | grade 5: three clues of three kinds or with two line clues among them, the widest windows | two grade 5 steps (at most `masterMax`) and four of grade 3 and up |
+| Master | grade 5: three clues of three kinds or with two line clues among them, the honey left with three clues, the widest windows | two grade 5 steps (at most `masterMax`) and four of grade 3 and up |
 
 **No trial** ("were this cap honey ...") on any tier since 2026-12-22: a level that needs one is off the ladder
 (`beyond`), the generator makes none. Only levels made before (the campaign as it is) and players' own can ask for
@@ -74,13 +74,14 @@ techniques new on it (Master has none of its own).
 rating with their old tiers (20 Easy, 164 Medium, 278 Hard, 153 Expert, 95 Master). Many of its Expert and Master
 levels need steps off the ladder, trials among them: with trials gone from the game, its rebuild matters more.
 
-**Not released.** Sixteen changesets wait in `.changeset/`. No What's new entry (the owner decides).
+**Not released.** Seventeen changesets wait in `.changeset/`. No What's new entry (the owner decides).
 
 ## The test pack
 
 Generated levels to judge by playing: small boards to the largest, plain counts to every clue, hexagons, octagons
-and blocks. Rounds 1 and 2 were fifty levels of every tier; round 3 is thirty: two blocks Mediums, four Hards, twelve
-Experts, twelve Masters.
+and blocks. Rounds 1 and 2 were fifty levels of every tier; rounds 3 and 4 are thirty: two blocks Mediums, four
+Hards, twelve Experts, twelve Masters. **The owner will not test levels again** (2026-12-22: "I think the difficulty
+should now be good"); the pack stays as a tool for whoever changes the ladder later.
 
 - Play: `pnpm dev`, open `/hive/try` (dev builds only). Each level has verdict buttons (Too easy, Fits, Too hard,
   Unfair) and a note; "Copy results" gives a text table and the median seconds per step by grade. All of it is kept in
@@ -95,6 +96,7 @@ Experts, twelve Masters.
 | 1 | 2026-12-21, commit `b6dbfcb` (`pack.json` there) | ids `pack-NN` | 1 to 21, results below |
 | 2 | 2026-12-21, commit `8f1d546` | ids `pack2-NN` | 1 to 37 (2026-12-22); 38 to 50 not played |
 | 3 | 2026-12-22, commit `652a868` | ids `pack3-NN`, 30 levels | 1 to 10, 19 and 25 (2026-12-22), results below; the rest not played |
+| 4 | 2026-12-22, after "Master only" for the honey left with three clues | ids `pack4-NN`; 25 levels as in round 3, new: 9, 11, 19, 20, 21 | not played, and not meant to be |
 
 ## Findings
 
@@ -571,7 +573,12 @@ The other way round theirs takes three clues in windows to 20, ours to 18.
 
 **In play so far:** round 3's Master 19 has such a count (three clues at ten caps); the owner solved it with a tip
 and judged it fitting. The pack's 18, 20, 22, 23, 24 and 27 have one too, not played. The owner's wish for Master
-names it ("the honey left, deduced from about three places"). Whether it stays is open decision 10.
+names it ("the honey left, deduced from about three places").
+
+**Decided by the owner that day: "Master only".** The step is grade 5 whatever the three clues are (it was Expert's
+to 14 caps when all three were numbers on cells). After it the generator hits as before (Hard 59 of 60, Expert 48,
+Master 34), and the pack was made anew as round 4. So hexcells.net's ladder now covers everything ours asks up to
+Expert but windows over 20 cells; Master goes past it by this one step, on purpose.
 
 How it was run, for the next time: generate levels (`generate` with a tier, hexagons, no `patch`), write each as
 its level text (a grid of 33 × 33 two-character cells; a cell at our column x, row y sits at column x + 2, row
@@ -596,6 +603,9 @@ the verdict. The scripts were scratch and are not in the repository.
   least, three held. The par's refit had moved the charge with it: sooner on Easy and Medium, at the cap on most
   levels from Hard on. Not shorter than two: a hard step should get a fair try first (the owner's three-clue steps
   took about 40 s), and three tips are held. To be looked at again with round 3's times.
+- The honey left counted against three clues is Master's alone (the owner, 2026-12-22, after hexcells.net's checker
+  was found to have no such step on its ladder).
+- No more test rounds: the difficulty stands as it is (the owner, 2026-12-22, after round 3).
 - Hive is in Beta: the campaign may be built anew with new ids.
 
 ## Open decisions (the owner's)
@@ -633,17 +643,11 @@ the verdict. The scripts were scratch and are not in the repository.
    That releases the new Endless, daily and holiday levels while the campaign is still the old one: better together
    with the campaign's rebuild. A What's new entry is the owner's call.
 
-10. **The honey left with three clues.** The one step on our ladder that hexcells.net's does not have (the finding
-   of 2026-12-22): 23 % of Experts and 71 % of Masters hold one, and one level in 245 it rejects for it. Keep it
-   (the owner's wish names it, the one played fits), keep it on Master only, or take it off the ladder (theirs:
-   two clues at most with the count). Taking it off costs Masters: plain-count Masters often rest on it alone; not
-   measured.
-
 ## Next steps
 
-1. Round 3 is played in part (twelve of thirty, all fitting): the ladder holds as it is. Not judged by play: the
-   octagon and block Experts and Masters (14 to 17, 26 to 30) and the other hexagon ones.
-2. Tune only on new verdicts (`gradeOf` and its `of`, `shortfall`, `RELIEF`, `fewFor`, `featuresFor`, `WIDE`, `par.js`).
+1. The ladder stands (round 3 played in part, all fitting; the owner tests no more). Not judged by play: the
+   octagon and block Experts and Masters and most hexagon Masters. Tune only on what players say.
+2. Go over the open decisions with the owner (asked for on 2026-12-22), the campaign first.
 3. Settle the campaign's shape and the technique lessons, then rebuild the campaign (`build-levels.mjs`, new ids are
    fine in Beta; never `--fresh` unasked) and check its first hundred levels against the owner's wishes.
 4. Go through the tips', the guide's and the tutorial's texts with the owner.

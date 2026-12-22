@@ -16,7 +16,7 @@ import { makeRng } from '../../web/src/hive/core/random.js';
 import { parse } from '../../web/src/hive/core/rules.js';
 import { sizeFor } from '../../web/src/hive/core/sizes.js';
 
-const ROUND = 3;
+const ROUND = 4;
 const ALL = ['count', 'together', 'apart', 'hidden', 'radius', 'line', 'lineRun', 'hole', 'patch'];
 const f = (s) => (s === 'all' ? ALL : ['count', ...s.split(' ').filter(Boolean)]);
 /**

@@ -678,8 +678,8 @@ taken only when no lower grade decides anything.
 | 1 | one clue (its count, its run mark), or the honey left alone | |
 | 2 | two clues, one's capped cells inside the other's (`inside`); one clue and the honey left (`count`, to 16) | 10 |
 | 3 | two clues that overlap (`overlap`): the owner's "exclusion"; a pair with a run mark (8); a clue that holds two others (`holds`, 12); `inside` to 16; `count` with one clue to 24, with two apart to 12 | 10 |
-| 4 | `overlap` to 14; three clues together (`three`, 12); `holds` to 18; `inside` to 24; `count` to 18 with two clues apart, 14 with two overlapping or three apart | 14 |
-| 5 | `overlap` to 20; `three` to 18; `holds` and `count` to 24; and any three clues that are hard to hold together (below) | 20 |
+| 4 | `overlap` to 14; three clues together (`three`, 12); `holds` to 18; `inside` to 24; `count` to 18 with two clues apart, 14 with two overlapping | 14 |
+| 5 | `overlap` to 20; `three` to 18; `holds` and `count` to 24; `count` with three clues that share nothing (to 24; on octagons and blocks to 14), never below this grade; and any three clues that are hard to hold together (below) | 20 |
 | 6 | beyond the ladder: wider windows, every trial (suppose the opposite and follow the clues until one breaks) | |
 
 Since the second verdicts (2026-12-22, "After the second verdicts" below) three clues are also graded by **what they
@@ -812,7 +812,7 @@ one step, the honey left with line clues, or any of it on octagons.
 | What | Where |
 |---|---|
 | No trial on the ladder. Grade 5 is the widest windows and the three-clue steps too hard for Expert; a level that needs a trial is `beyond` | `solver.js` `run` (`CHAIN_MAX` and the chain cap are gone) |
-| Three clues of three kinds, or with two line clues, are grade 5; with the honey left unless all three are numbers on cells | `gradeOf`'s `of`, `mixOf` |
+| Three clues of three kinds, or with two line clues, are grade 5; with the honey left unless all three are numbers on cells (since the check against hexcells.net's ladder later that day: with the honey left always) | `gradeOf`'s `of`, `mixOf` |
 | On octagons and blocks three clues are a grade higher; on blocks two clues with a patch are grade 3 at least (a blocks Medium with patches was too hard) | `gradeOf` |
 | A hexagon Hard holds two places of its own grade (a step's `spots`: the sets of clues its cells rest on). Round 2's level 22, the one Hard found too easy, had one; 19 and 28 had one step with two and fit | `shortfall` (`lean` is `shortfall > 0`) |
 | Expert's floor: a grade 4 step and three of grade 3 and up (four on 80 capped cells and more). Master's: two grade 5 steps and four of grade 3 and up (five on 150 and more) | `shortfall` |
@@ -864,4 +864,16 @@ The round 3 pack (`pack3-NN`): 30 levels, two blocks Mediums, four Hards, twelve
 slot hit on the first seed but two. Its Experts' grade 4 steps are three numbers on cells, wide pairs and counts with
 the honey left; its Masters' grade 5 steps are two line clues with a third clue, three kinds, and on octagons and
 blocks three clues of any kind.
+
+### The honey left with three clues is Master's (2026-12-22)
+
+hexcells.net's ladder counts the blue left with two clues at most; ours took three (that share nothing) at grade 4
+to 14 caps when all three were numbers on cells, else at grade 5. Its checker called every level with such a step
+"extreme" by its one-cell search, and one of 245 unsolvable (`docs/hive-difficulty.md`, the finding of that day). The
+owner: "Master only". Now grade 5 always (to 24 caps, on octagons and blocks to 14 as before); two clues with the
+honey left stay as they were.
+
+Measured after it, as above: Hard 59 of 60, Expert 48 of 60 (was 50), Master 34 of 60 (was 33); every miss a lean
+level of its tier. The pack made anew (`pack4-NN`): every slot hit, 25 of 30 levels the same as round 3's (9, 11,
+19, 20 and 21 are new), no Expert counts the honey against three clues.
 

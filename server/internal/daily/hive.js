@@ -1238,8 +1238,8 @@ var gen = (function(exports) {
 	* count together, with the total (`tot`) all capped cells of the board.
 	* of: what the clues are (`mixOf`), for what the owner's second test round found (docs/hive-difficulty.md): three
 	* clues are far harder to hold together when they are of three kinds or two of them are line clues (grade 5 at
-	* least; with the honey left, when not all three are numbers on cells), and on octagons and blocks, where any three
-	* clues are a grade higher; on blocks two clues with a patch among them are never grade 2.
+	* least), and on octagons and blocks, where any three clues are a grade higher; on blocks two clues with a patch
+	* among them are never grade 2. Three clues with the honey left are grade 5 always.
 	* @param {{ kinds: number, lines: number, cells: number, patches: number, tiling?: string } | null} [of]
 	*/
 	function gradeOf(k, shape, run, size, tot, of = null) {
@@ -1260,7 +1260,8 @@ var gen = (function(exports) {
 				[18, 4],
 				[24, 5]
 			]) : by([[14, 4], [20, 5]]);
-			return three(shape === "apart" ? by([[14, 4], [24, 5]]) : 0, !!of && of.cells < 3);
+			if (shape !== "apart") return 0;
+			return by([[of?.tiling && of.tiling !== "hex" ? 14 : 24, 5]]);
 		}
 		if (k === 2) {
 			const g = run ? by([

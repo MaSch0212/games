@@ -9,8 +9,9 @@
 //            holds two others; in small windows.
 //   Grade 4: the same in wider windows, three clues together in a small one when they are easy to hold together
 //            (numbers on cells, or two kinds of clue with one line clue at most).
-//   Grade 5: wider still, and three clues that are hard to hold together: of three kinds, or two line clues among
-//            them. No trial is on the ladder (the owner's second test round, docs/hive-difficulty.md).
+//   Grade 5: wider still, three clues that are hard to hold together (of three kinds, or two line clues among
+//            them), and three clues with the honey left. No trial is on the ladder (the owner's second test round,
+//            docs/hive-difficulty.md).
 // A window is the capped cells the clues count together: what a player has to keep in view (gradeOf has the sizes).
 // opts.scale (1-5) solves with the ladder up to that grade and nothing else: what a level of that tier may ask.
 //
@@ -49,8 +50,8 @@ export const WIDE = { hex: 1, oct: 1.3, blocks: 1.3 };
  * count together, with the total (`tot`) all capped cells of the board.
  * of: what the clues are (`mixOf`), for what the owner's second test round found (docs/hive-difficulty.md): three
  * clues are far harder to hold together when they are of three kinds or two of them are line clues (grade 5 at
- * least; with the honey left, when not all three are numbers on cells), and on octagons and blocks, where any three
- * clues are a grade higher; on blocks two clues with a patch among them are never grade 2.
+ * least), and on octagons and blocks, where any three clues are a grade higher; on blocks two clues with a patch
+ * among them are never grade 2. Three clues with the honey left are grade 5 always.
  * @param {{ kinds: number, lines: number, cells: number, patches: number, tiling?: string } | null} [of]
  */
 export function gradeOf(k, shape, run, size, tot, of = null) {
@@ -66,7 +67,11 @@ export function gradeOf(k, shape, run, size, tot, of = null) {
     // many caps there are (the owner found it Medium work at 16; it was graded 3 from 11 on)
     if (k === 1) return by([[16, 2], [24, 3]]);
     if (k === 2) return shape === 'apart' ? by([[12, 3], [18, 4], [24, 5]]) : by([[14, 4], [20, 5]]);
-    return three(shape === 'apart' ? by([[14, 4], [24, 5]]) : 0, !!of && of.cells < 3);
+    // three clues and the honey left: Master's alone, whatever the clues are (the owner, 2026-12-22, after
+    // hexcells.net's ladder was found to count the blue left with two clues at most; it was Expert's to 14 caps when
+    // all three were numbers on cells). Only clues that share nothing; on a wide tiling to 14 caps, as before.
+    if (shape !== 'apart') return 0;
+    return by([[of?.tiling && of.tiling !== 'hex' ? 14 : 24, 5]]);
   }
   if (k === 2) {
     const g = run ? by([[8, 3], [12, 4], [16, 5]]) : shape === 'in' ? by([[10, 2], [16, 3], [24, 4]]) : by([[10, 3], [14, 4], [20, 5]]);

@@ -135,10 +135,16 @@ test('three clues are graded by what they are: three kinds or two line clues are
   expect(gradeOf(3, 'holds', false, 12, false, of(['radius', 'line', 'patch']))).toBe(5); // also when one holds the others
   expect(gradeOf(3, 'holds', false, 12, false, cells)).toBe(3);
   expect(gradeOf(3, 'mix', false, 19, false, of(['radius', 'line', 'count']))).toBe(0); // (never past the ladder's window)
-  // with the honey left: only three numbers on cells stay Expert work
-  expect(gradeOf(3, 'apart', false, 14, true, cells)).toBe(4);
+  // three clues with the honey left are Master work whatever they are, and only when they share nothing
+  expect(gradeOf(3, 'apart', false, 14, true, cells)).toBe(5);
+  expect(gradeOf(3, 'apart', false, 24, true, cells)).toBe(5);
+  expect(gradeOf(3, 'apart', false, 25, true, cells)).toBe(0);
   expect(gradeOf(3, 'apart', false, 14, true, of(['line', 'line', 'line']))).toBe(5);
   expect(gradeOf(3, 'apart', false, 14, true, of(['count', 'count', 'line']))).toBe(5);
+  expect(gradeOf(3, 'over', false, 10, true, cells)).toBe(0);
+  // (two clues with it stay Expert's to 18 caps apart, 14 overlapping)
+  expect(gradeOf(2, 'apart', false, 18, true, of(['count', 'count']))).toBe(4);
+  expect(gradeOf(2, 'over', false, 14, true, of(['count', 'line']))).toBe(4);
   // two clues are as they were, whatever they are
   expect(gradeOf(2, 'over', false, 10, false, of(['line', 'patch']))).toBe(3);
 });
@@ -151,6 +157,7 @@ test('on octagons and blocks three clues are a grade higher; on blocks two clues
     expect(gradeOf(3, 'mix', false, 18, false, cells)).toBe(0); // grade 5 on hexagons: off the ladder here
     expect(gradeOf(3, 'holds', false, 12, false, cells)).toBe(4);
     expect(gradeOf(3, 'apart', false, 14, true, cells)).toBe(5);
+    expect(gradeOf(3, 'apart', false, 15, true, cells)).toBe(0); // (the honey left with three clues: to 14 caps here)
     expect(gradeOf(3, 'mix', false, 12, false, of(['radius', 'line', 'count'], tiling))).toBe(5);
     expect(gradeOf(2, 'over', false, 10, false, of(['count', 'count'], tiling))).toBe(3); // two clues as on hexagons
   }
