@@ -41,12 +41,13 @@ test('tips charge while playing, one per charge time, at most three held', () =>
   expect(s).toEqual({ held: 2, charge: 1000 }); // one used: the next starts from nothing
 });
 
-test('a tip charges in about 60 % of the par, from 30 s to three minutes', () => {
+test('a tip charges in about 60 % of the par, from 30 s to two minutes', () => {
   expect(tipMs(60)).toBe(35_000);
   expect(tipMs(20)).toBe(30_000);
-  expect(tipMs(240)).toBe(145_000);
-  expect(tipMs(1200)).toBe(180_000);
-  expect(TIP_MS).toBe(180_000);
+  expect(tipMs(150)).toBe(90_000);
+  expect(tipMs(240)).toBe(120_000);
+  expect(tipMs(1200)).toBe(120_000);
+  expect(TIP_MS).toBe(120_000); // (a par of five minutes: at the cap)
 });
 
 test('a tip prefers a cell whose clue leads on over a "?" that tells nothing', () => {

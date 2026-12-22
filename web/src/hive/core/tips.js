@@ -248,13 +248,19 @@ export function findTip(board, open, opts = {}) {
 
 /** How many tips a player can hold. */
 export const TIP_MAX = 3;
+/**
+ * The longest a tip takes to charge, in seconds. Three minutes until 2026-12-22: tips cost the gold stars already, and
+ * waiting that long while stuck is no fun; under two a tip would come before a hard step had a fair try (the owner's
+ * three-clue steps took about 40 s).
+ */
+export const TIP_WAIT_MAX = 120;
 
 /**
- * Play time a tip takes to charge (ms): about 60 % of the level's par, between 30 s and 3 minutes (a quick level charges
+ * Play time a tip takes to charge (ms): about 60 % of the level's par, between 30 s and 2 minutes (a quick level charges
  * quickly; a long one as before).
  */
 export function tipMs(par = 0) {
-  return Math.min(180, Math.max(30, Math.round((par * 0.6) / 5) * 5)) * 1000;
+  return Math.min(TIP_WAIT_MAX, Math.max(30, Math.round((par * 0.6) / 5) * 5)) * 1000;
 }
 
 /**

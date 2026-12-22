@@ -74,7 +74,7 @@ techniques new on it (Master has none of its own).
 rating with their old tiers (20 Easy, 164 Medium, 278 Hard, 153 Expert, 95 Master). Many of its Expert and Master
 levels need steps off the ladder, trials among them: with trials gone from the game, its rebuild matters more.
 
-**Not released.** Fifteen changesets wait in `.changeset/`. No What's new entry (the owner decides).
+**Not released.** Sixteen changesets wait in `.changeset/`. No What's new entry (the owner decides).
 
 ## The test pack
 
@@ -483,6 +483,10 @@ the one just pressed. And the note's lines are new texts for the review of the t
   harder step that a single clue follows comes before an easy cell that only makes a harder step possible
   (2026-12-22).
 - Cells that only together lead on are one tip, at most four of them (2026-12-22).
+- A tip charges in two minutes at most (three until 2026-12-22; `TIP_WAIT_MAX`). Still 60 % of the par, 30 s at
+  least, three held. The par's refit had moved the charge with it: sooner on Easy and Medium, at the cap on most
+  levels from Hard on. Not shorter than two: a hard step should get a fair try first (the owner's three-clue steps
+  took about 40 s), and three tips are held. To be looked at again with round 3's times.
 - Hive is in Beta: the campaign may be built anew with new ids.
 
 ## Open decisions (the owner's)
