@@ -74,7 +74,7 @@ techniques new on it (Master has none of its own).
 rating with their old tiers (20 Easy, 164 Medium, 278 Hard, 153 Expert, 95 Master). Many of its Expert and Master
 levels need steps off the ladder, trials among them: with trials gone from the game, its rebuild matters more.
 
-**Not released.** Thirteen changesets wait in `.changeset/`. No What's new entry (the owner decides).
+**Not released.** Fourteen changesets wait in `.changeset/`. No What's new entry (the owner decides).
 
 ## The test pack
 
@@ -438,6 +438,34 @@ measurements). What came out of doing it:
   Master of counts, run marks and honey counts mostly comes out with one grade 5 step. Endless with such a pick
   gives the nearest level, as before.
 - **Blocks are slow rather than hard**: about twice a hexagon level's time on Medium and Hard. The par has it now.
+
+### 2026-12-22: a mistake said nothing about why (the owner)
+
+"Currently when getting something wrong, the cell you clicked shakes, but the player cannot be sure why it did not
+work, so I think it would be good to highlight the conflicting clues with that move in red. I would say keep that red
+hint until they click on another cell or they click a button that appear to hide it. Similar note as with tips."
+
+Built that day: after a mistake the cap is ringed in red, the clues the move went against are rimmed in red (drawn
+as a tip's are, in the colour of a mistake) and a note says what the cap holds and why, with Hide and, where the
+guide has a card for it, "How it works". It stays until the next move or Hide, shows in a tip's place and gives the
+tip back after. It costs nothing (the mistake is counted as before).
+
+Which clues (`explain` in `core/tips.js`), the easiest reason first, only from what is in view:
+
+1. one clue that the wrong answer breaks by itself (it has all its honey, it needs every cap, its run mark, the
+   honey left);
+2. the ladder's sets of clues from the board as it stands, lowest grade first, as a tip would name them;
+3. the clues that break when single clues are followed from the wrong answer, four at most. This is a trial, used
+   to explain a move and never asked of the player;
+4. none: "No clue in view says so by itself yet: other caps come first." That is a guess, or a cap that other caps
+   have to be worked out for first.
+
+Measured on round 3's pack: on the cell of every tip along every level (the caps a player is working on) there is a
+reason of four clues at most, all in view (a test holds that). Of caps taken across the board, most have none: they
+are not settled yet. An explanation takes 1 ms on average, 17 ms at most.
+
+Open: the cap's ring and the clues' rims are the same red (with tips the owner wanted two colours); here the cap is
+the one just pressed. And the note's lines are new texts for the review of the texts (open decision 7).
 
 ## Decided
 

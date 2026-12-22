@@ -269,3 +269,27 @@ export function chargeTips(s, ms, every = tipMs()) {
   if (held >= TIP_MAX) charge = 0;
   return { held, charge };
 }
+
+/**
+ * Why a cell is what it is, from the cells open now: the clues in view that settle it, which a wrong move on it goes
+ * against (the play screen rims them in red after a mistake). The easiest reason first: one clue that the wrong
+ * answer breaks by itself; then the ladder's sets of clues from the board as it stands, the lowest grade first and
+ * without the honey left before with it; then the clues that break when single clues are followed from the wrong
+ * answer (`tech` deep; four clues at most). Shaped as a tip (`findTip`); `tech` null and no clues when nothing in view
+ * settles the cell yet: the move was a guess, or other cells come first.
+ * @returns {{ cell: number, honey: boolean, from: string[], total: boolean, tech: string | null }}
+ */
+export function explain(board, open, cell) {
+  const now = { ...board, open: Uint8Array.from(open) };
+  const out = (srcs, tech) => ({ cell, honey: !!board.honey[cell], from: [...new Set(srcs.filter((s) => s !== 'total'))], total: srcs.includes('total'), tech });
+  const withTotal = createSolver(now), broken = withTotal.refute(cell, board.honey[cell] ? 0 : 1);
+  if (broken?.chain === 1) return out(broken.srcs, broken.tech);
+  const plain = createSolver(now, { useTotal: false });
+  for (let g = 2; g <= 5; g++) {
+    const found = plain.peek(g).get(cell) ?? withTotal.peek(g).get(cell);
+    if (found) return out(found.srcs, found.tech);
+  }
+  // (a chain of more clues than a tip shows cells says little when rimmed: other cells come first there too)
+  return broken && broken.srcs.length <= TIP_CELLS ? out(broken.srcs, broken.tech) : out([], null);
+}
+

@@ -627,7 +627,9 @@ Ideas for what comes next (special bubbles, power-ups, goals; nothing decided): 
 
 A logic puzzle on a honeycomb: every capped cell hides honey or is empty, and the player opens each one by saying which.
 Nothing is ever a guess: the open cells' numbers and the clues around the comb settle every cell, one deduction after
-another. A wrong call is a mistake: it is counted and the cell stays capped. Stars come from mistakes: every level has
+another. A wrong call is a mistake: it is counted, the cell stays capped, and the clues in view
+that the call went against are rimmed in red, with a note saying what the cap holds and why (`core/tips.js` `explain`;
+until the next move or the note's Hide). Stars come from mistakes: every level has
 two lines (`stars: [two, three]`), a win at or under the second earns three stars, at or under the first two, else one.
 Flawless is a win without a mistake, Swift one without a mistake within the level's par time (`core/par.js`: a good
 player's time, simulated from the solver's steps). The board is drawn on a canvas (`game/renderer.js`) and can be

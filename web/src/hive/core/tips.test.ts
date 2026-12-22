@@ -4,7 +4,7 @@ import { clueCells, clueHolds, parse } from './rules.js';
 import pack from '../dev/pack.json';
 import data from '../../../../server/internal/catalog/data/hive.json';
 const campaign = (data as any).levels ?? data;
-import { chargeTips, findTip, TIP_MAX, tipMs } from './tips.js';
+import { chargeTips, explain, findTip, TIP_CELLS, TIP_MAX, tipMs } from './tips.js';
 
 const TIP_MS = tipMs(300);
 
@@ -211,3 +211,54 @@ test('every tip, played through levels of the test pack (every tier and tiling) 
     }
   }
 }, 30_000); // (a tip at every move: each one that leads nowhere looks up the whole ladder)
+
+test('a mistake explained: the one clue in view that the wrong answer breaks', () => {
+  // an open 1 beside the honey it counts: saying "empty" there leaves the 1 without its honey
+  const b = parse({ w: 2, h: 1, rows: ['Eh'], marks: ['n.'], lines: [] });
+  expect(explain(b, newPlay(b).open, 1)).toEqual({ cell: 1, honey: true, from: ['c0'], total: false, tech: 'single' });
+  // with the honey open, the 1 has all it counts: "honey" on its other cap is one too many
+  const c = parse({ w: 3, h: 1, rows: ['hEe'], marks: ['.n.'], lines: [] }), play = newPlay(c);
+  guess(c, play, 0, true);
+  expect(explain(c, play.open, 2)).toEqual({ cell: 2, honey: false, from: ['c1'], total: false, tech: 'single' });
+});
+
+test('a mistake explained: a clue on the board before the honey left, the honey left when it is all there is', () => {
+  const b = parse({ w: 3, h: 1, rows: ['Ehe'], marks: ['n.n'], lines: [] }), play = newPlay(b);
+  // (the honey left, 1, would say so too: the open 1 says more)
+  expect(explain(b, play.open, 1)).toMatchObject({ from: ['c0'], total: false, tech: 'single' });
+  guess(b, play, 1, true);
+  expect(explain(b, play.open, 2)).toEqual({ cell: 2, honey: false, from: [], total: true, tech: 'left' });
+});
+
+test('a mistake explained: clues that only together settle the cell, as a tip names them', () => {
+  // a b c down one column: a line from a (all three) says 1, a line from b (b and c) says 1, so a is empty
+  const b = parse({ w: 1, h: 3, rows: ['e', 'h', 'e'], marks: ['n', '.', 'q'], lines: [[0, 0, 's', ''], [0, 1, 's', '']] });
+  const why = explain(b, newPlay(b).open, 0);
+  expect([why.honey, [...why.from].sort(), why.total, why.tech]).toEqual([false, ['l0', 'l1'], false, 'inside']);
+});
+
+test('a mistake explained: nothing, when no clue in view settles the cell yet', () => {
+  // the line says one of its two caps holds honey, not which (two honey on the board: the honey left does not help)
+  const b = parse({ w: 1, h: 4, rows: ['h', 'e', 'h', 'e'], marks: ['.', 'q', '.', 'q'], lines: [[0, 0, 's', '']] });
+  b.lines = [{ ...b.lines[0], cells: [0, 1] }];
+  for (const c of [0, 1]) expect(explain(b, newPlay(b).open, c)).toEqual({ cell: c, honey: !!b.honey[c], from: [], total: false, tech: null });
+});
+
+test('a mistake on the cell of a tip is explained by clues in view, on every level of the test pack', () => {
+  for (const l of pack as any[]) {
+    const b = parse(l), play = newPlay(b);
+    for (let k = 0; k < 400; k++) {
+      const tip = findTip(b, play.open, { top: l.tier });
+      if (!tip) break;
+      const why = explain(b, play.open, tip.cell);
+      expect(why.tech, `${l.id} cell ${tip.cell}`).not.toBeNull();
+      expect(why.honey).toBe(tip.honey);
+      expect(why.from.length + (why.total ? 1 : 0), l.id).toBeGreaterThan(0);
+      expect(why.from.length, l.id).toBeLessThanOrEqual(TIP_CELLS);
+      // every clue named is one the player can see
+      for (const f of why.from) if (f[0] === 'c') expect(play.open[+f.slice(1)], l.id).toBe(1);
+      for (const x of tip.cells ?? [tip]) guess(b, play, x.cell, x.honey);
+    }
+  }
+}, 60_000);
+

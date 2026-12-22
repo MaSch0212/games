@@ -278,6 +278,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   // (a tip may ring several cells that only together lead on: `tip.cells`)
   let tip = null;
   const tipCells = () => (tip ? (tip.cells ? tip.cells.map((x) => x.cell) : [tip.cell]) : []);
+  // (`tip.wrong`: not a tip but a mistake explained, the cell the player got wrong and the clues that move went
+  // against: drawn the same way, in the colour of a mistake)
+  const ringColor = () => (tip?.wrong ? C.miss : C.tip), rimColor = () => (tip?.wrong ? C.miss : C.clue);
   let pointer = null; // mouse position (CSS px), for the hover outline
   // the editor: the gaps a line clue may go on ({ cells: [{ x, y, dir }], taken }), shown while placing them; a spot
   // sits where its clues' tabs would (their middle), so a tap there turns the clue
@@ -559,7 +562,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     if (tip && !hidden) for (const h of tip.from) {
       if (h[0] !== 'c' && h[0] !== 'r') continue;
       const c = +h.slice(1), [sx, sy] = toScreen(cx(c), cy(c));
-      shapePath(lctx, scaled(cutOutlineOf(c), 0.98), sx, sy, u); lctx.lineWidth = Math.max(2, u * 0.11); lctx.strokeStyle = C.clue; lctx.stroke();
+      shapePath(lctx, scaled(cutOutlineOf(c), 0.98), sx, sy, u); lctx.lineWidth = Math.max(2, u * 0.11); lctx.strokeStyle = rimColor(); lctx.stroke();
     }
     // line clues: a tab just outside the cell's top edge, its number turned to read along it
     // top to bottom: a lower tab covers the side of the one above it
@@ -579,7 +582,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       lctx.beginPath(); lctx.roundRect(-hw, -hh, hw * 2, hh * 2, rad);
       lctx.fillStyle = on ? C.washEdge : C.tab; lctx.fill();
       // (a tip's clue: rimmed in the clues' colour)
-      lctx.lineWidth = tipped ? Math.max(2, u * 0.11) : Math.max(1, u * 0.06); lctx.strokeStyle = tipped ? C.clue : C.tabEdge; lctx.stroke();
+      lctx.lineWidth = tipped ? Math.max(2, u * 0.11) : Math.max(1, u * 0.06); lctx.strokeStyle = tipped ? rimColor() : C.tabEdge; lctx.stroke();
       // a small pointer into the line
       lctx.beginPath(); lctx.moveTo(-u * 0.16 * k, hh); lctx.lineTo(0, hh + u * 0.19 * k); lctx.lineTo(u * 0.16 * k, hh); lctx.closePath();
       lctx.fillStyle = C.tabEdge; lctx.fill();
@@ -613,7 +616,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       for (const c of p.cells) k += board.honey[c];
       lctx.beginPath(); lctx.arc(sx, sy, u * 0.44, 0, Math.PI * 2);
       lctx.fillStyle = on ? C.washEdge : C.patchEdge; lctx.fill();
-      lctx.lineWidth = tipped ? Math.max(2, u * 0.11) : Math.max(1, u * 0.05); lctx.strokeStyle = tipped ? C.clue : C.tabEdge; lctx.stroke();
+      lctx.lineWidth = tipped ? Math.max(2, u * 0.11) : Math.max(1, u * 0.05); lctx.strokeStyle = tipped ? rimColor() : C.tabEdge; lctx.stroke();
       label(lctx, String(k), sx, sy, k > 9 ? u * 0.52 : u * 0.64, on ? C.tab : done ? C.numDim : C.line);
       if (lit.size && !on) { lctx.beginPath(); lctx.arc(sx, sy, u * 0.47, 0, Math.PI * 2); lctx.fillStyle = C.veil; lctx.fill(); }
     });
@@ -772,7 +775,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     ctx.beginPath(); ctx.roundRect(x0, y0, w, h, round); ctx.fill(); ctx.stroke();
     if (tip?.total && !hidden) {
       const q = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260);
-      ctx.strokeStyle = C.clue; ctx.lineWidth = Math.max(2.5, h * (0.07 + 0.04 * q)); ctx.shadowColor = C.clue; ctx.shadowBlur = 6 + 10 * q;
+      ctx.strokeStyle = rimColor(); ctx.lineWidth = Math.max(2.5, h * (0.07 + 0.04 * q)); ctx.shadowColor = rimColor(); ctx.shadowBlur = 6 + 10 * q;
       ctx.beginPath(); ctx.roundRect(x0 - 3, y0 - 3, w + 6, h + 6, round + 3); ctx.stroke(); ctx.shadowBlur = 0;
     }
     drawComb(ctx, x0 + h * 0.15 + jw / 2, -h * 0.06, jar, C, n > 0);
@@ -849,8 +852,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     // the tip's cell (or cells): a ring breathing in and out
     if (tip && !hidden) for (const c of tipCells()) {
       const [sx, sy] = toScreen(cx(c), cy(c)), k = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260);
-      shapePath(ctx, scaled(outlineOf(c), 1.04 + 0.08 * k), sx, sy, u); ctx.lineWidth = Math.max(2.5, u * (0.1 + 0.06 * k)); ctx.strokeStyle = C.tip;
-      ctx.shadowColor = C.tip; ctx.shadowBlur = 6 + 10 * k; ctx.stroke(); ctx.shadowBlur = 0;
+      shapePath(ctx, scaled(outlineOf(c), 1.04 + 0.08 * k), sx, sy, u); ctx.lineWidth = Math.max(2.5, u * (0.1 + 0.06 * k)); ctx.strokeStyle = ringColor();
+      ctx.shadowColor = ringColor(); ctx.shadowBlur = 6 + 10 * k; ctx.stroke(); ctx.shadowBlur = 0;
     }
     // the mouse's cell
     if (pointer && !hidden) {
@@ -886,7 +889,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     ctx.save();
     ctx.translate(a.x, a.y);
     ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.shadowColor = C.tip; ctx.shadowBlur = 6 + 8 * k; ctx.fillStyle = C.tip; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.shadowColor = ringColor(); ctx.shadowBlur = 6 + 8 * k; ctx.fillStyle = ringColor(); ctx.fill(); ctx.shadowBlur = 0;
     ctx.lineWidth = 2; ctx.strokeStyle = C.edgeShade; ctx.stroke();
     ctx.rotate(a.ang);
     ctx.beginPath(); ctx.moveTo(-7, -6); ctx.lineTo(6, 0); ctx.lineTo(-7, 6); ctx.lineTo(-3, 0); ctx.closePath();
@@ -1006,7 +1009,10 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     toggleHint(key) { const on = !hints.has(key); if (on) hints.add(key); else hints.delete(key); dirty = true; loop(); return on; },
     setHeld(key) { if (held === key) return; held = key; dirty = true; loop(); },
     clearHints() { hints.clear(); held = null; dirty = true; loop(); },
-    /** Shows a tip ({ cell, from }: the cell to work out, the clues it rests on) or, with null, none. */
+    /**
+     * Shows a tip ({ cell, from }: the cell to work out, the clues it rests on) or, with null, none. With `wrong`: a
+     * mistake explained, the cell and the clues the move went against, in red.
+     */
     setTip(t) { tip = t; dirty = true; loop(); },
     /** Left-handed (true): Pim in the lower right corner. */
     setMirror(m) { m = !!m; if (m === mirror) return; mirror = m; if (zoom === 1) place(); else clampView(); dirty = true; loop(); },

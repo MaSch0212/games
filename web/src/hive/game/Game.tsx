@@ -19,7 +19,7 @@ import { cellOpened, levelWon } from '../achievements';
 import { solve } from '../core/solver.js';
 import { cappedLeft, guess, honeyLeft, isWon, newPlay, stepOf } from '../core/game.js';
 import { parse } from '../core/rules.js';
-import { chargeTips, findTip, TIP_MAX, tipMs } from '../core/tips.js';
+import { chargeTips, explain, findTip, TIP_MAX, tipMs } from '../core/tips.js';
 import { t } from '../i18n';
 import type { HiveLevel } from '../levels';
 import { Badges, clock, Pips, Stars, TipMark } from '../Stars';
@@ -31,7 +31,7 @@ import { featuresOn } from './features-on';
 import { HelpDialog } from './HelpDialog';
 import { GuideDialog } from './GuideDialog';
 import { guideCard, techsFor } from './guide-scenes.js';
-import { tipCluesText } from './tip-clues';
+import { tipCluesText, wrongLine } from './tip-clues';
 import { ModeTrack } from './ModeTrack';
 import { PLAY_SOUNDS } from './sounds';
 
@@ -78,6 +78,8 @@ function logReveal(entry: Record<string, unknown>) {
 type Win = { mistakes: number; seconds: number; stars: number; flawless: boolean; hadFlawless: boolean; swift: boolean; newBest: boolean; assisted: boolean };
 // (`cells`: a tip of several cells that only together lead on, each with its own clues; `cell` is the first of them)
 type Tip = { cell: number; honey: boolean; from: string[]; total: boolean; tech: string; cells?: { cell: number; honey: boolean; from: string[]; tech: string }[] };
+/** A mistake explained: the cell, what it holds, and the clues in view the move went against (none: `tech` null). */
+type Wrong = { cell: number; honey: boolean; from: string[]; total: boolean; tech: string | null };
 
 /** A cell as a symbol in the stats: a cap. */
 function Hex(props: { kind: 'cap' }) {
@@ -157,9 +159,19 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   }
   // the tip's note lies over the top of the board, or over its bottom when the tip's cell is up there
   const [tipLow, setTipLow] = createSignal(false);
-  const showTip = (on: boolean) => { setTipOn(on); renderer?.setTip(on ? tip() : null); if (on) setTipLow(!!renderer?.tipNearTop(96)); };
+  // a mistake explained: the clues the move went against, rimmed in red, until the next move or its Hide button. It
+  // shows in the tip's place (the board draws one of them), and the tip comes back after it
+  const [wrong, setWrong] = createSignal<Wrong | null>(null);
+  const showTip = (on: boolean) => { setTipOn(on); if (!wrong()) renderer?.setTip(on ? tip() : null); if (on) setTipLow(!!renderer?.tipNearTop(96)); };
+  const showWrong = (w: Wrong | null) => {
+    if (!w && !wrong()) return;
+    setWrong(w);
+    renderer?.setTip(w ? { ...w, wrong: true } : tipOn() ? tip() : null);
+    if (w || tipOn()) setTipLow(!!renderer?.tipNearTop(96));
+  };
   function tipTapped() {
     if (done || win() || help() || guide() != null) return;
+    showWrong(null);
     if (tip()) { if (tipOn()) heard('tipHide'); else heard('tip'); showTip(!tipOn()); return; }
     if (tipHeld() <= 0 && !testing()) return;
     let found: Tip | null = null;
@@ -204,8 +216,11 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     sync();
     const r = guess(board, play, c, honey);
     if (r === 'none') return;
-    if (r === 'mistake') { heard('mistake'); renderer?.miss(c); }
-    else {
+    showWrong(null);
+    if (r === 'mistake') {
+      heard('mistake'); renderer?.miss(c);
+      try { showWrong(explain(board, play.open, c)); } catch { /* the shake alone then */ }
+    } else {
       if (honey) heard('honey'); else heard('empty');
       if (!props.builtBy) cellOpened(honey);
       renderer?.reveal(c);
@@ -235,7 +250,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     progress.clear(def.id);
     renderer?.clearHints();
     const seconds = Math.floor(ms / 1000); // as the clock shows it
-    setTip(null); showTip(false);
+    showWrong(null); setTip(null); showTip(false);
     if (!props.builtBy) levelWon(play.mistakes, peeked);
     const r = save.recordWin(def, play.mistakes, seconds, !!props.daily && props.daily === localToday(today()), tipUsed());
     renderer?.celebrate();
@@ -253,7 +268,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     play = newPlay(board);
     done = false;
     ms = 0; setShownSec(0); peeked = false;
-    tipAt = 0; tipCharge = 0; setTipFill(0); setTipHeld(0); setTipUsed(false); setTip(null); showTip(false);
+    tipAt = 0; tipCharge = 0; setTipFill(0); setTipHeld(0); setTipUsed(false); showWrong(null); setTip(null); showTip(false);
     setStarted(false); setPaused(false); setWin(null);
     progress.clear(def.id);
     renderer?.setHidden(false);
@@ -428,7 +443,23 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
       <div id="stage" class="hive-stage" ref={stage} classList={{ paused: paused() }}>
         <canvas id="board" ref={canvas} />
         {/* the tip in words: its technique and how to think, with the way to its card in the strategy guide */}
-        <Show when={tipOn() && !paused() ? tip() : null} keyed>
+        {/* a mistake in words: what the cap holds and why, with the clues it went against counted by kind */}
+        <Show when={!paused() ? wrong() : null} keyed>
+          {(w) => (
+            <div class="hive-tip-note wrong" classList={{ low: tipLow() }} role="status">
+              <Icon name="x" />
+              <p>
+                <b>{t(w.honey ? 'wrong.honey' : 'wrong.empty')}</b> {t(wrongLine(w))}
+                <Show when={tipCluesText(board, w)}>{(list) => <small>{t('wrong.from', { list: list() })}</small>}</Show>
+              </p>
+              <div class="hive-tip-acts">
+                <Show when={w.tech && guideCard(w.tech)}><button type="button" data-sfx="open" onClick={() => openGuide(w.tech!)}>{t('guide.how')}</button></Show>
+                <button type="button" data-sfx="close" onClick={() => showWrong(null)}>{t('wrong.hide')}</button>
+              </div>
+            </div>
+          )}
+        </Show>
+        <Show when={!wrong() && tipOn() && !paused() ? tip() : null} keyed>
           {(tp) => (
             <div class="hive-tip-note" classList={{ low: tipLow() }} role="status">
               <Icon name="lightbulb" />

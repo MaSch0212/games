@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { STRINGS } from '../strings';
-import { tipClues } from './tip-clues';
+import { TECHS } from '../core/tips.js';
+import { tipClues, wrongLine } from './tip-clues';
 
 // cells 0 and 1 empty, cell 2 honey (its count is a honey count)
 const board = { honey: [0, 0, 1] };
@@ -24,3 +25,19 @@ test('every kind has its words for one and for many in each language', () => {
     }
   }
 });
+
+test('a mistake is told in the words of its reason, each there in every language', () => {
+  expect(wrongLine({ honey: false, tech: 'single' })).toBe('wrong.why.single.empty');
+  expect(wrongLine({ honey: true, tech: 'single' })).toBe('wrong.why.single.honey');
+  expect(wrongLine({ honey: true, tech: 'run' })).toBe('wrong.why.run');
+  expect(wrongLine({ honey: false, tech: 'left' })).toBe('wrong.why.left.empty');
+  // several clues, whatever the technique (a chain of clues too)
+  for (const tech of ['inside', 'overlap', 'holds', 'three', 'count', 'deep']) expect(wrongLine({ honey: true, tech })).toBe('wrong.why.several.honey');
+  expect(wrongLine({ honey: false, tech: null })).toBe('wrong.why.none');
+  for (const lang of Object.values(STRINGS) as Record<string, string>[]) {
+    for (const honey of [true, false]) for (const tech of [...TECHS, null]) expect(lang[wrongLine({ honey, tech })], `${tech}`).toBeTruthy();
+    for (const k of ['wrong.honey', 'wrong.empty', 'wrong.hide']) expect(lang[k]).toBeTruthy();
+    expect(lang['wrong.from']).toContain('{list}');
+  }
+});
+

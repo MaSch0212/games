@@ -259,6 +259,30 @@ export function createSolver(board, opts = {}) {
      * looks there past an easy cell that leads nowhere).
      */
     peek: (g) => rung(g).best,
+    /**
+     * The clues that taking cell c as v goes against, from the clues as they stand (before run(): those in view):
+     * one clue that cannot be met by itself then (`chain` 1; `tech` single, run, or left for the honey total), else
+     * the clue that breaks once single clues are followed from the assumption, with the clues of its chain (`tech`
+     * deep). Null when nothing breaks. For telling a player why a move was wrong, never for solving: no tier asks
+     * for a trial.
+     * @returns {{ srcs: string[], chain: number, tech: string } | null}
+     */
+    refute(c, v) {
+      // (the honey total last: a clue on the board says more)
+      for (const id of [...byCell[c]].sort((a, b) => (cons[a].total ? 1 : 0) - (cons[b].total ? 1 : 0))) {
+        const tmp = Int8Array.from(state);
+        tmp[c] = v;
+        byCount = true;
+        try { single(cons[id], tmp); } catch (e) {
+          if (!(e instanceof Contradiction)) throw e;
+          return { srcs: [cons[id].src], chain: 1, tech: cons[id].total ? 'left' : byCount ? 'single' : 'run' };
+        }
+      }
+      trialPairs = false;
+      const out = /** @type {any} */ ({});
+      if (!contradicts(Int8Array.from(state), c, v, 1, null, out) || !out.srcs?.length) return null;
+      return { srcs: out.srcs, chain: out.chain, tech: 'deep' };
+    },
     // The generator adds clues while it solves, then calls run() again to go on from where it got stuck.
     /** Opens cell c (a start cell): it is known and its clue visible. */
     reveal(c) { board.open[c] = 1; if (state[c] < 0) real.set(c, board.honey[c]); },

@@ -119,6 +119,13 @@
 :root[data-theme="light"] .hive-tip-note p small { color: #8a3fd1; }
 .hive-tip-note button { flex: none; padding: 0.3rem 0.6rem; font-size: 0.8rem; min-height: 0; }
 .hive-tip-note.low { top: auto; bottom: 0.4rem; }
+/* a mistake explained: the same note in the colour of a mistake, its two buttons one over the other */
+.hive-tip-note.wrong { border-color: #ff5d4a; }
+.hive-tip-note.wrong > .i, .hive-tip-note.wrong p small { color: #ff5d4a; }
+:root[data-theme="light"] .hive-tip-note.wrong { border-color: #d8392b; }
+:root[data-theme="light"] .hive-tip-note.wrong > .i, :root[data-theme="light"] .hive-tip-note.wrong p small { color: #d8392b; }
+.hive-tip-acts { flex: none; display: flex; flex-direction: column; gap: 0.3rem; }
+.hive-tip-acts button { width: 100%; }
 @media (max-width: 560px) { .hive-tip-note { width: calc(100% - 1rem); } .hive-tip-note p { font-size: 0.8rem; }
   .hive-tip-note.low { bottom: 8.5rem; } /* above Pim and the honey sign, which a tip may point at */ }
 /* a phone on its side: the scene beside its text, so a card fits the short height without scrolling */
