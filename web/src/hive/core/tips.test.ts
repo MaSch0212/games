@@ -5,7 +5,7 @@ import pack from '../dev/pack.json';
 import data from '../../../../server/internal/catalog/data/hive.json';
 import legacy from '../../../../server/internal/catalog/data/hive-legacy.json';
 const campaign = (data as any).levels ?? data;
-import { chargeTips, explain, findTip, techniquesOf, TIP_CELLS, TIP_MAX, tipMs, tipVariant, VARIANTS } from './tips.js';
+import { chargeTips, explain, findTip, guideVariant, techniquesOf, TIP_CELLS, TIP_MAX, tipMs, tipVariant, VARIANTS } from './tips.js';
 
 const TIP_MS = tipMs(300);
 
@@ -344,3 +344,11 @@ test('a trial inside a trial names the clues to follow too (Legacy levels)', () 
     expect(trials).toBeGreaterThan(0);
   }
 }, 60_000);
+
+test('a mistake explained by a run mark still opens an example of its technique in the guide', () => {
+  // level 34, honey said on cap 10 as the first move: "One inside another", told by a run mark (none of its variations)
+  const b = parse(campaign.find((l: { id: string }) => l.id === 'h32tm2p')), why = explain(b, newPlay(b).open, 10)!;
+  expect(why.tech).toBe('inside');
+  const variant = tipVariant(b, newPlay(b).open, { cell: 10, honey: !!b.honey[10], from: why.from, tech: why.tech! });
+  expect([variant, guideVariant(variant, 'inside'), guideVariant('more', 'inside'), guideVariant(null, 'nothing')]).toEqual([null, 'same', 'more', null]);
+});

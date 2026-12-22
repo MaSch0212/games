@@ -20,7 +20,7 @@ import { cellOpened, levelWon } from '../achievements';
 import { solve } from '../core/solver.js';
 import { cappedLeft, guess, honeyLeft, isWon, newPlay, stepOf } from '../core/game.js';
 import { parse } from '../core/rules.js';
-import { chargeTips, explain, findTip, techniquesOf, TIP_MAX, tipMs, tipVariant } from '../core/tips.js';
+import { chargeTips, explain, findTip, techniquesOf, TIP_MAX, tipMs, tipVariant, guideVariant } from '../core/tips.js';
 import { t } from '../i18n';
 import { markOf, type HiveLevel } from '../levels';
 import { Badges, clock, Pips, Stars, TipMark } from '../Stars';
@@ -313,7 +313,8 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   };
   // (from a tip or a mistake explained: the help at the example of its own variation, told from the board as it stands)
   const openGuide = (tech: string, of: { cell: number; honey: boolean; from: string[] }) => {
-    const variant = tipVariant(board, play.open, { ...of, tech });
+    // (one that is none of its variations opens the technique's first example)
+    const variant = guideVariant(tipVariant(board, play.open, { ...of, tech }), tech);
     if (variant) save.markSeen(exampleKey(tech, variant)); // (a technique not taught yet is in the help from here on)
     setHelp({ basics: true, feats, review: true, at: { tech, variant } });
     sync();

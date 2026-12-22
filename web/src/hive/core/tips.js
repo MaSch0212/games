@@ -364,6 +364,9 @@ export function tipVariant(board, open, tip) {
   }
 }
 
+/** The guide's example for a tip: of its variation, or the technique's first where it is none of them (null: it has none). */
+export const guideVariant = (variant, tech) => variant ?? VARIANTS[tech]?.[0] ?? null;
+
 /**
  * A level's steps as a player takes them, one entry per step and technique in it: { tech, variant, cells } (cells:
  * how many that step settles that way). It goes step by step as a tip does: the clues on the board first, the honey

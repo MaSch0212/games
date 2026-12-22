@@ -30,7 +30,7 @@ function Tile(props: { level: LegacyLevel; text: string; small?: boolean }) {
 }
 
 export function LegacyTab() {
-  onMount(() => { void loadLegacyCampaign(); void refreshLegacy(); });
+  onMount(() => { void loadLegacyCampaign().catch(() => {}); void refreshLegacy(); });
   const daily = createMemo(legacyDaily), holidays = createMemo(legacyHolidays);
   const groups = (): LegacyGroup[] => ['campaign', ...(daily().length ? ['daily' as const] : []), ...(holidays().length ? ['holiday' as const] : [])];
   const [chosen, setChosen] = createSignal(kept('hive.legacy.group', ['campaign', 'daily', 'holiday'], 'campaign') as LegacyGroup);
