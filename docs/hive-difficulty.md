@@ -259,6 +259,21 @@ clues applied in full, `top` = the tier; the tool works it out apart from `findT
 the end), and what only a trial or a step above the level's grade follows. A tip takes 3.5 ms on average and 70 ms
 at worst (237 cells, where it looks at every clue of the board for what it makes possible).
 
+**Not only at a level's end** (the owner asked). Of the 352 tips that nothing follows, 111 fall in a level's closing
+run (nothing follows any tip after them either: the leftovers) and 241 before it, on 40 of the 50 levels. What the
+next tip that does lead on was, for those 241:
+
+| Next tip that leads on | Tips before it that nothing follows | What it is |
+|---|---|---|
+| One clue | 168 | several easy cells are needed together: none leads on alone, the last of them does |
+| A harder step | 25 | the same before a harder step, or a harder step that itself leads nowhere |
+| A trial (Master) | 48 | a tip does not look ahead to trials |
+
+So the common case in the middle of a level is two or three cells, each settled by its own clue, that only together
+let something follow (on pack level 11 the third to fifth tip). A player stuck there has overlooked all of them and
+gets them one tip at a time. Not changed: a tip could take such cells as a set (count what follows once every easy
+cell is open, and say so), or not use up a tip when nothing follows.
+
 Two mistakes on the way, both caught by the tool disagreeing with `findTip`: the other cells a harder step settles
 with the tip's cell counted as its follow-up (one clue settles them once the cell is open, but they are the same
 deduction); and "all the easy cells together make a step possible" came before a harder step that does so by itself.
