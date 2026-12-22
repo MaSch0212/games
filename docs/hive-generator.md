@@ -759,6 +759,12 @@ single clue decides; "After the second verdicts").
   So Hard is the upper end of its medium, Expert its hard and extreme, Master its extreme and a little past it (the
   three it could not solve need our grade 5 `three` or a three-round trial).
 
+  Repeated on 2026-12-22 with the ladder as it is after the second verdicts (245 levels; `docs/hive-difficulty.md`,
+  the finding of that day): Easy 12 of 12 easy, Medium and Hard 24 of 24 medium, Expert 5 medium, 41 hard, 14
+  extreme, Master 24 hard, 64 extreme, 1 of 89 it could not solve. The one step of ours its ladder does not have is
+  the honey left with three clues (it counts the blue left with two at most): every level with one is "extreme"
+  there, by its one-cell search, or the one it could not solve.
+
 **Not done.** The campaign (`hive.json`) still holds the levels of the score rating with their old tiers: rebuilding
 it is the owner's call after playing the test pack (`tools/hive/pack.mjs`, 50 levels at `/hive/try` in dev, each with
 a verdict to give). The leaderboard's points and par times wait for measured play times.

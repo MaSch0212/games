@@ -94,7 +94,7 @@ Experts, twelve Masters.
 |---|---|---|---|
 | 1 | 2026-12-21, commit `b6dbfcb` (`pack.json` there) | ids `pack-NN` | 1 to 21, results below |
 | 2 | 2026-12-21, commit `8f1d546` | ids `pack2-NN` | 1 to 37 (2026-12-22); 38 to 50 not played |
-| 3 | 2026-12-22, commit `652a868` | ids `pack3-NN`, 30 levels | not yet |
+| 3 | 2026-12-22, commit `652a868` | ids `pack3-NN`, 30 levels | 1 to 10, 19 and 25 (2026-12-22), results below; the rest not played |
 
 ## Findings
 
@@ -105,7 +105,8 @@ error: four techniques, each an exact count over at most three clues, with caps 
 hidden cells a step spans. Ours rated how much hard work a level held, not what kind, and allowed trials of any
 length from Hard on. This is where the ladder comes from.
 
-Sixty-seven levels were judged by its own checker (before the changes of round 1's verdicts; not repeated since):
+Sixty-seven levels were judged by its own checker (before the changes of round 1's verdicts; repeated on 2026-12-22
+with the ladder as it is, see the finding of that day):
 
 | Our tier | Ladder generator | Old campaign |
 |---|---|---|
@@ -469,6 +470,114 @@ Pim keeps his shocked face for as long as the explanation shows (the owner, the 
 Open: the cap's ring and the clues' rims are the same red (with tips the owner wanted two colours); here the cap is
 the one just pressed. And the note's lines are new texts for the review of the texts (open decision 7).
 
+### 2026-12-22: round 3, twelve of thirty levels (the owner)
+
+"I am over playing this for now, just played a couple and they looked good." Every level played fits: both blocks
+Mediums, the four Hards, four of twelve Experts, two of twelve Masters (the smallest and the largest). The first
+round with Expert and Master judged as fitting.
+
+| # | Tier | Board | Clues | Steps 2/3/4/5 | Result (of par) | Verdict | The owner's note |
+|---|---|---|---|---|---|---|---|
+| 1 | Medium | blocks 12×8 | line | 2/0/0/0 | 2 mistakes, 4:45 of 3:45 | fits | "I took longer but maybe only because I have mostly experience with hexgons and blocks are very different. I think medium fits here as there was no real blocker, I just did some stupid mistakes due to the shapes." |
+| 2 | Medium | blocks 14×9 | together, apart, patch | 3/0/0/0 | 2 mistakes, 3:13 of 5:10 | fits | "Again difficulty good, I just messed up on the shapes. I always forget about the diagonals on blocks." |
+| 3 | Hard | hex 14×9 | line | 2/2/0/0 | 3:13 of 3:35 | fits | |
+| 4 | Hard | hex 18×10 | patch, hidden | 1/2/0/0 | 1:37 of 3:25 | fits | "Not sure if a little to easy, might just be because I get better the more levels I play (already played aron 50 now in the test packs). I think it fits." |
+| 5 | Hard | hex 20×11 | all | 3/1/0/0 | 2:47 of 3:25 | fits | |
+| 6 | Hard | blocks 18×10 | all | 2/1/0/0 | 1:24 of 5:15 | fits | |
+| 7 | Expert | hex 16×10 | counts | 0/2/1/0 | 1 mistake, 4:21 of 5:05 | fits | |
+| 8 | Expert | hex 16×10 | line, radius | 2/1/2/0 | 1 mistake, a tip, of 5:40 | fits | |
+| 9 | Expert | hex 18×10 | together, apart, hidden | 0/1/2/0 | 1 mistake, 2:10 of 5:50 | fits | |
+| 10 | Expert | hex 20×11 | line, lineRun, hole | 1/2/1/0 | 4:32 of 4:40 | fits | |
+| 19 | Master | hex 16×10 | line | 0/2/0/2 | 1 mistake, a tip, of 6:50 | fits | |
+| 25 | Master | hex 33×17 | all | 4/2/1/2 | 3 mistakes, a tip, of 12:25 | fits | "Really really tricky, but it is master, it was never unfair and the tips were always understandable." |
+
+Not played: Experts 11 to 18 (the octagon and block ones among them), Masters 20 to 24 and 26 to 30.
+
+Seconds per step, median: grade 1 7.0 (55 steps), grade 2 5.1 (20), grade 3 18.2 (16), grade 4 14.5 (5), grade 5
+96.9 (2).
+
+What it says:
+
+- **Dropping trials and spacing the harder steps did what was wanted.** Expert had five of nine "too hard" in round
+  2; here four of four fit, and Master, not touched in round 2, is "really really tricky ... never unfair".
+- **The tips hold on Master** ("always understandable"), the tier where round 2's level 37 had a tip that was not.
+- **Blocks: the mistakes are the shapes, not the logic** (the diagonals, both Mediums). This is open decision 5 (a
+  press on a clue that lights the cells it counts), not a matter of the rating.
+- **The par.** Time of par: 0.27 to 0.97 on hexagons and the blocks Hard, 1.27 on the first blocks Medium (two
+  mistakes). The blocks Hard at 0.27 and the Expert 9 at 0.37 are generous; nothing was above par but that one
+  blocks level. Left as it is: ten times, one player.
+- **Grade 5 took 97 s** against grade 4's 15 s and the par's 60 s for it (`STEP`), on two steps, both with a tip
+  used. Too few to refit; to be watched when more Masters are played.
+- Hard 4 "a little to easy" with the owner's own doubt (fifty levels of practice): no change.
+
+Open after it: the octagon and block Experts and Masters are not judged by play at all (three clues are a grade
+higher there by rule, not by a verdict).
+
+### 2026-12-22: hexcells.net's checker again (the owner: "one last sanity check")
+
+The owner asked whether our generator can make a level that hexcells.net deems unsolvable, and how its classifier
+rates ours now. 245 fresh hexagon levels without patches (blocks, octagons and patches it does not have), six clue
+mixes from plain counts to every clue, 10 × 7 to 30 × 15 (its level text holds no bigger board), judged by its own
+checker in its page. Nothing was sent anywhere: the checker runs in the browser.
+
+| Ours | Levels | hexcells.net's verdict |
+|---|---|---|
+| Easy | 12 | 12 easy |
+| Medium | 12 | 12 medium |
+| Hard | 12 | 12 medium |
+| Expert | 60 | 5 medium, 41 hard, 14 extreme |
+| Master | 89 | 24 hard, 64 extreme, 1 "cannot be solved without guessing" |
+
+Every level is a level by its rules (no clue or mark of ours means something else there), and **one of 245 it could
+not solve**: a Master whose last fifteen caps need the honey left counted against three clues.
+
+**Its caps**, read again in its checker (a pasted level gets the hardest technique it needs; the shares of harder
+cells are only asked of levels it generates):
+
+| Theirs | Clues together | Hidden cells they span | The blue left with | once this few are hidden |
+|---|---|---|---|---|
+| easy | 1 | | 1 clue, apart | 8 |
+| medium | 2 | 10 | 2 clues, apart | 12 |
+| hard | 3 | 14 | 2 clues | 16 |
+| extreme | 3 | 20 | 2 clues | 24 |
+
+What its own ladder cannot do it tries once more with a search one cell deep, and calls the level "extreme" when
+that solves it. That is a trial.
+
+**Where ours goes past its ladder:**
+
+1. **The honey left with three clues** (`count`; ours: only three clues that share no cap, grade 4 to 14 caps
+   when all three are numbers on cells, else grade 5, to 24 caps). Theirs counts the blue left with two clues at
+   most. Of the 149 Experts and
+   Masters, 77 have such a step (14 of 60 Experts, 63 of 89 Masters). Every one of them is "extreme" there or the one
+   it could not solve; of the 72 without it, 70 are medium or hard. So it passes them by its one-cell search, not by
+   its ladder: for hexcells.net this step is beyond what a player is asked to see.
+2. Windows over 20 cells: `inside` to 24 (grade 4) and `holds` to 24 (grade 5). Not seen to matter: no level
+   without the step above failed, two Masters without it were "extreme".
+
+The other way round theirs takes three clues in windows to 20, ours to 18.
+
+**How the two classifiers compare now:**
+
+- Easy and Medium are the same tier in both (24 of 24).
+- Our Hard is still its medium: it does not tell two clues that overlap from one inside the other, ours does (the
+  owner's "exclusion" is Hard). The split between our Medium and Hard is ours alone.
+- Our Expert is its hard (41 of 60), extreme where the honey is counted against three clues.
+- A quarter of our Masters (24 of 89) are its hard: since round 2 three clues of three kinds or with two line clues
+  are Master by what they are, in any window; theirs grades by how many clues and how many cells, never by kind.
+  The rest are its extreme, nearly all by the count with three clues.
+- Against the first check (2026-12-21): Master had 3 of 10 it could not solve (grade 5 `three` steps and trials),
+  now 1 of 89.
+
+**In play so far:** round 3's Master 19 has such a count (three clues at ten caps); the owner solved it with a tip
+and judged it fitting. The pack's 18, 20, 22, 23, 24 and 27 have one too, not played. The owner's wish for Master
+names it ("the honey left, deduced from about three places"). Whether it stays is open decision 10.
+
+How it was run, for the next time: generate levels (`generate` with a tier, hexagons, no `patch`), write each as
+its level text (a grid of 33 × 33 two-character cells; a cell at our column x, row y sits at column x + 2, row
+2y + (x odd ? 1 : 0) + 2; a line clue's marker one step behind its first cell), hand the text to its worker, read
+the verdict. The scripts were scratch and are not in the repository.
+
 ## Decided
 
 - The tiers stay as they are in kind; the campaign's start gets easier by its mix, not by softer Medium and Hard
@@ -524,12 +633,17 @@ the one just pressed. And the note's lines are new texts for the review of the t
    That releases the new Endless, daily and holiday levels while the campaign is still the old one: better together
    with the campaign's rebuild. A What's new entry is the owner's call.
 
+10. **The honey left with three clues.** The one step on our ladder that hexcells.net's does not have (the finding
+   of 2026-12-22): 23 % of Experts and 71 % of Masters hold one, and one level in 245 it rejects for it. Keep it
+   (the owner's wish names it, the one played fits), keep it on Master only, or take it off the ladder (theirs:
+   two clues at most with the count). Taking it off costs Masters: plain-count Masters often rest on it alone; not
+   measured.
+
 ## Next steps
 
-1. The owner plays round 3 (30 levels at `/hive/try`) and sends the copied results; they go into "Findings". Worth
-   watching: whether Expert is now a tier between Hard and Master rather than a wall (7 to 18), whether Master
-   without trials is playable at all (19 to 30), the two blocks Mediums (1, 2), and whether the spacing is felt.
-2. Tune from them (`gradeOf` and its `of`, `shortfall`, `RELIEF`, `fewFor`, `featuresFor`, `WIDE`, `par.js`).
+1. Round 3 is played in part (twelve of thirty, all fitting): the ladder holds as it is. Not judged by play: the
+   octagon and block Experts and Masters (14 to 17, 26 to 30) and the other hexagon ones.
+2. Tune only on new verdicts (`gradeOf` and its `of`, `shortfall`, `RELIEF`, `fewFor`, `featuresFor`, `WIDE`, `par.js`).
 3. Settle the campaign's shape and the technique lessons, then rebuild the campaign (`build-levels.mjs`, new ids are
    fine in Beta; never `--fresh` unasked) and check its first hundred levels against the owner's wishes.
 4. Go through the tips', the guide's and the tutorial's texts with the owner.
