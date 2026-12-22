@@ -1,8 +1,8 @@
 // What's new: after an update, the announcements this browser has not seen (shared/news.ts), one card each in one
 // dialog, newest first, with a bookmark per announcement when there are several (shared/Carousel.tsx). Only on the home
 // page and the games' overviews, never in the middle of a level, and after the first start's sound setup, the question
-// about signing in and the beta notice. Closing it marks every announcement it showed as seen. Mounted once, in the
-// router's root (App.tsx).
+// about signing in and the beta notice. Closing it marks every announcement it showed as seen and does what the
+// player left ticked on them (an announcement's option). Mounted once, in the router's root (App.tsx).
 import { useLocation, useNavigate } from '@solidjs/router';
 import { createSignal, Show } from 'solid-js';
 import { accountPromptOpen } from './account-ui';
@@ -23,7 +23,7 @@ const { lang, t } = createI18n({
 const L: Lang = lang === 'de' ? 'de' : 'en';
 
 /** The pages it may show on: the home page and each game's overview. */
-export const NEWS_PAGES = ['/', '/crates', '/bubbles'];
+export const NEWS_PAGES = ['/', '/crates', '/bubbles', '/hive'];
 
 
 export function WhatsNew() {
@@ -32,7 +32,15 @@ export function WhatsNew() {
   const [news, setNews] = createSignal<News[]>(unseenNews());
   const shown = () => news().length > 0 && NEWS_PAGES.includes(location.pathname)
     && !soundSetupOpen() && !accountPromptOpen() && !betaNoticeOpen();
-  const close = () => { markNewsSeen(news().map((n) => n.id)); setNews([]); };
+  // what is ticked on each announcement's option (as the announcement has it until the player changes it)
+  const [ticked, setTicked] = createSignal<Record<string, boolean>>({});
+  const isTicked = (n: News) => ticked()[n.id] ?? !!n.option?.checked;
+  const close = () => {
+    const shownNow = news();
+    markNewsSeen(shownNow.map((n) => n.id));
+    setNews([]);
+    for (const n of shownNow) if (n.option && isTicked(n)) n.option.apply();
+  };
   return (
     <Show when={shown()}>
       <div class="overlay whats-new" role="dialog" aria-modal="true" aria-labelledby="whats-new-title">
@@ -50,6 +58,14 @@ export function WhatsNew() {
                 </Show>
                 <p>{n.text[L]}</p>
                 <Show when={n.points?.[L]}>{(points) => <ul class="news-points">{points().map((p) => <li>{p}</li>)}</ul>}</Show>
+                <Show when={n.option}>
+                  {(option) => (
+                    <label class="news-option">
+                      <input type="checkbox" checked={isTicked(n)} onChange={(e) => setTicked({ ...ticked(), [n.id]: e.currentTarget.checked })} />
+                      <span><b>{option().label[L]}</b><Show when={option().hint?.[L]}>{(hint) => <small>{hint()}</small>}</Show></span>
+                    </label>
+                  )}
+                </Show>
                 <Show when={n.link}>
                   {(link) => (
                     <button type="button" class="news-go" onClick={() => { close(); navigate(link().href); }}>

@@ -34,6 +34,36 @@ test('unseen announcements add up until they are seen, newest first', () => {
   expect(unseenNews([c, b, a]).map((n) => n.id)).toEqual(['c']);
 });
 
+test('an announcement for some players only: the others never get it, not later either', () => {
+  localStorage.setItem('games.newsSeen', '[]');
+  let mine = false;
+  const d: News = { ...item('d'), when: () => mine };
+  expect(unseenNews([d, a]).map((n) => n.id)).toEqual(['a']);
+  mine = true;
+  expect(unseenNews([d, a]).map((n) => n.id)).toEqual(['a']);
+  // one it is for keeps it until it is seen
+  localStorage.setItem('games.newsSeen', '[]');
+  expect(unseenNews([d, a]).map((n) => n.id)).toEqual(['d', 'a']);
+  expect(unseenNews([d, a]).map((n) => n.id)).toEqual(['d', 'a']);
+});
+
+test('the news of Hive made anew is for those who played Hive, and its box forgets the tutorials seen', async () => {
+  const news = NEWS.find((n) => n.id === '2026-12-hive-anew')!;
+  expect(news.when!()).toBe(false);
+  localStorage.setItem('games.hive.v1', JSON.stringify({ best: {}, seen: [] }));
+  expect(news.when!()).toBe(false);
+  localStorage.setItem('games.hive.v1', JSON.stringify({ best: {}, seen: ['basic'] }));
+  expect(news.when!()).toBe(true);
+  localStorage.setItem('games.hive.v1', JSON.stringify({ assisted: { h1: 2 } }));
+  expect(news.when!()).toBe(true);
+  expect(news.option!.checked).toBe(true);
+  for (const l of ['en', 'de'] as const) expect(news.option!.label[l] && news.option!.hint![l]).toBeTruthy();
+  const { save } = await import('../hive/state/save');
+  save.markSeen('basic');
+  news.option!.apply();
+  expect(save.seen('basic')).toBe(false);
+});
+
 test('every announcement has a lasting id, a date and its words in both languages', () => {
   expect(new Set(NEWS.map((n) => n.id)).size).toBe(NEWS.length);
   for (const n of NEWS) {
@@ -62,9 +92,40 @@ test('the dialog shows on the home page after an update, not in a level, and doe
   window.history.replaceState(null, '', '/');
   render(() => <Router root={(p) => <>{p.children}<WhatsNew /></>}><Route path="*" component={() => null} /></Router>);
   screen.getByRole('dialog', { name: "What's new" });
-  screen.getByRole('heading', { name: NEWS[0].title.en });
-  fireEvent.click(screen.getByRole('button', { name: NEWS.length > 1 ? 'Next' : 'Got it' }));
-  if (NEWS.length > 1) fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  // (an announcement for some players only is not for this one, who has played no game)
+  const mine = NEWS.filter((n) => !n.when);
+  screen.getByRole('heading', { name: mine[0].title.en });
+  expect(screen.queryByRole('heading', { name: NEWS.find((n) => n.when)!.title.en })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: mine.length > 1 ? 'Next' : 'Got it' }));
+  if (mine.length > 1) fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(screen.queryByRole('dialog', { name: "What's new" })).toBeNull();
   expect(unseenNews()).toEqual([]);
 });
+
+test('an announcement\'s choice is done when the dialog closes with its box ticked, and not when the player unticks it', async () => {
+  const { WhatsNew } = await import('./WhatsNew');
+  const { save } = await import('../hive/state/save');
+  const open = () => {
+    localStorage.setItem('games.soundSetup', 'done');
+    localStorage.setItem('games.newsSeen', JSON.stringify(NEWS.filter((n) => !n.when).map((n) => n.id)));
+    localStorage.setItem('games.hive.v1', JSON.stringify({ best: { h1: 0 } }));
+    window.history.replaceState(null, '', '/hive');
+    return render(() => <Router root={(p) => <>{p.children}<WhatsNew /></>}><Route path="*" component={() => null} /></Router>);
+  };
+  save.markSeen('radius');
+  let view = open();
+  const box = screen.getByRole('checkbox', { name: /Show me the tutorials again/ }) as HTMLInputElement;
+  expect(box.checked).toBe(true);
+  fireEvent.click(box);
+  fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+  expect(save.seen('radius')).toBe(true);
+  view.unmount();
+
+  view = open();
+  expect((screen.getByRole('checkbox', { name: /Show me the tutorials again/ }) as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+  expect(save.seen('radius')).toBe(false);
+  expect(unseenNews()).toEqual([]);
+  view.unmount();
+});
+

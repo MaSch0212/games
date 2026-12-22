@@ -2,9 +2,13 @@
 // (shared/WhatsNew.tsx). Not the release notes: those list every change (the changesets, on GitHub's releases page,
 // linked from the home page); an announcement is for what a player should not miss. Several unseen announcements
 // show together, one card each, newest first. A first visit marks all of them as seen: a new player has everything new.
+// An announcement can be for some players only (`when`, e.g. those who played a game before) and can offer a choice
+// (`option`, a checkbox).
 //
 // To announce something: add an entry at the top of NEWS, with an id that is never used again and `after` the version in
 // package.json now.
+
+import { save as hiveSave } from '../hive/state/save';
 
 export type News = {
   /** never changes, never reused: the seen list keeps it */
@@ -25,10 +29,59 @@ export type News = {
   text: Record<Lang, string>;
   /** short points below it */
   points?: Record<Lang, string[]>;
+  /**
+   * Whom it is for: asked once, when the announcement first comes up on this browser. A player it is not for never
+   * gets it, not later either.
+   */
+  when?: () => boolean;
+  /** A choice under the points, a checkbox: `apply` runs when the dialog is closed with it ticked. */
+  option?: { label: Record<Lang, string>; hint?: Record<Lang, string>; checked: boolean; apply: () => void };
 };
 export type Lang = 'en' | 'de';
 
+/** Whether Hive was played on this browser: a level opened (its first help seen) or won. */
+function playedHive(): boolean {
+  try {
+    const s = JSON.parse(localStorage.getItem('games.hive.v1')!);
+    return !!s && [s.best, s.assisted, s.seen].some((x) => x && Object.keys(x).length > 0);
+  } catch { return false; }
+}
+
 export const NEWS: News[] = [
+  {
+    id: '2026-12-hive-anew',
+    after: '1.9.0',
+    icon: 'hexagon',
+    // (no picture: short enough that the choice below shows on a phone without scrolling)
+    link: { href: '/hive', label: { en: 'Play Hive', de: 'Hive spielen' } },
+    title: { en: 'Hive: a refined difficulty and a fresh start', de: 'Hive: feinere Schwierigkeit und ein Neuanfang' },
+    text: {
+      en: 'Hive\'s difficulty has been reworked: an Easy level is easy now, and the levels get harder step by step. The tutorials are new, and the solving techniques are taught one at a time.',
+      de: 'Die Schwierigkeit von Hive ist überarbeitet: Ein leichtes Level ist jetzt leicht, und die Level werden Schritt für Schritt schwerer. Die Anleitungen sind neu, und die Lösungstechniken werden eine nach der anderen erklärt.',
+    },
+    points: {
+      en: [
+        'A new campaign that starts with small lessons',
+        'Every level was made anew: your results in the campaign, the daily challenges and the holiday levels start over, and with them Hive\'s points on the leaderboard',
+        'We are sorry about the lost progress. Hive is still in beta',
+      ],
+      de: [
+        'Eine neue Kampagne, die mit kleinen Lektionen beginnt',
+        'Alle Level sind neu gemacht: Deine Ergebnisse in der Kampagne, den täglichen Herausforderungen und den Feiertagsleveln beginnen von vorn, und mit ihnen die Punkte von Hive in der Bestenliste',
+        'Der verlorene Fortschritt tut uns leid. Hive ist noch in der Beta',
+      ],
+    },
+    when: playedHive,
+    option: {
+      label: { en: 'Show me the tutorials again', de: 'Zeig mir die Anleitungen noch einmal' },
+      hint: {
+        en: 'What you have already seen about clues and techniques comes up again where a level needs it.',
+        de: 'Was du zu Hinweisen und Techniken schon gesehen hast, erscheint wieder dort, wo ein Level es braucht.',
+      },
+      checked: true,
+      apply: () => hiveSave.forgetSeen(),
+    },
+  },
   {
     id: '2026-12-hive',
     after: '1.7.0',
@@ -116,7 +169,11 @@ export function unseenNews(news: News[] = NEWS): News[] {
     seen = returning() ? [] : news.map((n) => n.id);
     write(seen);
   }
-  return news.filter((n) => !seen.includes(n.id));
+  const unseen = news.filter((n) => !seen.includes(n.id));
+  // not for this player: seen from now on, so it does not come up once they are one of those it is for
+  const others = unseen.filter((n) => n.when && !n.when());
+  if (others.length) markNewsSeen(others.map((n) => n.id));
+  return unseen.filter((n) => !others.includes(n));
 }
 
 export function markNewsSeen(ids: string[]) {

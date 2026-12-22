@@ -73,7 +73,8 @@ techniques new on it (Master has none of its own).
 since 2026-12-22 **the campaign**: all 710 levels made anew by the ladder (the finding of that day, "the campaign
 made anew"), 121 Easy, 243 Medium, 228 Hard, 106 Expert and 12 Master, none with a step off the ladder.
 
-**Not released.** Twenty-three changesets wait in `.changeset/`. No What's new entry (the owner decides).
+**Not released.** Twenty-four changesets wait in `.changeset/`. A What's new entry tells players who have played Hive
+of the new difficulty and the results that start over (the owner asked for it, 2026-12-22).
 
 ## The test pack
 

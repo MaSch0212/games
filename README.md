@@ -299,7 +299,10 @@ code. A first visit marks every announcement as seen, so a new player is not sho
 the app's data (its progress, the first start's sound setup) gets all it has not seen. The dialog shows only on the
 home page and the games' overviews, after the sound setup, the question about signing in and the beta notice.
 To announce something, add an entry at the top of `NEWS` with an id that is never used again and `after` set to the
-version in `package.json` now (`news.test.tsx` checks both languages).
+version in `package.json` now (`news.test.tsx` checks both languages). An announcement can be for some players only
+(`when`: those it is not for never get it, e.g. Hive's news of its levels made anew is only for browsers that have
+played Hive) and can offer a choice, a checkbox that is done when the dialog closes with it ticked (`option`: there,
+to see Hive's tutorials again, `forgetSeen` in `hive/state/save.ts`, which every device of the account follows).
 
 An announcement's date is the day its release came out on the server it is played on. The Docker build puts the version
 of `package.json` into the server (`-X main.version=…`); at each start the server records a version it has not run

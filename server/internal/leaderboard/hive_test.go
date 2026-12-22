@@ -49,6 +49,11 @@ func TestHiveProgressAndBoard(t *testing.T) {
 		got.Time["hc1"] != 25 || len(got.Seen) != 1 || got.Seen[0] != "radius" {
 		t.Fatalf("hive progress: %+v", got)
 	}
+	// a card on a technique and the mark of cards forgotten have dots in their names
+	seen, _ := accounts.MergeGame(ctx, d, ann, games.Hive, accounts.Progress{Seen: []string{"tech.overlap.numbers", "round.1", "r1.tech.single.need", "No.Good"}})
+	if strings.Join(seen.Seen, " ") != "r1.tech.single.need radius round.1 tech.overlap.numbers" {
+		t.Errorf("seen: %v", seen.Seen)
+	}
 	raw, _ := json.Marshal(got)
 	if !strings.Contains(string(raw), `"best":{"hc1":0,"hc2":3}`) || !strings.Contains(string(raw), `"swift":{"hc1":true}`) || !strings.Contains(string(raw), `"time":{"hc1":25,"hc2":70}`) {
 		t.Fatalf("hive progress JSON: %s", raw)

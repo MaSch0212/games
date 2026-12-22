@@ -3,6 +3,10 @@
 // Flawless (no mistake), Swift
 // (no mistake within par time), the daily challenges won on their own day (onTime) and the help cards already seen.
 // Synced with the account like the other games' (shared/sync.ts).
+//
+// The seen list only grows: the server and every device add theirs to it. To forget the cards seen all the same
+// (forgetSeen), the list gets a mark, "round.N", and from then on a card counts as seen under "rN.<card>" only. The
+// mark travels with the list, so every device of the account starts over with it, and none brings the old cards back.
 import { createSignal } from 'solid-js';
 import { createStore, unwrap } from 'solid-js/store';
 
@@ -14,6 +18,10 @@ type Starred = { id: string; stars: [number, number] | number[]; par: number };
 export function starsFor(lv: { stars: [number, number] | number[] }, mistakes: number) {
   return mistakes <= lv.stars[1] ? 3 : mistakes <= lv.stars[0] ? 2 : 1;
 }
+
+const ROUND = /^round\.(\d+)$/;
+/** The round of a seen list: how often its cards were forgotten. */
+const roundOf = (seen: string[]) => seen.reduce((max, f) => { const m = ROUND.exec(f); return m ? Math.max(max, Number(m[1])) : max; }, 0);
 
 export function createSave(storage?: Storage) {
   const read = (): Data => {
@@ -31,6 +39,8 @@ export function createSave(storage?: Storage) {
   /** The result shown: the fewest mistakes of a win without a tip, else of one with a tip. */
   const best = (id: string): number | undefined => data.best[id] ?? data.assisted[id];
   const isDone = (lv: { id: string }) => best(lv.id) != null;
+  /** A help card's name in the seen list, in the list's round. */
+  const card = (what: string) => { const r = roundOf(data.seen); return r ? `r${r}.${what}` : what; };
   return {
     revision,
     snapshot: (): Data => JSON.parse(JSON.stringify(unwrap(data))),
@@ -44,8 +54,10 @@ export function createSave(storage?: Storage) {
     swift: (id: string) => !!data.swift[id],
     onTime: (id: string) => !!data.onTime[id],
     starsOf: (lv: Starred) => (best(lv.id) == null ? 0 : starsFor(lv, best(lv.id)!)),
-    seen: (what: string) => data.seen.includes(what),
-    markSeen(what: string) { if (!data.seen.includes(what)) { setData('seen', [...data.seen, what]); persist(); } },
+    seen: (what: string) => data.seen.includes(card(what)),
+    markSeen(what: string) { if (!data.seen.includes(card(what))) { setData('seen', [...data.seen, card(what)]); persist(); } },
+    /** Forgets every help card seen, so each comes up again where a level needs it: here and, once synced, on every device of the account. */
+    forgetSeen() { setData('seen', [...data.seen, `round.${roundOf(data.seen) + 1}`]); persist(); },
     /**
      * A win with `mistakes` in `seconds` (the timer's). onTime: a daily challenge won on its own day. usedTip: a win
      * with a tip is kept only while the level has no win without one, and earns no badge and no best time.

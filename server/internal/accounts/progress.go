@@ -52,7 +52,8 @@ const better = `excluded.best < COALESCE(best, excluded.best + 1) OR excluded.as
 
 var (
 	levelID = regexp.MustCompile(`^[0-9A-Za-z_-]{1,64}$`)
-	feature = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,31}$`)
+	// (a dot too: Hive's cards on a technique are "tech.<technique>.<variation>", and "r2.<card>" after its cards were forgotten)
+	feature = regexp.MustCompile(`^[a-z][a-z0-9_.-]{0,47}$`)
 )
 
 // Merge adds a device's progress to the user's and returns the result. Per level the fewest moves win (with and

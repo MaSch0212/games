@@ -73,3 +73,23 @@ test('assisted results are taken in from the account, while there is no win with
   expect(s.absorb({ best: { a: 5 } })).toBe(true);
   expect([s.best('a'), s.assisted('a')]).toEqual([5, false]);
 });
+
+test('the help cards seen can be forgotten: each counts again once seen anew, and the account does not bring the old ones back', () => {
+  const a = createSave(store()), b = createSave(store());
+  for (const s of [a, b]) { s.markSeen('basic'); s.markSeen('tech.single.need'); }
+  a.forgetSeen();
+  expect([a.seen('basic'), a.seen('tech.single.need')]).toEqual([false, false]);
+  a.markSeen('basic');
+  expect([a.seen('basic'), a.seen('tech.single.need')]).toEqual([true, false]);
+  // the other device still has the old cards: merged (the server adds both lists up), both start over where a is
+  const merged = { seen: [...new Set([...a.snapshot().seen, ...b.snapshot().seen])] };
+  expect(b.absorb(merged)).toBe(true);
+  a.absorb(merged);
+  for (const s of [a, b]) expect([s.seen('basic'), s.seen('tech.single.need')]).toEqual([true, false]);
+  // every name fits what the server keeps (accounts/progress.go: "hive-" before it, 48 characters in all)
+  for (const f of a.snapshot().seen) expect('hive-' + f).toMatch(/^[a-z][a-z0-9_.-]{0,47}$/);
+  // forgotten again
+  b.forgetSeen();
+  expect(b.seen('basic')).toBe(false);
+  expect(b.snapshot().seen).toContain('round.2');
+});
