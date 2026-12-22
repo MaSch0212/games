@@ -182,6 +182,35 @@ alike (both honey or both empty); the third clue counts both and rules one case 
 The owner on the texts as a whole: the strategy guide's and the tutorial's texts "are not optimal right now" and
 "need to be more clear"; they want to go through them together later. Until then they stay as they are.
 
+### 2026-12-22: a tip that leads nowhere (the owner, round 2)
+
+The owner: "sometimes the tips are giving me tips that does not give more clues", once a honey cell "that did not
+help anywhere", once a "?". They had taken it that a tip only shows a cell which, once opened, shows a new clue or
+helps to find something else.
+
+It is not so. `findTip` takes the solver's next step (the easiest there is) and only among that step's cells prefers
+the one that leads on; when none does, or the step has one cell, the tip is that cell all the same. And the
+preference does not work as meant: `leads` counts, for every candidate alike, the cells the solver reaches through
+its own decisions within the step (on the pack's first level each of five candidates "led to" the same five cells),
+so the first candidate wins. It also judges a single cell, where a player applies the whole clue.
+
+Measured with `node tools/hive/tip-leads.mjs` on round 2's 50 levels, a tip at every move, its clue applied in full;
+"leads nowhere" = no cell can then be worked out from one clue in view that could not before:
+
+| | Tips | Lead nowhere | |
+|---|---|---|---|
+| One clue | 1840 | 644 (35 %) | in 257 of them another clue in view did lead on |
+| A harder step | 494 | 228 (46 %) | |
+| On honey or a "?" | 1432 | 634 (44 %) | |
+
+(A tip at every move is not how a player asks, mostly when stuck; the numbers say how often it can happen, not how
+often it did.)
+
+To change (not done): among everything that can be worked out at the easiest grade, the tip takes what leads on (a
+number that shows and settles something, or honey that completes a clue), judged for the clue applied in full; a
+cell that leads nowhere only when nothing else is left at that grade. Open: whether a slightly harder step that
+leads on should come before an easier dead end, and whether a tip that leads nowhere should say so or cost nothing.
+
 ### Round 2
 
 Being played (the owner, from 2026-12-22). Worth watching: levels 4, 6, 10, 11, 15, 16 and 24 to 27 (octagons and blocks after the relief; their
@@ -234,9 +263,10 @@ Mediums (each uses the honey left now), and everything from 29 on (Expert and Ma
 2. Tune from them (`gradeOf`'s windows, `fewFor`, `lean`, `featuresFor`, `WIDE`), make round 3 if needed.
 3. Settle the campaign's shape and the technique lessons, then rebuild the campaign (`build-levels.mjs`, new ids are
    fine in Beta; never `--fresh` unasked) and check its first hundred levels against the owner's wishes.
-4. Go through the tips', the guide's and the tutorial's texts with the owner.
-5. Calibrate the par from the reveal log, then the points.
-6. Rebase onto `main`, run the checks, push.
+4. Make a tip lead on (`findTip`; the finding of 2026-12-22), and measure again with `tools/hive/tip-leads.mjs`.
+5. Go through the tips', the guide's and the tutorial's texts with the owner.
+6. Calibrate the par from the reveal log, then the points.
+7. Rebase onto `main`, run the checks, push.
 
 ## Checks after a change
 
