@@ -126,6 +126,9 @@ export const STRINGS = {
     'guide.title': 'Solving techniques', 'guide.fresh': 'New on {tier}', 'guide.how': 'How it works', 'guide.from': 'From {tier} on',
     'tech.single.name': 'One clue',
     'tip.from': 'Rimmed in violet: {list}.',
+    // a tip of several cells (core/tips.js `together`)
+    'tip.several.name': 'Several caps at once',
+    'tip.several.tip': 'Each ringed cap is settled by one of the rimmed clues by itself. None of them leads on alone: work them all out, then it goes on.',
     'tip.kind.count.one': '1 number', 'tip.kind.count.many': '{n} numbers',
     'tip.kind.radius.one': '1 honey count', 'tip.kind.radius.many': '{n} honey counts',
     'tip.kind.line.one': '1 line clue', 'tip.kind.line.many': '{n} line clues',
@@ -329,6 +332,8 @@ export const STRINGS = {
     'guide.title': 'Lösungstechniken', 'guide.fresh': 'Neu auf {tier}', 'guide.how': 'So geht das', 'guide.from': 'Ab {tier}',
     'tech.single.name': 'Eine Zahl allein',
     'tip.from': 'Violett umrandet: {list}.',
+    'tip.several.name': 'Mehrere Deckel zusammen',
+    'tip.several.tip': 'Jeden umringten Deckel klärt eine der umrandeten Zahlen allein. Einzeln führt keiner weiter: Kläre alle, dann geht es weiter.',
     'tip.kind.count.one': '1 Zahl', 'tip.kind.count.many': '{n} Zahlen',
     'tip.kind.radius.one': '1 Honigzahl', 'tip.kind.radius.many': '{n} Honigzahlen',
     'tip.kind.line.one': '1 Linienzahl', 'tip.kind.line.many': '{n} Linienzahlen',

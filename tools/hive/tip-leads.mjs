@@ -69,20 +69,23 @@ const rows = {};
 for (const l of pack) {
   const board = parse(l);
   const open = Uint8Array.from(board.open);
-  const r = (rows[l.tier] ??= { tips: 0, single: 0, harder: 0, nothing: 0, missedSingle: 0, missedHarder: 0, past: 0 });
+  const r = (rows[l.tier] ??= { tips: 0, single: 0, harder: 0, nothing: 0, missedSingle: 0, missedHarder: 0, past: 0, several: 0 });
   for (let guard = 0; guard < 3000; guard++) {
     const tip = findTip(board, open, { top: l.tier });
     if (!tip) break;
     const pos = position(board, open, l.tier);
     const known = direct(board, open).map(([c]) => c);
     // the tip among those there are to give (a trial, or a step above the level's grade, is in none: by itself then)
-    const mine = pos.tips.find((t) => t.cells.includes(tip.cell)) ?? { grade: 6, cells: [tip.cell] };
+    // (a tip of several cells: those, each settled by one clue)
+    const mine = tip.cells ? { grade: 1, cells: tip.cells.map((x) => x.cell) }
+      : pos.tips.find((t) => t.cells.includes(tip.cell)) ?? { grade: 6, cells: [tip.cell] };
     const left = board.honey.length - open.reduce((a, b) => a + b, 0) - mine.cells.length;
     if (left > 0) {
       const what = after(board, open, mine, l.tier, pos, known);
       r.tips++;
       r[what || 'nothing']++;
       if (mine.grade > Math.min(...pos.tips.map((t) => t.grade), 6)) r.past++;
+      if (tip.cells) r.several++;
       if (what !== 'single') {
         const others = pos.tips.filter((t) => t !== mine).map((t) => after(board, open, t, l.tier, pos, known));
         if (others.includes('single')) r.missedSingle++;
@@ -92,8 +95,8 @@ for (const l of pack) {
     for (const c of mine.cells) open[c] = 1;
   }
 }
-const cols = ['tips', 'single', 'harder', 'nothing', 'missedSingle', 'missedHarder', 'past'];
-console.log('tier | tips | a single clue follows | only a harder step | nothing | missed: another tip had a single clue | missed: another made a harder step possible | past an easier step');
+const cols = ['tips', 'single', 'harder', 'nothing', 'missedSingle', 'missedHarder', 'past', 'several'];
+console.log('tier | tips | a single clue follows | only a harder step | nothing | missed: another tip had a single clue | missed: another made a harder step possible | past an easier step | of several cells');
 const sum = Object.fromEntries(cols.map((k) => [k, 0]));
 for (const [t, r] of Object.entries(rows)) {
   console.log([t, ...cols.map((k) => r[k])].join(' | '));

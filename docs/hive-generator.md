@@ -717,7 +717,8 @@ changed: shapes, honey, marks, patches, pacing.
 deep) and always the clues: a trial's are the clues of its chain, traced back from the clue that breaks. A tip takes
 the clues on the board before the honey left, unless counting is the easier grade. Which cell is chosen by what
 follows it: one a single clue follows, of the easiest step or else of a harder one up to the level's grade, else one
-that makes a harder step possible (`findTip`'s comment has the order; the solver's `peek(g)` gives a grade's cells
+that makes a harder step possible, and several cells as one tip when only together they lead on (`findTip`'s comment
+has the order; the solver's `peek(g)` gives a grade's cells
 without the easier ones applied first; `docs/hive-difficulty.md`, 2026-12-22).
 
 **Par** (`par.js`): seconds per step by grade (find + 0, 7, 14, 30, 50 for grades 1 to 5, 4 more with the honey

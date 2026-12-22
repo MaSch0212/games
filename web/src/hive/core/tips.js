@@ -105,6 +105,35 @@ function onward(board, open, cands, why, top, reach) {
   return -1;
 }
 
+/** How many cells one tip shows at most. */
+export const TIP_CELLS = 4;
+
+/**
+ * The fewest of a step's cells that lead on together (`leads(cells)`), when no one of them does: two honey cells, each
+ * settled by its own clue, that complete a third clue only between them. Whole clues are left out first, then single
+ * cells, from either end (the smaller result counts). Null when all of them together lead nowhere, or it takes more
+ * than a tip shows (TIP_CELLS).
+ */
+function together(cands, why, leads) {
+  if (cands.length < 2 || !leads(cands)) return null;
+  const thin = (parts, set) => {
+    for (const part of parts) {
+      const rest = set.filter((c) => !part.includes(c));
+      if (rest.length && leads(rest)) set = rest;
+    }
+    return set;
+  };
+  const clues = byClue(cands, why);
+  let best = null;
+  for (const order of [clues, [...clues].reverse()]) {
+    let set = thin(order, cands);
+    // (single cells only once the set is small: each try is a solve)
+    if (set.length <= 3 * TIP_CELLS) set = thin(order.flat().map((c) => [c]), set);
+    if (!best || set.length < best.length) best = set;
+  }
+  return best.length <= TIP_CELLS ? best : null;
+}
+
 /**
  * The harder steps there are, grade by grade from the one after `grade` up to `top` (no trials), each worked out from
  * the clues as they stand: the easier cells are not applied first, so a tip's clues say all there is to it. The clues
@@ -135,20 +164,23 @@ function rungsAbove(board, open, grade, top, reach) {
  * The cell to work out next from the cells open now (`open`: 1 per open cell, as a play keeps it), the clues it rests
  * on ('c<cell>' a cell's count, 'l<line>' a line clue, 'p<patch>' a patch), whether the honey total is one of them, and
  * the technique (TECHS). A trial names the clues of its chain. Null when nothing is left to work out (or nothing can
- * be).
+ * be). `cells`: when only several cells together lead on, all of them, each with the clues that settle it and its
+ * technique (the first is `cell`, and `from` has the clues of them all).
  *
  * Which cell, by what follows it (a tip should get the player going again), the first that applies:
  * 1. Of the easiest step there is (the clues on the board before the honey left, unless counting it is the easier
- *    way), a cell that a single clue follows (`leading`).
+ *    way), a cell that a single clue follows (`leading`); or, when it is single clues, the fewest of its cells that
+ *    a single clue follows together (`together`).
  * 2. A harder step that a single clue follows, the lowest grade first (`rungsAbove`): a player stuck on it gains
  *    nothing from plain honey or a "?" they overlooked.
- * 3. A cell that makes a harder step possible (`onward`): of the easiest step first, then of the harder ones.
+ * 3. A cell that makes a harder step possible (`onward`): of the easiest step first, then of the harder ones; then
+ *    the fewest cells of the easiest step that do so together.
  * 4. The best cell of the easiest step, though nothing follows from it.
  * Nothing here goes above the level's own grade (`opts.top`: its tier, 1 to 5): more can be worked out on a board
  * than its level asks for (three clues together often settle what one clue and then two do), and a Medium is not
  * shown that. An Easy knows single clues only.
  * @param {{ top?: number }} [opts]
- * @returns {{ cell: number, honey: boolean, from: string[], total: boolean, tech: string } | null}
+ * @returns {{ cell: number, honey: boolean, from: string[], total: boolean, tech: string, cells?: { cell: number, honey: boolean, from: string[], tech: string }[] } | null}
  */
 export function findTip(board, open, opts = {}) {
   const now = { ...board, open: Uint8Array.from(open) };
@@ -166,9 +198,21 @@ export function findTip(board, open, opts = {}) {
   if (!cands.length) cands = step.cells;
   const tip = (cell, srcs, tech) => ({ cell, honey: !!board.honey[cell], from: [...new Set(srcs.filter((s) => s !== 'total'))], total: srcs.includes('total'), tech });
   const mine = (cell) => tip(cell, r.why.get(cell) ?? [], r.how.get(cell) ?? 'deep');
+  // several cells as one tip: the first with the clues of them all
+  const several = (cells) => ({
+    ...tip(cells[0], cells.flatMap((c) => r.why.get(c) ?? []), r.how.get(cells[0]) ?? 'deep'),
+    cells: cells.map((c) => ({ cell: c, honey: !!board.honey[c], from: r.why.get(c) ?? [], tech: r.how.get(c) ?? 'deep' })),
+  });
+  const after = (cells) => { const next = Uint8Array.from(now.open); for (const c of cells) next[c] = 1; return next; };
   const top = Math.min(opts.top ?? 5, 5);
   const pick = leading(board, now.open, cands, r.why);
-  if (pick.opens || top < 2) return mine(pick.cell);
+  if (pick.opens) return mine(pick.cell);
+  if (step.grade === 1) {
+    const plain = new Set(plainFrom(board, Uint8Array.from(now.open)));
+    const set = together(cands, r.why, (cells) => plainFrom(board, after(cells)).some((c) => !plain.has(c)));
+    if (set) return several(set);
+  }
+  if (top < 2) return mine(pick.cell);
 
   // cell -> the lowest grade that settles it from the board as it stands (single clues also through their own decisions)
   const reach = new Map();
@@ -189,6 +233,14 @@ export function findTip(board, open, opts = {}) {
   for (const rung of rungs) {
     const up = onward(board, now.open, rung.cells, whyOf(rung), top, reach);
     if (up >= 0) return theirs(rung, up);
+  }
+  if (step.grade === 1) {
+    const set = together(cands, r.why, (cells) => {
+      const s = solverAfter(board, now.open, cells);
+      for (let g = 2; g <= top; g++) if (newAt(s, g, reach)) return true;
+      return false;
+    });
+    if (set) return several(set);
   }
   return mine(pick.cell);
 }

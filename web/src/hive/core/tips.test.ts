@@ -138,6 +138,33 @@ test('a tip that a single clue follows comes before one that only makes a harder
   expect(findTip(b, newPlay(b).open, { top: 2 })).toEqual({ cell: 10, honey: false, from: ['c9'], total: false, tech: 'single' });
 });
 
+// X and Y are honey, each by the 1 beside it (A, B). The 2 below them (C) counts X, Y and the cap Z: only with both
+// marked does it have its honey, and Z is empty. Neither X nor Y leads on alone.
+//   A X . Y B
+//   . . C . .      (and in the second test an island right of it: an open 1 and its honey)
+//   . . Z . .
+test('cells that only together lead on are one tip', () => {
+  const b = parse({ w: 5, h: 3, rows: ['Eh.hE', '..E..', '..e..'], marks: ['n...n', '..n..', '..n..'], lines: [] });
+  const tip = {
+    cell: 1, honey: true, from: ['c0', 'c3'], total: false, tech: 'single',
+    cells: [{ cell: 1, honey: true, from: ['c0'], tech: 'single' }, { cell: 2, honey: true, from: ['c3'], tech: 'single' }],
+  };
+  expect(findTip(b, newPlay(b).open)).toEqual(tip);
+  // on an Easy too: it is all single clues
+  expect(findTip(b, newPlay(b).open, { top: 1 })).toEqual(tip);
+  // with one of them marked, the other leads on by itself
+  const play = newPlay(b);
+  play.open[1] = 1;
+  expect(findTip(b, play.open)).toEqual({ cell: 2, honey: true, from: ['c3'], total: false, tech: 'single' });
+});
+
+test('a tip of several cells holds only those it takes to lead on', () => {
+  const b = parse({ w: 8, h: 3, rows: ['Eh.hE.hE', '..E.....', '..e.....'], marks: ['n...n..n', '..n.....', '..n.....'], lines: [] });
+  const tip = findTip(b, newPlay(b).open)!;
+  expect((tip as any).cells.map((x: any) => x.cell)).toEqual([1, 2]);
+  expect(tip.from).toEqual(['c0', 'c3']);
+});
+
 test('a harder step that leads nowhere either does not come first', () => {
   // a is a "?": working it out opens nothing, so the tip stays with the easiest step
   const b = beside('q');

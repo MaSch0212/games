@@ -275,7 +275,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   let held = null;
   // a tip: the cell to work out next (a pulsing ring) and the clues it rests on ('c<cell>', 'l<line>', 'p<patch>'):
   // each rimmed in violet, the caps they count and the honey they have outlined, the rest of the board dimmed
+  // (a tip may ring several cells that only together lead on: `tip.cells`)
   let tip = null;
+  const tipCells = () => (tip ? (tip.cells ? tip.cells.map((x) => x.cell) : [tip.cell]) : []);
   let pointer = null; // mouse position (CSS px), for the hover outline
   // the editor: the gaps a line clue may go on ({ cells: [{ x, y, dir }], taken }), shown while placing them; a spot
   // sits where its clues' tabs would (their middle), so a tap there turns the clue
@@ -454,7 +456,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     // a tip's clues: of the cells they count, the caps (what a clue still asks about) and the honey found (what it has
     // already). An open empty cell says nothing about them, and lit beside them its number reads as a clue of the tip
     if (tip) for (const c of countedBy(tip.from)) if (!play.open[c] || board.honey[c]) set.add(c);
-    if (set.size && tip) set.add(tip.cell);
+    if (set.size) for (const c of tipCells()) set.add(c);
     return set;
   };
 
@@ -836,10 +838,10 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         else drawBee(ctx, x, y + Math.sin(now / 40) * 1.5, bs, Math.atan2(sy - hy, sx - hx) * 0.3);
       }
     }
-    // the tip's cell: a ring breathing in and out
-    if (tip && !hidden) {
-      const [sx, sy] = toScreen(cx(tip.cell), cy(tip.cell)), k = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260);
-      shapePath(ctx, scaled(outlineOf(tip.cell), 1.04 + 0.08 * k), sx, sy, u); ctx.lineWidth = Math.max(2.5, u * (0.1 + 0.06 * k)); ctx.strokeStyle = C.tip;
+    // the tip's cell (or cells): a ring breathing in and out
+    if (tip && !hidden) for (const c of tipCells()) {
+      const [sx, sy] = toScreen(cx(c), cy(c)), k = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260);
+      shapePath(ctx, scaled(outlineOf(c), 1.04 + 0.08 * k), sx, sy, u); ctx.lineWidth = Math.max(2.5, u * (0.1 + 0.06 * k)); ctx.strokeStyle = C.tip;
       ctx.shadowColor = C.tip; ctx.shadowBlur = 6 + 10 * k; ctx.stroke(); ctx.shadowBlur = 0;
     }
     // the mouse's cell
@@ -1036,8 +1038,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       const p = positionAt(board.geo, bx, by);
       return p ? { kind: 'pos', x: p[0], y: p[1] } : null;
     },
-    /** Whether the tip's cell lies within `px` CSS px of the canvas's top (a note laid over the top would cover it). */
-    tipNearTop(px) { if (!tip) return false; const sy = toScreen(cx(tip.cell), cy(tip.cell))[1]; return sy < px + unit(); },
+    /** Whether a cell of the tip lies within `px` CSS px of the canvas's top (a note laid over the top would cover it). */
+    tipNearTop(px) { return tipCells().some((c) => toScreen(cx(c), cy(c))[1] < px + unit()); },
     /** Pans the tip's cell to the middle of the view. */
     focusTip() {
       if (!tip) return;

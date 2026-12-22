@@ -15,6 +15,9 @@ test('every kind has its words for one and for many in each language', () => {
   for (const lang of Object.values(STRINGS) as Record<string, string>[]) {
     expect(lang['tip.from']).toContain('{list}');
     expect(lang['tip.kind.total']).toBeTruthy();
+    // (and the note of a tip of several cells)
+    expect(lang['tip.several.name']).toBeTruthy();
+    expect(lang['tip.several.tip']).toBeTruthy();
     for (const k of ['count', 'radius', 'line', 'patch']) {
       expect(lang[`tip.kind.${k}.one`]).toBeTruthy();
       expect(lang[`tip.kind.${k}.many`]).toContain('{n}');

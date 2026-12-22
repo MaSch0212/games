@@ -76,7 +76,8 @@ function logReveal(entry: Record<string, unknown>) {
 }
 
 type Win = { mistakes: number; seconds: number; stars: number; flawless: boolean; hadFlawless: boolean; swift: boolean; newBest: boolean; assisted: boolean };
-type Tip = { cell: number; honey: boolean; from: string[]; total: boolean; tech: string };
+// (`cells`: a tip of several cells that only together lead on, each with its own clues; `cell` is the first of them)
+type Tip = { cell: number; honey: boolean; from: string[]; total: boolean; tech: string; cells?: { cell: number; honey: boolean; from: string[]; tech: string }[] };
 
 /** A cell as a symbol in the stats: a cap. */
 function Hex(props: { kind: 'cap' }) {
@@ -208,8 +209,14 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
       if (honey) heard('honey'); else heard('empty');
       if (!props.builtBy) cellOpened(honey);
       renderer?.reveal(c);
-      const tipped = tip()?.cell === c;
-      if (tipped) { setTip(null); showTip(false); }
+      const tp = tip();
+      const tipped = !!tp && (tp.cell === c || !!tp.cells?.some((x) => x.cell === c));
+      // a tip of several cells stays for those still capped, with their clues
+      const rest = tipped ? (tp!.cells ?? []).filter((x) => x.cell !== c) : [];
+      if (rest.length) {
+        setTip({ ...tp!, ...rest[0], from: [...new Set(rest.flatMap((x) => x.from))], cells: rest.length > 1 ? rest : undefined });
+        if (tipOn()) showTip(true);
+      } else if (tipped) { setTip(null); showTip(false); }
       const now = performance.now(), s = stepAt && stepAt[c] >= 0 ? steps![stepAt[c]] : null;
       logReveal({ level: def.id, ms: Math.round(now - lastReveal), step: stepAt?.[c] ?? -1, tipped, grade: s?.grade, kind: s ? s.tech ?? (s.level === 3 ? (s.depth! > 1 ? 'nested' : s.pairs ? 'trialPairs' : 'trial') : s.level === 2 ? (s.sets ? 'sets' : 'pair') : 'single') : null, chain: s?.chain, at: Date.now() });
       lastReveal = now;
@@ -426,7 +433,9 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
             <div class="hive-tip-note" classList={{ low: tipLow() }} role="status">
               <Icon name="lightbulb" />
               <p>
-                <b>{t(`tech.${tp.tech}.name`)}</b> {t(`tech.${tp.tech}.tip`)}
+                <Show when={tp.cells} fallback={<><b>{t(`tech.${tp.tech}.name`)}</b> {t(`tech.${tp.tech}.tip`)}</>}>
+                  <b>{t('tip.several.name')}</b> {t('tip.several.tip')}
+                </Show>
                 {/* which clues those are: a clue's own cells light up with it, so the note counts them by kind */}
                 <Show when={tipCluesText(board, tp)}>{(list) => <small>{t('tip.from', { list: list() })}</small>}</Show>
               </p>

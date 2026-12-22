@@ -54,7 +54,8 @@ marks), Medium three kinds at most, Hard and up everything. Easy boards are 12 Ã
 **Octagons and blocks.** A window counts 1.3 times its cells there (`WIDE`), a tier holds one step fewer of its own
 grade, the par is 1.4 times as long (`SLOWER`).
 
-**Teaching.** A tip points at the cell that leads on (past an easy dead end, up to the level's grade), rims its clues in violet and names its technique in a note over the board, with a line on how to
+**Teaching.** A tip points at the cell that leads on (past an easy dead end, up to the level's grade; several cells
+when only together they lead on), rims its clues in violet and names its technique in a note over the board, with a line on how to
 think, the kinds of clue it rests on and a button to the strategy guide (nine cards, each a small board played out). The first level of a difficulty opens the guide with the
 techniques new on it.
 
@@ -271,8 +272,21 @@ next tip that does lead on was, for those 241:
 
 So the common case in the middle of a level is two or three cells, each settled by its own clue, that only together
 let something follow (on pack level 11 the third to fifth tip). A player stuck there has overlooked all of them and
-gets them one tip at a time. Not changed: a tip could take such cells as a set (count what follows once every easy
-cell is open, and say so), or not use up a tip when nothing follows.
+got them one tip at a time.
+
+**Shown together** (the owner the same day: "Show them together"). When no cell of the easiest step leads on and
+that step is single clues, the tip is the fewest of its cells that lead on together (`together` in `core/tips.js`:
+whole clues left out first, then single cells, from either end; at most `TIP_CELLS` = 4, else it is no tip of
+several). It comes in two places in `findTip`'s order: right after a single cell that a single clue follows (cells a
+single clue follows together: it is all easy, on an Easy too), and last before giving up (cells that together make a
+harder step possible). The tip carries `cells` (each with its own clues and technique); the board rings them all
+and rims every clue, the note says "Several caps at once", and it uses one tip. Opening one of them leaves the tip
+standing for the rest, with their clues only.
+
+Measured again: 118 of 1857 tips are of several cells; a single clue follows 1380, only a harder step 195, nothing
+282 (352 before), both "missed" columns 0. Of the 282, 137 fall in a level's closing run and 145 before it (241
+before): 61 of those before a trial on Master, the rest mostly where it takes more than four cells. A tip takes
+3.9 ms on average, 125 ms at worst (237 cells).
 
 Two mistakes on the way, both caught by the tool disagreeing with `findTip`: the other cells a harder step settles
 with the tip's cell counted as its follow-up (one clue settles them once the cell is open, but they are the same
@@ -293,6 +307,7 @@ Mediums (each uses the honey left now), and everything from 29 on (Expert and Ma
 - A tip is chosen by what follows it: a single clue first, else a harder step, never above the level's grade. A
   harder step that a single clue follows comes before an easy cell that only makes a harder step possible
   (2026-12-22).
+- Cells that only together lead on are one tip, at most four of them (2026-12-22).
 - Hive is in Beta: the campaign may be built anew with new ids.
 
 ## Open decisions (the owner's)
