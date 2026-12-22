@@ -73,7 +73,7 @@ techniques new on it (Master has none of its own).
 since 2026-12-22 **the campaign**: all 710 levels made anew by the ladder (the finding of that day, "the campaign
 made anew"), 121 Easy, 243 Medium, 228 Hard, 106 Expert and 12 Master, none with a step off the ladder.
 
-**Not released.** Twenty-four changesets wait in `.changeset/`. A What's new entry tells players who have played Hive
+**Not released.** Twenty-five changesets wait in `.changeset/`. A What's new entry tells players who have played Hive
 of the new difficulty and the results that start over (the owner asked for it, 2026-12-22).
 
 ## The test pack
@@ -726,6 +726,26 @@ Not done with this: the tips' own lines (open decision 7) are as they were, and 
     are new (Beta): players' campaign results start over. `campaign-ids.json` pins the 575 hexagon levels again.
   - **Not as the owner put it:** the line says "All clues taught", not "everything": the lessons on Hard's and
     Expert's techniques stand later, right before those difficulties begin (decision 2), marked on their tiles.
+
+- **What players are told, and the server's levels made anew (2026-12-22, asked by the owner).**
+  - *What's new* has an entry only for browsers that have played Hive (a Hive save with a win or a help card seen):
+    the difficulty is refined, the tutorials and techniques are taught better, the results in the campaign, the daily
+    challenges and the holiday levels start over (and Hive's points on the leaderboard with them), an apology, the
+    Beta. It has a box, ticked, "Show me the tutorials again".
+  - *Forgetting the tutorials seen* had to survive the account: the seen list only grows, every device and the server
+    add theirs. So the save puts a mark in the list ("round.1") and counts a card as seen under "r1.<card>" from then
+    on; the mark travels with the list, every device of the account starts over, none brings the old cards back.
+    Found on the way: the server refused seen names with a dot, so the cards on techniques ("tech.…") never reached
+    the account. It takes them now.
+  - *The daily challenges and holiday levels already made* stayed as the old generator made them. Their ids now carry
+    a make ("h2daily-…", "h2holiday-…", `MAKE` in `core/server.js`, `hiveMake` in `server/internal/daily/hive.go`):
+    the server makes every level of an older make anew, today's first, then this week and the next, then the past
+    days and holidays, and takes the old level out of play as its new one is stored. Nothing is deleted: old levels
+    and the results on them stay in the database, not active, and count nowhere (lists, results of a day and the
+    leaderboards read active levels). Tried with the real generator on a scratch database: 15 days in 12 seconds.
+    Until a day is remade the old level is served.
+  - Results cannot be taken along: the levels are others. On a device, old results stay in the save and are never
+    shown (no level has their id).
 
 The campaign's rebuild waited for this: the lessons per technique (open decision 2) rest on this
 list.

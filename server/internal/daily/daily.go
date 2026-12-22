@@ -243,10 +243,15 @@ func Wanted(ctx context.Context, d *sql.DB, now time.Time) ([]string, error) {
 }
 
 func wanted(ctx context.Context, d *sql.DB, collection string, now time.Time) ([]string, error) {
+	return wantedLike(ctx, d, collection, "%", now)
+}
+
+// wantedLike is wanted with only the levels whose id is like the pattern (SQL LIKE) counting as there.
+func wantedLike(ctx context.Context, d *sql.DB, collection, like string, now time.Time) ([]string, error) {
 	today := Today(now)
 	from := monday(today)
 	var newest sql.NullString
-	if err := d.QueryRowContext(ctx, `SELECT MAX(json_extract(data, '$.date')) FROM levels WHERE collection = ?`, collection).Scan(&newest); err != nil {
+	if err := d.QueryRowContext(ctx, `SELECT MAX(json_extract(data, '$.date')) FROM levels WHERE collection = ? AND id LIKE ?`, collection, like).Scan(&newest); err != nil {
 		return nil, err
 	}
 	if newest.Valid && newest.String < from {
@@ -254,7 +259,7 @@ func wanted(ctx context.Context, d *sql.DB, collection string, now time.Time) ([
 	}
 	to := addDays(monday(today), 13)
 	have := map[string]bool{}
-	rows, err := d.QueryContext(ctx, `SELECT json_extract(data, '$.date') FROM levels WHERE collection = ? AND json_extract(data, '$.date') >= ?`, collection, from)
+	rows, err := d.QueryContext(ctx, `SELECT json_extract(data, '$.date') FROM levels WHERE collection = ? AND id LIKE ? AND json_extract(data, '$.date') >= ?`, collection, like, from)
 	if err != nil {
 		return nil, err
 	}

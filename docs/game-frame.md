@@ -36,12 +36,21 @@ scores may be reset (`web/src/shared/BetaNotice.tsx`, once per game and browser)
   each into `server/internal/daily/` (`gen.js`, `bubbles.js`, `hive.js`; `pnpm test:daily` checks they are current). A new game
   adds its entry to `BUNDLES` there and its own file in `server/internal/daily/` (see `bubbles.go` or `hive.go`: fill the week ahead
   and the holidays a month ahead, hourly, beside the other games).
+- **Levels made anew**: a level the server has made stays as it is when the generator changes. To have the levels
+  already made follow a changed generator (only in a game still in Beta: players' results on them stop counting),
+  raise the game's *make*, as Hive has it: `MAKE` in `web/src/hive/core/server.js` and `hiveMake` in
+  `server/internal/daily/hive.go`. The make is in every id (`h2daily-…`), so the server makes each level of an older
+  make anew, the days and holidays long past too, and takes the old level out of play as its new one comes in. Nothing
+  is deleted: the old level and the results on it stay in the database, not active, and count nowhere. Tell the players
+  in What's new (an announcement `when` they have played the game).
 - **Serving**: `GET /api/<game>/daily` and `GET /api/<game>/holidays` list the released levels (Crates, the first game:
   `/api/daily`, `/api/holidays`); the app keeps the last answer on the device (`web/src/shared/server-list.ts`), so they
   play offline.
 - **Progress**: `GET`/`POST /api/<game>/progress` (Crates: `/api/progress`), the same JSON shape for every game:
   `{ best, flawless, optimal, onTime, seen }` (Crates adds `assisted`; Hive sends `swift` for `optimal` and adds
-  `assisted` and `time`, its fastest wins in seconds); `best` is moves or points as the game counts.
+  `assisted` and `time`, its fastest wins in seconds); `best` is moves or points as the game counts. `seen` only
+  grows (every device adds its own); Hive can forget its cards all the same, with a mark in the list that starts a new
+  round on every device (`forgetSeen` in `web/src/hive/state/save.ts`).
   The app syncs with `web/src/shared/sync.ts`; the game's save offers `snapshot`, `absorb` and `onChange`.
 - **Daily results**: `GET /api/<game>/daily/<date>/results` (Crates: `/api/daily/<date>/results`),
   `server/internal/leaderboard/daily.go`.

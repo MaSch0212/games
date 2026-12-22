@@ -111,6 +111,16 @@ export function fittedLevel({ hw, hh, tiling = 'hex', maxPar = PAR_MAX, ...rest 
 }
 
 /**
+ * The make of the server's levels: raised when the generator changed so much that the levels already made are to be
+ * made anew (2: the ladder of graded steps, 2026-12-22). It is in every id ("h2daily-…", "h2holiday-…"; the first make
+ * had "hdaily-…", "hholiday-…"), so a result on a level of an older make does not count for the level that took its
+ * place. The server (server/internal/daily/hive.go, hiveMake) has the same number: it makes every level of an older
+ * make anew and takes the old one out of play, keeping it and its results.
+ */
+export const MAKE = 2;
+const ID = 'h' + (MAKE > 1 ? MAKE : '');
+
+/**
  * The challenge of a date: { id, date, theme, features, w, h, rows, marks, lines, tier, stars, par } (and `tiling`,
  * `blocks` in a tiling week, its board the one standing in for the weekday's) or null.
  */
@@ -119,7 +129,7 @@ export function generateHiveDaily(date, opts = {}) {
   const features = clueMix('hive-daily-' + date);
   const [hw, hh] = DAY_SIZES[day];
   const level = fittedLevel({ hw, hh, tier, features, seed: hash('hive-daily-' + date), budgetMs: opts.budgetMs ?? BUDGET[tier - 1], tiling: theme.tiling });
-  return level && { id: 'hdaily-' + date, date, theme: theme.id, features, ...level };
+  return level && { id: ID + 'daily-' + date, date, theme: theme.id, features, ...level };
 }
 
 /** The tiling of a holiday level: null (hexagons) before TILING_FROM and for eight in ten after it. */
@@ -136,5 +146,5 @@ export function generateHiveHoliday(holiday, year, n, opts = {}) {
   const sizes = HOLIDAY_SIZES[tier], tiling = holidayTiling(plan) ?? 'hex';
   const [hw, hh] = sizes[plan.seed % sizes.length];
   const level = fittedLevel({ hw, hh, tier, features, seed: plan.seed, budgetMs: opts.budgetMs ?? BUDGET[tier - 1], tiling, maxPar: HOLIDAY_PAR_MAX });
-  return level && { id: 'h' + plan.id, holiday, year, n, from: plan.from, to: plan.to, day: plan.day, features, ...level };
+  return level && { id: ID + plan.id, holiday, year, n, from: plan.from, to: plan.to, day: plan.day, features, ...level };
 }

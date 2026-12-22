@@ -9,7 +9,7 @@ describe('Hive daily challenges', () => {
     for (const date of ['2026-12-21', '2026-12-23']) { // a Monday and a Wednesday (Hard)
       const day = date === '2026-12-21' ? 0 : 2;
       const l = generateHiveDaily(date)!;
-      expect(l.id).toBe('hdaily-' + date);
+      expect(l.id).toBe('h2daily-' + date); // (the 2: the levels' make, MAKE)
       expect(l.date).toBe(date);
       expect(l.tier).toBe(DAY_TIERS[day]);
       expect([l.w, l.h]).toEqual(DAY_SIZES[day]);
@@ -46,7 +46,7 @@ describe('Hive daily challenges', () => {
 
   it('makes a holiday level with the plan’s id and days', () => {
     const l = generateHiveHoliday('christmas', 2026, 1)!;
-    expect(l.id).toBe('hholiday-christmas-2026-1');
+    expect(l.id).toBe('h2holiday-christmas-2026-1');
     expect(l.tier).toBe(2);
     expect(l.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(levelErrors(l)).toEqual([]);

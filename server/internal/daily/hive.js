@@ -4878,6 +4878,15 @@ var gen = (function(exports) {
 		return best;
 	}
 	/**
+	* The make of the server's levels: raised when the generator changed so much that the levels already made are to be
+	* made anew (2: the ladder of graded steps, 2026-12-22). It is in every id ("h2daily-…", "h2holiday-…"; the first make
+	* had "hdaily-…", "hholiday-…"), so a result on a level of an older make does not count for the level that took its
+	* place. The server (server/internal/daily/hive.go, hiveMake) has the same number: it makes every level of an older
+	* make anew and takes the old one out of play, keeping it and its results.
+	*/
+	var MAKE = 2;
+	var ID = "h2";
+	/**
 	* The challenge of a date: { id, date, theme, features, w, h, rows, marks, lines, tier, stars, par } (and `tiling`,
 	* `blocks` in a tiling week, its board the one standing in for the weekday's) or null.
 	*/
@@ -4895,7 +4904,7 @@ var gen = (function(exports) {
 			tiling: theme.tiling
 		});
 		return level && {
-			id: "hdaily-" + date,
+			id: "h2daily-" + date,
 			date,
 			theme: theme.id,
 			features,
@@ -4924,7 +4933,7 @@ var gen = (function(exports) {
 			maxPar: HOLIDAY_PAR_MAX
 		});
 		return level && {
-			id: "h" + plan.id,
+			id: ID + plan.id,
 			holiday,
 			year,
 			n,
@@ -4938,6 +4947,7 @@ var gen = (function(exports) {
 	exports.DAY_SIZES = DAY_SIZES;
 	exports.DAY_TIERS = DAY_TIERS;
 	exports.HOLIDAY_PAR_MAX = HOLIDAY_PAR_MAX;
+	exports.MAKE = MAKE;
 	exports.PAR_MAX = PAR_MAX;
 	exports.THEMES = THEMES;
 	exports.THEME_GAP = THEME_GAP;
