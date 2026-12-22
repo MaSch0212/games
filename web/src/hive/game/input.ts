@@ -3,6 +3,23 @@
 // held still shows a hint (a radius count's reach, a line clue's stretch) until let go. A drag pans; two fingers pinch
 // and pan; the wheel zooms. None of these ever opens a cap.
 
+import { APART, PLAIN, TOGETHER } from '../core/rules.js';
+
+/** What the renderer's hitAt finds under a press. */
+export type Hit = { kind: 'cell' | 'radius' | 'open'; c: number } | { kind: 'line' | 'patch'; i: number } | { kind: 'tipArrow' } | null;
+
+/**
+ * The clue under a press, as the renderer names its hint ('c<cell>', 'r<cell>', 'l<line>', 'p<patch>'), or null. Every
+ * clue lights the cells it counts: a number beside the comb, a patch, a honey count, and a number on an open cell too
+ * (on octagons and blocks, which cells touch is the hard part). An open cell without a number ("?", or honey) has
+ * nothing to light.
+ */
+export function hintKeyOf(board: { honey: ArrayLike<number>; mark: ArrayLike<number> }, h: Hit): string | null {
+  if (!h || h.kind === 'tipArrow' || h.kind === 'cell') return null;
+  if (h.kind === 'open') return !board.honey[h.c] && [PLAIN, TOGETHER, APART].includes(board.mark[h.c]) ? 'c' + h.c : null;
+  return h.kind === 'line' ? 'l' + h.i : h.kind === 'patch' ? 'p' + h.i : 'r' + h.c;
+}
+
 export type GestureHandlers = {
   tap: (x: number, y: number, button: number, type: string) => void;
   pan: (dx: number, dy: number) => void;

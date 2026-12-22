@@ -25,7 +25,7 @@ import type { HiveLevel } from '../levels';
 import { Badges, clock, Pips, Stars, TipMark } from '../Stars';
 import { progress } from '../state/progress';
 import { save, starsFor } from '../state/save';
-import { attachInput, gameKey } from './input';
+import { attachInput, gameKey, hintKeyOf } from './input';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { featuresOn } from './features-on';
 import { HelpDialog } from './HelpDialog';
@@ -219,9 +219,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   const keep = () => { if (started() && !done) progress.store(def, play, elapsed(), { held: tipHeld(), charge: tipCharge, used: tipUsed() }); };
   const refresh = () => setCounts({ mistakes: play.mistakes, caps: cappedLeft(board, play), honey: honeyLeft(board, play) });
 
-  function hintKey(h: ReturnType<NonNullable<typeof renderer>['hitAt']>) {
-    return !h ? null : h.kind === 'line' ? 'l' + h.i : h.kind === 'patch' ? 'p' + h.i : h.kind === 'radius' ? 'r' + h.c : null;
-  }
+  const hintKey = (h: ReturnType<NonNullable<typeof renderer>['hitAt']>) => hintKeyOf(board, h);
 
   function act(c: number, honey: boolean) {
     if (blocked()) return;

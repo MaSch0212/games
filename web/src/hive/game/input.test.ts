@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { createGestures, gameKey, mouseButton } from './input';
+import { describe, expect, it, test } from 'vitest';
+import { HIDDEN, NONE, PLAIN, RADIUS, TOGETHER } from '../core/rules.js';
+import { createGestures, gameKey, hintKeyOf, mouseButton } from './input';
 
 function rig() {
   const log: string[] = [];
@@ -102,3 +103,19 @@ describe('gameKey', () => {
     expect(gameKey(key('r', undefined, { ctrlKey: true }), noDialog)).toBe(false);
   });
 });
+
+test('every clue under a press lights the cells it counts: a number on an open cell too, never a cap or a cell without a number', () => {
+  // cells: 0 a cap, 1 an open number, 2 an open "?", 3 open honey with a count, 4 open honey without, 5 an open "together" number
+  const board = { honey: [0, 0, 0, 1, 1, 0], mark: [PLAIN, PLAIN, HIDDEN, RADIUS, NONE, TOGETHER] };
+  expect(hintKeyOf(board, { kind: 'cell', c: 0 })).toBeNull();
+  expect(hintKeyOf(board, { kind: 'open', c: 1 })).toBe('c1');
+  expect(hintKeyOf(board, { kind: 'open', c: 2 })).toBeNull();
+  expect(hintKeyOf(board, { kind: 'radius', c: 3 })).toBe('r3');
+  expect(hintKeyOf(board, { kind: 'open', c: 4 })).toBeNull();
+  expect(hintKeyOf(board, { kind: 'open', c: 5 })).toBe('c5');
+  expect(hintKeyOf(board, { kind: 'line', i: 2 })).toBe('l2');
+  expect(hintKeyOf(board, { kind: 'patch', i: 0 })).toBe('p0');
+  expect(hintKeyOf(board, { kind: 'tipArrow' })).toBeNull();
+  expect(hintKeyOf(board, null)).toBeNull();
+});
+
