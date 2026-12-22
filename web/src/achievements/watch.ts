@@ -1,6 +1,7 @@
 // Starts the achievements: registers every game's, checks them whenever the progress behind them changes, and syncs.
 import { createEffect, createRoot, on } from 'solid-js';
 import { sync } from '../shared/account';
+import { onSynced } from '../shared/synced';
 import { bubblesSource } from '../bubbles/achievements';
 import { hiveSource } from '../hive/achievements';
 import { endless as hiveEndless } from '../hive/state/endless';
@@ -24,6 +25,7 @@ export function watchAchievements() {
   achievements.register(bubblesSource());
   achievements.register(hiveSource());
   const check = () => void achievements.check();
+  onSynced(achievements.settle);
   save.onChange(check);
   mine.onChange(check);
   createRoot(() => {

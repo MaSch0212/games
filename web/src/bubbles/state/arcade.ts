@@ -3,6 +3,7 @@
 // (shared/scores: kept until the player is signed in).
 import { createStore, unwrap } from 'solid-js/store';
 import { localDay, onAccountScores, submitScore, type ScoreDay } from '../../shared/scores';
+import { synced } from '../../shared/synced';
 
 const KEY = 'games.bubbles.arcade.v1';
 /** A Zen board as core/arcade.js boardRows and restoreBoard keep it. */
@@ -40,7 +41,7 @@ export function createArcade(storage?: Storage, send = submitScore) {
       if (points > 0) send('bubbles', 'zen', today, day);
     },
     clearZenBoard() { setData('zen', 'board', null); persist(); },
-    /** Results from the account (other devices): per day the larger value; Rush's best too. */
+    /** Results from the account (other devices): per day the larger value; Rush's best too. Whether any was. */
     merge(days: ScoreDay[]) {
       let changed = false;
       for (const d of days) {
@@ -49,6 +50,7 @@ export function createArcade(storage?: Storage, send = submitScore) {
         if (d.mode === 'rush' && d.value > data.rush.best) { setData('rush', 'best', d.value); changed = true; }
       }
       if (changed) persist();
+      return changed;
     },
     rushBest: () => data.rush.best,
     /** A Rush run that lasted `ms`. Returns whether it beat the best. */
@@ -64,7 +66,7 @@ export function createArcade(storage?: Storage, send = submitScore) {
 }
 
 export const arcade = createArcade();
-onAccountScores((days) => arcade.merge(days));
+onAccountScores((days) => { if (arcade.merge(days)) synced(); });
 
 /** A time in ms as m:ss (h:mm:ss from an hour). */
 export function clock(ms: number) {

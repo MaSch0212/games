@@ -71,6 +71,41 @@ test('tiers from the account come in quietly, with the earlier time', async () =
   expect(store.queue()).toEqual([]);
 });
 
+test('what progress from other devices reaches comes without a banner; what is played after it has one', async () => {
+  const { store, v } = setup();
+  await store.check(); // a new device: nothing yet
+  v.wins = 6; // the account's results arrive, before its achievements do
+  store.settle();
+  await store.check();
+  expect(store.earned('game.wins')).toBe(2);
+  expect(store.queue()).toEqual([]);
+  v.wins = 10; // a win here
+  await store.check();
+  expect(store.queue()).toMatchObject([{ def: { id: 'game.wins' }, tier: 2 }]);
+});
+
+test('progress from other devices stays quiet when the check has to wait for a game\'s data, over a restart too', async () => {
+  let ready = false;
+  const make = () => {
+    const store = createAchievements(() => false);
+    store.register({
+      game: 'game', defs: [def('wins', 1, 5)], counters: [], groups: [],
+      ready: () => (ready ? Promise.resolve() : Promise.reject(new Error('no catalog'))),
+      values: () => ({ 'game.wins': 6 }),
+    });
+    return store;
+  };
+  const first = make();
+  first.settle();
+  await first.check();
+  expect(first.earned('game.wins')).toBe(0);
+  ready = true;
+  const next = make();
+  await next.check();
+  expect(next.earned('game.wins')).toBe(2);
+  expect(next.queue()).toEqual([]); // no welcome either
+});
+
 test('changes are announced for syncing, but never in testing mode', async () => {
   const [testing, setTesting] = createSignal(false);
   const { store, v } = setup({ wins: 1 }, testing);

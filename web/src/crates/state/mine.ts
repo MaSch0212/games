@@ -3,6 +3,7 @@
 // changes again. Publishing needs the server (and an account); everything else works offline.
 import { createEffect, createRoot, createSignal, on } from 'solid-js';
 import { refreshAccount, signedIn, signedOutElsewhere } from '../../shared/account';
+import { synced } from '../../shared/synced';
 import { uuid } from '../../shared/uuid';
 import { parseLevel } from '../core/engine.js';
 import type { Check, LevelDef, MyLevel } from './types';
@@ -207,7 +208,7 @@ export function createMineSync(store: Mine = mine) {
       if (!res.ok) return;
       try {
         const body = await res.json();
-        if (Array.isArray(body?.levels)) store.absorb(body.levels);
+        if (Array.isArray(body?.levels) && store.absorb(body.levels)) synced();
       } catch { return; }
     } while (again);
   }

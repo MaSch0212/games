@@ -3,6 +3,7 @@
 // with levels does this (docs/game-frame.md), each at its own address: /api/progress for Crates, /api/<game>/progress.
 import { createEffect, createRoot, on } from 'solid-js';
 import { refreshAccount, setSync, signedIn, signedOutElsewhere } from './account';
+import { synced } from './synced';
 
 /** What a game's save offers for syncing. */
 export type Syncable = {
@@ -44,7 +45,7 @@ export function createSync(save: Syncable, url = '/api/progress') {
         return;
       }
       try {
-        save.absorb((await res.json()) as never);
+        if (save.absorb((await res.json()) as never)) synced();
       } catch {
         setSync({ status: 'error' });
         return;

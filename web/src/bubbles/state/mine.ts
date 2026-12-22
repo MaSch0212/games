@@ -4,6 +4,7 @@
 // server (and an account); everything else works offline.
 import { createEffect, createRoot, createSignal, on } from 'solid-js';
 import { refreshAccount, signedIn, signedOutElsewhere } from '../../shared/account';
+import { synced } from '../../shared/synced';
 import { uuid } from '../../shared/uuid';
 import { editorDef, EDITOR_COLS } from '../core/check.js';
 import { LABELS } from '../core/tiers.js';
@@ -215,7 +216,7 @@ export function createMineSync(store: Mine = mine) {
       if (!res.ok) return;
       try {
         const body = await res.json();
-        if (Array.isArray(body?.levels)) store.absorb(body.levels);
+        if (Array.isArray(body?.levels) && store.absorb(body.levels)) synced();
       } catch { return; }
     } while (again);
   }

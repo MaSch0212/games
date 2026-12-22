@@ -75,6 +75,8 @@ type Data = {
   local: Record<string, number>;
   /** The first check ran: what was earned before achievements existed is given at once, without a toast for each. */
   started?: boolean;
+  /** Progress from other devices came in: the next check gives what it reaches without a banner (`settle`). */
+  quiet?: boolean;
   /**
    * Testing mode started empty: every value as it was then, taken off what the games report, so only what was done
    * since counts. null: taken at the next check.
@@ -97,7 +99,7 @@ function read(key: string): Data | null {
     if (s && typeof s === 'object' && typeof s.device === 'string') {
       return {
         device: s.device, earned: obj(s.earned, {}), counters: obj(s.counters, {}), others: obj(s.others, {}),
-        community: { solvers: s.community?.solvers | 0, liked: s.community?.liked | 0, bubblesSolvers: s.community?.bubblesSolvers | 0, hiveSolvers: s.community?.hiveSolvers | 0 }, local: obj(s.local, {}), started: s.started === true,
+        community: { solvers: s.community?.solvers | 0, liked: s.community?.liked | 0, bubblesSolvers: s.community?.bubblesSolvers | 0, hiveSolvers: s.community?.hiveSolvers | 0 }, local: obj(s.local, {}), started: s.started === true, quiet: s.quiet === true,
         base: s.base === null ? null : s.base === undefined ? undefined : obj(s.base, {}),
       };
     }
@@ -174,6 +176,7 @@ export function createAchievements(isTesting: () => boolean = testing) {
     const ready = await Promise.all(sources.map((s) => s.ready().then(() => true, () => false)));
     if (!ready.every(Boolean)) return;
     const d = data();
+    const quiet = d.quiet === true;
     let dirty = false;
     const ctx: Context = {
       counter,
@@ -211,9 +214,11 @@ export function createAchievements(isTesting: () => boolean = testing) {
     if (!d.started) {
       d.started = true;
       dirty = true;
-      if (fresh.length) setQueue((q) => [...q, { welcome: fresh.length }]);
-    } else if (fresh.length) setQueue((q) => [...q, ...fresh]);
+      if (fresh.length && !quiet) setQueue((q) => [...q, { welcome: fresh.length }]);
+    } else if (fresh.length && !quiet) setQueue((q) => [...q, ...fresh]);
+    d.quiet = undefined;
     if (dirty) changed();
+    else if (quiet) write();
   }
 
   /** Checks every achievement soon (several calls in a row make one check). */
@@ -311,6 +316,15 @@ export function createAchievements(isTesting: () => boolean = testing) {
       real.community = { solvers: state.community?.solvers ?? 0, liked: state.community?.liked ?? 0, bubblesSolvers: state.community?.bubblesSolvers ?? 0, hiveSolvers: state.community?.hiveSolvers ?? 0 };
       try { localStorage.setItem(REAL, JSON.stringify(real)); } catch { /* storage unavailable */ }
       setVersion((v) => v + 1);
+      void check();
+    },
+    /**
+     * Progress from other devices just came in (shared/synced.ts): what it reaches was earned there, so it is given
+     * without a banner. Kept with the store, as the check may have to wait for a game's data, or the next start.
+     */
+    settle() {
+      for (const d of new Set([real, data()])) d.quiet = true;
+      write();
       void check();
     },
     /** Calls f after every change made on this device (not in testing mode). */
