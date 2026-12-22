@@ -73,7 +73,7 @@ techniques new on it (Master has none of its own).
 since 2026-12-22 **the campaign**: all 710 levels made anew by the ladder (the finding of that day, "the campaign
 made anew"), 121 Easy, 243 Medium, 228 Hard, 106 Expert and 12 Master, none with a step off the ladder.
 
-**Not released.** Thirty-four changesets wait in `.changeset/`. A What's new entry tells players who have played Hive
+**Not released.** Thirty-five changesets wait in `.changeset/`. A What's new entry tells players who have played Hive
 of the new difficulty and the results that start over (the owner asked for it, 2026-12-22).
 
 ## The test pack
@@ -783,8 +783,16 @@ So nothing released is lost:
   stands. This is for the levels that were made before.)
 - **What's new** no longer apologises for lost progress: it says where the old levels and results are.
 
+- **The daily streak goes on** (the owner asked): a day counts when its challenge was won on time before the levels
+  were made anew, although the new level of that day has no result (`streak` in `state/daily.ts`, by the old id
+  `hdaily-<date>`). The week's comb shows the new levels, so those days look unplayed there.
+
 Not done: legacy daily challenges have no page of a day's results (the new level of that date has it), and a legacy
 level won now earns no "on time".
+
+To see Legacy on a server that was already running: restart it (the board and `/api/hive/legacy` come with the new
+build). A database on which an earlier build of this branch had switched the old levels off gets them back in play
+on the move.
 
 ## Decided
 

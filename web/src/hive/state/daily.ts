@@ -28,10 +28,20 @@ export const findDaily = (date: string) => store.find((x) => x.date === date);
 /** The challenge of today, when the server has one (it may still be making it). */
 export const todaysDaily = (today: string) => all().find((l) => l.date === today) ?? null;
 
-/** Days in a row up to today with the challenge won on time; today counts once won. */
+/**
+ * The id the challenge of a date had before the levels were made anew (core/server.js MAKE): a Legacy level now
+ * (state/legacy.ts), with the player's result still on it.
+ */
+export const legacyDailyId = (date: string) => 'hdaily-' + date;
+
+/**
+ * Days in a row up to today with the challenge won on time; today counts once won. A day counts too when its
+ * challenge was won on time before the levels were made anew: the new level of that day starts without a result, but
+ * the day was played.
+ */
 export function streak(onTime: (id: string) => boolean, today: string): number {
   const byDate = new Map(all().map((l) => [l.date, l]));
-  const won = (date: string) => { const l = byDate.get(date); return !!l && onTime(l.id); };
+  const won = (date: string) => { const l = byDate.get(date); return (!!l && onTime(l.id)) || onTime(legacyDailyId(date)); };
   let date = won(today) ? today : addDays(today, -1);
   let n = 0;
   while (won(date)) { n++; date = addDays(date, -1); }

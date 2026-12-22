@@ -117,7 +117,11 @@ func TestHiveLevelsOfAnOlderMakeBecomeLegacyAndAreMadeAnew(t *testing.T) {
 	trial["id"], trial["tier"], trial["holiday"], trial["year"], trial["n"], trial["day"] = "hholiday-halloween-2026-2", 2, "halloween", 2026, 2, "2026-10-31"
 	halloween, _ := json.Marshal(trial)
 
-	old("hdaily-2026-10-05", HiveDailyCollection, "2026-10-05", 1, `{"id":"hdaily-2026-10-05","date":"2026-10-05"}`)          // long ago, and no level to rate
+	old("hdaily-2026-10-05", HiveDailyCollection, "2026-10-05", 1, `{"id":"hdaily-2026-10-05","date":"2026-10-05"}`) // long ago, and no level to rate
+	// (taken out of play before, as an earlier build did when it stored the new level: it was served, so it is in play again)
+	if _, err := d.ExecContext(ctx, `UPDATE levels SET active = 0 WHERE id = 'hdaily-2026-10-05'`); err != nil {
+		t.Fatal(err)
+	}
 	old("hdaily-2026-12-21", HiveDailyCollection, "2026-12-21", 2, `{"id":"hdaily-2026-12-21","date":"2026-12-21",`+comb+`}`) // this week
 	old("hdaily-2026-12-25", HiveDailyCollection, "2026-12-21", 3, `{"id":"hdaily-2026-12-25","date":"2026-12-25",`+comb+`}`) // made ahead
 	old("hholiday-halloween-2026-2", HiveHolidayCollection, "halloween-2026", 100, string(halloween))

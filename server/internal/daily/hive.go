@@ -134,7 +134,9 @@ func reratedHive(ctx context.Context, id, data string) (string, error) {
 // not begin with hivePrefix): each moves to the legacy collection of its kind and gets today's rating. Its id stays,
 // so the results on it stay with it, and so do its place in the order and its layout. A level that was never served
 // (its day is still to come at the time now) goes out of play: nobody has a result on it, and its day gets a level of
-// this make instead. A level that cannot be rated moves as it is, so it never holds up the levels of this make.
+// this make instead. One that was served is in play as a Legacy level, also when it had been taken out of play before
+// (an earlier build of this make did that to the old level as it stored the new one; no release did).
+// A level that cannot be rated moves as it is, so it never holds up the levels of this make.
 // All levels move in one step; with none to move this is one query.
 func MoveHiveLegacy(ctx context.Context, d *sql.DB, now time.Time) error {
 	type old struct {
@@ -190,8 +192,8 @@ func MoveHiveLegacy(ctx context.Context, d *sql.DB, now time.Time) error {
 		if l.collection == HiveHolidayCollection {
 			to, day = HiveLegacyHolidayCollection, was.Day
 		}
-		if _, err := tx.ExecContext(ctx, `UPDATE levels SET collection = ?, data = ?, active = active AND ? WHERE id = ?`,
-			to, rated[i], day <= today, l.id); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE levels SET collection = ?, data = ?, active = CASE WHEN ? THEN ? ELSE active END WHERE id = ?`,
+			to, rated[i], day != "", day <= today, l.id); err != nil {
 			return err
 		}
 	}
