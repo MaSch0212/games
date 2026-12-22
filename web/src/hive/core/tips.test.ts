@@ -289,7 +289,7 @@ test('every tip is one of the variations the guide has an example for, on every 
   }
   // (the pack's levels ask for most of them: the variations are not names for cases that never come up)
   expect(seen.size).toBeGreaterThanOrEqual(12);
-}, 30_000);
+}, 60_000); // (a tip at every move of every level: some 12 s on a desktop, over 30 s on a CI runner)
 
 test('a tip\'s variation is told from the board: what its clue has found, what its cell holds, what its clues share', () => {
   // a 1 with its honey found: the cap is empty (full); a 2 with one found and one cap: honey (need)
