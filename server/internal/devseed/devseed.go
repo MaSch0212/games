@@ -1,6 +1,7 @@
 // Package devseed fills a local development database (server -dev) with test players, so the leaderboards have
 // something to show: players with a username, their progress in the campaigns, daily challenges and holiday levels
-// of Crates, Bubbles and Hive, in Hive's Legacy levels, and Bubbles Zen and Rush scores. Never used outside -dev.
+// of Crates, Bubbles and Hive, in Hive's Legacy levels, and Bubbles Zen and Rush scores; and with daily and holiday
+// levels of Hive's first make, which the server then moves to Legacy (oldHiveLevels). Never used outside -dev.
 //
 // It runs at every start and only adds what is missing: the players once, then results for the levels and days that
 // came since (each drawn from the player and the level, so a start never changes what is there).
@@ -9,12 +10,15 @@ package devseed
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"hash/fnv"
 	"math"
 	"math/rand/v2"
 	"strings"
 	"time"
+
+	"github.com/MaSch0212/games/server/internal/catalog"
 )
 
 // Provider marks the test players' sign-in accounts. Nobody can sign in with it.
@@ -42,11 +46,107 @@ func draw(name, what string) *rand.Rand {
 	return rand.New(rand.NewPCG(s, s^0x9e3779b97f4a7c15))
 }
 
+// oldHiveLevels gives a development database what a released one has: daily challenges and holiday levels of Hive's
+// first make (ids "hdaily-…" and "hholiday-…", in 'hive-daily' and 'hive-holiday'). The server moves them to Legacy
+// as it starts (daily.MoveHiveLegacy), so Challenges, Legacy has all three parts to show and the move itself is seen
+// at work. They are the two weeks up to today, last Halloween's levels and, from December on, this year's Advent
+// calendar, whose doors still to come are never served. Their combs are levels of the legacy campaign.
+// Added once: not to a database that has such levels, or Legacy ones the server made, already.
+func oldHiveLevels(ctx context.Context, d *sql.DB, now time.Time) error {
+	var have int
+	if err := d.QueryRowContext(ctx, `SELECT COUNT(*) FROM levels WHERE collection IN ('hive-legacy-daily', 'hive-legacy-holiday')
+			OR id LIKE 'hdaily-%' OR id LIKE 'hholiday-%'`).Scan(&have); err != nil || have > 0 {
+		return err
+	}
+	rows, err := d.QueryContext(ctx, `SELECT data FROM levels WHERE collection = 'hive-legacy' ORDER BY position`)
+	if err != nil {
+		return err
+	}
+	var combs []string
+	for rows.Next() {
+		var data string
+		if err := rows.Scan(&data); err != nil {
+			rows.Close()
+			return err
+		}
+		combs = append(combs, data)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil || len(combs) == 0 {
+		return err
+	}
+	tx, err := d.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	// one level: the comb at `at` in the legacy campaign, under another id and with the fields of its kind
+	put := func(id, collection, set string, position int64, at int, fields map[string]any) error {
+		var l map[string]any
+		if err := json.Unmarshal([]byte(combs[at%len(combs)]), &l); err != nil {
+			return err
+		}
+		l["id"] = id
+		for k, v := range fields {
+			l[k] = v
+		}
+		raw, err := json.Marshal(l)
+		if err != nil {
+			return err
+		}
+		var comb []string
+		for _, r := range l["rows"].([]any) {
+			comb = append(comb, r.(string))
+		}
+		_, err = tx.ExecContext(ctx, `INSERT INTO levels (id, collection, set_key, position, rows, data, layout_hash, active) VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+			id, collection, set, position, strings.Join(comb, "\n"), string(raw), catalog.LayoutHash(comb, catalog.HiveHashParts("", nil)...))
+		return err
+	}
+	day := func(t time.Time) string { return t.Format(time.DateOnly) }
+	for i := 13; i >= 0; i-- {
+		t := now.AddDate(0, 0, -i)
+		monday := t.AddDate(0, 0, -(int(t.Weekday())+6)%7)
+		if err := put("hdaily-"+day(t), "hive-daily", day(monday), t.Unix()/86400, 25+47*i, map[string]any{"date": day(t), "theme": "hexagons"}); err != nil {
+			return err
+		}
+	}
+	holiday := func(name string, year, levels int, from, to time.Time, opens func(n int) time.Time) error {
+		for n := 1; n <= levels; n++ {
+			id := fmt.Sprintf("hholiday-%s-%d-%d", name, year, n)
+			fields := map[string]any{"holiday": name, "year": year, "n": n, "from": day(from), "to": day(to), "day": day(opens(n))}
+			if err := put(id, "hive-holiday", fmt.Sprintf("%s-%d", name, year), from.Unix()/86400*100+int64(n), 60+29*n+year, fields); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	date := func(year int, month time.Month, d int) time.Time {
+		return time.Date(year, month, d, 0, 0, 0, 0, time.UTC)
+	}
+	year := now.Year()
+	if now.Before(date(year, time.October, 20)) {
+		year-- // this year's Halloween is still to come
+	}
+	if err := holiday("halloween", year, 24, date(year, time.October, 20), date(year, time.November, 2), func(int) time.Time { return date(year, time.October, 20) }); err != nil {
+		return err
+	}
+	if now.Month() == time.December {
+		y := now.Year()
+		if err := holiday("christmas", y, 24, date(y, time.December, 1), date(y, time.December, 26), func(n int) time.Time { return date(y, time.December, n) }); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 // Seed adds what is missing and tells how many players it added.
 func Seed(ctx context.Context, d *sql.DB) (int, error) {
 	now := time.Now().UTC()
 	stamp := now.Format(time.RFC3339)
 	today := now.Format(time.DateOnly)
+	if err := oldHiveLevels(ctx, d, now); err != nil {
+		return 0, fmt.Errorf("dev levels of Hive's first make: %w", err)
+	}
 	added := 0
 	users := make([]int64, len(Players))
 	for i, p := range Players {

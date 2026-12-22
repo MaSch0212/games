@@ -34,7 +34,9 @@ The local server (`-dev`, as `pnpm server` starts it) also offers a test sign-in
 at once as a test player without any provider (`/api/auth/dev/login?as=2` signs in as another one), and fills the
 database with about 20 test players with usernames, progress in the Crates campaign, daily challenges and holiday
 levels, and Bubbles Zen and Rush scores, so the leaderboards have something to show (`server/internal/devseed`; each
-start only adds what is missing, such as the results of new daily challenges). Neither exists without `-dev`.
+start only adds what is missing, such as the results of new daily challenges). It also adds, once, daily and holiday
+levels of Hive's first make (two weeks of challenges, last Halloween, in December this year's Advent calendar), which
+the server then moves to Hive's Legacy levels as a released one does. Neither exists without `-dev`.
 
 ## Hosting
 
