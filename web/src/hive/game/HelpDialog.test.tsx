@@ -84,7 +84,7 @@ test('one new thing is "Something new", and a single card has no Skip', () => {
 
 test('a level with much that is new asks first: to the campaign, or on to its cards', () => {
   const leave = vi.fn(), done = vi.fn();
-  render(() => <HelpDialog basics={false} feats={['line', 'radius']} examples={[{ tech: 'inside', id: 'same' }]} much={{ clues: 2, techs: 1, leave }} onClose={done} />);
+  render(() => <HelpDialog basics={false} feats={['line', 'radius']} examples={[{ tech: 'inside', id: 'same' }]} much={{ what: '2 kinds of clue and 1 solving technique', leave }} onClose={done} />);
   expect(screen.getByRole('heading', { name: 'Much is new here' })).toBeTruthy();
   expect(screen.getByText('This level uses 2 kinds of clue and 1 solving technique you have not met yet.')).toBeTruthy();
   expect(document.querySelector('.hb')).toBeNull();

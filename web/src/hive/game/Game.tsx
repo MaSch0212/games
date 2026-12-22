@@ -28,14 +28,19 @@ import { save, starsFor } from '../state/save';
 import { attachInput, gameKey } from './input';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { featuresOn } from './features-on';
-import { HelpDialog, type Much } from './HelpDialog';
+import { HelpDialog } from './HelpDialog';
+import { MUCH, type Much } from '../../shared/MuchNew';
 import { GUIDE_ORDER, exampleKey, examplesFor, guideCard, taughtTechs } from './guide-scenes.js';
 import { tipCluesText, wrongLine } from './tip-clues';
 import { ModeTrack } from './ModeTrack';
 import { PLAY_SOUNDS } from './sounds';
 
-/** So many new things (kinds of clue, solving techniques) in a level outside the campaign, and it asks before it starts. */
-const MUCH = 3;
+/** What is new in a level, counted in words: "2 kinds of clue and 1 solving technique". */
+function muchWhat(clues: number, techs: number) {
+  const n = (kind: 'clues' | 'techs', k: number) => (k ? t(`much.${kind}${k === 1 ? '1' : 'N'}`, { n: k }) : '');
+  const a = n('clues', clues), b = n('techs', techs);
+  return a && b ? t('much.and', { a, b }) : a || b;
+}
 /** Where the way back leads: the campaign's levels by default. */
 export type Back = { href: string; label: string };
 const LEVELS_BACK = (): Back => ({ href: `/hive${filterQuery()}`, label: t('tabLevels') });
@@ -145,7 +150,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   // the player would rather learn them there (not a level of their own making)
   const newTechs = new Set(examples.map((e: { tech: string }) => e.tech).filter((tech: string) => !taught().includes(tech))).size;
   const much = !props.campaign && props.builtBy !== 'me' && fresh.length + newTechs >= MUCH
-    ? { clues: fresh.length, techs: newTechs, leave: () => navigate(LEVELS_BACK().href) } : undefined;
+    ? { what: muchWhat(fresh.length, newTechs), leave: () => navigate(LEVELS_BACK().href) } : undefined;
   type Help = { basics: boolean; feats: string[]; examples?: { tech: string; id: string }[]; much?: Much; review?: boolean; at?: { tech: string; variant?: string | null } };
   const [help, setHelp] = createSignal<Help | null>(
     !save.seen('basic') ? { basics: true, feats, examples, much } : fresh.length || examples.length ? { basics: false, feats: fresh, examples, much } : null,

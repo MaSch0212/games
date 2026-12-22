@@ -26,6 +26,7 @@ import { attachInput } from './input';
 import { createRenderer, reducedMotion, rowsAbove } from './renderer.js';
 import { onBoardFrame } from '../../shared/frames';
 import { HelpDialog } from './HelpDialog';
+import { MUCH, type Much } from '../../shared/MuchNew';
 import { StarMeter } from './StarMeter';
 
 type State = ReturnType<typeof initialState>;
@@ -64,7 +65,7 @@ const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(point
  * win on that day on this device is on time; the players' results can be opened).
  */
 /** builtBy: a level a player built (the Workshop): it counts for no achievement. */
-export function Game(props: { def: BubbleLevel; kind: string; num: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player' }) {
+export function Game(props: { def: BubbleLevel; kind: string; num: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean }) {
   const def = props.def;
   const navigate = useNavigate();
   const L = loadLevel(def);
@@ -103,8 +104,12 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
   // Crates); the Help button shows both
   const feats = featuresOf(def);
   const fresh = feats.filter((f) => !save.seen(f));
-  const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; fresh?: boolean; review?: boolean } | null>(
-    !save.seen('basic') ? { basics: true, feats } : fresh.length ? { basics: false, feats: fresh, fresh: true } : null,
+  // outside the campaign, a level with much the player has not met asks first whether to learn it there (not a level
+  // of their own making)
+  const much = !props.campaign && props.builtBy !== 'me' && fresh.length >= MUCH
+    ? { what: t('much.what', { n: fresh.length }), leave: () => navigate('/bubbles') } : undefined;
+  const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; fresh?: boolean; review?: boolean; much?: Much } | null>(
+    !save.seen('basic') ? { basics: true, feats, much } : fresh.length ? { basics: false, feats: fresh, fresh: true, much } : null,
   );
   const [restartArmed, setRestartArmed] = createSignal(false);
   // power-ups (levels with the power meter): the one loaded in the cannon, and whether the picker is open
@@ -505,7 +510,7 @@ export function Game(props: { def: BubbleLevel; kind: string; num: string; onNex
         </div>
       </Show>
       <Show when={help()} keyed>
-        {(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} onClose={closeHelp} />}
+        {(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} much={h.much} onClose={closeHelp} />}
       </Show>
       <Show when={results() && props.daily}>
         {(date) => <ResultsDialog date={date()} title={formatDate(date(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} onClose={() => setResults(false)} />}

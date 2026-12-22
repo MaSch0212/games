@@ -3,14 +3,12 @@
 // as two tabs of one list; `at` opens it at a technique's example, as a tip's "How it works" does. Opened by itself
 // before a level it holds only what the level brings that the player has not seen: the basics on a first level, new
 // clues (`feats`), then the examples of new techniques (`examples`); it can be skipped. `much`: so much is new that
-// the player is asked first whether to learn it in the campaign instead (a level outside the campaign).
+// the player is asked first whether to learn it in the campaign instead (shared/MuchNew.tsx).
 import { createSignal, Show } from 'solid-js';
 import { HelpBook } from '../../shared/HelpBook';
-import { Icon } from '../../shared/Icon';
+import { type Much, MuchNew } from '../../shared/MuchNew';
 import { t } from '../i18n';
 import { howGroup, techGroup, techStart } from './help-topics';
-
-export type Much = { clues: number; techs: number; leave: () => void };
 
 export function HelpDialog(props: {
   basics: boolean; feats: string[]; examples?: { tech: string; id: string }[]; taught?: string[];
@@ -38,25 +36,5 @@ export function HelpDialog(props: {
         onClose={() => h.onClose()}
       />
     </Show>
-  );
-}
-
-/** Before a level that brings much the player has not met: back to the campaign, which teaches it, or on anyway. */
-function MuchNew(props: { much: Much; onStay: () => void }) {
-  const n = (kind: 'clues' | 'techs') => { const k = props.much[kind]; return k ? t(`much.${kind}${k === 1 ? '1' : 'N'}`, { n: k }) : ''; };
-  const what = () => (n('clues') && n('techs') ? t('much.and', { a: n('clues'), b: n('techs') }) : n('clues') || n('techs'));
-  return (
-    <div class="overlay hive-much" role="dialog" aria-modal="true" aria-labelledby="hive-much-title">
-      <div class="dialog">
-        <Icon name="compass" />
-        <h2 id="hive-much-title">{t('much.title')}</h2>
-        <p>{t('much.text', { what: what() })}</p>
-        <p>{t('much.hint')}</p>
-        <div class="row">
-          <button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={() => props.much.leave()}>{t('much.campaign')}</button>
-          <button type="button" onClick={() => props.onStay()}>{t('much.stay')}</button>
-        </div>
-      </div>
-    </div>
   );
 }

@@ -1,8 +1,9 @@
 // Every special tile type is explained the first time a level contains it ("basic" is shown on the very first level).
 // The controls ("touch" on touch screens, "keys" elsewhere) are explained on the first level played on such a device.
-import { For } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import { HelpBook } from '../../shared/HelpBook';
 import { Icon } from '../../shared/Icon';
+import { type Much, MuchNew } from '../../shared/MuchNew';
 import { t } from '../i18n';
 import { dpadShown, leftHanded, setDpadShown, setLeftHanded } from '../state/prefs';
 import { RULES, TutorialScene } from './TutorialScene';
@@ -40,7 +41,9 @@ function Controls(props: { id: string }) {
   );
 }
 
-export function TutorialDialog(props: { features: string[]; review?: boolean; onClose: () => void }) {
+/** much: so much is new (a level outside the campaign) that the player is asked first (shared/MuchNew.tsx). */
+export function TutorialDialog(props: { features: string[]; review?: boolean; much?: Much; onClose: () => void }) {
+  const [asked, setAsked] = createSignal(!props.much);
   const ids = props.features;
   const tiles = ids.filter((id) => !CONTROLS.includes(id));
   const title = props.review ? t('howTo')
@@ -51,6 +54,7 @@ export function TutorialDialog(props: { features: string[]; review?: boolean; on
   // a topic per feature (shared/HelpBook.tsx), a card per rule of it: a scene that shows that one rule, and a line
   // about it; the controls are a card of rows and switches, without a scene
   return (
+    <Show when={asked()} fallback={<MuchNew much={props.much!} onStay={() => setAsked(true)} />}>
     <HelpBook
       class="crates-book"
       title={title}
@@ -70,5 +74,6 @@ export function TutorialDialog(props: { features: string[]; review?: boolean; on
         })),
       }]}
     />
+    </Show>
   );
 }

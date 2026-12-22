@@ -74,7 +74,7 @@ techniques new on it (Master has none of its own).
 rating with their old tiers (20 Easy, 164 Medium, 278 Hard, 153 Expert, 95 Master). Many of its Expert and Master
 levels need steps off the ladder, trials among them: with trials gone from the game, its rebuild matters more.
 
-**Not released.** Twenty-one changesets wait in `.changeset/`. No What's new entry (the owner decides).
+**Not released.** Twenty-two changesets wait in `.changeset/`. No What's new entry (the owner decides).
 
 ## The test pack
 
@@ -694,7 +694,8 @@ Not done with this: the tips' own lines (open decision 7) are as they were, and 
     shared viewer). Skipped cards count as seen, so they are in Help and do not come back.
   - *A warning before a level with much that is new.* Outside the campaign (not a level of the player's own), a
     level that brings three new things or more (kinds of clue, techniques) asks first: "To the campaign" (the
-    recommendation) or "Play anyway", then the cards. Hive only; Crates and Bubbles have no such question yet.
+    recommendation) or "Play anyway", then the cards. In Crates and Bubbles too (the owner, the same day:
+    `shared/MuchNew.tsx`; they count their new features).
   - *A separator in the campaign.* Chapter headings were tried and taken out before (commit `45d43ef`: they looked
     bad and cost height). So: one thin line where the lessons end, and perhaps a small mark on a lesson's tile,
     which costs no height. Built with the campaign.

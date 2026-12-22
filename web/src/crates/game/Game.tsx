@@ -37,7 +37,8 @@ import { createStuckDetector } from './stuck';
 import { stats } from './stats';
 import { StatsOverlay } from './StatsOverlay';
 import { boardKey, createTipFinder, type Tip } from './tips';
-import { TutorialDialog } from './TutorialDialog';
+import { CONTROLS, TutorialDialog } from './TutorialDialog';
+import { MUCH, type Much } from '../../shared/MuchNew';
 import { WinDialog, type Win } from './WinDialog';
 
 export type GameLevel =
@@ -92,7 +93,7 @@ export function Game(props: { level: GameLevel }) {
   const navigate = useNavigate();
   const session = createSession(def);
   const [stuck, setStuck] = createSignal(false);
-  const [tutorial, setTutorial] = createSignal<{ features: string[]; review?: boolean } | null>(null);
+  const [tutorial, setTutorial] = createSignal<{ features: string[]; review?: boolean; much?: Much } | null>(null);
   const [win, setWin] = createSignal<Win | null>(null);
   const [generating, setGenerating] = createSignal(false);
   // Magnets: with pull mode on, the next move pulls the box behind the player (Shift + direction does the same once)
@@ -230,7 +231,12 @@ export function Game(props: { level: GameLevel }) {
     renderer!.load(session.L, session.state());
     renderer!.setEgg(eggLeft ? eggAt : -1);
     const fresh = ['basic', ...session.L.mech, controlsTutorial()].filter((f) => !save.seen(f)); // the controls last
-    if (fresh.length) setTutorial({ features: fresh });
+    // outside the campaign, a level with much the player has not met asks first whether to learn it there (not a level
+    // of their own making)
+    const tiles = fresh.filter((f) => f !== 'basic' && !CONTROLS.includes(f)).length;
+    const much = props.level.mode !== 'campaign' && props.level.mode !== 'mine' && tiles >= MUCH
+      ? { what: t('muchWhat', { n: tiles }), leave: () => navigate(`/crates${filterQuery()}`) } : undefined;
+    if (fresh.length) setTutorial({ features: fresh, much });
   }
 
   function won() {
@@ -463,7 +469,7 @@ export function Game(props: { level: GameLevel }) {
       <Show when={results() && level.mode === 'daily' && level}>
         {(l) => <ResultsDialog date={l().date} title={formatDate(l().date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} onClose={() => setResults(false)} />}
       </Show>
-      <Show when={tutorial()} keyed>{(x) => <TutorialDialog features={x.features} review={x.review} onClose={closeTutorial} />}</Show>
+      <Show when={tutorial()} keyed>{(x) => <TutorialDialog features={x.features} review={x.review} much={x.much} onClose={closeTutorial} />}</Show>
       <Show when={generating()}>
         <GeneratingDialog settings={endless.nextFor(def)} onDone={(d) => navigate(`/crates/endless/${d.id}`)} onClose={() => setGenerating(false)} />
       </Show>

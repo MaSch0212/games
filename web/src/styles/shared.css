@@ -223,6 +223,10 @@ body .overlay .carousel-marks.carousel-marks, body .overlay .carousel-marks.caro
 /* ---- a game's help (shared/HelpBook.tsx): a list of topics and a reader, laid out by the room there is ---- */
 .hb { --hb-mark: #dca8ff; --hb-mark-line: #4b3f63; }
 :root[data-theme="light"] .hb { --hb-mark: #8a3fd1; --hb-mark-line: #cdb3ea; }
+/* before a level with much that is new (shared/MuchNew.tsx): the question whether to learn it in the campaign first */
+.much-new .dialog > .i { width: 2.2rem; height: 2.2rem; color: var(--accent); }
+.much-new .dialog p { margin: 0.5rem auto 0; line-height: 1.45; max-width: 36ch; }
+.much-new .dialog p + p { color: var(--muted); }
 /* a phone: the whole screen (the bars of the device kept clear) */
 .overlay.hb-overlay { padding: 0; }
 .dialog.hb { width: 100%; max-width: none; height: 100%; max-height: none; border: none; border-radius: 0; overflow: hidden; display: flex; text-align: left; background: var(--bg);

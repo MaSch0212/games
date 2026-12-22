@@ -1,7 +1,9 @@
 // The help (shared/HelpBook.tsx): the basics, a topic for each special bubble and the controls, each card with a
 // little scene that plays in a loop and a line about it. Opened by the player (`review`: Help, or the menu) it has
 // the list of topics; by itself (a first level, a new bubble) only those cards.
+import { createSignal, Show } from 'solid-js';
 import { HelpBook } from '../../shared/HelpBook';
+import { type Much, MuchNew } from '../../shared/MuchNew';
 import { leftHanded, setLeftHanded } from '../../shared/prefs';
 import { t } from '../i18n';
 import { TutorialScene } from './TutorialScene';
@@ -10,9 +12,12 @@ import { pagesOf } from './tutorial-scenes.js';
 const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const on = () => true; // (the viewer builds only the card shown: its scene plays from the start)
 
-export function HelpDialog(props: { basics: boolean; feats: string[]; review?: boolean; onClose: () => void }) {
+/** much: so much is new (a level outside the campaign) that the player is asked first (shared/MuchNew.tsx). */
+export function HelpDialog(props: { basics: boolean; feats: string[]; review?: boolean; much?: Much; onClose: () => void }) {
   const h = props;
+  const [asked, setAsked] = createSignal(!h.much);
   return (
+    <Show when={asked()} fallback={<MuchNew much={h.much!} onStay={() => setAsked(true)} />}>
     <HelpBook
       class="bubbles-book"
       title={h.review || h.basics ? t('tut.title') : h.feats.length === 1 ? t('tut.new1') : t('tut.newN')}
@@ -55,5 +60,6 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
         ],
       }]}
     />
+    </Show>
   );
 }

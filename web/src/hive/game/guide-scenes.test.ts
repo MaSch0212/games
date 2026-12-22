@@ -87,7 +87,7 @@ describe('the strategy guide', () => {
   it('a technique counts as taught once any of its examples was shown', () => {
     expect(taughtTechs(() => false)).toEqual([]);
     expect(taughtTechs((k: string) => k === exampleKey('three', 'knot') || k === exampleKey('single', 'full') || k === 'tech.left')).toEqual(['single', 'left', 'three']);
-    for (const lang of LANGS) { expect(lang['guide.moreN']).toContain('{n}'); for (const k of ['much.title', 'much.text', 'much.hint', 'much.clues1', 'much.cluesN', 'much.techs1', 'much.techsN', 'much.and', 'much.campaign', 'much.stay']) expect(lang[k], k).toBeTruthy(); }
+    for (const lang of LANGS) { expect(lang['guide.moreN']).toContain('{n}'); for (const k of ['much.clues1', 'much.cluesN', 'much.techs1', 'much.techsN', 'much.and']) expect(lang[k], k).toBeTruthy(); }
   });
   it('every technique has its name, its line for a tip and its line in the guide in each language', () => {
     for (const lang of LANGS) {
