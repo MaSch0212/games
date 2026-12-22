@@ -585,6 +585,36 @@ its level text (a grid of 33 × 33 two-character cells; a cell at our column x, 
 2y + (x odd ? 1 : 0) + 2; a line clue's marker one step behind its first cell), hand the text to its worker, read
 the verdict. The scripts were scratch and are not in the repository.
 
+### 2026-12-22: the guide explains too little (the owner, going over the open decisions)
+
+On the campaign's shape (open decision 1 as proposed): "yes, sounds good". Then: "let's go over the techniques
+again. I think the techniques have veriations in between them, so I think they should be explained in more detail.
+Also the texts and animations do not clearly explain it, at least not well enough to immediately understand them. I
+guess some arrows and step-by-step explanations for the example would be good."
+
+The guide today: eight cards, one small board each, played as a tip shows it (clues lit, the cell ringed, then
+opened, in a loop) under one paragraph. Each card shows one variation only.
+
+Which variations levels ask for (120 generated levels of every tier, the sets of clues behind each step):
+
+| Technique | Variations, share of its steps | The card shows |
+|---|---|---|
+| One clue | needs every cap: honey (66 %); has all its honey: empty (29 %); a 0 (5 %). On numbers, line clues, honey counts, patches | the 0 |
+| Together and apart | honey only (53 %), empty only (7 %), both at once (40 %); `{n}` and `-n-` about equally; on lines 16 % | `{3}` of four caps |
+| Honey left | none left (75 %); every cap left is honey (25 %) | none left |
+| One inside another | same number: the rest is empty (58 %); the difference fills the rest: honey (42 %) | same number |
+| Counting the rest | with one, two or three clues (39 %, 35 %, 27 %); the rest empty (48 %) or all honey (50 %) | one clue, rest empty |
+| Shared caps | both own sides settled, one honey and one empty (85 %); one side only (8 %); the shared caps themselves (7 %) | both sides |
+| One holds two | used up: rest empty; needs more: rest honey (rare either way: 2 steps in 120 levels) | used up |
+| Three clues | a chain (44 %); all three around one spot (56 %); empty, honey or both | a chain |
+
+Proposed, not built: each card holds two or three examples, one per variation that matters, each played in numbered
+steps the player pages through, one sentence per step, with the caps the sentence speaks of tinted and an arrow from
+the clue to them. A tip opens the example of its own variation. Open: whether a tip also plays such steps on the
+player's own board (built from the solver's step), which is open decision 7's question.
+
+The campaign's rebuild waits for this: the lessons per technique (open decision 2) rest on this list.
+
 ## Decided
 
 - The tiers stay as they are in kind; the campaign's start gets easier by its mix, not by softer Medium and Hard
@@ -606,6 +636,7 @@ the verdict. The scripts were scratch and are not in the repository.
 - The honey left counted against three clues is Master's alone (the owner, 2026-12-22, after hexcells.net's checker
   was found to have no such step on its ladder).
 - No more test rounds: the difficulty stands as it is (the owner, 2026-12-22, after round 3).
+- The campaign's shape as proposed in open decision 1 (the owner, 2026-12-22: "yes, sounds good"). Not built yet.
 - Hive is in Beta: the campaign may be built anew with new ids.
 
 ## Open decisions (the owner's)
