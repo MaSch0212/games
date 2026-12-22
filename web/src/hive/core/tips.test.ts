@@ -4,7 +4,7 @@ import { clueCells, clueHolds, parse } from './rules.js';
 import pack from '../dev/pack.json';
 import data from '../../../../server/internal/catalog/data/hive.json';
 const campaign = (data as any).levels ?? data;
-import { chargeTips, explain, findTip, TECHS, TIP_CELLS, TIP_MAX, tipMs, tipVariant, VARIANTS } from './tips.js';
+import { chargeTips, explain, findTip, techniquesOf, TECHS, TIP_CELLS, TIP_MAX, tipMs, tipVariant, VARIANTS } from './tips.js';
 
 const TIP_MS = tipMs(300);
 
@@ -289,4 +289,20 @@ test('a tip\'s variation is told from the board: what its clue has found, what i
   expect([tip.tech, tipVariant(b, newPlay(b).open, tip)]).toEqual(['single', 'need']);
   // a trial has none
   expect(tipVariant(b, newPlay(b).open, { ...tip, tech: 'deep' })).toBeNull();
+});
+
+test('the techniques a level asks for, with their variations, in the order the solver meets them and each once', () => {
+  // a 1 with its honey found empties its cap (full); a 2 with one found and one cap left needs it (need)
+  const of = (rows: string[], marks: string[]) => { const b = parse({ w: 3, h: 1, rows, marks, lines: [] }); return techniquesOf(b); };
+  expect(of(['HEe'], ['.nn'])).toEqual([{ tech: 'single', variant: 'full' }]);
+  expect(of(['HEh'], ['.n.'])).toEqual([{ tech: 'single', variant: 'need' }]);
+  // on the pack: only variations the guide knows, none twice, and a level of a higher grade asks for more than single clues
+  for (const l of pack as any[]) {
+    const board = parse(l);
+    const of = techniquesOf(board).map((n: any) => `${n.tech}.${n.variant}`);
+    expect(new Set(of).size).toBe(of.length);
+    for (const k of of) { const [tech, v] = k.split('.'); expect(VARIANTS[tech as keyof typeof VARIANTS], `${l.id} ${k}`).toContain(v); }
+    if (l.tier === 1) expect(of.every((k: string) => /^(single|run)\./.test(k)), `${l.id} ${of}`).toBe(true);
+    if (l.tier >= 3) expect(of.some((k: string) => !/^(single|run)\./.test(k)), `${l.id} ${of}`).toBe(true);
+  }
 });

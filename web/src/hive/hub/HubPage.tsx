@@ -23,6 +23,7 @@ import { Badges, Pips, Stars, TipMark } from '../Stars';
 import { save } from '../state/save';
 import { progress } from '../state/progress';
 import { HelpDialog } from '../game/HelpDialog';
+import { GUIDE_ORDER, taughtTechs } from '../game/guide-scenes.js';
 
 const TABS = [
   { id: 'levels', icon: 'layout-grid', label: 'tabLevels' },
@@ -135,7 +136,7 @@ export function HubPage() {
         </section>
       </main>
       <Show when={help()}>
-        <HelpDialog basics feats={found()} review onClose={() => setHelp(false)} />
+        <HelpDialog basics feats={found()} taught={testing() ? [...GUIDE_ORDER] : taughtTechs((key: string) => save.seen(key))} review onClose={() => setHelp(false)} />
       </Show>
     </>
   );

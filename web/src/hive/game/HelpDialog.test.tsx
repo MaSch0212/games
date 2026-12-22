@@ -1,8 +1,7 @@
 import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { GuideDialog } from './GuideDialog';
 import { HelpDialog } from './HelpDialog';
-import { GUIDE, GUIDE_ORDER, guideCards } from './guide-scenes.js';
+import { GUIDE, GUIDE_ORDER } from './guide-scenes.js';
 
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
@@ -44,25 +43,54 @@ test('a variation the guide has no example of opens the technique at its first o
   expect(over()).toBe(`Three clues · 1 of ${GUIDE.three.length}`);
 });
 
-test('by itself (a first level, a new clue) the help holds only those cards and ends with "Got it"', () => {
-  const done = vi.fn();
-  const first = render(() => <HelpDialog basics feats={[]} onClose={done} />);
-  expect([over(), title()]).toEqual(['How to play · 1 of 7', 'Basics']);
-  expect(screen.queryByRole('tab')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
-  first.unmount();
-  render(() => <HelpDialog basics={false} feats={['line']} onClose={done} />);
-  expect([over(), title()]).toEqual(['Something new', 'Line clues']);
-  fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
-  expect(done).toHaveBeenCalledOnce();
+test('Help lists only the techniques taught so far, and says how many more there are', () => {
+  render(() => <HelpDialog basics feats={[]} taught={['single', 'inside']} review onClose={() => {}} />);
+  fireEvent.click(screen.getByRole('tab', { name: /Solving techniques/ }));
+  expect(topics()).toEqual(['One clue', 'One inside another']);
+  expect(document.querySelector('.hb-more')?.textContent).toBe(`${GUIDE_ORDER.length - 2} more techniques come with later levels.`);
 });
 
-test('the techniques a difficulty brings are shown by themselves, under its name, and can be closed at any card', () => {
-  const close = vi.fn();
-  render(() => <GuideDialog only={['inside', 'left', 'count']} tier={2} onClose={close} />);
-  const n = guideCards().filter((c: { tech: string }) => ['inside', 'left', 'count'].includes(c.tech)).length;
-  expect(over()).toBe(`New on Medium · One inside another · 1 of ${n}`);
+test('with no technique taught yet Help has no second half', () => {
+  render(() => <HelpDialog basics feats={[]} taught={[]} review onClose={() => {}} />);
   expect(screen.queryByRole('tab')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-  expect(close).toHaveBeenCalledOnce();
+  expect(topics()).toEqual(['Basics', 'Controls']);
+});
+
+test('before a level: the basics on a first one, the new clues, then the examples of the new techniques, in one run that can be skipped', () => {
+  const done = vi.fn();
+  const first = render(() => <HelpDialog basics feats={[]} examples={[{ tech: 'single', id: 'need' }]} onClose={done} />);
+  expect([over(), title()]).toEqual(['How to play · 1 of 8', 'Basics']); // three basics, four controls, one example
+  expect(screen.queryByRole('tab')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+  expect(done).toHaveBeenCalledOnce();
+  first.unmount();
+  render(() => <HelpDialog basics={false} feats={['line']} examples={[{ tech: 'inside', id: 'same' }, { tech: 'inside', id: 'more' }, { tech: 'count', id: 'sum' }]} onClose={done} />);
+  expect([over(), title()]).toEqual(['Some new things · 1 of 4', 'Line clues']);
+  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect([over(), title()]).toEqual(['Some new things · One inside another · 2 of 4', 'The same number']);
+  // on the last card there is nothing left to skip
+  for (let i = 0; i < 40 && !screen.queryByRole('button', { name: 'Got it' }); i++) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+  expect(done).toHaveBeenCalledTimes(2);
+});
+
+test('one new thing is "Something new", and a single card has no Skip', () => {
+  render(() => <HelpDialog basics={false} feats={['line']} onClose={() => {}} />);
+  expect([over(), title()]).toEqual(['Something new', 'Line clues']);
+  expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
+});
+
+test('a level with much that is new asks first: to the campaign, or on to its cards', () => {
+  const leave = vi.fn(), done = vi.fn();
+  render(() => <HelpDialog basics={false} feats={['line', 'radius']} examples={[{ tech: 'inside', id: 'same' }]} much={{ clues: 2, techs: 1, leave }} onClose={done} />);
+  expect(screen.getByRole('heading', { name: 'Much is new here' })).toBeTruthy();
+  expect(screen.getByText('This level uses 2 kinds of clue and 1 solving technique you have not met yet.')).toBeTruthy();
+  expect(document.querySelector('.hb')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'To the campaign' }));
+  expect(leave).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole('button', { name: 'Play anyway' }));
+  expect([over(), title()]).toEqual(['Some new things · 1 of 3', 'Line clues']);
+  expect(done).not.toHaveBeenCalled();
 });

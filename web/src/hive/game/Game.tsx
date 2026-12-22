@@ -19,7 +19,7 @@ import { cellOpened, levelWon } from '../achievements';
 import { solve } from '../core/solver.js';
 import { cappedLeft, guess, honeyLeft, isWon, newPlay, stepOf } from '../core/game.js';
 import { parse } from '../core/rules.js';
-import { chargeTips, explain, findTip, TIP_MAX, tipMs, tipVariant } from '../core/tips.js';
+import { chargeTips, explain, findTip, techniquesOf, TIP_MAX, tipMs, tipVariant } from '../core/tips.js';
 import { t } from '../i18n';
 import type { HiveLevel } from '../levels';
 import { Badges, clock, Pips, Stars, TipMark } from '../Stars';
@@ -28,13 +28,14 @@ import { save, starsFor } from '../state/save';
 import { attachInput, gameKey } from './input';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { featuresOn } from './features-on';
-import { HelpDialog } from './HelpDialog';
-import { GuideDialog } from './GuideDialog';
-import { guideCard, techsFor } from './guide-scenes.js';
+import { HelpDialog, type Much } from './HelpDialog';
+import { GUIDE_ORDER, exampleKey, examplesFor, guideCard, taughtTechs } from './guide-scenes.js';
 import { tipCluesText, wrongLine } from './tip-clues';
 import { ModeTrack } from './ModeTrack';
 import { PLAY_SOUNDS } from './sounds';
 
+/** So many new things (kinds of clue, solving techniques) in a level outside the campaign, and it asks before it starts. */
+const MUCH = 3;
 /** Where the way back leads: the campaign's levels by default. */
 export type Back = { href: string; label: string };
 const LEVELS_BACK = (): Back => ({ href: `/hive${filterQuery()}`, label: t('tabLevels') });
@@ -94,9 +95,10 @@ function Hex(props: { kind: 'cap' }) {
 /**
  * kind and num: what the header calls the level ("Level", "3 / 89"). onNext: what "Next level" does (none: no such
  * button). back: where the way back leads. builtBy: a level a player built (the Workshop): it counts for no achievement
- * (the Workshop's own count from its lists).
+ * (the Workshop's own count from its lists). campaign: a level of the campaign, which teaches: it never asks whether
+ * the player would rather learn there first.
  */
-export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player' }) {
+export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean }) {
   // a daily challenge: the players' results, when sign-in is set up
   const [results, setResults] = createSignal(false);
   const showResults = props.daily && signInEnabled() ? () => setResults(true) : undefined;
@@ -135,13 +137,19 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   // the honey total gets its card on the first level that needs it (never an Easy one: generator.js limitsFor)
   const feats = [...featuresOn(board, def), ...(solve(board, { useTotal: false }).solved ? [] : ['total'])];
   const fresh = feats.filter((f) => !save.seen(f));
-  const [help, setHelp] = createSignal<{ basics: boolean; feats: string[]; review?: boolean; at?: { tech: string; variant?: string | null } } | null>(
-    !save.seen('basic') ? { basics: true, feats } : fresh.length ? { basics: false, feats: fresh } : null,
+  // and the solving techniques the level asks for, each with the variations that come up: their worked examples, as
+  // far as the player has not been shown them, follow the new clues in the same dialog
+  const examples = examplesFor(techniquesOf(board), (key: string) => save.seen(key));
+  const taught = () => (testing() ? [...GUIDE_ORDER] : taughtTechs((key: string) => save.seen(key)));
+  // outside the campaign, a level that brings three new things or more (kinds of clue, techniques) asks first whether
+  // the player would rather learn them there (not a level of their own making)
+  const newTechs = new Set(examples.map((e: { tech: string }) => e.tech).filter((tech: string) => !taught().includes(tech))).size;
+  const much = !props.campaign && props.builtBy !== 'me' && fresh.length + newTechs >= MUCH
+    ? { clues: fresh.length, techs: newTechs, leave: () => navigate(LEVELS_BACK().href) } : undefined;
+  type Help = { basics: boolean; feats: string[]; examples?: { tech: string; id: string }[]; much?: Much; review?: boolean; at?: { tech: string; variant?: string | null } };
+  const [help, setHelp] = createSignal<Help | null>(
+    !save.seen('basic') ? { basics: true, feats, examples, much } : fresh.length || examples.length ? { basics: false, feats: fresh, examples, much } : null,
   );
-  // the solving techniques of the level's difficulty the player has not been shown yet, by themselves (after the help
-  // cards, when the level has new ones); the whole guide is a tab of the help
-  const newTechs = () => techsFor(def.tier).filter((id) => !save.seen('tech.' + id));
-  const [guide, setGuide] = createSignal<{ only: string[] } | null>(!help() && newTechs().length ? { only: newTechs() } : null);
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, stats!: HTMLDivElement, bar!: HTMLDivElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let tickTimer = 0, restartTimer: ReturnType<typeof setTimeout> | undefined, winTimer = 0;
@@ -170,7 +178,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     if (w || tipOn()) setTipLow(!!renderer?.tipNearTop(96));
   };
   function tipTapped() {
-    if (done || win() || help() || guide() != null) return;
+    if (done || win() || help()) return;
     showWrong(null);
     if (tip()) { if (tipOn()) heard('tipHide'); else heard('tip'); showTip(!tipOn()); return; }
     if (tipHeld() <= 0 && !testing()) return;
@@ -188,13 +196,13 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   const tipTitle = () => testing() ? t('tipUnlimited') : tip() && tipOn() ? t('tipHide')
     : `${t('tipHeld', { n: tipHeld(), max: TIP_MAX })} · ${tipHeld() >= TIP_MAX ? t('tipFull') : t('tipNext', { t: clock(Math.ceil((1 - tipFill()) * TIP_MS / 1000)) })}`;
   let done = false; // the level is won (the dialog comes a moment later)
-  const blocked = () => done || !!win() || !!help() || guide() != null || paused();
+  const blocked = () => done || !!win() || !!help() || paused();
   function run(on: boolean) {
     if (on && runningSince < 0) { runningSince = performance.now(); tickTimer = window.setInterval(() => { setShownSec(Math.floor(elapsed() / 1000)); accrue(); }, 250); }
     if (!on && runningSince >= 0) { accrue(); ms = elapsed(); runningSince = -1; clearInterval(tickTimer); setShownSec(Math.floor(ms / 1000)); }
   }
   /** Runs the clock when the level is under way and nothing stops it. */
-  const sync = () => run(!done && started() && !paused() && !help() && guide() == null && document.visibilityState === 'visible');
+  const sync = () => run(!done && started() && !paused() && !help() && document.visibilityState === 'visible');
   function pause(on: boolean) {
     if (done || !started()) return;
     setPaused(on);
@@ -287,16 +295,17 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     const review = help()?.review;
     save.markSeen('basic');
     for (const f of feats) save.markSeen(f);
+    if (!review) for (const e of examples) save.markSeen(exampleKey(e.tech, e.id));
     setHelp(null);
-    if (!review && newTechs().length) setGuide({ only: newTechs() });
     sync();
   };
   // (from a tip or a mistake explained: the help at the example of its own variation, told from the board as it stands)
   const openGuide = (tech: string, of: { cell: number; honey: boolean; from: string[] }) => {
-    setHelp({ basics: true, feats, review: true, at: { tech, variant: tipVariant(board, play.open, { ...of, tech }) } });
+    const variant = tipVariant(board, play.open, { ...of, tech });
+    if (variant) save.markSeen(exampleKey(tech, variant)); // (a technique not taught yet is in the help from here on)
+    setHelp({ basics: true, feats, review: true, at: { tech, variant } });
     sync();
   };
-  const closeGuide = () => { for (const id of guide()?.only ?? []) save.markSeen('tech.' + id); setGuide(null); sync(); };
 
   onMount(() => {
     setMusic('crates'); // a calm track (docs/audio.md: no new files without need)
@@ -320,7 +329,6 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
       holdStart: (x, y) => { if (blocked()) return; const k = hintKey(renderer!.hitAt(x, y)); if (k) peeked = true; renderer!.setHeld(k); },
       holdEnd: () => renderer!.setHeld(null),
       key: (e) => {
-        if (guide() != null) { if (e.key === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); closeGuide(); } return; }
         if (help()) { if (e.key === 'Escape' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); closeHelp(); } return; }
         if (win() || done || !gameKey(e, () => !!document.querySelector('.overlay'))) return;
         e.preventDefault();
@@ -553,10 +561,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
         {(date) => <ResultsDialog date={date()} title={formatDate(date(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} onClose={() => setResults(false)} />}
       </Show>
       <Show when={help()} keyed>
-        {(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} at={h.at} onClose={closeHelp} />}
-      </Show>
-      <Show when={guide()} keyed>
-        {(g) => <GuideDialog only={g.only} tier={def.tier} onClose={closeGuide} />}
+        {(h) => <HelpDialog basics={h.basics} feats={h.feats} examples={h.examples} taught={taught()} much={h.much} review={h.review} at={h.at} onClose={closeHelp} />}
       </Show>
     </>
   );

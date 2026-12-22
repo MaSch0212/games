@@ -349,3 +349,34 @@ export function tipVariant(board, open, tip) {
     default: return null;
   }
 }
+
+/**
+ * The techniques a level asks for, each with the variations of it that come up (VARIANTS), in the order they are
+ * met: what the game shows a player before the level, as far as they have not seen it (game/Game.tsx). It goes
+ * step by step as a tip does: the clues on the board first, the honey left only where they settle nothing or it is
+ * the easier way. A step off the ladder (a trial) has no technique to show.
+ * @returns {{ tech: string, variant: string }[]}
+ */
+export function techniquesOf(board) {
+  const open = Uint8Array.from(board.open);
+  const out = [], seen = new Set();
+  for (;;) {
+    const now = { ...board, open: Uint8Array.from(open) };
+    let r = solve(now, { maxSteps: 1, useTotal: false });
+    if (!r.steps.length || r.steps[0].grade > 1) {
+      const t = solve(now, { maxSteps: 1 });
+      if (t.steps.length && (!r.steps.length || t.steps[0].grade < r.steps[0].grade)) r = t;
+    }
+    const step = r.steps[0];
+    if (!step) break;
+    for (const cell of step.cells) {
+      const tech = r.how.get(cell);
+      if (!tech || tech === 'deep') continue;
+      const from = (r.why.get(cell) ?? []).filter((s) => s !== 'total');
+      const variant = tipVariant(board, open, { cell, honey: !!board.honey[cell], from, tech });
+      if (variant && !seen.has(tech + '.' + variant)) { seen.add(tech + '.' + variant); out.push({ tech, variant }); }
+    }
+    for (const cell of step.cells) open[cell] = 1;
+  }
+  return out;
+}

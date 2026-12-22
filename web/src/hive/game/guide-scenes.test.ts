@@ -5,7 +5,7 @@ import { parse } from '../core/rules.js';
 import { solve } from '../core/solver.js';
 import { findTip, TECHS, tipVariant, VARIANTS } from '../core/tips.js';
 import { STRINGS } from '../strings';
-import { GUIDE, GUIDE_ORDER, GUIDE_TIER, guideCard, guideCards, guideLevel, guideSteps, techsFor } from './guide-scenes.js';
+import { GUIDE, GUIDE_ORDER, GUIDE_TIER, exampleKey, examplesFor, guideCard, guideCards, guideLevel, guideSteps, taughtTechs } from './guide-scenes.js';
 
 /** How many clues a tip of each technique lights on its boards (count: one or two), and whether it counts the honey left. */
 const LIT: Record<string, [number[], boolean]> = {
@@ -69,19 +69,25 @@ describe('the strategy guide', () => {
     });
   }
   it('no sentence is left over from an example that is gone', () => {
-    const keys = new Set(['guide.title', 'guide.fresh', 'guide.how', 'guide.from', 'guide.short', 'guide.rest', 'guide.replay', 'guide.any', 'guide.any.run']);
+    const keys = new Set(['guide.title', 'guide.more1', 'guide.moreN', 'guide.how', 'guide.from', 'guide.short', 'guide.rest', 'guide.replay', 'guide.any', 'guide.any.run']);
     for (const lang of LANGS) for (const k of keys) expect(lang[k], k).toBeTruthy();
     for (const c of guideCards()) { keys.add(`guide.${c.tech}.${c.id}`); for (const s of guideSteps(c.tech, c.example)) keys.add(s.key); }
     for (const lang of LANGS) expect(Object.keys(lang).filter((k) => k.startsWith('guide.') && !keys.has(k))).toEqual([]);
   });
-  it('a difficulty met for the first time shows its techniques and those of the difficulties below, none on Easy', () => {
-    expect(techsFor(1)).toEqual([]);
-    expect(techsFor(2)).toEqual(['inside', 'left', 'count']);
-    expect(techsFor(3)).toEqual(['inside', 'left', 'count', 'overlap', 'holds']);
-    // (Master asks for no technique of its own: Expert's, harder)
-    expect(techsFor(4)).toEqual(GUIDE_ORDER.filter((id: string) => id !== 'single' && id !== 'run'));
-    expect(techsFor(5)).toEqual(techsFor(4));
-    for (const lang of LANGS) expect(lang['guide.fresh']).toContain('{tier}');
+  it('a level shows the examples of what it asks for that the player has not seen, easiest first', () => {
+    const needs = [{ tech: 'inside', variant: 'same' }, { tech: 'single', variant: 'need' }, { tech: 'single', variant: 'full' }];
+    const none = () => false;
+    expect(examplesFor(needs, none)).toEqual([{ tech: 'single', id: 'full' }, { tech: 'single', id: 'need' }, { tech: 'inside', id: 'same' }]);
+    // one seen: the others still come; a technique marked as a whole (the key written until 2026-12-22): none of it
+    expect(examplesFor(needs, (k: string) => k === exampleKey('single', 'need'))).toEqual([{ tech: 'single', id: 'full' }, { tech: 'inside', id: 'same' }]);
+    expect(examplesFor(needs, (k: string) => k === 'tech.single')).toEqual([{ tech: 'inside', id: 'same' }]);
+    // a variation the guide has no example of is not shown (and nothing breaks)
+    expect(examplesFor([{ tech: 'deep', variant: 'x' }, { tech: 'holds', variant: 'mirror' }], none)).toEqual([]);
+  });
+  it('a technique counts as taught once any of its examples was shown', () => {
+    expect(taughtTechs(() => false)).toEqual([]);
+    expect(taughtTechs((k: string) => k === exampleKey('three', 'knot') || k === exampleKey('single', 'full') || k === 'tech.left')).toEqual(['single', 'left', 'three']);
+    for (const lang of LANGS) { expect(lang['guide.moreN']).toContain('{n}'); for (const k of ['much.title', 'much.text', 'much.hint', 'much.clues1', 'much.cluesN', 'much.techs1', 'much.techsN', 'much.and', 'much.campaign', 'much.stay']) expect(lang[k], k).toBeTruthy(); }
   });
   it('every technique has its name, its line for a tip and its line in the guide in each language', () => {
     for (const lang of LANGS) {

@@ -281,7 +281,7 @@ topics and then one card at a time, with a way back to the list; on a tablet or 
 left and the card beside it. The reader lays itself out by its own size (container queries): the scene above the
 words or beside them, a card's steps one at a time in a box or as a list in which the ones read stay. Opened by the
 game (a first level, something new in a level) it shows only those cards, counted in the header, without list or
-tabs. Next, the arrow keys and a swipe go through a card's steps, then the topic's cards, then the next topic. A game
+tabs, and with Skip in the corner until the last card (skipped cards count as seen and are in Help). Next, the arrow keys and a swipe go through a card's steps, then the topic's cards, then the next topic. A game
 only says what its help holds: `crates/game/TutorialDialog.tsx`, `bubbles/game/HelpDialog.tsx`,
 `hive/game/HelpDialog.tsx` with `help-topics.tsx`. (What's new and the editors' tips are short and keep the older
 `shared/Carousel.tsx`.)
@@ -665,8 +665,12 @@ cells in one tip when only together they lead on: `findTip`; `tools/hive/tip-lea
 violet (the caps they count and the honey they have are lit, the rest dimmed) and says in a note over the board which technique it is, how to think and
 which kinds of clue it rests on. A win after a tip gets silver stars and no
 badge, and is kept only while the level has no win without one. The **strategy guide** is the second tab of the help, "Solving techniques"
-(`game/help-topics.tsx`; a tip's note opens the help there, at the example of the tip's own variation; the
-techniques a difficulty brings are shown by themselves on its first level, `game/GuideDialog.tsx`). It has the techniques easiest first, each
+(`game/help-topics.tsx`; a tip's note opens the help there, at the example of the tip's own variation). Before a
+level the game shows what it brings that the player has not seen: new clues, then the examples of the techniques
+and variations the level asks for (`techniquesOf` in `core/tips.js`, worked out when the level opens; seen per
+example, `tech.<technique>.<example>`), in one dialog. Help lists only the techniques taught so far and says how
+many more there are. A level outside the campaign that brings three new things or more (kinds of clue,
+techniques) asks first whether to learn them in the campaign (`MUCH` in `game/Game.tsx`). The guide has the techniques easiest first, each
 with a worked example per variation of it (`VARIANTS` and `tipVariant` in `core/tips.js`): a small board
 (`game/guide-scenes.js`, found by `tools/hive/guide-scenes.mjs` or drawn by hand) told in numbered steps that Next
 goes through, each step marking on the board what it speaks of (the clues rimmed, cells washed, arrows from a clue to

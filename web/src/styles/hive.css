@@ -96,6 +96,10 @@
 .hive-tut-stage { width: 100%; min-width: 0; height: 240px; contain: size; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .hive-tut-stage canvas { border-radius: 10px; }
 .hive-help .carousel-slide p { margin: 0; line-height: 1.4; max-width: 36ch; }
+/* before a level with much that is new: the question whether to learn it in the campaign first */
+.hive-much .dialog > .i { width: 2.2rem; height: 2.2rem; color: var(--accent); }
+.hive-much .dialog p { margin: 0.5rem 0 0; line-height: 1.45; max-width: 36ch; margin-inline: auto; }
+.hive-much .dialog p + p { color: var(--muted); }
 /* the solving techniques' cards in the help (shared.css, "a game's help"): the honey left in a corner of a scene (lit
    when the step counts it), the button that plays a step again in the other, and the line on which clues it works with */
 .hive-guide-stage { position: relative; }

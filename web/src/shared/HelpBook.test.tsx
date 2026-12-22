@@ -80,7 +80,7 @@ test('a start names the card too, and Escape closes a help that can be closed', 
   expect(close).toHaveBeenCalledOnce();
 });
 
-test('opened by itself: only its cards, counted in the head, no list and nothing to close before the end', () => {
+test('opened by itself: only its cards, counted in the head, no list; Skip leaves before the end', () => {
   screenIs(true);
   const done = vi.fn();
   render(() => <HelpBook title="Welcome!" groups={[how]} doneLabel={"Let's go"} onClose={done} />);
@@ -88,19 +88,22 @@ test('opened by itself: only its cards, counted in the head, no list and nothing
   expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'All topics' })).toBeNull();
   expect([over(), title()]).toEqual(['Welcome! · 1 of 3', 'Basics']);
+  expect(screen.getByRole('button', { name: 'Skip' })).toBeTruthy(); // the way out before the end
   fireEvent.keyDown(document.querySelector('.hb')!, { key: 'Escape' });
   expect(done).not.toHaveBeenCalled();
   press('Next'); press('Next');
   expect([over(), title()]).toEqual(['Welcome! · 3 of 3', 'Ice']);
+  expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
   press("Let's go");
   expect(done).toHaveBeenCalledOnce();
 });
 
-test('by itself with one card: no Back, no count, and the help\'s name is not said twice', () => {
+test('by itself with one card: no Back, no Skip, no count, and the help\'s name is not said twice', () => {
   screenIs(false);
   render(() => <HelpBook title="Ice" groups={[{ ...how, topics: [how.topics[1]] }]} doneLabel="Got it" onClose={() => {}} />);
   expect([over(), title()]).toEqual(['', 'Ice']);
   expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
   expect(screen.getByRole('button', { name: 'Got it' })).toBeTruthy();
 });
 

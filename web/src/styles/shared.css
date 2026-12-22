@@ -233,6 +233,11 @@ body .overlay .carousel-marks.carousel-marks, body .overlay .carousel-marks.caro
 .hb-icon:hover:not(:disabled) { background: var(--panel-hover); }
 .hb-icon:active:not(:disabled) { transform: none; box-shadow: none; }
 .hb-icon .i { width: 1.35rem; height: 1.35rem; }
+/* (what opened by itself: the way out before its end, in words, where Close is in the help) */
+.hb-skip { flex: none; align-self: center; min-height: 2.25rem; padding: 0 0.8rem; border: none; border-radius: 10px; background: transparent; box-shadow: none; font-size: 0.875rem; font-weight: 600; color: var(--muted); }
+.hb-skip:hover:not(:disabled) { background: var(--panel-hover); color: var(--text); }
+.hb-skip:active:not(:disabled) { transform: none; box-shadow: none; }
+.hb-more { margin: 0.5rem 0.75rem 0; font-size: 0.8125rem; line-height: 1.4; color: var(--muted); }
 /* the list of topics */
 .hb-list { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .hb-list-head { flex: none; min-height: 3.5rem; padding: 0 0.4rem 0 1.25rem; display: flex; align-items: center; }

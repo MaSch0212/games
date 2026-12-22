@@ -18,8 +18,8 @@ import { createI18n } from './i18n';
 import { Icon } from './Icon';
 
 const { t } = createI18n({
-  en: { back: 'Back', next: 'Next', close: 'Close', topics: 'All topics', cards: '{n} cards', of: '{k} of {n}', step: 'Step', ofN: 'of {n}', nextIs: 'Next: {label}' },
-  de: { back: 'Zurück', next: 'Weiter', close: 'Schließen', topics: 'Alle Themen', cards: '{n} Karten', of: '{k} von {n}', step: 'Schritt', ofN: 'von {n}', nextIs: 'Weiter: {label}' },
+  en: { back: 'Back', next: 'Next', close: 'Close', skip: 'Skip', topics: 'All topics', cards: '{n} cards', of: '{k} of {n}', step: 'Step', ofN: 'of {n}', nextIs: 'Next: {label}' },
+  de: { back: 'Zurück', next: 'Weiter', close: 'Schließen', skip: 'Überspringen', topics: 'Alle Themen', cards: '{n} Karten', of: '{k} von {n}', step: 'Schritt', ofN: 'von {n}', nextIs: 'Weiter: {label}' },
 });
 
 /**
@@ -30,8 +30,8 @@ const { t } = createI18n({
 export type HelpCard = { title?: string; tag?: string; scene?: (step: () => number) => JSX.Element; body?: () => JSX.Element; steps?: string[]; about?: () => JSX.Element };
 /** A topic of the list. tier: its difficulty (1–5), which colours its number. note: a line under its name. */
 export type HelpTopic = { id: string; label: string; tier?: number; note?: string; cards: HelpCard[] };
-/** A half of the help (a tab where there are two). short: its name where the list is narrow. */
-export type HelpGroup = { id: string; label: string; short?: string; topics: HelpTopic[] };
+/** A half of the help (a tab where there are two). short: its name where the list is narrow. more: a line under its topics. */
+export type HelpGroup = { id: string; label: string; short?: string; more?: string; topics: HelpTopic[] };
 
 /** Room for the list beside the reader (styles: the same line). */
 const WIDE = '(min-width: 720px) and (min-height: 520px)';
@@ -123,8 +123,10 @@ export function HelpBook(props: {
       if (group().topics[to]) { e.preventDefault(); e.stopPropagation(); open(pos().g, to); }
     } else if (e.key === 'Escape' && props.closable) { e.preventDefault(); e.stopPropagation(); props.onClose(); }
   };
+  // the way out before the end: the help a player opened closes; what the game opened by itself can be skipped (while
+  // there is more than the last card to skip)
   const Close = () => (
-    <Show when={props.closable}>
+    <Show when={props.closable} fallback={<Show when={!props.contents && !atEnd()}><button type="button" class="hb-skip" data-sfx="close" onClick={() => props.onClose()}>{t('skip')}</button></Show>}>
       <button type="button" class="hb-icon hb-close" data-sfx="close" aria-label={t('close')} title={t('close')} onClick={() => props.onClose()}><Icon name="x" /></button>
     </Show>
   );
@@ -163,6 +165,7 @@ export function HelpBook(props: {
                   );
                 }}
               </For>
+              <Show when={groups[tab()].more}><p class="hb-more">{groups[tab()].more}</p></Show>
             </nav>
           </div>
         </Show>

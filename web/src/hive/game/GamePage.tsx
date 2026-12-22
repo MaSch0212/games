@@ -33,7 +33,7 @@ export function GamePage() {
   return (
     <Show when={{ i: index() }} keyed>
       {({ i }) => (
-        <Game def={LEVELS[i]} kind={t('level')} num={`${i + 1} / ${LEVELS.length}`}
+        <Game def={LEVELS[i]} kind={t('level')} num={`${i + 1} / ${LEVELS.length}`} campaign
           onNext={i < LEVELS.length - 1 ? () => { const k = nextIndex(i, filter); navigate(k >= 0 ? `/hive/level/${k + 1}${filterQuery(filter)}` : `/hive${filterQuery(filter)}`); } : undefined} />
       )}
     </Show>

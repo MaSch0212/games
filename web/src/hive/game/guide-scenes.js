@@ -185,12 +185,21 @@ export const GUIDE = {
 export const GUIDE_ORDER = ['single', 'run', 'inside', 'left', 'count', 'overlap', 'holds', 'three'];
 export const GUIDE_TIER = { single: 1, run: 1, inside: 2, left: 2, count: 2, overlap: 3, holds: 3, three: 4 };
 
+/** The key under which an example counts as seen (state/save.ts `seen`). */
+export const exampleKey = (tech, id) => `tech.${tech}.${id}`;
 /**
- * The techniques a level of `tier` asks for beyond single clues (those of its tier and the tiers below), in the guide's
- * order: what a player meeting the tier for the first time is shown. Easy's are the basics' help cards already.
- * @param {number} tier @returns {string[]}
+ * The examples to show before a level: of the techniques and variations it asks for (core/tips.js techniquesOf),
+ * those the guide has and `seen` does not know yet, in the guide's order (easiest first).
+ * (`tech.<id>` alone, written until 2026-12-22, stands for all of a technique's examples.)
+ * @param {{ tech: string, variant: string }[]} needs @param {(key: string) => boolean} seen
+ * @returns {{ tech: string, id: string }[]}
  */
-export const techsFor = (tier) => GUIDE_ORDER.filter((id) => GUIDE_TIER[id] > 1 && GUIDE_TIER[id] <= tier);
+export function examplesFor(needs, seen) {
+  const want = new Set(needs.map((n) => exampleKey(n.tech, n.variant)));
+  return guideCards().filter((c) => want.has(exampleKey(c.tech, c.id)) && !seen('tech.' + c.tech) && !seen(exampleKey(c.tech, c.id))).map((c) => ({ tech: c.tech, id: c.id }));
+}
+/** The techniques a player has been shown (any example of it), in the guide's order. */
+export const taughtTechs = (seen) => GUIDE_ORDER.filter((tech) => seen('tech.' + tech) || GUIDE[tech].some((e) => seen(exampleKey(tech, e.id))));
 
 /** The guide's card for a tip's technique, or null: a step off the ladder (a trial) has none, no level made here asks for one. */
 export const guideCard = (tech) => (tech in GUIDE ? tech : null);

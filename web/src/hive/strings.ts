@@ -88,6 +88,10 @@ export const STRINGS = {
     for3: 'for 3 stars', timeTaken: 'time', parTime: 'par', newBest: 'Fewer mistakes than before',
     flawless: 'Flawless', swift: 'Swift', notSwift: 'Not Swift', goSwift: 'Go for Swift', levelLocked: 'Level {n} (locked)',
     'tut.title': 'How to play', 'tut.basics': 'Basics', 'tut.controls': 'Controls', 'tut.new1': 'Something new', 'tut.newN': 'Some new things',
+    'much.title': 'Much is new here', 'much.text': 'This level uses {what} you have not met yet.',
+    'much.hint': 'The campaign introduces them one at a time. Play it first to learn them step by step.',
+    'much.clues1': '1 kind of clue', 'much.cluesN': '{n} kinds of clue', 'much.techs1': '1 solving technique', 'much.techsN': '{n} solving techniques', 'much.and': '{a} and {b}',
+    'much.campaign': 'To the campaign', 'much.stay': 'Play anyway',
     'scene.count': 'Every wax cap hides honey or an empty cell. An open empty cell shows how much honey lies among its six neighbours. A 0 means none, so all its neighbours are empty, and each cell you open shows a new number.',
     'scene.mistake': 'Saying the wrong thing is a mistake: the cap flashes red and stays covered, and your mistakes count goes up. Fewer mistakes mean more stars. You never need to guess: the numbers always tell.',
     'scene.win': 'Say honey or empty for every cap. An open honey cell shows a drop. When the last cap is off, the comb is solved.',
@@ -121,9 +125,9 @@ export const STRINGS = {
     'ctl.pause.mouse': 'The clock starts with your first move. The pause button or P stops it and hides the board; leaving the page pauses too. R twice starts the level over.',
     'ctl.pause.touch': 'The clock starts with your first move. The pause button stops it and hides the board; leaving the app pauses too.',
     swiftHelp: 'Win without a mistake within par time for the Swift badge.',
-    // the strategy guide (game/GuideDialog.tsx) and what a tip says of its technique (core/tips.js TECHS): name, the
+    // the strategy guide (game/help-topics.tsx) and what a tip says of its technique (core/tips.js TECHS): name, the
     // tip's line in the game, the guide card's text about its small board (game/guide-scenes.js)
-    'guide.title': 'Solving techniques', 'guide.fresh': 'New on {tier}', 'guide.how': 'How it works', 'guide.from': 'From {tier} on',
+    'guide.title': 'Solving techniques', 'guide.more1': '1 more technique comes with later levels.', 'guide.moreN': '{n} more techniques come with later levels.', 'guide.how': 'How it works', 'guide.from': 'From {tier} on',
     'tech.single.name': 'One clue',
     'tip.from': 'Rimmed in violet: {list}.',
     // a mistake explained (the cap stays covered; the clues the move went against are rimmed in red)
@@ -378,6 +382,10 @@ export const STRINGS = {
     for3: 'für 3 Sterne', timeTaken: 'Zeit', parTime: 'Par', newBest: 'Weniger Fehler als zuvor',
     flawless: 'Fehlerfrei', swift: 'Flink', notSwift: 'Nicht flink', goSwift: 'Ziel: flink', levelLocked: 'Level {n} (gesperrt)',
     'tut.title': 'So geht es', 'tut.basics': 'Grundlagen', 'tut.controls': 'Steuerung', 'tut.new1': 'Etwas Neues', 'tut.newN': 'Ein paar neue Dinge',
+    'much.title': 'Hier ist vieles neu', 'much.text': 'Dieses Level nutzt {what}, die du noch nicht kennst.',
+    'much.hint': 'Die Kampagne führt sie nacheinander ein. Spiele sie zuerst, um alles Schritt für Schritt zu lernen.',
+    'much.clues1': '1 Art von Hinweis', 'much.cluesN': '{n} Arten von Hinweisen', 'much.techs1': '1 Lösungstechnik', 'much.techsN': '{n} Lösungstechniken', 'much.and': '{a} und {b}',
+    'much.campaign': 'Zur Kampagne', 'much.stay': 'Trotzdem spielen',
     'scene.count': 'Unter jedem Wachsdeckel ist Honig oder eine leere Zelle. Eine offene leere Zelle zeigt, wie viel Honig unter ihren sechs Nachbarn liegt. Eine 0 heißt keiner, also sind alle Nachbarn leer, und jede Zelle, die du öffnest, zeigt eine neue Zahl.',
     'scene.mistake': 'Wer falsch sagt, macht einen Fehler: der Deckel blinkt rot und bleibt zu, und deine Fehlerzahl steigt. Weniger Fehler bringen mehr Sterne. Raten musst du nie: die Zahlen verraten alles.',
     'scene.win': 'Sag für jeden Deckel Honig oder leer. Eine offene Honigzelle zeigt einen Tropfen. Ist der letzte Deckel ab, ist die Wabe gelöst.',
@@ -411,8 +419,8 @@ export const STRINGS = {
     'ctl.pause.mouse': 'Die Uhr startet mit dem ersten Zug. Der Pausenknopf oder P hält sie an und verdeckt das Feld; wer die Seite verlässt, pausiert auch. Zweimal R startet das Level neu.',
     'ctl.pause.touch': 'Die Uhr startet mit dem ersten Zug. Der Pausenknopf hält sie an und verdeckt das Feld; wer die App verlässt, pausiert auch.',
     swiftHelp: 'Ohne Fehler in der Par-Zeit gibt es das Abzeichen „Flink“.',
-    // die Lösungstechniken (game/GuideDialog.tsx) und was ein Tipp über seine Technik sagt
-    'guide.title': 'Lösungstechniken', 'guide.fresh': 'Neu auf {tier}', 'guide.how': 'So geht das', 'guide.from': 'Ab {tier}',
+    // die Lösungstechniken (game/help-topics.tsx) und was ein Tipp über seine Technik sagt
+    'guide.title': 'Lösungstechniken', 'guide.more1': '1 weitere Technik kommt mit späteren Leveln.', 'guide.moreN': '{n} weitere Techniken kommen mit späteren Leveln.', 'guide.how': 'So geht das', 'guide.from': 'Ab {tier}',
     'tech.single.name': 'Eine Zahl allein',
     'tip.from': 'Violett umrandet: {list}.',
     'wrong.honey': 'Unter diesem Deckel ist Honig.', 'wrong.empty': 'Dieser Deckel ist leer.',

@@ -62,15 +62,21 @@ const ANY: Record<string, string | undefined> = {
 /** A technique's topic id in the help. */
 export const techTopic = (tech: string) => 'tech.' + tech;
 
-/** The solving techniques, easiest first (`only`: just these, in the guide's order): an example per card. */
-export function techGroup(only?: string[]): HelpGroup {
+/**
+ * The solving techniques, easiest first, an example per card. `techs`: only these techniques (the ones a player has
+ * been taught; the rest is counted in a line under the list). `examples`: only these examples (what a level brings).
+ */
+export function techGroup(opts: { techs?: string[]; examples?: { tech: string; id: string }[] } = {}): HelpGroup {
+  const shown = (tech: string) => (opts.examples ? opts.examples.some((e) => e.tech === tech) : !opts.techs || opts.techs.includes(tech));
+  const hidden = GUIDE_ORDER.filter((tech: string) => !shown(tech)).length;
   return {
     id: 'tech', label: t('guide.title'), short: t('guide.short'),
-    topics: GUIDE_ORDER.filter((tech: string) => !only || only.includes(tech)).map((tech: string) => {
+    more: opts.techs && hidden ? t(hidden === 1 ? 'guide.more1' : 'guide.moreN', { n: hidden }) : undefined,
+    topics: GUIDE_ORDER.filter(shown).map((tech: string) => {
       const tier = GUIDE_TIER[tech as keyof typeof GUIDE_TIER];
       return {
         id: techTopic(tech), label: t(`tech.${tech}.name`), tier, note: t('guide.from', { tier: t('label.' + TIERS[tier - 1]) }),
-        cards: (GUIDE[tech as keyof typeof GUIDE] as { id: string; tier?: number }[]).map((example) => {
+        cards: (GUIDE[tech as keyof typeof GUIDE] as { id: string; tier?: number }[]).filter((e) => !opts.examples || opts.examples.some((x) => x.tech === tech && x.id === e.id)).map((example) => {
           const from = example.tier ?? tier;
           return {
             title: t(`guide.${tech}.${example.id}`),
