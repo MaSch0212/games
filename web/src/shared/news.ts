@@ -62,12 +62,12 @@ export const NEWS: News[] = [
     points: {
       en: [
         'A new campaign that starts with small lessons',
-        'Every level was made anew: the campaign, the daily challenges and the holiday levels start from zero, and so do Hive\'s points on the leaderboard',
+        'Every level was made anew: the campaign, the daily challenges and the holiday levels start from zero, and so do Hive\'s points on the leaderboard and the progress towards its achievements (what you have earned stays)',
         'Your old levels and results are kept: find them under Challenges, Legacy, with a Legacy board of their own on Hive\'s leaderboard',
       ],
       de: [
         'Eine neue Kampagne, die mit kleinen Lektionen beginnt',
-        'Alle Level sind neu gemacht: Die Kampagne, die täglichen Herausforderungen und die Feiertagslevel beginnen bei null, und mit ihnen die Punkte von Hive in der Bestenliste',
+        'Alle Level sind neu gemacht: Die Kampagne, die täglichen Herausforderungen und die Feiertagslevel beginnen bei null, und mit ihnen die Punkte von Hive in der Bestenliste und der Fortschritt bei seinen Erfolgen (was du hast, bleibt)',
         'Deine alten Level und Ergebnisse bleiben: Du findest sie unter Herausforderungen, Legacy, mit einer eigenen Legacy-Liste in der Bestenliste von Hive',
       ],
     },
@@ -79,7 +79,7 @@ export const NEWS: News[] = [
         de: 'Was du zu Hinweisen und Techniken schon gesehen hast, erscheint wieder dort, wo ein Level es braucht.',
       },
       checked: true,
-      apply: () => hiveSave.forgetSeen(),
+      apply: () => hiveSave.forgetSeen(1),
     },
   },
   {

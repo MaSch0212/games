@@ -79,7 +79,7 @@ export function HelpBook(props: {
   const leavingFor = () => (step() === stepsOf(card()) - 1 && pos().ci === topic().cards.length - 1 ? group().topics[pos().ti + 1] : undefined);
 
   let primary: HTMLButtonElement | undefined, root!: HTMLDivElement;
-  const focus = () => queueMicrotask(() => (primary ?? root)?.focus());
+  const focus = () => queueMicrotask(() => (primary?.isConnected ? primary : root)?.focus());
   onMount(focus);
   const open = (g: number, ti: number, ci = 0, st = 0) => {
     const tp = groups[g]?.topics[ti];
@@ -92,7 +92,7 @@ export function HelpBook(props: {
   const turn = (d: 1 | -1) => {
     if (!reading()) return;
     const st = step() + d;
-    if (st >= 0 && st < stepsOf(card())) { setStep(st); return; }
+    if (st >= 0 && st < stepsOf(card())) { setStep(st); focus(); return; }
     const to = flat()[at() + d];
     if (!to) return;
     open(pos().g, to.ti, to.ci, d > 0 ? 0 : stepsOf(group().topics[to.ti].cards[to.ci]) - 1);
@@ -183,7 +183,7 @@ export function HelpBook(props: {
             <div class="hb-page" classList={{ plain: !card().scene }}>
             <div class="hb-head">
               <Show when={props.contents && !wide()}>
-                <button type="button" class="hb-icon hb-toc" data-sfx="close" aria-label={t('topics')} title={t('topics')} onClick={() => { setTab(pos().g); setView('contents'); }}><Icon name="chevron-left" /></button>
+                <button type="button" class="hb-icon hb-toc" data-sfx="close" aria-label={t('topics')} title={t('topics')} onClick={() => { setTab(pos().g); setView('contents'); focus(); }}><Icon name="chevron-left" /></button>
               </Show>
               <div class="hb-titles">
                 <span class="hb-over"><Show when={card().tag}><b class="hb-tag">{card().tag}</b></Show>{over()}</span>

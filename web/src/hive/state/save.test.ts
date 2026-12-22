@@ -77,7 +77,7 @@ test('assisted results are taken in from the account, while there is no win with
 test('the help cards seen can be forgotten: each counts again once seen anew, and the account does not bring the old ones back', () => {
   const a = createSave(store()), b = createSave(store());
   for (const s of [a, b]) { s.markSeen('basic'); s.markSeen('tech.single.need'); }
-  a.forgetSeen();
+  a.forgetSeen(1);
   expect([a.seen('basic'), a.seen('tech.single.need')]).toEqual([false, false]);
   a.markSeen('basic');
   expect([a.seen('basic'), a.seen('tech.single.need')]).toEqual([true, false]);
@@ -88,8 +88,11 @@ test('the help cards seen can be forgotten: each counts again once seen anew, an
   for (const s of [a, b]) expect([s.seen('basic'), s.seen('tech.single.need')]).toEqual([true, false]);
   // every name fits what the server keeps (accounts/progress.go: "hive-" before it, 48 characters in all)
   for (const f of a.snapshot().seen) expect('hive-' + f).toMatch(/^[a-z][a-z0-9_.-]{0,47}$/);
+  // the same asked on the other device: done already, the cards seen since stay seen
+  b.forgetSeen(1);
+  for (const s of [a, b]) expect(s.seen('basic')).toBe(true);
   // forgotten again
-  b.forgetSeen();
+  b.forgetSeen(2);
   expect(b.seen('basic')).toBe(false);
   expect(b.snapshot().seen).toContain('round.2');
 });

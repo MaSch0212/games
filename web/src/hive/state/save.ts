@@ -20,7 +20,7 @@ export function starsFor(lv: { stars: [number, number] | number[] }, mistakes: n
 }
 
 const ROUND = /^round\.(\d+)$/;
-/** The round of a seen list: how often its cards were forgotten. */
+/** The round of a seen list: which time its cards start over (0: never forgotten). */
 const roundOf = (seen: string[]) => seen.reduce((max, f) => { const m = ROUND.exec(f); return m ? Math.max(max, Number(m[1])) : max; }, 0);
 
 export function createSave(storage?: Storage) {
@@ -56,8 +56,12 @@ export function createSave(storage?: Storage) {
     starsOf: (lv: Starred) => (best(lv.id) == null ? 0 : starsFor(lv, best(lv.id)!)),
     seen: (what: string) => data.seen.includes(card(what)),
     markSeen(what: string) { if (!data.seen.includes(card(what))) { setData('seen', [...data.seen, card(what)]); persist(); } },
-    /** Forgets every help card seen, so each comes up again where a level needs it: here and, once synced, on every device of the account. */
-    forgetSeen() { setData('seen', [...data.seen, `round.${roundOf(data.seen) + 1}`]); persist(); },
+    /**
+     * Forgets every help card seen, so each comes up again where a level needs it: here and, once synced, on every
+     * device of the account. round: which time this is (1, then 2 …). Asked on several devices, it happens once: a
+     * list that is in that round already keeps its cards.
+     */
+    forgetSeen(round: number) { if (roundOf(data.seen) < round) { setData('seen', [...data.seen, `round.${round}`]); persist(); } },
     /**
      * A win with `mistakes` in `seconds` (the timer's). onTime: a daily challenge won on its own day. usedTip: a win
      * with a tip is kept only while the level has no win without one, and earns no badge and no best time.

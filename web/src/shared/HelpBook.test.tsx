@@ -136,3 +136,22 @@ test('a swipe sideways turns the card, a scroll that drifts sideways does not', 
   swipe(60, -5);
   expect(document.querySelector('.hb-text')?.textContent).toBe('one');
 });
+
+test('the keyboard focus stays in the help: on Next or the last button while reading, on the dialog in the list', async () => {
+  screenIs(false);
+  render(() => <HelpBook title="Help" groups={[how, tech]} contents closable start={{ topic: 't2' }} doneLabel="Got it" onClose={() => {}} />);
+  const focused = async () => { await Promise.resolve(); return document.activeElement; };
+  expect((await focused())?.textContent).toBe('Got it');
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' }); // the last button is gone, Next is there
+  expect((await focused())?.getAttribute('aria-label')).toBe('Next');
+  press('Next');
+  expect((await focused())?.textContent).toBe('Got it');
+  press('All topics');
+  expect(await focused()).toBe(document.querySelector('.hb'));
+  fireEvent.click(screen.getByRole('button', { name: /One clue/ }));
+  press('Next'); press('Next'); press('Next');
+  expect((await focused())?.getAttribute('aria-label')).toBe('Next');
+  press('Next'); // within a card, onto its last step
+  expect(document.querySelector('.hb')!.contains(await focused())).toBe(true);
+  expect(document.activeElement).not.toBe(document.querySelector('.hb'));
+});

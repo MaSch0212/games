@@ -1,6 +1,6 @@
 import { Route, Router } from '@solidjs/router';
 import { fireEvent, render, screen } from '@solidjs/testing-library';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { markNewsSeen, NEWS, type News, unseenNews } from './news';
 import { compareVersions } from './versions';
 
@@ -62,6 +62,10 @@ test('the news of Hive made anew is for those who played Hive, and its box forge
   save.markSeen('basic');
   news.option!.apply();
   expect(save.seen('basic')).toBe(false);
+  // the same news on another device of the account: what was seen since stays seen
+  save.markSeen('basic');
+  news.option!.apply();
+  expect(save.seen('basic')).toBe(true);
 });
 
 test('every announcement has a lasting id, a date and its words in both languages', () => {
@@ -112,19 +116,19 @@ test('an announcement\'s choice is done when the dialog closes with its box tick
     window.history.replaceState(null, '', '/hive');
     return render(() => <Router root={(p) => <>{p.children}<WhatsNew /></>}><Route path="*" component={() => null} /></Router>);
   };
-  save.markSeen('radius');
+  const forget = vi.spyOn(save, 'forgetSeen');
   let view = open();
   const box = screen.getByRole('checkbox', { name: /Show me the tutorials again/ }) as HTMLInputElement;
   expect(box.checked).toBe(true);
   fireEvent.click(box);
   fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
-  expect(save.seen('radius')).toBe(true);
+  expect(forget).not.toHaveBeenCalled();
   view.unmount();
 
   view = open();
   expect((screen.getByRole('checkbox', { name: /Show me the tutorials again/ }) as HTMLInputElement).checked).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
-  expect(save.seen('radius')).toBe(false);
+  expect(forget).toHaveBeenCalledOnce();
   expect(unseenNews()).toEqual([]);
   view.unmount();
 });
