@@ -242,8 +242,8 @@ that applies:
    easiest step first, then of the harder ones.
 4. The best cell of the easiest step, though nothing follows from it.
 
-Read literally 2 comes before 3: a harder step that flows on is shown before an easy cell that only leads to another
-harder step (my reading of "prefer single-clue steps still"; the other order would show the easy cell first).
+2 comes before 3: a harder step that flows on is shown before an easy cell that only leads to another harder step.
+Asked which of the two, the owner: "Harder step first".
 
 What follows a tip, measured with `node tools/hive/tip-leads.mjs` (round 2's 50 levels, a tip at every move, its
 clues applied in full, `top` = the tier; the tool works it out apart from `findTip`):
@@ -275,8 +275,9 @@ Mediums (each uses the honey left now), and everything from 29 on (Expert and Ma
   (proposed 2026-12-21 after round 1; the owner asked for the Easy to Hard changes on that basis).
 - The honey left is Medium's, never Easy's (2026-12-21; on 2026-12-20 it had been kept from Medium too).
 - Trials only on Master, at most three steps.
-- A tip is chosen by what follows it: a single clue first, else a harder step, never above the level's grade; it
-  passes over an easy cell that leads nowhere (2026-12-22).
+- A tip is chosen by what follows it: a single clue first, else a harder step, never above the level's grade. A
+  harder step that a single clue follows comes before an easy cell that only makes a harder step possible
+  (2026-12-22).
 - Hive is in Beta: the campaign may be built anew with new ids.
 
 ## Open decisions (the owner's)
@@ -308,8 +309,7 @@ Mediums (each uses the honey left now), and everything from 29 on (Expert and Ma
    here, not only name the technique; whether one fixed line per technique can do that, or the line has to be built
    from the step (which clue ties what to what), is open.
 8. **A tip that leads nowhere.** It still happens when nothing up to the level's grade leads on (see the finding of
-   2026-12-22). Open: whether such a tip should say so, or not use up a tip. And the order of an easy cell that only
-   makes a harder step possible and a harder step that a single clue follows (now the harder step first).
+   2026-12-22). Open: whether such a tip should say so, or not use up a tip.
 9. **Merging and release.** The branch goes to `main` by rebase (the owner's rule: linear history, push to `main`).
    That releases the new Endless, daily and holiday levels while the campaign is still the old one: better together
    with the campaign's rebuild. A What's new entry is the owner's call.
