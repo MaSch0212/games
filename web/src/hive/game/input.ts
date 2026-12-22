@@ -17,7 +17,7 @@ export type Hit = { kind: 'cell' | 'radius' | 'open'; c: number } | { kind: 'lin
 export function hintKeyOf(board: { honey: ArrayLike<number>; mark: ArrayLike<number> }, h: Hit): string | null {
   if (!h || h.kind === 'tipArrow' || h.kind === 'cell') return null;
   if (h.kind === 'open') return !board.honey[h.c] && [PLAIN, TOGETHER, APART].includes(board.mark[h.c]) ? 'c' + h.c : null;
-  return h.kind === 'line' ? 'l' + h.i : h.kind === 'patch' ? 'p' + h.i : 'r' + h.c;
+  return h.kind === 'line' ? 'l' + h.i : h.kind === 'patch' ? 'p' + h.i : h.kind === 'radius' ? 'r' + h.c : null;
 }
 
 export type GestureHandlers = {
