@@ -214,19 +214,54 @@ narrow: a number that settles nothing by itself may still be half of a pair.
 What a player could still meet then: a tip on honey or a "?" that opens nothing, when no cell at the easiest grade
 does better. Mostly that is an easy cell they overlooked while stuck on a harder step somewhere else.
 
-**Passing over it** (the owner the same day: "Yes, skip it"). When the best cell of the easiest step opens nothing
-and tells nothing (plain honey, a "?", a number with every cell it counts open), the tip looks up the ladder for a
-step that does open something and takes the lowest grade that has one (`pastDeadEnd`). Three things keep it honest:
+**Passing over it** (the owner the same day: "Yes, skip it"). When no cell of the easiest step is followed by a
+single clue, the tip looks up the ladder for a step that is, and takes the lowest grade that has one (`rungsAbove`).
+Three things keep it honest:
 
 - The harder step is worked out from the clues as they stand (`peek` on the solver: a grade's sets of clues against
   the board, the easy cells not applied first), so the clues the tip rims are all it takes.
 - No higher than the level's own grade (`findTip`'s `top`, the tier): the first try had no such limit and showed a
   three-clue step on a Medium (pack level 7) because its two-clue steps opened nothing. An Easy never looks up.
-- No trials. A number that still counts a cap is not a dead end, so the tip stays with it.
+- No trials.
 
-Measured again (the same walk, `top` = the tier): 128 of 1989 tips pass over an easier step, every one of them opens
-something; 394 tips on honey or a "?" still lead nowhere, where nothing up to the level's grade does better (in a
-walk each leftover honey is tipped in the end). A tip takes 1.5 ms on average, 18 ms at worst (237 cells).
+**"Leads nowhere" was too narrow** (the owner the same day: how can a Medium be without a way on, when its levels
+never ask for more than two clues?). It was not without one. On pack level 7 three honey cells were each settled by
+one clue, and no single clue settled anything new once they were marked; but with one of them marked, two clues
+together did (one inside the other). The measure looked one move ahead and only for single clues. And the three-clue
+step the first try had shown was that honey cell and the two-clue step folded into one: more can be worked out on a
+board than its level asks for, which is why nothing a tip shows goes above the level's grade.
+
+The owner then: count a harder next step as leading on, "but the tips should prefer single-clue steps still, so
+after a tip was solved the level can continue faster which is less frustrating, but if there is not such case, then
+I would rather have a tip that leads onward even if the next step is hard as well". So `findTip` takes the first
+that applies:
+
+1. Of the easiest step, a cell that a single clue follows.
+2. A harder step (up to the level's grade, lowest first) that a single clue follows.
+3. A cell that makes a harder step possible, or an easier way to a cell than there was (`onward`, `newAt`): of the
+   easiest step first, then of the harder ones.
+4. The best cell of the easiest step, though nothing follows from it.
+
+Read literally 2 comes before 3: a harder step that flows on is shown before an easy cell that only leads to another
+harder step (my reading of "prefer single-clue steps still"; the other order would show the easy cell first).
+
+What follows a tip, measured with `node tools/hive/tip-leads.mjs` (round 2's 50 levels, a tip at every move, its
+clues applied in full, `top` = the tier; the tool works it out apart from `findTip`):
+
+| | Tips | |
+|---|---|---|
+| A single clue follows | 1375 | 71 % |
+| Only a harder step up to the level's grade | 215 | 11 % |
+| Nothing | 352 | 18 % |
+| Of the last two: another tip there was to give did better | 0 | |
+
+211 of the 1942 tips pass over an easier step. "Nothing" is what a walk leaves over (each leftover honey is tipped in
+the end), and what only a trial or a step above the level's grade follows. A tip takes 3.5 ms on average and 70 ms
+at worst (237 cells, where it looks at every clue of the board for what it makes possible).
+
+Two mistakes on the way, both caught by the tool disagreeing with `findTip`: the other cells a harder step settles
+with the tip's cell counted as its follow-up (one clue settles them once the cell is open, but they are the same
+deduction); and "all the easy cells together make a step possible" came before a harder step that does so by itself.
 
 ### Round 2
 
@@ -240,8 +275,8 @@ Mediums (each uses the honey left now), and everything from 29 on (Expert and Ma
   (proposed 2026-12-21 after round 1; the owner asked for the Easy to Hard changes on that basis).
 - The honey left is Medium's, never Easy's (2026-12-21; on 2026-12-20 it had been kept from Medium too).
 - Trials only on Master, at most three steps.
-- A tip passes over an easy cell that leads nowhere for a harder step that leads on, no harder than the level's
-  grade (2026-12-22).
+- A tip is chosen by what follows it: a single clue first, else a harder step, never above the level's grade; it
+  passes over an easy cell that leads nowhere (2026-12-22).
 - Hive is in Beta: the campaign may be built anew with new ids.
 
 ## Open decisions (the owner's)
@@ -273,7 +308,8 @@ Mediums (each uses the honey left now), and everything from 29 on (Expert and Ma
    here, not only name the technique; whether one fixed line per technique can do that, or the line has to be built
    from the step (which clue ties what to what), is open.
 8. **A tip that leads nowhere.** It still happens when nothing up to the level's grade leads on (see the finding of
-   2026-12-22). Open: whether such a tip should say so, or not use up a tip.
+   2026-12-22). Open: whether such a tip should say so, or not use up a tip. And the order of an easy cell that only
+   makes a harder step possible and a harder step that a single clue follows (now the harder step first).
 9. **Merging and release.** The branch goes to `main` by rebase (the owner's rule: linear history, push to `main`).
    That releases the new Endless, daily and holiday levels while the campaign is still the old one: better together
    with the campaign's rebuild. A What's new entry is the owner's call.
@@ -296,7 +332,7 @@ pnpm typecheck
 node tools/hive/golden.mjs        # only when hexagon levels may change; then look at what changed
 node tools/build-daily.mjs        # the server's bundle; pnpm test:daily checks it is current
 pnpm test:go                      # the server keeps a level in daily_test.go
-node tools/hive/tip-leads.mjs     # after changing how a tip picks its cell: no tip may miss a clue that leads on
+node tools/hive/tip-leads.mjs     # after changing how a tip picks its cell: both "missed" columns stay 0
 pnpm test:release                 # changesets
 ```
 

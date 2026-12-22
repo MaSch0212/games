@@ -643,9 +643,9 @@ over Pim (the honey still capped) is a clue too: Easy and Medium levels never ne
 opens with its card.
 
 On every level, **tips** charge with play time (one in about 60 % of the level's par, 30 seconds to 3 minutes, up to
-three held, `core/tips.js`): a tip points at the next cell that can be worked out (of those the easiest step settles, the one that leads on;
-when they all lead nowhere, a harder step that does, up to the level's grade: `leading` and `pastDeadEnd`;
-`tools/hive/tip-leads.mjs` measures it), rims the clues that settle it in
+three held, `core/tips.js`): a tip points at the next cell that can be worked out (chosen by what follows it: a cell a single clue follows,
+of the easiest step or else of a harder one up to the level's grade, else one that makes a harder step possible:
+`findTip`; `tools/hive/tip-leads.mjs` measures it), rims the clues that settle it in
 violet (the caps they count and the honey they have are lit, the rest dimmed) and says in a note over the board which technique it is, how to think and
 which kinds of clue it rests on. A win after a tip gets silver stars and no
 badge, and is kept only while the level has no win without one. The **strategy guide** (`game/GuideDialog.tsx`, opened

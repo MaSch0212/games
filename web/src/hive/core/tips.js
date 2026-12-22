@@ -11,12 +11,15 @@ import { createSolver, solve, TOTAL_WINDOW } from './solver.js';
  */
 export const TECHS = ['single', 'run', 'left', 'inside', 'overlap', 'holds', 'three', 'count', 'trial', 'deep'];
 
+/** What single clues settle from the cells open, each going on from the last but none shown that is not in view. */
+const easyStep = (board, open) => solve({ ...board, open }, { maxLevel: 1, maxSteps: 1, useTotal: false, reveal: false });
+
 /**
  * The cells one clue in view settles by itself once `open` is open: what a player sees next without holding anything
  * in mind. (The solver goes on from its own decisions within a step; those cells have no reason of their own.)
  */
 function plainFrom(board, open) {
-  const r = solve({ ...board, open }, { maxLevel: 1, maxSteps: 1, useTotal: false, reveal: false });
+  const r = easyStep(board, open);
   return (r.steps[0]?.cells ?? []).filter((c) => r.why.has(c));
 }
 
@@ -29,77 +32,121 @@ function tells(board, open, c) {
   return (board.honey[c] ? board.radius[c] : board.rings[c]).some((x) => x >= 0 && x !== c && !open[x]);
 }
 
-/**
- * Of the cells a step settles (`cands`, each with its clues in `why`), the one that leads on: first by what opening
- * that very cell lets a player work out next, then by what its clue does once applied in full (a clue that needs
- * three honey often leads on only when all three are marked), then a cell that tells something (`tells`), then fewer
- * clues. "Next" is what one clue in view settles that none did before, the cells in `known` left out (what can be
- * worked out anyway). `opens`: whether the cell or its clue opens anything; `dead`: nor does it tell anything.
- * @returns {{ cell: number, opens: boolean, dead: boolean }}
- */
-function leading(board, open, cands, why, known = []) {
-  const old = new Set([...cands, ...known, ...plainFrom(board, Uint8Array.from(open))]);
-  const news = (cells) => {
-    const next = Uint8Array.from(open);
-    for (const c of cells) next[c] = 1;
-    let k = 0;
-    for (const c of plainFrom(board, next)) if (!old.has(c)) k++;
-    return k;
-  };
-  const byClue = new Map();
+/** The cells of a step by the clues that settle them: a player applies the whole clue. */
+function byClue(cands, why) {
+  const groups = new Map();
   for (const c of cands) {
     const key = why.get(c)?.join() ?? 'cell' + c;
-    if (!byClue.has(key)) byClue.set(key, []);
-    byClue.get(key).push(c);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(c);
   }
-  const more = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
-  let best = cands[0], top = null;
-  for (const cells of byClue.values()) {
-    const whole = news(cells);
-    for (const c of cells) {
-      const score = [cells.length === 1 ? whole : news([c]), whole, tells(board, open, c) ? 1 : 0, -(why.get(c)?.length ?? Infinity)];
-      if (!top || more(score, top)) { best = c; top = score; }
-    }
-  }
-  return { cell: best, opens: top[0] + top[1] > 0, dead: top[0] + top[1] + top[2] === 0 };
+  return [...groups.values()];
 }
 
 /**
- * A harder step that leads on, for when the easiest one settles only cells that lead nowhere (plain honey, a "?"): a
- * player stuck on the harder step gains nothing from those. Grade by grade up the ladder as far as `top` (no trials),
- * from the clues as they stand: the easy cells are not applied first, so the tip's clues say all there is to it. The
- * clues on the board before the honey left, as for the easiest step. `below`: the cells the grades under it settle.
- * @returns {{ cell: number, srcs: string[], tech: string } | null}
+ * Of the cells a step settles (`cands`, each with its clues in `why`), the one a single clue follows: first by what
+ * opening that very cell lets a player work out next, then by what its clue does once applied in full (a clue that
+ * needs three honey often leads on only when all three are marked), then a cell that tells something (`tells`), then
+ * fewer clues. "Next" is what one clue in view settles that none did before (another cell of a harder step too: it
+ * has become easy), the cells in `known` left out. `opens`: whether a single clue follows the cell or its clue at all.
+ * @returns {{ cell: number, opens: boolean }}
  */
-function pastDeadEnd(board, open, grade, top, below) {
+function leading(board, open, cands, why, known = []) {
+  const old = new Set([...known, ...plainFrom(board, Uint8Array.from(open))]);
+  // (`same`: the cells its own clues settle with it are no news, though one clue may settle them once it is open)
+  const news = (cells, same) => {
+    const next = Uint8Array.from(open);
+    for (const c of cells) next[c] = 1;
+    let k = 0;
+    for (const c of plainFrom(board, next)) if (!old.has(c) && !same.includes(c)) k++;
+    return k;
+  };
+  const more = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
+  let best = cands[0], most = null;
+  for (const cells of byClue(cands, why)) {
+    const whole = news(cells, cells);
+    for (const c of cells) {
+      const score = [cells.length === 1 ? whole : news([c], cells), whole, tells(board, open, c) ? 1 : 0, -(why.get(c)?.length ?? Infinity)];
+      if (!most || more(score, most)) { best = c; most = score; }
+    }
+  }
+  return { cell: best, opens: most[0] + most[1] > 0 };
+}
+
+/** The solver for the board with `cells` open too. */
+function solverAfter(board, open, cells) {
+  const next = Uint8Array.from(open);
+  for (const c of cells) next[c] = 1;
+  return createSolver({ ...board, open: next });
+}
+
+/**
+ * Whether grade g settles a cell there (`s`: solverAfter) that it took a higher grade for before, or that could not
+ * be worked out at all (`reach`: cell -> the lowest grade that settles it from the board as it stands): a harder
+ * step made possible, or an easier way to a cell than there was.
+ */
+function newAt(s, g, reach) {
+  for (const c of s.peek(g).keys()) if ((reach.get(c) ?? Infinity) > g) return true;
+  return false;
+}
+
+/**
+ * Of the cells a step settles, one whose clue applied in full makes a harder step possible (`newAt`), the lowest
+ * grade first; of that clue's cells one that tells something. -1 when none does.
+ */
+function onward(board, open, cands, why, top, reach) {
+  const groups = byClue(cands, why), solvers = [];
+  for (let g = 2; g <= top; g++) {
+    for (let i = 0; i < groups.length; i++) {
+      solvers[i] ??= solverAfter(board, open, groups[i]);
+      if (newAt(solvers[i], g, reach)) return groups[i].find((c) => tells(board, open, c)) ?? groups[i][0];
+    }
+  }
+  return -1;
+}
+
+/**
+ * The harder steps there are, grade by grade from the one after `grade` up to `top` (no trials), each worked out from
+ * the clues as they stand: the easier cells are not applied first, so a tip's clues say all there is to it. The clues
+ * on the board before the honey left, as for the easiest step (the honey left joins the ladder's clues only near the
+ * end: before that it would find the same again). Cells an easier grade settles are left out; `reach` gets each
+ * cell's grade.
+ * @returns {{ grade: number, cells: number[], found: Map<number, { srcs: string[], tech: string }> }[]}
+ */
+function rungsAbove(board, open, grade, top, reach) {
   const from = () => ({ ...board, open: Uint8Array.from(open) });
   const solvers = [createSolver(from(), { useTotal: false })];
-  // (the honey left joins the ladder's clues only near the end: before that it would find the same again)
   if (solvers[0].unknown <= TOTAL_WINDOW) solvers.push(createSolver(from()));
-  for (let g = Math.max(2, grade + 1); g <= Math.min(top, 5); g++) {
+  const rungs = [];
+  for (let g = Math.max(2, grade + 1); g <= top; g++) {
     const here = [];
     for (const s of solvers) {
       const found = s.peek(g);
-      const cells = [...found.keys()].filter((c) => !below.has(c));
+      const cells = [...found.keys()].filter((c) => !reach.has(c));
+      if (cells.length) rungs.push({ grade: g, cells, found });
       here.push(...cells);
-      if (!cells.length) continue;
-      const pick = leading(board, open, cells, new Map(cells.map((c) => [c, found.get(c).srcs])), below);
-      if (pick.opens) return { cell: pick.cell, srcs: found.get(pick.cell).srcs, tech: found.get(pick.cell).tech };
     }
-    for (const c of here) below.add(c);
+    for (const c of here) reach.set(c, g);
   }
-  return null;
+  return rungs;
 }
 
 /**
  * The cell to work out next from the cells open now (`open`: 1 per open cell, as a play keeps it), the clues it rests
  * on ('c<cell>' a cell's count, 'l<line>' a line clue, 'p<patch>' a patch), whether the honey total is one of them, and
- * the technique (TECHS). The easiest step there is: the clues on the board before the honey total unless counting it is
- * the easier way. Of all the cells that can be worked out that way, the one that leads on (`leading`). When none of
- * them leads anywhere or tells anything, a harder step that does lead on comes first (`pastDeadEnd`), no harder than
- * the level's own grade (`opts.top`: its tier, 1 to 5; a Medium is never shown three clues together, an Easy nothing
- * but one clue); a tip on a cell that opens nothing only when nothing there does better. A trial names the clues of
- * its chain. Null when nothing is left to work out (or nothing can be).
+ * the technique (TECHS). A trial names the clues of its chain. Null when nothing is left to work out (or nothing can
+ * be).
+ *
+ * Which cell, by what follows it (a tip should get the player going again), the first that applies:
+ * 1. Of the easiest step there is (the clues on the board before the honey left, unless counting it is the easier
+ *    way), a cell that a single clue follows (`leading`).
+ * 2. A harder step that a single clue follows, the lowest grade first (`rungsAbove`): a player stuck on it gains
+ *    nothing from plain honey or a "?" they overlooked.
+ * 3. A cell that makes a harder step possible (`onward`): of the easiest step first, then of the harder ones.
+ * 4. The best cell of the easiest step, though nothing follows from it.
+ * Nothing here goes above the level's own grade (`opts.top`: its tier, 1 to 5): more can be worked out on a board
+ * than its level asks for (three clues together often settle what one clue and then two do), and a Medium is not
+ * shown that. An Easy knows single clues only.
  * @param {{ top?: number }} [opts]
  * @returns {{ cell: number, honey: boolean, from: string[], total: boolean, tech: string } | null}
  */
@@ -118,14 +165,32 @@ export function findTip(board, open, opts = {}) {
   let cands = step.cells.filter((c) => r.why.get(c)?.every(seen));
   if (!cands.length) cands = step.cells;
   const tip = (cell, srcs, tech) => ({ cell, honey: !!board.honey[cell], from: [...new Set(srcs.filter((s) => s !== 'total'))], total: srcs.includes('total'), tech });
+  const mine = (cell) => tip(cell, r.why.get(cell) ?? [], r.how.get(cell) ?? 'deep');
+  const top = Math.min(opts.top ?? 5, 5);
   const pick = leading(board, now.open, cands, r.why);
-  if (pick.dead) {
-    // what the easiest grade settles, also through its own decisions: none of that is a harder step
-    const easy = solve(now, { maxLevel: 1, maxSteps: 1, useTotal: false, reveal: false }).steps[0]?.cells ?? [];
-    const up = pastDeadEnd(board, now.open, step.grade, opts.top ?? 5, new Set([...cands, ...easy]));
-    if (up) return tip(up.cell, up.srcs, up.tech);
+  if (pick.opens || top < 2) return mine(pick.cell);
+
+  // cell -> the lowest grade that settles it from the board as it stands (single clues also through their own decisions)
+  const reach = new Map();
+  for (const c of easyStep(board, now.open).steps[0]?.cells ?? []) reach.set(c, 1);
+  for (const c of cands) if (!reach.has(c)) reach.set(c, step.grade);
+  const rungs = rungsAbove(board, now.open, step.grade, top, reach);
+  const whyOf = (rung) => new Map(rung.cells.map((c) => [c, rung.found.get(c).srcs]));
+  const theirs = (rung, cell) => tip(cell, rung.found.get(cell).srcs, rung.found.get(cell).tech);
+  // (what single clues reach anyway, one after the other, is no news after a harder step)
+  const easy = [...reach].filter(([, g]) => g === 1).map(([c]) => c);
+  for (const rung of rungs) {
+    const up = leading(board, now.open, rung.cells, whyOf(rung), easy);
+    if (up.opens) return theirs(rung, up.cell);
   }
-  return tip(pick.cell, r.why.get(pick.cell) ?? [], r.how.get(pick.cell) ?? 'deep');
+  // no tip is followed by a single clue: one that makes a harder step possible, the easiest step's cells first
+  const on = onward(board, now.open, cands, r.why, top, reach);
+  if (on >= 0) return mine(on);
+  for (const rung of rungs) {
+    const up = onward(board, now.open, rung.cells, whyOf(rung), top, reach);
+    if (up >= 0) return theirs(rung, up);
+  }
+  return mine(pick.cell);
 }
 
 /** How many tips a player can hold. */

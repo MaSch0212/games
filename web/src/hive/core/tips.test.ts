@@ -108,6 +108,36 @@ test('a tip passes over an easy cell that leads nowhere for a harder step that l
   expect(findTip(b, play.open)).toEqual({ cell: 3, honey: true, from: ['c0'], total: false, tech: 'single' });
 });
 
+// y is honey by the 1 below it (C). The 2 beside it (A) counts y, p and q, the 2 at the top (B) counts p, q and r.
+// With y marked, A has one honey left under p and q, which lie inside B's caps: r is honey (two clues). Before that A
+// and B settle nothing together. Top right an island: an open 1 and its honey, which nothing follows from.
+//   . p B r . d D
+//   y A q . . . .
+//   C . . . * * *      (*: a third island in the second test)
+// (Below, apart from it all, four rows of caps: with so many left, the honey left says nothing yet.)
+const enabling = (third = 'E......', thirdMarks = 'n......') => parse({
+  w: 7, h: 8,
+  rows: ['.hEh.hE', 'hEe....', third, '.......', 'ehehehe', 'heheheh', 'ehehehe', 'heheheh'],
+  marks: ['..n...n', '.nq....', thirdMarks, '.......', 'q.q.q.q', '.q.q.q.', 'q.q.q.q', '.q.q.q.'],
+  lines: [],
+});
+
+test('when no tip is followed by a single clue, the one that makes a harder step possible comes first', () => {
+  const b = enabling();
+  // (the island's honey is found first, and nothing follows from it)
+  expect(findTip(b, newPlay(b).open, { top: 2 })).toEqual({ cell: 5, honey: true, from: ['c8'], total: false, tech: 'single' });
+  // also where the level may ask for more: three clues together settle r at once, but y brings it within two
+  expect(findTip(b, newPlay(b).open)?.cell).toBe(5);
+  // an Easy never asks for two clues: there nothing follows from either
+  expect(findTip(b, newPlay(b).open, { top: 1 })?.cell).toBe(3);
+});
+
+test('a tip that a single clue follows comes before one that only makes a harder step possible', () => {
+  // the same, and bottom right a third island: an open 0, its cap (empty, a 1) and the honey that 1 then settles
+  const b = enabling('E...Eeh', 'n...nn.');
+  expect(findTip(b, newPlay(b).open, { top: 2 })).toEqual({ cell: 10, honey: false, from: ['c9'], total: false, tech: 'single' });
+});
+
 test('a harder step that leads nowhere either does not come first', () => {
   // a is a "?": working it out opens nothing, so the tip stays with the easiest step
   const b = beside('q');

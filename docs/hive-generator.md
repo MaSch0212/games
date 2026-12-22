@@ -715,10 +715,10 @@ changed: shapes, honey, marks, patches, pacing.
 
 **Tips** carry the technique (`TECHS` in `tips.js`: single, run, left, inside, overlap, holds, three, count, trial,
 deep) and always the clues: a trial's are the clues of its chain, traced back from the clue that breaks. A tip takes
-the clues on the board before the honey left, unless counting is the easier grade. Of the cells its step settles it
-takes the one that leads on, and past a step whose cells all lead nowhere a harder one that does, up to the level's
-grade (`leading`, `pastDeadEnd`; the solver's `peek(g)` gives a grade's cells without the easier ones applied first;
-`docs/hive-difficulty.md`, 2026-12-22).
+the clues on the board before the honey left, unless counting is the easier grade. Which cell is chosen by what
+follows it: one a single clue follows, of the easiest step or else of a harder one up to the level's grade, else one
+that makes a harder step possible (`findTip`'s comment has the order; the solver's `peek(g)` gives a grade's cells
+without the easier ones applied first; `docs/hive-difficulty.md`, 2026-12-22).
 
 **Par** (`par.js`): seconds per step by grade (find + 0, 7, 14, 30, 50 for grades 1 to 5, 4 more with the honey
 left), not measured on players yet: the reveal log (`games.hive.timelog`) now keeps each reveal's grade and technique
