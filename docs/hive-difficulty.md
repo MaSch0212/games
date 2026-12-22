@@ -724,8 +724,9 @@ Not done with this: the tips' own lines (open decision 7) are as they were, and 
     used), and one line, "All clues taught", stands where the introduction ends. Chapter headings stay out.
   - Built with `build-levels.mjs --fresh --workers 18` in two minutes; every level on its slot's difficulty. All ids
     are new (Beta): players' campaign results start over. `campaign-ids.json` pins the 575 hexagon levels again.
-  - **Not as the owner put it:** the line says "All clues taught", not "everything": the lessons on Hard's and
-    Expert's techniques stand later, right before those difficulties begin (decision 2), marked on their tiles.
+  - The line says "All clues taught", not "everything": the lessons on Hard's and Expert's techniques stand later,
+    right before those difficulties begin (decision 2), marked on their tiles. Asked whether they should move into
+    the introduction, the owner said: "Keep them there" (2026-12-22).
 
 - **What players are told, and the server's levels made anew (2026-12-22, asked by the owner).**
   - *What's new* has an entry only for browsers that have played Hive (a Hive save with a win or a help card seen):
@@ -778,6 +779,8 @@ list.
 - The help's layout: D, one viewer for all three games, the solving techniques as the second tab of Hive's help (the
   owner, 2026-12-22: "D looks good", "Yes, build it"). Built.
 - The campaign's shape as proposed in open decision 1 (the owner, 2026-12-22: "yes, sounds good"). Built that day.
+- The lessons on Hard's and Expert's techniques stay right before those difficulties, after the line that ends the
+  introduction (the owner, 2026-12-22: "Keep them there").
 - Hive is in Beta: the campaign may be built anew with new ids.
 
 ## Open decisions (the owner's)
