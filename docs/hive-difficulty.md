@@ -34,7 +34,8 @@ Also theirs:
 
 ## Where it stands (2026-12-22)
 
-All of this is on the branch `hive-difficulty`, **not on `main`** and not released.
+All of this is on `main` since 2026-12-22 (the owner checked Legacy on the dev server and said to rebase and push;
+the full `pnpm check` passed on the rebased branch) and **not released**: the release is the owner's.
 
 **The ladder.** The solver grades every step (1 to 5, 6 is off the ladder); a tier is the hardest grade a level asks
 and how often. `docs/hive-generator.md`, "The ladder" and "After the second verdicts", has the windows.
@@ -859,11 +860,12 @@ on the move.
    examples), still naming the technique and what to look for and leaving the working out to the player. Every text
    (guide, tips, tutorial cards, English and German) goes on one page for the owner to read; what they find unclear
    is fixed then. The page: `node --experimental-strip-types tools/hive/texts.mjs <out.html>` (184 texts, numbered
-   like C12); made as an artifact for the owner on 2026-12-22, "Hive texts to read".
+   like C12). The owner, the same day: "keep the texts as they are for now".
 8. **A tip that leads nowhere: decided and built** (the owner, 2026-12-22: "Say so, and cost nothing"). Its note says that
    nothing follows from the cell directly, and the tip is not used up; the win still counts as helped.
 9. **Merging and release: decided** (the owner, 2026-12-22: "You tell me when"). Everything is built on the branch;
    it goes to `main` by rebase (linear history) only on the owner's word. The release is theirs (the Release workflow).
+   The word came the same day, after the owner had checked Legacy on the dev server: rebased and pushed to `main`.
 
 Also decided that day: a lesson's tile keeps the violet corner ("The violet corner is good, so keep it"). And asked
 for while Extreme was built: "Play custom" lets the player choose the comb's size (auto, small 10 × 7, medium
@@ -876,9 +878,12 @@ for while Extreme was built: "Play custom" lets the player choose the comb's siz
 2. Every decision is made and built (2026-12-22, "The decisions" above).
 3. The owner has not played the new campaign: its first hundred levels against the wishes, and the lessons (do they
    show their technique at an obvious spot?). Nor an Extreme.
-4. The owner reads the texts (the page "Hive texts to read", made by `tools/hive/texts.mjs`); fix what they name.
+4. The texts stay as they are for now (the owner, 2026-12-22). For a read-through later, `tools/hive/texts.mjs`
+   makes the page with every text.
 5. The par and the points: refit from the times the server stores, once real players have played for some weeks.
-6. On the owner's word: rebase onto `main`, run the checks, push. The release is theirs.
+6. Done 2026-12-22: rebased onto `main`, checked, pushed. Left: the release, which is the owner's. Before it, a
+   try of the server's move to Legacy on a copy of the live database is worth it (it was tried on made-up old levels
+   and on the dev server's).
 
 ## Checks after a change
 
