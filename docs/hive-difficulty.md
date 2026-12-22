@@ -299,6 +299,10 @@ line clues and a 5, far apart, sharing no cap). It was a `count` step: the three
 under their own caps, 10 honey were left, so the other 5 lie under the 5 caps none of them counts, the ringed one
 among them. 14 caps were left.
 
+Changed at once, on the owner's idea ("all closed caps ... shown lighter when the count is highlighted"): a tip
+that counts the honey left keeps every cap bright, those outside its clues without an outline, so "the rest" can be
+seen and counted.
+
 Two things for later. The tip does not say that the ringed cell is outside its clues on purpose, nor the sum; the
 honey-left sign is rimmed, but it stands in a corner far from the board (and was outside the owner's screenshot).
 And whether this is an Expert step at all: three clues and the honey left over 14 caps is a sum of four numbers

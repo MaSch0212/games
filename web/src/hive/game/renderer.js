@@ -470,6 +470,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const lit = hidden ? new Set() : hintCells();
     // the honey counts asked about: kept bright (not counted themselves, but what the spotlight is for)
     const sources = new Set(hidden ? [] : [...hints, ...(held ? [held] : []), ...(tip?.from ?? [])].filter((h) => h[0] === 'r' || h[0] === 'c').map((h) => +h.slice(1)));
+    // a tip that counts the honey left: that counts every cap, so the caps none of its clues counts stay bright too,
+    // without an outline (they are what is left over: "the rest", which the sum is about)
+    if (tip?.total && !hidden) for (let c = 0; c < board.n; c++) if (!play.open[c]) sources.add(c);
     if (opts.editor) { // the gaps near the comb: a faint outline each, so there is something to draw on
       lctx.save(); lctx.setLineDash([u * 0.18, u * 0.14]); lctx.lineWidth = Math.max(1, u * 0.05); lctx.strokeStyle = C.tabEdge; lctx.globalAlpha = 0.55;
       for (const [x, y] of outline) {
