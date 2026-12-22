@@ -292,6 +292,18 @@ Two mistakes on the way, both caught by the tool disagreeing with `findTip`: the
 with the tip's cell counted as its follow-up (one clue settles them once the cell is open, but they are the same
 deduction); and "all the easy cells together make a step possible" came before a harder step that does so by itself.
 
+### 2026-12-22: a counting tip with three clues was not understood (the owner, round 2, level 37, Expert)
+
+"I do not understand this tip": the ringed cell was a small square that none of the three rimmed clues counts (two
+line clues and a 5, far apart, sharing no cap). It was a `count` step: the three clues need 1, 2 and 2 of the honey
+under their own caps, 10 honey were left, so the other 5 lie under the 5 caps none of them counts, the ringed one
+among them. 14 caps were left.
+
+Two things for later. The tip does not say that the ringed cell is outside its clues on purpose, nor the sum; the
+honey-left sign is rimmed, but it stands in a corner far from the board (and was outside the owner's screenshot).
+And whether this is an Expert step at all: three clues and the honey left over 14 caps is a sum of four numbers
+against what the owner asked of Master ("small counting, honey left from about three places").
+
 ### Round 2
 
 Being played (the owner, from 2026-12-22). Worth watching: levels 4, 6, 10, 11, 15, 16 and 24 to 27 (octagons and blocks after the relief; their
