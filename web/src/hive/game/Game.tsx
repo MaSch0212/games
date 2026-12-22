@@ -162,7 +162,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     if (tip()) { if (tipOn()) heard('tipHide'); else heard('tip'); showTip(!tipOn()); return; }
     if (tipHeld() <= 0 && !testing()) return;
     let found: Tip | null = null;
-    try { found = findTip(board, play.open); } catch { /* no tip then */ }
+    try { found = findTip(board, play.open, { top: def.tier }); } catch { /* no tip then */ }
     if (!found) return;
     if (paused()) pause(false);
     if (!testing()) setTipHeld(tipHeld() - 1);

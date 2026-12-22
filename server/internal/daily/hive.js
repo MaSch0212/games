@@ -1221,7 +1221,6 @@ var gen = (function(exports) {
 	var MAX_OPTIONS = 400;
 	var TOTAL_PAIR = 20;
 	var DEEP_CELLS = 32;
-	var TOTAL_WINDOW = 24;
 	/**
 	* How much wider a window of cells reads on a tiling than on hexagons: a cell there has up to eight neighbours of two
 	* shapes, some met at a corner only, so the same cells are more to hold in view (the owner rated every octagon and
@@ -1480,6 +1479,12 @@ var gen = (function(exports) {
 				return unknown;
 			},
 			run,
+			/**
+			* What grade g (2 to 5) decides from the clues as they stand, without taking it: cell -> { v, tech, srcs }. Before
+			* run() that is what a player could work out at that grade right now, the single clues not applied first (a tip
+			* looks there past an easy cell that leads nowhere).
+			*/
+			peek: (g) => rung(g).best,
 			/** Opens cell c (a start cell): it is known and its clue visible. */
 			reveal(c) {
 				board.open[c] = 1;
@@ -1599,11 +1604,11 @@ var gen = (function(exports) {
 			return con.o;
 		}
 		/**
-		* One step of grade g, or null: every pair and triple of clues of that grade (gradeOf) is solved exactly against
-		* the same state, and all they decide is taken at once (so the step does not depend on their order). Sets none of
-		* whose clues changed since the grade last found nothing are skipped.
+		* What grade g decides against the state as it is, nothing taken: every pair and triple of clues of that grade
+		* (gradeOf) solved exactly. Sets none of whose clues changed since the grade last found nothing are skipped.
+		* @returns {{ best: Map<number, { v: number, size: number, tech: string, srcs: string[] }>, kinds: Set<string>, ways: number }}
 		*/
-		function ladder(g) {
+		function rung(g) {
 			const p = passedAt[g];
 			const best = /* @__PURE__ */ new Map();
 			const kinds = /* @__PURE__ */ new Set();
@@ -1716,7 +1721,7 @@ var gen = (function(exports) {
 					], false);
 				}
 			}
-			if (useTotal && total && unknown <= TOTAL_WINDOW) for (let i = 0; i < act.length; i++) {
+			if (useTotal && total && unknown <= 24) for (let i = 0; i < act.length; i++) {
 				tryWindow([act[i]], true);
 				if (g < 3) continue;
 				for (let j = i + 1; j < act.length; j++) {
@@ -1728,6 +1733,18 @@ var gen = (function(exports) {
 					], true);
 				}
 			}
+			return {
+				best,
+				kinds,
+				ways
+			};
+		}
+		/**
+		* One step of grade g, or null: all that grade decides (rung) is taken at once, so the step does not depend on the
+		* order of its sets of clues.
+		*/
+		function ladder(g) {
+			const { best, kinds, ways } = rung(g);
 			if (!best.size) {
 				passedAt[g] = steps.length;
 				return null;

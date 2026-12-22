@@ -31,7 +31,7 @@ const MAX_ENUM = 12; // capped cells of one run-marked clue whose placements are
 const MAX_OPTIONS = 400; // placements of one clue kept for a join
 const TOTAL_PAIR = 20; // the honey total is compared with other clues once this few cells are capped
 const DEEP_CELLS = 32; // nested trials (depth 2) only on this many cells, those where something happened last (ties: by position)
-const TOTAL_WINDOW = 24; // the honey total joins the ladder's clues once this few cells are capped
+export const TOTAL_WINDOW = 24; // the honey total joins the ladder's clues once this few cells are capped
 /** The longest chain of a trial on the ladder: single clues followed for this many steps, the last one breaking. */
 export const CHAIN_MAX = 3;
 
@@ -221,6 +221,12 @@ export function createSolver(board, opts = {}) {
     state, steps, cons, why, how,
     get unknown() { return unknown; },
     run,
+    /**
+     * What grade g (2 to 5) decides from the clues as they stand, without taking it: cell -> { v, tech, srcs }. Before
+     * run() that is what a player could work out at that grade right now, the single clues not applied first (a tip
+     * looks there past an easy cell that leads nowhere).
+     */
+    peek: (g) => rung(g).best,
     // The generator adds clues while it solves, then calls run() again to go on from where it got stuck.
     /** Opens cell c (a start cell): it is known and its clue visible. */
     reveal(c) { board.open[c] = 1; if (state[c] < 0) real.set(c, board.honey[c]); },
@@ -279,11 +285,11 @@ export function createSolver(board, opts = {}) {
   }
 
   /**
-   * One step of grade g, or null: every pair and triple of clues of that grade (gradeOf) is solved exactly against
-   * the same state, and all they decide is taken at once (so the step does not depend on their order). Sets none of
-   * whose clues changed since the grade last found nothing are skipped.
+   * What grade g decides against the state as it is, nothing taken: every pair and triple of clues of that grade
+   * (gradeOf) solved exactly. Sets none of whose clues changed since the grade last found nothing are skipped.
+   * @returns {{ best: Map<number, { v: number, size: number, tech: string, srcs: string[] }>, kinds: Set<string>, ways: number }}
    */
-  function ladder(g) {
+  function rung(g) {
     const p = passedAt[g];
     const best = new Map(); // cell -> { v, size, tech, srcs }: the smallest set of clues that decides it
     const kinds = new Set();
@@ -389,6 +395,15 @@ export function createSolver(board, opts = {}) {
         }
       }
     }
+    return { best, kinds, ways };
+  }
+
+  /**
+   * One step of grade g, or null: all that grade decides (rung) is taken at once, so the step does not depend on the
+   * order of its sets of clues.
+   */
+  function ladder(g) {
+    const { best, kinds, ways } = rung(g);
     if (!best.size) { passedAt[g] = steps.length; return null; }
     let tech = null, least = Infinity;
     for (const [c, b] of best) {

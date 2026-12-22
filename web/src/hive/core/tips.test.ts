@@ -67,12 +67,51 @@ test('a tip takes the clue that leads on, not the first one that settles a cell'
   expect(findTip(m, newPlay(m).open)?.cell).toBe(2);
 });
 
-test('with nothing that leads on, a tip takes a cell that shows a number', () => {
-  // a row: honey | 1 || 0 | cap || "?" | 0. Neither empty cap settles anything more; the first shows a number
-  const b = parse({ w: 8, h: 1, rows: ['hE.Ee.eE'], marks: ['.n.nn.qn'], lines: [] });
-  expect(findTip(b, newPlay(b).open)?.cell).toBe(3);
-  const m = parse({ w: 8, h: 1, rows: ['Ee.eE.Eh'], marks: ['nq.nn.n.'], lines: [] });
-  expect(findTip(m, newPlay(m).open)?.cell).toBe(2);
+test('with nothing that leads on, a tip takes a number that still counts caps', () => {
+  // three islands, each with an open clue that settles one cell: plain honey; an empty cell whose 1 counts two caps
+  // (and settles neither); a "?". Only the second tells the player something.
+  const level = {
+    w: 8, h: 4,
+    rows: ['hE..Eeh.', '......e.', '........', 'Ee......'],
+    marks: ['.n..nn..', '......q.', '........', 'nq......'],
+    lines: [],
+  };
+  const b = parse(level);
+  expect(findTip(b, newPlay(b).open)).toEqual({ cell: 3, honey: false, from: ['c2'], total: false, tech: 'single' });
+});
+
+test('a number with every cell around it open tells nothing: no better than honey', () => {
+  // a row: honey | 1 || 0 | cap. The cap is empty and shows a 0 that counts no cap; the first cell found stays the tip
+  const b = parse({ w: 5, h: 1, rows: ['hE.Ee'], marks: ['.n.nn'], lines: [] });
+  expect(findTip(b, newPlay(b).open)?.cell).toBe(0);
+});
+
+// a column a b c: a line from a (all three) says 1, a line from b (b and c) says 1, so a is empty (two clues, one
+// inside the other). Beside it an island: an open 1 and its honey, which one clue settles and nothing follows from
+const beside = (markOfA: string) => parse({
+  w: 4, h: 3,
+  rows: ['e.hE', 'h...', 'e...'],
+  marks: [markOfA + '..n', '....', 'q...'],
+  lines: [[0, 0, 's', ''], [0, 1, 's', '']],
+});
+
+test('a tip passes over an easy cell that leads nowhere for a harder step that leads on', () => {
+  // a shows a 1 once open, and b is its only cap: the harder step leads on, the island's honey does not
+  const b = beside('n');
+  const tip = findTip(b, newPlay(b).open)!;
+  expect([tip.cell, tip.honey, [...tip.from].sort(), tip.total, tip.tech]).toEqual([0, false, ['l0', 'l1'], false, 'inside']);
+  // not on a level that never asks for two clues together (an Easy)
+  expect(findTip(b, newPlay(b).open, { top: 1 })?.cell).toBe(1);
+  // and with a open, the easy steps are all there is: b from a's 1
+  const play = newPlay(b);
+  play.open[0] = 1;
+  expect(findTip(b, play.open)).toEqual({ cell: 3, honey: true, from: ['c0'], total: false, tech: 'single' });
+});
+
+test('a harder step that leads nowhere either does not come first', () => {
+  // a is a "?": working it out opens nothing, so the tip stays with the easiest step
+  const b = beside('q');
+  expect(findTip(b, newPlay(b).open)).toEqual({ cell: 1, honey: true, from: ['c2'], total: false, tech: 'single' });
 });
 
 test('a tip names only clues the player can see', () => {
@@ -114,4 +153,4 @@ test('every tip, played through levels of the test pack (every tier and tiling) 
       open[tip.cell] = 1;
     }
   }
-});
+}, 30_000); // (a tip at every move: each one that leads nowhere looks up the whole ladder)

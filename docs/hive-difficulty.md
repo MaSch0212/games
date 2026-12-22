@@ -54,7 +54,7 @@ marks), Medium three kinds at most, Hard and up everything. Easy boards are 12 Ã
 **Octagons and blocks.** A window counts 1.3 times its cells there (`WIDE`), a tier holds one step fewer of its own
 grade, the par is 1.4 times as long (`SLOWER`).
 
-**Teaching.** A tip points at the cell that leads on when one does, rims its clues in violet and names its technique in a note over the board, with a line on how to
+**Teaching.** A tip points at the cell that leads on (past an easy dead end, up to the level's grade), rims its clues in violet and names its technique in a note over the board, with a line on how to
 think, the kinds of clue it rests on and a button to the strategy guide (nine cards, each a small board played out). The first level of a difficulty opens the guide with the
 techniques new on it.
 
@@ -211,9 +211,22 @@ The misses are gone; the tips that lead nowhere are not, and cannot all be. A ti
 cell in the end (every honey gets marked at some point), which is not how a player asks. And "leads nowhere" is
 narrow: a number that settles nothing by itself may still be half of a pair.
 
-What a player can still meet: a tip on honey or a "?" that opens nothing, when no cell at the easiest grade does
-better. Mostly that is an easy cell they overlooked while stuck on a harder step somewhere else. Whether the tip
-should then pass over it is the owner's call (open decision 8).
+What a player could still meet then: a tip on honey or a "?" that opens nothing, when no cell at the easiest grade
+does better. Mostly that is an easy cell they overlooked while stuck on a harder step somewhere else.
+
+**Passing over it** (the owner the same day: "Yes, skip it"). When the best cell of the easiest step opens nothing
+and tells nothing (plain honey, a "?", a number with every cell it counts open), the tip looks up the ladder for a
+step that does open something and takes the lowest grade that has one (`pastDeadEnd`). Three things keep it honest:
+
+- The harder step is worked out from the clues as they stand (`peek` on the solver: a grade's sets of clues against
+  the board, the easy cells not applied first), so the clues the tip rims are all it takes.
+- No higher than the level's own grade (`findTip`'s `top`, the tier): the first try had no such limit and showed a
+  three-clue step on a Medium (pack level 7) because its two-clue steps opened nothing. An Easy never looks up.
+- No trials. A number that still counts a cap is not a dead end, so the tip stays with it.
+
+Measured again (the same walk, `top` = the tier): 128 of 1989 tips pass over an easier step, every one of them opens
+something; 394 tips on honey or a "?" still lead nowhere, where nothing up to the level's grade does better (in a
+walk each leftover honey is tipped in the end). A tip takes 1.5 ms on average, 18 ms at worst (237 cells).
 
 ### Round 2
 
@@ -227,6 +240,8 @@ Mediums (each uses the honey left now), and everything from 29 on (Expert and Ma
   (proposed 2026-12-21 after round 1; the owner asked for the Easy to Hard changes on that basis).
 - The honey left is Medium's, never Easy's (2026-12-21; on 2026-12-20 it had been kept from Medium too).
 - Trials only on Master, at most three steps.
+- A tip passes over an easy cell that leads nowhere for a harder step that leads on, no harder than the level's
+  grade (2026-12-22).
 - Hive is in Beta: the campaign may be built anew with new ids.
 
 ## Open decisions (the owner's)
@@ -257,10 +272,8 @@ Mediums (each uses the honey left now), and everything from 29 on (Expert and Ma
    (`web/src/hive/strings.ts`: `tech.*`, `scene.*`, `feat.*`). A tip's line should say how its clues work together
    here, not only name the technique; whether one fixed line per technique can do that, or the line has to be built
    from the step (which clue ties what to what), is open.
-8. **A tip that leads nowhere.** Since 2026-12-22 a tip takes the cell that leads on whenever one does at the easiest
-   grade. Open: whether a harder step that leads on should come before an easier cell that does not (a player stuck
-   on the harder step gains nothing from the easy one, but a tip that skips an easy step teaches the hard way
-   first), and whether a tip that leads nowhere should say so, or not use up a tip.
+8. **A tip that leads nowhere.** It still happens when nothing up to the level's grade leads on (see the finding of
+   2026-12-22). Open: whether such a tip should say so, or not use up a tip.
 9. **Merging and release.** The branch goes to `main` by rebase (the owner's rule: linear history, push to `main`).
    That releases the new Endless, daily and holiday levels while the campaign is still the old one: better together
    with the campaign's rebuild. A What's new entry is the owner's call.

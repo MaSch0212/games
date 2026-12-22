@@ -3,7 +3,7 @@
 // clue in view that could not before. Run: node tools/hive/tip-leads.mjs (see docs/hive-difficulty.md).
 import { readFileSync } from 'node:fs';
 import { parse, HIDDEN, RADIUS } from '../../web/src/hive/core/rules.js';
-import { solve } from '../../web/src/hive/core/solver.js';
+import { createSolver, solve } from '../../web/src/hive/core/solver.js';
 import { findTip } from '../../web/src/hive/core/tips.js';
 
 const pack = JSON.parse(readFileSync(new URL('../../web/src/hive/dev/pack.json', import.meta.url), 'utf8'));
@@ -45,24 +45,40 @@ const harder = (board, open) => {
   }
   return groups;
 };
+// the cells the clues of a tip settle together, for a tip that passed over the easiest step (`pastDeadEnd`)
+const pastGroup = (board, open, tip) => {
+  const key = [...tip.from, ...(tip.total ? ['total'] : [])].sort().join(',');
+  for (const useTotal of [false, true]) {
+    const s = createSolver({ ...board, open: Uint8Array.from(open) }, { useTotal });
+    for (let g = 2; g <= 5; g++) {
+      const found = s.peek(g);
+      if ([...(found.get(tip.cell)?.srcs ?? [])].sort().join(',') !== key) continue;
+      return [...found.keys()].filter((c) => [...found.get(c).srcs].sort().join(',') === key);
+    }
+  }
+  return [tip.cell];
+};
 const rows = {};
 for (const l of pack) {
   const board = parse(l);
   const open = Uint8Array.from(board.open);
-  const r = (rows[l.tier] ??= { easy: 0, easyDead: 0, easyDeadAlt: 0, hard: 0, hardDead: 0, hardDeadAlt: 0, mute: 0, muteDead: 0 });
+  const r = (rows[l.tier] ??= { easy: 0, easyDead: 0, easyDeadAlt: 0, hard: 0, hardDead: 0, hardDeadAlt: 0, past: 0, pastDead: 0, mute: 0, muteDead: 0 });
   for (let guard = 0; guard < 3000; guard++) {
-    const tip = findTip(board, open);
+    const tip = findTip(board, open, { top: l.tier });
     if (!tip) break;
     const groups = direct(board, open), before = flat(groups);
     const easy = tip.tech === 'single' || tip.tech === 'run';
     const steps = easy ? groups : harder(board, open);
-    const mine = [...steps.values()].find((g) => g.includes(tip.cell)) ?? [tip.cell];
+    // (a tip on a cell the easiest step does not settle passed over that step)
+    const past = ![...steps.values()].some((g) => g.includes(tip.cell));
+    const mine = past ? pastGroup(board, open, tip) : [...steps.values()].find((g) => g.includes(tip.cell));
     const fresh = freshAfter(board, open, mine, before);
     const left = board.honey.length - open.reduce((a, b) => a + b, 0) - mine.length;
     const mute = tip.honey ? board.mark[tip.cell] !== RADIUS : board.mark[tip.cell] === HIDDEN;
     const dead = !fresh && left > 0;
     if (mute) { r.mute++; if (dead) r.muteDead++; }
-    if (easy) {
+    if (past) { r.past++; if (dead) r.pastDead++; }
+    else if (easy) {
       r.easy++;
       if (dead) { r.easyDead++; if ([...groups.values()].some((g) => g !== mine && freshAfter(board, open, g, before) > 0)) r.easyDeadAlt++; }
     } else {
@@ -72,7 +88,7 @@ for (const l of pack) {
     for (const c of mine) open[c] = 1;
   }
 }
-console.log('tier | one-clue tips | lead nowhere | of those: another clue in view led on | harder tips | lead nowhere | of those: other clues of that step led on | tips on honey or "?" | lead nowhere');
-const sum = { easy: 0, easyDead: 0, easyDeadAlt: 0, hard: 0, hardDead: 0, hardDeadAlt: 0, mute: 0, muteDead: 0 };
-for (const [t, r] of Object.entries(rows)) { console.log(t, '|', r.easy, '|', r.easyDead, '|', r.easyDeadAlt, '|', r.hard, '|', r.hardDead, '|', r.hardDeadAlt, '|', r.mute, '|', r.muteDead); for (const k in sum) sum[k] += r[k]; }
-console.log('all', '|', sum.easy, '|', sum.easyDead, '|', sum.easyDeadAlt, '|', sum.hard, '|', sum.hardDead, '|', sum.hardDeadAlt, '|', sum.mute, '|', sum.muteDead);
+console.log('tier | one-clue tips | lead nowhere | of those: another clue in view led on | harder tips | lead nowhere | of those: other clues of that step led on | tips past an easier step | lead nowhere | tips on honey or "?" | lead nowhere');
+const sum = { easy: 0, easyDead: 0, easyDeadAlt: 0, hard: 0, hardDead: 0, hardDeadAlt: 0, past: 0, pastDead: 0, mute: 0, muteDead: 0 };
+for (const [t, r] of Object.entries(rows)) { console.log(t, '|', r.easy, '|', r.easyDead, '|', r.easyDeadAlt, '|', r.hard, '|', r.hardDead, '|', r.hardDeadAlt, '|', r.past, '|', r.pastDead, '|', r.mute, '|', r.muteDead); for (const k in sum) sum[k] += r[k]; }
+console.log('all', '|', sum.easy, '|', sum.easyDead, '|', sum.easyDeadAlt, '|', sum.hard, '|', sum.hardDead, '|', sum.hardDeadAlt, '|', sum.past, '|', sum.pastDead, '|', sum.mute, '|', sum.muteDead);
