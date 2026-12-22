@@ -133,8 +133,8 @@ app chose for the device and the day in the player's time zone, nothing else abo
 sign-in: everyone who plays counts. While signed in, the device's time (its earlier time too) counts for the account,
 and the settings show the player their own statistics (`GET /api/account/stats`): time per game, days played, days in
 a row and their levels; signed out, what the device itself played in the last 40 days. Deleting the account keeps
-the time, without the link to the account, and the device starts over with a new id. Time that is an account's stays
-with it when another account signs in on the same device.
+the time, without the link to the account. Time that was an account's never goes to
+another one that signs in on the same device; a day both played the same game there is the first one's.
 
 Admins see the statistics of all players at `/admin/stats` (the settings link there): players per day, week and
 month, how many come back (day 1, 7 and 30, and weekly cohorts), the hours played per game, day, month and day of the
@@ -271,7 +271,9 @@ keeps the app and all levels on the device, looks for new levels when it starts 
 new app version in the background: the overview then offers "Reload", and otherwise the next start uses it.
 
 **This needs HTTPS.** Browsers run service workers only on HTTPS or `localhost`; over plain `http://nas:8080` the
-game plays but cannot be used offline. Put a reverse proxy with a certificate (or Tailscale) in front of the server.
+game plays but cannot be used offline. Put a reverse proxy with a certificate (or Tailscale) in front of the server, and have
+it pass the player's address in `X-Forwarded-For`: the limit on play time sent (`server/internal/auth/limit.go`) goes by
+it, and without it all players share one.
 
 The icons in `web/public/` are drawn by `node tools/make-icons.mjs`.
 

@@ -88,6 +88,19 @@ func TestRecordKeepsTheLargerTotalAndLinksTheAccount(t *testing.T) {
 	if s, user := seconds(t, d, dev, "crates", "2026-12-21"); s != 400 || user.Valid {
 		t.Fatalf("after deleting the account: %d %v", s, user)
 	}
+	// and is nobody's from then on, whoever signs in on the device next
+	if err := Record(ctx, d, dev, 8, []Entry{{"2026-12-21", "crates", 450}, {"2026-12-21", "bubbles", 5}}, now); err != nil {
+		t.Fatal(err)
+	}
+	if s, user := seconds(t, d, dev, "crates", "2026-12-21"); s != 450 || user.Valid {
+		t.Fatalf("a deleted account's time taken over: %d %v", s, user)
+	}
+	if _, user := seconds(t, d, dev, "other", "2026-12-20"); user.Valid {
+		t.Fatalf("a deleted account's earlier time taken over: %v", user)
+	}
+	if _, user := seconds(t, d, dev, "bubbles", "2026-12-21"); user.Int64 != 8 {
+		t.Fatalf("new time: %v", user)
+	}
 }
 
 func TestReport(t *testing.T) {

@@ -20,10 +20,16 @@ func TestLimiter(t *testing.T) {
 		t.Fatal("it fills up again by the second")
 	}
 	for i := range maxBuckets + 5 {
-		l.take(fmt.Sprint(i), 1, now.Add(time.Duration(i)*time.Second))
+		l.take(fmt.Sprint(i), 10, now) // none fills up meanwhile
 	}
-	if len(l.buckets) > maxBuckets {
+	if len(l.buckets) > maxBuckets+1 {
 		t.Fatalf("%d buckets kept", len(l.buckets))
+	}
+	if l.take("one more", 1, now) {
+		t.Fatal("new addresses share a bucket while there are too many")
+	}
+	if !l.take("one more", 1, now.Add(time.Minute)) || len(l.buckets) > 2 {
+		t.Fatalf("full buckets are forgotten: %d kept", len(l.buckets))
 	}
 }
 
@@ -35,6 +41,8 @@ func TestClientAddr(t *testing.T) {
 		{"172.17.0.1:1234", "", "172.17.0.1"},
 		{"[::1]:1234", "2001:db8:1:2:3:4:5:6", "2001:db8:1:2::/64"},
 		{"127.0.0.1:1234", "nonsense", "127.0.0.1"},
+		{"127.0.0.1:1234", "203.0.113.4:5555", "203.0.113.4"},
+		{"100.100.1.2:1234", "203.0.113.4", "203.0.113.4"},
 	} {
 		r := httptest.NewRequest("POST", "/api/activity", nil)
 		r.RemoteAddr = c.remote

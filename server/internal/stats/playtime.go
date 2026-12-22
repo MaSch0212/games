@@ -16,7 +16,8 @@ import (
 const Other = "other"
 
 const (
-	maxEntries = 400   // a device that was offline for a long time sends at most this many days and games at once
+	// MaxEntries: a device that was offline for a long time sends at most this many days and games at once.
+	MaxEntries = 400
 	maxDay     = 86400 // seconds in a day
 	pastDays   = 60    // a day older than this is no longer taken
 )
@@ -55,11 +56,11 @@ func ValidDay(day string) bool {
 
 // Record keeps a device's totals: per day and game the larger value wins, so sending a total again changes nothing.
 // With user set (the device is signed in), the device's time, the earlier too, counts for that account; time that is an
-// account's already stays with it, so a second account on the device takes over nothing (a day both played on it is
+// account's already stays with it, or nobody's once that account is deleted, so a second account on the device takes over nothing (a day both played on it is
 // the first one's). Days that lie
 // too far in the past or the future, unknown games and impossible totals are left out.
 func Record(ctx context.Context, d *sql.DB, device string, user int64, entries []Entry, now time.Time) error {
-	if !deviceID.MatchString(device) || len(entries) > maxEntries {
+	if !deviceID.MatchString(device) || len(entries) > MaxEntries {
 		return ErrInvalid
 	}
 	now = now.UTC()
@@ -79,16 +80,16 @@ func Record(ctx context.Context, d *sql.DB, device string, user int64, entries [
 		if !Known(e.Game) || !ValidDay(e.Day) || e.Day < oldest || e.Day > newest || e.Seconds <= 0 || e.Seconds > maxDay {
 			continue
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO play_time (device, game, day, seconds, user_id, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+		if _, err := tx.ExecContext(ctx, `INSERT INTO play_time (device, game, day, seconds, user_id, owned, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?5 IS NOT NULL, ?6)
 			ON CONFLICT (device, game, day) DO UPDATE SET seconds = MAX(seconds, excluded.seconds),
-				user_id = COALESCE(user_id, excluded.user_id),
+				user_id = CASE WHEN owned THEN user_id ELSE excluded.user_id END, owned = MAX(owned, excluded.owned),
 				updated_at = CASE WHEN excluded.seconds > seconds THEN excluded.updated_at ELSE updated_at END`,
 			device, e.Game, e.Day, e.Seconds, owner, stamp); err != nil {
 			return err
 		}
 	}
 	if user != 0 {
-		if _, err := tx.ExecContext(ctx, `UPDATE play_time SET user_id = ? WHERE device = ? AND user_id IS NULL`, user, device); err != nil {
+		if _, err := tx.ExecContext(ctx, `UPDATE play_time SET user_id = ?, owned = 1 WHERE device = ? AND NOT owned`, user, device); err != nil {
 			return err
 		}
 	}

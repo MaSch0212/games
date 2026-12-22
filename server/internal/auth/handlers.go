@@ -39,7 +39,7 @@ type Service struct {
 	dev       bool
 
 	// play time comes without a session: each address may send a device's 40 days for some devices at once, and
-	// enough for a full school after that
+	// enough for hundreds of players behind it after that
 	activityLimit *limiter
 
 	// the admins' statistics as last made (adminStats)
@@ -54,7 +54,7 @@ func New(d *sql.DB, c Config) *Service {
 }
 
 func newService(d *sql.DB, c Config, ends map[string]endpoints, client *http.Client) *Service {
-	return &Service{db: d, secure: strings.HasPrefix(c.PublicURL, "https://"), providers: newProviders(c, ends, client), enabled: c.Enabled(), dev: c.Dev, activityLimit: newLimiter(2000, 1)}
+	return &Service{db: d, secure: strings.HasPrefix(c.PublicURL, "https://"), providers: newProviders(c, ends, client), enabled: c.Enabled(), dev: c.Dev, activityLimit: newLimiter(2000, 5)}
 }
 
 // Enabled lists the configured providers.
@@ -680,6 +680,10 @@ func (s *Service) activity(w http.ResponseWriter, r *http.Request) {
 		Entries []stats.Entry `json:"entries"`
 	}
 	if !decodeUpTo(w, r, &body, maxActivity) {
+		return
+	}
+	if len(body.Entries) > stats.MaxEntries {
+		writeError(w, http.StatusBadRequest, "invalid play time")
 		return
 	}
 	// (refused time waits on the device and comes with the next send)

@@ -15,6 +15,7 @@ type limiter struct {
 
 	mu      sync.Mutex
 	buckets map[string]bucket
+	swept   time.Time // when full buckets were last forgotten
 }
 
 type bucket struct {
@@ -22,8 +23,12 @@ type bucket struct {
 	at   time.Time
 }
 
-// maxBuckets: with more addresses than this, those with a full bucket again are forgotten.
-const maxBuckets = 10_000
+// maxBuckets: with this many addresses, those with a full bucket again are forgotten (looked for every sweepEvery at
+// most), and while there are still that many, new addresses share one bucket.
+const (
+	maxBuckets = 10_000
+	sweepEvery = 10 * time.Second
+)
 
 func newLimiter(burst, perSecond float64) *limiter {
 	return &limiter{burst: burst, perSecond: perSecond, buckets: map[string]bucket{}}
@@ -36,12 +41,16 @@ func (l *limiter) take(key string, n float64, now time.Time) bool {
 	refilled := func(b bucket) float64 {
 		return min(l.burst, b.left+max(0, now.Sub(b.at).Seconds())*l.perSecond)
 	}
-	if len(l.buckets) >= maxBuckets {
+	if len(l.buckets) >= maxBuckets && now.Sub(l.swept) >= sweepEvery {
+		l.swept = now
 		for k, b := range l.buckets {
 			if refilled(b) >= l.burst {
 				delete(l.buckets, k)
 			}
 		}
+	}
+	if _, known := l.buckets[key]; !known && len(l.buckets) >= maxBuckets {
+		key = ""
 	}
 	left := l.burst
 	if b, ok := l.buckets[key]; ok {
@@ -55,8 +64,11 @@ func (l *limiter) take(key string, n float64, now time.Time) bool {
 	return ok
 }
 
+// tailnet: the addresses Tailscale gives machines.
+var tailnet = netip.MustParsePrefix("100.64.0.0/10")
+
 // clientAddr is the address a request came from, for limiter: behind a reverse proxy (the connection comes from this
-// machine or its network) the last one the proxy noted, which a client cannot choose. An IPv6 client has a whole /64.
+// machine, its network or its tailnet) the last one the proxy noted, which a client cannot choose. An IPv6 client has a whole /64.
 func clientAddr(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -66,11 +78,14 @@ func clientAddr(r *http.Request) string {
 	if err != nil {
 		return host
 	}
-	if ip = ip.Unmap(); ip.IsLoopback() || ip.IsPrivate() {
+	if ip = ip.Unmap(); ip.IsLoopback() || ip.IsPrivate() || tailnet.Contains(ip) {
 		if all := r.Header.Values("X-Forwarded-For"); len(all) > 0 {
 			parts := strings.Split(all[len(all)-1], ",")
-			if from, err := netip.ParseAddr(strings.TrimSpace(parts[len(parts)-1])); err == nil {
+			last := strings.TrimSpace(parts[len(parts)-1])
+			if from, err := netip.ParseAddr(last); err == nil {
 				ip = from.Unmap()
+			} else if from, err := netip.ParseAddrPort(last); err == nil { // (some proxies note the port too)
+				ip = from.Addr().Unmap()
 			}
 		}
 	}
