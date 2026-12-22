@@ -783,7 +783,7 @@ list.
   introduction (the owner, 2026-12-22: "Keep them there").
 - Hive is in Beta: the campaign may be built anew with new ids.
 
-## Open decisions (the owner's)
+## The decisions (all made, 2026-12-22)
 
 1. **The campaign's shape: decided and built** (2026-12-22, the finding "the campaign made anew"). As proposed: a teaching part (each clue with a few Easy, then a few Medium
    levels on small hexagon boards, no Hard; octagons and blocks each in a chapter of their own later, a tier lower),
@@ -797,27 +797,26 @@ list.
    the first Hard; three clues before Expert; Master has no technique of its own now): a small hexagon board with
    counts where it is needed once at an obvious spot. Built with the campaign (2026-12-22): the build picks such a
    level from generated ones, the generator is as it was.
-3. **Extreme.** The owner (2026-12-22): no trials there either; "a lof of 3-type-clues and other harder clues which
-   should be capped on master", so Master's steps without Master's cap (`masterMax`), perhaps in wider windows. Not
-   built. Endless only, as a task of its own (a sixth tier touches points, the pips and the server for all three
-   games, `docs/game-frame.md`). Open with it: whether its harder steps are spaced out as everywhere else.
-4. **Par.** Fitted to the owner's round 2 times (2026-12-22): one player, 26 levels, no Master. To be checked with
-   round 3's times. The leaderboard's points still wait.
-5. **Octagons and blocks.** Whether the relief is enough, and what an Easy on blocks should be: its difficulty is
-   seeing a cell's neighbours, which no rating changes. A press on a clue that lights the cells it counts would help
-   more than any rule (not looked into).
-6. **Medium is minimal.** The generator thins a Medium down to two or three hard steps; a Master with only counts
-   often has just two of its hardest. Fine or too thin: by the owner's verdicts.
-7. **The texts.** The guide is rewritten as worked examples (the finding of 2026-12-22, "the guide explains too
-   little"); their sentences are new and the owner has not read them yet. Still as they were: the tips' lines and the
-   tutorial's cards (`web/src/hive/strings.ts`: `tech.*.tip`, `scene.*`, `feat.*`). Decided for the tips' lines: they
-   name the technique and say what to look for, and leave the working out to the player; whether a line per
-   variation (seventeen, as the guide has examples) would say that better than one per technique is open.
-8. **A tip that leads nowhere.** It still happens when nothing up to the level's grade leads on (see the finding of
-   2026-12-22). Open: whether such a tip should say so, or not use up a tip.
-9. **Merging and release.** The branch goes to `main` by rebase (the owner's rule: linear history, push to `main`).
-   That releases the new Endless, daily and holiday levels while the campaign is still the old one: better together
-   with the campaign's rebuild. A What's new entry is the owner's call.
+3. **Extreme: decided** (the owner, 2026-12-22: "Build it now", "No spacing"). A sixth difficulty for Endless only:
+   Master's kinds of step without Master's cap on how many (`masterMax`), no trials, and its harder steps may follow
+   each other directly (the one difficulty without the spacing). On the device only, as all of Endless: no points.
+4. **Par and points: decided** (the owner, 2026-12-22: "Keep both, refit later"). The par stays as fitted to round 2,
+   the leaderboard's points as Crates'. Both are refitted from the times the server stores per win, once real
+   players have played for some weeks (points are worked out on every request: no migration).
+5. **Octagons and blocks: decided** (the owner, 2026-12-22). A press on an open clue lights the cells it counts, on
+   every board, hexagons too: it shows neighbours, never an answer, costs nothing and is no tip. Octagon and block
+   levels stay a difficulty lower in the campaign.
+6. **Medium is minimal: decided, it stays** (the owner, 2026-12-22: "Keep it").
+7. **The texts: decided** (the owner, 2026-12-22). A tip's line is per variation (seventeen, as the guide has
+   examples), still naming the technique and what to look for and leaving the working out to the player. Every text
+   (guide, tips, tutorial cards, English and German) goes on one page for the owner to read; what they find unclear
+   is fixed then.
+8. **A tip that leads nowhere: decided** (the owner, 2026-12-22: "Say so, and cost nothing"). Its note says that
+   nothing follows from the cell directly, and the tip is not used up; the win still counts as helped.
+9. **Merging and release: decided** (the owner, 2026-12-22: "You tell me when"). Everything is built on the branch;
+   it goes to `main` by rebase (linear history) only on the owner's word. The release is theirs (the Release workflow).
+
+Also decided that day: a lesson's tile keeps the violet corner ("The violet corner is good, so keep it").
 
 ## Next steps
 
