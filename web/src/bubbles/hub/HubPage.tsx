@@ -9,6 +9,7 @@ import { HeadLinks } from '../../shared/account-ui';
 import { Icon } from '../../shared/Icon';
 import { createLevelFilters, filterText, Filters, goalText, nextUpOf } from '../../shared/LevelFilters';
 import { missing } from '../state/filters';
+import { UpdateNotice } from '../../shared/UpdateNotice';
 import { VirtualGrid } from '../../shared/VirtualGrid';
 import { usePageClass } from '../../shared/page';
 import { setTesting, testing } from '../../crates/state/testing';
@@ -93,6 +94,7 @@ export function HubPage() {
           </p>
         )}
       </Show>
+      <UpdateNotice />
       <main>
         <section role="tabpanel">
         <Switch>
