@@ -20,6 +20,7 @@ import { UNIT } from '../core/tilings/blocks.js';
 import { cornerJoints } from '../core/tilings/joints.js';
 import { badgeAt, badgesOf, patchAt, patchEdges } from './patches.js';
 import { capVariant, decorateCap, drawBat, drawLedgeDecor, drawPuff, drawTrail } from './festive.js';
+import { drawBee, drawHat, drawSmokerCan } from './keeper.js';
 import { lowerChain, pickCell, scaled, shapePath, standPath, upperChain } from './shape-path.js';
 
 const IDLE_FPS = 24;
@@ -689,26 +690,10 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     drawLedgeDecor(ctx, deco, { top, w, H, r: PR, px: PX, sx: PX + PR * 2.05, now });
   }
 
-  /** The smoker: a tin can with a hinged spout lid, and its leather bellows; smoke curls from the spout. */
+  /** The smoker beside him; smoke curls from the spout. */
   function drawSmoker(now) {
     const r = PR, bx = PX + r * 2.05, base = pimY() + r * 0.9, h = r * 1.15, w = r * 0.72;
-    // bellows behind the can: two boards and the leather between them
-    ctx.fillStyle = '#7b4a22'; ctx.strokeStyle = '#3d2410'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(bx + w * 0.45, base - h * 0.15); ctx.lineTo(bx + w * 1.25, base - h * 0.3); ctx.lineTo(bx + w * 1.15, base - h * 0.95); ctx.lineTo(bx + w * 0.45, base - h * 0.85); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(40, 20, 6, 0.5)';
-    for (const f of [0.35, 0.55, 0.75]) { ctx.beginPath(); ctx.moveTo(bx + w * (0.5 + f * 0.7), base - h * (0.18 + f * 0.1)); ctx.lineTo(bx + w * (0.5 + f * 0.62), base - h * (0.88 - f * 0.05)); ctx.stroke(); }
-    ctx.fillStyle = '#c99a5b';
-    ctx.beginPath(); ctx.roundRect(bx + w * 1.12, base - h * 1.0, w * 0.2, h * 0.75, 2); ctx.fill(); ctx.stroke();
-    // the can
-    const tin = ctx.createLinearGradient(bx - w / 2, 0, bx + w / 2, 0);
-    tin.addColorStop(0, '#7d8794'); tin.addColorStop(0.35, '#e3e8ee'); tin.addColorStop(1, '#8c96a3');
-    ctx.fillStyle = tin; ctx.strokeStyle = '#4b535e';
-    ctx.beginPath(); ctx.roundRect(bx - w / 2, base - h * 0.78, w, h * 0.78, r * 0.08); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(60, 66, 76, 0.45)'; ctx.fillRect(bx - w / 2, base - h * 0.3, w, h * 0.07);
-    // the lid: a cone up to a spout bent toward the comb
-    ctx.fillStyle = tin;
-    ctx.beginPath(); ctx.moveTo(bx - w / 2, base - h * 0.78); ctx.quadraticCurveTo(bx - w * 0.2, base - h * 1.12, bx + w * 0.02, base - h * 1.18);
-    ctx.lineTo(bx + w * 0.22, base - h * 1.22); ctx.lineTo(bx + w * 0.26, base - h * 1.08); ctx.quadraticCurveTo(bx + w * 0.4, base - h * 0.95, bx + w / 2, base - h * 0.78); ctx.closePath(); ctx.fill(); ctx.stroke();
+    drawSmokerCan(ctx, bx, base, r);
     smoke.forEach((p, i) => {
       const a = (now - p.t0) / 1800;
       if (a < 0 || a >= 1) return;
@@ -760,24 +745,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     if (lift) o.lift = lift;
     drawPlayer(px, py, t, 1, o);
     const ry = r * (o.sy ?? 1), cy = py + r - ry - lift * t, top = cy - ry;
-    if (!outfit()) {
-      // the beekeeper's hat: a straw brim with a veil hanging at the back and the sides, the face left free
-      ctx.fillStyle = 'rgba(240, 240, 235, 0.3)';
-      for (const s of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(px + s * r * 1.25, top + r * 0.2); ctx.lineTo(px + s * r * 0.86, top + r * 0.2);
-        ctx.quadraticCurveTo(px + s * r * 1.02, top + r * 0.8, px + s * r * 0.95, top + r * 1.25); ctx.lineTo(px + s * r * 1.2, top + r * 1.15);
-        ctx.closePath(); ctx.fill();
-      }
-      ctx.strokeStyle = 'rgba(60, 60, 60, 0.25)'; ctx.lineWidth = 0.8;
-      for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const x = px + s * r * (0.92 + k * 0.11); ctx.beginPath(); ctx.moveTo(x, top + r * 0.22); ctx.lineTo(x + s * r * 0.04, top + r * 1.2); ctx.stroke(); }
-      ctx.fillStyle = '#e9cf8a'; ctx.strokeStyle = 'rgba(120, 90, 30, 0.6)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.ellipse(px, top + r * 0.16, r * 1.3, r * 0.22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#d7b866';
-      ctx.beginPath(); ctx.ellipse(px, top - r * 0.08, r * 0.62, r * 0.36, 0, Math.PI, 0); ctx.fill();
-      ctx.fillRect(px - r * 0.62, top - r * 0.08, r * 1.24, r * 0.22);
-      ctx.fillStyle = '#8a5a1c'; ctx.fillRect(px - r * 0.62, top + r * 0.02, r * 1.24, r * 0.08);
-    }
+    if (!outfit()) drawHat(ctx, px, top, r); // (a holiday outfit has its own)
     // the "!": over the hat, longer than the shocked face, fading at its end
     if (flinch >= 0 && flinch < FLINCH_MS) {
       const k = Math.min(1, flinch / 150, (FLINCH_MS - flinch) / 300); // pops in, stays, fades
@@ -826,19 +794,6 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     ctx.fillStyle = C.signLabel; ctx.font = labelFont;
     ctx.fillText(label, mid, h * 0.27);
     ctx.restore();
-  }
-
-  function drawBee(g, x, y, s, a) {
-    g.save();
-    g.translate(x, y); g.rotate(a);
-    g.fillStyle = 'rgba(255, 255, 255, 0.75)';
-    g.beginPath(); g.ellipse(-s * 0.1, -s * 0.55, s * 0.35, s * 0.2, -0.4, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.ellipse(s * 0.15, -s * 0.55, s * 0.35, s * 0.2, 0.4, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#f6c22e';
-    g.beginPath(); g.ellipse(0, 0, s * 0.6, s * 0.4, 0, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#2a1d0e';
-    for (const k of [-0.2, 0.15]) g.fillRect(s * k, -s * 0.38, s * 0.14, s * 0.76);
-    g.restore();
   }
 
   const idle = () => {
