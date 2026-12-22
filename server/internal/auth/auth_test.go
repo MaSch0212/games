@@ -835,6 +835,18 @@ func TestStatisticsAreForAdminsOnly(t *testing.T) {
 	if status != http.StatusOK || report["overview"].(map[string]any)["devices"] != 2.0 || report["overview"].(map[string]any)["accounts"] != 1.0 {
 		t.Fatalf("report: %d %v", status, report["overview"])
 	}
+	// anyone may send play time, but not without end, nor a huge body
+	many := `{"device":"cccccccc-cccc","entries":[` + strings.Repeat(`{"day":"`+today+`","game":"hive","seconds":1},`, 399) + `{"day":"` + today + `","game":"hive","seconds":1}]}`
+	last := 0
+	for range 5 {
+		last = post(browser(), "application/json", many)
+	}
+	if last != http.StatusTooManyRequests {
+		t.Fatalf("play time without end: %d", last)
+	}
+	if status := post(browser(), "application/json", `{"device":"`+strings.Repeat("x", 1<<17)+`"}`); status != http.StatusRequestEntityTooLarge {
+		t.Fatalf("a huge body: %d", status)
+	}
 	if err := accounts.SetAdmin(context.Background(), w.db, "nobody", true); err != accounts.ErrNoSuchPlayer {
 		t.Fatalf("unknown player: %v", err)
 	}

@@ -138,7 +138,7 @@ func reratedHive(ctx context.Context, id, data string) (string, error) {
 // (an earlier build of this make did that to the old level as it stored the new one; no release did).
 // A level that cannot be rated moves as it is, so it never holds up the levels of this make.
 // All levels move in one step; with none to move this is one query.
-func MoveHiveLegacy(ctx context.Context, d *sql.DB, now time.Time) error {
+func MoveHiveLegacy(ctx context.Context, d *sql.DB, clock func() time.Time) error {
 	type old struct {
 		id, collection, data string
 	}
@@ -179,7 +179,7 @@ func MoveHiveLegacy(ctx context.Context, d *sql.DB, now time.Time) error {
 		rated[i] = data
 	}
 
-	today := Today(now)
+	today := Today(clock()) // (after the rating: that can take a while)
 	tx, err := d.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -296,7 +296,7 @@ func hiveHolidaysWanted(ctx context.Context, d *sql.DB, now time.Time) ([]Holida
 // make anew (hiveDailyWanted), one after the other. Before that the levels of an older make become Legacy levels
 // (MoveHiveLegacy). It returns when they are done or ctx ends.
 func FillHiveDaily(ctx context.Context, d *sql.DB, now func() time.Time) error {
-	if err := MoveHiveLegacy(ctx, d, now()); err != nil {
+	if err := MoveHiveLegacy(ctx, d, now); err != nil {
 		return err
 	}
 	dates, err := hiveDailyWanted(ctx, d, now())
@@ -329,7 +329,7 @@ func FillHiveDaily(ctx context.Context, d *sql.DB, now func() time.Time) error {
 // FillHolidays), then those to make anew (hiveHolidaysWanted). Before that the levels of an older make become Legacy
 // levels (MoveHiveLegacy).
 func FillHiveHolidays(ctx context.Context, d *sql.DB, now func() time.Time) error {
-	if err := MoveHiveLegacy(ctx, d, now()); err != nil {
+	if err := MoveHiveLegacy(ctx, d, now); err != nil {
 		return err
 	}
 	failed := map[HolidayRef]bool{}

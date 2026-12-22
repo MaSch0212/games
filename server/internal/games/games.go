@@ -11,7 +11,7 @@ type Game struct {
 	Daily    string   // one level a day (daily)
 	Holiday  string   // the holiday levels (daily)
 	Other    []string // further collections whose progress is kept (the players' own levels)
-	// Legacy: the collections of the levels the game had before a rework (Hive). They keep their ids, so the results on
+	// Legacy: the campaign, the daily challenges and the holiday levels, in this order: the collections of the levels the game had before a rework (Hive). They keep their ids, so the results on
 	// them stay and progress on them is kept like on the others; they have a leaderboard of their own and count nowhere
 	// else.
 	Legacy []string

@@ -54,7 +54,7 @@ const { lang, t } = createI18n({
     timeGames: 'Time per game', timeMonths: 'Time per month', total: 'Total', last7: '7 days', last30: '30 days', devices: 'Players', perDay: 'Per player and day',
     sessions: 'Time a player plays on a day', sessionsNote: 'Each player\u2019s days of the last 30, by the time played that day.', days: 'Days',
     weekdays: 'Time by day of the week', weekdaysNote: 'The last 12 weeks.', month: 'Month', day: 'Day',
-    levels: 'Levels', results: '{n} results', resultsAccounts: 'Accounts with a result', campaign: 'Campaign', daily: 'Daily', holiday: 'Holiday', community: 'Shared levels',
+    levels: 'Levels', results: '{n} results', resultsAccounts: 'Accounts with a result', campaign: 'Campaign', daily: 'Daily', holiday: 'Holiday', legacy: 'Legacy', community: 'Shared levels',
     assisted: 'Only with a tip', recent: 'New or better results in 7 days', ratings: 'Ratings', avgStars: '{n} stars on average',
     funnel: 'Campaign: accounts that solved each level', funnelNote: 'Level number along the bottom. The biggest drops:', level: 'Level',
     drop: 'Level {n}: {p} of those who solved the one before', dailyRows: 'The last 14 daily challenges', solved: 'Solved', onTime: 'On the day', later: 'Solved later',
@@ -80,7 +80,7 @@ const { lang, t } = createI18n({
     timeGames: 'Zeit pro Spiel', timeMonths: 'Zeit pro Monat', total: 'Gesamt', last7: '7 Tage', last30: '30 Tage', devices: 'Spieler', perDay: 'Pro Spieler und Tag',
     sessions: 'Spielzeit eines Spielers an einem Tag', sessionsNote: 'Die Tage jedes Spielers der letzten 30, nach der an dem Tag gespielten Zeit.', days: 'Tage',
     weekdays: 'Zeit nach Wochentag', weekdaysNote: 'Die letzten 12 Wochen.', month: 'Monat', day: 'Tag',
-    levels: 'Level', results: '{n} Ergebnisse', resultsAccounts: 'Konten mit einem Ergebnis', campaign: 'Kampagne', daily: 'Tagesaufgaben', holiday: 'Feiertage', community: 'Geteilte Level',
+    levels: 'Level', results: '{n} Ergebnisse', resultsAccounts: 'Konten mit einem Ergebnis', campaign: 'Kampagne', daily: 'Tagesaufgaben', holiday: 'Feiertage', legacy: 'Legacy', community: 'Geteilte Level',
     assisted: 'Nur mit Tipp', recent: 'Neue oder bessere Ergebnisse in 7 Tagen', ratings: 'Bewertungen', avgStars: 'im Schnitt {n} Sterne',
     funnel: 'Kampagne: Konten, die jedes Level gelöst haben', funnelNote: 'Unten die Levelnummer. Die größten Einbrüche:', level: 'Level',
     drop: 'Level {n}: {p} derer, die das vorige gelöst haben', dailyRows: 'Die letzten 14 Tagesaufgaben', solved: 'Gelöst', onTime: 'Am selben Tag', later: 'Später gelöst',
@@ -168,7 +168,7 @@ function GameSection(props: { g: Game }) {
         <Tile label={t('ratings')} value={fmt(g().ratings)} note={g().ratings ? t('avgStars', { n: g().ratingAvg.toLocaleString(lang, { maximumFractionDigits: 1 }) }) : undefined} />
       </div>
       <h3>{t('levels')}</h3>
-      <Bars format={fmt} rows={['campaign', 'daily', 'holiday', 'community'].map((k) => ({ key: g().id, label: t(k), value: g().results[k] ?? 0 }))} />
+      <Bars format={fmt} rows={['campaign', 'daily', 'holiday', ...(g().results.legacy ? ['legacy'] : []), 'community'].map((k) => ({ key: g().id, label: t(k), value: g().results[k] ?? 0 }))} />
       <p class="muted small">
         {t('assisted')}: {fmt(g().assisted)} ({pct(g().assisted, results())}) · {t('recent')}: {fmt(g().recent)} · {t('built')}: {fmt(g().built)} ({t('sharedN', { n: fmt(g().shared) })})
       </p>

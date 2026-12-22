@@ -133,7 +133,8 @@ app chose for the device and the day in the player's time zone, nothing else abo
 sign-in: everyone who plays counts. While signed in, the device's time (its earlier time too) counts for the account,
 and the settings show the player their own statistics (`GET /api/account/stats`): time per game, days played, days in
 a row and their levels; signed out, what the device itself played in the last 40 days. Deleting the account keeps
-the time, without the link to the account.
+the time, without the link to the account, and the device starts over with a new id. Time that is an account's stays
+with it when another account signs in on the same device.
 
 Admins see the statistics of all players at `/admin/stats` (the settings link there): players per day, week and
 month, how many come back (day 1, 7 and 30, and weekly cohorts), the hours played per game, day, month and day of the

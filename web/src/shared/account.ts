@@ -2,6 +2,7 @@
 // sign-in provider set up, nothing of it is shown. What the server last said is kept on the device, so the app knows
 // it offline too.
 import { createSignal } from 'solid-js';
+import { forgetPlayTime } from './playtime';
 
 /** 'dev': the test sign-in of a local development server (server -dev), which asks no provider. */
 export const PROVIDERS = ['google', 'microsoft', 'apple', 'github', 'dev'] as const;
@@ -221,6 +222,7 @@ export async function deleteAccount(): Promise<boolean> {
   setAccount(null);
   setSync({ status: 'idle' });
   store(SYNC_KEY, null);
+  forgetPlayTime(); // or the next account here would take its time over
   return true;
 }
 

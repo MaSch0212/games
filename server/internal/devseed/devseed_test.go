@@ -94,7 +94,7 @@ func TestSeededOldHiveLevelsBecomeLegacy(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC()
-	if err := daily.MoveHiveLegacy(ctx, d, now); err != nil {
+	if err := daily.MoveHiveLegacy(ctx, d, func() time.Time { return now }); err != nil {
 		t.Fatal(err)
 	}
 	legacy, err := daily.ReleasedHiveLegacy(ctx, d, now)

@@ -4,10 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/MaSch0212/games/server/internal/db"
+	"github.com/MaSch0212/games/server/internal/games"
 )
 
 func open(t *testing.T) *sql.DB {
@@ -67,6 +69,17 @@ func TestRecordKeepsTheLargerTotalAndLinksTheAccount(t *testing.T) {
 	}
 	if _, user := seconds(t, d, dev, "other", "2026-12-20"); user.Int64 != 7 {
 		t.Fatalf("earlier time not linked: %v", user)
+	}
+	// another account on the same device: what is an account's stays with it, only new time is the other's
+	d.Exec(`INSERT INTO users (id, created_at) VALUES (8, '2026-12-01T00:00:00Z')`)
+	if err := Record(ctx, d, dev, 8, []Entry{{"2026-12-21", "crates", 400}, {"2026-12-21", "hive", 50}}, now); err != nil {
+		t.Fatal(err)
+	}
+	if _, user := seconds(t, d, dev, "crates", "2026-12-21"); user.Int64 != 7 {
+		t.Fatalf("taken over: %v", user)
+	}
+	if _, user := seconds(t, d, dev, "hive", "2026-12-21"); user.Int64 != 8 {
+		t.Fatalf("the second account's: %v", user)
 	}
 	// the account goes, the time stays
 	if _, err := d.Exec(`DELETE FROM users WHERE id = 7`); err != nil {
@@ -132,9 +145,24 @@ func TestReport(t *testing.T) {
 	if len(c.Weeks) != 6 || c.Weeks[0] != 1 || c.Weeks[1] != 1 || c.Weeks[2] != 0 || c.Weeks[5] != 1 {
 		t.Fatalf("cohort: %+v (%+v)", c, r.Cohorts)
 	}
+	// the week of 2026-12-07: device b never came back, a 0 for each week since
+	for _, v := range r.Cohorts {
+		if v.Week == "2026-12-07" && !slices.Equal(v.Weeks, []int{1, 0, 0}) {
+			t.Fatalf("a cohort nobody came back from: %+v", v)
+		}
+	}
 	// the last 30 days per device and day: b's 2 min and c's 90 s, a's 10 min, 20 min and hour
 	if want := []int{2, 1, 1, 0, 1, 0}; len(r.Sessions) != len(want) || r.Sessions[0].Count != 2 || r.Sessions[1].Count != 1 || r.Sessions[2].Count != 1 || r.Sessions[4].Count != 1 {
 		t.Fatalf("sessions: %+v", r.Sessions)
+	}
+}
+
+func TestKindOf(t *testing.T) {
+	for collection, want := range map[string]string{"hive-campaign": "campaign", "hive-daily": "daily", "hive-holiday": "holiday",
+		"hive-legacy": "legacy", "hive-legacy-daily": "legacy", "hive-legacy-holiday": "legacy", "hive-community": "community"} {
+		if got := kindOf(games.Hive, collection); got != want {
+			t.Errorf("%s: %s, want %s", collection, got, want)
+		}
 	}
 }
 

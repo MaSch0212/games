@@ -85,13 +85,18 @@ func MergeGame(ctx context.Context, d *sql.DB, user int64, g games.Game, p Progr
 	t := stamp(now())
 	put, err := tx.PrepareContext(ctx, `
 		INSERT INTO progress (user_id, level_id, best, score, flawless, optimal, assisted, on_time, seconds, updated_at)
-		SELECT ?, id, ?, ?, ?, ?, ?, collection = ? AND ?, ?, ? FROM levels WHERE id = ? AND collection IN `+in(g)+`
+		SELECT ?, id, ?, ?, ?, ?, ?, collection IN (?, ?) AND ?, ?, ? FROM levels WHERE id = ? AND collection IN `+in(g)+`
 		ON CONFLICT (user_id, level_id) DO UPDATE SET
 			updated_at = CASE WHEN `+better+` THEN excluded.updated_at ELSE updated_at END,`+mergeProgress)
 	if err != nil {
 		return Progress{}, err
 	}
 	defer put.Close()
+	// a Legacy challenge won on its day but synced only now keeps that
+	legacyDaily := g.Daily
+	if len(g.Legacy) > 0 {
+		legacyDaily = g.Legacy[1]
+	}
 	moves := func(m map[string]int, id string) any {
 		if n, ok := m[id]; ok && n >= g.MinBest() && n <= maxMoves && !g.Scored {
 			return n
@@ -124,7 +129,7 @@ func MergeGame(ctx context.Context, d *sql.DB, user int64, g games.Game, p Progr
 		if n, ok := p.Time[id]; ok && best != nil && n >= 0 && n <= maxSeconds {
 			seconds = n
 		}
-		if _, err := put.ExecContext(ctx, user, best, points, won && p.Flawless[id], won && second, assisted, g.Daily, p.OnTime[id], seconds, t, id); err != nil {
+		if _, err := put.ExecContext(ctx, user, best, points, won && p.Flawless[id], won && second, assisted, g.Daily, legacyDaily, p.OnTime[id], seconds, t, id); err != nil {
 			return Progress{}, err
 		}
 	}

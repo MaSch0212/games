@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/MaSch0212/games/server/internal/accounts"
@@ -26,6 +27,7 @@ const (
 	sessionCookie = "games_session"
 	flowCookie    = "games_flow"
 	maxBody       = 2 << 20 // progress with every endless level of a device fits
+	maxActivity   = 1 << 16 // play time: as many days and games as stats.Record takes at once fit
 )
 
 // Service serves sign-in, the account and the synced progress.
@@ -35,6 +37,15 @@ type Service struct {
 	providers map[string]*provider
 	enabled   []string
 	dev       bool
+
+	// play time comes without a session: each address may send a device's 40 days for some devices at once, and
+	// enough for a full school after that
+	activityLimit *limiter
+
+	// the admins' statistics as last made (adminStats)
+	statsMu   sync.Mutex
+	stats     *stats.Report
+	statsTill time.Time
 }
 
 // New sets the service up. With no provider configured only GET /api/auth/providers exists, and it lists none.
@@ -43,7 +54,7 @@ func New(d *sql.DB, c Config) *Service {
 }
 
 func newService(d *sql.DB, c Config, ends map[string]endpoints, client *http.Client) *Service {
-	return &Service{db: d, secure: strings.HasPrefix(c.PublicURL, "https://"), providers: newProviders(c, ends, client), enabled: c.Enabled(), dev: c.Dev}
+	return &Service{db: d, secure: strings.HasPrefix(c.PublicURL, "https://"), providers: newProviders(c, ends, client), enabled: c.Enabled(), dev: c.Dev, activityLimit: newLimiter(2000, 1)}
 }
 
 // Enabled lists the configured providers.
@@ -191,8 +202,10 @@ func isJSON(r *http.Request) bool {
 	return kind == "application/json"
 }
 
-func decode(w http.ResponseWriter, r *http.Request, v any) bool {
-	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody)).Decode(v)
+func decode(w http.ResponseWriter, r *http.Request, v any) bool { return decodeUpTo(w, r, v, maxBody) }
+
+func decodeUpTo(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
+	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, limit)).Decode(v)
 	var tooLarge *http.MaxBytesError
 	switch {
 	case errors.As(err, &tooLarge):
@@ -666,7 +679,12 @@ func (s *Service) activity(w http.ResponseWriter, r *http.Request) {
 		Device  string        `json:"device"`
 		Entries []stats.Entry `json:"entries"`
 	}
-	if !decode(w, r, &body) {
+	if !decodeUpTo(w, r, &body, maxActivity) {
+		return
+	}
+	// (refused time waits on the device and comes with the next send)
+	if !s.activityLimit.take(clientAddr(r), float64(max(1, len(body.Entries))), time.Now()) {
+		writeError(w, http.StatusTooManyRequests, "too much at once")
 		return
 	}
 	var user int64
@@ -701,12 +719,30 @@ func (s *Service) myStats(w http.ResponseWriter, r *http.Request, user int64) {
 	writeJSON(w, http.StatusOK, m)
 }
 
+// adminStats: every player's numbers. With much play time counting them takes seconds, during which nothing else reads
+// the database, so a report is given out again for ten times as long as it took to make (a quick one is made anew).
 func (s *Service) adminStats(w http.ResponseWriter, r *http.Request, user int64) {
-	report, err := stats.Make(r.Context(), s.db, time.Now())
+	report, err := s.report(r.Context())
 	if err != nil {
 		log.Printf("admin stats: %v", err)
 		writeError(w, http.StatusInternalServerError, "could not make the statistics")
 		return
 	}
 	writeJSON(w, http.StatusOK, report)
+}
+
+func (s *Service) report(ctx context.Context) (*stats.Report, error) {
+	s.statsMu.Lock()
+	defer s.statsMu.Unlock()
+	start := time.Now()
+	if s.stats != nil && start.Before(s.statsTill) {
+		return s.stats, nil
+	}
+	made, err := stats.Make(ctx, s.db, start)
+	if err != nil {
+		return nil, err
+	}
+	end := time.Now()
+	s.stats, s.statsTill = &made, end.Add(10*end.Sub(start))
+	return s.stats, nil
 }

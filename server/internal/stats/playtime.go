@@ -54,7 +54,9 @@ func ValidDay(day string) bool {
 }
 
 // Record keeps a device's totals: per day and game the larger value wins, so sending a total again changes nothing.
-// With user set (the device is signed in), the device's time, the earlier too, counts for that account. Days that lie
+// With user set (the device is signed in), the device's time, the earlier too, counts for that account; time that is an
+// account's already stays with it, so a second account on the device takes over nothing (a day both played on it is
+// the first one's). Days that lie
 // too far in the past or the future, unknown games and impossible totals are left out.
 func Record(ctx context.Context, d *sql.DB, device string, user int64, entries []Entry, now time.Time) error {
 	if !deviceID.MatchString(device) || len(entries) > maxEntries {
@@ -79,7 +81,7 @@ func Record(ctx context.Context, d *sql.DB, device string, user int64, entries [
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT INTO play_time (device, game, day, seconds, user_id, updated_at) VALUES (?, ?, ?, ?, ?, ?)
 			ON CONFLICT (device, game, day) DO UPDATE SET seconds = MAX(seconds, excluded.seconds),
-				user_id = COALESCE(excluded.user_id, user_id),
+				user_id = COALESCE(user_id, excluded.user_id),
 				updated_at = CASE WHEN excluded.seconds > seconds THEN excluded.updated_at ELSE updated_at END`,
 			device, e.Game, e.Day, e.Seconds, owner, stamp); err != nil {
 			return err

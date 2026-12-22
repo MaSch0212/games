@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/MaSch0212/games/server/internal/games"
@@ -386,6 +387,13 @@ func Make(ctx context.Context, d *sql.DB, now time.Time) (Report, error) {
 		}
 		return nil
 	})
+	// up to this week: one that nobody came back in is a 0, not a gap
+	for i := range r.Cohorts {
+		c := &r.Cohorts[i]
+		for week, _ := time.Parse(time.DateOnly, c.Week); week.AddDate(0, 0, 7*len(c.Weeks)).Format(time.DateOnly) <= today; {
+			c.Weeks = append(c.Weeks, 0)
+		}
+	}
 
 	// how long a device plays on a day
 	counts := make([]int, len(sessionBuckets))
@@ -479,7 +487,7 @@ func gameOf(collection string) string {
 	return ""
 }
 
-// kindOf: campaign, daily, holiday or community.
+// kindOf: campaign, daily, holiday, legacy or community.
 func kindOf(g games.Game, collection string) string {
 	switch collection {
 	case g.Campaign:
@@ -488,6 +496,9 @@ func kindOf(g games.Game, collection string) string {
 		return "daily"
 	case g.Holiday:
 		return "holiday"
+	}
+	if slices.Contains(g.Legacy, collection) {
+		return "legacy"
 	}
 	return "community"
 }

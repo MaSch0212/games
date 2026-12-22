@@ -136,7 +136,7 @@ func TestHiveLevelsOfAnOlderMakeBecomeLegacyAndAreMadeAnew(t *testing.T) {
 	}
 	now, _ := time.Parse(time.RFC3339, "2026-12-22T09:00:00Z") // a Tuesday, the 22nd everywhere
 
-	if err := MoveHiveLegacy(ctx, d, now); err != nil {
+	if err := MoveHiveLegacy(ctx, d, func() time.Time { return now }); err != nil {
 		t.Fatal(err)
 	}
 	type row struct {
@@ -177,7 +177,7 @@ func TestHiveLevelsOfAnOlderMakeBecomeLegacyAndAreMadeAnew(t *testing.T) {
 		t.Fatalf("the Christmas level: %+v", l)
 	}
 	// moving again changes nothing
-	if err := MoveHiveLegacy(ctx, d, now.AddDate(0, 0, 7)); err != nil {
+	if err := MoveHiveLegacy(ctx, d, func() time.Time { return now.AddDate(0, 0, 7) }); err != nil {
 		t.Fatal(err)
 	}
 	if l := stored("hdaily-2026-12-25"); l.active || stored("hdaily-2026-12-21") != day {
@@ -194,12 +194,12 @@ func TestHiveLevelsOfAnOlderMakeBecomeLegacyAndAreMadeAnew(t *testing.T) {
 		t.Fatalf("progress after the move: %+v", p)
 	}
 	p, err = accounts.MergeGame(ctx, d, 1, games.Hive, accounts.Progress{Best: map[string]int{"hholiday-halloween-2026-2": 1, "hdaily-2026-10-05": 2},
-		OnTime: map[string]bool{"hdaily-2026-10-05": true}})
+		OnTime: map[string]bool{"hdaily-2026-10-05": true, "hholiday-halloween-2026-2": true}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.Best["hholiday-halloween-2026-2"] != 1 || p.Best["hdaily-2026-10-05"] != 2 || p.OnTime["hdaily-2026-10-05"] || len(p.Best) != 3 {
-		t.Fatalf("progress on Legacy levels: %+v", p) // a Legacy challenge's day is over: never solved on time any more
+	if p.Best["hholiday-halloween-2026-2"] != 1 || p.Best["hdaily-2026-10-05"] != 2 || !p.OnTime["hdaily-2026-10-05"] || p.OnTime["hholiday-halloween-2026-2"] || len(p.Best) != 3 {
+		t.Fatalf("progress on Legacy levels: %+v", p) // a win on the day itself, synced after the move, stays one
 	}
 	if p, _ := accounts.LoadGame(ctx, d, 1, games.Crates); len(p.Best) != 0 {
 		t.Fatalf("Crates progress: %+v", p)

@@ -47,6 +47,11 @@ export function playedHere(): Record<string, Record<string, number>> {
   return load().days;
 }
 
+/** The account was deleted: the time so far stays on the server without it; from here on this is a device never seen. */
+export function forgetPlayTime() {
+  try { localStorage.removeItem(KEY); } catch { /* storage unavailable */ }
+}
+
 /** Adds seconds to a day's game, and forgets days too old to send. */
 export function addTime(game: PlayGame, seconds: number, now = new Date()) {
   if (seconds <= 0) return;
