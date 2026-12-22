@@ -80,7 +80,10 @@ export function makeEndless({ tier, features = null, seed = 1, timeMs = BUDGET[t
   const feats = tier >= EXTREME ? featuresOf(CUSTOM) : features ? featuresOf(features) : featuresFor(tier, featuresOf(randomFeatures(rng)), rng);
   const tiling = pickTiling(rng, tilings), { w, h } = sizeFor(tiling, hw, hh);
   // (an Extreme is the hardest of many tries: it takes all it gets within its time unless one holds enough)
-  const g = generate({ w, h, tier, features: feats, seed, timeMs, tiling, ...(tier >= EXTREME && { tries: 1000 }) });
+  // (a small Hard often has no step of its own grade: with counts only 30 of 72 had none after the usual 80 tries, all
+  // had one within 600, in under a second)
+  const tries = tier >= EXTREME ? 1000 : tier === 3 && hw * hh <= 100 ? 600 : undefined;
+  const g = generate({ w, h, tier, features: feats, seed, timeMs, tiling, tries });
   if (!g) return null;
   const extreme = tier >= EXTREME && g.rating.tier === 5 && !g.rating.beyond && !lean(g.rating, EXTREME);
   return { ...g.level, par: parSeconds(parse(g.level)), features: feats, exact: tier >= EXTREME ? extreme : g.rating.tier === tier, ...(extreme && { extreme: true }) };

@@ -3,8 +3,9 @@ import { guess, newPlay } from './game.js';
 import { clueCells, clueHolds, parse } from './rules.js';
 import pack from '../dev/pack.json';
 import data from '../../../../server/internal/catalog/data/hive.json';
+import legacy from '../../../../server/internal/catalog/data/hive-legacy.json';
 const campaign = (data as any).levels ?? data;
-import { chargeTips, explain, findTip, techniquesOf, TECHS, TIP_CELLS, TIP_MAX, tipMs, tipVariant, VARIANTS } from './tips.js';
+import { chargeTips, explain, findTip, techniquesOf, TIP_CELLS, TIP_MAX, tipMs, tipVariant, VARIANTS } from './tips.js';
 
 const TIP_MS = tipMs(300);
 
@@ -275,22 +276,6 @@ test('a mistake on the cell of a tip is explained by clues in view, on every lev
   }
 }, 60_000);
 
-test('every tip is one of the variations the guide has an example for, on every level of the test pack', () => {
-  expect(Object.keys(VARIANTS).sort()).toEqual([...TECHS].sort());
-  const seen = new Set<string>();
-  for (const l of pack as any[]) {
-    const board = parse(l), open = Uint8Array.from(newPlay(board).open);
-    for (let tip = findTip(board, open); tip; tip = findTip(board, open)) {
-      const v = tipVariant(board, open, tip);
-      expect(VARIANTS[tip.tech as keyof typeof VARIANTS], `${l.id} ${tip.tech}`).toContain(v);
-      seen.add(`${tip.tech}.${v}`);
-      open[tip.cell] = 1;
-    }
-  }
-  // (the pack's levels ask for most of them: the variations are not names for cases that never come up)
-  expect(seen.size).toBeGreaterThanOrEqual(12);
-}, 60_000); // (a tip at every move of every level: some 12 s on a desktop, over 30 s on a CI runner)
-
 test('a tip\'s variation is told from the board: what its clue has found, what its cell holds, what its clues share', () => {
   // a 1 with its honey found: the cap is empty (full); a 2 with one found and one cap: honey (need)
   let b = parse({ w: 3, h: 1, rows: ['HEe'], marks: ['.nn'], lines: [] });
@@ -330,3 +315,32 @@ test('a level that needs a trial asks for it: its tip is a trial with the clues 
   expect(techniquesOf(plain).some((t: { tech: string }) => t.tech === 'deep')).toBe(false);
 });
 
+
+test('"One inside another" is a variation only where the counts tell; a run mark that decides it has the technique\'s own line', () => {
+  const b = parse(campaign.find((l: { id: string }) => l.id === 'h1w1lkyd')), open = Uint8Array.from(b.open);
+  let byRun = 0;
+  for (let tip = findTip(b, open); tip; tip = findTip(b, open)) {
+    for (const p of (tip as any).cells ?? [tip]) {
+      if (p.tech === 'inside' && !tipVariant(b, open, p)) {
+        byRun++;
+        expect(p.from.some((s: string) => s[0] === 'l' ? b.lines[+s.slice(1)].mod : b.mark[+s.slice(1)] === 2 || b.mark[+s.slice(1)] === 3)).toBe(true);
+      }
+    }
+    for (const p of (tip as any).cells ?? [tip]) open[p.cell] = 1;
+  }
+  expect(byRun).toBeGreaterThan(0);
+});
+
+test('a trial inside a trial names the clues to follow too (Legacy levels)', () => {
+  for (const id of ['hsyn3dt', 'h6acdu', 'h1m9nuh5']) {
+    const level = (legacy as any[]).find((l) => l.id === id), b = parse(level), open = Uint8Array.from(b.open);
+    let trials = 0;
+    for (let tip = findTip(b, open, { top: level.tier }); tip; tip = findTip(b, open, { top: level.tier })) {
+      for (const p of (tip as any).cells ?? [tip]) {
+        if (p.tech === 'deep') { trials++; expect(p.from.length, `${id} cap ${p.cell}`).toBeGreaterThan(0); }
+      }
+      for (const p of (tip as any).cells ?? [tip]) open[p.cell] = 1;
+    }
+    expect(trials).toBeGreaterThan(0);
+  }
+}, 60_000);

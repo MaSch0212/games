@@ -867,6 +867,11 @@ on the move.
    it goes to `main` by rebase (linear history) only on the owner's word. The release is theirs (the Release workflow).
    The word came the same day, after the owner had checked Legacy on the dev server: rebased and pushed to `main`.
 
+Fixed after a review of the release (2026-12-22): "One inside another" decided only by a {n} or -n- got the line of a
+plain count, which is wrong there; it is no variation now (`tipVariant` gives null, 42 tips on 710 campaign and 710
+Legacy levels) and shows the technique's own line. A trial inside a trial (Legacy only) named no clue: it names all
+the inner trials went by. The line of -n- said its honey never touches; the rule is that it leaves a gap.
+
 Also decided that day: a lesson's tile keeps the violet corner ("The violet corner is good, so keep it"). And asked
 for while Extreme was built: "Play custom" lets the player choose the comb's size (auto, small 10 × 7, medium
 16 × 10, large 22 × 12, huge 33 × 17, as hexagon boards); built.

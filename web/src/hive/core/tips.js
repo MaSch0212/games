@@ -311,6 +311,7 @@ export function explain(board, open, cell) {
  *           found, the run grows from it and the caps it cannot reach are empty.  apart: -n-.
  *   left    none: no honey left.  all: every cap left is honey.
  *   inside  same: both clues need the same, the outer one's other caps are empty.  more: the difference fills them.
+ *           (none: the counts alone do not tell, a {n} or -n- of one of them does; the technique's own line stands)
  *   count   rest: one clue takes all that is left, the other caps are empty.  fill: what is left after it fills the
  *           other caps.  sum: two clues or three added up.
  *   overlap numbers: two numbers on cells.  line: a line clue among the two.
@@ -324,7 +325,7 @@ export const VARIANTS = {
 };
 
 /**
- * Which variation of its technique a tip is (VARIANTS), from the board as `open` has it.
+ * Which variation of its technique a tip is (VARIANTS; null: none of them), from the board as `open` has it.
  * @param {{ cell: number, honey: boolean, from: string[], tech: string }} tip
  */
 export function tipVariant(board, open, tip) {
@@ -343,7 +344,14 @@ export function tipVariant(board, open, tip) {
       return cells.some((c) => c >= 0 && open[c] && board.honey[c]) ? 'far' : 'middle';
     }
     case 'left': return honey ? 'all' : 'none';
-    case 'inside': return honey ? 'more' : 'same';
+    case 'inside': {
+      const variant = honey ? 'more' : 'same';
+      if (tip.from.length !== 2) return variant;
+      const [inner, outer] = tip.from.map(caps).sort((a, b) => a.length - b.length);
+      const need = (cells) => cells.reduce((k, c) => k + board.honey[c], 0);
+      const rest = need(outer) - need(inner);
+      return !inner.includes(tip.cell) && rest === (honey ? outer.length - inner.length : 0) ? variant : null;
+    }
     case 'count': return tip.from.length > 1 ? 'sum' : honey ? 'fill' : 'rest';
     case 'overlap': return tip.from.some((f) => f[0] === 'l') ? 'line' : 'numbers';
     case 'holds': return 'used';

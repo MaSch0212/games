@@ -993,18 +993,24 @@ export function createSolver(board, opts = {}) {
   function contradicts(tmp, c, v, depth, read, out) {
     const ctx = hypo(tmp, read);
     ctx.set(c, v);
-    if (!propagate(ctx)) { if (out) { out.chain = ctx.at ?? 1; out.con = ctx.cur != null ? cons[ctx.cur] : null; out.byRun = !byCount; out.srcs = chainOf(ctx); } return true; }
+    if (!propagate(ctx)) { if (out) failedAt(ctx, out); return true; }
     if (depth <= 1) return false;
-    // nested trials, near what the assumption changed
+    // nested trials, near what the assumption changed (inner: the clues the ones that broke went by)
+    let inner = [];
     for (;;) {
       let moved = false;
       for (const u of nearby(tmp, ctx.changed)) {
         const bad = [];
-        for (const w of [1, 0]) { if (contradicts(Int8Array.from(tmp), u, w, depth - 1, read)) bad.push(w); }
-        if (bad.length === 2) { if (out) { out.chain = ctx.at ?? 1; out.con = null; } return true; }
+        inner = [];
+        for (const w of [1, 0]) {
+          const its = out && {};
+          if (contradicts(Int8Array.from(tmp), u, w, depth - 1, read, its)) { bad.push(w); if (its) inner.push(...its.ids); }
+        }
+        if (bad.length === 2) { if (out) { out.chain = ctx.at ?? 1; out.con = null; broke(out, chainOf(ctx, inner)); } return true; }
         if (bad.length === 1) {
           ctx.set(u, 1 - bad[0]);
-          if (!propagate(ctx)) { if (out) { out.chain = ctx.at ?? 1; out.con = ctx.cur != null ? cons[ctx.cur] : null; out.byRun = !byCount; } return true; }
+          ctx.via.set(u, inner);
+          if (!propagate(ctx)) { if (out) failedAt(ctx, out); return true; }
           moved = true;
           break;
         }
@@ -1013,12 +1019,20 @@ export function createSolver(board, opts = {}) {
     }
   }
 
-  /** The clues of a trial's chain: the one that broke, and those that set the cells it rests on, back to the start. */
-  function chainOf(ctx) {
-    if (ctx.cur == null) return [];
-    const seen = new Set(ctx.curB === undefined ? [ctx.cur] : [ctx.cur, ctx.curB]), todo = [...seen];
+  /** What a trial that ended at a clue that cannot be met tells: how far it went, the clue, and those of its chain. */
+  function failedAt(ctx, out) {
+    out.chain = ctx.at ?? 1;
+    out.con = ctx.cur != null ? cons[ctx.cur] : null;
+    out.byRun = !byCount;
+    broke(out, ctx.cur == null ? [] : chainOf(ctx, ctx.curB === undefined ? [ctx.cur] : [ctx.cur, ctx.curB]));
+  }
+  function broke(out, ids) { out.ids = ids; out.srcs = ids.map((id) => cons[id].src); }
+
+  /** The clues of a trial's chain, by number: those it broke at, and those that set the cells they rest on, back to the start. */
+  function chainOf(ctx, ends) {
+    const seen = new Set(ends), todo = [...seen];
     while (todo.length) for (const c of cons[todo.pop()].cells) for (const id of ctx.via.get(c) ?? []) if (!seen.has(id)) { seen.add(id); todo.push(id); }
-    return [...seen].map((id) => cons[id].src);
+    return [...seen];
   }
 
   /** Unknown cells sharing a constraint with the given cells. */

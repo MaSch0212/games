@@ -24,7 +24,7 @@ export function loadLegacyCampaign(): Promise<LegacyLevel[]> {
     const list = (m.default as Bare[]).map((l, i) => made(l, 'campaign', i + 1));
     setCampaign(list);
     return list;
-  });
+  }, (e) => { campaignLoad = null; throw e; }); // (offline and not stored yet: the next visit tries again)
   return campaignLoad;
 }
 
@@ -80,7 +80,7 @@ export function legacyListOf(l: LegacyLevel): LegacyLevel[] {
 
 /** A legacy level by its id: of the campaign, else of the server's (from the device, else asked for). */
 export async function findLegacy(id: string): Promise<LegacyLevel | null> {
-  const own = (await loadLegacyCampaign()).find((l) => l.id === id);
+  const own = (await loadLegacyCampaign().catch((): LegacyLevel[] => [])).find((l) => l.id === id);
   if (own) return own;
   const among = () => [...legacyDaily(), ...legacyHolidays().flatMap((s) => s.levels)].find((l) => l.id === id) ?? null;
   const known = among();

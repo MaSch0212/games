@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
-import { EXTREME, lean, shortfall, within } from './classify.js';
+import { EXTREME, lean, rate, shortfall, within } from './classify.js';
 import { BOARD_SIZES, featuresOf, makeEndless, randomFeatures, SIZE_CHOICES, targetTier } from './endless.js';
 import { makeRng } from './random.js';
+import { parse } from './rules.js';
 
 test('a chosen difficulty is its tier; mixed draws one of the five', () => {
   expect(targetTier(Math.random, 'expert')).toBe(4);
@@ -97,3 +98,11 @@ test('an Extreme has every kind of clue, whatever was chosen', () => {
   if (l.extreme) expect(l.tier).toBe(5);
 }, 20_000);
 
+
+test('a small Hard with counts only holds a step of its own grade too', () => {
+  for (const seed of [993, 1024, 1055, 1086, 1117, 1148]) {
+    const level = makeEndless({ tier: 3, features: [], seed, size: 'small' })!;
+    const rating = rate(parse(level));
+    expect([rating.tier, lean(rating, 3)], `seed ${seed}`).toEqual([3, false]);
+  }
+});

@@ -17,7 +17,8 @@ Read this before changing the generator, the solver or the rating.
    its tier: first half of them with the tier below's steps (cheap), then the rest with the tier's own within a
    budget of `max(120, 120000 / cells)` solves (deterministic, unlike a clock).
 6. **Rate** (`classify.js`): the solver's steps, each with a grade, give the tier; a level that misses its tier is
-   tried again (80 tries, 30 on large boards), the closest kept.
+   tried again (80 tries, 30 on large boards; 600 for a small Endless Hard, 2026-12-22: with counts only 30 of 72 had
+   no step of their own grade after 80, all had one within 600, in under a second), the closest kept.
 
 The solver (`solver.js`) deduces from what the player sees, on a ladder of graded steps: one clue alone, two clues
 with one inside the other, two that overlap, three together, clues with the honey left, and at the top a short trial
