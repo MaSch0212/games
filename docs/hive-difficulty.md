@@ -74,7 +74,7 @@ techniques new on it (Master has none of its own).
 rating with their old tiers (20 Easy, 164 Medium, 278 Hard, 153 Expert, 95 Master). Many of its Expert and Master
 levels need steps off the ladder, trials among them: with trials gone from the game, its rebuild matters more.
 
-**Not released.** Eighteen changesets wait in `.changeset/`. No What's new entry (the owner decides).
+**Not released.** Nineteen changesets wait in `.changeset/`. No What's new entry (the owner decides).
 
 ## The test pack
 
@@ -643,6 +643,20 @@ after the other.
 
 Not done with this: the tips' own lines (open decision 7) are as they were, and the tutorial's cards.
 
+**The owner after reading it (2026-12-22):** "The tutorials look good". Three things:
+
+- A step played while they were still reading and they missed it: every step that opens cells now has a button in
+  the scene's corner that plays it again.
+- "Make it clear for each technique that it not only applies to the empty cells with number, but also any other
+  clue." The examples show numbers on cells but for one line clue, and German calls a clue "Zahl". Each card now has
+  a line that the technique works with every kind of clue (honey counts, line clues, patches); "Together and apart"
+  says that line clues can be marked too; "Honey left" has none (the sign is the clue). Not done: examples with a
+  honey count or a patch.
+- The dialog itself, in all three games: too small, and the row of topics wraps and takes the room from the content
+  (eight techniques in three rows on a phone). A full screen on phones and a bigger dialog on tablet and desktop are
+  asked for; a redesign of the shared tutorial dialog (`shared/Carousel.tsx`) is being drawn as mockups, at least
+  three options on four screen sizes, for the owner to choose from. The campaign waits for it.
+
 The campaign's rebuild waits for this: the lessons per technique (open decision 2) rest on this list.
 
 ## Decided
@@ -669,6 +683,7 @@ The campaign's rebuild waits for this: the lessons per technique (open decision 
 - Only the guide works a step out; a tip shows where to look and names the technique, the player carries the idea
   over (the owner, 2026-12-22: "learning works best by doing"). So a tip does not play its steps on the player's
   board, and its line does not spell the step out with the level's own numbers.
+- Two lesson levels per technique in the campaign, before the tier that first asks for it (open decision 2).
 - The campaign's shape as proposed in open decision 1 (the owner, 2026-12-22: "yes, sounds good"). Not built yet.
 - Hive is in Beta: the campaign may be built anew with new ids.
 
@@ -680,11 +695,13 @@ The campaign's rebuild waits for this: the lessons per technique (open decision 
    last 15 % and about one level in eight there, a breather every fifth or sixth level. Rough mix: 15 % Easy, 35 %
    Medium, 30 % Hard, 15 % Expert, 5 % Master. Code: `core/campaign.js` (`CHAPTERS`, `STEPS`, `tailTier`, `TAIL`),
    built by `tools/hive/build-levels.mjs`.
-2. **Lessons per technique.** Proposed: two or three levels per technique just before the tier that first asks for it
-   (inside, honey left and counting before the first Medium; shared caps and one holds two before the first Hard;
-   three clues before Expert; Master has no technique of its own now): a small hexagon board with counts where it is needed once at an
-   obvious spot, then one or two normal ones. The generator needs a check that a level needs the technique (as
-   `needed` does for a clue), and for techniques of one grade a solver switch to turn a single one off.
+2. **Lessons per technique: decided** (the owner, 2026-12-22: "Two levels for each technique as lessons is good
+   before the difficulty is introduced that uses that technique"). Two levels per technique just before the tier that
+   first asks for it (inside, honey left and counting before the first Medium; shared caps and one holds two before
+   the first Hard; three clues before Expert; Master has no technique of its own now): a small hexagon board with
+   counts where it is needed once at an obvious spot. Not built: the generator needs a check that a level needs the
+   technique (as `needed` does for a clue), and for techniques of one grade a solver switch to turn a single one off.
+   It is built with the campaign, after the tutorial dialog's redesign.
 3. **Extreme.** The owner (2026-12-22): no trials there either; "a lof of 3-type-clues and other harder clues which
    should be capped on master", so Master's steps without Master's cap (`masterMax`), perhaps in wider windows. Not
    built. Endless only, as a task of its own (a sixth tier touches points, the pips and the server for all three

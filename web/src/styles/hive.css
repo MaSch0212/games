@@ -109,6 +109,12 @@
    other, so the card is as tall as its longest one and does not jump) */
 .hive-guide .carousel-slide h3 { margin: 0.5rem 0 0; font-size: 1.05rem; color: var(--accent-text); }
 .hive-help .carousel-slide p.hive-guide-intro { font-size: 0.85rem; color: var(--muted); }
+.hive-help .carousel-slide p.hive-guide-any { font-size: 0.8rem; color: var(--muted); }
+.hive-guide-any .i { width: 0.95em; height: 0.95em; vertical-align: -0.12em; color: #dca8ff; }
+:root[data-theme="light"] .hive-guide-any .i { color: #8a3fd1; }
+/* the button that plays a step again, in the scene's corner */
+.hive-guide-again { position: absolute; right: 0.3rem; bottom: 0.2rem; width: 2.4rem; height: 2.4rem; min-height: 0; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.hive-guide-again .i { width: 1.05rem; height: 1.05rem; }
 .hive-guide-steps { display: grid; margin-top: 0.35rem; padding: 0.5rem 0.7rem; border-radius: 10px; background: var(--sunken); border-left: 3px solid #dca8ff; }
 :root[data-theme="light"] .hive-guide-steps { border-left-color: #8a3fd1; }
 .hive-guide-steps p { grid-area: 1 / 1; visibility: hidden; }
