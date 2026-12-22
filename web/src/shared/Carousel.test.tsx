@@ -31,6 +31,34 @@ test('shows one card at a time: Next and Back turn them, a bookmark jumps to its
   expect(screen.queryByRole('button', { name: 'Close' })).toBeNull(); // a first tutorial: no ×
 });
 
+test('a card with steps: Next and Back go through them before the card turns, a bookmark starts at the first', () => {
+  const done = vi.fn();
+  const cards = [
+    { section: 'A', steps: 2, body: (_: () => boolean, step: () => number) => <p>a{step()}</p> },
+    { section: 'B', steps: 3, body: (_: () => boolean, step: () => number) => <p>b{step()}</p> },
+  ];
+  render(() => <Carousel slides={cards} doneLabel="Go" onDone={done} />);
+  const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' })), back = () => fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+  expect(shown()).toBe('a0');
+  expect((screen.getByRole('button', { name: 'Back' }) as HTMLButtonElement).disabled).toBe(true);
+  next(); expect(shown()).toBe('a1');
+  next(); expect(shown()).toBe('b0');
+  // (a card not shown stands at its first step)
+  expect(document.querySelector('.carousel-slide[aria-hidden="true"]')?.textContent).toBe('a0');
+  back(); expect(shown()).toBe('a1'); // back from a card's first step: the one before, at its last
+  next(); next(); next();
+  expect(shown()).toBe('b2');
+  expect(screen.queryByRole('button', { name: 'Next' })).toBeNull(); // the last step of the last card closes
+  fireEvent.click(screen.getByRole('button', { name: 'A' }));
+  expect(shown()).toBe('a0');
+  fireEvent.keyDown(document.querySelector('.carousel-slide.active')!, { key: 'ArrowRight' });
+  expect(shown()).toBe('a1');
+  fireEvent.click(screen.getByRole('button', { name: 'B' }));
+  next(); next();
+  fireEvent.click(screen.getByRole('button', { name: 'Go' }));
+  expect(done).toHaveBeenCalledOnce();
+});
+
 test('a card knows whether it is the one shown', () => {
   const seen: boolean[] = [];
   render(() => <Carousel slides={[{ section: 'A', body: () => <p>a</p> }, { section: 'A', body: (active) => <p>{(seen.push(active()), 'b')}</p> }]} doneLabel="Go" onDone={() => {}} />);

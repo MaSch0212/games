@@ -4,7 +4,7 @@ import { clueCells, clueHolds, parse } from './rules.js';
 import pack from '../dev/pack.json';
 import data from '../../../../server/internal/catalog/data/hive.json';
 const campaign = (data as any).levels ?? data;
-import { chargeTips, explain, findTip, TIP_CELLS, TIP_MAX, tipMs } from './tips.js';
+import { chargeTips, explain, findTip, TECHS, TIP_CELLS, TIP_MAX, tipMs, tipVariant, VARIANTS } from './tips.js';
 
 const TIP_MS = tipMs(300);
 
@@ -263,3 +263,30 @@ test('a mistake on the cell of a tip is explained by clues in view, on every lev
   }
 }, 60_000);
 
+test('every tip is one of the variations the guide has an example for, on every level of the test pack', () => {
+  expect(Object.keys(VARIANTS).sort()).toEqual(TECHS.filter((t: string) => t !== 'deep').sort());
+  const seen = new Set<string>();
+  for (const l of pack as any[]) {
+    const board = parse(l), open = Uint8Array.from(newPlay(board).open);
+    for (let tip = findTip(board, open); tip; tip = findTip(board, open)) {
+      const v = tipVariant(board, open, tip);
+      if (tip.tech === 'deep') expect(v).toBeNull();
+      else { expect(VARIANTS[tip.tech as keyof typeof VARIANTS], `${l.id} ${tip.tech}`).toContain(v); seen.add(`${tip.tech}.${v}`); }
+      open[tip.cell] = 1;
+    }
+  }
+  // (the pack's levels ask for most of them: the variations are not names for cases that never come up)
+  expect(seen.size).toBeGreaterThanOrEqual(12);
+}, 30_000);
+
+test('a tip\'s variation is told from the board: what its clue has found, what its cell holds, what its clues share', () => {
+  // a 1 with its honey found: the cap is empty (full); a 2 with one found and one cap: honey (need)
+  let b = parse({ w: 3, h: 1, rows: ['HEe'], marks: ['.nn'], lines: [] });
+  let tip = findTip(b, newPlay(b).open)!;
+  expect([tip.tech, tipVariant(b, newPlay(b).open, tip)]).toEqual(['single', 'full']);
+  b = parse({ w: 3, h: 1, rows: ['HEh'], marks: ['.n.'], lines: [] });
+  tip = findTip(b, newPlay(b).open)!;
+  expect([tip.tech, tipVariant(b, newPlay(b).open, tip)]).toEqual(['single', 'need']);
+  // a trial has none
+  expect(tipVariant(b, newPlay(b).open, { ...tip, tech: 'deep' })).toBeNull();
+});

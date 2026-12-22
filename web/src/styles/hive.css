@@ -105,6 +105,17 @@
 .hive-guide-left.on { border-color: #dca8ff; box-shadow: 0 0 8px rgba(220, 168, 255, 0.7); color: inherit; }
 :root[data-theme="light"] .hive-guide-left.on { border-color: #8a3fd1; box-shadow: none; }
 .hive-help .carousel-slide p.hive-guide-from { font-size: 0.8rem; }
+/* a worked example: its name, the technique in a line, and the step Next has reached (the steps lie on top of each
+   other, so the card is as tall as its longest one and does not jump) */
+.hive-guide .carousel-slide h3 { margin: 0.5rem 0 0; font-size: 1.05rem; color: var(--accent-text); }
+.hive-help .carousel-slide p.hive-guide-intro { font-size: 0.85rem; color: var(--muted); }
+.hive-guide-steps { display: grid; margin-top: 0.35rem; padding: 0.5rem 0.7rem; border-radius: 10px; background: var(--sunken); border-left: 3px solid #dca8ff; }
+:root[data-theme="light"] .hive-guide-steps { border-left-color: #8a3fd1; }
+.hive-guide-steps p { grid-area: 1 / 1; visibility: hidden; }
+/* (only on the card shown: a visible child would show through a hidden card) */
+.carousel-slide.active .hive-guide-steps p.on { visibility: visible; }
+.hive-guide .hive-tut-stage { height: 200px; }
+.hive-guide-steps b { display: block; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
 .hive-guide-link { display: flex; align-items: center; gap: 0.4rem; margin: 0.75rem auto 0; font-size: 0.9rem; }
 /* a tip in words, at the top of the board: its technique, how to think, and the way to its guide card */
 .hive-tip-note { position: absolute; z-index: 1; top: 0.4rem; left: 50%; translate: -50% 0; width: max-content; max-width: min(34rem, calc(100% - 1rem));

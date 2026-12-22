@@ -1,27 +1,180 @@
-// The strategy guide's small boards, one per technique a tip can name (core/tips.js TECHS): on each, the next step is
-// that technique, so the scene shows it as a tip would: the clues lit, the cell ringed, then the cell opened
-// (GuideScene.tsx). guide-scenes.test.ts checks that a tip on each board names its technique and lights the clues its
-// text speaks of. Found by tools/hive/guide-scenes.mjs. Rows and marks as in tutorial-scenes.js.
+// The strategy guide's worked examples: for each technique a tip can name (core/tips.js TECHS) one small board per
+// variation of it (VARIANTS there), played in numbered steps (GuideScene.tsx). A step says one thing (its sentence is
+// `guide.<technique>.<variation>.<n>` in strings.ts) and marks on the board what it speaks of: the clues rimmed, cells
+// washed, arrows from a clue to them, and the cells it settles ringed and then opened.
+//
+// Only the guide works a step out like this. A tip in a level names its technique and shows where to look; the player
+// carries the idea over (the owner, docs/hive-difficulty.md).
+//
+// guide-scenes.test.ts checks every board: a tip on it is that technique in that variation, its steps open exactly what
+// that tip's step settles, and every sentence exists in each language. Boards are found with tools/hive/guide-scenes.mjs
+// or drawn by hand. Rows and marks as in tutorial-scenes.js; a cell is named by its [x, y], a line clue by 'l<index>'.
+import { parse } from '../core/rules.js';
+import { solve } from '../core/solver.js';
 import { SCENES } from './tutorial-scenes.js';
 
+/**
+ * A step: from (the clues it rests on, rimmed), group (cells washed: what the sentence speaks of), arrows ([clue,
+ * cell]), open (cells it settles: ringed, then opened), left (it counts the honey left: the sign lights up).
+ * An example: its board, its steps, and `tier` when its variation is first asked a tier above the technique's.
+ */
 export const GUIDE = {
-  // the open 0 has no honey: every cap around it is empty
-  single: SCENES.count,
-  // {3} with four caps in a row: the middle two are honey either way
-  run: SCENES.together,
-  // no honey left: the three caps are empty
-  left: { w: 3, h: 2, rows: ['Hee', '.He'], marks: ['.nn', '..n'] },
-  // two 1s: the left one counts two caps, the right one the same two and a third, which is empty
-  inside: { w: 3, h: 2, rows: ['Ee.', 'hEe'], marks: ['nn.', '.nn'] },
-  // a 2 and a 1 share two caps: the 2's own cap is honey, the 1's own cap empty
-  overlap: { w: 4, h: 2, rows: ['eeEh', 'eEhh'], marks: ['nnn.', 'nn..'] },
-  // the 2 in the middle holds both 1s, each with two caps of their own: the 2's fifth cap is empty
-  holds: { w: 3, h: 3, rows: ['.eE', 'eEh', 'Ehe'], marks: ['.nn', 'nn.', 'n.n'] },
-  // 1, 2, 1 down a column: the lower 1 takes one of the 2's honey, the other is among the upper 1's caps, so the
-  // upper 1's third cap is empty
-  three: { w: 4, h: 3, rows: ['eE.e', 'eEhh', 'hEeh'], marks: ['nn.n', 'nn..', '.nn.'] },
-  // one honey left, and the 1 needs it among its two caps: the other two caps are empty
-  count: { w: 3, h: 2, rows: ['eh.', 'eeE'], marks: ['n..', 'nnn'] },
+  single: [
+    { // a 1 with its honey found: the other caps are empty
+      id: 'full', w: 3, h: 2, rows: ['HEe', 'ee.'], marks: ['.nn', 'nn.'],
+      steps: [
+        { from: [[1, 0]], group: [[0, 0]], arrows: [[[1, 0], [0, 0]]] },
+        { from: [[1, 0]], open: [[2, 0], [1, 1], [0, 1]] },
+      ],
+    },
+    { // a 3 with one honey found and two caps left: both honey
+      id: 'need', w: 3, h: 2, rows: ['HEh', '.h.'], marks: ['.n.', '...'],
+      steps: [
+        { from: [[1, 0]], group: [[0, 0]], arrows: [[[1, 0], [0, 0]]] },
+        { from: [[1, 0]], open: [[2, 0], [1, 1]] },
+      ],
+    },
+  ],
+  run: [
+    { // {3} with four caps in a row: the first three or the last three, so the middle two either way
+      id: 'middle', ...SCENES.together,
+      steps: [
+        { from: [[1, 0]], group: [[2, 0], [2, 1], [1, 1], [0, 1]] },
+        { from: [[1, 0]], group: [[2, 0], [2, 1], [1, 1]] },
+        { from: [[1, 0]], group: [[2, 1], [1, 1], [0, 1]] },
+        { from: [[1, 0]], open: [[2, 1], [1, 1]] },
+      ],
+    },
+    { // {2} with one honey found: the other touches it, the caps further off are empty
+      id: 'far', w: 3, h: 2, rows: ['HEe', 'hee'], marks: ['.cn', '.nn'],
+      steps: [
+        { from: [[1, 0]], group: [[0, 0]], arrows: [[[1, 0], [0, 0]]] },
+        { from: [[1, 0]], open: [[0, 1]] },
+        { from: [[1, 0]], open: [[1, 1], [2, 1], [2, 0]] },
+      ],
+    },
+    { // -2- with three caps in a row: only the two ends lie apart
+      id: 'apart', ...SCENES.apart,
+      steps: [
+        { from: [[2, 0]], group: [[1, 0], [2, 1], [3, 0]] },
+        { from: [[2, 0]], open: [[1, 0], [3, 0]] },
+        { from: [[2, 0]], open: [[2, 1]] },
+      ],
+    },
+  ],
+  inside: [
+    { // two 1s: one counts two caps, the other the same two and a third, which is empty
+      id: 'same', w: 3, h: 2, rows: ['Ee.', 'hEe'], marks: ['nn.', '.nn'],
+      steps: [
+        { from: [[0, 0]], group: [[1, 0], [0, 1]], arrows: [[[0, 0], [1, 0]], [[0, 0], [0, 1]]] },
+        { from: [[1, 1]], group: [[1, 0], [0, 1]], arrows: [[[1, 1], [1, 0]], [[1, 1], [0, 1]]] },
+        { from: [[1, 1]], open: [[2, 1]] },
+      ],
+    },
+    { // a 1 and a 2: the 2 counts the 1's two caps and a third, which holds its second honey
+      id: 'more', w: 3, h: 2, rows: ['eeE', 'hEh'], marks: ['nnn', '.n.'],
+      steps: [
+        { from: [[2, 0]], group: [[1, 0], [2, 1]], arrows: [[[2, 0], [1, 0]], [[2, 0], [2, 1]]] },
+        { from: [[1, 1]], group: [[1, 0], [2, 1]], arrows: [[[1, 1], [1, 0]], [[1, 1], [2, 1]]] },
+        { from: [[1, 1]], open: [[0, 1]] },
+      ],
+    },
+  ],
+  left: [
+    { // no honey left: the three caps are empty
+      id: 'none', w: 3, h: 2, rows: ['Hee', '.He'], marks: ['.nn', '..n'],
+      steps: [
+        { left: true, group: [[1, 0], [2, 0], [2, 1]] },
+        { left: true, open: [[1, 0], [2, 0], [2, 1]] },
+      ],
+    },
+    { // three honey left and three caps: all honey
+      id: 'all', w: 3, h: 2, rows: ['H.h', 'hHh'], marks: ['...', '...'],
+      steps: [
+        { left: true, group: [[2, 0], [0, 1], [2, 1]] },
+        { left: true, open: [[2, 0], [0, 1], [2, 1]] },
+      ],
+    },
+  ],
+  count: [
+    { // one honey left, and the 1 needs it among its two caps: the other two caps are empty
+      id: 'rest', w: 3, h: 2, rows: ['eh.', 'eeE'], marks: ['n..', 'nnn'],
+      steps: [
+        { left: true },
+        { left: true, from: [[2, 1]], group: [[1, 0], [1, 1]], arrows: [[[2, 1], [1, 0]], [[2, 1], [1, 1]]] },
+        { left: true, from: [[2, 1]], open: [[0, 0], [0, 1]] },
+      ],
+    },
+    { // two honey left, a 1 takes one among its two caps: the one other cap gets the second
+      id: 'fill', w: 3, h: 2, rows: ['h.h', 'EeE'], marks: ['...', 'nnn'],
+      steps: [
+        { left: true },
+        { left: true, from: [[0, 1]], group: [[0, 0], [1, 1]], arrows: [[[0, 1], [0, 0]], [[0, 1], [1, 1]]] },
+        { left: true, from: [[0, 1]], open: [[2, 0]] },
+      ],
+    },
+    { // two honey left, two 1s that share no cap take one each: the cap between them is empty (Hard: two clues)
+      id: 'sum', tier: 3, w: 5, h: 2, rows: ['.eee.', 'Eh.hE'], marks: ['.nnn.', 'n...n'],
+      steps: [
+        { left: true },
+        { left: true, from: [[0, 1], [4, 1]], group: [[1, 0], [1, 1], [3, 0], [3, 1]], arrows: [[[0, 1], [1, 0]], [[0, 1], [1, 1]], [[4, 1], [3, 0]], [[4, 1], [3, 1]]] },
+        { left: true, from: [[0, 1], [4, 1]], open: [[2, 0]] },
+      ],
+    },
+  ],
+  overlap: [
+    { // a 2 and a 1 share two caps: the 2's own cap is honey, the 1's own cap empty
+      id: 'numbers', w: 4, h: 2, rows: ['eeEh', 'eEhh'], marks: ['nnn.', 'nn..'],
+      steps: [
+        { from: [[2, 0], [1, 1]], group: [[1, 0], [2, 1]] },
+        { from: [[1, 1]], group: [[1, 0], [2, 1]], arrows: [[[1, 1], [1, 0]], [[1, 1], [2, 1]]] },
+        { from: [[2, 0]], group: [[1, 0], [2, 1]], open: [[3, 0]], arrows: [[[2, 0], [3, 0]]] },
+        { from: [[1, 1]], group: [[1, 0], [2, 1]], open: [[0, 1]], arrows: [[[1, 1], [0, 1]]] },
+      ],
+    },
+    { // a line clue of 1 and a 2 share two caps: the 2's own cap is honey, the line's own cap empty
+      id: 'line', w: 4, h: 2, rows: ['eeee', 'hEhh'], marks: ['nnnn', '.n..'], lines: [[2, 0, 'sw', '']],
+      steps: [
+        { from: ['l0', [1, 1]], group: [[1, 0], [0, 1]] },
+        { from: ['l0'], group: [[1, 0], [0, 1]], arrows: [['l0', [1, 0]], ['l0', [0, 1]]] },
+        { from: [[1, 1]], group: [[1, 0], [0, 1]], open: [[2, 1]], arrows: [[[1, 1], [2, 1]]] },
+        { from: ['l0'], group: [[1, 0], [0, 1]], open: [[2, 0]], arrows: [['l0', [2, 0]]] },
+      ],
+    },
+  ],
+  holds: [
+    { // the 2 in the middle holds both 1s, each with two caps of their own: the 2's fifth cap is empty
+      id: 'used', w: 3, h: 3, rows: ['.eE', 'eEh', 'Ehe'], marks: ['.nn', 'nn.', 'n.n'],
+      steps: [
+        { from: [[2, 0]], group: [[1, 0], [2, 1]], arrows: [[[2, 0], [1, 0]], [[2, 0], [2, 1]]] },
+        { from: [[0, 2]], group: [[0, 1], [1, 2]], arrows: [[[0, 2], [0, 1]], [[0, 2], [1, 2]]] },
+        { from: [[1, 1]], group: [[1, 0], [2, 1], [0, 1], [1, 2]], arrows: [[[1, 1], [1, 0]], [[1, 1], [2, 1]], [[1, 1], [0, 1]], [[1, 1], [1, 2]]] },
+        { from: [[1, 1]], open: [[2, 2]], arrows: [[[1, 1], [2, 2]]] },
+      ],
+    },
+  ],
+  three: [
+    { // 1, 2, 1 down a column: the lower 1 takes one of the 2's honey, the other is among the upper 1's caps, so the
+      // upper 1's third cap is empty
+      id: 'chain', w: 4, h: 3, rows: ['eE.e', 'eEhh', 'hEeh'], marks: ['nn.n', 'nn..', '.nn.'],
+      steps: [
+        { from: [[1, 2]], group: [[2, 2], [0, 2]], arrows: [[[1, 2], [2, 2]], [[1, 2], [0, 2]]] },
+        { from: [[1, 1]], group: [[2, 1], [0, 1]], arrows: [[[1, 1], [2, 1]], [[1, 1], [0, 1]]] },
+        { from: [[1, 0]], group: [[2, 1], [0, 1]], arrows: [[[1, 0], [2, 1]], [[1, 0], [0, 1]]] },
+        { from: [[1, 0]], open: [[0, 0]], arrows: [[[1, 0], [0, 0]]] },
+      ],
+    },
+    { // a 2 and two 1s, each pair sharing a cap: the 2 needs one of the caps it shares with the 1s, so the cap the
+      // two 1s share is empty, and the lower 1's other cap is honey
+      id: 'knot', w: 3, h: 4, rows: ['he.', '.hE', 'Ehe', 'e.E'], marks: ['.n.', '..n', 'n.n', 'n.n'],
+      steps: [
+        { from: [[0, 2]], group: [[1, 1], [1, 2]], arrows: [[[0, 2], [1, 1]], [[0, 2], [1, 2]]] },
+        { from: [[2, 1], [2, 3]], group: [[1, 1], [1, 2]], arrows: [[[2, 1], [1, 1]], [[2, 3], [1, 2]]] },
+        { from: [[2, 1], [2, 3]], open: [[2, 2]], arrows: [[[2, 1], [2, 2]], [[2, 3], [2, 2]]] },
+        { from: [[2, 3]], open: [[1, 2]], arrows: [[[2, 3], [1, 2]]] },
+      ],
+    },
+  ],
 };
 
 /**
@@ -43,10 +196,38 @@ export const techsFor = (tier) => GUIDE_ORDER.filter((id) => GUIDE_TIER[id] > 1 
 export const guideCard = (tech) => (tech in GUIDE ? tech : null);
 
 /**
- * The level of a guide scene (rules.js format).
+ * Every example in the guide's order, each with its technique and the tier it is first asked on.
+ * @returns {{ tech: string, id: string, tier: number, example: any }[]}
+ */
+export const guideCards = () => GUIDE_ORDER.flatMap((tech) => GUIDE[tech].map((example) => ({ tech, id: example.id, tier: example.tier ?? GUIDE_TIER[tech], example })));
+
+/**
+ * The level of a guide example (rules.js format).
  * @returns {{ w: number, h: number, rows: string[], marks: string[], lines: [number, number, string, string][] }}
  */
-export function guideLevel(id) {
-  const s = /** @type {{ w: number, h: number, rows: string[], marks: string[] }} */ (GUIDE[id]);
-  return { w: s.w, h: s.h, rows: s.rows, marks: s.marks, lines: [] };
+export function guideLevel(example) {
+  return { w: example.w, h: example.h, rows: example.rows, marks: example.marks, lines: example.lines ?? [] };
+}
+
+/**
+ * An example's steps on its board, cells by index: { key (its sentence), from ('c<cell>' / 'l<line>'), group, arrows
+ * ([from, to]), open, left }. When caps are left after them, a last step opens those as the solver goes on (`rest`,
+ * with the sentence `guide.rest`).
+ * @returns {{ key: string, from: string[], group: number[], arrows: [number | string, number][], open: number[], left: boolean, rest?: boolean }[]}
+ */
+export function guideSteps(tech, example) {
+  const board = parse(guideLevel(example));
+  const cell = ([x, y]) => board.idx[y * board.w + x];
+  const steps = example.steps.map((s, k) => ({
+    key: `guide.${tech}.${example.id}.${k + 1}`,
+    from: (s.from ?? []).map((f) => (typeof f === 'string' ? f : 'c' + cell(f))),
+    group: (s.group ?? []).map(cell),
+    arrows: (s.arrows ?? []).map(([f, to]) => [typeof f === 'string' ? f : cell(f), cell(to)]),
+    open: (s.open ?? []).map(cell),
+    left: !!s.left,
+  }));
+  const done = new Set(steps.flatMap((s) => s.open));
+  const rest = solve(board, { scale: 5 }).steps.flatMap((s) => s.cells).filter((c) => !done.has(c));
+  if (rest.length) steps.push({ key: 'guide.rest', from: [], group: [], arrows: [], open: rest, left: false, rest: true });
+  return steps;
 }

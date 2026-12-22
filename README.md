@@ -651,9 +651,13 @@ cells in one tip when only together they lead on: `findTip`; `tools/hive/tip-lea
 violet (the caps they count and the honey they have are lit, the rest dimmed) and says in a note over the board which technique it is, how to think and
 which kinds of clue it rests on. A win after a tip gets silver stars and no
 badge, and is kept only while the level has no win without one. The **strategy guide** (`game/GuideDialog.tsx`, opened
-from a tip's note at its technique, or from the help) has a card per technique, easiest first: a small board
-(`game/guide-scenes.js`, found by `tools/hive/guide-scenes.mjs`) played as a tip shows it, a few lines about it, and
-the difficulty whose levels first ask for it.
+from a tip's note at the example of the tip's own variation, or from the help) has the techniques easiest first, each
+with a worked example per variation of it (`VARIANTS` and `tipVariant` in `core/tips.js`): a small board
+(`game/guide-scenes.js`, found by `tools/hive/guide-scenes.mjs` or drawn by hand) told in numbered steps that Next
+goes through, each step marking on the board what it speaks of (the clues rimmed, cells washed, arrows from a clue to
+them, the cells it settles ringed and then opened), with a line on the technique and the difficulty whose levels
+first ask for it. Only the guide works a step out like this: a tip shows where to look and names the technique, and
+the player carries the idea over.
 
 The overview has four tabs: **Levels** (the campaign), **Challenges** (the daily challenges and the holiday levels:
 `docs/game-frame.md`), **Endless** (levels made on the spot in a web worker, of a chosen difficulty and with features

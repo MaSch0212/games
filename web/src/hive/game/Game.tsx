@@ -19,7 +19,7 @@ import { cellOpened, levelWon } from '../achievements';
 import { solve } from '../core/solver.js';
 import { cappedLeft, guess, honeyLeft, isWon, newPlay, stepOf } from '../core/game.js';
 import { parse } from '../core/rules.js';
-import { chargeTips, explain, findTip, TIP_MAX, tipMs } from '../core/tips.js';
+import { chargeTips, explain, findTip, TIP_MAX, tipMs, tipVariant } from '../core/tips.js';
 import { t } from '../i18n';
 import type { HiveLevel } from '../levels';
 import { Badges, clock, Pips, Stars, TipMark } from '../Stars';
@@ -141,7 +141,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   // the strategy guide, opened from a tip (at its technique) or from the help; and by itself with the techniques of
   // the level's difficulty the player has not been shown yet (after the help cards, when the level has new ones)
   const newTechs = () => techsFor(def.tier).filter((id) => !save.seen('tech.' + id));
-  const [guide, setGuide] = createSignal<{ start?: string; only?: string[] } | null>(!help() && newTechs().length ? { only: newTechs() } : null);
+  const [guide, setGuide] = createSignal<{ start?: string; variant?: string | null; only?: string[] } | null>(!help() && newTechs().length ? { only: newTechs() } : null);
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, stats!: HTMLDivElement, bar!: HTMLDivElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let tickTimer = 0, restartTimer: ReturnType<typeof setTimeout> | undefined, winTimer = 0;
@@ -291,7 +291,11 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
     if (!review && newTechs().length) setGuide({ only: newTechs() });
     sync();
   };
-  const openGuide = (tech: string) => { setGuide({ start: tech || undefined }); sync(); };
+  // (from a tip or a mistake explained: at the example of its own variation, told from the board as it stands)
+  const openGuide = (tech: string, of?: { cell: number; honey: boolean; from: string[] }) => {
+    setGuide({ start: tech || undefined, variant: of ? tipVariant(board, play.open, { ...of, tech }) : null });
+    sync();
+  };
   const closeGuide = () => { for (const id of guide()?.only ?? []) save.markSeen('tech.' + id); setGuide(null); sync(); };
 
   onMount(() => {
@@ -453,7 +457,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
                 <Show when={tipCluesText(board, w)}>{(list) => <small>{t('wrong.from', { list: list() })}</small>}</Show>
               </p>
               <div class="hive-tip-acts">
-                <Show when={w.tech && guideCard(w.tech)}><button type="button" data-sfx="open" onClick={() => openGuide(w.tech!)}>{t('guide.how')}</button></Show>
+                <Show when={w.tech && guideCard(w.tech)}><button type="button" data-sfx="open" onClick={() => openGuide(w.tech!, w)}>{t('guide.how')}</button></Show>
                 <button type="button" data-sfx="close" onClick={() => showWrong(null)}>{t('wrong.hide')}</button>
               </div>
             </div>
@@ -471,7 +475,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
                 <Show when={tipCluesText(board, tp)}>{(list) => <small>{t('tip.from', { list: list() })}</small>}</Show>
               </p>
               {/* (a step no card explains, a trial on a level made before the ladder, has no way to one) */}
-              <Show when={guideCard(tp.tech)}><button type="button" data-sfx="open" onClick={() => openGuide(tp.tech)}>{t('guide.how')}</button></Show>
+              <Show when={guideCard(tp.tech)}><button type="button" data-sfx="open" onClick={() => openGuide(tp.tech, tp)}>{t('guide.how')}</button></Show>
             </div>
           )}
         </Show>
@@ -552,7 +556,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
         {(h) => <HelpDialog basics={h.basics} feats={h.feats} review={h.review} onClose={closeHelp} onGuide={h.review ? () => { closeHelp(); openGuide(''); } : undefined} />}
       </Show>
       <Show when={guide()} keyed>
-        {(g) => <GuideDialog start={g.start} only={g.only} tier={def.tier} onClose={closeGuide} />}
+        {(g) => <GuideDialog start={g.start} variant={g.variant} only={g.only} tier={def.tier} onClose={closeGuide} />}
       </Show>
     </>
   );

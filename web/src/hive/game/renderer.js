@@ -633,6 +633,36 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       }
       lctx.restore();
     }
+    // the strategy guide's marks (a tip never carries them): the cells a step speaks of washed in the clues' colour,
+    // and arrows from a clue to them
+    if (tip && !hidden && (tip.group?.length || tip.arrows?.length)) {
+      lctx.save();
+      for (const c of tip.group ?? []) {
+        const [sx, sy] = toScreen(cx(c), cy(c));
+        shapePath(lctx, scaled(cutOutlineOf(c), 0.9), sx, sy, u);
+        lctx.globalAlpha = 0.38; lctx.fillStyle = rimColor(); lctx.fill();
+        lctx.globalAlpha = 1; lctx.lineWidth = Math.max(1.5, u * 0.08); lctx.strokeStyle = rimColor(); lctx.stroke();
+      }
+      lctx.lineCap = 'round'; lctx.lineJoin = 'round';
+      for (const [from, to] of tip.arrows ?? []) {
+        const src = typeof from === 'string' ? tabAt(board.lines[+from.slice(1)]) : { x: cx(from), y: cy(from) };
+        const [ax, ay] = toScreen(src.x, src.y), [bx, by] = toScreen(cx(to), cy(to));
+        const d = Math.hypot(bx - ax, by - ay);
+        if (d < u * 0.5) continue;
+        const nx = (bx - ax) / d, ny = (by - ay) / d, head = u * 0.26;
+        // from the clue's edge to just inside the cell it points at
+        const x0 = ax + nx * u * 0.52, y0 = ay + ny * u * 0.52, x1 = bx - nx * u * 0.34, y1 = by - ny * u * 0.34;
+        const shaft = () => {
+          lctx.beginPath(); lctx.moveTo(x0, y0); lctx.lineTo(x1, y1);
+          lctx.moveTo(x1 - nx * head - ny * head * 0.7, y1 - ny * head + nx * head * 0.7); lctx.lineTo(x1, y1);
+          lctx.lineTo(x1 - nx * head + ny * head * 0.7, y1 - ny * head - nx * head * 0.7);
+        };
+        // (a dark edge under it: the arrow reads on wax, honey and comb alike)
+        shaft(); lctx.lineWidth = Math.max(4, u * 0.2); lctx.strokeStyle = 'rgba(20, 10, 2, 0.75)'; lctx.stroke();
+        shaft(); lctx.lineWidth = Math.max(2, u * 0.1); lctx.strokeStyle = rimColor(); lctx.stroke();
+      }
+      lctx.restore();
+    }
     dirty = false;
   }
 
@@ -1020,7 +1050,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     clearHints() { hints.clear(); held = null; dirty = true; loop(); },
     /**
      * Shows a tip ({ cell, from }: the cell to work out, the clues it rests on) or, with null, none. With `wrong`: a
-     * mistake explained, the cell and the clues the move went against, in red.
+     * mistake explained, the cell and the clues the move went against, in red. The strategy guide's steps also give
+     * `group` (cells washed in the clues' colour: what the step speaks of) and `arrows` ([from, to]: a cell or a line
+     * clue 'l<i>' to a cell), and may ring no cell (`cells: []`).
      */
     setTip(t) {
       // (a mistake's explanation going: Pim's face eases off, unless another mistake follows at once)

@@ -64,7 +64,7 @@ is 1.6 (octagons) and 2 (blocks) times as long (`SLOWER`).
 
 **Teaching.** A tip points at the cell that leads on (past an easy dead end, up to the level's grade; several cells
 when only together they lead on), rims its clues in violet and names its technique in a note over the board, with a line on how to
-think, the kinds of clue it rests on and a button to the strategy guide (eight cards, each a small board played out). The first level of a difficulty opens the guide with 
+think, the kinds of clue it rests on and a button to the strategy guide (seventeen worked examples, one per variation of each technique, told step by step). The first level of a difficulty opens the guide with 
 techniques new on it (Master has none of its own).
 
 **The par** is fitted to the owner's times of round 2 (one player; `par.js`).
@@ -74,7 +74,7 @@ techniques new on it (Master has none of its own).
 rating with their old tiers (20 Easy, 164 Medium, 278 Hard, 153 Expert, 95 Master). Many of its Expert and Master
 levels need steps off the ladder, trials among them: with trials gone from the game, its rebuild matters more.
 
-**Not released.** Seventeen changesets wait in `.changeset/`. No What's new entry (the owner decides).
+**Not released.** Eighteen changesets wait in `.changeset/`. No What's new entry (the owner decides).
 
 ## The test pack
 
@@ -608,10 +608,40 @@ Which variations levels ask for (120 generated levels of every tier, the sets of
 | One holds two | used up: rest empty; needs more: rest honey (rare either way: 2 steps in 120 levels) | used up |
 | Three clues | a chain (44 %); all three around one spot (56 %); empty, honey or both | a chain |
 
-Proposed, not built: each card holds two or three examples, one per variation that matters, each played in numbered
-steps the player pages through, one sentence per step, with the caps the sentence speaks of tinted and an arrow from
-the clue to them. A tip opens the example of its own variation. Open: whether a tip also plays such steps on the
-player's own board (built from the solver's step), which is open decision 7's question.
+Proposed: each card holds two or three examples, one per variation that matters, each played in numbered steps the
+player pages through, one sentence per step, with the caps the sentence speaks of tinted and an arrow from the clue
+to them; a tip opens the example of its own variation. Asked whether a tip should also play such steps on the
+player's own board, the owner: "I think only the guide should show these detailed steps. On a tip I want players to
+still work on the solution, so they need to transfer the knowledge from the guide to the level itself. This helps to
+really understand the technique other than just following the tip. Tips should not just unstuck players, it should
+teach. An learning works best by doing."
+
+**Built that day.** Seventeen examples (`game/guide-scenes.js`), one per variation (`VARIANTS` in `core/tips.js`;
+`tipVariant` tells which one a tip is):
+
+| Technique | Examples |
+|---|---|
+| One clue | it has all its honey; it needs every cap |
+| Together and apart | a run with nothing found yet; a run that has begun; apart |
+| One inside another | the same number; one clue needs more |
+| Honey left | none left; as many as caps |
+| Counting the rest | one clue takes all that is left; the rest goes to the other caps; two clues added up (from Hard on) |
+| Shared caps | two numbers; a line clue and a number |
+| One holds two | two clues use it up (the mirror case is too rare for a board of its own: a sentence) |
+| Three clues | a chain; all three meet |
+
+Next goes through an example's steps before it turns to the next one. A step rims the clues it speaks of, washes
+cells in the clues' colour, draws arrows from a clue to them, and rings and then opens the cells it settles; going
+back shows the board as it was. The honey sign shows only on examples that count it. A last step lets the rest of
+the small board follow. A tip's "How it works" opens the example of its variation.
+
+Read on the way: "shared caps" has one real variation with plain numbers (when the bound is tight both own sides
+settle; the 8 % with one side only are steps where the other side was settled by something simpler). What differs for
+a player is what the clues are, so the second example is a line clue with a number. The second three-clue example
+needs a short "if this cap were honey" to be told at all: three clues that all meet cannot be gone through one
+after the other.
+
+Not done with this: the tips' own lines (open decision 7) are as they were, and the tutorial's cards.
 
 The campaign's rebuild waits for this: the lessons per technique (open decision 2) rest on this list.
 
@@ -636,6 +666,9 @@ The campaign's rebuild waits for this: the lessons per technique (open decision 
 - The honey left counted against three clues is Master's alone (the owner, 2026-12-22, after hexcells.net's checker
   was found to have no such step on its ladder).
 - No more test rounds: the difficulty stands as it is (the owner, 2026-12-22, after round 3).
+- Only the guide works a step out; a tip shows where to look and names the technique, the player carries the idea
+  over (the owner, 2026-12-22: "learning works best by doing"). So a tip does not play its steps on the player's
+  board, and its line does not spell the step out with the level's own numbers.
 - The campaign's shape as proposed in open decision 1 (the owner, 2026-12-22: "yes, sounds good"). Not built yet.
 - Hive is in Beta: the campaign may be built anew with new ids.
 
@@ -663,11 +696,11 @@ The campaign's rebuild waits for this: the lessons per technique (open decision 
    more than any rule (not looked into).
 6. **Medium is minimal.** The generator thins a Medium down to two or three hard steps; a Master with only counts
    often has just two of its hardest. Fine or too thin: by the owner's verdicts.
-7. **The texts.** The tips' lines, the strategy guide's cards and the tutorial's cards need to be clearer (the owner,
-   2026-12-22; see the finding of that day). To be gone through with the owner, in both languages
-   (`web/src/hive/strings.ts`: `tech.*`, `scene.*`, `feat.*`). A tip's line should say how its clues work together
-   here, not only name the technique; whether one fixed line per technique can do that, or the line has to be built
-   from the step (which clue ties what to what), is open.
+7. **The texts.** The guide is rewritten as worked examples (the finding of 2026-12-22, "the guide explains too
+   little"); their sentences are new and the owner has not read them yet. Still as they were: the tips' lines and the
+   tutorial's cards (`web/src/hive/strings.ts`: `tech.*.tip`, `scene.*`, `feat.*`). Decided for the tips' lines: they
+   name the technique and say what to look for, and leave the working out to the player; whether a line per
+   variation (seventeen, as the guide has examples) would say that better than one per technique is open.
 8. **A tip that leads nowhere.** It still happens when nothing up to the level's grade leads on (see the finding of
    2026-12-22). Open: whether such a tip should say so, or not use up a tip.
 9. **Merging and release.** The branch goes to `main` by rebase (the owner's rule: linear history, push to `main`).

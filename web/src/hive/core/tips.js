@@ -1,5 +1,5 @@
 // Tips: the next cell a player can work out from what is open now, the clues that settle it and the way they do.
-import { HIDDEN, NONE, RADIUS } from './rules.js';
+import { APART, HIDDEN, NONE, RADIUS } from './rules.js';
 import { createSolver, solve, TOTAL_WINDOW } from './solver.js';
 
 /**
@@ -299,3 +299,53 @@ export function explain(board, open, cell) {
   return broken && broken.srcs.length <= TIP_CELLS ? out(broken.srcs, broken.tech) : out([], null);
 }
 
+/**
+ * The variations of each technique, as the strategy guide tells them apart: one worked example each (game/guide).
+ * They differ in what a player has to see, not in what the solver does.
+ *   single  full: the clue has all its honey, the rest is empty.  need: it needs every cap left.
+ *   run     middle: {n} with no honey found yet, the caps every placement covers are honey.  far: {n} with honey
+ *           found, the run grows from it and the caps it cannot reach are empty.  apart: -n-.
+ *   left    none: no honey left.  all: every cap left is honey.
+ *   inside  same: both clues need the same, the outer one's other caps are empty.  more: the difference fills them.
+ *   count   rest: one clue takes all that is left, the other caps are empty.  fill: what is left after it fills the
+ *           other caps.  sum: two clues or three added up.
+ *   overlap numbers: two numbers on cells.  line: a line clue among the two.
+ *   holds   used: the two use the big one up (the mirror case, the big one needing more, is rare: told in a line).
+ *   three   chain: the middle clue shares caps with both others, which share none.  knot: all three share.
+ */
+export const VARIANTS = {
+  single: ['full', 'need'], run: ['middle', 'far', 'apart'], left: ['none', 'all'], inside: ['same', 'more'],
+  count: ['rest', 'fill', 'sum'], overlap: ['numbers', 'line'], holds: ['used'], three: ['chain', 'knot'],
+};
+
+/**
+ * Which variation of its technique a tip is (VARIANTS), from the board as `open` has it; null for a trial.
+ * @param {{ cell: number, honey: boolean, from: string[], tech: string }} tip
+ */
+export function tipVariant(board, open, tip) {
+  const honey = !!tip.honey;
+  const caps = (src) => {
+    const at = +src.slice(1);
+    const cells = src[0] === 'l' ? board.lines[at].cells : src[0] === 'p' ? board.patches[at].cells : board.honey[at] ? board.radius[at] : board.rings[at];
+    return cells.filter((c) => c >= 0 && !open[c]);
+  };
+  switch (tip.tech) {
+    case 'single': return honey ? 'need' : 'full';
+    case 'run': {
+      const src = tip.from[0], at = src ? +src.slice(1) : -1, line = src?.[0] === 'l';
+      if ((line ? board.lines[at].mod : src ? board.mark[at] : NONE) === APART) return 'apart';
+      const cells = line ? board.lines[at].cells : src ? board.rings[at] : [];
+      return cells.some((c) => c >= 0 && open[c] && board.honey[c]) ? 'far' : 'middle';
+    }
+    case 'left': return honey ? 'all' : 'none';
+    case 'inside': return honey ? 'more' : 'same';
+    case 'count': return tip.from.length > 1 ? 'sum' : honey ? 'fill' : 'rest';
+    case 'overlap': return tip.from.some((f) => f[0] === 'l') ? 'line' : 'numbers';
+    case 'holds': return 'used';
+    case 'three': {
+      const sets = tip.from.map(caps), share = (a, b) => sets[a].some((c) => sets[b].includes(c));
+      return sets.length === 3 && share(0, 1) && share(0, 2) && share(1, 2) ? 'knot' : 'chain';
+    }
+    default: return null;
+  }
+}

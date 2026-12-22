@@ -1,34 +1,49 @@
-// The strategy guide: one card per solving technique, easiest first, each played out on a small board as a tip shows
-// it (GuideScene.tsx) with a few lines about it and the difficulty whose levels first ask for it. Opened from the help
-// and from a tip, then at the tip's technique; and by itself on the first level of a difficulty, then with only the
-// techniques new to the player (`only`).
+// The strategy guide: for each solving technique, easiest first, a worked example per variation of it, each on a small
+// board (GuideScene.tsx) and told in numbered steps that Next goes through, with a line on the technique and the
+// difficulty whose levels first ask for it. Opened from the help and from a tip, then at the example of the tip's own
+// variation; and by itself on the first level of a difficulty, then with only the techniques new to the player (`only`).
+import { For } from 'solid-js';
 import { Carousel } from '../../shared/Carousel';
 import { TIERS } from '../core/classify.js';
 import { t } from '../i18n';
 import { Pips } from '../Stars';
 import { GuideScene } from './GuideScene';
-import { GUIDE_ORDER, GUIDE_TIER, guideCard } from './guide-scenes.js';
+import { guideCards, guideSteps } from './guide-scenes.js';
 
 /**
- * start: the technique (core/tips.js TECHS) whose card opens first. only: the cards to show (the guide's order kept),
- * under the heading for techniques new at `tier`.
+ * start: the technique (core/tips.js TECHS) whose examples open first, variant: the one among them (tipVariant; the
+ * technique's first unless given). only: the techniques to show (the guide's order kept), under the heading for
+ * techniques new at `tier`.
  */
-export function GuideDialog(props: { start?: string; only?: string[]; tier?: number; onClose: () => void }) {
-  const cards = props.only ? GUIDE_ORDER.filter((id) => props.only!.includes(id)) : GUIDE_ORDER;
-  const first = props.start ? Math.max(0, cards.indexOf(guideCard(props.start) ?? '')) : 0;
+export function GuideDialog(props: { start?: string; variant?: string | null; only?: string[]; tier?: number; onClose: () => void }) {
+  const cards = guideCards().filter((c) => !props.only || props.only.includes(c.tech));
+  const exact = cards.findIndex((c) => c.tech === props.start && c.id === props.variant);
+  const first = Math.max(0, exact >= 0 ? exact : cards.findIndex((c) => c.tech === props.start));
   return (
     <div class="overlay">
       <div class="dialog hive-help hive-guide">
         <h2>{props.only && props.tier ? t('guide.fresh', { tier: t('label.' + TIERS[props.tier - 1]) }) : t('guide.title')}</h2>
-        <Carousel start={first} doneLabel={t('gotIt')} onDone={() => props.onClose()} onClose={() => props.onClose()} slides={cards.map((id) => {
-          const tier = GUIDE_TIER[id as keyof typeof GUIDE_TIER];
+        <Carousel start={first} doneLabel={t('gotIt')} onDone={() => props.onClose()} onClose={() => props.onClose()} slides={cards.map((card) => {
+          const steps = guideSteps(card.tech, card.example);
           return {
-            section: t(`tech.${id}.name`),
-            body: (active: () => boolean) => (
+            section: t(`tech.${card.tech}.name`),
+            steps: steps.length,
+            body: (active: () => boolean, step: () => number) => (
               <>
-                <GuideScene id={id} active={active} />
-                <p class="hive-guide-from level-tier" data-tier={tier}>{t('guide.from', { tier: t('label.' + TIERS[tier - 1]) })} <span class="pips"><Pips tier={tier} /></span></p>
-                <p>{t(`tech.${id}.text`)}</p>
+                <GuideScene tech={card.tech} example={card.example} active={active} step={step} />
+                <h3>{t(`guide.${card.tech}.${card.id}`)}</h3>
+                <p class="hive-guide-from level-tier" data-tier={card.tier}>{t('guide.from', { tier: t('label.' + TIERS[card.tier - 1]) })} <span class="pips"><Pips tier={card.tier} /></span></p>
+                <p class="hive-guide-intro">{t(`tech.${card.tech}.text`)}</p>
+                {/* the steps lie on top of each other, so the card keeps the height of its longest one */}
+                <div class="hive-guide-steps" aria-live="polite">
+                  <For each={steps}>
+                    {(s, k) => (
+                      <p classList={{ on: k() === step() }} aria-hidden={k() === step() ? undefined : 'true'}>
+                        <b>{t('guide.step', { n: k() + 1, m: steps.length })}</b> {t(s.key)}
+                      </p>
+                    )}
+                  </For>
+                </div>
               </>
             ),
           };
