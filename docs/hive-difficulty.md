@@ -94,7 +94,7 @@ Experts, twelve Masters.
 |---|---|---|---|
 | 1 | 2026-12-21, commit `b6dbfcb` (`pack.json` there) | ids `pack-NN` | 1 to 21, results below |
 | 2 | 2026-12-21, commit `8f1d546` | ids `pack2-NN` | 1 to 37 (2026-12-22); 38 to 50 not played |
-| 3 | 2026-12-22 | ids `pack3-NN`, 30 levels | not yet |
+| 3 | 2026-12-22, commit `652a868` | ids `pack3-NN`, 30 levels | not yet |
 
 ## Findings
 
