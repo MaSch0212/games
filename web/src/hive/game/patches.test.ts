@@ -9,6 +9,9 @@ const [a, b] = board.patches;
 test('a patch has its outer edges (to other cells, gaps or the border) and its inner ones once each', () => {
   const ea = patchEdges(board, a), eb = patchEdges(board, b);
   expect(ea.inner).toHaveLength(5); // the four cells touch in five places
+  // each inner edge with its two cells, both of the patch (the board dims a seam with them)
+  expect(ea.between).toHaveLength(5);
+  for (const [c, v] of ea.between) expect(a.cells.includes(c) && a.cells.includes(v) && c !== v).toBe(true);
   expect(ea.outer).toHaveLength(4 * 6 - 2 * 5);
   expect(eb.inner).toHaveLength(1);
   expect(eb.outer).toHaveLength(10);

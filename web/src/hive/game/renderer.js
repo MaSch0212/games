@@ -530,11 +530,16 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       const seg = (e) => { const [a, b] = toScreen(e[0], e[1]), [c, d] = toScreen(e[2], e[3]); lctx.moveTo(a, b); lctx.lineTo(c, d); };
       lctx.save(); lctx.lineCap = 'round';
       for (const p of board.patches) {
-        const { inner } = patchEdges(board, p);
+        const { inner, between } = patchEdges(board, p);
         lctx.beginPath(); for (const e of inner) seg(e);
         lctx.lineWidth = Math.max(3, u * 0.24); lctx.strokeStyle = C.seam; lctx.stroke();
-        // a hint on elsewhere: the seams dim with their cells
-        if (lit.size && !p.cells.some((c) => lit.has(c))) { lctx.strokeStyle = C.veil; lctx.stroke(); }
+        // a hint on: a seam dims with its cells, when both of them are dimmed (not the whole patch or none of it:
+        // a hint often counts one cell of a patch only)
+        if (lit.size) {
+          const dim = (c) => !lit.has(c) && !sources.has(c);
+          lctx.beginPath(); inner.forEach((e, i) => { if (dim(between[i][0]) && dim(between[i][1])) seg(e); });
+          lctx.strokeStyle = C.veil; lctx.stroke();
+        }
       }
       lctx.beginPath(); for (const p of board.patches) for (const e of patchEdges(board, p).outer) seg(e);
       lctx.lineWidth = Math.max(3, u * 0.2); lctx.strokeStyle = C.patchEdge; lctx.stroke();

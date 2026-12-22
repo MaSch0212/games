@@ -21,16 +21,16 @@ function edge(board, c, i) {
 
 /**
  * A patch's edges: `outer` where a cell of it meets anything else (another cell, a gap or the border), `inner` once per
- * pair of its own cells that touch.
- * @returns {{ outer: number[][], inner: number[][] }}
+ * pair of its own cells that touch, and `between`, the two cells of each inner edge (the same order).
+ * @returns {{ outer: number[][], inner: number[][], between: [number, number][] }}
  */
 export function patchEdges(board, patch) {
-  const inside = new Set(patch.cells), outer = [], inner = [];
+  const inside = new Set(patch.cells), outer = [], inner = [], between = [];
   for (const c of patch.cells) edgesOf(board, c).forEach(({ nb: v }, i) => {
     if (!inside.has(v)) outer.push(edge(board, c, i));
-    else if (v > c) inner.push(edge(board, c, i));
+    else if (v > c) { inner.push(edge(board, c, i)); between.push([c, v]); }
   });
-  return { outer, inner };
+  return { outer, inner, between };
 }
 
 /** How far out a badge outside the comb sits (from its edge: a hexagon's centre 1.3 out), and its clear room. */
