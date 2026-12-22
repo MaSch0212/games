@@ -1,6 +1,6 @@
 // Package devseed fills a local development database (server -dev) with test players, so the leaderboards have
 // something to show: players with a username, their progress in the campaigns, daily challenges and holiday levels
-// of Crates, Bubbles and Hive, and Bubbles Zen and Rush scores. Never used outside -dev.
+// of Crates, Bubbles and Hive, in Hive's Legacy levels, and Bubbles Zen and Rush scores. Never used outside -dev.
 //
 // It runs at every start and only adds what is missing: the players once, then results for the levels and days that
 // came since (each drawn from the player and the level, so a start never changes what is there).
@@ -71,7 +71,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 			COALESCE(json_extract(data, '$.date'), json_extract(data, '$.day'), ''), COALESCE(json_extract(data, '$.points'), 0),
 			COALESCE(json_extract(data, '$.stars[0]'), 0)
 		FROM levels WHERE active = 1 AND collection IN ('campaign', 'daily', 'holiday', 'bubbles-campaign', 'bubbles-daily', 'bubbles-holiday',
-			'hive-campaign', 'hive-daily', 'hive-holiday')
+			'hive-campaign', 'hive-daily', 'hive-holiday', 'hive-legacy', 'hive-legacy-daily', 'hive-legacy-holiday')
 		ORDER BY collection, position`)
 	if err != nil {
 		return 0, err
@@ -86,7 +86,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 			return 0, err
 		}
 		l.twoStars = int(stars)
-		if l.collection == "campaign" || l.collection == "bubbles-campaign" || l.collection == "hive-campaign" {
+		if l.collection == "campaign" || l.collection == "bubbles-campaign" || l.collection == "hive-campaign" || l.collection == "hive-legacy" {
 			l.position = campaign[l.collection] // the order, counted from 0
 			campaign[l.collection]++
 		}
@@ -112,7 +112,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 		for _, l := range levels {
 			r := draw(name, l.id)
 			switch l.collection {
-			case "campaign", "bubbles-campaign", "hive-campaign":
+			case "campaign", "bubbles-campaign", "hive-campaign", "hive-legacy":
 				if l.position >= int(p.Keen*p.Keen*float64(campaign[l.collection])) { // how far into the campaign
 					continue
 				}
@@ -143,7 +143,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 				seconds := int(float64(max(l.par, 30)) * (1.6 - p.Skill + 0.4*r.Float64()))
 				flawless := best != nil && mistakes == 0
 				swift := flawless && seconds <= l.par
-				onTime := l.collection == "hive-daily" && r.Float64() < 0.7
+				onTime := (l.collection == "hive-daily" || l.collection == "hive-legacy-daily") && r.Float64() < 0.7
 				var secs any = seconds
 				if best == nil {
 					secs = nil

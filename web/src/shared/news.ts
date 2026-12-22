@@ -62,13 +62,13 @@ export const NEWS: News[] = [
     points: {
       en: [
         'A new campaign that starts with small lessons',
-        'Every level was made anew: your results in the campaign, the daily challenges and the holiday levels start over, and with them Hive\'s points on the leaderboard',
-        'We are sorry about the lost progress. Hive is still in beta',
+        'Every level was made anew: the campaign, the daily challenges and the holiday levels start from zero, and so do Hive\'s points on the leaderboard',
+        'Your old levels and results are kept: find them under Challenges, Legacy, with a Legacy board of their own on Hive\'s leaderboard',
       ],
       de: [
         'Eine neue Kampagne, die mit kleinen Lektionen beginnt',
-        'Alle Level sind neu gemacht: Deine Ergebnisse in der Kampagne, den täglichen Herausforderungen und den Feiertagsleveln beginnen von vorn, und mit ihnen die Punkte von Hive in der Bestenliste',
-        'Der verlorene Fortschritt tut uns leid. Hive ist noch in der Beta',
+        'Alle Level sind neu gemacht: Die Kampagne, die täglichen Herausforderungen und die Feiertagslevel beginnen bei null, und mit ihnen die Punkte von Hive in der Bestenliste',
+        'Deine alten Level und Ergebnisse bleiben: Du findest sie unter Herausforderungen, Legacy, mit einer eigenen Legacy-Liste in der Bestenliste von Hive',
       ],
     },
     when: playedHive,

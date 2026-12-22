@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"io/fs"
 	"strings"
+
+	"github.com/MaSch0212/games/server/internal/games"
 )
 
 // Document is everything the app downloads. Version changes exactly when the rest does.
@@ -62,6 +64,10 @@ func HiveHashParts(tiling string, blocks []string) []string {
 // Bubbles' and Hive's (bubbles.json and hive.json, which the app bundles; the server keeps them so progress and the
 // leaderboard know them). Levels of the former AI lab are campaign levels now (they kept their ids); what is left of
 // the lab is switched off.
+//
+// Hive's campaign from before its difficulty was reworked is a file of its own (hive-legacy.json, bundled by the app
+// too): its levels kept their ids and are Hive's Legacy levels now, so a level that was a campaign level before moves
+// there with the results on it. It is read before the campaign, so an id in both files would be a campaign level.
 func Import(ctx context.Context, d *sql.DB, files fs.FS) error {
 	var campaign struct {
 		Levels []json.RawMessage `json:"levels"`
@@ -69,12 +75,11 @@ func Import(ctx context.Context, d *sql.DB, files fs.FS) error {
 	if err := readJSON(files, "levels.json", &campaign); err != nil {
 		return err
 	}
-	var bubbles, hive []json.RawMessage
-	if err := readJSON(files, "bubbles.json", &bubbles); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
-	if err := readJSON(files, "hive.json", &hive); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
+	var bubbles, hiveLegacy, hive []json.RawMessage
+	for name, into := range map[string]*[]json.RawMessage{"bubbles.json": &bubbles, "hive-legacy.json": &hiveLegacy, "hive.json": &hive} {
+		if err := readJSON(files, name, into); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
 	}
 
 	tx, err := d.BeginTx(ctx, nil)
@@ -82,7 +87,7 @@ func Import(ctx context.Context, d *sql.DB, files fs.FS) error {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `UPDATE levels SET active = 0 WHERE collection IN ('campaign', 'lab', 'bubbles-campaign', 'hive-campaign')`); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE levels SET active = 0 WHERE collection IN ('campaign', 'lab', 'bubbles-campaign', 'hive-campaign', ?)`, games.HiveLegacy.Campaign); err != nil {
 		return err
 	}
 	put := func(collection string, position int, raw json.RawMessage) error {
@@ -106,6 +111,11 @@ func Import(ctx context.Context, d *sql.DB, files fs.FS) error {
 	}
 	for i, raw := range bubbles {
 		if err := put("bubbles-campaign", i, raw); err != nil {
+			return err
+		}
+	}
+	for i, raw := range hiveLegacy {
+		if err := put(games.HiveLegacy.Campaign, i, raw); err != nil {
 			return err
 		}
 	}

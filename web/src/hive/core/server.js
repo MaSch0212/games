@@ -22,6 +22,8 @@ import { parse } from './rules.js';
 import { sizeFor } from './sizes.js';
 
 export { holidaysAround } from '../../crates/core/holidays.js';
+// (the server rates the daily and holiday levels of an older make anew when it moves them to Legacy)
+export { rerated } from './legacy.js';
 
 /** The themes of the weeks: the cells of the week. */
 export const THEMES = [

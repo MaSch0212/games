@@ -1,6 +1,6 @@
 // A Hive level as the server sends it (daily challenges and holiday levels, server/internal/daily/hive.go): made by
 // core/server.js, checked here before it is kept.
-import { TIERS } from '../core/classify.js';
+import { labelOf } from '../core/legacy.js';
 import type { HiveLevel } from '../levels';
 
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -15,4 +15,4 @@ export function isHiveLevel(x: unknown): x is HiveLevel {
 }
 
 /** The level with the label of its tier (the app's own words). */
-export const labelled = <T extends HiveLevel>(l: T): T => ({ ...l, label: TIERS[l.tier - 1] });
+export const labelled = <T extends HiveLevel>(l: T): T => ({ ...l, label: labelOf(l) });

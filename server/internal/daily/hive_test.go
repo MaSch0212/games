@@ -3,12 +3,16 @@ package daily
 import (
 	"context"
 	"encoding/json"
+	"io/fs"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/MaSch0212/games/server/internal/accounts"
+	"github.com/MaSch0212/games/server/internal/catalog"
 	"github.com/MaSch0212/games/server/internal/db"
+	"github.com/MaSch0212/games/server/internal/games"
 )
 
 // Hive's generator (hive.js) gives a Monday a Hard level of the week's clue, and a holiday level its plan's day;
@@ -70,37 +74,139 @@ func TestGeneratingAHiveLevelStopsWithTheContext(t *testing.T) {
 	}
 }
 
-// A level of an older make (another id for the same day or holiday level) is made anew: it is wanted again, the days
-// long past too, and leaves play when the new one is stored. It stays in the table, and so do the results on it.
-func TestHiveLevelsOfAnOlderMakeAreMadeAnewAndKept(t *testing.T) {
+// A level of an older make (another id for the same day or holiday level) becomes a Legacy level: it moves to the
+// legacy collection of its kind under its id, with the results on it, and is rated as levels are rated today. One never
+// served goes out of play. Its day or holiday level is wanted again, the days long past too, and gets a level of this
+// make. Nothing is deleted.
+func TestHiveLevelsOfAnOlderMakeBecomeLegacyAndAreMadeAnew(t *testing.T) {
 	d, err := db.Open(filepath.Join(t.TempDir(), "games.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer d.Close()
-	old := func(id, collection string, position int, data string) {
+	old := func(id, collection, set string, position int, data string) {
 		t.Helper()
-		if _, err := d.ExecContext(ctx, `INSERT INTO levels (id, collection, set_key, position, rows, data, layout_hash, active) VALUES (?, ?, '', ?, 'eh', ?, 'x', 1)`,
-			id, collection, position, data); err != nil {
+		if _, err := d.ExecContext(ctx, `INSERT INTO levels (id, collection, set_key, position, rows, data, layout_hash, active) VALUES (?, ?, ?, ?, 'eh', ?, 'x', 1)`,
+			id, collection, set, position, data); err != nil {
 			t.Fatal(err)
 		}
 	}
-	old("hdaily-2026-10-05", HiveDailyCollection, 1, `{"id":"hdaily-2026-10-05","date":"2026-10-05"}`) // long ago
-	old("hdaily-2026-12-21", HiveDailyCollection, 2, `{"id":"hdaily-2026-12-21","date":"2026-12-21"}`) // this week
-	old("hholiday-halloween-2026-2", HiveHolidayCollection, 100, `{"id":"hholiday-halloween-2026-2","holiday":"halloween","year":2026,"n":2,"day":"2026-10-31"}`)
+	// a small Easy level (par 25 s, star lines 2 and 1) with a rating it would not get today
+	const comb = `"features":["count"],"tier":4,"stars":[9,9],"w":7,"h":5,"rows":[".......",".hheeh.",".heEee.","..hEh..","......."],` +
+		`"marks":[".......","...nn..","..nnnn.","...n...","......."],"lines":[],"par":999`
+	// and the first level of the legacy campaign that needs a trial, without its mark
+	var campaign []map[string]any
+	raw, err := fs.ReadFile(catalog.Embedded, "hive-legacy.json")
+	if err == nil {
+		err = json.Unmarshal(raw, &campaign)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	var trial map[string]any
+	for _, l := range campaign {
+		if l["unfair"] == true {
+			trial = l
+			break
+		}
+	}
+	if trial == nil {
+		t.Fatal("no legacy level needs a trial")
+	}
+	delete(trial, "unfair")
+	trial["id"], trial["tier"], trial["holiday"], trial["year"], trial["n"], trial["day"] = "hholiday-halloween-2026-2", 2, "halloween", 2026, 2, "2026-10-31"
+	halloween, _ := json.Marshal(trial)
+
+	old("hdaily-2026-10-05", HiveDailyCollection, "2026-10-05", 1, `{"id":"hdaily-2026-10-05","date":"2026-10-05"}`)          // long ago, and no level to rate
+	old("hdaily-2026-12-21", HiveDailyCollection, "2026-12-21", 2, `{"id":"hdaily-2026-12-21","date":"2026-12-21",`+comb+`}`) // this week
+	old("hdaily-2026-12-25", HiveDailyCollection, "2026-12-21", 3, `{"id":"hdaily-2026-12-25","date":"2026-12-25",`+comb+`}`) // made ahead
+	old("hholiday-halloween-2026-2", HiveHolidayCollection, "halloween-2026", 100, string(halloween))
+	old("hholiday-christmas-2026-24", HiveHolidayCollection, "christmas-2026", 201, // opens on the 24th
+		`{"id":"hholiday-christmas-2026-24","holiday":"christmas","year":2026,"n":24,"day":"2026-12-24",`+comb+`}`)
 	if _, err := d.ExecContext(ctx, `INSERT INTO users (id, created_at) VALUES (1, '2026-12-01T00:00:00Z')`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := d.ExecContext(ctx, `INSERT INTO progress (user_id, level_id, best, updated_at) VALUES (1, 'hdaily-2026-12-21', 0, '2026-12-21T10:00:00Z')`); err != nil {
+	if _, err := d.ExecContext(ctx, `INSERT INTO progress (user_id, level_id, best, flawless, on_time, seconds, updated_at) VALUES
+		(1, 'hdaily-2026-12-21', 0, 1, 1, 40, '2026-12-21T10:00:00Z'), (1, 'hholiday-halloween-2026-2', 3, 0, 0, 900, '2026-10-31T10:00:00Z')`); err != nil {
 		t.Fatal(err)
 	}
 	now, _ := time.Parse(time.RFC3339, "2026-12-22T09:00:00Z") // a Tuesday, the 22nd everywhere
+
+	if err := MoveHiveLegacy(ctx, d, now); err != nil {
+		t.Fatal(err)
+	}
+	type row struct {
+		collection, set string
+		position        int
+		active          bool
+		data            string
+	}
+	stored := func(id string) (r row) {
+		t.Helper()
+		if err := d.QueryRowContext(ctx, `SELECT collection, set_key, position, active, data FROM levels WHERE id = ?`, id).Scan(&r.collection, &r.set, &r.position, &r.active, &r.data); err != nil {
+			t.Fatalf("%s: %v", id, err)
+		}
+		return r
+	}
+	// rated anew, everything else as it was
+	day := stored("hdaily-2026-12-21")
+	if day.collection != "hive-legacy-daily" || day.set != "2026-12-21" || day.position != 2 || !day.active ||
+		day.data != `{"id":"hdaily-2026-12-21","date":"2026-12-21","features":["count"],"tier":1,"stars":[2,1],"w":7,"h":5,`+
+			`"rows":[".......",".hheeh.",".heEee.","..hEh..","......."],"marks":[".......","...nn..","..nnnn.","...n...","......."],"lines":[],"par":25}` {
+		t.Fatalf("the level of the 21st: %+v", day)
+	}
+	hol := stored("hholiday-halloween-2026-2")
+	if hol.collection != "hive-legacy-holiday" || hol.set != "halloween-2026" || hol.position != 100 || !hol.active ||
+		!strings.Contains(hol.data, `"id":"hholiday-halloween-2026-2"`) || !strings.Contains(hol.data, `"tier":5`) || !strings.Contains(hol.data, `"unfair":true`) ||
+		!strings.Contains(hol.data, `"day":"2026-10-31"`) {
+		t.Fatalf("the Halloween level: %+v", hol)
+	}
+	// a level that cannot be rated moves as it is
+	if l := stored("hdaily-2026-10-05"); l.collection != "hive-legacy-daily" || !l.active || l.data != `{"id":"hdaily-2026-10-05","date":"2026-10-05"}` {
+		t.Fatalf("the level of 5 October: %+v", l)
+	}
+	// never served: out of play
+	if l := stored("hdaily-2026-12-25"); l.collection != "hive-legacy-daily" || l.active || !strings.Contains(l.data, `"tier":1`) {
+		t.Fatalf("the level of the 25th: %+v", l)
+	}
+	if l := stored("hholiday-christmas-2026-24"); l.collection != "hive-legacy-holiday" || l.active {
+		t.Fatalf("the Christmas level: %+v", l)
+	}
+	// moving again changes nothing
+	if err := MoveHiveLegacy(ctx, d, now.AddDate(0, 0, 7)); err != nil {
+		t.Fatal(err)
+	}
+	if l := stored("hdaily-2026-12-25"); l.active || stored("hdaily-2026-12-21") != day {
+		t.Fatalf("moved twice: %+v", l)
+	}
+
+	// the results stay with their levels, and a new one on a Legacy level is kept
+	p, err := accounts.LoadGame(ctx, d, 1, games.Hive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b, ok := p.Best["hdaily-2026-12-21"]; !ok || b != 0 || !p.Flawless["hdaily-2026-12-21"] || !p.OnTime["hdaily-2026-12-21"] || p.Time["hdaily-2026-12-21"] != 40 ||
+		p.Best["hholiday-halloween-2026-2"] != 3 || len(p.Best) != 2 {
+		t.Fatalf("progress after the move: %+v", p)
+	}
+	p, err = accounts.MergeGame(ctx, d, 1, games.Hive, accounts.Progress{Best: map[string]int{"hholiday-halloween-2026-2": 1, "hdaily-2026-10-05": 2},
+		OnTime: map[string]bool{"hdaily-2026-10-05": true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Best["hholiday-halloween-2026-2"] != 1 || p.Best["hdaily-2026-10-05"] != 2 || p.OnTime["hdaily-2026-10-05"] || len(p.Best) != 3 {
+		t.Fatalf("progress on Legacy levels: %+v", p) // a Legacy challenge's day is over: never solved on time any more
+	}
+	if p, _ := accounts.LoadGame(ctx, d, 1, games.Crates); len(p.Best) != 0 {
+		t.Fatalf("Crates progress: %+v", p)
+	}
 
 	dates, err := hiveDailyWanted(ctx, d, now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	// today first, then this week and the next (the 21st among them: its level is of the old make), then the old days
+	// today first, then this week and the next (the 21st and the 25th among them: they have no level of this make),
+	// then the old days
 	if len(dates) != 15 || dates[0] != "2026-12-22" || dates[1] != "2026-12-21" || dates[13] != "2027-01-03" || dates[14] != "2026-10-05" {
 		t.Fatalf("wanted: %v", dates)
 	}
@@ -108,30 +214,44 @@ func TestHiveLevelsOfAnOlderMakeAreMadeAnewAndKept(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(refs) == 0 || refs[len(refs)-1] != (HolidayRef{"halloween", 2026, 2}) {
+	christmas := 0
+	for _, r := range refs {
+		if r == (HolidayRef{"christmas", 2026, 24}) {
+			christmas++
+		}
+	}
+	if len(refs) == 0 || refs[len(refs)-1] != (HolidayRef{"halloween", 2026, 2}) || christmas != 1 {
 		t.Fatalf("holiday levels wanted: %v", refs)
 	}
 
-	day := hiveLevel{ID: HiveDailyID("2026-12-21"), Date: "2026-12-21", Rows: []string{"he"}}
-	if err := storeHive(ctx, d, HiveDailyCollection, "2026-12-21", 2, day, json.RawMessage(`{"id":"h2daily-2026-12-21","date":"2026-12-21"}`)); err != nil {
+	made := hiveLevel{ID: HiveDailyID("2026-12-21"), Date: "2026-12-21", Rows: []string{"he"}}
+	if err := storeHive(ctx, d, HiveDailyCollection, "2026-12-21", 2, made, json.RawMessage(`{"id":"h2daily-2026-12-21","date":"2026-12-21"}`)); err != nil {
 		t.Fatal(err)
 	}
-	hol := hiveLevel{ID: HiveHolidayID("halloween", 2026, 2), Holiday: "halloween", Year: 2026, N: 2, Rows: []string{"he"}}
-	if err := storeHive(ctx, d, HiveHolidayCollection, "halloween-2026", 100, hol, json.RawMessage(`{"id":"h2holiday-halloween-2026-2","holiday":"halloween","year":2026,"n":2,"day":"2026-10-31"}`)); err != nil {
+	made = hiveLevel{ID: HiveHolidayID("halloween", 2026, 2), Holiday: "halloween", Year: 2026, N: 2, Rows: []string{"he"}}
+	if err := storeHive(ctx, d, HiveHolidayCollection, "halloween-2026", 100, made, json.RawMessage(`{"id":"h2holiday-halloween-2026-2","holiday":"halloween","year":2026,"n":2,"day":"2026-10-31"}`)); err != nil {
 		t.Fatal(err)
 	}
-	served, _ := ReleasedHive(ctx, d, now)
-	if len(served) != 2 || !strings.Contains(string(served[0]), `"h2daily-2026-12-21"`) || !strings.Contains(string(served[1]), `"hdaily-2026-10-05"`) {
-		t.Fatalf("served: %s", served) // the new level of the 21st; the old day keeps its old level until its new one is made
+	// the challenges and holiday levels served are of this make only; the old ones are listed as Legacy levels
+	if served, _ := ReleasedHive(ctx, d, now); len(served) != 1 || !strings.Contains(string(served[0]), `"h2daily-2026-12-21"`) {
+		t.Fatalf("served: %s", served)
 	}
 	if h, _ := ReleasedHiveHolidays(ctx, d, now); len(h) != 1 || !strings.Contains(string(h[0]), `"h2holiday-halloween-2026-2"`) {
 		t.Fatalf("holiday levels served: %s", h)
+	}
+	legacy, err := ReleasedHiveLegacy(ctx, d, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(legacy.Daily) != 2 || string(legacy.Daily[0]) != day.data || !strings.Contains(string(legacy.Daily[1]), `"hdaily-2026-10-05"`) ||
+		len(legacy.Holidays) != 1 || string(legacy.Holidays[0]) != hol.data {
+		t.Fatalf("legacy levels served: %+v", legacy)
 	}
 	var levels, inactive, results int
 	if err := d.QueryRowContext(ctx, `SELECT COUNT(*), SUM(active = 0), (SELECT COUNT(*) FROM progress) FROM levels`).Scan(&levels, &inactive, &results); err != nil {
 		t.Fatal(err)
 	}
-	if levels != 5 || inactive != 2 || results != 1 {
+	if levels != 7 || inactive != 2 || results != 3 {
 		t.Fatalf("%d levels, %d out of play, %d results: nothing may be deleted", levels, inactive, results)
 	}
 	// made anew, they are not wanted again

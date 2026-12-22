@@ -9,7 +9,7 @@ import { VirtualGrid } from '../../shared/VirtualGrid';
 import { TIERS } from '../core/classify.js';
 import { GeneratingDialog } from '../GeneratingDialog';
 import { t } from '../i18n';
-import type { HiveLevel } from '../levels';
+import { markOf, type HiveLevel } from '../levels';
 import { Badges, Pips, Stars, TipMark } from '../Stars';
 import { endless, type EndlessSettings } from '../state/endless';
 import { save } from '../state/save';
@@ -33,10 +33,10 @@ export function EndlessTab(props: { filters: ReturnType<typeof createLevelFilter
       <Show when={!endless.count()}><p class="muted center">{t('endlessEmpty')}</p></Show>
       <VirtualGrid id="endless-list" class="level-grid" items={shown()}>
         {(level) => (
-          <A class="lvl" classList={{ done: save.isDone(level) }} data-tier={level.tier} href={`/hive/endless/${level.id}`}>
+          <A class="lvl" classList={{ done: save.isDone(level) }} data-tier={level.tier} data-mark={markOf(level)} href={`/hive/endless/${level.id}`}>
             <span>{level.n}</span>
             <span class="stars"><Stars n={save.starsOf(level)} assisted={save.assisted(level.id)} /></span>
-            <span class="pips" title={t('label.' + level.label)}><Pips tier={level.tier} /></span>
+            <span class="pips" title={t('label.' + level.label)}><Pips tier={level.tier} mark={level.label} /></span>
             <Badges flawless={save.flawless(level.id)} swift={save.swift(level.id)} />
             <Show when={save.assisted(level.id)}><TipMark /></Show>
           </A>

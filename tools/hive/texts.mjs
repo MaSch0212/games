@@ -11,7 +11,7 @@ const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), out = pr
 if (!out) { console.error('usage: node --experimental-strip-types tools/hive/texts.mjs <out.html>'); process.exit(1); }
 const at = (p) => pathToFileURL(`${repo}/${p}`).href;
 const { STRINGS } = await import(at('web/src/hive/strings.ts'));
-const { GUIDE_ORDER, GUIDE_TIER } = await import(at('web/src/hive/game/guide-scenes.js'));
+const { GUIDE_ALL, GUIDE_TIER } = await import(at('web/src/hive/game/guide-scenes.js'));
 const { VARIANTS } = await import(at('web/src/hive/core/tips.js'));
 const en = STRINGS.en, de = STRINGS.de;
 const TIERS = ['Easy', 'Medium', 'Hard', 'Expert', 'Master'];
@@ -49,8 +49,8 @@ for (const f of ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'ho
 
 // C. the solving techniques
 open('C', 'Solving techniques', 'Help, "Solving techniques": a worked example per variation, told step by step. Under each example, the line a tip shows for that variation: it says what to look for and leaves the working out to the player.');
-for (const tech of GUIDE_ORDER) {
-  group(`${en[`tech.${tech}.name`]} / ${de[`tech.${tech}.name`]}`, `From ${TIERS[GUIDE_TIER[tech] - 1]} on.`);
+for (const tech of GUIDE_ALL) {
+  group(`${en[`tech.${tech}.name`]} / ${de[`tech.${tech}.name`]}`, tech === 'deep' ? en['guide.only'] + ': shown only once a level needs it.' : `From ${TIERS[GUIDE_TIER[tech] - 1]} on.`);
   used.add(`tech.${tech}.name`);
   row(`tech.${tech}.text`, 'What it is');
   if (`guide.any.${tech}` in en) row(`guide.any.${tech}`, 'Note');
@@ -61,13 +61,13 @@ for (const tech of GUIDE_ORDER) {
   }
 }
 group('Around the examples');
-for (const k of ['guide.any', 'guide.rest', 'guide.from', 'guide.more1', 'guide.moreN', 'guide.how', 'guide.replay']) row(k, k.split('.')[1]);
+for (const k of ['guide.any', 'guide.rest', 'guide.from', 'guide.only', 'guide.more1', 'guide.moreN', 'guide.how', 'guide.replay']) row(k, k.split('.')[1]);
 
 // D. tips and mistakes in a level
 open('D', 'Notes in a level', 'The note over the board after a tip or a mistake.');
 group('Tips');
 row('tip.several.name', 'Several caps: title'); row('tip.several.tip', 'Several caps: line');
-row('tip.dead', 'Nothing follows'); row('tip.from', 'Which clues'); row('tech.deep.name', 'A step no technique explains: title'); row('tech.deep.tip', 'A step no technique explains: line');
+row('tip.dead', 'Nothing follows'); row('tip.from', 'Which clues');
 for (const k of Object.keys(en).filter((x) => x.startsWith('tip.kind.'))) row(k, 'Kind of clue in "Rimmed in violet"');
 for (const k of ['tipHeld', 'tipNext', 'tipFull', 'tipHide']) row(k, 'Tip button');
 group('Mistakes');
@@ -87,12 +87,15 @@ group('Endless, "Play custom"');
 row('label.extreme', 'Difficulty'); row('extremeHint', 'Under Extreme'); row('setSize', 'Heading');
 for (const k of ['size.auto', 'size.small', 'size.medium', 'size.large', 'size.huge']) row(k, 'Size');
 row('sizeAuto', 'Under Auto'); row('sizeHint', 'Under a chosen size');
+group('Challenges, Legacy');
+row('viewLegacy', 'View'); row('legacyIntro', 'Intro'); row('legacy.campaign', 'Part'); row('legacy.daily', 'Part'); row('legacy.holiday', 'Part');
+row('legacyPick', 'Pick'); row('legacyAll', 'Pick'); row('legacyWon', 'Count'); row('label.unfair', 'Mark'); row('legacyKind', 'Level page');
 group('What\'s new, for players who have played Hive');
 own('Title', 'Hive: a refined difficulty and a fresh start', 'Hive: feinere Schwierigkeit und ein Neuanfang');
 own('Text', "Hive's difficulty has been reworked: an Easy level is easy now, and the levels get harder step by step. The tutorials are new, and the solving techniques are taught one at a time.", 'Die Schwierigkeit von Hive ist überarbeitet: Ein leichtes Level ist jetzt leicht, und die Level werden Schritt für Schritt schwerer. Die Anleitungen sind neu, und die Lösungstechniken werden eine nach der anderen erklärt.');
 own('Point 1', 'A new campaign that starts with small lessons', 'Eine neue Kampagne, die mit kleinen Lektionen beginnt');
-own('Point 2', "Every level was made anew: your results in the campaign, the daily challenges and the holiday levels start over, and with them Hive's points on the leaderboard", 'Alle Level sind neu gemacht: Deine Ergebnisse in der Kampagne, den täglichen Herausforderungen und den Feiertagsleveln beginnen von vorn, und mit ihnen die Punkte von Hive in der Bestenliste');
-own('Point 3', 'We are sorry about the lost progress. Hive is still in beta', 'Der verlorene Fortschritt tut uns leid. Hive ist noch in der Beta');
+own('Point 2', "Every level was made anew: the campaign, the daily challenges and the holiday levels start from zero, and so do Hive's points on the leaderboard", 'Alle Level sind neu gemacht: Die Kampagne, die täglichen Herausforderungen und die Feiertagslevel beginnen bei null, und mit ihnen die Punkte von Hive in der Bestenliste');
+own('Point 3', "Your old levels and results are kept: find them under Challenges, Legacy, with a Legacy board of their own on Hive's leaderboard", 'Deine alten Level und Ergebnisse bleiben: Du findest sie unter Herausforderungen, Legacy, mit einer eigenen Legacy-Liste in der Bestenliste von Hive');
 own('Checkbox', 'Show me the tutorials again', 'Zeig mir die Anleitungen noch einmal');
 own('Under the checkbox', 'What you have already seen about clues and techniques comes up again where a level needs it.', 'Was du zu Hinweisen und Techniken schon gesehen hast, erscheint wieder dort, wo ein Level es braucht.');
 

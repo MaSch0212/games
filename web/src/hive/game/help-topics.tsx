@@ -10,7 +10,7 @@ import { Pips } from '../Stars';
 import { ControlScene } from './ControlScene';
 import { GuideScene } from './GuideScene';
 import { TutorialScene } from './TutorialScene';
-import { GUIDE, GUIDE_ORDER, GUIDE_TIER, guideSteps } from './guide-scenes.js';
+import { GUIDE, GUIDE_ALL, GUIDE_ORDER, GUIDE_RARE, GUIDE_TIER, guideSteps } from './guide-scenes.js';
 import { CARDS, CONTROLS } from './tutorial-scenes.js';
 
 const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -67,15 +67,19 @@ export const techTopic = (tech: string) => 'tech.' + tech;
  * been taught; the rest is counted in a line under the list). `examples`: only these examples (what a level brings).
  */
 export function techGroup(opts: { techs?: string[]; examples?: { tech: string; id: string }[] } = {}): HelpGroup {
-  const shown = (tech: string) => (opts.examples ? opts.examples.some((e) => e.tech === tech) : !opts.techs || opts.techs.includes(tech));
+  // (a technique off the ladder only when it is asked for by name: GUIDE_RARE)
+  const shown = (tech: string) => (opts.examples ? opts.examples.some((e) => e.tech === tech) : opts.techs ? opts.techs.includes(tech) : !GUIDE_RARE.includes(tech));
+  // (a technique off the ladder is not one to come: GUIDE_RARE)
   const hidden = GUIDE_ORDER.filter((tech: string) => !shown(tech)).length;
   return {
     id: 'tech', label: t('guide.title'), short: t('guide.short'),
     more: opts.techs && hidden ? t(hidden === 1 ? 'guide.more1' : 'guide.moreN', { n: hidden }) : undefined,
-    topics: GUIDE_ORDER.filter(shown).map((tech: string) => {
-      const tier = GUIDE_TIER[tech as keyof typeof GUIDE_TIER];
+    topics: GUIDE_ALL.filter(shown).map((tech: string) => {
+      const tier = GUIDE_TIER[tech as keyof typeof GUIDE_TIER], rare = GUIDE_RARE.includes(tech);
+      // (where it is asked: from a tier on, or only in levels marked unfair)
+      const where = (from: number) => (rare ? t('guide.only') : t('guide.from', { tier: t('label.' + TIERS[from - 1]) }));
       return {
-        id: techTopic(tech), label: t(`tech.${tech}.name`), tier, note: t('guide.from', { tier: t('label.' + TIERS[tier - 1]) }),
+        id: techTopic(tech), label: t(`tech.${tech}.name`), tier, note: where(tier),
         cards: (GUIDE[tech as keyof typeof GUIDE] as { id: string; tier?: number }[]).filter((e) => !opts.examples || opts.examples.some((x) => x.tech === tech && x.id === e.id)).map((example) => {
           const from = example.tier ?? tier;
           return {
@@ -87,7 +91,7 @@ export function techGroup(opts: { techs?: string[]; examples?: { tech: string; i
                 <p>{t(`tech.${tech}.text`)}</p>
                 {/* the examples mostly show numbers on cells: the technique is not theirs alone */}
                 <Show when={ANY[tech]}>{(key) => <p class="hive-guide-any"><Icon name="info" /> {t(key())}</p>}</Show>
-                <p class="hive-guide-from level-tier" data-tier={from}>{t('guide.from', { tier: t('label.' + TIERS[from - 1]) })} <span class="pips"><Pips tier={from} /></span></p>
+                <p class="hive-guide-from level-tier" data-tier={from} data-mark={rare ? 'unfair' : undefined}>{where(from)} <span class="pips"><Pips tier={from} mark={rare ? 'unfair' : undefined} /></span></p>
               </>
             ),
           };

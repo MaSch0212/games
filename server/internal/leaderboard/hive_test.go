@@ -10,6 +10,7 @@ import (
 	"github.com/MaSch0212/games/server/internal/accounts"
 	"github.com/MaSch0212/games/server/internal/catalog"
 	"github.com/MaSch0212/games/server/internal/games"
+	"github.com/MaSch0212/games/server/internal/scores"
 )
 
 func TestHiveStarsFollowTheApp(t *testing.T) {
@@ -127,5 +128,83 @@ func TestHiveDailyResultsRankByMistakesThenTime(t *testing.T) {
 	raw, _ := json.Marshal(got.Entries[0])
 	if !strings.Contains(string(raw), `"mistakes":0`) || strings.Contains(string(raw), `"moves"`) {
 		t.Fatalf("result JSON: %s", raw)
+	}
+}
+
+// Hive's Legacy levels (the old campaign, daily challenges and holiday levels) earn what Hive's levels earn, on a board
+// of their own: neither Hive's board nor the overall one counts them.
+func TestHiveLegacyBoard(t *testing.T) {
+	d := setup(t)
+	clock := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
+	now = func() time.Time { return clock }
+	t.Cleanup(func() { now = time.Now })
+	if err := catalog.Import(ctx, d, fstest.MapFS{
+		"levels.json": {Data: []byte(`{"levels":[{"id":"` + easy + `","rows":["#####","#@$.#","#####"],"par":10,"tier":1}]}`)},
+		"hive.json":   {Data: []byte(`[{"id":"hc1","w":2,"h":1,"rows":["eh"],"marks":["n."],"lines":[],"tier":3,"stars":[2,0],"par":30}]`)},
+		"hive-legacy.json": {Data: []byte(`[{"id":"hl1","w":2,"h":1,"rows":["he"],"marks":[".n"],"lines":[],"tier":2,"stars":[2,0],"par":30},` +
+			`{"id":"hl2","w":2,"h":1,"rows":["hh"],"marks":[".."],"lines":[],"tier":5,"stars":[4,1],"par":60,"unfair":true}]`)},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Exec(`INSERT INTO levels (id, collection, set_key, position, rows, data, layout_hash, active) VALUES
+		('hdaily-2026-12-18', 'hive-legacy-daily', '', 1, 'eh', '{"id":"hdaily-2026-12-18","date":"2026-12-18","par":100,"tier":4,"stars":[2,0]}', 'x', 1),
+		('hdaily-2026-12-25', 'hive-legacy-daily', '', 2, 'eh', '{"id":"hdaily-2026-12-25","date":"2026-12-25","par":100,"tier":4,"stars":[2,0]}', 'x', 0),
+		('hholiday-halloween-2026-1', 'hive-legacy-holiday', '', 100, 'eh', '{"id":"hholiday-halloween-2026-1","day":"2026-10-31","par":100,"tier":3,"stars":[2,0]}', 'x', 1),
+		('h2daily-2026-12-18', 'hive-daily', '', 1, 'eh', '{"id":"h2daily-2026-12-18","date":"2026-12-18","par":100,"tier":3,"stars":[2,0]}', 'x', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	ann := player(t, d, "ann", "Ann", accounts.Progress{})
+	// the legacy campaign: hl1 tier 2, 3 stars and Flawless (24 + 18 + 12), hl2 a Master whatever its mark, 2 stars
+	// (60 + 12); the legacy challenge at half: tier 4, 3 stars (48 + 18 = 66, so 33). The level never served earns nothing.
+	got, err := accounts.MergeGame(ctx, d, ann, games.Hive, accounts.Progress{
+		Best:     map[string]int{"hl1": 0, "hl2": 3, "hdaily-2026-12-18": 0, "hdaily-2026-12-25": 0},
+		Flawless: map[string]bool{"hl1": true},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Best) != 4 || got.Best["hl2"] != 3 {
+		t.Fatalf("progress on Legacy levels: %+v", got)
+	}
+	// Bob plays today's levels only: hc1 tier 3, 3 stars (36 + 18), and today's challenge at half (36 + 18 = 54, so 27)
+	bob := player(t, d, "bob", "Bob", accounts.Progress{})
+	if _, err := accounts.MergeGame(ctx, d, bob, games.Hive, accounts.Progress{Best: map[string]int{"hc1": 0, "h2daily-2026-12-18": 0}}); err != nil {
+		t.Fatal(err)
+	}
+	boards, err := Compute(ctx, d, ann)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hive, legacy := boards[3], boards[4]
+	if hive.Game != "hive" || hive.Mode != "" || hive.Levels != 2 || len(hive.Entries) != 1 || hive.Entries[0].Username != "Bob" || hive.Entries[0].Score != 81 || hive.Me != nil {
+		t.Fatalf("hive board: %+v", hive)
+	}
+	// four Legacy levels in play: two of the campaign, a challenge and a holiday level
+	want := Entry{Rank: 1, Username: "Ann", Stats: Stats{Score: 159, Stars: 8, Badges: 1, Solved: 3}, Me: true}
+	if legacy.Game != "hive" || legacy.Mode != LegacyMode || legacy.Unit != "" || legacy.Levels != 4 || len(legacy.Entries) != 1 || legacy.Me == nil {
+		t.Fatalf("legacy board: %+v", legacy)
+	}
+	if e := legacy.Entries[0]; e.Rank != want.Rank || e.Username != want.Username || e.Stats != want.Stats || !e.Me {
+		t.Fatalf("legacy board: %+v, want %+v", e, want)
+	}
+	if o := boards[0]; o.Levels != 3 || len(o.Entries) != 1 || o.Entries[0].Username != "Bob" || o.Entries[0].Score != 81 {
+		t.Fatalf("overall: %+v", o) // Crates' level and Hive's two
+	}
+	// what goes out: a board of Hive with a mode and no unit
+	raw, _ := json.Marshal(legacy)
+	if string(raw) != `{"game":"hive","mode":"legacy","levels":4,"entries":[{"rank":1,"username":"Ann","score":159,"stars":8,"badges":1,"solved":3,"me":true}],`+
+		`"me":{"rank":1,"username":"Ann","score":159,"stars":8,"badges":1,"solved":3,"me":true}}` {
+		t.Fatalf("legacy board JSON: %s", raw)
+	}
+	// it is no score-based mode: nobody can send a value for it
+	if _, ok := scores.Find("hive", LegacyMode); ok {
+		t.Fatal("legacy is a score mode")
+	}
+	if err := scores.Submit(ctx, d, ann, "hive", LegacyMode, time.Now().UTC().Format(time.DateOnly), 5); err != scores.ErrInvalid {
+		t.Fatalf("a score for the legacy board: %v", err)
+	}
+	// the results of a day are those on the challenge of today's make, not on the Legacy one
+	if r, err := Daily(ctx, d, games.Hive, "2026-12-18", 0, clock); err != nil || r.Solved != 1 || r.Entries[0].Username != "Bob" {
+		t.Fatalf("results of the 18th: %+v %v", r, err)
 	}
 }

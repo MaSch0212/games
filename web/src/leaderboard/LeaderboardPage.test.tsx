@@ -105,3 +105,20 @@ test('the Zen and Rush boards show points and times, with their own words', asyn
 test('times read m:ss, and h:mm:ss from an hour on', () => {
   expect([0, 999, 61_000, 599_999, 3_600_000, 36_061_000].map(fmtTime)).toEqual(['0:00', '0:00', '1:01', '9:59', '1:00:00', '10:01:01']);
 });
+
+test("Hive's Legacy board is a switch below Hive's tab and a board of levels: stars, badges and levels solved", async () => {
+  const legacy: Board = { game: 'hive', mode: 'legacy', levels: 730, entries: [entry(1, 'Ann', 9000), entry(2, 'Bob', 120, true)], me: entry(2, 'Bob', 120, true) };
+  serve([{ game: 'overall', levels: 3, entries: [], me: null }, { game: 'hive', levels: 710, entries: [], me: null }, legacy], true, { username: 'Bob' });
+  await account.refreshAccount();
+  page('/leaderboard#hive-legacy');
+  const podium = await screen.findByRole('list', { name: 'The top three' });
+  expect(podium.textContent).toContain('9,000');
+  // (a score-based mode has no stats; this one has them like a game's own board, and its words)
+  expect(podium.querySelector('.lb-stats')).not.toBeNull();
+  expect(screen.getByText('8,880 points to overtake Ann')).toBeTruthy();
+  expect(screen.getByRole('group', { name: 'Boards' }).textContent).toBe('LevelsLegacy');
+  expect(screen.getByRole('button', { name: 'Legacy' }).getAttribute('aria-pressed')).toBe('true');
+  expect(screen.getByText(/They add into no other board/)).toBeTruthy();
+  expect(screen.getAllByRole('tab')).toHaveLength(2);
+});
+

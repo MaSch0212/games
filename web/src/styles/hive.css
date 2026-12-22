@@ -394,3 +394,28 @@ a.hday:hover .hday-cell { transform: translateY(-3px) scale(1.04); }
   88%, 100% { left: 110px; top: 60px; opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .hv-mouse, .hv-wheel { animation: none; opacity: 1; } .hv-mouse { left: 110px; top: 60px; } }
+
+/* Beyond Master (core/legacy.js): an Extreme and an Unfair level are rated Master and marked, in a colour of their own
+   and with a sign after the five pips: a flame, a warning. (The attribute twice: the tier colours of the tiles, chips
+   and headers come later in the cascade or weigh more in the light theme.) */
+[data-mark="extreme"][data-mark][data-tier] { --tier: #ff6a3d; }
+[data-mark="unfair"][data-mark][data-tier] { --tier: #ff4f7b; }
+:root[data-theme="light"] [data-mark="extreme"][data-mark][data-tier][data-tier] { --tier: #e2500f; }
+:root[data-theme="light"] [data-mark="unfair"][data-mark][data-tier][data-tier] { --tier: #d81b54; }
+.pip-mark { width: 0.8em; height: 0.8em; min-width: 9px; min-height: 9px; margin-left: 1px; fill: none; stroke: var(--tier, var(--accent)); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; flex: none; align-self: center; }
+.lvl .pips { align-items: center; }
+.lvl .pip-mark { width: 9px; height: 9px; margin: -3px 0 -3px 1px; }
+.lvl[data-mark] { border-color: color-mix(in srgb, var(--tier) 55%, var(--line)); }
+.level-tier[data-mark], .chip[data-mark] { color: var(--tier); }
+
+/* Challenges, Legacy (hub/LegacyTab.tsx) */
+.legacy-groups { justify-content: center; margin: 0.25rem 0 0.9rem; }
+.legacy-groups button .muted, .legacy-picks .chip .muted { font-weight: 400; margin-left: 0.2rem; font-variant-numeric: tabular-nums; }
+.legacy-groups button[aria-checked="true"] .muted { color: inherit; opacity: 0.75; }
+.legacy-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-bottom: 0.6rem; }
+.legacy-picks .chip { cursor: pointer; font: inherit; font-size: 0.9rem; min-height: 0; padding: 0.25rem 0.7rem; }
+.legacy-picks .chip[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--tier, var(--accent)); font-weight: 600; }
+.legacy-holiday h2 { font-size: 1.05rem; margin: 1.1rem 0 0.5rem; }
+.legacy-holiday h2 .muted { font-weight: 400; font-size: 0.9rem; margin-left: 0.35rem; }
+.lvl.lvl-date > span:first-child { font-size: 0.85rem; }
+

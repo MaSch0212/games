@@ -58,9 +58,9 @@ var (
 
 // Merge adds a device's progress to the user's and returns the result. Per level the fewest moves win (with and
 // without tips apart) and a badge is kept once earned, like a daily challenge solved on time; tutorials seen on any
-// device count as seen. Only campaign levels, published players' levels, daily challenges and holiday levels are kept:
-// endless levels belong to the device that generated them. Entries that make no sense are skipped, not refused, so
-// one broken entry never stops a device from syncing.
+// device count as seen. Only campaign levels, published players' levels, daily challenges and holiday levels are kept
+// (a game's Legacy levels among them): endless levels belong to the device that generated them. Entries that make no
+// sense are skipped, not refused, so one broken entry never stops a device from syncing.
 func Merge(ctx context.Context, d *sql.DB, user int64, p Progress) (Progress, error) {
 	return MergeGame(ctx, d, user, games.Crates, p)
 }

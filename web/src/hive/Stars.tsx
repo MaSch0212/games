@@ -14,8 +14,14 @@ export const TipMark = () => (
   <svg class="tip-mark" role="img" aria-label={t('assisted')}><use href={`${ICONS}#lightbulb`} /></svg>
 );
 
-export const Pips = (props: { tier: number }) => (
-  <Index each={[1, 2, 3, 4, 5]}>{(i) => <i class="pip" classList={{ on: i() <= props.tier }} />}</Index>
+/** mark: a level's label; 'extreme' and 'unfair' (core/legacy.js) add their sign after the five pips. */
+export const Pips = (props: { tier: number; mark?: string }) => (
+  <>
+    <Index each={[1, 2, 3, 4, 5]}>{(i) => <i class="pip" classList={{ on: i() <= props.tier }} />}</Index>
+    <Show when={props.mark === 'extreme' || props.mark === 'unfair'}>
+      <svg class="pip-mark" aria-hidden="true"><use href={`${ICONS}#${props.mark === 'extreme' ? 'flame' : 'alert'}`} /></svg>
+    </Show>
+  </>
 );
 
 /** The badges of a level: Flawless, and Swift stacked on top of it (Swift always comes with Flawless). */

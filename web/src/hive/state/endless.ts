@@ -3,7 +3,7 @@
 import { createSignal } from 'solid-js';
 import { rangeOf, tierIn, type TierRange } from '../../shared/DifficultyRange';
 import { uuid } from '../../shared/uuid';
-import { TIERS } from '../core/classify.js';
+import { labelOf } from '../core/legacy.js';
 import { makeEndless, SIZE_CHOICES, targetTier, TILINGS } from '../core/endless.js';
 import type { HiveLevel } from '../levels';
 
@@ -87,7 +87,7 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     try { (storage ?? localStorage).setItem(KEY, JSON.stringify(store)); } catch { /* full or unavailable */ }
     setVersion((v) => v + 1);
   };
-  const withLabel = (l: HiveLevel): HiveLevel => ({ ...l, label: l.extreme ? 'extreme' : TIERS[l.tier - 1] });
+  const withLabel = (l: HiveLevel): HiveLevel => ({ ...l, label: labelOf(l) });
   function add(g: Generated, c: Custom | null): HiveLevel {
     const { exact, ...level } = g;
     const def = { ...level, id: uuid(), n: ++store.n, ...(c && { custom: { difficulty: c.difficulty, feats: [...c.feats], size: c.size ?? 'auto' } }) } as HiveLevel;

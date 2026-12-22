@@ -7,8 +7,9 @@ import { createSolver, solve, TOTAL_WINDOW } from './solver.js';
  * single: one clue has all its honey, or needs every capped cell left. run: one clue's run mark. left: the honey left
  * on the board. inside: one clue's capped cells lie inside another's. overlap: two clues share cells. holds: a clue
  * holds two others. three: three clues together. count: clues and the honey left. deep: none of these, a trial
- * (suppose the opposite and follow the clues to one that cannot be met): no level made here asks for one, a level
- * made before the ladder or a player's own may.
+ * (suppose the opposite and follow the clues to one that cannot be met): no level made here asks for one, a legacy
+ * level marked unfair (legacy.js) or a player's own may. The guide has it too, shown only to those who met such a
+ * level.
  */
 export const TECHS = ['single', 'run', 'left', 'inside', 'overlap', 'holds', 'three', 'count', 'deep'];
 
@@ -315,14 +316,15 @@ export function explain(board, open, cell) {
  *   overlap numbers: two numbers on cells.  line: a line clue among the two.
  *   holds   used: the two use the big one up (the mirror case, the big one needing more, is rare: told in a line).
  *   three   chain: the middle clue shares caps with both others, which share none.  knot: all three share.
+ *   deep    trial: a step off the ladder, which a player takes by trying a cap out.
  */
 export const VARIANTS = {
   single: ['full', 'need'], run: ['middle', 'far', 'apart'], left: ['none', 'all'], inside: ['same', 'more'],
-  count: ['rest', 'fill', 'sum'], overlap: ['numbers', 'line'], holds: ['used'], three: ['chain', 'knot'],
+  count: ['rest', 'fill', 'sum'], overlap: ['numbers', 'line'], holds: ['used'], three: ['chain', 'knot'], deep: ['trial'],
 };
 
 /**
- * Which variation of its technique a tip is (VARIANTS), from the board as `open` has it; null for a trial.
+ * Which variation of its technique a tip is (VARIANTS), from the board as `open` has it.
  * @param {{ cell: number, honey: boolean, from: string[], tech: string }} tip
  */
 export function tipVariant(board, open, tip) {
@@ -349,6 +351,7 @@ export function tipVariant(board, open, tip) {
       const sets = tip.from.map(caps), share = (a, b) => sets[a].some((c) => sets[b].includes(c));
       return sets.length === 3 && share(0, 1) && share(0, 2) && share(1, 2) ? 'knot' : 'chain';
     }
+    case 'deep': return 'trial';
     default: return null;
   }
 }
@@ -356,7 +359,8 @@ export function tipVariant(board, open, tip) {
 /**
  * A level's steps as a player takes them, one entry per step and technique in it: { tech, variant, cells } (cells:
  * how many that step settles that way). It goes step by step as a tip does: the clues on the board first, the honey
- * left only where they settle nothing or it is the easier way. A step off the ladder (a trial) has no technique.
+ * left only where they settle nothing or it is the easier way. A step off the ladder is `deep`, `trial`, whatever
+ * it took (a trial, a wider window): to a player it is a cap tried out.
  * @returns {{ tech: string, variant: string, cells: number }[]}
  */
 export function techniqueSteps(board) {
@@ -372,6 +376,7 @@ export function techniqueSteps(board) {
     const step = r.steps[0];
     if (!step) break;
     const here = new Map();
+    if ((step.grade ?? (step.level === 1 ? 1 : 6)) >= 6) here.set('deep.trial', step.cells.length);
     for (const cell of step.cells) {
       const tech = r.how.get(cell);
       if (!tech || tech === 'deep') continue;

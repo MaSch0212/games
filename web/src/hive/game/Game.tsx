@@ -21,7 +21,7 @@ import { cappedLeft, guess, honeyLeft, isWon, newPlay, stepOf } from '../core/ga
 import { parse } from '../core/rules.js';
 import { chargeTips, explain, findTip, techniquesOf, TIP_MAX, tipMs, tipVariant } from '../core/tips.js';
 import { t } from '../i18n';
-import type { HiveLevel } from '../levels';
+import { markOf, type HiveLevel } from '../levels';
 import { Badges, clock, Pips, Stars, TipMark } from '../Stars';
 import { progress } from '../state/progress';
 import { save, starsFor } from '../state/save';
@@ -30,7 +30,7 @@ import { createRenderer, reducedMotion } from './renderer.js';
 import { featuresOn } from './features-on';
 import { HelpDialog } from './HelpDialog';
 import { MUCH, type Much } from '../../shared/MuchNew';
-import { GUIDE_ORDER, exampleKey, examplesFor, guideCard, taughtTechs } from './guide-scenes.js';
+import { GUIDE_ALL, exampleKey, examplesFor, guideCard, taughtTechs } from './guide-scenes.js';
 import { tipCluesText, wrongLine } from './tip-clues';
 import { ModeTrack } from './ModeTrack';
 import { PLAY_SOUNDS } from './sounds';
@@ -145,7 +145,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
   // and the solving techniques the level asks for, each with the variations that come up: their worked examples, as
   // far as the player has not been shown them, follow the new clues in the same dialog
   const examples = examplesFor(techniquesOf(board), (key: string) => save.seen(key));
-  const taught = () => (testing() ? [...GUIDE_ORDER] : taughtTechs((key: string) => save.seen(key)));
+  const taught = () => (testing() ? [...GUIDE_ALL] : taughtTechs((key: string) => save.seen(key)));
   // outside the campaign, a level that brings three new things or more (kinds of clue, techniques) asks first whether
   // the player would rather learn them there (not a level of their own making)
   const newTechs = new Set(examples.map((e: { tech: string }) => e.tech).filter((tech: string) => !taught().includes(tech))).size;
@@ -431,7 +431,7 @@ export function Game(props: { def: HiveLevel; kind: string; num: string; onNext?
         <div class="level-head">
           <h1 class="level-title"><span class="level-kind">{props.kind}</span> <span id="level-num">{props.num}</span></h1>
           <div class="level-facts">
-            <span class="level-tier" data-tier={def.tier}>{t('label.' + def.label)} <span class="pips"><Pips tier={def.tier} /></span></span>
+            <span class="level-tier" data-tier={def.tier} data-mark={markOf(def)}>{t('label.' + def.label)} <span class="pips"><Pips tier={def.tier} mark={def.label} /></span></span>
             <span id="goal" title={def.stars[1] === 0 ? t('goal0Title') : t('goalTitle', { n: def.stars[1] })}><Icon name="star" class="i star on" /> {goal()}</span>
           </div>
         </div>

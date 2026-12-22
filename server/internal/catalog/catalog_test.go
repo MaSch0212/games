@@ -131,6 +131,57 @@ func TestEmbeddedFilesImport(t *testing.T) {
 	if len(doc.Campaign) != 710 {
 		t.Fatalf("%d campaign levels", len(doc.Campaign))
 	}
+	// Hive's Legacy levels are the campaign as it was released: all of them, beside the campaign of today
+	if legacy, hive := count(d, `SELECT COUNT(*) FROM levels WHERE collection = 'hive-legacy' AND active = 1`),
+		count(d, `SELECT COUNT(*) FROM levels WHERE collection = 'hive-campaign' AND active = 1`); legacy != 710 || hive == 0 {
+		t.Fatalf("%d legacy and %d campaign levels of Hive", legacy, hive)
+	}
+}
+
+// Hive's campaign from before its rework is imported as its Legacy levels: a level that was a campaign level keeps its
+// id and the results on it, and is in play there.
+func TestHiveLegacyLevelsKeepTheirIDs(t *testing.T) {
+	d := open(t)
+	const one = `{"id":"h1","w":2,"h":1,"rows":["eh"],"marks":["n."],"tier":2}`
+	const two = `{"id":"h2","w":2,"h":1,"rows":["he"],"marks":[".n"],"tier":5}`
+	in := func(hive, legacy string) {
+		t.Helper()
+		f := files(a)
+		f["hive.json"] = &fstest.MapFile{Data: []byte(hive)}
+		if legacy != "" {
+			f["hive-legacy.json"] = &fstest.MapFile{Data: []byte(legacy)}
+		}
+		if err := Import(context.Background(), d, f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	in(`[`+one+`,`+two+`]`, "") // as released: the campaign, and no legacy file
+	if _, err := d.Exec(`INSERT INTO users (id, created_at) VALUES (1, '2026-12-01T00:00:00Z');
+		INSERT INTO progress (user_id, level_id, best, updated_at) VALUES (1, 'h2', 0, '2026-12-01T00:00:00Z')`); err != nil {
+		t.Fatal(err)
+	}
+	const fresh = `{"id":"h3","w":2,"h":1,"rows":["eh"],"marks":["n."],"tier":1}`
+	const rated = `{"id":"h2","w":2,"h":1,"rows":["he"],"marks":[".n"],"tier":5,"unfair":true}`
+	in(`[`+fresh+`]`, `[`+one+`,`+rated+`]`)
+	var collection, data string
+	var position, active int
+	if err := d.QueryRow(`SELECT l.collection, l.position, l.active, l.data FROM progress p JOIN levels l ON l.id = p.level_id`).Scan(&collection, &position, &active, &data); err != nil {
+		t.Fatal(err)
+	}
+	if collection != "hive-legacy" || position != 1 || active != 1 || data != rated {
+		t.Fatalf("the level with a result: %s %d %d %s", collection, position, active, data)
+	}
+	if n := count(d, `SELECT COUNT(*) FROM levels WHERE active = 1 AND (collection = 'hive-campaign') = (id = 'h3')`); n != 4 {
+		t.Fatalf("%d levels where they belong", n) // Crates' a, the two legacy levels and the new campaign level
+	}
+	// a level taken out of the legacy file is kept, out of play
+	in(`[`+fresh+`]`, `[`+rated+`]`)
+	if n := count(d, `SELECT COUNT(*) FROM levels WHERE id = 'h1' AND collection = 'hive-legacy' AND active = 0`); n != 1 {
+		t.Fatal("the removed legacy level is not kept")
+	}
+	if n := count(d, `SELECT COUNT(*) FROM levels WHERE id = 'h2' AND collection = 'hive-legacy' AND active = 1 AND position = 0`); n != 1 {
+		t.Fatal("the legacy level left is not in play")
+	}
 }
 
 func TestLayoutHashTiling(t *testing.T) {

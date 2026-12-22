@@ -4747,6 +4747,26 @@ var gen = (function(exports) {
 		}
 		return best;
 	}
+	// web/src/hive/core/legacy.js
+	/** The mark of a rating beyond a plain Master: 'unfair', 'extreme' or null. */
+	var markOf = (rating) => rating.tier < 5 ? null : rating.beyond ? "unfair" : lean(rating, 6) ? null : "extreme";
+	/**
+	* A level with today's rating: its tier, star lines and par, and its mark (`unfair: true` or `extreme: true`, else
+	* neither). Everything else stays, the id first of all. A level today's solver cannot finish without a guess is
+	* Master and unfair.
+	*/
+	function rerated(level) {
+		const board = parse(level), solved = solve(board), rating = rate(board, solved);
+		const tier = rating.tier || 5, mark = rating.tier ? markOf(rating) : "unfair";
+		const { unfair: _u, extreme: _e, ...rest } = level;
+		return {
+			...rest,
+			tier,
+			stars: starLines(board, tier, solved),
+			par: parSeconds(board, solved),
+			...mark ? { [mark]: true } : {}
+		};
+	}
 	// web/src/hive/core/server.js
 	/** The themes of the weeks: the cells of the week. */
 	var THEMES = [
@@ -4965,6 +4985,7 @@ var gen = (function(exports) {
 	exports.holidayTiling = holidayTiling;
 	exports.holidaysAround = holidaysAround;
 	exports.makeLevel = makeLevel;
+	exports.rerated = rerated;
 	exports.weekTheme = weekTheme;
 	return exports;
 })({});

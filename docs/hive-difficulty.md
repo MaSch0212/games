@@ -73,7 +73,7 @@ techniques new on it (Master has none of its own).
 since 2026-12-22 **the campaign**: all 710 levels made anew by the ladder (the finding of that day, "the campaign
 made anew"), 121 Easy, 243 Medium, 228 Hard, 106 Expert and 12 Master, none with a step off the ladder.
 
-**Not released.** Thirty changesets wait in `.changeset/`. A What's new entry tells players who have played Hive
+**Not released.** Thirty-four changesets wait in `.changeset/`. A What's new entry tells players who have played Hive
 of the new difficulty and the results that start over (the owner asked for it, 2026-12-22).
 
 ## The test pack
@@ -731,8 +731,9 @@ Not done with this: the tips' own lines (open decision 7) are as they were, and 
 - **What players are told, and the server's levels made anew (2026-12-22, asked by the owner).**
   - *What's new* has an entry only for browsers that have played Hive (a Hive save with a win or a help card seen):
     the difficulty is refined, the tutorials and techniques are taught better, the results in the campaign, the daily
-    challenges and the holiday levels start over (and Hive's points on the leaderboard with them), an apology, the
-    Beta. It has a box, ticked, "Show me the tutorials again".
+    challenges and the holiday levels start over (and Hive's points on the leaderboard with them), and where the old
+    levels and results are (Legacy, below; first an apology for lost progress). It has a box, ticked, "Show me the
+    tutorials again".
   - *Forgetting the tutorials seen* had to survive the account: the seen list only grows, every device and the server
     add theirs. So the save puts a mark in the list ("round.1") and counts a card as seen under "r1.<card>" from then
     on; the mark travels with the list, every device of the account starts over, none brings the old cards back.
@@ -741,15 +742,49 @@ Not done with this: the tips' own lines (open decision 7) are as they were, and 
   - *The daily challenges and holiday levels already made* stayed as the old generator made them. Their ids now carry
     a make ("h2daily-…", "h2holiday-…", `MAKE` in `core/server.js`, `hiveMake` in `server/internal/daily/hive.go`):
     the server makes every level of an older make anew, today's first, then this week and the next, then the past
-    days and holidays, and takes the old level out of play as its new one is stored. Nothing is deleted: old levels
-    and the results on them stay in the database, not active, and count nowhere (lists, results of a day and the
-    leaderboards read active levels). Tried with the real generator on a scratch database: 15 days in 12 seconds.
-    Until a day is remade the old level is served.
-  - Results cannot be taken along: the levels are others. On a device, old results stay in the save and are never
-    shown (no level has their id).
+    days and holidays. Tried with the real generator on a scratch database: 15 days in 12 seconds.
+    (First built so that the old level went out of play, kept but not active; replaced the same day by Legacy, the
+    next finding.)
+  - Results cannot be taken along: the levels are others.
 
 The campaign's rebuild waited for this: the lessons per technique (open decision 2) rest on this
 list.
+
+### 2026-12-22: the old levels stay, as Legacy (the owner, before the release)
+
+The owner: "One of my players already beat around 250 levels and I do not want to completely wipe his progress".
+So nothing released is lost:
+
+- **What Legacy is.** The campaign of the last release (v1.9.0, 710 levels), and every daily challenge and holiday
+  level the server made before the rework. Each keeps the id it had, so the results on it are simply there (the save
+  and the server keep results by level id). Checked against the release tag: same 710 ids in the same order, and an id
+  is the hash of its comb, which a test checks for every level.
+- **Where.** Challenges has a third view, Legacy: the old campaign (all open, with a pick by difficulty), the old
+  daily challenges by date, the old holiday levels by holiday. The campaign is a file of its own
+  (`server/internal/catalog/data/hive-legacy.json`, made by `tools/hive/build-legacy.mjs --from v1.9.0`), loaded when
+  the view opens. The daily and holiday levels exist only in the server's database: it moves them to collections of
+  their own when it starts (`MoveHiveLegacy`), instead of switching them off, and serves them at `/api/hive/legacy`.
+- **A leaderboard of its own**: "Legacy", a switch under Hive's tab like Bubbles' Zen and Rush. Scored as Hive's
+  levels; it adds into no other board, and Hive's own board counts the new levels only.
+- **Rated by today's classifier** (the owner: "Make sure the difficulty rating fits the current classifier"). Of the
+  710: 20 Easy, 107 Medium, 88 Hard, 48 Expert, 447 Master. They had been named 20 / 164 / 278 / 153 / 95: 195 of the
+  old "Hard" and 148 of the old "Expert" are Masters by the ladder. 274 need a step off the ladder, a median of one
+  per level and five at most.
+- **Two marks beyond Master**, both rated Master: **Unfair** for a level that needs a trial (the owner chose that
+  meaning: 274 levels), **Extreme** for one on the ladder that holds what an Extreme of Endless holds (2 levels; the
+  same rule, `markOf` in `core/legacy.js`). Shown as a colour and a sign after the five pips, on Endless too.
+- **One level was in both campaigns**: the second, a small fixed lesson that the same seed made twice. A level has
+  one id and is in one collection, so the new campaign's second level was made again as another comb; the build now
+  skips any comb the legacy campaign has.
+- **The trial is a technique in the guide again**, "Trial", with a worked example (four clues in a chain), but only
+  for those who meet it: its card comes up before a level that needs one, Help lists it from then on, and it is not
+  counted among the techniques to come. A tip on such a step names it and rims the clues of its chain; it says to try
+  the cap both ways and does not say which way fails. (The owner had dropped trials from every level made; that
+  stands. This is for the levels that were made before.)
+- **What's new** no longer apologises for lost progress: it says where the old levels and results are.
+
+Not done: legacy daily challenges have no page of a day's results (the new level of that date has it), and a legacy
+level won now earns no "on time".
 
 ## Decided
 

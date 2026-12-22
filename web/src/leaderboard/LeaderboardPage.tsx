@@ -1,5 +1,6 @@
 // The leaderboard: one board over all games, one per game and one per score-based mode (Bubbles Zen and Rush, apart
-// from the overall one; their value is points or a time instead of a score from levels). Only players who chose a username appear, and only
+// from the overall one; their value is points or a time instead of a score from levels; and Hive's Legacy, the levels
+// from before its difficulty was reworked, which adds into no other board). Only players who chose a username appear, and only
 // under that name; the server never sends anything else about them.
 import { A, useLocation, useNavigate } from '@solidjs/router';
 import { createResource, createSignal, For, Match, onCleanup, onMount, Show, Switch } from 'solid-js';
@@ -11,7 +12,10 @@ import { Icon } from '../shared/Icon';
 import { usePageClass } from '../shared/page';
 
 export type Entry = { rank: number; username: string; score: number; stars: number; badges: number; solved: number; me?: boolean };
-/** A board of a score-based mode has mode and unit; score is then its value in that unit, the other stats are 0. */
+/**
+ * A board of a score-based mode has mode and unit; score is then its value in that unit, the other stats are 0.
+ * A board with a mode and no unit is one more board of levels of that game (Hive's Legacy).
+ */
 export type Board = { game: string; mode?: string; unit?: 'points' | 'ms'; levels: number; entries: Entry[]; me: Entry | null };
 type Game = { id: string; title: string; icon?: string; i18n?: Record<string, { title?: string }> };
 
@@ -30,10 +34,11 @@ const { lang, t } = createI18n({
     'place.1': 'First place', 'place.2': 'Second place', 'place.3': 'Third place', podium: 'The top three', rest: 'Everyone else',
     points: 'pts', yourPlace: 'You are in place {n}', leading: 'You lead the field. Defend your crown!',
     toNext: '{n} points to overtake {name}', keepGoing: 'Keep solving to climb up.',
-    'mode.zen': 'Zen', 'mode.rush': 'Rush', 'mode.main': 'Levels', modes: 'Boards', toNextTime: '{n} more to overtake {name}', keepPlaying: 'Keep playing to climb up.',
+    'mode.zen': 'Zen', 'mode.rush': 'Rush', 'mode.legacy': 'Legacy', 'mode.main': 'Levels', modes: 'Boards', toNextTime: '{n} more to overtake {name}', keepPlaying: 'Keep playing to climb up.',
     notYetMode: 'Play {mode} to appear here.',
     'how.bubbles-zen': 'Points from popped and cut-off bubbles in Zen mode, all runs together.',
     'how.bubbles-rush': 'The longest a player survived in Rush mode.',
+    'how.hive-legacy': "The levels from before Hive's difficulty was reworked (Challenges, Legacy), scored like Hive's levels by today's rating; Extreme and Unfair count as Master. They add into no other board.",
   },
   de: {
     title: 'Bestenliste', back: 'Spiele', overall: 'Gesamt', rank: 'Platz', player: 'Spieler', score: 'Punkte', stars: 'Sterne',
@@ -49,16 +54,17 @@ const { lang, t } = createI18n({
     'place.1': 'Erster Platz', 'place.2': 'Zweiter Platz', 'place.3': 'Dritter Platz', podium: 'Die besten drei', rest: 'Alle anderen',
     points: 'Pkt.', yourPlace: 'Du bist auf Platz {n}', leading: 'Du führst das Feld an. Verteidige deine Krone!',
     toNext: 'Noch {n} Punkte bis zu {name}', keepGoing: 'Löse weiter Level, um aufzusteigen.',
-    'mode.zen': 'Zen', 'mode.rush': 'Rush', 'mode.main': 'Level', modes: 'Bestenlisten', toNextTime: 'Noch {n} bis zu {name}', keepPlaying: 'Spiel weiter, um aufzusteigen.',
+    'mode.zen': 'Zen', 'mode.rush': 'Rush', 'mode.legacy': 'Legacy', 'mode.main': 'Level', modes: 'Bestenlisten', toNextTime: 'Noch {n} bis zu {name}', keepPlaying: 'Spiel weiter, um aufzusteigen.',
     notYetMode: 'Spiele {mode}, um hier zu erscheinen.',
     'how.bubbles-zen': 'Punkte aus geplatzten und abgeschnittenen Blasen im Zen-Modus, alle Runden zusammen.',
     'how.bubbles-rush': 'Die längste Zeit, die ein Spieler im Rush-Modus überlebt hat.',
+    'how.hive-legacy': 'Die Level aus der Zeit, bevor die Schwierigkeit von Hive überarbeitet wurde (Herausforderungen, Legacy), gewertet wie die Level von Hive nach heutiger Bewertung; Extrem und Unfair zählen als Meister. Sie fließen in keine andere Bestenliste ein.',
   },
 });
 
 const MEDALS = ['gold', 'silver', 'bronze'];
 /** Boards with a word on how their score is made; a new game adds its own "how.<id>" text. */
-const EXPLAINED = ['overall', 'crates', 'bubbles', 'hive', 'bubbles-zen', 'bubbles-rush'];
+const EXPLAINED = ['overall', 'crates', 'bubbles', 'hive', 'bubbles-zen', 'bubbles-rush', 'hive-legacy'];
 
 const medal = (rank: number) => (rank <= 3 ? MEDALS[rank - 1] : undefined);
 const fmt = (n: number) => n.toLocaleString(lang);
@@ -73,6 +79,8 @@ export const fmtTime = (ms: number) => {
 /** The id of a board: the game, or "<game>-<mode>" for a score-based mode; also the page's hash. */
 const keyOf = (b: Board) => (b.mode ? `${b.game}-${b.mode}` : b.game);
 const timed = (b: Board) => b.unit === 'ms';
+/** A score-based mode's board (Zen, Rush): one value per player, no stars, badges or levels. */
+const scored = (b: Board) => !!b.unit;
 /** A board's value as shown: a time, or a number. */
 const show = (b: Board, n: number) => (timed(b) ? fmtTime(n) : fmt(n));
 
@@ -164,7 +172,7 @@ function Podium(props: { b: Board; top: Entry[] }) {
                   <Avatar name={e().username} big />
                   <span class="name">{e().username}<Show when={e().me}> <span class="you">({t('you')})</span></Show></span>
                   <Value b={props.b} n={e().score} delay={400} />
-                  <Show when={!props.b.mode}><Stats e={e()} /></Show>
+                  <Show when={!scored(props.b)}><Stats e={e()} /></Show>
                 </div>
                 <div class="block"><span class="num">{e().rank}</span></div>
               </li>
@@ -187,7 +195,7 @@ function Row(props: { b: Board; e: Entry; leader: number; i: number }) {
           <span class="score">{show(props.b, props.e.score)}</span>
         </span>
         <span class="bar" aria-hidden="true"><i style={{ width: `${props.leader ? Math.max(2, (props.e.score / props.leader) * 100) : 0}%` }} /></span>
-        <Show when={!props.b.mode}><Stats e={props.e} /></Show>
+        <Show when={!scored(props.b)}><Stats e={props.e} /></Show>
       </span>
     </li>
   );
@@ -212,7 +220,7 @@ function MyPlace(props: { b: Board }) {
                 ? t('leading')
                 : above()
                   ? t(timed(props.b) ? 'toNextTime' : 'toNext', { n: show(props.b, above()!.score - me().score), name: above()!.username })
-                  : t(props.b.mode ? 'keepPlaying' : 'keepGoing')}
+                  : t(scored(props.b) ? 'keepPlaying' : 'keepGoing')}
             </span>
           </span>
           <Value b={props.b} n={me().score} />
@@ -313,7 +321,7 @@ export function LeaderboardPage() {
                       <Switch>
                         <Match when={!signedIn()}><WithSettingsLink text={t('signIn')} /></Match>
                         <Match when={!username()}><WithSettingsLink text={t('noUsername')} /></Match>
-                        <Match when={!b().me}>{b().mode ? t('notYetMode', { mode: label(b()) }) : t('notYet')}</Match>
+                        <Match when={!b().me}>{scored(b()) ? t('notYetMode', { mode: label(b()) }) : t('notYet')}</Match>
                       </Switch>
                     </p>
                     <Show when={EXPLAINED.includes(keyOf(b()))}><p class="lb-how muted small">{t('how.' + keyOf(b()))}</p></Show>

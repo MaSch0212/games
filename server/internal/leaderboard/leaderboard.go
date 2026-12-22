@@ -49,11 +49,12 @@ type Entry struct {
 }
 
 // Board is the ranking of one game, or of all of them, or of a score-based mode of a game (Mode and Unit set; Score
-// is then the mode's value, in Unit, and the other stats are 0).
+// is then the mode's value, in Unit, and the other stats are 0), or of levels of a game that count apart from its own
+// board (Mode without Unit: Hive's Legacy levels; everything else as on a game's board).
 type Board struct {
 	Game    string  `json:"game"`
 	Mode    string  `json:"mode,omitempty"`
-	Unit    string  `json:"unit,omitempty"` // "points" or "ms"
+	Unit    string  `json:"unit,omitempty"` // of a score-based mode: "points" or "ms"
 	Levels  int     `json:"levels"`         // levels there are to solve, for "12 of 580"
 	Entries []Entry `json:"entries"`
 	Me      *Entry  `json:"me"` // the own entry; nil without a username or anything solved
@@ -174,7 +175,8 @@ func usernames(ctx context.Context, d *sql.DB) (map[int64]string, error) {
 	return names, rows.Err()
 }
 
-// Compute builds the board over all games and one per game. me is the asking player (0: not signed in).
+// Compute builds the board over all games, one per game, the one of Hive's Legacy levels and one per score-based
+// mode. me is the asking player (0: not signed in).
 func Compute(ctx context.Context, d *sql.DB, me int64) ([]Board, error) {
 	names, err := usernames(ctx, d)
 	if err != nil {
@@ -198,6 +200,14 @@ func Compute(ctx context.Context, d *sql.DB, me int64) ([]Board, error) {
 		boards = append(boards, rank(g.id, levels, stats, names, me))
 	}
 	boards[0] = rank(Overall, total, overall, names, me)
+	// Hive's Legacy levels have a board of their own, apart from Hive's and the overall one
+	stats, levels, err := hiveLegacy(ctx, d)
+	if err != nil {
+		return nil, err
+	}
+	legacy := rank(games.Hive.ID, levels, stats, names, me)
+	legacy.Mode = LegacyMode
+	boards = append(boards, legacy)
 	// the score-based modes have boards of their own, apart from the overall one
 	for _, m := range scores.Modes {
 		b, err := ModeBoard(ctx, d, m, "", "", me)

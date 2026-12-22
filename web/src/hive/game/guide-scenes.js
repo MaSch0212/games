@@ -175,6 +175,22 @@ export const GUIDE = {
       ],
     },
   ],
+  deep: [
+    { // four clues in a chain, none of them settling a cap, nor any two or three: suppose the cap the lower 1 shares
+      // with the 2 held honey; the 1 is used up, the 3 then needs both its caps left, the 2 is full with them, and the
+      // upper 1 is left without a cap. So that cap is empty; the lower 1's other cap and the 2's third follow
+      id: 'trial', w: 3, h: 4, rows: ['Ehh', 'eEe', 'hEE', 'eHh'], marks: ['n..', 'nnn', '.nn', 'n..'],
+      steps: [
+        { from: [[2, 2]], group: [[2, 1]], arrows: [[[2, 2], [2, 1]]] },
+        { from: [[2, 2]], group: [[2, 3]], arrows: [[[2, 2], [2, 3]]] },
+        { from: [[1, 2]], group: [[0, 2], [0, 3]], arrows: [[[1, 2], [0, 2]], [[1, 2], [0, 3]]] },
+        { from: [[1, 1]], group: [[1, 0], [0, 1]], arrows: [[[1, 1], [1, 0]], [[1, 1], [0, 1]]] },
+        { from: [[0, 0]], group: [[1, 0], [0, 1]], open: [[2, 1]], arrows: [[[0, 0], [1, 0]], [[0, 0], [0, 1]]] },
+        { from: [[2, 2]], open: [[2, 3]], arrows: [[[2, 2], [2, 3]]] },
+        { from: [[0, 0], [1, 1]], group: [[1, 0], [0, 1]], open: [[0, 2]], arrows: [[[1, 1], [0, 2]]] },
+      ],
+    },
+  ],
 };
 
 /**
@@ -183,7 +199,13 @@ export const GUIDE = {
  * technique of its own: it asks for Expert's in wider windows and with clues that are harder to hold together.
  */
 export const GUIDE_ORDER = ['single', 'run', 'inside', 'left', 'count', 'overlap', 'holds', 'three'];
-export const GUIDE_TIER = { single: 1, run: 1, inside: 2, left: 2, count: 2, overlap: 3, holds: 3, three: 4 };
+/**
+ * Techniques off the ladder, after the others: no level made today asks for one, so the guide shows it only to a
+ * player who has started a level that does (a legacy level marked unfair), and does not count it among those to come.
+ */
+export const GUIDE_RARE = ['deep'];
+export const GUIDE_ALL = [...GUIDE_ORDER, ...GUIDE_RARE];
+export const GUIDE_TIER = { single: 1, run: 1, inside: 2, left: 2, count: 2, overlap: 3, holds: 3, three: 4, deep: 5 };
 
 /** The key under which an example counts as seen (state/save.ts `seen`). */
 export const exampleKey = (tech, id) => `tech.${tech}.${id}`;
@@ -199,16 +221,16 @@ export function examplesFor(needs, seen) {
   return guideCards().filter((c) => want.has(exampleKey(c.tech, c.id)) && !seen('tech.' + c.tech) && !seen(exampleKey(c.tech, c.id))).map((c) => ({ tech: c.tech, id: c.id }));
 }
 /** The techniques a player has been shown (any example of it), in the guide's order. */
-export const taughtTechs = (seen) => GUIDE_ORDER.filter((tech) => seen('tech.' + tech) || GUIDE[tech].some((e) => seen(exampleKey(tech, e.id))));
+export const taughtTechs = (seen) => GUIDE_ALL.filter((tech) => seen('tech.' + tech) || GUIDE[tech].some((e) => seen(exampleKey(tech, e.id))));
 
-/** The guide's card for a tip's technique, or null: a step off the ladder (a trial) has none, no level made here asks for one. */
+/** The guide's card for a tip's technique, or null when it has none. */
 export const guideCard = (tech) => (tech in GUIDE ? tech : null);
 
 /**
  * Every example in the guide's order, each with its technique and the tier it is first asked on.
  * @returns {{ tech: string, id: string, tier: number, example: any }[]}
  */
-export const guideCards = () => GUIDE_ORDER.flatMap((tech) => GUIDE[tech].map((example) => ({ tech, id: example.id, tier: example.tier ?? GUIDE_TIER[tech], example })));
+export const guideCards = () => GUIDE_ALL.flatMap((tech) => GUIDE[tech].map((example) => ({ tech, id: example.id, tier: example.tier ?? GUIDE_TIER[tech], example })));
 
 /**
  * The level of a guide example (rules.js format).
@@ -236,7 +258,8 @@ export function guideSteps(tech, example) {
     left: !!s.left,
   }));
   const done = new Set(steps.flatMap((s) => s.open));
-  const rest = solve(board, { scale: 5 }).steps.flatMap((s) => s.cells).filter((c) => !done.has(c));
+  // (a trial's board does not solve on the ladder: its told steps are the trial, the rest goes on as the solver does)
+  const rest = solve(board, GUIDE_RARE.includes(tech) ? {} : { scale: 5 }).steps.flatMap((s) => s.cells).filter((c) => !done.has(c));
   if (rest.length) steps.push({ key: 'guide.rest', from: [], group: [], arrows: [], open: rest, left: false, rest: true });
   return steps;
 }

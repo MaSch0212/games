@@ -11,6 +11,10 @@ type Game struct {
 	Daily    string   // one level a day (daily)
 	Holiday  string   // the holiday levels (daily)
 	Other    []string // further collections whose progress is kept (the players' own levels)
+	// Legacy: the collections of the levels the game had before a rework (Hive). They keep their ids, so the results on
+	// them stay and progress on them is kept like on the others; they have a leaderboard of their own and count nowhere
+	// else.
+	Legacy []string
 	// Scored: a result is points, the more the better (Bubbles); otherwise moves, the fewer the better (Crates).
 	Scored bool
 	// Mistakes: a result is the mistakes made, the fewer the better, and 0 is a result (Hive); a game of moves needs 1.
@@ -22,10 +26,17 @@ type Game struct {
 	SeenPrefix string
 }
 
+// HiveLegacy names the collections of Hive's Legacy levels: the campaign, the daily challenges and the holiday levels
+// from before the difficulty was reworked (docs/hive-difficulty.md), each still under the id it had. It is no game of
+// its own (not in All): it has a game's shape so that what goes by a game's three collections, like a leaderboard, can
+// go by these.
+var HiveLegacy = Game{ID: "hive-legacy", Campaign: "hive-legacy", Daily: "hive-legacy-daily", Holiday: "hive-legacy-holiday", Mistakes: true, Swift: true}
+
 var (
 	Crates  = Game{ID: "crates", Campaign: "campaign", Daily: "daily", Holiday: "holiday", Other: []string{"community"}}
 	Bubbles = Game{ID: "bubbles", Campaign: "bubbles-campaign", Daily: "bubbles-daily", Holiday: "bubbles-holiday", Other: []string{"bubbles-community"}, Scored: true, SeenPrefix: "bubbles-"}
-	Hive    = Game{ID: "hive", Campaign: "hive-campaign", Daily: "hive-daily", Holiday: "hive-holiday", Other: []string{"hive-community"}, Mistakes: true, Swift: true, SeenPrefix: "hive-"}
+	Hive    = Game{ID: "hive", Campaign: "hive-campaign", Daily: "hive-daily", Holiday: "hive-holiday", Other: []string{"hive-community"},
+		Legacy: []string{HiveLegacy.Campaign, HiveLegacy.Daily, HiveLegacy.Holiday}, Mistakes: true, Swift: true, SeenPrefix: "hive-"}
 	// All, in the order the app shows them.
 	All = []Game{Crates, Bubbles, Hive}
 )
@@ -38,9 +49,9 @@ func (g Game) MinBest() int {
 	return 1
 }
 
-// Collections are those whose progress is kept.
+// Collections are those whose progress is kept, the legacy ones too.
 func (g Game) Collections() []string {
-	return append([]string{g.Campaign, g.Daily, g.Holiday}, g.Other...)
+	return append(append([]string{g.Campaign, g.Daily, g.Holiday}, g.Other...), g.Legacy...)
 }
 
 // ByID finds a game.

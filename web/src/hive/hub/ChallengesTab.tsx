@@ -1,5 +1,5 @@
 // The "Challenges" tab, like the other games': a switch between the daily challenges and the holiday levels (#daily,
-// #holidays, so coming back from a level shows the same one).
+// #holidays, so coming back from a level shows the same one), and Hive's own third view, Legacy (#legacy, LegacyTab.tsx).
 //
 // Daily: today's challenge on top, then one week at a time as seven cells of a comb, Monday to Sunday (Hard from Monday,
 // Expert from Friday). A cell fills with honey once its level is won and tells whether it was won on the day; days to
@@ -17,13 +17,15 @@ import { Badges, Pips, Stars } from '../Stars';
 import { dailyState, localToday, refreshDaily, streak, todaysDaily, weeks, type HiveDaily, type Week } from '../state/daily';
 import { holidaySetOn, pastHolidaySets, refreshHolidays, type HiveHolidaySet } from '../state/holiday-levels';
 import { save } from '../state/save';
+import { markOf } from '../levels';
 import { HolidayLevels, PastHolidayBoard } from './HolidayBoard';
+import { LegacyTab } from './LegacyTab';
 
-export type ChallengesView = 'daily' | 'holidays';
+export type ChallengesView = 'daily' | 'holidays' | 'legacy';
 
 export function ChallengesTab(props: { view: ChallengesView }) {
   const navigate = useNavigate();
-  const views: { id: ChallengesView; label: string }[] = [{ id: 'daily', label: 'tabDaily' }, { id: 'holidays', label: 'viewHolidays' }];
+  const views: { id: ChallengesView; label: string }[] = [{ id: 'daily', label: 'tabDaily' }, { id: 'holidays', label: 'viewHolidays' }, { id: 'legacy', label: 'viewLegacy' }];
   return (
     <>
       <div class="view-switch">
@@ -36,6 +38,7 @@ export function ChallengesTab(props: { view: ChallengesView }) {
       </div>
       <Switch fallback={<DailyTab />}>
         <Match when={props.view === 'holidays'}><HolidaysTab /></Match>
+        <Match when={props.view === 'legacy'}><LegacyTab /></Match>
       </Switch>
     </>
   );
@@ -127,7 +130,7 @@ function DailyTab() {
                 <div class="daily-card-title"><Icon name="calendar-days" /> {t('dailyToday')} · {formatDate(l().date, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
                 <div class="daily-card-row">
                   <div class="daily-card-info">
-                    <span class="chip" data-tier={l().tier}>{t('label.' + l().label)} <span class="pips"><Pips tier={l().tier} /></span></span>
+                    <span class="chip" data-tier={l().tier} data-mark={markOf(l())}>{t('label.' + l().label)} <span class="pips"><Pips tier={l().tier} mark={l().label} /></span></span>
                     <span class="muted small">{themeLine(l().theme)}</span>
                     <span class="daily-card-result"><DailyResult level={l()} /></span>
                   </div>

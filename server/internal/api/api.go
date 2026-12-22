@@ -133,6 +133,18 @@ func New(d *sql.DB, doc catalog.Document, body []byte, web fs.FS, adminToken str
 			writeJSON(w, http.StatusOK, map[string]any{"levels": levels})
 		})
 	}
+	// Hive's Legacy levels that the server made (its daily challenges and holiday levels from before the difficulty
+	// was reworked); the legacy campaign is bundled with the app
+	mux.HandleFunc("GET /api/hive/legacy", func(w http.ResponseWriter, r *http.Request) {
+		legacy, err := daily.ReleasedHiveLegacy(r.Context(), d, time.Now())
+		if err != nil {
+			log.Printf("hive legacy: %v", err)
+			writeError(w, http.StatusInternalServerError, "could not read the levels")
+			return
+		}
+		w.Header().Set("Cache-Control", "no-cache")
+		writeJSON(w, http.StatusOK, legacy)
+	})
 	// the app's versions and when each first started here (What's new dates its announcements by them)
 	mux.HandleFunc("GET /api/versions", func(w http.ResponseWriter, r *http.Request) {
 		list, err := versions.List(r.Context(), d)

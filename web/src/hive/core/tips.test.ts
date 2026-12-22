@@ -276,14 +276,14 @@ test('a mistake on the cell of a tip is explained by clues in view, on every lev
 }, 60_000);
 
 test('every tip is one of the variations the guide has an example for, on every level of the test pack', () => {
-  expect(Object.keys(VARIANTS).sort()).toEqual(TECHS.filter((t: string) => t !== 'deep').sort());
+  expect(Object.keys(VARIANTS).sort()).toEqual([...TECHS].sort());
   const seen = new Set<string>();
   for (const l of pack as any[]) {
     const board = parse(l), open = Uint8Array.from(newPlay(board).open);
     for (let tip = findTip(board, open); tip; tip = findTip(board, open)) {
       const v = tipVariant(board, open, tip);
-      if (tip.tech === 'deep') expect(v).toBeNull();
-      else { expect(VARIANTS[tip.tech as keyof typeof VARIANTS], `${l.id} ${tip.tech}`).toContain(v); seen.add(`${tip.tech}.${v}`); }
+      expect(VARIANTS[tip.tech as keyof typeof VARIANTS], `${l.id} ${tip.tech}`).toContain(v);
+      seen.add(`${tip.tech}.${v}`);
       open[tip.cell] = 1;
     }
   }
@@ -299,8 +299,8 @@ test('a tip\'s variation is told from the board: what its clue has found, what i
   b = parse({ w: 3, h: 1, rows: ['HEh'], marks: ['.n.'], lines: [] });
   tip = findTip(b, newPlay(b).open)!;
   expect([tip.tech, tipVariant(b, newPlay(b).open, tip)]).toEqual(['single', 'need']);
-  // a trial has none
-  expect(tipVariant(b, newPlay(b).open, { ...tip, tech: 'deep' })).toBeNull();
+  // a trial has one
+  expect(tipVariant(b, newPlay(b).open, { ...tip, tech: 'deep' })).toBe('trial');
 });
 
 test('the techniques a level asks for, with their variations, in the order the solver meets them and each once', () => {
@@ -318,3 +318,15 @@ test('the techniques a level asks for, with their variations, in the order the s
     if (l.tier >= 3) expect(of.some((k: string) => !/^(single|run)\./.test(k)), `${l.id} ${of}`).toBe(true);
   }
 });
+
+test('a level that needs a trial asks for it: its tip is a trial with the clues of its chain, and the level lists it', () => {
+  // four clues in a chain (the guide's example): nothing on the ladder settles a cap
+  const b = parse({ w: 3, h: 4, rows: ['Ehh', 'eEe', 'hEE', 'eHh'], marks: ['n..', 'nnn', '.nn', 'n..'], lines: [] });
+  const tip = findTip(b, newPlay(b).open, { top: 5 })!;
+  expect([tip.tech, tipVariant(b, newPlay(b).open, tip), tip.honey, tip.from.length]).toEqual(['deep', 'trial', false, 4]);
+  expect(techniquesOf(b)).toContainEqual({ tech: 'deep', variant: 'trial' });
+  // a level on the ladder never does
+  const plain = parse({ w: 3, h: 1, rows: ['HEe'], marks: ['.nn'], lines: [] });
+  expect(techniquesOf(plain).some((t: { tech: string }) => t.tech === 'deep')).toBe(false);
+});
+

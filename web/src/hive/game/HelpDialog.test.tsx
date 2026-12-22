@@ -50,6 +50,13 @@ test('Help lists only the techniques taught so far, and says how many more there
   expect(document.querySelector('.hb-more')?.textContent).toBe(`${GUIDE_ORDER.length - 2} more techniques come with later levels.`);
 });
 
+test('a trial is listed only once a level showed it, and is never counted among the techniques to come', () => {
+  render(() => <HelpDialog basics feats={[]} taught={['single', 'deep']} review onClose={() => {}} />);
+  fireEvent.click(screen.getByRole('tab', { name: /Solving techniques/ }));
+  expect(topics()).toEqual(['One clue', 'Trial']);
+  expect(document.querySelector('.hb-more')?.textContent).toBe(`${GUIDE_ORDER.length - 1} more techniques come with later levels.`);
+});
+
 test('with no technique taught yet Help has no second half', () => {
   render(() => <HelpDialog basics feats={[]} taught={[]} review onClose={() => {}} />);
   expect(screen.queryByRole('tab')).toBeNull();

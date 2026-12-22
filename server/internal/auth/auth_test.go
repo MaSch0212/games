@@ -753,15 +753,15 @@ func TestScores(t *testing.T) {
 		json.NewDecoder(res.Body).Decode(&got)
 		return got.Boards
 	}
-	// listed only with a username
-	if b := boards(w.client); len(b) != 6 || len(b[4]["entries"].([]any)) != 0 {
+	// listed only with a username (after the games' boards comes the one of Hive's Legacy levels, then the modes')
+	if b := boards(w.client); len(b) != 7 || len(b[5]["entries"].([]any)) != 0 {
 		t.Fatalf("without a username: %v", b)
 	}
 	if res, err := w.client.Post(w.app.URL+"/api/account/username", "application/json", strings.NewReader(`{"username":"Popper"}`)); err != nil || res.StatusCode != http.StatusOK {
 		t.Fatalf("username: %v %v", res, err)
 	}
 	b := boards(w.client)
-	zen, rush := b[4], b[5]
+	zen, rush := b[5], b[6]
 	if zen["mode"] != "zen" || zen["unit"] != "points" || zen["me"].(map[string]any)["score"] != 1200.0 || zen["entries"].([]any)[0].(map[string]any)["me"] != true {
 		t.Errorf("zen: %v", zen)
 	}
@@ -769,7 +769,7 @@ func TestScores(t *testing.T) {
 		t.Errorf("rush: %v", rush)
 	}
 	// open to everyone, without an own entry
-	if zen := boards(browser())[4]; zen["me"] != nil || len(zen["entries"].([]any)) != 1 {
+	if zen := boards(browser())[5]; zen["me"] != nil || len(zen["entries"].([]any)) != 1 {
 		t.Errorf("for others: %v", zen)
 	}
 }

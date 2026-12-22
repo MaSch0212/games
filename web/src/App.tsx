@@ -27,6 +27,7 @@ import { GamePage as HiveGamePage } from './hive/game/GamePage';
 import { EndlessGamePage as HiveEndlessGamePage } from './hive/game/EndlessGamePage';
 import { DailyGamePage as HiveDailyGamePage } from './hive/game/DailyGamePage';
 import { HolidayGamePage as HiveHolidayGamePage } from './hive/game/HolidayGamePage';
+import { LegacyGamePage as HiveLegacyGamePage } from './hive/game/LegacyGamePage';
 import { EditorPage as HiveEditorPage } from './hive/editor/EditorPage';
 import { OwnGamePage as HiveOwnPage, SharedGamePage as HiveSharedPage } from './hive/game/WorkshopGamePage';
 import './styles/shared.css';
@@ -89,6 +90,7 @@ export function App() {
         <Route path="/hive/endless/:id" component={HiveEndlessGamePage} />
         <Route path="/hive/daily/:date" component={HiveDailyGamePage} />
         <Route path="/hive/holiday/:id" component={HiveHolidayGamePage} />
+        <Route path="/hive/legacy/:id" component={HiveLegacyGamePage} />
         <Route path="/hive/editor/:id?" component={HiveEditorPage} />
         <Route path="/hive/mine/:id" component={HiveOwnPage} />
         <Route path="/hive/shared/:id" component={HiveSharedPage} />

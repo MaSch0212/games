@@ -23,7 +23,7 @@ import { Badges, Pips, Stars, TipMark } from '../Stars';
 import { save } from '../state/save';
 import { progress } from '../state/progress';
 import { HelpDialog } from '../game/HelpDialog';
-import { GUIDE_ORDER, taughtTechs } from '../game/guide-scenes.js';
+import { GUIDE_ALL, taughtTechs } from '../game/guide-scenes.js';
 
 const TABS = [
   { id: 'levels', icon: 'layout-grid', label: 'tabLevels' },
@@ -42,7 +42,7 @@ export function HubPage() {
   usePageClass('hub', t('title'));
   const location = useLocation();
   const navigate = useNavigate();
-  const tab = (): Tab => (['#daily', '#holidays'].includes(location.hash) ? 'challenges' : TABS.find((x) => `#${x.id}` === location.hash)?.id ?? 'levels');
+  const tab = (): Tab => (['#daily', '#holidays', '#legacy'].includes(location.hash) ? 'challenges' : TABS.find((x) => `#${x.id}` === location.hash)?.id ?? 'levels');
   onMount(() => void refreshDaily());
   // today's challenge, while it is not won yet (not on the Challenges tab itself)
   const reminder = () => { const l = todaysDaily(localToday(now())); return l && !save.isDone(l) && tab() !== 'challenges' ? l : null; };
@@ -108,7 +108,7 @@ export function HubPage() {
       <main>
         <section role="tabpanel">
         <Switch>
-        <Match when={tab() === 'challenges'}><ChallengesTab view={location.hash === '#holidays' ? 'holidays' : 'daily'} /></Match>
+        <Match when={tab() === 'challenges'}><ChallengesTab view={location.hash === '#holidays' ? 'holidays' : location.hash === '#legacy' ? 'legacy' : 'daily'} /></Match>
         <Match when={tab() === 'endless'}><EndlessTab filters={filters} /></Match>
         <Match when={tab() === 'workshop'}><WorkshopTab filters={filters} /></Match>
         <Match when={tab() === 'levels'}>
@@ -148,7 +148,7 @@ export function HubPage() {
         </section>
       </main>
       <Show when={help()}>
-        <HelpDialog basics feats={found()} taught={testing() ? [...GUIDE_ORDER] : taughtTechs((key: string) => save.seen(key))} review onClose={() => setHelp(false)} />
+        <HelpDialog basics feats={found()} taught={testing() ? [...GUIDE_ALL] : taughtTechs((key: string) => save.seen(key))} review onClose={() => setHelp(false)} />
       </Show>
     </>
   );

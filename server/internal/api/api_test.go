@@ -259,3 +259,37 @@ func TestVersions(t *testing.T) {
 		t.Fatalf("%d %s", res.Code, res.Body.String())
 	}
 }
+
+// Hive's Legacy levels that the server made: the old daily challenges, newest first, and the old holiday levels, those
+// in play only.
+func TestHiveLegacyLevels(t *testing.T) {
+	d, err := db.Open(filepath.Join(t.TempDir(), "games.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { d.Close() })
+	h := New(d, catalog.Document{Version: "v1"}, []byte(`{}`), fstest.MapFS{"index.html": {Data: []byte("app")}}, "", nil)
+	if r := get(h, "/api/hive/legacy"); r.Code != 200 || r.Body.String() != `{"daily":[],"holidays":[]}` || r.Header().Get("Cache-Control") != "no-cache" {
+		t.Fatalf("no legacy levels: %d %s", r.Code, r.Body)
+	}
+	if _, err := d.Exec(`INSERT INTO levels (id, collection, set_key, position, rows, data, layout_hash, active) VALUES
+		('hdaily-2026-10-05', 'hive-legacy-daily', '', 1, 'eh', '{"id":"hdaily-2026-10-05","date":"2026-10-05","tier":3}', 'x', 1),
+		('hdaily-2026-10-06', 'hive-legacy-daily', '', 2, 'eh', '{"id":"hdaily-2026-10-06","date":"2026-10-06","tier":5,"unfair":true}', 'x', 1),
+		('hdaily-2026-10-07', 'hive-legacy-daily', '', 3, 'eh', '{"id":"hdaily-2026-10-07","date":"2026-10-07","tier":3}', 'x', 0),
+		('hholiday-halloween-2026-2', 'hive-legacy-holiday', '', 102, 'eh', '{"id":"hholiday-halloween-2026-2","day":"2026-10-31"}', 'x', 1),
+		('hholiday-halloween-2026-1', 'hive-legacy-holiday', '', 101, 'eh', '{"id":"hholiday-halloween-2026-1","day":"2026-10-31"}', 'x', 1),
+		('hholiday-easter-2026-1', 'hive-legacy-holiday', '', 1, 'eh', '{"id":"hholiday-easter-2026-1","day":"2026-04-05"}', 'x', 1),
+		('h2daily-2026-10-05', 'hive-daily', '', 1, 'eh', '{"id":"h2daily-2026-10-05","date":"2026-10-05"}', 'x', 1),
+		('hlegacy', 'hive-legacy', '', 0, 'eh', '{"id":"hlegacy"}', 'x', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	want := `{"daily":[{"id":"hdaily-2026-10-06","date":"2026-10-06","tier":5,"unfair":true},{"id":"hdaily-2026-10-05","date":"2026-10-05","tier":3}],` +
+		`"holidays":[{"id":"hholiday-halloween-2026-1","day":"2026-10-31"},{"id":"hholiday-halloween-2026-2","day":"2026-10-31"},{"id":"hholiday-easter-2026-1","day":"2026-04-05"}]}`
+	if r := get(h, "/api/hive/legacy"); r.Code != 200 || r.Body.String() != want {
+		t.Fatalf("legacy levels: %d %s", r.Code, r.Body)
+	}
+	// the challenges of today's make know nothing of them
+	if r := get(h, "/api/hive/daily"); r.Body.String() != `{"levels":[{"id":"h2daily-2026-10-05","date":"2026-10-05"}]}` {
+		t.Fatalf("daily challenges: %s", r.Body)
+	}
+}

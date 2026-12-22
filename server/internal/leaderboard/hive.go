@@ -38,7 +38,22 @@ func hiveStars(mistakes int, lines []int) int {
 }
 
 func hive(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
-	g := games.Hive
+	return hiveStats(ctx, d, games.Hive)
+}
+
+// LegacyMode is the mode of the board of Hive's Legacy levels: Hive's levels from before its difficulty was reworked
+// (the old campaign, daily challenges and holiday levels, games.HiveLegacy). They earn what Hive's levels earn, by
+// the rating they have today (a level marked unfair or extreme is a Master), on a board of their own: the board of
+// Hive counts none of them, and neither does the overall one.
+const LegacyMode = "legacy"
+
+func hiveLegacy(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
+	return hiveStats(ctx, d, games.HiveLegacy)
+}
+
+// hiveStats adds up every ranked player's stats on the levels of g's campaign, daily and holiday collections, counted
+// as Hive's, and tells how many such levels there are.
+func hiveStats(ctx context.Context, d *sql.DB, g games.Game) (map[int64]Stats, int, error) {
 	today := daily.Today(now())
 	var levels int
 	if err := d.QueryRowContext(ctx, `SELECT COUNT(*) FROM levels l WHERE `+countedIn(g), today, today).Scan(&levels); err != nil {

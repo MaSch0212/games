@@ -7,11 +7,12 @@ package daily
 // internal/games names as Hive's.
 //
 // The 2 is the levels' make (hiveMake, MAKE in server.js). When the generator has changed so much that the levels
-// already made should follow, the make is raised in both places: the server then makes every level of an older make
-// anew, the days and holidays long past too, and takes the old level out of play as the new one comes in. Nothing is
-// deleted: the old level stays in the table, not active, and so do the results on it, which count for nothing any more
-// (the leaderboards and the lists served read active levels only). A result never moves to the new level: it has
-// another id.
+// already made should follow, the make is raised in both places. The levels of an older make (the first had ids
+// without a number, "hdaily-…" and "hholiday-…") then become Hive's Legacy levels (MoveHiveLegacy): each keeps its id,
+// and so the results on it, moves to a collection of its own ('hive-legacy-daily', 'hive-legacy-holiday') and is rated
+// as levels are rated today; the app lists them apart (ReleasedHiveLegacy) and they have a leaderboard of their own.
+// The server makes the day or holiday level each stood for anew with this make, the days and holidays long past too.
+// Nothing is deleted, and a result never moves to the new level: it has another id.
 //
 // A level searches within a time budget (20 s for Medium up to 2 minutes for Master), so the week ahead takes a few
 // minutes at most.
@@ -26,12 +27,19 @@ import (
 	"time"
 
 	"github.com/MaSch0212/games/server/internal/catalog"
+	"github.com/MaSch0212/games/server/internal/games"
 )
 
 // Collections of Hive's levels in the levels table.
 const (
 	HiveDailyCollection   = "hive-daily"
 	HiveHolidayCollection = "hive-holiday"
+)
+
+// Collections of Hive's Legacy levels that the server made: the daily challenges and holiday levels of an older make.
+var (
+	HiveLegacyDailyCollection   = games.HiveLegacy.Daily
+	HiveLegacyHolidayCollection = games.HiveLegacy.Holiday
 )
 
 // hiveMake is the make of Hive's levels (MAKE in web/src/hive/core/server.js), hivePrefix what their ids begin with.
@@ -89,46 +97,142 @@ func generateHive(ctx context.Context, name string, args ...any) (hiveLevel, jso
 	return l, raw, nil
 }
 
-// storeHive keeps a generated level and, in the same step, takes the level of an older make it stands for out of play
-// (the challenge of the same date, the holiday level of the same holiday, year and number): kept, not active.
+// storeHive keeps a generated level; a level already stored with its id is left as it is.
 func storeHive(ctx context.Context, d *sql.DB, collection, set string, position int64, l hiveLevel, raw json.RawMessage) error {
+	_, err := d.ExecContext(ctx, `
+		INSERT INTO levels (id, collection, set_key, position, rows, data, layout_hash, active)
+		VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+		ON CONFLICT (id) DO NOTHING`,
+		l.ID, collection, set, position, strings.Join(l.Rows, "\n"), string(raw), catalog.LayoutHash(l.Rows, catalog.HiveHashParts(l.Tiling, l.Blocks)...))
+	return err
+}
+
+// rerateTime is the longest the rating of one legacy level may take. It takes a fraction of a second; the limit only
+// keeps a level the solver would hang on from holding up the rest.
+const rerateTime = time.Minute
+
+// reratedHive gives a stored level today's rating (rerated in web/src/hive/core/legacy.js): its tier, star lines and
+// par, and the mark of a level beyond a plain Master ("unfair" or "extreme"). Everything else is as it was.
+func reratedHive(ctx context.Context, id, data string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, rerateTime)
+	defer cancel()
+	var raw json.RawMessage
+	if err := callHive(ctx, &raw, "rerated", json.RawMessage(data)); err != nil {
+		return "", err
+	}
+	var l hiveLevel
+	if err := json.Unmarshal(raw, &l); err != nil {
+		return "", err
+	}
+	if l.ID != id || !l.valid() {
+		return "", fmt.Errorf("the rating returned no valid level")
+	}
+	return string(raw), nil
+}
+
+// MoveHiveLegacy makes Legacy levels of the daily challenges and holiday levels of an older make (those whose id does
+// not begin with hivePrefix): each moves to the legacy collection of its kind and gets today's rating. Its id stays,
+// so the results on it stay with it, and so do its place in the order and its layout. A level that was never served
+// (its day is still to come at the time now) goes out of play: nobody has a result on it, and its day gets a level of
+// this make instead. A level that cannot be rated moves as it is, so it never holds up the levels of this make.
+// All levels move in one step; with none to move this is one query.
+func MoveHiveLegacy(ctx context.Context, d *sql.DB, now time.Time) error {
+	type old struct {
+		id, collection, data string
+	}
+	rows, err := d.QueryContext(ctx, `SELECT id, collection, data FROM levels WHERE collection IN (?, ?) AND id NOT LIKE ? ORDER BY collection, position`,
+		HiveDailyCollection, HiveHolidayCollection, hivePrefix+"%")
+	if err != nil {
+		return err
+	}
+	var all []old
+	for rows.Next() {
+		var l old
+		if err := rows.Scan(&l.id, &l.collection, &l.data); err != nil {
+			rows.Close()
+			return err
+		}
+		all = append(all, l)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil || len(all) == 0 {
+		return err
+	}
+
+	// without Node nothing is rated, and no level of this make is made either: wait for it rather than move them
+	// all with their old rating
+	if _, _, err := setup(); err != nil {
+		return err
+	}
+	rated := make([]string, len(all))
+	for i, l := range all {
+		data, err := reratedHive(ctx, l.id, l.data)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err != nil {
+			log.Printf("hive legacy %s: moved with its old rating: %v", l.id, err)
+			data = l.data
+		}
+		rated[i] = data
+	}
+
+	today := Today(now)
 	tx, err := d.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO levels (id, collection, set_key, position, rows, data, layout_hash, active)
-		VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-		ON CONFLICT (id) DO NOTHING`,
-		l.ID, collection, set, position, strings.Join(l.Rows, "\n"), string(raw), catalog.LayoutHash(l.Rows, catalog.HiveHashParts(l.Tiling, l.Blocks)...)); err != nil {
+	for i, l := range all {
+		var was hiveLevel
+		json.Unmarshal([]byte(l.data), &was) // for its day; a level without one keeps its state
+		to, day := HiveLegacyDailyCollection, was.Date
+		if l.collection == HiveHolidayCollection {
+			to, day = HiveLegacyHolidayCollection, was.Day
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE levels SET collection = ?, data = ?, active = active AND ? WHERE id = ?`,
+			to, rated[i], day <= today, l.id); err != nil {
+			return err
+		}
+	}
+	if err := tx.Commit(); err != nil {
 		return err
 	}
-	if collection == HiveDailyCollection {
-		_, err = tx.ExecContext(ctx, `UPDATE levels SET active = 0 WHERE collection = ? AND active = 1 AND id NOT LIKE ? AND json_extract(data, '$.date') = ?`,
-			collection, hivePrefix+"%", l.Date)
-	} else {
-		_, err = tx.ExecContext(ctx, `
-			UPDATE levels SET active = 0 WHERE collection = ? AND active = 1 AND id NOT LIKE ?
-				AND json_extract(data, '$.holiday') = ? AND json_extract(data, '$.year') = ? AND json_extract(data, '$.n') = ?`,
-			collection, hivePrefix+"%", l.Holiday, l.Year, l.N)
-	}
+	log.Printf("hive legacy: %d levels of an older make are Legacy levels now", len(all))
+	return nil
+}
+
+// hiveIDs are the ids of the levels of this make in a collection.
+func hiveIDs(ctx context.Context, d *sql.DB, collection string) (map[string]bool, error) {
+	rows, err := d.QueryContext(ctx, `SELECT id FROM levels WHERE collection = ? AND id LIKE ?`, collection, hivePrefix+"%")
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return tx.Commit()
+	defer rows.Close()
+	ids := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids[id] = true
+	}
+	return ids, rows.Err()
 }
 
 // hiveDailyWanted lists the dates to generate at the time now: the days wanted lists (only levels of this make count
-// as there), then the days that still have a level of an older make in play, the newest first.
+// as there), then the days that have a Legacy level but none of this make yet, the newest first: every day that ever
+// had a challenge gets one of this make.
 func hiveDailyWanted(ctx context.Context, d *sql.DB, now time.Time) ([]string, error) {
 	dates, err := wantedLike(ctx, d, HiveDailyCollection, hivePrefix+"%", now)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := d.QueryContext(ctx, `
-		SELECT DISTINCT json_extract(data, '$.date') FROM levels WHERE collection = ? AND active = 1 AND id NOT LIKE ?
-		ORDER BY 1 DESC`, HiveDailyCollection, hivePrefix+"%")
+	have, err := hiveIDs(ctx, d, HiveDailyCollection)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := d.QueryContext(ctx, `SELECT DISTINCT json_extract(data, '$.date') FROM levels WHERE collection = ? ORDER BY 1 DESC`, HiveLegacyDailyCollection)
 	if err != nil {
 		return nil, err
 	}
@@ -142,23 +246,27 @@ func hiveDailyWanted(ctx context.Context, d *sql.DB, now time.Time) ([]string, e
 		if err := rows.Scan(&date); err != nil {
 			return nil, err
 		}
-		if _, ok := ParseDate(date.String); ok && !listed[date.String] {
+		if _, ok := ParseDate(date.String); ok && !listed[date.String] && !have[HiveDailyID(date.String)] {
 			dates = append(dates, date.String)
 		}
 	}
 	return dates, rows.Err()
 }
 
-// hiveHolidaysWanted lists the holiday levels to generate at the time now: those holidaysWanted lists, then the
-// levels of an older make still in play (of holidays long over too), the newest holiday first.
+// hiveHolidaysWanted lists the holiday levels to generate at the time now: those holidaysWanted lists, then those
+// that have a Legacy level but none of this make yet (of holidays long over too), the newest holiday first.
 func hiveHolidaysWanted(ctx context.Context, d *sql.DB, now time.Time) ([]HolidayRef, error) {
 	refs, err := holidaysWanted(ctx, d, HiveHolidayCollection, HiveHolidayID, now)
 	if err != nil {
 		return nil, err
 	}
+	have, err := hiveIDs(ctx, d, HiveHolidayCollection)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := d.QueryContext(ctx, `
 		SELECT json_extract(data, '$.holiday'), json_extract(data, '$.year'), json_extract(data, '$.n') FROM levels
-		WHERE collection = ? AND active = 1 AND id NOT LIKE ? ORDER BY position / 100 DESC, position`, HiveHolidayCollection, hivePrefix+"%")
+		WHERE collection = ? ORDER BY position / 100 DESC, position`, HiveLegacyHolidayCollection)
 	if err != nil {
 		return nil, err
 	}
@@ -174,7 +282,7 @@ func hiveHolidaysWanted(ctx context.Context, d *sql.DB, now time.Time) ([]Holida
 			return nil, err
 		}
 		r := HolidayRef{holiday.String, int(year.Int64), int(n.Int64)}
-		if r.Holiday != "" && r.N >= 1 && !listed[r] {
+		if r.Holiday != "" && r.N >= 1 && !listed[r] && !have[HiveHolidayID(r.Holiday, r.Year, r.N)] {
 			refs = append(refs, r)
 			listed[r] = true
 		}
@@ -183,8 +291,12 @@ func hiveHolidaysWanted(ctx context.Context, d *sql.DB, now time.Time) ([]Holida
 }
 
 // FillHiveDaily generates and stores the missing Hive challenges (the days Wanted lists for Crates) and those to
-// make anew (hiveDailyWanted), one after the other. It returns when they are done or ctx ends.
+// make anew (hiveDailyWanted), one after the other. Before that the levels of an older make become Legacy levels
+// (MoveHiveLegacy). It returns when they are done or ctx ends.
 func FillHiveDaily(ctx context.Context, d *sql.DB, now func() time.Time) error {
+	if err := MoveHiveLegacy(ctx, d, now()); err != nil {
+		return err
+	}
 	dates, err := hiveDailyWanted(ctx, d, now())
 	if err != nil {
 		return err
@@ -212,8 +324,12 @@ func FillHiveDaily(ctx context.Context, d *sql.DB, now func() time.Time) error {
 }
 
 // FillHiveHolidays generates and stores the missing Hive holiday levels, the most urgent first (as
-// FillHolidays), then those to make anew (hiveHolidaysWanted).
+// FillHolidays), then those to make anew (hiveHolidaysWanted). Before that the levels of an older make become Legacy
+// levels (MoveHiveLegacy).
 func FillHiveHolidays(ctx context.Context, d *sql.DB, now func() time.Time) error {
+	if err := MoveHiveLegacy(ctx, d, now()); err != nil {
+		return err
+	}
 	failed := map[HolidayRef]bool{}
 	for {
 		refs, err := hiveHolidaysWanted(ctx, d, now())
@@ -266,6 +382,24 @@ func ReleasedHive(ctx context.Context, d *sql.DB, now time.Time) ([]json.RawMess
 // ReleasedHiveHolidays lists the Hive holiday levels served at the time now, as ReleasedHolidays.
 func ReleasedHiveHolidays(ctx context.Context, d *sql.DB, now time.Time) ([]json.RawMessage, error) {
 	return releasedHolidays(ctx, d, HiveHolidayCollection, now)
+}
+
+// HiveLegacy is what the app lists of Hive's Legacy levels that the server made (the old campaign is bundled with
+// the app).
+type HiveLegacy struct {
+	Daily    []json.RawMessage `json:"daily"`
+	Holidays []json.RawMessage `json:"holidays"`
+}
+
+// ReleasedHiveLegacy lists the Legacy daily challenges (newest first) and holiday levels (as ReleasedHolidays) in
+// play: those that were served before they became Legacy levels.
+func ReleasedHiveLegacy(ctx context.Context, d *sql.DB, now time.Time) (HiveLegacy, error) {
+	days, err := released(ctx, d, HiveLegacyDailyCollection, now)
+	if err != nil {
+		return HiveLegacy{}, err
+	}
+	holidays, err := releasedHolidays(ctx, d, HiveLegacyHolidayCollection, now)
+	return HiveLegacy{Daily: days, Holidays: holidays}, err
 }
 
 // RunHive keeps Hive's challenges and holiday levels generated ahead: now, then every hour, until ctx ends. It

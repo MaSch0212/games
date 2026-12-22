@@ -15,6 +15,7 @@ import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { LENGTH, PAR_MAX, campaignSlots } from '../../web/src/hive/core/campaign.js';
 import { rate, starLines } from '../../web/src/hive/core/classify.js';
 import { generate, unused } from '../../web/src/hive/core/generator.js';
+import { levelId } from '../../web/src/hive/core/legacy.js';
 import { parSeconds } from '../../web/src/hive/core/par.js';
 import { parse } from '../../web/src/hive/core/rules.js';
 import { sizeFor } from '../../web/src/hive/core/sizes.js';
@@ -22,6 +23,10 @@ import { solve } from '../../web/src/hive/core/solver.js';
 import { techniqueSteps } from '../../web/src/hive/core/tips.js';
 
 try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* run as is */ }
+
+// A level of the legacy campaign is never made again: one comb has one id, and a level is in one campaign
+// (the same seed made the same small level for both once)
+const LEGACY = new Set(JSON.parse(readFileSync(fileURLToPath(new URL('../../server/internal/catalog/data/hive-legacy.json', import.meta.url)), 'utf8')).map((l) => l.id));
 
 /**
  * How far a level is from being the lesson its slot asks for (0: it is): it must ask for the slot's technique (60 if
@@ -48,7 +53,7 @@ function makeOn(slot, index, hw, hh) {
     for (let k = 0; k < LESSON_SEEDS[slot.tier] && !(best && best.off < 1); k++) {
       const seed = 7919 * (index + 1) + k * 104729;
       const g = generate({ ...sizeFor(slot.tiling, hw, hh), tier: slot.tier, features: slot.features, seed, tiling: slot.tiling });
-      if (!g) continue;
+      if (!g || LEGACY.has(levelId(g.level))) continue;
       const off = Math.abs(g.rating.tier - slot.tier) * 100 + lessonOff(slot, g.level) + g.off / 100;
       if (!best || off < best.off) best = { g, off, seed, par: parSeconds(parse(g.level)) };
     }
@@ -60,7 +65,7 @@ function makeOn(slot, index, hw, hh) {
     const seed = 7919 * (index + 1) + k * 104729;
     // (a tiling slot's size is a hexagon size: its tiling's board stands in for it)
     const g = generate({ ...sizeFor(slot.tiling, hw, hh), tier: slot.tier, features: slot.features, seed, teach: slot.teach, tiling: slot.tiling });
-    if (!g) continue;
+    if (!g || LEGACY.has(levelId(g.level))) continue;
     const b = parse(g.level), solved = solve(b), missing = unused(b, new Set(slot.features), solved);
     // the generator's own judgement (open cells in patches, lessons, pacing, ...) after the tier and the chapter's feature
     // (a par over PAR_MAX outside a long slot counts like a missing feature: more seeds are tried)
@@ -88,13 +93,8 @@ function make(slot, index) {
   }
   if (!best) return null;
   const { level } = best.g;
-  // a level without patches keeps the id it had before there were patches, a hexagon level the id from before tilings
-  const rows = level.rows.join('/') + level.marks.join('/') + JSON.stringify(level.lines) + (level.patches ? level.patches.join('/') : '') +
-    (level.tiling ? '|' + level.tiling + '|' + (level.blocks ?? []).join('/') : '');
-  let h = 2166136261;
-  for (const ch of rows) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
   return {
-    id: 'h' + (h >>> 0).toString(36), slot: slot.key, chapter: slot.chapter, features: slot.features, ...(slot.teach ? { teach: slot.teach } : {}),
+    id: levelId(level), slot: slot.key, chapter: slot.chapter, features: slot.features, ...(slot.teach ? { teach: slot.teach } : {}),
     ...(slot.lesson ? { lesson: slot.lesson } : {}),
     ...level, par: parSeconds(parse(level)),
   };

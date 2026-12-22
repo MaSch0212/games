@@ -687,11 +687,21 @@ first ask for it. Only the guide works a step out like this: a tip shows where t
 the player carries the idea over.
 
 The overview has four tabs: **Levels** (the campaign), **Challenges** (the daily challenges and the holiday levels:
-`docs/game-frame.md`), **Endless** (levels made on the spot in a web worker, of a chosen difficulty and with features
+`docs/game-frame.md`; and **Legacy**, the levels from before the difficulty was reworked, below), **Endless** (levels made on the spot in a web worker, of a chosen difficulty and with features
 drawn by chance, or chosen in "Play custom" with the comb's size: `core/endless.js`) and **Workshop**. "Play custom"
 also has **Extreme**, a difficulty above Master that only Endless has: a level rated Master with more harder steps
 than a Master (three of the hardest grade at least), which may follow each other directly, always with every kind of
 clue (`EXTREME` in `core/classify.js`).
+
+**Legacy** (`core/legacy.js`, `state/legacy.ts`, `hub/LegacyTab.tsx`): the campaign of the last release before the
+difficulty was reworked (`server/internal/catalog/data/hive-legacy.json`, 710 levels, loaded when the view opens) and
+the daily and holiday levels the server had made until then (it moves them to collections of their own,
+`MoveHiveLegacy` in `server/internal/daily/hive.go`, and serves them at `/api/hive/legacy`). Every level keeps the id
+it had, so the results on it stay; all are open; they have their own leaderboard (Legacy, under Hive's tab) and count
+in no other. Their rating is today's (`rerated`; `pnpm exec vitest run web/src/hive/core/legacy.test.ts` says when the
+file needs `node tools/hive/build-legacy.mjs`), with two marks beyond Master, both rated Master: **Unfair** needs a
+trial, which no level made today does, and **Extreme** holds what an Extreme of Endless holds. A level that needs a
+trial shows the guide's card on it ("Trial") before it starts; only then does Help list that technique.
 
 The campaign (`core/campaign.js` `campaignSlots`, 710 levels, as many as Crates) is an introduction and a main
 part. The **introduction** (65 levels, never Hard) has a chapter per clue in play order: **Basics**, then **radius
@@ -724,7 +734,7 @@ The overview marks a lesson's tile with a violet corner and draws a line where t
 `node tools/hive/build-levels.mjs` builds `server/internal/catalog/data/hive.json`: a generated level per slot, kept by
 its key, so a run keeps the levels already there (`--redo <key prefix>` makes those slots anew,
 `--fresh` starts over and changes every level and its id).
-`tools/hive/texts.mjs` writes one page with every text of the help, the tips and the notes in both languages, for a
+`tools/hive/build-legacy.mjs` rates the legacy campaign anew. `tools/hive/texts.mjs` writes one page with every text of the help, the tips and the notes in both languages, for a
 read-through. `tools/hive/sample.mjs` makes a batch of levels for a review, `show.mjs` draws them, `bench.mjs` measures the
 generator's speed, `pack.mjs` makes the test pack (levels to judge the difficulty by, of several sizes and every tiling, played at `/hive/try` in
 dev with a verdict to give on each). How the generator works, what was measured and the review rounds: `docs/hive-generator.md`.

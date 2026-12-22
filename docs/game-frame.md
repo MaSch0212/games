@@ -40,9 +40,12 @@ scores may be reset (`web/src/shared/BetaNotice.tsx`, once per game and browser)
   already made follow a changed generator (only in a game still in Beta: players' results on them stop counting),
   raise the game's *make*, as Hive has it: `MAKE` in `web/src/hive/core/server.js` and `hiveMake` in
   `server/internal/daily/hive.go`. The make is in every id (`h2daily-…`), so the server makes each level of an older
-  make anew, the days and holidays long past too, and takes the old level out of play as its new one comes in. Nothing
-  is deleted: the old level and the results on it stay in the database, not active, and count nowhere. Tell the players
-  in What's new (an announcement `when` they have played the game).
+  make anew, the days and holidays long past too. The old levels are not thrown away: they become the game's
+  **Legacy** levels (`MoveHiveLegacy`), each under the id it had, so the results on it stay, in collections of their
+  own (`<game>-legacy-daily`, `<game>-legacy-holiday`, and `<game>-legacy` for an old campaign kept as a file beside
+  the new one), rated as levels are rated today. The app lists them apart (Hive: Challenges, Legacy; `GET
+  /api/hive/legacy`) and they have a leaderboard of their own that adds into no other (`{game, mode: "legacy"}`).
+  Tell the players in What's new (an announcement `when` they have played the game).
 - **Serving**: `GET /api/<game>/daily` and `GET /api/<game>/holidays` list the released levels (Crates, the first game:
   `/api/daily`, `/api/holidays`); the app keeps the last answer on the device (`web/src/shared/server-list.ts`), so they
   play offline.
