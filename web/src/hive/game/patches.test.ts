@@ -141,6 +141,10 @@ test('octagons: a patch inside the comb has every outline edge once and its badg
   expect(inner).toHaveLength(3);
   const b = badgeAt(board, p);
   expect(inner.some((e) => onSegment(e, b.x, b.y))).toBe(true);
+  // between its two octagons, not on the corner they share with the square (that reads as the square's number)
+  const [l, r] = p.cells.filter((c: number) => board.pos[c][1] === 2).map((c: number) => board.geo.centre(board, c));
+  expect(b.x).toBeCloseTo((l[0] + r[0]) / 2);
+  expect(b.y).toBeCloseTo((l[1] + r[1]) / 2);
 });
 
 test('blocks: a patch of a 2 x 2 block and two cells has its unit edges and its badge on its inside', () => {

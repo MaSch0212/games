@@ -51,9 +51,11 @@ const better = (d, y, x, best) => !best || d < best.d - 1e-9 || (Math.abs(d - be
  * patch's middle that keeps clear of the line clues' tabs and the numbers already placed:
  *   1. on its border where it meets a gap (outside the comb or a hole), just beyond the edge and clear of every cell
  *      (the upper edges first: the lower ones show the comb's side);
- *   2. on a corner where three of its cells meet;
- *   3. on an edge between two of its cells;
- *   4. on a corner of two of its cells on its border.
+ *   2. octagons only: on the edge between two of its octagons (there a corner of three is a corner of the small
+ *      square between them, and a number on it reads as that square's);
+ *   3. on a corner where three of its cells meet;
+ *   4. on an edge between two of its cells;
+ *   5. on a corner of two of its cells on its border.
  * With none free, the spot furthest from the others: numbers never sit on each other where there is any room.
  * @returns {{ x: number, y: number }[]}
  */
@@ -79,12 +81,14 @@ export function badgesOf(board) {
     mx /= patch.cells.length; my /= patch.cells.length;
     const value = patch.cells.reduce((k, c) => k + board.honey[c], 0);
     const inside = new Set(patch.cells);
+    const octagon = (c) => board.geo.id === 'oct' && board.geo.outline(board, c).key === 'oct';
     /** @type {{ x: number, y: number, d: number }[][]} */
-    const tiers = [[], [], [], []];
+    const tiers = [[], [], [], [], []];
+    const CORNER = 2; // (the tier of a corner where three cells meet)
     for (const c of patch.cells) edgesOf(board, c).forEach(({ a, b, nb: v, n }, i) => {
       const ex = cx(board, c) + (a[0] + b[0]) / 2, ey = cy(board, c) + (a[1] + b[1]) / 2;
       if (v >= 0) {
-        if (inside.has(v) && v > c) tiers[2].push({ x: ex, y: ey, d: 0 });
+        if (inside.has(v) && v > c) tiers[octagon(c) && octagon(v) ? 1 : 3].push({ x: ex, y: ey, d: 0 });
         return;
       }
       if (used.has(`${c}:${i}`)) return;
@@ -97,7 +101,7 @@ export function badgesOf(board) {
       const key = `${x.toFixed(3)},${y.toFixed(3)}`;
       corners.set(key, { x, y, n: (corners.get(key)?.n ?? 0) + 1 });
     }
-    for (const { x, y, n } of corners.values()) if (n >= 2) tiers[n >= 3 ? 1 : 3].push({ x, y, d: 0 });
+    for (const { x, y, n } of corners.values()) if (n >= 2) tiers[n >= 3 ? CORNER : 4].push({ x, y, d: 0 });
     let best = null;
     const pick = (list) => {
       for (const p of list) {
@@ -111,7 +115,7 @@ export function badgesOf(board) {
       if (best) break;
     }
     // the best spot on the rim still among numbers: a corner where three of its cells meet may read better
-    if (best && best.k > CROWDED && tiers[0].length) pick(tiers[1]);
+    if (best && best.k > CROWDED && tiers[0].length) pick(tiers[CORNER]);
     if (!best) for (const p of tiers.flat()) { const r = room(p.x, p.y); if (!best || r > best.d) best = { d: r, x: p.x, y: p.y }; }
     const at = best ? { x: best.x, y: best.y } : { x: cx(board, patch.cells[0]), y: cy(board, patch.cells[0]) };
     taken.push(at);
