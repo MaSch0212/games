@@ -12,6 +12,8 @@ import './tool-sheet.css';
 
 export type EditTool = {
   id: string; name: string;
+  /** its name away from its group ("Line clue, together"): in a phone's row and said when it is picked there; missing: `name` */
+  full?: string;
   /** the address of a picture, or the picture itself; asked for anew when a signal it reads changes (the theme, the chosen colour) */
   picture: () => string | JSX.Element;
 };
@@ -31,8 +33,8 @@ function Picture(props: { of: EditTool }) {
 
 function Tile(props: { tool: EditTool; on: boolean; named?: boolean; stop: boolean; onPick: () => void }) {
   return (
-    <button type="button" role="radio" class="ui-edit-tile" classList={{ 'ui-edit-tile-named': props.named }} aria-checked={props.on ? 'true' : 'false'} aria-label={props.named ? undefined : props.tool.name}
-      title={props.named ? undefined : props.tool.name} tabIndex={props.stop ? 0 : -1} data-tool={props.tool.id} onClick={() => props.onPick()}>
+    <button type="button" role="radio" class="ui-edit-tile" classList={{ 'ui-edit-tile-named': props.named }} aria-checked={props.on ? 'true' : 'false'} aria-label={props.named ? undefined : props.tool.full ?? props.tool.name}
+      title={props.named ? props.tool.full : props.tool.full ?? props.tool.name} tabIndex={props.stop ? 0 : -1} data-tool={props.tool.id} onClick={() => props.onPick()}>
       <span class="ui-edit-pic" aria-hidden="true"><Picture of={props.tool} /></span>
       <Show when={props.named}><span class="ui-edit-tile-name">{props.tool.name}</span></Show>
     </button>
@@ -124,14 +126,15 @@ export function ToolRow(props: Tools & { title: string; kind?: string; first: st
   onCleanup(() => clearTimeout(timer));
   const say = (from: EditTool[], id: string) => {
     clearTimeout(timer);
-    setSaid(from.find((x) => x.id === id)?.name ?? '');
+    const tool = from.find((x) => x.id === id);
+    setSaid(tool?.full ?? tool?.name ?? '');
     timer = setTimeout(() => setSaid(''), SAID);
   };
   const pick = (id: string) => { props.onTool(id); say(all(), id); };
   const inUse = () => all().find((x) => x.id === props.tool);
   return (
     <div class="ui-edit-row" ref={box}>
-      <button ref={button} type="button" class="ui-btn ui-raised ui-edit-all" aria-label={fixed() && inUse() ? t('kindOf', { name: props.kind ?? props.title, tool: inUse()!.name }) : props.title} aria-haspopup="dialog" aria-expanded={open()}
+      <button ref={button} type="button" class="ui-btn ui-raised ui-edit-all" aria-label={fixed() && inUse() ? t('kindOf', { name: props.kind ?? props.title, tool: inUse()!.full ?? inUse()!.name }) : props.title} aria-haspopup="dialog" aria-expanded={open()}
         data-sfx="open" onClick={() => setOpen(true)}>
         <Show when={fixed() && inUse()} fallback={<Icon name="layout-grid" class="ui-i" />}>{(x) => <span class="ui-edit-pic" aria-hidden="true"><Picture of={x()} /></span>}</Show>
         <Icon name="chevron-up" class="ui-i ui-edit-all-more" />

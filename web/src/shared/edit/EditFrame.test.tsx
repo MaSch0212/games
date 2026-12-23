@@ -105,6 +105,22 @@ test('a choice of its own is the row, and its button says the kind', async () =>
   expect(within(screen.getByRole('dialog')).queryByRole('radiogroup', { name: 'Colour' })).toBeNull();
 });
 
+test('a name that needs its group is told in full in the row, and short in the sheet', async () => {
+  const groups: ToolGroup[] = [{ id: 'l', name: 'Lines', tools: [{ id: 'Wall', name: 'Apart', full: 'Line, apart', picture: () => <i /> }, { id: 'Floor', name: 'Plain', picture: () => <i /> }] }];
+  await open({ groups, first: ['Wall', 'Floor'], named: true });
+  expect(within(screen.getByRole('radiogroup')).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Line, apart', 'Plain']);
+  fireEvent.click(button('All tiles'));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('radio', { name: 'Apart' }));
+  expect(document.querySelector('.ui-edit-said')!.textContent).toBe('Line, apart');
+});
+
+test('More does not darken the board', async () => {
+  show('desktop');
+  await open();
+  fireEvent.click(button(/^More/));
+  expect(document.querySelector('.ui-menu-veil')!.className).toContain('ui-menu-veil-none');
+});
+
 test('a picture follows what it reads', async () => {
   const [colour, setColour] = createSignal('red');
   await open({ groups: [{ id: 'g', name: 'Basics', tools: [{ id: 'Wall', name: 'Wall', picture: () => `/${colour()}.png` }] }] });

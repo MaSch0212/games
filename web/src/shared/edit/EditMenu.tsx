@@ -24,7 +24,7 @@ export function EditMenu(props: { anchor: HTMLElement; back: BackTo; name: strin
   const phone = () => playLayout() === 'phone' || playLayout() === 'phone-side';
   return (
     <Show when={phone()} fallback={
-      <Menu role="dialog" anchor={props.anchor} label={t('more')} width={250} class="ui-edit-menu" onClose={props.onClose}>
+      <Menu role="dialog" anchor={props.anchor} label={t('more')} width={250} veil={false} class="ui-edit-menu" onClose={props.onClose}>
         <For each={props.actions}>{(a) => <MenuItem icon={a.icon} disabled={a.disabled} sfx={a.sfx} onClick={() => a.onClick()}>{a.name}</MenuItem>}</For>
         <Slot class="ui-edit-extra">{props.extra}</Slot>
         <App />
