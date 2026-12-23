@@ -17,7 +17,9 @@ html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keep
 .ui-bar-end { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex: none; }
 .ui-title { display: flex; align-items: center; gap: var(--ui-s2); min-width: 0; margin: 0; font-size: var(--ui-f-page); font-weight: 800; line-height: 1.2; }
 .ui-title > .ui-i { color: var(--ui-accent-text); }
-.ui-title > span { min-width: 0; overflow-wrap: break-word; background: linear-gradient(90deg, var(--ui-title-1), var(--ui-title-2) 40%, var(--ui-title-3) 70%, var(--ui-title-4)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* on a phone a word too long for its place is written smaller (PageFrame.tsx), never cut, unless the smallest size is still too large */
+.ui-title[data-least] > span { overflow-wrap: break-word; }
+.ui-title > span { min-width: 0; background: linear-gradient(90deg, var(--ui-title-1), var(--ui-title-2) 40%, var(--ui-title-3) 70%, var(--ui-title-4)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* a sticker on the title's corner */
 .ui-mark { flex: none; align-self: flex-start; margin: -3px 0 0 -7px; padding: 0 7px; border-radius: 9px; color: var(--ui-on-danger); background: linear-gradient(var(--ui-beta-top), var(--ui-beta-bottom)); box-shadow: 0 2px 0 var(--ui-edge); font-size: 11px; font-weight: 800; line-height: 18px; letter-spacing: 0.08em; text-transform: uppercase; transform: rotate(6deg); }
 
@@ -76,6 +78,7 @@ html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keep
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-btn.ui-more { height: 52px; min-width: 116px; border-radius: var(--ui-r-tile); }
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-bar-start { gap: 20px; }
 [data-layout="desktop"] .ui-title { font-size: 32px; }
+[data-layout="desktop"] .ui-page-app .ui-title { font-size: 28px; }
 [data-layout="desktop"] :is(.ui-bar-start, .ui-bar-end) { flex: 1 1 0; }
 :is([data-layout="tablet"], [data-layout="tablet-side"]) .ui-page-body { padding-top: 24px; }
 [data-layout="desktop"] .ui-page-body { max-width: 1312px; margin: 0 auto; padding-top: 40px; }
@@ -99,6 +102,7 @@ html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keep
 /* ---- over a level ---- */
 .ui-page-over { position: fixed; z-index: var(--ui-z-over); inset: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 150px 0 120px; background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom) 40%); outline: none; touch-action: pan-y; animation: ui-veil-in var(--ui-t-in); }
 .ui-page-over .ui-page { min-height: 100%; }
+html:not([data-layout="phone"]) .ui-page-over .ui-title { font-size: 26px; }
 .ui-page-over .ui-bar::before { background: linear-gradient(var(--ui-panel-top) 72%, transparent); }
 :is([data-layout="phone"], [data-layout="tablet"]) .ui-page-over .ui-page-tabbed::after { background: linear-gradient(transparent, var(--ui-panel-bottom) 55%); }
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over { inset: 0; margin: auto; box-sizing: border-box; --page-h: min(700px, 100dvh - 56px); width: min(900px, 100vw - 56px); height: var(--page-h); border: 1px solid var(--ui-panel-line); border-radius: var(--ui-r-panel); box-shadow: var(--ui-shadow-panel), var(--ui-shine); scroll-padding: 100px 0 30px; }

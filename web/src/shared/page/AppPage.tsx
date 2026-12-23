@@ -13,7 +13,8 @@ const { t } = createI18n({
   en: { games: 'Games', settings: 'Settings', achievements: 'Achievements', leaderboard: 'Leaderboard' },
   de: { games: 'Spiele', settings: 'Einstellungen', achievements: 'Erfolge', leaderboard: 'Bestenliste' },
 });
-const ICON: Record<LevelPage, string> = { settings: 'settings', achievements: 'medal', leaderboard: 'podium' };
+/** In the order in which their buttons stand. */
+const ICON: Record<LevelPage, string> = { achievements: 'medal', leaderboard: 'podium', settings: 'settings' };
 
 /** What each of the three pages gets: `over` when it lies over a level (it closes it), `start`: the tab to begin with there (a game's id);
  * `unsaved`: whether loading the page again would end what is played (a run of Rush): what does so asks first. */
@@ -35,7 +36,7 @@ export function AppPage(props: { page: LevelPage; tabs: PageTab[]; tab: string; 
   const cameFrom = useCameFrom();
   const others = () => (Object.keys(ICON) as LevelPage[]).filter((p) => p !== props.page && (p !== 'leaderboard' || signInEnabled()));
   return (
-    <PageFrame title={t(props.page)} class={`ui-${props.page}`} back={props.over ? undefined : { href: '/', label: t('games') }} over={props.over}
+    <PageFrame title={t(props.page)} class={`ui-page-app ui-${props.page}`} back={props.over ? undefined : { href: '/', label: t('games') }} over={props.over}
       tabs={props.tabs} tab={props.tab} onTab={props.onTab} aside={props.aside}
       corner={props.over ? undefined : <For each={others()}>{(p) => <Button shape="round" icon={ICON[p]} label={t(p)} href={`/${p}`} state={cameFrom()} />}</For>}>
       {props.children}

@@ -22,7 +22,7 @@ test('as a page, its address keeps the tab, and the other two pages are a button
   await screen.findByText('shown: crates');
   expect(location.pathname + location.hash).toBe('/achievements#crates');
   expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('href')).toBe('/settings');
-  expect(screen.getByRole('link', { name: 'Leaderboard' })).toBeTruthy();
+  expect(screen.getAllByRole('link').map((a) => a.getAttribute('aria-label')).filter((n) => n === 'Leaderboard' || n === 'Settings')).toEqual(['Leaderboard', 'Settings']);
 });
 
 test('over a level it starts where it is told, leaves the address alone and closes with its cross or Escape', async () => {

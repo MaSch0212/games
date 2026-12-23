@@ -117,13 +117,31 @@ function Frame(props: PageFrameProps) {
   const tabs = () => (props.tabs && props.tabs.length > 1 ? props.tabs : undefined);
   const aside = children(() => props.aside);
   const open = () => tabs()?.find((x) => x.id === props.tab);
+  let title!: HTMLHeadingElement;
+  /** On a phone the title gets smaller until its longest word has room beside the buttons; larger bars are `tighten`ed instead. */
+  const fitTitle = () => {
+    const text = title.querySelector<HTMLElement>(':scope > span')!;
+    title.style.removeProperty('font-size');
+    delete title.dataset.least;
+    if (!small() || text.scrollWidth <= text.clientWidth) return;
+    const { px, lines } = fitText(text.clientWidth, text.scrollWidth + 1, parseFloat(getComputedStyle(title).fontSize), 17);
+    title.style.fontSize = `${Math.floor(px * 10) / 10}px`;
+    if (lines === 2) title.dataset.least = '';
+  };
+  onMount(() => {
+    if (typeof ResizeObserver === 'undefined') return; // tests (jsdom)
+    const ro = new ResizeObserver(fitTitle);
+    ro.observe(title.parentElement!);
+    onCleanup(() => ro.disconnect());
+  });
+  createEffect(() => { layout(); props.title; queueMicrotask(fitTitle); });
   return (
     <Dynamic component={props.over ? 'div' : 'main'} class={`ui-page ${tabs() ? 'ui-page-tabbed' : ''} ${props.class ?? ''}`.replace(/\s+/g, ' ').trim()}>
       <header class="ui-bar">
         <Show when={!props.over}><HolidayTop /></Show>
         <div class="ui-bar-start">
           <Show when={props.back}>{(b) => <BackButton {...b()} />}</Show>
-          <h1 class="ui-title"><Show when={props.icon}>{(name) => <Icon name={name()} class="ui-i" />}</Show><span>{props.title}</span><Show when={props.mark}><small class="ui-mark">{props.mark}</small></Show></h1>
+          <h1 class="ui-title" ref={title}><Show when={props.icon}>{(name) => <Icon name={name()} class="ui-i" />}</Show><span>{props.title}</span><Show when={props.mark}><small class="ui-mark">{props.mark}</small></Show></h1>
         </div>
         <Show when={tabs()}>{(x) => <Tabs label={props.title} tabs={x()} tab={props.tab!} onTab={(id) => props.onTab?.(id)} over={!!props.over} />}</Show>
         <div class="ui-bar-end">
