@@ -4,6 +4,7 @@
 import { createEffect, createRoot, createSignal, on } from 'solid-js';
 import { refreshAccount, signedIn, signedOutElsewhere } from '../../shared/account';
 import { synced } from '../../shared/synced';
+import { openShelf } from '../../shared/tabs';
 import { uuid } from '../../shared/uuid';
 import { parseLevel } from '../core/engine.js';
 import type { Check, LevelDef, MyLevel } from './types';
@@ -59,20 +60,11 @@ export function ownPlay(l: MyLevel): { def: LevelDef; experiment?: 'unsolvable' 
 }
 
 export function createMine(storage?: Storage, fetcher: () => typeof fetch = () => fetch) {
-  const read = (): MyLevel[] => {
-    try {
-      const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
-      if (Array.isArray(s)) return s.filter(isLevel).map(normal);
-    } catch { /* ignore */ }
-    return [];
-  };
-  let levels = read();
+  const parse = (stored: unknown): MyLevel[] => (Array.isArray(stored) ? stored.filter(isLevel).map(normal) : []);
+  let levels: MyLevel[] = [];
   const [version, setVersion] = createSignal(0);
   const listeners = new Set<() => void>();
-  const write = () => {
-    try { (storage ?? localStorage).setItem(KEY, JSON.stringify(levels)); } catch { /* storage full or unavailable */ }
-    setVersion((v) => v + 1);
-  };
+  const write = () => { shelf.catchUp(); shelf.write(levels); setVersion((v) => v + 1); };
   /** A change made on this device: written, and sent to the account soon. */
   const changed = () => { write(); listeners.forEach((f) => f()); };
   // never two changes in the same millisecond: the server keeps the newer one
@@ -83,6 +75,33 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     const i = at(l.id);
     if (i >= 0) levels[i] = l; else levels.push(l);
   };
+  /** Takes in levels from elsewhere: per level the newer edit wins, and a published one always (it cannot change). Whether anything changed. */
+  const merge = (other: unknown[]): boolean => {
+    let any = false;
+    for (const x of other) {
+      if (!isLevel(x)) continue;
+      const o = normal(x);
+      let l = levels[at(o.id)];
+      // the copied mark is never taken away, whichever side is newer
+      if (l && o.copied && !l.copied) { l = { ...l, copied: true }; put(l); any = true; }
+      if (l?.copied) o.copied = true;
+      if (l && !o.publishedAt && (l.publishedAt || l.updatedAt >= o.updatedAt)) continue;
+      if (l && JSON.stringify(l) === JSON.stringify(o)) continue;
+      put(o);
+      last = Math.max(last, o.updatedAt);
+      any = true;
+    }
+    return any;
+  };
+  // another tab's levels: the same merge, deletion markers included
+  const shelf = openShelf(KEY, (stored) => {
+    const any = Array.isArray(stored) && merge(stored);
+    if (any) setVersion((v) => v + 1);
+    return any;
+  }, storage);
+  levels = parse(shelf.read());
+  /** The level to change, as the last tab left it. */
+  const current = (id: string): MyLevel | undefined => { shelf.catchUp(); return levels[at(id)]; };
 
   const mine = {
     /** The levels, last changed first (deleted ones left out). */
@@ -99,7 +118,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     },
     /** Changes name and layout. A new layout drops the check. Refused for published levels. */
     update(id: string, name: string, rows: string[]): boolean {
-      const l = levels[at(id)];
+      const l = current(id);
       if (!l || l.deleted || l.publishedAt) return false;
       const next: MyLevel = { ...l, name, rows: [...rows], updatedAt: clock() };
       if (!same(l.rows, rows)) delete next.check;
@@ -110,20 +129,20 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     },
     /** Stores what the solver found, if the level still has that layout. */
     setCheck(id: string, rows: string[], check: Check) {
-      const l = levels[at(id)];
+      const l = current(id);
       if (!l || l.deleted || l.publishedAt || !same(l.rows, rows) || JSON.stringify(l.check) === JSON.stringify(check)) return;
       put({ ...l, check, updatedAt: clock() });
       changed();
     },
     /** Marks a level as made from another one, for good (see MyLevel.copied). */
     markCopied(id: string) {
-      const l = levels[at(id)];
+      const l = current(id);
       if (!l || l.copied) return;
       put({ ...l, copied: true, updatedAt: clock() });
       changed();
     },
     remove(id: string): boolean {
-      const l = levels[at(id)];
+      const l = current(id);
       if (!l || l.publishedAt) return false;
       put({ ...l, deleted: true, updatedAt: clock() });
       changed();
@@ -131,7 +150,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     },
     /** Shares the level with everyone, for good. Needs a solution, the network and an account. */
     async publish(id: string, author: string): Promise<PublishResult> {
-      const l = levels[at(id)];
+      const l = current(id);
       if (!l || l.deleted || l.check?.status !== 'ok') return 'refused';
       if (l.publishedAt) return 'ok';
       if (!signedIn()) return 'signin';
@@ -158,20 +177,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
      * Returns whether anything changed here.
      */
     absorb(other: unknown[]): boolean {
-      let any = false;
-      for (const x of other) {
-        if (!isLevel(x)) continue;
-        const o = normal(x);
-        let l = levels[at(o.id)];
-        // the copied mark is never taken away, whichever side is newer
-        if (l && o.copied && !l.copied) { l = { ...l, copied: true }; put(l); any = true; }
-        if (l?.copied) o.copied = true;
-        if (l && !o.publishedAt && (l.publishedAt || l.updatedAt >= o.updatedAt)) continue;
-        if (l && JSON.stringify(l) === JSON.stringify(o)) continue;
-        put(o);
-        last = Math.max(last, o.updatedAt);
-        any = true;
-      }
+      const any = merge(other);
       if (any) write(); // not a change of this device's own: nothing to send back
       return any;
     },
@@ -181,7 +187,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
       return () => listeners.delete(f);
     },
     /** Reads storage again (tests). */
-    reload() { levels = read(); setVersion((v) => v + 1); },
+    reload() { levels = parse(shelf.read()); setVersion((v) => v + 1); },
   };
   return mine;
 }

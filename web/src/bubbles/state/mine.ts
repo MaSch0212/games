@@ -5,6 +5,7 @@
 import { createEffect, createRoot, createSignal, on } from 'solid-js';
 import { refreshAccount, signedIn, signedOutElsewhere } from '../../shared/account';
 import { synced } from '../../shared/synced';
+import { openShelf } from '../../shared/tabs';
 import { uuid } from '../../shared/uuid';
 import { editorDef, EDITOR_COLS } from '../core/check.js';
 import { LABELS } from '../core/tiers.js';
@@ -76,20 +77,11 @@ export function playable(l: Pick<MyBubbleLevel, 'id' | 'rows' | 'seed' | 'powers
 }
 
 export function createMine(storage?: Storage, fetcher: () => typeof fetch = () => fetch) {
-  const read = (): MyBubbleLevel[] => {
-    try {
-      const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
-      if (Array.isArray(s)) return s.filter(isLevel).map(normal);
-    } catch { /* ignore */ }
-    return [];
-  };
-  let levels = read();
+  const parse = (stored: unknown): MyBubbleLevel[] => (Array.isArray(stored) ? stored.filter(isLevel).map(normal) : []);
+  let levels: MyBubbleLevel[] = [];
   const [version, setVersion] = createSignal(0);
   const listeners = new Set<() => void>();
-  const write = () => {
-    try { (storage ?? localStorage).setItem(KEY, JSON.stringify(levels)); } catch { /* storage full or unavailable */ }
-    setVersion((v) => v + 1);
-  };
+  const write = () => { shelf.catchUp(); shelf.write(levels); setVersion((v) => v + 1); };
   const changed = () => { write(); listeners.forEach((f) => f()); };
   // never two changes in the same millisecond: the server keeps the newer one
   let last = 0;
@@ -99,6 +91,32 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     const i = at(l.id);
     if (i >= 0) levels[i] = l; else levels.push(l);
   };
+  /** Takes in levels from elsewhere: per level the newer edit wins, and a published one always (it cannot change). Whether anything changed. */
+  const merge = (other: unknown[]): boolean => {
+    let any = false;
+    for (const x of other) {
+      if (!isLevel(x)) continue;
+      const o = normal(x);
+      let l = levels[at(o.id)];
+      if (l && o.copied && !l.copied) { l = { ...l, copied: true }; put(l); any = true; }
+      if (l?.copied) o.copied = true;
+      if (l && !o.publishedAt && (l.publishedAt || l.updatedAt >= o.updatedAt)) continue;
+      if (l && JSON.stringify(l) === JSON.stringify(o)) continue;
+      put(o);
+      last = Math.max(last, o.updatedAt);
+      any = true;
+    }
+    return any;
+  };
+  // another tab's levels: the same merge, deletion markers included
+  const shelf = openShelf(KEY, (stored) => {
+    const any = Array.isArray(stored) && merge(stored);
+    if (any) setVersion((v) => v + 1);
+    return any;
+  }, storage);
+  levels = parse(shelf.read());
+  /** The level to change, as the last tab left it. */
+  const current = (id: string): MyBubbleLevel | undefined => { shelf.catchUp(); return levels[at(id)]; };
 
   const mine = {
     /** The levels, last changed first (deleted ones left out). */
@@ -114,7 +132,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     },
     /** Changes the level. A new layout, draw or meter drops the check. Refused for published levels. */
     update(id: string, name: string, rows: string[], seed: number, powers: boolean): boolean {
-      const l = levels[at(id)];
+      const l = current(id);
       if (!l || l.deleted || l.publishedAt) return false;
       const next: MyBubbleLevel = { ...l, name, rows: [...rows], seed: seed >>> 0, updatedAt: clock() };
       if (powers) next.powers = true; else delete next.powers;
@@ -126,14 +144,14 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     },
     /** Stores what the check found, if the level is still the one checked. */
     setCheck(id: string, level: { rows: string[]; seed: number; powers?: boolean }, check: BubbleCheck) {
-      const l = levels[at(id)];
+      const l = current(id);
       if (!l || l.deleted || l.publishedAt || !sameRows(l.rows, level.rows) || l.seed !== level.seed >>> 0 || !!l.powers !== !!level.powers ||
         JSON.stringify(l.check) === JSON.stringify(check)) return;
       put({ ...l, check, updatedAt: clock() });
       changed();
     },
     remove(id: string): boolean {
-      const l = levels[at(id)];
+      const l = current(id);
       if (!l || l.publishedAt) return false;
       put({ ...l, deleted: true, updatedAt: clock() });
       changed();
@@ -141,7 +159,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
     },
     /** Shares the level with everyone, for good. Needs a solution, the network and an account. */
     async publish(id: string, author: string): Promise<PublishResult> {
-      const l = levels[at(id)];
+      const l = current(id);
       if (!l || l.deleted || l.check?.status !== 'ok') return 'refused';
       if (l.publishedAt) return 'ok';
       if (!signedIn()) return 'signin';
@@ -168,20 +186,8 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
      * Returns whether anything changed here.
      */
     absorb(other: unknown[]): boolean {
-      let any = false;
-      for (const x of other) {
-        if (!isLevel(x)) continue;
-        const o = normal(x);
-        let l = levels[at(o.id)];
-        if (l && o.copied && !l.copied) { l = { ...l, copied: true }; put(l); any = true; }
-        if (l?.copied) o.copied = true;
-        if (l && !o.publishedAt && (l.publishedAt || l.updatedAt >= o.updatedAt)) continue;
-        if (l && JSON.stringify(l) === JSON.stringify(o)) continue;
-        put(o);
-        last = Math.max(last, o.updatedAt);
-        any = true;
-      }
-      if (any) write();
+      const any = merge(other);
+      if (any) write(); // not a change of this device's own: nothing to send back
       return any;
     },
     onChange(f: () => void) {
@@ -189,7 +195,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
       return () => listeners.delete(f);
     },
     /** Reads storage again (tests). */
-    reload() { levels = read(); setVersion((v) => v + 1); },
+    reload() { levels = parse(shelf.read()); setVersion((v) => v + 1); },
   };
   return mine;
 }

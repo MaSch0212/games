@@ -56,6 +56,10 @@ scores may be reset (`web/src/shared/BetaNotice.tsx`, once per game and browser)
   grows (every device adds its own); Hive can forget its cards all the same, with a mark in the list that starts a new
   round on every device (`forgetSeen` in `web/src/hive/state/save.ts`).
   The app syncs with `web/src/shared/sync.ts`; the game's save offers `snapshot`, `absorb` and `onChange`.
+- **Several tabs**: a store that keeps its data in memory and writes all of it (results, own levels, Endless, a level in play)
+  opens it with `openShelf` (`web/src/shared/tabs.ts`): it takes in what another tab wrote,
+  when the browser tells of it and before a change of its own, so no tab takes away what another did.
+  A new store gets its line in `tabs.test.ts`.
 - **Daily results**: `GET /api/<game>/daily/<date>/results` (Crates: `/api/daily/<date>/results`),
   `server/internal/leaderboard/daily.go`.
 - **Today's players**: `GET /api/<game>/daily/<date>/players` (Crates: `/api/daily/<date>/players`), `players.go` there: the solvers with their

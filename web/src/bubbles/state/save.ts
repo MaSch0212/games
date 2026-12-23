@@ -4,6 +4,7 @@
 // v2: scores instead of the bubbles left (Bubbles is in Beta; the old progress starts over).
 import { createSignal } from 'solid-js';
 import { createStore, unwrap } from 'solid-js/store';
+import { openShelf } from '../../shared/tabs';
 import { starsFor } from '../core/engine.js';
 import type { BubbleLevel } from '../levels';
 
@@ -11,17 +12,44 @@ const KEY = 'games.bubbles.v2';
 type Data = { best: Record<string, number>; flawless: Record<string, boolean>; optimal: Record<string, boolean>; onTime: Record<string, boolean>; seen: string[] };
 
 export function createSave(storage?: Storage) {
-  const read = (): Data => {
-    try {
-      const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
-      if (s && typeof s === 'object') return { best: s.best || {}, flawless: s.flawless || {}, optimal: s.optimal || {}, onTime: s.onTime || {}, seen: Array.isArray(s.seen) ? s.seen : [] };
-    } catch { /* ignore */ }
+  const parse = (stored: unknown): Data => {
+    const s = stored as Partial<Data> | null;
+    if (s && typeof s === 'object') return { best: s.best || {}, flawless: s.flawless || {}, optimal: s.optimal || {}, onTime: s.onTime || {}, seen: Array.isArray(s.seen) ? s.seen : [] };
     return { best: {}, flawless: {}, optimal: {}, onTime: {}, seen: [] };
   };
-  const [data, setData] = createStore<Data>(read());
+  const [data, setData] = createStore<Data>(parse(null));
+  /** Takes in progress made elsewhere, the best of both sides; tells whether anything changed. */
+  const merge = (other: Partial<Data>): boolean => {
+    let changed = false;
+    for (const [id, score] of Object.entries(other.best ?? {})) {
+      if (!Number.isInteger(score) || score < 1 || (data.best[id] != null && data.best[id] >= score)) continue;
+      setData('best', id, score);
+      changed = true;
+    }
+    for (const key of ['flawless', 'optimal', 'onTime'] as const) {
+      for (const [id, on] of Object.entries(other[key] ?? {})) {
+        if (on !== true || data[key][id] || data.best[id] == null) continue;
+        setData(key, id, true);
+        changed = true;
+      }
+    }
+    const fresh = (Array.isArray(other.seen) ? other.seen : []).filter((f) => typeof f === 'string' && !data.seen.includes(f));
+    if (fresh.length) {
+      setData('seen', [...data.seen, ...fresh]);
+      changed = true;
+    }
+    return changed;
+  };
+  // another tab's results: the same merge, so neither tab takes away what the other won
+  const shelf = openShelf(KEY, (stored) => {
+    const more = merge(parse(stored));
+    if (more) setRevision((r) => r + 1);
+    return more;
+  }, storage);
+  setData(parse(shelf.read()));
   const [revision, setRevision] = createSignal(0); // bumped on every change (the achievements follow it)
   const listeners = new Set<() => void>();
-  const write = () => { try { (storage ?? localStorage).setItem(KEY, JSON.stringify(unwrap(data))); } catch { /* storage unavailable */ } setRevision((r) => r + 1); };
+  const write = () => { shelf.catchUp(); shelf.write(unwrap(data)); setRevision((r) => r + 1); };
   /** A change made on this device: kept, and the account is told (sync). */
   const persist = () => { write(); for (const f of listeners) f(); };
   const best = (id: string): number | undefined => data.best[id];
@@ -62,24 +90,7 @@ export function createSave(storage?: Storage) {
     },
     /** Takes in the progress merged on the server (the best of both sides); tells whether anything changed. */
     absorb(other: Partial<Data>): boolean {
-      let changed = false;
-      for (const [id, score] of Object.entries(other.best ?? {})) {
-        if (!Number.isInteger(score) || score < 1 || (data.best[id] != null && data.best[id] >= score)) continue;
-        setData('best', id, score);
-        changed = true;
-      }
-      for (const key of ['flawless', 'optimal', 'onTime'] as const) {
-        for (const [id, on] of Object.entries(other[key] ?? {})) {
-          if (on !== true || data[key][id] || data.best[id] == null) continue;
-          setData(key, id, true);
-          changed = true;
-        }
-      }
-      const fresh = (Array.isArray(other.seen) ? other.seen : []).filter((f) => typeof f === 'string' && !data.seen.includes(f));
-      if (fresh.length) {
-        setData('seen', [...data.seen, ...fresh]);
-        changed = true;
-      }
+      const changed = merge(other);
       if (changed) write(); // not a change of this device's own: nothing to send back
       return changed;
     },

@@ -4,6 +4,7 @@ import { createSignal } from 'solid-js';
 import { DIFFICULTIES, FEATURES, generateLevel, SIZES, targetTier } from '../core/endless-gen.js';
 import { rangeOf, tierIn, type TierRange } from '../../shared/tier-range';
 import { featuresFrom, optionsOf, sizeIn, type EndlessOptions } from '../../shared/hub/options';
+import { joinLevels, openShelf } from '../../shared/tabs';
 import { uuid } from '../../shared/uuid';
 import type { EndlessSettings, LevelDef } from './types';
 
@@ -97,25 +98,31 @@ export function settingsFor(range: TierRange, options: EndlessOptions, rng = Mat
 
 export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawnWorker, workers = WORKERS) {
   type Store = { n: number; levels: LevelDef[]; range: TierRange; options: EndlessOptions };
-  const read = (): Store => {
-    try {
-      const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
-      if (s && typeof s === 'object') {
-        // (a store from before Options: the features of its last "Play custom", which was there then, wait under "Only my pick")
-        const options = optionsOf(s.options ?? { pick: s.settings?.feats }, FEATURES, START);
-        return { n: s.n | 0, levels: Array.isArray(s.levels) ? s.levels : [], range: rangeOf(s.range), options };
-      }
-    } catch { /* ignore */ }
+  const parse = (s: any): Store => {
+    if (s && typeof s === 'object') {
+      // (a store from before Options: the features of its last "Play custom", which was there then, wait under "Only my pick")
+      const options = optionsOf(s.options ?? { pick: s.settings?.feats }, FEATURES, START);
+      return { n: s.n | 0, levels: Array.isArray(s.levels) ? s.levels : [], range: rangeOf(s.range), options };
+    }
     return { n: 0, levels: [], range: rangeOf(null), options: optionsOf(null, FEATURES, START) };
   };
-  const store = read();
+  const store = parse(null);
   const [version, setVersion] = createSignal(0); // bumped on every change, so views follow
+  // another tab's levels are added to those here; the range and the Options are the ones set last
+  const shelf = openShelf(KEY, (stored) => {
+    const s = parse(stored), { levels, more } = joinLevels(store.levels, s.levels, MAX_LEVELS);
+    Object.assign(store, { n: Math.max(store.n, s.n), range: s.range, options: s.options, levels });
+    setVersion((v) => v + 1);
+    return more;
+  }, storage);
+  Object.assign(store, parse(shelf.read()));
   const persist = () => {
-    try { (storage ?? localStorage).setItem(KEY, JSON.stringify(store)); } catch { /* storage full or unavailable */ }
+    shelf.write(store);
     setVersion((v) => v + 1);
   };
 
   function add(gen: any): LevelDef {
+    shelf.catchUp();
     const n = ++store.n;
     const def = { id: uuid(), n, rows: gen.rows, par: gen.par, score: gen.score, tier: gen.tier, label: gen.label, mech: gen.used, ts: Date.now() };
     store.levels.push(def);
@@ -136,11 +143,11 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     /** What "New level" after a level makes: as the Options say at that moment, whatever the level was made with. */
     nextFor: () => random(),
     range: (): TierRange => { version(); return [...store.range] as TierRange; },
-    setRange(r: TierRange) { store.range = rangeOf(r); persist(); },
+    setRange(r: TierRange) { shelf.catchUp(); store.range = rangeOf(r); persist(); },
     /** The Options as they start (Reset), as a copy. */
     get start() { return optionsOf(null, FEATURES, START); },
     options: (): EndlessOptions => { version(); return optionsOf(store.options, FEATURES, START); },
-    setOptions(o: EndlessOptions) { store.options = optionsOf(o, FEATURES, START); persist(); },
+    setOptions(o: EndlessOptions) { shelf.catchUp(); store.options = optionsOf(o, FEATURES, START); persist(); },
     count: () => { version(); return store.levels.length; },
     /** All of them, newest first. */
     list: (): LevelDef[] => { version(); return store.levels.slice().reverse(); },

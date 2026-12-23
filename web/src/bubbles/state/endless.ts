@@ -2,6 +2,7 @@
 // the Options of "New level", and generation in web workers. Best scores and badges live in the normal save, keyed by level id.
 import { createSignal } from 'solid-js';
 import { featuresFrom, optionsOf, type EndlessOptions } from '../../shared/hub/options';
+import { joinLevels, openShelf } from '../../shared/tabs';
 import { uuid } from '../../shared/uuid';
 import { CUSTOM, generateLevel, targetTier } from '../core/endless-gen.js';
 import { rangeOf, tierIn, type TierRange } from '../../shared/tier-range';
@@ -79,26 +80,32 @@ export function generateRaw(settings: EndlessSettings, { budgetMs, spawn = spawn
 
 export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawnWorker, workers = WORKERS) {
   type Store = { n: number; range: TierRange; options: EndlessOptions; levels: BubbleLevel[] };
-  const read = (): Store => {
-    try {
-      const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
-      if (s && typeof s === 'object') {
-        // (a store from before Options: the special bubbles of its last "Play custom", which was there then, wait under "Only my pick")
-        const options = optionsOf(s.options ?? { pick: s.custom?.feats }, CUSTOM, START);
-        return { n: s.n | 0, range: rangeOf(s.range), options, levels: Array.isArray(s.levels) ? s.levels : [] };
-      }
-    } catch { /* ignore */ }
+  const parse = (s: any): Store => {
+    if (s && typeof s === 'object') {
+      // (a store from before Options: the special bubbles of its last "Play custom", which was there then, wait under "Only my pick")
+      const options = optionsOf(s.options ?? { pick: s.custom?.feats }, CUSTOM, START);
+      return { n: s.n | 0, range: rangeOf(s.range), options, levels: Array.isArray(s.levels) ? s.levels : [] };
+    }
     return { n: 0, range: rangeOf(null), options: optionsOf(null, CUSTOM, START), levels: [] };
   };
-  const store = read();
+  const store = parse(null);
   const [version, setVersion] = createSignal(0); // bumped on every change, so views follow
   /** The next level, made in the background (see generate). */
   let spare: { key: string; job: { promise: Promise<Generated | null>; cancel(): void } } | null = null;
+  // another tab's levels are added to those here; the range and the Options are the ones set last
+  const shelf = openShelf(KEY, (stored) => {
+    const s = parse(stored), { levels, more } = joinLevels(store.levels, s.levels, MAX_LEVELS);
+    Object.assign(store, { n: Math.max(store.n, s.n), range: s.range, options: s.options, levels });
+    setVersion((v) => v + 1);
+    return more;
+  }, storage);
+  Object.assign(store, parse(shelf.read()));
   const persist = () => {
-    try { (storage ?? localStorage).setItem(KEY, JSON.stringify(store)); } catch { /* full or unavailable */ }
+    shelf.write(store);
     setVersion((v) => v + 1);
   };
   function add(g: Generated): BubbleLevel {
+    shelf.catchUp();
     const { exact, ...level } = g;
     const def: BubbleLevel = { ...level, id: uuid(), n: ++store.n };
     store.levels.push(def);
@@ -113,11 +120,11 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     /** What "New level" after a level makes: as the Options say at that moment, whatever the level was made with. */
     nextFor: random,
     range: (): TierRange => { version(); return [...store.range] as TierRange; },
-    setRange(r: TierRange) { store.range = rangeOf(r); persist(); },
+    setRange(r: TierRange) { shelf.catchUp(); store.range = rangeOf(r); persist(); },
     /** The Options as they start (Reset), as a copy. */
     get start() { return optionsOf(null, CUSTOM, START); },
     options: (): EndlessOptions => { version(); return optionsOf(store.options, CUSTOM, START); },
-    setOptions(o: EndlessOptions) { store.options = optionsOf(o, CUSTOM, START); persist(); },
+    setOptions(o: EndlessOptions) { shelf.catchUp(); store.options = optionsOf(o, CUSTOM, START); persist(); },
     count: () => { version(); return store.levels.length; },
     /** Newest first. */
     list: (): BubbleLevel[] => { version(); return store.levels.slice().reverse(); },

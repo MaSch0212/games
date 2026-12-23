@@ -11,6 +11,7 @@
 //   progress, like solved levels, is shared with the real store); or, by hand, as a copy of the real one.
 import { createSignal } from 'solid-js';
 import { testing } from '../crates/state/testing';
+import { openShelf } from '../shared/tabs';
 import { uuid } from '../shared/uuid';
 
 export type Medal = 'bronze' | 'silver' | 'gold';
@@ -96,18 +97,18 @@ function empty(): Data {
 
 const obj = <T,>(x: unknown, fallback: T): T => (x && typeof x === 'object' && !Array.isArray(x) ? (x as T) : fallback);
 
-function read(key: string): Data | null {
-  try {
-    const s = JSON.parse(localStorage.getItem(key)!);
-    if (s && typeof s === 'object' && typeof s.device === 'string') {
-      return {
-        device: s.device, earned: obj(s.earned, {}), counters: obj(s.counters, {}), others: obj(s.others, {}),
-        community: { solvers: s.community?.solvers | 0, liked: s.community?.liked | 0, bubblesSolvers: s.community?.bubblesSolvers | 0, hiveSolvers: s.community?.hiveSolvers | 0 }, local: obj(s.local, {}), started: s.started === true, quiet: s.quiet === true,
-        base: s.base === null ? null : s.base === undefined ? undefined : obj(s.base, {}),
-      };
-    }
-  } catch { /* ignore */ }
+function parse(s: any): Data | null {
+  if (s && typeof s === 'object' && typeof s.device === 'string') {
+    return {
+      device: s.device, earned: obj(s.earned, {}), counters: obj(s.counters, {}), others: obj(s.others, {}),
+      community: { solvers: s.community?.solvers | 0, liked: s.community?.liked | 0, bubblesSolvers: s.community?.bubblesSolvers | 0, hiveSolvers: s.community?.hiveSolvers | 0 }, local: obj(s.local, {}), started: s.started === true, quiet: s.quiet === true,
+      base: s.base === null ? null : s.base === undefined ? undefined : obj(s.base, {}),
+    };
+  }
   return null;
+}
+function readTest(): Data | null {
+  try { return parse(JSON.parse(localStorage.getItem(TEST)!)); } catch { return null; }
 }
 
 const copy = (d: Data): Data => JSON.parse(JSON.stringify(d));
@@ -119,23 +120,47 @@ export function createAchievements(isTesting: () => boolean = testing) {
   // signals, so a page shown before the games registered theirs follows
   const [sourceList, setSources] = createSignal<Source[]>([]);
   const [globalList, setGlobals] = createSignal<Global[]>([]);
-  let real: Data = read(REAL) ?? empty();
+  let real: Data;
   let test: Data | null = null;
   const [version, setVersion] = createSignal(0);
   const [values, setValues] = createSignal<Record<string, number>>({});
   const [queue, setQueue] = createSignal<Unlock[]>([]);
   const listeners = new Set<() => void>();
+  /** Raises a counter of this device to at least value. Whether it was lower. */
+  const raiseTo = (d: Data, name: string, value: number) => {
+    if (!(value > (d.counters[name] ?? 0))) return false;
+    d.counters[name] = value;
+    return true;
+  };
+  /** Tiers earned elsewhere, each with the earliest time. */
+  const mergeEarned = (earned: Record<string, unknown>) => {
+    for (const [id, times] of Object.entries(earned)) {
+      if (!Array.isArray(times)) continue;
+      const mine = real.earned[id] ?? [];
+      const merged = times.slice(0, 3).map((t, i) => (typeof t === 'number' ? Math.min(t, mine[i] ?? t) : mine[i] ?? Date.now()));
+      real.earned[id] = merged.length >= mine.length ? merged : [...merged, ...mine.slice(merged.length)];
+    }
+  };
+  // Another tab on this device: the same counters, so the larger value holds, and a change starts with catchUp to add to
+  // it. What it earned it has shown. The rest is as it was written last. (Testing mode's store is each tab's own.)
+  const shelf = openShelf(REAL, (stored) => {
+    const s = parse(stored);
+    if (!s) return;
+    mergeEarned(s.earned);
+    for (const [name, v] of Object.entries(s.counters)) raiseTo(real, name, v);
+    Object.assign(real, { device: s.device, others: s.others, community: s.community, local: s.local, started: real.started || s.started });
+    setVersion((v) => v + 1);
+  });
+  real = parse(shelf.read()) ?? empty();
 
   const data = (): Data => {
     if (!isTesting()) return real;
-    test ??= read(TEST) ?? blank();
+    test ??= readTest() ?? blank();
     return test;
   };
   const write = () => {
-    try {
-      if (isTesting()) localStorage.setItem(TEST, JSON.stringify(test));
-      else localStorage.setItem(REAL, JSON.stringify(real));
-    } catch { /* storage full or unavailable */ }
+    if (!isTesting()) shelf.write(real);
+    else try { localStorage.setItem(TEST, JSON.stringify(test)); } catch { /* storage full or unavailable */ }
     setVersion((v) => v + 1);
   };
   /** A change of this device's own: written, and synced soon (never in testing mode). */
@@ -178,15 +203,14 @@ export function createAchievements(isTesting: () => boolean = testing) {
     // without a game's data (no level catalog yet) its values would be too low; the next check tries again
     const ready = await Promise.all(sources.map((s) => s.ready().then(() => true, () => false)));
     if (!ready.every(Boolean)) return;
+    shelf.catchUp();
     const d = data();
     const quiet = d.quiet === true;
     let dirty = false;
     const ctx: Context = {
       counter,
       raise(name, value) {
-        if (!(value > (d.counters[name] ?? 0))) return;
-        d.counters[name] = value;
-        dirty = true;
+        if (raiseTo(d, name, value)) dirty = true;
       },
       community: d.community,
     };
@@ -263,6 +287,7 @@ export function createAchievements(isTesting: () => boolean = testing) {
     /** Adds to this device's counter. */
     bump(name: string, by = 1) {
       if (!(by > 0)) return;
+      shelf.catchUp();
       const d = data();
       d.counters[name] = (d.counters[name] ?? 0) + by;
       changed();
@@ -270,15 +295,15 @@ export function createAchievements(isTesting: () => boolean = testing) {
     },
     /** Raises this device's counter to at least value. */
     raise(name: string, value: number) {
-      const d = data();
-      if (!(value > (d.counters[name] ?? 0))) return;
-      d.counters[name] = value;
+      shelf.catchUp();
+      if (!raiseTo(data(), name, value)) return;
       changed();
       void check();
     },
     /** A value kept on this device only (a streak in progress). */
     local: (name: string) => data().local[name] ?? 0,
     setLocal(name: string, value: number) {
+      shelf.catchUp();
       data().local[name] = value;
       write();
     },
@@ -297,19 +322,14 @@ export function createAchievements(isTesting: () => boolean = testing) {
      * devices' counters and what other players did with the player's shared levels. Then checks again.
      */
     absorb(state: { earned?: unknown; devices?: unknown; community?: Partial<Community> }) {
-      const earned = obj<Record<string, unknown>>(state.earned, {});
-      for (const [id, times] of Object.entries(earned)) {
-        if (!Array.isArray(times)) continue;
-        const mine = real.earned[id] ?? [];
-        const merged = times.slice(0, 3).map((t, i) => (typeof t === 'number' ? Math.min(t, mine[i] ?? t) : mine[i] ?? Date.now()));
-        real.earned[id] = merged.length >= mine.length ? merged : [...merged, ...mine.slice(merged.length)];
-      }
+      shelf.catchUp();
+      mergeEarned(obj<Record<string, unknown>>(state.earned, {}));
       const others: Data['others'] = {};
       for (const [device, cs] of Object.entries(obj<Record<string, unknown>>(state.devices, {}))) {
         if (device === real.device) {
           // what the server holds for this device (e.g. from before a reinstall that kept the id) is never less
           for (const [name, v] of Object.entries(obj<Record<string, number>>(cs, {}))) {
-            if (typeof v === 'number' && v > (real.counters[name] ?? 0)) real.counters[name] = v;
+            if (typeof v === 'number') raiseTo(real, name, v);
           }
           continue;
         }
@@ -317,7 +337,7 @@ export function createAchievements(isTesting: () => boolean = testing) {
       }
       real.others = others;
       real.community = { solvers: state.community?.solvers ?? 0, liked: state.community?.liked ?? 0, bubblesSolvers: state.community?.bubblesSolvers ?? 0, hiveSolvers: state.community?.hiveSolvers ?? 0 };
-      try { localStorage.setItem(REAL, JSON.stringify(real)); } catch { /* storage unavailable */ }
+      shelf.write(real);
       setVersion((v) => v + 1);
       void check();
     },
@@ -326,8 +346,9 @@ export function createAchievements(isTesting: () => boolean = testing) {
      * without a banner. Kept with the store, as the check may have to wait for a game's data, or the next start.
      */
     settle() {
+      shelf.catchUp();
       for (const d of new Set([real, data()])) d.quiet = true;
-      try { localStorage.setItem(REAL, JSON.stringify(real)); } catch { /* storage unavailable */ }
+      shelf.write(real);
       write();
       void check();
     },
@@ -345,7 +366,7 @@ export function createAchievements(isTesting: () => boolean = testing) {
     },
     /** Reads the stores again (after a test cleared the storage). */
     reload() {
-      real = read(REAL) ?? empty();
+      real = parse(shelf.read()) ?? empty();
       test = null;
       setValues({});
       setQueue([]);

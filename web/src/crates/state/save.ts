@@ -1,5 +1,6 @@
 // Saved progress (campaign and endless levels share one record, keyed by level id).
 import { createStore, unwrap } from 'solid-js/store';
+import { openShelf } from '../../shared/tabs';
 import { starsFor } from '../core/engine.js';
 import type { LevelDef } from './types';
 
@@ -16,23 +17,61 @@ const flags = (x: unknown): Record<string, boolean> => (x && typeof x === 'objec
 const counts = (x: unknown): Record<string, number> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, number> : {});
 
 export function createSave(storage?: Storage) {
-  const read = (): Data => {
-    try {
-      const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
-      if (s && typeof s === 'object') {
-        return {
-          best: s.best || {}, flawless: s.flawless || {}, seen: Array.isArray(s.seen) ? s.seen : [], assisted: counts(s.assisted),
-          optimal: flags(s.optimal), onTime: flags(s.onTime), filled: s.filled === true,
-        };
-      }
-    } catch { /* ignore */ }
+  const parse = (stored: unknown): Data => {
+    const s = stored as Partial<Data> | null;
+    if (s && typeof s === 'object') {
+      return {
+        best: s.best || {}, flawless: s.flawless || {}, seen: Array.isArray(s.seen) ? s.seen : [], assisted: counts(s.assisted),
+        optimal: flags(s.optimal), onTime: flags(s.onTime), filled: s.filled === true,
+      };
+    }
     return { best: {}, flawless: {}, seen: [], assisted: {}, optimal: {}, onTime: {} };
   };
-  const [data, setData] = createStore<Data>(read());
-  const listeners = new Set<() => void>();
-  const write = () => {
-    try { (storage ?? localStorage).setItem(KEY, JSON.stringify(unwrap(data))); } catch { /* storage unavailable */ }
+  const [data, setData] = createStore<Data>(parse(null));
+  /** Takes in progress made elsewhere, the best of both sides; tells whether anything changed. */
+  const merge = (other: Partial<Data>): boolean => {
+    let changed = false;
+    for (const [id, moves] of Object.entries(other.best ?? {})) {
+      if (!Number.isInteger(moves) || moves < 1 || (data.best[id] != null && data.best[id] <= moves)) continue;
+      setData('best', id, moves);
+      changed = true;
+    }
+    for (const [id, on] of Object.entries(other.flawless ?? {})) {
+      if (on !== true || data.flawless[id] || data.best[id] == null) continue;
+      setData('flawless', id, true);
+      changed = true;
+    }
+    for (const [id, on] of Object.entries(other.optimal ?? {})) {
+      if (on !== true || data.optimal[id] || data.best[id] == null) continue;
+      setData('optimal', id, true);
+      changed = true;
+    }
+    for (const [id, on] of Object.entries(other.onTime ?? {})) {
+      if (on !== true || data.onTime[id]) continue;
+      setData('onTime', id, true);
+      changed = true;
+    }
+    for (const [id, moves] of Object.entries(other.assisted ?? {})) {
+      if (!Number.isInteger(moves) || moves < 1 || (data.assisted[id] != null && data.assisted[id] <= moves)) continue;
+      setData('assisted', id, moves);
+      changed = true;
+    }
+    const fresh = (Array.isArray(other.seen) ? other.seen : []).filter((f) => typeof f === 'string' && !data.seen.includes(f));
+    if (fresh.length) {
+      setData('seen', [...data.seen, ...fresh]);
+      changed = true;
+    }
+    return changed;
   };
+  // another tab's results: the same merge, so neither tab takes away what the other won
+  const shelf = openShelf(KEY, (stored) => {
+    const more = merge(parse(stored));
+    if ((stored as Partial<Data>).filled === true) setData('filled', true);
+    return more;
+  }, storage);
+  setData(parse(shelf.read()));
+  const listeners = new Set<() => void>();
+  const write = () => { shelf.catchUp(); shelf.write(unwrap(data)); };
   const persist = () => {
     write();
     listeners.forEach((f) => f());
@@ -119,37 +158,7 @@ export function createSave(storage?: Storage) {
      * Returns whether anything changed here.
      */
     absorb(other: Partial<Data>): boolean {
-      let changed = false;
-      for (const [id, moves] of Object.entries(other.best ?? {})) {
-        if (!Number.isInteger(moves) || moves < 1 || (data.best[id] != null && data.best[id] <= moves)) continue;
-        setData('best', id, moves);
-        changed = true;
-      }
-      for (const [id, on] of Object.entries(other.flawless ?? {})) {
-        if (on !== true || data.flawless[id] || data.best[id] == null) continue;
-        setData('flawless', id, true);
-        changed = true;
-      }
-      for (const [id, on] of Object.entries(other.optimal ?? {})) {
-        if (on !== true || data.optimal[id] || data.best[id] == null) continue;
-        setData('optimal', id, true);
-        changed = true;
-      }
-      for (const [id, on] of Object.entries(other.onTime ?? {})) {
-        if (on !== true || data.onTime[id]) continue;
-        setData('onTime', id, true);
-        changed = true;
-      }
-      for (const [id, moves] of Object.entries(other.assisted ?? {})) {
-        if (!Number.isInteger(moves) || moves < 1 || (data.assisted[id] != null && data.assisted[id] <= moves)) continue;
-        setData('assisted', id, moves);
-        changed = true;
-      }
-      const fresh = (Array.isArray(other.seen) ? other.seen : []).filter((f) => typeof f === 'string' && !data.seen.includes(f));
-      if (fresh.length) {
-        setData('seen', [...data.seen, ...fresh]);
-        changed = true;
-      }
+      const changed = merge(other);
       if (changed) write(); // not a change of this device's own: nothing to send back
       return changed;
     },

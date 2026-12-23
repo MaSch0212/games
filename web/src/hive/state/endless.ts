@@ -3,6 +3,7 @@
 import { createSignal } from 'solid-js';
 import { rangeOf, tierIn, type TierRange } from '../../shared/tier-range';
 import { featuresFrom, optionsOf, sizeIn, type EndlessOptions } from '../../shared/hub/options';
+import { joinLevels, openShelf } from '../../shared/tabs';
 import { uuid } from '../../shared/uuid';
 import { labelOf } from '../core/legacy.js';
 import { BOARD_SIZES, CUSTOM, makeEndless, targetTier, TILINGS } from '../core/endless.js';
@@ -87,22 +88,27 @@ export function generateRaw(settings: EndlessSettings, { spawn = spawnWorker, wo
 
 export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawnWorker, workers = WORKERS) {
   type Store = { n: number; range: TierRange; options: EndlessOptions; levels: HiveLevel[] };
-  const read = (): Store => {
-    try {
-      const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
-      if (s && typeof s === 'object') {
-        // (a store from before Options: its tilings, and the clues of its last "Play custom", which was there then, wait under "Only my pick")
-        const options = optionsOf(s.options ?? { pick: s.custom?.feats, tilings: s.tilings }, CUSTOM, START, SIZES.length);
-        return { n: s.n | 0, range: rangeOf(s.range, TOP), options, levels: Array.isArray(s.levels) ? s.levels : [] };
-      }
-    } catch { /* ignore */ }
+  const parse = (s: any): Store => {
+    if (s && typeof s === 'object') {
+      // (a store from before Options: its tilings, and the clues of its last "Play custom", which was there then, wait under "Only my pick")
+      const options = optionsOf(s.options ?? { pick: s.custom?.feats, tilings: s.tilings }, CUSTOM, START, SIZES.length);
+      return { n: s.n | 0, range: rangeOf(s.range, TOP), options, levels: Array.isArray(s.levels) ? s.levels : [] };
+    }
     return { n: 0, range: rangeOf(null), options: optionsOf(null, CUSTOM, START, SIZES.length), levels: [] };
   };
-  const store = read();
+  const store = parse(null);
   const [version, setVersion] = createSignal(0);
   let spare: { key: string; job: { promise: Promise<Generated | null>; cancel(): void } } | null = null;
+  // another tab's levels are added to those here; the range and the Options are the ones set last
+  const shelf = openShelf(KEY, (stored) => {
+    const s = parse(stored), { levels, more } = joinLevels(store.levels, s.levels, MAX_LEVELS);
+    Object.assign(store, { n: Math.max(store.n, s.n), range: s.range, options: s.options, levels });
+    setVersion((v) => v + 1);
+    return more;
+  }, storage);
+  Object.assign(store, parse(shelf.read()));
   const persist = () => {
-    try { (storage ?? localStorage).setItem(KEY, JSON.stringify(store)); } catch { /* full or unavailable */ }
+    shelf.write(store);
     setVersion((v) => v + 1);
   };
   // the same object every time: a page that shows a level must not take it for another one when the list changes
@@ -113,6 +119,7 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     return made;
   };
   function add(g: Generated): HiveLevel {
+    shelf.catchUp();
     const { exact, ...level } = g;
     const def = { ...level, id: uuid(), n: ++store.n } as HiveLevel;
     store.levels.push(def);
@@ -130,11 +137,11 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     /** What "New level" after a level makes: as the Options say at that moment, whatever the level was made with. */
     nextFor: random,
     range: (): TierRange => { version(); return [...store.range] as TierRange; },
-    setRange(r: TierRange) { store.range = rangeOf(r, TOP); persist(); },
+    setRange(r: TierRange) { shelf.catchUp(); store.range = rangeOf(r, TOP); persist(); },
     /** The Options as they start (Reset), as a copy. */
     get start() { return optionsOf(null, CUSTOM, START); },
     options: (): EndlessOptions => { version(); return optionsOf(store.options, CUSTOM, START, SIZES.length); },
-    setOptions(o: EndlessOptions) { store.options = optionsOf(o, CUSTOM, START, SIZES.length); persist(); },
+    setOptions(o: EndlessOptions) { shelf.catchUp(); store.options = optionsOf(o, CUSTOM, START, SIZES.length); persist(); },
     count: () => { version(); return store.levels.length; },
     /** Newest first. */
     list: (): HiveLevel[] => { version(); return store.levels.slice().reverse().map(withLabel); },
