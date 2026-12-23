@@ -1,6 +1,11 @@
 .ui-options h3 { margin: 0; color: var(--ui-text); font-size: 17px; font-weight: 700; line-height: 1.2; }
 .ui-options p { margin: 0; font-size: var(--ui-f-small); line-height: 1.4; }
 .ui-options .ui-range-head { color: var(--ui-text); }
+/* narrow sides on a phone: room for the names on the tiles */
+:is([data-layout="phone"], [data-layout="phone-side"]) .ui-dialog.ui-options { padding-left: 13px; padding-right: 13px; }
+:is([data-layout="phone"], [data-layout="phone-side"]) .ui-options .ui-dialog-title { margin-left: 5px; }
+.ui-options .ui-dialog-text { padding-left: 12px; padding-right: 12px; margin-left: -12px; margin-right: -12px; }
+.ui-options-body { padding-top: 20px; }
 .ui-options-body, .ui-options-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
 .ui-options-two .ui-options-body { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 40px; }
 .ui-options-two .ui-options-side { gap: 24px; }
@@ -17,7 +22,8 @@
 .ui-options-hint { display: flex; gap: 8px; color: var(--ui-text); }
 .ui-options-hint .ui-i { flex: none; width: 18px; height: 18px; color: var(--ui-tier-4-text); }
 
-.ui-options-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 10px 8px; padding-top: 6px; }
+/* as many in a row as were asked for, fewer where a tile would be too narrow for a word */
+.ui-options-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(76px, (100% - (var(--cols, 4) - 1) * 8px) / var(--cols, 4) - 0.1px), 1fr)); gap: 10px 8px; padding-top: 6px; }
 .ui-options-grid.ui-options-cells { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 0; }
 .ui-option {
   all: unset; position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; min-height: 90px; padding: 8px 3px 6px;
@@ -29,12 +35,14 @@
 .ui-option-picture { flex: none; display: flex; justify-content: center; width: 100%; height: var(--picture); }
 .ui-option-picture img { max-width: 100%; height: 100%; object-fit: contain; border-radius: 9px; }
 .ui-option[aria-checked="false"] img { filter: grayscale(0.85); opacity: 0.55; }
-.ui-option-name { flex: 1; display: grid; place-items: center; width: 100%; font-size: 13px; font-weight: 600; line-height: 1.1; text-align: center; hyphens: auto; overflow-wrap: anywhere; }
+.ui-option-name { flex: 1; display: grid; place-items: center; box-sizing: border-box; width: calc(100% + 4px); margin: 0 -2px; font-size: 13px; font-weight: 600; line-height: 1.1; text-align: center; hyphens: auto; -webkit-hyphenate-limit-before: 6; -webkit-hyphenate-limit-after: 5; hyphenate-limit-chars: 12 4 4; overflow-wrap: break-word; }
 .ui-option-tick { position: absolute; right: -5px; top: -6px; display: grid; place-items: center; width: 20px; height: 20px; box-sizing: border-box; border: 2px solid var(--ui-panel-bottom); border-radius: 50%; background: var(--ui-accent); color: var(--ui-on-accent); }
 .ui-option-tick .ui-i { width: 12px; height: 12px; stroke-width: 3.5; }
 @media (hover: hover) { .ui-option:not([aria-disabled="true"]):hover { filter: brightness(1.07); } }
 
-/* Reset keeps its size, Save takes the rest; on larger screens each its own, one at either end */
+/* in one row, also in German; Reset keeps its size, Save takes the rest; on larger screens each its own, one at either end */
+.ui-options .ui-dialog-actions { flex-wrap: nowrap; }
+.ui-options .ui-dialog-actions .ui-btn { padding: 0 14px; white-space: nowrap; }
 .ui-options .ui-dialog-actions .ui-btn:first-child { flex: 0 1 auto; }
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-options .ui-dialog-actions { justify-content: space-between; }
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-options .ui-dialog-actions .ui-btn:last-child { flex: 0 0 160px; }

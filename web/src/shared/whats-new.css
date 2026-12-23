@@ -17,8 +17,7 @@
 .whats-new > .ui-dialog-picture:has(> .news-plate) { display: none; }
 .news-plate { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 18px; color: var(--ui-accent-text); background: radial-gradient(circle at 50% 110%, var(--ui-card-lit-mid), var(--ui-well) 65%); box-shadow: inset 0 0 0 1px var(--ui-card-line); }
 .news-plate .ui-i { width: 64px; height: 64px; }
-/* (its last 20 px are free: what goes on below fades out there) */
-.whats-new .ui-dialog-text { grid-area: text; margin-top: 8px; -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
+.whats-new .ui-dialog-text { grid-area: text; margin-top: 8px; }
 .whats-new .ui-dialog-actions { grid-area: actions; flex-wrap: nowrap; align-items: center; margin-top: var(--ui-s4); }
 
 .news-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; touch-action: pan-y; }

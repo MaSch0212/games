@@ -1,6 +1,6 @@
 // A dialog over the page (docs/ui-style.md). Upright its picture is on top and everything centred; on a phone on its
 // side the picture stands at the left, so nothing has to be scrolled. The content scrolls, title and buttons stay.
-import { Show, type JSX } from 'solid-js';
+import { onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { createI18n } from '../i18n';
 import { Button } from './Button';
@@ -37,8 +37,32 @@ export type DialogProps = {
   children?: JSX.Element;
 };
 
+/** Keeps `--more` on the scrolling text: how high its last lines fade out, while there is more below (none at the end, so the last line can be read). */
+function fadeMore(dialog: HTMLElement) {
+  if (typeof ResizeObserver === 'undefined') return; // tests (jsdom)
+  let text: HTMLElement | null = null;
+  const look = () => {
+    if (!text) return;
+    const more = Math.max(0, Math.round(Math.min(text.scrollHeight - text.clientHeight - text.scrollTop, text.clientHeight * 0.12)));
+    text.style.setProperty('--more', `${more}px`);
+    text.toggleAttribute('data-more', more > 0);
+  };
+  const sizes = new ResizeObserver(look);
+  const find = () => { // what is in it may change while it is open
+    sizes.disconnect();
+    text = dialog.querySelector('.ui-dialog-text');
+    if (text) for (const x of [text, ...text.children]) sizes.observe(x);
+    look();
+  };
+  const parts = new MutationObserver(find);
+  onMount(() => { find(); parts.observe(dialog, { childList: true, subtree: true }); });
+  dialog.addEventListener('scroll', look, { capture: true, passive: true });
+  onCleanup(() => { sizes.disconnect(); parts.disconnect(); });
+}
+
 function Body(props: DialogProps) {
   let el!: HTMLDivElement;
+  onMount(() => fadeMore(el));
   const overlay = { el: () => el, opener: () => props.opener, get onClose() { return props.onClose; }, modal: true };
   useOverlay(overlay);
   const cls = () => `ui-dialog ${props.full ? 'ui-dialog-full' : ''} ${props.text === 'start' ? 'ui-dialog-start' : ''} ${props.class ?? ''}`.replace(/\s+/g, ' ').trim();

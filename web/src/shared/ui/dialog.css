@@ -13,6 +13,9 @@
 .ui-dialog-title { flex: none; margin: 0; font-size: var(--ui-f-dialog); font-weight: 800; line-height: 1.2; }
 /* it scrolls, so it cuts off what leaves it: the padding is the room for shadows and outlines, the margin takes it back */
 .ui-dialog-text { min-height: 0; margin: -6px -16px -20px; padding: 6px 16px 20px; overflow-y: auto; overscroll-behavior: contain; color: var(--ui-text-2); font-weight: 500; }
+/* what goes on below fades out above the buttons (Dialog.tsx sets --more, less and less towards the end) */
+.ui-dialog-text { scroll-padding: 8px 0 calc(24px + 12%); }
+.ui-dialog-text[data-more] { -webkit-mask-image: linear-gradient(black calc(100% - 14px - var(--more)), transparent calc(100% - 14px)); mask-image: linear-gradient(black calc(100% - 14px - var(--more)), transparent calc(100% - 14px)); }
 .ui-dialog-text > p { margin: 0; }
 .ui-dialog-text > p + p { margin-top: var(--ui-s3); }
 .ui-dialog-start { text-align: left; }
