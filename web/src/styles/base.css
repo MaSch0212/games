@@ -20,6 +20,16 @@
   html:has(:is(body.game, body.editor)), body.game, body.editor { height: 100%; overflow: hidden; }
   html:has(body.game), body.game { overscroll-behavior: none; }
   :is(body.game, body.editor) { height: 100vh; height: 100dvh; }
+  /*
+   * iOS starts the installed app with a window one status bar too short (100dvh, 100% and what is fixed to its bottom with
+   * it) and paints nothing below. It corrects that once the page is as high as the screen, 100lvh, so every page is, a short
+   * one too. Only there: in a browser's tab 100lvh reaches under its bars.
+   */
+  @supports (-webkit-touch-callout: none) {
+    @media (display-mode: standalone) {
+      html, body { min-height: 100lvh; }
+    }
+  }
   body.game { -webkit-user-select: none; user-select: none; }
   :is(body.game, body.hub) { -webkit-touch-callout: none; }
   html:has(body.hub) { overflow-x: clip; }
