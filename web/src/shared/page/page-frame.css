@@ -97,6 +97,11 @@ html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keep
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over .ui-page { --side: 28px; --head: 84px; --under: 28px; }
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over .ui-page-body { max-width: none; padding-top: 18px; }
 [data-layout="desktop"] .ui-page-over :is(.ui-bar-start, .ui-bar-end) { flex: 1 1 0; }
+/* the scrollbar runs below the bar and clear of the round corners, not beside it */
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over::-webkit-scrollbar { width: 12px; }
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over::-webkit-scrollbar-track { margin: 84px 0 20px; }
+[data-layout="tablet"] .ui-page-over:has(.ui-page-tabbed)::-webkit-scrollbar-track { margin-top: 148px; }
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 6px; background: var(--ui-panel-line) content-box; }
 /* upright, the tabs stand in a second row of the bar */
 [data-layout="tablet"] .ui-page-over .ui-page-tabbed { --head: 148px; }
 [data-layout="tablet"] .ui-page-over .ui-page-tabbed::after { content: none; }
