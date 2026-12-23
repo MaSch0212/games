@@ -49,9 +49,9 @@
 [data-play="phone-side"] [data-hand="left"] .ui-edit-said { right: auto; left: calc(100% + 10px); }
 
 /* ---- the panel on larger screens ---- */
-[data-play="tablet"] .ui-edit-groups { --tile: 44px; --gap: 4px; justify-content: space-between; gap: 10px 16px; }
+[data-play="tablet"] .ui-edit-groups { --tile: 44px; --gap: 4px; justify-content: space-between; gap: 10px var(--gap); }
 [data-play="tablet"] .ui-edit-tile-named { height: 72px; }
-[data-play="tablet-side"] .ui-edit-groups { --tile: 42px; --gap: 5px; gap: 14px; }
-[data-play="desktop"] .ui-edit-groups { --tile: 40px; --gap: 5px; gap: 14px; }
+[data-play="tablet-side"] .ui-edit-groups { --tile: 42px; --gap: 5px; justify-content: space-between; gap: 14px var(--gap); }
+[data-play="desktop"] .ui-edit-groups { --tile: 40px; --gap: 5px; justify-content: space-between; gap: 14px var(--gap); }
 :is([data-play="tablet-side"], [data-play="desktop"]) .ui-edit-tile-named { height: 74px; }
 :is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-edit-tile:not(.ui-edit-tile-named) { border-radius: 11px; }
