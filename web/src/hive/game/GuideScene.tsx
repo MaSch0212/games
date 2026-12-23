@@ -7,10 +7,11 @@
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
 import { guess, honeyLeft, newPlay } from '../core/game.js';
 import { parse } from '../core/rules.js';
-import { Icon } from '../../shared/Icon';
+import { Button } from '../../shared/ui/Button';
 import { t } from '../i18n';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { guideLevel, guideSteps } from './guide-scenes.js';
+import './guide-scene.css';
 
 /** A step's cells stay ringed this long, then open one after the other. */
 const RING_MS = 1100, OPEN_MS = 320;
@@ -59,7 +60,7 @@ export function GuideScene(props: { tech: string; example: unknown; active: () =
     again = () => { if (r) void show(props.step()); };
     createEffect(on([props.active, props.step], ([active, step]) => {
       if (!active) { stop(); return; }
-      r ??= createRenderer(canvas, stage, board, { silent: true });
+      r ??= createRenderer(canvas, stage, board, { silent: true, edge: 12 });
       void show(step);
     }));
     onCleanup(stop);
@@ -69,7 +70,7 @@ export function GuideScene(props: { tech: string; example: unknown; active: () =
       <canvas ref={canvas} aria-hidden="true" />
       <Show when={sign()}><span class="hive-guide-left" aria-hidden="true" classList={{ on: counted() }}><b>{left()}</b> {t('honeySign')}</span></Show>
       <Show when={moves()}>
-        <button type="button" class="hive-guide-again icon-only" aria-label={t('guide.replay')} title={t('guide.replay')} onClick={() => again()}><Icon name="rotate-ccw" /></button>
+        <Button shape="round" class="hive-guide-again" icon="rotate-ccw" label={t('guide.replay')} onClick={() => again()} />
       </Show>
     </div>
   );

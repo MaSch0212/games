@@ -26,7 +26,6 @@ export function HelpDialog(props: {
   return (
     <Show when={asked()} fallback={<MuchNew much={h.much!} onStay={() => setAsked(true)} />}>
       <HelpBook
-        class="hive-book"
         title={h.review ? t('help') : h.basics ? t('tut.title') : things() === 1 ? t('tut.new1') : t('tut.newN')}
         groups={groups()}
         contents={h.review}

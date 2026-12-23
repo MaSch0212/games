@@ -12,10 +12,18 @@
 // reader at a topic (and card), as a tip does.
 //
 // Next goes through a card's steps, then the topic's cards, then the next topic; ← → and a swipe do the same, ↑ ↓
-// change topic, Escape closes where the help can be closed. Only the card shown exists, so only its scene runs.
-import { createMemo, createSignal, For, type JSX, onCleanup, onMount, Show } from 'solid-js';
+// change topic, Escape closes it (one opened by itself is skipped with it; a tap beside that one does nothing). It waits
+// for the first start's own dialogs. Only the card shown exists, so only its scene runs.
+import { createEffect, createMemo, createSignal, For, type JSX, on, Show } from 'solid-js';
+import { firstStartDone } from './BetaNotice';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
+import { layout } from './layout';
+import { Button } from './ui/Button';
+import { Choice } from './ui/Choice';
+import { Dialog } from './ui/Dialog';
+import { Toggle } from './ui/Toggle';
+import './help-book.css';
 
 const { t } = createI18n({
   en: { back: 'Back', next: 'Next', close: 'Close', skip: 'Skip', topics: 'All topics', cards: '{n} cards', of: '{k} of {n}', step: 'Step', ofN: 'of {n}', nextIs: 'Next: {label}' },
@@ -30,26 +38,24 @@ const { t } = createI18n({
 export type HelpCard = { title?: string; tag?: string; scene?: (step: () => number) => JSX.Element; body?: () => JSX.Element; steps?: string[]; about?: () => JSX.Element };
 /** A topic of the list. tier: its difficulty (1–5), which colours its number. note: a line under its name. */
 export type HelpTopic = { id: string; label: string; tier?: number; note?: string; cards: HelpCard[] };
-/** A half of the help (a tab where there are two). short: its name where the list is narrow. more: a line under its topics. */
+/** A half of the help (a choice where there are two). short: its name where the list is narrow. more: a line under its topics. */
 export type HelpGroup = { id: string; label: string; short?: string; more?: string; topics: HelpTopic[] };
 
-/** Room for the list beside the reader (styles: the same line). */
-const WIDE = '(min-width: 720px) and (min-height: 520px)';
+/** A setting on a card (the arrow buttons, the left hand): its words and the switch. */
+export const HelpSwitch = (props: { label: string; on: boolean; onChange: (on: boolean) => void }) => (
+  <div class="ui-help-switch"><span aria-hidden="true">{props.label}</span><Toggle label={props.label} on={props.on} onChange={props.onChange} /></div>
+);
 
 export function HelpBook(props: {
   title: string; groups: HelpGroup[]; contents?: boolean; start?: { topic: string; card?: number };
-  doneLabel: string; onClose: () => void; closable?: boolean; class?: string;
+  doneLabel: string; onClose: () => void; closable?: boolean;
 }) {
   const groups = props.groups.filter((g) => g.topics.some((tp) => tp.cards.length));
-  const mq = typeof matchMedia === 'function' ? matchMedia(WIDE) : null;
-  const [wide, setWide] = createSignal(!!mq?.matches);
-  onMount(() => {
-    if (!mq?.addEventListener) return;
-    // (narrowed or turned, the reader may make way for the list, and its button with the focus goes)
-    const on = () => { setWide(mq.matches); if (!root.contains(document.activeElement)) focus(); };
-    mq.addEventListener('change', on);
-    onCleanup(() => mq.removeEventListener('change', on));
-  });
+  const due = firstStartDone();
+  /** Room for the list beside the reader. */
+  const wide = () => layout() !== 'phone' && layout() !== 'phone-side';
+  // (narrowed or turned, the reader may make way for the list, and its button with the focus goes)
+  createEffect(on(wide, () => { if (inside?.isConnected && !inside.contains(document.activeElement)) focus(); }, { defer: true }));
 
   // where the reader stands: group, topic, card, and the card's step
   const found = () => {
@@ -79,15 +85,17 @@ export function HelpBook(props: {
   /** The topic the next press of Next leaves for, if it leaves this one. */
   const leavingFor = () => (step() === stepsOf(card()) - 1 && pos().ci === topic().cards.length - 1 ? group().topics[pos().ti + 1] : undefined);
 
-  let primary: HTMLButtonElement | undefined, root!: HTMLDivElement;
-  const focus = () => queueMicrotask(() => (primary?.isConnected ? primary : root)?.focus());
-  onMount(focus);
-  const open = (g: number, ti: number, ci = 0, st = 0) => {
+  let primary: HTMLElement | undefined, inside: HTMLDivElement | undefined;
+  // the button that leads on has the focus, in the list what is around it all (so the arrow keys reach `onKey`)
+  const lead = (el: HTMLElement) => { el.dataset.autofocus = ''; primary = el; };
+  const focus = () => queueMicrotask(() => (primary?.isConnected ? primary : inside)?.focus());
+  const open = (g: number, ti: number, ci = 0, st = 0, refocus = true) => {
     const tp = groups[g]?.topics[ti];
     if (!tp) return;
     setPos({ g, ti, ci: Math.min(ci, tp.cards.length - 1) });
     setStep(Math.min(st, stepsOf(tp.cards[Math.min(ci, tp.cards.length - 1)]) - 1));
-    setTab(g); setView('reader'); focus();
+    setTab(g); setView('reader');
+    if (refocus) focus();
   };
   /** A step on (1) or back (-1): within the card, then to the next card's first step or the one before's last. */
   const turn = (d: 1 | -1) => {
@@ -98,7 +106,7 @@ export function HelpBook(props: {
     if (!to) return;
     open(pos().g, to.ti, to.ci, d > 0 ? 0 : stepsOf(group().topics[to.ti].cards[to.ci]) - 1);
   };
-  const pickTab = (g: number) => { setTab(g); if (wide() && g !== pos().g) open(g, 0); };
+  const pickTab = (g: number) => { setTab(g); if (wide() && g !== pos().g) open(g, 0, 0, 0, false); }; // (the focus stays on the choice, for its arrow keys)
 
   // the line over the title: where the card belongs, and which one of how many it is
   const over = () => {
@@ -117,122 +125,123 @@ export function HelpBook(props: {
 
   let down: [number, number] | null = null;
   const onKey = (e: KeyboardEvent) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { if (reading()) { e.preventDefault(); e.stopPropagation(); turn(e.key === 'ArrowRight' ? 1 : -1); } }
     else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && props.contents && wide()) {
       const to = pos().ti + (e.key === 'ArrowDown' ? 1 : -1);
       if (group().topics[to]) { e.preventDefault(); e.stopPropagation(); open(pos().g, to); }
-    } else if (e.key === 'Escape' && props.closable) { e.preventDefault(); e.stopPropagation(); props.onClose(); }
+    }
   };
   // the way out before the end: the help a player opened closes; what the game opened by itself can be skipped (while
   // there is more than the last card to skip)
   const Close = () => (
-    <Show when={props.closable} fallback={<Show when={!props.contents && !atEnd()}><button type="button" class="hb-skip" data-sfx="close" onClick={() => props.onClose()}>{t('skip')}</button></Show>}>
-      <button type="button" class="hb-icon hb-close" data-sfx="close" aria-label={t('close')} title={t('close')} onClick={() => props.onClose()}><Icon name="x" /></button>
+    <Show when={props.closable} fallback={<Show when={!props.contents && !atEnd()}><Button kind="quiet" class="ui-help-skip" sfx="close" onClick={() => props.onClose()}>{t('skip')}</Button></Show>}>
+      <Button shape="round" icon="x" class="ui-help-x" label={t('close')} sfx="close" onClick={() => props.onClose()} />
     </Show>
   );
+  /** A topic's look in the list: raised where the list is alone, a plain row beside the reader, gold when it is read. */
+  const look = (on: boolean, opened = false) => (!wide() ? 'ui-raised' : !on ? 'ui-help-flat' : opened ? 'ui-help-open' : 'ui-gold');
 
   return (
-    <div class="overlay hb-overlay" classList={{ alone: !props.contents }}>
-      <div ref={root} class={`dialog hb ${props.class ?? ''}`} role="dialog" aria-modal="true" aria-label={props.title} tabindex="-1" onKeyDown={onKey}>
-        <Show when={listed()}>
-          <div class="hb-list">
-            <div class="hb-list-head"><h2>{props.title}</h2><Show when={!wide()}><Close /></Show></div>
-            <Show when={groups.length > 1}>
-              <div class="hb-tabs" role="tablist" aria-label={props.title}>
-                <For each={groups}>
-                  {(g, k) => <button type="button" role="tab" aria-selected={tab() === k()} onClick={() => pickTab(k())}><span class="hb-tab-long">{g.label}</span><span class="hb-tab-short">{g.short ?? g.label}</span></button>}
+    <Show when={due()}>
+      <Dialog label={props.title} full text="start" cross={false} veil={!!props.closable} onClose={() => props.onClose()} class={`ui-help ${props.contents ? '' : 'ui-help-alone'}`}>
+        <div ref={inside} class="ui-help-in" tabIndex={-1} onKeyDown={onKey}>
+          <Show when={listed()}>
+            <div class="ui-help-list">
+              <h2>{props.title}</h2>
+              <Show when={!wide()}><Close /></Show>
+              <Show when={groups.length > 1}>
+                <div class="ui-help-halves"><Choice wide label={props.title} options={groups.map((g, k) => ({ id: String(k), name: (wide() && g.short) || g.label }))} value={String(tab())} onChange={(k) => pickTab(Number(k))} /></div>
+              </Show>
+              <nav class="ui-help-topics" aria-label={t('topics')}>
+                <For each={groups[tab()].topics}>
+                  {(tp, k) => {
+                    const on = () => reading() && pos().g === tab() && pos().ti === k();
+                    return (
+                      <>
+                        <button type="button" class={`ui-btn ui-help-topic ${look(on(), named(tp).length > 0)}`} aria-current={on() ? 'true' : undefined} onClick={() => open(tab(), k())}>
+                          <Show when={tp.tier}><span class="ui-help-num" style={{ background: `var(--ui-tier-${tp.tier})` }}>{k() + 1}</span></Show>
+                          <span class="ui-help-topic-text"><b>{tp.label}</b><Show when={tp.note}><small>{tp.note}</small></Show></span>
+                          <Show when={!named(tp).length && tp.cards.length > 1}><small>{t('cards', { n: tp.cards.length })}</small></Show>
+                          <Show when={!wide()}><Icon name="chevron-right" class="ui-i" /></Show>
+                        </button>
+                        <Show when={on() && wide()}>
+                          <For each={named(tp)}>
+                            {(c, j) => <button type="button" class={`ui-btn ui-help-topic ui-help-sub ${look(pos().ci === j())}`} aria-current={pos().ci === j() ? 'true' : undefined} onClick={() => open(tab(), k(), j())}>{c.title}</button>}
+                          </For>
+                        </Show>
+                      </>
+                    );
+                  }}
                 </For>
-              </div>
-            </Show>
-            <nav class="hb-topics" aria-label={t('topics')}>
-              <For each={groups[tab()].topics}>
-                {(tp, k) => {
-                  const on = () => reading() && pos().g === tab() && pos().ti === k();
-                  return (
-                    <>
-                      <button type="button" class="hb-topic" aria-current={on() ? 'true' : undefined} onClick={() => open(tab(), k())}>
-                        <Show when={tp.tier}><span class="hb-num level-tier" data-tier={tp.tier}>{k() + 1}</span></Show>
-                        <span class="hb-topic-text"><b>{tp.label}</b><Show when={tp.note}><small>{tp.note}</small></Show></span>
-                        <Show when={!named(tp).length && tp.cards.length > 1}><small class="hb-count">{t('cards', { n: tp.cards.length })}</small></Show>
-                        <Icon name="chevron-right" class="i hb-go" />
-                      </button>
-                      <Show when={on() && wide()}>
-                        <For each={named(tp)}>
-                          {(c, j) => <button type="button" class="hb-sub" aria-current={pos().ci === j() ? 'true' : undefined} onClick={() => open(tab(), k(), j())}>{c.title}</button>}
-                        </For>
-                      </Show>
-                    </>
-                  );
-                }}
-              </For>
-              <Show when={groups[tab()].more}><p class="hb-more">{groups[tab()].more}</p></Show>
-            </nav>
-          </div>
-        </Show>
-        <Show when={reading()}>
-          <div
-            class="hb-reader"
-            onPointerDown={(e) => { down = [e.clientX, e.clientY]; }}
-            onPointerUp={(e) => {
-              // (a sideways swipe; a scroll of the words that drifts sideways is none)
-              if (down) { const dx = e.clientX - down[0], dy = e.clientY - down[1]; if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) turn(dx < 0 ? 1 : -1); }
-              down = null;
-            }}
-          >
-            {/* (the reader measures the room; the page inside it is laid out by that) */}
-            <div class="hb-page" classList={{ plain: !card().scene }}>
-            <div class="hb-head">
-              <Show when={props.contents && !wide()}>
-                <button type="button" class="hb-icon hb-toc" data-sfx="close" aria-label={t('topics')} title={t('topics')} onClick={() => { setTab(pos().g); setView('contents'); focus(); }}><Icon name="chevron-left" /></button>
-              </Show>
-              <div class="hb-titles">
-                <span class="hb-over"><Show when={card().tag}><b class="hb-tag">{card().tag}</b></Show>{over()}</span>
-                <h2>{card().title ?? topic().label}</h2>
-              </div>
-              <Close />
+                <Show when={groups[tab()].more}><p class="ui-help-more">{groups[tab()].more}</p></Show>
+              </nav>
             </div>
-            <Show when={card()} keyed>
-              {(c) => (
-                <>
-                  <Show when={c.scene}><div class="hb-stage">{c.scene!(step)}</div></Show>
-                  <div class="hb-text">
-                    {c.body?.()}
-                    <Show when={c.steps?.length}>
-                      <ol class="hb-steps" aria-live="polite">
-                        <For each={c.steps}>
-                          {(s, k) => (
-                            <li classList={{ on: k() === step(), done: k() < step(), todo: k() > step() }} aria-current={k() === step() ? 'step' : undefined} aria-hidden={k() > step() ? 'true' : undefined}>
-                              <span class="hb-step-n"><span class="hb-step-word">{t('step')} </span><b>{k() + 1}</b><span class="hb-step-word"> {t('ofN', { n: c.steps!.length })}</span></span>
-                              <p>{s}</p>
-                            </li>
-                          )}
-                        </For>
-                      </ol>
-                    </Show>
-                    <Show when={c.about}><div class="hb-about">{c.about!()}</div></Show>
+          </Show>
+          <Show when={reading()}>
+            <div
+              class="ui-help-reader"
+              onPointerDown={(e) => { down = [e.clientX, e.clientY]; }}
+              onPointerUp={(e) => {
+                // (a sideways swipe; a scroll of the words that drifts sideways is none)
+                if (down) { const dx = e.clientX - down[0], dy = e.clientY - down[1]; if (Math.abs(dx) > 40 && Math.abs(dx) > 1.5 * Math.abs(dy)) turn(dx < 0 ? 1 : -1); }
+                down = null;
+              }}
+            >
+              {/* (the reader measures the room; the page inside it is laid out by that) */}
+              <div class="ui-help-page" classList={{ 'ui-help-plain': !card().scene }}>
+                <div class="ui-help-head">
+                  <Show when={props.contents && !wide()}>
+                    <Button shape="round" icon="layout-grid" label={t('topics')} sfx="close" onClick={() => { setTab(pos().g); setView('contents'); focus(); }} />
+                  </Show>
+                  <div class="ui-help-titles">
+                    <span class="ui-help-over"><Show when={card().tag}><b class="ui-help-tag">{card().tag}</b></Show>{over()}</span>
+                    <h2>{card().title ?? topic().label}</h2>
                   </div>
-                </>
-              )}
-            </Show>
-            <div class="hb-nav">
-              <Show when={flat().length > 1 || stepsOf(card()) > 1}>
-                <button type="button" class="hb-back" aria-label={t('back')} title={t('back')} disabled={atStart()} onClick={() => turn(-1)}><Icon name="chevron-left" /><span class="hb-lbl">{t('back')}</span></button>
-              </Show>
-              <div class="hb-nav-mid">
-                <Show when={stepsOf(card()) > 1}>
-                  <span class="hb-dots" aria-hidden="true"><For each={card().steps}>{(_, k) => <i classList={{ on: k() === step(), done: k() < step() }} />}</For></span>
+                  <Close />
+                </div>
+                <Show when={card()} keyed>
+                  {(c) => (
+                    <>
+                      <Show when={c.scene}><div class="ui-help-stage">{c.scene!(step)}</div></Show>
+                      <div class="ui-help-text">
+                        {c.body?.()}
+                        <Show when={c.steps?.length}>
+                          <ol class="ui-help-steps" aria-live="polite">
+                            <For each={c.steps}>
+                              {(s, k) => (
+                                <li classList={{ on: k() === step(), done: k() < step(), todo: k() > step() }} aria-current={k() === step() ? 'step' : undefined} aria-hidden={k() > step() ? 'true' : undefined}>
+                                  <span class="ui-help-step-n"><span class="ui-help-step-word">{t('step')} </span><b>{k() + 1}</b><span class="ui-help-step-word"> {t('ofN', { n: c.steps!.length })}</span></span>
+                                  <p>{s}</p>
+                                </li>
+                              )}
+                            </For>
+                          </ol>
+                        </Show>
+                        <Show when={c.about}><div class="ui-help-about">{c.about!()}</div></Show>
+                      </div>
+                    </>
+                  )}
                 </Show>
-                <Show when={!atEnd() && leavingFor()}>{(to) => <span class="hb-next-is">{t('nextIs', { label: to().label })}</span>}</Show>
+                <div class="ui-help-nav">
+                  <Show when={flat().length > 1 || stepsOf(card()) > 1}>
+                    <Button class="ui-help-back" icon="chevron-left" label={t('back')} disabled={atStart()} onClick={() => turn(-1)}>{t('back')}</Button>
+                    <div class="ui-help-mid">
+                      <Show when={stepsOf(card()) > 1}>
+                        <span class="ui-help-dots" aria-hidden="true"><For each={card().steps}>{(_, k) => <i classList={{ on: k() === step(), done: k() < step() }} />}</For></span>
+                      </Show>
+                      <Show when={!atEnd() && leavingFor()}>{(to) => <span class="ui-help-next-is">{t('nextIs', { label: to().label })}</span>}</Show>
+                    </div>
+                  </Show>
+                  <Show when={!atEnd()} fallback={<Button ref={lead} kind="gold" class="ui-help-done" sfx="close" onClick={() => props.onClose()}>{props.doneLabel}</Button>}>
+                    <Button ref={lead} kind="gold" class="ui-help-next" icon="chevron-right" onClick={() => turn(1)}>{t('next')}</Button>
+                  </Show>
+                </div>
               </div>
-              <Show when={!atEnd()} fallback={<button ref={primary} type="button" class="primary hb-done" data-sfx="close" onClick={() => props.onClose()}>{props.doneLabel}</button>}>
-                <button ref={primary} type="button" class="primary hb-next" aria-label={t('next')} title={t('next')} onClick={() => turn(1)}><span class="hb-lbl">{t('next')}</span><Icon name="chevron-right" /></button>
-              </Show>
             </div>
-            </div>
-          </div>
-        </Show>
-      </div>
-    </div>
+          </Show>
+        </div>
+      </Dialog>
+    </Show>
   );
 }

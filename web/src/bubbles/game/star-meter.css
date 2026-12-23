@@ -8,3 +8,5 @@
 .bubbles-meter > i { display: flex; align-items: center; }
 .bubbles-meter b { padding: 0 11px; color: var(--ui-on-accent); font-size: 16px; font-style: normal; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .bubbles-meter > i.none b { color: var(--ui-text); }
+/* in the help, over the scene of its card */
+.ui-help .ui-help-stage > .bubbles-meter { flex: none; height: 30px; margin: 24px auto 5px; width: min(86%, 300px); }

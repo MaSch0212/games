@@ -1,7 +1,7 @@
 // Every special tile type is explained the first time a level contains it ("basic" is shown on the very first level).
 // The controls ("touch" on touch screens, "keys" elsewhere) are explained on the first level played on such a device.
 import { createSignal, For, Show } from 'solid-js';
-import { HelpBook } from '../../shared/HelpBook';
+import { HelpBook, HelpSwitch } from '../../shared/HelpBook';
 import { Icon } from '../../shared/Icon';
 import { type Much, MuchNew } from '../../shared/MuchNew';
 import { t } from '../i18n';
@@ -29,14 +29,8 @@ function Controls(props: { id: string }) {
         </For>
       </ul>
       {/* both switches on every device: the arrow buttons help with a mouse too */}
-      <label class="switch">
-        <input type="checkbox" role="switch" checked={dpadShown()} onChange={(e) => setDpadShown(e.currentTarget.checked)} />
-        <span>{t('dpadShow')}</span>
-      </label>
-      <label class="switch">
-        <input type="checkbox" role="switch" checked={leftHanded()} onChange={(e) => setLeftHanded(e.currentTarget.checked)} />
-        <span>{t('leftHanded')}</span>
-      </label>
+      <HelpSwitch label={t('dpadShow')} on={dpadShown()} onChange={setDpadShown} />
+      <HelpSwitch label={t('leftHanded')} on={leftHanded()} onChange={setLeftHanded} />
     </>
   );
 }
@@ -56,7 +50,6 @@ export function TutorialDialog(props: { features: string[]; review?: boolean; mu
   return (
     <Show when={asked()} fallback={<MuchNew much={props.much!} onStay={() => setAsked(true)} />}>
     <HelpBook
-      class="crates-book"
       title={title}
       contents={props.review}
       closable={props.review}

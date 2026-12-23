@@ -2,29 +2,35 @@ import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { HelpDialog } from './HelpDialog';
 import { GUIDE, GUIDE_ORDER } from './guide-scenes.js';
+import { watchLayout } from '../../shared/layout';
+
+vi.hoisted(() => localStorage.setItem('games.soundSetup', 'done')); // the help waits for the first start's dialogs
+const was = [innerWidth, innerHeight];
 
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
-  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} })); // a phone
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  Object.assign(window, { innerWidth: 390, innerHeight: 844 }); // a phone
+  watchLayout();
 });
-afterEach(() => vi.unstubAllGlobals());
-const title = () => document.querySelector('.hb-titles h2')?.textContent;
-const over = () => document.querySelector('.hb-over')?.textContent;
-const topics = () => [...document.querySelectorAll('.hb-topic-text b')].map((b) => b.textContent);
+afterEach(() => { vi.unstubAllGlobals(); Object.assign(window, { innerWidth: was[0], innerHeight: was[1] }); window.dispatchEvent(new Event('resize')); });
+const title = () => document.querySelector('.ui-help-titles h2')?.textContent;
+const over = () => document.querySelector('.ui-help-over')?.textContent;
+const topics = () => [...document.querySelectorAll('.ui-help-topic-text b')].map((b) => b.textContent);
 
 test('Help is one list with two halves: how to play (basics, controls, the clues met) and the solving techniques', () => {
   const close = vi.fn();
   render(() => <HelpDialog basics feats={['line', 'together']} review onClose={close} />);
   expect(screen.getByRole('heading', { name: 'Help' })).toBeTruthy();
   expect(topics()).toEqual(['Basics', 'Controls', 'Line clues', 'Together']);
-  fireEvent.click(screen.getByRole('tab', { name: /Solving techniques/ }));
+  fireEvent.click(screen.getByRole('radio', { name: /Solving techniques/ }));
   expect(topics()).toHaveLength(GUIDE_ORDER.length);
   expect(topics()[0]).toBe('One clue');
   // a technique's examples are its cards, each with its steps
   fireEvent.click(screen.getByRole('button', { name: /Shared caps/ }));
   expect(over()).toBe(`Shared caps · 1 of ${GUIDE.overlap.length}`);
-  expect(document.querySelectorAll('.hb-steps li').length).toBeGreaterThan(1);
-  expect(document.querySelector('.hb-about')?.textContent).toContain('Works with every kind of clue');
+  expect(document.querySelectorAll('.ui-help-steps li').length).toBeGreaterThan(1);
+  expect(document.querySelector('.ui-help-about')?.textContent).toContain('Works with every kind of clue');
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(close).toHaveBeenCalledOnce();
 });
@@ -35,7 +41,7 @@ test('a tip\'s "How it works" opens the help at the example of its own variation
   expect(over()).toBe(`One clue · 2 of ${GUIDE.single.length}`);
   expect(title()).toBe('It needs every cap');
   fireEvent.click(screen.getByRole('button', { name: 'All topics' }));
-  expect(screen.getByRole('tab', { name: /Solving techniques/ }).getAttribute('aria-selected')).toBe('true');
+  expect(screen.getByRole('radio', { name: /Solving techniques/ }).getAttribute('aria-checked')).toBe('true');
 });
 
 test('a variation the guide has no example of opens the technique at its first one', () => {
@@ -45,21 +51,21 @@ test('a variation the guide has no example of opens the technique at its first o
 
 test('Help lists only the techniques taught so far, and says how many more there are', () => {
   render(() => <HelpDialog basics feats={[]} taught={['single', 'inside']} review onClose={() => {}} />);
-  fireEvent.click(screen.getByRole('tab', { name: /Solving techniques/ }));
+  fireEvent.click(screen.getByRole('radio', { name: /Solving techniques/ }));
   expect(topics()).toEqual(['One clue', 'One inside another']);
-  expect(document.querySelector('.hb-more')?.textContent).toBe(`${GUIDE_ORDER.length - 2} more techniques come with later levels.`);
+  expect(document.querySelector('.ui-help-more')?.textContent).toBe(`${GUIDE_ORDER.length - 2} more techniques come with later levels.`);
 });
 
 test('a trial is listed only once a level showed it, and is never counted among the techniques to come', () => {
   render(() => <HelpDialog basics feats={[]} taught={['single', 'deep']} review onClose={() => {}} />);
-  fireEvent.click(screen.getByRole('tab', { name: /Solving techniques/ }));
+  fireEvent.click(screen.getByRole('radio', { name: /Solving techniques/ }));
   expect(topics()).toEqual(['One clue', 'Trial']);
-  expect(document.querySelector('.hb-more')?.textContent).toBe(`${GUIDE_ORDER.length - 1} more techniques come with later levels.`);
+  expect(document.querySelector('.ui-help-more')?.textContent).toBe(`${GUIDE_ORDER.length - 1} more techniques come with later levels.`);
 });
 
 test('with no technique taught yet Help has no second half', () => {
   render(() => <HelpDialog basics feats={[]} taught={[]} review onClose={() => {}} />);
-  expect(screen.queryByRole('tab')).toBeNull();
+  expect(screen.queryByRole('radio')).toBeNull();
   expect(topics()).toEqual(['Basics', 'Controls']);
 });
 
@@ -67,7 +73,7 @@ test('before a level: the basics on a first one, the new clues, then the example
   const done = vi.fn();
   const first = render(() => <HelpDialog basics feats={[]} examples={[{ tech: 'single', id: 'need' }]} onClose={done} />);
   expect([over(), title()]).toEqual(['How to play · 1 of 8', 'Basics']); // three basics, four controls, one example
-  expect(screen.queryByRole('tab')).toBeNull();
+  expect(screen.queryByRole('radio')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
   expect(done).toHaveBeenCalledOnce();
@@ -94,7 +100,7 @@ test('a level with much that is new asks first: to the campaign, or on to its ca
   render(() => <HelpDialog basics={false} feats={['line', 'radius']} examples={[{ tech: 'inside', id: 'same' }]} much={{ what: '2 kinds of clue and 1 solving technique', leave }} onClose={done} />);
   expect(screen.getByRole('heading', { name: 'Much is new here' })).toBeTruthy();
   expect(screen.getByText('This level uses 2 kinds of clue and 1 solving technique you have not met yet.')).toBeTruthy();
-  expect(document.querySelector('.hb')).toBeNull();
+  expect(document.querySelector('.ui-help')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'To the campaign' }));
   expect(leave).toHaveBeenCalledOnce();
   fireEvent.click(screen.getByRole('button', { name: 'Play anyway' }));

@@ -2,7 +2,7 @@
 // little scene that plays in a loop and a line about it. Opened by the player (`review`: Help, or the menu) it has
 // the list of topics; by itself (a first level, a new bubble) only those cards.
 import { createSignal, Show } from 'solid-js';
-import { HelpBook } from '../../shared/HelpBook';
+import { HelpBook, HelpSwitch } from '../../shared/HelpBook';
 import { type Much, MuchNew } from '../../shared/MuchNew';
 import { leftHanded, setLeftHanded } from '../../shared/prefs';
 import { t } from '../i18n';
@@ -19,7 +19,6 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
   return (
     <Show when={asked()} fallback={<MuchNew much={h.much!} onStay={() => setAsked(true)} />}>
     <HelpBook
-      class="bubbles-book"
       title={h.mode ? t(`${h.mode}Title`) : h.review || h.basics ? t('tut.title') : h.feats.length === 1 ? t('tut.new1') : t('tut.newN')}
       contents={h.review}
       closable={h.review}
@@ -50,10 +49,7 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
               body: () => (
                 <>
                   <p>{touchScreen() ? t('touchHint') : t(h.mode === 'zen' ? 'hintZen' : h.mode === 'rush' ? 'hintRush' : 'hint')}</p>
-                  <label class="switch">
-                    <input type="checkbox" role="switch" checked={leftHanded()} onChange={(e) => setLeftHanded(e.currentTarget.checked)} />
-                    <span>{t('leftHanded')}</span>
-                  </label>
+                  <HelpSwitch label={t('leftHanded')} on={leftHanded()} onChange={setLeftHanded} />
                 </>
               ),
             }],

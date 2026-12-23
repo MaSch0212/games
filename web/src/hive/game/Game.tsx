@@ -1,6 +1,5 @@
 // One level of Hive on screen. A new level is a new instance: everything is set up on mount and released on cleanup.
 // The level in play is kept on the device after every move (state/progress.ts) and comes back paused.
-import { closesHelp } from '../../shared/dialog-keys';
 import { useNavigate } from '@solidjs/router';
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
 import { filterQuery } from '../../shared/LevelFilters';
@@ -334,8 +333,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
       holdStart: (x, y) => { if (blocked()) return; const k = hintKey(renderer!.hitAt(x, y)); if (k) peeked = true; renderer!.setHeld(k); },
       holdEnd: () => renderer!.setHeld(null),
       key: (e) => {
-        if (help()) { if (closesHelp(e) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); closeHelp(); } return; }
-        if (win() || done || !gameKey(e, overlayOpen)) return;
+        if (help() || win() || done || !gameKey(e, overlayOpen)) return;
         e.preventDefault();
         if (e.repeat) return; // held down: Escape from closing what lay over the board, or R, which would answer its own question
         switch (e.key) {

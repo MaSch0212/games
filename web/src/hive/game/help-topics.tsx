@@ -1,7 +1,7 @@
 // What Hive's help holds, as topics of the shared help viewer (shared/HelpBook.tsx): how to play (the basics, the
 // controls, a topic per clue) and the solving techniques, each technique's worked examples as cards with steps.
 import { Show } from 'solid-js';
-import type { HelpGroup, HelpTopic } from '../../shared/HelpBook';
+import { type HelpGroup, HelpSwitch, type HelpTopic } from '../../shared/HelpBook';
 import { Icon } from '../../shared/Icon';
 import { leftHanded, setLeftHanded } from '../../shared/prefs';
 import { TIERS } from '../core/classify.js';
@@ -37,10 +37,7 @@ const controlsTopic = (): HelpTopic => ({
         {id === 'pause' && <p>{t('swiftHelp')}</p>}
         {/* a touch screen's buttons stand at the side of the board: which side, here (shared with the other games) */}
         {id === CONTROLS[CONTROLS.length - 1] && touchScreen() && (
-          <label class="switch">
-            <input type="checkbox" role="switch" checked={leftHanded()} onChange={(e) => setLeftHanded(e.currentTarget.checked)} />
-            <span>{t('leftHanded')}</span>
-          </label>
+          <HelpSwitch label={t('leftHanded')} on={leftHanded()} onChange={setLeftHanded} />
         )}
       </>
     ),

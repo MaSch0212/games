@@ -1,5 +1,4 @@
 // Keyboard, swipes and taps (anywhere on the game screen). The arrow buttons: shared/play/ArrowPad.
-import { closesHelp } from '../../shared/dialog-keys';
 import type { Dir } from './session';
 
 const KEYS: Record<string, Dir> = {
@@ -10,7 +9,7 @@ const dirOf = (dx: number, dy: number): Dir => (Math.abs(dx) > Math.abs(dy) ? (d
 
 export type InputHandlers = {
   /** What is in front: the board, or a dialog (`win`: the win dialog itself, nothing over it). */
-  front(): 'board' | 'tutorial' | 'generating' | 'win' | 'dialog';
+  front(): 'board' | 'generating' | 'win' | 'dialog';
   /** pull: Shift held, or pull mode on (the handler decides). */
   move(dir: Dir, pull?: boolean): void;
   /** Turns pull mode on or off (P). */
@@ -18,7 +17,6 @@ export type InputHandlers = {
   undo(): void;
   restart(): void;
   tip(): void;
-  closeTutorial(): void;
   player(): { x: number; y: number; tile: number };
 };
 
@@ -33,7 +31,6 @@ export function bindInput(board: HTMLElement, h: InputHandlers): () => void {
   on(window, 'keydown', (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const front = h.front();
-    if (front === 'tutorial') { if (closesHelp(e)) h.closeTutorial(); return; } // Enter/Space activate the focused button
     if (front === 'generating' || front === 'dialog') return; // the dialog handles its own keys
     if (front === 'win') {
       if (e.key === 'r' || e.key === 'R') h.restart();

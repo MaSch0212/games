@@ -179,7 +179,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
     createEffect(() => {
       if (!props.active()) { stop(); return; }
       if (r) return;
-      r = createRenderer(canvas, stage, board, { silent: true });
+      r = createRenderer(canvas, stage, board, { silent: true, edge: 12 });
       if (reducedMotion) {
         const play = reset();
         if (props.id === 'open' || props.id === 'pause') for (const c of order) guess(board, play, c, !!board.honey[c]);

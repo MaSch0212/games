@@ -1,6 +1,6 @@
 // What lies over a page: menus, drawers, dialogs. They form a stack, and only the one on top hears Escape and the
 // Tab key. Each brings a veil over all that was there before, which takes the tap beside it (`dismiss`). When one closes, the focus goes back to what opened it. A page's own keys must stay quiet
-// while `overlayOpen()`, which also counts the dialogs not rebuilt yet (`.overlay`: the first start's, the help).
+// while `overlayOpen()`, which also counts the dialogs not rebuilt yet (`.overlay`: the first start's sound, What's new, the editors').
 import { onCleanup, onMount } from 'solid-js';
 import { sfx } from '../audio';
 
@@ -19,9 +19,7 @@ type Overlay = {
 const stack: Overlay[] = [];
 const oldDialog = () => !!document.querySelector('.overlay');
 /** Whether anything lies over the page: its keys do nothing then. */
-export const overlayOpen = () => stackOpen() || oldDialog();
-/** Whether something on the stack does; the older dialogs do not count. */
-export const stackOpen = () => stack.length > 0;
+export const overlayOpen = () => stack.length > 0 || oldDialog();
 /** Whether the one on top of everything is this one (a selector), for a key that works in it. */
 export const onTop = (which: string) => !oldDialog() && !!stack.at(-1)?.el()?.matches(which);
 

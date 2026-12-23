@@ -54,7 +54,8 @@ export function App() {
   return (
     <>
       <Festive />
-      <Router root={(props) => <>{props.children}<AchievementToast /><SoundSetup /><BetaNotice /><WhatsNew /><QuestionHost /></>}>
+      {/* (the beta notice comes first: a game's page asks at once whether it is still to come) */}
+      <Router root={(props) => <><BetaNotice />{props.children}<AchievementToast /><SoundSetup /><WhatsNew /><QuestionHost /></>}>
         <Route path="/" component={HomePage} />
         <Route path="/settings" component={SettingsPage} />
         <Route path="/leaderboard" component={LeaderboardPage} />

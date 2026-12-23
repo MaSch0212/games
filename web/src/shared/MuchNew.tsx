@@ -1,10 +1,12 @@
 // Before a level outside a game's campaign that brings much the player has not met (MUCH new things or more): the
 // question whether to learn them in the campaign first, which introduces them one at a time, or to play anyway (the
 // game's help then shows the new cards, shared/HelpBook.tsx). Each game says what is new, in its own words (`what`).
-import { onCleanup, onMount } from 'solid-js';
-import { appDialogOpen } from './dialog-keys';
+import { Show } from 'solid-js';
+import { firstStartDone } from './BetaNotice';
 import { createI18n } from './i18n';
-import { Icon } from './Icon';
+import { Button } from './ui/Button';
+import { Dialog } from './ui/Dialog';
+import { Pim } from './ui/Pim';
 
 /** So many new things in a level outside the campaign, and it asks before it starts. */
 export const MUCH = 3;
@@ -25,29 +27,19 @@ const { t } = createI18n({
 /** what: the new things, counted in the game's words ("3 kinds of clue and 2 solving techniques"). leave: to the campaign. */
 export type Much = { what: string; leave: () => void };
 
+/** Escape plays on, to the new cards. */
 export function MuchNew(props: { much: Much; onStay: () => void }) {
-  // Escape plays on, to the new cards. Caught before the game's own keys: there it closes the help, which marks every
-  // card as seen, the ones never shown too.
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape' || appDialogOpen()) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    if (!e.repeat) props.onStay();
-  };
-  onMount(() => window.addEventListener('keydown', onKey, true));
-  onCleanup(() => window.removeEventListener('keydown', onKey, true));
+  const due = firstStartDone();
   return (
-    <div class="overlay much-new" role="dialog" aria-modal="true" aria-labelledby="much-new-title">
-      <div class="dialog">
-        <Icon name="compass" />
-        <h2 id="much-new-title">{t('title')}</h2>
+    <Show when={due()}>
+      <Dialog label={t('title')} title={t('title')} picture={<Pim size={96} motion="bob" />} cross={false} veil={false} onClose={() => props.onStay()}
+        actions={<>
+          <Button icon="play" onClick={() => props.onStay()}>{t('stay')}</Button>
+          <Button ref={(el) => { el.dataset.autofocus = ''; }} kind="gold" icon="compass" onClick={() => props.much.leave()}>{t('campaign')}</Button>
+        </>}>
         <p>{t('text', { what: props.much.what })}</p>
         <p>{t('hint')}</p>
-        <div class="row">
-          <button type="button" class="primary" ref={(el) => queueMicrotask(() => el.focus())} onClick={() => props.much.leave()}>{t('campaign')}</button>
-          <button type="button" onClick={() => props.onStay()}>{t('stay')}</button>
-        </div>
-      </div>
-    </div>
+      </Dialog>
+    </Show>
   );
 }

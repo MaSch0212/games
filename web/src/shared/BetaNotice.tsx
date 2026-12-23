@@ -2,7 +2,7 @@
 // dialog tells them it is still in the works: its levels may change and its scores may be reset. Once per game and
 // browser (localStorage). Mounted once, in the router's root (App.tsx), so every game gets it by its games.json entry.
 import { useLocation } from '@solidjs/router';
-import { createEffect, createMemo, createRenderEffect, createResource, createSignal, Show } from 'solid-js';
+import { createEffect, createMemo, createResource, createSignal, onCleanup, Show } from 'solid-js';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
 import { soundSetupOpen } from './SoundSetup';
@@ -41,9 +41,9 @@ export function markBetaSeen(id: string) {
   if (!seen.includes(id)) localStorage.setItem(KEY, JSON.stringify([...seen, id]));
 }
 
-const [shown, setShown] = createSignal(false);
+const [waits, setWaits] = createSignal<() => boolean>(() => false);
 /** Whether the beta notice is open, about to open or not known yet (what comes after it, such as What's new, waits). */
-export const betaNoticeOpen = shown;
+export const betaNoticeOpen = () => waits()();
 
 /**
  * Whether the first start's own dialogs (sound, a beta's notice) are over: what a game opens by itself waits for them,
@@ -74,7 +74,9 @@ export function BetaNotice() {
     const g = due();
     if (g && !soundSetupOpen()) setOpen(g); // after the first start's sound setup
   });
-  createRenderEffect(() => setShown(games.loading || !!open() || !!due())); // (at once: What's new is drawn right after it)
+  // (asked each time, not told later: a game's page drawn in the same moment asks before any effect runs)
+  setWaits(() => () => games.loading || !!open() || !!due());
+  onCleanup(() => setWaits(() => () => false));
   const close = () => { const g = open(); if (g) markBetaSeen(g.id); setOpen(null); };
   return (
     <Show when={open()}>{(g) => <BetaDialog game={g().i18n?.[lang]?.title ?? g().title} onClose={close} />}</Show>

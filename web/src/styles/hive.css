@@ -31,21 +31,17 @@
 .hive-tut-stage { width: 100%; min-width: 0; height: 240px; contain: size; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .hive-tut-stage canvas { border-radius: 10px; }
 .hive-help .carousel-slide p { margin: 0; line-height: 1.4; max-width: 36ch; }
-/* the solving techniques' cards in the help (shared.css, "a game's help"): the honey left in a corner of a scene (lit
+/* the solving techniques' cards in the help (shared/HelpBook.tsx): the honey left in a corner of a scene (lit
    when the step counts it), the button that plays a step again in the other, and the line on which clues it works with */
 .hive-guide-stage { position: relative; }
-.hive-guide-left { position: absolute; left: 0.4rem; bottom: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.8rem;
-  background: var(--sunken); border: 2px solid transparent; color: var(--muted); }
-.hive-guide-left b { color: var(--accent-text); font-size: 0.95rem; }
-.hive-guide-left.on { border-color: #dca8ff; box-shadow: 0 0 8px rgba(220, 168, 255, 0.7); color: inherit; }
-:root[data-theme="light"] .hive-guide-left.on { border-color: #8a3fd1; box-shadow: none; }
-.hive-guide-any .i { width: 0.95em; height: 0.95em; vertical-align: -0.12em; color: #dca8ff; }
-:root[data-theme="light"] .hive-guide-any .i { color: #8a3fd1; }
-.hive-guide-again { position: absolute; right: 0.3rem; bottom: 0.2rem; width: 2.4rem; height: 2.4rem; min-height: 0; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
-.hive-guide-again .i { width: 1.05rem; height: 1.05rem; }
+.hive-guide-left { position: absolute; left: 0.4rem; bottom: 0.3rem; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: var(--ui-f-small);
+  background: var(--ui-sunken); border: 2px solid transparent; color: var(--ui-muted); }
+.hive-guide-left b { color: var(--ui-accent-text); font-size: 0.95rem; }
+.hive-guide-left.on { border-color: var(--ui-help-text); box-shadow: 0 0 8px color-mix(in srgb, var(--ui-help-text) 60%, transparent); color: inherit; }
+.hive-guide-any .i { width: 0.95em; height: 0.95em; vertical-align: -0.12em; color: var(--ui-help-text); }
 /* a phone on its side: the scene beside its text, so a card fits the short height without scrolling */
 @media (orientation: landscape) and (max-height: 520px) {
-  .dialog.hive-help { width: min(880px, 96vw); max-width: none; padding: 0.75rem 1rem; }
+  .dialog.hive-help { width: min(880px, 96vw); max-width: none; padding: 0.75rem 1rem 1.15rem; }
   /* no room for the title: the section names above the card say where one is */
   .hive-help h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .hive-help .carousel-marks { margin-right: 2.6rem; }

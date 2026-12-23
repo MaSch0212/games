@@ -194,7 +194,17 @@ it is there uses `Slot` (`shared/slot.tsx`), not `<Show when={props.x}>{props.x}
 ### `Dialog`
 
 For what needs the whole attention: won, help, a form. `picture` on top (at the left on a phone on its side), `actions` with the main button
-**last**. Without `onClose` only its buttons end it. `full` fills a phone's screen, `text="start"` for longer texts.
+**last**. Without `onClose` only its buttons end it; `veil={false}` where a tap beside it must not close it (Escape still does). `full` fills a phone's screen, `text="start"` for longer texts.
+
+### `HelpBook`
+
+A game's help (`shared/HelpBook.tsx`): topics with cards, each a scene, its words or steps. On a phone the list first, then the card; elsewhere
+the list beside it. A game hands over its topics and never asks for the layout. Purple (`--ui-help-text`) is the colour that explains: the step
+one is on. With `contents` and `closable` it is the help a player opens; without them the game opened it: no list, no cross, Skip (or Escape) and
+a last button that starts the level. A setting on a card is a `HelpSwitch`. A scene fills its box and draws what glows at its edge inside it.
+
+What a game opens by itself waits for the first start's dialogs (`firstStartDone()` in `shared/BetaNotice.tsx`), so they come one after the other.
+`MuchNew` asks before a level with much that is new; `BetaNotice` comes once per game in beta. Both are a `Dialog` that a tap beside it does not close.
 
 ### `Question`
 

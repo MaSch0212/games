@@ -1,5 +1,4 @@
 // One level of Bubbles on screen. A new level is a new instance: everything is set up on mount and released on cleanup.
-import { closesHelp } from '../../shared/dialog-keys';
 import { useNavigate } from '@solidjs/router';
 import { createEffect, createSignal, on, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
@@ -350,8 +349,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
     const detach = attachInput(canvas, {
       renderer: () => renderer!, blocked, aim: () => aim, setAim, fire: () => void fire(), swap,
       key: (e) => {
-        if (help()) { if (closesHelp(e)) { e.preventDefault(); closeHelp(); } return true; } // Enter: the focused button
-        if (overlayOpen() && !picking()) return true;
+        if (help() || (overlayOpen() && !picking())) return true;
         if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } return true; }
         if (e.altKey || win()) return true;
         if (L.powers && /^[1-3]$/.test(e.key)) { e.preventDefault(); const k = POWERS[Number(e.key) - 1]; arm(armed() === k ? null : k); return true; }

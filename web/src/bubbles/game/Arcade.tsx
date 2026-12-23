@@ -4,7 +4,6 @@ import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-
 import { loadBoards } from '../../leaderboard/LeaderboardPage';
 import { signInEnabled } from '../../shared/account';
 import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
-import { closesHelp } from '../../shared/dialog-keys';
 import { Icon } from '../../shared/Icon';
 import { playLayout } from '../../shared/layout';
 import type { LevelPage } from '../../shared/page';
@@ -176,8 +175,7 @@ export function Arcade(props: { mode: Mode }) {
     const detach = attachInput(canvas, {
       renderer: () => renderer!, blocked, aim: () => aim, setAim, fire: () => void fire(), swap,
       key: (e) => {
-        if (help()) { if (closesHelp(e)) { e.preventDefault(); closeHelp(); } return true; }
-        if (overlayOpen()) return true;
+        if (help() || overlayOpen()) return true;
         if (e.ctrlKey || e.metaKey || e.altKey || over()) return true;
         if ((e.key === 'r' || e.key === 'R') && rush) { e.preventDefault(); restart(); return true; }
         if ((e.key === 'f' || e.key === 'F') && rush) { e.preventDefault(); if (!e.repeat) hold(true); return true; }

@@ -21,6 +21,9 @@ import { HubExample, HubParts, ShelfParts } from './HubExample';
 import { PlayExample } from './PlayExample';
 import { Menu, MenuItem, MenuLine } from '../ui/Menu';
 import { Dialog } from '../ui/Dialog';
+import { BetaDialog } from '../BetaNotice';
+import { HelpBook, HelpSwitch, type HelpGroup } from '../HelpBook';
+import { MuchNew } from '../MuchNew';
 import { ask, QuestionHost } from '../ui/Question';
 import { Bubble } from '../ui/Bubble';
 import { Loading, PimLoading, Skeleton } from '../ui/Loading';
@@ -197,6 +200,32 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
         <Show when={open() === 'full'}><Dialog label="Help" title="How to play" full text="start" width={640} onClose={() => setOpen('')}><For each={Array.from({ length: 30 }, (_, i) => i)}>{(i) => <p>Line {i + 1} of a long text that scrolls while the title stays.</p>}</For></Dialog></Show>
         <Show when={open() === 'won'}><Dialog label="Solved" title="Solved!" picture={<Stars n={3} size={56} />} actions={<><Button icon="rotate-ccw" onClick={() => setOpen('')}>Again</Button><Button kind="gold" icon="play" onClick={() => setOpen('')}>Next level</Button></>}>48 moves in 1:23</Dialog></Show>
         <QuestionHost />
+      </div>
+    );
+  } },
+  { name: 'HelpBook, MuchNew, BetaNotice', view: () => {
+    const [open, setOpen] = createSignal<'' | 'help' | 'new' | 'much' | 'beta'>('');
+    const [on, setOn] = createSignal(false);
+    const close = () => setOpen('');
+    const how: HelpGroup = { id: 'how', label: 'How to play', topics: [
+      { id: 'basics', label: 'Basics', cards: ['Push every box onto a dot.', 'Only one box at a time.'].map((text) => ({ scene: () => <Pim size={120} />, body: () => <p>{text}</p> })) },
+      { id: 'controls', label: 'Controls', cards: [{ body: () => <><p>A card without a scene.</p><HelpSwitch label="Left-handed" on={on()} onChange={setOn} /></> }] },
+    ] };
+    const tech: HelpGroup = { id: 'tech', label: 'Solving techniques', short: 'Techniques', more: '3 more techniques come with later levels.', topics: [1, 2, 3, 4, 5].map((tier) => ({
+      id: `t${tier}`, label: `Technique ${tier}`, tier, note: 'From Easy on', cards: ['It has all its honey', 'It needs every cap'].map((title) => ({
+        title, scene: () => <Pim size={120} mood="happy" />, steps: ['The 1 counts one honey around it, and that one is found already.', 'So the others are empty.'], about: () => <p>Start where one clue says it all.</p>,
+      })),
+    })) };
+    return (
+      <div class="ui-page-row">
+        <Button onClick={() => setOpen('help')} sfx="open">Help</Button>
+        <Button onClick={() => setOpen('new')} sfx="open">Opened by itself</Button>
+        <Button onClick={() => setOpen('much')} sfx="open">Much is new</Button>
+        <Button onClick={() => setOpen('beta')} sfx="open">In beta</Button>
+        <Show when={open() === 'help'}><HelpBook title="Help" groups={[how, tech]} contents closable doneLabel="Got it" onClose={close} /></Show>
+        <Show when={open() === 'new'}><HelpBook title="Something new" groups={[{ ...how, topics: [how.topics[0]] }]} doneLabel="Let's go" onClose={close} /></Show>
+        <Show when={open() === 'much'}><MuchNew much={{ what: '3 kinds of clue and 2 solving techniques', leave: close }} onStay={close} /></Show>
+        <Show when={open() === 'beta'}><BetaDialog game="Hive" onClose={close} /></Show>
       </div>
     );
   } },

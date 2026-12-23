@@ -281,14 +281,14 @@ The icons in `web/public/` are drawn by `node tools/make-icons.mjs`.
 
 ## A game's help
 
-Every game explains itself in the same viewer (`web/src/shared/HelpBook.tsx`, styles in `shared.css`): topics, each
-with cards (a scene that plays, a line or numbered steps), in one or two groups shown as tabs. Opened by the player
+Every game explains itself in the same viewer (`web/src/shared/HelpBook.tsx`, styles in `help-book.css` beside it): topics, each
+with cards (a scene that plays, a line or numbered steps), in one or two groups with a choice between them. Opened by the player
 (Help in a level, How to play on the overview) it has its contents: on a phone the whole screen, first the list of
 topics and then one card at a time, with a way back to the list; on a tablet or desktop a dialog with the list at the
 left and the card beside it. The reader lays itself out by its own size (container queries): the scene above the
 words or beside them, a card's steps one at a time in a box or as a list in which the ones read stay. Opened by the
 game (a first level, something new in a level) it shows only those cards, counted in the header, without list or
-tabs, and with Skip in the corner until the last card (skipped cards count as seen and are in Help). A level
+choice, and with Skip in the corner until the last card (skipped cards count as seen and are in Help). A level
 outside the campaign (not one of the player's own) that brings three new things or more asks first whether to learn
 them in the campaign (`shared/MuchNew.tsx`: "To the campaign" or "Play anyway"; each game counts what is new in its
 own words). Next, the arrow keys and a swipe go through a card's steps, then the topic's cards, then the next topic. A game

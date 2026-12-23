@@ -8,7 +8,7 @@
 .bubbles-tut-stage canvas { border-radius: 10px; }
 /* a phone on its side: the scene beside its title and line, as Hive's help does, so a card fits the short height */
 @media (orientation: landscape) and (max-height: 520px) {
-  .dialog.bubbles-help { width: min(820px, 96vw); max-width: none; padding: 0.75rem 1rem; }
+  .dialog.bubbles-help { width: min(820px, 96vw); max-width: none; padding: 0.75rem 1rem 1.15rem; }
   /* no room for the title: the section names above the card say where one is */
   .bubbles-help:has(.carousel) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bubbles-help .carousel-marks { margin-right: 2.6rem; }
@@ -26,10 +26,6 @@
 
 /* Endless: the difficulty as a row of chips, coloured like the tiers */
 
-/* the help's stars card: the meter above its scene, in the scene's box (a level's own rules for its meter, which a
-   phone on its side moves to the edge of the screen, do not reach this one) */
 .bubbles-tut-stage.short { height: calc(300px - 2.6rem); }
-.dialog.hb .hb-stage > .bubbles-tut-stage.short { height: auto; }
-.dialog.hb .hb-stage > .bubbles-meter { position: relative; inset: auto; flex: none; margin: 1.5rem auto 0.3rem; width: min(86%, 300px); }
 
 .playbar { position: relative; }

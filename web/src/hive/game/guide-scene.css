@@ -1,0 +1,2 @@
+/* the button that plays a step of a technique's scene again (GuideScene.tsx), in the scene's corner */
+.hive-guide-again.ui-btn { position: absolute; right: 10px; bottom: 10px; width: 44px; height: 44px; min-height: 0; box-shadow: 0 3px 0 var(--ui-edge), var(--ui-shine); }

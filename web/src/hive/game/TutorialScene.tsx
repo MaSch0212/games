@@ -55,7 +55,7 @@ export function TutorialScene(props: { id: string; active: () => boolean }) {
     createEffect(() => {
       if (!props.active()) { stop(); return; }
       if (r) return;
-      r = createRenderer(canvas, stage, board, { silent: !sc.win && !sc.total });
+      r = createRenderer(canvas, stage, board, { silent: !sc.win && !sc.total, edge: 12 });
       if (reducedMotion) { const play = start(); for (const c of order) guess(board, play, c, !!board.honey[c]); r.load(play); return; }
       void loop(++run);
     });

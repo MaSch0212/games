@@ -156,13 +156,15 @@ export function lineText(board, line) {
  * zoomed and moved freely, the gaps given to setOutline() drawn as
  * outlines; every cell shows what it holds (a capped one under a see-through cap), setBoard() swaps the board of the
  * same frame, setSlots() shows the spots a line clue may go, frameView() brings positions into view, and pick() tells
- * what is under a point. Returns the renderer's methods; the caller owns
+ * what is under a point. opts.edge: CSS px kept clear round the board (4; more where a tip's ring, which glows past its
+ * cell, may be at the very edge). Returns the renderer's methods; the caller owns
  * the play state and passes it with load().
  */
 export function createRenderer(canvas, stage, board, opts = {}) {
   const ctx = canvas.getContext('2d');
   const layer = document.createElement('canvas');
   const lctx = layer.getContext('2d');
+  const edge = opts.edge ?? 4;
   let C = PALETTE[theme()];
   // the help cards' small boards stay plain: they show what a cell means
   const deco = opts.silent ? null : holiday();
@@ -314,7 +316,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     for (const cv of [canvas, layer]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
     const before = unit();
-    fit = fitted = Math.max(4, Math.min((W - IL - IR - 8) / BW, (H - IT - IB - 8) / BH, opts.silent ? FIT_SMALL : FIT_MAX));
+    fit = fitted = Math.max(4, Math.min((W - IL - IR - 2 * edge) / BW, (H - IT - IB - 2 * edge) / BH, opts.silent ? FIT_SMALL : FIT_MAX));
     zoom = Math.min(zoom, maxZoom());
     if (before !== unit()) sprites.clear();
     if (focusOn) applyFocus();

@@ -8,7 +8,8 @@
 // other way), and the body gets the step it is on.
 import { createEffect, createSignal, For, type JSX, onCleanup, onMount, Show } from 'solid-js';
 import { createI18n } from './i18n';
-import { Icon } from './Icon';
+import { Button } from './ui/Button';
+import './carousel.css';
 
 const { t } = createI18n({
   en: { back: 'Back', next: 'Next', card: 'Card {n} of {m}', sections: 'Topics', close: 'Close' },
@@ -29,7 +30,7 @@ export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: ()
     if (!out.length || out[out.length - 1].label !== s.section) out.push({ label: s.section, first: k });
     return out;
   }, []);
-  let primary!: HTMLButtonElement;
+  let primary: HTMLElement | undefined;
   /** To card k, at its first step (or `at`). */
   const go = (k: number, at = 0) => {
     if (k < 0 || k >= n() || k === i()) return;
@@ -82,7 +83,7 @@ export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: ()
       }}
     >
       <Show when={props.onClose}>
-        {(close) => <button type="button" class="carousel-close" aria-label={t('close')} title={t('close')} onClick={() => close()()}><Icon name="x" /></button>}
+        {(close) => <Button shape="round" class="carousel-close" icon="x" label={t('close')} sfx="close" onClick={() => close()()} />}
       </Show>
       <Show when={sections().length > 1}>
         <nav class="carousel-marks" ref={marks} aria-label={t('sections')} onScroll={ends}>
@@ -122,13 +123,13 @@ export function Carousel(props: { slides: Slide[]; doneLabel: string; onDone: ()
       </div>
       <div class="carousel-nav">
         <Show when={n() > 1 || stepsOf(0) > 1}>
-          <button type="button" class="carousel-back icon-only" aria-label={t('back')} title={t('back')} disabled={atStart()} onClick={() => turn(-1)}><Icon name="chevron-left" /></button>
+          <Button shape="round" icon="chevron-left" label={t('back')} disabled={atStart()} onClick={() => turn(-1)} />
           <div class="carousel-dots" aria-hidden="true">
             <For each={props.slides}>{(_, k) => <span classList={{ on: k() === i() }} onClick={() => go(k())} />}</For>
           </div>
         </Show>
-        <Show when={!atEnd()} fallback={<button ref={primary} type="button" class="primary" onClick={() => props.onDone()}>{props.doneLabel}</button>}>
-          <button ref={primary} type="button" class="primary icon-only" aria-label={t('next')} title={t('next')} onClick={() => turn(1)}><Icon name="chevron-right" /></button>
+        <Show when={!atEnd()} fallback={<Button ref={(el) => { primary = el; }} kind="gold" sfx="close" onClick={() => props.onDone()}>{props.doneLabel}</Button>}>
+          <Button ref={(el) => { primary = el; }} kind="gold" shape="round" icon="chevron-right" label={t('next')} onClick={() => turn(1)} />
         </Show>
       </div>
     </div>
