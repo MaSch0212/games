@@ -1,0 +1,14 @@
+.ui-edit-menu-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s3); }
+.ui-edit-menu-head > div { display: grid; gap: 3px; min-width: 0; text-align: right; }
+.ui-edit-menu-head strong { font-size: 18px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.ui-edit-menu-head small { color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 600; }
+.ui-edit-menu-in { display: grid; gap: 14px; }
+/* two or four in two columns, else three in the first row and the rest below */
+.ui-edit-actions { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 10px; }
+.ui-edit-actions > .ui-btn { grid-column: span 2; width: 100%; height: 62px; font-size: 14px; }
+.ui-edit-actions:is([data-n="2"], [data-n="4"]) > .ui-btn, .ui-edit-actions[data-n="5"] > .ui-btn:nth-child(n + 4) { grid-column: span 3; }
+.ui-edit-extra { box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--ui-line); border-radius: var(--ui-r-tile); background: var(--ui-well); }
+.ui-btn.ui-edit-keep { width: 100%; min-height: 50px; border-radius: var(--ui-r-tile); font-size: 17px; }
+.ui-edit-app { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-top: 14px; margin-top: 2px; border-top: 1px solid var(--ui-panel-line); }
+.ui-edit-app .ui-btn { width: 100%; height: 46px; }
+.ui-edit-menu .ui-menu-item { min-height: 46px; justify-content: flex-start; }

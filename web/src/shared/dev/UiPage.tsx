@@ -19,6 +19,7 @@ import { RangeBar, type Range } from '../ui/RangeBar';
 import { Drawer } from '../ui/Drawer';
 import { HubExample, HubParts, ShelfParts } from './HubExample';
 import { PlayExample } from './PlayExample';
+import { EditExample, EditParts } from './EditExample';
 import { Menu, MenuItem, MenuLine } from '../ui/Menu';
 import { Dialog } from '../ui/Dialog';
 import { BetaDialog } from '../BetaNotice';
@@ -290,6 +291,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       <For each={HOLIDAYS}>{(h) => <><Card lit label={h} edge={<HolidayEdge on={h} />}><b>Next up</b><br />Level 60</Card><div data-holiday={h}><Card href="/dev/ui" class="ui-holiday-card">{HOLIDAY_ICON[h]} {h}</Card></div></>}</For>
     </div>
   ) },
+  { name: 'Level editor: EditFrame, ToolSheet (whole: /dev/ui?edit)', view: () => <EditParts /> },
   { name: 'Overview: LevelCard, TodayCard, LevelTile, LevelFilter (whole: /dev/ui?hub)', view: () => <HubParts /> },
   { name: 'AppPage over a level', view: () => {
     const [over, setOver] = createSignal(false), [tab, setTab] = createSignal('one');
@@ -380,7 +382,7 @@ function Example() {
 
 export default function UiPage() {
   const [query] = useSearchParams();
-  return <Show when={query.hub === undefined} fallback={<HubExample />}><Show when={query.play === undefined} fallback={<PlayExample />}><Show when={query.page === undefined} fallback={<Example />}><Parts /></Show></Show></Show>;
+  return <Show when={query.hub === undefined} fallback={<HubExample />}><Show when={query.play === undefined} fallback={<PlayExample />}><Show when={query.edit === undefined} fallback={<EditExample />}><Show when={query.page === undefined} fallback={<Example />}><Parts /></Show></Show></Show></Show>;
 }
 
 function Parts() {

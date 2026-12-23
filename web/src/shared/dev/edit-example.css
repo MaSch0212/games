@@ -1,0 +1,5 @@
+.ui-example-room { position: absolute; inset: 0; display: grid; place-items: center; }
+.ui-example-grid { display: grid; grid-template-columns: repeat(var(--cols), 1fr); height: 100%; max-width: 100%; aspect-ratio: 10 / 12; touch-action: none; cursor: crosshair; }
+.ui-example-grid > i { border: 1px dotted var(--ui-line); }
+.ui-example-swatch { display: block; width: 30px; height: 30px; border-radius: 6px; }
+.ui-example-extra { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; }

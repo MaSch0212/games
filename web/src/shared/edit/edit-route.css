@@ -1,0 +1,2 @@
+.ui-edit-gone { position: fixed; inset: 0; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); overflow-y: auto; color: var(--ui-text); font-size: var(--ui-f); }
+.ui-edit-gone > .ui-state { align-self: center; justify-self: center; width: 100%; max-width: 420px; }

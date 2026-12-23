@@ -1,0 +1,6 @@
+/* three answers below each other, the one that loses nothing first */
+.ui-leave .ui-dialog-actions { flex-flow: column nowrap; }
+.ui-leave .ui-dialog-actions .ui-btn { flex: none; width: 100%; }
+.ui-leave-lose { color: var(--ui-danger-text); }
+[data-layout="phone-side"] .ui-leave .ui-dialog-actions { flex-flow: row-reverse nowrap; }
+[data-layout="phone-side"] .ui-leave .ui-dialog-actions .ui-btn { flex: 1 1 0; width: auto; }

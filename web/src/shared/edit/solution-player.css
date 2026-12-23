@@ -1,0 +1,18 @@
+.ui-solution { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ui-solution-line { min-width: 0; }
+.ui-solution-at { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-s3); font-size: var(--ui-f); line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ui-solution-at strong { font-weight: 700; }
+.ui-solution-at span { color: var(--ui-muted); font-size: 15px; font-weight: 600; }
+.ui-solution .ui-slider { max-width: none; }
+.ui-solution-steps { display: flex; justify-content: space-between; gap: 8px; }
+
+/* on its side: the line below the board, the buttons in the column of the tools (the frame's grid places both) */
+[data-play="phone-side"] .ui-solution { display: contents; }
+[data-play="phone-side"] .ui-solution-line { grid-area: line; display: flex; align-items: center; gap: 14px; }
+[data-play="phone-side"] .ui-solution-at { flex: none; gap: 8px; }
+[data-play="phone-side"] .ui-solution-steps { grid-area: foot; flex-direction: column; }
+
+/* larger screens: below the board, the buttons beside the line */
+:is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-solution { flex-direction: row; align-items: center; gap: 24px; width: 100%; max-width: 860px; margin: 0 auto; }
+:is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-solution-line { flex: 1; }
+:is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-solution-steps { gap: 10px; }

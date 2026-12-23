@@ -128,7 +128,7 @@ All of it is off when the player turned decorations off in the settings.
 
 ## Parts
 
-One heading for each file in `web/src/shared/ui/` and `web/src/shared/page/` (a test checks it).
+One heading for each file in `web/src/shared/ui/`, `page/`, `play/`, `hub/` and `edit/` (a test checks it).
 
 ### `Button`
 
@@ -455,6 +455,58 @@ The week shown, with the ones before and after at its sides and all of them in a
 
 Who plays today's challenge, in the order the server gives. The player's own row stands at the bottom, in its own colours (`--ui-me-*`), until today's is solved. Without a
 connection the others are missing, never old names in their place.
+### `EditFrame`
+
+The frame of every level editor: back, name and result, the tools near the thumb, More and Play round the board, the same control in the same place in every game.
+A game gives its `ToolGroup`s, its board and what it can do; only `edit-frame.css` moves things. `useEditor` (`edit/editor.ts`) does the rest for all three: undo and redo of
+any level value (`history.ts`: one stroke is one step, a name is none), Save, Play, a copy, sharing, the question before changes are lost, and the keys Z, Y and S. `strokes.ts` tells drawing
+from zooming, moving and erasing, so that two fingers never draw. Erase is a tool with its own button (`eraser`). `under` and `onRoom` are as in `PlayFrame`. A tap on the board that
+closes a bubble draws nothing. Escape closes what is open and then leads back like the arrow. An example to draw on: `/dev/ui?edit=1` (`&named`, `&state=bad`, `&state=shared`, `&open=solution`, `&left`, …).
+
+### `EditRoute`
+
+The page around an editor: another level is another editor, the first save of a new one is not, and a level that is not there is said, never an empty editor.
+
+### `ToolSheet`
+
+An editor's tools in their groups: a panel on larger screens, a row of those used last and a sheet with all on a phone. The picked one is gold and stands first in the row, its name shown for a moment.
+Pictures that say little get their names below (`named`). A group with a choice of its own (`own`: Bubbles' colours) takes the row; `columns` lets short groups stand side by side.
+
+### `EditDrawer`
+
+What a phone's editor opens: from the bottom upright, from the edge at the tools on its side, so the board stays in view.
+
+### `EditMenu`
+
+More in an editor: share, generate, solution, the game's own, clear, how it works, and the app's below the line. Clear does not ask, as Undo brings everything back.
+
+### `SolutionPlayer`
+
+The best solution in place of the drawing tools: a slider to any move, Start, Back, Next and Play. The game shows the move it is told (`at`) and nothing else.
+
+### `Problems`
+
+The line below an editor's name: difficulty and result, or in red how much is missing, which opens as a bubble without moving anything. Every problem is a sentence that says what to do.
+
+### `ShareDialog`
+
+Sharing for good: picture, the level's name, the player's name. Signed out it offers to sign in (the level is saved first), and what fails is said in it with all that was typed still there.
+
+### `LeaveDialog`
+
+Before changes are lost: Save and leave, Leave without saving, Keep building. `useEditor` asks for every way out: back, Escape, the browser's back. Closing the tab is the browser's own question.
+
+### `GenerateDialog`
+
+The options of a new level, the wait and "No level found", one after the other. The game gives its difficulties, sizes and features (`GenerateOf`) and the work (`make`), and puts the result on the board as one step.
+
+### `HowTo`
+
+How an editor works, a scene and a sentence or two per card. By itself the first time, then from More.
+
+### `Hint`
+
+A line over the board about the tool in use. Closed once, it never comes back.
 
 ## Adding something
 

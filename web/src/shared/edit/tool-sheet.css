@@ -1,0 +1,57 @@
+/* a tool: its picture on a small raised tile, gold while it is in use */
+.ui-edit-tile {
+  all: unset; box-sizing: border-box; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-width: 0; width: var(--tile); height: var(--tile); padding: 3px;
+  color: var(--ui-text-2); font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.1; text-align: center; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  border: 1px solid var(--ui-card-line); border-radius: 13px; background: linear-gradient(var(--ui-card-top), var(--ui-card-bottom)); box-shadow: 0 3px 0 var(--ui-edge), var(--ui-shine);
+}
+.ui-edit-tile[aria-checked="true"] { padding: 2px; color: var(--ui-note-text); border: 2px solid var(--ui-accent); background: linear-gradient(var(--ui-note-top), var(--ui-note-bottom)); }
+.ui-edit-tile:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ui-edge), var(--ui-shine); }
+.ui-edit-tile:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
+@media (hover: hover) { .ui-edit-tile:hover { filter: brightness(1.07); } }
+.ui-edit-pic { flex: 0 1 auto; min-height: 0; display: grid; place-items: center; width: 34px; height: 34px; pointer-events: none; }
+.ui-edit-pic > * { max-width: 100%; max-height: 100%; }
+.ui-edit-pic img { width: 100%; height: 100%; object-fit: contain; border-radius: 5px; }
+.ui-edit-tile-name { max-width: 100%; overflow-wrap: anywhere; hyphens: auto; }
+
+.ui-edit-groups { --tile: 46px; --gap: 6px; display: flex; flex-wrap: wrap; gap: 16px 20px; }
+.ui-edit-group { flex: none; min-width: 0; max-width: 100%; }
+.ui-edit-group-wide { flex: 1 0 100%; }
+.ui-edit-group h3 { margin: 0 0 7px; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 600; line-height: 1.15; }
+.ui-edit-tiles { display: grid; grid-template-columns: repeat(var(--cols, auto-fill), var(--tile)); gap: calc(var(--gap) + 1px) var(--gap); }
+.ui-edit-group-wide .ui-edit-tiles { justify-content: space-between; }
+.ui-edit-group-wide .ui-edit-tiles:not(.ui-edit-tiles-named) { justify-content: start; }
+.ui-edit-tiles-named { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 10px 8px; }
+.ui-edit-tile-named { width: 100%; height: 78px; padding: 6px 2px 5px; }
+.ui-edit-tile-named[aria-checked="true"] { padding: 5px 1px 4px; }
+.ui-edit-group:not(.ui-edit-group-wide) .ui-edit-tiles-named { width: calc(var(--cols) * 84px); max-width: 100%; }
+
+/* the sheet's list scrolls; its lower edge fades, so it is seen that there is more */
+.ui-edit-scroll { min-height: 0; margin: -4px -12px calc(-1 * var(--ui-s5)); padding: 4px 12px 34px; overflow-y: auto; overscroll-behavior: contain; mask-image: linear-gradient(black calc(100% - 34px), transparent); }
+
+/* ---- the row at hand on a phone ---- */
+.ui-edit-row { --tile: 46px; position: relative; display: flex; gap: 5px; min-width: 0; min-height: 0; }
+.ui-edit-row .ui-edit-tiles { flex: 1; min-width: 0; display: flex; gap: 5px; }
+.ui-edit-row .ui-edit-tile { flex: 0 1 var(--tile); }
+.ui-btn.ui-edit-all { flex: none; gap: 3px; width: 60px; height: 46px; border-radius: 13px; }
+.ui-edit-all .ui-i { width: 22px; height: 22px; }
+.ui-edit-all .ui-edit-all-more { width: 14px; height: 14px; color: var(--ui-muted); }
+.ui-edit-all .ui-edit-pic { width: 28px; height: 28px; }
+.ui-edit-said { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); display: grid; justify-items: center; pointer-events: none; }
+.ui-edit-said > span { max-width: 100%; box-sizing: border-box; padding: 7px 14px; border: 1px solid var(--ui-panel-line); border-radius: var(--ui-r-round); background: var(--ui-panel-bottom); box-shadow: var(--ui-shadow); color: var(--ui-text); font-size: var(--ui-f-small); font-weight: 600; line-height: 1.15; animation: ui-edit-said var(--ui-t-in) ease-out; }
+@keyframes ui-edit-said { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .ui-edit-said > span { animation: none; } }
+
+[data-play="phone-side"] :is(.ui-edit-row, .ui-edit-row .ui-edit-tiles) { flex-direction: column; gap: 7px; }
+[data-play="phone-side"] .ui-edit-row .ui-edit-tile { flex: 0 1 var(--tile); min-height: 0; }
+[data-play="phone-side"] .ui-btn.ui-edit-all { width: 46px; }
+[data-play="phone-side"] .ui-edit-all .ui-edit-all-more { display: none; }
+[data-play="phone-side"] .ui-edit-said { left: auto; right: calc(100% + 10px); top: 0; bottom: auto; height: 46px; align-content: center; width: max-content; }
+[data-play="phone-side"] [data-hand="left"] .ui-edit-said { right: auto; left: calc(100% + 10px); }
+
+/* ---- the panel on larger screens ---- */
+[data-play="tablet"] .ui-edit-groups { --tile: 44px; --gap: 4px; justify-content: space-between; gap: 10px 16px; }
+[data-play="tablet"] .ui-edit-tile-named { height: 72px; }
+[data-play="tablet-side"] .ui-edit-groups { --tile: 42px; --gap: 5px; gap: 14px; }
+[data-play="desktop"] .ui-edit-groups { --tile: 40px; --gap: 5px; gap: 14px; }
+:is([data-play="tablet-side"], [data-play="desktop"]) .ui-edit-tile-named { height: 74px; }
+:is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-edit-tile:not(.ui-edit-tile-named) { border-radius: 11px; }

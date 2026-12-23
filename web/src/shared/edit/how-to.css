@@ -1,0 +1,11 @@
+.ui-how-scene { position: relative; display: grid; place-items: center; box-sizing: border-box; height: 160px; overflow: hidden; border-radius: 16px; background: var(--ui-sunken); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3); }
+.ui-how-text { min-height: 92px; margin: 14px 0 0; font-size: 17px; line-height: 1.4; }
+.ui-how-dots { display: flex; justify-content: center; }
+.ui-how-dots button { all: unset; display: grid; place-items: center; min-width: 26px; height: 32px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ui-how-dots button:focus-visible { outline: 2px solid var(--ui-accent-text); border-radius: 8px; }
+.ui-how-dots i { width: 9px; height: 9px; border-radius: 5px; background: var(--ui-off); transition: width var(--ui-t-press); }
+.ui-how-dots [aria-current] i { width: 24px; background: var(--ui-accent); }
+/* on its side: the scene beside the words, so nothing scrolls */
+[data-layout="phone-side"] .ui-how .ui-dialog-text { display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 18px; }
+[data-layout="phone-side"] .ui-how-scene { grid-row: 1 / span 2; }
+[data-layout="phone-side"] .ui-how-text { margin: 0; }
