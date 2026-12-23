@@ -1,0 +1,5 @@
+.ui-year { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 16px 8px; margin: 0 0 14px; }
+.ui-year > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; align-items: center; min-width: 0; text-align: center; }
+.ui-year dd { margin: 0; font-size: var(--ui-f-dialog); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ui-year dt { color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.2; }
+.ui-year-since { color: var(--ui-muted); font-size: var(--ui-f-small); }

@@ -32,8 +32,11 @@ test('the lights hang along the top at Christmas only', () => {
   expect(render(() => <HolidayTop on="easter" />).container.innerHTML).toBe('');
 });
 
-test.each(HOLIDAYS)('the card of %s can be read', (h) => {
+test.each(HOLIDAYS)('the card and the board of %s can be read', (h) => {
   const v = cssVars(css, `[data-holiday="${h}"]`);
   const ink = cssVars(css, ':root')['--ui-holiday-ink'];
-  for (const c of ['--ui-holiday-top', '--ui-holiday-bottom']) expect(contrast(ink, v[c])).toBeGreaterThanOrEqual(4.5);
+  for (const c of ['--ui-holiday-top', '--ui-holiday-bottom', '--ui-holiday-board-top', '--ui-holiday-board-bottom']) {
+    expect(contrast(ink, v[c])).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(v['--ui-holiday-soft'], v[c])).toBeGreaterThanOrEqual(4.5);
+  }
 });

@@ -1,9 +1,11 @@
 // The Levels tab: the level to play next, today's challenge, a holiday that is on, the totals (where there is room), and
 // every level of the campaign in one list.
-import { createMemo, Show } from 'solid-js';
+import { children, createMemo, Show } from 'solid-js';
 import { filterQuery, goalText, nextUpOf } from '../LevelFilters';
 import { Icon } from '../Icon';
 import { layout } from '../layout';
+import { HolidayEdge } from '../page/HolidayEdge';
+import { filled } from '../slot';
 import { Card } from '../ui/Card';
 import { Loading, Skeleton } from '../ui/Loading';
 import { Badges, Stars } from '../ui/Signs';
@@ -50,7 +52,7 @@ function levels(hub: Hub) {
         const level = () => list()[u().i], playing = () => !u().goal && !!game.inPlay?.(level()), result = () => (u().goal ? game.result(level()) : null);
         return (
           <LevelCard href={`${game.path}/level/${u().i + 1}`} kicker={u().goal ? goalText(u().goal!, second) : t(playing() ? 'inPlay' : 'nextUp')} title={t('level', { n: u().i + 1 })}
-            tier={game.tier(level())} picture={game.picture(level())} play={t(playing() ? 'resume' : 'play')}>
+            tier={game.tier(level())} picture={game.picture(level())} play={t(playing() ? 'resume' : 'play')} edge={<HolidayEdge />}>
             <Show when={result()}>{(r) => <span class="ui-next-result"><Stars n={r().stars} tip={r().tip} /><Badges first={r().first ? game.badges.first : undefined} second={r().second ? game.badges.second : undefined} /></span>}</Show>
           </LevelCard>
         );
@@ -64,14 +66,26 @@ function levels(hub: Hub) {
       <span><b class="ui-total-second"><Icon name="badge-star" class="ui-i" />{totals().second}</b>{game.badges.second}</span>
     </Card>
   );
-  const season = () => game.season?.();
+  /** What has its season stands right below the next level on small screens and an upright tablet, where it takes the totals' place; elsewhere after today's challenge. */
+  const Aside = () => {
+    const season = children(() => game.season?.());
+    const has = () => filled(season.toArray());
+    const wide = () => layout() === 'tablet-side' || layout() === 'desktop';
+    return (
+      <>
+        <NextUp />
+        <Show when={!wide()}>{season()}</Show>
+        <TodayCard game={game} />
+        <Show when={wide()}>{season()}</Show>
+        <Show when={wide() || (layout() === 'tablet' && !has())}><Totals /></Show>
+      </>
+    );
+  };
   return {
     corner: () => <Show when={layout() === 'phone-side'}><LevelFilter hub={hub} /></Show>,
     // upright, a filter leaves the matching levels alone on the page
     aside: () => (
-      <Show when={list().length && !(upright() && filters.active())}>
-        <NextUp /><TodayCard game={game} />{season()}<Show when={layout() !== 'phone' && layout() !== 'phone-side'}><Totals /></Show>
-      </Show>
+      <Show when={list().length && !(upright() && filters.active())}><Aside /></Show>
     ),
     main: () => (
       <Loading when={source.state() === 'loading'} label={t('loading')} shapes={<><Skeleton height={44} width="60%" /><Skeleton height={320} /></>}>

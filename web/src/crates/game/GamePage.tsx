@@ -50,12 +50,11 @@ export function GamePage() {
       // each level from its day on (an Advent door from its date), by this device's date, like a daily challenge
       const today = localToday(now());
       const found = await asked(findHolidayLevel(params.id!), holidayState);
-      if (!found || (!isOpen(found, today) && !testing())) return redirect('/crates');
+      if (!found || (!isOpen(found, today) && !testing())) return redirect('/crates#holidays');
       const next = nextHolidayLevel(found, today);
       const holiday = tr('holiday.', found.holiday);
       const name = found.holiday === 'christmas' ? t('holidayDoorNo', { holiday, year: found.year, n: found.n }) : t('holidayNo', { holiday, year: found.year, n: found.n });
-      // while the holiday is on its levels are on the Levels tab, afterwards on Challenges, Holidays
-      return { mode: 'holiday', def: { ...holidayDef(found), name }, next: next?.id, past: found.to < today };
+      return { mode: 'holiday', def: { ...holidayDef(found), name }, next: next?.id };
     }
     if (kind === 'lab') {
       const index = (await loadCampaign()).findIndex((l) => l.id === params.id);
@@ -71,7 +70,7 @@ export function GamePage() {
   // what the address says of the level, before it is there
   const kind = () => location.pathname.split('/')[2];
   const known = () => (kind() === 'level' ? { kind: t('level'), name: params.n! } : kind() === 'daily' ? { kind: t('tabDaily'), name: titleDate(params.date!, { day: 'numeric', month: 'short' }) } : undefined);
-  const back = () => backOf(kind() === 'shared' || kind() === 'mine' ? 'shared' : kind() === 'daily' ? 'daily' : kind() === 'endless' ? 'endless' : 'campaign');
+  const back = () => backOf(kind() === 'shared' || kind() === 'mine' ? 'shared' : kind() === 'daily' ? 'daily' : kind() === 'holiday' ? 'holiday' : kind() === 'endless' ? 'endless' : 'campaign');
   return (
     <PlayLoad of={location.pathname} load={load} level={known()} back={back()} others={kind() === 'shared' ? back() : undefined} game="crates">
       {(l) => <Game level={l} />}

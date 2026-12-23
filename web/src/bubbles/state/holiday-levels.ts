@@ -1,7 +1,7 @@
 // Bubbles' holiday levels: the same holidays, counts and opening days as Crates' (24 for the big holidays, 4 on the
 // one-day ones, Medium to Master; at Christmas level n opens on n December), made by the server a month ahead
-// (core/server.js, server/internal/daily/bubbles.go). While a holiday is on its board is on top of the Levels tab,
-// afterwards on Challenges, Holidays. The last list from the server is kept on the device, so they play offline too.
+// (core/server.js, server/internal/daily/bubbles.go). While a holiday is on, a card on the Levels tab leads to
+// its board on Challenges, Holidays, where it stays afterwards. The last list from the server is kept on the device, so they play offline too.
 // "Today" is the date on this device, like for Crates'.
 import type { HolidayId } from '../../shared/holiday';
 import { createServerList } from '../../shared/server-list';

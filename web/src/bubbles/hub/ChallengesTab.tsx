@@ -1,24 +1,19 @@
-// The "Challenges" tab, like Crates': a switch between the daily challenges and the holiday levels (#daily,
-// #holidays, so coming back from a level shows the same one). Bubbles' own Rush is ui/Rush.tsx.
+// The daily challenges, under Challenges (#daily).
 //
 // Daily: today's challenge on top, then one week at a time as a string of seven bubbles, Monday to Sunday, growing with
 // the difficulty (Medium on Monday to Master on Sunday). A bubble fills with colour once its level is won and tells
 // whether it was won on the day; days to come are empty glass. The week's special bubble names its theme.
-// Holidays: the holiday that is on (its board, also on top of the Levels tab), then those that are over, one at a time.
 import { A } from '@solidjs/router';
 import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
 import { now } from '../../shared/holiday';
 import { previousPage } from '../../shared/page';
-import { HOLIDAY_LEVELS } from '../../crates/core/holidays.js';
 import { formatDate } from '../../crates/dates';
 import { levelPicture } from '../game/level-picture';
 import { t, tr } from '../i18n';
 import { Badges, Pips, Stars } from '../Stars';
 import { dailyState, localToday, refreshDaily, streak, todaysDaily, weeks, type BubbleDaily, type Week } from '../state/daily';
-import { holidaySetOn, pastHolidaySets, refreshHolidays, type BubbleHolidaySet } from '../state/holiday-levels';
 import { save } from '../state/save';
-import { HolidayLevels, PastHolidayBoard } from './HolidayBoard';
 
 /** A week's theme in words: the special bubble, or plain bubbles. */
 const themeName = (theme: string) => (theme === 'plain' ? t('theme.plain') : t(`feat.${theme}.title`));
@@ -157,49 +152,5 @@ export function DailyTab() {
         }}
       </Show>
     </>
-  );
-}
-
-/** The holiday that is on (its board, also on top of the Levels tab), then the holidays that are over. */
-export function HolidaysTab() {
-  onMount(() => void refreshHolidays());
-  const today = localToday(now());
-  const any = () => !!holidaySetOn(today) || pastHolidaySets(today).length > 0;
-  return (
-    <>
-      <p class="muted small">{t('holidaysIntro')}</p>
-      <Show when={any()} fallback={<p class="muted center">{t('holidaysNone')}</p>}>
-        <HolidayLevels />
-        <PastHolidays today={today} />
-      </Show>
-    </>
-  );
-}
-
-const PICKED_HOLIDAY = 'bubbles.holidays.picked';
-const setKey = (s: BubbleHolidaySet) => `${s.holiday}-${s.year}`;
-
-/** The levels of the holidays that are over, one holiday at a time, picked from a list (the newest first). */
-function PastHolidays(props: { today: string }) {
-  const sets = createMemo(() => pastHolidaySets(props.today));
-  const [chosen, setChosen] = createSignal((() => { try { return sessionStorage.getItem(PICKED_HOLIDAY); } catch { return null; } })());
-  const set = () => sets().find((s) => setKey(s) === chosen()) ?? sets()[0] ?? null;
-  function pick(key: string) {
-    setChosen(key);
-    try { sessionStorage.setItem(PICKED_HOLIDAY, key); } catch { /* storage unavailable */ }
-  }
-  const option = (s: BubbleHolidaySet) => `${t('holiday.' + s.holiday)} ${s.year} · ${t('holidaySolved', { n: s.levels.filter((l) => save.isDone(l)).length, total: (HOLIDAY_LEVELS as Record<string, number>)[s.holiday] })}`;
-  return (
-    <Show when={set()}>
-      {(s) => (
-        <div class="daily-holidays">
-          <h2>{t('holidayArchive')}</h2>
-          <select aria-label={t('holidayPick')} onChange={(e) => pick(e.currentTarget.value)}>
-            <For each={sets()}>{(x) => <option value={setKey(x)} selected={x === s()}>{option(x)}</option>}</For>
-          </select>
-          <PastHolidayBoard set={s()} today={props.today} />
-        </div>
-      )}
-    </Show>
   );
 }

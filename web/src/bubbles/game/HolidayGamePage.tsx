@@ -1,4 +1,4 @@
-// A holiday level by its id. One whose day has not come yet (or that is unknown) leads back to the levels.
+// A holiday level by its id. One whose day has not come yet (or that is unknown) leads back to the holidays.
 import { useNavigate, useParams } from '@solidjs/router';
 import { now } from '../../shared/holiday';
 import { asked, PlayLoad } from '../../shared/play/PlayLoad';
@@ -9,6 +9,8 @@ import { t } from '../i18n';
 import { findHolidayLevel, holidayState, isOpen, nextHolidayLevel } from '../state/holiday-levels';
 import { Game } from './Game';
 
+const back = () => ({ href: '/bubbles#holidays', label: t('viewHolidays') });
+
 export function HolidayGamePage() {
   usePageClass('game', t('title'));
   const params = useParams();
@@ -16,15 +18,15 @@ export function HolidayGamePage() {
   const today = () => localToday(now());
   const load = async (id: string) => {
     const l = await asked(findHolidayLevel(id), holidayState);
-    if (!l || !(isOpen(l, today()) || testing())) { queueMicrotask(() => navigate('/bubbles', { replace: true })); return null; }
+    if (!l || !(isOpen(l, today()) || testing())) { queueMicrotask(() => navigate('/bubbles#holidays', { replace: true })); return null; }
     return l;
   };
   return (
-    <PlayLoad of={params.id!} load={load} back={{ href: '/bubbles', label: t('tabLevels') }} game="bubbles">
+    <PlayLoad of={params.id!} load={load} back={back()} game="bubbles">
       {(l) => {
         const next = nextHolidayLevel(l, testing() ? '9999-12-31' : today());
         return (
-          <Game def={l} kind={t('holiday.' + l.holiday)} num={String(l.n)} by={String(l.year)}
+          <Game def={l} kind={t('holiday.' + l.holiday)} num={String(l.n)} by={String(l.year)} back={back()}
             onNext={next ? () => navigate(`/bubbles/holiday/${next.id}`) : undefined} />
         );
       }}

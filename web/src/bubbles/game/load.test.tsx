@@ -20,7 +20,7 @@ const open = (path: string) => {
   ));
 };
 
-for (const [what, path, back] of [['daily', '/bubbles/daily/2026-01-05', '/bubbles#daily'], ['holiday', '/bubbles/holiday/nope', '/bubbles'], ['shared', '/bubbles/shared/nope', '/bubbles#workshop']]) {
+for (const [what, path, back] of [['daily', '/bubbles/daily/2026-01-05', '/bubbles#daily'], ['holiday', '/bubbles/holiday/nope', '/bubbles#holidays'], ['shared', '/bubbles/shared/nope', '/bubbles#workshop']]) {
   test(`without a connection a ${what} level says it did not load, and can be tried again`, async () => {
     const fetched = vi.fn(() => Promise.reject(new Error('offline')));
     vi.stubGlobal('fetch', fetched);

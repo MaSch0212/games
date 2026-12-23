@@ -535,15 +535,15 @@ switch it all off in the settings ("Holiday decorations").
   with the holiday that is on); one it began but could not finish is finished afterwards. Each level is served from its
   day (`GET /api/holidays`, once the day has begun at UTC+14, like a daily): at Christmas level n from n December, an
   Advent calendar; at the other holidays all from the first day. They stay playable afterwards and count on the
-  leaderboard like campaign levels. While the holiday is on, the Levels tab shows its board on top
-  (`web/src/crates/hub/HolidayBoard.tsx`: Advent doors on a hinge, shut until solved (dimmer until their day) and wide
-  open with a treat once solved; eggs hidden in a meadow that get painted, rockets in the night sky that go off, masks
+  leaderboard like campaign levels. While the holiday is on, a card on the Levels tab leads to
+  its board (`web/src/shared/hub/HolidayBoard.tsx`: Advent doors on a hinge, shut until solved (dimmer until their day)
+  and open with a treat once solved; eggs hidden in a meadow that get painted, rockets in the night sky that go off, masks
   on garlands, a pumpkin patch, hearts, joke boxes). The Challenges tab has a Daily | Holidays switch: Holidays shows
-  the holiday that is on and lets players pick any earlier one (`#daily`, `#holidays`). A level is
+  the holiday that is on and a list to pick any earlier one from (`#daily`, `#holidays`). A level is
   `/crates/holiday/<id>`.
 - **Wardrobe**: winning a level on a holiday keeps its outfit (synced with the progress, as `outfit-*` entries of
   `seen`); the settings let players wear one every day. `web/src/crates/state/outfit.ts`.
-- **Your year** (27 December - 7 January): wins, levels, moves and the best day of the year, counted on the device
+- **Your year** (27 December - 7 January, a card on the Levels tab): wins, levels, moves and the best day of the year, counted on the device
   (`web/src/crates/state/year.ts`).
 
 To try a holiday on a locally served app, add `?holiday=christmas` (or `newyear`, `easter`, `carnival`, `valentine`,

@@ -37,7 +37,7 @@
   --ui-rush-top: #7a2f3c; --ui-rush-bottom: #2a1c30; --ui-rush-mid: #622836; --ui-rush-line: #b36158; /* the card of Bubbles' Rush: red, in a hurry; mid: what lies over its picture */
   --ui-zen-top: #23507a; --ui-zen-bottom: #1b2440; --ui-zen-mid: #21446a; --ui-zen-line: #4a87ad; /* of Zen: blue, calm */
   --ui-medal-1-top: #ffe07a; --ui-medal-1-bottom: #e0a020; --ui-medal-2-top: #eef2fa; --ui-medal-2-bottom: #a9b3c8; --ui-medal-3-top: #f0b080; --ui-medal-3-bottom: #b87443; --ui-on-medal: #241600; /* the first three places */
-  --ui-holiday-ink: #ffffff; /* on a holiday's own card, in both themes; the card's colours: end of the file */
+  --ui-holiday-ink: #ffffff; --ui-holiday-glow: #ffd98a; /* on a holiday's own card, in both themes: text, and what shines; the card's colours: end of the file */
   --ui-veil: rgba(8, 10, 16, 0.72); --ui-veil-menu: rgba(8, 10, 16, 0.5);
   --ui-note-top: #3a3226; --ui-note-bottom: #2a2622; --ui-note-line: #6a5a3a; --ui-note-text: #fff0d6; --ui-note-text-2: #dccfb6;
   --ui-skeleton: #262d40;
@@ -116,25 +116,35 @@
   --ui-shine: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
-/* the colours of a holiday's own card (shared/page/HolidayEdge.tsx) */
+/* the colours of a holiday's own card (shared/page/HolidayEdge.tsx) and of its board (shared/hub/HolidayBoard.tsx); soft: small print on both */
 [data-holiday="christmas"] {
   --ui-holiday-top: #8c2033; --ui-holiday-bottom: #4d1527; --ui-holiday-line: #b8485c;
+  --ui-holiday-soft: #ffd5d9; --ui-holiday-board-top: #8c2033; --ui-holiday-board-bottom: #3f1222;
+  --ui-door-1-top: #b3283d; --ui-door-1-bottom: #7a1628; --ui-door-2-top: #2f72ad; --ui-door-2-bottom: #1c4a75;
+  --ui-door-3-top: #2b8a53; --ui-door-3-bottom: #17573a; --ui-door-4-top: #8f55c4; --ui-door-4-bottom: #5f3190;
+  --ui-door-in-top: #3a1a12; --ui-door-in-bottom: #24100c; /* behind a door */
 }
 [data-holiday="newyear"] {
   --ui-holiday-top: #2f3f7d; --ui-holiday-bottom: #161b3d; --ui-holiday-line: #c9a24a;
+  --ui-holiday-soft: #f7e8c3; --ui-holiday-board-top: #2b3a75; --ui-holiday-board-bottom: #0e1230;
 }
 [data-holiday="easter"] {
   --ui-holiday-top: #2f7048; --ui-holiday-bottom: #1c4530; --ui-holiday-line: #64b57c;
+  --ui-holiday-soft: #d3f3dc; --ui-holiday-board-top: #327349; --ui-holiday-board-bottom: #1c4a31;
 }
 [data-holiday="carnival"] {
   --ui-holiday-top: #7b2fa0; --ui-holiday-bottom: #3a1a68; --ui-holiday-line: #f0b030;
+  --ui-holiday-soft: #fbdcff; --ui-holiday-board-top: #7b2fa0; --ui-holiday-board-bottom: #2c1450;
 }
 [data-holiday="valentine"] {
   --ui-holiday-top: #a8325a; --ui-holiday-bottom: #5c1a3c; --ui-holiday-line: #ff8fb1;
+  --ui-holiday-soft: #ffdce7; --ui-holiday-board-top: #a8325a; --ui-holiday-board-bottom: #4a1230;
 }
 [data-holiday="halloween"] {
   --ui-holiday-top: #5b3478; --ui-holiday-bottom: #2c1a45; --ui-holiday-line: #9a6cc4;
+  --ui-holiday-soft: #ecdcff; --ui-holiday-board-top: #54306f; --ui-holiday-board-bottom: #1f1433;
 }
 [data-holiday="aprilfools"] {
   --ui-holiday-top: #276368; --ui-holiday-bottom: #183f43; --ui-holiday-line: #7fd6d0;
+  --ui-holiday-soft: #d6f8f5; --ui-holiday-board-top: #276368; --ui-holiday-board-bottom: #143639;
 }

@@ -353,6 +353,24 @@ a choice of their own. Nothing counts until Save. In two columns where there is 
 While a level is being made: Pim, a bar that runs, Cancel. No level found: it says so and offers another try. Leaving it stops the work. For
 every place that makes a level, never an `alert`.
 
+### `SeasonCard`
+
+What has its season, on Levels: a holiday's levels, the year in review. A picture, a title, one line. `href` leads there, `onClick` opens
+something; `holiday` gives it that holiday's colours. The same card with `chosen` is one of a list (the holidays under Challenges), `done` puts a
+tick on it. `Levels` places it: right below the next level on phones and on an upright tablet, there in place of the totals.
+
+### `HolidayBoard`
+
+A holiday's levels as doors, eggs, rockets, masks, pumpkins, hearts or joke boxes. A solved piece shows it by its picture (painted, lit, open) and its
+stars, the next one glows. Four in a row, eight (doors: six) from 560 px of its own width. Always on the holiday's dark ground, in light too: text on it is
+`--ui-holiday-ink` or `--ui-holiday-soft`, what shines `--ui-holiday-glow`. A new holiday needs its `Piece`, a place in `placeOf`, its words in
+`holidays-strings.ts` and its board's colours in `tokens.css`.
+
+### `Holidays`
+
+Challenges, Holidays (`holidaysView`), and its card on Levels (`HolidayCard`). A game gives a `HubHolidays`: its sets, how the list from the server is, where a
+level is played, a sentence for each holiday. The one that is on comes first; coming back from a level the same one is shown.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and

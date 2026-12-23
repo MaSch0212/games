@@ -58,8 +58,8 @@ export type GameLevel =
   | { mode: 'shared'; def: LevelDef; author: string }
   /** a daily challenge, date 'YYYY-MM-DD' */
   | { mode: 'daily'; def: LevelDef; date: string }
-  /** a holiday level; next: the id of the holiday's next level, if it is open; past: the holiday is over */
-  | { mode: 'holiday'; def: LevelDef; next?: string; past?: boolean };
+  /** a holiday level; next: the id of the holiday's next level, if it is open */
+  | { mode: 'holiday'; def: LevelDef; next?: string };
 
 const BACK = {
   campaign: { href: '/crates', label: 'tabLevels' },
@@ -67,7 +67,7 @@ const BACK = {
   mine: { href: '/crates#workshop', label: 'tabWorkshop' },
   shared: { href: '/crates#workshop', label: 'tabWorkshop' },
   daily: { href: '/crates#daily', label: 'tabDaily' },
-  holiday: { href: '/crates', label: 'tabLevels' },
+  holiday: { href: '/crates#holidays', label: 'viewHolidays' },
 };
 
 /** Where the way back from a level leads, before the page it was opened from (see BackLink): the overview tab it is on. */
@@ -372,8 +372,7 @@ export function Game(props: { level: GameLevel }) {
     navigate(`/crates/editor/${copy.id}`);
   }
   const openHelp = () => setTutorial({ features: ['basic', ...session.L.mech, controlsTutorial()], review: true });
-  const ownBack = level.mode === 'mine' ? { href: `/crates/editor/${def.id}`, label: 'editorTitle' } // its back link leads to the editor
-    : level.mode === 'holiday' && level.past ? { href: '/crates#holidays', label: 'viewHolidays' } : undefined; // an earlier holiday's level: from Challenges, Holidays
+  const ownBack = level.mode === 'mine' ? { href: `/crates/editor/${def.id}`, label: 'editorTitle' } : undefined; // its back link leads to the editor
 
   // made once: the message below points to it
   const notChecked = experiment && (

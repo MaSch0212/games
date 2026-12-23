@@ -51,7 +51,7 @@ export type HubGame = {
   missing: (goal: NextGoal, l: AnyLevel) => boolean;
   /** made while the Levels tab is shown */
   levels: () => CampaignLevels;
-  /** on Levels, after today's challenge: a holiday that is on, the year in review */
+  /** on Levels, beside today's challenge: a holiday that is on (HolidayCard), the year in review (SeasonCard); on an upright tablet in place of the totals */
   season?: () => JSX.Element;
   /** today's challenge: whether it is there and still open, and the days in a row */
   today: () => { waiting: boolean; solved: boolean; days: number } | null;

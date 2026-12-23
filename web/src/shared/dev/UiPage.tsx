@@ -35,9 +35,13 @@ import { OptionsDialog, type OptionsOf } from '../hub/OptionsDialog';
 import type { EndlessOptions } from '../hub/options';
 import { createLevelFilters } from '../LevelFilters';
 import type { TierRange } from '../tier-range';
-import { HOLIDAYS, HOLIDAY_ICON } from '../holiday';
+import { HOLIDAYS, HOLIDAY_ICON, type HolidayId } from '../holiday';
 import { AppPage } from '../page/AppPage';
 import { BoardCard, type SmallBoard } from '../hub/BoardCard';
+import { HolidayBoard } from '../hub/HolidayBoard';
+import { holidaysView } from '../hub/Holidays';
+import { SeasonCard } from '../hub/SeasonCard';
+import { exampleGame, exampleHolidays, exampleSet, EXAMPLE_DAY } from './holidays-example';
 import './ui-page.css';
 
 const boardOf = (state: 'ok' | 'failed', names: string[]): SmallBoard => {
@@ -233,6 +237,22 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
         <Show when={open() === 'making'}><MakeLevel make={() => ({ promise: new Promise<null>(() => {}), cancel: () => {} })} onDone={() => {}} onClose={() => setOpen(null)} /></Show>
         <Show when={open() === 'failed'}><MakeLevel make={() => ({ promise: Promise.resolve(null), cancel: () => {} })} onDone={() => {}} onClose={() => setOpen(null)} /></Show>
       </div>
+    );
+  } },
+  { name: 'SeasonCard, HolidayBoard, Holidays', view: () => {
+    const [h, setH] = createSignal<HolidayId>('christmas');
+    const view = holidaysView('Holidays', exampleHolidays).make({ game: exampleGame } as Hub);
+    return (
+      <>
+        <div class="ui-page-cols">
+          <SeasonCard icon="🎄" holiday="christmas" title="Advent calendar" text="Door 23 is open · 18 of 24 solved" href="/dev/ui" />
+          <SeasonCard icon="🎃" title="Halloween 2026" text="24 of 24 solved" done chosen={false} />
+          <SeasonCard icon="🐣" holiday="easter" title="Easter 2026" text="17 of 24 solved" chosen />
+        </div>
+        <br /><Choice label="Holiday" columns={4} options={HOLIDAYS.map((id) => ({ id, name: id }))} value={h()} onChange={setH} /><br />
+        <HolidayBoard set={exampleSet(h())} game={exampleGame} holidays={exampleHolidays} today={EXAMPLE_DAY} />
+        <br /><div class="ui-page-cols"><div class="ui-page-stack">{view.aside?.()}</div><div>{view.main()}</div></div>
+      </>
     );
   } },
 ];

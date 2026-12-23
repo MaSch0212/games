@@ -2,6 +2,7 @@
 import { testing } from '../../crates/state/testing';
 import { now } from '../../shared/holiday';
 import type { HubGame } from '../../shared/hub/game';
+import { HolidayCard } from '../../shared/hub/Holidays';
 import { parse } from '../core/rules.js';
 import { combPicture } from '../editor/picture';
 import { GUIDE_ALL, taughtTechs } from '../game/guide-scenes.js';
@@ -14,6 +15,7 @@ import { progress } from '../state/progress';
 import { save } from '../state/save';
 import { challenges } from './challenges';
 import { endless } from './endless';
+import { holidays } from './holidays';
 import { workshop } from './workshop';
 
 /** The help's pages after the basics, in the campaign's order: each clue, and the other combs where they come in. */
@@ -44,6 +46,7 @@ export const hive: HubGame = {
     lesson: { is: (l) => !!(l.teach || l.lesson), text: t('lesson') },
     intro: INTRO > 0 ? { until: INTRO, text: t('lessonsEnd') } : undefined,
   }),
+  season: () => <HolidayCard game={hive} holidays={holidays} />,
   today: () => { const today = localToday(now()), l = todaysDaily(today); return l && { waiting: !save.isDone(l), solved: save.isDone(l), days: streak(save.onTime, today) }; },
   refresh: () => void refreshDaily(),
   challenges, endless, workshop,

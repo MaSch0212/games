@@ -1,0 +1,17 @@
+.ui-season-box { min-width: 0; }
+.ui-card.ui-season { display: flex; align-items: center; gap: var(--ui-s3); width: 100%; min-height: 72px; margin: 0; padding: 8px 14px 10px 12px; border-radius: 18px; font-family: inherit; text-align: left; }
+.ui-season > .ui-i { flex: none; width: 21px; height: 21px; color: var(--ui-accent-text); }
+.ui-season > .ui-season-done { color: var(--ui-ok-text); }
+.ui-season-icon { flex: none; display: flex; align-items: center; justify-content: center; width: 46px; height: 50px; }
+.ui-season-icon .ui-hb-piece { width: 42px; }
+.ui-season-icon > .ui-i { width: 30px; height: 30px; color: var(--ui-accent-text); }
+.ui-season-text { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; line-height: 1.2; }
+.ui-season-text strong { font-size: var(--ui-f); font-weight: 700; }
+.ui-season-text span { color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; font-variant-numeric: tabular-nums; }
+.ui-season.ui-holiday-card > .ui-i { color: var(--ui-holiday-glow); }
+.ui-season.ui-holiday-card .ui-season-text span { color: var(--ui-holiday-soft); }
+.ui-card.ui-season.ui-season-chosen { border-color: var(--ui-accent); box-shadow: inset 0 0 0 1px var(--ui-accent), 0 3px 0 var(--edge); }
+/* the door on the Advent calendar's card */
+.ui-door-sign { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 42px; height: 42px; border: 2px solid var(--ui-holiday-glow); border-radius: 9px; background: linear-gradient(var(--ui-door-4-top), var(--ui-door-4-bottom)); box-shadow: 0 0 12px color-mix(in srgb, var(--ui-holiday-glow) 50%, transparent); color: var(--ui-holiday-ink); font-size: 18px; font-weight: 800; line-height: 1; }
+/* an upright tablet has room for two beside the next level: a second one (the year in review) goes below them */
+[data-layout="tablet"] .ui-page-aside > .ui-season-box + .ui-season-box { grid-column: 1 / -1; order: 1; }

@@ -1,0 +1,85 @@
+.ui-card.ui-holiday-board {
+  padding: 22px 16px 18px; color: var(--ui-holiday-ink); border-color: var(--ui-holiday-line); scroll-margin-top: calc(var(--head) + 28px);
+  background: linear-gradient(var(--ui-holiday-board-top), var(--ui-holiday-board-bottom));
+  --ui-off: color-mix(in srgb, var(--ui-holiday-ink) 25%, transparent); /* unlit stars, on dark in both themes */
+}
+.ui-hb-head { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s1) var(--ui-s3); line-height: 1.2; }
+.ui-hb-head h2 { margin: 0; font-size: 19px; font-weight: 800; }
+.ui-hb-head h2:focus { outline: none; }
+.ui-hb-head > span { flex: none; color: var(--ui-holiday-soft); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ui-holiday-board[data-holiday="halloween"]:has(> .ui-holiday-edge) .ui-hb-head { padding-right: 70px; } /* the cobweb's corner */
+.ui-hb-room { container-type: inline-size; margin-top: 14px; }
+.ui-hb { position: relative; }
+.ui-hb-ground { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ui-hb-lines path { fill: none; stroke: color-mix(in srgb, var(--ui-tier-1) 45%, var(--ui-holiday-board-bottom)); stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ui-holiday-board[data-holiday="carnival"] .ui-hb-lines path { stroke: var(--ui-holiday-line); stroke-width: 2; stroke-dasharray: 7 5; }
+.ui-hb-wide { display: none; }
+
+.ui-hb-slot { position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 12px; color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.ui-hb-slot:focus-visible { outline: 2px solid var(--ui-holiday-glow); outline-offset: 2px; }
+.ui-hb-slot b { font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+/* the badges as a glow round the stars, gold for the first and blue for the second: badges would crowd the board */
+.ui-hb-stars { display: flex; }
+.ui-hb-stars[data-badge] .ui-on { filter: drop-shadow(0 0 1px var(--shine)) drop-shadow(0 0 3px var(--shine)); --shine: var(--ui-star); }
+.ui-hb-stars[data-badge="second"] .ui-on { --shine: var(--ui-badge-top); color: color-mix(in srgb, var(--ui-badge-top) 30%, var(--ui-holiday-ink)); }
+
+/* pieces in a meadow, in the sky, on garlands, in a patch */
+.ui-hb-free { height: 516px; }
+.ui-hb-free .ui-hb-slot { position: absolute; left: var(--x); top: var(--y); width: min(74px, 22%); height: 80px; transform: translate(-50%, -50%); }
+.ui-hb-few { display: grid; grid-template-columns: repeat(4, minmax(0, 110px)); justify-content: center; gap: 12px; padding: 6px 0; }
+.ui-hb-thing { position: relative; display: block; width: calc(56px * var(--size, 1)); max-width: 100%; transform: rotate(var(--tilt, 0deg)); filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35)); transition: transform var(--ui-t-in); }
+.ui-hb-few .ui-hb-thing { width: 100%; }
+.ui-hb-piece { display: block; width: 100%; height: auto; overflow: visible; }
+.ui-hb-thing b { position: absolute; left: 0; right: 0; top: var(--number, 50%); transform: translateY(-50%); text-align: center; font-size: 17px; color: var(--ui-holiday-ink); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7); }
+.ui-hb-few .ui-hb-thing b { font-size: 24px; }
+.ui-hb-under { display: flex; align-items: center; justify-content: center; min-height: 16px; color: var(--ui-holiday-soft); font-size: 13px; font-weight: 700; line-height: 1.15; }
+.ui-hb-few .ui-hb-under { min-height: 22px; }
+.ui-holiday-board[data-holiday="easter"] { --number: 55%; }
+.ui-holiday-board[data-holiday="halloween"] { --number: 53%; }
+.ui-holiday-board[data-holiday="newyear"] { --number: 47%; }
+.ui-holiday-board[data-holiday="carnival"] { --number: 42%; }
+.ui-holiday-board[data-holiday="valentine"] { --number: 44%; }
+.ui-holiday-board[data-holiday="aprilfools"] { --number: 66%; }
+.ui-holiday-board[data-holiday="easter"] .ui-hb-thing b, .ui-holiday-board[data-holiday="halloween"] [data-state="done"] .ui-hb-thing b { color: var(--ui-on-accent); text-shadow: none; }
+.ui-hb-slot[data-state="next"] .ui-hb-thing { filter: drop-shadow(0 0 3px var(--ui-holiday-glow)) drop-shadow(0 0 9px var(--ui-holiday-glow)); }
+:is(.ui-hb-free, .ui-hb-few) .ui-hb-slot[data-state="locked"] { opacity: 0.45; }
+@media (hover: hover) { a.ui-hb-slot:hover .ui-hb-thing { transform: rotate(var(--tilt, 0deg)) translateY(-3px) scale(1.06); } }
+.ui-hb-burst { transform-origin: 24px 24px; animation: ui-hb-burst 0.7s var(--ui-ease-pop) backwards; }
+.ui-hb-slot:nth-child(3n) .ui-hb-burst { animation-delay: 0.15s; }
+.ui-hb-slot:nth-child(3n + 1) .ui-hb-burst { animation-delay: 0.3s; }
+@keyframes ui-hb-burst { from { transform: scale(0.1); opacity: 0; } }
+
+/* the Advent calendar: a door hangs on its hinge at the left; behind it, once solved, the number, the stars and a treat */
+.ui-hb-doors { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.ui-hb-doors .ui-hb-slot { height: 68px; border-radius: 10px; perspective: 900px; color: var(--ui-holiday-glow); background: linear-gradient(var(--ui-door-in-top), var(--ui-door-in-bottom)); border: 1px solid color-mix(in srgb, var(--ui-holiday-glow) 40%, transparent); box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.6); }
+.ui-hb-doors .ui-hb-slot b { position: relative; font-size: 16px; }
+.ui-hb-doors .ui-hb-stars { position: relative; }
+.ui-hb-treat { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; line-height: 1; opacity: 0.22; }
+.ui-hb-opening .ui-hb-treat { opacity: 1; }
+.ui-hb-leaf {
+  position: absolute; inset: -1px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border-radius: 10px; color: var(--ui-holiday-ink);
+  background: linear-gradient(var(--door-top), var(--door-bottom)); border: 1px dashed color-mix(in srgb, var(--ui-holiday-ink) 45%, transparent); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.45);
+  transform-origin: left center; transition: transform 0.6s cubic-bezier(0.3, 0.8, 0.3, 1.1); backface-visibility: hidden;
+}
+.ui-hb-doors .ui-hb-leaf b { font-size: 21px; }
+.ui-hb-leaf .ui-i { width: 15px; height: 15px; }
+.ui-hb-knob { position: absolute; right: 7px; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: var(--ui-holiday-glow); }
+.ui-hb-doors .ui-hb-slot[data-state="locked"] { opacity: 0.5; }
+.ui-hb-doors [data-state="next"] .ui-hb-leaf { border: 3px solid var(--ui-holiday-glow); box-shadow: 0 0 20px color-mix(in srgb, var(--ui-holiday-glow) 75%, transparent), 0 4px 0 rgba(0, 0, 0, 0.45); }
+@media (hover: hover) { .ui-hb-doors a.ui-hb-slot:hover .ui-hb-leaf { transform: rotateY(-12deg); } } /* it gives a little */
+.ui-hb-doors a.ui-hb-slot.ui-hb-opening .ui-hb-leaf { transform: rotateY(-112deg); }
+
+@container (min-width: 560px) {
+  .ui-hb-narrow { display: none; }
+  .ui-hb-wide { display: block; }
+  .ui-hb-free { height: 426px; }
+  .ui-hb-free .ui-hb-slot { left: var(--wx); top: var(--wy); width: 88px; height: 124px; }
+  .ui-hb-thing { width: calc(84px * var(--size, 1)); }
+  .ui-hb-thing b { font-size: 22px; }
+  .ui-hb-doors { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 15px; }
+  .ui-hb-doors .ui-hb-slot { height: 130px; }
+  .ui-hb-doors .ui-hb-slot b { font-size: 23px; }
+  .ui-hb-doors .ui-hb-leaf b { font-size: 32px; }
+  .ui-hb-treat { font-size: 64px; }
+}
+@media (prefers-reduced-motion: reduce) { .ui-hb-burst { animation: none; } .ui-hb-thing, .ui-hb-leaf { transition: none; } }

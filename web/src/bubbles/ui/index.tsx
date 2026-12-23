@@ -2,6 +2,7 @@
 import { testing } from '../../crates/state/testing';
 import { now } from '../../shared/holiday';
 import type { HubGame } from '../../shared/hub/game';
+import { HolidayCard } from '../../shared/hub/Holidays';
 import { CHAPTERS } from '../core/features.js';
 import { HelpDialog } from '../game/HelpDialog';
 import { levelPicture } from '../game/level-picture';
@@ -12,6 +13,7 @@ import { missing } from '../state/filters';
 import { save } from '../state/save';
 import { challenges } from './challenges';
 import { endless } from './endless';
+import { holidays } from './holidays';
 import { workshop } from './workshop';
 import { ZenMoved } from './ZenMoved';
 
@@ -27,6 +29,7 @@ export const bubbles: HubGame = {
   picture: (l) => levelPicture(l, 280),
   missing,
   levels: () => ({ list: () => LEVELS, state: () => 'ok', retry: () => {}, playable: (i) => testing() || save.isPlayable(LEVELS, i), next: () => save.nextUp(LEVELS) }),
+  season: () => <HolidayCard game={bubbles} holidays={holidays} />,
   today: () => { const today = localToday(now()), l = todaysDaily(today); return l && { waiting: !save.isDone(l), solved: save.isDone(l), days: streak(save.onTime, today) }; },
   refresh: () => void refreshDaily(),
   challenges, endless, workshop,

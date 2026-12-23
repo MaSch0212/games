@@ -1,0 +1,13 @@
+.ui-holidays { display: grid; gap: 14px; min-width: 0; }
+.ui-holidays h2 { margin: 6px 0 -3px; font-size: var(--ui-f-card); font-weight: 700; line-height: 1.2; }
+[data-layout="tablet"] .ui-holidays { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+[data-layout="tablet"] .ui-holidays h2 { grid-column: 1 / -1; }
+.ui-holiday-about { margin: 2px 4px 0; color: var(--ui-text-2); font-size: var(--ui-f); line-height: 1.5; }
+
+/* room above and below the first card's edge for what a holiday puts on it */
+.ui-holiday-next { min-width: 0; padding-top: 8px; }
+[data-layout="tablet"] .ui-page-aside > .ui-holiday-next { grid-column: 1 / -1; }
+:is([data-layout="phone"], [data-layout="tablet"]) .ui-page-main > .ui-holiday-board:has(> .ui-holiday-edge) { margin-top: 12px; }
+[data-layout="phone"] .ui-page-aside > .ui-level-card:has(> .ui-holiday-edge) { height: 174px; margin-top: 10px; }
+[data-layout="tablet"] .ui-card.ui-level-card:has(> .ui-holiday-edge) { height: 180px; }
+.ui-level-card:has(> .ui-holiday-edge) .ui-level-card-text { padding-top: 21px; }
