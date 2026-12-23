@@ -30,7 +30,7 @@ All of them are variables in `web/src/styles/tokens.css`, and only there: no com
 | Text | `--ui-text`; sentences below a title `--ui-text-2`; small print and units `--ui-muted` |
 | Text and icons that mean something | `--ui-accent-text` (the thing to do or chosen), `--ui-ok-text`, `--ui-info-text`, `--ui-danger-text`, `--ui-help-text` (what explains) |
 | Fills | `--ui-accent`, with `--ui-on-accent` on it. Never as the colour of text: it cannot be read on light |
-| Page | `--ui-bg` |
+| Page | `--ui-page` (its glows over `--ui-bg`), also behind what fills a phone's screen as a page of its own (the help); `--ui-bg` alone is the plain colour |
 | Raised (buttons) | `--ui-raised-top`, `-bottom`, `-line`, on `--ui-edge` |
 | Gold (the main button, the open tab) | `--ui-gold-top`, `-bottom`, `-line`, `-edge` |
 | Red (only what cannot be undone) | `--ui-red-top`, `-bottom`, `-line`, with `--ui-on-danger` |
@@ -43,7 +43,7 @@ All of them are variables in `web/src/styles/tokens.css`, and only there: no com
 | The line about the connection | `--ui-note-…` |
 | Difficulty | `--ui-tier-1` Easy to `--ui-tier-5` Master, unlit `--ui-off`; beyond Master `--ui-tier-extreme` and `--ui-tier-unfair`, `-text` where they are text or a sign alone |
 | What is set | `--ui-range-text` the names a RangeBar covers, `--ui-set-text` a line that says what is set |
-| Stars and badges | `--ui-star`, `--ui-star-tip` (with a tip: silver), each with its `-line`; one not earned `--ui-star-empty`, `-line`; `--ui-badge`, `--ui-badge-top` |
+| Stars and badges | `--ui-star`, `--ui-star-tip` (with a tip: silver), each with its `-line`; one not earned `--ui-star-empty`, `-line`; `--ui-badge`, `--ui-badge-top`; a badge as a small sign beside its count `--ui-badge-text` |
 | The numbers of the level in play | `--ui-values-top`, `-bottom` |
 | The podium | `--ui-step-1-…` gold to `--ui-step-3-…` bronze (`top`, `bottom`, `ink` for the place on it), `--ui-crown` |
 | An achievement's medal and its dots (`achievements/Medal.tsx`, `medal.css`), the same in both themes | `--ui-medal-gold-1`, `-2`, `-edge`, `-ink`, also `-silver-`, `-bronze-`; not earned yet: `--ui-medal-none-…` with `-line` |
@@ -158,6 +158,7 @@ over by name only when earned, the harder one second. A star has a dark outline,
 
 Every value that changes while it is looked at. `usual` is the longest common one ("59:59", "9,999"); a longer one is drawn smaller.
 `FitLine`, in the same file, is for a title whose words change with the day (a holiday's greeting): one line, smaller when it is longer, two lines only at 14 px.
+With `cut` also for a name that must stay on one line (the podium): at its `least` size it ends in "…", the whole name is its `title`.
 
 ### `Progress`
 
@@ -168,6 +169,8 @@ Begun is seen: however small the share, there is a rounded piece.
 
 One of two to four, all visible: the parts of a tab, the scope of a list. More than four, or long names: a `Menu`. `wide` across a phone's
 page, in parts of the same width whatever stands in them; `columns` in rows of so many (outfits). For the tabs of a page use `PageFrame`.
+`gold` (the chosen one filled in gold) for a setting, the boards of the leaderboard and the halves of the help. A filter, or the views of an
+overview's tab, stand on a page that has its gold button already: without.
 
 ### `Toggle`
 
@@ -227,6 +230,7 @@ A game's help (`shared/HelpBook.tsx`): topics with cards, each a scene, its word
 the list beside it. A game hands over its topics and never asks for the layout. Purple (`--ui-help-text`) is the colour that explains: the step
 one is on. With `contents` and `closable` it is the help a player opens; without them the game opened it: no list, no cross, Skip (or Escape) and
 a last button that starts the level. A setting on a card is a `HelpSwitch`. A scene fills its box and draws what glows at its edge inside it.
+In the foot stand Back, a dot for each step and Next; where the dots have no room, "3 / 12" stands there.
 
 What a game opens by itself waits for the first start's dialogs (`firstStartDone()` in `shared/BetaNotice.tsx`), so they come one after the other.
 `MuchNew` asks before a level with much that is new; `BetaNotice` comes once per game in beta. Both are a `Dialog` that a tap beside it does not close.
@@ -247,8 +251,8 @@ or `plain`; one short text, at most two `actions`. `good` (something is ready) h
 The pop-up of an achievement or an outfit (`achievements/Toast.tsx`, pushed with `achievements.push`), and of how signing in went where the page has no
 place for it (a notice with a `tone`: a plain icon, no medal, no fanfare), nothing else: five seconds, one after the
 other, over everything. All of it is the link, the cross closes it, and it waits while the mouse or the focus is on it. Its edge and the line with
-the time left have the medal's colour (`--ui-medal-…`). It keeps clear of the way back: below it on a phone, below the bar in a level, in the left corner on
-a phone on its side.
+the time left have the medal's colour (`--ui-medal-…`). It keeps clear of the way back: below it on a phone, below the bar on larger screens, on a page as in a
+level. On a phone on its side it is below the way back on a page, beside it in a level. Over a dialog in the middle it goes as high as it can.
 
 ### `VolumeRow`
 
@@ -257,7 +261,8 @@ A sound channel in the settings and at the first start (`shared/VolumeRow.tsx`):
 ### `What's new`
 
 An announcement is a card in `NewsDialog` (`shared/WhatsNew.tsx`), filled from `NEWS`: picture, title, date, text, points, a blue line for some players only
-(`note`), a choice, a button. Several have one size, so Next stays where it is; only the text scrolls.
+(`note`), a choice, a button. Several have one size, so Next stays where it is: as high as the largest needs (all of them are laid out unseen), up to
+the window; only then the text scrolls.
 
 ### `Pim`
 

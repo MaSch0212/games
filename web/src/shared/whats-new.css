@@ -60,7 +60,7 @@
 /* ---- a phone on its side ---- */
 [data-layout="phone-side"] .ui-dialog.whats-new { --w: 760px; grid-template: "picture title" auto "picture text" minmax(0, 1fr) "actions text" auto / 270px minmax(0, 1fr); gap: 0 22px; }
 [data-layout="phone-side"] .ui-dialog.whats-new-many { height: 360px; }
-[data-layout="phone-side"] .news-image { align-self: start; margin: 0; }
+[data-layout="phone-side"] :is(.news-image, .news-fan) { align-self: start; margin: 0; }
 [data-layout="phone-side"] .news-plate { display: grid; align-self: center; }
 [data-layout="phone-side"] .news-room { display: none; }
 /* (little room between the buttons) */
