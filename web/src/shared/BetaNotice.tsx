@@ -52,7 +52,7 @@ export const betaNoticeOpen = () => waits()();
 export const firstStartDone = () => createMemo<boolean>((was) => was || !(soundSetupOpen() || betaNoticeOpen()), false);
 
 export const BetaDialog = (props: { game: string; onClose: () => void }) => (
-  <Dialog label={t('title', { game: props.game })} title={t('title', { game: props.game })} cross={false} veil={false} onClose={() => props.onClose()}
+  <Dialog class="ui-beta" label={t('title', { game: props.game })} title={t('title', { game: props.game })} cross={false} veil={false} onClose={() => props.onClose()}
     picture={<span class="ui-beta-icon"><Icon name="flask-conical" class="ui-i" /></span>}
     actions={<Button ref={(el) => { el.dataset.autofocus = ''; }} kind="gold" icon="check" sfx="close" onClick={() => props.onClose()}>{t('ok')}</Button>}>
     {t('text')}

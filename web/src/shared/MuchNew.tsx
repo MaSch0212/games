@@ -7,6 +7,7 @@ import { createI18n } from './i18n';
 import { Button } from './ui/Button';
 import { Dialog } from './ui/Dialog';
 import { Pim } from './ui/Pim';
+import './much-new.css';
 
 /** So many new things in a level outside the campaign, and it asks before it starts. */
 export const MUCH = 3;
@@ -32,9 +33,9 @@ export function MuchNew(props: { much: Much; onStay: () => void }) {
   const due = firstStartDone();
   return (
     <Show when={due()}>
-      <Dialog label={t('title')} title={t('title')} picture={<Pim size={96} motion="bob" />} cross={false} veil={false} onClose={() => props.onStay()}
+      <Dialog class="much-new" label={t('title')} title={t('title')} picture={<div class="ui-pim-close"><Pim mood="shocked" size={127} motion="bob" /></div>} cross={false} veil={false} onClose={() => props.onStay()}
         actions={<>
-          <Button icon="play" onClick={() => props.onStay()}>{t('stay')}</Button>
+          <Button icon="play-line" onClick={() => props.onStay()}>{t('stay')}</Button>
           <Button ref={(el) => { el.dataset.autofocus = ''; }} kind="gold" icon="compass" onClick={() => props.much.leave()}>{t('campaign')}</Button>
         </>}>
         <p>{t('text', { what: props.much.what })}</p>

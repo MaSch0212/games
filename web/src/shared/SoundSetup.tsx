@@ -33,7 +33,7 @@ export function SoundSetup() {
   return (
     <Show when={pending()}>
       <Dialog class="sound-setup" label={t('label')} title={t('title')} onClose={close} cross={false}
-        picture={<Pim size={84} motion="bob" mood={heard('sfx') || heard('music') ? 'happy' : 'idle'} />}
+        picture={<div class="ui-pim-close"><Pim size={127} motion="bob" mood={heard('sfx') || heard('music') ? 'happy' : 'idle'} /></div>}
         actions={<Button kind="gold" icon="check" sfx="close" onClick={close}>{t('done')}</Button>}>
         {t('text')}
         <div class="sound-setup-rows">

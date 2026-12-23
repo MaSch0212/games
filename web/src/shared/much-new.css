@@ -1,0 +1,9 @@
+/* The question before a level with much that is new (shared/MuchNew.tsx). On a phone on its side its buttons are as wide as the dialog, below Pim too. */
+[data-layout="phone-side"] .ui-dialog.much-new { display: grid; grid-template: "picture title" auto "picture text" minmax(0, 1fr) "actions actions" auto / auto minmax(0, 1fr); gap: var(--ui-s3) var(--ui-s5); }
+[data-layout="phone-side"] .much-new > .ui-dialog-main { display: contents; }
+[data-layout="phone-side"] .much-new > .ui-dialog-picture { grid-area: picture; }
+[data-layout="phone-side"] .much-new .ui-dialog-title { grid-area: title; }
+/* what does not fit scrolls, no further than the buttons: its padding below is the gap to them */
+[data-layout="phone-side"] .much-new .ui-dialog-text { grid-area: text; margin-bottom: calc(var(--ui-s3) * -1); padding-bottom: var(--ui-s3); }
+[data-layout="phone-side"] .much-new .ui-dialog-actions { grid-area: actions; }
+[data-layout="phone-side"] .much-new .ui-dialog-actions .ui-btn { flex: 1 1 0; }

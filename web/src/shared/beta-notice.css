@@ -1,2 +1,4 @@
 /* the sign of a game in beta, over its notice (BetaNotice.tsx): in the purple of the Beta ribbon */
 .ui-beta-icon { display: grid; place-items: center; width: 64px; height: 64px; box-sizing: border-box; border: 1px solid var(--ui-raised-line); border-radius: 50%; color: var(--ui-help-text); font-size: 24px; background: linear-gradient(var(--ui-raised-top), var(--ui-raised-bottom)); box-shadow: 0 4px 0 var(--ui-edge), var(--ui-shadow), var(--ui-shine); }
+[data-layout="phone-side"] .ui-beta .ui-dialog-actions { justify-content: flex-end; }
+[data-layout="phone-side"] .ui-beta .ui-dialog-actions .ui-btn { flex: 0 1 260px; }
