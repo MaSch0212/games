@@ -18,7 +18,7 @@ const checker = vi.hoisted(() => ({ result: null as unknown }));
 vi.mock('../state/checker', async (load) => ({ ...(await load<object>()), knownCheck: () => undefined, check: () => Promise.resolve(checker.result) }));
 vi.mock('../../shared/account', async (load) => ({ ...(await load<object>()), signInEnabled: () => true, signedIn: () => true, username: () => 'Ann' }));
 
-const OK = { status: 'ok', par: 3, shots: 7, stars: [1, 2, 3], tier: 2, label: 'medium', solution: [] } as unknown as CheckResult;
+const OK = { status: 'ok', par: 3, shots: 7, stars: [1, 2, 3], tier: 2, label: 'medium', solution: [], mech: [] } as unknown as CheckResult;
 const ROWS = ['11223311223', '1122331122'];
 const was = [innerWidth, innerHeight];
 beforeEach(() => {
@@ -36,7 +36,7 @@ afterEach(() => {
 
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
 const pick = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
-const more = (name: string) => { fireEvent.click(button('More')); fireEvent.click(button(name)); };
+const more = (name: string) => { fireEvent.click(button(/^More/)); fireEvent.click(screen.getByRole('menuitem', { name })); };
 const open = async (rows = ROWS) => {
   const { id } = mine.create('Bomb alley', rows, 7);
   window.history.replaceState(null, '', `/bubbles/editor/${id}`);

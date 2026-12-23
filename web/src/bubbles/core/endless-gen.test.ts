@@ -18,4 +18,4 @@ test('bombs do not come in every level when there is more to pick from', () => {
   for (const seed of seeds) if (JSON.stringify(level(seed, { pick: ['ice', 'bomb'] })) === JSON.stringify(level(seed, { choice: ['ice', 'bomb'] }))) bombs++;
   expect(bombs).toBeGreaterThan(1);
   expect(bombs).toBeLessThan(11);
-});
+}, 30000); // 24 searches: more than five seconds while everything runs at once
