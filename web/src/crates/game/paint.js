@@ -1642,41 +1642,42 @@ export function drawIllustration(cv, id) {
 }
 
 
-// A tip: a dashed line along the walk (cell centres in `route`), then a solid arrow for the move that changes
-// something, from `a` to `b` (pixel centres). `ring` marks where a teleport lands. `pulse` (0-1) breathes the alpha.
+// A tip: a dashed line along the walk (cell centres in `route`), then a large golden arrow for the move that changes
+// something, from `a` to `b` (pixel centres). `ring` marks where a teleport lands. `pulse` (0-1) breathes: the arrow
+// nudges the way it points.
+const TIP_GOLD = '#ffc94d', TIP_DARK = '#5a3500';
+// the arrow pointing right, of its length: its tip, the head's back, the shaft's half height
+const ARROW = { head: 0.48, half: 0.43, shaft: 0.185 };
 export function drawTip(route, a, b, ring, t, pulse) {
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
-  ctx.shadowBlur = t * 0.15;
-  ctx.globalAlpha = 0.75 + 0.25 * pulse;
-  ctx.strokeStyle = '#ffffff';
-  ctx.fillStyle = '#ffffff';
   if (route.length > 1) {
-    ctx.lineWidth = Math.max(2, t * 0.08);
     ctx.setLineDash([t * 0.12, t * 0.2]);
     ctx.lineDashOffset = -pulse * t * 0.32;
     ctx.beginPath();
     ctx.moveTo(route[0][0], route[0][1]);
     for (const [x, y] of route.slice(1)) ctx.lineTo(x, y);
-    ctx.stroke();
+    // the same line twice: dark round the gold, so it shows on a light floor and a dark one
+    for (const [color, width] of [[TIP_DARK, Math.max(4, t * 0.16)], [TIP_GOLD, Math.max(2, t * 0.09)]]) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(); }
     ctx.setLineDash([]);
   }
-  const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
-  const head = t * 0.34;
-  const tipX = b[0] + Math.cos(ang) * t * 0.1, tipY = b[1] + Math.sin(ang) * t * 0.1;
-  ctx.lineWidth = Math.max(3, t * 0.14);
+  // as long as the step, a little more than a tile at most: over the way that is meant, not over the whole room
+  const dx = b[0] - a[0], dy = b[1] - a[1], far = Math.hypot(dx, dy) || 1, ux = dx / far, uy = dy / far;
+  const len = Math.min(t * 1.25, Math.max(t * 1.05, far)), nudge = t * 0.08 * (pulse - 0.5);
+  const tipX = a[0] + ux * (Math.max(far, len * 0.7) + t * 0.12 + nudge), tipY = a[1] + uy * (Math.max(far, len * 0.7) + t * 0.12 + nudge);
+  /** `back` along the arrow from its tip, `side` across it, both of its length. */
+  const p = (back, side) => [tipX - ux * back * len - uy * side * len, tipY - uy * back * len + ux * side * len];
+  const { head, half, shaft } = ARROW;
   ctx.beginPath();
-  ctx.moveTo(a[0], a[1]);
-  ctx.lineTo(tipX - Math.cos(ang) * head * 0.8, tipY - Math.sin(ang) * head * 0.8);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(tipX, tipY);
-  ctx.lineTo(tipX - Math.cos(ang - 0.5) * head, tipY - Math.sin(ang - 0.5) * head);
-  ctx.lineTo(tipX - Math.cos(ang + 0.5) * head, tipY - Math.sin(ang + 0.5) * head);
+  [p(0, 0), p(head, half), p(head, shaft), p(1, shaft), p(1, -shaft), p(head, -shaft), p(head, -half)].forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
-  ctx.fill();
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.6)'; ctx.shadowBlur = t * 0.1; ctx.shadowOffsetY = t * 0.06;
+  ctx.strokeStyle = TIP_DARK; ctx.lineWidth = Math.max(3, t * 0.12); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = TIP_GOLD; ctx.fill();
+  ctx.strokeStyle = TIP_GOLD;
   if (ring) {
     ctx.lineWidth = Math.max(2, t * 0.08);
     ctx.beginPath();
