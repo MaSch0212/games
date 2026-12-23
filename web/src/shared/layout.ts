@@ -35,4 +35,7 @@ export function watchLayout() {
   };
   update();
   addEventListener('resize', update);
+  // turned or resized while out of sight: some browsers say nothing, or say it before the new size is known
+  document.addEventListener('visibilitychange', update);
+  window.visualViewport?.addEventListener('resize', update);
 }
