@@ -2,10 +2,13 @@
 // dialog tells them it is still in the works: its levels may change and its scores may be reset. Once per game and
 // browser (localStorage). Mounted once, in the router's root (App.tsx), so every game gets it by its games.json entry.
 import { useLocation } from '@solidjs/router';
-import { createEffect, createRenderEffect, createResource, createSignal, Show } from 'solid-js';
+import { createEffect, createMemo, createRenderEffect, createResource, createSignal, Show } from 'solid-js';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
 import { soundSetupOpen } from './SoundSetup';
+import { Button } from './ui/Button';
+import { Dialog } from './ui/Dialog';
+import './beta-notice.css';
 
 type Game = { id: string; title: string; path: string; beta?: boolean; i18n?: Record<string, { title?: string }> };
 
@@ -42,6 +45,20 @@ const [shown, setShown] = createSignal(false);
 /** Whether the beta notice is open, about to open or not known yet (what comes after it, such as What's new, waits). */
 export const betaNoticeOpen = shown;
 
+/**
+ * Whether the first start's own dialogs (sound, a beta's notice) are over: what a game opens by itself waits for them,
+ * so they come one after the other. Once true it stays so: a notice that comes later lies over the game's dialog.
+ */
+export const firstStartDone = () => createMemo<boolean>((was) => was || !(soundSetupOpen() || betaNoticeOpen()), false);
+
+export const BetaDialog = (props: { game: string; onClose: () => void }) => (
+  <Dialog label={t('title', { game: props.game })} title={t('title', { game: props.game })} cross={false} veil={false} onClose={() => props.onClose()}
+    picture={<span class="ui-beta-icon"><Icon name="flask-conical" class="ui-i" /></span>}
+    actions={<Button ref={(el) => { el.dataset.autofocus = ''; }} kind="gold" icon="check" sfx="close" onClick={() => props.onClose()}>{t('ok')}</Button>}>
+    {t('text')}
+  </Dialog>
+);
+
 export function BetaNotice() {
   const location = useLocation();
   const [games] = createResource(async (): Promise<Game[]> => {
@@ -60,17 +77,6 @@ export function BetaNotice() {
   createRenderEffect(() => setShown(games.loading || !!open() || !!due())); // (at once: What's new is drawn right after it)
   const close = () => { const g = open(); if (g) markBetaSeen(g.id); setOpen(null); };
   return (
-    <Show when={open()}>
-      {(g) => (
-        <div class="overlay beta-notice" role="dialog" aria-modal="true" aria-labelledby="beta-notice-title">
-          <div class="dialog">
-            <Icon name="flask-conical" />
-            <h2 id="beta-notice-title">{t('title', { game: g().i18n?.[lang]?.title ?? g().title })}</h2>
-            <p>{t('text')}</p>
-            <button type="button" class="primary" data-sfx="close" ref={(el) => queueMicrotask(() => el.focus())} onClick={close}>{t('ok')}</button>
-          </div>
-        </div>
-      )}
-    </Show>
+    <Show when={open()}>{(g) => <BetaDialog game={g().i18n?.[lang]?.title ?? g().title} onClose={close} />}</Show>
   );
 }

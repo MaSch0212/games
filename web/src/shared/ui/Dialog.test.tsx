@@ -53,6 +53,15 @@ test('a dialog with onClose closes by its cross, Escape and the veil', () => {
   expect(onClose).toHaveBeenCalledTimes(3);
 });
 
+test('with veil={false} a tap beside it does nothing, Escape still closes', () => {
+  const onClose = vi.fn();
+  render(() => <Dialog label="New" cross={false} veil={false} onClose={onClose}>text</Dialog>);
+  fireEvent.click(document.querySelector('.ui-veil')!);
+  expect(onClose).not.toHaveBeenCalled();
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
 test('what is put into a dialog is made once', () => {
   const made: string[] = [];
   const Part = (props: { name: string }) => { onMount(() => made.push(props.name)); return <i>{props.name}</i>; };

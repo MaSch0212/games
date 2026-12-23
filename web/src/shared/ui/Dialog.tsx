@@ -29,6 +29,8 @@ export type DialogProps = {
   onClose?: () => void;
   /** false: it can be closed, but its buttons say it (a question) */
   cross?: boolean;
+  /** false: a tap beside it does not close it, Escape does (what must not be lost by a tap that went astray) */
+  veil?: boolean;
   class?: string;
   /** said on it as data-mood, for its style */
   mood?: string;
@@ -42,7 +44,7 @@ function Body(props: DialogProps) {
   const cls = () => `ui-dialog ${props.full ? 'ui-dialog-full' : ''} ${props.text === 'start' ? 'ui-dialog-start' : ''} ${props.class ?? ''}`.replace(/\s+/g, ' ').trim();
   return (
     <>
-      <div class="ui-veil" onClick={() => dismiss(overlay)} />
+      <div class="ui-veil" onClick={() => { if (props.veil !== false) dismiss(overlay); }} />
       <div class="ui-dialog-room">
         <div class={cls()} data-mood={props.mood}
           ref={el} role={props.role ?? 'dialog'} aria-modal="true" aria-label={props.label} tabIndex={-1} style={{ '--w': props.width ? `${props.width}px` : undefined }}>
