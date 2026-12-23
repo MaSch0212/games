@@ -319,7 +319,7 @@ export function Game(props: { level: GameLevel }) {
   function next() {
     if (level.mode === 'campaign') { const k = nextIndex(); if (k >= 0) navigate(`/crates/level/${k + 1}${filterQuery(filter)}`); }
     else if (level.mode === 'holiday') { if (level.next) navigate(`/crates/holiday/${level.next}`); }
-    else { setWin(null); setGenerating(true); }
+    else setGenerating(true); // over the win: Cancel leads back to it
   }
 
   const closeTutorial = () => {

@@ -291,3 +291,15 @@ test('the keys do nothing beneath a dialog of the app itself', async () => {
   right(1);
   expect(moves()).toBe('1');
 });
+
+test('Endless: cancelling "New level" after a win leads back to the win', async () => {
+  const { endless } = await import('../state/endless');
+  vi.spyOn(endless, 'find').mockReturnValue({ ...level('made'), n: 1 } as never);
+  vi.spyOn(endless, 'generate').mockReturnValue({ promise: new Promise(() => {}), cancel() {} } as never);
+  open('/crates/endless/made');
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  right(4);
+  fireEvent.click(await screen.findByRole('button', { name: /New level/ }, { timeout: 2000 }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+  expect(screen.getByRole('dialog', { name: 'Level won' })).toBeTruthy();
+});
