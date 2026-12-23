@@ -34,14 +34,15 @@ function HolidayLine(props: { on: HolidayId }) {
 export function PimTab() {
   const [hops, setHops] = createSignal(0);
   createEffect(on(outfitChoice, () => setHops((n) => n + 1), { defer: true }));
-  const wears = () => { const o = wardrobe.worn(); return t('pimWears', { what: crates(o ? `outfit.${o}` : 'outfitNone') }); };
+  const plain = (name: string) => name.replace(/\u00AD/g, '');
+  const wears = () => { const o = wardrobe.worn(); return t('pimWears', { what: plain(crates(o ? `outfit.${o}` : 'outfitNone')) }); };
   return (
     <Sides
       left={<>
         <Card class="set-card set-lit set-pim">
           {/* made anew for every hop, so it starts from the ground */}
           <div class="set-pim-figure" on:animationend={() => setHops(0)}>
-            <For each={[hops()]}>{(n) => <Pim size={layout() === 'phone-side' ? 120 : 140} mood={n ? 'happy' : 'idle'} motion={n ? 'hop' : 'bob'} label={wears()} />}</For>
+            <For each={[hops()]}>{(n) => <Pim size={layout() === 'phone-side' ? 140 : 164} mood={n ? 'happy' : 'idle'} motion={n ? 'hop' : 'bob'} label={wears()} />}</For>
           </div>
           <div><h2>{t('thisIsPim')}</h2><p>{t('pimText')}</p></div>
         </Card>

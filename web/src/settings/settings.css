@@ -46,8 +46,8 @@ html:not([data-layout="phone"]) .set-right { grid-column: 2; grid-row: 1 / span 
 .set-pick[aria-checked="true"] { border: 2px solid var(--ui-accent); padding: 5px 3px 8px; background: linear-gradient(var(--ui-note-top), var(--ui-note-bottom)); color: var(--ui-note-text); }
 .set-pick:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
 @media (hover: hover) { .set-pick:not(:disabled):hover { filter: brightness(1.05); } }
-.set-hand { position: relative; box-sizing: border-box; width: 72px; height: 42px; border: 2px solid var(--ui-muted); border-radius: 8px; background: var(--ui-sunken); --dot: var(--ui-muted); }
-.set-hand::before { content: ''; position: absolute; top: 6px; bottom: 6px; left: 7px; width: 36px; border-radius: 3px; background: var(--ui-off); }
+.set-hand { position: relative; box-sizing: border-box; width: 72px; height: 42px; border: 2px solid var(--ui-figure-line); border-radius: 8px; background: var(--ui-sunken); --dot: var(--ui-figure); }
+.set-hand::before { content: ''; position: absolute; top: 6px; bottom: 6px; left: 7px; width: 36px; border-radius: 3px; background: var(--ui-line); }
 .set-hand i { position: absolute; right: 6px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--dot); }
 .set-hand i + i { top: 21px; }
 .set-hand[data-side="left"]::before { left: 25px; }
@@ -59,6 +59,7 @@ html:not([data-layout="phone"]) .set-right { grid-column: 2; grid-row: 1 / span 
   grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; gap: 16px; min-height: 196px;
   background: radial-gradient(circle at 28% 60%, color-mix(in srgb, var(--ui-star) 26%, transparent), transparent 45%), linear-gradient(135deg, var(--ui-card-lit-top), var(--ui-card-lit-bottom) 75%);
 }
+.set-pim-figure { margin: -4px 0 -4px -20px; } /* his picture has empty room round him */
 [data-layout="phone-side"] .set-pim { min-height: 176px; gap: 12px; }
 .set-pim h2, .set-out h2 { font-size: var(--ui-f-dialog); font-weight: 800; }
 :is(.set-pim, .set-out) p { margin-top: 8px; font-size: 15px; }
@@ -70,18 +71,20 @@ html:not([data-layout="phone"]) .set-right { grid-column: 2; grid-row: 1 / span 
 .set-wardrobe .set-pick { justify-content: flex-end; min-height: 122px; gap: 6px; font-size: var(--ui-f-small); background: linear-gradient(var(--ui-raised-top), var(--ui-raised-bottom)); color: var(--ui-text); }
 .set-wardrobe .set-pick[aria-checked="true"] { background: linear-gradient(var(--ui-note-top), var(--ui-note-bottom)); color: var(--ui-note-text); }
 .set-wardrobe .set-pick:disabled { border-style: dashed; background: var(--ui-shut); color: var(--ui-muted); cursor: default; }
-.set-pick:disabled .ui-pim { margin: 6px 0; filter: brightness(0); opacity: 0.45; }
-.set-pick > b { position: absolute; top: 28px; left: 0; right: 0; color: var(--ui-text-2); font-size: 24px; font-weight: 800; line-height: 1.2; }
+/* not won yet: a ball in the shade with a question mark on it, in the middle of the room over its name */
+.set-pick > .set-locked { flex: 1; display: grid; place-items: center; }
+.set-locked b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: radial-gradient(circle at 35% 28%, var(--ui-well), var(--ui-edge) 75%); box-shadow: 0 6px 4px -3px rgba(0, 0, 0, 0.22); color: var(--ui-text-2); font-size: 24px; font-weight: 800; line-height: 1; }
 .set-picked { position: absolute; top: -7px; right: -6px; display: grid; place-items: center; box-sizing: border-box; width: 24px; height: 24px; border: 2px solid var(--ui-card-bottom); border-radius: 50%; background: var(--ui-accent); color: var(--ui-on-accent); }
 .set-picked .ui-i { width: 14px; height: 14px; }
 
 /* ---- the account ---- */
-.set-name { --name-x-top: 26px; --name-x-right: 16px; }
+.set-name { --name-x-top: 25px; --name-x-right: 16px; }
 .set-name-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-.set-name-in > .ui-gold { justify-self: start; min-height: 48px; padding: 0 var(--ui-s6); }
+.set-name-in > .ui-gold { justify-self: start; width: 250px; max-width: 100%; min-height: 48px; padding: 0 18px; }
+[data-layout="phone-side"] .set-name-in > .ui-gold { width: 100%; }
 .set-name-head { display: flex; align-items: center; gap: 14px; min-height: 64px; }
 .set-name-head > div { flex: 1; min-width: 0; display: grid; gap: 6px; }
-.set-name-in:has(.ui-name) .set-name-head { padding-right: 54px; } /* the cross */
+.set-name-in:has(.ui-name) .set-name-head { padding-right: 58px; } /* the cross */
 .set-name h2 { font-size: 22px; font-weight: 800; overflow-wrap: anywhere; }
 .set-face-none { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 64px; height: 64px; border-radius: 50%; border: 2px dashed var(--ui-muted); background: var(--ui-sunken); box-shadow: none; color: var(--ui-muted); }
 .set-face-none .ui-i { width: 30px; height: 30px; }
@@ -97,7 +100,9 @@ html:not([data-layout="phone"]) .set-right { grid-column: 2; grid-row: 1 / span 
 .set-logo .ui-i { width: 23px; height: 23px; }
 .set-more { border-top: 1px solid var(--ui-line); padding-top: 14px; }
 .ui-btn.set-delete { color: var(--ui-danger-text); }
-.set-out { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+/* he stands on the card's lower edge */
+.set-out > .ui-pim { position: absolute; left: -13px; bottom: -8px; }
+.set-out > div { min-height: 96px; padding-left: 116px; display: grid; align-content: center; }
 .set-out h2 { font-size: 20px; }
 .set-point { display: flex; align-items: flex-start; gap: 13px; }
 .set-point .ui-i { width: 22px; height: 22px; color: var(--ui-accent-text); }
@@ -110,9 +115,9 @@ html:not([data-layout="phone"]) .set-right { grid-column: 2; grid-row: 1 / span 
 .set-totals .ui-fixed { display: block; font-size: 21px; font-weight: 800; line-height: 1.2; }
 .set-totals strong { color: var(--ui-text-2); font-size: var(--ui-f-small); }
 .set-totals > div > span:last-child { color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.2; }
-.ui-settings .st-bars { display: grid; grid-template-columns: fit-content(45%) minmax(40px, 1fr) auto; gap: 14px 10px; }
+.ui-settings .st-bars { display: grid; grid-template-columns: fit-content(24%) minmax(40px, 1fr) auto; gap: 14px 10px; }
 .ui-settings .st-bars li { display: contents; }
-.ui-settings :is(.st-bar-label, .st-bar-value) { min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.2; white-space: normal; }
+.ui-settings :is(.st-bar-label, .st-bar-value) { min-width: min-content; overflow: visible; font-size: 15px; font-weight: 600; line-height: 1.2; white-space: normal; }
 .ui-settings .st-bar-value { white-space: nowrap; }
 .ui-settings .st-bar-track { align-self: center; height: 18px; }
 .ui-settings .st-columns { --gap: 6px !important; margin: 0; }

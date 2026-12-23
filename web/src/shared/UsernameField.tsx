@@ -8,8 +8,8 @@ import { Button } from './ui/Button';
 import { TextField } from './ui/TextField';
 import './username-field.css';
 
-/** `start`: what stands in it at first. `onSaved`: the server took the name, or its removal, which is offered to who has one. */
-export function UsernameField(props: { onSaved?: () => void; onClose: () => void; start?: string }) {
+/** `start`: what stands in it at first. `cross`: raised where it stands in a row with the name (the settings), else flat in the corner. `onSaved`: the server took the name, or its removal, which is offered to who has one. */
+export function UsernameField(props: { onSaved?: () => void; onClose: () => void; start?: string; cross?: 'quiet' | 'raised' }) {
   const [typed, setTyped] = createSignal(untrack(() => props.start ?? ''));
   const [busy, setBusy] = createSignal(false);
   const [result, setResult] = createSignal<UsernameResult | null>(null);
@@ -33,7 +33,7 @@ export function UsernameField(props: { onSaved?: () => void; onClose: () => void
       <Show when={username()}>
         <Button class="ui-name-remove" icon="trash-2" disabled={busy()} onClick={() => void send('')}>{t('unameClear')}</Button>
       </Show>
-      <Button class="ui-name-close" shape="round" kind="quiet" icon="x" label={t(username() ? 'unameClose' : 'unameStay')} sfx="close" onClick={() => props.onClose()} />
+      <Button class="ui-name-close" shape="round" kind={props.cross ?? 'quiet'} icon="x" label={t(username() ? 'unameClose' : 'unameStay')} sfx="close" onClick={() => props.onClose()} />
     </div>
   );
 }

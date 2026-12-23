@@ -20,7 +20,7 @@ export const AccountTab = (props: Sure) => <Show when={signedIn()} fallback={<Ou
 function Out(props: Sure) {
   return (
     <Sides
-      left={<Card class="set-card set-lit set-out"><Pim size={104} motion="bob" mood="happy" /><div><h2>{t('outTitle')}</h2><p>{t('outText')}</p></div></Card>}
+      left={<Card class="set-card set-lit set-out"><Pim size={160} motion="bob" mood="happy" /><div><h2>{t('outTitle')}</h2><p>{t('outText')}</p></div></Card>}
       right={<Card class="set-card"><SignInButtons sure={props.sure} /></Card>}
       under={
         <Card class="set-card">
@@ -75,7 +75,7 @@ function NameCard() {
         </div>
         <p>{t(username() ? 'nameText' : 'noNameText')}</p>
         <Show when={naming()} fallback={<Show when={!username()}><Button class="set-name-open" kind="gold" icon="pencil" sfx="open" onClick={open}>{t('choose')}</Button></Show>}>
-          <UsernameField start={username() ?? ''} onSaved={close} onClose={close} />
+          <UsernameField start={username() ?? ''} onSaved={close} onClose={close} cross="raised" />
         </Show>
       </div>
     </Card>

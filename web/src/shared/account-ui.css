@@ -1,5 +1,5 @@
 .ui-signin { display: grid; gap: 13px; width: 100%; max-width: 330px; margin: 0 auto; }
-.ui-signin a { min-height: 50px; gap: 13px; }
+.ui-signin a { justify-content: flex-start; min-height: 50px; padding: 0 20px; gap: 13px; } /* the logos stand in a column */
 .ui-signin-notice {
   display: flex; align-items: center; gap: var(--ui-s3); padding: var(--ui-s2) var(--ui-s2) var(--ui-s2) var(--ui-s4); border: 1px solid var(--ui-panel-line); border-radius: var(--ui-r-tile);
   background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom)); color: var(--ui-text); font-size: 15px; line-height: 1.4;

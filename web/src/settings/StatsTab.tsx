@@ -16,6 +16,8 @@ import { lang, t } from './strings';
 
 const fmt = (n: number) => n.toLocaleString(lang);
 const time = (s: number) => duration(s, lang, true);
+/** Beside a bar, which needs the room: whole hours from three on. */
+const about = (s: number) => (s < 3 * 3600 ? time(s) : `${fmt(Math.round(s / 3600))} h`);
 
 const Total = (props: { value: string; name: string; note?: string }) => (
   <div><FixedValue value={props.value} usual="41 h" /><strong>{props.name}</strong><Show when={props.note}><span>{props.note}</span></Show></div>
@@ -76,7 +78,7 @@ function Numbers(props: { m: Mine; over: boolean }) {
           <p class="set-note"><Show when={!signedIn()}>{t('local', { n: KEPT_DAYS })} <Show when={signInEnabled()}>{t('localSignIn')} </Show></Show>{t('note')}</p>
         </>}
         right={<>
-          <Part icon="clock" title={t('perGame')}><Bars format={time} rows={props.m.games.filter((g) => g.seconds > 0).map((g) => ({ key: g.id, label: gameName(g.id), value: g.seconds }))} /></Part>
+          <Part icon="clock" title={t('perGame')}><Bars format={about} rows={props.m.games.filter((g) => g.seconds > 0).map((g) => ({ key: g.id, label: gameName(g.id), value: g.seconds }))} /></Part>
           <Show when={signedIn() && games().some((g) => g.solved || g.daily || g.built)}><Levels games={games()} /></Show>
         </>} />
     </Show>

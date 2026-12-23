@@ -10,6 +10,9 @@ import { OUTFIT_OF, OUTFITS, outfitChoice, setOutfitChoice, wardrobe, type Outfi
 
 const HOLIDAY_OF = Object.fromEntries(Object.entries(OUTFIT_OF).map(([h, o]) => [o, h])) as Record<Outfit, string>;
 
+/** Where a long name is parted when it needs two lines (the names of the holidays stand in titles too, without this). */
+const PARTED: Record<string, string> = { Weihnachten: 'Weih\u00ADnach\u00ADten', Valentinstag: 'Valentins\u00ADtag' };
+
 /** What is chosen; an outfit that is not there any more (signed out on a new device) counts as the default, as Pim wears it. */
 const chosen = (): OutfitChoice => { const c = outfitChoice(); return c === 'auto' || c === 'none' || wardrobe.has(c) ? c : 'auto'; };
 
@@ -36,7 +39,7 @@ export function Wardrobe() {
           const name = t('holiday.' + HOLIDAY_OF[o]);
           return (
             <button type="button" role="radio" class="set-pick" aria-checked="false" disabled aria-label={t('outfitLocked', { holiday: name })}>
-              <Pim size={54} outfit={null} /><b aria-hidden="true">?</b><span>{name}</span>
+              <span class="set-locked" aria-hidden="true"><b>?</b></span><span>{PARTED[name] ?? name}</span>
             </button>
           );
         }}
