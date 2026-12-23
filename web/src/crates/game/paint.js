@@ -120,6 +120,12 @@ export function aside(canvas, outfit, draw) {
   ctx = canvas; OUTFIT = outfit; SCARF = false;
   try { draw(); } finally { [ctx, OUTFIT, SCARF] = was; }
 }
+/** Draws a picture dressed up as setDeco says and leaves the looks as they were: a level may be on the screen. */
+export function dressedAs(holiday, outfit, scarf, draw) {
+  const was = [DECO, OUTFIT, SCARF];
+  setDeco(holiday, outfit, scarf);
+  try { return draw(); } finally { setDeco(...was); }
+}
 // what holiday-paint.js draws with
 const kit = {
   get ctx() { return ctx; }, get T() { return T; },

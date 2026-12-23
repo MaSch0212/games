@@ -1,9 +1,11 @@
 // Pictures drawn with the game's own renderer: the editor's tile swatches and the level thumbnails of the workshop.
 // Each is drawn once off screen and kept as an image. Without a 2D context (tests) they are empty.
 import { parseLevel } from '../core/engine.js';
-import { pixelRatio } from '../game/paint.js';
+import { dressedAs, pixelRatio } from '../game/paint.js';
 import { createRenderer } from '../game/renderer.js';
+import { christmasDays, holiday, now } from '../../shared/holiday';
 import { theme } from '../../shared/theme';
+import { wardrobe } from '../state/outfit';
 
 function offscreen<T>(w: number, h: number, use: (r: ReturnType<typeof createRenderer>, canvas: HTMLCanvasElement) => T): T | null {
   if (!document.createElement('canvas').getContext('2d')) return null;
@@ -20,17 +22,18 @@ const thumbs = new Map<string, string>();
 
 /**
  * A picture of a level at its start, fitting about w × h CSS pixels (as a data URL, '' without canvas). In the theme
- * shown: called where Solid tracks it, it is drawn again when the theme changes.
+ * shown and in the looks of the day, a holiday's and Pim's outfit: called where Solid tracks it, it is drawn again when they change.
  */
 export function levelPicture(rows: string[], w = 220, h = 160): string {
-  const key = `${theme()}|${w}x${h}@${pixelRatio()}|${rows.join('\n')}`; // drawn at the screen's pixel density
+  const today = holiday(), worn = wardrobe.worn(), scarf = today === 'christmas' && christmasDays(now());
+  const key = `${theme()}|${today}|${worn}|${scarf}|${w}x${h}@${pixelRatio()}|${rows.join('\n')}`; // drawn at the screen's pixel density
   let url = thumbs.get(key);
   if (url === undefined) {
-    url = offscreen(w, h, (r, canvas) => {
+    url = (dressedAs(today, worn, scarf, () => offscreen(w, h, (r, canvas) => {
       const L = parseLevel(rows);
       r.load(L, L.start, { intro: false });
       return canvas.toDataURL();
-    }) ?? '';
+    })) as string | undefined) ?? '';
     if (thumbs.size > 300) thumbs.clear();
     thumbs.set(key, url);
   }
