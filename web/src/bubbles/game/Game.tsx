@@ -165,6 +165,8 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
   const blocked = () => !!win() || lost() || !!help() || overlayOpen();
   /** Nothing more to shoot: the board is clear or the shots are used up (the last shot may still be on its way). */
   const done = () => state().left === 0 || shotsLeft(L, state()) <= 0;
+  /** Won, from the last shot on: the bubbles left still fly and count, then the win dialog comes. */
+  const cleared = () => isWon(state()) && starsFor(def, finalScore(L, state())) >= 1;
   // The shots made, counted: a shot's animation may be cut short by the next shot, an undo or a restart, and then what
   // comes after it (the notes, the win or the loss) is for the newer one to show.
   let shotNo = 0;
@@ -219,7 +221,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
     if ((shot.state.charges ?? 0) > (before.charges ?? 0) - (power ? 1 : 0) && !done()) powerReady();
     if (isWon(shot.state)) {
       const score = finalScore(L, shot.state);
-      if (starsFor(def, score) >= 1) won();
+      if (cleared()) won();
       else { // cleared, but under one star: the shots left count up on the meter, then the level is lost
         setShort(score);
         showScore(score, true);
@@ -253,7 +255,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
 
   function undo() {
     const h = history();
-    if (!h.length || win()) return;
+    if (!h.length || win() || cleared()) return;
     shotNo++;
     clearShort();
     setHistory(h.slice(0, -1));
@@ -395,7 +397,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
           <Tool icon="alert" name={t('noWin')} kind="red" popup="dialog" expanded={note() === 'doomed'} sfx={note() === 'doomed' ? 'close' : 'open'} ref={setDoomedBtn} onClick={() => setNote(note() === 'doomed' ? null : 'doomed')} />
         </Show>
         <Show when={L.powers && playLayout() !== 'desktop'}><Power /></Show>
-        <Tool icon="undo-2" name={t('undoShort')} label={t('undo')} keys="Z" kind="gold" disabled={!history().length || !!win()} sfx="none" onClick={undo} />
+        <Tool icon="undo-2" name={t('undoShort')} label={t('undo')} keys="Z" kind="gold" disabled={!history().length || !!win() || cleared()} sfx="none" onClick={undo} />
       </>}
       menuOpen={menu()} onMenu={(on) => { if (on) setNote(null); setMenu(on); }}
       menu={{
