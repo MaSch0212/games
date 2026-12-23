@@ -12,6 +12,13 @@ test('the installed app is drawn under the status bar: otherwise iOS fills it wi
   expect(meta('viewport')).toContain('viewport-fit=cover');
 });
 
+test('the glow behind the pages stands still when iOS bounces the page, and has no colour for the status bar to take', () => {
+  const layer = base.match(/body::before \{([^}]*)\}/)![1];
+  expect(layer).toContain('position: fixed');
+  expect(layer).toContain('background-color: transparent');
+  expect(base).not.toMatch(/background-attachment: fixed;/);
+});
+
 test('nothing lies over the top edge', () => {
   expect(page.body.firstElementChild?.id).toBe('app');
 });
