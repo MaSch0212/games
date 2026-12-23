@@ -192,3 +192,15 @@ test('back from the settings the board is dressed anew: an outfit or the holiday
   fireEvent.keyDown(settings, { key: 'Escape' });
   await waitFor(() => expect(drawn.dressed).toBe(1));
 });
+
+test('a paused window that gets too narrow for the desktop keeps its Resume', async () => {
+  size(1440, 900, false);
+  await open();
+  say(caps()[0], !!board.honey[caps()[0]]);
+  fireEvent.keyDown(window, { key: 'p' });
+  await waitFor(() => expect(drawn.hidden).toBe(true));
+  size(700, 900, false);
+  await waitFor(() => expect(document.documentElement.dataset.play).not.toBe('desktop'));
+  fireEvent.click(button('Resume'));
+  await waitFor(() => expect(drawn.hidden).toBe(false));
+});
