@@ -1,6 +1,7 @@
 // The pointer on an editor's board. One finger, the pen or the left button draws; two fingers zoom and move and never
 // draw; the right button and a pen's eraser erase; the middle button moves; the wheel zooms, or moves where there is no
 // zoom. A palm beside the pen does nothing.
+import { batch } from 'solid-js';
 
 export type Press = {
   /** px from the board's upper left corner */
@@ -16,6 +17,7 @@ export type StrokeOptions = {
    * 'tap': a drag moves the board, a tap calls `tap` (Hive's empty space). null: nothing.
    */
   down: (p: Press) => 'draw' | 'move' | 'tap' | null;
+  /** also for places the pointer passed between two events: a fast drag leaves no gaps, whatever shape the cells have */
   move: (p: Press) => void;
   /** the stroke is over: a step for undo */
   up: (p: Press) => void;
@@ -31,6 +33,7 @@ export type StrokeOptions = {
 };
 
 const FAR = 8; // px: a press that moved this far is a drag
+const APART = 6; // px between two places of a stroke: less than the smallest cell is wide
 const ERASER = 32, RIGHT = 2; // PointerEvent.buttons
 
 /** Listens on `el` until the function it returns is called. `el` needs `touch-action: none`. */
@@ -80,7 +83,12 @@ export function strokes(el: HTMLElement, o: StrokeOptions): () => void {
     }
     if (one?.id !== e.pointerId) { if (!one && !fingers.size && e.pointerType !== 'touch') o.hover?.(at); return; }
     if (one.does === 'tap' && Math.hypot(at.x - one.from.x, at.y - one.from.y) > FAR) one.does = 'move';
-    if (one.does === 'draw') o.move({ ...one.press, ...at });
+    if (one.does === 'draw') {
+      const { last, press } = one, n = Math.max(1, Math.ceil(Math.hypot(at.x - last.x, at.y - last.y) / APART));
+      one.last = at;
+      batch(() => { for (let i = 1; i <= n; i++) o.move({ ...press, x: last.x + ((at.x - last.x) * i) / n, y: last.y + ((at.y - last.y) * i) / n }); }); // drawn once
+      return;
+    }
     if (one.does !== 'move') return;
     o.pan?.(at.x - one.last.x, at.y - one.last.y);
     one.last = at;

@@ -24,6 +24,11 @@ test('one finger draws from the press to the end', () => {
   expect(log).toEqual(['down 5,5', 'move 9,5', 'up 9,6']);
 });
 
+test('a fast drag draws all along its way', () => {
+  fire('down', 5, 5); fire('move', 17, 5); fire('move', 17, 14);
+  expect(log).toEqual(['down 5,5', 'move 11,5', 'move 17,5', 'move 17,9.5', 'move 17,14']);
+});
+
 test('two fingers zoom and move and never draw, nor does the one that stays', () => {
   fire('down', 0, 0); fire('move', 2, 0);
   fire('down', 10, 0, { id: 2 });
