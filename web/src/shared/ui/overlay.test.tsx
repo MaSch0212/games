@@ -146,3 +146,27 @@ test('a drawer closes by its grip, which has a name', () => {
   fireEvent.click(grip);
   expect(screen.queryByRole('dialog')).toBeNull();
 });
+
+test('the page stands still while something lies over it; what lies over it still scrolls', () => {
+  render(() => <Both />);
+  /** whether a finger (or the wheel) that starts there scrolls something */
+  const scrolls = (el: Element, type = 'touchmove') => el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }));
+  expect(scrolls(button('A'))).toBe(true);
+  click(button('A'));
+  const list = document.querySelector<HTMLElement>('.ui-drawer-in')!;
+  expect(scrolls(button('last'))).toBe(false); // all of it is seen: nothing to scroll but the page
+  list.style.overflowY = 'auto';
+  Object.defineProperty(list, 'scrollHeight', { value: 900 }); Object.defineProperty(list, 'clientHeight', { value: 300 });
+  expect(scrolls(button('last'))).toBe(true);
+  const wheel = (deltaY: number) => button('last').dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }));
+  expect([wheel(50), wheel(-50)]).toEqual([true, false]); // at its top, the page would move
+  list.scrollTop = 600;
+  expect([wheel(50), wheel(-50)]).toEqual([false, true]);
+  expect(scrolls(document.querySelector('.ui-veil')!)).toBe(false);
+  expect(scrolls(document.body, 'wheel')).toBe(false);
+  click(button('B'));
+  expect(scrolls(button('last'))).toBe(false); // under the menu
+  expect(scrolls(document.querySelector('.ui-menu-veil')!)).toBe(false);
+  escape(); escape();
+  expect(scrolls(button('A'))).toBe(true);
+});

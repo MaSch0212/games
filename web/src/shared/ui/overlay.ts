@@ -56,6 +56,29 @@ function key(e: KeyboardEvent) {
   }
 }
 
+/** Whether it can scroll (for the wheel: on in that direction, as Safari's goes on to the page at the end of a list, whatever `overscroll-behavior` says). */
+const scrollsItself = (el: Element, dx = 0, dy = 0) => {
+  const { overflowX, overflowY } = getComputedStyle(el), can = (v: string) => v === 'auto' || v === 'scroll';
+  const on = (by: number, at: number, most: number) => most > 0 && (by > 0 ? at < most - 1 : by < 0 ? at > 0 : true);
+  return (can(overflowY) && (dy !== 0 || dx === 0) && on(dy, el.scrollTop, el.scrollHeight - el.clientHeight))
+    || (can(overflowX) && (dx !== 0 || dy === 0) && on(dx, el.scrollLeft, el.scrollWidth - el.clientWidth));
+};
+/**
+ * The page stands still while something lies over it: a finger or the wheel moves only what is on top (or what that is a part of) and can scroll.
+ * Not by `overflow: hidden` on the page: iOS scrolls it all the same, and tears what is fixed to the window (veil, tabs) off it.
+ */
+function hold(e: Event) {
+  const top = stack.at(-1)?.el(), at = e.target instanceof Element ? e.target : null;
+  if (!top || !e.cancelable || (e as TouchEvent).touches?.length > 1 || (e as WheelEvent).ctrlKey) return; // two fingers and Ctrl zoom
+  const within = [...stack.map((o) => o.el()).filter((el) => el?.contains(top)), ...above()].some((el) => el?.contains(at));
+  if (within) {
+    if (at!.closest('input, textarea, select')) return; // a slider, the text in a field
+    for (let el = at; el && el !== document.body; el = el.parentElement) if (scrollsItself(el, (e as WheelEvent).deltaX, (e as WheelEvent).deltaY)) return;
+  }
+  e.preventDefault();
+}
+const HELD = ['touchmove', 'wheel'];
+
 /** Puts the page out of reach while something modal is open, except what lies over it (and a notice over all). */
 function settle() {
   const from = stack.findLastIndex((o) => o.modal);
@@ -77,7 +100,7 @@ export function useOverlay(o: Overlay) {
   let back: HTMLElement | null | undefined;
   onMount(() => {
     back = o.opener?.() ?? opener();
-    if (!stack.length) { document.addEventListener('keydown', key); }
+    if (!stack.length) { document.addEventListener('keydown', key); for (const type of HELD) document.addEventListener(type, hold, { passive: false }); }
     stack.push(o);
     settle();
     const el = o.el();
@@ -88,7 +111,7 @@ export function useOverlay(o: Overlay) {
     const at = stack.indexOf(o);
     if (at < 0) return;
     stack.splice(at, 1);
-    if (!stack.length) { document.removeEventListener('keydown', key); }
+    if (!stack.length) { document.removeEventListener('keydown', key); for (const type of HELD) document.removeEventListener(type, hold); }
     settle();
     if (back?.isConnected && back !== document.body) back.focus({ preventScroll: true });
   });
