@@ -38,6 +38,6 @@ export function Pim(props: PimProps) {
     const timer = setInterval(() => setLook((n) => n + 1), 1100);
     onCleanup(() => clearInterval(timer));
   });
-  return <canvas ref={canvas} class="ui-pim" data-motion={props.motion ?? 'none'} style={{ width: `${props.size}px`, height: `${props.size}px` }}
+  return <canvas ref={canvas} class="ui-pim" data-motion={props.motion ?? 'none'} style={{ width: `${props.size}px`, height: `${props.size}px`, '--pim': `${props.size}px` }}
     role={props.label ? 'img' : undefined} aria-label={props.label} aria-hidden={props.label ? undefined : 'true'} />;
 }

@@ -1,32 +1,34 @@
-.ui-win { overflow: visible; padding: var(--ui-s5) var(--ui-s4); background: radial-gradient(ellipse 90% 60% at 50% 0, var(--ui-card-lit-top), transparent), linear-gradient(var(--ui-panel-top), var(--ui-card-bottom)); border-color: color-mix(in srgb, var(--ui-star) 32%, transparent); }
-.ui-win[data-mood="gold"] { --c: var(--ui-accent-text); box-shadow: 0 6px 0 var(--ui-edge), 0 0 60px color-mix(in srgb, var(--ui-accent) 14%, transparent), var(--ui-shadow-panel), var(--ui-shine); }
+.ui-win { --hang: 26px; --badge: 42px; overflow: visible; padding: 24px 16px 22px; background: radial-gradient(ellipse 90% 60% at 50% 0, var(--ui-card-lit-top), transparent), linear-gradient(var(--ui-panel-top), var(--ui-card-bottom)); border-color: color-mix(in srgb, var(--ui-star) 32%, transparent); }
+.ui-win[data-mood="gold"] { --c: var(--ui-accent-text); --title-1: var(--ui-win-1); --title-2: var(--ui-win-2); box-shadow: 0 6px 0 var(--ui-edge), 0 0 60px color-mix(in srgb, var(--ui-accent) 14%, transparent), var(--ui-shadow-panel), var(--ui-shine); }
 .ui-win[data-mood="green"] { --c: var(--ui-ok-text); }
 .ui-win[data-mood="blue"] { --c: var(--ui-info-text); }
 .ui-win > .ui-dialog-picture { display: block; place-items: stretch; margin: 0; }
 [data-play]:not([data-play="phone-side"]) .ui-win > .ui-dialog-picture { width: 100%; }
-.ui-win-head { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--ui-s3); }
-[data-play]:not([data-play="phone-side"]) .ui-dialog-room:has(> .ui-win) { padding-top: 96px; }
-[data-play]:not([data-play="phone-side"]) .ui-win-pim { position: absolute; bottom: calc(100% - 15px); }
+.ui-win-head { position: relative; display: flex; flex-direction: column; align-items: center; gap: 15px; }
+/* he stands on the dialog's edge, only his feet on it: his picture is empty below them */
+[data-play]:not([data-play="phone-side"]) .ui-dialog-room:has(> .ui-win) { padding-top: 108px; }
+[data-play]:not([data-play="phone-side"]) .ui-win-pim { position: absolute; bottom: calc(100% + 2px); }
 [data-play]:not([data-play="phone-side"]) .ui-win .ui-dialog-main { margin-top: var(--ui-s3); }
-.ui-win-title { margin: 0; font-size: 33px; font-weight: 800; line-height: 1.1; white-space: nowrap; background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c), var(--ui-win-shine) 45%), var(--c)); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: ui-win-title 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards, ui-win-shine 2.6s linear 0.6s 3; }
+.ui-win-title { margin: 0; font-size: 33px; font-weight: 800; line-height: 1.1; white-space: nowrap; background: linear-gradient(90deg, var(--title-1, var(--c)), var(--title-2, color-mix(in srgb, var(--c), var(--ui-win-shine) 45%)), var(--title-1, var(--c))); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: ui-win-title 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards, ui-win-shine 2.6s linear 0.6s 3; }
 .ui-win-big { font-size: 58px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 @keyframes ui-win-title { from { transform: scale(0.6); opacity: 0; } }
 @keyframes ui-win-shine { to { background-position: -200% 0; } }
 
 /* the stars, then the badges stamped on below them: in large, down with a ring, a little tilted. The sounds keep the same
    times (winScreenSounds in shared/audio.ts) */
-.ui-win-rating { position: relative; isolation: isolate; padding-bottom: 28px; }
-.ui-win .ui-stars { gap: 4px; align-items: flex-start; }
-.ui-win .ui-stars svg { margin-top: 14px; animation: ui-win-star 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) calc(0.1s + var(--n) * 0.18s) backwards; }
-.ui-win .ui-stars svg:nth-child(2) { margin-top: 0; }
-.ui-win .ui-stars .ui-on { filter: drop-shadow(0 0 9px color-mix(in srgb, currentColor 50%, transparent)); }
+.ui-win-rating { position: relative; isolation: isolate; padding-bottom: var(--hang); }
+.ui-win .ui-stars { gap: calc(var(--h) * 0.077); align-items: flex-start; }
+.ui-win .ui-stars svg { margin-top: calc(var(--h) * 0.27); animation: ui-win-star 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) calc(0.1s + var(--n) * 0.18s) backwards; }
+.ui-win .ui-stars svg:nth-child(2) { width: calc(var(--h) * 1.31); height: calc(var(--h) * 1.31); margin-top: 0; }
+.ui-win .ui-stars .ui-on { filter: drop-shadow(0 0 9px color-mix(in srgb, var(--ui-star) 50%, transparent)); }
+.ui-win .ui-stars-tip .ui-on { filter: drop-shadow(0 0 9px color-mix(in srgb, var(--ui-star-tip) 50%, transparent)); }
 @keyframes ui-win-star { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
-.ui-win-rays { position: absolute; left: 50%; top: 40%; z-index: -1; width: 250px; height: 250px; margin: -125px; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--ui-star) 18%, transparent) 0 12deg, transparent 12deg 30deg); -webkit-mask-image: radial-gradient(closest-side, black 30%, transparent); mask-image: radial-gradient(closest-side, black 30%, transparent); animation: ui-win-turn 24s linear infinite; }
+.ui-win-rays { position: absolute; left: 50%; top: calc(50% - var(--hang) / 2); z-index: -1; width: 250px; height: 250px; margin: -125px; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--ui-star) 18%, transparent) 0 12deg, transparent 12deg 30deg); -webkit-mask-image: radial-gradient(closest-side, black 30%, transparent); mask-image: radial-gradient(closest-side, black 30%, transparent); animation: ui-win-turn 24s linear infinite; }
 @keyframes ui-win-turn { to { transform: rotate(360deg); } }
-.ui-win-badges { position: absolute; left: 0; right: 0; bottom: 0; height: 42px; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
-.ui-win-badge { --r: -10deg; --d: 0.8s; position: relative; width: 42px; height: 42px; color: var(--ui-badge); transform: rotate(var(--r)); animation: ui-win-stamp 0.7s cubic-bezier(0.3, 0, 0.5, 1) var(--d) backwards; }
+.ui-win-badges { position: absolute; left: 0; right: 0; bottom: 0; height: var(--badge); display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.ui-win-badge { --r: -10deg; --d: 0.8s; position: relative; width: var(--badge); height: var(--badge); color: var(--ui-badge); transform: rotate(var(--r)); animation: ui-win-stamp 0.7s cubic-bezier(0.3, 0, 0.5, 1) var(--d) backwards; }
 .ui-win-badge[data-badge="badge-star"] { --r: 14deg; color: var(--ui-badge-top); }
-.ui-win-badge + .ui-win-badge { --d: 1.3s; margin-left: -20px; }
+.ui-win-badge + .ui-win-badge { --d: 1.3s; margin-left: calc(var(--badge) / -2); }
 .ui-win-badge svg { display: block; width: 100%; height: 100%; fill: color-mix(in srgb, currentColor 26%, var(--ui-card-bottom)); filter: drop-shadow(0 2px 5px color-mix(in srgb, currentColor 55%, transparent)); }
 .ui-win-badge::after { content: ''; position: absolute; inset: -2px; border: 3px solid currentColor; border-radius: 50%; opacity: 0; animation: ui-win-ring 0.5s ease-out calc(var(--d) + 0.39s) backwards; }
 @keyframes ui-win-stamp { 0% { transform: rotate(calc(var(--r) * 2.3)) scale(2.8); opacity: 0; } 20% { opacity: 1; } 55% { transform: rotate(var(--r)) scale(0.86); } 75% { transform: rotate(var(--r)) scale(1.08); } 100% { transform: rotate(var(--r)); } }
@@ -73,11 +75,18 @@
 .ui-win-list .ui-others { max-height: min(560px, calc(100dvh - 90px)); }
 .ui-win-list .ui-dialog-text { color: inherit; }
 
-[data-play="phone-side"] .ui-win { padding: 14px 18px 16px; }
-[data-play="phone-side"] .ui-win-head { width: 232px; height: 100%; justify-content: center; gap: 6px; }
-[data-play="phone-side"] .ui-win-pim { margin: -18px 0; }
+:is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-win { --hang: 31px; --badge: 50px; padding: 30px 26px 28px; }
+[data-play]:is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-dialog-room:has(> .ui-win) { padding-top: 128px; }
+:is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-win-head { gap: 18px; }
+[data-play]:is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-win-pim { bottom: calc(100% + 4px); }
+:is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-win-title { font-size: 38px; }
+:is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-win-rays { width: 300px; height: 300px; margin: -150px; }
+
+[data-play="phone-side"] .ui-win { --hang: 22px; --badge: 36px; padding: 18px 18px 20px; }
+[data-play="phone-side"] .ui-win-head { width: 232px; height: 100%; justify-content: center; gap: 13px; }
+[data-play="phone-side"] .ui-win-pim { margin: -28px 0 -4px; }
 [data-play="phone-side"] .ui-win-title { font-size: 28px; }
-[data-play="phone-side"] .ui-win-rays { width: 200px; height: 200px; margin: -100px; }
+[data-play="phone-side"] .ui-win-rays { width: 215px; height: 215px; margin: -107.5px; }
 [data-play="phone-side"] .ui-win .ui-dialog-main { gap: 9px; }
 [data-play="phone-side"] .ui-win .ui-dialog-text { gap: 9px; text-align: center; }
 [data-play="phone-side"] .ui-win-text { font-size: 14px; }

@@ -346,6 +346,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
     setAim(90);
     if (back) checkStuck(state());
     createEffect(on(leftHanded, () => renderer!.dress(), { defer: true }));
+    createEffect(() => renderer!.setOver(lost()));
     const detach = attachInput(canvas, {
       renderer: () => renderer!, blocked, aim: () => aim, setAim, fire: () => void fire(), swap,
       key: (e) => {

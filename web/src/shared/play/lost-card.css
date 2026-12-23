@@ -1,24 +1,30 @@
 .ui-lost {
-  position: fixed; z-index: 5; box-sizing: border-box; display: grid; grid-template: "pim title" auto "pim text" 1fr "actions actions" auto / auto minmax(0, 1fr); column-gap: var(--ui-s3); row-gap: 6px;
-  left: 0; right: 0; bottom: 0; padding: 18px 14px max(20px, calc(env(safe-area-inset-bottom) + 10px));
+  position: fixed; z-index: 5; box-sizing: border-box; display: grid; grid-template: "pim title" auto "pim text" 1fr "actions actions" auto / auto minmax(0, 1fr); column-gap: 14px; row-gap: 8px;
+  left: 0; right: 0; bottom: 0; padding: 22px 16px max(40px, calc(env(safe-area-inset-bottom) + 10px));
   color: var(--ui-text); background: linear-gradient(var(--ui-lost-top), var(--ui-panel-bottom) 85%); border: 1px solid var(--ui-lost-line); border-width: 1px 0 0; border-radius: var(--ui-r-panel) var(--ui-r-panel) 0 0;
   box-shadow: var(--ui-shadow-panel), var(--ui-shine); animation: ui-lost-in var(--ui-t-in) ease-out;
 }
 @keyframes ui-lost-in { from { opacity: 0; transform: translateY(30px); } }
 @media (prefers-reduced-motion: reduce) { .ui-lost { animation: none; } }
-.ui-lost .ui-pim { grid-area: pim; align-self: center; margin: -8px; }
-.ui-lost h2 { grid-area: title; margin: 0; color: var(--ui-danger-text); font-size: 25px; font-weight: 800; line-height: 1.15; }
-.ui-lost p { grid-area: text; margin: 0; color: var(--ui-text-2); font-size: 15px; line-height: 1.4; }
-.ui-lost-actions { grid-area: actions; display: flex; gap: 10px; margin-top: 10px; }
-.ui-lost-actions .ui-btn { flex: 1 1 0; min-height: 52px; padding: 0 10px; border-radius: var(--ui-r-tile); }
+.ui-lost .ui-pim { grid-area: pim; align-self: center; }
+.ui-lost h2 { grid-area: title; margin: 0; color: var(--ui-danger-text); align-self: end; font-size: 26px; font-weight: 800; line-height: 1.1; }
+.ui-lost p { grid-area: text; margin: 0; color: var(--ui-text-2); font-size: var(--ui-f); line-height: 1.4; }
+.ui-lost-actions { grid-area: actions; display: flex; gap: 10px; margin-top: 8px; }
+.ui-lost-actions .ui-btn { flex: 1 1 0; min-height: 54px; padding: 0 10px; border-radius: var(--ui-r-tile); }
+.ui-lost-actions .ui-gold { font-size: 17px; }
 /* beside the board: --board is its width */
 :where([data-play]:not([data-play="phone"])) .ui-lost { left: min(calc(50% + var(--board, 300px) / 2 + 18px), calc(100% - var(--w, 240px) - 20px)); right: auto; top: 50%; bottom: auto; width: var(--w, 240px); padding: 16px; border-width: 1px; border-radius: var(--ui-r-panel); translate: 0 -50%; }
-:where([data-play]:not([data-play="phone"])) .ui-lost h2 { align-self: center; font-size: 21px; }
+:where([data-play]:not([data-play="phone"])) .ui-lost h2 { align-self: center; }
 :where([data-play]:not([data-play="phone"])) .ui-lost { grid-template: "pim title" auto "text text" auto "actions actions" auto / auto minmax(0, 1fr); }
 :where([data-play]:not([data-play="phone"])) .ui-lost-actions { flex-direction: column; }
-:where([data-play]:not([data-play="phone"])) .ui-lost-actions .ui-btn { flex: none; min-height: 48px; }
-[data-play="desktop"] .ui-lost { --w: clamp(240px, calc(50vw - var(--board, 300px) / 2 - 38px), 330px); }
+:where([data-play]:not([data-play="phone"])) .ui-lost-actions .ui-btn { flex: none; min-height: 52px; }
+[data-play="desktop"] .ui-lost { --w: clamp(240px, calc(50vw - var(--board, 300px) / 2 - 38px), 364px); padding: 26px 22px; row-gap: 14px; }
+/* with keys: what Enter does on top */
+[data-play="desktop"] .ui-lost-actions { flex-direction: column-reverse; gap: 14px; margin-top: 0; }
 /* over the tools, under More */
-[data-play="phone-side"] .ui-lost { left: auto; right: max(12px, env(safe-area-inset-right)); top: auto; bottom: 12px; translate: none; }
+[data-play="phone-side"] .ui-lost { left: auto; right: max(12px, env(safe-area-inset-right)); top: auto; bottom: 20px; width: 216px; padding: 14px 14px 18px; border-radius: var(--ui-r-card); translate: none; }
+[data-play="phone-side"] .ui-lost h2 { font-size: 20px; }
+[data-play="phone-side"] .ui-lost p { font-size: 15px; line-height: 1.35; }
+[data-play="phone-side"] .ui-lost-actions .ui-btn { min-height: 50px; }
 [data-play="phone-side"] [data-hand="left"] .ui-lost { left: max(12px, env(safe-area-inset-left)); right: auto; }
 [data-play="tablet"] .ui-lost { left: 50%; right: auto; top: auto; bottom: 110px; width: min(560px, calc(100% - 56px)); translate: -50% 0; }

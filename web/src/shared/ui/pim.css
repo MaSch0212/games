@@ -1,4 +1,6 @@
 .ui-pim { display: block; flex: none; }
+/* beside words: without most of the empty room round him (his body is about half as wide as the picture); a hat may still reach out of it */
+.ui-pim-close > .ui-pim { margin: calc(var(--pim) * -0.19) calc(var(--pim) * -0.16) calc(var(--pim) * -0.04); }
 .ui-pim[data-motion="bob"] { animation: ui-pim-bob 1.8s ease-in-out infinite; }
 .ui-pim[data-motion="hop"] { animation: ui-pim-hop 0.9s ease-out 2; }
 @keyframes ui-pim-bob { 50% { transform: translateY(-5%); } }

@@ -549,12 +549,13 @@ export function createRenderer(canvas, stage, L, opts = {}) {
 
   /** What the aimed shot would pop: { base, cell, view, popped } (see drawAim). */
   let popCache = null;
+  let over = false; // the level is lost: nothing left to aim
   let aimOff = false; // a finger held below the cannon: the shot is called off, so no line and no outlines
   function drawAim() {
     // while a shot is on its way, the line already goes over the board as it will be once it lands: the next shot can
     // be aimed and fired at once
     const base = current ? current.after : st;
-    if (aim == null || aimOff || !base || base.left === 0) return;
+    if (aim == null || aimOff || over || !base || base.left === 0) return;
     // a fireball goes straight, through everything, to a wall or the top of the screen
     const fire = armed === 'fire', vb = { ...base, top: view };
     const tr = fire ? { ...fireLine(L, vb, aim), cell: -1, blocked: false } : trace(L, vb, aim);
@@ -1380,6 +1381,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       crew.hopT0 = swapAnim.t0;
       loop();
     },
+    /** The level is lost (or goes on after an undo): without the aim line and what it would do. */
+    setOver(is) { if (over === is) return; over = is; if (idle()) draw(); },
     /** Hides the aim line and its outlines while a held finger calls the shot off (below the cannon). */
     setAimOff(off) { if (aimOff === off) return; aimOff = off; if (idle()) draw(); },
     setAim(deg) { aim = deg == null ? null : Math.min(180 - MIN_ANGLE, Math.max(MIN_ANGLE, deg)); crew.aim = aim; if (idle()) draw(); },

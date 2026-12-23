@@ -93,19 +93,19 @@ export function WinDialog(props: WinProps) {
   const badges = () => (props.tip ? [] : [{ name: props.badges?.first, icon: 'badge-check' }, { name: props.badges?.second, icon: 'badge-star' }].filter((b) => b.name));
   onCleanup(winScreenSounds(props.stars ?? 0, badges().map((b, i) => ({ optimal: b.icon === 'badge-star', stacked: i > 0 })), calm()));
   onMount(() => void props.others?.loadWon());
-  const side = () => playLayout() === 'phone-side';
+  const side = () => playLayout() === 'phone-side', phone = () => playLayout() === 'phone';
   return (
     <>
-      <Dialog class="ui-win" label={t('won')} mood={mood()} width={side() ? 660 : playLayout() === 'phone' ? 362 : 460}
+      <Dialog class="ui-win" label={t('won')} mood={mood()} width={side() ? 660 : phone() ? 362 : 460}
         picture={
           <div class="ui-win-head" data-confetti={props.confetti}>
             <For each={BITS}>{([x, y, size, c], i) => <i class="ui-win-bit" data-c={c} style={{ left: `${x}%`, top: `${y}px`, '--size': `${size}px`, '--i': i() }} />}</For>
-            <div class="ui-win-pim"><Pim mood="happy" motion="hop" size={side() ? 104 : 136} {...props.pim} /></div>
+            <div class="ui-win-pim"><Pim mood="happy" motion="hop" size={side() ? 108 : phone() ? 182 : 224} {...props.pim} /></div>
             <h2 class="ui-win-title">{props.title}</h2>
             <Show when={props.stars !== undefined} fallback={<Show when={props.big}><strong class="ui-win-big">{props.big}</strong></Show>}>
               <div class="ui-win-rating" classList={{ 'ui-win-stamped': badges().length > 0 }}>
                 <Show when={mood() === 'gold' && !props.tip}><span class="ui-win-rays" /></Show>
-                <Stars n={props.stars!} tip={props.tip} size={side() ? 50 : 58} />
+                <Stars n={props.stars!} tip={props.tip} size={side() ? 45 : phone() ? 52 : 62} />
                 <div class="ui-win-badges">
                   <Show when={props.tip} fallback={<For each={badges()}>{(b) => <span class="ui-win-badge" data-badge={b.icon}><Icon name={b.icon} label={b.name} /></span>}</For>}>
                     <span class="ui-win-tip"><Icon name="lightbulb" class="ui-i" />{t('tip')}</span>
@@ -117,8 +117,8 @@ export function WinDialog(props: WinProps) {
         }
         actions={<>
           <Button class="ui-win-back" icon="arrow-left" label={t('back', { to: back.to().label })} sfx="close" onClick={goBack} />
-          <Button kind={props.next ? 'raised' : 'gold'} icon="rotate-ccw" sfx="none" ref={(el) => { if (!props.next) el.dataset.autofocus = ''; }} onClick={() => props.again()}>{props.againName ?? t('again')}</Button>
-          <Show when={props.next}>{(n) => <Button class="ui-win-next" kind="gold" icon="play" ref={(el) => { el.dataset.autofocus = ''; }} onClick={() => n().onNext()}>{n().name}</Button>}</Show>
+          <Button kind={props.next ? 'raised' : 'gold'} icon="rotate-ccw" keys={props.next ? undefined : 'Enter'} sfx="none" ref={(el) => { if (!props.next) el.dataset.autofocus = ''; }} onClick={() => props.again()}>{props.againName ?? t('again')}</Button>
+          <Show when={props.next}>{(n) => <Button class="ui-win-next" kind="gold" icon="play" keys="Enter" ref={(el) => { el.dataset.autofocus = ''; }} onClick={() => n().onNext()}>{n().name}</Button>}</Show>
         </>}>
         <Show when={props.numbers?.length}><div class="ui-win-numbers"><For each={props.numbers}>{(n, i) => <Number n={n} best={props.best && i() === 0} />}</For></div></Show>
         <Slot tag="p" class="ui-win-text">{props.text}</Slot>
