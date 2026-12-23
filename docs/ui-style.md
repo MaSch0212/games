@@ -39,7 +39,8 @@ All of them are variables in `web/src/styles/tokens.css`, and only there: no com
 | Panel (dialog, menu, drawer, message) | `--ui-panel-top`, `-bottom`, `-line`, over `--ui-veil` (`-menu`, `-drawer`: lighter) |
 | Sunken (field, groove of a switch) | `--ui-sunken` |
 | The line about the connection | `--ui-note-…` |
-| Difficulty | `--ui-tier-1` Easy to `--ui-tier-5` Master, unlit `--ui-off` |
+| Difficulty | `--ui-tier-1` Easy to `--ui-tier-5` Master, unlit `--ui-off`; beyond Master `--ui-tier-extreme` and `--ui-tier-unfair`, `-text` where they are text or a sign alone |
+| What is set | `--ui-range-text` the names a RangeBar covers, `--ui-set-text` a line that says what is set |
 | Stars and badges | `--ui-star`, `--ui-star-tip` (with a tip: silver), each with its `-line`; one not earned `--ui-star-empty`, `-line`; `--ui-badge`, `--ui-badge-top` |
 | The numbers of the level in play | `--ui-values-top`, `-bottom` |
 | The podium | `--ui-step-1-…` gold to `--ui-step-3-…` bronze (`top`, `bottom`, `ink` for the place on it), `--ui-crown` |
@@ -162,7 +163,7 @@ Begun is seen: however small the share, there is a rounded piece.
 ### `Choice`
 
 One of two to four, all visible: the parts of a tab, the scope of a list. More than four, or long names: a `Menu`. `wide` across a phone's
-page, `columns` in rows of so many (outfits). For the tabs of a page use `PageFrame`.
+page, in parts of the same width whatever stands in them; `columns` in rows of so many (outfits). For the tabs of a page use `PageFrame`.
 
 ### `Toggle`
 
@@ -190,7 +191,7 @@ One link per provider (`web/src/shared/account-ui.tsx`), `SignInLink` for a sing
 ### `RangeBar`
 
 From one stop to another: difficulties, sizes. Any number of stops up to about seven, each with a colour (`var(--ui-tier-3)`) or an
-icon. One stop alone is a range too. Its value in words comes from `rangeName`. `whole` gives it one word for everything ("All").
+icon. One stop alone is a range too. The ring of the keyboard lies round the handle the keys move. Its value in words comes from `rangeName`. `whole` gives it one word for everything ("All").
 
 ### `Menu`
 
@@ -214,6 +215,7 @@ it is there uses `Slot` (`shared/slot.tsx`), not `<Show when={props.x}>{props.x}
 
 For what needs the whole attention: won, help, a form. `picture` on top (at the left on a phone on its side), `actions` with the main button
 **last**. Without `onClose` only its buttons end it; `veil={false}` where a tap beside it must not close it (Escape still does). `full` fills a phone's screen, `text="start"` for longer texts.
+A text too long for the screen scrolls and fades out above the buttons by itself, until its end is reached.
 
 ### `HelpBook`
 
@@ -304,7 +306,8 @@ The way back. `PageFrame` has it; a play area or an editor places it itself, top
 
 What a holiday puts on the edge of the page's first card: `<Card edge={<HolidayEdge />}>`. It follows the date and the player's switch by itself;
 `on` shows another one. Keep 14 px free below the card's top edge, and 24 px above it. `PageFrame` hangs up `HolidayTop`, the lights at Christmas:
-from the bar, or along the window's edge behind the title (`--lights: 0` on a page whose title has no bar).
+from the bar, or along the window's edge behind the title (`--lights: 0` on a page whose title has no bar). On a phone it lays `HolidayFoot` on the
+tabs: grass with eggs at Easter, two pumpkins at Halloween. The grass is drawn with `shared/grass.ts`.
 A holiday's own card (its levels): `<Card class="ui-holiday-card">` with `data-holiday` on it or around it; its colours stand at the end of
 `tokens.css`. A new holiday needs a picture in `EDGE` and its three colours; `HolidayEdge.test.tsx` fails without them.
 
@@ -382,7 +385,8 @@ The one level that matters most on a page, with its picture and a gold Play; the
 ### `LevelTile`
 
 A level in a list: green when solved, gold with Pim on it when it is next, dark with a lock while shut, a dashed line when it was begun, a purple corner
-when it teaches something. Its tap area is the tile. `text` puts a date in place of the number.
+when it teaches something. Its tap area is the tile. A difficulty beyond Master (`mark`) has all five dots in its
+own colour and a sign beside them. `text` puts a date in place of the number.
 
 ### `LevelList`
 
@@ -393,7 +397,7 @@ it shows a button that scrolls there while that level is out of sight.
 
 The first of a leaderboard on a game's page, and the player's own place below them when it is further down; its head leads to all players. The
 view asks once (`useBoard('bubbles-rush')`), so the card can change its place with the layout. `places`: 3 on a phone, 5 on an upright tablet, 7
-beside a column. `quiet` on phones: without a connection it shows nothing there, a card says so on larger screens. The three medals are `--ui-medal-1` to `-3`.
+beside a column. Until it has loaded the card stands there with quiet rows, so nothing jumps. `quiet` on phones: without a connection it shows nothing there, a card says so on larger screens. The three medals are `--ui-medal-1` to `-3`.
 
 ### `Endless`
 
@@ -408,7 +412,8 @@ a choice of their own. Nothing counts until Save. In two columns where there is 
 
 ### `MakeLevel`
 
-While a level is being made: Pim, a bar that runs, Cancel. No level found: it says so and offers another try. Leaving it stops the work. For
+While a level is being made: Pim, a bar that runs, Cancel. No level found: it says so and offers another try and the
+Options (`onOptions`; from a level `askForOptions()` and the way to the Endless tab, which opens them). Leaving it stops the work. For
 every place that makes a level, never an `alert`.
 
 ### `SeasonCard`
@@ -420,7 +425,7 @@ tick on it. `Levels` places it: right below the next level on phones and on an u
 ### `HolidayBoard`
 
 A holiday's levels as doors, eggs, rockets, masks, pumpkins, hearts or joke boxes. A solved piece shows it by its picture (painted, lit, open) and its
-stars, the next one glows. Four in a row, eight (doors: six) from 560 px of its own width. Always on the holiday's dark ground, in light too: text on it is
+stars, the next one glows. While the holiday is on Pim visits: on a phone on its corner, on a desktop beside it where the margin has room. Four in a row, eight (doors: six) from 560 px of its own width. Always on the holiday's dark ground, in light too: text on it is
 `--ui-holiday-ink` or `--ui-holiday-soft`, what shines `--ui-holiday-glow`. A new holiday needs its `Piece`, a place in `placeOf`, its words in
 `holidays-strings.ts` and its board's colours in `tokens.css`.
 
