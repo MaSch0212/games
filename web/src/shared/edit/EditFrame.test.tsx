@@ -120,11 +120,11 @@ test('what is missing opens over the board, and the tap that closes it draws not
   const line = button('2 things missing');
   fireEvent.click(line);
   expect(line.getAttribute('aria-expanded')).toBe('true');
-  expect(screen.getAllByRole('listitem').map((x) => x.textContent)).toEqual(['The level needs a player.', 'There is no goal.']);
+  expect(screen.getAllByRole('listitem', { hidden: true }).map((x) => x.textContent)).toEqual(['The level needs a player.', 'There is no goal.']);
   const down = () => button(/^board/).dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, cancelable: true }));
   press.mockClear();
   down();
-  expect([screen.queryAllByRole('listitem').length, press.mock.calls.length]).toEqual([0, 0]);
+  expect([screen.queryAllByRole('listitem', { hidden: true }).length, press.mock.calls.length]).toEqual([0, 0]);
   down();
   expect(press).toHaveBeenCalledTimes(1);
 });
@@ -134,7 +134,7 @@ test('Escape closes the bubble, then the solution, and then leads back', async (
   await open({ result: BAD, player: { moves: 3, at: 1, onAt: () => {}, onClose: close } });
   fireEvent.click(button('2 things missing'));
   fireEvent.keyDown(document.body, { key: 'Escape' });
-  expect([screen.queryAllByRole('listitem').length, close.mock.calls.length]).toEqual([0, 0]);
+  expect([screen.queryAllByRole('listitem', { hidden: true }).length, close.mock.calls.length]).toEqual([0, 0]);
   fireEvent.keyDown(document.body, { key: 'Escape' });
   expect(close).toHaveBeenCalledTimes(1);
 });
