@@ -26,6 +26,8 @@ Light look). Boards named there; `docs/ui-style.md` holds the rules.
 - Players without a username are in no list and no count.
 - The work happens on the branch `ui-rework`; independent tasks go to sub-agents in their own worktrees at the same time (the owner's wish). Every task
   writes its tests, but nobody runs them before a commit: they run once, all together, in Task 12. Then `main` is fast-forwarded (no merge commit).
+- After each screen is on the branch, a sub-agent compares it with its approved boards (layouts, dark and light, de) and reports what differs; it is
+  fixed before the plan ends, without asking the owner (the owner's wish).
 - Every task: a look in the browser, a changeset where players notice, one commit or more.
 
 ## Review Focus
