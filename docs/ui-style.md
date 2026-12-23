@@ -185,6 +185,16 @@ same things have their place on the page or in a menu.
 back to what opened it. Whoever listens to keys on the page itself asks `overlayOpen()` first. A new part that lies over the page
 uses `useOverlay`, never its own listeners.
 
+### `Dialog`
+
+For what needs the whole attention: won, help, a form. `picture` on top (at the left on a phone on its side), `actions` with the main button
+**last**. Without `onClose` only its buttons end it. `full` fills a phone's screen, `text="start"` for longer texts.
+
+### `Question`
+
+`await ask({ title, text, yes, no })` before something is done, in place of `confirm`; to only tell something, a `Bubble`. The buttons say what
+happens. `danger` only for what cannot be undone. Do not ask when it can be undone: do it, and offer the way back.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and

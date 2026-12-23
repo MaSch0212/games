@@ -16,6 +16,8 @@ import { Toggle } from '../ui/Toggle';
 import { RangeBar, type Range } from '../ui/RangeBar';
 import { Drawer } from '../ui/Drawer';
 import { Menu, MenuItem, MenuLine } from '../ui/Menu';
+import { Dialog } from '../ui/Dialog';
+import { ask, QuestionHost } from '../ui/Question';
 import './ui-page.css';
 
 const SECTIONS: { name: string; view: () => JSX.Element }[] = [
@@ -107,6 +109,24 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
             <p>A drag down, a tap beside it or Escape closes it. With the menu open, Escape closes the menu first.</p>
           </Drawer>
         </Show>
+      </div>
+    );
+  } },
+  { name: 'Dialog, Question', view: () => {
+    const [open, setOpen] = createSignal<'' | 'plain' | 'full' | 'won'>('');
+    const [answer, setAnswer] = createSignal('');
+    return (
+      <div class="ui-page-row">
+        <Button onClick={() => setOpen('plain')} sfx="open">With a cross</Button>
+        <Button onClick={() => setOpen('full')} sfx="open">Whole screen, long</Button>
+        <Button onClick={() => setOpen('won')} sfx="open">Only its buttons</Button>
+        <Button onClick={() => void ask({ title: 'Start over?', text: 'You have made 48 moves.', yes: 'Start over', no: 'Keep playing', yesIcon: 'rotate-ccw' }).then((y) => setAnswer(String(y)))}>Ask</Button>
+        <Button onClick={() => { for (const n of ['Delete “Warehouse”?', 'And “Harbour”?']) void ask({ title: n, text: 'Others who have its link lose it too.', yes: 'Delete for good', no: 'Keep it', yesIcon: 'trash-2', danger: true, picture: <Stars n={1} size={40} /> }).then((y) => setAnswer(String(y))); }}>Two in a row</Button>
+        <span>{answer()}</span>
+        <Show when={open() === 'plain'}><Dialog label="New" title="Something new" onClose={() => setOpen('')} actions={<Button kind="gold" onClick={() => setOpen('')}>Fine</Button>}>A dialog that can be closed.</Dialog></Show>
+        <Show when={open() === 'full'}><Dialog label="Help" title="How to play" full text="start" width={640} onClose={() => setOpen('')}><For each={Array.from({ length: 30 }, (_, i) => i)}>{(i) => <p>Line {i + 1} of a long text that scrolls while the title stays.</p>}</For></Dialog></Show>
+        <Show when={open() === 'won'}><Dialog label="Solved" title="Solved!" picture={<Stars n={3} size={56} />} actions={<><Button icon="rotate-ccw" onClick={() => setOpen('')}>Again</Button><Button kind="gold" icon="play" onClick={() => setOpen('')}>Next level</Button></>}>48 moves in 1:23</Dialog></Show>
+        <QuestionHost />
       </div>
     );
   } },
