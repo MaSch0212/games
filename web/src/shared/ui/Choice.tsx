@@ -1,6 +1,6 @@
 // One of a few, all visible: the parts of a tab (Daily, Holidays, Rush), the scope of a list. One stop for the Tab key;
 // the arrow keys move and choose.
-import { For, Show } from 'solid-js';
+import { Index, Show } from 'solid-js';
 import { Icon } from '../Icon';
 import { slides } from './slide';
 import './base.css';
@@ -30,14 +30,14 @@ export function Choice<T extends string>(props: { label: string; options: Option
   };
   return (
     <div class="ui-choice" classList={{ 'ui-choice-wide': props.wide, 'ui-choice-gold': props.gold, 'ui-choice-grid': !!props.columns } } style={{ '--cols': props.columns }} role="radiogroup" aria-label={props.label} ref={box}>
-      <For each={props.options}>
+      <Index each={props.options}>
         {(o, i) => (
-          <button type="button" role="radio" class="ui-choice-one" aria-checked={props.value === o.id ? 'true' : 'false'} tabIndex={props.value === o.id ? 0 : -1}
-            onClick={() => { if (props.value !== o.id) props.onChange(o.id); }} onKeyDown={(e) => key(e, i())}>
-            <Show when={o.icon}>{(n) => <Icon name={n()} class="ui-i" />}</Show><span>{o.name}</span>
+          <button type="button" role="radio" class="ui-choice-one" aria-checked={props.value === o().id ? 'true' : 'false'} tabIndex={props.value === o().id ? 0 : -1}
+            onClick={() => { if (props.value !== o().id) props.onChange(o().id); }} onKeyDown={(e) => key(e, i)}>
+            <Show when={o().icon}>{(n) => <Icon name={n()} class="ui-i" />}</Show><span>{o().name}</span>
           </button>
         )}
-      </For>
+      </Index>
     </div>
   );
 }

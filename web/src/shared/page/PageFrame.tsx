@@ -2,7 +2,7 @@
 // them (docs/ui-style.md). Its parts are the same elements in every layout and only the style sheet moves them, so a
 // device that is turned keeps everything as it is.
 import { Dynamic, Portal } from 'solid-js/web';
-import { children, createEffect, createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
+import { children, createEffect, createSignal, For, Index, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import type { BackTo } from '../back';
 import { Icon } from '../Icon';
 import { createI18n } from '../i18n';
@@ -72,15 +72,16 @@ function Tabs(props: { label: string; tabs: PageTab[]; tab: string; onTab: (id: 
   };
   return (
     <div class="ui-tabs" role="tablist" aria-label={props.label} data-place={place()} ref={nav}>
-      <For each={props.tabs}>
+      {/* by place: a dot that goes must not make the buttons anew, the highlight is on its way to one */}
+      <Index each={props.tabs}>
         {(x, i) => (
-          <button type="button" role="tab" class="ui-tab" id={`tab-${x.id}`} aria-selected={props.tab === x.id ? 'true' : 'false'} tabIndex={props.tab === x.id ? 0 : -1}
-            aria-label={x.dot ? `${plain(x.name)}, ${x.dot}` : plain(x.name)} title={x.dot} onClick={() => go(x.id)} onKeyDown={(e) => key(e, i())}>
-            <span class="ui-tab-icon"><Icon name={x.icon} class="ui-i" /><Show when={x.dot}><i class="ui-tab-dot" /></Show></span>
-            <span class="ui-tab-name">{x.name}</span>
+          <button type="button" role="tab" class="ui-tab" id={`tab-${x().id}`} aria-selected={props.tab === x().id ? 'true' : 'false'} tabIndex={props.tab === x().id ? 0 : -1}
+            aria-label={x().dot ? `${plain(x().name)}, ${x().dot}` : plain(x().name)} title={x().dot} onClick={() => go(x().id)} onKeyDown={(e) => key(e, i)}>
+            <span class="ui-tab-icon"><Icon name={x().icon} class="ui-i" /><Show when={x().dot}><i class="ui-tab-dot" /></Show></span>
+            <span class="ui-tab-name">{x().name}</span>
           </button>
         )}
-      </For>
+      </Index>
       <Show when={place() === 'bottom' && !props.over}><HolidayFoot /></Show>
     </div>
   );

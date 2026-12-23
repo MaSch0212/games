@@ -10,7 +10,7 @@ const MOVE = { duration: 220, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' }; // as 
 /** `value`: what is chosen; `chosen`: the selector of its button, a child of `box`; `row`: what is offered, where that changes: another row does not slide. */
 export function slides(box: () => HTMLElement, value: () => unknown, chosen: string, row?: () => unknown) {
   let lastRow: unknown;
-  let last = -1; // its place, not the button: a change may make the buttons anew
+  let last = -1; // its place, not the button: a change may make the buttons anew (better not: a slide ends with its button, so rows use <Index>)
   createEffect(on(value, () => {
     const all = [...box().children] as HTMLElement[];
     const at = all.findIndex((b) => b.matches(chosen));

@@ -70,6 +70,24 @@ test('the tabs: the open one, a dot that is told, and the arrow keys', async () 
   expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
 });
 
+test('a tab stays the same button while its dot comes and goes: its highlight slides there, the focus stays', () => {
+  show('phone');
+  const [tab, setTab] = createSignal('levels');
+  const [news, setNews] = createSignal(0); // the challenges are loaded once more when their tab opens
+  const tabs = (): PageTab[] => { news(); return [TABS[0], { ...TABS[1], dot: tab() === 'challenges' ? undefined : TABS[1].dot }].map((x) => ({ ...x })); };
+  render(() => <Router><Route path="*" component={() => <PageFrame title="Crates" tabs={tabs()} tab={tab()} onTab={setTab}>page</PageFrame>} /></Router>);
+  const all = screen.getAllByRole('tab');
+  all[1].focus();
+  fireEvent.click(all[1]);
+  setNews(1);
+  expect(screen.getAllByRole('tab')).toEqual(all);
+  expect(screen.getAllByRole('tab')[1]).toBe(all[1]);
+  expect(document.activeElement).toBe(all[1]);
+  expect([all[1].getAttribute('aria-selected'), all[1].querySelector('.ui-tab-dot')]).toEqual(['true', null]);
+  setTab('levels');
+  expect(all[1].querySelector('.ui-tab-dot')).toBeTruthy();
+});
+
 test('More opens a menu and closes after a choice', async () => {
   await open();
   fireEvent.click(await screen.findByRole('button', { name: 'More' }));
