@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Menu sounds: three directions</title>
+<meta name="claude:search" content="A page to listen to three sets of menu sounds for a collection of browser games: wood, bubbles and music box, beside the sounds in use now. A working copy of a game menu plays the chosen set, music can run underneath, and a table compares every sound across the sets. Dark blue with gold buttons.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#14171f;--ink:#e8ebf3;--soft:#c3cadb;--gold:#ffb547;--line:#3d4660}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse 80% 420px at 50% -60px,rgba(90,120,220,.28),transparent),var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:28px 16px 56px}
+h1{font-size:34px;line-height:1.1;font-weight:800;margin:0 0 8px}h2{font-size:22px;margin:44px 0 6px}
+p{margin:0 0 14px;color:var(--soft);max-width:66ch}
+button{font:600 16px system-ui,sans-serif;color:var(--ink);min-height:44px;padding:8px 16px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(#303852,#1e2330);box-shadow:0 4px 0 #0c0e14;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #0c0e14}
+button:focus-visible,input:focus-visible{outline:3px solid #8fd8ff;outline-offset:2px}
+.gold,[aria-checked=true].pick,[aria-selected=true]{background:linear-gradient(#ffc768,#ffb547);color:#1a1300;border-color:#ffd385;box-shadow:0 4px 0 #b5741c}
+.sets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 12px}
+.sets button{text-align:start;padding:12px 14px}.sets small{display:block;font-weight:500;font-size:14px;line-height:1.35;margin-top:2px}
+.music{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:24px}.music span{color:var(--soft)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.card{background:linear-gradient(#262d42,#1b2030);border:1px solid #39425c;border-radius:24px;padding:20px;box-shadow:0 5px 0 #0c0e14}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px}
+.wrap{display:flex;flex-wrap:wrap;gap:12px}
+.tabs{display:flex;gap:8px;background:#10131b;border-radius:18px;padding:6px 6px 10px;margin-bottom:14px}.tabs button{flex:1;padding:8px 6px}
+.sw{width:64px;min-height:44px;border-radius:99px;padding:0;position:relative;background:#10131b;box-shadow:none}.sw:active{transform:none;box-shadow:none}
+.sw::after{content:"";position:absolute;left:5px;top:6px;width:30px;height:30px;border-radius:50%;background:linear-gradient(#fff,#dfe5f3);transition:left .12s}.sw[aria-checked=true]{background:var(--gold)}.sw[aria-checked=true]::after{left:27px}
+input[type=range]{width:180px;height:44px;accent-color:var(--gold)}
+dialog{color:var(--ink);background:linear-gradient(#2b3350,#1e2330);border:1px solid #4a5574;border-radius:24px;padding:24px;max-width:340px}dialog::backdrop{background:rgba(8,10,16,.72)}
+.toast{visibility:hidden;margin-top:14px;padding:12px 16px;border-radius:16px;background:linear-gradient(#3a4468,#232a40);border:1px solid #c99a3f}.toast.on{visibility:visible}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(4,minmax(0,1fr));gap:12px 10px;align-items:center;margin-top:16px}.grid button{padding:8px 4px;width:100%}.grid b{font-size:14px;text-align:center}.grid div small{display:block;color:#a3abbf;font-size:14px;line-height:1.3}
+@media(max-width:760px){.stage{grid-template-columns:minmax(0,1fr)}.sets{grid-template-columns:repeat(2,minmax(0,1fr))}.grid{gap:10px 6px}.grid button{font-size:14px;border-radius:12px}.grid div small{display:none}.grid b{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<h1>Menu sounds: three directions</h1>
+<p>Choose a set, then use the menu below as you would in the app. Every new sound is made from scratch and tuned to the key of the music.</p>
+<div class="sets" role="radiogroup" aria-label="Set of sounds" id="sets"></div>
+<div class="music" role="radiogroup" aria-label="Music" id="music"><span>Music underneath</span></div>
+<div class="stage">
+<section class="card">
+  <div class="tabs" role="tablist" id="tabs"><button role="tab" aria-selected="true" data-s="choose">Crates</button><button role="tab" aria-selected="false" data-s="choose">Bubbles</button><button role="tab" aria-selected="false" data-s="choose">Hive</button></div>
+  <div class="row"><span>Holiday look</span><button class="sw" role="switch" aria-checked="false" aria-label="Holiday look"></button></div>
+  <div class="row"><span>Left-handed</span><button class="sw" role="switch" aria-checked="true" aria-label="Left-handed"></button></div>
+  <div class="row"><label for="vol">Slider</label><input id="vol" type="range" min="0" max="10" value="5"></div>
+</section>
+<section class="card">
+  <div class="wrap"><button class="gold" data-s="tap">Play</button><button data-s="tap">Next level</button><button data-s="tap">Undo</button><button id="open">Settings</button><button id="win">Earn an achievement</button></div>
+  <div class="toast" id="toast" role="status">Achievement earned: First steps</div>
+</section></div>
+<h2>Sound by sound</h2>
+<p>Play the same sound across the sets. Sets can be mixed: name the one you like for each row.</p>
+<div class="grid" id="grid"></div>
+<dialog id="dlg"><h2 style="margin-top:0">Settings</h2><p>Opened and closed with the pair of sounds.</p><button class="gold" id="shut">Done</button></dialog>
+</main>
+<script src="sounds.js"></script>
+<script>{
+const $=i=>document.getElementById(i);
+const SETS=[['now','In use now','Kenney’s pack'],['wood','Wood','Toy blocks and a small xylophone'],['bubbles','Bubbles','Soft drops that rise and sink'],['box','Music box','Warm plucked tines']];
+const ROWS=[['tap','Tap','any button'],['choose','Choose','a tab or an option'],['on','Switch on',''],['off','Switch off',''],['open','Open','a dialog or a page'],['close','Close','closing, going back'],['slide','Slider','a volume moved'],['found','Achievement','something earned']];
+const LEVEL={tap:.6,choose:.8,on:.8,off:.8};
+const TRACKS=[[null,'Off',0],['menu','Menus',0],['crates','Crates',1],['bubbles','Bubbles',2]];
+let set='wood',shift=0,ctx,out,mus,last={},cur=null,tok=0;const bufs={},songs={};
+const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer;
+function audio(){if(!ctx){ctx=new (window.AudioContext||webkitAudioContext)();out=ctx.createGain();out.gain.value=.5;const l=ctx.createDynamicsCompressor();l.threshold.value=-6;l.ratio.value=12;out.connect(l).connect(ctx.destination);mus=ctx.createGain();mus.gain.value=.25;mus.connect(ctx.destination)}if(ctx.state!=='running')ctx.resume();return ctx}
+async function play(id,s=set){audio();const list=SOUNDS[s][id];let k=Math.floor(Math.random()*list.length);if(list.length>1&&k===last[s+id])k=(k+1)%list.length;last[s+id]=k;
+ const key=s+id+k,b=bufs[key]??=await ctx.decodeAudioData(bytes(list[k]));const n=ctx.createBufferSource(),g=ctx.createGain();n.buffer=b;
+ n.playbackRate.value=s==='now'?1+(Math.random()-.5)*.06:2**(shift/12)*(1+(Math.random()-.5)*.004);
+ g.gain.value=(LEVEL[id]??1)*(s==='now'?1:10**((Math.random()-.5)*.08));n.connect(g).connect(out);n.start();window.lastPlayed=key}
+async function song(t){const my=++tok;audio();shift=t[2];if(cur){cur.stop();cur=null}if(!t[0])return;const b=songs[t[0]]??=await fetch('music/'+t[0]+'.mp3').then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a));if(my!==tok)return;cur=ctx.createBufferSource();cur.buffer=b;cur.loop=true;cur.connect(mus);cur.start()}
+const group=(el,items,label,on,chosen)=>items.forEach((it,i)=>{const b=document.createElement('button');b.className='pick';b.setAttribute('role','radio');b.setAttribute('aria-checked',i===chosen);b.innerHTML=label(it);b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));on(it)};el.append(b)});
+group($('sets'),SETS,s=>s[1]+'<small>'+s[2]+'</small>',s=>{set=s[0];play('choose')},1);
+group($('music'),TRACKS,t=>t[1],t=>{song(t);play('choose')},0);
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)for(const x of $('tabs').children)x.setAttribute('aria-selected',x===b)};
+document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>play(b.dataset.s)));
+document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{const v=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',v);play(v?'on':'off')});
+$('vol').oninput=()=>play('slide');
+$('open').onclick=()=>{play('open');$('dlg').showModal()};$('shut').onclick=()=>$('dlg').close();$('dlg').onclose=()=>play('close');
+let hide;$('win').onclick=()=>{play('tap');setTimeout(()=>{play('found');$('toast').classList.add('on')},250);clearTimeout(hide);hide=setTimeout(()=>$('toast').classList.remove('on'),3000)};
+$('grid').innerHTML='<span></span>'+SETS.map(s=>'<b>'+s[1]+'</b>').join('')+ROWS.map(r=>'<div>'+r[1]+(r[2]?'<small>'+r[2]+'</small>':'')+'</div>'+SETS.map(s=>`<button data-r="${r[0]}" data-t="${s[0]}" aria-label="${r[1]}, ${s[1]}">Play</button>`).join('')).join('');
+$('grid').onclick=e=>{const b=e.target.closest('button');if(b)play(b.dataset.r,b.dataset.t)};
+}</script></body></html>
