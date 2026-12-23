@@ -137,7 +137,7 @@ test('an older server has no such list: the card is left out', async () => {
   players = () => { asked(); return new Response('no', { status: 404 }); };
   open();
   await vi.waitFor(() => expect(asked).toHaveBeenCalled());
-  await screen.findByRole('heading', { name: /earned$/ });
+  await screen.findByRole('heading', { name: /of \d+ earned$/ });
   expect(screen.queryByRole('region', { name: 'Top collectors' })).toBeNull();
   expect(screen.queryByText('No connection')).toBeNull();
 });

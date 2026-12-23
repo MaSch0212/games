@@ -47,7 +47,7 @@ test.each([
   { name: 'Hive', home: hive, path: '/hive', url: '/api/hive/daily', list: HIVE, win: () => hiveSave.recordWin(HIVE[0], 0, 10) },
 ])('$name tells its progress and today\'s challenge', async ({ home, path, url, list, win }) => {
   const date = localToday();
-  vi.stubGlobal('fetch', vi.fn(async (u: string) => (u === url ? Response.json({ levels: [{ ...list[1], id: 'today', date, theme: 'plain' }] }) : new Response('no', { status: 404 }))));
+  vi.stubGlobal('fetch', vi.fn(async (u: string) => (u === url ? Response.json({ levels: [{ solution: [], ...list[1], id: 'today', date, theme: 'plain' }] }) : new Response('no', { status: 404 }))));
   expect(viewOf(home)).toMatchObject({ ready: true, done: 0, total: list.length, today: 'none', next: { href: `${path}/level/1`, text: '1' } });
   home.load();
   await vi.waitFor(() => expect(viewOf(home)).toMatchObject({ today: 'open', todayHref: `${path}/daily/${date}`, streak: 0 }));

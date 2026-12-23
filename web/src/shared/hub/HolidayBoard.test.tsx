@@ -42,7 +42,7 @@ test('each piece says its result, and that it is the next one', () => {
   screen.getByText('2 of 24 painted');
 });
 
-test('doors open on their day, today’s glows, and one swings open before its level starts', () => {
+test('doors open on their day, today’s glows, and one swings open before its level starts', async () => {
   vi.useFakeTimers();
   show(() => set('christmas', '2026-12-01', 23), '2026-12-23', game({ 'christmas-1': { stars: 1 } }));
   expect(screen.getByRole('img', { name: 'Door 24 opens on 24 December' }).dataset.state).toBe('locked');
@@ -51,7 +51,7 @@ test('doors open on their day, today’s glows, and one swings open before its l
   expect(door.className).toContain('ui-hb-opening');
   expect(location.pathname).toBe('/');
   vi.advanceTimersByTime(700);
-  expect(location.pathname).toBe('/x/holiday/christmas-23');
+  await vi.waitFor(() => expect(location.pathname).toBe('/x/holiday/christmas-23'));
 });
 
 test('leaving while a door opens starts no level', () => {

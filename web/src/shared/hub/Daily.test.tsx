@@ -137,6 +137,7 @@ test('today has passed midnight while the page was open: the next day is today, 
   await open();
   await week();
   await vi.waitFor(() => expect(asked).toContain('/api/daily/2026-12-16/players'));
+  await refreshDaily(); // the one asked for on opening is through
   vi.setSystemTime(new Date(2026, 11, 17, 0, 0, 5));
   document.dispatchEvent(new Event('visibilitychange'));
   await vi.waitFor(() => expect(days().findIndex((d) => d.hasAttribute('data-today'))).toBe(3));
@@ -151,6 +152,7 @@ test('a device clock a day behind: the server’s time says what today is', asyn
   await open();
   await vi.waitFor(() => expect(days().findIndex((d) => d.hasAttribute('data-today'))).toBe(2));
   headers = { Date: new Date(2026, 11, 15, 12).toUTCString() }; // and right again for the tests to come
+  await refreshDaily(); // (may still be the last one, with the old time)
   await refreshDaily();
 });
 

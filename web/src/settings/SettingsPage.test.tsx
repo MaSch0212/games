@@ -175,11 +175,11 @@ test('on a holiday a line says until when, and whether its outfit is there', () 
   previewHoliday('christmaseve');
   const page = open('/settings#pim');
   expect(screen.getByText('Christmas is on')).toBeTruthy();
-  expect(screen.getByText(/^Until .*December.* Win a level and its outfit is yours/)).toBeTruthy();
+  expect(screen.getByText(/^Until .*December.* Its outfit is yours already/)).toBeTruthy(); // from the test before
   page.unmount();
   previewHoliday('aprilfools');
   open('/settings#pim');
-  expect(screen.getByText(/^Only today/)).toBeTruthy();
+  expect(screen.getByText(/^Only today.* Win a level and its outfit is yours/)).toBeTruthy();
   previewHoliday(null);
 });
 
