@@ -1,7 +1,7 @@
 // Bubbles' levels in the shared Workshop (shared/hub/Workshop.tsx).
 import { workshopViews } from '../../shared/hub/Workshop';
 import { EDITOR_COLS } from '../core/check.js';
-import { PublishDialog } from '../editor/PublishDialog';
+import { ShareLevel } from '../editor/ShareLevel';
 import { levelPicture } from '../game/level-picture';
 import { lang, t } from '../i18n';
 import { check, stored } from '../state/checker';
@@ -14,7 +14,7 @@ export const workshop = workshopViews<MyBubbleLevel, SharedBubbleLevel>({
   copy: (l, name) => mine.create(name, l.rows, l.seed, !!l.powers, l.check, true).id,
   check: (l) => { const lv = { rows: l.rows, seed: l.seed, powers: !!l.powers }; void check(lv).then((r) => { if (r) mine.setCheck(l.id, lv, stored(r)); }); },
   problem: (status) => t('st.' + status),
-  share: (l, close) => <PublishDialog name={l.name || t('untitled')} rows={l.rows} onClose={close} onPublish={(author) => mine.publish(l.id, author)} />,
+  share: (l, close) => <ShareLevel level={l} onClose={close} />,
   shared: sharedLevels, sharedState, refresh: () => void refreshShared(),
   level: (l) => ('par' in l ? sharedDef(l) : playable(l)),
   measure: (l) => t('pointsN', { n: l.points.toLocaleString(lang) }),

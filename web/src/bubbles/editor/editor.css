@@ -1,0 +1,16 @@
+/* The board of Bubbles' editor: as high as its place, a taller level scrolls in it. The stage reaches a little past its
+   place, so the board's shadow is not cut off. */
+.bubbles-edit { position: absolute; inset: 0; touch-action: none; }
+.bubbles-edit-stage { position: absolute; inset: -6px 0 -20px; padding: 6px 0 20px; overflow: hidden auto; overscroll-behavior: contain; touch-action: none; scrollbar-width: thin; scrollbar-color: var(--ui-off) transparent; }
+.bubbles-edit canvas { display: block; margin: 0 auto; border-radius: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); cursor: crosshair; touch-action: none; }
+.bubbles-edit[data-still] canvas { cursor: default; }
+/* a phone: from edge to edge, on its side as high as the screen */
+:is([data-play="phone"], [data-play="phone-side"]) .bubbles-edit-stage { inset: 0; padding: 0; scrollbar-width: none; }
+:is([data-play="phone"], [data-play="phone-side"]) .bubbles-edit canvas { border-radius: 0; box-shadow: none; }
+[data-play="phone-side"] .bubbles-edit { inset: calc(-1 * max(8px, env(safe-area-inset-top))) 0 calc(-1 * max(10px, env(safe-area-inset-bottom))); }
+
+.bubbles-edit-power { display: flex; align-items: center; gap: 12px; }
+.bubbles-edit-power > .ui-i { flex: none; width: 20px; height: 20px; color: var(--ui-accent-text); }
+.bubbles-edit-power > span { flex: 1; display: grid; gap: 3px; min-width: 0; }
+.bubbles-edit-power b { font-weight: 700; }
+.bubbles-edit-power small { color: var(--ui-muted); font-size: var(--ui-f-small); }

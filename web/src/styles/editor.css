@@ -95,28 +95,12 @@ body.editor header { max-width: 1100px; }
   .ed-head .level-facts { gap: 0.45rem; }
 }
 @media (max-width: 360px) { .ed-head .level-tier .tier-name { display: none; } }
-/* Bubbles' editor (web/src/bubbles/editor): the game's own board, painted on with a finger or the mouse */
-.bubbles-editor .ed-stage canvas { display: block; touch-action: none; cursor: crosshair; border-radius: 8px; }
-.bubbles-editor .ed-stage canvas.locked { cursor: default; }
-.bubbles-editor .ed-tiles { padding: 3px; }
-.ed-colours { padding: 3px; display: grid; grid-template-columns: repeat(3, 38px); grid-template-rows: repeat(2, 38px); gap: 4px; }
-@media (pointer: coarse) { .ed-colours { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px); } }
-.ed-colour img { border-radius: 50%; }
-@media (max-width: 420px) {
-  .bubbles-editor .playbar button { width: 52px; min-width: 52px; padding-inline: 2px; }
-  .bubbles-editor .playbar .groups { gap: 4px; }
-}
 /* a narrow phone: every editor's five buttons fit side by side */
 @media (max-width: 360px) {
   .ed-main .playbar .grp > button { width: 54px; min-width: 54px; padding-inline: 2px; font-size: 0.66rem; }
   .ed-main .playbar .groups { gap: 4px; }
-  .ed-main.bubbles-editor .playbar .grp > button { width: 46px; min-width: 46px; font-size: 0.62rem; }
 }
-/* a tall board scrolls (the renderer keeps about 20 rows in view) */
-.bubbles-editor .ed-stage { overflow-y: auto; overflow-x: hidden; align-items: flex-start; scrollbar-gutter: stable; overscroll-behavior: contain; }
-.bubbles-editor .ed-stage canvas { margin: 0 auto; flex: none; }
-
-/* the editor's touch tips (bubbles/editor/EditorTips.tsx): little scenes that loop */
+/* the tips of Hive's editor (hive/editor/EditorTips.tsx): little scenes that loop */
 .edtip-board { position: relative; width: 220px; height: 130px; margin: 0.25rem auto 0.75rem; overflow: hidden; border-radius: 12px;
   border: 1px solid var(--line); background: radial-gradient(circle, rgba(255, 255, 255, 0.07) 1.2px, transparent 1.6px) 0 0 / 18px 16px, var(--sunken); }
 .edtip-bubble { position: absolute; top: 48px; width: 34px; height: 34px; opacity: 0; transform: scale(0.4); }

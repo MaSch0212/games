@@ -1,0 +1,19 @@
+.bubbles-how-paint, .bubbles-how-scroll { position: relative; width: 260px; height: 160px; }
+.bubbles-how-paint > div { position: absolute; top: 55px; display: flex; gap: 2px; clip-path: inset(0); animation: bubbles-how-paint 3.4s steps(4, jump-end) infinite; }
+.bubbles-how-paint img { width: 50px; height: 50px; }
+.bubbles-how-finger { position: absolute; z-index: 1; width: 38px; height: 38px; margin: -19px 0 0 -19px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 35%, rgba(255, 255, 255, 0.35) 36% 60%, transparent 62%); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75), 0 0 0 4px rgba(0, 0, 0, 0.45); }
+.bubbles-how-paint .bubbles-how-finger { top: 80px; left: 233px; animation: bubbles-how-draw 3.4s linear infinite; }
+.bubbles-how-rows { position: absolute; top: 8px; left: 0; animation: bubbles-how-rows 3.6s ease-in-out infinite; }
+.bubbles-how-rows > div { display: flex; height: 35px; }
+.bubbles-how-rows > div:nth-child(even) { margin-left: 20px; }
+.bubbles-how-rows img { width: 40px; height: 40px; }
+.bubbles-how-gap { visibility: hidden; }
+.bubbles-how-scroll .bubbles-how-finger { top: 118px; left: 100px; animation: bubbles-how-move 3.6s ease-in-out infinite; }
+.bubbles-how-scroll .bubbles-how-finger + .bubbles-how-finger { left: 160px; }
+
+/* a bubble appears each time the finger is over its place */
+@keyframes bubbles-how-paint { 0%, 10% { clip-path: inset(0 208px 0 0); } 62%, 100% { clip-path: inset(0); } }
+@keyframes bubbles-how-draw { 0%, 10% { left: 25px; } 62%, 100% { left: 233px; } }
+@keyframes bubbles-how-rows { 0%, 15% { transform: none; } 65%, 85% { transform: translateY(-84px); } }
+@keyframes bubbles-how-move { 0%, 15% { transform: none; } 65%, 85% { transform: translateY(-84px); } }
+@media (prefers-reduced-motion: reduce) { .bubbles-how-paint > div, .bubbles-how-rows, .bubbles-how-finger { animation: none !important; } }

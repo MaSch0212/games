@@ -34,9 +34,9 @@ const TOSS_G = 22;
 const TOSS_DELAY = 650;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 
-const WALL = 0.5; // side walls: their inner faces, seen in perspective like the floor
-const TOP = 0.62; // the centre of the screen's first row, below the ceiling bar
-const FOOT = 1.8; // below the cannon's centre: the floor the cannon and the character stand on
+export const WALL = 0.5; // side walls: their inner faces, seen in perspective like the floor
+export const TOP = 0.62; // the centre of the screen's first row, below the ceiling bar
+export const FOOT = 1.8; // below the cannon's centre: the floor the cannon and the character stand on
 const SPEED = 24; // of a shot, units per second
 const RELOAD_MS = 520; // the cannon swapping a colour that left the board
 const LOAD_MS = 300; // the reserve moving up into the cannon
@@ -93,8 +93,7 @@ export function glyph(g, c, x, y, s) {
  *   px of one bubble and the cannon's place on it, for what stands on it. tool: () => something stands on the free side of
  *   the floor (holiday things make room for it).
  * opts.silent: no sounds (the help's little scenes).
- * opts.rows: the editor's board: as wide as the stage allows (on a phone always), as long as about that many rows fit in
- *   its height; the rest is scrolled to (the stage scrolls).
+ * opts.unit: the editor's board: the px of one bubble; what is taller than the stage is scrolled to (the stage scrolls).
  */
 export function createRenderer(canvas, stage, L, opts = {}) {
   const follow = opts.follow ?? true;
@@ -319,14 +318,11 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (opts.play) {
       const edges = opts.edges?.() ?? true, pad = edges && w < TW / TH * h + 24 ? 12 : 0; // room for its shadow at the sides
       scale = Math.max(8, Math.min(edges ? (w - 2 * pad) / TW : w / (L.W + 0.06), h / TH));
-    } else {
+    } else if (opts.unit) scale = opts.unit;
+    else {
       // room around the board for its shadow (the stage clips what goes beyond it); on a phone the board takes the width
       const pad = w < 560 ? 3 : Math.min(28, w * 0.05);
-      const fit = Math.min((w - 2 * pad) / TW, (h - pad) / TH);
-      // the editor: on a phone always the full width (bubbles big enough to hit, never zoomed out as the level grows); on
-      // a wider screen as wide as about opts.rows rows fit in the height
-      const wide = (w - 2 * pad) / TW;
-      scale = Math.max(8, !opts.rows ? fit : w < 560 ? wide : Math.max(fit, Math.min(wide, (h - pad) / (TOP + opts.rows * RH + FOOT))));
+      scale = Math.max(8, Math.min((w - 2 * pad) / TW, (h - pad) / TH));
     }
     const dpr = pixelRatio();
     canvas.style.width = `${TW * scale}px`;

@@ -41,6 +41,13 @@ test('elsewhere the walls are shown and the board fits', () => {
   r.destroy();
 });
 
+test('the editor sets how large a bubble is, whatever the stage holds', () => {
+  const { size, r } = board(390, 300, { play: false, unit: 32 });
+  expect(size().unit).toBe(32);
+  expect(size().height).toBeGreaterThan(300);
+  r.destroy();
+});
+
 test('the reserve is on the side of the hand', () => {
   const { size, r } = board(900, 700);
   const at = (side: number) => r.pointAt(size().x + side * 3.85 * size().unit, size().y + 0.47 * size().unit).swap;

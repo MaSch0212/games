@@ -1,9 +1,15 @@
 import { expect, test } from 'vitest';
 import { COUNT_MAX, countdown, chameleon, TURN } from '../core/engine.js';
-import { cycled, TOOLS, toolOf, toolValue } from './tools';
+import { COLOURED, cycled, PLAIN, toolOf, toolValue } from './tools';
 
-test('every tool places a bubble that is its own again', () => {
-  for (const x of TOOLS) for (let c = 1; c <= 6; c++) expect(toolOf(toolValue(x.id, c))).toBe(x.id === 'erase' ? null : x.id);
+test('every kind places a bubble that is its own again, and the eraser none', () => {
+  for (const x of [...COLOURED, ...PLAIN]) for (let c = 1; c <= 6; c++) expect(toolOf(toolValue(x, c))).toBe(x);
+  expect([toolValue('erase', 3), toolOf(0)]).toEqual([0, null]);
+});
+
+test('the kinds of the first group take the chosen colour, the others look the same in any', () => {
+  for (const x of COLOURED) expect([x, toolValue(x, 1) === toolValue(x, 2)]).toEqual([x, false]);
+  for (const x of PLAIN) expect([x, toolValue(x, 1) === toolValue(x, 2)]).toEqual([x, true]);
 });
 
 test('tapping again turns a breaker, counts a countdown down and changes a chameleon\'s other colour', () => {

@@ -651,11 +651,13 @@ The campaign file lives with Crates' in `server/internal/catalog/data/` so the s
 progress and the leaderboard; the app bundles it.
 
 **Workshop** (as Crates'): the player's own levels and those other players shared. The editor
-(`/bubbles/editor`, `/bubbles/editor/<id>`, `web/src/bubbles/editor/`) draws the board with the game's renderer (levels of up to 100 rows; about 20 rows in view, the rest scrolls with
-two fingers, from the walls or with the mouse wheel); the
-palette holds every special bubble in a chosen colour (tapping a turning breaker, countdown or chameleon again changes
-its line, shots or other colour), "Shuffle" draws another order of bubbles to shoot (the level's seed) and "Powers"
-turns the power meter on. Fireflies make the level a fireflies level. Every change is checked in a web worker
+(`/bubbles/editor`, `/bubbles/editor/<id>`, `web/src/bubbles/editor/`) stands in the frame of all editors
+(`shared/edit/`) and draws the board with the game's renderer, as large as the screen allows (levels of up to 100 rows;
+what does not fit scrolls with two fingers, from the walls or with the mouse wheel). The tools are the six colours, the
+kinds of bubble that take the chosen colour and those without one (`editor/tools.ts`); the right mouse button erases, and
+tapping a turning breaker, countdown or chameleon again changes its line, shots or other colour. "Shuffle shots" draws
+another order of bubbles to shoot (the level's seed) and "Power meter" lets players earn power-ups; both are part of the
+level, so Undo takes them back too. Fireflies make the level a fireflies level. Every change is checked in a web worker
 (`core/check.js`, `workers/check-worker.js`): the rows must hang from the ceiling and every lock needs its key; the
 solver gives par and the best points, the shot limit is fitted above par, the star lines come from simulated casual
 games and the difficulty from par and how far casual play falls behind. Own levels are kept on the device
