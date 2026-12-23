@@ -226,7 +226,7 @@ What a game opens by itself waits for the first start's dialogs (`firstStartDone
 ### `Question`
 
 `await ask({ title, text, yes, no })` before something is done, in place of `confirm`; to only tell something, a `Bubble`. The buttons say what
-happens. `danger` only for what cannot be undone. Do not ask when it can be undone: do it, and offer the way back.
+happens (`yesIcon`, `noIcon`). Title and text stand at the left. `danger` only for what cannot be undone. Do not ask when it can be undone: do it, and offer the way back.
 
 ### `Bubble`
 
@@ -283,7 +283,7 @@ Grey shapes (`Skeleton`) as large as what comes, only after 300 ms. `PimLoading`
 
 Every page that is not a board: way back, title, tabs, More, and the page in it. It knows the five layouts; the page does not. `aside` is
 what comes first (what to play next): beside the rest on wide screens and on a phone on its side, above it elsewhere. At most four tabs (five fit
-only while an old one is on its way out). `dot` says in words what waits behind a tab. Settings, Achievements and Leaderboard go into More, or
+only while an old one is on its way out). `dot` says in words what waits behind a tab; leave it out while that tab is open. Settings, Achievements and Leaderboard go into More, or
 into `corner` as round buttons where there is nothing else. `icon` stands before the title (only the home page has one).
 
 `over` puts the same frame over a level: it fills a phone, elsewhere it is a dialog of one size, with a cross in place of the way back.
@@ -442,12 +442,13 @@ the level. Without a difficulty a `sign` says why (not checked, no solution). `n
 The daily challenges of a game's overview (`shared/hub/`): `dailyView(name, daily)` gives the whole view, today's level, who plays it, the week. A game
 brings its rules (`DailyGame`: weeks, streak, theme, how a result reads) and the component that draws its week. What "today" is comes from
 `today()`, which follows midnight and a wrong device clock (`shared/clock.ts`): never ask the device's own date for it.
+Coming back with a day just solved, the week is brought into view (`hub.settled`: once the page is back where it was left), without moving the focus.
 
 ### `Day`
 
 One day of a week: `DayBox` is the link and says what the day is, `DayFace` carries its name, stars, difficulty or lock, badges and Pim. The game draws the
 ground (a crate, a bubble, a cell) and reads the state from `data-state`, `data-today` and `data-fresh`: solved just now, shown happening once,
-over by 1.5 seconds. A week shrinks with a narrow phone and grows with `zoom` on larger screens.
+over by 1.5 seconds. Solved with a tip: a white bulb on a round that is dark in both themes. A week shrinks with a narrow phone and grows with `zoom` on larger screens.
 
 ### `WeekPicker`
 
@@ -456,7 +457,9 @@ The week shown, with the ones before and after at its sides and all of them in a
 ### `Players`
 
 Who plays today's challenge, in the order the server gives. The player's own row stands at the bottom, in its own colours (`--ui-me-*`), until today's is solved. Without a
-connection the others are missing, never old names in their place.
+connection the others are missing, never old names in their place. The columns are as wide as what is in them and the name gets the rest; a card narrower than 300 px
+leaves out stars and badges, the list of all puts them in a second line instead.
+
 ### `EditFrame`
 
 The frame of every level editor: back, name and result, the tools near the thumb, More and Play round the board, the same control in the same place in every game.

@@ -197,7 +197,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
         <Button onClick={() => setOpen('full')} sfx="open">Whole screen, long</Button>
         <Button onClick={() => setOpen('won')} sfx="open">Only its buttons</Button>
         <Button onClick={() => void ask({ title: 'Start over?', text: 'You have made 48 moves.', yes: 'Start over', no: 'Keep playing', yesIcon: 'rotate-ccw' }).then((y) => setAnswer(String(y)))}>Ask</Button>
-        <Button onClick={() => { for (const n of ['Delete “Warehouse”?', 'And “Harbour”?']) void ask({ title: n, text: 'Others who have its link lose it too.', yes: 'Delete for good', no: 'Keep it', yesIcon: 'trash-2', danger: true, picture: <Stars n={1} size={40} /> }).then((y) => setAnswer(String(y))); }}>Two in a row</Button>
+        <Button onClick={() => { for (const n of ['Delete “Warehouse”?', 'And “Harbour”?']) void ask({ title: n, text: 'Others who have its link lose it too.', yes: 'Delete for good', no: 'Keep it', yesIcon: 'trash-2', noIcon: 'x', danger: true, picture: <Stars n={1} size={40} /> }).then((y) => setAnswer(String(y))); }}>Two in a row</Button>
         <span>{answer()}</span>
         <Show when={open() === 'plain'}><Dialog label="New" title="Something new" onClose={() => setOpen('')} actions={<Button kind="gold" onClick={() => setOpen('')}>Fine</Button>}>A dialog that can be closed.</Dialog></Show>
         <Show when={open() === 'full'}><Dialog label="Help" title="How to play" full text="start" width={640} onClose={() => setOpen('')}><For each={Array.from({ length: 30 }, (_, i) => i)}>{(i) => <p>Line {i + 1} of a long text that scrolls while the title stays.</p>}</For></Dialog></Show>

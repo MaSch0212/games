@@ -12,6 +12,7 @@ export type Question = {
   yes: string;
   no: string;
   yesIcon?: string;
+  noIcon?: string;
   /** it cannot be undone: red, and the focus on `no` */
   danger?: boolean;
 };
@@ -32,9 +33,9 @@ export function QuestionHost() {
   const answer = (q: Asked, yes: boolean) => { setLine((l) => l.filter((x) => x !== q)); q.answer(yes); };
   return (
     <Show when={line()[0]} keyed>{(q) => (
-      <Dialog role="alertdialog" label={q.title} title={q.title} picture={q.picture} cross={false} onClose={() => answer(q, false)}
+      <Dialog role="alertdialog" label={q.title} title={q.title} picture={q.picture} text="start" cross={false} onClose={() => answer(q, false)}
         actions={<>
-          <Button ref={(el) => { if (q.danger) el.dataset.autofocus = ''; }} onClick={() => answer(q, false)}>{q.no}</Button>
+          <Button ref={(el) => { if (q.danger) el.dataset.autofocus = ''; }} icon={q.noIcon} onClick={() => answer(q, false)}>{q.no}</Button>
           <Button ref={(el) => { if (!q.danger) el.dataset.autofocus = ''; }} kind={q.danger ? 'red' : 'gold'} icon={q.yesIcon} onClick={() => answer(q, true)}>{q.yes}</Button>
         </>}>
         {q.text}

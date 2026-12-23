@@ -91,7 +91,7 @@ function In(props: Sure) {
     setFailed(done ? null : where); setBusy(false);
   };
   const remove = async () => {
-    if (await ask({ title: t('deleteAsk'), text: t('deleteText'), yes: t('deleteShort'), no: t('keep'), yesIcon: 'trash-2', danger: true })) await act('account', deleteAccount);
+    if (await ask({ title: t('deleteAsk'), text: t('deleteText'), yes: t('deleteShort'), no: t('keep'), yesIcon: 'trash-2', noIcon: 'x', danger: true })) await act('account', deleteAccount);
   };
   const mine = () => [...(identities() ?? [])].sort((a, b) => PROVIDERS.indexOf(a.provider) - PROVIDERS.indexOf(b.provider));
   const others = () => providers().filter((p) => !mine().some((i) => i.provider === p));

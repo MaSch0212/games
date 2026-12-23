@@ -90,7 +90,7 @@ function OwnCard<M extends OwnLevel, S extends OtherLevel>(props: Of<M, S> & { f
     try { await navigator.clipboard.writeText(`${window.location.origin}${game.path}/shared/${id}`); tell(t('linked')); } catch { tell(t('linkFailed'), true); }
   };
   const remove = async () => {
-    if (await ask({ title: t('deleteTitle', { name: name() }), text: t('deleteText'), yes: t('delete'), no: t('keep'), yesIcon: 'trash-2', danger: true })) shop.remove(own());
+    if (await ask({ title: t('deleteTitle', { name: name() }), text: t('deleteText'), yes: t('delete'), no: t('keep'), yesIcon: 'trash-2', noIcon: 'x', danger: true })) shop.remove(own());
   };
   const editor = () => `${game.path}/editor/${id}`;
   return (
@@ -203,8 +203,8 @@ function FilterButton(props: FilterProps & { left: number }) {
           <Menu anchor={anchor()} label={t('filter')} role="dialog" class="ui-ws-dialog" width={366} onClose={() => setButton(undefined)}>
             <Fields {...props} />
             <div class="ui-ws-actions">
-              <Button onClick={() => props.set(reset)}>{t('reset')}</Button>
-              <Button kind="gold" sfx="close" onClick={() => setButton(undefined)}>{props.left === 1 ? t('show1') : t('show', { n: props.left })}</Button>
+              <Button icon="rotate-ccw" onClick={() => props.set(reset)}>{t('reset')}</Button>
+              <Button kind="gold" icon="check" sfx="close" onClick={() => setButton(undefined)}>{props.left === 1 ? t('show1') : t('show', { n: props.left })}</Button>
             </div>
           </Menu>
         )}
@@ -245,10 +245,12 @@ function otherPlayers<M extends OwnLevel, S extends OtherLevel>(hub: Hub, shop: 
       <Loading when={!list().length && (shop.sharedState() === 'idle' || shop.sharedState() === 'loading')} label={t('loading')} shapes={<div class="ui-shelf"><For each={[1, 2, 3, 4]}>{() => <Skeleton height={104} />}</For></div>}>
         <Show when={list().length} fallback={<Nobody />}>
           <Show when={shop.sharedState() === 'offline'}><OfflineLine text={t('last')} onRetry={shop.refresh} /></Show>
-          <div class="ui-ws-row">
-            <Show when={filtering(filter()) && !wide()} fallback={<span role="status">{countText(shown().length)}</span>}><span class="ui-ws-words">{inWords(game, filter())}</span></Show>
-            <Show when={filtering(filter())} fallback={<span>{t('newFirst')}</span>}><Button kind="quiet" class="ui-ws-reset" onClick={() => set(reset)}>{t('reset')}</Button></Show>
-          </div>
+          <Show when={shown().length}>
+            <div class="ui-ws-row">
+              <Show when={filtering(filter()) && !wide()} fallback={<span role="status">{countText(shown().length)}</span>}><span class="ui-ws-words">{inWords(game, filter())}</span></Show>
+              <Show when={filtering(filter())} fallback={<span>{t('newFirst')}</span>}><Button kind="quiet" class="ui-ws-reset" onClick={() => set(reset)}>{t('reset')}</Button></Show>
+            </div>
+          </Show>
           <Show when={shown().length} fallback={<StateCard mood="looking" title={t('noFit')} text={t('noFitText')} action={{ name: t('clear'), icon: 'x', kind: 'raised', onClick: () => set(NO_FILTER) }} />}>
             <VirtualGrid class="ui-shelf" items={shown()}>{(l) => <OtherCard level={l} />}</VirtualGrid>
           </Show>

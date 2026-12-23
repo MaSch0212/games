@@ -172,6 +172,7 @@ test('no level fits: the search and the filter are cleared together', async () =
   await show(game(shop([], OTHERS)), '#others');
   fireEvent.input(screen.getByLabelText('Search by level or player'), { target: { value: 'nothing like it' } });
   await screen.findByText('No level fits');
+  expect(document.querySelector('.ui-ws-row')).toBeNull(); // no "0 levels" above it
   fireEvent.click(screen.getByRole('button', { name: 'Clear the filter' }));
   await waitFor(() => expect(cards()).toHaveLength(3));
 });
