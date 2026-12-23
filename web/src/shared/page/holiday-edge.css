@@ -13,6 +13,9 @@
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-bar > .ui-holiday-top { top: var(--lights, 100%); }
 .ui-holiday-bulb { animation: ui-holiday-glow 4.2s ease-in-out infinite; }
 @keyframes ui-holiday-glow { 0%, 60%, 100% { opacity: 1; } 80% { opacity: 0.35; } }
+/* on the tabs at the bottom, before what fades out behind them */
+.ui-holiday-foot { position: absolute; z-index: -1; left: 0; right: 0; bottom: calc(100% - 3px); height: 40px; pointer-events: none; }
+.ui-holiday-foot svg { display: block; }
 @media (prefers-reduced-motion: reduce) { .ui-holiday-spider, .ui-holiday-bulb { animation: none; } }
 
 /* a holiday's own card: Card with class="ui-holiday-card" and data-holiday around it or on it */

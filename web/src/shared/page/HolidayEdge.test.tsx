@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import css from '../../styles/tokens.css?raw';
 import { contrast, cssVars } from '../../test/contrast';
 import { HOLIDAYS } from '../holiday';
-import { HolidayEdge, HolidayTop } from './HolidayEdge';
+import { HolidayEdge, HolidayFoot, HolidayTop } from './HolidayEdge';
 
 const QUIET = ['aprilfools'];
 
@@ -30,6 +30,17 @@ test('two edges on one page do not share their patterns’ names', () => {
 test('the lights hang along the top at Christmas only', () => {
   expect(render(() => <HolidayTop on="christmas" />).container.querySelector('svg')).toBeTruthy();
   expect(render(() => <HolidayTop on="easter" />).container.innerHTML).toBe('');
+});
+
+test('at Easter three tufts stand along the edge, nothing that repeats and is cut off', () => {
+  const { container } = render(() => <HolidayEdge on="easter" />);
+  expect(container.querySelector('pattern')).toBeNull();
+  expect([...container.querySelectorAll('svg svg')].map((t) => t.getAttribute('x'))).toEqual(['5%', '44%', '76%']);
+});
+
+test('something lies on the tabs at Easter and Halloween only', () => {
+  const foot = (h: (typeof HOLIDAYS)[number]) => render(() => <HolidayFoot on={h} />).container.querySelector('.ui-holiday-foot');
+  expect(HOLIDAYS.filter((h) => foot(h)?.getAttribute('aria-hidden') === 'true').sort()).toEqual(['easter', 'halloween']);
 });
 
 test.each(HOLIDAYS)('the card and the board of %s can be read', (h) => {

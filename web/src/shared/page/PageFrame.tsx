@@ -14,7 +14,7 @@ import { Menu, MenuItem } from '../ui/Menu';
 import { dismiss, useOverlay } from '../ui/overlay';
 import { filled } from '../slot';
 import { BackButton } from './BackButton';
-import { HolidayTop } from './HolidayEdge';
+import { HolidayFoot, HolidayTop } from './HolidayEdge';
 import '../ui/base.css';
 import '../ui/veil.css';
 import './page-frame.css';
@@ -79,6 +79,7 @@ function Tabs(props: { label: string; tabs: PageTab[]; tab: string; onTab: (id: 
           </button>
         )}
       </For>
+      <Show when={place() === 'bottom' && !props.over}><HolidayFoot /></Show>
     </div>
   );
 }

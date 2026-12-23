@@ -9,6 +9,7 @@ import { createEffect, createSignal, onCleanup, onMount } from 'solid-js';
 import { drawBurstPiece } from '../crates/game/holiday-paint.js';
 import { boardDrawing, onBoardFrame } from './frames';
 import { christmasDays, clockNow, holiday, now, type HolidayId } from './holiday';
+import { bladeOf, GRASS, wobble } from './grass';
 import { createI18n } from './i18n';
 import { layout } from './layout';
 
@@ -23,7 +24,9 @@ type Bit = { x: number; y: number; vx: number; vy: number; s: number; ph: number
 
 const page = () => {
   const b = document.body.classList;
-  return b.contains('game') || b.contains('editor') ? 'game' : b.contains('home') ? 'home' : 'other'; // an editor shows a board too
+  if (b.contains('game') || b.contains('editor')) return 'game'; // an editor shows a board too
+  if (b.contains('home')) return 'home';
+  return document.querySelector('.ui-tabs[data-place="bar"]') ? 'wide' : 'other'; // a page with its tabs on top, so its bottom is free
 };
 const light = () => document.documentElement.dataset.theme === 'light';
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -65,6 +68,33 @@ function grass(c: CanvasRenderingContext2D, w: number, h: number) {
     drawBurstPiece(c, { shape: 'egg', size: 11, color: cols[0], dark: cols[1], pattern: i });
     c.restore();
   }
+}
+
+// high grass with large eggs and flowers, for a wide page with a free bottom; its blades are kept for as long as the width stays
+let blades: { w: number; paths: Path2D[] } | undefined;
+function meadow(c: CanvasRenderingContext2D, w: number, h: number) {
+  if (blades?.w !== w) {
+    const paths = GRASS.map(() => new Path2D());
+    for (let i = 0; i < w / 6; i++) paths[i % 3].addPath(new Path2D(bladeOf(i * 6 + 3, 0, 58 * (0.45 + wobble(i, 1) * 0.55), (wobble(i, 2) - 0.5) * 8)));
+    blades = { w, paths };
+  }
+  c.save(); c.translate(0, h);
+  blades.paths.forEach((p, i) => { c.fillStyle = GRASS[i]; c.fill(p); });
+  c.lineWidth = 2;
+  for (const [i, x] of [0.017, 0.067, 0.32, 0.61, 0.94, 0.985].entries()) { // flowers
+    const y = -42 - (i % 3) * 7;
+    c.strokeStyle = GRASS[0]; c.beginPath(); c.moveTo(x * w, y); c.lineTo(x * w, y + 24); c.stroke();
+    c.fillStyle = ['#ffffff', '#ff8fb0', '#ffd6e4'][i % 3];
+    for (let a = 0; a < 5; a++) { c.beginPath(); c.arc(x * w + 5.9 * Math.cos(a * TAU / 5), y + 5.9 * Math.sin(a * TAU / 5), 4.2, 0, TAU); c.fill(); }
+    c.fillStyle = '#ffd24a'; c.beginPath(); c.arc(x * w, y, 3.6, 0, TAU); c.fill();
+  }
+  const cols = [['#ff8fb0', '#d9487f'], ['#6ec8ff', '#2f8fd6'], ['#ffd24a', '#e0901a']];
+  for (const [i, x] of [0.042, 0.285, 0.66].entries()) {
+    c.save(); c.translate(x * w, -20); c.rotate(i % 2 ? 0.17 : -0.16);
+    drawBurstPiece(c, { shape: 'egg', size: 21, color: cols[i][0], dark: cols[i][1], pattern: i });
+    c.restore();
+  }
+  c.restore();
 }
 
 /** At the top right, behind the title's buttons; under the bar where a page has one. */
@@ -151,9 +181,10 @@ function runAmbience(canvas: HTMLCanvasElement): () => void {
     const dt = moving ? Math.min(0.1, (t - last) / 1000 || 0) : 0;
     last = t;
     if (hd !== shown || pg !== where || canvas.width !== Math.round(window.innerWidth * Math.min(2, window.devicePixelRatio || 1))) {
+      const again = hd !== shown || (pg === 'game') !== (where === 'game') || canvas.width !== Math.round(window.innerWidth * Math.min(2, window.devicePixelRatio || 1));
       size();
       shown = hd; where = pg;
-      seed(hd, pg);
+      if (again) seed(hd, pg);
       nextShot = t + 800; nextVisit = t + rand(3000, 8000);
     }
     c.clearRect(0, 0, w, h);
@@ -186,7 +217,7 @@ function runAmbience(canvas: HTMLCanvasElement): () => void {
         c.restore();
       }
     } else if (hd === 'easter') {
-      if (pg !== 'game') grass(c, w, h); // in the game it would run under the controls
+      if (pg !== 'game') (pg === 'wide' ? meadow : grass)(c, w, h); // in the game it would run under the controls
       if (!REDUCED && pg !== 'game') { // now and then a bunny hops along the bottom
         if (!visitor && t > nextVisit) visitor = { kind: 'bunny', t0: t, y: h - 8, dir: Math.random() < 0.5 ? 1 : -1, dur: rand(7000, 10000) };
         if (visitor) {

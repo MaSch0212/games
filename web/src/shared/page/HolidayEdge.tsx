@@ -2,19 +2,32 @@
 // The pictures are patterns repeated along the card, so they fit every width and are never stretched. They are only
 // looked at: no button and no number lies under them (docs/ui-style.md, Holidays).
 import { createUniqueId, For, Show, type JSX } from 'solid-js';
+import { bladeOf, GRASS, wobble } from '../grass';
 import { holiday, type HolidayId } from '../holiday';
 import './holiday-edge.css';
 
 const heart = 'M0 3C-7-3-5-8-2-8Q0-8 0-6Q0-8 2-8C5-8 7-3 0 3Z';
 const star = 'M0-7L1.9-2.3L6.9-2L3-1.2L4.3 6L0 3.2L-4.3 6L-3-1.2L-6.9-2L-1.9-2.3Z';
-const leaf = 'M0 0Q2-9 0-14Q6-8 5 0ZM6 0Q8-12 13-17Q12-7 11 0ZM12 0Q15-7 20-11Q18-4 17 0Z';
 
-const Flower = (props: { x: number; y: number; c: string }) => (
-  <g transform={`translate(${props.x} ${props.y})`}>
-    <path d="M0 0V8" stroke="#4f9a3a" stroke-width="1.6" />
-    <For each={[0, 72, 144, 216, 288]}>{(a) => <circle cx="0" cy="-3.4" r="2.7" fill={props.c} transform={`rotate(${a})`} />}</For>
-    <circle r="1.9" fill="#ffc53d" />
+const Flower = (props: { x: number; y: number; c: string; s?: number }) => (
+  <g transform={`translate(${props.x} ${props.y}) scale(${props.s ?? 1})`}>
+    <path d="M0 0V11" stroke="#4f9a3c" stroke-width="2" />
+    <For each={[0, 72, 144, 216, 288]}>{(a) => <circle cy="-4.2" r="3" fill={props.c} transform={`rotate(${a})`} />}</For>
+    <circle r="2.6" fill="#ffd24a" />
   </g>
+);
+const Egg = (props: { x: number; y: number; s: number; c: string; tilt?: number }) => (
+  <g transform={`translate(${props.x} ${props.y}) scale(${props.s}) rotate(${props.tilt ?? 10})`}>
+    <path d="M0-22C8-22 13-9 13-1C13 8 7 13 0 13C-7 13-13 8-13-1C-13-9-8-22 0-22Z" fill={props.c} stroke="rgba(0,0,0,.25)" stroke-width="1.5" />
+    <path d="M-12-4L-8-8L-4-4L0-8L4-4L8-8L12-4" fill="none" stroke="#fff" stroke-width="2.2" />
+  </g>
+);
+/** A tuft of grass `w` px wide and up to `h` px high that begins at `at` (% of the width) and stands on y = `y`; `children`: what grows and lies in it, from its left end. */
+const Tuft = (props: { at: number; w: number; h: number; y: number; children?: JSX.Element }) => (
+  <svg x={`${props.at}%`} y={props.y} overflow="visible">
+    <For each={Array.from({ length: Math.round(props.w / 5) }, (_, i) => i)}>{(i) => <path d={bladeOf(i * 5 + 2.5, 0, props.h * (0.45 + wobble(i + props.at, 1) * 0.55), (wobble(i + props.at, 2) - 0.5) * 8)} fill={GRASS[i % 3]} />}</For>
+    {props.children}
+  </svg>
 );
 
 // each: how wide one piece is, and its picture; the card's top edge is at y = 24, the lowest line at y = 38; the
@@ -24,15 +37,6 @@ const EDGE: Partial<Record<HolidayId, { w: number; art: () => JSX.Element }>> = 
     <>
       <path d="M0 27Q8 34 17 28Q24 25 30 32Q37 39 44 30Q52 25 62 29Q70 36 78 29Q87 25 93 31Q99 37 105 30Q113 25 122 27V17H0Z" fill="#b9d2ec" />
       <path d="M0 18Q14 11 31 16Q47 11 62 16Q78 12 92 16Q108 11 122 18V25Q113 23 105 28Q99 35 93 29Q87 23 78 27Q70 34 62 27Q52 23 44 28Q37 37 30 30Q24 23 17 26Q8 32 0 25Z" fill="#fff" />
-    </>
-  ) },
-  easter: { w: 168, art: () => (
-    <>
-      <g fill="#57a83c"><path d={leaf} transform="translate(14 25)" /><path d={leaf} transform="translate(34 25) scale(.8)" /><path d={leaf} transform="translate(104 25) scale(.9)" /><path d={leaf} transform="translate(140 25) scale(.7)" /></g>
-      <g fill="#3d8430"><path d={leaf} transform="translate(27 25) scale(.7)" /><path d={leaf} transform="translate(96 25) scale(.6)" /></g>
-      <Flower x={24} y={14} c="#fff" /><Flower x={45} y={17} c="#ff9ecb" /><Flower x={146} y={16} c="#fff" />
-      <g transform="translate(125 18)"><ellipse rx="7" ry="9" fill="#5cb8f0" /><path d="M-6.4-3L-3-0.500L0-3L3-0.500L6.4-3" fill="none" stroke="#fff" stroke-width="1.6" /><path d="M-5.800 4Q0 7 5.800 4" fill="none" stroke="#ffd24a" stroke-width="1.8" /></g>
-      <path d={leaf} transform="translate(116 26) scale(.55)" fill="#57a83c" />
     </>
   ) },
   newyear: { w: 120, art: () => (
@@ -67,6 +71,15 @@ function Along(props: { w: number; h: number; children: JSX.Element }) {
   );
 }
 
+/** Easter: three tufts along the edge, with flowers and an egg, never cut off by its end. */
+const Meadow = () => (
+  <svg width="100%" height="38" overflow="visible">
+    <Tuft at={5} w={46} h={20} y={29}><Flower x={14} y={-16} c="#fff" /><Flower x={34} y={-12} c="#ff8fb0" s={0.85} /></Tuft>
+    <Tuft at={44} w={30} h={20} y={29}><Flower x={14} y={-13} c="#ffd6e4" s={0.85} /></Tuft>
+    <Tuft at={76} w={58} h={20} y={29}><Egg x={30} y={-7} s={0.72} c="#6ec8ff" /><Flower x={53} y={-15} c="#fff" /></Tuft>
+  </svg>
+);
+
 /** A cobweb in the corner and a spider on its thread. */
 const Cobweb = () => (
   <svg class="ui-holiday-web" width="72" height="62" viewBox="0 0 72 62">
@@ -88,8 +101,8 @@ const shown = (on: HolidayId | null | undefined) => (on === undefined ? holiday(
 export function HolidayEdge(props: { on?: HolidayId | null }) {
   const h = () => shown(props.on);
   return (
-    <Show when={h() === 'halloween' ? 'web' : h() && EDGE[h()!]} keyed>
-      {(e) => <span class="ui-holiday-edge" classList={{ 'ui-holiday-snow': h() === 'christmas' }} aria-hidden="true">{typeof e === 'string' ? <Cobweb /> : <Along w={e.w} h={38}>{e.art()}</Along>}</span>}
+    <Show when={h() === 'halloween' ? 'web' : h() === 'easter' ? 'meadow' : h() && EDGE[h()!]} keyed>
+      {(e) => <span class="ui-holiday-edge" classList={{ 'ui-holiday-snow': h() === 'christmas' }} aria-hidden="true">{e === 'web' ? <Cobweb /> : e === 'meadow' ? <Meadow /> : typeof e === 'object' && <Along w={e.w} h={38}>{e.art()}</Along>}</span>}
     </Show>
   );
 }
@@ -105,6 +118,33 @@ export function HolidayTop(props: { on?: HolidayId | null }) {
           <path d="M0 0Q65 30 130 0Q195 30 260 0" fill="none" stroke="#3f5a4a" stroke-width="2" />
           <For each={BULBS}>{([x, y, c], i) => <g class="ui-holiday-bulb" style={{ 'animation-delay': `${i() * -0.7}s` }}><circle cx={x} cy={y} r="9" fill={c} opacity=".25" /><ellipse cx={x} cy={y} rx="4" ry="5.5" fill={c} /></g>}</For>
         </Along>
+      </span>
+    </Show>
+  );
+}
+
+const Pumpkin = () => (
+  <>
+    <path d="M23 13C23 8 25 5 29 4" stroke="#6f9334" stroke-width="3.5" fill="none" stroke-linecap="round" />
+    <ellipse cx="14" cy="28" rx="11" ry="15" fill="#e8761c" /><ellipse cx="34" cy="28" rx="11" ry="15" fill="#e8761c" /><ellipse cx="24" cy="28" rx="13" ry="16.5" fill="#f59a2e" />
+    <path d="M10 20L15 14L18 20ZM38 20L33 14L30 20ZM9 34Q24 47 39 34L34 36L29 34.5L24 37L19 34.5L14 36Z" fill="#ffe27a" />
+  </>
+);
+
+/** On the tabs at the bottom of a page: grass with eggs at Easter, two pumpkins at Halloween. */
+export function HolidayFoot(props: { on?: HolidayId | null }) {
+  const h = () => shown(props.on);
+  return (
+    <Show when={h() === 'easter' || h() === 'halloween'}>
+      <span class="ui-holiday-foot" aria-hidden="true">
+        <svg width="100%" height="40" overflow="visible">
+          <Show when={h() === 'easter'} fallback={<><svg x="5%" overflow="visible"><g transform="translate(0 13) scale(.55)"><Pumpkin /></g></svg><svg x="87%" overflow="visible"><g transform="translate(0 7) scale(.68)"><Pumpkin /></g></svg></>}>
+            <Tuft at={3} w={60} h={18} y={38}><Egg x={45} y={-6} s={0.66} c="#ff8fb0" tilt={-9} /><Flower x={13} y={-16} c="#fff" /></Tuft>
+            <Tuft at={30} w={34} h={18} y={38}><Flower x={16} y={-13} c="#ff8fb0" s={0.9} /></Tuft>
+            <Tuft at={58} w={40} h={18} y={38}><Egg x={28} y={-6} s={0.66} c="#8fdc8a" /></Tuft>
+            <Tuft at={84} w={46} h={18} y={38}><Flower x={18} y={-15} c="#ffd6e4" /></Tuft>
+          </Show>
+        </svg>
       </span>
     </Show>
   );
