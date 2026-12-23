@@ -46,6 +46,8 @@ test('settings lie over the level; Escape closes only them and the level stays',
 
 test('signing in from there leads back to the level', () => {
   level('settings');
+  fireEvent.click(screen.getByRole('tab', { name: 'Account' }));
+  expect(location.pathname + location.hash).toBe('/hive/level/3');
   expect(screen.getByRole('link', { name: /Continue with Google/ }).getAttribute('href')).toContain(encodeURIComponent('/hive/level/3'));
 });
 
@@ -77,6 +79,7 @@ test("an admin's way to the statistics of all players is on the settings page on
   account.reloadAccount();
   expect(account.isAdmin()).toBe(true);
   level('settings');
-  expect(screen.getByRole('heading', { name: 'Your statistics' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('tab', { name: 'Statistics' }));
+  expect(screen.getByRole('tab', { name: 'Statistics' }).getAttribute('aria-selected')).toBe('true');
   expect(screen.queryByRole('link', { name: /Statistics of all players/ })).toBeNull();
 });

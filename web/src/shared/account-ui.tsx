@@ -1,14 +1,14 @@
-// What the player sees of signing in: the provider buttons, the username and the message after coming back from a
-// provider. The questions whether to sign in and for a username are cards on the home page (home/Messages.tsx). Nothing of
+// What the player sees of signing in: the provider buttons and the message after coming back from a provider; the
+// username is in UsernameField.tsx. The questions whether to sign in and for a username are cards on the home page (home/Messages.tsx). Nothing of
 // it shows when the server offers no provider.
 import { A, useSearchParams } from '@solidjs/router';
-import { createSignal, For, Show } from 'solid-js';
-import {
-  cleanUsername, providers, saveUsername, signInEnabled, signInHref, username, USERNAME, type Provider, type UsernameResult,
-} from './account';
+import { For, Show } from 'solid-js';
+import { providers, signInEnabled, signInHref, type Provider } from './account';
 import { createI18n } from './i18n';
 import { useCameFrom } from './BackLink';
 import { Icon } from './Icon';
+import { Button } from './ui/Button';
+import './account-ui.css';
 
 export const { t } = createI18n({
   en: {
@@ -17,99 +17,63 @@ export const { t } = createI18n({
     'signin.ok': 'Signed in. Your progress now syncs across your devices.', 'signin.failed': 'Signing in did not work. Please try again.',
     'signin.cancelled': 'Signing in was cancelled.', dismiss: 'Dismiss', settings: 'Settings', leaderboard: 'Leaderboard', achievements: 'Achievements', howTo: 'How to play',
     unameLabel: 'Username', unameHint: '3 to 20 letters, digits, spaces, dots, dashes or underscores',
-    unameSave: 'Save', unameRemove: 'Remove', unameClear: 'Remove my username', unameClose: 'Close', unameStay: 'Close, stay without a username',
+    unameSave: 'Save', unameClear: 'Remove my username', unameClose: 'Close', unameStay: 'Close, stay without a username',
     'uname.taken': 'That username is taken. Please choose another.', 'uname.invalid': 'Use 3 to 20 letters, digits, spaces, dots, dashes or underscores, starting with a letter or digit.',
-    'uname.failed': 'That did not work. Check your connection and try again.', 'uname.ok': 'Saved.',
+    'uname.failed': 'That did not work. Check your connection and try again.',
   },
   de: {
     'p.dev': 'Test-Anmeldung (Entwicklung)', continueWith: 'Weiter mit {p}', linkWith: '{p} verknüpfen',
     'signin.ok': 'Angemeldet. Dein Fortschritt wird jetzt zwischen deinen Geräten synchronisiert.', 'signin.failed': 'Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.',
     'signin.cancelled': 'Die Anmeldung wurde abgebrochen.', dismiss: 'Ausblenden', settings: 'Einstellungen', leaderboard: 'Bestenliste', achievements: 'Erfolge', howTo: 'Spielanleitung',
     unameLabel: 'Benutzername', unameHint: '3 bis 20 Buchstaben, Ziffern, Leerzeichen, Punkte, Binde- oder Unterstriche',
-    unameSave: 'Speichern', unameRemove: 'Entfernen', unameClear: 'Meinen Benutzernamen entfernen', unameClose: 'Schließen', unameStay: 'Schließen, ohne Benutzernamen bleiben',
+    unameSave: 'Speichern', unameClear: 'Meinen Benutzernamen entfernen', unameClose: 'Schließen', unameStay: 'Schließen, ohne Benutzernamen bleiben',
     'uname.taken': 'Dieser Benutzername ist vergeben. Bitte wähle einen anderen.', 'uname.invalid': 'Verwende 3 bis 20 Buchstaben, Ziffern, Leerzeichen, Punkte, Binde- oder Unterstriche, beginnend mit einem Buchstaben oder einer Ziffer.',
-    'uname.failed': 'Das hat nicht geklappt. Prüfe die Verbindung und versuche es erneut.', 'uname.ok': 'Gespeichert.',
+    'uname.failed': 'Das hat nicht geklappt. Prüfe die Verbindung und versuche es erneut.',
   },
 });
 
 export const providerName = (p: Provider) => t('p.' + p);
 
 /** One button per provider; links, as signing in leaves the app for the provider's page. */
-export function SignInButtons(props: { only?: Provider[]; link?: boolean; returnTo?: string }) {
-  const list = () => providers().filter((p) => !props.only || props.only.includes(p));
+export const SignInButtons = (props: { sure?: () => Promise<boolean> }) => (
+  <div class="ui-signin"><For each={providers()}>{(p) => <SignInLink provider={p} sure={props.sure} name={t('continueWith', { p: providerName(p) })} logo />}</For></div>
+);
+
+/**
+ * The link that signs in with a provider, or with `link` adds it to the account; it comes back to this page. `text`: shorter
+ * than its `name`. `sure`: asked before the page is left (something would be lost).
+ */
+export function SignInLink(props: { provider: Provider; name: string; text?: string; link?: boolean; logo?: boolean; sure?: () => Promise<boolean> }) {
+  const go = async (e: MouseEvent) => {
+    if (!props.sure || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a tab of its own ends nothing here
+    e.preventDefault();
+    const href = (e.currentTarget as HTMLAnchorElement).href;
+    if (await props.sure()) location.assign(href);
+  };
   return (
-    <div class="signin-buttons">
-      <For each={list()}>
-        {(p) => (
-          <a class={`signin-button ${p}`} href={signInHref(p, { link: props.link, returnTo: props.returnTo })} rel="nofollow external">
-            <svg class="logo" aria-hidden="true"><use href={`/icons.svg#logo-${p}`} /></svg>
-            <span>{t(props.link ? 'linkWith' : 'continueWith', { p: providerName(p) })}</span>
-          </a>
-        )}
-      </For>
-    </div>
+    <a class="ui-btn ui-raised ui-pill" href={signInHref(props.provider, { link: props.link })} rel="nofollow external" aria-label={props.name} onClick={(e) => void go(e)}>
+      <Show when={props.logo}><Icon name={`logo-${props.provider}`} class="ui-i" /></Show>
+      <span class="ui-btn-text">{props.text ?? props.name}</span>
+    </a>
   );
 }
+
+const RESULT = { ok: 'circle-check', failed: 'alert', cancelled: 'info' } as const;
 
 /** After coming back from a provider: says how it went, once. */
 export function SignInNotice() {
   const [params, setParams] = useSearchParams();
-  const result = () => {
-    const r = params.signin;
-    return r === 'ok' || r === 'failed' || r === 'cancelled' ? r : null;
-  };
+  const result = () => { const r = params.signin; return typeof r === 'string' && Object.hasOwn(RESULT, r) ? (r as keyof typeof RESULT) : null; };
   return (
     <Show when={result()}>
       {(r) => (
-        <p class={`signin-notice ${r()}`} role="status">
+        <div class="ui-signin-notice" data-result={r()} role="status">
+          <Icon name={RESULT[r()]} class="ui-i" />
           <span>{t('signin.' + r())}</span>
-          <button type="button" aria-label={t('dismiss')} onClick={() => setParams({ signin: undefined }, { replace: true, scroll: false })}>×</button>
-        </p>
+          <Button shape="round" kind="quiet" icon="x" label={t('dismiss')} sfx="close" onClick={() => setParams({ signin: undefined }, { replace: true, scroll: false })} />
+        </div>
       )}
     </Show>
-  );
-}
-
-/**
- * The username input with its save button. Empty and saved takes the player off the leaderboard (only offered with
- * removable). onSaved runs after the server took it.
- */
-export function UsernameForm(props: { removable?: boolean; autofocus?: boolean; onSaved?: () => void }) {
-  // follows the stored name (it may arrive after the form opened) until the player types
-  const [typed, setTyped] = createSignal<string | null>(null);
-  const value = () => typed() ?? username() ?? '';
-  const [busy, setBusy] = createSignal(false);
-  const [result, setResult] = createSignal<UsernameResult | null>(null);
-  const changed = () => cleanUsername(value()) !== (username() ?? '');
-  const valid = () => USERNAME.test(cleanUsername(value()));
-  const submit = async (name: string) => {
-    setBusy(true);
-    const r = await saveUsername(name);
-    setBusy(false);
-    setResult(r);
-    if (r === 'ok') {
-      setTyped(null);
-      props.onSaved?.();
-    }
-  };
-  return (
-    <form class="username-form" onSubmit={(e) => { e.preventDefault(); if (valid() && changed()) void submit(value()); }}>
-      <label for="username-input">{t('unameLabel')}</label>
-      <div class="username-row">
-        <input id="username-input" type="text" autocomplete="nickname" maxLength={40} spellcheck={false} autofocus={props.autofocus}
-          value={value()} onInput={(e) => { setTyped(e.currentTarget.value); setResult(null); }}
-          aria-describedby="username-hint" aria-invalid={result() === 'invalid' || result() === 'taken' ? 'true' : undefined} />
-        <button type="submit" class="primary" disabled={busy() || !valid() || !changed()}>{t('unameSave')}</button>
-        <Show when={props.removable && username()}>
-          <button type="button" disabled={busy()} onClick={() => void submit('')}>{t('unameRemove')}</button>
-        </Show>
-      </div>
-      <Show when={result() && result() !== 'ok'} fallback={
-        <p id="username-hint" class="muted small" role="status">{result() === 'ok' ? t('uname.ok') : t('unameHint')}</p>
-      }>
-        <p id="username-hint" class="error small" role="alert">{t('uname.' + result())}</p>
-      </Show>
-    </form>
   );
 }
 

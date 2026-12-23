@@ -97,7 +97,7 @@ curl.exe -H "Authorization: Bearer $env:ADMIN_TOKEN" "https://games.example.com/
 
 Players can sign in with Google, Microsoft, Apple or GitHub to have their progress on all their devices. It is optional:
 a card on the home page asks once (the answer is remembered), and the gear on the start page opens the settings, where players
-sign in, link further sign-ins, sign out or delete their account at any time. Progress made on a device before signing
+(under Account) sign in, link further sign-ins, sign out or delete their account at any time. Progress made on a device before signing
 in, or offline, is combined with the account's: per level the best result wins (Crates: the fewest moves, with and
 without a tip apart; Bubbles: the highest score), a badge is kept once earned. Each game syncs on its own
 (`docs/game-frame.md`).

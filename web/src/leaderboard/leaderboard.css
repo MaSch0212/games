@@ -32,7 +32,6 @@
 .board-mine-rank[data-long="4"] { font-size: 17px; }
 .board .board-join { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px 16px; align-items: center; }
 .board-join-naming { padding-right: 30px; } /* beside the cross */
-.board .board-join-close { position: absolute; right: 8px; top: 8px; width: var(--ui-tap); height: var(--ui-tap); }
 .board-join-do { grid-column: 1 / -1; min-width: 0; }
 .board-join-do > .ui-btn { box-sizing: border-box; width: min(260px, 100%); min-height: 48px; text-decoration: none; }
 

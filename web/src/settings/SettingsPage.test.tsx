@@ -4,37 +4,61 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import * as account from '../shared/account';
 import { save } from '../crates/state/save';
 import { setVolume } from '../shared/audio';
+import { previewHoliday } from '../shared/holiday';
+import { dpadShown, leftHanded, setDpadShown, setLeftHanded } from '../shared/prefs';
+import { addTime } from '../shared/playtime';
+import { QuestionHost } from '../shared/ui/Question';
 
 const setLang = vi.fn();
 vi.mock('../shared/i18n', async (actual) => ({ ...(await actual<typeof import('../shared/i18n')>()), setLang: (code: string | null) => setLang(code) }));
 const { SettingsPage } = await import('./SettingsPage');
 
-beforeEach(() => {
+type Server = { providers?: string[]; identities?: object[]; username?: string; admin?: boolean; stats?: () => Response };
+const GOOGLE = { provider: 'google', name: 'Ann Real', email: 'ann@example.com' }, GITHUB = { provider: 'github', name: 'ann', email: '' };
+/** `identities`: signed in with these. Returns what was posted. */
+async function serve(s: Server) {
+  const posted: [string, unknown][] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') posted.push([url, JSON.parse(String(init.body))]);
+    if (url === '/api/auth/providers') return Response.json({ providers: s.providers ?? ['google', 'github'] });
+    if (url === '/api/account') return s.identities ? Response.json({ identities: s.identities, username: s.username ?? '', admin: s.admin }) : new Response('{}', { status: 401 });
+    if (url === '/api/account/username') return Response.json({ username: JSON.parse(String(init!.body)).username });
+    if (url.startsWith('/api/account/stats')) return s.stats?.() ?? new Response('{}', { status: 500 });
+    return new Response('{}');
+  }));
+  await account.refreshAccount();
+  return posted;
+}
+beforeEach(async () => {
   setLang.mockClear();
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => (url === '/api/auth/providers' ? Response.json({ providers: [] }) : new Response('no', { status: 404 }))));
-  account.reloadAccount();
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  Element.prototype.scrollTo = vi.fn() as never;
+  await serve({ providers: [] });
 });
 
-const open = () => {
-  window.history.replaceState(null, '', '/settings');
-  render(() => <Router><Route path="/settings" component={SettingsPage} /></Router>);
+const open = (address = '/settings', props: Parameters<typeof SettingsPage>[0] = {}) => {
+  window.history.replaceState(null, '', address);
+  return render(() => <Router root={(p) => <>{p.children}<QuestionHost /></>}><Route path="*" component={() => <SettingsPage {...props} />} /></Router>);
 };
+const names = (role: string) => screen.getAllByRole(role).map((x) => x.textContent?.trim());
+const group = (name: string) => within(screen.getByRole('radiogroup', { name }));
 
-test('without signing in the page offers the statistics, sound, the controls, the appearance, the wardrobe and the language alone', async () => {
-  await account.refreshAccount();
+test('four tabs; without signing in on this server there is no account', async () => {
+  const page = open();
+  expect(names('tab')).toEqual(['General', 'Pim', 'Statistics']);
+  page.unmount();
+  await serve({});
   open();
-  expect(screen.queryByRole('heading', { name: 'Account' })).toBeNull();
-  expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent?.trim())).toEqual(['Your statistics', 'Sound', 'Controls', 'Appearance', "Pim's wardrobe", 'Language']);
-  expect(screen.getByText(/Nothing played yet/)).toBeTruthy();
-  expect(screen.queryByRole('link', { name: /Statistics of all players/ })).toBeNull();
-  const options = within(screen.getByRole('radiogroup', { name: 'Language' })).getAllByRole('radio');
-  expect(options.map((o) => [o.textContent, o.getAttribute('aria-checked')])).toEqual([
-    ['Device language', 'true'], ['English', 'false'], ['Deutsch', 'false'],
-  ]);
-  fireEvent.click(screen.getByRole('radio', { name: 'Deutsch' }));
-  expect(setLang).toHaveBeenCalledWith('de');
-  fireEvent.click(screen.getByRole('radio', { name: 'Device language' })); // already chosen: nothing to do
-  expect(setLang).toHaveBeenCalledTimes(1);
+  expect(names('tab')).toEqual(['General', 'Pim', 'Account', 'Statistics']);
+  fireEvent.click(screen.getByRole('tab', { name: 'Pim' }));
+  await screen.findByRole('heading', { name: 'This is Pim' });
+  expect(location.hash).toBe('#pim');
+});
+
+test.each(['#stats', '#account', '#toString'])('an address with a tab that is not there (%s) opens the first', (hash) => {
+  open(`/settings${hash}`);
+  expect(screen.getByRole('tab', { name: 'General' }).getAttribute('aria-selected')).toBe('true');
+  expect(screen.getByRole('heading', { name: 'Sound' })).toBeTruthy();
 });
 
 test('sound effects and music can be muted and their volume set', () => {
@@ -43,7 +67,6 @@ test('sound effects and music can be muted and their volume set', () => {
   const musicVolume = screen.getByRole('slider', { name: 'Volume: Music' }) as HTMLInputElement;
   expect([sfxVolume.value, musicVolume.value]).toEqual(['50', '25']);
   fireEvent.click(screen.getByRole('button', { name: 'Mute: Music' }));
-  expect(screen.getByRole('button', { name: 'Turn on: Music' }).getAttribute('aria-pressed')).toBe('true');
   expect(JSON.parse(localStorage.getItem('games.audio')!).music).toEqual({ on: false, volume: 0.25 });
   fireEvent.input(musicVolume, { target: { value: '40' } }); // raising it turns it on again
   expect(JSON.parse(localStorage.getItem('games.audio')!).music).toEqual({ on: true, volume: 0.4 });
@@ -51,51 +74,42 @@ test('sound effects and music can be muted and their volume set', () => {
   setVolume('music', 0.25);
 });
 
-test('the holiday decorations can be switched off and on', () => {
+test('the hand, also by the arrow keys, and the arrow buttons', () => {
   open();
-  const group = screen.getByRole('radiogroup', { name: 'Holiday decorations' });
-  expect(within(group).getByRole('radio', { name: 'On' }).getAttribute('aria-checked')).toBe('true');
-  fireEvent.click(within(group).getByRole('radio', { name: 'Off' }));
-  expect(localStorage.getItem('games.holidays')).toBe('off');
-  expect(within(group).getByRole('radio', { name: 'Off' }).getAttribute('aria-checked')).toBe('true');
-  fireEvent.click(within(group).getByRole('radio', { name: 'On' }));
-  expect(localStorage.getItem('games.holidays')).toBe(null);
+  const hand = group('The hand you play with');
+  expect(hand.getByRole('radio', { name: 'Right' }).getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(hand.getByRole('radio', { name: 'Left' }));
+  expect(leftHanded()).toBe(true);
+  hand.getByRole('radio', { name: 'Left' }).focus();
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+  expect(leftHanded()).toBe(false);
+  expect(document.activeElement).toBe(hand.getByRole('radio', { name: 'Right' }));
+  fireEvent.click(screen.getByRole('switch', { name: 'Arrow buttons in Crates' }));
+  expect(dpadShown()).toBe(true);
+  setDpadShown(false); setLeftHanded(false);
 });
 
-test('the wardrobe offers the holiday outfit, nothing, and only the outfits won', () => {
-  save.markSeen(['outfit-santa']);
+test('the look follows the device until one is chosen, and changes at once', () => {
   open();
-  const group = screen.getByRole('radiogroup', { name: 'Wardrobe' });
-  const santa = within(group).getByRole('radio', { name: 'Santa hat' });
-  expect((santa as HTMLButtonElement).disabled).toBe(false);
-  expect((within(group).getByRole('radio', { name: /Not yet: win a level on Easter/ }) as HTMLButtonElement).disabled).toBe(true);
-  expect(within(group).getByRole('radio', { name: 'Holiday outfit' }).getAttribute('aria-checked')).toBe('true');
-  fireEvent.click(santa);
-  expect(localStorage.getItem('games.crates.outfit')).toBe('santa');
-  fireEvent.click(within(group).getByRole('radio', { name: 'Holiday outfit' }));
-  expect(localStorage.getItem('games.crates.outfit')).toBe(null);
-});
-
-test('the chosen language is marked', () => {
-  localStorage.setItem('games.lang', 'en');
-  open();
-  expect(screen.getByRole('radio', { name: 'English' }).getAttribute('aria-checked')).toBe('true');
-  localStorage.removeItem('games.lang');
-});
-
-test('the appearance follows the device until one is chosen, and changes at once', () => {
-  open();
-  const group = within(screen.getByRole('radiogroup', { name: 'Appearance' }));
-  expect(group.getAllByRole('radio').map((o) => [o.textContent, o.getAttribute('aria-checked')])).toEqual([
-    ['Like the device', 'true'], ['Light', 'false'], ['Dark', 'false'],
-  ]);
-  fireEvent.click(group.getByRole('radio', { name: 'Light' }));
+  const look = group('Look');
+  expect(look.getAllByRole('radio').map((o) => [o.textContent, o.getAttribute('aria-checked')])).toEqual([['Device', 'true'], ['Light', 'false'], ['Dark', 'false']]);
+  fireEvent.click(look.getByRole('radio', { name: 'Light' }));
   expect(document.documentElement.dataset.theme).toBe('light');
   expect(localStorage.getItem('games.theme')).toBe('light');
-  expect(group.getByRole('radio', { name: 'Light' }).getAttribute('aria-checked')).toBe('true');
-  fireEvent.click(group.getByRole('radio', { name: 'Like the device' }));
+  fireEvent.click(look.getByRole('radio', { name: 'Device' }));
   expect(localStorage.getItem('games.theme')).toBeNull();
   expect(document.documentElement.dataset.theme).toBe('dark'); // jsdom's device has no light setting
+});
+
+test('the holiday decorations can be switched off and on', () => {
+  open();
+  const toggle = screen.getByRole('switch', { name: 'Holiday decorations' });
+  expect(toggle.getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(toggle);
+  expect(localStorage.getItem('games.holidays')).toBe('off');
+  expect(toggle.getAttribute('aria-checked')).toBe('false');
+  fireEvent.click(toggle);
+  expect(localStorage.getItem('games.holidays')).toBeNull();
 });
 
 test('in testing mode a holiday can be picked to see its decorations; back to the real date after', async () => {
@@ -107,7 +121,6 @@ test('in testing mode a holiday can be picked to see its decorations; back to th
   const pick = await screen.findByRole('combobox', { name: 'Show the decorations of' }) as HTMLSelectElement;
   fireEvent.change(pick, { target: { value: 'halloween' } });
   expect(holiday()).toBe('halloween');
-  expect(document.documentElement.dataset.holiday).toBe('halloween');
   fireEvent.change(pick, { target: { value: 'christmaseve' } });
   expect(holiday()).toBe('christmas');
   expect(document.documentElement.classList.contains('christmas-days')).toBe(true);
@@ -116,19 +129,185 @@ test('in testing mode a holiday can be picked to see its decorations; back to th
   setTesting(false);
 });
 
-test('signed in, the statistics come from the account, and an admin finds the way to everyone\'s', async () => {
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    if (url === '/api/auth/providers') return Response.json({ providers: ['google'] });
-    if (url === '/api/account') return Response.json({ identities: [{ provider: 'google', name: 'Me', email: '' }], username: 'Me', admin: true });
-    if (url.startsWith('/api/account/stats')) {
-      return Response.json({ seconds: 7500, days: 3, first: '2026-12-01', streak: 2, bestStreak: 2, achievements: 0, recent: [],
-        games: [{ id: 'crates', seconds: 7500, days: 3, solved: 12, daily: 2, onTime: 1, flawless: 4, built: 0, shared: 0 }] });
-    }
-    return new Response(null, { status: 204 });
-  }));
-  await account.refreshAccount();
+test('the language changes at once; one that is chosen already does nothing', async () => {
   open();
+  const language = group('Language');
+  expect(language.getAllByRole('radio').map((o) => [o.textContent, o.getAttribute('aria-checked')])).toEqual([['Device', 'true'], ['English', 'false'], ['Deutsch', 'false']]);
+  fireEvent.click(language.getByRole('radio', { name: 'Deutsch' }));
+  await vi.waitFor(() => expect(setLang).toHaveBeenCalledWith('de'));
+  fireEvent.click(language.getByRole('radio', { name: 'Device' }));
+  expect(setLang).toHaveBeenCalledTimes(1);
+});
+
+test('over a run that is not saved, the language and signing in ask first', async () => {
+  await serve({});
+  open('/bubbles/rush', { over: () => {}, unsaved: () => true });
+  fireEvent.click(group('Language').getByRole('radio', { name: 'Deutsch' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Keep playing' }));
+  await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(setLang).not.toHaveBeenCalled();
+  fireEvent.click(group('Language').getByRole('radio', { name: 'Deutsch' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'End the run' }));
+  await vi.waitFor(() => expect(setLang).toHaveBeenCalledWith('de'));
+  fireEvent.click(screen.getByRole('tab', { name: 'Account' }));
+  expect(fireEvent.click(screen.getByRole('link', { name: 'Continue with Google' }))).toBe(false); // it does not leave by itself
+  fireEvent.click(await screen.findByRole('button', { name: 'Keep playing' }));
+});
+
+test('Pim wears what is picked; an outfit not won yet tells only its holiday', () => {
+  save.markSeen(['outfit-santa']);
+  open('/settings#pim');
+  const all = group('Wardrobe'), santa = all.getByRole('radio', { name: 'Santa hat' });
+  expect(screen.getByText('1 of 7')).toBeTruthy();
+  const locked = all.getByRole('radio', { name: 'Not yet: win a level on Easter' }) as HTMLButtonElement;
+  expect(locked.disabled).toBe(true);
+  expect(locked.textContent).not.toContain('Bunny');
+  expect(all.getByRole('radio', { name: 'On holidays' }).getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(santa);
+  expect(localStorage.getItem('games.crates.outfit')).toBe('santa');
+  expect(screen.getByRole('img', { name: 'Pim wears: Santa hat' }).dataset.motion).toBe('hop');
+  santa.focus();
+  fireEvent.keyDown(santa, { key: 'ArrowRight' }); // past the locked ones, round to the first
+  expect(localStorage.getItem('games.crates.outfit')).toBeNull();
+});
+
+test('on a holiday a line says until when, and whether its outfit is there', () => {
+  previewHoliday('christmaseve');
+  const page = open('/settings#pim');
+  expect(screen.getByText('Christmas is on')).toBeTruthy();
+  expect(screen.getByText(/^Until .*December.* Win a level and its outfit is yours/)).toBeTruthy();
+  page.unmount();
+  previewHoliday('aprilfools');
+  open('/settings#pim');
+  expect(screen.getByText(/^Only today/)).toBeTruthy();
+  previewHoliday(null);
+});
+
+test('signed out, the account offers the sign-ins, which come back to it', async () => {
+  await serve({});
+  open('/settings#account');
+  expect(screen.getByRole('heading', { name: 'Play on all your devices' })).toBeTruthy();
+  const google = screen.getByRole('link', { name: 'Continue with Google' });
+  expect(google.getAttribute('href')).toBe(`/api/auth/google/login?return=${encodeURIComponent('/settings#account')}`);
+  expect(google.getAttribute('rel')).toContain('external');
+});
+
+test('coming back from a provider, the page says how it went until that is closed', async () => {
+  await serve({});
+  open('/settings?signin=failed#account');
+  expect(screen.getByText(/Signing in did not work/)).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+  await vi.waitFor(() => expect(screen.queryByText(/Signing in did not work/)).toBeNull());
+  expect(location.search + location.hash).toBe('#account');
+});
+
+test('without a username one is chosen in the card, changed with the pencil and removed again', async () => {
+  const posted = await serve({ identities: [GOOGLE] });
+  open('/settings#account');
+  expect(screen.getByRole('heading', { name: 'No username yet' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Choose a username' }));
+  expect(document.activeElement).toBe(screen.getByLabelText('Username'));
+  fireEvent.click(screen.getByRole('button', { name: 'Close, stay without a username' }));
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Choose a username' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Choose a username' }));
+  fireEvent.input(screen.getByLabelText('Username'), { target: { value: 'Robin' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await screen.findByRole('heading', { name: 'Robin' });
+  expect(screen.queryByLabelText('Username')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Change your username' }));
+  expect((screen.getByLabelText('Username') as HTMLInputElement).value).toBe('Robin');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove my username' }));
+  await screen.findByRole('heading', { name: 'No username yet' });
+  expect(posted).toEqual([['/api/account/username', { username: 'Robin' }], ['/api/account/username', { username: '' }]]);
+});
+
+test('the line about syncing', async () => {
+  await serve({ identities: [GOOGLE], username: 'Robin' });
+  open('/settings#account');
+  for (const [state, words] of [[{ status: 'ok', at: Date.now() }, 'Synced just now'], [{ status: 'syncing' }, 'Syncing…'], [{ status: 'offline' }, /^Offline/], [{ status: 'error' }, /^Could not sync/], [{ status: 'idle' }, 'Not synced yet']] as const) {
+    account.setSync(state);
+    expect(screen.getByText(words)).toBeTruthy();
+  }
+});
+
+test('Remove is there while more than one sign-in is; others can be linked', async () => {
+  const posted = await serve({ providers: ['google', 'github', 'apple'], identities: [GITHUB, GOOGLE], username: 'Robin' });
+  open('/settings#account');
+  expect(screen.getByRole('link', { name: 'Link Apple' }).getAttribute('href')).toContain('link=1');
+  fireEvent.click(screen.getByRole('button', { name: 'Remove GitHub' }));
+  await screen.findByRole('link', { name: 'Link GitHub' });
+  expect(posted).toEqual([['/api/account/unlink', { provider: 'github' }]]);
+  expect(screen.queryByRole('button', { name: 'Remove Google' })).toBeNull();
+});
+
+test('deleting the account asks once more', async () => {
+  const posted = await serve({ identities: [GOOGLE], username: 'Robin' });
+  open('/settings#account');
+  fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Keep it' }));
+  await vi.waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(posted).toEqual([]);
+  fireEvent.click(screen.getByRole('button', { name: 'Delete account' }));
+  fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+  await screen.findByRole('heading', { name: 'Play on all your devices' });
+  expect(posted).toEqual([['/api/account/delete', {}]]);
+});
+
+const game = (id: string, more: object = {}) => ({ id, seconds: 0, days: 0, solved: 0, daily: 0, onTime: 0, flawless: 0, built: 0, shared: 0, ...more });
+const STATS = {
+  seconds: 7500, days: 3, first: '2026-12-01', streak: 1, bestStreak: 2, achievements: 0,
+  recent: Array.from({ length: 14 }, (_, i) => ({ day: `2026-12-${String(i + 10)}`, seconds: i === 0 ? 1500 : 0 })),
+  games: [game('crates', { seconds: 7500, days: 3, solved: 12, daily: 2, onTime: 1, flawless: 4 }), game('bubbles'), game('hive'), game('other')],
+};
+
+test('signed in, the statistics come from the account, with the levels of all games in one table', async () => {
+  await serve({ identities: [GOOGLE], admin: true, stats: () => Response.json(STATS) });
+  open('/settings#statistics');
   expect((await screen.findAllByText('2 h 05 min')).length).toBe(2); // in all, and Crates' bar
-  expect(screen.getByText('12')).toBeTruthy(); // Crates levels solved
+  expect(screen.getByText('1 day')).toBeTruthy();
+  const row = screen.getByRole('rowheader', { name: 'Levels solved' }).closest('tr')!;
+  expect(within(row).getAllByRole('cell').map((c) => c.textContent)).toEqual(['12', '0', '0']);
+  expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Crates', 'Bubbles', 'Hive']);
   expect(screen.getByRole('link', { name: /Statistics of all players/ }).getAttribute('href')).toBe('/admin/stats');
+});
+
+test('a tap on a column tells its day and time, the next one there hides it; Table lists the days', async () => {
+  await serve({ identities: [GOOGLE], stats: () => Response.json(STATS) });
+  const { container } = open('/settings#statistics');
+  await screen.findByRole('heading', { name: 'The last 14 days' });
+  const column = container.querySelector('.st-col')!, tip = () => container.querySelector('.st-tip')?.textContent;
+  fireEvent.pointerDown(column);
+  expect(tip()).toMatch(/December.*25 min/);
+  fireEvent.pointerLeave(container.querySelector('.st-columns')!); // the finger is gone
+  expect(tip()).toBeTruthy();
+  fireEvent.pointerDown(column);
+  expect(tip()).toBeUndefined();
+  fireEvent.click(screen.getByRole('button', { name: 'Table' }));
+  expect(within(screen.getByRole('rowheader', { name: /10/ }).closest('tr')!).getByRole('cell').textContent).toBe('25 min');
+  fireEvent.click(screen.getByRole('button', { name: 'Chart' }));
+  expect(container.querySelector('.st-col')).toBeTruthy();
+});
+
+test('numbers that cannot be fetched say so and are asked for again', async () => {
+  let fails = true;
+  await serve({ identities: [GOOGLE], stats: () => (fails ? new Response('{}', { status: 500 }) : Response.json(STATS)) });
+  open('/settings#statistics');
+  await screen.findByText('Your numbers can’t be shown.');
+  fails = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+  await screen.findByRole('heading', { name: 'Time per game' });
+  expect(screen.queryByText('Your numbers can’t be shown.')).toBeNull();
+});
+
+test('signed out, the statistics are this device\'s and say so, without a table of levels', async () => {
+  const page = open('/settings#statistics');
+  expect(screen.getByText('Nothing played yet')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Play' }).getAttribute('href')).toBe('/');
+  page.unmount();
+  addTime('crates', 600);
+  open('/settings#statistics');
+  expect(screen.getByText(/on this device in the last 40 days/)).toBeTruthy();
+  expect(screen.queryByText(/Sign in to see/)).toBeNull(); // this server offers none
+  expect(screen.queryByRole('heading', { name: 'Your levels' })).toBeNull();
+  expect(screen.queryByRole('link', { name: /Statistics of all players/ })).toBeNull();
 });

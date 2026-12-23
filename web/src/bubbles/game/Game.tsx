@@ -300,7 +300,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
       if (!props.builtBy) levelWon(left, usedSwap());
       // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
       const outfit = wardrobe.earn(holiday());
-      if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: cratesT('outfitNew'), title: cratesT('outfit.' + outfit), text: cratesT('outfitText'), href: '/settings' } });
+      if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: cratesT('outfitNew'), title: cratesT('outfit.' + outfit), text: cratesT('outfitText'), href: '/settings#pim' } });
     }
     const bonus = score - s.score, clean = r.stars === 3, par = def.par;
     const next = r.beyond ? t('win.textBeyond')

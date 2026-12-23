@@ -175,6 +175,11 @@ The field to choose or change the username, with Save, what is wrong with a name
 around it (`web/src/shared/UsernameField.tsx`). The settings, the leaderboard and the question on the home page use it; whoever opens it by a
 button gives the input the focus.
 
+### `SignInButtons`
+
+One link per provider (`web/src/shared/account-ui.tsx`), `SignInLink` for a single one. They come back to the page or level they were pressed on;
+`SignInNotice` then says how it went. `sure` asks first where leaving would end something that is not saved.
+
 ### `RangeBar`
 
 From one stop to another: difficulties, sizes. Any number of stops up to about seven, each with a colour (`var(--ui-tier-3)`) or an
@@ -341,6 +346,7 @@ the middle.
 ### `OverLevel`
 
 Settings, Achievements and Leaderboard over a level, on the game's tab: the same components as the pages, given `over`. Nothing there leaves the level.
+A game whose play is not saved (Rush) hands over `unsaved`: what loads the app again (the language, signing in) then asks first.
 Not for pages without something to lose.
 
 ### `Hub`

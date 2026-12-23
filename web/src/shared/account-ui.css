@@ -1,0 +1,12 @@
+.ui-signin { display: grid; gap: 13px; width: 100%; max-width: 330px; margin: 0 auto; }
+.ui-signin a { min-height: 50px; gap: 13px; }
+.ui-signin-notice {
+  display: flex; align-items: center; gap: var(--ui-s3); padding: var(--ui-s2) var(--ui-s2) var(--ui-s2) var(--ui-s4); border: 1px solid var(--ui-panel-line); border-radius: var(--ui-r-tile);
+  background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom)); color: var(--ui-text); font-size: 15px; line-height: 1.4;
+}
+.ui-signin-notice > span { flex: 1; min-width: 0; }
+.ui-signin-notice > .ui-i { color: var(--ui-info-text); }
+.ui-signin-notice[data-result="ok"] { border-color: var(--ui-done-line); background: linear-gradient(var(--ui-done-top), var(--ui-done-bottom)); }
+.ui-signin-notice[data-result="ok"] > .ui-i { color: var(--ui-ok-text); }
+.ui-signin-notice[data-result="failed"] { border-color: var(--ui-lost-line); }
+.ui-signin-notice[data-result="failed"] > .ui-i { color: var(--ui-danger-text); }

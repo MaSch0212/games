@@ -47,8 +47,3 @@
 /* the editor */
 :root[data-theme="light"] .field input { background: #fff; }
 :root[data-theme="light"] .ed-name input:focus { background: #fff; }
-
-/* sign-in and settings */
-:root[data-theme="light"] .signin-button:not(.apple):not(.github) { border-color: #c4cad6; }
-:root[data-theme="light"] .signin-button.apple, :root[data-theme="light"] .signin-button.github { border-color: #000; }
-:root[data-theme="light"] .username-row input { background: #fff; }

@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from 'vitest';
 import { addTime } from '../shared/playtime';
 import { drops } from './AdminStatsPage';
 import { daysBefore, duration } from './format';
-import { localStats } from './MyStats';
+import { localStats } from './mine';
 
 beforeEach(() => localStorage.clear());
 

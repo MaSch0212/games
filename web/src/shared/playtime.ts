@@ -11,7 +11,7 @@ export const IDLE_MS = 3 * 60_000;
 const TICK_MS = 5_000;
 const SEND_MS = 2 * 60_000;
 /** Days kept on the device: the server takes nothing older than 60. */
-const KEEP_DAYS = 40;
+export const KEPT_DAYS = 40;
 
 export const GAMES = ['crates', 'bubbles', 'hive'] as const;
 export type PlayGame = (typeof GAMES)[number] | 'other';
@@ -54,7 +54,7 @@ export function addTime(game: PlayGame, seconds: number, now = new Date()) {
   const day = localDay(now);
   const d = (s.days[day] ??= {});
   d[game] = Math.min(86400, Math.round(((d[game] ?? 0) + seconds) * 10) / 10);
-  const oldest = localDay(new Date(now.getTime() - KEEP_DAYS * 86400_000));
+  const oldest = localDay(new Date(now.getTime() - KEPT_DAYS * 86400_000));
   for (const k of Object.keys(s.days)) if (k < oldest) { delete s.days[k]; delete s.sent[k]; }
   save(s);
 }

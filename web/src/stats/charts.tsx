@@ -4,7 +4,8 @@
 import { createSignal, For, type JSX, Show } from 'solid-js';
 
 export type Part = { key: string; value: number };
-export type Column = { label: string; parts: Part[] };
+/** `tick`: under the axis, when it is not the label. */
+export type Column = { label: string; tick?: string; parts: Part[] };
 
 const sum = (parts: Part[]) => parts.reduce((s, p) => s + p.value, 0);
 
@@ -18,7 +19,7 @@ export function Legend(props: { keys: string[]; name: (key: string) => string })
 }
 
 /**
- * Stacked columns, one per item (a day, a week, a level), with a tooltip on hover or tap. ticks: which labels to
+ * Stacked columns, one per item (a day, a week, a level), with a tooltip on hover; a tap shows it until the next tap there. ticks: which labels to
  * show under the axis (every nth); the rest are in the tooltip and the table.
  */
 export function Columns(props: {
@@ -27,16 +28,18 @@ export function Columns(props: {
   const [hover, setHover] = createSignal<number | null>(null);
   const top = () => Math.max(1, ...props.items.map((c) => sum(c.parts)));
   const every = () => props.ticks ?? Math.max(1, Math.ceil(props.items.length / 6));
+  // a mouse shows what it is over; a finger's tap stays when the finger is gone
+  const mouse = (e: PointerEvent) => e.pointerType === 'mouse';
   const shown = () => (hover() == null ? null : props.items[hover()!]);
   return (
     // many columns (a campaign of hundreds of levels) touch, so they never push the page wider
     <figure class="st-columns" style={{ '--h': `${props.height ?? 160}px`, '--gap': `${props.items.length > 150 ? 0 : props.items.length > 60 ? 1 : 2}px` }} aria-label={props.label}
-      onPointerLeave={() => setHover(null)}>
+      onPointerLeave={(e) => { if (mouse(e)) setHover(null); }}>
       <div class="st-plot" role="img" aria-label={props.label}>
         <span class="st-max" aria-hidden="true">{props.format(top())}</span>
         <For each={props.items}>
           {(c, i) => (
-            <div class="st-col" classList={{ on: hover() === i() }} onPointerEnter={() => setHover(i())} onPointerDown={() => setHover(i())}>
+            <div class="st-col" classList={{ on: hover() === i() }} onPointerEnter={(e) => { if (mouse(e)) setHover(i()); }} onPointerDown={(e) => setHover(mouse(e) || hover() !== i() ? i() : null)}>
               <div class="st-stack" style={{ height: `${(sum(c.parts) / top()) * 100}%` }}>
                 <For each={c.parts.filter((p) => p.value > 0)}>
                   {(p) => <span data-series={p.key} style={{ 'flex-grow': p.value }} />}
@@ -47,7 +50,7 @@ export function Columns(props: {
         </For>
       </div>
       <div class="st-ticks" aria-hidden="true">
-        <For each={props.items}>{(c, i) => <span>{i() % every() === 0 ? c.label : ''}</span>}</For>
+        <For each={props.items}>{(c, i) => <span>{i() % every() === 0 ? c.tick ?? c.label : ''}</span>}</For>
       </div>
       <Show when={shown()}>
         {(c) => (

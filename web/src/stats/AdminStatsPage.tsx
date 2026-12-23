@@ -8,7 +8,7 @@ import { Icon } from '../shared/Icon';
 import { usePageClass } from '../shared/page';
 import { Bars, Columns, Legend, Table, Tile } from './charts';
 import { duration, hours, percent, shortDay } from './format';
-import { gameName } from './MyStats';
+import { gameName } from './mine';
 
 type Rate = { eligible: number; returned: number };
 type Retention = { d1: Rate; d7: Rate; d30: Rate; back: Rate };

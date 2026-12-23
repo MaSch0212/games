@@ -256,7 +256,7 @@ export function Game(props: { level: GameLevel }) {
     years.record(now(), { id: def.id, moves: session.moves(), stars: result.stars, flawless: result.flawless, optimal: result.optimal });
     const outfit = wardrobe.earn(holiday());
     // a new outfit is told like an achievement: a toast on top, not in the win dialog
-    if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: t('outfitNew'), title: t('outfit.' + outfit), text: t('outfitText'), href: '/settings' } });
+    if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: t('outfitNew'), title: t('outfit.' + outfit), text: t('outfitText'), href: '/settings#pim' } });
     detector.check(session.state(), false, true);
     renderer!.win(result.stars);
     jingle('win', reducedMotion ? 0 : 0.15);

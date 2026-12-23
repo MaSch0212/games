@@ -225,7 +225,7 @@ export function Arcade(props: { mode: Mode }) {
           text={!o.best ? t('rushWas', { t: clock(o.before) }) : !o.before ? t('rushFirst') : t('rushBetter', { t: clock(Math.max(1000, o.ms - o.before)) })}
           line={signInEnabled() ? <WinLine name={t('leaderboard')} value={rank() ? place(rank()) : ''} onClick={() => setPage('leaderboard')} /> : undefined} />
       )}</Show>
-      <Show when={page()}>{(p) => <OverLevel page={p()} game={`bubbles-${mode}`} onClose={() => { setPage(null); renderer?.dress(); }} />}</Show>
+      <Show when={page()}>{(p) => <OverLevel page={p()} game={`bubbles-${mode}`} unsaved={() => rush && started() && !over()} onClose={() => { setPage(null); renderer?.dress(); }} />}</Show>
       <Show when={help()} keyed>{(h) => <HelpDialog mode={mode} basics={h.basics} feats={[]} review={h.review} onClose={closeHelp} />}</Show>
     </PlayFrame>
   );

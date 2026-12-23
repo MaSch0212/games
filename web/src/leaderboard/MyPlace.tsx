@@ -35,12 +35,11 @@ const Place = (props: { b: Board; me: Entry }) => (
   </Card>
 );
 
-function Join(props: { text: string; naming?: boolean; onClose?: () => void; children?: JSX.Element }) {
+function Join(props: { text: string; naming?: boolean; children?: JSX.Element }) {
   return (
     <Card lit class="board-join">
       <Pim mood="happy" size={88} motion="bob" />
       <div class="board-join-text" classList={{ 'board-join-naming': props.naming }}><h2>{t('want')}</h2><p>{props.text}</p></div>
-      <Show when={props.naming}><Button class="board-join-close" shape="round" kind="quiet" icon="x" label={t('closeName')} sfx="close" onClick={() => props.onClose?.()} /></Show>
       <Slot tag="div" class="board-join-do">{props.children}</Slot>
     </Card>
   );
@@ -77,6 +76,7 @@ function SignIn(props: { run?: boolean }) {
 export function MyPlace(props: { b: Board; busy: boolean; mode?: string; run?: boolean }) {
   let el!: HTMLDivElement;
   const [naming, setNaming] = createSignal(false);
+  const open = () => { setNaming(true); el.querySelector('input')?.focus(); };
   const close = () => { setNaming(false); el.querySelector<HTMLElement>('.board-join-do button')?.focus(); };
   return (
     <div class="board-own" ref={el} tabIndex={-1}>
@@ -85,8 +85,8 @@ export function MyPlace(props: { b: Board; busy: boolean; mode?: string; run?: b
         <Match when={!signInEnabled()}>{null}</Match>
         <Match when={!signedIn()}><Join text={t('wantSignIn')}><SignIn run={props.run} /></Join></Match>
         <Match when={nameless()}>
-          <Join text={t(naming() ? 'wantHidden' : 'wantName')} naming={naming()} onClose={close}>
-            <Show when={naming()} fallback={<Button kind="gold" icon="pencil" sfx="open" onClick={() => setNaming(true)}>{t('chooseName')}</Button>}>
+          <Join text={t(naming() ? 'wantHidden' : 'wantName')} naming={naming()}>
+            <Show when={naming()} fallback={<Button kind="gold" icon="pencil" sfx="open" onClick={open}>{t('chooseName')}</Button>}>
               {/* the card goes with the name saved: the focus stays where it was */}
               <UsernameField onSaved={() => { setNaming(false); el.focus(); }} onClose={close} />
             </Show>
