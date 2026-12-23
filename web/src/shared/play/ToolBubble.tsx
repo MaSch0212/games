@@ -22,13 +22,13 @@ export function placeBubble(tool: Box, size: Size, win: Size, beside: boolean): 
   return { left, top: over ? tool.top - GAP - size.height : tool.top + tool.height + GAP, point: over ? 'down' : 'up', at: tip(x - left, size.width) };
 }
 
-/** `anchor`: its tool, or a sign in the head. The rest as in `Bubble`. */
-export function ToolBubble(props: { anchor: HTMLElement | undefined } & Omit<ComponentProps<typeof Bubble>, 'point' | 'at' | 'style' | 'class'>) {
+/** `anchor`: its tool, or a sign in the head; `beside`: whether it stands beside it, when the layout alone does not say it (an editor's bar). The rest as in `Bubble`. */
+export function ToolBubble(props: { anchor: HTMLElement | undefined; beside?: boolean } & Omit<ComponentProps<typeof Bubble>, 'point' | 'at' | 'style' | 'class'>) {
   let box!: HTMLDivElement;
   const [at, setAt] = createSignal<ReturnType<typeof placeBubble>>();
   const place = () => {
     if (!props.anchor) return;
-    setAt(placeBubble(props.anchor.getBoundingClientRect(), { width: box.offsetWidth, height: box.offsetHeight }, { width: innerWidth, height: innerHeight }, playLayout().endsWith('-side')));
+    setAt(placeBubble(props.anchor.getBoundingClientRect(), { width: box.offsetWidth, height: box.offsetHeight }, { width: innerWidth, height: innerHeight }, props.beside ?? playLayout().endsWith('-side')));
   };
   onMount(() => {
     addEventListener('resize', place);
