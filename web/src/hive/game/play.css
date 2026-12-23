@@ -33,15 +33,15 @@
 @media (prefers-reduced-motion: reduce) { .hive-say, .hive-say .sw-knob, .hive-say .hive-chip { transition: none; } }
 
 .hive-note { position: fixed; z-index: 3; }
-.hive-note .ui-bubble { --low: var(--ui-card-bottom); width: 100%; padding: 12px 13px; gap: 10px; border-width: 2px; line-height: 1.32; background: linear-gradient(var(--ui-panel-top), var(--low)); }
+.hive-note > .ui-bubble[data-kind] { --low: var(--ui-card-bottom); width: 100%; padding: 12px 13px; gap: 10px; border-width: 2px; line-height: 1.32; background: linear-gradient(var(--ui-panel-top), var(--low)); }
 .hive-note .ui-bubble-text { flex-basis: 100%; }
 .hive-note .ui-bubble-actions { margin: 0 0 4px; }
 .hive-note .ui-bubble-actions .ui-btn { padding: 0 4px; white-space: nowrap; }
 .hive-note small { color: var(--ui-muted); font-size: inherit; }
 .hive-note em { font-style: normal; color: var(--ui-text-2); }
-.hive-note [data-kind="tip"] { --c: var(--ui-violet-ring); }
+.hive-note > .ui-bubble[data-kind="tip"] { --c: var(--ui-violet-ring); }
 /* a phone on its side: the buttons beside the words, so it stays low */
-[data-play="phone-side"] .hive-note .ui-bubble { flex-wrap: nowrap; align-items: center; gap: 16px; }
+[data-play="phone-side"] .hive-note > .ui-bubble[data-kind] { flex-wrap: nowrap; align-items: center; gap: 16px; }
 [data-play="phone-side"] .hive-note .ui-bubble-text { flex-basis: 0; }
 [data-play="phone-side"] .hive-note .ui-bubble-actions { flex: none; flex-direction: column-reverse; gap: 8px; }
 [data-play="phone-side"] .hive-note .ui-bubble-actions .ui-btn { flex: none; padding: 0 14px; }

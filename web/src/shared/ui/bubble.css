@@ -20,6 +20,7 @@
 .ui-bubble-text { flex: 1; min-width: 0; }
 .ui-bubble-actions { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 10px; margin: 0 -30px 4px 0; }
 .ui-bubble-actions .ui-btn { flex: 1 1 auto; min-height: 44px; padding: 0 10px; border-radius: 12px; font-size: 15px; }
+.ui-bubble:not(.ui-bubble-flow) > .ui-bubble-actions .ui-gold { flex-grow: 2; }
 .ui-bubble-actions .ui-btn .ui-i { width: 18px; height: 18px; }
 .ui-bubble-x { all: unset; position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--ui-text); cursor: pointer; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
 .ui-bubble-x:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -4px; }
