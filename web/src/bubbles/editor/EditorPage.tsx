@@ -4,7 +4,7 @@
 // lines and difficulty. Saved by hand, as in Crates' editor; a level that can be cleared can be played and shared.
 import { useBeforeLeave, useNavigate, useParams } from '@solidjs/router';
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
-import { signedIn, signInEnabled, username } from '../../shared/account';
+import { signedIn, signInEnabled } from '../../shared/account';
 import { BackLink } from '../../shared/BackLink';
 import { ClearButton } from '../../shared/ClearButton';
 import { Icon } from '../../shared/Icon';
@@ -12,16 +12,15 @@ import { usePageClass } from '../../shared/page';
 import { theme } from '../../shared/theme';
 import { EDITOR_COLS, MAX_ROWS, editorDef } from '../core/check.js';
 import { cellChar, charCell, COLORS, initialState, loadLevel } from '../core/engine.js';
-import { levelPicture } from '../game/level-picture';
 import { createRenderer } from '../game/renderer.js';
 import { t, tr } from '../i18n';
 import { Pips } from '../Stars';
 import { check, knownCheck, stored, type CheckResult } from '../state/checker';
-import { mine, type PublishResult } from '../state/mine';
+import { mine } from '../state/mine';
 import { EditorTips, tipsDue, touchScreen } from './EditorTips';
+import { PublishDialog } from './PublishDialog';
 import { cycled, TOOLS, toolOf, toolPictures, toolValue, type ToolId } from './tools';
 
-const AUTHOR_KEY = 'games.bubbles.author';
 const HISTORY = 100;
 /** A new level: an empty field (one row of empty cells, the least the rows of a level keep) */
 const START = ['.'.repeat(EDITOR_COLS)];
@@ -361,46 +360,5 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
           onPublish={async (author) => { const lid = save(); return mine.publish(lid, author); }} />
       </Show>
     </>
-  );
-}
-
-function PublishDialog(props: { name: string; rows: string[]; onClose: () => void; onPublish: (author: string) => Promise<PublishResult> }) {
-  const known = (() => { try { return localStorage.getItem(AUTHOR_KEY); } catch { return null; } })();
-  const [author, setAuthor] = createSignal(known ?? username() ?? '');
-  const [busy, setBusy] = createSignal(false);
-  const [error, setError] = createSignal<string | null>(null);
-  const picture = () => levelPicture({ id: 'publish:' + props.rows.join('|'), rows: props.rows, cols: EDITOR_COLS }, 240);
-  async function go() {
-    setBusy(true);
-    setError(null);
-    const a = author().trim();
-    try { localStorage.setItem(AUTHOR_KEY, a); } catch { /* storage unavailable */ }
-    const r = await props.onPublish(a);
-    setBusy(false);
-    if (r === 'ok') props.onClose();
-    else setError(t('pub.' + r));
-  }
-  return (
-    <div class="overlay" onClick={(e) => { if (e.target === e.currentTarget && !busy()) props.onClose(); }}>
-      <div class="dialog publish-dialog" role="dialog" aria-modal="true" aria-labelledby="publish-head">
-        <h2 id="publish-head">{t('publishHead')}</h2>
-        <Show when={picture()}><img class="publish-pic" src={picture()} alt="" /></Show>
-        <p><b>{props.name}</b></p>
-        <Show when={signedIn()} fallback={<p>{t('publishSignIn')}</p>}>
-          <p class="muted">{t('publishText')}</p>
-          <label class="field">
-            <span>{t('publishAuthor')}</span>
-            <input type="text" maxLength={60} value={author()} onInput={(e) => setAuthor(e.currentTarget.value)} />
-          </label>
-        </Show>
-        <Show when={error()}><p class="ed-error" role="alert">{error()}</p></Show>
-        <div class="row">
-          <button type="button" data-sfx="close" disabled={busy()} onClick={() => props.onClose()}>{t('cancel')}</button>
-          <Show when={signedIn()}>
-            <button type="button" class="primary" disabled={busy()} onClick={() => void go()}><Icon name="share-2" /> {t('publishGo')}</button>
-          </Show>
-        </div>
-      </div>
-    </div>
   );
 }

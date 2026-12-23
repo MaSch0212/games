@@ -6,7 +6,7 @@
 // and shared.
 import { useBeforeLeave, useNavigate, useParams } from '@solidjs/router';
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, type JSX } from 'solid-js';
-import { signedIn, signInEnabled, username } from '../../shared/account';
+import { signedIn, signInEnabled } from '../../shared/account';
 import { BackLink } from '../../shared/BackLink';
 import { ClearButton } from '../../shared/ClearButton';
 import { Icon } from '../../shared/Icon';
@@ -21,15 +21,14 @@ import { clock, Pips } from '../Stars';
 import { check, knownCheck, stored, type CheckResult } from '../state/checker';
 import type { Custom } from '../state/endless';
 import { fill } from '../state/fill';
-import { mine, type PublishResult } from '../state/mine';
+import { mine } from '../state/mine';
 import { EditorTips, HexPic, tipsDue } from './EditorTips';
-import { combPicture } from './picture';
+import { PublishDialog } from './PublishDialog';
 import {
   addToPatch, blank, canPlace, joinBlock, splitBlock, capsOff, patchAt, removeFromPatch, tidy, cellCount, cellsOf, frameAround, isLineTool, lineSpots, paint, tapSpot, sameLevel, toWork, TOOL_GROUPS, trim, filled, workspace, type Tiling,
   type EdLevel, type ToolId,
 } from './tools';
 
-const AUTHOR_KEY = 'games.hive.author';
 const HISTORY = 100;
 /** The fewest cells Generate fills. */
 const MIN_FILL = 7;
@@ -462,46 +461,5 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
           onPublish={async (author) => { const lid = save(); return mine.publish(lid, author); }} />
       </Show>
     </>
-  );
-}
-
-function PublishDialog(props: { name: string; level: EdLevel; onClose: () => void; onPublish: (author: string) => Promise<PublishResult> }) {
-  const known = (() => { try { return localStorage.getItem(AUTHOR_KEY); } catch { return null; } })();
-  const [author, setAuthor] = createSignal(known ?? username() ?? '');
-  const [busy, setBusy] = createSignal(false);
-  const [error, setError] = createSignal<string | null>(null);
-  const picture = () => combPicture(props.level, 240);
-  async function go() {
-    setBusy(true);
-    setError(null);
-    const a = author().trim();
-    try { localStorage.setItem(AUTHOR_KEY, a); } catch { /* storage unavailable */ }
-    const r = await props.onPublish(a);
-    setBusy(false);
-    if (r === 'ok') props.onClose();
-    else setError(t('pub.' + r));
-  }
-  return (
-    <div class="overlay" onClick={(e) => { if (e.target === e.currentTarget && !busy()) props.onClose(); }}>
-      <div class="dialog publish-dialog" role="dialog" aria-modal="true" aria-labelledby="publish-head">
-        <h2 id="publish-head">{t('publishHead')}</h2>
-        <Show when={picture()}><img class="publish-pic" src={picture()} alt="" /></Show>
-        <p><b>{props.name}</b></p>
-        <Show when={signedIn()} fallback={<p>{t('publishSignIn')}</p>}>
-          <p class="muted">{t('publishText')}</p>
-          <label class="field">
-            <span>{t('publishAuthor')}</span>
-            <input type="text" maxLength={60} value={author()} onInput={(e) => setAuthor(e.currentTarget.value)} />
-          </label>
-        </Show>
-        <Show when={error()}><p class="ed-error" role="alert">{error()}</p></Show>
-        <div class="row">
-          <button type="button" data-sfx="close" disabled={busy()} onClick={() => props.onClose()}>{t('cancel')}</button>
-          <Show when={signedIn()}>
-            <button type="button" class="primary" disabled={busy()} onClick={() => void go()}><Icon name="share-2" /> {t('publishGo')}</button>
-          </Show>
-        </div>
-      </div>
-    </div>
   );
 }
