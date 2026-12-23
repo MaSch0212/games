@@ -81,7 +81,7 @@ function Body(props: MenuProps) {
     <>
       <div class="ui-menu-veil" classList={{ 'ui-menu-veil-none': props.veil === false }} style={{ 'clip-path': hole() }} onClick={() => dismiss(overlay)} />
       <div class={`ui-menu ${props.class ?? ''}`.trim()} data-side={at()?.side ?? 'below'} ref={el} role={props.role ?? 'menu'} aria-label={props.label} tabIndex={-1} onKeyDown={key}
-        style={{ left: `${at()?.left ?? 0}px`, top: `${at()?.top ?? 0}px`, width: props.width ? `${props.width}px` : undefined, '--tip': `${at() ? tip() : 0}px` }}>
+        style={{ left: `${at()?.left ?? 0}px`, top: `${at()?.top ?? 0}px`, width: props.width ? `${props.width}px` : undefined, '--tip': `${at() ? tip() : 0}px`, '--deep': `${at() ? Math.min(100, Math.round((tip() / ((el?.offsetHeight || 1) * 0.4)) * 100)) : 100}%` }}>
         <span class="ui-menu-tip" aria-hidden="true" />
         <div class="ui-menu-in"><Close.Provider value={() => props.onClose()}>{props.children}</Close.Provider></div>
       </div>
