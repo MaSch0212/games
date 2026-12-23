@@ -97,12 +97,13 @@ html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keep
 [data-layout="tablet-side"] .ui-page-two { grid-template-columns: 344px minmax(0, 1fr); gap: 28px; }
 [data-layout="desktop"] .ui-page-two { grid-template-columns: 384px minmax(0, 1fr); gap: 40px; }
 /* a phone on its side: two areas that scroll, each with its own fade under the bar, there only while that one is scrolled. The bar's goes by the page and
-   begins right of the first column (--in: the bar's own padding); the first column's goes by how far it has scrolled itself (--own) */
+   begins right of the first column (--in: the bar's own padding); the first column's goes by how far it has scrolled itself (--own): it slides
+   down from above the snow on the card, so one that can only scroll a few pixels has a whole fade too, not a dimmed edge */
 [data-layout="phone-side"] main.ui-page > .ui-bar:has(+ .ui-page-two)::before { --in: var(--side); --from: calc(var(--in) + 270px + 6px); left: var(--from); background-position: calc(-1 * (var(--rail, 0px) + var(--from))) 0; }
 [data-layout="phone-side"] main.ui-page-tabbed > .ui-bar:has(+ .ui-page-two)::before { --in: 12px; }
 @property --own { syntax: '<number>'; inherits: false; initial-value: 0; }
 @supports (animation-timeline: scroll()) { [data-layout="phone-side"] main.ui-page .ui-page-aside {
-  --edge: calc(var(--head) - var(--begin)); --fade: linear-gradient(rgb(0 0 0 / calc(1 - var(--own))) calc(var(--edge) - 12px), black calc(var(--edge) + 10px)); -webkit-mask-image: var(--fade); mask-image: var(--fade);
+  --edge: calc(var(--head) - var(--begin)); --slid: calc(var(--edge) - 22px * (1 - var(--own))); --fade: linear-gradient(transparent calc(var(--slid) - 12px), black calc(var(--slid) + 10px)); -webkit-mask-image: var(--fade); mask-image: var(--fade);
   animation: ui-aside-own linear both; animation-timeline: scroll(self); animation-range: 0 24px;
 } }
 @keyframes ui-aside-own { from { --own: 0; } to { --own: 1; } }
