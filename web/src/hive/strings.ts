@@ -300,7 +300,7 @@ export const STRINGS = {
     'holidayText.valentine': 'Vier Level für heute, von Herzen: Mittel, Schwer, Experte und Meister.',
     'holidayText.halloween': 'Zünde die Kürbisse an: einen für jedes gewonnene Level, von Mittel bis Meister.',
     'holidayText.aprilfools': 'Vier Scherzwaben, von Mittel bis Meister. Kein Scherz.',
-    tabChallenges: 'Herausforderungen', tabEndless: 'Endlos', tabWorkshop: 'Werkstatt', endless: 'Endlos', endlessNo: 'Nr. {n}',
+    tabChallenges: 'Challenges', tabEndless: 'Endlos', tabWorkshop: 'Werkstatt', endless: 'Endlos', endlessNo: 'Nr. {n}',
     newLevel: 'Neues Level',
     setClues: 'Hinweise',
     'tiling.hex': 'Sechsecke', 'tiling.oct': 'Achtecke', 'tiling.blocks': 'Blöcke',

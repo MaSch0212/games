@@ -20,8 +20,8 @@ const { t } = createI18n({
     done: 'Solved', soon: 'Not there yet', days: '{n}\u00a0days in a row', day: '1\u00a0day in a row', days0: '0\u00a0days',
   },
   de: {
-    title: 'Heutige Herausforderungen', sub: 'Jeden Tag ein neues Level in jedem Spiel.',
-    open: '{game}: heutige Herausforderung, noch offen', solved: '{game}: heutige Herausforderung, gelöst', none: '{game}: Die heutige Herausforderung ist noch nicht da',
+    title: 'Tagesaufgaben', sub: 'Jeden Tag ein neues Level in jedem Spiel.',
+    open: '{game}: heutige Tagesaufgabe, noch offen', solved: '{game}: heutige Tagesaufgabe, gelöst', none: '{game}: Die heutige Tagesaufgabe ist noch nicht da',
     done: 'Gelöst', soon: 'Noch nicht da', days: '{n}\u00a0Tage in Folge', day: '1\u00a0Tag in Folge', days0: '0\u00a0Tage',
   },
 });

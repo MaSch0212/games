@@ -99,7 +99,7 @@ export const NEWS: News[] = [
       de: [
         'Eine neue Kampagne, die mit kleinen Lektionen beginnt',
         'Alle Level sind neu gemacht: Die Kampagne, die täglichen Herausforderungen und die Feiertagslevel beginnen bei null, und mit ihnen die Punkte von Hive in der Bestenliste und der Fortschritt bei seinen Erfolgen (was du hast, bleibt)',
-        'Deine alten Level und Ergebnisse bleiben: Du findest sie unter Herausforderungen, Legacy, mit einer eigenen Legacy-Liste in der Bestenliste von Hive',
+        'Deine alten Level und Ergebnisse bleiben: Du findest sie unter Challenges, Legacy, mit einer eigenen Legacy-Liste in der Bestenliste von Hive',
       ],
     },
     when: playedHive,

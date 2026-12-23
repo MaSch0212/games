@@ -43,7 +43,7 @@ export const { t } = createI18n({
     'how.hive': 'Punkte je Level der Kampagne und der Feiertage: 12 je Schwierigkeitsstufe fürs Lösen (die Hälfte, wenn nur mit Tipp gelöst), 6 je Stern und 12 je Abzeichen (Fehlerfrei und Flink), wie bei Crates. Tagesaufgaben bringen die Hälfte davon, auch wenn sie später gelöst werden.',
     'how.bubbles-zen': 'Punkte aus geplatzten und abgeschnittenen Blasen im Zen-Modus, alle Runden zusammen.',
     'how.bubbles-rush': 'Die längste Zeit, die ein Spieler im Rush-Modus überlebt hat.',
-    'how.hive-legacy': 'Die Level aus der Zeit, bevor die Schwierigkeit von Hive überarbeitet wurde (Herausforderungen, Legacy), gewertet wie die Level von Hive nach heutiger Bewertung; Extrem und Unfair zählen als Meister. Sie fließen in keine andere Bestenliste ein.',
+    'how.hive-legacy': 'Die Level aus der Zeit, bevor die Schwierigkeit von Hive überarbeitet wurde (Challenges, Legacy), gewertet wie die Level von Hive nach heutiger Bewertung; Extrem und Unfair zählen als Meister. Sie fließen in keine andere Bestenliste ein.',
   },
 });
 
