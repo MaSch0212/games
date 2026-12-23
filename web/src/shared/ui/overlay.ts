@@ -24,7 +24,7 @@ export const overlayOpen = () => stack.length > 0 || oldDialog();
 export const onTop = (which: string) => !oldDialog() && !!stack.at(-1)?.el()?.matches(which);
 
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select, textarea, [tabindex]:not([tabindex="-1"])';
-const focusable = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((e) => e.tabIndex >= 0 && !e.closest('[hidden]'));
+const focusable = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((e) => e.tabIndex >= 0 && !e.closest('[hidden]') && e.checkVisibility?.() !== false);
 
 /** Closes one by hand (Escape, the veil, a drag), which sounds like closing. */
 export function dismiss(o: Pick<Overlay, 'onClose'>) {
@@ -68,11 +68,16 @@ function settle() {
   }
 }
 
+// Safari gives a tapped button no focus, so what opened something is not the focused element there: the button last tapped is
+let tapped: HTMLElement | null = null;
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => { tapped = e.target instanceof Element ? e.target.closest<HTMLElement>('button, a[href]') : null; }, true);
+const opener = () => (document.activeElement === document.body || !document.activeElement ? tapped : (document.activeElement as HTMLElement));
+
 /** Called by a part that lies over the page, inside its Portal: it is on the stack as long as it is shown. */
 export function useOverlay(o: Overlay) {
   let back: HTMLElement | null | undefined;
   onMount(() => {
-    back = o.opener?.() ?? (document.activeElement as HTMLElement | null);
+    back = o.opener?.() ?? opener();
     if (!stack.length) { document.addEventListener('keydown', key); }
     stack.push(o);
     settle();

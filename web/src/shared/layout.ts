@@ -38,4 +38,6 @@ export function watchLayout() {
   // turned or resized while out of sight: some browsers say nothing, or say it before the new size is known
   document.addEventListener('visibilitychange', update);
   window.visualViewport?.addEventListener('resize', update);
+  // a mouse plugged in or out: the window stays as it is
+  if (typeof matchMedia === 'function') matchMedia('(pointer: coarse)').addEventListener?.('change', update);
 }

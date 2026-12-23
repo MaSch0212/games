@@ -95,7 +95,7 @@ export function MenuItem(props: { icon?: string; children: JSX.Element; hint?: s
   const pick = () => { const act = props.onClick; close(); act?.(); }; // closed first: the focus is back before the next thing opens
   return (
     <Button class={`ui-menu-item ${props.red ? 'ui-menu-red' : ''}`.trim()} role={props.checked === undefined ? 'menuitem' : 'menuitemradio'} checked={props.checked}
-      icon={props.icon} disabled={props.disabled} href={props.href} state={props.state} sfx={props.sfx} onClick={props.href === undefined ? pick : close}>
+      icon={props.icon} disabled={props.disabled} href={props.href} state={props.state} sfx={props.sfx} onClick={pick}>
       {props.children}<Show when={props.hint}> <span class="ui-menu-hint">{props.hint}</span></Show>
     </Button>
   );

@@ -78,9 +78,7 @@ Each with why, and what it costs if it was wrong.
 
 To be done in step 6 unless something else gets there first.
 
-- Step 1: Safari does not focus a tapped button, so the focus may be lost when something closes without `opener` (`overlay.ts`); controls hidden by CSS
-  count as focusable (`overlay.ts`); a `MenuItem` with `href` drops its `onClick`, and `disabled` does nothing there; a mouse attached without the
-  window changing is noticed only at the next resize (`layout.ts`).
+- Step 1's are done; only `disabled` on a `MenuItem` that is a link does nothing (no menu has one).
 - To try on real devices: the page behind a veil must not scroll; the on-screen keyboard over a dialog.
 
 ## To look at closely
