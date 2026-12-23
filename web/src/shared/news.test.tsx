@@ -205,7 +205,7 @@ test('at the first start the dialogs come one after the other: a beta game\'s no
   const { BetaNotice } = await import('./BetaNotice');
   window.history.replaceState(null, '', '/bubbles');
   render(() => <Router root={(p) => <>{p.children}<BetaNotice /><WhatsNew /></>}><Route path="*" component={() => null} /></Router>);
-  const names = () => screen.queryAllByRole('dialog').map((d) => d.textContent?.includes('is in beta') ? 'beta' : 'news');
+  const names = () => screen.queryAllByRole('dialog').map((d) => d.classList.contains('whats-new') ? 'news' : 'beta');
   expect(names()).toEqual([]);
   answer(new Response(JSON.stringify([{ id: 'bubbles', title: 'Bubbles', path: '/bubbles', beta: true }])));
   await screen.findByRole('dialog');
