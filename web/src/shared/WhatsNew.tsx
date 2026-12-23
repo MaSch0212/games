@@ -81,19 +81,57 @@ export function NewsDialog(props: { news: News[]; onClose: (ticked: News[]) => v
     if (Math.abs(dx) > 40 && Math.abs(dx) > 2 * Math.abs(dy) && turn(dx < 0 ? 1 : -1)) sfx('tap');
   };
 
+  /** What a card says. */
+  const Words = (p: { a: News }) => (
+    <>
+      <h3>{p.a.title[L]}</h3>
+      {/* the day the version that brought it first started on the server, in the player's time zone */}
+      <Show when={releasedAfter(p.a.after, serverVersions()?.versions ?? [])}>
+        {(at) => <time class="news-date" dateTime={at()}>{localDate(at(), lang)}</time>}
+      </Show>
+      <p>{p.a.text[L]}</p>
+      <Show when={p.a.points?.[L]}>
+        {(points) => <ul class="news-points"><For each={points()}>{(p) => <li><Icon name="check" class="ui-i" /><span>{p}</span></li>}</For></ul>}
+      </Show>
+      <Show when={p.a.note?.when() && p.a.note}>
+        {(note) => <p class="news-note"><Icon name={note().icon ?? 'info'} class="ui-i" /><span><Show when={note().lead?.[L]}>{(lead) => <><b>{lead()}</b>{' '}</>}</Show>{note().text[L]}</span></p>}
+      </Show>
+      <Show when={p.a.option}>
+        {(option) => (
+          <label class="news-option">
+            <span class="news-box">
+              <input type="checkbox" checked={isTicked(p.a)} onChange={(e) => setTicked({ ...ticked(), [p.a.id]: e.currentTarget.checked })} />
+              <Icon name="check" class="ui-i" />
+            </span>
+            <span class="news-option-text"><b>{option().label[L]}</b><Show when={option().hint?.[L]}>{(hint) => <small>{hint()}</small>}</Show></span>
+          </label>
+        )}
+      </Show>
+      <Show when={p.a.link}>
+        {(link) => <Button class="news-go" icon="play" sfx="open" onClick={() => { close(); props.onGo(link().href); }}>{link().label[L]}</Button>}
+      </Show>
+    </>
+  );
+
   return (
     <Dialog class={`whats-new ${n > 1 ? 'whats-new-many' : ''}`} label={t('title')} text="start" onClose={close}
       title={<><Icon name="sparkles" class="ui-i" /><span class="news-title">{t('title')}</span><Show when={n > 1}><span class="news-at">{t('at', { n: i() + 1, m: n })}</span></Show></>}
       picture={(
-        <Switch fallback={<span class="news-plate"><Icon name={card().icon} class="ui-i" /></span>}>
-          <Match when={card().image}>{(src) => <img class="news-image" src={src()} alt="" width="1200" height="675" />}</Match>
-          <Match when={card().covers}>{(games) => (
-            <span class="news-fan" aria-hidden="true">
-              <For each={games()}>{(id) => <img src={`/covers/${id}${theme() === 'light' ? '-light' : ''}.webp`} alt="" width="1200" height="675" />}</For>
-              <Pim size={layout().startsWith('phone') ? 78 : 118} mood="happy" />
-            </span>
-          )}</Match>
-        </Switch>
+        <>
+          <Switch fallback={<span class="news-plate"><Icon name={card().icon} class="ui-i" /></span>}>
+            <Match when={card().image}>{(src) => <img class="news-image" src={src()} alt="" width="1200" height="675" />}</Match>
+            <Match when={card().covers}>{(games) => (
+              <span class="news-fan" aria-hidden="true">
+                <For each={games()}>{(id) => <img src={`/covers/${id}${theme() === 'light' ? '-light' : ''}.webp`} alt="" width="1200" height="675" />}</For>
+                <Pim size={layout().startsWith('phone') ? 78 : 118} mood="happy" />
+              </span>
+            )}</Match>
+          </Switch>
+          {/* unseen, all of them on top of each other: so the dialog is as high as its largest card needs, whichever is shown */}
+          <Show when={n > 1}>
+            <div class="news-room" aria-hidden="true" inert><For each={list}>{(a) => <div><Show when={a.image || a.covers}><span class={a.covers ? 'news-fan' : 'news-image'} /></Show><div class="news-card"><Words a={a} /></div></div>}</For></div>
+          </Show>
+        </>
       )}
       actions={(
         <>
@@ -109,36 +147,7 @@ export function NewsDialog(props: { news: News[]; onClose: (ticked: News[]) => v
       )}>
       <div ref={body} class="news-card" aria-live="polite" onPointerDown={(e) => { if (e.pointerType !== 'mouse') down = { x: e.clientX, y: e.clientY }; }} onPointerUp={swipe} onPointerCancel={() => { down = null; }}>
         <Show when={card()} keyed>
-          {(a) => (
-            <>
-              <h3>{a.title[L]}</h3>
-              {/* the day the version that brought it first started on the server, in the player's time zone */}
-              <Show when={releasedAfter(a.after, serverVersions()?.versions ?? [])}>
-                {(at) => <time class="news-date" dateTime={at()}>{localDate(at(), lang)}</time>}
-              </Show>
-              <p>{a.text[L]}</p>
-              <Show when={a.points?.[L]}>
-                {(points) => <ul class="news-points"><For each={points()}>{(p) => <li><Icon name="check" class="ui-i" /><span>{p}</span></li>}</For></ul>}
-              </Show>
-              <Show when={a.note?.when() && a.note}>
-                {(note) => <p class="news-note"><Icon name={note().icon ?? 'info'} class="ui-i" /><span><Show when={note().lead?.[L]}>{(lead) => <><b>{lead()}</b>{' '}</>}</Show>{note().text[L]}</span></p>}
-              </Show>
-              <Show when={a.option}>
-                {(option) => (
-                  <label class="news-option">
-                    <span class="news-box">
-                      <input type="checkbox" checked={isTicked(a)} onChange={(e) => setTicked({ ...ticked(), [a.id]: e.currentTarget.checked })} />
-                      <Icon name="check" class="ui-i" />
-                    </span>
-                    <span class="news-option-text"><b>{option().label[L]}</b><Show when={option().hint?.[L]}>{(hint) => <small>{hint()}</small>}</Show></span>
-                  </label>
-                )}
-              </Show>
-              <Show when={a.link}>
-                {(link) => <Button class="news-go" icon="play" sfx="open" onClick={() => { close(); props.onGo(link().href); }}>{link().label[L]}</Button>}
-              </Show>
-            </>
-          )}
+          {(a) => <Words a={a} />}
         </Show>
       </div>
     </Dialog>

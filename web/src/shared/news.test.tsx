@@ -1,5 +1,5 @@
 import { Route, Router } from '@solidjs/router';
-import { fireEvent, render, screen } from '@solidjs/testing-library';
+import { fireEvent, render, screen, within } from '@solidjs/testing-library';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { markNewsSeen, NEWS, type News, unseenNews } from './news';
 import { compareVersions } from './versions';
@@ -142,10 +142,11 @@ test('the line about Zen is in the first card, for those who have played it befo
   localStorage.setItem('games.newsSeen', '[]');
   window.history.replaceState(null, '', '/');
   render(() => <Router root={(p) => <>{p.children}<WhatsNew /></>}><Route path="*" component={() => null} /></Router>);
-  screen.getByRole('heading', { name: NEWS[0].title.en });
-  expect(screen.queryByText('Zen has moved.')).toBeNull();
+  // (every card is in the dialog twice, once unseen: it gives the dialog the height of the largest)
+  const card = within(screen.getByRole('heading', { name: NEWS[0].title.en }).closest<HTMLElement>('.news-card')!);
+  expect(card.queryByText('Zen has moved.')).toBeNull();
   arcade.merge([{ game: 'bubbles', mode: 'zen', day: '2026-12-01', value: 500 }]); // from the account, a moment later
-  screen.getByText('Zen has moved.');
+  card.getByText('Zen has moved.');
 });
 
 test('several announcements: Back, Next and the arrow keys turn the cards, the last one ends with Got it', async () => {

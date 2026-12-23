@@ -4,25 +4,25 @@
   --w: 560px; display: grid; grid-template: "title" auto "picture" auto "text" minmax(0, 1fr) "actions" auto / minmax(0, 1fr); gap: 0;
   padding-top: 14px;
 }
-/* several cards: one size, so Next stays where it is */
-.ui-dialog.whats-new-many { height: 680px; }
-.whats-new > .ui-dialog-main { display: contents; }
+/* several cards: one size, so Next stays where it is: as high as the largest needs, which `news-room` holds unseen in the place of picture and text */
+.whats-new > :is(.ui-dialog-main, .ui-dialog-picture) { display: contents; }
+.news-room { grid-row: picture-start / text-end; grid-column: text; display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+.news-room > div { grid-area: 1 / 1; min-width: 0; padding-bottom: 14px; } /* and what the text keeps free above it */
 .whats-new .ui-dialog-title { grid-area: title; display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 19px; }
 .whats-new .ui-dialog-title > .ui-i { flex: none; color: var(--ui-accent-text); }
 .news-title { flex: 1; min-width: 0; }
 .news-at { flex: none; color: var(--ui-muted); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.whats-new > .ui-dialog-picture { grid-area: picture; display: block; min-width: 0; margin: 12px 0 0; }
-.news-image { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 18px; }
+.whats-new > .ui-dialog-picture > :is(.news-image, .news-fan, .news-plate) { grid-area: picture; min-width: 0; }
+.news-image { display: block; margin-top: 12px; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 18px; }
 /* the games' covers, fanned out over Pim */
-.news-fan { position: relative; display: block; width: 100%; overflow: hidden; container-type: inline-size; aspect-ratio: 324 / 168; border-radius: 18px; background: radial-gradient(circle at 50% 110%, var(--ui-card-lit-top), var(--ui-well) 65%); }
+.news-fan { position: relative; display: block; margin-top: 12px; width: 100%; overflow: hidden; container-type: inline-size; aspect-ratio: 324 / 168; border-radius: 18px; background: radial-gradient(circle at 50% 110%, var(--ui-card-lit-top), var(--ui-well) 65%); }
 .news-fan::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--ui-card-line); }
 .news-fan img { position: absolute; top: 6.2cqw; left: 6cqw; box-sizing: border-box; width: 42cqw; height: auto; border: max(3px, .9cqw) solid #fff3d6; border-radius: 3.7cqw; box-shadow: 0 2.4cqw 5.5cqw rgb(0 0 0 / .5); transform: rotate(-7deg); }
 .news-fan img:nth-child(2) { left: 52cqw; transform: rotate(7deg); }
 .news-fan img:last-of-type { top: 8.8cqw; left: 25cqw; width: 50cqw; transform: none; }
 .news-fan .ui-pim { position: absolute; bottom: -1.6cqw; left: 50%; translate: -50% 0; }
 /* no picture: only on its side something stands in its place */
-.whats-new > .ui-dialog-picture:has(> .news-plate) { display: none; }
-.news-plate { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 18px; color: var(--ui-accent-text); background: radial-gradient(circle at 50% 110%, var(--ui-card-lit-mid), var(--ui-well) 65%); box-shadow: inset 0 0 0 1px var(--ui-card-line); }
+.news-plate { display: none; place-items: center; aspect-ratio: 16 / 9; border-radius: 18px; color: var(--ui-accent-text); background: radial-gradient(circle at 50% 110%, var(--ui-card-lit-mid), var(--ui-well) 65%); box-shadow: inset 0 0 0 1px var(--ui-card-line); }
 .news-plate .ui-i { width: 64px; height: 64px; }
 .whats-new .ui-dialog-text { grid-area: text; margin-top: 8px; }
 .whats-new .ui-dialog-actions { grid-area: actions; flex-wrap: nowrap; align-items: center; margin-top: var(--ui-s4); }
@@ -60,4 +60,10 @@
 /* ---- a phone on its side ---- */
 [data-layout="phone-side"] .ui-dialog.whats-new { --w: 760px; grid-template: "picture title" auto "picture text" minmax(0, 1fr) "actions text" auto / 270px minmax(0, 1fr); gap: 0 22px; }
 [data-layout="phone-side"] .ui-dialog.whats-new-many { height: 360px; }
-[data-layout="phone-side"] .whats-new > .ui-dialog-picture { display: block; align-self: start; margin: 0; }
+[data-layout="phone-side"] .news-image { align-self: start; margin: 0; }
+[data-layout="phone-side"] .news-plate { display: grid; align-self: center; }
+[data-layout="phone-side"] .news-room { display: none; }
+/* (little room between the buttons) */
+[data-layout="phone-side"] .news-dots { gap: 4px; }
+[data-layout="phone-side"] .news-dots i { width: 6px; height: 6px; }
+[data-layout="phone-side"] .news-dots .on { width: 16px; }
