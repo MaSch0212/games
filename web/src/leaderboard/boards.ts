@@ -15,6 +15,12 @@ export type Board = { game: string; mode?: string; unit?: 'points' | 'ms'; level
 
 const lang = detectLang();
 export const fmt = (n: number) => n.toLocaleString(lang);
+/** A large number in fewer letters: 12.3k, 1.2M (rounded down); the number itself where that saves none (12.345 beside "12,3 Tsd."). */
+export function short(n: number, l: string = lang): string {
+  const full = n.toLocaleString(l), of = (d: number) => (Math.floor(n / (d / 10)) / 10).toLocaleString(l);
+  const less = n >= 1e6 ? of(1e6) + (l === 'de' ? '\u00A0Mio.' : 'M') : n >= 1000 ? of(1000) + (l === 'de' ? '\u00A0Tsd.' : 'k') : full;
+  return less.length < full.length ? less : full;
+}
 /** A time in milliseconds as m:ss, or h:mm:ss from an hour on. */
 export const fmtTime = (ms: number) => {
   const s = Math.floor(Math.max(0, ms) / 1000);

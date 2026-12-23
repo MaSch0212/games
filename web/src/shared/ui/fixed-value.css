@@ -3,3 +3,4 @@
 .ui-fixed-text { position: absolute; left: 50%; top: 50%; width: max-content; }
 .ui-fit { display: block; min-width: 0; }
 .ui-fit > span { display: inline-block; vertical-align: top; }
+.ui-fit-cut > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

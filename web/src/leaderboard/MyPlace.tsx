@@ -38,7 +38,7 @@ const Place = (props: { b: Board; me: Entry }) => (
 function Join(props: { text: string; naming?: boolean; children?: JSX.Element }) {
   return (
     <Card lit class="board-join">
-      <Pim mood="happy" size={88} motion="bob" />
+      <div class="ui-pim-close"><Pim mood="happy" size={122} motion="bob" /></div>
       <div class="board-join-text" classList={{ 'board-join-naming': props.naming }}><h2>{t('want')}</h2><p>{props.text}</p></div>
       <Slot tag="div" class="board-join-do">{props.children}</Slot>
     </Card>

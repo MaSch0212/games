@@ -33,7 +33,8 @@
 .board .board-join { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px 16px; align-items: center; }
 .board-join-naming { padding-right: 30px; } /* beside the cross */
 .board-join-do { grid-column: 1 / -1; min-width: 0; }
-.board-join-do > .ui-btn { box-sizing: border-box; width: min(260px, 100%); min-height: 48px; text-decoration: none; }
+.board-join-do > .ui-btn { box-sizing: border-box; min-width: min(220px, 100%); min-height: 48px; text-decoration: none; }
+[data-layout="phone-side"] .board-join-do > .ui-btn { width: 100%; }
 
 /* ---- the podium ---- */
 .board .board-podium { padding: 16px 16px 0; overflow: hidden; background: radial-gradient(ellipse 60% 50% at 50% 30%, rgba(255, 214, 120, 0.18), transparent), linear-gradient(var(--ui-card-lit-mid), var(--ui-card-bottom)); }
@@ -42,7 +43,8 @@
 .board-step-in { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; width: 100%; border-radius: 12px 12px 0 0; text-align: center; -webkit-tap-highlight-color: transparent; }
 button.board-step-in { cursor: pointer; }
 .board-step-in:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -3px; } /* the card clips */
-.board-step-name { max-width: 100%; margin-top: 9px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.board-step-name { width: 100%; margin-top: 8px; font-weight: 700; line-height: 1.3; }
+.board-step-name .board-you { display: block; line-height: 1.15; }
 .board-step-value { margin: 5px 0 10px; color: var(--ui-accent-text); font-size: min(16px, 100cqi / (var(--long) * 0.6)); font-weight: 700; line-height: 1.15; white-space: nowrap; } /* a long one gets smaller */
 .board-crown { display: block; width: 30px; height: 30px; margin-bottom: 2px; fill: none; color: var(--ui-crown); animation: board-crown 2.4s ease-in-out infinite; }
 .board-block {
@@ -68,23 +70,42 @@ button.board-step-in { cursor: pointer; }
 .board-about li { display: flex; align-items: center; gap: 10px; }
 
 /* ---- everyone else ---- */
-.board .board-list { padding: 10px 8px; }
+.board .board-list { container: board-list / inline-size; padding: 10px 8px; }
 .board-list ol { display: flex; flex-direction: column; gap: 4px; padding: 0; list-style: none; }
 .board-row { display: flex; align-items: center; gap: 11px; box-sizing: border-box; min-height: 58px; padding: 8px 12px 8px 6px; border-radius: var(--ui-r-tile); }
 .board-row[aria-current] { background: linear-gradient(90deg, color-mix(in srgb, var(--ui-accent) 24%, transparent), color-mix(in srgb, var(--ui-accent) 8%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 60%, transparent); }
 .board-rank { flex: none; min-width: 30px; color: var(--ui-muted); font-size: 17px; font-weight: 700; text-align: center; }
 .board-row[aria-current] .board-rank, .board-you { color: var(--ui-accent-text); }
 .board-you { font-weight: 600; }
-.board-who { flex: 1; min-width: 0; display: grid; gap: 6px; }
-.board-name { font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
-.board-counts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.15; }
+.board-who { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.board-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+/* always one line: a count without room there wraps out of sight */
+.board-counts { display: flex; flex-wrap: wrap; gap: 4px 12px; height: 18px; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 18px; white-space: nowrap; }
 .board-counts > span { display: inline-flex; align-items: center; gap: 4px; }
 .board-counts .ui-i { width: 15px; height: 15px; }
-.board-value { flex: none; font-weight: 700; }
+.board-value { flex: none; font-weight: 700; white-space: nowrap; }
+.board-short { display: none; }
+@container board-list (max-width: 400px) {
+  .board-full { display: none; }
+  .board-short { display: inline; }
+  .board-row { gap: 9px; padding-right: 10px; }
+  .board-rank { min-width: 26px; }
+  .board-counts { column-gap: 8px; }
+}
 .board-gap { height: 18px; color: var(--ui-muted); font-weight: 700; line-height: 14px; text-align: center; }
-.ui-i.board-star { color: var(--ui-star); fill: currentColor; }
-.board-badge { color: var(--ui-badge); }
+.ui-i.board-star { --star-line: 1.6; color: var(--ui-star-line); fill: var(--ui-star); }
+.board-badge { color: var(--ui-badge-text); }
 .board-solved { color: var(--ui-ok-text); }
+
+/* ---- while it loads ---- */
+.board-shape { box-sizing: border-box; border: 1px solid var(--ui-card-line); border-radius: var(--ui-r-card); background: var(--ui-card-bottom); overflow: hidden; }
+.board-shape-own > .ui-skeleton { border-radius: var(--ui-r-card); }
+.board-shape-steps { display: flex; align-items: flex-end; gap: 10px; height: 250px; padding: 0 18px; }
+.board-shape-steps > span { flex: 1; display: grid; justify-items: center; gap: var(--ui-s3); }
+.board-shape-steps .ui-skeleton:last-child { border-radius: 12px 12px 0 0; }
+.board-shape-row { display: flex; align-items: center; gap: var(--ui-s3); box-sizing: border-box; height: 62px; padding: 0 var(--ui-s4); }
+.board-shape-row + .board-shape-row { border-top: 1px solid var(--ui-line); }
+.board-shape-row > :last-child { margin-left: auto; }
 
 /* ---- how points are counted; nobody here ---- */
 .board .board-how { padding: 0; }

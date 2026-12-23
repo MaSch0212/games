@@ -2,7 +2,7 @@
 // from the overall one; their value is points or a time instead of a score from levels; and Hive's Legacy, the levels
 // from before its difficulty was reworked, which adds into no other board). A game has one tab; its boards are a switch
 // on top of it. Everyone can look; to be on it takes an account and a username (MyPlace.tsx).
-import { createEffect, createResource, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createResource, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
 import { signedIn, username } from '../shared/account';
 import { SignInNotice } from '../shared/account-ui';
 import { detectLang } from '../shared/i18n';
@@ -55,10 +55,16 @@ function useBoards() {
   return { boards, failed, busy, load };
 }
 
+/** The own place, the three steps and the list, as shapes. */
 const Shapes = () => (
   <div class="board-cols">
-    <div class="board-first"><Skeleton height={102} /><Skeleton height={236} /></div>
-    <div class="board-rest"><Skeleton height={420} /></div>
+    <div class="board-first">
+      <div class="board-shape-own"><Skeleton height={72} /></div>
+      <div class="board-shape board-shape-steps"><For each={[120, 160, 96]}>{(h) => <span><Skeleton width="64px" height={13} /><Skeleton height={h} /></span>}</For></div>
+    </div>
+    <div class="board-rest">
+      <div class="board-shape"><For each={[92, 70, 110, 84, 100, 76]}>{(w) => <span class="board-shape-row"><Skeleton width="38px" height={38} round /><Skeleton width={`${w}px`} height={13} /><Skeleton width="58px" height={13} /></span>}</For></div>
+    </div>
   </div>
 );
 
@@ -94,7 +100,7 @@ export function LeaderboardPage(props: AppPageProps) {
       <Show when={!props.over}><SignInNotice /></Show>
       <div class="board">
         <Show when={!failed()} fallback={
-          <div class="board-failed"><StateCard mood="shocked" failed title={t(failed() || 'failed')} text={t(`${failed()}Text`)} action={{ name: t('retry'), icon: 'rotate-ccw', onClick: () => void load() }} /></div>
+          <div class="board-failed"><StateCard mood="shocked" failed large title={t(failed() || 'failed')} text={t(`${failed()}Text`)} action={{ name: t('retry'), icon: 'rotate-ccw', onClick: () => void load() }} /></div>
         }>
           <Loading when={!boards()} label={t('loading')} shapes={<Shapes />}>
             <Show when={board()}>
@@ -104,7 +110,7 @@ export function LeaderboardPage(props: AppPageProps) {
                   <div class="board-cols">
                     <div class="board-first">
                       <Show when={siblings().length > 1}>
-                        <Choice wide label={t('boards')} value={keyOf(b())} onChange={setTab}
+                        <Choice wide gold label={t('boards')} value={keyOf(b())} onChange={setTab}
                           options={siblings().map((s) => ({ id: keyOf(s), name: t(`mode.${s.mode ?? 'main'}`), icon: s.mode && MODE_ICON[s.mode] }))} />
                       </Show>
                       <MyPlace b={b()} busy={busy()} mode={modeName(b())} run={run()} />

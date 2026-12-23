@@ -5,6 +5,7 @@ import { Icon } from '../shared/Icon';
 import { place } from '../shared/play/Others';
 import { Avatar } from '../shared/ui/Avatar';
 import { Card } from '../shared/ui/Card';
+import { FitLine } from '../shared/ui/FixedValue';
 import { Menu } from '../shared/ui/Menu';
 import { You } from './Board';
 import { fmt, scored, show, timed, type Board, type Entry } from './boards';
@@ -37,7 +38,7 @@ export function Podium(props: { b: Board }) {
       <>
         <Show when={p.e.rank === 1}><Icon name="crown" class="board-crown" /></Show>
         <Avatar name={p.e.username} size={p.e.rank === 1 ? 60 : 48} />
-        <span class="board-step-name">{p.e.username}<Show when={p.e.me}> <You /></Show></span>
+        <span class="board-step-name"><FitLine text={p.e.username} least={13} cut /><Show when={p.e.me}><You /></Show></span>
         <span class="board-step-value" style={{ '--long': value().length }}>{value()}</span>
         <span class="board-block">{p.e.rank}</span>
       </>

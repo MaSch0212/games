@@ -20,13 +20,14 @@ export function tighten(fits: (level: number) => boolean): number {
   return level;
 }
 
-/** A title whose words change with the day, on one line: as large as its place says, smaller when it is longer; only at the `least` size it takes two lines. */
-export function FitLine(props: { text: string; least?: number }) {
+/** A title whose words change with the day, or a name, on one line: as large as its place says, smaller when it is longer; only at the `least` size it takes two
+ * lines, or with `cut` ends in "…" there. */
+export function FitLine(props: { text: string; least?: number; cut?: boolean }) {
   let box!: HTMLSpanElement, text!: HTMLSpanElement;
   const fit = () => {
-    text.style.cssText = 'white-space: nowrap';
+    text.style.cssText = 'white-space: nowrap; max-width: none';
     const { px, lines } = fitText(box.clientWidth, text.offsetWidth, parseFloat(getComputedStyle(box).fontSize), props.least ?? 14);
-    text.style.cssText = `font-size: ${px}px; white-space: ${lines === 1 ? 'nowrap' : 'normal'}`;
+    text.style.cssText = `font-size: ${px}px; white-space: ${lines === 1 || props.cut ? 'nowrap' : 'normal'}`;
   };
   onMount(() => {
     if (typeof ResizeObserver === 'undefined') return; // tests (jsdom)
@@ -35,7 +36,7 @@ export function FitLine(props: { text: string; least?: number }) {
     createEffect(() => { props.text; layout(); fit(); });
     onCleanup(() => ro.disconnect());
   });
-  return <span class="ui-fit" ref={box}><span ref={text}>{props.text}</span></span>;
+  return <span class="ui-fit" classList={{ 'ui-fit-cut': props.cut }} title={props.cut ? props.text : undefined} ref={box}><span ref={text}>{props.text}</span></span>;
 }
 
 /** `usual`: the longest value that is common, such as "59:59"; it sets the width. */

@@ -1,7 +1,7 @@
 .ui-name { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: start; min-width: 0; }
 .ui-name .ui-field { grid-template-columns: minmax(0, 1fr); } /* the input has a width of its own and would reach under Save */
 .ui-name .ui-gold { min-height: 48px; }
-.ui-name .ui-name-hint { grid-column: 1 / -1; margin: 8px 0 0; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.45; }
+.ui-name .ui-name-hint { grid-column: 1 / -1; margin: 10px 0 0; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.45; }
 .ui-name .ui-name-remove { grid-column: 1 / -1; justify-self: start; margin-top: 14px; }
 /* in the corner of the card around it, which is its containing block */
 .ui-name .ui-name-close { position: absolute; top: var(--name-x-top, 8px); right: var(--name-x-right, 8px); width: 44px; height: 44px; }

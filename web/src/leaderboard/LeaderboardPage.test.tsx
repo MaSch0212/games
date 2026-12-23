@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@solidjs/testing-library';
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as account from '../shared/account';
 import { QuestionHost } from '../shared/ui/Question';
+import { short } from './boards';
 import { fmtTime, LeaderboardPage, type Board, type Entry } from './LeaderboardPage';
 
 const entry = (rank: number, username: string, score: number, me = false): Entry => ({ rank, username, score, stars: 3, badges: 1, solved: 2, ...(me ? { me } : {}) });
@@ -238,6 +239,8 @@ test('a slow answer: shapes in the place of the board', async () => {
   await serve({ boards: () => new Promise<Board[]>((r) => { answer = r; }) });
   page();
   expect(await screen.findByText('Loading the leaderboard')).toBeTruthy();
+  expect(document.querySelectorAll('.board-shape-steps > span')).toHaveLength(3);
+  expect(document.querySelector('.board-shape-row')).toBeTruthy();
   answer([others]);
   await podium();
   expect(screen.queryByText('Loading the leaderboard')).toBeNull();
@@ -264,4 +267,18 @@ test('over a level, Play on an empty board leads back to it', async () => {
 
 test('times read m:ss, and h:mm:ss from an hour on', () => {
   expect([0, 999, 61_000, 599_999, 3_600_000, 36_061_000].map(fmtTime)).toEqual(['0:00', '0:00', '1:01', '9:59', '1:00:00', '10:01:01']);
+});
+
+test('a large number in fewer letters, rounded down; in full where that saves none', () => {
+  expect([999, 1000, 12_399, 999_999, 1_290_000].map((n) => short(n, 'en'))).toEqual(['999', '1k', '12.3k', '999.9k', '1.2M']);
+  expect([12_399, 1_290_000].map((n) => short(n, 'de'))).toEqual(['12.399', '1,2\u00A0Mio.']);
+});
+
+test('a row has its large counts in full and short (the list\'s width decides), and says them in full', async () => {
+  await serve({ boards: [{ game: 'overall', levels: 1, entries: [1, 2, 3, 4].map((r) => ({ ...entry(r, 'P' + r, 82_915), stars: 12_345 })), me: null }] });
+  page();
+  await podium();
+  const stars = within(rows()[0]).getByRole('img', { name: '12,345 stars' });
+  expect([stars.querySelector('.board-full')?.textContent, stars.querySelector('.board-short')?.textContent, stars.querySelector('[title]')?.getAttribute('title')]).toEqual(['12,345', '12.3k', '12,345']);
+  expect(rows()[0].querySelector('.board-value')?.textContent).toBe('82,915'); // the points only from a million on
 });
