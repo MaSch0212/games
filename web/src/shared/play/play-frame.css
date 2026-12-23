@@ -28,7 +28,7 @@
 .ui-play-note { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--ui-help-text); border-radius: 13px; background: color-mix(in srgb, var(--ui-help-text) 16%, var(--ui-bg)); color: var(--ui-help-text); font-size: var(--ui-f-small); font-weight: 600; white-space: nowrap; cursor: pointer; }
 .ui-play-note:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
 .ui-play-note .ui-i { width: 15px; height: 15px; }
-.ui-values { flex: none; display: flex; overflow: hidden; border: 1px solid var(--ui-line); border-radius: 20px; background: linear-gradient(color-mix(in srgb, var(--ui-text) 9%, var(--ui-bg)), color-mix(in srgb, var(--ui-text) 5%, var(--ui-bg))); }
+.ui-values { flex: none; display: flex; overflow: hidden; border: 1px solid var(--ui-line); border-radius: 20px; background: linear-gradient(var(--ui-values-top), var(--ui-values-bottom)); }
 .ui-value { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; box-sizing: border-box; padding: 2px 11px; }
 .ui-value + .ui-value { border-left: 1px solid var(--ui-line); }
 .ui-value-name { color: var(--ui-muted); font-size: 15px; font-weight: 600; white-space: nowrap; }
@@ -48,7 +48,6 @@ button.ui-value:focus-visible { outline: 2px solid var(--ui-accent-text); outlin
 .ui-tool { position: relative; flex: none; }
 .ui-tool-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
 .ui-tool-count { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: var(--ui-accent); color: var(--ui-on-accent); font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
-.ui-tool kbd { flex: none; padding: 4px 7px; border-radius: 6px; background: color-mix(in srgb, currentColor 14%, transparent); color: inherit; font: 600 13px/1 inherit; font-family: inherit; opacity: 0.8; }
 .ui-tool-fill { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 3px; border-radius: 2px; background: linear-gradient(var(--ui-accent), var(--ui-accent)) left / var(--fill) 100% no-repeat, var(--ui-sunken); }
 .ui-tool:has(.ui-tool-fill) { padding-bottom: 6px; }
 .ui-violet { --edge: var(--ui-violet-edge); color: var(--ui-on-danger); font-weight: 700; background: linear-gradient(var(--ui-violet-top), var(--ui-violet-bottom)); border-color: var(--ui-violet-line); box-shadow: 0 4px 0 var(--edge), 0 0 18px color-mix(in srgb, var(--ui-violet-top) 55%, transparent), var(--ui-shine); }

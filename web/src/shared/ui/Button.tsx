@@ -3,6 +3,7 @@
 import { A } from '@solidjs/router';
 import { Show, type JSX } from 'solid-js';
 import { Icon } from '../Icon';
+import { playLayout } from '../layout';
 import { Slot } from '../slot';
 import './base.css';
 import './button.css';
@@ -10,6 +11,8 @@ import './button.css';
 export type ButtonProps = {
   icon?: string;
   children?: JSX.Element;
+  /** its key, shown behind the text in a play area with a keyboard */
+  keys?: string;
   /** its name when it has no text, or a fuller one than its text */
   label?: string;
   kind?: 'raised' | 'gold' | 'red' | 'quiet';
@@ -40,6 +43,7 @@ export function Button(props: ButtonProps) {
     <>
       <Show when={props.icon}>{(name) => <Icon name={name()} class="ui-i" />}</Show>
       <Slot tag="span" class="ui-btn-text">{props.children}</Slot>
+      <Show when={props.keys && playLayout() === 'desktop'}><kbd aria-hidden="true">{props.keys}</kbd></Show>
     </>
   );
   return (

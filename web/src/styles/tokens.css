@@ -19,12 +19,13 @@
   --ui-line: #2d3448;
   --ui-sunken: #10131b;          /* fields, the groove of a switch or a bar */
   --ui-well: #161a24;            /* a list or numbers let into a panel */
+  --ui-values-top: #24272f; --ui-values-bottom: #1b1e26; /* the numbers of the level in play */
   --ui-edge: #0c0e14;            /* the edge a raised thing stands on */
 
   --ui-raised-top: #303852; --ui-raised-bottom: #1e2330; --ui-raised-line: #3d4660;
   --ui-gold-top: #ffc768; --ui-gold-bottom: #ffb547; --ui-gold-line: #ffd385; --ui-gold-edge: #b5741c;
   --ui-red-top: #c23f48; --ui-red-bottom: #96303a; --ui-red-line: #ec8b90;
-  --ui-lost-top: #55303c; --ui-lost-line: #8a4a54; --ui-win-shine: #ffffff; /* the lost card; the light in a won title */
+  --ui-lost-top: #55303c; --ui-lost-line: #8a4a54; --ui-win-shine: #ffffff; --ui-win-1: #ffb547; --ui-win-2: #ffe08a; /* the lost card; the light in a won title, and its gold */
   --ui-violet-top: #a469f5; --ui-violet-bottom: #7437cc; --ui-violet-line: #cfa6ff; --ui-violet-edge: #3b1a70; /* something special is ready */
   --ui-range-top: #fff3c4; --ui-range-bottom: #ffe07a; /* what a bar with two handles covers */
   --ui-card-top: #262d42; --ui-card-bottom: #1b2030; --ui-card-line: #39425c;
@@ -45,13 +46,14 @@
   --ui-medal-bronze-line: #a9714a; --ui-medal-silver-line: #8d9bb8; --ui-medal-gold-line: #c99a3f;
   --ui-medal-bronze-text: #f0b48a; --ui-medal-silver-text: #d3dcef; --ui-medal-gold-text: #ffd98a;
   --ui-skeleton: #262d40;
-  --ui-off: #3a4156;             /* unlit bars and stars */
+  --ui-off: #3a4156;             /* unlit bars */
 
   --ui-tier-1: #5ed39a; --ui-tier-2: #7ec8ff; --ui-tier-3: #ffb547; --ui-tier-4: #ff7b7b; --ui-tier-5: #c58bff;
   --ui-tier-1-text: #5ed39a; --ui-tier-2-text: #7ec8ff; --ui-tier-3-text: #ffb547; --ui-tier-4-text: #ff7b7b; --ui-tier-5-text: #c58bff;
   --ui-flame: #ffb98a;           /* days in a row */
   --ui-me-top: #4a2f22; --ui-me-bottom: #2a222a; --ui-me-line: #7a4d2e; --ui-me-text: #e3c3ae; --ui-me-flame: #ffd98a; /* the player's own row in a list of players */
-  --ui-star: #ffc13d; --ui-star-tip: #c9d3e6;
+  --ui-star: #ffc13d; --ui-star-line: #8a5200; --ui-star-tip: #c9d3e6; --ui-star-tip-line: #5b6780;
+  --ui-star-empty: rgba(0, 0, 0, 0.28); --ui-star-empty-line: rgba(255, 255, 255, 0.35); /* one not earned: an outline */
   --ui-badge: #ffd24a; --ui-badge-top: #8fd8ff;
   --ui-crown: #ffc93d;
   --ui-step-1-top: #ffe08a; --ui-step-1-bottom: #e09a1c; --ui-step-1-ink: #7a4f00; /* the podium: gold, silver, bronze, and the place on it */
@@ -96,7 +98,8 @@
   --ui-line: #d5dbe7;
   --ui-sunken: #dbe1ec;
   --ui-well: #e6eaf2;
-  --ui-lost-top: #fbd9d9; --ui-lost-line: #e2a3a3; --ui-win-shine: #ffc13d;
+  --ui-values-top: #fcfdfe; --ui-values-bottom: #f4f6fa;
+  --ui-lost-top: #fbd9d9; --ui-lost-line: #e2a3a3; --ui-win-shine: #ffc13d; --ui-win-1: #e08600; --ui-win-2: #e8590c;
   --ui-edge: #b9c2d4;
 
   --ui-raised-top: #ffffff; --ui-raised-bottom: #eaeef6; --ui-raised-line: #bcc5d6;
@@ -125,6 +128,7 @@
   --ui-flame: #b4480f;
   --ui-me-top: #ffe9d0; --ui-me-bottom: #fff6ea; --ui-me-line: #efb98a; --ui-me-text: #7a4320; --ui-me-flame: #8f4c00;
   --ui-star: #f7ab05; --ui-star-tip: #9aa6bd;
+  --ui-star-empty: #e3e8f1; --ui-star-empty-line: #9aa6bd;
   --ui-badge: #f0b400; --ui-badge-top: #1f8fd6;
   --ui-crown: #b87400;
   --ui-medal-none-1: #ffffff; --ui-medal-none-2: #f0f2f6; --ui-medal-none-edge: #b9c2d4; --ui-medal-none-ink: #5a6275; --ui-medal-none-line: #8a94a8;

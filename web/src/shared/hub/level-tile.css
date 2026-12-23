@@ -11,8 +11,6 @@
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-level { height: 64px; }
 .ui-level strong { font-size: 18px; font-weight: 700; }
 .ui-level .ui-stars { gap: 1px; }
-.ui-level .ui-stars svg { stroke-width: 1.6; }
-.ui-level .ui-stars > :not(.ui-on) { fill: rgba(0, 0, 0, 0.12); }
 .ui-level .ui-badges { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ui-badge) 45%, transparent)); }
 .ui-level .ui-badge + .ui-badge-top { margin-left: -12px; }
 .ui-level[data-state="done"] { background: linear-gradient(var(--ui-done-top), var(--ui-done-bottom)); border-color: var(--ui-done-line); --edge: var(--ui-done-edge); }

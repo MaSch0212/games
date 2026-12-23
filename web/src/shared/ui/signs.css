@@ -7,9 +7,10 @@
 .ui-tiers[data-tier="5"] .ui-on { background: var(--ui-tier-5); }
 
 .ui-stars { display: inline-flex; gap: calc(var(--h) * 0.12); flex: none; }
-.ui-stars svg { width: var(--h); height: var(--h); color: var(--ui-off); fill: currentColor; }
-.ui-stars .ui-on { color: var(--ui-star); }
-.ui-stars-tip .ui-on { color: var(--ui-star-tip); }
+/* color is the outline (the symbol's stroke), --star-line its width; overflow: it goes a little over the edge */
+.ui-stars svg { --star-line: 1.6; width: var(--h); height: var(--h); overflow: visible; color: var(--ui-star-empty-line); fill: var(--ui-star-empty); }
+.ui-stars .ui-on { color: var(--ui-star-line); fill: var(--ui-star); }
+.ui-stars-tip .ui-on { color: var(--ui-star-tip-line); fill: var(--ui-star-tip); }
 
 .ui-badges { display: inline-flex; align-items: center; flex: none; }
 .ui-badge { width: var(--h); height: var(--h); color: var(--ui-badge); fill: color-mix(in srgb, currentColor 26%, var(--ui-card-bottom)); display: block; }

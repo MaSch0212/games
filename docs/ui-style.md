@@ -39,7 +39,8 @@ All of them are variables in `web/src/styles/tokens.css`, and only there: no com
 | Sunken (field, groove of a switch) | `--ui-sunken` |
 | The line about the connection | `--ui-note-…` |
 | Difficulty | `--ui-tier-1` Easy to `--ui-tier-5` Master, unlit `--ui-off` |
-| Stars and badges | `--ui-star`, `--ui-star-tip` (with a tip: silver), `--ui-badge`, `--ui-badge-top` |
+| Stars and badges | `--ui-star`, `--ui-star-tip` (with a tip: silver), each with its `-line`; one not earned `--ui-star-empty`, `-line`; `--ui-badge`, `--ui-badge-top` |
+| The numbers of the level in play | `--ui-values-top`, `-bottom` |
 | The podium | `--ui-step-1-…` gold to `--ui-step-3-…` bronze (`top`, `bottom`, `ink` for the place on it), `--ui-crown` |
 | An achievement's medal and its dots (`achievements/Medal.tsx`, `medal.css`), the same in both themes | `--ui-medal-gold-1`, `-2`, `-edge`, `-ink`, also `-silver-`, `-bronze-`; not earned yet: `--ui-medal-none-…` with `-line` |
 
@@ -133,7 +134,7 @@ One heading for each file in `web/src/shared/ui/` and `web/src/shared/page/` (a 
 Everything that is pressed. `kind`: `raised` (the usual one), `gold` (one on a screen), `red` (cannot be undone), `quiet` (matters
 least, never the only way out). `shape`: `pill` (icon beside text), `tile` (icon over text: the tools of a play area), `round` (icon
 alone, needs `label`). With `href` it is a link. `popup` and `expanded` for one that opens a menu or dialog; `pressed` for a tool that
-stays on. A whole card that leads somewhere is a `Card`, not a button.
+stays on. `keys` names its key, shown only where a play area has a keyboard. A whole card that leads somewhere is a `Card`, not a button.
 
 ### `Card`
 
@@ -143,7 +144,7 @@ holds no other button. Cards do not lie in cards: inside, use space or a line.
 ### `Signs`
 
 `TierBars` (difficulty), `Stars`, `Badges`: always these, never a game's own. The names come from the game; the badges are handed
-over by name only when earned, the harder one second.
+over by name only when earned, the harder one second. A star has a dark outline, one not earned is only an outline.
 
 ### `FixedValue`
 
@@ -255,7 +256,8 @@ He turns up where he adds something: in a dialog, beside an empty list, while a 
 | `happy` | won, or the player can start something |
 | `idle` | he is just there |
 
-He wears what the player chose. At most one Pim beside the board's own.
+He wears what the player chose. At most one Pim beside the board's own. His picture has empty room round him (for a hat, a hop): his body is about
+half of `size`. `ui-pim-close` on what holds him takes most of it away, beside words.
 
 ### `Avatar`
 
@@ -341,8 +343,8 @@ A game chooses its words and its `confetti`, nothing else; `line` takes a `WinLi
 
 ### `LostCard`
 
-A level lost (`--board` around it: the board's width): over what has nothing left to do, or beside the board, so what is left on it can be seen. Undo and Try again, never a dialog in
-the middle.
+A level lost (`--board` around it: the board's width): over what has nothing left to do, or beside the board, so what is left on it can be seen. Undo and Try again (on top
+with a keyboard, where Enter does it), never a dialog in the middle.
 
 ### `OverLevel`
 

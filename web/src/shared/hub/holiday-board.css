@@ -1,7 +1,7 @@
 .ui-card.ui-holiday-board {
   padding: 22px 16px 18px; color: var(--ui-holiday-ink); border-color: var(--ui-holiday-line); scroll-margin-top: calc(var(--head) + 28px);
   background: linear-gradient(var(--ui-holiday-board-top), var(--ui-holiday-board-bottom));
-  --ui-off: color-mix(in srgb, var(--ui-holiday-ink) 25%, transparent); /* unlit stars, on dark in both themes */
+  --ui-star-empty: rgba(0, 0, 0, 0.28); --ui-star-empty-line: color-mix(in srgb, var(--ui-holiday-ink) 40%, transparent); /* on dark in both themes */
 }
 .ui-hb-head { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s1) var(--ui-s3); line-height: 1.2; }
 .ui-hb-head h2 { margin: 0; font-size: 19px; font-weight: 800; }
@@ -25,7 +25,7 @@
 /* the badges as a glow round the stars, gold for the first and blue for the second: badges would crowd the board */
 .ui-hb-stars { display: flex; }
 .ui-hb-stars[data-badge] .ui-on { filter: drop-shadow(0 0 1px var(--shine)) drop-shadow(0 0 3px var(--shine)); --shine: var(--ui-star); }
-.ui-hb-stars[data-badge="second"] .ui-on { --shine: var(--ui-badge-top); color: color-mix(in srgb, var(--ui-badge-top) 30%, var(--ui-holiday-ink)); }
+.ui-hb-stars[data-badge="second"] .ui-on { --shine: var(--ui-badge-top); color: var(--ui-star-tip-line); fill: color-mix(in srgb, var(--ui-badge-top) 30%, var(--ui-holiday-ink)); }
 
 /* pieces in a meadow, in the sky, on garlands, in a patch */
 .ui-hb-free { height: 516px; }
