@@ -1,7 +1,7 @@
 // The first card of the home page: today's challenge of every game in one place, with a tick once it is solved and "!"
 // while it waits. Pim looks happier the more of them are solved. On a holiday its greeting takes the title's place.
 import { For, Show } from 'solid-js';
-import { useCameFrom } from '../shared/BackLink';
+import { useCameFrom } from '../shared/back';
 import { useGreeting } from '../shared/Festive';
 import { createI18n } from '../shared/i18n';
 import { Icon } from '../shared/Icon';

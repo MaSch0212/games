@@ -11,6 +11,7 @@ import { t } from '../i18n';
 import { ModeTrack } from './ModeTrack';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { controlLevel, sceneOrder } from './tutorial-scenes.js';
+import './help.css';
 
 const MOVE_MS = 650, PRESS_MS = 240, REST_MS = 1800;
 /** A pinch: how far each fingertip sits from the middle (px along each axis), closed and spread. */

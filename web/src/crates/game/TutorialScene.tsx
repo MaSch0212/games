@@ -5,6 +5,7 @@ import { createEffect, onCleanup, onMount } from 'solid-js';
 import { DIR_LIST, laserRefusal, parseLevel, step } from '../core/engine.js';
 import { drawIllustration } from './paint.js';
 import { createRenderer, reducedMotion } from './renderer.js';
+import './tutorial.css';
 
 export type Scene = { rows: string[]; moves: string };
 
@@ -135,5 +136,5 @@ export function TutorialScene(props: { id: string; scene?: Scene; active: () => 
     });
     onCleanup(stop);
   });
-  return <div ref={stage} class="tut-stage"><canvas ref={canvas} /></div>;
+  return <div ref={stage} class="crates-tut-stage"><canvas ref={canvas} /></div>;
 }

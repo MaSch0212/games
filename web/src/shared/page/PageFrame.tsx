@@ -3,7 +3,7 @@
 // device that is turned keeps everything as it is.
 import { Dynamic, Portal } from 'solid-js/web';
 import { children, createEffect, createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
-import type { BackTo } from '../BackLink';
+import type { BackTo } from '../back';
 import { Icon } from '../Icon';
 import { createI18n } from '../i18n';
 import { layout, type Layout } from '../layout';

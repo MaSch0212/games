@@ -1,4 +1,0 @@
-/* Holidays: the canvas behind the pages (shared/Festive.tsx). <html> carries data-holiday. */
-.festive { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
-
-@keyframes rise { from { opacity: 0; transform: translateY(16px); } }

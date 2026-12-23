@@ -2,7 +2,7 @@
 // A tap anywhere else on the card opens the game's own page.
 import { A } from '@solidjs/router';
 import { Show } from 'solid-js';
-import { useCameFrom } from '../shared/BackLink';
+import { useCameFrom } from '../shared/back';
 import { holiday } from '../shared/holiday';
 import { createI18n } from '../shared/i18n';
 import { Icon } from '../shared/Icon';

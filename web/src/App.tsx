@@ -32,9 +32,8 @@ import { HolidayGamePage as HiveHolidayGamePage } from './hive/game/HolidayGameP
 import { LegacyGamePage as HiveLegacyGamePage } from './hive/game/LegacyGamePage';
 import { EditorPage as HiveEditorPage } from './hive/editor/EditorPage';
 import { OwnGamePage as HiveOwnPage, SharedGamePage as HiveSharedPage } from './hive/game/WorkshopGamePage';
-import './styles/old.css';
+import './styles/base.css';
 import './styles/tokens.css';
-
 
 // Crates' former addresses (shared links, bookmarks, a saved home screen icon) lead to the same page under /crates,
 // with the query and the tab (#endless) kept. The old name stays only in the redirects (also shared/renamed.ts and
@@ -47,7 +46,7 @@ function FormerAddress() {
 
 // for admins only: most players never open it, so it loads on its own
 const AdminStatsPage = lazy(() => import('./stats/AdminStatsPage'));
-// dev only: every shared part of the new look in all its states
+// dev only: every shared part in all its states
 const UiPage = import.meta.env.DEV ? lazy(() => import('./shared/dev/UiPage')) : null;
 // dev only: the test pack, 50 generated levels to judge the difficulty by playing (left out of production builds)
 const HiveTryPage = import.meta.env.DEV ? lazy(() => import('./hive/dev/TryPage')) : null;

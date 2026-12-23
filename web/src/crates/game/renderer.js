@@ -466,7 +466,7 @@ function ring(x, y, color, delay = 0) {
 function confettiCanvas() {
   if (!fx) {
     fx = document.createElement('canvas');
-    fx.className = 'confetti';
+    fx.className = 'crates-confetti';
     fx.setAttribute('aria-hidden', 'true');
     document.body.appendChild(fx);
   }

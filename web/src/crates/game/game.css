@@ -15,3 +15,9 @@
 .crates-rate-stars svg { width: 24px; height: 24px; fill: transparent; stroke: currentColor; transition: transform var(--ui-t-press); }
 .crates-rate-stars button:not(:disabled):active svg { transform: scale(1.2); }
 .crates-rate-stars button.on svg, .crates-rate-stars button:not(:disabled):is(:hover, :focus-visible) svg, .crates-rate-stars button:not(:disabled):has(~ button:is(:hover, :focus-visible)) svg { fill: var(--ui-star); color: var(--ui-star); }
+
+/* a holiday's burst over the whole window (renderer.js) */
+.crates-confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 3; pointer-events: none; border-radius: 0; }
+/* how the drawing keeps up, where it was asked for (StatsOverlay.tsx) */
+.crates-load { position: fixed; top: max(4px, env(safe-area-inset-top)); right: 4px; z-index: 50; pointer-events: none; padding: 4px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.6); color: #cfd6e6; font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.crates-load b { color: #fff; }

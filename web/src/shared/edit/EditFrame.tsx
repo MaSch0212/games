@@ -4,7 +4,7 @@
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { signInEnabled } from '../account';
-import type { BackTo } from '../BackLink';
+import type { BackTo } from '../back';
 import { Icon } from '../Icon';
 import { playLayout } from '../layout';
 import type { LevelPage } from '../page';

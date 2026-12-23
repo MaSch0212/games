@@ -4,7 +4,7 @@
 import { useNavigate } from '@solidjs/router';
 import { createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { winScreenSounds } from '../audio';
-import { useBack, type BackTo } from '../BackLink';
+import { useBack, type BackTo } from '../back';
 import { Icon } from '../Icon';
 import { createI18n } from '../i18n';
 import { playLayout } from '../layout';

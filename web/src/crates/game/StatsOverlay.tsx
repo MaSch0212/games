@@ -10,7 +10,7 @@ export function StatsOverlay() {
   const [s, setS] = createSignal<Second | null>(null);
   onCleanup(watchStats(setS));
   return (
-    <div class="load-stats" aria-hidden="true">
+    <div class="crates-load" aria-hidden="true">
       <Show when={s()} fallback="measuring…">
         {(v) => (
           <>

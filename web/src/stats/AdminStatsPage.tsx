@@ -2,13 +2,14 @@
 // many come back, how long each game is played, and how the levels, challenges, ratings and the rest are used. A
 // "player" here is a device (a browser or installed app), signed in or not; accounts are counted apart.
 import { createResource, For, Match, Show, Switch } from 'solid-js';
-import { BackLink } from '../shared/BackLink';
 import { createI18n, dateLang } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { usePageClass } from '../shared/page';
+import { BackButton } from '../shared/page/BackButton';
 import { Bars, Columns, Legend, Table, Tile } from './charts';
 import { duration, hours, percent, shortDay } from './format';
 import { gameName } from './mine';
+import './admin.css';
 
 type Rate = { eligible: number; returned: number };
 type Retention = { d1: Rate; d7: Rate; d30: Rate; back: Rate };
@@ -157,7 +158,7 @@ function GameSection(props: { g: Game }) {
   const g = () => props.g;
   const results = () => Object.values(g().results).reduce((a, b) => a + b, 0);
   return (
-    <section class="panel" aria-labelledby={`game-${g().id}`}>
+    <section class="st-panel" aria-labelledby={`game-${g().id}`}>
       <h2 id={`game-${g().id}`}><span class="st-swatch" data-series={g().id} aria-hidden="true" /> {gameName(g().id)}</h2>
       <div class="st-tiles">
         <Tile label={t('hoursTotal')} value={h(g().seconds)} note={t('hoursNote', { a: h(g().seconds7), b: h(g().seconds30) })} />
@@ -169,7 +170,7 @@ function GameSection(props: { g: Game }) {
       </div>
       <h3>{t('levels')}</h3>
       <Bars format={fmt} rows={['campaign', 'daily', 'holiday', ...(g().results.legacy ? ['legacy'] : []), 'community'].map((k) => ({ key: g().id, label: t(k), value: g().results[k] ?? 0 }))} />
-      <p class="muted small">
+      <p class="st-muted st-small">
         {t('assisted')}: {fmt(g().assisted)} ({pct(g().assisted, results())}) · {t('recent')}: {fmt(g().recent)} · {t('built')}: {fmt(g().built)} ({t('sharedN', { n: fmt(g().shared) })})
       </p>
       <Show when={g().funnel.some((n) => n > 0)}>
@@ -177,7 +178,7 @@ function GameSection(props: { g: Game }) {
         <Columns label={t('funnel')} height={110} format={fmt} name={() => t('solved')}
           items={g().funnel.map((n, i) => ({ label: `${t('level')} ${i + 1}`, parts: [{ key: g().id, value: n }] }))} />
         <Show when={drops(g().funnel).length}>
-          <p class="muted small">{t('funnelNote')}</p>
+          <p class="st-muted st-small">{t('funnelNote')}</p>
           <ul class="st-list">
             <For each={drops(g().funnel)}>{(d) => <li>{t('drop', { n: d.level, p: pct(d.share, 1) })}</li>}</For>
           </ul>
@@ -203,11 +204,11 @@ function ReportView(props: { r: Report; reload: () => void }) {
   const timeFmt = (s: number) => duration(s, lang, true);
   return (
     <>
-      <p class="st-generated muted small">
+      <p class="st-generated st-muted st-small">
         {t('generated', { when: new Date(r().generated).toLocaleString(dateLang(lang)) })}{' '}
         <button type="button" onClick={props.reload}><Icon name="rotate-ccw" /> {t('refresh')}</button>
       </p>
-      <section class="panel" aria-labelledby="players-title">
+      <section class="st-panel" aria-labelledby="players-title">
         <h2 id="players-title"><Icon name="users-round" /> {t('players')}</h2>
         <div class="st-tiles">
           <Tile label={t('activeToday')} value={fmt(o().active1)} />
@@ -226,10 +227,10 @@ function ReportView(props: { r: Report; reload: () => void }) {
           items={r().days.map((d) => ({ label: dayLabel(d.day), parts: [{ key: 'one', value: d.new }] }))} />
         <Table summary={t('table')} head={[t('day'), t('devices'), t('newDays'), t('newAccounts')]}
           rows={[...r().days].reverse().map((d) => [dayLabel(d.day), fmt(d.active), fmt(d.new), fmt(d.accounts)])} />
-        <p class="muted small">{t('playersNote')}</p>
+        <p class="st-muted st-small">{t('playersNote')}</p>
       </section>
 
-      <section class="panel" aria-labelledby="retention-title">
+      <section class="st-panel" aria-labelledby="retention-title">
         <h2 id="retention-title"><Icon name="rotate-ccw" /> {t('retention')}</h2>
         <div class="st-tiles">
           <RateTile label={t('d1')} r={o().retention.d1} />
@@ -237,7 +238,7 @@ function ReportView(props: { r: Report; reload: () => void }) {
           <RateTile label={t('d30')} r={o().retention.d30} />
           <RateTile label={t('cameBack')} r={o().retention.back} />
         </div>
-        <p class="muted small">{t('retentionNote')}</p>
+        <p class="st-muted st-small">{t('retentionNote')}</p>
         <h3>{t('perGame')}</h3>
         <div class="st-scroll">
           <table class="st-plain">
@@ -248,7 +249,7 @@ function ReportView(props: { r: Report; reload: () => void }) {
                   <tr>
                     <th scope="row"><span class="st-swatch" data-series={g.id} aria-hidden="true" />{gameName(g.id)}</th>
                     <For each={[g.retention.d1, g.retention.d7, g.retention.d30, g.retention.back]}>
-                      {(x) => <td>{pct(x.returned, x.eligible)} <small class="muted">({fmt(x.returned)}/{fmt(x.eligible)})</small></td>}
+                      {(x) => <td>{pct(x.returned, x.eligible)} <small class="st-muted">({fmt(x.returned)}/{fmt(x.eligible)})</small></td>}
                     </For>
                   </tr>
                 )}
@@ -257,13 +258,13 @@ function ReportView(props: { r: Report; reload: () => void }) {
           </table>
         </div>
         <h3>{t('cohorts')}</h3>
-        <Show when={r().cohorts.length} fallback={<p class="muted small">{t('none')}</p>}>
+        <Show when={r().cohorts.length} fallback={<p class="st-muted st-small">{t('none')}</p>}>
           <Cohorts rows={r().cohorts} />
         </Show>
-        <p class="muted small">{t('cohortsNote')}</p>
+        <p class="st-muted st-small">{t('cohortsNote')}</p>
       </section>
 
-      <section class="panel" aria-labelledby="time-title">
+      <section class="st-panel" aria-labelledby="time-title">
         <h2 id="time-title"><Icon name="clock" /> {t('hoursTotal')}</h2>
         <h3>{t('timeGames')}</h3>
         <Bars format={h} rows={r().games.map((g) => ({ key: g.id, label: gameName(g.id), value: g.seconds }))} />
@@ -277,7 +278,7 @@ function ReportView(props: { r: Report; reload: () => void }) {
                   <tr>
                     <th scope="row"><span class="st-swatch" data-series={g.id} aria-hidden="true" />{gameName(g.id)}</th>
                     <td>{h(g.seconds)}</td><td>{h(g.seconds7)}</td><td>{h(g.seconds30)}</td>
-                    <td>{fmt(g.devices)} <small class="muted">({fmt(g.devices30)})</small></td>
+                    <td>{fmt(g.devices)} <small class="st-muted">({fmt(g.devices30)})</small></td>
                     <td>{duration(g.deviceDays ? g.seconds / g.deviceDays : 0, lang)}</td>
                   </tr>
                 )}
@@ -301,45 +302,45 @@ function ReportView(props: { r: Report; reload: () => void }) {
         <h3>{t('weekdays')}</h3>
         <Columns label={t('weekdays')} height={100} ticks={1} format={timeFmt} name={gameName}
           items={r().weekdays.map((w, i) => ({ label: t('wd' + i), parts: KEYS.map((k) => ({ key: k, value: w.seconds[k] ?? 0 })) }))} />
-        <p class="muted small">{t('weekdaysNote')}</p>
+        <p class="st-muted st-small">{t('weekdaysNote')}</p>
         <h3>{t('sessions')}</h3>
         <Bars format={fmt} rows={r().sessions.map((b) => ({ label: b.label, value: b.count }))} />
-        <p class="muted small">{t('sessionsNote')}</p>
+        <p class="st-muted st-small">{t('sessionsNote')}</p>
       </section>
 
       <For each={games()}>{(g) => <GameSection g={g} />}</For>
 
-      <section class="panel" aria-labelledby="more-title">
+      <section class="st-panel" aria-labelledby="more-title">
         <h2 id="more-title"><Icon name="layout-grid" /> {t('other')}</h2>
         <h3>{t('modes')}</h3>
-        <Show when={r().modes.length} fallback={<p class="muted small">{t('none')}</p>}>
+        <Show when={r().modes.length} fallback={<p class="st-muted st-small">{t('none')}</p>}>
           <table class="st-plain">
             <thead><tr><th scope="col">{t('mode')}</th><th scope="col">{t('playersEver')}</th><th scope="col">{t('players7')}</th><th scope="col">{t('resultDays')}</th></tr></thead>
             <tbody><For each={r().modes}>{(m) => <tr><th scope="row">{gameName(m.game)} {m.mode}</th><td>{fmt(m.players)}</td><td>{fmt(m.players7)}</td><td>{fmt(m.days)}</td></tr>}</For></tbody>
           </table>
         </Show>
         <h3>{t('lowRated')}</h3>
-        <Show when={r().lowRated.length} fallback={<p class="muted small">{t('none')}</p>}>
+        <Show when={r().lowRated.length} fallback={<p class="st-muted st-small">{t('none')}</p>}>
           <table class="st-plain">
             <thead><tr><th scope="col">{t('level')}</th><th scope="col">{t('stars')}</th><th scope="col">{t('votes')}</th></tr></thead>
             <tbody>
               <For each={r().lowRated}>
-                {(l) => <tr><th scope="row">{gameName(l.game || 'other')} · {t(l.collection.replace(/^(bubbles|hive)-/, ''))} {l.position + 1} <small class="muted">{l.id}</small></th>
+                {(l) => <tr><th scope="row">{gameName(l.game || 'other')} · {t(l.collection.replace(/^(bubbles|hive)-/, ''))} {l.position + 1} <small class="st-muted">{l.id}</small></th>
                   <td>{l.avg.toLocaleString(lang, { maximumFractionDigits: 1 })}</td><td>{fmt(l.votes)}</td></tr>}
               </For>
             </tbody>
           </table>
-          <p class="muted small">{t('lowRatedNote')}</p>
+          <p class="st-muted st-small">{t('lowRatedNote')}</p>
         </Show>
         <h3>{t('achievements')}</h3>
-        <Show when={r().achievements.length} fallback={<p class="muted small">{t('none')}</p>}>
+        <Show when={r().achievements.length} fallback={<p class="st-muted st-small">{t('none')}</p>}>
           <Bars format={fmt} rows={r().achievements.map((a) => ({ label: `${a.id} · ${t('tier.' + a.tier)}`, value: a.holders }))} />
         </Show>
         <h3>{t('providers')}</h3>
-        <Show when={Object.keys(r().providers).length} fallback={<p class="muted small">{t('none')}</p>}>
+        <Show when={Object.keys(r().providers).length} fallback={<p class="st-muted st-small">{t('none')}</p>}>
           <Bars format={fmt} rows={Object.entries(r().providers).sort((a, b) => b[1] - a[1]).map(([p, n]) => ({ label: p, value: n }))} />
         </Show>
-        <p class="muted small">{t('ratings')}: {fmt(o().ratings)} ({t('avgStars', { n: o().ratingAvg.toLocaleString(lang, { maximumFractionDigits: 1 }) })}) · {t('built')}: {fmt(o().built)} ({t('sharedN', { n: fmt(o().shared) })}) · {t('achievements')}: {fmt(o().achievements)}</p>
+        <p class="st-muted st-small">{t('ratings')}: {fmt(o().ratings)} ({t('avgStars', { n: o().ratingAvg.toLocaleString(lang, { maximumFractionDigits: 1 }) })}) · {t('built')}: {fmt(o().built)} ({t('sharedN', { n: fmt(o().shared) })}) · {t('achievements')}: {fmt(o().achievements)}</p>
         <h3>{t('versions')}</h3>
         <table class="st-plain">
           <thead><tr><th scope="col">{t('version')}</th><th scope="col">{t('firstStarted')}</th></tr></thead>
@@ -355,21 +356,20 @@ export default function AdminStatsPage() {
   const [report, { refetch }] = createResource(load);
   return (
     <>
-      <header>
-        <BackLink href="/settings" label={t('back')} />
+      <header class="st-head">
+        <BackButton href="/settings" label={t('back')} />
         <h1>{t('title')}</h1>
-        <span class="head-spacer" aria-hidden="true" />
       </header>
       <main>
         <Switch>
           <Match when={report.error instanceof Denied}>
-            <p class="panel st-message">{(report.error as Denied).status === 401 ? t('signedOut') : t('denied')}</p>
+            <p class="st-panel st-message">{(report.error as Denied).status === 401 ? t('signedOut') : t('denied')}</p>
           </Match>
           <Match when={report.error}>
-            <p class="panel st-message">{t('failed')} <button type="button" onClick={() => refetch()}>{t('refresh')}</button></p>
+            <p class="st-panel st-message">{t('failed')} <button type="button" onClick={() => refetch()}>{t('refresh')}</button></p>
           </Match>
           <Match when={report()}>{(r) => <ReportView r={r()} reload={() => refetch()} />}</Match>
-          <Match when={report.loading}><p class="panel st-message muted">{t('loading')}</p></Match>
+          <Match when={report.loading}><p class="st-panel st-message st-muted">{t('loading')}</p></Match>
         </Switch>
       </main>
     </>

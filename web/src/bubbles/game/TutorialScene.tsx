@@ -7,6 +7,7 @@ import { createRenderer, reducedMotion } from './renderer.js';
 import { t } from '../i18n';
 import { StarMeter } from './StarMeter';
 import { aimAt, cellOf, METER, SCENES, sceneLevel } from './tutorial-scenes.js';
+import './tutorial.css';
 
 const AIM_AT = 500, AIM_MS = 650, FIRE_GAP = 250, SWAP_MS = 900, REST_MS = 1700;
 
@@ -67,7 +68,7 @@ export function TutorialScene(props: { id: string; active: () => boolean }) {
       <Show when={props.id === 'stars'}>
         <StarMeter value={points()} one={METER.one} two={METER.two} three={METER.three} label={t('points')} />
       </Show>
-      <div ref={stage} class="bubbles-tut-stage" classList={{ short: props.id === 'stars' }} aria-hidden="true"><canvas ref={canvas} /></div>
+      <div ref={stage} class="bubbles-tut-stage" aria-hidden="true"><canvas ref={canvas} /></div>
     </>
   );
 }

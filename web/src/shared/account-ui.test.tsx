@@ -2,7 +2,7 @@ import { Route, Router } from '@solidjs/router';
 import { render, screen } from '@solidjs/testing-library';
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as account from './account';
-import { SignInNotice } from './account-ui';
+import { SignInNotice, SignInPopUp } from './account-ui';
 
 beforeEach(() => account.reloadAccount());
 
@@ -26,7 +26,7 @@ test('back in a level the pop-up says how signing in went, once; a page with wor
   const { achievements } = await import('../achievements/store');
   const open = (at: string) => {
     window.history.replaceState(null, '', at);
-    return render(() => <Router root={(p) => <><ui.SignInPopUp />{p.children}</>}><Route path="*" component={() => null} /></Router>);
+    return render(() => <Router root={(p) => <><SignInPopUp />{p.children}</>}><Route path="*" component={() => null} /></Router>);
   };
   const before = achievements.queue().length;
   open('/crates/daily/2026-12-23?filter=stars&signin=ok#x').unmount();

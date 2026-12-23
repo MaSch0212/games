@@ -3,7 +3,7 @@
 // play-frame.css moves them, so a device that is turned keeps the board and all that is open.
 import { createEffect, createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { Portal } from 'solid-js/web';
-import type { BackTo } from '../BackLink';
+import type { BackTo } from '../back';
 import { Icon } from '../Icon';
 import { createI18n } from '../i18n';
 import { playLayout } from '../layout';

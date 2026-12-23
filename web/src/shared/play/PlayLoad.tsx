@@ -2,7 +2,7 @@
 // comes sooner needs none) with the way back and More, Pim waits in the place of the board, and when it fails a card
 // says so in plain words with the one button that helps.
 import { createResource, createSignal, Show, type JSX } from 'solid-js';
-import type { BackTo } from '../BackLink';
+import type { BackTo } from '../back';
 import { createI18n } from '../i18n';
 import { late, PimLoading } from '../ui/Loading';
 import { StateCard } from '../ui/StateCard';

@@ -3,7 +3,7 @@
 // (kept on this device, copied out with "Copy results"); /hive/try/<n> plays one.
 import { A, useNavigate, useParams } from '@solidjs/router';
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import { BackLink } from '../../shared/BackLink';
+import { BackButton } from '../../shared/page/BackButton';
 import { usePageClass } from '../../shared/page';
 import { TIERS } from '../core/classify.js';
 import { Game } from '../game/Game';
@@ -67,7 +67,7 @@ function List() {
   return (
     <div style={{ 'max-width': '1100px', margin: '0 auto', padding: '12px' }}>
       <header style={{ display: 'flex', gap: '12px', 'align-items': 'center', 'flex-wrap': 'wrap' }}>
-        <BackLink href="/hive" label="Hive" />
+        <BackButton href="/hive" label="Hive" />
         <h1 style={{ margin: 0 }}>Test pack</h1>
         <button type="button" onClick={copy}>{copied() ? 'Copied' : 'Copy results'}</button>
       </header>

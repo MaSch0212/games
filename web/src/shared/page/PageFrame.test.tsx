@@ -3,7 +3,7 @@ import { A, Route, Router } from '@solidjs/router';
 import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { useCameFrom } from '../BackLink';
+import { useCameFrom } from '../back';
 import { watchLayout } from '../layout';
 import { nameSize, PageFrame, type PageTab } from './PageFrame';
 

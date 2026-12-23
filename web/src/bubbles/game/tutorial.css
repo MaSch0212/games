@@ -1,0 +1,3 @@
+/* The scenes of Bubbles' help (HelpDialog.tsx); the viewer is shared (shared/HelpBook.tsx). */
+.bubbles-tut-stage { display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.bubbles-tut-stage canvas { border-radius: 10px; }

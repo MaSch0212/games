@@ -5,7 +5,7 @@ import { createSignal } from 'solid-js';
 
 export type Theme = 'light' | 'dark';
 const KEY = 'games.theme';
-/** The colour of the browser's bar and the top strip, as the page's background in each theme (see shared.css). */
+/** The colour of the browser's bar and the top strip, as the page's background in each theme (--ui-bg in tokens.css). */
 const BAR: Record<Theme, string> = { dark: '#14171f', light: '#eef1f7' };
 
 function saved(): Theme | null {

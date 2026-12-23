@@ -1,7 +1,7 @@
 // The way back, top left on every page and in every play area: to the page this one was opened from, else to its
-// parent (shared/BackLink.tsx). Its arrow alone on a phone, with the name where there is room.
+// parent (shared/back.ts). Its arrow alone on a phone, with the name where there is room.
 import { A } from '@solidjs/router';
-import { useBack, type BackTo } from '../BackLink';
+import { useBack, type BackTo } from '../back';
 import { Icon } from '../Icon';
 import { createI18n } from '../i18n';
 import '../ui/base.css';

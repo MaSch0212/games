@@ -1,7 +1,8 @@
 import { A, Route, Router } from '@solidjs/router';
 import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { expect, test } from 'vitest';
-import { BackLink, useCameFrom } from './BackLink';
+import { useCameFrom } from './back';
+import { BackButton } from './page/BackButton';
 
 function From() {
   document.title = 'Crates';
@@ -14,7 +15,7 @@ const open = (path: string) => {
   return render(() => (
     <Router>
       <Route path="/game" component={From} />
-      <Route path="/board" component={() => <BackLink href="/" label="Games" />} />
+      <Route path="/board" component={() => <BackButton href="/" label="Games" />} />
       <Route path="/" component={() => <p>home</p>} />
     </Router>
   ));

@@ -11,7 +11,7 @@ import { Button } from '../../shared/ui/Button';
 import { t } from '../i18n';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { guideLevel, guideSteps } from './guide-scenes.js';
-import './guide-scene.css';
+import './help.css';
 
 /** A step's cells stay ringed this long, then open one after the other. */
 const RING_MS = 1100, OPEN_MS = 320;
@@ -66,7 +66,7 @@ export function GuideScene(props: { tech: string; example: unknown; active: () =
     onCleanup(stop);
   });
   return (
-    <div ref={stage} class="hive-tut-stage hive-guide-stage">
+    <div ref={stage} class="hive-tut-stage">
       <canvas ref={canvas} aria-hidden="true" />
       <Show when={sign()}><span class="hive-guide-left" aria-hidden="true" classList={{ on: counted() }}><b>{left()}</b> {t('honeySign')}</span></Show>
       <Show when={moves()}>

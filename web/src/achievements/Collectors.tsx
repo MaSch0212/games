@@ -2,7 +2,7 @@
 // beside them stand on the overview; everyone in a dialog, or over a level in the place of the overview.
 import { createMemo, For, onMount, Show, type JSX } from 'solid-js';
 import { signedIn, signInEnabled, username } from '../shared/account';
-import { useCameFrom } from '../shared/BackLink';
+import { useCameFrom } from '../shared/back';
 import { BackArrow } from '../shared/page/BackButton';
 import { Avatar } from '../shared/ui/Avatar';
 import { Icon } from '../shared/Icon';

@@ -1,7 +1,7 @@
 // More, in an editor: what is needed only now and then (share, generate, clear, how it works), and below a line the
 // app's own. A drawer on a phone, a menu at the button on larger screens.
 import { For, Show, type JSX } from 'solid-js';
-import type { BackTo } from '../BackLink';
+import type { BackTo } from '../back';
 import { playLayout } from '../layout';
 import type { LevelPage } from '../page';
 import { BackButton } from '../page/BackButton';

@@ -1,5 +1,7 @@
 // The Honey/Empty switch's track, in the play bar and in the help's touch previews: a honey track or an empty one, the
 // knob carrying the cell a tap says now (the switch's class 'empty' moves it), the other cell waiting at the far end.
+import './mode-track.css';
+
 export function ModeTrack() {
   return (
     <span class="sw-track" aria-hidden="true">

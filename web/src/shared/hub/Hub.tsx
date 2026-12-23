@@ -6,7 +6,7 @@ import { createMemo, createSignal, onMount, Show } from 'solid-js';
 import { setTesting, testing } from '../../crates/state/testing';
 import { signInEnabled } from '../account';
 import { t as menuText } from '../account-ui';
-import { useCameFrom } from '../BackLink';
+import { useCameFrom } from '../back';
 import { Icon } from '../Icon';
 import { createLevelFilters } from '../LevelFilters';
 import { usePageClass } from '../page';

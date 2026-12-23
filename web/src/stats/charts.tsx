@@ -1,7 +1,8 @@
 // Small charts for the statistics (the admins' page and the player's own in the settings), drawn with HTML and CSS:
 // stacked columns over time, horizontal bars with their values, a shaded table and a legend. The games keep one
-// colour each everywhere (--series-<game> in styles/stats.css); every chart has its numbers as a table too.
+// colour each everywhere (--series-<game> in charts.css); every chart has its numbers as a table too.
 import { createSignal, For, type JSX, Show } from 'solid-js';
+import './charts.css';
 
 export type Part = { key: string; value: number };
 /** `tick`: under the axis, when it is not the label. */

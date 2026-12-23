@@ -1,0 +1,4 @@
+/* a cell as a chip, honey or empty: on the switch between the two (ModeTrack.tsx; play.css, help.css) */
+.hive-chip { display: inline-block; width: 22px; height: 20px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.hive-chip.honey { background: linear-gradient(160deg, #ffcf5a, #f0a21b 55%, #b5650a); }
+.hive-chip.empty { background: linear-gradient(180deg, #4d3624, #3a2819); }

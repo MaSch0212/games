@@ -25,7 +25,7 @@ export function setLang(code: string | null, reload = (url: string) => (url === 
     else localStorage.removeItem(KEY);
   } catch { /* storage unavailable */ }
   try {
-    // the way back (BackLink) names the page before in the old language: lead to the parent page instead
+    // the way back (back.ts) names the page before in the old language: lead to the parent page instead
     const st = history.state;
     if (st && typeof st === 'object' && 'back' in st) history.replaceState({ ...st, back: undefined }, '');
   } catch { /* no history */ }

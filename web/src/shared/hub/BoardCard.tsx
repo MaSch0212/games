@@ -4,7 +4,7 @@ import { A } from '@solidjs/router';
 import { createEffect, createSignal, For, Index, on, onCleanup, Show } from 'solid-js';
 import { fmtTime, loadBoards, type Board, type Entry } from '../../leaderboard/LeaderboardPage';
 import { signInEnabled } from '../account';
-import { useCameFrom } from '../BackLink';
+import { useCameFrom } from '../back';
 import { createI18n } from '../i18n';
 import { Icon } from '../Icon';
 import { Card } from '../ui/Card';

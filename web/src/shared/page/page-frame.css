@@ -15,7 +15,7 @@ html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keep
 @supports (animation-timeline: scroll()) { [data-layout="phone"] .ui-bar::before { animation: ui-bar-back linear both; animation-timeline: scroll(); animation-range: 0 24px; } }
 .ui-bar-start { display: flex; align-items: center; gap: var(--ui-s3); min-width: 0; }
 .ui-bar-end { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex: none; }
-.ui-title { display: flex; align-items: center; gap: var(--ui-s2); min-width: 0; margin: 0; font-size: var(--ui-f-page); font-weight: 800; line-height: 1.2; }
+.ui-title { display: flex; align-items: center; gap: var(--ui-s2); min-width: 0; margin: 0; font-size: var(--ui-f-page); font-weight: 800; line-height: 1.2; letter-spacing: 0.02em; }
 .ui-title > .ui-i { color: var(--ui-accent-text); }
 /* on a phone a word too long for its place is written smaller (PageFrame.tsx), never cut, unless the smallest size is still too large */
 .ui-title[data-least] > span { overflow-wrap: break-word; }

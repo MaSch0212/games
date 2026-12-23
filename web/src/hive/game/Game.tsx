@@ -432,7 +432,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
       }}>
       <div class="hive-comb" ref={stage}><canvas ref={canvas} /></div>
       {/* the honey left is on the board, on Pim's sign (renderer.js); read out here */}
-      <span class="vh" aria-live="polite">{t('honeyLeft')} {counts().honey}</span>
+      <span class="ui-unseen" aria-live="polite">{t('honeyLeft')} {counts().honey}</span>
       <Show when={held() && paused() && desktop()}><div class="hive-paused-go"><Button kind="gold" icon="play" sfx="toggle" onClick={() => pause(false)}>{t('resumeGame')}</Button></div></Show>
       {/* a mistake in words: what the cap holds and why, with the clues it went against counted by kind */}
       <Show when={!paused() ? wrong() : null} keyed>

@@ -8,6 +8,7 @@ import { guess, newPlay } from '../core/game.js';
 import { RADIUS, parse } from '../core/rules.js';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { SCENES, sceneLevel, sceneSteps } from './tutorial-scenes.js';
+import './help.css';
 
 const STEP_MS = 800, START_MS = 900, REST_MS = 2000, WIN_MS = 1600;
 

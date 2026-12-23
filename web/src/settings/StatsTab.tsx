@@ -1,7 +1,7 @@
 // The player's own statistics: time played, days, the time per game, the last two weeks and the levels solved.
 import { createMemo, createResource, createSignal, For, Show, type JSX } from 'solid-js';
 import { isAdmin, signedIn, signInEnabled } from '../shared/account';
-import { useCameFrom } from '../shared/BackLink';
+import { useCameFrom } from '../shared/back';
 import { KEPT_DAYS, localDay } from '../shared/playtime';
 import { Button } from '../shared/ui/Button';
 import { Card } from '../shared/ui/Card';

@@ -2,7 +2,7 @@
 // same one when a new level gets its id. A level that is not there is said, with the way to the Workshop.
 import { useParams } from '@solidjs/router';
 import { createMemo, Show, type JSX } from 'solid-js';
-import type { BackTo } from '../BackLink';
+import type { BackTo } from '../back';
 import { BackButton } from '../page/BackButton';
 import { StateCard } from '../ui/StateCard';
 import { t } from './strings';

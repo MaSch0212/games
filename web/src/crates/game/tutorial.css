@@ -1,0 +1,5 @@
+/* The scenes and lines of Crates' help (TutorialDialog.tsx); the viewer is shared (shared/HelpBook.tsx). */
+.crates-tut-stage { display: flex; align-items: center; justify-content: center; }
+.crates-tut-controls { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; text-align: left; max-width: 36ch; }
+.crates-tut-controls li { display: flex; gap: 0.7rem; align-items: center; line-height: 1.35; }
+.crates-tut-controls .i { width: 1.3em; height: 1.3em; color: var(--ui-accent-text); }

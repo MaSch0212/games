@@ -24,6 +24,8 @@ once: the game or the next thing to do is the largest, everything rarely needed 
 ## Colours
 
 All of them are variables in `web/src/styles/tokens.css`, and only there: no component has a colour code of its own.
+What stands under every page (its glow, the scroll rules, plain links and buttons) is `web/src/styles/base.css`; everything
+else is in the sheet beside its component, which imports it.
 
 | For | Variables |
 |---|---|

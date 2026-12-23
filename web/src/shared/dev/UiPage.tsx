@@ -1,4 +1,4 @@
-// Every shared part of the new look in all its states (docs/ui-style.md). Development only: App.tsx leaves the route
+// Every shared part of the look in all its states (docs/ui-style.md). Development only: App.tsx leaves the route
 // out of a production build. A new part gets a section here; shared/ui/guide.test.ts checks it.
 import { useSearchParams } from '@solidjs/router';
 import { createSignal, For, Show, type JSX } from 'solid-js';

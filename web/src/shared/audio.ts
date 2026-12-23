@@ -338,8 +338,8 @@ export function watchAudio() {
 
 // ---- the interface ----
 /**
- * The sound of a click on the interface: a link forward opens (rising), the way back closes (falling), a choice or a
- * switch toggles, any other button taps. data-sfx="<id>" on the element or a parent chooses another, data-sfx="none"
+ * The sound of a click on the interface: a link forward opens (rising), a choice or a switch toggles, any other button
+ * taps. data-sfx="<id>" on the element or a parent chooses another, data-sfx="none"
  * none (the games' own buttons: their actions make their own sounds).
  */
 export function uiSoundFor(target: EventTarget | null): Sfx | null {
@@ -349,7 +349,6 @@ export function uiSoundFor(target: EventTarget | null): Sfx | null {
   if (own) return own === 'none' ? null : (own as Sfx);
   const role = el.getAttribute('role');
   if (role === 'radio' || role === 'tab' || role === 'switch' || el.hasAttribute('aria-pressed') || el instanceof HTMLInputElement) return 'toggle';
-  if (el.classList.contains('back')) return 'close';
   if (el instanceof HTMLAnchorElement) return 'open';
   return 'tap';
 }

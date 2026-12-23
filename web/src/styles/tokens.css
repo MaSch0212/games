@@ -1,5 +1,5 @@
 /*
- * The colours, sizes and times of the new look (docs/ui-style.md says when to use which). A component uses these and has
+ * The colours, sizes and times of the look (docs/ui-style.md says when to use which). A component uses these and has
  * no colour of its own. Light holds other values of the same variables, nothing else.
  */
 :root {

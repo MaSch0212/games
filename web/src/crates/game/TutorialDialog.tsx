@@ -23,7 +23,7 @@ const ROWS: Record<string, { icon: string; key: string }[]> = {
 function Controls(props: { id: string }) {
   return (
     <>
-      <ul class="tut-controls">
+      <ul class="crates-tut-controls">
         <For each={ROWS[props.id]}>
           {(r) => <li><Icon name={r.icon} /><span>{t(`f.${props.id}.${r.key}`)}</span></li>}
         </For>

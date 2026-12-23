@@ -1,7 +1,7 @@
 // One level on screen. A new level is a new instance, so everything is set up on mount and released on cleanup.
 import { useNavigate } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
-import type { BackTo } from '../../shared/BackLink';
+import type { BackTo } from '../../shared/back';
 import { christmasDays, holiday, now } from '../../shared/holiday';
 import { Icon } from '../../shared/Icon';
 import { filterIn, filterQuery } from '../../shared/LevelFilters';
@@ -71,7 +71,7 @@ const BACK = {
   holiday: { href: '/crates#holidays', label: 'viewHolidays' },
 };
 
-/** Where the way back from a level leads, before the page it was opened from (see BackLink): the overview tab it is on. */
+/** Where the way back from a level leads, before the page it was opened from (shared/back.ts): the overview tab it is on. */
 export const backOf = (mode: keyof typeof BACK, back?: BackTo): BackTo => {
   const b = back ?? BACK[mode];
   const filtered = !back && (mode === 'campaign' || mode === 'endless'); // the filter it was opened with

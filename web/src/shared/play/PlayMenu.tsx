@@ -2,7 +2,7 @@
 // copy) and below a line the app's own. A drawer from the bottom for fingers, a menu at the button on a desktop, whose
 // bar already has the way back and Restart.
 import { createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
-import type { BackTo } from '../BackLink';
+import type { BackTo } from '../back';
 import { Icon } from '../Icon';
 import { createI18n } from '../i18n';
 import type { LevelPage } from '../page';

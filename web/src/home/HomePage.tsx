@@ -3,7 +3,7 @@
 // (home/game.ts), so a new game needs an entry there and that file.
 import { createEffect, createMemo, createResource, createSignal, For, mapArray, Show } from 'solid-js';
 import { signInEnabled } from '../shared/account';
-import { useCameFrom } from '../shared/BackLink';
+import { useCameFrom } from '../shared/back';
 import { createI18n } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { layout } from '../shared/layout';

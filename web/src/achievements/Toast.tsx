@@ -6,7 +6,7 @@ import { A } from '@solidjs/router';
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { sfx } from '../shared/audio';
-import { useCameFrom } from '../shared/BackLink';
+import { useCameFrom } from '../shared/back';
 import { Icon } from '../shared/Icon';
 import { closeAll } from '../shared/ui/overlay';
 import { Medal } from './Medal';
