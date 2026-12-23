@@ -3100,11 +3100,22 @@ var gen = (function(exports) {
 		const area = w * h;
 		return area <= 60 ? "small" : area <= 90 ? "medium" : area <= 125 ? "large" : "xlarge";
 	}
-	function configFor(rng, { size, feats, mix = void 0, w: fixedW, h: fixedH, boxes: fixedBoxes }, target = 3) {
+	function configFor(rng, { size, feats, mix = void 0, allow = void 0, pick: own = void 0, w: fixedW, h: fixedH, boxes: fixedBoxes }, target = 3) {
 		const sc = SIZE_CFG[fixedW && fixedH ? sizeFor(fixedW, fixedH) : size] ?? SIZE_CFG.medium;
 		const boxes = fixedBoxes || (target <= 1 ? randInt(rng, 1, 2) : target === 2 ? randInt(rng, 2, sc.boxes[0]) : pick(rng, sc.boxes) + (target === 5 && rng() < .3 ? 1 : 0));
 		let mech, colors;
-		if (feats.length) {
+		if (own) {
+			const left = own.slice(), drawn = [];
+			for (let n = Math.min(own.length, pick(rng, [
+				1,
+				1,
+				2,
+				2,
+				3
+			])); n > 0; n--) drawn.push(...left.splice(Math.floor(rng() * left.length), 1));
+			mech = drawn.filter((f) => f !== "color");
+			colors = drawn.includes("color") ? randInt(rng, 2, Math.min(3, Math.max(2, boxes))) : 0;
+		} else if (feats.length) {
 			mech = feats.filter((f) => f !== "color");
 			colors = feats.includes("color") ? randInt(rng, 2, Math.min(3, Math.max(2, boxes))) : 0;
 		} else if (mix === false) {
@@ -3147,7 +3158,7 @@ var gen = (function(exports) {
 				"latch",
 				"pull",
 				"pull"
-			];
+			].filter((m) => !allow || allow.includes(m));
 			mech = [];
 			const n = pick(rng, [
 				0,
@@ -3159,11 +3170,11 @@ var gen = (function(exports) {
 				2,
 				3
 			]);
-			for (let tries = 0; tries < 20 && mech.length < n; tries++) {
+			for (let tries = 0; pool.length && tries < 20 && mech.length < n; tries++) {
 				const m = pick(rng, pool);
 				if (!mech.includes(m)) mech.push(m);
 			}
-			colors = boxes >= 2 && rng() < .3 ? randInt(rng, 2, Math.min(3, boxes)) : 0;
+			colors = boxes >= 2 && rng() < .3 && (!allow || allow.includes("color")) ? randInt(rng, 2, Math.min(3, boxes)) : 0;
 		}
 		const shrink = target <= 2 ? 1 : 0;
 		return {
@@ -3362,6 +3373,7 @@ var gen = (function(exports) {
 				if (!r || r.par < 3) continue;
 				if (r.feat.some((m) => m !== "color" && !r.used.includes(m))) continue;
 				if (p.feats.some((f) => !r.used.includes(f))) continue;
+				if (p.pick?.length && !p.pick.some((f) => r.used.includes(f)) && Date.now() - t0 < budget * .7) continue;
 				if (decorative(r, sc.maxStates * 2)) continue;
 				const exact = isExact(r.tier);
 				if (better(r.tier, r.score)) best = {

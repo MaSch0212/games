@@ -42,24 +42,28 @@ export function targetTier(random, difficulty) {
   return 3;
 }
 
-/** The special bubbles "Play custom" offers: one of the features per level, and bombs on top. */
+/** The special bubbles a player may choose among: a level has one of the features, and bombs on top. */
 export const CUSTOM = ['blast', 'breaker', 'wild', 'stone', 'cloud', 'turn', 'countdown', 'chameleon', 'ice', 'clear', 'paint', 'key', 'firefly', 'bomb'];
 
 /**
  * The light pipeline on one seed: the generator's result (see candidate) for an Endless level of `target`. `choice`
- * ("Play custom": a list from CUSTOM, maybe empty): the level gets one of its features (none: plain bubbles) and bombs
- * if it names them, in every phase; without it the features are drawn by chance (only while `features`).
+ * (a list from CUSTOM, maybe empty): the level gets one of its features (none: plain bubbles) and bombs if it names
+ * them, in every phase; without it the features are drawn by chance (only while `features`). `allow` (Endless Options,
+ * "Surprise me"): chance draws from these alone. `pick` ("Only my pick"): as `choice`, but its bombs come in every other
+ * level when there is something else to have.
  */
-export function lightCandidate(target, seed, { features = true, choice = null, collect = false, tests = true, deadline = Infinity, cfg = ENDLESS } = {}) {
+export function lightCandidate(target, seed, { features = true, choice: given = null, allow = null, pick = null, collect = false, tests = true, deadline = Infinity, cfg = ENDLESS } = {}) {
   const u = (k) => rand(((seed * 2654435761) ^ Math.imul(k, 0x9e3779b9)) >>> 0)[1];
+  const choice = pick ? pick.filter((f) => f !== 'bomb' || pick.length === 1 || u(16) < 0.5) : given;
+  const may = allow ? cfg.features.filter((f) => allow.includes(f)) : cfg.features;
   const own = choice?.filter((f) => f !== 'bomb');
   const feature = own ? (own.length ? own[Math.floor(u(12) * own.length)] : null)
-    : features && u(11) < cfg.featureChance[target - 1] ? cfg.features[Math.floor(u(12) * cfg.features.length)] : null;
-  const bomb = choice ? choice.includes('bomb') : features && u(13) < cfg.bombChance[target - 1];
+    : features && u(11) < cfg.featureChance[target - 1] ? may[Math.floor(u(12) * may.length)] ?? null : null;
+  const bomb = choice ? choice.includes('bomb') : features && (!allow || allow.includes('bomb')) && u(13) < cfg.bombChance[target - 1];
   const heavy = !!feature && features && !collect && u(15) < (cfg.heavy?.[feature]?.[target - 1] ?? 0);
   const count = heavy ? null : feature ? COUNT[feature][target - 1][0] + Math.floor(u(14) * (COUNT[feature][target - 1][1] - COUNT[feature][target - 1][0] + 1)) : null;
   // stones also come in ordinary boards (chains, anchors): a choice without them has none
-  const stones = choice ? choice.includes('stone') : true;
+  const stones = choice ? choice.includes('stone') : !allow || allow.includes('stone');
   // heavy only where ENDLESS.heavy allows it (the profile's heavy counts); otherwise the plain counts
   return candidate(target, seed, { feature, count, heavy, bomb, stones, powers: !!cfg.powers, beam: cfg.beam, mode: 'light', deadline, collect, tests });
 }
@@ -67,10 +71,10 @@ export function lightCandidate(target, seed, { features = true, choice = null, c
 /**
  * A level for `target` within `budgetMs` (default ENDLESS.budgetMs of the tier): { cols, seed, rows, shots, par,
  * points, stars, solution, tier, label, exact, tries } or null. `now` can be given (tests).
- * `choice`: see lightCandidate.
- * @param {{ target: number, seed0: number, budgetMs?: number, choice?: string[] | null, now?: () => number, onProgress?: (tries: number) => void }} opts
+ * `choice`, `allow`, `pick`: see lightCandidate.
+ * @param {{ target: number, seed0: number, budgetMs?: number, choice?: string[] | null, allow?: string[] | null, pick?: string[] | null, now?: () => number, onProgress?: (tries: number) => void }} opts
  */
-export function generateLevel({ target, seed0, budgetMs = ENDLESS.budgetMs[target - 1], choice = null, now = () => Date.now(), onProgress, cfg = ENDLESS }) {
+export function generateLevel({ target, seed0, budgetMs = ENDLESS.budgetMs[target - 1], choice = null, allow = null, pick = null, now = () => Date.now(), onProgress, cfg = ENDLESS }) {
   const start = now(), end = start + budgetMs, relax = start + budgetMs * cfg.relaxAt;
   let seed = seed0 >>> 0, best = null, tries = 0;
   const better = (a, b) => !b || a.why.length < b.why.length || (a.why.length === b.why.length && a.level.q > b.level.q);
@@ -80,7 +84,7 @@ export function generateLevel({ target, seed0, budgetMs = ENDLESS.budgetMs[targe
     tries++;
     const deadline = Math.min(end, now() + cfg.solveCapMs);
     const relaxed = now() >= relax; // plain bubbles, and every rule judged so a rejected level can still be kept
-    const r = lightCandidate(target, seed, { features: !relaxed, choice, collect: relaxed, deadline, cfg });
+    const r = lightCandidate(target, seed, { features: !relaxed, choice, allow, pick, collect: relaxed, deadline, cfg });
     onProgress?.(tries);
     if (!r.level) continue;
     if (r.ok) return out(r, true);
@@ -91,7 +95,7 @@ export function generateLevel({ target, seed0, budgetMs = ENDLESS.budgetMs[targe
   for (let k = 0; k < 20; k++) {
     seed = (seed + 1) >>> 0;
     tries++;
-    const r = lightCandidate(target, seed, { features: false, choice, collect: true, tests: false, cfg });
+    const r = lightCandidate(target, seed, { features: false, choice, allow, pick, collect: true, tests: false, cfg });
     if (r.level) return out(r, false);
   }
   return null;

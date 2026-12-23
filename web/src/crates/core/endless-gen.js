@@ -46,24 +46,31 @@ export function sizeFor(w, h) {
 // params.w and params.h (optional, from the level editor): build in exactly that room (walls included) instead of a
 // room of a random size from params.size. The level found may be smaller: the generator trims unused walls.
 // params.boxes (optional, the daily Sunday room): exactly that many boxes instead of the size's number.
-// No feats: a random mix of features, or with params.mix === false none at all (Endless "Play custom").
-export function configFor(rng, { size, feats, mix = undefined, w: fixedW, h: fixedH, boxes: fixedBoxes }, target = 3) {
+// No feats: a random mix of features, or with params.mix === false none at all (the editor's Generate).
+// params.allow (Endless Options, "Surprise me"): the random mix draws from these alone; without it, or with all of them, it is as ever.
+// params.pick ("Only my pick"): one to three of these at random; an empty list gives plain rooms.
+export function configFor(rng, { size, feats, mix = undefined, allow = undefined, pick: own = undefined, w: fixedW, h: fixedH, boxes: fixedBoxes }, target = 3) {
   const sc = SIZE_CFG[fixedW && fixedH ? sizeFor(fixedW, fixedH) : size] ?? SIZE_CFG.medium;
   // easy levels: fewer boxes and a smaller room; hard ones use what the size allows
   const boxes = fixedBoxes || (target <= 1 ? randInt(rng, 1, 2) : target === 2 ? randInt(rng, 2, sc.boxes[0]) : pick(rng, sc.boxes) + (target === 5 && rng() < 0.3 ? 1 : 0));
   let mech, colors;
-  if (feats.length) {
+  if (own) {
+    const left = own.slice(), drawn = [];
+    for (let n = Math.min(own.length, pick(rng, [1, 1, 2, 2, 3])); n > 0; n--) drawn.push(...left.splice(Math.floor(rng() * left.length), 1));
+    mech = drawn.filter((f) => f !== 'color');
+    colors = drawn.includes('color') ? randInt(rng, 2, Math.min(3, Math.max(2, boxes))) : 0;
+  } else if (feats.length) {
     mech = feats.filter((f) => f !== 'color');
     colors = feats.includes('color') ? randInt(rng, 2, Math.min(3, Math.max(2, boxes))) : 0;
   } else if (mix === false) {
     mech = [];
     colors = 0;
   } else {
-    const pool = ['ice', 'ice', 'arrow', 'arrow', 'hole', 'hole', 'door', 'door', 'door', 'tele', 'fence', 'fence', 'sticky', 'laser', 'laser', 'invdoor', 'alldoor', 'paint', 'paint', 'key', 'key', 'exit', 'exit', 'belt', 'belt', 'deflect', 'deflect', 'btele', 'btele', 'crumble', 'crumble', 'latch', 'latch', 'pull', 'pull'];
+    const pool = ['ice', 'ice', 'arrow', 'arrow', 'hole', 'hole', 'door', 'door', 'door', 'tele', 'fence', 'fence', 'sticky', 'laser', 'laser', 'invdoor', 'alldoor', 'paint', 'paint', 'key', 'key', 'exit', 'exit', 'belt', 'belt', 'deflect', 'deflect', 'btele', 'btele', 'crumble', 'crumble', 'latch', 'latch', 'pull', 'pull'].filter((m) => !allow || allow.includes(m));
     mech = [];
     const n = pick(rng, [0, 0, 1, 1, 1, 2, 2, 3]);
-    for (let tries = 0; tries < 20 && mech.length < n; tries++) { const m = pick(rng, pool); if (!mech.includes(m)) mech.push(m); }
-    colors = boxes >= 2 && rng() < 0.3 ? randInt(rng, 2, Math.min(3, boxes)) : 0;
+    for (let tries = 0; pool.length && tries < 20 && mech.length < n; tries++) { const m = pick(rng, pool); if (!mech.includes(m)) mech.push(m); }
+    colors = boxes >= 2 && rng() < 0.3 && (!allow || allow.includes('color')) ? randInt(rng, 2, Math.min(3, boxes)) : 0;
   }
   const shrink = target <= 2 ? 1 : 0;
   return {
@@ -211,7 +218,7 @@ export function rate(rows, maxStates = 300000, worth) {
   return { rows, par: r.moves, pushes: m.pushes, states: m.states, boxes: m.boxes, used: r.used, feat: L.mech, measures: m, score: c.score, tier: c.tier, label: c.label };
 }
 
-// params: { size, difficulty, feats, mix?, w?, h?, boxes? } (w, h and boxes: see configFor), opts: { seed, target (1-5, else drawn from the seed), budgetMs, maxTries, shouldStop(), onProgress(tries) }
+// params: { size, difficulty, feats, mix?, allow?, pick?, w?, h?, boxes? } (all but the first three: see configFor), opts: { seed, target (1-5, else drawn from the seed), budgetMs, maxTries, shouldStop(), onProgress(tries) }
 // (maxTries: stop after that many rooms, for repeatable benchmarks and tests)
 // Returns { rows, par, pushes, states, boxes, used, score, tier, label, exact, tries } or null when stopped early.
 export function generateLevel(params, opts = {}) {
@@ -250,6 +257,8 @@ export function generateLevel(params, opts = {}) {
       // the requested features, and every special tile on the map, must really be used by the solution
       if (r.feat.some((m) => m !== 'color' && !r.used.includes(m))) continue;
       if (p.feats.some((f) => !r.used.includes(f))) continue;
+      // (a pick that a level of this difficulty cannot use: after most of the time a plain one will do)
+      if (p.pick?.length && !p.pick.some((f) => r.used.includes(f)) && Date.now() - t0 < budget * 0.7) continue;
       if (decorative(r, sc.maxStates * 2)) continue;
       const exact = isExact(r.tier);
       if (better(r.tier, r.score)) best = { ...r, dist: distance(r.tier), exact };

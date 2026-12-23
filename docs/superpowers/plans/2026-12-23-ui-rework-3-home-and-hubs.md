@@ -24,7 +24,9 @@ Light look). Boards named there; `docs/ui-style.md` holds the rules.
 - "New level" must not change by itself for anyone (design, Endless and its Options).
 - Daily, holiday and shipped levels do not change: same seeds give the same levels as before.
 - Players without a username are in no list and no count.
-- Every task: failing test first, `pnpm typecheck`, tests near it, a look in the browser, a changeset where players notice, one commit or more.
+- The work happens on the branch `ui-rework`; independent tasks go to sub-agents in their own worktrees at the same time (the owner's wish). Every task
+  writes its tests, but nobody runs them before a commit: they run once, all together, in Task 12. Then `main` is fast-forwarded (no merge commit).
+- Every task: a look in the browser, a changeset where players notice, one commit or more.
 
 ## Review Focus
 

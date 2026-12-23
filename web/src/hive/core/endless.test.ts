@@ -106,3 +106,29 @@ test('a small Hard with counts only holds a step of its own grade too', () => {
     expect([rating.tier, lean(rating, 3)], `seed ${seed}`).toEqual([3, false]);
   }
 });
+
+test('with everything allowed the same seed gives the same level as without a list', async () => {
+  const { CUSTOM } = await import('./endless.js');
+  for (const seed of [1, 2, 3]) expect(makeEndless({ tier: 2, seed, allow: CUSTOM })).toEqual(makeEndless({ tier: 2, seed }));
+});
+
+test('Surprise me: a clue switched off never comes; without line clues no line runs and no holes', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    for (const f of makeEndless({ tier: 2, seed, allow: ['radius', 'patch', 'hole', 'lineRun'] })!.features) expect(['count', 'radius', 'patch']).toContain(f);
+  }
+  expect(makeEndless({ tier: 2, seed: 1, allow: [] })!.features).toEqual(['count']);
+});
+
+test('Only my pick: nothing else, and at least one where the tier carries it', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const f = makeEndless({ tier: 2, seed, pick: ['radius', 'patch', 'hidden'] })!.features;
+    expect(f.length).toBeGreaterThan(1);
+    for (const x of f) expect(['count', 'radius', 'patch', 'hidden']).toContain(x);
+  }
+  expect(makeEndless({ tier: 3, seed: 1, pick: [] })!.features).toEqual(['count']);
+});
+
+test('an Extreme has every kind of clue, whatever is picked', () => {
+  const l = makeEndless({ tier: 6, seed: 1, pick: ['radius'], timeMs: 1500 });
+  if (l) for (const f of ['radius', 'line', 'patch', 'hole']) expect(l.features).toContain(f);
+});

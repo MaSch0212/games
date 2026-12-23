@@ -5811,21 +5811,25 @@ C C C C C
 	};
 	/**
 	* The light pipeline on one seed: the generator's result (see candidate) for an Endless level of `target`. `choice`
-	* ("Play custom": a list from CUSTOM, maybe empty): the level gets one of its features (none: plain bubbles) and bombs
-	* if it names them, in every phase; without it the features are drawn by chance (only while `features`).
+	* (a list from CUSTOM, maybe empty): the level gets one of its features (none: plain bubbles) and bombs if it names
+	* them, in every phase; without it the features are drawn by chance (only while `features`). `allow` (Endless Options,
+	* "Surprise me"): chance draws from these alone. `pick` ("Only my pick"): as `choice`, but its bombs come in every other
+	* level when there is something else to have.
 	*/
-	function lightCandidate(target, seed, { features = true, choice = null, collect = false, tests = true, deadline = 1e400, cfg = ENDLESS } = {}) {
+	function lightCandidate(target, seed, { features = true, choice: given = null, allow = null, pick = null, collect = false, tests = true, deadline = 1e400, cfg = ENDLESS } = {}) {
 		const u = (k) => rand((seed * 0x9e3779b1 ^ Math.imul(k, 0x9e3779b9)) >>> 0)[1];
+		const choice = pick ? pick.filter((f) => f !== "bomb" || pick.length === 1 || u(16) < .5) : given;
+		const may = allow ? cfg.features.filter((f) => allow.includes(f)) : cfg.features;
 		const own = choice?.filter((f) => f !== "bomb");
-		const feature = own ? own.length ? own[Math.floor(u(12) * own.length)] : null : features && u(11) < cfg.featureChance[target - 1] ? cfg.features[Math.floor(u(12) * cfg.features.length)] : null;
-		const bomb = choice ? choice.includes("bomb") : features && u(13) < cfg.bombChance[target - 1];
+		const feature = own ? own.length ? own[Math.floor(u(12) * own.length)] : null : features && u(11) < cfg.featureChance[target - 1] ? may[Math.floor(u(12) * may.length)] ?? null : null;
+		const bomb = choice ? choice.includes("bomb") : features && (!allow || allow.includes("bomb")) && u(13) < cfg.bombChance[target - 1];
 		const heavy = !!feature && features && !collect && u(15) < (cfg.heavy?.[feature]?.[target - 1] ?? 0);
 		return candidate(target, seed, {
 			feature,
 			count: heavy ? null : feature ? COUNT[feature][target - 1][0] + Math.floor(u(14) * (COUNT[feature][target - 1][1] - COUNT[feature][target - 1][0] + 1)) : null,
 			heavy,
 			bomb,
-			stones: choice ? choice.includes("stone") : true,
+			stones: choice ? choice.includes("stone") : !allow || allow.includes("stone"),
 			powers: !!cfg.powers,
 			beam: cfg.beam,
 			mode: "light",
@@ -5837,10 +5841,10 @@ C C C C C
 	/**
 	* A level for `target` within `budgetMs` (default ENDLESS.budgetMs of the tier): { cols, seed, rows, shots, par,
 	* points, stars, solution, tier, label, exact, tries } or null. `now` can be given (tests).
-	* `choice`: see lightCandidate.
-	* @param {{ target: number, seed0: number, budgetMs?: number, choice?: string[] | null, now?: () => number, onProgress?: (tries: number) => void }} opts
+	* `choice`, `allow`, `pick`: see lightCandidate.
+	* @param {{ target: number, seed0: number, budgetMs?: number, choice?: string[] | null, allow?: string[] | null, pick?: string[] | null, now?: () => number, onProgress?: (tries: number) => void }} opts
 	*/
-	function generateLevel({ target, seed0, budgetMs = ENDLESS.budgetMs[target - 1], choice = null, now = () => Date.now(), onProgress, cfg = ENDLESS }) {
+	function generateLevel({ target, seed0, budgetMs = ENDLESS.budgetMs[target - 1], choice = null, allow = null, pick = null, now = () => Date.now(), onProgress, cfg = ENDLESS }) {
 		const start = now(), end = start + budgetMs, relax = start + budgetMs * cfg.relaxAt;
 		let seed = seed0 >>> 0, best = null, tries = 0;
 		const better = (a, b) => !b || a.why.length < b.why.length || a.why.length === b.why.length && a.level.q > b.level.q;
@@ -5858,6 +5862,8 @@ C C C C C
 			const r = lightCandidate(target, seed, {
 				features: !relaxed,
 				choice,
+				allow,
+				pick,
 				collect: relaxed,
 				deadline,
 				cfg
@@ -5874,6 +5880,8 @@ C C C C C
 			const r = lightCandidate(target, seed, {
 				features: false,
 				choice,
+				allow,
+				pick,
 				collect: true,
 				tests: false,
 				cfg

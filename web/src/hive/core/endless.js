@@ -7,7 +7,7 @@ import { EXTREME, lean } from './classify.js';
 import { featuresFor } from './features.js';
 import { generate } from './generator.js';
 import { parSeconds } from './par.js';
-import { makeRng, pick } from './random.js';
+import { makeRng, pick as pickOne } from './random.js';
 import { parse } from './rules.js';
 import { sizeFor } from './sizes.js';
 
@@ -43,6 +43,12 @@ export function randomFeatures(random) {
   return f;
 }
 
+/** Of the player's own pick, what this level gets: at least one, and mostly most of them. */
+export function someOf(own, random) {
+  const f = own.filter(() => random() < 0.7);
+  return f.length || !own.length ? f : [own[Math.floor(random() * own.length)]];
+}
+
 /** The features a level is made with: counts, then the chosen ones (line runs and holes bring line clues along). */
 export function featuresOf(choice) {
   const f = new Set(['count', ...choice]);
@@ -67,17 +73,21 @@ export function pickTiling(rng, on) {
  * them; `exact`: whether it hit the tier; `tilings`: those switched on (one drawn per level, sizes.js maps its board);
  * `size`: one of BOARD_SIZES ('auto' or none: one of the tier's own). Extreme (tier 6): a level rated Master and
  * marked `extreme` when it holds what an Extreme asks for (else it is the Master, or less, that was found).
- * @param {{ tier: number, features?: string[] | null, seed?: number, timeMs?: number, tilings?: string[], size?: string }} opts
+ * `allow` (Options, "Surprise me"): the features drawn are among these alone (line runs and holes only with line clues).
+ * `pick` ("Only my pick"): some of these, as many kinds as the tier carries; `[]`: counts only.
+ * @param {{ tier: number, features?: string[] | null, allow?: string[] | null, pick?: string[] | null, seed?: number, timeMs?: number, tilings?: string[], size?: string }} opts
  */
-export function makeEndless({ tier, features = null, seed = 1, timeMs = BUDGET[tier - 1], tilings = ['hex'], size = 'auto' }) {
+export function makeEndless({ tier, features = null, allow = null, pick = null, seed = 1, timeMs = BUDGET[tier - 1], tilings = ['hex'], size = 'auto' }) {
   const rng = makeRng(seed);
   // (drawn also when a size is given: the same seed then makes the same clues and tiling)
-  const drawn = pick(rng, SIZES[Math.min(tier, 5)]);
+  const drawn = pickOne(rng, SIZES[Math.min(tier, 5)]);
   const [hw, hh] = BOARD_SIZES[size] ?? drawn;
   // (drawn clues keep to what the tier carries, features.js featuresFor; a player's own choice stays as it is)
   // An Extreme has every kind of clue, whatever was chosen: its hardest steps are three clues of three kinds, and with
   // few kinds a level holds one or two of them at most (counts only: one in forty tries held more than one)
-  const feats = tier >= EXTREME ? featuresOf(CUSTOM) : features ? featuresOf(features) : featuresFor(tier, featuresOf(randomFeatures(rng)), rng);
+  const may = (f) => !allow || (allow.includes(f) && (allow.includes('line') || (f !== 'lineRun' && f !== 'hole')));
+  const feats = tier >= EXTREME ? featuresOf(CUSTOM) : features ? featuresOf(features)
+    : featuresFor(tier, featuresOf(pick ? someOf(pick, rng) : randomFeatures(rng).filter(may)), rng);
   const tiling = pickTiling(rng, tilings), { w, h } = sizeFor(tiling, hw, hh);
   // (an Extreme is the hardest of many tries: it takes all it gets within its time unless one holds enough)
   // (a small Hard often has no step of its own grade: with counts only 30 of 72 had none after the usual 80 tries, all
