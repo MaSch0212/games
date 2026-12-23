@@ -16,7 +16,11 @@ test('nothing lies over the top edge', () => {
   expect(page.body.firstElementChild?.id).toBe('app');
 });
 
-test('the page is as high as the screen there: until it is, iOS keeps the window one status bar too short', () => {
-  const app = /@supports \(-webkit-touch-callout: none\) \{\s*@media \(display-mode: standalone\) \{([\s\S]*?)\n {4}\}/.exec(base)?.[1];
-  expect(app).toMatch(/html, body \{ min-height: 100lvh; \}/);
+test.each([[true, 'ios'], [false, undefined], [undefined, undefined]])('opened from the home screen (%s): the page is as high as the screen, or iOS keeps the window one status bar too short', (standalone, app) => {
+  // not by the media query display-mode: without a manifest (the dev server) iOS says it is a browser there
+  const root = { dataset: {} as DOMStringMap };
+  const fake = { documentElement: root, querySelector: () => ({ setAttribute() {} }) };
+  new Function('document', 'navigator', 'window', 'localStorage', page.querySelector('script:not([src])')!.textContent!)(fake, { standalone }, {}, { getItem: () => null });
+  expect(root.dataset.app).toBe(app);
+  expect(base).toMatch(/:root\[data-app="ios"\], :root\[data-app="ios"\] body \{ min-height: 100lvh; \}/);
 });

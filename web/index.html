@@ -19,6 +19,7 @@
       try { t = localStorage.getItem('games.theme'); } catch (e) { /* storage unavailable */ }
       if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
       document.documentElement.dataset.theme = t;
+      if (navigator.standalone === true) document.documentElement.dataset.app = 'ios'; // opened from the home screen of an iPhone or iPad (styles/base.css)
       document.querySelector('meta[name="theme-color"]').setAttribute('content', t === 'light' ? '#eef1f7' : '#14171f');
     })();
   </script>
