@@ -50,7 +50,9 @@ const FADE_MS = 450;
 /** Pim's tile, CSS pixels (he stands in the stage's lower left corner, over the board): grows with the stage. */
 const PIM_MIN = 64, PIM_MAX = 148, PIM_OF = 0.162; // (of the stage's shorter side)
 /** The largest a cell is drawn to fit (its radius, CSS pixels): small levels do not fill the screen with huge cells. */
-const FIT_MAX = 57, FIT_SMALL = 40; // in a play area; in the help's and the editor's boards
+const FIT_MAX = 57, FIT_SMALL = 40; // in a play area; in the editor's and small boards
+/** In the help's scenes, whose boards are only a few cells wide: a share of the scene's width, up to this. */
+const FIT_HELP = 55, HELP_OF = 0.139;
 /** The most a cell grows when zoomed in, CSS pixels across. */
 const MAX_CELL = 160, MAX_SMALL = 96;
 
@@ -157,7 +159,7 @@ export function lineText(board, line) {
  * outlines; every cell shows what it holds (a capped one under a see-through cap), setBoard() swaps the board of the
  * same frame, setSlots() shows the spots a line clue may go, frameView() brings positions into view, and pick() tells
  * what is under a point. opts.edge: CSS px kept clear round the board (4; more where a tip's ring, which glows past its
- * cell, may be at the very edge). Returns the renderer's methods; the caller owns
+ * cell, may be at the very edge). opts.help: a scene of the help. Returns the renderer's methods; the caller owns
  * the play state and passes it with load().
  */
 export function createRenderer(canvas, stage, board, opts = {}) {
@@ -165,6 +167,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const layer = document.createElement('canvas');
   const lctx = layer.getContext('2d');
   const edge = opts.edge ?? 4;
+  /** The largest a cell may be to fit. */
+  const fitMost = () => (opts.help ? Math.min(FIT_HELP, W * HELP_OF) : opts.silent ? FIT_SMALL : FIT_MAX);
   let C = PALETTE[theme()];
   // the help cards' small boards stay plain: they show what a cell means
   const deco = opts.silent ? null : holiday();
@@ -322,7 +326,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     for (const cv of [canvas, layer]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
     const before = unit();
-    fit = fitted = Math.max(4, Math.min((W - IL - IR - 2 * edge) / BW, (H - IT - IB - 2 * edge) / BH, opts.silent ? FIT_SMALL : FIT_MAX));
+    fit = fitted = Math.max(4, Math.min((W - IL - IR - 2 * edge) / BW, (H - IT - IB - 2 * edge) / BH, fitMost()));
     zoom = Math.min(zoom, maxZoom());
     if (before !== unit()) sprites.clear();
     if (focusOn) applyFocus();

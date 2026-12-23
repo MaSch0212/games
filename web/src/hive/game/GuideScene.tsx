@@ -60,7 +60,7 @@ export function GuideScene(props: { tech: string; example: unknown; active: () =
     again = () => { if (r) void show(props.step()); };
     createEffect(on([props.active, props.step], ([active, step]) => {
       if (!active) { stop(); return; }
-      r ??= createRenderer(canvas, stage, board, { silent: true, edge: 12 });
+      r ??= createRenderer(canvas, stage, board, { silent: true, help: true, edge: 12 });
       void show(step);
     }));
     onCleanup(stop);
