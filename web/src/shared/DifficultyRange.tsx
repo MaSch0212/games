@@ -11,11 +11,11 @@ const { t } = createI18n({
 export type TierRange = [number, number];
 export const FULL_RANGE: TierRange = [1, 5];
 
-/** A range read from storage: two tiers 1-5, the lower first; anything else is the full range. */
-export function rangeOf(v: unknown): TierRange {
+/** A range read from storage: two tiers from 1 to `top` (6: Hive's Extreme), the lower first; anything else is Easy to Master. */
+export function rangeOf(v: unknown, top = 5): TierRange {
   if (!Array.isArray(v) || v.length !== 2) return [...FULL_RANGE];
   const [a, b] = v.map((x) => Math.round(Number(x)));
-  return a >= 1 && b <= 5 && a <= b ? [a, b] : [...FULL_RANGE];
+  return a >= 1 && b <= top && a <= b ? [a, b] : [...FULL_RANGE];
 }
 
 /** A tier drawn at random from the range, each as likely. */
