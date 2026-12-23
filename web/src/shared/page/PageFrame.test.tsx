@@ -1,10 +1,11 @@
+import { tighten } from '../ui/FixedValue';
 import { A, Route, Router } from '@solidjs/router';
 import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { useCameFrom } from '../BackLink';
 import { watchLayout } from '../layout';
-import { nameSize, tighten, PageFrame, type PageTab } from './PageFrame';
+import { nameSize, PageFrame, type PageTab } from './PageFrame';
 
 const was = [innerWidth, innerHeight];
 const SIZE = { phone: [390, 844], tablet: [820, 1180], 'phone-side': [844, 390], 'tablet-side': [1180, 820], desktop: [1440, 900] } as const;

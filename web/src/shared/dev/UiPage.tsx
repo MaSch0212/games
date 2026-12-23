@@ -16,6 +16,7 @@ import { TextField } from '../ui/TextField';
 import { Toggle } from '../ui/Toggle';
 import { RangeBar, type Range } from '../ui/RangeBar';
 import { Drawer } from '../ui/Drawer';
+import { PlayExample } from './PlayExample';
 import { Menu, MenuItem, MenuLine } from '../ui/Menu';
 import { Dialog } from '../ui/Dialog';
 import { ask, QuestionHost } from '../ui/Question';
@@ -169,7 +170,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       </>
     );
   } },
-  { name: 'PageFrame, BackButton', view: () => <div class="ui-page-row"><BackButton href="/" label="Games" /><Button href="/dev/ui?page=1">A whole page in the frame</Button></div> },
+  { name: 'PageFrame, BackButton', view: () => <div class="ui-page-row"><BackButton href="/" label="Games" /><Button href="/dev/ui?page=1">A whole page in the frame</Button><Button href="/dev/ui?play=1">A play area</Button></div> },
   { name: 'HolidayEdge', view: () => (
     <div class="ui-page-holidays">
       <div class="ui-page-lights"><HolidayTop on="christmas" /></div>
@@ -196,7 +197,7 @@ function Example() {
 
 export default function UiPage() {
   const [query] = useSearchParams();
-  return <Show when={query.page === undefined} fallback={<Example />}><Parts /></Show>;
+  return <Show when={query.play === undefined} fallback={<PlayExample />}><Show when={query.page === undefined} fallback={<Example />}><Parts /></Show></Show>;
 }
 
 function Parts() {

@@ -1,0 +1,7 @@
+.ui-example-board { position: absolute; inset: 0; border-radius: 14px; background: repeating-conic-gradient(var(--ui-raised-bottom) 0 25%, var(--ui-raised-top) 0 50%) 0 0 / 84px 84px; }
+.ui-example-pad { display: grid; grid-template-columns: repeat(3, 54px); gap: 6px; }
+.ui-example-pad .ui-btn { width: 54px; height: 54px; }
+.ui-example-pad :first-child { grid-column: 2; }
+.ui-example-pad :nth-child(2) { grid-column: 1; }
+[data-play="phone-side"] .ui-example-pad { grid-template-columns: repeat(3, 48px); gap: 5px; }
+[data-play="phone-side"] .ui-example-pad .ui-btn { width: 48px; height: 48px; }

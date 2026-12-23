@@ -1,6 +1,6 @@
 import { render } from '@solidjs/testing-library';
 import { expect, test } from 'vitest';
-import { fitScale, FixedValue } from './FixedValue';
+import { fitScale, fitText, FixedValue } from './FixedValue';
 
 test('a longer value gets smaller, never bigger', () => {
   expect(fitScale(60, 60)).toBe(1);
@@ -15,4 +15,10 @@ test('only the value is read out', () => {
   expect(usual.textContent).toBe('59:59');
   usual.remove();
   expect(container.textContent).toBe('1:23:45');
+});
+
+test('a text gets smaller to fit, then takes two lines', () => {
+  expect(fitText(100, 90, 18, 14)).toEqual({ px: 18, lines: 1 });
+  expect(fitText(100, 120, 18, 14)).toEqual({ px: 15, lines: 1 });
+  expect(fitText(100, 200, 18, 14)).toEqual({ px: 14, lines: 2 });
 });

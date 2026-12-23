@@ -8,7 +8,7 @@ import { createI18n } from '../i18n';
 import { layout, type Layout } from '../layout';
 import { Button } from '../ui/Button';
 import { stepTo } from '../ui/Choice';
-import { fitScale } from '../ui/FixedValue';
+import { fitText, tighten } from '../ui/FixedValue';
 import { Menu, MenuItem } from '../ui/Menu';
 import { filled } from '../slot';
 import { BackButton } from './BackButton';
@@ -26,15 +26,8 @@ const PLACE: Record<Layout, 'bottom' | 'left' | 'bar'> = { phone: 'bottom', tabl
 
 /** How large a tab's name is written: 13 px, less for a name too wide for its tab, 11 px and on two lines at the least. */
 export function nameSize(box: number, text: number): { px: number; wrap: boolean } {
-  const px = 13 * fitScale(box, text);
-  return px < 11 ? { px: 11, wrap: true } : { px, wrap: false };
-}
-
-/** The least of the levels 0 to 3 of a tight bar that `fits`: closer tabs, then no name at the way back, then smaller tab names. */
-export function tighten(fits: (level: number) => boolean): number {
-  let level = 0;
-  while (level < 3 && !fits(level)) level++;
-  return level;
+  const { px, lines } = fitText(box, text, 13, 11);
+  return { px, wrap: lines === 2 };
 }
 
 const plain = (name: string) => name.replace(/\u00AD/g, '');

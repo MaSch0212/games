@@ -1,0 +1,37 @@
+// A play area in the frame, without a game: /dev/ui?play. More: ?pad (arrow buttons), ?name=…, ?tools=3, ?left.
+import { useSearchParams } from '@solidjs/router';
+import { createSignal, Show } from 'solid-js';
+import { usePageClass } from '../page';
+import { setLeftHanded } from '../prefs';
+import type { Result } from '../play/Others';
+import { useOthers } from '../play/Others';
+import { PlayFrame, Tool, Value } from '../play/PlayFrame';
+import type { PlayMenu } from '../play/PlayMenu';
+import { Button } from '../ui/Button';
+import { Stars } from '../ui/Signs';
+import './play-example.css';
+
+const NAMES = ['Robin', 'Mika', 'Lou', 'Pim', 'Sascha', 'Kim', 'Toni', 'Alex', 'Chris', 'Noa'];
+const entries: Result[] = NAMES.map((username, i) => ({ rank: i + 1, username, moves: 64 + i * 3, stars: i < 3 ? 3 : i < 7 ? 2 : 1, me: i === 3, flawless: i < 2, optimal: i === 0 }));
+type Menu = Parameters<typeof PlayMenu>[0];
+
+export function PlayExample() {
+  usePageClass('game', 'Play area');
+  const [q] = useSearchParams<{ pad?: string; name?: string; tools?: string; left?: string; moves?: string }>();
+  if (q.left !== undefined) setLeftHanded(q.left !== '0');
+  const [open, setOpen] = createSignal(false);
+  const others = { ...useOthers(() => null, { result: (r) => `${r.moves} moves`, badges: ['Flawless', 'Optimal'] }), results: () => ({ par: 64, solved: 23, me: entries[3], entries }) };
+  const menu: Pick<Menu, 'goals' | 'best' | 'others' | 'restart' | 'help' | 'edit' | 'resume' | 'onApp'> = {
+    goals: [{ icon: <Stars n={3} size={18} />, text: 'up to 66 moves' }], best: { stars: <Stars n={2} size={15} />, text: '71 moves' }, others,
+    restart: { onRestart: () => {}, sure: () => true }, help: () => {}, edit: () => {}, resume: 'Keep playing', onApp: () => {},
+  };
+  return (
+    <PlayFrame back={{ href: '/dev/ui', label: 'Levels' }} level={{ kind: q.name ? undefined : 'Level', name: q.name ?? '60', tier: 4, tierName: 'Expert' }} menu={menu} menuOpen={open()} onMenu={setOpen}
+      values={<Value name="Moves" value={q.moves ?? '3'} usual="999" />}
+      bar={<Tool icon="rotate-ccw" name="Restart" keys="R" />}
+      tools={<><Show when={q.tools === '3'}><Tool icon="magnet" name="Pull" count={2} keys="P" /></Show><Tool icon="lightbulb" name="Tip" count={1} keys="T" /><Tool icon="undo-2" name="Undo" keys="Z" kind="gold" /></>}
+      pad={q.pad === undefined ? undefined : <div class="ui-example-pad"><Button shape="tile" icon="chevron-up" label="Up" /><Button shape="tile" icon="chevron-left" label="Left" /><Button shape="tile" icon="chevron-down" label="Down" /><Button shape="tile" icon="chevron-right" label="Right" /></div>}>
+      <div class="ui-example-board" />
+    </PlayFrame>
+  );
+}

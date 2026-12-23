@@ -9,7 +9,7 @@ import './drawer.css';
 
 const { t } = createI18n({ en: { close: 'Close' }, de: { close: 'Schließen' } });
 
-type DrawerProps = { label: string; opener?: HTMLElement; onClose: () => void; children: JSX.Element };
+type DrawerProps = { label: string; class?: string; opener?: HTMLElement; onClose: () => void; children: JSX.Element };
 const FAR = 80; // px: dragged this far down it closes
 
 function Body(props: DrawerProps) {
@@ -29,7 +29,7 @@ function Body(props: DrawerProps) {
   return (
     <>
       <div class="ui-veil" onClick={() => dismiss(overlay)} />
-      <div class="ui-drawer" ref={el} role="dialog" aria-modal="true" aria-label={props.label} tabIndex={-1}
+      <div class={`ui-drawer ${props.class ?? ''}`.trim()} ref={el} role="dialog" aria-modal="true" aria-label={props.label} tabIndex={-1}
         style={{ transform: pull() ? `translateY(${pull()}px)` : undefined }}>
         <button type="button" class="ui-drawer-grip" aria-label={t('close')} data-sfx="none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={tap}><i /></button>
         <div class="ui-drawer-in">{props.children}</div>

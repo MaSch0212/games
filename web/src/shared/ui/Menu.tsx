@@ -20,7 +20,7 @@ export function placeMenu(anchor: DOMRect, menu: Size, win: Size): { left: numbe
 
 const Close = createContext<() => void>(() => {});
 
-type MenuProps = { anchor: HTMLElement; label: string; role?: 'menu' | 'dialog'; width?: number; onClose: () => void; children: JSX.Element };
+type MenuProps = { anchor: HTMLElement; label: string; class?: string; role?: 'menu' | 'dialog'; width?: number; onClose: () => void; children: JSX.Element };
 
 function Body(props: MenuProps) {
   let el!: HTMLDivElement;
@@ -47,7 +47,7 @@ function Body(props: MenuProps) {
   return (
     <>
       <div class="ui-menu-veil" onClick={() => dismiss(overlay)} />
-      <div class="ui-menu" ref={el} role={props.role ?? 'menu'} aria-label={props.label} tabIndex={-1} onKeyDown={key} classList={{ 'ui-menu-above': at()?.above }}
+      <div class={`ui-menu ${at()?.above ? 'ui-menu-above' : ''} ${props.class ?? ''}`.replace(/\s+/g, ' ').trim()} ref={el} role={props.role ?? 'menu'} aria-label={props.label} tabIndex={-1} onKeyDown={key}
         style={{ left: `${at()?.left ?? 0}px`, top: `${at()?.top ?? 0}px`, width: props.width ? `${props.width}px` : undefined, '--tip': `${at() ? tip() : 0}px` }}>
         <span class="ui-menu-tip" aria-hidden="true" />
         <div class="ui-menu-in"><Close.Provider value={() => props.onClose()}>{props.children}</Close.Provider></div>

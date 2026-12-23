@@ -242,6 +242,23 @@ What a holiday puts on the edge of the page's first card: `<Card edge={<HolidayE
 A holiday's own card (its levels): `<Card class="ui-holiday-card">` with `data-holiday` on it or around it; its colours stand at the end of
 `tokens.css`. A new holiday needs a picture in `EDGE` and its three colours; `HolidayEdge.test.tsx` fails without them.
 
+### `PlayFrame`
+
+The frame of every play area: way back, level, numbers, More and the tools round the board. A game hands over words, `Value`s, `Tool`s and its
+board and never asks for the layout; only `play-frame.css` moves things, so a phone can be turned in the middle of a level. The tool used most
+is gold and stands last; at most four. `Value` needs `usual`, the longest common value ("59:59"), because nothing may move. A long name gets
+smaller, then takes two lines, then ends in "…"; `full` stands in More. `under`: the board lies under everything and can be moved. Messages
+are a `Bubble` at their button. An example: `/dev/ui?play=1` (`&pad`, `&tools=3`, `&left`, `&name=…`).
+
+### `PlayMenu`
+
+More: the level's own things first, the app's below the line. A drawer for fingers, a menu on a desktop, whose bar has Restart already.
+`PlayFrame` opens it. A game adds lines to `goals`, never a new kind of content.
+
+### `Others`
+
+"How others did": `useOthers(url, words)`, the line and the list. In More and in the win dialog. Players without a username are nowhere in it.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and
