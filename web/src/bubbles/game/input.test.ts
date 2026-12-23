@@ -127,9 +127,12 @@ test('the keyboard reaches the buttons: Tab is the page\'s, Space and Enter pres
   const button = document.body.appendChild(document.createElement('button')), field = document.body.appendChild(document.createElement('input'));
   /** Whether the game left the key alone. */
   const free = (key: string, on: EventTarget = window) => on.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+  button.focus();
   expect([free('Tab'), free(' ', button), free('Enter', button), free('s', field), free('ArrowLeft', field)]).toEqual([true, true, true, true, true]);
   expect([h.fire.mock.calls.length, h.swap.mock.calls.length, h.setAim.mock.calls.length]).toEqual([0, 0, 0]);
   expect([free(' '), free('Enter'), free('s'), free('x', button), free('ArrowLeft', button)]).toEqual([false, false, false, false, false]);
   expect([h.fire.mock.calls.length, h.swap.mock.calls.length, h.setAim.mock.calls.length]).toEqual([2, 2, 1]);
+  vi.spyOn(button, 'matches').mockReturnValue(false); // clicked with the mouse: focused, but not :focus-visible
+  expect([free(' ', button), h.fire.mock.calls.length]).toEqual([false, 3]);
   button.remove(); field.remove(); stop();
 });

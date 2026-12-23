@@ -41,10 +41,11 @@ export function liftAim(track: Sample[], up: { t: number; x: number; y: number }
 }
 
 const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT']), PRESSED = new Set(['BUTTON', 'A']);
-/** Whether a key belongs to what has the focus: any in a field, Space and Enter on a button or a link (as Hive's gameKey). */
+/** Whether a key belongs to what has the focus: any in a field, Space and Enter on a button or a link reached with the keyboard. One
+ * clicked with the mouse keeps the focus too, but whoever aims with the mouse wants Space to shoot. */
 function forElement(e: KeyboardEvent): boolean {
   const el = e.target as HTMLElement | null;
-  return !!el && (FIELDS.has(el.tagName) || el.isContentEditable || ((e.key === ' ' || e.key === 'Enter') && PRESSED.has(el.tagName)));
+  return !!el && (FIELDS.has(el.tagName) || el.isContentEditable || ((e.key === ' ' || e.key === 'Enter') && PRESSED.has(el.tagName) && el.matches(':focus-visible')));
 }
 
 /** Listens on the canvas and the window; returns what stops listening. */

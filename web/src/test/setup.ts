@@ -18,3 +18,6 @@ afterEach(() => {
 
 // jsdom has no canvas; the renderer treats a missing context as "draw nothing"
 HTMLCanvasElement.prototype.getContext = () => null;
+
+// jsdom has no scrolling of an element
+Element.prototype.scrollTo ??= () => {};
