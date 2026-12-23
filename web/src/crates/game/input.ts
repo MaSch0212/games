@@ -68,7 +68,7 @@ export function bindInput(board: HTMLElement, h: InputHandlers): () => void {
     }, HOLD);
   };
   const ignored = (target: EventTarget | null) =>
-    target instanceof Element && !!target.closest('button, a, input, select, textarea, label, .ui-bubble, .overlay, [role="menu"], [role="dialog"]');
+    target instanceof Element && !!target.closest('button, a, input, select, textarea, label, .ui-bubble, [role="menu"], [role="dialog"]');
   on(window, 'pointerdown', (e: PointerEvent) => {
     if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     release();

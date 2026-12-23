@@ -12,6 +12,7 @@ import { setTesting } from '../../crates/state/testing';
 import { progress } from '../state/progress';
 import { save } from '../state/save';
 import { reloadAccount } from '../../shared/account';
+import { Dialog } from '../../shared/ui/Dialog';
 
 const drawn = vi.hoisted(() => ({ hit: null as unknown, hidden: false, tip: null as null | { wrong?: boolean } }));
 vi.mock('./renderer.js', async (all) => ({
@@ -158,12 +159,11 @@ test('the keys do nothing beneath a dialog of the app itself', async () => {
   size(1440, 900, false);
   await open();
   say(caps()[0], !!board.honey[caps()[0]]);
-  const notice = document.body.appendChild(document.createElement('div')); // the beta's notice, the sound setup, …
-  notice.className = 'overlay beta-notice';
+  const notice = render(() => <Dialog label="Beta">Beta</Dialog>); // the beta's notice, the sound setup, …
   try {
     fireEvent.keyDown(window, { key: 'p' });
     expect(button(/^Pause/).getAttribute('aria-pressed')).toBe('false');
-  } finally { notice.remove(); }
+  } finally { notice.unmount(); }
   fireEvent.keyDown(window, { key: 'p' });
   expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.getAttribute('aria-label'))).toEqual(['Resume']);
 });

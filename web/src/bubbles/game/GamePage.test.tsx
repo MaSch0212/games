@@ -7,6 +7,7 @@ import { initialState, loadLevel, shoot } from '../core/engine.js';
 import type { BubbleLevel } from '../levels';
 import { save } from '../state/save';
 import { reloadAccount } from '../../shared/account';
+import { Dialog } from '../../shared/ui/Dialog';
 import { Game } from './Game';
 
 watchLayout();
@@ -147,12 +148,11 @@ test('signed in, the win goes to the server before the results of others are ask
 
 test('the keys do nothing beneath a dialog of the app itself', () => {
   open();
-  const notice = document.body.appendChild(document.createElement('div')); // the beta's notice, the sound setup, …
-  notice.className = 'overlay beta-notice';
+  const notice = render(() => <Dialog label="Beta">Beta</Dialog>); // the beta's notice, the sound setup, …
   try {
     key(' '); key('r');
     expect(plate()).toBe('9 left');
-  } finally { notice.remove(); }
+  } finally { notice.unmount(); }
   key(' ');
   expect(plate()).toBe('8 left');
 });

@@ -17,7 +17,6 @@
 .ui-ws-note { margin: -4px 6px 2px; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.4; }
 .ui-ws-account { display: flex; align-items: center; gap: var(--ui-s3); margin: 4px 0 0; color: var(--ui-muted); font-size: var(--ui-f-small); line-height: 1.4; }
 .ui-ws-account > span { flex: 1; }
-.ui-ws-share { position: relative; z-index: var(--ui-z-over); }
 
 .ui-ws-find { display: flex; gap: 10px; min-width: 0; }
 .ui-ws-find .ui-field { flex: 1; }

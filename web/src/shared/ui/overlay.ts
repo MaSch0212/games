@@ -1,6 +1,6 @@
 // What lies over a page: menus, drawers, dialogs. They form a stack, and only the one on top hears Escape and the
-// Tab key. Each brings a veil over all that was there before, which takes the tap beside it (`dismiss`). When one closes, the focus goes back to what opened it. A page's own keys must stay quiet
-// while `overlayOpen()`, which also counts the dialogs not rebuilt yet (`.overlay`: the first start's sound, What's new, the editors').
+// Tab key. Each brings a veil over all that was there before, which takes the tap beside it (`dismiss`). When one closes,
+// the focus goes back to what opened it. A page's own keys must stay quiet while `overlayOpen()`.
 import { onCleanup, onMount } from 'solid-js';
 import { sfx } from '../audio';
 
@@ -17,11 +17,10 @@ type Overlay = {
 };
 
 const stack: Overlay[] = [];
-const oldDialog = () => !!document.querySelector('.overlay');
 /** Whether anything lies over the page: its keys do nothing then. */
-export const overlayOpen = () => stack.length > 0 || oldDialog();
+export const overlayOpen = () => stack.length > 0;
 /** Whether the one on top of everything is this one (a selector), for a key that works in it. */
-export const onTop = (which: string) => !oldDialog() && !!stack.at(-1)?.el()?.matches(which);
+export const onTop = (which: string) => !!stack.at(-1)?.el()?.matches(which);
 
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select, textarea, [tabindex]:not([tabindex="-1"])';
 const focusable = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((e) => e.tabIndex >= 0 && !e.closest('[hidden]') && e.checkVisibility?.() !== false);

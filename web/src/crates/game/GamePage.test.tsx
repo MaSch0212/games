@@ -5,6 +5,7 @@ import { save } from '../state/save';
 import { reloadAccount } from '../../shared/account';
 import { setTesting } from '../state/testing';
 import { watchLayout } from '../../shared/layout';
+import { Dialog } from '../../shared/ui/Dialog';
 
 // the first start is over: its sound setup would lie over the level and keep the keys from it
 vi.hoisted(() => localStorage.setItem('games.soundSetup', 'done'));
@@ -282,12 +283,11 @@ test('R plays a won level again, but not while the list of how others did lies o
 test('the keys do nothing beneath a dialog of the app itself', async () => {
   open('/crates/level/1');
   await vi.waitFor(() => expect(moves()).toBe('0'));
-  const notice = document.body.appendChild(document.createElement('div')); // the beta's notice, the sound setup, …
-  notice.className = 'overlay';
+  const notice = render(() => <Dialog label="Beta">Beta</Dialog>); // the beta's notice, the sound setup, …
   try {
     right(1);
     expect(moves()).toBe('0');
-  } finally { notice.remove(); }
+  } finally { notice.unmount(); }
   right(1);
   expect(moves()).toBe('1');
 });

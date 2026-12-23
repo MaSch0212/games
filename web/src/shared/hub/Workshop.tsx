@@ -2,9 +2,8 @@
 // A game says what its levels are (WorkshopGame, web/src/<game>/ui/workshop.tsx) and gets the tab's two views.
 import { useNavigate } from '@solidjs/router';
 import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, type Accessor, type JSX, type Setter } from 'solid-js';
-import { Portal } from 'solid-js/web';
 import { signedIn, signInEnabled } from '../account';
-import { useCameFrom } from '../BackLink';
+import { useCameFrom } from '../back';
 import { layout } from '../layout';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -119,8 +118,7 @@ function OwnCard<M extends OwnLevel, S extends OtherLevel>(props: Of<M, S> & { f
           </Menu>
         )}
       </Show>
-      {/* the editors' dialog, in the old look: over the page's bar and tabs */}
-      <Show when={sharing()}><Portal><div class="ui-ws-share">{shop.share(own(), () => setSharing(false))}</div></Portal></Show>
+      <Show when={sharing()}>{shop.share(own(), () => setSharing(false))}</Show>
     </>
   );
 }
