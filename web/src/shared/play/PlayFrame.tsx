@@ -51,9 +51,9 @@ export type ToolProps = {
 
 /** One of the buttons beside the board. */
 export function Tool(props: ToolProps) {
-  let holding: number | null = null; // the pointer that holds it
+  let holding: number | null = null; // the pointer that holds it: the last one pressed
   const press = (e: PointerEvent & { currentTarget: HTMLButtonElement }) => {
-    if (!props.onHold || e.button !== 0 || holding !== null) return;
+    if (!props.onHold || e.button !== 0) return;
     e.preventDefault();
     holding = e.pointerId;
     try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* a pointer the browser no longer tracks */ }
