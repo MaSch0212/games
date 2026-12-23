@@ -32,13 +32,17 @@ export function betaGameFor<G extends { path: string; beta?: boolean }>(games: G
   return games.find((g) => g.beta && (pathname === g.path || pathname.startsWith(g.path + '/'))) ?? null;
 }
 
+const told = new Set<string>(); // for storage that takes nothing: seen until the app is closed
 /** The ids of the beta games whose notice the player has seen. */
 export function betaSeen(): string[] {
-  try { return JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { return []; }
+  let kept: string[] = [];
+  try { kept = JSON.parse(localStorage.getItem(KEY) ?? '[]'); } catch { /* storage unavailable */ }
+  return [...kept, ...told];
 }
 export function markBetaSeen(id: string) {
   const seen = betaSeen();
-  if (!seen.includes(id)) localStorage.setItem(KEY, JSON.stringify([...seen, id]));
+  if (seen.includes(id)) return;
+  try { localStorage.setItem(KEY, JSON.stringify([...seen, id])); } catch { told.add(id); }
 }
 
 const [waits, setWaits] = createSignal<() => boolean>(() => false);
@@ -68,6 +72,8 @@ export function BetaNotice() {
     return Array.isArray(list) ? list : []; // anything else (an error page, a test's stand-in server) means no beta game
   });
   const [open, setOpen] = createSignal<Game | null>(null);
+  // a level is not held up by a slow connection
+  const [late, setLate] = createSignal(false), timer = setTimeout(() => setLate(true), 2000);
   /** The game whose notice is still to come on this page. */
   const due = () => { const g = betaGameFor(games() ?? [], location.pathname); return g && !betaSeen().includes(g.id) ? g : null; };
   createEffect(() => {
@@ -75,8 +81,8 @@ export function BetaNotice() {
     if (g && !soundSetupOpen()) setOpen(g); // after the first start's sound setup
   });
   // (asked each time, not told later: a game's page drawn in the same moment asks before any effect runs)
-  setWaits(() => () => games.loading || !!open() || !!due());
-  onCleanup(() => setWaits(() => () => false));
+  setWaits(() => () => (games.loading && !late()) || !!open() || !!due());
+  onCleanup(() => { clearTimeout(timer); setWaits(() => () => false); });
   const close = () => { const g = open(); if (g) markBetaSeen(g.id); setOpen(null); };
   return (
     <Show when={open()}>{(g) => <BetaDialog game={g().i18n?.[lang]?.title ?? g().title} onClose={close} />}</Show>

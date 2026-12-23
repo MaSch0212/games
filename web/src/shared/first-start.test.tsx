@@ -1,12 +1,13 @@
 import { Route, Router } from '@solidjs/router';
 import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal, Show } from 'solid-js';
-import { afterEach, expect, test, vi } from 'vitest';
-import { BetaNotice, betaSeen } from './BetaNotice';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { BetaNotice, betaNoticeOpen, betaSeen } from './BetaNotice';
 import { MuchNew } from './MuchNew';
 import { SoundSetup, soundSetupOpen } from './SoundSetup';
 
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => localStorage.clear());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
 test('the first start\'s dialogs and what a game opens come one after the other', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => [{ id: 'hive', title: 'Hive', path: '/hive', beta: true }] })));
@@ -32,4 +33,26 @@ test('the first start\'s dialogs and what a game opens come one after the other'
   expect(stay).not.toHaveBeenCalled();
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
   expect(stay).toHaveBeenCalledOnce();
+});
+
+const beta = () => render(() => <Router root={(props) => <>{props.children}<BetaNotice /></>}><Route path="*" component={() => null} /></Router>);
+
+test('a games list that hangs holds nothing up for longer than two seconds', () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
+  beta();
+  expect(betaNoticeOpen()).toBe(true);
+  vi.advanceTimersByTime(2000);
+  expect(betaNoticeOpen()).toBe(false);
+});
+
+test('the beta notice closes also when nothing can be stored', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => [{ id: 'bubbles', title: 'Bubbles', path: '/bubbles', beta: true }] })));
+  window.history.replaceState(null, '', '/bubbles');
+  beta();
+  await screen.findByRole('dialog', { name: 'Bubbles is in beta' });
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full'); });
+  fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+  expect(screen.queryByRole('dialog', { name: 'Bubbles is in beta' })).toBeNull();
+  expect(betaNoticeOpen()).toBe(false);
 });
