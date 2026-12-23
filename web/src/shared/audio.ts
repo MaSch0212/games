@@ -28,6 +28,8 @@ export type Sfx =
 
 const KEY = 'games.audio';
 export const DEFAULT_PREFS: Prefs = { sfx: { on: true, volume: 0.5 }, music: { on: true, volume: 0.25 } };
+/** The volume a channel has until the player sets another. */
+export const usualVolume = (c: Channel) => DEFAULT_PREFS[c].volume;
 
 /** How many files a sound has (picked at random: a sound heard often never repeats exactly); the rest have one. */
 const VARIANTS: Partial<Record<Sfx, number>> = { step: 5, push: 5, bump: 3, pop: 2, blast: 3, stamp: 3 };
@@ -65,7 +67,8 @@ function update(c: Channel, change: Partial<Prefs[Channel]>) {
 export const setVolume = (c: Channel, volume: number) => update(c, { volume: clamp01(volume, prefs()[c].volume), ...(volume > 0 ? { on: true } : {}) });
 export const setOn = (c: Channel, on: boolean) => update(c, { on });
 
-// The first start: both channels are muted until the player set them in the sound setup (SoundSetup.tsx).
+// The first start: both channels are muted, at their usual volumes, until the player turns them on in the sound setup
+// (SoundSetup.tsx).
 // "pending" while it is open, "done" after.
 const SETUP_KEY = 'games.soundSetup';
 const setupState = () => { try { return localStorage.getItem(SETUP_KEY); } catch { return 'done'; } };
@@ -73,8 +76,7 @@ export const soundSetupDone = () => setupState() === 'done';
 /** Mutes both channels once, at the very first start (a reload before the setup is done keeps what was set in it). */
 export function beginSoundSetup() {
   if (setupState() != null) return;
-  update('sfx', { on: false, volume: 0 });
-  update('music', { on: false, volume: 0 });
+  for (const c of ['sfx', 'music'] as const) update(c, { on: false, volume: usualVolume(c) });
   try { localStorage.setItem(SETUP_KEY, 'pending'); } catch { /* storage unavailable */ }
 }
 export function finishSoundSetup() {

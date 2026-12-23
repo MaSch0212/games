@@ -1,22 +1,28 @@
-// A sound channel's row: its switch, its volume slider and the volume in per cent. On the settings page and in the
-// question about sound the first time the app is opened (SoundAsk.tsx).
-import { audioPrefs, setOn, setVolume, sfx, type Channel } from './audio';
+// A sound channel's row: its switch, its name and volume, and the slider. In the settings and in the question about
+// sound at the first start (SoundSetup.tsx). A muted channel keeps its volume, drawn grey, so the switch always turns
+// it on at something that can be heard; moving the slider turns it on too.
+import { audioPrefs, setOn, setVolume, sfx, usualVolume, type Channel } from './audio';
 import { createI18n } from './i18n';
-import { Icon } from './Icon';
+import { Button } from './ui/Button';
+import { Slider } from './ui/Slider';
+import './volume-row.css';
 
 const { t } = createI18n({
-  en: { mute: 'Mute: {what}', unmute: 'Turn on: {what}', volume: 'Volume: {what}' },
-  de: { mute: 'Stumm: {what}', unmute: 'Einschalten: {what}', volume: 'Lautstärke: {what}' },
+  en: { mute: 'Mute: {what}', unmute: 'Turn on: {what}', volume: 'Volume: {what}', muted: 'Muted', mutedAt: '{v}, muted' },
+  de: { mute: 'Stumm: {what}', unmute: 'Einschalten: {what}', volume: 'Lautstärke: {what}', muted: 'Stumm', mutedAt: '{v}, stumm' },
 });
 
-/** A channel's switch (the speaker or note, crossed out when off), its volume and the volume in per cent. */
+/** Whether a channel can be heard. */
+export const heard = (c: Channel) => audioPrefs()[c].on && audioPrefs()[c].volume > 0;
+
+/** `icon`: the switch's while the channel is on (a speaker crossed out when it is not). */
 export function VolumeRow(props: { channel: Channel; icon: string; label: string }) {
-  const p = () => audioPrefs()[props.channel];
-  const on = () => p().on && p().volume > 0;
+  const percent = () => Math.round(audioPrefs()[props.channel].volume * 100);
+  const on = () => heard(props.channel);
   const toggle = () => {
-    setOn(props.channel, !on());
-    if (!on()) return;
-    if (p().volume <= 0) setVolume(props.channel, props.channel === 'sfx' ? 0.5 : 0.25);
+    if (on()) { setOn(props.channel, false); return; }
+    if (percent() <= 0) setVolume(props.channel, usualVolume(props.channel)); // muted by the slider, or by an older first start
+    setOn(props.channel, true);
     sfx('toggle'); // after switching on: the effects can be heard again
   };
   // The effects' volume is heard while it changes: a sound at the new volume as the slider moves (at most every 120 ms,
@@ -30,17 +36,15 @@ export function VolumeRow(props: { channel: Channel; icon: string; label: string
     sfx('pickup');
   };
   return (
-    <div class="volume-row" classList={{ off: !on() }}>
-      <button type="button" class="volume-switch" data-sfx="none" aria-pressed={!on()}
-        aria-label={t(on() ? 'mute' : 'unmute', { what: props.label })} title={t(on() ? 'mute' : 'unmute', { what: props.label })} onClick={toggle}>
-        <Icon name={on() ? props.icon : 'volume-x'} />
-      </button>
-      <span class="volume-name">{props.label}</span>
-      <input type="range" min="0" max="100" step="5" value={Math.round(p().volume * 100)} aria-label={t('volume', { what: props.label })}
-        aria-valuetext={`${Math.round(p().volume * 100)} %`}
-        onInput={(e) => { setVolume(props.channel, Number(e.currentTarget.value) / 100); preview(); }}
-        onChange={() => preview(true)} />
-      <output class="volume-value">{on() ? `${Math.round(p().volume * 100)} %` : '–'}</output>
+    <div class="ui-volume" classList={{ 'ui-volume-off': !on() }}>
+      <Button class="ui-volume-switch" shape="round" sfx="none" pressed={!on()} icon={on() ? props.icon : 'volume-x'}
+        label={t(on() ? 'mute' : 'unmute', { what: props.label })} onClick={toggle} />
+      <div class="ui-volume-main">
+        <div class="ui-volume-words"><span>{props.label}</span><span class="ui-volume-value">{on() ? `${percent()} %` : t('muted')}</span></div>
+        <Slider label={t('volume', { what: props.label })} value={percent()} min={0} max={100} step={5} muted={!on()}
+          text={(v) => (on() ? `${v} %` : t('mutedAt', { v: `${v} %` }))}
+          onChange={(v) => { setVolume(props.channel, v / 100); preview(); }} onEnd={() => preview(true)} />
+      </div>
     </div>
   );
 }

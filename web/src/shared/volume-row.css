@@ -1,0 +1,11 @@
+/* A sound channel: its switch, its name and volume, the slider below them (shared/VolumeRow.tsx). */
+.ui-volume { display: flex; align-items: center; gap: 14px; text-align: left; }
+.ui-volume .ui-volume-switch { flex: none; width: 48px; height: 48px; border-radius: var(--ui-r-tile); color: var(--ui-accent-text); }
+.ui-volume-off .ui-volume-switch, .ui-volume-off .ui-volume-switch[aria-pressed="true"] { transform: none; border-color: var(--ui-raised-line); color: var(--ui-muted); box-shadow: 0 4px 0 var(--ui-edge), var(--ui-shadow), var(--ui-shine); }
+.ui-volume .ui-volume-switch:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ui-edge), var(--ui-shine); }
+.ui-volume-main { flex: 1; min-width: 0; max-width: 420px; }
+.ui-volume-words { display: flex; justify-content: space-between; gap: var(--ui-s2); color: var(--ui-text); font-weight: 600; line-height: 1.2; }
+.ui-volume-value { flex: none; color: var(--ui-accent-text); font-size: 15px; font-variant-numeric: tabular-nums; }
+.ui-volume-off .ui-volume-value { color: var(--ui-muted); }
+/* (44 px to hit, drawn closer to the words) */
+.ui-volume .ui-slider { margin: -5px 0 -8px; }

@@ -1,21 +1,24 @@
-// The first start's sound setup: sound effects and music start muted, and a dialog lets the player turn on either or
-// both with their sliders. Asked once per
-// browser; the settings page has the same rows later. Mounted once, in the router's root (App.tsx).
-import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+// The first start's question about sound: effects and music start muted, their sliders already at the usual volumes, so
+// a tap on a speaker turns that one on. Done (Escape, or a tap beside it) keeps what is set here. Asked once per browser, before
+// the beta notice and What's new; the settings page has the same rows. Mounted once, in the router's root (App.tsx).
+import { createSignal, Show } from 'solid-js';
 import { beginSoundSetup, finishSoundSetup, soundSetupDone } from './audio';
 import { createI18n } from './i18n';
-import { Icon } from './Icon';
-import { VolumeRow } from './VolumeRow';
+import { Button } from './ui/Button';
+import { Dialog } from './ui/Dialog';
+import { Pim } from './ui/Pim';
+import { heard, VolumeRow } from './VolumeRow';
+import './sound-setup.css';
 
 const { t } = createI18n({
   en: {
-    title: 'Sound and music',
-    text: 'Both are off for now. Turn on what you would like to hear with the sliders. You can change it any time in the settings.',
+    label: 'Sound and music', title: 'Would you like some sound?',
+    text: 'Turn on what you would like to hear. You can change it any time in Settings.',
     sfx: 'Sound effects', music: 'Music', done: 'Done',
   },
   de: {
-    title: 'Ton und Musik',
-    text: 'Beides ist vorerst aus. Schalte mit den Reglern ein, was du hören möchtest. Ändern kannst du es jederzeit in den Einstellungen.',
+    label: 'Ton und Musik', title: 'Möchtest du etwas hören?',
+    text: 'Schalte ein, was du hören möchtest. Ändern kannst du es jederzeit in den Einstellungen.',
     sfx: 'Soundeffekte', music: 'Musik', done: 'Fertig',
   },
 });
@@ -27,22 +30,17 @@ export const soundSetupOpen = pending;
 export function SoundSetup() {
   if (pending()) beginSoundSetup();
   const close = () => { finishSoundSetup(); setPending(false); };
-  // (caught first: a game's dialog underneath must not close with it)
-  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && pending()) { e.stopImmediatePropagation(); if (!e.repeat) close(); } };
-  onMount(() => window.addEventListener('keydown', onKey, true));
-  onCleanup(() => window.removeEventListener('keydown', onKey, true));
   return (
     <Show when={pending()}>
-      <div class="overlay sound-setup" role="dialog" aria-modal="true" aria-labelledby="sound-setup-title">
-        <div class="dialog">
-          <Icon name="volume-2" />
-          <h2 id="sound-setup-title">{t('title')}</h2>
-          <p class="muted">{t('text')}</p>
+      <Dialog class="sound-setup" label={t('label')} title={t('title')} onClose={close} cross={false}
+        picture={<Pim size={84} motion="bob" mood={heard('sfx') || heard('music') ? 'happy' : 'idle'} />}
+        actions={<Button kind="gold" icon="check" sfx="close" onClick={close}>{t('done')}</Button>}>
+        {t('text')}
+        <div class="sound-setup-rows">
           <VolumeRow channel="sfx" icon="volume-2" label={t('sfx')} />
           <VolumeRow channel="music" icon="music" label={t('music')} />
-          <button type="button" class="primary" data-sfx="close" onClick={close}>{t('done')}</button>
         </div>
-      </div>
+      </Dialog>
     </Show>
   );
 }

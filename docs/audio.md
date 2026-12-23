@@ -150,8 +150,10 @@ the switch, as it does a game app's, and the player's own music plays on under o
 media (its media volume applies), and other browsers without the session keep to the app's own switches in the
 settings.
 
-The first start asks about sound for every player: both channels start muted, and a dialog (`web/src/shared/SoundSetup.tsx`) offers the two volume rows of the settings
-page, both at 0. Whatever the player turns on there stays; closing it with both at 0 keeps the app silent. It is asked
+The first start asks about sound for every player: both channels start muted, their sliders already at the usual volumes (effects 50 %, music
+25 %, drawn grey), and a dialog (`web/src/shared/SoundSetup.tsx`) offers the two volume rows of the settings page (`VolumeRow.tsx`). A tap on a speaker or a
+moved slider turns that channel on, heard at once: effects with a sound at the new volume, music by itself. Whatever is set there stays; Done
+without a touch keeps the app silent. A muted channel always keeps a volume, so its speaker never turns on silence (one drawn to 0 comes back at the usual volume). It is asked
 once per browser (`games.soundSetup` in localStorage), so players who had the app before are asked once too.
 
 ## Every feature is heard

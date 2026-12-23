@@ -1,0 +1,5 @@
+/* The question about sound at the first start (shared/SoundSetup.tsx). */
+.sound-setup-rows { display: grid; gap: 14px; margin-top: var(--ui-s4); }
+[data-layout="phone-side"] .sound-setup .sound-setup-rows { gap: var(--ui-s2); margin-top: var(--ui-s2); }
+[data-layout="phone-side"] .sound-setup .ui-dialog-actions { justify-content: flex-end; }
+[data-layout="phone-side"] .sound-setup .ui-dialog-actions .ui-btn { flex: 0 1 260px; }
