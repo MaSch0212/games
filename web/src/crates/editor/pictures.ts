@@ -44,7 +44,8 @@ const swatches = new Map<string, Map<string, string>>(); // by theme
 
 /**
  * One picture per tile, as data URLs. All tiles are drawn in one row, each between walls (so lasers and joins stay
- * inside their cell), the wall next to a floor so that it is drawn, then cut apart.
+ * inside their cell), the wall next to a floor so that it is drawn, then cut apart. Always the plain tiles: a holiday's
+ * snow on the walls would hang into the pictures.
  */
 export function tileSwatches(tiles: string[]): Map<string, string> {
   const shown = theme();
@@ -62,7 +63,7 @@ export function tileSwatches(tiles: string[]): Map<string, string> {
     return 6 + others.indexOf(ch) * 2;
   };
   const size = 40;
-  offscreen((rows[0].length + 1) * size, 4 * size, (r, canvas) => {
+  dressedAs(null, null, false, () => offscreen((rows[0].length + 1) * size, 4 * size, (r, canvas) => {
     const L = parseLevel(rows);
     r.load(L, L.start, { intro: false, all: true });
     const { tile, pad } = r.geometry();
@@ -75,7 +76,7 @@ export function tileSwatches(tiles: string[]): Map<string, string> {
       g.drawImage(canvas, (pad + cellOf(ch) * tile) * scale, (pad + tile) * scale, tile * scale, tile * scale, 0, 0, cut.width, cut.height);
       out.set(ch, cut.toDataURL());
     }
-  });
+  }));
   swatches.set(shown, out);
   return out;
 }
