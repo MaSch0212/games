@@ -23,4 +23,4 @@
 /* a holiday's own card: Card with class="ui-holiday-card" and data-holiday around it or on it */
 .ui-card.ui-holiday-card { color: var(--ui-holiday-ink); background: linear-gradient(120deg, var(--ui-holiday-top), var(--ui-holiday-bottom)); border-color: var(--ui-holiday-line); }
 /* and what stands below the bar keeps clear of them (a desktop has the room anyway) */
-:is([data-layout="tablet"], [data-layout="tablet-side"]) .ui-bar:has(.ui-holiday-top) + .ui-page-body { --head: calc(120px + env(safe-area-inset-top)); padding-top: 42px; }
+:is([data-layout="tablet"], [data-layout="tablet-side"]) .ui-bar:has(.ui-holiday-top) + .ui-page-body { --head: calc(120px + env(safe-area-inset-top)); --begin: 14px; padding-top: 42px; }
