@@ -72,3 +72,19 @@ test('asked: a level missing from a list that could not be asked for did not loa
   expect(await asked(Promise.resolve(null), () => 'ok')).toBeNull();
   expect(await asked(Promise.resolve('x'), () => 'offline')).toBe('x');
 });
+
+test('settings opened while the level loads stay open when it arrives; it is there once they are closed', async () => {
+  let done!: (l: string) => void;
+  show(() => new Promise((r) => { done = r; }));
+  fireEvent.click(await screen.findByRole('button', { name: 'More' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+  const settings = await screen.findByRole('dialog');
+  done('x');
+  await new Promise((r) => setTimeout(r, 20));
+  expect(screen.getByRole('dialog')).toBe(settings);
+  expect(screen.queryByText('board x')).toBeNull();
+  fireEvent.keyDown(settings, { key: 'Escape' });
+  await screen.findByText('board x');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(document.querySelector('.ui-play')).toBeNull();
+});

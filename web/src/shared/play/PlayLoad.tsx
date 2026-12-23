@@ -41,8 +41,9 @@ export function PlayLoad<T>(props: { of: string; load: (of: string) => Promise<T
   const waits = late(() => level.loading);
   return (
     <>
-      <Show when={!level.loading && !level.error && level()} keyed>{(l) => props.children(l as T)}</Show>
-      <Show when={waits() || error()}>
+      {/* settings opened meanwhile stay open: the level waits until they are closed */}
+      <Show when={!over() && !level.loading && !level.error && level()} keyed>{(l) => props.children(l as T)}</Show>
+      <Show when={waits() || error() || over()}>
         <PlayFrame back={props.back} level={props.level ?? { name: t(props.others ? 'shared' : 'level') }} menuOpen={open()} onMenu={setOpen} menu={{ goals: [], onApp: setOver }}>
           <div class="ui-play-wait">
             <Show when={error()} fallback={<PimLoading now label={t('loading')} />}>
