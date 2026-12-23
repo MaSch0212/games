@@ -22,3 +22,23 @@ test('undoWhile rolls back to the last acceptable state', () => {
   s.undoWhile((st) => st !== start);
   expect([s.state(), s.moves(), s.usedUndo()]).toEqual([start, 0, true]);
 });
+
+test('a level in play is kept as its moves and comes back with its undo history', () => {
+  const s = createSession(corridor);
+  s.move('right');
+  s.undo();
+  s.move('right');
+  const back = createSession(corridor);
+  expect(back.resume(s.steps())).toBe(true);
+  expect([back.moves(), back.canUndo(), back.usedUndo(), back.state()]).toEqual([1, true, true, s.state()]);
+  back.undo();
+  expect(back.state()).toEqual(back.L.start);
+});
+
+test('moves that do not fit the level, or solve it, are refused and leave it fresh', () => {
+  for (const steps of ['u', 'rx', 'rr', 5]) {
+    const s = createSession(corridor);
+    expect(s.resume({ moves: steps as string, undone: false })).toBe(false);
+    expect([s.moves(), s.canUndo(), s.usedUndo(), s.won()]).toEqual([0, false, false, false]);
+  }
+});
