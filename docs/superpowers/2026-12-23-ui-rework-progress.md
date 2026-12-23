@@ -3,16 +3,17 @@
 Kept while [the design](specs/2026-12-23-ui-rework-design.md) is built, for whoever carries on (also after a break or a compacted
 conversation) and for the report to the owner at the end.
 
-**How it runs** (the owner, 2026-12-23): plan and build step by step in one session on main, without stopping for approval in
-between, no release. At the end: a report with the decisions below and what to look at closely.
+**How it runs** (the owner, 2026-12-23): plan and build step by step in one session, without stopping for approval in between, no
+release. On the branch `ui-rework`: commits without test runs, all tests once at the end of a step, then `main` is fast-forwarded. Sub-agents build in
+parallel and compare every finished screen with the approved boards. At the end: a report with the decisions below and what to look at closely.
 
 ## Where it stands
 
 | Step | Plan | State |
 |---|---|---|
 | 1 Style guide and shared parts | [plan](plans/2026-12-23-ui-rework-1-shared-parts.md) | done, reviewed, findings fixed |
-| 2 Play areas | [plan](plans/2026-12-23-ui-rework-2-play-areas.md) | built, being reviewed |
-| 3 Home and the overviews | [plan](plans/2026-12-23-ui-rework-3-home-and-hubs.md) | planned |
+| 2 Play areas | [plan](plans/2026-12-23-ui-rework-2-play-areas.md) | done, reviewed; findings fixed, their tests run with step 3's |
+| 3 Home and the overviews | [plan](plans/2026-12-23-ui-rework-3-home-and-hubs.md) | being built |
 | 4 Settings, Achievements, Leaderboard, dialogs | | |
 | 5 Editors | | |
 | 6 Finish | | |
@@ -34,6 +35,23 @@ Each with why, and what it costs if it was wrong.
 7. **Smaller rulings of step 1** (each costs little or nothing if wrong): vitest may read `?raw` style sheets; the layout is watched from
    `main.tsx`; the last action of a dialog is the main one; `Menu` can be a dialog for settings at a button; a picture of Pim never takes the
    scarf off the running game's Pim (`aside()` in `paint.js`); page menus have one list, no separate group for the app.
+
+8. **Play areas (step 2)**, where the screens left room or something else seemed better:
+   - A tip's arrow stays until the move it points to is done; the message goes with the next move.
+   - "Stuck" opens by itself every time a level newly gets stuck, not once per level.
+   - An own level played freely says "Solved! Not recorded" on the board; no win dialog, as nothing is won.
+   - A level left in the middle remembers its tips and having been stuck, so a reload gives no clean win.
+   - Bubbles' Power is not greyed out while it charges: a tap says how many bubbles are missing. A tap on the cannon swaps, too. A lost level is not kept.
+   - Bubbles' line "Only n bubbles left" is gone; the counter says it.
+   - Rush's end says "6th", not "6th of 38" (the server does not send how many). Speed shows what the board really does while Faster is held.
+   - Hive: Extreme and Unfair show only as the difficulty's name in More. A note too long for beside its sign goes across the phone at the top.
+   - While a level loads, the frame shows the way back, the level and More, not the greyed tools.
+   - R restarts without asking on a desktop, as designed; an achievement's notice stays while the focus is in it; "How others did" stays empty until the
+     new results are there, rather than showing the old place for a moment.
+9. **Overviews (step 3)**: today's challenge stays on the Levels tab when it is solved (it says so), so nothing jumps; the tab stays "Challenges" in German,
+   as decided on 2026-12-16; a game describes itself once (`HubGame`), and Rush, Zen and Legacy are just further views of a tab.
+10. **Endless**: "Options changed" does not count a pick that only waits while Surprise me is on. Hive's sizes are matched to the difficulties by the number of
+   cells, not measured. After a level made with the old "Play custom", New level follows the Options.
 
 ## Small things left from the reviews
 
