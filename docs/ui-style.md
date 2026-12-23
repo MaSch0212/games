@@ -165,6 +165,11 @@ A value set by dragging, at most 420 px wide. `text` puts it in words ("50 %"); 
 
 A line to type. `error` stands below it. With `onEscape`, Escape ends the typing and closes nothing around it.
 
+### `RangeBar`
+
+From one stop to another: difficulties, sizes. Any number of stops up to about seven, each with a colour (`var(--ui-tier-3)`) or an
+icon. One stop alone is a range too. Its value in words comes from `rangeName`.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and

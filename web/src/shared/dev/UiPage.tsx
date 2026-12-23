@@ -13,6 +13,7 @@ import { Choice } from '../ui/Choice';
 import { Slider } from '../ui/Slider';
 import { TextField } from '../ui/TextField';
 import { Toggle } from '../ui/Toggle';
+import { RangeBar, type Range } from '../ui/RangeBar';
 import './ui-page.css';
 
 const SECTIONS: { name: string; view: () => JSX.Element }[] = [
@@ -71,6 +72,17 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
           <TextField label="Search" hideLabel icon="search" type="search" placeholder="Search a player" value="" onInput={() => {}} />
         </div>
       </>
+    );
+  } },
+  { name: 'RangeBar', view: () => {
+    const [tiers, setTiers] = createSignal<Range>([1, 3]);
+    const [sizes, setSizes] = createSignal<Range>([2, 2]);
+    return (
+      <div class="ui-page-cols">
+        <RangeBar label="Difficulty" fromLabel="Easiest new level" toLabel="Hardest new level" value={tiers()} onChange={setTiers}
+          stops={['Easy', 'Medium', 'Hard', 'Expert', 'Master'].map((name, i) => ({ name, colour: `var(--ui-tier-${i + 1})` }))} />
+        <RangeBar label="Size" fromLabel="Smallest" toLabel="Largest" value={sizes()} onChange={setSizes} stops={['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Giant'].map((name) => ({ name }))} />
+      </div>
     );
   } },
 ];
