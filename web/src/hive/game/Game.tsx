@@ -337,6 +337,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
         if (help()) { if (closesHelp(e) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); closeHelp(); } return; }
         if (win() || done || !gameKey(e, overlayOpen)) return;
         e.preventDefault();
+        if (e.repeat) return; // held down: Escape from closing what lay over the board, or R, which would answer its own question
         switch (e.key) {
           case ' ': setMode(mode() === 'honey' ? 'empty' : 'honey'); heard('mode'); break;
           case 'p': case 'P': case 'Escape': if (held()) { pause(false); sfx('toggle'); } else if (started()) { stop(); sfx('toggle'); } break;

@@ -167,3 +167,18 @@ test('the keys do nothing beneath a dialog of the app itself', async () => {
   fireEvent.keyDown(window, { key: 'p' });
   expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.getAttribute('aria-label'))).toEqual(['Resume']);
 });
+
+test('a key held down works once: Escape that closed More does not pause, R does not say Sure to itself', async () => {
+  size(1440, 900, false);
+  await open();
+  say(caps()[0], !!board.honey[caps()[0]]);
+  fireEvent.click(button('More'));
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape', repeat: true });
+  fireEvent.keyDown(window, { key: 'p', repeat: true });
+  expect(button(/^Pause/).getAttribute('aria-pressed')).toBe('false');
+  fireEvent.keyDown(window, { key: 'r' });
+  fireEvent.keyDown(window, { key: 'r', repeat: true });
+  button(/^Sure\?/); // it still asks
+});
