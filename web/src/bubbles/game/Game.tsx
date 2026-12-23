@@ -209,19 +209,21 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
     setHistory([...history(), before]);
     setState(shot.state); // the counters move at once
     steps.push(shotStep(aim, power));
+    // a win counts from here on, not once the shot has landed: the player may leave, or close the app, before that
+    const result = cleared() ? record() : null;
     if (done()) play.clear(def.id); else keep();
     setNote(null);
     bump();
     checkStuck(shot.state);
     if (!props.builtBy) shotDone(shot);
     await renderer!.play(shot, shot.state);
-    if (no !== shotNo) return; // a newer shot, an undo or a restart came first
+    if (no !== shotNo) return; // a newer shot, an undo or a restart came first, or the player has left
     showState(shot.state, true);
     showScore(shot.state.score);
     if ((shot.state.charges ?? 0) > (before.charges ?? 0) - (power ? 1 : 0) && !done()) powerReady();
     if (isWon(shot.state)) {
       const score = finalScore(L, shot.state);
-      if (cleared()) won();
+      if (result) won(result);
       else { // cleared, but under one star: the shots left count up on the meter, then the level is lost
         setShort(score);
         showScore(score, true);
@@ -294,15 +296,19 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
   /** The colours the level started with: the bubbles left fly out in them at a win (the queue has none left to show). */
   const levelColors = [...new Set(Array.from(initialState(L).cells as Uint8Array, (c) => colorOf(c)).filter((c) => c > 0))];
 
-  function won() {
+  /** Puts the win into the save (which syncs it) and counts it for the achievements. */
+  function record() {
+    const s = state();
+    const r = save.recordWin(def, finalScore(L, s), s.shots, usedUndo(), !!props.daily && props.daily === localToday(now()));
+    if (!props.builtBy) levelWon(shotsLeft(L, s), usedSwap());
+    // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
+    const outfit = wardrobe.earn(holiday());
+    if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: cratesT('outfitNew'), title: cratesT('outfit.' + outfit), text: cratesT('outfitText'), href: '/settings#pim' } });
+    return r;
+  }
+  /** Shows the win, once its shot has landed. */
+  function won(r: ReturnType<typeof record>) {
     const s = state(), score = finalScore(L, s), left = shotsLeft(L, s);
-    const r = save.recordWin(def, score, s.shots, usedUndo(), !!props.daily && props.daily === localToday(now()));
-    if (r.stars >= 1) {
-      if (!props.builtBy) levelWon(left, usedSwap());
-      // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
-      const outfit = wardrobe.earn(holiday());
-      if (outfit) achievements.push({ notice: { icon: 'shirt', kicker: cratesT('outfitNew'), title: cratesT('outfit.' + outfit), text: cratesT('outfitText'), href: '/settings#pim' } });
-    }
     const bonus = score - s.score, clean = r.stars === 3, par = def.par;
     const next = r.beyond ? t('win.textBeyond')
       : r.optimal ? t('win.textBoth')
@@ -365,6 +371,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
       },
     });
     onCleanup(() => {
+      shotNo++; // nothing comes after a shot still on its way
       stopJingle(); // the next level (or the way back) starts without the last one's jingle
       detach();
       clearTimeout(readyTimer); clearTimeout(winTimer); clearTimeout(shortTimer);

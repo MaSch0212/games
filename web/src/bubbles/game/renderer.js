@@ -1145,6 +1145,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   // The shot on screen, in three stages: 'wind' (the cannon draws back), 'fly' and 'settle' (pops, falls and the view
   // moving). A new shot, a swap or a new board may cut it short: finish() jumps to its end.
   let current = null; // { stage, timer, shot, after, done }
+  let tosses = []; // the timers of the bubbles left flying out at a win (celebrate)
 
   /** The shot leaves the cannon: the flight, smoke from the muzzle, the reserve moving up. */
   function launch(cur) {
@@ -1338,6 +1339,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     /** Shows a state at once (a new level, undo, restart). */
     load(state) {
       // a new board (undo, restart): what was on its way is dropped, not finished
+      tosses.forEach(clearTimeout); tosses = [];
       if (current) { clearTimeout(current.timer); const cur = current; current = null; cur.done(); }
       st = state; view = state.top; flying = null; effects = []; scroll = null; reload = null; pending = null;
       loadAnim = null; swapAnim = null; fireAnim = null; smoke = [];
@@ -1413,7 +1415,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         effects.push({ kind: 'toss', color, x: x0, y: y0, vx, vy, t0, dur: 1600 });
         const at = t0 + top * 1000;
         effects.push({ kind: 'num', text: `+${each}`, x: x0 + vx * top, y: y0 + vy * top + TOSS_G * top * top, t0: at, dur: 900, big: true });
-        setTimeout(() => { sound('bonus', { rate: Math.min(2, 1 + k * 0.06) }); onEach?.(k); }, at - now);
+        tosses.push(setTimeout(() => { sound('bonus', { rate: Math.min(2, 1 + k * 0.06) }); onEach?.(k); }, at - now));
         const mx = sx(x0), my = cy() - BARREL;
         for (let j = 0; j < 4; j++) smoke.push({ x: mx, y: my, vx: (Math.random() - 0.5) * 1.6, vy: -0.4 - Math.random(), t0: t0 + j * 12, dur: 500 + Math.random() * 200, r: 0.2 + Math.random() * 0.12 });
         last = at - now;
@@ -1485,7 +1487,12 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     },
     /** Draws again: the hand or the character's outfit has changed. */
     dress() { setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today())); if (idle()) draw(); },
-    destroy() { cancelAnimationFrame(raf); clearTimeout(idleTimer); raf = idleTimer = -1; observer?.disconnect(); offTheme(); },
+    /** A shot on its way ends without a sound; what waits for it goes on, and has to see for itself that the board is gone. */
+    destroy() {
+      cancelAnimationFrame(raf); clearTimeout(idleTimer); raf = idleTimer = -1; observer?.disconnect(); offTheme();
+      tosses.forEach(clearTimeout); tosses = [];
+      if (current) { clearTimeout(current.timer); const cur = current; current = null; cur.done(); }
+    },
   };
 }
 

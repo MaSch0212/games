@@ -188,6 +188,7 @@ export function Arcade(props: { mode: Mode }) {
     window.addEventListener('blur', letGo);
     onCleanup(() => { window.removeEventListener('keyup', release); window.removeEventListener('blur', letGo); });
     onCleanup(() => {
+      shotNo++; // nothing comes after a shot still on its way
       stopJingle();
       clearTimeout(overTimer);
       detach();
