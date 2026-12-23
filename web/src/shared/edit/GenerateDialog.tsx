@@ -33,7 +33,7 @@ function Options(props: { of: GenerateOf; value: GenerateOptions; onValue: (o: G
   const stops = (names: string[], tiers?: boolean): Stop[] => names.map((name, i) => (tiers ? { name, colour: colour(i) } : { name }));
   const two = () => layout() !== 'phone' && layout() !== 'tablet';
   return (
-    <Dialog class={`ui-features ${two() ? 'ui-features-two' : ''}`} width={two() ? 850 : 510} full text="start" label={t('genTitle')} title={t('genTitle')} onClose={props.onClose}
+    <Dialog class={`ui-features ${two() ? 'ui-features-two' : ''}`} width={two() ? 850 : 510} text="start" label={t('genTitle')} title={t('genTitle')} onClose={props.onClose}
       actions={<Button kind="gold" icon="wand-sparkles" sfx="open" onClick={() => props.onGo()}>{t('generate')}</Button>}>
       <div class="ui-features-body">
         <div class="ui-features-side">
@@ -43,7 +43,7 @@ function Options(props: { of: GenerateOf; value: GenerateOptions; onValue: (o: G
         </div>
         <div class="ui-features-side">
           <FeatureWay of={props.of.features} value={props.value} onChange={set} />
-          <FeatureTiles of={props.of.features} value={props.value} onChange={set} pictures={pictures()} height={props.of.height} />
+          <FeatureTiles of={props.of.features} value={props.value} onChange={set} pictures={pictures()} height={props.of.height} cols={props.of.features.items.length <= 8 ? 4 : undefined} />
         </div>
       </div>
     </Dialog>

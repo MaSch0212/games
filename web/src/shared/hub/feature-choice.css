@@ -39,3 +39,6 @@
 .ui-option-tick { position: absolute; right: -5px; top: -6px; display: grid; place-items: center; width: 20px; height: 20px; box-sizing: border-box; border: 2px solid var(--ui-panel-bottom); border-radius: 50%; background: var(--ui-accent); color: var(--ui-on-accent); }
 .ui-option-tick .ui-i { width: 12px; height: 12px; stroke-width: 3.5; }
 @media (hover: hover) { .ui-option:not([aria-disabled="true"]):hover { filter: brightness(1.07); } }
+
+/* the editors' Generate, alone in its row: at the right where there is room */
+:is([data-layout="tablet-side"], [data-layout="desktop"]) .ui-features .ui-dialog-actions .ui-btn:only-child { flex: 0 0 auto; min-width: 180px; margin-left: auto; }
