@@ -19,12 +19,14 @@ export function HowTo(props: { cards: HowCard[]; seen: string; onClose: () => vo
   const card = () => props.cards[at()];
   return (
     <Dialog class="ui-how" width={layout() === 'phone-side' ? 640 : 366} label={t('howTitle')} title={t('howTitle')} text="start" onClose={props.onClose}
-      actions={<Button kind="gold" icon={last() ? 'check' : undefined} sfx={last() ? 'close' : undefined} onClick={() => (last() ? props.onClose() : setAt(at() + 1))}>{t(last() ? 'gotIt' : 'next')}</Button>}>
+      actions={<>
+        <div class="ui-how-dots">
+          <For each={props.cards}>{(_, i) => <button type="button" aria-label={t('card', { k: i() + 1, n: props.cards.length })} aria-current={i() === at() ? 'step' : undefined} onClick={() => setAt(i())}><i /></button>}</For>
+        </div>
+        <Button kind="gold" icon={last() ? 'check' : 'play'} sfx={last() ? 'close' : undefined} onClick={() => (last() ? props.onClose() : setAt(at() + 1))}>{t(last() ? 'gotIt' : 'next')}</Button>
+      </>}>
       <div class="ui-how-scene" aria-hidden="true">{card().scene()}</div>
       <p class="ui-how-text" aria-live="polite">{card().text}</p>
-      <div class="ui-how-dots">
-        <For each={props.cards}>{(_, i) => <button type="button" aria-label={t('card', { k: i() + 1, n: props.cards.length })} aria-current={i() === at() ? 'step' : undefined} onClick={() => setAt(i())}><i /></button>}</For>
-      </div>
     </Dialog>
   );
 }

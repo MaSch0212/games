@@ -56,10 +56,10 @@ test('a level made from another one never shows its best solution', async () => 
   const copy = mine.create('Copy of #3', ['######', '#@$ .#', '######'], { ...OK, par: 2 }, true);
   open(`/crates/editor/${copy.id}`);
   await nameField();
-  fireEvent.click(button('More'));
-  const solution = await screen.findByRole('button', { name: 'Solution' }) as HTMLButtonElement;
-  await vi.waitFor(() => expect(solution.disabled).toBe(false));
-  fireEvent.click(solution);
+  fireEvent.click(button(/^More/));
+  const solution = () => screen.getByRole('menuitem', { name: 'Solution' }) as HTMLButtonElement;
+  await vi.waitFor(() => expect(solution().disabled).toBe(false));
+  fireEvent.click(solution());
   expect(await screen.findByText(/made from another one/)).toBeTruthy();
   expect(screen.queryByRole('slider')).toBeNull();
 });
