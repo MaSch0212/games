@@ -169,6 +169,12 @@ A value set by dragging, at most 420 px wide. `text` puts it in words ("50 %"); 
 
 A line to type. `error` stands below it. With `onEscape`, Escape ends the typing and closes nothing around it.
 
+### `UsernameField`
+
+The field to choose or change the username, with Save, what is wrong with a name, Remove for who has one, and its cross in the corner of the card
+around it (`web/src/shared/UsernameField.tsx`). The settings, the leaderboard and the question on the home page use it; whoever opens it by a
+button gives the input the focus.
+
 ### `RangeBar`
 
 From one stop to another: difficulties, sizes. Any number of stops up to about seven, each with a colour (`var(--ui-tier-3)`) or an

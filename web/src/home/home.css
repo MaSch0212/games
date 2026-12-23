@@ -27,9 +27,6 @@
 .home-msg-go { display: flex; }
 .home-msg-go .ui-btn { min-height: 48px; }
 .home-msg-go .ui-gold { flex: 1; }
-.home-msg-name { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; align-items: start; }
-.home-msg-name .ui-btn { min-height: 48px; }
-.home-msg-name p { grid-column: 1 / -1; margin: 6px 0 0; font-size: var(--ui-f-small); color: var(--ui-muted); }
 html:not([data-layout="phone"]) .home-msg { display: flex; align-items: center; gap: 24px; padding: 18px 60px 20px 22px; }
 html:not([data-layout="phone"]) .home-msg-about { flex: 1; padding-right: 0; }
 html:not([data-layout="phone"]) .home-msg h2 { font-size: 20px; }

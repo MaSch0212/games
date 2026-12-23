@@ -1,26 +1,39 @@
-// Stand-in for the settings' UsernameField, made at the same time: the same props, nothing more.
-import { createSignal, onMount } from 'solid-js';
-import { cleanUsername, saveUsername, USERNAME, type UsernameResult } from './account';
+// The field to choose or change the username, in a card: in the settings, on the leaderboard and in the question on the
+// home page. Its cross lies in the card's top right corner (--name-x-top, --name-x-right move it). It does not take the
+// focus by itself: whoever opens it by a button gives it to the input.
+import { createSignal, Show, untrack } from 'solid-js';
+import { cleanUsername, saveUsername, username, USERNAME, type UsernameResult } from './account';
 import { t } from './account-ui';
 import { Button } from './ui/Button';
 import { TextField } from './ui/TextField';
+import './username-field.css';
 
+/** `start`: what stands in it at first. `onSaved`: the server took the name, or its removal, which is offered to who has one. */
 export function UsernameField(props: { onSaved?: () => void; onClose: () => void; start?: string }) {
-  let input!: HTMLInputElement;
-  const [typed, setTyped] = createSignal(props.start ?? '');
+  const [typed, setTyped] = createSignal(untrack(() => props.start ?? ''));
+  const [busy, setBusy] = createSignal(false);
   const [result, setResult] = createSignal<UsernameResult | null>(null);
-  const save = async () => {
-    if (!USERNAME.test(cleanUsername(typed()))) return;
-    const r = await saveUsername(typed());
+  const name = () => cleanUsername(typed());
+  const ready = () => !busy() && USERNAME.test(name()) && name() !== username();
+  const send = async (to: string) => {
+    if (busy()) return;
+    setBusy(true);
+    const r = await saveUsername(to);
+    setBusy(false);
     setResult(r);
     if (r === 'ok') props.onSaved?.();
   };
   const error = () => { const r = result(); return r && r !== 'ok' ? t(`uname.${r}`) : undefined; };
-  onMount(() => input.focus());
   return (
-    <div>
-      <TextField ref={(el) => { input = el; }} label={t('unameLabel')} hideLabel value={typed()} max={40} error={error()} onInput={(v) => { setTyped(v); setResult(null); }} onEnter={() => void save()} onEscape={() => props.onClose()} />
-      <Button kind="gold" onClick={() => void save()}>{t('unameSave')}</Button>
+    <div class="ui-name">
+      <TextField label={t('unameLabel')} hideLabel value={typed()} max={40} error={error()} onInput={(v) => { setTyped(v); setResult(null); }}
+        onEnter={() => { if (ready()) void send(typed()); }} onEscape={() => props.onClose()} />
+      <Button kind="gold" disabled={!ready()} onClick={() => void send(typed())}>{t('unameSave')}</Button>
+      <Show when={!error()}><p class="ui-name-hint">{t('unameHint')}</p></Show>
+      <Show when={username()}>
+        <Button class="ui-name-remove" icon="trash-2" disabled={busy()} onClick={() => void send('')}>{t('unameClear')}</Button>
+      </Show>
+      <Button class="ui-name-close" shape="round" kind="quiet" icon="x" label={t(username() ? 'unameClose' : 'unameStay')} sfx="close" onClick={() => props.onClose()} />
     </div>
   );
 }

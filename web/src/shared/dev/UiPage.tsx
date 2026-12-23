@@ -57,6 +57,7 @@ import { VolumeRow } from '../VolumeRow';
 import { NewsDialog } from '../WhatsNew';
 import { NEWS, type News } from '../news';
 import { achievements } from '../../achievements/store';
+import { UsernameField } from '../UsernameField';
 import './ui-page.css';
 
 const boardOf = (state: 'ok' | 'failed', names: string[]): SmallBoard => {
@@ -151,6 +152,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       </>
     );
   } },
+  { name: 'UsernameField', view: () => <div class="ui-page-cols"><Card label="Username"><b>In a card, its cross in the corner</b><br /><br /><UsernameField start="Pim" onClose={() => {}} /></Card></div> },
   { name: 'RangeBar', view: () => {
     const [tiers, setTiers] = createSignal<Range>([1, 3]);
     const [sizes, setSizes] = createSignal<Range>([2, 2]);

@@ -52,7 +52,7 @@ test('one at a time: the result, the username, the new version, installing', asy
   close('Close');
   await vi.waitFor(() => expect(title()).toBe('What should others call you?'));
   expect(location.search).toBe(''); // a reload does not say it again
-  close('No username');
+  close('Close, stay without a username');
   await vi.waitFor(() => expect(title()).toBe('A new version is ready'));
   close('Later');
   await vi.waitFor(() => expect(title()).toBe('Put the games on your home screen'));

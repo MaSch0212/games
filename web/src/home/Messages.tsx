@@ -5,7 +5,7 @@
 import { useSearchParams } from '@solidjs/router';
 import { createEffect, createSignal, For, Match, Show, Switch, untrack, type JSX } from 'solid-js';
 import {
-  cleanUsername, playWithoutSignIn, providers, saveUsername, shouldAsk, shouldAskUsername, signedIn, signInEnabled, signInHref, skipUsername, USERNAME, type UsernameResult,
+  playWithoutSignIn, providers, shouldAsk, shouldAskUsername, signedIn, signInEnabled, signInHref, skipUsername,
 } from '../shared/account';
 import { providerName, t as account } from '../shared/account-ui';
 import { createI18n } from '../shared/i18n';
@@ -14,7 +14,7 @@ import { dismissInstall, offerInstall } from '../shared/InstallHint';
 import { pendingUpdate, updateLater } from '../shared/pwa';
 import { Button } from '../shared/ui/Button';
 import { Card } from '../shared/ui/Card';
-import { TextField } from '../shared/ui/TextField';
+import { UsernameField } from '../shared/UsernameField';
 
 const { t } = createI18n({
   en: {
@@ -22,7 +22,7 @@ const { t } = createI18n({
     ok: 'You are signed in', okText: 'Your progress now syncs across your devices.',
     failed: 'Signing in did not work', failedText: 'Nothing is lost. Try again in a moment.', again: 'Try again',
     cancelled: 'Signing in was cancelled', cancelledText: 'You can sign in at any time in Settings, Account.',
-    name: 'What should others call you?', nameText: 'Your username is in the leaderboard. Your real name is never shown.', noName: 'No username',
+    name: 'What should others call you?', nameText: 'Your username is in the leaderboard. Your real name is never shown.',
     ask: 'Take your progress along?', askText: 'Sign in and play on all your devices. Without an account it stays on this one.', without: 'Play without signing in',
     update: 'A new version is ready', updateText: 'Updating takes a second.', updateNow: 'Update now', later: 'Later',
     install: 'Put the games on your home screen', installText: 'Tap Share, then “Add to Home Screen”. They then work offline too.',
@@ -32,15 +32,15 @@ const { t } = createI18n({
     ok: 'Du bist angemeldet', okText: 'Dein Fortschritt ist jetzt auf all deinen Geräten.',
     failed: 'Die Anmeldung hat nicht geklappt', failedText: 'Es ist nichts verloren. Versuche es gleich noch einmal.', again: 'Erneut versuchen',
     cancelled: 'Die Anmeldung wurde abgebrochen', cancelledText: 'Anmelden kannst du dich jederzeit in den Einstellungen unter Konto.',
-    name: 'Wie sollen andere dich nennen?', nameText: 'Dein Benutzername steht in der Bestenliste. Dein echter Name wird nie gezeigt.', noName: 'Kein Benutzername',
+    name: 'Wie sollen andere dich nennen?', nameText: 'Dein Benutzername steht in der Bestenliste. Dein echter Name wird nie gezeigt.',
     ask: 'Fortschritt mitnehmen?', askText: 'Melde dich an und spiele auf all deinen Geräten. Ohne Konto bleibt er auf diesem.', without: 'Ohne Anmeldung spielen',
     update: 'Eine neue Version ist bereit', updateText: 'Das Aktualisieren dauert nur einen Moment.', updateNow: 'Jetzt aktualisieren', later: 'Später',
     install: 'Hol die Spiele auf deinen Startbildschirm', installText: 'Tippe auf „Teilen“, dann auf „Zum Home-Bildschirm“. Sie funktionieren dann auch offline.',
   },
 });
 
-/** `cross`: what closing it means, in words. `status`: news, read out by itself; the others are questions. */
-function Message(props: { title: string; text: string; icon: string; look?: 'ok' | 'bad' | 'quiet'; status?: boolean; cross: string; onClose: () => void; children?: JSX.Element }) {
+/** `cross`: what closing it means, in words (without it what is in it brings its own). `status`: news, read out by itself; the others are questions. */
+function Message(props: { title: string; text: string; icon: string; look?: 'ok' | 'bad' | 'quiet'; status?: boolean; cross?: string; onClose?: () => void; children?: JSX.Element }) {
   return (
     <div role={props.status ? 'status' : undefined}>
       <Card class={`home-msg ${props.look ? `home-msg-${props.look}` : ''}`.trim()} label={props.title}>
@@ -49,35 +49,17 @@ function Message(props: { title: string; text: string; icon: string; look?: 'ok'
           <div><h2>{props.title}</h2><p>{props.text}</p></div>
         </div>
         {props.children}
-        <Button class="home-msg-close" shape="round" kind="quiet" icon="x" label={props.cross} sfx="close" onClick={() => props.onClose()} />
+        <Show when={props.cross}><Button class="home-msg-close" shape="round" kind="quiet" icon="x" label={props.cross} sfx="close" onClick={() => props.onClose?.()} /></Show>
       </Card>
     </div>
   );
 }
 
-function Username() {
-  const [typed, setTyped] = createSignal('');
-  const [busy, setBusy] = createSignal(false);
-  const [result, setResult] = createSignal<UsernameResult | null>(null);
-  const valid = () => USERNAME.test(cleanUsername(typed()));
-  const save = async () => {
-    if (busy() || !valid()) return;
-    setBusy(true);
-    const r = await saveUsername(typed()); // taken: this card goes, nobody has to ask any more
-    setBusy(false);
-    setResult(r);
-  };
-  const error = () => { const r = result(); return r && r !== 'ok' ? account(`uname.${r}`) : undefined; };
-  return (
-    <Message icon="user-round" title={t('name')} text={t('nameText')} cross={t('noName')} onClose={() => void skipUsername()}>
-      <div class="home-msg-name">
-        <TextField label={account('unameLabel')} hideLabel value={typed()} max={40} error={error()} onInput={(v) => { setTyped(v); setResult(null); }} onEnter={() => void save()} />
-        <Button kind="gold" disabled={busy() || !valid()} onClick={() => void save()}>{account('unameSave')}</Button>
-        <Show when={!error()}><p>{account('unameHint')}</p></Show>
-      </div>
-    </Message>
-  );
-}
+const Username = () => (
+  <Message icon="user-round" title={t('name')} text={t('nameText')}>
+    <div class="home-msg-name"><UsernameField onClose={() => void skipUsername()} /></div>
+  </Message>
+);
 
 const ORDER = ['result', 'username', 'ask', 'update', 'install'] as const;
 type Kind = (typeof ORDER)[number];
