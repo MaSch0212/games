@@ -2,4 +2,4 @@
 bump: minor
 type: improve
 ---
-Crates: how others did is now shown on every campaign, daily and holiday level, not only on the daily ones.
+How others did is now shown on every campaign, daily and holiday level of all three games, not only on the daily ones.

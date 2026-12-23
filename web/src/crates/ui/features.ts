@@ -5,7 +5,7 @@ import { TILES } from '../editor/tiles';
 import { t } from '../i18n';
 
 /** The tile that stands for each feature. */
-const TILE_OF: Record<string, string> = {
+export const TILE_OF: Record<string, string> = {
   color: 'A', ice: '~', arrow: '>', fence: '=', sticky: '_', tele: '1', hole: 'O', door: 'X', invdoor: 'I', alldoor: 'E', laser: 'R', paint: 'p', key: 'k', exit: '%',
   belt: 'e', deflect: '/', btele: '4', crumble: ':', latch: 'f', pull: 'm',
 };
