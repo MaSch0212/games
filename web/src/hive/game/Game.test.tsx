@@ -1,0 +1,139 @@
+// The frame round the comb: what pauses it, what a tip and a mistake say, and the win. The comb itself is not drawn here.
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@solidjs/testing-library';
+import { Route, Router } from '@solidjs/router';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { watchLayout } from '../../shared/layout';
+import { parse } from '../core/rules.js';
+import { techniquesOf } from '../core/tips.js';
+import { LEVELS } from '../levels';
+import { featuresOn } from './features-on';
+import { exampleKey, examplesFor } from './guide-scenes.js';
+import { setTesting } from '../../crates/state/testing';
+import { progress } from '../state/progress';
+import { save } from '../state/save';
+
+const drawn = vi.hoisted(() => ({ hit: null as unknown, hidden: false, tip: null as null | { wrong?: boolean } }));
+vi.mock('./renderer.js', async (all) => ({
+  ...(await all<object>()),
+  createRenderer: () => new Proxy({
+    hitAt: () => drawn.hit, setHidden: (h: boolean) => { drawn.hidden = h; }, setTip: (v: null) => { drawn.tip = v; },
+    signBox: () => ({ left: 10, top: 700, right: 120, bottom: 748 }), tipBoxes: () => [], behind: () => false,
+  } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? (() => {}) }),
+}));
+const { Game } = await import('./Game');
+
+const def = LEVELS[0], board = parse(def);
+let touch = true;
+vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('coarse') && touch, addEventListener() {}, removeEventListener() {} }));
+watchLayout();
+const size = (w: number, h: number, t: boolean) => { touch = t; Object.assign(window, { innerWidth: w, innerHeight: h }); window.dispatchEvent(new Event('resize')); };
+beforeEach(() => {
+  localStorage.clear();
+  progress.clear(def.id);
+  for (const f of ['basic', 'total', ...featuresOn(board, def), ...examplesFor(techniquesOf(board), () => false).map((e: { tech: string; id: string }) => exampleKey(e.tech, e.id))]) save.markSeen(f);
+  vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+  Object.assign(drawn, { hit: null, hidden: false, tip: null });
+  size(390, 844, true);
+});
+afterEach(() => { cleanup(); setTesting(false); });
+
+const next = vi.fn();
+const open = async () => {
+  window.history.replaceState(null, '', '/hive/level/1');
+  render(() => <Router><Route path="*" component={() => <Game def={def} kind="Level" num="1" campaign onNext={next} />} /></Router>);
+  await screen.findByRole('button', { name: 'More' });
+};
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+/** A tap on a cap with the mouse's left button (honey), its right one (empty). */
+const say = (c: number, honey: boolean) => {
+  drawn.hit = { kind: 'cell', c };
+  const canvas = document.querySelector('canvas')!, at = { pointerId: 1, pointerType: 'mouse', button: honey ? 0 : 2, clientX: 5, clientY: 5, isPrimary: true, bubbles: true };
+  canvas.dispatchEvent(new PointerEvent('pointerdown', at));
+  canvas.dispatchEvent(new PointerEvent('pointerup', at));
+};
+const caps = () => Array.from({ length: board.n }, (_, c) => c).filter((c) => !board.open[c]);
+
+test('More pauses a level under way: the comb is hidden and the clock lit, until it is closed', async () => {
+  await open();
+  say(caps()[0], !!board.honey[caps()[0]]);
+  await waitFor(() => button(/^Time/));
+  fireEvent.click(button(/^Time/)); // the clock is a button for fingers
+  await waitFor(() => expect(drawn.hidden).toBe(true));
+  expect(document.querySelector('.ui-play[data-paused]')).not.toBeNull();
+  fireEvent.click(button('Resume'));
+  await waitFor(() => expect(drawn.hidden).toBe(false));
+  expect(document.querySelector('.ui-play[data-paused]')).toBeNull();
+});
+
+test('More says what counts: 3 stars, Swift, the caps left', async () => {
+  await open();
+  fireEvent.click(button('More'));
+  const drawer = within(screen.getByRole('dialog'));
+  drawer.getByText(/^(at most .* mistakes?|no mistake)$/);
+  drawer.getByText('Swift');
+  expect(drawer.getByText('Caps left').parentElement!.textContent).toContain(String(caps().length));
+});
+
+test('a level with progress opens paused: with the drawer for fingers, with Resume on a desktop', async () => {
+  await open();
+  say(caps()[0], !!board.honey[caps()[0]]);
+  cleanup();
+  size(1440, 900, false);
+  await open();
+  await waitFor(() => expect(drawn.hidden).toBe(true));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  fireEvent.click(screen.getAllByRole('button', { name: /^Resume/ })[0]);
+  await waitFor(() => expect(drawn.hidden).toBe(false));
+  cleanup();
+  size(390, 844, true);
+  await open();
+  await screen.findByRole('dialog');
+});
+
+test('on a desktop P pauses and goes on, and Restart asks first', async () => {
+  size(1440, 900, false);
+  await open();
+  say(caps()[0], !!board.honey[caps()[0]]);
+  fireEvent.keyDown(window, { key: 'p' });
+  await waitFor(() => expect(drawn.hidden).toBe(true));
+  fireEvent.keyDown(window, { key: 'p' });
+  await waitFor(() => expect(drawn.hidden).toBe(false));
+  fireEvent.click(button(/^Restart/));
+  button(/^Sure\?/);
+  fireEvent.click(button(/^Sure\?/));
+  await waitFor(() => expect((button(/^Pause/) as HTMLButtonElement).disabled).toBe(true)); // nothing under way any more
+});
+
+test('a mistake is explained until it is hidden', async () => {
+  await open();
+  say(caps()[0], !board.honey[caps()[0]]);
+  await screen.findByText(/This cap (holds honey|is empty)\./);
+  expect(drawn.tip?.wrong).toBe(true);
+  fireEvent.click(await screen.findByRole('button', { name: 'Hide' }));
+  expect(screen.queryByText(/This cap/)).toBeNull();
+  expect(drawn.tip).toBeNull();
+});
+
+test('Understood closes the words of a tip, its highlight stays; Tip hides both and shows both again', async () => {
+  setTesting(true);
+  await open();
+  fireEvent.click(button(/^Tip/));
+  fireEvent.click(await screen.findByRole('button', { name: 'Understood' }));
+  expect(screen.queryByRole('button', { name: 'Understood' })).toBeNull();
+  expect(drawn.tip).not.toBeNull();
+  fireEvent.click(button(/^Tip/));
+  expect(drawn.tip).toBeNull();
+  fireEvent.click(button(/^Tip/));
+  await screen.findByRole('button', { name: 'Understood' });
+  expect(drawn.tip).not.toBeNull();
+});
+
+test('the win: mistakes, what 3 stars take, the time against the target, and the way on', async () => {
+  await open();
+  for (const c of caps()) say(c, !!board.honey[c]);
+  const win = within(await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 3000 }));
+  win.getByText('mistakes');
+  win.getByText('time / target');
+  fireEvent.click(win.getByRole('button', { name: 'Next level' }));
+  expect(next).toHaveBeenCalled();
+});

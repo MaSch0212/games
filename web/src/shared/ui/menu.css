@@ -6,7 +6,7 @@
   box-shadow: var(--ui-shadow-panel), var(--ui-shine);
   transform-origin: calc(100% - 22px) 0; animation: ui-menu-in var(--ui-t-in) var(--ui-ease-pop);
 }
-.ui-menu-in { display: grid; gap: var(--ui-s3); min-width: 0; max-height: calc(100dvh - 54px); margin: -12px; padding: 12px; overflow-y: auto; overscroll-behavior: contain; }
+.ui-menu-in { display: grid; gap: var(--ui-s3); min-width: 0; max-height: calc(100dvh - 54px); margin: -12px -12px -18px; padding: 12px 12px 18px; overflow-y: auto; overscroll-behavior: contain; }
 .ui-menu[data-side="above"] { transform-origin: calc(100% - 22px) 100%; }
 @keyframes ui-menu-in { from { opacity: 0; transform: scale(0.9); } }
 @keyframes ui-fade-in { from { opacity: 0; } }

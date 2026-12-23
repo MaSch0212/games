@@ -24,11 +24,12 @@ test('a level, once won, opens a copy of its own in the editor (an own level doe
   localStorage.setItem('games.hive.intro', 'seen');
   const lv = LEVELS[0];
   window.history.replaceState(null, '', '/hive/level/1');
-  const page = () => <Game def={lv} kind="Level" num={`1 / ${LEVELS.length}`} />;
+  const page = () => <Game def={lv} kind="Level" num="1" />;
   const { unmount } = render(() => <Router><Route path="/hive/level/:n" component={page} /><Route path="*" component={() => null} /></Router>);
-  expect(screen.queryByRole('button', { name: 'Open a copy of this level in the editor' })).toBeNull(); // not won yet
+  screen.getByRole('button', { name: 'More' }).click();
+  expect(screen.queryByRole('button', { name: 'Edit a copy' })).toBeNull(); // not won yet
   save.recordWin(lv, 0, 30);
-  fireEvent.click(screen.getByRole('button', { name: 'Open a copy of this level in the editor' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit a copy' }));
   const copy = mine.list()[0];
   await vi.waitFor(() => expect(location.pathname).not.toBe('/hive/level/1'));
   expect([copy.name, copy.copied, location.pathname]).toEqual(['Level 1 (copy)', true, `/hive/editor/${copy.id}`]);

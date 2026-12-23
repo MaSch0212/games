@@ -49,7 +49,7 @@
 .ui-win-numbers { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border: 1px solid var(--ui-line); border-radius: var(--ui-r-tile); background: var(--ui-well); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.2); }
 .ui-win-number { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; padding: 11px 4px 10px; color: var(--ui-text); line-height: 1.15; }
 .ui-win-number + .ui-win-number { border-left: 1px solid var(--ui-line); }
-.ui-win-number strong { max-width: 100%; font-size: 19px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ui-win-number strong { max-width: 100%; font-size: calc(19px / var(--long, 1)); /* "12:34 / 11:05" still fits a phone */ font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ui-win-number:first-child strong { font-size: 24px; }
 .ui-win-number > span:last-child { color: var(--ui-muted); font-size: 13px; }
 .ui-win-good strong { color: var(--ui-ok-text); }

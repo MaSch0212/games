@@ -50,9 +50,9 @@ const FADE_MS = 450;
 /** Pim's tile, CSS pixels (he stands in the stage's lower left corner, over the board): grows with the stage. */
 const PIM_MIN = 64, PIM_MAX = 96;
 /** The largest a cell is drawn to fit (its radius, CSS pixels): small levels do not fill the screen with huge cells. */
-const FIT_MAX = 40;
+const FIT_MAX = 57, FIT_SMALL = 40; // in a play area; in the help's and the editor's boards
 /** The most a cell grows when zoomed in, CSS pixels across. */
-const MAX_CELL = 96;
+const MAX_CELL = 160, MAX_SMALL = 96;
 
 /** Where a line clue sits: the edge it faces (its outward direction) and how its number turns to read along it. */
 const EDGE = {
@@ -213,15 +213,19 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   // the view: fit (CSS px per unit), zoom (1 = fit), offset of the board's corner (CSS px)
   let W = 1, H = 1, fit = 20, zoom = 1, ox = 0, oy = 0;
   let fitted = 20; // the size the stage gives (fit is that, or a little less where Pim needs the room: place())
-  // CSS px along the left and right edges kept clear of the board (a column of infos over the canvas)
-  let IL = 0, IR = 0;
+  // CSS px along each edge kept clear of the board at rest (what lies over the canvas there)
+  let IL = 0, IR = 0, IT = 0, IB = 0;
+  // a phone: no ledge; the honey sign stands alone, `x` px from the hand's edge and `bottom` px from the lower one, and Pim
+  // is outside that edge. He looks in at a mistake (peek: 0 outside, 1 in)
+  let sign = null;
+  const peek = { from: 0, to: 0, t0: -1 };
   // Pim's size and spot (resize sets them): tile, body radius, x of his middle
   let PIM = PIM_MIN, PR = PIM * 0.33, PX = 10 + PIM * 0.42;
   // left-handed: Pim in the lower right corner, drawn mirrored (he faces the comb either way)
   let mirror = false;
   const mx = (x) => (mirror ? W - x : x);
   const unit = () => fit * zoom;
-  const maxZoom = () => Math.max(1, MAX_CELL / 2 / fit);
+  const maxZoom = () => Math.max(1, (opts.silent ? MAX_SMALL : MAX_CELL) / 2 / fit);
   // the editor: the gaps outlined to draw on ([x, y]), and the positions to bring into view at the next resize
   let outline = [];
   let focusOn = null;
@@ -229,11 +233,11 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   function applyFocus() {
     const [bx0, by0, bx1, by1] = focusOn;
     focusOn = null;
-    const u = Math.min((W - IL - IR - 16) / (bx1 - bx0), (H - 16) / (by1 - by0));
+    const u = Math.min((W - IL - IR - 16) / (bx1 - bx0), (H - IT - IB - 16) / (by1 - by0));
     zoom = Math.min(maxZoom(), Math.max(1, u / fit));
     sprites.clear();
     ox = IL + (W - IL - IR) / 2 - ((bx0 + bx1) / 2 - x0) * unit();
-    oy = H / 2 - ((by0 + by1) / 2 - y0) * unit();
+    oy = IT + (H - IT - IB) / 2 - ((by0 + by1) / 2 - y0) * unit();
     clampView();
   }
   /** How far the board may be moved past where it would stop (CSS px): enough to take a cell out from under Pim. */
@@ -242,17 +246,19 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const u = unit(), bw = BW * u, bh = BH * u, m = slack();
     // the board stays on screen: around the middle when it fits, else no further than its edges (give or take the slack)
     const lim = (o, size, room) => (size <= room ? Math.min((room - size) / 2 + m, Math.max((room - size) / 2 - m, o)) : Math.min(m, Math.max(room - size - m, o)));
-    ox = IL + lim(ox - IL, bw, W - IL - IR); oy = lim(oy, bh, H);
+    ox = IL + lim(ox - IL, bw, W - IL - IR); oy = IT + lim(oy - IT, bh, H - IT - IB);
   }
   /** The board in the middle; if a cell or clue would sit under Pim, moved right (within the slack and the stage) until
    none does, or made a little smaller when it cannot move. */
   function place() {
     if (fit !== fitted) { fit = fitted; sprites.clear(); }
     const u = unit();
-    ox = IL + (W - IL - IR - BW * u) / 2; oy = (H - BH * u) / 2;
+    ox = IL + (W - IL - IR - BW * u) / 2; oy = IT + (H - IT - IB - BH * u) / 2;
+    // a phone upright: over the sign if it fits there, which also leaves room for a tip beside the sign
+    if (sign && IB && BH * u <= signBox().top - IT) oy = IT + (signBox().top - IT - BH * u) / 2;
     if (opts.silent) return;
     // Pim, his ledge (longer at a holiday: its props) and the honey sign over him
-    const px1 = PIM * (deco ? 1.95 : 1.75), py0 = H - PIM * (opts.editor ? 1.35 : 2.2);
+    const s = sign && signBox(), px1 = s ? s.right - s.left + sign.x : PIM * (deco ? 1.95 : 1.75), py0 = s ? s.top - 4 : H - PIM * (opts.editor ? 1.35 : 2.2);
     const under = () => {
       for (let c = 0; c < board.n; c++) {
         const [sx, sy] = toScreen(cx(c), cy(c));
@@ -266,7 +272,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       for (let k = 0; k < 12 && under() && room(slack() / 12); k++) ox += (mirror ? -1 : 1) * slack() / 12;
       if (!under() || shrink === 8) break;
       fit *= 0.95; sprites.clear();
-      ox = IL + (W - IL - IR - BW * unit()) / 2; oy = (H - BH * unit()) / 2;
+      ox = IL + (W - IL - IR - BW * unit()) / 2; oy = IT + (H - IT - IB - BH * unit()) / 2;
     }
     clampView();
   }
@@ -300,7 +306,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
 
   function resize() {
     // zoomed in: the board point in the middle of the view before, to keep it there (a turned phone, a resized window)
-    const mid = W > 1 && zoom !== 1 ? [x0 + (IL + (W - IL - IR) / 2 - ox) / unit(), y0 + (H / 2 - oy) / unit()] : null;
+    const mid = W > 1 && zoom !== 1 ? [x0 + (IL + (W - IL - IR) / 2 - ox) / unit(), y0 + (IT + (H - IT - IB) / 2 - oy) / unit()] : null;
     // the layout size, not the box on screen: a help card sliding in is scaled for a moment, and its scene would keep that size
     W = Math.max(1, stage.clientWidth); H = Math.max(1, stage.clientHeight);
     PIM = Math.round(Math.min(PIM_MAX, Math.max(PIM_MIN, Math.min(W, H) * 0.1))); PR = PIM * 0.33; PX = 10 + PIM * 0.42;
@@ -308,13 +314,13 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     for (const cv of [canvas, layer]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
     const before = unit();
-    fit = fitted = Math.max(4, Math.min((W - IL - IR - 8) / BW, (H - 8) / BH, FIT_MAX));
+    fit = fitted = Math.max(4, Math.min((W - IL - IR - 8) / BW, (H - IT - IB - 8) / BH, opts.silent ? FIT_SMALL : FIT_MAX));
     zoom = Math.min(zoom, maxZoom());
     if (before !== unit()) sprites.clear();
     if (focusOn) applyFocus();
     else if (zoom === 1) place();
     else {
-      if (mid) { ox = IL + (W - IL - IR) / 2 - (mid[0] - x0) * unit(); oy = H / 2 - (mid[1] - y0) * unit(); }
+      if (mid) { ox = IL + (W - IL - IR) / 2 - (mid[0] - x0) * unit(); oy = IT + (H - IT - IB) / 2 - (mid[1] - y0) * unit(); }
       clampView();
     }
     dirty = true;
@@ -669,8 +675,16 @@ export function createRenderer(canvas, stage, board, opts = {}) {
 
   // Pim's spot: he stands at (PX, py()), on a ledge in the lower left corner; his smoker stands beside him on it
   const pimY = () => H - PR - PIM * 0.4;
-  /** The smoker's spout, CSS px (bees and smoke come out of it). */
-  const spout = () => [mx(PX + PR * 2.05), pimY() - PR * 0.55];
+  /** Where the bees come from, CSS px: the smoker's spout, or outside the edge where Pim is. */
+  const spout = () => (sign ? [mx(-14), signBox().top - 60] : [mx(PX + PR * 2.05), pimY() - PR * 0.55]);
+  const PEEK_MS = 320, PEEK_R = 40;
+  /** How far he looks in now, 0 to 1. */
+  const peeked = (now) => { const k = peek.t0 < 0 ? 1 : Math.min(1, (now - peek.t0) / PEEK_MS), e = 1 - (1 - k) ** 3; return peek.from + (peek.to - peek.from) * e; };
+  function lookIn(on) {
+    const to = on ? 1 : 0, now = performance.now();
+    if (peek.to === to) return;
+    peek.from = peeked(now); peek.to = to; peek.t0 = reducedMotion ? -1 : now;
+  }
   /** The ledge: a wooden step in the corner, Pim's ground. */
   function drawLedge(now) {
     // at a holiday the ledge is longer: its props stand past the smoker
@@ -710,13 +724,14 @@ export function createRenderer(canvas, stage, board, opts = {}) {
    */
   function drawPim(now) {
     if (opts.silent) return;
-    const dpr = pixelRatio(), t = PIM, r = PR, px = PX, py = pimY();
+    const into = sign ? peeked(now) : 1;
+    if (into <= 0) return;
+    const dpr = pixelRatio(), r = sign ? PEEK_R : PR, t = sign ? r / 0.33 : PIM, px = sign ? r * (2.4 * into - 1.7) : PX, py = sign ? signBox().top - r * 1.55 : pimY();
     ctx.save();
     // mirrored: everything of his drawn as on the left, then flipped over to the right
     if (mirror) ctx.setTransform(-dpr, 0, 0, dpr, W * dpr, 0); else ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     use(ctx);
-    drawLedge(now);
-    drawSmoker(now);
+    if (!sign) { drawLedge(now); drawSmoker(now); }
     const o = { lookX: 0.6, lookY: -0.1, bang: false };
     const flinch = pim.flinchT0 >= 0 ? now - pim.flinchT0 : -1;
     const shocked = flinch >= 0 && flinch < FACE_MS;
@@ -756,6 +771,21 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     ctx.restore();
   }
 
+  /** The sign's measures: a piece of capped comb, taller than the plaque; the number, "Left" under it. */
+  function signSize(n) {
+    const h = sign ? sign.height : PR * 1.85, sans = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+    const numFont = `800 ${Math.round(h * 0.55)}px ${sans}`, labelFont = `700 ${Math.round(h * 0.24)}px ${sans}`;
+    const wide = (font, text, guess) => { if (!ctx) return h * guess; ctx.font = font; return ctx.measureText(text).width; };
+    const jar = h * 1.15, jw = jar * COMB_ASPECT, col = Math.max(wide(numFont, String(n), 0.7), wide(labelFont, t('honeySign'), 0.5)), w = h * 0.15 + jw + h * 0.12 + col + h * 0.3;
+    const bottom = sign ? H - sign.bottom : pimY() - PR * 2.4; // room over Pim's hat
+    // over Pim, but within the screen
+    const mid = sign ? (mirror ? W - sign.x - w / 2 : sign.x + w / 2) : mirror ? Math.min(W - w / 2 - 8, mx(PX)) : Math.max(w / 2 + 8, PX);
+    return { h, w, jw, jar, col, numFont, labelFont, left: mid - w / 2, bottom };
+  }
+  // (as wide as it was with the most honey, so that nothing beside it moves)
+  const most = honeyLeft(board, { open: board.open });
+  const signBox = () => { const s = signSize(most); return { left: s.left, top: s.bottom - s.h, right: s.left + s.w, bottom: s.bottom }; };
+
   /** The honey still capped, on a sign over Pim (the last clues of a level may count with it). */
   const honey = { left: -1, popT0: -1 };
   function drawHoneySign(now) {
@@ -763,15 +793,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const n = honeyLeft(board, play);
     if (honey.left >= 0 && n !== honey.left && !reducedMotion) honey.popT0 = now;
     honey.left = n;
-    const r = PR, h = r * 1.85, text = String(n), label = t('honeySign'), bottom = pimY() - r * 2.4; // room over Pim's hat
-    const sans = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-    const numFont = `800 ${Math.round(h * 0.55)}px ${sans}`, labelFont = `700 ${Math.round(h * 0.24)}px ${sans}`;
-    ctx.font = numFont; const tw = ctx.measureText(text).width;
-    ctx.font = labelFont; const lw = ctx.measureText(label).width;
-    // honey still under the caps: a piece of capped comb, taller than the plaque; the number, "Left" under it
-    const jar = h * 1.15, jw = jar * COMB_ASPECT, col = Math.max(tw, lw), w = h * 0.15 + jw + h * 0.12 + col + h * 0.3;
-    // over Pim, but within the screen
-    const cx0 = mirror ? Math.min(W - w / 2 - 8, mx(PX)) : Math.max(w / 2 + 8, PX);
+    const text = String(n), label = t('honeySign'), { h, w, jw, jar, col, numFont, labelFont, left, bottom } = signSize(n);
+    const cx0 = left + w / 2;
     const p = honey.popT0 >= 0 ? (now - honey.popT0) / POP_MS : 1, k = p < 1 ? 1 + 0.18 * Math.sin(Math.PI * p) : 1;
     if (p >= 1) honey.popT0 = -1;
     ctx.save();
@@ -799,7 +822,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const idle = () => {
     const now = performance.now();
     return !fx.length && !(pim.flinchT0 >= 0 && now - pim.flinchT0 < FLINCH_MS) && !(pim.calmT0 >= 0 && now - pim.calmT0 < CALM_MS) && !(pim.mood === 'happy' && now - pim.moodT0 < WIN_MS) &&
-      !(pim.hopT0 >= 0 && now - pim.hopT0 < HOP_MS) && honey.popT0 < 0 && fade.t0 < 0 && !(tip && !hidden && !reducedMotion);
+      !(pim.hopT0 >= 0 && now - pim.hopT0 < HOP_MS) && honey.popT0 < 0 && !(peek.t0 >= 0 && now - peek.t0 < PEEK_MS) && fade.t0 < 0 && !(tip && !hidden && !reducedMotion);
   };
 
   function draw() {
@@ -871,8 +894,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   function tipArrow() {
     if (!tip || hidden || opts.silent) return null;
     const u = unit(), [sx, sy] = toScreen(cx(tip.cell), cy(tip.cell)), m = u * 0.6;
-    if (sx >= m && sx <= W - m && sy >= m && sy <= H - m) return null;
-    const pad = 26, x = Math.min(W - pad, Math.max(pad, sx)), y = Math.min(H - pad, Math.max(pad, sy));
+    if (sx >= Math.max(m, IL) && sx <= W - Math.max(m, IR) && sy >= Math.max(m, IT) && sy <= H - Math.max(m, IB)) return null;
+    const pad = 26, x = Math.min(W - IR - pad, Math.max(IL + pad, sx)), y = Math.min(H - IB - pad, Math.max(IT + pad, sy));
     return { x, y, ang: Math.atan2(sy - y, sx - x) };
   }
   /** The tip's cell out of view: a blue badge at the edge with an arrow to it (a tap on it brings the cell in). */
@@ -921,7 +944,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       ctx.lineWidth = thick + 3; ctx.strokeStyle = C.edgeShade; ctx.stroke();
       ctx.lineWidth = thick; ctx.strokeStyle = C.edgeMark; ctx.stroke();
       // the badge at its middle: a dark disc with an arrow pointing out
-      const [bx, by] = at(mid, badge + 2);
+      const [bx, by] = at(mid, badge + 2 + { left: IL, right: IR, top: IT, bottom: IB }[side]);
       ctx.beginPath(); ctx.arc(bx, by, badge, 0, Math.PI * 2);
       ctx.fillStyle = C.edgeShade; ctx.fill();
       ctx.lineWidth = 1.5; ctx.strokeStyle = C.edgeMark; ctx.stroke();
@@ -1012,15 +1035,37 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     setTip(t) {
       // (a mistake's explanation going: Pim's face eases off, unless another mistake follows at once)
       if (tip?.wrong && !t?.wrong) pim.calmT0 = reducedMotion ? -1 : performance.now();
+      lookIn(!!t?.wrong);
       tip = t; dirty = true; loop();
     },
     /** Left-handed (true): Pim in the lower right corner. */
     setMirror(m) { m = !!m; if (m === mirror) return; mirror = m; if (zoom === 1) place(); else clampView(); dirty = true; loop(); },
-    /** Keeps `left` and `right` CSS px along those edges clear of the board when it fits (0: none). */
-    setInsets(left, right) {
-      left = Math.max(0, Math.round(left)); right = Math.max(0, Math.round(right));
-      if (left === IL && right === IR) return;
-      IL = left; IR = right; zoom = 1; resize();
+    /** Keeps this many CSS px along each edge clear of the board at rest; moved or enlarged it runs under what is there. */
+    setInsets({ top, right, bottom, left }) {
+      if (top === IT && right === IR && bottom === IB && left === IL) return;
+      IT = top; IR = right; IB = bottom; IL = left; resize();
+    },
+    /** A phone: the honey sign alone, `x` px from the hand's edge, `bottom` px from the lower one; null: over Pim on his ledge. */
+    setSign(s) {
+      if (s?.x === sign?.x && s?.bottom === sign?.bottom && s?.height === sign?.height) return;
+      sign = s; peek.t0 = -1; peek.from = peek.to = tip?.wrong ? 1 : 0; if (zoom === 1) place(); else clampView(); dirty = true; loop();
+    },
+    /** The sign's box, CSS px in the canvas, with the widest number this level shows. */
+    signBox,
+    /** Whether a cell or a line clue lies behind this box (CSS px in the canvas). */
+    behind(b) {
+      const u = unit(), at = (x, y, r) => { const [sx, sy] = toScreen(x, y); return sx + r > b.left && sx - r < b.right && sy + r > b.top && sy - r < b.bottom; };
+      for (let c = 0; c < board.n; c++) if (at(cx(c), cy(c), u * 0.95)) return true;
+      return board.lines.some((l) => { const p = tabAt(l); return at(p.x, p.y, u * 0.5); });
+    },
+    /** The boxes of the tip's cells and of the clues it names, CSS px in the canvas. */
+    tipBoxes() {
+      const u = unit(), clues = tip?.from ?? [];
+      const at = [
+        ...[...tipCells(), ...clues.filter((h) => h[0] === 'c' || h[0] === 'r').map((h) => +h.slice(1))].map((c) => [cx(c), cy(c), 1]),
+        ...clues.filter((h) => h[0] === 'l' && board.lines[+h.slice(1)]).map((h) => { const t = tabAt(board.lines[+h.slice(1)]); return [t.x, t.y, 0.6]; }),
+      ];
+      return at.map(([wx, wy, k]) => { const [x, y] = toScreen(wx, wy), r = u * k; return { left: x - r, top: y - r, right: x + r, bottom: y + r }; });
     },
     /** The editor: the gaps to outline ([x, y] positions). */
     setOutline(list) { outline = list || []; dirty = true; loop(); },
@@ -1052,13 +1097,11 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       const p = positionAt(board.geo, bx, by);
       return p ? { kind: 'pos', x: p[0], y: p[1] } : null;
     },
-    /** Whether a cell of the tip lies within `px` CSS px of the canvas's top (a note laid over the top would cover it). */
-    tipNearTop(px) { return tipCells().some((c) => toScreen(cx(c), cy(c))[1] < px + unit()); },
     /** Pans the tip's cell to the middle of the view. */
     focusTip() {
       if (!tip) return;
       const [sx, sy] = toScreen(cx(tip.cell), cy(tip.cell));
-      ox += W / 2 - sx; oy += H / 2 - sy; clampView(); dirty = true; loop();
+      ox += IL + (W - IL - IR) / 2 - sx; oy += IT + (H - IT - IB) / 2 - sy; clampView(); dirty = true; loop();
     },
     /** Paused (h) or not: the board fades to its bare shape and back (at once with `instant` or reduced motion). */
     setHidden(h, instant = false) {

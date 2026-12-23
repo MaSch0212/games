@@ -110,13 +110,13 @@ export function mouseButton(e: Pick<PointerEvent, 'pointerType' | 'button' | 'sh
   return e.button === 0 && e.ctrlKey ? 2 : e.button;
 }
 
-const OWN_KEYS = new Set([' ', 'p', 'P', 'Escape', 'r', 'R']);
-const FIELDS = new Set(['BUTTON', 'INPUT', 'TEXTAREA', 'SELECT', 'A']);
-/** Whether the game may take a key: one of its own, with no modifier, not on a focused control, no dialog of the app open. */
+const OWN_KEYS = new Set([' ', 'p', 'P', 'Escape', 'r', 'R', 't', 'T']);
+const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT']), PRESSED = new Set(['BUTTON', 'A']);
+/** Whether the game may take a key: one of its own, with no modifier, not in a field (a focused button keeps Space), no dialog of the app open. */
 export function gameKey(e: Pick<KeyboardEvent, 'key' | 'target' | 'ctrlKey' | 'metaKey' | 'altKey'>, dialogOpen: () => boolean): boolean {
   if (e.ctrlKey || e.metaKey || e.altKey || !OWN_KEYS.has(e.key)) return false;
   const t = e.target as HTMLElement | null;
-  if (t && (FIELDS.has(t.tagName) || t.isContentEditable)) return false;
+  if (t && (FIELDS.has(t.tagName) || t.isContentEditable || (e.key === ' ' && PRESSED.has(t.tagName)))) return false;
   return !dialogOpen();
 }
 

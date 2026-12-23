@@ -251,8 +251,11 @@ The frame of every play area: way back, level, numbers, More and the tools round
 board and never asks for the layout; only `play-frame.css` moves things, so a phone can be turned in the middle of a level. The tool used most
 is gold and stands last; at most four. `Value` needs `usual`, the longest common value ("59:59"), because nothing may move. A long name gets
 smaller, then takes two lines, then ends in "…"; `full` stands in More. A tool with `onHold` works while it is held and is larger. Numbers that
-run (Rush's time) go into `meter` in a `ui-values` box, two with long names with `ui-values-two`. `under`: the board lies under everything and can be moved. Messages
-are a `Bubble` at their button. An example: `/dev/ui?play=1` (`&pad`, `&tools=3`, `&left`, `&name=…`).
+run (Rush's time) go into `meter` in a `ui-values` box, two with long names with `ui-values-two`. `under`: the board lies under everything, up to
+the window's edges, and can be moved (Hive's); `onRoom` then says how much the buttons take at each edge, so the board can fit itself between them,
+and `plate` puts a plate behind the level's name while the board lies there. A `Value` with `onClick` is a button (Hive's clock pauses); `paused`
+lights the numbers while the clock stands, over the drawer too. Messages are a `Bubble` at their button; one about the board stands where it
+covers nothing it speaks of (`hive/game/note-place.ts`). An example: `/dev/ui?play=1` (`&pad`, `&under`, `&tools=3`, `&left`, `&name=…`).
 
 ### `PlayMenu`
 

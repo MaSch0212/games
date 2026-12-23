@@ -24,7 +24,7 @@ export function HolidayGamePage() {
       {(l) => {
         const next = nextHolidayLevel(l, testing() ? '9999-12-31' : today());
         return (
-          <Game def={l} kind={`${t('holiday.' + l.holiday)} ${l.year}`} num={`${l.n} / ${l.holiday === 'valentine' || l.holiday === 'aprilfools' ? 4 : 24}`}
+          <Game def={l} kind={t('holiday.' + l.holiday)} num={String(l.n)} by={String(l.year)}
             onNext={next ? () => navigate(`/hive/holiday/${next.id}`) : undefined} />
         );
       }}

@@ -97,6 +97,7 @@ describe('gameKey', () => {
   it('leaves keys on a focused button or field alone', () => {
     expect(gameKey(key(' ', { tagName: 'BUTTON' }), noDialog)).toBe(false);
     expect(gameKey(key('r', { tagName: 'INPUT' }), noDialog)).toBe(false);
+    expect(gameKey(key('p', { tagName: 'BUTTON' }), noDialog)).toBe(true); // a button just clicked does not take the letters
   });
   it('takes nothing while a dialog of the app is open, or with Ctrl', () => {
     expect(gameKey(key('r'), dialog)).toBe(false);

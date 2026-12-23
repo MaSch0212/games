@@ -72,7 +72,7 @@ function Number(props: { n: WinNumber; best?: boolean }) {
   return (
     <div class="ui-win-number" classList={{ 'ui-win-good': props.n.good }}>
       <Show when={props.best}><span class="ui-win-best">{t('best')}</span></Show>
-      <strong>{now()}</strong><span>{props.n.name}</span>
+      <strong style={{ '--long': Math.max(1, props.n.value.length / 11) }}>{now()}</strong><span>{props.n.name}</span>
     </div>
   );
 }

@@ -6,6 +6,7 @@
 .ui-more-card { overflow: hidden; border: 1px solid var(--ui-line); border-radius: var(--ui-r-tile); background: var(--ui-well); }
 .ui-more-line { all: unset; box-sizing: border-box; width: 100%; min-height: 40px; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; font-weight: 600; text-align: right; }
 .ui-more-name { color: var(--ui-muted); }
+.ui-more-name:not(:first-child) { margin-right: auto; text-align: left; }
 .ui-more-line > strong { font-weight: 600; font-variant-numeric: tabular-nums; }
 .ui-more-line + .ui-more-line { border-top: 1px solid var(--ui-line); }
 .ui-more-others { outline-offset: -3px; min-height: 58px; padding-right: 9px; cursor: pointer; -webkit-tap-highlight-color: transparent; }

@@ -1,0 +1,48 @@
+/* Hive's play area: the comb lies under everything (PlayFrame's `under`); what only Hive has stands here. */
+.hive-comb, .hive-comb > canvas { position: absolute; inset: 0; }
+.hive-comb > canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+/* the clock's face fills up until the target time (--p, 0 to 1) */
+.hive-clock { flex: none; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, var(--ui-card-bottom) 0 6.4px, transparent 7px), conic-gradient(var(--ui-ok-text) calc(var(--p) * 360deg), var(--ui-panel-line) 0); }
+.hive-clock.over { --ui-ok-text: var(--ui-danger-text); }
+.ui-value .ui-i { width: 20px; height: 20px; }
+.hive-x { color: var(--ui-danger-text); }
+.hive-cap { flex: none; width: 19px; height: 17px; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); background: linear-gradient(160deg, #ffcf5a, #f0a21b 55%, #b5650a); }
+
+/* what a tap says: honey or empty. The knob carries the cell a tap says now; on its side it stands on end */
+.hive-say { all: unset; box-sizing: border-box; position: relative; display: block; width: 128px; height: 56px; border: 2px solid #8a5a12; border-radius: 999px; background: linear-gradient(#f7b733, #d9860c); box-shadow: 0 4px 0 var(--ui-edge), 0 8px 16px rgba(0, 0, 0, 0.35), inset 0 3px 6px rgba(0, 0, 0, 0.3); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.2s, border-color 0.2s; }
+.hive-say.empty { border-color: #a07936; background: linear-gradient(#3a2819, #4d3624); }
+.hive-say:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 3px; }
+.hive-say .sw-track { position: absolute; inset: 0; }
+.hive-say .sw-knob { position: absolute; left: 3px; top: 2px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #fffaf0, #f6e2a6 55%, #d9b56a); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4); transition: translate 0.32s cubic-bezier(0.34, 1.4, 0.5, 1); }
+.hive-say.empty .sw-knob { translate: 70px 0; }
+.hive-say .hive-chip { width: 29px; height: 26px; transition: opacity 0.2s; }
+.hive-say .sw-knob .hive-chip { grid-area: 1 / 1; }
+.hive-say .hive-chip.empty { box-shadow: inset 0 0 0 1.5px #a07936; }
+.hive-say:not(.empty) .sw-knob .hive-chip.empty, .hive-say.empty .sw-knob .hive-chip.honey, .hive-say:not(.empty) .sw-end.honey, .hive-say.empty .sw-end.empty { opacity: 0; }
+.hive-say .sw-end { position: absolute; top: 50%; translate: 0 -50%; opacity: 0.8; }
+.hive-say .sw-end.honey { left: 14px; }
+.hive-say .sw-end.empty { right: 14px; }
+:is([data-play="phone-side"], [data-play="tablet-side"]) .hive-say { width: 60px; height: 122px; }
+:is([data-play="phone-side"], [data-play="tablet-side"]) .hive-say .sw-knob { left: 4px; top: 3px; }
+:is([data-play="phone-side"], [data-play="tablet-side"]) .hive-say.empty .sw-knob { translate: 0 64px; }
+:is([data-play="phone-side"], [data-play="tablet-side"]) .hive-say .sw-end { left: 50%; right: auto; translate: -50% 0; }
+:is([data-play="phone-side"], [data-play="tablet-side"]) .hive-say .sw-end.honey { top: 16px; }
+:is([data-play="phone-side"], [data-play="tablet-side"]) .hive-say .sw-end.empty { top: auto; bottom: 16px; }
+:is([data-play="tablet"], [data-play="tablet-side"]) .hive-say { zoom: 1.36; }
+@media (prefers-reduced-motion: reduce) { .hive-say, .hive-say .sw-knob, .hive-say .hive-chip { transition: none; } }
+
+.hive-note { position: fixed; z-index: 3; }
+.hive-note .ui-bubble { width: 100%; padding-right: var(--ui-s4); }
+.hive-note .ui-bubble-actions { margin-right: 0; }
+.hive-note small { display: block; margin-top: 3px; color: var(--ui-muted); font-size: 14px; }
+.hive-note em { display: block; margin-top: 3px; font-style: normal; color: var(--ui-text-2); }
+.hive-note [data-kind="tip"] { --c: var(--ui-violet-line); }
+[data-theme="light"] .hive-note [data-kind="tip"] { --c: var(--ui-violet-bottom); }
+/* a phone on its side: the buttons beside the words, so it stays low */
+[data-play="phone-side"] .hive-note .ui-bubble { flex-wrap: nowrap; padding: 10px 12px; font-size: 14px; }
+[data-play="phone-side"] .hive-note .ui-bubble-actions { flex: none; flex-direction: column-reverse; gap: 8px; margin: 0 0 4px; }
+
+/* a desktop, paused: the way on in the middle of the hidden comb */
+.hive-paused-go { position: absolute; inset: 88px 0 0; display: grid; place-items: center; z-index: 1; pointer-events: none; }
+.hive-paused-go .ui-btn { pointer-events: auto; min-width: 220px; min-height: 60px; font-size: 20px; }

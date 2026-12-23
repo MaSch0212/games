@@ -15,7 +15,7 @@
 .ui-play-tools { justify-content: flex-end; }
 .ui-play-pad { grid-area: pad; position: relative; z-index: 1; }
 /* the board under everything: only what stands on it takes a tap */
-.ui-play[data-under] .ui-play-board { grid-area: 1 / 1 / -1 / -1; }
+.ui-play[data-under] .ui-play-board { grid-area: auto; position: absolute; inset: 0; margin: 0; }
 .ui-play[data-under] :is(.ui-play-info, .ui-play-foot, .ui-play-tools, .ui-play-more, .ui-play-meter) { pointer-events: none; }
 .ui-play[data-under] :is(.ui-btn, .ui-play-center > *, .ui-value, .ui-play-note) { pointer-events: auto; }
 
@@ -36,6 +36,13 @@
 .ui-value-number { font-size: 19px; font-weight: 700; line-height: 1.15; }
 .ui-value-sub { color: var(--ui-muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ui-value-alert { color: var(--ui-danger-text); }
+button.ui-value { margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: inherit; font: inherit; outline-offset: -4px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button.ui-value:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -4px; border-radius: 16px; }
+/* the clock stands: the numbers are lit, also over the drawer's veil (a picture of them, which takes no tap) */
+.ui-play[data-paused] .ui-play-info .ui-values, .ui-play-lit .ui-values { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
+:is(.ui-play[data-paused], .ui-play-lit) .ui-value:last-child { color: var(--ui-accent-text); }
+.ui-play-lit { position: fixed; z-index: calc(var(--ui-z-over) + 1); pointer-events: none; color: var(--ui-text); font-size: var(--ui-f); line-height: 1.2; }
+.ui-play-lit .ui-values { box-sizing: border-box; width: 100%; }
 
 /* ---- the tools ---- */
 .ui-tool { position: relative; flex: none; }
@@ -67,6 +74,9 @@
 .ui-play-meter > .ui-values { width: fit-content; }
 [data-play="phone"] .ui-play-meter > .ui-values { margin: 0 auto; }
 [data-play="phone"] .ui-play-info { margin-left: 11px; }
+[data-play="phone"] [data-under] .ui-value-text { flex-direction: column; align-items: flex-end; gap: 0; }
+[data-play="phone"] [data-under] .ui-value { min-height: 44px; }
+[data-play="phone"] [data-under] .ui-value-number { font-size: 17px; }
 [data-play="phone"] .ui-play-level { flex-direction: column-reverse; align-items: flex-start; gap: 4px; }
 [data-play="phone"] .ui-play-note { order: -1; height: 22px; font-size: 13px; }
 [data-play="phone"] .ui-play-board { margin: 6px 0 12px; }
@@ -138,12 +148,26 @@
 :is([data-play="phone-side"], [data-play="tablet-side"]) .ui-play:has(> .ui-play-pad) .ui-play-tools { flex-flow: row wrap; max-width: 154px; justify-content: flex-end; }
 [data-play="phone-side"] .ui-play:has(> .ui-play-pad) .ui-tool { width: 71px; height: 52px; }
 
+/* the board under everything: on a phone the level stands beside the way back, the numbers below */
+[data-play="phone-side"] .ui-play[data-under] { --name: 18; grid-template: "back info . foot" auto "meter meter . foot" auto ". . . foot" minmax(0, 1fr) / 46px minmax(0, 130px) minmax(0, 1fr) auto; }
+[data-play="phone-side"] .ui-play[data-under][data-hand="left"] { grid-template: "back foot . info" auto ". foot . meter" auto ". foot . ." minmax(0, 1fr) / 46px auto minmax(0, 1fr) minmax(0, 130px); }
+[data-play="phone-side"] [data-under] .ui-play-info { display: contents; }
+[data-play="phone-side"] [data-under] .ui-play-level { grid-area: info; align-self: center; justify-self: start; position: relative; z-index: 1; width: auto; max-width: 100%; flex-direction: column-reverse; align-items: flex-start; text-align: left; }
+[data-play="phone-side"] [data-under] .ui-play-kind { display: inline; font-size: inherit; }
+[data-play="phone-side"] [data-under] .ui-values { grid-area: meter; justify-self: start; position: relative; z-index: 1; width: auto; min-width: 92px; }
+[data-play="phone-side"] [data-under][data-hand="left"] :is(.ui-play-level, .ui-values) { justify-self: end; }
+[data-play="phone-side"] [data-under] .ui-value { min-height: 38px; }
+[data-play="phone-side"] [data-under] .ui-value-text { align-items: flex-end; }
+
 [data-play="tablet-side"] .ui-play { --col: 160px; --name: 24; padding: 24px 28px 28px; row-gap: 18px; }
 [data-play="tablet-side"] .ui-play:has(> .ui-play-meter) { --col: 230px; }
 [data-play="tablet-side"] .ui-play-info { align-items: flex-start; gap: 16px; }
 [data-play="tablet-side"] [data-hand="left"] .ui-play-info { align-items: flex-end; }
 [data-play="tablet-side"] .ui-play-level { flex: none; width: 100%; }
 [data-play="tablet-side"] .ui-values { flex-wrap: wrap; }
+[data-play="tablet-side"] [data-under] .ui-play-level { width: fit-content; max-width: 100%; }
+[data-play="tablet-side"] [data-under] .ui-values { flex-direction: column; border-radius: var(--ui-r-tile); }
+[data-play="tablet-side"] [data-under] .ui-value + .ui-value { border-left: 0; border-top: 1px solid var(--ui-line); }
 
 /* ---- tablet, upright: a head and the tools at the lower corner ---- */
 [data-play="tablet"] .ui-play {

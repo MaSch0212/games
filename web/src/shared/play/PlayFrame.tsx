@@ -1,7 +1,8 @@
 // The frame of a play area, the same in every game: the way back, the level, its numbers, More and the tools, round the
 // board and in the place each layout has for them (docs/ui-style.md). The elements are the same in every layout and only
 // play-frame.css moves them, so a device that is turned keeps the board and all that is open.
-import { createEffect, onCleanup, onMount, Show, type JSX } from 'solid-js';
+import { createEffect, createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
+import { Portal } from 'solid-js/web';
 import type { BackTo } from '../BackLink';
 import { Icon } from '../Icon';
 import { createI18n } from '../i18n';
@@ -12,6 +13,7 @@ import { Slot } from '../slot';
 import { fitText, FixedValue, tighten } from '../ui/FixedValue';
 import { TierBars } from '../ui/Signs';
 import { PlayMenu, type PlayMenuProps } from './PlayMenu';
+import { roomOf, type Room } from './room';
 import '../ui/base.css';
 import '../ui/button.css';
 import './play-frame.css';
@@ -68,26 +70,37 @@ export function Tool(props: ToolProps) {
   );
 }
 
-/** A number of the level in play. `usual`: the longest common one, which its box is made for; `sub`: small, beside or below it. */
-export const Value = (props: { name?: string; icon?: JSX.Element; value: string; usual: string; sub?: string; label?: string; alert?: boolean }) => (
-  <span class="ui-value" classList={{ 'ui-value-alert': props.alert }} role={props.label ? 'img' : undefined} aria-label={props.label} title={props.label}>
+/** A number of the level in play. `usual`: the longest common one, which its box is made for; `sub`: small, beside or below it; `onClick`: it is a button (Hive's clock, which pauses). */
+export function Value(props: { name?: string; icon?: JSX.Element; value: string; usual: string; sub?: string; label?: string; alert?: boolean; onClick?: () => void }) {
+  const In = () => <>
     {props.icon}
     <Show when={props.name}><span class="ui-value-name">{props.name}</span></Show>
     <span class="ui-value-text"><FixedValue class="ui-value-number" value={props.value} usual={props.usual} /><Show when={props.sub}><span class="ui-value-sub">{props.sub}</span></Show></span>
-  </span>
-);
+  </>;
+  return (
+    <Show when={props.onClick} fallback={<span class="ui-value" classList={{ 'ui-value-alert': props.alert }} role={props.label ? 'img' : undefined} aria-label={props.label} title={props.label}><In /></span>}>
+      <button type="button" class="ui-value ui-value-button" classList={{ 'ui-value-alert': props.alert }} aria-label={props.label} title={props.label} data-sfx="open" onClick={() => props.onClick?.()}><In /></button>
+    </Show>
+  );
+}
 
 /** The level's name keeps its box: too long, it gets smaller, then takes two lines, then ends in "…" (More has it in full). */
-function Name(props: { level: PlayLevel }) {
+function Name(props: { level: PlayLevel; fits: (name: { full: () => void; fit: () => void }) => void }) {
   let box!: HTMLSpanElement;
-  const fit = () => {
+  /** As it would be with room enough, on one line. */
+  const full = () => {
     const base = parseFloat(getComputedStyle(box).getPropertyValue('--name')) || 18;
     box.style.fontSize = `${base}px`;
     box.classList.remove('ui-play-name-two');
+    return base;
+  };
+  const fit = () => {
+    const base = full();
     const { px, lines } = fitText(box.clientWidth, box.scrollWidth, base, Math.max(13, base * 0.6));
     box.style.fontSize = `${px}px`;
     box.classList.toggle('ui-play-name-two', lines === 2);
   };
+  props.fits({ full, fit });
   onMount(() => {
     if (typeof ResizeObserver === 'undefined') return; // tests (jsdom)
     const ro = new ResizeObserver(fit);
@@ -101,38 +114,58 @@ function Name(props: { level: PlayLevel }) {
 /**
  * `values`: `Value`s; `meter`: a row of its own on a phone (Bubbles' stars); `tools`: `Tool`s, the most used one last;
  * `bar`: `Tool`s only a desktop's bar has (Restart); `center`: between More and the tools (Hive's switch); `pad`: arrow
- * buttons; `under`: the board lies under everything (Hive's, which can be moved).
+ * buttons; `under`: the board lies under everything (Hive's, which can be moved), and `onRoom` says how much is taken at
+ * each edge; `paused`: the clock stands, so the numbers are lit, also over the drawer.
  */
 export function PlayFrame(props: {
   back: BackTo; onLeave?: (e: MouseEvent) => void;
   level: PlayLevel; plate?: boolean;
   values?: JSX.Element; meter?: JSX.Element; tools?: JSX.Element; bar?: JSX.Element; center?: JSX.Element; pad?: JSX.Element;
   menu: PlayMenuProps; menuOpen: boolean; onMenu: (open: boolean) => void;
-  under?: boolean; ref?: (el: HTMLElement) => void; children: JSX.Element;
+  under?: boolean; onRoom?: (room: Room) => void; paused?: boolean; ref?: (el: HTMLElement) => void; children: JSX.Element;
 }) {
   let more!: HTMLButtonElement;
   const desktop = () => playLayout() === 'desktop';
   let frame!: HTMLElement;
+  let named: { full: () => void; fit: () => void } | undefined;
   // a narrow window with a mouse: the bar gets tighter until the level's name has its room
   const fit = () => {
     delete frame.dataset.tight;
     const name = frame.querySelector('.ui-play-name'), info = frame.querySelector('.ui-play-info');
     if (!desktop() || !name || !info) return;
-    tighten((level) => { frame.dataset.tight = `${level}`; return name.scrollWidth <= name.clientWidth + 1 && info.scrollWidth <= info.clientWidth + 1; });
+    named?.full();
+    const wide = (el: Element) => el.scrollWidth > el.clientWidth + 1;
+    tighten((level) => { frame.dataset.tight = `${level}`; return !wide(name) && !wide(info); });
+    if (wide(name)) { frame.dataset.tight = '2'; if (wide(info)) frame.dataset.tight = '3'; } // a long name takes two lines before the tools lose theirs
+    named?.fit();
   };
   onMount(() => {
     if (typeof ResizeObserver === 'undefined') return; // tests (jsdom)
     const ro = new ResizeObserver(fit);
-    ro.observe(frame);
+    for (const el of [frame, ...frame.querySelectorAll('.ui-play-tools')]) ro.observe(el); // (a tool that gets another name, such as Resume)
     onCleanup(() => ro.disconnect());
   });
+  const [lit, setLit] = createSignal<DOMRect>(); // where the numbers are, for their picture over the drawer's veil
+  const measure = () => {
+    if (!frame.isConnected) return;
+    const found = [...frame.querySelectorAll('.ui-play-back, .ui-play-level, .ui-play-info > .ui-values, .ui-play-meter, .ui-play-more, .ui-play-center, .ui-play-tools')];
+    props.onRoom?.(roomOf(found.map((el) => el.getBoundingClientRect()), { width: innerWidth, height: innerHeight }, playLayout()));
+    setLit(frame.querySelector('.ui-values')?.getBoundingClientRect());
+  };
+  onMount(() => {
+    if (!props.onRoom || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    for (const el of [frame, ...frame.querySelectorAll('.ui-play-back, .ui-play-level, .ui-values, .ui-play-center, .ui-play-tools')]) ro.observe(el);
+    onCleanup(() => ro.disconnect());
+    createEffect(() => { playLayout(); leftHanded(); requestAnimationFrame(measure); });
+  });
   return (
-    <main class="ui-play" ref={(el) => { frame = el; props.ref?.(el); }} data-hand={leftHanded() ? 'left' : 'right'} data-under={props.under ? '' : undefined}>
+    <main class="ui-play" ref={(el) => { frame = el; props.ref?.(el); }} data-hand={leftHanded() ? 'left' : 'right'} data-under={props.under ? '' : undefined} data-paused={props.paused ? '' : undefined}>
       <div class="ui-play-back"><BackButton {...props.back} onLeave={props.onLeave} /></div>
       <div class="ui-play-info">
         <h1 class="ui-play-level" classList={{ 'ui-play-plate': props.plate }}>
           <Show when={props.level.tier}>{(n) => <TierBars tier={n()} name={props.level.tierName ?? ''} size={15} />}</Show>
-          <Name level={props.level} />
+          <Name level={props.level} fits={(n) => { named = n; }} />
           {props.level.note}
         </h1>
         <Slot class="ui-values">{props.values}</Slot>
@@ -146,6 +179,7 @@ export function PlayFrame(props: {
       </div>
       <Slot class="ui-play-pad">{props.pad}</Slot>
       <Show when={props.menuOpen}><PlayMenu {...props.menu} anchor={more} back={props.back} onLeave={props.onLeave} level={props.level} onClose={() => props.onMenu(false)} /></Show>
+      <Show when={props.paused && props.menuOpen && !desktop() && playLayout() !== 'phone-side' && lit()}>{(at) => <Portal><div class="ui-play-lit" data-under="" aria-hidden="true" style={{ left: `${at().left}px`, top: `${at().top}px`, width: `${at().width}px` }}><div class="ui-values">{props.values}</div></div></Portal>}</Show>
     </main>
   );
 }

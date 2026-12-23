@@ -38,7 +38,7 @@ export function SharedGamePage() {
     <Show when={level()} keyed>
       {(l) => {
         const def = sharedDef(l);
-        return <Game def={def} num={def.name || t('untitled')} back={back()} builtBy="player"
+        return <Game def={def} num={def.name || t('untitled')} by={t('byAuthor', { name: l.author || t('anonymous') })} back={back()} builtBy="player"
           onNext={() => navigate('/bubbles#workshop')} nextLabel={t('tabWorkshop')} />;
       }}
     </Show>
