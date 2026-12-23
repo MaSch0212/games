@@ -189,3 +189,13 @@ test('the keyboard focus stays in the help: on Next or the last button while rea
   expect(document.querySelector('.ui-help')!.contains(await focused())).toBe(true);
   expect(document.activeElement).not.toBe(document.querySelector('.ui-help-in'));
 });
+
+test('the step is counted beside the dots too, for a foot without room for them', () => {
+  screenIs(true);
+  render(() => <HelpBook title="Help" groups={[how, tech]} contents closable start={{ topic: 't1', card: 1 }} doneLabel="Got it" onClose={() => {}} />);
+  const count = () => document.querySelector('.ui-help-count')?.textContent;
+  expect(count()).toBe('1 / 3');
+  press('Next');
+  expect(count()).toBe('2 / 3');
+  expect(document.querySelectorAll('.ui-help-dots i')).toHaveLength(3);
+});

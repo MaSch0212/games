@@ -151,7 +151,7 @@ export function HelpBook(props: {
               <h2>{props.title}</h2>
               <Show when={!wide()}><Close /></Show>
               <Show when={groups.length > 1}>
-                <div class="ui-help-halves"><Choice wide label={props.title} options={groups.map((g, k) => ({ id: String(k), name: (wide() && g.short) || g.label }))} value={String(tab())} onChange={(k) => pickTab(Number(k))} /></div>
+                <div class="ui-help-halves"><Choice wide gold label={props.title} options={groups.map((g, k) => ({ id: String(k), name: (wide() && g.short) || g.label }))} value={String(tab())} onChange={(k) => pickTab(Number(k))} /></div>
               </Show>
               <nav class="ui-help-topics" aria-label={t('topics')}>
                 <For each={groups[tab()].topics}>
@@ -228,7 +228,8 @@ export function HelpBook(props: {
                     <Button class="ui-help-back" icon="chevron-left" label={t('back')} disabled={atStart()} onClick={() => turn(-1)}>{t('back')}</Button>
                     <div class="ui-help-mid">
                       <Show when={stepsOf(card()) > 1}>
-                        <span class="ui-help-dots" aria-hidden="true"><For each={card().steps}>{(_, k) => <i classList={{ on: k() === step(), done: k() < step() }} />}</For></span>
+                        <span class="ui-help-dots" data-many={stepsOf(card()) > 8 ? '2' : stepsOf(card()) > 4 ? '1' : undefined} aria-hidden="true"><For each={card().steps}>{(_, k) => <i classList={{ on: k() === step(), done: k() < step() }} />}</For></span>
+                        <span class="ui-help-count" aria-hidden="true">{step() + 1} / {stepsOf(card())}</span>
                       </Show>
                       <Show when={!atEnd() && leavingFor()}>{(to) => <span class="ui-help-next-is">{t('nextIs', { label: to().label })}</span>}</Show>
                     </div>

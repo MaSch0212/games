@@ -4,6 +4,7 @@
  */
 :root {
   --ui-bg: #14171f;
+  --ui-page: radial-gradient(ellipse 80% 55% at 50% -10%, rgba(90, 120, 220, 0.16), transparent 70%), radial-gradient(ellipse 60% 45% at 100% 100%, rgba(255, 181, 71, 0.07), transparent 70%), radial-gradient(ellipse 60% 45% at 0% 90%, rgba(126, 90, 255, 0.07), transparent 70%), var(--ui-bg); /* the page with its glows: as a background */
   --ui-text: #e8ebf3;
   --ui-text-2: #c3cadb;          /* sentences below a title */
   --ui-muted: #a3abbf;           /* small print, units */
@@ -57,7 +58,7 @@
   --ui-me-top: #4a2f22; --ui-me-bottom: #2a222a; --ui-me-line: #7a4d2e; --ui-me-text: #e3c3ae; --ui-me-flame: #ffd98a; /* the player's own row in a list of players */
   --ui-star: #ffc13d; --ui-star-line: #8a5200; --ui-star-tip: #c9d3e6; --ui-star-tip-line: #5b6780;
   --ui-star-empty: rgba(0, 0, 0, 0.28); --ui-star-empty-line: rgba(255, 255, 255, 0.35); /* one not earned: an outline */
-  --ui-badge: #ffd24a; --ui-badge-top: #8fd8ff;
+  --ui-badge: #ffd24a; --ui-badge-top: #8fd8ff; --ui-badge-text: #ffd24a; /* text: a badge as a small sign beside its count */
   --ui-crown: #ffc93d;
   --ui-step-1-top: #ffe08a; --ui-step-1-bottom: #e09a1c; --ui-step-1-ink: #7a4f00; /* the podium: gold, silver, bronze, and the place on it */
   --ui-step-2-top: #e3e9f5; --ui-step-2-bottom: #8f9bb5; --ui-step-2-ink: #57617a;
@@ -92,6 +93,7 @@
 
 :root[data-theme="light"] {
   --ui-bg: #eef1f7;
+  --ui-page: radial-gradient(ellipse 80% 55% at 50% -10%, rgba(90, 120, 220, 0.12), transparent 70%), radial-gradient(ellipse 60% 45% at 100% 100%, rgba(255, 181, 71, 0.12), transparent 70%), radial-gradient(ellipse 60% 45% at 0% 90%, rgba(126, 90, 255, 0.08), transparent 70%), var(--ui-bg);
   --ui-text: #1b2130;
   --ui-text-2: #454e62;
   --ui-muted: #5a6275;
@@ -138,7 +140,7 @@
   --ui-me-top: #ffe9d0; --ui-me-bottom: #fff6ea; --ui-me-line: #efb98a; --ui-me-text: #7a4320; --ui-me-flame: #8f4c00;
   --ui-star: #f7ab05; --ui-star-tip: #9aa6bd;
   --ui-star-empty: #e3e8f1; --ui-star-empty-line: #9aa6bd;
-  --ui-badge: #f0b400; --ui-badge-top: #1f8fd6;
+  --ui-badge: #f0b400; --ui-badge-top: #1f8fd6; --ui-badge-text: #965a00;
   --ui-crown: #b87400;
   --ui-medal-none-1: #ffffff; --ui-medal-none-2: #f0f2f6; --ui-medal-none-edge: #b9c2d4; --ui-medal-none-ink: #5a6275; --ui-medal-none-line: #8a94a8;
 

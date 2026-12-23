@@ -143,11 +143,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outlin
 /* ---- depth and play: a soft glow behind every page, buttons that press down ---- */
 body { background: transparent; }
 html {
-  background:
-    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(90, 120, 220, 0.16), transparent 70%),
-    radial-gradient(ellipse 60% 45% at 100% 100%, rgba(255, 181, 71, 0.07), transparent 70%),
-    radial-gradient(ellipse 60% 45% at 0% 90%, rgba(126, 90, 255, 0.07), transparent 70%),
-    var(--bg);
+  background: var(--ui-page);
   background-attachment: fixed;
 }
 button {

@@ -32,6 +32,10 @@ for (const [name, set] of [['dark', dark], ['light', { ...dark, ...light }]] as 
   test(`${name}: Extreme and Unfair in the filter's list and on a card`, () => {
     for (const a of ['--ui-tier-extreme-text', '--ui-tier-unfair-text']) for (const b of ['--ui-card-top', '--ui-card-bottom', '--ui-panel-top', '--ui-panel-bottom']) expect(contrast(set[a], set[b])).toBeGreaterThanOrEqual(4.5);
   });
+  test(`${name}: a badge beside its count, on a card; the page's glows lie over its colour`, () => {
+    for (const top of ['--ui-card-top', '--ui-card-bottom']) expect(contrast(set['--ui-badge-text'], set[top])).toBeGreaterThanOrEqual(4.5);
+    expect(set['--ui-page']).toMatch(/var\(--ui-bg\)$/);
+  });
   test(`${name}: the number on a medal`, () => {
     for (const n of [1, 2, 3]) expect(contrast(set['--ui-on-medal'], set[`--ui-medal-${n}-bottom`])).toBeGreaterThanOrEqual(4.5);
   });
