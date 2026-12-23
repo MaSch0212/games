@@ -12,15 +12,15 @@ import { pagesOf } from './tutorial-scenes.js';
 const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const on = () => true; // (the viewer builds only the card shown: its scene plays from the start)
 
-/** much: so much is new (a level outside the campaign) that the player is asked first (shared/MuchNew.tsx). */
-export function HelpDialog(props: { basics: boolean; feats: string[]; review?: boolean; much?: Much; onClose: () => void }) {
+/** mode: the help of Zen or Rush, with its rules first. much: so much is new (a level outside the campaign) that the player is asked first (shared/MuchNew.tsx). */
+export function HelpDialog(props: { basics: boolean; feats: string[]; review?: boolean; much?: Much; mode?: 'zen' | 'rush'; onClose: () => void }) {
   const h = props;
   const [asked, setAsked] = createSignal(!h.much);
   return (
     <Show when={asked()} fallback={<MuchNew much={h.much!} onStay={() => setAsked(true)} />}>
     <HelpBook
       class="bubbles-book"
-      title={h.review || h.basics ? t('tut.title') : h.feats.length === 1 ? t('tut.new1') : t('tut.newN')}
+      title={h.mode ? t(`${h.mode}Title`) : h.review || h.basics ? t('tut.title') : h.feats.length === 1 ? t('tut.new1') : t('tut.newN')}
       contents={h.review}
       closable={h.review}
       doneLabel={t('gotIt')}
@@ -28,9 +28,10 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
       groups={[{
         id: 'how', label: t('tut.title'),
         topics: [
+          ...(h.mode ? [{ id: h.mode, label: t(`${h.mode}Title`), cards: [{ body: () => <><p>{t(`${h.mode!}.help`)}</p><p>{t(`${h.mode!}Rules`)}</p></> }] }] : []),
           ...(h.basics ? [{
             id: 'basics', label: t('tut.basics'),
-            cards: (['match', 'drop', 'swap', 'bounce', 'tall', 'stars'] as const).map((s, i) => ({
+            cards: (['match', 'drop', 'swap', 'bounce', 'tall', 'stars'] as const).slice(0, h.mode ? 4 : 6).map((s, i) => ({
               scene: () => <TutorialScene id={s} active={on} />,
               body: () => <p>{t(`tut.${i + 1}`)}</p>,
             })),
@@ -48,7 +49,7 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
             cards: [{
               body: () => (
                 <>
-                  <p>{touchScreen() ? t('touchHint') : t('hint')}</p>
+                  <p>{touchScreen() ? t('touchHint') : t(h.mode === 'zen' ? 'hintZen' : h.mode === 'rush' ? 'hintRush' : 'hint')}</p>
                   <label class="switch">
                     <input type="checkbox" role="switch" checked={leftHanded()} onChange={(e) => setLeftHanded(e.currentTarget.checked)} />
                     <span>{t('leftHanded')}</span>

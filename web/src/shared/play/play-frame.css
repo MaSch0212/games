@@ -31,7 +31,7 @@
 .ui-values { flex: none; display: flex; overflow: hidden; border: 1px solid var(--ui-line); border-radius: 20px; background: linear-gradient(color-mix(in srgb, var(--ui-text) 9%, var(--ui-bg)), color-mix(in srgb, var(--ui-text) 5%, var(--ui-bg))); }
 .ui-value { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; box-sizing: border-box; padding: 2px 11px; }
 .ui-value + .ui-value { border-left: 1px solid var(--ui-line); }
-.ui-value-name { color: var(--ui-muted); font-size: 15px; font-weight: 600; }
+.ui-value-name { color: var(--ui-muted); font-size: 15px; font-weight: 600; white-space: nowrap; }
 .ui-value-text { display: flex; align-items: baseline; gap: 5px; }
 .ui-value-number { font-size: 19px; font-weight: 700; line-height: 1.15; }
 .ui-value-sub { color: var(--ui-muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -48,6 +48,13 @@
 .ui-violet:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge), var(--ui-shine); }
 .ui-magnet { color: var(--ui-on-danger); background: linear-gradient(color-mix(in srgb, var(--ui-red-bottom) 72%, var(--ui-sunken)), var(--ui-red-bottom)); border: 2px solid var(--ui-red-line); box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.5); transform: translateY(3px); }
 
+/* held down: a larger one, for a thumb that stays on it */
+.ui-tool-hold { touch-action: none; }
+.ui-tool-hold[aria-pressed="true"] { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge), var(--ui-shine); filter: brightness(1.12); }
+[data-play="phone"] .ui-tool-hold { width: 150px; flex-direction: row; gap: 9px; font-size: 17px; }
+[data-play="phone-side"] .ui-tool-hold { width: 96px; height: 84px; font-size: 15px; }
+:is([data-play="tablet"], [data-play="tablet-side"]) .ui-tool-hold { min-width: 120px; }
+
 /* ---- phone, upright ---- */
 [data-play="phone"] .ui-play {
   grid-template: "back info" auto "meter meter" auto "board board" minmax(0, 1fr) "foot foot" auto / auto minmax(0, 1fr);
@@ -56,6 +63,9 @@
 [data-play="phone"] :is(.ui-play-back, .ui-play-foot, .ui-play-pad) { margin-left: var(--x); }
 [data-play="phone"] :is(.ui-play-info, .ui-play-foot, .ui-play-pad) { margin-right: var(--x); }
 [data-play="phone"] .ui-play-meter { margin: 6px var(--x) 0; }
+/* numbers in the meter's row (a run's time and speed) */
+.ui-play-meter > .ui-values { width: fit-content; }
+[data-play="phone"] .ui-play-meter > .ui-values { margin: 0 auto; }
 [data-play="phone"] .ui-play-info { margin-left: 11px; }
 [data-play="phone"] .ui-play-level { flex-direction: column-reverse; align-items: flex-start; gap: 4px; }
 [data-play="phone"] .ui-play-note { order: -1; height: 22px; font-size: 13px; }
@@ -114,7 +124,14 @@
 [data-play="phone-side"] .ui-play:has(> .ui-play-meter) .ui-play-info { flex-direction: row; justify-self: stretch; align-self: center; width: auto; gap: 6px; }
 [data-play="phone-side"] .ui-play:has(> .ui-play-meter) .ui-play-level { flex: 1; width: auto; flex-direction: column-reverse; align-items: flex-start; text-align: left; }
 [data-play="phone-side"] .ui-play:has(> .ui-play-meter) .ui-play-kind { display: inline; font-size: inherit; }
-[data-play="phone-side"] .ui-play:has(> .ui-play-meter) .ui-values { width: auto; border-radius: 20px; }
+[data-play="phone-side"] .ui-play:has(> .ui-play-meter) .ui-values { flex-direction: row; width: fit-content; border-radius: 20px; }
+[data-play="phone-side"] .ui-play:has(> .ui-play-meter) .ui-value { flex-direction: row; gap: 6px; min-height: 34px; padding: 2px 10px; }
+[data-play="phone-side"] .ui-play:has(> .ui-play-meter) .ui-value + .ui-value { border-top: 0; border-left: 1px solid var(--ui-line); }
+[data-play="phone-side"] .ui-play:has(> .ui-play-meter) .ui-value .ui-value-number { font-size: 18px; }
+/* ui-values-two: two with long names, below each other where the column is narrow */
+[data-play="phone-side"] .ui-play .ui-play-meter > .ui-values-two { flex-direction: column; width: 100%; border-radius: var(--ui-r-tile); }
+[data-play="phone-side"] .ui-play .ui-values-two .ui-value { justify-content: space-between; }
+[data-play="phone-side"] .ui-play .ui-values-two .ui-value + .ui-value { border-left: 0; border-top: 1px solid var(--ui-line); }
 /* arrow buttons on its side: below the tools, which stand beside each other */
 :is([data-play="phone-side"], [data-play="tablet-side"]) .ui-play:has(> .ui-play-pad) { grid-template: "back board foot" auto "info board foot" minmax(0, 1fr) "info board pad" auto / 80px minmax(0, 1fr) auto; }
 :is([data-play="phone-side"], [data-play="tablet-side"]) .ui-play[data-hand="left"]:has(> .ui-play-pad) { grid-template: "back board info" auto "foot board info" minmax(0, 1fr) "pad board info" auto / auto minmax(0, 1fr) 80px; }

@@ -250,7 +250,8 @@ A holiday's own card (its levels): `<Card class="ui-holiday-card">` with `data-h
 The frame of every play area: way back, level, numbers, More and the tools round the board. A game hands over words, `Value`s, `Tool`s and its
 board and never asks for the layout; only `play-frame.css` moves things, so a phone can be turned in the middle of a level. The tool used most
 is gold and stands last; at most four. `Value` needs `usual`, the longest common value ("59:59"), because nothing may move. A long name gets
-smaller, then takes two lines, then ends in "…"; `full` stands in More. `under`: the board lies under everything and can be moved. Messages
+smaller, then takes two lines, then ends in "…"; `full` stands in More. A tool with `onHold` works while it is held and is larger. Numbers that
+run (Rush's time) go into `meter` in a `ui-values` box, two with long names with `ui-values-two`. `under`: the board lies under everything and can be moved. Messages
 are a `Bubble` at their button. An example: `/dev/ui?play=1` (`&pad`, `&tools=3`, `&left`, `&name=…`).
 
 ### `PlayMenu`
@@ -275,7 +276,7 @@ Arrow buttons for `PlayFrame`'s `pad`, on when the player wants them (`dpadShown
 
 A level won, in every game: title, stars, the badges earned, at most three numbers (the first counts up), one sentence that says what comes next,
 how others did, and the way on. The badges' place is always kept. `tip`: silver, without rays and badges. A run without stars gives `big`.
-A game chooses its words and its `confetti`, nothing else. See `/dev/ui?play=1&won=3`.
+A game chooses its words and its `confetti`, nothing else; `line` takes a `WinLine` in place of how others did (Rush: its place on the leaderboard). See `/dev/ui?play=1&won=3`.
 
 ### `LostCard`
 

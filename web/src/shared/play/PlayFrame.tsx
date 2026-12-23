@@ -56,7 +56,7 @@ export function Tool(props: ToolProps) {
   };
   const label = () => { const name = props.label ?? props.name; return props.count === undefined ? (props.label || props.keys ? name : undefined) : `${name}, ${props.count}`; };
   return (
-    <button ref={(el) => props.ref?.(el)} type="button" class={`ui-btn ui-${props.kind ?? 'raised'} ui-tile ui-tool`} aria-label={label()} title={props.label} aria-pressed={props.pressed}
+    <button ref={(el) => props.ref?.(el)} type="button" class={`ui-btn ui-${props.kind ?? 'raised'} ui-tile ui-tool ${props.onHold ? 'ui-tool-hold' : ''}`.trim()} aria-label={label()} title={props.label} aria-pressed={props.pressed}
       aria-haspopup={props.popup} aria-expanded={props.expanded} disabled={props.disabled} data-sfx={props.sfx}
       onClick={(e) => props.onClick?.(e)} onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerCancel={hold(false)} onContextMenu={(e) => { if (props.onHold) e.preventDefault(); }}>
       <Show when={props.picture} fallback={<Show when={props.icon}>{(n) => <Icon name={n()} class="ui-i" />}</Show>}>{props.picture}</Show>

@@ -30,6 +30,7 @@ import { t as cratesT } from '../../crates/i18n';
 import { wardrobe } from '../../crates/state/outfit';
 import { levelWon, shotDone, undone } from '../achievements';
 import { save } from '../state/save';
+import { Board, useBoard } from './Board';
 import { attachInput } from './input';
 import { createRenderer, reducedMotion, rowsAbove } from './renderer.js';
 import { onBoardFrame } from '../../shared/frames';
@@ -38,7 +39,6 @@ import { MUCH, type Much } from '../../shared/MuchNew';
 import { PowerButton, PowerPicker } from './Power';
 import { replay, shotStep, undoStep } from './replay';
 import { StarMeter } from './StarMeter';
-import './board.css';
 
 type State = ReturnType<typeof initialState>;
 /** The levels left in the middle, by id. `rows`: a level that was changed since starts over. */
@@ -170,8 +170,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, leftEl!: HTMLDivElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
   let aim = 90;
-  /** the board's size, for what stands on it (board.css) */
-  const [size, setSize] = createSignal({ unit: 40, width: 0, height: 0, x: 0, y: 0 });
+  const board = useBoard();
 
   const left = () => shotsLeft(L, state()), low = () => left() > 0 && left() <= 3 && state().left > 0;
   const limits = starLimits(def);
@@ -353,7 +352,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
 
   onMount(() => {
     setMusic('bubbles');
-    renderer = createRenderer(canvas, stage, L, { play: true, edges: () => playLayout() !== 'phone', tool: () => !!L.powers && playLayout() === 'desktop', onSize: setSize });
+    renderer = createRenderer(canvas, stage, L, { ...board.opts, tool: () => !!L.powers && playLayout() === 'desktop' });
     showState(state());
     setAim(90);
     if (back) checkStuck(state());
@@ -419,20 +418,19 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
         },
         others, restart: ask, help: openHelp, edit: canEdit() ? openInEditor : undefined, resume: t('keepPlaying'), onApp: setOver,
       }}>
-      <div class="bubbles-play" ref={stage} style={{ '--board': `${size().width}px` }}>
-        <canvas ref={canvas} />
-        <div class="bubbles-on" style={{ width: `${size().width}px`, height: `${size().height}px`, '--u': `${size().unit}px`, '--cx': `${size().x}px`, '--cy': `${size().y}px`, '--side': leftHanded() ? -1 : 1 }}>
-          <Show when={above() > 0}><div class="bubbles-above" role="status"><Icon name="chevron-up" class="ui-i" />{above() === 1 ? t('hidden1') : t('hidden', { n: above() })}</div></Show>
-          <div class="bubbles-left" ref={leftEl} classList={{ low: low() }}>{left()} <span>{t('left')}</span></div>
-          <button type="button" class="bubbles-swap" data-sfx="none" title={t('swapTitle')} disabled={!!win() || lost() || !!help() || done() || state().cur === state().next} onClick={swap} onContextMenu={(e) => { e.preventDefault(); swap(); }}><span>{t('swap')}</span></button>
-          <Show when={L.powers && playLayout() === 'desktop'}><Power floor /></Show>
-        </div>
-        <Show when={lost()}>
-          <LostCard title={t(short() != null ? 'shortTitle' : 'lostTitle')} undo={undo} again={restart}
-            text={short() != null ? t('shortText', { n: fmt(short()!), m: fmt(limits.one) })
-              : `${L.goal === 'fireflies' ? (state().left === 1 ? t('lostFlies1') : t('lostFlies', { n: state().left })) : state().left === 1 ? t('lostText1') : t('lostText', { n: state().left })} ${playLayout() === 'phone-side' ? '' : t('lostHint')}`.trim()} />
-        </Show>
-      </div>
+      <Board size={board.size()} stage={(el) => { stage = el; }} canvas={(el) => { canvas = el; }} onSwap={swap}
+        canSwap={!win() && !lost() && !help() && !done() && state().cur !== state().next}
+        over={
+          <Show when={lost()}>
+            <LostCard title={t(short() != null ? 'shortTitle' : 'lostTitle')} undo={undo} again={restart}
+              text={short() != null ? t('shortText', { n: fmt(short()!), m: fmt(limits.one) })
+                : `${L.goal === 'fireflies' ? (state().left === 1 ? t('lostFlies1') : t('lostFlies', { n: state().left })) : state().left === 1 ? t('lostText1') : t('lostText', { n: state().left })} ${playLayout() === 'phone-side' ? '' : t('lostHint')}`.trim()} />
+          </Show>
+        }>
+        <Show when={above() > 0}><div class="bubbles-above" role="status"><Icon name="chevron-up" class="ui-i" />{above() === 1 ? t('hidden1') : t('hidden', { n: above() })}</div></Show>
+        <div class="bubbles-left" ref={leftEl} classList={{ low: low() }}>{left()} <span>{t('left')}</span></div>
+        <Show when={L.powers && playLayout() === 'desktop'}><Power floor /></Show>
+      </Board>
 
       <Show when={note() === 'doomed' && doomed() && !done()}>
         <ToolBubble anchor={doomedBtn()} kind="bad" icon="alert" live="assertive" onClose={() => setNote(null)}

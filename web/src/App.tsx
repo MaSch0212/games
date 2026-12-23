@@ -5,6 +5,7 @@ import { BetaNotice } from './shared/BetaNotice';
 import { WhatsNew } from './shared/WhatsNew';
 import { SoundSetup } from './shared/SoundSetup';
 import { Festive } from './shared/Festive';
+import { QuestionHost } from './shared/ui/Question';
 import { GamePage } from './crates/game/GamePage';
 import { SettingsPage } from './settings/SettingsPage';
 import { LeaderboardPage } from './leaderboard/LeaderboardPage';
@@ -53,7 +54,7 @@ export function App() {
   return (
     <>
       <Festive />
-      <Router root={(props) => <>{props.children}<AchievementToast /><SoundSetup /><BetaNotice /><WhatsNew /></>}>
+      <Router root={(props) => <>{props.children}<AchievementToast /><SoundSetup /><BetaNotice /><WhatsNew /><QuestionHost /></>}>
         <Route path="/" component={HomePage} />
         <Route path="/settings" component={SettingsPage} />
         <Route path="/leaderboard" component={LeaderboardPage} />

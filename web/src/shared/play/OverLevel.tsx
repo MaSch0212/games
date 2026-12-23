@@ -16,9 +16,11 @@ const { t } = createI18n({
   de: { settings: 'Einstellungen', achievements: 'Erfolge', leaderboard: 'Bestenliste' },
 });
 
+/** `game`: its tab; on the leaderboard a mode's own board ("bubbles-rush"). */
 export function OverLevel(props: { page: LevelPage; game: string; onClose: () => void }) {
-  const [page, setPage] = createSignal(props.page), [tab, setTab] = createSignal(props.game);
-  const open = (p: LevelPage) => { setTab(props.game); setPage(p); };
+  const [page, setPage] = createSignal(props.page), own = (p: LevelPage) => (p === 'leaderboard' ? props.game : props.game.split('-')[0]);
+  const [tab, setTab] = createSignal(own(props.page));
+  const open = (p: LevelPage) => { setTab(own(p)); setPage(p); };
   return (
     <Dialog full text="start" width={720} label={t(page())} title={t(page())} class={`ui-over ui-over-${page()}`} onClose={() => props.onClose()}>
       <Switch>

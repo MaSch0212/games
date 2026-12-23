@@ -25,7 +25,7 @@ const APP: { page: LevelPage; icon: string }[] = [{ page: 'settings', icon: 'set
 
 export type PlayMenuProps = {
   /** what 3 stars take and other lines about the level */
-  goals: { icon: JSX.Element; text: string }[];
+  goals: { icon?: JSX.Element; text: string; value?: string }[];
   /** the player's best result; null while there is none */
   best?: { stars: JSX.Element; text: string } | null;
   /** missing: nobody else plays this level (the player's own, Zen) */
@@ -82,7 +82,7 @@ function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent)
         </Show>
         <Show when={props.goals.length || props.best || props.others}>
           <div class="ui-more-card">
-            <For each={props.goals}>{(g) => <div class="ui-more-line">{g.icon}<span>{g.text}</span></div>}</For>
+            <For each={props.goals}>{(g) => <div class="ui-more-line">{g.icon}<span classList={{ 'ui-more-name': !!g.value }}>{g.text}</span><Show when={g.value}><strong>{g.value}</strong></Show></div>}</For>
             <Show when={props.others} fallback={<Show when={props.best}><div class="ui-more-line"><Best /></div></Show>}>{(o) => (
               <button type="button" class="ui-more-line ui-more-others" ref={line} data-sfx="open" onClick={() => setOthers(true)}>
                 <Best /><span class="ui-more-place">{othersLine(o())}</span><Icon name="chevron-right" class="ui-i" />

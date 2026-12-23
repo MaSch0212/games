@@ -53,7 +53,7 @@ export function useOthers(url: () => string | null, words: OthersWords): Others 
 
 /** 1st, 2nd, 3rd, 4th … 11th … 21st */
 export const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
-const place = (n: number) => (lang === 'de' ? `${n}.` : ordinal(n));
+export const place = (n: number) => (lang === 'de' ? `${n}.` : ordinal(n));
 
 /** What the line says: your place, how many solved it, or that there is no connection; empty while it is not known. */
 export function othersLine(o: Others): string {

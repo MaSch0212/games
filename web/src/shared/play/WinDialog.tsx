@@ -77,6 +77,13 @@ function Number(props: { n: WinNumber; best?: boolean }) {
   );
 }
 
+/** A line that leads on: how others did, or the leaderboard for a run without a level. */
+export const WinLine = (props: { name: string; value: string; onClick: () => void }) => (
+  <button type="button" class="ui-btn ui-raised ui-win-others" data-sfx="open" onClick={() => props.onClick()}>
+    <Icon name="podium" class="ui-i" /><span>{props.name}</span><strong>{props.value}</strong><Icon name="chevron-right" class="ui-i" />
+  </button>
+);
+
 export function WinDialog(props: WinProps) {
   // the same way back as the play area's: to the page the level was opened from, else to its tab of the overview
   const back = useBack(() => props.back), navigate = useNavigate();
@@ -115,11 +122,7 @@ export function WinDialog(props: WinProps) {
         </>}>
         <Show when={props.numbers?.length}><div class="ui-win-numbers"><For each={props.numbers}>{(n, i) => <Number n={n} best={props.best && i() === 0} />}</For></div></Show>
         <Slot tag="p" class="ui-win-text">{props.text}</Slot>
-        <Show when={props.others}>{(o) => (
-          <button type="button" class="ui-btn ui-raised ui-win-others" data-sfx="open" onClick={() => setList(true)}>
-            <Icon name="podium" class="ui-i" /><span>{othersTitle()}</span><strong>{othersLine(o())}</strong><Icon name="chevron-right" class="ui-i" />
-          </button>
-        )}</Show>
+        <Show when={props.others}>{(o) => <WinLine name={othersTitle()} value={othersLine(o())} onClick={() => setList(true)} />}</Show>
         {props.line}
         {props.rate}
       </Dialog>
