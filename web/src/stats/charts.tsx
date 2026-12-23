@@ -19,7 +19,7 @@ export function Legend(props: { keys: string[]; name: (key: string) => string })
 }
 
 /**
- * Stacked columns, one per item (a day, a week, a level), with a tooltip on hover; a tap shows it until the next tap there. ticks: which labels to
+ * Stacked columns, one per item (a day, a week, a level), with a tooltip on hover, in the chart beside the column (over it lie a title and buttons); a tap shows it until the next tap there. ticks: which labels to
  * show under the axis (every nth); the rest are in the tooltip and the table.
  */
 export function Columns(props: {
@@ -31,11 +31,18 @@ export function Columns(props: {
   // a mouse shows what it is over; a finger's tap stays when the finger is gone
   const mouse = (e: PointerEvent) => e.pointerType === 'mouse';
   const shown = () => (hover() == null ? null : props.items[hover()!]);
+  let plot!: HTMLDivElement;
+  /** The tooltip's place: right of its column, or left of it in the chart's right half. */
+  const beside = (i: number): JSX.CSSProperties => {
+    const col = plot.querySelectorAll<HTMLElement>('.st-col')[i], wide = plot.offsetWidth || 1;
+    const from = col.offsetLeft, to = from + col.offsetWidth, at = (px: number) => `calc(${(px / wide) * 100}% + 6px)`;
+    return from + to > wide ? { right: at(wide - from) } : { left: at(to) };
+  };
   return (
     // many columns (a campaign of hundreds of levels) touch, so they never push the page wider
     <figure class="st-columns" style={{ '--h': `${props.height ?? 160}px`, '--gap': `${props.items.length > 150 ? 0 : props.items.length > 60 ? 1 : 2}px` }} aria-label={props.label}
       onPointerLeave={(e) => { if (mouse(e)) setHover(null); }}>
-      <div class="st-plot" role="img" aria-label={props.label}>
+      <div class="st-plot" ref={plot} role="img" aria-label={props.label}>
         <span class="st-max" aria-hidden="true">{props.format(top())}</span>
         <For each={props.items}>
           {(c, i) => (
@@ -54,7 +61,7 @@ export function Columns(props: {
       </div>
       <Show when={shown()}>
         {(c) => (
-          <div class="st-tip" role="status" style={{ '--x': `${((hover()! + 0.5) / props.items.length) * 100}%` }}>
+          <div class="st-tip" role="status" style={beside(hover()!)}>
             <b>{c().label}</b>
             <Show when={c().parts.length > 1}>
               <For each={c().parts}>

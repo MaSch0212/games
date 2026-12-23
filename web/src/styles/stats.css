@@ -53,7 +53,7 @@ body.stats .panel p { margin: 0.4rem 0; }
 .st-stack > span { display: block; min-height: 1px; flex-basis: 0; background: var(--c); }
 .st-ticks { display: flex; gap: var(--gap, 2px); overflow-x: clip; font-size: 0.68rem; color: var(--muted); height: 1.1rem; }
 .st-ticks > span { flex: 1 1 0; min-width: 0; max-width: 4rem; overflow: visible; white-space: nowrap; }
-.st-tip { position: absolute; top: 0; left: clamp(4.5rem, var(--x), calc(100% - 4.5rem)); transform: translate(-50%, -100%);
+.st-tip { position: absolute; top: 1.25rem; /* below the highest value; its side: charts.tsx */
   display: flex; flex-direction: column; gap: 0.1rem; padding: 0.4rem 0.6rem; border-radius: 8px; background: var(--glass);
   border: 1px solid var(--line-strong); font-size: 0.78rem; white-space: nowrap; pointer-events: none; z-index: 2;
   backdrop-filter: blur(6px); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); font-variant-numeric: tabular-nums; }

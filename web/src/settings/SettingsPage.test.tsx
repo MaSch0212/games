@@ -278,6 +278,7 @@ test('a tap on a column tells its day and time, the next one there hides it; Tab
   const column = container.querySelector('.st-col')!, tip = () => container.querySelector('.st-tip')?.textContent;
   fireEvent.pointerDown(column);
   expect(tip()).toMatch(/December.*25 min/);
+  expect(container.querySelector<HTMLElement>('.st-tip')!.style.left).not.toBe(''); // beside its column
   fireEvent.pointerLeave(container.querySelector('.st-columns')!); // the finger is gone
   expect(tip()).toBeTruthy();
   fireEvent.pointerDown(column);
