@@ -1,5 +1,6 @@
 // Every shared part of the new look in all its states (docs/ui-style.md). Development only: App.tsx leaves the route
 // out of a production build. A new part gets a section here; shared/ui/guide.test.ts checks it.
+import { useSearchParams } from '@solidjs/router';
 import { createSignal, For, Show, type JSX } from 'solid-js';
 import { detectLang, setLang } from '../i18n';
 import { setTheme, theme } from '../theme';
@@ -19,6 +20,11 @@ import { Menu, MenuItem, MenuLine } from '../ui/Menu';
 import { Dialog } from '../ui/Dialog';
 import { ask, QuestionHost } from '../ui/Question';
 import { Bubble } from '../ui/Bubble';
+import { Loading, PimLoading, Skeleton } from '../ui/Loading';
+import { Pim } from '../ui/Pim';
+import { OfflineLine, StateCard } from '../ui/StateCard';
+import { BackButton } from '../page/BackButton';
+import { PageFrame } from '../page/PageFrame';
 import './ui-page.css';
 
 const SECTIONS: { name: string; view: () => JSX.Element }[] = [
@@ -138,11 +144,54 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       <Bubble icon="info" at={28} point="left" onClose={() => {}}>No more tips for this level.</Bubble>
     </div>
   ) },
+  { name: 'Pim', view: () => (
+    <div class="ui-page-row">
+      <For each={['idle', 'happy', 'shocked', 'looking'] as const}>{(m) => <Pim mood={m} size={96} />}</For>
+      <Pim size={96} motion="bob" outfit={null} /><Pim size={96} outfit="witch" mood="happy" />
+    </div>
+  ) },
+  { name: 'StateCard, Loading', view: () => {
+    const [busy, setBusy] = createSignal(true);
+    return (
+      <>
+        <div class="ui-page-cols">
+          <StateCard mood="shocked" failed title="The levels didn’t load" action={{ name: 'Try again', icon: 'rotate-ccw', onClick: () => {} }} />
+          <StateCard mood="happy" title="No levels of your own yet" text="Build one, try it, share it." action={{ name: 'Open the editor', icon: 'hammer', href: '/crates/editor' }} />
+          <StateCard mood="looking" title="No level fits this filter" action={{ name: 'Show all', kind: 'raised', onClick: () => {} }} />
+          <Card label="Loading"><Loading when={busy()} label="Loading the levels" shapes={<div class="ui-page-stack"><Skeleton height={22} width="60%" /><Skeleton height={44} /><Skeleton height={44} round /></div>}>It is here.</Loading></Card>
+          <PimLoading label="Loading the level …" />
+        </div>
+        <br /><OfflineLine text="Today’s challenge waits for it." onRetry={() => setBusy(!busy())} />
+      </>
+    );
+  } },
+  { name: 'PageFrame, BackButton', view: () => <div class="ui-page-row"><BackButton href="/" label="Games" /><Button href="/dev/ui?page=1">A whole page in the frame</Button></div> },
 ];
 
-export default function UiPage() {
+/** A whole page in the frame: /dev/ui?page */
+function Example() {
+  const [tab, setTab] = createSignal('levels');
+  const names = detectLang() === 'de' ? ['Level', 'Heraus\u00ADforderungen', 'Endlos', 'Werkstatt'] : ['Levels', 'Challenges', 'Endless', 'Workshop'];
   return (
-    <main class="ui-page">
+    <PageFrame title="Crates" mark="Beta" back={{ href: '/', label: detectLang() === 'de' ? 'Spiele' : 'Games' }} tab={tab()} onTab={setTab}
+      tabs={['levels', 'challenges', 'endless', 'workshop'].map((id, i) => ({ id, name: names[i], icon: ['layout-grid', 'trophy', 'infinity', 'hammer'][i], dot: i === 1 ? 'Today’s challenge is waiting' : undefined }))}
+      more={[{ icon: 'help', name: 'Help', onClick: () => {} }, { icon: 'settings', name: 'Settings', href: '/settings' }, { icon: 'medal', name: 'Achievements', href: '/achievements' }, { icon: 'podium', name: 'Leaderboard', href: '/leaderboard' }]}
+      aside={<><Card label="Next up" lit><b>Next up</b><br />Level 60<br /><br /><Button kind="gold" icon="play">Play</Button></Card><Card href="/crates" label="Today">Today’s challenge</Card></>}>
+      <Show when={tab() === 'levels'} fallback={<StateCard mood="looking" title="Nothing here in this example" />}>
+        <div class="ui-page-tiles"><For each={Array.from({ length: 200 }, (_, i) => i + 1)}>{(n) => <Button shape="tile">{n}</Button>}</For></div>
+      </Show>
+    </PageFrame>
+  );
+}
+
+export default function UiPage() {
+  const [query] = useSearchParams();
+  return <Show when={query.page === undefined} fallback={<Example />}><Parts /></Show>;
+}
+
+function Parts() {
+  return (
+    <main class="ui-page-parts">
       <h1>The shared parts</h1>
       <div class="ui-page-row">
         <Button icon="sun-moon" onClick={() => setTheme(theme() === 'light' ? 'dark' : 'light')}>{theme() === 'light' ? 'Dark' : 'Light'}</Button>

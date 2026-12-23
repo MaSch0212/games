@@ -200,6 +200,40 @@ happens. `danger` only for what cannot be undone. Do not ask when it can be undo
 A message about the board or a button, over the board, never beside it (nothing moves). `tip`, `bad` (stuck, not possible) or `plain`; one short
 text, at most one `action`. It never takes the focus and is read out by itself. What has to be answered is a `Question`.
 
+### `Pim`
+
+He turns up where he adds something: in a dialog, beside an empty list, while a board loads. His mood says what is going on:
+
+| Mood | When |
+|---|---|
+| `shocked` | something failed |
+| `looking` | there is nothing to show, or he waits |
+| `happy` | won, or the player can start something |
+| `idle` | he is just there |
+
+He wears what the player chose. At most one Pim beside the board's own.
+
+### `StateCard`
+
+In place of what is missing: Pim, one sentence, one button that helps. `failed` with `shocked` when it went wrong ("Try again"); `looking` for a
+list with nothing in it; `happy` when the player can fill it himself ("Open the editor"). `OfflineLine`, in the same file, on top of a page
+that still works without a connection.
+
+### `Loading`
+
+Grey shapes (`Skeleton`) as large as what comes, only after 300 ms. `PimLoading` in place of a board. No spinner anywhere.
+
+### `PageFrame`
+
+Every page that is not a board: way back, title, tabs, More, and the page in it. It knows the five layouts; the page does not. `aside` is
+what comes first (what to play next): beside the rest on wide screens and on a phone on its side, above it elsewhere. At most four tabs (five fit
+only while an old one is on its way out). `dot` says in words what waits behind a tab. Settings, Achievements and Leaderboard go into More, or
+into `corner` as round buttons where there is nothing else.
+
+### `BackButton`
+
+The way back. `PageFrame` has it; a play area or an editor places it itself, top left.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and

@@ -15,8 +15,9 @@ export function stepTo(key: string, at: number, n: number): number | null {
   return key === 'End' ? n - 1 : null;
 }
 
-/** `wide`: as wide as the page, every option the same width. */
-export function Choice<T extends string>(props: { label: string; options: Option<T>[]; value: T; onChange: (v: T) => void; wide?: boolean }) {
+/** `wide`: as wide as the page, every option the same width. `gold`: a setting, its choice in gold; a filter or a part of a page is not. `columns`: more
+ * options than fit side by side, in rows of so many. */
+export function Choice<T extends string>(props: { label: string; options: Option<T>[]; value: T; onChange: (v: T) => void; wide?: boolean; gold?: boolean; columns?: number }) {
   let box!: HTMLDivElement;
   const key = (e: KeyboardEvent, i: number) => {
     const to = stepTo(e.key, i, props.options.length);
@@ -26,7 +27,7 @@ export function Choice<T extends string>(props: { label: string; options: Option
     (box.children[to] as HTMLElement).focus();
   };
   return (
-    <div class="ui-choice" classList={{ 'ui-choice-wide': props.wide }} role="radiogroup" aria-label={props.label} ref={box}>
+    <div class="ui-choice" classList={{ 'ui-choice-wide': props.wide, 'ui-choice-gold': props.gold, 'ui-choice-grid': !!props.columns } } style={{ '--cols': props.columns }} role="radiogroup" aria-label={props.label} ref={box}>
       <For each={props.options}>
         {(o, i) => (
           <button type="button" role="radio" class="ui-choice-one" aria-checked={props.value === o.id ? 'true' : 'false'} tabIndex={props.value === o.id ? 0 : -1}

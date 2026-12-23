@@ -111,6 +111,15 @@ export function setDeco(holiday, outfit, scarf = false) {
 export const deco = () => DECO;
 /** The outfit the player wears, or null. */
 export const outfit = () => OUTFIT;
+/**
+ * Draws on another canvas, the player in `outfit` (null: none), and leaves everything as it was: a picture of him may
+ * be painted while a level runs.
+ */
+export function aside(canvas, outfit, draw) {
+  const was = [ctx, OUTFIT, SCARF];
+  ctx = canvas; OUTFIT = outfit; SCARF = false;
+  try { draw(); } finally { [ctx, OUTFIT, SCARF] = was; }
+}
 // what holiday-paint.js draws with
 const kit = {
   get ctx() { return ctx; }, get T() { return T; },

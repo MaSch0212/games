@@ -12,6 +12,6 @@
 .ui-stars-tip .ui-on { color: var(--ui-star-tip); }
 
 .ui-badges { display: inline-flex; align-items: center; flex: none; }
-.ui-badge { width: var(--h); height: var(--h); color: var(--ui-badge); display: block; }
+.ui-badge { width: var(--h); height: var(--h); color: var(--ui-badge); fill: color-mix(in srgb, currentColor 26%, var(--ui-card-bottom)); display: block; }
 .ui-badge-top { color: var(--ui-badge-top); }
 .ui-badge + .ui-badge-top { margin-left: calc(var(--h) * -0.4); }

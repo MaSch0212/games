@@ -34,3 +34,9 @@ Each with why, and what it costs if it was wrong.
 ## Found on the way
 
 - `web/src/btn-*.png`: four pictures nobody uses, in the repo since ea1e3ad. Goes in step 6.
+
+## For whoever carries on
+
+- Local copies of every approved board, with a viewer: `C:/Users/masch/AppData/Local/Temp/claude/s/896181079735/scratchpad/boards.md`
+  (may be gone after a reboot; the canvas has them all).
+- Task records and rulings of the plan being built: `.superpowers/sdd/<plan>/progress.md` (git-ignored).

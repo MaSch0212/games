@@ -1,12 +1,10 @@
 // A menu at the button that opened it: below it, above where there is no room. For rarely used things (More), for a
 // choice from many (sorting) and, with role="dialog", for a few settings at a button (a filter).
 import { createContext, createSignal, onCleanup, onMount, Show, useContext, type JSX } from 'solid-js';
-import { A } from '@solidjs/router';
 import { Portal } from 'solid-js/web';
-import { Icon } from '../Icon';
+import { Button } from './Button';
 import { useOverlay } from './overlay';
 import { stepTo } from './Choice';
-import './base.css';
 import './menu.css';
 
 type Size = { width: number; height: number };
@@ -28,7 +26,12 @@ function Body(props: MenuProps) {
   let el!: HTMLDivElement;
   const [at, setAt] = createSignal<{ left: number; top: number; above: boolean }>();
   const place = () => setAt(placeMenu(props.anchor.getBoundingClientRect(), { width: el.offsetWidth, height: el.offsetHeight }, { width: innerWidth, height: innerHeight }));
-  onMount(() => { place(); addEventListener('resize', place); onCleanup(() => removeEventListener('resize', place)); });
+  onMount(() => {
+    place();
+    // it stays at its button when the page moves under it
+    addEventListener('resize', place); addEventListener('scroll', place, true);
+    onCleanup(() => { removeEventListener('resize', place); removeEventListener('scroll', place, true); });
+  });
   useOverlay({ el: () => el, opener: () => props.anchor, onClose: () => props.onClose(), tapOutside: true, focus: 'first' });
   const key = (e: KeyboardEvent) => {
     const items = [...el.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled), [role="menuitemradio"]')];
@@ -36,33 +39,29 @@ function Body(props: MenuProps) {
     const to = i < 0 || e.key === 'ArrowLeft' || e.key === 'ArrowRight' ? null : stepTo(e.key, i, items.length);
     if (to !== null) { e.preventDefault(); items[to].focus(); }
   };
+  const tip = () => { const r = props.anchor.getBoundingClientRect(); return Math.max(22, Math.min(r.left + r.width / 2 - (at()?.left ?? 0), (el?.offsetWidth ?? 0) - 22)); };
   return (
-    <div class="ui-menu" ref={el} role={props.role ?? 'menu'} aria-label={props.label} tabIndex={-1} onKeyDown={key} classList={{ 'ui-menu-above': at()?.above }}
-      style={{ left: `${at()?.left ?? 0}px`, top: `${at()?.top ?? 0}px`, width: props.width ? `${props.width}px` : undefined }}>
-      <Close.Provider value={() => props.onClose()}>{props.children}</Close.Provider>
-    </div>
+    <>
+      <div class="ui-menu-veil" />
+      <div class="ui-menu" ref={el} role={props.role ?? 'menu'} aria-label={props.label} tabIndex={-1} onKeyDown={key} classList={{ 'ui-menu-above': at()?.above }}
+        style={{ left: `${at()?.left ?? 0}px`, top: `${at()?.top ?? 0}px`, width: props.width ? `${props.width}px` : undefined, '--tip': `${at() ? tip() : 0}px` }}>
+        <span class="ui-menu-tip" aria-hidden="true" />
+        <div class="ui-menu-in"><Close.Provider value={() => props.onClose()}>{props.children}</Close.Provider></div>
+      </div>
+    </>
   );
 }
 export const Menu = (props: MenuProps) => <Portal><Body {...props} /></Portal>;
 
-/** One thing in a menu; choosing it closes the menu. `hint`: small, at the right (a key, a number); `checked`: one of a choice. */
+/** One thing in a menu; choosing it closes the menu. `hint`: small, behind it (a key, a number); `checked`: one of a choice. */
 export function MenuItem(props: { icon?: string; children: JSX.Element; hint?: string; red?: boolean; disabled?: boolean; checked?: boolean; href?: string; state?: unknown; sfx?: string; onClick?: () => void }) {
   const close = useContext(Close);
   const pick = () => { const act = props.onClick; close(); act?.(); }; // closed first: the focus is back before the next thing opens
-  const cls = () => `ui-menu-item ${props.red ? 'ui-menu-red' : ''}`.trim();
-  const inside = () => (
-    <>
-      <Show when={props.icon}>{(n) => <Icon name={n()} class="ui-i" />}</Show>
-      <span class="ui-menu-text">{props.children}</span>
-      <Show when={props.hint}><span class="ui-menu-hint">{props.hint}</span></Show>
-    </>
-  );
   return (
-    <Show when={props.href !== undefined} fallback={
-      <button type="button" class={cls()} role={props.checked === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={props.checked} disabled={props.disabled} data-sfx={props.sfx} onClick={pick}>{inside()}</button>
-    }>
-      <A class={cls()} role="menuitem" href={props.href!} state={props.state} data-sfx={props.sfx} onClick={() => close()}>{inside()}</A>
-    </Show>
+    <Button class={`ui-menu-item ${props.red ? 'ui-menu-red' : ''}`.trim()} role={props.checked === undefined ? 'menuitem' : 'menuitemradio'} checked={props.checked}
+      icon={props.icon} disabled={props.disabled} href={props.href} state={props.state} sfx={props.sfx} onClick={props.href === undefined ? pick : close}>
+      {props.children}<Show when={props.hint}> <span class="ui-menu-hint">{props.hint}</span></Show>
+    </Button>
   );
 }
 

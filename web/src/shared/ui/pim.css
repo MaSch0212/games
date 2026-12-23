@@ -1,0 +1,6 @@
+.ui-pim { display: block; flex: none; }
+.ui-pim[data-motion="bob"] { animation: ui-pim-bob 1.8s ease-in-out infinite; }
+.ui-pim[data-motion="hop"] { animation: ui-pim-hop 0.9s ease-out 2; }
+@keyframes ui-pim-bob { 50% { transform: translateY(-5%); } }
+@keyframes ui-pim-hop { 40% { transform: translateY(-18%); } 80% { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .ui-pim[data-motion] { animation: none; } }

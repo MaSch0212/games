@@ -22,6 +22,9 @@ export type ButtonProps = {
   popup?: 'menu' | 'dialog';
   expanded?: boolean;
   disabled?: boolean;
+  /** in a menu */
+  role?: 'menuitem' | 'menuitemradio';
+  checked?: boolean;
   /** its sound when it is not the tap (shared/audio.ts uiSoundFor): open, close, toggle, none */
   sfx?: string;
   class?: string;
@@ -40,13 +43,13 @@ export function Button(props: ButtonProps) {
   );
   return (
     <Show when={props.href !== undefined} fallback={
-      <button ref={props.ref as (el: HTMLButtonElement) => void} type={props.type ?? 'button'} class={cls()} title={props.label} aria-label={props.label}
+      <button ref={props.ref as (el: HTMLButtonElement) => void} type={props.type ?? 'button'} class={cls()} title={props.label} aria-label={props.label} role={props.role} aria-checked={props.checked}
         aria-pressed={props.pressed} aria-haspopup={props.popup} aria-expanded={props.expanded} disabled={props.disabled} data-sfx={props.sfx}
         onClick={(e) => props.onClick?.(e)}>
         {inside()}
       </button>
     }>
-      <A ref={props.ref as (el: HTMLAnchorElement) => void} href={props.href!} state={props.state} class={cls()} title={props.label} aria-label={props.label}
+      <A ref={props.ref as (el: HTMLAnchorElement) => void} href={props.href!} state={props.state} class={cls()} title={props.label} aria-label={props.label} role={props.role}
         data-sfx={props.sfx} onClick={(e) => props.onClick?.(e)}>
         {inside()}
       </A>

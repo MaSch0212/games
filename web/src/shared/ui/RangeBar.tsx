@@ -19,8 +19,8 @@ export const rangeName = (stops: Stop[], [a, b]: Range) => (a === b ? stops[a].n
 
 const KNOB = 44; // px: a stop's width; the first and last sit half of it in from the ends (range-bar.css --knob)
 
-/** `label` names the bar; its value in words stands at its right. */
-export function RangeBar(props: { label: string; fromLabel: string; toLabel: string; stops: Stop[]; value: Range; onChange: (v: Range) => void }) {
+/** `label` names the bar; its value in words stands at its right; `names`: every stop's name below it. */
+export function RangeBar(props: { label: string; fromLabel: string; toLabel: string; stops: Stop[]; value: Range; names?: boolean; onChange: (v: Range) => void }) {
   const last = () => props.stops.length - 1;
   const at = (i: number) => String(last() ? i / last() : 0);
   /** Moves one end, never past the other. */
@@ -70,7 +70,7 @@ export function RangeBar(props: { label: string; fromLabel: string; toLabel: str
         <div class="ui-range-fill" />
         <For each={props.stops}>
           {(s, i) => (
-            <span class="ui-range-stop" aria-hidden="true" style={{ '--at': at(i()), '--c': s.colour ?? 'var(--ui-text-2)' }}
+            <span class="ui-range-stop" aria-hidden="true" style={{ '--at': at(i()), '--c': s.colour ?? 'var(--ui-accent)' }}
               classList={{ 'ui-on': i() >= props.value[0] && i() <= props.value[1], 'ui-range-end': i() === props.value[0] || i() === props.value[1] }}>
               <i><Show when={s.icon}>{(n) => <Icon name={n()} class="ui-range-icon" />}</Show></i>
             </span>
@@ -84,6 +84,11 @@ export function RangeBar(props: { label: string; fromLabel: string; toLabel: str
           )}
         </For>
       </div>
+      <Show when={props.names}>
+        <div class="ui-range-names" aria-hidden="true">
+          <For each={props.stops}>{(s, i) => <span style={{ '--at': at(i()) }} classList={{ 'ui-on': i() >= props.value[0] && i() <= props.value[1] }}>{s.name}</span>}</For>
+        </div>
+      </Show>
     </div>
   );
 }

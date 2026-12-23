@@ -1,0 +1,16 @@
+.ui-state { container-type: inline-size; }
+.ui-state-card { display: flex; flex-direction: column; align-items: center; gap: var(--ui-s3); text-align: center; }
+.ui-state-text { min-width: 0; }
+.ui-state-text strong { font-size: var(--ui-f-card); font-weight: 700; }
+.ui-state-text p { margin: 4px 0 0; color: var(--ui-text-2); }
+@container (min-width: 480px) {
+  .ui-state-card { flex-direction: row; gap: var(--ui-s4); text-align: left; }
+  .ui-state-text { flex: 1; }
+}
+.ui-offline {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--ui-s2) var(--ui-s3); box-sizing: border-box; padding: var(--ui-s3) var(--ui-s4); border: 1px solid var(--ui-note-line); border-radius: 16px;
+  background: linear-gradient(var(--ui-note-top), var(--ui-note-bottom)); color: var(--ui-note-text-2); font-size: 15px; line-height: 1.35;
+}
+.ui-offline > .ui-i { color: var(--ui-note-text); }
+.ui-offline-text { flex: 1 1 180px; min-width: 0; display: grid; }
+.ui-offline-text strong { color: var(--ui-note-text); font-weight: 700; }

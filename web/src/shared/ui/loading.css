@@ -1,0 +1,6 @@
+.ui-loading { display: contents; }
+.ui-skeleton { display: block; border-radius: var(--ui-r-tile); background: var(--ui-skeleton); animation: ui-skeleton 1.4s ease-in-out infinite alternate; }
+@keyframes ui-skeleton { to { opacity: 0.55; } }
+.ui-pim-loading { display: grid; justify-items: center; gap: var(--ui-s2); color: var(--ui-text-2); font-size: var(--ui-f); font-weight: 600; animation: ui-loading-in var(--ui-t-in); }
+@keyframes ui-loading-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ui-skeleton { animation: none; } }
