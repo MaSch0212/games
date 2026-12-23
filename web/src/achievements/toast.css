@@ -8,10 +8,13 @@
 [data-layout="phone"] .ui-pop-place { --top: calc(max(10px, env(safe-area-inset-top)) + 58px); }
 :root[data-play="tablet"]:has(.ui-play) .ui-pop-place { --top: calc(max(24px, env(safe-area-inset-top)) + 82px); }
 :root[data-play="desktop"]:has(.ui-play) .ui-pop-place { --top: 96px; }
+/* on a page always below its bar, where the way back is, and on larger screens the tabs */
+:root:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]):has(main.ui-page) .ui-pop-place { --top: calc(104px + env(safe-area-inset-top)); }
 /* over a dialog in the middle of the screen (the win) as high as it goes: the page's way back is out of reach anyway */
-:root:is([data-layout="phone"], [data-play="tablet"]):has(.ui-dialog-room > .ui-dialog:not(.ui-dialog-full)) .ui-pop-place { --top: max(10px, env(safe-area-inset-top)); }
-/* on its side: the left corner, beside the way back */
+:root:is([data-layout="phone"], [data-play="tablet"], :has(main.ui-page)):has(.ui-dialog-room > .ui-dialog:not(.ui-dialog-full)) .ui-pop-place { --top: max(10px, env(safe-area-inset-top)); }
+/* on its side: in a level the left corner, beside the way back; on a page below it */
 :root[data-layout="phone-side"] .ui-pop-place { --top: max(10px, env(safe-area-inset-top)); right: auto; width: 340px; padding: 0; left: calc(max(12px, env(safe-area-inset-left)) + 88px); }
+:root[data-layout="phone-side"]:has(main.ui-page):not(:has(.ui-dialog-room > .ui-dialog:not(.ui-dialog-full))) .ui-pop-place { --top: calc(max(10px, env(safe-area-inset-top)) + 58px); }
 :root[data-layout="phone-side"]:has(.ui-dialog-room > .ui-dialog:not(.ui-dialog-full)) .ui-pop-place { left: max(14px, env(safe-area-inset-left)); }
 
 .ui-pop {
