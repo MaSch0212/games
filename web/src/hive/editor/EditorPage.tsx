@@ -117,8 +117,13 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
   let touched = false;
   function frame() {
     touched = false;
-    renderer?.frameView([...cellsOf(work()), ...outline()], empty() && card?.isConnected ? Math.max(0, card.getBoundingClientRect().bottom - room.top) : 0);
+    const over = empty() ? card : hint;
+    renderer?.frameView([...cellsOf(work()), ...outline()], over?.isConnected ? Math.max(0, over.getBoundingClientRect().bottom - room.top) : 0);
   }
+  /** The hint covers no cells while the player has not moved the board, and goes with the first line clue. */
+  let hint: HTMLElement | null = null;
+  const [placed, setPlaced] = createSignal(false);
+  const hinted = (el: HTMLElement | null) => { hint = el; if (el) requestAnimationFrame(() => { if (hint === el && !touched) frame(); }); };
   function laidOut(r: Room) {
     room = r;
     renderer?.setInsets(r);
@@ -208,6 +213,7 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
     const h = renderer?.pick(p.x, p.y), tl = used(p);
     if (!h) return;
     touched = true;
+    if (h.kind === 'slot' && tl !== 'gap') setPlaced(true);
     if (h.kind === 'slot') ed.history.commit(tl === 'gap' ? clearSpot(work(), slots()[h.i]) : tapSpot(work(), tl, slots()[h.i]));
     else if (tl !== 'gap' && canPlace(work(), h.x, h.y)) ed.history.commit(paint(work(), tl, h.x, h.y, true));
   }
@@ -242,7 +248,7 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
 
   const over = (): JSX.Element => (
     <Show when={!ed.shared()}>
-      <Show when={empty()} fallback={<Show when={isLineTool(tool())}><Hint id={LINE_HINT}>{t(touchScreen() ? 'lineHint' : 'lineHint.mouse')}</Hint></Show>}>
+      <Show when={empty()} fallback={<Show when={isLineTool(tool())}><Hint id={LINE_HINT} done={placed()} ref={hinted}>{t(touchScreen() ? 'lineHint' : 'lineHint.mouse')}</Hint></Show>}>
         <div class="hive-edit-shape" ref={card}>
           <span aria-hidden="true">{t('edTiling')}</span>
           <Choice<string> label={t('edTiling')} wide gold value={work().tiling ?? 'hex'} options={TILINGS.map((id) => ({ id, name: t(`tiling.${id}`) }))}

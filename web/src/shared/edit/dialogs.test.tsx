@@ -74,6 +74,13 @@ test('a session that has ended on the server offers it too', async () => {
   expect(await screen.findAllByRole('link')).toHaveLength(2);
 });
 
+test('several ways to sign in stand together, Cancel after them', () => {
+  account.signedIn = false; account.providers = ['google', 'microsoft', 'apple', 'github'];
+  share();
+  const all = [...document.querySelectorAll('.ui-dialog-actions > *')];
+  expect([all.slice(0, 4).every((x) => x.tagName === 'A'), all.length, all[4].textContent]).toEqual([true, 5, 'Cancel']);
+});
+
 // ---- Generate ----
 const OF: GenerateOf = { tiers: ['Easy', 'Medium', 'Hard'], sizes: ['Small', 'Large'], features: { title: 'Features', items: [{ id: 'ice', name: 'Ice' }, { id: 'laser', name: 'Lasers' }] }, pictures: () => ({}) };
 function generate() {
@@ -170,6 +177,15 @@ test('How it works goes card by card and is remembered', () => {
   expect(screen.getByText('First')).toBeTruthy();
   fireEvent.click(button('Next')); fireEvent.click(button('Got it'));
   expect([close.mock.calls.length, localStorage.getItem('test.how')]).toEqual([1, '1']);
+});
+
+test('a hint goes for good once the player did what it says', () => {
+  const [done, setDone] = createSignal(false), box = vi.fn();
+  const view = render(() => <Hint id="test.hint" done={done()} ref={box}>Tap a dot.</Hint>);
+  expect(box).toHaveBeenLastCalledWith(expect.any(HTMLElement));
+  setDone(true);
+  expect([screen.queryByText('Tap a dot.'), box.mock.lastCall, localStorage.getItem('test.hint')]).toEqual([null, [null], '1']);
+  view.unmount();
 });
 
 test('a hint that was closed does not come back', () => {
