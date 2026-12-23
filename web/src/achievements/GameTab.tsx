@@ -25,12 +25,14 @@ export function twoColumns(sizes: number[]): [number[], number[]] {
 
 /**
  * Which section is being read: the one that reached the line below the bar last; at the page's end the last one, which
- * may never get up there. `tops`: where each begins and ends on the screen.
+ * may never get up there. Until the first has reached it, that one: in two columns another begins above it, beside the
+ * buttons. `tops`: where each begins and ends on the screen, in the order of the buttons.
  */
 export function sectionAt(tops: { id: string; top: number; bottom: number }[], line: number, atEnd: boolean): string {
   if (atEnd) return tops[tops.length - 1].id;
-  const there = tops.filter((s) => s.top <= line + 1 && s.bottom > line);
-  return (there.length ? there.reduce((a, b) => (b.top > a.top ? b : a)) : tops.filter((s) => s.top <= line).at(-1) ?? tops[0]).id;
+  const up = tops.filter((s) => s.top <= line + 1), there = up.filter((s) => s.bottom > line);
+  if (!up.includes(tops[0])) return tops[0].id;
+  return (there.length ? there.reduce((a, b) => (b.top > a.top ? b : a)) : up.at(-1)!).id;
 }
 
 function Jumps(props: { sections: Section[]; here: string; onJump: (id: string) => void; row?: boolean }) {
@@ -61,14 +63,15 @@ export function GameTab(props: { source: Source; game: GameName; stats: Stats | 
   const sections: Section[] = s.groups.map((g) => ({ id: g.id, title: g.title(), short: g.short?.() ?? g.title(), defs: s.defs.filter((d) => d.group === g.id) })).filter((g) => g.defs.length);
   const [here, setHere] = createSignal(sections[0]?.id ?? ''), [away, setAway] = createSignal(false);
   const heads = new Map<string, HTMLElement>();
-  let root!: HTMLDivElement, buttons!: HTMLDivElement;
+  let root!: HTMLDivElement, buttons!: HTMLDivElement, row!: HTMLDivElement;
   let jumped = ''; // stays marked until the player scrolls: the last sections cannot get up to the line
   const box = () => root.closest<HTMLElement>('.ui-page-over'); // over a level that scrolls, not the page
-  const bar = () => root.closest('.ui-page')?.querySelector('.ui-bar')?.getBoundingClientRect().bottom ?? 0;
+  /** Where the row sticks: the style sheet alone says it (below the bar, and below a holiday's lights). */
+  const under = () => { const el = box(); return (el ? el.getBoundingClientRect().top + el.clientTop : 0) + (parseFloat(getComputedStyle(row).top) || 0); };
   const card = (id: string) => heads.get(id)?.closest('.ui-card')?.getBoundingClientRect();
 
   const look = () => {
-    const end = bar(), el = box() ?? document.documentElement;
+    const end = under(), el = box() ?? document.documentElement;
     setAway(buttons.getBoundingClientRect().bottom < end);
     const tops = sections.flatMap((x) => { const r = card(x.id); return r ? [{ id: x.id, top: r.top, bottom: r.bottom }] : []; });
     if (tops.length) setHere(jumped || sectionAt(tops, end + ROW, el.scrollTop > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 2));
@@ -78,7 +81,7 @@ export function GameTab(props: { source: Source; game: GameName; stats: Stats | 
     if (!to) return;
     jumped = id;
     setHere(id);
-    (box() ?? window).scrollBy({ top: to.top - bar() - ROW, behavior: calm() ? 'auto' : 'smooth' });
+    (box() ?? window).scrollBy({ top: to.top - under() - ROW, behavior: calm() ? 'auto' : 'smooth' });
     heads.get(id)!.focus({ preventScroll: true }); // reading and Tab go on there
   };
   onMount(() => {
@@ -111,7 +114,7 @@ export function GameTab(props: { source: Source; game: GameName; stats: Stats | 
   const cols = twoColumns(sections.map((x) => x.defs.length));
   return (
     <div class="ui-ach-tab" ref={root}>
-      <Show when={away()}><div class="ui-ach-row"><Jumps sections={sections} here={here()} onJump={jump} row /></div></Show>
+      <div class="ui-ach-row" ref={row}><Show when={away()}><Jumps sections={sections} here={here()} onJump={jump} row /></Show></div>
       <Show when={wide()} fallback={<div class="ui-ach-col"><Top /><Sections at={sections.map((_, i) => i)} /></div>}>
         <div class="ui-ach-cols">
           <div class="ui-ach-col"><Top /><Sections at={cols[0]} /></div>

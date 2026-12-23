@@ -38,6 +38,11 @@ test('the section being read: the last one that reached the line; at the end of 
   expect(sectionAt(tops, 60, false)).toBe('a');
   expect(sectionAt(tops, 100, false)).toBe('b');
   expect(sectionAt(tops, 100, true)).toBe('c');
+  // two columns: the second begins beside the buttons, above the line, while the first is still below it
+  const columns = [{ id: 'a', top: 400, bottom: 900 }, { id: 'b', top: 120, bottom: 700 }, { id: 'c', top: 720, bottom: 1200 }];
+  expect(sectionAt(columns, 160, false)).toBe('a');
+  expect(sectionAt(columns.map((s) => ({ ...s, top: s.top - 260, bottom: s.bottom - 260 })), 160, false)).toBe('a');
+  expect(sectionAt(columns.map((s) => ({ ...s, top: s.top - 600, bottom: s.bottom - 600 })), 160, false)).toBe('c');
   expect(sectionAt(tops.map((s) => ({ ...s, top: s.top + 500, bottom: s.bottom + 500 })), 100, false)).toBe('a'); // none has yet
 });
 

@@ -22,8 +22,8 @@
 .ui-ach-total .ui-ach-counts { font-size: 16px; }
 .ui-ach-total .ui-medal-dot { width: 14px; height: 14px; }
 .ui-ach-of { color: var(--ui-text-2); font-size: 15px; font-weight: 500; }
-.ui-ach-ring { flex: none; display: grid; place-items: center; width: var(--size); height: var(--size); border-radius: 50%; background: conic-gradient(var(--game) var(--full), var(--ui-sunken) 0); }
-.ui-ach-ring > span { display: grid; place-items: center; width: calc(100% - 12px); height: calc(100% - 12px); border-radius: 50%; color: var(--game); background: linear-gradient(var(--ui-raised-top), var(--ui-raised-bottom)); }
+.ui-ach-ring { flex: none; display: grid; grid-template: 100% / 100%; place-items: center; width: var(--size); height: var(--size); border-radius: 50%; background: conic-gradient(var(--ring) var(--full), var(--ui-sunken) 0); }
+.ui-ach-ring > span { display: grid; grid-template: 100% / 100%; place-items: center; width: calc(100% - 12px); height: calc(100% - 12px); border-radius: 50%; color: var(--game); background: linear-gradient(var(--ui-raised-top), var(--ui-raised-bottom)); }
 .ui-ach-ring .ui-i { width: 52%; height: 52%; }
 
 .ui-ach-game { width: 100%; display: flex; align-items: center; gap: 13px; padding: 13px 12px 14px 14px; border-radius: 18px; font: inherit; text-align: left; }
@@ -36,12 +36,14 @@
 .ui-ach-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 17px; }
 .ui-ach-item { position: relative; display: flex; align-items: flex-start; gap: 13px; }
 .ui-ach-body { flex: 1; min-width: 0; display: grid; gap: 5px; }
-.ui-ach-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.ui-ach-line strong { min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.25; overflow-wrap: break-word; }
+/* what stands at the right goes below a name whose longest word has no room beside it: no word is cut */
+.ui-ach-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; }
+.ui-ach-line strong { flex: 1 1 min-content; min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.25; overflow-wrap: break-word; }
 .ui-ach-game .ui-ach-line strong { font-size: 18px; }
 .ui-ach-line > span { flex: none; color: var(--ui-muted); font-size: 14px; font-weight: 500; }
 .ui-ach-line > .ui-ach-state { color: var(--ui-accent-text); font-weight: 600; }
-.ui-ach-line > .ui-ach-done { display: flex; align-items: center; gap: 5px; color: var(--ui-ok-text); font-weight: 600; }
+.ui-ach-line > .ui-ach-done { display: flex; align-items: baseline; gap: 5px; color: var(--ui-ok-text); font-weight: 600; }
+.ui-ach-done .ui-i { align-self: center; } /* the word stands on the name's line, not the sign */
 .ui-ach-body > p { color: var(--ui-text-2); font-size: 14px; font-weight: 500; line-height: 1.35; }
 .ui-ach-dots { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ui-muted); font-size: 13px; font-weight: 500; line-height: 1.3; }
 .ui-ach-dots > span { display: flex; align-items: center; gap: 6px; }
@@ -71,19 +73,24 @@
 .ui-ach-jump[aria-current] { color: var(--ui-accent-text); border-color: var(--ui-accent-text); background: linear-gradient(var(--ui-raised-top), var(--ui-raised-bottom)); }
 .ui-ach-jump:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
 @media (hover: hover) { .ui-ach-jump:hover { filter: brightness(1.07); } }
-/* below the bar once their card is out of sight; it takes no room, so nothing jumps */
+/* below the bar (and a holiday's lights) once their card is out of sight; it takes no room, so nothing jumps. GameTab.tsx reads `top` from it */
 .ui-ach-row { position: sticky; top: var(--head); z-index: calc(var(--ui-z-bar) - 2); height: 0; }
 .ui-ach-row .ui-ach-jumps { position: relative; flex-wrap: nowrap; margin: 0 -6px; padding: 7px 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; background: linear-gradient(var(--ui-bg) 80%, transparent); }
+/* nothing shows through between the bar and the row, where a holiday's lights hang */
+main .ui-ach-row:not(:empty)::before { content: ''; position: absolute; left: -6px; right: -6px; bottom: 100%; height: 40px; background: var(--ui-bg); }
 .ui-page-over .ui-ach-row .ui-ach-jumps { background: linear-gradient(var(--ui-panel-bottom) 80%, transparent); }
 
 /* ---- the players with the most ---- */
+/* wider than the rest of the card, so what stands in the rows is in line with it and the player's own row reaches out */
 .ui-ach-players { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.ui-ach-card .ui-ach-players, .ui-ach-view .ui-ach-players, .ui-ach-all .ui-ach-players { margin: 0 -8px; }
 .ui-ach-players:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; border-radius: 14px; }
-.ui-ach-player { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 54px; padding: 6px 12px 6px 6px; border-radius: 14px; }
-.ui-ach-player[aria-current] { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); box-shadow: inset 0 0 0 1px var(--ui-accent); }
-.ui-ach-rank { flex: none; display: grid; place-items: center; min-width: 26px; color: var(--ui-muted); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ui-ach-player { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 54px; padding: 6px 12px 6px 4px; border-radius: 14px; }
+.ui-ach-player[aria-current] { background: linear-gradient(90deg, color-mix(in srgb, var(--ui-accent) 24%, transparent), color-mix(in srgb, var(--ui-accent) 8%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 60%, transparent); }
+.ui-ach-player[aria-current] > :is(.ui-ach-rank, strong) { color: var(--ui-accent-text); }
+.ui-ach-rank { flex: none; display: grid; place-items: center; min-width: 28px; color: var(--ui-muted); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ui-ach-rank .ui-i { width: 22px; height: 22px; color: var(--ui-star); }
-.ui-ach-who { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ui-ach-who { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
 .ui-ach-name { display: flex; gap: 5px; font-weight: 600; line-height: 1.3; }
 .ui-ach-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-ach-name > b { flex: none; font-weight: 600; color: var(--ui-accent-text); }
@@ -96,11 +103,17 @@
 .ui-ach-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ui-s3); margin-top: 14px; }
 .ui-ach-buttons:empty { display: none; }
 .ui-ach-all { max-height: min(700px, 100%); }
-.ui-ach-all-title { display: grid; gap: 2px; min-width: 0; }
+/* its head ends in a line, and the rows go under that */
+.ui-ach-all .ui-dialog-main { gap: 0; }
+.ui-ach-all.ui-dialog-start:has(> .ui-dialog-x) .ui-dialog-title { margin: 0 calc(-1 * var(--ui-s5)); padding: 0 66px 18px var(--ui-s5); border-bottom: 1px solid var(--ui-card-line); }
+.ui-ach-all .ui-dialog-text { margin-top: 0; padding-top: 14px; }
+.ui-ach-all-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; min-width: 0; }
 .ui-ach-all-title small { color: var(--ui-muted); font-size: 15px; font-weight: 600; }
 .ui-ach-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); outline: none; }
-.ui-ach-view-head { display: flex; align-items: center; gap: var(--ui-s3); }
-.ui-ach-view-head h2 { font-size: var(--ui-f-dialog); font-weight: 800; line-height: 1.2; }
+/* stays below the bar while the list scrolls (as wide as the card's shadow) */
+.ui-ach-view-head { position: sticky; top: var(--head); z-index: calc(var(--ui-z-bar) - 2); display: flex; align-items: center; gap: var(--ui-s3); margin: -8px -16px; padding: 8px 16px; border-bottom: 1px solid var(--ui-card-line); background: var(--on); --on: color-mix(in srgb, var(--ui-panel-top) 55%, var(--ui-panel-bottom)); }
+.ui-ach-view-head::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 12px; background: var(--on); } /* behind the bar's lower edge, which fades out on phones */
+.ui-ach-view-head h2 { flex: 1; min-width: 0; font-size: var(--ui-f-dialog); font-weight: 800; line-height: 1.2; }
 
 .ui-ach-testing { display: grid; gap: 10px; }
 .ui-ach-testing p { display: flex; align-items: center; gap: var(--ui-s2); }

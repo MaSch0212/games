@@ -4,8 +4,9 @@
 [data-medal="bronze"] { --m1: var(--ui-medal-bronze-1); --m2: var(--ui-medal-bronze-2); --m-edge: var(--ui-medal-bronze-edge); --m-ink: var(--ui-medal-bronze-ink); }
 .ui-medal[data-medal="none"] { --m1: var(--ui-medal-none-1); --m2: var(--ui-medal-none-2); --m-edge: var(--ui-medal-none-edge); --m-ink: var(--ui-medal-none-ink); }
 
-.ui-medal { position: relative; flex: none; display: grid; place-items: center; box-sizing: border-box; width: var(--size); height: var(--size); border-radius: 50%; background: linear-gradient(145deg, var(--m1), var(--m2) 60%); box-shadow: 0 3px 0 var(--m-edge), 0 5px 10px rgba(0, 0, 0, 0.3); }
-.ui-medal-in { display: grid; place-items: center; box-sizing: border-box; width: calc(100% - 11px); height: calc(100% - 11px); border: 2px solid rgba(255, 255, 255, 0.45); border-radius: 50%; color: var(--m-ink); background: linear-gradient(145deg, var(--m2), var(--m1)); }
+/* (the row has a height of its own: an automatic one takes the picture's default height of 150 px and makes ovals) */
+.ui-medal { position: relative; flex: none; display: grid; grid-template: 100% / 100%; place-items: center; box-sizing: border-box; width: var(--size); height: var(--size); border-radius: 50%; background: linear-gradient(145deg, var(--m1), var(--m2) 60%); box-shadow: 0 3px 0 var(--m-edge), 0 5px 10px rgba(0, 0, 0, 0.3); }
+.ui-medal-in { display: grid; grid-template: 100% / 100%; place-items: center; box-sizing: border-box; width: calc(100% - 11px); height: calc(100% - 11px); border: 2px solid rgba(255, 255, 255, 0.45); border-radius: 50%; color: var(--m-ink); background: linear-gradient(145deg, var(--m2), var(--m1)); }
 .ui-medal[data-medal="none"] .ui-medal-in { border-color: var(--ui-medal-none-line); }
 .ui-medal .ui-i { width: 55%; height: 55%; }
 

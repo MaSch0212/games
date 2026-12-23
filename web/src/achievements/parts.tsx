@@ -52,7 +52,7 @@ export function Total(props: { defs: Def[]; picture: JSX.Element }) {
 
 /** A game's icon in a ring that fills with its medals. */
 export const Ring = (props: { game: string; icon: string; value: number; size: number }) => (
-  <span class="ui-ach-ring" style={{ '--size': `${props.size}px`, '--game': `var(--ui-game-${props.game}, var(--ui-accent-text))`, '--full': `${props.value * 360}deg` }} aria-hidden="true">
+  <span class="ui-ach-ring" style={{ '--size': `${props.size}px`, '--game': `var(--ui-game-${props.game}, var(--ui-accent-text))`, '--ring': `var(--ui-ring-${props.game}, var(--ui-accent))`, '--full': `${props.value * 360}deg` }} aria-hidden="true">
     <span><Icon name={props.icon} class="ui-i" /></span>
   </span>
 );
