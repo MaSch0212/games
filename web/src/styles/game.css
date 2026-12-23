@@ -21,8 +21,6 @@ header { width: 100%; max-width: 720px; display: grid; grid-template-columns: mi
 header > :first-child { justify-self: start; }
 header > :last-child { justify-self: end; }
 header h1 { margin: 0; font-size: 1.4rem; }
-
-.level-kind, .level-by { color: var(--muted); font-weight: 500; }
 /* the level in the header: its name, and under it what it is */
 .level-head { min-width: 0; text-align: center; line-height: 1.2; }
 header h1.level-title { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--text); overflow-wrap: anywhere; }
@@ -38,27 +36,14 @@ header h1.level-title { margin: 0; font-size: 1.1rem; font-weight: 700; color: v
 .stats { display: flex; color: var(--muted); border: 1px solid var(--btn-top); border-radius: 999px; background: var(--tint); overflow: hidden; }
 .stats > span + span { border-left: 1px solid var(--btn-top); }
 .stats b { color: var(--text); }
-
-#stage { flex: 1; min-height: 0; width: 100%; max-width: 720px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 canvas { display: block; touch-action: none; border-radius: 8px; }
 /* the ?stats overlay: load figures in a corner, never in the way of a tap */
 .load-stats { position: fixed; top: max(4px, env(safe-area-inset-top)); right: 4px; z-index: 50; pointer-events: none; padding: 4px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.6); color: #cfd6e6; font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .load-stats b { color: #fff; }
-
-
-.dpad { display: none; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 64px); gap: 6px; }
-.dpad button { font-size: 1.3rem; padding: 0; touch-action: none; }
-.dpad button:active { background: var(--accent); color: #1a1300; }
-.dpad [data-dir="up"] { grid-column: 2; grid-row: 1; }
-.dpad [data-dir="left"] { grid-column: 1; grid-row: 2; }
-.dpad [data-dir="down"] { grid-column: 2; grid-row: 2; }
-.dpad [data-dir="right"] { grid-column: 3; grid-row: 2; }
 @media (pointer: coarse) {
   /* only when switched on (swipes are the main controls) */
-  .dpad.on { display: grid; }
   .hint { display: none; }
-  button { min-height: 44px; } /* Apple's minimum touch target */
-  .dpad button { min-height: 0; }
+  button { min-height: 44px; }
 }
 /* Phones in landscape: little height, so float the D-pad over the corner and tighten the header */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
@@ -77,7 +62,6 @@ canvas { display: block; touch-action: none; border-radius: 8px; }
   .playbar.playbar.left-handed .groups { flex-direction: column; align-items: flex-end; }
   .playbar:not(.with-dpad) { justify-content: flex-start; flex-direction: row-reverse; }
   .playbar.left-handed:not(.with-dpad) { flex-direction: row; }
-  .playbar.with-dpad .dpad { --cell: 52px; opacity: 0.85; }
 }
 
 /* Restart asks for a second tap on touch screens; both labels are laid out so the width never changes */
@@ -93,7 +77,6 @@ button.restart.armed { background: var(--accent); color: #1a1300; border-color: 
 .playbar { flex: none; width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: stretch; gap: 0.6rem; }
 .groups { display: flex; justify-content: space-between; align-items: flex-end; gap: 0.5rem; }
 .grp { display: flex; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: 0 3px 0 var(--press); }
-/* a level without tips or magnets: the empty group keeps its place, so Undo and Restart stay at their side of the bar */
 .grp:empty { visibility: hidden; }
 .grp > button { position: relative; flex-direction: column; gap: 0.15rem; min-width: 4rem; height: 3.6rem; min-height: 0; padding: 0 0.45rem; white-space: nowrap;
   border: 0; border-radius: 0; box-shadow: none; background: var(--panel); font-size: 0.75rem; line-height: 1.1; }
@@ -103,19 +86,10 @@ button.restart.armed { background: var(--accent); color: #1a1300; border-color: 
 .grp > button:disabled { opacity: 1; color: var(--muted); }
 .grp > button:disabled > * { opacity: 0.5; }
 .grp > button.alert:not(:disabled) { color: var(--danger-text); box-shadow: inset 0 0 0 2px var(--danger); animation: none; }
-.grp .tip-count { position: absolute; top: 0.3rem; left: calc(50% + 0.3rem); min-width: 1.05rem; height: 1.05rem; padding: 0 0.2rem; font-size: 0.65rem; }
 /* left-handed: everything mirrored */
 .playbar.left-handed .groups, .playbar.left-handed .grp { flex-direction: row-reverse; }
 /* with the arrow buttons (touch screens, when switched on): the arrows on the hand's side, the groups stacked beside
    them, aligned to the outer edge; sized so that both fit side by side down to 320px */
-@media (pointer: coarse) {
-  .playbar.with-dpad { flex-direction: row; justify-content: space-between; align-items: flex-end; }
-  .playbar.with-dpad.left-handed { flex-direction: row-reverse; }
-  .playbar.with-dpad .groups { flex-direction: column; align-items: flex-start; }
-  .playbar.with-dpad.left-handed .groups { flex-direction: column; align-items: flex-end; }
-  .playbar.with-dpad .grp > button { min-width: clamp(2.9rem, 13vw, 3.4rem); height: 3.2rem; padding-inline: 0.35rem; font-size: 0.7rem; }
-  .playbar .dpad { --cell: clamp(44px, 14vw, 58px); grid-template-columns: repeat(3, var(--cell)); grid-template-rows: repeat(2, var(--cell)); }
-}
 
 .overlay { position: fixed; inset: 0; z-index: 2; background: rgba(0, 0, 0, 0.65); display: flex; align-items: center; justify-content: center; padding: 1rem; }
 .overlay[hidden] { display: none; }
@@ -144,17 +118,6 @@ button.primary:hover:not(:disabled) { background: #ffc468; }
 #level-grid button { padding: 0.6rem 0; position: relative; }
 #level-grid button.solved { border-color: var(--ok); color: var(--ok); }
 #level-grid button.current { outline: 2px solid var(--accent); }
-
-/* ---- difficulty chip, stars, level list ---- */
-.notes { flex: none; height: 2.6rem; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center; gap: 0.15rem 0.9rem;
-  width: 100%; max-width: 720px; text-align: center; color: var(--muted); font-size: 0.9rem; line-height: 1.25; }
-/* the stuck warning in the slot's two lines: the text, then a small button */
-.notes .stuck { gap: 0.15rem 0.6rem; }
-.notes .stuck button { padding: 0.12rem 0.6rem 0.04rem; font-size: 0.8rem; line-height: 1.3; }
-/* letters centred whatever the font: trim the font's room above the capitals and below the baseline, then pad evenly */
-@supports (text-box: trim-both cap alphabetic) { .notes .stuck button { display: inline-block; text-box: trim-both cap alphabetic; padding: 0.3rem 0.6rem; } }
-/* the narrowest phones: a little smaller, so the longest notes (in German) still fit in two lines */
-@media (max-width: 360px) { .notes { font-size: 0.8rem; } .notes .stuck button { font-size: 0.75rem; } }
 .chip { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.15rem 0.6rem; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font-size: 0.85rem; }
 .chip .pips { display: inline-flex; gap: 3px; }
 .chip .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--off); }
@@ -216,27 +179,6 @@ button.alert:not(:disabled) { border-color: var(--danger); animation: nudge 1.2s
 .badges .badge { margin: 0; vertical-align: 0; }
 .badges .badge + .badge { margin-left: -0.75em; }
 .stats .badge.optimal { --badge-bg: var(--bg); }
-.win-rating { position: relative; display: inline-block; margin: 1.2rem 0 0.5rem; }
-.win-rating .stars.big { margin: 0; }
-/* Sticker-style badge above the top-right corner of the stars, tilted. It is "stamped" onto the dialog:
-   it drops in large, hits the surface (squash), rebounds slightly and settles, with a shockwave ring
-   and a small thud of the stars at the moment of impact. */
-.win-badge { position: absolute; top: -1.5rem; right: -2.2rem; transform: rotate(14deg); animation: stamp 0.7s cubic-bezier(0.3, 0, 0.5, 1) 0.8s backwards; }
-.win-badge[hidden] { display: none; }
-.win-badge .badge { width: 2.8rem; height: 2.8rem; margin: 0; display: block; filter: drop-shadow(0 2px 6px rgba(255, 193, 61, 0.6)); }
-.win-badge::after { content: ''; position: absolute; inset: -2px; border: 3px solid var(--badge); border-radius: 50%; opacity: 0; animation: stamp-ring 0.5s ease-out 1.19s backwards; pointer-events: none; }
-/* the optimal sticker: where the flawless one goes when alone, else stamped on top of it a moment later */
-.win-badge.optimal::after { border-color: var(--optimal); }
-.win-badge.optimal .badge { --badge-bg: var(--raised); filter: drop-shadow(0 2px 6px rgba(110, 200, 255, 0.6)); }
-.win-badge.stacked { right: -3.05rem; transform: rotate(-10deg); animation: stamp-2 0.7s cubic-bezier(0.3, 0, 0.5, 1) 1.3s backwards; }
-.win-badge.stacked::after { animation-delay: 1.69s; }
-@keyframes stamp-2 {
-  0% { transform: rotate(-28deg) scale(2.8); opacity: 0; }
-  20% { opacity: 1; }
-  55% { transform: rotate(-10deg) scale(0.86); }
-  75% { transform: rotate(-10deg) scale(1.08); }
-  100% { transform: rotate(-10deg) scale(1); }
-}
 @keyframes stamp {
   0% { transform: rotate(32deg) scale(2.8); opacity: 0; }
   20% { opacity: 1; }
@@ -244,46 +186,12 @@ button.alert:not(:disabled) { border-color: var(--danger); animation: nudge 1.2s
   75% { transform: rotate(14deg) scale(1.08); }   /* rebound */
   100% { transform: rotate(14deg) scale(1); }
 }
-@keyframes stamp-ring { from { transform: scale(0.8); opacity: 0.85; } to { transform: scale(2.1); opacity: 0; } }
-.win-rating:has(.win-badge:not([hidden])) .stars.big { animation: thud 0.25s ease-out 1.19s; }
 @keyframes thud { 30% { transform: translateY(3px) scale(0.99); } }
-@media (prefers-reduced-motion: reduce) { .win-badge, .win-badge::after, .win-badge.stacked, .win-badge.stacked::after, .win-rating .stars.big { animation: none; } }
 .level-grid button { position: relative; }
 .level-grid button .badges { position: absolute; top: -6px; right: -6px; margin: 0; }
 .level-grid button .badge { width: 1.1rem; height: 1.1rem; background: var(--panel); border-radius: 50%; }
-
-/* ---- level complete dialog ---- */
-.win-dialog { isolation: isolate; background: radial-gradient(circle at 50% -10%, var(--raised) 0%, var(--panel) 62%); border: 1px solid rgba(255, 193, 61, 0.28); box-shadow: 0 0 70px rgba(255, 181, 71, 0.14); }
-.win-title { margin: 0.1rem 0 0.4rem; font-size: 2rem; letter-spacing: 0.01em; background: linear-gradient(90deg, #ffd24a, #ff9f43, #ffd24a); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: title-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards, shine 2.6s linear 0.6s infinite; }
-.win-dialog[data-stars="2"] .win-title { background-image: linear-gradient(90deg, #7ee8b5, #5ed39a, #7ee8b5); }
-.win-dialog[data-stars="1"] .win-title { background-image: linear-gradient(90deg, #e8ebf3, #9fb4ff, #e8ebf3); }
-@keyframes title-in { from { transform: scale(0.6); opacity: 0; } }
 @keyframes shine { to { background-position: -200% 0; } }
-
-/* slowly turning rays behind a 3-star result */
-.win-rating::before { content: ''; position: absolute; left: 50%; top: 50%; width: 15rem; height: 15rem; margin: -7.5rem 0 0 -7.5rem; border-radius: 50%; z-index: -1; display: none;
-  background: repeating-conic-gradient(rgba(255, 193, 61, 0.2) 0 9deg, transparent 9deg 18deg);
-  -webkit-mask-image: radial-gradient(circle, #000 20%, transparent 68%); mask-image: radial-gradient(circle, #000 20%, transparent 68%);
-  animation: spin 16s linear infinite; }
-.win-dialog[data-stars="3"] .win-rating::before { display: block; }
 @keyframes spin { to { transform: rotate(360deg); } }
-
-.win-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin: 1rem 0 0.7rem; }
-.stat { background: var(--tint); border: 1px solid var(--line); border-radius: 10px; padding: 0.6rem 0.25rem 0.5rem; animation: stat-in 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) backwards; }
-.stat:nth-child(1) { animation-delay: 0.3s; } .stat:nth-child(2) { animation-delay: 0.42s; } .stat:nth-child(3) { animation-delay: 0.54s; }
-.stat b { display: block; font-size: 1.55rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
-/* two values in one (Hive: the time and its par): smaller, on one line */
-.stat.stat-pair b { font-size: 1.15rem; line-height: 1.55; white-space: nowrap; }
-.stat span { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
-.stat.ok b { color: var(--ok); }
-@keyframes stat-in { from { opacity: 0; transform: translateY(14px) scale(0.92); } }
-
-.win-tag { display: inline-block; margin-bottom: 0.4rem; padding: 0.15rem 0.8rem; border-radius: 999px; background: var(--accent); color: #1a1300; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; animation: tag-in 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) 0.9s backwards; }
-.win-tag[hidden] { display: none; }
-@keyframes tag-in { from { transform: scale(0) rotate(-12deg); opacity: 0; } }
-#win-text { margin: 0.2rem 0 0; color: var(--muted); min-height: 1.2em; }
-#win-text:empty { display: none; }
-@media (prefers-reduced-motion: reduce) { .win-title, .stat, .win-tag, .win-rating::before { animation: none; } }
 
 /* ---- shared by both pages ---- */
 .head-spacer { width: 4.5rem; }
@@ -303,45 +211,17 @@ button.alert:not(:disabled) { border-color: var(--danger); animation: nudge 1.2s
 .star.on.assisted { color: var(--silver-star); fill: var(--silver-star); }
 .stars.big .star.on.assisted { filter: drop-shadow(0 0 8px rgba(201, 211, 230, 0.55)); }
 .tip-mark { width: 1.1em; height: 1.1em; color: var(--text); vertical-align: -0.25em; margin-left: 0.2em; }
-.win-tip { display: flex; justify-content: center; align-items: center; gap: 0.35rem; color: var(--silver-star); font-weight: 600; }
-.win-tip .tip-mark { margin: 0; }
-.tip-count { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 999px; background: var(--accent); color: #1a1300; font-size: 0.75rem; font-weight: 700; }
-.tip-btn:disabled .tip-count, .pull-btn:disabled .tip-count { background: var(--off); color: var(--muted); }
-button.pull-btn.armed { background: var(--accent); color: #1a1300; border-color: var(--accent); }
-button.pull-btn.armed .tip-count { background: #1a1300; color: var(--accent); }
-.tip-btn.busy .i { animation: tip-think 0.9s ease-in-out infinite; }
-@keyframes tip-think { 50% { opacity: 0.35; } }
-@media (prefers-reduced-motion: reduce) { .tip-btn.busy .i { animation: none; } }
-.tip-note { color: var(--text); font-size: 0.9rem; display: inline-flex; align-items: center; gap: 0.4rem; }
-.tip-note .i { color: var(--star); }
 
 /* ---- livelier game page ---- */
 header h1:not(.level-title) { background: linear-gradient(90deg, #ffd24a, #ff9f43 40%, #ff7b9c 70%, #c58bff); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: 0.02em; }
 .stats > span { padding: 0.2rem 0.85rem; }
-.dpad button { border-radius: 14px; }
-.dpad button:active { background: linear-gradient(180deg, #ffc768, var(--accent)); transform: translateY(2px); }
-.grp button.restart.armed, .grp button.pull-btn.armed { background: linear-gradient(180deg, #ffc768, var(--accent)); color: #1a1300; }
-.tip-count { box-shadow: 0 0 0 2px rgba(255, 181, 71, 0.2); }
-/* --bulb (0-1) glows on and off: set by the game in step with the board's frames */
-.tip-btn { --bulb-lit: #ffd24a; --bulb-glow: rgba(255, 210, 74, 0.8); }
-.tip-btn:not(:disabled) .i { color: color-mix(in srgb, var(--bulb-lit) calc(var(--bulb, 0) * 100%), currentColor); filter: drop-shadow(0 0 calc(var(--bulb, 0) * 4px) color-mix(in srgb, var(--bulb-glow) calc(var(--bulb, 0) * 100%), transparent)); }
-.win-dialog .row button { font-weight: 600; }
-/* the way back to the overview: only its arrow where the three buttons would wrap */
-@media (max-width: 480px) { .win-dialog .win-back span { display: none; } }
-.win-dialog .row button.primary { animation: breathe 1.6s ease-in-out 1.4s infinite; }
+.grp button.restart.armed { background: linear-gradient(180deg, #ffc768, var(--accent)); color: #1a1300; }
 @keyframes breathe { 50% { transform: scale(1.05); } }
-@media (prefers-reduced-motion: reduce) { .win-dialog .row button.primary { animation: none; } }
 canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 3; pointer-events: none; border-radius: 0; }
-/* the red glow round a stuck room: a canvas the board draws under itself (renderer.js, paintHalo) */
-#stage:has(> .board-halo), #stage > .board-halo + #board { position: relative; }
-#stage > .board-halo { position: absolute; pointer-events: none; border-radius: 0; }
 @media (max-width: 440px) {
   .stats { font-size: 0.92rem; }
   .stats > span { padding: 0.15rem 0.7rem; }
 }
-/* an own level without a known solution: a calm notice, not the red stuck warning */
-.experiment-note { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--muted); font-size: 0.88rem; text-align: center; }
-.experiment-note .i { color: var(--accent-text); }
 /* a tutorial scene: the board fits into a stage of the same size on every card */
 .tut-stage { width: 100%; height: 170px; display: flex; align-items: center; justify-content: center; }
 .tut-stage canvas { border-radius: 8px; }
@@ -354,12 +234,3 @@ canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-inde
 .sound-setup .volume-row { text-align: left; margin: 0.6rem 0; }
 .sound-setup .dialog > button.primary { margin-top: 0.9rem; min-width: 8rem; }
 
-/* Crates on a phone on its side: the stats and the notes leave the top for a column at the side, below the back link
-   (left-handed: on the right), above the buttons in the bottom corner, and the board takes the height they had */
-@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
-  body:has(#stage:not(.bubbles-stage, .hive-stage) > #board) .stats, body:has(#stage:not(.bubbles-stage, .hive-stage) > #board) .notes { position: fixed; z-index: 1; left: max(0.75rem, env(safe-area-inset-left)); width: 10rem; margin: 0; }
-  body:has(#stage:not(.bubbles-stage, .hive-stage) > #board) .stats { top: calc(max(0.75rem, var(--app-top)) + 3.4rem); flex-direction: column; align-items: stretch; border-radius: 12px; font-size: 0.8rem; }
-  body:has(#stage:not(.bubbles-stage, .hive-stage) > #board) .stats > span + span { border-left: 0; border-top: 1px solid var(--btn-top); }
-  body:has(#stage:not(.bubbles-stage, .hive-stage) > #board) .notes { top: calc(max(0.75rem, var(--app-top)) + 8.6rem); height: auto; justify-content: flex-start; text-align: left; font-size: 0.8rem; }
-  body:has(#stage:not(.bubbles-stage, .hive-stage) > #board):has(.playbar.left-handed) .stats, body:has(#stage:not(.bubbles-stage, .hive-stage) > #board):has(.playbar.left-handed) .notes { left: auto; right: max(0.75rem, env(safe-area-inset-right)); }
-}

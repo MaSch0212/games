@@ -18,12 +18,6 @@
 
 /* titles: the same rainbow, deep enough to read on white */
 :root[data-theme="light"] header h1:not(.level-title) { background-image: linear-gradient(90deg, #e08600, #e8590c 40%, #d6336c 70%, #8e44d6); }
-:root[data-theme="light"] .win-title { background-image: linear-gradient(90deg, #e08600, #e8590c, #e08600); }
-:root[data-theme="light"] .win-dialog[data-stars="2"] .win-title { background-image: linear-gradient(90deg, #17895a, #2bb673, #17895a); }
-:root[data-theme="light"] .win-dialog[data-stars="1"] .win-title { background-image: linear-gradient(90deg, #3b4a75, #5a6fd6, #3b4a75); }
-:root[data-theme="light"] .win-dialog { background: radial-gradient(circle at 50% -10%, #fff1d6 0%, var(--panel) 62%); border-color: rgba(240, 170, 40, 0.45);
-    box-shadow: 0 0 60px rgba(255, 181, 71, 0.25); }
-:root[data-theme="light"] .win-rating::before { background: repeating-conic-gradient(rgba(255, 176, 30, 0.3) 0 9deg, transparent 9deg 18deg); }
 
 /* difficulty: deeper colours for the pips */
 :root[data-theme="light"] .lvl[data-tier="1"], :root[data-theme="light"] .chip[data-tier="1"] { --tier: #2bb673; }
@@ -52,11 +46,8 @@
 :root[data-theme="light"] .stats > span + span { border-color: var(--line); }
 :root[data-theme="light"] .badge { fill: rgba(255, 193, 61, 0.3); filter: drop-shadow(0 0 2px rgba(220, 150, 0, 0.45)); }
 :root[data-theme="light"] .badge.optimal { fill: color-mix(in srgb, #6ec8ff 30%, var(--badge-bg)); filter: drop-shadow(0 0 2px rgba(31, 143, 214, 0.45)); }
-:root[data-theme="light"] .win-badge .badge { filter: drop-shadow(0 2px 4px rgba(220, 150, 0, 0.5)); }
-:root[data-theme="light"] .win-badge.optimal .badge { filter: drop-shadow(0 2px 4px rgba(31, 143, 214, 0.5)); }
 :root[data-theme="light"] .stars.big .star.on { filter: drop-shadow(0 0 6px rgba(240, 160, 0, 0.45)); }
 :root[data-theme="light"] .stars.big .star.on.assisted { filter: drop-shadow(0 0 6px rgba(120, 135, 165, 0.45)); }
-:root[data-theme="light"] .tip-btn { --bulb-lit: #e09a00; --bulb-glow: rgba(240, 170, 0, 0.7); }
 
 /* the editor */
 :root[data-theme="light"] .field input { background: #fff; }

@@ -223,7 +223,7 @@ export function stopJingle(fade = 0.2) {
 }
 
 /**
- * The win screen's stars and badges, each heard as it comes in (the timings of .stars.big and .win-badge in game.css):
+ * The win screen's stars and badges, each heard as it comes in (the timings of its stars and badges in win-dialog.css):
  * a sparkle per star, climbing a major chord, then for each badge a stamp with a ding on top (an octave higher for the
  * Optimal badge). reduced: the screen does not animate, so they follow each other quickly. Returns the way to stop
  * what is still to come (the screen was closed).

@@ -1,71 +1,6 @@
-/* Hive: what the game page needs beyond the shared game layout (game.css). The board has no frame of its own: the comb
-   sits on the page, and Pim on his ledge in the lower left corner. */
-#stage.hive-stage { position: relative; width: 100%; max-width: 1100px; height: clamp(300px, calc(100dvh - 15rem), 900px); margin: 0 auto; }
-@media (max-width: 560px) { #stage.hive-stage { width: 100vw; max-width: 100vw; margin-inline: calc(50% - 50vw); height: calc(100dvh - 14rem); } }
-/* a desktop: the board takes the whole width and height left, the buttons go up into the header, right of the infos */
-@media (hover: hover) and (pointer: fine) and (min-width: 820px) {
-  #stage.hive-stage { max-width: none; height: auto; flex: 1; }
-  /* the header holds the bar too: as wide as the board may be */
-  .game:has(.hive-stage) header { max-width: 1100px; }
-  /* beside the infos on the back link's line, as far right of them as the back link is left (Game.tsx sets left and
-     top; until then, the top right) */
-  .playbar.hive-bar { position: fixed; top: max(0.75rem, var(--app-top)); right: auto; left: auto; width: auto; max-width: none; z-index: 1; }
-  .playbar.hive-bar:not([style*="left"]) { right: max(0.75rem, env(safe-area-inset-right)); }
-  .playbar.hive-bar .groups { gap: 0.4rem; }
-  .playbar.hive-bar .grp > button { height: 3rem; min-width: 3.6rem; font-size: 0.72rem; }
-}
-/* a phone on its side: little height, so the buttons float over the board's right edge, pausing and restarting
-   at the top below the header's corner (Help), the mode at the bottom (left-handed: the mode alone at the bottom left, Pim moving to the right) */
-@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
-  .playbar.hive-bar.playbar { top: calc(max(0.75rem, var(--app-top), env(safe-area-inset-top)) + 3.2rem); bottom: max(0.75rem, env(safe-area-inset-bottom));
-    left: auto; right: max(0.75rem, env(safe-area-inset-right)); width: auto; flex-direction: column; justify-content: stretch; }
-  .playbar.hive-bar .groups { flex: 1; display: grid; grid-template-columns: auto; grid-template-rows: auto 1fr auto;
-    gap: 0.4rem; align-items: start; justify-items: end; }
-  .playbar.hive-bar .hive-play { grid-area: 1 / 1; }
-  .playbar.hive-bar .hive-mode { grid-area: 3 / 1; align-self: end; }
-  .playbar.hive-bar.left-handed .grp { flex-direction: row; }
-  .playbar.hive-bar.left-handed .hive-mode { position: fixed; left: max(0.75rem, env(safe-area-inset-left)); bottom: max(0.75rem, env(safe-area-inset-bottom)); }
-  /* left-handed: pausing and restarting on the left too, below the back link, where the stats left room (they are on the right) */
-  .playbar.hive-bar.left-handed .hive-play { position: fixed; left: max(0.75rem, env(safe-area-inset-left)); top: calc(max(0.75rem, var(--app-top), env(safe-area-inset-top)) + 3.2rem); }
-  .playbar.hive-bar .grp > button { height: 2.9rem; min-width: 3.2rem; font-size: 0.68rem; }
-  /* height is short: the stats leave the top for a column on the left, below the back link (left-handed: on the right,
-     below the header's corner), and the board takes the height they had (Game.tsx keeps it clear of the column) */
-  #stage.hive-stage { height: auto; flex: 1; min-height: 0; max-width: none; width: 100%; margin-inline: 0; }
-  body .hive-stats { position: fixed; z-index: 1; left: max(0.75rem, env(safe-area-inset-left)); top: calc(max(0.75rem, var(--app-top)) + 3.1rem);
-    flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0.35rem; font-size: 0.8rem; }
-  /* solid: a zoomed board may pass under it */
-  /* left-handed: right under the header's corner (3rem buttons), clear of the honey sign above Pim lower down */
-  body:has(.hive-bar.left-handed) .hive-stats { left: auto; right: max(0.75rem, env(safe-area-inset-right)); top: calc(max(0.75rem, var(--app-top)) + 3.4rem); }
-  body .hive-stats .stats { flex-direction: column; align-items: stretch; border-radius: 12px; background: var(--bg); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
-  body .hive-stats .stats > span { padding: 0.25rem 0.6rem; flex-wrap: wrap; }
-  body .hive-stats .stats > span + span { border-left: 0; border-top: 1px solid var(--btn-top); }
-  body .hive-stats .to-beat { flex-basis: 100%; padding-left: 1.4em; font-size: 0.9em; }
-  body .hive-stats .to-beat > span[aria-hidden] { display: none; }
-}
-.hive-stats { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.3rem 0.5rem; }
-.hive-stats .stats > span { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
-.hive-stats .stats b { display: inline-block; text-align: center; font-variant-numeric: tabular-nums; }
-.hive-stats .stats .i { width: 1.1em; height: 1.1em; flex: none; }
-.hive-stats .hex .wall { fill: #f6e2a6; stroke: #9b7330; stroke-width: 1.5; }
-.hive-stats .to-beat { color: var(--muted); font-variant-numeric: tabular-nums; }
-.hive-stats .to-beat > span[aria-hidden] { margin-right: 0.25rem; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.hive-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
-/* paused: the board fades to its bare shape (renderer.js); this card on it resumes */
-.hive-paused-at { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
-.hive-paused { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; height: auto;
-  padding: 1.1rem 1.6rem; max-width: 18rem; border-radius: 14px; background: var(--bg); border: 1px solid var(--btn-top); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
-.hive-paused:hover:not(:disabled) { background: var(--panel); }
-.hive-paused .i { width: 28px; height: 28px; color: var(--accent-text); }
-.hive-paused b { font-size: 1.2rem; }
-.hive-paused span { color: var(--muted); font-size: 0.85rem; text-align: center; }
-.stats b.clock { font-variant-numeric: tabular-nums; min-width: 3.4ch; display: inline-block; }
-.stats b.clock.over, .stats b.low { color: var(--danger-text); }
-/* the touch mode: honey or empty, the one on lit */
 /* the Honey/Empty switch: a big track, honey-gold or dark comb, and a wax knob carrying the cell a tap says now; every
    tap flips it, the knob springing over (and rolling its cell) to the other end */
-.grp.hive-mode { background: none; border: 0; box-shadow: none; overflow: visible; }
-.grp.hive-mode > button.hive-switch { height: auto; min-width: 0; padding: 0; background: none; border: 0; box-shadow: none; border-radius: 999px; }
 .hive-switch { --w: 5.6rem; --h: 3rem; --k: calc(var(--h) - 8px); }
 .hive-switch .sw-track { position: relative; display: block; width: var(--w); height: var(--h); border-radius: 999px;
   background: linear-gradient(180deg, #f7b733, #d9860c); border: 2px solid #8a5a12;
@@ -108,29 +43,6 @@
 :root[data-theme="light"] .hive-guide-any .i { color: #8a3fd1; }
 .hive-guide-again { position: absolute; right: 0.3rem; bottom: 0.2rem; width: 2.4rem; height: 2.4rem; min-height: 0; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
 .hive-guide-again .i { width: 1.05rem; height: 1.05rem; }
-/* a tip in words, at the top of the board: its technique, how to think, and the way to its guide card */
-.hive-tip-note { position: absolute; z-index: 1; top: 0.4rem; left: 50%; translate: -50% 0; width: max-content; max-width: min(34rem, calc(100% - 1rem));
-  display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem 0.45rem 0.75rem; border-radius: 12px; text-align: left;
-  background: color-mix(in srgb, var(--panel) 92%, transparent); border: 1px solid #8ee7ff; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
-:root[data-theme="light"] .hive-tip-note { border-color: #0d84b8; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); }
-.hive-tip-note > .i { flex: none; color: #8ee7ff; }
-:root[data-theme="light"] .hive-tip-note > .i { color: #0d84b8; }
-.hive-tip-note p { margin: 0; font-size: 0.85rem; line-height: 1.3; }
-.hive-tip-note p b { display: block; }
-.hive-tip-note p em { display: block; margin-top: 0.15rem; font-style: normal; color: var(--muted); } /* a tip nothing follows from */
-.hive-tip-note p small { display: block; margin-top: 0.15rem; font-size: 0.75rem; color: #dca8ff; } /* the board's rim around a tip's clues */
-:root[data-theme="light"] .hive-tip-note p small { color: #8a3fd1; }
-.hive-tip-note button { flex: none; padding: 0.3rem 0.6rem; font-size: 0.8rem; min-height: 0; }
-.hive-tip-note.low { top: auto; bottom: 0.4rem; }
-/* a mistake explained: the same note in the colour of a mistake, its two buttons one over the other */
-.hive-tip-note.wrong { border-color: #ff5d4a; }
-.hive-tip-note.wrong > .i, .hive-tip-note.wrong p small { color: #ff5d4a; }
-:root[data-theme="light"] .hive-tip-note.wrong { border-color: #d8392b; }
-:root[data-theme="light"] .hive-tip-note.wrong > .i, :root[data-theme="light"] .hive-tip-note.wrong p small { color: #d8392b; }
-.hive-tip-acts { flex: none; display: flex; flex-direction: column; gap: 0.3rem; }
-.hive-tip-acts button { width: 100%; }
-@media (max-width: 560px) { .hive-tip-note { width: calc(100% - 1rem); } .hive-tip-note p { font-size: 0.8rem; }
-  .hive-tip-note.low { bottom: 8.5rem; } /* above Pim and the honey sign, which a tip may point at */ }
 /* a phone on its side: the scene beside its text, so a card fits the short height without scrolling */
 @media (orientation: landscape) and (max-height: 520px) {
   .dialog.hive-help { width: min(880px, 96vw); max-width: none; padding: 0.75rem 1rem; }
@@ -154,8 +66,6 @@
   .hive-help .carousel-marks button { flex: none; padding: 0.2rem 0.6rem; font-size: 0.78rem; }
   .hive-help .carousel { gap: 0.5rem; }
 }
-/* the touch mode means nothing to a mouse (its two buttons say honey and empty): shown on touch screens only */
-@media (hover: hover) and (pointer: fine) { .hive-mode { display: none; } .playbar.hive-bar .groups { justify-content: center; } }
 /* the Controls pages: a pointer playing the control (an arrow and a mouse, or a hand) */
 .hive-ctl { position: relative; }
 .hive-ctl-pointer { position: absolute; left: 0; top: 0; pointer-events: none; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); z-index: 2; }
@@ -187,17 +97,6 @@
 @keyframes hive-hold { from { transform: scale(0.5); border-width: 2px; } to { transform: scale(1.7); border-width: 3px; box-shadow: 0 0 8px var(--accent); } }
 /* near the right edge the mouse goes on the arrow's left, so it stays in view */
 .hive-ctl-pointer.flip .hive-ctl-mouse { left: -44px; }
-
-/* the tip button: the next tip's charge fills along its bottom; lit while its tip shows */
-.hive-tip { position: relative; }
-.hive-tip::after { content: ''; position: absolute; left: 18%; bottom: 0.3rem; height: 3px; border-radius: 2px; width: calc(64% * var(--charge, 0));
-  background: var(--accent); opacity: 0.85; transition: width 0.25s linear; }
-.hive-tip.full::after { opacity: 0; }
-.grp > button.hive-tip.on { background: var(--sunken); }
-.grp > button.hive-tip.on .i { color: #8ee7ff; filter: drop-shadow(0 0 4px rgba(142, 231, 255, 0.8)); }
-:root[data-theme="light"] .grp > button.hive-tip.on .i { color: #0d84b8; filter: none; }
-/* a tip that rests on the honey still hidden: that count glows */
-
 /* the daily week: seven cells of a comb, every other one set half a cell down as in a honeycomb; a day won fills with
    honey, a day to come stays capped (wax), today's is ringed */
 .hweek { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.15rem; padding: 0.4rem 0 0.9rem; }
