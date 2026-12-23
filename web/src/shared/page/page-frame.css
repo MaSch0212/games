@@ -102,13 +102,14 @@ html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keep
 [data-layout="desktop"] .ui-page-aside { --stick: 40px; --room: 36px; }
 
 /* ---- over a level ---- */
-.ui-page-over { position: fixed; z-index: var(--ui-z-over); inset: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 150px 0 120px; background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom) 40%); outline: none; touch-action: pan-y; animation: ui-veil-in var(--ui-t-in); }
+.ui-page-over { --over-h: 100dvh; position: fixed; z-index: var(--ui-z-over); inset: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 150px 0 120px; background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom) 40%); outline: none; touch-action: pan-y; animation: ui-veil-in var(--ui-t-in); }
 .ui-page-over .ui-page { min-height: 100%; }
 html:not([data-layout="phone"]) .ui-page-over .ui-title { font-size: 26px; }
-.ui-page-over .ui-bar::before { background: linear-gradient(var(--ui-panel-top) 72%, transparent); }
+/* the very piece of the panel's gradient that lies behind the bar, so its ends are not seen */
+.ui-page-over .ui-bar::before { background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom) 40%) 0 0 / 100% var(--over-h) no-repeat; --fade: linear-gradient(black 72%, transparent); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
 :is([data-layout="phone"], [data-layout="tablet"]) .ui-page-over .ui-page-tabbed::after { background: linear-gradient(transparent, var(--ui-panel-bottom) 55%); }
-:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over { inset: 0; margin: auto; box-sizing: border-box; --page-h: min(700px, 100dvh - 56px); width: min(900px, 100vw - 56px); height: var(--page-h); border: 1px solid var(--ui-panel-line); border-radius: var(--ui-r-panel); box-shadow: var(--ui-shadow-panel), var(--ui-shine); scroll-padding: 100px 0 30px; }
-[data-layout="tablet"] .ui-page-over { width: min(764px, 100vw - 40px); height: min(780px, 100dvh - 80px); }
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over { inset: 0; margin: auto; box-sizing: border-box; --page-h: min(700px, 100dvh - 56px); --over-h: var(--page-h); width: min(900px, 100vw - 56px); height: var(--page-h); border: 1px solid var(--ui-panel-line); border-radius: var(--ui-r-panel); box-shadow: var(--ui-shadow-panel), var(--ui-shine); scroll-padding: 100px 0 30px; }
+[data-layout="tablet"] .ui-page-over { --over-h: min(780px, 100dvh - 80px); width: min(764px, 100vw - 40px); height: var(--over-h); }
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over .ui-page { --side: 28px; --head: 84px; --under: 28px; }
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over .ui-page-body { max-width: none; padding-top: 18px; }
 [data-layout="desktop"] .ui-page-over :is(.ui-bar-start, .ui-bar-end) { flex: 1 1 0; }
