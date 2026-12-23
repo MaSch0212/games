@@ -180,6 +180,11 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
     </div>
   ) },
   { name: 'Overview: LevelCard, TodayCard, LevelTile, LevelFilter (whole: /dev/ui?hub)', view: () => <HubParts /> },
+  { name: 'AppPage over a level', view: () => {
+    const [over, setOver] = createSignal(false), [tab, setTab] = createSignal('one');
+    return <><Button sfx="open" onClick={() => setOver(true)}>Open</Button>
+      <Show when={over()}><AppPage page="settings" tab={tab()} onTab={setTab} over={() => setOver(false)} tabs={[{ id: 'one', name: 'One', icon: 'settings' }, { id: 'two', name: 'Two', icon: 'shirt' }]}><Card>Its content: {tab()}</Card></AppPage></Show></>;
+  } },
 ];
 
 /** A whole page in the frame: /dev/ui?page */
