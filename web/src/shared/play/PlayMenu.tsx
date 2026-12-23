@@ -18,8 +18,8 @@ import type { PlayLevel } from './PlayFrame';
 import './play-menu.css';
 
 const { t } = createI18n({
-  en: { more: 'More', restart: 'Restart', sure: 'Sure?', help: 'Help', edit: 'Edit a copy', best: 'Your best', settings: 'Settings', achievements: 'Achievements', leaderboard: 'Leaderboard' },
-  de: { more: 'Mehr', restart: 'Neu starten', sure: 'Sicher?', help: 'Hilfe', edit: 'Kopie bearbeiten', best: 'Dein Bestes', settings: 'Einstellungen', achievements: 'Erfolge', leaderboard: 'Bestenliste' },
+  en: { more: 'More', close: 'Close', restart: 'Restart', sure: 'Sure?', help: 'Help', edit: 'Edit a copy', best: 'Your best', settings: 'Settings', achievements: 'Achievements', leaderboard: 'Leaderboard' },
+  de: { more: 'Mehr', close: 'Schließen', restart: 'Neu starten', sure: 'Sicher?', help: 'Hilfe', edit: 'Kopie bearbeiten', best: 'Dein Bestes', settings: 'Einstellungen', achievements: 'Erfolge', leaderboard: 'Bestenliste' },
 });
 
 const APP: { page: LevelPage; icon: string }[] = [{ page: 'settings', icon: 'settings' }, { page: 'achievements', icon: 'medal' }, { page: 'leaderboard', icon: 'podium' }];
@@ -80,6 +80,7 @@ function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent)
               <strong><Show when={props.level.tier}>{(n) => <TierBars tier={n()} name={props.level.tierName ?? ''} size={17} />}</Show><span><Show when={props.level.kind}><span class="ui-more-kind">{props.level.kind} </span></Show>{props.level.full ?? props.level.name}</span></strong>
               <Show when={props.level.tier} fallback={<Show when={props.level.by}><small>{props.level.by}</small></Show>}><small><b data-tier={props.level.tier}>{props.level.tierName}</b><Show when={props.level.by}> · {props.level.by}</Show></small></Show>
             </div>
+            <Show when={playLayout() === 'phone-side'}><Button shape="round" class="ui-more-close" icon="x" label={t('close')} sfx="close" onClick={() => props.onClose()} /></Show>
           </div>
         </Show>
         <Show when={props.goals.length || props.best || props.others}>

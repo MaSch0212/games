@@ -4,17 +4,5 @@
 .ui-edit-drawer-head h2 { margin: 0; font-size: 20px; font-weight: 800; line-height: 1.15; }
 .ui-edit-drawer-head .ui-round { width: 44px; height: 44px; }
 
-/* on its side: a panel at the edge where the tools are, as high as the screen */
-[data-play="phone-side"] .ui-edit-drawer {
-  top: 0; left: auto; margin: 0; width: fit-content; max-width: 88vw; max-height: none; border-bottom: 1px solid var(--ui-panel-line); border-right: 0;
-  border-radius: var(--ui-r-panel) 0 0 var(--ui-r-panel); padding-right: env(safe-area-inset-right); animation-name: ui-edit-drawer-in;
-}
-[data-play="phone-side"] .ui-edit-drawer-left { left: 0; right: auto; border-right: 1px solid var(--ui-panel-line); border-left: 0; border-radius: 0 var(--ui-r-panel) var(--ui-r-panel) 0; padding: 0 0 0 env(safe-area-inset-left); animation-name: ui-edit-drawer-in-left; }
-[data-play="phone-side"] .ui-edit-drawer .ui-drawer-grip { display: none; }
-[data-play="phone-side"] .ui-edit-drawer .ui-drawer-in { flex: 1; margin-top: 0; padding: 12px 14px; }
-[data-play="phone-side"] .ui-edit-drawer-in { width: var(--wide); }
+[data-play="phone-side"] .ui-edit-drawer .ui-drawer-in { padding-bottom: 12px; }
 [data-play="phone-side"] .ui-edit-scroll { margin-bottom: -12px; } /* no further than the drawer's own edge: only the list scrolls */
-@keyframes ui-edit-drawer-in { from { transform: translateX(100%); } }
-@keyframes ui-edit-drawer-in-left { from { transform: translateX(-100%); } }
-@keyframes ui-edit-drawer-fade { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { [data-play="phone-side"] .ui-edit-drawer { animation-name: ui-edit-drawer-fade; } }

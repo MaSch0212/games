@@ -13,3 +13,15 @@
 .ui-drawer-grip:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -4px; }
 .ui-drawer-grip i { width: 44px; height: 5px; border-radius: 3px; background: var(--ui-panel-line); }
 .ui-drawer-in { overflow-y: auto; overscroll-behavior: contain; margin-top: -6px; padding: 6px var(--ui-s4) calc(var(--ui-s5) + env(safe-area-inset-bottom)); }
+
+/* a phone on its side: a panel at the edge where the tools are, as high as the screen; `--wide` is its content's width */
+[data-play="phone-side"] .ui-drawer {
+  top: 0; left: auto; margin: 0; width: fit-content; max-width: 88vw; max-height: none; border-bottom: 1px solid var(--ui-panel-line); border-right: 0;
+  border-radius: var(--ui-r-panel) 0 0 var(--ui-r-panel); padding-right: env(safe-area-inset-right); animation-name: ui-drawer-in-right;
+}
+[data-play="phone-side"] .ui-drawer-left { left: 0; right: auto; border-right: 1px solid var(--ui-panel-line); border-left: 0; border-radius: 0 var(--ui-r-panel) var(--ui-r-panel) 0; padding: 0 0 0 env(safe-area-inset-left); animation-name: ui-drawer-in-left; }
+[data-play="phone-side"] .ui-drawer-in { flex: 1; min-height: 0; margin-top: 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
+[data-play="phone-side"] .ui-drawer-in > * { width: var(--wide, 382px); max-width: 100%; }
+@keyframes ui-drawer-in-right { from { transform: translateX(100%); } }
+@keyframes ui-drawer-in-left { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { [data-play="phone-side"] .ui-drawer { animation-name: ui-drawer-fade; } }

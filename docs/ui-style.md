@@ -213,7 +213,9 @@ Over a board it takes `veil={false}`: the board stays as bright as it is, and a 
 
 ### `Drawer`
 
-From the bottom of a phone, over what is there: tools and numbers of a play area, a list too long for a menu. On larger screens the
+From the bottom of a phone, over what is there: tools and numbers of a play area, a list too long for a menu. In a play area or an editor on a phone
+on its side it comes from the edge at the tools (left for the left-handed), as high as the screen, so the board stays in view: `drawer.css` does that for
+every drawer. It has no grip there, so what is in it needs a cross at the top right. `--wide` is its content's width (382 px). On larger screens the
 same things have their place on the page or in a menu.
 
 **Both, and dialogs, lie on one stack** (`shared/ui/overlay.ts`): Escape, Tab and a tap beside it (on its veil) belong to the one on top, and the focus goes
@@ -516,7 +518,7 @@ Pictures that say little get their names below (`named`); a name that only says 
 
 ### `EditDrawer`
 
-What a phone's editor opens: from the bottom upright, from the edge at the tools on its side, so the board stays in view.
+What a phone's editor opens: a `Drawer` with a title and a cross.
 
 ### `EditMenu`
 

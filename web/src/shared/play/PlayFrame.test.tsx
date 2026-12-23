@@ -95,6 +95,19 @@ test('turning the device keeps the board and an open drawer', async () => {
   expect(screen.getByRole('dialog', { name: 'More' })).toBeTruthy();
 });
 
+test('on a phone on its side the drawer stands at the edge of the tools, with a cross to close it', async () => {
+  answer(RESULTS);
+  show('phone-side');
+  await open({ open: true });
+  const drawer = screen.getByRole('dialog', { name: 'More' });
+  expect(drawer.classList.contains('ui-drawer-left')).toBe(false);
+  setLeftHanded(true);
+  expect(drawer.classList.contains('ui-drawer-left')).toBe(true);
+  expect(drawer.querySelector('.ui-drawer-grip')).toBeNull(); // nothing to drag down
+  fireEvent.click(within(drawer).getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});
+
 test('the leaderboard is offered only where one can sign in', async () => {
   answer(RESULTS);
   await open({ open: true });
