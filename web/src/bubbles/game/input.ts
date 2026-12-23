@@ -40,6 +40,13 @@ export function liftAim(track: Sample[], up: { t: number; x: number; y: number }
   return far ? null : from.deg;
 }
 
+const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT']), PRESSED = new Set(['BUTTON', 'A']);
+/** Whether a key belongs to what has the focus: any in a field, Space and Enter on a button or a link (as Hive's gameKey). */
+function forElement(e: KeyboardEvent): boolean {
+  const el = e.target as HTMLElement | null;
+  return !!el && (FIELDS.has(el.tagName) || el.isContentEditable || ((e.key === ' ' || e.key === 'Enter') && PRESSED.has(el.tagName)));
+}
+
 /** Listens on the canvas and the window; returns what stops listening. */
 export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => void {
   let pressed: { swap: boolean; cannon: boolean } | null = null;
@@ -97,6 +104,7 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
   };
   const onLeave = (e: PointerEvent) => { if (e.pointerType === 'mouse') h.renderer().setPointer(null, null); };
   const onKey = (e: KeyboardEvent) => {
+    if (forElement(e)) return;
     if (h.key?.(e)) return;
     if (e.ctrlKey || e.metaKey || e.altKey || h.blocked()) return;
     const step = e.shiftKey ? 0.3 : 1.5;
@@ -104,7 +112,7 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
       case 'ArrowLeft': case 'a': case 'A': e.preventDefault(); h.setAim(h.aim() + step); break;
       case 'ArrowRight': case 'd': case 'D': e.preventDefault(); h.setAim(h.aim() - step); break;
       case ' ': case 'Enter': case 'ArrowUp': case 'w': case 'W': e.preventDefault(); h.fire(); break;
-      case 's': case 'S': case 'x': case 'X': case 'Tab': e.preventDefault(); h.swap(); break;
+      case 's': case 'S': case 'x': case 'X': e.preventDefault(); h.swap(); break;
     }
   };
   canvas.addEventListener('pointerdown', onDown);
