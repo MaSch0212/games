@@ -29,6 +29,12 @@ test('without an account the others are shown', () => {
   expect(rows()).toEqual(['Player 1', 'Player 2', 'Player 3']);
 });
 
+test('while it loads the card stands there already, with its head and quiet rows', () => {
+  const view = show(small(null, { state: () => 'loading' }));
+  expect(screen.getByRole('link', { name: 'Leaderboard, Rush: show all players' })).toBeTruthy();
+  expect(view.container.querySelectorAll('ol[aria-hidden="true"] li')).toHaveLength(3);
+});
+
 test('nobody yet, no connection, no leaderboard', () => {
   const empty = show(small(null));
   screen.getByText('Be the first.');

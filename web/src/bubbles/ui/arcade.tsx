@@ -6,6 +6,7 @@ import { BoardCard, useBoard } from '../../shared/hub/BoardCard';
 import { Icon } from '../../shared/Icon';
 import { layout, type Layout } from '../../shared/layout';
 import { Button } from '../../shared/ui/Button';
+import { theme } from '../../shared/theme';
 import { Card } from '../../shared/ui/Card';
 import { t } from './arcade-strings';
 import './arcade.css';
@@ -28,7 +29,7 @@ export function arcadeView(mode: Mode): View {
   const Board = () => <BoardCard of={board} name={t(mode.id)} places={PLACES[layout()]} empty={t(`${mode.id}Empty`)} quiet={!wide()} />;
   const Play = () => (
     <Card class="ui-mode-card" label={t(mode.id)}>
-      <span class="ui-mode-picture"><img src="/covers/bubbles.webp" alt="" draggable={false} /></span>
+      <span class="ui-mode-picture"><img src={theme() === 'light' ? '/covers/bubbles-light.webp' : '/covers/bubbles.webp'} alt="" draggable={false} /></span>
       <div class="ui-mode-text">
         <h2><Icon name={mode.icon} class="ui-i" />{t(mode.id)}</h2>
         <span class="ui-mode-label">{mode.label}</span>

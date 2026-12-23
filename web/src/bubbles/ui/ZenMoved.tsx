@@ -47,9 +47,9 @@ function Message(props: { hub: Hub }) {
     <>
       <Show when={at()}>{(p) => <span class="ui-zen-ring" aria-hidden="true" style={{ left: `${p().ring.left}px`, top: `${p().ring.top}px`, width: `${p().ring.width}px`, height: `${p().ring.height}px` }} />}</Show>
       <div class="ui-zen-moved" ref={el} style={{ left: `${at()?.left ?? 12}px`, top: `${at()?.top ?? 12}px` }}>
-        <Bubble icon="orbit" point={at()?.point} at={at()?.at} live="polite" actions={[
-          { name: t('movedOk'), sfx: 'close', onClick: zenFound },
+        <Bubble icon="orbit" flow point={at()?.point} at={at()?.at} live="polite" actions={[
           { name: t('movedGo'), kind: 'gold', onClick: () => { zenFound(); props.hub.go('zen'); scrollTo(0, 0); } },
+          { name: t('movedOk'), sfx: 'close', onClick: zenFound },
         ]}>
           <strong>{t('moved')}</strong><p>{t('movedText')}</p>
         </Bubble>

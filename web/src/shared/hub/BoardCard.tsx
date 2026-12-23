@@ -1,14 +1,14 @@
 // A leaderboard as a card on a game's page: the first few and the player's own place, leading to the whole one. A view
 // asks for the board once (`useBoard`), wherever the layout puts the card. Without sign-in there is no leaderboard.
 import { A } from '@solidjs/router';
-import { createEffect, createSignal, For, on, onCleanup, Show } from 'solid-js';
+import { createEffect, createSignal, For, Index, on, onCleanup, Show } from 'solid-js';
 import { fmtTime, loadBoards, type Board, type Entry } from '../../leaderboard/LeaderboardPage';
 import { signInEnabled } from '../account';
 import { useCameFrom } from '../BackLink';
 import { createI18n } from '../i18n';
 import { Icon } from '../Icon';
 import { Card } from '../ui/Card';
-import { Loading, Skeleton } from '../ui/Loading';
+import { Skeleton } from '../ui/Loading';
 import { Pim } from '../ui/Pim';
 import { StateCard } from '../ui/StateCard';
 import type { LoadState } from './game';
@@ -41,7 +41,7 @@ export function useBoard(id: string): SmallBoard {
   return { id, on: signInEnabled, state, board, retry: () => void load() };
 }
 
-/** `name`: what is played, as read out; `places`: how many of the first are shown; `empty`: how to be the first; `quiet`: shows nothing when it did not load. */
+/** `name`: what is played, as read out; `places`: how many of the first are shown; `empty`: how to be the first; `quiet`: shows nothing when it did not load. Until it is there the card stands with quiet rows, so nothing jumps. */
 export function BoardCard(props: { of: SmallBoard; name: string; places: number; empty: string; quiet?: boolean }) {
   const cameFrom = useCameFrom();
   const entries = () => props.of.board()?.entries ?? [];
@@ -50,17 +50,26 @@ export function BoardCard(props: { of: SmallBoard; name: string; places: number;
     return me && !first.some((e) => e.me || e.username === me.username) ? [...first, { ...me, me: true }] : first;
   };
   const value = (n: number) => (props.of.board()?.unit === 'ms' ? fmtTime(n) : n.toLocaleString(lang));
+  const Head = () => (
+    <A class="ui-board-head" href={`/leaderboard#${props.of.id}`} state={cameFrom()} aria-label={t('open', { name: props.name })}>
+      <Icon name="podium" class="ui-i" /><strong>{t('title')}</strong><span>{t('all')}</span><Icon name="chevron-right" class="ui-i" />
+    </A>
+  );
   return (
     <Show when={props.of.on()}>
-      <Loading when={props.of.state() === 'loading'} label={t('loading')} shapes={<Skeleton height={50 + 42 * props.places} />}>
+      <Show when={props.of.state() !== 'loading'} fallback={
+        <Card class="ui-board-card" label={`${t('title')}, ${props.name}`}>
+          <Head />
+          <ol aria-hidden="true"><Index each={Array.from({ length: props.places })}>{(_, i) => <li><Skeleton width="26px" height={26} round /><Skeleton width={`${44 - (i * 7) % 20}%`} height={14} /><Skeleton width="44px" height={14} /></li>}</Index></ol>
+          <span class="ui-unseen" role="status">{t('loading')}</span>
+        </Card>
+      }>
         <Show when={props.of.state() === 'ok'} fallback={
           <Show when={!props.quiet}><StateCard mood="shocked" failed title={t('failed')} text={t('failedText')} action={{ name: t('again'), icon: 'rotate-ccw', kind: 'raised', onClick: props.of.retry }} /></Show>
         }>
           <Show when={rows().length} fallback={<StateCard mood="happy" title={t('empty')} text={props.empty} />}>
             <Card class="ui-board-card" label={`${t('title')}, ${props.name}`}>
-              <A class="ui-board-head" href={`/leaderboard#${props.of.id}`} state={cameFrom()} aria-label={t('open', { name: props.name })}>
-                <Icon name="podium" class="ui-i" /><strong>{t('title')}</strong><span>{t('all')}</span><Icon name="chevron-right" class="ui-i" />
-              </A>
+              <Head />
               <ol>
                 <For each={rows()}>
                   {(e) => (
@@ -76,7 +85,7 @@ export function BoardCard(props: { of: SmallBoard; name: string; places: number;
             </Card>
           </Show>
         </Show>
-      </Loading>
+      </Show>
     </Show>
   );
 }
