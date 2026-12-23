@@ -29,6 +29,9 @@
 }
 .ui-raised[aria-pressed="true"] { border-color: var(--ui-accent-text); color: var(--ui-accent-text); }
 
+/* its menu is open */
+.ui-raised[aria-haspopup="menu"][aria-expanded="true"] { border-color: var(--ui-accent); }
+
 .ui-pill { padding: 0 var(--ui-s4); border-radius: var(--ui-r-round); }
 .ui-round { width: 46px; height: 46px; border-radius: 50%; font-size: 18px; }
 .ui-tile { flex-direction: column; gap: 5px; width: 66px; height: 58px; padding: 0 var(--ui-s1); border-radius: var(--ui-r-tile); font-size: 13px; }

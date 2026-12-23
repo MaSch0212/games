@@ -25,6 +25,12 @@ export function placeMenu(anchor: DOMRect, menu: Size, win: Size): { left: numbe
   return { left: inside(anchor.right - menu.width, menu.width, win.width), top: side === 'below' ? below : over, side };
 }
 
+/** The veil's shape: the whole window but the menu's button (and the edge below it), which stays as bright as it is. */
+export function veilAround(b: { left: number; top: number; width: number; height: number }, radius: number, win: Size): string {
+  const EDGE = 4, h = b.height + EDGE, r = Math.min(radius, b.width / 2, b.height / 2), arc = (x: number, y: number) => `a${r} ${r} 0 0 1 ${x} ${y}`;
+  return `path(evenodd, "M0 0H${win.width}V${win.height}H0Z M${b.left + r} ${b.top}h${b.width - 2 * r}${arc(r, r)}v${h - 2 * r}${arc(-r, r)}h${2 * r - b.width}${arc(-r, -r)}v${2 * r - h}${arc(r, -r)}Z")`;
+}
+
 const Close = createContext<() => void>(() => {});
 
 type MenuProps = {
@@ -36,7 +42,13 @@ type MenuProps = {
 function Body(props: MenuProps) {
   let el!: HTMLDivElement;
   const [at, setAt] = createSignal<ReturnType<typeof placeMenu>>();
-  const place = () => setAt(placeMenu(props.anchor.getBoundingClientRect(), { width: el.offsetWidth, height: el.offsetHeight }, { width: innerWidth, height: innerHeight }));
+  const [hole, setHole] = createSignal<string>();
+  const place = () => {
+    const button = props.anchor.getBoundingClientRect(), win = { width: innerWidth, height: innerHeight };
+    setAt(placeMenu(button, { width: el.offsetWidth, height: el.offsetHeight }, win));
+    const corner = getComputedStyle(props.anchor).borderTopLeftRadius;
+    setHole(props.veil === false ? undefined : veilAround(button, corner.endsWith('%') ? button.width : parseFloat(corner) || 0, win));
+  };
   onMount(() => {
     place();
     // it stays at its button when the page moves under it
@@ -66,7 +78,7 @@ function Body(props: MenuProps) {
   };
   return (
     <>
-      <div class="ui-menu-veil" classList={{ 'ui-menu-veil-none': props.veil === false }} onClick={() => dismiss(overlay)} />
+      <div class="ui-menu-veil" classList={{ 'ui-menu-veil-none': props.veil === false }} style={{ 'clip-path': hole() }} onClick={() => dismiss(overlay)} />
       <div class={`ui-menu ${props.class ?? ''}`.trim()} data-side={at()?.side ?? 'below'} ref={el} role={props.role ?? 'menu'} aria-label={props.label} tabIndex={-1} onKeyDown={key}
         style={{ left: `${at()?.left ?? 0}px`, top: `${at()?.top ?? 0}px`, width: props.width ? `${props.width}px` : undefined, '--tip': `${at() ? tip() : 0}px` }}>
         <span class="ui-menu-tip" aria-hidden="true" />
