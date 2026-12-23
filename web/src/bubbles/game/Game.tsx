@@ -2,7 +2,6 @@
 import { useNavigate } from '@solidjs/router';
 import { createEffect, createSignal, on, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
-import { Icon } from '../../shared/Icon';
 import { mine } from '../state/mine';
 import { filterQuery } from '../../shared/LevelFilters';
 import { playLayout } from '../../shared/layout';
@@ -31,7 +30,7 @@ import { save } from '../state/save';
 import { sync } from '../state/sync';
 import { Board, useBoard } from './Board';
 import { attachInput } from './input';
-import { createRenderer, reducedMotion, rowsAbove } from './renderer.js';
+import { createRenderer, reducedMotion } from './renderer.js';
 import { onBoardFrame } from '../../shared/frames';
 import { HelpDialog } from './HelpDialog';
 import { MUCH, type Much } from '../../shared/MuchNew';
@@ -171,12 +170,9 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
   // comes after it (the notes, the win or the loss) is for the newer one to show.
   let shotNo = 0;
 
-  /** Rows above the screen that still hold bubbles, as the board shows them (after a shot has landed). */
-  const [above, setAbove] = createSignal(0);
   function showState(s: State, animate = false) {
     setState(s);
     if (!animate) renderer?.load(s);
-    setAbove(rowsAbove(L, s));
   }
   // The points on the meter: the board's points while playing; at a win the bonus for the shots left counts up on top.
   const [shown, setShown] = createSignal(0);
@@ -424,7 +420,6 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
                 : `${L.goal === 'fireflies' ? (state().left === 1 ? t('lostFlies1') : t('lostFlies', { n: state().left })) : state().left === 1 ? t('lostText1') : t('lostText', { n: state().left })} ${playLayout() === 'phone-side' ? '' : t('lostHint')}`.trim()} />
           </Show>
         }>
-        <Show when={above() > 0}><div class="bubbles-above" role="status"><Icon name="chevron-up" class="ui-i" />{above() === 1 ? t('hidden1') : t('hidden', { n: above() })}</div></Show>
         <div class="bubbles-left" ref={leftEl} classList={{ low: low() }}>{left()} <span>{t('left')}</span></div>
         <Show when={L.powers && playLayout() === 'desktop'}><Power floor /></Show>
       </Board>

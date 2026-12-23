@@ -1497,9 +1497,4 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   };
 }
 
-/** Rows above the screen that still hold bubbles. */
-export function rowsAbove(L, st) {
-  for (let i = 0; i < st.top * L.W; i++) if (st.cells[i]) return st.top - Math.floor(i / L.W);
-  return 0;
-}
 export { LOW_ROW };

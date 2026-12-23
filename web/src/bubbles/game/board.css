@@ -25,9 +25,6 @@
 .bubbles-floor-power .bubbles-ring .ui-i { width: calc(0.6 * var(--u)); height: calc(0.6 * var(--u)); }
 .bubbles-floor-power .bubbles-floor-name { top: calc(100% + 0.13 * var(--u)); }
 
-/* rows out of sight hang as a tab from the top edge */
-.bubbles-above { position: absolute; top: 0; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 6px; padding: 5px 13px 7px; border: 1px solid var(--ui-panel-line); border-top: 0; border-radius: 0 0 12px 12px; background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom)); box-shadow: 0 5px 12px rgba(0, 0, 0, 0.35); color: var(--ui-text); font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
-.bubbles-above .ui-i { width: 16px; height: 16px; }
 
 .bubbles-fly { width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #fdffd0, #d4f24a 45%, #7fa31c); box-shadow: 0 0 9px #d4f24a; }
 
