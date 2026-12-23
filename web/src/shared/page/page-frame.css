@@ -96,11 +96,16 @@ html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keep
 [data-layout="phone-side"] .ui-page-two { grid-template-columns: 270px minmax(0, 1fr); gap: 18px; }
 [data-layout="tablet-side"] .ui-page-two { grid-template-columns: 344px minmax(0, 1fr); gap: 28px; }
 [data-layout="desktop"] .ui-page-two { grid-template-columns: 384px minmax(0, 1fr); gap: 40px; }
-/* one that scrolls by itself on a phone on its side fades out as the page does under the bar, and only once it is scrolled */
+/* one that scrolls by itself on a phone on its side (--own: how far it has) fades out as the page does under the bar. When the page is
+   scrolled too (--page), the bar's fade lies over it already, and its own gives way: never two on each other */
+@property --own { syntax: '<number>'; inherits: false; initial-value: 0; }
+@property --page { syntax: '<number>'; inherits: false; initial-value: 0; }
 @supports (animation-timeline: scroll()) { [data-layout="phone-side"] main.ui-page .ui-page-aside {
-  --edge: calc(var(--head) - var(--begin)); --fade: linear-gradient(transparent calc(var(--edge) - 12px), black calc(var(--edge) + 10px)); animation: ui-aside-fade linear both; animation-timeline: scroll(self); animation-range: 0 2px;
+  --edge: calc(var(--head) - var(--begin)); --fade: linear-gradient(rgb(0 0 0 / calc(1 - var(--own) * (1 - var(--page)))) calc(var(--edge) - 12px), black calc(var(--edge) + 10px)); -webkit-mask-image: var(--fade); mask-image: var(--fade);
+  animation: ui-aside-own linear both, ui-aside-page linear both; animation-timeline: scroll(self), scroll(root); animation-range: 0 24px;
 } }
-@keyframes ui-aside-fade { from { -webkit-mask-image: none; mask-image: none; } to { -webkit-mask-image: var(--fade); mask-image: var(--fade); } }
+@keyframes ui-aside-own { from { --own: 0; } to { --own: 1; } }
+@keyframes ui-aside-page { from { --page: 0; } to { --page: 1; } }
 /* the first column stays while the list goes by. One higher than the window scrolls by itself: it reaches up under the bar and out by the
    width of its shadows, so nothing of it is cut off */
 :is([data-layout="phone-side"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-aside {
