@@ -9,12 +9,13 @@ export type LevelDef = {
   /** Number shown for endless levels. */
   n?: number;
   name?: string;
-  /** an Endless level made with "Play custom": its settings, so "New level" after it makes another like it */
-  custom?: EndlessSettings;
 };
 
-/** mix: no feats means a random mix of features ("New level"); false, none at all ("Play custom", the editor). */
-export type EndlessSettings = { size: string; difficulty: string; feats: string[]; mix?: boolean };
+/**
+ * mix: no feats means a random mix of features ("New level"); false, none at all ("Play custom", the editor).
+ * allow, pick: the Options of Endless (core/endless-gen.js configFor).
+ */
+export type EndlessSettings = { size: string; difficulty: string; feats: string[]; mix?: boolean; allow?: string[]; pick?: string[] };
 
 /** What the solver found for a layout (core/check.js), as stored with a player's own level. */
 export type Check =

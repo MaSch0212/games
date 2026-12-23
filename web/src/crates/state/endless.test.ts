@@ -1,4 +1,5 @@
 import { expect, test, vi } from 'vitest';
+import { FEATURES } from '../core/endless-gen.js';
 import { createEndless } from './endless';
 
 const fake = () => ({ postMessage: vi.fn(), terminate: vi.fn(), onmessage: null as any, onerror: null as any });
@@ -7,7 +8,7 @@ const level = { rows: ['###'], used: ['ice'], par: 5, score: 9, tier: 2, label: 
 test('a finished generation stores the level under the next number', async () => {
   const worker = fake();
   const e = createEndless(localStorage, () => worker, 1);
-  const job = e.generate(e.settings());
+  const job = e.generate(e.random());
   worker.onmessage({ data: { type: 'done', level } });
   const def = (await job.promise)!;
   expect(def).toMatchObject({ n: 1, rows: ['###'], mech: ['ice'], tier: 2 });
@@ -19,7 +20,7 @@ test('a finished generation stores the level under the next number', async () =>
 test('a cancelled generation stores nothing and resolves null', async () => {
   const worker = fake();
   const e = createEndless(localStorage, () => worker, 1);
-  const job = e.generate(e.settings());
+  const job = e.generate(e.random());
   job.cancel();
   worker.onmessage?.({ data: { type: 'done', level } });
   expect(await job.promise).toBeNull();
@@ -27,10 +28,11 @@ test('a cancelled generation stores nothing and resolves null', async () => {
   expect(worker.terminate).toHaveBeenCalled();
 });
 
-test('garbage in storage starts empty with default settings', () => {
+test('garbage in storage starts empty with the Options at their start', () => {
   localStorage.setItem('games.crates.endless.v1', '{"levels":"x"');
   const e = createEndless(localStorage, fake);
-  expect([e.count(), e.settings().size]).toEqual([0, 'medium']);
+  expect(e.count()).toBe(0);
+  expect(e.options()).toEqual({ mode: 'mix', off: [], pick: [], size: [0, 2] });
 });
 
 const reply = (w: ReturnType<typeof fake>, tier: number, exact: boolean, score = 10) =>
@@ -44,7 +46,7 @@ const targetOf = (w: ReturnType<typeof fake>) => w.postMessage.mock.calls[0][0].
 
 test('all workers aim for the same difficulty and the first exact level wins', async () => {
   const { e, workers } = pool();
-  const job = e.generate(e.settings());
+  const job = e.generate(e.random());
   expect(workers.map(targetOf)).toEqual([targetOf(workers[0]), targetOf(workers[0]), targetOf(workers[0])]);
   expect([1, 2, 3, 4, 5]).toContain(targetOf(workers[0]));
   reply(workers[1], 3, true);
@@ -65,7 +67,7 @@ test('without an exact level the one closest to the target is kept', async () =>
 
 test('cancel stops every worker', async () => {
   const { e, workers } = pool();
-  const job = e.generate(e.settings());
+  const job = e.generate(e.random());
   job.cancel();
   expect(await job.promise).toBeNull();
   expect(workers.map((w) => w.terminate.mock.calls.length > 0)).toEqual([true, true, true]);
@@ -76,29 +78,81 @@ test('levels stored under the old numbered ids are still found', () => {
   expect(createEndless(localStorage, fake, 1).find('e1')?.n).toBe(1);
 });
 
-test('"New level" draws a tier from the range with a random mix; a "Play custom" level makes another like it', async () => {
-  const { e, workers } = pool();
+const KEY = 'games.crates.endless.v1';
+const many = (e: ReturnType<typeof createEndless>) => Array.from({ length: 60 }, () => e.random());
+
+test('"New level" draws a tier from the range, a size that suits it and a random mix', () => {
+  const { e } = pool();
   e.setRange([2, 3]);
-  for (let k = 0; k < 20; k++) {
-    const s = e.random();
+  for (const s of many(e)) {
     expect(['medium', 'hard']).toContain(s.difficulty);
     expect(['small', 'medium']).toContain(s.size); // the size suits the tier
   }
   e.setRange([5, 5]);
-  expect(['medium', 'large']).toContain(e.random().size);
+  for (const s of many(e)) expect(['medium', 'large']).toContain(s.size); // Extra large never comes by itself
   e.setRange([1, 1]);
-  expect(e.random()).toMatchObject({ size: 'small', difficulty: 'easy', feats: [], mix: true });
+  expect(e.random()).toEqual({ size: 'small', difficulty: 'easy', feats: [], mix: true }); // nothing off: no allow, no pick
   e.setRange([2, 3]);
   expect(createEndless(localStorage, fake).range()).toEqual([2, 3]); // kept
+});
 
-  const job = e.generate({ size: 'large', difficulty: 'easy', feats: [], mix: false }); // no features: none at all
-  expect(workers[0].postMessage.mock.calls[0][0].params).toMatchObject({ feats: [], mix: false });
-  reply(workers[0], 1, true);
-  const custom = (await job.promise)!;
-  expect(e.nextFor(custom)).toEqual({ size: 'large', difficulty: 'easy', feats: [], mix: false });
+test('the size is drawn within the range of the Options: one that suits the tier, else the nearest', () => {
+  const { e } = pool();
+  const sizes = (tier: number, size: [number, number]) => {
+    e.setRange([tier, tier]);
+    e.setOptions({ ...e.options(), size });
+    return [...new Set(many(e).map((s) => s.size))].sort();
+  };
+  expect(sizes(2, [0, 3])).toEqual(['medium', 'small']);
+  expect(sizes(2, [1, 3])).toEqual(['medium']);
+  expect(sizes(1, [2, 3])).toEqual(['large']);
+  expect(sizes(5, [0, 0])).toEqual(['small']);
+  expect(sizes(5, [3, 3])).toEqual(['xlarge']);
+});
 
-  const plain = e.generate(e.random());
-  reply(workers[3], 2, true);
-  expect(e.nextFor((await plain.promise)!)).toMatchObject({ mix: true }); // and an older level without settings
-  expect(e.nextFor({ ...custom, custom: undefined })).toMatchObject({ mix: true });
+test('the Options reach the workers and are kept; each way keeps its choice', () => {
+  const { e, workers } = pool();
+  e.setOptions({ ...e.options(), off: ['ice', 'color'], pick: ['door'] });
+  e.generate(e.random()).cancel();
+  const mix = workers[0].postMessage.mock.calls[0][0].params;
+  expect(mix.allow).toHaveLength(FEATURES.length - 2);
+  expect(mix.allow).not.toContain('ice');
+  expect(mix.pick).toBeUndefined();
+
+  e.setOptions({ ...e.options(), mode: 'pick' });
+  e.generate(e.random()).cancel();
+  const own = workers[3].postMessage.mock.calls[0][0].params;
+  expect([own.pick, own.allow]).toEqual([['door'], undefined]);
+  expect(createEndless(localStorage, fake).options()).toEqual({ mode: 'pick', off: ['color', 'ice'], pick: ['door'], size: [0, 2] });
+  e.setOptions(e.start);
+  expect(e.options()).toEqual(e.start);
+});
+
+test('a store from before Options: the same levels, numbers and range, Surprise me, and the old features wait as the pick', async () => {
+  const levels = [
+    { id: 'a', n: 7, rows: ['#'], custom: { size: 'xlarge', difficulty: 'easy', feats: ['ice'] } },
+    { id: 'b', n: 8, rows: ['##'] },
+  ];
+  localStorage.setItem(KEY, JSON.stringify({ n: 8, levels, range: [2, 4], settings: { size: 'xlarge', difficulty: 'master', feats: ['ice', 'gone', 'color'], mix: false } }));
+  const worker = fake();
+  const e = createEndless(localStorage, () => worker, 1);
+  expect(e.options()).toEqual({ mode: 'mix', off: [], pick: ['color', 'ice'], size: [0, 2] });
+  expect(e.range()).toEqual([2, 4]);
+  expect(e.page(0, 10)).toEqual([levels[1], levels[0]]);
+  // after a win, a level made with Play custom too, "New level" goes by the Options
+  expect(e.nextFor()).toMatchObject({ feats: [], mix: true });
+  expect(e.nextFor().size).not.toBe('xlarge');
+  const job = e.generate(e.nextFor());
+  worker.onmessage({ data: { type: 'done', level } });
+  expect((await job.promise)?.n).toBe(9);
+  // stored in the new form, still the same
+  const again = createEndless(localStorage, fake);
+  expect([again.count(), again.range(), again.options()]).toEqual([3, [2, 4], e.options()]);
+  expect(again.find('a')).toEqual(levels[0]);
+});
+
+test('broken Options fall back, the levels stay', () => {
+  localStorage.setItem(KEY, JSON.stringify({ n: 1, levels: [{ id: 'a', n: 1, rows: ['#'] }], range: [4, 2], options: { mode: 'x', off: 'ice', pick: {}, size: [3, 9] } }));
+  const e = createEndless(localStorage, fake);
+  expect([e.count(), e.range(), e.options()]).toEqual([1, [1, 5], e.start]);
 });

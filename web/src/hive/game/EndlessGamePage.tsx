@@ -1,4 +1,4 @@
-// An Endless level by id. "New level" makes another like it if it came from "Play custom", else a random one.
+// An Endless level by id. "New level" makes the next one as the range and the Options of Endless say.
 import { useNavigate, useParams } from '@solidjs/router';
 import { createMemo, createSignal, Show } from 'solid-js';
 import { usePageClass } from '../../shared/page';
@@ -22,7 +22,7 @@ export function EndlessGamePage() {
         )}
       </Show>
       <Show when={generating()}>
-        <GeneratingDialog settings={endless.nextFor(level()!)} onClose={() => setGenerating(false)}
+        <GeneratingDialog settings={endless.nextFor()} onClose={() => setGenerating(false)}
           onDone={(l) => { setGenerating(false); navigate(`/hive/endless/${l.id}`); }} />
       </Show>
     </>

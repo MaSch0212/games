@@ -53,8 +53,8 @@ export function EndlessTab(props: { filters: LevelFilters }) {
       </Show>
       <div id="sentinel" ref={sentinel} aria-hidden="true" />
       <Show when={customizing()}>
-        <SettingsDialog settings={endless.settings()} onCancel={() => setCustomizing(false)}
-          onGenerate={(s) => { endless.setSettings(s); setCustomizing(false); setGenerating(s); }} />
+        <SettingsDialog settings={{ size: 'medium', difficulty: 'mixed', feats: endless.options().pick }} onCancel={() => setCustomizing(false)}
+          onGenerate={(s) => { endless.setOptions({ ...endless.options(), pick: s.feats }); setCustomizing(false); setGenerating(s); }} />
       </Show>
       <Show when={generating()}>
         {(s) => <GeneratingDialog settings={s()} onDone={(d) => navigate(`/crates/endless/${d.id}`)} onClose={() => setGenerating(null)} />}

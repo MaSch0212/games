@@ -16,8 +16,8 @@ export type HiveLevel = {
    * or the technique or tiling (lesson)
    */
   chapter?: string; slot?: string; features?: string[]; teach?: string; lesson?: string;
-  /** Endless levels: their number in the player's list, and the "Play custom" choice they were made with */
-  n?: number; custom?: { difficulty: string; feats: string[]; size?: string };
+  /** Endless levels: their number in the player's list */
+  n?: number;
   /**
    * rated Master and more (core/legacy.js): extreme holds more harder steps than a Master, with no spacing between them
    * (an Endless level made as Extreme, or a legacy level that holds as much); unfair needs a trial (legacy levels only)

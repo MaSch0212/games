@@ -1,8 +1,9 @@
-// Endless mode: the list of generated levels (newest last in storage), the chosen generator settings, and
-// generation through a web worker. Best scores and the flawless flag live in the normal save, keyed by level id.
+// Endless mode: the list of generated levels (newest last in storage), the difficulty range and the Options of "New
+// level", and generation through a web worker. Best scores and the flawless flag live in the normal save, keyed by level id.
 import { createSignal } from 'solid-js';
-import { DEFAULTS, DIFFICULTIES, generateLevel, targetTier } from '../core/endless-gen.js';
+import { DIFFICULTIES, FEATURES, generateLevel, SIZES, targetTier } from '../core/endless-gen.js';
 import { rangeOf, tierIn, type TierRange } from '../../shared/DifficultyRange';
+import { featuresFrom, optionsOf, sizeIn, type EndlessOptions } from '../../shared/hub/options';
 import { uuid } from '../../shared/uuid';
 import type { EndlessSettings, LevelDef } from './types';
 
@@ -13,6 +14,8 @@ const MAX_LEVELS = 1500; // oldest levels are dropped beyond this
  * Measured (one thread, 7 s budget): every pair hits its tier; Large is slow below Expert (Hard: 2.6 s on average).
  */
 export const SIZES_BY_TIER = [['small'], ['small', 'medium'], ['small', 'medium'], ['medium', 'large'], ['medium', 'large']];
+/** The Options until the player changes them: everything on, Small to Large (Extra large only comes when chosen). */
+const START: EndlessOptions = { mode: 'mix', off: [], pick: [], size: [0, 2] };
 
 export type WorkerLike = {
   postMessage(msg: unknown): void;
@@ -87,14 +90,17 @@ export function generateRaw(settings: GenParams, { budgetMs = 7000, spawn = spaw
 }
 
 export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawnWorker, workers = WORKERS) {
-  const defaults = DEFAULTS as EndlessSettings;
-  // settings: the last "Play custom" choice (shown in its dialog next time); range: the tiers "New level" draws from
-  const read = (): { n: number; levels: LevelDef[]; settings: EndlessSettings; range: TierRange } => {
+  type Store = { n: number; levels: LevelDef[]; range: TierRange; options: EndlessOptions };
+  const read = (): Store => {
     try {
       const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
-      if (s && typeof s === 'object') return { n: s.n | 0, levels: Array.isArray(s.levels) ? s.levels : [], settings: { ...defaults, ...s.settings }, range: rangeOf(s.range) };
+      if (s && typeof s === 'object') {
+        // (a store from before Options: the features of its last "Play custom" wait under "Only my pick")
+        const options = optionsOf(s.options ?? { pick: s.settings?.feats }, FEATURES, START);
+        return { n: s.n | 0, levels: Array.isArray(s.levels) ? s.levels : [], range: rangeOf(s.range), options };
+      }
     } catch { /* ignore */ }
-    return { n: 0, levels: [], settings: { ...defaults }, range: rangeOf(null) };
+    return { n: 0, levels: [], range: rangeOf(null), options: optionsOf(null, FEATURES, START) };
   };
   const store = read();
   const [version, setVersion] = createSignal(0); // bumped on every change, so views follow
@@ -103,10 +109,9 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     setVersion((v) => v + 1);
   };
 
-  function add(gen: any, settings: EndlessSettings): LevelDef {
+  function add(gen: any): LevelDef {
     const n = ++store.n;
-    const custom = settings.mix ? undefined : { size: settings.size, difficulty: settings.difficulty, feats: [...settings.feats] };
-    const def = { id: uuid(), n, rows: gen.rows, par: gen.par, score: gen.score, tier: gen.tier, label: gen.label, mech: gen.used, ts: Date.now(), ...(custom && { custom }) };
+    const def = { id: uuid(), n, rows: gen.rows, par: gen.par, score: gen.score, tier: gen.tier, label: gen.label, mech: gen.used, ts: Date.now() };
     store.levels.push(def);
     if (store.levels.length > MAX_LEVELS) store.levels.splice(0, store.levels.length - MAX_LEVELS);
     persist();
@@ -115,25 +120,26 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
 
   function generate(settings: EndlessSettings, { budgetMs = 7000 } = {}): Job {
     const job = generateRaw(settings, { budgetMs, spawn, workers });
-    return { promise: job.promise.then((gen) => (gen ? add(gen, settings) : null)), cancel: job.cancel };
+    return { promise: job.promise.then((gen) => (gen ? add(gen) : null)), cancel: job.cancel };
   }
 
-  /** "New level": a tier drawn from the range, a size that suits it (SIZES_BY_TIER), a random mix of features (or none). */
+  /** "New level": a tier drawn from the range, then as the Options say: a size within theirs that suits it (SIZES_BY_TIER), and the features. */
   const random = (rng = Math.random): EndlessSettings => {
     const tier = tierIn(store.range, rng);
-    const sizes = SIZES_BY_TIER[tier - 1];
-    return { size: sizes[Math.floor(rng() * sizes.length)], difficulty: DIFFICULTIES[tier], feats: [], mix: true };
+    const size = SIZES[sizeIn(store.options.size!, SIZES_BY_TIER[tier - 1].map((s) => SIZES.indexOf(s)), rng)];
+    return { size, difficulty: DIFFICULTIES[tier], feats: [], mix: true, ...featuresFrom(store.options, FEATURES) };
   };
 
   return {
     random,
-    /** What "New level" on the win screen of `def` makes: another like it if it came from "Play custom", else `random`. */
-    nextFor: (def: LevelDef): EndlessSettings => (def.custom ? { ...def.custom, feats: [...def.custom.feats], mix: false } : random()),
+    /** What "New level" after a level makes: as the Options say at that moment, whatever the level was made with. */
+    nextFor: () => random(),
     range: (): TierRange => { version(); return [...store.range] as TierRange; },
     setRange(r: TierRange) { store.range = rangeOf(r); persist(); },
-    /** The last "Play custom" choice. */
-    settings: (): EndlessSettings => { version(); return { ...store.settings, feats: [...store.settings.feats] }; },
-    setSettings(s: EndlessSettings) { store.settings = { size: s.size, difficulty: s.difficulty, feats: [...s.feats] }; persist(); },
+    /** The Options as they start (Reset), as a copy. */
+    get start() { return optionsOf(null, FEATURES, START); },
+    options: (): EndlessOptions => { version(); return optionsOf(store.options, FEATURES, START); },
+    setOptions(o: EndlessOptions) { store.options = optionsOf(o, FEATURES, START); persist(); },
     count: () => { version(); return store.levels.length; },
     /** Newest first, from `offset`, at most `limit` entries (lazy list). */
     page: (offset: number, limit: number) => store.levels.slice().reverse().slice(offset, offset + limit),

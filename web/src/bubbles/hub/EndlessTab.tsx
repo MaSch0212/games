@@ -43,8 +43,8 @@ export function EndlessTab(props: { filters: ReturnType<typeof createLevelFilter
       </VirtualGrid>
       <Show when={endless.count() && !shown().length}><p class="muted center">{filterText('noMatch')}</p></Show>
       <Show when={customizing()}>
-        <CustomDialog settings={endless.custom()} onCancel={() => setCustomizing(false)}
-          onGenerate={(s) => { endless.setCustom(s); setCustomizing(false); setGenerating(s); }} />
+        <CustomDialog settings={{ difficulty: 'mixed', feats: endless.options().pick }} onCancel={() => setCustomizing(false)}
+          onGenerate={(s) => { endless.setOptions({ ...endless.options(), pick: s.feats }); setCustomizing(false); setGenerating(s); }} />
       </Show>
       <Show when={generating()}>
         {(s) => <GeneratingDialog settings={s()} onDone={(l) => { setGenerating(null); navigate(`/bubbles/endless/${l.id}`); }} onClose={() => setGenerating(null)} />}

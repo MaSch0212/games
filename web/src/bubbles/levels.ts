@@ -19,8 +19,6 @@ export type BubbleLevel = {
   goal?: string;
   /** the power meter */
   powers?: boolean;
-  /** an Endless level made with "Play custom": its settings, so "New level" after it makes another like it */
-  custom?: { difficulty: string; feats: string[] };
   /** flat pegs [x1, y1, x2, y2], from the top of the screen (core/engine.js) */
   pegs?: number[][];
   /** how wide a search found par (tools/bubbles/build-levels.mjs) */

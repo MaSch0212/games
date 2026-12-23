@@ -1,8 +1,9 @@
-// Bubbles Endless mode: the generated levels (kept on this device, newest last in storage), the difficulty range of
-// "New level", the last "Play custom" choice, and generation in web workers. Best scores and badges live in the normal save, keyed by level id.
+// Bubbles Endless mode: the generated levels (kept on this device, newest last in storage), the difficulty range and
+// the Options of "New level", and generation in web workers. Best scores and badges live in the normal save, keyed by level id.
 import { createSignal } from 'solid-js';
+import { featuresFrom, optionsOf, type EndlessOptions } from '../../shared/hub/options';
 import { uuid } from '../../shared/uuid';
-import { generateLevel, targetTier } from '../core/endless-gen.js';
+import { CUSTOM, generateLevel, targetTier } from '../core/endless-gen.js';
 import { rangeOf, tierIn, type TierRange } from '../../shared/DifficultyRange';
 import type { BubbleLevel } from '../levels';
 
@@ -11,15 +12,17 @@ const MAX_LEVELS = 1000; // the oldest levels are dropped beyond this
 
 export type Difficulty = 'mixed' | 'easy' | 'medium' | 'hard' | 'expert' | 'master';
 /**
- * How a level is made. "New level": `range` (a tier drawn from it) and special bubbles by chance; "Play custom":
+ * How a level is made. "New level": `range` (a tier drawn from it) and special bubbles by chance, from `allow` when some
+ * are off, or from `pick` alone (the Options; core/endless-gen.js lightCandidate); "Play custom":
  * `difficulty` and `feats`, the special bubbles it may have (core/endless-gen.js CUSTOM; none: plain bubbles).
  */
-export type EndlessSettings = { range: TierRange } | { difficulty: Difficulty; feats: string[] };
 export type Custom = { difficulty: Difficulty; feats: string[] };
+export type EndlessSettings = { range: TierRange; allow?: string[]; pick?: string[] } | Custom;
 export type Job = { promise: Promise<BubbleLevel | null>; cancel(): void };
 type WorkerLike = { postMessage(m: unknown): void; terminate(): void; onmessage: ((e: MessageEvent) => void) | null; onerror: ((e: ErrorEvent) => void) | null };
 type Generated = Omit<BubbleLevel, 'id' | 'n'> & { exact: boolean };
-const custom = (s: EndlessSettings): Custom | null => ('range' in s ? null : s);
+/** The Options until the player changes them: every special bubble on. */
+const START: EndlessOptions = { mode: 'mix', off: [], pick: [] };
 
 const spawnWorker = (): WorkerLike => new Worker(new URL('../workers/endless-worker.js', import.meta.url), { type: 'module' });
 // several workers find a level of the wanted tier sooner; one core is left to the page
@@ -30,9 +33,8 @@ const WORKERS = typeof navigator === 'undefined' ? 1 : Math.min(4, Math.max(1, (
  * the others. `budgetMs`: each worker's time (default: the tier's, core/endless-gen.js ENDLESS).
  */
 export function generateRaw(settings: EndlessSettings, { budgetMs, spawn = spawnWorker, workers = WORKERS }: { budgetMs?: number; spawn?: () => WorkerLike; workers?: number } = {}) {
-  const own = custom(settings);
-  const target = own ? targetTier(Math.random, own.difficulty) : tierIn((settings as { range: TierRange }).range); // drawn once for all workers
-  const choice = own ? [...own.feats] : null;
+  const target = 'range' in settings ? tierIn(settings.range) : targetTier(Math.random, settings.difficulty); // drawn once for all workers
+  const from = 'range' in settings ? { choice: null, allow: settings.allow, pick: settings.pick } : { choice: [...settings.feats] };
   const running = new Set<WorkerLike>();
   const found: Generated[] = [];
   let settled = false, pending = 0, started = 0, failed = 0;
@@ -46,7 +48,7 @@ export function generateRaw(settings: EndlessSettings, { budgetMs, spawn = spawn
     resolve(g);
   };
   const seed = () => Math.floor(Math.random() * 2 ** 31);
-  const onMainThread = () => setTimeout(() => finish(generateLevel({ target, seed0: seed(), choice, budgetMs: Math.min(budgetMs ?? 3000, 3000) }) as Generated | null), 0);
+  const onMainThread = () => setTimeout(() => finish(generateLevel({ target, seed0: seed(), ...from, budgetMs: Math.min(budgetMs ?? 3000, 3000) }) as Generated | null), 0);
   const answered = (w: WorkerLike, level: Generated | null) => {
     if (settled || !running.delete(w)) return;
     w.terminate();
@@ -66,7 +68,7 @@ export function generateRaw(settings: EndlessSettings, { budgetMs, spawn = spawn
       running.add(w);
       started++;
       pending++;
-      w.postMessage({ target, budgetMs, seed0: seed(), choice });
+      w.postMessage({ target, budgetMs, seed0: seed(), ...from });
     } catch {
       break;
     }
@@ -76,18 +78,17 @@ export function generateRaw(settings: EndlessSettings, { budgetMs, spawn = spawn
 }
 
 export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawnWorker, workers = WORKERS) {
-  // custom: the last "Play custom" choice (shown in its dialog next time); range: the tiers "New level" draws from
-  type Store = { n: number; custom: Custom; range: TierRange; levels: BubbleLevel[] };
-  const fresh = (): Custom => ({ difficulty: 'mixed', feats: [] });
+  type Store = { n: number; range: TierRange; options: EndlessOptions; levels: BubbleLevel[] };
   const read = (): Store => {
     try {
       const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
       if (s && typeof s === 'object') {
-        const c = s.custom && typeof s.custom === 'object' ? { difficulty: s.custom.difficulty || 'mixed', feats: Array.isArray(s.custom.feats) ? s.custom.feats : [] } : fresh();
-        return { n: s.n | 0, custom: c, range: rangeOf(s.range), levels: Array.isArray(s.levels) ? s.levels : [] };
+        // (a store from before Options: the special bubbles of its last "Play custom" wait under "Only my pick")
+        const options = optionsOf(s.options ?? { pick: s.custom?.feats }, CUSTOM, START);
+        return { n: s.n | 0, range: rangeOf(s.range), options, levels: Array.isArray(s.levels) ? s.levels : [] };
       }
     } catch { /* ignore */ }
-    return { n: 0, custom: fresh(), range: rangeOf(null), levels: [] };
+    return { n: 0, range: rangeOf(null), options: optionsOf(null, CUSTOM, START), levels: [] };
   };
   const store = read();
   const [version, setVersion] = createSignal(0); // bumped on every change, so views follow
@@ -97,35 +98,37 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     try { (storage ?? localStorage).setItem(KEY, JSON.stringify(store)); } catch { /* full or unavailable */ }
     setVersion((v) => v + 1);
   };
-  function add(g: Generated, own: Custom | null): BubbleLevel {
+  function add(g: Generated): BubbleLevel {
     const { exact, ...level } = g;
-    const def: BubbleLevel = { ...level, id: uuid(), n: ++store.n, ...(own && { custom: { difficulty: own.difficulty, feats: [...own.feats] } }) };
+    const def: BubbleLevel = { ...level, id: uuid(), n: ++store.n };
     store.levels.push(def);
     if (store.levels.length > MAX_LEVELS) store.levels.splice(0, store.levels.length - MAX_LEVELS);
     persist();
     return def;
   }
+  /** "New level": a tier from the range, special bubbles as the Options say. */
+  const random = (): EndlessSettings => ({ range: [...store.range] as TierRange, ...featuresFrom(store.options, CUSTOM) });
   return {
-    /** "New level": a tier from the range, special bubbles by chance. */
-    random: (): EndlessSettings => ({ range: [...store.range] as TierRange }),
-    /** What "New level" on the win screen of `def` makes: another like it if it came from "Play custom", else `random`. */
-    nextFor: (def: BubbleLevel): EndlessSettings => (def.custom ? { difficulty: def.custom.difficulty as Difficulty, feats: [...def.custom.feats] } : { range: [...store.range] as TierRange }),
+    random,
+    /** What "New level" after a level makes: as the Options say at that moment, whatever the level was made with. */
+    nextFor: random,
     range: (): TierRange => { version(); return [...store.range] as TierRange; },
     setRange(r: TierRange) { store.range = rangeOf(r); persist(); },
-    /** The last "Play custom" choice. */
-    custom: (): Custom => { version(); return { difficulty: store.custom.difficulty, feats: [...store.custom.feats] }; },
-    setCustom(c: Custom) { store.custom = { difficulty: c.difficulty, feats: [...c.feats] }; persist(); },
+    /** The Options as they start (Reset), as a copy. */
+    get start() { return optionsOf(null, CUSTOM, START); },
+    options: (): EndlessOptions => { version(); return optionsOf(store.options, CUSTOM, START); },
+    setOptions(o: EndlessOptions) { store.options = optionsOf(o, CUSTOM, START); persist(); },
     count: () => { version(); return store.levels.length; },
     /** Newest first. */
     list: (): BubbleLevel[] => { version(); return store.levels.slice().reverse(); },
     find: (id: string) => { version(); return store.levels.find((l) => l.id === id) ?? null; },
     /**
-     * A new level made with `settings`. The next one with the same settings is made in the background as soon as this
-     * one is there (while it is played), with half the workers, so "New level" is usually ready at once.
+     * A new level made with `settings`. The next one, as "New level" would make it now, is made in the background as soon
+     * as this one is there (while it is played), with half the workers, so "New level" is usually ready at once. When
+     * the range or the Options ask for something else by then, it is thrown away.
      */
     generate(settings: EndlessSettings, opts: { budgetMs?: number } = {}): Job {
       const key = JSON.stringify(settings);
-      const own = custom(settings);
       let job: { promise: Promise<Generated | null>; cancel(): void };
       if (spare && spare.key === key) job = spare.job;
       else {
@@ -136,8 +139,11 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
       let cancelled = false;
       const promise = job.promise.then((g) => {
         if (!g || cancelled) return null;
-        const level = add(g, own);
-        if (!spare) spare = { key, job: generateRaw(settings, { ...opts, spawn, workers: Math.max(1, Math.floor(workers / 2)) }) };
+        const level = add(g);
+        if (!spare) {
+          const next = random();
+          spare = { key: JSON.stringify(next), job: generateRaw(next, { ...opts, spawn, workers: Math.max(1, Math.floor(workers / 2)) }) };
+        }
         return level;
       });
       return { promise, cancel: () => { cancelled = true; job.cancel(); } };

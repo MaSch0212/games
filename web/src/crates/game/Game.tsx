@@ -425,7 +425,7 @@ export function Game(props: { level: GameLevel }) {
       <Show when={over()}>{(p) => <OverLevel page={p()} game="crates" onClose={() => { setOver(null); dress(); }} />}</Show>
       <Show when={tutorial()} keyed>{(x) => <TutorialDialog features={x.features} review={x.review} much={x.much} onClose={closeTutorial} />}</Show>
       <Show when={generating()}>
-        <GeneratingDialog settings={endless.nextFor(def)} onDone={(d) => navigate(`/crates/endless/${d.id}`)} onClose={() => setGenerating(false)} />
+        <GeneratingDialog settings={endless.nextFor()} onDone={(d) => navigate(`/crates/endless/${d.id}`)} onClose={() => setGenerating(false)} />
       </Show>
     </PlayFrame>
   );
