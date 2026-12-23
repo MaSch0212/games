@@ -64,6 +64,21 @@ test('a tip names its cells and its clues, on cells and beside the comb', () => 
   r.destroy();
 });
 
+test('the honey sign is a clue to press, before any cell behind it, and counts every cap', () => {
+  const r = show(390, 844), open = Uint8Array.from(board.open);
+  r.setInsets(room);
+  r.setSign({ x: 10, bottom: 92, height: 48 });
+  const s = r.signBox();
+  r.zoomAt(195, 400, 9);
+  expect(r.hitAt((s.left + s.right) / 2, (s.top + s.bottom) / 2)).toEqual({ kind: 'sign' });
+  expect(r.hitAt(s.right + 30, s.top - 60)?.kind).not.toBe('sign');
+  const caps = () => Array.from(open, (o, c) => (o ? -1 : c)).filter((c) => c >= 0);
+  expect([...r.countedBy(['t'])]).toEqual(caps());
+  open[caps()[0]] = 1; r.load({ open, mistakes: 0 }); // one opened is counted no more
+  expect([...r.countedBy(['t'])]).toEqual(caps());
+  r.destroy();
+});
+
 test('it knows whether the comb lies behind something', () => {
   const r = show(390, 844);
   r.setInsets(room);

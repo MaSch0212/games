@@ -46,6 +46,13 @@
 [data-play="phone-side"] .hive-note .ui-bubble-actions { flex: none; flex-direction: column-reverse; gap: 8px; }
 [data-play="phone-side"] .hive-note .ui-bubble-actions .ui-btn { flex: none; padding: 0 14px; }
 
+/* Clear, while clues are lit (Game.tsx) */
+.hive-unlight { display: contents; }
+[data-play="tablet-side"] .ui-play-tools { position: relative; }
+[data-play="tablet-side"] .hive-unlight { display: block; position: absolute; right: 0; bottom: calc(100% + 12px); }
+.hive-clear { position: absolute; z-index: 1; }
+.hive-clear .ui-btn { width: 100%; min-height: 48px; }
+
 /* paused without the drawer (on a desktop): the way on in the middle of the hidden comb */
 .hive-paused-go { position: absolute; inset: 88px 0 0; display: grid; place-items: center; z-index: 1; pointer-events: none; }
 .hive-paused-go .ui-btn { pointer-events: auto; min-width: 220px; min-height: 60px; font-size: 20px; }

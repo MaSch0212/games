@@ -696,7 +696,7 @@ cells in one tip when only together they lead on: `findTip`; `tools/hive/tip-lea
 violet (the caps they count and the honey they have are lit, the rest dimmed) and says in a note at the board's edge which technique it is, in which
 variation (a line per variation, seventeen: what to look for, never the working out) and
 which kinds of clue it rests on. A tip nothing follows from says so and is not used up (`dead`). A press on any number, in the comb or beside it,
-lights the cells it counts (`hintKeyOf` in `game/input.ts`): no tip, it shows which cells touch. A win after a tip gets silver stars and no
+lights the cells it counts, the honey sign every cap (`hintKeyOf` in `game/input.ts`; Clear, there while any is lit, turns all off): no tip, it shows which cells touch. A win after a tip gets silver stars and no
 badge, and is kept only while the level has no win without one. The **strategy guide** is the second tab of the help, "Solving techniques"
 (`game/help-topics.tsx`; a tip's note opens the help there, at the example of the tip's own variation). Before a
 level the game shows what it brings that the player has not seen: new clues, then the examples of the techniques

@@ -6,16 +6,17 @@
 import { APART, PLAIN, TOGETHER } from '../core/rules.js';
 
 /** What the renderer's hitAt finds under a press. */
-export type Hit = { kind: 'cell' | 'radius' | 'open'; c: number } | { kind: 'line' | 'patch'; i: number } | { kind: 'tipArrow' } | null;
+export type Hit = { kind: 'cell' | 'radius' | 'open'; c: number } | { kind: 'line' | 'patch'; i: number } | { kind: 'tipArrow' | 'sign' } | null;
 
 /**
- * The clue under a press, as the renderer names its hint ('c<cell>', 'r<cell>', 'l<line>', 'p<patch>'), or null. Every
+ * The clue under a press, as the renderer names its hint ('c<cell>', 'r<cell>', 'l<line>', 'p<patch>', 't' the honey sign), or null. Every
  * clue lights the cells it counts: a number beside the comb, a patch, a honey count, and a number on an open cell too
  * (on octagons and blocks, which cells touch is the hard part). An open cell without a number ("?", or honey) has
  * nothing to light.
  */
 export function hintKeyOf(board: { honey: ArrayLike<number>; mark: ArrayLike<number> }, h: Hit): string | null {
   if (!h || h.kind === 'tipArrow' || h.kind === 'cell') return null;
+  if (h.kind === 'sign') return 't';
   if (h.kind === 'open') return !board.honey[h.c] && [PLAIN, TOGETHER, APART].includes(board.mark[h.c]) ? 'c' + h.c : null;
   return h.kind === 'line' ? 'l' + h.i : h.kind === 'patch' ? 'p' + h.i : h.kind === 'radius' ? 'r' + h.c : null;
 }
@@ -110,7 +111,7 @@ export function mouseButton(e: Pick<PointerEvent, 'pointerType' | 'button' | 'sh
   return e.button === 0 && e.ctrlKey ? 2 : e.button;
 }
 
-const OWN_KEYS = new Set([' ', 'p', 'P', 'Escape', 'r', 'R', 't', 'T']);
+const OWN_KEYS = new Set([' ', 'p', 'P', 'Escape', 'r', 'R', 't', 'T', 'c', 'C']);
 const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT']), PRESSED = new Set(['BUTTON', 'A']);
 /** Whether the game may take a key: one of its own, with no modifier, not in a field (a focused button keeps Space), no dialog of the app open. */
 export function gameKey(e: Pick<KeyboardEvent, 'key' | 'target' | 'ctrlKey' | 'metaKey' | 'altKey'>, dialogOpen: () => boolean): boolean {

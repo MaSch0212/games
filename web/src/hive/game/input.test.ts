@@ -116,6 +116,7 @@ test('every clue under a press lights the cells it counts: a number on an open c
   expect(hintKeyOf(board, { kind: 'open', c: 5 })).toBe('c5');
   expect(hintKeyOf(board, { kind: 'line', i: 2 })).toBe('l2');
   expect(hintKeyOf(board, { kind: 'patch', i: 0 })).toBe('p0');
+  expect(hintKeyOf(board, { kind: 'sign' })).toBe('t');
   expect(hintKeyOf(board, { kind: 'tipArrow' })).toBeNull();
   expect(hintKeyOf(board, null)).toBeNull();
 });

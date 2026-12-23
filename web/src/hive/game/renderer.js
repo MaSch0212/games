@@ -468,10 +468,11 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     g.restore();
   }
 
-  /** The cells the clues of `keys` count ('c<cell>', 'r<cell>', 'l<line>', 'p<patch>'). */
+  /** The cells the clues of `keys` count ('c<cell>', 'r<cell>', 'l<line>', 'p<patch>'; 't', the honey sign: every cap). */
   const countedBy = (keys) => {
     const set = new Set();
     for (const h of keys) {
+      if (h === 't') { for (let c = 0; c < board.n; c++) if (!play.open[c]) set.add(c); continue; }
       const at = +h.slice(1);
       if (h[0] === 'r') for (const c of board.radius[at]) set.add(c);
       else if (h[0] === 'p') for (const c of board.patches[at].cells) set.add(c);
@@ -803,9 +804,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const signBox = () => { const s = signSize(most); return { left: s.left, top: s.bottom - s.h, right: s.left + s.w, bottom: s.bottom }; };
 
   /** The honey still capped, on a sign over Pim (the last clues of a level may count with it). */
-  const honey = { left: -1, popT0: -1 };
+  const honey = { left: -1, popT0: -1 }, hasSign = !opts.silent && !opts.editor && opts.sign !== false; // sign: false, a picture of the game
   function drawHoneySign(now) {
-    if (opts.silent || opts.editor || opts.sign === false) return; // sign: false, a picture of the game
+    if (!hasSign) return;
     const n = honeyLeft(board, play);
     if (honey.left >= 0 && n !== honey.left && !reducedMotion) honey.popT0 = now;
     honey.left = n;
@@ -817,7 +818,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     ctx.translate(cx0, bottom - h / 2); ctx.scale(k, k);
     const x0 = -w / 2, y0 = -h / 2, round = h * 0.36;
     // the plaque: dark wax with an amber rim, the tip's ring when the tip counts the honey
-    ctx.fillStyle = C.signBg; ctx.strokeStyle = n ? '#f2b233' : C.signRim; ctx.lineWidth = Math.max(1.5, h * 0.06);
+    // (asked about, it is lit as a line clue's tab is)
+    const on = !hidden && (hints.has('t') || held === 't');
+    ctx.fillStyle = on ? C.washEdge : C.signBg; ctx.strokeStyle = n ? '#f2b233' : C.signRim; ctx.lineWidth = Math.max(1.5, h * 0.06);
     ctx.beginPath(); ctx.roundRect(x0, y0, w, h, round); ctx.fill(); ctx.stroke();
     if (tip?.total && !hidden) {
       const q = reducedMotion ? 0.5 : 0.5 + 0.5 * Math.sin(now / 260);
@@ -828,9 +831,9 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     // the number, and under it what it counts
     const mid = x0 + h * 0.15 + jw + h * 0.12 + col / 2;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = n ? C.signText : C.signRim; ctx.font = numFont;
+    ctx.fillStyle = on ? C.tab : n ? C.signText : C.signRim; ctx.font = numFont;
     ctx.fillText(text, mid, -h * 0.1);
-    ctx.fillStyle = C.signLabel; ctx.font = labelFont;
+    ctx.fillStyle = on ? C.tab : C.signLabel; ctx.font = labelFont;
     ctx.fillText(label, mid, h * 0.27);
     ctx.restore();
   }
@@ -1005,11 +1008,12 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   /**
    * What is under (x, y) (CSS px in the canvas): { kind: 'cell', c } a cap, { kind: 'radius', c } an open honey cell
    * with a count, { kind: 'line', i }, { kind: 'open', c }, or null.
-   * @returns {{ kind: 'cell' | 'radius' | 'open', c: number } | { kind: 'line' | 'patch', i: number } | { kind: 'tipArrow' } | null}
+   * @returns {{ kind: 'cell' | 'radius' | 'open', c: number } | { kind: 'line' | 'patch', i: number } | { kind: 'tipArrow' | 'sign' } | null}
    */
   function hitAt(x, y) {
     const arrow = tipArrow();
     if (arrow && Math.hypot(x - arrow.x, y - arrow.y) < 24) return { kind: 'tipArrow' };
+    if (hasSign) { const s = signBox(); if (x >= s.left - 4 && x <= s.right + 4 && y >= s.top - 6 && y <= s.bottom + 6) return { kind: 'sign' }; } // it lies over the comb
     const [bx, by] = toBoard(x, y);
     if (!hidden) { const p = patchAt(board, bx, by, 0.42); if (p >= 0) return { kind: 'patch', i: p }; }
     for (let i = 0; i < board.lines.length; i++) {
@@ -1058,14 +1062,14 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     },
     celebrate() { pim.mood = 'happy'; pim.moodT0 = reducedMotion ? -1 : performance.now(); loop(); },
     calm() { pim.mood = null; loop(); },
-    hitAt,
+    hitAt, countedBy,
     /** Where cell c is drawn (CSS px in the canvas): for the help's pointer. @returns {[number, number]} */
     pointOf(c) { const p = toScreen(cx(c), cy(c)); return [p[0], p[1]]; },
     /** Where line clue i's tab is drawn (CSS px in the canvas). @returns {[number, number]} */
     tabPoint(i) { const t = tabAt(board.lines[i]), p = toScreen(t.x, t.y); return [p[0], p[1]]; },
     /** Where patch i's number is drawn (CSS px in the canvas). @returns {[number, number]} */
     badgePoint(i) { const b = badgeAt(board, board.patches[i]), p = toScreen(b.x, b.y); return [p[0], p[1]]; },
-    /** Toggles a hint on (key 'r<cell>', 'l<line>' or 'p<patch>'); returns whether it is on now. */
+    /** Toggles a hint on (key 'c<cell>', 'r<cell>', 'l<line>', 'p<patch>' or 't', the honey sign); returns whether it is on now. */
     toggleHint(key) { const on = !hints.has(key); if (on) hints.add(key); else hints.delete(key); dirty = true; loop(); return on; },
     setHeld(key) { if (held === key) return; held = key; dirty = true; loop(); },
     clearHints() { hints.clear(); held = null; dirty = true; loop(); },

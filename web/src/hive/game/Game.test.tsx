@@ -14,11 +14,12 @@ import { save } from '../state/save';
 import { reloadAccount } from '../../shared/account';
 import { Dialog } from '../../shared/ui/Dialog';
 
-const drawn = vi.hoisted(() => ({ hit: null as unknown, hidden: false, tip: null as null | { wrong?: boolean }, dressed: 0 }));
+const drawn = vi.hoisted(() => ({ hit: null as unknown, hidden: false, tip: null as null | { wrong?: boolean }, dressed: 0, hints: new Set<string>() }));
 vi.mock('./renderer.js', async (all) => ({
   ...(await all<object>()),
   createRenderer: () => new Proxy({
-    hitAt: () => drawn.hit, setHidden: (h: boolean) => { drawn.hidden = h; }, setTip: (v: null) => { drawn.tip = v; }, dress: () => { drawn.dressed++; },
+    hitAt: () => drawn.hit, setHidden: (h: boolean) => { drawn.hidden = h; }, setTip: (v: null) => { drawn.tip = v; },
+    toggleHint: (k: string) => { const on = !drawn.hints.has(k); if (on) drawn.hints.add(k); else drawn.hints.delete(k); return on; }, clearHints: () => drawn.hints.clear(), dress: () => { drawn.dressed++; },
     signBox: () => ({ left: 10, top: 700, right: 120, bottom: 748 }), tipBoxes: () => [], behind: () => false,
   } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? (() => {}) }),
 }));
@@ -34,7 +35,7 @@ beforeEach(() => {
   progress.clear(def.id);
   for (const f of ['basic', 'total', ...featuresOn(board, def), ...examplesFor(techniquesOf(board), () => false).map((e: { tech: string; id: string }) => exampleKey(e.tech, e.id))]) save.markSeen(f);
   vi.spyOn(document, 'hasFocus').mockReturnValue(true);
-  Object.assign(drawn, { hit: null, hidden: false, tip: null, dressed: 0 });
+  Object.assign(drawn, { hit: null, hidden: false, tip: null, dressed: 0 }); drawn.hints.clear();
   size(390, 844, true);
 });
 afterEach(() => { cleanup(); setTesting(false); });
@@ -65,6 +66,37 @@ test('More pauses a level under way: the comb is hidden and the clock lit, until
   fireEvent.click(button('Resume'));
   await waitFor(() => expect(drawn.hidden).toBe(false));
   expect(document.querySelector('.ui-play[data-paused]')).toBeNull();
+});
+
+test('while clues are lit, one button turns them all off', async () => {
+  await open();
+  const press = (hit: unknown) => { drawn.hit = hit; const canvas = document.querySelector('canvas')!, at = { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 5, clientY: 5, isPrimary: true, bubbles: true }; canvas.dispatchEvent(new PointerEvent('pointerdown', at)); canvas.dispatchEvent(new PointerEvent('pointerup', at)); };
+  const clear = () => screen.queryByRole('button', { name: 'Turn off all highlights' });
+  expect(clear()).toBeNull();
+  press({ kind: 'sign' }); press({ kind: 'line', i: 0 });
+  expect([...drawn.hints]).toEqual(['t', 'l0']);
+  press({ kind: 'line', i: 0 });
+  expect(clear()).not.toBeNull(); // one is still lit
+  press({ kind: 'line', i: 0 });
+  fireEvent.click(clear()!);
+  expect(drawn.hints.size).toBe(0);
+  expect(clear()).toBeNull();
+  press({ kind: 'sign' }); fireEvent.keyDown(window, { key: 'c' });
+  expect(drawn.hints.size).toBe(0);
+});
+
+test('the switch goes over as the finger comes down, however fast, but not twice in one touch', async () => {
+  await open();
+  const it = screen.getByRole('switch'), empty = () => it.getAttribute('aria-checked') === 'true';
+  let now = 5000;
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  const down = (after: number) => { now += after; fireEvent.pointerDown(it, { pointerId: 1, pointerType: 'touch', button: 0 }); return empty(); };
+  expect([down(0), down(110), down(110), down(110)]).toEqual([true, false, true, false]); // no click has come yet
+  expect(down(30)).toBe(false); // a finger that trembles
+  fireEvent.click(it, { detail: 1 }); // the click of a touch already heard
+  expect(empty()).toBe(false);
+  fireEvent.click(it, { detail: 0 }); // the keyboard's
+  expect(empty()).toBe(true);
 });
 
 test('More says what counts: 3 stars, Swift, the caps left', async () => {
