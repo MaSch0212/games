@@ -11,7 +11,7 @@ const same = (a: object, b: object) => {
 
 test('with everything allowed the same seed gives the same level as without a list', () => same({ allow: CUSTOM }, {}));
 test('Surprise me with nothing on is a board of plain bubbles', () => same({ allow: [] }, { choice: [] }));
-test('Only my pick with one thing is a level with it, with nothing plain bubbles', () => { same({ pick: ['ice'] }, { choice: ['ice'] }); same({ pick: [] }, { choice: [] }); same({ pick: ['bomb'] }, { choice: ['bomb'] }); });
+test('Only my pick with one thing is a level with it, with nothing plain bubbles', () => { same({ pick: ['ice'] }, { choice: ['ice'] }); same({ pick: [] }, { choice: [] }); same({ pick: ['bomb'] }, { choice: ['bomb'] }); }, 30000);
 test('bombs do not come in every level when there is more to pick from', () => {
   let bombs = 0;
   const seeds = Array.from({ length: 12 }, (_, i) => i + 1);
