@@ -12,11 +12,11 @@ parallel and compare every finished screen with the approved boards. At the end:
 | Step | Plan | State |
 |---|---|---|
 | 1 Style guide and shared parts | [plan](plans/2026-12-23-ui-rework-1-shared-parts.md) | done, reviewed, findings fixed |
-| 2 Play areas | [plan](plans/2026-12-23-ui-rework-2-play-areas.md) | done, reviewed; findings fixed, their tests run with step 3's |
+| 2 Play areas | [plan](plans/2026-12-23-ui-rework-2-play-areas.md) | done, reviewed; findings fixed |
 | 3 Home and the overviews | [plan](plans/2026-12-23-ui-rework-3-home-and-hubs.md) | built, compared with the boards, findings fixed |
-| 4 Settings, Achievements, Leaderboard, dialogs | [plan](plans/2026-12-23-ui-rework-4-app-pages-and-dialogs.md) | built, compared with the boards, findings being fixed |
-| 5 Editors | [plan](plans/2026-12-23-ui-rework-5-editors.md) | built, being compared |
-| 6 Finish | | cleanup and the announcement under way |
+| 4 Settings, Achievements, Leaderboard, dialogs | [plan](plans/2026-12-23-ui-rework-4-app-pages-and-dialogs.md) | built, compared with the boards, findings fixed |
+| 5 Editors | [plan](plans/2026-12-23-ui-rework-5-editors.md) | built, compared with the boards, findings fixed |
+| 6 Finish | | done: old styles gone, announcement in What's new, the whole branch reviewed in three parts and its findings fixed, every check run |
 
 ## Decisions
 
@@ -74,9 +74,25 @@ Each with why, and what it costs if it was wrong.
    - Who saw the old tips of Bubbles' or Hive's editor does not get the new cards by themselves (More, How it works).
    - In German, Undo and Redo show "Zurück" and "Vor" there; the long words were cut off. Screen readers get the long ones.
 
+14. **The final review (step 6)**:
+   - A new version is offered on the games' overviews too, with the home page's card (`Message`), never in a level.
+   - A clock is corrected only by an answer that came at once, and not when it is off by whole quarters of an hour up to 14 hours: that is a
+     clock set right by hand under a wrong time zone. If wrong: a clock really off by such a step stays as it was before the rework.
+   - Crates and Bubbles mark the level left in the middle on their overviews, as Hive does.
+   - An editor without changes of its own takes in a newer version that comes from another device; with changes, what is saved here is the newer one.
+   - More offers the leaderboard only where the server offers signing in.
+   - Bubbles: Tab moves through the buttons and swaps no more (S and X do); Space shoots unless a button was reached with the keyboard.
+   - In German the daily level is "Tagesaufgabe" everywhere, and the tab "Challenges" in all three games.
+   - Signing in from anywhere says how it went in a pop-up; the pages with words of their own keep theirs.
+
+## Left on purpose
+
+- Two tabs of the app overwrite each other's stores (as before the rework): signed in, the server brings the results back; signed out they are lost.
+- Top collectors is worked out anew on every request, and open without signing in. Only a host with very many players would notice.
+- A win dialog of Crates with a rating scrolls on very small phones on their side (568 by 320).
+
 ## Small things left from the reviews
 
-To be done in step 6 unless something else gets there first.
 
 - Step 1's are done; only `disabled` on a `MenuItem` that is a link does nothing (no menu has one).
 - To try on real devices: the page behind a veil must not scroll; the on-screen keyboard over a dialog.
@@ -86,9 +102,6 @@ To be done in step 6 unless something else gets there first.
 - `/dev/ui` (every shared part) and `/dev/ui?page=1` (a page in the frame), on the dev server.
 - The holiday edges I drew without a picture: New Year, Carnival, Valentine's Day.
 
-## Found on the way
-
-- `web/src/btn-*.png`: four pictures nobody uses, in the repo since ea1e3ad. Goes in step 6.
 
 ## For whoever carries on
 
