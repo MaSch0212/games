@@ -70,3 +70,11 @@ test('it knows whether the comb lies behind something', () => {
   expect(r.behind({ left: x - 2, top: y - 2, right: x + 2, bottom: y + 2 })).toBe(true);
   r.destroy();
 });
+
+test('the editor frames the whole board under a card that lies over its top', () => {
+  const r = show(390, 844);
+  r.setInsets(room);
+  r.frameView(board.pos, 100);
+  for (const [x, y] of cells(r)) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(390); expect(y).toBeGreaterThan(160); expect(y).toBeLessThan(770); }
+  r.destroy();
+});

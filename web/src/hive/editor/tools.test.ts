@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { levelErrors } from '../core/rules.js';
-import { addToPatch, blank, joinBlock, splitBlock, cellCount, filled, canPlace, workspace, patchAt, removeFromPatch, capsOff, extent, frameAround, lineSlots, lineSpots, paint, placeLine, sameLevel, slotFree, startLevel, tapSpot, tidy, TOOLS, toWork, trim, untrim, WORK_H, WORK_W, type EdLevel } from './tools';
+import { addToPatch, blank, clearSpot, joinBlock, splitBlock, cellCount, filled, canPlace, workspace, patchAt, removeFromPatch, capsOff, extent, frameAround, lineSlots, lineSpots, paint, placeLine, sameLevel, slotFree, startLevel, tapSpot, tidy, TOOLS, toWork, trim, untrim, WORK_H, WORK_W, type EdLevel } from './tools';
 
 test('the start is a level without faults', () => {
   expect(levelErrors(startLevel())).toEqual([]);
@@ -361,4 +361,12 @@ test('octagon combs are cut to odd sizes', () => {
   const lv = trim({ ...work, rows: rows.map((r) => r.join('')), marks: rows.map((r) => r.join('').replace(/e/g, 'n')) }).lv;
   expect([lv.w % 2, lv.h % 2]).toEqual([1, 1]);
   expect(levelErrors(lv)).toEqual([]);
+});
+
+test('Erase takes a line clue off its spot, and changes nothing where none is', () => {
+  const lv = placeLine({ w: 2, h: 1, rows: ['ee'], marks: ['nn'], lines: [] }, 'line', { x: 0, y: 0, dir: 's' });
+  expect(lv.lines).toHaveLength(1);
+  const spot = lineSpots(lv).find((s) => s.cells.some((c) => c.x === 0 && c.y === 0 && c.dir === 's'))!, other = lineSpots(lv).find((s) => s.x !== spot.x || s.y !== spot.y)!;
+  expect(clearSpot(lv, other)).toBe(lv);
+  expect(clearSpot(lv, spot).lines).toEqual([]);
 });

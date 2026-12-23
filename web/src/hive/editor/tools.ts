@@ -24,18 +24,18 @@ export type Spot = { x: number; y: number; cells: Slot[]; dirs: string[] };
 
 export type ToolId = 'honey' | 'empty' | 'together' | 'apart' | 'hidden' | 'radius' | 'gap' | 'cap' | 'block' | 'line' | 'lineTogether' | 'lineApart' | 'patch';
 
-/** The tools in the palette's order, in groups; `title`: the string key of its name. */
-export const TOOL_GROUPS: { title: string; tools: { id: ToolId; title: string }[] }[] = [
-  { title: 'edGroup.cells', tools: [
-    { id: 'honey', title: 'tool.honey' }, { id: 'empty', title: 'tool.empty' }, { id: 'gap', title: 'tool.gap' }, { id: 'cap', title: 'tool.cap' },
-    { id: 'block', title: 'tool.block' }, // blocks levels only
+/** The tools in the palette's order, in groups; `title`: the string key of its name, `full`: of the one it has away from its group. */
+export const TOOL_GROUPS: { id: string; title: string; tools: { id: ToolId; title: string; full?: string }[] }[] = [
+  { id: 'cells', title: 'edGroup.cells', tools: [
+    { id: 'honey', title: 'tool.honey' }, { id: 'empty', title: 'tool.empty' }, { id: 'cap', title: 'tool.cap' }, { id: 'gap', title: 'tool.gap' },
+    { id: 'block', title: 'tool.block', full: 'tool.block.full' }, // blocks levels only
   ] },
-  { title: 'edGroup.clues', tools: [
-    { id: 'together', title: 'feat.together.title' }, { id: 'apart', title: 'feat.apart.title' }, { id: 'hidden', title: 'feat.hidden.title' },
-    { id: 'radius', title: 'feat.radius.title' }, { id: 'patch', title: 'feat.patch.title' },
+  { id: 'clues', title: 'edGroup.clues', tools: [
+    { id: 'together', title: 'tool.together' }, { id: 'apart', title: 'tool.apart' }, { id: 'hidden', title: 'tool.hidden' },
+    { id: 'radius', title: 'tool.radius' }, { id: 'patch', title: 'tool.patch' },
   ] },
-  { title: 'edGroup.lines', tools: [
-    { id: 'line', title: 'tool.line' }, { id: 'lineTogether', title: 'tool.lineTogether' }, { id: 'lineApart', title: 'tool.lineApart' },
+  { id: 'lines', title: 'edGroup.lines', tools: [
+    { id: 'line', title: 'tool.line', full: 'tool.line.full' }, { id: 'lineTogether', title: 'tool.lineTogether', full: 'tool.lineTogether.full' }, { id: 'lineApart', title: 'tool.lineApart', full: 'tool.lineApart.full' },
   ] },
 ];
 export const TOOLS = TOOL_GROUPS.flatMap((g) => g.tools);
@@ -137,6 +137,12 @@ export function tapSpot(lv: EdLevel, tool: ToolId, spot: Spot): EdLevel {
   if (m !== mod) return { ...lv, lines: lv.lines.map((l, i) => (i === here[0] ? [x, y, dir, mod] : l)) };
   const k = spot.cells.findIndex((c) => c.x === x && c.y === y && c.dir === dir);
   return k >= 0 && k + 1 < spot.cells.length ? put(spot.cells[k + 1]) : { ...lv, lines: rest };
+}
+
+/** Erase on a spot: its line clue goes. */
+export function clearSpot(lv: EdLevel, spot: Spot): EdLevel {
+  const here = linesAt(lv, spot.x, spot.y);
+  return here.length ? { ...lv, lines: lv.lines.filter((_, i) => !here.includes(i)) } : lv;
 }
 
 /** Every spot a line clue may go: free, and clear of the others (a spot that has one stays offered, to change it). */

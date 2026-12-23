@@ -1,6 +1,7 @@
-import { cleanup, render, screen } from '@solidjs/testing-library';
+import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { Route, Router } from '@solidjs/router';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { watchLayout } from '../../shared/layout';
 
 // signed in, and every level already checked solvable
 vi.mock('../../shared/account', async (orig) => ({ ...(await orig<object>()), signInEnabled: () => true, signedIn: () => true, username: () => 'Ann' }));
@@ -17,13 +18,21 @@ function open(path: string) {
   window.history.replaceState(null, '', path);
   render(() => <Router><Route path="/hive/editor/:id?" component={EditorPage} /><Route path="*" component={() => null} /></Router>);
 }
-afterEach(() => cleanup());
+const was = [innerWidth, innerHeight];
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  Object.assign(window, { innerWidth: 1440, innerHeight: 900 });
+  watchLayout();
+  window.dispatchEvent(new Event('resize'));
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); Object.assign(window, { innerWidth: was[0], innerHeight: was[1] }); });
 
-test('octagon and block levels publish like hexagon ones', () => {
-  localStorage.setItem('games.hive.editorTips', 'seen');
+test('octagon and block levels publish like hexagon ones', async () => {
+  localStorage.setItem('games.hive.editorTips', '1');
   const oct = mine.create('Octagons', { w: 3, h: 3, tiling: 'oct', rows: ['e.e', '.e.', 'e.E'], marks: ['n.n', '.n.', 'n..'], lines: [] });
   open(`/hive/editor/${oct.id}`);
-  const b = screen.getByRole('button', { name: /^Share/ }) as HTMLButtonElement;
+  const b = (await screen.findByRole('button', { name: /^Share/ })) as HTMLButtonElement;
   expect(b.disabled).toBe(false);
-  expect(b.title).toBe('Share this level with all players');
+  fireEvent.click(b);
+  expect(await screen.findByText('Share this level?')).toBeTruthy();
 });

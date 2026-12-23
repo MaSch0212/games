@@ -233,13 +233,13 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   let focusOn = null;
   /** The editor: zooms and moves the view so the positions (a box in board units) fill it, within the zoom's range. */
   function applyFocus() {
-    const [bx0, by0, bx1, by1] = focusOn;
+    const { box: [bx0, by0, bx1, by1], below } = focusOn, top = IT + below;
     focusOn = null;
-    const u = Math.min((W - IL - IR - 16) / (bx1 - bx0), (H - IT - IB - 16) / (by1 - by0));
+    const u = Math.min((W - IL - IR - 16) / (bx1 - bx0), (H - top - IB - 16) / (by1 - by0));
     zoom = Math.min(maxZoom(), Math.max(1, u / fit));
     sprites.clear();
     ox = IL + (W - IL - IR) / 2 - ((bx0 + bx1) / 2 - x0) * unit();
-    oy = IT + (H - IT - IB) / 2 - ((by0 + by1) / 2 - y0) * unit();
+    oy = top + (H - top - IB) / 2 - ((by0 + by1) / 2 - y0) * unit();
     clampView();
   }
   /** How far the board may be moved past where it would stop (CSS px): enough to take a cell out from under Pim. */
@@ -279,6 +279,12 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     clampView();
   }
   const toScreen = (x, y) => [ox + (x - x0) * unit(), oy + (y - y0) * unit()];
+  /** The editor: the path of a gap's outline. */
+  function gapShape(g, x, y) {
+    const [sx, sy] = toScreen(posX(x, y), posY(x, y)), r = unit() * 0.9;
+    if (board.geo.id === 'hex') hexPath(g, sx, sy, r);
+    else gapPath(g, sx, sy, r, board.geo.outline({ pos: [[x, y]], idx: GAP_IDX(board), w: board.w, h: board.h }, 0).points);
+  }
   const toBoard = (sx, sy) => [(sx - ox) / unit() + x0, (sy - oy) / unit() + y0];
 
   let play = { open: Uint8Array.from(board.open), mistakes: 0 };
@@ -492,9 +498,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       lctx.save(); lctx.setLineDash([u * 0.18, u * 0.14]); lctx.lineWidth = Math.max(1, u * 0.05); lctx.strokeStyle = C.tabEdge; lctx.globalAlpha = 0.55;
       for (const [x, y] of outline) {
         if (board.idx[y * board.w + x] >= 0) continue;
-        const [sx, sy] = toScreen(posX(x, y), posY(x, y));
-        if (board.geo.id === 'hex') hexPath(lctx, sx, sy, u * 0.9);
-        else gapPath(lctx, sx, sy, u * 0.9, board.geo.outline({ pos: [[x, y]], idx: GAP_IDX(board), w: board.w, h: board.h }, 0).points);
+        gapShape(lctx, x, y);
         lctx.stroke();
       }
       lctx.restore();
@@ -874,8 +878,20 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       shapePath(ctx, scaled(outlineOf(c), 1.04 + 0.08 * k), sx, sy, u); ctx.lineWidth = Math.max(2.5, u * (0.1 + 0.06 * k)); ctx.strokeStyle = ringColor();
       ctx.shadowColor = ringColor(); ctx.shadowBlur = 6 + 10 * k; ctx.stroke(); ctx.shadowBlur = 0;
     }
-    // the mouse's cell
-    if (pointer && !hidden) {
+    // the mouse's cell; in the editor what a press would change: a cell, a gap to draw on, a line clue's spot
+    if (pointer && opts.editor) {
+      const h = positionOrSlot(pointer[0], pointer[1]), c = h?.kind === 'pos' ? board.idx[h.y * board.w + h.x] : -1;
+      ctx.lineWidth = Math.max(1.5, u * 0.07); ctx.strokeStyle = C.hover;
+      if (h?.kind === 'slot') {
+        const t = spotAt(slots[h.i]), [sx, sy] = toScreen(t.x, t.y);
+        ctx.beginPath(); ctx.arc(sx, sy, u * 0.34, 0, Math.PI * 2); ctx.stroke();
+      } else if (c >= 0) {
+        const [sx, sy] = toScreen(cx(c), cy(c));
+        shapePath(ctx, scaled(cutOutlineOf(c), 0.92), sx, sy, u); ctx.stroke();
+      } else if (h && outline.some(([x, y]) => x === h.x && y === h.y)) {
+        gapShape(ctx, h.x, h.y); ctx.stroke();
+      }
+    } else if (pointer && !hidden) {
       const h = hitAt(pointer[0], pointer[1]);
       if (h && (h.kind === 'cell' || h.kind === 'radius')) {
         const [sx, sy] = toScreen(cx(h.c), cy(h.c));
@@ -996,6 +1012,19 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     return board.honey[best] && board.mark[best] === RADIUS ? { kind: 'radius', c: best } : { kind: 'open', c: best };
   }
 
+  /**
+   * The editor: a line clue's spot (slots[i]) under (x, y), or a position of the frame, cell or gap; else null.
+   * @returns {{ kind: 'slot', i: number } | { kind: 'pos', x: number, y: number } | null}
+   */
+  function positionOrSlot(x, y) {
+    const [bx, by] = toBoard(x, y);
+    let best = -1, bd = 0.6; // a gap's spot: a generous target, they lie a cell apart
+    slots.forEach((s, i) => { const t = spotAt(s), d = Math.hypot(bx - t.x, by - t.y); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) return { kind: 'slot', i: best };
+    const p = positionAt(board.geo, bx, by);
+    return p ? { kind: 'pos', x: p[0], y: p[1] } : null;
+  }
+
   const offTheme = onThemeChange((th) => { C = PALETTE[th]; sprites.clear(); dirty = true; loop(); });
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
   ro?.observe(stage);
@@ -1073,12 +1102,12 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     },
     /** The editor: the gaps to outline ([x, y] positions). */
     setOutline(list) { outline = list || []; dirty = true; loop(); },
-    /** The editor: zooms and moves the view onto these positions ([x, y]), now or once the canvas has its size. */
-    frameView(list) {
+    /** The editor: zooms and moves the view onto these positions ([x, y]), now or once the canvas has its size; `below`: CSS px kept free over them for a moment (a card). */
+    frameView(list, below = 0) {
       if (!list.length) return;
       let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
       for (const [x, y] of list) { a = Math.min(a, posX(x, y) - 1); b = Math.min(b, posY(x, y) - 1); c = Math.max(c, posX(x, y) + 1); d = Math.max(d, posY(x, y) + 1); }
-      focusOn = [a, b - 0.6, c, d]; // room above for line clues
+      focusOn = { box: [a, b - 0.6, c, d], below }; // room above for line clues
       if (W > 1) { applyFocus(); dirty = true; loop(); }
     },
     /** The editor: another board of the same frame (w × h) to show. */
@@ -1090,17 +1119,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
      * { kind: 'pos', x, y } (a position of the frame, cell or gap), or null.
      * @returns {{ kind: 'slot', i: number } | { kind: 'pos', x: number, y: number } | null}
      */
-    pick(x, y) {
-      const [bx, by] = toBoard(x, y);
-      /** @type {{ kind: 'slot', i: number } | { kind: 'pos', x: number, y: number } | null} */
-      let best = null;
-      let bd = 0.5;
-      bd = 0.6; // a gap's spot: a generous target, they lie a cell apart
-      slots.forEach((s, i) => { const t = spotAt(s), d = Math.hypot(bx - t.x, by - t.y); if (d < bd) { bd = d; best = { kind: 'slot', i }; } });
-      if (best) return best;
-      const p = positionAt(board.geo, bx, by);
-      return p ? { kind: 'pos', x: p[0], y: p[1] } : null;
-    },
+    pick: positionOrSlot,
     /** Pans the tip's cell to the middle of the view. */
     focusTip() {
       if (!tip) return;

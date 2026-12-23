@@ -1,91 +1,91 @@
-import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
+import { cleanup, fireEvent, render, screen, within } from '@solidjs/testing-library';
 import { Route, Router } from '@solidjs/router';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { watchLayout } from '../../shared/layout';
 import { mine } from '../state/mine';
 import { EditorPage } from './EditorPage';
 
 const COMB = { w: 3, h: 2, rows: ['eEh', '.e.'], marks: ['nn.', '.n.'], lines: [] as [number, number, string, string][] };
 
-function open(path: string) {
+// a desktop: every tool and every control but More's is on the page
+const was = [innerWidth, innerHeight];
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  Object.assign(window, { innerWidth: 1440, innerHeight: 900 });
+  watchLayout();
+  window.dispatchEvent(new Event('resize'));
+  localStorage.setItem('games.hive.editorTips', '1');
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); Object.assign(window, { innerWidth: was[0], innerHeight: was[1] }); });
+
+async function open(path: string) {
   window.history.replaceState(null, '', path);
   render(() => <Router><Route path="/hive/editor/:id?" component={EditorPage} /><Route path="*" component={() => null} /></Router>);
+  await screen.findByRole('img', { name: 'The comb' });
 }
-const nameField = () => screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement;
 const button = (name: RegExp | string) => screen.getByRole('button', { name }) as HTMLButtonElement;
+const tool = (group: string, name: string) => within(screen.getByRole('radiogroup', { name: group })).queryByRole('radio', { name }) as HTMLButtonElement | null;
+const fromMore = (name: RegExp) => { fireEvent.click(button(/^More/)); fireEvent.click(within(screen.getByRole('dialog', { name: 'More' })).getByRole('button', { name })); };
 
-afterEach(() => { localStorage.setItem('games.hive.editorTips', 'seen'); });
-
-test('an own level opens with its name, unchanged (nothing to save), and without size steppers', () => {
-  localStorage.setItem('games.hive.editorTips', 'seen');
-  const l = mine.create('Saved comb', COMB);
-  open(`/hive/editor/${l.id}`);
-  expect(nameField().value).toBe('Saved comb');
-  expect(button('Saved').disabled).toBe(true);
-  expect(screen.queryByText('Width')).toBeNull();
-  expect(screen.queryByText('Height')).toBeNull();
+test('an own level opens with its name and nothing to save, and has no cell shape to choose', async () => {
+  await open(`/hive/editor/${mine.create('Saved comb', COMB).id}`);
+  expect(screen.getByText('Saved comb')).toBeTruthy();
+  expect(button(/^Save/).disabled).toBe(true);
+  expect(screen.queryByRole('radiogroup', { name: 'Cell shape' })).toBeNull();
 });
 
 test('a new level starts blank: nothing to share or play', async () => {
-  localStorage.setItem('games.hive.editorTips', 'seen');
-  open('/hive/editor');
-  expect(button(/Play/).disabled).toBe(true);
-  await vi.waitFor(() => expect(screen.getByText('Draw some cells.')).toBeTruthy());
+  await open('/hive/editor');
+  expect(button(/^Play/).disabled).toBe(true);
+  expect(button(/^Share/).disabled).toBe(true);
+  await vi.waitFor(() => expect(screen.getByText('Draw some cells')).toBeTruthy());
 });
 
-test('Clear asks with a second press, then empties the board; Undo brings it back', async () => {
-  localStorage.setItem('games.hive.editorTips', 'seen');
-  const l = mine.create('To clear', COMB);
-  open(`/hive/editor/${l.id}`);
-  fireEvent.click(button('Clear'));
-  expect(screen.queryByText('Draw some cells.')).toBeNull();
-  fireEvent.click(button('Sure?'));
-  await vi.waitFor(() => expect(screen.getByText('Draw some cells.')).toBeTruthy());
-  expect(button(/Save/).disabled).toBe(false);
-  fireEvent.click(button('Undo'));
-  await vi.waitFor(() => expect(screen.queryByText('Draw some cells.')).toBeNull());
-  expect(button('Saved').disabled).toBe(true); // back as it was saved
+test('Clear empties the board, and Undo brings it back as it was saved', async () => {
+  await open(`/hive/editor/${mine.create('To clear', COMB).id}`);
+  fromMore(/^Clear/);
+  await vi.waitFor(() => expect(screen.getByText('Draw some cells')).toBeTruthy());
+  expect(button(/^Save/).disabled).toBe(false);
+  fireEvent.click(button(/^Undo/));
+  await vi.waitFor(() => expect(screen.queryByText('Draw some cells')).toBeNull());
+  expect(button(/^Save/).disabled).toBe(true);
 });
 
-test('the tips open by themselves the first time and again from Help', () => {
+test('the empty board offers hexagons, octagons or blocks; only blocks have the tool that joins, and leaving them puts it down', async () => {
+  await open('/hive/editor');
+  const shape = (name: string) => screen.getByRole('radio', { name });
+  expect(shape('Hexagons').getAttribute('aria-checked')).toBe('true');
+  expect(tool('Cells', 'Join')).toBeNull();
+  fireEvent.click(shape('Blocks'));
+  expect(shape('Blocks').getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(tool('Cells', 'Join')!);
+  expect(tool('Cells', 'Join')!.getAttribute('aria-checked')).toBe('true');
+  fireEvent.click(shape('Hexagons'));
+  expect(tool('Cells', 'Join')).toBeNull();
+  expect(tool('Cells', 'Honey')!.getAttribute('aria-checked')).toBe('true');
+});
+
+test('a line clue tool says where it goes, until that is closed once', async () => {
+  localStorage.removeItem('games.hive.lineHint');
+  await open(`/hive/editor/${mine.create('Lines', COMB).id}`);
+  expect(screen.queryByText(/Click a dot/)).toBeNull();
+  fireEvent.click(tool('Line clues', 'Together')!);
+  expect(screen.getByText(/Click a dot/)).toBeTruthy();
+});
+
+test('Generate needs a comb of some cells: a smaller one is told so', async () => {
+  await open(`/hive/editor/${mine.create('Small', COMB).id}`);
+  fromMore(/^Generate/);
+  expect(await screen.findByText(/Draw at least 7 cells first/)).toBeTruthy();
+  expect(screen.queryByRole('dialog', { name: /Generate/ })).toBeNull();
+});
+
+test('how it works opens by itself the first time only', async () => {
   localStorage.removeItem('games.hive.editorTips');
-  open('/hive/editor');
-  expect(screen.getByRole('heading', { name: 'How the editor works' })).toBeTruthy();
+  await open('/hive/editor');
+  expect(await screen.findByText('How the editor works')).toBeTruthy();
   fireEvent.click(button('Close'));
-  expect(screen.queryByRole('heading', { name: 'How the editor works' })).toBeNull();
   cleanup();
-  open('/hive/editor');
-  expect(screen.queryByRole('heading', { name: 'How the editor works' })).toBeNull();
-  fireEvent.click(button('Show the controls'));
-  expect(screen.getByRole('heading', { name: 'How the editor works' })).toBeTruthy();
-});
-
-test('a new level offers hexagons, octagons or blocks (hexagons first); blocks bring the block tool', () => {
-  localStorage.setItem('games.hive.editorTips', 'seen');
-  open('/hive/editor');
-  const choice = (name: string) => screen.getByRole('radio', { name }) as HTMLButtonElement;
-  // its own group, apart from the cell tools
-  expect(screen.getByRole('radiogroup', { name: 'Cell shape' })).toBeTruthy();
-  expect(choice('Hexagons').getAttribute('aria-checked')).toBe('true');
-  expect(choice('Octagons').getAttribute('aria-checked')).toBe('false');
-  expect(choice('Blocks').getAttribute('data-sfx')).toBe('toggle');
-  expect(screen.queryByRole('radio', { name: /Join into a block/ })).toBeNull();
-  fireEvent.click(choice('Blocks'));
-  expect(choice('Blocks').getAttribute('aria-checked')).toBe('true');
-  expect(screen.getByRole('radio', { name: /Join into a block/ })).toBeTruthy();
-});
-
-test('a saved level has no tiling choice: its cells are what they are', () => {
-  localStorage.setItem('games.hive.editorTips', 'seen');
-  const l = mine.create('Octagons', { w: 3, h: 3, tiling: 'oct', rows: ['e.e', '.e.', 'e.e'], marks: ['n.n', '.n.', 'n.n'], lines: [] });
-  open(`/hive/editor/${l.id}`);
-  expect(screen.queryByRole('radio', { name: 'Hexagons' })).toBeNull();
-});
-
-test('leaving blocks puts the block tool down: honey is chosen again', () => {
-  localStorage.setItem('games.hive.editorTips', 'seen');
-  open('/hive/editor');
-  fireEvent.click(screen.getByRole('radio', { name: 'Blocks' }));
-  fireEvent.click(screen.getByRole('radio', { name: /Join into a block/ }));
-  fireEvent.click(screen.getByRole('radio', { name: 'Hexagons' }));
-  expect(screen.getByRole('radio', { name: 'Honey' }).getAttribute('aria-checked')).toBe('true');
+  await open('/hive/editor');
+  expect(screen.queryByText('How the editor works')).toBeNull();
 });

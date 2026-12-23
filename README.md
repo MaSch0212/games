@@ -773,9 +773,9 @@ holiday level's within 20 (a longer one is made again on a smaller board). Daily
 mistakes, wins without a tip first, then the fastest.
 
 **Workshop** (as the other games'): the player's own levels and those other players shared. The editor
-(`/hive/editor`, `web/src/hive/editor/`) draws a comb cell by cell (honey, empty, gaps), sets each cell's clue, line
+(`/hive/editor`, `web/src/hive/editor/`) stands in the editors' shared frame (`web/src/shared/edit/`): it draws a comb cell by cell (honey, empty, gaps), sets each cell's clue, line
 clues on the edge (tap again to turn one) and patches (drag over cells), or generates a level into the comb drawn, of a
-chosen difficulty and clues. Every change is checked in a web worker (`core/check.js`): a level that can be solved
+chosen difficulty and clues (`state/fill.ts`). Every change is checked in a web worker (`core/check.js`): a level that can be solved
 without a guess gets its difficulty, star lines and par time, and can be played and shared for good
 (`/api/hive/levels/…`, collection `hive-community`). Own levels are kept on the device and synced with the account
 (`state/mine.ts`); shared levels count on no leaderboard.

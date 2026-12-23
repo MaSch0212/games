@@ -1,0 +1,26 @@
+/* Hive's editor: the comb lies under everything (EditFrame's `under`), drawn on with a finger, a pen or the mouse. */
+.hive-edit, .hive-edit > canvas { position: absolute; inset: 0; }
+.hive-edit > canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+.hive-edit.locked > canvas { cursor: grab; }
+
+/* the empty board: which cells the level has */
+.hive-edit-shape { display: grid; gap: 10px; width: 340px; max-width: 100%; text-align: center; }
+.hive-edit-shape > span { color: var(--ui-muted); font-size: 15px; font-weight: 600; line-height: 1.15; }
+
+/* a tool's picture: its cell in the comb's colours, with the clue it places */
+.hive-tool { display: block; width: 100%; height: 100%; overflow: visible; }
+.hive-tool :is(polygon, rect) { stroke-width: 2; stroke: #7a5a22; }
+.hive-tool[data-kind="honey"] polygon { fill: #f3a621; }
+.hive-tool:is([data-kind="cap"], [data-kind="block"]) :is(polygon, rect) { fill: #e7c46f; }
+.hive-tool[data-kind="comb"] polygon { fill: #4d3624; }
+.hive-tool[data-kind="gap"] polygon { fill: none; stroke: #a9864f; stroke-dasharray: 4 3; }
+.hive-tool[data-kind="line"] rect { fill: #3a2819; stroke: #a9864f; }
+.hive-tool[data-patch] polygon { stroke: #120a04; stroke-width: 4.5; }
+.hive-tool circle { fill: #120a04; }
+.hive-tool path { fill: none; stroke: #6b4a22; stroke-width: 2; stroke-dasharray: 3 3; }
+.hive-tool text { fill: #f8ead0; font-size: 15px; font-weight: 800; text-anchor: middle; }
+.hive-tool text.small { font-size: 13px; }
+.hive-tool[data-kind="honey"] text { fill: #3b2003; }
+:root[data-theme="light"] .hive-tool[data-kind="line"] rect { fill: #fff3dc; stroke: #9b7330; }
+:root[data-theme="light"] .hive-tool[data-kind="line"] text { fill: #4a3220; }
+:root[data-theme="light"] .hive-tool[data-kind="gap"] polygon { stroke: #9b7330; }
