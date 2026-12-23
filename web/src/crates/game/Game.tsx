@@ -5,6 +5,7 @@ import type { BackTo } from '../../shared/BackLink';
 import { christmasDays, holiday, now } from '../../shared/holiday';
 import { Icon } from '../../shared/Icon';
 import { filterIn, filterQuery } from '../../shared/LevelFilters';
+import { MakeLevel } from '../../shared/hub/MakeLevel';
 import { missing } from '../hub/filters';
 import { DIR_LIST, laserRefusal, pullsHeld, starLimits } from '../core/engine.js';
 import { tipLimit } from '../core/hint.js';
@@ -24,7 +25,6 @@ import { ToolBubble } from '../../shared/play/ToolBubble';
 import { WinDialog, type WinProps } from '../../shared/play/WinDialog';
 import { onTop, overlayOpen } from '../../shared/ui/overlay';
 import { Badges, Stars } from '../../shared/ui/Signs';
-import { GeneratingDialog } from '../GeneratingDialog';
 import { t, tr } from '../i18n';
 import { localToday } from '../state/daily';
 import { endless } from '../state/endless';
@@ -73,7 +73,8 @@ const BACK = {
 /** Where the way back from a level leads, before the page it was opened from (see BackLink): the overview tab it is on. */
 export const backOf = (mode: keyof typeof BACK, back?: BackTo): BackTo => {
   const b = back ?? BACK[mode];
-  return { href: mode === 'campaign' && !back ? `${b.href}${filterQuery()}` : b.href, label: t(b.label) }; // the filter it was opened with
+  const filtered = !back && (mode === 'campaign' || mode === 'endless'); // the filter it was opened with
+  return { href: filtered ? b.href.replace('/crates', `/crates${filterQuery()}`) : b.href, label: t(b.label) };
 };
 
 /** The name a copy of a level gets in the editor. */
@@ -427,7 +428,7 @@ export function Game(props: { level: GameLevel }) {
       <Show when={over()}>{(p) => <OverLevel page={p()} game="crates" onClose={() => { setOver(null); dress(); }} />}</Show>
       <Show when={tutorial()} keyed>{(x) => <TutorialDialog features={x.features} review={x.review} much={x.much} onClose={closeTutorial} />}</Show>
       <Show when={generating()}>
-        <GeneratingDialog settings={endless.nextFor()} onDone={(d) => navigate(`/crates/endless/${d.id}`)} onClose={() => setGenerating(false)} />
+        <MakeLevel make={() => endless.generate(endless.nextFor())} onDone={(d) => navigate(`/crates/endless/${d.id}${filterQuery()}`)} onClose={() => setGenerating(false)} />
       </Show>
     </PlayFrame>
   );

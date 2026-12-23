@@ -1,4 +1,4 @@
-// The Options of an Endless mode: how "New level" makes its levels (the difficulty stands outside, DifficultyRange).
+// The Options of an Endless mode: how "New level" makes its levels (the difficulty stands outside: tier-range.ts).
 // Two ways, each with a choice of its own: 'mix' ("Surprise me") draws a random mix of everything but `off`, 'pick'
 // ("Only my pick") nothing but `pick` (none: plain levels). `size` is two stops counted from 0, as RangeBar's.
 export type EndlessOptions = { mode: 'mix' | 'pick'; off: string[]; pick: string[]; size?: [number, number]; tilings?: string[] };

@@ -930,7 +930,7 @@ purpose, which it does not. When no try holds the bar within 30 seconds, the har
 Master.
 
 In code Extreme is a sixth tier asked of the generator (`EXTREME` in `classify.js`); a rating still has five, and the
-level carries `tier: 5` and `extreme: true`. Only Endless's "Play custom" offers it (not the range of "New level",
-not the editor's Generate, not the server): the level stays on the device and counts as a Master.
+level carries `tier: 5` and `extreme: true`. Only Endless offers it, as the last stop of its difficulty bar (out of the
+range until it is pulled there; until December 2026 it was in "Play custom"; not the editor's Generate, not the server): the level stays on the device and counts as a Master.
 The golden levels did not change: tiers 1 to 5 are made as before.
 

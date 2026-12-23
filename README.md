@@ -357,7 +357,7 @@ Clicking Crates opens the overview (`/crates`) with four tabs:
 - **Levels**: the next level to play on top, below it all levels as one grid in play order. A level can be played once the level before it is completed (or when it was completed itself), so levels added in the middle of the campaign never lock levels a player already reached. Each level shows its difficulty (Easy to Master) when you play it.
 - **Daily**: one level a day, the same for everyone (see "Daily challenges" below). While today's level is not solved,
   a reminder sits on top of the other tabs.
-- **Endless**: randomly generated levels in your browser (a web worker, `endless-worker.js`), newest first, loaded lazily so the list can grow long, with all generated levels kept for replaying. "New level" prefers hard to master levels with the occasional easy or medium one. "Customize" sets size, difficulty and required features. Levels are stored in `localStorage` (the newest 1500 are kept); each one is solvable by construction and verified before you get it.
+- **Endless**: randomly generated levels in your browser (a web worker, `endless-worker.js`), newest first, loaded lazily so the list can grow long, with all generated levels kept for replaying. "New level" makes one of a difficulty within the range on the bar, as **Options** say: the sizes, and the features, either a random mix of those that may come ("Surprise me") or nothing but the ones picked ("Only my pick"). The same goes for "New level" after a win. The page and its Options are shared by the three games (`web/src/shared/hub/Endless.tsx`, `OptionsDialog.tsx`; a game fills them in `web/src/<game>/ui/endless.tsx`). Levels are stored in `localStorage` (the newest 1500 are kept); each one is solvable by construction and verified before you get it.
 
 - **Workshop**: the player's own levels and the levels other players shared (see "Level editor" below).
 
@@ -566,7 +566,7 @@ gap (a casual game).
 
 The overview has the four tabs of every game: **Levels** (the campaign), **Challenges** (the daily challenges and the
 holiday levels: `docs/game-frame.md`; and **Rush**, `#rush`, `ui/Rush.tsx`), **Endless** (levels made on the spot in web
-workers, of a chosen difficulty, kept on the device: `core/endless-gen.js`, `state/endless.ts`; and **Zen**, `#zen`,
+workers, of a chosen difficulty and with the special bubbles its Options allow, kept on the device: `core/endless-gen.js`, `state/endless.ts`; and **Zen**, `#zen`,
 `ui/Zen.tsx`, which had a tab of its own until 1.10.0: `state/zen-moved.ts` tells those who played it before) and
 **Workshop**. Zen and Rush play a
 board without end (`core/arcade.js`): segments of rows come from above while the ceiling is still far off screen, each
@@ -704,9 +704,9 @@ first ask for it. Only the guide works a step out like this: a tip shows where t
 the player carries the idea over.
 
 The overview has four tabs: **Levels** (the campaign), **Challenges** (the daily challenges and the holiday levels:
-`docs/game-frame.md`; and **Legacy**, the levels from before the difficulty was reworked, below), **Endless** (levels made on the spot in a web worker, of a chosen difficulty and with features
-drawn by chance, or chosen in "Play custom" with the comb's size: `core/endless.js`) and **Workshop**. "Play custom"
-also has **Extreme**, a difficulty above Master that only Endless has: a level rated Master with more harder steps
+`docs/game-frame.md`; and **Legacy**, the levels from before the difficulty was reworked, below), **Endless** (levels made on the spot in a web worker, of a chosen difficulty, with the
+cells, the sizes and the clues its Options allow: `core/endless.js`) and **Workshop**. Its difficulty bar ends in
+**Extreme**, a difficulty above Master that only Endless has (out of the range until it is pulled there): a level rated Master with more harder steps
 than a Master (three of the hardest grade at least), which may follow each other directly, always with every kind of
 clue (`EXTREME` in `core/classify.js`).
 

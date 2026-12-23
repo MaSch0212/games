@@ -13,7 +13,7 @@ const setup = () => {
 };
 beforeEach(() => localStorage.clear());
 
-test('"New level" aims at a tier from the range with special bubbles by chance; "Play custom" sends its choice', async () => {
+test('"New level" aims at a tier from the range with special bubbles by chance; a choice made by hand is sent as it is', async () => {
   const { e, workers, sent, answer } = setup();
   e.setRange([4, 4]);
   const job = e.generate(e.random());

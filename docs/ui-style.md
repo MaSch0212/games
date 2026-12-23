@@ -337,6 +337,22 @@ The first of a leaderboard on a game's page, and the player's own place below th
 view asks once (`useBoard('bubbles-rush')`), so the card can change its place with the layout. `places`: 3 on a phone, 5 on an upright tablet, 7
 beside a column. `quiet` on phones: without a connection it shows nothing there, a card says so on larger screens. The three medals are `--ui-medal-1` to `-3`.
 
+### `Endless`
+
+The Endless tab's levels (`endlessView`): the difficulty bar, New level and Options in one card, below or beside it the levels made so far,
+newest first. A game gives its store, its difficulties (one after Master is marked with a flame) and what its Options hold. What differs
+from the start shows: a gold edge and a dot on Options, and a line that says what is set, with Reset.
+
+### `OptionsDialog`
+
+How new levels are made: cells, size and the special things they may have, each a tile with its picture. "Surprise me" and "Only my pick" keep
+a choice of their own. Nothing counts until Save. In two columns where there is room, unless the things are all there is.
+
+### `MakeLevel`
+
+While a level is being made: Pim, a bar that runs, Cancel. No level found: it says so and offers another try. Leaving it stops the work. For
+every place that makes a level, never an `alert`.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and

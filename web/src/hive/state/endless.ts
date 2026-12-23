@@ -1,7 +1,7 @@
 // Hive Endless: the generated levels (kept on this device), the difficulty range and the Options of
 // "New level", and generation in web workers. Results live in the normal save, keyed by level id.
 import { createSignal } from 'solid-js';
-import { rangeOf, tierIn, type TierRange } from '../../shared/DifficultyRange';
+import { rangeOf, tierIn, type TierRange } from '../../shared/tier-range';
 import { featuresFrom, optionsOf, sizeIn, type EndlessOptions } from '../../shared/hub/options';
 import { uuid } from '../../shared/uuid';
 import { labelOf } from '../core/legacy.js';
@@ -15,7 +15,7 @@ export type Difficulty = 'mixed' | 'easy' | 'medium' | 'hard' | 'expert' | 'mast
 export type BoardSize = 'auto' | 'small' | 'medium' | 'large' | 'huge';
 /**
  * "New level": a tier from `range` and what the Options say: clues by chance, from `allow` when some are off, or some of
- * `pick` alone (core/endless.js makeEndless), and `sizes`, two stops of SIZES (left out: any). "Play custom":
+ * `pick` alone (core/endless.js makeEndless), and `sizes`, two stops of SIZES (left out: any). `Custom`, a choice made by hand:
  * `difficulty`, `feats` and the comb's `size`. Both: the tilings on.
  */
 export type Custom = { difficulty: Difficulty; feats: string[]; size?: BoardSize };
@@ -91,7 +91,7 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     try {
       const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
       if (s && typeof s === 'object') {
-        // (a store from before Options: its tilings, and the clues of its last "Play custom" wait under "Only my pick")
+        // (a store from before Options: its tilings, and the clues of its last "Play custom", which was there then, wait under "Only my pick")
         const options = optionsOf(s.options ?? { pick: s.custom?.feats, tilings: s.tilings }, CUSTOM, START, SIZES.length);
         return { n: s.n | 0, range: rangeOf(s.range, TOP), options, levels: Array.isArray(s.levels) ? s.levels : [] };
       }

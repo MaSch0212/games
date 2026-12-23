@@ -4,7 +4,7 @@ import { createSignal } from 'solid-js';
 import { featuresFrom, optionsOf, type EndlessOptions } from '../../shared/hub/options';
 import { uuid } from '../../shared/uuid';
 import { CUSTOM, generateLevel, targetTier } from '../core/endless-gen.js';
-import { rangeOf, tierIn, type TierRange } from '../../shared/DifficultyRange';
+import { rangeOf, tierIn, type TierRange } from '../../shared/tier-range';
 import type { BubbleLevel } from '../levels';
 
 const KEY = 'games.bubbles.endless.v1';
@@ -13,7 +13,7 @@ const MAX_LEVELS = 1000; // the oldest levels are dropped beyond this
 export type Difficulty = 'mixed' | 'easy' | 'medium' | 'hard' | 'expert' | 'master';
 /**
  * How a level is made. "New level": `range` (a tier drawn from it) and special bubbles by chance, from `allow` when some
- * are off, or from `pick` alone (the Options; core/endless-gen.js lightCandidate); "Play custom":
+ * are off, or from `pick` alone (the Options; core/endless-gen.js lightCandidate). `Custom`, a choice made by hand:
  * `difficulty` and `feats`, the special bubbles it may have (core/endless-gen.js CUSTOM; none: plain bubbles).
  */
 export type Custom = { difficulty: Difficulty; feats: string[] };
@@ -83,7 +83,7 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     try {
       const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
       if (s && typeof s === 'object') {
-        // (a store from before Options: the special bubbles of its last "Play custom" wait under "Only my pick")
+        // (a store from before Options: the special bubbles of its last "Play custom", which was there then, wait under "Only my pick")
         const options = optionsOf(s.options ?? { pick: s.custom?.feats }, CUSTOM, START);
         return { n: s.n | 0, range: rangeOf(s.range), options, levels: Array.isArray(s.levels) ? s.levels : [] };
       }

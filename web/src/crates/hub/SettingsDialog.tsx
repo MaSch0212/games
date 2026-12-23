@@ -1,11 +1,11 @@
-import { For, onCleanup, Show } from 'solid-js';
+import { For, onCleanup } from 'solid-js';
 import { createStore } from 'solid-js/store';
-import { DIFFICULTIES, FEATURES, SIZES } from '../core/endless-gen.js';
+import { DIFFICULTIES, FEATURES } from '../core/endless-gen.js';
 import { t } from '../i18n';
 import type { EndlessSettings } from '../state/types';
 
-/** The generator settings. `room` (the level editor): the size is that of the editor's room, so it is not offered. */
-export function SettingsDialog(props: { settings: EndlessSettings; room?: { w: number; h: number }; onCancel: () => void; onGenerate: (s: EndlessSettings) => void }) {
+/** The level editor's Generate; the size is that of its room. */
+export function SettingsDialog(props: { settings: EndlessSettings; room: { w: number; h: number }; onCancel: () => void; onGenerate: (s: EndlessSettings) => void }) {
   const [draft, set] = createStore<EndlessSettings>({ ...props.settings, feats: [...props.settings.feats] });
   const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') props.onCancel(); };
   window.addEventListener('keydown', onKey);
@@ -23,12 +23,10 @@ export function SettingsDialog(props: { settings: EndlessSettings; room?: { w: n
   return (
     <div class="overlay">
       <div class="dialog wide">
-        <h2>{props.room ? t('genTitle') : t('customize')}</h2>
+        <h2>{t('genTitle')}</h2>
         <div class="settings-body">
           <h3>{t('setSize')}</h3>
-          <Show when={props.room} fallback={<Seg items={SIZES} prefix="size." on={(v) => draft.size === v} pick={(v) => set('size', v)} />}>
-            {(r) => <p class="muted small">{t('genRoom', { w: r().w, h: r().h })}</p>}
-          </Show>
+          <p class="muted small">{t('genRoom', { w: props.room.w, h: props.room.h })}</p>
           <h3>{t('setDifficulty')}</h3>
           <Seg items={DIFFICULTIES} prefix="diff." on={(v) => draft.difficulty === v} pick={(v) => set('difficulty', v)} />
           <h3>{t('setFeatures')}</h3>

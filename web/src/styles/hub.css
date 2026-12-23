@@ -78,9 +78,7 @@ a.lvl:hover { background: var(--panel-hover); text-decoration: none; }
 
 /* endless */
 .endless-bar { display: flex; gap: 0.5rem; justify-content: center; margin: 0.75rem 0 1.4rem; }
-.seg.tilings.centered { justify-content: center; margin-top: 0.6rem; }
 .endless-bar .primary { padding: 0.65rem 1.4rem; font-size: 1.05rem; }
-#settings-summary { margin: 0 0 1rem; font-size: 0.9rem; }
 .settings-body h3 { margin: 1rem 0 0.4rem; font-size: 0.85rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .settings-body h3:first-child { margin-top: 0; }
 .seg { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -137,32 +135,6 @@ a.lvl:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--press); }
 .view-switch { display: flex; justify-content: center; margin: 0 auto 1rem; width: fit-content; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 3px; }
 .view-switch button { border: 0; border-radius: 999px; padding: 0.3rem 1rem; background: transparent; min-width: 0; }
 .view-switch button[aria-pressed="true"] { background: var(--btn-top-hover); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--line-strong); font-weight: 600; }
-/* shared/DifficultyRange.tsx: which tiers "New level" draws from. A slot with each tier's dots, the chosen span filled;
-   two range inputs on it whose handles (rings, --knob wide) sit on the stops: a stop is at --knob/2 + (100% - --knob) * --at */
-.diff-range { --knob: 30px; max-width: 420px; margin: 0.8rem auto 0.4rem; padding: 0 0.6rem; }
-.diff-range-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; font-size: 0.9rem; margin-bottom: 0.35rem; }
-.diff-range-slot { position: relative; height: 30px; border-radius: 999px; background: rgba(0, 0, 0, 0.35);
-  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.06), 0 1px 0 rgba(255, 255, 255, 0.05); }
-.diff-range-fill { position: absolute; top: 3px; bottom: 3px; border-radius: 999px; background: linear-gradient(180deg, #fff3c4, #ffe07a); /* paler than the Hard dot (the accent), so it shows */
-  box-shadow: 0 0 10px rgba(255, 181, 71, 0.35);
-  left: calc((100% - var(--knob)) * var(--from) + 3px); right: calc((100% - var(--knob)) * (1 - var(--to)) + 3px); }
-.diff-range-stop { position: absolute; top: 0; height: 100%; width: var(--knob); left: calc((100% - var(--knob)) * var(--at));
-  left: round(nearest, calc((100% - var(--knob)) * var(--at)), 1px); /* whole pixels: a fraction draws the handle lopsided */ display: flex;
-  align-items: center; justify-content: center; padding: 0; background: none; border: none; box-shadow: none; border-radius: 999px; cursor: pointer; }
-.diff-range-stop i { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--tier); opacity: 0.55; }
-/* in the filled span: with a dark ring, so the colour stands out from the yellow */
-.diff-range-stop.on i { opacity: 1; box-shadow: 0 0 0 2px #2a1d05; }
-.diff-range-stop[data-tier="1"] { --tier: #5ed39a; } .diff-range-stop[data-tier="2"] { --tier: #7ec8ff; } .diff-range-stop[data-tier="3"] { --tier: #ffb547; }
-.diff-range-stop[data-tier="4"] { --tier: var(--danger); } .diff-range-stop[data-tier="5"] { --tier: #c58bff; }
-/* the inputs are only for the keyboard and screen readers: the slot takes the pointer */
-.diff-range-slot { touch-action: pan-y; cursor: pointer; }
-.diff-range input[type="range"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
-/* an end's handle: the dot itself with a light border (and a dark ring inside it), whole pixels only, so it stays
-   round and centred; the negative margin keeps its place in the stop */
-.diff-range-stop.from i, .diff-range-stop.to i { box-sizing: content-box; width: 14px; height: 14px; margin: -6px; border: 6px solid #fffaf0;
-  opacity: 1; box-shadow: inset 0 0 0 2px #2a1d05, 0 0 0 1px rgba(0, 0, 0, 0.3), 0 3px 8px rgba(0, 0, 0, 0.35); }
-.diff-range:has(input:first-of-type:focus-visible) .diff-range-stop.from i,
-.diff-range:has(input:last-of-type:focus-visible) .diff-range-stop.to i { outline: 2px solid var(--text); outline-offset: 2px; }
 /* phones: the head links take more room than the back button, so the sides are as wide as they need and the title is
    centred in what is left (on the narrowest screens a tag beside it, such as Beta, goes under it) */
 @media (max-width: 520px) {

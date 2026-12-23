@@ -1002,6 +1002,8 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   return {
     /** The play state to show (the caller's object; call again after changing it outside reveal/miss). */
     load(p) { play = p; dirty = true; loop(); },
+    /** Draws the board at once, not with the next frame: for a picture of it (scene-pictures.ts). */
+    drawNow() { if (ctx && lctx) draw(); },
     /** Cell c was opened right: the cap lifts off, a bee flies to it (honey). */
     reveal(c) {
       dirty = true;

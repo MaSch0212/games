@@ -17,7 +17,7 @@ import { isKnownLayout } from '../state/known';
 import { mine, type PublishResult } from '../state/mine';
 import { leftHanded } from '../state/prefs';
 import { generateRaw, type Generated } from '../state/endless';
-import { GeneratingDialog } from '../GeneratingDialog';
+import { MakeLevel } from '../../shared/hub/MakeLevel';
 import { SettingsDialog } from '../hub/SettingsDialog';
 import type { EndlessSettings } from '../state/types';
 import { levelPicture, tileSwatches } from './pictures';
@@ -507,7 +507,7 @@ function Editor(props: { id: string | null; onCreated: (id: string) => void }) {
         <SettingsDialog settings={genSettings()} room={{ w: width(), h: height() }} onCancel={() => setGenSetup(false)} onGenerate={startGenerating} />
       </Show>
       <Show when={generating()}>
-        {(s) => <GeneratingDialog<Generated> settings={s()} generate={(g) => generateRaw({ ...g, w: width(), h: height() })}
+        {(s) => <MakeLevel make={() => generateRaw({ ...s(), w: width(), h: height() })}
           onDone={generated} onClose={() => setGenerating(null)} />}
       </Show>
       <Show when={publishing()}>

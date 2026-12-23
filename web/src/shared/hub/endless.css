@@ -1,0 +1,16 @@
+.ui-card.ui-new-level { display: flex; flex-direction: column; gap: 14px; padding: 16px 16px 18px; }
+.ui-new-level-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.ui-new-level-buttons .ui-btn { flex: 1 1 auto; min-height: 52px; padding: 0 12px; white-space: nowrap; }
+.ui-new-level-buttons .ui-btn.ui-gold { flex-grow: 1.3; font-size: 17px; }
+/* something differs from the start: a gold edge and a dot */
+.ui-btn.ui-options-set { position: relative; border: 2px solid var(--ui-accent); }
+.ui-options-dot { position: absolute; right: 10px; top: -5px; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--ui-card-bottom); border-radius: 50%; background: var(--ui-accent); }
+.ui-new-level-set { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -2px 0 -6px; color: var(--ui-text-2); font-size: 15px; font-weight: 600; line-height: 1.25; }
+.ui-new-level-set > span { min-width: 0; overflow-wrap: break-word; }
+.ui-new-level-set .ui-btn { flex: none; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+.ui-new-level-note { margin: 0 4px; color: var(--ui-text-2); font-size: 15px; font-weight: 500; }
+/* an upright tablet: the bar and the buttons side by side, across the page */
+[data-layout="tablet"] .ui-card.ui-new-level { grid-column: 1 / -1; flex-flow: row wrap; align-items: flex-end; gap: 14px 24px; }
+[data-layout="tablet"] .ui-new-level .ui-range { flex: 1 1 300px; }
+[data-layout="tablet"] .ui-new-level-buttons { flex: 1 1 260px; }
+[data-layout="tablet"] .ui-new-level-set { flex: 1 0 100%; }

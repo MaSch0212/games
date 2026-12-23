@@ -2,7 +2,7 @@
 // level", and generation through a web worker. Best scores and the flawless flag live in the normal save, keyed by level id.
 import { createSignal } from 'solid-js';
 import { DIFFICULTIES, FEATURES, generateLevel, SIZES, targetTier } from '../core/endless-gen.js';
-import { rangeOf, tierIn, type TierRange } from '../../shared/DifficultyRange';
+import { rangeOf, tierIn, type TierRange } from '../../shared/tier-range';
 import { featuresFrom, optionsOf, sizeIn, type EndlessOptions } from '../../shared/hub/options';
 import { uuid } from '../../shared/uuid';
 import type { EndlessSettings, LevelDef } from './types';
@@ -95,7 +95,7 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     try {
       const s = JSON.parse((storage ?? localStorage).getItem(KEY)!);
       if (s && typeof s === 'object') {
-        // (a store from before Options: the features of its last "Play custom" wait under "Only my pick")
+        // (a store from before Options: the features of its last "Play custom", which was there then, wait under "Only my pick")
         const options = optionsOf(s.options ?? { pick: s.settings?.feats }, FEATURES, START);
         return { n: s.n | 0, levels: Array.isArray(s.levels) ? s.levels : [], range: rangeOf(s.range), options };
       }
@@ -141,6 +141,8 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     options: (): EndlessOptions => { version(); return optionsOf(store.options, FEATURES, START); },
     setOptions(o: EndlessOptions) { store.options = optionsOf(o, FEATURES, START); persist(); },
     count: () => { version(); return store.levels.length; },
+    /** All of them, newest first. */
+    list: (): LevelDef[] => { version(); return store.levels.slice().reverse(); },
     /** Newest first, from `offset`, at most `limit` entries (lazy list). */
     page: (offset: number, limit: number) => store.levels.slice().reverse().slice(offset, offset + limit),
     find: (id: string) => store.levels.find((l) => l.id === id) ?? null,

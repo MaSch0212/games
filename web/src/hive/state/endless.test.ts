@@ -14,7 +14,7 @@ const setup = () => {
 };
 beforeEach(() => localStorage.clear());
 
-test('"New level" aims at a tier from the range; "Play custom" sends its features; both are kept, newest first', async () => {
+test('"New level" aims at a tier from the range; a choice made by hand sends its features; both are kept, newest first', async () => {
   const { e, sent, answer } = setup();
   e.setRange([4, 4]);
   const job = e.generate(e.random());
@@ -34,7 +34,7 @@ test('"New level" aims at a tier from the range; "Play custom" sends its feature
   expect(createEndless(localStorage, fake).range()).toEqual([4, 4]);
 });
 
-test('"Play custom" with a size and Extreme: both go to the worker, and an Extreme is named so', async () => {
+test('a choice made by hand with a size and Extreme: both go to the worker, and an Extreme is named so', async () => {
   const { e, sent, answer } = setup();
   const job = e.generate({ difficulty: 'extreme', feats: [], size: 'huge' });
   expect(sent(0)).toMatchObject({ tier: 6, size: 'huge' });

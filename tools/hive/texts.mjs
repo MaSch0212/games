@@ -83,10 +83,10 @@ own('Hint', 'The campaign introduces them one at a time. Play it first to learn 
 own('Buttons', 'To the campaign · Play anyway', 'Zur Kampagne · Trotzdem spielen');
 group('Campaign overview');
 row('lesson', 'A lesson tile (tooltip)'); row('lessonsEnd', 'The line after the introduction');
-group('Endless, "Play custom"');
-row('label.extreme', 'Difficulty'); row('extremeHint', 'Under Extreme'); row('setSize', 'Heading');
-for (const k of ['size.auto', 'size.small', 'size.medium', 'size.large', 'size.huge']) row(k, 'Size');
-row('sizeAuto', 'Under Auto'); row('sizeHint', 'Under a chosen size');
+group('Endless and its Options');
+row('label.extreme', 'Difficulty'); row('extremeHint', 'In Options, when the difficulty reaches Extreme');
+for (const k of ['size.small', 'size.medium', 'size.large', 'size.huge']) row(k, 'Size');
+row('linesAlong', 'Under a pick of line runs without line clues'); row('linesNeeded', 'With line clues taken out');
 group('Challenges, Legacy');
 row('viewLegacy', 'View'); row('legacyIntro', 'Intro'); row('legacy.campaign', 'Part'); row('legacy.daily', 'Part'); row('legacy.holiday', 'Part');
 row('legacyPick', 'Pick'); row('legacyAll', 'Pick'); row('legacyWon', 'Count'); row('label.unfair', 'Mark'); row('legacyKind', 'Level page');

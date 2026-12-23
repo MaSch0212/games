@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { rangeOf } from './DifficultyRange';
+import { rangeOf } from './tier-range';
 
 test('a stored range: two tiers, the lower first, else the full range', () => {
   expect(rangeOf([2, 4])).toEqual([2, 4]);

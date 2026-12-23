@@ -1,7 +1,6 @@
 import { render, screen, fireEvent, cleanup } from '@solidjs/testing-library';
 import { Route, Router } from '@solidjs/router';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { GeneratingDialog } from '../GeneratingDialog';
 
 const levels = ['a', 'b', 'c'].map((id) => ({ id, rows: ['#'], par: 3, score: 1, tier: 1, label: 'Easy', mech: [] }));
 
@@ -38,20 +37,4 @@ test('"Not 3 stars" hides finished and locked levels, and the address keeps it',
   await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Not 3 stars' }).getAttribute('aria-pressed')).toBe('false'));
   expect(hrefs()).toEqual(['/crates/level/1', '/crates/level/2', null]);
   expect(window.location.search).toBe('');
-});
-
-test('leaving the generating dialog cancels the job and reports nothing', async () => {
-  let resolve!: (v: null) => void;
-  const cancel = vi.fn(() => resolve(null));
-  const onDone = vi.fn(), onClose = vi.fn();
-  const alert = vi.fn();
-  vi.stubGlobal('alert', alert);
-  const view = render(() => (
-    <GeneratingDialog settings={{ size: 'medium', difficulty: 'mixed', feats: [] }} onDone={onDone} onClose={onClose}
-      generate={() => ({ promise: new Promise<null>((r) => { resolve = r; }), cancel })} />
-  ));
-  view.unmount();
-  await Promise.resolve();
-  expect(cancel).toHaveBeenCalled();
-  expect([onDone.mock.calls.length, alert.mock.calls.length]).toEqual([0, 0]);
 });

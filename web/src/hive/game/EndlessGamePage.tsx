@@ -2,7 +2,8 @@
 import { useNavigate, useParams } from '@solidjs/router';
 import { createMemo, createSignal, Show } from 'solid-js';
 import { usePageClass } from '../../shared/page';
-import { GeneratingDialog } from '../GeneratingDialog';
+import { filterQuery } from '../../shared/LevelFilters';
+import { MakeLevel } from '../../shared/hub/MakeLevel';
 import { t } from '../i18n';
 import { endless } from '../state/endless';
 import { Game } from './Game';
@@ -15,15 +16,15 @@ export function EndlessGamePage() {
   const [generating, setGenerating] = createSignal(false);
   return (
     <>
-      <Show when={level()} keyed fallback={<>{queueMicrotask(() => navigate('/hive#endless', { replace: true }))}</>}>
+      <Show when={level()} keyed fallback={<>{queueMicrotask(() => navigate(`/hive${filterQuery()}#endless`, { replace: true }))}</>}>
         {(def) => (
-          <Game def={def} kind={t('endless')} num={t('endlessNo', { n: def.n ?? 0 })} back={{ href: '/hive#endless', label: t('tabEndless') }}
+          <Game def={def} kind={t('endless')} num={t('endlessNo', { n: def.n ?? 0 })} back={{ href: `/hive${filterQuery()}#endless`, label: t('tabEndless') }}
             onNext={() => setGenerating(true)} nextLabel={t('newLevel')} />
         )}
       </Show>
       <Show when={generating()}>
-        <GeneratingDialog settings={endless.nextFor()} onClose={() => setGenerating(false)}
-          onDone={(l) => { setGenerating(false); navigate(`/hive/endless/${l.id}`); }} />
+        <MakeLevel make={() => endless.generate(endless.nextFor())} onClose={() => setGenerating(false)}
+          onDone={(l) => { setGenerating(false); navigate(`/hive/endless/${l.id}${filterQuery()}`); }} />
       </Show>
     </>
   );

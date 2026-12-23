@@ -15,12 +15,13 @@ export type Stop = { name: string; colour?: string; icon?: string };
 /** Two stops, counted from 0, the lower first. */
 export type Range = [number, number];
 
-export const rangeName = (stops: Stop[], [a, b]: Range) => (a === b ? stops[a].name : t('fromTo', { a: stops[a].name, b: stops[b].name }));
+/** `whole`: what the whole bar is called ("Any"), in place of its two ends. */
+export const rangeName = (stops: Stop[], [a, b]: Range, whole?: string) => (whole && a === 0 && b === stops.length - 1 ? whole : a === b ? stops[a].name : t('fromTo', { a: stops[a].name, b: stops[b].name }));
 
 const KNOB = 44; // px: a stop's width; the first and last sit half of it in from the ends (range-bar.css --knob)
 
-/** `label` names the bar; its value in words stands at its right; `names`: every stop's name below it. */
-export function RangeBar(props: { label: string; fromLabel: string; toLabel: string; stops: Stop[]; value: Range; names?: boolean; onChange: (v: Range) => void }) {
+/** `label` names the bar; its value in words stands at its right (`whole`: from the first stop to the last); `names`: every stop's name below it. */
+export function RangeBar(props: { label: string; fromLabel: string; toLabel: string; stops: Stop[]; value: Range; whole?: string; names?: boolean; onChange: (v: Range) => void }) {
   const last = () => props.stops.length - 1;
   const at = (i: number) => String(last() ? i / last() : 0);
   /** Moves one end, never past the other. */
@@ -65,7 +66,7 @@ export function RangeBar(props: { label: string; fromLabel: string; toLabel: str
 
   return (
     <div class="ui-range" role="group" aria-label={props.label} style={{ '--from': at(props.value[0]), '--to': at(props.value[1]) }}>
-      <div class="ui-range-head"><span>{props.label}</span><strong>{rangeName(props.stops, props.value)}</strong></div>
+      <div class="ui-range-head"><span>{props.label}</span><strong>{rangeName(props.stops, props.value, props.whole)}</strong></div>
       <div class="ui-range-slot" ref={slot} onPointerDown={down} onPointerMove={moved} onPointerUp={up} onPointerCancel={up}>
         <div class="ui-range-fill" />
         <For each={props.stops}>

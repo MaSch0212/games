@@ -28,6 +28,13 @@ import { OfflineLine, StateCard } from '../ui/StateCard';
 import { BackButton } from '../page/BackButton';
 import { PageFrame } from '../page/PageFrame';
 import { HolidayEdge, HolidayTop } from '../page/HolidayEdge';
+import { endlessView } from '../hub/Endless';
+import type { AnyLevel, Hub, HubGame } from '../hub/game';
+import { MakeLevel } from '../hub/MakeLevel';
+import { OptionsDialog, type OptionsOf } from '../hub/OptionsDialog';
+import type { EndlessOptions } from '../hub/options';
+import { createLevelFilters } from '../LevelFilters';
+import type { TierRange } from '../tier-range';
 import { HOLIDAYS, HOLIDAY_ICON } from '../holiday';
 import { AppPage } from '../page/AppPage';
 import { BoardCard, type SmallBoard } from '../hub/BoardCard';
@@ -36,6 +43,12 @@ import './ui-page.css';
 const boardOf = (state: 'ok' | 'failed', names: string[]): SmallBoard => {
   const entry = (username: string, i: number) => ({ rank: i + 1, username, score: 298000 - i * 17000, stars: 0, badges: 0, solved: 0 });
   return { id: 'bubbles-rush', on: () => true, state: () => state, retry: () => {}, board: () => ({ game: 'bubbles', mode: 'rush', unit: 'ms', levels: 0, entries: names.map(entry), me: names.length ? { ...entry('Me', 7), me: true } : null }) };
+};
+
+const ENDLESS_START: EndlessOptions = { mode: 'mix', off: [], pick: [], size: [0, 2], tilings: ['hex', 'oct', 'blocks'] };
+const ENDLESS_OPTIONS: OptionsOf = {
+  features: { title: 'Features', items: ['Ice', 'Doors', 'Lasers', 'Keys', 'Holes', 'Paint'].map((name) => ({ id: name.toLowerCase(), name })) },
+  sizes: ['Small', 'Medium', 'Large'], cells: [{ id: 'hex', name: 'Hexagons' }, { id: 'oct', name: 'Octagons' }, { id: 'blocks', name: 'Blocks' }], pictures: () => ({}),
 };
 
 const SECTIONS: { name: string; view: () => JSX.Element }[] = [
@@ -198,6 +211,30 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       <BoardCard of={boardOf('failed', [])} name="Rush" places={3} empty="" />
     </div>
   ) },
+  { name: 'Endless', view: () => {
+    const [options, setOptions] = createSignal<EndlessOptions>({ ...ENDLESS_START, off: ['ice'] }), [range, setRange] = createSignal<TierRange>([2, 6]);
+    const list = [3, 2, 1].map((n) => ({ id: String(n), n }));
+    const view = endlessView('Endless', {
+      store: { options, setOptions, range, setRange, start: ENDLESS_START, list: () => list, random: () => null, generate: () => ({ promise: new Promise<null>(() => {}), cancel: () => {} }) },
+      tiers: ['Easy', 'Medium', 'Hard', 'Expert', 'Master', 'Extreme'], options: ENDLESS_OPTIONS, hint: ([, to]) => (to > 5 ? 'Extreme uses all of them, whatever is chosen.' : undefined),
+    });
+    const game = { path: '/dev/ui', badges: { first: 'Flawless', second: 'Optimal', notSecond: 'Not optimal', goSecond: '' }, result: (l: AnyLevel) => (l.n === 1 ? { stars: 3, first: true } : null), tier: (l: AnyLevel) => ({ tier: l.n, name: 'Easy' }) } as unknown as HubGame;
+    const hub: Hub = { game, filters: createLevelFilters<AnyLevel>((_goal, l) => l.n !== 1), go: () => {}, returned: true };
+    const made = view.make(hub);
+    return <div class="ui-page-cols"><div class="ui-page-stack">{made.aside!()}</div><div>{made.main()}</div></div>;
+  } },
+  { name: 'OptionsDialog, MakeLevel', view: () => {
+    const [open, setOpen] = createSignal<'options' | 'making' | 'failed' | null>(null);
+    const [value, setValue] = createSignal(ENDLESS_START);
+    return (
+      <div class="ui-page-row">
+        <Button onClick={() => setOpen('options')}>Options</Button><Button onClick={() => setOpen('making')}>A level is being made</Button><Button onClick={() => setOpen('failed')}>None found</Button>
+        <Show when={open() === 'options'}><OptionsDialog of={ENDLESS_OPTIONS} value={value()} start={ENDLESS_START} onSave={(o) => { setValue(o); setOpen(null); }} onClose={() => setOpen(null)} /></Show>
+        <Show when={open() === 'making'}><MakeLevel make={() => ({ promise: new Promise<null>(() => {}), cancel: () => {} })} onDone={() => {}} onClose={() => setOpen(null)} /></Show>
+        <Show when={open() === 'failed'}><MakeLevel make={() => ({ promise: Promise.resolve(null), cancel: () => {} })} onDone={() => {}} onClose={() => setOpen(null)} /></Show>
+      </div>
+    );
+  } },
 ];
 
 /** A whole page in the frame: /dev/ui?page */

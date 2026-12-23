@@ -12,7 +12,7 @@ export type LevelDef = {
 };
 
 /**
- * mix: no feats means a random mix of features ("New level"); false, none at all ("Play custom", the editor).
+ * mix: no feats means a random mix of features ("New level"); false, none at all (the editor's Generate).
  * allow, pick: the Options of Endless (core/endless-gen.js configFor).
  */
 export type EndlessSettings = { size: string; difficulty: string; feats: string[]; mix?: boolean; allow?: string[]; pick?: string[] };

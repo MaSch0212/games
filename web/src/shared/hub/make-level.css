@@ -1,0 +1,7 @@
+.ui-making p { margin: 0; }
+.ui-making-run { position: relative; display: block; width: 220px; max-width: 100%; height: 10px; margin: 16px auto 0; border-radius: 5px; overflow: hidden; background: var(--ui-sunken); }
+.ui-making-run i { position: absolute; inset: 0 auto 0 0; width: 41%; border-radius: 5px; background: linear-gradient(var(--ui-gold-top), var(--ui-gold-bottom)); animation: ui-making-run 1.4s ease-in-out infinite alternate; }
+@keyframes ui-making-run { to { transform: translateX(144%); } }
+/* nothing moves: a full bar that glows slowly */
+@media (prefers-reduced-motion: reduce) { .ui-making-run i { width: 100%; animation: ui-making-glow 1.6s ease-in-out infinite alternate; } }
+@keyframes ui-making-glow { from { opacity: 0.35; } }
