@@ -20,7 +20,7 @@ export function EndlessGamePage() {
       <Show when={level()} keyed fallback={<>{queueMicrotask(() => navigate(`/hive${filterQuery()}#endless`, { replace: true }))}</>}>
         {(def) => (
           <Game def={def} kind={t('endless')} num={t('endlessNo', { n: def.n ?? 0 })} back={{ href: `/hive${filterQuery()}#endless`, label: t('tabEndless') }}
-            onNext={() => setGenerating(true)} nextLabel={t('newLevel')} />
+            onNext={() => setGenerating(true)} nextLabel={t('newLevel')} onDevice />
         )}
       </Show>
       <Show when={generating()}>

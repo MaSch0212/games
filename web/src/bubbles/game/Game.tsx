@@ -55,9 +55,10 @@ const fmt = (n: number) => n.toLocaleString(document.documentElement.lang || und
  * kind and num: the level in the head ("Level" "20", "Daily" "23 Dec"); full: num in full; by: its author or its year.
  * onNext: what "Next level" does (none: no such button). back: where the way back leads (the campaign's levels by
  * default). daily: the date of a daily challenge (a win on that day on this device is on time). builtBy: a level a player
- * built (the Workshop): it counts for no achievement, and nobody's results are shown.
+ * built (the Workshop): it counts for no achievement, and nobody's results are shown. onDevice: a level made here
+ * (Endless): the server does not know it, so it has no results of others.
  */
-export function Game(props: { def: BubbleLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean }) {
+export function Game(props: { def: BubbleLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean; onDevice?: boolean }) {
   const def = props.def;
   const navigate = useNavigate();
   const L = loadLevel(def);
@@ -69,7 +70,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
   const [menu, setMenu] = createSignal(false), [over, setOver] = createSignal<LevelPage | null>(null);
   /** which message is open, at its tool; a shot closes it */
   const [note, setNote] = createSignal<'doomed' | 'power' | 'ready' | null>(null);
-  const others = signInEnabled() && !props.builtBy
+  const others = signInEnabled() && !props.builtBy && !props.onDevice
     ? useOthers(() => `/api/bubbles/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => t('pointsN', { n: fmt(r.points ?? 0) }), badges: [t('flawless'), t('optimal')] }, sync) : undefined;
   const [lost, setLost] = createSignal(false);
   // proved that the shots left cannot win any more (core/stuck.js, in a worker, at any number of shots left): the message

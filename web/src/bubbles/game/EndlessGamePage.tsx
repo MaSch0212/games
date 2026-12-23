@@ -21,7 +21,7 @@ export function EndlessGamePage() {
       <Show when={level()} keyed fallback={<>{queueMicrotask(() => navigate(`/bubbles${filterQuery()}#endless`, { replace: true }))}</>}>
         {(def) => (
           <Game def={def} kind={t('endless')} num={t('endlessNo', { n: def.n ?? 0 })} back={back()}
-            onNext={() => setGenerating(true)} nextLabel={t('newLevel')} />
+            onNext={() => setGenerating(true)} nextLabel={t('newLevel')} onDevice />
         )}
       </Show>
       <Show when={generating()}>

@@ -88,11 +88,12 @@ type Wrong = { cell: number; honey: boolean; from: string[]; total: boolean; tec
  * kind and num: the level in the head ("Level" "3", "Daily" "23 Dec"); full: num in full; by: its author or its year.
  * onNext: what "Next level" does (none: no such button). back: where the way back leads. builtBy: a level a player built
  * (the Workshop): it counts for no achievement (the Workshop's own count from its lists), and nobody's results are shown.
+ * onDevice: a level made here (Endless): the server does not know it, so it has no results of others.
  * campaign: a level of the campaign, which teaches: it never asks whether the player would rather learn there first.
  */
-export function Game(props: { def: HiveLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean }) {
+export function Game(props: { def: HiveLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean; onDevice?: boolean }) {
   const def = props.def;
-  const others = signInEnabled() && !props.builtBy
+  const others = signInEnabled() && !props.builtBy && !props.onDevice
     ? useOthers(() => `/api/hive/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => made(r.mistakes ?? 0, r.seconds), badges: [t('flawless'), t('swift')] }, progressSync) : undefined;
   const navigate = useNavigate();
   const board = parse(def);
