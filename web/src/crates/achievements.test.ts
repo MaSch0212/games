@@ -141,6 +141,25 @@ test('repainting counts per box and attempt, and undo takes a paint back', () =>
   expect(again.store.counter(C.repaint)).toBe(3);
 });
 
+test('a level left in the middle keeps how often its boxes were painted, and counts nothing twice', () => {
+  const rows = ['#########', '#@$pqp .#', '#########'];
+  const L = parseLevel(rows), right = DIR_LIST.indexOf('right');
+  const evs: any[] = [];
+  let S = L.start;
+  for (let i = 0; i < 3; i++) { const r = step(L, S, right)!; evs.push(r.ev); S = r.state; }
+  const store = storeWith(world());
+  const t = createAttemptTracker(L, store);
+  t.start();
+  t.resume(false, evs.slice(0, 2)); // painted twice before the level was left
+  expect([store.counter(C.repaint), store.counter(C.slide)]).toEqual([0, 0]); // (counted back then)
+  t.move(evs[2]);
+  expect(store.counter(C.repaint)).toBe(3);
+  t.undo(2); // back to before the second one
+  t.move(evs[1]);
+  t.move(evs[2]);
+  expect(store.counter(C.repaint)).toBe(3);
+});
+
 test('wins count streaks, restarts, the stuck warning and the time of day', () => {
   const store = storeWith(world());
   const t = createAttemptTracker(parseLevel(['#####', '#@$.#', '#####']), store);

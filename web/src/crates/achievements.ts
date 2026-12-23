@@ -424,27 +424,32 @@ export function createAttemptTracker(L: any, store: Achievements = defaultStore)
   // Repaint Job: per box (by the cell it stands on) how often it was painted in this attempt; one entry per move, for undo
   let paints = new Map<number, number>();
   const history: Map<number, number>[] = [];
+  /** Follows a move's box and its paint; tells how often it is painted now. */
+  const paint = (ev: any): number => {
+    history.push(paints);
+    const box = ev.box;
+    if (!box) return 0;
+    const n = (paints.get(box.from) ?? 0) + (ev.paint ? 1 : 0);
+    if (box.from !== box.to || ev.paint) {
+      paints = new Map(paints);
+      paints.delete(box.from);
+      if (!box.consumed && n) paints.set(box.to, n);
+    }
+    return n;
+  };
 
   return {
     /** A move was made; ev is the engine's event (core/engine.js step). */
     move(ev: any) {
       moved = true;
-      history.push(paints);
+      const painted = paint(ev);
       if (ev.teleport || ev.btele) store.bump(C.teleport);
       if (ev.fill) store.bump(C.fill);
       if (ev.lock) store.bump(C.lock);
       if (Array.isArray(ev.path) && ev.path.some((c: number) => L.kind[c] === K.DOOR)) store.bump(C.door);
       const box = ev.box;
       if (box && !ev.pull) store.raise(C.slide, box.path.length - 1 + (box.jump >= 0 ? 1 : 0));
-      if (box) {
-        const n = (paints.get(box.from) ?? 0) + (ev.paint ? 1 : 0);
-        if (box.from !== box.to || ev.paint) {
-          paints = new Map(paints);
-          paints.delete(box.from);
-          if (!box.consumed && n) paints.set(box.to, n);
-        }
-        if (ev.paint) store.raise(C.repaint, n);
-      }
+      if (box && ev.paint) store.raise(C.repaint, painted);
     },
     undo(steps = 1) {
       for (let i = 0; i < steps && history.length; i++) paints = history.pop()!;
@@ -459,8 +464,11 @@ export function createAttemptTracker(L: any, store: Achievements = defaultStore)
       history.length = 0;
     },
     stuck() { stuckSeen = true; },
-    /** An attempt that was left in the middle goes on; what its moves counted has been counted. */
-    resume(wasStuck: boolean) { moved = true; stuckSeen = wasStuck; },
+    /**
+     * An attempt that was left in the middle goes on, after its moves `evs` (as `move` takes them): what they counted has
+     * been counted, only how often each box is painted is worked out again.
+     */
+    resume(wasStuck: boolean, evs: any[] = []) { moved = true; stuckSeen = wasStuck; evs.forEach(paint); },
     wasStuck: () => stuckSeen,
     win(w: { def: LevelDef; moves: number; usedUndo: boolean; usedTip: boolean; flawless: boolean; hour?: number }) {
       const flawlessRun = w.flawless ? store.local(C.flawlessStreak) + 1 : 0;

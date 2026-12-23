@@ -221,8 +221,9 @@ export function Game(props: { level: GameLevel }) {
     setTipUsed(false);
     session.restart();
     tracker?.start();
-    const back = resume ? play.load(def.id, (data) => { const k = data as Kept; return k.rows === rowsKey && session.resume(k) ? k : null; }) : null;
-    if (back) { setTipsTaken(Number(back.tips) || 0); setTipUsed(back.tips > 0); tracker?.resume(!!back.stuck); } else play.clear(def.id);
+    const replayed: any[] = [];
+    const back = resume ? play.load(def.id, (data) => { const k = data as Kept; return k.rows === rowsKey && session.resume(k, (ev) => replayed.push(ev)) ? k : null; }) : null;
+    if (back) { setTipsTaken(Number(back.tips) || 0); setTipUsed(back.tips > 0); tracker?.resume(!!back.stuck, replayed); } else play.clear(def.id);
     setPullMode(false);
     setExperimentWon(false);
     if (!experiment) detector.init(session.L, def.rows);

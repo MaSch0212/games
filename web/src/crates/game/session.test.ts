@@ -29,7 +29,9 @@ test('a level in play is kept as its moves and comes back with its undo history'
   s.undo();
   s.move('right');
   const back = createSession(corridor);
-  expect(back.resume(s.steps())).toBe(true);
+  const evs: unknown[] = [];
+  expect(back.resume(s.steps(), (ev) => evs.push(ev))).toBe(true);
+  expect(evs).toHaveLength(1);
   expect([back.moves(), back.canUndo(), back.usedUndo(), back.state()]).toEqual([1, true, true, s.state()]);
   back.undo();
   expect(back.state()).toEqual(back.L.start);

@@ -63,10 +63,10 @@ export function createSession(def: LevelDef) {
     },
     restart,
     steps: (): Steps => ({ moves: letters, undone: usedUndo() }),
-    /** Plays kept steps again. false: they do not fit this level (or solve it), and it starts fresh. */
-    resume(steps: Steps): boolean {
+    /** Plays kept steps again; `onMove` gets the event of each. false: they do not fit this level (or solve it), and it starts fresh. */
+    resume(steps: Steps, onMove?: (ev: any) => void): boolean {
       restart();
-      const fits = typeof steps.moves === 'string' && [...steps.moves].every((c) => { const dir = DIR_OF[c.toLowerCase()]; return dir && move(dir, c !== c.toLowerCase()); });
+      const fits = typeof steps.moves === 'string' && [...steps.moves].every((c) => { const dir = DIR_OF[c.toLowerCase()]; const ev = dir && move(dir, c !== c.toLowerCase()); if (ev) onMove?.(ev); return !!ev; });
       if (!fits || won()) { restart(); return false; }
       setUsedUndo(!!steps.undone);
       return true;
