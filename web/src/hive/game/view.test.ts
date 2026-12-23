@@ -28,6 +28,17 @@ test('on a phone the honey sign keeps its corner free', () => {
   r.destroy();
 });
 
+test('on a tablet and a desktop Pim is large, and at rest no cell is under him or his sign', () => {
+  for (const [w, h] of [[820, 1180], [1180, 820], [1440, 900]]) {
+    const r = show(w, h);
+    r.setInsets({ top: 88, right: 0, bottom: 0, left: 0 });
+    const sign = r.signBox();
+    expect(sign.right - sign.left, `${w}`).toBeGreaterThan(170);
+    for (const [x, y] of cells(r)) expect(x < sign.right && y > sign.top, `${w}: ${x},${y}`).toBe(false);
+    r.destroy();
+  }
+});
+
 test('enlarged, any cell can be moved into the room', () => {
   const r = show(390, 844);
   r.setInsets(room);

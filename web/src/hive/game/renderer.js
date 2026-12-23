@@ -48,7 +48,7 @@ const TAB_SIDE = 0.16;
 /** Pausing and resuming: the board fades between its play and its bare shape. */
 const FADE_MS = 450;
 /** Pim's tile, CSS pixels (he stands in the stage's lower left corner, over the board): grows with the stage. */
-const PIM_MIN = 64, PIM_MAX = 96;
+const PIM_MIN = 64, PIM_MAX = 148, PIM_OF = 0.162; // (of the stage's shorter side)
 /** The largest a cell is drawn to fit (its radius, CSS pixels): small levels do not fill the screen with huge cells. */
 const FIT_MAX = 57, FIT_SMALL = 40; // in a play area; in the help's and the editor's boards
 /** The most a cell grows when zoomed in, CSS pixels across. */
@@ -311,7 +311,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
     const mid = W > 1 && zoom !== 1 ? [x0 + (IL + (W - IL - IR) / 2 - ox) / unit(), y0 + (IT + (H - IT - IB) / 2 - oy) / unit()] : null;
     // the layout size, not the box on screen: a help card sliding in is scaled for a moment, and its scene would keep that size
     W = Math.max(1, stage.clientWidth); H = Math.max(1, stage.clientHeight);
-    PIM = Math.round(Math.min(PIM_MAX, Math.max(PIM_MIN, Math.min(W, H) * 0.1))); PR = PIM * 0.33; PX = 10 + PIM * 0.42;
+    PIM = Math.round(Math.min(PIM_MAX, Math.max(PIM_MIN, Math.min(W, H) * PIM_OF))); PR = PIM * 0.33; PX = 10 + PIM * 0.42;
     const dpr = pixelRatio();
     for (const cv of [canvas, layer]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
     canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
