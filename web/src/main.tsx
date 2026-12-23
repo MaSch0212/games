@@ -6,6 +6,7 @@ import { watchScores } from './shared/scores';
 import { registerApp } from './shared/pwa';
 import { watchHoliday } from './shared/holiday';
 import { watchTheme } from './shared/theme';
+import { watchLayout } from './shared/layout';
 import { watchAudio } from './shared/audio';
 import { watchForUpdates } from './crates/state/levels';
 import { watchOutbox } from './crates/state/ratings';
@@ -20,6 +21,7 @@ import { watchAchievements } from './achievements/watch';
 import { watchPlayTime } from './shared/playtime';
 
 watchTheme();
+watchLayout();
 watchAudio();
 watchHoliday();
 render(() => <App />, document.getElementById('app')!);
