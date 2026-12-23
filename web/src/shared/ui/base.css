@@ -3,3 +3,5 @@
 /* over a board, where nothing scrolls by a finger, what lies over it still does */
 :is(.ui-drawer-in, .ui-dialog, .ui-menu-in), :is(.ui-drawer-in, .ui-dialog, .ui-menu-in) :not(input) { touch-action: pan-y; }
 .ui-unseen { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.ui-i:has(> use[href$='#play']) { fill: currentColor; }

@@ -8,7 +8,11 @@ import { createEffect, createMemo, createSignal, For, type JSX, on, onCleanup, o
 const OVERSCAN = 4; // rows drawn above and below the screen
 const PROBE = 48; // tiles drawn to measure the grid on: a few rows at any width
 
-export function VirtualGrid<T>(props: { items: T[]; class: string; id?: string; children: (item: T) => JSX.Element }) {
+/** Where a tile is on the screen, whether it is drawn or not; null while the grid is not measured. */
+export type GridPlace = (index: number) => { top: number; height: number } | null;
+
+/** `place` gets a function that tells where the tile of an item is. */
+export function VirtualGrid<T>(props: { items: T[]; class: string; id?: string; place?: (f: GridPlace) => void; children: (item: T) => JSX.Element }) {
   let box!: HTMLDivElement, grid!: HTMLDivElement;
   const [cols, setCols] = createSignal(0); // 0: not measured yet
   const [probe, setProbe] = createSignal(true); // not measured yet: the first PROBE tiles only (false: could not, all)
@@ -47,6 +51,7 @@ export function VirtualGrid<T>(props: { items: T[]; class: string; id?: string; 
   function remeasure() { setCols(0); setProbe(true); setRange([0, Infinity]); requestAnimationFrame(() => { if (measure()) update(); else setProbe(false); }); }
 
   onMount(() => {
+    props.place?.((i) => (cols() && i >= 0 && i < props.items.length ? { top: box.getBoundingClientRect().top + Math.floor(i / cols()) * rowH(), height: rowH() - gap() } : null));
     // the probe tiles are on the page now: measure them, or draw all where there is no layout
     if (measure()) update(); else setProbe(false);
     let frame = 0;

@@ -1,0 +1,25 @@
+.ui-card.ui-today { display: flex; align-items: center; gap: var(--ui-s3); min-height: 62px; padding: 8px 12px 10px 14px; border-radius: 16px; }
+:is([data-layout="tablet-side"], [data-layout="desktop"]) .ui-card.ui-today { min-height: 72px; }
+.ui-today > .ui-i { flex: none; color: var(--ui-accent-text); }
+.ui-today-text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; line-height: 1.2; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; }
+.ui-today-text strong { color: var(--ui-text); font-size: var(--ui-f); font-weight: 700; }
+.ui-flame { display: inline-flex; align-items: center; gap: 5px; color: var(--ui-flame); }
+.ui-flame .ui-i { width: 15px; height: 15px; }
+.ui-next-result { display: flex; align-items: center; gap: 7px; margin-top: 6px; }
+
+.ui-card.ui-totals { display: flex; padding: 14px 6px 16px; border-radius: 18px; }
+.ui-totals > span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.15; text-align: center; }
+.ui-totals > span + span { border-left: 1px solid var(--ui-line); }
+.ui-totals b { display: flex; align-items: center; gap: 7px; font-size: 21px; font-weight: 700; }
+.ui-totals .ui-i { width: 20px; height: 20px; }
+.ui-total-stars { color: var(--ui-tier-3-text); } .ui-total-stars .ui-i { fill: var(--ui-star); color: var(--ui-star); }
+.ui-total-first { color: var(--ui-tier-3-text); }
+.ui-total-second { color: var(--ui-info-text); }
+/* an upright tablet: the next level on the left, the rest stacked beside it */
+[data-layout="tablet"] .ui-page-aside > .ui-level-card { grid-row: span 2; }
+
+.ui-testing { display: flex; align-items: center; gap: var(--ui-s2); margin: 0; color: var(--ui-text-2); font-size: var(--ui-f-small); }
+.ui-testing > span { flex: 1; }
+.ui-hub-views { display: flex; justify-content: center; }
+:is([data-layout="phone-side"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-hub-views { justify-content: flex-start; }
+[data-layout="tablet"] .ui-page-aside > :is(.ui-hub-views, .ui-testing) { grid-column: 1 / -1; }

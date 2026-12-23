@@ -100,7 +100,7 @@ function DayCell(props: { date: string; level: HiveDaily | null; today: string }
   );
 }
 
-function DailyTab() {
+export function DailyTab() {
   onMount(() => void refreshDaily());
   const today = localToday(now());
   const todays = () => todaysDaily(today);
@@ -184,7 +184,7 @@ function DailyTab() {
 }
 
 /** The holiday that is on (its board, also on top of the Levels tab), then the holidays that are over. */
-function HolidaysTab() {
+export function HolidaysTab() {
   onMount(() => void refreshHolidays());
   const today = localToday(now());
   const any = () => !!holidaySetOn(today) || pastHolidaySets(today).length > 0;

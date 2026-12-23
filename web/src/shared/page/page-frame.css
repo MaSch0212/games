@@ -5,6 +5,9 @@
   --head: calc(var(--top) + 58px); /* the bar's height: what sticks below it starts there */
   box-sizing: border-box; min-height: 100dvh; color: var(--ui-text); font-size: var(--ui-f); line-height: 1.45;
 }
+/* the page lays itself out: nothing of the body's own */
+body:has(.ui-page) { display: block; max-width: none; min-height: 100dvh; margin: 0; padding: 0; }
+html:has(.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keeps clear of the bar and the tabs */
 .ui-bar { position: sticky; top: 0; z-index: var(--ui-z-bar); display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s3); box-sizing: border-box; width: 100%; max-width: none; margin: 0; height: var(--head); padding: var(--top) var(--side) 12px; }
 /* on phones no bar is seen, what scrolls under it fades out */
 .ui-bar::before { content: ''; position: absolute; inset: 0 0 -10px; z-index: -1; background: linear-gradient(var(--ui-bg) 72%, transparent); pointer-events: none; }

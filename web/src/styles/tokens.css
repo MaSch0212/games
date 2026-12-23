@@ -28,7 +28,9 @@
   --ui-violet-top: #a469f5; --ui-violet-bottom: #7437cc; --ui-violet-line: #cfa6ff; --ui-violet-edge: #3b1a70; /* something special is ready */
   --ui-range-top: #fff3c4; --ui-range-bottom: #ffe07a; /* what a bar with two handles covers */
   --ui-card-top: #262d42; --ui-card-bottom: #1b2030; --ui-card-line: #39425c;
-  --ui-card-lit-top: #34406a; --ui-card-lit-bottom: #1f2537;
+  --ui-card-lit-top: #34406a; --ui-card-lit-bottom: #1f2537; --ui-card-lit-mid: #2d3759;
+  --ui-done-top: #2c4a41; --ui-done-bottom: #1f302e; --ui-done-line: #3f7f66; --ui-done-edge: #0f1d1a; /* a level that is solved */
+  --ui-shut: #191d29; --ui-shut-line: #262c3c; --ui-shut-text: #7b849b; /* one that cannot be played yet */
   --ui-panel-top: #2b3350; --ui-panel-bottom: #1e2330; --ui-panel-line: #4a5574; /* dialogs, menus, drawers, messages */
   --ui-bar-top: #262d44; --ui-bar-bottom: #1c2131; --ui-bar-line: #333c55; /* the bar on top of larger screens */
   --ui-title-1: #ffd24a; --ui-title-2: #ff9f43; --ui-title-3: #ff7b9c; --ui-title-4: #c58bff; /* a page's title */
@@ -39,6 +41,8 @@
   --ui-off: #3a4156;             /* unlit bars and stars */
 
   --ui-tier-1: #5ed39a; --ui-tier-2: #7ec8ff; --ui-tier-3: #ffb547; --ui-tier-4: #ff7b7b; --ui-tier-5: #c58bff;
+  --ui-tier-1-text: #5ed39a; --ui-tier-2-text: #7ec8ff; --ui-tier-3-text: #ffb547; --ui-tier-4-text: #ff7b7b; --ui-tier-5-text: #c58bff;
+  --ui-flame: #ffb98a;           /* days in a row */
   --ui-star: #ffc13d; --ui-star-tip: #c9d3e6;
   --ui-badge: #ffd24a; --ui-badge-top: #8fd8ff;
 
@@ -79,7 +83,9 @@
   --ui-gold-bottom: #ffae38; --ui-gold-line: #f0a83a;
   --ui-range-top: #ffd98a; --ui-range-bottom: #ffc55a;
   --ui-card-top: #ffffff; --ui-card-bottom: #f4f6fb; --ui-card-line: #c9d1df;
-  --ui-card-lit-top: #ffffff; --ui-card-lit-bottom: #e6ebfa;
+  --ui-card-lit-top: #ffffff; --ui-card-lit-bottom: #e6ebfa; --ui-card-lit-mid: #f6f8fe;
+  --ui-done-top: #f2fbf6; --ui-done-bottom: #dcf1e5; --ui-done-line: #8fd3b0; --ui-done-edge: #a9d6bd;
+  --ui-shut: #e4e8f0; --ui-shut-line: #d3d9e5; --ui-shut-text: #6b7488;
   --ui-panel-top: #ffffff; --ui-panel-bottom: #eaeef6; --ui-panel-line: #c2cad9;
   --ui-bar-top: #ffffff; --ui-bar-bottom: #f1f4fa; --ui-bar-line: #d5dbe7;
   --ui-title-1: #d97e00; --ui-title-2: #e8590c; --ui-title-3: #d6336c; --ui-title-4: #8e44d6;
@@ -89,6 +95,8 @@
   --ui-off: #cdd3df;
 
   --ui-tier-1: #2bb673; --ui-tier-2: #3a9be8; --ui-tier-3: #f29d16; --ui-tier-4: #e5484d; --ui-tier-5: #9b5de5;
+  --ui-tier-1-text: #13734a; --ui-tier-2-text: #1668a3; --ui-tier-3-text: #a05500; --ui-tier-4-text: #c42f2f; --ui-tier-5-text: #7a2fc0;
+  --ui-flame: #b4480f;
   --ui-star: #f7ab05; --ui-star-tip: #9aa6bd;
   --ui-badge: #f0b400; --ui-badge-top: #1f8fd6;
 

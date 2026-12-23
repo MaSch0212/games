@@ -1,0 +1,34 @@
+// Bubbles in the shared overview (shared/hub/game.ts).
+import { testing } from '../../crates/state/testing';
+import { now } from '../../shared/holiday';
+import type { HubGame } from '../../shared/hub/game';
+import { CHAPTERS } from '../core/features.js';
+import { HelpDialog } from '../game/HelpDialog';
+import { levelPicture } from '../game/level-picture';
+import { t, tr } from '../i18n';
+import { LEVELS } from '../levels';
+import { localToday, refreshDaily, streak, todaysDaily } from '../state/daily';
+import { missing } from '../state/filters';
+import { save } from '../state/save';
+import { challenges } from './challenges';
+import { endless } from './endless';
+import { workshop } from './workshop';
+
+/** The special bubbles, the fireflies and the power meter, in the order the campaign brings them. */
+const HELP_FEATURES = CHAPTERS.filter((c) => c !== 'basics');
+
+export const bubbles: HubGame = {
+  id: 'bubbles', title: t('title'), mark: t('beta'), path: '/bubbles',
+  badges: { first: t('flawless'), second: t('optimal'), notSecond: t('hubNotOptimal'), goSecond: t('hubGoOptimal') },
+  done: save.isDone,
+  result: (l) => (save.isDone(l) ? { stars: save.starsOf(l), first: save.flawless(l.id), second: save.optimal(l.id) } : null),
+  tier: (l) => ({ tier: l.tier, name: tr('label.', l.label) }),
+  picture: (l) => levelPicture(l, 280),
+  missing,
+  levels: () => ({ list: () => LEVELS, state: () => 'ok', retry: () => {}, playable: (i) => testing() || save.isPlayable(LEVELS, i), next: () => save.nextUp(LEVELS) }),
+  today: () => { const today = localToday(now()), l = todaysDaily(today); return l && { waiting: !save.isDone(l), solved: save.isDone(l), days: streak(save.onTime, today) }; },
+  refresh: () => void refreshDaily(),
+  challenges, endless, workshop,
+  // the basics and every special bubble met so far (in testing mode, all of them)
+  help: (close) => <HelpDialog basics feats={HELP_FEATURES.filter((f) => testing() || save.seen(f))} review onClose={close} />,
+};

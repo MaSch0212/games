@@ -34,7 +34,7 @@ export function ChallengesTab(props: { view: ChallengesView }) {
 }
 
 /** The holiday that is on (its board, also on top of the Levels tab), then the holidays that are over. */
-function HolidaysTab() {
+export function HolidaysTab() {
   onMount(() => void refreshHolidays());
   const today = localToday(now());
   const any = () => !!holidaySetOn(today) || pastHolidaySets(today).length > 0;

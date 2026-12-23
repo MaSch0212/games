@@ -1,0 +1,33 @@
+// Crates in the shared overview (shared/hub/game.ts).
+import type { HubGame } from '../../shared/hub/game';
+import { TutorialDialog } from '../game/TutorialDialog';
+import { RULES } from '../game/TutorialScene';
+import { levelPicture } from '../editor/pictures';
+import { missing } from '../hub/filters';
+import { YearReview } from '../hub/HolidayCards';
+import { t, tr } from '../i18n';
+import { refreshDaily, streak, todaysDaily } from '../state/daily';
+import { controlsTutorial } from '../state/prefs';
+import { save } from '../state/save';
+import { testing } from '../state/testing';
+import { challenges } from './challenges';
+import { endless } from './endless';
+import { levels } from './levels';
+import { workshop } from './workshop';
+
+export const crates: HubGame = {
+  id: 'crates', title: 'Crates', path: '/crates',
+  badges: { first: t('flawless'), second: t('optimal'), notSecond: t('hubNotOptimal'), goSecond: t('hubGoOptimal') },
+  done: save.isDone,
+  result: (l) => (save.isDone(l) ? { stars: save.starsOf(l), tip: save.assisted(l.id), first: save.flawless(l.id), second: save.optimal(l.id) } : null),
+  tier: (l) => ({ tier: l.tier, name: tr('label.', l.label) }),
+  picture: (l) => levelPicture(l.rows, 300, 220),
+  missing,
+  levels,
+  season: YearReview,
+  today: () => { const l = todaysDaily(); return l && { waiting: !save.isDone(l), solved: save.isDone(l), days: streak(save.onTime) }; },
+  refresh: () => void refreshDaily(),
+  challenges, endless, workshop,
+  // the basics, every feature met so far (in testing mode, all of them) and the controls
+  help: (close) => <TutorialDialog features={['basic', ...Object.keys(RULES).filter((f) => f !== 'basic' && (testing() || save.seen(f))), controlsTutorial()]} review onClose={close} />,
+};
