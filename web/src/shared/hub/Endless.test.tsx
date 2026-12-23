@@ -97,6 +97,6 @@ test('a difficulty past Master is on the bar, and Options say what it means', as
 test('from a level that found no next one the Options open at once, one time', async () => {
   askForOptions();
   open();
-  expect(await screen.findByRole('dialog', { name: 'Options' })).toBeTruthy();
+  expect(await screen.findByRole('dialog', { name: 'Options for new levels' })).toBeTruthy();
   expect(optionsAsked()).toBe(false);
 });
