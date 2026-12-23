@@ -1,16 +1,16 @@
-// What iOS needs from the page to not blur the top of the installed app. Only a real iPhone shows the blur, so this
-// guards the two things it depends on. See https://github.com/rexdotsh/ios-pwa-top-blur
+// What iOS needs from the page so that the installed app reaches under the status bar. Only a real iPhone shows it, so
+// this guards what it depends on. See https://github.com/rexdotsh/ios-pwa-top-blur
 import { expect, test } from 'vitest';
 import html from '../index.html?raw';
 
 const page = new DOMParser().parseFromString(html, 'text/html');
 const meta = (name: string) => page.querySelector(`meta[name="${name}"]`)?.getAttribute('content');
 
-test('no translucent status bar: with it the blur stays whatever the page does', () => {
-  expect(meta('apple-mobile-web-app-status-bar-style') ?? 'default').toBe('default');
+test('the installed app is drawn under the status bar: otherwise iOS fills it with one colour', () => {
+  expect(meta('apple-mobile-web-app-status-bar-style')).toBe('black-translucent');
+  expect(meta('viewport')).toContain('viewport-fit=cover');
 });
 
-test('an element covers the top edge, which iOS takes the status bar colour from', () => {
-  expect(page.body.firstElementChild?.className).toBe('top-strip');
-  expect(meta('viewport')).toContain('viewport-fit=cover');
+test('nothing lies over the top edge', () => {
+  expect(page.body.firstElementChild?.id).toBe('app');
 });
