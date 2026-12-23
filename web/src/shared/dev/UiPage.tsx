@@ -29,6 +29,7 @@ import { ask, QuestionHost } from '../ui/Question';
 import { Bubble } from '../ui/Bubble';
 import { Loading, PimLoading, Skeleton } from '../ui/Loading';
 import { Pim } from '../ui/Pim';
+import { Message } from '../ui/Message';
 import { OfflineLine, StateCard } from '../ui/StateCard';
 import { BackButton } from '../page/BackButton';
 import { PageFrame } from '../page/PageFrame';
@@ -270,6 +271,14 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
     </div>
   ) },
   { name: 'Avatar', view: () => <div class="ui-page-row"><For each={['Lena', 'Aylin', 'jonas', 'Ömer', '7of9', 'Robin']}>{(n) => <Avatar name={n} />}</For><Avatar name="Lena" size={60} /></div> },
+  { name: 'Message', view: () => (
+    <>
+      <Message status icon="sparkles" title="A new version is ready" text="Updating takes a second." cross="Later" onClose={() => {}}>
+        <div class="ui-msg-go"><Button kind="gold" icon="rotate-ccw" onClick={() => {}}>Update now</Button></div>
+      </Message>
+      <br /><Message status icon="alert" look="bad" title="Signing in did not work" text="Nothing is lost. Try again in a moment." cross="Close" onClose={() => {}} />
+    </>
+  ) },
   { name: 'StateCard, Loading', view: () => {
     const [busy, setBusy] = createSignal(true);
     return (

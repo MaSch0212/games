@@ -1,0 +1,23 @@
+/* a message on a page (Message.tsx): its words and what to do about it below each other, beside each other where the card is wide enough */
+.ui-msg-room { container-type: inline-size; }
+.ui-msg { display: grid; gap: 14px; padding: 16px 16px 18px; background: linear-gradient(135deg, var(--ui-card-lit-top), var(--ui-card-lit-bottom) 75%); border-color: var(--ui-panel-line); animation: ui-msg-in var(--ui-t-in) ease-out; }
+@keyframes ui-msg-in { from { opacity: 0; transform: translateY(-14px); } }
+.ui-msg-ok { background: linear-gradient(135deg, var(--ui-done-top), var(--ui-done-bottom) 75%); border-color: var(--ui-done-line); }
+.ui-msg-bad { background: linear-gradient(135deg, var(--ui-lost-top), var(--ui-card-bottom) 75%); border-color: var(--ui-lost-line); }
+.ui-msg-about { display: flex; align-items: flex-start; gap: 14px; padding-right: 36px; min-width: 0; }
+.ui-msg-icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: var(--ui-r-tile); font-size: 19px; color: var(--ui-on-accent); background: linear-gradient(var(--ui-gold-top), var(--ui-gold-bottom)); }
+:is(.ui-msg-ok, .ui-msg-bad, .ui-msg-quiet) .ui-msg-icon { background: var(--ui-sunken); color: var(--ui-info-text); }
+.ui-msg-ok .ui-msg-icon { color: var(--ui-ok-text); }
+.ui-msg-bad .ui-msg-icon { color: var(--ui-danger-text); }
+.ui-msg h2 { margin: 0; font-size: var(--ui-f-card); font-weight: 800; line-height: 1.2; }
+.ui-msg p { margin: 5px 0 0; color: var(--ui-text-2); font-size: 15px; line-height: 1.45; }
+.ui-msg .ui-msg-close { position: absolute; right: 7px; top: 7px; width: 44px; height: 44px; }
+.ui-msg-go { display: flex; }
+.ui-msg-go .ui-btn { min-height: 48px; }
+.ui-msg-go .ui-gold { flex: 1; }
+@container (min-width: 540px) {
+  .ui-msg { display: flex; align-items: center; gap: 24px; padding: 18px 60px 20px 22px; }
+  .ui-msg-about { flex: 1; padding-right: 0; }
+  .ui-msg h2 { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .ui-msg { animation: none; } }

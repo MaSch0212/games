@@ -291,6 +291,12 @@ list with nothing in it; `happy` when the player can fill it himself ("Open the 
 play area (`PlayLoad`). `OfflineLine`, in the same file, on top of a page
 that still works without a connection.
 
+### `Message`
+
+Something a page has to tell or to ask, as a card at its top: how signing in went, a new version (`shared/UpdateMessage.tsx`, on the home page and the games'
+overviews). One at a time, only what was there when the page opened, so nothing moves under a finger. `cross` says in words what closing it means; `status` is
+news, read out by itself; `look` colours it: `ok`, `bad`, `quiet`. What to do about it stands below, beside it where the card is wide enough.
+
 ### `Loading`
 
 Grey shapes (`Skeleton`) as large as what comes, only after 300 ms. `PimLoading` in place of a board. No spinner anywhere.

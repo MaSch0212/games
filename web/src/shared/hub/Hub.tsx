@@ -11,8 +11,10 @@ import { Icon } from '../Icon';
 import { createLevelFilters } from '../LevelFilters';
 import { usePageClass } from '../page';
 import { PageFrame, type PageTab } from '../page/PageFrame';
+import { pendingUpdate } from '../pwa';
 import { Button } from '../ui/Button';
 import { Choice } from '../ui/Choice';
+import { UpdateMessage } from '../UpdateMessage';
 import type { AnyLevel, Hub, HubGame, HubView } from './game';
 import { levelsView } from './Levels';
 import { useHubScroll } from './scroll';
@@ -35,6 +37,8 @@ export function HubPage(props: { game: HubGame }) {
   const hub: Hub = { game, filters, go, settled, get returned() { return returned && first; } };
   const made = createMemo(() => { const v = view().make(hub); queueMicrotask(() => requestAnimationFrame(() => requestAnimationFrame(() => { first = false; }))); return v; });
   onMount(() => game.refresh());
+  // one that comes while the page is open waits for the next visit, so nothing moves under a finger
+  const updated = !!pendingUpdate();
   const [help, setHelp] = createSignal(false);
   const tabs = (): PageTab[] => [
     { id: 'levels', name: t('levels'), icon: 'layout-grid' },
@@ -53,6 +57,7 @@ export function HubPage(props: { game: HubGame }) {
         ]}
         corner={<>{made().corner?.()}</>}
         aside={<>
+          <Show when={updated && pendingUpdate()}><UpdateMessage /></Show>
           <Show when={groups[tab()].length > 1}>
             <div class="ui-hub-views"><Choice label={t('views')} options={groups[tab()].map((v) => ({ id: v.id, name: v.name }))} value={view().id} onChange={go} /></div>
           </Show>

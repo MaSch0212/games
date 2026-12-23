@@ -18,28 +18,10 @@
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-page .ui-page-main { gap: 28px; }
 
 /* ---- a message ---- */
-.home-msg { display: grid; gap: 14px; padding: 16px 16px 18px; background: linear-gradient(135deg, var(--ui-card-lit-top), var(--ui-card-lit-bottom) 75%); border-color: var(--ui-panel-line); animation: home-msg-in var(--ui-t-in) ease-out; }
-@keyframes home-msg-in { from { opacity: 0; transform: translateY(-14px); } }
-.home-msg-ok { background: linear-gradient(135deg, var(--ui-done-top), var(--ui-done-bottom) 75%); border-color: var(--ui-done-line); }
-.home-msg-bad { background: linear-gradient(135deg, var(--ui-lost-top), var(--ui-card-bottom) 75%); border-color: var(--ui-lost-line); }
-.home-msg-about { display: flex; align-items: flex-start; gap: 14px; padding-right: 36px; min-width: 0; }
-.home-msg-icon { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: var(--ui-r-tile); font-size: 19px; color: var(--ui-on-accent); background: linear-gradient(var(--ui-gold-top), var(--ui-gold-bottom)); }
-:is(.home-msg-ok, .home-msg-bad, .home-msg-quiet) .home-msg-icon { background: var(--ui-sunken); color: var(--ui-info-text); }
-.home-msg-ok .home-msg-icon { color: var(--ui-ok-text); }
-.home-msg-bad .home-msg-icon { color: var(--ui-danger-text); }
-.home-msg h2 { margin: 0; font-size: var(--ui-f-card); font-weight: 800; line-height: 1.2; }
-.home-msg p { margin: 5px 0 0; color: var(--ui-text-2); font-size: 15px; line-height: 1.45; }
-.home-msg .home-msg-close { position: absolute; right: 7px; top: 7px; width: 44px; height: 44px; }
 .home-msg-signin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 10px; }
 .home-msg-signin a { min-height: 48px; text-decoration: none; }
 .home-msg-signin a:only-child { grid-column: 1 / -1; }
-.home-msg-go { display: flex; }
-.home-msg-go .ui-btn { min-height: 48px; }
-.home-msg-go .ui-gold { flex: 1; }
-html:not([data-layout="phone"]) .home-msg { display: flex; align-items: center; gap: 24px; padding: 18px 60px 20px 22px; }
-html:not([data-layout="phone"]) .home-msg-about { flex: 1; padding-right: 0; }
-html:not([data-layout="phone"]) .home-msg h2 { font-size: 20px; }
-html:not([data-layout="phone"]) .home-msg-name { width: min(380px, 46%); }
+html:not([data-layout="phone"]) .home-msg-name { width: min(380px, 46cqw); }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-msg-signin { grid-template-columns: none; grid-auto-flow: column; }
 
 /* ---- today's challenges ---- */
@@ -76,7 +58,7 @@ html:not([data-layout="phone"]) .home-msg-name { width: min(380px, 46%); }
 
 [data-layout="phone-side"] .home-today { grid-template: "pim text days" auto / 104px minmax(0, 1fr) auto; gap: 0 12px; min-height: 88px; padding: 10px 16px 12px 0; --at: 55px; }
 [data-layout="phone-side"] .home-today h2 { font-size: 20px; }
-[data-layout="phone-side"] .home-msg { margin-bottom: -9px; }
+[data-layout="phone-side"] .ui-msg-room { margin-bottom: -9px; }
 [data-layout="phone-side"] .home-day { flex: 0 0 112px; }
 [data-layout="tablet"] .home-today { grid-template-columns: 138px minmax(0, 1fr); gap: 15px 0; min-height: 158px; padding: 18px 20px; padding-left: 4px; --at: 76px; border-radius: var(--ui-r-panel); }
 [data-layout="tablet"] .home-today h2 { font-size: 24px; font-weight: 800; }
@@ -151,4 +133,4 @@ html:not([data-layout="phone"]) .home-msg-name { width: min(380px, 46%); }
 [data-holiday] .home-links a { padding: 0 14px; border-radius: var(--ui-r-round); background: color-mix(in srgb, var(--ui-bg) 88%, transparent); }
 @media (hover: hover) { .home-links a:hover { color: var(--ui-text); text-decoration: underline; text-underline-offset: 3px; } }
 
-@media (prefers-reduced-motion: reduce) { .home-msg, .home-day-sign { animation: none; } .home-game { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .home-day-sign { animation: none; } .home-game { transition: none; } }
