@@ -1,7 +1,7 @@
 // The frame of every level editor: the way back, the name and what is known of the level, the tools near the thumb, More
 // and Play, round the board and in the place each layout has for them. The same control in the same place in every game;
 // a game hands over its tools, its board and what it can do. Only edit-frame.css moves things.
-import { createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { signInEnabled } from '../account';
 import type { BackTo } from '../back';
@@ -133,7 +133,7 @@ function Name(props: { editor: Editing; phone: boolean }) {
 
 export function EditFrame(props: EditFrameProps) {
   const e = props.editor;
-  let frame!: HTMLElement, bar!: HTMLDivElement, moreButton!: HTMLButtonElement;
+  let frame!: HTMLElement, bar!: HTMLDivElement, moreButton!: HTMLButtonElement, solutionButton: HTMLButtonElement | undefined;
   const [menu, setMenu] = createSignal(false), [problems, setProblems] = createSignal(false), [over, setOver] = createSignal<LevelPage | null>(null);
   const [sharing, setSharing] = createSignal(false), [how, setHow] = createSignal(!e.shared() && props.how.auto !== false && !seen(props.how.key));
   const layout = playLayout;
@@ -142,6 +142,8 @@ export function EditFrame(props: EditFrameProps) {
   const canShare = () => signInEnabled() && !e.shared();
   e.quietWhile(() => !!props.player);
   createEffect(() => { if (props.result.state !== 'bad') setProblems(false); });
+  // the solution is closed: the focus goes back to the button that led to it, which is a new one by now
+  createEffect(on(() => !!props.player, (open) => { if (!open) queueMicrotask(() => (e.shared() ? solutionButton : moreButton)?.focus({ preventScroll: true })); }, { defer: true }));
 
   // ---- Erase: a tool with its own button ----
   let before = props.tool === props.eraser ? props.first[0] : props.tool;
@@ -173,7 +175,7 @@ export function EditFrame(props: EditFrameProps) {
   onCleanup(() => removeEventListener('keydown', escape));
 
   // ---- the buttons, in each layout's order ----
-  const solution = () => props.solution && <Tool icon="route" name={t('solution')} disabled={!props.solution.ready} sfx="open" onClick={() => props.solution?.onOpen()} />;
+  const solution = () => props.solution && <Tool icon="route" name={t('solution')} disabled={!props.solution.ready} sfx="open" ref={(el) => { solutionButton = el; }} onClick={() => props.solution?.onOpen()} />;
   const Save = () => (
     <span class="ui-edit-save">
       <Show when={phone()} fallback={<Tool icon="save" name={t('save')} label={e.unsaved() ? t('saveDot') : undefined} keys="S" disabled={!e.saveable()} onClick={() => e.save()} />}>
@@ -190,7 +192,7 @@ export function EditFrame(props: EditFrameProps) {
     save: () => <Save />,
     share: () => <Show when={canShare()}><Tool icon="share-2" name={t('share')} popup="dialog" disabled={!props.share.ready} sfx="open" onClick={() => setSharing(true)} /></Show>,
     play: () => <Tool icon={props.play === 'try' ? 'flask-conical' : 'play'} name={t(props.play === 'try' ? 'tryIt' : 'play')} kind="gold" disabled={props.play === 'no'} sfx="open" onClick={() => e.play()} />,
-    copy: () => <Tool icon="copy" name={t('copy')} sfx="open" onClick={() => e.copy()} />,
+    copy: () => <Tool icon="copy" name={t(phone() ? 'copyShort' : 'copy')} label={phone() ? t('copy') : undefined} sfx="open" onClick={() => e.copy()} />,
     solution: () => <>{solution()}</>,
     build: () => <Tool icon={e.shared() ? 'x' : 'pencil'} name={t(e.shared() ? 'close' : 'backToEdit')} sfx="close" onClick={() => props.player?.onClose()} />,
   };

@@ -155,6 +155,17 @@ test('Escape closes the bubble, then the solution, and then leads back', async (
   expect(close).toHaveBeenCalledTimes(1);
 });
 
+test.each([[false, /^More/], [true, 'Solution']] as const)('the solution takes the focus to its Play and gives it back (shared: %s)', async (shared, from) => {
+  show('desktop');
+  const [player, setPlayer] = createSignal<EditFrameProps['player']>(null);
+  await open({ shared, solution: { ready: true, onOpen: () => {} }, get player() { return player(); } });
+  button(from).focus();
+  setPlayer({ moves: 3, at: 1, onAt: () => {}, onClose: () => setPlayer(null) });
+  expect(document.activeElement).toBe(within(screen.getByRole('group', { name: 'Solution' })).getByRole('button', { name: 'Play' }));
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  await vi.waitFor(() => expect(document.activeElement).toBe(button(from)));
+});
+
 test('back with changes asks, by Escape as by the arrow, and only once', async () => {
   await open();
   ed.history.commit(['b']);
@@ -218,9 +229,11 @@ test('a setting of the level is in the panel at the side, else in More', async (
 
 test('a shared level has no tools and can only be copied, shown and played', async () => {
   await open({ shared: true, solution: { ready: true, onOpen: () => {} } });
+  const wide = ['Edit a copy', 'Solution', 'More', 'Play'];
+  const order: Record<Name, string[]> = { phone: ['More', 'Edit a copy', 'Solution', 'Play'], 'phone-side': ['More', 'Solution', 'Edit a copy', 'Play'], tablet: wide, 'tablet-side': wide, desktop: wide };
   for (const l of Object.keys(SIZE) as Name[]) {
     show(l);
-    expect([l, [...foot()].sort()]).toEqual([l, ['Edit a copy', 'More', 'Play', 'Solution']]);
+    expect([l, foot()]).toEqual([l, order[l]]);
     expect([missing(/^Save/), missing(/^Rename/), screen.queryByRole('radio'), screen.queryByRole('textbox')]).toEqual([null, null, null, null]);
   }
   expect(screen.getByText('Shared, can no longer be changed')).toBeTruthy();

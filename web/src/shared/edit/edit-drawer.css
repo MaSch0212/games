@@ -13,6 +13,7 @@
 [data-play="phone-side"] .ui-edit-drawer .ui-drawer-grip { display: none; }
 [data-play="phone-side"] .ui-edit-drawer .ui-drawer-in { flex: 1; margin-top: 0; padding: 12px 14px; }
 [data-play="phone-side"] .ui-edit-drawer-in { width: var(--wide); }
+[data-play="phone-side"] .ui-edit-scroll { margin-bottom: -12px; } /* no further than the drawer's own edge: only the list scrolls */
 @keyframes ui-edit-drawer-in { from { transform: translateX(100%); } }
 @keyframes ui-edit-drawer-in-left { from { transform: translateX(-100%); } }
 @keyframes ui-edit-drawer-fade { from { opacity: 0; } }

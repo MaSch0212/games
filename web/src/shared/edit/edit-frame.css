@@ -22,6 +22,10 @@
 .ui-edit[data-under] :is(.ui-edit-bar, .ui-edit-head, .ui-edit-foot, .ui-edit-row, .ui-solution) { pointer-events: none; }
 .ui-edit[data-under] :is(.ui-btn, .ui-edit-name, .ui-edit-bad, .ui-edit-tile, .ui-slider, .ui-tool-bubble) { pointer-events: auto; }
 
+/* greyed buttons let nothing of the board through: their colours fade into the page's, not the whole button */
+.ui-edit :is(.ui-tool, .ui-round):disabled { --edge: color-mix(in srgb, var(--ui-edge) 45%, var(--ui-bg)); opacity: 1; color: color-mix(in srgb, var(--ui-text) 45%, var(--ui-bg)); background: linear-gradient(color-mix(in srgb, var(--ui-raised-top) 45%, var(--ui-bg)), color-mix(in srgb, var(--ui-raised-bottom) 45%, var(--ui-bg))); border-color: color-mix(in srgb, var(--ui-raised-line) 45%, var(--ui-bg)); }
+.ui-edit .ui-tool.ui-gold:disabled { --edge: color-mix(in srgb, var(--ui-gold-edge) 45%, var(--ui-bg)); color: color-mix(in srgb, var(--ui-on-accent) 45%, var(--ui-bg)); background: linear-gradient(color-mix(in srgb, var(--ui-gold-top) 45%, var(--ui-bg)), color-mix(in srgb, var(--ui-gold-bottom) 45%, var(--ui-bg))); border-color: color-mix(in srgb, var(--ui-gold-line) 45%, var(--ui-bg)); }
+
 /* ---- the name ---- */
 .ui-edit-name { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 7px; max-width: 100%; min-height: 28px; margin: -3px 0; border-radius: 8px; font-size: 18px; font-weight: 700; line-height: 1.15; }
 button.ui-edit-name { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -69,16 +73,20 @@ button.ui-edit-name:focus-visible, .ui-edit-name:has(input:focus-visible) { outl
 /* ---- phone, on its side: name and result at one edge, the tools in two columns at the other ---- */
 [data-play="phone-side"] .ui-edit {
   column-gap: 10px; padding: max(8px, env(safe-area-inset-top)) var(--x) max(10px, env(safe-area-inset-bottom));
-  grid-template: "back board row foot" auto "head board row foot" auto "save board row foot" auto ". board row foot" minmax(0, 1fr) ". line row foot" auto / 112px minmax(0, 1fr) auto 66px;
+  grid-template: "back board row foot" auto "head board row foot" auto "save board row foot" auto ". board row foot" minmax(0, 1fr) ". line row foot" auto / 112px minmax(0, 1fr) auto var(--foot);
 }
-[data-play="phone-side"] .ui-edit[data-hand="left"] { grid-template: "back row board head" auto "foot row board head" auto "foot row board save" auto "foot row board ." minmax(0, 1fr) "foot row line ." auto / 66px auto minmax(0, 1fr) 112px; row-gap: 6px; }
+[data-play="phone-side"] .ui-edit { --foot: 66px; }
+[data-play="phone-side"] .ui-edit[data-shared] { --foot: 76px; } /* "Edit a copy" on one line */
+[data-play="phone-side"] .ui-edit[data-hand="left"] { grid-template: "back row board head" auto "foot row board head" auto "foot row board save" auto "foot row board ." minmax(0, 1fr) "foot row line ." auto / var(--foot) auto minmax(0, 1fr) 112px; row-gap: 6px; }
 [data-play="phone-side"] .ui-edit-head { margin-top: 10px; gap: 8px; }
 [data-play="phone-side"] [data-hand="left"] .ui-edit-head { margin-top: 0; }
-[data-play="phone-side"] .ui-edit-name { min-height: 44px; }
-[data-play="phone-side"] .ui-edit-name > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; }
+/* at the right edge: what is wider than the column goes towards the middle, over the board */
+[data-play="phone-side"] [data-hand="left"] .ui-edit-result:has(> .ui-edit-bad) { align-self: flex-end; width: max-content; min-width: 100%; }
+[data-play="phone-side"] .ui-edit-name { min-height: 44px; font-size: 16px; }
+[data-play="phone-side"] .ui-edit-name > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: break-word; }
 [data-play="phone-side"] .ui-edit-save { justify-self: start; margin-top: 12px; }
 [data-play="phone-side"] .ui-edit-foot, [data-play="phone-side"] .ui-solution-steps { flex-direction: column; justify-content: space-between; gap: 6px; min-height: 0; position: relative; z-index: 1; }
-[data-play="phone-side"] .ui-edit :is(.ui-edit-foot, .ui-solution-steps) .ui-tool { flex: 0 1 58px; min-height: 44px; }
+[data-play="phone-side"] .ui-edit :is(.ui-edit-foot, .ui-solution-steps) .ui-tool { flex: 0 1 58px; width: var(--foot); min-height: 44px; }
 [data-play="phone-side"] .ui-solution-line { position: relative; z-index: 1; margin-top: 4px; }
 [data-play="phone-side"] .ui-edit:has(> .ui-solution) { column-gap: 14px; }
 

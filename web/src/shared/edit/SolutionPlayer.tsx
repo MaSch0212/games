@@ -1,6 +1,6 @@
 // The best solution, move by move: a slider to jump to any of them, and the buttons of a player. It takes the place of
 // the drawing tools; the keys are the arrows, Space, and Escape to go on building.
-import { createEffect, createSignal, on, onCleanup, untrack } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup, onMount, untrack } from 'solid-js';
 import { sfx } from '../audio';
 import { playLayout } from '../layout';
 import { Tool } from '../play/PlayFrame';
@@ -22,6 +22,8 @@ export type Solution = {
 
 /** `viewing`: the level can not be edited, so there is nothing to go back to but the level. */
 export function SolutionPlayer(props: Solution & { viewing?: boolean }) {
+  let play!: HTMLButtonElement;
+  onMount(() => play.focus({ preventScroll: true })); // what opened it is gone
   const [playing, setPlaying] = createSignal(false);
   const go = (to: number) => props.onAt(Math.max(0, Math.min(props.moves, to)));
   /** by hand: it stops playing */
@@ -60,7 +62,7 @@ export function SolutionPlayer(props: Solution & { viewing?: boolean }) {
         <Tool icon="skip-back" name={t('start')} disabled={props.at === 0} onClick={() => step(0)} />
         <Tool icon="step-back" name={t('back')} disabled={props.at === 0} onClick={() => step(props.at - 1)} />
         <Tool icon="step-forward" name={t('next')} disabled={props.at >= props.moves} onClick={() => step(props.at + 1)} />
-        <Tool icon={playing() ? 'pause' : 'play'} name={t(playing() ? 'pause' : 'play')} kind={wide() ? 'raised' : 'gold'} sfx="toggle" onClick={toggle} />
+        <Tool icon={playing() ? 'pause' : 'play'} name={t(playing() ? 'pause' : 'play')} kind="gold" sfx="toggle" ref={(el) => { play = el; }} onClick={toggle} />
       </div>
     </div>
   );
