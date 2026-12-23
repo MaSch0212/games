@@ -23,8 +23,9 @@ export function createServerList<T>(url: string, key: string, valid: (x: unknown
     loading ??= (async () => {
       setState('loading');
       try {
+        const sent = Date.now();
         const res = await fetch(url, { cache: 'no-store' });
-        noteServerTime(res);
+        noteServerTime(res, sent);
         const body = res.ok ? await res.json() : null;
         if (!Array.isArray(body?.levels)) { setState('offline'); return; }
         const levels = (body.levels as unknown[]).filter(valid);

@@ -33,8 +33,9 @@ export function usePlayers(url: () => string | null): Players {
     const at = url(), as = key(), mine = ++asked;
     if (!at) return;
     try {
+      const sent = Date.now();
       const res = await fetch(at, { cache: 'no-store' });
-      noteServerTime(res);
+      noteServerTime(res, sent);
       const body = res.ok ? await res.json() : null;
       if (!Array.isArray(body?.entries)) throw new Error('no players');
       if (mine !== asked) return;

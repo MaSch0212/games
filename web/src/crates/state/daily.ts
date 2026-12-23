@@ -42,8 +42,9 @@ export function refreshDaily(): Promise<void> {
   loading ??= (async () => {
     setState('loading');
     try {
+      const sent = Date.now();
       const res = await fetch('/api/daily', { cache: 'no-store' });
-      noteServerTime(res);
+      noteServerTime(res, sent);
       const body = res.ok ? await res.json() : null;
       if (!Array.isArray(body?.levels)) { setState('offline'); return; }
       const levels = body.levels.filter(isDaily);

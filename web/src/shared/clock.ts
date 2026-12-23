@@ -12,11 +12,15 @@ const heard = new Set<() => void>();
 /** Calls f whenever the correction changes. */
 export function onClockSkew(f: () => void) { heard.add(f); }
 
-/** Takes the time from an answer of our server (its Date header). */
-export function noteServerTime(res: Response) {
+const QUARTER = 15 * 60 * 1000;
+/** Hands that show the right time under a wrong time zone: off by whole quarters of an hour, 14 hours at most. The date the player reads is right then. */
+const wrongZone = (off: number) => Math.abs(off) <= 14 * 60 * 60 * 1000 + ENOUGH && Math.abs(off - Math.round(off / QUARTER) * QUARTER) < ENOUGH;
+
+/** Takes the time from an answer of our server (its Date header). `asked`: when it was asked (Date.now()); an answer that took long, as when a phone put the app to sleep, tells an old time. */
+export function noteServerTime(res: Response, asked = Date.now()) {
   const at = Date.parse(res.headers?.get('Date') ?? '');
-  if (!Number.isFinite(at)) return;
-  const off = at - Date.now(), next = Math.abs(off) < ENOUGH ? 0 : off;
+  if (!Number.isFinite(at) || Math.abs(Date.now() - asked) > ENOUGH) return;
+  const off = at - Date.now(), next = wrongZone(off) ? 0 : off;
   if (Math.abs(next - skew()) < 5000) return;
   setSkew(next);
   for (const f of heard) f();

@@ -4,14 +4,15 @@
 // in, when the network returns, with the next score), as long as the server still takes that day (a week back).
 import { createEffect, createRoot, on } from 'solid-js';
 import { signedIn } from './account';
+import { realNow } from './clock';
 
 const PENDING_KEY = 'games.scores.pending';
 const KEEP_DAYS = 8; // the server takes days up to a week back; older ones are dropped
 
 type Pending = Record<string, number>; // "<game>|<mode>|<day>": the largest value not sent yet
 
-/** The local date, as YYYY-MM-DD. */
-export function localDay(d = new Date()): string {
+/** The local date (today's by the corrected clock), as YYYY-MM-DD. */
+export function localDay(d = realNow()): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
@@ -36,7 +37,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Drops what the server would no longer take. */
 function fresh(p: Pending): Pending {
-  const oldest = new Date();
+  const oldest = realNow();
   oldest.setDate(oldest.getDate() - KEEP_DAYS);
   const limit = localDay(oldest);
   return Object.fromEntries(Object.entries(p).filter(([k, v]) => {

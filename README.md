@@ -188,7 +188,7 @@ a username are listed under **Top collectors** by how many achievements and meda
   players by that prefix and, for Crates, by its progress (`server/internal/achievements`).
 - An achievement that is added, taken away or gets another medal is changed in `server/internal/achievements/current.json`
   too: Top collectors counts only what stands there (`web/src/achievements/current.test.ts` checks it).
-- In testing mode the achievements are kept apart, start as a copy of the real ones and are never synced; the page
+- In testing mode the achievements are kept apart, start empty (a button copies the real ones) and are never synced; the page
   offers to start over and to show a toast, to try the unlock animation.
 
 #### Google
@@ -378,7 +378,8 @@ and sticky targets never together: a sticky target is never coloured). Monday to
 Expert, and Sunday has the biggest room. The Challenges tab (Daily) shows today's level, the player's streak (days in a
 row solved on the day) and who else solved it, and one week at a time as seven crates, which stand on their goals when solved, each marked as
 solved on the day or later (the view all three games share: `web/src/shared/hub/Daily.tsx`). Arrows and a list of every week with levels (dates, theme, progress) pick the week, so every
-earlier day stays playable; days to come are locked.
+earlier day stays playable; days to come are locked. The app corrects a device's wrong clock by the time the server's answers carry
+(`web/src/shared/clock.ts`), so the server's own clock must be right (time sync on).
 
 - **Which level a date gets** is `core/daily.js`: theme, difficulty, room size and seed follow from the date alone, and
   the generator runs with a fixed number of rooms instead of a time limit, so a date gives the same level on any
