@@ -28,7 +28,7 @@ function Body(props: DrawerProps) {
   const tap = () => { if (dragged) dragged = false; else dismiss(overlay); }; // the click that ends a drag is none
   return (
     <>
-      <div class="ui-veil" onClick={() => dismiss(overlay)} />
+      <div class="ui-veil ui-drawer-veil" onClick={() => dismiss(overlay)} />
       <div class={`ui-drawer ${props.class ?? ''}`.trim()} ref={el} role="dialog" aria-modal="true" aria-label={props.label} tabIndex={-1}
         style={{ transform: pull() ? `translateY(${pull()}px)` : undefined }}>
         <button type="button" class="ui-drawer-grip" aria-label={t('close')} data-sfx="none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={tap}><i /></button>

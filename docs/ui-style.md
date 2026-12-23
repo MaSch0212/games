@@ -35,7 +35,7 @@ All of them are variables in `web/src/styles/tokens.css`, and only there: no com
 | Gold (the main button, the open tab) | `--ui-gold-top`, `-bottom`, `-line`, `-edge` |
 | Red (only what cannot be undone) | `--ui-red-top`, `-bottom`, `-line`, with `--ui-on-danger` |
 | Card | `--ui-card-top`, `-bottom`, `-line`; the one that matters most `--ui-card-lit-top`, `-bottom` |
-| Panel (dialog, menu, drawer, message) | `--ui-panel-top`, `-bottom`, `-line`, over `--ui-veil` |
+| Panel (dialog, menu, drawer, message) | `--ui-panel-top`, `-bottom`, `-line`, over `--ui-veil` (`-menu`, `-drawer`: lighter) |
 | Sunken (field, groove of a switch) | `--ui-sunken` |
 | The line about the connection | `--ui-note-…` |
 | Difficulty | `--ui-tier-1` Easy to `--ui-tier-5` Master, unlit `--ui-off` |
@@ -192,6 +192,7 @@ icon. One stop alone is a range too. Its value in words comes from `rangeName`. 
 At the button that opens it, for what is rarely needed (More) and for one choice from many (`checked`). Items are `MenuItem`, groups are
 parted by `MenuLine`. A few settings at a button (a filter): the same with `role="dialog"`. On a phone too: a menu, not a drawer, for
 up to about eight items. It opens below its button, else above, else beside it, and goes along when the device is turned.
+Over a board it takes `veil={false}`: the board stays as bright as it is, and a tap beside the menu still only closes it.
 
 ### `Drawer`
 

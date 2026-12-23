@@ -39,7 +39,7 @@
   --ui-zen-top: #23507a; --ui-zen-bottom: #1b2440; --ui-zen-mid: #21446a; --ui-zen-line: #4a87ad; /* of Zen: blue, calm */
   --ui-medal-1-top: #ffe07a; --ui-medal-1-bottom: #e0a020; --ui-medal-2-top: #eef2fa; --ui-medal-2-bottom: #a9b3c8; --ui-medal-3-top: #f0b080; --ui-medal-3-bottom: #b87443; --ui-on-medal: #241600; /* the first three places */
   --ui-holiday-ink: #ffffff; --ui-holiday-glow: #ffd98a; /* on a holiday's own card, in both themes: text, and what shines; the card's colours: end of the file */
-  --ui-veil: rgba(8, 10, 16, 0.72); --ui-veil-menu: rgba(8, 10, 16, 0.5);
+  --ui-veil: rgba(8, 10, 16, 0.72); --ui-veil-menu: rgba(8, 10, 16, 0.5); --ui-veil-drawer: rgba(8, 10, 16, 0.6);
   --ui-note-top: #3a3226; --ui-note-bottom: #2a2622; --ui-note-line: #6a5a3a; --ui-note-text: #fff0d6; --ui-note-text-2: #dccfb6;
   --ui-blue-top: #24405c; --ui-blue-bottom: #1d3047; --ui-blue-line: #3f6f96; /* a line that is only for some players (What's new) */
   --ui-pop-top: #3a4468; --ui-pop-bottom: #232a40; /* the pop-up of something earned */
@@ -71,6 +71,7 @@
   --ui-shadow: 0 8px 16px rgba(0, 0, 0, 0.35);
   --ui-shadow-card: 0 14px 28px rgba(0, 0, 0, 0.4);
   --ui-shadow-panel: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --ui-shadow-up: 0 -14px 40px rgba(0, 0, 0, 0.5); /* what comes up from the bottom */
   --ui-shine: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 
   /* the same in both */
@@ -114,7 +115,7 @@
   --ui-title-1: #d97e00; --ui-title-2: #e8590c; --ui-title-3: #d6336c; --ui-title-4: #8e44d6;
   --ui-rush-top: #ffe9e6; --ui-rush-bottom: #fbe3ec; --ui-rush-mid: #fee7e8; --ui-rush-line: #e2a79f;
   --ui-zen-top: #e3f2ff; --ui-zen-bottom: #e8ebfb; --ui-zen-mid: #e5f0fe; --ui-zen-line: #93bfe0;
-  --ui-veil: rgba(24, 32, 54, 0.5); --ui-veil-menu: rgba(24, 32, 54, 0.25);
+  --ui-veil: rgba(24, 32, 54, 0.5); --ui-veil-menu: rgba(24, 32, 54, 0.25); --ui-veil-drawer: rgba(24, 32, 54, 0.5);
   --ui-note-top: #fff6e4; --ui-note-bottom: #ffe7bd; --ui-note-line: #e6c07a; --ui-note-text: #5a3500; --ui-note-text-2: #6b4a1a;
   --ui-blue-top: #eaf6ff; --ui-blue-bottom: #d8ecfb; --ui-blue-line: #9ccbee;
   --ui-pop-top: #ffffff; --ui-pop-bottom: #eef1f9;
@@ -138,6 +139,7 @@
   --ui-shadow: 0 8px 16px rgba(20, 30, 60, 0.15);
   --ui-shadow-card: 0 14px 28px rgba(20, 30, 60, 0.17);
   --ui-shadow-panel: 0 16px 40px rgba(20, 30, 60, 0.25);
+  --ui-shadow-up: 0 -14px 40px rgba(20, 30, 60, 0.21);
   --ui-shine: inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 

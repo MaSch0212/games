@@ -34,7 +34,7 @@ export function PowerButton(props: PowerProps) {
 
 /** The three to pick from, over the button. */
 export const PowerPicker = (props: { anchor: HTMLElement; charges: number; meter: number; onPick: (kind: string) => void; onClose: () => void }) => (
-  <Menu anchor={props.anchor} label={t('power')} class="bubbles-pick" width={210} onClose={props.onClose}>
+  <Menu anchor={props.anchor} label={t('power')} class="bubbles-pick" width={210} veil={false} onClose={props.onClose}>
     {POWERS.map((k: string, n: number) => <MenuItem icon={ICONS[k]} hint={String(n + 1)} sfx="none" onClick={() => props.onPick(k)}>{t(`power.${k}`)}</MenuItem>)}
     <p>{props.charges >= MAX_CHARGES ? t('powerFull') : t('powerNext', { n: METER - props.meter })}</p>
   </Menu>

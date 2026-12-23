@@ -3,6 +3,13 @@
 .ui-more-level { display: grid; justify-items: end; gap: 3px; min-width: 0; text-align: right; }
 .ui-more-level strong { display: flex; align-items: center; gap: 9px; font-size: 21px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
 .ui-more-level small { color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 600; }
+.ui-more-kind { color: var(--ui-muted); font-weight: 600; }
+.ui-more-level small b { font-weight: inherit; }
+.ui-more-level [data-tier="1"] { color: var(--ui-tier-1-text); }
+.ui-more-level [data-tier="2"] { color: var(--ui-tier-2-text); }
+.ui-more-level [data-tier="3"] { color: var(--ui-tier-3-text); }
+.ui-more-level [data-tier="4"] { color: var(--ui-tier-4-text); }
+.ui-more-level [data-tier="5"] { color: var(--ui-tier-5-text); }
 .ui-more-card { overflow: hidden; border: 1px solid var(--ui-line); border-radius: var(--ui-r-tile); background: var(--ui-well); }
 .ui-more-line { all: unset; box-sizing: border-box; width: 100%; min-height: 40px; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; font-weight: 600; text-align: right; }
 .ui-more-name { color: var(--ui-muted); }
@@ -26,17 +33,25 @@
 
 /* turned over: the list scrolls, what stands around it stays */
 .ui-more-turned { display: flex; flex-direction: column; max-height: calc(85dvh - 72px); }
-.ui-more-menu .ui-more-turned { max-height: min(560px, calc(100dvh - 150px)); }
+.ui-more-menu .ui-more-turned { max-height: min(572px, calc(100dvh - 150px)); }
 
 /* a phone on its side: two columns, so nothing scrolls */
-[data-play="phone-side"] .ui-more-drawer { max-width: 700px; }
-[data-play="phone-side"] .ui-more-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+[data-play="phone-side"] .ui-more-drawer { max-width: 700px; max-height: calc(100dvh - 24px); }
+[data-play="phone-side"] .ui-more-drawer .ui-drawer-in { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+[data-play="phone-side"] .ui-more-turned { max-height: calc(100dvh - 66px); }
+[data-play="phone-side"] .ui-more-line { min-height: 36px; padding-block: 4px; }
+[data-play="phone-side"] .ui-more-others { min-height: 52px; }
+[data-play="phone-side"] .ui-more-tiles .ui-btn { height: 56px; }
+[data-play="phone-side"] .ui-more-app .ui-btn { height: 44px; }
+[data-play="phone-side"] .ui-more-in { row-gap: 11px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 [data-play="phone-side"] .ui-more-head { grid-column: 1 / -1; }
 [data-play="phone-side"] .ui-more-card { grid-row: 2 / span 2; }
-[data-play="phone-side"] .ui-more-app { grid-column: 1 / -1; margin-top: 0; padding-top: 12px; }
+[data-play="phone-side"] .ui-more-app { grid-column: 1 / -1; margin-top: 0; padding-top: 10px; }
 [data-play="phone-side"] .ui-more-in:not(:has(.ui-more-card)) > :is(.ui-more-tiles, .ui-more-resume) { grid-column: 1 / -1; }
 
 /* a desktop's menu: one below the other */
 .ui-more-menu .ui-more-tiles { grid-auto-flow: row; gap: var(--ui-s3); }
 .ui-more-menu .ui-more-tiles .ui-btn { flex-direction: row; gap: 9px; height: 48px; font-size: var(--ui-f); }
-.ui-more-menu .ui-others-late, .ui-more-menu .ui-badges { display: none; }
+/* the list there: the stars say enough */
+.ui-more-menu .ui-others-row { min-height: 52px; }
+.ui-more-menu .ui-others-row :is(.ui-others-late, .ui-badges) { display: none; }

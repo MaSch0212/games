@@ -20,6 +20,7 @@
 .ui-menu[data-side="left"] .ui-menu-tip { left: auto; right: -8px; transform: rotate(135deg); }
 .ui-menu[data-side="right"] .ui-menu-tip { left: -8px; transform: rotate(-45deg); }
 .ui-menu-veil { position: fixed; inset: 0; z-index: var(--ui-z-over); background: var(--ui-veil-menu); animation: ui-fade-in var(--ui-t-in); }
+.ui-menu-veil-none { background: none; }
 
 .ui-btn.ui-menu-item { width: 100%; min-height: 48px; border-radius: var(--ui-r-tile); }
 .ui-menu-item[aria-checked="true"] { color: var(--ui-accent-text); border-color: color-mix(in srgb, var(--ui-accent-text) 60%, transparent); }

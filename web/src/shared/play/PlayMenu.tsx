@@ -54,8 +54,8 @@ export function useArmed(act: () => void, sure: () => boolean) {
   return { armed, press, word: () => t('sure') };
 }
 
-function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent) => void; level: PlayLevel; onClose: () => void }) {
-  const [others, setOthers] = createSignal(false);
+/** `turned`: it shows how others did instead. */
+function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent) => void; level: PlayLevel; onClose: () => void; turned: boolean; onTurn: (on: boolean) => void }) {
   const touch = () => playLayout() !== 'desktop';
   const then = (act: () => void) => () => { props.onClose(); act(); }; // closed first: the focus is back before the next thing opens
   const again = useArmed(() => { props.onClose(); props.restart?.onRestart(); }, () => !!props.restart?.sure());
@@ -63,21 +63,21 @@ function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent)
   onMount(() => void props.others?.load());
   const Resume = () => <Show when={touch() && props.resume}><Button class="ui-more-resume" kind="gold" icon="play" sfx="close" onClick={() => props.onClose()}>{props.resume}</Button></Show>;
   let line: HTMLButtonElement | undefined;
-  const back = () => { setOthers(false); line?.focus(); };
+  const back = () => { props.onTurn(false); line?.focus(); };
   const Best = () => (
     <span class="ui-more-best">
       <Show when={props.best} fallback={<strong>{othersTitle()}</strong>}>{(b) => <><span>{t('best')} {b().stars}</span><strong>{b().text}</strong></>}</Show>
     </span>
   );
   return (
-    <Show when={!others()} fallback={<div class="ui-more-turned"><OthersList others={props.others!} level={name()} onBack={back} /><Resume /></div>}>
+    <Show when={!props.turned} fallback={<div class="ui-more-turned"><OthersList others={props.others!} level={name()} onBack={back} /><Resume /></div>}>
       <div class="ui-more-in">
         <Show when={touch()}>
           <div class="ui-more-head">
             <BackButton {...props.back} onLeave={props.onLeave} named />
             <div class="ui-more-level">
-              <strong><Show when={props.level.tier}>{(n) => <TierBars tier={n()} name={props.level.tierName ?? ''} size={17} />}</Show><span>{name()}</span></strong>
-              <Show when={props.level.tier} fallback={<Show when={props.level.by}><small>{props.level.by}</small></Show>}><small data-tier={props.level.tier}>{props.level.tierName}<Show when={props.level.by}> · {props.level.by}</Show></small></Show>
+              <strong><Show when={props.level.tier}>{(n) => <TierBars tier={n()} name={props.level.tierName ?? ''} size={17} />}</Show><span><Show when={props.level.kind}><span class="ui-more-kind">{props.level.kind} </span></Show>{props.level.full ?? props.level.name}</span></strong>
+              <Show when={props.level.tier} fallback={<Show when={props.level.by}><small>{props.level.by}</small></Show>}><small><b data-tier={props.level.tier}>{props.level.tierName}</b><Show when={props.level.by}> · {props.level.by}</Show></small></Show>
             </div>
           </div>
         </Show>
@@ -85,7 +85,7 @@ function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent)
           <div class="ui-more-card">
             <For each={props.goals}>{(g) => <div class="ui-more-line">{g.icon}<span classList={{ 'ui-more-name': !!g.value }}>{g.text}</span><Show when={g.value}><strong>{g.value}</strong></Show></div>}</For>
             <Show when={props.others} fallback={<Show when={props.best}><div class="ui-more-line"><Best /></div></Show>}>{(o) => (
-              <button type="button" class="ui-more-line ui-more-others" ref={line} data-sfx="open" onClick={() => setOthers(true)}>
+              <button type="button" class="ui-more-line ui-more-others" ref={line} data-sfx="open" onClick={() => props.onTurn(true)}>
                 <Best /><span class="ui-more-place">{othersLine(o())}</span><Icon name="chevron-right" class="ui-i" />
               </button>
             )}</Show>
@@ -93,7 +93,7 @@ function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent)
         </Show>
         <Show when={props.help}>{(help) => <div class="ui-more-tiles">
           <Show when={touch() && props.restart}>{(r) => <Button shape="tile" kind={again.armed() ? 'red' : 'raised'} icon={r().icon ?? 'rotate-ccw'} onClick={again.press}>{again.armed() ? again.word() : r().name ?? t('restart')}</Button>}</Show>
-          <Button shape="tile" icon="help" sfx="open" onClick={then(() => help()())}>{t('help')}</Button>
+          <Button shape="tile" icon="question" sfx="open" onClick={then(() => help()())}>{t('help')}</Button>
           <Show when={props.edit}>{(edit) => <Button shape="tile" icon="pencil" onClick={then(() => edit()())}>{t('edit')}</Button>}</Show>
         </div>}</Show>
         <Resume />
@@ -104,9 +104,10 @@ function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent)
 }
 
 export function PlayMenu(props: PlayMenuProps & { anchor: HTMLElement; back: BackTo; onLeave?: (e: MouseEvent) => void; level: PlayLevel; onClose: () => void }) {
+  const [turned, setTurned] = createSignal(false);
   return (
-    <Show when={playLayout() === 'desktop'} fallback={<Drawer label={t('more')} class="ui-more-drawer" opener={props.anchor} onClose={props.onClose}><Inside {...props} /></Drawer>}>
-      <Menu role="dialog" anchor={props.anchor} label={t('more')} width={318} class="ui-more-menu" onClose={props.onClose}><Inside {...props} /></Menu>
+    <Show when={playLayout() === 'desktop'} fallback={<Drawer label={t('more')} class="ui-more-drawer" opener={props.anchor} onClose={props.onClose}><Inside {...props} turned={turned()} onTurn={setTurned} /></Drawer>}>
+      <Menu role="dialog" anchor={props.anchor} label={t('more')} width={turned() ? 380 : 318} veil={false} class="ui-more-menu" onClose={props.onClose}><Inside {...props} turned={turned()} onTurn={setTurned} /></Menu>
     </Show>
   );
 }

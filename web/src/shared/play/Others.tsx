@@ -103,7 +103,7 @@ function Row(props: { r: Result; words: OthersWords; daily: boolean }) {
       <Show when={props.daily && !props.r.onTime}><Icon name="clock" class="ui-i ui-others-late" label={t('late')} /></Show>
       <span class="ui-others-result">{props.words.result(props.r)}</span>
       <Badges size={18} first={props.r.flawless ? props.words.badges?.[0] : undefined} second={props.r.optimal || props.r.swift ? props.words.badges?.[1] : undefined} />
-      <Stars n={props.r.stars} tip={props.r.assisted} />
+      <Stars n={props.r.stars} tip={props.r.assisted} size={17} />
     </li>
   );
 }

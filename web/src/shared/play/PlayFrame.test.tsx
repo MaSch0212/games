@@ -105,6 +105,19 @@ test('on a desktop More is a menu without what the bar has', async () => {
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
+test('the menu darkens nothing, and gets wider for how others did', async () => {
+  answer(RESULTS);
+  show('desktop');
+  await open({ open: true });
+  const menu = screen.getByRole('dialog', { name: 'More' });
+  expect(document.querySelector('.ui-menu-veil')!.className).toContain('ui-menu-veil-none');
+  expect(menu.style.width).toBe('318px');
+  fireEvent.click(await screen.findByRole('button', { name: /4th of 23/ }));
+  expect(menu.style.width).toBe('380px');
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  expect(menu.style.width).toBe('318px');
+});
+
 test('Restart asks for three seconds', async () => {
   answer(RESULTS);
   await open({ open: true });
