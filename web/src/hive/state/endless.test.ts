@@ -124,3 +124,15 @@ test('no tilings stored (a save from before them): all three; broken Options fal
   const e = createEndless(localStorage, fake);
   expect([e.count(), e.range(), e.options()]).toEqual([1, [1, 5], e.start]);
 });
+
+test('a level stays the same object while others are made: the page that plays it is not set up anew', async () => {
+  const { e, answer } = setup();
+  const first = e.generate(e.random());
+  answer(0);
+  const { id } = (await first.promise)!, before = e.find(id);
+  const second = e.generate(e.random()); // (the one made ahead)
+  answer(1);
+  await second.promise;
+  expect(e.count()).toBe(2);
+  expect(e.find(id)).toBe(before);
+});

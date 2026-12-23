@@ -105,7 +105,13 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     try { (storage ?? localStorage).setItem(KEY, JSON.stringify(store)); } catch { /* full or unavailable */ }
     setVersion((v) => v + 1);
   };
-  const withLabel = (l: HiveLevel): HiveLevel => ({ ...l, label: labelOf(l) });
+  // the same object every time: a page that shows a level must not take it for another one when the list changes
+  const labelled = new WeakMap<HiveLevel, HiveLevel>();
+  const withLabel = (l: HiveLevel): HiveLevel => {
+    let made = labelled.get(l);
+    if (!made) labelled.set(l, made = { ...l, label: labelOf(l) });
+    return made;
+  };
   function add(g: Generated): HiveLevel {
     const { exact, ...level } = g;
     const def = { ...level, id: uuid(), n: ++store.n } as HiveLevel;

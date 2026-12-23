@@ -35,3 +35,21 @@ test('a level, once won, opens a copy of its own in the editor (an own level doe
   expect([copy.name, copy.copied, location.pathname]).toEqual(['Level 1 (copy)', true, `/hive/editor/${copy.id}`]);
   unmount();
 });
+
+test('a sync that leaves the level as it is leaves the running game alone; a changed one starts anew', () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  localStorage.setItem('games.hive.intro', 'seen');
+  const ok = { status: 'ok' as const, tier: 2, label: 'Medium', stars: [1, 0], par: 60, features: ['count'] };
+  const l = mine.create('Sync test', { w: 3, h: 2, rows: ['eEh', '.e.'], marks: ['nn.', '.n.'], lines: [] }, ok);
+  window.history.replaceState(null, '', `/hive/mine/${l.id}`);
+  render(() => <Router><Route path="/hive/mine/:id" component={OwnGamePage} /><Route path="*" component={() => null} /></Router>);
+  const game = document.querySelector('.ui-play');
+  expect(game).not.toBeNull();
+  expect(mine.absorb([{ ...l, name: 'Renamed elsewhere', updatedAt: l.updatedAt + 10 }])).toBe(true);
+  mine.create('Another one', l);
+  expect(document.querySelector('.ui-play')).toBe(game);
+  mine.absorb([{ ...l, rows: ['hEe', '.e.'], updatedAt: l.updatedAt + 20 }]);
+  expect(document.querySelector('.ui-play')).not.toBeNull();
+  expect(document.querySelector('.ui-play')).not.toBe(game);
+});

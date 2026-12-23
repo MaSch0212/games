@@ -11,11 +11,14 @@ import { Game } from './Game';
 
 const back = () => ({ href: '/bubbles#others', label: t('tabWorkshop') });
 
+const keyOf = (l: ReturnType<typeof playable>) => l && JSON.stringify([l.id, l.seed, l.rows, !!l.powers]);
+
 export function OwnGamePage() {
   usePageClass('game', t('title'));
   const params = useParams();
   const navigate = useNavigate();
-  const level = createMemo(() => { const l = mine.find(params.id ?? ''); return l ? playable(l) : null; });
+  // the same level while its bubbles stay as they are: a sync that brings other changes leaves the running game alone
+  const level = createMemo(() => { const l = mine.find(params.id ?? ''); return l ? playable(l) : null; }, null, { equals: (a, b) => keyOf(a) === keyOf(b) });
   return (
     <Show when={level()} keyed fallback={<>{queueMicrotask(() => navigate('/bubbles#workshop', { replace: true }))}</>}>
       {(def) => (

@@ -35,3 +35,20 @@ test('a level, once won, opens a copy of its own in the editor (an own level doe
   expect([copy.name, copy.copied, location.pathname]).toEqual(['Level 1 (copy)', true, `/bubbles/editor/${copy.id}`]);
   unmount();
 });
+
+test('a sync that leaves the level as it is leaves the running game alone; a changed one starts anew', () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  const ok = { status: 'ok' as const, par: 5, shots: 5, points: 100, stars: [100, 200, 300], tier: 1, label: 'Easy', mech: [] };
+  const l = mine.create('Sync test', ['RRGG', 'GGRR'], 7, false, ok);
+  window.history.replaceState(null, '', `/bubbles/mine/${l.id}`);
+  render(() => <Router><Route path="/bubbles/mine/:id" component={OwnGamePage} /><Route path="*" component={() => null} /></Router>);
+  const game = document.querySelector('.ui-play');
+  expect(game).not.toBeNull();
+  expect(mine.absorb([{ ...l, name: 'Renamed elsewhere', updatedAt: l.updatedAt + 10 }])).toBe(true);
+  mine.create('Another one', l.rows, 8);
+  expect(document.querySelector('.ui-play')).toBe(game);
+  mine.absorb([{ ...l, rows: ['GGRR', 'RRGG'], updatedAt: l.updatedAt + 20 }]);
+  expect(document.querySelector('.ui-play')).not.toBeNull();
+  expect(document.querySelector('.ui-play')).not.toBe(game);
+});
