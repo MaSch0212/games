@@ -44,8 +44,16 @@ type Entry struct {
 	Rank     int    `json:"rank"`
 	Username string `json:"username"`
 	Stats
-	Me   bool `json:"me,omitempty"`
+	Me   bool  `json:"me,omitempty"`
+	Next *Next `json:"next,omitempty"` // only on the board's own entry (Board.Me); nil for the first
 	user int64
+}
+
+// Next is the next player ahead: the last one with a better score, not one with the same.
+type Next struct {
+	Rank     int    `json:"rank"`
+	Username string `json:"username"`
+	Behind   int    `json:"behind"` // how far it is to their score, in the board's unit
 }
 
 // Board is the ranking of one game, or of all of them, or of a score-based mode of a game (Mode and Unit set; Score
@@ -254,9 +262,14 @@ func ModeBoard(ctx context.Context, d *sql.DB, m scores.Mode, from, to string, m
 	return b, nil
 }
 
-// place numbers the entries (the same score, the same rank), finds the own one and keeps the top.
+// place numbers the entries (the same score, the same rank), finds the own one with the next player ahead, and keeps the
+// top. all is sorted, the best (the highest score) first.
 func place(all []Entry, b *Board) []Entry {
+	var ahead *Entry // the last one with a better score than all[i]
 	for i := range all {
+		if i > 0 && all[i].Score != all[i-1].Score {
+			ahead = &all[i-1]
+		}
 		if i > 0 && all[i].Score == all[i-1].Score {
 			all[i].Rank = all[i-1].Rank
 		} else {
@@ -264,6 +277,9 @@ func place(all []Entry, b *Board) []Entry {
 		}
 		if all[i].Me {
 			e := all[i]
+			if ahead != nil {
+				e.Next = &Next{Rank: ahead.Rank, Username: ahead.Username, Behind: ahead.Score - e.Score}
+			}
 			b.Me = &e
 		}
 	}

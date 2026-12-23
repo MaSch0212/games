@@ -193,3 +193,85 @@ func TestModeBoards(t *testing.T) {
 		t.Errorf("one day: %v, want %v", got, want)
 	}
 }
+
+func TestTheNextPlayerAhead(t *testing.T) {
+	// n players, each a point below the one before, the asking one at the place me; then the scores in ties
+	list := func(n, me int) []Entry {
+		all := make([]Entry, n)
+		for i := range all {
+			all[i] = Entry{Username: fmt.Sprintf("P%d", i+1), Stats: Stats{Score: 1000 - i}, Me: i+1 == me}
+		}
+		return all
+	}
+	scored := func(me int, scores ...int) []Entry {
+		all := list(len(scores), me)
+		for i := range all {
+			all[i].Score = scores[i]
+		}
+		return all
+	}
+	for name, c := range map[string]struct {
+		all  []Entry
+		want *Next
+	}{
+		"right behind":                    {list(5, 3), &Next{2, "P2", 1}},
+		"below the end of the list":       {list(Top+20, Top+10), &Next{Top + 9, "P109", 1}},
+		"the first":                       {list(5, 1), nil},
+		"alone":                           {list(1, 1), nil},
+		"the same score as the first":     {scored(2, 50, 50, 10), nil},
+		"among equals: a better score":    {scored(4, 90, 50, 50, 50), &Next{1, "P1", 40}},
+		"behind equals: the last of them": {scored(4, 90, 50, 50, 20), &Next{2, "P3", 30}},
+	} {
+		b := Board{}
+		entries := place(c.all, &b)
+		if b.Me == nil {
+			t.Fatalf("%s: no own entry", name)
+		}
+		if got := b.Me.Next; (got == nil) != (c.want == nil) || got != nil && *got != *c.want {
+			t.Errorf("%s: next %+v, want %+v", name, got, c.want)
+		}
+		if len(entries) > Top {
+			t.Errorf("%s: %d entries", name, len(entries))
+		}
+		for _, e := range entries {
+			if e.Next != nil {
+				t.Errorf("%s: %s in the list has a next one", name, e.Username)
+			}
+		}
+	}
+	// not on the board: nothing at all
+	b := Board{}
+	if place(list(3, 0), &b); b.Me != nil {
+		t.Errorf("own entry %+v", b.Me)
+	}
+}
+
+func TestTheNextPlayerAheadOnEveryKindOfBoard(t *testing.T) {
+	d := setup(t)
+	ann := player(t, d, "ann", "Ann", accounts.Progress{Best: map[string]int{easy: 10, hard: 20}})
+	bob := player(t, d, "bob", "Bob", accounts.Progress{Best: map[string]int{easy: 10}})
+	dan := player(t, d, "dan", "", accounts.Progress{Best: map[string]int{easy: 11}})
+	// Rush: who survives longer is ahead
+	score(t, d, ann, "rush", "2026-12-01", 90_000, "2026-12-01T10:00:00.000Z")
+	score(t, d, bob, "rush", "2026-12-01", 60_500, "2026-12-01T10:00:00.000Z")
+	score(t, d, dan, "rush", "2026-12-01", 70_000, "2026-12-01T10:00:00.000Z") // no username: nobody is behind them
+
+	boards, err := Compute(ctx, d, bob)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, i := range []int{0, 1} { // overall and Crates
+		me := boards[i].Me
+		if me == nil || me.Next == nil || me.Next.Username != "Ann" || me.Next.Rank != 1 || me.Next.Behind != boards[i].Entries[0].Score-me.Score {
+			t.Errorf("%s: %+v", boards[i].Game, me)
+		}
+	}
+	rush := boards[6]
+	if rush.Me == nil || rush.Me.Next == nil || *rush.Me.Next != (Next{1, "Ann", 29_500}) {
+		t.Errorf("rush: %+v", rush.Me)
+	}
+	raw, _ := json.Marshal(rush)
+	if !strings.Contains(string(raw), `"next":{"rank":1,"username":"Ann","behind":29500}`) {
+		t.Errorf("sent: %s", raw)
+	}
+}
