@@ -1,4 +1,4 @@
-.ui-dialog-room { position: fixed; inset: 0; z-index: var(--ui-z-panel); display: grid; place-items: center; padding: 12px; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); pointer-events: none; }
+.ui-dialog-room { position: fixed; inset: 0; z-index: var(--ui-z-over); display: grid; place-items: center; padding: 12px; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); pointer-events: none; }
 .ui-dialog {
   pointer-events: auto; position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: var(--w, 350px); max-width: 100%; max-height: 100%; min-height: 0;
   padding: var(--ui-s5) var(--ui-s5) var(--ui-s5); color: var(--ui-text); font-size: var(--ui-f); line-height: 1.45; text-align: center; outline: none;
@@ -21,10 +21,10 @@
 .ui-dialog-start:has(> .ui-dialog-x) .ui-dialog-title { padding: 0 48px 0 0; }
 
 [data-layout="phone-side"] .ui-dialog { width: var(--w, 620px); }
-[data-layout="phone-side"] .ui-dialog-pic { flex-direction: row; align-items: center; gap: var(--ui-s5); text-align: left; }
-[data-layout="phone-side"] .ui-dialog-pic .ui-dialog-picture { margin: 0; }
-[data-layout="phone-side"] .ui-dialog-pic .ui-dialog-main { max-height: 100%; }
-[data-layout="phone-side"] .ui-dialog-pic .ui-dialog-title { padding-left: 0; }
+[data-layout="phone-side"] .ui-dialog:has(> .ui-dialog-picture) { flex-direction: row; align-items: stretch; gap: var(--ui-s5); text-align: left; }
+[data-layout="phone-side"] .ui-dialog-picture { margin: 0; align-self: center; }
+[data-layout="phone-side"] .ui-dialog-picture + .ui-dialog-main { justify-content: center; }
+[data-layout="phone-side"] .ui-dialog-picture + .ui-dialog-main .ui-dialog-title { padding-left: 0; }
 
 :is([data-layout="phone"], [data-layout="phone-side"]) .ui-dialog-room:has(> .ui-dialog-full) { padding: 0; }
 :is([data-layout="phone"], [data-layout="phone-side"]) .ui-dialog-full {

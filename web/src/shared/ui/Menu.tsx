@@ -3,7 +3,7 @@
 import { createContext, createSignal, onCleanup, onMount, Show, useContext, type JSX } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { Button } from './Button';
-import { useOverlay } from './overlay';
+import { dismiss, useOverlay } from './overlay';
 import { stepTo } from './Choice';
 import './menu.css';
 
@@ -30,9 +30,13 @@ function Body(props: MenuProps) {
     place();
     // it stays at its button when the page moves under it
     addEventListener('resize', place); addEventListener('scroll', place, true);
-    onCleanup(() => { removeEventListener('resize', place); removeEventListener('scroll', place, true); });
+    // and when what is in it grows
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(place);
+    ro?.observe(el);
+    onCleanup(() => { ro?.disconnect(); removeEventListener('resize', place); removeEventListener('scroll', place, true); });
   });
-  useOverlay({ el: () => el, opener: () => props.anchor, onClose: () => props.onClose(), tapOutside: true, focus: 'first' });
+  const overlay = { el: () => el, opener: () => props.anchor, onClose: () => props.onClose(), focus: 'first' as const };
+  useOverlay(overlay);
   const key = (e: KeyboardEvent) => {
     const items = [...el.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled), [role="menuitemradio"]')];
     const i = items.indexOf(document.activeElement as HTMLElement);
@@ -42,7 +46,7 @@ function Body(props: MenuProps) {
   const tip = () => { const r = props.anchor.getBoundingClientRect(); return Math.max(22, Math.min(r.left + r.width / 2 - (at()?.left ?? 0), (el?.offsetWidth ?? 0) - 22)); };
   return (
     <>
-      <div class="ui-menu-veil" />
+      <div class="ui-menu-veil" onClick={() => dismiss(overlay)} />
       <div class="ui-menu" ref={el} role={props.role ?? 'menu'} aria-label={props.label} tabIndex={-1} onKeyDown={key} classList={{ 'ui-menu-above': at()?.above }}
         style={{ left: `${at()?.left ?? 0}px`, top: `${at()?.top ?? 0}px`, width: props.width ? `${props.width}px` : undefined, '--tip': `${at() ? tip() : 0}px` }}>
         <span class="ui-menu-tip" aria-hidden="true" />

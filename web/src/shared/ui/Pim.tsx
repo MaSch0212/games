@@ -1,6 +1,6 @@
 // Pim, the character of every game, as a picture: in a dialog, beside an empty list, while something loads. He wears
 // what the player chose. The boards draw him themselves (crates/game/paint.js).
-import { createEffect, createSignal, onCleanup, onMount } from 'solid-js';
+import { createEffect, createSignal, onCleanup } from 'solid-js';
 import { aside, drawPlayer, pixelRatio } from '../../crates/game/paint.js';
 import { wardrobe, type Outfit } from '../../crates/state/outfit';
 import { onThemeChange } from '../theme';
@@ -28,7 +28,7 @@ export function Pim(props: { mood?: Mood; size: number; outfit?: Outfit | null |
   };
   createEffect(paint);
   onCleanup(onThemeChange(paint));
-  onMount(() => {
+  createEffect(() => {
     if (props.mood !== 'looking' || still()) return;
     const timer = setInterval(() => setLook((n) => n + 1), 1100);
     onCleanup(() => clearInterval(timer));

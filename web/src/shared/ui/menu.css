@@ -1,5 +1,5 @@
 .ui-menu {
-  position: fixed; z-index: var(--ui-z-panel); box-sizing: border-box; display: grid; align-content: start; gap: var(--ui-s3);
+  position: fixed; z-index: var(--ui-z-over); box-sizing: border-box; display: grid; align-content: start; gap: var(--ui-s3);
   min-width: 220px; max-width: calc(100vw - 24px); padding: var(--ui-s3) var(--ui-s3) var(--ui-s4);
   color: var(--ui-text); font-size: var(--ui-f); outline: none;
   background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom) 40%); border: 1px solid var(--ui-panel-line); border-radius: 18px;
@@ -14,7 +14,7 @@
 
 .ui-menu-tip { position: absolute; top: -8px; left: calc(var(--tip) - 7px); width: 14px; height: 14px; box-sizing: border-box; transform: rotate(45deg); background: var(--ui-panel-top); border: solid var(--ui-panel-line); border-width: 1px 0 0 1px; }
 .ui-menu-above .ui-menu-tip { top: auto; bottom: -8px; transform: rotate(225deg); background: var(--ui-panel-bottom); }
-.ui-menu-veil { position: fixed; inset: 0; z-index: var(--ui-z-veil); background: var(--ui-veil-menu); pointer-events: none; animation: ui-fade-in var(--ui-t-in); }
+.ui-menu-veil { position: fixed; inset: 0; z-index: var(--ui-z-over); background: var(--ui-veil-menu); animation: ui-fade-in var(--ui-t-in); }
 
 .ui-btn.ui-menu-item { width: 100%; min-height: 48px; border-radius: var(--ui-r-tile); }
 .ui-menu-item[aria-checked="true"] { color: var(--ui-accent-text); border-color: color-mix(in srgb, var(--ui-accent-text) 60%, transparent); }

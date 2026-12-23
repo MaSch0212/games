@@ -4,7 +4,7 @@ import { createSignal } from 'solid-js';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { useCameFrom } from '../BackLink';
 import { watchLayout } from '../layout';
-import { nameSize, PageFrame, type PageTab } from './PageFrame';
+import { nameSize, tighten, PageFrame, type PageTab } from './PageFrame';
 
 const was = [innerWidth, innerHeight];
 const SIZE = { phone: [390, 844], tablet: [820, 1180], 'phone-side': [844, 390], 'tablet-side': [1180, 820], desktop: [1440, 900] } as const;
@@ -90,4 +90,18 @@ test('a long name gets smaller, down to 11 px, and only then takes two lines', (
   expect(nameSize(80, 60)).toEqual({ px: 13, wrap: false });
   expect(nameSize(80, 86)).toEqual({ px: 13 * (80 / 86), wrap: false });
   expect(nameSize(80, 120)).toEqual({ px: 11, wrap: true });
+});
+
+test('a bar too short for its title gets tighter only as far as needed', () => {
+  expect(tighten(() => true)).toBe(0);
+  expect(tighten((level) => level >= 2)).toBe(2);
+  expect(tighten(() => false)).toBe(3);
+});
+
+test('what is put beside the page is made once', async () => {
+  let made = 0;
+  const Next = () => { made++; return <i>next</i>; };
+  render(() => <Router><Route path="*" component={() => <PageFrame title="Crates" aside={<Next />}>x</PageFrame>} /></Router>);
+  expect((await screen.findByText('next')).closest('.ui-page-two')).toBeTruthy();
+  expect(made).toBe(1);
 });

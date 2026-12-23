@@ -3,6 +3,10 @@ import { createSignal, Show } from 'solid-js';
 import { expect, test, vi } from 'vitest';
 import { Drawer } from './Drawer';
 import { Menu, MenuItem, placeMenu } from './Menu';
+import menuCss from './menu.css?raw';
+import veilCss from './veil.css?raw';
+import dialogCss from './dialog.css?raw';
+import drawerCss from './drawer.css?raw';
 import { overlayOpen } from './overlay';
 
 /** A button that opens a drawer, in it a button that opens a menu. */
@@ -53,7 +57,7 @@ test('a tap outside closes, a tap on the opener closes and does not open again',
   click(button('B'));
   expect(screen.queryByRole('menu')).toBeNull();
   click(button('B'));
-  fireEvent.pointerDown(button('last'));
+  click(document.querySelector<HTMLElement>('.ui-menu-veil')!); // over everything else, so nothing below is hit
   expect(screen.queryByRole('menu')).toBeNull();
   expect(screen.getByRole('dialog')).toBeTruthy();
 });
@@ -64,8 +68,8 @@ test('Tab stays inside, and the page behind is out of reach', () => {
   expect(document.getElementById('app')!.closest('[inert]')).toBeTruthy();
   button('last').focus();
   fireEvent.keyDown(button('last'), { key: 'Tab' });
-  expect(document.activeElement).toBe(button('B'));
-  fireEvent.keyDown(button('B'), { key: 'Tab', shiftKey: true });
+  expect(document.activeElement).toBe(button('Close'));
+  fireEvent.keyDown(button('Close'), { key: 'Tab', shiftKey: true });
   expect(document.activeElement).toBe(button('last'));
   escape();
   expect(document.querySelector('[inert]')).toBeNull();
@@ -89,4 +93,25 @@ test('a menu finds its place', () => {
   expect(placeMenu(new DOMRect(332, 700, 46, 46), { width: 250, height: 300 }, win)).toEqual({ left: 128, top: 388, above: true });
   expect(placeMenu(new DOMRect(4, 44, 46, 46), { width: 250, height: 300 }, win).left).toBe(12);
   expect(placeMenu(new DOMRect(332, 150, 46, 46), { width: 250, height: 340 }, { width: 844, height: 390 }).top).toBe(38); // neither side: pushed inside
+});
+
+test('the veil of a menu takes the tap that closes it', () => {
+  expect(menuCss.match(/\.ui-menu-veil \{[^}]*\}/)![0]).not.toContain('pointer-events');
+});
+
+test('veils and panels share one layer, so each darkens all that opened before it', () => {
+  const layers = [menuCss, veilCss, dialogCss, drawerCss].flatMap((css) => css.match(/z-index: [^;]+/g));
+  expect(layers).toHaveLength(5);
+  expect([...new Set(layers)]).toEqual(['z-index: var(--ui-z-over)']);
+});
+
+test('a drawer closes by its grip, which has a name', () => {
+  render(() => <Both />);
+  click(button('A'));
+  const grip = button('Close');
+  // dragged a little and let go: it stays, although the browser sends a click after that
+  fireEvent.pointerDown(grip, { clientY: 100 }); fireEvent.pointerMove(grip, { clientY: 130 }); fireEvent.pointerUp(grip, { clientY: 130 }); fireEvent.click(grip);
+  expect(screen.getByRole('dialog', { name: 'Tools' })).toBeTruthy();
+  fireEvent.click(grip);
+  expect(screen.queryByRole('dialog')).toBeNull();
 });

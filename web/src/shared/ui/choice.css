@@ -1,6 +1,6 @@
 .ui-choice { display: inline-flex; max-width: 100%; box-sizing: border-box; padding: 4px; gap: 4px; border-radius: var(--ui-r-panel); background: var(--ui-sunken); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22); }
 .ui-choice-wide { display: flex; }
-.ui-choice-wide .ui-choice-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+.ui-choice-grid { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
 .ui-choice-one { flex: 1 1 0; }
 .ui-choice-one {
   all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: var(--ui-s2); min-width: 0;

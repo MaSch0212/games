@@ -10,7 +10,7 @@ between, no release. At the end: a report with the decisions below and what to l
 
 | Step | Plan | State |
 |---|---|---|
-| 1 Style guide and shared parts | [plan](plans/2026-12-23-ui-rework-1-shared-parts.md) | built, in review |
+| 1 Style guide and shared parts | [plan](plans/2026-12-23-ui-rework-1-shared-parts.md) | done, reviewed, findings fixed |
 | 2 Play areas | [plan](plans/2026-12-23-ui-rework-2-play-areas.md) | being built |
 | 3 Home and the overviews | | |
 | 4 Settings, Achievements, Leaderboard, dialogs | | |
@@ -31,6 +31,18 @@ Each with why, and what it costs if it was wrong.
    the room would be a further gain; it can be added later.
 5. **Menus hold raised buttons**, as on the boards, not flat rows. **The cobweb** hangs in the right corner.
 6. **Long tab names are parted where we say** (soft hyphens), as not every browser can hyphenate German.
+7. **Smaller rulings of step 1** (each costs little or nothing if wrong): vitest may read `?raw` style sheets; the layout is watched from
+   `main.tsx`; the last action of a dialog is the main one; `Menu` can be a dialog for settings at a button; a picture of Pim never takes the
+   scarf off the running game's Pim (`aside()` in `paint.js`); page menus have one list, no separate group for the app.
+
+## Small things left from the reviews
+
+To be done in step 6 unless something else gets there first.
+
+- Step 1: Safari does not focus a tapped button, so the focus may be lost when something closes without `opener` (`overlay.ts`); controls hidden by CSS
+  count as focusable (`overlay.ts`); a `MenuItem` with `href` drops its `onClick`, and `disabled` does nothing there; a mouse attached without the
+  window changing is noticed only at the next resize (`layout.ts`).
+- To try on real devices: the page behind a veil must not scroll; the on-screen keyboard over a dialog.
 
 ## To look at closely
 

@@ -5,6 +5,7 @@ import { Portal } from 'solid-js/web';
 import { createI18n } from '../i18n';
 import { Button } from './Button';
 import { dismiss, useOverlay } from './overlay';
+import { Slot } from '../slot';
 import './veil.css';
 import './dialog.css';
 
@@ -36,17 +37,18 @@ function Body(props: DialogProps) {
   let el!: HTMLDivElement;
   const overlay = { el: () => el, opener: () => props.opener, get onClose() { return props.onClose; }, modal: true };
   useOverlay(overlay);
+  const cls = () => `ui-dialog ${props.full ? 'ui-dialog-full' : ''} ${props.text === 'start' ? 'ui-dialog-start' : ''} ${props.class ?? ''}`.replace(/\s+/g, ' ').trim();
   return (
     <>
       <div class="ui-veil" onClick={() => dismiss(overlay)} />
       <div class="ui-dialog-room">
-        <div class={`ui-dialog ${props.class ?? ''}`.trim()} classList={{ 'ui-dialog-full': props.full, 'ui-dialog-start': props.text === 'start', 'ui-dialog-pic': !!props.picture }}
+        <div class={cls()}
           ref={el} role={props.role ?? 'dialog'} aria-modal="true" aria-label={props.label} tabIndex={-1} style={{ '--w': props.width ? `${props.width}px` : undefined }}>
-          <Show when={props.picture}><div class="ui-dialog-picture">{props.picture}</div></Show>
+          <Slot class="ui-dialog-picture">{props.picture}</Slot>
           <div class="ui-dialog-main">
-            <Show when={props.title}><h2 class="ui-dialog-title">{props.title}</h2></Show>
-            <Show when={props.children}><div class="ui-dialog-text">{props.children}</div></Show>
-            <Show when={props.actions}><div class="ui-dialog-actions">{props.actions}</div></Show>
+            <Slot tag="h2" class="ui-dialog-title">{props.title}</Slot>
+            <Slot class="ui-dialog-text">{props.children}</Slot>
+            <Slot class="ui-dialog-actions">{props.actions}</Slot>
           </div>
           <Show when={props.onClose && props.cross !== false}><Button class="ui-dialog-x" shape="round" icon="x" label={t('close')} sfx="close" onClick={() => props.onClose!()} /></Show>
         </div>

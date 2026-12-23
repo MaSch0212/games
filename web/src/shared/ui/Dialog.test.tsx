@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@solidjs/testing-library';
+import { createSignal, onMount } from 'solid-js';
 import { expect, test, vi } from 'vitest';
 import { Dialog } from './Dialog';
 import { ask, QuestionHost } from './Question';
@@ -50,4 +51,25 @@ test('a dialog with onClose closes by its cross, Escape and the veil', () => {
   fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
   fireEvent.click(document.querySelector('.ui-veil')!);
   expect(onClose).toHaveBeenCalledTimes(3);
+});
+
+test('what is put into a dialog is made once', () => {
+  const made: string[] = [];
+  const Part = (props: { name: string }) => { onMount(() => made.push(props.name)); return <i>{props.name}</i>; };
+  render(() => <Dialog label="Won" title={<Part name="title" />} picture={<Part name="picture" />} actions={<Part name="actions" />}><Part name="text" /></Dialog>);
+  expect(made.sort()).toEqual(['actions', 'picture', 'text', 'title']);
+});
+
+test('a class that changes leaves the dialog its own', () => {
+  const [cls, setCls] = createSignal('a');
+  render(() => <Dialog label="Help" full class={cls()}>text</Dialog>);
+  setCls('b');
+  expect(screen.getByRole('dialog').className).toBe('ui-dialog ui-dialog-full b');
+});
+
+test('a question nobody shows is reported', () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  void q('A');
+  expect(error).toHaveBeenCalled();
+  error.mockRestore();
 });

@@ -3,6 +3,7 @@
 import { A } from '@solidjs/router';
 import { Show, type JSX } from 'solid-js';
 import { Icon } from '../Icon';
+import { Slot } from '../slot';
 import './base.css';
 import './button.css';
 
@@ -38,7 +39,7 @@ export function Button(props: ButtonProps) {
   const inside = () => (
     <>
       <Show when={props.icon}>{(name) => <Icon name={name()} class="ui-i" />}</Show>
-      <Show when={props.children}><span class="ui-btn-text">{props.children}</span></Show>
+      <Slot tag="span" class="ui-btn-text">{props.children}</Slot>
     </>
   );
   return (

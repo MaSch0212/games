@@ -151,7 +151,7 @@ How far something is, with a `label`. Beside it stands the number ("59 of 710"),
 ### `Choice`
 
 One of two to four, all visible: the parts of a tab, the scope of a list. More than four, or long names: a `Menu`. `wide` across a phone's
-page. For the tabs of a page use `PageFrame`.
+page, `columns` in rows of so many (outfits). For the tabs of a page use `PageFrame`.
 
 ### `Toggle`
 
@@ -181,9 +181,10 @@ up to about eight items.
 From the bottom of a phone, over what is there: tools and numbers of a play area, a list too long for a menu. On larger screens the
 same things have their place on the page or in a menu.
 
-**Both, and dialogs, lie on one stack** (`shared/ui/overlay.ts`): Escape, Tab and a tap outside belong to the one on top, and the focus goes
+**Both, and dialogs, lie on one stack** (`shared/ui/overlay.ts`): Escape, Tab and a tap beside it (on its veil) belong to the one on top, and the focus goes
 back to what opened it. Whoever listens to keys on the page itself asks `overlayOpen()` first. A new part that lies over the page
-uses `useOverlay`, never its own listeners.
+uses `useOverlay` and brings a veil, never its own listeners. **What a caller hands over is made once**: a part that shows it only when
+it is there uses `Slot` (`shared/slot.tsx`), not `<Show when={props.x}>{props.x}</Show>`.
 
 ### `Dialog`
 

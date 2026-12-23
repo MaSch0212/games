@@ -70,6 +70,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
   ) },
   { name: 'Choice, Toggle, Slider, TextField', view: () => {
     const [part, setPart] = createSignal<'daily' | 'holidays' | 'rush'>('daily');
+    const [many, setMany] = createSignal('Hat');
     const [on, setOn] = createSignal(true);
     const [volume, setVolume] = createSignal(0.5);
     const [name, setName] = createSignal('Pim');
@@ -77,6 +78,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       <>
         <div class="ui-page-row">
           <Choice label="Challenges" value={part()} onChange={setPart} options={[{ id: 'daily', name: 'Daily', icon: 'calendar-days' }, { id: 'holidays', name: 'Holidays', icon: 'party-popper' }, { id: 'rush', name: 'Rush', icon: 'flame' }]} />
+          <Choice label="In rows" wide columns={3} value={many()} onChange={setMany} options={['Hat', 'Scarf', 'Crown', 'Horns', 'Bow'].map((name) => ({ id: name, name }))} />
           <Toggle label="Music" on={on()} onChange={setOn} /><Toggle label="Off" on={false} disabled onChange={() => {}} />
         </div>
         <div class="ui-page-cols">

@@ -51,7 +51,7 @@
   --ui-tap: 44px;
   --ui-t-press: 80ms; --ui-t-in: 220ms; --ui-t-slow: 600ms;
   --ui-ease-pop: cubic-bezier(0.2, 0.9, 0.3, 1.25);
-  --ui-z-bar: 20; --ui-z-veil: 60; --ui-z-panel: 61; --ui-z-pop: 90;
+  --ui-z-bar: 20; --ui-z-over: 60; --ui-z-pop: 90;
 }
 
 :root[data-theme="light"] {

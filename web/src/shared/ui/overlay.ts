@@ -1,19 +1,17 @@
-// What lies over a page: menus, drawers, dialogs. They form a stack, and only the one on top hears Escape, the Tab key
-// and a tap outside of it. When one closes, the focus goes back to what opened it. A page's own keys must stay quiet
+// What lies over a page: menus, drawers, dialogs. They form a stack, and only the one on top hears Escape and the
+// Tab key. Each brings a veil over all that was there before, which takes the tap beside it (`dismiss`). When one closes, the focus goes back to what opened it. A page's own keys must stay quiet
 // while `overlayOpen()`.
 import { onCleanup, onMount } from 'solid-js';
 import { sfx } from '../audio';
 
 type Overlay = {
   el: () => HTMLElement | undefined;
-  /** what opened it: gets the focus back; a tap on it closes nothing here, its own click does. Default: what had the focus. */
+  /** what opened it: gets the focus back. Default: what had the focus. */
   opener?: () => HTMLElement | undefined;
   /** missing: it stays until its own buttons end it */
   onClose?: () => void;
   /** the page behind is out of reach */
   modal?: boolean;
-  /** a tap outside closes it */
-  tapOutside?: boolean;
   /** what gets the focus when it opens: its first button, or itself (a button marked data-autofocus goes first) */
   focus?: 'first' | 'self';
 };
@@ -44,11 +42,6 @@ function key(e: KeyboardEvent) {
     if (all.length) all[(at < 0 ? (e.shiftKey ? all.length - 1 : 0) : at + (e.shiftKey ? all.length - 1 : 1)) % all.length].focus();
   }
 }
-function tap(e: PointerEvent) {
-  const top = stack.at(-1), at = e.target as Node;
-  if (!top?.tapOutside || top.el()?.contains(at) || top.opener?.()?.contains(at)) return;
-  dismiss(top);
-}
 
 /** Puts the page out of reach while something modal is open, except what lies over it. */
 function settle() {
@@ -66,7 +59,7 @@ export function useOverlay(o: Overlay) {
   let back: HTMLElement | null | undefined;
   onMount(() => {
     back = o.opener?.() ?? (document.activeElement as HTMLElement | null);
-    if (!stack.length) { document.addEventListener('keydown', key); document.addEventListener('pointerdown', tap, true); }
+    if (!stack.length) { document.addEventListener('keydown', key); }
     stack.push(o);
     settle();
     const el = o.el();
@@ -77,7 +70,7 @@ export function useOverlay(o: Overlay) {
     const at = stack.indexOf(o);
     if (at < 0) return;
     stack.splice(at, 1);
-    if (!stack.length) { document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', tap, true); }
+    if (!stack.length) { document.removeEventListener('keydown', key); }
     settle();
     if (back?.isConnected && back !== document.body) back.focus({ preventScroll: true });
   });
