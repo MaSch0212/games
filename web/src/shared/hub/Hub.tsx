@@ -22,7 +22,7 @@ import './levels.css';
 export function HubPage(props: { game: HubGame }) {
   const game = props.game;
   usePageClass('hub', game.title);
-  const returned = useHubScroll(game.path);
+  const { returned, settled } = useHubScroll(game.path);
   const location = useLocation(), navigate = useNavigate(), cameFrom = useCameFrom();
   const filters = createLevelFilters<AnyLevel>(game.missing);
   const groups: Record<string, HubView[]> = { levels: [levelsView], challenges: game.challenges, endless: game.endless, workshop: game.workshop };
@@ -32,13 +32,13 @@ export function HubPage(props: { game: HubGame }) {
   // a filter goes along to the tabs that have one
   const go = (id: string) => navigate(`${game.path}${groups.challenges.some((v) => v.id === id) ? '' : filters.query()}${id ? `#${id}` : ''}`, { replace: true, scroll: false });
   let first = true;
-  const hub: Hub = { game, filters, go, get returned() { return returned && first; } };
+  const hub: Hub = { game, filters, go, settled, get returned() { return returned && first; } };
   const made = createMemo(() => { const v = view().make(hub); queueMicrotask(() => requestAnimationFrame(() => requestAnimationFrame(() => { first = false; }))); return v; });
   onMount(() => game.refresh());
   const [help, setHelp] = createSignal(false);
   const tabs = (): PageTab[] => [
     { id: 'levels', name: t('levels'), icon: 'layout-grid' },
-    { id: 'challenges', name: t('challenges'), icon: 'trophy', dot: game.today()?.waiting ? t('waiting') : undefined },
+    { id: 'challenges', name: t('challenges'), icon: 'trophy', dot: game.today()?.waiting && tab() !== 'challenges' ? t('waiting') : undefined },
     { id: 'endless', name: t('endless'), icon: 'infinity' },
     { id: 'workshop', name: t('workshop'), icon: 'hammer' },
   ];

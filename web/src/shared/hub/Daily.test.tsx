@@ -192,8 +192,12 @@ test('today’s just solved: it turns solved once on coming back, the own row mo
   await vi.waitFor(() => expect(rows()).toEqual(['Ann']));
   cleanup();
   save.absorb({ best: { 'daily-2026-12-16': 10 }, onTime: { 'daily-2026-12-16': true } });
+  const shown: string[] = [];
+  Element.prototype.scrollIntoView = function (this: Element) { shown.push(this.className); }; // (jsdom has none)
   await open('game');
   await week();
+  // the week is brought into view, then the day itself
+  await vi.waitFor(() => expect(shown).toEqual(['ui-daily-days', expect.stringContaining('crate-day')]));
   expect(days().map((d) => d.hasAttribute('data-fresh'))).toEqual([false, false, true, false, false, false, false]);
   expect(own()!.textContent).toContain('Solved · 2 days in a row'); // the server does not know yet
   players = answer([player(1, 'Me', { me: true }), player(2, 'Ann')]);
@@ -204,6 +208,8 @@ test('today’s just solved: it turns solved once on coming back, the own row mo
   await open('game');
   await week();
   expect(days().some((d) => d.hasAttribute('data-fresh'))).toBe(false);
+  expect(shown).toHaveLength(2);
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
 });
 
 test('solved, but further down than the rows shown: the own row stays below, with its rank', async () => {

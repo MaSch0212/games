@@ -77,4 +77,6 @@ export type Hub = {
   go: (view: string) => void;
   /** coming back from a page opened here: the list goes where it was, and nowhere else */
   returned: boolean;
+  /** runs `then` once the page is back where it was left, for what scrolls by itself then (missing in examples) */
+  settled?: (then: () => void) => void;
 };

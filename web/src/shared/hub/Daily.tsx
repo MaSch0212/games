@@ -84,7 +84,15 @@ function create(hub: Hub, g: DailyGame): View {
   const seen = readSeen(game.id);
   const [fresh, setFresh] = createSignal(new Set(back && seen && !calm() ? solvedIds().filter((id) => !seen.has(id)) : []));
   createEffect(() => { if (weeks().length) try { localStorage.setItem(seenKey(game.id), JSON.stringify(solvedIds())); } catch { /* storage unavailable */ } });
-  onMount(() => { if (week()?.days.some((d) => d.level && fresh().has(d.level.id))) g.solved(); });
+  onMount(() => {
+    if (!week()?.days.some((d) => d.level && fresh().has(d.level.id))) return;
+    g.solved();
+    // the week may lie further down than where the page was left: it is brought into view at once, only as far as needed, and the focus stays
+    hub.settled?.(() => {
+      const day = document.querySelector('.ui-daily [data-fresh]');
+      for (const el of [day?.closest('.ui-daily-days'), day]) el?.scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+    });
+  });
 
   const days = createMemo((): Day[] => (week()?.days ?? []).map(({ date, level }, index) => {
     const today = g.today(), base = { date, index, today: date === today, badges: game.badges };
@@ -141,12 +149,12 @@ function create(hub: Hub, g: DailyGame): View {
             <Show when={theme().text}>
               <p class="ui-daily-theme">{theme().pictures.filter(Boolean).map((src) => <img src={src} alt="" draggable={false} />)}<span>{theme().text}</span></p>
             </Show>
-            <Dynamic component={g.week} days={days()} />
+            <div class="ui-daily-days"><Dynamic component={g.week} days={days()} /></div>
             <p class="ui-daily-intro">{g.intro}</p>
           </div>
         );
       }}
     </Show>
   );
-  return { aside: () => <Today />, main: () => <Weeks /> };
+  return { aside: () => <Today />, main: () => <div class="ui-daily"><Weeks /></div> };
 }

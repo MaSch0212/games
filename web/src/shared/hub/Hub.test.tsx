@@ -81,6 +81,7 @@ test('Challenges says that today’s waits, opens its first view, and the addres
   await open(game({}));
   fireEvent.click(screen.getByRole('tab', { name: /challenge is waiting/ }));
   await screen.findByText('the days');
+  expect(screen.getByRole('tab', { name: 'Challenges' }).querySelector('.ui-tab-dot')).toBeNull(); // it is open: nothing to point at
   fireEvent.click(within(document.querySelector<HTMLElement>('.ui-hub-views')!).getByText('Rush'));
   await screen.findByText('the rush');
   expect(window.location.hash).toBe('#rush');
