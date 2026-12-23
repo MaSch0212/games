@@ -10,6 +10,13 @@ test('a failure is read out at once, an empty list is not', () => {
   expect(screen.queryByRole('button')).toBeNull();
 });
 
+test('large only where it stands alone', () => {
+  render(() => <><StateCard mood="shocked" failed large title="A" /><StateCard mood="looking" title="B" /></>);
+  const width = (role: string) => parseInt(screen.getByRole(role).querySelector<HTMLElement>('.ui-pim')!.style.width);
+  expect(width('alert')).toBeGreaterThan(width('status'));
+  expect(document.querySelectorAll('.ui-state-large')).toHaveLength(1);
+});
+
 test('one button that helps', async () => {
   const again = vi.fn();
   render(() => <Router><Route path="*" component={() => <><StateCard mood="shocked" title="A" action={{ name: 'Try again', onClick: again }} /><StateCard mood="happy" title="B" action={{ name: 'Editor', href: '/crates/editor' }} /></>} /></Router>);

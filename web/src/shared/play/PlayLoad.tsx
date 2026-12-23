@@ -47,8 +47,8 @@ export function PlayLoad<T>(props: { of: string; load: (of: string) => Promise<T
           <div class="ui-play-wait">
             <Show when={error()} fallback={<PimLoading now label={t('loading')} />}>
               {(e) => (
-                <Show when={e() instanceof Gone && props.others} fallback={<StateCard failed mood="shocked" title={t('failed')} text={t('failedText')} action={{ name: t('again'), icon: 'rotate-ccw', onClick: () => void refetch() }} />}>
-                  {(to) => <StateCard failed mood="looking" title={t('gone')} text={t('goneText')} action={{ name: t('others'), icon: 'hammer', href: to().href }} />}
+                <Show when={e() instanceof Gone && props.others} fallback={<StateCard large failed mood="shocked" title={t('failed')} text={t('failedText')} action={{ name: t('again'), icon: 'rotate-ccw', onClick: () => void refetch() }} />}>
+                  {(to) => <StateCard large failed mood="looking" title={t('gone')} text={t('goneText')} action={{ name: t('others'), icon: 'hammer', href: to().href }} />}
                 </Show>
               )}
             </Show>

@@ -1,11 +1,24 @@
 .ui-state { container-type: inline-size; }
 .ui-state-card { display: flex; flex-direction: column; align-items: center; gap: var(--ui-s3); text-align: center; }
+.ui-state-pim { flex: none; }
 .ui-state-text { min-width: 0; }
 .ui-state-text strong { font-size: var(--ui-f-card); font-weight: 700; }
 .ui-state-text p { margin: 4px 0 0; color: var(--ui-text-2); }
 @container (min-width: 480px) {
   .ui-state-card { flex-direction: row; gap: var(--ui-s4); text-align: left; }
   .ui-state-text { flex: 1; }
+}
+/* alone in a play area: larger, and the button below the words also where Pim stands beside them */
+.ui-state-large .ui-state-card { gap: 14px; padding: 22px 20px 24px; }
+.ui-state-large .ui-state-text strong { font-size: 21px; font-weight: 800; line-height: 1.25; text-wrap: balance; }
+.ui-state-large .ui-state-text p { margin-top: 8px; line-height: 1.45; text-wrap: pretty; }
+.ui-state-large .ui-state-card > .ui-btn { min-width: 170px; min-height: 50px; margin-top: 3px; font-size: 17px; }
+@container (min-width: 480px) {
+  .ui-state-large .ui-state-card { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 17px 24px; padding: 22px 26px 24px; }
+  .ui-state-large .ui-state-pim { grid-row: 1 / span 2; }
+  .ui-state-large .ui-state-text { align-self: end; }
+  .ui-state-large .ui-state-text:last-child { grid-row: 1 / span 2; align-self: center; }
+  .ui-state-large .ui-state-card > .ui-btn { align-self: start; justify-self: start; margin-top: 0; }
 }
 .ui-offline {
   display: flex; align-items: center; flex-wrap: wrap; gap: var(--ui-s2) var(--ui-s3); box-sizing: border-box; padding: var(--ui-s3) var(--ui-s4); border: 1px solid var(--ui-note-line); border-radius: 16px;

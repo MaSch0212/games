@@ -269,7 +269,8 @@ A player in a list or on the podium: the first letter of the name in a round of 
 ### `StateCard`
 
 In place of what is missing: Pim, one sentence, one button that helps. `failed` with `shocked` when it went wrong ("Try again"); `looking` for a
-list with nothing in it; `happy` when the player can fill it himself ("Open the editor"). `OfflineLine`, in the same file, on top of a page
+list with nothing in it; `happy` when the player can fill it himself ("Open the editor"). `large` when it stands alone in place of a whole
+play area (`PlayLoad`). `OfflineLine`, in the same file, on top of a page
 that still works without a connection.
 
 ### `Loading`

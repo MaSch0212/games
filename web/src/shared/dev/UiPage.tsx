@@ -278,6 +278,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
           <Card label="Loading"><Loading when={busy()} label="Loading the levels" shapes={<div class="ui-page-stack"><Skeleton height={22} width="60%" /><Skeleton height={44} /><Skeleton height={44} round /></div>}>It is here.</Loading></Card>
           <PimLoading label="Loading the level …" />
         </div>
+        <br /><StateCard large mood="shocked" failed title="This level didn’t load" text="There may be no connection right now. Try again in a moment." action={{ name: 'Try again', icon: 'rotate-ccw', onClick: () => {} }} />
         <br /><OfflineLine text="Today’s challenge waits for it." onRetry={() => setBusy(!busy())} />
       </>
     );

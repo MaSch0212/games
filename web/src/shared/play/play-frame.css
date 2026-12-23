@@ -221,5 +221,6 @@ button.ui-value:focus-visible { outline: 2px solid var(--ui-accent-text); outlin
 [data-play="desktop"] .ui-play[data-tight="3"] .ui-tool-name { display: none; }
 
 /* no board yet, or none at all (PlayLoad) */
-.ui-play-wait { height: 100%; box-sizing: border-box; padding: var(--ui-s3); display: grid; place-content: center; justify-items: center; grid-template-columns: minmax(0, 420px); }
+.ui-play-wait { height: 100%; box-sizing: border-box; padding: var(--ui-s3) 20px; display: grid; place-content: center; justify-items: center; grid-template-columns: minmax(0, 560px); }
+[data-play="phone-side"] .ui-play-wait { grid-template-columns: minmax(0, 500px); }
 .ui-play-wait > .ui-state { width: 100%; }
