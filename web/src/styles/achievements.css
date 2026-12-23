@@ -133,6 +133,7 @@ body.achievements header { margin: 0 auto 1.25rem; }
 .ach-toast-close .i { transform: rotate(45deg); width: 1.1rem; height: 1.1rem; }
 .ach-toast-timer { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--m); opacity: 0.7; transform-origin: left;
   animation: ach-timer linear forwards; }
+.ach-toast:focus-within .ach-toast-timer { animation-play-state: paused; }
 
 @keyframes ach-in { from { opacity: 0; transform: translateY(-120%) scale(0.9); } }
 @keyframes ach-pop { from { transform: scale(0.2) rotate(-25deg); opacity: 0; } }
