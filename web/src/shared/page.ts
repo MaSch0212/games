@@ -2,6 +2,9 @@ import { onCleanup } from 'solid-js';
 import { setMusic } from './audio';
 
 export type PageName = 'home' | 'hub' | 'game' | 'settings' | 'editor' | 'leaderboard' | 'achievements' | 'stats';
+/** The pages that also open over a level (shared/play/OverLevel.tsx), and how one opens another there. */
+export type LevelPage = 'settings' | 'achievements' | 'leaderboard';
+export type OpenOver = (page: LevelPage) => void;
 let current: PageName | null = null, previous: PageName | null = null;
 
 /** Marks <body> with the current page, so each page's layout rules only apply while it is shown. */

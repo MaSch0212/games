@@ -166,19 +166,6 @@ export function AchievementsPage() {
   const navigate = useNavigate();
   const cameFrom = useCameFrom();
   const opened = useBackState();
-  const [games] = createResource(loadGames);
-  const [stats] = createResource(() => (signInEnabled() ? true : null), loadStats);
-  onMount(() => void achievements.check());
-
-  const sources = () => achievements.sources();
-  const tabs = () => ['overview', ...sources().map((s) => s.game)];
-  const tab = () => (tabs().includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview');
-  const gameOf = (id: string) => games()?.find((g) => g.id === id);
-  const label = (id: string) => (id === 'overview' ? t('overview') : gameOf(id)?.i18n?.[lang]?.title ?? gameOf(id)?.title ?? id);
-  const icon = (id: string) => (id === 'overview' ? 'medal' : gameOf(id)?.icon ?? 'gamepad-2');
-  const globalDefs = () => achievements.defs().filter((d) => d.game === 'global');
-  const go = (id: string) => navigate(id === 'overview' ? '/achievements' : `/achievements#${id}`, { replace: true, scroll: false, state: opened() });
-
   return (
     <>
       <header>
@@ -189,6 +176,29 @@ export function AchievementsPage() {
         </span>
       </header>
       <main>
+        <AchievementsContent tab={location.hash.slice(1)} onTab={(id) => navigate(id === 'overview' ? '/achievements' : `/achievements#${id}`, { replace: true, scroll: false, state: opened() })} />
+      </main>
+    </>
+  );
+}
+
+/** The achievements themselves: on their page, whose address holds the tab, and over a level. */
+export function AchievementsContent(props: { tab: string; onTab: (id: string) => void }) {
+  const [games] = createResource(loadGames);
+  const [stats] = createResource(() => (signInEnabled() ? true : null), loadStats);
+  onMount(() => void achievements.check());
+
+  const sources = () => achievements.sources();
+  const tabs = () => ['overview', ...sources().map((s) => s.game)];
+  const tab = () => (tabs().includes(props.tab) ? props.tab : 'overview');
+  const gameOf = (id: string) => games()?.find((g) => g.id === id);
+  const label = (id: string) => (id === 'overview' ? t('overview') : gameOf(id)?.i18n?.[lang]?.title ?? gameOf(id)?.title ?? id);
+  const icon = (id: string) => (id === 'overview' ? 'medal' : gameOf(id)?.icon ?? 'gamepad-2');
+  const globalDefs = () => achievements.defs().filter((d) => d.game === 'global');
+  const go = (id: string) => props.onTab(id);
+
+  return (
+    <>
         <nav class="tabs" role="tablist" ref={(el) => onMount(() => fitTabs(el))}>
           <For each={tabs()}>
             {(id) => (
@@ -267,7 +277,6 @@ export function AchievementsPage() {
         <Show when={signInEnabled()}>
           <p class="ach-note muted small">{signedIn() ? t('statsNote') : t('statsSignIn')}</p>
         </Show>
-      </main>
     </>
   );
 }

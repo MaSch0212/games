@@ -273,6 +273,11 @@ A game chooses its words and its `confetti`, nothing else. See `/dev/ui?play=1&w
 A level lost: over what has nothing left to do, or beside the board, so what is left on it can be seen. Undo and Try again, never a dialog in
 the middle.
 
+### `OverLevel`
+
+Settings, Achievements and Leaderboard over a level, on the game's tab, with the same content as their pages (`SettingsContent` and so on).
+A link in them to another of the three changes the dialog; nothing there leaves the level. Not for pages without something to lose.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and

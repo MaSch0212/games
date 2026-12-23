@@ -8,8 +8,8 @@ body.achievements {
   padding: max(1rem, var(--app-top)) max(1rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
 body.achievements header { margin: 0 auto 1.25rem; }
-body.achievements .panel { background: var(--panel); border-radius: var(--radius); padding: 0.75rem 1rem; }
-body.achievements main { font-variant-numeric: tabular-nums; }
+:is(body.achievements, .ui-over-achievements) .panel { background: var(--panel); border-radius: var(--radius); padding: 0.75rem 1rem; }
+:is(body.achievements, .ui-over-achievements) :is(main, .ui-dialog-text) { font-variant-numeric: tabular-nums; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* a medal: the icon on a round plate in the medal's colour (grey before the first tier) */

@@ -9,7 +9,7 @@ import { Icon } from '../shared/Icon';
 import { VolumeRow } from '../shared/VolumeRow';
 import { chosenTheme, setTheme, type Theme } from '../shared/theme';
 import { HOLIDAY_ICON, HOLIDAYS, holidaysOn, previewHoliday, previewShown, setHolidaysOn, type Preview } from '../shared/holiday';
-import { usePageClass } from '../shared/page';
+import { usePageClass, type OpenOver } from '../shared/page';
 import { Wardrobe } from '../crates/Wardrobe';
 import { tr } from '../crates/i18n';
 import { testing } from '../crates/state/testing';
@@ -81,6 +81,20 @@ function when(at: number | undefined): string {
 
 export function SettingsPage() {
   usePageClass('settings', t('title'));
+  return (
+    <>
+      <header>
+        <BackLink href="/" label={t('back')} />
+        <h1>{t('title')}</h1>
+        <span class="head-spacer" aria-hidden="true" />
+      </header>
+      <main><SettingsContent /></main>
+    </>
+  );
+}
+
+/** The settings themselves: on their page, and over a level (`over` opens another page there instead of leaving it). */
+export function SettingsContent(props: { over?: OpenOver }) {
   const cameFrom = useCameFrom();
   const [error, setError] = createSignal(false);
   const [busy, setBusy] = createSignal(false);
@@ -95,12 +109,6 @@ export function SettingsPage() {
 
   return (
     <>
-      <header>
-        <BackLink href="/" label={t('back')} />
-        <h1>{t('title')}</h1>
-        <span class="head-spacer" aria-hidden="true" />
-      </header>
-      <main>
         <SignInNotice />
         <Show when={signInEnabled()}>
           <section class="panel" aria-labelledby="account-title">
@@ -108,7 +116,7 @@ export function SettingsPage() {
             <Show when={signedIn()} fallback={
               <>
                 <p class="muted">{t('outText')}</p>
-                <SignInButtons returnTo="/settings" />
+                <SignInButtons returnTo={props.over ? undefined : '/settings'} />
               </>
             }>
               <h3>{t('signedInWith')}</h3>
@@ -137,7 +145,7 @@ export function SettingsPage() {
               <Show when={unlinked().length}>
                 <h3>{t('linkTitle')}</h3>
                 <p class="muted small">{t('linkText')}</p>
-                <SignInButtons only={unlinked()} link returnTo="/settings" />
+                <SignInButtons only={unlinked()} link returnTo={props.over ? undefined : '/settings'} />
               </Show>
               <div class="account-actions">
                 <div>
@@ -158,7 +166,7 @@ export function SettingsPage() {
             <h2 id="leaderboard-title"><Icon name="podium" /> <span>{t('leaderboard')}</span></h2>
             <p class="muted small">{t('usernameText')}</p>
             <UsernameForm removable />
-            <p><A href="/leaderboard" state={cameFrom()}>{t('openLeaderboard')}</A></p>
+            <p><Show when={props.over} fallback={<A href="/leaderboard" state={cameFrom()}>{t('openLeaderboard')}</A>}>{(over) => <button type="button" onClick={() => over()('leaderboard')}>{t('openLeaderboard')}</button>}</Show></p>
           </section>
         </Show>
         <section class="panel" aria-labelledby="stats-title">
@@ -232,7 +240,6 @@ export function SettingsPage() {
             </For>
           </div>
         </section>
-      </main>
     </>
   );
 }

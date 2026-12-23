@@ -5,6 +5,7 @@ import { createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js'
 import type { BackTo } from '../BackLink';
 import { Icon } from '../Icon';
 import { createI18n } from '../i18n';
+import type { LevelPage } from '../page';
 import { playLayout } from '../layout';
 import { BackButton } from '../page/BackButton';
 import { Button } from '../ui/Button';
@@ -20,8 +21,7 @@ const { t } = createI18n({
   de: { more: 'Mehr', restart: 'Neu starten', sure: 'Sicher?', help: 'Hilfe', edit: 'Kopie bearbeiten', best: 'Dein Bestes', settings: 'Einstellungen', achievements: 'Erfolge', leaderboard: 'Bestenliste' },
 });
 
-export type AppPage = 'settings' | 'achievements' | 'leaderboard';
-const APP: { page: AppPage; icon: string }[] = [{ page: 'settings', icon: 'settings' }, { page: 'achievements', icon: 'medal' }, { page: 'leaderboard', icon: 'podium' }];
+const APP: { page: LevelPage; icon: string }[] = [{ page: 'settings', icon: 'settings' }, { page: 'achievements', icon: 'medal' }, { page: 'leaderboard', icon: 'podium' }];
 
 export type PlayMenuProps = {
   /** what 3 stars take and other lines about the level */
@@ -36,7 +36,7 @@ export type PlayMenuProps = {
   edit?: () => void;
   /** the large button that goes on (Keep playing, Resume) */
   resume: string;
-  onApp: (page: AppPage) => void;
+  onApp: (page: LevelPage) => void;
 };
 
 /** Asks "Sure?" for three seconds: `press` runs `act` at once, or at the second press when `sure()` says so. */

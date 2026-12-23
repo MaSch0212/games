@@ -1,0 +1,71 @@
+import { Route, Router } from '@solidjs/router';
+import { fireEvent, render, screen } from '@solidjs/testing-library';
+import { createSignal, onCleanup, Show } from 'solid-js';
+import { beforeEach, expect, test, vi } from 'vitest';
+import * as account from '../account';
+import { OverLevel, type LevelPage } from './OverLevel';
+
+const left = vi.fn(), key = vi.fn();
+beforeEach(async () => {
+  left.mockClear(); key.mockClear();
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    if (url === '/api/leaderboard') return Response.json({ boards: ['overall', 'crates', 'hive'].map((game) => ({ game, levels: 1, entries: [], me: null })) });
+    if (url === '/games.json') return Response.json([{ id: 'crates', title: 'Crates' }, { id: 'hive', title: 'Hive' }]);
+    if (url === '/api/auth/providers') return Response.json({ providers: ['google'] });
+    return new Response('{}', { status: url === '/api/account' ? 401 : 404 });
+  }));
+  await account.refreshAccount();
+});
+
+function level(page: LevelPage) {
+  window.history.replaceState(null, '', '/hive/level/3');
+  const Level = () => {
+    const [open, setOpen] = createSignal<LevelPage | null>(null);
+    window.addEventListener('keydown', key); // as the games' own keys
+    onCleanup(() => { left(); window.removeEventListener('keydown', key); });
+    return (
+      <div>
+        <button type="button" onClick={() => setOpen(page)}>open</button>
+        <Show when={open()}>{(p) => <OverLevel page={p()} game="hive" onClose={() => setOpen(null)} />}</Show>
+      </div>
+    );
+  };
+  render(() => <Router><Route path="/hive/level/:n" component={Level} /></Router>);
+  fireEvent.click(screen.getByRole('button', { name: 'open' }));
+}
+
+test('settings lie over the level; Escape closes only them and the level stays', () => {
+  level('settings');
+  expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy();
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(key).not.toHaveBeenCalled();
+  expect(left).not.toHaveBeenCalled();
+  expect(location.pathname).toBe('/hive/level/3');
+});
+
+test('signing in from there leads back to the level', () => {
+  level('settings');
+  expect(screen.getByRole('link', { name: /Continue with Google/ }).getAttribute('href')).toContain(encodeURIComponent('/hive/level/3'));
+});
+
+test("the leaderboard opens on the game's tab, and another tab does not leave the level", async () => {
+  level('leaderboard');
+  expect((await screen.findByRole('tab', { name: 'Hive' })).getAttribute('aria-selected')).toBe('true');
+  fireEvent.click(screen.getByRole('tab', { name: 'Crates' }));
+  await vi.waitFor(() => expect(screen.getByRole('tab', { name: 'Crates' }).getAttribute('aria-selected')).toBe('true'));
+  expect(location.pathname + location.hash).toBe('/hive/level/3');
+  expect(left).not.toHaveBeenCalled();
+});
+
+test('a link to the settings in the leaderboard changes the dialog, not the page', async () => {
+  level('leaderboard');
+  fireEvent.click(await screen.findByRole('button', { name: 'settings' }));
+  expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy();
+  expect(location.pathname).toBe('/hive/level/3');
+});
+
+test("the achievements open on the game's tab", async () => {
+  level('achievements');
+  expect(screen.getByRole('dialog', { name: 'Achievements' })).toBeTruthy();
+});

@@ -9,7 +9,7 @@ import { signedIn, signInEnabled, username } from '../shared/account';
 import { createI18n } from '../shared/i18n';
 import { BackLink, useBackState, useCameFrom } from '../shared/BackLink';
 import { Icon } from '../shared/Icon';
-import { usePageClass } from '../shared/page';
+import { usePageClass, type OpenOver } from '../shared/page';
 
 export type Entry = { rank: number; username: string; score: number; stars: number; badges: number; solved: number; me?: boolean };
 /**
@@ -130,10 +130,10 @@ export function Avatar(props: { name: string; big?: boolean }) {
 }
 
 /** A sentence with a link to the settings in place of {settings}. */
-function WithSettingsLink(props: { text: string }) {
+function WithSettingsLink(props: { text: string; over?: OpenOver }) {
   const [before, after] = props.text.split('{settings}');
   const cameFrom = useCameFrom();
-  return <>{before}<A href="/settings" state={cameFrom()}>{t('settings')}</A>{after}</>;
+  return <>{before}<Show when={props.over} fallback={<A href="/settings" state={cameFrom()}>{t('settings')}</A>}>{(over) => <button type="button" class="linklike" onClick={() => over()('settings')}>{t('settings')}</button>}</Show>{after}</>;
 }
 
 function Stats(props: { e: Entry }) {
@@ -234,26 +234,8 @@ export function LeaderboardPage() {
   usePageClass('leaderboard', t('title'));
   const location = useLocation();
   const navigate = useNavigate();
-  const [boards, { refetch }] = createResource(loadBoards);
-  const [games] = createResource(loadGames);
   const cameFrom = useCameFrom();
   const opened = useBackState();
-  const tab = () => location.hash.slice(1) || 'overall';
-  const board = () => boards()?.find((b) => keyOf(b) === tab()) ?? boards()?.[0];
-  const gameOf = (id: string) => games()?.find((g) => g.id === id);
-  const title = (id: string) => (id === 'overall' ? t('overall') : gameOf(id)?.i18n?.[lang]?.title ?? gameOf(id)?.title ?? id);
-  const modeName = (b: Board) => (b.mode ? t('mode.' + b.mode) : '');
-  const label = (b: Board) => (b.mode ? `${title(b.game)} ${modeName(b)}` : title(b.game));
-  const icon = (id: string) => (id === 'overall' ? 'podium' : gameOf(id)?.icon ?? 'gamepad-2');
-  // one tab per game; a game's score modes (Bubbles' Zen and Rush) are a switch below its tab
-  const tabs = () => boards()?.filter((b, i, all) => all.findIndex((o) => o.game === b.game) === i) ?? [];
-  const modesOf = (game: string) => boards()?.filter((b) => b.game === game) ?? [];
-  const go = (b: Board) => navigate(keyOf(b) === 'overall' ? '/leaderboard' : `/leaderboard#${keyOf(b)}`, { replace: true, scroll: false, state: opened() });
-  const meBelow = () => {
-    const b = board();
-    return b?.me && !b.entries.some((e) => e.me) ? b.me : null;
-  };
-
   return (
     <>
       <header>
@@ -266,6 +248,34 @@ export function LeaderboardPage() {
         </Show>
       </header>
       <main>
+        <LeaderboardContent tab={location.hash.slice(1)} onTab={(id) => navigate(id === 'overall' ? '/leaderboard' : `/leaderboard#${id}`, { replace: true, scroll: false, state: opened() })} />
+      </main>
+    </>
+  );
+}
+
+/** The boards themselves: on their page, whose address holds the tab, and over a level. */
+export function LeaderboardContent(props: { tab: string; onTab: (id: string) => void; over?: OpenOver }) {
+  const [boards, { refetch }] = createResource(loadBoards);
+  const [games] = createResource(loadGames);
+  const tab = () => props.tab || 'overall';
+  const board = () => boards()?.find((b) => keyOf(b) === tab()) ?? boards()?.[0];
+  const gameOf = (id: string) => games()?.find((g) => g.id === id);
+  const title = (id: string) => (id === 'overall' ? t('overall') : gameOf(id)?.i18n?.[lang]?.title ?? gameOf(id)?.title ?? id);
+  const modeName = (b: Board) => (b.mode ? t('mode.' + b.mode) : '');
+  const label = (b: Board) => (b.mode ? `${title(b.game)} ${modeName(b)}` : title(b.game));
+  const icon = (id: string) => (id === 'overall' ? 'podium' : gameOf(id)?.icon ?? 'gamepad-2');
+  // one tab per game; a game's score modes (Bubbles' Zen and Rush) are a switch below its tab
+  const tabs = () => boards()?.filter((b, i, all) => all.findIndex((o) => o.game === b.game) === i) ?? [];
+  const modesOf = (game: string) => boards()?.filter((b) => b.game === game) ?? [];
+  const go = (b: Board) => props.onTab(keyOf(b));
+  const meBelow = () => {
+    const b = board();
+    return b?.me && !b.entries.some((e) => e.me) ? b.me : null;
+  };
+
+  return (
+    <>
         <Show when={tabs().length > 1}>
           <nav class="tabs" role="tablist" ref={(el) => onMount(() => fitTabs(el))}>
             <For each={tabs()}>
@@ -319,8 +329,8 @@ export function LeaderboardPage() {
                     </Show>
                     <p class="lb-note muted small">
                       <Switch>
-                        <Match when={!signedIn()}><WithSettingsLink text={t('signIn')} /></Match>
-                        <Match when={!username()}><WithSettingsLink text={t('noUsername')} /></Match>
+                        <Match when={!signedIn()}><WithSettingsLink text={t('signIn')} over={props.over} /></Match>
+                        <Match when={!username()}><WithSettingsLink text={t('noUsername')} over={props.over} /></Match>
                         <Match when={!b().me}>{scored(b()) ? t('notYetMode', { mode: label(b()) }) : t('notYet')}</Match>
                       </Switch>
                     </p>
@@ -331,7 +341,6 @@ export function LeaderboardPage() {
             )}
           </Match>
         </Switch>
-      </main>
     </>
   );
 }
