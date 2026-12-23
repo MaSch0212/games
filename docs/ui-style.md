@@ -326,7 +326,7 @@ The way back. `PageFrame` has it; a play area or an editor places it itself, top
 
 What a holiday puts on the edge of the page's first card: `<Card edge={<HolidayEdge />}>`. It follows the date and the player's switch by itself;
 `on` shows another one. Keep 14 px free below the card's top edge, and 24 px above it. `PageFrame` hangs up `HolidayTop`, the lights at Christmas:
-from the bar, or along the window's edge behind the title (`--lights: 0` on a page whose title has no bar). On a phone it lays `HolidayFoot` on the
+from the bar, or along the window's edge behind the title and below the status bar (`--lights: env(safe-area-inset-top)` on a page whose title has no bar). On a phone it lays `HolidayFoot` on the
 tabs: grass with eggs at Easter, two pumpkins at Halloween. The grass is drawn with `shared/grass.ts`.
 A holiday's own card (its levels): `<Card class="ui-holiday-card">` with `data-holiday` on it or around it; its colours stand at the end of
 `tokens.css`. A new holiday needs a picture in `EDGE` and its three colours; `HolidayEdge.test.tsx` fails without them.

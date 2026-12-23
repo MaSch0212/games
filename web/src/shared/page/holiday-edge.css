@@ -6,9 +6,11 @@
 .ui-holiday-spider { transform-origin: 31px 0; animation: ui-holiday-swing 5s ease-in-out infinite; }
 @keyframes ui-holiday-swing { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) translateY(5px); } }
 
-/* along the window's edge, behind the title and the buttons; a device without a status bar shows only their lower half */
+/* along the window's edge, below the status bar, behind the title and the buttons */
 .ui-holiday-top { position: absolute; z-index: -1; left: 0; width: 100%; top: 0; height: 34px; pointer-events: none; }
-:is([data-layout="phone"], [data-layout="phone-side"]) .ui-holiday-top { top: clamp(-13px, env(safe-area-inset-top) - 34px, 0px); }
+:is([data-layout="phone"], [data-layout="phone-side"]) .ui-holiday-top { top: calc(env(safe-area-inset-top) - 13px); }
+/* the title keeps its distance from the status bar there, or its buttons would hide them */
+:is([data-layout="phone"], [data-layout="phone-side"]) .ui-page:has(> .ui-bar > .ui-holiday-top) { --top: calc(10px + env(safe-area-inset-top)); }
 /* where there is a bar, they hang from it (--lights: elsewhere, for a page whose title has no bar) */
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-bar > .ui-holiday-top { top: var(--lights, 100%); }
 .ui-holiday-bulb { animation: ui-holiday-glow 4.2s ease-in-out infinite; }

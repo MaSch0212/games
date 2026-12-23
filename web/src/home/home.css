@@ -9,7 +9,7 @@
 [data-layout="tablet"] .ui-page.home-page { --head: calc(84px + env(safe-area-inset-top)); }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .ui-page.home-page { --head: calc(96px + env(safe-area-inset-top)); }
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page.home-page .ui-bar { padding-top: calc(28px + env(safe-area-inset-top)); }
-:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page.home-page { --lights: 0; }
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page.home-page { --lights: env(safe-area-inset-top); }
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page.home-page > .ui-bar + .ui-page-body { padding-top: 28px; }
 [data-layout="tablet"] .home-page .ui-title { font-size: 35px; }
 [data-layout="tablet"] .home-page .ui-bar-end .ui-btn { width: 52px; height: 52px; font-size: 20px; }
