@@ -1,5 +1,6 @@
 // Crates' levels in the shared Workshop (shared/hub/Workshop.tsx).
 import { createSignal } from 'solid-js';
+import { username } from '../../shared/account';
 import { ShareDialog } from '../../shared/edit/ShareDialog';
 import { workshopViews } from '../../shared/hub/Workshop';
 import { levelPicture } from '../editor/pictures';
@@ -16,7 +17,7 @@ function Share(props: { level: MyLevel; onClose: () => void }) {
   /** Signing in leaves the app. */
   const keep = () => { const n = name().trim(); if (n && n !== before) mine.update(id, n, rows); return '/crates#workshop'; };
   return (
-    <ShareDialog name={name()} onName={setName} picture={() => <img src={levelPicture(rows, 306, 176)} alt="" />} authorKey="games.crates.author"
+    <ShareDialog name={name()} onName={setName} picture={() => <img src={levelPicture(rows, 306, 176)} alt="" />} authorKey="games.crates.author" author={username() ?? undefined}
       onShare={(author) => mine.publish(id, author, name())} address={keep} onClose={props.onClose} />
   );
 }

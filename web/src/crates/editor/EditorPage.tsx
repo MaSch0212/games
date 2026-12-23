@@ -2,11 +2,11 @@
 // solution. Everything round the board, saving, playing and sharing is the shared frame's (shared/edit/). The room has no
 // size to set: it grows where one draws outside it and shrinks when its edge becomes wall (tiles.ts draw).
 import { createEffect, createMemo, createSignal, on, onCleanup, onMount, Show, untrack } from 'solid-js';
+import { username } from '../../shared/account';
 import { useEditor, type EditStore } from '../../shared/edit/editor';
 import { EditFrame } from '../../shared/edit/EditFrame';
 import { EditRoute } from '../../shared/edit/EditRoute';
 import { GenerateDialog } from '../../shared/edit/GenerateDialog';
-import type { HowCard } from '../../shared/edit/HowTo';
 import type { EditResult } from '../../shared/edit/Problems';
 import type { Solution as Player } from '../../shared/edit/SolutionPlayer';
 import { strokes, type Press } from '../../shared/edit/strokes';
@@ -26,7 +26,7 @@ import { isKnownLayout } from '../state/known';
 import { mine } from '../state/mine';
 import { editorGen } from '../state/editor-gen';
 import { choices, tiers } from '../ui/features';
-import { DrawScene, ZoomScene } from './HowScenes';
+import { howCards } from './HowScenes';
 import { levelPicture, tileSwatches } from './pictures';
 import { draw, drawable, emptyRoom, GROUPS, MAX_H, MAX_W, squared, tileName, TILES, trimmed } from './tiles';
 import { between, cellAt, fitView, heldIn, onTheWay, zoomAt, type Area, type View } from './view';
@@ -311,14 +311,13 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
   // ---- a level made by the generator (core/endless-gen.js), or none at all ----
   const [generating, setGenerating] = createSignal(false);
   const replace = (next: string[]) => { fitted = true; ed.history.commit(next); };
-  const cards: HowCard[] = [{ scene: () => <DrawScene />, text: t('how.draw') }, { scene: () => <ZoomScene />, text: t('how.zoom') }];
   return (
     <EditFrame game="crates" back={BACK()} editor={ed} result={said()} groups={ORDER[playLayout()]} tool={tool()} onTool={setTool} eraser=" " toolsTitle={t('ed.all')} first={FIRST}
       play={!complete() ? 'no' : !result() || solvable() ? 'yes' : 'try'}
-      share={{ ready: solvable(), picture: () => <img src={levelPicture(rows(), 306, 176)} alt="" />, authorKey: 'games.crates.author' }}
+      share={{ ready: solvable(), picture: () => <img src={levelPicture(rows(), 306, 176)} alt="" />, authorKey: 'games.crates.author', author: username() ?? undefined }}
       onGenerate={() => setGenerating(true)} solution={{ ready: solvable(), onOpen: () => void showSolution() }} player={player()}
       onClear={() => replace(emptyRoom())} clearable={rows().join() !== emptyRoom().join()}
-      how={{ key: 'games.crates.editorTips', cards }} message={message()} onMessage={() => setMessage(null)} under onRoom={(r) => { room = r; if (!stroke) settle(); }}>
+      how={{ key: 'games.crates.editorTips', cards: howCards() }} message={message()} onMessage={() => setMessage(null)} under onRoom={(r) => { room = r; if (!stroke) settle(); }}>
       <div class="crates-edit" ref={stage} data-draws={draws() ? '' : undefined} role="img" aria-label={t('ed.room', { w: rows()[0].length, h: rows().length })}>
         <canvas ref={canvas} /><canvas ref={over} />
         <Show when={size()}>{(s) => <span class="crates-edit-size" style={s().x > stage.clientWidth - 190 ? { right: `${stage.clientWidth - s().x + 40}px`, top: `${s().y}px` } : { left: `${s().x + 58}px`, top: `${s().y}px` }}>{s().text}</span>}</Show>
