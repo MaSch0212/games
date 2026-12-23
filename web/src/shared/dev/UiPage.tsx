@@ -1,6 +1,6 @@
 // Every shared part of the new look in all its states (docs/ui-style.md). Development only: App.tsx leaves the route
 // out of a production build. A new part gets a section here; shared/ui/guide.test.ts checks it.
-import { For, type JSX } from 'solid-js';
+import { createSignal, For, type JSX } from 'solid-js';
 import { detectLang, setLang } from '../i18n';
 import { setTheme, theme } from '../theme';
 import { layout } from '../layout';
@@ -9,6 +9,10 @@ import { Card } from '../ui/Card';
 import { FixedValue } from '../ui/FixedValue';
 import { Progress } from '../ui/Progress';
 import { Badges, Stars, TierBars } from '../ui/Signs';
+import { Choice } from '../ui/Choice';
+import { Slider } from '../ui/Slider';
+import { TextField } from '../ui/TextField';
+import { Toggle } from '../ui/Toggle';
 import './ui-page.css';
 
 const SECTIONS: { name: string; view: () => JSX.Element }[] = [
@@ -50,6 +54,25 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       <div class="ui-page-row"><For each={['0:07', '59:59', '1:23:45', '101:23:45']}>{(v) => <span class="ui-page-box"><FixedValue value={v} usual="59:59" /></span>}</For></div>
     </>
   ) },
+  { name: 'Choice, Toggle, Slider, TextField', view: () => {
+    const [part, setPart] = createSignal<'daily' | 'holidays' | 'rush'>('daily');
+    const [on, setOn] = createSignal(true);
+    const [volume, setVolume] = createSignal(0.5);
+    const [name, setName] = createSignal('Pim');
+    return (
+      <>
+        <div class="ui-page-row">
+          <Choice label="Challenges" value={part()} onChange={setPart} options={[{ id: 'daily', name: 'Daily', icon: 'calendar-days' }, { id: 'holidays', name: 'Holidays', icon: 'party-popper' }, { id: 'rush', name: 'Rush', icon: 'flame' }]} />
+          <Toggle label="Music" on={on()} onChange={setOn} /><Toggle label="Off" on={false} disabled onChange={() => {}} />
+        </div>
+        <div class="ui-page-cols">
+          <Slider label="Music" value={volume()} min={0} max={1} step={0.05} muted={!on()} text={(v) => `${Math.round(v * 100)} %`} onChange={setVolume} />
+          <TextField label="Username" value={name()} max={20} onInput={setName} error={name().length < 3 ? 'At least 3 letters' : undefined} />
+          <TextField label="Search" hideLabel icon="search" type="search" placeholder="Search a player" value="" onInput={() => {}} />
+        </div>
+      </>
+    );
+  } },
 ];
 
 export default function UiPage() {

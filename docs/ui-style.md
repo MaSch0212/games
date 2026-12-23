@@ -148,6 +148,23 @@ Every value that changes while it is looked at. `usual` is the longest common on
 
 How far something is, with a `label`. Beside it stands the number ("59 of 710"), the bar alone is not enough.
 
+### `Choice`
+
+One of two to four, all visible: the parts of a tab, the scope of a list. More than four, or long names: a `Menu`. `wide` across a phone's
+page. For the tabs of a page use `PageFrame`.
+
+### `Toggle`
+
+On or off, taking effect at once. Its words stand left of it in the row; `label` repeats them for screen readers.
+
+### `Slider`
+
+A value set by dragging, at most 420 px wide. `text` puts it in words ("50 %"); `muted` draws it grey while something else switches it off.
+
+### `TextField`
+
+A line to type. `error` stands below it. With `onEscape`, Escape ends the typing and closes nothing around it.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and
