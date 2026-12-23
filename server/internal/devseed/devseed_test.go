@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/MaSch0212/games/server/internal/achievements"
 	"github.com/MaSch0212/games/server/internal/catalog"
 	"github.com/MaSch0212/games/server/internal/daily"
 	"github.com/MaSch0212/games/server/internal/db"
@@ -27,7 +28,7 @@ func TestSeedFillsTheBoardsOnce(t *testing.T) {
 		t.Fatalf("first seed: %d players, %v", n, err)
 	}
 	count := func() (n int) {
-		d.QueryRow(`SELECT (SELECT COUNT(*) FROM progress) + (SELECT COUNT(*) FROM scores)`).Scan(&n)
+		d.QueryRow(`SELECT (SELECT COUNT(*) FROM progress) + (SELECT COUNT(*) FROM scores) + (SELECT COUNT(*) FROM achievements)`).Scan(&n)
 		return n
 	}
 	// Hive's levels of its first make: two weeks of challenges and a holiday or two, for the server to move to Legacy
@@ -51,6 +52,9 @@ func TestSeedFillsTheBoardsOnce(t *testing.T) {
 	}
 	if daily, holiday := old(); daily != wasDaily || holiday != wasHoliday {
 		t.Fatalf("a second seed added old levels: %d and %d", daily, holiday)
+	}
+	if c, err := achievements.Players(ctx, d, 0); err != nil || c.Count < len(Players)/2 {
+		t.Errorf("%d collectors, %v", c.Count, err)
 	}
 	boards, err := leaderboard.Compute(ctx, d, 0)
 	if err != nil {

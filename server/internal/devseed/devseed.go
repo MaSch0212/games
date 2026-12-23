@@ -1,7 +1,8 @@
 // Package devseed fills a local development database (server -dev) with test players, so the leaderboards have
 // something to show: players with a username, their progress in the campaigns, daily challenges and holiday levels
 // of Crates, Bubbles and Hive, in Hive's Legacy levels, and Bubbles Zen and Rush scores; and with daily and holiday
-// levels of Hive's first make, which the server then moves to Legacy (oldHiveLevels). Never used outside -dev.
+// levels of Hive's first make, which the server then moves to Legacy (oldHiveLevels), and achievements. Never used
+// outside -dev.
 //
 // It runs at every start and only adds what is missing: the players once, then results for the levels and days that
 // came since (each drawn from the player and the level, so a start never changes what is there).
@@ -18,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/MaSch0212/games/server/internal/achievements"
 	"github.com/MaSch0212/games/server/internal/catalog"
 )
 
@@ -284,6 +286,21 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 			}{{"zen", zen}, {"rush", rush}} {
 				if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO scores (user_id, game, mode, day, value, updated_at) VALUES (?, 'bubbles', ?, ?, ?, ?)`,
 					users[i], s.mode, day, s.value, day+"T12:00:00.000Z"); err != nil {
+					return 0, err
+				}
+			}
+		}
+		// achievements: the keen ones have more of them, the good ones the higher medals
+		for id, medals := range achievements.Current {
+			r := draw(name, "achievement "+id)
+			if r.Float64() > 0.1+0.8*p.Keen {
+				continue
+			}
+			tiers := 1 + int(r.Float64()*(0.4+p.Skill)*float64(len(medals)))
+			for tier := 1; tier <= min(tiers, len(medals)); tier++ {
+				at := now.Add(-time.Duration(r.IntN(100*24)) * time.Hour).UnixMilli()
+				if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO achievements (user_id, achievement, tier, earned_at) VALUES (?, ?, ?, ?)`,
+					users[i], id, tier, at); err != nil {
 					return 0, err
 				}
 			}

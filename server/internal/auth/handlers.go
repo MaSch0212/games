@@ -115,6 +115,7 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/achievements", s.signedIn(s.getAchievements))
 	mux.HandleFunc("POST /api/achievements", s.signedIn(s.syncAchievements))
 	mux.HandleFunc("GET /api/achievements/stats", s.achievementStats)
+	mux.HandleFunc("GET /api/achievements/players", s.achievementPlayers())
 	mux.HandleFunc("GET /api/account/stats", s.signedIn(s.myStats))
 	mux.HandleFunc("GET /api/admin/stats", s.admin(s.adminStats))
 }
@@ -684,6 +685,13 @@ func (s *Service) syncAchievements(w http.ResponseWriter, r *http.Request, user 
 		return
 	}
 	writeJSON(w, http.StatusOK, st)
+}
+
+// achievementPlayers lists the players with a username by how many achievements they earned; open to everyone.
+func (s *Service) achievementPlayers() http.HandlerFunc {
+	return s.results("no such list", func(r *http.Request, user int64) (any, error) {
+		return achievements.Players(r.Context(), s.db, user)
+	})
 }
 
 // achievementStats tells everyone how many players hold each achievement; nothing about who.

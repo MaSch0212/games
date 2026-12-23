@@ -173,8 +173,9 @@ their own and do not count there. A new game adds its own scoring in `server/int
 The medal on the start page opens the achievements (`/achievements`): an overview over all games and one tab per game,
 with bronze, silver and gold tiers. They work without an account, on the device. With sign-in set up, they are synced
 like the progress and each tier shows the share of players who hold it: of the signed-in players who played that game
-(solved one of its levels or earned one of its achievements). Nothing about who holds one is ever sent. Achievements do
-not count on the leaderboard.
+(solved one of its levels or earned one of its achievements). Which achievements somebody holds is never sent. Players with
+a username are listed under **Top collectors** by how many achievements and medals they have, and nothing else
+(`GET /api/achievements/players`); the achievements add nothing to the leaderboard's points.
 
 - The app decides when one is earned and the server keeps it (it trusts the app, as with the progress). A tier is
   never taken away, and goals are fixed numbers ("700 levels", never "every level"), so new levels never make an earned
@@ -185,6 +186,8 @@ not count on the leaderboard.
 - A new game registers a `Source` with `achievements.register` (`web/src/achievements/store.ts`, Crates' is
   `web/src/crates/achievements.ts`) with ids `<game>.<name>`; never change an id once shipped. The server counts a game's
   players by that prefix and, for Crates, by its progress (`server/internal/achievements`).
+- An achievement that is added, taken away or gets another medal is changed in `server/internal/achievements/current.json`
+  too: Top collectors counts only what stands there (`web/src/achievements/current.test.ts` checks it).
 - In testing mode the achievements are kept apart, start as a copy of the real ones and are never synced; the page
   offers to start over and to show a toast, to try the unlock animation.
 

@@ -709,6 +709,38 @@ func TestAchievements(t *testing.T) {
 	if s["players"].(map[string]any)["crates"] != 1.0 || s["earned"].(map[string]any)["crates.first"].([]any)[0] != 1.0 {
 		t.Fatalf("stats: %v", s)
 	}
+
+	// who has the most: open to everyone, under the username alone, and only with one
+	players := func(c *http.Client) map[string]any {
+		t.Helper()
+		res, err := c.Get(w.app.URL + "/api/achievements/players")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var got map[string]any
+		if err := json.NewDecoder(res.Body).Decode(&got); err != nil || res.StatusCode != http.StatusOK {
+			t.Fatalf("players: %d, %v", res.StatusCode, err)
+		}
+		return got
+	}
+	if status, _ := post(w.client, `{"earned":{"crates.first-push":[1000]}}`); status != http.StatusOK {
+		t.Fatalf("sync: %d", status)
+	}
+	if p := players(w.client); p["count"] != 0.0 || len(p["entries"].([]any)) != 0 || p["me"] != nil {
+		t.Fatalf("without a username: %v", p)
+	}
+	res, err := w.client.Post(w.app.URL+"/api/account/username", "application/json", strings.NewReader(`{"username":"Collector"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if me, _ := players(w.client)["me"].(map[string]any); me["username"] != "Collector" || me["rank"] != 1.0 || me["achievements"] != 1.0 || me["medals"].(map[string]any)["bronze"] != 1.0 {
+		t.Fatalf("me: %v", me)
+	}
+	if p := players(browser()); p["me"] != nil || p["entries"].([]any)[0].(map[string]any)["me"] != nil {
+		t.Fatalf("for others: %v", p)
+	}
 }
 
 func TestScores(t *testing.T) {
