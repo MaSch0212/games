@@ -95,3 +95,29 @@ test('a mouse shoots where it points, slip or not', () => {
   expect(shots).toEqual([69.6]);
   stop();
 });
+
+/** The cannon is within 30 px of (0, 200); everything over y = 150 aims. */
+function setupCannon() {
+  const canvas = document.createElement('canvas');
+  const renderer = { pointAt: (x: number, y: number) => ({ swap: false, cannon: Math.hypot(x, y - 200) < 30, below: y > 180, deg: y > 180 ? null : 45 }), setAimOff: () => {}, setPointer: () => {} };
+  const h = { renderer: () => renderer as never, blocked: () => false, aim: () => 90, setAim: vi.fn(), fire: vi.fn(), swap: vi.fn() };
+  const stop = attachInput(canvas, h);
+  const ev = (type: string, y: number) => canvas.dispatchEvent(new PointerEvent(type, { clientX: 0, clientY: y, pointerType: 'touch', button: 0 }));
+  return { h, ev, stop };
+}
+
+test('a tap on the cannon swaps, and shoots nothing', () => {
+  const { h, ev, stop } = setupCannon();
+  ev('pointerdown', 175); ev('pointerup', 176);
+  expect([h.swap.mock.calls.length, h.fire.mock.calls.length, h.setAim.mock.calls.length]).toEqual([1, 0, 0]);
+  stop();
+});
+
+test('a drag that begins on the cannon aims and shoots; one that ends there is called off', () => {
+  const { h, ev, stop } = setupCannon();
+  ev('pointerdown', 200); ev('pointermove', 60); ev('pointerup', 60);
+  expect([h.swap.mock.calls.length, h.fire.mock.calls.length]).toEqual([0, 1]);
+  ev('pointerdown', 60); ev('pointermove', 200); ev('pointerup', 200);
+  expect([h.swap.mock.calls.length, h.fire.mock.calls.length]).toEqual([0, 1]);
+  stop();
+});

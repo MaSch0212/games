@@ -29,7 +29,8 @@ export function cutOff(root: ParentNode = document): string[] {
       if (s.overflowX !== 'visible' || s.overflowY !== 'visible') {
         const b = p.getBoundingClientRect(), top = b.top - p.scrollTop, left = b.left - p.scrollLeft;
         // against all that can be scrolled to, not only what is seen now
-        const box = [top, left + Math.max(p.scrollWidth, b.width), top + Math.max(p.scrollHeight, b.height), left];
+        const scrolls = (o: string) => o === 'auto' || o === 'scroll';
+        const box = [top, left + (scrolls(s.overflowX) ? Math.max(p.scrollWidth, b.width) : b.width), top + (scrolls(s.overflowY) ? Math.max(p.scrollHeight, b.height) : b.height), left];
         const screen = [0, innerWidth, innerHeight, 0];
         const cut = [box[0] - r.top + need[0], r.right + need[1] - box[1], r.bottom + need[2] - box[2], box[3] - r.left + need[3]]
           .map((v, i) => (Math.abs(box[i] - screen[i]) < 1 ? 0 : Math.max(0, Math.round(v))));

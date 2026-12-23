@@ -89,10 +89,11 @@ test('arrows move through a menu, and a choice closes it', () => {
 
 test('a menu finds its place', () => {
   const win = { width: 390, height: 844 };
-  expect(placeMenu(new DOMRect(332, 44, 46, 46), { width: 250, height: 300 }, win)).toEqual({ left: 128, top: 102, above: false });
-  expect(placeMenu(new DOMRect(332, 700, 46, 46), { width: 250, height: 300 }, win)).toEqual({ left: 128, top: 388, above: true });
+  expect(placeMenu(new DOMRect(332, 44, 46, 46), { width: 250, height: 300 }, win)).toEqual({ left: 128, top: 102, side: 'below' });
+  expect(placeMenu(new DOMRect(332, 700, 46, 46), { width: 250, height: 300 }, win)).toEqual({ left: 128, top: 388, side: 'above' });
   expect(placeMenu(new DOMRect(4, 44, 46, 46), { width: 250, height: 300 }, win).left).toBe(12);
-  expect(placeMenu(new DOMRect(332, 150, 46, 46), { width: 250, height: 340 }, { width: 844, height: 390 }).top).toBe(38); // neither side: pushed inside
+  expect(placeMenu(new DOMRect(332, 150, 46, 46), { width: 250, height: 340 }, { width: 844, height: 390 })).toEqual({ left: 390, top: 12, side: 'right' }); // neither below nor above: beside it
+  expect(placeMenu(new DOMRect(172, 150, 46, 46), { width: 250, height: 340 }, { width: 390, height: 390 }).top).toBe(38); // nowhere: pushed inside
 });
 
 test('the veil of a menu takes the tap that closes it', () => {

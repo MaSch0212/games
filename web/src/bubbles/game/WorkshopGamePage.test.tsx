@@ -22,11 +22,14 @@ test('a level, once won, opens a copy of its own in the editor (an own level doe
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   const lv = LEVELS[0];
   window.history.replaceState(null, '', '/bubbles/level/1');
-  const page = () => <Game def={lv} kind="Level" num={`1 / ${LEVELS.length}`} />;
+  const page = () => <Game def={lv} kind="Level" num="1" />;
   const { unmount } = render(() => <Router><Route path="/bubbles/level/:n" component={page} /><Route path="*" component={() => null} /></Router>);
-  expect(screen.queryByRole('button', { name: 'Open a copy of this level in the editor' })).toBeNull(); // not won yet
+  save.markSeen('basic');
+  fireEvent.click(screen.getByRole('button', { name: 'More' }));
+  expect(screen.getByRole('button', { name: 'Restart' })).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Edit a copy' })).toBeNull(); // not won yet
   save.recordWin(lv, 1e6, 10, false);
-  fireEvent.click(screen.getByRole('button', { name: 'Open a copy of this level in the editor' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit a copy' }));
   const copy = mine.list()[0];
   await vi.waitFor(() => expect(location.pathname).not.toBe('/bubbles/level/1'));
   expect([copy.name, copy.copied, location.pathname]).toEqual(['Level 1 (copy)', true, `/bubbles/editor/${copy.id}`]);

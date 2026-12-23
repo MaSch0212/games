@@ -8,21 +8,21 @@ import './bubble.css';
 
 const { t } = createI18n({ en: { close: 'Close message' }, de: { close: 'Meldung schließen' } });
 
-/** `point`: the side its tip points to, `at`: how far along that side in px (missing: no tip). */
+/** Without `onClose` it goes by itself (`good`: news, no more than a few words). `point`: the side its tip points to, `at`: how far along that side in px (missing: no tip). */
 export const Bubble = (props: {
-  icon: string; kind?: 'tip' | 'bad' | 'help' | 'plain'; children: JSX.Element;
+  icon?: string; kind?: 'tip' | 'bad' | 'help' | 'good' | 'plain'; children: JSX.Element;
   /** at most two things to do, the likelier one last and gold */
   actions?: { name: string; icon?: string; kind?: 'gold'; sfx?: string; onClick: () => void }[];
-  onClose: () => void;
+  onClose?: () => void;
   point?: 'down' | 'up' | 'left' | 'right'; at?: number;
   live?: 'polite' | 'assertive';
   class?: string; style?: JSX.CSSProperties;
 }) => (
   <div class={`ui-bubble ${props.class ?? ''}`.trim()} data-kind={props.kind ?? 'plain'} data-point={props.at === undefined ? undefined : props.point ?? 'down'}
     role={props.live === 'assertive' ? 'alert' : 'status'} style={{ ...props.style, '--at': `${props.at ?? 0}px` }}>
-    <Icon name={props.icon} class="ui-i ui-bubble-icon" />
+    <Show when={props.icon}>{(n) => <Icon name={n()} class="ui-i ui-bubble-icon" />}</Show>
     <div class="ui-bubble-text">{props.children}</div>
     <Show when={props.actions?.length}><div class="ui-bubble-actions"><For each={props.actions}>{(a) => <Button kind={a.kind} icon={a.icon} sfx={a.sfx} onClick={() => a.onClick()}>{a.name}</Button>}</For></div></Show>
-    <button type="button" class="ui-bubble-x" aria-label={t('close')} title={t('close')} data-sfx="close" onClick={() => props.onClose()}><Icon name="x" class="ui-i" /></button>
+    <Show when={props.onClose}><button type="button" class="ui-bubble-x" aria-label={t('close')} title={t('close')} data-sfx="close" onClick={() => props.onClose?.()}><Icon name="x" class="ui-i" /></button></Show>
   </div>
 );

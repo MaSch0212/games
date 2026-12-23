@@ -177,7 +177,7 @@ icon. One stop alone is a range too. Its value in words comes from `rangeName`.
 
 At the button that opens it, for what is rarely needed (More) and for one choice from many (`checked`). Items are `MenuItem`, groups are
 parted by `MenuLine`. A few settings at a button (a filter): the same with `role="dialog"`. On a phone too: a menu, not a drawer, for
-up to about eight items.
+up to about eight items. It opens below its button, else above, else beside it, and goes along when the device is turned.
 
 ### `Drawer`
 
@@ -202,7 +202,7 @@ happens. `danger` only for what cannot be undone. Do not ask when it can be undo
 ### `Bubble`
 
 A message about the board or a button, over the board, never beside it (nothing moves). `tip`, `bad` (stuck, not possible), `help` (what a sign means)
-or `plain`; one short text, at most two `actions`. It never takes the focus and is read out by itself. What has to be answered is a `Question`.
+or `plain`; one short text, at most two `actions`. `good` (something is ready) has no cross: it goes by itself after a few seconds. It never takes the focus and is read out by itself. What has to be answered is a `Question`.
 
 ### `Pim`
 
@@ -279,7 +279,7 @@ A game chooses its words and its `confetti`, nothing else. See `/dev/ui?play=1&w
 
 ### `LostCard`
 
-A level lost: over what has nothing left to do, or beside the board, so what is left on it can be seen. Undo and Try again, never a dialog in
+A level lost (`--board` around it: the board's width): over what has nothing left to do, or beside the board, so what is left on it can be seen. Undo and Try again, never a dialog in
 the middle.
 
 ### `OverLevel`

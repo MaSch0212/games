@@ -161,7 +161,7 @@ function confetti(c, at, cols, n, seed) {
 
 /**
  * On the floor the cannon and the character stand on. `at`: { x0, w (the floor's width), back, front (y of its back
- * and front edge), cannon: { x, y }, props: { x0, x1 } (free floor right of the cannon, for a pumpkin or eggs) }.
+ * and front edge), cannon: { x, y }, props: { x0, x1 } (free floor on the cannon's other side, for a pumpkin or eggs) }.
  */
 export function drawFloorDeco(c, deco, at, now) {
   if (!deco) return;

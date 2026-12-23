@@ -8,6 +8,8 @@
 .ui-bubble[data-kind="tip"] { --c: var(--ui-accent-text); }
 .ui-bubble[data-kind="help"] { --c: var(--ui-help-text); }
 .ui-bubble[data-kind="bad"] { --c: var(--ui-danger-text); --low: color-mix(in srgb, var(--ui-lost-top) 60%, var(--ui-panel-bottom)); background: linear-gradient(var(--ui-lost-top), var(--low)); }
+.ui-bubble[data-kind="good"] { --c: var(--ui-violet-line); --low: var(--ui-violet-bottom); width: auto; padding: 9px 13px; color: var(--ui-on-danger); font-weight: 800; white-space: nowrap; background: linear-gradient(var(--ui-violet-top), var(--low)); }
+.ui-bubble[data-kind="good"][data-point="up"]::after { background: var(--ui-violet-top); }
 @keyframes ui-bubble-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
 @keyframes ui-bubble-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ui-bubble { animation-name: ui-bubble-fade; animation-timing-function: linear; } }

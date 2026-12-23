@@ -1,6 +1,6 @@
 // Aiming and shooting with the mouse, a finger or the keyboard, shared by the levels and Zen/Rush.
-// The mouse aims as it moves; a press (or a finger) aims while held and shoots on release. A press on the small bubble
-// swaps, and so do the right mouse button and the wheel. Letting go below the cannon shoots nothing: while the press is
+// The mouse aims as it moves; a press (or a finger) aims while held and shoots on release. A press on the small bubble or
+// a tap on the cannon swaps, and so do the right mouse button and the wheel. Letting go below the cannon shoots nothing: while the press is
 // there, the aim line is hidden, so the player sees the shot is called off; after it the cannon points straight up and
 // the line stays hidden until the next press (with a mouse: until it moves).
 // A finger rolling off the glass moves a few pixels as it lifts, which turns the cannon just before the shot: moves of a
@@ -42,7 +42,7 @@ export function liftAim(track: Sample[], up: { t: number; x: number; y: number }
 
 /** Listens on the canvas and the window; returns what stops listening. */
 export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => void {
-  let pressed: { swap: boolean } | null = null;
+  let pressed: { swap: boolean; cannon: boolean } | null = null;
   /** a finger's aims while it is down (not a mouse's) */
   let track: Sample[] = [];
   const onDown = (e: PointerEvent) => {
@@ -50,16 +50,17 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
     if (e.button === 2) { e.preventDefault(); h.swap(); return; }
     if (e.button > 0) return;
     const p = h.renderer().pointAt(e.clientX, e.clientY);
-    pressed = { swap: p.swap };
+    pressed = { swap: p.swap, cannon: p.cannon };
     track = e.pointerType === 'mouse' ? [] : [{ t: e.timeStamp, x: e.clientX, y: e.clientY, deg: p.deg }];
     canvas.setPointerCapture?.(e.pointerId);
-    if (!p.swap) h.renderer().setAimOff(p.below);
-    if (!p.swap && p.deg != null) h.setAim(p.deg);
+    if (!p.swap) h.renderer().setAimOff(p.below || !!p.cannon);
+    if (!p.swap && !p.cannon && p.deg != null) h.setAim(p.deg);
   };
   const onMove = (e: PointerEvent) => {
     if (e.pointerType === 'mouse') h.renderer().setPointer(e.clientX, e.clientY);
     if (h.blocked() || (e.pointerType !== 'mouse' && !pressed) || pressed?.swap) return;
     const p = h.renderer().pointAt(e.clientX, e.clientY);
+    if (pressed?.cannon) { if (p.cannon) return; pressed.cannon = false; } // still a tap on it; past it, a drag that aims
     h.renderer().setAimOff(!!pressed && p.below);
     if (p.deg != null && (!p.swap || pressed)) h.setAim(p.deg);
     if (pressed && e.pointerType !== 'mouse') {
@@ -73,6 +74,7 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
     pressed = null;
     if (!was || h.blocked()) { h.renderer().setAimOff(false); return; }
     const p = h.renderer().pointAt(e.clientX, e.clientY);
+    if (was.cannon && p.cannon) { h.renderer().setAimOff(false); h.swap(); return; }
     if (was.swap) { h.renderer().setAimOff(false); if (p.swap) h.swap(); return; }
     if (p.below) { h.setAim(90); return; } // called off: the cannon back up, the line stays hidden
     h.renderer().setAimOff(false);

@@ -64,6 +64,10 @@
 .ui-win .ui-dialog-actions .ui-win-back { flex: none; width: 52px; padding: 0; }
 .ui-win .ui-dialog-actions .ui-btn { padding: 0 10px; white-space: nowrap; }
 .ui-win .ui-dialog-actions .ui-win-next { flex: 1.5 1 auto; font-size: 17px; }
+/* long words on a narrow phone: closer, then without the signs */
+.ui-win .ui-dialog-actions { container-type: inline-size; }
+@container (max-width: 345px) { .ui-win .ui-dialog-actions .ui-btn { gap: 6px; padding: 0 7px; font-size: 16px; } .ui-win .ui-dialog-actions .ui-win-back { width: 46px; } }
+@container (max-width: 310px) { .ui-win .ui-dialog-actions .ui-btn:not(.ui-win-back) .ui-i { display: none; } }
 .ui-win-next { animation: ui-win-breathe 1.6s ease-in-out 1.4s infinite; }
 @keyframes ui-win-breathe { 50% { filter: brightness(1.08); } }
 .ui-win-list .ui-others { max-height: min(560px, calc(100dvh - 90px)); }

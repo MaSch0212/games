@@ -1,0 +1,32 @@
+/* What stands on the board: placed in bubbles (--u is one, in px) from the cannon (--cx, --cy); --side: 1 the hand's side
+   is the right, -1 the left. */
+.bubbles-play { position: absolute; inset: 0; display: grid; grid-template: 100% / 100%; place-items: center; }
+.bubbles-play > canvas { grid-area: 1 / 1; border-radius: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); touch-action: none; }
+[data-play="phone"] .bubbles-play > canvas { border-radius: 0; box-shadow: none; }
+.bubbles-on { grid-area: 1 / 1; position: relative; pointer-events: none; }
+.bubbles-on button { pointer-events: auto; }
+
+.bubbles-left { --pulse: 0; position: absolute; left: var(--cx); top: calc(var(--cy) + 0.94 * var(--u)); translate: -50% -50%; box-sizing: border-box; padding: 0.12em 0.65em 0.16em; border: 1px solid #7d4d12; border-radius: 7px; background: linear-gradient(#ffd98a, #d9952f); box-shadow: 0 2px 0 #5a360a, inset 0 1px 0 rgba(255, 255, 255, 0.55); color: #2a1a00; font-size: clamp(14px, 0.45 * var(--u), 21px); font-weight: 800; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bubbles-left span { font-size: 0.75em; font-weight: 700; }
+.bubbles-left.low { border-color: var(--ui-red-line); background: linear-gradient(var(--ui-red-top), var(--ui-red-bottom)); color: var(--ui-on-danger); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), 0 0 calc(var(--pulse) * 16px) var(--ui-red-line); scale: calc(1 + var(--pulse) * 0.08); }
+.bubbles-left.bump { animation: bubbles-bump 0.18s ease-out; }
+@keyframes bubbles-bump { 40% { transform: scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .bubbles-left.bump { animation: none; } }
+
+.bubbles-swap { all: unset; position: absolute; left: calc(var(--cx) + var(--side) * 3.85 * var(--u)); top: calc(var(--cy) + 0.47 * var(--u)); translate: -50% -50%; width: max(44px, 1.6 * var(--u)); height: max(44px, 1.6 * var(--u)); border-radius: 50%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bubbles-swap:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
+.bubbles-swap:disabled { cursor: default; }
+.bubbles-swap span, .bubbles-floor-name { position: absolute; left: 50%; top: calc(100% + 0.08 * var(--u)); translate: -50% 0; color: #fff; font-size: clamp(12px, 0.36 * var(--u), 16px); font-weight: 700; line-height: 1.15; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+.bubbles-swap:disabled span { opacity: 0.55; }
+[data-play="phone-side"] .bubbles-swap span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.ui-btn.bubbles-floor-power { position: absolute; left: calc(var(--cx) - var(--side) * 3.85 * var(--u)); top: calc(var(--cy) + 0.42 * var(--u)); margin: calc(-0.75 * var(--u)) 0 0 calc(-0.75 * var(--u)); width: calc(1.5 * var(--u)); height: calc(1.5 * var(--u)); min-height: 0; padding: 0; border-radius: 50%; }
+.bubbles-floor-power .bubbles-ring { width: calc(1.26 * var(--u)); height: calc(1.26 * var(--u)); }
+.bubbles-floor-power .bubbles-ring .ui-i { width: calc(0.6 * var(--u)); height: calc(0.6 * var(--u)); }
+.bubbles-floor-power .bubbles-floor-name { top: calc(100% + 0.13 * var(--u)); }
+
+/* rows out of sight hang as a tab from the top edge */
+.bubbles-above { position: absolute; top: 0; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 6px; padding: 5px 13px 7px; border: 1px solid var(--ui-panel-line); border-top: 0; border-radius: 0 0 12px 12px; background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom)); box-shadow: 0 5px 12px rgba(0, 0, 0, 0.35); color: var(--ui-text); font-size: 14px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.bubbles-above .ui-i { width: 16px; height: 16px; }
+
+.bubbles-fly { width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 45% 40%, #fdffd0, #d4f24a 45%, #7fa31c); box-shadow: 0 0 9px #d4f24a; }

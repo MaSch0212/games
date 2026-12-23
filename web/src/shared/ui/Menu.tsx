@@ -1,7 +1,8 @@
 // A menu at the button that opened it: below it, above where there is no room. For rarely used things (More), for a
 // choice from many (sorting) and, with role="dialog", for a few settings at a button (a filter).
-import { createContext, createSignal, onCleanup, onMount, Show, useContext, type JSX } from 'solid-js';
+import { createContext, createEffect, createSignal, onCleanup, onMount, Show, useContext, type JSX } from 'solid-js';
 import { Portal } from 'solid-js/web';
+import { layout, playLayout } from '../layout';
 import { Button } from './Button';
 import { dismiss, useOverlay } from './overlay';
 import { stepTo } from './Choice';
@@ -10,12 +11,18 @@ import './menu.css';
 type Size = { width: number; height: number };
 const GAP = 12; // px: to its button and to the window's edge
 
-/** Where a menu goes: its right edge at the button's, below or else above it, always inside the window. */
-export function placeMenu(anchor: DOMRect, menu: Size, win: Size): { left: number; top: number; above: boolean } {
+type Side = 'below' | 'above' | 'left' | 'right';
+/** Where a menu goes: its right edge at the button's, below or else above it, or beside it (a phone on its side); always inside the window. */
+export function placeMenu(anchor: DOMRect, menu: Size, win: Size): { left: number; top: number; side: Side } {
   const inside = (v: number, size: number, room: number) => Math.max(GAP, Math.min(v, room - size - GAP));
-  const below = anchor.bottom + GAP, over = anchor.top - GAP - menu.height;
-  const above = below + menu.height + GAP > win.height && over >= GAP;
-  return { left: inside(anchor.right - menu.width, menu.width, win.width), top: inside(above ? over : below, menu.height, win.height), above };
+  const below = anchor.bottom + GAP, over = anchor.top - GAP - menu.height, fits = below + menu.height + GAP <= win.height;
+  const side: Side = fits ? 'below' : over >= GAP ? 'above' : anchor.left + anchor.width / 2 > win.width / 2 ? 'left' : 'right';
+  if (side === 'left' || side === 'right') {
+    const left = side === 'left' ? anchor.left - GAP - menu.width : anchor.right + GAP;
+    if (left === inside(left, menu.width, win.width)) return { left, top: inside(anchor.top + anchor.height / 2 - menu.height / 2, menu.height, win.height), side };
+    return { left: inside(anchor.right - menu.width, menu.width, win.width), top: inside(below, menu.height, win.height), side: 'below' };
+  }
+  return { left: inside(anchor.right - menu.width, menu.width, win.width), top: side === 'below' ? below : over, side };
 }
 
 const Close = createContext<() => void>(() => {});
@@ -24,7 +31,7 @@ type MenuProps = { anchor: HTMLElement; label: string; class?: string; role?: 'm
 
 function Body(props: MenuProps) {
   let el!: HTMLDivElement;
-  const [at, setAt] = createSignal<{ left: number; top: number; above: boolean }>();
+  const [at, setAt] = createSignal<ReturnType<typeof placeMenu>>();
   const place = () => setAt(placeMenu(props.anchor.getBoundingClientRect(), { width: el.offsetWidth, height: el.offsetHeight }, { width: innerWidth, height: innerHeight }));
   onMount(() => {
     place();
@@ -35,6 +42,10 @@ function Body(props: MenuProps) {
     ro?.observe(el);
     onCleanup(() => { ro?.disconnect(); removeEventListener('resize', place); removeEventListener('scroll', place, true); });
   });
+  // a turned device: its button is elsewhere (once that is drawn; not if the menu has closed until then)
+  let open = true;
+  onCleanup(() => { open = false; });
+  createEffect(() => { layout(); playLayout(); props.anchor; queueMicrotask(() => { if (open) place(); }); });
   const overlay = { el: () => el, opener: () => props.anchor, onClose: () => props.onClose(), focus: 'first' as const };
   useOverlay(overlay);
   const key = (e: KeyboardEvent) => {
@@ -43,11 +54,16 @@ function Body(props: MenuProps) {
     const to = i < 0 || e.key === 'ArrowLeft' || e.key === 'ArrowRight' ? null : stepTo(e.key, i, items.length);
     if (to !== null) { e.preventDefault(); items[to].focus(); }
   };
-  const tip = () => { const r = props.anchor.getBoundingClientRect(); return Math.max(22, Math.min(r.left + r.width / 2 - (at()?.left ?? 0), (el?.offsetWidth ?? 0) - 22)); };
+  /** how far along the edge at its button the tip is */
+  const tip = () => {
+    const r = props.anchor.getBoundingClientRect(), beside = at()?.side === 'left' || at()?.side === 'right';
+    const [to, length] = beside ? [r.top + r.height / 2 - (at()?.top ?? 0), el?.offsetHeight ?? 0] : [r.left + r.width / 2 - (at()?.left ?? 0), el?.offsetWidth ?? 0];
+    return Math.max(22, Math.min(to, length - 22));
+  };
   return (
     <>
       <div class="ui-menu-veil" onClick={() => dismiss(overlay)} />
-      <div class={`ui-menu ${at()?.above ? 'ui-menu-above' : ''} ${props.class ?? ''}`.replace(/\s+/g, ' ').trim()} ref={el} role={props.role ?? 'menu'} aria-label={props.label} tabIndex={-1} onKeyDown={key}
+      <div class={`ui-menu ${props.class ?? ''}`.trim()} data-side={at()?.side ?? 'below'} ref={el} role={props.role ?? 'menu'} aria-label={props.label} tabIndex={-1} onKeyDown={key}
         style={{ left: `${at()?.left ?? 0}px`, top: `${at()?.top ?? 0}px`, width: props.width ? `${props.width}px` : undefined, '--tip': `${at() ? tip() : 0}px` }}>
         <span class="ui-menu-tip" aria-hidden="true" />
         <div class="ui-menu-in"><Close.Provider value={() => props.onClose()}>{props.children}</Close.Provider></div>

@@ -12,12 +12,13 @@
 .ui-lost-actions { grid-area: actions; display: flex; gap: 10px; margin-top: 10px; }
 .ui-lost-actions .ui-btn { flex: 1 1 0; min-height: 52px; padding: 0 10px; border-radius: var(--ui-r-tile); }
 /* beside the board: --board is its width */
-[data-play]:not([data-play="phone"]) .ui-lost { left: min(calc(50% + var(--board, 300px) / 2 + 18px), calc(100% - 260px)); right: auto; top: 50%; bottom: auto; width: 240px; padding: 16px; border-width: 1px; border-radius: var(--ui-r-panel); translate: 0 -50%; }
-[data-play]:not([data-play="phone"]) .ui-lost h2 { align-self: center; font-size: 21px; }
-[data-play]:not([data-play="phone"]) .ui-lost { grid-template: "pim title" auto "text text" auto "actions actions" auto / auto minmax(0, 1fr); }
-[data-play]:not([data-play="phone"]) .ui-lost-actions { flex-direction: column; }
-[data-play]:not([data-play="phone"]) .ui-lost-actions .ui-btn { flex: none; min-height: 48px; }
-[data-play="desktop"] .ui-lost { width: 330px; }
-[data-play="phone-side"] .ui-lost { top: auto; bottom: 12px; translate: none; }
-[data-play="phone-side"] [data-hand="left"] .ui-lost { left: auto; right: max(12px, env(safe-area-inset-right)); }
+:where([data-play]:not([data-play="phone"])) .ui-lost { left: min(calc(50% + var(--board, 300px) / 2 + 18px), calc(100% - var(--w, 240px) - 20px)); right: auto; top: 50%; bottom: auto; width: var(--w, 240px); padding: 16px; border-width: 1px; border-radius: var(--ui-r-panel); translate: 0 -50%; }
+:where([data-play]:not([data-play="phone"])) .ui-lost h2 { align-self: center; font-size: 21px; }
+:where([data-play]:not([data-play="phone"])) .ui-lost { grid-template: "pim title" auto "text text" auto "actions actions" auto / auto minmax(0, 1fr); }
+:where([data-play]:not([data-play="phone"])) .ui-lost-actions { flex-direction: column; }
+:where([data-play]:not([data-play="phone"])) .ui-lost-actions .ui-btn { flex: none; min-height: 48px; }
+[data-play="desktop"] .ui-lost { --w: clamp(240px, calc(50vw - var(--board, 300px) / 2 - 38px), 330px); }
+/* over the tools, under More */
+[data-play="phone-side"] .ui-lost { left: auto; right: max(12px, env(safe-area-inset-right)); top: auto; bottom: 12px; translate: none; }
+[data-play="phone-side"] [data-hand="left"] .ui-lost { left: max(12px, env(safe-area-inset-left)); right: auto; }
 [data-play="tablet"] .ui-lost { left: 50%; right: auto; top: auto; bottom: 110px; width: min(560px, calc(100% - 56px)); translate: -50% 0; }

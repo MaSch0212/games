@@ -7,13 +7,18 @@
   transform-origin: calc(100% - 22px) 0; animation: ui-menu-in var(--ui-t-in) var(--ui-ease-pop);
 }
 .ui-menu-in { display: grid; gap: var(--ui-s3); min-width: 0; max-height: calc(100dvh - 54px); margin: -12px; padding: 12px; overflow-y: auto; overscroll-behavior: contain; }
-.ui-menu-above { transform-origin: calc(100% - 22px) 100%; }
+.ui-menu[data-side="above"] { transform-origin: calc(100% - 22px) 100%; }
 @keyframes ui-menu-in { from { opacity: 0; transform: scale(0.9); } }
 @keyframes ui-fade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ui-menu { animation-name: ui-fade-in; animation-timing-function: linear; } }
 
 .ui-menu-tip { position: absolute; top: -8px; left: calc(var(--tip) - 7px); width: 14px; height: 14px; box-sizing: border-box; transform: rotate(45deg); background: var(--ui-panel-top); border: solid var(--ui-panel-line); border-width: 1px 0 0 1px; }
-.ui-menu-above .ui-menu-tip { top: auto; bottom: -8px; transform: rotate(225deg); background: var(--ui-panel-bottom); }
+.ui-menu[data-side="above"] .ui-menu-tip { top: auto; bottom: -8px; transform: rotate(225deg); background: var(--ui-panel-bottom); }
+.ui-menu[data-side="left"] { transform-origin: 100% var(--tip); }
+.ui-menu[data-side="right"] { transform-origin: 0 var(--tip); }
+.ui-menu:is([data-side="left"], [data-side="right"]) .ui-menu-tip { top: calc(var(--tip) - 7px); background: var(--ui-panel-bottom); }
+.ui-menu[data-side="left"] .ui-menu-tip { left: auto; right: -8px; transform: rotate(135deg); }
+.ui-menu[data-side="right"] .ui-menu-tip { left: -8px; transform: rotate(-45deg); }
 .ui-menu-veil { position: fixed; inset: 0; z-index: var(--ui-z-over); background: var(--ui-veil-menu); animation: ui-fade-in var(--ui-t-in); }
 
 .ui-btn.ui-menu-item { width: 100%; min-height: 48px; border-radius: var(--ui-r-tile); }

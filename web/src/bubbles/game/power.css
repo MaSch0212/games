@@ -1,0 +1,19 @@
+/* --glow (0-1) and --wiggle (degrees): a power-up is ready, set in step with the board's frames */
+.bubbles-ring { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(var(--ui-star) calc(var(--full) * 360deg), color-mix(in srgb, var(--ui-text) 18%, transparent) 0); }
+.bubbles-ring > span { width: 78%; height: 78%; display: grid; place-items: center; border-radius: 50%; background: var(--ui-raised-bottom); }
+.ui-violet .bubbles-ring { background: conic-gradient(var(--ui-star) calc(var(--full) * 360deg), color-mix(in srgb, var(--ui-violet-edge) 75%, transparent) 0); }
+.ui-violet .bubbles-ring > span { background: linear-gradient(var(--ui-violet-top), var(--ui-violet-bottom)); }
+.bubbles-ring .ui-i { width: 18px; height: 18px; rotate: calc(var(--wiggle, 0) * 1deg); }
+.ui-tool:has(.bubbles-ring) { gap: 1px; }
+.ui-violet:has(.bubbles-ring) { box-shadow: 0 4px 0 var(--edge), 0 0 calc(12px + var(--glow, 0.5) * 14px) color-mix(in srgb, var(--ui-violet-top) calc(45% + var(--glow, 0.5) * 45%), transparent), var(--ui-shine); }
+.ui-violet:has(.bubbles-ring) .ui-tool-count { position: absolute; top: -8px; left: auto; right: -8px; min-width: 24px; height: 24px; border-radius: 12px; font-size: 14px; font-weight: 800; line-height: 24px; }
+:is([data-play="tablet"], [data-play="tablet-side"]) .ui-tool .bubbles-ring { width: 42px; height: 42px; }
+:is([data-play="tablet"], [data-play="tablet-side"]) .ui-tool .bubbles-ring .ui-i { width: 22px; height: 22px; }
+
+.bubbles-pick p { margin: 2px 0 0; color: var(--ui-muted); font-size: 13px; text-align: center; }
+.bubbles-pick .ui-menu-item { justify-content: flex-start; }
+.bubbles-pick .ui-btn-text { flex: 1; display: flex; justify-content: space-between; text-align: left; }
+.bubbles-pick .ui-menu-item .ui-i { box-sizing: border-box; width: 32px; height: 32px; padding: 7px; border-radius: 50%; color: var(--ui-on-accent); background: linear-gradient(#ffe27a, #ffbe2e); }
+.bubbles-pick .ui-menu-item:nth-child(2) .ui-i { background: linear-gradient(#ffb27a, #ff6a3c); }
+.bubbles-pick .ui-menu-item:nth-child(3) .ui-i { background: conic-gradient(#ff8a8a, #ffd666, #7ee08a, #6cc8ff, #c49bff, #ff8a8a); }
+:is([data-play="phone"], [data-play="phone-side"], [data-play="tablet"], [data-play="tablet-side"]) .bubbles-pick .ui-menu-hint { display: none; }

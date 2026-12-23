@@ -108,6 +108,13 @@
 [data-play="phone-side"] .ui-value:has(.ui-value-name) .ui-value-number { font-size: 24px; }
 [data-play="phone-side"] .ui-value-name { font-size: 13px; }
 [data-play="phone-side"] .ui-value-text { flex-direction: column; align-items: center; gap: 0; }
+/* with a meter its column is wide: the level stands beside the way back, as on a phone upright */
+[data-play="phone-side"] .ui-play:has(> .ui-play-meter) { --name: 18; }
+[data-play="phone-side"] .ui-play:not([data-hand="left"]):has(> .ui-play-meter) { grid-template: "back info board foot" auto "meter meter board foot" auto ". . board foot" minmax(0, 1fr) / 46px 136px minmax(0, 1fr) 190px; }
+[data-play="phone-side"] .ui-play:has(> .ui-play-meter) .ui-play-info { flex-direction: row; justify-self: stretch; align-self: center; width: auto; gap: 6px; }
+[data-play="phone-side"] .ui-play:has(> .ui-play-meter) .ui-play-level { flex: 1; width: auto; flex-direction: column-reverse; align-items: flex-start; text-align: left; }
+[data-play="phone-side"] .ui-play:has(> .ui-play-meter) .ui-play-kind { display: inline; font-size: inherit; }
+[data-play="phone-side"] .ui-play:has(> .ui-play-meter) .ui-values { width: auto; border-radius: 20px; }
 /* arrow buttons on its side: below the tools, which stand beside each other */
 :is([data-play="phone-side"], [data-play="tablet-side"]) .ui-play:has(> .ui-play-pad) { grid-template: "back board foot" auto "info board foot" minmax(0, 1fr) "info board pad" auto / 80px minmax(0, 1fr) auto; }
 :is([data-play="phone-side"], [data-play="tablet-side"]) .ui-play[data-hand="left"]:has(> .ui-play-pad) { grid-template: "back board info" auto "foot board info" minmax(0, 1fr) "pad board info" auto / auto minmax(0, 1fr) 80px; }

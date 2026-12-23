@@ -2,6 +2,7 @@
 // the view scrolling). Everything is laid out in level units (one bubble = 1) and scaled to the stage.
 import { sfx } from '../../shared/audio';
 import { christmasDays, holiday, now as today } from '../../shared/holiday';
+import { leftHanded } from '../../shared/prefs';
 import { onThemeChange, theme } from '../../shared/theme';
 import { boardFrame } from '../../shared/frames';
 import { setDeco } from '../../crates/game/paint.js';
@@ -63,11 +64,11 @@ const ROOMS = {
   dark: { floor: ['#262d40', '#1b2030'], dot: 'rgba(255, 255, 255, 0.035)', wall: ['#4e5878', '#3f4764'], rim: '#76819f', rimDark: 'rgba(25, 29, 46, 0.55)',
     ceiling: ['#5a6584', '#2f364f'], aim: 'rgba(255, 255, 255, ', base: ['#3f4764', '#232839'], barrel: ['#ffc768', '#c9822a', '#8f5a17'], fade: '20, 23, 31',
     metal: ['#68728f', '#2c3247'], chamber: ['#07090e', '#232839'], bolt: ['#1a1e2b', '#8590ad'], smoke: '205, 211, 226',
-    floorTop: ['#4a5373', '#5b6587'], floorFace: ['#323955', '#1c2133'], seam: 'rgba(15, 18, 30, 0.35)' },
+    floorTop: ['#4a5373', '#5b6587'], floorFace: ['#323955', '#1c2133'], seam: 'rgba(15, 18, 30, 0.35)', plate: ['#303852', '#1e2330', '#0c0e14'] },
   light: { floor: ['#e4e8f0', '#d3d9e5'], dot: 'rgba(60, 72, 105, 0.07)', wall: ['#8c97b3', '#7c87a4'], rim: '#b3bcd2', rimDark: 'rgba(40, 48, 75, 0.35)',
     ceiling: ['#9aa4bd', '#6b7592'], aim: 'rgba(40, 48, 75, ', base: ['#7c87a4', '#545e7b'], barrel: ['#ffc768', '#d98a1e', '#9c5a0a'], fade: '216, 221, 232',
     metal: ['#b7c0d6', '#6b7592'], chamber: ['#2a3146', '#566079'], bolt: ['#454e69', '#e6eaf3'], smoke: '120, 128, 152',
-    floorTop: ['#9aa4bd', '#b3bcd2'], floorFace: ['#6b7592', '#4b5572'], seam: 'rgba(40, 48, 75, 0.25)' },
+    floorTop: ['#9aa4bd', '#b3bcd2'], floorFace: ['#6b7592', '#4b5572'], seam: 'rgba(40, 48, 75, 0.25)', plate: ['#ffffff', '#dfe5f0', '#8b96b3'] },
 };
 
 /** The colour of a bit of a popped bubble: its own, or grey for a stone, amber for a blast, white for a wild one. */
@@ -87,6 +88,10 @@ export function glyph(g, c, x, y, s) {
 /**
  * opts.follow (default true): the view moves to each state's `top` after a shot; Rush sets the view itself (setView).
  * opts.loseRow: a dashed line that many rows below the top of the screen (Rush: where the run ends).
+ * opts.play: a play area's board: as large as the stage allows; on a phone the bubbles reach from edge to edge and the side
+ *   walls lie outside the screen (edges: () => whether they are shown). onSize({ unit, width, height, x, y }): its size, the
+ *   px of one bubble and the cannon's place on it, for what stands on it. tool: () => something stands on the free side of
+ *   the floor (holiday things make room for it).
  * opts.silent: no sounds (the help's little scenes).
  * opts.rows: the editor's board: as wide as the stage allows (on a phone always), as long as about that many rows fit in
  *   its height; the rest is scrolled to (the stage scrolls).
@@ -311,26 +316,32 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
-    // room around the board for its shadow (the stage clips what goes beyond it); on a phone the board takes the width
-    const pad = w < 560 ? 3 : Math.min(28, w * 0.05);
-    const fit = Math.min((w - 2 * pad) / TW, (h - pad) / TH);
-    // the editor: on a phone always the full width (bubbles big enough to hit, never zoomed out as the level grows); on
-    // a wider screen as wide as about opts.rows rows fit in the height
-    const wide = (w - 2 * pad) / TW;
-    scale = Math.max(8, !opts.rows ? fit : w < 560 ? wide : Math.max(fit, Math.min(wide, (h - pad) / (TOP + opts.rows * RH + FOOT))));
+    if (opts.play) {
+      const edges = opts.edges?.() ?? true, pad = edges && w < TW / TH * h + 24 ? 12 : 0; // room for its shadow at the sides
+      scale = Math.max(8, Math.min(edges ? (w - 2 * pad) / TW : w / (L.W + 0.06), h / TH));
+    } else {
+      // room around the board for its shadow (the stage clips what goes beyond it); on a phone the board takes the width
+      const pad = w < 560 ? 3 : Math.min(28, w * 0.05);
+      const fit = Math.min((w - 2 * pad) / TW, (h - pad) / TH);
+      // the editor: on a phone always the full width (bubbles big enough to hit, never zoomed out as the level grows); on
+      // a wider screen as wide as about opts.rows rows fit in the height
+      const wide = (w - 2 * pad) / TW;
+      scale = Math.max(8, !opts.rows ? fit : w < 560 ? wide : Math.max(fit, Math.min(wide, (h - pad) / (TOP + opts.rows * RH + FOOT))));
+    }
     const dpr = pixelRatio();
     canvas.style.width = `${TW * scale}px`;
     canvas.style.height = `${TH * scale}px`;
     canvas.width = Math.round(TW * scale * dpr);
     canvas.height = Math.round(TH * scale * dpr);
     sprites.clear();
+    opts.onSize?.({ unit: scale, width: TW * scale, height: TH * scale, x: sx(cannonX(L)) * scale, y: (TOP + (cannonY(0, L.view))) * scale });
     draw();
   }
 
   const cy = () => sy(cannonY(view, L.view));
-  // The floor, left to right: the hole the reserve comes up from, the character, the cannon (its lever on the left).
-  const holeAt = () => ({ x: sx(cannonX(L)) - 3.85, y: cy() + (FLOOR_BACK + FLOOR_FRONT) / 2 - 0.02 });
-  const nextAt = () => { const hl = holeAt(); return { x: hl.x, y: hl.y - 0.3, r: 0.36 }; };
+  // On the floor, from the cannon towards the hand: its lever, the character, the reserve on its raised plate.
+  const side = () => (leftHanded() ? -1 : 1);
+  const nextAt = () => ({ x: sx(cannonX(L)) + side() * 3.85, y: cy() + 0.47, r: 0.42 });
   /** Christmas: how far an ornament on cell i hangs turned (the same each time). */
   const TILT_STEP = 0.075; // radians: an ornament's tilt in steps, a sprite for each
   const tilt = (i) => (Math.sin(i * 12.9898) * 43758.5453 % 1) * 0.45;
@@ -465,32 +476,24 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       ctx.beginPath(); ctx.moveTo(x, y1 + 0.05); ctx.lineTo(x, rowY); ctx.moveTo(x + 0.6, rowY); ctx.lineTo(x + 0.6, TH); ctx.stroke();
     }
   }
-  /** The hole in the floor the reserve comes up through. */
-  function drawHole() {
-    const hl = holeAt();
-    ctx.fillStyle = C.chamber[0];
-    ctx.beginPath(); ctx.ellipse(hl.x, hl.y, 0.48, 0.15, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = C.metal[0]; ctx.lineWidth = 0.05;
-    ctx.beginPath(); ctx.ellipse(hl.x, hl.y, 0.48, 0.15, 0, Math.PI, 0); ctx.stroke();
-  }
-  /** The front lip of the hole, in front of the bubble that sits in it. */
-  function holeLip() {
-    const hl = holeAt();
-    ctx.strokeStyle = C.rim; ctx.lineWidth = 0.06;
-    ctx.beginPath(); ctx.ellipse(hl.x, hl.y, 0.48, 0.15, 0, 0, Math.PI); ctx.stroke();
-  }
-  /** Draws what is above the hole's rim only (the reserve comes up out of it). */
-  function aboveHole(paint) {
-    const hl = holeAt();
-    ctx.save();
-    ctx.beginPath(); ctx.rect(0, 0, TW, hl.y); ctx.ellipse(hl.x, hl.y, 0.48, 0.15, 0, 0, Math.PI); ctx.clip();
-    paint();
-    ctx.restore();
+  /** The raised plate the reserve lies on, ringed in gold: a tap on it swaps. */
+  function drawPlate() {
+    const n = nextAt(), r = 0.76;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.beginPath(); ctx.ellipse(n.x, n.y + 0.2, r + 0.06, r + 0.02, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.plate[2];
+    ctx.beginPath(); ctx.arc(n.x, n.y + 0.11, r, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createLinearGradient(0, n.y - r, 0, n.y + r);
+    g.addColorStop(0, C.plate[0]); g.addColorStop(1, C.plate[1]);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffb547'; ctx.lineWidth = 0.04;
+    ctx.beginPath(); ctx.arc(n.x, n.y, r - 0.02, 0, Math.PI * 2); ctx.stroke();
   }
 
   function floorAt() {
-    const cx = sx(cannonX(L)), c0 = cy();
-    return { x0: WALL, w: L.W, back: c0 + FLOOR_BACK, front: c0 + FLOOR_FRONT, cannon: { x: cx, y: c0 }, props: { x0: cx + 1.2, x1: TW - WALL - 0.3 } };
+    const cx = sx(cannonX(L)), c0 = cy(), far = (edge, tool) => (opts.tool?.() ? tool : edge);
+    return { x0: WALL, w: L.W, back: c0 + FLOOR_BACK, front: c0 + FLOOR_FRONT, cannon: { x: cx, y: c0 }, props: side() < 0 ? { x0: cx + 1.2, x1: far(TW - WALL - 0.3, cx + 3) } : { x0: far(WALL + 0.3, cx - 3), x1: cx - 1.2 } };
   }
 
   let shadowPic = null;
@@ -612,7 +615,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   const ease = (t) => 1 - Math.pow(1 - Math.min(1, t), 3);
   /** A scale from 0 to 1 with a small overshoot, for a bubble growing in. */
   const grow = (t) => (t <= 0 ? 0 : t < 0.7 ? (t / 0.7) * 1.12 : t < 1 ? 1.12 - 0.12 * ((t - 0.7) / 0.3) : 1);
-  /** A bubble on its way between the hole and the cannon (e: 0 to 1), on an arc over the character (side 1: higher). */
+  /** A bubble on its way between its plate and the cannon (e: 0 to 1), on an arc over the character (side 1: higher). */
   function travel(color, from, to, e, side) {
     const lift = Math.sin(Math.PI * e) * (side > 0 ? 1.55 : 1.2);
     bubble(color, from.x + (to.x - from.x) * e, from.y + (to.y - from.y) * e - lift, from.r + (to.r - from.r) * e);
@@ -636,22 +639,21 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     }
     bubble(color, c.x, c.y, c.r * grow((t - 0.3) / 0.7));
   }
-  /** Two small arrows circling the reserve: it can be swapped. They stay clear of the bubble. */
+  /** The sign at the reserve's plate that says it can be swapped: two crossing arrows on gold. */
   function swapMarker(n) {
-    const rr = n.r + 0.14;
-    ctx.strokeStyle = `${C.aim}0.45)`; ctx.fillStyle = `${C.aim}0.45)`; ctx.lineWidth = 0.035; ctx.lineCap = 'round';
-    for (const start of [Math.PI * 0.95, Math.PI * -0.05]) {
-      const end = start + Math.PI * 0.6;
-      ctx.beginPath(); ctx.arc(n.x, n.y, rr, start, end); ctx.stroke();
-      // the head, along the circle at the end
-      const hx = n.x + rr * Math.cos(end), hy = n.y + rr * Math.sin(end), tx = -Math.sin(end), ty = Math.cos(end);
-      ctx.beginPath();
-      ctx.moveTo(hx + tx * 0.1, hy + ty * 0.1);
-      ctx.lineTo(hx - tx * 0.02 + Math.cos(end) * 0.07, hy - ty * 0.02 + Math.sin(end) * 0.07);
-      ctx.lineTo(hx - tx * 0.02 - Math.cos(end) * 0.07, hy - ty * 0.02 - Math.sin(end) * 0.07);
-      ctx.closePath(); ctx.fill();
-    }
-    ctx.lineCap = 'butt';
+    const x = n.x + side() * 0.53, y = n.y - 0.72, u = 0.34 / 24;
+    ctx.fillStyle = '#ffb547';
+    ctx.beginPath(); ctx.arc(x, y, 0.31, 0, Math.PI * 2); ctx.fill();
+    ctx.save();
+    ctx.translate(x - 12 * u, y - 12 * u); ctx.scale(u, u);
+    ctx.strokeStyle = '#1a1300'; ctx.lineWidth = 2.6; ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.beginPath();
+    for (const dy of [0, 12]) { ctx.moveTo(18, 2 + dy); ctx.lineTo(22, 6 + dy); ctx.lineTo(18, 10 + dy); }
+    ctx.moveTo(2, 18); ctx.lineTo(4, 18); ctx.bezierCurveTo(9, 18, 11, 6, 16, 6); ctx.lineTo(22, 6);
+    ctx.moveTo(2, 6); ctx.lineTo(4, 6); ctx.quadraticCurveTo(6.4, 6, 7.6, 8.2);
+    ctx.moveTo(22, 18); ctx.lineTo(16, 18); ctx.quadraticCurveTo(13.6, 18, 12.4, 15.8);
+    ctx.stroke();
+    ctx.restore();
   }
 
   /** Puffs of smoke: they grow, drift and fade. */
@@ -764,15 +766,13 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         travel(show.cur, n, c, e, -1);
       } else {
         if (loadAnim) {
-          // the reserve flies up into the cannon, a new one rises out of the hole
+          // the reserve flies up into the cannon, a new one grows on its plate
           const e = ease(Math.max(0, tl));
           travel(show.cur, n, c, e, 1);
-          const rise = ease(Math.max(0, (tl - 0.3) / 0.7)), hy = holeAt().y + n.r;
-          if (show.next) aboveHole(() => bubble(show.next, n.x, hy + (n.y - hy) * rise, n.r));
-          holeLip();
+          if (show.next) bubble(show.next, n.x, n.y, n.r * grow((tl - 0.3) / 0.7));
         } else {
           if (armed && !flying) powerShot(armed, c.x, c.y, c.r); else drawLoaded(show.cur, c, now);
-          if (show.next) { aboveHole(() => bubble(show.next, n.x, n.y, n.r)); holeLip(); swapMarker(n); }
+          if (show.next) { bubble(show.next, n.x, n.y, n.r); if (show.next !== show.cur) swapMarker(n); }
         }
       }
     }
@@ -1040,10 +1040,10 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     { const p = persp(); ctx.beginPath(); ctx.moveTo(WALL, 0); ctx.lineTo(TW - WALL, 0); ctx.lineTo(TW - WALL, p.y0); ctx.lineTo(TW, p.y1); ctx.lineTo(TW, TH); ctx.lineTo(0, TH); ctx.lineTo(0, p.y1); ctx.lineTo(WALL, p.y0); ctx.closePath(); ctx.clip(); }
     drawFloorDeco(ctx, deco, floorAt(), now);
     ctx.restore();
-    drawHole();
+    drawPlate();
     drawCannon(now);
     const cx = sx(cannonX(L)), c0 = cy();
-    drawCrew(ctx, { x: cx - 2.05, feet: c0 + (FLOOR_BACK + FLOOR_FRONT) / 2 + 0.04, lever: { x: cx - 0.7, y: c0 + 0.12 } }, now, crew, scale, dpr, { metal: C.metal });
+    drawCrew(ctx, { x: cx + side() * 2.05, feet: c0 + (FLOOR_BACK + FLOOR_FRONT) / 2 + 0.04, lever: { x: cx + side() * 0.7, y: c0 + 0.12 }, side: side() }, now, crew, scale, dpr, { metal: C.metal });
     drawFrontDeco(ctx, deco, { x0: WALL, w: L.W, cannon: { x: cx, y: c0 } });
     P('front');
     drawSmoke(now);
@@ -1451,7 +1451,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         cur.timer = setTimeout(() => launch(cur), WIND_MS);
       });
     },
-    /** What a point on the screen means: { swap } on the next bubble, else the angle to it and whether it is below the cannon. */
+    /** What a point on the screen means: { swap } on the next bubble, { cannon } on the cannon, else the angle to it and whether it is below the cannon. */
     /** Where the mouse is (client coordinates), or null when it left the board: the crosshair follows it. */
     setPointer(clientX, clientY) {
       if (clientX == null) pointer = null;
@@ -1465,9 +1465,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       const b = canvas.getBoundingClientRect();
       const x = ((clientX - b.left) / b.width) * TW, y = ((clientY - b.top) / b.height) * TH;
       const n = nextAt();
-      if (Math.hypot(x - n.x, y - n.y) < n.r + 0.3) return { swap: true, deg: null, below: true };
+      if (Math.hypot(x - n.x, y - n.y) < 0.8) return { swap: true, cannon: false, deg: null, below: true };
       const dx = x - sx(cannonX(L)), dy = cy() - y;
-      return { swap: false, deg: (Math.atan2(Math.max(dy, 0.01), dx) * 180) / Math.PI, below: dy < 0.4 };
+      return { swap: false, cannon: Math.hypot(dx, dy) < 0.8, deg: (Math.atan2(Math.max(dy, 0.01), dx) * 180) / Math.PI, below: dy < 0.4 };
     },
     /** The board cell nearest a point of the screen (the editor), or -1 off the board. */
     cellAt(clientX, clientY) {
@@ -1484,6 +1484,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       }
       return best;
     },
+    /** Draws again: the hand or the character's outfit has changed. */
+    dress() { setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today())); if (idle()) draw(); },
     destroy() { cancelAnimationFrame(raf); clearTimeout(idleTimer); raf = idleTimer = -1; observer?.disconnect(); offTheme(); },
   };
 }

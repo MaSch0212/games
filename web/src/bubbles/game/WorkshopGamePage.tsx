@@ -18,7 +18,7 @@ export function OwnGamePage() {
   return (
     <Show when={level()} keyed fallback={<>{queueMicrotask(() => navigate('/bubbles#workshop', { replace: true }))}</>}>
       {(def) => (
-        <Game def={def} kind={t('tabWorkshop')} num={def.name} back={{ href: `/bubbles/editor/${def.id}`, label: t('editorTitle') }} builtBy="me"
+        <Game def={def} num={def.name} back={{ href: `/bubbles/editor/${def.id}`, label: t('editorTitle') }} builtBy="me"
           onNext={() => navigate(`/bubbles/editor/${def.id}`)} nextLabel={t('edit')} />
       )}
     </Show>
@@ -38,7 +38,7 @@ export function SharedGamePage() {
     <Show when={level()} keyed>
       {(l) => {
         const def = sharedDef(l);
-        return <Game def={def} kind={t('tabWorkshop')} num={def.name || t('untitled')} back={back()} builtBy="player"
+        return <Game def={def} num={def.name || t('untitled')} back={back()} builtBy="player"
           onNext={() => navigate('/bubbles#workshop')} nextLabel={t('tabWorkshop')} />;
       }}
     </Show>
