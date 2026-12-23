@@ -12,7 +12,7 @@ import (
 	"github.com/MaSch0212/games/server/internal/games"
 )
 
-// DailyResult is how one player solved a daily challenge. Only players with a username are listed, under that name alone.
+// DailyResult is how one player solved a level. Only players with a username are listed, under that name alone.
 type DailyResult struct {
 	Rank     int    `json:"rank"`
 	Username string `json:"username"`
@@ -29,41 +29,64 @@ type DailyResult struct {
 	Me       bool   `json:"me,omitempty"`
 }
 
-// DailyResults of a daily challenge: who solved it and how.
-type DailyResults struct {
-	Date    string        `json:"date"`
+// LevelResults of a level: who solved it and how.
+type LevelResults struct {
 	Par     int           `json:"par"`    // Crates: the fewest moves possible; Bubbles: the fewest shots; Hive: seconds
 	Solved  int           `json:"solved"` // players with a username who solved it
 	Entries []DailyResult `json:"entries"`
 	Me      *DailyResult  `json:"me"`
 }
 
-// Daily lists the players with a username who solved a game's challenge of date: the best result first (Crates: the
-// fewest moves, wins without a tip before those with one; Bubbles: the most points; Hive: the fewest mistakes, wins
-// without a tip first, then the fastest win), then those who solved it on its day. me is the asking player (0: not signed in). It returns sql.ErrNoRows when there is no released challenge for the
-// date.
+// DailyResults of a daily challenge.
+type DailyResults struct {
+	Date string `json:"date"`
+	LevelResults
+}
+
+// Daily lists how the players with a username solved a game's challenge of date (see Results). It returns sql.ErrNoRows
+// when there is no released challenge for the date.
 func Daily(ctx context.Context, d *sql.DB, g games.Game, date string, me int64, now time.Time) (DailyResults, error) {
-	var data string
-	err := d.QueryRowContext(ctx, `SELECT data FROM levels WHERE collection = ? AND active = 1 AND json_extract(data, '$.date') = ? AND json_extract(data, '$.date') <= ?`,
-		g.Daily, date, daily.Today(now)).Scan(&data)
+	var id string
+	err := d.QueryRowContext(ctx, `SELECT id FROM levels WHERE collection = ? AND active = 1 AND json_extract(data, '$.date') = ?`, g.Daily, date).Scan(&id)
 	if err != nil {
 		return DailyResults{}, err
 	}
+	r, err := Results(ctx, d, g, id, me, now)
+	return DailyResults{Date: date, LevelResults: r}, err
+}
+
+// Results lists the players with a username who solved one of a game's own levels (campaign, daily, holiday, and those of
+// its Legacy): the best result first (Crates: the fewest moves, wins without a tip before those with one; Bubbles: the
+// most points; Hive: the fewest mistakes, wins without a tip first, then the fastest win), then those who solved it on
+// its day. me is the asking player (0: not signed in). It returns sql.ErrNoRows for any other level and for one that is
+// not released yet.
+func Results(ctx context.Context, d *sql.DB, g games.Game, id string, me int64, now time.Time) (LevelResults, error) {
+	own := append([]string{g.Campaign, g.Daily, g.Holiday}, g.Legacy...)
+	args := []any{id, daily.Today(now)}
+	for _, c := range own {
+		args = append(args, c)
+	}
+	var data string
+	err := d.QueryRowContext(ctx, `SELECT data FROM levels WHERE id = ? AND active = 1
+		AND COALESCE(json_extract(data, '$.date'), json_extract(data, '$.day'), '') <= ?
+		AND collection IN (?`+strings.Repeat(", ?", len(own)-1)+`)`, args...).Scan(&data)
+	if err != nil {
+		return LevelResults{}, err
+	}
 	var l struct {
-		ID    string    `json:"id"`
 		Par   int       `json:"par"`
 		Stars []float64 `json:"stars"`
 		Best  float64   `json:"points"`
 	}
 	if err := json.Unmarshal([]byte(data), &l); err != nil {
-		return DailyResults{}, err
+		return LevelResults{}, err
 	}
 	rows, err := d.QueryContext(ctx, `
 		SELECT u.id, u.username, p.best, p.assisted, p.score, p.flawless, p.optimal, p.on_time, p.seconds
 		FROM progress p JOIN users u ON u.id = p.user_id AND u.username IS NOT NULL
-		WHERE p.level_id = ?`, l.ID)
+		WHERE p.level_id = ?`, id)
 	if err != nil {
-		return DailyResults{}, err
+		return LevelResults{}, err
 	}
 	defer rows.Close()
 	type row struct {
@@ -77,7 +100,7 @@ func Daily(ctx context.Context, d *sql.DB, g games.Game, date string, me int64, 
 		var r row
 		var best, assisted, score, seconds sql.NullInt64
 		if err := rows.Scan(&r.user, &r.Username, &best, &assisted, &score, &r.Flawless, &r.Optimal, &r.OnTime, &seconds); err != nil {
-			return DailyResults{}, err
+			return LevelResults{}, err
 		}
 		switch {
 		case g.Scored:
@@ -117,7 +140,7 @@ func Daily(ctx context.Context, d *sql.DB, g games.Game, date string, me int64, 
 		all = append(all, r)
 	}
 	if err := rows.Err(); err != nil {
-		return DailyResults{}, err
+		return LevelResults{}, err
 	}
 	sort.Slice(all, func(i, j int) bool {
 		a, b := all[i], all[j]
@@ -138,7 +161,7 @@ func Daily(ctx context.Context, d *sql.DB, g games.Game, date string, me int64, 
 		}
 		return strings.ToLower(a.Username) < strings.ToLower(b.Username)
 	})
-	out := DailyResults{Date: date, Par: l.Par, Solved: len(all), Entries: []DailyResult{}}
+	out := LevelResults{Par: l.Par, Solved: len(all), Entries: []DailyResult{}}
 	for i := range all {
 		same := i > 0 && all[i].result == all[i-1].result && all[i].Points == all[i-1].Points && all[i].Assisted == all[i-1].Assisted &&
 			all[i].seconds == all[i-1].seconds

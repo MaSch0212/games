@@ -110,3 +110,45 @@ func TestHolidayLevelsEarnFullPointsFromTheirFirstDay(t *testing.T) {
 		t.Fatalf("board: %+v", crates)
 	}
 }
+
+// ---- the results of any level (Results) ----
+
+func TestResultsOfACampaignLevel(t *testing.T) {
+	d := setup(t)
+	ann := player(t, d, "ann", "Ann", accounts.Progress{Best: map[string]int{easy: 12}})
+	player(t, d, "bob", "Bob", accounts.Progress{Best: map[string]int{easy: 10}, Flawless: map[string]bool{easy: true}})
+	player(t, d, "eve", "", accounts.Progress{Best: map[string]int{easy: 10}}) // no username: not there for anyone
+	r, err := Results(ctx, d, games.Crates, easy, ann, clock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Par != 10 || r.Solved != 2 || len(r.Entries) != 2 || r.Entries[0].Username != "Bob" || !r.Entries[0].Flawless {
+		t.Fatalf("got %+v", r)
+	}
+	if r.Me == nil || r.Me.Rank != 2 || r.Me.Moves != 12 || !r.Entries[1].Me {
+		t.Fatalf("me: %+v", r.Me)
+	}
+}
+
+func TestResultsOnlyOfTheGamesOwnReleasedLevels(t *testing.T) {
+	d := setup(t)
+	dailies(t, d)
+	for _, day := range []string{"2026-12-16", "2026-12-17"} {
+		l := daily.HolidayLevel{ID: "door-" + day, Holiday: "christmas", Year: 2026, N: len(day), From: "2026-12-01", To: "2026-12-26", Day: day, Rows: []string{"#####", "#@$.#", "#####"}, Par: 10, Tier: 1, Mech: []string{}}
+		if err := daily.StoreHoliday(ctx, d, l); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for id, there := range map[string]bool{
+		easy: true, daily.ID("2026-12-16"): true, daily.ID("2026-12-17"): false,
+		"door-2026-12-16": true, "door-2026-12-17": false, "no-such-level": false,
+	} {
+		_, err := Results(ctx, d, games.Crates, id, 0, clock)
+		if there && err != nil || !there && !errors.Is(err, sql.ErrNoRows) {
+			t.Errorf("%s: %v", id, err)
+		}
+	}
+	if _, err := Results(ctx, d, games.Hive, easy, 0, clock); !errors.Is(err, sql.ErrNoRows) {
+		t.Errorf("another game's level: %v", err)
+	}
+}

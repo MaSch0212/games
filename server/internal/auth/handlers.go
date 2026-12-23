@@ -86,6 +86,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/daily/{date}/results", s.dailyResults(games.Crates))
 	mux.HandleFunc("GET /api/bubbles/daily/{date}/results", s.dailyResults(games.Bubbles))
 	mux.HandleFunc("GET /api/hive/daily/{date}/results", s.dailyResults(games.Hive))
+	for _, g := range games.All {
+		mux.HandleFunc("GET /api/"+g.ID+"/levels/{id}/results", s.levelResults(g))
+	}
 	// each game's progress has its own address: /api/progress for Crates (the first game), /api/<game>/progress after it
 	for _, g := range games.All {
 		path := "/api/" + g.ID + "/progress"
@@ -416,24 +419,37 @@ func (s *Service) leaderboard(w http.ResponseWriter, r *http.Request) {
 
 // dailyResults lists how the players with a username solved a daily challenge.
 func (s *Service) dailyResults(g games.Game) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Cache-Control", "no-store")
+	return s.results("no such daily challenge", func(r *http.Request, user int64) (any, error) {
 		date := r.PathValue("date")
 		if _, ok := daily.ParseDate(date); !ok {
-			writeError(w, http.StatusNotFound, "no such daily challenge")
-			return
+			return nil, sql.ErrNoRows
 		}
+		return leaderboard.Daily(r.Context(), s.db, g, date, user, time.Now())
+	})
+}
+
+// levelResults lists how the players with a username solved one of a game's own levels.
+func (s *Service) levelResults(g games.Game) http.HandlerFunc {
+	return s.results("no such level", func(r *http.Request, user int64) (any, error) {
+		return leaderboard.Results(r.Context(), s.db, g, r.PathValue("id"), user, time.Now())
+	})
+}
+
+// results answers with what read finds for the asking player (0: not signed in); missing is the answer to sql.ErrNoRows.
+func (s *Service) results(missing string, read func(r *http.Request, user int64) (any, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
 		user, err := s.currentUser(w, r)
 		if err != nil && !errors.Is(err, accounts.ErrNoSession) {
 			log.Printf("session: %v", err)
 		}
-		results, err := leaderboard.Daily(r.Context(), s.db, g, date, user, time.Now())
+		results, err := read(r, user)
 		if errors.Is(err, sql.ErrNoRows) {
-			writeError(w, http.StatusNotFound, "no such daily challenge")
+			writeError(w, http.StatusNotFound, missing)
 			return
 		}
 		if err != nil {
-			log.Printf("daily results: %v", err)
+			log.Printf("results: %v", err)
 			writeError(w, http.StatusInternalServerError, "could not read the results")
 			return
 		}
