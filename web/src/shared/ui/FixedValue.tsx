@@ -1,6 +1,7 @@
 // A value that changes while it is looked at (time, moves, points): its box keeps the width of the usual longest one
 // and a longer one gets smaller, so nothing beside it ever moves.
-import { createSignal, onCleanup, onMount } from 'solid-js';
+import { createEffect, createSignal, onCleanup, onMount } from 'solid-js';
+import { layout } from '../layout';
 import './fixed-value.css';
 
 /** How much smaller a text of width `text` must be drawn to fit into `box` (1: as it is). */
@@ -17,6 +18,24 @@ export function tighten(fits: (level: number) => boolean): number {
   let level = 0;
   while (level < 3 && !fits(level)) level++;
   return level;
+}
+
+/** A title whose words change with the day, on one line: as large as its place says, smaller when it is longer; only at the `least` size it takes two lines. */
+export function FitLine(props: { text: string; least?: number }) {
+  let box!: HTMLSpanElement, text!: HTMLSpanElement;
+  const fit = () => {
+    text.style.cssText = 'white-space: nowrap';
+    const { px, lines } = fitText(box.clientWidth, text.offsetWidth, parseFloat(getComputedStyle(box).fontSize), props.least ?? 14);
+    text.style.cssText = `font-size: ${px}px; white-space: ${lines === 1 ? 'nowrap' : 'normal'}`;
+  };
+  onMount(() => {
+    if (typeof ResizeObserver === 'undefined') return; // tests (jsdom)
+    const ro = new ResizeObserver(fit);
+    ro.observe(box);
+    createEffect(() => { props.text; layout(); fit(); });
+    onCleanup(() => ro.disconnect());
+  });
+  return <span class="ui-fit" ref={box}><span ref={text}>{props.text}</span></span>;
 }
 
 /** `usual`: the longest value that is common, such as "59:59"; it sets the width. */

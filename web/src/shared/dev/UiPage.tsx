@@ -7,7 +7,7 @@ import { setTheme, theme } from '../theme';
 import { layout } from '../layout';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
-import { FixedValue } from '../ui/FixedValue';
+import { FitLine, FixedValue } from '../ui/FixedValue';
 import { Progress } from '../ui/Progress';
 import { Badges, Stars, TierBars } from '../ui/Signs';
 import { Avatar } from '../ui/Avatar';
@@ -130,6 +130,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       <div class="ui-page-row"><For each={[0, 1, 2, 3]}>{(n) => <Stars n={n} />}</For><Stars n={3} tip /><Stars n={2} size={30} /></div>
       <div class="ui-page-row"><Badges first="Flawless" /><Badges second="Optimal" /><Badges first="Flawless" second="Optimal" /><Badges first="Flawless" second="Optimal" size={32} /></div>
       <div class="ui-page-row"><For each={['0:07', '59:59', '1:23:45', '101:23:45']}>{(v) => <span class="ui-page-box"><FixedValue value={v} usual="59:59" /></span>}</For></div>
+      <For each={['Happy Easter!', 'Happy Advent! Door 23 is open']}>{(v) => <div style={{ width: '200px', 'font-size': '18px', 'font-weight': 700 }}><FitLine text={v} /></div>}</For>
     </>
   ) },
   { name: 'Choice, Toggle, Slider, TextField', view: () => {

@@ -9,6 +9,7 @@ import { layout } from '../shared/layout';
 import { HolidayEdge } from '../shared/page/HolidayEdge';
 import { Button } from '../shared/ui/Button';
 import { Card } from '../shared/ui/Card';
+import { FitLine } from '../shared/ui/FixedValue';
 import { Pim } from '../shared/ui/Pim';
 import type { GameView, Today } from './game';
 
@@ -16,18 +17,19 @@ const { t } = createI18n({
   en: {
     title: 'Today’s challenges', sub: 'One new level a day in every game.',
     open: '{game}: today’s challenge, waiting', solved: '{game}: today’s challenge, solved', none: '{game}: today’s challenge is not there yet',
-    done: 'Solved', soon: 'Not there yet', days: '{n} days in a row', day: '1 day in a row', days0: '0 days',
+    done: 'Solved', soon: 'Not there yet', days: '{n}\u00a0days in a row', day: '1\u00a0day in a row', days0: '0\u00a0days',
   },
   de: {
     title: 'Heutige Herausforderungen', sub: 'Jeden Tag ein neues Level in jedem Spiel.',
     open: '{game}: heutige Herausforderung, noch offen', solved: '{game}: heutige Herausforderung, gelöst', none: '{game}: Die heutige Herausforderung ist noch nicht da',
-    done: 'Gelöst', soon: 'Noch nicht da', days: '{n} Tage in Folge', day: '1 Tag in Folge', days0: '0 Tage',
+    done: 'Gelöst', soon: 'Noch nicht da', days: '{n}\u00a0Tage in Folge', day: '1\u00a0Tag in Folge', days0: '0\u00a0Tage',
   },
 });
 
 export type TodayGame = { id: string; title: string; icon: string; path: string; view: GameView | null };
 
-const PIM = { phone: 104, 'phone-side': 90, tablet: 136, 'tablet-side': 136, desktop: 150 };
+/** The size of his picture; he himself is about half as wide (home.css puts him on the card's lower edge). */
+const PIM = { phone: 143, 'phone-side': 127, tablet: 195, 'tablet-side': 217, desktop: 217 };
 
 export function TodayStrip(props: { games: TodayGame[] }) {
   const cameFrom = useCameFrom();
@@ -48,7 +50,7 @@ export function TodayStrip(props: { games: TodayGame[] }) {
         <Pim size={PIM[layout()]} mood="happy" motion="hop" />
       </Show>
       <div class="home-today-text">
-        <h2 classList={{ 'home-today-live': !!greeting()?.live }}>{heading()}</h2>
+        <h2 classList={{ 'home-today-live': !!greeting()?.live }}><FitLine text={heading()} /></h2>
         <Show when={roomy()}><p>{greeting()?.sub ?? t('sub')}</p></Show>
       </div>
       <div class="home-days">

@@ -152,10 +152,12 @@ over by name only when earned, the harder one second. A star has a dark outline,
 ### `FixedValue`
 
 Every value that changes while it is looked at. `usual` is the longest common one ("59:59", "9,999"); a longer one is drawn smaller.
+`FitLine`, in the same file, is for a title whose words change with the day (a holiday's greeting): one line, smaller when it is longer, two lines only at 14 px.
 
 ### `Progress`
 
 How far something is, with a `label`. Beside it stands the number ("59 of 710"), the bar alone is not enough.
+Begun is seen: however small the share, there is a rounded piece.
 
 ### `Choice`
 
@@ -194,7 +196,7 @@ icon. One stop alone is a range too. Its value in words comes from `rangeName`. 
 
 At the button that opens it, for what is rarely needed (More) and for one choice from many (`checked`). Items are `MenuItem`, groups are
 parted by `MenuLine`. A few settings at a button (a filter): the same with `role="dialog"`. On a phone too: a menu, not a drawer, for
-up to about eight items. It opens below its button, else above, else beside it, and goes along when the device is turned.
+up to about eight items. Its button gets a gold line and stays as bright as it is, a tap on it closes the menu again. It opens below its button, else above, else beside it, and goes along when the device is turned.
 Over a board it takes `veil={false}`: the board stays as bright as it is, and a tap beside the menu still only closes it.
 
 ### `Drawer`
@@ -283,7 +285,8 @@ Grey shapes (`Skeleton`) as large as what comes, only after 300 ms. `PimLoading`
 
 Every page that is not a board: way back, title, tabs, More, and the page in it. It knows the five layouts; the page does not. `aside` is
 what comes first (what to play next): beside the rest on wide screens and on a phone on its side, above it elsewhere. At most four tabs (five fit
-only while an old one is on its way out). `dot` says in words what waits behind a tab; leave it out while that tab is open. Settings, Achievements and Leaderboard go into More, or
+only while an old one is on its way out). Beside the rest it stays in sight while the page scrolls; higher than the window, it scrolls by itself.
+`dot` says in words what waits behind a tab; leave it out while that tab is open. Settings, Achievements and Leaderboard go into More, or
 into `corner` as round buttons where there is nothing else. `icon` stands before the title (only the home page has one).
 
 `over` puts the same frame over a level: it fills a phone, elsewhere it is a dialog of one size, with a cross in place of the way back.
@@ -300,7 +303,8 @@ The way back. `PageFrame` has it; a play area or an editor places it itself, top
 ### `HolidayEdge`
 
 What a holiday puts on the edge of the page's first card: `<Card edge={<HolidayEdge />}>`. It follows the date and the player's switch by itself;
-`on` shows another one. Keep 14 px free below the card's top edge, and 24 px above it. `PageFrame` hangs up `HolidayTop`, the lights at Christmas.
+`on` shows another one. Keep 14 px free below the card's top edge, and 24 px above it. `PageFrame` hangs up `HolidayTop`, the lights at Christmas:
+from the bar, or along the window's edge behind the title (`--lights: 0` on a page whose title has no bar).
 A holiday's own card (its levels): `<Card class="ui-holiday-card">` with `data-holiday` on it or around it; its colours stand at the end of
 `tokens.css`. A new holiday needs a picture in `EDGE` and its three colours; `HolidayEdge.test.tsx` fails without them.
 

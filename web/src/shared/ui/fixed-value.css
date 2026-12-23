@@ -1,3 +1,5 @@
 .ui-fixed { position: relative; display: inline-block; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ui-fixed-usual { visibility: hidden; }
 .ui-fixed-text { position: absolute; left: 50%; top: 50%; width: max-content; }
+.ui-fit { display: block; min-width: 0; }
+.ui-fit > span { display: inline-block; vertical-align: top; }
