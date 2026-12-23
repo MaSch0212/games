@@ -14,15 +14,15 @@ vi.mock('../game/renderer.js', async (load) => ({
 }));
 vi.mock('./tools', async (load) => ({ ...(await load<object>()), toolPictures: () => ({}) }));
 vi.mock('../game/level-picture', () => ({ levelPicture: () => '' }));
-const checker = vi.hoisted(() => ({ result: null as unknown }));
-vi.mock('../state/checker', async (load) => ({ ...(await load<object>()), knownCheck: () => undefined, check: () => Promise.resolve(checker.result) }));
+const checker = vi.hoisted(() => ({ result: null as unknown, known: undefined as unknown }));
+vi.mock('../state/checker', async (load) => ({ ...(await load<object>()), knownCheck: () => checker.known, check: () => Promise.resolve(checker.result) }));
 vi.mock('../../shared/account', async (load) => ({ ...(await load<object>()), signInEnabled: () => true, signedIn: () => true, username: () => 'Ann' }));
 
 const OK = { status: 'ok', par: 3, shots: 7, stars: [1, 2, 3], tier: 2, label: 'medium', solution: [], mech: [] } as unknown as CheckResult;
 const ROWS = ['11223311223', '1122331122'];
 const was = [innerWidth, innerHeight];
 beforeEach(() => {
-  checker.result = OK;
+  checker.result = OK; checker.known = undefined;
   localStorage.setItem('games.bubbles.editorTips', '1');
   Object.assign(window, { innerWidth: 1440, innerHeight: 900 });
   watchLayout();
@@ -101,6 +101,25 @@ test('a level that can be cleared can be played, and its check is kept with it',
   expect(button(/^Play/).disabled).toBe(true);
   await vi.waitFor(() => expect(button(/^Play/).disabled).toBe(false), 3000);
   expect(mine.find(id)!.check).toMatchObject({ status: 'ok', par: 3 });
+});
+
+test('Play stores a check that was known before the level was opened', async () => {
+  checker.known = OK;
+  const { id } = await open();
+  expect(mine.find(id)!.check).toBeUndefined();
+  fireEvent.click(button(/^Play/));
+  await vi.waitFor(() => expect(location.pathname).toBe(`/bubbles/mine/${id}`));
+  expect(mine.find(id)!.check).toMatchObject({ status: 'ok', par: 3 });
+});
+
+test('a fast drag leaves no gaps, erasing neither', async () => {
+  await open();
+  pick('Green');
+  fire('down', 5, 25); fire('move', 95, 25); fire('up', 95, 25, { buttons: 0 });
+  const right = { button: 2, buttons: 2 };
+  fire('down', 5, 5, right); fire('move', 105, 5, right); fire('up', 105, 5, { ...right, buttons: 0 });
+  fireEvent.click(button(/^Save/));
+  expect(mine.list()[0].rows).toEqual(['...........', ROWS[1], '4444444444.']);
 });
 
 test('what is missing is said, and it can not be shared', async () => {

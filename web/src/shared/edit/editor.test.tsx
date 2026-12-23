@@ -128,6 +128,16 @@ test('Play saves first', async () => {
   await screen.findByText('Editor of new1');
 });
 
+test('Play hands an unchanged level to the store too, which may know more of it by now', async () => {
+  const update = vi.spyOn(store, 'update');
+  await open('/game/editor/one');
+  await screen.findByText('Editor of one');
+  expect([ed.unsaved(), update.mock.calls.length]).toEqual([false, 0]);
+  ed.play();
+  await screen.findByText('Playing');
+  expect([location.pathname, update.mock.calls]).toEqual(['/game/mine/one', [['one', 'One', ['a.']]]]);
+});
+
 test('a shared level can not be changed; its copy is another editor', async () => {
   await open('/game/editor/two');
   await screen.findByText('Editor of two');

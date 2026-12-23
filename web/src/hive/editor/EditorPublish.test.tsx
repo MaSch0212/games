@@ -27,6 +27,17 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); Object.assign(window, { innerWidth: was[0], innerHeight: was[1] }); });
 
+test('Play stores the check and the trimmed comb of a level that has neither', async () => {
+  localStorage.setItem('games.hive.editorTips', '1');
+  const l = mine.create('Loose', { w: 4, h: 4, rows: ['....', '.eE.', '.e..', '....'], marks: ['....', '.nn.', '.n..', '....'], lines: [] });
+  open(`/hive/editor/${l.id}`);
+  const play = (await screen.findByRole('button', { name: /^Play/ })) as HTMLButtonElement;
+  expect([play.disabled, mine.find(l.id)!.check]).toEqual([false, undefined]);
+  fireEvent.click(play);
+  await vi.waitFor(() => expect(location.pathname).toBe(`/hive/mine/${l.id}`));
+  expect(mine.find(l.id)).toMatchObject({ w: 2, check: { status: 'ok' } });
+});
+
 test('octagon and block levels publish like hexagon ones', async () => {
   localStorage.setItem('games.hive.editorTips', '1');
   const oct = mine.create('Octagons', { w: 3, h: 3, tiling: 'oct', rows: ['e.e', '.e.', 'e.E'], marks: ['n.n', '.n.', 'n..'], lines: [] });

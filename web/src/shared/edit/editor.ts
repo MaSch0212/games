@@ -17,6 +17,7 @@ export type EditStore<L> = {
   find: (id: string) => { name: string; level: L; shared: boolean } | null;
   /** gives its id */
   create: (name: string, level: L) => string;
+  /** with what is known of the level (its check); nothing when nothing is new */
   update: (id: string, name: string, level: L) => void;
   /** a level of its own like this one; gives its id */
   copy: (id: string, name: string) => string;
@@ -51,10 +52,9 @@ export function useEditor<L>(o: {
   const unsaved = () => !shared() && (now() !== saved().key || (id() ? called() : name().trim()) !== saved().name);
   const saveable = () => !shared() && (!id() || unsaved());
 
-  /** Into the store. Gives the id, and whether it is a new one. */
+  /** Into the store, also without a change: the store may know more of the level by now (its check). Gives the id, and whether it is a new one. */
   function keep(): { id: string; isNew: boolean } {
     const old = id();
-    if (old && !unsaved()) return { id: old, isNew: false };
     history.end();
     const n = called(), level = history.value();
     const lid = old ?? o.store.create(n, level);

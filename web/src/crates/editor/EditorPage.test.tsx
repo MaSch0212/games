@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@solidjs/testing-library';
 import { Route, Router } from '@solidjs/router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { watchLayout } from '../../shared/layout';
+import { check } from '../state/checker';
 import { mine } from '../state/mine';
 import { EditorPage, problemText } from './EditorPage';
 
@@ -50,6 +51,19 @@ test('a level made in the editor opens again with its content later', async () =
   cleanup();
   open(`/crates/editor/${id}`); // back later, e.g. from the workshop
   expect((await nameField()).value).toBe('Made here');
+});
+
+test('Play stores a check that was known before the level was opened, and a level that is stored whole stays as it is', async () => {
+  const rows = ['######', '#@ $.#', '######'], l = mine.create('Unchecked', rows);
+  await check(rows);
+  expect(mine.find(l.id)!.check).toBeUndefined();
+  open(`/crates/editor/${l.id}`);
+  await nameField();
+  fireEvent.click(button(/^Play/));
+  await vi.waitFor(() => expect(location.pathname).toBe(`/crates/mine/${l.id}`));
+  const kept = mine.find(l.id)!;
+  expect(kept.check).toMatchObject({ status: 'ok', par: 2 });
+  expect([mine.update(l.id, 'Unchecked', rows), mine.find(l.id)]).toEqual([true, kept]);
 });
 
 test('a level made from another one never shows its best solution', async () => {

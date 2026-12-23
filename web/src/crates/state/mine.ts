@@ -103,6 +103,7 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
       if (!l || l.deleted || l.publishedAt) return false;
       const next: MyLevel = { ...l, name, rows: [...rows], updatedAt: clock() };
       if (!same(l.rows, rows)) delete next.check;
+      else if (l.name === name) return true;
       put(next);
       changed();
       return true;
