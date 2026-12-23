@@ -7,11 +7,12 @@
 import { A, useNavigate } from '@solidjs/router';
 import { createMemo, createSignal, For, onCleanup, Show, type JSX } from 'solid-js';
 import { HOLIDAY_LEVELS } from '../../crates/core/holidays.js';
-import { holidaysOn, type HolidayId } from '../holiday';
+import { holiday, holidaysOn, type HolidayId } from '../holiday';
 import { Icon } from '../Icon';
 import { calm } from '../motion';
 import { HolidayEdge } from '../page/HolidayEdge';
 import type { ListState } from '../server-list';
+import { Pim } from '../ui/Pim';
 import { Stars } from '../ui/Signs';
 import type { AnyLevel, HubGame } from './game';
 import { countText, pieceName, setName, t } from './holidays-strings';
@@ -249,6 +250,7 @@ export function HolidayBoard(props: InSet) {
       return (
         <section class="ui-card ui-holiday-board" data-holiday={h} aria-labelledby={`holiday-${id}`}>
           <HolidayEdge on={holidaysOn() ? h : null} />
+          <Show when={holiday() === h}><span class="ui-hb-pim"><Pim size={76} motion="bob" /></span></Show>
           <div class="ui-hb-head">
             <h2 id={`holiday-${id}`} tabIndex={-1}>{setName(props.set)}</h2>
             <span>{h === 'christmas' ? t('n', { n: solvedOf(props.game, props.set), total }) : countText(h, solvedOf(props.game, props.set), total)}</span>
