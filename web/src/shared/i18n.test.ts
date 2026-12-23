@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { chosenLang, createI18n, setLang } from './i18n';
+import { chosenLang, createI18n, dateLang, setLang } from './i18n';
 
 test('german falls back to english, then to the key', () => {
   localStorage.setItem('games.lang', 'de');
@@ -17,4 +17,9 @@ test('a chosen language is kept until the device language is chosen again, and d
   expect(chosenLang()).toBeNull();
   setLang('fr', reload); // not offered: the device's
   expect(chosenLang()).toBeNull();
+});
+
+test('English dates have the day first', () => {
+  const day = (lang: string) => new Date(2026, 11, 23).toLocaleDateString(dateLang(lang), { day: 'numeric', month: 'long' });
+  expect([day('en'), day('de')]).toEqual(['23 December', '23. Dezember']);
 });

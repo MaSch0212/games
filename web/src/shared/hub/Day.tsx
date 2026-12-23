@@ -23,7 +23,7 @@ export type Day = {
   fresh?: boolean;
 };
 
-/** What is read out: "Monday, December 21: Hard, 3 of 3 stars, Flawless, Solved later". */
+/** What is read out: "Monday 21 December: Hard, 3 of 3 stars, Flawless, Solved later". */
 export function dayLabel(d: Day): string {
   const r = d.result, solved = d.state === 'solved';
   const says = [

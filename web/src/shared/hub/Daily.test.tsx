@@ -65,7 +65,7 @@ test('nothing solved yet: the list of the others, and the own row at the bottom 
   expect(document.querySelectorAll('.ui-players-row')[2].textContent).toContain('Not solved yet');
   expect(own()!.textContent).toContain('Solve today’s to start a streak');
   expect(screen.queryByRole('button', { name: /show all/ })).toBeNull(); // they are all here
-  expect(screen.getByRole('link', { name: /^Today · Wednesday: December 16, Hard/ }).getAttribute('href')).toBe('/crates/daily/2026-12-16');
+  expect(screen.getByRole('link', { name: /^Today · Wednesday: 16 December, Hard/ }).getAttribute('href')).toBe('/crates/daily/2026-12-16');
 });
 
 test('the week: played days are links, days to come are locked, each says how it was solved', async () => {
@@ -75,10 +75,10 @@ test('the week: played days are links, days to come are locked, each says how it
   expect(hrefs()).toEqual(['/crates/daily/2026-12-14', '/crates/daily/2026-12-15', '/crates/daily/2026-12-16', null, null, null, null]);
   expect(days().map((d) => d.dataset.state)).toEqual(['solved', 'solved', 'open', 'locked', 'locked', 'locked', 'locked']);
   const said = days().map((d) => d.getAttribute('aria-label'));
-  expect(said[0]).toMatch(/^Monday, December 14: Hard, .*Solved later$/);
+  expect(said[0]).toMatch(/^Monday 14 December: Hard, .*Solved later$/);
   expect(said[1]).toMatch(/Solved on the day$/);
-  expect(said[2]).toBe('Wednesday, December 16: Hard, Not solved yet');
-  expect(said[3]).toBe('Thursday, December 17: Not open yet'); // served already, but not yet here; its difficulty is not given away
+  expect(said[2]).toBe('Wednesday 16 December: Hard, Not solved yet');
+  expect(said[3]).toBe('Thursday 17 December: Not open yet'); // served already, but not yet here; its difficulty is not given away
   expect(days().map((d) => d.hasAttribute('data-today'))).toEqual([false, false, true, false, false, false, false]);
   expect(own()!.textContent).toMatch(/Solve today’s to make it 2/);
 });

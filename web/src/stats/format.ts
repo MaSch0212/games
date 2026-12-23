@@ -1,4 +1,5 @@
 // Numbers and times for the statistics, in the player's language.
+import { dateLang } from '../shared/i18n';
 
 /** A time in seconds: "45 s", "12 min", "3 h 05 min"; short: whole hours from 10 h on ("12 h"). */
 export function duration(seconds: number, lang: string, short = false): string {
@@ -21,7 +22,7 @@ export const percent = (part: number, whole: number, lang: string) =>
 
 /** A day (YYYY-MM-DD) as a short date: "21 Dec" / "21. Dez.". */
 export const shortDay = (day: string, lang: string, opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }) =>
-  new Date(day + 'T12:00:00').toLocaleDateString(lang, opts);
+  new Date(day + 'T12:00:00').toLocaleDateString(dateLang(lang), opts);
 
 /** The date a number of days before a day (YYYY-MM-DD), in the device's time zone. */
 export function daysBefore(day: string, n: number): string {

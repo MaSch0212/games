@@ -1,6 +1,7 @@
 // The first tab: all that is earned, a card per game, what is almost there, the players with the most, what was earned
 // last, and the achievements over all games.
 import { createMemo, For, Show, type JSX } from 'solid-js';
+import { dateLang } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { Card } from '../shared/ui/Card';
 import { StateCard } from '../shared/ui/StateCard';
@@ -12,13 +13,13 @@ import { lang, t } from './strings';
 import type { Stats } from './sync';
 
 const DAY = 86_400_000;
-/** "today", "yesterday", "December 14"; with the year when it is another one. */
+/** "today", "yesterday", "14 December"; with the year when it is another one. */
 export function when(ms: number, now = Date.now()): string {
   const midnight = (x: number) => new Date(x).setHours(0, 0, 0, 0);
   const ago = Math.round((midnight(now) - midnight(ms)) / DAY); // (rounded: a day may have 23 hours)
   if (ago === 0 || ago === 1) return new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }).format(-ago, 'day');
   const year = new Date(ms).getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric';
-  return new Date(ms).toLocaleDateString(lang, { day: 'numeric', month: 'long', year });
+  return new Date(ms).toLocaleDateString(dateLang(lang), { day: 'numeric', month: 'long', year });
 }
 
 /** The achievements earned last, each once with its highest medal. */

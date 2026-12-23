@@ -1,5 +1,6 @@
 // What the overview and a game's tab share: how much is earned, and a card with achievements in it.
 import { For, Show, type JSX } from 'solid-js';
+import { dateLang } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { Card } from '../shared/ui/Card';
 import { Progress } from '../shared/ui/Progress';
@@ -59,7 +60,7 @@ export const Ring = (props: { game: string; icon: string; value: number; size: n
 /** Which achievements show their medals one by one; kept by the page, so turning the device closes none. */
 export type Opened = { has: (key: string) => boolean; toggle: (key: string) => void };
 
-const day = (ms: number) => new Date(ms).toLocaleDateString(lang, { year: 'numeric', month: 'long', day: 'numeric' });
+const day = (ms: number) => new Date(ms).toLocaleDateString(dateLang(lang), { year: 'numeric', month: 'long', day: 'numeric' });
 
 function Item(props: { def: Def; stats: Stats | null | undefined; dots?: boolean; list: string; opened: Opened }) {
   const d = props.def, key = `${props.list}:${d.id}`, id = `goals-${props.list}-${d.id.replace('.', '-')}`;

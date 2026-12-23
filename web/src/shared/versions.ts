@@ -3,6 +3,7 @@
 // for; the home page shows the running version on the release notes button. Asked once per page load; offline or
 // from a server without the list, there is none (no dates, the app's own version on the button).
 import { createResource, createRoot } from 'solid-js';
+import { dateLang } from './i18n';
 
 export type ServerVersions = { current: string; versions: { version: string; firstStarted: string }[] };
 
@@ -46,7 +47,7 @@ export function releasedAfter(after: string, list: ServerVersions['versions']): 
 }
 
 /** A moment in UTC as a date in the player's time zone and language, e.g. 19 December 2026. */
-export const localDate = (iso: string, lang: string) => new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });
+export const localDate = (iso: string, lang: string) => new Date(iso).toLocaleDateString(dateLang(lang), { day: 'numeric', month: 'long', year: 'numeric' });
 
 /** The version to show for this app: the server's, else the one this app was built with. */
 export const deployedVersion = () => serverVersions()?.current || __APP_VERSION__;

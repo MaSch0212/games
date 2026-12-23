@@ -3,7 +3,7 @@
 // "player" here is a device (a browser or installed app), signed in or not; accounts are counted apart.
 import { createResource, For, Match, Show, Switch } from 'solid-js';
 import { BackLink } from '../shared/BackLink';
-import { createI18n } from '../shared/i18n';
+import { createI18n, dateLang } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { usePageClass } from '../shared/page';
 import { Bars, Columns, Legend, Table, Tile } from './charts';
@@ -204,7 +204,7 @@ function ReportView(props: { r: Report; reload: () => void }) {
   return (
     <>
       <p class="st-generated muted small">
-        {t('generated', { when: new Date(r().generated).toLocaleString(lang) })}{' '}
+        {t('generated', { when: new Date(r().generated).toLocaleString(dateLang(lang)) })}{' '}
         <button type="button" onClick={props.reload}><Icon name="rotate-ccw" /> {t('refresh')}</button>
       </p>
       <section class="panel" aria-labelledby="players-title">
@@ -343,7 +343,7 @@ function ReportView(props: { r: Report; reload: () => void }) {
         <h3>{t('versions')}</h3>
         <table class="st-plain">
           <thead><tr><th scope="col">{t('version')}</th><th scope="col">{t('firstStarted')}</th></tr></thead>
-          <tbody><For each={[...r().versions].reverse().slice(0, 10)}>{(v) => <tr><th scope="row">{v.version}</th><td>{new Date(v.firstStarted).toLocaleString(lang)}</td></tr>}</For></tbody>
+          <tbody><For each={[...r().versions].reverse().slice(0, 10)}>{(v) => <tr><th scope="row">{v.version}</th><td>{new Date(v.firstStarted).toLocaleString(dateLang(lang))}</td></tr>}</For></tbody>
         </table>
       </section>
     </>

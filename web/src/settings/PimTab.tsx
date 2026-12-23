@@ -4,6 +4,7 @@ import { t as crates } from '../crates/i18n';
 import { OUTFIT_OF, OUTFITS, outfitChoice, wardrobe } from '../crates/state/outfit';
 import { Wardrobe } from '../crates/Wardrobe';
 import { holiday, holidayDays, now, type HolidayId } from '../shared/holiday';
+import { dateLang } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { layout } from '../shared/layout';
 import { Card } from '../shared/ui/Card';
@@ -20,7 +21,7 @@ function lastDay(h: HolidayId, day: Date): Date {
 function HolidayLine(props: { on: HolidayId }) {
   const until = () => {
     const end = lastDay(props.on, now());
-    return end.toDateString() === now().toDateString() ? t('todayOnly') : t('until', { day: end.toLocaleDateString(lang, { day: 'numeric', month: 'long' }) });
+    return end.toDateString() === now().toDateString() ? t('todayOnly') : t('until', { day: end.toLocaleDateString(dateLang(lang), { day: 'numeric', month: 'long' }) });
   };
   return (
     <Card class="set-card set-holiday">

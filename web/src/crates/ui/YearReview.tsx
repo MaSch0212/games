@@ -2,13 +2,14 @@
 import { createSignal, For, Show } from 'solid-js';
 import { now } from '../../shared/holiday';
 import { SeasonCard } from '../../shared/hub/SeasonCard';
+import { dateLang } from '../../shared/i18n';
 import { Icon } from '../../shared/Icon';
 import { Dialog } from '../../shared/ui/Dialog';
 import { lang, t } from '../i18n';
 import { bestDay, reviewYear, years } from '../state/year';
 import './year-review.css';
 
-const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(lang, { day: 'numeric', month: 'long' });
+const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString(dateLang(lang), { day: 'numeric', month: 'long' });
 
 export function YearReview() {
   const year = () => reviewYear(now());

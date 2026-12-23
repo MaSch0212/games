@@ -125,6 +125,8 @@ All of it is off when the player turned decorations off in the settings.
 - A button says what it does: "Share for good", not "OK". A question's two buttons can be understood without reading the text.
 - No exclamation marks except for something won. No blame.
 - English and German in the same commit (`createI18n`). German is up to half as long again: look at it.
+- A date has the day first in English too ("23 December", "21 – 27 Dec"): `formatDate` and `formatDateRange` (`crates/dates.ts`), or `dateLang(lang)`
+  (`shared/i18n.ts`) in place of `lang` where a date is written. Numbers keep `lang`.
 
 ## Parts
 

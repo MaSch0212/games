@@ -2,6 +2,7 @@
 import { createSignal, For, Show } from 'solid-js';
 import { deleteAccount, identities, PROVIDERS, providers, signedIn, signOut, sync, unlink, username } from '../shared/account';
 import { providerName, SignInButtons, SignInLink } from '../shared/account-ui';
+import { dateLang } from '../shared/i18n';
 import { Icon } from '../shared/Icon';
 import { Avatar } from '../shared/ui/Avatar';
 import { Button } from '../shared/ui/Button';
@@ -38,7 +39,7 @@ function when(at: number): string {
   if (minutes < 1) return t('justNow');
   const ago = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' });
   if (minutes < 60) return ago.format(-minutes, 'minute');
-  return minutes < 60 * 24 ? ago.format(-Math.round(minutes / 60), 'hour') : new Date(at).toLocaleDateString(lang);
+  return minutes < 60 * 24 ? ago.format(-Math.round(minutes / 60), 'hour') : new Date(at).toLocaleDateString(dateLang(lang));
 }
 
 const SYNC_ICON = { idle: 'cloud', syncing: 'cloud', ok: 'circle-check', offline: 'cloud-off', error: 'alert' };

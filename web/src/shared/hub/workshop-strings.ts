@@ -1,4 +1,4 @@
-import { createI18n } from '../i18n';
+import { createI18n, dateLang } from '../i18n';
 
 export const { t, lang } = createI18n({
   en: {
@@ -43,7 +43,7 @@ export const { t, lang } = createI18n({
 export function dayOf(time: number | string, today = new Date()): string {
   const d = new Date(time);
   if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : lang, { day: 'numeric', month: 'long', ...(d.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) }).format(d);
+  return new Intl.DateTimeFormat(dateLang(lang), { day: 'numeric', month: 'long', ...(d.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) }).format(d);
 }
 export const sameDay = (time: number, today = new Date()) => new Date(time).toDateString() === today.toDateString();
 /** A badge's name inside a sentence: German writes it small there. */

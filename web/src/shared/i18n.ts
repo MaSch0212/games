@@ -48,6 +48,9 @@ export function detectLang(): string {
   return 'en';
 }
 
+/** The language dates are written in: English ones have the day first everywhere ("23 December"). For numbers it is `lang` itself. */
+export const dateLang = (lang: string) => (lang === 'en' ? 'en-GB' : lang);
+
 type Dict = Record<string, string>;
 
 // dicts = { en: { key: 'text {name}' }, de: { ... } }. Missing German keys fall back to English, then to the key.
