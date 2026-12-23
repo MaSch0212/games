@@ -57,8 +57,8 @@ export function SignInLink(props: { provider: Provider; name: string; text?: str
     if (!props.sure || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a tab of its own ends nothing here
     const sure = props.sure;
     e.preventDefault();
-    const href = (e.currentTarget as HTMLAnchorElement).href;
-    if (await sure()) location.assign(href);
+    const { provider, link, returnTo } = props;
+    if (await sure()) location.assign(signInHref(provider, { link, returnTo })); // made now: the address may be another one (a level just saved)
   };
   return (
     <a class={`ui-btn ui-${props.kind ?? 'raised'} ui-pill ${props.class ?? ''}`.trim()} href={signInHref(props.provider, { link: props.link, returnTo: props.returnTo })} rel="nofollow external" role={props.role} aria-label={props.name} onClick={(e) => void go(e)}>

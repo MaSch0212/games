@@ -6,7 +6,7 @@ import { GenerateDialog, type GenerateOf, type GenerateOptions } from './Generat
 import type { Job } from '../hub/MakeLevel';
 import { Hint } from './Hint';
 import { HowTo } from './HowTo';
-import { ShareDialog } from './ShareDialog';
+import { ShareDialog, ShareOwn } from './ShareDialog';
 import { SolutionPlayer } from './SolutionPlayer';
 
 const account = vi.hoisted(() => ({ signedIn: true, providers: ['google'] as string[] }));
@@ -64,6 +64,17 @@ test('signed out it offers to sign in, which saves the level and comes back to i
   link.addEventListener('click', (e) => e.preventDefault()); // jsdom goes nowhere
   fireEvent.click(link);
   expect(link.getAttribute('href')).toBe(`/api/auth/google/login?return=${encodeURIComponent('/crates/editor/new1')}`);
+});
+
+test('from the Workshop the name typed goes to the level as it is at that moment', async () => {
+  let kept = { id: 'a', name: 'Alley', rows: 'old' };
+  const rename = vi.fn((l: typeof kept, name: string) => { kept = { ...l, name }; }), publish = vi.fn(async () => 'ok' as const), close = vi.fn();
+  render(() => <ShareOwn game="crates" level={kept} picture={() => <i />} find={() => kept} rename={rename} publish={publish} onClose={close} />);
+  kept = { ...kept, rows: 'new' }; // the sync, while the question is open
+  fireEvent.input(screen.getByRole('textbox', { name: 'Name of the level' }), { target: { value: ' Attic ' } });
+  fireEvent.click(button('Share for good'));
+  await settled();
+  expect([kept, publish.mock.calls.length, close.mock.calls.length]).toEqual([{ id: 'a', name: 'Attic', rows: 'new' }, 1, 1]);
 });
 
 test('a session that has ended on the server offers it too', async () => {

@@ -266,7 +266,7 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
 
   // ---- the page ----
   createEffect(on(rows, () => { showBoard(); if (!stroke) settle(true); }, { defer: true }));
-  createEffect(on(draws, () => { setHover(null); fitted = true; showBoard(); settle(); }, { defer: true }));
+  createEffect(on([draws, solution], () => { setHover(null); fitted = true; showBoard(); settle(); }, { defer: true }));
   createEffect(on([hover, theme], drawOver, { defer: true }));
 
   onMount(() => {

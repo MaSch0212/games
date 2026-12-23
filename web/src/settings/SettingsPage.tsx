@@ -22,7 +22,7 @@ export function SettingsPage(props: AppPageProps) {
   ]);
   const open = () => (tabs().some((x) => x.id === tab()) ? tab() : 'general');
   /** Asked before the app loads again, when that ends what is played. */
-  const sure = async () => !props.unsaved?.() || ask({ title: t('endRun'), text: t('endRunText'), yes: t('endRunYes'), no: t('endRunNo') });
+  const sure = async () => (props.sure ? props.sure() : !props.unsaved?.() || ask({ title: t('endRun'), text: t('endRunText'), yes: t('endRunYes'), no: t('endRunNo') }));
   return (
     <AppPage page="settings" tabs={tabs()} tab={open()} onTab={setTab} over={props.over}>
       <SignInNotice />

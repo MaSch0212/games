@@ -5,7 +5,6 @@ import { watchLayout } from '../../shared/layout';
 import type { CheckResult } from '../state/checker';
 import { mine } from '../state/mine';
 import { EditorPage } from './EditorPage';
-import { ShareLevel } from './ShareLevel';
 
 // a board whose cells are 10 px wide and high; right of its 11 columns stands the wall
 vi.mock('../game/renderer.js', async (load) => ({
@@ -127,15 +126,4 @@ test('what is missing is said, and it can not be shared', async () => {
   await open();
   await screen.findByRole('button', { name: /1 thing missing/ }, { timeout: 3000 });
   expect([button(/^Play/).disabled, button(/^Share/).disabled]).toEqual([true, true]);
-});
-
-test('from the Workshop a level is shared under the name typed there', async () => {
-  const l = mine.create('Bomb alley', ROWS, 7), publish = vi.spyOn(mine, 'publish').mockResolvedValue('ok'), close = vi.fn();
-  render(() => <Router><Route path="*" component={() => <ShareLevel level={l} onClose={close} />} /></Router>);
-  const dialog = await screen.findByRole('dialog');
-  fireEvent.input(within(dialog).getByRole('textbox', { name: 'Name of the level' }), { target: { value: 'Attic' } });
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Share for good' }));
-  expect([mine.find(l.id)!.name, publish.mock.calls]).toEqual(['Attic', [[l.id, 'Ann']]]);
-  await vi.waitFor(() => expect(close).toHaveBeenCalled());
-  publish.mockRestore();
 });

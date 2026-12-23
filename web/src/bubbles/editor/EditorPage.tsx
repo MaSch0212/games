@@ -24,7 +24,7 @@ import { check, knownCheck, stored, type CheckResult } from '../state/checker';
 import { mine, type BubbleCheck } from '../state/mine';
 import { cellsOf, emptyRow, EMPTY, isEmpty, rowsOf, rowsShown, unitFor, viewFor, type Draft } from './grid';
 import { howCards } from './how';
-import { AUTHOR, SharePicture } from './ShareLevel';
+import { SharePicture } from './SharePicture';
 import { COLOURED, cycled, PLAIN, toolOf, toolPictures, toolValue, type ToolId } from './tools';
 import './editor.css';
 
@@ -163,7 +163,7 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
   return (
     <EditFrame game="bubbles" back={{ href: '/bubbles#workshop', label: t('tabWorkshop') }} editor={ed} result={result()}
       groups={groups} tool={tool()} onTool={(id) => pickTool(id as ToolId)} eraser="erase" named toolsTitle={t('kindsAll')} kind={t('kind')} first={['bubble']}
-      play={solvable() ? 'yes' : 'no'} share={{ ready: solvable(), picture: () => <SharePicture rows={ed.level().rows} />, authorKey: AUTHOR, author: username() ?? undefined }}
+      play={solvable() ? 'yes' : 'no'} share={{ ready: solvable(), picture: () => <SharePicture rows={ed.level().rows} />, authorKey: 'games.bubbles.author', author: username() ?? undefined }}
       onClear={() => change({ rows: EMPTY })} clearable={!isEmpty(ed.level().rows)}
       more={[{ icon: 'shuffle', name: t('shuffle'), onClick: () => change({ seed: randomSeed() }) }]}
       extra={<div class="bubbles-edit-power"><Icon name="zap" class="ui-i" /><span><b>{t('powerMeter')}</b><small>{t('powerMeterText')}</small></span><Toggle label={t('powerMeter')} on={ed.level().powers} onChange={(powers) => change({ powers })} /></div>}

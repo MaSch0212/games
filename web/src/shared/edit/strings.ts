@@ -4,7 +4,7 @@ import { createI18n } from '../i18n';
 export const { t } = createI18n({
   en: {
     untitled: 'Untitled level', copyOf: '{name} (copy)',
-    noName: 'Untitled', rename: 'Rename: {name}', nameLabel: 'Name of the level', count: '{n} of {max}', done: 'Done',
+    noName: 'Untitled', rename: 'Rename: {name}', nameLabel: 'Name of the level', nameFirst: 'Give it a name', count: '{n} of {max}', done: 'Done',
     checking: 'Checking…', solvable: 'The level can be solved', problems1: '1 thing missing', problems: '{n} things missing', sharedNote: 'Shared, can no longer be changed', shared: 'Shared',
     save: 'Save', saveDot: 'Save: there are changes', saved: 'Saved', unsaved: 'Not saved yet',
     tools: 'Tools', recent: 'Tools at hand', kindOf: '{name}: {tool}. All kinds', erase: 'Erase', undo: 'Undo', redo: 'Redo', undoShort: 'Undo', redoShort: 'Redo', play: 'Play', tryIt: 'Try it',
@@ -25,7 +25,7 @@ export const { t } = createI18n({
   },
   de: {
     untitled: 'Level ohne Namen', copyOf: '{name} (Kopie)',
-    noName: 'Ohne Namen', rename: 'Umbenennen: {name}', nameLabel: 'Name des Levels', count: '{n} von {max}', done: 'Fertig',
+    noName: 'Ohne Namen', rename: 'Umbenennen: {name}', nameLabel: 'Name des Levels', nameFirst: 'Gib ihm einen Namen', count: '{n} von {max}', done: 'Fertig',
     checking: 'Wird geprüft…', solvable: 'Das Level ist lösbar', problems1: '1 Sache fehlt', problems: '{n} Sachen fehlen', sharedNote: 'Geteilt, nicht mehr änderbar', shared: 'Geteilt',
     save: 'Speichern', saveDot: 'Speichern: Es gibt Änderungen', saved: 'Gespeichert', unsaved: 'Noch nicht gespeichert',
     tools: 'Werkzeuge', recent: 'Werkzeuge zur Hand', kindOf: '{name}: {tool}. Alle Arten', erase: 'Radieren', undo: 'Rückgängig', redo: 'Wiederholen', undoShort: 'Zurück', redoShort: 'Vor', play: 'Spielen', tryIt: 'Testen',

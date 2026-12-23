@@ -17,8 +17,8 @@ const { t } = createI18n({
 const ICON: Record<LevelPage, string> = { achievements: 'medal', leaderboard: 'podium', settings: 'settings' };
 
 /** What each of the three pages gets: `over` when it lies over a level (it closes it), `start`: the tab to begin with there (a game's id);
- * `unsaved`: whether loading the page again would end what is played (a run of Rush): what does so asks first. */
-export type AppPageProps = { over?: () => void; start?: string; unsaved?: () => boolean };
+ * `unsaved`: whether loading the page again would end what is played (a run of Rush): what does so asks first; `sure`: the question itself, where another one fits (an editor). */
+export type AppPageProps = { over?: () => void; start?: string; unsaved?: () => boolean; sure?: () => Promise<boolean> };
 
 /** The open tab: on a page its address holds it (/leaderboard#crates; `first`, the first tab, has none), over a level nothing of it is in the address. */
 export function useAppTab(page: LevelPage, first: string, props: AppPageProps): [() => string, (id: string) => void] {

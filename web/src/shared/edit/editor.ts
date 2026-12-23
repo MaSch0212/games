@@ -1,8 +1,8 @@
 // What an editor does, the same in every game: the name, undo and redo, Save, Play, a copy, sharing, the question before
 // unsaved changes are lost, and the keys. A game brings its store and says when two levels are the same; it draws, checks
 // and paints itself.
-import { useBeforeLeave, useNavigate, type BeforeLeaveEventArgs } from '@solidjs/router';
-import { batch, createMemo, createSignal, onCleanup } from 'solid-js';
+import { useBeforeLeave, useNavigate } from '@solidjs/router';
+import { batch, createEffect, createMemo, createSignal, on, onCleanup } from 'solid-js';
 import { sfx } from '../audio';
 import { overlayOpen } from '../ui/overlay';
 import { createHistory } from './history';
@@ -54,14 +54,28 @@ export function useEditor<L>(o: {
 
   /** Into the store, also without a change: the store may know more of the level by now (its check). Gives the id, and whether it is a new one. */
   function keep(): { id: string; isNew: boolean } {
-    const old = id();
     history.end();
+    // deleted meanwhile on another device: what is here is a new level then, not lost
+    const old = id() && o.store.find(id()!) ? id() : null;
     const n = called(), level = history.value();
-    const lid = old ?? o.store.create(n, level);
-    if (old) o.store.update(old, n, level); else o.made(lid);
-    batch(() => { setId(lid); setName(n); setSaved({ name: n, key: key(level) }); });
-    return { id: lid, isNew: !old };
+    return batch(() => {
+      const lid = old ?? o.store.create(n, level);
+      if (old) o.store.update(old, n, level); else o.made(lid);
+      setId(lid); setName(n); setSaved({ name: n, key: key(level) });
+      ours = told(lid);
+      return { id: lid, isNew: !old };
+    });
   }
+  // a newer version that comes from another device is taken in, as a step, unless something was changed here
+  const told = (lid: string | null) => { const l = lid ? o.store.find(lid) : null; return l && JSON.stringify([l.name, key(l.level)]); };
+  let ours = told(id());
+  createEffect(on(() => told(id()), (said) => {
+    if (!said || said === ours) return;
+    ours = said;
+    if (unsaved()) return;
+    const l = o.store.find(id()!)!;
+    batch(() => { history.commit(l.level); setName(l.name); setSaved({ name: l.name, key: key(l.level) }); });
+  }, { defer: true }));
   const address = (lid: string) => `${o.path}/editor/${lid}`;
   /** The entry of the browser's history leads to the saved level, for whoever leaves it now and comes back. */
   const stay = (k: { id: string; isNew: boolean }) => { if (k.isNew) window.history.replaceState(window.history.state, '', address(k.id)); return k.id; };
@@ -72,20 +86,24 @@ export function useEditor<L>(o: {
   }
 
   // ---- leaving: one question, however often it is tried ----
-  const [leaving, setLeaving] = createSignal<BeforeLeaveEventArgs | null>(null);
+  const [leaving, setLeaving] = createSignal<{ go: () => void; stay?: () => void } | null>(null);
+  let gone = false; // the question is answered: the browser does not ask again
   useBeforeLeave((e) => {
     if (e.defaultPrevented || !unsaved()) return;
     e.preventDefault();
-    setLeaving(e);
+    setLeaving({ go: () => e.retry(true) });
   });
   const answer = (what: 'save' | 'leave' | 'stay') => {
     const e = leaving();
     setLeaving(null);
-    if (!e || what === 'stay') return;
+    if (!e) return;
+    if (what === 'stay') { e.stay?.(); return; }
     if (what === 'save') stay(keep());
-    e.retry(true);
+    e.go();
   };
-  const unload = (e: BeforeUnloadEvent) => { if (unsaved()) e.preventDefault(); };
+  /** The same question before the app loads again (another language, signing in): whether it may. */
+  const mayLeave = () => (unsaved() ? new Promise<boolean>((done) => { setLeaving({ go: () => { gone = true; done(true); }, stay: () => done(false) }); }) : Promise.resolve(true));
+  const unload = (e: BeforeUnloadEvent) => { if (unsaved() && !gone) e.preventDefault(); };
 
   const undo = () => { if (!shared()) history.undo(); }, redo = () => { if (!shared()) history.redo(); };
   /** set by the frame: what else the keys must leave alone (the solution is shown) */
@@ -126,7 +144,7 @@ export function useEditor<L>(o: {
     /** saves it and gives the address of its editor (signing in leaves the app and comes back there) */
     keepAddress: () => address(save()),
     /** the question before leaving is open */
-    leaving: () => !!leaving(), answer,
+    leaving: () => !!leaving(), answer, mayLeave,
     quietWhile: (f: () => boolean) => { quiet = f; },
   };
 }

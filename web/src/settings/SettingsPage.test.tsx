@@ -154,6 +154,14 @@ test('over a run that is not saved, the language and signing in ask first', asyn
   fireEvent.click(await screen.findByRole('button', { name: 'Keep playing' }));
 });
 
+test('over an editor its own question is asked instead', async () => {
+  const sure = vi.fn(async () => false);
+  open('/crates/editor', { over: () => {}, sure });
+  fireEvent.click(group('Language').getByRole('radio', { name: 'Deutsch' }));
+  await vi.waitFor(() => expect(sure).toHaveBeenCalledOnce());
+  expect([setLang.mock.calls.length, screen.queryByRole('alertdialog')]).toEqual([0, null]);
+});
+
 test('Pim wears what is picked; an outfit not won yet tells only its holiday', () => {
   save.markSeen(['outfit-santa']);
   open('/settings#pim');

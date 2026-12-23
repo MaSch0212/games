@@ -1,7 +1,7 @@
 // Sharing a level, for good: its picture, its name (the last chance to change it) and the player's. Without an account it
 // offers to sign in. What goes wrong is said in it, and all that was typed stays.
 import { createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
-import { providers, signedIn, signInHref, type Provider } from '../account';
+import { providers, signedIn, signInHref, username, type Provider } from '../account';
 import { providerName } from '../account-ui';
 import { Icon, ICONS } from '../Icon';
 import { layout } from '../layout';
@@ -69,11 +69,24 @@ export function ShareDialog(props: {
         <Show when={!side()}><Picture /></Show>
         <Show when={known()} fallback={<><strong class="ui-share-name">{props.name.trim() || t('untitled')}</strong><p>{t('signInText')}</p></>}>
           <p>{t('shareText')}</p>
-          <TextField label={t('nameLabel')} value={props.name} max={MOST} disabled={busy()} onInput={props.onName} onEnter={() => void go()} />
+          <TextField label={t('nameLabel')} placeholder={t('nameFirst')} value={props.name} max={MOST} disabled={busy()} onInput={props.onName} onEnter={() => void go()} />
           <TextField label={t('author')} value={author()} max={MOST} disabled={busy()} onInput={setAuthor} onEnter={() => void go()} />
           <Show when={failed()}>{(why) => <Failed why={why()} />}</Show>
         </Show>
       </div>
     </Dialog>
+  );
+}
+
+/** The same from the Workshop: the name typed is the level's from the moment it is used. `find`: the level as it is then, as it may have changed on another device. */
+export function ShareOwn<M extends { id: string; name: string }>(props: {
+  game: string; level: M; picture: () => JSX.Element; find: (id: string) => M | null; rename: (l: M, name: string) => void; publish: (id: string, author: string) => Promise<Shared>; onClose: () => void;
+}) {
+  const { id, name: before } = props.level;
+  const [name, setName] = createSignal(before);
+  const keep = () => { const l = props.find(id), n = name().trim(); if (l && n && n !== l.name) props.rename(l, n); };
+  return (
+    <ShareDialog name={name()} onName={setName} picture={props.picture} authorKey={`games.${props.game}.author`} author={username() ?? undefined}
+      onShare={(author) => { keep(); return props.publish(id, author); }} address={() => { keep(); return `/${props.game}#workshop`; }} onClose={props.onClose} />
   );
 }

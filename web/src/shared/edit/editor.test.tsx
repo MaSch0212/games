@@ -164,3 +164,49 @@ test('a level that is not there is said, with the way to the Workshop', async ()
   fireEvent.click(screen.getByRole('link', { name: 'To the Workshop' }));
   await screen.findByText('Workshop');
 });
+
+test('a newer version from another device is taken in, as a step, unless something was changed here', async () => {
+  await open('/game/editor/one');
+  await screen.findByText('Editor of one');
+  store.update('one', 'Renamed', ['n.']); // the sync
+  expect([ed.name(), ed.level(), ed.unsaved()]).toEqual(['Renamed', ['n.'], false]);
+  ed.undo();
+  expect([ed.level(), ed.unsaved()]).toEqual([['a.'], true]);
+  store.update('one', 'Renamed', ['m.']);
+  expect(ed.level()).toEqual(['a.']); // changed here: it stays, and saving it is the newer one
+  ed.save();
+  expect(all().one).toEqual({ name: 'Renamed', level: ['a.'], shared: false });
+});
+
+test('a level deleted on another device while it is open is saved as a new one', async () => {
+  const has = vi.spyOn(store, 'find');
+  await open('/game/editor/one');
+  await screen.findByText('Editor of one');
+  ed.history.commit(['c.']);
+  has.mockImplementation((id) => (id === 'one' ? null : all()[id] ?? null));
+  store.create('Another', ['q.']); // the store changes, and everything that reads it asks again
+  expect(screen.getByText('Editor of one')).toBeTruthy();
+  ed.save();
+  await screen.findByText('Editor of new2');
+  expect([all().new2.name, all().new2.level]).toEqual(['One', ['c.']]);
+});
+
+test('before the app loads again the same question is asked, and the browser asks no second time', async () => {
+  await open('/game/editor');
+  await screen.findByText('Editor of a new level');
+  const asks = () => { const e = new Event('beforeunload', { cancelable: true }); dispatchEvent(e); return e.defaultPrevented; };
+  expect(await ed.mayLeave()).toBe(true);
+  ed.history.commit(['x.']);
+  const no = ed.mayLeave();
+  await screen.findByRole('alertdialog');
+  answer('Keep building');
+  expect([await no, asks()]).toEqual([false, true]);
+  const yes = ed.mayLeave();
+  await screen.findByRole('alertdialog');
+  answer('Leave without saving');
+  expect([await yes, asks(), Object.keys(all())]).toEqual([true, false, ['one', 'two']]);
+  const kept = ed.mayLeave();
+  await screen.findByRole('alertdialog');
+  answer('Save and leave');
+  expect([await kept, all().new1.level, location.pathname]).toEqual([true, ['x.'], '/game/editor/new1']); // where the app comes back to
+});

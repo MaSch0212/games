@@ -533,11 +533,11 @@ the bubble is reddish and Pim looks shocked beside it.
 ### `ShareDialog`
 
 Sharing for good: picture, the level's name, the player's name. Signed out it offers to sign in (the level is saved first), and what fails is said in it with all that was typed still there,
-scrolled into view. The title stands above the picture; on a phone on its side the picture stands beside both. More than two ways to sign in stand two by two, Cancel below them.
+scrolled into view. The title stands above the picture; on a phone on its side the picture stands beside both. More than two ways to sign in stand two by two, Cancel below them. `ShareOwn` is the same from the Workshop.
 
 ### `LeaveDialog`
 
-Before changes are lost: Save and leave, Leave without saving, Keep building. `useEditor` asks for every way out: back, Escape, the browser's back. Closing the tab is the browser's own question.
+Before changes are lost: Save and leave, Leave without saving, Keep building. `useEditor` asks for every way out: back, Escape, the browser's back, and what loads the app again from the settings over the editor (another language, signing in). Closing the tab is the browser's own question.
 
 ### `GenerateDialog`
 

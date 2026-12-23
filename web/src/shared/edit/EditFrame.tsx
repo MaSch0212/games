@@ -37,7 +37,7 @@ import './edit-frame.css';
 const MOST = 60; // letters of a name
 
 /** What `useEditor` gives that the frame needs: all but the level itself. */
-type Editing = Pick<Editor<unknown>, 'shared' | 'name' | 'called' | 'rename' | 'undo' | 'redo' | 'canUndo' | 'canRedo' | 'unsaved' | 'saveable' | 'save' | 'play' | 'copy' | 'share' | 'keepAddress' | 'leaving' | 'answer' | 'quietWhile'>;
+type Editing = Pick<Editor<unknown>, 'shared' | 'name' | 'called' | 'rename' | 'undo' | 'redo' | 'canUndo' | 'canRedo' | 'unsaved' | 'saveable' | 'save' | 'play' | 'copy' | 'share' | 'keepAddress' | 'leaving' | 'answer' | 'mayLeave' | 'quietWhile'>;
 
 export type EditFrameProps = {
   /** its id ("crates"): the tab of Achievements and Leaderboard */
@@ -261,7 +261,7 @@ export function EditFrame(props: EditFrameProps) {
 
       <Show when={menu()}><EditMenu anchor={moreButton} back={props.back} name={e.called()} note={e.unsaved() ? t('unsaved') : undefined} actions={actions()} extra={beside() || e.shared() ? undefined : props.extra} onApp={setOver} onClose={() => setMenu(false)} /></Show>
       <Show when={props.message}>{(m) => <ToolBubble anchor={moreButton} beside={side()} icon="info" onClose={() => props.onMessage?.()}>{m()}</ToolBubble>}</Show>
-      <Show when={over()}>{(p) => <OverLevel page={p()} game={props.game} onClose={() => setOver(null)} />}</Show>
+      <Show when={over()}>{(p) => <OverLevel page={p()} game={props.game} sure={e.mayLeave} onClose={() => setOver(null)} />}</Show>
       <Show when={how()}><HowTo cards={props.how.cards} seen={props.how.key} onClose={() => setHow(false)} /></Show>
       <Show when={sharing()}>
         <ShareDialog name={e.name()} onName={e.rename} picture={props.share.picture} authorKey={props.share.authorKey} author={props.share.author} onShare={e.share} address={e.keepAddress} onClose={() => setSharing(false)} />
