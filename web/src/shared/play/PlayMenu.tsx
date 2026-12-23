@@ -92,7 +92,7 @@ function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent)
           </div>
         </Show>
         <Show when={props.help}>{(help) => <div class="ui-more-tiles">
-          <Show when={touch() && props.restart}>{(r) => <Button shape="tile" kind={again.armed() ? 'red' : 'raised'} icon={r().icon ?? 'rotate-ccw'} onClick={again.press}>{again.armed() ? again.word() : r().name ?? t('restart')}</Button>}</Show>
+          <Show when={touch() && props.restart}>{(r) => <Button shape="tile" kind={again.armed() ? 'red' : 'raised'} class={again.armed() ? 'ui-alarm' : undefined} icon={r().icon ?? 'rotate-ccw'} onClick={again.press}>{again.armed() ? again.word() : r().name ?? t('restart')}</Button>}</Show>
           <Button shape="tile" icon="question" sfx="open" onClick={then(() => help()())}>{t('help')}</Button>
           <Show when={props.edit}>{(edit) => <Button shape="tile" icon="pencil" onClick={then(() => edit()())}>{t('edit')}</Button>}</Show>
         </div>}</Show>

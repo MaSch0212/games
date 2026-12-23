@@ -18,6 +18,8 @@
 .ui-raised { background: linear-gradient(var(--ui-raised-top), var(--ui-raised-bottom)); border-color: var(--ui-raised-line); }
 .ui-gold { --edge: var(--ui-gold-edge); background: linear-gradient(var(--ui-gold-top), var(--ui-gold-bottom)); border-color: var(--ui-gold-line); color: var(--ui-on-accent); font-weight: 700; }
 .ui-red { background: linear-gradient(var(--ui-red-top), var(--ui-red-bottom)); border-color: var(--ui-red-line); color: var(--ui-on-danger); font-weight: 700; }
+.ui-red.ui-alarm { --edge: var(--ui-alarm-edge); background: linear-gradient(var(--ui-alarm-top), var(--ui-alarm-bottom)); border-color: var(--ui-alarm-line); }
+.ui-red.ui-alarm:not(:active) { box-shadow: 0 4px 0 var(--edge), var(--ui-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 .ui-quiet { color: var(--ui-text-2); }
 
 /* down when pressed, and while what it switched on is on */

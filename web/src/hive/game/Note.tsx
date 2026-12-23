@@ -21,7 +21,7 @@ export function Note(props: { place: () => Place; cells: () => Place['sign'][] }
   createEffect(() => { props.place(); queueMicrotask(put); });
   return (
     <div class="hive-note" ref={el} style={{ left: `${at()?.left ?? 0}px`, top: `${at()?.top ?? 0}px`, visibility: at() ? undefined : 'hidden' }}>
-      <Bubble kind={props.kind} icon={props.icon} actions={props.actions}>{props.children}</Bubble>
+      <Bubble flow kind={props.kind} icon={props.icon} actions={props.actions}>{props.children}</Bubble>
     </div>
   );
 }

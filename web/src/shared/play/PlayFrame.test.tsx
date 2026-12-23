@@ -62,6 +62,15 @@ test('the keys are shown where there is a keyboard', async () => {
   expect([...document.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['R', 'T', 'Z']);
 });
 
+test('a tool whose tip is on the board has a ring in place of its count', () => {
+  const [on, setOn] = createSignal(false);
+  render(() => <Tool icon="lightbulb" name="Tip" count={2} ring={on() ? 'violet' : undefined} onClick={() => {}} />);
+  expect(button('Tip, 2').querySelector('.ui-tool-count')).toBeTruthy();
+  setOn(true);
+  expect(button('Tip, 2').dataset.ring).toBe('violet');
+  expect(document.querySelector('.ui-tool-count')).toBeNull();
+});
+
 test('the frame knows the hand', async () => {
   await open();
   const frame = document.querySelector<HTMLElement>('.ui-play')!;

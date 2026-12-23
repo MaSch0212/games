@@ -390,7 +390,7 @@ export function Game(props: { level: GameLevel }) {
         </Show>
         <Show when={!stuck()} fallback={<Tool icon="alert" name={t('stuckShort')} keys="T" kind="red" popup="dialog" expanded={note() === 'stuck'} sfx={note() === 'stuck' ? 'close' : 'open'} ref={setStuckBtn} onClick={() => toggleNote('stuck')} />}>
           <Show when={tipsAllowed() > 0}>
-            <Tool icon="lightbulb" name={t('tip')} label={`${t('tip')}: ${tipTitle()}`} keys="T" count={tipsLeft() === Infinity ? '∞' : tipsLeft() || undefined} pressed={note() === 'tip'} sfx="none"
+            <Tool icon="lightbulb" name={t('tip')} label={`${t('tip')}: ${tipTitle()}`} keys="T" count={tipsLeft() === Infinity ? '∞' : tipsLeft() || undefined} pressed={note() === 'tip'} ring={tip() || note() === 'tip' ? 'gold' : undefined} sfx="none"
               disabled={session.won() || (tipsLeft() <= 0 && !tip() && !tipNote())} ref={(el) => { el.dataset.bulb = ''; setTipBtn(el); }} onClick={() => void askTip()} />
           </Show>
         </Show>

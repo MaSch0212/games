@@ -50,6 +50,12 @@ button.ui-value:focus-visible { outline: 2px solid var(--ui-accent-text); outlin
 .ui-tool-count { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: var(--ui-accent); color: var(--ui-on-accent); font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
 .ui-tool-fill { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 3px; border-radius: 2px; background: linear-gradient(var(--ui-accent), var(--ui-accent)) left / var(--fill) 100% no-repeat, var(--ui-sunken); }
 .ui-tool:has(.ui-tool-fill) { padding-bottom: 6px; }
+/* it stands like the others, only the ring says that it is on */
+.ui-tool[data-ring] { --ring: var(--ui-accent); outline: 3px solid var(--ring); outline-offset: 3px; }
+.ui-tool[data-ring="violet"] { --ring: var(--ui-violet-ring); }
+.ui-tool[data-ring]:focus-visible { outline-color: var(--ui-text); }
+.ui-tool.ui-raised[data-ring] { color: var(--ui-text); border-color: var(--ui-raised-line); }
+.ui-tool.ui-raised[data-ring]:not(:active) { transform: none; box-shadow: 0 4px 0 var(--edge), var(--ui-shadow), var(--ui-shine); }
 .ui-violet { --edge: var(--ui-violet-edge); color: var(--ui-on-danger); font-weight: 700; background: linear-gradient(var(--ui-violet-top), var(--ui-violet-bottom)); border-color: var(--ui-violet-line); box-shadow: 0 4px 0 var(--edge), 0 0 18px color-mix(in srgb, var(--ui-violet-top) 55%, transparent), var(--ui-shine); }
 .ui-violet:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge), var(--ui-shine); }
 .ui-magnet { color: var(--ui-on-danger); background: linear-gradient(color-mix(in srgb, var(--ui-red-bottom) 72%, var(--ui-sunken)), var(--ui-red-bottom)); border: 2px solid var(--ui-red-line); box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.5); transform: translateY(3px); }

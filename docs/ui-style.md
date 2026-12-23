@@ -34,6 +34,7 @@ All of them are variables in `web/src/styles/tokens.css`, and only there: no com
 | Raised (buttons) | `--ui-raised-top`, `-bottom`, `-line`, on `--ui-edge` |
 | Gold (the main button, the open tab) | `--ui-gold-top`, `-bottom`, `-line`, `-edge` |
 | Red (only what cannot be undone) | `--ui-red-top`, `-bottom`, `-line`, with `--ui-on-danger` |
+| Alarm (a tool that says something is wrong) and its message | `--ui-alarm-top`, `-bottom`, `-line`, `-edge`; `--ui-bad-top`, `-bottom`, `-line` |
 | Card | `--ui-card-top`, `-bottom`, `-line`; the one that matters most `--ui-card-lit-top`, `-bottom` |
 | Panel (dialog, menu, drawer, message) | `--ui-panel-top`, `-bottom`, `-line`, over `--ui-veil` (`-menu`, `-drawer`: lighter) |
 | Sunken (field, groove of a switch) | `--ui-sunken` |
@@ -228,7 +229,8 @@ happens. `danger` only for what cannot be undone. Do not ask when it can be undo
 ### `Bubble`
 
 A message about the board or a button, over the board, never beside it (nothing moves). `tip`, `bad` (stuck, not possible), `help` (what a sign means)
-or `plain`; one short text, at most two `actions`. `good` (something is ready) has no cross: it goes by itself after a few seconds. It never takes the focus and is read out by itself. What has to be answered is a `Question`.
+or `plain`; one short text, at most two `actions`. `good` (something is ready) has no cross: it goes by itself after a few seconds. It never takes the focus and is read out by itself.
+`flow` puts the icon into the text's first line, for a longer text in a narrow bubble (Hive's tips). What has to be answered is a `Question`.
 
 ### `Something earned`
 
@@ -304,7 +306,8 @@ A holiday's own card (its levels): `<Card class="ui-holiday-card">` with `data-h
 The frame of every play area: way back, level, numbers, More and the tools round the board. A game hands over words, `Value`s, `Tool`s and its
 board and never asks for the layout; only `play-frame.css` moves things, so a phone can be turned in the middle of a level. The tool used most
 is gold and stands last; at most four. `Value` needs `usual`, the longest common value ("59:59"), because nothing may move. A long name gets
-smaller, then takes two lines, then ends in "…"; `full` stands in More. A tool with `onHold` works while it is held and is larger. Numbers that
+smaller, then takes two lines, then ends in "…"; `full` stands in More. A tool with `ring` has given something that is still on the board (a tip): it stands as before with a ring round it, without its count.
+`kind="red"` is a tool that says something is wrong or asks "Sure?" (`--ui-alarm-…`). A tool with `onHold` works while it is held and is larger. Numbers that
 run (Rush's time) go into `meter` in a `ui-values` box, two with long names with `ui-values-two`. `under`: the board lies under everything, up to
 the window's edges, and can be moved (Hive's); `onRoom` then says how much the buttons take at each edge, so the board can fit itself between them,
 and `plate` puts a plate behind the level's name while the board lies there. A `Value` with `onClick` is a button (Hive's clock pauses); `paused`

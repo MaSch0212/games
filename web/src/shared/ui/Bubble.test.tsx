@@ -22,3 +22,9 @@ test('one that cannot wait is an alert', () => {
   render(() => <Bubble icon="alert" kind="bad" live="assertive" onClose={() => {}}>Stuck</Bubble>);
   expect(screen.getByRole('alert')).toBeTruthy();
 });
+
+test('flow: the icon is part of the text, once', () => {
+  render(() => <Bubble flow icon="lightbulb" kind="tip">A longer text.</Bubble>);
+  expect(document.querySelectorAll('.ui-bubble-icon')).toHaveLength(1);
+  expect(document.querySelector('.ui-bubble-text > .ui-bubble-icon')).toBeTruthy();
+});

@@ -7,24 +7,27 @@
 }
 .ui-bubble[data-kind="tip"] { --c: var(--ui-accent-text); }
 .ui-bubble[data-kind="help"] { --c: var(--ui-help-text); }
-.ui-bubble[data-kind="bad"] { --c: var(--ui-danger-text); --low: color-mix(in srgb, var(--ui-lost-top) 60%, var(--ui-panel-bottom)); background: linear-gradient(var(--ui-lost-top), var(--low)); }
+.ui-bubble[data-kind="bad"] { --c: var(--ui-bad-line); --low: var(--ui-bad-bottom); background: linear-gradient(var(--ui-bad-top), var(--low)); }
 .ui-bubble[data-kind="good"] { --c: var(--ui-violet-line); --low: var(--ui-violet-bottom); width: auto; padding: 9px 13px; color: var(--ui-on-danger); font-weight: 800; white-space: nowrap; background: linear-gradient(var(--ui-violet-top), var(--low)); }
 .ui-bubble[data-kind="good"][data-point="up"]::after { background: var(--ui-violet-top); }
 @keyframes ui-bubble-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
 @keyframes ui-bubble-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ui-bubble { animation-name: ui-bubble-fade; animation-timing-function: linear; } }
 .ui-bubble-icon { margin-top: 1px; color: var(--ui-text-2); }
-:not([data-kind="plain"]) > .ui-bubble-icon { color: var(--c); }
+:not([data-kind="plain"]) > .ui-bubble-icon, .ui-bubble-flow .ui-bubble-icon { color: var(--c); }
+[data-kind="bad"] > .ui-bubble-icon { color: var(--ui-danger-text); }
+.ui-bubble-flow .ui-bubble-icon { display: inline-block; width: 19px; height: 19px; margin: 0 6px 0 0; vertical-align: -4px; }
 .ui-bubble-text { flex: 1; min-width: 0; }
 .ui-bubble-actions { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 10px; margin: 0 -30px 4px 0; }
-.ui-bubble-actions .ui-btn { flex: 1 1 auto; min-height: 44px; padding: 0 12px; font-size: 15px; }
-.ui-bubble-x { all: unset; position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--ui-muted); cursor: pointer; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
+.ui-bubble-actions .ui-btn { flex: 1 1 auto; min-height: 44px; padding: 0 10px; border-radius: 12px; font-size: 15px; }
+.ui-bubble-actions .ui-btn .ui-i { width: 18px; height: 18px; }
+.ui-bubble-x { all: unset; position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; color: var(--ui-text); cursor: pointer; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
 .ui-bubble-x:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -4px; }
 .ui-bubble[data-point]::after {
   content: ''; position: absolute; width: 14px; height: 14px; box-sizing: border-box; background: var(--low); border: solid var(--c); border-width: 0 1px 1px 0;
 }
 .ui-bubble[data-point="down"]::after { bottom: -8px; left: calc(var(--at) - 7px); transform: rotate(45deg); }
 .ui-bubble[data-point="up"]::after { top: -8px; left: calc(var(--at) - 7px); transform: rotate(-135deg); background: var(--ui-panel-top); }
-.ui-bubble[data-kind="bad"][data-point="up"]::after { background: var(--ui-lost-top); }
+.ui-bubble[data-kind="bad"][data-point="up"]::after { background: var(--ui-bad-top); }
 .ui-bubble[data-point="right"]::after { right: -8px; top: calc(var(--at) - 7px); transform: rotate(-45deg); }
 .ui-bubble[data-point="left"]::after { left: -8px; top: calc(var(--at) - 7px); transform: rotate(135deg); }

@@ -37,6 +37,8 @@ export type ToolProps = {
   /** gold: what is used most; red: something is wrong; violet: something special is ready; magnet: pressed, and pulling */
   kind?: 'raised' | 'gold' | 'red' | 'violet' | 'magnet';
   pressed?: boolean;
+  /** a ring round it while what it gave is still on the board (a tip); its count waits until then */
+  ring?: 'gold' | 'violet';
   disabled?: boolean;
   popup?: 'menu' | 'dialog';
   expanded?: boolean;
@@ -66,12 +68,12 @@ export function Tool(props: ToolProps) {
   };
   const label = () => { const name = props.label ?? props.name; return props.count === undefined ? (props.label || props.keys ? name : undefined) : `${name}, ${props.count}`; };
   return (
-    <button ref={(el) => props.ref?.(el)} type="button" class={`ui-btn ui-${props.kind ?? 'raised'} ui-tile ui-tool ${props.onHold ? 'ui-tool-hold' : ''}`.trim()} aria-label={label()} title={props.label} aria-pressed={props.pressed}
+    <button ref={(el) => props.ref?.(el)} type="button" class={`ui-btn ui-${props.kind ?? 'raised'} ui-tile ui-tool ${props.kind === 'red' ? 'ui-alarm' : ''} ${props.onHold ? 'ui-tool-hold' : ''}`.replace(/\s+/g, ' ').trim()} data-ring={props.ring} aria-label={label()} title={props.label} aria-pressed={props.pressed}
       aria-haspopup={props.popup} aria-expanded={props.expanded} disabled={props.disabled} data-sfx={props.sfx}
       onClick={(e) => props.onClick?.(e)} onPointerDown={press} onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo} onContextMenu={(e) => { if (props.onHold) e.preventDefault(); }}>
       <Show when={props.picture} fallback={<Show when={props.icon}>{(n) => <Icon name={n()} class="ui-i" />}</Show>}>{props.picture}</Show>
       <span class="ui-tool-name">{props.name}</span>
-      <Show when={props.count !== undefined}><span class="ui-tool-count" aria-hidden="true">{props.count}</span></Show>
+      <Show when={props.count !== undefined && !props.ring}><span class="ui-tool-count" aria-hidden="true">{props.count}</span></Show>
       <Show when={props.keys && playLayout() === 'desktop'}><kbd aria-hidden="true">{props.keys}</kbd></Show>
       <Show when={props.fill !== undefined}><i class="ui-tool-fill" style={{ '--fill': `${Math.round(props.fill! * 100)}%` }} /></Show>
     </button>

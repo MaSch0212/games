@@ -184,8 +184,8 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
   const tipLine = (tp: Tip) => {
     const variant = tipVariant(board, play.open, tp);
     return variant
-      ? <><b>{t(`tech.${tp.tech}.name`)}: {t(`guide.${tp.tech}.${variant}`)}</b> {t(`tech.${tp.tech}.tip.${variant}`)}</>
-      : <><b>{t(`tech.${tp.tech}.name`)}</b> {t(`tech.${tp.tech}.tip`)}</>;
+      ? <><b>{t(`tech.${tp.tech}.name`)} · {t(`guide.${tp.tech}.${variant}`)}:</b> {t(`tech.${tp.tech}.tip.${variant}`)}</>
+      : <><b>{t(`tech.${tp.tech}.name`)}:</b> {t(`tech.${tp.tech}.tip`)}</>;
   };
   const tipTitle = () => testing() ? t('tipUnlimited') : tip() && tipOn() ? t('tipHide')
     : `${t('tipHeld', { n: tipHeld(), max: TIP_MAX })} · ${tipHeld() >= TIP_MAX ? t('tipFull') : t('tipNext', { t: clock(Math.ceil((1 - tipFill()) * TIP_MS / 1000)) })}`;
@@ -411,7 +411,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
       center={<button type="button" role="switch" class="hive-say" data-sfx="toggle" aria-checked={mode() === 'empty'} aria-label={`${t('modeTitle')}: ${saying()}`} title={`${t('modeTitle')}: ${saying()}`}
         classList={{ empty: mode() === 'empty' }} onClick={() => setMode(mode() === 'honey' ? 'empty' : 'honey')}><ModeTrack /></button>}
       tools={<>
-        <Tool icon="lightbulb" name={t('tip')} label={`${t('tip')}: ${tipTitle()}`} keys="T" count={testing() ? '∞' : tipHeld()} fill={tipHeld() >= TIP_MAX || testing() ? undefined : tipFill()} pressed={tipOn()} sfx="none"
+        <Tool icon="lightbulb" name={t('tip')} label={`${t('tip')}: ${tipTitle()}`} keys="T" count={testing() ? '∞' : tipHeld()} fill={tipHeld() >= TIP_MAX || testing() ? undefined : tipFill()} pressed={tipOn()} ring={tipOn() ? 'violet' : undefined} sfx="none"
           disabled={!!win() || finished() || (!tip() && tipHeld() <= 0 && !testing())} onClick={tipTapped} />
         <Show when={desktop()}>
           <Tool icon={held() ? 'play' : 'pause'} name={held() ? t('resumeGame') : t('pause')} keys="P" sfx="toggle" pressed={held()} disabled={!started() || finished()} onClick={() => pause(!held())} />
@@ -439,7 +439,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
         {(w) => (
           <Note place={place} cells={() => renderer?.tipBoxes() ?? []} kind="bad" icon="x" actions={[...how(w), { name: t('wrong.hide'), sfx: 'close', onClick: () => showWrong(null) }]}>
             <b>{t(w.honey ? 'wrong.honey' : 'wrong.empty')}</b> {t(wrongLine(w))}
-            <Show when={tipCluesText(board, w)}>{(list) => <small>{t('wrong.from', { list: list() })}</small>}</Show>
+            <Show when={tipCluesText(board, w)}>{(list) => <>{' '}<small>{t('wrong.from', { list: list() })}</small></>}</Show>
           </Note>
         )}
       </Show>
@@ -447,10 +447,10 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
       <Show when={!wrong() && tipSaid() && !paused() ? tip() : null} keyed>
         {(tp) => (
           <Note place={place} cells={() => renderer?.tipBoxes() ?? []} kind="tip" icon="lightbulb" actions={[...how(tp), { name: t('understood'), kind: 'gold', sfx: 'close', onClick: () => setTipSaid(false) }]}>
-            <Show when={tp.cells} fallback={tipLine(tp)}><b>{t('tip.several.name')}</b> {t('tip.several.tip')}</Show>
-            <Show when={tp.dead}><em>{t(testing() ? 'tip.dead.testing' : 'tip.dead')}</em></Show>
+            <Show when={tp.cells} fallback={tipLine(tp)}><b>{t('tip.several.name')}:</b> {t('tip.several.tip')}</Show>
+            <Show when={tp.dead}>{' '}<em>{t(testing() ? 'tip.dead.testing' : 'tip.dead')}</em></Show>
             {/* which clues those are: a clue's own cells light up with it, so the note counts them by kind */}
-            <Show when={tipCluesText(board, tp)}>{(list) => <small>{t('tip.from', { list: list() })}</small>}</Show>
+            <Show when={tipCluesText(board, tp)}>{(list) => <>{' '}<small>{t('tip.from', { list: list() })}</small></>}</Show>
           </Note>
         )}
       </Show>

@@ -25,8 +25,10 @@
   --ui-raised-top: #303852; --ui-raised-bottom: #1e2330; --ui-raised-line: #3d4660;
   --ui-gold-top: #ffc768; --ui-gold-bottom: #ffb547; --ui-gold-line: #ffd385; --ui-gold-edge: #b5741c;
   --ui-red-top: #c23f48; --ui-red-bottom: #96303a; --ui-red-line: #ec8b90;
+  --ui-alarm-top: #d04046; --ui-alarm-bottom: #b03434; --ui-alarm-line: #ffb0b0; --ui-alarm-edge: #6b1a1a; /* a tool that says something is wrong, or asks "Sure?"; with --ui-on-danger */
+  --ui-bad-top: #5b2733; --ui-bad-bottom: #3a1a24; --ui-bad-line: #ff7b7b; /* its message */
   --ui-lost-top: #55303c; --ui-lost-line: #8a4a54; --ui-win-shine: #ffffff; --ui-win-1: #ffb547; --ui-win-2: #ffe08a; /* the lost card; the light in a won title, and its gold */
-  --ui-violet-top: #a469f5; --ui-violet-bottom: #7437cc; --ui-violet-line: #cfa6ff; --ui-violet-edge: #3b1a70; /* something special is ready */
+  --ui-violet-top: #a469f5; --ui-violet-bottom: #7437cc; --ui-violet-line: #cfa6ff; --ui-violet-edge: #3b1a70; --ui-violet-ring: #b79bff; /* something special is ready; ring: a tip of Hive's is on */
   --ui-range-top: #fff3c4; --ui-range-bottom: #ffe07a; /* what a bar with two handles covers */
   --ui-card-top: #262d42; --ui-card-bottom: #1b2030; --ui-card-line: #39425c;
   --ui-card-lit-top: #34406a; --ui-card-lit-bottom: #1f2537; --ui-card-lit-mid: #2d3759;
@@ -100,6 +102,7 @@
   --ui-sunken: #dbe1ec;
   --ui-well: #e6eaf2;
   --ui-values-top: #fcfdfe; --ui-values-bottom: #f4f6fa;
+  --ui-bad-top: #fde4e4; --ui-bad-bottom: #f8d3d3; --ui-bad-line: #d95c5c; --ui-violet-ring: #7437cc;
   --ui-lost-top: #fbd9d9; --ui-lost-line: #e2a3a3; --ui-win-shine: #ffc13d; --ui-win-1: #e08600; --ui-win-2: #e8590c;
   --ui-edge: #b9c2d4;
 
