@@ -52,7 +52,6 @@
 .ui-legacy-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .ui-legacy-picks button { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s1); min-width: 0; height: 44px; padding: 0 11px; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-well); font-size: 15px; font-weight: 600; line-height: 1.15; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ui-legacy-picks .ui-tier-sign { font-size: 15px; }
-.ui-legacy-picks .ui-tier-sign[data-mark="extreme"] { color: var(--ui-tier-4-text); }
 .ui-legacy-all { display: flex; align-items: center; gap: var(--ui-s2); color: var(--ui-text); }
 .ui-legacy-all .ui-i { width: 17px; height: 17px; color: var(--ui-accent-text); }
 .ui-legacy-count { color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; font-variant-numeric: tabular-nums; }

@@ -29,7 +29,7 @@
   --ui-bad-top: #5b2733; --ui-bad-bottom: #3a1a24; --ui-bad-line: #ff7b7b; /* its message */
   --ui-lost-top: #55303c; --ui-lost-line: #8a4a54; --ui-win-shine: #ffffff; --ui-win-1: #ffb547; --ui-win-2: #ffe08a; /* the lost card; the light in a won title, and its gold */
   --ui-violet-top: #a469f5; --ui-violet-bottom: #7437cc; --ui-violet-line: #cfa6ff; --ui-violet-edge: #3b1a70; --ui-violet-ring: #b79bff; /* something special is ready; ring: a tip of Hive's is on */
-  --ui-range-top: #fff3c4; --ui-range-bottom: #ffe07a; /* what a bar with two handles covers */
+  --ui-range-top: #fff3c4; --ui-range-bottom: #ffe07a; /* what a bar with two handles covers */ --ui-range-text: #ffe2b0; --ui-set-text: #ffd9a0; /* the names of the stops it covers; a line that says what is set */
   --ui-card-top: #262d42; --ui-card-bottom: #1b2030; --ui-card-line: #39425c;
   --ui-card-lit-top: #34406a; --ui-card-lit-bottom: #1f2537; --ui-card-lit-mid: #2d3759;
   --ui-done-top: #2c4a41; --ui-done-bottom: #1f302e; --ui-done-line: #3f7f66; --ui-done-edge: #0f1d1a; /* a level that is solved */
@@ -52,6 +52,7 @@
 
   --ui-tier-1: #5ed39a; --ui-tier-2: #7ec8ff; --ui-tier-3: #ffb547; --ui-tier-4: #ff7b7b; --ui-tier-5: #c58bff;
   --ui-tier-1-text: #5ed39a; --ui-tier-2-text: #7ec8ff; --ui-tier-3-text: #ffb547; --ui-tier-4-text: #ff7b7b; --ui-tier-5-text: #c58bff;
+  --ui-tier-extreme: #ff7a4d; --ui-tier-extreme-text: #ff7a4d; --ui-tier-unfair: #ff6f93; --ui-tier-unfair-text: #ff6f93; /* beyond Master: Hive's Extreme and Unfair */
   --ui-flame: #ffb98a;           /* days in a row */
   --ui-me-top: #4a2f22; --ui-me-bottom: #2a222a; --ui-me-line: #7a4d2e; --ui-me-text: #e3c3ae; --ui-me-flame: #ffd98a; /* the player's own row in a list of players */
   --ui-star: #ffc13d; --ui-star-line: #8a5200; --ui-star-tip: #c9d3e6; --ui-star-tip-line: #5b6780;
@@ -108,7 +109,7 @@
 
   --ui-raised-top: #ffffff; --ui-raised-bottom: #eaeef6; --ui-raised-line: #bcc5d6;
   --ui-gold-bottom: #ffae38; --ui-gold-line: #f0a83a;
-  --ui-range-top: #ffd98a; --ui-range-bottom: #ffc55a;
+  --ui-range-top: #ffd98a; --ui-range-bottom: #ffc55a; --ui-range-text: #6b4200; --ui-set-text: #7a4a00;
   --ui-card-top: #ffffff; --ui-card-bottom: #f4f6fb; --ui-card-line: #c9d1df;
   --ui-card-lit-top: #ffffff; --ui-card-lit-bottom: #e6ebfa; --ui-card-lit-mid: #f6f8fe;
   --ui-done-top: #f2fbf6; --ui-done-bottom: #dcf1e5; --ui-done-line: #8fd3b0; --ui-done-edge: #a9d6bd;
@@ -129,6 +130,7 @@
 
   --ui-tier-1: #2bb673; --ui-tier-2: #3a9be8; --ui-tier-3: #f29d16; --ui-tier-4: #e5484d; --ui-tier-5: #9b5de5;
   --ui-tier-1-text: #13734a; --ui-tier-2-text: #1668a3; --ui-tier-3-text: #a05500; --ui-tier-4-text: #c42f2f; --ui-tier-5-text: #7a2fc0;
+  --ui-tier-extreme: #ea5b2c; --ui-tier-extreme-text: #ab3500; --ui-tier-unfair: #dd3f75; --ui-tier-unfair-text: #b81f55;
   --ui-flame: #b4480f;
   --ui-me-top: #ffe9d0; --ui-me-bottom: #fff6ea; --ui-me-line: #efb98a; --ui-me-text: #7a4320; --ui-me-flame: #8f4c00;
   --ui-star: #f7ab05; --ui-star-tip: #9aa6bd;

@@ -32,12 +32,13 @@
 .ui-dots { display: flex; align-items: center; justify-content: center; gap: 3px; height: 6px; --lit: currentColor; }
 .ui-dots i { width: 6px; height: 6px; border-radius: 50%; background: color-mix(in srgb, currentColor 18%, transparent); }
 .ui-dots .ui-on { background: var(--lit); }
-.ui-dots .ui-i { width: 13px; height: 13px; }
+.ui-dots .ui-i { flex: none; width: 12px; height: 12px; color: var(--lit); }
 .ui-level:not([data-state="next"]) .ui-dots { color: var(--ui-text); }
 .ui-level:not([data-state="next"]) [data-tier="1"] { --lit: var(--ui-tier-1); }
 .ui-level:not([data-state="next"]) [data-tier="2"] { --lit: var(--ui-tier-2); }
 .ui-level:not([data-state="next"]) [data-tier="3"] { --lit: var(--ui-tier-3); }
 .ui-level:not([data-state="next"]) [data-tier="4"] { --lit: var(--ui-tier-4); }
 .ui-level:not([data-state="next"]) [data-tier="5"] { --lit: var(--ui-tier-5); }
-.ui-level:not([data-state="next"]) [data-mark="extreme"] { color: var(--ui-tier-4-text); }
-.ui-level:not([data-state="next"]) [data-mark="unfair"] { color: var(--ui-tier-5-text); }
+/* beyond Master: all five in a colour of its own, and its sign */
+.ui-level:not([data-state="next"]) [data-mark="extreme"], .ui-day .ui-dots[data-mark="extreme"] { --lit: var(--day-lit, var(--ui-tier-extreme)); }
+.ui-level:not([data-state="next"]) [data-mark="unfair"], .ui-day .ui-dots[data-mark="unfair"] { --lit: var(--day-lit, var(--ui-tier-unfair)); }

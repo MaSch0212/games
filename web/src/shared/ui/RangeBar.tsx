@@ -58,10 +58,11 @@ export function RangeBar(props: { label: string; fromLabel: string; toLabel: str
     if (drag.side !== null) put(drag.side, v);
   };
   const up = (e: PointerEvent) => { if (drag?.id === e.pointerId) drag = null; };
-  /** An input moves its own end; on a single stop, left moves the lower end and right the upper one. */
+  /** An input moves its own end; on a single stop, left moves the lower end and right the upper one, and the focus goes along. */
   const key = (side: 0 | 1, v: number) => {
-    const [a, b] = props.value;
-    put(a === b && v !== a ? (v < a ? 0 : 1) : side, v);
+    const [a, b] = props.value, to = a === b && v !== a ? (v < a ? 0 : 1) : side;
+    put(to, v);
+    if (to !== side) slot.querySelectorAll('input')[to].focus();
   };
 
   return (
@@ -72,14 +73,14 @@ export function RangeBar(props: { label: string; fromLabel: string; toLabel: str
         <For each={props.stops}>
           {(s, i) => (
             <span class="ui-range-stop" aria-hidden="true" style={{ '--at': at(i()), '--c': s.colour ?? 'var(--ui-accent)' }}
-              classList={{ 'ui-on': i() >= props.value[0] && i() <= props.value[1], 'ui-range-end': i() === props.value[0] || i() === props.value[1] }}>
+              classList={{ 'ui-on': i() >= props.value[0] && i() <= props.value[1], 'ui-range-end': i() === props.value[0] || i() === props.value[1], 'ui-range-from': i() === props.value[0], 'ui-range-to': i() === props.value[1] }}>
               <i><Show when={s.icon}>{(n) => <Icon name={n()} class="ui-range-icon" />}</Show></i>
             </span>
           )}
         </For>
         <For each={[0, 1] as const}>
           {(side) => (
-            <input type="range" min="0" max={last()} step="1" value={props.value[side]} aria-label={side ? props.toLabel : props.fromLabel}
+            <input type="range" data-end={side ? 'to' : 'from'} min="0" max={last()} step="1" value={props.value[side]} aria-label={side ? props.toLabel : props.fromLabel}
               aria-valuetext={props.stops[props.value[side]].name}
               onInput={(e) => { const el = e.currentTarget; key(side, Number(el.value)); el.value = String(props.value[side]); }} />
           )}

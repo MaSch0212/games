@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@solidjs/testing-library';
+import { createSignal } from 'solid-js';
 import { expect, test, vi } from 'vitest';
 import { RangeBar, rangeName } from './RangeBar';
 
@@ -35,6 +36,16 @@ test('keys move one end and never past the other', () => {
   render(() => <RangeBar label="Difficulty" fromLabel="Easiest" toLabel="Hardest" stops={TIERS} value={[1, 3]} onChange={onChange} />);
   fireEvent.input(screen.getByRole('slider', { name: 'Easiest' }), { target: { value: '4' } });
   expect(onChange).toHaveBeenLastCalledWith([3, 3]);
+});
+
+test('on a single stop the focus goes to the end that moves', () => {
+  const [value, setValue] = createSignal<[number, number]>([1, 1]);
+  render(() => <RangeBar label="Difficulty" fromLabel="Easiest" toLabel="Hardest" stops={TIERS} value={value()} onChange={setValue} />);
+  const easiest = screen.getByRole('slider', { name: 'Easiest' });
+  easiest.focus();
+  fireEvent.input(easiest, { target: { value: '2' } });
+  expect(value()).toEqual([1, 2]);
+  expect(document.activeElement).toBe(screen.getByRole('slider', { name: 'Hardest' }));
 });
 
 test('its value in words', () => {

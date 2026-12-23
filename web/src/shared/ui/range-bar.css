@@ -14,7 +14,8 @@
   width: 36px; height: 36px; box-sizing: border-box; border: 6px solid var(--c); background: var(--ui-on-danger);
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
 }
-/* stops with a picture show it in place of the dot */
+/* stops with a picture show it in place of the dot, in its full colour outside too */
+.ui-range-stop i:has(svg) { opacity: 1; }
 .ui-range-stop i:has(svg), .ui-range-stop.ui-range-end i:has(svg) { background: none; color: var(--c); }
 .ui-range-icon { width: 22px; height: 22px; }
 .ui-range-stop.ui-range-end i:has(svg) { border-width: 0; background: linear-gradient(var(--ui-gold-top), var(--ui-gold-bottom)); color: var(--ui-on-accent); }
@@ -22,7 +23,8 @@
 .ui-range-names span { position: absolute; left: calc((100% - var(--knob)) * var(--at) + var(--knob) / 2); transform: translateX(-50%); white-space: nowrap; }
 .ui-range-names span:first-child { left: 0; transform: none; }
 .ui-range-names span:last-child { left: auto; right: 0; transform: none; }
-.ui-range-names .ui-on { color: var(--ui-text); }
+.ui-range-names .ui-on { color: var(--ui-range-text); }
 /* only for the keyboard and screen readers: the groove takes the pointer */
 .ui-range-slot input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
-.ui-range:has(input:focus-visible) .ui-range-slot { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
+/* the ring lies round the handle the keys move, with a dark (light) line inside, as it stands on gold too */
+.ui-range-slot:has(input[data-end="from"]:focus-visible) .ui-range-from i, .ui-range-slot:has(input[data-end="to"]:focus-visible) .ui-range-to i { box-shadow: 0 0 0 2px var(--ui-bg), 0 0 0 5px var(--ui-accent-text); }

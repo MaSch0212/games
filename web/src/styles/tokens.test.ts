@@ -10,7 +10,7 @@ test('light changes only variables that dark has, and every colour that differs'
   expect(Object.keys(dark).filter((k) => /#|rgba/.test(dark[k]) && !(k in light)).sort()).toEqual(same);
 });
 
-const TEXT = ['--ui-text', '--ui-text-2', '--ui-muted', '--ui-accent-text', '--ui-ok-text', '--ui-info-text', '--ui-danger-text', '--ui-help-text'];
+const TEXT = ['--ui-text', '--ui-text-2', '--ui-muted', '--ui-accent-text', '--ui-ok-text', '--ui-info-text', '--ui-danger-text', '--ui-help-text', '--ui-range-text', '--ui-set-text'];
 const ON = ['--ui-bg', '--ui-card-top', '--ui-card-bottom', '--ui-panel-top', '--ui-panel-bottom', '--ui-raised-top', '--ui-raised-bottom'];
 for (const [name, set] of [['dark', dark], ['light', { ...dark, ...light }]] as const) {
   test.each(TEXT.flatMap((a) => ON.map((b) => [a, b])))(`${name}: %s can be read on %s`, (a, b) => {
@@ -28,6 +28,9 @@ for (const [name, set] of [['dark', dark], ['light', { ...dark, ...light }]] as 
   const PLACES = ['--ui-rush-top', '--ui-rush-mid', '--ui-rush-bottom', '--ui-zen-top', '--ui-zen-mid', '--ui-zen-bottom'];
   test.each(PLACES.flatMap((b) => ['--ui-text', '--ui-text-2', '--ui-accent-text', b.includes('rush') ? '--ui-danger-text' : '--ui-info-text'].map((a) => [a, b])))(`${name}: %s can be read on %s`, (a, b) => {
     expect(contrast(set[a], set[b])).toBeGreaterThanOrEqual(4.5);
+  });
+  test(`${name}: Extreme and Unfair in the filter's list and on a card`, () => {
+    for (const a of ['--ui-tier-extreme-text', '--ui-tier-unfair-text']) for (const b of ['--ui-card-top', '--ui-card-bottom', '--ui-panel-top', '--ui-panel-bottom']) expect(contrast(set[a], set[b])).toBeGreaterThanOrEqual(4.5);
   });
   test(`${name}: the number on a medal`, () => {
     for (const n of [1, 2, 3]) expect(contrast(set['--ui-on-medal'], set[`--ui-medal-${n}-bottom`])).toBeGreaterThanOrEqual(4.5);

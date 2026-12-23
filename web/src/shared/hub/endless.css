@@ -5,9 +5,14 @@
 /* something differs from the start: a gold edge and a dot */
 .ui-btn.ui-options-set { position: relative; border: 2px solid var(--ui-accent); }
 .ui-options-dot { position: absolute; right: 10px; top: -5px; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid var(--ui-card-bottom); border-radius: 50%; background: var(--ui-accent); }
-.ui-new-level-set { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -2px 0 -6px; color: var(--ui-text-2); font-size: 15px; font-weight: 600; line-height: 1.25; }
+.ui-new-level-set { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -2px 0 -6px; color: var(--ui-set-text); font-size: 15px; font-weight: 600; line-height: 1.25; }
 .ui-new-level-set > span { min-width: 0; overflow-wrap: break-word; }
 .ui-new-level-set .ui-btn { flex: none; font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
+/* on a small phone the list's title and its filter still stand in one row */
+.ui-list-head:has(h2) h2 { white-space: nowrap; }
+[data-layout="phone"] .ui-list-head:has(h2) { gap: var(--ui-s2); }
+[data-layout="phone"] .ui-list-head:has(h2) .ui-filter button { min-width: var(--ui-tap); }
+[data-layout="phone"] .ui-list-head:has(h2) .ui-filter button:has(span) { padding: 0 12px; }
 .ui-new-level-note { margin: 0 4px; color: var(--ui-text-2); font-size: 15px; font-weight: 500; }
 /* an upright tablet: the bar and the buttons side by side, across the page */
 [data-layout="tablet"] .ui-card.ui-new-level { grid-column: 1 / -1; flex-flow: row wrap; align-items: flex-end; gap: 14px 24px; }

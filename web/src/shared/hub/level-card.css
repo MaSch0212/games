@@ -18,3 +18,5 @@
 .ui-tier-sign[data-tier="3"] { color: var(--ui-tier-3-text); }
 .ui-tier-sign[data-tier="4"] { color: var(--ui-tier-4-text); }
 .ui-tier-sign[data-tier="5"] { color: var(--ui-tier-5-text); }
+.ui-tier-sign[data-mark="extreme"] { color: var(--ui-tier-extreme-text); }
+.ui-tier-sign[data-mark="unfair"] { color: var(--ui-tier-unfair-text); }
