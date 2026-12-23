@@ -46,7 +46,7 @@ export function HubPage(props: { game: HubGame }) {
     <>
       <PageFrame title={game.title} mark={game.mark} back={{ href: '/', label: t('games') }} tabs={tabs()} tab={tab()} onTab={(id) => go((groups[id].find((v) => !v.skip?.()) ?? groups[id][0]).id)} class="ui-hub"
         more={[
-          { icon: 'question', name: menuText('howTo'), onClick: () => setHelp(true), sfx: 'open' },
+          { icon: 'question', name: t('help'), onClick: () => setHelp(true), sfx: 'open' },
           { icon: 'settings', name: menuText('settings'), href: '/settings', state: cameFrom() },
           { icon: 'medal', name: menuText('achievements'), href: `/achievements#${game.id}`, state: cameFrom() },
           ...(signInEnabled() ? [{ icon: 'podium', name: menuText('leaderboard'), href: `/leaderboard#${game.id}`, state: cameFrom() }] : []),

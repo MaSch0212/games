@@ -97,7 +97,7 @@ test('the levels that did not load can be asked for again', async () => {
 test('the help opens from More', async () => {
   await open(game({}));
   fireEvent.click(screen.getByRole('button', { name: 'More' }));
-  fireEvent.click(await screen.findByText('How to play'));
+  fireEvent.click(await screen.findByText('Help'));
   await screen.findByText('the help');
 });
 
@@ -108,4 +108,10 @@ test('the introduction ends with a line, which a filter takes away', async () =>
   expect(screen.getByText('All clues taught')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Not Optimal' }));
   await waitFor(() => expect(screen.queryByText('All clues taught')).toBeNull());
+});
+
+test('large numbers have their thousands apart', async () => {
+  const g = game({}), list = Array.from({ length: 2130 }, (_, i) => ({ id: `n${i}`, tier: 1 }));
+  await open({ ...g, levels: () => ({ ...g.levels(), list: () => list }) });
+  expect(screen.getByTitle('0 of 2,130 levels solved').textContent).toBe('0 of 2,130');
 });

@@ -46,16 +46,18 @@ export function LevelList(props: { hub: Hub; items: Item[]; next?: number; split
   const spot = () => { const i = at(); return i < 0 ? null : cut() && i >= cut() ? places[1]?.(i - cut()) ?? null : places[0]?.(i) ?? null; };
   const free = () => { // the part of the screen the list has to itself
     const bar = document.querySelector('.ui-tabs[data-place="bottom"]')?.getBoundingClientRect().top;
-    return { top: head.getBoundingClientRect().bottom, bottom: bar ?? innerHeight };
+    const own = head.offsetHeight ? head : document.querySelector('.ui-bar'); // a phone on its side has the filter in the bar
+    return { top: own?.getBoundingClientRect().bottom ?? 0, bottom: bar ?? innerHeight };
   };
   const look = () => {
     const s = spot(), f = free();
     setStuck(head.getBoundingClientRect().top > head.parentElement!.getBoundingClientRect().top + 1);
     setAway(!s ? null : s.top + s.height / 2 < f.top ? 'up' : s.top + s.height / 2 > f.bottom ? 'down' : null);
   };
+  /** Scrolls it to the middle, or to the third row: the list then starts with a whole one. */
   const reach = (behavior: ScrollBehavior, third = false) => {
     const s = spot(), f = free();
-    if (s) scrollBy({ top: s.top - f.top - (third ? 2 * (s.height + 13) + 6 : (f.bottom - f.top - s.height) / 2), behavior });
+    if (s) scrollBy({ top: s.top - f.top - (third ? 2 * s.row : (f.bottom - f.top - s.height) / 2), behavior });
   };
   onMount(() => {
     let frame = 0;
@@ -79,7 +81,7 @@ export function LevelList(props: { hub: Hub; items: Item[]; next?: number; split
       }>
         <Show when={cut()} fallback={<Grid id="level-list" items={props.items} n={0} />}>
           <Grid id="level-list" items={props.items.slice(0, cut())} n={0} />
-          <p class="ui-list-line"><span>{props.split!.text}</span></p>
+          <p class="ui-list-line"><span><Icon name="circle-check" class="ui-i" />{props.split!.text}</span></p>
           <Grid items={props.items.slice(cut())} n={1} />
         </Show>
       </Show>

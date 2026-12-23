@@ -14,7 +14,7 @@ import type { Hub, HubGame, HubView } from './game';
 import { LevelCard } from './LevelCard';
 import { LevelFilter, LevelList } from './LevelList';
 import { LevelTile } from './LevelTile';
-import { inARow, t } from './strings';
+import { count, inARow, t } from './strings';
 import './levels.css';
 
 /** Today's challenge: leads to the Challenges tab. */
@@ -61,9 +61,9 @@ function levels(hub: Hub) {
   );
   const Totals = () => (
     <Card class="ui-totals" label={t('levels')}>
-      <span><b class="ui-total-stars"><Icon name="star" class="ui-i" />{totals().stars}</b>{t('totalStars')}</span>
-      <span><b class="ui-total-first"><Icon name="badge-check" class="ui-i" />{totals().first}</b>{game.badges.first}</span>
-      <span><b class="ui-total-second"><Icon name="badge-star" class="ui-i" />{totals().second}</b>{game.badges.second}</span>
+      <span><b class="ui-total-stars"><Icon name="star" class="ui-i" />{count(totals().stars)}</b>{t('totalStars')}</span>
+      <span><b class="ui-total-first"><Icon name="badge-check" class="ui-i" />{count(totals().first)}</b>{game.badges.first}</span>
+      <span><b class="ui-total-second"><Icon name="badge-star" class="ui-i" />{count(totals().second)}</b>{game.badges.second}</span>
     </Card>
   );
   /** What has its season stands right below the next level on small screens and an upright tablet, where it takes the totals' place; elsewhere after today's challenge. */
@@ -91,7 +91,7 @@ function levels(hub: Hub) {
       <Loading when={source.state() === 'loading'} label={t('loading')} shapes={<><Skeleton height={44} width="60%" /><Skeleton height={320} /></>}>
         <Show when={source.state() === 'ok'} fallback={<StateCard mood="shocked" failed title={t('failed')} text={t('failedText')} action={{ name: t('again'), icon: 'rotate-ccw', onClick: source.retry }} />}>
           <LevelList hub={hub} items={shown()} next={up()?.i} split={source.intro} openAtNext
-            head={<Show when={!filters.active()} fallback={shown().length === 1 ? t('matching1') : t('matching', { n: shown().length })}><span title={t('ofLabel', { n: totals().solved, total: list().length })}><strong>{totals().solved}</strong> {t('of', { n: '', total: list().length }).trim()}</span></Show>}>
+            head={<Show when={!filters.active()} fallback={shown().length === 1 ? t('matching1') : t('matching', { n: count(shown().length) })}><span title={t('ofLabel', { n: count(totals().solved), total: count(list().length) })}><strong>{count(totals().solved)}</strong> {t('of', { n: '', total: count(list().length) }).trim()}</span></Show>}>
             {({ level, i }) => (
               <LevelTile n={i + 1} href={href(i)} tier={game.tier(level)} badges={game.badges} result={game.result(level)} locked={!source.playable(i)} next={i === up()?.i}
                 inPlay={game.inPlay?.(level)} lesson={source.lesson?.is(level) ? source.lesson.text : undefined} />

@@ -9,6 +9,7 @@
   line-height: 1.15; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--ui-t-press), box-shadow var(--ui-t-press), filter var(--ui-t-press);
 }
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-level { height: 64px; }
+[data-layout="tablet"] .ui-level { height: 60px; }
 .ui-level strong { font-size: 18px; font-weight: 700; }
 .ui-level .ui-stars { gap: 1px; }
 .ui-level .ui-badges { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ui-badge) 45%, transparent)); }
@@ -23,7 +24,7 @@
 @media (hover: hover) { .ui-level:not([data-state="locked"]):hover { filter: brightness(1.07); } }
 .ui-level-room { height: 13px; }
 .ui-level-pim { position: absolute; z-index: 2; left: 50%; bottom: -17px; transform: translateX(-50%); display: flex; pointer-events: none; }
-.ui-level-tip { position: absolute; right: -5px; bottom: -5px; width: 15px; height: 15px; padding: 2px; border-radius: 50%; background: var(--ui-card-bottom); color: var(--ui-star-tip); }
+.ui-level-tip { position: absolute; right: -6px; top: -7px; box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border: 1px solid var(--ui-raised-line); border-radius: 50%; background: var(--ui-raised-bottom); color: var(--ui-text); }
 /* begun: a dashed line inside; a lesson: a coloured corner */
 .ui-level-begun::after { content: ''; position: absolute; inset: 3px; border: 1.5px dashed color-mix(in srgb, currentColor 55%, transparent); border-radius: 9px; pointer-events: none; }
 .ui-level-lesson::before { content: ''; position: absolute; left: 0; top: 0; width: 15px; height: 15px; border-radius: 12px 0 0; background: linear-gradient(135deg, var(--ui-help-text) 50%, transparent 51%); }

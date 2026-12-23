@@ -2,8 +2,11 @@
 .ui-list-head { position: sticky; top: var(--head); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s3); padding: 2px 0 12px; }
 /* what scrolls under it fades out; as wide as the shadows of the tiles below */
 .ui-list-stuck::before { content: ''; position: absolute; inset: -6px calc(var(--side) * -1) 0; z-index: -1; background: linear-gradient(var(--ui-bg) 80%, transparent); pointer-events: none; }
-:is([data-layout="tablet-side"], [data-layout="desktop"], [data-layout="phone-side"]) .ui-list-stuck::before { inset: -40px -8px 0; background: linear-gradient(var(--ui-bg) 88%, transparent); }
-:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-list-head { top: calc(var(--head) + 12px); }
+:is([data-layout="tablet-side"], [data-layout="desktop"], [data-layout="phone-side"]) .ui-list-stuck::before { inset: -48px -24px 0; background: linear-gradient(var(--ui-bg) calc(100% - 5px), transparent); -webkit-mask-image: linear-gradient(90deg, transparent, black 24px, black calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent, black 24px, black calc(100% - 24px), transparent); }
+[data-layout="tablet"] .ui-list-head { top: calc(var(--head) + 12px); }
+/* beside the first column it stays where it stands at the top of the page */
+[data-layout="tablet-side"] .ui-list-head { top: calc(var(--head) + 24px); }
+[data-layout="desktop"] .ui-list-head { top: calc(var(--head) + 40px); }
 [data-layout="phone-side"] .ui-list-head { display: none; }
 [data-layout="phone-side"] .ui-list-head:has(h2) { display: flex; }
 .ui-list-head h2 { margin: 0 auto 0 0; font-size: var(--ui-f-card); font-weight: 700; }
@@ -15,6 +18,8 @@
 [data-layout="phone"] .ui-list-head:has(h2) .ui-list-count { display: none; }
 .ui-list-count strong { color: var(--ui-text); font-size: var(--ui-f); font-weight: 700; }
 .ui-list-line { display: flex; align-items: center; gap: var(--ui-s3); margin: 12px 0 18px; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 600; }
+.ui-list-line > span { display: flex; align-items: center; gap: 7px; color: var(--ui-help-text); }
+.ui-list-line .ui-i { width: 17px; height: 17px; }
 .ui-list-line::before, .ui-list-line::after { content: ''; flex: 1; height: 1px; background: var(--ui-line); }
 
 .ui-filter { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--ui-line); border-radius: 24px; background: var(--ui-sunken); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3); }

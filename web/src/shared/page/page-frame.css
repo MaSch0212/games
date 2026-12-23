@@ -9,8 +9,10 @@
 body:has(main.ui-page) { display: block; max-width: none; min-height: 100dvh; margin: 0; padding: 0; }
 html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keeps clear of the bar and the tabs */
 .ui-bar { position: sticky; top: 0; z-index: var(--ui-z-bar); display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s3); box-sizing: border-box; width: 100%; max-width: none; margin: 0; height: var(--head); padding: var(--top) var(--side) 12px; }
-/* on phones no bar is seen, what scrolls under it fades out */
+/* on phones no bar is seen, what scrolls under it fades out (at the top of the page there is nothing to hide, and a holiday's moon is seen) */
 .ui-bar::before { content: ''; position: absolute; inset: 0 0 -10px; z-index: -1; background: linear-gradient(var(--ui-bg) 72%, transparent); pointer-events: none; }
+@keyframes ui-bar-back { from { opacity: 0; } }
+@supports (animation-timeline: scroll()) { [data-layout="phone"] .ui-bar::before { animation: ui-bar-back linear both; animation-timeline: scroll(); animation-range: 0 24px; } }
 .ui-bar-start { display: flex; align-items: center; gap: var(--ui-s3); min-width: 0; }
 .ui-bar-end { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex: none; }
 .ui-title { display: flex; align-items: center; gap: var(--ui-s2); min-width: 0; margin: 0; font-size: var(--ui-f-page); font-weight: 800; line-height: 1.2; }
@@ -35,7 +37,7 @@ html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keep
 .ui-tab-icon { position: relative; }
 .ui-tab-icon .ui-i { width: 23px; height: 23px; }
 .ui-tab-name { white-space: nowrap; }
-.ui-tab-dot { position: absolute; top: -6px; right: -9px; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; background: var(--ui-accent); border: 2px solid var(--ui-card-bottom); animation: ui-tab-dot 2.4s ease-in-out infinite; }
+.ui-tab-dot { position: absolute; top: -8px; right: -12px; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; background: var(--ui-accent); border: 2px solid var(--ui-card-bottom); animation: ui-tab-dot 2.4s ease-in-out infinite; }
 @keyframes ui-tab-dot { 0%, 70%, 100% { transform: none; } 80% { transform: scale(1.28); } }
 @media (prefers-reduced-motion: reduce) { .ui-tab-dot { animation: none; } }
 .ui-tabs:not([data-place="bar"]) { position: fixed; z-index: var(--ui-z-bar); background: linear-gradient(var(--ui-card-top), var(--ui-card-bottom)); border: 1px solid var(--ui-card-line); border-radius: 22px; box-shadow: 0 5px 0 var(--ui-edge), var(--ui-shadow-card), var(--ui-shine); }
@@ -56,7 +58,7 @@ html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keep
 .ui-tabs[data-place="bar"] { flex: none; gap: 6px; height: 52px; padding: 4px; border-radius: 26px; background: var(--ui-sunken); border: 1px solid var(--ui-line); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3); }
 .ui-tabs[data-place="bar"] .ui-tab { flex: none; gap: 9px; height: 41px; padding: 0 20px; border-radius: 21px; font-size: 16px; }
 .ui-tabs[data-place="bar"] .ui-tab-icon .ui-i { width: 19px; height: 19px; }
-.ui-tabs[data-place="bar"] .ui-tab-dot { top: -8px; right: -8px; }
+.ui-tabs[data-place="bar"] .ui-tab-dot { top: -10px; right: -11px; }
 
 /* a bar too short for its title (data-tight, as far as needed): closer tabs, then the way back without its name, then smaller names */
 .ui-bar[data-tight] .ui-title > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -85,14 +87,21 @@ html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keep
 [data-layout="phone-side"] .ui-page-two { grid-template-columns: 270px minmax(0, 1fr); gap: 18px; }
 [data-layout="tablet-side"] .ui-page-two { grid-template-columns: 344px minmax(0, 1fr); gap: 28px; }
 [data-layout="desktop"] .ui-page-two { grid-template-columns: 384px minmax(0, 1fr); gap: 40px; }
-:is([data-layout="phone-side"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-aside { position: sticky; top: calc(var(--head) + 12px); align-self: start; }
+/* the first column stays while the list goes by. One higher than the window scrolls by itself: it reaches up under the bar and out by the
+   width of its shadows, so nothing of it is cut off */
+:is([data-layout="phone-side"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-aside {
+  --stick: 12px; --room: 18px; position: sticky; top: var(--stick); align-self: start; box-sizing: border-box; max-height: calc(var(--page-h, 100dvh) - var(--stick));
+  margin: calc(var(--head) * -1) calc(var(--room) * -1) -44px; padding: var(--head) var(--room) 44px; overflow-y: auto; scrollbar-width: none; scroll-padding: calc(var(--head) + 12px) 0 44px;
+}
+[data-layout="tablet-side"] .ui-page-aside { --stick: 24px; --room: 28px; }
+[data-layout="desktop"] .ui-page-aside { --stick: 40px; --room: 36px; }
 
 /* ---- over a level ---- */
 .ui-page-over { position: fixed; z-index: var(--ui-z-over); inset: 0; overflow-y: auto; overscroll-behavior: contain; scroll-padding: 150px 0 120px; background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom) 40%); outline: none; touch-action: pan-y; animation: ui-veil-in var(--ui-t-in); }
 .ui-page-over .ui-page { min-height: 100%; }
 .ui-page-over .ui-bar::before { background: linear-gradient(var(--ui-panel-top) 72%, transparent); }
 :is([data-layout="phone"], [data-layout="tablet"]) .ui-page-over .ui-page-tabbed::after { background: linear-gradient(transparent, var(--ui-panel-bottom) 55%); }
-:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over { inset: 0; margin: auto; box-sizing: border-box; width: min(900px, 100vw - 56px); height: min(700px, 100dvh - 56px); border: 1px solid var(--ui-panel-line); border-radius: var(--ui-r-panel); box-shadow: var(--ui-shadow-panel), var(--ui-shine); scroll-padding: 100px 0 30px; }
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over { inset: 0; margin: auto; box-sizing: border-box; --page-h: min(700px, 100dvh - 56px); width: min(900px, 100vw - 56px); height: var(--page-h); border: 1px solid var(--ui-panel-line); border-radius: var(--ui-r-panel); box-shadow: var(--ui-shadow-panel), var(--ui-shine); scroll-padding: 100px 0 30px; }
 [data-layout="tablet"] .ui-page-over { width: min(764px, 100vw - 40px); height: min(780px, 100dvh - 80px); }
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over .ui-page { --side: 28px; --head: 84px; --under: 28px; }
 :is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-over .ui-page-body { max-width: none; padding-top: 18px; }
