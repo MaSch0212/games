@@ -105,6 +105,15 @@ test('a choice of its own is the row, and its button says the kind', async () =>
   expect(within(screen.getByRole('dialog')).queryByRole('radiogroup', { name: 'Colour' })).toBeNull();
 });
 
+test('a picture follows what it reads', async () => {
+  const [colour, setColour] = createSignal('red');
+  await open({ groups: [{ id: 'g', name: 'Basics', tools: [{ id: 'Wall', name: 'Wall', picture: () => `/${colour()}.png` }] }] });
+  const src = () => screen.getByRole('radio', { name: 'Wall' }).querySelector('img')?.getAttribute('src');
+  expect(src()).toBe('/red.png');
+  setColour('blue');
+  expect(src()).toBe('/blue.png');
+});
+
 test('what is missing opens over the board, and the tap that closes it draws nothing', async () => {
   await open({ result: BAD, play: 'no' });
   expect((button('Play') as HTMLButtonElement).disabled).toBe(true);

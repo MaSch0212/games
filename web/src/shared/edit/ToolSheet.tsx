@@ -12,7 +12,7 @@ import './tool-sheet.css';
 
 export type EditTool = {
   id: string; name: string;
-  /** the address of a picture, or the picture itself; asked for anew when it is shown (the theme, the chosen colour) */
+  /** the address of a picture, or the picture itself; asked for anew when a signal it reads changes (the theme, the chosen colour) */
   picture: () => string | JSX.Element;
 };
 export type ToolGroup = {
@@ -23,7 +23,11 @@ export type ToolGroup = {
   columns?: Partial<Record<Layout, number>>;
 };
 
-const Picture = (props: { of: EditTool }) => { const p = props.of.picture(); return typeof p === 'string' ? <img src={p} alt="" draggable={false} /> : <>{p}</>; };
+function Picture(props: { of: EditTool }) {
+  const made = createMemo(() => props.of.picture()); // follows the theme and the chosen colour
+  const src = () => { const p = made(); return typeof p === 'string' ? p : undefined; };
+  return <Show when={src()} fallback={made()}>{(address) => <img src={address()} alt="" draggable={false} />}</Show>;
+}
 
 function Tile(props: { tool: EditTool; on: boolean; named?: boolean; stop: boolean; onPick: () => void }) {
   return (
