@@ -8,8 +8,8 @@ import { createEffect, createMemo, createSignal, For, type JSX, on, onCleanup, o
 const OVERSCAN = 4; // rows drawn above and below the screen
 const PROBE = 48; // tiles drawn to measure the grid on: a few rows at any width
 
-/** Where a tile is on the screen, whether it is drawn or not; null while the grid is not measured. */
-export type GridPlace = (index: number) => { top: number; height: number } | null;
+/** Where a tile is on the screen, whether it is drawn or not (`row`: its height and the gap below it); null while the grid is not measured. */
+export type GridPlace = (index: number) => { top: number; height: number; row: number } | null;
 
 /** `place` gets a function that tells where the tile of an item is. */
 export function VirtualGrid<T>(props: { items: T[]; class: string; id?: string; place?: (f: GridPlace) => void; children: (item: T) => JSX.Element }) {
@@ -47,11 +47,12 @@ export function VirtualGrid<T>(props: { items: T[]; class: string; id?: string; 
     const [a0, b0] = range();
     if (a !== a0 || b !== b0) setRange([a, Math.max(a, b)]);
   }
-  /** The width changed: the number of columns may have too. */
-  function remeasure() { setCols(0); setProbe(true); setRange([0, Infinity]); requestAnimationFrame(() => { if (measure()) update(); else setProbe(false); }); }
+  /** The window's or the grid's size changed: the columns and the rows' height may have too. Measured at once on the tiles
+   *  drawn: starting over with the first ones would make the page short for a moment, and it would lose its place. */
+  function remeasure() { measure(); update(); }
 
   onMount(() => {
-    props.place?.((i) => (cols() && i >= 0 && i < props.items.length ? { top: box.getBoundingClientRect().top + Math.floor(i / cols()) * rowH(), height: rowH() - gap() } : null));
+    props.place?.((i) => (cols() && i >= 0 && i < props.items.length ? { top: box.getBoundingClientRect().top + Math.floor(i / cols()) * rowH(), height: rowH() - gap(), row: rowH() } : null));
     // the probe tiles are on the page now: measure them, or draw all where there is no layout
     if (measure()) update(); else setProbe(false);
     let frame = 0;
@@ -62,11 +63,12 @@ export function VirtualGrid<T>(props: { items: T[]; class: string; id?: string; 
     });
     ro?.observe(box);
     addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('resize', onScroll);
+    const onResize = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(remeasure); };
+    addEventListener('resize', onResize);
     // other items (the levels loaded, a filter picked): the rows in sight again
     createEffect(on(() => props.items.length, () => requestAnimationFrame(update)));
     const calm = setTimeout(() => setSettled(true), 800);
-    onCleanup(() => { clearTimeout(calm); cancelAnimationFrame(frame); ro?.disconnect(); removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); });
+    onCleanup(() => { clearTimeout(calm); cancelAnimationFrame(frame); ro?.disconnect(); removeEventListener('scroll', onScroll); removeEventListener('resize', onResize); });
   });
 
   return (
