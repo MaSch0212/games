@@ -6,6 +6,7 @@ import { Icon } from '../Icon';
 import { layout } from '../layout';
 import { filterText, type FilterMode } from '../LevelFilters';
 import { Pim } from '../ui/Pim';
+import { slides } from '../ui/slide';
 import { StateCard } from '../ui/StateCard';
 import { VirtualGrid, type GridPlace } from '../VirtualGrid';
 import type { AnyLevel, Hub } from './game';
@@ -17,8 +18,10 @@ const ICONS: [FilterMode, string][] = [['all', 'layout-grid'], ['stars', 'star']
 /** All levels, or only those still without 3 stars or a badge. The chosen one also shows its name when that is "All". */
 export function LevelFilter(props: { hub: Hub }) {
   const name = (m: FilterMode) => (m === 'optimal' ? props.hub.game.badges.notSecond : filterText(m));
+  let box!: HTMLDivElement;
+  slides(() => box, () => props.hub.filters.state.show, '[aria-pressed="true"]');
   return (
-    <div class="ui-filter" role="group" aria-label={filterText('filters')}>
+    <div class="ui-filter" ref={box} role="group" aria-label={filterText('filters')}>
       <For each={ICONS}>{([m, icon]) => (
         <button type="button" aria-pressed={props.hub.filters.state.show === m ? 'true' : 'false'} aria-label={name(m)} title={name(m)} onClick={() => props.hub.filters.pick(m)}>
           <Icon name={icon} class="ui-i" /><Show when={m === 'all'}><span>{name(m)}</span></Show>

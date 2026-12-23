@@ -110,6 +110,8 @@ the game hands over its words, colours, pictures or a component for a slot.
 ## Motion
 
 - A button goes down in `--ui-t-press`. Menus, dialogs and messages come in `--ui-t-in`, rewards pop with `--ui-ease-pop`.
+- Where one of a row of buttons is chosen (a page's tabs, `Choice`, the filter of a list), the highlight slides from the last choice to the new one:
+  `slides()` in `web/src/shared/ui/slide.ts`. A new row of that kind uses it too.
 - Things in a list may come one after the other, 40 ms apart, no more than ten of them.
 - What moves by itself (Pim bobbing, a dot that waits) is small and slow, and never next to what has to be read.
 - Every file with an `animation` has a `prefers-reduced-motion` part that takes the movement out and leaves the end state.

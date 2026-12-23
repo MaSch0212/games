@@ -28,12 +28,14 @@ html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keep
 .ui-page-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 
 /* ---- the tabs ---- */
-.ui-tabs { display: flex; gap: 2px; box-sizing: border-box; }
+.ui-tabs { display: flex; gap: 2px; box-sizing: border-box; isolation: isolate; }
 .ui-tab {
   all: unset; position: relative; box-sizing: border-box; flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px;
   border: 1px solid transparent; border-radius: 16px; color: var(--ui-text-2); font-weight: 600; line-height: 1.1; text-align: center; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
 }
-.ui-tab[aria-selected="true"] { color: var(--ui-on-accent); background: linear-gradient(var(--ui-gold-top), var(--ui-gold-bottom)); border-color: var(--ui-gold-line); box-shadow: 0 4px 0 var(--ui-gold-edge), 0 6px 18px rgba(255, 181, 71, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+/* the chosen one's gold lies behind all names and slides there (ui/slide.ts) */
+.ui-tab[aria-selected="true"] { color: var(--ui-on-accent); }
+.ui-tab[aria-selected="true"]::before { content: ''; position: absolute; z-index: -1; inset: -1px; box-sizing: border-box; border-radius: inherit; background: linear-gradient(var(--ui-gold-top), var(--ui-gold-bottom)); border: 1px solid var(--ui-gold-line); box-shadow: 0 4px 0 var(--ui-gold-edge), 0 6px 18px rgba(255, 181, 71, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.45); }
 .ui-tab:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
 @media (hover: hover) { .ui-tab:not([aria-selected="true"]):hover { color: var(--ui-text); } }
 .ui-tab-icon { position: relative; }

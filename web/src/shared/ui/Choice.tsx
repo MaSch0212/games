@@ -2,6 +2,7 @@
 // the arrow keys move and choose.
 import { For, Show } from 'solid-js';
 import { Icon } from '../Icon';
+import { slides } from './slide';
 import './base.css';
 import './choice.css';
 
@@ -19,6 +20,7 @@ export function stepTo(key: string, at: number, n: number): number | null {
  * options than fit side by side, in rows of so many. */
 export function Choice<T extends string>(props: { label: string; options: Option<T>[]; value: T; onChange: (v: T) => void; wide?: boolean; gold?: boolean; columns?: number }) {
   let box!: HTMLDivElement;
+  slides(() => box, () => props.value, '[aria-checked="true"]', () => props.options.map((o) => o.id).join());
   const key = (e: KeyboardEvent, i: number) => {
     const to = stepTo(e.key, i, props.options.length);
     if (to === null) return;

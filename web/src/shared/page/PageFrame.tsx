@@ -9,6 +9,7 @@ import { createI18n } from '../i18n';
 import { layout, type Layout } from '../layout';
 import { Button } from '../ui/Button';
 import { stepTo } from '../ui/Choice';
+import { slides } from '../ui/slide';
 import { fitText, tighten } from '../ui/FixedValue';
 import { Menu, MenuItem } from '../ui/Menu';
 import { dismiss, useOverlay } from '../ui/overlay';
@@ -60,6 +61,7 @@ function Tabs(props: { label: string; tabs: PageTab[]; tab: string; onTab: (id: 
     onCleanup(() => ro.disconnect());
   });
   createEffect(() => { place(); props.tabs.length; queueMicrotask(fit); });
+  slides(() => nav, () => props.tab, '[aria-selected="true"]');
   const go = (id: string) => { if (id !== props.tab) { props.onTab(id); (nav.closest('.ui-page-over') ?? window).scrollTo(0, 0); } };
   const key = (e: KeyboardEvent, i: number) => {
     const to = stepTo(e.key, i, props.tabs.length);
