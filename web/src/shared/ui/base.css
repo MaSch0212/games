@@ -2,7 +2,7 @@
 .ui-i { width: 1.35em; height: 1.35em; flex: none; display: block; fill: none; }
 .ui-i:has(> use[href*='#logo-']) { fill: currentColor; }
 /* over a board, where nothing scrolls by a finger, what lies over it still does */
-:is(.ui-drawer-in, .ui-dialog, .ui-menu-in), :is(.ui-drawer-in, .ui-dialog, .ui-menu-in) :not(input) { touch-action: pan-y; }
+:is(.ui-drawer-in, .ui-dialog, .ui-menu-in, .ui-page-over), :is(.ui-drawer-in, .ui-dialog, .ui-menu-in, .ui-page-over) :not(input) { touch-action: pan-y; }
 /* a heading the focus was sent to (a jump, a list that opened): the app's ring, never the browser's */
 :is(h1, h2, h3)[tabindex="-1"]:focus { outline: none; }
 :is(h1, h2, h3)[tabindex="-1"]:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 4px; border-radius: 4px; }

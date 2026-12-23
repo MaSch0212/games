@@ -129,6 +129,7 @@ html:not([data-layout="phone"]) .set-right { grid-column: 2; grid-row: 1 / span 
 .ui-settings .st-ticks > span { display: flex; justify-content: center; }
 .ui-settings .st-tip { border-color: var(--ui-panel-line); background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom)); color: var(--ui-text); box-shadow: var(--ui-shadow); font-size: var(--ui-f-small); }
 .set-wide { overflow-x: auto; }
+.ui-page-over .set-wide, .ui-page-over .set-wide * { touch-action: pan-x pan-y; }
 .set-table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .set-table :is(th, td) { padding: 6px 0 6px 14px; text-align: right; }
 .set-table :is(th, td):first-child { padding-left: 0; text-align: left; }

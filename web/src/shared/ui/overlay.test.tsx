@@ -7,6 +7,7 @@ import menuCss from './menu.css?raw';
 import veilCss from './veil.css?raw';
 import dialogCss from './dialog.css?raw';
 import drawerCss from './drawer.css?raw';
+import baseCss from './base.css?raw';
 import { overlayOpen } from './overlay';
 
 /** A button that opens a drawer, in it a button that opens a menu. */
@@ -104,6 +105,16 @@ test('veils and panels share one layer, so each darkens all that opened before i
   const layers = [menuCss, veilCss, dialogCss, drawerCss].flatMap((css) => css.match(/z-index: [^;]+/g));
   expect(layers).toHaveLength(5);
   expect([...new Set(layers)]).toEqual(['z-index: var(--ui-z-over)']);
+});
+
+test('over a level, where a finger scrolls nothing, all that lies over it still scrolls: its contents too', () => {
+  const rule = baseCss.split('\n').find((l) => l.includes('touch-action: pan-y'))!;
+  for (const over of ['ui-drawer-in', 'ui-dialog', 'ui-menu-in', 'ui-page-over']) {
+    document.body.innerHTML = `<div class="${over}"><section><p></p><input></section></div>`;
+    const reached = [...document.querySelectorAll(rule.slice(0, rule.indexOf('{')))].map((e) => e.tagName);
+    expect(reached, over).toEqual(['DIV', 'SECTION', 'P']); // a slider keeps its own
+  }
+  document.body.innerHTML = '';
 });
 
 test('a drawer closes by its grip, which has a name', () => {
