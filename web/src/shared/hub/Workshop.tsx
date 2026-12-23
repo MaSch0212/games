@@ -146,7 +146,7 @@ function MyLevels<M extends OwnLevel, S extends OtherLevel>(props: Of<M, S>) {
       <Shelf hub={hub} shop={shop} name={t('drafts')} note={t('onlyYou')} levels={drafts()} />
       <Shelf hub={hub} shop={shop} name={t('shared')} note={t('anyone')} levels={shared()} />
       <Show when={signInEnabled() && !signedIn()}>
-        <p class="ui-ws-account"><span>{t('account')}</span><Button href="/settings" state={cameFrom()}>{t('signIn')}</Button></p>
+        <p class="ui-ws-account"><span>{t('account')}</span><Button href="/settings#account" state={cameFrom()}>{t('signIn')}</Button></p>
       </Show>
     </Show>
   );

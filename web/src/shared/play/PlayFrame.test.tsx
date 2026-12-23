@@ -1,7 +1,8 @@
 import { Route, Router } from '@solidjs/router';
 import { fireEvent, render, screen, within } from '@solidjs/testing-library';
 import { createSignal, type JSX } from 'solid-js';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
+import { reloadAccount } from '../account';
 import { watchLayout } from '../layout';
 import { setLeftHanded } from '../prefs';
 import { ordinal, useOthers } from './Others';
@@ -94,7 +95,16 @@ test('turning the device keeps the board and an open drawer', async () => {
   expect(screen.getByRole('dialog', { name: 'More' })).toBeTruthy();
 });
 
+test('the leaderboard is offered only where one can sign in', async () => {
+  answer(RESULTS);
+  await open({ open: true });
+  expect(button('Achievements')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Leaderboard' })).toBeNull();
+});
+
 test('the drawer: the way back, the level in full, and what belongs to it', async () => {
+  localStorage.setItem('games.account.providers', '["google"]'); reloadAccount();
+  onTestFinished(() => { localStorage.removeItem('games.account.providers'); reloadAccount(); });
   answer(RESULTS);
   await open({ open: true });
   const more = within(screen.getByRole('dialog', { name: 'More' }));

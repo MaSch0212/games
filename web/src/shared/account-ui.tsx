@@ -49,18 +49,20 @@ export const SignInButtons = (props: { sure?: () => Promise<boolean> }) => (
 
 /**
  * The link that signs in with a provider, or with `link` adds it to the account; it comes back to this page. `text`: shorter
- * than its `name`. `sure`: asked before the page is left (something would be lost).
+ * than its `name`. `sure`: asked before the page is left (something would be lost). `icon` instead of the provider's sign; `onGo`: it was pressed.
  */
-export function SignInLink(props: { provider: Provider; name: string; text?: string; link?: boolean; logo?: boolean; sure?: () => Promise<boolean> }) {
+export function SignInLink(props: { provider: Provider; name: string; text?: string; link?: boolean; logo?: boolean; icon?: string; kind?: 'raised' | 'gold'; class?: string; role?: 'menuitem'; returnTo?: string; sure?: () => Promise<boolean>; onGo?: () => void }) {
   const go = async (e: MouseEvent) => {
+    props.onGo?.();
     if (!props.sure || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // a tab of its own ends nothing here
+    const sure = props.sure;
     e.preventDefault();
     const href = (e.currentTarget as HTMLAnchorElement).href;
-    if (await props.sure()) location.assign(href);
+    if (await sure()) location.assign(href);
   };
   return (
-    <a class="ui-btn ui-raised ui-pill" href={signInHref(props.provider, { link: props.link })} rel="nofollow external" aria-label={props.name} onClick={(e) => void go(e)}>
-      <Show when={props.logo}><Icon name={`logo-${props.provider}`} class="ui-i" /></Show>
+    <a class={`ui-btn ui-${props.kind ?? 'raised'} ui-pill ${props.class ?? ''}`.trim()} href={signInHref(props.provider, { link: props.link, returnTo: props.returnTo })} rel="nofollow external" role={props.role} aria-label={props.name} onClick={(e) => void go(e)}>
+      <Show when={props.icon ?? (props.logo && `logo-${props.provider}`)}>{(icon) => <Icon name={icon()} class="ui-i" />}</Show>
       <span class="ui-btn-text">{props.text ?? props.name}</span>
     </a>
   );

@@ -2,6 +2,7 @@
 // copy) and below a line the app's own. A drawer from the bottom for fingers, a menu at the button on a desktop, whose
 // bar already has the way back and Restart.
 import { createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
+import { signInEnabled } from '../account';
 import type { BackTo } from '../back';
 import { Icon } from '../Icon';
 import { createI18n } from '../i18n';
@@ -97,7 +98,7 @@ function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent)
           <Show when={props.edit}>{(edit) => <Button shape="tile" icon="pencil" onClick={then(() => edit()())}>{t('edit')}</Button>}</Show>
         </div>}</Show>
         <Resume />
-        <div class="ui-more-app"><For each={APP}>{(a) => <Button shape="tile" icon={a.icon} label={t(a.page)} sfx="open" onClick={then(() => props.onApp(a.page))} />}</For></div>
+        <div class="ui-more-app"><For each={APP.filter((a) => a.page !== 'leaderboard' || signInEnabled())}>{(a) => <Button shape="tile" icon={a.icon} label={t(a.page)} sfx="open" onClick={then(() => props.onApp(a.page))} />}</For></div>
       </div>
     </Show>
   );

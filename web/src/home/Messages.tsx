@@ -5,11 +5,10 @@
 import { useSearchParams } from '@solidjs/router';
 import { createEffect, createSignal, For, Match, Show, Switch, untrack } from 'solid-js';
 import {
-  playWithoutSignIn, providers, shouldAsk, shouldAskUsername, signedIn, signInEnabled, signInHref, skipUsername,
+  playWithoutSignIn, providers, shouldAsk, shouldAskUsername, signedIn, signInEnabled, skipUsername,
 } from '../shared/account';
-import { providerName, t as account } from '../shared/account-ui';
+import { providerName, SignInLink, t as account } from '../shared/account-ui';
 import { createI18n } from '../shared/i18n';
-import { ICONS } from '../shared/Icon';
 import { dismissInstall, offerInstall } from '../shared/InstallHint';
 import { pendingUpdate } from '../shared/pwa';
 import { Button } from '../shared/ui/Button';
@@ -80,16 +79,8 @@ export function Messages() {
       <Match when={shown() === 'username'}><Username /></Match>
       <Match when={shown() === 'ask'}>
         <Message icon="cloud" title={t('ask')} text={t('askText')} cross={t('without')} onClose={() => { setAgain(false); playWithoutSignIn(); }}>
-          {/* plain links: signing in leaves the app for the provider's page */}
           <div class="home-msg-signin">
-            <For each={providers()}>
-              {(p) => (
-                <a class="ui-btn ui-raised ui-pill" href={signInHref(p, { returnTo: '/' })} rel="nofollow external" aria-label={account('continueWith', { p: providerName(p) })}>
-                  <svg class="ui-i" aria-hidden="true"><use href={`${ICONS}#logo-${p}`} /></svg>
-                  <span class="ui-btn-text">{providerName(p)}</span>
-                </a>
-              )}
-            </For>
+            <For each={providers()}>{(p) => <SignInLink provider={p} returnTo="/" name={account('continueWith', { p: providerName(p) })} text={providerName(p)} logo />}</For>
           </div>
         </Message>
       </Match>
