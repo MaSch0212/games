@@ -348,7 +348,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
     const detach = attachInput(canvas, {
       renderer: () => renderer!, blocked, aim: () => aim, setAim, fire: () => void fire(), swap,
       key: (e) => {
-        if (help()) { if (closesHelp(e) && !overlayOpen()) { e.preventDefault(); closeHelp(); } return true; } // Enter: the focused button
+        if (help()) { if (closesHelp(e)) { e.preventDefault(); closeHelp(); } return true; } // Enter: the focused button
         if (overlayOpen() && !picking()) return true;
         if (e.ctrlKey || e.metaKey) { if (e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } return true; }
         if (e.altKey || win()) return true;

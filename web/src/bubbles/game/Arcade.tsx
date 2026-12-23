@@ -176,7 +176,7 @@ export function Arcade(props: { mode: Mode }) {
     const detach = attachInput(canvas, {
       renderer: () => renderer!, blocked, aim: () => aim, setAim, fire: () => void fire(), swap,
       key: (e) => {
-        if (help()) { if (closesHelp(e) && !overlayOpen()) { e.preventDefault(); closeHelp(); } return true; }
+        if (help()) { if (closesHelp(e)) { e.preventDefault(); closeHelp(); } return true; }
         if (overlayOpen()) return true;
         if (e.ctrlKey || e.metaKey || e.altKey || over()) return true;
         if ((e.key === 'r' || e.key === 'R') && rush) { e.preventDefault(); restart(); return true; }

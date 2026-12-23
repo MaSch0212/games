@@ -22,7 +22,7 @@ import { OverLevel } from '../../shared/play/OverLevel';
 import { PlayFrame, Tool, Value, type PlayLevel } from '../../shared/play/PlayFrame';
 import { ToolBubble } from '../../shared/play/ToolBubble';
 import { WinDialog, type WinProps } from '../../shared/play/WinDialog';
-import { overlayOpen } from '../../shared/ui/overlay';
+import { onTop, overlayOpen } from '../../shared/ui/overlay';
 import { Badges, Stars } from '../../shared/ui/Signs';
 import { GeneratingDialog } from '../GeneratingDialog';
 import { t, tr } from '../i18n';
@@ -328,7 +328,7 @@ export function Game(props: { level: GameLevel }) {
     setMusic('crates');
     renderer = createRenderer(canvas, stage, { crop: true, onFrame: pulse });
     const unbind = bindInput(canvas, {
-      front: () => (tutorial() ? 'tutorial' : generating() ? 'generating' : win() ? 'win' : overlayOpen() ? 'dialog' : 'board'),
+      front: () => (tutorial() ? 'tutorial' : generating() ? 'generating' : win() && onTop('.ui-win') ? 'win' : overlayOpen() ? 'dialog' : 'board'),
       move,
       togglePull,
       undo,

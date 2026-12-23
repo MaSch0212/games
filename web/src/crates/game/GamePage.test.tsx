@@ -6,6 +6,9 @@ import { reloadAccount } from '../../shared/account';
 import { setTesting } from '../state/testing';
 import { watchLayout } from '../../shared/layout';
 
+// the first start is over: its sound setup would lie over the level and keep the keys from it
+vi.hoisted(() => localStorage.setItem('games.soundSetup', 'done'));
+
 watchLayout();
 
 const level = (id: string, tier = 1) => ({ id, rows: ['########', '#@ $  .#', '########'], par: 4, score: 1, tier, label: tier >= 3 ? 'Hard' : 'Easy', mech: [] });
@@ -258,4 +261,33 @@ test('signed in, the win goes to the server before the results of others are ask
   await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 2000 });
   await vi.waitFor(() => expect(calls.at(-1)).toBe('results'));
   expect(calls.at(-2)).toBe('win');
+});
+
+test('R plays a won level again, but not while the list of how others did lies over the win', async () => {
+  localStorage.setItem('games.account.providers', '["google"]');
+  reloadAccount();
+  open('/crates/level/1');
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  right(4);
+  fireEvent.click(await screen.findByRole('button', { name: /How others did/ }, { timeout: 2000 }));
+  await screen.findByRole('dialog', { name: 'How others did' });
+  fireEvent.keyDown(document.activeElement!, { key: 'r' });
+  expect([moves(), screen.queryAllByRole('dialog').length]).toEqual(['4', 2]);
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  fireEvent.keyDown(document.activeElement!, { key: 'r' });
+  await vi.waitFor(() => expect([moves(), screen.queryByRole('dialog')]).toEqual(['0', null]));
+});
+
+test('the keys do nothing beneath a dialog of the app itself', async () => {
+  open('/crates/level/1');
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  const notice = document.body.appendChild(document.createElement('div')); // the beta's notice, the sound setup, …
+  notice.className = 'overlay';
+  try {
+    right(1);
+    expect(moves()).toBe('0');
+  } finally { notice.remove(); }
+  right(1);
+  expect(moves()).toBe('1');
 });

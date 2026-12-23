@@ -144,3 +144,15 @@ test('signed in, the win goes to the server before the results of others are ask
   await vi.waitFor(() => expect(calls.at(-1)).toBe('/api/bubbles/levels/test-won/results'));
   expect(calls.at(-2)).toBe('win');
 });
+
+test('the keys do nothing beneath a dialog of the app itself', () => {
+  open();
+  const notice = document.body.appendChild(document.createElement('div')); // the beta's notice, the sound setup, …
+  notice.className = 'overlay beta-notice';
+  try {
+    key(' '); key('r');
+    expect(plate()).toBe('9 left');
+  } finally { notice.remove(); }
+  key(' ');
+  expect(plate()).toBe('8 left');
+});

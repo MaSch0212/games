@@ -3,6 +3,9 @@ import { expect, test, vi } from 'vitest';
 import { App } from '../../App';
 import { save } from '../state/save';
 
+// the first start is over: its sound setup would lie over the level and keep the keys from it
+vi.hoisted(() => localStorage.setItem('games.soundSetup', 'done'));
+
 const ID = '11111111-1111-4111-8111-111111111111';
 const level = (id: string) => ({ id, rows: ['########', '#@ $  .#', '########'], par: 4, score: 1, tier: 1, label: 'Easy', mech: [] });
 

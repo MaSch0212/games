@@ -9,7 +9,7 @@ const KEYS: Record<string, Dir> = {
 const dirOf = (dx: number, dy: number): Dir => (Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
 
 export type InputHandlers = {
-  /** What is in front: the board, or a dialog. */
+  /** What is in front: the board, or a dialog (`win`: the win dialog itself, nothing over it). */
   front(): 'board' | 'tutorial' | 'generating' | 'win' | 'dialog';
   /** pull: Shift held, or pull mode on (the handler decides). */
   move(dir: Dir, pull?: boolean): void;

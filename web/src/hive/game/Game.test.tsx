@@ -153,3 +153,17 @@ test('signed in, the win goes to the server before the results of others are ask
   await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 3000 });
   await waitFor(() => expect(calls).toEqual(['win', `/api/hive/levels/${def.id}/results`]));
 });
+
+test('the keys do nothing beneath a dialog of the app itself', async () => {
+  size(1440, 900, false);
+  await open();
+  say(caps()[0], !!board.honey[caps()[0]]);
+  const notice = document.body.appendChild(document.createElement('div')); // the beta's notice, the sound setup, …
+  notice.className = 'overlay beta-notice';
+  try {
+    fireEvent.keyDown(window, { key: 'p' });
+    expect(button(/^Pause/).getAttribute('aria-pressed')).toBe('false');
+  } finally { notice.remove(); }
+  fireEvent.keyDown(window, { key: 'p' });
+  expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.getAttribute('aria-label'))).toEqual(['Resume']);
+});
