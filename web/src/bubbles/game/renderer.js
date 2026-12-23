@@ -117,8 +117,9 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   let pointer = null; // the mouse over the board, in canvas units: our own crosshair is drawn there
   let armed = null; // a power-up loaded in the cannon instead of its bubble: 'blast', 'fire' or 'wild'
   // the holiday (decorations, and the character's outfit, which Crates' paint.js draws)
-  const deco = holiday();
-  setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today()));
+  let deco = null;
+  const dressUp = () => { deco = holiday(); setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today())); };
+  dressUp();
   const crew = { pullT0: -1, hopT0: -1, bangT0: -1, aim: null, mood: null, moodT0: -1, partyEnd: 0 }; // the character beside the cannon (crew.js)
   let rewindT0 = -1e9, vhs = null;
   const sprites = new Map();
@@ -1485,8 +1486,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       }
       return best;
     },
-    /** Draws again: the hand or the character's outfit has changed. */
-    dress() { setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today())); if (idle()) draw(); },
+    /** Draws again: the hand, the character's outfit or the holiday's looks (switched on or off) have changed. */
+    dress() { dressUp(); if (idle()) draw(); },
     /** A shot on its way ends without a sound; what waits for it goes on, and has to see for itself that the board is gone. */
     destroy() {
       cancelAnimationFrame(raf); clearTimeout(idleTimer); raf = idleTimer = -1; observer?.disconnect(); offTheme();

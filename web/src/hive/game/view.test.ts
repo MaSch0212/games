@@ -1,5 +1,7 @@
 // Where the renderer puts the comb: in the room between what lies over it, and movable far enough to get any cell there.
 import { expect, test } from 'vitest';
+import { previewHoliday, setHolidaysOn } from '../../shared/holiday';
+import { deco, outfit } from '../../crates/game/paint.js';
 import { parse } from '../core/rules.js';
 import { LEVELS } from '../levels';
 import { createRenderer } from './renderer.js';
@@ -77,4 +79,21 @@ test('the editor frames the whole board under a card that lies over its top', ()
   r.frameView(board.pos, 100);
   for (const [x, y] of cells(r)) { expect(x).toBeGreaterThan(0); expect(x).toBeLessThan(390); expect(y).toBeGreaterThan(160); expect(y).toBeLessThan(770); }
   r.destroy();
+});
+
+test('dressed anew, the board follows the holiday switch: looks, outfit and place', () => {
+  previewHoliday('christmas');
+  try {
+    const r = show(1440, 900), festive = cells(r);
+    expect([deco(), outfit()]).toEqual(['christmas', 'santa']);
+    setHolidaysOn(false);
+    r.dress();
+    expect([deco(), outfit()]).toEqual([null, null]);
+    const plain = show(1440, 900);
+    expect(cells(r)).toEqual(cells(plain));
+    setHolidaysOn(true);
+    r.dress();
+    expect(cells(r)).toEqual(festive);
+    r.destroy(); plain.destroy();
+  } finally { setHolidaysOn(true); previewHoliday(null); }
 });

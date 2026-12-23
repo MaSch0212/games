@@ -460,7 +460,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
         <WinDialog {...w} confetti="honey" pim={wardrobe.worn() ? undefined : { hat: drawHat }} others={others} level={named(props.full)} back={way} again={restart}
           next={props.onNext ? { name: props.nextLabel ?? t('nextLevel'), onNext: props.onNext } : undefined} />
       )}</Show>
-      <Show when={over()}>{(p) => <OverLevel page={p()} game="hive" onClose={() => setOver(null)} />}</Show>
+      <Show when={over()}>{(p) => <OverLevel page={p()} game="hive" onClose={() => { setOver(null); renderer?.dress(); }} />}</Show>
       <Show when={help()} keyed>
         {(h) => <HelpDialog basics={h.basics} feats={h.feats} examples={h.examples} taught={taught()} much={h.much} review={h.review} at={h.at} onClose={closeHelp} />}
       </Show>

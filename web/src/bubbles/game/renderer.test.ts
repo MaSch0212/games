@@ -1,4 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { deco, outfit } from '../../crates/game/paint.js';
+import { previewHoliday, setHolidaysOn } from '../../shared/holiday';
 import { setLeftHanded } from '../../shared/prefs';
 import { initialState, loadLevel } from '../core/engine.js';
 import { createRenderer } from './renderer.js';
@@ -62,4 +64,16 @@ test('a point on the cannon is told apart', () => {
   expect(r.pointAt(size().x, size().y).cannon).toBe(true);
   expect(r.pointAt(size().x, size().y - 4 * size().unit).cannon).toBe(false);
   r.destroy();
+});
+
+test('dressed anew, the board follows the holiday switch', () => {
+  previewHoliday('christmas');
+  try {
+    const { r } = board(900, 700);
+    expect([deco(), outfit()]).toEqual(['christmas', 'santa']);
+    setHolidaysOn(false);
+    r.dress();
+    expect([deco(), outfit()]).toEqual([null, null]);
+    r.destroy();
+  } finally { setHolidaysOn(true); previewHoliday(null); }
 });

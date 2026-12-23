@@ -171,8 +171,14 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   const fitMost = () => (opts.help ? Math.min(FIT_HELP, W * HELP_OF) : opts.silent ? FIT_SMALL : FIT_MAX);
   let C = PALETTE[theme()];
   // the help cards' small boards stay plain: they show what a cell means
-  const deco = opts.silent ? null : holiday();
-  setDeco(holiday(), wardrobe.worn(), holiday() === 'christmas' && christmasDays(today())); // Pim's outfit (shared)
+  let deco = null;
+  /** The holiday's looks and Pim's outfit (shared), as they are now. */
+  function dressUp() {
+    const h = holiday();
+    deco = opts.silent ? null : h;
+    setDeco(h, wardrobe.worn(), h === 'christmas' && christmasDays(today()));
+  }
+  dressUp();
 
   // board units: a hexagon's radius is 1; the cells' middles and outlines come from the board's tiling (core/tilings)
   let centres = null, outlines = null;
@@ -1074,6 +1080,13 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       if (tip?.wrong && !t?.wrong) pim.calmT0 = reducedMotion ? -1 : performance.now();
       lookIn(!!t?.wrong);
       tip = t; dirty = true; loop();
+    },
+    /** Draws again: Pim's outfit has changed, or the holiday's looks are switched on or off. */
+    dress() {
+      const was = deco;
+      dressUp();
+      if (deco !== was) { sprites.clear(); if (zoom === 1) place(); else clampView(); } // (Pim's ledge is longer at a holiday)
+      dirty = true; loop();
     },
     /** Left-handed (true): Pim in the lower right corner. */
     setMirror(m) { m = !!m; if (m === mirror) return; mirror = m; if (zoom === 1) place(); else clampView(); dirty = true; loop(); },

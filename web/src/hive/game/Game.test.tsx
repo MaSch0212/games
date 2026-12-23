@@ -14,11 +14,11 @@ import { save } from '../state/save';
 import { reloadAccount } from '../../shared/account';
 import { Dialog } from '../../shared/ui/Dialog';
 
-const drawn = vi.hoisted(() => ({ hit: null as unknown, hidden: false, tip: null as null | { wrong?: boolean } }));
+const drawn = vi.hoisted(() => ({ hit: null as unknown, hidden: false, tip: null as null | { wrong?: boolean }, dressed: 0 }));
 vi.mock('./renderer.js', async (all) => ({
   ...(await all<object>()),
   createRenderer: () => new Proxy({
-    hitAt: () => drawn.hit, setHidden: (h: boolean) => { drawn.hidden = h; }, setTip: (v: null) => { drawn.tip = v; },
+    hitAt: () => drawn.hit, setHidden: (h: boolean) => { drawn.hidden = h; }, setTip: (v: null) => { drawn.tip = v; }, dress: () => { drawn.dressed++; },
     signBox: () => ({ left: 10, top: 700, right: 120, bottom: 748 }), tipBoxes: () => [], behind: () => false,
   } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? (() => {}) }),
 }));
@@ -34,7 +34,7 @@ beforeEach(() => {
   progress.clear(def.id);
   for (const f of ['basic', 'total', ...featuresOn(board, def), ...examplesFor(techniquesOf(board), () => false).map((e: { tech: string; id: string }) => exampleKey(e.tech, e.id))]) save.markSeen(f);
   vi.spyOn(document, 'hasFocus').mockReturnValue(true);
-  Object.assign(drawn, { hit: null, hidden: false, tip: null });
+  Object.assign(drawn, { hit: null, hidden: false, tip: null, dressed: 0 });
   size(390, 844, true);
 });
 afterEach(() => { cleanup(); setTesting(false); });
@@ -181,4 +181,14 @@ test('a key held down works once: Escape that closed More does not pause, R does
   fireEvent.keyDown(window, { key: 'r' });
   fireEvent.keyDown(window, { key: 'r', repeat: true });
   button(/^Sure\?/); // it still asks
+});
+
+test('back from the settings the board is dressed anew: an outfit or the holiday switch may have changed', async () => {
+  await open();
+  fireEvent.click(button('More'));
+  fireEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+  const settings = await screen.findByRole('dialog');
+  expect(drawn.dressed).toBe(0);
+  fireEvent.keyDown(settings, { key: 'Escape' });
+  await waitFor(() => expect(drawn.dressed).toBe(1));
 });
