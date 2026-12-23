@@ -1,0 +1,15 @@
+.ui-holiday-edge { position: absolute; z-index: 1; left: -1px; right: -1px; top: -25px; height: 38px; pointer-events: none; }
+.ui-holiday-edge svg, .ui-holiday-top svg { display: block; }
+/* the snow lies round the card's corners */
+.ui-holiday-snow { overflow: hidden; border-radius: 0 0 9px 9px; clip-path: inset(11px 0 0 round 12px 12px 9px 9px); }
+.ui-holiday-web { position: absolute; right: 1px; top: 25px; }
+.ui-holiday-spider { transform-origin: 31px 0; animation: ui-holiday-swing 5s ease-in-out infinite; }
+@keyframes ui-holiday-swing { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) translateY(5px); } }
+
+.ui-holiday-top { position: absolute; z-index: 0; left: 0; right: 0; top: env(safe-area-inset-top); height: 34px; pointer-events: none; }
+.ui-holiday-bulb { animation: ui-holiday-glow 4.2s ease-in-out infinite; }
+@keyframes ui-holiday-glow { 0%, 60%, 100% { opacity: 1; } 80% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .ui-holiday-spider, .ui-holiday-bulb { animation: none; } }
+
+/* a holiday's own card: Card with class="ui-holiday-card" and data-holiday around it or on it */
+.ui-card.ui-holiday-card { color: var(--ui-holiday-ink); background: linear-gradient(120deg, var(--ui-holiday-top), var(--ui-holiday-bottom)); border-color: var(--ui-holiday-line); }

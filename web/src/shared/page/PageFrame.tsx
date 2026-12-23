@@ -11,6 +11,7 @@ import { stepTo } from '../ui/Choice';
 import { fitScale } from '../ui/FixedValue';
 import { Menu, MenuItem } from '../ui/Menu';
 import { BackButton } from './BackButton';
+import { HolidayTop } from './HolidayEdge';
 import '../ui/base.css';
 import './page-frame.css';
 
@@ -88,6 +89,7 @@ export function PageFrame(props: {
   return (
     <main class={`ui-page ${props.class ?? ''}`.trim()} classList={{ 'ui-page-tabbed': !!tabs() }}>
       <header class="ui-bar">
+        <HolidayTop />
         <div class="ui-bar-start">
           <Show when={props.back}>{(b) => <BackButton {...b()} />}</Show>
           <h1 class="ui-title"><span>{props.title}</span><Show when={props.mark}><small class="ui-mark">{props.mark}</small></Show></h1>

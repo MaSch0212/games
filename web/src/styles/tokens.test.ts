@@ -6,7 +6,7 @@ const dark = cssVars(css, ':root'), light = cssVars(css, ':root[data-theme="ligh
 
 test('light changes only variables that dark has, and every colour that differs', () => {
   expect(Object.keys(light).filter((k) => !(k in dark))).toEqual([]);
-  const same = ['--ui-gold-edge', '--ui-gold-top', '--ui-on-accent', '--ui-on-danger', '--ui-red-bottom', '--ui-red-line', '--ui-red-top'];
+  const same = ['--ui-gold-edge', '--ui-gold-top', '--ui-holiday-ink', '--ui-on-accent', '--ui-on-danger', '--ui-red-bottom', '--ui-red-line', '--ui-red-top'];
   expect(Object.keys(dark).filter((k) => /#|rgba/.test(dark[k]) && !(k in light)).sort()).toEqual(same);
 });
 

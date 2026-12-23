@@ -29,6 +29,7 @@
   --ui-panel-top: #2b3350; --ui-panel-bottom: #1e2330; --ui-panel-line: #4a5574; /* dialogs, menus, drawers, messages */
   --ui-bar-top: #262d44; --ui-bar-bottom: #1c2131; --ui-bar-line: #333c55; /* the bar on top of larger screens */
   --ui-title-1: #ffd24a; --ui-title-2: #ff9f43; --ui-title-3: #ff7b9c; --ui-title-4: #c58bff; /* a page's title */
+  --ui-holiday-ink: #ffffff; /* on a holiday's own card, in both themes; the card's colours: end of the file */
   --ui-veil: rgba(8, 10, 16, 0.72); --ui-veil-menu: rgba(8, 10, 16, 0.5);
   --ui-note-top: #3a3226; --ui-note-bottom: #2a2622; --ui-note-line: #6a5a3a; --ui-note-text: #fff0d6; --ui-note-text-2: #dccfb6;
   --ui-skeleton: #262d40;
@@ -90,4 +91,27 @@
   --ui-shadow-card: 0 14px 28px rgba(20, 30, 60, 0.17);
   --ui-shadow-panel: 0 16px 40px rgba(20, 30, 60, 0.25);
   --ui-shine: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* the colours of a holiday's own card (shared/page/HolidayEdge.tsx) */
+[data-holiday="christmas"] {
+  --ui-holiday-top: #8c2033; --ui-holiday-bottom: #4d1527; --ui-holiday-line: #b8485c;
+}
+[data-holiday="newyear"] {
+  --ui-holiday-top: #2f3f7d; --ui-holiday-bottom: #161b3d; --ui-holiday-line: #c9a24a;
+}
+[data-holiday="easter"] {
+  --ui-holiday-top: #2f7048; --ui-holiday-bottom: #1c4530; --ui-holiday-line: #64b57c;
+}
+[data-holiday="carnival"] {
+  --ui-holiday-top: #7b2fa0; --ui-holiday-bottom: #3a1a68; --ui-holiday-line: #f0b030;
+}
+[data-holiday="valentine"] {
+  --ui-holiday-top: #a8325a; --ui-holiday-bottom: #5c1a3c; --ui-holiday-line: #ff8fb1;
+}
+[data-holiday="halloween"] {
+  --ui-holiday-top: #5b3478; --ui-holiday-bottom: #2c1a45; --ui-holiday-line: #9a6cc4;
+}
+[data-holiday="aprilfools"] {
+  --ui-holiday-top: #276368; --ui-holiday-bottom: #183f43; --ui-holiday-line: #7fd6d0;
 }

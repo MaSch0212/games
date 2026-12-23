@@ -25,6 +25,8 @@ import { Pim } from '../ui/Pim';
 import { OfflineLine, StateCard } from '../ui/StateCard';
 import { BackButton } from '../page/BackButton';
 import { PageFrame } from '../page/PageFrame';
+import { HolidayEdge, HolidayTop } from '../page/HolidayEdge';
+import { HOLIDAYS, HOLIDAY_ICON } from '../holiday';
 import './ui-page.css';
 
 const SECTIONS: { name: string; view: () => JSX.Element }[] = [
@@ -166,6 +168,12 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
     );
   } },
   { name: 'PageFrame, BackButton', view: () => <div class="ui-page-row"><BackButton href="/" label="Games" /><Button href="/dev/ui?page=1">A whole page in the frame</Button></div> },
+  { name: 'HolidayEdge', view: () => (
+    <div class="ui-page-holidays">
+      <div class="ui-page-lights"><HolidayTop on="christmas" /></div>
+      <For each={HOLIDAYS}>{(h) => <><Card lit label={h} edge={<HolidayEdge on={h} />}><b>Next up</b><br />Level 60</Card><div data-holiday={h}><Card href="/dev/ui" class="ui-holiday-card">{HOLIDAY_ICON[h]} {h}</Card></div></>}</For>
+    </div>
+  ) },
 ];
 
 /** A whole page in the frame: /dev/ui?page */
@@ -176,7 +184,7 @@ function Example() {
     <PageFrame title="Crates" mark="Beta" back={{ href: '/', label: detectLang() === 'de' ? 'Spiele' : 'Games' }} tab={tab()} onTab={setTab}
       tabs={['levels', 'challenges', 'endless', 'workshop'].map((id, i) => ({ id, name: names[i], icon: ['layout-grid', 'trophy', 'infinity', 'hammer'][i], dot: i === 1 ? 'Today’s challenge is waiting' : undefined }))}
       more={[{ icon: 'help', name: 'Help', onClick: () => {} }, { icon: 'settings', name: 'Settings', href: '/settings' }, { icon: 'medal', name: 'Achievements', href: '/achievements' }, { icon: 'podium', name: 'Leaderboard', href: '/leaderboard' }]}
-      aside={<><Card label="Next up" lit><b>Next up</b><br />Level 60<br /><br /><Button kind="gold" icon="play">Play</Button></Card><Card href="/crates" label="Today">Today’s challenge</Card></>}>
+      aside={<><Card label="Next up" lit edge={<HolidayEdge />}><b>Next up</b><br />Level 60<br /><br /><Button kind="gold" icon="play">Play</Button></Card><Card href="/crates" label="Today">Today’s challenge</Card></>}>
       <Show when={tab() === 'levels'} fallback={<StateCard mood="looking" title="Nothing here in this example" />}>
         <div class="ui-page-tiles"><For each={Array.from({ length: 200 }, (_, i) => i + 1)}>{(n) => <Button shape="tile">{n}</Button>}</For></div>
       </Show>

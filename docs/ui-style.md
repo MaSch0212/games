@@ -234,6 +234,13 @@ into `corner` as round buttons where there is nothing else.
 
 The way back. `PageFrame` has it; a play area or an editor places it itself, top left.
 
+### `HolidayEdge`
+
+What a holiday puts on the edge of the page's first card: `<Card edge={<HolidayEdge />}>`. It follows the date and the player's switch by itself;
+`on` shows another one. Keep 14 px free below the card's top edge, and 24 px above it. `PageFrame` hangs up `HolidayTop`, the lights at Christmas.
+A holiday's own card (its levels): `<Card class="ui-holiday-card">` with `data-holiday` on it or around it; its colours stand at the end of
+`tokens.css`. A new holiday needs a picture in `EDGE` and its three colours; `HolidayEdge.test.tsx` fails without them.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and

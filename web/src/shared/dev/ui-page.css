@@ -6,3 +6,5 @@
 .ui-page-box { padding: 8px 12px; border-radius: 12px; background: var(--ui-sunken); }
 .ui-page-stack { display: grid; gap: 12px; }
 .ui-page-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 10px; }
+.ui-page-holidays { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px 16px; padding-top: 24px; }
+.ui-page-lights { position: relative; height: 40px; grid-column: 1 / -1; }

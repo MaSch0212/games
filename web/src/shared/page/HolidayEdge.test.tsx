@@ -1,0 +1,39 @@
+import { render } from '@solidjs/testing-library';
+import { expect, test } from 'vitest';
+import css from '../../styles/tokens.css?raw';
+import { contrast, cssVars } from '../../test/contrast';
+import { HOLIDAYS } from '../holiday';
+import { HolidayEdge, HolidayTop } from './HolidayEdge';
+
+const QUIET = ['aprilfools'];
+
+test.each(HOLIDAYS.filter((h) => !QUIET.includes(h)))('%s lies on the edge, and only to look at', (h) => {
+  const { container } = render(() => <HolidayEdge on={h} />);
+  const el = container.querySelector('.ui-holiday-edge')!;
+  expect(el.getAttribute('aria-hidden')).toBe('true');
+  expect(el.querySelector('svg')).toBeTruthy();
+});
+
+test('nothing on April Fools’ Day, and nothing without a holiday', () => {
+  expect(render(() => <HolidayEdge on="aprilfools" />).container.innerHTML).toBe('');
+  expect(render(() => <HolidayEdge on={null} />).container.innerHTML).toBe('');
+});
+
+test('two edges on one page do not share their patterns’ names', () => {
+  const { container } = render(() => <><HolidayEdge on="christmas" /><HolidayEdge on="christmas" /></>);
+  const ids = [...container.querySelectorAll('pattern')].map((p) => p.id);
+  expect(ids.length).toBeGreaterThan(1);
+  expect(new Set(ids).size).toBe(ids.length);
+  for (const p of ids) expect(container.innerHTML).toContain(`url(#${p})`);
+});
+
+test('the lights hang along the top at Christmas only', () => {
+  expect(render(() => <HolidayTop on="christmas" />).container.querySelector('svg')).toBeTruthy();
+  expect(render(() => <HolidayTop on="easter" />).container.innerHTML).toBe('');
+});
+
+test.each(HOLIDAYS)('the card of %s can be read', (h) => {
+  const v = cssVars(css, `[data-holiday="${h}"]`);
+  const ink = cssVars(css, ':root')['--ui-holiday-ink'];
+  for (const c of ['--ui-holiday-top', '--ui-holiday-bottom']) expect(contrast(ink, v[c])).toBeGreaterThanOrEqual(4.5);
+});
