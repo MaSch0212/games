@@ -8,7 +8,9 @@ test('a level in play comes back, for its own game only', () => {
   kept('crates').store('a', { moves: 'rrU' });
   expect(kept('crates').load('a', same)).toEqual({ moves: 'rrU' });
   expect(kept('bubbles').load('a', same)).toBeNull();
+  expect(kept('crates').has('a')).toBe(true);
   kept('crates').clear('a');
+  expect(kept('crates').has('a')).toBe(false);
   expect(kept('crates').load('a', same)).toBeNull();
 });
 

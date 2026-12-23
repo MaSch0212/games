@@ -23,6 +23,8 @@ export function kept(game: string) {
       if (made == null) clear(id);
       return made;
     },
+    /** Whether the level was left in the middle. */
+    has: (id: string) => read().some(([k]) => k === id),
     store(id: string, data: unknown) { write([...without(id), [id, data]]); },
     clear,
   };

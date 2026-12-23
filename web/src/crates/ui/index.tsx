@@ -1,5 +1,6 @@
 // Crates in the shared overview (shared/hub/game.ts).
 import type { HubGame } from '../../shared/hub/game';
+import { kept } from '../../shared/play/kept';
 import { HolidayCard } from '../../shared/hub/Holidays';
 import { TutorialDialog } from '../game/TutorialDialog';
 import { RULES } from '../game/TutorialScene';
@@ -18,12 +19,15 @@ import { levels } from './levels';
 import { workshop } from './workshop';
 import { YearReview } from './YearReview';
 
+const play = kept('crates');
+
 export const crates: HubGame = {
   id: 'crates', title: 'Crates', path: '/crates',
   badges: { first: t('flawless'), second: t('optimal'), notSecond: t('hubNotOptimal'), goSecond: t('hubGoOptimal') },
   done: save.isDone,
   result: (l) => (save.isDone(l) ? { stars: save.starsOf(l), tip: save.assisted(l.id), first: save.flawless(l.id), second: save.optimal(l.id) } : null),
   tier: (l) => ({ tier: l.tier, name: tr('label.', l.label) }),
+  inPlay: (l) => play.has(l.id),
   picture: (l) => levelPicture(l.rows, 300, 220),
   missing,
   levels,

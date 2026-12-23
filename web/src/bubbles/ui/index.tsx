@@ -2,6 +2,7 @@
 import { testing } from '../../crates/state/testing';
 import { now } from '../../shared/holiday';
 import type { HubGame } from '../../shared/hub/game';
+import { kept } from '../../shared/play/kept';
 import { HolidayCard } from '../../shared/hub/Holidays';
 import { CHAPTERS } from '../core/features.js';
 import { HelpDialog } from '../game/HelpDialog';
@@ -20,12 +21,15 @@ import { ZenMoved } from './ZenMoved';
 /** The special bubbles, the fireflies and the power meter, in the order the campaign brings them. */
 const HELP_FEATURES = CHAPTERS.filter((c) => c !== 'basics');
 
+const play = kept('bubbles');
+
 export const bubbles: HubGame = {
   id: 'bubbles', title: t('title'), mark: t('beta'), path: '/bubbles',
   badges: { first: t('flawless'), second: t('optimal'), notSecond: t('hubNotOptimal'), goSecond: t('hubGoOptimal') },
   done: save.isDone,
   result: (l) => (save.isDone(l) ? { stars: save.starsOf(l), first: save.flawless(l.id), second: save.optimal(l.id) } : null),
   tier: (l) => ({ tier: l.tier, name: tr('label.', l.label) }),
+  inPlay: (l) => play.has(l.id),
   picture: (l) => levelPicture(l, 280),
   missing,
   levels: () => ({ list: () => LEVELS, state: () => 'ok', retry: () => {}, playable: (i) => testing() || save.isPlayable(LEVELS, i), next: () => save.nextUp(LEVELS) }),
