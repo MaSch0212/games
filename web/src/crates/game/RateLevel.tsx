@@ -12,14 +12,14 @@ export function RateLevel(props: { level: LevelDef }) {
     setVote(stars);
   };
   return (
-    <div class="rate" role="group" aria-label={t('rate.title')}>
-      <div class="muted" aria-live="polite">{t(vote() ? 'rate.thanks' : 'rate.title')}</div>
-      <div class="rate-stars">
+    <div class="crates-rate" role="group" aria-label={t('rate.title')}>
+      <div aria-live="polite">{t(vote() ? 'rate.thanks' : 'rate.title')}</div>
+      <div class="crates-rate-stars">
         <For each={[1, 2, 3, 4, 5]}>
           {(n) => (
             <button type="button" classList={{ on: n <= vote() }} disabled={vote() > 0} aria-pressed={n === vote()}
               aria-label={t('rate.give', { n })} onClick={() => give(n)}>
-              <svg class="star" aria-hidden="true"><use href={`${ICONS}#star`} /></svg>
+              <svg aria-hidden="true"><use href={`${ICONS}#star`} /></svg>
             </button>
           )}
         </For>

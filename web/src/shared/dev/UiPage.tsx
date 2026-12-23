@@ -145,7 +145,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
   { name: 'Bubble', view: () => (
     <div class="ui-page-row">
       <Bubble icon="lightbulb" kind="tip" at={40} onClose={() => {}}>Push the box to the right wall first.</Bubble>
-      <Bubble icon="alert" kind="bad" at={280} point="up" action={{ name: 'Undo', icon: 'undo-2', onClick: () => {} }} onClose={() => {}}>This box can no longer reach a target.</Bubble>
+      <Bubble icon="alert" kind="bad" at={280} point="up" actions={[{ name: 'Undo', icon: 'undo-2', kind: 'gold', onClick: () => {} }]} onClose={() => {}}>This box can no longer reach a target.</Bubble>
       <Bubble icon="info" at={28} point="left" onClose={() => {}}>No more tips for this level.</Bubble>
     </div>
   ) },

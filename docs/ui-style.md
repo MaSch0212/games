@@ -201,8 +201,8 @@ happens. `danger` only for what cannot be undone. Do not ask when it can be undo
 
 ### `Bubble`
 
-A message about the board or a button, over the board, never beside it (nothing moves). `tip`, `bad` (stuck, not possible) or `plain`; one short
-text, at most one `action`. It never takes the focus and is read out by itself. What has to be answered is a `Question`.
+A message about the board or a button, over the board, never beside it (nothing moves). `tip`, `bad` (stuck, not possible), `help` (what a sign means)
+or `plain`; one short text, at most two `actions`. It never takes the focus and is read out by itself. What has to be answered is a `Question`.
 
 ### `Pim`
 
@@ -257,6 +257,15 @@ are a `Bubble` at their button. An example: `/dev/ui?play=1` (`&pad`, `&tools=3`
 
 More: the level's own things first, the app's below the line. A drawer for fingers, a menu on a desktop, whose bar has Restart already.
 `PlayFrame` opens it. A game adds lines to `goals`, never a new kind of content.
+
+### `ToolBubble`
+
+A `Bubble` at its tool in a play area: `anchor` is the tool, and it finds its place in every layout. A tap on the tool closes and opens it again
+(`pressed`), a move in the game closes it.
+
+### `ArrowPad`
+
+Arrow buttons for `PlayFrame`'s `pad`, on when the player wants them (`dpadShown()`). A press steps, holding walks on.
 
 ### `Others`
 

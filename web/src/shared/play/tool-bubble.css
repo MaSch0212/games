@@ -1,0 +1,2 @@
+.ui-tool-bubble { position: fixed; z-index: 3; width: min(336px, 100vw - 24px); }
+.ui-tool-bubble .ui-bubble { width: 100%; }

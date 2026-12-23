@@ -26,14 +26,28 @@ const SWAY_MS = 900, HORN_MS = 800, EGG_MS = 700;
 
 export const reducedMotion = REDUCED;
 
+/** How much of an outer wall is left out where it holds nothing, in tiles: the room gets the space. */
+const CROP = 0.43;
+/** The sides of a level whose outermost row or column is nothing but wall: no part of the room, no laser emitter. */
+export function cropOf(L, inside) {
+  const plain = (n, cell) => { for (let i = 0; i < n; i++) { const k = cell(i); if (inside.has(k) || L.emit[k] >= 0) return 0; } return CROP; };
+  return {
+    left: plain(L.h, (y) => y * L.w), right: plain(L.h, (y) => y * L.w + L.w - 1),
+    top: plain(L.w, (x) => x), bottom: plain(L.w, (x) => (L.h - 1) * L.w + x),
+  };
+}
+
 /**
- * Draws a level on `canvas`, sized to fit `stage`. Does nothing visible without a 2D context. `opts.onFrame(ms)` is
+ * Draws a level on `canvas`, sized to fit `stage`. Does nothing visible without a 2D context. `opts.crop`: outer walls that hold nothing are cropped, and the room
+ * fills the stage (its shadow runs over the edge). `opts.onFrame(ms)` is
  * called after every frame drawn: the page times its own small animations by the board's frames, so that the screen
  * is not updated more often than the board is.
  */
 export function createRenderer(canvas, stage, opts = {}) {
   const ctx = canvas.getContext('2d');
   let L = null, S = null, tile = 32, pad = 10, inside = new Set(), won = false, stuck = false;
+  let ox = 10, oy = 10; // where the level's first cell starts on the canvas
+  let box = [0, 0, 0, 0, 0]; // what is shown of the level: x, y, width, height, and the radius of its corners (cropped)
   let walls = [];   // [k, neighbour bits] of the walls that border the room (others are not drawn)
   let bg = null;    // the floor and walls, drawn once per size
   let anim = null;  // { t0, dur, total, path, pEnd, tele, box, push }
@@ -146,20 +160,23 @@ function paintBackground() {
   if (!g) return;
   use(g);
   setClock(0);
-  g.setTransform(dpr, 0, 0, dpr, dpr * pad, dpr * pad);
+  g.setTransform(dpr, 0, 0, dpr, dpr * ox, dpr * oy);
   const t = tile;
   // the room's shadow on the page
   g.save();
   // it must end inside the margin around the room (pad, 0.35 tiles), or the canvas edge cuts it off; shadows are in
   // device pixels, whatever the transform
   g.shadowColor = document.documentElement.dataset.theme === 'light' ? 'rgba(30, 40, 70, 0.3)' : 'rgba(0, 0, 0, 0.55)';
-  g.shadowBlur = t * 0.2 * dpr; g.shadowOffsetY = t * 0.08 * dpr;
+  const off = 1e4; // the room is drawn far off the canvas: only its shadow falls on it
+  g.shadowBlur = t * 0.2 * dpr; g.shadowOffsetY = t * 0.08 * dpr; g.shadowOffsetX = off * dpr;
+  g.translate(-off, 0);
   g.fillStyle = '#10131c';
   g.beginPath();
-  for (const k of inside) g.rect(cellX(k), cellY(k), t, t);
-  for (const [k] of walls) g.rect(cellX(k), cellY(k), t, t);
+  for (const k of inside) cellPath(g, k);
+  for (const [k] of walls) cellPath(g, k);
   g.fill();
   g.restore();
+  clipBox(g);
   for (const k of inside) {
     const x = k % L.w, y = (k / L.w) | 0;
     if (L.kind[k] === K.ICE) drawIce(x * t, y * t, t, x + y, nb[k]);
@@ -513,13 +530,27 @@ function spawnFireworks(stars, cw, ch, mx, my) {
   }
 }
 
+// The part of a cell that is shown, as part of the path: whatever a crop leaves of it.
+function cellPath(g, k) {
+  const x0 = Math.max(cellX(k), box[0]), y0 = Math.max(cellY(k), box[1]);
+  g.rect(x0, y0, Math.min(cellX(k) + tile, box[0] + box[2]) - x0, Math.min(cellY(k) + tile, box[1] + box[3]) - y0);
+}
+function clipBox(g) { if (opts.crop) { g.beginPath(); g.roundRect(...box); g.clip(); } }
+
 function resize() {
   if (!L) return;
-  const fit = Math.floor(Math.min(stage.clientWidth / (L.w + 0.7), stage.clientHeight / (L.h + 0.7)));
-  tile = Math.max(12, Math.min(64, fit));
+  const c = opts.crop ? cropOf(L, inside) : { left: 0, right: 0, top: 0, bottom: 0 }, margin = opts.crop ? 0 : 0.7;
+  const across = L.w - c.left - c.right, down = L.h - c.top - c.bottom;
+  const fit = Math.floor(Math.min(stage.clientWidth / (across + margin), stage.clientHeight / (down + margin)));
+  tile = Math.max(12, Math.min(opts.crop ? 84 : 64, fit));
   pad = Math.round(tile * 0.35);
+  const cut = (n) => Math.round(n * tile);
+  ox = pad - cut(c.left); oy = pad - cut(c.top);
+  // at the edges of a phone's screen the walls simply go on: no round corners there
+  const round = opts.crop && c.left && c.right && c.top && c.bottom && tile * across < stage.clientWidth - 6 ? Math.min(14, tile * 0.2) : 0;
+  box = [cut(c.left), cut(c.top), tile * L.w - cut(c.left) - cut(c.right), tile * L.h - cut(c.top) - cut(c.bottom), round];
   const dpr = pixelRatio();
-  const cw = tile * L.w + 2 * pad, ch = tile * L.h + 2 * pad;
+  const cw = box[2] + 2 * pad, ch = box[3] + 2 * pad;
   canvas.style.width = cw + 'px';
   canvas.style.height = ch + 'px';
   canvas.width = cw * dpr;
@@ -549,12 +580,12 @@ function paintHalo() {
   if (!g) return;
   const off = 1e4; // the room is drawn far off the canvas: only its glow falls on it
   for (const [blur, col] of [[14, 'rgba(255, 92, 92, 0.55)'], [3, '#ff5c5c']]) {
-    g.setTransform(dpr, 0, 0, dpr, dpr * (HALO + pad - off), dpr * (HALO + pad));
+    g.setTransform(dpr, 0, 0, dpr, dpr * (HALO + ox - off), dpr * (HALO + oy));
     g.shadowColor = col; g.shadowBlur = blur * dpr; g.shadowOffsetX = off * dpr;
     g.fillStyle = '#000';
     g.beginPath();
-    for (const k of inside) g.rect(cellX(k), cellY(k), tile, tile);
-    for (const [k] of walls) g.rect(cellX(k), cellY(k), tile, tile);
+    for (const k of inside) cellPath(g, k);
+    for (const [k] of walls) cellPath(g, k);
     g.fill();
   }
 }
@@ -706,7 +737,7 @@ function draw() {
   const t = tile;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(dpr, 0, 0, dpr, dpr * pad, dpr * pad);
+  ctx.setTransform(dpr, 0, 0, dpr, dpr * ox, dpr * oy);
   ctx.save();
 
   // the level drops in tile by tile, along the diagonals
@@ -731,10 +762,10 @@ function draw() {
     ctx.restore();
   };
   if (bg) {
-    if (!intro) ctx.drawImage(bg, -pad, -pad, canvas.width / dpr, canvas.height / dpr);
+    if (!intro) ctx.drawImage(bg, -ox, -oy, canvas.width / dpr, canvas.height / dpr);
     else {
       const piece = (k) => withIntro(k % L.w, (k / L.w) | 0, () =>
-        ctx.drawImage(bg, (cellX(k) + pad) * dpr, (cellY(k) + pad) * dpr, t * dpr, t * dpr, cellX(k), cellY(k), t, t));
+        ctx.drawImage(bg, (cellX(k) + ox) * dpr, (cellY(k) + oy) * dpr, t * dpr, t * dpr, cellX(k), cellY(k), t, t));
       for (const k of inside) piece(k);
       for (const [k] of walls) piece(k);
     }
@@ -958,7 +989,14 @@ function draw() {
   // the snow on a wall's top edge reaches into the tile behind it: drawn just in front of what stands there
   if (deco() === 'christmas') for (const [k, nb] of walls) if (!(nb & W_UP)) {
     const x = k % L.w, y = (k / L.w) | 0;
-    standing.push([y * t + 0.5, x * t, () => withIntro(x, y, () => drawWallSnow(x * t, y * t, t, nb))]);
+    // on a cropped wall it lies on the edge that is shown
+    standing.push([y * t + 0.5, x * t, () => withIntro(x, y, () => {
+      if (!opts.crop) { drawWallSnow(x * t, y * t, t, nb); return; }
+      ctx.save();
+      ctx.beginPath(); ctx.rect(box[0], -1e4, box[2], 2e4); ctx.clip();
+      drawWallSnow(x * t, Math.max(y * t, box[1]), t, nb);
+      ctx.restore();
+    })]);
   }
   standing.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   for (const [, , fn] of standing) fn();
@@ -1029,8 +1067,8 @@ function draw() {
     const pulse = REDUCED ? 1 : 0.75 + 0.25 * Math.sin(tNow / 260);
     ctx.fillStyle = `rgba(255, 70, 70, ${0.14 * pulse})`;
     ctx.beginPath();
-    for (const k of inside) ctx.rect(cellX(k), cellY(k), t, t);
-    for (const [k] of walls) ctx.rect(cellX(k), cellY(k), t, t);
+    for (const k of inside) cellPath(ctx, k);
+    for (const [k] of walls) cellPath(ctx, k);
     ctx.fill();
   }
   ctx.restore();
@@ -1244,7 +1282,7 @@ function drawConfetti(tNow) {
     cellAt(clientX, clientY) {
       if (!L) return -1;
       const r = canvas.getBoundingClientRect();
-      const x = Math.floor((clientX - r.left - pad) / tile), y = Math.floor((clientY - r.top - pad) / tile);
+      const x = Math.floor((clientX - r.left - ox) / tile), y = Math.floor((clientY - r.top - oy) / tile);
       return x >= 0 && y >= 0 && x < L.w && y < L.h ? y * L.w + x : -1;
     },
     /** The size of a tile and the margin around the board, in CSS pixels. */
@@ -1273,7 +1311,7 @@ function drawConfetti(tNow) {
     /** The player's centre in client coordinates, and the tile size (for taps). */
     player() {
       const r = canvas.getBoundingClientRect();
-      return { x: r.left + pad + cellX(S.p) + tile / 2, y: r.top + pad + cellY(S.p) + tile / 2, tile };
+      return { x: r.left + ox + cellX(S.p) + tile / 2, y: r.top + oy + cellY(S.p) + tile / 2, tile };
     },
     destroy() {
       stopTheme();

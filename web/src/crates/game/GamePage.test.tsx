@@ -1,14 +1,18 @@
-import { render, screen, fireEvent } from '@solidjs/testing-library';
+import { cleanup, render, screen, fireEvent } from '@solidjs/testing-library';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../../App';
 import { save } from '../state/save';
 import { setTesting } from '../state/testing';
+import { watchLayout } from '../../shared/layout';
+
+watchLayout();
 
 const level = (id: string, tier = 1) => ({ id, rows: ['########', '#@ $  .#', '########'], par: 4, score: 1, tier, label: tier >= 3 ? 'Hard' : 'Easy', mech: [] });
 const workers: { terminated: boolean }[] = [];
 
 beforeEach(() => {
   workers.length = 0;
+  localStorage.removeItem('games.crates.play');
   vi.stubGlobal('Worker', class {
     terminated = false;
     onmessage = null;
@@ -25,7 +29,10 @@ beforeEach(() => {
 });
 
 const open = (path: string) => { window.history.replaceState(null, '', path); return render(() => <App />); };
-const moves = () => document.getElementById('moves')?.textContent;
+const moves = () => document.querySelector('.ui-value-number .ui-fixed-text')?.textContent;
+const name = () => document.querySelector('.ui-play-name')?.textContent;
+const more = async () => { fireEvent.click(screen.getByRole('button', { name: 'More' })); await vi.waitFor(() => expect(document.querySelector('.ui-more-in')).toBeTruthy()); };
+const right = (n: number) => { for (let i = 0; i < n; i++) fireEvent.keyDown(window, { key: 'ArrowRight' }); };
 
 test('after leaving and reopening a level one key press is one move and the old worker is gone', async () => {
   open('/crates/level/1');
@@ -42,7 +49,7 @@ test('after leaving and reopening a level one key press is one move and the old 
 test.each(['/crates/level/99', '/crates/level/abc'])('%s opens the highest unlocked level', async (path) => {
   open(path);
   await vi.waitFor(() => expect(location.pathname).toBe('/crates/level/1'));
-  await vi.waitFor(() => expect(document.getElementById('level-num')?.textContent).toBe('1 / 2'));
+  await vi.waitFor(() => expect(name()).toBe('Level 1'));
 });
 
 test('an unknown endless level goes back to the endless tab', async () => {
@@ -53,7 +60,7 @@ test('an unknown endless level goes back to the endless tab', async () => {
 test('a link to a level of the former AI lab opens it in the campaign', async () => {
   open('/crates/lab/a');
   await vi.waitFor(() => expect(location.pathname).toBe('/crates/level/1'));
-  await vi.waitFor(() => expect(document.getElementById('level-num')?.textContent).toBe('1 / 2'));
+  await vi.waitFor(() => expect(name()).toBe('Level 1'));
 });
 
 test('a link to an unknown lab level opens the overview', async () => {
@@ -72,22 +79,60 @@ test('a tip shows the way, uses up the attempt\'s tips and marks the win as assi
   vi.stubGlobal('Worker', class { constructor() { throw new Error('no workers'); } }); // tips are found on the page
   open('/crates/level/1');
   await vi.waitFor(() => expect(moves()).toBe('0'));
-  const button = () => document.querySelector<HTMLButtonElement>('.tip-btn')!;
+  const button = () => screen.getByRole('button', { name: /^Tip/ }) as HTMLButtonElement;
   expect(button().getAttribute('aria-label')).toMatch(/One tip left/);
   fireEvent.keyDown(window, { key: 't' });
   await screen.findByText(/Follow the arrow/);
-  expect(button().disabled).toBe(true);
-  for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
-  await screen.findByText(/silver stars/, {}, { timeout: 2000 });
-  expect([save.assisted('a'), save.flawless('a'), button().getAttribute('aria-label')]).toEqual([true, false, 'Tip: No tips left for this level']);
-  fireEvent.click(screen.getByRole('button', { name: 'Replay' })); // a fresh attempt: the tips come back
+  // another tap puts the message away and brings it back: it is the same tip, none more is used
+  fireEvent.click(button());
+  expect([screen.queryByText(/Follow the arrow/), button().getAttribute('aria-pressed')]).toEqual([null, 'false']);
+  fireEvent.click(button());
+  expect(screen.getByText(/Follow the arrow/)).toBeTruthy();
+  right(1);
+  expect(screen.queryByText(/Follow the arrow/)).toBeNull(); // a move puts the message away
+  right(3);
+  await screen.findByText(/Silver stars/, {}, { timeout: 2000 });
+  expect([save.assisted('a'), save.flawless('a')]).toEqual([true, false]);
+  fireEvent.click(screen.getByRole('button', { name: 'Again' })); // a fresh attempt: the tips come back
   await vi.waitFor(() => expect(button().getAttribute('aria-label')).toMatch(/One tip left/));
-  for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
+  right(4);
   // solved on its own in the best possible number of moves: gold stars and both badges
   await screen.findByText('Optimal!', {}, { timeout: 2000 });
   expect(screen.getByText(/without a single undo/)).toBeTruthy();
-  for (const name of ['Flawless', 'Optimal']) expect(screen.getAllByRole('img', { name })).toHaveLength(2); // the dialog and the header
+  for (const badge of ['Flawless', 'Optimal']) expect(screen.getAllByRole('img', { name: badge })).toHaveLength(1);
   expect([save.assisted('a'), save.flawless('a')]).toEqual([false, true]);
+});
+
+test('being stuck takes the place of Tip and tells about it once; the way back is one tap', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ version: 'v3', campaign: [{ ...level('corner'), rows: ['########', '#    . #', '#@ $   #', '#      #', '########'], par: 6 }] }))));
+  open('/crates/level/1');
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  right(4); // the crate is at the wall, the target is not
+  const tool = await screen.findByRole('button', { name: 'Stuck' });
+  expect(await screen.findByText('Stuck: no solution from here')).toBeTruthy();
+  fireEvent.click(await screen.findByRole('button', { name: 'Close message' }));
+  fireEvent.keyDown(window, { key: 'ArrowDown' });
+  fireEvent.keyDown(window, { key: 'ArrowLeft' });
+  expect(screen.queryByText('Stuck: no solution from here')).toBeNull(); // still stuck: it does not open again by itself
+  fireEvent.click(tool);
+  fireEvent.click(await screen.findByRole('button', { name: 'Undo to safe point' }));
+  expect([moves(), screen.queryByRole('button', { name: 'Stuck' })]).toEqual(['3', null]);
+});
+
+test('a level left in the middle is as it was when it is opened again; Restart starts it over', async () => {
+  const first = open('/crates/level/1');
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  right(2);
+  first.unmount();
+  open('/crates/level/1');
+  await vi.waitFor(() => expect(moves()).toBe('2'));
+  fireEvent.keyDown(window, { key: 'z' });
+  expect(moves()).toBe('1');
+  fireEvent.keyDown(window, { key: 'r' });
+  expect(moves()).toBe('0');
+  cleanup();
+  open('/crates/level/1');
+  await vi.waitFor(() => expect(moves()).toBe('0'));
 });
 
 test('the best possible number of moves with an undo earns no Optimal badge', async () => {
@@ -106,10 +151,13 @@ test('the best possible number of moves with an undo earns no Optimal badge', as
 test('easy and medium levels have no tips', async () => {
   open('/crates/level/2');
   await vi.waitFor(() => expect(moves()).toBe('0'));
-  expect(document.querySelector('.tip-btn')).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Tip/ })).toBeNull();
 });
 
-const touchScreen = () => vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)' }));
+const touchScreen = () => {
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(pointer: coarse)' }));
+  window.dispatchEvent(new Event('resize')); // the layout follows
+};
 
 test('the controls of the device are explained once, on the first level played on it', async () => {
   touchScreen();
@@ -117,32 +165,28 @@ test('the controls of the device are explained once, on the first level played o
   await screen.findByText('Swipe anywhere on the screen to take one step.');
   expect(screen.getByRole('heading', { level: 2, name: 'Controls' })).toBeTruthy();
   const toggle = screen.getByRole('switch', { name: 'Show arrow buttons' }) as HTMLInputElement;
-  expect([toggle.checked, document.querySelector('.dpad')!.classList.contains('on')]).toEqual([false, false]);
+  expect([toggle.checked, document.querySelector('.ui-pad') !== null]).toEqual([false, false]);
   fireEvent.click(toggle);
-  expect(document.querySelector('.dpad')!.classList.contains('on')).toBe(true);
+  expect(document.querySelector('.ui-pad')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: "Let's go" }));
   expect([save.seen('touch'), save.seen('keys')]).toEqual([true, true]);
-  fireEvent.click(screen.getByRole('button', { name: 'How to play' })); // Help shows them again, with the switch, a card
+  await more();
+  fireEvent.click(screen.getByRole('button', { name: 'Help' })); // Help shows them again, with the switch, a card
   fireEvent.click(await screen.findByRole('button', { name: 'Controls' })); // further on: its bookmark goes there
   await screen.findByRole('switch', { name: 'Show arrow buttons' });
 });
 
-test('on a touch screen Restart takes a second tap once there are moves to lose', async () => {
+test('in the drawer Restart takes a second tap once there are moves to lose', async () => {
   touchScreen();
   save.markSeen(['touch']);
   open('/crates/level/1');
   await vi.waitFor(() => expect(moves()).toBe('0'));
-  const restart = document.querySelector<HTMLButtonElement>('button.restart')!;
-  fireEvent.keyDown(window, { key: 'ArrowRight' });
-  fireEvent.click(restart);
-  expect([moves(), restart.classList.contains('armed')]).toEqual(['1', true]);
-  fireEvent.click(restart);
-  expect([moves(), restart.classList.contains('armed')]).toEqual(['0', false]);
-  fireEvent.keyDown(window, { key: 'ArrowRight' });
-  fireEvent.click(restart);
-  fireEvent.keyDown(window, { key: 'ArrowRight' }); // a move in between starts over
-  fireEvent.click(restart);
-  expect(moves()).toBe('2');
+  right(1);
+  await more();
+  fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+  expect(moves()).toBe('1');
+  fireEvent.click(screen.getByRole('button', { name: 'Sure?' }));
+  await vi.waitFor(() => expect(moves()).toBe('0'));
 });
 
 test('testing mode opens a locked level and gives unlimited tips on an easy one', async () => {
@@ -150,8 +194,8 @@ test('testing mode opens a locked level and gives unlimited tips on an easy one'
   setTesting(true);
   try {
     open('/crates/level/2');
-    await vi.waitFor(() => expect(document.getElementById('level-num')?.textContent).toBe('2 / 2'));
-    const tip = screen.getAllByRole('button', { name: /Unlimited tips/ }).at(-1)!;
+    await vi.waitFor(() => expect(name()).toBe('Level 2'));
+    const tip = screen.getByRole('button', { name: /Unlimited tips/ });
     expect(tip.textContent).toContain('∞');
   } finally { setTesting(false); }
 });
@@ -161,7 +205,7 @@ test('the win dialog leads back to the overview tab the level is on', async () =
   open('/crates/level/2');
   await vi.waitFor(() => expect(moves()).toBe('0'));
   for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
-  const back = await screen.findByRole('button', { name: 'Levels' }, { timeout: 2000 });
+  const back = await screen.findByRole('button', { name: 'Back: Levels' }, { timeout: 2000 });
   fireEvent.click(back);
   await vi.waitFor(() => expect(location.pathname).toBe('/crates'));
 });
@@ -169,11 +213,12 @@ test('the win dialog leads back to the overview tab the level is on', async () =
 test('Edit a copy only for a level the player has won, test mode or not', async () => {
   setTesting(true);
   try {
-    const edit = () => document.querySelector('[title="Open a copy of this level in the editor"]');
+    const edit = () => screen.queryByRole('button', { name: 'Edit a copy' });
     // levels no earlier test has won
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ version: 'v2', campaign: [level('fresh1'), level('fresh2')] }))));
     open('/crates/level/2');
-    await vi.waitFor(() => expect(document.getElementById('level-num')?.textContent).toBe('2 / 2'));
+    await vi.waitFor(() => expect(name()).toBe('Level 2'));
+    await more();
     expect(edit()).toBeNull();
     save.recordWin(level('fresh2') as never, 4, false);
     await vi.waitFor(() => expect(edit()).toBeTruthy());

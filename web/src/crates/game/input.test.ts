@@ -7,9 +7,9 @@ afterEach(() => { unbind(); document.body.innerHTML = ''; vi.useRealTimers(); })
 
 function setup(front: 'board' | 'win' = 'board') {
   unbind();
-  document.body.innerHTML = '<div id="stage"><canvas></canvas></div><div class="controls"><button>Undo</button></div><div class="dpad"></div>';
+  document.body.innerHTML = '<div id="stage"><canvas></canvas></div><div class="controls"><button>Undo</button></div>';
   const moves: Dir[] = [];
-  unbind = bindInput(document.querySelector('canvas')!, document.querySelector('.dpad')!, {
+  unbind = bindInput(document.querySelector('canvas')!, {
     front: () => front, move: (d) => moves.push(d), togglePull() {}, undo() {}, restart() {}, tip() {}, closeTutorial() {},
     player: () => ({ x: 100, y: 100, tile: 40 }),
   });

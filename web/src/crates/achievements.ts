@@ -459,6 +459,9 @@ export function createAttemptTracker(L: any, store: Achievements = defaultStore)
       history.length = 0;
     },
     stuck() { stuckSeen = true; },
+    /** An attempt that was left in the middle goes on; what its moves counted has been counted. */
+    resume(wasStuck: boolean) { moved = true; stuckSeen = wasStuck; },
+    wasStuck: () => stuckSeen,
     win(w: { def: LevelDef; moves: number; usedUndo: boolean; usedTip: boolean; flawless: boolean; hour?: number }) {
       const flawlessRun = w.flawless ? store.local(C.flawlessStreak) + 1 : 0;
       store.setLocal(C.flawlessStreak, flawlessRun);

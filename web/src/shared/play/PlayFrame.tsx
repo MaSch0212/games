@@ -32,8 +32,8 @@ export type ToolProps = {
   keys?: string;
   /** how many are left */
   count?: string | number;
-  /** gold: what is used most; red: something is wrong; violet: something special is ready */
-  kind?: 'raised' | 'gold' | 'red' | 'violet';
+  /** gold: what is used most; red: something is wrong; violet: something special is ready; magnet: pressed, and pulling */
+  kind?: 'raised' | 'gold' | 'red' | 'violet' | 'magnet';
   pressed?: boolean;
   disabled?: boolean;
   popup?: 'menu' | 'dialog';

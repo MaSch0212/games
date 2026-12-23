@@ -1,0 +1,17 @@
+/* The board of a level in its play area; everything round it is shared (shared/play). */
+.crates-stage { position: absolute; inset: 0; display: grid; grid-template: 100% / 100%; place-items: center; }
+/* its canvas is larger than the stage by the room's shadow, on every side */
+.crates-stage > canvas { grid-area: 1 / 1; position: relative; border-radius: 0; touch-action: none; }
+/* while stuck: the red glow round the room (renderer.js, paintHalo) */
+.crates-stage > .board-halo { position: absolute; pointer-events: none; }
+/* --bulb (0-1) glows on and off, set in step with the board's frames */
+.ui-tool[data-bulb]:not(:disabled) .ui-i { color: color-mix(in srgb, var(--ui-star) calc(var(--bulb, 0) * 100%), currentColor); filter: drop-shadow(0 0 calc(var(--bulb, 0) * 4px) color-mix(in srgb, var(--ui-star) calc(var(--bulb, 0) * 80%), transparent)); }
+
+.crates-rate { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; color: var(--ui-muted); font-size: 15px; font-weight: 500; }
+.crates-rate-stars { display: flex; margin-right: -6px; }
+.crates-rate-stars button { all: unset; width: 36px; height: 44px; display: grid; place-items: center; cursor: pointer; border-radius: 10px; }
+.crates-rate-stars button:disabled { cursor: default; }
+.crates-rate-stars button:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -3px; }
+.crates-rate-stars svg { width: 24px; height: 24px; fill: transparent; stroke: currentColor; transition: transform var(--ui-t-press); }
+.crates-rate-stars button:not(:disabled):active svg { transform: scale(1.2); }
+.crates-rate-stars button.on svg, .crates-rate-stars button:not(:disabled):is(:hover, :focus-visible) svg, .crates-rate-stars button:not(:disabled):has(~ button:is(:hover, :focus-visible)) svg { fill: var(--ui-star); color: var(--ui-star); }

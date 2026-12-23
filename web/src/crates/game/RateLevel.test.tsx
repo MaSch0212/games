@@ -17,7 +17,7 @@ test('rating in the win dialog sends one vote and shows it on the replay; Enter 
   window.history.replaceState(null, '', '/crates/level/1');
   render(() => <App />);
   const solve = async () => {
-    await vi.waitFor(() => expect(document.getElementById('moves')?.textContent).toBe('0'));
+    await vi.waitFor(() => expect(document.querySelector('.ui-value-number .ui-fixed-text')?.textContent).toBe('0'));
     for (let i = 0; i < 4; i++) fireEvent.keyDown(window, { key: 'ArrowRight' });
     await screen.findByRole('group', { name: 'Rate this level' }, { timeout: 3000 });
   };
@@ -27,7 +27,7 @@ test('rating in the win dialog sends one vote and shows it on the replay; Enter 
   await vi.waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0]).toMatchObject({ level: ID, stars: 4 });
 
-  fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Again' }));
   await solve();
   const given = screen.getByRole('button', { name: 'Rate 4 of 5 stars' }) as HTMLButtonElement;
   expect([given.getAttribute('aria-pressed'), given.disabled]).toEqual(['true', true]);

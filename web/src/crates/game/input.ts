@@ -1,4 +1,4 @@
-// Keyboard, swipes and taps (anywhere on the game screen) and the D-pad.
+// Keyboard, swipes and taps (anywhere on the game screen). The arrow buttons: shared/play/ArrowPad.
 import { closesHelp } from '../../shared/dialog-keys';
 import type { Dir } from './session';
 
@@ -23,7 +23,7 @@ export type InputHandlers = {
 };
 
 /** Binds all controls; the returned function releases everything. */
-export function bindInput(board: HTMLElement, dpad: HTMLElement, h: InputHandlers): () => void {
+export function bindInput(board: HTMLElement, h: InputHandlers): () => void {
   const off: (() => void)[] = [];
   const on = (target: EventTarget, type: string, fn: (e: any) => void, opts?: AddEventListenerOptions) => {
     target.addEventListener(type, fn, opts);
@@ -47,7 +47,7 @@ export function bindInput(board: HTMLElement, dpad: HTMLElement, h: InputHandler
     else if (e.key === 't' || e.key === 'T') h.tip();
   });
 
-  // Touch / pen / mouse anywhere on the game screen (not on buttons, the header or a dialog):
+  // Touch / pen / mouse anywhere on the game screen (not on buttons, a message or a dialog):
   //  - swipe: exactly one step per swipe, as soon as the finger has travelled far enough;
   //    the finger has to lift before the next swipe, so a long swipe never walks too far
   //  - swipe and hold: once the finger rests for a moment after the step, keep walking that way until it lifts
@@ -71,7 +71,7 @@ export function bindInput(board: HTMLElement, dpad: HTMLElement, h: InputHandler
     }, HOLD);
   };
   const ignored = (target: EventTarget | null) =>
-    target instanceof Element && !!target.closest('button, a, input, select, textarea, label, header, .overlay, [role="menu"], [role="dialog"]');
+    target instanceof Element && !!target.closest('button, a, input, select, textarea, label, .ui-bubble, .overlay, [role="menu"], [role="dialog"]');
   on(window, 'pointerdown', (e: PointerEvent) => {
     if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     release();
@@ -110,21 +110,7 @@ export function bindInput(board: HTMLElement, dpad: HTMLElement, h: InputHandler
   // only stops that fling and never clicks.
   on(window, 'touchmove', (e: TouchEvent) => { if (touch && e.cancelable) e.preventDefault(); }, { passive: false });
 
-  // D-pad: press to step, hold to repeat
-  let holdTimer: ReturnType<typeof setTimeout> | undefined, holdInterval: ReturnType<typeof setInterval> | undefined;
-  const stopHold = () => { clearTimeout(holdTimer); clearInterval(holdInterval); };
-  for (const b of dpad.querySelectorAll<HTMLElement>('[data-dir]')) {
-    const dir = b.dataset.dir as Dir;
-    on(b, 'pointerdown', (e: Event) => {
-      e.preventDefault();
-      stopHold();
-      h.move(dir);
-      holdTimer = setTimeout(() => { holdInterval = setInterval(() => h.move(dir), 130); }, 300);
-    });
-    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) on(b, type, stopHold);
-    on(b, 'contextmenu', (e: Event) => e.preventDefault());
-  }
-  on(window, 'blur', () => { stopHold(); release(); });
+  on(window, 'blur', release);
 
-  return () => { stopHold(); release(); for (const f of off) f(); };
+  return () => { release(); for (const f of off) f(); };
 }

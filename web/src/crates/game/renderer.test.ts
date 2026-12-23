@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { laserRefusal, parseLevel, step } from '../core/engine.js';
-import { createRenderer } from './renderer.js';
+import { createRenderer, cropOf } from './renderer.js';
 
 // A stand-in 2D context that draws nothing and counts what the board does: frames (one clearRect each) and
 // whether the tip's dashed line was drawn in a frame.
@@ -145,3 +145,30 @@ test('random play with every mechanic draws without errors', () => {
   expect(bad.slice(0, 5)).toEqual([]);
   expect(moves).toBeGreaterThan(600);
 }, 30000);
+
+test('an outer row or column of nothing but wall is cropped; one with an emitter or a room in it is not', () => {
+  const crop = (rows: string[]) => {
+    const L = parseLevel(rows);
+    return cropOf(L, new Set(Array.from({ length: L.n }, (_, k) => k).filter((k) => ' @$.'.includes(rows[Math.floor(k / L.w)][k % L.w]))));
+  };
+  expect(crop(['#####', '#@$.#', '#####'])).toEqual({ left: 0.43, right: 0.43, top: 0.43, bottom: 0.43 });
+  expect(crop(['##D##', '#@$.#', '#####']).top).toBe(0); // a laser emitter
+  expect(crop(['#####', ' @$.#', '#####']).left).toBe(0); // open at the edge
+});
+
+test('cropped, the room fills the board place with tiles up to 84 px, and a tap still finds its cell', () => {
+  const at = (w: number, h: number) => {
+    const { ctx } = fakeContext(), canvas = document.createElement('canvas'), stage = document.createElement('div');
+    canvas.getContext = (() => ctx) as any;
+    Object.defineProperties(stage, { clientWidth: { value: w }, clientHeight: { value: h } });
+    const r = createRenderer(canvas, stage, { crop: true });
+    const L = parseLevel(['#####', '#@$.#', '#####']);
+    r.load(L, L.start, { intro: false });
+    return { r, L };
+  };
+  expect(at(390, 700).r.geometry().tile).toBe(84); // 390 / (5 - 0.86) = 94, but 84 at most
+  const { r, L } = at(300, 700);
+  expect(r.geometry().tile).toBe(72); // 300 / 4.14
+  const p = r.player();
+  expect(r.cellAt(p.x, p.y)).toBe(L.start.p);
+});
