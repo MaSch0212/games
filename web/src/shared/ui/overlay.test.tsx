@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal, Show } from 'solid-js';
-import { expect, test, vi } from 'vitest';
+import { expect, onTestFinished, test, vi } from 'vitest';
 import { Drawer } from './Drawer';
 import { Menu, MenuItem, placeMenu } from './Menu';
 import menuCss from './menu.css?raw';
@@ -115,6 +115,25 @@ test('over a level, where a finger scrolls nothing, all that lies over it still 
     expect(reached, over).toEqual(['DIV', 'SECTION', 'P']); // a slider keeps its own
   }
   document.body.innerHTML = '';
+});
+
+test('a closed drawer slides out: out of reach at once, gone when it has moved', () => {
+  const runs: { el: Element; done?: () => void }[] = [];
+  Element.prototype.animate = function (this: Element) { const run: any = { el: this, set onfinish(f: () => void) { run.done = f; } }; runs.push(run); return run; } as any;
+  onTestFinished(() => { delete (Element.prototype as any).animate; });
+  render(() => <Both />);
+  click(button('A'));
+  const drawer = screen.getByRole('dialog', { name: 'Tools' });
+  click(document.querySelector('.ui-drawer-veil')!);
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(overlayOpen()).toBe(false);
+  expect(document.activeElement).toBe(button('A'));
+  expect(drawer.isConnected).toBe(true);
+  expect(drawer.closest('[inert]')).toBeTruthy();
+  expect(runs.map((r) => r.el)).toEqual([drawer, document.querySelector('.ui-drawer-veil')]);
+  for (const r of runs) r.done?.();
+  expect(drawer.isConnected).toBe(false);
+  expect(document.querySelector('.ui-drawer-veil')).toBeNull();
 });
 
 test('a drawer closes by its grip, which has a name', () => {

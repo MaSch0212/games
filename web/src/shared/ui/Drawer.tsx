@@ -1,8 +1,9 @@
 // Comes up from the bottom of a phone, over what is there: the tools and numbers a play area has no room for, a long
 // list. Closes by a drag down, a tap beside it, or Escape. In a play area or an editor on a phone on its side it comes
 // from the edge at the tools instead, so the board stays in view; what is in it then has a cross to close it.
-import { createSignal, Show, type JSX } from 'solid-js';
+import { createSignal, onCleanup, Show, type JSX } from 'solid-js';
 import { Portal } from 'solid-js/web';
+import { leave } from './leave';
 import { dismiss, useOverlay } from './overlay';
 import { createI18n } from '../i18n';
 import { playLayout } from '../layout';
@@ -16,9 +17,10 @@ type DrawerProps = { label: string; class?: string; opener?: HTMLElement; onClos
 const FAR = 80; // px: dragged this far down it closes
 
 function Body(props: DrawerProps) {
-  let el!: HTMLDivElement;
+  let el!: HTMLDivElement, veil!: HTMLDivElement;
   const overlay = { el: () => el, opener: () => props.opener, onClose: () => props.onClose(), modal: true };
   useOverlay(overlay);
+  onCleanup(() => leave(el, veil, playLayout() !== 'phone-side' ? 'translateY(100%)' : `translateX(${leftHanded() ? '-' : ''}100%)`));
   const [pull, setPull] = createSignal(0);
   let from: number | null = null, dragged = false;
   const down = (e: PointerEvent) => { from = e.clientY; dragged = false; (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); };
@@ -31,7 +33,7 @@ function Body(props: DrawerProps) {
   const tap = () => { if (dragged) dragged = false; else dismiss(overlay); }; // the click that ends a drag is none
   return (
     <>
-      <div class="ui-veil ui-drawer-veil" onClick={() => dismiss(overlay)} />
+      <div class="ui-veil ui-drawer-veil" ref={veil} onClick={() => dismiss(overlay)} />
       <div class={`ui-drawer ${leftHanded() ? 'ui-drawer-left' : ''} ${props.class ?? ''}`.trim()} ref={el} role="dialog" aria-modal="true" aria-label={props.label} tabIndex={-1}
         style={{ transform: pull() ? `translateY(${pull()}px)` : undefined }}>
         <Show when={playLayout() !== 'phone-side'}><button type="button" class="ui-drawer-grip" aria-label={t('close')} data-sfx="none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={tap}><i /></button></Show>

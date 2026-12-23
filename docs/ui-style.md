@@ -215,7 +215,7 @@ Over a board it takes `veil={false}`: the board stays as bright as it is, and a 
 
 From the bottom of a phone, over what is there: tools and numbers of a play area, a list too long for a menu. In a play area or an editor on a phone
 on its side it comes from the edge at the tools (left for the left-handed), as high as the screen, so the board stays in view: `drawer.css` does that for
-every drawer. It has no grip there, so what is in it needs a cross at the top right. `--wide` is its content's width (382 px). On larger screens the
+every drawer. It has no grip there, so what is in it needs a cross at the top right. `--wide` is its content's width (382 px). When it closes it slides out the way it came (`leave.ts`): only its picture, the page is in reach at once. On larger screens the
 same things have their place on the page or in a menu.
 
 **Both, and dialogs, lie on one stack** (`shared/ui/overlay.ts`): Escape, Tab and a tap beside it (on its veil) belong to the one on top, and the focus goes
