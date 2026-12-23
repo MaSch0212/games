@@ -134,8 +134,8 @@ test('an announcement\'s choice is done when the dialog closes with its box tick
 });
 
 test('the line about Zen is in the first card, for those who have played it before', async () => {
-  expect(NEWS[0].note!.title.en).toBe('Zen has moved.');
-  for (const n of NEWS) if (n.note) for (const l of ['en', 'de'] as const) expect(n.note.title[l] && n.note.text[l]).toBeTruthy();
+  expect(NEWS[0].note!.lead!.en).toBe('Zen has moved.');
+  for (const n of NEWS) if (n.note) for (const l of ['en', 'de'] as const) expect(n.note.lead![l] && n.note.text[l]).toBeTruthy();
   const { WhatsNew } = await import('./WhatsNew');
   const { arcade } = await import('../bubbles/state/arcade');
   localStorage.setItem('games.soundSetup', 'done');
@@ -146,4 +146,63 @@ test('the line about Zen is in the first card, for those who have played it befo
   expect(screen.queryByText('Zen has moved.')).toBeNull();
   arcade.merge([{ game: 'bubbles', mode: 'zen', day: '2026-12-01', value: 500 }]); // from the account, a moment later
   screen.getByText('Zen has moved.');
+});
+
+test('several announcements: Back, Next and the arrow keys turn the cards, the last one ends with Got it', async () => {
+  const { NewsDialog } = await import('./WhatsNew');
+  const close = vi.fn();
+  render(() => <NewsDialog news={[c, b, a]} onClose={close} onGo={() => {}} />);
+  const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
+  const shown = () => [screen.getByRole('heading', { level: 3 }).textContent, document.querySelector('.news-at')?.textContent];
+  expect(shown()).toEqual(['c', '1 of 3']);
+  expect(button('Back').disabled).toBe(true);
+  expect(document.activeElement).toBe(button('Next'));
+  fireEvent.click(button('Next'));
+  expect(shown()).toEqual(['b', '2 of 3']);
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' });
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowRight' }); // no further
+  expect(shown()).toEqual(['a', '3 of 3']);
+  expect(screen.queryByRole('button', { name: 'Next' })).toBeNull();
+  fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
+  button('Back').focus();
+  fireEvent.click(button('Back'));
+  expect(shown()).toEqual(['c', '1 of 3']);
+  expect(document.activeElement).toBe(button('Next')); // Back is off and would have lost it
+  fireEvent.click(button('Next')); fireEvent.click(button('Next'));
+  expect(close).not.toHaveBeenCalled();
+  fireEvent.click(button('Got it'));
+  expect(close).toHaveBeenCalledOnce();
+});
+
+test('one announcement has only Got it, and its line for some players shows only for them', async () => {
+  const { NewsDialog } = await import('./WhatsNew');
+  let mine = true;
+  const d: News = { ...item('d'), note: { lead: { en: 'Moved.', de: 'Umgezogen.' }, text: { en: 'Look there.', de: 'Schau dort.' }, when: () => mine } };
+  const open = () => render(() => <NewsDialog news={[d]} onClose={() => {}} onGo={() => {}} />);
+  const view = open();
+  expect(screen.getAllByRole('button').map((e) => e.getAttribute('aria-label') ?? e.textContent)).toEqual(['Got it', 'Close']);
+  expect(document.querySelector('.news-note')?.textContent).toBe('Moved. Look there.');
+  view.unmount();
+  mine = false;
+  open();
+  expect(document.querySelector('.news-note')).toBeNull();
+});
+
+test('at the first start the dialogs come one after the other: a beta game\'s notice before What\'s new, also while the games load', async () => {
+  localStorage.setItem('games.soundSetup', 'done');
+  localStorage.setItem('games.newsSeen', '[]');
+  let answer!: (r: Response) => void;
+  vi.stubGlobal('fetch', vi.fn((url: string) => (url === '/games.json' ? new Promise<Response>((r) => { answer = r; }) : Promise.reject(new Error('offline')))));
+  const { WhatsNew } = await import('./WhatsNew');
+  const { BetaNotice } = await import('./BetaNotice');
+  window.history.replaceState(null, '', '/bubbles');
+  render(() => <Router root={(p) => <>{p.children}<BetaNotice /><WhatsNew /></>}><Route path="*" component={() => null} /></Router>);
+  const names = () => screen.queryAllByRole('dialog').map((d) => d.textContent?.includes('is in beta') ? 'beta' : 'news');
+  expect(names()).toEqual([]);
+  answer(new Response(JSON.stringify([{ id: 'bubbles', title: 'Bubbles', path: '/bubbles', beta: true }])));
+  await screen.findByRole('dialog');
+  expect(names()).toEqual(['beta']);
+  fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+  expect(names()).toEqual(['news']);
+  vi.unstubAllGlobals();
 });

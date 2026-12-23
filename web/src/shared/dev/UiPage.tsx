@@ -49,6 +49,10 @@ import { WeekPicker } from '../hub/WeekPicker';
 import { CrateWeek } from '../../crates/ui/CrateWeek';
 import { BubbleWeek } from '../../bubbles/ui/BubbleWeek';
 import { CombWeek } from '../../hive/ui/CombWeek';
+import { VolumeRow } from '../VolumeRow';
+import { NewsDialog } from '../WhatsNew';
+import { NEWS, type News } from '../news';
+import { achievements } from '../../achievements/store';
 import './ui-page.css';
 
 const boardOf = (state: 'ok' | 'failed', names: string[]): SmallBoard => {
@@ -202,6 +206,27 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       <Bubble icon="info" at={28} point="left" onClose={() => {}}>No more tips for this level.</Bubble>
     </div>
   ) },
+  { name: 'Something earned, What’s new, VolumeRow', view: () => {
+    const [news, setNews] = createSignal<News[]>([]);
+    const both = (en: string, de: string) => ({ en, de });
+    const noted: News = {
+      ...NEWS[0], id: 'example', image: '/covers/bubbles.webp', title: both('With a line for some players', 'Mit einer Zeile für manche'), option: undefined,
+      note: { lead: both('Zen has moved.', 'Zen ist umgezogen.'), text: both('You find it in Bubbles, under Endless.', 'Du findest es in Bubbles, unter Endlos.'), when: () => true },
+    };
+    const earned = (medal: 'bronze' | 'silver' | 'gold') => achievements.push({
+      def: { id: 'example', game: 'crates', group: '', icon: 'trophy', title: () => 'Perfectionist', text: (n: number) => `Earn the Optimal badge on ${n} levels of Medium or harder.`, tiers: [{ goal: 100, medal }] }, tier: 0,
+    });
+    return (
+      <div class="ui-page-row">
+        <For each={['bronze', 'silver', 'gold'] as const}>{(m) => <Button sfx="none" onClick={() => earned(m)}>{m}</Button>}</For>
+        <Button sfx="none" onClick={() => achievements.push({ notice: { icon: 'shirt', kicker: 'New in your wardrobe', title: 'Santa hat', text: 'Wear it any day.', href: '/settings' } })}>A notice</Button>
+        <Button popup="dialog" sfx="open" onClick={() => setNews([noted, ...NEWS])}>What’s new</Button>
+        <Button popup="dialog" sfx="open" onClick={() => setNews([NEWS[0]])}>Only one</Button>
+        <Show when={news().length}><NewsDialog news={news()} onClose={() => setNews([])} onGo={() => {}} /></Show>
+        <Card><VolumeRow channel="sfx" icon="volume-2" label="Sound effects" /></Card>
+      </div>
+    );
+  } },
   { name: 'Pim', view: () => (
     <div class="ui-page-row">
       <For each={['idle', 'happy', 'shocked', 'looking'] as const}>{(m) => <Pim mood={m} size={96} />}</For>

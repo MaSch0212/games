@@ -2,7 +2,7 @@
 // dialog tells them it is still in the works: its levels may change and its scores may be reset. Once per game and
 // browser (localStorage). Mounted once, in the router's root (App.tsx), so every game gets it by its games.json entry.
 import { useLocation } from '@solidjs/router';
-import { createEffect, createResource, createSignal, Show } from 'solid-js';
+import { createEffect, createRenderEffect, createResource, createSignal, Show } from 'solid-js';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
 import { soundSetupOpen } from './SoundSetup';
@@ -39,7 +39,7 @@ export function markBetaSeen(id: string) {
 }
 
 const [shown, setShown] = createSignal(false);
-/** Whether the beta notice is open (what comes after it, such as What's new, waits). */
+/** Whether the beta notice is open, about to open or not known yet (what comes after it, such as What's new, waits). */
 export const betaNoticeOpen = shown;
 
 export function BetaNotice() {
@@ -51,11 +51,13 @@ export function BetaNotice() {
     return Array.isArray(list) ? list : []; // anything else (an error page, a test's stand-in server) means no beta game
   });
   const [open, setOpen] = createSignal<Game | null>(null);
+  /** The game whose notice is still to come on this page. */
+  const due = () => { const g = betaGameFor(games() ?? [], location.pathname); return g && !betaSeen().includes(g.id) ? g : null; };
   createEffect(() => {
-    const g = betaGameFor(games() ?? [], location.pathname);
-    if (g && !betaSeen().includes(g.id) && !soundSetupOpen()) setOpen(g); // after the first start's sound setup
+    const g = due();
+    if (g && !soundSetupOpen()) setOpen(g); // after the first start's sound setup
   });
-  createEffect(() => setShown(!!open()));
+  createRenderEffect(() => setShown(games.loading || !!open() || !!due())); // (at once: What's new is drawn right after it)
   const close = () => { const g = open(); if (g) markBetaSeen(g.id); setOpen(null); };
   return (
     <Show when={open()}>

@@ -291,13 +291,13 @@ outside the campaign (not one of the player's own) that brings three new things 
 them in the campaign (`shared/MuchNew.tsx`: "To the campaign" or "Play anyway"; each game counts what is new in its
 own words). Next, the arrow keys and a swipe go through a card's steps, then the topic's cards, then the next topic. A game
 only says what its help holds: `crates/game/TutorialDialog.tsx`, `bubbles/game/HelpDialog.tsx`,
-`hive/game/HelpDialog.tsx` with `help-topics.tsx`. (What's new and the editors' tips are short and keep the older
+`hive/game/HelpDialog.tsx` with `help-topics.tsx`. (The editors' tips are short and keep the older
 `shared/Carousel.tsx`.)
 
 ## What's new and the release notes
 
 After an update, a dialog shows what is new (`web/src/shared/WhatsNew.tsx`): the announcements of `NEWS` in
-`web/src/shared/news.ts` that this browser has not seen, one card each, newest first, with a bookmark per announcement
+`web/src/shared/news.ts` that this browser has not seen, one card each, newest first, with Back and Next
 when several have added up. Only the big things go there, such as a new game or mode; every change is in the release
 notes, which the changesets make (`.changeset/README.md`) and which the home page links to on GitHub, next to the
 code. A first visit marks every announcement as seen, so a new player is not shown news; a browser that already has
@@ -308,7 +308,7 @@ version in `package.json` now (`news.test.tsx` checks both languages). An announ
 (`when`: those it is not for never get it, e.g. Hive's news of its levels made anew is only for browsers that have
 played Hive) and can offer a choice, a checkbox that is done when the dialog closes with it ticked (`option`: there,
 to see Hive's tutorials again, `forgetSeen` in `hive/state/save.ts`, which every device of the account follows).
-One for everybody can have a line that only some players see (`note` with its own `when`: "Zen has moved").
+One for everybody can have a line that only some players see (`note` with its own `when`, set off in blue: "Zen has moved").
 
 An announcement's date is the day its release came out on the server it is played on. The Docker build puts the version
 of `package.json` into the server (`-X main.version=…`); at each start the server records a version it has not run

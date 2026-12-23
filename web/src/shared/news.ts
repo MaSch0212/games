@@ -19,7 +19,7 @@ export type News = {
    * that one first started on the server (shared/versions.ts); before that, or offline, no date.
    */
   after: string;
-  /** an icon of web/public/icons.svg */
+  /** an icon of web/public/icons.svg: stands in the picture's place on a phone on its side when there is no picture */
   icon: string;
   /** a picture above the text (16:9), e.g. a game's cover */
   image?: string;
@@ -30,6 +30,8 @@ export type News = {
   text: Record<Lang, string>;
   /** short points below it */
   points?: Record<Lang, string[]>;
+  /** A line of its own for some players only, set off in blue (`lead`: its first words, bold), e.g. where a thing they use has moved. */
+  note?: { icon?: string; lead?: Record<Lang, string>; text: Record<Lang, string>; when: () => boolean };
   /**
    * Whom it is for: asked once, when the announcement first comes up on this browser. A player it is not for never
    * gets it, not later either.
@@ -37,8 +39,6 @@ export type News = {
   when?: () => boolean;
   /** A choice under the points, a checkbox: `apply` runs when the dialog is closed with it ticked. */
   option?: { label: Record<Lang, string>; hint?: Record<Lang, string>; checked: boolean; apply: () => void };
-  /** A line of its own under the points. `when`: only for these players, asked while the card is shown (missing: for all). */
-  note?: { icon: string; title: Record<Lang, string>; text: Record<Lang, string>; when?: () => boolean };
 };
 export type Lang = 'en' | 'de';
 
@@ -72,7 +72,7 @@ export const NEWS: News[] = [
     },
     note: {
       icon: 'orbit',
-      title: { en: 'Zen has moved.', de: 'Zen ist umgezogen.' },
+      lead: { en: 'Zen has moved.', de: 'Zen ist umgezogen.' },
       text: { en: 'You find it in Bubbles, under Endless.', de: 'Du findest es in Bubbles unter Endlos.' },
       when: playedZen,
     },

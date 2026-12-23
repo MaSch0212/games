@@ -371,23 +371,3 @@ body .overlay .carousel-marks.carousel-marks, body .overlay .carousel-marks.caro
   .hb-overlay.alone .dialog.hb { width: min(700px, 100%); height: min(960px, 100%); }
   .hb-list { width: 270px; }
 }
-
-/* ---- What's new after an update (shared/WhatsNew.tsx): one card per announcement ---- */
-.overlay.whats-new { z-index: 10; }
-.whats-new h2 { display: flex; align-items: center; justify-content: center; gap: 0.4rem; }
-.whats-new h2 .i { color: var(--accent-text); }
-.whats-new .news-image { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 0.6rem; }
-/* a phone on its side: the picture a strip, so the news' words show from the start */
-@media (max-height: 500px) { .whats-new .news-image { max-height: 38vh; } }
-.whats-new .carousel-slide h3 { margin: 0; font-size: 1.15rem; display: flex; align-items: center; gap: 0.35rem; color: var(--accent-text); }
-.whats-new .news-date { color: var(--muted); font-size: 0.85rem; margin-top: -0.4rem; }
-.whats-new .carousel-slide p { margin: 0; line-height: 1.4; }
-.whats-new .news-points { margin: 0; padding-left: 1.2rem; text-align: left; line-height: 1.4; display: grid; gap: 0.25rem; }
-.whats-new .news-go { margin-top: 0.2rem; }
-/* an announcement's choice: a checkbox with its label and a line on what it does */
-.whats-new .news-note { display: flex; align-items: center; gap: 0.7rem; margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--ui-zen-line); border-radius: 0.9rem; background: linear-gradient(var(--ui-zen-top), var(--ui-zen-mid)); color: var(--ui-text); line-height: 1.4; text-align: left; }
-.whats-new .news-note > svg { flex: none; color: var(--ui-info-text); }
-.whats-new .news-option { display: flex; align-items: flex-start; gap: 0.6rem; text-align: left; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 0.6rem; cursor: pointer; }
-.whats-new .news-option input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0.1rem 0 0; accent-color: var(--accent); }
-.whats-new .news-option span { display: grid; gap: 0.15rem; line-height: 1.35; }
-.whats-new .news-option small { color: var(--muted); font-size: 0.85rem; }

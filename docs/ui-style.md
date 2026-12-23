@@ -162,7 +162,7 @@ On or off, taking effect at once. Its words stand left of it in the row; `label`
 
 ### `Slider`
 
-A value set by dragging, at most 420 px wide. `text` puts it in words ("50 %"); `muted` draws it grey while something else switches it off.
+A value set by dragging, at most 420 px wide. `text` puts it in words ("50 %"); `muted` draws it grey while something else switches it off; `onEnd`: let go.
 
 ### `TextField`
 
@@ -204,6 +204,22 @@ happens. `danger` only for what cannot be undone. Do not ask when it can be undo
 
 A message about the board or a button, over the board, never beside it (nothing moves). `tip`, `bad` (stuck, not possible), `help` (what a sign means)
 or `plain`; one short text, at most two `actions`. `good` (something is ready) has no cross: it goes by itself after a few seconds. It never takes the focus and is read out by itself. What has to be answered is a `Question`.
+
+### `Something earned`
+
+The pop-up of an achievement or an outfit (`achievements/Toast.tsx`, pushed with `achievements.push`), nothing else: five seconds, one after the
+other, over everything. All of it is the link, the cross closes it, and it waits while the mouse or the focus is on it. Its edge and the line with
+the time left have the medal's colour (`--ui-medal-…`). It keeps clear of the way back: below it on a phone, below the bar in a level, in the left corner on
+a phone on its side.
+
+### `VolumeRow`
+
+A sound channel in the settings and at the first start (`shared/VolumeRow.tsx`): speaker, name, volume, slider. Muted it keeps its volume in grey.
+
+### `What's new`
+
+An announcement is a card in `NewsDialog` (`shared/WhatsNew.tsx`), filled from `NEWS`: picture, title, date, text, points, a blue line for some players only
+(`note`), a choice, a button. Several have one size, so Next stays where it is; only the text scrolls.
 
 ### `Pim`
 

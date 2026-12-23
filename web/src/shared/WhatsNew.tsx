@@ -1,21 +1,25 @@
 // What's new: after an update, the announcements this browser has not seen (shared/news.ts), one card each in one
-// dialog, newest first, with a bookmark per announcement when there are several (shared/Carousel.tsx). Only on the home
-// page and the games' overviews, never in the middle of a level, and after the first start's sound setup and the
+// dialog, newest first, with Back and Next when there are several (the arrow keys and a swipe turn them too). Only on the
+// home page and the games' overviews, never in the middle of a level, and after the first start's sound setup and the
 // beta notice. Closing it marks every announcement it showed as seen and does what the
 // player left ticked on them (an announcement's option). Mounted once, in the router's root (App.tsx).
 import { useLocation, useNavigate } from '@solidjs/router';
-import { createSignal, Show } from 'solid-js';
+import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
+import { sfx } from './audio';
 import { betaNoticeOpen } from './BetaNotice';
-import { Carousel } from './Carousel';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
 import { type Lang, markNewsSeen, type News, unseenNews } from './news';
 import { soundSetupOpen } from './SoundSetup';
+import { Button } from './ui/Button';
+import { Dialog } from './ui/Dialog';
+import { onTop } from './ui/overlay';
 import { localDate, releasedAfter, serverVersions } from './versions';
+import './whats-new.css';
 
 const { lang, t } = createI18n({
-  en: { title: "What's new", ok: 'Got it' },
-  de: { title: 'Was ist neu', ok: 'Verstanden' },
+  en: { title: "What's new", ok: 'Got it', back: 'Back', next: 'Next', at: '{n} of {m}' },
+  de: { title: 'Was ist neu', ok: 'Verstanden', back: 'Zurück', next: 'Weiter', at: '{n} von {m}' },
 });
 
 /** The announcements' language: the app's, English for any other */
@@ -24,62 +28,110 @@ const L: Lang = lang === 'de' ? 'de' : 'en';
 /** The pages it may show on: the home page and each game's overview. */
 export const NEWS_PAGES = ['/', '/crates', '/bubbles', '/hive'];
 
-
 export function WhatsNew() {
   const location = useLocation();
   const navigate = useNavigate();
   const [news, setNews] = createSignal<News[]>(unseenNews());
   const shown = () => news().length > 0 && NEWS_PAGES.includes(location.pathname)
     && !soundSetupOpen() && !betaNoticeOpen();
+  const close = (ticked: News[]) => {
+    markNewsSeen(news().map((n) => n.id));
+    setNews([]);
+    for (const n of ticked) n.option?.apply();
+  };
+  return <Show when={shown()}><NewsDialog news={news()} onClose={close} onGo={(href) => navigate(href)} /></Show>;
+}
+
+/** The dialog itself. `onClose` gets the announcements whose option is ticked; `onGo`: a card's button, after closing. */
+export function NewsDialog(props: { news: News[]; onClose: (ticked: News[]) => void; onGo: (href: string) => void }) {
+  const [i, setI] = createSignal(0);
+  const list = props.news, n = list.length; // the same as long as it is open
+  const card = () => list[i()];
   // what is ticked on each announcement's option (as the announcement has it until the player changes it)
   const [ticked, setTicked] = createSignal<Record<string, boolean>>({});
-  const isTicked = (n: News) => ticked()[n.id] ?? !!n.option?.checked;
-  const close = () => {
-    const shownNow = news();
-    markNewsSeen(shownNow.map((n) => n.id));
-    setNews([]);
-    for (const n of shownNow) if (n.option && isTicked(n)) n.option.apply();
+  const isTicked = (a: News) => ticked()[a.id] ?? !!a.option?.checked;
+  const close = () => props.onClose(list.filter((a) => a.option && isTicked(a)));
+  let main!: HTMLElement, body!: HTMLDivElement;
+  const scroller = () => body.closest<HTMLElement>('.ui-dialog-text');
+  /** A card on (1) or back (-1). */
+  const turn = (d: 1 | -1) => {
+    const to = i() + d;
+    if (to < 0 || to >= n) return false;
+    setI(to);
+    if (to === 0) main.focus({ preventScroll: true }); // Back is off now and would lose the focus
+    return true;
   };
+  createEffect(on(i, () => { const s = scroller(); if (s) s.scrollTop = 0; }, { defer: true }));
+  onMount(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || !onTop('.whats-new')) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); if (turn(e.key === 'ArrowRight' ? 1 : -1)) sfx('tap'); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const s = scroller(); if (s) s.scrollTop += e.key === 'ArrowDown' ? 60 : -60; }
+    };
+    window.addEventListener('keydown', onKey);
+    onCleanup(() => window.removeEventListener('keydown', onKey));
+  });
+  let down: { x: number; y: number } | null = null;
+  const swipe = (e: PointerEvent) => {
+    const dx = down ? e.clientX - down.x : 0, dy = down ? e.clientY - down.y : 0;
+    down = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > 2 * Math.abs(dy) && turn(dx < 0 ? 1 : -1)) sfx('tap');
+  };
+
   return (
-    <Show when={shown()}>
-      <div class="overlay whats-new" role="dialog" aria-modal="true" aria-labelledby="whats-new-title">
-        <div class="dialog">
-          <h2 id="whats-new-title"><Icon name="sparkles" /> {t('title')}</h2>
-          <Carousel doneLabel={t('ok')} onDone={close} onClose={close} slides={news().map((n) => ({
-            section: n.title[L],
-            body: () => (
-              <>
-                <Show when={n.image}>{(src) => <img class="news-image" src={src()} alt="" width="1200" height="675" />}</Show>
-                <h3><Icon name={n.icon} /> {n.title[L]}</h3>
-                {/* the day the version that brought it first started on the server, in the player's time zone */}
-                <Show when={releasedAfter(n.after, serverVersions()?.versions ?? [])}>
-                  {(at) => <time class="news-date" dateTime={at()}>{localDate(at(), lang)}</time>}
-                </Show>
-                <p>{n.text[L]}</p>
-                <Show when={n.points?.[L]}>{(points) => <ul class="news-points">{points().map((p) => <li>{p}</li>)}</ul>}</Show>
-                <Show when={(n.note?.when?.() ?? true) && n.note}>
-                  {(note) => <p class="news-note"><Icon name={note().icon} /><span><b>{note().title[L]}</b> {note().text[L]}</span></p>}
-                </Show>
-                <Show when={n.option}>
-                  {(option) => (
-                    <label class="news-option">
-                      <input type="checkbox" checked={isTicked(n)} onChange={(e) => setTicked({ ...ticked(), [n.id]: e.currentTarget.checked })} />
-                      <span><b>{option().label[L]}</b><Show when={option().hint?.[L]}>{(hint) => <small>{hint()}</small>}</Show></span>
-                    </label>
-                  )}
-                </Show>
-                <Show when={n.link}>
-                  {(link) => (
-                    <button type="button" class="news-go" onClick={() => { close(); navigate(link().href); }}>
-                      <Icon name="play" /> {link().label[L]}
-                    </button>
-                  )}
-                </Show>
-              </>
-            ),
-          }))} />
-        </div>
+    <Dialog class={`whats-new ${n > 1 ? 'whats-new-many' : ''}`} label={t('title')} text="start" onClose={close}
+      title={<><Icon name="sparkles" class="ui-i" /><span class="news-title">{t('title')}</span><Show when={n > 1}><span class="news-at">{t('at', { n: i() + 1, m: n })}</span></Show></>}
+      picture={(
+        <Show when={card().image} fallback={<span class="news-plate"><Icon name={card().icon} class="ui-i" /></span>}>
+          {(src) => <img class="news-image" src={src()} alt="" width="1200" height="675" />}
+        </Show>
+      )}
+      actions={(
+        <>
+          <Show when={n > 1}>
+            <Button class="news-back" icon="chevron-left" label={t('back')} disabled={i() === 0} onClick={() => turn(-1)} />
+            <span class="news-dots" aria-hidden="true"><For each={list}>{(_, k) => <i classList={{ on: k() === i() }} />}</For></span>
+          </Show>
+          <Button class="news-next" kind="gold" ref={(el) => { main = el; el.dataset.autofocus = ''; }} sfx={i() === n - 1 ? 'close' : undefined}
+            onClick={() => { if (!turn(1)) close(); }}>
+            <Show when={i() < n - 1} fallback={t('ok')}>{t('next')}<Icon name="chevron-right" class="ui-i" /></Show>
+          </Button>
+        </>
+      )}>
+      <div ref={body} class="news-card" aria-live="polite" onPointerDown={(e) => { if (e.pointerType !== 'mouse') down = { x: e.clientX, y: e.clientY }; }} onPointerUp={swipe} onPointerCancel={() => { down = null; }}>
+        <Show when={card()} keyed>
+          {(a) => (
+            <>
+              <h3>{a.title[L]}</h3>
+              {/* the day the version that brought it first started on the server, in the player's time zone */}
+              <Show when={releasedAfter(a.after, serverVersions()?.versions ?? [])}>
+                {(at) => <time class="news-date" dateTime={at()}>{localDate(at(), lang)}</time>}
+              </Show>
+              <p>{a.text[L]}</p>
+              <Show when={a.points?.[L]}>
+                {(points) => <ul class="news-points"><For each={points()}>{(p) => <li><Icon name="check" class="ui-i" /><span>{p}</span></li>}</For></ul>}
+              </Show>
+              <Show when={a.note?.when() && a.note}>
+                {(note) => <p class="news-note"><Icon name={note().icon ?? 'info'} class="ui-i" /><span><Show when={note().lead?.[L]}>{(lead) => <><b>{lead()}</b>{' '}</>}</Show>{note().text[L]}</span></p>}
+              </Show>
+              <Show when={a.option}>
+                {(option) => (
+                  <label class="news-option">
+                    <span class="news-box">
+                      <input type="checkbox" checked={isTicked(a)} onChange={(e) => setTicked({ ...ticked(), [a.id]: e.currentTarget.checked })} />
+                      <Icon name="check" class="ui-i" />
+                    </span>
+                    <span class="news-option-text"><b>{option().label[L]}</b><Show when={option().hint?.[L]}>{(hint) => <small>{hint()}</small>}</Show></span>
+                  </label>
+                )}
+              </Show>
+              <Show when={a.link}>
+                {(link) => <Button class="news-go" icon="play" sfx="open" onClick={() => { close(); props.onGo(link().href); }}>{link().label[L]}</Button>}
+              </Show>
+            </>
+          )}
+        </Show>
       </div>
-    </Show>
+    </Dialog>
   );
 }

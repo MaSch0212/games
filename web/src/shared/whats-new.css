@@ -1,0 +1,57 @@
+/* What's new (shared/WhatsNew.tsx): title, picture, text and buttons below each other; on a phone on its side picture and
+   buttons at the left. Only the text scrolls. */
+.ui-dialog.whats-new {
+  --w: 560px; display: grid; grid-template: "title" auto "picture" auto "text" minmax(0, 1fr) "actions" auto / minmax(0, 1fr); gap: 0;
+  padding-top: 14px;
+}
+/* several cards: one size, so Next stays where it is */
+.ui-dialog.whats-new-many { height: 680px; }
+.whats-new > .ui-dialog-main { display: contents; }
+.whats-new .ui-dialog-title { grid-area: title; display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 19px; }
+.whats-new .ui-dialog-title > .ui-i { flex: none; color: var(--ui-accent-text); }
+.news-title { flex: 1; min-width: 0; }
+.news-at { flex: none; color: var(--ui-muted); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.whats-new > .ui-dialog-picture { grid-area: picture; display: block; min-width: 0; margin: 12px 0 0; }
+.news-image { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 18px; }
+/* no picture: only on its side something stands in its place */
+.whats-new > .ui-dialog-picture:has(> .news-plate) { display: none; }
+.news-plate { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 18px; color: var(--ui-accent-text); background: radial-gradient(circle at 50% 110%, var(--ui-card-lit-mid), var(--ui-well) 65%); box-shadow: inset 0 0 0 1px var(--ui-card-line); }
+.news-plate .ui-i { width: 64px; height: 64px; }
+/* (its last 20 px are free: what goes on below fades out there) */
+.whats-new .ui-dialog-text { grid-area: text; margin-top: 8px; -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); }
+.whats-new .ui-dialog-actions { grid-area: actions; flex-wrap: nowrap; align-items: center; margin-top: var(--ui-s4); }
+
+.news-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; touch-action: pan-y; }
+.news-card h3 { margin: 0; color: var(--ui-text); font-size: var(--ui-f-dialog); font-weight: 800; line-height: 1.25; text-wrap: balance; }
+.news-date { margin-top: -8px; color: var(--ui-muted); font-size: var(--ui-f-small); }
+.news-card p { margin: 0; }
+.news-points { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; color: var(--ui-text); line-height: 1.4; }
+.news-points li { display: flex; align-items: flex-start; gap: 10px; }
+.news-points .ui-i { flex: none; margin-top: 3px; color: var(--ui-ok-text); }
+.news-card .news-note { display: flex; align-items: center; gap: var(--ui-s3); padding: 12px 14px; border: 1px solid var(--ui-blue-line); border-radius: 16px; color: var(--ui-text); line-height: 1.4; background: linear-gradient(var(--ui-blue-top), var(--ui-blue-bottom)); }
+.news-note .ui-i { flex: none; width: 22px; height: 22px; color: var(--ui-info-text); }
+.news-option { display: flex; align-items: flex-start; gap: var(--ui-s3); padding: 12px 14px; border: 1px solid var(--ui-panel-line); border-radius: 16px; background: var(--ui-well); cursor: pointer; }
+.news-box { flex: none; position: relative; display: grid; place-items: center; width: 26px; height: 26px; }
+.news-box input { all: unset; position: absolute; inset: 0; box-sizing: border-box; border: 1px solid var(--ui-panel-line); border-radius: 8px; background: var(--ui-sunken); cursor: pointer; }
+.news-box input:checked { border-color: var(--ui-gold-line); background: linear-gradient(var(--ui-gold-top), var(--ui-gold-bottom)); }
+.news-box input:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
+.news-box .ui-i { position: relative; width: 17px; height: 17px; color: var(--ui-on-accent); pointer-events: none; }
+.news-box input:not(:checked) + .ui-i { visibility: hidden; }
+.news-option-text { display: grid; gap: var(--ui-s1); min-width: 0; line-height: 1.35; }
+.news-option-text b { color: var(--ui-text); font-weight: 600; }
+.news-option-text small { color: var(--ui-text-2); font-size: var(--ui-f-small); }
+.news-go { justify-self: start; min-height: 48px; margin-bottom: 6px; border-radius: var(--ui-r-tile); }
+
+/* ---- the buttons ---- */
+.whats-new-many .ui-dialog-actions { justify-content: space-between; }
+.whats-new-many .ui-dialog-actions .news-back { flex: none; width: 56px; padding: 0; }
+.whats-new-many .ui-dialog-actions .news-next { flex: none; min-width: 120px; }
+.news-next .ui-btn-text { display: inline-flex; align-items: center; gap: var(--ui-s2); }
+.news-dots { display: flex; justify-content: center; gap: 7px; min-width: 0; }
+.news-dots i { flex: none; width: 9px; height: 9px; border-radius: 5px; background: var(--ui-panel-line); }
+.news-dots .on { width: 24px; background: var(--ui-accent); }
+
+/* ---- a phone on its side ---- */
+[data-layout="phone-side"] .ui-dialog.whats-new { --w: 760px; grid-template: "picture title" auto "picture text" minmax(0, 1fr) "actions text" auto / 270px minmax(0, 1fr); gap: 0 22px; }
+[data-layout="phone-side"] .ui-dialog.whats-new-many { height: 360px; }
+[data-layout="phone-side"] .whats-new > .ui-dialog-picture { display: block; align-self: start; margin: 0; }
