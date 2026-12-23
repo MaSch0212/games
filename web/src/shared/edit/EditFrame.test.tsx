@@ -203,6 +203,7 @@ test('More has what the game can do, and the app below', async () => {
   show('desktop');
   fireEvent.click(button('More'));
   expect(within(screen.getByRole('dialog', { name: 'More' })).queryByRole('menuitem', { name: 'Share' })).toBeNull(); // in the bar
+  expect(document.querySelector('.ui-menu-veil')!.className).toContain('ui-menu-veil-none'); // the board stays as bright as it is
 });
 
 test('a setting of the level is in the panel at the side, else in More', async () => {
