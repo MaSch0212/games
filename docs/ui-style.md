@@ -497,9 +497,10 @@ leaves out stars and badges, the list of all puts them in a second line instead.
 ### `EditFrame`
 
 The frame of every level editor: back, name and result, the tools near the thumb, More and Play round the board, the same control in the same place in every game.
-A game gives its `ToolGroup`s, its board and what it can do; only `edit-frame.css` moves things. `useEditor` (`edit/editor.ts`) does the rest for all three: undo and redo of
+A game gives its `ToolGroup`s, its board and what it can do; only `edit-frame.css` moves things. What can not be used now is greyed, never see-through: the board may lie behind it. `useEditor` (`edit/editor.ts`) does the rest for all three: undo and redo of
 any level value (`history.ts`: one stroke is one step, a name is none), Save, Play, a copy, sharing, the question before changes are lost, and the keys Z, Y and S. `strokes.ts` tells drawing
-from zooming, moving and erasing, so that two fingers never draw. Erase is a tool with its own button (`eraser`). `under` and `onRoom` are as in `PlayFrame`. A tap on the board that
+from zooming, moving and erasing, so that two fingers never draw,
+and hands on a fast drag in steps of a few pixels, so that no cell on its way is left out. Erase is a tool with its own button (`eraser`). `under` and `onRoom` are as in `PlayFrame`. A tap on the board that
 closes a bubble draws nothing. Escape closes what is open and then leads back like the arrow. An example to draw on: `/dev/ui?edit=1` (`&named`, `&state=bad`, `&state=shared`, `&open=solution`, `&left`, …).
 
 ### `EditRoute`
@@ -521,15 +522,18 @@ More in an editor: share, generate, solution, the game's own, clear, how it work
 
 ### `SolutionPlayer`
 
-The best solution in place of the drawing tools: a slider to any move, Start, Back, Next and Play. The game shows the move it is told (`at`) and nothing else.
+The best solution in place of the drawing tools: a slider to any move, Start, Back, Next and Play, which is gold everywhere. The game shows the move it is told (`at`) and nothing else.
+It takes the focus to its Play and gives it back to the button that opened it.
 
 ### `Problems`
 
-The line below an editor's name: difficulty and result, or in red how much is missing, which opens as a bubble without moving anything. Every problem is a sentence that says what to do.
+The line below an editor's name: difficulty and result, or in red how much is missing, which opens as a bubble without moving anything. Every problem is a sentence that says what to do;
+the bubble is reddish and Pim looks shocked beside it.
 
 ### `ShareDialog`
 
-Sharing for good: picture, the level's name, the player's name. Signed out it offers to sign in (the level is saved first), and what fails is said in it with all that was typed still there.
+Sharing for good: picture, the level's name, the player's name. Signed out it offers to sign in (the level is saved first), and what fails is said in it with all that was typed still there,
+scrolled into view. The title stands above the picture; on a phone on its side the picture stands beside both. More than two ways to sign in stand two by two, Cancel below them.
 
 ### `LeaveDialog`
 
@@ -545,7 +549,7 @@ How an editor works, a scene and a sentence or two per card. By itself the first
 
 ### `Hint`
 
-A line over the board about the tool in use. Closed once, it never comes back.
+A line over the board about the tool in use. Closed once, it never comes back; it also goes once the player did what it says (`done`). The board keeps clear of it (`ref`).
 
 ## Adding something
 
