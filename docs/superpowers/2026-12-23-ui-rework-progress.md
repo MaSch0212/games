@@ -11,8 +11,8 @@ between, no release. At the end: a report with the decisions below and what to l
 | Step | Plan | State |
 |---|---|---|
 | 1 Style guide and shared parts | [plan](plans/2026-12-23-ui-rework-1-shared-parts.md) | done, reviewed, findings fixed |
-| 2 Play areas | [plan](plans/2026-12-23-ui-rework-2-play-areas.md) | being built |
-| 3 Home and the overviews | | |
+| 2 Play areas | [plan](plans/2026-12-23-ui-rework-2-play-areas.md) | built, being reviewed |
+| 3 Home and the overviews | [plan](plans/2026-12-23-ui-rework-3-home-and-hubs.md) | planned |
 | 4 Settings, Achievements, Leaderboard, dialogs | | |
 | 5 Editors | | |
 | 6 Finish | | |
