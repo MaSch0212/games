@@ -23,6 +23,8 @@ export type News = {
   icon: string;
   /** a picture above the text (16:9), e.g. a game's cover */
   image?: string;
+  /** in its place: the covers of these games fanned out over Pim, the last one in front (in the theme that is shown) */
+  covers?: string[];
   /** a page of the app to go to from the card, and its button */
   link?: { href: string; label: Record<Lang, string> };
   title: Record<Lang, string>;
@@ -52,10 +54,10 @@ function playedHive(): boolean {
 
 export const NEWS: News[] = [
   {
-    // (a draft: the owner decides on the words before the release that brings the new look)
     id: '2026-12-new-look',
     after: '1.10.0',
     icon: 'sparkles',
+    covers: ['bubbles', 'hive', 'crates'],
     title: { en: 'A new look', de: 'Ein neues Aussehen' },
     text: { en: 'Every page is redrawn, and the games get more room.', de: 'Jede Seite ist neu gezeichnet, und die Spiele bekommen mehr Platz.' },
     points: {

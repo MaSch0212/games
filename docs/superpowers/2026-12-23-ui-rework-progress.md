@@ -13,10 +13,10 @@ parallel and compare every finished screen with the approved boards. At the end:
 |---|---|---|
 | 1 Style guide and shared parts | [plan](plans/2026-12-23-ui-rework-1-shared-parts.md) | done, reviewed, findings fixed |
 | 2 Play areas | [plan](plans/2026-12-23-ui-rework-2-play-areas.md) | done, reviewed; findings fixed, their tests run with step 3's |
-| 3 Home and the overviews | [plan](plans/2026-12-23-ui-rework-3-home-and-hubs.md) | being built |
-| 4 Settings, Achievements, Leaderboard, dialogs | [plan](plans/2026-12-23-ui-rework-4-app-pages-and-dialogs.md) | being built, together with 3 |
-| 5 Editors | [plan](plans/2026-12-23-ui-rework-5-editors.md) | being built |
-| 6 Finish | | |
+| 3 Home and the overviews | [plan](plans/2026-12-23-ui-rework-3-home-and-hubs.md) | built, compared with the boards, findings fixed |
+| 4 Settings, Achievements, Leaderboard, dialogs | [plan](plans/2026-12-23-ui-rework-4-app-pages-and-dialogs.md) | built, compared with the boards, findings being fixed |
+| 5 Editors | [plan](plans/2026-12-23-ui-rework-5-editors.md) | built, being compared |
+| 6 Finish | | cleanup and the announcement under way |
 
 ## Decisions
 
@@ -52,6 +52,27 @@ Each with why, and what it costs if it was wrong.
    as decided on 2026-12-16; a game describes itself once (`HubGame`), and Rush, Zen and Legacy are just further views of a tab.
 10. **Endless**: "Options changed" does not count a pick that only waits while Surprise me is on. Hive's sizes are matched to the difficulties by the number of
    cells, not measured. After a level made with the old "Play custom", New level follows the Options.
+11. **Overviews, more**: English dates have the day first everywhere ("23 December"), as on the boards. Coming back with a day just solved brings the week into view, so
+   the change is seen. The year in review is a card that opens a dialog. When no level fits a filter, all games use the same words. "Zen has moved" keeps the picture's order of
+   buttons. "No level found" leads to the Options, also from inside a level. Pictures of Crates' levels are dressed for the holidays everywhere. That Zen's move was told is
+   kept with the account.
+12. **Settings, Achievements, Leaderboard, dialogs (step 4)**:
+   - What opens by itself comes in order: sound, beta notice, help or Much is new, What's new. The sound question closed with Escape leaves everything muted.
+   - Over a running Rush, signing in, linking an account and changing the language ask first, as the run is lost.
+   - Rush ranks longer runs higher, as the server does today. Large counts are written short where there is no room (12.3k).
+   - Which achievements exist is a list on the server (`current.json`), kept true by a test; medals of players count only those.
+   - With three players or fewer the leaderboard shows how points are counted instead of an empty list.
+   - The win title is gold only with three stars, green with fewer. Stuck's red is a little darker than on the board, so white text can be read on it.
+   - A dialog whose text scrolls fades out above its buttons. A chosen part is gold in settings, the leaderboard's modes and the help, else outlined.
+   - The username field's cross is raised in Settings and flat in the leaderboard and on the home page, as on their boards.
+13. **Editors (step 5)**:
+   - Escape closes what is open and then leads back like the arrow. Z, Y and S work with and without Ctrl. A shared level keeps More on large screens. A level that is gone says so.
+   - Clear asks no more: Undo brings everything back, in Bubbles also Shuffle shots and the power meter, in Hive the shape of the cells.
+   - Crates: the room grows where one draws, to 24 by 20 with its walls. Generate has a size of its own. A level made from another one says why its solution is not shown.
+   - Bubbles: a colour picked after a stone or Erase brings back the last coloured kind.
+   - Hive: Generate starts at Medium and fills the comb that is drawn; it offers no Extreme, as before.
+   - Who saw the old tips of Bubbles' or Hive's editor does not get the new cards by themselves (More, How it works).
+   - In German, Undo and Redo show "Zurück" and "Vor" there; the long words were cut off. Screen readers get the long ones.
 
 ## Small things left from the reviews
 

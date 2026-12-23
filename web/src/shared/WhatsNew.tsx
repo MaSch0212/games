@@ -4,16 +4,19 @@
 // beta notice. Closing it marks every announcement it showed as seen and does what the
 // player left ticked on them (an announcement's option). Mounted once, in the router's root (App.tsx).
 import { useLocation, useNavigate } from '@solidjs/router';
-import { createEffect, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createSignal, For, Match, on, onCleanup, onMount, Show, Switch } from 'solid-js';
 import { sfx } from './audio';
 import { betaNoticeOpen } from './BetaNotice';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
+import { layout } from './layout';
 import { type Lang, markNewsSeen, type News, unseenNews } from './news';
 import { soundSetupOpen } from './SoundSetup';
+import { theme } from './theme';
 import { Button } from './ui/Button';
 import { Dialog } from './ui/Dialog';
 import { onTop } from './ui/overlay';
+import { Pim } from './ui/Pim';
 import { localDate, releasedAfter, serverVersions } from './versions';
 import './whats-new.css';
 
@@ -82,9 +85,15 @@ export function NewsDialog(props: { news: News[]; onClose: (ticked: News[]) => v
     <Dialog class={`whats-new ${n > 1 ? 'whats-new-many' : ''}`} label={t('title')} text="start" onClose={close}
       title={<><Icon name="sparkles" class="ui-i" /><span class="news-title">{t('title')}</span><Show when={n > 1}><span class="news-at">{t('at', { n: i() + 1, m: n })}</span></Show></>}
       picture={(
-        <Show when={card().image} fallback={<span class="news-plate"><Icon name={card().icon} class="ui-i" /></span>}>
-          {(src) => <img class="news-image" src={src()} alt="" width="1200" height="675" />}
-        </Show>
+        <Switch fallback={<span class="news-plate"><Icon name={card().icon} class="ui-i" /></span>}>
+          <Match when={card().image}>{(src) => <img class="news-image" src={src()} alt="" width="1200" height="675" />}</Match>
+          <Match when={card().covers}>{(games) => (
+            <span class="news-fan" aria-hidden="true">
+              <For each={games()}>{(id) => <img src={`/covers/${id}${theme() === 'light' ? '-light' : ''}.webp`} alt="" width="1200" height="675" />}</For>
+              <Pim size={layout().startsWith('phone') ? 78 : 118} mood="happy" />
+            </span>
+          )}</Match>
+        </Switch>
       )}
       actions={(
         <>

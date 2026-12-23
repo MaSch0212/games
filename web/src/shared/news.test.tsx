@@ -174,6 +174,13 @@ test('several announcements: Back, Next and the arrow keys turn the cards, the l
   expect(close).toHaveBeenCalledOnce();
 });
 
+test('games\' covers stand in the picture\'s place, the last one in front', async () => {
+  const { NewsDialog } = await import('./WhatsNew');
+  render(() => <NewsDialog news={[{ ...item('d'), covers: ['hive', 'crates'] }]} onClose={() => {}} onGo={() => {}} />);
+  expect([...document.querySelectorAll('.news-fan img')].map((e) => e.getAttribute('src'))).toEqual(['/covers/hive.webp', '/covers/crates.webp']);
+  expect(document.querySelector('.news-plate')).toBeNull();
+});
+
 test('one announcement has only Got it, and its line for some players shows only for them', async () => {
   const { NewsDialog } = await import('./WhatsNew');
   let mine = true;
