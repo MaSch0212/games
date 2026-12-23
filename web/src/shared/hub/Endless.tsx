@@ -14,7 +14,7 @@ import { LevelFilter, LevelList } from './LevelList';
 import { LevelTile } from './LevelTile';
 import { MakeLevel, type Job } from './MakeLevel';
 import { OptionsDialog, summary, type OptionsOf } from './OptionsDialog';
-import { changed, type EndlessOptions } from './options';
+import { changed, optionsAsked, type EndlessOptions } from './options';
 import { t } from './endless-strings';
 import { t as hubText } from './strings';
 import './endless.css';
@@ -36,11 +36,11 @@ export type EndlessGame<S> = {
   hint?: (r: TierRange) => string | undefined;
 };
 
-const stopsOf = (tiers: string[]): Stop[] => tiers.map((name, i) => (i < 5 ? { name, colour: `var(--ui-tier-${i + 1})` } : { name, colour: 'var(--ui-tier-4-text)', icon: 'flame' }));
+const stopsOf = (tiers: string[]): Stop[] => tiers.map((name, i) => (i < 5 ? { name, colour: `var(--ui-tier-${i + 1})` } : { name, colour: 'var(--ui-tier-extreme)', icon: 'flame' }));
 
 function view<S>(hub: Hub, g: EndlessGame<S>): View {
   const { game, filters } = hub, { store } = g, navigate = useNavigate();
-  const [open, setOpen] = createSignal(false), [making, setMaking] = createSignal(false);
+  const [open, setOpen] = createSignal(optionsAsked()), [making, setMaking] = createSignal(false);
   const all = createMemo(() => store.list());
   const shown = createMemo(() => all().map((level, i) => ({ level, i })).filter(({ level }) => filters.passes(level)));
   const set = () => changed(store.options(), store.start);
@@ -78,7 +78,7 @@ function view<S>(hub: Hub, g: EndlessGame<S>): View {
           <OptionsDialog of={g.options} value={store.options()} start={store.start} hint={g.hint?.(store.range())} onSave={(o) => { store.setOptions(o); setOpen(false); }} onClose={() => setOpen(false)} />
         </Show>
         <Show when={making()}>
-          <MakeLevel make={() => store.generate(store.random())} onClose={() => setMaking(false)} onDone={(l) => { setMaking(false); navigate(href(l)); }} />
+          <MakeLevel make={() => store.generate(store.random())} onClose={() => setMaking(false)} onOptions={() => { setMaking(false); setOpen(true); }} onDone={(l) => { setMaking(false); navigate(href(l)); }} />
         </Show>
       </>
     ),

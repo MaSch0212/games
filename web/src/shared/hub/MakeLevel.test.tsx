@@ -7,9 +7,9 @@ type Made = { id: string };
 function works() {
   const ends: ((made: Made | null) => void)[] = [], cancel = vi.fn();
   const make = vi.fn((): Job<Made> => ({ promise: new Promise((done) => { ends.push(done); }), cancel }));
-  const onDone = vi.fn(), onClose = vi.fn();
-  const view = render(() => <MakeLevel make={make} onDone={onDone} onClose={onClose} />);
-  return { ends, cancel, make, onDone, onClose, view };
+  const onDone = vi.fn(), onOptions = vi.fn(), onClose = vi.fn();
+  const view = render(() => <MakeLevel make={make} onDone={onDone} onOptions={onOptions} onClose={onClose} />);
+  return { ends, cancel, make, onDone, onOptions, onClose, view };
 }
 const settled = () => new Promise((r) => setTimeout(r));
 
@@ -50,6 +50,15 @@ test('when none was found it says so and tries again', async () => {
   w.ends[1]({ id: 'b' });
   await settled();
   expect(w.onDone.mock.calls).toEqual([[{ id: 'b' }]]);
+});
+
+test('when none was found it leads to the Options', async () => {
+  const w = works();
+  expect(screen.queryByRole('button', { name: 'Options' })).toBeNull();
+  w.ends[0](null);
+  fireEvent.click(await screen.findByRole('button', { name: 'Options' }));
+  expect([w.onOptions.mock.calls.length, w.make.mock.calls.length]).toEqual([1, 1]);
+  expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
 });
 
 test('work that breaks is a failure like any other', async () => {

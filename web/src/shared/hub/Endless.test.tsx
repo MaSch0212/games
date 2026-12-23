@@ -6,7 +6,7 @@ import { createLevelFilters } from '../LevelFilters';
 import type { TierRange } from '../tier-range';
 import { endlessView, type EndlessGame } from './Endless';
 import type { AnyLevel, Hub, HubGame } from './game';
-import type { EndlessOptions } from './options';
+import { askForOptions, optionsAsked, type EndlessOptions } from './options';
 
 type Level = { id: string; n: number };
 const start: EndlessOptions = { mode: 'mix', off: [], pick: [], size: [0, 1] };
@@ -92,4 +92,11 @@ test('a difficulty past Master is on the bar, and Options say what it means', as
   expect(o.range()).toEqual([1, 6]);
   fireEvent.click(button('Options'));
   expect(screen.getByText('Every kind of clue')).toBeTruthy();
+});
+
+test('from a level that found no next one the Options open at once, one time', async () => {
+  askForOptions();
+  open();
+  expect(await screen.findByRole('dialog', { name: 'Options' })).toBeTruthy();
+  expect(optionsAsked()).toBe(false);
 });

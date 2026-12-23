@@ -6,6 +6,7 @@ import { christmasDays, holiday, now } from '../../shared/holiday';
 import { Icon } from '../../shared/Icon';
 import { filterIn, filterQuery } from '../../shared/LevelFilters';
 import { MakeLevel } from '../../shared/hub/MakeLevel';
+import { askForOptions } from '../../shared/hub/options';
 import { missing } from '../hub/filters';
 import { DIR_LIST, laserRefusal, pullsHeld, starLimits } from '../core/engine.js';
 import { tipLimit } from '../core/hint.js';
@@ -426,7 +427,8 @@ export function Game(props: { level: GameLevel }) {
       <Show when={over()}>{(p) => <OverLevel page={p()} game="crates" onClose={() => { setOver(null); dress(); }} />}</Show>
       <Show when={tutorial()} keyed>{(x) => <TutorialDialog features={x.features} review={x.review} much={x.much} onClose={closeTutorial} />}</Show>
       <Show when={generating()}>
-        <MakeLevel make={() => endless.generate(endless.nextFor())} onDone={(d) => navigate(`/crates/endless/${d.id}${filterQuery()}`)} onClose={() => setGenerating(false)} />
+        <MakeLevel make={() => endless.generate(endless.nextFor())} onDone={(d) => navigate(`/crates/endless/${d.id}${filterQuery()}`)} onClose={() => setGenerating(false)}
+          onOptions={() => { askForOptions(); navigate(`/crates${filterQuery()}#endless`); }} />
       </Show>
     </PlayFrame>
   );

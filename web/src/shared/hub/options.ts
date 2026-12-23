@@ -3,6 +3,12 @@
 // ("Only my pick") nothing but `pick` (none: plain levels). `size` is two stops counted from 0, as RangeBar's.
 export type EndlessOptions = { mode: 'mix' | 'pick'; off: string[]; pick: string[]; size?: [number, number]; tilings?: string[] };
 
+let asked = false;
+/** From a level: the Endless tab that opens next shows its Options at once. */
+export const askForOptions = () => { asked = true; };
+/** Whether it was asked to (once). */
+export const optionsAsked = () => { const was = asked; asked = false; return was; };
+
 const listOf = (x: unknown, all: string[]) => (Array.isArray(x) ? all.filter((f) => x.includes(f)) : []);
 
 /**

@@ -4,6 +4,7 @@ import { createMemo, createSignal, Show } from 'solid-js';
 import { usePageClass } from '../../shared/page';
 import { filterQuery } from '../../shared/LevelFilters';
 import { MakeLevel } from '../../shared/hub/MakeLevel';
+import { askForOptions } from '../../shared/hub/options';
 import { t } from '../i18n';
 import { endless } from '../state/endless';
 import { Game } from './Game';
@@ -24,6 +25,7 @@ export function EndlessGamePage() {
       </Show>
       <Show when={generating()}>
         <MakeLevel make={() => endless.generate(endless.nextFor())} onClose={() => setGenerating(false)}
+          onOptions={() => { askForOptions(); navigate(`/hive${filterQuery()}#endless`); }}
           onDone={(l) => { setGenerating(false); navigate(`/hive/endless/${l.id}${filterQuery()}`); }} />
       </Show>
     </>

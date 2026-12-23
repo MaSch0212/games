@@ -325,8 +325,8 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       <div class="ui-page-row">
         <Button onClick={() => setOpen('options')}>Options</Button><Button onClick={() => setOpen('making')}>A level is being made</Button><Button onClick={() => setOpen('failed')}>None found</Button>
         <Show when={open() === 'options'}><OptionsDialog of={ENDLESS_OPTIONS} value={value()} start={ENDLESS_START} onSave={(o) => { setValue(o); setOpen(null); }} onClose={() => setOpen(null)} /></Show>
-        <Show when={open() === 'making'}><MakeLevel make={() => ({ promise: new Promise<null>(() => {}), cancel: () => {} })} onDone={() => {}} onClose={() => setOpen(null)} /></Show>
-        <Show when={open() === 'failed'}><MakeLevel make={() => ({ promise: Promise.resolve(null), cancel: () => {} })} onDone={() => {}} onClose={() => setOpen(null)} /></Show>
+        <Show when={open() === 'making'}><MakeLevel make={() => ({ promise: new Promise<null>(() => {}), cancel: () => {} })} onDone={() => {}} onOptions={() => setOpen('options')} onClose={() => setOpen(null)} /></Show>
+        <Show when={open() === 'failed'}><MakeLevel make={() => ({ promise: Promise.resolve(null), cancel: () => {} })} onDone={() => {}} onOptions={() => setOpen('options')} onClose={() => setOpen(null)} /></Show>
       </div>
     );
   } },
