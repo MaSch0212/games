@@ -21,7 +21,7 @@ export function AchievementToast(props: { store?: Achievements }) {
   const current = (): Unlock | undefined => store.queue()[0];
   let heard: Unlock | undefined; // the one its sound played for: the queue changing behind it plays none
   createEffect(on(current, (u) => {
-    if (u && u !== heard) sfx('found');
+    if (u && u !== heard && !('notice' in u && u.notice.tone)) sfx('found');
     heard = u;
   }));
   return (
@@ -31,7 +31,7 @@ export function AchievementToast(props: { store?: Achievements }) {
   );
 }
 
-type Words = { medal: MedalKind; icon: string; kicker?: string; title: string; text: string; href: string };
+type Words = { tone?: string; medal: MedalKind; icon: string; kicker?: string; title: string; text: string; href: string };
 function wordsOf(u: Unlock): Words {
   if ('notice' in u) return { medal: 'gold', ...u.notice };
   if ('welcome' in u) return { medal: 'gold', icon: 'trophy', title: u.welcome === 1 ? t('welcome1') : t('welcome', { n: u.welcome }), text: t('welcomeText'), href: '/achievements' };
@@ -72,13 +72,13 @@ function Shown(props: { unlock: Unlock; next: () => void }) {
   };
   return (
     <div class="ui-pop-place">
-      <div class="ui-pop" ref={el} role="status" aria-live="polite" data-medal={w.medal} data-waits={waits() ? '' : undefined}
+      <div class="ui-pop" ref={el} role="status" aria-live="polite" data-medal={w.tone ? undefined : w.medal} data-tone={w.tone} data-waits={waits() ? '' : undefined}
         onPointerEnter={(e) => { if (e.pointerType !== 'touch') { hovered = true; settle(); } }}
         onPointerLeave={() => { hovered = false; settle(); }}
         onFocusIn={(e) => { if (inside(e.relatedTarget)) return; from = e.relatedTarget as HTMLElement | null; focused = true; settle(); }}
         onFocusOut={(e) => { if (!inside(e.relatedTarget)) { focused = false; settle(); } }}>
         <A class="ui-pop-link" href={w.href} state={cameFrom()} onClick={follow}>
-          <Medal medal={w.medal} icon={w.icon} big burst />
+          <Show when={w.tone} fallback={<Medal medal={w.medal} icon={w.icon} big burst />}><Icon name={w.icon} class="ui-i ui-pop-icon" /></Show>
           <span class="ui-pop-text">
             <Show when={w.kicker}><span class="ui-pop-kicker">{w.kicker}</span></Show>
             <b>{w.title}</b>

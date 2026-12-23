@@ -58,8 +58,11 @@ export type Source = {
 
 /** What other players did with the player's shared levels (the server counts it): Crates', and Bubbles' solvers. */
 export type Community = { solvers: number; liked: number; bubblesSolvers: number; hiveSolvers?: number };
-/** Something else earned, shown in the same toast (a new outfit, say): a medal with its icon, the texts and a link. */
-export type Notice = { icon: string; kicker: string; title: string; text: string; href: string };
+/**
+ * Something else told in the same toast: earned (a new outfit, say), a medal with its icon, the texts and a link. With a
+ * `tone` nothing is earned, it says how something went (signing in from a level): a plain icon in that colour, no fanfare.
+ */
+export type Notice = { tone?: 'ok' | 'bad' | 'quiet'; icon: string; kicker?: string; title: string; text: string; href: string };
 export type Unlock = { def: Def; tier: number } | { welcome: number } | { notice: Notice };
 
 type Data = {

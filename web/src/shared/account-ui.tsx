@@ -1,8 +1,9 @@
 // What the player sees of signing in: the provider buttons and the message after coming back from a provider; the
 // username is in UsernameField.tsx. The questions whether to sign in and for a username are cards on the home page (home/Messages.tsx). Nothing of
 // it shows when the server offers no provider.
-import { A, useSearchParams } from '@solidjs/router';
-import { For, Show } from 'solid-js';
+import { A, useLocation, useSearchParams } from '@solidjs/router';
+import { createEffect, For, Show } from 'solid-js';
+import { achievements } from '../achievements/store';
 import { providers, signInEnabled, signInHref, type Provider } from './account';
 import { createI18n } from './i18n';
 import { useCameFrom } from './BackLink';
@@ -15,7 +16,11 @@ export const { t } = createI18n({
     'p.google': 'Google', 'p.microsoft': 'Microsoft', 'p.apple': 'Apple', 'p.github': 'GitHub', 'p.dev': 'Test sign-in (dev)',
     continueWith: 'Continue with {p}', linkWith: 'Link {p}',
     'signin.ok': 'Signed in. Your progress now syncs across your devices.', 'signin.failed': 'Signing in did not work. Please try again.',
-    'signin.cancelled': 'Signing in was cancelled.', dismiss: 'Dismiss', settings: 'Settings', leaderboard: 'Leaderboard', achievements: 'Achievements', howTo: 'How to play',
+    'signin.cancelled': 'Signing in was cancelled.',
+    'signin.ok.title': 'You are signed in', 'signin.ok.text': 'Your progress now syncs across your devices.',
+    'signin.failed.title': 'Signing in did not work', 'signin.failed.text': 'Nothing is lost. Try again in a moment.',
+    'signin.cancelled.title': 'Signing in was cancelled', 'signin.cancelled.text': 'You can sign in at any time in the settings.',
+    dismiss: 'Dismiss', settings: 'Settings', leaderboard: 'Leaderboard', achievements: 'Achievements', howTo: 'How to play',
     unameLabel: 'Username', unameHint: '3 to 20 letters, digits, spaces, dots, dashes or underscores',
     unameSave: 'Save', unameClear: 'Remove my username', unameClose: 'Close', unameStay: 'Close, stay without a username',
     'uname.taken': 'That username is taken. Please choose another.', 'uname.invalid': 'Use 3 to 20 letters, digits, spaces, dots, dashes or underscores, starting with a letter or digit.',
@@ -24,7 +29,11 @@ export const { t } = createI18n({
   de: {
     'p.dev': 'Test-Anmeldung (Entwicklung)', continueWith: 'Weiter mit {p}', linkWith: '{p} verknüpfen',
     'signin.ok': 'Angemeldet. Dein Fortschritt wird jetzt zwischen deinen Geräten synchronisiert.', 'signin.failed': 'Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.',
-    'signin.cancelled': 'Die Anmeldung wurde abgebrochen.', dismiss: 'Ausblenden', settings: 'Einstellungen', leaderboard: 'Bestenliste', achievements: 'Erfolge', howTo: 'Spielanleitung',
+    'signin.cancelled': 'Die Anmeldung wurde abgebrochen.',
+    'signin.ok.title': 'Du bist angemeldet', 'signin.ok.text': 'Dein Fortschritt ist jetzt auf all deinen Geräten.',
+    'signin.failed.title': 'Die Anmeldung hat nicht geklappt', 'signin.failed.text': 'Es ist nichts verloren. Versuche es gleich noch einmal.',
+    'signin.cancelled.title': 'Die Anmeldung wurde abgebrochen', 'signin.cancelled.text': 'Anmelden kannst du dich jederzeit in den Einstellungen.',
+    dismiss: 'Ausblenden', settings: 'Einstellungen', leaderboard: 'Bestenliste', achievements: 'Erfolge', howTo: 'Spielanleitung',
     unameLabel: 'Benutzername', unameHint: '3 bis 20 Buchstaben, Ziffern, Leerzeichen, Punkte, Binde- oder Unterstriche',
     unameSave: 'Speichern', unameClear: 'Meinen Benutzernamen entfernen', unameClose: 'Schließen', unameStay: 'Schließen, ohne Benutzernamen bleiben',
     'uname.taken': 'Dieser Benutzername ist vergeben. Bitte wähle einen anderen.', 'uname.invalid': 'Verwende 3 bis 20 Buchstaben, Ziffern, Leerzeichen, Punkte, Binde- oder Unterstriche, beginnend mit einem Buchstaben oder einer Ziffer.',
@@ -60,10 +69,27 @@ export function SignInLink(props: { provider: Provider; name: string; text?: str
 
 const RESULT = { ok: 'circle-check', failed: 'alert', cancelled: 'info' } as const;
 
+const resultOf = (r: unknown) => (typeof r === 'string' && Object.hasOwn(RESULT, r) ? (r as keyof typeof RESULT) : null);
+const TONE = { ok: 'ok', failed: 'bad', cancelled: 'quiet' } as const;
+/** These pages say it themselves. */
+const OWN_WORDS = ['/', '/settings', '/leaderboard'];
+
+/** Back from a provider in a level, an editor or anywhere else a page has no place for it: the pop-up says how it went. */
+export function SignInPopUp() {
+  const location = useLocation(), [params, setParams] = useSearchParams();
+  createEffect(() => {
+    const r = resultOf(params.signin);
+    if (!r || OWN_WORDS.includes(location.pathname)) return;
+    achievements.push({ notice: { tone: TONE[r], icon: RESULT[r], title: t(`signin.${r}.title`), text: t(`signin.${r}.text`), href: '/settings#account' } });
+    setParams({ signin: undefined }, { replace: true, scroll: false });
+  });
+  return null;
+}
+
 /** After coming back from a provider: says how it went, once. */
 export function SignInNotice() {
   const [params, setParams] = useSearchParams();
-  const result = () => { const r = params.signin; return typeof r === 'string' && Object.hasOwn(RESULT, r) ? (r as keyof typeof RESULT) : null; };
+  const result = () => resultOf(params.signin);
   return (
     <Show when={result()}>
       {(r) => (

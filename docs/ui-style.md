@@ -244,7 +244,8 @@ or `plain`; one short text, at most two `actions`. `good` (something is ready) h
 
 ### `Something earned`
 
-The pop-up of an achievement or an outfit (`achievements/Toast.tsx`, pushed with `achievements.push`), nothing else: five seconds, one after the
+The pop-up of an achievement or an outfit (`achievements/Toast.tsx`, pushed with `achievements.push`), and of how signing in went where the page has no
+place for it (a notice with a `tone`: a plain icon, no medal, no fanfare), nothing else: five seconds, one after the
 other, over everything. All of it is the link, the cross closes it, and it waits while the mouse or the focus is on it. Its edge and the line with
 the time left have the medal's colour (`--ui-medal-…`). It keeps clear of the way back: below it on a phone, below the bar in a level, in the left corner on
 a phone on its side.

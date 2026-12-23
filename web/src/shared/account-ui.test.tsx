@@ -39,6 +39,21 @@ test('the way back from the provider is reported', async () => {
   expect(screen.getByRole('status').textContent).toContain('did not work');
 });
 
+test('back in a level the pop-up says how signing in went, once; a page with words of its own keeps them', async () => {
+  const { achievements } = await import('../achievements/store');
+  const open = (at: string) => {
+    window.history.replaceState(null, '', at);
+    return render(() => <Router root={(p) => <><ui.SignInPopUp />{p.children}</>}><Route path="*" component={() => null} /></Router>);
+  };
+  const before = achievements.queue().length;
+  open('/crates/daily/2026-12-23?filter=stars&signin=ok#x').unmount();
+  expect(achievements.queue().at(-1)).toMatchObject({ notice: { tone: 'ok', title: 'You are signed in' } });
+  await vi.waitFor(() => expect(window.location.search + window.location.hash).toBe('?filter=stars#x'));
+  open('/settings?signin=ok').unmount();
+  open('/hive/level/1?signin=nonsense').unmount();
+  expect(achievements.queue()).toHaveLength(before + 1);
+});
+
 function serveAccount(profile: { username?: string; usernameSkipped?: boolean }) {
   const calls: Record<string, unknown>[] = [];
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
