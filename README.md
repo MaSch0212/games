@@ -158,7 +158,9 @@ With sign-in set up, the trophy on the start page opens the leaderboard (`/leade
 over all games and one per game. After signing in, a card on the home page asks once for a username (3 to 20 letters, digits,
 spaces, dots, dashes or underscores, unique regardless of case); "No username" is remembered, and the settings can set,
 change or remove it at any time. Only players with a username and something solved appear, under that name alone: the
-names and email addresses of the sign-in accounts are never shown to anyone else.
+names and email addresses of the sign-in accounts are never shown to anyone else. The page (`web/src/leaderboard/`) starts
+with the player's own place and how far it is to the next one, which the server names (`me.next` on each board of
+`GET /api/leaderboard`), also below the 100 it lists. Who is not on it yet can sign in or choose a username right there.
 
 Crates counts the campaign and holiday levels: 12 points per difficulty step for solving a level (half when it was only
 solved with a tip), 6 per star and 12 for each badge (Flawless and Optimal). Bubbles counts the same way at a third of

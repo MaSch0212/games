@@ -58,11 +58,11 @@ test("the leaderboard opens on the game's tab, and another tab does not leave th
   expect(left).not.toHaveBeenCalled();
 });
 
-test('a link to the settings in the leaderboard changes the dialog, not the page', async () => {
+test('in the leaderboard, only signing in leaves the level, and it leads back to it', async () => {
   level('leaderboard');
-  fireEvent.click(await screen.findByRole('button', { name: 'settings' }));
-  expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy();
-  expect(location.pathname).toBe('/hive/level/3');
+  const signIn = await screen.findByRole('link', { name: 'Continue with Google' });
+  expect(signIn.getAttribute('href')).toContain(encodeURIComponent('/hive/level/3'));
+  expect(screen.getAllByRole('link')).toEqual([signIn]);
 });
 
 test("the achievements open on the game's tab", async () => {

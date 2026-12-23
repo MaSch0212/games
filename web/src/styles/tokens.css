@@ -53,6 +53,10 @@
   --ui-me-top: #4a2f22; --ui-me-bottom: #2a222a; --ui-me-line: #7a4d2e; --ui-me-text: #e3c3ae; --ui-me-flame: #ffd98a; /* the player's own row in a list of players */
   --ui-star: #ffc13d; --ui-star-tip: #c9d3e6;
   --ui-badge: #ffd24a; --ui-badge-top: #8fd8ff;
+  --ui-crown: #ffc93d;
+  --ui-step-1-top: #ffe08a; --ui-step-1-bottom: #e09a1c; --ui-step-1-ink: #7a4f00; /* the podium: gold, silver, bronze, and the place on it */
+  --ui-step-2-top: #e3e9f5; --ui-step-2-bottom: #8f9bb5; --ui-step-2-ink: #57617a;
+  --ui-step-3-top: #f3b27c; --ui-step-3-bottom: #a85d2a; --ui-step-3-ink: #64330f;
 
   --ui-beta-top: #8452e8; --ui-beta-bottom: #7045d6; /* the ribbon of a game in beta, with --ui-on-danger */
   --ui-game-crates: #ffb547; --ui-game-bubbles: #5fd0ff; --ui-game-hive: #ffc93d; /* a game's icon beside the others' */
@@ -117,6 +121,7 @@
   --ui-me-top: #ffe9d0; --ui-me-bottom: #fff6ea; --ui-me-line: #efb98a; --ui-me-text: #7a4320; --ui-me-flame: #8f4c00;
   --ui-star: #f7ab05; --ui-star-tip: #9aa6bd;
   --ui-badge: #f0b400; --ui-badge-top: #1f8fd6;
+  --ui-crown: #b87400;
 
   --ui-game-crates: #a05500; --ui-game-bubbles: #1668a3; --ui-game-hive: #b87400;
 

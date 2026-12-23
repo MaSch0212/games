@@ -6,7 +6,7 @@ const dark = cssVars(css, ':root'), light = cssVars(css, ':root[data-theme="ligh
 
 test('light changes only variables that dark has, and every colour that differs', () => {
   expect(Object.keys(light).filter((k) => !(k in dark))).toEqual([]);
-  const same = ['--ui-beta-bottom', '--ui-beta-top', '--ui-gold-edge', '--ui-gold-top', '--ui-holiday-glow', '--ui-holiday-ink', '--ui-medal-1-bottom', '--ui-medal-1-top', '--ui-medal-2-bottom', '--ui-medal-2-top', '--ui-medal-3-bottom', '--ui-medal-3-top', '--ui-on-accent', '--ui-on-danger', '--ui-on-medal', '--ui-red-bottom', '--ui-red-line', '--ui-red-top', '--ui-violet-bottom', '--ui-violet-edge', '--ui-violet-line', '--ui-violet-top'];
+  const same = ['--ui-beta-bottom', '--ui-beta-top', '--ui-gold-edge', '--ui-gold-top', '--ui-holiday-glow', '--ui-holiday-ink', '--ui-medal-1-bottom', '--ui-medal-1-top', '--ui-medal-2-bottom', '--ui-medal-2-top', '--ui-medal-3-bottom', '--ui-medal-3-top', '--ui-on-accent', '--ui-on-danger', '--ui-on-medal', '--ui-red-bottom', '--ui-red-line', '--ui-red-top', '--ui-step-1-bottom', '--ui-step-1-ink', '--ui-step-1-top', '--ui-step-2-bottom', '--ui-step-2-ink', '--ui-step-2-top', '--ui-step-3-bottom', '--ui-step-3-ink', '--ui-step-3-top', '--ui-violet-bottom', '--ui-violet-edge', '--ui-violet-line', '--ui-violet-top'];
   expect(Object.keys(dark).filter((k) => /#|rgba/.test(dark[k]) && !(k in light)).sort()).toEqual(same);
 });
 
@@ -21,7 +21,7 @@ for (const [name, set] of [['dark', dark], ['light', { ...dark, ...light }]] as 
     for (const top of ['--ui-blue-top', '--ui-blue-bottom']) for (const c of ['--ui-text', '--ui-info-text']) expect(contrast(set[c], set[top])).toBeGreaterThanOrEqual(4.5);
   });
   test(`${name}: text on gold, red, green, the ribbon and the line about the connection`, () => {
-    for (const [a, b] of [['--ui-on-accent', '--ui-gold-bottom'], ['--ui-on-danger', '--ui-red-top'], ['--ui-on-danger', '--ui-violet-bottom'], ['--ui-on-danger', '--ui-beta-top'], ['--ui-ok-text', '--ui-done-top'], ['--ui-ok-text', '--ui-done-bottom'], ['--ui-text-2', '--ui-done-bottom'], ['--ui-note-text', '--ui-note-top'], ['--ui-note-text-2', '--ui-note-bottom']]) {
+    for (const [a, b] of [['--ui-on-accent', '--ui-gold-bottom'], ['--ui-on-danger', '--ui-red-top'], ['--ui-on-danger', '--ui-violet-bottom'], ['--ui-on-danger', '--ui-beta-top'], ['--ui-ok-text', '--ui-done-top'], ['--ui-ok-text', '--ui-done-bottom'], ['--ui-text-2', '--ui-done-bottom'], ['--ui-step-1-ink', '--ui-step-1-top'], ['--ui-step-2-ink', '--ui-step-2-top'], ['--ui-step-3-ink', '--ui-step-3-top'], ['--ui-note-text', '--ui-note-top'], ['--ui-note-text-2', '--ui-note-bottom']]) {
       expect(contrast(set[a], set[b])).toBeGreaterThanOrEqual(4.5);
     }
   });

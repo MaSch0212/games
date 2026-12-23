@@ -1,0 +1,101 @@
+/* The leaderboard (LeaderboardPage.tsx). One column, or two of the same width where the page itself is wide enough: also
+   over a level, so by its own width and not by the window's. */
+.board { container-type: inline-size; font-variant-numeric: tabular-nums; }
+.board :is(h2, p, ol) { margin: 0; }
+.board h2 { font-size: 19px; font-weight: 800; line-height: 1.2; }
+.board-cols { display: flex; flex-direction: column; gap: var(--ui-s4); }
+.board-first { display: contents; }
+.board-rest { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-s4); }
+.board-last { order: 1; } /* below the list */
+:is(.board-own, .board-last, .board-rest):empty { display: none; }
+.board-own { outline: none; }
+.board-failed { max-width: 600px; margin: 0 auto; }
+@container (min-width: 600px) {
+  .board-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 440px)); justify-content: center; align-items: start; gap: var(--ui-s4); }
+  .board-first { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-s4); }
+}
+@container (min-width: 760px) { .board-cols, .board-first { gap: 20px; } }
+@container (min-width: 860px) { .board-cols { column-gap: 24px; } }
+
+/* ---- the own place, or how to get one ---- */
+.board :is(.board-mine, .board-join) { background: linear-gradient(135deg, var(--ui-card-lit-top), var(--ui-card-lit-bottom) 75%); }
+.board :is(.board-mine, .board-join) p { margin-top: 5px; color: var(--ui-text-2); font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+.board .board-mine { display: flex; align-items: center; gap: 15px; }
+.board-mine > div { flex: 1; min-width: 0; }
+.board-mine-rank {
+  flex: none; display: grid; place-items: center; box-sizing: border-box; width: 66px; height: 66px; margin-bottom: 4px; border: 1px solid var(--ui-gold-line); border-radius: 18px;
+  color: var(--ui-on-accent); font-size: 30px; font-weight: 900; line-height: 1;
+  background: linear-gradient(var(--ui-gold-top), var(--ui-gold-bottom)); box-shadow: 0 4px 0 var(--ui-gold-edge), 0 6px 18px rgba(255, 181, 71, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.board-mine-rank[data-long="2"] { font-size: 26px; }
+.board-mine-rank[data-long="3"] { font-size: 22px; }
+.board-mine-rank[data-long="4"] { font-size: 17px; }
+.board .board-join { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px 16px; align-items: center; }
+.board-join-naming { padding-right: 30px; } /* beside the cross */
+.board .board-join-close { position: absolute; right: 8px; top: 8px; width: var(--ui-tap); height: var(--ui-tap); }
+.board-join-do { grid-column: 1 / -1; min-width: 0; }
+.board-join-do > .ui-btn { box-sizing: border-box; width: min(260px, 100%); min-height: 48px; text-decoration: none; }
+
+/* ---- the podium ---- */
+.board .board-podium { padding: 16px 16px 0; overflow: hidden; background: radial-gradient(ellipse 60% 50% at 50% 30%, rgba(255, 214, 120, 0.18), transparent), linear-gradient(var(--ui-card-lit-mid), var(--ui-card-bottom)); }
+.board-podium ol { display: flex; align-items: flex-end; gap: var(--ui-s2); padding: 0; list-style: none; }
+.board-step { flex: 1 1 0; min-width: 0; container-type: inline-size; }
+.board-step-in { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; width: 100%; border-radius: 12px 12px 0 0; text-align: center; -webkit-tap-highlight-color: transparent; }
+button.board-step-in { cursor: pointer; }
+.board-step-in:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -3px; } /* the card clips */
+.board-step-name { max-width: 100%; margin-top: 9px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.board-step-value { margin: 5px 0 10px; color: var(--ui-accent-text); font-size: min(16px, 100cqi / (var(--long) * 0.6)); font-weight: 700; line-height: 1.15; white-space: nowrap; } /* a long one gets smaller */
+.board-crown { display: block; width: 30px; height: 30px; margin-bottom: 2px; fill: none; color: var(--ui-crown); animation: board-crown 2.4s ease-in-out infinite; }
+.board-block {
+  box-sizing: border-box; display: block; width: 100%; height: 46px; padding-top: 8px; border-radius: 12px 12px 0 0; font-size: 28px; font-weight: 900; line-height: 1; text-align: center;
+  color: var(--step-ink); background: linear-gradient(var(--step-top), var(--step-bottom)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5), inset 0 -14px 20px rgba(0, 0, 0, 0.12);
+  transform-origin: bottom; animation: board-rise 0.5s ease-out backwards;
+}
+.board-step { --step-top: var(--ui-step-3-top); --step-bottom: var(--ui-step-3-bottom); --step-ink: var(--ui-step-3-ink); }
+.board-step[data-rank="2"] { --step-top: var(--ui-step-2-top); --step-bottom: var(--ui-step-2-bottom); --step-ink: var(--ui-step-2-ink); }
+.board-step[data-rank="1"] { --step-top: var(--ui-step-1-top); --step-bottom: var(--ui-step-1-bottom); --step-ink: var(--ui-step-1-ink); }
+.board-step[data-rank="2"] .board-block { height: 64px; }
+.board-step[data-rank="1"] .board-block { height: 92px; }
+.board-step-free { opacity: 0.35; }
+@media (hover: hover) { button.board-step-in:hover .board-block { filter: brightness(1.06); } }
+@keyframes board-rise { from { transform: scaleY(0); } }
+@keyframes board-crown { 50% { transform: translateY(-3px); } }
+
+/* what a tap on one of the three shows */
+.board-about { display: grid; gap: 4px; padding: 4px; font-variant-numeric: tabular-nums; }
+.board-about strong { font-size: var(--ui-f-card); font-weight: 800; overflow-wrap: anywhere; }
+.board-about > span { color: var(--ui-text-2); }
+.board-about ul { display: grid; gap: var(--ui-s2); margin: var(--ui-s2) 0 0; padding: 0; list-style: none; }
+.board-about li { display: flex; align-items: center; gap: 10px; }
+
+/* ---- everyone else ---- */
+.board .board-list { padding: 10px 8px; }
+.board-list ol { display: flex; flex-direction: column; gap: 4px; padding: 0; list-style: none; }
+.board-row { display: flex; align-items: center; gap: 11px; box-sizing: border-box; min-height: 58px; padding: 8px 12px 8px 6px; border-radius: var(--ui-r-tile); }
+.board-row[aria-current] { background: linear-gradient(90deg, color-mix(in srgb, var(--ui-accent) 24%, transparent), color-mix(in srgb, var(--ui-accent) 8%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 60%, transparent); }
+.board-rank { flex: none; min-width: 30px; color: var(--ui-muted); font-size: 17px; font-weight: 700; text-align: center; }
+.board-row[aria-current] .board-rank, .board-you { color: var(--ui-accent-text); }
+.board-you { font-weight: 600; }
+.board-who { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.board-name { font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.board-counts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.15; }
+.board-counts > span { display: inline-flex; align-items: center; gap: 4px; }
+.board-counts .ui-i { width: 15px; height: 15px; }
+.board-value { flex: none; font-weight: 700; }
+.board-gap { height: 18px; color: var(--ui-muted); font-weight: 700; line-height: 14px; text-align: center; }
+.ui-i.board-star { color: var(--ui-star); fill: currentColor; }
+.board-badge { color: var(--ui-badge); }
+.board-solved { color: var(--ui-ok-text); }
+
+/* ---- how points are counted; nobody here ---- */
+.board .board-how { padding: 0; }
+.board-how button { all: unset; display: flex; align-items: center; gap: 11px; box-sizing: border-box; width: 100%; min-height: 52px; padding: 0 12px 0 14px; border-radius: inherit; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.board-how button:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -3px; }
+.board-how button > span { flex: 1; min-width: 0; }
+.board-how button > .ui-i { color: var(--ui-accent-text); }
+.board-how-arrow { transition: transform var(--ui-t-in); }
+[aria-expanded="true"] > .board-how-arrow { transform: rotate(180deg); }
+.board-how > p { padding: 0 16px 18px; color: var(--ui-text-2); font-size: 15px; }
+.board-none { color: var(--ui-text-2); text-align: center; }
+
+@media (prefers-reduced-motion: reduce) { .board-crown, .board-block { animation: none; } .board-how-arrow { transition: none; } }

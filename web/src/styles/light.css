@@ -52,14 +52,3 @@
 :root[data-theme="light"] .signin-button:not(.apple):not(.github) { border-color: #c4cad6; }
 :root[data-theme="light"] .signin-button.apple, :root[data-theme="light"] .signin-button.github { border-color: #000; }
 :root[data-theme="light"] .username-row input { background: #fff; }
-
-/* the leaderboard */
-:root[data-theme="light"] :is(body.leaderboard, .ui-page.ui-leaderboard) { --gold: #f2b705; --silver: #a3afc4; --bronze: #d27d3a; }
-:root[data-theme="light"] .lb-podium { background: radial-gradient(ellipse 60% 70% at 50% 100%, rgba(255, 196, 30, 0.2), transparent 70%), var(--panel); }
-:root[data-theme="light"] .lb-mine { background: linear-gradient(120deg, rgba(255, 181, 71, 0.2), rgba(126, 90, 255, 0.1)); }
-:root[data-theme="light"] .lb-mine.gold .big-rank { color: #c99400; }
-:root[data-theme="light"] .lb-mine.silver .big-rank { color: #7b879c; }
-:root[data-theme="light"] .lb-mine.bronze .big-rank { color: #b5662a; }
-:root[data-theme="light"] .step .score { color: color-mix(in srgb, var(--medal, var(--accent)) 70%, #000); }
-:root[data-theme="light"] .lb-avatar.big { box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8), 0 6px 18px rgba(20, 30, 60, 0.2); }
-:root[data-theme="light"] .lb-avatar { box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2), 0 2px 6px rgba(20, 30, 60, 0.18); }

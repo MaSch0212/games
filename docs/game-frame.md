@@ -63,5 +63,5 @@ scores may be reset (`web/src/shared/BetaNotice.tsx`, once per game and browser)
 - **Results of any level**: `GET /api/<game>/levels/<id>/results` (campaign, daily, holiday; not the players' own levels), the
   same entries, for "How others did" in the play area.
 - **Leaderboard**: a function per game in `server/internal/leaderboard` (see `bubbles.go`, `hive.go`), listed in `ranked`, and a
-  "how.<game>" text on the leaderboard page. Points are worked out on every request, so changing them needs no
+  "how.<game>" text in `web/src/leaderboard/strings.ts` (and its id in `EXPLAINED`; a mode's board also its "mode.<id>" name). Points are worked out on every request, so changing them needs no
   migration.

@@ -40,6 +40,7 @@ All of them are variables in `web/src/styles/tokens.css`, and only there: no com
 | The line about the connection | `--ui-note-…` |
 | Difficulty | `--ui-tier-1` Easy to `--ui-tier-5` Master, unlit `--ui-off` |
 | Stars and badges | `--ui-star`, `--ui-star-tip` (with a tip: silver), `--ui-badge`, `--ui-badge-top` |
+| The podium | `--ui-step-1-…` gold to `--ui-step-3-…` bronze (`top`, `bottom`, `ink` for the place on it), `--ui-crown` |
 
 Text needs 4.5 : 1 on whatever it stands on; `web/src/styles/tokens.test.ts` checks every pair. A new surface or text colour is
 added there too. A colour never says something alone: there is an icon, a shape or a word with it.
@@ -233,6 +234,10 @@ He turns up where he adds something: in a dialog, beside an empty list, while a 
 | `idle` | he is just there |
 
 He wears what the player chose. At most one Pim beside the board's own.
+
+### `Avatar`
+
+A player in a list or on the podium: the first letter of the name in a round of the name's own colour. The name always stands beside it.
 
 ### `StateCard`
 

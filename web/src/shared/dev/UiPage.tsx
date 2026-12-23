@@ -10,6 +10,7 @@ import { Card } from '../ui/Card';
 import { FixedValue } from '../ui/FixedValue';
 import { Progress } from '../ui/Progress';
 import { Badges, Stars, TierBars } from '../ui/Signs';
+import { Avatar } from '../ui/Avatar';
 import { Choice } from '../ui/Choice';
 import { Slider } from '../ui/Slider';
 import { TextField } from '../ui/TextField';
@@ -233,6 +234,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       <Pim size={96} motion="bob" outfit={null} /><Pim size={96} outfit="witch" mood="happy" />
     </div>
   ) },
+  { name: 'Avatar', view: () => <div class="ui-page-row"><For each={['Lena', 'Aylin', 'jonas', 'Ömer', '7of9', 'Robin']}>{(n) => <Avatar name={n} />}</For><Avatar name="Lena" size={60} /></div> },
   { name: 'StateCard, Loading', view: () => {
     const [busy, setBusy] = createSignal(true);
     return (
