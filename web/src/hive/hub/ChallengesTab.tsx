@@ -1,12 +1,12 @@
 // The "Challenges" tab, like the other games': a switch between the daily challenges and the holiday levels (#daily,
-// #holidays, so coming back from a level shows the same one), and Hive's own third view, Legacy (#legacy, LegacyTab.tsx).
+// #holidays, so coming back from a level shows the same one). Hive's own third view, Legacy, is ui/Legacy.tsx.
 //
 // Daily: today's challenge on top, then one week at a time as seven cells of a comb, Monday to Sunday (Hard from Monday,
 // Expert from Friday). A cell fills with honey once its level is won and tells whether it was won on the day; days to
 // come stay capped. The week's cells name its theme.
 // Holidays: the holiday that is on (its board, also on top of the Levels tab), then those that are over, one at a time.
-import { A, useNavigate } from '@solidjs/router';
-import { createMemo, createSignal, For, Match, onMount, Show, Switch } from 'solid-js';
+import { A } from '@solidjs/router';
+import { createMemo, createSignal, For, onMount, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
 import { now } from '../../shared/holiday';
 import { previousPage } from '../../shared/page';
@@ -19,30 +19,6 @@ import { holidaySetOn, pastHolidaySets, refreshHolidays, type HiveHolidaySet } f
 import { save } from '../state/save';
 import { markOf } from '../levels';
 import { HolidayLevels, PastHolidayBoard } from './HolidayBoard';
-import { LegacyTab } from './LegacyTab';
-
-export type ChallengesView = 'daily' | 'holidays' | 'legacy';
-
-export function ChallengesTab(props: { view: ChallengesView }) {
-  const navigate = useNavigate();
-  const views: { id: ChallengesView; label: string }[] = [{ id: 'daily', label: 'tabDaily' }, { id: 'holidays', label: 'viewHolidays' }, { id: 'legacy', label: 'viewLegacy' }];
-  return (
-    <>
-      <div class="view-switch">
-        <For each={views}>
-          {(v) => (
-            <button type="button" aria-pressed={props.view === v.id ? 'true' : 'false'}
-              onClick={() => navigate(`/hive#${v.id}`, { replace: true, scroll: false })}>{t(v.label)}</button>
-          )}
-        </For>
-      </div>
-      <Switch fallback={<DailyTab />}>
-        <Match when={props.view === 'holidays'}><HolidaysTab /></Match>
-        <Match when={props.view === 'legacy'}><LegacyTab /></Match>
-      </Switch>
-    </>
-  );
-}
 
 /** A week's theme in words: its cells ("Cells of the week: Octagons"); nothing for a theme this app does not know. */
 const TILING_THEMES: Record<string, string> = { hexagons: 'hex', octagons: 'oct', blocks: 'blocks' };

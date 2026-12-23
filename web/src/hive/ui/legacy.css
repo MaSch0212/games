@@ -1,0 +1,61 @@
+.ui-legacy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.ui-legacy-title { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-s3); margin: 0; font-size: 17px; font-weight: 700; line-height: 1.15; }
+.ui-legacy-title > span { color: var(--ui-muted); font-size: 15px; font-weight: 500; }
+.ui-legacy-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s3); min-height: 30px; }
+.ui-legacy-head h2 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.15; }
+.ui-legacy-head span { color: var(--ui-muted); font-size: 15px; font-weight: 500; }
+.ui-legacy-intro { margin: 0 4px; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.45; }
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-legacy-intro { font-size: 15px; line-height: 1.5; }
+.ui-legacy-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; }
+.ui-legacy-part + .ui-legacy-part { margin-top: 6px; }
+.ui-legacy-dates .ui-level strong { font-size: 15px; white-space: nowrap; }
+
+/* ---- the buttons where there is no room for both ---- */
+.ui-legacy-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+[data-layout="tablet"] .ui-page-aside > .ui-legacy-bar { grid-column: 1 / -1; }
+.ui-legacy-buttons { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+.ui-legacy-buttons .ui-btn { min-height: 48px; }
+.ui-btn.ui-legacy-choose { flex: 1 1 200px; max-width: 420px; padding: 0 14px 0 18px; }
+.ui-legacy-choose .ui-btn-text { flex: 1; display: flex; align-items: center; gap: var(--ui-s2); }
+.ui-legacy-choose strong { flex: 1; min-width: 0; font-weight: 700; text-align: left; }
+.ui-legacy-choose span span { color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; white-space: nowrap; }
+.ui-legacy-choose .ui-i { color: var(--ui-muted); }
+.ui-legacy-only { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s3); margin: 0 4px; }
+.ui-legacy-only span { color: var(--ui-muted); font-size: var(--ui-f-small); }
+.ui-btn.ui-legacy-filter { position: relative; flex: none; }
+.ui-btn.ui-legacy-on { border: 2px solid var(--ui-accent); }
+.ui-legacy-dot { position: absolute; right: 8px; top: -6px; box-sizing: border-box; width: 14px; height: 14px; border: 2px solid var(--ui-card-bottom); border-radius: 50%; background: var(--ui-accent); }
+.ui-legacy-set { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 24px; margin: 0; color: var(--ui-accent-text); font-size: 15px; font-weight: 600; line-height: 1.2; }
+.ui-legacy-set button { all: unset; box-sizing: border-box; display: flex; align-items: center; height: 44px; margin: -10px 0; padding: 0 4px; border-radius: 8px; color: var(--ui-muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ui-legacy-set button:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -4px; }
+
+/* ---- the collections: on the page, or in the button's menu ---- */
+.ui-legacy-groups { display: grid; gap: 12px; }
+.ui-legacy-groups button {
+  all: unset; --edge: var(--ui-edge); box-sizing: border-box; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 8px 16px 8px 12px; border: 1px solid var(--ui-card-line); border-radius: 18px; color: var(--ui-text); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  background: linear-gradient(var(--ui-card-top), var(--ui-card-bottom)); box-shadow: 0 5px 0 var(--edge), var(--ui-shadow), var(--ui-shine); transition: transform var(--ui-t-press), box-shadow var(--ui-t-press), filter var(--ui-t-press);
+}
+.ui-legacy-groups button > .ui-i { width: 20px; height: 20px; color: var(--ui-muted); }
+.ui-legacy-groups button > .ui-i:first-child { width: 28px; height: 28px; margin: 0 9px; color: var(--ui-accent-text); }
+.ui-legacy-groups [data-group="holiday"] > .ui-i:first-child { color: var(--ui-help-text); }
+.ui-legacy-groups button > span { flex: 1; min-width: 0; display: grid; gap: 6px; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; line-height: 1.15; }
+.ui-legacy-groups strong { color: var(--ui-text); font-size: 17px; font-weight: 700; }
+.ui-legacy-groups [aria-pressed="true"] { padding: 7px 15px 7px 11px; border: 2px solid var(--ui-accent); background: linear-gradient(120deg, color-mix(in srgb, var(--ui-accent) 24%, var(--ui-card-bottom)), color-mix(in srgb, var(--ui-accent) 10%, var(--ui-card-bottom))); box-shadow: 0 3px 0 var(--edge); }
+.ui-legacy-groups [aria-pressed="true"] > span { color: var(--ui-text-2); }
+.ui-legacy-groups [aria-pressed="true"] > .ui-i:last-child { color: var(--ui-accent-text); }
+.ui-legacy-groups button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--edge); }
+.ui-legacy-groups button:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
+@media (hover: hover) { .ui-legacy-groups button:hover { filter: brightness(1.05); } }
+
+/* ---- the difficulties ---- */
+.ui-card.ui-legacy-card { display: grid; gap: var(--ui-s3); padding: 16px 13px 18px; }
+.ui-legacy-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ui-legacy-picks button { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s1); min-width: 0; height: 44px; padding: 0 11px; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-well); font-size: 15px; font-weight: 600; line-height: 1.15; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ui-legacy-picks .ui-tier-sign { font-size: 15px; }
+.ui-legacy-picks .ui-tier-sign[data-mark="extreme"] { color: var(--ui-tier-4-text); }
+.ui-legacy-all { display: flex; align-items: center; gap: var(--ui-s2); color: var(--ui-text); }
+.ui-legacy-all .ui-i { width: 17px; height: 17px; color: var(--ui-accent-text); }
+.ui-legacy-count { color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; font-variant-numeric: tabular-nums; }
+.ui-legacy-picks [aria-checked="true"] { padding: 0 10px; border: 2px solid var(--ui-accent); background: linear-gradient(color-mix(in srgb, var(--ui-accent) 24%, var(--ui-card-bottom)), color-mix(in srgb, var(--ui-accent) 12%, var(--ui-card-bottom))); }
+.ui-legacy-picks button:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
+@media (hover: hover) { .ui-legacy-picks [aria-checked="false"]:hover { border-color: var(--ui-raised-line); } }
