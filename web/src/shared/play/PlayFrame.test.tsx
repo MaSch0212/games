@@ -71,6 +71,12 @@ test('a tool whose tip is on the board has a ring in place of its count', () => 
   expect(document.querySelector('.ui-tool-count')).toBeNull();
 });
 
+test('a tool whose name changes knows its other name, which is not read out', () => {
+  render(() => <Tool icon="pause" name="Pause" other="Resume" onClick={() => {}} />);
+  expect(button('Pause').querySelector<HTMLElement>('.ui-tool-name')!.dataset.other).toBe('Resume');
+  expect(button('Pause').textContent).toBe('Pause');
+});
+
 test('the frame knows the hand', async () => {
   await open();
   const frame = document.querySelector<HTMLElement>('.ui-play')!;

@@ -10,3 +10,8 @@
 .bubbles-meter > i.none b { color: var(--ui-text); }
 /* in the help, over the scene of its card */
 .ui-help .ui-help-stage > .bubbles-meter { flex: none; height: 30px; margin: 24px auto 5px; width: min(86%, 300px); }
+/* a desktop's bar has room for a larger one */
+[data-play="desktop"] .ui-play-meter .bubbles-meter { height: 36px; border-radius: 18px; }
+[data-play="desktop"] .ui-play-meter .bubbles-meter > i { border-radius: 16px; }
+[data-play="desktop"] .ui-play-meter .bubbles-meter > span .ui-i { width: 24px; height: 24px; }
+[data-play="desktop"] .ui-play-meter .bubbles-meter b { font-size: 19px; }

@@ -199,16 +199,20 @@ button.ui-value:focus-visible { outline: 2px solid var(--ui-accent-text); outlin
   --name: 25; --gap: 12px; column-gap: 26px; padding: 0 36px 24px;
   grid-template: "back info meter foot" 88px "board board board board" minmax(0, 1fr) / auto minmax(0, 1fr) auto auto;
 }
+/* the points right after the level's name; the tools keep the other end */
+[data-play="desktop"] .ui-play:has(> .ui-play-meter) { grid-template-columns: auto fit-content(100%) auto minmax(max-content, 1fr); }
+[data-play="desktop"] .ui-play:has(> .ui-play-meter) .ui-play-foot { justify-content: flex-end; }
 [data-play="desktop"] .ui-play::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 88px; box-sizing: border-box; background: linear-gradient(var(--ui-bar-top), var(--ui-bar-bottom)); border-bottom: 1px solid var(--ui-bar-line); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
 [data-play="desktop"] .ui-play-foot { align-items: center; gap: var(--gap); }
 [data-play="desktop"] .ui-play-more { order: 1; }
 [data-play="desktop"] .ui-play-center { display: none; }
 [data-play="desktop"] .ui-play-info { gap: 26px; }
 [data-play="desktop"] .ui-play-level { flex: 0 1 auto; }
-[data-play="desktop"] .ui-play-meter { align-self: center; width: clamp(180px, 20vw, 330px); }
+[data-play="desktop"] .ui-play-meter { align-self: center; width: clamp(180px, 21vw, 300px); }
 [data-play="desktop"] .ui-play-board { margin-top: 24px; }
 [data-play="desktop"] .ui-play[data-under] { padding-bottom: 0; }
 [data-play="desktop"] .ui-tool { flex-direction: row; gap: 9px; width: auto; min-width: 124px; height: 52px; padding: 0 16px; font-size: var(--ui-f); }
+[data-play="desktop"] .ui-tool-name[data-other]::after { content: attr(data-other); display: block; height: 0; overflow: hidden; visibility: hidden; }
 [data-play="desktop"] .ui-tool-count { position: static; min-width: 20px; height: 20px; border-radius: 10px; font-size: 13px; line-height: 20px; }
 :is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-value { min-height: 42px; padding: 2px 14px; }
 :is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-value-name { font-size: 17px; }

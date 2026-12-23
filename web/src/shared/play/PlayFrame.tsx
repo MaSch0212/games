@@ -28,6 +28,8 @@ export type ToolProps = {
   /** in place of the icon (a ring that fills) */
   picture?: JSX.Element;
   name: string;
+  /** the name it has at other times (Resume for Pause): in a desktop's bar it is as wide as the longer one, so nothing beside it moves */
+  other?: string;
   /** a fuller name for screen readers */
   label?: string;
   /** its key, shown where there is a keyboard */
@@ -72,7 +74,7 @@ export function Tool(props: ToolProps) {
       aria-haspopup={props.popup} aria-expanded={props.expanded} disabled={props.disabled} data-sfx={props.sfx}
       onClick={(e) => props.onClick?.(e)} onPointerDown={press} onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo} onContextMenu={(e) => { if (props.onHold) e.preventDefault(); }}>
       <Show when={props.picture} fallback={<Show when={props.icon}>{(n) => <Icon name={n()} class="ui-i" />}</Show>}>{props.picture}</Show>
-      <span class="ui-tool-name">{props.name}</span>
+      <span class="ui-tool-name" data-other={props.other}>{props.name}</span>
       <Show when={props.count !== undefined && !props.ring}><span class="ui-tool-count" aria-hidden="true">{props.count}</span></Show>
       <Show when={props.keys && playLayout() === 'desktop'}><kbd aria-hidden="true">{props.keys}</kbd></Show>
       <Show when={props.fill !== undefined}><i class="ui-tool-fill" style={{ '--fill': `${Math.round(props.fill! * 100)}%` }} /></Show>

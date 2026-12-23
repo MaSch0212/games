@@ -407,14 +407,14 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
         <Value icon={<Show when={paused()} fallback={<Clock />}><Icon name="pause" class="ui-i" /></Show>} label={t('timeOf', { t: clock(shownSec()), p: clock(def.par) })}
           value={clock(shownSec())} usual="59:59" sub={`/ ${clock(def.par)}`} onClick={desktop() || !started() || finished() ? undefined : () => setMenu(true)} />
       </>}
-      bar={<Tool icon="rotate-ccw" name={armed.armed() ? armed.word() : t('restart')} kind={armed.armed() ? 'red' : undefined} keys="R" sfx="none" onClick={armed.press} />}
+      bar={<Tool icon="rotate-ccw" name={armed.armed() ? armed.word() : t('restart')} other={t('restart')} kind={armed.armed() ? 'red' : undefined} keys="R" sfx="none" onClick={armed.press} />}
       center={<button type="button" role="switch" class="hive-say" data-sfx="toggle" aria-checked={mode() === 'empty'} aria-label={`${t('modeTitle')}: ${saying()}`} title={`${t('modeTitle')}: ${saying()}`}
         classList={{ empty: mode() === 'empty' }} onClick={() => setMode(mode() === 'honey' ? 'empty' : 'honey')}><ModeTrack /></button>}
       tools={<>
         <Tool icon="lightbulb" name={t('tip')} label={`${t('tip')}: ${tipTitle()}`} keys="T" count={testing() ? '∞' : tipHeld()} fill={tipHeld() >= TIP_MAX || testing() ? undefined : tipFill()} pressed={tipOn()} ring={tipOn() ? 'violet' : undefined} sfx="none"
           disabled={!!win() || finished() || (!tip() && tipHeld() <= 0 && !testing())} onClick={tipTapped} />
         <Show when={desktop()}>
-          <Tool icon={held() ? 'play' : 'pause'} name={held() ? t('resumeGame') : t('pause')} keys="P" sfx="toggle" pressed={held()} disabled={!started() || finished()} onClick={() => pause(!held())} />
+          <Tool icon={held() ? 'play' : 'pause'} name={held() ? t('resumeGame') : t('pause')} other={held() ? t('pause') : t('resumeGame')} keys="P" sfx="toggle" pressed={held()} disabled={!started() || finished()} onClick={() => pause(!held())} />
         </Show>
       </>}
       menuOpen={menu()} onMenu={setMenu}
