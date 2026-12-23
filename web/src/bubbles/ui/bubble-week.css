@@ -1,0 +1,41 @@
+.bubble-week {
+  --glass: rgba(120, 140, 190, 0.08); --glass-line: #46506e; --glass-light: rgba(255, 255, 255, 0.28); --shut-name: #7b849b; --shut-number: #8b94ab;
+  --deep: #10131b; --deep-in: 60%; --deep-out: 34%; --light: rgba(255, 255, 255, 0.85);
+  display: grid; gap: 20px; box-sizing: border-box; width: 100%; max-width: 366px; margin: 0 auto; padding: 8px 0 18px;
+}
+:root[data-theme="light"] .bubble-week {
+  --glass: rgba(255, 255, 255, 0.5); --glass-line: #aab5ca; --glass-light: #ffffff; --shut-name: #5a6378; --shut-number: #5f6880;
+  --deep: #ffffff; --deep-in: 42%; --deep-out: 82%; --light: rgba(255, 255, 255, 0.95);
+}
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .bubble-week { zoom: 1.45; }
+:is([data-layout="tablet-side"], [data-layout="desktop"]) .bubble-week { zoom: 1.62; }
+.bubble-row { display: flex; align-items: center; justify-content: space-between; padding: 0 2px; }
+.bubble-row + .bubble-row { justify-content: center; gap: 12px; }
+
+.bubble-day { flex: none; width: calc(var(--size) / 366 * 100%); aspect-ratio: 1; border-radius: 50%; --day-text: #ffffff; --day-number: #ffffff; }
+:root[data-theme="light"] .bubble-day { --day-text: #1b2130; --day-number: #1b2130; }
+.bubble-day[data-day="0"] { --size: 78; --colour: #ff6b6b; }
+.bubble-day[data-day="1"] { --size: 81; --colour: #4dabf7; }
+.bubble-day[data-day="2"] { --size: 84; --colour: #ffc13d; }
+.bubble-day[data-day="3"] { --size: 87; --colour: #51cf66; }
+.bubble-day[data-day="4"] { --size: 82; --colour: #c58bff; }
+.bubble-day[data-day="5"] { --size: 89; --colour: #ff922b; }
+.bubble-day[data-day="6"] { --size: 96; --colour: #3bc9db; }
+.bubble-day.ui-day:focus-visible { border-radius: 50%; }
+.bubble-skin { position: absolute; inset: 0; box-sizing: border-box; border-radius: 50%; }
+.bubble-day:is([data-state="open"], [data-state="solved"]) .bubble-skin {
+  background: radial-gradient(circle at 22% 30%, var(--light) 0 4%, transparent 13%), radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--colour) var(--deep-in), var(--deep)), color-mix(in srgb, var(--colour) var(--deep-out), var(--deep)));
+}
+.bubble-day:is([data-state="locked"], [data-state="none"]) { --day-text: var(--shut-name); --day-number: var(--shut-number); }
+.bubble-day:is([data-state="locked"], [data-state="none"]) .bubble-skin { background: radial-gradient(circle at 22% 30%, var(--glass-light) 0 4%, transparent 13%), var(--glass); border: 2px solid var(--glass-line); }
+.bubble-day[data-today]:not([data-state="solved"]) .bubble-skin { box-shadow: 0 0 0 3px var(--ui-accent), 0 0 22px color-mix(in srgb, var(--ui-accent) 50%, transparent); }
+.bubble-day[data-today]:not([data-state="solved"]) .ui-day-face { margin-top: -10px; }
+:root[data-theme="light"] .bubble-day[data-state="open"] { --day-lit: #5a3200; }
+.bubble-popped { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; color: var(--colour); fill: currentColor; }
+
+/* solved just now: it pops, and its ring and drops fly to where they stay */
+.bubble-day[data-fresh] .bubble-skin { animation: bubble-pop 220ms ease-out 700ms forwards; }
+.bubble-day[data-fresh] .bubble-popped { animation: bubble-ring 420ms var(--ui-ease-pop) 760ms backwards; }
+@keyframes bubble-pop { 40% { scale: 1.08; opacity: 1; } to { scale: 1.18; opacity: 0; } }
+@keyframes bubble-ring { from { scale: 0.55; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bubble-day[data-fresh] .bubble-skin { display: none; } .bubble-day[data-fresh] .bubble-popped { animation: none; } }

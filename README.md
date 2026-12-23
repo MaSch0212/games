@@ -372,8 +372,8 @@ special tiles every level of the week uses, 0 to 3 of them ("Classic" without an
 before; the longer a tile has waited, the likelier it is drawn, so each comes back within about 5 months (coloured boxes
 and sticky targets never together: a sticky target is never coloured). Monday to Thursday are Hard, Friday to Sunday
 Expert, and Sunday has the biggest room. The Challenges tab (Daily) shows today's level, the player's streak (days in a
-row solved on the day) and one week at a time as a floor plan of seven rooms, which light up when solved, each marked as
-solved on the day or later. Arrows and a list of every week with levels (dates, theme, progress) pick the week, so every
+row solved on the day) and who else solved it, and one week at a time as seven crates, which stand on their goals when solved, each marked as
+solved on the day or later (the view all three games share: `web/src/shared/hub/Daily.tsx`). Arrows and a list of every week with levels (dates, theme, progress) pick the week, so every
 earlier day stays playable; days to come are locked.
 
 - **Which level a date gets** is `core/daily.js`: theme, difficulty, room size and seed follow from the date alone, and

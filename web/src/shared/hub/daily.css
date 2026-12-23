@@ -1,0 +1,6 @@
+[data-layout="tablet"] .ui-page-aside > .ui-daily-line { grid-column: 1 / -1; }
+.ui-daily-week, .ui-daily-shapes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ui-daily-theme { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 0; font-size: 15px; font-weight: 600; line-height: 1.25; }
+.ui-daily-theme img { flex: none; height: 28px; border-radius: 7px; }
+.ui-daily-intro { max-width: 640px; margin: 8px auto 0; color: var(--ui-muted); font-size: 15px; font-weight: 500; text-align: center; }
+:is([data-layout="phone"], [data-layout="phone-side"]) .ui-daily-intro { display: none; }

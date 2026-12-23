@@ -1,0 +1,44 @@
+.comb-week {
+  --honey-rim: #ffd66b; --wax-rim: #6b5324; --wax-1: #b99a55; --wax-2: #977a3a; --wax-3: #a98a47; --wax-4: #b2934f; --wax-text: #3a2404; --wax-shut: #2e1d04;
+  --today-rim: #fff3d6; --today-1: #f2d282; --today-2: #d9ad4c; --today-3: #e3bd63; --today-4: #eccb7c;
+  --cell: min(87px, (100% - 12px) / 4);
+  box-sizing: border-box; width: 100%; max-width: 366px; margin: 0 auto; padding: 4px 0 14px;
+}
+:root[data-theme="light"] .comb-week {
+  --honey-rim: #c98a14; --wax-rim: #a27a35; --wax-1: #efdba6; --wax-2: #d2b26b; --wax-3: #e3ca8b; --wax-4: #ead49c;
+  --today-rim: #e88a00; --today-1: #ffe08a; --today-2: #f7b63a; --today-3: #fcc95a; --today-4: #ffd87c;
+}
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .comb-week { zoom: 1.45; }
+:is([data-layout="tablet-side"], [data-layout="desktop"]) .comb-week { zoom: 1.62; }
+.comb-row { display: flex; justify-content: center; gap: 4px; }
+/* the second row lies in the gaps of the first: up by a quarter of a cell */
+.comb-row + .comb-row { margin-top: calc(4px - var(--cell) * 0.2816); }
+
+.comb-day { flex: none; width: var(--cell); aspect-ratio: 87 / 98; --day-text: var(--wax-text); --day-lit: #1a1300; }
+.comb-day .ui-day-face { gap: 2px; }
+.comb-day .ui-dots i:not(.ui-on) { background: rgba(26, 19, 0, 0.25); }
+.comb-day:is([data-state="open"], [data-state="solved"]) { z-index: 1; }
+.comb-fill { position: absolute; inset: 0; isolation: isolate; }
+.comb-fill::before, .comb-fill::after, .comb-fill i { content: ''; position: absolute; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.comb-fill::before { inset: 0; }
+.comb-fill::after { inset: 3px; }
+.comb-fill i { inset: 9px; z-index: 1; }
+.comb-wax::before { background: var(--wax-rim); }
+.comb-wax::after { background: linear-gradient(var(--wax-1), var(--wax-2)); }
+.comb-wax i { background: linear-gradient(var(--wax-3), var(--wax-4)); }
+.comb-honey::before { background: var(--honey-rim); }
+.comb-honey::after { background: radial-gradient(ellipse 26% 9% at 34% 20%, rgba(255, 244, 205, 0.85), rgba(255, 244, 205, 0)), linear-gradient(#c47a0c, #8a4d06 55%, #6d3a04); }
+.comb-day[data-state="solved"] { --day-text: #ffffff; }
+.comb-day .ui-stars svg:not(.ui-on) { color: rgba(0, 0, 0, 0.35); }
+.comb-day:is([data-state="locked"], [data-state="none"]) { --day-text: var(--wax-shut); }
+.comb-day[data-today]:not([data-state="solved"]) { filter: drop-shadow(0 0 9px color-mix(in srgb, var(--ui-accent) 60%, transparent)); }
+.comb-day[data-today] .comb-wax::before { background: var(--today-rim); }
+.comb-day[data-today] .comb-wax::after { background: linear-gradient(var(--today-1), var(--today-2)); }
+.comb-day[data-today] .comb-wax i { background: linear-gradient(var(--today-3), var(--today-4)); }
+.comb-day[data-today]:not([data-state="solved"]) .ui-day-face { margin-top: -8px; }
+.comb-day .ui-day-late { top: 9px; right: 5px; }
+
+/* solved just now: the wax melts away, from the top, and the honey is there */
+.comb-day[data-fresh] .comb-wax { animation: comb-melt 700ms ease-in-out 500ms forwards; }
+@keyframes comb-melt { from { clip-path: inset(0); } to { clip-path: inset(100% 0 0); opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .comb-day[data-fresh] .comb-wax { display: none; } }

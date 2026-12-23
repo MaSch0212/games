@@ -9,7 +9,8 @@ import type { HubGame, LevelResult, LevelTier } from './game';
 import { t } from './strings';
 import './level-tile.css';
 
-const Dots = (props: { tier: LevelTier }) => (
+/** The difficulty as five dots; its style sheet says in which colours (on a tile, on a day of the week). */
+export const Dots = (props: { tier: LevelTier }) => (
   <Show when={props.tier.mark} fallback={<span class="ui-dots" data-tier={props.tier.tier}><Index each={[1, 2, 3, 4, 5]}>{(i) => <i classList={{ 'ui-on': i() <= props.tier.tier }} />}</Index></span>}>
     {(m) => <span class="ui-dots" data-mark={m()}><Icon name={m() === 'extreme' ? 'flame' : 'alert'} class="ui-i" /></span>}
   </Show>

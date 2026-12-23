@@ -42,6 +42,13 @@ import { HolidayBoard } from '../hub/HolidayBoard';
 import { holidaysView } from '../hub/Holidays';
 import { SeasonCard } from '../hub/SeasonCard';
 import { exampleGame, exampleHolidays, exampleSet, EXAMPLE_DAY } from './holidays-example';
+import { dailyView, type DailyGame } from '../hub/Daily';
+import type { Day } from '../hub/Day';
+import { PlayersCard, type Player } from '../hub/Players';
+import { WeekPicker } from '../hub/WeekPicker';
+import { CrateWeek } from '../../crates/ui/CrateWeek';
+import { BubbleWeek } from '../../bubbles/ui/BubbleWeek';
+import { CombWeek } from '../../hive/ui/CombWeek';
 import './ui-page.css';
 
 const boardOf = (state: 'ok' | 'failed', names: string[]): SmallBoard => {
@@ -54,6 +61,27 @@ const ENDLESS_OPTIONS: OptionsOf = {
   features: { title: 'Features', items: ['Ice', 'Doors', 'Lasers', 'Keys', 'Holes', 'Paint'].map((name) => ({ id: name.toLowerCase(), name })) },
   sizes: ['Small', 'Medium', 'Large'], cells: [{ id: 'hex', name: 'Hexagons' }, { id: 'oct', name: 'Octagons' }, { id: 'blocks', name: 'Blocks' }], pictures: () => ({}),
 };
+
+const BADGES = { first: 'Flawless', second: 'Optimal', notSecond: '', goSecond: '' };
+const HARD = { tier: 3, name: 'Hard' };
+/** A week with every state a day can have, today's on Thursday. */
+const WEEK: Day[] = (['solved', 'solved', 'open', 'open', 'none', 'locked', 'locked'] as const).map((state, index) => ({
+  date: `2026-12-${21 + index}`, index, state, today: index === 3, badges: BADGES, tier: HARD, href: state === 'solved' || state === 'open' ? '/dev/ui' : undefined,
+  result: state === 'solved' ? { stars: 3 - index, tip: index === 1, first: index === 0, second: index === 0 } : null, late: index === 1,
+}));
+const PLAYERS: Player[] = [
+  { rank: 1, username: 'Ann', stars: 3, moves: 58, days: 12, flawless: true, optimal: true }, { rank: 2, username: 'A rather long name here', stars: 3, moves: 61, days: 3, flawless: true },
+  { rank: 3, username: 'Bo', stars: 2, moves: 74, days: 1, assisted: true }, { rank: 0, username: 'Cy', stars: 0, days: 5, waiting: true },
+];
+const players = (failed = false) => ({ answer: () => ({ date: '2026-12-24', solved: 3, count: 23, entries: PLAYERS, me: null }), failed: () => failed, load: () => {} });
+const WORDS = { result: (r: { moves?: number }) => `${r.moves} moves`, badges: BADGES };
+/** The whole view as a game brings it, with two days of levels. */
+const EXAMPLE: DailyGame = {
+  today: () => '2026-12-22', state: () => 'ok', refresh: () => {}, streak: () => 1, onTime: () => true, theme: () => ({ text: 'This week’s theme: Ice', pictures: [] }), intro: 'A new level every day.',
+  weeks: () => [{ monday: '2026-12-21', theme: 'ice', days: WEEK.map((d, i) => ({ date: d.date, level: i < 2 ? { id: d.date, date: d.date, done: i === 0 } : null })) }],
+  week: CrateWeek, players: (date) => `/api/daily/${date}/players`, result: () => '58 moves', solved: () => {},
+};
+const EXAMPLE_HUB = { game: { id: 'example', path: '/dev/ui', badges: BADGES, done: (l) => l.done, result: (l) => (l.done ? { stars: 3 } : null), tier: () => HARD, picture: () => '' } as Partial<HubGame> } as Hub;
 
 const SECTIONS: { name: string; view: () => JSX.Element }[] = [
   { name: 'Button', view: () => (
@@ -256,6 +284,22 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
     );
   } },
   { name: 'Workshop, ShelfCard (whole: /dev/ui?hub#workshop)', view: () => <ShelfParts /> },
+  { name: 'Day', view: () => <div class="ui-page-cols"><CrateWeek days={WEEK} /><BubbleWeek days={WEEK} /><CombWeek days={WEEK} /></div> },
+  { name: 'WeekPicker', view: () => {
+    const [week, setWeek] = createSignal('2026-12-21');
+    return <WeekPicker weeks={[{ monday: '2026-12-21', solved: 2, onTime: 2 }, { monday: '2026-12-14', solved: 7, onTime: 5 }, { monday: '2026-12-07', solved: 7, onTime: 7 }]} value={week()} year="2026" onPick={setWeek} />;
+  } },
+  { name: 'Players', view: () => (
+    <div class="ui-page-cols">
+      <PlayersCard players={players()} words={WORDS} solved={false} days={5} onRetry={() => {}} />
+      <PlayersCard players={players()} words={WORDS} solved days={6} onRetry={() => {}} />
+      <PlayersCard players={players(true)} words={WORDS} solved={false} days={0} onRetry={() => {}} />
+    </div>
+  ) },
+  { name: 'Daily', view: () => {
+    const view = dailyView('Daily', () => EXAMPLE).make(EXAMPLE_HUB);
+    return <div class="ui-page-cols"><div class="ui-page-stack">{view.aside?.()}</div>{view.main()}</div>;
+  } },
 ];
 
 /** A whole page in the frame: /dev/ui?page */

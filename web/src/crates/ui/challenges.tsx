@@ -1,11 +1,12 @@
 // Crates' views under Challenges.
+import { dailyView } from '../../shared/hub/Daily';
 import type { HubView } from '../../shared/hub/game';
 import { holidaysView } from '../../shared/hub/Holidays';
-import { DailyTab } from '../hub/DailyTab';
 import { t } from '../i18n';
+import { daily } from './daily';
 import { holidays } from './holidays';
 
 export const challenges: HubView[] = [
-  { id: 'daily', name: t('tabDaily'), make: () => ({ main: () => <DailyTab /> }) },
+  dailyView(t('tabDaily'), daily),
   holidaysView(t('viewHolidays'), holidays),
 ];

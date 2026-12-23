@@ -1,13 +1,14 @@
 // Hive's views under Challenges.
+import { dailyView } from '../../shared/hub/Daily';
 import type { HubView } from '../../shared/hub/game';
 import { holidaysView } from '../../shared/hub/Holidays';
-import { DailyTab } from '../hub/ChallengesTab';
 import { t } from '../i18n';
+import { daily } from './daily';
 import { holidays } from './holidays';
 import { legacy } from './Legacy';
 
 export const challenges: HubView[] = [
-  { id: 'daily', name: t('tabDaily'), make: () => ({ main: () => <DailyTab /> }) },
+  dailyView(t('tabDaily'), daily),
   holidaysView(t('viewHolidays'), holidays),
   legacy,
 ];

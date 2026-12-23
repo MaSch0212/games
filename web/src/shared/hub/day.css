@@ -1,0 +1,31 @@
+/* What every day of a week has, whatever it lies on. A game sets --day-text, --day-number and --day-lit where its own ground asks for it. */
+.ui-day { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: var(--day-text, var(--ui-text)); line-height: 1.15; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.ui-day:focus-visible { outline: 3px solid var(--ui-accent-text); outline-offset: 3px; border-radius: 14px; }
+.ui-day-face { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.ui-day-name { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ui-day-face b { color: var(--day-number, currentColor); font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ui-day-sign { display: flex; align-items: center; justify-content: center; height: 13px; font-size: 14px; }
+.ui-day-sign .ui-i { width: 14px; height: 14px; }
+.ui-day .ui-dots[data-tier="1"] { --lit: var(--day-lit, var(--ui-tier-1)); }
+.ui-day .ui-dots[data-tier="2"] { --lit: var(--day-lit, var(--ui-tier-2)); }
+.ui-day .ui-dots[data-tier="3"] { --lit: var(--day-lit, var(--ui-tier-3)); }
+.ui-day .ui-dots[data-tier="4"] { --lit: var(--day-lit, var(--ui-tier-4)); }
+.ui-day .ui-dots[data-tier="5"] { --lit: var(--day-lit, var(--ui-tier-5)); }
+.ui-day-badges { position: absolute; left: 50%; bottom: -7px; display: flex; transform: translateX(-50%); }
+.ui-day-badges .ui-i { width: 18px; height: 18px; color: var(--ui-star-tip); }
+.ui-day-late { position: absolute; top: -6px; right: -6px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ui-card-bottom); color: var(--ui-text-2); }
+.ui-day-late .ui-i { width: 15px; height: 15px; }
+.ui-day-pim { position: absolute; left: 50%; bottom: -16px; width: 30px; height: 30px; margin-left: -15px; pointer-events: none; }
+.ui-day-pim .ui-pim { zoom: 0.5; }
+
+/* solved just now: what stands on it comes once the game's own part is done; Pim goes */
+.ui-day[data-fresh] :is(.ui-day-sign, .ui-day-badges) { animation: ui-day-in 400ms var(--ui-ease-pop) 1100ms backwards; }
+.ui-day[data-fresh] .ui-day-pim { animation: ui-day-out 300ms ease-in 1100ms forwards; }
+@keyframes ui-day-in { from { opacity: 0; scale: 0.5; } }
+@keyframes ui-day-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ui-day[data-fresh] :is(.ui-day-sign, .ui-day-badges) { animation: none; }
+  .ui-day[data-fresh] .ui-day-pim { display: none; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) { a.ui-day { transition: translate var(--ui-t-press); } a.ui-day:hover { translate: 0 -2px; } }
+a.ui-day:active { translate: 0 2px; }

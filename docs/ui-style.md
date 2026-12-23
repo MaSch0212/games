@@ -383,6 +383,27 @@ once: open beside the list where there is room, else at its button, which has a 
 A level somebody built: its picture, name, one line, difficulty and stars. With `menu` it has Play and three dots; without one the whole card leads to
 the level. Without a difficulty a `sign` says why (not checked, no solution). `news` takes the line's place for a moment ("Link copied").
 
+### `Daily`
+
+The daily challenges of a game's overview (`shared/hub/`): `dailyView(name, daily)` gives the whole view, today's level, who plays it, the week. A game
+brings its rules (`DailyGame`: weeks, streak, theme, how a result reads) and the component that draws its week. What "today" is comes from
+`today()`, which follows midnight and a wrong device clock (`shared/clock.ts`): never ask the device's own date for it.
+
+### `Day`
+
+One day of a week: `DayBox` is the link and says what the day is, `DayFace` carries its name, stars, difficulty or lock, badges and Pim. The game draws the
+ground (a crate, a bubble, a cell) and reads the state from `data-state`, `data-today` and `data-fresh`: solved just now, shown happening once,
+over by 1.5 seconds. A week shrinks with a narrow phone and grows with `zoom` on larger screens.
+
+### `WeekPicker`
+
+The week shown, with the ones before and after at its sides and all of them in a menu. A trophy: every day solved; a crown: each on its day.
+
+### `Players`
+
+Who plays today's challenge, in the order the server gives. The player's own row stands at the bottom, in its own colours (`--ui-me-*`), until today's is solved. Without a
+connection the others are missing, never old names in their place.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and

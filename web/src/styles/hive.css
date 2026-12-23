@@ -97,38 +97,6 @@
 @keyframes hive-hold { from { transform: scale(0.5); border-width: 2px; } to { transform: scale(1.7); border-width: 3px; box-shadow: 0 0 8px var(--accent); } }
 /* near the right edge the mouse goes on the arrow's left, so it stays in view */
 .hive-ctl-pointer.flip .hive-ctl-mouse { left: -44px; }
-/* the daily week: seven cells of a comb, every other one set half a cell down as in a honeycomb; a day won fills with
-   honey, a day to come stays capped (wax), today's is ringed */
-.hweek { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.15rem; padding: 0.4rem 0 0.9rem; }
-.hday { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; color: var(--muted); text-decoration: none; min-width: 0; }
-.hday:nth-child(even) { margin-top: 2rem; }
-.hday:hover { text-decoration: none; }
-.hday-cell {
-  width: min(100%, 4.8rem); aspect-ratio: 1 / 0.88; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
-  background: linear-gradient(180deg, #4a3a22, #2f2414); transition: transform 0.15s ease;
-}
-.hday-name { font-size: 0.66rem; text-transform: capitalize; white-space: nowrap; color: #e8d6b0; }
-.hday-num { font-size: 1.05rem; color: #fff3d6; }
-.hday-lock { width: 0.8rem; height: 0.8rem; opacity: 0.75; color: #6b4b16; }
-.hday-state { height: 2.4rem; display: flex; align-items: center; align-content: flex-start; justify-content: center; gap: 0.15rem; flex-wrap: wrap; }
-.hday-state .stars .star { width: 0.8rem; height: 0.8rem; }
-.hday-state .badge { width: 0.9rem; height: 0.9rem; }
-.hday-state .pips { display: inline-flex; gap: 2px; }
-.hday-state .pip { width: 5px; height: 5px; border-radius: 50%; background: var(--off); }
-.hday-state .pip.on { background: var(--tier, var(--accent)); }
-.hday-state .result-stars { display: inline-flex; align-items: center; }
-.hday-state :is(.day-on-time, .day-late) { width: 0.9rem; height: 0.9rem; }
-a.hday:hover .hday-cell { transform: translateY(-3px) scale(1.04); }
-.hday.won .hday-cell { background: radial-gradient(circle at 40% 30%, #ffd66b, #f0a416 60%, #c97b06); }
-.hday.won :is(.hday-name, .hday-num) { color: #4a2a00; text-shadow: 0 1px 0 rgba(255, 240, 200, 0.5); }
-.hday.locked .hday-cell { background: linear-gradient(180deg, #e9c46a, #d1a443); }
-.hday.locked :is(.hday-name, .hday-num) { color: #6b4b16; }
-.hday.today:not(.won) .hday-cell { background: linear-gradient(180deg, #5c4520, #3a2b14); animation: hday-pulse 2.4s ease-in-out infinite; }
-.hday.missing { opacity: 0.55; }
-.hday[data-tier="2"] { --tier: #7ec8ff; } .hday[data-tier="3"] { --tier: #ffb547; } .hday[data-tier="4"] { --tier: var(--danger); } .hday[data-tier="5"] { --tier: #c58bff; }
-@keyframes hday-pulse { 50% { filter: brightness(1.35); } }
-@media (prefers-reduced-motion: reduce) { .hday.today .hday-cell { animation: none; } }
 
 /* Hive's editor (web/src/hive/editor): the game's own board over the whole frame, drawn on with a finger or the mouse */
 .hive-editor .ed-stage { position: relative; overflow: hidden; }

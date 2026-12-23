@@ -1,0 +1,44 @@
+.ui-card.ui-players { --row: 40px; container-type: inline-size; padding: 0; line-height: 1.2; }
+:is([data-layout="tablet-side"], [data-layout="desktop"]) .ui-card.ui-players { --row: 46px; }
+.ui-players-head { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s2); width: 100%; min-height: 46px; padding: 0 var(--ui-s4); color: var(--ui-text); font-size: 17px; font-weight: 700; }
+:is([data-layout="tablet-side"], [data-layout="desktop"]) .ui-players-head { min-height: 52px; }
+button.ui-players-head { cursor: pointer; border-radius: 19px 19px 0 0; -webkit-tap-highlight-color: transparent; }
+button.ui-players-head:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -4px; }
+.ui-players-all { display: flex; align-items: center; gap: 3px; flex: none; color: var(--ui-accent-text); font-size: 15px; font-weight: 600; }
+@media (hover: hover) { button.ui-players-head:hover .ui-players-all { text-decoration: underline; text-underline-offset: 3px; } }
+
+/* while the list is on its way its room is kept, so what stands below stays where it is */
+.ui-players-room { min-height: calc(var(--rows, 0) * var(--row)); }
+.ui-players-list { margin: 0; padding: 0; list-style: none; }
+.ui-players-row { display: flex; align-items: center; gap: var(--ui-s2); box-sizing: border-box; min-height: var(--row); padding: 0 var(--ui-s4); border-top: 1px solid var(--ui-line); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ui-players-row.ui-on { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); }
+.ui-players-row:last-child { border-radius: 0 0 19px 19px; }
+.ui-players-room:not(:last-child) .ui-players-row { border-radius: 0; }
+.ui-players-rank { flex: none; min-width: 18px; color: var(--ui-muted); font-size: 15px; font-weight: 700; }
+.ui-on .ui-players-rank { color: var(--ui-accent-text); }
+.ui-players-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-players-waiting .ui-players-name { color: var(--ui-text-2); }
+.ui-players-stars, .ui-players-badges { display: flex; flex: none; }
+.ui-players-badges { width: 29px; }
+.ui-players-result { flex: none; min-width: 70px; color: var(--ui-text-2); font-size: var(--ui-f-small); font-weight: 500; text-align: right; white-space: nowrap; }
+.ui-players-not { flex: none; color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 500; }
+.ui-players-days { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; flex: none; min-width: 42px; color: var(--ui-flame); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ui-players-days .ui-i { width: 16px; height: 16px; }
+.ui-players-nobody, .ui-players-top { margin: 0; color: var(--ui-muted); font-size: var(--ui-f-small); }
+.ui-players-nobody { padding: 10px var(--ui-s4) 14px; border-top: 1px solid var(--ui-line); }
+.ui-players-top { padding-top: var(--ui-s3); text-align: center; }
+.ui-players-every { --row: 46px; border: 1px solid var(--ui-line); border-radius: var(--ui-r-tile); background: var(--ui-well); container-type: inline-size; }
+.ui-players-every .ui-players-row:first-child { border-top: 0; }
+/* a narrow card (a phone on its side): the name, the result and the days */
+@container (max-width: 330px) { .ui-players-stars, .ui-players-badges { display: none; } .ui-players-result { min-width: 0; } }
+
+.ui-players-gone { display: flex; align-items: center; gap: var(--ui-s3); padding: 14px var(--ui-s4) var(--ui-s4); }
+.ui-players-gone p { margin: 4px 0 0; color: var(--ui-text-2); font-size: var(--ui-f-small); line-height: 1.4; }
+.ui-players-gone .ui-btn { margin-top: var(--ui-s3); }
+
+.ui-players-me { display: flex; align-items: center; gap: var(--ui-s2); box-sizing: border-box; min-height: 58px; padding: 6px var(--ui-s4) 6px 12px; border-top: 1px solid var(--ui-me-line); border-radius: 0 0 19px 19px; background: linear-gradient(120deg, var(--ui-me-top), var(--ui-me-bottom)); }
+.ui-players-me:first-child { border-top: 0; border-radius: 19px; }
+.ui-players-me-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ui-players-me-text strong { font-weight: 700; }
+.ui-players-me-text span { color: var(--ui-me-text); font-size: var(--ui-f-small); font-weight: 500; }
+.ui-players-me .ui-players-days { color: var(--ui-me-flame); }

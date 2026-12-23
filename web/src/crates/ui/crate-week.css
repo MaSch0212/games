@@ -1,0 +1,45 @@
+.crate-week {
+  --floor: #1d2333; --floor-line: rgba(255, 255, 255, 0.035); --wall: #4b5677; --wall-edge: #0c0e14; --wall-in: #2a3148; --wall-shadow: 0 0 0 transparent;
+  --shut: rgba(16, 19, 27, 0.45); --shut-line: #46506e; --shut-name: #7b849b; --shut-number: #8b94ab; --goal: #5ed39a;
+  --goal-w: 78px; --goal-h: 90px; --box-h: 76px; --sunday-w: 160px; --board: 12px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 46px 4px; box-sizing: border-box; width: 100%; max-width: 458px; margin: 0 auto 6px; padding: 20px 8px 42px;
+  border: 8px solid var(--wall); border-radius: 16px; box-shadow: 0 5px 0 var(--wall-edge), var(--wall-shadow), inset 0 5px 0 var(--wall-in);
+  background: repeating-linear-gradient(90deg, var(--floor-line) 0 1px, transparent 1px 46px), repeating-linear-gradient(0deg, var(--floor-line) 0 1px, transparent 1px 46px), var(--floor);
+}
+:root[data-theme="light"] .crate-week {
+  --floor: #dce1eb; --floor-line: rgba(61, 72, 105, 0.12); --wall: #8792ae; --wall-edge: #55607d; --wall-in: #5f6a88; --wall-shadow: 0 10px 20px rgba(21, 30, 60, 0.2);
+  --shut: rgba(219, 225, 236, 0.45); --shut-line: #a9b3c8; --shut-name: #5a6378; --shut-number: #5f6880; --goal: #2bb673;
+}
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .crate-week { --goal-w: 94px; --goal-h: 94px; --box-h: 80px; --sunday-w: 198px; --board: 16px; zoom: 1.5; }
+
+.crate-day { height: var(--box-h); --w: var(--goal-w); }
+.crate-day[data-day="6"] { grid-column: span 2; --w: var(--sunday-w); --board: 42px; }
+.crate-goal { position: absolute; left: 50%; top: 50%; box-sizing: border-box; width: min(var(--w), 100% - 2px); height: var(--goal-h); transform: translate(-50%, -47%); border-radius: 16px; }
+.crate-day[data-state="solved"] .crate-goal { background: color-mix(in srgb, var(--goal) 22%, transparent); box-shadow: 0 0 0 2px var(--goal), 0 0 16px color-mix(in srgb, var(--goal) 40%, transparent); }
+.crate-day:is([data-state="open"], [data-state="none"]) .crate-goal { border: 2px dashed var(--shut-line); }
+.crate-day[data-today]:not([data-state="solved"]) .crate-goal { border-color: var(--ui-accent); }
+
+.crate-box { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: min(var(--w) - 12px, 100% - 14px); height: 100%; border-radius: 9px; }
+.crate-day:is([data-state="solved"], [data-state="open"]) .crate-box { --day-text: #ffe2bd; --day-number: #ffffff; background: linear-gradient(#f0a955, #c9772c); box-shadow: 0 5px 0 #6e3c12, inset 0 1px 0 rgba(255, 255, 255, 0.45); }
+.crate-day:is([data-state="solved"], [data-state="open"]) .crate-box::before { content: ''; position: absolute; inset: 7px; border-radius: 4px; background: repeating-linear-gradient(90deg, #6b3f18 0 var(--board), #543010 var(--board) calc(var(--board) + 1px)); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45); }
+/* the four nails */
+.crate-day:is([data-state="solved"], [data-state="open"]) .crate-box::after {
+  --nail: radial-gradient(circle, #ffe0a8 1.8px, transparent 2.2px); content: ''; position: absolute; inset: 1px; pointer-events: none;
+  background: var(--nail) left top / 6px 6px no-repeat, var(--nail) right top / 6px 6px no-repeat, var(--nail) left bottom / 6px 6px no-repeat, var(--nail) right bottom / 6px 6px no-repeat;
+}
+.crate-box { color: var(--day-text); }
+.crate-day .ui-stars svg:not(.ui-on) { color: rgba(0, 0, 0, 0.35); }
+.crate-day[data-state="open"] .crate-box { transform: translateY(20px); }
+.crate-day[data-state="open"]:not([data-today]) .crate-box { filter: saturate(0.45) brightness(0.8); }
+.crate-day[data-state="open"][data-today] .crate-box { box-shadow: 0 5px 0 #6e3c12, inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 3px var(--ui-accent), 0 0 22px color-mix(in srgb, var(--ui-accent) 50%, transparent); }
+.crate-day[data-state="open"][data-today] .ui-day-face { margin-top: -10px; }
+.crate-day:is([data-state="locked"], [data-state="none"]) .crate-box { --day-text: var(--shut-name); --day-number: var(--shut-number); border: 2px dashed var(--shut-line); background: var(--shut); }
+.crate-day[data-state="none"] .crate-goal { display: none; }
+.crate-day[data-state="none"][data-today] .crate-box { border-color: var(--ui-accent); }
+
+/* solved just now: Pim pushes the crate up onto its goal */
+.crate-day[data-fresh] .crate-box { animation: crate-push 550ms cubic-bezier(0.4, 0, 0.4, 1) 550ms backwards; }
+.crate-day[data-fresh] .crate-goal { animation: crate-goal 300ms ease-out 1050ms backwards; }
+@keyframes crate-push { from { transform: translateY(20px); } }
+@keyframes crate-goal { from { background: transparent; box-shadow: 0 0 0 2px var(--shut-line); } }
+@media (prefers-reduced-motion: reduce) { .crate-day[data-fresh] :is(.crate-box, .crate-goal) { animation: none; } }

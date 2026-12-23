@@ -11,6 +11,7 @@ import { controlsTutorial } from '../state/prefs';
 import { save } from '../state/save';
 import { testing } from '../state/testing';
 import { challenges } from './challenges';
+import { today } from './daily';
 import { endless } from './endless';
 import { holidays } from './holidays';
 import { levels } from './levels';
@@ -27,7 +28,7 @@ export const crates: HubGame = {
   missing,
   levels,
   season: () => <><HolidayCard game={crates} holidays={holidays} /><YearReview /></>,
-  today: () => { const l = todaysDaily(); return l && { waiting: !save.isDone(l), solved: save.isDone(l), days: streak(save.onTime) }; },
+  today: () => { const date = today(), l = todaysDaily(date); return l && { waiting: !save.isDone(l), solved: save.isDone(l), days: streak(save.onTime, date) }; },
   refresh: () => void refreshDaily(),
   challenges, endless, workshop,
   // the basics, every feature met so far (in testing mode, all of them) and the controls
