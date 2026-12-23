@@ -133,3 +133,17 @@ test('an announcement\'s choice is done when the dialog closes with its box tick
   view.unmount();
 });
 
+test('the line about Zen is in the first card, for those who have played it before', async () => {
+  expect(NEWS[0].note!.title.en).toBe('Zen has moved.');
+  for (const n of NEWS) if (n.note) for (const l of ['en', 'de'] as const) expect(n.note.title[l] && n.note.text[l]).toBeTruthy();
+  const { WhatsNew } = await import('./WhatsNew');
+  const { arcade } = await import('../bubbles/state/arcade');
+  localStorage.setItem('games.soundSetup', 'done');
+  localStorage.setItem('games.newsSeen', '[]');
+  window.history.replaceState(null, '', '/');
+  render(() => <Router root={(p) => <>{p.children}<WhatsNew /></>}><Route path="*" component={() => null} /></Router>);
+  screen.getByRole('heading', { name: NEWS[0].title.en });
+  expect(screen.queryByText('Zen has moved.')).toBeNull();
+  arcade.merge([{ game: 'bubbles', mode: 'zen', day: '2026-12-01', value: 500 }]); // from the account, a moment later
+  screen.getByText('Zen has moved.');
+});

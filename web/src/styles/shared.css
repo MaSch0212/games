@@ -385,6 +385,8 @@ body .overlay .carousel-marks.carousel-marks, body .overlay .carousel-marks.caro
 .whats-new .news-points { margin: 0; padding-left: 1.2rem; text-align: left; line-height: 1.4; display: grid; gap: 0.25rem; }
 .whats-new .news-go { margin-top: 0.2rem; }
 /* an announcement's choice: a checkbox with its label and a line on what it does */
+.whats-new .news-note { display: flex; align-items: center; gap: 0.7rem; margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--ui-zen-line); border-radius: 0.9rem; background: linear-gradient(var(--ui-zen-top), var(--ui-zen-mid)); color: var(--ui-text); line-height: 1.4; text-align: left; }
+.whats-new .news-note > svg { flex: none; color: var(--ui-info-text); }
 .whats-new .news-option { display: flex; align-items: flex-start; gap: 0.6rem; text-align: left; padding: 0.6rem 0.7rem; border: 1px solid var(--line); border-radius: 0.6rem; cursor: pointer; }
 .whats-new .news-option input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0.1rem 0 0; accent-color: var(--accent); }
 .whats-new .news-option span { display: grid; gap: 0.15rem; line-height: 1.35; }

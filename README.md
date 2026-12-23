@@ -308,6 +308,7 @@ version in `package.json` now (`news.test.tsx` checks both languages). An announ
 (`when`: those it is not for never get it, e.g. Hive's news of its levels made anew is only for browsers that have
 played Hive) and can offer a choice, a checkbox that is done when the dialog closes with it ticked (`option`: there,
 to see Hive's tutorials again, `forgetSeen` in `hive/state/save.ts`, which every device of the account follows).
+One for everybody can have a line that only some players see (`note` with its own `when`: "Zen has moved").
 
 An announcement's date is the day its release came out on the server it is played on. The Docker build puts the version
 of `package.json` into the server (`-X main.version=…`); at each start the server records a version it has not run
@@ -563,9 +564,10 @@ ceiling, so the rows above are out of reach until then. A shot touches a bubble 
 `HIT` = 0.6 bubbles (`core/engine.js`): well under a bubble's width, so shots are lenient and slip through a one-bubble
 gap (a casual game).
 
-The overview has five tabs: **Levels** (the campaign), **Challenges** (the daily challenges and the holiday levels, as
-in Crates: `docs/game-frame.md`, and **Rush** as a third switch, `#rush`), **Zen**, **Endless** (levels made on the
-spot in web workers, of a chosen difficulty, kept on the device: `core/endless-gen.js`, `state/endless.ts`) and
+The overview has the four tabs of every game: **Levels** (the campaign), **Challenges** (the daily challenges and the
+holiday levels: `docs/game-frame.md`; and **Rush**, `#rush`, `ui/Rush.tsx`), **Endless** (levels made on the spot in web
+workers, of a chosen difficulty, kept on the device: `core/endless-gen.js`, `state/endless.ts`; and **Zen**, `#zen`,
+`ui/Zen.tsx`, which had a tab of its own until 1.10.0: `state/zen-moved.ts` tells those who played it before) and
 **Workshop**. Zen and Rush play a
 board without end (`core/arcade.js`): segments of rows come from above while the ceiling is still far off screen, each
 of its own difficulty (Rush only up to Hard). Zen has no shot limit, counts points as the campaign does (without the
@@ -708,7 +710,7 @@ also has **Extreme**, a difficulty above Master that only Endless has: a level r
 than a Master (three of the hardest grade at least), which may follow each other directly, always with every kind of
 clue (`EXTREME` in `core/classify.js`).
 
-**Legacy** (`core/legacy.js`, `state/legacy.ts`, `hub/LegacyTab.tsx`): the campaign of the last release before the
+**Legacy** (`core/legacy.js`, `state/legacy.ts`, `ui/Legacy.tsx`): the campaign of the last release before the
 difficulty was reworked (`server/internal/catalog/data/hive-legacy.json`, 710 levels, loaded when the view opens) and
 the daily and holiday levels the server had made until then (it moves them to collections of their own,
 `MoveHiveLegacy` in `server/internal/daily/hive.go`, and serves them at `/api/hive/legacy`). Every level keeps the id

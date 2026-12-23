@@ -13,6 +13,7 @@ import { save } from '../state/save';
 import { challenges } from './challenges';
 import { endless } from './endless';
 import { workshop } from './workshop';
+import { ZenMoved } from './ZenMoved';
 
 /** The special bubbles, the fireflies and the power meter, in the order the campaign brings them. */
 const HELP_FEATURES = CHAPTERS.filter((c) => c !== 'basics');
@@ -31,4 +32,5 @@ export const bubbles: HubGame = {
   challenges, endless, workshop,
   // the basics and every special bubble met so far (in testing mode, all of them)
   help: (close) => <HelpDialog basics feats={HELP_FEATURES.filter((f) => testing() || save.seen(f))} review onClose={close} />,
+  over: (hub) => <ZenMoved hub={hub} />,
 };

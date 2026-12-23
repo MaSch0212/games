@@ -57,6 +57,9 @@ export function WhatsNew() {
                 </Show>
                 <p>{n.text[L]}</p>
                 <Show when={n.points?.[L]}>{(points) => <ul class="news-points">{points().map((p) => <li>{p}</li>)}</ul>}</Show>
+                <Show when={(n.note?.when?.() ?? true) && n.note}>
+                  {(note) => <p class="news-note"><Icon name={note().icon} /><span><b>{note().title[L]}</b> {note().text[L]}</span></p>}
+                </Show>
                 <Show when={n.option}>
                   {(option) => (
                     <label class="news-option">

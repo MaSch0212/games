@@ -1,0 +1,15 @@
+.ui-zen-moved { position: fixed; z-index: calc(var(--ui-z-bar) + 1); width: 342px; max-width: calc(100vw - 24px); }
+.ui-zen-moved .ui-bubble { --c: var(--ui-info-text); --low: var(--ui-zen-bottom); width: 100%; padding: 16px; border-width: 2px; border-radius: 20px; background: linear-gradient(var(--ui-zen-top), var(--low)); box-shadow: 0 5px 0 var(--ui-edge), var(--ui-shadow-panel); }
+.ui-zen-moved .ui-bubble-icon { width: 24px; height: 24px; color: var(--ui-info-text); }
+.ui-zen-moved .ui-bubble-text strong { font-size: 20px; font-weight: 800; line-height: 1.2; }
+.ui-zen-moved .ui-bubble-text p { margin: 6px 0 2px; color: var(--ui-text-2); }
+.ui-zen-moved .ui-bubble-actions { margin-right: 0; }
+/* the tip continues the thicker edge */
+.ui-zen-moved .ui-bubble[data-point]::after { width: 16px; height: 16px; border-width: 0 2px 2px 0; }
+.ui-zen-moved .ui-bubble[data-point="down"]::after { bottom: -10px; }
+.ui-zen-moved .ui-bubble[data-point="up"]::after { top: -10px; background: var(--ui-zen-top); }
+.ui-zen-moved .ui-bubble[data-point="left"]::after { left: -10px; background: var(--ui-zen-mid); }
+
+.ui-zen-ring { position: fixed; z-index: calc(var(--ui-z-bar) + 1); box-sizing: border-box; border: 3px solid var(--ui-info-text); border-radius: 18px; pointer-events: none; animation: ui-zen-ring 1.8s ease-in-out 3; }
+@keyframes ui-zen-ring { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--ui-info-text) 18%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .ui-zen-ring { animation: none; } }

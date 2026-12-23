@@ -63,6 +63,7 @@ export function HubPage(props: { game: HubGame }) {
         </>}>
         {made().main()}
       </PageFrame>
+      {game.over?.(hub)}
       <Show when={help()}>{game.help(() => setHelp(false))}</Show>
     </>
   );

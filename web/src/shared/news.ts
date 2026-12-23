@@ -3,11 +3,12 @@
 // linked from the home page); an announcement is for what a player should not miss. Several unseen announcements
 // show together, one card each, newest first. A first visit marks all of them as seen: a new player has everything new.
 // An announcement can be for some players only (`when`, e.g. those who played a game before) and can offer a choice
-// (`option`, a checkbox).
+// (`option`, a checkbox). One for everybody can have a line for some of them (`note`).
 //
 // To announce something: add an entry at the top of NEWS, with an id that is never used again and `after` the version in
 // package.json now.
 
+import { playedZen } from '../bubbles/state/zen-moved';
 import { save as hiveSave } from '../hive/state/save';
 
 export type News = {
@@ -36,6 +37,8 @@ export type News = {
   when?: () => boolean;
   /** A choice under the points, a checkbox: `apply` runs when the dialog is closed with it ticked. */
   option?: { label: Record<Lang, string>; hint?: Record<Lang, string>; checked: boolean; apply: () => void };
+  /** A line of its own under the points. `when`: only for these players, asked while the card is shown (missing: for all). */
+  note?: { icon: string; title: Record<Lang, string>; text: Record<Lang, string>; when?: () => boolean };
 };
 export type Lang = 'en' | 'de';
 
@@ -48,6 +51,32 @@ function playedHive(): boolean {
 }
 
 export const NEWS: News[] = [
+  {
+    // (a draft: the owner decides on the words before the release that brings the new look)
+    id: '2026-12-new-look',
+    after: '1.10.0',
+    icon: 'sparkles',
+    title: { en: 'A new look', de: 'Ein neues Aussehen' },
+    text: { en: 'Every page is redrawn, and the games get more room.', de: 'Jede Seite ist neu gezeichnet, und die Spiele bekommen mehr Platz.' },
+    points: {
+      en: [
+        'More space for the level: what you rarely need is behind More',
+        'Made for the phone, the tablet and the desktop, whichever way you hold it',
+        'Today’s challenges of all games on the home page',
+      ],
+      de: [
+        'Mehr Platz für das Level: Was du selten brauchst, steckt hinter „Mehr“',
+        'Gemacht für Handy, Tablet und Computer, egal wie herum du sie hältst',
+        'Die heutigen Aufgaben aller Spiele auf der Startseite',
+      ],
+    },
+    note: {
+      icon: 'orbit',
+      title: { en: 'Zen has moved.', de: 'Zen ist umgezogen.' },
+      text: { en: 'You find it in Bubbles, under Endless.', de: 'Du findest es in Bubbles unter Endlos.' },
+      when: playedZen,
+    },
+  },
   {
     id: '2026-12-hive-anew',
     after: '1.9.0',

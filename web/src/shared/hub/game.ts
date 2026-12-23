@@ -61,6 +61,8 @@ export type HubGame = {
   endless: HubView[];
   workshop: HubView[];
   help: (close: () => void) => JSX.Element;
+  /** what lies over the page on every tab: a message of the game's own; it places itself and covers no tab */
+  over?: (hub: Hub) => JSX.Element;
 };
 
 export type Hub = {
