@@ -16,6 +16,10 @@ for (const [name, set] of [['dark', dark], ['light', { ...dark, ...light }]] as 
   test.each(TEXT.flatMap((a) => ON.map((b) => [a, b])))(`${name}: %s can be read on %s`, (a, b) => {
     expect(contrast(set[a], set[b])).toBeGreaterThanOrEqual(4.5);
   });
+  test(`${name}: text on the pop-up of something earned and on the blue line`, () => {
+    for (const top of ['--ui-pop-top', '--ui-pop-bottom']) for (const c of ['--ui-text', '--ui-text-2', '--ui-medal-bronze-text', '--ui-medal-silver-text', '--ui-medal-gold-text']) expect(contrast(set[c], set[top])).toBeGreaterThanOrEqual(4.5);
+    for (const top of ['--ui-blue-top', '--ui-blue-bottom']) for (const c of ['--ui-text', '--ui-info-text']) expect(contrast(set[c], set[top])).toBeGreaterThanOrEqual(4.5);
+  });
   test(`${name}: text on gold, red, green, the ribbon and the line about the connection`, () => {
     for (const [a, b] of [['--ui-on-accent', '--ui-gold-bottom'], ['--ui-on-danger', '--ui-red-top'], ['--ui-on-danger', '--ui-violet-bottom'], ['--ui-on-danger', '--ui-beta-top'], ['--ui-ok-text', '--ui-done-top'], ['--ui-ok-text', '--ui-done-bottom'], ['--ui-text-2', '--ui-done-bottom'], ['--ui-note-text', '--ui-note-top'], ['--ui-note-text-2', '--ui-note-bottom']]) {
       expect(contrast(set[a], set[b])).toBeGreaterThanOrEqual(4.5);

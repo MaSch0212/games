@@ -40,6 +40,10 @@
   --ui-holiday-ink: #ffffff; --ui-holiday-glow: #ffd98a; /* on a holiday's own card, in both themes: text, and what shines; the card's colours: end of the file */
   --ui-veil: rgba(8, 10, 16, 0.72); --ui-veil-menu: rgba(8, 10, 16, 0.5);
   --ui-note-top: #3a3226; --ui-note-bottom: #2a2622; --ui-note-line: #6a5a3a; --ui-note-text: #fff0d6; --ui-note-text-2: #dccfb6;
+  --ui-blue-top: #24405c; --ui-blue-bottom: #1d3047; --ui-blue-line: #3f6f96; /* a line that is only for some players (What's new) */
+  --ui-pop-top: #3a4468; --ui-pop-bottom: #232a40; /* the pop-up of something earned */
+  --ui-medal-bronze-line: #a9714a; --ui-medal-silver-line: #8d9bb8; --ui-medal-gold-line: #c99a3f;
+  --ui-medal-bronze-text: #f0b48a; --ui-medal-silver-text: #d3dcef; --ui-medal-gold-text: #ffd98a;
   --ui-skeleton: #262d40;
   --ui-off: #3a4156;             /* unlit bars and stars */
 
@@ -100,6 +104,10 @@
   --ui-zen-top: #e3f2ff; --ui-zen-bottom: #e8ebfb; --ui-zen-mid: #e5f0fe; --ui-zen-line: #93bfe0;
   --ui-veil: rgba(24, 32, 54, 0.5); --ui-veil-menu: rgba(24, 32, 54, 0.25);
   --ui-note-top: #fff6e4; --ui-note-bottom: #ffe7bd; --ui-note-line: #e6c07a; --ui-note-text: #5a3500; --ui-note-text-2: #6b4a1a;
+  --ui-blue-top: #eaf6ff; --ui-blue-bottom: #d8ecfb; --ui-blue-line: #9ccbee;
+  --ui-pop-top: #ffffff; --ui-pop-bottom: #eef1f9;
+  --ui-medal-bronze-line: #c08a5e; --ui-medal-silver-line: #94a2be; --ui-medal-gold-line: #d3a030;
+  --ui-medal-bronze-text: #8f4a14; --ui-medal-silver-text: #4f586c; --ui-medal-gold-text: #7a5200;
   --ui-skeleton: #dfe5ef;
   --ui-off: #cdd3df;
 

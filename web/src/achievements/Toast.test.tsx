@@ -7,13 +7,13 @@ import { overlayOpen } from '../shared/ui/overlay';
 import { achievements } from './store';
 import { AchievementToast } from './Toast';
 
-test('something else earned (a new outfit) is told in the toast, with a link to where it is', () => {
+test('something else earned (a new outfit) is told in the toast, all of it the link to where it is', () => {
   render(() => (<Router root={(p) => <>{p.children}<AchievementToast /></>}><Route path="*" component={() => null} /></Router>));
   achievements.push({ notice: { icon: 'shirt', kicker: 'New in your wardrobe', title: 'Santa hat', text: 'Wear it any day.', href: '/settings' } });
   const toast = screen.getByRole('status');
   expect(toast.textContent).toContain('New in your wardrobe');
   expect(toast.textContent).toContain('Santa hat');
-  expect(screen.getByRole('link', { name: 'Show' }).getAttribute('href')).toBe('/settings');
+  expect(screen.getByRole('link', { name: /Santa hat/ }).getAttribute('href')).toBe('/settings');
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(screen.queryByRole('status')).toBeNull();
 });
@@ -53,7 +53,7 @@ test('Tab leads from the dialog into it and back, and it waits while the focus i
   await screen.findByRole('dialog', { name: 'List' });
   vi.useFakeTimers();
   achievements.push(hat);
-  const list = screen.getByRole('dialog', { name: 'List' }), show = screen.getByRole('link', { name: 'Show' });
+  const list = screen.getByRole('dialog', { name: 'List' }), show = screen.getByRole('link', { name: /Santa hat/ });
   const all = [...list.querySelectorAll('button')];
   all.at(-1)!.focus();
   tab();
@@ -87,10 +87,43 @@ test('its link leaves an open dialog cleanly', async () => {
   const { closed } = overDialogs();
   await screen.findByRole('dialog', { name: 'List' });
   achievements.push(hat);
-  fireEvent.click(screen.getByRole('link', { name: 'Show' }));
+  fireEvent.click(screen.getByRole('link', { name: /Santa hat/ }));
   await screen.findByText('Another page');
   expect(location.pathname).toBe('/settings');
   expect(closed).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole('dialog')).toBeNull();
   expect([overlayOpen(), document.querySelector('[inert]')]).toEqual([false, null]);
+});
+
+const Alone = () => <Router root={(p) => <>{p.children}<AchievementToast /></>}><Route path="*" component={() => null} /></Router>;
+
+test('five seconds, but it waits while the mouse is on it and goes on with what was left', () => {
+  vi.useFakeTimers();
+  render(() => <Alone />);
+  achievements.push(hat);
+  const pop = screen.getByRole('status');
+  vi.advanceTimersByTime(3000);
+  fireEvent.pointerEnter(pop, { pointerType: 'mouse' });
+  expect(pop.dataset.waits).toBe('');
+  vi.advanceTimersByTime(20_000);
+  expect(screen.queryByRole('status')).toBe(pop);
+  fireEvent.pointerLeave(pop, { pointerType: 'mouse' });
+  expect(pop.dataset.waits).toBeUndefined();
+  vi.advanceTimersByTime(1900);
+  expect(screen.queryByRole('status')).toBe(pop);
+  vi.advanceTimersByTime(200);
+  expect(screen.queryByRole('status')).toBeNull();
+});
+
+test('several come one after the other, each with its medal', () => {
+  render(() => <Alone />);
+  const def = (id: string, medal: 'bronze' | 'silver') => ({ id, game: 'hive', group: '', icon: 'hexagon', title: () => id, text: (n: number) => `Open ${n} cells.`, tiers: [{ goal: 5, medal }] });
+  achievements.push({ def: def('Uncapper', 'silver'), tier: 0 });
+  achievements.push({ def: def('Beekeeper', 'bronze'), tier: 0 });
+  const pop = () => screen.getByRole('status');
+  expect([pop().dataset.medal, pop().querySelector('.ui-pop-kicker')?.textContent]).toEqual(['silver', 'Silver achievement']);
+  expect(screen.getByRole('link', { name: /Uncapper/ }).getAttribute('href')).toBe('/achievements#hive');
+  expect(screen.queryByText('Beekeeper')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+  expect([pop().dataset.medal, screen.getByRole('link').textContent]).toEqual(['bronze', 'Bronze achievementBeekeeperOpen 5 cells.']);
 });
