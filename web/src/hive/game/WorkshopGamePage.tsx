@@ -1,5 +1,5 @@
 // Workshop levels: the player's own (from the editor, /hive/mine/:id) and those other players shared
-// (/hive/shared/:id). An own level goes back to its editor (as Crates'), a shared one to the Workshop. As Bubbles'.
+// (/hive/shared/:id). An own level goes back to its editor (as Crates'), a shared one to the others' in the Workshop. As Bubbles'.
 import { useNavigate, useParams } from '@solidjs/router';
 import { createMemo, Show } from 'solid-js';
 import { asked, Gone, PlayLoad } from '../../shared/play/PlayLoad';
@@ -9,7 +9,7 @@ import { mine, playable } from '../state/mine';
 import { findShared, sharedDef, sharedState } from '../state/shared';
 import { Game } from './Game';
 
-const back = () => ({ href: '/hive#workshop', label: t('tabWorkshop') });
+const back = () => ({ href: '/hive#others', label: t('tabWorkshop') });
 
 export function OwnGamePage() {
   usePageClass('game', t('title'));
@@ -40,7 +40,7 @@ export function SharedGamePage() {
       {(l) => {
         const def = sharedDef(l);
         return <Game def={def} num={def.name || t('untitled')} by={t('byAuthor', { name: l.author || t('anonymous') })} back={back()} builtBy="player"
-          onNext={() => navigate('/hive#workshop')} nextLabel={t('tabWorkshop')} />;
+          onNext={() => navigate('/hive#others')} nextLabel={t('tabWorkshop')} />;
       }}
     </PlayLoad>
   );

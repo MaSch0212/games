@@ -171,7 +171,7 @@ A line to type. `error` stands below it. With `onEscape`, Escape ends the typing
 ### `RangeBar`
 
 From one stop to another: difficulties, sizes. Any number of stops up to about seven, each with a colour (`var(--ui-tier-3)`) or an
-icon. One stop alone is a range too. Its value in words comes from `rangeName`.
+icon. One stop alone is a range too. Its value in words comes from `rangeName`. `all` gives it one word for everything ("All").
 
 ### `Menu`
 
@@ -370,6 +370,18 @@ stars, the next one glows. Four in a row, eight (doors: six) from 560 px of its 
 
 Challenges, Holidays (`holidaysView`), and its card on Levels (`HolidayCard`). A game gives a `HubHolidays`: its sets, how the list from the server is, where a
 level is played, a sentence for each holiday. The one that is on comes first; coming back from a level the same one is shown.
+
+### `Workshop`
+
+The Workshop tab: `workshopViews({...})` makes its two views, My levels (`#workshop`) and Other players (`#others`), from what a game tells of its levels
+(`web/src/<game>/ui/workshop.tsx`). A tab opens on its first view; one with nothing to show may ask to be skipped (`skip` in `HubView`), as My levels does
+without a level. Drafts and shared levels stand apart, and a group without levels is left out. What a card has besides Play is in its menu. The filter works at
+once: open beside the list where there is room, else at its button, which has a gold edge and a dot while it does something.
+
+### `ShelfCard`
+
+A level somebody built: its picture, name, one line, difficulty and stars. With `menu` it has Play and three dots; without one the whole card leads to
+the level. Without a difficulty a `sign` says why (not checked, no solution). `news` takes the line's place for a moment ("Link copied").
 
 ## Adding something
 

@@ -70,7 +70,7 @@ export function GamePage() {
   // what the address says of the level, before it is there
   const kind = () => location.pathname.split('/')[2];
   const known = () => (kind() === 'level' ? { kind: t('level'), name: params.n! } : kind() === 'daily' ? { kind: t('tabDaily'), name: titleDate(params.date!, { day: 'numeric', month: 'short' }) } : undefined);
-  const back = () => backOf(kind() === 'shared' || kind() === 'mine' ? 'shared' : kind() === 'daily' ? 'daily' : kind() === 'holiday' ? 'holiday' : kind() === 'endless' ? 'endless' : 'campaign');
+  const back = () => backOf(kind() === 'shared' ? 'shared' : kind() === 'mine' ? 'mine' : kind() === 'daily' ? 'daily' : kind() === 'holiday' ? 'holiday' : kind() === 'endless' ? 'endless' : 'campaign');
   return (
     <PlayLoad of={location.pathname} load={load} level={known()} back={back()} others={kind() === 'shared' ? back() : undefined} game="crates">
       {(l) => <Game level={l} />}

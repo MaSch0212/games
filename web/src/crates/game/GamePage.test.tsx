@@ -91,7 +91,7 @@ test('a daily, a holiday and a shared level that did not load say so; a shared o
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ levels: [] }))));
   open('/crates/shared/nope');
   await screen.findByText('This level isn’t there any more');
-  expect(screen.getByRole('link', { name: 'Other levels' }).getAttribute('href')).toBe('/crates#workshop');
+  expect(screen.getByRole('link', { name: 'Other levels' }).getAttribute('href')).toBe('/crates#others');
 });
 
 test('a tip shows the way, uses up the attempt\'s tips and marks the win as assisted', async () => {

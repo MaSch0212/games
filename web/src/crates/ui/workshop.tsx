@@ -1,6 +1,23 @@
-// Crates' views under Workshop.
-import type { HubView } from '../../shared/hub/game';
-import { WorkshopTab } from '../hub/WorkshopTab';
+// Crates' levels in the shared Workshop (shared/hub/Workshop.tsx).
+import { workshopViews } from '../../shared/hub/Workshop';
+import { levelPicture } from '../editor/pictures';
+import { PublishDialog } from '../editor/PublishDialog';
 import { t } from '../i18n';
+import { check, stored } from '../state/checker';
+import { mine, ownPlay, playable } from '../state/mine';
+import { refreshShared, sharedDef, sharedLevels, sharedState } from '../state/shared';
+import type { MyLevel, SharedLevel } from '../state/types';
 
-export const workshop: HubView[] = [{ id: 'workshop', name: t('tabWorkshop'), make: (hub) => ({ main: () => <WorkshopTab filters={hub.filters} /> }) }];
+export const workshop = workshopViews<MyLevel, SharedLevel>({
+  intro: t('workshopIntro'), first: t('workshopFirst'),
+  mine: mine.list, owns: mine.owns, remove: (l) => mine.remove(l.id),
+  copy: (l, name) => mine.create(name, l.rows, l.check, l.copied).id,
+  check: (l) => void check(l.rows).then((r) => { if (r) mine.setCheck(l.id, l.rows, stored(r)); }),
+  problem: (status) => t('st.' + status),
+  tryOut: (l) => !!ownPlay(l), // a level without a known solution can be tried out
+  share: (l, close) => <PublishDialog name={l.name || t('untitled')} rows={l.rows} onClose={close} onPublish={(author) => mine.publish(l.id, author)} />,
+  shared: sharedLevels, sharedState, refresh: () => void refreshShared(),
+  level: (l) => ('par' in l ? sharedDef(l) : playable(l)),
+  measure: (l) => (l.par === 1 ? t('moves1') : t('st.okShort', { n: l.par })),
+  picture: (l) => levelPicture(l.rows),
+});

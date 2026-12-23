@@ -15,7 +15,11 @@ export type LevelTier = { tier: number; name: string; mark?: 'extreme' | 'unfair
 /** One view of the overview: what stands first (beside the rest on wide screens), the rest, and what stands in the bar beside More on a phone on its side. */
 export type View = { aside?: () => JSX.Element; main: () => JSX.Element; corner?: () => JSX.Element };
 /** `id`: its name in the address (#rush). `name`: in the switch of its tab, when that has several. */
-export type HubView = { id: string; name: string; make: (hub: Hub) => View };
+export type HubView = {
+  id: string; name: string; make: (hub: Hub) => View;
+  /** its tab opens on the next view instead, while this one has nothing to show (asked when the tab is chosen; its address still opens it) */
+  skip?: () => boolean;
+};
 
 export type CampaignLevels = {
   list: () => AnyLevel[];

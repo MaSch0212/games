@@ -44,7 +44,7 @@ export function HubPage(props: { game: HubGame }) {
   ];
   return (
     <>
-      <PageFrame title={game.title} mark={game.mark} back={{ href: '/', label: t('games') }} tabs={tabs()} tab={tab()} onTab={(id) => go(groups[id][0].id)} class="ui-hub"
+      <PageFrame title={game.title} mark={game.mark} back={{ href: '/', label: t('games') }} tabs={tabs()} tab={tab()} onTab={(id) => go((groups[id].find((v) => !v.skip?.()) ?? groups[id][0]).id)} class="ui-hub"
         more={[
           { icon: 'help', name: menuText('howTo'), onClick: () => setHelp(true), sfx: 'open' },
           { icon: 'settings', name: menuText('settings'), href: '/settings', state: cameFrom() },

@@ -16,7 +16,7 @@ import { TextField } from '../ui/TextField';
 import { Toggle } from '../ui/Toggle';
 import { RangeBar, type Range } from '../ui/RangeBar';
 import { Drawer } from '../ui/Drawer';
-import { HubExample, HubParts } from './HubExample';
+import { HubExample, HubParts, ShelfParts } from './HubExample';
 import { PlayExample } from './PlayExample';
 import { Menu, MenuItem, MenuLine } from '../ui/Menu';
 import { Dialog } from '../ui/Dialog';
@@ -255,6 +255,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       </>
     );
   } },
+  { name: 'Workshop, ShelfCard (whole: /dev/ui?hub#workshop)', view: () => <ShelfParts /> },
 ];
 
 /** A whole page in the frame: /dev/ui?page */

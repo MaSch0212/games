@@ -108,29 +108,6 @@ body.editor header { max-width: 1100px; }
 @media (max-height: 500px) { .publish-pic { max-height: 42vh; width: auto; } }
 .field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; color: var(--muted); }
 
-/* the workshop tab: cards with a picture of the level */
-.ws-head { margin: 1.5rem 0 0.6rem; font-size: 1rem; }
-.ws-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; }
-.ws-card { position: relative; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-.ws-card:hover { border-color: var(--line-strong); }
-.ws-card-main { display: flex; flex-direction: column; color: var(--text); flex: 1; }
-.ws-card-main:hover { text-decoration: none; }
-.ws-card-pic { height: 150px; display: flex; align-items: center; justify-content: center; background: var(--sunken); }
-.ws-card-pic img { max-width: 100%; max-height: 100%; }
-.ws-card-body { padding: 0.55rem 0.7rem 0.6rem; display: flex; flex-direction: column; gap: 0.3rem; }
-.ws-card-title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ws-card-meta { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-size: 0.82rem; }
-.ws-card-meta .bad { color: var(--danger-text); }
-.ws-card-meta .badge, .ws-card-meta .tip-mark { width: 1rem; height: 1rem; }
-.tag { padding: 0.05rem 0.5rem; border-radius: 999px; border: 1px solid var(--off); color: var(--muted); font-size: 0.75rem; }
-.tag.shared { border-color: rgba(94, 211, 154, 0.6); color: var(--ok); }
-.ws-card-actions { position: absolute; top: 0.4rem; right: 0.4rem; display: flex; gap: 0.3rem; }
-@media (pointer: coarse) { .ws-card-btn.ws-card-btn { height: 2.75rem; } }
-.ws-card-btn { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; padding: 0; border-radius: 8px;
-  background: var(--glass); border: 1px solid var(--line); color: var(--text); box-shadow: none; }
-a.ws-card-btn:hover { text-decoration: none; background: var(--panel-hover); }
-@media (hover: hover) { .ws-card-actions { opacity: 0; transition: opacity 0.15s; } .ws-card:hover .ws-card-actions, .ws-card:focus-within .ws-card-actions { opacity: 1; } }
-
 /* phones: the name takes whatever the back button and Save leave over (a long one scrolls in its field) */
 @media (max-width: 520px) {
   body.editor header { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem; }

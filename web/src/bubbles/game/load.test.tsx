@@ -20,7 +20,7 @@ const open = (path: string) => {
   ));
 };
 
-for (const [what, path, back] of [['daily', '/bubbles/daily/2026-01-05', '/bubbles#daily'], ['holiday', '/bubbles/holiday/nope', '/bubbles#holidays'], ['shared', '/bubbles/shared/nope', '/bubbles#workshop']]) {
+for (const [what, path, back] of [['daily', '/bubbles/daily/2026-01-05', '/bubbles#daily'], ['holiday', '/bubbles/holiday/nope', '/bubbles#holidays'], ['shared', '/bubbles/shared/nope', '/bubbles#others']]) {
   test(`without a connection a ${what} level says it did not load, and can be tried again`, async () => {
     const fetched = vi.fn(() => Promise.reject(new Error('offline')));
     vi.stubGlobal('fetch', fetched);
@@ -37,7 +37,7 @@ test('a shared level that was taken back says so', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ levels: [] }))));
   open('/bubbles/shared/nope');
   await screen.findByText('This level isn’t there any more');
-  expect(screen.getByRole('link', { name: 'Other levels' }).getAttribute('href')).toBe('/bubbles#workshop');
+  expect(screen.getByRole('link', { name: 'Other levels' }).getAttribute('href')).toBe('/bubbles#others');
 });
 
 test('a day that has none leads back to the challenges', async () => {

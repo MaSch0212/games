@@ -65,7 +65,7 @@ const BACK = {
   campaign: { href: '/crates', label: 'tabLevels' },
   endless: { href: '/crates#endless', label: 'tabEndless' },
   mine: { href: '/crates#workshop', label: 'tabWorkshop' },
-  shared: { href: '/crates#workshop', label: 'tabWorkshop' },
+  shared: { href: '/crates#others', label: 'tabWorkshop' },
   daily: { href: '/crates#daily', label: 'tabDaily' },
   holiday: { href: '/crates#holidays', label: 'viewHolidays' },
 };
