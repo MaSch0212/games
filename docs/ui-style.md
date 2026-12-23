@@ -37,7 +37,9 @@ All of them are variables in `web/src/styles/tokens.css`, and only there: no com
 | Alarm (a tool that says something is wrong) and its message | `--ui-alarm-top`, `-bottom`, `-line`, `-edge`; `--ui-bad-top`, `-bottom`, `-line` |
 | Card | `--ui-card-top`, `-bottom`, `-line`; the one that matters most `--ui-card-lit-top`, `-bottom` |
 | Panel (dialog, menu, drawer, message) | `--ui-panel-top`, `-bottom`, `-line`, over `--ui-veil` (`-menu`, `-drawer`: lighter) |
-| Sunken (field, groove of a switch) | `--ui-sunken` |
+| Sunken (field, groove of a switch) | `--ui-sunken`; a switch's knob `--ui-knob-top`, `-bottom` |
+| A game beside the others | its icon `--ui-game-<id>`; the ring round it that fills `--ui-ring-<id>`, as bright in light and never text |
+| A small drawing of a screen that is not chosen | `--ui-figure`, `--ui-figure-line` |
 | The line about the connection | `--ui-note-…` |
 | Difficulty | `--ui-tier-1` Easy to `--ui-tier-5` Master, unlit `--ui-off`; beyond Master `--ui-tier-extreme` and `--ui-tier-unfair`, `-text` where they are text or a sign alone |
 | What is set | `--ui-range-text` the names a RangeBar covers, `--ui-set-text` a line that says what is set |
@@ -100,6 +102,8 @@ the game hands over its words, colours, pictures or a component for a slot.
 - **No shadow and no outline is ever cut off.** A box that scrolls or clips (`overflow`) needs a padding as wide as the shadows in it (16 px at the
   sides, 20 px below, 6 px above for the focus outline) and the same as a negative margin, as `.ui-dialog-text` does. Where a card has to clip,
   what is in it draws its focus outline inside (`outline-offset: -3px`). Check with `cutOff()` in `web/src/shared/dev/cut-off.ts`: it lists what is cut.
+- **No word is cut between two letters.** A long word gets smaller, soft hyphens (`\u00AD`) or the next line (what stands beside it goes below); plain `overflow-wrap` is only for names players type.
+- **A grid of a fixed size that holds a picture sized in percent** needs `grid-template: 100% / 100%`: an automatic row takes an svg's default height of 150 px, and a circle becomes an oval.
 
 ## Motion
 
@@ -180,7 +184,7 @@ A line to type. `error` stands below it. With `onEscape`, Escape ends the typing
 ### `UsernameField`
 
 The field to choose or change the username, with Save, what is wrong with a name, Remove for who has one, and its cross in the corner of the card
-around it (`web/src/shared/UsernameField.tsx`). The settings, the leaderboard and the question on the home page use it; whoever opens it by a
+around it, flat, or raised (`cross`) in a row with the name as in the settings (`web/src/shared/UsernameField.tsx`). The settings, the leaderboard and the question on the home page use it; whoever opens it by a
 button gives the input the focus.
 
 ### `SignInButtons`
@@ -288,14 +292,16 @@ Grey shapes (`Skeleton`) as large as what comes, only after 300 ms. `PimLoading`
 Every page that is not a board: way back, title, tabs, More, and the page in it. It knows the five layouts; the page does not. `aside` is
 what comes first (what to play next): beside the rest on wide screens and on a phone on its side, above it elsewhere. At most four tabs (five fit
 only while an old one is on its way out). Beside the rest it stays in sight while the page scrolls; higher than the window, it scrolls by itself.
-`dot` says in words what waits behind a tab; leave it out while that tab is open. Settings, Achievements and Leaderboard go into More, or
+On a phone a title whose longest word has no room gets smaller by itself. `dot` says in words what waits behind a tab; leave it out while that tab
+is open. Settings, Achievements and Leaderboard go into More, or
 into `corner` as round buttons where there is nothing else. `icon` stands before the title (only the home page has one).
 
 `over` puts the same frame over a level: it fills a phone, elsewhere it is a dialog of one size, with a cross in place of the way back.
 
 ### `AppPage`
 
-The frame of Settings, Achievements and Leaderboard: `PageFrame` with their names, the way to the other two at the top right, and `over`.
+The frame of Settings, Achievements and Leaderboard: `PageFrame` with their names, the way to the other two at the top right (in the order Achievements,
+Leaderboard, Settings), and `over`. What sticks below the bar there takes `top: var(--head)`, and code that has to know the place reads it from that element: a holiday's lights make it lower.
 `useAppTab` holds the open tab, in the address on a page and by itself over a level.
 
 ### `BackButton`

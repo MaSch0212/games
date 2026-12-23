@@ -6,10 +6,10 @@
 .ui-toggle::after { content: ''; position: absolute; inset: -5px 0; } /* 44 px to hit */
 .ui-toggle i {
   position: absolute; top: 3px; left: 3px; width: 28px; height: 28px; border-radius: 50%;
-  background: linear-gradient(var(--ui-text), var(--ui-muted)); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35); transition: transform var(--ui-t-in);
+  background: linear-gradient(var(--ui-knob-top), var(--ui-knob-bottom)); box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35); transition: transform var(--ui-t-in);
 }
 .ui-toggle[aria-checked="true"] { background: linear-gradient(var(--ui-gold-top), var(--ui-gold-bottom)); border-color: var(--ui-gold-line); }
-.ui-toggle[aria-checked="true"] i { transform: translateX(28px); background: var(--ui-on-danger); }
+.ui-toggle[aria-checked="true"] i { transform: translateX(28px); }
 .ui-toggle:disabled { opacity: 0.45; cursor: default; }
 .ui-toggle:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .ui-toggle, .ui-toggle i { transition: none; } }
