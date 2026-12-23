@@ -166,6 +166,28 @@ test('you below the first ones are still in the list', async () => {
   expect(screen.getAllByRole('listitem').at(-1)!.textContent).toContain('171 moves');
 });
 
+test('a tool that is held works until it is let go, however that ends, and for the main button only', () => {
+  const held = vi.fn();
+  render(() => <Tool name="Faster" onHold={held} />);
+  const faster = button('Faster');
+  let gone = false;
+  faster.setPointerCapture = () => { if (gone) throw new DOMException('no such pointer', 'NotFoundError'); };
+  fireEvent.pointerDown(faster, { pointerId: 1, button: 2 });
+  expect(held).not.toHaveBeenCalled();
+  for (const end of ['pointerUp', 'pointerCancel', 'lostPointerCapture'] as const) {
+    held.mockClear();
+    fireEvent.pointerDown(faster, { pointerId: 1, button: 0 });
+    fireEvent.pointerUp(faster, { pointerId: 2 }); // another finger
+    expect(held.mock.calls).toEqual([[true]]);
+    fireEvent[end](faster, { pointerId: 1 });
+    expect(held.mock.calls).toEqual([[true], [false]]);
+  }
+  held.mockClear();
+  gone = true;
+  fireEvent.pointerDown(faster, { pointerId: 1, button: 0 });
+  expect(held.mock.calls).toEqual([[true]]);
+});
+
 test('places', () => {
   expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 103, 111].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd', '103rd', '111th']);
 });

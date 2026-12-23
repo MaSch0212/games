@@ -51,16 +51,24 @@ export type ToolProps = {
 
 /** One of the buttons beside the board. */
 export function Tool(props: ToolProps) {
-  const hold = (on: boolean) => (e: PointerEvent & { currentTarget: HTMLButtonElement }) => {
-    if (!props.onHold) return;
-    if (on) { e.currentTarget.setPointerCapture?.(e.pointerId); e.preventDefault(); }
-    props.onHold(on);
+  let holding: number | null = null; // the pointer that holds it
+  const press = (e: PointerEvent & { currentTarget: HTMLButtonElement }) => {
+    if (!props.onHold || e.button !== 0 || holding !== null) return;
+    e.preventDefault();
+    holding = e.pointerId;
+    try { e.currentTarget.setPointerCapture?.(e.pointerId); } catch { /* a pointer the browser no longer tracks */ }
+    props.onHold(true);
+  };
+  const letGo = (e: PointerEvent) => {
+    if (e.pointerId !== holding) return;
+    holding = null;
+    props.onHold?.(false);
   };
   const label = () => { const name = props.label ?? props.name; return props.count === undefined ? (props.label || props.keys ? name : undefined) : `${name}, ${props.count}`; };
   return (
     <button ref={(el) => props.ref?.(el)} type="button" class={`ui-btn ui-${props.kind ?? 'raised'} ui-tile ui-tool ${props.onHold ? 'ui-tool-hold' : ''}`.trim()} aria-label={label()} title={props.label} aria-pressed={props.pressed}
       aria-haspopup={props.popup} aria-expanded={props.expanded} disabled={props.disabled} data-sfx={props.sfx}
-      onClick={(e) => props.onClick?.(e)} onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerCancel={hold(false)} onContextMenu={(e) => { if (props.onHold) e.preventDefault(); }}>
+      onClick={(e) => props.onClick?.(e)} onPointerDown={press} onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo} onContextMenu={(e) => { if (props.onHold) e.preventDefault(); }}>
       <Show when={props.picture} fallback={<Show when={props.icon}>{(n) => <Icon name={n()} class="ui-i" />}</Show>}>{props.picture}</Show>
       <span class="ui-tool-name">{props.name}</span>
       <Show when={props.count !== undefined}><span class="ui-tool-count" aria-hidden="true">{props.count}</span></Show>
