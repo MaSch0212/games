@@ -11,10 +11,11 @@
 .ui-dialog-picture { flex: none; display: grid; place-items: center; margin-bottom: var(--ui-s2); }
 .ui-dialog-main { display: flex; flex-direction: column; gap: var(--ui-s3); min-height: 0; min-width: 0; flex: 1; }
 .ui-dialog-title { flex: none; margin: 0; font-size: var(--ui-f-dialog); font-weight: 800; line-height: 1.2; }
-.ui-dialog-text { min-height: 0; overflow-y: auto; overscroll-behavior: contain; color: var(--ui-text-2); font-weight: 500; }
+/* it scrolls, so it cuts off what leaves it: the padding is the room for shadows and outlines, the margin takes it back */
+.ui-dialog-text { min-height: 0; margin: -6px -16px -20px; padding: 6px 16px 20px; overflow-y: auto; overscroll-behavior: contain; color: var(--ui-text-2); font-weight: 500; }
 .ui-dialog-start { text-align: left; }
 /* the last button is the main one: at the right, and on top when they do not fit beside each other */
-.ui-dialog-actions { flex: none; display: flex; flex-wrap: wrap-reverse; gap: var(--ui-s3); padding: var(--ui-s1) 0 4px; }
+.ui-dialog-actions { position: relative; flex: none; display: flex; flex-wrap: wrap-reverse; gap: var(--ui-s3); padding: var(--ui-s1) 0 4px; }
 .ui-dialog-actions .ui-btn { flex: 1 1 auto; min-height: 52px; border-radius: var(--ui-r-tile); }
 .ui-btn.ui-dialog-x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; min-height: 0; }
 .ui-dialog:has(> .ui-dialog-x) .ui-dialog-title { padding: 0 44px; }

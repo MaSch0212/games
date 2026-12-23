@@ -92,6 +92,9 @@ Two columns in `tablet-side` and `desktop`, one elsewhere. The smallest phone is
 
 And: **share.** What a second game or page needs moves to `web/src/shared/`. A shared component never asks which game it is in;
 the game hands over its words, colours, pictures or a component for a slot.
+- **No shadow and no outline is ever cut off.** A box that scrolls or clips (`overflow`) needs a padding as wide as the shadows in it (16 px at the
+  sides, 20 px below, 6 px above for the focus outline) and the same as a negative margin, as `.ui-dialog-text` does. Where a card has to clip,
+  what is in it draws its focus outline inside (`outline-offset: -3px`). Check with `cutOff()` in `web/src/shared/dev/cut-off.ts`: it lists what is cut.
 
 ## Motion
 
@@ -285,6 +288,7 @@ from `web/src/shared/`. See [game-frame.md](game-frame.md).
 ## Before you are done
 
 - [ ] The five layouts, and 360 × 640
+- [ ] No shadow or outline cut off: `cutOff()` (`web/src/shared/dev/cut-off.ts`) finds nothing on the page and in each of its dialogs and menus, on a phone and on a desktop.
 - [ ] Dark and light
 - [ ] German, and the longest values (`1:23:45`, 10,000 moves, a name of 60 letters)
 - [ ] Reduced motion
