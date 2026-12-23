@@ -296,8 +296,8 @@ outside the campaign (not one of the player's own) that brings three new things 
 them in the campaign (`shared/MuchNew.tsx`: "To the campaign" or "Play anyway"; each game counts what is new in its
 own words). Next, the arrow keys and a swipe go through a card's steps, then the topic's cards, then the next topic. A game
 only says what its help holds: `crates/game/TutorialDialog.tsx`, `bubbles/game/HelpDialog.tsx`,
-`hive/game/HelpDialog.tsx` with `help-topics.tsx`. (The editors' tips are short and keep the older
-`shared/Carousel.tsx`.)
+`hive/game/HelpDialog.tsx` with `help-topics.tsx`. (The editors' few tips are cards of their
+own: `shared/edit/HowTo.tsx`.)
 
 ## What's new and the release notes
 
@@ -360,10 +360,9 @@ made by the server, synced progress, daily results, a leaderboard): `docs/game-f
 Clicking Crates opens the overview (`/crates`) with four tabs:
 
 - **Levels**: the next level to play on top, below it all levels as one grid in play order. A level can be played once the level before it is completed (or when it was completed itself), so levels added in the middle of the campaign never lock levels a player already reached. Each level shows its difficulty (Easy to Master) when you play it.
-- **Daily**: one level a day, the same for everyone (see "Daily challenges" below). While today's level is not solved,
-  a reminder sits on top of the other tabs.
+- **Challenges**: one level a day, the same for everyone (see "Daily challenges" below), and the holidays' levels (see
+  "Holidays"). A card on Levels leads to today's.
 - **Endless**: randomly generated levels in your browser (a web worker, `endless-worker.js`), newest first, loaded lazily so the list can grow long, with all generated levels kept for replaying. "New level" makes one of a difficulty within the range on the bar, as **Options** say: the sizes, and the features, either a random mix of those that may come ("Surprise me") or nothing but the ones picked ("Only my pick"). The same goes for "New level" after a win. The page and its Options are shared by the three games (`web/src/shared/hub/Endless.tsx`, `OptionsDialog.tsx`; a game fills them in `web/src/<game>/ui/endless.tsx`). Levels are stored in `localStorage` (the newest 1500 are kept); each one is solvable by construction and verified before you get it.
-
 - **Workshop**: the player's own levels and the levels other players shared (see "Level editor" below).
 
 The game itself is `/crates/level/<number>`, `/crates/endless/<id>`, `/crates/mine/<id>` (an
@@ -415,8 +414,8 @@ with the fewest moves step by step, so authors can see whether there is a shorte
 - Sharing needs an account. A shared level is listed for everyone (`/api/levels/shared`, kept on the device for offline
   play) and can never be changed or deleted again; its author can still edit a copy. Progress and ratings on shared
   levels work as on campaign levels.
-- A level the player has solved (campaign, endless or shared) opens in the editor as a copy: the pencil at the top
-  of the game. Such a copy, and every copy of it, is marked as copied for good (`copied`, synced with the account), and
+- A level the player has solved (campaign, endless or shared) opens in the editor as a copy: "Edit a copy" under
+  More in the game. Such a copy, and every copy of it, is marked as copied for good (`copied`, synced with the account), and
   the editor never shows its best solution: watching it would give away the original's. Only a level started from an
   empty room shows it. Copies made before the mark existed get it when they are opened while they still have the
   layout of a campaign, endless or shared level.

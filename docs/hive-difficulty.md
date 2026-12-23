@@ -662,7 +662,7 @@ Not done with this: the tips' own lines (open decision 7) are as they were, and 
   - C: no cards: a page per technique that scrolls, every step listed, tap a step to see it on the board.
   - D, recommended: A on phones, B's list on larger screens, and there the steps already read stay in view (the ones
     not reached yet blank). An Opus 5.6 agent asked for its own options arrived at the same mix, and named what it
-    costs in `Carousel.tsx`: a card's body is one block that each game's styles rearrange, so it has to be split
+    costs in the viewer of that time (`Carousel.tsx`, gone since): a card's body is one block that each game's styles rearrange, so it has to be split
     into scene, title and text for one component to place the board on every screen; What's new and the editors'
     tips use the carousel too and need a plain mode; the dots are 7 px and not reachable by keyboard; a swipe
     counts any sideways move, also during a scroll.

@@ -899,6 +899,22 @@ Experts. The generator's own judgement only breaks ties there: it wants more of 
 Tiers: 121 Easy, 243 Medium, 228 Hard, 106 Expert, 12 Master. Par, median / longest in minutes: 1.2 / 3.8, 1.8 / 5.9,
 3.6 / 8.7, 6.1 / 10.0, 9.6 / 17.7. `campaign-ids.json` pins the 575 hexagon levels again (all ids are new).
 
+## What the Options tell the generator
+
+Endless's Options and the editor's Generate share their choice of clues. Endless hands it to `makeEndless`
+(`core/endless.js`), the editor turns it into the clues to fill with (`wishOf` in `state/fill.ts`). Honey counts are
+always there.
+
+- "Surprise me" with some clues switched off is `allow`: every clue is drawn by chance as ever (`randomFeatures`), and
+  what is not on the list is left out. Line runs and lines in holes need line clues, so without those they stay out too.
+  With nothing off no `allow` is given.
+- "Only my pick" is `pick`: in Endless each clue of it comes with 70 %, at least one always does (`someOf`), so the
+  levels differ; the editor makes one level and asks for all of them. Line runs and holes bring line clues along. An
+  empty pick makes levels with counts only.
+
+What is drawn, in either way, keeps to what the tier carries (`featuresFor`), so an Easy of Endless may have fewer kinds
+than were picked. An Extreme has every kind, whatever was chosen (below).
+
 ## Extreme (2026-12-22)
 
 The owner asked for a difficulty above Master for Endless: Master's kinds of step without Master's cap on how many

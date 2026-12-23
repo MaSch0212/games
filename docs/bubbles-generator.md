@@ -240,7 +240,13 @@ What had to be decided or fixed on the way:
   A cap of 60 % never decided anything; 85 % made 2 to 4 % fall short but crowded the one- and two-star marks on the
   meter.
 - **Endless** runs the light pipeline in a worker with a time budget and falls back step by step; **Zen and Rush**
-  compose segments without the solver.
+  compose segments without the solver. Its Options say which specials may come (`lightCandidate` in `endless-gen.js`):
+  - "Surprise me" with some switched off is `allow`: the special is drawn by chance as ever, from these alone, and bombs
+    and the stones of ordinary boards come only when they are among them. With nothing off no `allow` is given, and the
+    same seed makes the same level as without Options.
+  - "Only my pick" is `pick`: every level has one of these, drawn evenly; bombs come on top of it in every other level (in
+    every one when they are the only pick), stones only when picked. An empty pick makes plain bubbles.
+  - Both hold in every phase of the fallback: a level that runs out of time never has a special that was switched off.
 
 ## In the game (2026-12-18)
 
