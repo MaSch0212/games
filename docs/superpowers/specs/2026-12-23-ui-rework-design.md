@@ -1,5 +1,8 @@
 # The new look: design
 
+**Approved screens: [Games UI rework](https://claude.ai/artifact/GeiV5mbTFCLXJK8BX8Cg1Z)** (how to read them: "The designs" below)  
+**Status:** approved by the owner on 2026-12-23
+
 Decided with the owner in December 2026. What every screen does is in the second part,
 [2026-12-23-ui-rework-screens.md](2026-12-23-ui-rework-screens.md); this part says why, how it is built and in which order.
 

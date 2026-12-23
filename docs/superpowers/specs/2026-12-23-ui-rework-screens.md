@@ -1,5 +1,8 @@
 # The new look: every screen
 
+**Approved screens: [Games UI rework](https://claude.ai/artifact/GeiV5mbTFCLXJK8BX8Cg1Z)**. The board `Hub-Daily` below is the file
+`project/R3-Hub-Daily.dc.html` there; read it with the claude-artifacts tools (`read_file`) in a session of the owner.
+
 The second part of [the design](2026-12-23-ui-rework-design.md): what was decided for each screen, in the owner’s canvas’s own
 words. “Today” means the app before the rework (1.10.0). The boards are named without their `R3-` prefix.
 
