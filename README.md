@@ -654,7 +654,7 @@ A logic puzzle on a honeycomb: every capped cell hides honey or is empty, and th
 Nothing is ever a guess: the open cells' numbers and the clues around the comb settle every cell, one deduction after
 another. A wrong call is a mistake: it is counted, the cell stays capped, and the clues in view
 that the call went against are rimmed in red, with a note saying what the cap holds and why (`core/tips.js` `explain`;
-until the next move or the note's Hide). Stars come from mistakes: every level has
+until the next move or until the note is closed). Stars come from mistakes: every level has
 two lines (`stars: [two, three]`), a win at or under the second earns three stars, at or under the first two, else one.
 Flawless is a win without a mistake, Swift one without a mistake within the level's par time (`core/par.js`: a good
 player's time, simulated from the solver's steps). The board is drawn on a canvas (`game/renderer.js`) and can be
@@ -673,7 +673,7 @@ On every level, **tips** charge with play time (one in about 60 % of the level's
 three held, `core/tips.js`): a tip points at the next cell that can be worked out (chosen by what follows it: a cell a single clue follows,
 of the easiest step or else of a harder one up to the level's grade, else one that makes a harder step possible; up to four
 cells in one tip when only together they lead on: `findTip`; `tools/hive/tip-leads.mjs` measures it), rims the clues that settle it in
-violet (the caps they count and the honey they have are lit, the rest dimmed) and says in a note over the board which technique it is, in which
+violet (the caps they count and the honey they have are lit, the rest dimmed) and says in a note at the board's edge which technique it is, in which
 variation (a line per variation, seventeen: what to look for, never the working out) and
 which kinds of clue it rests on. A tip nothing follows from says so and is not used up (`dead`). A press on any number, in the comb or beside it,
 lights the cells it counts (`hintKeyOf` in `game/input.ts`): no tip, it shows which cells touch. A win after a tip gets silver stars and no

@@ -41,7 +41,7 @@ export function useBack(fallback: () => BackTo) {
 }
 
 /**
- * In a page's header without the level's corner (HeadActions, which decides it with its buttons): the link keeps its
+ * In a page's header the link keeps its
  * name while it fits beside the title, measured, else only its arrow (header class "back-small"). The header's sides
  * are equal (game.css), so the link has half of what the title leaves.
  */
@@ -49,7 +49,6 @@ function fitBack(link: HTMLElement) {
   const head = link.parentElement;
   if (!head || head.tagName !== 'HEADER' || typeof ResizeObserver === 'undefined') return; // tests (jsdom)
   const fit = () => {
-    if (head.querySelector(':scope > .head-actions')) return;
     const title = link.nextElementSibling as HTMLElement | null;
     if (!title) return;
     head.classList.remove('back-small'); // measured with its name (it may have changed), before anything is drawn
