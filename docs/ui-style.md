@@ -123,6 +123,13 @@ All of it is off when the player turned decorations off in the settings.
 
 One heading for each file in `web/src/shared/ui/` and `web/src/shared/page/` (a test checks it).
 
+### `Button`
+
+Everything that is pressed. `kind`: `raised` (the usual one), `gold` (one on a screen), `red` (cannot be undone), `quiet` (matters
+least, never the only way out). `shape`: `pill` (icon beside text), `tile` (icon over text: the tools of a play area), `round` (icon
+alone, needs `label`). With `href` it is a link. `popup` and `expanded` for one that opens a menu or dialog; `pressed` for a tool that
+stays on. A whole card that leads somewhere is a `Card`, not a button.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and

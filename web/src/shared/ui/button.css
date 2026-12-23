@@ -1,0 +1,39 @@
+.ui-btn {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--ui-s2);
+  min-height: var(--ui-tap); min-width: var(--ui-tap);
+  color: var(--ui-text); font-family: inherit; font-size: var(--ui-f); font-weight: 600; line-height: 1.2; text-align: center;
+  cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  border: 1px solid transparent;
+  transition: transform var(--ui-t-press), box-shadow var(--ui-t-press), filter var(--ui-t-press);
+}
+.ui-btn:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
+.ui-btn:disabled { cursor: default; opacity: 0.45; }
+
+.ui-raised, .ui-gold, .ui-red {
+  --edge: var(--ui-edge);
+  box-shadow: 0 4px 0 var(--edge), var(--ui-shadow), var(--ui-shine);
+}
+.ui-raised { background: linear-gradient(var(--ui-raised-top), var(--ui-raised-bottom)); border-color: var(--ui-raised-line); }
+.ui-gold { --edge: var(--ui-gold-edge); background: linear-gradient(var(--ui-gold-top), var(--ui-gold-bottom)); border-color: var(--ui-gold-line); color: var(--ui-on-accent); font-weight: 700; }
+.ui-red { background: linear-gradient(var(--ui-red-top), var(--ui-red-bottom)); border-color: var(--ui-red-line); color: var(--ui-on-danger); font-weight: 700; }
+.ui-quiet { color: var(--ui-text-2); }
+
+/* down when pressed, and while what it switched on is on */
+:is(.ui-raised, .ui-gold, .ui-red):active:not(:disabled), .ui-raised[aria-pressed="true"] {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--edge), var(--ui-shine);
+}
+.ui-raised[aria-pressed="true"] { border-color: var(--ui-accent-text); color: var(--ui-accent-text); }
+
+.ui-pill { padding: 0 var(--ui-s4); border-radius: var(--ui-r-round); }
+.ui-round { width: 46px; height: 46px; border-radius: 50%; font-size: 18px; }
+.ui-tile { flex-direction: column; gap: 5px; width: 66px; height: 58px; padding: 0 var(--ui-s1); border-radius: var(--ui-r-tile); font-size: 13px; }
+.ui-tile .ui-i { width: 22px; height: 22px; }
+.ui-btn-text { min-width: 0; }
+
+@media (hover: hover) {
+  :is(.ui-raised, .ui-gold, .ui-red):hover:not(:disabled) { filter: brightness(1.07); }
+  .ui-quiet:hover:not(:disabled) { color: var(--ui-text); text-decoration: underline; text-underline-offset: 3px; }
+}

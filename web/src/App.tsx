@@ -45,6 +45,8 @@ function FormerAddress() {
 
 // for admins only: most players never open it, so it loads on its own
 const AdminStatsPage = lazy(() => import('./stats/AdminStatsPage'));
+// dev only: every shared part of the new look in all its states
+const UiPage = import.meta.env.DEV ? lazy(() => import('./shared/dev/UiPage')) : null;
 // dev only: the test pack, 50 generated levels to judge the difficulty by playing (left out of production builds)
 const HiveTryPage = import.meta.env.DEV ? lazy(() => import('./hive/dev/TryPage')) : null;
 export function App() {
@@ -83,6 +85,7 @@ export function App() {
         <Route path="/hive/mine/:id" component={HiveOwnPage} />
         <Route path="/hive/shared/:id" component={HiveSharedPage} />
         {HiveTryPage && <Route path={['/hive/try', '/hive/try/:n']} component={HiveTryPage} />}
+        {UiPage && <Route path="/dev/ui" component={UiPage} />}
         <Route path="*" component={() => <Navigate href="/" />} />
       </Router>
     </>

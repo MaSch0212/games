@@ -1,0 +1,3 @@
+/* What several shared parts need: the size of an icon, and text only screen readers get. */
+.ui-i { width: 1.35em; height: 1.35em; flex: none; display: block; }
+.ui-unseen { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
