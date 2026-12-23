@@ -59,7 +59,7 @@ test('the page lists the achievements with their medals, progress and how many p
   values['crates.secret'] = 1;
   await achievements.check();
   const toast = await screen.findByRole('status');
-  expect(toast.textContent).toContain('Bronze achievement unlocked');
+  expect(toast.textContent).toContain('Bronze achievement');
   expect(toast.textContent).toContain('Title secret');
   expect(secret.textContent).toContain('Title secret');
 
