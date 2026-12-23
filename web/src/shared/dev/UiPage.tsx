@@ -18,6 +18,7 @@ import { Drawer } from '../ui/Drawer';
 import { Menu, MenuItem, MenuLine } from '../ui/Menu';
 import { Dialog } from '../ui/Dialog';
 import { ask, QuestionHost } from '../ui/Question';
+import { Bubble } from '../ui/Bubble';
 import './ui-page.css';
 
 const SECTIONS: { name: string; view: () => JSX.Element }[] = [
@@ -130,6 +131,13 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       </div>
     );
   } },
+  { name: 'Bubble', view: () => (
+    <div class="ui-page-row">
+      <Bubble icon="lightbulb" kind="tip" at={40} onClose={() => {}}>Push the box to the right wall first.</Bubble>
+      <Bubble icon="alert" kind="bad" at={280} point="up" action={{ name: 'Undo', icon: 'undo-2', onClick: () => {} }} onClose={() => {}}>This box can no longer reach a target.</Bubble>
+      <Bubble icon="info" at={28} point="left" onClose={() => {}}>No more tips for this level.</Bubble>
+    </div>
+  ) },
 ];
 
 export default function UiPage() {

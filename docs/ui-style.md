@@ -195,6 +195,11 @@ For what needs the whole attention: won, help, a form. `picture` on top (at the 
 `await ask({ title, text, yes, no })` before something is done, in place of `confirm`; to only tell something, a `Bubble`. The buttons say what
 happens. `danger` only for what cannot be undone. Do not ask when it can be undone: do it, and offer the way back.
 
+### `Bubble`
+
+A message about the board or a button, over the board, never beside it (nothing moves). `tip`, `bad` (stuck, not possible) or `plain`; one short
+text, at most one `action`. It never takes the focus and is read out by itself. What has to be answered is a `Question`.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and
