@@ -34,6 +34,9 @@
   --ui-panel-top: #2b3350; --ui-panel-bottom: #1e2330; --ui-panel-line: #4a5574; /* dialogs, menus, drawers, messages */
   --ui-bar-top: #262d44; --ui-bar-bottom: #1c2131; --ui-bar-line: #333c55; /* the bar on top of larger screens */
   --ui-title-1: #ffd24a; --ui-title-2: #ff9f43; --ui-title-3: #ff7b9c; --ui-title-4: #c58bff; /* a page's title */
+  --ui-rush-top: #7a2f3c; --ui-rush-bottom: #2a1c30; --ui-rush-mid: #622836; --ui-rush-line: #b36158; /* the card of Bubbles' Rush: red, in a hurry; mid: what lies over its picture */
+  --ui-zen-top: #23507a; --ui-zen-bottom: #1b2440; --ui-zen-mid: #21446a; --ui-zen-line: #4a87ad; /* of Zen: blue, calm */
+  --ui-medal-1-top: #ffe07a; --ui-medal-1-bottom: #e0a020; --ui-medal-2-top: #eef2fa; --ui-medal-2-bottom: #a9b3c8; --ui-medal-3-top: #f0b080; --ui-medal-3-bottom: #b87443; --ui-on-medal: #241600; /* the first three places */
   --ui-holiday-ink: #ffffff; /* on a holiday's own card, in both themes; the card's colours: end of the file */
   --ui-veil: rgba(8, 10, 16, 0.72); --ui-veil-menu: rgba(8, 10, 16, 0.5);
   --ui-note-top: #3a3226; --ui-note-bottom: #2a2622; --ui-note-line: #6a5a3a; --ui-note-text: #fff0d6; --ui-note-text-2: #dccfb6;
@@ -92,6 +95,8 @@
   --ui-panel-top: #ffffff; --ui-panel-bottom: #eaeef6; --ui-panel-line: #c2cad9;
   --ui-bar-top: #ffffff; --ui-bar-bottom: #f1f4fa; --ui-bar-line: #d5dbe7;
   --ui-title-1: #d97e00; --ui-title-2: #e8590c; --ui-title-3: #d6336c; --ui-title-4: #8e44d6;
+  --ui-rush-top: #ffe9e6; --ui-rush-bottom: #fbe3ec; --ui-rush-mid: #fee7e8; --ui-rush-line: #e2a79f;
+  --ui-zen-top: #e3f2ff; --ui-zen-bottom: #e8ebfb; --ui-zen-mid: #e5f0fe; --ui-zen-line: #93bfe0;
   --ui-veil: rgba(24, 32, 54, 0.5); --ui-veil-menu: rgba(24, 32, 54, 0.25);
   --ui-note-top: #fff6e4; --ui-note-bottom: #ffe7bd; --ui-note-line: #e6c07a; --ui-note-text: #5a3500; --ui-note-text-2: #6b4a1a;
   --ui-skeleton: #dfe5ef;

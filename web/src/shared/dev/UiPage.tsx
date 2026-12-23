@@ -30,7 +30,13 @@ import { PageFrame } from '../page/PageFrame';
 import { HolidayEdge, HolidayTop } from '../page/HolidayEdge';
 import { HOLIDAYS, HOLIDAY_ICON } from '../holiday';
 import { AppPage } from '../page/AppPage';
+import { BoardCard, type SmallBoard } from '../hub/BoardCard';
 import './ui-page.css';
+
+const boardOf = (state: 'ok' | 'failed', names: string[]): SmallBoard => {
+  const entry = (username: string, i: number) => ({ rank: i + 1, username, score: 298000 - i * 17000, stars: 0, badges: 0, solved: 0 });
+  return { id: 'bubbles-rush', on: () => true, state: () => state, retry: () => {}, board: () => ({ game: 'bubbles', mode: 'rush', unit: 'ms', levels: 0, entries: names.map(entry), me: names.length ? { ...entry('Me', 7), me: true } : null }) };
+};
 
 const SECTIONS: { name: string; view: () => JSX.Element }[] = [
   { name: 'Button', view: () => (
@@ -185,6 +191,13 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
     return <><Button sfx="open" onClick={() => setOver(true)}>Open</Button>
       <Show when={over()}><AppPage page="settings" tab={tab()} onTab={setTab} over={() => setOver(false)} tabs={[{ id: 'one', name: 'One', icon: 'settings' }, { id: 'two', name: 'Two', icon: 'shirt' }]}><Card>Its content: {tab()}</Card></AppPage></Show></>;
   } },
+  { name: 'BoardCard', view: () => (
+    <div class="ui-page-cols">
+      <BoardCard of={boardOf('ok', ['Lena', 'Mika', 'A name of the greatest length'])} name="Rush" places={3} empty="" />
+      <BoardCard of={boardOf('ok', [])} name="Rush" places={3} empty="Play a run and take the top step." />
+      <BoardCard of={boardOf('failed', [])} name="Rush" places={3} empty="" />
+    </div>
+  ) },
 ];
 
 /** A whole page in the frame: /dev/ui?page */

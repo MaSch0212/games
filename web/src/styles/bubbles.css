@@ -26,12 +26,6 @@
 
 /* Endless: the difficulty as a row of chips, coloured like the tiers */
 
-/* Zen and Rush tabs: the player's points or best time, big */
-.arcade-tab { max-width: 34rem; margin: 0 auto; }
-.arcade-score { display: flex; flex-direction: column; align-items: center; margin: 1rem 0 0.4rem; }
-.arcade-score b { font-size: 2.4rem; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent-text); line-height: 1.1; }
-.arcade-score span { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; }
-
 /* the help's stars card: the meter above its scene, in the scene's box (a level's own rules for its meter, which a
    phone on its side moves to the edge of the screen, do not reach this one) */
 .bubbles-tut-stage.short { height: calc(300px - 2.6rem); }

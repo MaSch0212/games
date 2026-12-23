@@ -331,6 +331,12 @@ when it teaches something. Its tap area is the tile. `text` puts a date in place
 Tiles under a filter that stays in sight, with the count at its right. Only the tiles in sight exist, so a list may hold thousands. Give it `next` and
 it shows a button that scrolls there while that level is out of sight.
 
+### `BoardCard`
+
+The first of a leaderboard on a game's page, and the player's own place below them when it is further down; its head leads to all players. The
+view asks once (`useBoard('bubbles-rush')`), so the card can change its place with the layout. `places`: 3 on a phone, 5 on an upright tablet, 7
+beside a column. `quiet` on phones: without a connection it shows nothing there, a card says so on larger screens. The three medals are `--ui-medal-1` to `-3`.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and

@@ -6,7 +6,7 @@ const dark = cssVars(css, ':root'), light = cssVars(css, ':root[data-theme="ligh
 
 test('light changes only variables that dark has, and every colour that differs', () => {
   expect(Object.keys(light).filter((k) => !(k in dark))).toEqual([]);
-  const same = ['--ui-beta-bottom', '--ui-beta-top', '--ui-gold-edge', '--ui-gold-top', '--ui-holiday-ink', '--ui-on-accent', '--ui-on-danger', '--ui-red-bottom', '--ui-red-line', '--ui-red-top', '--ui-violet-bottom', '--ui-violet-edge', '--ui-violet-line', '--ui-violet-top'];
+  const same = ['--ui-beta-bottom', '--ui-beta-top', '--ui-gold-edge', '--ui-gold-top', '--ui-holiday-ink', '--ui-medal-1-bottom', '--ui-medal-1-top', '--ui-medal-2-bottom', '--ui-medal-2-top', '--ui-medal-3-bottom', '--ui-medal-3-top', '--ui-on-accent', '--ui-on-danger', '--ui-on-medal', '--ui-red-bottom', '--ui-red-line', '--ui-red-top', '--ui-violet-bottom', '--ui-violet-edge', '--ui-violet-line', '--ui-violet-top'];
   expect(Object.keys(dark).filter((k) => /#|rgba/.test(dark[k]) && !(k in light)).sort()).toEqual(same);
 });
 
@@ -20,5 +20,12 @@ for (const [name, set] of [['dark', dark], ['light', { ...dark, ...light }]] as 
     for (const [a, b] of [['--ui-on-accent', '--ui-gold-bottom'], ['--ui-on-danger', '--ui-red-top'], ['--ui-on-danger', '--ui-violet-bottom'], ['--ui-on-danger', '--ui-beta-top'], ['--ui-ok-text', '--ui-done-top'], ['--ui-ok-text', '--ui-done-bottom'], ['--ui-text-2', '--ui-done-bottom'], ['--ui-note-text', '--ui-note-top'], ['--ui-note-text-2', '--ui-note-bottom']]) {
       expect(contrast(set[a], set[b])).toBeGreaterThanOrEqual(4.5);
     }
+  });
+  const PLACES = ['--ui-rush-top', '--ui-rush-mid', '--ui-rush-bottom', '--ui-zen-top', '--ui-zen-mid', '--ui-zen-bottom'];
+  test.each(PLACES.flatMap((b) => ['--ui-text', '--ui-text-2', '--ui-accent-text', b.includes('rush') ? '--ui-danger-text' : '--ui-info-text'].map((a) => [a, b])))(`${name}: %s can be read on %s`, (a, b) => {
+    expect(contrast(set[a], set[b])).toBeGreaterThanOrEqual(4.5);
+  });
+  test(`${name}: the number on a medal`, () => {
+    for (const n of [1, 2, 3]) expect(contrast(set['--ui-on-medal'], set[`--ui-medal-${n}-bottom`])).toBeGreaterThanOrEqual(4.5);
   });
 }

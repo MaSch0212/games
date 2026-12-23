@@ -1,0 +1,16 @@
+.ui-card.ui-board-card { padding: 0 0 6px; }
+.ui-board-head { display: flex; align-items: center; gap: var(--ui-s2); min-height: 50px; padding: 0 10px 0 16px; border-radius: 19px 19px 0 0; color: var(--ui-accent-text); font-size: 15px; font-weight: 600; line-height: 1.15; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.ui-board-head strong { flex: 1; min-width: 0; color: var(--ui-text); font-size: 17px; font-weight: 700; }
+.ui-board-head:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: -3px; }
+@media (hover: hover) { .ui-board-head:hover { text-decoration: none; } .ui-board-head:hover span { text-decoration: underline; text-underline-offset: 3px; } }
+.ui-board-card ol { margin: 0; padding: 0; list-style: none; }
+.ui-board-card li { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 42px; padding: 0 16px; border-top: 1px solid var(--ui-line); font-weight: 600; line-height: 1.15; }
+.ui-board-card li[aria-current] { border-top-color: color-mix(in srgb, var(--ui-accent) 40%, transparent); background: linear-gradient(120deg, color-mix(in srgb, var(--ui-accent) 20%, transparent), color-mix(in srgb, var(--ui-accent) 7%, transparent)); font-weight: 700; }
+.ui-board-card li[aria-current] b { color: var(--ui-accent-text); }
+.ui-board-card b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ui-board-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-place { flex: none; display: flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 26px; height: 26px; border-radius: 13px; color: var(--ui-text-2); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ui-place:is([data-place="1"], [data-place="2"], [data-place="3"]) { color: var(--ui-on-medal); }
+.ui-place[data-place="1"] { background: linear-gradient(var(--ui-medal-1-top), var(--ui-medal-1-bottom)); }
+.ui-place[data-place="2"] { background: linear-gradient(var(--ui-medal-2-top), var(--ui-medal-2-bottom)); }
+.ui-place[data-place="3"] { background: linear-gradient(var(--ui-medal-3-top), var(--ui-medal-3-bottom)); }
