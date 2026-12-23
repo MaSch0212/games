@@ -789,7 +789,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   /** The honey still capped, on a sign over Pim (the last clues of a level may count with it). */
   const honey = { left: -1, popT0: -1 };
   function drawHoneySign(now) {
-    if (opts.silent || opts.editor || opts.sign === false) return; // sign: false, a picture of the game (scripts/square-covers.cjs)
+    if (opts.silent || opts.editor || opts.sign === false) return; // sign: false, a picture of the game
     const n = honeyLeft(board, play);
     if (honey.left >= 0 && n !== honey.left && !reducedMotion) honey.popT0 = now;
     honey.left = n;

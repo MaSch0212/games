@@ -1,4 +1,4 @@
-/* Signing in: settings page, the question at the first start, provider buttons and notices */
+/* Signing in: settings page, provider buttons and notices */
 
 /* the podium and the gear in page headers, as wide as the back link's counterpart so titles stay centred */
 .head-links { display: inline-flex; align-items: center; justify-content: flex-end; gap: 0.6rem; min-width: 4.5rem; }
@@ -7,8 +7,6 @@ button.head-link { background: none; border: none; padding: 0; min-height: 0; bo
 /* on a touch screen a finger's room around each icon, without moving them apart */
 @media (pointer: coarse) { .head-link, button.head-link { margin: -0.45rem; padding: 0.45rem; } .head-links { gap: 1rem; } }
 .head-link:hover, .head-link:focus-visible { color: var(--text); text-decoration: none; }
-.home-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem; }
-body.home .home-head h1 { margin: 0; }
 
 .signin-buttons { display: flex; flex-direction: column; gap: 0.5rem; margin: 1rem 0; }
 .signin-button {
@@ -22,17 +20,10 @@ body.home .home-head h1 { margin: 0; }
 .logo { width: 1.15rem; height: 1.15rem; flex: none; }
 .signin-button.apple .logo { width: 1.05rem; margin-top: -0.15rem; }
 
-.account-prompt { max-width: 400px; }
-.account-prompt .prompt-icon { font-size: 2.4rem; color: var(--accent-text); line-height: 1; }
-.account-prompt h2 { margin: 0.5rem 0; }
-.account-prompt .play-without { width: 100%; min-height: 2.75rem; }
-.account-prompt .small { margin: 0.75rem 0 0; font-size: 0.85rem; }
-
 .signin-notice { display: flex; align-items: center; gap: 0.75rem; max-width: 720px; margin: 0 auto 1rem; padding: 0.6rem 0.75rem; border-radius: 0.6rem; background: var(--panel); border: 1px solid var(--ok); font-size: 0.9rem; text-align: left; }
 .signin-notice.failed { border-color: var(--danger); }
 .signin-notice.cancelled { border-color: var(--line); }
 .signin-notice button { flex: none; margin-left: auto; width: 2rem; height: 2rem; padding: 0; border: 0; background: transparent; font-size: 1.25rem; }
-body.home .signin-notice { margin-left: 0; }
 
 /* settings page */
 html:has(body.settings), body.settings { height: auto; overflow: visible; }

@@ -42,10 +42,12 @@
 
   --ui-tier-1: #5ed39a; --ui-tier-2: #7ec8ff; --ui-tier-3: #ffb547; --ui-tier-4: #ff7b7b; --ui-tier-5: #c58bff;
   --ui-tier-1-text: #5ed39a; --ui-tier-2-text: #7ec8ff; --ui-tier-3-text: #ffb547; --ui-tier-4-text: #ff7b7b; --ui-tier-5-text: #c58bff;
-  --ui-mark-top: #8f5cf0; --ui-mark-bottom: #6a3fd0; --ui-on-mark: #ffffff; /* Beta */
   --ui-flame: #ffb98a;           /* days in a row */
   --ui-star: #ffc13d; --ui-star-tip: #c9d3e6;
   --ui-badge: #ffd24a; --ui-badge-top: #8fd8ff;
+
+  --ui-beta-top: #8452e8; --ui-beta-bottom: #7045d6; /* the ribbon of a game in beta, with --ui-on-danger */
+  --ui-game-crates: #ffb547; --ui-game-bubbles: #5fd0ff; --ui-game-hive: #ffc93d; /* a game's icon beside the others' */
 
   --ui-shadow: 0 8px 16px rgba(0, 0, 0, 0.35);
   --ui-shadow-card: 0 14px 28px rgba(0, 0, 0, 0.4);
@@ -100,6 +102,8 @@
   --ui-flame: #b4480f;
   --ui-star: #f7ab05; --ui-star-tip: #9aa6bd;
   --ui-badge: #f0b400; --ui-badge-top: #1f8fd6;
+
+  --ui-game-crates: #a05500; --ui-game-bubbles: #1668a3; --ui-game-hive: #b87400;
 
   --ui-shadow: 0 8px 16px rgba(20, 30, 60, 0.15);
   --ui-shadow-card: 0 14px 28px rgba(20, 30, 60, 0.17);

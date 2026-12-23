@@ -1,10 +1,10 @@
-// What the player sees of signing in: the provider buttons, the question at the first start and the message after
-// coming back from a provider. Nothing of it shows when the server offers no provider.
+// What the player sees of signing in: the provider buttons, the username and the message after coming back from a
+// provider. The questions whether to sign in and for a username are cards on the home page (home/Messages.tsx). Nothing of
+// it shows when the server offers no provider.
 import { A, useSearchParams } from '@solidjs/router';
-import { createSignal, For, onCleanup, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import {
-  accountChecked, cleanUsername, playWithoutSignIn, providers, saveUsername, shouldAsk, shouldAskUsername, signInEnabled, signInHref, skipUsername,
-  username, USERNAME, type Provider, type UsernameResult,
+  cleanUsername, providers, saveUsername, signInEnabled, signInHref, username, USERNAME, type Provider, type UsernameResult,
 } from './account';
 import { createI18n } from './i18n';
 import { useCameFrom } from './BackLink';
@@ -14,27 +14,19 @@ export const { t } = createI18n({
   en: {
     'p.google': 'Google', 'p.microsoft': 'Microsoft', 'p.apple': 'Apple', 'p.github': 'GitHub', 'p.dev': 'Test sign-in (dev)',
     continueWith: 'Continue with {p}', linkWith: 'Link {p}',
-    askTitle: 'Sync your progress?', askText: 'Sign in to keep your progress on all your devices. You can also play without an account: your progress then stays on this device.',
-    askLater: 'You can sign in later in the settings.', playWithout: 'Play without signing in',
     'signin.ok': 'Signed in. Your progress now syncs across your devices.', 'signin.failed': 'Signing in did not work. Please try again.',
     'signin.cancelled': 'Signing in was cancelled.', dismiss: 'Dismiss', settings: 'Settings', leaderboard: 'Leaderboard', achievements: 'Achievements', howTo: 'How to play',
-    unameTitle: 'Choose a username', unameText: 'It is shown in the leaderboard. Your real name is never shown to anyone else.',
-    unameNone: 'Without a username you do not appear in the leaderboard. You can choose one later in the settings.',
     unameLabel: 'Username', unameHint: '3 to 20 letters, digits, spaces, dots, dashes or underscores',
-    unameSave: 'Save', unameSkip: 'No username', unameRemove: 'Remove',
+    unameSave: 'Save', unameRemove: 'Remove',
     'uname.taken': 'That username is taken. Please choose another.', 'uname.invalid': 'Use 3 to 20 letters, digits, spaces, dots, dashes or underscores, starting with a letter or digit.',
     'uname.failed': 'That did not work. Check your connection and try again.', 'uname.ok': 'Saved.',
   },
   de: {
     'p.dev': 'Test-Anmeldung (Entwicklung)', continueWith: 'Weiter mit {p}', linkWith: '{p} verknüpfen',
-    askTitle: 'Fortschritt synchronisieren?', askText: 'Melde dich an, um deinen Fortschritt auf all deinen Geräten zu haben. Du kannst auch ohne Konto spielen: Dein Fortschritt bleibt dann auf diesem Gerät.',
-    askLater: 'Anmelden kannst du dich auch später in den Einstellungen.', playWithout: 'Ohne Anmeldung spielen',
     'signin.ok': 'Angemeldet. Dein Fortschritt wird jetzt zwischen deinen Geräten synchronisiert.', 'signin.failed': 'Die Anmeldung hat nicht geklappt. Bitte versuche es noch einmal.',
     'signin.cancelled': 'Die Anmeldung wurde abgebrochen.', dismiss: 'Ausblenden', settings: 'Einstellungen', leaderboard: 'Bestenliste', achievements: 'Erfolge', howTo: 'Spielanleitung',
-    unameTitle: 'Wähle einen Benutzernamen', unameText: 'Er wird in der Bestenliste angezeigt. Dein echter Name wird niemand anderem gezeigt.',
-    unameNone: 'Ohne Benutzernamen erscheinst du nicht in der Bestenliste. Du kannst später in den Einstellungen einen wählen.',
     unameLabel: 'Benutzername', unameHint: '3 bis 20 Buchstaben, Ziffern, Leerzeichen, Punkte, Binde- oder Unterstriche',
-    unameSave: 'Speichern', unameSkip: 'Kein Benutzername', unameRemove: 'Entfernen',
+    unameSave: 'Speichern', unameRemove: 'Entfernen',
     'uname.taken': 'Dieser Benutzername ist vergeben. Bitte wähle einen anderen.', 'uname.invalid': 'Verwende 3 bis 20 Buchstaben, Ziffern, Leerzeichen, Punkte, Binde- oder Unterstriche, beginnend mit einem Buchstaben oder einer Ziffer.',
     'uname.failed': 'Das hat nicht geklappt. Prüfe die Verbindung und versuche es erneut.', 'uname.ok': 'Gespeichert.',
   },
@@ -56,36 +48,6 @@ export function SignInButtons(props: { only?: Provider[]; link?: boolean; return
         )}
       </For>
     </div>
-  );
-}
-
-// How many sign-in or username prompts the page has: what comes after them at the first start (the sound setup) waits
-// while one of them asks.
-const [prompts, setPrompts] = createSignal(0);
-function countPrompt() { setPrompts((n) => n + 1); onCleanup(() => setPrompts((n) => n - 1)); }
-/** Whether a prompt about the account is on screen, or will be once the server answered. */
-export const accountPromptOpen = () => prompts() > 0 && (!accountChecked() || shouldAsk() || shouldAskUsername());
-
-/** Asks once whether to sign in. Either answer is remembered. */
-export function AccountPrompt() {
-  countPrompt();
-  // (caught first: a dialog underneath, or the one that comes next, must not close with it)
-  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && shouldAsk()) { e.stopImmediatePropagation(); if (!e.repeat) playWithoutSignIn(); } };
-  window.addEventListener('keydown', onKey, true);
-  onCleanup(() => window.removeEventListener('keydown', onKey, true));
-  return (
-    <Show when={shouldAsk()}>
-      <div class="overlay">
-        <div class="dialog account-prompt" role="dialog" aria-modal="true" aria-labelledby="account-prompt-title">
-          <div class="prompt-icon"><Icon name="cloud" /></div>
-          <h2 id="account-prompt-title">{t('askTitle')}</h2>
-          <p class="muted">{t('askText')}</p>
-          <SignInButtons />
-          <button type="button" class="play-without" onClick={playWithoutSignIn}>{t('playWithout')}</button>
-          <p class="muted small">{t('askLater')}</p>
-        </div>
-      </div>
-    </Show>
   );
 }
 
@@ -148,25 +110,6 @@ export function UsernameForm(props: { removable?: boolean; autofocus?: boolean; 
         <p id="username-hint" class="error small" role="alert">{t('uname.' + result())}</p>
       </Show>
     </form>
-  );
-}
-
-/** Asks a signed-in player once for a username. "No username" is remembered with the account. */
-export function UsernamePrompt() {
-  countPrompt();
-  return (
-    <Show when={shouldAskUsername()}>
-      <div class="overlay">
-        <div class="dialog account-prompt username-prompt" role="dialog" aria-modal="true" aria-labelledby="username-prompt-title">
-          <div class="prompt-icon"><Icon name="podium" /></div>
-          <h2 id="username-prompt-title">{t('unameTitle')}</h2>
-          <p class="muted">{t('unameText')}</p>
-          <UsernameForm autofocus />
-          <button type="button" class="play-without" onClick={() => void skipUsername()}>{t('unameSkip')}</button>
-          <p class="muted small">{t('unameNone')}</p>
-        </div>
-      </div>
-    </Show>
   );
 }
 

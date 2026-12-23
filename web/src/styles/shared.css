@@ -80,6 +80,7 @@
 }
 .top-strip { position: fixed; top: 0; left: 0; right: 0; height: var(--app-top); z-index: 1; background: var(--bg); pointer-events: none; }
 
+html { -webkit-tap-highlight-color: transparent; }
 html, body {
   margin: 0;
   min-height: 100%;
@@ -388,12 +389,3 @@ body .overlay .carousel-marks.carousel-marks, body .overlay .carousel-marks.caro
 .whats-new .news-option input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0.1rem 0 0; accent-color: var(--accent); }
 .whats-new .news-option span { display: grid; gap: 0.15rem; line-height: 1.35; }
 .whats-new .news-option small { color: var(--muted); font-size: 0.85rem; }
-
-/* ---- the release notes and the code on GitHub, at the bottom of the home page ---- */
-.home-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 2rem; }
-.home-links a {
-  display: inline-flex; align-items: center; gap: 0.4em; padding: 0.5rem 0.9rem; border-radius: 8px;
-  border: 1px solid var(--line); background: var(--panel); color: var(--text); text-decoration: none; font-size: 0.9rem;
-}
-.home-links a:hover { background: var(--panel-hover); }
-.home-links .home-version { color: var(--muted); font-variant-numeric: tabular-nums; }

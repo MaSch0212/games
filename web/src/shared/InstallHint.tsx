@@ -1,4 +1,5 @@
-// iOS has no install prompt, so say how to put the app on the home screen.
+// iOS has no install prompt, so say how to put the app on the home screen: a card on the home page (home/Messages.tsx),
+// this line on the Crates overview. Closed in one place, it is gone in both, for good.
 import { createSignal, Show } from 'solid-js';
 import { createI18n } from './i18n';
 
@@ -8,7 +9,7 @@ const { t } = createI18n({
   de: { text: 'Installieren: Auf „Teilen“ tippen, dann „Zum Home-Bildschirm“. Die App funktioniert dann auch offline.', dismiss: 'Ausblenden' },
 });
 
-function offerInstall(): boolean {
+export function offerInstall(): boolean {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   const installed = (navigator as Navigator & { standalone?: boolean }).standalone === true;
   try {
@@ -18,11 +19,15 @@ function offerInstall(): boolean {
   }
 }
 
+export function dismissInstall() {
+  try { localStorage.setItem(KEY, 'dismissed'); } catch { /* storage unavailable */ }
+}
+
 export function InstallHint() {
   const [show, setShow] = createSignal(offerInstall());
   const dismiss = () => {
     setShow(false);
-    try { localStorage.setItem(KEY, 'dismissed'); } catch { /* storage unavailable */ }
+    dismissInstall();
   };
   return (
     <Show when={show()}>

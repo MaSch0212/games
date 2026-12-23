@@ -1,11 +1,10 @@
 // What's new: after an update, the announcements this browser has not seen (shared/news.ts), one card each in one
 // dialog, newest first, with a bookmark per announcement when there are several (shared/Carousel.tsx). Only on the home
-// page and the games' overviews, never in the middle of a level, and after the first start's sound setup, the question
-// about signing in and the beta notice. Closing it marks every announcement it showed as seen and does what the
+// page and the games' overviews, never in the middle of a level, and after the first start's sound setup and the
+// beta notice. Closing it marks every announcement it showed as seen and does what the
 // player left ticked on them (an announcement's option). Mounted once, in the router's root (App.tsx).
 import { useLocation, useNavigate } from '@solidjs/router';
 import { createSignal, Show } from 'solid-js';
-import { accountPromptOpen } from './account-ui';
 import { betaNoticeOpen } from './BetaNotice';
 import { Carousel } from './Carousel';
 import { createI18n } from './i18n';
@@ -31,7 +30,7 @@ export function WhatsNew() {
   const navigate = useNavigate();
   const [news, setNews] = createSignal<News[]>(unseenNews());
   const shown = () => news().length > 0 && NEWS_PAGES.includes(location.pathname)
-    && !soundSetupOpen() && !accountPromptOpen() && !betaNoticeOpen();
+    && !soundSetupOpen() && !betaNoticeOpen();
   // what is ticked on each announcement's option (as the announcement has it until the player changes it)
   const [ticked, setTicked] = createSignal<Record<string, boolean>>({});
   const isTicked = (n: News) => ticked()[n.id] ?? !!n.option?.checked;

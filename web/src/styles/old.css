@@ -6,7 +6,6 @@
 @import './shared.css' layer(old);
 @import './game.css' layer(old);
 @import './hub.css' layer(old);
-@import './home.css' layer(old);
 @import './settings.css' layer(old);
 @import './editor.css' layer(old);
 @import './leaderboard.css' layer(old);

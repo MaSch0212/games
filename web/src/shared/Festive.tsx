@@ -4,11 +4,11 @@
 // board idles, and pauses while the page is hidden; with reduced motion it draws one still picture (no fireworks, no
 // bunny, no bats). Behind a board it draws in the board's own frames (shared/frames.ts), so that the screen is not
 // updated more often than the board updates it anyway.
-// Also the greeting on the start page, with the countdown to midnight on New Year's Eve.
-import { createSignal, onCleanup, onMount, Show } from 'solid-js';
+// Also the words of the greeting on the home page (home/TodayStrip.tsx), with the countdown to midnight on New Year's Eve.
+import { createEffect, createSignal, onCleanup, onMount } from 'solid-js';
 import { drawBurstPiece } from '../crates/game/holiday-paint.js';
 import { boardDrawing, onBoardFrame } from './frames';
-import { christmasDays, clockNow, holiday, HOLIDAY_ICON, now, type HolidayId } from './holiday';
+import { christmasDays, clockNow, holiday, now, type HolidayId } from './holiday';
 import { createI18n } from './i18n';
 
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -267,11 +267,11 @@ export function Festive() {
   return <canvas class="festive" ref={canvas} aria-hidden="true" />;
 }
 
-// ---- the greeting on the start page ----
+// ---- the greeting on the home page ----
 
-const { t, lang } = createI18n({
+const { t } = createI18n({
   en: {
-    advent: 'A happy Advent season!',
+    advent: 'Happy Advent!', door: 'Door {n} is open', doorSub: 'Door {n} is open in every game.',
     christmas: 'Merry Christmas!', eve: "Happy New Year's Eve!", until: '{time} until {year}', newyear: 'Happy New Year {year}!',
     between: 'Happy days between the years!', days: '{n} days until {year}', day: 'Tomorrow is New Year\'s Eve',
     easter: 'Happy Easter!',
@@ -279,7 +279,7 @@ const { t, lang } = createI18n({
     aprilfools: 'Nothing unusual today.',
   },
   de: {
-    advent: 'Eine schöne Adventszeit!',
+    advent: 'Schönen Advent!', door: 'Türchen {n} ist offen', doorSub: 'Türchen {n} ist in jedem Spiel offen.',
     christmas: 'Frohe Weihnachten!', eve: 'Guten Rutsch!', until: 'Noch {time} bis {year}', newyear: 'Frohes neues Jahr {year}!',
     between: 'Schöne Tage zwischen den Jahren!', days: 'Noch {n} Tage bis {year}', day: 'Morgen ist Silvester',
     easter: 'Frohe Ostern!',
@@ -290,39 +290,42 @@ const { t, lang } = createI18n({
 
 const two = (n: number) => String(n).padStart(2, '0');
 
-/** "Merry Christmas!" and friends; on New Year's Eve a countdown to midnight that becomes "Happy New Year". */
-export function HolidayGreeting() {
+/** `short`: all of it in one line, where there is no room for `sub`. `live`: `sub` counts down. */
+export type Greeting = { title: string; sub?: string; short: string; live?: boolean };
+
+/** "Merry Christmas!" and friends, in Advent with the day's door; on New Year's Eve a countdown to midnight that becomes "Happy New Year". */
+export function useGreeting(): () => Greeting | null {
   const [tick, setTick] = createSignal(clockNow());
-  const timer = setInterval(() => setTick(clockNow()), 1000);
-  onCleanup(() => clearInterval(timer));
-  const text = (): { title: string; sub?: string; big?: boolean } | null => {
-    const h = holiday(), d = tick();
+  createEffect(() => {
+    if (holiday() !== 'newyear') return; // the other days change with now(), every minute
+    setTick(clockNow());
+    const timer = setInterval(() => setTick(clockNow()), 1000);
+    onCleanup(() => clearInterval(timer));
+  });
+  const plain = (title: string, sub?: string): Greeting => ({ title, sub, short: title });
+  return () => {
+    const h = holiday();
     switch (h) {
-      case 'christmas':
-        return christmasDays(d) ? { title: t('christmas') } : { title: t('advent') };
+      case 'christmas': {
+        const d = now(), n = d.getDate(), title = t(christmasDays(d) ? 'christmas' : 'advent');
+        if (n > 24) return plain(title);
+        return { title, sub: t('doorSub', { n }), short: christmasDays(d) ? title : `${title} ${t('door', { n })}` };
+      }
       case 'newyear': {
-        if (d.getMonth() === 0) return { title: t('newyear', { year: d.getFullYear() }) };
+        const d = tick();
+        if (d.getMonth() === 0) return plain(t('newyear', { year: d.getFullYear() }));
         if (d.getDate() < 31) { // 27-30 December: the days between the years
           const n = 32 - d.getDate();
-          return { title: t('between'), sub: n === 2 ? t('day') : t('days', { n, year: d.getFullYear() + 1 }) };
+          return plain(t('between'), n === 2 ? t('day') : t('days', { n, year: d.getFullYear() + 1 }));
         }
         const left = Math.max(0, Math.ceil((new Date(d.getFullYear() + 1, 0, 1).getTime() - d.getTime()) / 1000));
         const hh = Math.floor(left / 3600), mm = Math.floor((left % 3600) / 60), ss = left % 60;
         const time = left <= 60 ? `${left} s` : hh ? `${hh}:${two(mm)}:${two(ss)}` : `${mm}:${two(ss)}`;
-        return { title: t('eve'), sub: t('until', { time, year: d.getFullYear() + 1 }), big: left <= 60 };
+        const until = t('until', { time, year: d.getFullYear() + 1 });
+        return { title: t('eve'), sub: until, short: until, live: true };
       }
       case null: return null;
-      default: return { title: t(h) };
+      default: return plain(t(h));
     }
   };
-  return (
-    <Show when={text()}>
-      {(x) => (
-        <div class="greeting" classList={{ big: !!x().big }} lang={lang} role="note">
-          <span class="greeting-icon" aria-hidden="true">{HOLIDAY_ICON[holiday()!]}</span>
-          <div><b>{x().title}</b><Show when={x().sub}><span>{x().sub}</span></Show></div>
-        </div>
-      )}
-    </Show>
-  );
 }

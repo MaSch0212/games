@@ -233,7 +233,7 @@ Grey shapes (`Skeleton`) as large as what comes, only after 300 ms. `PimLoading`
 Every page that is not a board: way back, title, tabs, More, and the page in it. It knows the five layouts; the page does not. `aside` is
 what comes first (what to play next): beside the rest on wide screens and on a phone on its side, above it elsewhere. At most four tabs (five fit
 only while an old one is on its way out). `dot` says in words what waits behind a tab. Settings, Achievements and Leaderboard go into More, or
-into `corner` as round buttons where there is nothing else.
+into `corner` as round buttons where there is nothing else. `icon` stands before the title (only the home page has one).
 
 ### `BackButton`
 

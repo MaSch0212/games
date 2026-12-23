@@ -3,32 +3,36 @@
     "id": "crates",
     "title": "Crates",
     "description": "Push every box onto a target. Don't get stuck!",
-    "i18n": { "de": { "description": "Schiebe jede Kiste auf ein Ziel. Fahr dich nicht fest!" } },
+    "short": "Push every box onto a target.",
+    "i18n": { "de": { "description": "Schiebe jede Kiste auf ein Ziel. Fahr dich nicht fest!", "short": "Schiebe jede Kiste auf ein Ziel." } },
     "path": "/crates",
     "icon": "package",
     "cover": "/covers/crates.webp",
-    "square": "/covers/crates-square.webp"
+    "coverLight": "/covers/crates-light.webp"
   },
   {
     "id": "bubbles",
     "title": "Bubbles",
     "description": "Shoot, match three, cut whole clusters loose. Clear the board before the cannon runs dry.",
-    "i18n": { "de": { "description": "Schießen, drei gleiche verbinden, ganze Trauben abschneiden. Räume das Feld, bevor die Kanone leer ist." } },
+    "short": "Shoot, match three, cut whole clusters loose.",
+    "i18n": { "de": { "description": "Schießen, drei gleiche verbinden, ganze Trauben abschneiden. Räume das Feld, bevor die Kanone leer ist.", "short": "Drei gleiche verbinden, ganze Trauben abschneiden." } },
     "path": "/bubbles",
     "icon": "bubbles",
     "cover": "/covers/bubbles.webp",
-    "square": "/covers/bubbles-square.webp",
+    "coverLight": "/covers/bubbles-light.webp",
     "beta": true
   },
   {
     "id": "hive",
     "title": "Hive",
     "description": "Uncover the honeycomb: every number tells how much honey lies around it. Never guess.",
-    "i18n": { "de": { "description": "Decke die Honigwabe auf: jede Zahl verrät, wie viel Honig um sie liegt. Raten musst du nie." } },
+    "short": "Uncover the comb and find all the honey.",
+    "i18n": { "de": { "description": "Decke die Honigwabe auf: jede Zahl verrät, wie viel Honig um sie liegt. Raten musst du nie.", "short": "Decke die Wabe auf und finde allen Honig." } },
     "path": "/hive",
     "icon": "hexagon",
     "cover": "/covers/hive.webp",
-    "square": "/covers/hive-square.webp",
+    "coverLight": "/covers/hive-light.webp",
+    "coverShift": 40,
     "beta": true
   }
 ]

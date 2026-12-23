@@ -96,7 +96,7 @@ curl.exe -H "Authorization: Bearer $env:ADMIN_TOKEN" "https://games.example.com/
 ### Sign-in and synced progress
 
 Players can sign in with Google, Microsoft, Apple or GitHub to have their progress on all their devices. It is optional:
-the first start asks once (the answer is remembered), and the gear on the start page opens the settings, where players
+a card on the home page asks once (the answer is remembered), and the gear on the start page opens the settings, where players
 sign in, link further sign-ins, sign out or delete their account at any time. Progress made on a device before signing
 in, or offline, is combined with the account's: per level the best result wins (Crates: the fewest moves, with and
 without a tip apart; Bubbles: the highest score), a badge is kept once earned. Each game syncs on its own
@@ -155,7 +155,7 @@ of devices that never signed in.
 #### Leaderboard
 
 With sign-in set up, the trophy on the start page opens the leaderboard (`/leaderboard`, open to everyone): one board
-over all games and one per game. After signing in, players are asked once for a username (3 to 20 letters, digits,
+over all games and one per game. After signing in, a card on the home page asks once for a username (3 to 20 letters, digits,
 spaces, dots, dashes or underscores, unique regardless of case); "No username" is remembered, and the settings can set,
 change or remove it at any time. Only players with a username and something solved appear, under that name alone: the
 names and email addresses of the sign-in accounts are never shown to anyone else.
@@ -302,7 +302,7 @@ when several have added up. Only the big things go there, such as a new game or 
 notes, which the changesets make (`.changeset/README.md`) and which the home page links to on GitHub, next to the
 code. A first visit marks every announcement as seen, so a new player is not shown news; a browser that already has
 the app's data (its progress, the first start's sound setup) gets all it has not seen. The dialog shows only on the
-home page and the games' overviews, after the sound setup, the question about signing in and the beta notice.
+home page and the games' overviews, after the sound setup and the beta notice.
 To announce something, add an entry at the top of `NEWS` with an id that is never used again and `after` set to the
 version in `package.json` now (`news.test.tsx` checks both languages). An announcement can be for some players only
 (`when`: those it is not for never get it, e.g. Hive's news of its levels made anew is only for browsers that have
@@ -318,6 +318,14 @@ the first version after it: the card shows that version's first start as a date 
 shows the version the server runs (offline: the app's own), so a player whose host is behind can see it and ask them
 to update. `go run . -dev` takes the version from `package.json`.
 
+## The home page
+
+`web/src/home/`: at most one message (`Messages.tsx`), today's challenge of every game (`TodayStrip.tsx`) and a card per
+game (`GameCard.tsx`). A message is a card, never a dialog: how signing in went, choose a username, sign in, a new version
+is ready, install the app (iPhone and iPad), in this order. Closing one shows the next that is due. One that comes up
+while the page is open waits for the next visit, so nothing moves under a finger. Closed questions stay closed; a new
+version put off is offered again when the app is next opened.
+
 ## Adding a game
 
 A game with levels follows the frame Crates, Bubbles and Hive share (campaign, Challenges tab with daily and holiday levels
@@ -326,16 +334,20 @@ made by the server, synced progress, daily results, a leaderboard): `docs/game-f
 1. Add the pages under `web/src/<name>/` and their routes in `web/src/App.tsx`.
 2. Add an entry to `web/public/games.json`:
    ```json
-   { "id": "name", "title": "Name", "description": "One line.", "i18n": { "de": { "description": "Eine Zeile." } }, "path": "/name", "icon": "gamepad-2" }
+   { "id": "name", "title": "Name", "description": "One line.", "short": "A few words.", "i18n": { "de": { "description": "Eine Zeile.", "short": "Ein paar Worte." } }, "path": "/name", "icon": "gamepad-2" }
    ```
-   An optional `"cover": "/covers/<name>.webp"` (16:9, in `web/public/covers/`) shows a picture on the home page card
-   instead of the big icon. Crates' is drawn with the game's own tile art by `node scripts/crates-cover.cjs
+   An optional `"cover": "/covers/<name>.webp"` (16:9, in `web/public/covers/`) shows a picture on the home page card,
+   `"coverLight"` another one in the light look; `"coverShift"` moves it so many px out to the right where the text lies over it. Crates' is drawn with the game's own tile art by `node scripts/crates-cover.cjs
    web/public/covers/crates.webp` (needs Playwright and `pnpm dev`), Bubbles' and Hive's with the games' own
    renderers by `node scripts/bubbles-cover.cjs web/public/covers/bubbles.webp` and `node scripts/hive-cover.cjs
-   web/public/covers/hive.webp` (the same; `CHROMIUM=<path>` picks a Chromium when Playwright's own is missing). The compact list on phones shows a small square cover (`"square"` in games.json), a scene of its own for
-   about 100 px: `node scripts/square-covers.cjs web/public/covers` draws all three. `"beta": true` puts a Beta ribbon on the card, for a game still
+   web/public/covers/hive.webp` (the same; `CHROMIUM=<path>` picks a Chromium when Playwright's own is missing). They draw the dark covers; the light ones
+   (`<name>-light.webp`) show the same scenes and have no script yet. `"beta": true` puts a Beta ribbon on the card, for a game still
    in the works.
-3. Announce it in What's new (below).
+3. Add `web/src/<name>/home.ts`, what the home page shows of it: the next level, how many are done, today's challenge and
+   its streak. Made with `gameHome` (`web/src/home/game.ts`) from the game's own stores, found by the game's id. Each is
+   loaded on its own: without the file, or when it fails, the game's card still leads to its page. The game's colour on
+   the home page is `--ui-game-<id>` in `web/src/styles/tokens.css`.
+4. Announce it in What's new (above).
 
 ## Crates
 

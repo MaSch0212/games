@@ -81,11 +81,11 @@ function Tabs(props: { label: string; tabs: PageTab[]; tab: string; onTab: (id: 
 }
 
 /**
- * `mark`: a small sign at the title (Beta); `corner`: buttons before More; `aside`: what comes first on the page (what to
+ * `icon`: before the title (the home page); `mark`: a small sign at it (Beta); `corner`: buttons before More; `aside`: what comes first on the page (what to
  * play next), beside the rest on wide screens and above it elsewhere.
  */
 export function PageFrame(props: {
-  title: string; mark?: string; back?: BackTo;
+  title: string; icon?: string; mark?: string; back?: BackTo;
   tabs?: PageTab[]; tab?: string; onTab?: (id: string) => void;
   more?: MoreItem[]; corner?: JSX.Element; aside?: JSX.Element; class?: string; children: JSX.Element;
 }) {
@@ -100,7 +100,7 @@ export function PageFrame(props: {
         <HolidayTop />
         <div class="ui-bar-start">
           <Show when={props.back}>{(b) => <BackButton {...b()} />}</Show>
-          <h1 class="ui-title"><span>{props.title}</span><Show when={props.mark}><small class="ui-mark">{props.mark}</small></Show></h1>
+          <h1 class="ui-title"><Show when={props.icon}>{(name) => <Icon name={name()} class="ui-i" />}</Show><span>{props.title}</span><Show when={props.mark}><small class="ui-mark">{props.mark}</small></Show></h1>
         </div>
         <Show when={tabs()}>{(x) => <Tabs label={props.title} tabs={x()} tab={props.tab!} onTab={(id) => props.onTab?.(id)} />}</Show>
         <div class="ui-bar-end">

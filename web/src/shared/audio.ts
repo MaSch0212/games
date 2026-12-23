@@ -65,8 +65,8 @@ function update(c: Channel, change: Partial<Prefs[Channel]>) {
 export const setVolume = (c: Channel, volume: number) => update(c, { volume: clamp01(volume, prefs()[c].volume), ...(volume > 0 ? { on: true } : {}) });
 export const setOn = (c: Channel, on: boolean) => update(c, { on });
 
-// The first start: both channels are muted until the player set them in the sound setup (SoundSetup.tsx), which comes
-// after the question about signing in. "pending" while it is open, "done" after.
+// The first start: both channels are muted until the player set them in the sound setup (SoundSetup.tsx).
+// "pending" while it is open, "done" after.
 const SETUP_KEY = 'games.soundSetup';
 const setupState = () => { try { return localStorage.getItem(SETUP_KEY); } catch { return 'done'; } };
 export const soundSetupDone = () => setupState() === 'done';

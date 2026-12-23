@@ -1,8 +1,7 @@
-// The first start's sound setup: sound effects and music start muted, and once the question about signing in is
-// answered (or there is none), a dialog lets the player turn on either or both with their sliders. Asked once per
+// The first start's sound setup: sound effects and music start muted, and a dialog lets the player turn on either or
+// both with their sliders. Asked once per
 // browser; the settings page has the same rows later. Mounted once, in the router's root (App.tsx).
 import { createSignal, onCleanup, onMount, Show } from 'solid-js';
-import { accountPromptOpen } from './account-ui';
 import { beginSoundSetup, finishSoundSetup, soundSetupDone } from './audio';
 import { createI18n } from './i18n';
 import { Icon } from './Icon';
@@ -28,13 +27,12 @@ export const soundSetupOpen = pending;
 export function SoundSetup() {
   if (pending()) beginSoundSetup();
   const close = () => { finishSoundSetup(); setPending(false); };
-  const shown = () => pending() && !accountPromptOpen();
   // (caught first: a game's dialog underneath must not close with it)
-  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && shown()) { e.stopImmediatePropagation(); if (!e.repeat) close(); } };
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && pending()) { e.stopImmediatePropagation(); if (!e.repeat) close(); } };
   onMount(() => window.addEventListener('keydown', onKey, true));
   onCleanup(() => window.removeEventListener('keydown', onKey, true));
   return (
-    <Show when={shown()}>
+    <Show when={pending()}>
       <div class="overlay sound-setup" role="dialog" aria-modal="true" aria-labelledby="sound-setup-title">
         <div class="dialog">
           <Icon name="volume-2" />

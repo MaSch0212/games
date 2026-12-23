@@ -1,10 +1,14 @@
 // The service worker: it keeps the whole app on the device. A new version is downloaded in the background. One that is
 // already there at start-up takes over right away; one arriving while the app is open is only offered to the player
-// (UpdateNotice), so nothing reloads in mid-level.
+// (a card on the home page, a line on the games' overviews), so nothing reloads in mid-level.
 import { createSignal } from 'solid-js';
 
-const [pendingUpdate, setPendingUpdate] = createSignal<(() => void) | null>(null);
-export { pendingUpdate };
+const [waiting, setPendingUpdate] = createSignal<(() => void) | null>(null);
+const [later, setLater] = createSignal(false);
+/** What switches to the version that is ready, or null: there is none, or the player put it off. */
+export const pendingUpdate = () => (later() ? null : waiting());
+/** Not now: it is offered again the next time the app is opened. */
+export const updateLater = () => setLater(true);
 
 /** Announces a new version; apply switches to it. */
 export const offerUpdate = (apply: () => void) => setPendingUpdate(() => apply);

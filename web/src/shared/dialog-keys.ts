@@ -1,8 +1,8 @@
-// Escape where dialogs lie over each other. The app's own first-start dialogs (sign-in, sound, a beta's notice, What's
+// Escape where dialogs lie over each other. The app's own first-start dialogs (sound, a beta's notice, What's
 // new) open over a game's, whatever the game shows by itself: its help, or the question before a level with much new.
 import { stackOpen } from './ui/overlay';
 
-const APP_DIALOGS = '.account-prompt, .sound-setup, .beta-notice, .whats-new';
+const APP_DIALOGS = '.sound-setup, .beta-notice, .whats-new';
 
 /** Whether one of the app's own dialogs lies on top of the game's. */
 export const appDialogOpen = () => !!document.querySelector(APP_DIALOGS);

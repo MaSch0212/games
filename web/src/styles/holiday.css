@@ -1,23 +1,11 @@
-/* Holidays: the canvas behind the pages (shared/Festive.tsx), the greeting, the Crates holiday cards (holiday
+/* Holidays: the canvas behind the pages (shared/Festive.tsx), the Crates holiday cards (holiday
    levels, "Your year"), the wardrobe and a little snow on the cards at Christmas. <html> carries data-holiday. */
 .festive { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
 
-/* ---- the greeting on the start page ---- */
-.greeting {
-  display: flex; align-items: center; gap: 0.8rem; margin: -1rem 0 1.5rem; padding: 0.75rem 1rem; border-radius: var(--radius);
-  border: 1px solid var(--line); background: linear-gradient(120deg, var(--raised), var(--panel) 70%);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2); animation: rise 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
-}
-.greeting-icon { font-size: 2rem; line-height: 1; animation: greet 2.6s ease-in-out infinite; }
-.greeting div { display: flex; flex-direction: column; gap: 0.1rem; }
-.greeting b { font-size: 1.1rem; }
-.greeting span:not(.greeting-icon) { color: var(--muted); font-size: 0.92rem; font-variant-numeric: tabular-nums; }
-.greeting.big span:not(.greeting-icon) { color: var(--accent-text); font-size: 2.4rem; font-weight: 800; line-height: 1.1; }
-@keyframes greet { 50% { transform: rotate(-8deg) scale(1.08); } }
-@media (prefers-reduced-motion: reduce) { .greeting, .greeting-icon { animation: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } }
 
 /* ---- snow on the cards at Christmas ---- */
-html[data-holiday="christmas"] :is(.card, .holiday-levels)::after, html[data-holiday="christmas"] .continue::before {
+html[data-holiday="christmas"] .holiday-levels::after, html[data-holiday="christmas"] .continue::before {
   content: ''; position: absolute; left: -2px; right: -2px; top: -2px; height: 14px; pointer-events: none; z-index: 1;
   background:
     radial-gradient(circle at 9px 3px, #f6f9ff 8px, transparent 8.5px) 0 0 / 22px 14px repeat-x,

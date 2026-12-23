@@ -48,19 +48,13 @@ export function reloadAccount() {
   setChoice(load<string | null>(CHOICE_KEY, null));
   setSyncSignal({ status: 'idle', at: load<number | undefined>(SYNC_KEY, undefined) });
   setProfileSignal(load<Profile | null>(PROFILE_KEY, null));
-  setChecked(load<unknown>(PROVIDERS_KEY, null) != null);
 }
 
 /** The providers the server offers, in display order. Empty: sign-in is off. */
 export { providers, identities, sync, profile };
 export const signInEnabled = () => providers().length > 0;
-// whether the server was asked once (or an earlier visit knows its providers): before, a first start cannot tell yet
-// whether it will ask to sign in
-const [checked, setChecked] = createSignal(load<unknown>(PROVIDERS_KEY, null) != null);
-/** Whether it is known yet if signing in is offered (and, signed in, the profile). */
-export const accountChecked = checked;
 export const signedIn = () => signInEnabled() && identities() != null;
-/** Whether to offer signing in when the app starts: only until the player decided either way. */
+/** Whether to ask on the home page if they want to sign in: only until the player decided either way. */
 export const shouldAsk = () => signInEnabled() && !signedIn() && choice() == null;
 /** Whether to ask a signed-in player for a username: only until they chose one or said they want none. */
 export const shouldAskUsername = () => {
@@ -110,9 +104,6 @@ export function signInHref(provider: Provider, opts: { link?: boolean; returnTo?
 
 /** Asks the server which providers it offers and who is signed in. Without a network, what was known stays. */
 export async function refreshAccount(): Promise<void> {
-  try { await refresh(); } finally { setChecked(true); }
-}
-async function refresh(): Promise<void> {
   let offered: Provider[];
   try {
     const res = await fetch('/api/auth/providers', { cache: 'no-store' });
