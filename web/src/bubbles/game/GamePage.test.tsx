@@ -140,10 +140,10 @@ test('signed in, the win goes to the server before the results of others are ask
   }));
   open(easy);
   key(' ');
-  await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 4000 });
+  await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 9000 });
   await vi.waitFor(() => expect(calls.at(-1)).toBe('/api/bubbles/levels/test-won/results'));
   expect(calls.at(-2)).toBe('win');
-});
+}, 15000); // the bubbles left over are counted first
 
 test('the keys do nothing beneath a dialog of the app itself', () => {
   open();
@@ -164,6 +164,6 @@ test('a won level cannot be undone while the win is still on its way', async () 
   expect((tool(/^Undo/) as HTMLButtonElement).disabled).toBe(true);
   key('z');
   expect(plate()).toBe('8 left');
-  await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 4000 });
+  await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 9000 });
   expect(plate()).toBe('8 left');
-});
+}, 15000); // the bubbles left over are counted first

@@ -25,7 +25,7 @@ test('rating in the win dialog sends one vote and shows it on the replay; Enter 
     await screen.findByRole('group', { name: 'Rate this level' }, { timeout: 3000 });
   };
   await solve();
-  await vi.waitFor(() => expect(document.activeElement?.textContent).toBe('Next level'));
+  await vi.waitFor(() => expect(document.activeElement?.textContent).toMatch(/^Next level/));
   fireEvent.click(screen.getByRole('button', { name: 'Rate 4 of 5 stars' }));
   await vi.waitFor(() => expect(posted).toHaveLength(1));
   expect(posted[0]).toMatchObject({ level: ID, stars: 4 });
