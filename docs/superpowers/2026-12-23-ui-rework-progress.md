@@ -14,7 +14,7 @@ parallel and compare every finished screen with the approved boards. At the end:
 | 1 Style guide and shared parts | [plan](plans/2026-12-23-ui-rework-1-shared-parts.md) | done, reviewed, findings fixed |
 | 2 Play areas | [plan](plans/2026-12-23-ui-rework-2-play-areas.md) | done, reviewed; findings fixed, their tests run with step 3's |
 | 3 Home and the overviews | [plan](plans/2026-12-23-ui-rework-3-home-and-hubs.md) | being built |
-| 4 Settings, Achievements, Leaderboard, dialogs | | |
+| 4 Settings, Achievements, Leaderboard, dialogs | [plan](plans/2026-12-23-ui-rework-4-app-pages-and-dialogs.md) | being built, together with 3 |
 | 5 Editors | | |
 | 6 Finish | | |
 

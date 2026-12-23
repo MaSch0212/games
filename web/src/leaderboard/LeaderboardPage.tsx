@@ -9,6 +9,7 @@ import { signedIn, signInEnabled, username } from '../shared/account';
 import { createI18n } from '../shared/i18n';
 import { BackLink, useBackState, useCameFrom } from '../shared/BackLink';
 import { Icon } from '../shared/Icon';
+import { AppPage, useAppTab, type AppPageProps } from '../shared/page/AppPage';
 import { usePageClass, type OpenOver } from '../shared/page';
 
 export type Entry = { rank: number; username: string; score: number; stars: number; badges: number; solved: number; me?: boolean };
@@ -230,28 +231,9 @@ function MyPlace(props: { b: Board }) {
   );
 }
 
-export function LeaderboardPage() {
-  usePageClass('leaderboard', t('title'));
-  const location = useLocation();
-  const navigate = useNavigate();
-  const cameFrom = useCameFrom();
-  const opened = useBackState();
-  return (
-    <>
-      <header>
-        <BackLink href="/" label={t('back')} />
-        <h1>{t('title')}</h1>
-        <Show when={signInEnabled()} fallback={<span class="head-spacer" aria-hidden="true" />}>
-          <span class="head-links">
-            <A class="head-link" href="/settings" state={cameFrom()} aria-label={t('settings')} title={t('settings')}><Icon name="settings" /></A>
-          </span>
-        </Show>
-      </header>
-      <main>
-        <LeaderboardContent tab={location.hash.slice(1)} onTab={(id) => navigate(id === 'overall' ? '/leaderboard' : `/leaderboard#${id}`, { replace: true, scroll: false, state: opened() })} />
-      </main>
-    </>
-  );
+export function LeaderboardPage(props: AppPageProps) {
+  const [tab, setTab] = useAppTab('leaderboard', 'overall', props);
+  return <AppPage page="leaderboard" tabs={[]} tab={tab()} onTab={setTab} over={props.over}><LeaderboardContent tab={tab()} onTab={setTab} /></AppPage>;
 }
 
 /** The boards themselves: on their page, whose address holds the tab, and over a level. */

@@ -1,3 +1,0 @@
-/* one size whatever is in it, so nothing jumps when the tab changes; what is longer scrolls */
-.ui-over { height: 720px; }
-.ui-over .ui-dialog-text { flex: 1; }

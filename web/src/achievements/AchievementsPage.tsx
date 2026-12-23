@@ -7,6 +7,7 @@ import { fitTabs } from '../shared/fitTabs';
 import { signedIn, signInEnabled } from '../shared/account';
 import { BackLink, useBackState, useCameFrom } from '../shared/BackLink';
 import { Icon } from '../shared/Icon';
+import { AppPage, useAppTab, type AppPageProps } from '../shared/page/AppPage';
 import { usePageClass } from '../shared/page';
 import { testing } from '../crates/state/testing';
 import { Medal } from './Medal';
@@ -160,26 +161,9 @@ function TestingPanel() {
   );
 }
 
-export function AchievementsPage() {
-  usePageClass('achievements', t('title'));
-  const location = useLocation();
-  const navigate = useNavigate();
-  const cameFrom = useCameFrom();
-  const opened = useBackState();
-  return (
-    <>
-      <header>
-        <BackLink href="/" label={t('back')} />
-        <h1>{t('title')}</h1>
-        <span class="head-links">
-          <A class="head-link" href="/settings" state={cameFrom()} aria-label={t('settings')} title={t('settings')}><Icon name="settings" /></A>
-        </span>
-      </header>
-      <main>
-        <AchievementsContent tab={location.hash.slice(1)} onTab={(id) => navigate(id === 'overview' ? '/achievements' : `/achievements#${id}`, { replace: true, scroll: false, state: opened() })} />
-      </main>
-    </>
-  );
+export function AchievementsPage(props: AppPageProps) {
+  const [tab, setTab] = useAppTab('achievements', 'overview', props);
+  return <AppPage page="achievements" tabs={[]} tab={tab()} onTab={setTab} over={props.over}><AchievementsContent tab={tab()} onTab={setTab} /></AppPage>;
 }
 
 /** The achievements themselves: on their page, whose address holds the tab, and over a level. */

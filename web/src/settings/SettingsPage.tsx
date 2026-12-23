@@ -6,6 +6,7 @@ import { providerName, SignInButtons, SignInNotice, UsernameForm } from '../shar
 import { chosenLang, createI18n, LANGUAGES, setLang } from '../shared/i18n';
 import { BackLink, useCameFrom } from '../shared/BackLink';
 import { Icon } from '../shared/Icon';
+import { AppPage, useAppTab, type AppPageProps } from '../shared/page/AppPage';
 import { VolumeRow } from '../shared/VolumeRow';
 import { chosenTheme, setTheme, type Theme } from '../shared/theme';
 import { HOLIDAY_ICON, HOLIDAYS, holidaysOn, previewHoliday, previewShown, setHolidaysOn, type Preview } from '../shared/holiday';
@@ -79,18 +80,9 @@ function when(at: number | undefined): string {
   return new Date(at).toLocaleDateString(lang);
 }
 
-export function SettingsPage() {
-  usePageClass('settings', t('title'));
-  return (
-    <>
-      <header>
-        <BackLink href="/" label={t('back')} />
-        <h1>{t('title')}</h1>
-        <span class="head-spacer" aria-hidden="true" />
-      </header>
-      <main><SettingsContent /></main>
-    </>
-  );
+export function SettingsPage(props: AppPageProps) {
+  const [tab, setTab] = useAppTab('settings', 'general', { over: props.over });
+  return <AppPage page="settings" tabs={[]} tab={tab()} onTab={setTab} over={props.over}><SettingsContent /></AppPage>;
 }
 
 /** The settings themselves: on their page, and over a level (`over` opens another page there instead of leaving it). */

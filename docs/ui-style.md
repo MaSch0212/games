@@ -235,6 +235,13 @@ what comes first (what to play next): beside the rest on wide screens and on a p
 only while an old one is on its way out). `dot` says in words what waits behind a tab. Settings, Achievements and Leaderboard go into More, or
 into `corner` as round buttons where there is nothing else. `icon` stands before the title (only the home page has one).
 
+`over` puts the same frame over a level: it fills a phone, elsewhere it is a dialog of one size, with a cross in place of the way back.
+
+### `AppPage`
+
+The frame of Settings, Achievements and Leaderboard: `PageFrame` with their names, the way to the other two at the top right, and `over`.
+`useAppTab` holds the open tab, in the address on a page and by itself over a level.
+
 ### `BackButton`
 
 The way back. `PageFrame` has it; a play area or an editor places it itself, top left.
@@ -296,8 +303,8 @@ the middle.
 
 ### `OverLevel`
 
-Settings, Achievements and Leaderboard over a level, on the game's tab, with the same content as their pages (`SettingsContent` and so on).
-A link in them to another of the three changes the dialog; nothing there leaves the level. Not for pages without something to lose.
+Settings, Achievements and Leaderboard over a level, on the game's tab: the same components as the pages, given `over`. Nothing there leaves the level.
+Not for pages without something to lose.
 
 ### `Hub`
 

@@ -54,7 +54,7 @@
 :root[data-theme="light"] .username-row input { background: #fff; }
 
 /* the leaderboard */
-:root[data-theme="light"] :is(body.leaderboard, .ui-over-leaderboard) { --gold: #f2b705; --silver: #a3afc4; --bronze: #d27d3a; }
+:root[data-theme="light"] :is(body.leaderboard, .ui-page.ui-leaderboard) { --gold: #f2b705; --silver: #a3afc4; --bronze: #d27d3a; }
 :root[data-theme="light"] .lb-podium { background: radial-gradient(ellipse 60% 70% at 50% 100%, rgba(255, 196, 30, 0.2), transparent 70%), var(--panel); }
 :root[data-theme="light"] .lb-mine { background: linear-gradient(120deg, rgba(255, 181, 71, 0.2), rgba(126, 90, 255, 0.1)); }
 :root[data-theme="light"] .lb-mine.gold .big-rank { color: #c99400; }

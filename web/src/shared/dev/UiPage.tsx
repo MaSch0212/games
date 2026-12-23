@@ -29,6 +29,7 @@ import { BackButton } from '../page/BackButton';
 import { PageFrame } from '../page/PageFrame';
 import { HolidayEdge, HolidayTop } from '../page/HolidayEdge';
 import { HOLIDAYS, HOLIDAY_ICON } from '../holiday';
+import { AppPage } from '../page/AppPage';
 import './ui-page.css';
 
 const SECTIONS: { name: string; view: () => JSX.Element }[] = [

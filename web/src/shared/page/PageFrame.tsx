@@ -1,6 +1,7 @@
 // The frame of a page that is not a board: the way back, the title, its tabs and More, in the place each layout has for
 // them (docs/ui-style.md). Its parts are the same elements in every layout and only the style sheet moves them, so a
 // device that is turned keeps everything as it is.
+import { Dynamic, Portal } from 'solid-js/web';
 import { children, createEffect, createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import type { BackTo } from '../BackLink';
 import { Icon } from '../Icon';
@@ -10,13 +11,15 @@ import { Button } from '../ui/Button';
 import { stepTo } from '../ui/Choice';
 import { fitText, tighten } from '../ui/FixedValue';
 import { Menu, MenuItem } from '../ui/Menu';
+import { dismiss, useOverlay } from '../ui/overlay';
 import { filled } from '../slot';
 import { BackButton } from './BackButton';
 import { HolidayTop } from './HolidayEdge';
 import '../ui/base.css';
+import '../ui/veil.css';
 import './page-frame.css';
 
-const { t } = createI18n({ en: { more: 'More' }, de: { more: 'Mehr' } });
+const { t } = createI18n({ en: { more: 'More', close: 'Close' }, de: { more: 'Mehr', close: 'Schließen' } });
 
 /** `name`: may hold soft hyphens (\u00AD), where it is parted when it needs two lines. `dot`: something waits there, said in words (it is shown as a dot). */
 export type PageTab = { id: string; name: string; icon: string; dot?: string };
@@ -32,9 +35,9 @@ export function nameSize(box: number, text: number): { px: number; wrap: boolean
 
 const plain = (name: string) => name.replace(/\u00AD/g, '');
 
-function Tabs(props: { label: string; tabs: PageTab[]; tab: string; onTab: (id: string) => void }) {
+function Tabs(props: { label: string; tabs: PageTab[]; tab: string; onTab: (id: string) => void; over?: boolean }) {
   let nav!: HTMLDivElement;
-  const place = () => PLACE[layout()];
+  const place = () => (props.over && layout() === 'tablet' ? 'bar' : PLACE[layout()]);
   const fit = () => {
     const names = [...nav.querySelectorAll<HTMLElement>('.ui-tab-name')];
     nav.style.removeProperty('--name');
@@ -57,7 +60,7 @@ function Tabs(props: { label: string; tabs: PageTab[]; tab: string; onTab: (id: 
     onCleanup(() => ro.disconnect());
   });
   createEffect(() => { place(); props.tabs.length; queueMicrotask(fit); });
-  const go = (id: string) => { if (id !== props.tab) { props.onTab(id); scrollTo(0, 0); } };
+  const go = (id: string) => { if (id !== props.tab) { props.onTab(id); (nav.closest('.ui-page-over') ?? window).scrollTo(0, 0); } };
   const key = (e: KeyboardEvent, i: number) => {
     const to = stepTo(e.key, i, props.tabs.length);
     if (to === null) return;
@@ -82,29 +85,49 @@ function Tabs(props: { label: string; tabs: PageTab[]; tab: string; onTab: (id: 
 
 /**
  * `icon`: before the title (the home page); `mark`: a small sign at it (Beta); `corner`: buttons before More; `aside`: what comes first on the page (what to
- * play next), beside the rest on wide screens and above it elsewhere.
+ * play next), beside the rest on wide screens and above it elsewhere. `over`: it lies over a level instead of being the
+ * page, and this closes it: a dialog that fills a phone, always of the same size elsewhere.
  */
-export function PageFrame(props: {
+export function PageFrame(props: PageFrameProps) {
+  return <Show when={props.over} fallback={<Frame {...props} />}>{(close) => <Portal><Over label={props.title} onClose={() => close()()}><Frame {...props} /></Over></Portal>}</Show>;
+}
+
+function Over(props: { label: string; onClose: () => void; children: JSX.Element }) {
+  let el!: HTMLDivElement;
+  const overlay = { el: () => el, onClose: () => props.onClose(), modal: true };
+  useOverlay(overlay);
+  return (
+    <>
+      <div class="ui-veil" onClick={() => dismiss(overlay)} />
+      <div class="ui-page-over" role="dialog" aria-modal="true" aria-label={props.label} tabIndex={-1} ref={el}>{props.children}</div>
+    </>
+  );
+}
+
+type PageFrameProps = {
   title: string; icon?: string; mark?: string; back?: BackTo;
   tabs?: PageTab[]; tab?: string; onTab?: (id: string) => void;
-  more?: MoreItem[]; corner?: JSX.Element; aside?: JSX.Element; class?: string; children: JSX.Element;
-}) {
+  more?: MoreItem[]; corner?: JSX.Element; aside?: JSX.Element; class?: string; over?: () => void; children: JSX.Element;
+};
+
+function Frame(props: PageFrameProps) {
   const [menu, setMenu] = createSignal<HTMLElement | null>(null);
   const small = () => layout() === 'phone' || layout() === 'phone-side';
   const tabs = () => (props.tabs && props.tabs.length > 1 ? props.tabs : undefined);
   const aside = children(() => props.aside);
   const open = () => tabs()?.find((x) => x.id === props.tab);
   return (
-    <main class={`ui-page ${tabs() ? 'ui-page-tabbed' : ''} ${props.class ?? ''}`.replace(/\s+/g, ' ').trim()}>
+    <Dynamic component={props.over ? 'div' : 'main'} class={`ui-page ${tabs() ? 'ui-page-tabbed' : ''} ${props.class ?? ''}`.replace(/\s+/g, ' ').trim()}>
       <header class="ui-bar">
-        <HolidayTop />
+        <Show when={!props.over}><HolidayTop /></Show>
         <div class="ui-bar-start">
           <Show when={props.back}>{(b) => <BackButton {...b()} />}</Show>
           <h1 class="ui-title"><Show when={props.icon}>{(name) => <Icon name={name()} class="ui-i" />}</Show><span>{props.title}</span><Show when={props.mark}><small class="ui-mark">{props.mark}</small></Show></h1>
         </div>
-        <Show when={tabs()}>{(x) => <Tabs label={props.title} tabs={x()} tab={props.tab!} onTab={(id) => props.onTab?.(id)} />}</Show>
+        <Show when={tabs()}>{(x) => <Tabs label={props.title} tabs={x()} tab={props.tab!} onTab={(id) => props.onTab?.(id)} over={!!props.over} />}</Show>
         <div class="ui-bar-end">
           {props.corner}
+          <Show when={props.over}>{(close) => <Button shape="round" icon="x" label={t('close')} sfx="close" onClick={() => close()()} />}</Show>
           <Show when={props.more?.length}>
             <Button class="ui-more" icon="menu" shape={small() ? 'round' : 'pill'} label={t('more')} popup="menu" expanded={!!menu()} sfx={menu() ? 'close' : 'open'}
               onClick={(e) => { const b = e.currentTarget as HTMLElement; setMenu(menu() ? null : b); }}>{small() ? undefined : t('more')}</Button>
@@ -120,6 +143,6 @@ export function PageFrame(props: {
           <For each={props.more}>{(m) => <MenuItem icon={m.icon} href={m.href} state={m.state} sfx={m.sfx} onClick={m.onClick}>{m.name}</MenuItem>}</For>
         </Menu>
       )}</Show>
-    </main>
+    </Dynamic>
   );
 }

@@ -5,9 +5,9 @@ body.leaderboard {
   padding: max(1rem, var(--app-top)) max(1rem, env(safe-area-inset-right)) max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
   --gold: #ffcf40; --silver: #d7dfeb; --bronze: #e0965a;
 }
-.ui-over-leaderboard { --gold: #ffcf40; --silver: #d7dfeb; --bronze: #e0965a; }
+.ui-page.ui-leaderboard { --gold: #ffcf40; --silver: #d7dfeb; --bronze: #e0965a; }
 body.leaderboard header { margin: 0 auto 1.25rem; }
-:is(body.leaderboard, .ui-over-leaderboard) .panel { background: var(--panel); border-radius: var(--radius); padding: 0.75rem; }
+:is(body.leaderboard, .ui-page.ui-leaderboard) .panel { background: var(--panel); border-radius: var(--radius); padding: 0.75rem; }
 .lb-message { text-align: center; padding: 1.25rem !important; }
 .lb-empty { text-align: center; margin: 1.25rem 0; }
 .lb-note, .lb-how { margin: 0.75rem 0.5rem 0; text-align: center; }
