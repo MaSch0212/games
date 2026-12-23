@@ -11,8 +11,11 @@ html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keep
 .ui-bar { position: sticky; top: 0; z-index: var(--ui-z-bar); display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s3); box-sizing: border-box; width: 100%; max-width: none; margin: 0; height: var(--head); padding: var(--top) var(--side) 12px; }
 /* on phones no bar is seen, what scrolls under it fades out (at the top of the page there is nothing to hide, and a holiday's moon is seen) */
 .ui-bar::before { content: ''; position: absolute; inset: 0 0 -10px; z-index: -1; background: linear-gradient(var(--ui-bg) 72%, transparent); pointer-events: none; }
-@keyframes ui-bar-back { from { opacity: 0; } }
-@supports (animation-timeline: scroll()) { [data-layout="phone"] .ui-bar::before { animation: ui-bar-back linear both; animation-timeline: scroll(); animation-range: 0 24px; } }
+@keyframes ui-bar-back { from { opacity: 0; } to { opacity: 1; } }
+/* beside the tabs the bar begins further in: the very piece of the page's background, so where it begins is not seen */
+[data-layout="phone-side"] main.ui-page > .ui-bar::before { background: var(--ui-page); background-size: 100vw 100lvh; background-position: calc(-1 * var(--rail, 0px)) 0; --fade: linear-gradient(black 72%, transparent); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+/* opacity 0 is for a page too short to scroll: nothing runs the animation there */
+@supports (animation-timeline: scroll()) { :is([data-layout="phone"], [data-layout="phone-side"]) .ui-bar::before { opacity: 0; animation: ui-bar-back linear both; animation-timeline: scroll(); animation-range: 0 24px; } }
 .ui-bar-start { display: flex; align-items: center; gap: var(--ui-s3); min-width: 0; }
 .ui-bar-end { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex: none; }
 .ui-title { display: flex; align-items: center; gap: var(--ui-s2); min-width: 0; margin: 0; font-size: var(--ui-f-page); font-weight: 800; line-height: 1.2; letter-spacing: 0.02em; }
@@ -93,14 +96,11 @@ html:has(main.ui-page) { scroll-padding: 150px 0 120px; } /* a focused tile keep
 [data-layout="phone-side"] .ui-page-two { grid-template-columns: 270px minmax(0, 1fr); gap: 18px; }
 [data-layout="tablet-side"] .ui-page-two { grid-template-columns: 344px minmax(0, 1fr); gap: 28px; }
 [data-layout="desktop"] .ui-page-two { grid-template-columns: 384px minmax(0, 1fr); gap: 40px; }
-/* a phone on its side: only the list goes by under the bar. The bar's fade begins right of the first column, or it would lie over the snow on its card
-   (the very piece of the page's background, so where it begins is not seen); a first column that scrolls by itself fades out on its own */
-[data-layout="phone-side"] main.ui-page > .ui-bar:has(+ .ui-page-two)::before {
-  --side-in: 12px; --from: calc(var(--side-in) + 270px + 6px); left: var(--from); background: var(--ui-page); background-size: 100vw 100lvh; background-position: calc(-1 * (var(--rail, 0px) + var(--from))) 0;
-  --fade: linear-gradient(black 72%, transparent); -webkit-mask-image: var(--fade); mask-image: var(--fade);
-}
-[data-layout="phone-side"] main.ui-page:not(.ui-page-tabbed) > .ui-bar::before { --side-in: var(--side); }
-[data-layout="phone-side"] main.ui-page .ui-page-aside { --fade: linear-gradient(transparent calc(var(--head) - var(--begin) - 14px), black calc(var(--head) - var(--begin) - 10px)); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
+/* one that scrolls by itself on a phone on its side fades out as the page does under the bar, and only once it is scrolled */
+@supports (animation-timeline: scroll()) { [data-layout="phone-side"] main.ui-page .ui-page-aside {
+  --edge: calc(var(--head) - var(--begin)); --fade: linear-gradient(transparent calc(var(--edge) - 12px), black calc(var(--edge) + 10px)); animation: ui-aside-fade linear both; animation-timeline: scroll(self); animation-range: 0 2px;
+} }
+@keyframes ui-aside-fade { from { -webkit-mask-image: none; mask-image: none; } to { -webkit-mask-image: var(--fade); mask-image: var(--fade); } }
 /* the first column stays while the list goes by. One higher than the window scrolls by itself: it reaches up under the bar and out by the
    width of its shadows, so nothing of it is cut off */
 :is([data-layout="phone-side"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-page-aside {
