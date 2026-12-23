@@ -16,6 +16,7 @@ import { TextField } from '../ui/TextField';
 import { Toggle } from '../ui/Toggle';
 import { RangeBar, type Range } from '../ui/RangeBar';
 import { Drawer } from '../ui/Drawer';
+import { HubExample, HubParts } from './HubExample';
 import { PlayExample } from './PlayExample';
 import { Menu, MenuItem, MenuLine } from '../ui/Menu';
 import { Dialog } from '../ui/Dialog';
@@ -177,6 +178,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       <For each={HOLIDAYS}>{(h) => <><Card lit label={h} edge={<HolidayEdge on={h} />}><b>Next up</b><br />Level 60</Card><div data-holiday={h}><Card href="/dev/ui" class="ui-holiday-card">{HOLIDAY_ICON[h]} {h}</Card></div></>}</For>
     </div>
   ) },
+  { name: 'Overview: LevelCard, TodayCard, LevelTile, LevelFilter (whole: /dev/ui?hub)', view: () => <HubParts /> },
 ];
 
 /** A whole page in the frame: /dev/ui?page */
@@ -197,7 +199,7 @@ function Example() {
 
 export default function UiPage() {
   const [query] = useSearchParams();
-  return <Show when={query.play === undefined} fallback={<PlayExample />}><Show when={query.page === undefined} fallback={<Example />}><Parts /></Show></Show>;
+  return <Show when={query.hub === undefined} fallback={<HubExample />}><Show when={query.play === undefined} fallback={<PlayExample />}><Show when={query.page === undefined} fallback={<Example />}><Parts /></Show></Show></Show>;
 }
 
 function Parts() {

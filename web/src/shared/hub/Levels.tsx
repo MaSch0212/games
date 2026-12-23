@@ -23,7 +23,7 @@ export function TodayCard(props: { game: HubGame }) {
         <Card class="ui-today" href={`${props.game.path}#daily`}>
           <Icon name={x().solved ? 'circle-check' : 'calendar-days'} class="ui-i" />
           <span class="ui-today-text"><strong>{t('today')}</strong>
-            <span>{x().solved ? t('solved') : x().days ? '' : t('open')}{x().solved && x().days ? ' · ' : ''}<Show when={x().days}><span class="ui-flame"><Icon name="flame" class="ui-i" />{inARow(x().days)}</span></Show></span>
+            <span>{x().solved ? t('solved') : ''}{x().solved && x().days ? ' · ' : ''}<Show when={x().days || !x().solved}><span class="ui-flame"><Icon name="flame" class="ui-i" />{x().days ? inARow(x().days) : t('open')}</span></Show></span>
           </span>
           <Icon name="chevron-right" class="ui-i" />
         </Card>

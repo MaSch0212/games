@@ -299,6 +299,31 @@ the middle.
 Settings, Achievements and Leaderboard over a level, on the game's tab, with the same content as their pages (`SettingsContent` and so on).
 A link in them to another of the three changes the dialog; nothing there leaves the level. Not for pages without something to lose.
 
+### `Hub`
+
+A game's overview (`HubPage`), the same page for every game: Levels, Challenges, Endless, Workshop. A game describes itself once as a `HubGame`
+(`shared/hub/game.ts`, filled in under `web/src/<game>/ui/`); the page never asks which game it is. A tab holds one or more views (`HubView`): each
+has a name in the address (`#rush`) and gives an `aside` (what matters now: beside the list on wide screens, above it elsewhere) and a `main`.
+A new kind of challenge or endless board is a new view, not a new tab.
+
+### `Levels`
+
+The Levels tab: next up, today's challenge, a holiday that runs, the totals (from the tablet on), all levels. `TodayCard` is the card for today.
+
+### `LevelCard`
+
+The one level that matters most on a page, with its picture and a gold Play; the whole card is the link. One per page.
+
+### `LevelTile`
+
+A level in a list: green when solved, gold with Pim on it when it is next, dark with a lock while shut, a dashed line when it was begun, a purple corner
+when it teaches something. Its tap area is the tile. `text` puts a date in place of the number.
+
+### `LevelList`
+
+Tiles under a filter that stays in sight, with the count at its right. Only the tiles in sight exist, so a list may hold thousands. Give it `next` and
+it shows a button that scrolls there while that level is out of sight.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and

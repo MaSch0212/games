@@ -42,6 +42,7 @@
 
   --ui-tier-1: #5ed39a; --ui-tier-2: #7ec8ff; --ui-tier-3: #ffb547; --ui-tier-4: #ff7b7b; --ui-tier-5: #c58bff;
   --ui-tier-1-text: #5ed39a; --ui-tier-2-text: #7ec8ff; --ui-tier-3-text: #ffb547; --ui-tier-4-text: #ff7b7b; --ui-tier-5-text: #c58bff;
+  --ui-mark-top: #8f5cf0; --ui-mark-bottom: #6a3fd0; --ui-on-mark: #ffffff; /* Beta */
   --ui-flame: #ffb98a;           /* days in a row */
   --ui-star: #ffc13d; --ui-star-tip: #c9d3e6;
   --ui-badge: #ffd24a; --ui-badge-top: #8fd8ff;
