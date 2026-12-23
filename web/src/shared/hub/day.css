@@ -12,10 +12,14 @@
 .ui-day .ui-dots[data-tier="4"] { --lit: var(--day-lit, var(--ui-tier-4)); }
 .ui-day .ui-dots[data-tier="5"] { --lit: var(--day-lit, var(--ui-tier-5)); }
 .ui-day-badges { position: absolute; left: 50%; bottom: -7px; display: flex; transform: translateX(-50%); }
-.ui-day-badges .ui-i { width: 18px; height: 18px; color: var(--ui-star-tip); }
+.ui-day-badges .ui-badge + .ui-badge-top { margin-left: -12px; }
+/* solved with a tip: a white bulb on a round that is dark in both themes, so it is seen on wood, glass and wax */
+.ui-day-tip { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--ui-star-tip-line) 22%, black); color: var(--ui-on-danger); }
+.ui-day-tip .ui-i { width: 15px; height: 15px; }
+.ui-day-badges:has(> .ui-day-tip) { bottom: -12px; } /* clear of the stars */
 .ui-day-late { position: absolute; top: -6px; right: -6px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ui-card-bottom); color: var(--ui-text-2); }
 .ui-day-late .ui-i { width: 15px; height: 15px; }
-.ui-day-pim { position: absolute; left: 50%; bottom: -16px; width: 30px; height: 30px; margin-left: -15px; pointer-events: none; }
+.ui-day-pim { position: absolute; left: 50%; bottom: -20px; width: 48px; height: 48px; margin-left: -24px; pointer-events: none; }
 .ui-day-pim .ui-pim { zoom: 0.5; }
 
 /* solved just now: what stands on it comes once the game's own part is done; Pim goes */

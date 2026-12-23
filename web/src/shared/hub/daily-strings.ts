@@ -11,7 +11,7 @@ export const { t, lang } = createI18n({
     stars: '{n} of 3 stars', starsTip: '{n} of 3 stars, with a tip',
     players: 'Today’s players', all: 'All {n}', allLabel: 'Today’s players: show all {n}', playersLoading: 'Loading today’s players', nobody: 'Nobody has solved it yet',
     you: 'You', notYet: 'Not solved yet', days: '{n} days in a row', days1: '1 day in a row', days0: 'No days in a row', solved: 'Solved', top: 'The first {n} of {total}',
-    keep: 'Solve today’s to make it {n} days in a row', keepShort: 'Solve today’s to make it {n}', begin: 'Solve today’s to start a streak',
+    keep: 'Solve today’s to make it {n} days in a row', keepShort: 'Solve today’s to make it {n}', begin: 'Solve today’s to start a streak', beginShort: 'Start a streak today',
     missing: 'The other players are missing', missingText: 'Their results need a connection. The levels don’t: play on, your result is sent later.',
   },
   de: {
@@ -24,7 +24,7 @@ export const { t, lang } = createI18n({
     stars: '{n} von 3 Sternen', starsTip: '{n} von 3 Sternen, mit Tipp',
     players: 'Heute dabei', all: 'Alle {n}', allLabel: 'Heute dabei: alle {n} zeigen', playersLoading: 'Heutige Ergebnisse werden geladen', nobody: 'Noch von niemandem gelöst',
     you: 'Du', notYet: 'Noch nicht gelöst', days: '{n} Tage in Folge', days1: '1 Tag in Folge', days0: 'Keine Tage in Folge', solved: 'Gelöst', top: 'Die ersten {n} von {total}',
-    keep: 'Löse das heutige, dann sind es {n} Tage in Folge', keepShort: 'Löse das heutige für {n} Tage', begin: 'Löse das heutige und beginne eine Serie',
+    keep: 'Löse das heutige, dann sind es {n} Tage in Folge', keepShort: 'Löse das heutige für {n} Tage', begin: 'Löse das heutige und beginne eine Serie', beginShort: 'Beginne heute eine Serie',
     missing: 'Die anderen fehlen gerade', missingText: 'Ihre Ergebnisse brauchen eine Verbindung. Die Level nicht: Spiel weiter, dein Ergebnis wird später gesendet.',
   },
 });

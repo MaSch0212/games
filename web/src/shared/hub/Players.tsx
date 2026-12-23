@@ -2,7 +2,7 @@
 // row wait for today's (GET /api/daily/<date>/players, /api/<game>/daily/<date>/players). Players with a username only.
 // The player's own row stays at the bottom until today's is solved; then it is in its place, or below when that is
 // further down than the rows shown.
-import { createEffect, createMemo, createSignal, For, on, onCleanup, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show } from 'solid-js';
 import { signInEnabled, sync, username } from '../account';
 import { noteServerTime } from '../clock';
 import { Icon } from '../Icon';
@@ -56,10 +56,31 @@ const Flame = (props: { days: number }) => (
   <span class="ui-players-days" title={inARow(props.days)}><Icon name="flame" class="ui-i" label={inARow(props.days)} />{props.days}</span>
 );
 
-function Row(props: { p: Player; words: PlayersWords; long?: boolean }) {
+/** The first of these that fits on one line, else the last: a sentence, and shorter words for the same. */
+function OneLine(props: { texts: string[] }) {
+  let el!: HTMLSpanElement;
+  const [at, setAt] = createSignal(0);
+  onMount(() => {
+    if (typeof ResizeObserver === 'undefined') return; // tests (jsdom)
+    const ctx = document.createElement('canvas').getContext('2d');
+    const fit = () => {
+      if (!ctx) return;
+      ctx.font = getComputedStyle(el).font;
+      const i = props.texts.findIndex((x) => ctx.measureText(x).width <= el.clientWidth);
+      setAt(i < 0 ? props.texts.length - 1 : i);
+    };
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    createEffect(on(() => props.texts, fit));
+    onCleanup(() => ro.disconnect());
+  });
+  return <span ref={el}>{props.texts[Math.min(at(), props.texts.length - 1)]}</span>;
+}
+
+function Row(props: { p: Player; words: PlayersWords; long?: boolean; below?: boolean }) {
   const p = () => props.p;
   return (
-    <li class="ui-players-row" classList={{ 'ui-on': !!p().me, 'ui-players-waiting': !!p().waiting }}>
+    <li class="ui-players-row" classList={{ 'ui-players-below': props.below, 'ui-on': !!p().me, 'ui-players-waiting': !!p().waiting }}>
       <span class="ui-players-rank">{p().waiting ? '–' : p().rank}</span>
       <span class="ui-players-name">{p().me ? t('you') : p().username}</span>
       <Show when={!p().waiting} fallback={<span class="ui-players-not">{t('notYet')}</span>}>
@@ -88,11 +109,11 @@ export function PlayersCard(props: { players: Players; words: PlayersWords; solv
   const missing = () => !!props.offline || props.players.failed();
   const phone = () => layout() === 'phone' || layout() === 'phone-side';
   const more = () => !missing() && (answer()?.count ?? 0) > shown().length + (answer()?.me?.waiting ? 1 : 0);
-  const say = () => {
-    if (solved()) return `${t('solved')} · ${inARow(props.days)}`;
-    if (props.days === 0) return t('begin');
-    return t(layout() === 'tablet-side' || layout() === 'phone-side' ? 'keepShort' : 'keep', { n: props.days + 1 });
-  };
+  const say = createMemo(() => {
+    if (solved()) return [`${t('solved')} · ${inARow(props.days)}`];
+    if (props.days === 0) return [t('begin'), t('beginShort')];
+    return [t('keep', { n: props.days + 1 }), t('keepShort', { n: props.days + 1 })];
+  });
   return (
     <section class="ui-card ui-players" aria-label={t('players')}>
       <Show when={signInEnabled()}>
@@ -114,17 +135,16 @@ export function PlayersCard(props: { players: Players; words: PlayersWords; solv
           <div class="ui-players-room" style={{ '--rows': answer() ? undefined : ROWS[layout()] }}>
             <Loading when={!answer()} label={t('playersLoading')} shapes={<For each={Array.from({ length: ROWS[layout()] })}>{() => <span class="ui-players-row"><Skeleton height={16} /></span>}</For>}>
               <Show when={list().length} fallback={<p class="ui-players-nobody">{t('nobody')}</p>}>
-                <ol class="ui-players-list"><For each={shown()}>{(p) => <Row p={p} words={props.words} />}</For></ol>
+                <ol class="ui-players-list"><For each={shown()}>{(p) => <Row p={p} words={props.words} />}</For><Show when={below()}>{(m) => <Row p={m()} words={props.words} below />}</Show></ol>
               </Show>
-              <Show when={below()}>{(m) => <ol class="ui-players-list ui-players-below"><Row p={m()} words={props.words} /></ol>}</Show>
             </Loading>
           </div>
         </Show>
       </Show>
       <Show when={missing() || !me() || !signInEnabled()}>
-        <div class="ui-players-me">
-          <Pim size={36} outfit="worn" />
-          <span class="ui-players-me-text"><strong>{t('you')}</strong><span>{say()}</span></span>
+        <div class="ui-players-me ui-pim-close">
+          <Pim size={52} outfit="worn" />
+          <span class="ui-players-me-text"><strong>{t('you')}</strong><OneLine texts={say()} /></span>
           <Flame days={props.days} />
         </div>
       </Show>

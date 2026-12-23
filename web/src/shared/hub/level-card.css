@@ -2,6 +2,7 @@
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .ui-card.ui-level-card { height: 226px; }
 [data-layout="tablet"] .ui-card.ui-level-card { height: 172px; }
 [data-layout="phone-side"] .ui-card.ui-level-card { height: 196px; }
+[data-layout="phone"] .ui-card.ui-level-card:has(.ui-next-result) { height: 186px; }
 .ui-level-card-picture { position: absolute; inset: 0; border-radius: 19px; overflow: hidden; }
 .ui-level-card-picture img { position: absolute; right: 0; top: 0; width: 72%; height: 100%; object-fit: cover; }
 /* the card's own colour lies over the picture's left side, so the words stay readable on it */

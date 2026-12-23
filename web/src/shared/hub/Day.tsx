@@ -61,11 +61,11 @@ export const DayFace = (props: { day: Day }) => (
     </span>
     <Show when={props.day.state === 'solved' && props.day.result}>{(r) => (
       <span class="ui-day-badges">
-        <Show when={!r().tip} fallback={<Icon name="lightbulb" class="ui-i" />}><Badges first={r().first ? props.day.badges.first : undefined} second={r().second ? props.day.badges.second : undefined} size={18} /></Show>
+        <Show when={!r().tip} fallback={<span class="ui-day-tip"><Icon name="lightbulb" class="ui-i" /></span>}><Badges first={r().first ? props.day.badges.first : undefined} second={r().second ? props.day.badges.second : undefined} size={18} /></Show>
       </span>
     )}</Show>
     <Show when={props.day.state === 'solved' && props.day.late}><span class="ui-day-late"><Icon name="clock" class="ui-i" /></span></Show>
     {/* drawn twice as large as shown: the week is enlarged on larger screens */}
-    <Show when={props.day.today && (props.day.state !== 'solved' || props.day.fresh)}><span class="ui-day-pim"><Pim size={60} outfit="worn" /></span></Show>
+    <Show when={props.day.today && (props.day.state !== 'solved' || props.day.fresh)}><span class="ui-day-pim"><Pim size={96} outfit="worn" /></span></Show>
   </>
 );

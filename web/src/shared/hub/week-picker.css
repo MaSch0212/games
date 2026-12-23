@@ -1,9 +1,9 @@
 .ui-weeks { display: flex; align-items: center; justify-content: center; gap: var(--ui-s2); }
 .ui-weeks > .ui-btn { min-height: 46px; }
-.ui-btn.ui-weeks-now { flex: 1; min-width: 0; max-width: 420px; border-radius: 999px; }
+.ui-btn.ui-weeks-now { flex: 1; min-width: 0; border-radius: 999px; }
 .ui-weeks-now .ui-btn-text { display: flex; align-items: center; justify-content: center; gap: var(--ui-s2); min-width: 0; }
 .ui-weeks-name { min-width: 0; font-variant-numeric: tabular-nums; }
 .ui-weeks-now .ui-i { width: 18px; height: 18px; }
 .ui-weeks-prize { display: inline-block; width: 18px; height: 18px; color: var(--ui-tier-3-text); vertical-align: -3px; }
 .ui-weeks-menu .ui-menu-in { max-height: min(340px, calc(100dvh - 54px)); }
-.ui-weeks-menu .ui-btn-text { font-variant-numeric: tabular-nums; }
+.ui-weeks-menu .ui-btn-text { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s3); font-variant-numeric: tabular-nums; }

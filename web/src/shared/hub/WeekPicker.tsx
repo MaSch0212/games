@@ -43,7 +43,7 @@ export function WeekPicker(props: { weeks: WeekChoice[]; value: string; year: st
             <For each={props.weeks}>
               {(w) => (
                 <MenuItem checked={w.monday === props.value} hint={t('of7', { n: w.solved })} onClick={() => props.onPick(w.monday)}>
-                  {weekName(w.monday, props.year)}<Show when={prize(w)}>{(p) => <> <Icon name={p().icon} class="ui-i ui-weeks-prize" label={p().text} /></>}</Show>
+                  <span>{weekName(w.monday, props.year)}<Show when={prize(w)}>{(p) => <> <Icon name={p().icon} class="ui-i ui-weeks-prize" label={p().text} /></>}</Show></span>
                 </MenuItem>
               )}
             </For>
