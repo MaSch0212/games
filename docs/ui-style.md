@@ -279,7 +279,8 @@ Arrow buttons for `PlayFrame`'s `pad`, on when the player wants them (`dpadShown
 
 ### `Others`
 
-"How others did": `useOthers(url, words)`, the line and the list. In More and in the win dialog. Players without a username are nowhere in it.
+"How others did": `useOthers(url, words, sync)`, the line and the list. In More and in the win dialog, which first waits for the game's `sync` to bring the win
+to the server (four seconds at most). Players without a username are nowhere in it.
 
 ### `WinDialog`
 

@@ -32,6 +32,7 @@ import { mine } from '../state/mine';
 import { controlsTutorial, dpadShown } from '../state/prefs';
 import { testing } from '../state/testing';
 import { save } from '../state/save';
+import { sync } from '../state/sync';
 import type { LevelDef } from '../state/types';
 import { bindInput } from './input';
 import { createRenderer, reducedMotion } from './renderer.js';
@@ -190,7 +191,7 @@ export function Game(props: { level: GameLevel }) {
   const single = level.mode === 'mine' || level.mode === 'shared' || level.mode === 'daily' || level.mode === 'holiday';
   // how others did: on the levels everyone plays
   const others = signInEnabled() && (level.mode === 'campaign' || level.mode === 'daily' || level.mode === 'holiday')
-    ? useOthers(() => `/api/crates/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => t('resultsMoves', { n: r.moves ?? 0 }), badges: [t('flawless'), t('optimal')] }) : undefined;
+    ? useOthers(() => `/api/crates/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => t('resultsMoves', { n: r.moves ?? 0 }), badges: [t('flawless'), t('optimal')] }, sync) : undefined;
   // a campaign level opened from a filtered overview (?filter=…): "Next" leads to the next open level that still passes
   // the filter, keeping it (asked once the level is won: it may have opened the next one)
   const filter = filterIn(typeof location === 'undefined' ? '' : location.search);

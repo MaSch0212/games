@@ -92,7 +92,7 @@ export function WinDialog(props: WinProps) {
   const mood = () => (props.stars === undefined ? (props.best ? 'gold' : 'blue') : props.stars === 3 ? 'gold' : props.stars === 2 ? 'green' : 'blue');
   const badges = () => (props.tip ? [] : [{ name: props.badges?.first, icon: 'badge-check' }, { name: props.badges?.second, icon: 'badge-star' }].filter((b) => b.name));
   onCleanup(winScreenSounds(props.stars ?? 0, badges().map((b, i) => ({ optimal: b.icon === 'badge-star', stacked: i > 0 })), calm()));
-  onMount(() => void props.others?.load());
+  onMount(() => void props.others?.loadWon());
   const side = () => playLayout() === 'phone-side';
   return (
     <>

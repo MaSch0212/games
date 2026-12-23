@@ -29,6 +29,7 @@ import { t as cratesT } from '../../crates/i18n';
 import { wardrobe } from '../../crates/state/outfit';
 import { levelWon, shotDone, undone } from '../achievements';
 import { save } from '../state/save';
+import { sync } from '../state/sync';
 import { Board, useBoard } from './Board';
 import { attachInput } from './input';
 import { createRenderer, reducedMotion, rowsAbove } from './renderer.js';
@@ -70,7 +71,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
   /** which message is open, at its tool; a shot closes it */
   const [note, setNote] = createSignal<'doomed' | 'power' | 'ready' | null>(null);
   const others = signInEnabled() && !props.builtBy
-    ? useOthers(() => `/api/bubbles/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => t('pointsN', { n: fmt(r.points ?? 0) }), badges: [t('flawless'), t('optimal')] }) : undefined;
+    ? useOthers(() => `/api/bubbles/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => t('pointsN', { n: fmt(r.points ?? 0) }), badges: [t('flawless'), t('optimal')] }, sync) : undefined;
   const [lost, setLost] = createSignal(false);
   // proved that the shots left cannot win any more (core/stuck.js, in a worker, at any number of shots left): the message
   // opens by itself once with Undo and Restart, and its red button stays until there is a way again

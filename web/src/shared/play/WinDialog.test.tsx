@@ -1,13 +1,15 @@
 import { Route, Router } from '@solidjs/router';
 import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, expect, test, vi } from 'vitest';
+import { reloadAccount } from '../account';
 import { LostCard } from './LostCard';
+import { useOthers } from './Others';
 import { WinDialog, type WinProps } from './WinDialog';
 
 vi.mock('../audio', async (get) => ({ ...(await get<typeof import('../audio')>()), winScreenSounds: vi.fn(() => () => {}) }));
 let calm = false;
 vi.stubGlobal('matchMedia', (q: string) => ({ matches: calm && q.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }));
-afterEach(() => { calm = false; });
+afterEach(() => { calm = false; vi.useRealTimers(); });
 
 const again = vi.fn(), next = vi.fn();
 const show = async (props: Partial<WinProps> = {}) => {
@@ -79,4 +81,51 @@ test('a lost level: Try again has the focus, Undo is there', () => {
   expect(document.activeElement).toBe(button('Try again'));
   fireEvent.click(button('Undo last shot'));
   expect([undo.mock.calls.length, retry.mock.calls.length]).toEqual([1, 0]);
+});
+
+/** The win dialog of a level whose results are fetched, for a player who is signed in or not; `sync` ends with `done` or `fail`. */
+async function withOthers(signedIn: boolean) {
+  if (signedIn) {
+    localStorage.setItem('games.account.providers', '["google"]');
+    localStorage.setItem('games.account', '[{"provider":"google"}]');
+    reloadAccount();
+  }
+  const asked = vi.fn(async () => Response.json({ par: 64, solved: 23, entries: [], me: { rank: 4, username: 'Pim', stars: 3, me: true } }));
+  vi.stubGlobal('fetch', asked);
+  let done!: () => void, fail!: (e: Error) => void;
+  const now = vi.fn(() => new Promise<void>((y, n) => { done = y; fail = n; }));
+  await show({ others: useOthers(() => '/results', { result: () => '' }, { now }) });
+  return { asked, now, done: () => done(), fail: () => fail(new Error('no')) };
+}
+
+test('how others did waits until the win has reached the server, so the own place is in it', async () => {
+  const { asked, now, done } = await withOthers(true);
+  expect(now).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole('button', { name: /How others did/ })); // the list waits with it
+  await Promise.resolve();
+  expect(asked).not.toHaveBeenCalled();
+  done();
+  await vi.waitFor(() => expect(screen.getByRole('listitem').textContent).toContain('You'));
+  expect(asked).toHaveBeenCalledTimes(1);
+});
+
+test('a sync that fails does not keep the results back', async () => {
+  const { asked, fail } = await withOthers(true);
+  fail();
+  await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(1));
+});
+
+test('nor does one that takes long', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+  const { asked } = await withOthers(true);
+  await vi.advanceTimersByTimeAsync(3000);
+  expect(asked).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1100);
+  expect(asked).toHaveBeenCalledTimes(1);
+});
+
+test('a player who is not signed in waits for nothing', async () => {
+  const { asked, now } = await withOthers(false);
+  expect(asked).toHaveBeenCalledTimes(1);
+  expect(now).not.toHaveBeenCalled();
 });

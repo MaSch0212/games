@@ -3,6 +3,7 @@
 import { createSignal, For, onMount, Show } from 'solid-js';
 import { BackArrow } from '../page/BackButton';
 import { Icon } from '../Icon';
+import { signedIn } from '../account';
 import { createI18n } from '../i18n';
 import { Loading, Skeleton } from '../ui/Loading';
 import { useOverlay } from '../ui/overlay';
@@ -32,13 +33,25 @@ type Results = { par: number; solved: number; entries: Result[]; me: Result | nu
 
 /** `result`: what counts, in words ("64 moves"); `badges`: the names of the game's two badges. */
 export type OthersWords = { result: (r: Result) => string; badges?: [string, string] };
-export type Others = { words: OthersWords; load: () => Promise<void>; results: () => Results | null; failed: () => boolean };
+export type Others = {
+  words: OthersWords;
+  load: () => Promise<void>;
+  /** `load` right after a win: with the player's own result in it. */
+  loadWon: () => Promise<void>;
+  results: () => Results | null; failed: () => boolean;
+};
 
-/** The results behind `url` (null: this level has none). `load` is called when they are about to be shown. */
-export function useOthers(url: () => string | null, words: OthersWords): Others {
+const SYNC_MS = 4000; // so long the results of a win wait for it to reach the server
+
+/**
+ * The results behind `url` (null: this level has none). `load` is called when they are about to be shown. `sync`: the
+ * game's (its state/sync.ts), which brings a win to the server.
+ */
+export function useOthers(url: () => string | null, words: OthersWords, sync?: { now: () => Promise<void> }): Others {
   const [results, setResults] = createSignal<Results | null>(null), [failed, setFailed] = createSignal(false);
   let asked = 0;
-  const load = async () => {
+  let waiting: Promise<void> | null = null; // for a win to reach the server
+  const fetchThem = async () => {
     const at = url(), mine = ++asked;
     if (!at) return;
     try {
@@ -48,7 +61,22 @@ export function useOthers(url: () => string | null, words: OthersWords): Others 
       if (mine === asked) { setResults(body); setFailed(false); }
     } catch { if (mine === asked) { setResults(null); setFailed(true); } }
   };
-  return { words, load, results, failed };
+  const load = () => waiting ?? fetchThem();
+  const loadWon = () => {
+    if (!sync || !signedIn()) return load(); // nothing is on its way
+    setResults(null); setFailed(false); // those from before the win
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const slow = new Promise<void>((done) => { timer = setTimeout(done, SYNC_MS); });
+    const mine: Promise<void> = Promise.race([sync.now().catch(() => {}), slow]).then(() => {
+      clearTimeout(timer);
+      if (waiting !== mine) return; // a newer win waits
+      waiting = null;
+      return fetchThem();
+    });
+    waiting = mine;
+    return mine;
+  };
+  return { words, load, loadWon, results, failed };
 }
 
 /** 1st, 2nd, 3rd, 4th … 11th … 21st */

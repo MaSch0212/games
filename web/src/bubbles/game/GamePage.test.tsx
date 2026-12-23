@@ -6,6 +6,7 @@ import { watchLayout } from '../../shared/layout';
 import { initialState, loadLevel, shoot } from '../core/engine.js';
 import type { BubbleLevel } from '../levels';
 import { save } from '../state/save';
+import { reloadAccount } from '../../shared/account';
 import { Game } from './Game';
 
 watchLayout();
@@ -117,4 +118,29 @@ test('out of bubbles: the card offers the last shot back and another try', async
   fireEvent.click(screen.getByRole('button', { name: 'Undo last shot' }));
   expect(plate()).toBe('1 left');
   expect(document.querySelector('.ui-lost')).toBeNull();
+});
+
+/** One shot straight up drops all there is. */
+const easy = (() => {
+  for (let seed = 1; seed < 400; seed++) {
+    const d = { ...def, id: 'test-won', rows: ['....11.....'], seed, shots: 9, par: 1, points: 100, stars: [10, 20], powers: false } as unknown as BubbleLevel;
+    if (shoot(loadLevel(d), initialState(loadLevel(d)), 90)?.state.left === 0) return d;
+  }
+  throw new Error('no such level');
+})();
+
+test('signed in, the win goes to the server before the results of others are asked for', async () => {
+  localStorage.setItem('games.account.providers', '["google"]');
+  localStorage.setItem('games.account', '[{"provider":"google"}]');
+  reloadAccount();
+  const calls: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (String(url).startsWith('/api/bubbles/')) calls.push(init?.method === 'POST' && String(init.body).includes('"test-won"') ? 'win' : String(url));
+    return Response.json({ solved: 1, entries: [], me: null });
+  }));
+  open(easy);
+  key(' ');
+  await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 4000 });
+  await vi.waitFor(() => expect(calls.at(-1)).toBe('/api/bubbles/levels/test-won/results'));
+  expect(calls.at(-2)).toBe('win');
 });

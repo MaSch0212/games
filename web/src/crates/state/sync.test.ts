@@ -71,3 +71,15 @@ test('a session ended elsewhere signs this device out, its progress stays', asyn
   expect(account.signedIn()).toBe(false);
   expect(saves.save.best('a')).toBe(5);
 });
+
+test('a win during a sync is sent before that sync is said to be done', async () => {
+  const s: Server = { progress: {}, calls: [] };
+  server(s);
+  await account.refreshAccount();
+  await sync.sync.now();
+  const first = sync.sync.now(); // its snapshot is taken: the win below is not in it
+  saves.save.recordWin(def, 5, false);
+  await sync.sync.now();
+  expect(s.progress).toEqual({ a: 5 });
+  await first;
+});

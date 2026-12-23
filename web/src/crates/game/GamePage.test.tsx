@@ -2,6 +2,7 @@ import { cleanup, render, screen, fireEvent } from '@solidjs/testing-library';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { App } from '../../App';
 import { save } from '../state/save';
+import { reloadAccount } from '../../shared/account';
 import { setTesting } from '../state/testing';
 import { watchLayout } from '../../shared/layout';
 
@@ -238,4 +239,23 @@ test('Edit a copy only for a level the player has won, test mode or not', async 
     save.recordWin(level('fresh2') as never, 4, false);
     await vi.waitFor(() => expect(edit()).toBeTruthy());
   } finally { setTesting(false); }
+});
+
+test('signed in, the win goes to the server before the results of others are asked for', async () => {
+  localStorage.setItem('games.account.providers', '["google"]');
+  localStorage.setItem('games.account', '[{"provider":"google"}]');
+  reloadAccount();
+  const calls: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === '/api/progress') calls.push(String(init?.body).includes('"won1"') ? 'win' : 'sync');
+    if (url === '/api/crates/levels/won1/results') { calls.push('results'); return Response.json({ solved: 1, entries: [], me: null }); }
+    if (url === '/api/progress') return Response.json({});
+    return new Response(JSON.stringify({ version: 'v4', campaign: [level('won1')] }));
+  }));
+  open('/crates/level/1');
+  await vi.waitFor(() => expect(moves()).toBe('0'));
+  right(4);
+  await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 2000 });
+  await vi.waitFor(() => expect(calls.at(-1)).toBe('results'));
+  expect(calls.at(-2)).toBe('win');
 });

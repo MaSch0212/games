@@ -11,6 +11,7 @@ import { exampleKey, examplesFor } from './guide-scenes.js';
 import { setTesting } from '../../crates/state/testing';
 import { progress } from '../state/progress';
 import { save } from '../state/save';
+import { reloadAccount } from '../../shared/account';
 
 const drawn = vi.hoisted(() => ({ hit: null as unknown, hidden: false, tip: null as null | { wrong?: boolean } }));
 vi.mock('./renderer.js', async (all) => ({
@@ -136,4 +137,19 @@ test('the win: mistakes, what 3 stars take, the time against the target, and the
   win.getByText('time / target');
   fireEvent.click(win.getByRole('button', { name: 'Next level' }));
   expect(next).toHaveBeenCalled();
+});
+
+test('signed in, the win goes to the server before the results of others are asked for', async () => {
+  localStorage.setItem('games.account.providers', '["google"]');
+  localStorage.setItem('games.account', '[{"provider":"google"}]');
+  reloadAccount();
+  const calls: string[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (String(url).startsWith('/api/hive/')) calls.push(init?.method === 'POST' && String(init.body).includes(`"${def.id}"`) ? 'win' : String(url));
+    return Response.json({ solved: 1, entries: [], me: null });
+  }));
+  await open();
+  for (const c of caps()) say(c, !!board.honey[c]);
+  await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 3000 });
+  await waitFor(() => expect(calls).toEqual(['win', `/api/hive/levels/${def.id}/results`]));
 });

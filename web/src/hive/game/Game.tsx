@@ -33,6 +33,7 @@ import type { HiveLevel } from '../levels';
 import { clock } from '../Stars';
 import { progress } from '../state/progress';
 import { save } from '../state/save';
+import { sync as progressSync } from '../state/sync';
 import { attachInput, gameKey, hintKeyOf } from './input';
 import { drawHat } from './keeper.js';
 import { createRenderer, reducedMotion } from './renderer.js';
@@ -93,7 +94,7 @@ type Wrong = { cell: number; honey: boolean; from: string[]; total: boolean; tec
 export function Game(props: { def: HiveLevel; kind?: string; num: string; full?: string; by?: string; onNext?: () => void; nextLabel?: string; back?: Back; daily?: string; builtBy?: 'me' | 'player'; campaign?: boolean }) {
   const def = props.def;
   const others = signInEnabled() && !props.builtBy
-    ? useOthers(() => `/api/hive/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => made(r.mistakes ?? 0, r.seconds), badges: [t('flawless'), t('swift')] }) : undefined;
+    ? useOthers(() => `/api/hive/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => made(r.mistakes ?? 0, r.seconds), badges: [t('flawless'), t('swift')] }, progressSync) : undefined;
   const navigate = useNavigate();
   const board = parse(def);
   const kept = progress.load(def);
