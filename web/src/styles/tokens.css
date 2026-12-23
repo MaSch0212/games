@@ -1,0 +1,87 @@
+/*
+ * The colours, sizes and times of the new look (docs/ui-style.md says when to use which). A component uses these and has
+ * no colour of its own. Light holds other values of the same variables, nothing else.
+ */
+:root {
+  --ui-bg: #14171f;
+  --ui-text: #e8ebf3;
+  --ui-text-2: #c3cadb;          /* sentences below a title */
+  --ui-muted: #a3abbf;           /* small print, units */
+  --ui-accent: #ffb547;          /* fills and outlines, never text */
+  --ui-accent-text: #ffb547;
+  --ui-ok-text: #5ed39a;
+  --ui-info-text: #8fd8ff;
+  --ui-danger-text: #ff9b9b;
+  --ui-help-text: #c58bff;       /* what explains: the help's ring, arrow and step */
+  --ui-on-accent: #1a1300;       /* text on gold */
+  --ui-on-danger: #ffffff;       /* text on red */
+
+  --ui-line: #2d3448;
+  --ui-sunken: #10131b;          /* fields, the groove of a switch or a bar */
+  --ui-edge: #0c0e14;            /* the edge a raised thing stands on */
+
+  --ui-raised-top: #303852; --ui-raised-bottom: #1e2330; --ui-raised-line: #3d4660;
+  --ui-gold-top: #ffc768; --ui-gold-bottom: #ffb547; --ui-gold-line: #ffd385; --ui-gold-edge: #b5741c;
+  --ui-red-top: #c23f48; --ui-red-bottom: #96303a; --ui-red-line: #ec8b90;
+  --ui-card-top: #262d42; --ui-card-bottom: #1b2030; --ui-card-line: #39425c;
+  --ui-card-lit-top: #34406a; --ui-card-lit-bottom: #1f2537;
+  --ui-panel-top: #2b3350; --ui-panel-bottom: #1e2330; --ui-panel-line: #4a5574; /* dialogs, menus, drawers, messages */
+  --ui-veil: rgba(8, 10, 16, 0.72);
+  --ui-note-top: #3a3226; --ui-note-bottom: #2a2622; --ui-note-line: #6a5a3a; --ui-note-text: #fff0d6; --ui-note-text-2: #dccfb6;
+  --ui-skeleton: #262d40;
+  --ui-off: #3a4156;             /* unlit bars and stars */
+
+  --ui-tier-1: #5ed39a; --ui-tier-2: #7ec8ff; --ui-tier-3: #ffb547; --ui-tier-4: #ff7b7b; --ui-tier-5: #c58bff;
+  --ui-star: #ffc13d; --ui-star-tip: #c9d3e6;
+  --ui-badge: #ffd24a; --ui-badge-top: #8fd8ff;
+
+  --ui-shadow: 0 8px 16px rgba(0, 0, 0, 0.35);
+  --ui-shadow-card: 0 14px 28px rgba(0, 0, 0, 0.4);
+  --ui-shadow-panel: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --ui-shine: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+
+  /* the same in both */
+  --ui-s1: 4px; --ui-s2: 8px; --ui-s3: 12px; --ui-s4: 16px; --ui-s5: 20px; --ui-s6: 28px;
+  --ui-r-tile: 14px; --ui-r-card: 20px; --ui-r-panel: 24px; --ui-r-round: 999px;
+  --ui-f-small: 14px; --ui-f: 16px; --ui-f-card: 18px; --ui-f-dialog: 22px; --ui-f-page: 27px;
+  --ui-tap: 44px;
+  --ui-t-press: 80ms; --ui-t-in: 220ms; --ui-t-slow: 600ms;
+  --ui-ease-pop: cubic-bezier(0.2, 0.9, 0.3, 1.25);
+  --ui-z-bar: 20; --ui-z-veil: 60; --ui-z-panel: 61; --ui-z-pop: 90;
+}
+
+:root[data-theme="light"] {
+  --ui-bg: #eef1f7;
+  --ui-text: #1b2130;
+  --ui-text-2: #454e62;
+  --ui-muted: #5a6275;
+  --ui-accent: #ffae38;
+  --ui-accent-text: #a05500;
+  --ui-ok-text: #13734a;
+  --ui-info-text: #1668a3;
+  --ui-danger-text: #c42f2f;
+  --ui-help-text: #7a2fc0;
+
+  --ui-line: #d5dbe7;
+  --ui-sunken: #dbe1ec;
+  --ui-edge: #b9c2d4;
+
+  --ui-raised-top: #ffffff; --ui-raised-bottom: #eaeef6; --ui-raised-line: #bcc5d6;
+  --ui-gold-bottom: #ffae38; --ui-gold-line: #f0a83a;
+  --ui-card-top: #ffffff; --ui-card-bottom: #f4f6fb; --ui-card-line: #c9d1df;
+  --ui-card-lit-top: #ffffff; --ui-card-lit-bottom: #e6ebfa;
+  --ui-panel-top: #ffffff; --ui-panel-bottom: #eaeef6; --ui-panel-line: #c2cad9;
+  --ui-veil: rgba(24, 32, 54, 0.5);
+  --ui-note-top: #fff6e4; --ui-note-bottom: #ffe7bd; --ui-note-line: #e6c07a; --ui-note-text: #5a3500; --ui-note-text-2: #6b4a1a;
+  --ui-skeleton: #dfe5ef;
+  --ui-off: #cdd3df;
+
+  --ui-tier-1: #2bb673; --ui-tier-2: #3a9be8; --ui-tier-3: #f29d16; --ui-tier-4: #e5484d; --ui-tier-5: #9b5de5;
+  --ui-star: #f7ab05; --ui-star-tip: #9aa6bd;
+  --ui-badge: #f0b400; --ui-badge-top: #1f8fd6;
+
+  --ui-shadow: 0 8px 16px rgba(20, 30, 60, 0.15);
+  --ui-shadow-card: 0 14px 28px rgba(20, 30, 60, 0.17);
+  --ui-shadow-panel: 0 16px 40px rgba(20, 30, 60, 0.25);
+  --ui-shine: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}

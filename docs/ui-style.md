@@ -1,0 +1,147 @@
+# How the app looks: the style guide
+
+For whoever adds or changes something players see. The approved screens are on the owner's canvas,
+[Games UI rework](https://claude.ai/artifact/GeiV5mbTFCLXJK8BX8Cg1Z) (an agent in a session of the owner reads it with the
+claude-artifacts tools); why it is as it is stands in [the design](superpowers/specs/2026-12-23-ui-rework-design.md), what each
+screen does in [its second part](superpowers/specs/2026-12-23-ui-rework-screens.md).
+
+To see every part in all its states: run the app in development and open **`/dev/ui`**.
+
+## What it looks like
+
+Lively and a bit playful, not like an ordinary app. Buttons stand up from the page and go down when pressed; surfaces have
+a soft gradient, lighter at the top; Pim turns up where he adds something. At the same time there is little on the screen at
+once: the game or the next thing to do is the largest, everything rarely needed is behind More.
+
+| Do | Don't |
+|---|---|
+| One gold button on a screen: the thing most players want next | Several gold buttons side by side |
+| Raised buttons with an icon, and text where there is room | Flat text links as buttons, boxes in boxes |
+| Rarely used things in More | A row of six icons nobody can tell apart |
+| Free space around the board | A bar, a hint or a status line that takes room from the board |
+| A control as wide as it needs to be | A slider or a button across a whole desktop |
+
+## Colours
+
+All of them are variables in `web/src/styles/tokens.css`, and only there: no component has a colour code of its own.
+
+| For | Variables |
+|---|---|
+| Text | `--ui-text`; sentences below a title `--ui-text-2`; small print and units `--ui-muted` |
+| Text and icons that mean something | `--ui-accent-text` (the thing to do or chosen), `--ui-ok-text`, `--ui-info-text`, `--ui-danger-text`, `--ui-help-text` (what explains) |
+| Fills | `--ui-accent`, with `--ui-on-accent` on it. Never as the colour of text: it cannot be read on light |
+| Page | `--ui-bg` |
+| Raised (buttons) | `--ui-raised-top`, `-bottom`, `-line`, on `--ui-edge` |
+| Gold (the main button, the open tab) | `--ui-gold-top`, `-bottom`, `-line`, `-edge` |
+| Red (only what cannot be undone) | `--ui-red-top`, `-bottom`, `-line`, with `--ui-on-danger` |
+| Card | `--ui-card-top`, `-bottom`, `-line`; the one that matters most `--ui-card-lit-top`, `-bottom` |
+| Panel (dialog, menu, drawer, message) | `--ui-panel-top`, `-bottom`, `-line`, over `--ui-veil` |
+| Sunken (field, groove of a switch) | `--ui-sunken` |
+| The line about the connection | `--ui-note-…` |
+| Difficulty | `--ui-tier-1` Easy to `--ui-tier-5` Master, unlit `--ui-off` |
+| Stars and badges | `--ui-star`, `--ui-star-tip` (with a tip: silver), `--ui-badge`, `--ui-badge-top` |
+
+Text needs 4.5 : 1 on whatever it stands on; `web/src/styles/tokens.test.ts` checks every pair. A new surface or text colour is
+added there too. A colour never says something alone: there is an icon, a shape or a word with it.
+
+**Light** is other values of the same variables. A component has no rule of its own for light. Pictures of levels show the
+light board there.
+
+## Type, spacing, corners, shadows
+
+- The device's own font. Sizes: `--ui-f-small` 14, `--ui-f` 16, `--ui-f-card` 18, `--ui-f-dialog` 22, `--ui-f-page` 27 px. Nothing that has to
+  be read is smaller than 14, except the names under icons (13).
+- Weights: 500 for sentences, 600 for labels, 700 for a card's title and numbers, 800 for the title of a page or dialog.
+- Numbers that change have digits of equal width (`font-variant-numeric: tabular-nums`).
+- Space: `--ui-s1` to `--ui-s6` (4, 8, 12, 16, 20, 28 px). Between cards on a phone 14 to 16, on larger screens 20.
+- Corners: `--ui-r-tile` 14 for tiles and square buttons, `--ui-r-card` 20, `--ui-r-panel` 24, `--ui-r-round` for pills and round buttons.
+- A raised thing: gradient, 1 px line, `0 4px 0` edge (cards 5 px), `--ui-shadow`, `--ui-shine`.
+- What can be pressed is at least `--ui-tap` (44 px) high and wide.
+
+## Layouts
+
+| Layout | When | Tabs |
+|---|---|---|
+| `phone` | narrower than 600 px | at the bottom |
+| `phone-side` | wider than high, lower than 500 px | at the left edge |
+| `tablet` | 600 to 999 px | at the bottom |
+| `tablet-side` | 1000 to 1279 px | in the bar on top |
+| `desktop` | from 1280 px | in the bar on top |
+
+`web/src/shared/layout.ts` alone decides: `layout()` for pages, `playLayout()` for play areas and editors (with touch never
+`desktop`; with a mouse `desktop` from 1000 px). In CSS the same stands on `<html>`: `[data-layout="phone"]`, `[data-play="desktop"]`. A
+component has no `@media (max-width: …)`; if it depends on its own width, it uses a container query.
+
+Two columns in `tablet-side` and `desktop`, one elsewhere. The smallest phone is 360 × 640.
+
+## Rules
+
+1. **Nothing moves because of a text.** What changes sits in a box of fixed size (`FixedValue`); a longer text gets smaller.
+2. **Back is always visible**, top left, in every layout and for either hand.
+3. **Opening something never loses the level.** Settings, Achievements and Leaderboard lie over it.
+4. **Messages lie over the board** as a bubble at their button, can be closed, and come back with that button.
+5. **Controls are not stretched** to fill a large screen.
+6. **Players without a username do not exist for others**: in no list, no place, no count.
+7. **Light is only other values.**
+8. **Holidays follow the recipe** below and cover no button and no number.
+9. **Reduced motion**: nothing moves by itself; things appear or fade in.
+10. **Readable and reachable**: contrast, 44 px, keyboard with a visible focus, names for screen readers.
+11. **No `alert`, no `confirm`**: `ask()`.
+12. **Every new thing is heard**: a button taps by itself; `data-sfx` where it opens, closes or toggles ([audio.md](audio.md)).
+13. **English and German** for every text.
+
+And: **share.** What a second game or page needs moves to `web/src/shared/`. A shared component never asks which game it is in;
+the game hands over its words, colours, pictures or a component for a slot.
+
+## Motion
+
+- A button goes down in `--ui-t-press`. Menus, dialogs and messages come in `--ui-t-in`, rewards pop with `--ui-ease-pop`.
+- Things in a list may come one after the other, 40 ms apart, no more than ten of them.
+- What moves by itself (Pim bobbing, a dot that waits) is small and slow, and never next to what has to be read.
+- Every file with an `animation` has a `prefers-reduced-motion` part that takes the movement out and leaves the end state.
+
+## Holidays
+
+The recipe, the same for every holiday and page:
+
+1. one thing on the edge of the first card;
+2. one thing behind the page (`shared/Festive.tsx`), less of it behind a board;
+3. a card in the holiday's colour for its levels;
+4. Pim in his outfit;
+5. in a level only the board is dressed up.
+
+All of it is off when the player turned decorations off in the settings.
+
+## Words
+
+- Short and plain; say what the player can do now. "This level didn't load" and "Try again", not what went wrong inside.
+- A button says what it does: "Share for good", not "OK". A question's two buttons can be understood without reading the text.
+- No exclamation marks except for something won. No blame.
+- English and German in the same commit (`createI18n`). German is up to half as long again: look at it.
+
+## Parts
+
+One heading for each file in `web/src/shared/ui/` and `web/src/shared/page/` (a test checks it).
+
+## Adding something
+
+**A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and
+for an empty list; the route in `App.tsx`; a way to it that players find.
+
+**A game**: its colours, words, pictures and badges, its board, and only the views no other game has. Everything else comes
+from `web/src/shared/`. See [game-frame.md](game-frame.md).
+
+**A holiday**: the five points of the recipe, in every game.
+
+**A part**: its file and CSS (classes start with `ui-`), its test, a heading here, a section on `/dev/ui`.
+
+## Before you are done
+
+- [ ] The five layouts, and 360 × 640
+- [ ] Dark and light
+- [ ] German, and the longest values (`1:23:45`, 10,000 moves, a name of 60 letters)
+- [ ] Reduced motion
+- [ ] Keyboard alone: reach everything, see where you are, Escape closes what is on top
+- [ ] No connection, an empty list, a slow answer
+- [ ] A holiday (`?holiday=christmas` or the testing options)
+- [ ] Heard, and quiet where it makes its own sound

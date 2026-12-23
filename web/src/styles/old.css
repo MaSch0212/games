@@ -1,0 +1,19 @@
+/*
+ * The styles from before the new look (docs/ui-style.md), all in one cascade layer: a style outside of it wins over
+ * them, however specific they are. A sheet leaves this list when the last page that uses it has moved.
+ */
+@layer old;
+@import './shared.css' layer(old);
+@import './game.css' layer(old);
+@import './hub.css' layer(old);
+@import './home.css' layer(old);
+@import './settings.css' layer(old);
+@import './editor.css' layer(old);
+@import './leaderboard.css' layer(old);
+@import './achievements.css' layer(old);
+@import './daily.css' layer(old);
+@import './bubbles.css' layer(old);
+@import './hive.css' layer(old);
+@import './light.css' layer(old);
+@import './holiday.css' layer(old);
+@import './stats.css' layer(old);

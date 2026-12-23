@@ -21,6 +21,10 @@ such setting: when adding or upgrading a module in `server/go.mod`, choose a ver
 Sound effects and music: read `docs/audio.md` before adding or changing a sound (one style for the whole app, every file
 levelled alike, sources CC0 only).
 
+The look: read `docs/ui-style.md` before adding or changing anything players see. Use its variables and the shared parts
+(`web/src/shared/ui/`, `web/src/shared/page/`); a new part goes into the guide and onto `/dev/ui` in the same commit. The approved
+designs and the plan behind them: `docs/superpowers/specs/2026-12-23-ui-rework-design.md`.
+
 **Every new feature is heard.** A new button gets the interface's tap by itself (`uiSoundFor` in
 `web/src/shared/audio.ts`); give it `data-sfx` when it opens, closes or toggles something, or when it plays its own
 sound (then `data-sfx="none"`). A new Crates tile or move event, or a new Bubbles special or shot result, needs its line in

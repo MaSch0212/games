@@ -30,20 +30,8 @@ import { HolidayGamePage as HiveHolidayGamePage } from './hive/game/HolidayGameP
 import { LegacyGamePage as HiveLegacyGamePage } from './hive/game/LegacyGamePage';
 import { EditorPage as HiveEditorPage } from './hive/editor/EditorPage';
 import { OwnGamePage as HiveOwnPage, SharedGamePage as HiveSharedPage } from './hive/game/WorkshopGamePage';
-import './styles/shared.css';
-import './styles/game.css';
-import './styles/hub.css';
-import './styles/home.css';
-import './styles/settings.css';
-import './styles/editor.css';
-import './styles/leaderboard.css';
-import './styles/achievements.css';
-import './styles/daily.css';
-import './styles/bubbles.css';
-import './styles/hive.css';
-import './styles/light.css';
-import './styles/holiday.css';
-import './styles/stats.css';
+import './styles/old.css';
+import './styles/tokens.css';
 
 
 // Crates' former addresses (shared links, bookmarks, a saved home screen icon) lead to the same page under /crates,
