@@ -156,7 +156,7 @@ test('an outer row or column of nothing but wall is cropped; one with an emitter
   expect(crop(['#####', ' @$.#', '#####']).left).toBe(0); // open at the edge
 });
 
-test('cropped, the room fills the board place with tiles up to 84 px, and a tap still finds its cell', () => {
+test('cropped, the room fills the board place with tiles up to 84 px', () => {
   const at = (w: number, h: number) => {
     const { ctx } = fakeContext(), canvas = document.createElement('canvas'), stage = document.createElement('div');
     canvas.getContext = (() => ctx) as any;
@@ -164,11 +164,23 @@ test('cropped, the room fills the board place with tiles up to 84 px, and a tap 
     const r = createRenderer(canvas, stage, { crop: true });
     const L = parseLevel(['#####', '#@$.#', '#####']);
     r.load(L, L.start, { intro: false });
-    return { r, L };
+    return r.geometry().tile;
   };
-  expect(at(390, 700).r.geometry().tile).toBe(84); // 390 / (5 - 0.86) = 94, but 84 at most
-  const { r, L } = at(300, 700);
-  expect(r.geometry().tile).toBe(72); // 300 / 4.14
-  const p = r.player();
-  expect(r.cellAt(p.x, p.y)).toBe(L.start.p);
+  expect(at(390, 700)).toBe(84); // 390 / (5 - 0.86) = 94, but 84 at most
+  expect(at(300, 700)).toBe(72); // 300 / 4.14
+});
+
+test('with a view, the canvas is as large as the stage and the level lies where the caller says', () => {
+  const { ctx } = fakeContext(), canvas = document.createElement('canvas'), stage = document.createElement('div');
+  canvas.getContext = (() => ctx) as any;
+  Object.defineProperties(stage, { clientWidth: { value: 390 }, clientHeight: { value: 700 } });
+  let view = { tile: 32, x: 40, y: 200 };
+  const r = createRenderer(canvas, stage, { view: () => view }), L = parseLevel(['#####', '#@$.#', '#####']);
+  r.load(L, L.start, { intro: false });
+  expect(r.geometry().tile).toBe(32);
+  const before = r.player();
+  view = { tile: 32, x: 50, y: 180 };
+  r.place();
+  const now = r.player();
+  expect([now.x - before.x, now.y - before.y]).toEqual([10, -20]);
 });

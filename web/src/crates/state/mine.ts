@@ -128,9 +128,9 @@ export function createMine(storage?: Storage, fetcher: () => typeof fetch = () =
       changed();
       return true;
     },
-    /** Shares the level with everyone, for good. Needs a solution, the network and an account. */
-    async publish(id: string, author: string): Promise<PublishResult> {
-      const l = levels[at(id)];
+    /** Shares the level with everyone, for good (`name`: under another name than before). Needs a solution, the network and an account. */
+    async publish(id: string, author: string, name?: string): Promise<PublishResult> {
+      const own = levels[at(id)], l = own && { ...own, name: name?.trim() || own.name };
       if (!l || l.deleted || l.check?.status !== 'ok') return 'refused';
       if (l.publishedAt) return 'ok';
       if (!signedIn()) return 'signin';

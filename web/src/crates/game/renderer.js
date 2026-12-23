@@ -39,7 +39,8 @@ export function cropOf(L, inside) {
 
 /**
  * Draws a level on `canvas`, sized to fit `stage`. Does nothing visible without a 2D context. `opts.crop`: outer walls that hold nothing are cropped, and the room
- * fills the stage (its shadow runs over the edge). `opts.onFrame(ms)` is
+ * fills the stage (its shadow runs over the edge). `opts.view()`: the canvas is as large as the stage and the caller says where the level lies in it, as
+ * { tile, x, y }: a tile's size and the level's upper left corner, in CSS pixels (the editor: it moves and zooms); after a change it calls place(). `opts.onFrame(ms)` is
  * called after every frame drawn: the page times its own small animations by the board's frames, so that the screen
  * is not updated more often than the board is.
  */
@@ -150,10 +151,12 @@ function computeJoins() {
 
 // The parts of the board that never change: floor, wall shadows and walls, with a soft shadow under the whole room.
 function paintBackground() {
+  const old = bg;
   bg = null;
   if (!ctx) return;
   const dpr = pixelRatio();
-  const c = document.createElement('canvas');
+  // while the level is moved this is drawn for every frame: always on the same canvas (setting its size clears it)
+  const c = opts.view && old ? old : document.createElement('canvas');
   c.width = canvas.width; c.height = canvas.height;
   const g = c.getContext('2d');
   if (!g) return;
@@ -538,6 +541,16 @@ function clipBox(g) { if (opts.crop) { g.beginPath(); g.roundRect(...box); g.cli
 
 function resize() {
   if (!L) return;
+  if (opts.view) {
+    const v = opts.view(), dpr = pixelRatio(), w = Math.round(stage.clientWidth * dpr), h = Math.round(stage.clientHeight * dpr);
+    tile = v.tile; ox = v.x; oy = v.y;
+    pad = Math.round(tile * 0.35);
+    box = [0, 0, tile * L.w, tile * L.h, 0];
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    paintBackground();
+    draw();
+    return;
+  }
   const c = opts.crop ? cropOf(L, inside) : { left: 0, right: 0, top: 0, bottom: 0 }, margin = opts.crop ? 0 : 0.7;
   const across = L.w - c.left - c.right, down = L.h - c.top - c.bottom;
   const fit = Math.floor(Math.min(stage.clientWidth / (across + margin), stage.clientHeight / (down + margin)));
@@ -1263,13 +1276,8 @@ function drawConfetti(tNow) {
     /** Shows a tip (null hides it). */
     setTip(v) { tip = v; kick(); },
     win(stars) { won = true; wonT0 = now() + (anim ? anim.dur : 0); if (!REDUCED) spawnConfetti(stars); paintHalo(); kick(); },
-    /** The cell under a point in client coordinates, or -1. */
-    cellAt(clientX, clientY) {
-      if (!L) return -1;
-      const r = canvas.getBoundingClientRect();
-      const x = Math.floor((clientX - r.left - ox) / tile), y = Math.floor((clientY - r.top - oy) / tile);
-      return x >= 0 && y >= 0 && x < L.w && y < L.h ? y * L.w + x : -1;
-    },
+    /** `opts.view` gives another place now: draws the level there. */
+    place: resize,
     /** The size of a tile and the margin around the board, in CSS pixels. */
     geometry: () => ({ tile, pad }),
     /**

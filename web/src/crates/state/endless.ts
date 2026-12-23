@@ -30,14 +30,13 @@ const spawnWorker = (): WorkerLike => new Worker(new URL('../workers/endless-wor
 // Each worker tries independently, so several of them find a hard level sooner. One core is left to the page.
 const WORKERS = Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 2) - 1));
 
-export type GenParams = EndlessSettings & { w?: number; h?: number };
 /** What the generator returns (core/endless-gen.js generateLevel). */
 export type Generated = { rows: string[]; par: number; pushes: number; score: number; tier: number; label: string; used: string[]; exact: boolean };
 export type RawJob = { promise: Promise<Generated | null>; cancel(): void };
 
 // The first level that hits the target wins; if none does, the closest one (then the higher score, for hard targets).
 // Not stored anywhere: the endless list adds what it gets (createEndless), the level editor puts it on its board.
-export function generateRaw(settings: GenParams, { budgetMs = 7000, spawn = spawnWorker, workers = WORKERS }: { budgetMs?: number; spawn?: () => WorkerLike; workers?: number } = {}): RawJob {
+export function generateRaw(settings: EndlessSettings, { budgetMs = 7000, spawn = spawnWorker, workers = WORKERS }: { budgetMs?: number; spawn?: () => WorkerLike; workers?: number } = {}): RawJob {
   // drawn once for all workers: otherwise "mixed" would drift to easy levels, which are found first
   const target: number = targetTier(Math.random, settings.difficulty);
   const running = new Set<WorkerLike>();
@@ -89,6 +88,13 @@ export function generateRaw(settings: GenParams, { budgetMs = 7000, spawn = spaw
   return { promise, cancel: () => finish(null) };
 }
 
+/** For a new level: a tier drawn from the range, then as the options say: a size within theirs that suits it (SIZES_BY_TIER), and the features. */
+export function settingsFor(range: TierRange, options: EndlessOptions, rng = Math.random): EndlessSettings {
+  const tier = tierIn(range, rng);
+  const size = SIZES[sizeIn(options.size!, SIZES_BY_TIER[tier - 1].map((s) => SIZES.indexOf(s)), rng)];
+  return { size, difficulty: DIFFICULTIES[tier], feats: [], mix: true, ...featuresFrom(options, FEATURES) };
+}
+
 export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawnWorker, workers = WORKERS) {
   type Store = { n: number; levels: LevelDef[]; range: TierRange; options: EndlessOptions };
   const read = (): Store => {
@@ -123,12 +129,7 @@ export function createEndless(storage?: Storage, spawn: () => WorkerLike = spawn
     return { promise: job.promise.then((gen) => (gen ? add(gen) : null)), cancel: job.cancel };
   }
 
-  /** "New level": a tier drawn from the range, then as the Options say: a size within theirs that suits it (SIZES_BY_TIER), and the features. */
-  const random = (rng = Math.random): EndlessSettings => {
-    const tier = tierIn(store.range, rng);
-    const size = SIZES[sizeIn(store.options.size!, SIZES_BY_TIER[tier - 1].map((s) => SIZES.indexOf(s)), rng)];
-    return { size, difficulty: DIFFICULTIES[tier], feats: [], mix: true, ...featuresFrom(store.options, FEATURES) };
-  };
+  const random = (rng = Math.random): EndlessSettings => settingsFor(store.range, store.options, rng);
 
   return {
     random,

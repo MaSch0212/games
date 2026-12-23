@@ -1,15 +1,19 @@
 // The editor's tiles: one character of the level format (core/engine.js) each, in groups for the palette, and how
 // placing one changes a cell.
+import type { ToolGroup } from '../../shared/edit/ToolSheet';
 import { t } from '../i18n';
 
-export const GROUPS: { label: string; tiles: string[] }[] = [
-  { label: 'ed.gBasics', tiles: ['#', ' ', '@', '$', '.'] },
-  { label: 'ed.gColours', tiles: ['A', 'B', 'C', 'a', 'b', 'c', 'p', 'q', 'r'] },
-  { label: 'ed.gFloors', tiles: ['~', 'O', '=', '_', ':', '%'] },
-  { label: 'ed.gMoving', tiles: ['^', 'v', '<', '>', 'n', 's', 'w', 'e', '/', '\\'] },
-  { label: 'ed.gDoors', tiles: ['x', 'y', 'z', 'X', 'Y', 'Z', 'I', 'J', 'K', 'E', 'F', 'G', 'f', 'g', 'h'] },
-  { label: 'ed.gTeleporters', tiles: ['1', '2', '3', '4', '5', '6'] },
-  { label: 'ed.gItems', tiles: ['k', 'H', 'm', 'U', 'D', 'L', 'R'] },
+type Columns = ToolGroup['columns'];
+/** Told apart by `side`: a panel at the side is narrower than one below the board. */
+const columns = (tablet: number, side?: number): Columns => ({ tablet, 'tablet-side': side, desktop: side });
+export const GROUPS: { id: string; tiles: string[]; columns: Columns }[] = [
+  { id: 'gBasics', tiles: ['#', ' ', '@', '$', '.'], columns: columns(3, 3) },
+  { id: 'gFloors', tiles: ['~', 'O', '=', '_', ':', '%'], columns: columns(3, 3) },
+  { id: 'gColours', tiles: ['A', 'B', 'C', 'a', 'b', 'c', 'p', 'q', 'r'], columns: columns(5) },
+  { id: 'gMoving', tiles: ['^', 'v', '<', '>', 'n', 's', 'w', 'e', '/', '\\'], columns: columns(5) },
+  { id: 'gDoors', tiles: ['x', 'y', 'z', 'X', 'Y', 'Z', 'I', 'J', 'K', 'E', 'F', 'G', 'f', 'g', 'h'], columns: columns(8) },
+  { id: 'gTeleporters', tiles: ['1', '2', '3', '4', '5', '6'], columns: columns(3, 3) },
+  { id: 'gItems', tiles: ['k', 'H', 'm', 'U', 'D', 'L', 'R'], columns: columns(4, 4) },
 ];
 export const TILES = GROUPS.flatMap((g) => g.tiles);
 
@@ -67,16 +71,70 @@ export function paint(rows: string[], x: number, y: number, tool: string): strin
   return out;
 }
 
-/** The rows at a new size: columns and rows are added (as walls) or taken away at the right and the bottom. */
-export function resize(rows: string[], w: number, h: number): string[] {
-  const out = rows.slice(0, h).map((r) => (r.length >= w ? r.slice(0, w) : r + '#'.repeat(w - r.length)));
-  while (out.length < h) out.push('#'.repeat(w));
-  return out;
-}
-
-export const MIN_SIZE = 3;
 export const MAX_W = 24;
 export const MAX_H = 20;
+const MIN = 3; // a cell and its walls
+
+/** From the first to the last column (or row). */
+type Span = [from: number, to: number];
+/**
+ * How far a room reaches: everything that is not a wall, with a wall on each side. A laser stands in a wall and needs none
+ * behind it. null: there are only walls. Of a room from before it had walls of its own all round, it may lie outside the rows.
+ */
+export function reach(rows: string[]): { x: Span; y: Span } | null {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  rows.forEach((row, y) => { for (let x = 0; x < row.length; x++) {
+    if (row[x] === '#') continue;
+    const wall = 'UDLR'.includes(row[x]) ? 0 : 1;
+    x0 = Math.min(x0, x - wall); x1 = Math.max(x1, x + wall); y0 = Math.min(y0, y - wall); y1 = Math.max(y1, y + wall);
+  } });
+  if (x1 < x0) return null;
+  while (x1 - x0 + 1 < MIN) { x0--; x1++; }
+  while (y1 - y0 + 1 < MIN) { y0--; y1++; }
+  return { x: [x0, x1], y: [y0, y1] };
+}
+const length = ([a, b]: Span) => b - a + 1;
+
+/** Where a tile may be placed that has walls round it: the room can be made that large, and no larger. */
+export function drawable(rows: string[]): { x: Span; y: Span } {
+  const r = reach(rows) ?? { x: [0, rows[0].length - 1] as Span, y: [0, rows.length - 1] as Span };
+  const along = ([a, b]: Span, most: number, now: number): Span => [Math.min(0, b - most + 2), Math.max(now - 1, a + most - 2)];
+  return { x: along(r.x, MAX_W, rows[0].length), y: along(r.y, MAX_H, rows.length) };
+}
+
+/** The columns from `x` and the rows from `y` on, as many as told; what was not there is wall. */
+const cut = (rows: string[], [x0, x1]: Span, [y0, y1]: Span) =>
+  Array.from({ length: y1 - y0 + 1 }, (_, y) => Array.from({ length: x1 - x0 + 1 }, (_, x) => rows[y + y0]?.[x + x0] ?? '#').join(''));
+
+/** New rows, and how many columns and rows came at the left and at the top (fewer than none: went). */
+export type Drawn = { rows: string[]; left: number; top: number };
+
+/**
+ * Places a tile on cell (x, y), which may lie outside the room: the room grows to it, with its walls, and shrinks to what is left when
+ * its edge becomes wall. The same rows when nothing changes; null when the room would be larger than it may be.
+ */
+export function draw(rows: string[], x: number, y: number, tool: string): Drawn | null {
+  const there = rows[y]?.[x] !== undefined, same = { rows, left: 0, top: 0 };
+  if (!there && tool === '#') return same;
+  // with the cell in it
+  const x0 = Math.min(0, x), y0 = Math.min(0, y);
+  const wide = there ? rows : cut(rows, [x0, Math.max(rows[0].length - 1, x)], [y0, Math.max(rows.length - 1, y)]);
+  const painted = paint(wide, x - x0, y - y0, tool);
+  if (painted === wide && there) return same;
+  const now = reach(painted) ?? { x: [x - x0 - 1, x - x0 + 1] as Span, y: [y - y0 - 1, y - y0 + 1] as Span }, before = reach(wide);
+  // (a room from before may have floor at its edge and be too large with its walls: it stays as it is there, but does not grow)
+  const fits = (s: Span, was: Span | undefined, most: number) => length(s) <= most || (!!was && length(s) <= length(was));
+  if (!fits(now.x, before?.x, MAX_W) || !fits(now.y, before?.y, MAX_H)) return null;
+  const inside = (s: Span, most: number, size: number): Span => (length(s) <= most ? s : [Math.max(0, s[0]), Math.min(size - 1, s[1])]);
+  const nx = inside(now.x, MAX_W, painted[0].length), ny = inside(now.y, MAX_H, painted.length);
+  return { rows: cut(painted, nx, ny), left: 0 - x0 - nx[0], top: 0 - y0 - ny[0] };
+}
+
+/** A level from elsewhere (Generate) as the editor would have made it: walls all round and no more. */
+export function trimmed(rows: string[]): string[] {
+  const sq = squared(rows), r = reach(sq);
+  return r && length(r.x) <= MAX_W && length(r.y) <= MAX_H ? cut(sq, r.x, r.y) : sq;
+}
 
 /** A new level: an empty room with the player in the middle. */
 export function emptyRoom(w = 9, h = 7): string[] {
@@ -84,15 +142,6 @@ export function emptyRoom(w = 9, h = 7): string[] {
     if (x === 0 || y === 0 || x === w - 1 || y === h - 1) return '#';
     return x === Math.floor(w / 2) && y === Math.floor(h / 2) ? '@' : ' ';
   }).join(''));
-}
-
-/** rows (a level no bigger than w x h) in the middle of a w x h room of walls. */
-export function centered(rows: string[], w: number, h: number): string[] {
-  const sq = squared(rows), x0 = Math.max(0, (w - sq[0].length) >> 1), y0 = Math.max(0, (h - sq.length) >> 1);
-  return Array.from({ length: h }, (_, y) => {
-    const r = sq[y - y0] ?? '';
-    return ('#'.repeat(x0) + r).padEnd(w, '#').slice(0, w);
-  });
 }
 
 /** Rows of equal width (levels from elsewhere may have short rows; the engine reads the missing cells as walls). */

@@ -400,9 +400,11 @@ earlier day stays playable; days to come are locked.
 ### Level editor
 
 `/crates/editor` (a new level) and `/crates/editor/<id>` (`web/src/crates/editor/`). Players draw with every tile
-of the game (the palette shows them drawn by the game's renderer), resize the room, undo and save. After every change
+of the game (the panel shows them drawn by the game's renderer), undo, redo and save. The room has no size to set
+(`tiles.ts` `draw`): it grows where one draws outside it, its walls come by themselves, and it shrinks when its edge
+becomes wall; 24 × 20 at most. Everything round the board is the frame the editors share (`web/src/shared/edit/`). After every change
 the level is checked in a web worker (`core/check.js`, `workers/check-worker.js`): whether it is complete, whether it
-can be solved, its best solution and its difficulty, rated like the shipped levels. "Best solution" plays the solution
+can be solved, its best solution and its difficulty, rated like the shipped levels. "Solution" plays the one
 with the fewest moves step by step, so authors can see whether there is a shorter way than the one they meant.
 
 - A level is saved on the device (`state/mine.ts`) and, when signed in, synced with the account: per level the newer
@@ -419,9 +421,8 @@ with the fewest moves step by step, so authors can see whether there is a shorte
   empty room shows it. Copies made before the mark existed get it when they are opened while they still have the
   layout of a campaign, endless or shared level.
 - "Generate" runs the endless-mode generator (`core/endless-gen.js`, through `generateRaw` in `state/endless.ts`) with a
-  difficulty and features, in the room size set in the editor (at least 6 × 6). The level replaces the board as one
-  undoable step. A big room gets about as much floor as the largest endless rooms, in its middle: more floor makes levels
-  the solver cannot rate in time.
+  range of difficulties and the size and features of Endless's options (`state/editor-gen.ts`, kept apart from
+  Endless's own). The level replaces the board as one undoable step.
 
 The server trusts the app's check (it has no solver); it only checks that a layout is plausible (known tiles, one
 player, at most 32 × 32).

@@ -1,4 +1,4 @@
-/* Level editor (/crates/editor): the board fills the window; the palette sits beside it on wide screens and below it
+/* The level editors of Bubbles and Hive before the shared frame (shared/edit): the board fills the window; the palette sits beside it on wide screens and below it
    on narrow ones */
 html:has(body.editor), body.editor { height: 100%; overflow: hidden; }
 body.editor {
@@ -42,16 +42,6 @@ body.editor header { max-width: 1100px; }
 .ed-save { justify-self: end; }
 .ed-save > button { min-width: 3.6rem; height: 3rem; font-size: 0.7rem; }
 
-/* width and height: one pill, like moves and best in the game */
-.ed-size { flex: none; font-size: 0.92rem; }
-.ed-size > span { display: inline-flex; align-items: center; gap: 0.1rem; padding: 0 0.3rem 0 0.75rem !important; }
-.ed-size b { color: var(--text); min-width: 1.5em; text-align: center; }
-.ed-size button { width: 2rem; height: 2rem; min-height: 0; padding: 0; border: 0; border-radius: 999px; background: transparent; box-shadow: none; font-size: 1.05rem; }
-.ed-size button:hover:not(:disabled) { background: var(--panel-hover); }
-.ed-size button:active:not(:disabled) { transform: none; box-shadow: none; }
-@media (pointer: coarse) { .ed-size button { width: 2.4rem; height: 2.4rem; } }
-@media (max-width: 360px) { .ed-size > span { padding-left: 0.55rem !important; padding-right: 0.15rem !important; } .ed-size button { width: 2.1rem; } }
-
 /* always two lines tall, empty or not, so problems appearing and going away do not move the board; more scroll */
 .ed-problems {
   flex: none; margin: 0; padding: 0; list-style: none; color: var(--danger-text); font-size: 0.85rem; line-height: 1.3;
@@ -67,10 +57,6 @@ body.editor header { max-width: 1100px; }
 .ed-palette { grid-area: palette; max-width: 100%; justify-self: stretch; }
 .ed-main > .playbar { grid-area: bar; }
 .ed-stage { flex: 1; min-height: 200px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.ed-board { position: relative; display: inline-block; line-height: 0; }
-.ed-grid { position: absolute; left: 0; top: 0; touch-action: none; cursor: crosshair; }
-.ed-grid.locked { cursor: default; }
-
 .ed-palette { display: flex; gap: 0.75rem; overflow-x: auto; padding: 0.15rem 0.1rem 0.4rem; flex: none; }
 .ed-group { flex: none; }
 .ed-group-name { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 0.25rem; white-space: nowrap; }
@@ -79,7 +65,6 @@ body.editor header { max-width: 1100px; }
 .ed-tile:hover:not(:disabled) { background: var(--panel-hover); }
 .ed-tile img { width: 100%; height: 100%; display: block; border-radius: 4px; pointer-events: none; }
 .ed-tile[aria-checked="true"] { outline: 2px solid var(--accent); outline-offset: 1px; background: var(--raised); }
-.ed-char { font-family: ui-monospace, monospace; font-weight: 700; }
 /* touch screens: bigger, still square tiles (buttons there are at least 44px high) */
 @media (pointer: coarse) {
   .ed-tiles { grid-template-rows: repeat(2, 44px); grid-auto-columns: 44px; }
@@ -95,11 +80,7 @@ body.editor header { max-width: 1100px; }
   .ed-tiles { grid-template-columns: repeat(5, 44px); grid-auto-rows: 44px; }
 }
 
-/* the solution: where it is above its buttons */
-.ed-solution { gap: 0.35rem; }
-.ed-counter { align-self: center; color: var(--muted); font-size: 0.85rem; }
-.ed-solution .grp > button { min-width: 3.5rem; }
-.grp > button.ed-playing.on, .grp > button.ed-toggle.on { background: linear-gradient(180deg, #ffc768, var(--accent)); color: #1a1300; }
+.grp > button.ed-toggle.on { background: linear-gradient(180deg, #ffc768, var(--accent)); color: #1a1300; }
 
 .publish-dialog { text-align: left; }
 .publish-dialog h2 { text-align: center; }
