@@ -4,6 +4,7 @@
 // on from the time it was set to, so a countdown runs. It is honoured only on localhost and the Vite dev server.
 // The decorations only ever change looks: box colours, targets and tiles stay as they are.
 import { createSignal } from 'solid-js';
+import { onClockSkew, realNow } from './clock';
 import { easterSunday as easterDate, holidayDays as holidayDates } from '../crates/core/holidays.js';
 
 export type HolidayId = 'christmas' | 'newyear' | 'easter' | 'carnival' | 'valentine' | 'halloween' | 'aprilfools';
@@ -93,14 +94,15 @@ function readShift(): number {
 }
 
 const [shift, setShift] = createSignal(readShift());
-/** Now, as the holidays see it (the real time unless a preview shifted it). */
-export const clockNow = () => new Date(Date.now() + shift());
+/** Now, as the holidays see it (the real time, a wrong device clock put right, unless a preview shifted it). */
+export const clockNow = () => (shift() ? new Date(Date.now() + shift()) : realNow());
 /** Whether a preview shifted the clock. */
 export const clockShifted = () => shift() !== 0;
 
 const [today, setToday] = createSignal(clockNow());
 /** Now, refreshed every minute (enough for the holidays; a countdown keeps its own time). */
 export const now = today;
+onClockSkew(() => { setToday(clockNow()); applyHoliday(); });
 
 function readOn(): boolean {
   try { return localStorage.getItem(OFF) !== 'off'; } catch { return true; }
@@ -154,10 +156,16 @@ export function applyHoliday() {
   el.classList.toggle('christmas-days', h === 'christmas' && christmasDays(today()));
 }
 
-/** Keeps the date current and <html> marked (applyHoliday). */
+/** Keeps the date current and <html> marked (applyHoliday): every minute, right after midnight, and when the app is looked at again. */
 export function watchHoliday() {
   applyHoliday();
-  setInterval(() => { setToday(clockNow()); applyHoliday(); }, 60 * 1000);
+  const tick = () => { setToday(clockNow()); applyHoliday(); };
+  const wait = () => {
+    const d = clockNow(), midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - d.getTime();
+    setTimeout(() => { tick(); wait(); }, Math.min(60 * 1000, midnight + 50));
+  };
+  wait();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); }); // timers sleep with the device
   // the switch in another tab
   window.addEventListener('storage', (e) => { if (e.key === OFF) { setOn(readOn()); applyHoliday(); } });
 }

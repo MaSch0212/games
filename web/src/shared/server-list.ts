@@ -1,6 +1,7 @@
 // A list of levels the server makes (daily challenges, holiday levels): the server's latest answer, kept on the device
 // so the levels play offline too. Each game with levels has two of them (docs/game-frame.md).
 import { createSignal } from 'solid-js';
+import { noteServerTime } from './clock';
 
 export type ListState = 'idle' | 'loading' | 'ok' | 'offline';
 
@@ -23,6 +24,7 @@ export function createServerList<T>(url: string, key: string, valid: (x: unknown
       setState('loading');
       try {
         const res = await fetch(url, { cache: 'no-store' });
+        noteServerTime(res);
         const body = res.ok ? await res.json() : null;
         if (!Array.isArray(body?.levels)) { setState('offline'); return; }
         const levels = (body.levels as unknown[]).filter(valid);

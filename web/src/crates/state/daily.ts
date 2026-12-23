@@ -2,6 +2,7 @@
 // The last list from the server is kept on the device, so they play offline too. "Today" is the date on this device: a
 // challenge solved on its own date counts as on time, one solved later as late.
 import { createSignal } from 'solid-js';
+import { noteServerTime, realNow } from '../../shared/clock';
 import { addDays, mondayOf } from '../core/dates.js';
 import type { LevelDef } from './types';
 
@@ -42,6 +43,7 @@ export function refreshDaily(): Promise<void> {
     setState('loading');
     try {
       const res = await fetch('/api/daily', { cache: 'no-store' });
+      noteServerTime(res);
       const body = res.ok ? await res.json() : null;
       if (!Array.isArray(body?.levels)) { setState('offline'); return; }
       const levels = body.levels.filter(isDaily);
@@ -57,8 +59,8 @@ export function refreshDaily(): Promise<void> {
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** The date on this device, 'YYYY-MM-DD'. */
-export function localToday(now = new Date()): string {
+/** The date where the player is, 'YYYY-MM-DD' (a wrong device clock put right by the server's). */
+export function localToday(now = realNow()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
