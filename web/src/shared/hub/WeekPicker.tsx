@@ -1,12 +1,12 @@
 // Which week of daily challenges is shown: the week before and after at the sides, all of them behind the button in the
 // middle. Each says how many of its days are solved.
-import { createSignal, For, Show } from 'solid-js';
+import { createSignal, Show } from 'solid-js';
 import { formatDateRange } from '../../crates/dates';
 import { addDays } from '../../crates/core/dates.js';
 import { Icon } from '../Icon';
 import { layout } from '../layout';
 import { Button } from '../ui/Button';
-import { Menu, MenuItem } from '../ui/Menu';
+import { Menu, MenuItem, MenuList } from '../ui/Menu';
 import { t } from './daily-strings';
 import './week-picker.css';
 
@@ -40,13 +40,13 @@ export function WeekPicker(props: { weeks: WeekChoice[]; value: string; year: st
       <Show when={open()}>
         {(anchor) => (
           <Menu anchor={anchor()} label={t('pick')} class="ui-weeks-menu" width={300} onClose={() => setOpen(null)}>
-            <For each={props.weeks}>
-              {(w) => (
-                <MenuItem checked={w.monday === props.value} hint={t('of7', { n: w.solved })} onClick={() => props.onPick(w.monday)}>
-                  <span>{weekName(w.monday, props.year)}<Show when={prize(w)}>{(p) => <> <Icon name={p().icon} class="ui-i ui-weeks-prize" label={p().text} /></>}</Show></span>
+            <MenuList each={props.weeks}>
+              {(w, place) => (
+                <MenuItem checked={w().monday === props.value} place={place()} hint={t('of7', { n: w().solved })} onClick={() => props.onPick(w().monday)}>
+                  <span>{weekName(w().monday, props.year)}<Show when={prize(w())}>{(p) => <> <Icon name={p().icon} class="ui-i ui-weeks-prize" label={p().text} /></>}</Show></span>
                 </MenuItem>
               )}
-            </For>
+            </MenuList>
           </Menu>
         )}
       </Show>

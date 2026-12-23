@@ -1,6 +1,6 @@
 // A menu at the button that opened it: below it, above where there is no room. For rarely used things (More), for a
 // choice from many (sorting) and, with role="dialog", for a few settings at a button (a filter).
-import { createContext, createEffect, createSignal, onCleanup, onMount, Show, useContext, type JSX } from 'solid-js';
+import { batch, createContext, createEffect, createMemo, createSignal, For, onCleanup, onMount, Show, useContext, type JSX } from 'solid-js';
 import { Portal } from 'solid-js/web';
 import { layout, playLayout } from '../layout';
 import { Button } from './Button';
@@ -52,11 +52,12 @@ function Body(props: MenuProps) {
   onMount(() => {
     place();
     // it stays at its button when the page moves under it
-    addEventListener('resize', place); addEventListener('scroll', place, true);
+    const moved = (e: Event) => { if (!el.contains(e.target as Node)) place(); }; // not when only its own list scrolls
+    addEventListener('resize', place); addEventListener('scroll', moved, true);
     // and when what is in it grows
     const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(place);
     ro?.observe(el);
-    onCleanup(() => { ro?.disconnect(); removeEventListener('resize', place); removeEventListener('scroll', place, true); });
+    onCleanup(() => { ro?.disconnect(); removeEventListener('resize', place); removeEventListener('scroll', moved, true); });
   });
   // a turned device: its button is elsewhere (once that is drawn; not if the menu has closed until then)
   let open = true;
@@ -90,14 +91,54 @@ function Body(props: MenuProps) {
 export const Menu = (props: MenuProps) => <Portal><Body {...props} /></Portal>;
 
 /** One thing in a menu; choosing it closes the menu. `hint`: small, behind it (a key, a number); `checked`: one of a choice. */
-export function MenuItem(props: { icon?: string; children: JSX.Element; hint?: string; red?: boolean; disabled?: boolean; checked?: boolean; href?: string; state?: unknown; sfx?: string; onClick?: () => void }) {
+export function MenuItem(props: { icon?: string; children: JSX.Element; hint?: string; red?: boolean; disabled?: boolean; checked?: boolean; place?: [number, number]; href?: string; state?: unknown; sfx?: string; onClick?: () => void }) {
   const close = useContext(Close);
   const pick = () => { const act = props.onClick; close(); act?.(); }; // closed first: the focus is back before the next thing opens
   return (
-    <Button class={`ui-menu-item ${props.red ? 'ui-menu-red' : ''}`.trim()} role={props.checked === undefined ? 'menuitem' : 'menuitemradio'} checked={props.checked}
+    <Button class={`ui-menu-item ${props.red ? 'ui-menu-red' : ''}`.trim()} role={props.checked === undefined ? 'menuitem' : 'menuitemradio'} checked={props.checked} place={props.place}
       icon={props.icon} disabled={props.disabled} href={props.href} state={props.state} sfx={props.sfx} onClick={pick}>
       {props.children}<Show when={props.hint}> <span class="ui-menu-hint">{props.hint}</span></Show>
     </Button>
+  );
+}
+
+const ROW = 60, MORE = 8; // px: an item and the gap below it (menu.css); how many are drawn beyond those in view
+/** Items that grow in number without end (weeks): only those near the ones in view are drawn, and the one with the focus. `place` goes to its MenuItem. */
+export function MenuList<T>(props: { each: T[]; children: (item: () => T, place: () => [number, number]) => JSX.Element }) {
+  let box!: HTMLDivElement;
+  const [from, setFrom] = createSignal(0), [to, setTo] = createSignal(20), [held, setHeld] = createSignal(0);
+  const room = () => box.closest<HTMLElement>('.ui-menu-in')!;
+  const look = () => {
+    const { scrollTop, clientHeight } = room(), focused = box.querySelector<HTMLElement>(':focus'), first = Math.floor(scrollTop / ROW);
+    batch(() => { setFrom(Math.max(0, first - MORE)); setTo(first + Math.ceil((clientHeight || 340) / ROW) + MORE); });
+    if (focused && document.activeElement !== focused && focused.isConnected) focused.focus({ preventScroll: true }); // moved among the others, it loses it
+  };
+  onMount(() => {
+    const el = room();
+    look();
+    el.addEventListener('scroll', look, { passive: true });
+    onCleanup(() => el.removeEventListener('scroll', look));
+  });
+  const drawn = createMemo(() => {
+    const n = props.each.length, a = Math.min(from(), n), b = Math.min(to(), n), h = held();
+    const all = Array.from({ length: b - a }, (_, i) => a + i);
+    return h >= n || (h >= a && h < b) ? all : h < a ? [h, ...all] : [...all, h];
+  });
+  const key = (e: KeyboardEvent) => {
+    const at = e.key === 'ArrowLeft' || e.key === 'ArrowRight' ? null : stepTo(e.key, held(), props.each.length);
+    if (at === null) return;
+    e.preventDefault(); e.stopPropagation(); // the menu's own keys know only what is drawn
+    const el = room(), top = at * ROW, bottom = top + ROW + 18;
+    if (top < el.scrollTop) el.scrollTop = top; else if (bottom > el.scrollTop + el.clientHeight) el.scrollTop = bottom - el.clientHeight;
+    look();
+    box.querySelector<HTMLElement>(`[data-at="${at}"] .ui-menu-item`)?.focus({ preventScroll: true });
+  };
+  return (
+    <div class="ui-menu-list" role="none" ref={box} style={{ height: `${props.each.length * ROW - 12}px` }} onKeyDown={key}>
+      <For each={drawn()}>
+        {(i) => <div class="ui-menu-row" role="none" data-at={i} style={{ top: `${i * ROW}px` }} on:focusin={() => setHeld(i)}>{props.children(() => props.each[i], () => [i + 1, props.each.length])}</div>}
+      </For>
+    </div>
   );
 }
 

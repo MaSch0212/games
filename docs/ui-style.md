@@ -208,7 +208,7 @@ icon. One stop alone is a range too. The ring of the keyboard lies round the han
 
 At the button that opens it, for what is rarely needed (More) and for one choice from many (`checked`). Items are `MenuItem`, groups are
 parted by `MenuLine`. A few settings at a button (a filter): the same with `role="dialog"`. On a phone too: a menu, not a drawer, for
-up to about eight items. Its button gets a gold line and stays as bright as it is, a tap on it closes the menu again. It opens below its button, else above, else beside it, and goes along when the device is turned.
+up to about eight items. One that grows without end (the weeks): `MenuList` in it, which draws only what is in view. Its button gets a gold line and stays as bright as it is, a tap on it closes the menu again. It opens below its button, else above, else beside it, and goes along when the device is turned.
 Over a board it takes `veil={false}`: the board stays as bright as it is, and a tap beside the menu still only closes it.
 
 ### `Drawer`
