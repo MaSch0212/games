@@ -1,0 +1,18 @@
+import { render } from '@solidjs/testing-library';
+import { expect, test } from 'vitest';
+import { fitScale, FixedValue } from './FixedValue';
+
+test('a longer value gets smaller, never bigger', () => {
+  expect(fitScale(60, 60)).toBe(1);
+  expect(fitScale(60, 30)).toBe(1);
+  expect(fitScale(60, 80)).toBeCloseTo(0.75);
+  expect(fitScale(0, 80)).toBe(1); // not laid out yet
+});
+
+test('only the value is read out', () => {
+  const { container } = render(() => <FixedValue value="1:23:45" usual="59:59" />);
+  const usual = container.querySelector('[aria-hidden="true"]')!;
+  expect(usual.textContent).toBe('59:59');
+  usual.remove();
+  expect(container.textContent).toBe('1:23:45');
+});

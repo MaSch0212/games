@@ -130,6 +130,24 @@ least, never the only way out). `shape`: `pill` (icon beside text), `tile` (icon
 alone, needs `label`). With `href` it is a link. `popup` and `expanded` for one that opens a menu or dialog; `pressed` for a tool that
 stays on. A whole card that leads somewhere is a `Card`, not a button.
 
+### `Card`
+
+What belongs together. `lit` for the one that matters most on the page (at most one). With `href` the whole card is the link; then it
+holds no other button. Cards do not lie in cards: inside, use space or a line.
+
+### `Signs`
+
+`TierBars` (difficulty), `Stars`, `Badges`: always these, never a game's own. The names come from the game; the badges are handed
+over by name only when earned, the harder one second.
+
+### `FixedValue`
+
+Every value that changes while it is looked at. `usual` is the longest common one ("59:59", "9,999"); a longer one is drawn smaller.
+
+### `Progress`
+
+How far something is, with a `label`. Beside it stands the number ("59 of 710"), the bar alone is not enough.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and

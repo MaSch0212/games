@@ -1,0 +1,14 @@
+.ui-card {
+  --edge: var(--ui-edge);
+  position: relative; box-sizing: border-box; display: block; min-width: 0;
+  padding: var(--ui-s4) var(--ui-s4) var(--ui-s5);
+  color: var(--ui-text); font-size: var(--ui-f); line-height: 1.45; text-decoration: none;
+  background: linear-gradient(var(--ui-card-top), var(--ui-card-bottom));
+  border: 1px solid var(--ui-card-line); border-radius: var(--ui-r-card);
+  box-shadow: 0 5px 0 var(--edge), var(--ui-shadow-card), var(--ui-shine);
+}
+.ui-card-lit { background: linear-gradient(var(--ui-card-lit-top), var(--ui-card-lit-bottom)); }
+.ui-card-link { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--ui-t-press), box-shadow var(--ui-t-press), filter var(--ui-t-press); }
+.ui-card-link:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--edge), var(--ui-shine); }
+.ui-card-link:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
+@media (hover: hover) { .ui-card-link:hover { filter: brightness(1.05); } }

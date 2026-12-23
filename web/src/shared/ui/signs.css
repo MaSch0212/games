@@ -1,0 +1,17 @@
+.ui-tiers { display: inline-flex; align-items: flex-end; gap: 2px; height: var(--h); flex: none; }
+.ui-tiers i { width: 3px; height: calc(var(--h) * (0.25 + var(--n) * 0.15)); border-radius: 1px; background: var(--ui-off); }
+.ui-tiers[data-tier="1"] .ui-on { background: var(--ui-tier-1); }
+.ui-tiers[data-tier="2"] .ui-on { background: var(--ui-tier-2); }
+.ui-tiers[data-tier="3"] .ui-on { background: var(--ui-tier-3); }
+.ui-tiers[data-tier="4"] .ui-on { background: var(--ui-tier-4); }
+.ui-tiers[data-tier="5"] .ui-on { background: var(--ui-tier-5); }
+
+.ui-stars { display: inline-flex; gap: calc(var(--h) * 0.12); flex: none; }
+.ui-stars svg { width: var(--h); height: var(--h); color: var(--ui-off); fill: currentColor; }
+.ui-stars .ui-on { color: var(--ui-star); }
+.ui-stars-tip .ui-on { color: var(--ui-star-tip); }
+
+.ui-badges { display: inline-flex; align-items: center; flex: none; }
+.ui-badge { width: var(--h); height: var(--h); color: var(--ui-badge); display: block; }
+.ui-badge-top { color: var(--ui-badge-top); }
+.ui-badge + .ui-badge-top { margin-left: calc(var(--h) * -0.4); }
