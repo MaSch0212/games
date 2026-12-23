@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { laserRefusal, parseLevel, step } from '../core/engine.js';
-import { createRenderer, cropOf } from './renderer.js';
+import { createRenderer } from './renderer.js';
 
 // A stand-in 2D context that draws nothing and counts what the board does: frames (one clearRect each) and
 // whether the tip's dashed line was drawn in a frame.
@@ -146,28 +146,20 @@ test('random play with every mechanic draws without errors', () => {
   expect(moves).toBeGreaterThan(600);
 }, 30000);
 
-test('an outer row or column of nothing but wall is cropped; one with an emitter or a room in it is not', () => {
-  const crop = (rows: string[]) => {
-    const L = parseLevel(rows);
-    return cropOf(L, new Set(Array.from({ length: L.n }, (_, k) => k).filter((k) => ' @$.'.includes(rows[Math.floor(k / L.w)][k % L.w]))));
-  };
-  expect(crop(['#####', '#@$.#', '#####'])).toEqual({ left: 0.43, right: 0.43, top: 0.43, bottom: 0.43 });
-  expect(crop(['##D##', '#@$.#', '#####']).top).toBe(0); // a laser emitter
-  expect(crop(['#####', ' @$.#', '#####']).left).toBe(0); // open at the edge
-});
-
-test('cropped, the room fills the board place with tiles up to 84 px', () => {
+test('the whole level fills the board place, its outer walls too, with tiles up to 84 px', () => {
   const at = (w: number, h: number) => {
     const { ctx } = fakeContext(), canvas = document.createElement('canvas'), stage = document.createElement('div');
     canvas.getContext = (() => ctx) as any;
     Object.defineProperties(stage, { clientWidth: { value: w }, clientHeight: { value: h } });
-    const r = createRenderer(canvas, stage, { crop: true });
+    const r = createRenderer(canvas, stage, { fill: true });
     const L = parseLevel(['#####', '#@$.#', '#####']);
     r.load(L, L.start, { intro: false });
-    return r.geometry().tile;
+    const { tile } = r.geometry(), pad = Math.round(tile * 0.35); // the shadow's room round the level
+    expect([canvas.style.width, canvas.style.height]).toEqual([`${5 * tile + 2 * pad}px`, `${3 * tile + 2 * pad}px`]);
+    return tile;
   };
-  expect(at(390, 700)).toBe(84); // 390 / (5 - 0.86) = 94, but 84 at most
-  expect(at(300, 700)).toBe(72); // 300 / 4.14
+  expect(at(500, 700)).toBe(84); // 500 / 5 = 100, but 84 at most
+  expect(at(300, 700)).toBe(60); // 300 / 5
 });
 
 test('with a view, the canvas is as large as the stage and the level lies where the caller says', () => {

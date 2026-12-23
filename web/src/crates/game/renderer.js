@@ -26,20 +26,9 @@ const SWAY_MS = 900, HORN_MS = 800;
 
 export const reducedMotion = REDUCED;
 
-/** How much of an outer wall is left out where it holds nothing, in tiles: the room gets the space. */
-const CROP = 0.43;
-/** The sides of a level whose outermost row or column is nothing but wall: no part of the room, no laser emitter. */
-export function cropOf(L, inside) {
-  const plain = (n, cell) => { for (let i = 0; i < n; i++) { const k = cell(i); if (inside.has(k) || L.emit[k] >= 0) return 0; } return CROP; };
-  return {
-    left: plain(L.h, (y) => y * L.w), right: plain(L.h, (y) => y * L.w + L.w - 1),
-    top: plain(L.w, (x) => x), bottom: plain(L.w, (x) => (L.h - 1) * L.w + x),
-  };
-}
-
 /**
- * Draws a level on `canvas`, sized to fit `stage`. Does nothing visible without a 2D context. `opts.crop`: outer walls that hold nothing are cropped, and the room
- * fills the stage (its shadow runs over the edge). `opts.view()`: the canvas is as large as the stage and the caller says where the level lies in it, as
+ * Draws a level on `canvas`, sized to fit `stage`. Does nothing visible without a 2D context. `opts.fill`: the level fills
+ * the stage, with larger tiles (its shadow runs over the edge). `opts.view()`: the canvas is as large as the stage and the caller says where the level lies in it, as
  * { tile, x, y }: a tile's size and the level's upper left corner, in CSS pixels (the editor: it moves and zooms); after a change it calls place(). `opts.onFrame(ms)` is
  * called after every frame drawn: the page times its own small animations by the board's frames, so that the screen
  * is not updated more often than the board is.
@@ -48,7 +37,6 @@ export function createRenderer(canvas, stage, opts = {}) {
   const ctx = canvas.getContext('2d');
   let L = null, S = null, tile = 32, pad = 10, inside = new Set(), won = false, stuck = false;
   let ox = 10, oy = 10; // where the level's first cell starts on the canvas
-  let box = [0, 0, 0, 0, 0]; // what is shown of the level: x, y, width, height, and the radius of its corners (cropped)
   let walls = [];   // [k, neighbour bits] of the walls that border the room (others are not drawn)
   let bg = null;    // the floor and walls, drawn once per size
   let anim = null;  // { t0, dur, total, path, pEnd, tele, box, push }
@@ -178,7 +166,6 @@ function paintBackground() {
   for (const [k] of walls) cellPath(g, k);
   g.fill();
   g.restore();
-  clipBox(g);
   for (const k of inside) {
     const x = k % L.w, y = (k / L.w) | 0;
     if (L.kind[k] === K.ICE) drawIce(x * t, y * t, t, x + y, nb[k]);
@@ -532,12 +519,7 @@ function spawnFireworks(stars, cw, ch, mx, my) {
   }
 }
 
-// The part of a cell that is shown, as part of the path: whatever a crop leaves of it.
-function cellPath(g, k) {
-  const x0 = Math.max(cellX(k), box[0]), y0 = Math.max(cellY(k), box[1]);
-  g.rect(x0, y0, Math.min(cellX(k) + tile, box[0] + box[2]) - x0, Math.min(cellY(k) + tile, box[1] + box[3]) - y0);
-}
-function clipBox(g) { if (opts.crop) { g.beginPath(); g.roundRect(...box); g.clip(); } }
+function cellPath(g, k) { g.rect(cellX(k), cellY(k), tile, tile); }
 
 function resize() {
   if (!L) return;
@@ -545,24 +527,17 @@ function resize() {
     const v = opts.view(), dpr = pixelRatio(), w = Math.round(stage.clientWidth * dpr), h = Math.round(stage.clientHeight * dpr);
     tile = v.tile; ox = v.x; oy = v.y;
     pad = Math.round(tile * 0.35);
-    box = [0, 0, tile * L.w, tile * L.h, 0];
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     paintBackground();
     draw();
     return;
   }
-  const c = opts.crop ? cropOf(L, inside) : { left: 0, right: 0, top: 0, bottom: 0 }, margin = opts.crop ? 0 : 0.7;
-  const across = L.w - c.left - c.right, down = L.h - c.top - c.bottom;
-  const fit = Math.floor(Math.min(stage.clientWidth / (across + margin), stage.clientHeight / (down + margin)));
-  tile = Math.max(12, Math.min(opts.crop ? 84 : 64, fit));
-  pad = Math.round(tile * 0.35);
-  const cut = (n) => Math.round(n * tile);
-  ox = pad - cut(c.left); oy = pad - cut(c.top);
-  // at the edges of a phone's screen the walls simply go on: no round corners there
-  const round = opts.crop && c.left && c.right && c.top && c.bottom && tile * across < stage.clientWidth - 6 ? Math.min(14, tile * 0.2) : 0;
-  box = [cut(c.left), cut(c.top), tile * L.w - cut(c.left) - cut(c.right), tile * L.h - cut(c.top) - cut(c.bottom), round];
+  const margin = opts.fill ? 0 : 0.7;
+  const fit = Math.floor(Math.min(stage.clientWidth / (L.w + margin), stage.clientHeight / (L.h + margin)));
+  tile = Math.max(12, Math.min(opts.fill ? 84 : 64, fit));
+  pad = ox = oy = Math.round(tile * 0.35);
   const dpr = pixelRatio();
-  const cw = box[2] + 2 * pad, ch = box[3] + 2 * pad;
+  const cw = tile * L.w + 2 * pad, ch = tile * L.h + 2 * pad;
   canvas.style.width = cw + 'px';
   canvas.style.height = ch + 'px';
   canvas.width = cw * dpr;
@@ -996,14 +971,7 @@ function draw() {
   // the snow on a wall's top edge reaches into the tile behind it: drawn just in front of what stands there
   if (deco() === 'christmas') for (const [k, nb] of walls) if (!(nb & W_UP)) {
     const x = k % L.w, y = (k / L.w) | 0;
-    // on a cropped wall it lies on the edge that is shown
-    standing.push([y * t + 0.5, x * t, () => withIntro(x, y, () => {
-      if (!opts.crop) { drawWallSnow(x * t, y * t, t, nb); return; }
-      ctx.save();
-      ctx.beginPath(); ctx.rect(box[0], -1e4, box[2], 2e4); ctx.clip();
-      drawWallSnow(x * t, Math.max(y * t, box[1]), t, nb);
-      ctx.restore();
-    })]);
+    standing.push([y * t + 0.5, x * t, () => withIntro(x, y, () => drawWallSnow(x * t, y * t, t, nb))]);
   }
   standing.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   for (const [, , fn] of standing) fn();

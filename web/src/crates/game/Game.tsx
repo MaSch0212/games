@@ -329,7 +329,7 @@ export function Game(props: { level: GameLevel }) {
 
   onMount(() => {
     setMusic('crates');
-    renderer = createRenderer(canvas, stage, { crop: true, onFrame: pulse });
+    renderer = createRenderer(canvas, stage, { fill: true, onFrame: pulse });
     const unbind = bindInput(canvas, {
       front: () => (tutorial() ? 'dialog' : generating() ? 'generating' : win() && onTop('.ui-win') ? 'win' : overlayOpen() ? 'dialog' : 'board'),
       move,

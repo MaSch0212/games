@@ -28,8 +28,8 @@ Each with why, and what it costs if it was wrong.
 3. **Endless, sharing, Rush, today's players and achievement numbers**: as written in the design under "Endless and its Options" and
    "Settled where the screens leave room".
 4. **Rooms of Crates are not turned on an upright phone**, although the pictures show level 60 turned by 90° there: the design says that how a board
-   is drawn stays. Instead the outer walls are shown only in part (as in the pictures), which makes the board about a third larger. Turning
-   the room would be a further gain; it can be added later.
+   is drawn stays. The outer walls were first shown only in part, as in the pictures; the owner did not want that (2026-12-23): **a level is always
+   shown whole**. Turning the room would make the board larger; it can be added later.
 5. **Menus hold raised buttons**, as on the boards, not flat rows. **The cobweb** hangs in the right corner.
 6. **Long tab names are parted where we say** (soft hyphens), as not every browser can hyphenate German.
 7. **Smaller rulings of step 1** (each costs little or nothing if wrong): vitest may read `?raw` style sheets; the layout is watched from
