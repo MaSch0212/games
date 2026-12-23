@@ -257,6 +257,12 @@ and `plate` puts a plate behind the level's name while the board lies there. A `
 lights the numbers while the clock stands, over the drawer too. Messages are a `Bubble` at their button; one about the board stands where it
 covers nothing it speaks of (`hive/game/note-place.ts`). An example: `/dev/ui?play=1` (`&pad`, `&under`, `&tools=3`, `&left`, `&name=…`).
 
+### `PlayLoad`
+
+Every page of a level that is fetched: `load` gives the level, null when it led elsewhere itself, throws when it did not load (`asked` does so
+for a list the server could not be asked for) and `Gone` when a shared one was taken back. After 300 ms the frame stands there with Pim
+waiting; what fails says so in plain words with one button, never with a technical message. `/dev/ui?play=1&load=wait`, `failed` or `gone`.
+
 ### `PlayMenu`
 
 More: the level's own things first, the app's below the line. A drawer for fingers, a menu on a desktop, whose bar has Restart already.

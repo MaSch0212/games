@@ -1,7 +1,7 @@
 // One level on screen. A new level is a new instance, so everything is set up on mount and released on cleanup.
 import { useNavigate } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
-import { BackLink, type BackTo } from '../../shared/BackLink';
+import type { BackTo } from '../../shared/BackLink';
 import { christmasDays, holiday, now } from '../../shared/holiday';
 import { Icon } from '../../shared/Icon';
 import { filterIn, filterQuery } from '../../shared/LevelFilters';
@@ -71,22 +71,10 @@ const BACK = {
 };
 
 /** Where the way back from a level leads, before the page it was opened from (see BackLink): the overview tab it is on. */
-const backOf = (mode: keyof typeof BACK, back?: BackTo): BackTo => {
+export const backOf = (mode: keyof typeof BACK, back?: BackTo): BackTo => {
   const b = back ?? BACK[mode];
   return { href: mode === 'campaign' && !back ? `${b.href}${filterQuery()}` : b.href, label: t(b.label) }; // the filter it was opened with
 };
-
-/** title: what stands between the way back and the actions (the level, while playing); "Crates" without one. */
-export function GameHeader(props: { mode: keyof typeof BACK; action?: JSX.Element; back?: BackTo; title?: JSX.Element }) {
-  const back = () => backOf(props.mode, props.back);
-  return (
-    <header>
-      <BackLink href={back().href} label={back().label} />
-      <Show when={props.title} fallback={<h1>Crates</h1>}>{props.title}</Show>
-      <Show when={props.action} fallback={<span class="head-spacer" aria-hidden="true" />}>{props.action}</Show>
-    </header>
-  );
-}
 
 /** The name a copy of a level gets in the editor. */
 function nameOf(level: GameLevel): string {

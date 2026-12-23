@@ -71,8 +71,23 @@ test('a link to an unknown lab level opens the overview', async () => {
 test('when the levels cannot be loaded there is still a way back', async () => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
   open('/crates/level/1');
-  await screen.findByText(/offline/);
+  await screen.findByText('This level didn’t load');
+  expect(screen.queryByText(/offline/)).toBeNull(); // plain words, no technical message
   expect(screen.getByRole('link', { name: /Levels/ }).getAttribute('href')).toBe('/crates');
+});
+
+test('a daily, a holiday and a shared level that did not load say so; a shared one that is gone leads to the Workshop', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+  for (const path of ['/crates/daily/2026-01-05', '/crates/holiday/nope', '/crates/shared/nope']) {
+    open(path);
+    await screen.findByText('This level didn’t load');
+    expect(location.pathname).toBe(path);
+    cleanup();
+  }
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ levels: [] }))));
+  open('/crates/shared/nope');
+  await screen.findByText('This level isn’t there any more');
+  expect(screen.getByRole('link', { name: 'Other levels' }).getAttribute('href')).toBe('/crates#workshop');
 });
 
 test('a tip shows the way, uses up the attempt\'s tips and marks the win as assisted', async () => {

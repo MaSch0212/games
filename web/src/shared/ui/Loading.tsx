@@ -35,8 +35,8 @@ export function Loading(props: { when: boolean; label: string; shapes: JSX.Eleme
   );
 }
 
-/** In place of a board on its way: Pim, waiting. */
-export function PimLoading(props: { label: string }) {
-  const shown = late(() => true);
-  return <Show when={shown()}><div class="ui-pim-loading" role="status"><Pim mood="looking" size={110} motion="bob" /><span>{props.label}</span></div></Show>;
+/** In place of a board on its way: Pim, waiting. `now`: whoever shows it has waited already. */
+export function PimLoading(props: { label: string; now?: boolean }) {
+  const shown = late(() => !props.now);
+  return <Show when={props.now || shown()}><div class="ui-pim-loading" role="status"><Pim mood="looking" size={110} motion="bob" /><span>{props.label}</span></div></Show>;
 }

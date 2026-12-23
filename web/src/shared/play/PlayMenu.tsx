@@ -32,10 +32,11 @@ export type PlayMenuProps = {
   others?: Others;
   /** `sure`: something would be lost, so it asks. Zen puts "New board" here. */
   restart?: { name?: string; icon?: string; onRestart: () => void; sure: () => boolean };
-  help: () => void;
+  /** missing, as the next one: there is no board (it is loading, or did not load) */
+  help?: () => void;
   edit?: () => void;
   /** the large button that goes on (Keep playing, Resume) */
-  resume: string;
+  resume?: string;
   onApp: (page: LevelPage) => void;
 };
 
@@ -60,7 +61,7 @@ function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent)
   const again = useArmed(() => { props.onClose(); props.restart?.onRestart(); }, () => !!props.restart?.sure());
   const name = () => [props.level.kind, props.level.full ?? props.level.name].filter(Boolean).join(' ');
   onMount(() => void props.others?.load());
-  const Resume = () => <Show when={touch()}><Button class="ui-more-resume" kind="gold" icon="play" sfx="close" onClick={() => props.onClose()}>{props.resume}</Button></Show>;
+  const Resume = () => <Show when={touch() && props.resume}><Button class="ui-more-resume" kind="gold" icon="play" sfx="close" onClick={() => props.onClose()}>{props.resume}</Button></Show>;
   let line: HTMLButtonElement | undefined;
   const back = () => { setOthers(false); line?.focus(); };
   const Best = () => (
@@ -90,11 +91,11 @@ function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent)
             )}</Show>
           </div>
         </Show>
-        <div class="ui-more-tiles">
+        <Show when={props.help}>{(help) => <div class="ui-more-tiles">
           <Show when={touch() && props.restart}>{(r) => <Button shape="tile" kind={again.armed() ? 'red' : 'raised'} icon={r().icon ?? 'rotate-ccw'} onClick={again.press}>{again.armed() ? again.word() : r().name ?? t('restart')}</Button>}</Show>
-          <Button shape="tile" icon="help" sfx="open" onClick={then(() => props.help())}>{t('help')}</Button>
+          <Button shape="tile" icon="help" sfx="open" onClick={then(() => help()())}>{t('help')}</Button>
           <Show when={props.edit}>{(edit) => <Button shape="tile" icon="pencil" onClick={then(() => edit()())}>{t('edit')}</Button>}</Show>
-        </div>
+        </div>}</Show>
         <Resume />
         <div class="ui-more-app"><For each={APP}>{(a) => <Button shape="tile" icon={a.icon} label={t(a.page)} sfx="open" onClick={then(() => props.onApp(a.page))} />}</For></div>
       </div>

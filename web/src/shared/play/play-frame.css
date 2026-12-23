@@ -214,3 +214,7 @@ button.ui-value:focus-visible { outline: 2px solid var(--ui-accent-text); outlin
 [data-play="desktop"] .ui-play[data-tight]:not([data-tight="0"]) .ui-tool { min-width: 0; padding: 0 12px; }
 [data-play="desktop"] .ui-play:is([data-tight="2"], [data-tight="3"]) kbd { display: none; }
 [data-play="desktop"] .ui-play[data-tight="3"] .ui-tool-name { display: none; }
+
+/* no board yet, or none at all (PlayLoad) */
+.ui-play-wait { height: 100%; box-sizing: border-box; padding: var(--ui-s3); display: grid; place-content: center; justify-items: center; grid-template-columns: minmax(0, 420px); }
+.ui-play-wait > .ui-state { width: 100%; }

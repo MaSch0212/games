@@ -1,5 +1,5 @@
 // A play area in the frame, without a game: /dev/ui?play. More: ?pad (arrow buttons), ?name=…, ?tools=3, ?left, ?won=1..3 (&tip), ?lost, ?under (the board
-// under everything, with a clock that pauses).
+// under everything, with a clock that pauses), ?load=wait|failed|gone (PlayLoad).
 import { useSearchParams } from '@solidjs/router';
 import { createSignal, Show } from 'solid-js';
 import { usePageClass } from '../page';
@@ -7,6 +7,7 @@ import { setLeftHanded } from '../prefs';
 import type { Result } from '../play/Others';
 import { useOthers } from '../play/Others';
 import { PlayFrame, Tool, Value } from '../play/PlayFrame';
+import { Gone, PlayLoad } from '../play/PlayLoad';
 import type { PlayMenu } from '../play/PlayMenu';
 import { OverLevel, type LevelPage } from '../play/OverLevel';
 import { ArrowPad } from '../play/ArrowPad';
@@ -22,7 +23,7 @@ type Menu = Parameters<typeof PlayMenu>[0];
 
 export function PlayExample() {
   usePageClass('game', 'Play area');
-  const [q] = useSearchParams<{ pad?: string; name?: string; tools?: string; left?: string; moves?: string; won?: string; tip?: string; run?: string; lost?: string; under?: string }>();
+  const [q] = useSearchParams<{ pad?: string; name?: string; tools?: string; left?: string; moves?: string; won?: string; tip?: string; run?: string; lost?: string; under?: string; load?: string }>();
   if (q.left !== undefined) setLeftHanded(q.left !== '0');
   const [open, setOpen] = createSignal(false), [over, setOver] = createSignal<LevelPage | null>(null), [note, setNote] = createSignal(false), [tip, setTip] = createSignal<HTMLElement>();
   const others = { ...useOthers(() => null, { result: (r) => `${r.moves} moves`, badges: ['Flawless', 'Optimal'] }), results: () => ({ par: 64, solved: 23, me: entries[3], entries }) };
@@ -30,6 +31,8 @@ export function PlayExample() {
     goals: [{ icon: <Stars n={3} size={18} />, text: 'up to 66 moves' }], best: { stars: <Stars n={2} size={15} />, text: '71 moves' }, others,
     restart: { onRestart: () => {}, sure: () => true }, help: () => {}, edit: () => {}, resume: 'Keep playing', onApp: setOver,
   };
+  const load = async (): Promise<null> => { if (q.load === 'wait') return new Promise(() => {}); throw q.load === 'gone' ? new Gone() : new Error('offline'); };
+  if (q.load) return <PlayLoad of={q.load} load={load} back={{ href: '/dev/ui', label: 'Workshop' }} level={{ kind: 'Level', name: '60' }} others={{ href: '/dev/ui', label: 'Workshop' }} game="crates">{() => null}</PlayLoad>;
   return (
     <PlayFrame back={{ href: '/dev/ui', label: 'Levels' }} level={{ kind: q.name ? undefined : 'Level', name: q.name ?? '60', tier: 4, tierName: 'Expert' }} menu={menu} menuOpen={open()} onMenu={setOpen} under={q.under !== undefined} paused={q.under !== undefined && open()}
       values={<Show when={q.under === undefined} fallback={<><Value value="1" usual="19" /><Value value="0:42" usual="59:59" sub="/ 1:05" label="Time" onClick={() => setOpen(true)} /></>}><Value name="Moves" value={q.moves ?? '3'} usual="999" /></Show>}

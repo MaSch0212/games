@@ -40,14 +40,16 @@ const read = (): Served => {
   try { return checked(JSON.parse(localStorage.getItem(KEY)!)) ?? { daily: [], holidays: [] }; } catch { return { daily: [], holidays: [] }; }
 };
 const [served, setServed] = createSignal<Served>(read());
-let asking: Promise<void> | null = null;
+let asking: Promise<void> | null = null, state: 'ok' | 'offline' = 'ok';
 /** Asks the server for its legacy levels (the list on the device stays when it cannot be reached). */
 export function refreshLegacy(): Promise<void> {
   asking ??= (async () => {
+    state = 'offline';
     try {
       const res = await fetch('/api/hive/legacy', { cache: 'no-store' });
       const got = res.ok ? checked(await res.json()) : null;
       if (!got) return;
+      state = 'ok';
       setServed(got);
       try { localStorage.setItem(KEY, JSON.stringify(got)); } catch { /* storage full or unavailable */ }
     } catch { /* offline */ }
@@ -78,13 +80,16 @@ export function legacyListOf(l: LegacyLevel): LegacyLevel[] {
   return legacyHolidays().find((s) => s.holiday === l.holiday && s.year === l.year)?.levels ?? [];
 }
 
-/** A legacy level by its id: of the campaign, else of the server's (from the device, else asked for). */
+/** A legacy level by its id: of the campaign, else of the server's (from the device, else asked for). Throws when a list it may be in did not load. */
 export async function findLegacy(id: string): Promise<LegacyLevel | null> {
-  const own = (await loadLegacyCampaign().catch((): LegacyLevel[] => [])).find((l) => l.id === id);
+  let missing = false;
+  const own = (await loadLegacyCampaign().catch((): LegacyLevel[] => { missing = true; return []; })).find((l) => l.id === id);
   if (own) return own;
   const among = () => [...legacyDaily(), ...legacyHolidays().flatMap((s) => s.levels)].find((l) => l.id === id) ?? null;
   const known = among();
   if (known) return known;
   await refreshLegacy();
-  return among();
+  const found = among();
+  if (!found && (missing || state === 'offline')) throw new Error('offline');
+  return found;
 }

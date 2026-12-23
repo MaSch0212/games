@@ -2,7 +2,6 @@
 import { closesHelp } from '../../shared/dialog-keys';
 import { useNavigate } from '@solidjs/router';
 import { createEffect, createSignal, on, onCleanup, onMount, Show, type JSX } from 'solid-js';
-import { BackLink } from '../../shared/BackLink';
 import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
 import { mine } from '../state/mine';
@@ -48,18 +47,6 @@ const play = kept('bubbles');
 /** Where the way back leads: the campaign's levels by default. */
 export type Back = { href: string; label: string };
 const LEVELS_BACK = (): Back => ({ href: `/bubbles${filterQuery()}`, label: t('tabLevels') }); // the filter it was opened with
-
-/** title: what stands between the way back and the action (the level, while playing); "Bubbles" without one. */
-export function GameHeader(props: { title?: JSX.Element; back?: Back; action?: JSX.Element }) {
-  const back = () => props.back ?? LEVELS_BACK();
-  return (
-    <header>
-      <BackLink href={back().href} label={back().label} />
-      <Show when={props.title} fallback={<h1>{t('title')}</h1>}>{props.title}</Show>
-      <Show when={props.action} fallback={<span class="head-spacer" aria-hidden="true" />}>{props.action}</Show>
-    </header>
-  );
-}
 
 /** A score with thousands separators, in the page's language. */
 const fmt = (n: number) => n.toLocaleString(document.documentElement.lang || undefined);

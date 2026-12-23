@@ -1,30 +1,32 @@
 // A daily challenge by its date. One whose day has not come yet (or that the server does not have) leads back to the
 // challenges.
 import { useNavigate, useParams } from '@solidjs/router';
-import { createResource, Show } from 'solid-js';
 import { now } from '../../shared/holiday';
+import { asked, PlayLoad } from '../../shared/play/PlayLoad';
 import { usePageClass } from '../../shared/page';
 import { formatDate, titleDate } from '../../crates/dates';
 import { testing } from '../../crates/state/testing';
 import { t } from '../i18n';
-import { findDaily, localToday } from '../state/daily';
+import { dailyState, findDaily, localToday } from '../state/daily';
 import { Game } from './Game';
+
+const back = () => ({ href: '/hive#daily', label: t('tabChallenges') });
 
 export function DailyGamePage() {
   usePageClass('game', t('title'));
   const params = useParams();
   const navigate = useNavigate();
-  const [level] = createResource(() => params.date, async (date) => {
-    const l = await findDaily(date);
+  const load = async (date: string) => {
+    const l = await asked(findDaily(date), dailyState);
     if (!l || !(l.date <= localToday(now()) || testing())) { queueMicrotask(() => navigate('/hive#daily', { replace: true })); return null; }
     return l;
-  });
+  };
   return (
-    <Show when={level()} keyed>
+    <PlayLoad of={params.date!} load={load} back={back()} level={{ kind: t('dailyKind'), name: titleDate(params.date!, { day: 'numeric', month: 'short' }) }} game="hive">
       {(l) => (
         <Game def={l} kind={t('dailyKind')} num={titleDate(l.date, { day: 'numeric', month: 'short' })} full={formatDate(l.date, { day: 'numeric', month: 'long', year: 'numeric' })} daily={l.date}
-          back={{ href: '/hive#daily', label: t('tabChallenges') }} />
+          back={back()} />
       )}
-    </Show>
+    </PlayLoad>
   );
 }
