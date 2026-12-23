@@ -10,6 +10,7 @@ import { drawBurstPiece } from '../crates/game/holiday-paint.js';
 import { boardDrawing, onBoardFrame } from './frames';
 import { christmasDays, clockNow, holiday, now, type HolidayId } from './holiday';
 import { createI18n } from './i18n';
+import { layout } from './layout';
 
 const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FPS = 24;
@@ -22,7 +23,7 @@ type Bit = { x: number; y: number; vx: number; vy: number; s: number; ph: number
 
 const page = () => {
   const b = document.body.classList;
-  return b.contains('game') || b.contains('editor') ? 'game' : 'other'; // an editor shows a board too
+  return b.contains('game') || b.contains('editor') ? 'game' : b.contains('home') ? 'home' : 'other'; // an editor shows a board too
 };
 const light = () => document.documentElement.dataset.theme === 'light';
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -66,15 +67,17 @@ function grass(c: CanvasRenderingContext2D, w: number, h: number) {
   }
 }
 
-function moon(c: CanvasRenderingContext2D, w: number, h: number) {
-  const x = w - 150, y = Math.min(190, 0.25 * h + 60);
-  const g = c.createRadialGradient(x, y, 20, x, y, 90);
+/** At the top right, behind the title's buttons; under the bar where a page has one. */
+function moon(c: CanvasRenderingContext2D, w: number, pg: string) {
+  const small = layout() === 'phone' || layout() === 'phone-side', bar = !small && pg !== 'home';
+  const r = small ? 46 : bar ? 38 : 48, x = w - (bar ? 50 : 56), y = small ? 54 : bar ? 152 : 66;
+  const g = c.createRadialGradient(x, y, r * 0.6, x, y, r * 2.2);
   g.addColorStop(0, 'rgba(255, 236, 170, 0.25)'); g.addColorStop(1, 'rgba(255, 236, 170, 0)');
-  c.fillStyle = g; c.fillRect(x - 90, y - 90, 180, 180);
+  c.fillStyle = g; c.fillRect(x - r * 2.2, y - r * 2.2, r * 4.4, r * 4.4);
   c.fillStyle = 'rgba(255, 240, 190, 0.85)';
-  c.beginPath(); c.arc(x, y, 34, 0, TAU); c.fill();
+  c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
   c.fillStyle = 'rgba(220, 200, 140, 0.5)';
-  for (const [dx, dy, r] of [[-10, -8, 7], [12, 6, 5], [-4, 14, 4]]) { c.beginPath(); c.arc(x + dx, y + dy, r, 0, TAU); c.fill(); }
+  for (const [dx, dy, s] of [[-0.3, -0.24, 0.2], [0.35, 0.18, 0.15], [-0.12, 0.41, 0.12]]) { c.beginPath(); c.arc(x + dx * r, y + dy * r, s * r, 0, TAU); c.fill(); }
 }
 
 /** Runs the ambience on `canvas`; returns the way to stop it. */
@@ -198,7 +201,7 @@ function runAmbience(canvas: HTMLCanvasElement): () => void {
         }
       }
     } else if (hd === 'halloween') {
-      moon(c, w, h);
+      moon(c, w, pg);
       if (!REDUCED && pg !== 'game') { // bats flutter across
         if (!visitor && t > nextVisit) visitor = { kind: 'bats', t0: t, y: rand(h * 0.1, h * 0.5), dir: Math.random() < 0.5 ? 1 : -1, dur: rand(4000, 6500) };
         if (visitor) {
@@ -271,26 +274,26 @@ export function Festive() {
 
 const { t } = createI18n({
   en: {
-    advent: 'Happy Advent!', door: 'Door {n} is open', doorSub: 'Door {n} is open in every game.',
+    advent: 'Happy Advent!', adventDoor: 'Happy Advent! Door {n} is open', doorSub: 'Door {n} is open in every game.',
     christmas: 'Merry Christmas!', eve: "Happy New Year's Eve!", until: '{time} until {year}', newyear: 'Happy New Year {year}!',
     between: 'Happy days between the years!', days: '{n} days until {year}', day: 'Tomorrow is New Year\'s Eve',
     easter: 'Happy Easter!',
-    carnival: 'Happy Carnival! Helau and Alaaf!', valentine: "Happy Valentine's Day!", halloween: 'Happy Halloween!',
+    carnival: 'Happy Carnival! Helau and Alaaf!', carnivalShort: 'Helau and Alaaf!', valentine: "Happy Valentine's Day!", halloween: 'Happy Halloween!',
     aprilfools: 'Nothing unusual today.',
   },
   de: {
-    advent: 'Schönen Advent!', door: 'Türchen {n} ist offen', doorSub: 'Türchen {n} ist in jedem Spiel offen.',
+    advent: 'Schönen Advent!', adventDoor: 'Advent: Türchen {n} ist offen', doorSub: 'Türchen {n} ist in jedem Spiel offen.',
     christmas: 'Frohe Weihnachten!', eve: 'Guten Rutsch!', until: 'Noch {time} bis {year}', newyear: 'Frohes neues Jahr {year}!',
     between: 'Schöne Tage zwischen den Jahren!', days: 'Noch {n} Tage bis {year}', day: 'Morgen ist Silvester',
     easter: 'Frohe Ostern!',
-    carnival: 'Helau und Alaaf!', valentine: 'Schönen Valentinstag!', halloween: 'Happy Halloween!',
+    carnival: 'Helau und Alaaf!', carnivalShort: 'Helau und Alaaf!', valentine: 'Schönen Valentinstag!', halloween: 'Happy Halloween!',
     aprilfools: 'Heute ist alles ganz normal.',
   },
 });
 
 const two = (n: number) => String(n).padStart(2, '0');
 
-/** `short`: all of it in one line, where there is no room for `sub`. `live`: `sub` counts down. */
+/** `short`: all of it in one line of a small phone (about 30 letters), where there is no room for `sub`. `live`: `sub` counts down. */
 export type Greeting = { title: string; sub?: string; short: string; live?: boolean };
 
 /** "Merry Christmas!" and friends, in Advent with the day's door; on New Year's Eve a countdown to midnight that becomes "Happy New Year". */
@@ -309,14 +312,15 @@ export function useGreeting(): () => Greeting | null {
       case 'christmas': {
         const d = now(), n = d.getDate(), title = t(christmasDays(d) ? 'christmas' : 'advent');
         if (n > 24) return plain(title);
-        return { title, sub: t('doorSub', { n }), short: christmasDays(d) ? title : `${title} ${t('door', { n })}` };
+        return { title, sub: t('doorSub', { n }), short: christmasDays(d) ? title : t('adventDoor', { n }) };
       }
       case 'newyear': {
         const d = tick();
         if (d.getMonth() === 0) return plain(t('newyear', { year: d.getFullYear() }));
         if (d.getDate() < 31) { // 27-30 December: the days between the years
           const n = 32 - d.getDate();
-          return plain(t('between'), n === 2 ? t('day') : t('days', { n, year: d.getFullYear() + 1 }));
+          const left = n === 2 ? t('day') : t('days', { n, year: d.getFullYear() + 1 });
+          return { title: t('between'), sub: left, short: left };
         }
         const left = Math.max(0, Math.ceil((new Date(d.getFullYear() + 1, 0, 1).getTime() - d.getTime()) / 1000));
         const hh = Math.floor(left / 3600), mm = Math.floor((left % 3600) / 60), ss = left % 60;
@@ -324,6 +328,7 @@ export function useGreeting(): () => Greeting | null {
         const until = t('until', { time, year: d.getFullYear() + 1 });
         return { title: t('eve'), sub: until, short: until, live: true };
       }
+      case 'carnival': return { title: t('carnival'), short: t('carnivalShort') };
       case null: return null;
       default: return plain(t(h));
     }

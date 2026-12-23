@@ -6,14 +6,16 @@
 .ui-holiday-spider { transform-origin: 31px 0; animation: ui-holiday-swing 5s ease-in-out infinite; }
 @keyframes ui-holiday-swing { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) translateY(5px); } }
 
-.ui-holiday-top { position: absolute; z-index: 0; left: 0; width: 100%; top: env(safe-area-inset-top); height: 34px; pointer-events: none; }
-/* where there is a bar, they hang from it */
-:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-bar > .ui-holiday-top { top: 100%; }
+/* along the window's edge, behind the title and the buttons; a device without a status bar shows only their lower half */
+.ui-holiday-top { position: absolute; z-index: -1; left: 0; width: 100%; top: 0; height: 34px; pointer-events: none; }
+:is([data-layout="phone"], [data-layout="phone-side"]) .ui-holiday-top { top: clamp(-13px, env(safe-area-inset-top) - 34px, 0px); }
+/* where there is a bar, they hang from it (--lights: elsewhere, for a page whose title has no bar) */
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-bar > .ui-holiday-top { top: var(--lights, 100%); }
 .ui-holiday-bulb { animation: ui-holiday-glow 4.2s ease-in-out infinite; }
 @keyframes ui-holiday-glow { 0%, 60%, 100% { opacity: 1; } 80% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .ui-holiday-spider, .ui-holiday-bulb { animation: none; } }
 
 /* a holiday's own card: Card with class="ui-holiday-card" and data-holiday around it or on it */
 .ui-card.ui-holiday-card { color: var(--ui-holiday-ink); background: linear-gradient(120deg, var(--ui-holiday-top), var(--ui-holiday-bottom)); border-color: var(--ui-holiday-line); }
-/* and what sticks below the bar keeps clear of them */
-:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-bar:has(.ui-holiday-top) + .ui-page-body { --head: calc(120px + env(safe-area-inset-top)); padding-top: 42px; }
+/* and what stands below the bar keeps clear of them (a desktop has the room anyway) */
+:is([data-layout="tablet"], [data-layout="tablet-side"]) .ui-bar:has(.ui-holiday-top) + .ui-page-body { --head: calc(120px + env(safe-area-inset-top)); padding-top: 42px; }

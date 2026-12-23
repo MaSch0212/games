@@ -17,7 +17,8 @@ const Flower = (props: { x: number; y: number; c: string }) => (
   </g>
 );
 
-// each: how wide one piece is, and its picture; the card's top edge is at y = 24, the lowest line at y = 38
+// each: how wide one piece is, and its picture; the card's top edge is at y = 24, the lowest line at y = 38; the
+// title's buttons end 16 above the card, so nothing but a leaf's tip goes higher than y = 8
 const EDGE: Partial<Record<HolidayId, { w: number; art: () => JSX.Element }>> = {
   christmas: { w: 122, art: () => (
     <>
@@ -29,8 +30,8 @@ const EDGE: Partial<Record<HolidayId, { w: number; art: () => JSX.Element }>> = 
     <>
       <g fill="#57a83c"><path d={leaf} transform="translate(14 25)" /><path d={leaf} transform="translate(34 25) scale(.8)" /><path d={leaf} transform="translate(104 25) scale(.9)" /><path d={leaf} transform="translate(140 25) scale(.7)" /></g>
       <g fill="#3d8430"><path d={leaf} transform="translate(27 25) scale(.7)" /><path d={leaf} transform="translate(96 25) scale(.6)" /></g>
-      <Flower x={24} y={9} c="#fff" /><Flower x={45} y={13} c="#ff9ecb" /><Flower x={146} y={12} c="#fff" />
-      <g transform="translate(125 16)"><ellipse rx="7" ry="9" fill="#5cb8f0" /><path d="M-6.4-3L-3-0.500L0-3L3-0.500L6.4-3" fill="none" stroke="#fff" stroke-width="1.6" /><path d="M-5.800 4Q0 7 5.800 4" fill="none" stroke="#ffd24a" stroke-width="1.8" /></g>
+      <Flower x={24} y={14} c="#fff" /><Flower x={45} y={17} c="#ff9ecb" /><Flower x={146} y={16} c="#fff" />
+      <g transform="translate(125 18)"><ellipse rx="7" ry="9" fill="#5cb8f0" /><path d="M-6.4-3L-3-0.500L0-3L3-0.500L6.4-3" fill="none" stroke="#fff" stroke-width="1.6" /><path d="M-5.800 4Q0 7 5.800 4" fill="none" stroke="#ffd24a" stroke-width="1.8" /></g>
       <path d={leaf} transform="translate(116 26) scale(.55)" fill="#57a83c" />
     </>
   ) },
