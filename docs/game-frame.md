@@ -57,6 +57,8 @@ scores may be reset (`web/src/shared/BetaNotice.tsx`, once per game and browser)
   The app syncs with `web/src/shared/sync.ts`; the game's save offers `snapshot`, `absorb` and `onChange`.
 - **Daily results**: `GET /api/<game>/daily/<date>/results` (Crates: `/api/daily/<date>/results`),
   `server/internal/leaderboard/daily.go`.
+- **Today's players**: `GET /api/<game>/daily/<date>/players` (Crates: `/api/daily/<date>/players`), `players.go` there: the solvers with their
+  days in a row, then those whose days in a row still wait for the day's challenge.
 - **Results of any level**: `GET /api/<game>/levels/<id>/results` (campaign, daily, holiday; not the players' own levels), the
   same entries, for "How others did" in the play area.
 - **Leaderboard**: a function per game in `server/internal/leaderboard` (see `bubbles.go`, `hive.go`), listed in `ranked`, and a

@@ -86,6 +86,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/daily/{date}/results", s.dailyResults(games.Crates))
 	mux.HandleFunc("GET /api/bubbles/daily/{date}/results", s.dailyResults(games.Bubbles))
 	mux.HandleFunc("GET /api/hive/daily/{date}/results", s.dailyResults(games.Hive))
+	mux.HandleFunc("GET /api/daily/{date}/players", s.dailyPlayers(games.Crates))
+	mux.HandleFunc("GET /api/bubbles/daily/{date}/players", s.dailyPlayers(games.Bubbles))
+	mux.HandleFunc("GET /api/hive/daily/{date}/players", s.dailyPlayers(games.Hive))
 	for _, g := range games.All {
 		mux.HandleFunc("GET /api/"+g.ID+"/levels/{id}/results", s.levelResults(g))
 	}
@@ -425,6 +428,17 @@ func (s *Service) dailyResults(g games.Game) http.HandlerFunc {
 			return nil, sql.ErrNoRows
 		}
 		return leaderboard.Daily(r.Context(), s.db, g, date, user, time.Now())
+	})
+}
+
+// dailyPlayers lists who solved a daily challenge and whose days in a row wait for it.
+func (s *Service) dailyPlayers(g games.Game) http.HandlerFunc {
+	return s.results("no such daily challenge", func(r *http.Request, user int64) (any, error) {
+		date := r.PathValue("date")
+		if _, ok := daily.ParseDate(date); !ok {
+			return nil, sql.ErrNoRows
+		}
+		return leaderboard.Players(r.Context(), s.db, g, date, user, time.Now())
 	})
 }
 

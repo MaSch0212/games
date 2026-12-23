@@ -61,6 +61,33 @@ func Daily(ctx context.Context, d *sql.DB, g games.Game, date string, me int64, 
 // its day. me is the asking player (0: not signed in). It returns sql.ErrNoRows for any other level and for one that is
 // not released yet.
 func Results(ctx context.Context, d *sql.DB, g games.Game, id string, me int64, now time.Time) (LevelResults, error) {
+	par, all, err := solvers(ctx, d, g, id, me, now)
+	if err != nil {
+		return LevelResults{}, err
+	}
+	out := LevelResults{Par: par, Solved: len(all), Entries: []DailyResult{}}
+	for i := range all {
+		if all[i].Me {
+			e := all[i].DailyResult
+			out.Me = &e
+		}
+		if i < Top {
+			out.Entries = append(out.Entries, all[i].DailyResult)
+		}
+	}
+	return out, nil
+}
+
+// solver is one player's result, with what it is ranked by.
+type solver struct {
+	DailyResult
+	user    int64
+	result  int // moves or mistakes, the fewer the better
+	seconds int // Hive: the fastest win; 0 when not known
+}
+
+// solvers are all players of Results, ranked, and the level's par.
+func solvers(ctx context.Context, d *sql.DB, g games.Game, id string, me int64, now time.Time) (int, []solver, error) {
 	own := append([]string{g.Campaign, g.Daily, g.Holiday}, g.Legacy...)
 	args := []any{id, daily.Today(now)}
 	for _, c := range own {
@@ -71,7 +98,7 @@ func Results(ctx context.Context, d *sql.DB, g games.Game, id string, me int64, 
 		AND COALESCE(json_extract(data, '$.date'), json_extract(data, '$.day'), '') <= ?
 		AND collection IN (?`+strings.Repeat(", ?", len(own)-1)+`)`, args...).Scan(&data)
 	if err != nil {
-		return LevelResults{}, err
+		return 0, nil, err
 	}
 	var l struct {
 		Par   int       `json:"par"`
@@ -79,28 +106,22 @@ func Results(ctx context.Context, d *sql.DB, g games.Game, id string, me int64, 
 		Best  float64   `json:"points"`
 	}
 	if err := json.Unmarshal([]byte(data), &l); err != nil {
-		return LevelResults{}, err
+		return 0, nil, err
 	}
 	rows, err := d.QueryContext(ctx, `
 		SELECT u.id, u.username, p.best, p.assisted, p.score, p.flawless, p.optimal, p.on_time, p.seconds
 		FROM progress p JOIN users u ON u.id = p.user_id AND u.username IS NOT NULL
 		WHERE p.level_id = ?`, id)
 	if err != nil {
-		return LevelResults{}, err
+		return 0, nil, err
 	}
 	defer rows.Close()
-	type row struct {
-		DailyResult
-		user    int64
-		result  int // moves or mistakes, the fewer the better
-		seconds int // Hive: the fastest win; 0 when not known
-	}
-	var all []row
+	var all []solver
 	for rows.Next() {
-		var r row
+		var r solver
 		var best, assisted, score, seconds sql.NullInt64
 		if err := rows.Scan(&r.user, &r.Username, &best, &assisted, &score, &r.Flawless, &r.Optimal, &r.OnTime, &seconds); err != nil {
-			return LevelResults{}, err
+			return 0, nil, err
 		}
 		switch {
 		case g.Scored:
@@ -140,7 +161,7 @@ func Results(ctx context.Context, d *sql.DB, g games.Game, id string, me int64, 
 		all = append(all, r)
 	}
 	if err := rows.Err(); err != nil {
-		return LevelResults{}, err
+		return 0, nil, err
 	}
 	sort.Slice(all, func(i, j int) bool {
 		a, b := all[i], all[j]
@@ -161,7 +182,6 @@ func Results(ctx context.Context, d *sql.DB, g games.Game, id string, me int64, 
 		}
 		return strings.ToLower(a.Username) < strings.ToLower(b.Username)
 	})
-	out := LevelResults{Par: l.Par, Solved: len(all), Entries: []DailyResult{}}
 	for i := range all {
 		same := i > 0 && all[i].result == all[i-1].result && all[i].Points == all[i-1].Points && all[i].Assisted == all[i-1].Assisted &&
 			all[i].seconds == all[i-1].seconds
@@ -170,13 +190,6 @@ func Results(ctx context.Context, d *sql.DB, g games.Game, id string, me int64, 
 		} else {
 			all[i].Rank = i + 1
 		}
-		if all[i].Me {
-			e := all[i].DailyResult
-			out.Me = &e
-		}
-		if i < Top {
-			out.Entries = append(out.Entries, all[i].DailyResult)
-		}
 	}
-	return out, nil
+	return l.Par, all, nil
 }
