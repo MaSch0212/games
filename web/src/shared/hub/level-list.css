@@ -1,7 +1,7 @@
 .ui-list { min-width: 0; }
 .ui-list-head { position: sticky; top: var(--head); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s3); padding: 2px 0 12px; }
-/* what scrolls under it fades out; as wide as the shadows of the tiles below */
-.ui-list-stuck::before { content: ''; position: absolute; inset: -6px calc(var(--side) * -1) 0; z-index: -1; background: linear-gradient(var(--ui-bg) 80%, transparent); pointer-events: none; }
+/* what scrolls under it fades out; as wide as the shadows of the tiles below, and up under the page's bar: what faded out there does not show again between the two */
+.ui-list-stuck::before { content: ''; position: absolute; inset: -48px calc(var(--side) * -1) 0; z-index: -1; background: linear-gradient(var(--ui-bg) 80%, transparent); pointer-events: none; }
 :is([data-layout="tablet-side"], [data-layout="desktop"], [data-layout="phone-side"]) .ui-list-stuck::before { inset: -48px -24px 0; background: linear-gradient(var(--ui-bg) calc(100% - 5px), transparent); -webkit-mask-image: linear-gradient(90deg, transparent, black 24px, black calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent, black 24px, black calc(100% - 24px), transparent); }
 [data-layout="tablet"] .ui-list-head { top: calc(var(--head) + 12px); }
 /* beside the first column it stays where it stands at the top of the page */
