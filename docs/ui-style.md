@@ -419,8 +419,13 @@ from the start shows: a gold edge and a dot on Options, and a line that says wha
 
 ### `OptionsDialog`
 
-How new levels are made: cells, size and the special things they may have, each a tile with its picture. "Surprise me" and "Only my pick" keep
-a choice of their own. Nothing counts until Save. In two columns where there is room, unless the things are all there is.
+How new levels are made: cells, size and the special things they may have (`FeatureChoice`). Nothing counts until Save. In two columns where there is room, unless the things are all there is.
+
+### `FeatureChoice`
+
+The special things a new level may have: `FeatureWay` ("Surprise me" or "Only my pick", each with a choice of its own) and `FeatureTiles` (how many are
+on, All and None, a tile with a picture for each, `ThingTile`). For a dialog with the class `ui-features`, which may set them beside the rest
+(`ui-features-two`). `OptionsDialog` and `GenerateDialog` are made of it.
 
 ### `MakeLevel`
 
@@ -524,7 +529,7 @@ Before changes are lost: Save and leave, Leave without saving, Keep building. `u
 
 ### `GenerateDialog`
 
-The options of a new level, the wait and "No level found", one after the other. The game gives its difficulties, sizes and features (`GenerateOf`) and the work (`make`), and puts the result on the board as one step.
+The options of a new level (`FeatureChoice` for the special things), then `MakeLevel`. The game gives its difficulties, sizes and features (`GenerateOf`) and the work (`make`), and puts the result on the board as one step.
 
 ### `HowTo`
 

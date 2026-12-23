@@ -12,5 +12,7 @@ function note(o: EndlessOptions): string | undefined {
 }
 
 export const clues = { title: t('setClues'), items: CUSTOM.map((id: string) => ({ id, name: t(`feat.${id}.title`) })), note };
+/** px: how high their pictures are on the tiles. */
+export const CLUE_HEIGHT = 48;
 /** The help's scene of each clue, by its id. */
 export const cluePictures = (): Record<string, string> => Object.fromEntries(CUSTOM.map((id: string) => [id, scenePicture(id)]));

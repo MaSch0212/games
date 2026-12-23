@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Shared } from './editor';
-import { GenerateDialog, type GenerateOf, type GenerateOptions, type Making } from './GenerateDialog';
+import { GenerateDialog, type GenerateOf, type GenerateOptions } from './GenerateDialog';
+import type { Job } from '../hub/MakeLevel';
 import { Hint } from './Hint';
 import { HowTo } from './HowTo';
 import { ShareDialog } from './ShareDialog';
@@ -77,7 +78,7 @@ test('a session that has ended on the server offers it too', async () => {
 const OF: GenerateOf = { tiers: ['Easy', 'Medium', 'Hard'], sizes: ['Small', 'Large'], features: { title: 'Features', items: [{ id: 'ice', name: 'Ice' }, { id: 'laser', name: 'Lasers' }] }, pictures: () => ({}) };
 function generate() {
   const ends: ((r: string | null) => void)[] = [], cancel = vi.fn(), onDone = vi.fn(), onClose = vi.fn();
-  const make = vi.fn((_: GenerateOptions): Making<string> => ({ promise: new Promise((done) => { ends.push(done); }), cancel }));
+  const make = vi.fn((_: GenerateOptions): Job<string> => ({ promise: new Promise((done) => { ends.push(done); }), cancel }));
   const [value, setValue] = createSignal<GenerateOptions>({ mode: 'mix', off: [], pick: [], size: [0, 1], range: [0, 1] });
   const view = render(() => <GenerateDialog of={OF} value={value()} onValue={setValue} make={make} onDone={onDone} onClose={onClose} />);
   return { ends, cancel, make, onDone, onClose, value, view };
@@ -101,7 +102,7 @@ test('each way keeps its own choice', () => {
   const g = generate();
   fireEvent.click(button('None'));
   fireEvent.click(screen.getByRole('radio', { name: 'Only my pick' }));
-  expect(screen.getByText('Nothing chosen: a plain level')).toBeTruthy();
+  expect(screen.getByText('Nothing picked')).toBeTruthy();
   fireEvent.click(button('All'));
   expect(g.value()).toMatchObject({ mode: 'pick', off: ['ice', 'laser'], pick: ['ice', 'laser'] });
 });
@@ -119,10 +120,10 @@ test('when none was found one can try again or change the options', async () => 
   const g = generate();
   fireEvent.click(button('Generate'));
   g.ends[0](null);
-  await screen.findByRole('alertdialog', { name: 'No level found' });
+  await screen.findByRole('dialog', { name: 'No level found' });
   fireEvent.click(button('Try again'));
   g.ends[1](null);
-  await screen.findByRole('alertdialog', { name: 'No level found' });
+  await screen.findByRole('dialog', { name: 'No level found' });
   fireEvent.click(button('Options'));
   expect(screen.getByRole('dialog', { name: 'Generate a level' })).toBeTruthy();
   expect(g.make).toHaveBeenCalledTimes(2);

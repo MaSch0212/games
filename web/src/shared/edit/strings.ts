@@ -1,7 +1,7 @@
 // The words the three editors share. What only one game says (its tiles, its problems) stays in that game's strings.ts.
 import { createI18n } from '../i18n';
 
-export const { t, lang } = createI18n({
+export const { t } = createI18n({
   en: {
     untitled: 'Untitled level', copyOf: '{name} (copy)',
     noName: 'Untitled', rename: 'Rename: {name}', nameLabel: 'Name of the level', count: '{n} of {max}', done: 'Done',
@@ -19,10 +19,7 @@ export const { t, lang } = createI18n({
     'share.error': 'That did not work. Your level is still here. Try again in a moment.',
     leaveTitle: 'Save before you leave?', leaveText: '“{name}” has changes that are not saved yet.', leaveTextNew: 'Your new level is not saved yet.', saveLeave: 'Save and leave', leave: 'Leave without saving',
     genTitle: 'Generate a level', genText: 'The new level replaces what is on the board; Undo brings that back.', difficulty: 'Difficulty', easiest: 'Easiest', hardest: 'Hardest',
-    size: 'Size', smallest: 'Smallest', largest: 'Largest', how: 'How the features are chosen', mix: 'Surprise me', pick: 'Only my pick',
-    mixText: 'A random mix of what is on here.', pickText: 'The level has nothing special but what is on here.', someOn: '{k} of {n} may come', allOn: 'All {n} may come', noneOn: 'None: a plain level',
-    picked: '{n} chosen', picked0: 'Nothing chosen: a plain level', allOf: 'All', none: 'None',
-    making: 'Making a level…', makingText: 'Every level is checked for a solution first.', failed: 'No level found', failedText: 'Levels are made by chance, so trying again can find one with the same options.', failedMore: 'Still none after a few tries? Then allow more in the options.', options: 'Options',
+    size: 'Size', smallest: 'Smallest', largest: 'Largest',
     howTitle: 'How the editor works', gotIt: 'Got it', card: 'Card {k} of {n}',
     gone: 'This level is not here', goneText: 'It was deleted, or it was made on another device and is not on this one yet.', toWorkshop: 'To the Workshop',
   },
@@ -43,10 +40,7 @@ export const { t, lang } = createI18n({
     'share.error': 'Das hat nicht geklappt. Dein Level ist noch da. Versuche es gleich noch einmal.',
     leaveTitle: 'Vor dem Verlassen speichern?', leaveText: '„{name}“ hat Änderungen, die noch nicht gespeichert sind.', leaveTextNew: 'Dein neues Level ist noch nicht gespeichert.', saveLeave: 'Speichern und verlassen', leave: 'Ohne Speichern verlassen',
     genTitle: 'Level erzeugen', genText: 'Das neue Level ersetzt, was auf dem Feld ist. Rückgängig holt es zurück.', difficulty: 'Schwierigkeit', easiest: 'Am leichtesten', hardest: 'Am schwersten',
-    size: 'Größe', smallest: 'Am kleinsten', largest: 'Am größten', how: 'Wie die Besonderheiten gewählt werden', mix: 'Überrasch mich', pick: 'Nur meine Wahl',
-    mixText: 'Eine zufällige Mischung aus dem, was hier an ist.', pickText: 'Das Level hat nichts Besonderes außer dem, was hier an ist.', someOn: '{k} von {n} dürfen vorkommen', allOn: 'Alle {n} dürfen vorkommen', noneOn: 'Keine: ein schlichtes Level',
-    picked: '{n} gewählt', picked0: 'Nichts gewählt: ein schlichtes Level', allOf: 'Alle', none: 'Keine',
-    making: 'Level wird gemacht…', makingText: 'Jedes Level wird zuerst auf eine Lösung geprüft.', failed: 'Kein Level gefunden', failedText: 'Level entstehen zufällig. Ein neuer Versuch kann mit denselben Optionen eines finden.', failedMore: 'Nach einigen Versuchen immer noch keins? Dann erlaube in den Optionen mehr.', options: 'Optionen',
+    size: 'Größe', smallest: 'Am kleinsten', largest: 'Am größten',
     howTitle: 'So funktioniert der Editor', gotIt: 'Verstanden', card: 'Karte {k} von {n}',
     gone: 'Dieses Level ist nicht hier', goneText: 'Es wurde gelöscht, oder es wurde auf einem anderen Gerät gemacht und ist noch nicht auf diesem.', toWorkshop: 'Zur Werkstatt',
   },

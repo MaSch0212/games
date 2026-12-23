@@ -27,7 +27,7 @@ import { clock } from '../Stars';
 import { check, knownCheck, stored, type CheckResult } from '../state/checker';
 import { fill, wishOf } from '../state/fill';
 import { mine, type Layout } from '../state/mine';
-import { clues, cluePictures } from '../ui/clues';
+import { CLUE_HEIGHT, cluePictures, clues } from '../ui/clues';
 import { combPicture } from './picture';
 import { tipCards, TIPS_SEEN } from './tips';
 import { ToolPic } from './ToolPic';
@@ -259,7 +259,7 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
       message={message()} onMessage={() => setMessage(null)} over={over()} under onRoom={laidOut}>
       <div class="hive-edit" classList={{ locked: ed.shared() }} ref={stage}><canvas ref={canvas} role="img" aria-label={t('theComb')} /></div>
       <Show when={generating()}>
-        <GenerateDialog of={{ tiers: TIERS.map((x: string) => t('label.' + x)), features: clues, pictures: cluePictures, text: t('fillText') }} value={options()} onValue={setOptions} make={make}
+        <GenerateDialog of={{ tiers: TIERS.map((x: string) => t('label.' + x)), features: clues, pictures: cluePictures, height: CLUE_HEIGHT, text: t('fillText') }} value={options()} onValue={setOptions} make={make}
           onDone={(next) => { ed.history.commit(next); setGenerating(false); }} onClose={() => setGenerating(false)} />
       </Show>
     </EditFrame>

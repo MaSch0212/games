@@ -35,6 +35,7 @@ import { PageFrame } from '../page/PageFrame';
 import { HolidayEdge, HolidayTop } from '../page/HolidayEdge';
 import { endlessView } from '../hub/Endless';
 import type { AnyLevel, Hub, HubGame } from '../hub/game';
+import { FeatureTiles, FeatureWay } from '../hub/FeatureChoice';
 import { MakeLevel } from '../hub/MakeLevel';
 import { OptionsDialog, type OptionsOf } from '../hub/OptionsDialog';
 import type { EndlessOptions } from '../hub/options';
@@ -317,6 +318,11 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
     const hub: Hub = { game, filters: createLevelFilters<AnyLevel>((_goal, l) => l.n !== 1), go: () => {}, returned: true };
     const made = view.make(hub);
     return <div class="ui-page-cols"><div class="ui-page-stack">{made.aside!()}</div><div>{made.main()}</div></div>;
+  } },
+  { name: 'FeatureChoice', view: () => {
+    const [value, setValue] = createSignal<EndlessOptions>({ ...ENDLESS_START, off: ['ice'] });
+    const set = (x: Partial<EndlessOptions>) => setValue({ ...value(), ...x });
+    return <div class="ui-features ui-page-stack"><FeatureWay of={ENDLESS_OPTIONS.features} value={value()} onChange={set} hint="What the difficulty means for it" /><FeatureTiles of={ENDLESS_OPTIONS.features} value={value()} onChange={set} pictures={ENDLESS_OPTIONS.pictures()} /></div>;
   } },
   { name: 'OptionsDialog, MakeLevel', view: () => {
     const [open, setOpen] = createSignal<'options' | 'making' | 'failed' | null>(null);

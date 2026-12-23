@@ -6,7 +6,7 @@ import { TILINGS } from '../core/endless.js';
 import { scenePicture } from '../game/scene-pictures';
 import { t } from '../i18n';
 import { endless as store, SIZES } from '../state/endless';
-import { clues, cluePictures } from './clues';
+import { CLUE_HEIGHT, cluePictures, clues } from './clues';
 
 /** The help's scene that shows each comb. */
 const SCENE_OF: Record<string, string> = { hex: 'count', oct: 'oct', blocks: 'blocks' };
@@ -20,6 +20,6 @@ export const endless: HubView[] = [endlessView(t('tabEndless'), {
     sizes: SIZES.map((s) => t('size.' + s)),
     cells: TILINGS.map((id) => ({ id, name: t(`tiling.${id}`) })),
     pictures: () => ({ ...cluePictures(), ...Object.fromEntries(TILINGS.map((id) => [id, scenePicture(SCENE_OF[id])])) }),
-    height: 48,
+    height: CLUE_HEIGHT,
   },
 })];
