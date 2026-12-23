@@ -57,6 +57,11 @@
   --ui-step-1-top: #ffe08a; --ui-step-1-bottom: #e09a1c; --ui-step-1-ink: #7a4f00; /* the podium: gold, silver, bronze, and the place on it */
   --ui-step-2-top: #e3e9f5; --ui-step-2-bottom: #8f9bb5; --ui-step-2-ink: #57617a;
   --ui-step-3-top: #f3b27c; --ui-step-3-bottom: #a85d2a; --ui-step-3-ink: #64330f;
+  /* an achievement's medal: its light and its colour, the edge it stands on, the icon on it; the last one is not earned yet */
+  --ui-medal-gold-1: #fff0a8; --ui-medal-gold-2: #f2b01e; --ui-medal-gold-edge: #8a5a00; --ui-medal-gold-ink: #4a2f00;
+  --ui-medal-silver-1: #ffffff; --ui-medal-silver-2: #aab6cc; --ui-medal-silver-edge: #5c677f; --ui-medal-silver-ink: #2b3446;
+  --ui-medal-bronze-1: #ffd3a8; --ui-medal-bronze-2: #c9753a; --ui-medal-bronze-edge: #74401a; --ui-medal-bronze-ink: #3a1c06;
+  --ui-medal-none-1: #394158; --ui-medal-none-2: #262c3e; --ui-medal-none-edge: #171b27; --ui-medal-none-ink: #98a2ba; --ui-medal-none-line: #66718d;
 
   --ui-beta-top: #8452e8; --ui-beta-bottom: #7045d6; /* the ribbon of a game in beta, with --ui-on-danger */
   --ui-game-crates: #ffb547; --ui-game-bubbles: #5fd0ff; --ui-game-hive: #ffc93d; /* a game's icon beside the others' */
@@ -122,6 +127,7 @@
   --ui-star: #f7ab05; --ui-star-tip: #9aa6bd;
   --ui-badge: #f0b400; --ui-badge-top: #1f8fd6;
   --ui-crown: #b87400;
+  --ui-medal-none-1: #ffffff; --ui-medal-none-2: #f0f2f6; --ui-medal-none-edge: #b9c2d4; --ui-medal-none-ink: #5a6275; --ui-medal-none-line: #8a94a8;
 
   --ui-game-crates: #a05500; --ui-game-bubbles: #1668a3; --ui-game-hive: #b87400;
 

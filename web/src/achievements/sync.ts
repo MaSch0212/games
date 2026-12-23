@@ -82,3 +82,15 @@ export function share(stats: Stats | null | undefined, game: string, id: string,
   const n = stats?.earned?.[id]?.[tier] ?? 0;
   return Math.min(100, (n / players) * 100);
 }
+
+/** A player among Top collectors, and all of them: at most 200, with the asking player's own entry even further down. */
+export type Collector = { rank: number; username: string; achievements: number; medals: Record<'gold' | 'silver' | 'bronze', number>; me?: boolean };
+export type Collectors = { count: number; entries: Collector[]; me: Collector | null };
+
+/** The players with the most achievements; 'offline' when nothing answered, null when the server has no such list (an older one). */
+export async function loadCollectors(): Promise<Collectors | 'offline' | null> {
+  const res = await fetch('/api/achievements/players', { cache: 'no-store' }).catch(() => null);
+  if (!res) return 'offline';
+  const body = res.ok ? await res.json().catch(() => null) : null;
+  return Array.isArray(body?.entries) ? body : null;
+}

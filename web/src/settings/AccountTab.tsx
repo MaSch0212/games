@@ -3,6 +3,7 @@ import { createSignal, For, Show } from 'solid-js';
 import { deleteAccount, identities, PROVIDERS, providers, signedIn, signOut, sync, unlink, username } from '../shared/account';
 import { providerName, SignInButtons, SignInLink } from '../shared/account-ui';
 import { Icon } from '../shared/Icon';
+import { Avatar } from '../shared/ui/Avatar';
 import { Button } from '../shared/ui/Button';
 import { Card } from '../shared/ui/Card';
 import { Pim } from '../shared/ui/Pim';
@@ -51,15 +52,12 @@ function SyncLine() {
   );
 }
 
-/** The name's first letter, in a colour of its own (the same as on the leaderboard). */
-function Face(props: { name: string | null }) {
-  const hue = () => [...(props.name ?? '').toLowerCase()].reduce((h, c) => (h * 31 + c.codePointAt(0)!) % 360, 7);
-  return (
-    <Show when={props.name} fallback={<span class="set-face set-face-none" aria-hidden="true"><Icon name="user-round" class="ui-i" /></span>}>
-      {(name) => <span class="set-face" style={{ '--hue': hue() }} aria-hidden="true">{[...name()][0]?.toUpperCase()}</span>}
-    </Show>
-  );
-}
+/** The player's sign, as on the leaderboard. */
+const Face = (props: { name: string | null }) => (
+  <Show when={props.name} fallback={<span class="set-face-none" aria-hidden="true"><Icon name="user-round" class="ui-i" /></span>}>
+    {(name) => <Avatar name={name()} size={64} />}
+  </Show>
+);
 
 function NameCard() {
   const [naming, setNaming] = createSignal(false);

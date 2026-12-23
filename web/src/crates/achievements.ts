@@ -20,6 +20,7 @@ const { t } = createI18n({
   en: {
     'g.progress': 'Campaign', 'g.skill': 'Skill', 'g.tiles': 'Specialists', 'g.tricks': 'Tricks of the trade',
     'g.fun': 'Persistence and fun', 'g.endless': 'Endless', 'g.daily': 'Daily challenges', 'g.workshop': 'Workshop',
+    'gs.tricks': 'Tricks', 'gs.fun': 'Fun', 'gs.daily': 'Daily',
     'first-push.title': 'First Push', 'first-push.text': 'Solve your first level.',
     'career.title': 'Warehouse Career', 'career.text': 'Solve {n} levels of the campaign.',
     'master-class.title': 'Master Class', 'master-class.text': 'Solve {n} Master levels of the campaign without a tip.',
@@ -74,6 +75,7 @@ const { t } = createI18n({
   de: {
     'g.progress': 'Kampagne', 'g.skill': 'Können', 'g.tiles': 'Spezialisten', 'g.tricks': 'Kniffe',
     'g.fun': 'Ausdauer und Spaß', 'g.endless': 'Endlos', 'g.daily': 'Tagesrätsel', 'g.workshop': 'Werkstatt',
+    'gs.tricks': 'Kniffe', 'gs.fun': 'Spaß', 'gs.daily': 'Täglich',
     'first-push.title': 'Der erste Schubs', 'first-push.text': 'Löse dein erstes Level.',
     'career.title': 'Lagerkarriere', 'career.text': 'Löse {n} Level der Kampagne.',
     'master-class.title': 'Meisterklasse', 'master-class.text': 'Löse {n} Meister-Level der Kampagne ohne Tipp.',
@@ -209,7 +211,7 @@ export const DEFS: Def[] = [
   def({ name: 'critic', group: 'workshop', icon: 'heart', tiers: tiers(10, 50, 200) }),
 ];
 
-export const GROUPS = ['progress', 'skill', 'tiles', 'tricks', 'fun', 'endless', 'daily', 'workshop'].map((id) => ({ id, title: () => t('g.' + id) }));
+export const GROUPS = ['progress', 'skill', 'tiles', 'tricks', 'fun', 'endless', 'daily', 'workshop'].map((id) => ({ id, title: () => t('g.' + id), short: () => { const s = t('gs.' + id); return s === 'gs.' + id ? t('g.' + id) : s; } }));
 
 /** The counters a level on screen raises (C) and the facts of this device kept as counters (for the other devices). */
 export const C = {

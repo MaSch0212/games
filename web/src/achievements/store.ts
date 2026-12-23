@@ -48,8 +48,8 @@ export type Source = {
   game: string;
   defs: Def[];
   counters: Counter[];
-  /** The sections of the game's list, in order: id and title. */
-  groups: { id: string; title: () => string }[];
+  /** The sections of the game's list, in order: id, title, and a shorter one for the button that leads there. */
+  groups: { id: string; title: () => string; short?: () => string }[];
   /** Resolves when the game's data is there (e.g. the level catalog); checks wait for it. */
   ready: () => Promise<unknown>;
   /** How far the player is with each achievement, by id. */
@@ -353,3 +353,14 @@ export function createAchievements(isTesting: () => boolean = testing) {
 
 export type Achievements = ReturnType<typeof createAchievements>;
 export const achievements = createAchievements();
+
+/** Whether it only says that there is something to find: a hidden one without a medal yet (testing mode shows them all). */
+export const isSecret = (d: Def, store: Achievements = achievements) => !!d.hidden && store.earned(d.id) === 0 && !testing();
+
+/** The n achievements closest to their next medal, the closest first: only those begun, and no secret ones. */
+export function almostThere(defs: Def[], n: number, store: Achievements = achievements): Def[] {
+  return defs
+    .map((d) => ({ d, share: store.value(d.id) / (d.tiers[store.earned(d.id)]?.goal ?? NaN) }))
+    .filter(({ d, share }) => share > 0 && share < 1 && !(d.hidden && store.earned(d.id) === 0))
+    .sort((a, b) => b.share - a.share).slice(0, n).map(({ d }) => d);
+}

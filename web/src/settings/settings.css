@@ -83,11 +83,7 @@ html:not([data-layout="phone"]) .set-right { grid-column: 2; grid-row: 1 / span 
 .set-name-head > div { flex: 1; min-width: 0; display: grid; gap: 6px; }
 .set-name-in:has(.ui-name) .set-name-head { padding-right: 54px; } /* the cross */
 .set-name h2 { font-size: 22px; font-weight: 800; overflow-wrap: anywhere; }
-.set-face {
-  flex: none; display: grid; place-items: center; box-sizing: border-box; width: 64px; height: 64px; border-radius: 50%; color: var(--ui-on-danger); font-size: 28px; font-weight: 800; line-height: 1;
-  background: linear-gradient(hsl(var(--hue) 62% 46%), hsl(var(--hue) 62% 34%)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 2px 5px rgba(0, 0, 0, 0.3); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
-}
-.set-face-none { border: 2px dashed var(--ui-muted); background: var(--ui-sunken); box-shadow: none; color: var(--ui-muted); }
+.set-face-none { flex: none; display: grid; place-items: center; box-sizing: border-box; width: 64px; height: 64px; border-radius: 50%; border: 2px dashed var(--ui-muted); background: var(--ui-sunken); box-shadow: none; color: var(--ui-muted); }
 .set-face-none .ui-i { width: 30px; height: 30px; }
 .set-sync { display: flex; align-items: center; gap: 7px; color: var(--ui-text-2); font-size: 15px; font-weight: 600; line-height: 1.25; }
 .set-sync .ui-i { width: 18px; height: 18px; }

@@ -1,0 +1,107 @@
+/* The achievements page (docs/ui-style.md): one column on a phone, two everywhere else. Its medals: medal.css. */
+.ui-ach { --gap: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); box-sizing: border-box; width: 100%; max-width: 904px; margin: 0 auto; }
+:is([data-layout="tablet-side"], [data-layout="desktop"]) .ui-ach { --gap: 24px; }
+[data-layout="phone-side"] .ui-ach { --gap: 14px; }
+.ui-ach :is(h2, p, ul, ol), .ui-ach-players { margin: 0; padding: 0; list-style: none; }
+.ui-ach-cols, .ui-ach-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-content: start; min-width: 0; }
+:root:not([data-layout="phone"]) .ui-ach-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* the overview: what is earned, and below it what was earned last; what to do next beside both */
+:root:not([data-layout="phone"]) .ui-ach-overview { grid-template-rows: auto 1fr; }
+:root:not([data-layout="phone"]) .ui-ach-overview > :nth-child(1) { grid-area: 1 / 1; }
+:root:not([data-layout="phone"]) .ui-ach-overview > :nth-child(2) { grid-area: 1 / 2 / span 2; }
+:root:not([data-layout="phone"]) .ui-ach-overview > :nth-child(3) { grid-area: 2 / 1; }
+
+/* ---- how much is earned ---- */
+.ui-ach-counts { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 15px; font-weight: 700; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.ui-ach-counts > span { display: flex; align-items: center; gap: 6px; }
+.ui-ach-counts .ui-medal-dot { width: 13px; height: 13px; }
+.ui-ach-total { display: flex; align-items: center; gap: var(--ui-s4); }
+.ui-ach-total > div { display: grid; gap: 4px; min-width: 0; }
+.ui-ach-total h2 { font-size: 20px; font-weight: 800; line-height: 1.2; }
+[data-layout="phone-side"] .ui-ach-total h2 { font-size: 17px; }
+.ui-ach-total .ui-ach-counts { font-size: 16px; }
+.ui-ach-total .ui-medal-dot { width: 14px; height: 14px; }
+.ui-ach-of { color: var(--ui-text-2); font-size: 15px; font-weight: 500; }
+.ui-ach-ring { flex: none; display: grid; place-items: center; width: var(--size); height: var(--size); border-radius: 50%; background: conic-gradient(var(--game) var(--full), var(--ui-sunken) 0); }
+.ui-ach-ring > span { display: grid; place-items: center; width: calc(100% - 12px); height: calc(100% - 12px); border-radius: 50%; color: var(--game); background: linear-gradient(var(--ui-raised-top), var(--ui-raised-bottom)); }
+.ui-ach-ring .ui-i { width: 52%; height: 52%; }
+
+.ui-ach-game { width: 100%; display: flex; align-items: center; gap: 13px; padding: 13px 12px 14px 14px; border-radius: 18px; font: inherit; text-align: left; }
+.ui-ach-game > .ui-i { width: 20px; height: 20px; color: var(--ui-accent-text); }
+
+/* ---- a card with achievements ---- */
+.ui-ach-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-s3); margin-bottom: 14px; }
+.ui-ach-head h2 { min-width: 0; font-size: var(--ui-f-card); font-weight: 700; line-height: 1.25; overflow-wrap: break-word; }
+.ui-ach-head > span { flex: none; color: var(--ui-muted); font-size: 15px; font-weight: 600; }
+.ui-ach-items { display: grid; grid-template-columns: minmax(0, 1fr); gap: 17px; }
+.ui-ach-item { position: relative; display: flex; align-items: flex-start; gap: 13px; }
+.ui-ach-body { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.ui-ach-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ui-ach-line strong { min-width: 0; font-size: 16px; font-weight: 700; line-height: 1.25; overflow-wrap: break-word; }
+.ui-ach-game .ui-ach-line strong { font-size: 18px; }
+.ui-ach-line > span { flex: none; color: var(--ui-muted); font-size: 14px; font-weight: 500; }
+.ui-ach-line > .ui-ach-state { color: var(--ui-accent-text); font-weight: 600; }
+.ui-ach-line > .ui-ach-done { display: flex; align-items: center; gap: 5px; color: var(--ui-ok-text); font-weight: 600; }
+.ui-ach-body > p { color: var(--ui-text-2); font-size: 14px; font-weight: 500; line-height: 1.35; }
+.ui-ach-dots { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ui-muted); font-size: 13px; font-weight: 500; line-height: 1.3; }
+.ui-ach-dots > span { display: flex; align-items: center; gap: 6px; }
+.ui-ach-dots > .ui-on { color: var(--ui-text); font-weight: 600; }
+.ui-ach ul.ui-ach-goals { padding: 11px 13px; display: grid; gap: 9px;  border: 1px solid var(--ui-line); border-radius: var(--ui-r-tile); background: var(--ui-well); }
+.ui-ach-goals li { display: flex; gap: 9px; }
+.ui-ach-goals .ui-medal-dot { margin-top: 3px; }
+.ui-ach-goals li > span { display: grid; min-width: 0; font-size: 14px; line-height: 1.35; }
+.ui-ach-goals b { font-weight: 600; }
+.ui-ach-goals small { color: var(--ui-muted); font-size: 13px; }
+/* all of an achievement can be tapped */
+.ui-ach-tap { all: unset; position: absolute; inset: -7px; border-radius: 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ui-ach-tap:focus-visible { outline: 2px solid var(--ui-accent-text); }
+@media (hover: hover) { .ui-ach-tap:hover { background: color-mix(in srgb, var(--ui-text) 5%, transparent); } }
+.ui-ach-recent { display: flex; align-items: center; gap: 13px; }
+.ui-ach-recent > span:last-child { display: grid; min-width: 0; line-height: 1.3; }
+.ui-ach-recent strong { font-weight: 700; overflow-wrap: break-word; }
+.ui-ach-recent small { color: var(--ui-muted); font-size: 14px; }
+.ui-ach-note { color: var(--ui-muted); font-size: 14px; text-align: center; }
+.ui-ach-tab > .ui-ach-note { margin-top: 18px; }
+
+/* ---- the buttons that lead to a section ---- */
+.ui-ach-jump-card { padding: 14px 14px 17px; }
+.ui-ach-jumps { display: flex; flex-wrap: wrap; gap: 9px; }
+.ui-ach-jump { all: unset; box-sizing: border-box; flex: none; display: flex; align-items: center; gap: 7px; height: 44px; padding: 0 13px; border: 1px solid var(--ui-line); border-radius: 22px; background: var(--ui-well); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ui-ach-jump small { color: var(--ui-muted); font-size: 14px; font-weight: 500; }
+.ui-ach-jump[aria-current] { color: var(--ui-accent-text); border-color: var(--ui-accent-text); background: linear-gradient(var(--ui-raised-top), var(--ui-raised-bottom)); }
+.ui-ach-jump:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; }
+@media (hover: hover) { .ui-ach-jump:hover { filter: brightness(1.07); } }
+/* below the bar once their card is out of sight; it takes no room, so nothing jumps */
+.ui-ach-row { position: sticky; top: var(--head); z-index: calc(var(--ui-z-bar) - 2); height: 0; }
+.ui-ach-row .ui-ach-jumps { position: relative; flex-wrap: nowrap; margin: 0 -6px; padding: 7px 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; background: linear-gradient(var(--ui-bg) 80%, transparent); }
+.ui-page-over .ui-ach-row .ui-ach-jumps { background: linear-gradient(var(--ui-panel-bottom) 80%, transparent); }
+
+/* ---- the players with the most ---- */
+.ui-ach-players { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.ui-ach-players:focus-visible { outline: 2px solid var(--ui-accent-text); outline-offset: 2px; border-radius: 14px; }
+.ui-ach-player { display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 54px; padding: 6px 12px 6px 6px; border-radius: 14px; }
+.ui-ach-player[aria-current] { background: color-mix(in srgb, var(--ui-accent) 14%, transparent); box-shadow: inset 0 0 0 1px var(--ui-accent); }
+.ui-ach-rank { flex: none; display: grid; place-items: center; min-width: 26px; color: var(--ui-muted); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ui-ach-rank .ui-i { width: 22px; height: 22px; color: var(--ui-star); }
+.ui-ach-who { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.ui-ach-name { display: flex; gap: 5px; font-weight: 600; line-height: 1.3; }
+.ui-ach-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-ach-name > b { flex: none; font-weight: 600; color: var(--ui-accent-text); }
+.ui-ach-player .ui-ach-counts { gap: 2px 11px; font-size: 14px; font-weight: 600; }
+.ui-ach-player .ui-medal-dot { width: 12px; height: 12px; }
+.ui-ach-player > strong { flex: none; font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ui-ach-gap { color: var(--ui-muted); line-height: 1; text-align: center; }
+.ui-ach-hint { margin: 0; color: var(--ui-text-2); font-size: 15px; }
+.ui-ach-players + .ui-ach-hint { margin-top: 12px; }
+.ui-ach-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ui-s3); margin-top: 14px; }
+.ui-ach-buttons:empty { display: none; }
+.ui-ach-all { max-height: min(700px, 100%); }
+.ui-ach-all-title { display: grid; gap: 2px; min-width: 0; }
+.ui-ach-all-title small { color: var(--ui-muted); font-size: 15px; font-weight: 600; }
+.ui-ach-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); outline: none; }
+.ui-ach-view-head { display: flex; align-items: center; gap: var(--ui-s3); }
+.ui-ach-view-head h2 { font-size: var(--ui-f-dialog); font-weight: 800; line-height: 1.2; }
+
+.ui-ach-testing { display: grid; gap: 10px; }
+.ui-ach-testing p { display: flex; align-items: center; gap: var(--ui-s2); }
+.ui-ach-testing div { display: flex; flex-wrap: wrap; gap: 10px; }

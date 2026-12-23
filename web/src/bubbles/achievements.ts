@@ -19,6 +19,7 @@ import { sharedLevels } from './state/shared';
 const { t } = createI18n({
   en: {
     'g.progress': 'Campaign', 'g.skill': 'Skill', 'g.specials': 'Special bubbles', 'g.tricks': 'Big moments', 'g.modes': 'Endless, Zen and Rush', 'g.workshop': 'Workshop',
+    'gs.specials': 'Specials', 'gs.tricks': 'Moments', 'gs.modes': 'Endless',
     'builder.title': 'Bubble Builder', 'builder.text': 'Build {n} levels in the editor that can be cleared.', 'builder.text1': 'Build a level in the editor that can be cleared.',
     'on-display.title': 'On Display', 'on-display.text': 'Share {n} of your levels.', 'on-display.text1': 'Share one of your levels.',
     'favourite.title': 'Crowd Favourite', 'favourite.text': '{n} other players win one of your shared levels.',
@@ -47,6 +48,7 @@ const { t } = createI18n({
   },
   de: {
     'g.progress': 'Kampagne', 'g.skill': 'Können', 'g.specials': 'Besondere Blasen', 'g.tricks': 'Große Momente', 'g.modes': 'Endlos, Zen und Rush', 'g.workshop': 'Werkstatt',
+    'gs.specials': 'Besondere', 'gs.tricks': 'Momente', 'gs.modes': 'Endlos',
     'builder.title': 'Blasenbauer', 'builder.text': 'Baue im Editor {n} Level, die sich räumen lassen.', 'builder.text1': 'Baue im Editor ein Level, das sich räumen lässt.',
     'on-display.title': 'Ausgestellt', 'on-display.text': 'Teile {n} deiner Level.', 'on-display.text1': 'Teile eines deiner Level.',
     'favourite.title': 'Publikumsliebling', 'favourite.text': '{n} andere Spieler gewinnen eines deiner geteilten Level.',
@@ -130,7 +132,7 @@ export const DEFS: Def[] = [
   def({ name: 'explorer', group: 'workshop', icon: 'compass', tiers: tiers(1, 10, 50) }),
 ];
 
-export const GROUPS = ['progress', 'skill', 'specials', 'tricks', 'modes', 'workshop'].map((id) => ({ id, title: () => t('g.' + id) }));
+export const GROUPS = ['progress', 'skill', 'specials', 'tricks', 'modes', 'workshop'].map((id) => ({ id, title: () => t('g.' + id), short: () => { const s = t('gs.' + id); return s === 'gs.' + id ? t('g.' + id) : s; } }));
 
 /** The counters play raises (kept per device, added up or the largest over the devices). */
 export const C = {

@@ -170,8 +170,8 @@ their own and do not count there. A new game adds its own scoring in `server/int
 
 #### Achievements
 
-The medal on the start page opens the achievements (`/achievements`): an overview over all games and one tab per game,
-with bronze, silver and gold tiers. They work without an account, on the device. With sign-in set up, they are synced
+The medal on the start page opens the achievements (`/achievements`): an overview over all games (with what is almost
+reached, and the players with the most) and one tab per game, with bronze, silver and gold tiers. They work without an account, on the device. With sign-in set up, they are synced
 like the progress and each tier shows the share of players who hold it: of the signed-in players who played that game
 (solved one of its levels or earned one of its achievements). Which achievements somebody holds is never sent. Players with
 a username are listed under **Top collectors** by how many achievements and medals they have, and nothing else
