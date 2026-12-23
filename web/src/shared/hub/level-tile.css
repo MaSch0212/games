@@ -24,7 +24,7 @@
 @media (hover: hover) { .ui-level:not([data-state="locked"]):hover { filter: brightness(1.07); } }
 .ui-level-room { height: 13px; }
 .ui-level-pim { position: absolute; z-index: 2; left: 50%; bottom: -17px; transform: translateX(-50%); display: flex; pointer-events: none; }
-.ui-level-tip { position: absolute; right: -6px; top: -7px; box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border: 1px solid var(--ui-raised-line); border-radius: 50%; background: var(--ui-raised-bottom); color: var(--ui-text); }
+.ui-level-tip { position: absolute; right: -6px; top: -7px; box-sizing: border-box; width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: color-mix(in srgb, var(--ui-star-tip-line) 22%, black); color: var(--ui-on-danger); /* as .ui-day-tip */ }
 /* begun: a dashed line inside; a lesson: a coloured corner */
 .ui-level-begun::after { content: ''; position: absolute; inset: 3px; border: 1.5px dashed color-mix(in srgb, currentColor 55%, transparent); border-radius: 9px; pointer-events: none; }
 .ui-level-lesson::before { content: ''; position: absolute; left: 0; top: 0; width: 15px; height: 15px; border-radius: 12px 0 0; background: linear-gradient(135deg, var(--ui-help-text) 50%, transparent 51%); }
