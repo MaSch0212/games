@@ -1,6 +1,6 @@
 // Every shared part of the new look in all its states (docs/ui-style.md). Development only: App.tsx leaves the route
 // out of a production build. A new part gets a section here; shared/ui/guide.test.ts checks it.
-import { createSignal, For, type JSX } from 'solid-js';
+import { createSignal, For, Show, type JSX } from 'solid-js';
 import { detectLang, setLang } from '../i18n';
 import { setTheme, theme } from '../theme';
 import { layout } from '../layout';
@@ -14,6 +14,8 @@ import { Slider } from '../ui/Slider';
 import { TextField } from '../ui/TextField';
 import { Toggle } from '../ui/Toggle';
 import { RangeBar, type Range } from '../ui/RangeBar';
+import { Drawer } from '../ui/Drawer';
+import { Menu, MenuItem, MenuLine } from '../ui/Menu';
 import './ui-page.css';
 
 const SECTIONS: { name: string; view: () => JSX.Element }[] = [
@@ -82,6 +84,29 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
         <RangeBar label="Difficulty" fromLabel="Easiest new level" toLabel="Hardest new level" value={tiers()} onChange={setTiers}
           stops={['Easy', 'Medium', 'Hard', 'Expert', 'Master'].map((name, i) => ({ name, colour: `var(--ui-tier-${i + 1})` }))} />
         <RangeBar label="Size" fromLabel="Smallest" toLabel="Largest" value={sizes()} onChange={setSizes} stops={['Tiny', 'Small', 'Medium', 'Large', 'Huge', 'Giant'].map((name) => ({ name }))} />
+      </div>
+    );
+  } },
+  { name: 'Menu, Drawer', view: () => {
+    const [menu, setMenu] = createSignal<HTMLElement | null>(null);
+    const [drawer, setDrawer] = createSignal(false);
+    const More = (p: { label: string }) => <Button icon="menu" shape="round" label={p.label} popup="menu" sfx="open" onClick={(e) => setMenu(menu() ? null : (e.currentTarget as HTMLElement))} />;
+    return (
+      <div class="ui-page-row">
+        <More label="More" />
+        <Button onClick={() => setDrawer(true)} popup="dialog" sfx="open">Open the drawer</Button>
+        <Show when={menu()}>{(anchor) => (
+          <Menu anchor={anchor()} label="More" onClose={() => setMenu(null)}>
+            <MenuItem icon="medal">Achievements</MenuItem><MenuItem icon="podium" hint="12th">Leaderboard</MenuItem><MenuItem icon="settings" checked>Chosen</MenuItem>
+            <MenuLine /><MenuItem icon="trash-2" red>Delete</MenuItem><MenuItem icon="lock" disabled>Not now</MenuItem>
+          </Menu>
+        )}</Show>
+        <Show when={drawer()}>
+          <Drawer label="Tools" onClose={() => setDrawer(false)}>
+            <div class="ui-page-row"><Button shape="tile" icon="lightbulb">Tip</Button><Button shape="tile" icon="help">Help</Button><More label="More in here" /></div>
+            <p>A drag down, a tap beside it or Escape closes it. With the menu open, Escape closes the menu first.</p>
+          </Drawer>
+        </Show>
       </div>
     );
   } },

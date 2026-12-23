@@ -1,0 +1,4 @@
+/* What darkens the page behind a dialog or a drawer. */
+.ui-veil { position: fixed; inset: 0; z-index: var(--ui-z-veil); background: var(--ui-veil); animation: ui-veil-in var(--ui-t-in); }
+@keyframes ui-veil-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ui-veil { animation-duration: 120ms; } }

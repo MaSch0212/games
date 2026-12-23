@@ -170,6 +170,21 @@ A line to type. `error` stands below it. With `onEscape`, Escape ends the typing
 From one stop to another: difficulties, sizes. Any number of stops up to about seven, each with a colour (`var(--ui-tier-3)`) or an
 icon. One stop alone is a range too. Its value in words comes from `rangeName`.
 
+### `Menu`
+
+At the button that opens it, for what is rarely needed (More) and for one choice from many (`checked`). Items are `MenuItem`, groups are
+parted by `MenuLine`. A few settings at a button (a filter): the same with `role="dialog"`. On a phone too: a menu, not a drawer, for
+up to about eight items.
+
+### `Drawer`
+
+From the bottom of a phone, over what is there: tools and numbers of a play area, a list too long for a menu. On larger screens the
+same things have their place on the page or in a menu.
+
+**Both, and dialogs, lie on one stack** (`shared/ui/overlay.ts`): Escape, Tab and a tap outside belong to the one on top, and the focus goes
+back to what opened it. Whoever listens to keys on the page itself asks `overlayOpen()` first. A new part that lies over the page
+uses `useOverlay`, never its own listeners.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and
