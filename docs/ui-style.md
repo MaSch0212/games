@@ -171,7 +171,7 @@ A line to type. `error` stands below it. With `onEscape`, Escape ends the typing
 ### `RangeBar`
 
 From one stop to another: difficulties, sizes. Any number of stops up to about seven, each with a colour (`var(--ui-tier-3)`) or an
-icon. One stop alone is a range too. Its value in words comes from `rangeName`. `all` gives it one word for everything ("All").
+icon. One stop alone is a range too. Its value in words comes from `rangeName`. `whole` gives it one word for everything ("All").
 
 ### `Menu`
 
