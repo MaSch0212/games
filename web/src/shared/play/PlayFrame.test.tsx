@@ -145,11 +145,18 @@ test.each([
   [{ ...RESULTS, me: null }, true, /23 have solved it/],
   [{ ...RESULTS, me: null, solved: 1 }, true, /1 has solved it/],
   [{ par: 1, solved: 0, me: null, entries: [] }, true, /Nobody has solved it yet/],
-  [{}, false, /No connection/],
+  [{}, false, /Didn’t load/],
+  [{ error: 'nothing here' }, true, /Didn’t load/],
 ])('the line says what there is to say', async (body, ok, text) => {
   answer(body, ok);
   await open({ open: true, menu: { best: null } });
   expect(await screen.findByRole('button', { name: text })).toBeTruthy();
+});
+
+test('without a connection the line says so', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
+  await open({ open: true, menu: { best: null } });
+  expect(await screen.findByRole('button', { name: /No connection/ })).toBeTruthy();
 });
 
 test('you below the first ones are still in the list', async () => {

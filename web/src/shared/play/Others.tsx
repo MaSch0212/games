@@ -13,11 +13,11 @@ import './others.css';
 
 const { t, lang } = createI18n({
   en: {
-    title: 'How others did', place: '{rank} of {n}', solved1: '1 has solved it', solved: '{n} have solved it', none: 'Nobody has solved it yet', offline: 'No connection',
+    title: 'How others did', place: '{rank} of {n}', solved1: '1 has solved it', solved: '{n} have solved it', none: 'Nobody has solved it yet', offline: 'No connection', error: 'Didn’t load',
     failed: 'The results didn’t load', again: 'Try again', you: 'You', back: 'Back', loading: 'Loading the results', late: 'Later than on its day', first: 'You can be the first.',
   },
   de: {
-    title: 'So waren andere', place: '{rank} von {n}', solved1: '1 hat es gelöst', solved: '{n} haben es gelöst', none: 'Noch von niemandem gelöst', offline: 'Keine Verbindung',
+    title: 'So waren andere', place: '{rank} von {n}', solved1: '1 hat es gelöst', solved: '{n} haben es gelöst', none: 'Noch von niemandem gelöst', offline: 'Keine Verbindung', error: 'Nicht geladen',
     failed: 'Die Ergebnisse wurden nicht geladen', again: 'Erneut versuchen', you: 'Du', back: 'Zurück', loading: 'Ergebnisse werden geladen', late: 'Später als an seinem Tag', first: 'Du kannst die erste Person sein.',
   },
 });
@@ -38,7 +38,9 @@ export type Others = {
   load: () => Promise<void>;
   /** `load` right after a win: with the player's own result in it. */
   loadWon: () => Promise<void>;
-  results: () => Results | null; failed: () => boolean;
+  results: () => Results | null;
+  /** offline: the server was not reached; error: it was, but had no results to give */
+  failed: () => false | 'offline' | 'error';
 };
 
 const SYNC_MS = 4000; // so long the results of a win wait for it to reach the server
@@ -48,23 +50,23 @@ const SYNC_MS = 4000; // so long the results of a win wait for it to reach the s
  * game's (its state/sync.ts), which brings a win to the server.
  */
 export function useOthers(url: () => string | null, words: OthersWords, sync?: { now: () => Promise<void> }): Others {
-  const [results, setResults] = createSignal<Results | null>(null), [failed, setFailed] = createSignal(false);
+  const [results, setResults] = createSignal<Results | null>(null), [failed, setFailed] = createSignal<false | 'offline' | 'error'>(false);
   let asked = 0;
   let waiting: Promise<void> | null = null; // for a win to reach the server
   const fetchThem = async () => {
     const at = url(), mine = ++asked;
     if (!at) return;
-    try {
-      const res = await fetch(at, { cache: 'no-store' });
-      const body = res.ok ? await res.json() : null;
-      if (!Array.isArray(body?.entries)) throw new Error('no results');
-      if (mine === asked) { setResults(body); setFailed(false); }
-    } catch { if (mine === asked) { setResults(null); setFailed(true); } }
+    const res = await fetch(at, { cache: 'no-store' }).catch(() => null);
+    const body = res?.ok ? await res.json().catch(() => null) : null;
+    if (mine !== asked) return;
+    const there = Array.isArray(body?.entries);
+    setResults(there ? body : null);
+    setFailed(there ? false : res ? 'error' : 'offline');
   };
   const load = () => waiting ?? fetchThem();
   const loadWon = () => {
     if (!sync || !signedIn()) return load(); // nothing is on its way
-    setResults(null); setFailed(false); // those from before the win
+    asked++; setResults(null); setFailed(false); // those from before the win, also ones still on their way
     let timer: ReturnType<typeof setTimeout> | undefined;
     const slow = new Promise<void>((done) => { timer = setTimeout(done, SYNC_MS); });
     const mine: Promise<void> = Promise.race([sync.now().catch(() => {}), slow]).then(() => {
@@ -83,9 +85,10 @@ export function useOthers(url: () => string | null, words: OthersWords, sync?: {
 export const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 export const place = (n: number) => (lang === 'de' ? `${n}.` : ordinal(n));
 
-/** What the line says: your place, how many solved it, or that there is no connection; empty while it is not known. */
+/** What the line says: your place, how many solved it, or why that is missing; empty while it is not known. */
 export function othersLine(o: Others): string {
-  if (o.failed()) return t('offline');
+  const failed = o.failed();
+  if (failed) return t(failed);
   const r = o.results();
   if (!r) return '';
   if (r.me) return t('place', { rank: place(r.me.rank), n: r.solved });

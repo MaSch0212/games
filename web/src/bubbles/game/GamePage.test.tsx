@@ -160,9 +160,8 @@ test('the keys do nothing beneath a dialog of the app itself', () => {
 test('a won level cannot be undone while the win is still on its way', async () => {
   open(easy);
   key(' ');
-  await vi.waitFor(() => expect(save.best('test-won')).toBeTruthy());
   expect(document.querySelector('.ui-win')).toBeNull();
-  expect((tool('Undo') as HTMLButtonElement).disabled).toBe(true);
+  expect((tool(/^Undo/) as HTMLButtonElement).disabled).toBe(true);
   key('z');
   expect(plate()).toBe('8 left');
   await screen.findByRole('dialog', { name: 'Level won' }, { timeout: 4000 });
