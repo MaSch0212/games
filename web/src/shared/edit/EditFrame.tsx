@@ -185,8 +185,8 @@ export function EditFrame(props: EditFrameProps) {
   const BUTTONS: Record<string, () => JSX.Element> = {
     more: () => <Tool icon="menu" name={t('more')} popup="dialog" expanded={menu()} sfx={menu() ? 'close' : 'open'} ref={(el) => { moreButton = el; }} onClick={() => { setProblems(false); props.onMessage?.(); setMenu(!menu()); }} />,
     erase: () => <Tool icon="eraser" name={t('erase')} pressed={erasing()} onClick={() => props.onTool(erasing() ? before : props.eraser)} />,
-    undo: () => <Tool icon="undo-2" name={t('undo')} keys="Z" disabled={!e.canUndo()} onClick={() => e.undo()} />,
-    redo: () => <Tool icon="redo-2" name={t('redo')} keys="Y" disabled={!e.canRedo()} onClick={() => e.redo()} />,
+    undo: () => <Tool icon="undo-2" name={t('undoShort')} label={t('undo')} keys="Z" disabled={!e.canUndo()} onClick={() => e.undo()} />,
+    redo: () => <Tool icon="redo-2" name={t('redoShort')} label={t('redo')} keys="Y" disabled={!e.canRedo()} onClick={() => e.redo()} />,
     save: () => <Save />,
     share: () => <Show when={canShare()}><Tool icon="share-2" name={t('share')} popup="dialog" disabled={!props.share.ready} sfx="open" onClick={() => setSharing(true)} /></Show>,
     play: () => <Tool icon={props.play === 'try' ? 'flask-conical' : 'play'} name={t(props.play === 'try' ? 'tryIt' : 'play')} kind="gold" disabled={props.play === 'no'} sfx="open" onClick={() => e.play()} />,

@@ -94,7 +94,7 @@ button.ui-edit-name:focus-visible, .ui-edit-name:has(input:focus-visible) { outl
 }
 .ui-edit-panel-extra { padding-top: 14px; border-top: 1px solid var(--ui-panel-line); }
 
-:is([data-play="tablet"], [data-play="tablet-side"]) .ui-edit :is(.ui-edit-foot, .ui-solution-steps) .ui-tool { width: 62px; height: 56px; font-size: 13px; }
+:is([data-play="tablet"], [data-play="tablet-side"]) .ui-edit :is(.ui-edit-foot, .ui-solution-steps) .ui-tool { width: auto; min-width: 62px; height: 56px; padding: 0 5px; font-size: 13px; }
 :is([data-play="tablet"], [data-play="tablet-side"]) .ui-edit .ui-tool .ui-i { width: 22px; height: 22px; }
 :is([data-play="tablet"], [data-play="tablet-side"]) .ui-edit:is([data-shared], :has(> .ui-solution)) .ui-edit-foot .ui-tool { width: auto; min-width: 62px; padding: 0 10px; }
 
@@ -115,6 +115,6 @@ button.ui-edit-name:focus-visible, .ui-edit-name:has(input:focus-visible) { outl
 :is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-edit[data-tight]:not([data-tight="0"]) .ui-edit-foot { gap: 7px; }
 [data-play="desktop"] .ui-edit[data-tight]:not([data-tight="0"]) .ui-tool { min-width: 0; padding: 0 11px; }
 .ui-edit:is([data-tight="2"], [data-tight="3"]) .ui-edit-foot kbd { display: none; }
-[data-play="tablet"] .ui-edit:is([data-tight="2"], [data-tight="3"]) .ui-edit-foot .ui-tool { width: 54px; min-width: 0; }
+[data-play="tablet"] .ui-edit:is([data-tight="2"], [data-tight="3"]) .ui-edit-foot .ui-tool { width: 54px; min-width: 0; padding: 0 2px; }
 .ui-edit[data-tight="3"] .ui-edit-foot .ui-tool-name { display: none; }
 [data-play="tablet"] .ui-edit[data-tight="3"] .ui-edit-foot .ui-tool { width: 46px; }

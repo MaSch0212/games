@@ -5,6 +5,8 @@ import { watchLayout } from '../../shared/layout';
 import { mine } from '../state/mine';
 import { EditorPage } from './EditorPage';
 
+vi.mock('../../shared/account', async (orig) => ({ ...(await orig<object>()), signInEnabled: () => true }));
+
 const COMB = { w: 3, h: 2, rows: ['eEh', '.e.'], marks: ['nn.', '.n.'], lines: [] as [number, number, string, string][] };
 
 // a desktop: every tool and every control but More's is on the page
@@ -25,7 +27,7 @@ async function open(path: string) {
 }
 const button = (name: RegExp | string) => screen.getByRole('button', { name }) as HTMLButtonElement;
 const tool = (group: string, name: string) => within(screen.getByRole('radiogroup', { name: group })).queryByRole('radio', { name }) as HTMLButtonElement | null;
-const fromMore = (name: RegExp) => { fireEvent.click(button(/^More/)); fireEvent.click(within(screen.getByRole('dialog', { name: 'More' })).getByRole('button', { name })); };
+const fromMore = (name: RegExp) => { fireEvent.click(button(/^More/)); fireEvent.click(within(screen.getByRole('dialog', { name: 'More' })).getByRole('menuitem', { name })); };
 
 test('an own level opens with its name and nothing to save, and has no cell shape to choose', async () => {
   await open(`/hive/editor/${mine.create('Saved comb', COMB).id}`);
