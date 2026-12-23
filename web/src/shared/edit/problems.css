@@ -10,7 +10,8 @@
 .ui-edit-result .ui-edit-bad-more { width: 15px; height: 15px; transition: transform var(--ui-t-press); }
 .ui-edit-bad[aria-expanded="true"] .ui-edit-bad-more { transform: rotate(180deg); }
 .ui-edit-problems { display: flex; align-items: center; gap: 12px; }
-.ui-edit-problems .ui-pim { flex: none; }
+.ui-edit-problems > .ui-pim-close { flex: none; display: grid; }
 .ui-edit-problems ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; max-height: 50dvh; overflow-y: auto; font-weight: 600; }
-.ui-tool-bubble:has(.ui-edit-problems) { width: min(400px, 100vw - 24px); }
+/* quieter than what the game says in red while one plays: nothing is lost here */
+.ui-tool-bubble:has(.ui-edit-problems) { --ui-bad-top: color-mix(in srgb, var(--ui-danger-text) 14%, var(--ui-panel-bottom)); --ui-bad-bottom: color-mix(in srgb, var(--ui-danger-text) 5%, var(--ui-panel-bottom)); --ui-bad-line: color-mix(in srgb, var(--ui-danger-text) 58%, var(--ui-panel-bottom)); width: min(400px, 100vw - 24px); }
 [data-play="phone-side"] .ui-tool-bubble:has(.ui-edit-problems) { width: min(400px, 50vw); }

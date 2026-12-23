@@ -1,6 +1,6 @@
 // Sharing a level, for good: its picture, its name (the last chance to change it) and the player's. Without an account it
 // offers to sign in. What goes wrong is said in it, and all that was typed stays.
-import { createSignal, For, onCleanup, Show, type JSX } from 'solid-js';
+import { createSignal, For, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { providers, signedIn, signInHref, type Provider } from '../account';
 import { providerName } from '../account-ui';
 import { Icon, ICONS } from '../Icon';
@@ -47,22 +47,31 @@ export function ShareDialog(props: {
       <span class="ui-btn-text">{p.only ? t('signIn') : providerName(p.by)}</span>
     </a>
   );
+  const side = () => layout() === 'phone-side', many = () => !known() && providers().length > 1;
+  const Picture = () => <div class="ui-share-picture">{props.picture()}</div>;
+  /** The fields may leave no room for it: it is brought into view. */
+  const Failed = (p: { why: Exclude<Shared, 'ok'> }) => {
+    let el!: HTMLParagraphElement;
+    onMount(() => el.scrollIntoView?.({ block: 'nearest' }));
+    return <p class="ui-share-failed" role="alert" ref={el}><Icon name="alert" class="ui-i" /><span>{t(`share.${p.why}`)}</span></p>;
+  };
   const Cancel = () => <Button sfx="close" disabled={busy()} onClick={() => props.onClose()}>{t('cancel')}</Button>;
   return (
-    <Dialog class="ui-share" width={layout() === 'phone-side' ? 720 : 366} label={t('shareTitle')} title={t('shareTitle')} text="start" cross={false} onClose={busy() ? undefined : props.onClose}
-      picture={<div class="ui-share-picture">{props.picture()}</div>}
+    <Dialog class={many() ? 'ui-share ui-share-many' : 'ui-share'} width={side() ? 720 : 366} label={t('shareTitle')} title={t('shareTitle')} text="start" cross={false} onClose={busy() ? undefined : props.onClose}
+      picture={<Show when={side()}><Picture /></Show>}
       actions={
-        <Show when={known()} fallback={<><Cancel /><For each={providers()}>{(p) => <SignIn by={p} only={providers().length === 1} />}</For></>}>
+        <Show when={known()} fallback={<Show when={many()} fallback={<><Cancel /><For each={providers()}>{(p) => <SignIn by={p} only />}</For></>}><For each={providers()}>{(p) => <SignIn by={p} only={false} />}</For><Cancel /></Show>}>
           <Cancel />
           <Button kind="gold" icon={failed() ? 'rotate-ccw' : 'share-2'} disabled={!ready()} onClick={() => void go()}>{t(busy() ? 'sharing' : failed() ? 'again' : 'shareGo')}</Button>
         </Show>
       }>
       <div class="ui-share-in">
+        <Show when={!side()}><Picture /></Show>
         <Show when={known()} fallback={<><strong class="ui-share-name">{props.name.trim() || t('untitled')}</strong><p>{t('signInText')}</p></>}>
           <p>{t('shareText')}</p>
           <TextField label={t('nameLabel')} value={props.name} max={MOST} disabled={busy()} onInput={props.onName} onEnter={() => void go()} />
           <TextField label={t('author')} value={author()} max={MOST} disabled={busy()} onInput={setAuthor} onEnter={() => void go()} />
-          <Show when={failed()}>{(why) => <p class="ui-share-failed" role="alert"><Icon name="alert" class="ui-i" /><span>{t(`share.${why()}`)}</span></p>}</Show>
+          <Show when={failed()}>{(why) => <Failed why={why()} />}</Show>
         </Show>
       </div>
     </Dialog>

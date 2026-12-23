@@ -36,7 +36,7 @@ export function Problems(props: { result: EditResult; shared: boolean; open: boo
         </button>
         <Show when={props.open}>
           <ToolBubble anchor={line} kind="bad" beside={side()} onClose={() => { props.onOpen(false); line?.focus(); }}>
-            <div class="ui-edit-problems"><Pim size={56} mood="looking" /><ul><For each={r().problems}>{(p) => <li>{p}</li>}</For></ul></div>
+            <div class="ui-edit-problems"><span class="ui-pim-close"><Pim size={64} mood="shocked" /></span><ul><For each={r().problems}>{(p) => <li>{p}</li>}</For></ul></div>
           </ToolBubble>
         </Show>
       </>}</Show>

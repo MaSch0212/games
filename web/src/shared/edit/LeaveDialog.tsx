@@ -7,11 +7,11 @@ import './leave-dialog.css';
 
 /** `name`: '' for a new level without one. */
 export const LeaveDialog = (props: { name: string; onAnswer: (what: 'save' | 'leave' | 'stay') => void }) => (
-  <Dialog class="ui-leave" role="alertdialog" label={t('leaveTitle')} title={t('leaveTitle')} cross={false} onClose={() => props.onAnswer('stay')}
+  <Dialog class="ui-leave" role="alertdialog" label={t('leaveTitle')} title={t('leaveTitle')} text="start" cross={false} onClose={() => props.onAnswer('stay')}
     actions={<>
       <Button kind="gold" icon="save" ref={(el) => { el.dataset.autofocus = ''; }} onClick={() => props.onAnswer('save')}>{t('saveLeave')}</Button>
-      <Button class="ui-leave-lose" onClick={() => props.onAnswer('leave')}>{t('leave')}</Button>
-      <Button sfx="close" onClick={() => props.onAnswer('stay')}>{t('keep')}</Button>
+      <Button class="ui-leave-lose" icon="trash-2" onClick={() => props.onAnswer('leave')}>{t('leave')}</Button>
+      <Button icon="pencil" sfx="close" onClick={() => props.onAnswer('stay')}>{t('keep')}</Button>
     </>}>
     {props.name.trim() ? t('leaveText', { name: props.name.trim() }) : t('leaveTextNew')}
   </Dialog>

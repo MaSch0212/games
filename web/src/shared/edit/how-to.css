@@ -2,8 +2,9 @@
 .ui-dialog-text > .ui-how-text { min-height: 78px; margin: 18px 0 0; font-size: 17px; line-height: 1.4; }
 .ui-how .ui-dialog-actions { flex-wrap: nowrap; align-items: center; }
 .ui-how .ui-dialog-actions > .ui-btn { flex: none; min-width: 132px; }
-.ui-how-dots { flex: 1; display: flex; margin-left: -8px; }
-.ui-how-dots button { all: unset; display: grid; place-items: center; min-width: 26px; height: 32px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ui-how-dots { flex: 1; display: flex; }
+.ui-how-dots button { all: unset; display: grid; place-items: center; padding: 0 8px; height: 32px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ui-how-dots button:first-child { padding-left: 0; } /* the first starts where the text does */
 .ui-how-dots button:focus-visible { outline: 2px solid var(--ui-accent-text); border-radius: 8px; }
 .ui-how-dots i { width: 9px; height: 9px; border-radius: 5px; background: var(--ui-off); transition: width var(--ui-t-press); }
 .ui-how-dots [aria-current] i { width: 24px; background: var(--ui-accent); }

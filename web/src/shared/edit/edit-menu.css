@@ -11,4 +11,5 @@
 .ui-btn.ui-edit-keep { width: 100%; min-height: 50px; border-radius: var(--ui-r-tile); font-size: 17px; }
 .ui-edit-app { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding-top: 14px; margin-top: 2px; border-top: 1px solid var(--ui-panel-line); }
 .ui-edit-app .ui-btn { width: 100%; height: 46px; }
+.ui-edit-menu:has(.ui-edit-extra) { min-width: 360px; } /* a setting's words need more than the names of the actions */
 .ui-edit-menu .ui-menu-item { min-height: 46px; justify-content: flex-start; }
