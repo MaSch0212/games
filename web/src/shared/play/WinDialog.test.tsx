@@ -1,0 +1,82 @@
+import { Route, Router } from '@solidjs/router';
+import { fireEvent, render, screen } from '@solidjs/testing-library';
+import { afterEach, expect, test, vi } from 'vitest';
+import { LostCard } from './LostCard';
+import { WinDialog, type WinProps } from './WinDialog';
+
+vi.mock('../audio', async (get) => ({ ...(await get<typeof import('../audio')>()), winScreenSounds: vi.fn(() => () => {}) }));
+let calm = false;
+vi.stubGlobal('matchMedia', (q: string) => ({ matches: calm && q.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }));
+afterEach(() => { calm = false; });
+
+const again = vi.fn(), next = vi.fn();
+const show = async (props: Partial<WinProps> = {}) => {
+  // one object: Solid's own way to put props together leaves out the undefined ones
+  const all: WinProps = {
+    title: 'Optimal!', stars: 3, badges: { first: 'Flawless', second: 'Optimal' }, numbers: [{ value: '64', name: 'moves', count: { to: 64, text: String } }, { value: '≤ 66', name: 'for 3 stars', good: true }],
+    text: 'The best.', confetti: 'crate', back: { href: '/crates', label: 'Levels' }, again, next: { name: 'Next level', onNext: next }, ...props,
+  };
+  render(() => <Router><Route path="*" component={() => <WinDialog {...all} />} /></Router>);
+  return screen.findByRole('dialog');
+};
+const button = (name: string) => screen.getByRole('button', { name });
+
+test('the way on has the focus, so Enter leads there', async () => {
+  await show();
+  expect(document.activeElement).toBe(button('Next level'));
+  fireEvent.click(button('Next level'));
+  expect(next).toHaveBeenCalledTimes(1);
+  fireEvent.click(button('Again'));
+  expect(again).toHaveBeenCalledTimes(1);
+});
+
+test('after the last level Again is the way on', async () => {
+  await show({ next: undefined });
+  expect(document.activeElement).toBe(button('Again'));
+  expect(button('Again').className).toContain('ui-gold');
+});
+
+test('Escape and a tap beside it do not end it', async () => {
+  await show();
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  fireEvent.click(document.querySelector('.ui-veil')!);
+  expect(screen.getByRole('dialog')).toBeTruthy();
+});
+
+test.each([[3, 'gold'], [2, 'green'], [1, 'blue']])('%i stars: the title is %s', async (stars, mood) => {
+  expect((await show({ stars, badges: {} })).dataset.mood).toBe(mood);
+});
+
+test('the badges keep their place, whether they come or not', async () => {
+  await show({ stars: 2, badges: {} });
+  expect(document.querySelector('.ui-win-badges')).toBeTruthy();
+  expect(document.querySelectorAll('.ui-win-badge')).toHaveLength(0);
+});
+
+test('solved with a tip: silver, no rays, no badges, and it says so', async () => {
+  await show({ tip: true });
+  expect(screen.getByRole('img', { name: '3 of 3 stars, with a tip' })).toBeTruthy();
+  expect(document.querySelectorAll('.ui-win-rays, .ui-win-badge')).toHaveLength(0);
+  expect(screen.getByText('Solved with a tip')).toBeTruthy();
+});
+
+test('with reduced motion the end result is there at once', async () => {
+  calm = true;
+  await show();
+  expect(screen.getByText('64')).toBeTruthy();
+});
+
+test('a run without stars shows its time in large', async () => {
+  await show({ stars: undefined, big: '3:27', numbers: [] });
+  expect(screen.getByText('3:27')).toBeTruthy();
+  expect(document.querySelector('.ui-win-badges, .ui-stars')).toBeNull();
+});
+
+test('a lost level: Try again has the focus, Undo is there', () => {
+  const undo = vi.fn(), retry = vi.fn();
+  render(() => <LostCard title="Out of bubbles" text="30 are left." undo={undo} again={retry} />);
+  expect(screen.getByRole('alert').textContent).toContain('Out of bubbles');
+  expect(document.activeElement).toBe(button('Try again'));
+  fireEvent.click(button('Undo last shot'));
+  expect([undo.mock.calls.length, retry.mock.calls.length]).toEqual([1, 0]);
+});

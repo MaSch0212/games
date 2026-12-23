@@ -259,6 +259,17 @@ More: the level's own things first, the app's below the line. A drawer for finge
 
 "How others did": `useOthers(url, words)`, the line and the list. In More and in the win dialog. Players without a username are nowhere in it.
 
+### `WinDialog`
+
+A level won, in every game: title, stars, the badges earned, at most three numbers (the first counts up), one sentence that says what comes next,
+how others did, and the way on. The badges' place is always kept. `tip`: silver, without rays and badges. A run without stars gives `big`.
+A game chooses its words and its `confetti`, nothing else. See `/dev/ui?play=1&won=3`.
+
+### `LostCard`
+
+A level lost: over what has nothing left to do, or beside the board, so what is left on it can be seen. Undo and Try again, never a dialog in
+the middle.
+
 ## Adding something
 
 **A page**: `PageFrame` with a title, its way back and at most four tabs; cards in it; loading shapes, a `StateCard` for a failure and

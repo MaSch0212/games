@@ -1,4 +1,4 @@
-// A play area in the frame, without a game: /dev/ui?play. More: ?pad (arrow buttons), ?name=…, ?tools=3, ?left.
+// A play area in the frame, without a game: /dev/ui?play. More: ?pad (arrow buttons), ?name=…, ?tools=3, ?left, ?won=1..3 (&tip), ?lost.
 import { useSearchParams } from '@solidjs/router';
 import { createSignal, Show } from 'solid-js';
 import { usePageClass } from '../page';
@@ -7,6 +7,8 @@ import type { Result } from '../play/Others';
 import { useOthers } from '../play/Others';
 import { PlayFrame, Tool, Value } from '../play/PlayFrame';
 import type { PlayMenu } from '../play/PlayMenu';
+import { LostCard } from '../play/LostCard';
+import { WinDialog } from '../play/WinDialog';
 import { Button } from '../ui/Button';
 import { Stars } from '../ui/Signs';
 import './play-example.css';
@@ -17,7 +19,7 @@ type Menu = Parameters<typeof PlayMenu>[0];
 
 export function PlayExample() {
   usePageClass('game', 'Play area');
-  const [q] = useSearchParams<{ pad?: string; name?: string; tools?: string; left?: string; moves?: string }>();
+  const [q] = useSearchParams<{ pad?: string; name?: string; tools?: string; left?: string; moves?: string; won?: string; tip?: string; run?: string; lost?: string }>();
   if (q.left !== undefined) setLeftHanded(q.left !== '0');
   const [open, setOpen] = createSignal(false);
   const others = { ...useOthers(() => null, { result: (r) => `${r.moves} moves`, badges: ['Flawless', 'Optimal'] }), results: () => ({ par: 64, solved: 23, me: entries[3], entries }) };
@@ -32,6 +34,12 @@ export function PlayExample() {
       tools={<><Show when={q.tools === '3'}><Tool icon="magnet" name="Pull" count={2} keys="P" /></Show><Tool icon="lightbulb" name="Tip" count={1} keys="T" /><Tool icon="undo-2" name="Undo" keys="Z" kind="gold" /></>}
       pad={q.pad === undefined ? undefined : <div class="ui-example-pad"><Button shape="tile" icon="chevron-up" label="Up" /><Button shape="tile" icon="chevron-left" label="Left" /><Button shape="tile" icon="chevron-down" label="Down" /><Button shape="tile" icon="chevron-right" label="Right" /></div>}>
       <div class="ui-example-board" />
+      <Show when={q.lost !== undefined}><LostCard title="Out of bubbles" text="30 bubbles are still on the board. You can take back the last shot and aim again." undo={() => {}} again={() => {}} /></Show>
+      <Show when={q.won !== undefined}>
+        <WinDialog title={q.tip ? 'Well done!' : ['', 'Solved!', 'Great job!', 'Optimal!'][Number(q.won)]} stars={Number(q.won)} tip={!!q.tip} badges={q.won === '3' ? { first: 'Flawless', second: 'Optimal' } : {}} best confetti="crate" others={others} level="Level 60"
+          numbers={[{ value: '64', name: 'moves', good: q.won === '3', count: { to: 64, text: String } }, { value: '64', name: 'best possible' }, { value: '≤ 66', name: 'for 3 stars', good: q.won === '3' }]}
+          text="The best possible solution, without a single undo. Outstanding!" back={{ href: '/dev/ui', label: 'Levels' }} again={() => {}} next={{ name: 'Next level', onNext: () => {} }} />
+      </Show>
     </PlayFrame>
   );
 }

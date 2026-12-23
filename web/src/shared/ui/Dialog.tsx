@@ -30,6 +30,8 @@ export type DialogProps = {
   /** false: it can be closed, but its buttons say it (a question) */
   cross?: boolean;
   class?: string;
+  /** said on it as data-mood, for its style */
+  mood?: string;
   children?: JSX.Element;
 };
 
@@ -42,7 +44,7 @@ function Body(props: DialogProps) {
     <>
       <div class="ui-veil" onClick={() => dismiss(overlay)} />
       <div class="ui-dialog-room">
-        <div class={cls()}
+        <div class={cls()} data-mood={props.mood}
           ref={el} role={props.role ?? 'dialog'} aria-modal="true" aria-label={props.label} tabIndex={-1} style={{ '--w': props.width ? `${props.width}px` : undefined }}>
           <Slot class="ui-dialog-picture">{props.picture}</Slot>
           <div class="ui-dialog-main">

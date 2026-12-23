@@ -24,6 +24,7 @@
   --ui-raised-top: #303852; --ui-raised-bottom: #1e2330; --ui-raised-line: #3d4660;
   --ui-gold-top: #ffc768; --ui-gold-bottom: #ffb547; --ui-gold-line: #ffd385; --ui-gold-edge: #b5741c;
   --ui-red-top: #c23f48; --ui-red-bottom: #96303a; --ui-red-line: #ec8b90;
+  --ui-lost-top: #55303c; --ui-lost-line: #8a4a54; --ui-win-shine: #ffffff; /* the lost card; the light in a won title */
   --ui-violet-top: #a469f5; --ui-violet-bottom: #7437cc; --ui-violet-line: #cfa6ff; --ui-violet-edge: #3b1a70; /* something special is ready */
   --ui-range-top: #fff3c4; --ui-range-bottom: #ffe07a; /* what a bar with two handles covers */
   --ui-card-top: #262d42; --ui-card-bottom: #1b2030; --ui-card-line: #39425c;
@@ -71,6 +72,7 @@
   --ui-line: #d5dbe7;
   --ui-sunken: #dbe1ec;
   --ui-well: #e6eaf2;
+  --ui-lost-top: #fbd9d9; --ui-lost-line: #e2a3a3; --ui-win-shine: #ffc13d;
   --ui-edge: #b9c2d4;
 
   --ui-raised-top: #ffffff; --ui-raised-bottom: #eaeef6; --ui-raised-line: #bcc5d6;

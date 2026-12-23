@@ -3,18 +3,22 @@
 import { createEffect, createSignal, onCleanup } from 'solid-js';
 import { aside, drawPlayer, pixelRatio } from '../../crates/game/paint.js';
 import { wardrobe, type Outfit } from '../../crates/state/outfit';
+import { calm } from '../motion';
 import { onThemeChange } from '../theme';
 import './pim.css';
 
-/** idle: there; happy: something is won or ready; shocked: something failed; looking: he finds nothing */
-export type Mood = 'idle' | 'happy' | 'shocked' | 'looking';
-const FACE: Record<Mood, object> = { idle: { lookY: 0.3 }, happy: { happy: true }, shocked: { shock: 1, bang: false }, looking: { lookX: 0, lookY: -0.8 } };
+/** idle: there; happy: something is won or ready; shocked: something failed; sad: it is over; looking: he finds nothing */
+export type Mood = 'idle' | 'happy' | 'shocked' | 'sad' | 'looking';
+const FACE: Record<Mood, object> = { idle: { lookY: 0.3 }, happy: { happy: true }, shocked: { shock: 1, bang: false }, sad: { lookY: 0.8, blink: 0.35 }, looking: { lookX: 0, lookY: -0.8 } };
 const LOOKS = [-0.8, 0, 0.8, 0]; // where he looks around, one after the other
 
-const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 /** `outfit`: 'worn' (default) what he wears now, null nothing, or one of them. `motion` stands still with reduced motion. */
-export function Pim(props: { mood?: Mood; size: number; outfit?: Outfit | null | 'worn'; motion?: 'bob' | 'hop' | 'none'; label?: string }) {
+export type PimProps = {
+  mood?: Mood; size: number; outfit?: Outfit | null | 'worn'; motion?: 'bob' | 'hop' | 'none'; label?: string;
+  /** a hat a game puts on him: drawn at `top`, the top of his body, `r` its radius */
+  hat?: (ctx: CanvasRenderingContext2D, x: number, top: number, r: number) => void;
+};
+export function Pim(props: PimProps) {
   let canvas!: HTMLCanvasElement;
   const [look, setLook] = createSignal(1);
   const paint = () => {
@@ -25,11 +29,12 @@ export function Pim(props: { mood?: Mood; size: number; outfit?: Outfit | null |
     canvas.width = canvas.height = Math.round(size * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     aside(ctx, outfit, () => drawPlayer(size / 2, size * 0.66, size * 0.74, 1, face));
+    props.hat?.(ctx, size / 2, size * (0.66 - 0.74 * 0.33), size * 0.74 * 0.33);
   };
   createEffect(paint);
   onCleanup(onThemeChange(paint));
   createEffect(() => {
-    if (props.mood !== 'looking' || still()) return;
+    if (props.mood !== 'looking' || calm()) return;
     const timer = setInterval(() => setLook((n) => n + 1), 1100);
     onCleanup(() => clearInterval(timer));
   });
