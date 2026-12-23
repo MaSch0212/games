@@ -1,5 +1,5 @@
 // The holiday extras on the Levels tab: the holiday levels (Medium to Master, from the server; on top while their holiday
-// is on; also on Challenges, Holidays), the Easter egg hunt (Easter week) and "Your year" (27 December to 7 January).
+// is on; also on Challenges, Holidays) and "Your year" (27 December to 7 January).
 import { createMemo, onMount, Show } from 'solid-js';
 import { now } from '../../shared/holiday';
 import { Icon } from '../../shared/Icon';
@@ -7,7 +7,6 @@ import { lang, t } from '../i18n';
 import { localToday } from '../state/daily';
 import { holidaySetOn, refreshHolidays } from '../state/holiday-levels';
 import { HolidayBoard } from './HolidayBoard';
-import { eggCount, eggs, huntYear } from '../state/eggs';
 import { bestDay, reviewYear, years } from '../state/year';
 
 /** The levels of the holiday that is on, on top of the Levels tab and on Challenges, Holidays. */
@@ -16,22 +15,6 @@ export function HolidayLevels() {
   const today = () => localToday(now());
   const set = createMemo(() => holidaySetOn(today()));
   return <Show when={set()}>{(s) => <HolidayBoard set={s()} today={today()} />}</Show>;
-}
-
-export function EggHunt(props: { levels: { id: string; rows: string[] }[] }) {
-  const total = createMemo(() => (huntYear() != null && props.levels.length ? eggCount(props.levels, huntYear()!) : 0));
-  return (
-    <Show when={huntYear() != null && total() > 0}>
-      <section class="egg-hunt" aria-labelledby="egg-title">
-        <div class="egg-icon" aria-hidden="true">🥚</div>
-        <div>
-          <h2 id="egg-title">{t('eggHunt')}</h2>
-          <p><b>{t('eggProgress', { found: eggs.found(huntYear()!).length, total: total() })}</b></p>
-          <p class="muted small">{t('eggHuntText')}</p>
-        </div>
-      </section>
-    </Show>
-  );
 }
 
 export function YearReview() {

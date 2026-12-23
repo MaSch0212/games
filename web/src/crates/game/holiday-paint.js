@@ -1,5 +1,5 @@
 // Holiday looks on the board: the player's outfits, boxes as presents, eggs or pumpkins, snow on the walls, cobwebs in
-// the corners, the hidden Easter egg and the shapes of the holiday win bursts. Only looks: a box keeps its colour and
+// the corners and the shapes of the holiday win bursts. Only looks: a box keeps its colour and
 // its shape keeps the green glow and the check mark of a box at home, so nothing that matters is harder to read.
 // paint.js calls these with `kit`: { ctx, T (the animation clock), cached, reach, mix, hash } (see paint.js).
 const TAU = Math.PI * 2;
@@ -285,22 +285,6 @@ export function floorExtras(kit, deco, px, py, t, x, y, wb) {
     c.beginPath(); c.ellipse(0, 0, t * 0.06, t * 0.035, 0, 0, TAU); c.fill();
     c.restore();
   }
-}
-
-/** The hidden Easter egg on a floor tile: small, half in a tuft of grass. `p` (0-1): it is being found, hops and fades. */
-export function hiddenEgg(c, px, py, t, p = 0) {
-  const cx = px + t * 0.62, base = py + t * 0.8;
-  c.save();
-  c.globalAlpha = 1 - p;
-  const ew = t * 0.26, eh = t * 0.34, lift = Math.sin(Math.PI * Math.min(1, p * 1.4)) * t * 0.6;
-  paintEgg(c, cx, base - eh / 2 - lift, ew, eh, '#ffe27a', '#e0901a', 2);
-  if (p === 0) {
-    c.strokeStyle = '#4f9c3c'; c.lineWidth = Math.max(1, t * 0.025); c.lineCap = 'round';
-    for (const [o, a] of [[-0.16, -0.4], [-0.1, -0.1], [-0.04, 0.25], [0.08, -0.25], [0.14, 0.15], [0.19, 0.45]]) {
-      c.beginPath(); c.moveTo(cx + o * t, base); c.lineTo(cx + o * t + Math.sin(a) * t * 0.14, base - Math.cos(a) * t * 0.14); c.stroke();
-    }
-  }
-  c.restore();
 }
 
 // ---- the player's outfits ----

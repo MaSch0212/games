@@ -1,5 +1,5 @@
 /* Holidays: the canvas behind the pages (shared/Festive.tsx), the greeting, the Crates holiday cards (holiday
-   levels, egg hunt, "Your year"), the wardrobe and a little snow on the cards at Christmas. <html> carries data-holiday. */
+   levels, "Your year"), the wardrobe and a little snow on the cards at Christmas. <html> carries data-holiday. */
 .festive { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
 
 /* ---- the greeting on the start page ---- */
@@ -155,15 +155,12 @@ a.hb-slot:hover { text-decoration: none; transform: rotate(var(--tilt, 0deg)) tr
 .hb-valentine { --ny: 46%; --hb-glow: rgba(255, 90, 130, 0.75); }
 .hb-aprilfools { --ny: 66%; }
 
-/* ---- Easter egg hunt and "Your year" ---- */
-.egg-hunt, .year-review {
+/* ---- "Your year" ---- */
+.year-review {
   display: flex; gap: 0.9rem; align-items: flex-start; margin-bottom: 1.25rem; padding: 0.9rem 1.1rem; border-radius: var(--radius);
   border: 1px solid var(--line); background: linear-gradient(135deg, var(--raised), var(--panel) 70%);
 }
-.egg-hunt { border-color: rgba(143, 216, 120, 0.55); background: linear-gradient(135deg, rgba(143, 216, 120, 0.18), var(--panel) 65%); }
-.egg-icon { font-size: 2.2rem; line-height: 1; }
-.egg-hunt h2, .year-review h2 { margin: 0 0 0.2rem; font-size: 1.1rem; }
-.egg-hunt p { margin: 0.15rem 0; }
+.year-review h2 { margin: 0 0 0.2rem; font-size: 1.1rem; }
 .year-review { flex-direction: column; gap: 0.4rem; border-color: rgba(255, 181, 71, 0.45); }
 .year-review h2 { display: flex; align-items: center; gap: 0.45rem; }
 .year-review h2 .i { color: var(--accent-text); }

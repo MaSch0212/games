@@ -274,7 +274,7 @@ const { t, lang } = createI18n({
     advent: 'A happy Advent season!',
     christmas: 'Merry Christmas!', eve: "Happy New Year's Eve!", until: '{time} until {year}', newyear: 'Happy New Year {year}!',
     between: 'Happy days between the years!', days: '{n} days until {year}', day: 'Tomorrow is New Year\'s Eve',
-    easter: 'Happy Easter!', easterSub: 'Eggs are hidden in the Crates levels. Can you find them?',
+    easter: 'Happy Easter!',
     carnival: 'Happy Carnival! Helau and Alaaf!', valentine: "Happy Valentine's Day!", halloween: 'Happy Halloween!',
     aprilfools: 'Nothing unusual today.',
   },
@@ -282,7 +282,7 @@ const { t, lang } = createI18n({
     advent: 'Eine schöne Adventszeit!',
     christmas: 'Frohe Weihnachten!', eve: 'Guten Rutsch!', until: 'Noch {time} bis {year}', newyear: 'Frohes neues Jahr {year}!',
     between: 'Schöne Tage zwischen den Jahren!', days: 'Noch {n} Tage bis {year}', day: 'Morgen ist Silvester',
-    easter: 'Frohe Ostern!', easterSub: 'In den Crates-Leveln sind Eier versteckt. Findest du sie?',
+    easter: 'Frohe Ostern!',
     carnival: 'Helau und Alaaf!', valentine: 'Schönen Valentinstag!', halloween: 'Happy Halloween!',
     aprilfools: 'Heute ist alles ganz normal.',
   },
@@ -311,7 +311,6 @@ export function HolidayGreeting() {
         const time = left <= 60 ? `${left} s` : hh ? `${hh}:${two(mm)}:${two(ss)}` : `${mm}:${two(ss)}`;
         return { title: t('eve'), sub: t('until', { time, year: d.getFullYear() + 1 }), big: left <= 60 };
       }
-      case 'easter': return { title: t('easter'), sub: t('easterSub') };
       case null: return null;
       default: return { title: t(h) };
     }

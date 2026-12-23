@@ -36,7 +36,6 @@ import type { LevelDef } from '../state/types';
 import { bindInput } from './input';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { setDeco } from './paint.js';
-import { eggCell, eggs, huntYear } from '../state/eggs';
 import { wardrobe } from '../state/outfit';
 import { years } from '../state/year';
 import { canRate } from '../state/ratings';
@@ -187,18 +186,6 @@ export function Game(props: { level: GameLevel }) {
     setTip({ ...cur, tip: { ...cur.tip, route: at >= 0 ? cur.tip.route.slice(at) : [] } });
   }
 
-  // Easter: a campaign level may hide an egg (state/eggs.ts); walking onto it finds it
-  const hunt = level.mode === 'campaign' ? huntYear() : null;
-  const eggAt = hunt != null && !eggs.has(hunt, def.id) ? eggCell(def.id, session.L, hunt) : -1;
-  let eggLeft = eggAt >= 0;
-  function lookForEgg() {
-    if (!eggLeft || session.state().p !== eggAt) return;
-    eggLeft = false;
-    renderer!.findEgg();
-    sfx('found');
-    achievements.push({ notice: { icon: 'sparkles', kicker: t('eggHunt'), title: t('eggFound', { n: eggs.find(hunt!, def.id) }), text: '', href: '/crates' } });
-  }
-
   // own and shared levels and daily challenges stand alone: nothing comes after them; a holiday's levels lead to the next
   const single = level.mode === 'mine' || level.mode === 'shared' || level.mode === 'daily' || level.mode === 'holiday';
   // how others did: on the levels everyone plays
@@ -241,7 +228,6 @@ export function Game(props: { level: GameLevel }) {
     dress();
     renderer!.load(session.L, session.state());
     if (back && !experiment) detector.check(session.state(), false, false);
-    renderer!.setEgg(eggLeft ? eggAt : -1);
     const fresh = ['basic', ...session.L.mech, controlsTutorial()].filter((f) => !save.seen(f)); // the controls last
     // outside the campaign, a level with much the player has not met asks first whether to learn it there (not a level
     // of their own making)
@@ -304,7 +290,6 @@ export function Game(props: { level: GameLevel }) {
     renderer!.show(session.state(), ev, dir);
     for (const s of moveSounds(session.L, before, session.state(), ev, reducedMotion ? 0 : 0.11)) sfx(s.id, s); // 0.11 s per cell, as the renderer moves
     tracker?.move(ev);
-    lookForEgg();
     followTip(ev);
     if (session.won()) { won(); return; }
     keep();

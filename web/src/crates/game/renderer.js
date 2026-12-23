@@ -4,7 +4,7 @@ import { onThemeChange } from '../../shared/theme';
 import { boardFrame } from '../../shared/frames';
 import { K, pressedPlates, doorOpen, keysHeld, pullsHeld, DIRS, DIR_LIST } from '../core/engine.js';
 import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawGate, drawGateFlippers, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip, DOOR_LIFT, drawFloorDeco, drawWallDrift, drawWallSnow, deco, outfit } from './paint.js';
-import { drawBurstPiece, hiddenEgg } from './holiday-paint.js';
+import { drawBurstPiece } from './holiday-paint.js';
 
 const REDUCED = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const MOVE_MS = REDUCED ? 0 : 110;
@@ -22,7 +22,7 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const lerp = (a, b, p) => a + (b - a) * p;
 const ROT_OF = [-Math.PI / 2, Math.PI / 2, Math.PI, 0]; // engine direction index -> angle
 const VEC = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-const SWAY_MS = 900, HORN_MS = 800, EGG_MS = 700;
+const SWAY_MS = 900, HORN_MS = 800;
 
 export const reducedMotion = REDUCED;
 
@@ -70,7 +70,6 @@ export function createRenderer(canvas, stage, opts = {}) {
   let history = []; // the events of the moves shown, for animating an undo backwards
   let rewindT0 = -1e9, vhs = null;
   let swayT0 = -1e9, swayDir = [0, 0], hornT0 = -1e9; // an outfit swinging after a move; the party horn after a push
-  let egg = -1, eggFoundT0 = -1; // the hidden Easter egg's cell (-1: none) and when it was found
   const REWIND_MS = 420;
   const cellX = (k) => (k % L.w) * tile;
   const cellY = (k) => ((k / L.w) | 0) * tile;
@@ -602,7 +601,6 @@ function scheduleIdle(drawnAt) {
 
 function busy(t) {
   if (outfit() && (t - swayT0 < SWAY_MS || t - hornT0 < HORN_MS)) return true;
-  if (eggFoundT0 >= 0 && t - eggFoundT0 < EGG_MS) return true;
   return anim || pop || bump || zap || swings.size || t - rewindT0 < REWIND_MS || reacts.size || hits.length || (stuck && t - stuckT0 < 900) || particles.length || confetti.length || t - introT0 < introMs || (won && t - wonT0 < 1600);
 }
 
@@ -843,10 +841,6 @@ function draw() {
       if (L.sticky[k]) { ctx.save(); if (re) reactTransform(re, px, py, t); drawSticky(px, py, t); ctx.restore(); }
       if (L.target[k]) drawTarget(px, py, t, L.target[k] - 1);
       if ((kind === K.FLOOR || kind === K.ICE) && isWall(x, y - 1)) drawWallDrift(px, py, t, x, y);
-      if (k === egg) {
-        const p = eggFoundT0 < 0 ? 0 : clamp01((tNow - eggFoundT0) / EGG_MS);
-        if (p < 1) hiddenEgg(ctx, px, py, t, REDUCED && p > 0 ? 1 : p);
-      }
     });
   }
 
@@ -1264,15 +1258,6 @@ function drawConfetti(tNow) {
       if (v && !stuck) stuckT0 = now();
       stuck = v;
       paintHalo();
-      kick();
-    },
-    /** The cell of a hidden Easter egg (-1: none). */
-    setEgg(k) { egg = k; eggFoundT0 = -1; kick(); },
-    /** The player found the egg: it hops out of the grass and fades, with a sparkle. */
-    findEgg() {
-      if (egg < 0) return;
-      eggFoundT0 = now();
-      if (!REDUCED) { ring(cellX(egg) + tile / 2, cellY(egg) + tile / 2, '#ffd23f'); ring(cellX(egg) + tile / 2, cellY(egg) + tile / 2, '#ff9ec4', 120); }
       kick();
     },
     /** Shows a tip (null hides it). */

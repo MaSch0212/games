@@ -10,7 +10,7 @@ import { testing } from '../state/testing';
 import { goalText, nextUpOf } from '../../shared/LevelFilters';
 import { missing, type LevelFilters } from './filters';
 import { LevelTile } from './LevelTile';
-import { EggHunt, HolidayLevels, YearReview } from './HolidayCards';
+import { HolidayLevels, YearReview } from './HolidayCards';
 
 export function LevelsTab(props: { filters: LevelFilters }) {
   const [levels] = createResource(catalogVersion, loadCampaign);
@@ -56,7 +56,6 @@ export function LevelsTab(props: { filters: LevelFilters }) {
         </Show>
         <YearReview />
         <HolidayLevels />
-        <EggHunt levels={list()} />
       </Show>
       <Show when={!levels.error} fallback={<div id="level-list" class="level-grid">{t('loadError', { msg: (levels.error as Error).message })}</div>}>
         {/* only the rows near the screen are drawn: over 700 tiles at once made older phones lag */}

@@ -501,7 +501,7 @@ included, is `web/src/crates/core/holidays.js`, which the server uses for the ho
 | Carnival | a week before Weiberfastnacht - Shrove Tuesday | jester cap and red nose, confetti | falling confetti |
 | Valentine's Day | 14 February | heart cheeks and boppers, petals, hearts on a win | rising hearts |
 | April Fools' Day | 1 April | joke glasses, googly eyes on the crates | - |
-| Easter | Palm Sunday - the Sunday after Easter | bunny ears, painted eggs, grass and flowers, egg hunt | grass with eggs, a bunny |
+| Easter | Palm Sunday - the Sunday after Easter | bunny ears, painted eggs, grass and flowers | grass with eggs, a bunny |
 | Halloween | 20 October - 2 November | witch hat, pumpkins, cobwebs, bats on a win | moon and bats |
 
 Only the looks change: a box keeps its colour, the glow and check mark of a box at home, and every tile stays as it
@@ -530,8 +530,6 @@ switch it all off in the settings ("Holiday decorations").
   `/crates/holiday/<id>`.
 - **Wardrobe**: winning a level on a holiday keeps its outfit (synced with the progress, as `outfit-*` entries of
   `seen`); the settings let players wear one every day. `web/src/crates/state/outfit.ts`.
-- **Egg hunt** (Easter week): about every third campaign level hides an egg on a floor tile, the same for everyone
-  (`web/src/crates/state/eggs.ts`); the Levels tab counts the eggs found.
 - **Your year** (27 December - 7 January): wins, levels, moves and the best day of the year, counted on the device
   (`web/src/crates/state/year.ts`).
 

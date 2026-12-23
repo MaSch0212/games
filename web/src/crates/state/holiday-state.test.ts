@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { K, parseLevel } from '../core/engine.js';
-import { createEggs, eggCell } from './eggs';
 import { createWardrobe } from './outfit';
 import { createSave } from './save';
 import { bestDay, createYears, reviewYear } from './year';
@@ -12,43 +10,6 @@ const memory = (): Storage => {
     clear: () => m.clear(), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; },
   };
 };
-
-const ROWS = ['#########', '#@  $  .#', '#       #', '#########'];
-
-describe('egg hunt', () => {
-  it('hides an egg in about every third level, always on a free floor tile', () => {
-    const L = parseLevel(ROWS) as any;
-    let withEgg = 0;
-    for (let i = 0; i < 300; i++) {
-      const k = eggCell(`level-${i}`, L, 2027);
-      if (k < 0) continue;
-      withEgg++;
-      expect(L.kind[k]).toBe(K.FLOOR);
-      expect(L.target[k]).toBeFalsy();
-      expect(k).not.toBe(L.start.p);
-      expect(L.start.bp).not.toContain(k);
-    }
-    expect(withEgg).toBeGreaterThan(70);
-    expect(withEgg).toBeLessThan(130);
-  });
-
-  it('puts the egg in the same place for everyone, and elsewhere another year', () => {
-    const L = parseLevel(ROWS) as any;
-    const ids = Array.from({ length: 60 }, (_, i) => `x${i}`);
-    const a = ids.map((id) => eggCell(id, L, 2027));
-    expect(ids.map((id) => eggCell(id, L, 2027))).toEqual(a);
-    expect(ids.map((id) => eggCell(id, L, 2028))).not.toEqual(a);
-  });
-
-  it('counts each egg found once, per year', () => {
-    const eggs = createEggs(memory());
-    expect(eggs.find(2027, 'a')).toBe(1);
-    expect(eggs.find(2027, 'a')).toBe(1);
-    expect(eggs.find(2027, 'b')).toBe(2);
-    expect(eggs.has(2027, 'b')).toBe(true);
-    expect(eggs.found(2028)).toEqual([]);
-  });
-});
 
 describe('wardrobe', () => {
   it('keeps a holiday outfit once a level was won on the holiday', () => {

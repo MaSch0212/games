@@ -78,7 +78,7 @@ varies the pitch a little, so a repeated sound never sounds mechanical.
 | `toggle` (choices, switches) | Interface `toggle_001` | Two-tone blip: says "changed" | `switch_002` (mechanical), `toggle_003` (brighter) |
 | `open` (a dialog) | Interface `maximize_009` | Smooth rising glide | `open_002` (airy hiss), `maximize_007` (shorter, used for tips) |
 | `close` (closing, back) | Interface `minimize_009` | The same glide falling: a pair with `open` | `close_002` (hiss), `back_002` (noise burst) |
-| `found` (achievement, egg, new outfit) | Interface `confirmation_002` | Rising arpeggio, the happiest short tone | `confirmation_001` (lower), Kenney Music Jingles `STEEL00` (steel drum, a third timbre) |
+| `found` (achievement, new outfit) | Interface `confirmation_002` | Rising arpeggio, the happiest short tone | `confirmation_001` (lower), Kenney Music Jingles `STEEL00` (steel drum, a third timbre) |
 
 ### Both games
 
