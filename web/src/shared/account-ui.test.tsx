@@ -2,7 +2,7 @@ import { Route, Router } from '@solidjs/router';
 import { render, screen } from '@solidjs/testing-library';
 import { beforeEach, expect, test, vi } from 'vitest';
 import * as account from './account';
-import * as ui from './account-ui';
+import { SignInNotice } from './account-ui';
 
 beforeEach(() => account.reloadAccount());
 
@@ -14,28 +14,11 @@ function serve(providers: string[], signedIn = false) {
   }));
 }
 
-function page() {
-  window.history.replaceState(null, '', '/');
-  render(() => (
-    <Router>
-      <Route path="/" component={() => <><ui.HeadLinks /><ui.SignInNotice /></>} />
-    </Router>
-  ));
-}
-
-test('without providers nothing of signing in or the leaderboard shows', async () => {
-  serve([]);
-  await account.refreshAccount();
-  page();
-  expect(screen.queryByRole('link', { name: 'Leaderboard' })).toBeNull();
-  expect(screen.getByRole('link', { name: 'Settings' })).toBeTruthy(); // for the language
-});
-
 test('the way back from the provider is reported', async () => {
   serve(['google'], true);
   await account.refreshAccount();
   window.history.replaceState(null, '', '/?signin=failed');
-  render(() => <Router><Route path="/" component={ui.SignInNotice} /></Router>);
+  render(() => <Router><Route path="/" component={SignInNotice} /></Router>);
   expect(screen.getByRole('status').textContent).toContain('did not work');
 });
 

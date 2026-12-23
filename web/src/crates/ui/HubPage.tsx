@@ -1,4 +1,4 @@
 import { HubPage as Overview } from '../../shared/hub/Hub';
-import { crates } from '../ui';
+import { crates } from '.';
 
 export const HubPage = () => <Overview game={crates} />;

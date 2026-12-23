@@ -113,7 +113,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
         <Button shape="round" icon="menu" label="More" sfx="open" />
         <Button shape="round" icon="funnel" label="Filters" />
         <Button shape="round" icon="search" label="Search" />
-        <Button shape="round" icon="chevrons-right" label="Skip" />
+        <Button shape="round" icon="arrow-right" label="Skip" />
         <Button shape="round" icon="cloud-off" label="No connection" />
       </div>
     </>

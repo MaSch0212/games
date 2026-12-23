@@ -19,8 +19,6 @@ export function VirtualGrid<T>(props: { items: T[]; class: string; id?: string; 
   const [rowH, setRowH] = createSignal(0); // a row and the gap below it
   const [gap, setGap] = createSignal(0);
   const [range, setRange] = createSignal<[number, number]>([0, Infinity]); // rows drawn, from and to (exclusive)
-  // the tiles' entrance plays when the list first shows; rows drawn later while scrolling just appear
-  const [settled, setSettled] = createSignal(false);
 
   const rows = () => (cols() ? Math.ceil(props.items.length / cols()) : 0);
   const shown = createMemo(() => {
@@ -67,13 +65,12 @@ export function VirtualGrid<T>(props: { items: T[]; class: string; id?: string; 
     addEventListener('resize', onResize);
     // other items (the levels loaded, a filter picked): the rows in sight again
     createEffect(on(() => props.items.length, () => requestAnimationFrame(update)));
-    const calm = setTimeout(() => setSettled(true), 800);
-    onCleanup(() => { clearTimeout(calm); cancelAnimationFrame(frame); ro?.disconnect(); removeEventListener('scroll', onScroll); removeEventListener('resize', onResize); });
+    onCleanup(() => { cancelAnimationFrame(frame); ro?.disconnect(); removeEventListener('scroll', onScroll); removeEventListener('resize', onResize); });
   });
 
   return (
     <div ref={box} style={cols() ? { position: 'relative', height: `${Math.max(0, rows() * rowH() - gap())}px` } : undefined}>
-      <div ref={grid} id={props.id} class={props.class} classList={{ settled: settled() }}
+      <div ref={grid} id={props.id} class={props.class}
         style={cols() ? { position: 'absolute', left: 0, right: 0, top: `${range()[0] * rowH()}px` } : undefined}>
         <For each={shown()}>{(item) => props.children(item)}</For>
       </div>

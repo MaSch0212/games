@@ -1,7 +1,7 @@
 import { Route, Router } from '@solidjs/router';
 import { fireEvent, render, screen, waitFor } from '@solidjs/testing-library';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { HubPage } from '../hub/HubPage';
+import { HubPage } from './HubPage';
 import { placeAtTab } from './ZenMoved';
 
 type Board = { points: number } | null;

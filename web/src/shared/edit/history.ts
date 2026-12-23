@@ -3,8 +3,6 @@
 // What is not part of the value (the level's name) is no step and is never taken back.
 import { batch, createSignal } from 'solid-js';
 
-export type History<L> = ReturnType<typeof createHistory<L>>;
-
 /** `same`: two values that are no step apart; `most`: how many steps are kept. */
 export function createHistory<L>(start: L, o: { same?: (a: L, b: L) => boolean; most?: number } = {}) {
   const same = o.same ?? ((a: L, b: L) => a === b || JSON.stringify(a) === JSON.stringify(b)), most = o.most ?? 200;

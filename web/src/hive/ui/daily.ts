@@ -5,7 +5,7 @@ import { sfx } from '../../shared/audio';
 import type { DailyGame } from '../../shared/hub/Daily';
 import { combPicture, type PictureLevel } from '../editor/picture';
 import { t } from '../i18n';
-import { clock } from '../Stars';
+import { clock } from '../clock';
 import { dailyState, localToday, refreshDaily, streak, weeks } from '../state/daily';
 import { save } from '../state/save';
 import { CombWeek } from './CombWeek';

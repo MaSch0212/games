@@ -9,7 +9,7 @@ import { TIERS } from '../core/classify.js';
 import { Game } from '../game/Game';
 import { t } from '../i18n';
 import type { HiveLevel } from '../levels';
-import { clock } from '../Stars';
+import { clock } from '../clock';
 import { save } from '../state/save';
 import pack from './pack.json';
 

@@ -22,10 +22,9 @@ test('takes the levels from the server, labelled, and keeps them on the device',
   expect(JSON.parse(localStorage.getItem('games.bubbles.holidays.v1')!)).toHaveLength(20);
 });
 
-test('finds the set that is on, those that are over and the next open level', () => {
-  const xmas = mod.holidaySetOn('2026-12-18')!;
-  expect(xmas.holiday).toBe('christmas');
-  expect(mod.pastHolidaySets('2026-12-18').map((s) => s.holiday)).toEqual(['valentine']);
+test('finds the next open level of a set', () => {
+  const [xmas, valentine] = mod.holidaySets();
+  expect([xmas.holiday, valentine.holiday]).toEqual(['christmas', 'valentine']);
   expect(mod.nextHolidayLevel(xmas.levels[16], '2026-12-18')?.n).toBe(18);
   expect(mod.nextHolidayLevel(xmas.levels[17], '2026-12-18')).toBeNull(); // door 19 opens tomorrow
 });

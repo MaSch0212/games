@@ -20,8 +20,6 @@ const isHoliday = (x: unknown): x is HiveHolidayLevel => {
 const store = createServerList('/api/hive/holidays', 'games.hive.holidays.v1', isHoliday, labelled);
 const list = store.list;
 
-/** The holiday levels served so far, the newest holiday first. */
-export const holidayLevels = list;
 export const holidayState = store.state;
 export const refreshHolidays = store.refresh;
 
@@ -39,12 +37,6 @@ export function holidaySets(levels = list()): HiveHolidaySet[] {
   for (const s of out) s.levels.sort((a, b) => a.n - b.n);
   return out.sort((a, b) => (a.from < b.from ? 1 : a.from > b.from ? -1 : 0));
 }
-
-/** The set of the holiday that is on at the date 'YYYY-MM-DD' (this device's). */
-export const holidaySetOn = (date: string, sets = holidaySets()) => sets.find((s) => s.from <= date && date <= s.to) ?? null;
-
-/** The sets of the holidays that are over at the date, the newest first: these are on Challenges, Holidays. */
-export const pastHolidaySets = (date: string, sets = holidaySets()) => sets.filter((s) => s.to < date);
 
 /** Whether a level can be played at the date: its day has come (at Christmas, its door is open). */
 export const isOpen = (l: { day: string }, date: string) => l.day <= date;

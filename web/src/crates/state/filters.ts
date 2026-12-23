@@ -1,7 +1,6 @@
 // Crates' level filter (shared/LevelFilters.tsx): 3 stars without a tip, Flawless and Optimal.
-import { createLevelFilters } from '../../shared/LevelFilters';
-import { save } from '../state/save';
-import type { LevelDef } from '../state/types';
+import { save } from './save';
+import type { LevelDef } from './types';
 
 /** Whether level `lv` still misses what `mode` asks for. */
 export const missing = (mode: 'stars' | 'flawless' | 'optimal', lv: LevelDef) => {
@@ -11,7 +10,3 @@ export const missing = (mode: 'stars' | 'flawless' | 'optimal', lv: LevelDef) =>
     case 'optimal': return !save.optimal(lv.id);
   }
 };
-
-/** The level filter, shared by all tabs, kept in the address. */
-export const createFilters = () => createLevelFilters<LevelDef>(missing);
-export type LevelFilters = ReturnType<typeof createFilters>;

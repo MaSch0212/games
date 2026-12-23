@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { localToday } from '../crates/state/daily';
-import { clockSkew, noteServerTime, realNow } from './clock';
+import { noteServerTime, realNow } from './clock';
 import { now } from './holiday';
 
 const answer = (at: Date | null) => new Response('{}', at ? { headers: { Date: at.toUTCString() } } : undefined);
@@ -17,9 +17,9 @@ test('a clock that is a day behind is put right by the server, for the holidays 
 
 test('a few seconds, and an answer without a time, change nothing', () => {
   noteServerTime(answer(new Date(2026, 11, 23, 12, 0, 40)));
-  expect(clockSkew()).toBe(0);
+  expect(realNow().getTime()).toBe(Date.now());
   noteServerTime(answer(null));
-  expect(clockSkew()).toBe(0);
+  expect(realNow().getTime()).toBe(Date.now());
 });
 
 test('a clock set right again is no longer corrected', () => {
@@ -27,6 +27,6 @@ test('a clock set right again is no longer corrected', () => {
   expect(localToday()).toBe('2026-12-20');
   vi.setSystemTime(new Date(2026, 11, 20, 12));
   noteServerTime(answer(new Date(2026, 11, 20, 12)));
-  expect(clockSkew()).toBe(0);
+  expect(realNow().getTime()).toBe(Date.now());
   expect(localToday()).toBe('2026-12-20');
 });

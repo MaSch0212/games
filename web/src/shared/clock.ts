@@ -3,9 +3,8 @@
 import { createSignal } from 'solid-js';
 
 const ENOUGH = 90 * 1000; // less than this is the time the answer took, or nothing worth correcting
-const [skew, setSkew] = createSignal(0);
 /** What to add to the device's clock (ms); 0 while it is right, or not known to be wrong. */
-export const clockSkew = skew;
+const [skew, setSkew] = createSignal(0);
 /** Now, corrected. */
 export const realNow = () => new Date(Date.now() + skew());
 

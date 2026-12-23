@@ -23,7 +23,7 @@ import { TILINGS } from '../core/endless.js';
 import { parse } from '../core/rules.js';
 import { createRenderer } from '../game/renderer.js';
 import { t } from '../i18n';
-import { clock } from '../Stars';
+import { clock } from '../clock';
 import { check, knownCheck, stored, type CheckResult } from '../state/checker';
 import { fill, wishOf } from '../state/fill';
 import { mine, type Layout } from '../state/mine';

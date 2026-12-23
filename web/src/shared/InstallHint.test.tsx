@@ -1,6 +1,5 @@
-import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { expect, test, vi } from 'vitest';
-import { InstallHint } from './InstallHint';
+import { dismissInstall, offerInstall } from './InstallHint';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 20_0 like Mac OS X) AppleWebKit/605.1.15 Version/20.0 Mobile/15E148 Safari/604.1';
 const device = (userAgent: string, standalone = false) => {
@@ -8,24 +7,13 @@ const device = (userAgent: string, standalone = false) => {
   Object.defineProperty(navigator, 'standalone', { value: standalone, configurable: true });
 };
 
-test('explains installing on an iPhone', () => {
-  device(IPHONE);
-  render(() => <InstallHint />);
-  expect(screen.getByText(/Add to Home Screen/)).toBeTruthy();
-});
-
-test.each([['installed app', IPHONE, true], ['desktop', 'Mozilla/5.0 (Windows NT 10.0) Chrome/140', false]])('stays away in the %s', (_, ua, standalone) => {
+test.each([['an iPhone', IPHONE, false, true], ['the installed app', IPHONE, true, false], ['a desktop', 'Mozilla/5.0 (Windows NT 10.0) Chrome/140', false, false]])('on %s', (_, ua, standalone, offered) => {
   device(ua, standalone);
-  render(() => <InstallHint />);
-  expect(screen.queryByText(/Add to Home Screen/)).toBeNull();
+  expect(offerInstall()).toBe(offered);
 });
 
 test('stays dismissed', () => {
   device(IPHONE);
-  const first = render(() => <InstallHint />);
-  fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
-  expect(screen.queryByText(/Add to Home Screen/)).toBeNull();
-  first.unmount();
-  render(() => <InstallHint />);
-  expect(screen.queryByText(/Add to Home Screen/)).toBeNull();
+  dismissInstall();
+  expect(offerInstall()).toBe(false);
 });

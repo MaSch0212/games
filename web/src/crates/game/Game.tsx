@@ -7,7 +7,7 @@ import { Icon } from '../../shared/Icon';
 import { filterIn, filterQuery } from '../../shared/LevelFilters';
 import { MakeLevel } from '../../shared/hub/MakeLevel';
 import { askForOptions } from '../../shared/hub/options';
-import { missing } from '../hub/filters';
+import { missing } from '../state/filters';
 import { DIR_LIST, laserRefusal, pullsHeld, starLimits } from '../core/engine.js';
 import { tipLimit } from '../core/hint.js';
 import { createAttemptTracker } from '../achievements';

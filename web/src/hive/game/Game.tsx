@@ -29,7 +29,7 @@ import { parse } from '../core/rules.js';
 import { chargeTips, explain, findTip, techniquesOf, TIP_MAX, tipMs, tipVariant, guideVariant } from '../core/tips.js';
 import { t } from '../i18n';
 import type { HiveLevel } from '../levels';
-import { clock } from '../Stars';
+import { clock } from '../clock';
 import { progress } from '../state/progress';
 import { save } from '../state/save';
 import { sync as progressSync } from '../state/sync';

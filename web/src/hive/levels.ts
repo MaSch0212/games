@@ -29,6 +29,3 @@ export type HiveLevel = {
 
 /** The levels, each with the label of its tier. */
 export const LEVELS: HiveLevel[] = (data as Omit<HiveLevel, 'label'>[]).map((l) => ({ ...l, label: labelOf(l) }));
-
-/** A level's mark beyond Master, for the look of its difficulty (styles/hive.css data-mark). */
-export const markOf = (l: { extreme?: boolean; unfair?: boolean }) => (l.unfair ? 'unfair' : l.extreme ? 'extreme' : undefined);

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, within } from '@solidjs/testing-lib
 import { Route, Router } from '@solidjs/router';
 import { createRoot } from 'solid-js';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { HubPage } from '../../crates/hub/HubPage';
+import { HubPage } from '../../crates/ui/HubPage';
 import { refreshDaily } from '../../crates/state/daily';
 import { save } from '../../crates/state/save';
 import * as account from '../account';

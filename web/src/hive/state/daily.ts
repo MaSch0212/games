@@ -19,8 +19,6 @@ const isDaily = (x: unknown): x is HiveDaily => {
 const store = createServerList('/api/hive/daily', 'games.hive.daily.v1', isDaily, labelled);
 const all = store.list;
 
-/** The challenges served so far, newest first. */
-export const dailyLevels = all;
 export const dailyState = store.state;
 export const refreshDaily = store.refresh;
 /** The challenge of a date. */

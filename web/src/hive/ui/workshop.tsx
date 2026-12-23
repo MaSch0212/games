@@ -5,7 +5,7 @@ import { ShareDialog } from '../../shared/edit/ShareDialog';
 import { workshopViews } from '../../shared/hub/Workshop';
 import { combPicture } from '../editor/picture';
 import { t } from '../i18n';
-import { clock } from '../Stars';
+import { clock } from '../clock';
 import { check, stored } from '../state/checker';
 import { mine, playable, type Layout, type MyHiveLevel } from '../state/mine';
 import { refreshShared, sharedDef, sharedLevels, sharedState, type SharedHiveLevel } from '../state/shared';

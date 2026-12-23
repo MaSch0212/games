@@ -37,7 +37,7 @@ beforeEach(() => {
 });
 afterEach(() => size(was[0], was[1]));
 async function open() {
-  const { HubPage } = await import('../hub/HubPage');
+  const { HubPage } = await import('./HubPage');
   return render(() => <Router><Route path="/hive" component={HubPage} /></Router>);
 }
 const tiles = () => screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/hive/legacy/'));

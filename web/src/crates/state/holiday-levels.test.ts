@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AHEAD_DAYS, HOLIDAY_LEVELS, holidayPlan, holidaysAround } from '../core/holidays.js';
-import { holidaySetOn, holidaySets, isOpen, nextHolidayLevel, pastHolidaySets, type HolidayLevel } from './holiday-levels';
+import { holidaySets, isOpen, nextHolidayLevel, type HolidayLevel } from './holiday-levels';
 
 const level = (holiday: HolidayLevel['holiday'], year: number, n: number, from: string, to: string, day = from): HolidayLevel =>
   ({ id: `holiday-${holiday}-${year}-${n}`, holiday, year, n, from, to, day, theme: 'ice', rows: ['#####', '#@$.#', '#####'], par: 90, score: 60, tier: 5, label: 'Master', mech: [] });
@@ -28,17 +28,13 @@ describe('holiday levels', () => {
     expect(all.map((h) => h.from)).toEqual([...all.map((h) => h.from)].sort());
   });
 
-  it('group into sets, the newest first, show the one that is on and keep the others for later', () => {
+  it('group into sets, the newest first', () => {
     const levels = [
       level('christmas', 2026, 2, '2026-12-01', '2026-12-26', '2026-12-02'), level('christmas', 2026, 1, '2026-12-01', '2026-12-26', '2026-12-01'),
       level('halloween', 2026, 1, '2026-10-20', '2026-11-02'), level('newyear', 2026, 1, '2026-12-27', '2027-01-09'),
     ];
     const sets = holidaySets(levels);
     expect(sets.map((s) => `${s.holiday}:${s.levels.map((l) => l.n).join('')}`)).toEqual(['newyear:1', 'christmas:12', 'halloween:1']);
-    expect(holidaySetOn('2026-12-24', sets)?.holiday).toBe('christmas');
-    expect(holidaySetOn('2027-01-01', sets)?.holiday).toBe('newyear');
-    expect(pastHolidaySets('2026-12-24', sets).map((s) => s.holiday)).toEqual(['halloween']);
-    expect(pastHolidaySets('2027-01-10', sets).map((s) => s.holiday)).toEqual(['newyear', 'christmas', 'halloween']);
   });
 
   it('opens an Advent door on its day, and goes on to the next only once it is open', () => {

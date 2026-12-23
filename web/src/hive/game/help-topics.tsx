@@ -1,17 +1,17 @@
 // What Hive's help holds, as topics of the shared help viewer (shared/HelpBook.tsx): how to play (the basics, the
 // controls, a topic per clue) and the solving techniques, each technique's worked examples as cards with steps.
-import { Show } from 'solid-js';
+import { For, Show } from 'solid-js';
 import { type HelpGroup, HelpSwitch, type HelpTopic } from '../../shared/HelpBook';
 import { Icon } from '../../shared/Icon';
 import { leftHanded, setLeftHanded } from '../../shared/prefs';
 import { TIERS } from '../core/classify.js';
 import { t } from '../i18n';
-import { Pips } from '../Stars';
 import { ControlScene } from './ControlScene';
 import { GuideScene } from './GuideScene';
 import { TutorialScene } from './TutorialScene';
 import { GUIDE, GUIDE_ALL, GUIDE_ORDER, GUIDE_RARE, GUIDE_TIER, guideSteps } from './guide-scenes.js';
 import { CARDS, CONTROLS } from './tutorial-scenes.js';
+import './help.css';
 
 const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const on = () => true; // (the viewer builds only the card shown: its scene plays from the start)
@@ -88,7 +88,7 @@ export function techGroup(opts: { techs?: string[]; examples?: { tech: string; i
                 <p>{t(`tech.${tech}.text`)}</p>
                 {/* the examples mostly show numbers on cells: the technique is not theirs alone */}
                 <Show when={ANY[tech]}>{(key) => <p class="hive-guide-any"><Icon name="info" /> {t(key())}</p>}</Show>
-                <p class="hive-guide-from level-tier" data-tier={from} data-mark={rare ? 'unfair' : undefined}>{where(from)} <span class="pips"><Pips tier={from} mark={rare ? 'unfair' : undefined} /></span></p>
+                <p class="hive-guide-from" data-tier={from} data-rare={rare ? '' : undefined}>{where(from)} <span class="hive-pips" aria-hidden="true"><For each={[1, 2, 3, 4, 5]}>{(i) => <i classList={{ on: i <= from }} />}</For><Show when={rare}><Icon name="alert" class="hive-pips-sign" /></Show></span></p>
               </>
             ),
           };

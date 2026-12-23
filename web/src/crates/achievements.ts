@@ -491,5 +491,3 @@ export function createAttemptTracker(L: any, store: Achievements = defaultStore)
     },
   };
 }
-
-export type AttemptTracker = ReturnType<typeof createAttemptTracker>;

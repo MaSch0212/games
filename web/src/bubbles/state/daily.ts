@@ -19,8 +19,6 @@ const isDaily = (x: unknown): x is BubbleDaily => {
 const store = createServerList('/api/bubbles/daily', 'games.bubbles.daily.v1', isDaily, labelled);
 const all = store.list;
 
-/** The challenges served so far, newest first. */
-export const dailyLevels = all;
 export const dailyState = store.state;
 export const refreshDaily = store.refresh;
 

@@ -1,0 +1,74 @@
+/* The scenes and lines of Hive's help (help-topics.tsx); the viewer is shared (shared/HelpBook.tsx). */
+.hive-tut-stage { position: relative; width: 100%; min-width: 0; contain: size; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.hive-tut-stage canvas { border-radius: 10px; }
+
+/* a technique's example (GuideScene.tsx): the honey left in a corner (lit when the step counts it), the button that plays a step again in the other */
+.hive-guide-left { position: absolute; left: 0.4rem; bottom: 0.3rem; padding: 0.1rem 0.55rem; border: 2px solid transparent; border-radius: 999px; color: var(--ui-muted); background: var(--ui-sunken); font-size: var(--ui-f-small); }
+.hive-guide-left b { color: var(--ui-accent-text); font-size: 0.95rem; }
+.hive-guide-left.on { border-color: var(--ui-help-text); box-shadow: 0 0 8px color-mix(in srgb, var(--ui-help-text) 60%, transparent); color: inherit; }
+.hive-guide-again.ui-btn { position: absolute; right: 10px; bottom: 10px; width: 44px; height: 44px; min-height: 0; box-shadow: 0 3px 0 var(--ui-edge), var(--ui-shine); }
+/* below it: the clues it works with, and the difficulty it comes in */
+.hive-guide-any .i { width: 0.95em; height: 0.95em; vertical-align: -0.12em; color: var(--ui-help-text); }
+.hive-guide-from { --tier: var(--ui-tier-1); display: inline-flex; align-items: center; gap: 0.35rem; }
+.hive-guide-from[data-tier="2"] { --tier: var(--ui-tier-2); }
+.hive-guide-from[data-tier="3"] { --tier: var(--ui-tier-3); }
+.hive-guide-from[data-tier="4"] { --tier: var(--ui-tier-4); }
+.hive-guide-from[data-tier="5"] { --tier: var(--ui-tier-5); }
+.hive-guide-from[data-rare] { --tier: var(--ui-tier-unfair); color: var(--ui-tier-unfair-text); }
+.hive-pips { display: inline-flex; gap: 3px; }
+.hive-pips i { width: 6px; height: 6px; border-radius: 50%; background: var(--ui-off); }
+.hive-pips i.on { background: var(--tier); }
+.hive-pips-sign { flex: none; align-self: center; width: 0.8em; height: 0.8em; min-width: 9px; min-height: 9px; margin-left: 1px; fill: none; stroke: var(--tier); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the Honey/Empty switch in the pictures of the controls (the real one, .hive-say, is in play.css): a track, honey-gold or dark comb, and a
+   wax knob that springs over (and rolls its cell) to the other end */
+.hive-switch { --w: 5.6rem; --h: 3rem; --k: calc(var(--h) - 8px); }
+.hive-switch .sw-track { position: relative; display: block; width: var(--w); height: var(--h); border-radius: 999px;
+  background: linear-gradient(180deg, #f7b733, #d9860c); border: 2px solid #8a5a12;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.3), 0 3px 0 var(--ui-edge); transition: background 0.3s, border-color 0.3s; }
+.hive-switch.empty .sw-track { background: linear-gradient(180deg, #3a2819, #4d3624); border-color: #a07936; }
+/* the other cell, waiting at the far end */
+.hive-switch .sw-end { position: absolute; top: 50%; width: 1.25rem; height: 1.1rem; translate: 0 -50%; opacity: 0.55; transition: opacity 0.3s; }
+.hive-switch .sw-end.honey { left: 0.55rem; }
+.hive-switch .sw-end.empty { right: 0.55rem; box-shadow: inset 0 0 0 1.5px #f6e2a6; }
+.hive-switch:not(.empty) .sw-end.honey, .hive-switch.empty .sw-end.empty { opacity: 0; }
+.hive-switch .sw-knob { position: absolute; top: 2px; left: 2px; width: var(--k); height: var(--k); border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #fffaf0, #f6e2a6 55%, #d9b56a); box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+  transition: transform 0.42s cubic-bezier(0.34, 1.7, 0.5, 1); }
+.hive-switch.empty .sw-knob { transform: translateX(calc(var(--w) - var(--k) - 8px)); }
+.hive-switch .sw-knob .hive-chip { grid-area: 1 / 1; width: 1.6rem; height: 1.4rem; transition: opacity 0.2s, transform 0.42s cubic-bezier(0.34, 1.7, 0.5, 1); }
+.hive-switch .sw-knob .hive-chip.empty { opacity: 0; transform: rotate(-180deg) scale(0.4); box-shadow: inset 0 0 0 1.5px #a07936; }
+.hive-switch.empty .sw-knob .hive-chip.empty { opacity: 1; transform: none; }
+.hive-switch.empty .sw-knob .hive-chip.honey { opacity: 0; transform: rotate(180deg) scale(0.4); }
+@media (prefers-reduced-motion: reduce) { .hive-switch .sw-knob, .hive-switch .hive-chip, .hive-switch .sw-track { transition: none; } }
+
+/* the Controls pages: a pointer playing the control (an arrow and a mouse, or a hand) */
+.hive-ctl-pointer { position: absolute; left: 0; top: 0; pointer-events: none; transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1); z-index: 2; }
+.hive-ctl-pointer > svg { display: block; fill: #fff; stroke: #222; stroke-width: 1.4; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); transition: transform 0.12s; transform-origin: 1px 1px; }
+.hive-ctl-pointer.press > svg:first-child { transform: scale(0.85); }
+/* the mouse beside the arrow: the button in use lights up */
+.hive-ctl-mouse { position: absolute; left: 18px; top: 20px; filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.6)); }
+.hive-ctl-mouse path, .hive-ctl-mouse rect { fill: #8d8a84; stroke: #111; stroke-width: 1.3; transition: fill 0.1s; }
+.hive-ctl-mouse path:not(.body) { stroke: none; }
+.hive-ctl-mouse .body { fill: #55524d; stroke: #f4f1ea; stroke-width: 1.4; }
+.hive-ctl-mouse .lit { fill: var(--ui-accent); filter: drop-shadow(0 0 2px var(--ui-accent)); }
+.hive-ctl-mouse rect.spin { animation: hive-wheel 0.3s linear infinite; }
+@keyframes hive-wheel { 50% { fill: #8d8a84; } }
+/* touch: a hand whose fingertip is the point; a ring where it presses */
+.hive-ctl-hand { position: absolute; left: -7px; top: -1px; fill: #fff; stroke: #222; stroke-width: 1.2; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)); transition: transform 0.12s; transform-origin: 7px 1px; }
+.hive-ctl-pointer.press .hive-ctl-hand { transform: scale(0.88); }
+.hive-ctl-pointer .ripple { position: absolute; width: 24px; height: 24px; left: -12px; top: -12px; border-radius: 50%; border: 2px solid var(--ui-accent); opacity: 0; transform: scale(0.4); transition: opacity 0.15s, transform 0.25s; }
+.hive-ctl-pointer.press .ripple { opacity: 1; transform: scale(1); }
+.hive-ctl-btn { position: absolute; right: 8px; top: 8px; display: flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.5rem; border-radius: 8px; background: color-mix(in srgb, var(--ui-text) 5%, transparent); border: 1px solid var(--ui-line); font-size: 0.8rem; z-index: 1; }
+.hive-ctl-btn .i { width: 16px; height: 16px; }
+.hive-ctl-pointer.drag { transition: none; }
+.hive-ctl-mode { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 1; --w: 4.2rem; --h: 2.25rem; }
+.hive-ctl-mode .sw-knob .hive-chip { width: 1.2rem; height: 1.05rem; }
+.hive-ctl-mode .sw-end { width: 0.95rem; height: 0.85rem; }
+.hive-ctl-pointer.second .hive-ctl-hand { transform: rotate(180deg); }
+.hive-ctl-pointer.second.press .hive-ctl-hand { transform: rotate(180deg) scale(0.88); }
+/* a long press: the ring grows and thickens while the finger stays */
+.hive-ctl-pointer.touch.hold .ripple { animation: hive-hold 1.1s ease-out forwards; }
+@keyframes hive-hold { from { transform: scale(0.5); border-width: 2px; } to { transform: scale(1.7); border-width: 3px; box-shadow: 0 0 8px var(--ui-accent); } }
+/* near the right edge the mouse goes on the arrow's left, so it stays in view */
+.hive-ctl-pointer.flip .hive-ctl-mouse { left: -44px; }

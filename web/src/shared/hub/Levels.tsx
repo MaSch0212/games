@@ -36,7 +36,7 @@ export function TodayCard(props: { game: HubGame }) {
 
 function levels(hub: Hub) {
   const { game, filters } = hub, source = game.levels();
-  const list = source.list, second = { filter: game.badges.notSecond, goal: game.badges.goSecond };
+  const list = source.list;
   const up = createMemo(() => nextUpOf(list(), game.done, source.next(), game.missing));
   const shown = createMemo(() => list().map((level, i) => ({ level, i })).filter(({ level, i }) => !filters.active() || (source.playable(i) && filters.passes(level))));
   const totals = createMemo(() => {
@@ -51,7 +51,7 @@ function levels(hub: Hub) {
       {(u) => {
         const level = () => list()[u().i], playing = () => !u().goal && !!game.inPlay?.(level()), result = () => (u().goal ? game.result(level()) : null);
         return (
-          <LevelCard href={`${game.path}/level/${u().i + 1}`} kicker={u().goal ? goalText(u().goal!, second) : t(playing() ? 'inPlay' : 'nextUp')} title={t('level', { n: u().i + 1 })}
+          <LevelCard href={`${game.path}/level/${u().i + 1}`} kicker={u().goal ? goalText(u().goal!, game.badges.goSecond) : t(playing() ? 'inPlay' : 'nextUp')} title={t('level', { n: u().i + 1 })}
             tier={game.tier(level())} picture={game.picture(level())} play={t(playing() ? 'resume' : 'play')} edge={<HolidayEdge />}>
             <Show when={result()}>{(r) => <span class="ui-next-result"><Stars n={r().stars} tip={r().tip} /><Badges first={r().first ? game.badges.first : undefined} second={r().second ? game.badges.second : undefined} /></span>}</Show>
           </LevelCard>

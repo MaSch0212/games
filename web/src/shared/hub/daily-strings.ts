@@ -1,6 +1,6 @@
 import { createI18n } from '../i18n';
 
-export const { t, lang } = createI18n({
+export const { t } = createI18n({
   en: {
     today: 'Today · {day}', again: 'Play again', loading: 'Loading the challenges',
     offline: 'The list from your last visit.',

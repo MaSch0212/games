@@ -38,8 +38,6 @@ const [list, setList] = createSignal<HolidayLevel[]>(read());
 const [state, setState] = createSignal<'idle' | 'loading' | 'ok' | 'offline'>('idle');
 let loading: Promise<void> | null = null;
 
-/** The holiday levels served so far, the newest holiday first: the server's latest answer, or the copy on the device. */
-export const holidayLevels = list;
 export const holidayState = state;
 
 /** Asks the server for the current list. */
@@ -76,12 +74,6 @@ export function holidaySets(levels = list()): HolidaySet[] {
   for (const s of out) s.levels.sort((a, b) => a.n - b.n);
   return out.sort((a, b) => (a.from < b.from ? 1 : a.from > b.from ? -1 : 0));
 }
-
-/** The set of the holiday that is on at the date 'YYYY-MM-DD' (this device's), if the server has it. */
-export const holidaySetOn = (date: string, sets = holidaySets()) => sets.find((s) => s.from <= date && date <= s.to) ?? null;
-
-/** The sets of the holidays that are over at the date, the newest first: these are on Challenges, Holidays. */
-export const pastHolidaySets = (date: string, sets = holidaySets()) => sets.filter((s) => s.to < date);
 
 /** Whether a level can be played at the date: its day has come (at Christmas, its door is open). */
 export const isOpen = (l: HolidayLevel, date: string) => l.day <= date;

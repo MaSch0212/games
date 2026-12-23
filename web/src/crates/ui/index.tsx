@@ -4,7 +4,7 @@ import { HolidayCard } from '../../shared/hub/Holidays';
 import { TutorialDialog } from '../game/TutorialDialog';
 import { RULES } from '../game/TutorialScene';
 import { levelPicture } from '../editor/pictures';
-import { missing } from '../hub/filters';
+import { missing } from '../state/filters';
 import { t, tr } from '../i18n';
 import { refreshDaily, streak, todaysDaily } from '../state/daily';
 import { controlsTutorial } from '../state/prefs';

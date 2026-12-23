@@ -1,7 +1,7 @@
 import { render, screen } from '@solidjs/testing-library';
 import { Route, Router } from '@solidjs/router';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { HubPage } from '../../hive/hub/HubPage';
+import { HubPage } from '../../hive/ui/HubPage';
 
 beforeEach(() => vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); })));
 
