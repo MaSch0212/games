@@ -68,7 +68,7 @@ function Example(props: { id?: string }) {
   const [picked, setPicked] = createSignal('a'), [colour, setColour] = createSignal('c0'), [power, setPower] = createSignal(true);
   const groups = (): ToolGroup[] => (q.named === undefined ? PLAIN : [
     { id: 'colours', name: 'Colour', tools: Array.from({ length: 6 }, (_, i) => ({ ...tool(i + 3, `Colour ${i + 1}`), id: `c${i}` })), own: { value: colour(), onPick: setColour }, columns: { tablet: 2, 'tablet-side': 6, desktop: 6 } },
-    { id: 'coloured', name: 'In the colour you chose', tools: range(0, 7, 'Bubble'), columns: { tablet: 7 } },
+    { id: 'coloured', name: 'In the colour you chose', tools: range(0, 7, 'Bubble') },
   ]);
   const board = (el: HTMLElement) => {
     const paint = (p: Press) => {

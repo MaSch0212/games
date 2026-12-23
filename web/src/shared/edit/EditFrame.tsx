@@ -213,7 +213,7 @@ export function EditFrame(props: EditFrameProps) {
   // ---- a narrow window: the bar gets tighter until the name has its room ----
   const fit = () => {
     delete frame.dataset.tight;
-    if (!phone()) tighten((level) => { frame.dataset.tight = `${level}`; return bar.scrollWidth <= bar.clientWidth + 1; });
+    if (!phone()) frame.dataset.tight = `${tighten((level) => { frame.dataset.tight = `${level}`; return bar.scrollWidth <= bar.clientWidth + 1; })}`; // the last level is returned untried
   };
   const measure = () => {
     if (!frame.isConnected) return;

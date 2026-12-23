@@ -19,7 +19,7 @@ export type EditTool = {
 };
 export type ToolGroup = {
   id: string; name: string; tools: EditTool[];
-  /** a choice of its own beside the tool (Bubbles' colours) */
+  /** a choice of its own beside the tool (Bubbles' colours); on a tablet it stands beside all the others */
   own?: { value: string; onPick: (id: string) => void };
   /** how many beside each other, so groups can stand side by side; missing: all the width */
   columns?: Partial<Record<Layout, number>>;
@@ -72,7 +72,7 @@ export const ToolGroups = (props: Tools) => (
     <For each={props.groups}>{(g) => {
       const columns = () => g.columns?.[playLayout()];
       return (
-        <section class="ui-edit-group" classList={{ 'ui-edit-group-wide': !columns() }}>
+        <section class="ui-edit-group" classList={{ 'ui-edit-group-wide': !columns(), 'ui-edit-group-own': !!g.own }}>
           <h3>{g.name}</h3>
           <Tiles label={g.name} tools={g.tools} value={g.own?.value ?? props.tool} named={props.named && !g.own} columns={columns()} onPick={(id) => (g.own ? g.own.onPick(id) : props.onTool(id))} />
         </section>

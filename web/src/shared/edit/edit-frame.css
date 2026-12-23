@@ -111,10 +111,12 @@ button.ui-edit-name:focus-visible, .ui-edit-name:has(input:focus-visible) { outl
 [data-play="desktop"] .ui-edit[data-under] .ui-edit-bar { pointer-events: auto; }
 [data-play="desktop"] .ui-edit-panel { width: 344px; }
 [data-play="desktop"] .ui-edit .ui-tool { width: auto; min-width: 100px; height: 46px; padding: 0 14px; font-size: 15px; }
-/* a narrow window: closer together, then no keys, then no names of the buttons */
+/* a narrow window: closer together, then no keys, then no names of the buttons and of Back */
 :is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-edit[data-tight]:not([data-tight="0"]) .ui-edit-foot { gap: 7px; }
 [data-play="desktop"] .ui-edit[data-tight]:not([data-tight="0"]) .ui-tool { min-width: 0; padding: 0 11px; }
 .ui-edit:is([data-tight="2"], [data-tight="3"]) .ui-edit-foot kbd { display: none; }
 [data-play="tablet"] .ui-edit:is([data-tight="2"], [data-tight="3"]) .ui-edit-foot .ui-tool { width: 54px; min-width: 0; padding: 0 2px; }
 .ui-edit[data-tight="3"] .ui-edit-foot .ui-tool-name { display: none; }
+.ui-edit[data-tight="3"] .ui-edit-bar .ui-back-name { display: none; }
+.ui-edit[data-tight="3"] .ui-edit-bar .ui-btn.ui-back { padding: 0 5px; }
 [data-play="tablet"] .ui-edit[data-tight="3"] .ui-edit-foot .ui-tool { width: 46px; }
