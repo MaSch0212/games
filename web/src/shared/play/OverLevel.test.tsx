@@ -69,3 +69,14 @@ test("the achievements open on the game's tab", async () => {
   level('achievements');
   expect(screen.getByRole('dialog', { name: 'Achievements' })).toBeTruthy();
 });
+
+test("an admin's way to the statistics of all players is on the settings page only, as it would leave the level", async () => {
+  localStorage.setItem('games.account.providers', '["google"]');
+  localStorage.setItem('games.account', '[{"provider":"google"}]');
+  localStorage.setItem('games.account.profile', '{"username":"Pim","admin":true}');
+  account.reloadAccount();
+  expect(account.isAdmin()).toBe(true);
+  level('settings');
+  expect(screen.getByRole('heading', { name: 'Your statistics' })).toBeTruthy();
+  expect(screen.queryByRole('link', { name: /Statistics of all players/ })).toBeNull();
+});

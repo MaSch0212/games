@@ -172,7 +172,7 @@ export function SettingsContent(props: { over?: OpenOver }) {
         <section class="panel" aria-labelledby="stats-title">
           <h2 id="stats-title"><Icon name="clock" /> <span>{t('stats')}</span></h2>
           <MyStats />
-          <Show when={isAdmin()}>
+          <Show when={isAdmin() && !props.over /* it would leave the level */}>
             <p class="st-admin-link"><A href="/admin/stats" state={cameFrom()}><Icon name="shield-check" /> {t('adminStats')}</A></p>
           </Show>
         </section>
