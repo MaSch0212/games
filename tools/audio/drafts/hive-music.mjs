@@ -17,24 +17,41 @@ function put(x, t, amp, pan, wet) {
   for (let i = 0; i < x.length; i++) { const k = (((from + i) % N) + N) % N; L[k] += l * x[i]; R[k] += g * x[i]; sendL[k] += wet * l * x[i]; sendR[k] += wet * g * x[i]; }
 }
 
-/** A felt piano: slightly stretched partials, two strings, high ones die first; harder is brighter. */
+/** The wood a hammer's knock is heard through: [Hz, how narrow, level]. */
+const BOARD = [[115, 3, 1], [210, 4, 0.8], [390, 4, 0.7], [720, 3, 0.5], [1350, 2.5, 0.3]];
+/** The hammer reaching the strings: a short thud in the soundboard, more of a note the higher it is. */
+function knock(n) {
+  const x = new Float64Array(n), len = Math.min(n, Math.round(0.09 * SR)), hit = new Float64Array(len);
+  for (let i = 0; i < len; i++) hit[i] = (r() * 2 - 1) * Math.exp(-i / (0.0035 * SR));
+  for (const [f, q, a] of BOARD) {
+    const w = 2 * Math.PI * f * (1 + human(0.04)) / SR, al = Math.sin(w) / (2 * q), a0 = 1 + al; let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < len; i++) { const y = (al * (hit[i] - x2) + 2 * Math.cos(w) * y1 - (1 - al) * y2) / a0; x2 = x1; x1 = hit[i]; y2 = y1; y1 = y; x[i] += a * y * (1 - i / len); }
+  }
+  return x;
+}
+/**
+ * A felt piano. What keeps it from sounding like a machine, above all in the high notes: three strings a little apart
+ * that beat against each other; partials ever further from whole multiples the higher the note; a quick fall and then a
+ * long quiet ring; the felt, which takes the top off high notes; the knock; and no two notes with the same mixture.
+ */
 function piano(m, len, vel) {
-  const f = freq(m), ring = Math.min(5, 3.4 * 2 ** ((60 - m) / 20)), n = Math.round(Math.min(len + 0.45, ring) * SR), x = new Float64Array(n), rel = Math.round(len * SR);
-  for (let p = 1; p <= 9; p++) {
-    const fp = f * p * Math.sqrt(1 + 0.0004 * p * p);
-    if (fp > 6000) break;
-    const a = Math.exp(-(p - 1) * (0.6 - 0.38 * vel)) * (p === 2 ? 0.8 : 1), k = Math.log(1000) / (ring / (1 + 0.3 * (p - 1)) * SR);
-    for (const [det, g] of [[0.9996, 0.55], [1.0005, 0.45]]) {
-      const w = 2 * Math.PI * fp * det / SR;
-      for (let i = 0; i < n; i++) x[i] += a * g * Math.sin(w * i) * Math.exp(-k * i);
-    }
+  const f = freq(m), up = Math.max(0, (m - 60) / 12), ring = Math.min(5, 4.4 * 2 ** ((60 - m) / 36));
+  const n = Math.round(Math.min(len + 0.5, ring) * SR), x = new Float64Array(n), rel = Math.round(len * SR);
+  const B = 0.00035 * 2 ** (up * 1.5), slope = 0.55 - 0.38 * vel + 0.24 * up, rise = (0.0025 + 0.0035 * (1 - vel)) * SR;
+  const strings = [0, 1, 2].map((k) => 1 + ((k - 1) * 0.00035 + human(0.00018)) * (1 + 0.5 * up));
+  for (let p = 1; p <= 12; p++) {
+    const fp = f * p * Math.sqrt(1 + B * p * p);
+    if (fp > 7000) break;
+    // where the hammer meets the string some partials are weak: an eighth of its length from the end
+    const a = Math.exp(-(p - 1) * slope) * (0.35 + 0.65 * Math.abs(Math.sin(Math.PI * p / 8.3)) / Math.sin(Math.PI / 8.3) / (1 + 0.6 * (p - 1))) * (1 + human(0.2));
+    const slow = Math.log(1000) / (ring / (1 + 0.28 * (p - 1)) * SR), fast = slow * (2.8 + 0.6 * up), after = 0.42 + human(0.07);
+    strings.forEach((det, k) => {
+      const w = 2 * Math.PI * fp * det / SR, ph = human(0.5), g = a * [0.3, 0.4, 0.3][k];
+      for (let i = 0; i < n; i++) x[i] += g * Math.sin(w * i + ph) * ((1 - after) * Math.exp(-fast * i) + after * Math.exp(-slow * i));
+    });
   }
-  let y = 0;
-  for (let i = 0; i < n; i++) {
-    y += 0.09 * ((r() * 2 - 1) - y); // the hammer's felt
-    const felt = 0.5 * y * Math.exp(-i / (0.012 * SR));
-    x[i] = (x[i] + felt) * (1 - Math.exp(-i / (0.004 * SR))) * (i > rel ? Math.exp(-(i - rel) / (0.12 * SR)) : 1) * Math.min(1, (n - i) / 400);
-  }
+  const thud = knock(n), much = (0.55 + 0.5 * up) * (0.5 + vel);
+  for (let i = 0; i < n; i++) x[i] = (x[i] * (1 - Math.exp(-i / rise)) + much * thud[i]) * (i > rel ? Math.exp(-(i - rel) / ((0.1 + 0.08 * up) * SR)) : 1) * Math.min(1, (n - i) / 400);
   return x;
 }
 /** A pad voice: a few soft partials that breathe, slow to come and to go. */
@@ -54,7 +71,12 @@ function bass(m, len) {
 }
 function block(m) {
   const f = freq(m), n = Math.round(0.6 * SR), x = new Float64Array(n);
-  for (const [q, a, t60] of [[1, 1, 0.5], [3.95, 0.34, 0.14], [9.3, 0.1, 0.04]]) { const w = 2 * Math.PI * f * q / SR, k = Math.log(1000) / (t60 * SR); if (f * q < 9000) for (let i = 0; i < n; i++) x[i] += a * Math.sin(w * i) * Math.exp(-k * i) * (1 - Math.exp(-i / 40)); }
+  for (const [q, a, t60] of [[1, 1, 0.34], [3.95, 0.34, 0.1], [9.3, 0.1, 0.03], [0.42, 0.3, 0.07]]) {
+    const w = 2 * Math.PI * f * q * (q === 1 ? 1 : 1 + human(0.01)) / SR, k = Math.log(1000) / (t60 * (1 + human(0.12)) * SR), g = a * (q === 1 ? 1 : 1 + human(0.3));
+    if (f * q < 9000) for (let i = 0; i < n; i++) x[i] += g * Math.sin(w * i) * Math.exp(-k * i) * (1 - Math.exp(-i / 40));
+  }
+  const touch = knock(n);
+  for (let i = 0; i < n; i++) x[i] += 0.5 * touch[i];
   return x;
 }
 function shaker(len) {
@@ -106,7 +128,7 @@ for (let b = 0; b < BARS; b++) {
   });
   for (const [m, s, len] of tune[b]) {
     const v = (s === 0 ? 0.62 : s === 3 ? 0.56 : 0.44) + human(0.04);
-    put(piano(m, len * E8 * 1.05, v), at + s * E8 + human(0.007), 0.36 * v, 0.12, 0.3);
+    put(piano(m, len * E8 * 1.05, v * (m > 74 ? 0.85 : 1)), at + s * E8 + human(0.009), 0.42 * v, 0.12, 0.38);
   }
   for (const [m, s] of second[b]) put(block(m), at + s * E8 + human(0.005), (part === 2 ? 0.22 : 0.11) * (s === 0 || s === 3 ? 1 : 0.82), part === 2 ? 0.05 : 0.45, 0.4);
   if (part === 2) for (const [m, s, len] of second[b]) if (len >= 2) put(piano(m - 12, len * E8, 0.3), at + s * E8 + human(0.007), 0.07, 0.15, 0.35); // the piano sings along below
@@ -142,5 +164,6 @@ const said = spawnSync(FF, ['-hide_banner', '-nostats', '-i', tmp, '-af', 'loudn
 const m = JSON.parse(said.slice(said.lastIndexOf('{'), said.lastIndexOf('}') + 1));
 execFileSync(FF, ['-v', 'error', '-y', '-i', tmp, '-af', `volume=${Math.min(-20 - m.input_i, -1.5 - m.input_tp).toFixed(2)}dB`, '-c:a', 'libmp3lame', '-b:a', '112k', out]); // as build.mjs: -20 LUFS
 if (!process.argv.includes('--wav')) rmSync(tmp);
+export { piano, block, midi };
 const seam = Math.max(Math.abs(L[0] - L[N - 1]), Math.abs(R[0] - R[N - 1]));
 console.log({ seconds: N / SR, peak: +peak.toFixed(2), lufs: m.input_i, range: m.input_lra, seam: +seam.toFixed(4) });
