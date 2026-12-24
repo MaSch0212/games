@@ -15,7 +15,7 @@
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
 }
 /* stops with a picture show it in place of the dot, in its full colour outside too */
-.ui-range-stop i:has(svg) { opacity: 1; }
+.ui-range-stop i:has(svg) { width: 22px; height: 22px; opacity: 1; } /* as large as the picture: in the dot's box it would hang over to one side */
 .ui-range-stop i:has(svg), .ui-range-stop.ui-range-end i:has(svg) { background: none; color: var(--c); }
 .ui-range-icon { width: 22px; height: 22px; }
 .ui-range-stop.ui-range-end i:has(svg) { border-width: 0; background: linear-gradient(var(--ui-gold-top), var(--ui-gold-bottom)); color: var(--ui-on-accent); }
