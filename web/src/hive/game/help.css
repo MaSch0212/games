@@ -72,3 +72,8 @@
 @keyframes hive-hold { from { transform: scale(0.5); border-width: 2px; } to { transform: scale(1.7); border-width: 3px; box-shadow: 0 0 8px var(--ui-accent); } }
 /* near the right edge the mouse goes on the arrow's left, so it stays in view */
 .hive-ctl-pointer.flip .hive-ctl-mouse { left: -44px; }
+/* the keys that choose and say a cap, on the first page */
+.hive-keys { display: grid; grid-template-columns: auto 1fr; gap: 12px 16px; align-items: center; margin: 12px 0 0; }
+.hive-keys dt { display: flex; gap: 5px; }
+.hive-keys dd { margin: 0; }
+.hive-keys kbd { box-sizing: border-box; display: grid; place-items: center; min-width: 30px; height: 28px; padding: 0 7px; border: 1px solid var(--ui-raised-line); border-bottom-width: 2px; border-radius: 8px; background: var(--ui-panel-top); color: var(--ui-text); font: inherit; font-size: 14px; font-weight: 600; line-height: 1; }

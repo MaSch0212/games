@@ -680,7 +680,8 @@ two lines (`stars: [two, three]`), a win at or under the second earns three star
 Flawless is a win without a mistake, Swift one without a mistake within the level's par time (`core/par.js`: a good
 player's time, simulated from the solver's steps). The board is drawn on a canvas (`game/renderer.js`) and can be
 zoomed and dragged. With a mouse a left click says honey and a right click empty; on a touch screen a switch says what a
-tap means (Space swaps it).
+tap means (Space swaps it). On a keyboard the arrow keys move a white ring from cap to cap, H says honey and E empty
+(`game/cap-step.ts`: by the middles of the cells, so octagons and blocks work alike; its test walks every campaign level).
 
 The clues (`core/rules.js`, one help card each, `game/HelpDialog.tsx`): an open empty cell counts the honey among its
 six neighbours; `{n}` says that honey lies in one run, `-n-` that it does not, `?` hides the count; an open honey cell

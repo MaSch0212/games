@@ -16,6 +16,7 @@ export const PLAY_SOUNDS: Record<string, Rule> = {
   tipReady: { sfx: 'tip', rate: 1.3, note: 'a tip charged: the bulb\'s chime, higher' },
   tipHide: { sfx: 'toggle', rate: 0.9, note: 'the tip hidden (it stays until its cell is opened)' },
   mode: { sfx: 'toggle', rate: 1.1, note: 'the touch mode (honey | empty) switched, by its switch or by key' },
+  ring: { silent: 'an arrow key moving the ring changes nothing yet, and held down it goes on and on: saying honey or empty is heard' },
   pause: { silent: 'the pause button has data-sfx="toggle"' },
   restart: { sfx: 'restart' },
   win: { silent: 'the win jingle (jingle("win")) and the win screen\'s stars and badges (winScreenSounds)' },

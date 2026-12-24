@@ -35,6 +35,7 @@ import { clock } from '../clock';
 import { progress } from '../state/progress';
 import { save } from '../state/save';
 import { sync as progressSync } from '../state/sync';
+import { type Arrow, capStep, firstCap } from './cap-step';
 import { attachInput, gameKey, hintKeyOf } from './input';
 import { drawHat } from './keeper.js';
 import { createRenderer, reducedMotion } from './renderer.js';
@@ -270,11 +271,24 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
     else keep();
   }
 
+  /** The cap chosen with the arrow keys (none until the first one, and none any more once the mouse moves). */
+  let ring: number | null = null;
+  const setRing = (c: number | null) => { if (c === ring) return; ring = c; renderer?.setRing(c); };
+  function step(arrow: Arrow) {
+    if (blocked()) return;
+    const to = ring === null ? firstCap(board, play.open) : capStep(board, play.open, ring, arrow);
+    if (to === null) return;
+    renderer?.setPointer(null, null);
+    setRing(to);
+    moved(); // (a zoomed comb follows the ring)
+  }
+
   /** Whether a clue's cells were lit this attempt (the In Your Head achievement). */
   let peeked = false;
 
   function won() {
     done = true;
+    setRing(null);
     setFinished(true);
     run(false);
     progress.clear(def.id);
@@ -309,7 +323,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
     ms = 0; setShownSec(0); peeked = false;
     tipAt = 0; tipCharge = 0; setTipFill(0); setTipHeld(0); setTipUsed(false); setTipWait(false); showWrong(null); setTip(null); showTip(false);
     setFound(false); if (counts().honey === 0) setMode('honey'); // (it went to empty by itself)
-    setStarted(false); setHeld(false); setWin(null);
+    setStarted(false); setHeld(false); setWin(null); setRing(null);
     progress.clear(def.id);
     unlight();
     renderer?.calm();
@@ -359,17 +373,20 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
       key: (e) => {
         if (help() || win() || done || !gameKey(e, overlayOpen)) return;
         e.preventDefault();
+        if (e.key.startsWith('Arrow')) { step(e.key as Arrow); return; } // (held down it goes on)
         if (e.repeat) return; // held down: Escape from closing what lay over the board, or R, which would answer its own question
         switch (e.key) {
           case ' ': flip(); break;
           case 'p': case 'P': case 'Escape': if (held()) { pause(false); sfx('toggle'); } else if (started()) { stop(); sfx('toggle'); } break;
           case 'r': case 'R': armed.press(); break;
+          case 'h': case 'H': if (ring !== null) act(ring, true); break;
+          case 'e': case 'E': if (ring !== null) act(ring, false); break;
           case 't': case 'T': tipTapped(); break;
           case 'c': case 'C': hintsOff(); break;
         }
       },
     });
-    const onMouse = (e: PointerEvent) => { if (e.pointerType === 'mouse') { const r = canvas.getBoundingClientRect(); renderer?.setPointer(e.clientX - r.left, e.clientY - r.top); } };
+    const onMouse = (e: PointerEvent) => { if (e.pointerType === 'mouse') { setRing(null); const r = canvas.getBoundingClientRect(); renderer?.setPointer(e.clientX - r.left, e.clientY - r.top); } };
     const onLeave = () => renderer?.setPointer(null, null);
     canvas.addEventListener('pointermove', onMouse);
     canvas.addEventListener('pointerleave', onLeave);

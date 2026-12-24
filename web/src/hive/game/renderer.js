@@ -309,6 +309,7 @@ export function createRenderer(canvas, stage, board, opts = {}) {
   // (`tip.wrong`: not a tip but a mistake explained, the cell the player got wrong and the clues that move went
   // against: drawn the same way, in the colour of a mistake)
   const ringColor = () => (tip?.wrong ? C.miss : C.tip), rimColor = () => (tip?.wrong ? C.miss : C.clue);
+  let ring = null; // the cap chosen with the keyboard
   let pointer = null; // mouse position (CSS px), for the hover outline
   // the editor: the gaps a line clue may go on ({ cells: [{ x, y, dir }], taken }), shown while placing them; a spot
   // sits where its clues' tabs would (their middle), so a tap there turns the clue
@@ -891,6 +892,14 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       shapePath(ctx, scaled(outlineOf(c), 1.04 + 0.08 * k), sx, sy, u); ctx.lineWidth = Math.max(2.5, u * (0.1 + 0.06 * k)); ctx.strokeStyle = ringColor();
       ctx.shadowColor = ringColor(); ctx.shadowBlur = 6 + 10 * k; ctx.stroke(); ctx.shadowBlur = 0;
     }
+    // the keyboard's cap: a white ring along its own edge, dark below so that it shows on wax and on a light page
+    if (ring !== null && !hidden) {
+      const [sx, sy] = toScreen(cx(ring), cy(ring)), w = Math.max(3, u * 0.1);
+      ctx.lineJoin = 'round';
+      shapePath(ctx, scaled(cutOutlineOf(ring), 0.97), sx, sy, u);
+      ctx.lineWidth = w * 1.9; ctx.strokeStyle = 'rgba(20, 12, 4, 0.75)'; ctx.stroke();
+      ctx.lineWidth = w; ctx.strokeStyle = '#fff'; ctx.shadowColor = 'rgba(255, 255, 255, 0.7)'; ctx.shadowBlur = 7; ctx.stroke(); ctx.shadowBlur = 0;
+    }
     // the mouse's cell; in the editor what a press would change: a cell, a gap to draw on, a line clue's spot
     if (pointer && opts.editor) {
       const h = positionOrSlot(pointer[0], pointer[1]), c = h?.kind === 'pos' ? board.idx[h.y * board.w + h.x] : -1;
@@ -1158,6 +1167,16 @@ export function createRenderer(canvas, stage, board, opts = {}) {
           fade.t0 = performance.now();
         }
         hidden = h; dirty = true;
+      }
+      loop();
+    },
+    /** The cap chosen with the keyboard (null: none); a zoomed board moves until it is in view. */
+    setRing(c) {
+      ring = c;
+      if (c !== null && zoom > 1) {
+        const [sx, sy] = toScreen(cx(c), cy(c)), r = unit() * 1.3, into = (v, from, to) => (v < from ? from - v : v > to ? to - v : 0);
+        const mx = into(sx, IL + r, W - IR - r), my = into(sy, IT + r, H - IB - r);
+        if (mx || my) { ox += mx; oy += my; clampView(); dirty = true; }
       }
       loop();
     },

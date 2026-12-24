@@ -63,6 +63,13 @@ test('a trial is listed only once a level showed it, and is never counted among 
   expect(document.querySelector('.ui-help-more')?.textContent).toBe(`${GUIDE_ORDER.length - 1} more techniques come with later levels.`);
 });
 
+test('Controls says how to play with the keyboard, where there is one', () => {
+  render(() => <HelpDialog basics feats={[]} taught={[]} review onClose={() => {}} />);
+  fireEvent.click(screen.getByRole('button', { name: /^Controls/ }));
+  expect(screen.getByText('Or with the keyboard:')).toBeTruthy();
+  expect([...document.querySelectorAll('.hive-keys kbd')].map((k) => k.textContent)).toEqual(['←', '↑', '↓', '→', 'H', 'E']);
+});
+
 test('with no technique taught yet Help has no second half', () => {
   render(() => <HelpDialog basics feats={[]} taught={[]} review onClose={() => {}} />);
   expect(screen.queryByRole('radio')).toBeNull();

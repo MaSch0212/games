@@ -15,11 +15,11 @@ import { reloadAccount } from '../../shared/account';
 import { Dialog } from '../../shared/ui/Dialog';
 
 vi.hoisted(() => localStorage.setItem('games.soundSetup', 'done')); // the help waits for the first start's dialogs
-const drawn = vi.hoisted(() => ({ hit: null as unknown, hidden: false, tip: null as null | { wrong?: boolean }, dressed: 0, hints: new Set<string>() }));
+const drawn = vi.hoisted(() => ({ hit: null as unknown, hidden: false, tip: null as null | { wrong?: boolean }, ring: null as number | null, dressed: 0, hints: new Set<string>() }));
 vi.mock('./renderer.js', async (all) => ({
   ...(await all<object>()),
   createRenderer: () => new Proxy({
-    hitAt: () => drawn.hit, setHidden: (h: boolean) => { drawn.hidden = h; }, setTip: (v: null) => { drawn.tip = v; },
+    hitAt: () => drawn.hit, setHidden: (h: boolean) => { drawn.hidden = h; }, setTip: (v: null) => { drawn.tip = v; }, setRing: (c: number | null) => { drawn.ring = c; },
     toggleHint: (k: string) => { const on = !drawn.hints.has(k); if (on) drawn.hints.add(k); else drawn.hints.delete(k); return on; }, clearHints: () => drawn.hints.clear(), dress: () => { drawn.dressed++; },
     signBox: () => ({ left: 10, top: 700, right: 120, bottom: 748 }), tipBoxes: () => [], behind: () => false,
   } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? (() => {}) }),
@@ -36,7 +36,7 @@ beforeEach(() => {
   progress.clear(def.id);
   for (const f of ['basic', 'total', ...featuresOn(board, def), ...examplesFor(techniquesOf(board), () => false).map((e: { tech: string; id: string }) => exampleKey(e.tech, e.id))]) save.markSeen(f);
   vi.spyOn(document, 'hasFocus').mockReturnValue(true);
-  Object.assign(drawn, { hit: null, hidden: false, tip: null, dressed: 0 }); drawn.hints.clear();
+  Object.assign(drawn, { hit: null, hidden: false, tip: null, ring: null, dressed: 0 }); drawn.hints.clear();
   size(390, 844, true);
 });
 afterEach(() => { cleanup(); setTesting(false); });
@@ -283,4 +283,24 @@ test('the very first level opens with three cards; a technique waits for the nex
     fireEvent.click(button('Skip'));
     expect(marked.mock.calls.map(([k]) => k)).toEqual(['basic']);
   } finally { seen.mockRestore(); marked.mockRestore(); }
+});
+
+test('with the keyboard: arrows choose a cap, H says honey, E says empty; the mouse takes the ring away', async () => {
+  size(1440, 900, false);
+  await open();
+  const key = (k: string) => fireEvent.keyDown(window, { key: k });
+  key('h'); // nothing is chosen yet
+  expect([drawn.ring, button(/^Restart/) && document.querySelector('.ui-value-number .ui-fixed-text')!.textContent]).toEqual([null, '0']);
+  key('ArrowRight');
+  const first = drawn.ring!;
+  expect(caps()).toContain(first);
+  key(board.honey[first] ? 'h' : 'e'); // right: it opens, and the ring stays there for the next step
+  expect(drawn.ring).toBe(first);
+  key('ArrowDown');
+  const second = drawn.ring!;
+  expect(second).not.toBe(first);
+  key(board.honey[second] ? 'E' : 'H'); // wrong
+  await screen.findByText(/This cap (holds honey|is empty)\./);
+  document.querySelector('canvas')!.dispatchEvent(Object.assign(new MouseEvent('pointermove', { bubbles: true, movementX: 3 } as MouseEventInit), { pointerType: 'mouse' }));
+  expect(drawn.ring).toBeNull();
 });

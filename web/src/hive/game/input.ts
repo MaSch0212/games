@@ -111,7 +111,7 @@ export function mouseButton(e: Pick<PointerEvent, 'pointerType' | 'button' | 'sh
   return e.button === 0 && e.ctrlKey ? 2 : e.button;
 }
 
-const OWN_KEYS = new Set([' ', 'p', 'P', 'Escape', 'r', 'R', 't', 'T', 'c', 'C']);
+const OWN_KEYS = new Set([' ', 'p', 'P', 'Escape', 'r', 'R', 't', 'T', 'c', 'C', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'h', 'H', 'e', 'E']);
 const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT']), PRESSED = new Set(['BUTTON', 'A']);
 /** Whether the game may take a key: one of its own, with no modifier, not in a field (a focused button keeps Space), no dialog of the app open. */
 export function gameKey(e: Pick<KeyboardEvent, 'key' | 'target' | 'ctrlKey' | 'metaKey' | 'altKey'>, dialogOpen: () => boolean): boolean {

@@ -34,6 +34,16 @@ const controlsTopic = (): HelpTopic => ({
     body: () => (
       <>
         <p>{t(`ctl.${id}.${touchScreen() ? 'touch' : 'mouse'}`)}</p>
+        {id === 'open' && !touchScreen() && (
+          <>
+            <p>{t('keys.or')}</p>
+            <dl class="hive-keys">
+              <dt><For each={['←', '↑', '↓', '→']}>{(k) => <kbd>{k}</kbd>}</For></dt><dd>{t('keys.choose')}</dd>
+              <dt><kbd>H</kbd></dt><dd>{t('keys.honey')}</dd>
+              <dt><kbd>E</kbd></dt><dd>{t('keys.empty')}</dd>
+            </dl>
+          </>
+        )}
         {id === 'pause' && <p>{t('swiftHelp')}</p>}
         {/* a touch screen's buttons stand at the side of the board: which side, here (shared with the other games) */}
         {id === CONTROLS[CONTROLS.length - 1] && touchScreen() && (
