@@ -1,5 +1,5 @@
 // The first card of the home page: today's challenge of every game in one place, with a tick once it is solved and "!"
-// while it waits. Pim looks happier the more of them are solved. On a holiday its greeting takes the title's place.
+// while it waits. Pim looks happier the more of them are solved. On a holiday its greeting comes first, and the title stands below it.
 import { For, Show } from 'solid-js';
 import { useCameFrom } from '../shared/back';
 import { useGreeting } from '../shared/Festive';
@@ -51,7 +51,9 @@ export function TodayStrip(props: { games: TodayGame[] }) {
       </Show>
       <div class="home-today-text">
         <h2 classList={{ 'home-today-live': !!greeting()?.live }}><FitLine text={heading()} /></h2>
-        <Show when={roomy()}><p>{greeting()?.sub ?? t('sub')}</p></Show>
+        <Show when={greeting()} fallback={<Show when={roomy()}><p>{t('sub')}</p></Show>}>
+          {(g) => <><p class="home-today-what">{t('title')}</p><Show when={roomy() && g().sub}>{(sub) => <p>{sub()}</p>}</Show></>}
+        </Show>
       </div>
       <div class="home-days">
         <For each={props.games}>

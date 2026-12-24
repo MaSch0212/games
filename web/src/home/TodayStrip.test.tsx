@@ -1,6 +1,6 @@
 import { Route, Router } from '@solidjs/router';
 import { render, screen } from '@solidjs/testing-library';
-import { expect, test, vi } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import type { GameView, Today } from './game';
 import { TodayStrip } from './TodayStrip';
 
@@ -32,4 +32,18 @@ test.each([
 ] as [(Today | null)[], string][])('Pim with %j: %s', (days, look) => {
   strip(...days);
   expect(pim()).toBe(look);
+});
+
+vi.mock('../shared/Festive', async (all) => ({ ...(await all<object>()), useGreeting: () => () => greeting }));
+let greeting: { title: string; short: string; sub?: string } | null = null;
+afterEach(() => { greeting = null; });
+const words = (c: HTMLElement) => [...c.querySelectorAll('.home-today-text > *')].map((x) => x.textContent);
+
+test('a holiday\u2019s greeting still says what the card is', () => {
+  greeting = { title: 'Merry Christmas, everyone!', short: 'Merry Christmas!' };
+  expect(words(strip('open').container)).toContain('Today’s challenges');
+});
+
+test('without a holiday it is said once', () => {
+  expect(words(strip('open').container).filter((w) => w === 'Today’s challenges')).toHaveLength(1);
 });
