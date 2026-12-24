@@ -105,12 +105,15 @@ function Name(props: { level: PlayLevel; fits: (name: { full: () => void; fit: (
   const full = () => {
     const base = parseFloat(getComputedStyle(box).getPropertyValue('--name')) || 18;
     box.style.fontSize = `${base}px`;
-    box.classList.remove('ui-play-name-two');
+    box.classList.remove('ui-play-name-two', 'ui-play-name-alone');
     return base;
   };
   const fit = () => {
-    const base = full();
-    const { px, lines } = fitText(box.clientWidth, box.scrollWidth, base, Math.max(13, base * 0.6));
+    const base = full(), least = Math.max(13, base * 0.6);
+    // no room for its kind ("Daily") even at the smallest: the name alone, so no word is cut in two
+    const kind = box.querySelector<HTMLElement>('.ui-play-kind');
+    if (kind && (kind.offsetWidth * least) / base > box.clientWidth) box.classList.add('ui-play-name-alone');
+    const { px, lines } = fitText(box.clientWidth, box.scrollWidth, base, least);
     box.style.fontSize = `${px}px`;
     box.classList.toggle('ui-play-name-two', lines === 2);
   };

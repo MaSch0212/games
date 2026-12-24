@@ -305,7 +305,7 @@ export function Festive() {
 
 const { t } = createI18n({
   en: {
-    advent: 'Happy Advent!', adventDoor: 'Happy Advent! Door {n} is open', doorSub: 'Door {n} is open in every game.',
+    advent: 'Happy Advent!', adventDoor: 'Advent: door {n} is open', doorSub: 'Door {n} is open in every game.',
     christmas: 'Merry Christmas!', eve: "Happy New Year's Eve!", until: '{time} until {year}', newyear: 'Happy New Year {year}!',
     between: 'Happy days between the years!', days: '{n} days until {year}', day: 'Tomorrow is New Year\'s Eve',
     easter: 'Happy Easter!',

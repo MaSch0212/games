@@ -46,7 +46,7 @@ import { GUIDE_ALL, exampleKey, examplesFor, guideCard, taughtTechs } from './gu
 import { tipCluesText, wrongLine } from './tip-clues';
 import { ModeTrack } from './ModeTrack';
 import { Note } from './Note';
-import type { Place } from './note-place';
+import { placeFound, type Place } from './note-place';
 import { PLAY_SOUNDS } from './sounds';
 import './play.css';
 
@@ -174,11 +174,14 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
     setWrong(w);
     renderer?.setTip(w ? { ...w, wrong: true } : tipOn() ? tip() : null);
   };
+  const noTip = () => !tip() && tipHeld() <= 0 && !testing();
+  createEffect(() => { if (paused() || menu()) setTipWait(false); });
   function tipTapped() {
     if (done || win() || help() || overlayOpen()) return;
+    if (paused() && noTip()) return;
     showWrong(null);
     if (tip()) { if (tipOn()) heard('tipHide'); else heard('tip'); showTip(!tipOn()); return; }
-    if (tipHeld() <= 0 && !testing()) { heard(tipWait() ? 'tipHide' : 'tip'); setTipWait(!tipWait()); return; }
+    if (noTip()) { heard(tipWait() ? 'tipHide' : 'tip'); setTipWait(!tipWait()); return; }
     let found: Tip | null = null;
     try { found = findTip(board, play.open, { top: def.tier }); } catch { /* no tip then */ }
     if (!found) return;
@@ -471,7 +474,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
       tools={<>
         <Show when={!cleared() && !desktop() && !phone()}><span class="hive-unlight"><Unlight /></span></Show>
         <Tool icon="lightbulb" name={t('tip')} label={`${t('tip')}: ${tipTitle()}`} keys="T" ref={(el) => { tipButton = el; }} count={testing() ? '∞' : waiting() ? tipIn() : tipHeld()} waits={waiting()} fill={tipHeld() >= TIP_MAX || testing() ? undefined : tipFill()} pressed={tipOn()} ring={tipOn() ? 'violet' : undefined} sfx="none"
-          disabled={!!win() || finished()} onClick={tipTapped} />
+          disabled={!!win() || finished() || (paused() && noTip())} onClick={tipTapped} />
         <Show when={desktop()}>
           <Tool icon={held() ? 'play' : 'pause'} name={held() ? t('resumeGame') : t('pause')} other={held() ? t('pause') : t('resumeGame')} keys="P" sfx="toggle" pressed={held()} disabled={!started() || finished()} onClick={() => pause(!held())} />
         </Show>
@@ -520,7 +523,10 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
 
       {/* the last honey found: what is left is empty. Out of the way of a mistake or a tip in words */}
       <Show when={found() && !finished() && !paused() && !help() && !wrong() && !(tip() && tipSaid())}>
-        <div class="hive-found" style={{ top: `${room().top + 8}px`, left: `${room().left + 12}px`, right: `${room().right + 12}px` }}>
+        <div class="hive-found" ref={(el) => {
+          // where it covers fewer of the caps it speaks of
+          createEffect(() => { const p = place(); queueMicrotask(() => { const box = el.firstElementChild as HTMLElement | null; if (box) el.style.top = `${placeFound(p, box.offsetHeight, box.offsetWidth, renderer?.capBoxes() ?? [])}px`; }); });
+        }} style={{ top: `${room().top + 8}px`, left: `${room().left + 12}px`, right: `${room().right + 12}px` }}>
           <Bubble onClose={() => setFound(false)}><i class="hive-found-ok"><Icon name="check" class="ui-i" /></i><span><strong>{t('allHoney')}</strong> {t('allHoneyText')}</span></Bubble>
         </div>
       </Show>

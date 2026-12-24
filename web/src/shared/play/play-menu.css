@@ -1,7 +1,7 @@
 .ui-more-in, .ui-more-turned { display: grid; gap: 14px; min-width: 0; }
-.ui-more-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-s3); }
+.ui-more-head { display: flex; align-items: center; justify-content: space-between; gap: clamp(6px, 15vw - 42px, var(--ui-s3)); }
 .ui-more-level { display: grid; justify-items: end; gap: 3px; min-width: 0; text-align: right; }
-.ui-more-level strong { display: flex; align-items: center; gap: 9px; font-size: 21px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.ui-more-level strong { display: flex; align-items: center; gap: clamp(4px, 12.5vw - 36px, 9px); font-size: clamp(14px, 17.5vw - 42px, 21px); /* a day's name on the smallest phones: no word in two */ font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
 .ui-more-level small { color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 600; }
 .ui-more-kind { color: var(--ui-muted); font-weight: 600; }
 .ui-more-level small b { font-weight: inherit; }
@@ -38,7 +38,10 @@
 /* a phone on its side: a little closer together, so hardly anything scrolls */
 [data-play="phone-side"] .ui-more-turned { max-height: calc(100dvh - 24px - env(safe-area-inset-bottom)); }
 [data-play="phone-side"] .ui-more-in { gap: 8px; }
-[data-play="phone-side"] .ui-more-level { flex: 1; }
+[data-play="phone-side"] .ui-more-level { flex: 1; gap: 1px; }
+[data-play="phone-side"] .ui-more-level strong { font-size: 18px; line-height: 1.1; }
+[data-play="phone-side"] .ui-more-kind { display: block; font-size: 13px; }
+[data-play="phone-side"] .ui-more-level small { font-size: 12px; line-height: 1.1; }
 [data-play="phone-side"] .ui-more-close { flex: none; width: 44px; height: 44px; }
 [data-play="phone-side"] .ui-more-line { min-height: 32px; padding-block: 2px; }
 [data-play="phone-side"] .ui-more-others { min-height: 44px; }

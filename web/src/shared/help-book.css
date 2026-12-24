@@ -53,6 +53,7 @@
 .ui-help-titles h2 { font-size: 20px; text-wrap: balance; }
 .ui-help-alone .ui-help-titles { padding-left: 6px; text-align: left; }
 .ui-help-over { color: var(--ui-muted); font-size: var(--ui-f-small); font-weight: 600; line-height: 1.2; text-wrap: balance; }
+.ui-help-alone .ui-help-over { font-size: clamp(12px, 5vw - 4px, var(--ui-f-small)); }
 .ui-help-over:empty { display: none; }
 .ui-help-tag { margin-right: 6px; padding: 1px 8px; border-radius: var(--ui-r-round); background: var(--ui-accent); color: var(--ui-on-accent); font-weight: 700; }
 .ui-help-stage { grid-area: stage; position: relative; min-width: 0; height: clamp(170px, 36cqh, 420px); margin: 0 12px; border-radius: var(--ui-r-card); background: var(--ui-sunken); box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.3); display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }

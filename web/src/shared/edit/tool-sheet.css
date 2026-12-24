@@ -25,6 +25,7 @@
 .ui-edit-tile-named[aria-checked="true"] { padding: 5px 0 4px; }
 .ui-edit-group:not(.ui-edit-group-wide) .ui-edit-tiles-named { width: calc(var(--cols) * 84px); max-width: 100%; }
 
+.ui-edit-tiles-named:not(.ui-edit-tiles-fill) .ui-edit-tile { font-size: clamp(12px, 2.5vw + 4px, 13px); }
 .ui-edit-tiles-fill { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
 .ui-edit-tiles-fill .ui-edit-tile-named { height: auto; min-height: 78px; justify-content: flex-start; }
 .ui-edit-tiles-fill .ui-edit-tile-name { hyphens: manual; }

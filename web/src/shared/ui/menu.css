@@ -1,12 +1,12 @@
 .ui-menu {
-  position: fixed; z-index: var(--ui-z-over); box-sizing: border-box; display: grid; align-content: start; gap: var(--ui-s3);
+  position: fixed; z-index: var(--ui-z-over); box-sizing: border-box; display: flex; flex-direction: column;
   min-width: 220px; max-width: calc(100vw - 24px); padding: var(--ui-s3) var(--ui-s3) var(--ui-s4);
   color: var(--ui-text); font-size: var(--ui-f); outline: none;
   background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom) 40%); border: 1px solid var(--ui-panel-line); border-radius: 18px;
   box-shadow: var(--ui-shadow-panel), var(--ui-shine);
   transform-origin: calc(100% - 22px) 0; animation: ui-menu-in var(--ui-t-in) var(--ui-ease-pop);
 }
-.ui-menu-in { display: grid; gap: var(--ui-s3); min-width: 0; max-height: calc(100dvh - 54px); margin: -12px -12px -18px; padding: 12px 12px 18px; overflow-y: auto; overscroll-behavior: contain; border-radius: 17px; }
+.ui-menu-in { display: grid; align-content: start; gap: var(--ui-s3); min-width: 0; min-height: 0; max-height: calc(100dvh - 54px); margin: -12px -12px -18px; padding: 12px 12px 18px; overflow-y: auto; overscroll-behavior: contain; border-radius: 17px; }
 /* a list that scrolls fades out at the end where it goes on, instead of being cut at the panel's edge */
 @property --ui-menu-over { syntax: '<length>'; inherits: false; initial-value: 0px; }
 @property --ui-menu-under { syntax: '<length>'; inherits: false; initial-value: 0px; }

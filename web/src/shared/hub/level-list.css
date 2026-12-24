@@ -23,7 +23,8 @@
 
 /* a short list still fills the screen, so choosing a filter does not move the page */
 .ui-list-some { min-height: calc(100dvh - var(--head)); }
-.ui-btn.ui-filter { min-width: 0; min-height: 44px; padding: 0 14px; border-radius: 22px; font-size: 15px; }
+.ui-btn.ui-filter { min-width: 0; min-height: 44px; padding: 0 clamp(10px, 10vw - 22px, 14px); border-radius: 22px; font-size: clamp(14px, 2.5vw + 6px, 15px); }
+.ui-filter > .ui-btn-text > span { white-space: nowrap; }
 .ui-filter > .ui-btn-text { display: flex; align-items: center; gap: 8px; min-width: 0; line-height: 1.15; }
 .ui-filter .ui-i { flex: none; width: 18px; height: 18px; }
 .ui-filter-on { color: var(--ui-accent-text); border-color: color-mix(in srgb, var(--ui-accent-text) 60%, transparent); }

@@ -77,11 +77,14 @@ type Tools = {
   named?: boolean | 'fill';
 };
 
-/** What the tile under the mouse is, beside it and over the board. */
+/** What the tile under the mouse is, at its height beside the panel, so it covers no other tile. */
 function About(props: { tool: EditTool; tile: HTMLElement }) {
   let box!: HTMLDivElement;
   const [at, setAt] = createSignal<{ left: number; top: number }>();
-  createEffect(() => setAt(placeBubble(props.tile.getBoundingClientRect(), { width: box.offsetWidth, height: box.offsetHeight }, { width: innerWidth, height: innerHeight }, true)));
+  createEffect(() => {
+    const tile = props.tile.getBoundingClientRect(), panel = props.tile.closest('.ui-edit-groups')!.getBoundingClientRect();
+    setAt(placeBubble({ left: panel.left, width: panel.width, top: tile.top, height: tile.height }, { width: box.offsetWidth, height: box.offsetHeight }, { width: innerWidth, height: innerHeight }, true));
+  });
   return (
     <div class="ui-edit-about" role="tooltip" ref={box} style={{ left: `${at()?.left ?? 0}px`, top: `${at()?.top ?? 0}px` }}>
       <strong>{props.tool.full ?? props.tool.name}</strong> {props.tool.about}
@@ -96,6 +99,7 @@ export function ToolGroups(props: Tools) {
   const [about, setAbout] = createSignal<Parameters<OnAbout>[0]>(null);
   let timer: ReturnType<typeof setTimeout> | undefined, closed = 0;
   onCleanup(() => clearTimeout(timer));
+  createEffect(on(() => !!props.named, () => { clearTimeout(timer); setAbout(null); }, { defer: true }));
   const ask: OnAbout = (of) => {
     clearTimeout(timer);
     if (!of) { if (about()) closed = performance.now(); setAbout(null); return; }

@@ -54,6 +54,7 @@
 .ui-win-number { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; padding: 11px 4px 10px; color: var(--ui-text); line-height: 1.15; }
 .ui-win-number + .ui-win-number { border-left: 1px solid var(--ui-line); }
 .ui-win-number strong { max-width: 100%; font-size: calc(19px / var(--long, 1)); /* "12:34 / 11:05" still fits a phone */ font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@container ui-win-text (max-width: 300px) { .ui-win-numbers { grid-auto-columns: minmax(min-content, 1fr); } .ui-win-number { padding-inline: 6px; } .ui-win-number strong { font-size: calc(17px / var(--long, 1)); } }
 .ui-win-number:first-child strong { font-size: 24px; }
 .ui-win-number > span:last-child { color: var(--ui-muted); font-size: 13px; }
 .ui-win-good strong { color: var(--ui-ok-text); }
@@ -98,3 +99,4 @@
 @media (prefers-reduced-motion: reduce) {
   .ui-win-title, .ui-win .ui-stars svg, .ui-win-rays, .ui-win-badge, .ui-win-badge::after, .ui-win-stamped .ui-stars, .ui-win-bit, .ui-win-best, .ui-win-next { animation: none; }
 }
+@container (max-width: 270px) { .ui-win .ui-dialog-actions .ui-btn.ui-btn { gap: 5px; padding: 0 5px; font-size: 15px; } .ui-win .ui-dialog-actions .ui-btn.ui-win-back { width: 42px; } }

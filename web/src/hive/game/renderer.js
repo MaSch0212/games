@@ -1121,6 +1121,11 @@ export function createRenderer(canvas, stage, board, opts = {}) {
       for (let c = 0; c < board.n; c++) if (at(cx(c), cy(c), u * 0.95)) return true;
       return board.lines.some((l) => { const p = tabAt(l); return at(p.x, p.y, u * 0.5); });
     },
+    /** The boxes of the caps still closed, CSS px in the canvas. */
+    capBoxes() {
+      const r = unit() * 0.9;
+      return board.pos.flatMap((_, c) => { if (play.open[c]) return []; const [x, y] = toScreen(cx(c), cy(c)); return [{ left: x - r, top: y - r, right: x + r, bottom: y + r }]; });
+    },
     /** The boxes of the tip's cells and of the clues it names, CSS px in the canvas. */
     tipBoxes() {
       const u = unit(), clues = tip?.from ?? [];
@@ -1177,6 +1182,16 @@ export function createRenderer(canvas, stage, board, opts = {}) {
         const [sx, sy] = toScreen(cx(c), cy(c)), r = unit() * 1.3, into = (v, from, to) => (v < from ? from - v : v > to ? to - v : 0);
         const mx = into(sx, IL + r, W - IR - r), my = into(sy, IT + r, H - IB - r);
         if (mx || my) { ox += mx; oy += my; clampView(); dirty = true; }
+        // out from under the honey sign and Pim: to the side, or else up, as far as the board goes
+        if (hasSign) {
+          const b = signBox(), left = b.left < W / 2;
+          const hid = () => { const [x, y] = toScreen(cx(c), cy(c)); return y + r > b.top && (left ? x - r < b.right : x + r > b.left); };
+          for (const up of [false, true]) if (hid()) {
+            const [x, y] = toScreen(cx(c), cy(c));
+            if (up) oy -= y + r - b.top; else ox += left ? b.right - (x - r) : b.left - (x + r);
+            clampView(); dirty = true;
+          }
+        }
       }
       loop();
     },

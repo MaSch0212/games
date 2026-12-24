@@ -208,7 +208,7 @@ icon. One stop alone is a range too. The ring of the keyboard lies round the han
 
 At the button that opens it, for what is rarely needed (More) and for one choice from many (`checked`). Items are `MenuItem`, groups are
 parted by `MenuLine`. A few settings at a button (a filter): the same with `role="dialog"`. On a phone too: a menu, not a drawer, for
-up to about eight items. One that grows without end (the weeks): `MenuList` in it, which draws only what is in view. Its button gets a gold line and stays as bright as it is, a tap on it closes the menu again. It opens below its button, else above, else beside it, and goes along when the device is turned.
+up to about eight items. One that grows without end (the weeks): `MenuList` in it, which draws only what is in view. Its button gets a gold line and stays as bright as it is, a tap on it closes the menu again. Where it fits on neither side of its button, it takes the side with more room and its list scrolls; it never covers the button. It opens below its button, else above, else beside it, and goes along when the device is turned.
 Over a board it takes `veil={false}`: the board stays as bright as it is, and a tap beside the menu still only closes it.
 
 ### `Drawer`
@@ -516,7 +516,7 @@ The page around an editor: another level is another editor, the first save of a 
 
 An editor's tools in their groups: a panel on larger screens, a row of those used last and a sheet with all on a phone. The picked one is gold and stands first in the row, its name shown for a moment.
 Pictures that say little get their names below (`named`); a name that only says enough in its group has a `full` one for the row. A group with a choice of its own (`own`: Bubbles' colours) takes the row, and on an upright tablet stands beside all the others; `columns` lets short groups stand side by side.
-Many tools with names (`named="fill"`, Crates) stand as many beside each other as fit, and the list scrolls. Without names, `about` shows a card beside the tile under the mouse: its name and a line on what it does.
+Many tools with names (`named="fill"`, Crates) stand as many beside each other as fit, and the list scrolls. Without names, `about` shows a card for the tile under the mouse, at its height beside the whole panel (it covers no other tile): its name and a line on what it does.
 
 ### `EditDrawer`
 

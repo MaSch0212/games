@@ -31,7 +31,7 @@ html:not([data-layout="phone"]) .home-msg-name { width: min(380px, 46cqw); }
 .home-today-text { grid-area: text; align-self: center; min-width: 0; }
 .home-today h2 { margin: 0; font-size: var(--ui-f-card); font-weight: 700; line-height: 1.15; }
 .home-today-live { color: var(--ui-accent-text); font-variant-numeric: tabular-nums; }
-.home-today p { margin: 8px 0 0; color: var(--ui-text-2); font-size: 17px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.home-today p { margin: 8px 0 0; text-wrap: balance; color: var(--ui-text-2); font-size: 17px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .home-today .home-today-what { margin-top: 3px; font-size: 14px; font-weight: 600; }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-today .home-today-what { margin-top: 6px; font-size: 17px; }
 :is([data-layout="tablet-side"], [data-layout="desktop"]) .home-today-what + p { margin-top: 4px; font-size: 15px; }
@@ -53,7 +53,7 @@ html:not([data-layout="phone"]) .home-msg-name { width: min(380px, 46cqw); }
 .home-day .ui-pill .ui-i { width: 26px; height: 26px; }
 .home-day .ui-pill .ui-btn-text { display: grid; gap: 3px; }
 .home-day .ui-pill b { font-size: 17px; font-weight: 700; }
-.home-day small { color: var(--ui-muted); font-size: var(--ui-f-small); font-variant-numeric: tabular-nums; }
+.home-day small { white-space: nowrap; color: var(--ui-muted); font-size: var(--ui-f-small); font-variant-numeric: tabular-nums; }
 .home-day[data-today="solved"] small { color: var(--ui-ok-text); }
 /* the cobweb keeps clear of the buttons */
 .home-today .ui-holiday-web { transform: scale(0.55); transform-origin: 100% 0; }

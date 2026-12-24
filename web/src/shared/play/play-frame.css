@@ -23,6 +23,7 @@
 .ui-play-level { flex: 1; min-width: 0; margin: 0; display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 700; line-height: 1.15; }
 .ui-play-name { min-width: 0; max-width: 100%; margin-bottom: -0.12em; padding-bottom: 0.12em; /* a g reaches below its line */ overflow: hidden; white-space: nowrap; }
 .ui-play-name-two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+.ui-play-name-alone .ui-play-kind { display: none !important; }
 .ui-play-kind { color: var(--ui-muted); font-weight: 600; }
 .ui-play-plate { padding: 6px 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-r-tile); background: var(--ui-card-bottom); }
 .ui-play-note { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--ui-help-text); border-radius: 13px; background: color-mix(in srgb, var(--ui-help-text) 16%, var(--ui-bg)); color: var(--ui-help-text); font-size: var(--ui-f-small); font-weight: 600; white-space: nowrap; cursor: pointer; }
@@ -42,6 +43,7 @@ button.ui-value:focus-visible { outline: 2px solid var(--ui-accent-text); outlin
 .ui-play[data-paused] .ui-play-info .ui-values, .ui-play-lit .ui-values { border-color: var(--ui-accent); box-shadow: 0 0 0 1px var(--ui-accent); }
 :is(.ui-play[data-paused], .ui-play-lit) .ui-value:last-child { color: var(--ui-accent-text); }
 .ui-play-lit { position: fixed; z-index: calc(var(--ui-z-over) + 1); pointer-events: none; color: var(--ui-text); font-size: var(--ui-f); line-height: 1.2; }
+body:has(.ui-help) .ui-play-lit { display: none; } /* never over the help */
 .ui-play-lit .ui-values { box-sizing: border-box; width: 100%; }
 
 /* ---- the tools ---- */

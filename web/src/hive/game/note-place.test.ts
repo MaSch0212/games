@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { noteWidth, placeNote } from './note-place';
+import { noteWidth, placeFound, placeNote } from './note-place';
 
 const box = (left: number, top: number, width: number, height: number) => ({ left, top, right: left + width, bottom: top + height });
 const phone = { layout: 'phone' as const, win: { width: 390, height: 844 }, room: { top: 60, right: 0, bottom: 74, left: 0 }, sign: box(10, 700, 110, 48) };
@@ -35,4 +35,15 @@ test('a desktop: right of the comb; lower down when its cell is there', () => {
   expect(noteWidth(desk)).toBe(330);
   expect(placeNote(desk, () => 160, [])).toMatchObject({ left: 1086, top: 292 });
   expect(placeNote(desk, () => 160, [box(1100, 300, 90, 90)])).toMatchObject({ left: 1086, top: 716 });
+});
+
+test('every spot covers its cell: the one that covers least of it', () => {
+  const height = (width: number) => (width > 300 ? 230 : 330);
+  expect(placeNote(phone, height, [box(160, 100, 70, 40), box(160, 430, 70, 240)])).toEqual({ left: 130, top: 68, width: 248 });
+});
+
+test('all honey found: the card stands at the top, or where it covers fewer of the caps left', () => {
+  expect(placeFound(phone, 70, 366, [])).toBe(68);
+  expect(placeFound(phone, 70, 366, [box(160, 80, 40, 40)])).toBe(620); // over the sign
+  expect(placeFound(phone, 70, 366, [box(160, 80, 40, 40), box(160, 640, 40, 40), box(200, 640, 40, 40)])).toBe(68);
 });

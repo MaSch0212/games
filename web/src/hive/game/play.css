@@ -48,7 +48,8 @@
 
 /* "You found all the honey!", at the top until the next move */
 .hive-found { position: fixed; z-index: 3; display: flex; justify-content: center; pointer-events: none; }
-.hive-found > .ui-bubble { width: 420px; pointer-events: auto; }
+.hive-found > .ui-bubble { width: 420px; }
+.hive-found .ui-bubble-x { pointer-events: auto; } /* a tap beside it goes to the cap below */
 .hive-found .ui-bubble-text { display: flex; align-items: center; gap: 12px; }
 .hive-found-ok { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: var(--ui-ok-text); background: color-mix(in srgb, var(--ui-ok-text) 16%, transparent); }
 .hive-found strong, .hive-next-tip { display: block; margin-bottom: 2px; font-weight: 700; }

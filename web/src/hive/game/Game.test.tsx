@@ -304,3 +304,18 @@ test('with the keyboard: arrows choose a cap, H says honey, E says empty; the mo
   document.querySelector('canvas')!.dispatchEvent(Object.assign(new MouseEvent('pointermove', { bubbles: true, movementX: 3 } as MouseEventInit), { pointerType: 'mouse' }));
   expect(drawn.ring).toBeNull();
 });
+
+test('how tips come is not asked for while the level is paused, and goes when it is', async () => {
+  size(1440, 900, false);
+  await open();
+  fireEvent.click(button(/^Tip/));
+  await screen.findByText('Next tip in');
+  say(caps()[0], !!board.honey[caps()[0]]);
+  fireEvent.keyDown(window, { key: 'p' });
+  await waitFor(() => expect(drawn.hidden).toBe(true));
+  expect((button(/^Tip/) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.keyDown(window, { key: 't' });
+  fireEvent.keyDown(window, { key: 'p' });
+  await waitFor(() => expect(drawn.hidden).toBe(false));
+  expect(screen.queryByText('Next tip in')).toBeNull();
+});

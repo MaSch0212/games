@@ -181,6 +181,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
       if (!props.active()) { stop(); return; }
       if (r) return;
       r = createRenderer(canvas, stage, board, { silent: true, help: true, edge: 12 });
+      if (withSwitch()) r.setInsets({ top: 0, right: 0, bottom: 38, left: 0 }); // the comb stands over the switch
       if (reducedMotion) {
         const play = reset();
         if (props.id === 'open' || props.id === 'pause') for (const c of order) guess(board, play, c, !!board.honey[c]);

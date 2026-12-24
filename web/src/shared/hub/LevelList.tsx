@@ -68,7 +68,9 @@ export function LevelList(props: { hub: Hub; all: AnyLevel[]; every: string; ite
   const look = () => {
     const s = spot(), f = free();
     setStuck(head.getBoundingClientRect().top > head.parentElement!.getBoundingClientRect().top + 1);
-    setAway(!s ? null : s.top + s.height / 2 < f.top ? 'up' : s.top + s.height / 2 > f.bottom ? 'down' : null);
+    const h = head.getBoundingClientRect();
+    const under = !wide() && h.bottom > f.bottom - 84 && h.top < f.bottom; // where the button would lie on the filter
+    setAway(!s || under ? null : s.top + s.height / 2 < f.top ? 'up' : s.top + s.height / 2 > f.bottom ? 'down' : null);
   };
   /** Scrolls it to the middle, or to the third row: the list then starts with a whole one. */
   const reach = (behavior: ScrollBehavior, third = false) => {
@@ -85,9 +87,11 @@ export function LevelList(props: { hub: Hub; all: AnyLevel[]; every: string; ite
     const soon = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(look); };
     addEventListener('scroll', soon, { passive: true });
     addEventListener('resize', soon);
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(soon); // a card that comes later moves the list down
+    ro?.observe(document.body);
     createEffect(on(() => [props.items, props.next, layout()], soon));
     if (props.openAtNext && wide() && !props.hub.returned) requestAnimationFrame(() => requestAnimationFrame(() => { if (at() >= 10) reach('auto', true); }));
-    onCleanup(() => { cancelAnimationFrame(frame); removeEventListener('scroll', soon); removeEventListener('resize', soon); });
+    onCleanup(() => { cancelAnimationFrame(frame); ro?.disconnect(); removeEventListener('scroll', soon); removeEventListener('resize', soon); });
   });
   const Grid = (p: { items: Item[]; n: number; id?: string }) => <VirtualGrid id={p.id} class="ui-levels" items={p.items} place={(f) => { places[p.n] = f; }}>{props.children}</VirtualGrid>;
   return (
@@ -98,7 +102,7 @@ export function LevelList(props: { hub: Hub; all: AnyLevel[]; every: string; ite
         <span class="ui-list-count">{props.head}</span>
       </div>
       <Show when={props.items.length} fallback={
-        <Show when={props.hub.filters.active()}><StateCard mood="happy" title={t('noMatch')} text={t('noMatchText')} action={{ name: t('showAll'), icon: 'layout-grid', kind: 'raised', onClick: () => props.hub.filters.pick('all') }} /></Show>
+        <Show when={props.hub.filters.active()}><StateCard mood="happy" title={t('noMatch')} text={t(props.all.some((l) => props.hub.game.done(l)) ? 'noMatchText' : 'noneSolved')} action={{ name: t('showAll'), icon: 'layout-grid', kind: 'raised', onClick: () => props.hub.filters.pick('all') }} /></Show>
       }>
         <Show when={cut()} fallback={<Grid id="level-list" items={props.items} n={0} />}>
           <Grid id="level-list" items={props.items.slice(0, cut())} n={0} />
