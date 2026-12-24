@@ -1,6 +1,6 @@
 // Plays a level on its own: `solve` looks for a good way through (it sees the jewels to come, as the level's seed gives
 // them), `stroll` plays like somebody who takes what looks best now and does not see them.
-import { colorOf, JEWELS } from './cells.js';
+import { colorOf, fuseOf, isKey, JEWELS } from './cells.js';
 import { finalScore, goalsLeft, initialState, isLost, isWon, movesOf, play } from './engine.js';
 
 /** How much is still missing, each goal from 1 (all of it) to 0. */
@@ -13,7 +13,7 @@ export function missing(L, st) {
   if (g.keys) {
     // a key counts by the way it still has to go
     let way = 0, all = 0;
-    const count = (cells) => { let n = 0; cells.forEach((v, i) => { if (((v >> 3) & 7) === 5 && v > 0) n += L.rows - Math.floor(i / L.cols); }); return n; };
+    const count = (cells) => { let n = 0; cells.forEach((v, i) => { if (isKey(v)) n += L.rows - Math.floor(i / L.cols); }); return n; };
     way = count(st.cells); all = count(L.start);
     sum += way / Math.max(1, all);
   }
@@ -67,31 +67,42 @@ export function solvePuzzle(L, most = L.moves) {
   return null;
 }
 
-/** One game of a player who does not see what comes: the moves it took, or null when it did not win within `most`. */
+/** One game of a player who does not see what comes: its moves and points, or null when it did not win within `most`. */
 export function stroll(L, rng, most) {
+  const moves = [];
   let st = initialState(L);
-  for (let n = 1; n <= most; n++) {
-    let best = null, top = -Infinity;
+  while (moves.length < most) {
+    let best = null, chosen = null, top = -Infinity;
+    const look = eye(L, st);
     for (const move of movesOf(L, st)) {
-      // only what the first step does is seen, and not exactly
-      const r = play(L, st, move), s = r.steps[0];
-      const seen = s ? s.points / 40 + s.thawed.length * 2 + s.hit.length + s.out.length * 8 + wanted(L, st, s) + (moveDrops(L, st, s) ? 2 : 0) : -3;
-      const value = seen + rng() * 4;
-      if (value > top) { top = value; best = r; }
+      const r = play(L, st, move), value = look(r.steps[0]) + rng() * 4;
+      if (value > top) { top = value; best = r; chosen = move; }
     }
     if (!best) return null;
     st = best.state;
+    moves.push(chosen);
     if (st.fused) return null;
-    if (isWon(L, st)) return { moves: n, score: st.score };
+    if (isWon(L, st)) return { moves, score: st.score };
   }
   return null;
 }
-function wanted(L, st, step) {
-  if (!L.goals.collect) return 0;
-  const left = goalsLeft(L, st).collect;
-  return step.cleared.reduce((n, i) => n + (left[JEWELS[colorOf(st.cells[i]) - 1]] > 0 ? 1.5 : 0), 0);
+/** What somebody sees in a move: its first step alone, by what the level asks for on this board. */
+function eye(L, st) {
+  const left = goalsLeft(L, st), worth = new Float32Array(st.cells.length);
+  const icy = left.frost ? 3 + 12 / left.frost : 0; // the last frosted cells are what one looks for
+  for (let i = 0; i < worth.length; i++) {
+    const v = st.cells[i], fuse = fuseOf(v), c = colorOf(v);
+    if (left.collect && c && left.collect[JEWELS[c - 1]] > 0) worth[i] += 1.5;
+    if (fuse) worth[i] += 2 + 40 / (fuse * fuse);
+    if (left.keys && isKey(v)) for (let k = i + L.cols; k < worth.length; k += L.cols) worth[k] += 4;
+  }
+  return (step) => {
+    if (!step) return -3;
+    let sum = step.points / 40 + step.thawed.length * icy + step.hit.length + step.out.length * 8;
+    for (const i of step.cleared) sum += worth[i];
+    return sum;
+  };
 }
-const moveDrops = (L, st, step) => !!L.goals.keys && step.fell.some(([from]) => ((st.cells[from] >> 3) & 7) === 5);
 
 /** Plays a list of moves; null when one of them is not allowed. */
 export function replay(L, moves) {

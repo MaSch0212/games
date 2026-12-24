@@ -128,7 +128,7 @@ function together(L, cells, a, b) {
   return { area: [...cross(L, b, 1), ...diagonals(L, b)], turned: [] };
 }
 
-const copy = (st) => ({ ...st, cells: Int16Array.from(st.cells), frost: Uint8Array.from(st.frost), collected: [...st.collected] });
+const copy = (st) => ({ ...st, cells: st.cells.slice(), frost: st.frost.slice(), collected: st.collected.slice() });
 const newStep = (chain) => ({ cleared: [], fired: [], made: [], hit: [], thawed: [], fell: [], spawned: [], out: [], points: 0, time: 0, chain });
 
 /**
@@ -258,7 +258,7 @@ export function blockAt(L, at) {
 
 /** The cells after the player's own part of a move, before anything is cleared; null when it is not allowed. */
 function moved(L, st, move) {
-  const cells = Int16Array.from(st.cells);
+  const cells = st.cells.slice();
   if (move.kind === 'turn') {
     const block = L.turn ? blockAt(L, move.at) : null;
     if (!block || !block.every((i) => movable(cells[i]))) return null;
@@ -277,12 +277,20 @@ const works = (L, cells, { a, b }) => sparks(cells, a, b) || inLine(L, cells, a)
 
 /** Every move that is allowed now. */
 export function movesOf(L, st, first = false) {
-  const out = [];
-  for (let i = 0; i < st.cells.length; i++) {
-    for (const move of L.turn ? [{ kind: 'turn', at: i }] : [{ kind: 'swap', a: i, b: i + 1 }, { kind: 'swap', a: i, b: i + L.cols }]) {
-      const cells = moved(L, st, move);
-      if (cells && (L.turn || works(L, cells, move))) { out.push(move); if (first) return out; }
+  const out = [], cells = st.cells.slice(); // one board for all of them: each swap is tried on it and taken back
+  for (let i = 0; i < cells.length; i++) {
+    if (!movable(cells[i])) continue;
+    if (L.turn) {
+      const block = blockAt(L, i);
+      if (block && block.every((k) => movable(cells[k]))) out.push({ kind: 'turn', at: i });
+    } else for (const b of [i + 1, i + L.cols]) {
+      if (b >= cells.length || !neighbours(L, i, b) || !movable(cells[b])) continue;
+      const move = { kind: 'swap', a: i, b }, v = cells[i], w = cells[b];
+      cells[i] = w; cells[b] = v;
+      if (works(L, cells, move)) out.push(move);
+      cells[i] = v; cells[b] = w;
     }
+    if (first && out.length) return out;
   }
   return out;
 }
