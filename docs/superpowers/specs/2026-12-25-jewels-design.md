@@ -69,7 +69,7 @@ Obstacles: **chain** (the jewel cannot be moved until it is in a line), **stone*
 one to three hits), **fuse** (a jewel that counts down each move and loses the level at 0). Each is introduced alone.
 
 Stars by points (three lines, as in Bubbles), moves left count as points. Flawless: three stars without undo. Optimal:
-won within the solver's number of moves (`par`).
+won within `par` moves: what the quickest simulated players needed who, like a real one, do not see the jewels to come.
 
 The generator draws a shape, obstacles and a goal for a tier, a solver plays it, and the level is kept when the solver
 wins and its spread of results fits the tier. Moves, star lines and `par` come from what the solver measured. Puzzle

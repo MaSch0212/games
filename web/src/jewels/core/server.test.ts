@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import { campaignSlots, CHAPTERS } from './campaign.js';
+import { isWon, loadLevel } from './engine.js';
+import { DAY_TIERS, generateJewelsDaily, generateJewelsHoliday, weekTheme } from './server.js';
+import { replay } from './solver.js';
+
+type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+const wins = (def: Any) => isWon(loadLevel(def), replay(loadLevel(def), def.solution) as Any);
+
+describe('levels the server makes', () => {
+  it('a week has one theme and gets harder', () => {
+    const week = [21, 22, 23, 24, 25, 26, 27].map((d) => generateJewelsDaily(`2026-12-${d}`) as Any);
+    expect(week.map((l) => l.tier)).toEqual(DAY_TIERS);
+    expect(new Set(week.map((l) => l.theme)).size).toBe(1);
+    expect(week.every(wins)).toBe(true);
+    expect(week[0].id).toBe('jdaily-2026-12-21');
+  });
+  it('every theme comes before one comes again', () => {
+    const themes = Array.from({ length: 9 }, (_, k) => weekTheme(new Date(Date.UTC(2024, 0, 1 + k * 7)).toISOString().slice(0, 10)));
+    expect(new Set(themes).size).toBe(9);
+  });
+  it('a holiday level names its days', () => {
+    const l = generateJewelsHoliday('christmas', 2026, 1) as Any;
+    expect(l.id.startsWith('jholiday-')).toBe(true);
+    expect(wins(l)).toBe(true);
+  });
+});
+describe('the campaign', () => {
+  it('has 200 slots, each feature alone before it is mixed', () => {
+    const slots = campaignSlots();
+    expect(slots).toHaveLength(200);
+    for (const f of CHAPTERS.slice(1)) expect(slots.find((s) => s.features.includes(f))!.features).toEqual([f]);
+  });
+});

@@ -6,7 +6,7 @@ import { replay, solvePuzzle } from './solver.js';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 /** The first level the seeds from `from` on give. */
-function first(tier: number, features: string[], from = 1): Any {
+function first(tier: number, features: Any, from = 1): Any {
   for (let seed = from; seed < from + 40; seed++) { const l = generate({ tier, features, seed }); if (l) return l; }
   throw new Error(`no level: tier ${tier}, ${features}`);
 }
@@ -17,7 +17,7 @@ describe('generated levels', () => {
       for (const tier of [1, 3, 5]) {
         const def = first(tier, feature === 'points' ? [] : [feature]), L = loadLevel(def), end: Any = replay(L, def.solution);
         expect(end && isWon(L, end)).toBe(true);
-        expect(def.solution.length).toBe(def.par);
+        expect(def.solution.length).toBeLessThanOrEqual(def.par);
         expect(def.par).toBeLessThanOrEqual(def.moves);
         expect(def.stars[1]).toBeLessThanOrEqual(def.stars[2]);
       }

@@ -1,11 +1,12 @@
 // Makes levels: draws a shape, obstacles and a goal for a difficulty, lets players who cannot see what comes play it
-// (solver.js stroll), and takes the number of moves and the star lines from how they did. A level is kept only with a
-// way to win it, which goes along as its solution.
+// (solver.js stroll), and takes the number of moves and the star lines from how they did. The quickest
+// player's game goes along as the level's solution, so every level can be won; `par` (the Optimal badge) is what the
+// quickest few needed. A puzzle's par is exact.
 import { JEWELS } from './cells.js';
 import { finalScore, loadLevel, MOVE_BONUS } from './engine.js';
 import { makePuzzle } from './puzzles.js';
 import { makeRng, pick, randInt, shuffle } from './random.js';
-import { replay, solve, stroll } from './solver.js';
+import { replay, stroll } from './solver.js';
 
 /** The five difficulties: colours, how much the goals ask for, and the share of the players that win within the moves. */
 export const TIERS = [
@@ -45,11 +46,11 @@ function sketch({ tier, features, seed }) {
   const goals = {};
   if (has('stone')) put(2 + tier * 2, () => 'S' + randInt(rng, 1, Math.min(3, 1 + Math.floor(tier / 2))), ([, y]) => y > 2);
   if (has('chain')) put(2 + tier * 2, () => (tier > 3 && rng() < 0.4 ? '*y' : '*x'));
-  if (has('fuse')) put(tier > 2 ? 4 : 2, () => '*' + String.fromCharCode(64 + 18 - tier * 2));
-  if (has('keys')) { put(tier > 2 ? 4 : 2, () => 'K.', ([, y]) => y < 2); goals.keys = true; }
+  if (has('fuse')) put(tier > 3 ? 4 : 2, () => '*' + String.fromCharCode(64 + 23 - tier * 2));
+  if (has('keys')) { put(tier > 3 ? 4 : 2, () => 'K.', ([, y]) => y < 1 + Math.ceil((6 - tier) / 2)); goals.keys = true; }
   let frost;
   if (has('frost')) {
-    const thick = tier > 2 ? 0.4 : 0, share = 0.25 + tier * 0.08;
+    const thick = tier > 2 ? 0.25 : 0, share = 0.2 + tier * 0.04;
     const half = grid.map((r) => r.slice(0, size / 2).map((c) => (c !== '##' && rng() < share ? (rng() < thick ? 2 : 1) : 0)));
     frost = half.map((r) => [...r, ...[...r].reverse()].join(''));
     if (frost.some((r) => /[12]/.test(r))) goals.frost = true;
@@ -77,15 +78,17 @@ export function generate({ tier, features = [], seed }) {
     return { ...p, ...named, stars: [1, score, score] };
   }
   const def = sketch({ tier, features, seed }), open = loadLevel({ ...def, moves: MOST }), rng = makeRng(seed ^ 0x5bd1e995);
-  const games = Array.from({ length: PLAYERS }, () => stroll(open, rng, MOST));
-  const wins = games.filter(Boolean).sort((a, b) => a.moves - b.moves), need = Math.ceil(T.wins * PLAYERS);
-  if (wins.length < need) return null;
-  const moves = wins[need - 1].moves + (tier === 1 ? 2 : 0);
+  const wins = [], need = Math.ceil(T.wins * PLAYERS);
+  for (let n = 0; n < PLAYERS; n++) {
+    const game = stroll(open, rng, MOST);
+    if (game) wins.push(game);
+    if (n + 1 - wins.length > PLAYERS - need) return null; // too many have lost already
+  }
+  wins.sort((a, b) => a.moves.length - b.moves.length);
+  const moves = wins[need - 1].moves.length + (tier === 1 ? 2 : 0);
   if (moves < 6 || moves > 45) return null;
-  const found = solve(loadLevel({ ...def, moves }));
-  if (!found) return null;
-  const totals = wins.filter((w) => w.moves <= moves).map((w) => w.score + (moves - w.moves) * MOVE_BONUS).sort((a, b) => a - b);
+  const totals = wins.filter((w) => w.moves.length <= moves).map((w) => w.score + (moves - w.moves.length) * MOVE_BONUS).sort((a, b) => a - b);
   const at = (q) => Math.round(totals[Math.min(totals.length - 1, Math.floor(q * totals.length))] / 50) * 50;
   const two = at(0.35), three = Math.max(two + 50, at(0.75));
-  return { ...def, moves, par: found.moves.length, stars: [1, two, three], ...named, solution: found.moves };
+  return { ...def, moves, par: wins[Math.floor(PLAYERS * 0.15)].moves.length, stars: [1, two, three], ...named, solution: wins[0].moves };
 }
