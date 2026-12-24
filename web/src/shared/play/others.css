@@ -8,7 +8,7 @@
 .ui-others-row + .ui-others-row { border-top: 1px solid var(--ui-line); }
 .ui-others-row.ui-on { background: color-mix(in srgb, var(--ui-accent) 16%, transparent); }
 .ui-others-rank { flex: none; min-width: 24px; color: var(--ui-muted); font-weight: 700; font-variant-numeric: tabular-nums; }
-.ui-others-row:nth-child(-n + 3) .ui-others-rank, .ui-others-row.ui-on .ui-others-rank { color: var(--ui-accent-text); }
+.ui-others-row[data-top] .ui-others-rank, .ui-others-row.ui-on .ui-others-rank { color: var(--ui-accent-text); }
 .ui-others-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-others-result { flex: none; font-size: 15px; font-variant-numeric: tabular-nums; }
 .ui-others-late { width: 16px; height: 16px; color: var(--ui-muted); }

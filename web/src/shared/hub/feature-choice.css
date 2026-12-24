@@ -35,7 +35,7 @@
 .ui-option-picture { flex: none; display: flex; justify-content: center; width: 100%; height: var(--picture); }
 .ui-option-picture img { max-width: 100%; height: 100%; object-fit: contain; border-radius: 9px; }
 .ui-option[aria-checked="false"] img { filter: grayscale(0.85); opacity: 0.55; }
-.ui-option-name { flex: 1; display: grid; place-items: center; box-sizing: border-box; width: calc(100% + 4px); margin: 0 -2px; font-size: 13px; font-weight: 600; line-height: 1.1; text-align: center; hyphens: auto; -webkit-hyphenate-limit-before: 6; -webkit-hyphenate-limit-after: 5; hyphenate-limit-chars: 12 4 4; overflow-wrap: break-word; }
+.ui-option-name { flex: 1; display: grid; place-items: center; box-sizing: border-box; width: calc(100% + 4px); margin: 0 -2px; font-size: 13px; font-weight: 600; line-height: 1.1; text-align: center; hyphens: auto; -webkit-hyphenate-limit-before: 6; -webkit-hyphenate-limit-after: 5; hyphenate-limit-chars: 10 4 4; overflow-wrap: break-word; }
 .ui-option-tick { position: absolute; right: -5px; top: -6px; display: grid; place-items: center; width: 20px; height: 20px; box-sizing: border-box; border: 2px solid var(--ui-panel-bottom); border-radius: 50%; background: var(--ui-accent); color: var(--ui-on-accent); }
 .ui-option-tick .ui-i { width: 12px; height: 12px; stroke-width: 3.5; }
 @media (hover: hover) { .ui-option:not([aria-disabled="true"]):hover { filter: brightness(1.07); } }

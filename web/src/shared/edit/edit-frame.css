@@ -33,7 +33,7 @@ button.ui-edit-name::before { content: ''; position: absolute; inset: -10px -6px
 button.ui-edit-name:focus-visible, .ui-edit-name:has(input:focus-visible) { outline: 2px solid var(--ui-accent-text); outline-offset: 3px; }
 .ui-edit-name > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-edit-name .ui-i { flex: none; width: 15px; height: 15px; color: var(--ui-muted); }
-.ui-edit-name input { all: unset; min-width: 7ch; max-width: 100%; width: 14ch; field-sizing: content; color: inherit; font: inherit; user-select: text; -webkit-user-select: text; touch-action: auto; }
+.ui-edit-name input { all: unset; text-overflow: ellipsis; min-width: 7ch; max-width: 100%; width: 14ch; field-sizing: content; color: inherit; font: inherit; user-select: text; -webkit-user-select: text; touch-action: auto; }
 @supports (field-sizing: content) { .ui-edit-name input { width: auto; } }
 .ui-edit-name input::placeholder { color: var(--ui-muted); }
 

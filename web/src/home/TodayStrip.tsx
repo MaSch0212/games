@@ -29,7 +29,7 @@ const { t } = createI18n({
 export type TodayGame = { id: string; title: string; icon: string; path: string; view: GameView | null };
 
 /** The size of his picture; he himself is about half as wide (home.css puts him on the card's lower edge). */
-const PIM = { phone: 143, 'phone-side': 127, tablet: 195, 'tablet-side': 217, desktop: 217 };
+const PIM = { phone: 143, 'phone-side': 127, tablet: 195, 'tablet-side': 192, desktop: 192 };
 
 export function TodayStrip(props: { games: TodayGame[] }) {
   const cameFrom = useCameFrom();

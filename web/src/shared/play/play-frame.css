@@ -21,7 +21,7 @@
 
 /* ---- the level and its numbers ---- */
 .ui-play-level { flex: 1; min-width: 0; margin: 0; display: flex; align-items: center; gap: 9px; font-size: 18px; font-weight: 700; line-height: 1.15; }
-.ui-play-name { min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; }
+.ui-play-name { min-width: 0; max-width: 100%; margin-bottom: -0.12em; padding-bottom: 0.12em; /* a g reaches below its line */ overflow: hidden; white-space: nowrap; }
 .ui-play-name-two { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 .ui-play-kind { color: var(--ui-muted); font-weight: 600; }
 .ui-play-plate { padding: 6px 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-r-tile); background: var(--ui-card-bottom); }
@@ -46,6 +46,7 @@ button.ui-value:focus-visible { outline: 2px solid var(--ui-accent-text); outlin
 
 /* ---- the tools ---- */
 .ui-tool { position: relative; flex: none; }
+.ui-btn.ui-tool { padding-inline: 2px; } /* two short words stay on one line */
 .ui-tool-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
 .ui-tool-count { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: var(--ui-accent); color: var(--ui-on-accent); font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
 .ui-tool-fill { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 3px; border-radius: 2px; background: linear-gradient(var(--ui-accent), var(--ui-accent)) left / var(--fill) 100% no-repeat, var(--ui-sunken); }
@@ -94,9 +95,9 @@ button.ui-value:focus-visible { outline: 2px solid var(--ui-accent-text); outlin
 /* with the arrow buttons: they stand in the hand's corner, the tools two and two beside them, More below */
 [data-play="phone"] .ui-play:has(> .ui-play-pad) { grid-template: "back info info info" auto "meter meter meter meter" auto "board board board board" minmax(0, 1fr) "foot foot . pad" auto / calc(var(--x) + 46px) auto minmax(0, 1fr) auto; }
 [data-play="phone"] .ui-play[data-hand="left"]:has(> .ui-play-pad) { grid-template: "back info info info" auto "meter meter meter meter" auto "board board board board" minmax(0, 1fr) "pad pad . foot" auto / calc(var(--x) + 46px) auto minmax(0, 1fr) auto; }
-[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-foot { grid-column: auto; margin-right: 0; grid-template: 52px 52px / 68px 68px; grid-auto-flow: column; gap: 10px; }
+[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-foot { grid-column: auto; margin-right: 0; --tool: clamp(62px, 100vw - 258px, 68px); /* less on the smallest phones */ grid-template: 52px 52px / var(--tool) var(--tool); grid-auto-flow: column; gap: 10px; }
 [data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-tools { display: contents; }
-[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-tool { width: 68px; height: 52px; }
+[data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-tool { width: var(--tool); height: 52px; }
 [data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-more { grid-column: 1; grid-row: 2; }
 [data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-tools > :last-child { grid-column: 2; grid-row: 1 / span 2; height: 100%; }
 [data-play="phone"] .ui-play:has(> .ui-play-pad) .ui-play-tools > :nth-last-child(2) { grid-column: 1; grid-row: 1; }
@@ -144,14 +145,17 @@ button.ui-value:focus-visible { outline: 2px solid var(--ui-accent-text); outlin
 [data-play="phone-side"] .ui-play:has(> .ui-play-meter) .ui-value + .ui-value { border-top: 0; border-left: 1px solid var(--ui-line); }
 [data-play="phone-side"] .ui-play:has(> .ui-play-meter) .ui-value .ui-value-number { font-size: 18px; }
 /* ui-values-two: two with long names, below each other where the column is narrow */
-[data-play="phone-side"] .ui-play .ui-play-meter > .ui-values-two { flex-direction: column; width: 100%; border-radius: var(--ui-r-tile); }
-[data-play="phone-side"] .ui-play .ui-values-two .ui-value { justify-content: space-between; }
-[data-play="phone-side"] .ui-play .ui-values-two .ui-value + .ui-value { border-left: 0; border-top: 1px solid var(--ui-line); }
+:is([data-play="phone-side"], [data-play="tablet-side"]) .ui-play .ui-play-meter > .ui-values-two { flex-direction: column; width: 100%; border-radius: var(--ui-r-tile); }
+:is([data-play="phone-side"], [data-play="tablet-side"]) .ui-play .ui-values-two .ui-value { justify-content: space-between; }
+:is([data-play="phone-side"], [data-play="tablet-side"]) .ui-play .ui-values-two .ui-value + .ui-value { border-left: 0; border-top: 1px solid var(--ui-line); }
 /* arrow buttons on its side: below the tools, which stand beside each other */
 :is([data-play="phone-side"], [data-play="tablet-side"]) .ui-play:has(> .ui-play-pad) { grid-template: "back board foot" auto "info board foot" minmax(0, 1fr) "info board pad" auto / 80px minmax(0, 1fr) auto; }
 :is([data-play="phone-side"], [data-play="tablet-side"]) .ui-play[data-hand="left"]:has(> .ui-play-pad) { grid-template: "back board info" auto "foot board info" minmax(0, 1fr) "pad board info" auto / auto minmax(0, 1fr) 80px; }
 :is([data-play="phone-side"], [data-play="tablet-side"]) .ui-play:has(> .ui-play-pad) .ui-play-tools { flex-flow: row wrap; max-width: 154px; justify-content: flex-end; }
 [data-play="phone-side"] .ui-play:has(> .ui-play-pad) .ui-tool { width: 71px; height: 52px; }
+
+[data-play="tablet-side"] .ui-play:has(> .ui-play-pad) { grid-template-columns: 150px minmax(0, 1fr) auto; }
+[data-play="tablet-side"] .ui-play[data-hand="left"]:has(> .ui-play-pad) { grid-template-columns: auto minmax(0, 1fr) 150px; }
 
 /* the board under everything: on a phone the level stands beside the way back, the numbers below */
 [data-play="phone-side"] .ui-play[data-under] { --name: 18; grid-template: "back info . foot" auto "meter meter . foot" auto ". . . foot" minmax(0, 1fr) / 46px minmax(0, 130px) minmax(0, 1fr) auto; }

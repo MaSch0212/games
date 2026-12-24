@@ -20,3 +20,5 @@
 .ui-tier-sign[data-tier="5"] { color: var(--ui-tier-5-text); }
 .ui-tier-sign[data-mark="extreme"] { color: var(--ui-tier-extreme-text); }
 .ui-tier-sign[data-mark="unfair"] { color: var(--ui-tier-unfair-text); }
+/* a narrow card: the date would lie over the picture */
+[data-layout="phone-side"] .ui-level-card-picture::after { background: linear-gradient(90deg, var(--ui-card-lit-mid) 56%, color-mix(in srgb, var(--ui-card-lit-mid) 70%, transparent) 72%, transparent 96%); }

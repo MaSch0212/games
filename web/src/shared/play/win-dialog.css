@@ -9,7 +9,7 @@
 [data-play]:not([data-play="phone-side"]) .ui-dialog-room:has(> .ui-win) { padding-top: 108px; }
 [data-play]:not([data-play="phone-side"]) .ui-win-pim { position: absolute; bottom: calc(100% + 2px); }
 [data-play]:not([data-play="phone-side"]) .ui-win .ui-dialog-main { margin-top: var(--ui-s3); }
-.ui-win-title { margin: 0; font-size: 33px; font-weight: 800; line-height: 1.1; white-space: nowrap; background: linear-gradient(90deg, var(--title-1, var(--c)), var(--title-2, color-mix(in srgb, var(--c), var(--ui-win-shine) 45%)), var(--title-1, var(--c))); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: ui-win-title 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards, ui-win-shine 2.6s linear 0.6s 3; }
+.ui-win-title { margin: 0 0 -0.14em; padding-bottom: 0.14em; /* a g reaches below its line */ font-size: 33px; font-weight: 800; line-height: 1.1; white-space: nowrap; background: linear-gradient(90deg, var(--title-1, var(--c)), var(--title-2, color-mix(in srgb, var(--c), var(--ui-win-shine) 45%)), var(--title-1, var(--c))); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: ui-win-title 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) backwards, ui-win-shine 2.6s linear 0.6s 3; }
 .ui-win-big { font-size: 58px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 @keyframes ui-win-title { from { transform: scale(0.6); opacity: 0; } }
 @keyframes ui-win-shine { to { background-position: -200% 0; } }

@@ -9,6 +9,7 @@
 .board-last { order: 1; } /* below the list */
 :is(.board-own, .board-last, .board-rest):empty { display: none; }
 .board-own { outline: none; }
+.ui-signin-notice:has(+ .board) { box-sizing: border-box; width: 100%; max-width: 904px; margin-inline: auto; } /* as wide as the two columns */
 .board-failed { max-width: 600px; margin: 0 auto; }
 @container (min-width: 600px) {
   .board-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 440px)); justify-content: center; align-items: start; gap: var(--ui-s4); }
@@ -90,7 +91,9 @@ button.board-step-in { cursor: pointer; }
   .board-short { display: inline; }
   .board-row { gap: 9px; padding-right: 10px; }
   .board-rank { min-width: 26px; }
-  .board-counts { column-gap: 8px; }
+  .board-counts { column-gap: 6px; }
+  .board-counts > span { gap: 3px; }
+  .board-counts .ui-i { width: 13px; height: 13px; }
 }
 .board-gap { height: 18px; color: var(--ui-muted); font-weight: 700; line-height: 14px; text-align: center; }
 .ui-i.board-star { --star-line: 1.6; color: var(--ui-star-line); fill: var(--ui-star); }

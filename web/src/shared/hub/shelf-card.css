@@ -1,6 +1,6 @@
 .ui-card.ui-shelf-card { display: flex; align-items: center; gap: 13px; height: 104px; padding: 10px; border-radius: 18px; }
 .ui-shelf-picture { flex: none; display: flex; justify-content: center; width: 104px; height: 82px; border-radius: 11px; overflow: hidden; background: var(--ui-sunken); }
-.ui-shelf-picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ui-shelf-picture img { display: block; width: 100%; height: 100%; object-fit: contain; } /* all of a wide level */
 .ui-shelf-picture[data-from="top"] { align-items: flex-start; }
 .ui-shelf-picture[data-from="top"] img { height: auto; }
 .ui-shelf-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; line-height: 1.2; }

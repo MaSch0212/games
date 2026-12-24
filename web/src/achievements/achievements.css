@@ -75,13 +75,15 @@
 @media (hover: hover) { .ui-ach-jump:hover { filter: brightness(1.07); } }
 /* below the bar (and a holiday's lights) once their card is out of sight; it takes no room, so nothing jumps. GameTab.tsx reads `top` from it */
 .ui-ach-row { position: sticky; top: var(--head); z-index: calc(var(--ui-z-bar) - 2); height: 0; --up: 40px; }
-.ui-ach-row .ui-ach-jumps { position: relative; flex-wrap: nowrap; margin: 0 -6px; padding: 7px 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; }
+.ui-ach-row .ui-ach-jumps { position: relative; flex-wrap: nowrap; margin: 0 -6px; padding: 7px 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x pan-y; --ends: linear-gradient(90deg, transparent, black 6px calc(100% - 28px), transparent); -webkit-mask-image: var(--ends); mask-image: var(--ends); } /* it goes on at the right */
 .ui-ach-row .ui-ach-jumps * { touch-action: pan-x pan-y; }
 /* nothing shows through behind the row, nor between it and the bar, where the bar fades out and a holiday's lights hang */
 .ui-ach-row:not(:empty)::before {
   content: ''; position: absolute; z-index: -1; left: -12px; right: -12px; top: calc(var(--up) * -1); height: calc(var(--up) + 58px); background: var(--ui-bg);
   --fade: linear-gradient(black calc(100% - 12px), transparent); -webkit-mask-image: var(--fade); mask-image: var(--fade);
 }
+/* on a desktop the lights hang where it stands: below them */
+[data-layout="desktop"] .ui-bar:has(.ui-holiday-top) + .ui-page-body .ui-ach-row { top: calc(var(--head) + 26px); --up: 66px; }
 /* over a level: the very piece of the panel's gradient that lies behind it (.ui-page-over), so its ends are not seen */
 .ui-page-over .ui-ach-row::before { background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom) 40%) 0 calc(var(--up) - var(--head)) / 100% var(--over-h) no-repeat; }
 

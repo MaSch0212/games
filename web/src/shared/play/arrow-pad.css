@@ -4,3 +4,4 @@
 .ui-pad [data-to="left"] { grid-column: 1; }
 [data-play="phone-side"] .ui-pad { --key: 48px; gap: 5px; }
 [data-play^="tablet"] .ui-pad { --key: 64px; gap: 8px; }
+[data-play="phone"] .ui-pad { --key: clamp(46px, (100vw - 182px) / 3, 54px); } /* less on the smallest phones: beside the tools */
