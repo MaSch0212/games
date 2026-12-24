@@ -1,7 +1,7 @@
 // The help (shared/HelpBook.tsx): the basics, a topic for each special bubble and the controls, each card with a
 // little scene that plays in a loop and a line about it. Opened by the player (`review`: Help, or the menu) it has
 // the list of topics; by itself (a first level, a new bubble) only those cards.
-import { createSignal, Show } from 'solid-js';
+import { createSignal, For, Show } from 'solid-js';
 import { HelpBook, HelpSwitch } from '../../shared/HelpBook';
 import { type Much, MuchNew } from '../../shared/MuchNew';
 import { leftHanded, setLeftHanded } from '../../shared/prefs';
@@ -10,6 +10,8 @@ import { TutorialScene } from './TutorialScene';
 import { pagesOf } from './tutorial-scenes.js';
 
 const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+/** What the controls card lists: on a touch screen the buttons speak for themselves; Zen has no way back and no restart, Rush no way back. */
+const controls = (mode?: 'zen' | 'rush') => ['aim', 'shoot', 'swap', ...(touchScreen() || mode === 'zen' ? [] : mode === 'rush' ? ['fast', 'restart'] : ['undo', 'restart'])];
 const on = () => true; // (the viewer builds only the card shown: its scene plays from the start)
 
 /** mode: the help of Zen or Rush, with its rules first. much: so much is new (a level outside the campaign) that the player is asked first (shared/MuchNew.tsx). */
@@ -31,6 +33,7 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
           ...(h.basics ? [{
             id: 'basics', label: t('tut.basics'),
             cards: (['match', 'drop', 'swap', 'bounce', 'tall', 'stars'] as const).slice(0, h.mode ? 4 : 6).map((s, i) => ({
+              title: t(`tut.${i + 1}.title`),
               scene: () => <TutorialScene id={s} active={on} />,
               body: () => <p>{t(`tut.${i + 1}`)}</p>,
             })),
@@ -48,7 +51,9 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
             cards: [{
               body: () => (
                 <>
-                  <p>{touchScreen() ? t('touchHint') : t(h.mode === 'zen' ? 'hintZen' : h.mode === 'rush' ? 'hintRush' : 'hint')}</p>
+                  <dl class="bubbles-tut-controls">
+                    <For each={controls(h.mode)}>{(id) => <><dt>{t(`how.${id}`)}</dt><dd>{t(`how.${id}.${touchScreen() ? 'touch' : 'mouse'}`)}</dd></>}</For>
+                  </dl>
                   <HelpSwitch label={t('leftHanded')} on={leftHanded()} onChange={setLeftHanded} />
                 </>
               ),

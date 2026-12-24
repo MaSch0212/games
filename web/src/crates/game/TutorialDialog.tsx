@@ -12,7 +12,7 @@ export const CONTROLS = ['touch', 'keys'];
 const ROWS: Record<string, { icon: string; key: string }[]> = {
   touch: [
     { icon: 'arrow-right', key: 'swipe' }, { icon: 'play', key: 'hold' }, { icon: 'chevron-right', key: 'tap' },
-    { icon: 'rotate-ccw', key: 'restart' },
+    { icon: 'undo-2', key: 'undo' }, { icon: 'rotate-ccw', key: 'restart' },
   ],
   keys: [
     { icon: 'chevron-right', key: 'move' }, { icon: 'undo-2', key: 'undo' }, { icon: 'rotate-ccw', key: 'restart' },

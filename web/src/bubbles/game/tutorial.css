@@ -1,3 +1,7 @@
 /* The scenes of Bubbles' help (HelpDialog.tsx); the viewer is shared (shared/HelpBook.tsx). */
 .bubbles-tut-stage { display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .bubbles-tut-stage canvas { border-radius: 10px; }
+/* the controls: what to do, and how */
+.bubbles-tut-controls { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 20px; margin: 0; max-width: 40ch; }
+.bubbles-tut-controls dt { color: var(--ui-accent-text); font-weight: 700; }
+.bubbles-tut-controls dd { margin: 0; }

@@ -1,7 +1,6 @@
 // Hive: a Controls page's scene. A pointer plays the control on a small board drawn by the game's own renderer: an
 // arrow with a mouse beside it whose button in use lights up, or on a touch screen a hand whose fingertip is the point
-// (a ring where it presses, a ring that grows while it holds, and a second hand for a pinch). A click or a tap opens a
-// cap, lights a clue or pauses, the wheel or a pinch zooms, a drag moves the board. It loops while its card is shown. With reduced
+// (a ring where it presses, and a second hand for a pinch). A click or a tap opens a cap (the words for it stand below), lights a clue or pauses, the wheel or a pinch zooms, a drag moves the board. It loops while its card is shown. With reduced
 // motion: the board as the control leaves it, no pointer.
 import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { Icon } from '../../shared/Icon';
@@ -13,7 +12,7 @@ import { createRenderer, reducedMotion } from './renderer.js';
 import { controlLevel, sceneOrder } from './tutorial-scenes.js';
 import './help.css';
 
-const MOVE_MS = 650, PRESS_MS = 240, REST_MS = 1800;
+const MOVE_MS = 800, PRESS_MS = 400, REST_MS = 1800;
 /** A pinch: how far each fingertip sits from the middle (px along each axis), closed and spread. */
 const PINCH = [9, 38];
 
@@ -25,14 +24,16 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
   const [at, setAt] = createSignal<[number, number] | null>(null);
   // mouse: the button in use, lit on the mouse beside the arrow
   const [btn, setBtn] = createSignal<Btn>(null);
-  // touch: a finger held still (a long press), and the second hand of a pinch
-  const [hold, setHold] = createSignal(false);
+  // touch: the second hand of a pinch
   const [two, setTwo] = createSignal<[number, number] | null>(null);
   const [press, setPress] = createSignal(false);
   const [drag, setDrag] = createSignal(false);
   // touch, the page about opening caps: the game's Honey/Empty switch, which the hand taps before a cap of the other kind
   const [mode, setMode] = createSignal<'honey' | 'empty'>('honey');
   const withSwitch = () => props.touch && props.id === 'open';
+  // mouse, the same page: the words for the button the next click uses
+  const [said, setSaid] = createSignal<'honey' | 'empty' | null>(null);
+  const withWords = () => !props.touch && props.id === 'open';
   const [paused, setPaused] = createSignal(false);
   const [secs, setSecs] = createSignal(0);
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -59,7 +60,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
     const reset = () => {
       const play = newPlay(board);
       r!.load(play); r!.clearHints(); r!.setHidden(false); r!.setPointer(null, null);
-      setPaused(false); setSecs(0); clockOn = false; setBtn(null); setHold(false); setTwo(null); setPress(false); setDrag(false); setAt(null); setMode('honey');
+      setPaused(false); setSecs(0); clockOn = false; setBtn(null); setTwo(null); setPress(false); setDrag(false); setAt(null); setMode('honey'); setSaid(null);
       return play;
     };
     // an element's centre in canvas px (measured on screen: the switch's halves sit inside the switch, not the stage)
@@ -75,6 +76,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
         setMode(honey ? 'honey' : 'empty');
         if (!(await wait(300, my))) return false;
       }
+      setSaid(honey ? 'honey' : 'empty');
       if (!(await moveTo(r!.pointOf(c), my))) return false;
       if (!(await click(honey ? 'left' : 'right', my))) return false;
       guess(board, play, c, honey); r!.reveal(c);
@@ -91,30 +93,17 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
       },
       async hint(my) {
         reset();
-        const tab = r!.tabPoint(0), cell = r!.pointOf(radius);
+        // a number lit, looked at, and turned off again: first the one beside the comb, then the one on honey
         if (!(await wait(700, my))) return false;
-        // light the line, then the honey count beside it: both stay lit
-        for (const [p, key] of [[tab, 'l0'], [cell, 'r' + radius]] as const) {
+        for (const [p, key] of [[r!.tabPoint(0), 'l0'], [r!.pointOf(radius), 'r' + radius]] as const) {
           if (!(await moveTo(p, my))) return false;
-          if (!(await click('left', my))) return false;
-          r!.toggleHint(key);
-          if (!(await wait(1100, my))) return false;
+          for (const ms of [2000, 900]) {
+            if (!(await click('left', my))) return false;
+            r!.toggleHint(key);
+            if (!(await wait(ms, my))) return false;
+          }
         }
-        // a second click turns one off
-        if (!(await moveTo(tab, my))) return false;
-        if (!(await click('left', my))) return false;
-        r!.toggleHint('l0');
-        if (!(await wait(1100, my))) return false;
-        if (!(await moveTo(cell, my))) return false;
-        if (!(await click('left', my))) return false;
-        r!.toggleHint('r' + radius);
-        if (!(await wait(900, my))) return false;
-        // held: lit only while held
-        if (!(await moveTo(tab, my))) return false;
-        setBtn('left'); setPress(true); setHold(true); r!.setHeld('l0');
-        const ok = await wait(1500, my);
-        setPress(false); setHold(false); r?.setHeld(null);
-        return ok && wait(REST_MS, my);
+        return wait(REST_MS / 2, my);
       },
       async view(my) {
         // zoom around (cx, cy): the wheel turns, or two fingers spread (or close) from spread[0] to spread[1] apart
@@ -181,7 +170,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
       if (!props.active()) { stop(); return; }
       if (r) return;
       r = createRenderer(canvas, stage, board, { silent: true, help: true, edge: 12 });
-      if (withSwitch()) r.setInsets({ top: 0, right: 0, bottom: 38, left: 0 }); // the comb stands over the switch
+      if (withSwitch() || withWords()) r.setInsets({ top: 0, right: 0, bottom: 44, left: 0 }); // the comb stands over the switch (or the words)
       if (reducedMotion) {
         const play = reset();
         if (props.id === 'open' || props.id === 'pause') for (const c of order) guess(board, play, c, !!board.honey[c]);
@@ -204,18 +193,23 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
         <span ref={pauseBtn} class="hive-ctl-btn"><Icon name={paused() ? 'play' : 'pause'} /><b>{fmt(secs())}</b></span>
       </Show>
       <Show when={withSwitch()}>
-        <span ref={switchEl} class="hive-ctl-mode hive-switch" classList={{ empty: mode() === 'empty' }}>
-          <ModeTrack />
+        <span class="hive-ctl-mode">
+          <b classList={{ on: mode() === 'honey' }}>{t('modeHoney')}</b>
+          <span ref={switchEl} class="hive-switch" classList={{ empty: mode() === 'empty' }}><ModeTrack /></span>
+          <b classList={{ on: mode() === 'empty' }}>{t('modeEmpty')}</b>
         </span>
+      </Show>
+      <Show when={withWords() && said()}>
+        {(kind) => <span class="hive-ctl-said"><i class={`hive-chip ${kind()}`} />{t(`ctl.said.${kind()}`)}</span>}
       </Show>
       <Show when={at()}>
         {(p) => (
-          <div class="hive-ctl-pointer" classList={{ press: press(), touch: props.touch, drag: drag(), hold: hold(), flip: p()[0] > stage.clientWidth - 70 }} style={{ transform: `translate(${p()[0]}px, ${p()[1]}px)` }}>
+          <div class="hive-ctl-pointer" classList={{ press: press(), touch: props.touch, drag: drag(), flip: p()[0] > stage.clientWidth - 70 }} style={{ transform: `translate(${p()[0]}px, ${p()[1]}px)` }}>
             <Show when={props.touch} fallback={
-              <svg viewBox="0 0 16 24" width="18" height="27"><path d="M1 1 L1 19 L5.5 15 L8.5 22 L11.5 20.6 L8.5 14 L14 14 Z" /></svg>
+              <svg viewBox="0 0 16 24" width="24" height="36"><path d="M1 1 L1 19 L5.5 15 L8.5 22 L11.5 20.6 L8.5 14 L14 14 Z" /></svg>
             }>
               <i class="ripple" />
-              <svg class="hive-ctl-hand" viewBox="0 0 22 30" width="22" height="30">
+              <svg class="hive-ctl-hand" viewBox="0 0 22 30" width="33" height="45">
                 <path d="M7 1 C8.7 1 9.5 2 9.5 3.5 L9.5 12 C10 11 12.5 11 13 12.5 C13.5 11.5 16 11.5 16.5 13.2 C17 12.4 19.5 12.5 19.8 14.5 L19.8 21 C19.8 26 17 29 12.5 29 L10 29 C7 29 5.5 27.5 4 25 L1 19.5 C0.3 18.2 1 16.8 2.3 16.8 C3.3 16.8 4 17.5 4.5 18.3 L4.5 3.5 C4.5 2 5.3 1 7 1 Z" />
               </svg>
             </Show>
@@ -234,7 +228,7 @@ export function ControlScene(props: { id: string; touch: boolean; active: () => 
         {(p) => (
           <div class="hive-ctl-pointer touch press drag second" style={{ transform: `translate(${p()[0]}px, ${p()[1]}px)` }}>
             <i class="ripple" />
-              <svg class="hive-ctl-hand" viewBox="0 0 22 30" width="22" height="30">
+              <svg class="hive-ctl-hand" viewBox="0 0 22 30" width="33" height="45">
                 <path d="M7 1 C8.7 1 9.5 2 9.5 3.5 L9.5 12 C10 11 12.5 11 13 12.5 C13.5 11.5 16 11.5 16.5 13.2 C17 12.4 19.5 12.5 19.8 14.5 L19.8 21 C19.8 26 17 29 12.5 29 L10 29 C7 29 5.5 27.5 4 25 L1 19.5 C0.3 18.2 1 16.8 2.3 16.8 C3.3 16.8 4 17.5 4.5 18.3 L4.5 3.5 C4.5 2 5.3 1 7 1 Z" />
               </svg>
           </div>

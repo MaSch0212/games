@@ -300,6 +300,11 @@ only says what its help holds: `crates/game/TutorialDialog.tsx`, `bubbles/game/H
 `hive/game/HelpDialog.tsx` with `help-topics.tsx`. (The editors' few tips are cards of their
 own: `shared/edit/HowTo.tsx`.)
 
+The words are for someone who has never played such a game: short everyday sentences, one thought each, the same word for
+the same thing everywhere, and only what the scene beside them shows at that moment. What is good to know but not needed
+stands in small print under them. Where a rule says that something does not work, the scene shows it (a red cross in Crates,
+the red rim in Hive).
+
 ## What's new and the release notes
 
 After an update, a dialog shows what is new (`web/src/shared/WhatsNew.tsx`): the announcements of `NEWS` in
@@ -687,7 +692,9 @@ The clues (`core/rules.js`, one help card each, `game/HelpDialog.tsx`): an open 
 six neighbours; `{n}` says that honey lies in one run, `-n-` that it does not, `?` hides the count; an open honey cell
 may count the honey within two steps; a **line clue** on the comb's edge counts the honey along its row of cells, with
 `{n}` and `-n-` as well, and may stand at a hole inside the comb; a **patch** is a bordered group of cells whose badge
-counts the honey inside it. The first level with a clue opens with its card, played out on a small board. The sign
+counts the honey inside it. The first level with a clue opens with its card: a small board told
+in numbered steps, like the techniques below (`game/tutorial-scenes.js`; its test checks that a step opens only what the
+clues it names settle, and that no sentence gets long). The sign
 over Pim (the honey still capped) is a clue too: Easy and Medium levels never need it, and the first level that does
 opens with its card.
 

@@ -797,6 +797,22 @@ To see Legacy on a server that was already running: restart it (the board and `/
 build). A database on which an earlier build of this branch had switched the old levels off gets them back in play
 on the move.
 
+### 2026-12-24: the help is hard to understand (players, passed on by the owner)
+
+Asked for: all help so simple that anybody gets it, Hive's most of all. What was wrong: a clue's card was one paragraph of
+40 to 70 words under a loop that played something else than the words said at that moment, and the first cards already
+used the game's own terms. The techniques' cards, told in steps with arrows, read much better. So:
+
+- Every clue's card and the basics are now told in steps like the techniques (`steps` in `game/tutorial-scenes.js`, played by
+  `GuideScene`): one sentence or two, the clue rimmed, arrows to the caps it counts, then the caps open. Easier boards
+  for the counts, honey counts, patches and octagons. The rest (a rule's fine print) stands small under the steps.
+- A card shows a mistake being made (the red rim) and one shows the win.
+- The controls' cards play slower, with a bigger hand and the words of what is pressed beside it.
+- The techniques' words are rewritten too; their boards and order are as before. The lines of the in-game tips are
+  untouched: they point, they do not explain.
+
+Not judged by play yet: whether new players get it now.
+
 ## Decided
 
 - The tiers stay as they are in kind; the campaign's start gets easier by its mix, not by softer Medium and Hard
@@ -885,7 +901,7 @@ for while Extreme was built: "Play custom" lets the player choose the comb's siz
 2. Every decision is made and built (2026-12-22, "The decisions" above).
 3. The owner has not played the new campaign: its first hundred levels against the wishes, and the lessons (do they
    show their technique at an obvious spot?). Nor an Extreme.
-4. The texts stay as they are for now (the owner, 2026-12-22). For a read-through later, `tools/hive/texts.mjs`
+4. The help's texts are rewritten (2026-12-24, "Findings"), the tips' lines are not. For a read-through, `tools/hive/texts.mjs`
    makes the page with every text.
 5. The par and the points: refit from the times the server stores, once real players have played for some weeks.
 6. Done 2026-12-22: rebased onto `main`, checked, pushed. Left: the release, which is the owner's. Before it, a

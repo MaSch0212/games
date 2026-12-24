@@ -1,40 +1,54 @@
 // What Hive's help holds, as topics of the shared help viewer (shared/HelpBook.tsx): how to play (the basics, the
 // controls, a topic per clue) and the solving techniques, each technique's worked examples as cards with steps.
 import { For, Show } from 'solid-js';
-import { type HelpGroup, HelpSwitch, type HelpTopic } from '../../shared/HelpBook';
+import { type HelpCard, type HelpGroup, HelpSwitch, type HelpTopic } from '../../shared/HelpBook';
 import { Icon } from '../../shared/Icon';
 import { leftHanded, setLeftHanded } from '../../shared/prefs';
 import { TIERS } from '../core/classify.js';
 import { t } from '../i18n';
 import { ControlScene } from './ControlScene';
 import { GuideScene } from './GuideScene';
-import { TutorialScene } from './TutorialScene';
-import { GUIDE, GUIDE_ALL, GUIDE_ORDER, GUIDE_RARE, GUIDE_TIER, guideSteps } from './guide-scenes.js';
-import { CARDS, CONTROLS } from './tutorial-scenes.js';
+import { GUIDE, GUIDE_ALL, GUIDE_ORDER, GUIDE_RARE, GUIDE_TIER, guideLevel, guideSteps } from './guide-scenes.js';
+import { CARDS, CONTROLS, SCENES, sceneLevel, tutorialSteps } from './tutorial-scenes.js';
 import './help.css';
 
 const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 const on = () => true; // (the viewer builds only the card shown: its scene plays from the start)
+const hand = () => (touchScreen() ? 'touch' : 'mouse');
 
-/** The topic of a clue (or the basics): a card per scene of it. */
+/** What stands under a clue's steps: how to light such a number up, and what the small board does not show. */
+const NOTES: Record<string, string[]> = {
+  radius: ['lightIt'], line: ['lightIt'], hole: ['lightIt'], patch: ['lightIt'],
+  together: ['sides'], apart: ['sides', 'apart'], lineRun: ['lineSides', 'lightIt'], oct: ['oct'], blocks: ['blocks'],
+};
+const note = (id: string) => t(id === 'lightIt' ? `note.lightIt.${hand()}` : `note.${id}`);
+
+/** A scene told in steps (tutorial-scenes.js): a sentence for each, and the board that shows it. */
+const sceneCard = (id: string): HelpCard => {
+  const steps = tutorialSteps(id), pim = !!(SCENES[id as keyof typeof SCENES] as { pim?: boolean }).pim;
+  return {
+    scene: (step) => <GuideScene level={sceneLevel(id)} steps={steps} pim={pim} active={on} step={step} />,
+    steps: steps.map((s) => t(s.key)),
+    about: NOTES[id] && (() => <For each={NOTES[id]}>{(n) => <p>{note(n)}</p>}</For>),
+  };
+};
+
+/** The topic of a clue: a card per scene of it. The basics' cards have names of their own. */
 const clueTopic = (f: string): HelpTopic => ({
   id: f,
   label: f === 'basics' ? t('tut.basics') : t(`feat.${f}.title`),
-  cards: (CARDS[f as keyof typeof CARDS] ?? []).map((scene) => ({
-    scene: () => <TutorialScene id={scene} active={on} />,
-    body: () => <p>{t(`scene.${scene}`)}</p>,
-  })),
+  cards: (CARDS[f as keyof typeof CARDS] ?? []).map((id) => (f === 'basics' ? { ...sceneCard(id), title: t(`scene.${id}.title`) } : sceneCard(id))),
 });
 
-const controlsTopic = (): HelpTopic => ({
-  id: 'controls',
-  label: t('tut.controls'),
-  cards: CONTROLS.map((id) => ({
-    scene: () => <ControlScene id={id} touch={touchScreen()} active={on} />,
-    body: () => (
-      <>
-        <p>{t(`ctl.${id}.${touchScreen() ? 'touch' : 'mouse'}`)}</p>
-        {id === 'open' && !touchScreen() && (
+/** The page about a control: what to do, small print below. `short`: only what it takes to start. */
+const controlCard = (id: string, short = false): HelpCard => ({
+  title: t(`ctl.${id}.title`),
+  scene: () => <ControlScene id={id} touch={touchScreen()} active={on} />,
+  body: () => (
+    <>
+      <p>{t(`ctl.${id}.${hand()}`)}</p>
+      <Show when={!short}>
+        {id === 'open' && !touchScreen() ? (
           <>
             <p>{t('keys.or')}</p>
             <dl class="hive-keys">
@@ -43,27 +57,24 @@ const controlsTopic = (): HelpTopic => ({
               <dt><kbd>E</kbd></dt><dd>{t('keys.empty')}</dd>
             </dl>
           </>
-        )}
-        {id === 'pause' && <p>{t('swiftHelp')}</p>}
+        ) : <p class="hive-help-more">{t(`ctl.${id}.more.${hand()}`)}</p>}
+        {id === 'pause' && <p class="hive-help-more">{t('swiftHelp')}</p>}
         {/* a touch screen's buttons stand at the side of the board: which side, here (shared with the other games) */}
         {id === CONTROLS[CONTROLS.length - 1] && touchScreen() && (
           <HelpSwitch label={t('leftHanded')} on={leftHanded()} onChange={setLeftHanded} />
         )}
-      </>
-    ),
-  })),
+      </Show>
+    </>
+  ),
 });
 
+const controlsTopic = (): HelpTopic => ({ id: 'controls', label: t('tut.controls'), cards: CONTROLS.map((id) => controlCard(id)) });
+
 /** Before the very first level: only what it takes to start, in three cards. All of it, and the rest, is in Help. */
-const firstTopic = (): HelpTopic => ({
-  id: 'basics',
-  label: t('tut.basics'),
-  cards: [
-    { scene: () => <TutorialScene id="count" active={on} />, body: () => <p>{t('first.count')}</p> },
-    { scene: () => <ControlScene id="open" touch={touchScreen()} active={on} />, body: () => <p>{t(`first.say.${touchScreen() ? 'touch' : 'mouse'}`)}</p> },
-    { scene: () => <TutorialScene id="mistake" active={on} />, body: () => <p>{t('first.mistake')}</p> },
-  ],
-});
+const firstTopic = (): HelpTopic => {
+  const [count, mistake] = clueTopic('basics').cards;
+  return { id: 'basics', label: t('tut.basics'), cards: [count, controlCard('open', true), mistake] };
+};
 
 /** How to play: the basics and the controls (with `basics`; `first`: only the three cards to start with), then the clues in `feats`. */
 export function howGroup(basics: boolean, feats: string[], first = false): HelpGroup {
@@ -99,11 +110,11 @@ export function techGroup(opts: { techs?: string[]; examples?: { tech: string; i
       return {
         id: techTopic(tech), label: t(`tech.${tech}.name`), tier, note: where(tier),
         cards: (GUIDE[tech as keyof typeof GUIDE] as { id: string; tier?: number }[]).filter((e) => !opts.examples || opts.examples.some((x) => x.tech === tech && x.id === e.id)).map((example) => {
-          const from = example.tier ?? tier;
+          const from = example.tier ?? tier, steps = guideSteps(tech, example);
           return {
             title: t(`guide.${tech}.${example.id}`),
-            scene: (step: () => number) => <GuideScene tech={tech} example={example} active={on} step={step} />,
-            steps: guideSteps(tech, example).map((s: { key: string }) => t(s.key)),
+            scene: (step: () => number) => <GuideScene level={guideLevel(example)} steps={steps} active={on} step={step} />,
+            steps: steps.map((s) => t(s.key)),
             about: () => (
               <>
                 <p>{t(`tech.${tech}.text`)}</p>

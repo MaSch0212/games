@@ -287,7 +287,7 @@ test('the very first level opens with three cards; a technique waits for the nex
   const seen = vi.spyOn(save, 'seen').mockReturnValue(false), marked = vi.spyOn(save, 'markSeen');
   try {
     await open();
-    await screen.findByText('How to play · 1 of 3');
+    await screen.findByText('How to play · Basics · 1 of 3');
     fireEvent.click(button('Skip'));
     expect(marked.mock.calls.map(([k]) => k)).toEqual(['basic']);
   } finally { seen.mockRestore(); marked.mockRestore(); }

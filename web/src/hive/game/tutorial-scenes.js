@@ -1,33 +1,166 @@
-// The help cards' small boards, each a real level a player could solve without guessing, played in a loop
-// (TutorialScene.tsx): the caps come off in the order the solver finds them. A feature's board needs that feature: taken
-// away, not one cell can be decided at the start (tutorial-scenes.test.ts checks both). Found by searching small boards.
+// The help cards' small boards, each a real level a player could solve without guessing, told in numbered steps
+// (GuideScene.tsx) that the player pages through: a step says one short thing (`scene.<id>.<n>` in strings.ts) and marks on
+// the board what it speaks of. A feature's board needs that feature: taken away, not one cell can be decided at the
+// start (tutorial-scenes.test.ts checks both). Found by searching small boards.
 // Rows: . gap, e/E empty capped/open, h/H honey capped/open. Marks: n count, c together, a apart, q hidden, r honey
-// count. `miss`: a wrong guess first, on that cell ([x, y]). `win`: the board celebrates when done. `total`: the board
-// needs the honey total (the sign over Pim, shown with him), lit up as a tip lights it. `tiling` and `blocks`: a board of
-// octagons or blocks (rules.js).
+// count. `total`: the board needs the honey total. `pim`: Pim and his honey sign are on the board, as in a level.
+// `tiling` and `blocks`: a board of octagons or blocks (rules.js).
+//
+// A step: from (the clues it rests on, rimmed; what they do not count is dimmed), group (cells washed: what the sentence
+// speaks of), arrows ([clue, cell]), open (cells it settles: ringed, then opened), left (it counts the honey left: the
+// sign lights up), miss (a wrong guess on that cell, shown in red), win (the board celebrates). A cell is named by its
+// [x, y], a line clue by 'l<index>', a patch by 'p<index>'. The same steps tell the strategy guide (guide-scenes.js).
 import { parse } from '../core/rules.js';
 import { solve } from '../core/solver.js';
 
 export const SCENES = {
-  // basics: an empty cell counts its six neighbours; each newly opened number tells more
-  count: { w: 4, h: 2, rows: ['eehh', 'Eeeh'], marks: ['nn..', 'nnn.'] },
-  mistake: { w: 3, h: 2, rows: ['EhE', 'hhe'], marks: ['n.n', '..n'], miss: [1, 0] },
-  win: { w: 4, h: 2, rows: ['heeE', 'hhe.'], marks: ['.nnn', '..n.'], win: true },
-  radius: { w: 4, h: 3, rows: ['eeee', 'ehee', 'EHee'], marks: ['nnnn', 'n.nn', 'nrnn'] },
-  line: { w: 3, h: 3, rows: ['h.e', 'ehh', 'heE'], marks: ['..n', 'n..', '.nn'], lines: [[2, 0, 'sw', '']] },
-  together: { w: 4, h: 2, rows: ['.Eee', 'hhhE'], marks: ['.cnn', '...n'] },
-  apart: { w: 4, h: 2, rows: ['.hEh', 'eeee'], marks: ['..a.', 'nnnn'] },
-  hidden: { w: 3, h: 3, rows: ['Eeh', 'eee', 'heE'], marks: ['qn.', 'nnn', '.nn'] },
-  lineRun: { w: 4, h: 2, rows: ['eehh', 'Eheh'], marks: ['nn..', 'n.n.'], lines: [[3, 0, 'sw', 'a']] },
-  hole: { w: 3, h: 4, rows: ['eee', 'hh.', 'Eeh', 'eEh'], marks: ['nnn', '...', 'nn.', 'nn.'], lines: [[2, 0, 's', ''], [2, 2, 's', '']] },
-  // the honey total: the sign over Pim says 1 is left, the open 1 holds it, so the caps it does not touch are empty
-  total: { w: 3, h: 2, rows: ['Eee', 'hee'], marks: ['nnn', '.nn'], total: true },
-  patch: { w: 4, h: 3, rows: ['eeee', 'ehe.', 'hhEh'], marks: ['nnnn', 'n.n.', '..n.'], patches: ['.a..', '.aa.', '....'] },
-  // octagons: an open octagon counts the octagons and squares around it, the two open squares their four octagons each
-  oct: { w: 5, h: 5, tiling: 'oct', rows: ['h.E.e', '.E.E.', 'e.h.e', '.h.e.', 'h.h.e'], marks: ['..n.n', '.n.n.', 'n...n', '...n.', '....n'] },
+  // basics: what a number means, and that every opened cell tells more
+  count: {
+    w: 3, h: 2, rows: ['Eeh', 'ehh'], marks: ['nn.', 'n..'],
+    steps: [
+      { group: [[1, 0], [2, 0], [0, 1], [1, 1], [2, 1]] },
+      { from: [[0, 0]], arrows: [[[0, 0], [1, 0]], [[0, 0], [0, 1]]] },
+      { from: [[0, 0]], open: [[1, 0], [0, 1]] },
+      { from: [[1, 0]], arrows: [[[1, 0], [2, 0]], [[1, 0], [2, 1]], [[1, 0], [1, 1]]], open: [[2, 0], [2, 1], [1, 1]] },
+    ],
+  },
+  mistake: {
+    w: 3, h: 2, rows: ['EhE', 'hhe'], marks: ['n.n', '..n'],
+    steps: [
+      { from: [[0, 0]], arrows: [[[0, 0], [1, 0]], [[0, 0], [0, 1]]] },
+      { from: [[0, 0]], miss: [1, 0] },
+      { from: [[0, 0]], open: [[1, 0], [0, 1]] },
+    ],
+  },
+  win: {
+    w: 4, h: 2, rows: ['heeE', 'hhe.'], marks: ['.nnn', '..n.'], pim: true,
+    steps: [
+      { left: true },
+      { open: [[2, 1], [2, 0], [1, 0], [1, 1], [0, 1], [0, 0]], win: true },
+    ],
+  },
+  // the honey count has its one honey already, so the caps in reach are empty; the last column is out of its reach
+  radius: {
+    w: 5, h: 2, rows: ['HHeeh', 'eeeee'], marks: ['.rnn.', 'nnnnn'],
+    steps: [
+      { from: [[1, 0]] },
+      { from: [[1, 0]], group: [[0, 0], [0, 1], [1, 1], [2, 0], [2, 1], [3, 0], [3, 1]] },
+      { from: [[1, 0]], arrows: [[[1, 0], [0, 0]]] },
+      { from: [[1, 0]], open: [[0, 1], [1, 1], [2, 0], [2, 1], [3, 0], [3, 1]] },
+    ],
+  },
+  line: {
+    w: 3, h: 3, rows: ['h.e', 'ehh', 'heE'], marks: ['..n', 'n..', '.nn'], lines: [[2, 0, 'sw', '']],
+    steps: [
+      { from: ['l0'] },
+      { from: ['l0'], group: [[2, 0], [0, 1]] },
+      { from: ['l0'], open: [[2, 0], [0, 1]] },
+    ],
+  },
+  together: {
+    w: 4, h: 2, rows: ['.Eee', 'hhhE'], marks: ['.cnn', '...n'],
+    steps: [
+      { from: [[1, 0]] },
+      { from: [[1, 0]], group: [[2, 0], [2, 1], [1, 1]] },
+      { from: [[1, 0]], group: [[2, 1], [1, 1], [0, 1]] },
+      { from: [[1, 0]], open: [[2, 1], [1, 1]] },
+    ],
+  },
+  apart: {
+    w: 4, h: 2, rows: ['.hEh', 'eeee'], marks: ['..a.', 'nnnn'],
+    steps: [
+      { from: [[2, 0]] },
+      { from: [[2, 0]], group: [[1, 0], [2, 1]] },
+      { from: [[2, 0]], open: [[1, 0], [3, 0]] },
+      { from: [[2, 0]], open: [[2, 1]] },
+    ],
+  },
+  hidden: {
+    w: 3, h: 3, rows: ['Eeh', 'eee', 'heE'], marks: ['qn.', 'nnn', '.nn'],
+    steps: [
+      { group: [[0, 0]] },
+      { from: [[2, 2]], arrows: [[[2, 2], [2, 1]], [[2, 2], [1, 1]], [[2, 2], [1, 2]]] },
+      { from: [[2, 2]], open: [[2, 1], [1, 1], [1, 2]] },
+    ],
+  },
+  lineRun: {
+    w: 4, h: 2, rows: ['eehh', 'Eheh'], marks: ['nn..', 'n.n.'], lines: [[3, 0, 'sw', 'a']],
+    steps: [
+      { from: ['l0'] },
+      { from: ['l0'], group: [[3, 0], [2, 1], [1, 1]] },
+      { from: ['l0'], open: [[3, 0], [1, 1]] },
+      { from: ['l0'], open: [[2, 1]] },
+    ],
+  },
+  hole: {
+    w: 3, h: 4, rows: ['eee', 'hh.', 'Eeh', 'eEh'], marks: ['nnn', '...', 'nn.', 'nn.'], lines: [[2, 0, 's', ''], [2, 2, 's', '']],
+    steps: [
+      { from: ['l1'] },
+      { from: ['l1'], open: [[2, 2], [2, 3]] },
+      { from: ['l0'], group: [[2, 0], [2, 2], [2, 3]] },
+      { from: ['l0'], open: [[2, 0]] },
+    ],
+  },
+  // the honey total: the sign says 1 is left, the open 1 holds it, so the caps it does not touch are empty
+  total: {
+    w: 3, h: 2, rows: ['Eee', 'hee'], marks: ['nnn', '.nn'], total: true, pim: true,
+    steps: [
+      { left: true },
+      { left: true, from: [[0, 0]], arrows: [[[0, 0], [1, 0]], [[0, 0], [0, 1]]] },
+      { left: true, from: [[0, 0]], open: [[2, 0], [2, 1], [1, 1]] },
+    ],
+  },
+  // the patch has its one honey already: its other cells are empty, whatever lies outside it
+  patch: {
+    w: 4, h: 3, rows: ['eHhe', 'eeee', '.hEe'], marks: ['n..n', 'nnnn', '..nn'], patches: ['aa..', 'aa..', '....'],
+    steps: [
+      { from: ['p0'] },
+      { from: ['p0'], group: [[0, 0], [1, 0], [0, 1], [1, 1]] },
+      { from: ['p0'], group: [[1, 0]] },
+      { from: ['p0'], open: [[0, 0], [0, 1], [1, 1]] },
+    ],
+  },
+  // octagons: an open octagon counts the octagons and squares around it, a square its four octagons
+  oct: {
+    w: 5, h: 3, tiling: 'oct', rows: ['e.E.h', '.E.h.', 'e.e.h'], marks: ['n.n..', '.n...', 'n.n..'],
+    steps: [
+      { from: [[2, 0]], arrows: [[[2, 0], [0, 0]], [[2, 0], [4, 0]], [[2, 0], [2, 2]], [[2, 0], [3, 1]]] },
+      { from: [[1, 1]], arrows: [[[1, 1], [0, 0]], [[1, 1], [2, 2]], [[1, 1], [0, 2]]] },
+      { from: [[1, 1]], open: [[0, 0], [2, 2], [0, 2]] },
+      { from: [[2, 0]], open: [[4, 0], [3, 1]] },
+    ],
+  },
   // blocks: the open 2 × 2 block counts every cell touching it, the one at its corner too
-  blocks: { w: 4, h: 3, tiling: 'blocks', rows: ['EEeh', 'EEEe', 'hEhe'], marks: ['nnn.', 'nnnn', '.n.n'], blocks: ['aa..', 'aa..', '....'] },
+  blocks: {
+    w: 4, h: 3, tiling: 'blocks', rows: ['EEeh', 'EEEe', 'hEhe'], marks: ['nnn.', 'nnnn', '.n.n'], blocks: ['aa..', 'aa..', '....'],
+    steps: [
+      { from: [[0, 0]], arrows: [[[0, 0], [2, 0]], [[0, 0], [0, 2]]] },
+      { from: [[0, 0]], arrows: [[[0, 0], [2, 2]]] },
+      { from: [[1, 2]], open: [[0, 2], [2, 2]] },
+      { from: [[0, 0]], open: [[2, 0]] },
+    ],
+  },
 };
+
+/**
+ * Steps on their board, cells by index: { key (its sentence), from ('c<cell>' / 'l<line>' / 'p<patch>'), group, arrows
+ * ([from, to]), open, left, miss (-1: none), win }.
+ * @param {any} board @param {any[]} steps @param {string} prefix
+ * @returns {{ key: string, from: string[], group: number[], arrows: [number | string, number][], open: number[], left: boolean, miss: number, win: boolean, rest?: boolean }[]}
+ */
+export function boardSteps(board, steps, prefix) {
+  const cell = ([x, y]) => board.idx[y * board.w + x];
+  return steps.map((s, k) => ({
+    key: `${prefix}.${k + 1}`,
+    from: (s.from ?? []).map((f) => (typeof f === 'string' ? f : 'c' + cell(f))),
+    group: (s.group ?? []).map(cell),
+    arrows: (s.arrows ?? []).map(([f, to]) => [typeof f === 'string' ? f : cell(f), cell(to)]),
+    open: (s.open ?? []).map(cell),
+    left: !!s.left, miss: s.miss ? cell(s.miss) : -1, win: !!s.win,
+  }));
+}
+/** The told steps of a help card's scene. */
+export const tutorialSteps = (id) => boardSteps(parse(sceneLevel(id)), SCENES[id].steps, 'scene.' + id);
 
 /**
  * The level of a scene (rules.js format).

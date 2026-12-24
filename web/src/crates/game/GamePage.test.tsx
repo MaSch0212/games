@@ -182,7 +182,7 @@ const touchScreen = () => {
 test('the controls of the device are explained once, on the first level played on it', async () => {
   touchScreen();
   open('/crates/level/1');
-  await screen.findByText('Swipe anywhere on the screen to take one step.');
+  await screen.findByText('Swipe in any direction: Pim, the blue ball, takes one step.');
   expect(screen.getByRole('heading', { level: 2, name: 'Controls' })).toBeTruthy();
   const toggle = screen.getByRole('switch', { name: 'Show arrow buttons' });
   expect([toggle.getAttribute('aria-checked'), document.querySelector('.ui-pad') !== null]).toEqual(['false', false]);

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@solidjs/testing-library';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { HelpDialog } from './HelpDialog';
 import { GUIDE, GUIDE_ORDER } from './guide-scenes.js';
+import { tutorialSteps } from './tutorial-scenes.js';
 import { watchLayout } from '../../shared/layout';
 
 vi.hoisted(() => localStorage.setItem('games.soundSetup', 'done')); // the help waits for the first start's dialogs
@@ -30,7 +31,7 @@ test('Help is one list with two halves: how to play (basics, controls, the clues
   fireEvent.click(screen.getByRole('button', { name: /Shared caps/ }));
   expect(over()).toBe(`Shared caps · 1 of ${GUIDE.overlap.length}`);
   expect(document.querySelectorAll('.ui-help-steps li').length).toBeGreaterThan(1);
-  expect(document.querySelector('.ui-help-about')?.textContent).toContain('Works with every kind of clue');
+  expect(document.querySelector('.ui-help-about')?.textContent).toContain('Works with every kind of number');
   fireEvent.click(screen.getByRole('button', { name: 'Close' }));
   expect(close).toHaveBeenCalledOnce();
 });
@@ -79,8 +80,8 @@ test('with no technique taught yet Help has no second half', () => {
 test('before a level: the basics on a first one, the new clues, then the examples of the new techniques, in one run that can be skipped', () => {
   const done = vi.fn();
   const first = render(() => <HelpDialog basics feats={[]} examples={[{ tech: 'single', id: 'need' }]} onClose={done} />);
-  expect([over(), title()]).toEqual(['How to play · 1 of 4', 'Basics']); // numbers, how to say honey and empty, mistakes; one example
-  expect(screen.getByText(/^An open cell shows how much honey lies right next to it\./)).toBeTruthy();
+  expect([over(), title()]).toEqual(['How to play · Basics · 1 of 4', 'What the numbers mean']); // numbers, how to open a cap, mistakes; one example
+  expect(document.querySelector('.ui-help-steps li.on')?.textContent).toContain('Under every wax cap there is honey, or nothing.');
   expect(screen.queryByRole('radio')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
@@ -88,7 +89,7 @@ test('before a level: the basics on a first one, the new clues, then the example
   first.unmount();
   render(() => <HelpDialog basics={false} feats={['line']} examples={[{ tech: 'inside', id: 'same' }, { tech: 'inside', id: 'more' }, { tech: 'count', id: 'sum' }]} onClose={done} />);
   expect([over(), title()]).toEqual(['Some new things · 1 of 4', 'Line clues']);
-  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  for (let i = 0; i < tutorialSteps('line').length; i++) fireEvent.click(screen.getByRole('button', { name: 'Next' })); // a step at a time
   expect([over(), title()]).toEqual(['Some new things · One inside another · 2 of 4', 'The same number']);
   // on the last card there is nothing left to skip
   for (let i = 0; i < 40 && !screen.queryByRole('button', { name: 'Got it' }); i++) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -97,9 +98,11 @@ test('before a level: the basics on a first one, the new clues, then the example
   expect(done).toHaveBeenCalledTimes(2);
 });
 
-test('one new thing is "Something new", and a single card has no Skip', () => {
+test('one new thing is "Something new"; its last step has no Skip', () => {
   render(() => <HelpDialog basics={false} feats={['line']} onClose={() => {}} />);
   expect([over(), title()]).toEqual(['Something new', 'Line clues']);
+  for (let i = 1; i < tutorialSteps('line').length; i++) fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+  expect(screen.getByRole('button', { name: 'Got it' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
 });
 

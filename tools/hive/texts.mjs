@@ -34,18 +34,23 @@ const own = (where, e, d) => section.groups.at(-1).rows.push({ where, en: e, de:
 // A. the first level
 open('A', 'How to play', 'The cards of the first level, and of Help, "How to play".');
 group('Basics');
-row('scene.count', 'Counting'); row('scene.mistake', 'A mistake'); row('scene.win', 'Winning');
+/** A card's sentences, step by step. */
+const steps = (id) => { for (let i = 1; `scene.${id}.${i}` in en; i++) row(`scene.${id}.${i}`, `Step ${i}`); };
+for (const id of ['count', 'mistake', 'win']) { row(`scene.${id}.title`, `${id}: title`); steps(id); }
 group('Controls', 'Each card has a text for mouse and one for touch.');
-for (const c of ['open', 'hint', 'view', 'pause']) { row(`ctl.${c}.mouse`, `${c}, mouse`); row(`ctl.${c}.touch`, `${c}, touch`); }
+for (const c of ['open', 'hint', 'view', 'pause']) { row(`ctl.${c}.title`, `${c}: title`); for (const k of ['mouse', 'more.mouse', 'touch', 'more.touch']) if (`ctl.${c}.${k}` in en) row(`ctl.${c}.${k}`, `${c}, ${k}`); }
 
 // B. the kinds of clue
 open('B', 'Kinds of clue', 'One card each, shown before the first level that has the clue, and in Help.');
 for (const f of ['radius', 'line', 'together', 'apart', 'hidden', 'lineRun', 'hole', 'patch', 'total', 'oct', 'blocks']) {
   group(en[`feat.${f}.title`] + ' / ' + de[`feat.${f}.title`]);
   used.add(`feat.${f}.title`);
-  row(`scene.${f}`, 'Card');
+  steps(f);
   for (const k of Object.keys(en).filter((x) => x.startsWith(`feat.${f}.`) && x !== `feat.${f}.title`)) row(k, k.split('.').slice(2).join('.'));
 }
+
+group('Under the steps');
+for (const k of Object.keys(en).filter((x) => x.startsWith('note.'))) row(k, k.split('.').slice(1).join('.'));
 
 // C. the solving techniques
 open('C', 'Solving techniques', 'Help, "Solving techniques": a worked example per variation, told step by step. Under each example, the line a tip shows for that variation: it says what to look for and leaves the working out to the player.');

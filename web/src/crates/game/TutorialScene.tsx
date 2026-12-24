@@ -1,7 +1,8 @@
 // The tutorial's scenes: each feature is shown on a tiny level, played by the real rules and drawn by the real board
 // (renderer.js), a move every so often, over and over. A refused move shows as in the game: a bump, or the laser's
-// zap. With reduced motion, the level stands still at its start.
-import { createEffect, onCleanup, onMount } from 'solid-js';
+// zap, and a red cross in the corner until the scene goes on, so nobody takes it for something that works. With reduced motion, the level stands still at its start.
+import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { Icon } from '../../shared/Icon';
 import { DIR_LIST, laserRefusal, parseLevel, step } from '../core/engine.js';
 import { drawIllustration } from './paint.js';
 import { createRenderer, reducedMotion } from './renderer.js';
@@ -110,17 +111,19 @@ const DIR: Record<string, string> = { u: 'up', d: 'down', l: 'left', r: 'right' 
 export function TutorialScene(props: { id: string; scene?: Scene; active: () => boolean }) {
   const scene = props.scene;
   let stage!: HTMLDivElement, canvas!: HTMLCanvasElement;
+  const [refused, setRefused] = createSignal(false);
   if (!scene) return <canvas ref={(c) => drawIllustration(c, props.id)} />; // no scene: the still picture
   onMount(() => {
     let r: ReturnType<typeof createRenderer> | null = null, timer = 0;
     const L = parseLevel(scene.rows);
     let S = L.start, k = 0;
-    const restart = () => { S = L.start; k = 0; r!.load(L, S, { intro: false }); };
+    const restart = () => { S = L.start; k = 0; setRefused(false); r!.load(L, S, { intro: false }); };
     const tick = () => {
       if (!r) return;
       if (k >= scene.moves.length) { restart(); timer = window.setTimeout(tick, STEP_MS); return; }
       const ch = scene.moves[k++], pull = ch !== ch.toLowerCase(), dir = DIR[ch.toLowerCase()], di = DIR_LIST.indexOf(dir);
       const res = step(L, S, di + (pull ? 4 : 0));
+      setRefused(!res);
       if (res) { S = res.state; r.show(S, res.ev, dir); }
       else { const why = laserRefusal(L, S, di); if (why) r.zap(dir, why); else r.bump(dir); }
       timer = window.setTimeout(tick, k >= scene.moves.length ? REST_MS : STEP_MS);
@@ -136,5 +139,5 @@ export function TutorialScene(props: { id: string; scene?: Scene; active: () => 
     });
     onCleanup(stop);
   });
-  return <div ref={stage} class="crates-tut-stage"><canvas ref={canvas} /></div>;
+  return <div ref={stage} class="crates-tut-stage"><canvas ref={canvas} /><Show when={refused()}><span class="crates-tut-no"><Icon name="x" /></span></Show></div>;
 }

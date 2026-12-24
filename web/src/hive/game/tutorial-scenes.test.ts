@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { APART, HIDDEN, PLAIN, RADIUS, TOGETHER, clueHolds, parse } from '../core/rules.js';
 import { solve } from '../core/solver.js';
-import { CARDS, SCENES, sceneLevel, sceneOrder, sceneSteps } from './tutorial-scenes.js';
+import { CARDS, SCENES, sceneLevel, sceneOrder, sceneSteps, tutorialSteps } from './tutorial-scenes.js';
 
 type Level = ReturnType<typeof sceneLevel>;
 /** What a beginner can do: single clues and pairs, never trial and error, and the honey total only where it is taught. */
@@ -77,7 +77,11 @@ describe('the Controls pages', () => {
     const { CONTROLS } = await import('./tutorial-scenes.js');
     const { STRINGS } = await import('../strings');
     for (const lang of Object.values(STRINGS) as Record<string, string>[])
-      for (const id of CONTROLS) for (const k of ['mouse', 'touch']) expect(lang[`ctl.${id}.${k}`], `ctl.${id}.${k}`).toBeTruthy();
+      for (const id of CONTROLS) {
+        expect(lang[`ctl.${id}.title`], id).toBeTruthy();
+        // (with a mouse the first page lists the keys instead of small print)
+        for (const k of ['mouse', 'touch', 'more.touch', ...(id === 'open' ? [] : ['more.mouse'])]) expect(lang[`ctl.${id}.${k}`], `ctl.${id}.${k}`).toBeTruthy();
+      }
   });
 });
 
@@ -106,8 +110,43 @@ it('the octagon and block cards: a board of their tiling each, with an open squa
   expect(blocks.pos.length).toBeLessThan(sceneLevel('blocks').rows.join('').replace(/\./g, '').length);
 });
 
-it('the tiling cards have their texts in every language', async () => {
+describe('the told steps', () => {
+  for (const id of Object.values(CARDS).flat()) {
+    it(`${id}: every step says something about cells of the board, and opens only what its clues settle by then`, () => {
+      const b = parse(sceneLevel(id)), steps = tutorialSteps(id), open = Uint8Array.from(b.open);
+      expect(steps.length).toBeGreaterThanOrEqual(2);
+      for (const s of steps) {
+        for (const c of [...s.group, ...s.open, ...s.arrows.map((a) => a[1])]) expect(c).toBeGreaterThanOrEqual(0);
+        for (const [from] of s.arrows) expect(s.from).toContain('c' + from);
+        // a wrong guess is on a cap that is still shut; what opens was shut, and is open once
+        if (s.miss >= 0) expect(open[s.miss]).toBe(0);
+        for (const c of s.open) expect(open[c]).toBe(0);
+        if (s.open.length && !s.win) {
+          const now = solve({ ...b, open }, { maxLevel: 2, maxSteps: 1, reveal: false, useTotal: s.left });
+          for (const c of s.open) {
+            expect(now.steps[0].cells, s.key).toContain(c);
+            for (const f of now.why.get(c)!) expect([...s.from, 'total'], `${s.key}: ${f}`).toContain(f);
+          }
+        }
+        for (const c of s.open) open[c] = 1;
+        if (s.win) expect([...open].every(Boolean)).toBe(true);
+      }
+    });
+  }
+  it('have a sentence each in every language, short enough to read at a glance, and none is left over', async () => {
+    const { STRINGS } = await import('../strings');
+    const ids = Object.values(CARDS).flat(), keys = [...ids.flatMap((id) => tutorialSteps(id).map((s) => s.key)), ...CARDS.basics.map((id) => `scene.${id}.title`)];
+    for (const lang of Object.values(STRINGS) as Record<string, string>[]) {
+      for (const k of keys) { expect(lang[k], k).toBeTruthy(); expect(lang[k].length, k).toBeLessThanOrEqual(150); }
+      expect(Object.keys(lang).filter((k) => k.startsWith('scene.') && !keys.includes(k))).toEqual([]);
+    }
+  });
+});
+
+it('the clue cards have their names and notes in every language', async () => {
   const { STRINGS } = await import('../strings');
-  for (const lang of Object.values(STRINGS) as Record<string, string>[])
-    for (const k of ['feat.oct.title', 'feat.blocks.title', 'scene.oct', 'scene.blocks']) expect(lang[k], k).toBeTruthy();
+  for (const lang of Object.values(STRINGS) as Record<string, string>[]) {
+    for (const f of Object.keys(CARDS)) if (f !== 'basics') expect(lang[`feat.${f}.title`], f).toBeTruthy();
+    for (const n of ['lightIt.touch', 'lightIt.mouse', 'sides', 'apart', 'lineSides', 'oct', 'blocks']) expect(lang[`note.${n}`], n).toBeTruthy();
+  }
 });

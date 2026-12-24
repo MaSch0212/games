@@ -11,7 +11,7 @@
 // or drawn by hand. Rows and marks as in tutorial-scenes.js; a cell is named by its [x, y], a line clue by 'l<index>'.
 import { parse } from '../core/rules.js';
 import { solve } from '../core/solver.js';
-import { SCENES } from './tutorial-scenes.js';
+import { boardSteps, SCENES } from './tutorial-scenes.js';
 
 /**
  * A step: from (the clues it rests on, rimmed), group (cells washed: what the sentence speaks of), arrows ([clue,
@@ -241,25 +241,15 @@ export function guideLevel(example) {
 }
 
 /**
- * An example's steps on its board, cells by index: { key (its sentence), from ('c<cell>' / 'l<line>'), group, arrows
- * ([from, to]), open, left }. When caps are left after them, a last step opens those as the solver goes on (`rest`,
- * with the sentence `guide.rest`).
- * @returns {{ key: string, from: string[], group: number[], arrows: [number | string, number][], open: number[], left: boolean, rest?: boolean }[]}
+ * An example's steps on its board (tutorial-scenes.js boardSteps). When caps are left after them, a last step opens
+ * those as the solver goes on (`rest`, with the sentence `guide.rest`).
  */
 export function guideSteps(tech, example) {
   const board = parse(guideLevel(example));
-  const cell = ([x, y]) => board.idx[y * board.w + x];
-  const steps = example.steps.map((s, k) => ({
-    key: `guide.${tech}.${example.id}.${k + 1}`,
-    from: (s.from ?? []).map((f) => (typeof f === 'string' ? f : 'c' + cell(f))),
-    group: (s.group ?? []).map(cell),
-    arrows: (s.arrows ?? []).map(([f, to]) => [typeof f === 'string' ? f : cell(f), cell(to)]),
-    open: (s.open ?? []).map(cell),
-    left: !!s.left,
-  }));
+  const steps = boardSteps(board, example.steps, `guide.${tech}.${example.id}`);
   const done = new Set(steps.flatMap((s) => s.open));
   // (a trial's board does not solve on the ladder: its told steps are the trial, the rest goes on as the solver does)
   const rest = solve(board, GUIDE_RARE.includes(tech) ? {} : { scale: 5 }).steps.flatMap((s) => s.cells).filter((c) => !done.has(c));
-  if (rest.length) steps.push({ key: 'guide.rest', from: [], group: [], arrows: [], open: rest, left: false, rest: true });
+  if (rest.length) steps.push({ key: 'guide.rest', from: [], group: [], arrows: [], open: rest, left: false, miss: -1, win: false, rest: true });
   return steps;
 }
