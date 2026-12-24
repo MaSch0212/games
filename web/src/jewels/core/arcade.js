@@ -1,0 +1,72 @@
+// The modes without levels. Classic: until no move is left. Zen: never ends. Rush: against the clock, time jewels add to
+// it. Whirl: blocks are turned instead of jewels swapped, fuses fall in, and the run ends when one runs out.
+// A run is a level without goals and its state; what a mode adds stands beside it. No clock here: the page tells how
+// much time went by (rushTick).
+import { cellText, fuseOf, parseCell } from './cells.js';
+import { hasMove, initialState, loadLevel, play } from './engine.js';
+
+export const MODES = ['classic', 'zen', 'rush', 'whirl'];
+export const RUSH_MS = 60_000, TIME_JEWEL_MS = 5000, RUSH_MOST_MS = 90_000;
+/** Rush: a line this soon after the last one raises the heat; each FULL of it is one more on the multiplier. */
+export const QUICK_MS = 2500, FULL = 4, MOST = 8;
+const ROWS = Array.from({ length: 8 }, () => '*.'.repeat(8));
+
+const SPAWN = {
+  classic: () => ({}),
+  zen: () => ({}),
+  rush: () => ({ time: 0.02 }),
+  // more fuses, and shorter ones, the longer it lasts
+  whirl: (moves) => ({ fuse: Math.min(0.06, 0.012 + moves * 0.0004), fuseMoves: Math.max(10, 22 - Math.floor(moves / 15)) }),
+};
+/** The level behind a run; made anew as its fuses change. Classic must not shuffle: it ends there. */
+export const runLevel = (mode, moves = 0) => loadLevel({ rows: ROWS, colors: mode === 'zen' ? 6 : 7, turn: mode === 'whirl', ends: mode === 'classic', spawn: SPAWN[mode](moves) });
+
+export function newRun(mode, seed) {
+  const L = runLevel(mode);
+  return { mode, L, state: initialState({ ...L, seed }), points: 0, heat: 0, since: Infinity, left: mode === 'rush' ? RUSH_MS : Infinity };
+}
+
+/** What points are multiplied with: Classic by the points so far, Rush by how quick the lines come. */
+export function multiplier(run) {
+  if (run.mode === 'classic') return Math.min(MOST, 1 + Math.floor(Math.sqrt(run.points / 5000)));
+  if (run.mode === 'rush') return Math.min(MOST, 1 + Math.floor(run.heat / FULL));
+  return 1;
+}
+
+/** A move in a run: the run after it, the engine's result and the points it brought; null when it is not allowed. */
+export function playRun(run, move) {
+  if (runOver(run)) return null;
+  const result = play(run.L, run.state, move);
+  if (!result) return null;
+  const quick = run.since <= QUICK_MS, heat = run.mode === 'rush' ? (quick ? Math.min(run.heat + 1, FULL * (MOST - 1)) : Math.max(0, run.heat - FULL)) : 0;
+  const points = result.points * multiplier(run);
+  const time = result.steps.reduce((n, s) => n + s.time, 0) * TIME_JEWEL_MS;
+  const next = { ...run, L: run.mode === 'whirl' ? runLevel('whirl', result.state.moves) : run.L, state: result.state, points: run.points + points, heat, since: 0, left: Math.min(Math.max(RUSH_MOST_MS, run.left), run.left + time) };
+  return { run: next, result, points, time };
+}
+
+/** Rush: `ms` of play have gone by. */
+export const rushTick = (run, ms) => (run.mode === 'rush' ? { ...run, left: Math.max(0, run.left - ms), since: run.since + ms } : run);
+
+export function runOver(run) {
+  if (run.mode === 'rush') return run.left <= 0;
+  if (run.mode === 'whirl') return run.state.fused;
+  return run.mode === 'classic' && !hasMove(run.L, run.state);
+}
+/** The shortest fuse on the board, for the warning (0: none). */
+export const shortestFuse = (run) => run.state.cells.reduce((n, v) => (fuseOf(v) && (!n || fuseOf(v) < n) ? fuseOf(v) : n), 0);
+
+/** A run as the device keeps it. Rush is not kept. */
+export function packRun(run) {
+  const { cells, rng, moves } = run.state;
+  return { mode: run.mode, cells: Array.from(cells, cellText).join(''), rng, moves, points: run.points };
+}
+/** A kept run again; null when it is not one (another version's, or damaged). */
+export function unpackRun(kept) {
+  if (!kept || !MODES.includes(kept.mode) || typeof kept.cells !== 'string' || kept.cells.length !== 128) return null;
+  let cells;
+  try { cells = kept.cells.match(/../g).map(parseCell); } catch { return null; }
+  if (cells.some((v) => v <= 0)) return null;
+  const L = runLevel(kept.mode, kept.moves), run = newRun(kept.mode, 1);
+  return { ...run, L, points: kept.points, state: { ...run.state, cells: Int16Array.from(cells), rng: kept.rng >>> 0, moves: kept.moves } };
+}
