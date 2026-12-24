@@ -92,7 +92,7 @@ export function glyph(g, c, x, y, s) {
  *   walls lie outside the screen (edges: () => whether they are shown). onSize({ unit, width, height, x, y }): its size, the
  *   px of one bubble and the cannon's place on it, for what stands on it. tool: () => something stands on the free side of
  *   the floor (holiday things make room for it).
- * opts.silent: no sounds (the help's little scenes).
+ * opts.silent: no sounds and no holiday's looks (the help's little scenes, the editor).
  * opts.unit: the editor's board: the px of one bubble; what is taller than the stage is scrolled to (the stage scrolls).
  */
 export function createRenderer(canvas, stage, L, opts = {}) {
@@ -118,7 +118,11 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   let armed = null; // a power-up loaded in the cannon instead of its bubble: 'blast', 'fire' or 'wild'
   // the holiday (decorations, and the character's outfit, which Crates' paint.js draws)
   let deco = null;
-  const dressUp = () => { deco = holiday(); setDeco(deco, wardrobe.worn(), deco === 'christmas' && christmasDays(today())); };
+  const dressUp = () => {
+    const h = holiday();
+    deco = opts.silent ? null : h; // the help's scenes and the editor stay plain: they show what a bubble is
+    if (opts.unit) setDeco(null, null); else setDeco(h, wardrobe.worn(), h === 'christmas' && christmasDays(today()));
+  };
   dressUp();
   const crew = { pullT0: -1, hopT0: -1, bangT0: -1, aim: null, mood: null, moodT0: -1, partyEnd: 0 }; // the character beside the cannon (crew.js)
   let rewindT0 = -1e9, vhs = null;

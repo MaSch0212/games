@@ -16,7 +16,7 @@ export const workshop = workshopViews<MyLevel, SharedLevel>({
   problem: (status) => t('st.' + status),
   tryOut: (l) => !!ownPlay(l), // a level without a known solution can be tried out
   share: (l, close) => (
-    <ShareOwn game="crates" level={l} picture={() => <img src={levelPicture(l.rows, 306, 176)} alt="" />} find={mine.find} rename={(now, name) => mine.update(now.id, name, now.rows)} publish={mine.publish} onClose={close} />
+    <ShareOwn game="crates" level={l} picture={() => <img src={levelPicture(l.rows, 306, 176, true)} alt="" />} find={mine.find} rename={(now, name) => mine.update(now.id, name, now.rows)} publish={mine.publish} onClose={close} />
   ),
   shared: sharedLevels, sharedState, refresh: () => void refreshShared(),
   level: (l) => ('par' in l ? sharedDef(l) : playable(l)),

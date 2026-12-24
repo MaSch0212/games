@@ -314,7 +314,7 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
   return (
     <EditFrame game="crates" back={BACK()} editor={ed} result={said()} groups={ORDER[playLayout()]} tool={tool()} onTool={setTool} eraser=" " toolsTitle={t('ed.all')} first={FIRST}
       play={!complete() ? 'no' : !result() || solvable() ? 'yes' : 'try'}
-      share={{ ready: solvable(), picture: () => <img src={levelPicture(rows(), 306, 176)} alt="" />, authorKey: 'games.crates.author', author: username() ?? undefined }}
+      share={{ ready: solvable(), picture: () => <img src={levelPicture(rows(), 306, 176, true)} alt="" />, authorKey: 'games.crates.author', author: username() ?? undefined }}
       onGenerate={() => setGenerating(true)} solution={{ ready: solvable(), onOpen: () => void showSolution() }} player={player()}
       onClear={() => replace(emptyRoom())} clearable={rows().join() !== emptyRoom().join()}
       how={{ key: 'games.crates.editorTips', cards: howCards() }} message={message()} onMessage={() => setMessage(null)} under onRoom={(r) => { room = r; if (!stroke) settle(); }}>

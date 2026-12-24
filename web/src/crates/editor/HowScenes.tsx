@@ -28,7 +28,7 @@ const DrawScene = (props: { mouse: boolean }) => (
 const ROOM = ['########', '#  #  .#', '# $~~  #', '#@ ~~A #', '#   #a #', '########'];
 const ZoomScene = (props: { mouse: boolean }) => (
   <div class="crates-how-zoom">
-    <img src={levelPicture(ROOM, 210, 150)} alt="" />
+    <img src={levelPicture(ROOM, 210, 150, true)} alt="" />
     {props.mouse ? <Cursor class="crates-how-middle" wheel /> : <><i class="crates-how-finger crates-how-out" /><i class="crates-how-finger crates-how-out crates-how-other" /></>}
   </div>
 );

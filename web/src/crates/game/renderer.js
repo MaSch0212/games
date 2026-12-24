@@ -3,6 +3,7 @@ import { stats } from './stats';
 import { onThemeChange } from '../../shared/theme';
 import { boardFrame } from '../../shared/frames';
 import { K, pressedPlates, doorOpen, keysHeld, pullsHeld, DIRS, DIR_LIST } from '../core/engine.js';
+import { dressedAs } from './paint.js';
 import { use, setClock, pixelRatio, W_UP, W_DOWN, W_LEFT, W_RIGHT, drawWall, drawFloor, drawWallShadow, drawIce, drawGate, drawGateFlippers, drawHole, drawFilled, drawCrumble, drawCrumbleFalling, drawStuck, idColor, boxColor, drawPlate, drawLatch, drawDoor, drawTele, drawFence, drawSticky, drawPaint, drawKey, drawLock, drawKeysHeld, drawMagnet, drawPullsHeld, drawExit, drawBelt, drawDeflect, drawBoxTele, drawEmitter, drawBeam, drawTarget, drawBox, drawPlayer, drawTip, DOOR_LIFT, drawFloorDeco, drawWallDrift, drawWallSnow, deco, outfit } from './paint.js';
 import { drawBurstPiece } from './holiday-paint.js';
 
@@ -34,6 +35,8 @@ export const reducedMotion = REDUCED;
  * is not updated more often than the board is.
  */
 export function createRenderer(canvas, stage, opts = {}) {
+  /** `opts.plain`: without a holiday's looks (the help's scenes), whatever the level on the screen wears. */
+  const looks = (f) => (opts.plain ? dressedAs(null, null, false, f) : f());
   const ctx = canvas.getContext('2d');
   let L = null, S = null, tile = 32, pad = 10, inside = new Set(), won = false, stuck = false;
   let ox = 10, oy = 10; // where the level's first cell starts on the canvas
@@ -138,7 +141,8 @@ function computeJoins() {
 }
 
 // The parts of the board that never change: floor, wall shadows and walls, with a soft shadow under the whole room.
-function paintBackground() {
+function paintBackground() { looks(paintRoom); }
+function paintRoom() {
   const old = bg;
   bg = null;
   if (!ctx) return;
@@ -529,7 +533,7 @@ function resize() {
     pad = Math.round(tile * 0.35);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     paintBackground();
-    draw();
+    looks(draw);
     return;
   }
   const margin = opts.fill ? 0 : 0.7;
@@ -543,7 +547,7 @@ function resize() {
   canvas.width = cw * dpr;
   canvas.height = ch * dpr;
   paintBackground();
-  draw();
+  looks(draw);
   paintHalo();
 }
 
@@ -609,8 +613,8 @@ function frame() {
   for (const [k, w] of swings) if (t >= swingEnd(w)) swings.delete(k);
   particles = particles.filter((p) => t - p.t0 < p.life);
   confetti = confetti.filter((p) => t - p.t0 < p.life);
-  if (stats.on) { const a = performance.now(); draw(); stats.drawMs += performance.now() - a; stats.frames++; } // the ?stats overlay
-  else draw();
+  if (stats.on) { const a = performance.now(); looks(draw); stats.drawMs += performance.now() - a; stats.frames++; } // the ?stats overlay
+  else looks(draw);
   opts.onFrame?.(t);
   boardFrame(t); // the holiday background draws in the same frames
   // real animations at full rate; the idling (without reduced motion) and a tip's pulse at IDLE_FPS

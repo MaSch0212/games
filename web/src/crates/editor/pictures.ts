@@ -23,9 +23,10 @@ const thumbs = new Map<string, string>();
 /**
  * A picture of a level at its start, fitting about w × h CSS pixels (as a data URL, '' without canvas). In the theme
  * shown and in the looks of the day, a holiday's and Pim's outfit: called where Solid tracks it, it is drawn again when they change.
+ * `plain`: without them, as the editor shows the level.
  */
-export function levelPicture(rows: string[], w = 220, h = 160): string {
-  const today = holiday(), worn = wardrobe.worn(), scarf = today === 'christmas' && christmasDays(now());
+export function levelPicture(rows: string[], w = 220, h = 160, plain = false): string {
+  const today = plain ? null : holiday(), worn = plain ? null : wardrobe.worn(), scarf = today === 'christmas' && christmasDays(now());
   const key = `${theme()}|${today}|${worn}|${scarf}|${w}x${h}@${pixelRatio()}|${rows.join('\n')}`; // drawn at the screen's pixel density
   let url = thumbs.get(key);
   if (url === undefined) {

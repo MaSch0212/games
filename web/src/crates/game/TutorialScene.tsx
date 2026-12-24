@@ -16,7 +16,7 @@ export type Scene = { rows: string[]; moves: string };
  */
 export const RULES: Record<string, Scene[]> = {
   basic: [
-    { rows: ['#######', '#@ $ .#', '#######'], moves: 'rrr' }, // Push every box onto a dot.
+    { rows: ['#######', '#@ $ .#', '#######'], moves: 'rrr' }, // Push every box onto a target.
     { rows: ['#######', '#@$$..#', '#######'], moves: 'rr' }, // Only one box at a time: two in a row don't budge.
     { rows: ['#######', '#.$@  #', '#######'], moves: 'rr' }, // You can only push, never pull.
   ],
@@ -130,7 +130,7 @@ export function TutorialScene(props: { id: string; scene?: Scene; active: () => 
     createEffect(() => {
       if (!props.active()) { stop(); return; }
       if (r) return;
-      r = createRenderer(canvas, stage);
+      r = createRenderer(canvas, stage, { plain: true });
       restart();
       if (!reducedMotion) timer = window.setTimeout(tick, STEP_MS);
     });

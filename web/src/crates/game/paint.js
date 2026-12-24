@@ -40,7 +40,7 @@ function forgetGlows() { glows.clear(); glowPixels = 0; }
 function cached(key, cx, cy, half, paint, mode = glowMode) {
   const dpr = pixelRatio(), size = Math.ceil(2 * half * dpr);
   if (key === null || !size || mode === 'direct') { paint(); return; }
-  const id = `${key}|${size}|${dpr}`;
+  const id = `${key}|${size}|${dpr}|${DECO}`; // (plain help scenes run beside a dressed level)
   let pic = glows.get(id);
   if (pic === undefined) {
     if (glowPixels > 8e6) forgetGlows(); // about 32 MB: start over (sizes changed a lot)
@@ -104,7 +104,6 @@ export const room = () => R;
 // Christmas outfit comes with its scarf. Set before a level is drawn (the walls and floor are drawn once per level).
 let DECO = null, OUTFIT = null, SCARF = false;
 export function setDeco(holiday, outfit, scarf = false) {
-  if (DECO !== holiday) forgetGlows();
   DECO = holiday; OUTFIT = outfit; SCARF = scarf;
 }
 /** The holiday the board is decorated for, or null. */
