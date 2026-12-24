@@ -23,7 +23,7 @@ Left hand, upright: Undo and Tip stand at the left, More at the right. On its si
 below Back, the level and its numbers move to the right. Back stays at the top left.
 
 Arrow buttons (Crates only): the board gets a little smaller, nothing lies over it. Upright they stand in the corner of
-the hand; Tip above More and a tall Undo take the other side. On its side they stand below Tip and Undo, on the side of the
+the hand; Tip above More and a tall Undo (as low as More where the level has no Tip) take the other side. On its side they stand below Tip and Undo, on the side of the
 hand.
 
 ### Menu: drawer on touch, More on desktop
