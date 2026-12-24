@@ -390,7 +390,7 @@ export function Game(props: { level: GameLevel }) {
       again={<RestartTool name={t('restartShort')} restart={ask} disabled={session.won()} />}
       tools={<>
         <Show when={hasPull}>
-          <Tool icon="magnet" place="float" name={t('pull')} label={t('pullTitle')} keys="P" count={pulls()} kind={pullMode() ? 'magnet' : 'raised'} pressed={pullMode()} disabled={pulls() <= 0 || session.won()} sfx="toggle" onClick={togglePull} />
+          <Tool icon="magnet" place="float" name={t('pull')} label={t('pullTitle')} keys="P" count={pulls()} kind={pullMode() ? 'magnet' : 'raised'} pressed={pullMode()} disabled={pulls() <= 0 || session.won()} onClick={togglePull} />
         </Show>
         <Show when={!stuck()} fallback={<Tool icon="alert" name={t('stuckShort')} keys="T" kind="red" popup="dialog" expanded={note() === 'stuck'} sfx={note() === 'stuck' ? 'close' : 'open'} ref={setStuckBtn} onClick={() => toggleNote('stuck')} />}>
           <Show when={tipsAllowed() > 0}>

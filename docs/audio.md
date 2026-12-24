@@ -99,7 +99,7 @@ A new track needs its entry in `KEY_OF`.
 | `push`, 5 takes | A hollow box knocked, sliding on, set down | |
 | `bump`, 3 takes | A dull, short thud: a gentle "no" | |
 | `target` | The box set down, and a block with a chime over it | yes |
-| `pickup` (key, magnet) | Two quick chimes up: "got it" | yes |
+| `pickup` (key, magnet; all honey found in Hive) | Two quick chimes up: "got it" | yes |
 | `click` (lock, latch, belt; an empty cell in Hive) | A latch: click, clack | |
 | `teleport`, 2 takes | Drawn away: a breath through a hollow, higher in quickening pulses, and gone; as long as the jump on the board. No chimes (those mean success), no tap at the end (something dropped) | |
 | `zap` (a laser refuses the move), 2 takes | A crackle that thins out, and the knock of the box that stays | |

@@ -53,6 +53,7 @@ describe('interface sounds', () => {
     expect(uiSoundFor(html('<a href="/crates"><b>Crates</b></a>').querySelector('b'))).toBe('open');
     expect(uiSoundFor(html('<a data-sfx="close" href="/">Games</a>'))).toBe('close');
     expect(uiSoundFor(html('<button role="radio">Dark</button>'))).toBe('choose');
+    expect(uiSoundFor(html('<button role="menuitemradio" aria-checked="false">Not 3 stars</button>'))).toBe('choose');
     // a button is asked before its click has done anything, a checkbox has changed already
     expect(uiSoundFor(html('<button aria-pressed="false">Pull</button>'))).toBe('on');
     expect(uiSoundFor(html('<button aria-pressed="true">Pull</button>'))).toBe('off');

@@ -367,12 +367,12 @@ export function watchAudio() {
  * none (the games' own buttons: their actions make their own sounds).
  */
 export function uiSoundFor(target: EventTarget | null): Sfx | null {
-  const el = target instanceof Element ? target.closest('button, a[href], [role="radio"], [role="tab"], [role="switch"], summary, input[type="checkbox"], input[type="radio"]') : null;
+  const el = target instanceof Element ? target.closest('button, a[href], [role="radio"], [role="menuitemradio"], [role="tab"], [role="switch"], summary, input[type="checkbox"], input[type="radio"]') : null;
   if (!el || (el as HTMLButtonElement).disabled) return null;
   const own = el.closest<HTMLElement>('[data-sfx]')?.dataset.sfx;
   if (own) return own === 'none' ? null : (own as Sfx);
   const role = el.getAttribute('role');
-  if (role === 'radio' || role === 'tab') return 'choose';
+  if (role === 'radio' || role === 'menuitemradio' || role === 'tab') return 'choose';
   if (el instanceof HTMLInputElement) return el.type === 'radio' ? 'choose' : el.checked ? 'on' : 'off';
   const was = el.getAttribute(role === 'switch' || role === 'checkbox' ? 'aria-checked' : 'aria-pressed');
   if (was != null) return was === 'true' ? 'off' : 'on';
