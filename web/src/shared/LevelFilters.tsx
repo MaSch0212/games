@@ -1,11 +1,11 @@
-// The level filter of a game's overview: all levels, or only those still missing 3 stars, Flawless or Optimal. One
+// The level filter of a game's overview: all levels, or only the solved ones still missing 3 stars, Flawless or Optimal. One
 // choice at a time, kept in the address; the game says what each choice means for a level.
 import { useSearchParams } from '@solidjs/router';
 import { createI18n } from './i18n';
 
 const { t } = createI18n({
-  en: { filters: 'Filter', all: 'All', stars: 'Not 3 stars', flawless: 'Not Flawless', goStars: 'Go for 3 stars', goFlawless: 'Go for Flawless' },
-  de: { filters: 'Filter', all: 'Alle', stars: 'Nicht 3 Sterne', flawless: 'Nicht makellos', goStars: 'Ziel: 3 Sterne', goFlawless: 'Ziel: makellos' },
+  en: { filters: 'Filter', all: 'All levels', stars: 'Fewer than 3 stars', starsWhy: 'of those you have solved', goStars: 'Go for 3 stars', goFlawless: 'Go for Flawless' },
+  de: { filters: 'Filter', all: 'Alle Level', stars: 'Unter 3 Sternen', starsWhy: 'von deinen gelösten Leveln', goStars: 'Ziel: 3 Sterne', goFlawless: 'Ziel: makellos' },
 });
 export { t as filterText };
 
@@ -43,7 +43,7 @@ export const filterQuery = (mode: FilterMode = typeof location === 'undefined' ?
 
 /**
  * The filter, kept in the address (`?filter=…`), so a level opened from a filtered list, its way back and its "Next"
- * keep it. `missing(mode, level)`: whether a level still misses what `mode` asks for.
+ * keep it. `missing(mode, level)`: whether a solved level still misses what `mode` asks for.
  */
 export function createLevelFilters<L>(missing: (mode: Exclude<FilterMode, 'all'>, level: L) => boolean) {
   const [params, setParams] = useSearchParams();
@@ -52,7 +52,8 @@ export function createLevelFilters<L>(missing: (mode: Exclude<FilterMode, 'all'>
     state: { get show() { return show(); } },
     pick(mode: FilterMode) { setParams({ filter: mode === 'all' ? undefined : mode }, { replace: true, scroll: false }); },
     active: () => show() !== 'all',
-    passes: (level: L) => { const m = show(); return m === 'all' || missing(m, level); },
+    /** Whether `mode` (left out: the one chosen) shows a level. */
+    passes: (level: L, mode = show()) => mode === 'all' || missing(mode, level),
     /** '' or '?filter=…', for links. */
     query: () => filterQuery(show()),
   };

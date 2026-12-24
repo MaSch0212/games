@@ -23,7 +23,7 @@ const play = kept('crates');
 
 export const crates: HubGame = {
   id: 'crates', title: 'Crates', path: '/crates',
-  badges: { first: t('flawless'), second: t('optimal'), notSecond: t('hubNotOptimal'), goSecond: t('hubGoOptimal') },
+  badges: { first: t('flawless'), second: t('optimal'), notFirst: t('hubNotFlawless'), whyFirst: t('hubWhyFlawless'), notSecond: t('hubNotOptimal'), whySecond: t('hubWhyOptimal'), whyStars: t('hubWhyStars'), goSecond: t('hubGoOptimal') },
   done: save.isDone,
   result: (l) => (save.isDone(l) ? { stars: save.starsOf(l), tip: save.assisted(l.id), first: save.flawless(l.id), second: save.optimal(l.id) } : null),
   tier: (l) => ({ tier: l.tier, name: tr('label.', l.label) }),

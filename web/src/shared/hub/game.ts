@@ -41,8 +41,8 @@ export type HubGame = {
   mark?: string;
   /** '/crates' */
   path: string;
-  /** the names of the two badges; for the second, what the filter and Next up say */
-  badges: { first: string; second: string; notSecond: string; goSecond: string };
+  /** the names of the two badges; the filter's names for the solved levels without them, each with a line that says why; what Next up says for the second. `whyStars`: the same line for 3 stars, where the usual one is not enough */
+  badges: { first: string; second: string; notFirst: string; whyFirst: string; notSecond: string; whySecond: string; goSecond: string; whyStars?: string };
   done: (l: AnyLevel) => boolean;
   /** null: not solved yet */
   result: (l: AnyLevel) => LevelResult | null;

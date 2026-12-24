@@ -28,7 +28,7 @@ const [mine, setMine] = createSignal<OwnLevel[]>([
 
 const example: HubGame = {
   id: 'crates', title: 'Example', mark: 'Beta', path: '/dev/ui',
-  badges: { first: 'Flawless', second: 'Optimal', notSecond: 'Not Optimal', goSecond: 'Go for Optimal' },
+  badges: { first: 'Flawless', second: 'Optimal', notFirst: 'Not flawless yet', whyFirst: 'solved, but with an undo', notSecond: 'Not optimal yet', whySecond: 'solved, but not in the fewest moves', goSecond: 'Go for Optimal' },
   done: (l) => l.n <= DONE, result, tier: (l) => ({ tier: l.tier, name: TIERS[l.tier - 1] }), picture: () => '', missing: (goal, l) => (goal === 'stars' ? (result(l)?.stars ?? 0) < 3 : goal === 'flawless' ? !result(l)?.first : !result(l)?.second),
   levels: () => ({ list: () => LEVELS, state: () => 'ok', retry: () => {}, playable: (i) => i <= DONE, next: () => DONE, lesson: { is: (l) => l.n % 10 === 1, text: 'Teaches a clue' }, intro: { until: 30, text: 'All clues taught' } }),
   today: () => ({ waiting: true, solved: false, days: 5 }), refresh: () => {},
@@ -46,7 +46,7 @@ const example: HubGame = {
 export const HubExample = () => <HubPage game={example} />;
 
 export function HubParts() {
-  const filters = createLevelFilters<L>(example.missing);
+  const filters = createLevelFilters<L>((goal, l) => example.done(l) && example.missing(goal, l));
   const tile = { href: '/dev/ui', badges: example.badges };
   return (
     <>
@@ -65,7 +65,7 @@ export function HubParts() {
         <LevelTile n={7} {...tile} tier={{ tier: 5, name: 'Unfair', mark: 'unfair' }} />
         <LevelTile n={8} {...tile} tier={{ tier: 2, name: 'Medium' }} locked />
       </div>
-      <div class="ui-page-row"><LevelFilter hub={{ game: example, filters, go: () => {}, returned: false }} /></div>
+      <div class="ui-page-row"><LevelFilter hub={{ game: example, filters, go: () => {}, returned: false }} levels={LEVELS} every="every level of the campaign" /></div>
     </>
   );
 }

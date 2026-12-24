@@ -34,7 +34,7 @@ function asLeft(l: HiveLevel): HiveLevel {
 
 export const hive: HubGame = {
   id: 'hive', title: t('title'), mark: t('beta'), path: '/hive',
-  badges: { first: t('flawless'), second: t('swift'), notSecond: t('notSwift'), goSecond: t('goSwift') },
+  badges: { first: t('flawless'), second: t('swift'), notFirst: t('notFlawless'), whyFirst: t('whyFlawless'), notSecond: t('notSwift'), whySecond: t('whySwift'), goSecond: t('goSwift') },
   done: save.isDone,
   result: (l) => (save.isDone(l) ? { stars: save.starsOf(l), tip: save.assisted(l.id), first: save.flawless(l.id), second: save.swift(l.id) } : null),
   tier: (l) => ({ tier: l.tier, name: t('label.' + l.label), mark: l.unfair ? 'unfair' : l.extreme ? 'extreme' : undefined }),

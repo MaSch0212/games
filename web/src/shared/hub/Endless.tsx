@@ -47,7 +47,7 @@ function view<S>(hub: Hub, g: EndlessGame<S>): View {
   const wide = () => layout() === 'tablet-side' || layout() === 'desktop';
   const href = (l: { id: string }) => `${game.path}/endless/${l.id}${filterQuery(filters.state.show)}`;
   return {
-    corner: () => <Show when={layout() === 'phone-side' && all().length}><LevelFilter hub={hub} /></Show>,
+    corner: () => <Show when={layout() === 'phone-side' && all().length}><LevelFilter hub={hub} levels={all()} every={t('everyLevel')} /></Show>,
     aside: () => (
       <>
         <Card class="ui-new-level" label={t('newLevel')}>
@@ -69,7 +69,7 @@ function view<S>(hub: Hub, g: EndlessGame<S>): View {
     main: () => (
       <>
         <Show when={all().length} fallback={<StateCard mood="happy" title={t('empty')} text={t('emptyText')} />}>
-          <LevelList hub={hub} items={shown()} title={t('yours')}
+          <LevelList hub={hub} all={all()} every={t('everyLevel')} items={shown()} title={t('yours')}
             head={<Show when={filters.active()} fallback={all().length}>{shown().length === 1 ? hubText('matching1') : hubText('matching', { n: shown().length })}</Show>}>
             {({ level }) => <LevelTile n={level.n} href={href(level)} tier={game.tier(level)} badges={game.badges} result={game.result(level)} inPlay={game.inPlay?.(level)} />}
           </LevelList>

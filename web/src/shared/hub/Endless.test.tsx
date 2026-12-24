@@ -25,7 +25,7 @@ function open(levels: Level[] = [], first: EndlessOptions = start) {
     options: { features: { title: 'Features', items: [{ id: 'ice', name: 'Ice' }, { id: 'doors', name: 'Doors' }] }, sizes: ['Small', 'Large'], pictures: () => ({}) },
   };
   const game = {
-    path: '/crates', badges: { first: 'Flawless', second: 'Optimal', notSecond: 'Not optimal', goSecond: '' },
+    path: '/crates', badges: { first: 'Flawless', second: 'Optimal', notFirst: '', whyFirst: '', notSecond: '', whySecond: '', goSecond: '' },
     result: (l: Level) => (l.id === 'won' ? { stars: 3 } : null), tier: () => ({ tier: 1, name: 'Easy' }), done: (l: Level) => l.id === 'won',
   } as unknown as HubGame;
   let where = () => '';
@@ -56,7 +56,8 @@ test('the levels made so far, newest first; the filter leaves out the solved one
   const hrefs = () => screen.getAllByRole('link').map((a) => a.getAttribute('href'));
   await screen.findByText('Your levels');
   expect(hrefs()).toEqual(['/crates/endless/c', '/crates/endless/won', '/crates/endless/a']);
-  fireEvent.click(button('Not 3 stars'));
+  fireEvent.click(button('Filter: All levels'));
+  fireEvent.click(await screen.findByRole('menuitemradio', { name: /^Fewer than 3 stars/ }));
   await vi.waitFor(() => expect(hrefs()).toEqual(['/crates/endless/c?filter=stars', '/crates/endless/a?filter=stars'])); // the way back shows the same
 });
 

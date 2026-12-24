@@ -26,7 +26,7 @@ export function HubPage(props: { game: HubGame }) {
   usePageClass('hub', game.title);
   const { returned, settled } = useHubScroll(game.path);
   const location = useLocation(), navigate = useNavigate(), cameFrom = useCameFrom();
-  const filters = createLevelFilters<AnyLevel>(game.missing);
+  const filters = createLevelFilters<AnyLevel>((goal, l) => game.done(l) && game.missing(goal, l));
   const groups: Record<string, HubView[]> = { levels: [levelsView], challenges: game.challenges, endless: game.endless, workshop: game.workshop };
   const open = createMemo(() => location.hash.slice(1));
   const tab = createMemo(() => Object.keys(groups).find((g) => groups[g].some((v) => v.id === open())) ?? 'levels');

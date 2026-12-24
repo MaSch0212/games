@@ -74,7 +74,7 @@ const ENDLESS_OPTIONS: OptionsOf = {
   sizes: ['Small', 'Medium', 'Large'], cells: [{ id: 'hex', name: 'Hexagons' }, { id: 'oct', name: 'Octagons' }, { id: 'blocks', name: 'Blocks' }], pictures: () => ({}),
 };
 
-const BADGES = { first: 'Flawless', second: 'Optimal', notSecond: '', goSecond: '' };
+const BADGES = { first: 'Flawless', second: 'Optimal', notFirst: '', whyFirst: '', notSecond: '', whySecond: '', goSecond: '' };
 const HARD = { tier: 3, name: 'Hard' };
 /** A week with every state a day can have, today's on Thursday. */
 const WEEK: Day[] = (['solved', 'solved', 'open', 'open', 'none', 'locked', 'locked'] as const).map((state, index) => ({
@@ -323,7 +323,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       store: { options, setOptions, range, setRange, start: ENDLESS_START, list: () => list, random: () => null, generate: () => ({ promise: new Promise<null>(() => {}), cancel: () => {} }) },
       tiers: ['Easy', 'Medium', 'Hard', 'Expert', 'Master', 'Extreme'], options: ENDLESS_OPTIONS, hint: ([, to]) => (to > 5 ? 'Extreme uses all of them, whatever is chosen.' : undefined),
     });
-    const game = { path: '/dev/ui', badges: { first: 'Flawless', second: 'Optimal', notSecond: 'Not optimal', goSecond: '' }, result: (l: AnyLevel) => (l.n === 1 ? { stars: 3, first: true } : null), tier: (l: AnyLevel) => ({ tier: l.n, name: 'Easy' }) } as unknown as HubGame;
+    const game = { path: '/dev/ui', badges: { first: 'Flawless', second: 'Optimal', notFirst: 'Not flawless yet', whyFirst: 'solved, but with an undo', notSecond: 'Not optimal yet', whySecond: 'solved, but not in the fewest moves', goSecond: '' }, result: (l: AnyLevel) => (l.n === 1 ? { stars: 3, first: true } : null), tier: (l: AnyLevel) => ({ tier: l.n, name: 'Easy' }) } as unknown as HubGame;
     const hub: Hub = { game, filters: createLevelFilters<AnyLevel>((_goal, l) => l.n !== 1), go: () => {}, returned: true };
     const made = view.make(hub);
     return <div class="ui-page-cols"><div class="ui-page-stack">{made.aside!()}</div><div>{made.main()}</div></div>;

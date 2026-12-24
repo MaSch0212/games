@@ -194,14 +194,14 @@ export function Game(props: { level: GameLevel }) {
   // how others did: on the levels everyone plays
   const others = signInEnabled() && (level.mode === 'campaign' || level.mode === 'daily' || level.mode === 'holiday')
     ? useOthers(() => `/api/crates/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => t('resultsMoves', { n: r.moves ?? 0 }), badges: [t('flawless'), t('optimal')] }, sync) : undefined;
-  // a campaign level opened from a filtered overview (?filter=…): "Next" leads to the next open level that still passes
-  // the filter, keeping it (asked once the level is won: it may have opened the next one)
+  // a campaign level opened from a filtered overview (?filter=…): "Next" leads to the next solved level that passes the
+  // filter, keeping it
   const filter = filterIn(typeof location === 'undefined' ? '' : location.search);
   const nextIndex = () => {
     if (level.mode !== 'campaign') return -1;
     if (filter === 'all') return level.index + 1 < level.list.length ? level.index + 1 : -1;
     const { list, index } = level;
-    return list.findIndex((l, k) => k > index && (testing() || save.isPlayable(list, k)) && missing(filter, l));
+    return list.findIndex((l, k) => k > index && save.isDone(l) && missing(filter, l));
   };
   const last = () => (level.mode === 'holiday' ? !level.next : single || (level.mode === 'campaign' && nextIndex() < 0));
   const nextLabel = t(level.mode === 'endless' ? 'newLevel' : 'nextLevel');

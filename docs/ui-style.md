@@ -110,7 +110,7 @@ the game hands over its words, colours, pictures or a component for a slot.
 ## Motion
 
 - A button goes down in `--ui-t-press`. Menus, dialogs and messages come in `--ui-t-in`, rewards pop with `--ui-ease-pop`.
-- Where one of a row of buttons is chosen (a page's tabs, `Choice`, the filter of a list), the highlight slides from the last choice to the new one:
+- Where one of a row of buttons is chosen (a page's tabs, `Choice`), the highlight slides from the last choice to the new one:
   `slides()` in `web/src/shared/ui/slide.ts`. A new row of that kind uses it too.
 - Things in a list may come one after the other, 40 ms apart, no more than ten of them.
 - What moves by itself (Pim bobbing, a dot that waits) is small and slow, and never next to what has to be read.
@@ -414,7 +414,8 @@ own colour and a sign beside them. `text` puts a date in place of the number.
 
 ### `LevelList`
 
-Tiles under a filter that stays in sight, with the count at its right. Only the tiles in sight exist, so a list may hold thousands. Give it `next` and
+Tiles under a filter that stays in sight, with the count at its right. The filter (`LevelFilter`) is one button that names what is shown; its menu says in words
+what every choice shows and how many levels that is. Choosing one moves nothing: the cards above and the button stay where they are. Only the tiles in sight exist, so a list may hold thousands. Give it `next` and
 it shows a button that scrolls there while that level is out of sight.
 
 ### `BoardCard`

@@ -31,7 +31,7 @@ function shop(own: OwnLevel[], others: Other[] = [], more: Partial<Shop> = {}) {
 }
 /** Solved: only level o3, with 2 stars. */
 const game = (s: Shop): HubGame => ({
-  id: 'crates', title: 'Crates', path: '/crates', badges: { first: 'Flawless', second: 'Optimal', notSecond: 'Not Optimal', goSecond: 'Go for Optimal' },
+  id: 'crates', title: 'Crates', path: '/crates', badges: { first: 'Flawless', second: 'Optimal', notFirst: '', whyFirst: '', notSecond: '', whySecond: '', goSecond: 'Go for Optimal' },
   done: (l) => l.id === 'o3', result: (l) => (l.id === 'o3' ? { stars: 2 } : null), tier: (l) => ({ tier: l.tier, name: ['Easy', 'Medium', 'Hard', 'Expert', 'Master'][l.tier - 1] }), picture: () => '', missing: () => true,
   levels: () => ({ list: () => [], state: () => 'ok', retry: () => {}, playable: () => true, next: () => 0 }), today: () => null, refresh: () => {},
   challenges: [{ id: 'daily', name: 'Daily', make: () => ({ main: () => null }) }], endless: [{ id: 'endless', name: 'Endless', make: () => ({ main: () => null }) }],

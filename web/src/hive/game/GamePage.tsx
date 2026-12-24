@@ -12,12 +12,12 @@ import { save } from '../state/save';
 import { Game } from './Game';
 
 /**
- * The level after level i: the next one, or opened from a filtered overview (?filter=…) the next open one that still
+ * The level after level i: the next one, or opened from a filtered overview (?filter=…) the next solved one that
  * passes the filter; -1 for none.
  */
 function nextIndex(i: number, filter = filterIn(location.search)) {
   if (filter === 'all') return i + 1 < LEVELS.length ? i + 1 : -1;
-  return LEVELS.findIndex((l, k) => k > i && (testing() || save.isPlayable(LEVELS, k)) && missing(filter, l));
+  return LEVELS.findIndex((l, k) => k > i && save.isDone(l) && missing(filter, l));
 }
 
 export function GamePage() {

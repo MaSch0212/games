@@ -2,7 +2,7 @@ import { createI18n } from '../i18n';
 
 export const { t } = createI18n({
   en: {
-    difficulty: 'Difficulty', easiest: 'Easiest new level', hardest: 'Hardest new level', newLevel: 'New level', options: 'Options', changed: 'changed', reset: 'Reset',
+    difficulty: 'Difficulty', easiest: 'Easiest new level', hardest: 'Hardest new level', newLevel: 'New level', everyLevel: 'every level made here', options: 'Options', changed: 'changed', reset: 'Reset',
     yours: 'Your levels', checked: 'Every new level is checked, so it can always be solved.',
     empty: 'No levels yet', emptyText: 'Choose how hard they may be and press New level. Every level stays here, so you can play it again.',
     making: 'Making a level…', makingText: 'Every level is checked for a solution first.', cancel: 'Cancel',
@@ -14,7 +14,7 @@ export const { t } = createI18n({
     anySize: 'any size', without: 'without {list}', only: 'only {list}', onlyN: 'only {k} of {n}', plain: 'plain levels',
   },
   de: {
-    difficulty: 'Schwierigkeit', easiest: 'Leichtestes neues Level', hardest: 'Schwerstes neues Level', newLevel: 'Neues Level', options: 'Optionen', changed: 'geändert', reset: 'Zurücksetzen',
+    difficulty: 'Schwierigkeit', easiest: 'Leichtestes neues Level', hardest: 'Schwerstes neues Level', newLevel: 'Neues Level', everyLevel: 'jedes hier erstellte Level', options: 'Optionen', changed: 'geändert', reset: 'Zurücksetzen',
     yours: 'Deine Level', checked: 'Jedes neue Level wird geprüft und ist immer lösbar.',
     empty: 'Noch keine Level', emptyText: 'Wähle, wie schwer sie sein dürfen, und tippe auf „Neues Level“. Jedes Level bleibt hier, du kannst es also noch einmal spielen.',
     making: 'Baue ein Level…', makingText: 'Jedes Level wird zuerst auf eine Lösung geprüft.', cancel: 'Abbrechen',

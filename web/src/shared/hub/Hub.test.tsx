@@ -16,7 +16,7 @@ function game(results: Record<string, LevelResult>, more: Partial<HubGame> = {},
   const next = LEVELS.findIndex((l) => !results[l.id]);
   return {
     id: 'crates', title: 'Crates', path: '/crates',
-    badges: { first: 'Flawless', second: 'Optimal', notSecond: 'Not Optimal', goSecond: 'Go for Optimal' },
+    badges: { first: 'Flawless', second: 'Optimal', notFirst: 'Not flawless yet', whyFirst: 'solved, but with an undo', notSecond: 'Not optimal yet', whySecond: 'solved, but not in the fewest moves', goSecond: 'Go for Optimal' },
     done: (l) => !!results[l.id], result: (l) => results[l.id] ?? null, tier: (l) => ({ tier: l.tier, name: `Tier ${l.tier}` }), picture: () => '',
     missing: (goal, l) => { const r = results[l.id]; return goal === 'stars' ? (r?.stars ?? 0) < 3 : goal === 'flawless' ? !r?.first : !r?.second; },
     levels: () => ({ list: () => (state() === 'ok' ? LEVELS : []), state, retry, playable: (i) => i <= (next < 0 ? 99 : next), next: () => (next < 0 ? LEVELS.length : next) }),
@@ -47,13 +47,29 @@ test('solved levels, the next one and the locked ones look different, and only t
   expect(screen.getByRole('link', { name: /^Next up: Level 3/ }).getAttribute('href')).toBe('/crates/level/3');
 });
 
-test('a filter shows only the levels it asks for that can be played, stays in the address, and hides the cards on a phone', async () => {
+const filter = async (now: string | RegExp, to: RegExp) => { fireEvent.click(screen.getByRole('button', { name: now })); fireEvent.click(await screen.findByRole('menuitemradio', { name: to })); };
+
+test('the filter says in words what each choice shows and how many levels that is', async () => {
+  await open(game({ l1: ok, l2: { stars: 2 }, l3: { stars: 3, first: true } }));
+  fireEvent.click(screen.getByRole('button', { name: 'Filter: All levels' }));
+  await screen.findByRole('menu');
+  const rows = screen.getAllByRole('menuitemradio').map((r) => [r.querySelector('strong')!.textContent, r.querySelector('small')!.textContent, r.querySelector('.ui-menu-hint')!.textContent]);
+  expect(rows).toEqual([
+    ['All levels', 'every level of the campaign', '12'],
+    ['Fewer than 3 stars', 'of those you have solved', '1'],
+    ['Not flawless yet', 'solved, but with an undo', '1'],
+    ['Not optimal yet', 'solved, but not in the fewest moves', '2'],
+  ]);
+});
+
+test('a filter shows only the solved levels it asks for, stays in the address, and the cards stay', async () => {
   await open(game({ l1: ok, l2: { stars: 2 } }));
-  fireEvent.click(screen.getByRole('button', { name: 'Not Optimal' }));
-  await waitFor(() => expect(tiles()).toEqual(['done', 'next']));
+  await filter('Filter: All levels', /^Not optimal yet/);
+  await waitFor(() => expect(tiles()).toEqual(['done']));
   expect(window.location.search).toBe('?filter=optimal');
-  expect(screen.getByText('2 levels')).toBeTruthy();
-  expect(document.querySelector('.ui-level-card')).toBeNull();
+  expect(screen.getByText('1 level')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Filter: Not optimal yet' })).toBeTruthy();
+  expect(document.querySelector('.ui-level-card')).not.toBeNull();
   expect(document.querySelector<HTMLAnchorElement>('.ui-level')!.getAttribute('href')).toBe('/crates/level/2?filter=optimal');
 });
 
@@ -106,7 +122,7 @@ test('the introduction ends with a line, which a filter takes away', async () =>
   const made = g.levels();
   await open({ ...g, levels: () => ({ ...made, intro: { until: 4, text: 'All clues taught' } }) });
   expect(screen.getByText('All clues taught')).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Not Optimal' }));
+  await filter('Filter: All levels', /^Not optimal yet/);
   await waitFor(() => expect(screen.queryByText('All clues taught')).toBeNull());
 });
 

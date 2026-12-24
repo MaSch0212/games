@@ -38,13 +38,12 @@ function levels(hub: Hub) {
   const { game, filters } = hub, source = game.levels();
   const list = source.list;
   const up = createMemo(() => nextUpOf(list(), game.done, source.next(), game.missing));
-  const shown = createMemo(() => list().map((level, i) => ({ level, i })).filter(({ level, i }) => !filters.active() || (source.playable(i) && filters.passes(level))));
+  const shown = createMemo(() => list().map((level, i) => ({ level, i })).filter(({ level }) => filters.passes(level)));
   const totals = createMemo(() => {
     let solved = 0, stars = 0, first = 0, both = 0;
     for (const l of list()) { const r = game.result(l); if (!r) continue; solved++; stars += r.stars; first += r.first ? 1 : 0; both += r.second ? 1 : 0; }
     return { solved, stars, first, second: both };
   });
-  const upright = () => layout() === 'phone' || layout() === 'tablet';
   const href = (i: number) => `${game.path}/level/${i + 1}${filterQuery(filters.state.show)}`;
   const NextUp = () => (
     <Show when={up()}>
@@ -82,15 +81,12 @@ function levels(hub: Hub) {
     );
   };
   return {
-    corner: () => <Show when={layout() === 'phone-side'}><LevelFilter hub={hub} /></Show>,
-    // upright, a filter leaves the matching levels alone on the page
-    aside: () => (
-      <Show when={list().length && !(upright() && filters.active())}><Aside /></Show>
-    ),
+    corner: () => <Show when={layout() === 'phone-side'}><LevelFilter hub={hub} levels={list()} every={t('everyLevel')} /></Show>,
+    aside: () => <Show when={list().length}><Aside /></Show>,
     main: () => (
       <Loading when={source.state() === 'loading'} label={t('loading')} shapes={<><Skeleton height={44} width="60%" /><Skeleton height={320} /></>}>
         <Show when={source.state() === 'ok'} fallback={<StateCard mood="shocked" failed title={t('failed')} text={t('failedText')} action={{ name: t('again'), icon: 'rotate-ccw', onClick: source.retry }} />}>
-          <LevelList hub={hub} items={shown()} next={up()?.i} split={source.intro} openAtNext
+          <LevelList hub={hub} all={list()} every={t('everyLevel')} items={shown()} next={up()?.i} split={source.intro} openAtNext
             head={<Show when={!filters.active()} fallback={shown().length === 1 ? t('matching1') : t('matching', { n: count(shown().length) })}><span title={t('ofLabel', { n: count(totals().solved), total: count(list().length) })}><strong>{count(totals().solved)}</strong> {t('of', { n: '', total: count(list().length) }).trim()}</span></Show>}>
             {({ level, i }) => (
               <LevelTile n={i + 1} href={href(i)} tier={game.tier(level)} badges={game.badges} result={game.result(level)} locked={!source.playable(i)} next={i === up()?.i}

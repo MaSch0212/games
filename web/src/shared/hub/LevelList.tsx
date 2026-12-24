@@ -5,40 +5,53 @@ import { calm } from '../motion';
 import { Icon } from '../Icon';
 import { layout } from '../layout';
 import { filterText, type FilterMode } from '../LevelFilters';
+import { Button } from '../ui/Button';
+import { Menu, MenuItem } from '../ui/Menu';
 import { Pim } from '../ui/Pim';
-import { slides } from '../ui/slide';
 import { StateCard } from '../ui/StateCard';
 import { VirtualGrid, type GridPlace } from '../VirtualGrid';
 import type { AnyLevel, Hub } from './game';
-import { t } from './strings';
+import { count, t } from './strings';
 import './level-list.css';
 
 const ICONS: [FilterMode, string][] = [['all', 'layout-grid'], ['stars', 'star'], ['flawless', 'badge-check'], ['optimal', 'badge-star']];
 
-/** All levels, or only those still without 3 stars or a badge. The chosen one also shows its name when that is "All". */
-export function LevelFilter(props: { hub: Hub }) {
-  const name = (m: FilterMode) => (m === 'optimal' ? props.hub.game.badges.notSecond : filterText(m));
-  let box!: HTMLDivElement;
-  slides(() => box, () => props.hub.filters.state.show, '[aria-pressed="true"]');
+/** One button that names what the list shows; its menu says what every choice shows and how many levels that is. `every`: the line for all of them. */
+export function LevelFilter(props: { hub: Hub; levels: AnyLevel[]; every: string }) {
+  const [open, setOpen] = createSignal<HTMLElement | null>(null);
+  let button!: HTMLElement;
+  const filters = () => props.hub.filters, now = () => filters().state.show;
+  const name = (m: FilterMode) => (m === 'optimal' ? props.hub.game.badges.notSecond : m === 'flawless' ? props.hub.game.badges.notFirst : filterText(m));
+  const why = (m: FilterMode) => { const b = props.hub.game.badges; return m === 'all' ? props.every : m === 'stars' ? b.whyStars ?? filterText('starsWhy') : m === 'flawless' ? b.whyFirst : b.whySecond; };
   return (
-    <div class="ui-filter" ref={box} role="group" aria-label={filterText('filters')}>
-      <For each={ICONS}>{([m, icon]) => (
-        <button type="button" aria-pressed={props.hub.filters.state.show === m ? 'true' : 'false'} aria-label={name(m)} title={name(m)} onClick={() => props.hub.filters.pick(m)}>
-          <Icon name={icon} class="ui-i" /><Show when={m === 'all'}><span>{name(m)}</span></Show>
-        </button>
-      )}</For>
-    </div>
+    <>
+      <Button class={`ui-filter ${filters().active() ? 'ui-filter-on' : ''}`.trim()} ref={(el) => (button = el)} icon={ICONS.find(([m]) => m === now())![1]} popup="menu" expanded={!!open()} sfx="open"
+        label={`${filterText('filters')}: ${name(now())}`} onClick={() => setOpen(open() ? null : button)}>
+        <span>{name(now())}</span><Icon name="chevron-down" class="ui-i" />
+      </Button>
+      <Show when={open()}>
+        {(anchor) => (
+          <Menu anchor={anchor()} label={filterText('filters')} class="ui-filter-menu" width={320} onClose={() => setOpen(null)}>
+            <For each={ICONS}>{([m, icon]) => (
+              <MenuItem icon={icon} checked={m === now()} hint={count(props.levels.filter((l) => filters().passes(l, m)).length)} onClick={() => filters().pick(m)}>
+                <span class="ui-filter-what"><strong>{name(m)}</strong> <small>{why(m)}</small></span>
+              </MenuItem>
+            )}</For>
+          </Menu>
+        )}
+      </Show>
+    </>
   );
 }
 
 export type Item = { level: AnyLevel; i: number };
 
 /**
- * `next`: the place in the whole list of the level to play next; `split`: the first so many are an introduction, a line ends it.
+ * `all`, `every`: for the filter; `next`: the place in the whole list of the level to play next; `split`: the first so many are an introduction, a line ends it.
  * `head`: what stands beside the filter (the count); `openAtNext`: starts there when the list stands beside the page's first card.
  */
-export function LevelList(props: { hub: Hub; items: Item[]; next?: number; split?: { until: number; text: string }; head: JSX.Element; title?: string; openAtNext?: boolean; children: (x: Item) => JSX.Element }) {
-  let head!: HTMLDivElement;
+export function LevelList(props: { hub: Hub; all: AnyLevel[]; every: string; items: Item[]; next?: number; split?: { until: number; text: string }; head: JSX.Element; title?: string; openAtNext?: boolean; children: (x: Item) => JSX.Element }) {
+  let head!: HTMLDivElement, list!: HTMLElement;
   const places: (GridPlace | undefined)[] = [];
   const [stuck, setStuck] = createSignal(false); // the filter's row stays while the list goes by under it
   const [away, setAway] = createSignal<'up' | 'down' | null>(null);
@@ -62,6 +75,11 @@ export function LevelList(props: { hub: Hub; items: Item[]; next?: number; split
     const s = spot(), f = free();
     if (s) scrollBy({ top: s.top - f.top - (third ? 2 * s.row : (f.bottom - f.top - s.height) / 2), behavior });
   };
+  /** Another filter: where the page is scrolled into the list, that starts at its top again, and the filter stays where it is on the screen. */
+  createEffect(on(() => props.hub.filters.state.show, () => {
+    const top = list.getBoundingClientRect().top - (head.offsetHeight ? parseFloat(getComputedStyle(head).top) || 0 : free().top + 8);
+    if (top < 0) scrollBy({ top, behavior: 'instant' });
+  }, { defer: true }));
   onMount(() => {
     let frame = 0;
     const soon = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(look); };
@@ -73,10 +91,10 @@ export function LevelList(props: { hub: Hub; items: Item[]; next?: number; split
   });
   const Grid = (p: { items: Item[]; n: number; id?: string }) => <VirtualGrid id={p.id} class="ui-levels" items={p.items} place={(f) => { places[p.n] = f; }}>{props.children}</VirtualGrid>;
   return (
-    <section class="ui-list" aria-label={props.title ?? t('levels')}>
+    <section class="ui-list" classList={{ 'ui-list-some': props.hub.filters.active() }} ref={list} aria-label={props.title ?? t('levels')}>
       <div class="ui-list-head" classList={{ 'ui-list-stuck': stuck() }} ref={head}>
         <Show when={props.title}><h2>{props.title}</h2></Show>
-        <Show when={layout() !== 'phone-side'}><LevelFilter hub={props.hub} /></Show>
+        <Show when={layout() !== 'phone-side'}><LevelFilter hub={props.hub} levels={props.all} every={props.every} /></Show>
         <span class="ui-list-count">{props.head}</span>
       </div>
       <Show when={props.items.length} fallback={

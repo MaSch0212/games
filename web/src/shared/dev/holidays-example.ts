@@ -17,7 +17,7 @@ export const exampleSet = (h: HolidayId) => SETS.find((s) => s.holiday === h)!;
 /** Halloween is all solved; of the others every fifth level is open. */
 const done = (l: BoardLevel) => l.day < EXAMPLE_DAY && (l.id.startsWith('halloween') || l.n % 5 !== 4);
 export const exampleGame = {
-  id: 'example', title: 'Example', path: '/dev/ui', badges: { first: 'Flawless', second: 'Optimal', notSecond: '', goSecond: '' }, done,
+  id: 'example', title: 'Example', path: '/dev/ui', badges: { first: 'Flawless', second: 'Optimal', notFirst: '', whyFirst: '', notSecond: '', whySecond: '', goSecond: '' }, done,
   result: (l: BoardLevel) => (done(l) ? { stars: 1 + (l.n % 3), tip: l.n % 7 === 0, first: l.n % 3 === 2, second: l.n % 6 === 5 } : null),
   tier: (l: BoardLevel) => ({ tier: 2 + (l.n % 4), name: ['Medium', 'Hard', 'Expert', 'Master'][l.n % 4] }), picture: () => '',
 } as unknown as HubGame;
