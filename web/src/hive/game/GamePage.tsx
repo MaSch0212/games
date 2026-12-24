@@ -1,5 +1,6 @@
 // A campaign level by number. A level that is not open yet leads to the next one to play.
 import { useNavigate, useParams } from '@solidjs/router';
+import { useNext } from '../../shared/back';
 import { createMemo, Show } from 'solid-js';
 import { filterIn, filterQuery } from '../../shared/LevelFilters';
 import { usePageClass } from '../../shared/page';
@@ -23,7 +24,7 @@ export function GamePage() {
   const filter = filterIn(location.search);
   usePageClass('game', t('title'));
   const params = useParams();
-  const navigate = useNavigate();
+  const navigate = useNavigate(), toNext = useNext();
   const index = createMemo(() => {
     const n = Number(params.n);
     const i = Number.isInteger(n) && n >= 1 && n <= LEVELS.length && (testing() || save.isPlayable(LEVELS, n - 1)) ? n - 1 : save.nextUp(LEVELS);
@@ -34,7 +35,7 @@ export function GamePage() {
     <Show when={{ i: index() }} keyed>
       {({ i }) => (
         <Game def={LEVELS[i]} kind={t('level')} num={String(i + 1)} campaign
-          onNext={i < LEVELS.length - 1 ? () => { const k = nextIndex(i, filter); navigate(k >= 0 ? `/hive/level/${k + 1}${filterQuery(filter)}` : `/hive${filterQuery(filter)}`); } : undefined} />
+          onNext={i < LEVELS.length - 1 ? () => { const k = nextIndex(i, filter); if (k >= 0) toNext(`/hive/level/${k + 1}${filterQuery(filter)}`); else navigate(`/hive${filterQuery(filter)}`); } : undefined} />
       )}
     </Show>
   );

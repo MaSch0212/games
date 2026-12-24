@@ -108,7 +108,7 @@ function Inside(props: PlayMenuProps & { back: BackTo; onLeave?: (e: MouseEvent)
 export function PlayMenu(props: PlayMenuProps & { anchor: HTMLElement; back: BackTo; onLeave?: (e: MouseEvent) => void; level: PlayLevel; onClose: () => void }) {
   const [turned, setTurned] = createSignal(false);
   return (
-    <Show when={playLayout() === 'desktop'} fallback={<Drawer label={t('more')} class="ui-more-drawer" opener={props.anchor} onClose={props.onClose}><Inside {...props} turned={turned()} onTurn={setTurned} /></Drawer>}>
+    <Show when={playLayout() === 'desktop'} fallback={<Drawer label={t('more')} class="ui-more-drawer" through=".ui-play-back a" opener={props.anchor} onClose={props.onClose}><Inside {...props} turned={turned()} onTurn={setTurned} /></Drawer>}>
       <Menu role="dialog" anchor={props.anchor} label={t('more')} width={turned() ? 380 : 318} veil={false} class="ui-more-menu" onClose={props.onClose}><Inside {...props} turned={turned()} onTurn={setTurned} /></Menu>
     </Show>
   );

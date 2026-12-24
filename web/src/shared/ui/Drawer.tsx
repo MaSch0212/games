@@ -13,7 +13,7 @@ import './drawer.css';
 
 const { t } = createI18n({ en: { close: 'Close' }, de: { close: 'Schließen' } });
 
-type DrawerProps = { label: string; class?: string; opener?: HTMLElement; onClose: () => void; children: JSX.Element };
+type DrawerProps = { label: string; class?: string; opener?: HTMLElement; /** what stays in reach behind the veil (a selector): a tap on it closes the drawer and reaches it */ through?: string; onClose: () => void; children: JSX.Element };
 const FAR = 80; // px: dragged this far down it closes
 
 function Body(props: DrawerProps) {
@@ -31,9 +31,15 @@ function Body(props: DrawerProps) {
     if (far) dismiss(overlay); else setPull(0);
   };
   const tap = () => { if (dragged) dragged = false; else dismiss(overlay); }; // the click that ends a drag is none
+  const beside = (e: MouseEvent) => {
+    const el = props.through ? document.querySelector<HTMLElement>(props.through) : null, r = el?.getBoundingClientRect();
+    if (!r || e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) { dismiss(overlay); return; }
+    props.onClose();
+    el!.click(); // (its own sound)
+  };
   return (
     <>
-      <div class="ui-veil ui-drawer-veil" ref={veil} onClick={() => dismiss(overlay)} />
+      <div class="ui-veil ui-drawer-veil" ref={veil} onClick={beside} />
       <div class={`ui-drawer ${leftHanded() ? 'ui-drawer-left' : ''} ${props.class ?? ''}`.trim()} ref={el} role="dialog" aria-modal="true" aria-label={props.label} tabIndex={-1}
         style={{ transform: pull() ? `translateY(${pull()}px)` : undefined }}>
         <Show when={playLayout() !== 'phone-side'}><button type="button" class="ui-drawer-grip" aria-label={t('close')} data-sfx="none" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onClick={tap}><i /></button></Show>

@@ -32,6 +32,14 @@ export function dismiss(o: Pick<Overlay, 'onClose'>) {
   o.onClose();
 }
 
+/** Closes the one on top of everything, for the browser's way back; whether there was one that can be closed. */
+export function dismissTop() {
+  const top = stack.at(-1);
+  if (!top?.onClose) return false;
+  dismiss(top);
+  return true;
+}
+
 /** Closes all that can be closed, the top one first and without a sound: a link over them leads to another page. */
 export function closeAll() {
   for (const o of [...stack].reverse()) if (stack.includes(o)) o.onClose?.();

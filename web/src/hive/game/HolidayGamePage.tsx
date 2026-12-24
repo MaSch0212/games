@@ -1,5 +1,6 @@
 // A holiday level by its id. One whose day has not come yet (or that is unknown) leads back to the holidays.
 import { useNavigate, useParams } from '@solidjs/router';
+import { useNext } from '../../shared/back';
 import { now } from '../../shared/holiday';
 import { asked, PlayLoad } from '../../shared/play/PlayLoad';
 import { usePageClass } from '../../shared/page';
@@ -14,7 +15,7 @@ const back = () => ({ href: '/hive#holidays', label: t('viewHolidays') });
 export function HolidayGamePage() {
   usePageClass('game', t('title'));
   const params = useParams();
-  const navigate = useNavigate();
+  const navigate = useNavigate(), toNext = useNext();
   const today = () => localToday(now());
   const load = async (id: string) => {
     const l = await asked(findHolidayLevel(id), holidayState);
@@ -27,7 +28,7 @@ export function HolidayGamePage() {
         const next = nextHolidayLevel(l, testing() ? '9999-12-31' : today());
         return (
           <Game def={l} kind={t('holiday.' + l.holiday)} num={String(l.n)} by={String(l.year)} back={back()}
-            onNext={next ? () => navigate(`/hive/holiday/${next.id}`) : undefined} />
+            onNext={next ? () => toNext(`/hive/holiday/${next.id}`) : undefined} />
         );
       }}
     </PlayLoad>
