@@ -1,0 +1,104 @@
+# Jewels: a match-three game (design)
+
+Status: decided by the builder, 2026-12-25. The owner asked for the game to be built without questions; every call below
+is the builder's unless marked (owner).
+
+## Intent
+
+A fourth game beside Crates, Bubbles and Hive (owner): swap jewels to line up three, with puzzles, a calm Zen mode, a
+Rush mode, a mode played by turning jewels instead of swapping them, and a level generator. It gets everything
+`docs/game-frame.md` describes and ships as Beta.
+
+It is a game in the match-three genre, not a copy of one. The rules of the genre are used; names, jewels, colours, art,
+animations, levels and texts are our own.
+
+## Anti-goals
+
+- Looking like another match-three game: no other game's jewel set, palette, board frame, mode names, announcer words
+  or sounds. No other game's name in text, code or data.
+- A level that cannot be won. Every shipped or served level carries a solution that a test replays.
+- Two jewels that only their colour tells apart.
+
+## The jewels
+
+Seven, drawn on the canvas in the app's glossy, rounded style, each a silhouette of its own:
+
+| Char | Id | Shape | Colour |
+|---|---|---|---|
+| `a` | petal | five-petalled flower | raspberry |
+| `b` | drop | teardrop | apricot |
+| `c` | leaf | pointed leaf, tilted | lime |
+| `d` | shell | ribbed fan | turquoise |
+| `e` | moon | crescent | cobalt |
+| `f` | spark | four-pointed star | lilac |
+| `g` | cloud | three-lobed cloud | cream |
+
+## Rules
+
+- A board is up to 9 × 9 cells, 8 × 8 as a rule; a position can be a gap. Jewels fall straight down, new ones come from
+  above. The refill is drawn from the state's own seeded generator, so a level plays the same from the same moves.
+- **Swap**: two neighbours change places if that makes a line of three or more; otherwise they swing back, at no cost.
+- **Turn** (levels and the mode Whirl): a block of 2 × 2 turns clockwise. A turn is always allowed and always costs a move.
+- **Cascade**: each step after the first multiplies the points of its lines.
+- **Special jewels**, made where the line was made:
+
+| Made by | Name | What it does when cleared |
+|---|---|---|
+| 4 in a line | Ember | clears the 3 × 3 around it |
+| 5 in an L or T | Beacon | clears its row and its column |
+| 5 in a line | Prism | swapped with a jewel: clears every jewel of that colour |
+| 6 or more | Aurora | clears three rows and three columns |
+
+  Swapping two special jewels fires both together, stronger than one after the other. A special jewel hit by another
+  one fires too.
+- **No move left**: a level shuffles the board (seeded, free); Classic ends.
+
+## Levels
+
+A level has a number of moves and one goal or two:
+
+| Goal | Won when |
+|---|---|
+| points | the points are reached |
+| collect | so many jewels of the named colours are cleared |
+| frost | every frosted cell was cleared upon (one or two layers) |
+| keys | every key has fallen out at the bottom |
+| puzzle | the board is empty: nothing is refilled, the moves are exact |
+
+Obstacles: **chain** (the jewel cannot be moved until it is in a line), **stone** (fills a cell, breaks beside a line,
+one to three hits), **fuse** (a jewel that counts down each move and loses the level at 0). Each is introduced alone.
+
+Stars by points (three lines, as in Bubbles), moves left count as points. Flawless: three stars without undo. Optimal:
+won within the solver's number of moves (`par`).
+
+The generator draws a shape, obstacles and a goal for a tier, a solver plays it, and the level is kept when the solver
+wins and its spread of results fits the tier. Moves, star lines and `par` come from what the solver measured. Puzzle
+levels are searched exhaustively, so `par` is exact there.
+
+## Modes
+
+| Mode | Where | What | Board value |
+|---|---|---|---|
+| Classic | Endless tab | until no move is left; the multiplier grows with the points | best run, points |
+| Zen | Endless tab | never ends, there is always a move, the board is kept | points of all days |
+| Rush | Challenges tab | 60 seconds; time jewels add some; quick lines raise a multiplier | best run, points |
+| Whirl | Challenges tab | played by turning; fuses fall in, the run ends when one reaches 0 | best run, points |
+
+The Endless tab also has generated levels, as in the other games.
+
+## Around it
+
+Campaign, daily and holiday levels, Workshop with editor and sharing, synced progress, results, leaderboard (weighted as
+Bubbles: the other casual game), achievements, help with playing scenes, sounds from the existing set, Pim beside the
+board (happy at a cascade, shocked when moves run out), light and dark, reduced motion, English and German.
+
+## Left out
+
+- An entry in What's new: `AGENTS.md` wants the owner asked first.
+- New sound files and music: the existing set covers it (`docs/audio.md`), Jewels plays Bubbles' track.
+
+## Approaches weighed
+
+1. **Copy Bubbles' folder and change it**: fast, but leaves two diverging copies of the arcade and pages.
+2. **Own core and renderer, shared frame, moving to `shared/` what both need** (chosen): `docs/ui-style.md` asks for it.
+3. **A generic engine for all casual games**: nothing asks for it.
