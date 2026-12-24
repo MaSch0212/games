@@ -22,7 +22,7 @@ export function SeasonCard(props: {
   return (
     <div class="ui-season-box" data-holiday={props.holiday}>
       <Show when={props.href !== undefined} fallback={
-        <button type="button" class={`ui-card ui-card-link ${cls()}`} aria-pressed={props.chosen} aria-haspopup={props.popup ? 'dialog' : undefined} data-sfx={props.sfx} onClick={(e) => props.onClick?.(e)}>{inside()}</button>
+        <button type="button" class={`ui-card ui-card-link ${cls()}`} aria-pressed={props.chosen} aria-haspopup={props.popup ? 'dialog' : undefined} data-sfx={props.sfx ?? (props.chosen === undefined ? undefined : 'choose')} onClick={(e) => props.onClick?.(e)}>{inside()}</button>
       }>
         <Card class={cls()} href={props.href}>{inside()}</Card>
       </Show>

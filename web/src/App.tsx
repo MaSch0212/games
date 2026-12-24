@@ -65,6 +65,8 @@ function FormerAddress() {
 const AdminStatsPage = lazy(() => import('./stats/AdminStatsPage'));
 // dev only: every shared part in all its states
 const UiPage = import.meta.env.DEV ? lazy(() => import('./shared/dev/UiPage')) : null;
+// dev only: every sound and where it is used
+const SoundsPage = import.meta.env.DEV ? lazy(() => import('./shared/dev/SoundsPage')) : null;
 // dev only: the test pack, 50 generated levels to judge the difficulty by playing (left out of production builds)
 const HiveTryPage = import.meta.env.DEV ? lazy(() => import('./hive/dev/TryPage')) : null;
 export function App() {
@@ -127,6 +129,7 @@ export function App() {
         <Route path="/jewels/lanterns" component={JewelsLanternsPage} />
         {HiveTryPage && <Route path={['/hive/try', '/hive/try/:n']} component={HiveTryPage} />}
         {UiPage && <Route path="/dev/ui" component={UiPage} />}
+        {SoundsPage && <Route path="/dev/sounds" component={SoundsPage} />}
         <Route path="*" component={() => <Navigate href="/" />} />
       </Router>
     </>

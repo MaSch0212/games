@@ -1,0 +1,19 @@
+/* The development page /dev/sounds. */
+.ui-sounds { max-width: 1200px; margin: 0 auto; padding: 20px; box-sizing: border-box; color: var(--ui-text); }
+.ui-sounds h1 { margin: 0; font-size: var(--ui-f-page); font-weight: 800; }
+.ui-sounds h2 { margin: var(--ui-s6) 0 var(--ui-s3); font-size: var(--ui-f-dialog); }
+.ui-sounds-title { display: flex; align-items: center; gap: var(--ui-s4); margin-bottom: var(--ui-s5); }
+.ui-sounds-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: var(--ui-s4) var(--ui-s6); align-items: center; }
+.ui-sounds-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: var(--ui-s4); align-items: start; }
+.ui-sounds-one { padding: var(--ui-s4); }
+.ui-sounds-head { display: flex; align-items: center; gap: var(--ui-s3); font-weight: 600; }
+.ui-sounds small { display: block; font-size: var(--ui-f-small); font-weight: 500; color: var(--ui-muted); }
+.ui-sounds-uses { list-style: none; margin: var(--ui-s3) 0 0; padding: 0; display: grid; gap: var(--ui-s2); }
+.ui-sounds-uses li { display: flex; align-items: center; gap: var(--ui-s2); }
+.ui-sounds-uses strong { color: var(--ui-accent-text); }
+.ui-sounds-uses .ui-sounds-other { color: var(--ui-muted); }
+.ui-sounds-uses .ui-sounds-other strong { color: inherit; }
+.ui-sounds details { margin-top: var(--ui-s2); color: var(--ui-text-2); }
+.ui-sounds summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: var(--ui-f-small); }
+.ui-sounds-code { margin: 0; padding: 0; list-style: none; font: var(--ui-f-small) ui-monospace, monospace; overflow-wrap: anywhere; }
+.ui-sounds-uses .ui-btn { flex: none; }

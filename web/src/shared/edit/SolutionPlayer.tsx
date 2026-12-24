@@ -42,7 +42,7 @@ export function SolutionPlayer(props: Solution & { viewing?: boolean }) {
     const on = e.target instanceof HTMLElement ? e.target : null;
     if (on?.closest('input:not([type="range"]), textarea')) return;
     const act = e.key === 'ArrowLeft' ? () => step(props.at - 1) : e.key === 'ArrowRight' ? () => step(props.at + 1) : e.key === 'Home' ? () => step(0) : e.key === 'End' ? () => step(props.moves)
-      : e.key === ' ' && !on?.closest('button, a') && !e.repeat ? () => { toggle(); sfx('toggle'); } : null;
+      : e.key === ' ' && !on?.closest('button, a') && !e.repeat ? () => { toggle(); sfx(playing() ? 'on' : 'off'); } : null;
     if (!act) return;
     e.preventDefault(); // the slider's own step too: one press is one move
     act();
@@ -62,7 +62,7 @@ export function SolutionPlayer(props: Solution & { viewing?: boolean }) {
         <Tool icon="skip-back" name={t('start')} disabled={props.at === 0} onClick={() => step(0)} />
         <Tool icon="step-back" name={t('back')} disabled={props.at === 0} onClick={() => step(props.at - 1)} />
         <Tool icon="step-forward" name={t('next')} disabled={props.at >= props.moves} onClick={() => step(props.at + 1)} />
-        <Tool icon={playing() ? 'pause' : 'play'} name={t(playing() ? 'pause' : 'play')} kind="gold" sfx="toggle" ref={(el) => { play = el; }} onClick={toggle} />
+        <Tool icon={playing() ? 'pause' : 'play'} name={t(playing() ? 'pause' : 'play')} kind="gold" sfx={playing() ? 'off' : 'on'} ref={(el) => { play = el; }} onClick={toggle} />
       </div>
     </div>
   );

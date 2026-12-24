@@ -24,7 +24,7 @@ export function picturesOf(draw: () => Record<string, string>) {
 /** A thing to switch on and off, by its picture. `last`: the one that has to stay on. */
 export const ThingTile = (props: { thing: Thing; picture?: string; on: boolean; last?: boolean; onClick: () => void }) => (
   <button type="button" role="checkbox" class="ui-option" aria-checked={props.on ? 'true' : 'false'} aria-disabled={props.last ? 'true' : undefined}
-    data-sfx={props.last ? 'none' : 'toggle'} onClick={() => { if (!props.last) props.onClick(); }}>
+    data-sfx={props.last ? 'none' : undefined} onClick={() => { if (!props.last) props.onClick(); }}>
     <span class="ui-option-picture"><Show when={props.picture}>{(src) => <img src={src()} alt="" draggable={false} />}</Show></span>
     <span class="ui-option-name">{props.thing.name}</span>
     <Show when={props.on}><span class="ui-option-tick"><Icon name="check" class="ui-i" /></span></Show>
@@ -62,7 +62,7 @@ export function FeatureTiles(props: Props & { pictures: Record<string, string>; 
       <div class="ui-features-head">
         <strong role="status">{said()}</strong>
         <span class="ui-features-all">
-          <Button kind="quiet" sfx="toggle" onClick={() => turn(all())}>{t('all')}</Button><Button kind="quiet" sfx="toggle" onClick={() => turn([])}>{t('none')}</Button>
+          <Button kind="quiet" sfx="on" onClick={() => turn(all())}>{t('all')}</Button><Button kind="quiet" sfx="off" onClick={() => turn([])}>{t('none')}</Button>
         </span>
       </div>
       <div class="ui-features-grid" style={{ '--cols': cols(), '--picture': `${props.height ?? 42}px` }}>

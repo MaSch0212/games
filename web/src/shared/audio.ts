@@ -19,27 +19,36 @@ export type Channel = 'sfx' | 'music';
 export type Prefs = Record<Channel, { on: boolean; volume: number }>;
 export type Track = 'menu' | 'crates' | 'bubbles';
 export type Jingle = 'win' | 'lose';
-export type Sfx =
-  | 'tap' | 'toggle' | 'open' | 'close' | 'found'
-  | 'undo' | 'restart' | 'fall'
-  | 'step' | 'push' | 'bump' | 'target' | 'pickup' | 'click' | 'teleport' | 'zap' | 'stuck' | 'tip'
-  | 'shoot' | 'bounce' | 'land' | 'pop' | 'blast' | 'swap' | 'bonus'
-  | 'star' | 'stamp';
+/** Every effect there is. What each is for: shared/dev/sounds-used.ts, shown on /dev/sounds. */
+export const SFX = [
+  'tap', 'choose', 'on', 'off', 'open', 'close', 'slide', 'found',
+  'undo', 'restart', 'fall',
+  'step', 'push', 'bump', 'target', 'pickup', 'click', 'teleport', 'zap', 'stuck', 'tip',
+  'shoot', 'bounce', 'land', 'pop', 'blast', 'swap', 'bonus',
+  'star', 'stamp',
+] as const;
+export type Sfx = (typeof SFX)[number];
 
 const KEY = 'games.audio';
 export const DEFAULT_PREFS: Prefs = { sfx: { on: true, volume: 0.5 }, music: { on: true, volume: 0.25 } };
 /** The volume a channel has until the player sets another. */
 export const usualVolume = (c: Channel) => DEFAULT_PREFS[c].volume;
 
-/** How many files a sound has (picked at random: a sound heard often never repeats exactly); the rest have one. */
-const VARIANTS: Partial<Record<Sfx, number>> = { step: 5, push: 5, bump: 3, pop: 2, blast: 3, stamp: 3 };
+/** How many files a sound has (picked at random, never the same twice in a row); the rest have one. */
+const VARIANTS: Partial<Record<Sfx, number>> = { tap: 3, choose: 3, slide: 3, step: 5, push: 5, bump: 3, pop: 2, blast: 3, stamp: 3 };
 /** A sound that plays another's file. */
 const FILE: Partial<Record<Sfx, Sfx>> = { bonus: 'pickup' };
 /**
  * Every file is levelled alike (docs/audio.md); what happens all the time is set lower here, so it stays in the
  * background: steps with every move, bounces and pops many at a time, the tap of every button.
  */
-const LEVEL: Partial<Record<Sfx, number>> = { step: 0.3, bounce: 0.35, tap: 0.6, toggle: 0.8, push: 0.8, pop: 0.7, land: 0.7, shoot: 0.8 };
+const LEVEL: Partial<Record<Sfx, number>> = { step: 0.3, bounce: 0.35, tap: 0.6, choose: 0.8, on: 0.8, off: 0.8, slide: 0.8, push: 0.8, pop: 0.7, land: 0.7, shoot: 0.8 };
+/**
+ * The interface's sounds are notes in F major, the key of the menus' music (docs/audio.md). Over another track they move
+ * to its key, so many semitones up, and their pitch does not vary: they would be out of tune.
+ */
+const TUNED: ReadonlySet<Sfx> = new Set<Sfx>(['tap', 'choose', 'on', 'off', 'open', 'close', 'slide', 'found']);
+const KEY_OF: Record<Track, number> = { menu: 0, crates: 1, bubbles: 2 };
 /** At most this many effects at once: a big chain of pops must not pile up into noise (or a crackle). */
 const MAX_VOICES = 16;
 
@@ -149,8 +158,8 @@ async function loadBuffer(name: string, url: string): Promise<AudioBuffer | null
 
 /** Every effect's files, loaded once sound is allowed. */
 function preload() {
-  const all: Sfx[] = ['tap', 'toggle', 'open', 'close', 'found', 'undo', 'restart', 'fall', 'step', 'push', 'bump', 'target', 'pickup', 'click', 'teleport', 'zap', 'stuck', 'tip', 'shoot', 'bounce', 'land', 'pop', 'blast', 'swap', 'star', 'stamp'];
-  for (const id of all) {
+  for (const id of SFX) {
+    if (FILE[id]) continue; // another's file
     const n = VARIANTS[id] ?? 1;
     for (let k = 1; k <= n; k++) { const name = n > 1 ? `${id}-${k}` : id; void loadBuffer(name, sfxUrl(name)); }
   }
@@ -173,17 +182,27 @@ function playBuffer(name: string, buf: AudioBuffer, gain: number, rate: number, 
   return { src, gain: g };
 }
 
+/** How many takes a sound has, and whose file it plays (for /dev/sounds). */
+export const takesOf = (id: Sfx) => ({ file: FILE[id] ?? id, takes: VARIANTS[FILE[id] ?? id] ?? 1 });
+
+const lastTake = new Map<Sfx, number>();
 /**
  * Plays an effect. rate: its pitch (and speed), 1 as recorded; gain: louder or softer than usual; delay: seconds from
- * now. Each play varies the pitch by up to ±3 % on top, so even one file never sounds the same twice in a row.
+ * now. Each play varies the pitch by up to ±3 % on top, so even one file never sounds the same twice in a row; the
+ * interface's notes stay in tune with the music and vary a little in loudness instead.
  */
 export function sfx(id: Sfx, o: { rate?: number; gain?: number; delay?: number } = {}) {
   if (!ctx || level('sfx') <= 0 || ctx.state === 'closed') return;
   const file = FILE[id] ?? id, n = VARIANTS[file] ?? 1;
-  const name = n > 1 ? `${file}-${1 + Math.floor(Math.random() * n)}` : file;
+  let take = Math.floor(Math.random() * n);
+  if (n > 1 && take === lastTake.get(file)) take = (take + 1) % n;
+  lastTake.set(file, take);
+  const name = n > 1 ? `${file}-${1 + take}` : file;
   const buf = buffers.get(name);
   if (!buf) { void loadBuffer(name, sfxUrl(name)); return; }
-  playBuffer(id, buf, (LEVEL[id] ?? 1) * (o.gain ?? 1), (o.rate ?? 1) * (1 + (Math.random() - 0.5) * 0.06), o.delay ?? 0);
+  const vary = Math.random() - 0.5, tuned = TUNED.has(id);
+  const rate = tuned ? 2 ** ((current ? KEY_OF[current] : 0) / 12) : 1 + vary * 0.06;
+  playBuffer(id, buf, (LEVEL[id] ?? 1) * (o.gain ?? 1) * (tuned ? 1 + vary * 0.15 : 1), (o.rate ?? 1) * rate, o.delay ?? 0);
 }
 
 /** The jingle playing (or about to), so the next level or a restart can fade it out. */
@@ -338,8 +357,9 @@ export function watchAudio() {
 
 // ---- the interface ----
 /**
- * The sound of a click on the interface: a link forward opens (rising), a choice or a switch toggles, any other button
- * taps. data-sfx="<id>" on the element or a parent chooses another, data-sfx="none"
+ * The sound of a click on the interface: a link forward opens (rising), one of several choices is chosen, a switch goes
+ * on (rising) or off (falling), any other button taps. Asked before the click has done its work: what is on goes off
+ * (only a real checkbox has changed already). data-sfx="<id>" on the element or a parent chooses another, data-sfx="none"
  * none (the games' own buttons: their actions make their own sounds).
  */
 export function uiSoundFor(target: EventTarget | null): Sfx | null {
@@ -348,7 +368,11 @@ export function uiSoundFor(target: EventTarget | null): Sfx | null {
   const own = el.closest<HTMLElement>('[data-sfx]')?.dataset.sfx;
   if (own) return own === 'none' ? null : (own as Sfx);
   const role = el.getAttribute('role');
-  if (role === 'radio' || role === 'tab' || role === 'switch' || el.hasAttribute('aria-pressed') || el instanceof HTMLInputElement) return 'toggle';
+  if (role === 'radio' || role === 'tab') return 'choose';
+  if (el instanceof HTMLInputElement) return el.type === 'radio' ? 'choose' : el.checked ? 'on' : 'off';
+  const was = el.getAttribute(role === 'switch' || role === 'checkbox' ? 'aria-checked' : 'aria-pressed');
+  if (was != null) return was === 'true' ? 'off' : 'on';
+  if (el.tagName === 'SUMMARY') return (el.parentElement as HTMLDetailsElement | null)?.open ? 'close' : 'open';
   if (el instanceof HTMLAnchorElement) return 'open';
   return 'tap';
 }

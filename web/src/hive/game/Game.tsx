@@ -365,7 +365,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
         const h = renderer!.hitAt(x, y);
         if (h?.kind === 'tipArrow') { renderer!.focusTip(); moved(); return; }
         const key = hintKey(h);
-        if (key) { setLit(lit() + (renderer!.toggleHint(key) ? 1 : -1)); heard('hint'); peeked = true; return; }
+        if (key) { const shown = renderer!.toggleHint(key); setLit(lit() + (shown ? 1 : -1)); if (shown) heard('hint'); else heard('hintOff'); peeked = true; return; }
         if (h?.kind !== 'cell') return;
         act(h.c, type === 'mouse' ? button === 0 : mode() === 'honey');
       },
@@ -381,7 +381,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
         if (e.repeat) return; // held down: Escape from closing what lay over the board, or R, which would answer its own question
         switch (e.key) {
           case ' ': flip(); break;
-          case 'p': case 'P': case 'Escape': if (held()) { pause(false); sfx('toggle'); } else if (started()) { stop(); sfx('toggle'); } break;
+          case 'p': case 'P': case 'Escape': if (held()) { pause(false); sfx('on'); } else if (started()) { stop(); sfx('off'); } break;
           case 'r': case 'R': armed.press(); break;
           case 'h': case 'H': if (ring !== null) act(ring, true); break;
           case 'e': case 'E': if (ring !== null) act(ring, false); break;
@@ -478,7 +478,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
         <Tool icon="lightbulb" name={t('tip')} label={`${t('tip')}: ${tipTitle()}`} keys="T" ref={(el) => { tipButton = el; }} count={testing() ? '∞' : waiting() ? tipIn() : tipHeld()} waits={waiting()} fill={tipHeld() >= TIP_MAX || testing() ? undefined : tipFill()} pressed={tipOn()} ring={tipOn() ? 'violet' : undefined} sfx="none"
           disabled={!!win() || finished() || (paused() && noTip())} onClick={tipTapped} />
         <Show when={desktop()}>
-          <Tool icon={held() ? 'play' : 'pause'} name={held() ? t('resumeGame') : t('pause')} other={held() ? t('pause') : t('resumeGame')} keys="P" sfx="toggle" pressed={held()} disabled={!started() || finished()} onClick={() => pause(!held())} />
+          <Tool icon={held() ? 'play' : 'pause'} name={held() ? t('resumeGame') : t('pause')} other={held() ? t('pause') : t('resumeGame')} keys="P" sfx={held() ? 'on' : 'off'} pressed={held()} disabled={!started() || finished()} onClick={() => pause(!held())} />
         </Show>
       </>}
       menuOpen={menu()} onMenu={setMenu}
@@ -501,7 +501,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
       {/* the honey left is on the board, on Pim's sign (renderer.js); read out here */}
       <span class="ui-unseen" aria-live="polite">{t('honeyLeft')} {counts().honey}</span>
       {/* (in every layout: a desktop's window may get narrower while it is paused, and then there is no Pause among the tools) */}
-      <Show when={held() && paused()}><div class="hive-paused-go"><Button kind="gold" icon="play" sfx="toggle" onClick={() => pause(false)}>{t('resumeGame')}</Button></div></Show>
+      <Show when={held() && paused()}><div class="hive-paused-go"><Button kind="gold" icon="play" sfx="on" onClick={() => pause(false)}>{t('resumeGame')}</Button></div></Show>
       {/* a mistake in words: what the cap holds and why, with the clues it went against counted by kind */}
       <Show when={!paused() ? wrong() : null} keyed>
         {(w) => (

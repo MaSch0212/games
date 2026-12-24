@@ -121,7 +121,7 @@ export function Bars(props: { rows: Bar[]; format: (n: number) => string; max?: 
 export function Table(props: { summary: string; head: string[]; rows: (string | number)[][] }) {
   return (
     <details class="st-table">
-      <summary data-sfx="toggle">{props.summary}</summary>
+      <summary>{props.summary}</summary>
       <div class="st-scroll">
         <table>
           <thead><tr><For each={props.head}>{(h) => <th scope="col">{h}</th>}</For></tr></thead>

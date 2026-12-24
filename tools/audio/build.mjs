@@ -4,6 +4,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, statSync } from 'node:fs';
 import { analyze } from './analyze.mjs';
+import { writeMade } from './made.mjs';
 const FF = process.env.FFMPEG ?? 'ffmpeg'; // ffmpeg on the PATH, or its path in FFMPEG
 const [dl, out] = process.argv.slice(2);
 const I = `${dl}/interface-sounds/Audio`, P = `${dl}/impact-sounds/Audio`, M = `${dl}/music`, J = `${dl}/music-jingles/Audio/Pizzicato jingles`;
@@ -11,12 +12,7 @@ const range = (base, ks) => ks.map((k) => `${base}${String(k).padStart(3, '0')}.
 
 /** id -> source files (several: variants, picked at random so a repeated sound never sounds mechanical) */
 export const SFX = {
-  // interface
-  tap: [`${I}/glass_006.ogg`],
-  toggle: [`${I}/toggle_001.ogg`],
-  open: [`${I}/maximize_009.ogg`],
-  close: [`${I}/minimize_009.ogg`],
-  found: [`${I}/confirmation_002.ogg`],
+  // the interface's are made from scratch: made.mjs
   // shared by both games
   undo: [`${I}/minimize_007.ogg`],
   restart: [`${I}/minimize_006.ogg`],
@@ -61,6 +57,7 @@ for (const d of [`${out}/sfx`, `${out}/music`]) rmSync(d, { recursive: true, for
 mkdirSync(`${out}/sfx`, { recursive: true });
 mkdirSync(`${out}/music`, { recursive: true });
 const report = [];
+await writeMade(`${out}/sfx`);
 for (const [id, files] of Object.entries(SFX)) {
   files.forEach((src, k) => {
     const a = analyze(src);

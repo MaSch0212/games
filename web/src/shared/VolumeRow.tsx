@@ -20,10 +20,10 @@ export function VolumeRow(props: { channel: Channel; icon: string; label: string
   const percent = () => Math.round(audioPrefs()[props.channel].volume * 100);
   const on = () => heard(props.channel);
   const toggle = () => {
-    if (on()) { setOn(props.channel, false); return; }
+    if (on()) { setOn(props.channel, false); sfx('off'); return; } // heard for the music; the effects are silent by then
     if (percent() <= 0) setVolume(props.channel, usualVolume(props.channel)); // muted by the slider, or by an older first start
     setOn(props.channel, true);
-    sfx('toggle'); // after switching on: the effects can be heard again
+    sfx('on'); // after switching on: the effects can be heard again
   };
   // The effects' volume is heard while it changes: a sound at the new volume as the slider moves (at most every 120 ms,
   // so a drag does not rattle) and once more where it is let go. The music's is heard in the music itself.
@@ -33,7 +33,7 @@ export function VolumeRow(props: { channel: Channel; icon: string; label: string
     const now = performance.now();
     if (now - last < (end ? 60 : 120)) return;
     last = now;
-    sfx('pickup');
+    sfx('slide');
   };
   return (
     <div class="ui-volume" classList={{ 'ui-volume-off': !on() }}>

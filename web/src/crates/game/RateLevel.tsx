@@ -17,7 +17,7 @@ export function RateLevel(props: { level: LevelDef }) {
       <div class="crates-rate-stars">
         <For each={[1, 2, 3, 4, 5]}>
           {(n) => (
-            <button type="button" classList={{ on: n <= vote() }} disabled={vote() > 0} aria-pressed={n === vote()}
+            <button type="button" classList={{ on: n <= vote() }} disabled={vote() > 0} data-sfx="choose" aria-pressed={n === vote()}
               aria-label={t('rate.give', { n })} onClick={() => give(n)}>
               <svg aria-hidden="true"><use href={`${ICONS}#star`} /></svg>
             </button>

@@ -104,7 +104,7 @@ function view(hub: Hub): View {
     <div class="ui-legacy-groups" role="group" aria-label={t('collections')}>
       <For each={groups()}>
         {(g) => (
-          <button type="button" aria-pressed={group() === g ? 'true' : 'false'} data-group={g} data-autofocus={group() === g ? '' : undefined} onClick={() => { p.onPick?.(); if (group() !== g) choose(g); }}>
+          <button type="button" data-sfx="choose" aria-pressed={group() === g ? 'true' : 'false'} data-group={g} data-autofocus={group() === g ? '' : undefined} onClick={() => { p.onPick?.(); if (group() !== g) choose(g); }}>
             <Icon name={GROUP_ICON[g]} class="ui-i" />
             <span><strong>{t(g)}</strong><span>{all(g).length ? t('solved', numbers(g)) : ''}</span></span>
             <Icon name="chevron-right" class="ui-i" />

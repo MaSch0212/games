@@ -30,7 +30,7 @@ test('a toggle and its sound', () => {
   render(() => <Toggle label="Music" on onChange={onChange} />);
   const b = screen.getByRole('switch', { name: 'Music' });
   expect(b.getAttribute('aria-checked')).toBe('true');
-  expect(uiSoundFor(b)).toBe('toggle');
+  expect(uiSoundFor(b)).toBe('off');
   fireEvent.click(b);
   expect(onChange).toHaveBeenCalledWith(false);
 });

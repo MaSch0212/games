@@ -21,15 +21,15 @@ such setting: when adding or upgrading a module in `server/go.mod`, choose a ver
 (`go list -m -json <module>@<version>` shows its `Time`).
 
 Sound effects and music: read `docs/audio.md` before adding or changing a sound (one style for the whole app, every file
-levelled alike, sources CC0 only).
+levelled alike; made in code or CC0 only). To hear them all and see where each is used: `/dev/sounds` in development.
 
 The look: read `docs/ui-style.md` before adding or changing anything players see. Use its variables and the shared parts
 (`web/src/shared/ui/`, `web/src/shared/page/`); a new part goes into the guide and onto `/dev/ui` in the same commit. The approved
 designs and the plan behind them: `docs/superpowers/specs/2026-12-23-ui-rework-design.md`.
 
 **Every new feature is heard.** A new button gets the interface's tap by itself (`uiSoundFor` in
-`web/src/shared/audio.ts`); give it `data-sfx` when it opens, closes or toggles something, or when it plays its own
-sound (then `data-sfx="none"`). A new Crates tile or move event, a new Bubbles special or shot result, or a new field of a Jewels step, needs its line in
+`web/src/shared/audio.ts`); give it `data-sfx` when it opens or closes something or is one of several choices (switches go `on` and `off` by
+themselves), or when it plays its own sound (then `data-sfx="none"`). A new Crates tile or move event, a new Bubbles special or shot result, or a new field of a Jewels step, needs its line in
 the game's `game/sounds.ts` (`web/src/crates/`, `bubbles/`, `jewels/`): the sound it makes, or why it makes none.
 A test beside it fails until it has one. Prefer a sound the app already has (at another pitch or level) over a
 new file; a new file follows `docs/audio.md`.

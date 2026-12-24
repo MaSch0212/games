@@ -45,7 +45,7 @@ function Recent(props: { days: DaySeconds[] }) {
   const long = (day: string) => shortDay(day, lang, { day: 'numeric', month: 'long' });
   const days = () => props.days;
   return (
-    <Part class="set-recent" icon="calendar-days" title={t('recent')} end={<Button class="set-link" kind="quiet" sfx="toggle" onClick={() => setTable(!table())}>{t(table() ? 'chart' : 'table')}</Button>}>
+    <Part class="set-recent" icon="calendar-days" title={t('recent')} end={<Button class="set-link" kind="quiet" sfx="choose" onClick={() => setTable(!table())}>{t(table() ? 'chart' : 'table')}</Button>}>
       <Show when={table()} fallback={
         <Columns label={t('recentLabel', { max: time(Math.max(...days().map((d) => d.seconds))) })} height={96} ticks={1} format={time} name={gameName}
           items={days().map((d, i) => ({ label: long(d.day), tick: (days().length - i) % 2 ? String(Number(d.day.slice(8))) : '', parts: [{ key: 'one', value: d.seconds }] }))} />

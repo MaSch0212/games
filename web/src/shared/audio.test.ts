@@ -47,14 +47,21 @@ describe('audio settings', () => {
 describe('interface sounds', () => {
   const html = (s: string) => { document.body.innerHTML = s; return document.body.firstElementChild!; };
 
-  it('tap for buttons, open for links forward, close for the way back, toggle for choices', async () => {
+  it('tap for buttons, open for links forward, close for the way back, choose for choices, on and off for switches', async () => {
     const { uiSoundFor } = await fresh();
     expect(uiSoundFor(html('<button>Ok</button>'))).toBe('tap');
     expect(uiSoundFor(html('<a href="/crates"><b>Crates</b></a>').querySelector('b'))).toBe('open');
     expect(uiSoundFor(html('<a data-sfx="close" href="/">Games</a>'))).toBe('close');
-    expect(uiSoundFor(html('<button role="radio">Dark</button>'))).toBe('toggle');
-    expect(uiSoundFor(html('<button aria-pressed="false">Pull</button>'))).toBe('toggle');
-    expect(uiSoundFor(html('<input type="checkbox">'))).toBe('toggle');
+    expect(uiSoundFor(html('<button role="radio">Dark</button>'))).toBe('choose');
+    // a button is asked before its click has done anything, a checkbox has changed already
+    expect(uiSoundFor(html('<button aria-pressed="false">Pull</button>'))).toBe('on');
+    expect(uiSoundFor(html('<button aria-pressed="true">Pull</button>'))).toBe('off');
+    expect(uiSoundFor(html('<button role="switch" aria-checked="true">Left-handed</button>'))).toBe('off');
+    expect(uiSoundFor(html('<button role="checkbox" aria-checked="false">Ice</button>'))).toBe('on');
+    expect(uiSoundFor(html('<input type="checkbox" checked>'))).toBe('on');
+    expect(uiSoundFor(html('<input type="checkbox">'))).toBe('off');
+    expect(uiSoundFor(html('<details><summary>Table</summary></details>').querySelector('summary'))).toBe('open');
+    expect(uiSoundFor(html('<details open><summary>Table</summary></details>').querySelector('summary'))).toBe('close');
   });
 
   it('follow data-sfx, stay quiet for disabled buttons and for what is not a control', async () => {

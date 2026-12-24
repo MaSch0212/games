@@ -96,7 +96,7 @@ Two columns in `tablet-side` and `desktop`, one elsewhere. The smallest phone is
 9. **Reduced motion**: nothing moves by itself; things appear or fade in.
 10. **Readable and reachable**: contrast, 44 px, keyboard with a visible focus, names for screen readers.
 11. **No `alert`, no `confirm`**: `ask()`.
-12. **Every new thing is heard**: a button taps by itself; `data-sfx` where it opens, closes or toggles ([audio.md](audio.md)).
+12. **Every new thing is heard**: a button taps by itself; `data-sfx` where it opens, closes or is chosen ([audio.md](audio.md)).
 13. **English and German** for every text.
 
 And: **share.** What a second game or page needs moves to `web/src/shared/`. A shared component never asks which game it is in;

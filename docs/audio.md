@@ -3,6 +3,9 @@
 What the games sound like, where every sound comes from, what was weighed against it and how the files are made.
 The files are in `web/public/audio/` (licences in `web/public/audio/LICENSE.txt`); the code is `web/src/shared/audio.ts`.
 
+To hear every sound and see where it is used: run the app in development and open **`/dev/sounds`**. Its words are in
+`web/src/shared/dev/sounds-used.ts`; the test beside it fails when a sound is played in a game that is not listed there.
+
 ## Direction: soft, round, cosy
 
 Both games look the same way: a dark night-blue page, glossy rounded tiles and bubbles, a round little character with
@@ -22,20 +25,23 @@ realistic, gritty or retro-pixel. The sound follows that:
 
 ## Sources and licences
 
-Everything is **CC0** (public domain dedication): free to use, change and publish in an MIT project hosted for free,
+**The interface's sounds are made from scratch**, in code, for this app (see [The interface](#interface)): no source, no
+licence of others. The rest is being replaced step by step in the same way; until then it is from the packs below.
+
+Everything from others is **CC0** (public domain dedication): free to use, change and publish in an MIT project hosted for free,
 with no attribution needed (it is given anyway in `LICENSE.txt`). Sounds licensed CC-BY-NC or under a store licence
 were not considered.
 
 | Source | Author | Licence | Used for |
 |---|---|---|---|
-| [Interface Sounds](https://kenney.nl/assets/interface-sounds) | Kenney | CC0 | Interface, undo, tones in both games |
+| [Interface Sounds](https://kenney.nl/assets/interface-sounds) | Kenney | CC0 | Undo, tones in the games |
 | [Impact Sounds](https://kenney.nl/assets/impact-sounds) | Kenney | CC0 | Crates' steps, pushes and bumps; Bubbles' blasts |
 | [Music Jingles](https://kenney.nl/assets/music-jingles) | Kenney | CC0 | Win and loss jingles |
 | [Cozy Puzzle Stage Select](https://opengameart.org/content/cozy-puzzle-stage-select) | MintoDog | CC0 | Music: start page, overviews, settings |
 | [Cozy Puzzle In-Game 2](https://opengameart.org/content/cozy-puzzle-in-game-2) | MintoDog | CC0 | Music: a Crates level |
 | [Cozy Puzzle In-Game 1](https://opengameart.org/content/cozy-puzzle-in-game-1) | MintoDog | CC0 | Music: a Bubbles level |
 
-Two creators in total: Kenney for every effect and both jingles (most from one pack, Interface Sounds, which was made
+Two creators besides our own: Kenney for the games' effects and both jingles (most from one pack, Interface Sounds, which was made
 as one set) and MintoDog for all music.
 
 ## Measurements
@@ -72,19 +78,31 @@ varies the pitch a little, so a repeated sound never sounds mechanical.
 
 ### Interface
 
-| Id | Chosen | Why | Alternatives |
-|---|---|---|---|
-| `tap` (buttons, links) | Interface `glass_006` | The quietest, shortest sine "tik" (40 ms, 1.7 kHz): heard, never in the way | `click_001` (noise click, harsh), `select_007` (busier), `tick_004` (bright) |
-| `toggle` (choices, switches) | Interface `toggle_001` | Two-tone blip: says "changed" | `switch_002` (mechanical), `toggle_003` (brighter) |
-| `open` (a dialog) | Interface `maximize_009` | Smooth rising glide | `open_002` (airy hiss), `maximize_007` (shorter, used for tips) |
-| `close` (closing, back) | Interface `minimize_009` | The same glide falling: a pair with `open` | `close_002` (hiss), `back_002` (noise burst) |
-| `found` (achievement, new outfit) | Interface `confirmation_002` | Rising arpeggio, the happiest short tone | `confirmation_001` (lower), Kenney Music Jingles `STEEL00` (steel drum, a third timbre) |
+Made from scratch: `tools/audio/made.mjs`, with the small synthesizer in `tools/audio/synth.mjs`. The interface is a **toy
+box**: wooden blocks and a small xylophone, for buttons that stand up from the page and go down when pressed. Three sets
+were compared by ear (wood, bubbles, music box); the owner chose wood on 2026-12-24. The other two are in the git
+history (`tools/audio/drafts/menu-sets.mjs`).
+
+| Id | Heard | Notes |
+|---|---|---|
+| `tap` (any button), 3 takes | The button goes down, and softly comes back up | F5, then C6 at a fifth of the level |
+| `choose` (a tab, an option), 3 takes | One clear block | C6 |
+| `on` / `off` (a switch, a button that stays down) | Up / down a fourth | C5 F5 / F5 C5 |
+| `open` / `close` (a dialog, a link / back) | Up / down the chord | F5 A5 C6 / C6 A5 F5 |
+| `slide` (the effects' volume), 3 takes | One short block | A5 |
+| `found` (achievement, new outfit) | Up the chord to a high note that rings on | C5 F5 A5 C6, F6 |
+
+**In tune with the music.** Measured from the files: the menus' track is in F major, Crates' in E flat minor (the notes of
+G flat major), Bubbles' in G major. All are tuned to A = 440 Hz within 4 cents. So the interface is written in F major and
+`audio.ts` moves it up one semitone over Crates' track and two over Bubbles' (`KEY_OF`). These sounds do not get the random
+change of pitch the others have (up to half a semitone, out of tune); takes and a little loudness vary instead.
+A new track needs its entry in `KEY_OF`.
 
 ### Both games
 
 | Id | Chosen | Why | Alternatives |
 |---|---|---|---|
-| `undo` | Interface `minimize_007` | Short falling glide: going back | `back_003`, `minimize_009` (already `close`) |
+| `undo` | Interface `minimize_007` | Short falling glide: going back | `back_003` |
 | `restart` | Interface `minimize_006` | A longer, wobbling fall: everything back | `minimize_008` (used for `fall`) |
 | `fall` (box into a hole, bubbles dropping) | Interface `minimize_008` | Low falling sweep: something drops away | `impactSoft_heavy` (no pitch, no "away") |
 | `win` | Kenney Music Jingles `PIZZI02` | A rising pizzicato scale, 1 s: a clear "done", over before the next level | MintoDog Cozy Puzzle Clear (5.6 s, same band as the music, but too long; used first), `STEEL02` (rising too, but steel drums are a new, tropical timbre), `PIZZI10` (rises less) |
@@ -130,7 +148,7 @@ varies the pitch a little, so a repeated sound never sounds mechanical.
 
 ## Why these work together
 
-- **One timbre family.** Every effect but four is from Kenney's Interface Sounds, made as one set with the same
+- **One timbre family per place.** The interface is wood, made as one set. In the games, every effect but four is from Kenney's Interface Sounds, made as one set with the same
   synth: sine-like tones, the same short attack (0 ms), decays of 50–300 ms, energy between 0.3 and 2.5 kHz. The four
   others (steps, pushes, bumps, blasts) are from Kenney's Impact Sounds, chosen from its softest, warmest impacts, all
   below 1 kHz: they read as the same toys being touched.
@@ -158,8 +176,9 @@ once per browser (`games.soundSetup` in localStorage), so players who had the ap
 
 ## Every feature is heard
 
-- **Buttons** play the interface's `tap` by themselves; `open`, `close` and `toggle` follow from what they are
-  (`uiSoundFor`), and `data-sfx` sets another or none (for a button whose action plays its own sound).
+- **Buttons** play the interface's `tap` by themselves; `open`, `choose`, `on` and `off` follow from what they are
+  (`uiSoundFor`: a link, a tab or option, a switch or a button with `aria-pressed` that stays down; one of several choices
+  made with `aria-pressed` needs `data-sfx="choose"`), and `data-sfx` sets another or none (for a button whose action plays its own sound).
 - **Crates**: `web/src/crates/game/sounds.ts` lists every flag a move's event can carry and every tile kind, each
   with its sound or why it has none (`moveSounds` plays them, in time with the renderer). Doors are heard as they open
   and shut, crumbling floor as it gives way.
@@ -176,12 +195,14 @@ once per browser (`games.soundSetup` in localStorage), so players who had the ap
 `node tools/audio/build.mjs <download folder> web/public/audio` makes every file from the packs above (needs `ffmpeg`
 on the PATH; the download folder holds each Kenney pack unzipped under its page's name, e.g. `interface-sounds/`, and
 MintoDog's files under `music/`; Kenney's Music Jingles under `music-jingles/`).
-For each effect: trim the silence at both ends, 2 ms fade-in and 10 ms fade-out, pad
+The interface's sounds need no pack: `node tools/audio/made.mjs web/public/audio/sfx` writes them (and `build.mjs` does too),
+levelled the same way. The same numbers give the same sound every time.
+For each effect from a pack: trim the silence at both ends, 2 ms fade-in and 10 ms fade-out, pad
 to at least 0.2 s (very short MP3 files do not open everywhere), level to −18 dB with a peak limiter at −1 dBFS,
 encode mono MP3 at 96 kbit/s (the jingles too). Music: linear gain to its LUFS target (keeps the dynamics and the
 loops), stereo MP3 at 112 kbit/s. MP3, because every browser decodes it.
 
-A new sound: pick it from the same packs where possible, compare it with `sheet.mjs` against the sounds it stands
+A new sound for the interface: made in `made.mjs`, of the same blocks and in F major. For a game: pick it from the same packs where possible, compare it with `sheet.mjs` against the sounds it stands
 next to, add it to `build.mjs` and to the table above.
 
 ### Making a song loop
