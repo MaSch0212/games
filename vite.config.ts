@@ -58,6 +58,6 @@ export default defineConfig({
     },
   },
   worker: { format: 'es' },
-  server: { proxy: { '/api': 'http://localhost:8080' } },
+  server: { proxy: { '/api': 'http://localhost:8080' }, allowedHosts: ['marc-pc'] },
   test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'], restoreMocks: true, setupFiles: ['src/test/setup.ts'], css: { include: [/\.css\?raw/] } }, // css: tests that read a sheet get its text
 });
