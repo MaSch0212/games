@@ -83,23 +83,18 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/account/delete", s.signedIn(s.delete))
 	mux.HandleFunc("POST /api/account/username", s.signedIn(s.username))
 	mux.HandleFunc("GET /api/leaderboard", s.leaderboard)
-	mux.HandleFunc("GET /api/daily/{date}/results", s.dailyResults(games.Crates))
-	mux.HandleFunc("GET /api/bubbles/daily/{date}/results", s.dailyResults(games.Bubbles))
-	mux.HandleFunc("GET /api/hive/daily/{date}/results", s.dailyResults(games.Hive))
-	mux.HandleFunc("GET /api/daily/{date}/players", s.dailyPlayers(games.Crates))
-	mux.HandleFunc("GET /api/bubbles/daily/{date}/players", s.dailyPlayers(games.Bubbles))
-	mux.HandleFunc("GET /api/hive/daily/{date}/players", s.dailyPlayers(games.Hive))
+	// Crates, the first game, has its addresses right below /api, every other game below /api/<game>; the results of any
+	// level are below /api/<game> for all of them
 	for _, g := range games.All {
-		mux.HandleFunc("GET /api/"+g.ID+"/levels/{id}/results", s.levelResults(g))
-	}
-	// each game's progress has its own address: /api/progress for Crates (the first game), /api/<game>/progress after it
-	for _, g := range games.All {
-		path := "/api/" + g.ID + "/progress"
+		base := "/api/" + g.ID
+		mux.HandleFunc("GET "+base+"/levels/{id}/results", s.levelResults(g))
 		if g.ID == games.Crates.ID {
-			path = "/api/progress"
+			base = "/api"
 		}
-		mux.HandleFunc("GET "+path, s.signedIn(s.getProgress(g)))
-		mux.HandleFunc("POST "+path, s.signedIn(s.syncProgress(g)))
+		mux.HandleFunc("GET "+base+"/daily/{date}/results", s.dailyResults(g))
+		mux.HandleFunc("GET "+base+"/daily/{date}/players", s.dailyPlayers(g))
+		mux.HandleFunc("GET "+base+"/progress", s.signedIn(s.getProgress(g)))
+		mux.HandleFunc("POST "+base+"/progress", s.signedIn(s.syncProgress(g)))
 	}
 	mux.HandleFunc("POST /api/scores", s.signedIn(s.submitScore))
 	mux.HandleFunc("GET /api/scores", s.signedIn(s.myScores))
@@ -112,6 +107,9 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/hive/levels/mine", s.signedIn(getOwnLevels(s, community.MineHive)))
 	mux.HandleFunc("POST /api/hive/levels/mine", s.signedIn(syncOwnLevels(s, community.SyncHive)))
 	mux.HandleFunc("POST /api/hive/levels/publish", s.signedIn(publishOwnLevel(s, community.PublishHive)))
+	mux.HandleFunc("GET /api/jewels/levels/mine", s.signedIn(getOwnLevels(s, community.MineJewels)))
+	mux.HandleFunc("POST /api/jewels/levels/mine", s.signedIn(syncOwnLevels(s, community.SyncJewels)))
+	mux.HandleFunc("POST /api/jewels/levels/publish", s.signedIn(publishOwnLevel(s, community.PublishJewels)))
 	mux.HandleFunc("GET /api/achievements", s.signedIn(s.getAchievements))
 	mux.HandleFunc("POST /api/achievements", s.signedIn(s.syncAchievements))
 	mux.HandleFunc("GET /api/achievements/stats", s.achievementStats)
@@ -519,7 +517,7 @@ func (s *Service) myScores(w http.ResponseWriter, r *http.Request, user int64) {
 	writeJSON(w, http.StatusOK, map[string]any{"scores": days})
 }
 
-// submitScore keeps a day's result of a score-based mode (Bubbles Zen and Rush), unless a larger one is stored.
+// submitScore keeps a day's result of a score-based mode (scores.Modes), unless a larger one is stored.
 func (s *Service) submitScore(w http.ResponseWriter, r *http.Request, user int64) {
 	var body struct {
 		Game  string `json:"game"`
@@ -542,8 +540,8 @@ func (s *Service) submitScore(w http.ResponseWriter, r *http.Request, user int64
 	}
 }
 
-// Each game with an editor has its own levels at its own address: /api/levels/... for Crates, /api/bubbles/levels/...
-// for Bubbles, /api/hive/levels/... for Hive. The handlers are alike; the community package checks and stores the levels of each.
+// Each game with an editor has its own levels at its own address: /api/levels/... for Crates,
+// /api/<game>/levels/... for the others. The handlers are alike; the community package checks and stores the levels of each.
 
 func (s *Service) getLevels(w http.ResponseWriter, r *http.Request, user int64) {
 	getOwnLevels(s, community.Mine)(w, r, user)

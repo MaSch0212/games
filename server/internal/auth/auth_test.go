@@ -606,6 +606,65 @@ func TestOwnHiveLevelsAndProgress(t *testing.T) {
 	}
 }
 
+// Jewels' own levels go to /api/jewels/levels/..., its progress to /api/jewels/progress, its challenges' results and
+// players to /api/jewels/daily/<date>/....
+func TestOwnJewelsLevelsAndProgress(t *testing.T) {
+	w := setup(t)
+	call := func(method, path, body string) (int, map[string]any) {
+		t.Helper()
+		req, _ := http.NewRequest(method, w.app.URL+path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		res, err := w.client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var out map[string]any
+		json.NewDecoder(res.Body).Decode(&out)
+		return res.StatusCode, out
+	}
+	const id = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"
+	draft := `{"id":"` + id + `","name":"Shine","rows":["a.b.c.","b.a.a.","*.*.*."],"colors":4,"seed":7,"goals":{"points":60},"updatedAt":5,` +
+		`"check":{"status":"ok","moves":3,"par":1,"stars":[1,200,300],"tier":1,"label":"Easy","features":[],"solution":[{"kind":"swap","a":0,"b":3}]}}`
+	if status, _ := call("POST", "/api/jewels/levels/mine", `{"levels":[`+draft+`]}`); status != http.StatusUnauthorized {
+		t.Fatalf("sync without session: %d", status)
+	}
+	claims := map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-1"}
+	w.signIn(t, w.client, "google", "return=/", claims, nil)
+	call("POST", "/api/jewels/levels/mine", `{"levels":[`+draft+`]}`)
+	status, got := call("GET", "/api/jewels/levels/mine", "")
+	if levels, _ := got["levels"].([]any); status != http.StatusOK || len(levels) != 1 {
+		t.Fatalf("mine: %d %v", status, got)
+	}
+	if status, got := call("POST", "/api/jewels/levels/publish", strings.Replace(draft, `"b":3`, `"b":4`, 1)); status != http.StatusBadRequest {
+		t.Fatalf("published without a solution: %d %v", status, got)
+	}
+	if status, got := call("POST", "/api/jewels/levels/publish", draft); status != http.StatusOK || got["publishedAt"] == "" {
+		t.Fatalf("publish: %d %v", status, got)
+	}
+	if shared, _ := community.ListJewels(context.Background(), w.db); len(shared) != 1 || shared[0].ID != id {
+		t.Fatalf("shared: %+v", shared)
+	}
+	status, got = call("POST", "/api/jewels/progress", `{"best":{"`+id+`":450},"optimal":{"`+id+`":true},"seen":["chain"]}`)
+	best, _ := got["best"].(map[string]any)
+	optimal, _ := got["optimal"].(map[string]any)
+	if status != http.StatusOK || best[id] != float64(450) || optimal[id] != true {
+		t.Fatalf("progress: %d %v", status, got)
+	}
+	if _, err := w.db.Exec(`INSERT INTO levels (id, collection, set_key, position, rows, data, layout_hash, active) VALUES
+		('jdaily-2026-12-01', 'jewels-daily', '', 0, 'a.', '{"id":"jdaily-2026-12-01","date":"2026-12-01","par":4,"stars":[1,200,300]}', 'x', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/api/jewels/daily/2026-12-01/results", "/api/jewels/daily/2026-12-01/players", "/api/jewels/levels/jdaily-2026-12-01/results"} {
+		if status, got := call("GET", path, ""); status != http.StatusOK || got["solved"] != float64(0) {
+			t.Errorf("%s: %d %v", path, status, got)
+		}
+		if status, _ := call("GET", strings.Replace(path, "12-01", "12-02", 1), ""); status != http.StatusNotFound {
+			t.Errorf("%s without a level: %d", path, status)
+		}
+	}
+}
+
 func TestUsernameAndLeaderboard(t *testing.T) {
 	w := setup(t)
 	post := func(c *http.Client, path, body string) (int, map[string]any) {
@@ -786,14 +845,14 @@ func TestScores(t *testing.T) {
 		return got.Boards
 	}
 	// listed only with a username (after the games' boards comes the one of Hive's Legacy levels, then the modes')
-	if b := boards(w.client); len(b) != 7 || len(b[5]["entries"].([]any)) != 0 {
+	if b := boards(w.client); len(b) != 12 || len(b[6]["entries"].([]any)) != 0 {
 		t.Fatalf("without a username: %v", b)
 	}
 	if res, err := w.client.Post(w.app.URL+"/api/account/username", "application/json", strings.NewReader(`{"username":"Popper"}`)); err != nil || res.StatusCode != http.StatusOK {
 		t.Fatalf("username: %v %v", res, err)
 	}
 	b := boards(w.client)
-	zen, rush := b[5], b[6]
+	zen, rush := b[6], b[7]
 	if zen["mode"] != "zen" || zen["unit"] != "points" || zen["me"].(map[string]any)["score"] != 1200.0 || zen["entries"].([]any)[0].(map[string]any)["me"] != true {
 		t.Errorf("zen: %v", zen)
 	}
@@ -801,7 +860,7 @@ func TestScores(t *testing.T) {
 		t.Errorf("rush: %v", rush)
 	}
 	// open to everyone, without an own entry
-	if zen := boards(browser())[5]; zen["me"] != nil || len(zen["entries"].([]any)) != 1 {
+	if zen := boards(browser())[6]; zen["me"] != nil || len(zen["entries"].([]any)) != 1 {
 		t.Errorf("for others: %v", zen)
 	}
 }

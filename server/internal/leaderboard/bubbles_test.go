@@ -21,7 +21,7 @@ func TestBubbleStarsFollowTheApp(t *testing.T) {
 		{1000, []float64{600, 1000}, 0, 3}, {600, []float64{600, 1000}, 0, 2},
 		{800, nil, 1000, 3}, {500, nil, 1000, 2}, {499, nil, 1000, 1},
 	} {
-		if got := bubbleStars(c.score, c.lines, c.best); got != c.want {
+		if got := scoredStars(c.score, c.lines, c.best); got != c.want {
 			t.Errorf("%d points, lines %v, best %v: %d stars, want %d", c.score, c.lines, c.best, got, c.want)
 		}
 	}

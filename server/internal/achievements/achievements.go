@@ -32,6 +32,8 @@ type Community struct {
 	BubblesSolvers int `json:"bubblesSolvers"`
 	// HiveSolvers is Solvers for the player's shared Hive levels (Hive has no ratings)
 	HiveSolvers int `json:"hiveSolvers"`
+	// JewelsSolvers is Solvers for the player's shared Jewels levels (Jewels has no ratings)
+	JewelsSolvers int `json:"jewelsSolvers"`
 }
 
 // State is everything the server keeps for a player.
@@ -235,6 +237,9 @@ func community(ctx context.Context, tx *sql.Tx, user int64) (Community, error) {
 		return c, err
 	}
 	if err := solvers("hive", &c.HiveSolvers); err != nil {
+		return c, err
+	}
+	if err := solvers("jewels", &c.JewelsSolvers); err != nil {
 		return c, err
 	}
 	err := tx.QueryRowContext(ctx, `

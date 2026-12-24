@@ -418,51 +418,19 @@ func hiveLevel(r record) HiveLevel {
 	return l
 }
 
-func hiveLevels(rs []record) []HiveLevel {
-	out := make([]HiveLevel, len(rs))
-	for i, r := range rs {
-		out[i] = hiveLevel(r)
-	}
-	return out
-}
-
 func hiveShared(l HiveLevel) HiveShared {
-	f, stars := l.Check.Features, l.Check.Stars
-	if f == nil {
-		f = []string{}
-	}
-	if stars == nil {
-		stars = []int{}
-	}
 	return HiveShared{ID: l.ID, Name: l.Name, Author: l.Author, W: l.W, H: l.H, Rows: l.Rows, Marks: l.Marks, Lines: l.Lines, Patches: l.Patches,
-		Tiling: l.Tiling, Blocks: l.Blocks, Tier: l.Check.Tier, Label: l.Check.Label, Stars: stars, Par: l.Check.Par, Features: f, Published: l.Published}
+		Tiling: l.Tiling, Blocks: l.Blocks, Tier: l.Check.Tier, Label: l.Check.Label, Stars: list(l.Check.Stars), Par: l.Check.Par, Features: list(l.Check.Features), Published: l.Published}
 }
 
 // SyncHive is Sync for Hive: it takes in a device's own Hive levels and returns all of the player's.
 func SyncHive(ctx context.Context, d *sql.DB, user int64, levels []HiveLevel) ([]HiveLevel, error) {
-	if len(levels) > MaxLevels {
-		return nil, ErrTooMany
-	}
-	in := make([]record, 0, len(levels))
-	for _, l := range levels {
-		if l.valid() {
-			in = append(in, l.record())
-		}
-	}
-	out, err := syncKind(ctx, d, user, hive, in)
-	if err != nil {
-		return nil, err
-	}
-	return hiveLevels(out), nil
+	return hive.sync(ctx, d, user, levels)
 }
 
 // MineHive returns the player's own Hive levels, deleted ones included.
 func MineHive(ctx context.Context, d *sql.DB, user int64) ([]HiveLevel, error) {
-	out, err := mineKind(ctx, d, user, hive)
-	if err != nil {
-		return nil, err
-	}
-	return hiveLevels(out), nil
+	return hive.mine(ctx, d, user)
 }
 
 // PublishHive is Publish for Hive: the level must be solvable without a guess (the app's solver decides) and is
@@ -474,22 +442,10 @@ func PublishHive(ctx context.Context, d *sql.DB, user int64, l HiveLevel) (HiveL
 	if !l.Check.solvable() {
 		return HiveLevel{}, ErrUnchecked
 	}
-	r, err := publishKind(ctx, d, user, hive, l.record(), func(r record) any { return hiveShared(hiveLevel(r)) })
-	if err != nil {
-		return HiveLevel{}, err
-	}
-	return hiveLevel(r), nil
+	return hive.publish(ctx, d, user, l)
 }
 
 // ListHive returns the published Hive levels, newest first.
 func ListHive(ctx context.Context, d *sql.DB) ([]HiveShared, error) {
-	rs, err := listKind(ctx, d, hive)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]HiveShared, len(rs))
-	for i, r := range rs {
-		out[i] = hiveShared(hiveLevel(r))
-	}
-	return out, nil
+	return hive.list(ctx, d)
 }

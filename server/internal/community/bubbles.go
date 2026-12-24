@@ -143,52 +143,20 @@ func bubblesLevel(r record) BubblesLevel {
 	return l
 }
 
-func bubblesLevels(rs []record) []BubblesLevel {
-	out := make([]BubblesLevel, len(rs))
-	for i, r := range rs {
-		out[i] = bubblesLevel(r)
-	}
-	return out
-}
-
 func bubblesShared(l BubblesLevel) BubblesShared {
-	m, stars := l.Check.Mech, l.Check.Stars
-	if m == nil {
-		m = []string{}
-	}
-	if stars == nil {
-		stars = []int{}
-	}
 	return BubblesShared{ID: l.ID, Name: l.Name, Author: l.Author, Cols: bubbleCols, Rows: l.Rows, Seed: l.Seed,
-		Powers: l.Powers, Par: l.Check.Par, Shots: l.Check.Shots, Points: l.Check.Points, Stars: stars,
-		Tier: l.Check.Tier, Label: l.Check.Label, Mech: m, Published: l.Published}
+		Powers: l.Powers, Par: l.Check.Par, Shots: l.Check.Shots, Points: l.Check.Points, Stars: list(l.Check.Stars),
+		Tier: l.Check.Tier, Label: l.Check.Label, Mech: list(l.Check.Mech), Published: l.Published}
 }
 
 // SyncBubbles is Sync for Bubbles: it takes in a device's own Bubbles levels and returns all of the player's.
 func SyncBubbles(ctx context.Context, d *sql.DB, user int64, levels []BubblesLevel) ([]BubblesLevel, error) {
-	if len(levels) > MaxLevels {
-		return nil, ErrTooMany
-	}
-	in := make([]record, 0, len(levels))
-	for _, l := range levels {
-		if l.valid() {
-			in = append(in, l.record())
-		}
-	}
-	out, err := syncKind(ctx, d, user, bubbles, in)
-	if err != nil {
-		return nil, err
-	}
-	return bubblesLevels(out), nil
+	return bubbles.sync(ctx, d, user, levels)
 }
 
 // MineBubbles returns the player's own Bubbles levels, deleted ones included.
 func MineBubbles(ctx context.Context, d *sql.DB, user int64) ([]BubblesLevel, error) {
-	out, err := mineKind(ctx, d, user, bubbles)
-	if err != nil {
-		return nil, err
-	}
-	return bubblesLevels(out), nil
+	return bubbles.mine(ctx, d, user)
 }
 
 // PublishBubbles is Publish for Bubbles: the level must have a solution and is published only once; publishing the
@@ -200,22 +168,10 @@ func PublishBubbles(ctx context.Context, d *sql.DB, user int64, l BubblesLevel) 
 	if !l.Check.solvable() {
 		return BubblesLevel{}, ErrUnchecked
 	}
-	r, err := publishKind(ctx, d, user, bubbles, l.record(), func(r record) any { return bubblesShared(bubblesLevel(r)) })
-	if err != nil {
-		return BubblesLevel{}, err
-	}
-	return bubblesLevel(r), nil
+	return bubbles.publish(ctx, d, user, l)
 }
 
 // ListBubbles returns the published Bubbles levels, newest first.
 func ListBubbles(ctx context.Context, d *sql.DB) ([]BubblesShared, error) {
-	rs, err := listKind(ctx, d, bubbles)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]BubblesShared, len(rs))
-	for i, r := range rs {
-		out[i] = bubblesShared(bubblesLevel(r))
-	}
-	return out, nil
+	return bubbles.list(ctx, d)
 }

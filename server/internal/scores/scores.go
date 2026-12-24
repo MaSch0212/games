@@ -1,4 +1,4 @@
-// Package scores keeps the results of the score-based modes (Bubbles Zen and Rush): one value per player, game, mode
+// Package scores keeps the results of the score-based modes (Bubbles Zen and Rush, all of Jewels'): one value per player, game, mode
 // and day. The app trusts its own rules, like with the progress; the server keeps the larger value of a day, so sending
 // the same day again is harmless, and adds a mode's days up for its board as the mode says.
 package scores
@@ -34,6 +34,10 @@ type Mode struct {
 var Modes = []Mode{
 	{Game: "bubbles", Mode: "zen", Unit: "points", Max: 10_000_000_000, Combine: Sum},
 	{Game: "bubbles", Mode: "rush", Unit: "ms", Max: 86_400_000, Combine: Best},
+	{Game: "jewels", Mode: "classic", Unit: "points", Max: 10_000_000_000, Combine: Best},
+	{Game: "jewels", Mode: "zen", Unit: "points", Max: 10_000_000_000, Combine: Sum},
+	{Game: "jewels", Mode: "rush", Unit: "points", Max: 10_000_000_000, Combine: Best},
+	{Game: "jewels", Mode: "whirl", Unit: "points", Max: 10_000_000_000, Combine: Best},
 }
 
 // Find returns the mode, or false when there is none.

@@ -10,18 +10,19 @@ import (
 	"github.com/MaSch0212/games/server/internal/games"
 )
 
-// Bubbles points per level, counted like Crates' (tier, stars, the Flawless and Optimal badges; the campaign, the
-// holiday levels and at half the points the daily challenges) but lower: Bubbles is the casual game, and a Crates
-// level takes far more to solve.
+// Bubbles' and Jewels' points per level, counted like Crates' (tier, stars, the Flawless and Optimal badges; the
+// campaign, the holiday levels and at half the points the daily challenges) but lower: these are the casual games, and
+// a Crates level takes far more to solve.
 const (
-	bubblesPerTier  = 4
-	bubblesPerStar  = 2
-	bubblesPerBadge = 4
+	casualPerTier  = 4
+	casualPerStar  = 2
+	casualPerBadge = 4
 )
 
-// bubbleStars is the app's rule (web/src/bubbles/core/engine.js starLimits): the level's three star lines, or its
-// older two (one star at half the first), else 30, 50 and 80 % of the best score known. A win has at least one star.
-func bubbleStars(score int, lines []float64, best float64) int {
+// scoredStars is the rule of the scored games (starLimits in web/src/bubbles/core/engine.js, starsFor in
+// web/src/jewels/core/engine.js): the level's three star lines, or a Bubbles level's older two (one
+// star at half the first), else 30, 50 and 80 % of the best score known. A win has at least one star.
+func scoredStars(score int, lines []float64, best float64) int {
 	round := func(x float64) float64 { return math.Floor(x + 0.5) }
 	var one, two, three float64
 	switch {
@@ -52,7 +53,11 @@ func countedIn(g games.Game) string {
 }
 
 func bubbles(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
-	g := games.Bubbles
+	return casualStats(ctx, d, games.Bubbles)
+}
+
+// casualStats adds up every ranked player's stats in a scored game, and tells how many levels it has.
+func casualStats(ctx context.Context, d *sql.DB, g games.Game) (map[int64]Stats, int, error) {
 	today := daily.Today(now())
 	var levels int
 	if err := d.QueryRowContext(ctx, `SELECT COUNT(*) FROM levels l WHERE `+countedIn(g), today, today).Scan(&levels); err != nil {
@@ -86,12 +91,12 @@ func bubbles(ctx context.Context, d *sql.DB) (map[int64]Stats, int, error) {
 			continue
 		}
 		tier := min(max(l.Tier, 1), 5)
-		s := Stats{Solved: 1, Stars: bubbleStars(score, l.Stars, l.Best)}
-		s.Score = tier*bubblesPerTier + s.Stars*bubblesPerStar
+		s := Stats{Solved: 1, Stars: scoredStars(score, l.Stars, l.Best)}
+		s.Score = tier*casualPerTier + s.Stars*casualPerStar
 		for _, badge := range []bool{flawless, optimal} {
 			if badge {
 				s.Badges++
-				s.Score += bubblesPerBadge
+				s.Score += casualPerBadge
 			}
 		}
 		if isDaily {

@@ -1,6 +1,6 @@
 // Package devseed fills a local development database (server -dev) with test players, so the leaderboards have
 // something to show: players with a username, their progress in the campaigns, daily challenges and holiday levels
-// of Crates, Bubbles and Hive, in Hive's Legacy levels, and Bubbles Zen and Rush scores; and with daily and holiday
+// of every game, in Hive's Legacy levels, and scores in the score-based modes; and with daily and holiday
 // levels of Hive's first make, which the server then moves to Legacy (oldHiveLevels), and achievements. Never used
 // outside -dev.
 //
@@ -166,14 +166,15 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 	type level struct {
 		id, collection, day string
 		par, position       int
-		points              float64 // Bubbles: the best score known
+		points              float64 // Bubbles: the best score known; Jewels: a fifth above the line for three stars
 		twoStars            int     // Hive: the most mistakes for two stars
 	}
 	rows, err := d.QueryContext(ctx, `SELECT id, collection, COALESCE(json_extract(data, '$.par'), 0), position,
-			COALESCE(json_extract(data, '$.date'), json_extract(data, '$.day'), ''), COALESCE(json_extract(data, '$.points'), 0),
+			COALESCE(json_extract(data, '$.date'), json_extract(data, '$.day'), ''), COALESCE(json_extract(data, '$.points'), json_extract(data, '$.stars[2]') * 1.2, 0),
 			COALESCE(json_extract(data, '$.stars[0]'), 0)
 		FROM levels WHERE active = 1 AND collection IN ('campaign', 'daily', 'holiday', 'bubbles-campaign', 'bubbles-daily', 'bubbles-holiday',
-			'hive-campaign', 'hive-daily', 'hive-holiday', 'hive-legacy', 'hive-legacy-daily', 'hive-legacy-holiday')
+			'hive-campaign', 'hive-daily', 'hive-holiday', 'hive-legacy', 'hive-legacy-daily', 'hive-legacy-holiday',
+			'jewels-campaign', 'jewels-daily', 'jewels-holiday')
 		ORDER BY collection, position`)
 	if err != nil {
 		return 0, err
@@ -188,7 +189,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 			return 0, err
 		}
 		l.twoStars = int(stars)
-		if l.collection == "campaign" || l.collection == "bubbles-campaign" || l.collection == "hive-campaign" || l.collection == "hive-legacy" {
+		if l.collection == "campaign" || strings.HasSuffix(l.collection, "-campaign") || l.collection == "hive-legacy" {
 			l.position = campaign[l.collection] // the order, counted from 0
 			campaign[l.collection]++
 		}
@@ -214,7 +215,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 		for _, l := range levels {
 			r := draw(name, l.id)
 			switch l.collection {
-			case "campaign", "bubbles-campaign", "hive-campaign", "hive-legacy":
+			case "campaign", "bubbles-campaign", "hive-campaign", "hive-legacy", "jewels-campaign":
 				if l.position >= int(p.Keen*p.Keen*float64(campaign[l.collection])) { // how far into the campaign
 					continue
 				}
@@ -223,12 +224,12 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 					continue
 				}
 			}
-			if strings.HasPrefix(l.collection, "bubbles-") {
+			if strings.HasPrefix(l.collection, "bubbles-") || strings.HasPrefix(l.collection, "jewels-") {
 				// points: the better the player, the closer to the best known
 				share := min(1, 0.45+0.5*p.Skill+0.15*r.Float64())
 				score := max(1, int(share*max(l.points, 1000)))
 				flawless := share > 0.85 && r.Float64() < 0.4+0.6*p.Skill
-				onTime := l.collection == "bubbles-daily" && r.Float64() < 0.7
+				onTime := strings.HasSuffix(l.collection, "-daily") && r.Float64() < 0.7
 				if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO progress (user_id, level_id, score, flawless, optimal, on_time, updated_at)
 					VALUES (?, ?, ?, ?, ?, ?, ?)`, users[i], l.id, score, flawless, flawless && r.Float64() < 0.5, onTime, stamp); err != nil {
 					return 0, err
@@ -271,7 +272,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 				return 0, err
 			}
 		}
-		// Bubbles: Zen points and the best Rush run, on most of the last 30 days
+		// Bubbles' and Jewels' modes: Zen points and the best runs, on most of the last 30 days
 		for back := 0; back < 30; back++ {
 			day := now.AddDate(0, 0, -back).Format(time.DateOnly)
 			r := draw(name, "scores "+day)
@@ -281,11 +282,11 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 			zen := int64((0.3 + p.Skill) * (2000 + r.Float64()*18000))
 			rush := int64((20 + p.Skill*200 + r.Float64()*60) * 1000)
 			for _, s := range []struct {
-				mode  string
-				value int64
-			}{{"zen", zen}, {"rush", rush}} {
-				if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO scores (user_id, game, mode, day, value, updated_at) VALUES (?, 'bubbles', ?, ?, ?, ?)`,
-					users[i], s.mode, day, s.value, day+"T12:00:00.000Z"); err != nil {
+				game, mode string
+				value      int64
+			}{{"bubbles", "zen", zen}, {"bubbles", "rush", rush}, {"jewels", "classic", zen * 2}, {"jewels", "zen", zen}, {"jewels", "rush", zen / 2}, {"jewels", "whirl", zen}} {
+				if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO scores (user_id, game, mode, day, value, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
+					users[i], s.game, s.mode, day, s.value, day+"T12:00:00.000Z"); err != nil {
 					return 0, err
 				}
 			}
@@ -332,10 +333,10 @@ func seedPlayTime(ctx context.Context, tx *sql.Tx, users []int64, now time.Time)
 		r := draw(fmt.Sprint(n), "anonymous device")
 		devices = append(devices, device{id: fmt.Sprintf("devseed-anon-%d", n), start: int(r.Float64() * span), keen: 0.15 + 0.6*r.Float64()*r.Float64(), fade: 0.02 + 0.1*r.Float64()})
 	}
-	gamesBy := []string{"crates", "bubbles", "hive"}
+	gamesBy := []string{"crates", "bubbles", "hive", "jewels"}
 	for _, dv := range devices {
 		r := draw(dv.id, "play time")
-		likes := []float64{r.Float64() + 0.6, r.Float64() + 0.2, r.Float64()} // Crates first
+		likes := []float64{r.Float64() + 0.6, r.Float64() + 0.2, r.Float64(), r.Float64()} // Crates first
 		for back := dv.start; back >= 0; back-- {
 			day := now.AddDate(0, 0, -back).Format(time.DateOnly)
 			age := float64(dv.start - back)

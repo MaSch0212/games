@@ -136,6 +136,27 @@ func TestEmbeddedFilesImport(t *testing.T) {
 		count(d, `SELECT COUNT(*) FROM levels WHERE collection = 'hive-campaign' AND active = 1`); legacy != 710 || hive == 0 {
 		t.Fatalf("%d legacy and %d campaign levels of Hive", legacy, hive)
 	}
+	if jewels := count(d, `SELECT COUNT(*) FROM levels WHERE collection = 'jewels-campaign' AND active = 1`); jewels != 200 {
+		t.Fatalf("%d campaign levels of Jewels", jewels)
+	}
+}
+
+func TestJewelsCampaignImports(t *testing.T) {
+	d := open(t)
+	in := func(jewels string) {
+		t.Helper()
+		f := files(a)
+		f["jewels.json"] = &fstest.MapFile{Data: []byte(jewels)}
+		if err := Import(context.Background(), d, f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const one, two = `{"id":"j1","rows":["a.a.b."]}`, `{"id":"j2","rows":["b.b.a."]}`
+	in(`[` + one + `,` + two + `]`)
+	in(`[` + two + `]`)
+	if n := count(d, `SELECT COUNT(*) FROM levels WHERE collection = 'jewels-campaign' AND ((id = 'j2' AND active = 1 AND position = 0) OR (id = 'j1' AND active = 0))`); n != 2 {
+		t.Fatalf("%d of 2 levels as they should be", n)
+	}
 }
 
 // Hive's campaign from before its rework is imported as its Legacy levels: a level that was a campaign level keeps its

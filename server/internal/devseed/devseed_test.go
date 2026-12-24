@@ -45,6 +45,13 @@ func TestSeedFillsTheBoardsOnce(t *testing.T) {
 	if results == 0 {
 		t.Fatal("no player has a result on an old challenge")
 	}
+	// points on Jewels' levels about the lines for two and three stars, not the least a win can have
+	var stars int
+	d.QueryRow(`SELECT COUNT(DISTINCT CASE WHEN p.score >= json_extract(l.data, '$.stars[2]') THEN 3 WHEN p.score >= json_extract(l.data, '$.stars[1]') THEN 2 ELSE 1 END)
+		FROM progress p JOIN levels l ON l.id = p.level_id WHERE l.collection = 'jewels-campaign'`).Scan(&stars)
+	if stars != 3 {
+		t.Fatalf("the results on Jewels' campaign have %d kinds of stars", stars)
+	}
 	wasDaily, wasHoliday := old()
 	before := count()
 	if n, err := Seed(ctx, d); err != nil || n != 0 || count() != before {

@@ -17,7 +17,7 @@ type DailyResult struct {
 	Rank     int    `json:"rank"`
 	Username string `json:"username"`
 	Moves    int    `json:"moves,omitempty"`    // Crates: the fewest moves without a tip, else with one
-	Points   int    `json:"points,omitempty"`   // a scored game (Bubbles): the highest score
+	Points   int    `json:"points,omitempty"`   // a scored game (Bubbles, Jewels): the highest score
 	Mistakes *int   `json:"mistakes,omitempty"` // Hive: the fewest mistakes without a tip, else with one (0 is sent)
 	Seconds  int    `json:"seconds,omitempty"`  // Hive: the fastest win without a tip, when known
 	Stars    int    `json:"stars"`
@@ -31,7 +31,7 @@ type DailyResult struct {
 
 // LevelResults of a level: who solved it and how.
 type LevelResults struct {
-	Par     int           `json:"par"`    // Crates: the fewest moves possible; Bubbles: the fewest shots; Hive: seconds
+	Par     int           `json:"par"`    // Crates: the fewest moves possible; Bubbles: the fewest shots; Hive: seconds; Jewels: the moves for Optimal
 	Solved  int           `json:"solved"` // players with a username who solved it
 	Entries []DailyResult `json:"entries"`
 	Me      *DailyResult  `json:"me"`
@@ -56,8 +56,9 @@ func Daily(ctx context.Context, d *sql.DB, g games.Game, date string, me int64, 
 }
 
 // Results lists the players with a username who solved one of a game's own levels (campaign, daily, holiday, and those of
-// its Legacy): the best result first (Crates: the fewest moves, wins without a tip before those with one; Bubbles: the
-// most points; Hive: the fewest mistakes, wins without a tip first, then the fastest win), then those who solved it on
+// its Legacy): the best result first (Crates: the fewest moves, wins without a tip before those with one; Bubbles
+// and Jewels: the most points; Hive: the fewest mistakes, wins without a tip first, then the fastest win), then those
+// who solved it on
 // its day. me is the asking player (0: not signed in). It returns sql.ErrNoRows for any other level and for one that is
 // not released yet.
 func Results(ctx context.Context, d *sql.DB, g games.Game, id string, me int64, now time.Time) (LevelResults, error) {
@@ -139,7 +140,7 @@ func solvers(ctx context.Context, d *sql.DB, g games.Game, id string, me int64, 
 		r.result = r.Moves
 		switch {
 		case g.Scored:
-			r.Stars = bubbleStars(int(score.Int64), l.Stars, l.Best)
+			r.Stars = scoredStars(int(score.Int64), l.Stars, l.Best)
 		case g.Mistakes:
 			lines := make([]int, len(l.Stars))
 			for i, x := range l.Stars {
