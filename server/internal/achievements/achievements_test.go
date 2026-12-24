@@ -164,6 +164,13 @@ func TestCommunity(t *testing.T) {
 	if st, _ := Load(ctx, d, 1); st.Community != (Community{Solvers: 2, Liked: 3, BubblesSolvers: 2, HiveSolvers: 1}) {
 		t.Fatalf("community with a Hive level %+v", st.Community)
 	}
+	// and a shared Jewels level for Jewels only
+	exec(t, d, `INSERT INTO levels (id, collection, rows, data, layout_hash) VALUES ('j1', 'jewels-community', '', '{}', '')`)
+	exec(t, d, `INSERT INTO user_levels (id, user_id, rows, updated_at, published_at, game) VALUES ('j1', 1, '', 1, 't', 'jewels')`)
+	exec(t, d, `INSERT INTO progress (user_id, level_id, score, updated_at) VALUES (2, 'j1', 900, 't'), (3, 'j1', 900, 't'), (4, 'j1', 800, 't')`)
+	if st, _ := Load(ctx, d, 1); st.Community != (Community{Solvers: 2, Liked: 3, BubblesSolvers: 2, HiveSolvers: 1, JewelsSolvers: 3}) {
+		t.Fatalf("community with a Jewels level %+v", st.Community)
+	}
 }
 
 func TestCount(t *testing.T) {

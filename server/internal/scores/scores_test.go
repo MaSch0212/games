@@ -36,9 +36,9 @@ func user(t *testing.T, d *sql.DB, name string) int64 {
 	return id
 }
 
-func values(t *testing.T, d *sql.DB, mode string) map[int64]int64 {
+func values(t *testing.T, d *sql.DB, game, mode string) map[int64]int64 {
 	t.Helper()
-	m, _ := Find("bubbles", mode)
+	m, _ := Find(game, mode)
 	rows, err := Board(ctx, d, m, "", "")
 	if err != nil {
 		t.Fatal(err)
@@ -100,10 +100,10 @@ func TestSubmitKeepsTheLargerValueAndBoardsCombineTheDays(t *testing.T) {
 	if mine, err := Mine(ctx, d, ann); err != nil || len(mine) != 4 || mine[2] != (Day{"bubbles", "zen", "2026-12-16", 100}) {
 		t.Errorf("Ann's own: %+v, %v", mine, err)
 	}
-	if got := values(t, d, "zen"); got[ann] != 170 || got[bob] != 10 {
+	if got := values(t, d, "bubbles", "zen"); got[ann] != 170 || got[bob] != 10 {
 		t.Errorf("zen: %v", got)
 	}
-	if got := values(t, d, "rush"); got[ann] != 30_000 || len(got) != 1 {
+	if got := values(t, d, "bubbles", "rush"); got[ann] != 30_000 || len(got) != 1 {
 		t.Errorf("rush: %v", got)
 	}
 	m, _ := Find("bubbles", "zen")
@@ -115,7 +115,7 @@ func TestSubmitKeepsTheLargerValueAndBoardsCombineTheDays(t *testing.T) {
 	if _, err := d.Exec(`UPDATE users SET username = NULL, username_key = NULL WHERE id = ?`, bob); err != nil {
 		t.Fatal(err)
 	}
-	if got := values(t, d, "zen"); len(got) != 1 {
+	if got := values(t, d, "bubbles", "zen"); len(got) != 1 {
 		t.Errorf("without a username: %v", got)
 	}
 
@@ -130,7 +130,7 @@ func TestSubmitKeepsTheLargerValueAndBoardsCombineTheDays(t *testing.T) {
 	if err := tx.Commit(); err != nil {
 		t.Fatal(err)
 	}
-	if got := values(t, d, "zen"); got[ann] != 570 {
+	if got := values(t, d, "bubbles", "zen"); got[ann] != 570 {
 		t.Errorf("merged: %v", got)
 	}
 	if _, err := d.Exec(`DELETE FROM users WHERE id = ?`, ann); err != nil {
@@ -140,5 +140,27 @@ func TestSubmitKeepsTheLargerValueAndBoardsCombineTheDays(t *testing.T) {
 	d.QueryRow(`SELECT COUNT(*) FROM scores`).Scan(&left)
 	if left != 0 {
 		t.Errorf("%d scores left after deleting the account", left)
+	}
+}
+
+// Jewels: Zen adds every day up, the other modes keep the best run.
+func TestJewelsModes(t *testing.T) {
+	d := setup(t)
+	u := user(t, d, "Ann")
+	for mode, want := range map[string]int64{"classic": 300, "zen": 500, "rush": 300, "whirl": 300} {
+		for day, value := range map[string]int64{"2026-12-16": 300, "2026-12-17": 200} {
+			if err := Submit(ctx, d, u, "jewels", mode, day, value); err != nil {
+				t.Fatalf("%s: %v", mode, err)
+			}
+		}
+		if got := values(t, d, "jewels", mode); got[u] != want {
+			t.Errorf("%s: %v, want %d", mode, got, want)
+		}
+		if m, _ := Find("jewels", mode); m.Unit != "points" {
+			t.Errorf("%s in %s", mode, m.Unit)
+		}
+	}
+	if err := Submit(ctx, d, u, "jewels", "endless", "2026-12-17", 1); !errors.Is(err, ErrInvalid) {
+		t.Errorf("a mode there is not: %v", err)
 	}
 }

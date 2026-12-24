@@ -1,8 +1,8 @@
 // Package community stores the levels players build in the editor: their drafts, synced between their devices, and
 // the levels they published for everyone to play. A published level never changes again.
 //
-// Each game with an editor (Crates, Bubbles, Hive) has its own levels in the same table: a kind tells them apart, and one
-// game's sync or publish never sees, changes or reveals a level of the other.
+// Each game with an editor (Crates, Bubbles, Hive, Jewels) has its own levels in the same table: a kind tells them apart, and one
+// game's sync or publish never sees, changes or reveals a level of another.
 package community
 
 import (
@@ -51,10 +51,74 @@ type kind struct {
 }
 
 var (
-	crates  = kind{game: "crates", collection: "community", reusable: []string{"endless", "community"}}
-	bubbles = kind{game: "bubbles", collection: "bubbles-community", reusable: []string{"bubbles-community"}}
-	hive    = kind{game: "hive", collection: "hive-community", reusable: []string{"hive-community"}}
+	crates  = book[Level, Shared]{kind{game: "crates", collection: "community", reusable: []string{"endless", "community"}}, cratesLevel, shared}
+	bubbles = book[BubblesLevel, BubblesShared]{kind{game: "bubbles", collection: "bubbles-community", reusable: []string{"bubbles-community"}}, bubblesLevel, bubblesShared}
+	hive    = book[HiveLevel, HiveShared]{kind{game: "hive", collection: "hive-community", reusable: []string{"hive-community"}}, hiveLevel, hiveShared}
+	jewels  = book[JewelsLevel, JewelsShared]{kind{game: "jewels", collection: "jewels-community", reusable: []string{"jewels-community"}}, jewelsLevel, jewelsShared}
 )
+
+// ownLevel is a level of a game in the shape the app keeps it.
+type ownLevel interface {
+	valid() bool
+	record() record
+}
+
+// book is a game's own levels: the app's shape of one (L), and a published one as everyone sees it (S).
+type book[L ownLevel, S any] struct {
+	kind
+	level  func(record) L
+	shared func(L) S
+}
+
+func (b book[L, S]) sync(ctx context.Context, d *sql.DB, user int64, levels []L) ([]L, error) {
+	if len(levels) > MaxLevels {
+		return nil, ErrTooMany
+	}
+	in := make([]record, 0, len(levels))
+	for _, l := range levels {
+		if l.valid() {
+			in = append(in, l.record())
+		}
+	}
+	out, err := syncKind(ctx, d, user, b.kind, in)
+	return each(out, b.level), err
+}
+
+func (b book[L, S]) mine(ctx context.Context, d *sql.DB, user int64) ([]L, error) {
+	out, err := mineKind(ctx, d, user, b.kind)
+	return each(out, b.level), err
+}
+
+// publish shares a level the game has checked: valid, and with a solution.
+func (b book[L, S]) publish(ctx context.Context, d *sql.DB, user int64, l L) (L, error) {
+	r, err := publishKind(ctx, d, user, b.kind, l.record(), func(r record) any { return b.shared(b.level(r)) })
+	if err != nil {
+		var none L
+		return none, err
+	}
+	return b.level(r), nil
+}
+
+func (b book[L, S]) list(ctx context.Context, d *sql.DB) ([]S, error) {
+	out, err := listKind(ctx, d, b.kind)
+	return each(out, func(r record) S { return b.shared(b.level(r)) }), err
+}
+
+func each[A, B any](in []A, f func(A) B) []B {
+	out := make([]B, len(in))
+	for i, a := range in {
+		out[i] = f(a)
+	}
+	return out
+}
+
+// list is a list as JSON has it: [] when there is none.
+func list[T any](in []T) []T {
+	if in == nil {
+		return []T{}
+	}
+	return in
+}
 
 // record is a level as user_levels keeps it, alike for every game: what differs is in checked and extra (JSON).
 type record struct {
@@ -153,7 +217,7 @@ func cleanText(s string) string {
 	return s
 }
 
-func valid(l Level) bool {
+func (l Level) valid() bool {
 	return uuid.MatchString(l.ID) && layout.Valid(l.Rows) && l.UpdatedAt > 0
 }
 
@@ -170,81 +234,40 @@ func cratesLevel(r record) Level {
 	return l
 }
 
-func cratesLevels(rs []record) []Level {
-	out := make([]Level, len(rs))
-	for i, r := range rs {
-		out[i] = cratesLevel(r)
-	}
-	return out
-}
-
 // Sync takes in a device's own levels and returns all of the player's. Per level the newer edit wins; published
 // levels stay as they are, and levels of other players are left alone. Entries that make no sense are skipped.
 func Sync(ctx context.Context, d *sql.DB, user int64, levels []Level) ([]Level, error) {
-	if len(levels) > MaxLevels {
-		return nil, ErrTooMany
-	}
-	in := make([]record, 0, len(levels))
-	for _, l := range levels {
-		if valid(l) {
-			in = append(in, l.record())
-		}
-	}
-	out, err := syncKind(ctx, d, user, crates, in)
-	if err != nil {
-		return nil, err
-	}
-	return cratesLevels(out), nil
+	return crates.sync(ctx, d, user, levels)
 }
 
 // Mine returns the player's own levels, deleted ones included.
 func Mine(ctx context.Context, d *sql.DB, user int64) ([]Level, error) {
-	out, err := mineKind(ctx, d, user, crates)
-	if err != nil {
-		return nil, err
-	}
-	return cratesLevels(out), nil
+	return crates.mine(ctx, d, user)
 }
 
 // Publish stores the level as given and shares it with everyone. It must have a solution (the app's solver decides)
 // and can be published only once; publishing the same layout again changes nothing.
 func Publish(ctx context.Context, d *sql.DB, user int64, l Level) (Level, error) {
-	if !valid(l) || !layout.HasTarget(l.Rows) {
+	if !l.valid() || !layout.HasTarget(l.Rows) {
 		return Level{}, ErrInvalid
 	}
 	if !l.Check.solvable() {
 		return Level{}, ErrUnchecked
 	}
-	r, err := publishKind(ctx, d, user, crates, l.record(), func(r record) any { return shared(cratesLevel(r)) })
-	if err != nil {
-		return Level{}, err
-	}
-	return cratesLevel(r), nil
+	return crates.publish(ctx, d, user, l)
 }
 
 func shared(l Level) Shared {
-	m := l.Check.Mech
-	if m == nil {
-		m = []string{}
-	}
 	return Shared{ID: l.ID, Name: l.Name, Author: l.Author, Rows: l.Rows, Par: l.Check.Par, Score: l.Check.Score,
-		Tier: l.Check.Tier, Label: l.Check.Label, Mech: m, Published: l.Published}
+		Tier: l.Check.Tier, Label: l.Check.Label, Mech: list(l.Check.Mech), Published: l.Published}
 }
 
 // List returns the published levels, newest first.
 func List(ctx context.Context, d *sql.DB) ([]Shared, error) {
-	rs, err := listKind(ctx, d, crates)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]Shared, len(rs))
-	for i, r := range rs {
-		out[i] = shared(cratesLevel(r))
-	}
-	return out, nil
+	return crates.list(ctx, d)
 }
 
-// The storage below is the same for every game; the functions above and in bubbles.go and hive.go check a game's levels and turn
+// The storage below is the same for every game; the functions above and in the other games' files check a game's levels and turn
 // them into records and back.
 
 type stored struct {

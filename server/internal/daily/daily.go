@@ -39,6 +39,9 @@ var bubblesScript string
 //go:embed hive.js
 var hiveScript string
 
+//go:embed jewels.js
+var jewelsScript string
+
 // Collection is the levels table's collection of the daily challenges.
 const Collection = "daily"
 
@@ -95,7 +98,7 @@ var (
 	setupErr  error
 )
 
-// setup finds Node and writes the embedded generators (Crates', Bubbles' and Hive's) to the temp folder, once. Node is asked for its own path: a
+// setup finds Node and writes the embedded generators (every game's) to the temp folder, once. Node is asked for its own path: a
 // "node" on the PATH may be a version manager's launcher (mise, nvm), and stopping a launcher would leave the real Node
 // running on. The script file is named by its content, so servers of other versions on the same machine keep their own.
 func setup() (node string, files map[string]string, err error) {
@@ -115,7 +118,7 @@ func setup() (node string, files map[string]string, err error) {
 			return path
 		}
 		paths = map[string]string{"crates": write("games-daily", script), "bubbles": write("games-bubbles", bubblesScript),
-			"hive": write("games-hive", hiveScript)}
+			"hive": write("games-hive", hiveScript), "jewels": write("games-jewels", jewelsScript)}
 	})
 	return nodePath, paths, setupErr
 }
@@ -127,16 +130,12 @@ func call(ctx context.Context, out any, name string, args ...any) error {
 	return run(ctx, "crates", out, name, args...)
 }
 
-// callBubbles is call for Bubbles' generator (bubbles.js).
-func callBubbles(ctx context.Context, out any, name string, args ...any) error {
-	return run(ctx, "bubbles", out, name, args...)
-}
-
 // callHive is call for Hive's generator (hive.js).
 func callHive(ctx context.Context, out any, name string, args ...any) error {
 	return run(ctx, "hive", out, name, args...)
 }
 
+// run is call for the generator of any game.
 func run(ctx context.Context, game string, out any, name string, args ...any) error {
 	node, files, err := setup()
 	if err != nil {

@@ -12,7 +12,7 @@ import (
 
 // Progress is a player's progress in one game, in the shape the app keeps it.
 type Progress struct {
-	Best     map[string]int  `json:"best"`     // fewest moves per level id; in a scored game (Bubbles) the highest score; Hive: fewest mistakes (0 too)
+	Best     map[string]int  `json:"best"`     // fewest moves per level id; in a scored game (Bubbles, Jewels) the highest score; Hive: fewest mistakes (0 too)
 	Flawless map[string]bool `json:"flawless"` // solved with 3 stars and without undo
 	Seen     []string        `json:"seen"`     // tutorials shown
 	Assisted map[string]int  `json:"assisted"` // fewest moves with a tip, per level id

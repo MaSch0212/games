@@ -2,6 +2,7 @@ package daily
 
 import (
 	"context"
+	"database/sql"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -113,4 +114,12 @@ func TestOnlyBegunDaysAreServedAndTheNextOnesAreWanted(t *testing.T) {
 	if len(w) != 14 || w[0] != "2026-12-30" || w[1] != "2026-12-28" {
 		t.Fatalf("wanted %v", w)
 	}
+}
+
+func count(t *testing.T, d *sql.DB, collection string) (n int) {
+	t.Helper()
+	if err := d.QueryRow(`SELECT COUNT(*) FROM levels WHERE collection = ?`, collection).Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	return n
 }

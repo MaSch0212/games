@@ -140,7 +140,7 @@ type RatedLevel struct {
 	Avg        float64 `json:"avg"`
 }
 
-// Mode is a score-based mode (Bubbles Zen and Rush).
+// Mode is a score-based mode (scores.Modes).
 type Mode struct {
 	Game     string `json:"game"`
 	Mode     string `json:"mode"`
