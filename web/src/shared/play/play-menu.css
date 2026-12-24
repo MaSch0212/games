@@ -37,15 +37,16 @@
 
 /* a phone on its side: a little closer together, so hardly anything scrolls */
 [data-play="phone-side"] .ui-more-turned { max-height: calc(100dvh - 24px - env(safe-area-inset-bottom)); }
-[data-play="phone-side"] .ui-more-in { gap: 10px; }
+[data-play="phone-side"] .ui-more-in { gap: 8px; }
 [data-play="phone-side"] .ui-more-level { flex: 1; }
 [data-play="phone-side"] .ui-more-close { flex: none; width: 44px; height: 44px; }
-[data-play="phone-side"] .ui-more-line { min-height: 34px; padding-block: 3px; }
-[data-play="phone-side"] .ui-more-others { min-height: 50px; }
-[data-play="phone-side"] .ui-more-tiles .ui-btn { height: 54px; }
-[data-play="phone-side"] .ui-btn.ui-more-resume { min-height: 48px; }
-[data-play="phone-side"] .ui-more-app { margin-top: 0; padding-top: 10px; }
-[data-play="phone-side"] .ui-more-app .ui-btn { height: 44px; }
+[data-play="phone-side"] .ui-more-line { min-height: 32px; padding-block: 2px; }
+[data-play="phone-side"] .ui-more-others { min-height: 44px; }
+[data-play="phone-side"] .ui-more-best { gap: 2px; }
+[data-play="phone-side"] .ui-more-tiles .ui-btn { flex-direction: row; gap: 8px; height: 42px; line-height: 1.15; }
+[data-play="phone-side"] .ui-btn.ui-more-resume { min-height: 44px; height: 44px; }
+[data-play="phone-side"] .ui-more-app { margin-top: 0; padding-top: 8px; }
+[data-play="phone-side"] .ui-more-app .ui-btn { height: 42px; }
 
 /* a desktop's menu: one below the other */
 .ui-more-menu .ui-more-tiles { grid-auto-flow: row; gap: var(--ui-s3); }
