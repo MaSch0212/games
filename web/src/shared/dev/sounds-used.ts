@@ -30,10 +30,10 @@ export const SOUNDS_USED: Record<Sfx, SoundInfo> = {
   push: { group: 'Crates', what: 'A box moves', uses: [crates('A box pushed or pulled'), crates('The daily challenge solved: on its picture')] },
   bump: { group: 'Crates', what: 'It does not go there', uses: [crates('A wall or a box in the way'), hive('A wrong guess')] },
   zap: { group: 'Crates', what: 'A laser in the way', uses: [crates('A move into a beam')] },
-  target: { group: 'Crates', what: 'A box on its target', uses: [crates('A box on its target'), crates('The daily challenge solved: on its picture'), menus('Win screen: with the stamp of a badge', 1.5, 0.6), menus('Win screen: with the Optimal badge', 2, 0.6)] },
+  target: { group: 'Crates', what: 'A box on its target', uses: [crates('A box on its target'), crates('The daily challenge solved: on its picture'), menus('Win screen: with the stamp of a badge', 1.5, 0.5), menus('Win screen: with the Optimal badge', 2, 0.5)] },
   pickup: { group: 'Crates', what: 'Picked up', uses: [crates('A key'), crates('A magnet', 0.749), hive('A honey cell opened', 1.122), hive('The daily challenge solved: on its picture', 1.122)] },
   click: { group: 'Crates', what: 'A mechanism', uses: [crates('A lock opens'), crates('A latch', 0.9), crates('A box sticks', 0.7, 0.8), crates('A belt carries', 0.6, 0.5), bubbles('A power-up taken in hand'), bubbles('Locks open', 1.1), hive('An empty cell opened', 0.85)] },
-  teleport: { group: 'Crates', what: 'Gone and back', uses: [crates('The player teleports'), crates('A box teleports', 1.335)] },
+  teleport: { group: 'Crates', what: 'Gone and back', uses: [crates('The player teleports'), crates('A box teleports', 1.2)] },
 
   shoot: { group: 'Bubbles', what: 'A shot', uses: [bubbles('A bubble or power-up leaves the cannon'), bubbles('A bomb flies to a new place', 0.8, 0.7)] },
   bounce: { group: 'Bubbles', what: 'Off the wall', uses: [bubbles('A shot turns on a wall or peg, higher each time'), crates('Sliding on ice', 1.3, 0.5), crates('Turned by a deflector', 0.85, 0.6)] },

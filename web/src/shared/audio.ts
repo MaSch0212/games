@@ -38,14 +38,14 @@ export const usualVolume = (c: Channel) => DEFAULT_PREFS[c].volume;
 const VARIANTS: Partial<Record<Sfx, number>> = { tap: 3, choose: 3, slide: 3, step: 5, push: 5, bump: 3, pop: 3, blast: 3, stamp: 3 };
 /**
  * Every file is levelled alike (docs/audio.md); what happens all the time is set lower here, so it stays in the
- * background: steps with every move, bounces and pops many at a time, the tap of every button.
+ * background: steps with every move, bounces and pops many at a time, the tap of every button. The stamp of a badge is louder: it has to land.
  */
-const LEVEL: Partial<Record<Sfx, number>> = { step: 0.3, bounce: 0.35, tap: 0.6, choose: 0.8, on: 0.8, off: 0.8, slide: 0.8, push: 0.8, pop: 0.7, land: 0.7, shoot: 0.8 };
+const LEVEL: Partial<Record<Sfx, number>> = { step: 0.3, bounce: 0.35, tap: 0.6, choose: 0.8, on: 0.8, off: 0.8, slide: 0.8, push: 0.8, pop: 0.7, land: 0.7, shoot: 0.8, stamp: 1.35 };
 /**
  * These are notes in F major, the key of the menus' music (docs/audio.md). Over another track they move to its key, so
  * many semitones up, and their pitch does not vary: they would be out of tune. The others are knocks, drops and pops.
  */
-const TUNED: ReadonlySet<Sfx> = new Set<Sfx>(['tap', 'choose', 'on', 'off', 'open', 'close', 'slide', 'found', 'undo', 'restart', 'tip', 'stuck', 'target', 'pickup', 'teleport', 'bonus', 'star']);
+const TUNED: ReadonlySet<Sfx> = new Set<Sfx>(['tap', 'choose', 'on', 'off', 'open', 'close', 'slide', 'found', 'undo', 'restart', 'tip', 'stuck', 'target', 'pickup', 'bonus', 'star']);
 const KEY_OF: Record<Track, number> = { menu: 0, crates: 1, bubbles: 2 };
 /** The rate that brings a note into the key of the music playing. */
 const inKey = () => 2 ** ((current ? KEY_OF[current] : 0) / 12);
@@ -260,7 +260,7 @@ export function winScreenSounds(stars: number, badges: { optimal: boolean; stack
   for (let k = 0; k < stars; k++) at(reduced ? k * 0.12 : 0.22 + k * 0.18, () => sfx('star', { rate: chord[k] ?? 1.5 })); // a star is fullest 0.12 s into its pop
   badges.forEach((b, k) => at(reduced ? 0.45 + k * 0.2 : b.stacked ? 1.69 : 1.19, () => { // where the stamp lands (stamp-ring)
     sfx('stamp');
-    sfx('target', { rate: b.optimal ? 2 : 1.5, gain: 0.6 });
+    sfx('target', { rate: b.optimal ? 2 : 1.5, gain: 0.5 });
   }));
   return () => timers.forEach(clearTimeout);
 }

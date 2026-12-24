@@ -88,7 +88,7 @@ A new track needs its entry in `KEY_OF`.
 |---|---|---|
 | `undo` | A block backwards: its ring first, then the knock | yes |
 | `restart` | A run of four blocks backwards, down to a low F | yes |
-| `fall` (a box into a hole, bubbles dropping) | A glide down and a dull landing | |
+| `fall` (a box into a hole, bubbles dropping) | A low glide down and a dull landing | |
 | `tip` | A small chime up to a high one: an idea | yes |
 | `stuck` | Two blocks, a third down: "uh-oh", not an alarm | yes |
 
@@ -102,14 +102,14 @@ A new track needs its entry in `KEY_OF`.
 | `target` | The box set down, and a block with a chime over it | yes |
 | `pickup` (key, magnet; a honey cell in Hive) | Two quick chimes up: "got it" | yes |
 | `click` (lock, latch, belt; an empty cell in Hive) | A latch: click, clack | |
-| `teleport` | A glide with five chimes running up over it | yes |
+| `teleport` | Drawn away: a low tone climbing in pulses, each quicker than the last, gone with a "plup". No chimes: those mean success | |
 | `zap` (a laser refuses the move) | A quick trembling fall and a knock | |
 
 ### Bubbles (drops)
 
 | Id | Heard | In key |
 |---|---|---|
-| `shoot` | A rising "bwoop" with a puff of air | |
+| `shoot` | A toy cannon: a round thump, the hollow barrel, a puff of air; nothing sharp | |
 | `bounce` | A tiny drop; played quietly | |
 | `land` | A soft low drop that wobbles once | |
 | `pop`, 3 takes | The skin snaps and the pitch shoots up; a chain rises | |
@@ -124,7 +124,7 @@ A new track needs its entry in `KEY_OF`.
 | `win` | The xylophone up to a high F over a low one | yes |
 | `lose` | Slowly down to a low F: over, not sad | yes |
 | `star` | A block and a chime; at 1, 1.26 and 1.5×: the key's own chord, a note per star | yes |
-| `stamp`, 3 takes, with `target` above it | A heavy wooden stamp, then the ding of a box on its target: the badge is earned. The Optimal badge dings higher | |
+| `stamp`, 3 takes, with `target` above it | A heavy wooden stamp with weight below it, louder than the rest, then the ding of a box on its target: the badge is earned. The Optimal badge dings higher | |
 
 ### Music
 

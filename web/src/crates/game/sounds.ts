@@ -20,7 +20,7 @@ export const EVENT_SOUNDS: Record<string, Rule> = {
   lock: { sfx: 'click', at: 'end' },
   latch: { sfx: 'click', at: 'end', rate: 0.9 },
   teleport: { sfx: 'teleport', at: 'end' },
-  btele: { sfx: 'teleport', at: 'box', rate: 1.335 },
+  btele: { sfx: 'teleport', at: 'box', rate: 1.2 },
   paint: { sfx: 'swap', at: 'box', rate: 1.15 },
   sticky: { sfx: 'click', at: 'box', rate: 0.7, gain: 0.8 },
   fill: { silent: 'the box falls into the hole: heard as fall (box.consumed)' },
