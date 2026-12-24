@@ -44,9 +44,20 @@ const controlsTopic = (): HelpTopic => ({
   })),
 });
 
-/** How to play: the basics and the controls (with `basics`), then the clues in `feats`. */
-export function howGroup(basics: boolean, feats: string[]): HelpGroup {
-  return { id: 'how', label: t('tut.title'), topics: [...(basics ? [clueTopic('basics'), controlsTopic()] : []), ...feats.map(clueTopic)] };
+/** Before the very first level: only what it takes to start, in three cards. All of it, and the rest, is in Help. */
+const firstTopic = (): HelpTopic => ({
+  id: 'basics',
+  label: t('tut.basics'),
+  cards: [
+    { scene: () => <TutorialScene id="count" active={on} />, body: () => <p>{t('first.count')}</p> },
+    { scene: () => <ControlScene id="open" touch={touchScreen()} active={on} />, body: () => <p>{t(`first.say.${touchScreen() ? 'touch' : 'mouse'}`)}</p> },
+    { scene: () => <TutorialScene id="mistake" active={on} />, body: () => <p>{t('first.mistake')}</p> },
+  ],
+});
+
+/** How to play: the basics and the controls (with `basics`; `first`: only the three cards to start with), then the clues in `feats`. */
+export function howGroup(basics: boolean, feats: string[], first = false): HelpGroup {
+  return { id: 'how', label: t('tut.title'), topics: [...(!basics ? [] : first ? [firstTopic()] : [clueTopic('basics'), controlsTopic()]), ...feats.map(clueTopic)] };
 }
 
 /**

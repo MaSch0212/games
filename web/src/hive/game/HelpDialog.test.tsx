@@ -72,7 +72,8 @@ test('with no technique taught yet Help has no second half', () => {
 test('before a level: the basics on a first one, the new clues, then the examples of the new techniques, in one run that can be skipped', () => {
   const done = vi.fn();
   const first = render(() => <HelpDialog basics feats={[]} examples={[{ tech: 'single', id: 'need' }]} onClose={done} />);
-  expect([over(), title()]).toEqual(['How to play · 1 of 8', 'Basics']); // three basics, four controls, one example
+  expect([over(), title()]).toEqual(['How to play · 1 of 4', 'Basics']); // numbers, how to say honey and empty, mistakes; one example
+  expect(screen.getByText(/^An open cell shows how much honey lies right next to it\./)).toBeTruthy();
   expect(screen.queryByRole('radio')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Skip' }));

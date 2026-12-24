@@ -36,6 +36,8 @@ export type ToolProps = {
   keys?: string;
   /** how many are left */
   count?: string | number;
+  /** none is left: `count` is the time until the next one. Given (also false), the count keeps the box a time needs in a desktop's bar */
+  waits?: boolean;
   /** gold: what is used most; red: something is wrong; violet: something special is ready; magnet: pressed, and pulling */
   kind?: 'raised' | 'gold' | 'red' | 'violet' | 'magnet';
   pressed?: boolean;
@@ -75,7 +77,7 @@ export function Tool(props: ToolProps) {
       onClick={(e) => props.onClick?.(e)} onPointerDown={press} onPointerUp={letGo} onPointerCancel={letGo} onLostPointerCapture={letGo} onContextMenu={(e) => { if (props.onHold) e.preventDefault(); }}>
       <Show when={props.picture} fallback={<Show when={props.icon}>{(n) => <Icon name={n()} class="ui-i" />}</Show>}>{props.picture}</Show>
       <span class="ui-tool-name" data-other={props.other}>{props.name}</span>
-      <Show when={props.count !== undefined && !props.ring}><span class="ui-tool-count" aria-hidden="true">{props.count}</span></Show>
+      <Show when={props.count !== undefined && !props.ring}><span class="ui-tool-count" classList={{ 'ui-tool-count-timed': props.waits !== undefined, 'ui-tool-count-wait': props.waits }} aria-hidden="true">{props.count}</span></Show>
       <Show when={props.keys && playLayout() === 'desktop'}><kbd aria-hidden="true">{props.keys}</kbd></Show>
       <Show when={props.fill !== undefined}><i class="ui-tool-fill" style={{ '--fill': `${Math.round(props.fill! * 100)}%` }} /></Show>
     </button>

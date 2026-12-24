@@ -688,7 +688,9 @@ Not done with this: the tips' own lines (open decision 7) are as they were, and 
     itself (`techniquesOf`, the solver's own steps taken as a tip takes them; about 6 ms a level, 86 ms the worst of
     the 710), as far as the player has not seen them, after its new clues and in the same dialog. Seen is kept per
     example (`tech.<technique>.<example>`; the older `tech.<technique>` stands for all of them). Level 1 has eight
-    cards now (three basics, four controls, one example).
+    cards now (three basics, four controls, one example). *(2026-12-24, the owner's choice after the UI test: only three
+    short cards before the very first level: numbers, how to say honey and empty, mistakes. "One clue" comes with
+    level 2, the rest stays in Help.)*
   - *Techniques not taught yet overload a new player in Help.* Help lists the techniques with an example seen, and a
     line says how many more come. A tip's "How it works" on one not taught yet adds it. Testing mode shows all.
   - *A way to skip.* What opens by itself has Skip in the corner until its last card, in all three games (the

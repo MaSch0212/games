@@ -7,6 +7,7 @@ export type Rule = { sfx: Sfx; rate?: number; note?: string } | { silent: string
 
 export const PLAY_SOUNDS: Record<string, Rule> = {
   honey: { sfx: 'pickup', rate: 1.12, note: 'a honey cell opened: bright' },
+  allHoney: { sfx: 'pickup', rate: 1.4, note: 'the last honey found with caps left: its card comes up, brighter still than honey' },
   empty: { sfx: 'click', rate: 0.85, note: 'an empty cell opened: soft and low' },
   mistake: { sfx: 'bump', note: 'a wrong guess: the cap stays, Pim flinches' },
   hint: { sfx: 'toggle', note: 'a hint overlay turned on or off' },

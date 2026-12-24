@@ -49,6 +49,8 @@ button.ui-value:focus-visible { outline: 2px solid var(--ui-accent-text); outlin
 .ui-btn.ui-tool { padding-inline: 2px; } /* two short words stay on one line */
 .ui-tool-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; line-height: 1.1; }
 .ui-tool-count { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: var(--ui-accent); color: var(--ui-on-accent); font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
+/* the time until the next one */
+.ui-tool-count-wait { padding: 0 6px; background: var(--ui-panel-line); color: var(--ui-text); font-variant-numeric: tabular-nums; }
 .ui-tool-fill { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 3px; border-radius: 2px; background: linear-gradient(var(--ui-accent), var(--ui-accent)) left / var(--fill) 100% no-repeat, var(--ui-sunken); }
 .ui-tool:has(.ui-tool-fill) { padding-bottom: 6px; }
 /* it stands like the others, only the ring says that it is on */
@@ -218,6 +220,7 @@ button.ui-value:focus-visible { outline: 2px solid var(--ui-accent-text); outlin
 [data-play="desktop"] .ui-tool { flex-direction: row; gap: 9px; width: auto; min-width: 124px; height: 52px; padding: 0 16px; font-size: var(--ui-f); }
 [data-play="desktop"] .ui-tool-name[data-other]::after { content: attr(data-other); display: block; height: 0; overflow: hidden; visibility: hidden; }
 [data-play="desktop"] .ui-tool-count { position: static; min-width: 20px; height: 20px; border-radius: 10px; font-size: 13px; line-height: 20px; }
+[data-play="desktop"] .ui-tool-count-timed { min-width: 42px; }
 :is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-value { min-height: 42px; padding: 2px 14px; }
 :is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-value-name { font-size: 17px; }
 :is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-value-number { font-size: 21px; }

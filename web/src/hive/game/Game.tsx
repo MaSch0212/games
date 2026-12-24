@@ -18,8 +18,10 @@ import { useOthers } from '../../shared/play/Others';
 import { PlayFrame, Tool, Value } from '../../shared/play/PlayFrame';
 import { useArmed } from '../../shared/play/PlayMenu';
 import type { Room } from '../../shared/play/room';
+import { ToolBubble } from '../../shared/play/ToolBubble';
 import { WinDialog, type WinProps } from '../../shared/play/WinDialog';
 import { Button } from '../../shared/ui/Button';
+import { Bubble } from '../../shared/ui/Bubble';
 import { overlayOpen } from '../../shared/ui/overlay';
 import { Badges, Stars } from '../../shared/ui/Signs';
 import { cellOpened, levelWon } from '../achievements';
@@ -111,7 +113,10 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
   const [menu, setMenuSig] = createSignal(resumed && !desktop()), [held, setHeld] = createSignal(resumed && desktop());
   const [over, setOver] = createSignal<LevelPage | null>(null);
   const paused = () => started() && !finished() && (menu() || held() || !!over());
-  const [mode, setMode] = createSignal<'honey' | 'empty'>('honey');
+  // All honey found and caps left: a card says that they are empty, until the next move, and the switch says empty by itself
+  const allFound = () => counts().honey === 0 && counts().caps > 0;
+  const [found, setFound] = createSignal(allFound());
+  const [mode, setMode] = createSignal<'honey' | 'empty'>(allFound() ? 'empty' : 'honey');
   // Tips (every level): one charges every TIP_MS of play (about 60 % of the par), up to TIP_MAX held; a win after one is
   // assisted (silver stars, no badge, no best time). A restart is a fresh attempt: nothing held, nothing used. Testing
   // mode: unlimited.
@@ -123,13 +128,17 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
   const [tip, setTip] = createSignal<Tip | null>(null); // the tip given (it stays until its cell is opened)
   const [tipOn, setTipOn] = createSignal(false); // and whether it shows
   const [tipSaid, setTipSaid] = createSignal(false); // and whether its words do ("Understood" closes only them)
+  const [tipWait, setTipWait] = createSignal(false); // none held, and the bubble says when the next one comes
+  let tipButton: HTMLButtonElement | undefined;
   const [win, setWin] = createSignal<Pick<WinProps, 'title' | 'stars' | 'tip' | 'badges' | 'numbers' | 'best' | 'text'> | null>(null);
   // the honey total gets its card on the first level that needs it (never an Easy one: generator.js limitsFor)
   const feats = [...featuresOn(board, def), ...(solve(board, { useTotal: false }).solved ? [] : ['total'])];
   const fresh = feats.filter((f) => !save.seen(f));
   // and the solving techniques the level asks for, each with the variations that come up: their worked examples, as
   // far as the player has not been shown them, follow the new clues in the same dialog
-  const examples = examplesFor(techniquesOf(board), (key: string) => save.seen(key));
+  // (the very first level holds only the three cards to start with: how one clue works comes with the second)
+  const starts = !save.seen('basic');
+  const examples = examplesFor(techniquesOf(board), (key: string) => save.seen(key)).filter((e: { tech: string }) => !starts || e.tech !== 'single');
   const taught = () => (testing() ? [...GUIDE_ALL] : taughtTechs((key: string) => save.seen(key)));
   // outside the campaign, a level that brings three new things or more (kinds of clue, techniques) asks first whether
   // the player would rather learn them there (not a level of their own making)
@@ -138,7 +147,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
     ? { what: muchWhat(fresh.length, newTechs), leave: () => navigate(LEVELS_BACK().href) } : undefined;
   type Help = { basics: boolean; feats: string[]; examples?: { tech: string; id: string }[]; much?: Much; review?: boolean; at?: { tech: string; variant?: string | null } };
   const [help, setHelp] = createSignal<Help | null>(
-    !save.seen('basic') ? { basics: true, feats, examples, much } : fresh.length || examples.length ? { basics: false, feats: fresh, examples, much } : null,
+    starts ? { basics: true, feats, examples, much } : fresh.length || examples.length ? { basics: false, feats: fresh, examples, much } : null,
   );
   let canvas!: HTMLCanvasElement, stage!: HTMLDivElement, frame!: HTMLElement;
   let renderer: ReturnType<typeof createRenderer> | undefined;
@@ -152,7 +161,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
   function accrue() {
     const e = elapsed(), r = chargeTips({ held: tipHeld(), charge: tipCharge }, e - tipAt, TIP_MS);
     tipAt = e; tipCharge = r.charge;
-    if (r.held > tipHeld()) { setTipHeld(r.held); heard('tipReady'); }
+    if (r.held > tipHeld()) { setTipHeld(r.held); setTipWait(false); heard('tipReady'); }
     setTipFill(r.held >= TIP_MAX ? 1 : r.charge / TIP_MS);
   }
   // a mistake explained: the clues the move went against, rimmed in red, until the next move or its Hide button. It
@@ -168,7 +177,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
     if (done || win() || help() || overlayOpen()) return;
     showWrong(null);
     if (tip()) { if (tipOn()) heard('tipHide'); else heard('tip'); showTip(!tipOn()); return; }
-    if (tipHeld() <= 0 && !testing()) return;
+    if (tipHeld() <= 0 && !testing()) { heard(tipWait() ? 'tipHide' : 'tip'); setTipWait(!tipWait()); return; }
     let found: Tip | null = null;
     try { found = findTip(board, play.open, { top: def.tier }); } catch { /* no tip then */ }
     if (!found) return;
@@ -188,8 +197,12 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
       ? <><b>{t(`tech.${tp.tech}.name`)} · {t(`guide.${tp.tech}.${variant}`)}:</b> {t(`tech.${tp.tech}.tip.${variant}`)}</>
       : <><b>{t(`tech.${tp.tech}.name`)}:</b> {t(`tech.${tp.tech}.tip`)}</>;
   };
+  /** How long until the next tip, and how often one comes, in words. */
+  const tipIn = () => clock(Math.ceil((1 - tipFill()) * TIP_MS / 1000));
+  const tipEvery = () => { const s = TIP_MS / 1000; return s === 60 ? t('tipEvery.1') : s % 60 ? t('tipEvery.s', { n: s }) : t('tipEvery.m', { n: s / 60 }); };
+  const waiting = () => tipHeld() <= 0 && !testing();
   const tipTitle = () => testing() ? t('tipUnlimited') : tip() && tipOn() ? t('tipHide')
-    : `${t('tipHeld', { n: tipHeld(), max: TIP_MAX })} · ${tipHeld() >= TIP_MAX ? t('tipFull') : t('tipNext', { t: clock(Math.ceil((1 - tipFill()) * TIP_MS / 1000)) })}`;
+    : `${t('tipHeld', { n: tipHeld(), max: TIP_MAX })} · ${tipHeld() >= TIP_MAX ? t('tipFull') : t('tipNext', { t: tipIn() })}`;
   let done = false; // the level is won (the dialog comes a moment later)
   const blocked = () => done || !!win() || !!help() || paused() || overlayOpen();
   function run(on: boolean) {
@@ -231,11 +244,13 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
     const r = guess(board, play, c, honey);
     if (r === 'none') return;
     showWrong(null);
+    setTipWait(false); setFound(false);
     if (r === 'mistake') {
       heard('mistake'); renderer?.miss(c);
       try { showWrong(explain(board, play.open, c)); } catch { /* the shake alone then */ }
     } else {
-      if (honey) heard('honey'); else heard('empty');
+      const last = honey && honeyLeft(board, play) === 0 && !isWon(board, play);
+      if (last) { heard('allHoney'); setFound(true); setMode('empty'); } else if (honey) heard('honey'); else heard('empty');
       if (!props.builtBy) cellOpened(honey);
       renderer?.reveal(c);
       const tp = tip();
@@ -292,7 +307,8 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
     done = false;
     setFinished(false);
     ms = 0; setShownSec(0); peeked = false;
-    tipAt = 0; tipCharge = 0; setTipFill(0); setTipHeld(0); setTipUsed(false); showWrong(null); setTip(null); showTip(false);
+    tipAt = 0; tipCharge = 0; setTipFill(0); setTipHeld(0); setTipUsed(false); setTipWait(false); showWrong(null); setTip(null); showTip(false);
+    setFound(false); if (counts().honey === 0) setMode('honey'); // (it went to empty by itself)
     setStarted(false); setHeld(false); setWin(null);
     progress.clear(def.id);
     unlight();
@@ -437,8 +453,8 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
         classList={{ empty: mode() === 'empty' }} onPointerDown={press} onClick={(e) => { if (e.detail === 0) flip(); }}><ModeTrack /></button>}
       tools={<>
         <Show when={!cleared() && !desktop() && !phone()}><span class="hive-unlight"><Unlight /></span></Show>
-        <Tool icon="lightbulb" name={t('tip')} label={`${t('tip')}: ${tipTitle()}`} keys="T" count={testing() ? '∞' : tipHeld()} fill={tipHeld() >= TIP_MAX || testing() ? undefined : tipFill()} pressed={tipOn()} ring={tipOn() ? 'violet' : undefined} sfx="none"
-          disabled={!!win() || finished() || (!tip() && tipHeld() <= 0 && !testing())} onClick={tipTapped} />
+        <Tool icon="lightbulb" name={t('tip')} label={`${t('tip')}: ${tipTitle()}`} keys="T" ref={(el) => { tipButton = el; }} count={testing() ? '∞' : waiting() ? tipIn() : tipHeld()} waits={waiting()} fill={tipHeld() >= TIP_MAX || testing() ? undefined : tipFill()} pressed={tipOn()} ring={tipOn() ? 'violet' : undefined} sfx="none"
+          disabled={!!win() || finished()} onClick={tipTapped} />
         <Show when={desktop()}>
           <Tool icon={held() ? 'play' : 'pause'} name={held() ? t('resumeGame') : t('pause')} other={held() ? t('pause') : t('resumeGame')} keys="P" sfx="toggle" pressed={held()} disabled={!started() || finished()} onClick={() => pause(!held())} />
         </Show>
@@ -483,6 +499,18 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
             <Show when={tipCluesText(board, tp)}>{(list) => <>{' '}<small>{t('tip.from', { list: list() })}</small></>}</Show>
           </Note>
         )}
+      </Show>
+
+      {/* the last honey found: what is left is empty. Out of the way of a mistake or a tip in words */}
+      <Show when={found() && !finished() && !paused() && !help() && !wrong() && !(tip() && tipSaid())}>
+        <div class="hive-found" style={{ top: `${room().top + 8}px`, left: `${room().left + 12}px`, right: `${room().right + 12}px` }}>
+          <Bubble onClose={() => setFound(false)}><i class="hive-found-ok"><Icon name="check" class="ui-i" /></i><span><strong>{t('allHoney')}</strong> {t('allHoneyText')}</span></Bubble>
+        </div>
+      </Show>
+      <Show when={tipWait() && !finished() && !paused() && !help()}>
+        <ToolBubble anchor={tipButton} kind="tip" icon="lightbulb" onClose={() => setTipWait(false)}>
+          <strong class="hive-next-tip">{t('tipNextIn')} <span aria-live="off">{tipIn()}</span></strong> {t('tipHow', { every: tipEvery(), max: TIP_MAX })}
+        </ToolBubble>
       </Show>
 
       <Show when={win()} keyed>{(w) => (
