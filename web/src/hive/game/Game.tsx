@@ -453,7 +453,8 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
     return { left, top, right: left + CLEAR.width, bottom: top + CLEAR.height };
   };
   const notUnder = () => [...(renderer?.tipBoxes() ?? []), ...(!cleared() && phone() ? [clearBox()] : [])];
-  const flip = () => { setMode(mode() === 'honey' ? 'empty' : 'honey'); heard('mode'); };
+  // All honey found, it stays at empty: a finger already on its way to switch would only put it back to honey
+  const flip = () => { if (allFound()) return; setMode(mode() === 'honey' ? 'empty' : 'honey'); heard('mode'); };
   // The switch goes over as the finger comes down: iOS leaves out clicks when taps follow each other fast. Within DEAD ms it is the same tap.
   const DEAD = 80;
   let flipped = -DEAD;
@@ -469,7 +470,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
           value={clock(shownSec())} usual="59:59" sub={`/ ${clock(def.par)}`} onClick={desktop() || !started() || finished() ? undefined : () => setMenu(true)} />
       </>}
       bar={<><Show when={!cleared()}><Unlight /></Show><Tool icon="rotate-ccw" name={armed.armed() ? armed.word() : t('restart')} other={t('restart')} kind={armed.armed() ? 'red' : undefined} keys="R" sfx="none" onClick={armed.press} /></>}
-      center={<button type="button" role="switch" class="hive-say" data-sfx="none" aria-checked={mode() === 'empty'} aria-label={`${t('modeTitle')}: ${saying()}`} title={`${t('modeTitle')}: ${saying()}`}
+      center={<button type="button" role="switch" class="hive-say" data-sfx="none" aria-checked={mode() === 'empty'} aria-disabled={allFound() ? 'true' : undefined} aria-label={`${t('modeTitle')}: ${saying()}`} title={`${t('modeTitle')}: ${saying()}`}
         classList={{ empty: mode() === 'empty' }} onPointerDown={press} onClick={(e) => { if (e.detail === 0) flip(); }}><ModeTrack /></button>}
       tools={<>
         <Show when={!cleared() && !desktop() && !phone()}><span class="hive-unlight"><Unlight /></span></Show>

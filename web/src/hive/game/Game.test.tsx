@@ -265,6 +265,12 @@ test('all honey found and caps left: a card says so, and the switch goes to empt
   for (const c of caps().filter((c) => board.honey[c])) { expect(screen.queryByText('You found all the honey!')).toBeNull(); say(c, true); }
   await screen.findByText('You found all the honey!');
   expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
+  // a finger that wanted to switch itself does not put it back to honey: there is none left to say
+  const stays = () => expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
+  fireEvent.pointerDown(screen.getByRole('switch'), { button: 0 });
+  stays();
+  fireEvent.keyDown(window, { key: ' ' });
+  stays();
   const rest = caps().filter((c) => !board.honey[c]);
   expect(rest.length).toBeGreaterThan(1);
   say(rest[0], false);
@@ -273,6 +279,8 @@ test('all honey found and caps left: a card says so, and the switch goes to empt
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Restart/ }));
   fireEvent.click(await screen.findByRole('button', { name: /^Sure\?/ }));
   await waitFor(() => expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false'));
+  fireEvent.keyDown(window, { key: ' ' }); // and it can be switched again
+  expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('true');
 });
 
 test('the very first level opens with three cards; a technique waits for the next level', async () => {
