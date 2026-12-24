@@ -6,7 +6,7 @@ import './arrow-pad.css';
 
 const { t } = createI18n({
   en: { pad: 'Arrow buttons', up: 'Up', left: 'Left', down: 'Down', right: 'Right' },
-  de: { pad: 'Pfeiltasten', up: 'Hoch', left: 'Links', down: 'Runter', right: 'Rechts' },
+  de: { pad: 'Pfeilknöpfe', up: 'Hoch', left: 'Links', down: 'Runter', right: 'Rechts' },
 });
 const REST = 300, REPEAT = 130; // ms: before it walks on, per step then
 

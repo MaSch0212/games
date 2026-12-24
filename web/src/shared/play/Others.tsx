@@ -17,7 +17,7 @@ const { t, lang } = createI18n({
     failed: 'The results didn’t load', again: 'Try again', you: 'You', back: 'Back', loading: 'Loading the results', late: 'Later than on its day', first: 'You can be the first.',
   },
   de: {
-    title: 'So waren andere', place: '{rank} von {n}', solved1: '1 hat es gelöst', solved: '{n} haben es gelöst', none: 'Noch von niemandem gelöst', offline: 'Keine Verbindung', error: 'Nicht geladen',
+    title: 'Andere Spieler', place: '{rank} von {n}', solved1: '1 hat es gelöst', solved: '{n} haben es gelöst', none: 'Noch von niemandem gelöst', offline: 'Keine Verbindung', error: 'Nicht geladen',
     failed: 'Die Ergebnisse wurden nicht geladen', again: 'Erneut versuchen', you: 'Du', back: 'Zurück', loading: 'Ergebnisse werden geladen', late: 'Später als an seinem Tag', first: 'Du kannst die erste Person sein.',
   },
 });
@@ -97,7 +97,7 @@ export function othersLine(o: Others): string {
 
 function Row(props: { r: Result; words: OthersWords; daily: boolean }) {
   return (
-    <li class="ui-others-row" classList={{ 'ui-on': !!props.r.me }}>
+    <li class="ui-others-row" data-top={props.r.rank <= 3 ? '' : undefined} classList={{ 'ui-on': !!props.r.me }}>
       <span class="ui-others-rank">{props.r.rank}</span>
       <span class="ui-others-name">{props.r.me ? t('you') : props.r.username}</span>
       <Show when={props.daily && !props.r.onTime}><Icon name="clock" class="ui-i ui-others-late" label={t('late')} /></Show>

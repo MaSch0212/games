@@ -42,7 +42,7 @@ export function PlayExample() {
       <div class="ui-example-board" />
       <Show when={note()}><ToolBubble anchor={tip()} icon="lightbulb" kind="tip" onClose={() => setNote(false)}>Follow the arrow to the next important move.</ToolBubble></Show>
       <Show when={over()}>{(p) => <OverLevel page={p()} game="crates" onClose={() => setOver(null)} />}</Show>
-      <Show when={q.lost !== undefined}><LostCard title="Out of bubbles" text="30 bubbles are still on the board. You can take back the last shot and aim again." undo={() => {}} again={() => {}} /></Show>
+      <Show when={q.lost !== undefined}><LostCard title="Out of shots" text="30 bubbles are still on the board. You can take back the last shot and aim again." undo={() => {}} again={() => {}} /></Show>
       <Show when={q.won !== undefined}>
         <WinDialog title={q.tip ? 'Well done!' : ['', 'Solved!', 'Great job!', 'Optimal!'][Number(q.won)]} stars={Number(q.won)} tip={!!q.tip} badges={q.won === '3' ? { first: 'Flawless', second: 'Optimal' } : {}} best confetti="crate" others={others} level="Level 60"
           numbers={[{ value: '64', name: 'moves', good: q.won === '3', count: { to: 64, text: String } }, { value: '64', name: 'best possible' }, { value: '≤ 66', name: 'for 3 stars', good: q.won === '3' }]}

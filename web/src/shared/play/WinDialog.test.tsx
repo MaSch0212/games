@@ -77,8 +77,8 @@ test('a run without stars shows its time in large', async () => {
 
 test('a lost level: Try again has the focus, Undo is there', () => {
   const undo = vi.fn(), retry = vi.fn();
-  render(() => <LostCard title="Out of bubbles" text="30 are left." undo={undo} again={retry} />);
-  expect(screen.getByRole('alert').textContent).toContain('Out of bubbles');
+  render(() => <LostCard title="Out of shots" text="30 are left." undo={undo} again={retry} />);
+  expect(screen.getByRole('alert').textContent).toContain('Out of shots');
   expect(document.activeElement).toBe(button('Try again'));
   fireEvent.click(button('Undo last shot'));
   expect([undo.mock.calls.length, retry.mock.calls.length]).toEqual([1, 0]);
@@ -89,7 +89,7 @@ test('with a keyboard the buttons say their keys: Enter for the main one, Z for 
   const size = (w: number, h: number) => { Object.assign(window, { innerWidth: w, innerHeight: h }); window.dispatchEvent(new Event('resize')); };
   watchLayout();
   size(1440, 900);
-  const { unmount } = render(() => <LostCard title="Out of bubbles" text="30 are left." undo={() => {}} again={() => {}} />);
+  const { unmount } = render(() => <LostCard title="Out of shots" text="30 are left." undo={() => {}} again={() => {}} />);
   const key = (name: string) => button(name).querySelector('kbd')?.textContent;
   expect([key('Try again'), key('Undo last shot')]).toEqual(['Enter', 'Z']);
   size(390, 844);

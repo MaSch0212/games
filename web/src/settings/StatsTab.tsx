@@ -30,7 +30,7 @@ function Totals(props: { m: Mine }) {
   return (
     <Card class="set-card set-totals">
       <Total value={time(props.m.seconds)} name={t('total')} note={props.m.first ? t('since', { date: since() }) : undefined} />
-      <Total value={fmt(props.m.days)} name={t('days')} note={props.m.first ? t('ofDays', { n: fmt(all()) }) : undefined} />
+      <Total value={fmt(props.m.days)} name={t(props.m.days === 1 ? 'playedDay' : 'days')} note={props.m.first ? t('ofDays', { n: fmt(all()) }) : undefined} />
       <Total value={props.m.streak === 1 ? t('day1') : t('dayN', { n: fmt(props.m.streak) })} name={t('inARow')} note={t('best', { n: fmt(props.m.bestStreak) })} />
     </Card>
   );

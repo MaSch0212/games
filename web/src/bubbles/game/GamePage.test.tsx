@@ -115,7 +115,7 @@ test('out of bubbles: the card offers the last shot back and another try', async
   open({ ...def, shots: 1, id: 'test-2' });
   key(' ');
   await vi.waitFor(() => expect(document.querySelector('.ui-lost') ?? document.querySelector('.ui-win')).toBeTruthy(), { timeout: 8000 });
-  expect(screen.getByText('Out of bubbles')).toBeTruthy();
+  expect(screen.getByText('Out of shots')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Undo last shot' }));
   expect(plate()).toBe('1 left');
   expect(document.querySelector('.ui-lost')).toBeNull();

@@ -197,7 +197,7 @@ export function Arcade(props: { mode: Mode }) {
     });
   });
 
-  const speed = () => `×${((speedAt(ms() / 1000) / V0) * (fast() ? FAST : 1)).toFixed(1)}`;
+  const speed = () => `×${((speedAt(ms() / 1000) / V0) * (fast() ? FAST : 1)).toLocaleString(lang === 'de' ? 'de-DE' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
   const title = t(rush ? 'rushTitle' : 'zenTitle'), best = () => (arcade.rushBest() ? clock(arcade.rushBest()) : '–');
   /** a phone and a tablet on its side have a row of its own for what runs, the others one line for all */
   const row = () => playLayout() === 'phone' || playLayout() === 'phone-side';

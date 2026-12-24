@@ -31,7 +31,7 @@ export const { t, lang } = createI18n({
     outKept: 'What you played on this device is kept and added to your account.', outName: 'With a username you are in the leaderboard. Your real name is never shown.',
     outWithout: 'Without an account you can play everything. Your progress then stays on this device.',
 
-    total: 'Time played', since: 'since {date}', days: 'Days played', ofDays: 'of {n}', inARow: 'In a row', day1: '1 day', dayN: '{n} days', best: 'best: {n}',
+    total: 'Time played', since: 'since {date}', days: 'Days played', playedDay: 'Day played', ofDays: 'of {n}', inARow: 'In a row', day1: '1 day', dayN: '{n} days', best: 'best: {n}',
     perGame: 'Time per game', recent: 'The last 14 days', recentLabel: 'Time played on each of the last 14 days, {max} at most', table: 'Table', chart: 'Chart', day: 'Day', time: 'Time',
     levels: 'Your levels', solved: 'Levels solved', flawless: 'Flawless', daily: 'Daily challenges', onTime: 'On their day', built: 'Own levels', shared: 'Shared',
     note: 'Time counts while the app is open in front and you did something in the last few minutes.',
@@ -69,7 +69,7 @@ export const { t, lang } = createI18n({
     outKept: 'Was du auf diesem Gerät gespielt hast, bleibt erhalten und kommt in dein Konto.', outName: 'Mit einem Benutzernamen stehst du in der Bestenliste. Dein echter Name wird nie gezeigt.',
     outWithout: 'Ohne Konto kannst du alles spielen. Dein Fortschritt bleibt dann auf diesem Gerät.',
 
-    total: 'Spielzeit', since: 'seit {date}', days: 'Gespielte Tage', ofDays: 'von {n}', inARow: 'In Folge', day1: '1 Tag', dayN: '{n} Tage', best: 'Bestwert: {n}',
+    total: 'Spielzeit', since: 'seit {date}', days: 'Gespielte Tage', playedDay: 'Gespielter Tag', ofDays: 'von {n}', inARow: 'In Folge', day1: '1 Tag', dayN: '{n} Tage', best: 'Bestwert: {n}',
     perGame: 'Zeit pro Spiel', recent: 'Die letzten 14 Tage', recentLabel: 'Spielzeit an jedem der letzten 14 Tage, höchstens {max}', table: 'Tabelle', chart: 'Diagramm', day: 'Tag', time: 'Zeit',
     levels: 'Deine Level', solved: 'Gelöste Level', flawless: 'Makellos', daily: 'Tagesaufgaben', onTime: 'Am selben Tag', built: 'Eigene Level', shared: 'Geteilt',
     note: 'Die Zeit zählt, während die App vorne offen ist und du in den letzten Minuten etwas getan hast.',

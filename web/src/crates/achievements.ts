@@ -14,7 +14,6 @@ import { ratedCount } from './state/ratings';
 import { save as defaultSave, type Save } from './state/save';
 import { sharedLevels } from './state/shared';
 import type { LevelDef } from './state/types';
-import { tr } from './i18n';
 
 const { t } = createI18n({
   en: {
@@ -66,6 +65,7 @@ const { t } = createI18n({
     'tourist.title': 'Tourist', 'tourist.text': 'Solve {n} levels shared by other players.', 'tourist.text1': 'Solve a level shared by another player.',
     'critic.title': 'Critic', 'critic.text': 'Rate {n} levels.',
     'tile.text': 'Solve {n} levels with {tile}.',
+    'with.color': 'coloured boxes', 'with.ice': 'ice', 'with.arrow': 'one-way gates', 'with.tele': 'teleporters', 'with.hole': 'holes', 'with.door': 'doors', 'with.fence': 'steps', 'with.sticky': 'sticky targets', 'with.laser': 'lasers', 'with.invdoor': 'inverted doors', 'with.alldoor': 'all-plate doors', 'with.paint': 'paint', 'with.key': 'keys and locks', 'with.exit': 'an exit', 'with.belt': 'conveyor belts', 'with.deflect': 'deflectors', 'with.btele': 'box teleporters', 'with.crumble': 'crumbling floor', 'with.latch': 'latching switches', 'with.pull': 'magnets',
     'tile.color': 'Colour Coordinator', 'tile.ice': 'Ice Skater', 'tile.arrow': 'One Way Only', 'tile.tele': 'Beam Me Up',
     'tile.hole': 'Mind the Gap', 'tile.door': 'Gatekeeper', 'tile.fence': 'Step by Step', 'tile.sticky': 'Sticky Fingers',
     'tile.laser': 'Laser Dancer', 'tile.invdoor': 'Upside Down', 'tile.alldoor': 'All Together Now', 'tile.paint': 'Painter',
@@ -121,6 +121,7 @@ const { t } = createI18n({
     'tourist.title': 'Tourist', 'tourist.text': 'Löse {n} Level, die andere Spieler geteilt haben.', 'tourist.text1': 'Löse ein Level, das ein anderer Spieler geteilt hat.',
     'critic.title': 'Kritiker', 'critic.text': 'Bewerte {n} Level.',
     'tile.text': 'Löse {n} Level mit {tile}.',
+    'with.color': 'farbigen Kisten', 'with.ice': 'Eis', 'with.arrow': 'Einbahn-Sperren', 'with.tele': 'Teleportern', 'with.hole': 'Löchern', 'with.door': 'Türen', 'with.fence': 'Stufen', 'with.sticky': 'Klebezielen', 'with.laser': 'Lasern', 'with.invdoor': 'umgekehrten Türen', 'with.alldoor': 'Mehrplatten-Türen', 'with.paint': 'Farbe', 'with.key': 'Schlüsseln und Schlössern', 'with.exit': 'einem Ausgang', 'with.belt': 'Förderbändern', 'with.deflect': 'Umlenkern', 'with.btele': 'Kisten-Teleportern', 'with.crumble': 'Bröckelboden', 'with.latch': 'Einrastschaltern', 'with.pull': 'Magneten',
     'tile.color': 'Farbsortierer', 'tile.ice': 'Eiskunstläufer', 'tile.arrow': 'Einbahnstraße', 'tile.tele': 'Beam mich hoch',
     'tile.hole': 'Vorsicht, Lücke', 'tile.door': 'Torwächter', 'tile.fence': 'Schritt für Schritt', 'tile.sticky': 'Klebrige Finger',
     'tile.laser': 'Lasertänzer', 'tile.invdoor': 'Verkehrte Welt', 'tile.alldoor': 'Alle zusammen', 'tile.paint': 'Malermeister',
@@ -176,7 +177,7 @@ export const DEFS: Def[] = [
 
   ...TILES.map(({ mech, icon }): Def => ({
     id: 'crates.tile-' + mech, game: 'crates', group: 'tiles', icon, tiers: tiers(3, 10, 20),
-    title: () => t('tile.' + mech), text: (n) => t('tile.text', { n: fmt(n), tile: tr('feat.', mech) }),
+    title: () => t('tile.' + mech), text: (n) => t('tile.text', { n: fmt(n), tile: t('with.' + mech) }),
   })),
 
   def({ name: 'frequent-flyer', group: 'tricks', icon: 'rocket', tiers: tiers(25, 150, 500) }),
