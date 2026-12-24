@@ -1,4 +1,5 @@
 // Dates and themes of the daily challenges as players read them.
+import { now } from '../shared/holiday';
 import { dateLang } from '../shared/i18n';
 import { lang, t, tr } from './i18n';
 
@@ -15,6 +16,10 @@ export function formatDate(date: string, opts: Intl.DateTimeFormatOptions): stri
 export function titleDate(date: string, opts: Intl.DateTimeFormatOptions): string {
   return formatDate(date, opts).replace(/ /g, '\u00a0');
 }
+
+/** A challenge's whole date in a title: the day and the month stay together, the year stands there only when it is another one ("24. Dezember"). */
+export const wholeDate = (date: string) =>
+  titleDate(date, { day: 'numeric', month: 'long' }) + (date.startsWith(String(now().getFullYear())) ? '' : ` ${date.slice(0, 4)}`);
 
 /** Two dates 'YYYY-MM-DD' as a range in the player's language ("14 – 20 Dec"); opts as for Intl.DateTimeFormat. */
 export function formatDateRange(from: string, to: string, opts: Intl.DateTimeFormatOptions): string {

@@ -19,13 +19,14 @@ async function serve(username: string, answer?: (name: string) => Response) {
 const input = () => screen.getByLabelText('Username') as HTMLInputElement;
 const save = () => screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
 
-test('only a name by the rules can be saved, by button or Enter, cleaned of its spaces', async () => {
+test('only a name by the rules is saved, by button or Enter, cleaned of its spaces; another one is told why', async () => {
   const sent = await serve(''), onSaved = vi.fn();
   render(() => <UsernameField onSaved={onSaved} onClose={() => {}} />);
   for (const bad of ['', 'ab', '_ab', 'a'.repeat(21)]) {
     fireEvent.input(input(), { target: { value: bad } });
-    expect(save().disabled).toBe(true);
+    expect(save().disabled).toBe(!bad);
     fireEvent.keyDown(input(), { key: 'Enter' });
+    if (bad) expect((await screen.findByRole('alert')).textContent).toContain('Use 3 to 20');
   }
   expect(sent).toEqual([]);
   fireEvent.input(input(), { target: { value: '  Soko   Master ' } });

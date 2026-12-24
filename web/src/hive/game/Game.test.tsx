@@ -158,8 +158,11 @@ test('Understood closes the words of a tip, its highlight stays; Tip hides both 
   fireEvent.click(button(/^Tip/));
   expect(drawn.tip).toBeNull();
   fireEvent.click(button(/^Tip/));
-  await screen.findByRole('button', { name: 'Understood' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Understood' }));
   expect(drawn.tip).not.toBeNull();
+  fireEvent.click(button('Turn off all highlights')); // as good as Tip for ending the highlight
+  expect(drawn.tip).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Turn off all highlights' })).toBeNull();
 });
 
 test('the win: mistakes, what 3 stars take, the time against the target, and the way on', async () => {

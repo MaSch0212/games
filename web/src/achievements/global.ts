@@ -1,6 +1,7 @@
 // The achievements over all games.
 import type { Achievements, Def } from './store';
 import { t } from './strings';
+import { signedIn } from '../shared/account';
 
 const fmt = (n: number) => n.toLocaleString(document.documentElement.lang || undefined);
 
@@ -23,7 +24,7 @@ export function registerGlobal(a: Achievements) {
     values: (defs, earned, devices) => ({
       // medals earned in the games (the ones over all games do not count themselves)
       'global.hunter': defs.reduce((n, d) => n + earned(d.id), 0),
-      'global.everywhere': devices,
+      'global.everywhere': devices > 1 || signedIn() ? devices : 0, // (played signed in: without an account not even this one counts)
     }),
   });
 }

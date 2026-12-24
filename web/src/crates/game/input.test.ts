@@ -5,14 +5,14 @@ import type { Dir } from './session';
 let unbind = () => {};
 afterEach(() => { unbind(); document.body.innerHTML = ''; vi.useRealTimers(); });
 
-function setup(front: 'board' | 'win' = 'board') {
+function setup(front: 'board' | 'win' = 'board', quiet = 0) {
   unbind();
   document.body.innerHTML = '<div id="stage"><canvas></canvas></div><div class="controls"><button>Undo</button></div>';
   const moves: Dir[] = [];
   unbind = bindInput(document.querySelector('canvas')!, {
     front: () => front, move: (d) => moves.push(d), togglePull() {}, undo() {}, restart() {}, tip() {},
     player: () => ({ x: 100, y: 100, tile: 40 }),
-  });
+  }, quiet);
   return moves;
 }
 
@@ -43,6 +43,17 @@ test('short wiggles, swipes that start on a button and swipes behind a dialog do
   const behindDialog = setup('win');
   swipe(document.body, [[200, 200], [300, 200]]);
   expect(behindDialog).toEqual([]);
+});
+
+test('just after the board came, a second tap on the button that led to it is none on the board', () => {
+  vi.useFakeTimers();
+  const moves = setup('board', 350), canvas = document.querySelector('canvas')!;
+  swipe(canvas, [[100, 180]]);
+  expect(moves).toEqual([]);
+  vi.advanceTimersByTime(360);
+  swipe(canvas, [[100, 180]]);
+  expect(moves).toEqual(['down']);
+  vi.useRealTimers();
 });
 
 test('a tap on the board steps toward the tapped side of the player', () => {

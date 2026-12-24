@@ -20,8 +20,8 @@ export type InputHandlers = {
   player(): { x: number; y: number; tile: number };
 };
 
-/** Binds all controls; the returned function releases everything. */
-export function bindInput(board: HTMLElement, h: InputHandlers): () => void {
+/** Binds all controls (`quiet`: a finger counts only after that many ms, so the second tap on the button that led here is none on the board); the returned function releases everything. */
+export function bindInput(board: HTMLElement, h: InputHandlers, quiet = 0): () => void {
   const off: (() => void)[] = [];
   const on = (target: EventTarget, type: string, fn: (e: any) => void, opts?: AddEventListenerOptions) => {
     target.addEventListener(type, fn, opts);
@@ -51,6 +51,7 @@ export function bindInput(board: HTMLElement, h: InputHandlers): () => void {
   //  - tap on the board: one step toward the tapped side of the player
   const SWIPE = 28; // px of travel that make a swipe
   const STILL = 12; // px a resting finger may wander
+  const from = performance.now() + quiet;
   const HOLD = 400, REPEAT = 150; // ms of rest before walking on, ms per step while walking
   type Touch = { id: number; x: number; y: number; dir?: Dir; restX: number; restY: number; walking: boolean };
   let touch: Touch | null = null;
@@ -72,7 +73,7 @@ export function bindInput(board: HTMLElement, h: InputHandlers): () => void {
   on(window, 'pointerdown', (e: PointerEvent) => {
     if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     release();
-    if (h.front() !== 'board' || ignored(e.target)) return;
+    if (h.front() !== 'board' || ignored(e.target) || performance.now() < from) return;
     touch = { id: e.pointerId, x: e.clientX, y: e.clientY, restX: 0, restY: 0, walking: false };
   });
   on(window, 'pointermove', (e: PointerEvent) => {

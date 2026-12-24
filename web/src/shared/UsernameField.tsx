@@ -2,7 +2,7 @@
 // home page. Its cross lies in the card's top right corner (--name-x-top, --name-x-right move it). It does not take the
 // focus by itself: whoever opens it by a button gives it to the input.
 import { createSignal, Show, untrack } from 'solid-js';
-import { cleanUsername, saveUsername, username, USERNAME, type UsernameResult } from './account';
+import { cleanUsername, saveUsername, username, type UsernameResult } from './account';
 import { t } from './account-ui';
 import { Button } from './ui/Button';
 import { TextField } from './ui/TextField';
@@ -14,7 +14,8 @@ export function UsernameField(props: { onSaved?: () => void; onClose: () => void
   const [busy, setBusy] = createSignal(false);
   const [result, setResult] = createSignal<UsernameResult | null>(null);
   const name = () => cleanUsername(typed());
-  const ready = () => !busy() && USERNAME.test(name()) && name() !== username();
+  /** (a name that cannot be is sent off too: the answer says why) */
+  const ready = () => !busy() && !!name() && name() !== username();
   const send = async (to: string) => {
     if (busy()) return;
     setBusy(true);

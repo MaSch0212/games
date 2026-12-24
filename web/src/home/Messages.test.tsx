@@ -136,8 +136,10 @@ test('a username is saved; a taken one is reported; the real name is never offer
   const input = screen.getByLabelText('Username') as HTMLInputElement;
   const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
   expect(input.value).toBe('');
-  fireEvent.input(input, { target: { value: 'x' } });
   expect(save.disabled).toBe(true);
+  fireEvent.input(input, { target: { value: 'x' } });
+  fireEvent.click(save); // it says why not
+  expect((await screen.findByRole('alert')).textContent).toContain('Use 3 to 20 letters');
   fireEvent.input(input, { target: { value: '  Soko   Master ' } });
   fireEvent.click(save);
   expect((await screen.findByRole('alert')).textContent).toContain('taken');

@@ -4,7 +4,7 @@ import { useNavigate, useParams } from '@solidjs/router';
 import { now } from '../../shared/holiday';
 import { asked, PlayLoad } from '../../shared/play/PlayLoad';
 import { usePageClass } from '../../shared/page';
-import { formatDate, titleDate } from '../../crates/dates';
+import { titleDate, wholeDate } from '../../crates/dates';
 import { testing } from '../../crates/state/testing';
 import { t } from '../i18n';
 import { dailyState, findDaily, localToday } from '../state/daily';
@@ -24,7 +24,7 @@ export function DailyGamePage() {
   return (
     <PlayLoad of={params.date!} load={load} back={back()} level={{ kind: t('dailyKind'), name: titleDate(params.date!, { day: 'numeric', month: 'short' }) }} game="bubbles">
       {(l) => (
-        <Game def={l} kind={t('dailyKind')} num={titleDate(l.date, { day: 'numeric', month: 'short' })} full={formatDate(l.date, { day: 'numeric', month: 'long', year: 'numeric' })} daily={l.date}
+        <Game def={l} kind={t('dailyKind')} num={titleDate(l.date, { day: 'numeric', month: 'short' })} full={wholeDate(l.date)} daily={l.date}
           back={back()} />
       )}
     </PlayLoad>

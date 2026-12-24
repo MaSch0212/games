@@ -1,7 +1,7 @@
 // One level on screen. A new level is a new instance, so everything is set up on mount and released on cleanup.
 import { useNavigate } from '@solidjs/router';
 import { createSignal, onCleanup, onMount, Show, type JSX } from 'solid-js';
-import type { BackTo } from '../../shared/back';
+import { useNext, type BackTo } from '../../shared/back';
 import { christmasDays, holiday, now } from '../../shared/holiday';
 import { Icon } from '../../shared/Icon';
 import { filterIn, filterQuery } from '../../shared/LevelFilters';
@@ -15,7 +15,7 @@ import { achievements } from '../../achievements/store';
 import { signInEnabled } from '../../shared/account';
 import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
 import { moveSounds } from './sounds';
-import { formatDate, titleDate } from '../dates';
+import { titleDate, wholeDate } from '../dates';
 import type { LevelPage } from '../../shared/page';
 import { ArrowPad } from '../../shared/play/ArrowPad';
 import { kept } from '../../shared/play/kept';
@@ -93,7 +93,7 @@ const play = kept('crates');
 export function Game(props: { level: GameLevel }) {
   const level = props.level;
   const def = level.def;
-  const navigate = useNavigate();
+  const navigate = useNavigate(), toNext = useNext();
   const session = createSession(def);
   const [stuck, setStuck] = createSignal(false);
   const [tutorial, setTutorial] = createSignal<{ features: string[]; review?: boolean; much?: Much } | null>(null);
@@ -272,7 +272,7 @@ export function Game(props: { level: GameLevel }) {
     winTimer = setTimeout(() => setWin({
       title: t(optimal ? 'win.optimal' : flawless ? 'win.flawless' : 'win.' + stars), stars, tip: tipped, text, best: result.isBest && result.hadBest,
       badges: { first: flawless ? t('flawless') : undefined, second: optimal ? t('optimal') : undefined },
-      numbers: [{ value: String(made), name: t('winMoves'), good: clean, count: { to: made, text: String } }, { value: String(par), name: t('winBest') }, { value: `≤ ${three}`, name: t('winFor3'), good: clean }],
+      numbers: [{ value: String(made), name: t(made === 1 ? 'winMoves1' : 'winMoves'), good: clean, count: { to: made, text: String } }, { value: String(par), name: t('winBest') }, { value: `≤ ${three}`, name: t('winFor3'), good: clean }],
       next: last() ? undefined : { name: nextLabel, onNext: next },
     }), reducedMotion ? 0 : 700);
   }
@@ -317,8 +317,8 @@ export function Game(props: { level: GameLevel }) {
   };
 
   function next() {
-    if (level.mode === 'campaign') { const k = nextIndex(); if (k >= 0) navigate(`/crates/level/${k + 1}${filterQuery(filter)}`); }
-    else if (level.mode === 'holiday') { if (level.next) navigate(`/crates/holiday/${level.next}`); }
+    if (level.mode === 'campaign') { const k = nextIndex(); if (k >= 0) toNext(`/crates/level/${k + 1}${filterQuery(filter)}`); }
+    else if (level.mode === 'holiday') { if (level.next) toNext(`/crates/holiday/${level.next}`); }
     else setGenerating(true); // over the win: Cancel leads back to it
   }
 
@@ -338,7 +338,7 @@ export function Game(props: { level: GameLevel }) {
       restart: () => start(),
       tip: () => void askTip(),
       player: () => renderer!.player(),
-    });
+    }, 350);
     start(true);
     onCleanup(() => {
       stopJingle(); // the next level (or the way back) starts without the last one's jingle
@@ -355,7 +355,7 @@ export function Game(props: { level: GameLevel }) {
   const checked = !experiment;
   const head: PlayLevel = {
     ...(level.mode === 'campaign' ? { kind: t('level'), name: String(level.index + 1) }
-      : level.mode === 'daily' ? { kind: t('tabDaily'), name: titleDate(level.date, { day: 'numeric', month: 'short' }), full: formatDate(level.date, { day: 'numeric', month: 'long', year: 'numeric' }) }
+      : level.mode === 'daily' ? { kind: t('tabDaily'), name: titleDate(level.date, { day: 'numeric', month: 'short' }), full: wholeDate(level.date) }
       : level.mode === 'endless' ? { kind: t('tabEndless'), name: `#${def.n}` } : { name: def.name ?? `#${def.n}` }),
     ...(level.mode === 'shared' ? { by: t('byAuthor', { name: level.author || t('anonymous') }) } : {}),
     ...(checked ? { tier: def.tier, tierName: tr('label.', def.label) } : {}),
@@ -383,7 +383,7 @@ export function Game(props: { level: GameLevel }) {
 
   return (
     <PlayFrame back={backOf(level.mode, ownBack)} level={{ ...head, note: notChecked }}
-      values={<Value name={t('moves')} value={String(session.moves())} usual={movesRoom} />}
+      values={<Value name={t(session.moves() === 1 ? 'move1' : 'moves')} value={String(session.moves())} usual={movesRoom} />}
       bar={<Tool icon="rotate-ccw" name={t('restart')} keys="R" sfx="none" onClick={() => start()} />}
       tools={<>
         <Show when={hasPull}>

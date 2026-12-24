@@ -218,7 +218,9 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
   /** The clues lit by a tap: how many, for the button that turns them all off. */
   const [lit, setLit] = createSignal(0);
   const unlight = () => { renderer?.clearHints(); setLit(0); };
-  const hintsOff = () => { if (!lit()) return; heard('hintsOff'); unlight(); };
+  /** A tip read and closed still dims the board: the same button ends that too. */
+  const cleared = () => !lit() && !(tipOn() && !tipSaid());
+  const hintsOff = () => { if (cleared()) return; heard('hintsOff'); unlight(); if (tipOn()) showTip(false); };
 
   const hintKey = (h: ReturnType<NonNullable<typeof renderer>['hitAt']>) => hintKeyOf(board, h);
 
@@ -274,7 +276,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
       badges: { first: r.flawless ? t('flawless') : undefined, second: r.swift ? t('swift') : undefined },
       numbers: [
         { value: String(play.mistakes), name: t(play.mistakes === 1 ? 'winMistakes1' : 'winMistakes'), good: play.mistakes === 0 },
-        { value: String(def.stars[1]), name: t('for3'), good: r.stars === 3 },
+        { value: def.stars[1] ? `≤ ${def.stars[1]}` : '0', name: t('for3'), good: r.stars === 3 },
         { value: `${clock(seconds)} / ${clock(def.par)}`, name: t('winTime'), good: seconds <= def.par },
       ],
     };
@@ -414,7 +416,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
     const top = l === 'phone' ? s.top : s.top - 14 - CLEAR.height;
     return { left, top, right: left + CLEAR.width, bottom: top + CLEAR.height };
   };
-  const notUnder = () => [...(renderer?.tipBoxes() ?? []), ...(lit() && phone() ? [clearBox()] : [])];
+  const notUnder = () => [...(renderer?.tipBoxes() ?? []), ...(!cleared() && phone() ? [clearBox()] : [])];
   const flip = () => { setMode(mode() === 'honey' ? 'empty' : 'honey'); heard('mode'); };
   // The switch goes over as the finger comes down: iOS leaves out clicks when taps follow each other fast. Within DEAD ms it is the same tap.
   const DEAD = 80;
@@ -430,11 +432,11 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
         <Value icon={<Show when={paused()} fallback={<Clock />}><Icon name="pause" class="ui-i" /></Show>} label={t('timeOf', { t: clock(shownSec()), p: clock(def.par) })}
           value={clock(shownSec())} usual="59:59" sub={`/ ${clock(def.par)}`} onClick={desktop() || !started() || finished() ? undefined : () => setMenu(true)} />
       </>}
-      bar={<><Show when={lit()}><Unlight /></Show><Tool icon="rotate-ccw" name={armed.armed() ? armed.word() : t('restart')} other={t('restart')} kind={armed.armed() ? 'red' : undefined} keys="R" sfx="none" onClick={armed.press} /></>}
+      bar={<><Show when={!cleared()}><Unlight /></Show><Tool icon="rotate-ccw" name={armed.armed() ? armed.word() : t('restart')} other={t('restart')} kind={armed.armed() ? 'red' : undefined} keys="R" sfx="none" onClick={armed.press} /></>}
       center={<button type="button" role="switch" class="hive-say" data-sfx="none" aria-checked={mode() === 'empty'} aria-label={`${t('modeTitle')}: ${saying()}`} title={`${t('modeTitle')}: ${saying()}`}
         classList={{ empty: mode() === 'empty' }} onPointerDown={press} onClick={(e) => { if (e.detail === 0) flip(); }}><ModeTrack /></button>}
       tools={<>
-        <Show when={lit() && !desktop() && !phone()}><span class="hive-unlight"><Unlight /></span></Show>
+        <Show when={!cleared() && !desktop() && !phone()}><span class="hive-unlight"><Unlight /></span></Show>
         <Tool icon="lightbulb" name={t('tip')} label={`${t('tip')}: ${tipTitle()}`} keys="T" count={testing() ? '∞' : tipHeld()} fill={tipHeld() >= TIP_MAX || testing() ? undefined : tipFill()} pressed={tipOn()} ring={tipOn() ? 'violet' : undefined} sfx="none"
           disabled={!!win() || finished() || (!tip() && tipHeld() <= 0 && !testing())} onClick={tipTapped} />
         <Show when={desktop()}>
@@ -455,7 +457,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
         others, restart: { onRestart: restart, sure }, help: openHelp, edit: canEdit() ? openInEditor : undefined, resume: t('resumeGame'), onApp: setOver,
       }}>
       <div class="hive-comb" ref={stage}><canvas ref={canvas} /></div>
-      <Show when={lit() && phone() && !paused()}>
+      <Show when={!cleared() && phone() && !paused()}>
         <div class="hive-clear" style={{ left: `${clearBox().left}px`, top: `${clearBox().top}px`, width: `${CLEAR.width}px` }}><Button icon="eraser" label={t('hintsOffAll')} sfx="none" onClick={hintsOff}>{t('hintsOff')}</Button></div>
       </Show>
       {/* the honey left is on the board, on Pim's sign (renderer.js); read out here */}
