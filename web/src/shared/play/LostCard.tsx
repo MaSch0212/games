@@ -11,7 +11,7 @@ const { t } = createI18n({ en: { undo: 'Undo last shot', again: 'Try again' }, d
 
 const PIM = { phone: 130, 'phone-side': 76, tablet: 130, 'tablet-side': 110, desktop: 125 }; // px; his picture is empty round him
 
-export function LostCard(props: { title: string; text: string; undo: () => void; again: () => void }) {
+export function LostCard(props: { title: string; text: string; undo: () => void; /** when it takes back more than the last shot */ undoName?: string; again: () => void }) {
   let main!: HTMLElement;
   const [shock, setShock] = createSignal(true);
   onMount(() => {
@@ -25,7 +25,7 @@ export function LostCard(props: { title: string; text: string; undo: () => void;
       <h2>{props.title}</h2>
       <p>{props.text}</p>
       <div class="ui-lost-actions">
-        <Button icon="undo-2" keys="Z" sfx="none" onClick={() => props.undo()}>{t('undo')}</Button>
+        <Button icon="undo-2" keys="Z" sfx="none" onClick={() => props.undo()}>{props.undoName ?? t('undo')}</Button>
         <Button kind="gold" icon="rotate-ccw" keys="Enter" sfx="none" ref={(el) => { main = el; }} onClick={() => props.again()}>{t('again')}</Button>
       </div>
     </section>

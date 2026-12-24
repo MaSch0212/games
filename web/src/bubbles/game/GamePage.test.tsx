@@ -13,7 +13,7 @@ import { Game } from './Game';
 watchLayout();
 
 const answers: ((data: object) => void)[] = [];
-let verdict = 'open';
+let verdict: string | ((shots: number) => string) = 'open';
 beforeEach(() => {
   cleanup();
   localStorage.removeItem('games.bubbles.play');
@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   vi.stubGlobal('Worker', class {
     onmessage: ((e: { data: object }) => void) | null = null;
-    postMessage(m: { id: number }) { const result = verdict; queueMicrotask(() => this.onmessage?.({ data: { id: m.id, result } })); }
+    postMessage(m: { id: number; state: { shots: number } }) { const result = typeof verdict === 'string' ? verdict : verdict(m.state.shots); queueMicrotask(() => this.onmessage?.({ data: { id: m.id, result } })); }
     terminate() {}
   });
   for (const f of ['basic', 'powers']) save.markSeen(f);
@@ -87,6 +87,19 @@ test('no way to win: the message opens by itself once, can be closed, and its bu
   verdict = 'open';
   fireEvent.click(document.querySelector('.ui-bubble-actions .ui-gold')!);
   await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'No win' })).toBeNull());
+});
+
+test('no way to win: Undo goes back to the last board that can still be won, and says how far', async () => {
+  open();
+  key(' '); key('s'); key(' ');
+  verdict = (shots) => (shots >= 2 ? 'lost' : 'open'); // the second shot was the mistake, seen only at the third
+  key(' ');
+  await screen.findByText(/takes back 2 shots/);
+  expect(plate()).toBe('6 left');
+  key('z');
+  expect(plate()).toBe('8 left');
+  key('z');
+  expect(plate()).toBe('9 left');
 });
 
 test('a level left in the middle goes on where it was, with its undo', async () => {

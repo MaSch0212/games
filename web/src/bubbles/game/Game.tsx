@@ -75,22 +75,36 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
   // proved that the shots left cannot win any more (core/stuck.js, in a worker, at any number of shots left): the message
   // opens by itself once with Undo and Restart, and its red button stays until there is a way again
   const [doomed, setDoomed] = createSignal(false);
-  let stuckWorker: Worker | null = null, stuckId = 0;
-  function checkStuck(st: ReturnType<typeof state>) {
-    const before = doomed();
-    setDoomed(false);
+  // how many shots an undo takes back then: to the last board that is not proved lost as well (else one)
+  const [backBy, setBackBy] = createSignal(1);
+  let stuckWorker: Worker | null = null, stuckId = 0, isLost = () => {};
+  /** Asks the worker about a board; only the answer to the newest question counts, and only "lost". */
+  function askWorker(st: State, then: () => void) {
     const id = ++stuckId;
     const n = shotsLeft(L, st);
     if (typeof Worker === 'undefined' || st.left === 0 || n <= 0 || !Number.isFinite(n)) return;
     if (!stuckWorker) {
       stuckWorker = new Worker(new URL('../workers/stuck-worker.js', import.meta.url), { type: 'module' });
-      stuckWorker.onmessage = (e) => {
-        if (e.data.id !== stuckId || e.data.result !== 'lost' || doomed() || lost() || win()) return;
-        setDoomed(true);
-        if (!before) { sfx('stuck'); setNote('doomed'); }
-      };
+      stuckWorker.onmessage = (e) => { if (e.data.id === stuckId && e.data.result === 'lost') isLost(); };
     }
+    isLost = then;
     stuckWorker.postMessage({ id, def: L.def, state: { ...st, cells: Array.from(st.cells as Uint8Array) } });
+  }
+  function checkStuck(st: State) {
+    const before = doomed();
+    setDoomed(false);
+    setBackBy(1);
+    askWorker(st, () => {
+      if (lost() || win()) return;
+      setDoomed(true);
+      if (!before) { sfx('stuck'); setNote('doomed'); }
+      lookBack();
+    });
+  }
+  /** One board after the other back from the last one, while they are lost too; the first board is always worth a try. */
+  function lookBack() {
+    const n = backBy(), h = history();
+    if (n < h.length) askWorker(h[h.length - n]!, () => { setBackBy(n + 1); lookBack(); });
   }
   onCleanup(() => stuckWorker?.terminate());
   /** The final score of a board cleared below the one-star line (the level is lost all the same), else null. */
@@ -228,7 +242,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
         shortTimer = window.setTimeout(() => setLost(true), reducedMotion ? 0 : 1500);
       }
     }
-    else if (shotsLeft(L, shot.state) <= 0) { setLost(true); renderer?.setMood('shock'); jingle('lose'); }
+    else if (shotsLeft(L, shot.state) <= 0) { setLost(true); lookBack(); renderer?.setMood('shock'); jingle('lose'); }
   }
 
   function swap() {
@@ -254,20 +268,21 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
   function undo() {
     const h = history();
     if (!h.length || win() || cleared()) return;
+    const n = Math.min(h.length, backBy()), to = h[h.length - n]!;
     shotNo++;
     clearShort();
-    setHistory(h.slice(0, -1));
+    setHistory(h.slice(0, -n));
     setUsedUndo(true);
-    steps = undoStep(steps);
+    for (let i = 0; i < n; i++) steps = undoStep(steps);
     keep();
     setNote(null);
     arm(null);
-    checkStuck(h[h.length - 1]);
+    checkStuck(to);
     if (!props.builtBy) undone();
     setLost(false);
-    showState(h[h.length - 1], true);
-    showScore(h[h.length - 1].score);
-    renderer?.rewind(h[h.length - 1]); // like rewinding a tape, as in Crates
+    showState(to, true);
+    showScore(to.score);
+    renderer?.rewind(to); // like rewinding a tape, as in Crates
   }
 
   function restart() {
@@ -415,9 +430,9 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
         canSwap={!win() && !lost() && !help() && !done() && state().cur !== state().next}
         over={
           <Show when={lost()}>
-            <LostCard title={t(short() != null ? 'shortTitle' : 'lostTitle')} undo={undo} again={restart}
+            <LostCard title={t(short() != null ? 'shortTitle' : 'lostTitle')} undo={undo} undoName={backBy() > 1 ? t('undoN', { n: backBy() }) : undefined} again={restart}
               text={short() != null ? t('shortText', { n: fmt(short()!), m: fmt(limits.one) })
-                : `${L.goal === 'fireflies' ? (state().left === 1 ? t('lostFlies1') : t('lostFlies', { n: state().left })) : state().left === 1 ? t('lostText1') : t('lostText', { n: state().left })} ${playLayout() === 'phone-side' ? '' : t('lostHint')}`.trim()} />
+                : `${L.goal === 'fireflies' ? (state().left === 1 ? t('lostFlies1') : t('lostFlies', { n: state().left })) : state().left === 1 ? t('lostText1') : t('lostText', { n: state().left })} ${playLayout() === 'phone-side' ? '' : backBy() > 1 ? t('backBy', { n: backBy() }) : t('lostHint')}`.trim()} />
           </Show>
         }>
         <div class="bubbles-left" ref={leftEl} classList={{ low: low() }}>{left()} <span>{t('left')}</span></div>
@@ -426,7 +441,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
 
       <Show when={note() === 'doomed' && doomed() && !done()}>
         <ToolBubble anchor={doomedBtn()} kind="bad" icon="alert" live="assertive" onClose={() => setNote(null)}
-          actions={[{ name: t('restart'), icon: 'rotate-ccw', sfx: 'none', onClick: restart }, { name: t('undoShort'), icon: 'undo-2', kind: 'gold', sfx: 'none', onClick: undo }]}><strong>{t('doomed')}</strong></ToolBubble>
+          actions={[{ name: t('restart'), icon: 'rotate-ccw', sfx: 'none', onClick: restart }, { name: t('undoShort'), icon: 'undo-2', kind: 'gold', sfx: 'none', onClick: undo }]}><strong>{t('doomed')}</strong><Show when={backBy() > 1}><br />{t('backBy', { n: backBy() })}</Show></ToolBubble>
       </Show>
       <Show when={note() === 'power' && !charges()}><ToolBubble anchor={powerBtn()} kind="tip" icon="wand-sparkles" onClose={() => setNote(null)}>{t('powerEmpty', { n: METER - meter() })}</ToolBubble></Show>
       <Show when={note() === 'ready' && charges() > 0}><ToolBubble anchor={powerBtn()} kind="good">{t('powerReady')}</ToolBubble></Show>
