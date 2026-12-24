@@ -282,47 +282,6 @@ func (s *Service) login(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, p.authURL(f), http.StatusFound)
 }
 
-// devLogin signs in as the test player at once (local development only): ?as=<n> as another one, to see the app as
-// several players; ?link=1 adds the test sign-in to the signed-in player instead.
-func (s *Service) devLogin(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "no-store")
-	back := safeReturn(r.URL.Query().Get("return"))
-	as := r.URL.Query().Get("as")
-	if len(as) > 16 {
-		as = ""
-	}
-	id := accounts.Identity{Provider: "dev", Subject: "dev" + as, Name: strings.TrimSpace("Test player " + as), Email: "dev" + as + "@localhost"}
-	var link int64
-	if r.URL.Query().Get("link") == "1" {
-		user, err := s.currentUser(w, r)
-		if err != nil {
-			http.Redirect(w, r, withResult(back, "failed"), http.StatusFound)
-			return
-		}
-		link = user
-	}
-	user, err := accounts.SignIn(r.Context(), s.db, id, link)
-	if err == nil && as == "" {
-		// the first test player is an admin, to try the statistics page; the others (?as=) are not
-		_, err = s.db.ExecContext(r.Context(), `UPDATE users SET admin = 1 WHERE id = ?`, user)
-	}
-	if err == nil && link == 0 {
-		var token string
-		if token, err = accounts.NewSession(r.Context(), s.db, user); err == nil {
-			if old := cookie(r, sessionCookie); old != "" {
-				accounts.EndSession(r.Context(), s.db, old)
-			}
-			s.setCookie(w, sessionCookie, token, "/api", accounts.SessionLife, false)
-		}
-	}
-	if err != nil {
-		log.Printf("sign-in dev: %v", err)
-		http.Redirect(w, r, withResult(back, "failed"), http.StatusFound)
-		return
-	}
-	http.Redirect(w, r, withResult(back, "ok"), http.StatusFound)
-}
-
 func (s *Service) callback(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
