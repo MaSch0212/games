@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.11.1 (2026-12-24)
+
+### 💎 Improvements
+
+- Hive's help is much easier to understand: every clue is explained step by step on a small board, in short, simple sentences, and it shows what a mistake is and how you win ([`0094f82`](https://github.com/MaSch0212/games/commit/0094f8229210fd517ac17fd48c9f02ec950d5949)) by @claude
+- The help of Crates and Bubbles uses simpler words, lists the controls clearly, and Crates shows a red cross where a move is not possible ([`0094f82`](https://github.com/MaSch0212/games/commit/0094f8229210fd517ac17fd48c9f02ec950d5949)) by @claude
+
 ## v1.11.0 (2026-12-24)
 
 ### ✨ New features
