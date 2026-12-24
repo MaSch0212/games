@@ -9,7 +9,7 @@ import { execFile } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { analyze } from './analyze.mjs';
-import { bubble, contact, finish, hz, random, room, sound, strike, wav } from './synth.mjs';
+import { air, bubble, contact, finish, hz, random, room, sound, strike, wav } from './synth.mjs';
 
 /** A bar's partials, [ratio, level, seconds to -60 dB]: a wooden xylophone's, tuned about two octaves apart. */
 const bar = (ring) => [[1, 1, 0.17 * ring], [3.95, 0.36, 0.08 * ring], [9.3, 0.1, 0.025]];
@@ -43,6 +43,17 @@ function chime(out, rnd, t, note, amp = 1, ring = 1) {
   strike(out, { t, f: hz(note) * 1.0024, modes: [[1, 0.35, 0.5 * ring]], amp, soft: 0.002 });
   contact(out, { t, f: 2300, amp: 0.14 * amp, ms: 2.5, rnd });
 }
+/**
+ * A soft skin tapped: a rubber ball, a bubble. Its partials stand as a drum's do, not at whole multiples; it gives way at the
+ * first moment (a little higher) and what touches it is soft.
+ */
+function skin(out, rnd, t, f, { amp = 1, t60 = 0.06, touch = 0.5, ms = 5, soft = 0.002 } = {}) {
+  for (const [ratio, a, ring] of [[1, 1, 1], [1.59, 0.5, 0.75], [2.14, 0.3, 0.6], [2.3, 0.22, 0.5], [2.92, 0.12, 0.4]]) {
+    const p = f * ratio * (1 + (rnd() - 0.5) * 0.04);
+    bubble(out, { t, from: p * 1.12, to: p, bend: 0.012, attack: soft, t60: t60 * ring * (0.85 + rnd() * 0.3), amp: amp * a * (0.75 + rnd() * 0.5), round: 0 });
+  }
+  contact(out, { t, f: f * 2.6, amp: touch * amp, ms, q: 0.8, rnd });
+}
 const played = (seconds, f, { wet = 0, t60 = 0.3, ...o } = {}) => { let x = sound(seconds); f(x); if (wet) x = room(x, { wet, t60 }); return finish(x, o); };
 const drop = (out, t, from, to, o = {}) => bubble(out, { t, from: typeof from === 'string' ? hz(from) : from, to: typeof to === 'string' ? hz(to) : to, ...o });
 
@@ -50,7 +61,7 @@ const drop = (out, t, from, to, o = {}) => bubble(out, { t, from: typeof from ==
  * Where each sound starts in one long row of random numbers. A sound that is changed leaves all others as they are, to the
  * byte; a new one takes a start of its own (any number not here).
  */
-const START = { undo: 0, restart: 1588, tip: 6628, stuck: 7952, step: 10610, push: 18595, bump: 75645, target: 82806, pickup: 85332, click: 86656, zap: 91308, bounce: 94759, land: 94759, pop: 94759, blast: 96028, swap: 116704, bonus: 116704, star: 117366, win: 125076, lose: 134208 };
+const START = { undo: 0, restart: 1588, tip: 6628, stuck: 7952, step: 10610, push: 18595, bump: 75645, target: 82806, pickup: 85332, click: 86656, blast: 96028, bonus: 116704, star: 117366, win: 125076, lose: 134208 };
 const from = (n) => random((41 + n * 0x6d2b79f5) % 2 ** 32);
 
 /** The levels, the games and the win screen: id -> its takes. */
@@ -64,11 +75,15 @@ function games() {
       y.reverse(); y.forEach((v, i) => { x[i] += 0.8 * v; });
       block(x, r, 0.37, 'F4', 1, 1);
     }, { wet: 0.06 })],
-    fall: () => [played(0.55, (x) => {
-      drop(x, 0, 400, 105, { bend: 0.27, attack: 0.012, hold: 0.12, t60: 0.3, round: 0.3 });
-      drop(x, 0.27, 150, 80, { bend: 0.05, attack: 0.003, t60: 0.16, amp: 0.55, round: 0.35 });
-      knock(x, random(42), 0.27, BOX, { amp: 0.3, pitch: 0.55, touch: 0.15, at: 700 });
-    }, { wet: 0.08 })],
+    // over the edge, the air of the fall, and the landing deep down, where it tumbles once more
+    fall: () => takes(2, (k) => { const r = random(60 + k), p = [1, 0.94][k]; return played(0.75, (x) => {
+      contact(x, { t: 0, f: 620 * p, amp: 0.35, ms: 9, rnd: r });
+      air(x, { t: 0.01, from: 760 * p, to: 210 * p, bend: 0.24, q: 2.6, attack: 0.05, hold: 0.09, t60: 0.16, amp: 0.42, rnd: r });
+      knock(x, r, 0.23, BOX, { amp: 1, pitch: 0.52 * p, touch: 0.5, at: 1100, ms: 9 });
+      contact(x, { t: 0.23, f: 170, amp: 0.7, ms: 22, q: 0.8, rnd: r });
+      knock(x, r, 0.315 + r() * 0.01, BOX, { amp: 0.34, pitch: 0.6 * p, touch: 0.35, at: 1100, ms: 7 });
+      knock(x, r, 0.375 + r() * 0.01, BOX, { amp: 0.14, pitch: 0.57 * p, touch: 0.3, at: 1100, ms: 6 });
+    }, { wet: 0.2, t60: 0.38 }); }),
     tip: (r) => [played(0.7, (x) => { chime(x, r, 0, 'C6', 0.6, 0.5); chime(x, r, 0.075, 'A6', 1, 1); }, { wet: 0.14 })],
     stuck: (r) => [played(0.6, (x) => { block(x, r, 0, 'C5', 0.9, 0.9); block(x, r, 0.15, 'A4', 1, 1.5); knock(x, r, 0.15, BOX, { amp: 0.25, pitch: 0.8, touch: 0 }); }, { wet: 0.08 })],
     // ---- Crates: everything is wood ----
@@ -83,17 +98,29 @@ function games() {
     target: (r) => [played(0.65, (x) => { knock(x, r, 0, BOX, { amp: 0.4, touch: 0.2 }); block(x, r, 0.012, 'F5', 0.7, 1.6); chime(x, r, 0.02, 'F6', 0.55, 1); }, { wet: 0.1 })],
     pickup: (r) => [played(0.32, (x) => { chime(x, r, 0, 'C6', 0.6, 0.3); chime(x, r, 0.04, 'F6', 1, 0.55); }, { wet: 0.05 })],
     click: (r) => [played(0.2, (x) => { knock(x, r, 0, LATCH, { touch: 0.4, at: 2100, ms: 2.5 }); knock(x, r, 0.05, LATCH, { amp: 0.8, pitch: 0.72, touch: 0.4, at: 2100, ms: 2.5 }); })],
-    // drawn away: a low tone that climbs in pulses, each quicker than the last, and is gone with a small "plup"
-    teleport: () => [played(0.75, (x) => {
+    // drawn away: a breath through a hollow, higher and higher in quickening pulses, and the cork pops behind it
+    teleport: () => takes(2, (j) => { const r = random(70 + j), p = [1, 1.05][j]; return played(0.85, (x) => {
       let t = 0;
       for (let k = 0; k < 7; k++) {
-        const gap = 0.066 - k * 0.0052, from = 235 * 1.17 ** k;
-        drop(x, t, from * 0.94, from * 1.2, { bend: gap * 1.1, attack: gap * 0.3, hold: gap * 0.22, t60: gap * 1.15, amp: 0.75 + 0.05 * k - (k > 4 ? 0.12 * (k - 4) : 0), round: 0.22 });
+        const gap = (0.07 - k * 0.0055) * (0.95 + r() * 0.1), f = 235 * p * 1.18 ** k, o = { t, bend: gap, attack: gap * 0.4, hold: gap * 0.15, t60: gap * 1.6, rnd: r }, amp = 0.55 + 0.07 * k;
+        air(x, { ...o, from: f * 0.93, to: f * 1.17, q: 17, amp });
+        air(x, { ...o, from: f * 2.2, to: f * 2.9, q: 7, amp: amp * 0.3 }); // the hollow's second, wider tone
+        air(x, { ...o, from: f * 5, to: f * 7, q: 1.6, amp: amp * 0.1 }); // and the draught
         t += gap;
       }
-      drop(x, t + 0.02, 480, 1050, { bend: 0.03, attack: 0.002, t60: 0.1, amp: 0.5 });
-    }, { wet: 0.2, t60: 0.45 })],
-    zap: (r) => [played(0.26, (x) => { drop(x, 0, 1900, 520, { bend: 0.085, attack: 0.002, hold: 0.03, t60: 0.1, round: 0.3, wobble: [58, 0.07] }); knock(x, r, 0.07, BOX, { amp: 0.4, pitch: 0.95, touch: 0.2 }); })],
+      air(x, { t: t - 0.01, from: 700 * p, to: 2100 * p, bend: 0.07, q: 3, attack: 0.045, t60: 0.05, amp: 0.4, rnd: r });
+      skin(x, r, t + 0.055, 430 * p, { amp: 0.9, t60: 0.07, touch: 0.7, ms: 3 });
+    }, { wet: 0.22, t60: 0.5 }); }),
+    // a spark, not a siren: a crackle that thins out, and the box that stays where it is
+    zap: () => takes(2, (j) => { const r = random(80 + j); return played(0.34, (x) => {
+      for (let k = 0, t = 0; k < 15; k++) {
+        const fade = 1 - k / 17;
+        contact(x, { t, f: (1500 + r() * 2300) * (0.6 + 0.4 * fade), amp: (0.45 + r() * 0.75) * fade, ms: 0.8 + r() * 1.6, q: 2.2, rnd: r });
+        t += 0.0035 + r() * 0.006 + k * 0.0007;
+      }
+      air(x, { t: 0, from: 2100, to: 900, bend: 0.09, q: 2, attack: 0.003, hold: 0.02, t60: 0.11, amp: 0.2, rnd: r });
+      knock(x, r, 0.004, BOX, { amp: 0.75, pitch: 0.92, touch: 0.4 });
+    }); }),
     // ---- Bubbles: soft drops ----
     // a toy cannon: a round thump, the hollow barrel, a puff of air, and the bubble on its way
     shoot: () => [played(0.36, (x) => {
@@ -102,17 +129,33 @@ function games() {
       contact(x, { t: 0, f: 380, amp: 0.75, ms: 20, q: 0.8, rnd: random(43) });
       drop(x, 0.03, 340, 760, { bend: 0.08, attack: 0.02, t60: 0.1, amp: 0.2 });
     }, { drive: 1.2, top: 3500 })],
-    bounce: (r) => [played(0.2, (x) => drop(x, 0, 860, 1240, { bend: 0.018, attack: 0.0015, t60: 0.065, round: 0.15 }))],
-    land: (r) => [played(0.22, (x) => { drop(x, 0, 330, 470, { bend: 0.03, attack: 0.003, t60: 0.13, round: 0.25 }); drop(x, 0.045, 470, 400, { bend: 0.03, t60: 0.09, amp: 0.35 }); })],
-    // a skin that snaps, and the air that rushes out
-    pop: (r) => takes(3, (k) => played(0.2, (x) => { const p = [1, 1.09, 0.93][k]; contact(x, { t: 0, f: 2500 * p, amp: 0.35, ms: 1.6, rnd: r }); drop(x, 0.001, 560 * p, 1330 * p, { bend: 0.026, attack: 0.001, t60: 0.075, round: 0.2 }); })),
+    bounce: () => takes(3, (k) => { const r = random(90 + k); return played(0.2, (x) => {
+      skin(x, r, 0, [560, 590, 535][k], { t60: 0.055, touch: 0.65, ms: 3, soft: 0.0012 }); // a rubber ball on the wooden wall
+      knock(x, r, 0.0005, BOX, { amp: 0.3, pitch: 1.35, touch: 0.1 });
+    }); }),
+    land: () => takes(3, (k) => { const r = random(100 + k), p = [1, 1.06, 0.95][k]; return played(0.24, (x) => {
+      skin(x, r, 0, 285 * p, { t60: 0.085, touch: 0.6, ms: 9, soft: 0.004 }); // soft against soft
+      air(x, { t: 0.022, from: 420 * p, to: 780 * p, bend: 0.035, q: 5, attack: 0.012, t60: 0.045, amp: 0.2, rnd: r }); // and it sticks
+    }); }),
+    // a skin that snaps: a crack, and the air that shoots out through a hollow that is gone at once
+    pop: () => takes(4, (k) => { const r = random(110 + k), p = [1, 1.1, 0.92, 1.04][k]; return played(0.2, (x) => {
+      contact(x, { t: 0, f: 2700 * p, amp: 0.5, ms: 1.1, q: 0.8, rnd: r });
+      air(x, { t: 0, from: 520 * p, to: 1500 * p, bend: 0.03, q: 5, attack: 0.001, hold: 0.006, t60: 0.055, amp: 0.75, rnd: r });
+      skin(x, r, 0, 470 * p, { amp: 0.75, t60: 0.045, touch: 0.2, ms: 2, soft: 0.0008 });
+    }); }),
     blast: (r) => takes(3, (k) => played(0.6, (x) => {
       const p = [1, 1.08, 0.92][k];
       drop(x, 0, 190 * p, 62 * p, { bend: 0.16, attack: 0.003, hold: 0.03, t60: 0.36, round: 0.45 });
       contact(x, { t: 0, f: 330 * p, amp: 1.1, ms: 26, q: 0.7, rnd: r });
       for (let j = 0; j < 4; j++) drop(x, 0.07 + j * 0.045 + r() * 0.02, 420 + r() * 300, 800 + r() * 500, { bend: 0.025, t60: 0.06, amp: 0.2 - j * 0.03 }); // drops flying off
     }, { wet: 0.1, t60: 0.4, drive: 1.4 })),
-    swap: (r) => [played(0.26, (x) => { drop(x, 0, 'F5', 'C5', { bend: 0.045, t60: 0.09, amp: 0.8 }); drop(x, 0.06, 'C5', 'A5', { bend: 0.04, t60: 0.13 }); })],
+    // out of the barrel, past each other, into it
+    swap: () => takes(2, (k) => { const r = random(120 + k), p = [1, 1.05][k]; return played(0.32, (x) => {
+      skin(x, r, 0, 520 * p, { amp: 0.7, t60: 0.05, touch: 0.5, ms: 4 });
+      air(x, { t: 0.01, from: 600, to: 1350, bend: 0.08, q: 2, attack: 0.035, t60: 0.06, amp: 0.24, rnd: r });
+      skin(x, r, 0.092, 370 * p, { amp: 1, t60: 0.075, touch: 0.55, ms: 5 });
+      knock(x, r, 0.093, BOX, { amp: 0.2, pitch: 0.9, touch: 0.1 });
+    }); }),
     bonus: (r) => [played(0.3, (x) => { drop(x, 0, 'C5', 'F5', { bend: 0.025, t60: 0.16 }); chime(x, r, 0.012, 'F6', 0.28, 0.5); })],
     // ---- the win screen ----
     star: (r) => [played(0.6, (x) => { block(x, r, 0, 'F5', 0.6, 0.8); chime(x, r, 0, 'F6', 0.8, 1); chime(x, r, 0.0375, 'C7', 0.25, 0.7); }, { wet: 0.16 })],

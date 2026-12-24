@@ -58,6 +58,25 @@ export function bubble(out, { t = 0, from: f0, to: f1, bend = 0.04, attack = 0.0
   }
 }
 
+/**
+ * Air: noise heard through a hollow whose size changes, from one pitch to another. q: how clearly the pitch is heard (2 a
+ * rush, 8 a breath, 20 a whistle). It never repeats itself and wavers a little, which a gliding tone alone does not:
+ * that sounds like a machine.
+ */
+export function air(out, { t = 0, from: f0, to: f1, bend = 0.1, q = 6, attack = 0.005, hold = 0, t60 = 0.1, amp = 1, rnd }) {
+  const from = Math.round(t * SR), k = 1 / q, fall = Math.log(1000) / t60;
+  let a = 0, b = 0, stray = 0;
+  for (let i = 0, n = Math.min(out.length - from, Math.round((attack + hold + t60 * 1.3) * SR)); i < n; i++) {
+    const s = i / SR, u = Math.min(1, s / bend);
+    stray += (rnd() - 0.5) * 0.004 - stray * 0.002;
+    const f = f0 * (f1 / f0) ** (u * u * (3 - 2 * u)) * (1 + stray), g = Math.tan(Math.PI * f / SR);
+    const x = rnd() * 2 - 1, v = (a + g * (x - b)) / (1 + g * (g + k)), w = b + g * v;
+    a = 2 * v - a; b = 2 * w - b;
+    const env = s < attack ? 0.5 - 0.5 * Math.cos(Math.PI * s / attack) : Math.exp(-fall * Math.max(0, s - attack - hold));
+    out[from + i] += amp * env * k * v * 0.6 * Math.sqrt(q * SR / (Math.PI * f)); // as loud for every width
+  }
+}
+
 /** A small warm room around the sound (four damped delays that feed each other). */
 export function room(x, { wet = 0.15, t60 = 0.35, dark = 0.45 } = {}) {
   const len = [1031, 1327, 1523, 1871], lines = len.map((n) => new Float64Array(n)), low = [0, 0, 0, 0];

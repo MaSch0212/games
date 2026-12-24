@@ -88,7 +88,7 @@ A new track needs its entry in `KEY_OF`.
 |---|---|---|
 | `undo` | A block backwards: its ring first, then the knock | yes |
 | `restart` | A run of four blocks backwards, down to a low F | yes |
-| `fall` (a box into a hole, bubbles dropping) | A low glide down and a dull landing | |
+| `fall` (a box into a hole, bubbles dropping), 2 takes | Over the edge, the air of the fall, a deep wooden landing that tumbles once more | |
 | `tip` | A small chime up to a high one: an idea | yes |
 | `stuck` | Two blocks, a third down: "uh-oh", not an alarm | yes |
 
@@ -102,19 +102,19 @@ A new track needs its entry in `KEY_OF`.
 | `target` | The box set down, and a block with a chime over it | yes |
 | `pickup` (key, magnet; a honey cell in Hive) | Two quick chimes up: "got it" | yes |
 | `click` (lock, latch, belt; an empty cell in Hive) | A latch: click, clack | |
-| `teleport` | Drawn away: a low tone climbing in pulses, each quicker than the last, gone with a "plup". No chimes: those mean success | |
-| `zap` (a laser refuses the move) | A quick trembling fall and a knock | |
+| `teleport`, 2 takes | Drawn away: a breath through a hollow, higher in quickening pulses, and a cork that pops behind it. No chimes: those mean success | |
+| `zap` (a laser refuses the move), 2 takes | A crackle that thins out, and the knock of the box that stays | |
 
 ### Bubbles (drops)
 
 | Id | Heard | In key |
 |---|---|---|
 | `shoot` | A toy cannon: a round thump, the hollow barrel, a puff of air; nothing sharp | |
-| `bounce` | A tiny drop; played quietly | |
-| `land` | A soft low drop that wobbles once | |
-| `pop`, 3 takes | The skin snaps and the pitch shoots up; a chain rises | |
+| `bounce`, 3 takes | A small rubber ball on the wooden wall; played quietly | |
+| `land`, 3 takes | Soft against soft, and it sticks | |
+| `pop`, 4 takes | The skin snaps and the air shoots out; a chain rises | |
 | `blast`, 3 takes | A deep soft boom, drops flying off | |
-| `swap` | One drop down, one up: they trade places | |
+| `swap`, 2 takes | Out of the barrel, past each other, into it: two soft taps with air between | |
 | `bonus` (each bubble left at a win) | A drop with a little chime, climbing the key note by note | yes |
 
 ### The win screen
@@ -139,6 +139,9 @@ A new track needs its entry in `KEY_OF`.
 
 - **One set of parts.** The same blocks, chimes, drops and knocks make every effect, so a door in Crates and a dialog
   open alike, and each game keeps its own material: wood in Crates, drops in Bubbles.
+- **No bare gliding tones**: a tone that slides up or down by itself sounds like a machine (the owner's ear, 2026-12-24:
+  seven effects were made anew for it). A real sound is something touched (`contact`), a body that answers (`strike`, `knock`,
+  `skin`) and air (`air`: noise through a hollow, which may glide). A glide is fine as the weight under those, as in `shoot`.
 - **Meaning is carried by pitch direction** across both games: rising = good or forward (shoot, open, tip, teleport,
   found), falling = back or away (undo, restart, close, fall, stuck). A player learns it once.
 - **The same event sounds the same in both games**: undo, restart, things falling away, the win and the interface.

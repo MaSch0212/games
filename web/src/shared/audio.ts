@@ -35,7 +35,7 @@ export const DEFAULT_PREFS: Prefs = { sfx: { on: true, volume: 0.5 }, music: { o
 export const usualVolume = (c: Channel) => DEFAULT_PREFS[c].volume;
 
 /** How many files a sound has (picked at random, never the same twice in a row); the rest have one. */
-const VARIANTS: Partial<Record<Sfx, number>> = { tap: 3, choose: 3, slide: 3, step: 5, push: 5, bump: 3, pop: 3, blast: 3, stamp: 3 };
+const VARIANTS: Partial<Record<Sfx, number>> = { tap: 3, choose: 3, slide: 3, step: 5, push: 5, bump: 3, fall: 2, teleport: 2, zap: 2, bounce: 3, land: 3, pop: 4, blast: 3, swap: 2, stamp: 3 };
 /**
  * Every file is levelled alike (docs/audio.md); what happens all the time is set lower here, so it stays in the
  * background: steps with every move, bounces and pops many at a time, the tap of every button. The stamp of a badge is louder: it has to land.
