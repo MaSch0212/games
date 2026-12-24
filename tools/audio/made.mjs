@@ -98,19 +98,19 @@ function games() {
     target: (r) => [played(0.65, (x) => { knock(x, r, 0, BOX, { amp: 0.4, touch: 0.2 }); block(x, r, 0.012, 'F5', 0.7, 1.6); chime(x, r, 0.02, 'F6', 0.55, 1); }, { wet: 0.1 })],
     pickup: (r) => [played(0.32, (x) => { chime(x, r, 0, 'C6', 0.6, 0.3); chime(x, r, 0.04, 'F6', 1, 0.55); }, { wet: 0.05 })],
     click: (r) => [played(0.2, (x) => { knock(x, r, 0, LATCH, { touch: 0.4, at: 2100, ms: 2.5 }); knock(x, r, 0.05, LATCH, { amp: 0.8, pitch: 0.72, touch: 0.4, at: 2100, ms: 2.5 }); })],
-    // drawn away: a breath through a hollow, higher and higher in quickening pulses, and the cork pops behind it
-    teleport: () => takes(2, (j) => { const r = random(70 + j), p = [1, 1.05][j]; return played(0.85, (x) => {
+    // drawn away: a breath through a hollow, higher in quickening pulses, and gone. As long as the jump on the board (160 ms,
+    // then its glow), with nothing at the end: a tap there sounds like something dropped
+    teleport: () => takes(2, (j) => { const r = random(70 + j), p = [1, 1.05][j]; return played(0.36, (x) => {
       let t = 0;
-      for (let k = 0; k < 7; k++) {
-        const gap = (0.07 - k * 0.0055) * (0.95 + r() * 0.1), f = 235 * p * 1.18 ** k, o = { t, bend: gap, attack: gap * 0.4, hold: gap * 0.15, t60: gap * 1.6, rnd: r }, amp = 0.55 + 0.07 * k;
-        air(x, { ...o, from: f * 0.93, to: f * 1.17, q: 17, amp });
-        air(x, { ...o, from: f * 2.2, to: f * 2.9, q: 7, amp: amp * 0.3 }); // the hollow's second, wider tone
+      for (let k = 0; k < 5; k++) {
+        const last = k === 4, gap = (0.05 - k * 0.005) * (0.96 + r() * 0.08), f = 250 * p * 1.27 ** k;
+        const o = { t, bend: last ? 0.07 : gap, attack: gap * 0.35, hold: gap * 0.15, t60: last ? 0.13 : gap * 1.5, rnd: r }, amp = 0.6 + 0.08 * k;
+        air(x, { ...o, from: f * 0.92, to: f * (last ? 1.45 : 1.2), q: 17, amp });
+        air(x, { ...o, from: f * 2.2, to: f * (last ? 3.6 : 2.9), q: 7, amp: amp * 0.3 }); // the hollow's second, wider tone
         air(x, { ...o, from: f * 5, to: f * 7, q: 1.6, amp: amp * 0.1 }); // and the draught
         t += gap;
       }
-      air(x, { t: t - 0.01, from: 700 * p, to: 2100 * p, bend: 0.07, q: 3, attack: 0.045, t60: 0.05, amp: 0.4, rnd: r });
-      skin(x, r, t + 0.055, 430 * p, { amp: 0.9, t60: 0.07, touch: 0.7, ms: 3 });
-    }, { wet: 0.22, t60: 0.5 }); }),
+    }, { wet: 0.12, t60: 0.2 }); }),
     // a spark, not a siren: a crackle that thins out, and the box that stays where it is
     zap: () => takes(2, (j) => { const r = random(80 + j); return played(0.34, (x) => {
       for (let k = 0, t = 0; k < 15; k++) {
@@ -133,10 +133,12 @@ function games() {
       skin(x, r, 0, [560, 590, 535][k], { t60: 0.055, touch: 0.65, ms: 3, soft: 0.0012 }); // a rubber ball on the wooden wall
       knock(x, r, 0.0005, BOX, { amp: 0.3, pitch: 1.35, touch: 0.1 });
     }); }),
-    land: () => takes(3, (k) => { const r = random(100 + k), p = [1, 1.06, 0.95][k]; return played(0.24, (x) => {
-      skin(x, r, 0, 285 * p, { t60: 0.085, touch: 0.6, ms: 9, soft: 0.004 }); // soft against soft
-      air(x, { t: 0.022, from: 420 * p, to: 780 * p, bend: 0.035, q: 5, attack: 0.012, t60: 0.045, amp: 0.2, rnd: r }); // and it sticks
-    }); }),
+    // soft against soft: one round low body, hardly a touch, and no noise above it (that sounds crunchy)
+    land: () => takes(3, (k) => { const r = random(100 + k), p = [1, 1.06, 0.95][k]; return played(0.2, (x) => {
+      for (const [ratio, amp, t60] of [[1, 1, 0.095], [1.59, 0.24, 0.05], [2.14, 0.09, 0.035]])
+        bubble(x, { t: 0, from: 238 * p * ratio * 1.1, to: 238 * p * ratio, bend: 0.014, attack: 0.003, t60: t60 * (0.95 + r() * 0.1), amp, round: 0 });
+      contact(x, { t: 0, f: 210 * p, amp: 0.35, ms: 5, q: 1.2, rnd: r });
+    }, { top: 1800 }); }),
     // a skin that snaps: a crack, and the air that shoots out through a hollow that is gone at once
     pop: () => takes(4, (k) => { const r = random(110 + k), p = [1, 1.1, 0.92, 1.04][k]; return played(0.2, (x) => {
       contact(x, { t: 0, f: 2700 * p, amp: 0.5, ms: 1.1, q: 0.8, rnd: r });

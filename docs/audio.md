@@ -102,7 +102,7 @@ A new track needs its entry in `KEY_OF`.
 | `target` | The box set down, and a block with a chime over it | yes |
 | `pickup` (key, magnet; a honey cell in Hive) | Two quick chimes up: "got it" | yes |
 | `click` (lock, latch, belt; an empty cell in Hive) | A latch: click, clack | |
-| `teleport`, 2 takes | Drawn away: a breath through a hollow, higher in quickening pulses, and a cork that pops behind it. No chimes: those mean success | |
+| `teleport`, 2 takes | Drawn away: a breath through a hollow, higher in quickening pulses, and gone; as long as the jump on the board. No chimes (those mean success), no tap at the end (something dropped) | |
 | `zap` (a laser refuses the move), 2 takes | A crackle that thins out, and the knock of the box that stays | |
 
 ### Bubbles (drops)
@@ -111,7 +111,7 @@ A new track needs its entry in `KEY_OF`.
 |---|---|---|
 | `shoot` | A toy cannon: a round thump, the hollow barrel, a puff of air; nothing sharp | |
 | `bounce`, 3 takes | A small rubber ball on the wooden wall; played quietly | |
-| `land`, 3 takes | Soft against soft, and it sticks | |
+| `land`, 3 takes | Soft against soft: one round low tap without any noise over it (crunchy) | |
 | `pop`, 4 takes | The skin snaps and the air shoots out; a chain rises | |
 | `blast`, 3 takes | A deep soft boom, drops flying off | |
 | `swap`, 2 takes | Out of the barrel, past each other, into it: two soft taps with air between | |
