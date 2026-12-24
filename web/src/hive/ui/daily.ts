@@ -31,5 +31,5 @@ export const daily = (): DailyGame => ({
   players: (date) => `/api/hive/daily/${date}/players`,
   // the card has room for the time only; what comes before it, the mistakes, is in the list of all
   result: (r, long) => (long ? [r.mistakes === 1 ? t('mistakes1') : t('mistakesN', { n: r.mistakes ?? 0 }), time(r.seconds)].filter(Boolean).join(' · ') : time(r.seconds)),
-  solved: () => sfx('pickup', { rate: 1.12, delay: 0.6 }),
+  solved: () => sfx('pickup', { rate: 1.122, delay: 0.6 }),
 });

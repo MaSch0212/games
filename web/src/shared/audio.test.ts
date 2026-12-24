@@ -74,6 +74,21 @@ describe('interface sounds', () => {
   });
 });
 
+describe('notes that climb', () => {
+  it('stay in the key, never fall, and do not get shrill, however many there are', async () => {
+    const { climb } = await fresh();
+    for (const n of [1, 2, 7, 11, 40]) {
+      const semis = Array.from({ length: n }, (_, k) => 12 * Math.log2(climb(k, n)));
+      expect(semis[0]).toBe(0);
+      for (const [k, s] of semis.entries()) {
+        expect([0, 2, 4, 7, 9]).toContain(Math.round(s) % 12);
+        expect(s).toBeGreaterThanOrEqual(semis[Math.max(0, k - 1)]);
+        expect(s).toBeLessThanOrEqual(16.001);
+      }
+    }
+  });
+});
+
 describe('the silent switch', () => {
   it('asks for an ambient audio session (silenced by a muted iPhone) where the browser has one', async () => {
     const { ambientSession } = await import('./audio');

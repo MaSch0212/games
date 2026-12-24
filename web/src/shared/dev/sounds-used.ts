@@ -23,7 +23,7 @@ export const SOUNDS_USED: Record<Sfx, SoundInfo> = {
   undo: { group: 'Levels', what: 'A step back', uses: [crates('Undo'), bubbles('Undo')] },
   restart: { group: 'Levels', what: 'Everything back', uses: [crates('Restart'), bubbles('Restart, also in Rush and Zen'), hive('Restart')] },
   fall: { group: 'Levels', what: 'Something drops away', uses: [crates('A box falls into a hole'), crates('Crumbling floor gives way', 1.4, 0.5), bubbles('Bubbles drop'), bubbles('More than six drop', 0.85)] },
-  tip: { group: 'Levels', what: 'An idea', uses: [crates('A tip shown'), hive('A tip shown'), hive('A tip charged', 1.3)] },
+  tip: { group: 'Levels', what: 'An idea', uses: [crates('A tip shown'), hive('A tip shown'), hive('A tip charged', 1.335)] },
   stuck: { group: 'Levels', what: 'It cannot be won any more', uses: [crates('No solution from here'), bubbles('No win from here')] },
 
   step: { group: 'Crates', what: 'A step', uses: [crates('Every move without a box')] },
@@ -31,9 +31,9 @@ export const SOUNDS_USED: Record<Sfx, SoundInfo> = {
   bump: { group: 'Crates', what: 'It does not go there', uses: [crates('A wall or a box in the way'), hive('A wrong guess')] },
   zap: { group: 'Crates', what: 'A laser in the way', uses: [crates('A move into a beam')] },
   target: { group: 'Crates', what: 'A box on its target', uses: [crates('A box on its target'), crates('The daily challenge solved: on its picture'), menus('Win screen: with the stamp of a badge', 1.5, 0.6), menus('Win screen: with the Optimal badge', 2, 0.6)] },
-  pickup: { group: 'Crates', what: 'Picked up', uses: [crates('A key'), crates('A magnet', 0.85), hive('A honey cell opened', 1.12), hive('The daily challenge solved: on its picture', 1.12)] },
+  pickup: { group: 'Crates', what: 'Picked up', uses: [crates('A key'), crates('A magnet', 0.749), hive('A honey cell opened', 1.122), hive('The daily challenge solved: on its picture', 1.122)] },
   click: { group: 'Crates', what: 'A mechanism', uses: [crates('A lock opens'), crates('A latch', 0.9), crates('A box sticks', 0.7, 0.8), crates('A belt carries', 0.6, 0.5), bubbles('A power-up taken in hand'), bubbles('Locks open', 1.1), hive('An empty cell opened', 0.85)] },
-  teleport: { group: 'Crates', what: 'Gone and back', uses: [crates('The player teleports'), crates('A box teleports', 1.2)] },
+  teleport: { group: 'Crates', what: 'Gone and back', uses: [crates('The player teleports'), crates('A box teleports', 1.335)] },
 
   shoot: { group: 'Bubbles', what: 'A shot', uses: [bubbles('A bubble or power-up leaves the cannon'), bubbles('A bomb flies to a new place', 0.8, 0.7)] },
   bounce: { group: 'Bubbles', what: 'Off the wall', uses: [bubbles('A shot turns on a wall or peg, higher each time'), crates('Sliding on ice', 1.3, 0.5), crates('Turned by a deflector', 0.85, 0.6)] },

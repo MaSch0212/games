@@ -1,20 +1,15 @@
 Sounds and music in this folder
 
-The sounds of the interface were made from scratch for this app (tools/audio/made.mjs) and are under its own licence:
-  sfx/tap-*, choose-*, on, off, open, close, slide-*, found
+The sound effects and jingles (sfx/) were made from scratch for this app (tools/audio/made.mjs) and are under its own
+licence.
 
-All other files are released under CC0 1.0 Universal (public domain dedication):
+The music (music/) is released under CC0 1.0 Universal (public domain dedication):
 https://creativecommons.org/publicdomain/zero/1.0/
-They were trimmed, levelled and converted to MP3 (see docs/audio.md and tools/audio/build.mjs).
-
-Other sound effects and jingles (sfx/): Kenney (www.kenney.nl)
-  - Interface Sounds  https://kenney.nl/assets/interface-sounds
-  - Impact Sounds     https://kenney.nl/assets/impact-sounds
-  - Music Jingles     https://kenney.nl/assets/music-jingles (win.mp3, lose.mp3)
+It was levelled and converted to MP3 (see docs/audio.md and tools/audio/build.mjs).
 
 Music (music/): MintoDog
   - menu.mp3     Cozy Puzzle Stage Select     https://opengameart.org/content/cozy-puzzle-stage-select
   - crates.mp3  Cozy Puzzle In-Game 2        https://opengameart.org/content/cozy-puzzle-in-game-2
   - bubbles.mp3  Cozy Puzzle In-Game 1        https://opengameart.org/content/cozy-puzzle-in-game-1
 
-Thank you, Kenney and MintoDog.
+Thank you, MintoDog.

@@ -14,8 +14,6 @@ const code = Object.fromEntries(Object.entries(import.meta.glob<string>(['../../
 const PLACES = placesIn(code, SFX);
 const GROUPS = ['Interface', 'Levels', 'Crates', 'Bubbles', 'Win screen'] as const;
 const AREAS = ['all', 'Menus', 'Crates', 'Bubbles', 'Hive'] as const;
-/** Made from scratch (tools/audio/made.mjs); the others are from Kenney's packs. */
-const MADE: readonly Sfx[] = SFX.filter((id) => SOUNDS_USED[id].group === 'Interface');
 
 export default function SoundsPage() {
   const [area, setArea] = createSignal<'all' | Area>('all');
@@ -37,12 +35,12 @@ export default function SoundsPage() {
   );
 
   const Sound = (p: { id: Sfx }) => {
-    const info = SOUNDS_USED[p.id], of = takesOf(p.id), places = PLACES.filter((x) => x.id === p.id);
+    const info = SOUNDS_USED[p.id], takes = takesOf(p.id), places = PLACES.filter((x) => x.id === p.id);
     return (
       <section class="ui-card ui-sounds-one" aria-label={p.id}>
         <div class="ui-sounds-head">
           <Button icon="play" sfx="none" label={`Play ${p.id}`} onClick={() => sfx(p.id)}>{p.id}</Button>
-          <span>{info.what}<small>{[MADE.includes(p.id) ? 'Made for the app' : 'Kenney', of.takes > 1 && `${of.takes} takes`, of.file !== p.id && `plays ${of.file}`].filter(Boolean).join(' · ')}</small></span>
+          <span>{info.what}<small>{takes > 1 ? `${takes} takes` : 'One take'}</small></span>
         </div>
         <Uses uses={info.uses} play={(u) => sfx(p.id, { rate: u.rate, gain: u.gain })} />
         <Show when={places.length}>
@@ -72,7 +70,7 @@ export default function SoundsPage() {
       <div class="ui-sounds-grid">
         <For each={(Object.keys(JINGLES_USED) as Jingle[]).filter((j) => shown(JINGLES_USED[j]))}>{(j) => (
           <section class="ui-card ui-sounds-one" aria-label={j}>
-            <div class="ui-sounds-head"><Button icon="play" sfx="none" label={`Play ${j}`} onClick={() => jingle(j)}>{j}</Button><span>{j === 'win' ? 'A level won' : 'A level lost'}<small>Kenney</small></span></div>
+            <div class="ui-sounds-head"><Button icon="play" sfx="none" label={`Play ${j}`} onClick={() => jingle(j)}>{j}</Button><span>{j === 'win' ? 'A level won' : 'A level lost'}<small>In tune with the music</small></span></div>
             <Uses uses={JINGLES_USED[j]} />
           </section>
         )}</For>

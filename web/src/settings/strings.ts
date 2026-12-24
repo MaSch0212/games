@@ -4,7 +4,7 @@ export const { t, lang } = createI18n({
   en: {
     general: 'General', pim: 'Pim', account: 'Account', statistics: 'Statistics',
 
-    sound: 'Sound', sfx: 'Sound effects', music: 'Music', credits: 'Sounds by Kenney, music by MintoDog, both free to use (CC0).',
+    sound: 'Sound', sfx: 'Sound effects', music: 'Music', credits: 'Music by MintoDog, free to use (CC0).',
     controls: 'Touch controls', hand: 'The hand you play with', left: 'Left', right: 'Right', handText: 'The buttons you use most are on that side.',
     arrows: 'Arrow buttons in Crates', arrowsText: 'Move Pim with buttons. Swiping still works.',
     look: 'Look', device: 'Device', light: 'Light', dark: 'Dark',
@@ -43,7 +43,7 @@ export const { t, lang } = createI18n({
   de: {
     general: 'Allgemein', pim: 'Pim', account: 'Konto', statistics: 'Statistik',
 
-    sound: 'Ton', sfx: 'Soundeffekte', music: 'Musik', credits: 'Sounds von Kenney, Musik von MintoDog, beide frei verwendbar (CC0).',
+    sound: 'Ton', sfx: 'Soundeffekte', music: 'Musik', credits: 'Musik von MintoDog, frei verwendbar (CC0).',
     controls: 'Touch-Steuerung', hand: 'Die Hand, mit der du spielst', left: 'Links', right: 'Rechts', handText: 'Die Knöpfe, die du am meisten brauchst, sind auf dieser Seite.',
     arrows: 'Pfeilknöpfe in Crates', arrowsText: 'Bewege Pim mit Knöpfen. Wischen geht weiterhin.',
     look: 'Aussehen', device: 'Gerät', light: 'Hell', dark: 'Dunkel',

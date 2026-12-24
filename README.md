@@ -926,8 +926,8 @@ Use one with `<Icon name="undo-2" />`. To add an icon, copy its `<symbol>` conte
 
 ## Sound and music
 
-Effects and music live in `web/public/audio/` (the interface's sounds are made in code by `tools/audio/made.mjs`; the rest
-is CC0: Kenney's sounds, MintoDog's music; see its `LICENSE.txt`; in development, `/dev/sounds` plays them all) and
+Effects and music live in `web/public/audio/` (the effects are made in code by `tools/audio/made.mjs`; the music is MintoDog's,
+CC0, see its `LICENSE.txt`; in development, `/dev/sounds` plays them all) and
 play through `web/src/shared/audio.ts`: `sfx('pop')`, `jingle('win')`, `setMusic('crates')`. Clicks on buttons and
 links sound by themselves; `data-sfx="none"` (or another sound's id) on an element or a parent changes that. Players mute
 either channel or set its volume in the settings. Sound starts with the player's first tap or key (browsers allow none

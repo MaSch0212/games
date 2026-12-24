@@ -1,6 +1,6 @@
 // Bubbles: the board on a canvas. Draws on demand and runs frames only while something moves (a shot, pops, falls,
 // the view scrolling). Everything is laid out in level units (one bubble = 1) and scaled to the stage.
-import { sfx } from '../../shared/audio';
+import { climb, sfx } from '../../shared/audio';
 import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { colourShapes, leftHanded } from '../../shared/prefs';
 import { onThemeChange, theme } from '../../shared/theme';
@@ -1371,7 +1371,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
      */
     celebrate(n, colors, each, onEach) {
       crew.mood = 'happy';
-      if (reducedMotion && n > 0) sound('bonus', { rate: 1.3 });
+      if (reducedMotion && n > 0) sound('bonus', { rate: 1.26 });
       if (reducedMotion || n <= 0) { crew.moodT0 = reducedMotion ? -1 : performance.now(); crew.partyEnd = 0; loop(); for (let k = 0; k < n; k++) onEach?.(k); return 0; }
       const now = performance.now(), gap = Math.max(90, Math.min(260, 2400 / n));
       const x0 = cannonX(L), y0 = cannonY(view, L.view) - BARREL; // the muzzle, the barrel turned straight up
@@ -1384,7 +1384,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         effects.push({ kind: 'toss', color, x: x0, y: y0, vx, vy, t0, dur: 1600 });
         const at = t0 + top * 1000;
         effects.push({ kind: 'num', text: `+${each}`, x: x0 + vx * top, y: y0 + vy * top + TOSS_G * top * top, t0: at, dur: 900, big: true });
-        tosses.push(setTimeout(() => { sound('bonus', { rate: Math.min(2, 1 + k * 0.06) }); onEach?.(k); }, at - now));
+        tosses.push(setTimeout(() => { sound('bonus', { rate: climb(k, n) }); onEach?.(k); }, at - now));
         const mx = sx(x0), my = cy() - BARREL;
         for (let j = 0; j < 4; j++) smoke.push({ x: mx, y: my, vx: (Math.random() - 0.5) * 1.6, vy: -0.4 - Math.random(), t0: t0 + j * 12, dur: 500 + Math.random() * 200, r: 0.2 + Math.random() * 0.12 });
         last = at - now;

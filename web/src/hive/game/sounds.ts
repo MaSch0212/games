@@ -6,15 +6,15 @@ import type { Sfx } from '../../shared/audio';
 export type Rule = { sfx: Sfx; rate?: number; note?: string } | { silent: string };
 
 export const PLAY_SOUNDS: Record<string, Rule> = {
-  honey: { sfx: 'pickup', rate: 1.12, note: 'a honey cell opened: bright' },
-  allHoney: { sfx: 'pickup', rate: 1.4, note: 'the last honey found with caps left: its card comes up, brighter still than honey' },
+  honey: { sfx: 'pickup', rate: 1.122, note: 'a honey cell opened: bright' },
+  allHoney: { sfx: 'pickup', rate: 1.5, note: 'the last honey found with caps left: its card comes up, brighter still than honey' },
   empty: { sfx: 'click', rate: 0.85, note: 'an empty cell opened: soft and low' },
   mistake: { sfx: 'bump', note: 'a wrong guess: the cap stays, Pim flinches' },
   hint: { sfx: 'on', note: 'a hint overlay turned on' },
   hintOff: { sfx: 'off', note: 'a hint overlay turned off' },
   hintsOff: { sfx: 'off', note: 'all hint overlays turned off at once' },
   tip: { sfx: 'tip', note: 'a tip shown (one of those held used, or the shown one again)' },
-  tipReady: { sfx: 'tip', rate: 1.3, note: 'a tip charged: the bulb\'s chime, higher' },
+  tipReady: { sfx: 'tip', rate: 1.335, note: 'a tip charged: the bulb\'s chime, higher' },
   tipHide: { sfx: 'off', note: 'the tip hidden (it stays until its cell is opened)' },
   mode: { sfx: 'choose', note: 'the touch mode (honey | empty) switched, by its switch or by key' },
   ring: { silent: 'an arrow key moving the ring changes nothing yet, and held down it goes on and on: saying honey or empty is heard' },
