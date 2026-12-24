@@ -5,7 +5,7 @@ import type { Jingle, Sfx, Track } from '../audio';
 export type Area = 'Menus' | 'Crates' | 'Bubbles' | 'Hive';
 /** rate, gain: as the code plays it there (left out: as it is). */
 export type Use = { in: Area; when: string; rate?: number; gain?: number };
-export type SoundInfo = { group: 'Interface' | 'Levels' | 'Crates' | 'Bubbles' | 'Win screen'; what: string; uses: Use[] };
+export type SoundInfo = { group: 'Interface' | 'Levels' | 'Crates' | 'Bubbles' | 'Hive' | 'Win screen'; what: string; uses: Use[] };
 
 const use = (area: Area) => (when: string, rate?: number, gain?: number): Use => ({ in: area, when, rate, gain });
 const menus = use('Menus'), crates = use('Crates'), bubbles = use('Bubbles'), hive = use('Hive');
@@ -22,7 +22,7 @@ export const SOUNDS_USED: Record<Sfx, SoundInfo> = {
 
   undo: { group: 'Levels', what: 'A step back', uses: [crates('Undo'), bubbles('Undo')] },
   restart: { group: 'Levels', what: 'Everything back', uses: [crates('Restart'), bubbles('Restart, also in Rush and Zen'), hive('Restart')] },
-  fall: { group: 'Levels', what: 'Something drops away', uses: [crates('A box falls into a hole'), crates('Crumbling floor gives way', 1.4, 0.5), bubbles('Bubbles drop'), bubbles('More than six drop', 0.85)] },
+  fall: { group: 'Crates', what: 'A box drops into a hole', uses: [crates('A box falls into a hole')] },
   tip: { group: 'Levels', what: 'An idea', uses: [crates('A tip shown'), hive('A tip shown'), hive('A tip charged', 1.335)] },
   stuck: { group: 'Levels', what: 'It cannot be won any more', uses: [crates('No solution from here'), bubbles('No win from here')] },
 
@@ -31,17 +31,26 @@ export const SOUNDS_USED: Record<Sfx, SoundInfo> = {
   bump: { group: 'Crates', what: 'It does not go there', uses: [crates('A wall or a box in the way'), hive('A wrong guess')] },
   zap: { group: 'Crates', what: 'A laser in the way', uses: [crates('A move into a beam')] },
   target: { group: 'Crates', what: 'A box on its target', uses: [crates('A box on its target'), crates('The daily challenge solved: on its picture'), menus('Win screen: with the stamp of a badge', 1.5, 0.5), menus('Win screen: with the Optimal badge', 2, 0.5)] },
-  pickup: { group: 'Crates', what: 'Picked up', uses: [crates('A key'), crates('A magnet', 0.749), hive('A honey cell opened', 1.122), hive('The daily challenge solved: on its picture', 1.122)] },
+  pickup: { group: 'Crates', what: 'Picked up', uses: [crates('A key'), crates('A magnet', 0.749)] },
   click: { group: 'Crates', what: 'A mechanism', uses: [crates('A lock opens'), crates('A latch', 0.9), crates('A box sticks', 0.7, 0.8), crates('A belt carries', 0.6, 0.5), bubbles('A power-up taken in hand'), bubbles('Locks open', 1.1), hive('An empty cell opened', 0.85)] },
   teleport: { group: 'Crates', what: 'Gone and back', uses: [crates('The player teleports'), crates('A box teleports', 1.2)] },
 
+  glide: { group: 'Crates', what: 'Over the ice', uses: [crates('Sliding on ice')] },
+  crumble: { group: 'Crates', what: 'Small stones break away', uses: [crates('Crumbling floor gives way')] },
+  paint: { group: 'Crates', what: 'A wet brush', uses: [crates('A box painted'), bubbles('A bubble takes a colour')] },
+
   shoot: { group: 'Bubbles', what: 'A shot', uses: [bubbles('A bubble or power-up leaves the cannon'), bubbles('A bomb flies to a new place', 0.8, 0.7)] },
-  bounce: { group: 'Bubbles', what: 'Off the wall', uses: [bubbles('A shot turns on a wall or peg, higher each time'), crates('Sliding on ice', 1.3, 0.5), crates('Turned by a deflector', 0.85, 0.6)] },
-  land: { group: 'Bubbles', what: 'It sticks', uses: [bubbles('A shot sticks, nothing pops'), bubbles('A countdown runs out: stone', 0.6, 0.9)] },
+  bounce: { group: 'Bubbles', what: 'Off the wall', uses: [bubbles('A shot turns on a wall or peg, higher each time'), crates('Turned by a deflector', 0.85, 0.6)] },
+  land: { group: 'Bubbles', what: 'It sticks', uses: [bubbles('A shot sticks, nothing pops')] },
   pop: { group: 'Bubbles', what: 'A bubble pops', uses: [bubbles('Each of up to 8 bubbles, rising'), bubbles('The daily challenge solved: on its picture')] },
   blast: { group: 'Bubbles', what: 'A blast', uses: [bubbles('Blast and bomb bubbles'), bubbles('A breaker clears its row', 1.35, 0.6), bubbles('A turning breaker clears its line', 1.2, 0.6)] },
-  swap: { group: 'Bubbles', what: 'Changed over', uses: [bubbles('The two bubbles swapped'), bubbles('The cannon changes a colour', 0.9, 0.8), bubbles('Ice melts', 1.5, 0.6), bubbles('A bubble takes a colour', 1.25, 0.55), crates('A box painted', 1.15)] },
+  swap: { group: 'Bubbles', what: 'Changed over', uses: [bubbles('The two bubbles swapped'), bubbles('The cannon changes a colour', 0.9, 0.8)] },
+  drop: { group: 'Bubbles', what: 'Bubbles tumble away', uses: [bubbles('Bubbles that lost their hold'), bubbles('More than six: a second time, right after', 0.84, 0.85)] },
+  melt: { group: 'Bubbles', what: 'A crack and a drip', uses: [bubbles('Ice melts')] },
+  stone: { group: 'Bubbles', what: 'Set as stone', uses: [bubbles('A countdown runs out')] },
   bonus: { group: 'Bubbles', what: 'Counted up', uses: [bubbles('Each bubble left at a win, rising'), bubbles('Fireflies fly free', 1.5, 0.6)] },
+
+  honey: { group: 'Hive', what: 'A sticky, warm drop', uses: [hive('A honey cell opened'), hive('The daily challenge solved: on its picture')] },
 
   star: { group: 'Win screen', what: 'A star', uses: [menus('Win screen: the first star'), menus('The second star', 1.26), menus('The third star', 1.5), bubbles('The power meter is full', 1.2, 0.7)] },
   stamp: { group: 'Win screen', what: 'A badge lands', uses: [menus('Win screen: each badge, with the ding of a box on its target')] },

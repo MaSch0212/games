@@ -88,7 +88,6 @@ A new track needs its entry in `KEY_OF`.
 |---|---|---|
 | `undo` | A block backwards: its ring first, then the knock | yes |
 | `restart` | A run of four blocks backwards, down to a low F | yes |
-| `fall` (a box into a hole, bubbles dropping), 2 takes | Over the edge, the air of the fall, a deep wooden landing that tumbles once more | |
 | `tip` | A small chime up to a high one: an idea | yes |
 | `stuck` | Two blocks, a third down: "uh-oh", not an alarm | yes |
 
@@ -100,10 +99,14 @@ A new track needs its entry in `KEY_OF`.
 | `push`, 5 takes | A hollow box knocked, sliding on, set down | |
 | `bump`, 3 takes | A dull, short thud: a gentle "no" | |
 | `target` | The box set down, and a block with a chime over it | yes |
-| `pickup` (key, magnet; a honey cell in Hive) | Two quick chimes up: "got it" | yes |
+| `pickup` (key, magnet) | Two quick chimes up: "got it" | yes |
 | `click` (lock, latch, belt; an empty cell in Hive) | A latch: click, clack | |
 | `teleport`, 2 takes | Drawn away: a breath through a hollow, higher in quickening pulses, and gone; as long as the jump on the board. No chimes (those mean success), no tap at the end (something dropped) | |
 | `zap` (a laser refuses the move), 2 takes | A crackle that thins out, and the knock of the box that stays | |
+| `fall` (a box into a hole), 2 takes | Over the edge, the air of the fall, a deep wooden landing that tumbles once more | |
+| `glide` (sliding on ice), 3 takes | A smooth hiss with a glassy edge that swells and thins out; quiet | |
+| `crumble` (the floor gives way), 3 takes | Small stones break off and trickle down | |
+| `paint` (a box painted; in Bubbles a bubble takes a colour), 3 takes | A brush full of paint, put down wet and drawn across | |
 
 ### Bubbles (drops)
 
@@ -115,7 +118,16 @@ A new track needs its entry in `KEY_OF`.
 | `pop`, 4 takes | The skin snaps and the air shoots out; a chain rises | |
 | `blast`, 3 takes | A deep soft boom, drops flying off | |
 | `swap`, 2 takes | Out of the barrel, past each other, into it: two soft taps with air between | |
+| `drop` (bubbles that lost their hold), 3 takes | A handful tumbling away, each lower and further off; twice when more than six fall | |
+| `melt` (ice), 2 takes | A small crack, and a drip into the wet | |
+| `stone` (a countdown runs out), 2 takes | A dry grinding, and the weight that closes it: bad news | |
 | `bonus` (each bubble left at a win) | A drop with a little chime, climbing the key note by note | yes |
+
+### Hive
+
+| Id | Heard | In key |
+|---|---|---|
+| `honey` (a honey cell opened), 3 takes | A small sticky smack, and a round warm drop (C5) | yes |
 
 ### The win screen
 
@@ -144,7 +156,7 @@ A new track needs its entry in `KEY_OF`.
   `skin`) and air (`air`: noise through a hollow, which may glide). A glide is fine as the weight under those, as in `shoot`.
 - **Meaning is carried by pitch direction** across both games: rising = good or forward (shoot, open, tip, teleport,
   found), falling = back or away (undo, restart, close, fall, stuck). A player learns it once.
-- **The same event sounds the same in both games**: undo, restart, things falling away, the win and the interface.
+- **The same event sounds the same in both games**: undo, restart, paint, the win and the interface.
 - **Music from one composer and one set.** The jingles are in the key of the track; the
   music ducks under them for their second and comes back at once when they fade out.
 - **Levelled**: every effect and both jingles at −18 dB (K-weighted, loudest 100 ms, within ±0.5 dB), the music at
@@ -177,8 +189,8 @@ once per browser (`games.soundSetup` in localStorage), so players who had the ap
 - **Jewels**: `web/src/jewels/game/sounds.ts` lists every field of a move's step and the moves themselves; it has no sound
   of its own: lines ring like a box on its target, higher with every step of a cascade.
 - The `sounds.test.ts` next to each reads the engine and fails for anything new without an entry.
-- New mechanics take a sound the app already has where one fits, at another pitch or level (ice: `bounce` up high and
-  soft; a belt: `click` low; a row breaker: `blast` higher and softer), so the set stays small and of one style.
+- New mechanics take a sound the app already has where one fits, at another pitch or level (a belt: `click` low; a row breaker: `blast` higher and softer), so the set stays small and of one style. It fits when it is
+  the same thing that happens, not only a similar moment: a wooden landing is no bubble, a rubber ball is no ice.
 
 ## Making the files
 

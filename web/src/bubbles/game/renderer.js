@@ -1271,14 +1271,18 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     }
     const booms = [...(shot.blasts ?? []), ...(shot.bombs ?? [])];
     booms.slice(0, 3).forEach((i, k) => sound('blast', { delay: quick ? 0 : Math.min(900, dist(i) * POP_WAVE) / 1000 + k * 0.05, gain: k ? 0.6 : 1 }));
-    if (shot.dropped.length) sound('fall', { delay: quick ? 0 : (shot.popped.length ? 0.12 : 0) + 0.06, rate: shot.dropped.length > 6 ? 0.85 : 1 });
+    if (shot.dropped.length) {
+      const at = quick ? 0 : (shot.popped.length ? 0.12 : 0) + 0.06;
+      sound('drop', { delay: at });
+      if (shot.dropped.length > 6) sound('drop', { delay: at + 0.15, rate: 0.84, gain: 0.85 }); // a big drop: more of them, lower
+    }
     if (shot.rows?.length) sound('blast', { delay: quick ? 0 : 0.05, rate: 1.35, gain: 0.6 }); // a breaker clears its row
     if (shot.lines?.length) sound('blast', { delay: quick ? 0 : 0.05, rate: 1.2, gain: 0.6 }); // a turning breaker clears its line
-    if (shot.turned?.length) sound('land', { delay: quick ? 0 : 0.25, rate: 0.6, gain: 0.9 }); // a countdown ran out: it and its neighbours set as stone
+    if (shot.turned?.length) sound('stone', { delay: quick ? 0 : 0.25 }); // a countdown ran out: it and its neighbours set as stone
     if (shot.moved?.length) sound('shoot', { delay: quick ? 0 : 0.2, rate: 0.8, gain: 0.7 }); // a bomb flies to a new hold
     if (shot.reloaded) sound('swap', { delay: quick ? 0 : 0.09, rate: 0.9, gain: 0.8 }); // the cannon changes the colour
-    if (shot.melted?.length) sound('swap', { delay: quick ? 0 : 0.18, rate: 1.5, gain: 0.6 }); // ice melts: a bright clink
-    if (shot.tinted?.length || shot.painted?.length) sound('swap', { delay: quick ? 0 : 0.16, rate: 1.25, gain: 0.55 }); // a colour runs into a bubble
+    if (shot.melted?.length) sound('melt', { delay: quick ? 0 : 0.18 }); // ice melts
+    if (shot.tinted?.length || shot.painted?.length) sound('paint', { delay: quick ? 0 : 0.16 }); // a colour runs into a bubble
     if (shot.opened?.length) sound('click', { delay: quick ? 0 : 0.24, rate: 1.1 }); // locks open
     if (shot.freed?.length) sound('bonus', { delay: quick ? 0 : 0.3, rate: 1.5, gain: 0.6 }); // fireflies fly free
     if (shot.charged) sound('star', { delay: quick ? 0 : 0.35, rate: 1.2, gain: 0.7 }); // the power meter is full: a charge

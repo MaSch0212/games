@@ -21,10 +21,10 @@ export const EVENT_SOUNDS: Record<string, Rule> = {
   latch: { sfx: 'click', at: 'end', rate: 0.9 },
   teleport: { sfx: 'teleport', at: 'end' },
   btele: { sfx: 'teleport', at: 'box', rate: 1.2 },
-  paint: { sfx: 'swap', at: 'box', rate: 1.15 },
+  paint: { sfx: 'paint', at: 'box' },
   sticky: { sfx: 'click', at: 'box', rate: 0.7, gain: 0.8 },
   fill: { silent: 'the box falls into the hole: heard as fall (box.consumed)' },
-  slide: { sfx: 'bounce', at: 'move', rate: 1.3, gain: 0.5 },
+  slide: { sfx: 'glide', at: 'move' },
   deflect: { sfx: 'bounce', at: 'move', rate: 0.85, gain: 0.6 },
   belt: { sfx: 'click', at: 'end', rate: 0.6, gain: 0.5 },
   arrow: { silent: 'a one-way gate is floor in its direction; going against it is refused (bump)' },
@@ -39,7 +39,7 @@ export const EVENT_SOUNDS: Record<string, Rule> = {
 export const TILE_SOUNDS: Record<keyof typeof K, string> = {
   FLOOR: 'step', WALL: 'bump (refused move)', HOLE: 'fall (a box drops in)', ICE: 'slide', ARROW: 'arrow',
   DOOR: 'open / close as it opens or shuts', PLATE: 'the doors it opens or shuts', TELE: 'teleport', FENCE: 'fence',
-  KEY: 'key', LOCK: 'lock', BELT: 'belt', DEFLECT: 'deflect', BTELE: 'btele', CRUMB: 'fall, softly, as it crumbles',
+  KEY: 'key', LOCK: 'lock', BELT: 'belt', DEFLECT: 'deflect', BTELE: 'btele', CRUMB: 'crumble, as it gives way',
   LATCH: 'latch', MAGNET: 'magnet',
 };
 
@@ -76,7 +76,7 @@ export function moveSounds(L: any, before: State, after: State, ev: Ev, cell: nu
     flags(e, { move: t, box: t, end: t });
   }
   // crumbling floor gives way behind the player
-  if (after.it.some((c) => L.kind[c] === K.CRUMB && !before.it.includes(c))) out.push({ id: 'fall', delay: cell, rate: 1.4, gain: 0.5 });
+  if (after.it.some((c) => L.kind[c] === K.CRUMB && !before.it.includes(c))) out.push({ id: 'crumble', delay: cell });
   // doors that opened or shut with this move
   const doors = doorCells(L);
   if (doors.length) {

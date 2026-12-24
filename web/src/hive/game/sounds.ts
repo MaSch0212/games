@@ -1,12 +1,12 @@
 // What Hive sounds like. Every play event (Game.tsx) has an entry: the sound it plays, at what pitch, or why it makes
-// none. sounds.test.ts fails for an event without one and checks Game.tsx plays what is listed (docs/audio.md: sounds
-// the app has already, at other pitches; no new files).
+// none. sounds.test.ts fails for an event without one and checks Game.tsx plays what is listed (docs/audio.md: mostly sounds
+// the app has already, at other pitches).
 import type { Sfx } from '../../shared/audio';
 
 export type Rule = { sfx: Sfx; rate?: number; note?: string } | { silent: string };
 
 export const PLAY_SOUNDS: Record<string, Rule> = {
-  honey: { sfx: 'pickup', rate: 1.122, note: 'a honey cell opened: bright' },
+  honey: { sfx: 'honey', note: 'a honey cell opened: a sticky smack and a warm drop' },
   allHoney: { sfx: 'pickup', rate: 1.5, note: 'the last honey found with caps left: its card comes up, brighter still than honey' },
   empty: { sfx: 'click', rate: 0.85, note: 'an empty cell opened: soft and low' },
   mistake: { sfx: 'bump', note: 'a wrong guess: the cap stays, Pim flinches' },

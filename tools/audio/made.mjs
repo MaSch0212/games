@@ -31,6 +31,8 @@ const takes = (n, make) => Array.from({ length: n }, (_, k) => make(k));
 /** A hollow wooden body: [Hz, level, seconds to -60 dB]. */
 const BOX = [[262, 1, 0.13], [418, 0.8, 0.1], [702, 0.5, 0.07], [1180, 0.28, 0.045]];
 const LATCH = [[880, 1, 0.05], [1490, 0.6, 0.035], [2650, 0.35, 0.02]];
+/** A small stone: dense and dry, it hardly rings. */
+const STONE = [[930, 1, 0.022], [1540, 0.7, 0.016], [2480, 0.4, 0.011]];
 /** Something without a note, struck: a body, higher or lower, with the touch that struck it. */
 function knock(out, rnd, t, body, { amp = 1, pitch = 1, touch = 0.4, at = 1500, ms = 4, soft = 0.001 } = {}) {
   // no two alike: every partial a little higher or lower, louder or softer
@@ -42,6 +44,12 @@ function chime(out, rnd, t, note, amp = 1, ring = 1) {
   strike(out, { t, f: hz(note), modes: [[1, 1, 0.5 * ring], [2.002, 0.2, 0.3 * ring], [5.41, 0.14, 0.09 * ring]], amp, soft: 0.001 });
   strike(out, { t, f: hz(note) * 1.0024, modes: [[1, 0.35, 0.5 * ring]], amp, soft: 0.002 });
   contact(out, { t, f: 2300, amp: 0.14 * amp, ms: 2.5, rnd });
+}
+/** Soft against soft: one round low body, hardly a touch, and no noise above it (that sounds crunchy). */
+function soft(out, rnd, t, f, { amp = 1, ring = 1 } = {}) {
+  for (const [ratio, a, t60] of [[1, 1, 0.095], [1.59, 0.24, 0.05], [2.14, 0.09, 0.035]])
+    bubble(out, { t, from: f * ratio * 1.1, to: f * ratio, bend: 0.014, attack: 0.003, t60: t60 * ring * (0.95 + rnd() * 0.1), amp: amp * a, round: 0 });
+  contact(out, { t, f: f * 210 / 238, amp: 0.35 * amp, ms: 5, q: 1.2, rnd });
 }
 /**
  * A soft skin tapped: a rubber ball, a bubble. Its partials stand as a drum's do, not at whole multiples; it gives way at the
@@ -121,6 +129,31 @@ function games() {
       air(x, { t: 0, from: 2100, to: 900, bend: 0.09, q: 2, attack: 0.003, hold: 0.02, t60: 0.11, amp: 0.2, rnd: r });
       knock(x, r, 0.004, BOX, { amp: 0.75, pitch: 0.92, touch: 0.4 });
     }); }),
+    // over the ice: a smooth hiss with a glassy edge that swells and thins out, as long as a slide of a few cells
+    glide: () => takes(3, (k) => { const r = random(130 + k), p = [1, 1.07, 0.94][k]; return played(0.42, (x) => {
+      air(x, { t: 0, from: 1900 * p, to: 2900 * p, bend: 0.22, q: 1.8, attack: 0.05, hold: 0.07, t60: 0.24, amp: 0.7, rnd: r });
+      air(x, { t: 0.01, from: 4300 * p, to: 3700 * p, bend: 0.25, q: 9, attack: 0.07, hold: 0.04, t60: 0.2, amp: 0.22, rnd: r });
+      air(x, { t: 0, from: 420 * p, to: 520 * p, bend: 0.2, q: 1.5, attack: 0.03, hold: 0.06, t60: 0.18, amp: 0.3, rnd: r }); // its weight on the ice
+      for (let j = 0; j < 5; j++) contact(x, { t: 0.02 + j * 0.04 + r() * 0.03, f: 3000 + r() * 1500, amp: 0.1 + r() * 0.1, ms: 0.8, q: 2, rnd: r });
+    }); }),
+    // the floor gives way: small stones break off and trickle down after each other
+    crumble: () => takes(3, (k) => { const r = random(140 + k); return played(0.5, (x) => {
+      contact(x, { t: 0, f: 520, amp: 0.8, ms: 14, q: 0.8, rnd: r });
+      knock(x, r, 0, STONE, { amp: 0.9, pitch: 0.42, touch: 0.5, at: 1500, ms: 4 });
+      for (let j = 0, t = 0.018; j < 13; j++) {
+        knock(x, r, t, STONE, { amp: (0.35 + r() * 0.65) * (1 - j / 16), pitch: 0.55 + r() * 0.6, touch: 0.5, at: 1900, ms: 1.5 + r() * 2 });
+        t += 0.008 + r() * 0.02 + j * 0.0022;
+      }
+    }, { wet: 0.08, t60: 0.25 }); }),
+    // a brush full of paint: put down wet, and drawn across
+    paint: () => takes(3, (k) => { const r = random(150 + k), p = [1, 1.08, 0.93][k]; return played(0.36, (x) => {
+      soft(x, r, 0, 300 * p, { amp: 0.7, ring: 0.6 });
+      air(x, { t: 0, from: 380 * p, to: 900 * p, bend: 0.05, q: 4, attack: 0.006, t60: 0.07, amp: 0.55, rnd: r }); // the splat
+      for (let j = 0; j < 7; j++) { // the bristles let go in small strokes, never quite evenly
+        const u = j / 6, f = (850 + 750 * Math.sin(Math.PI * u * 0.8)) * p;
+        air(x, { t: 0.03 + j * 0.021 + r() * 0.006, from: f, to: f * 1.12, bend: 0.03, q: 2.2, attack: 0.012, t60: 0.05, amp: (0.3 + r() * 0.12) * (1 - 0.65 * u), rnd: r });
+      }
+    }, { top: 4500 }); }),
     // ---- Bubbles: soft drops ----
     // a toy cannon: a round thump, the hollow barrel, a puff of air, and the bubble on its way
     shoot: () => [played(0.36, (x) => {
@@ -133,12 +166,34 @@ function games() {
       skin(x, r, 0, [560, 590, 535][k], { t60: 0.055, touch: 0.65, ms: 3, soft: 0.0012 }); // a rubber ball on the wooden wall
       knock(x, r, 0.0005, BOX, { amp: 0.3, pitch: 1.35, touch: 0.1 });
     }); }),
-    // soft against soft: one round low body, hardly a touch, and no noise above it (that sounds crunchy)
-    land: () => takes(3, (k) => { const r = random(100 + k), p = [1, 1.06, 0.95][k]; return played(0.2, (x) => {
-      for (const [ratio, amp, t60] of [[1, 1, 0.095], [1.59, 0.24, 0.05], [2.14, 0.09, 0.035]])
-        bubble(x, { t: 0, from: 238 * p * ratio * 1.1, to: 238 * p * ratio, bend: 0.014, attack: 0.003, t60: t60 * (0.95 + r() * 0.1), amp, round: 0 });
-      contact(x, { t: 0, f: 210 * p, amp: 0.35, ms: 5, q: 1.2, rnd: r });
-    }, { top: 1800 }); }),
+    land: () => takes(3, (k) => played(0.2, (x) => soft(x, random(100 + k), 0, 238 * [1, 1.06, 0.95][k]), { top: 1800 })),
+    // bubbles that lost their hold: a handful tumbling away, each a little lower and further off
+    drop: () => takes(3, (k) => { const r = random(160 + k); return played(0.62, (x) => {
+      for (let j = 0, t = 0; j < 7; j++) {
+        soft(x, r, t, 480 * 0.885 ** j * (0.93 + r() * 0.14), { amp: (0.75 + r() * 0.3) * (1 - j * 0.09), ring: 0.75 });
+        t += 0.038 + r() * 0.03;
+      }
+      air(x, { t: 0.01, from: 700, to: 260, bend: 0.3, q: 1.6, attack: 0.06, hold: 0.06, t60: 0.25, amp: 0.13, rnd: r });
+    }, { wet: 0.12, t60: 0.3, top: 2600 }); }),
+    // ice gives: a small crack, and a drip into the wet
+    melt: () => takes(2, (k) => { const r = random(170 + k), p = [1, 1.07][k]; return played(0.42, (x) => {
+      for (const [t, a] of [[0, 1], [0.009, 0.5], [0.021, 0.7], [0.038, 0.3]]) {
+        contact(x, { t: t + r() * 0.003, f: (2700 + r() * 1300) * p, amp: 0.7 * a, ms: 1, q: 1.4, rnd: r });
+        strike(x, { t, f: 1, modes: [[2130 * p * (0.95 + r() * 0.1), 0.16 * a, 0.03], [3390 * p, 0.09 * a, 0.02]] });
+      }
+      contact(x, { t: 0.125, f: 1500 * p, amp: 0.3, ms: 1.5, rnd: r });
+      air(x, { t: 0.127, from: 640 * p, to: 1050 * p, bend: 0.03, q: 14, attack: 0.004, t60: 0.08, amp: 0.7, rnd: r });
+      skin(x, r, 0.126, 610 * p, { amp: 0.4, t60: 0.05, touch: 0.1, ms: 2 });
+    }, { wet: 0.22, t60: 0.4 }); }),
+    // the bubbles set as stone: a dry grinding, and the weight that closes it
+    stone: () => takes(2, (k) => { const r = random(180 + k), p = [1, 0.94][k]; return played(0.55, (x) => {
+      for (let j = 0, t = 0; j < 11; j++) {
+        knock(x, r, t, STONE, { amp: 0.25 + 0.05 * j, pitch: (0.62 - 0.028 * j) * p * (0.9 + r() * 0.2), touch: 0.7, at: 1300, ms: 4 + r() * 4 });
+        t += 0.011 + r() * 0.008;
+      }
+      knock(x, r, 0.18, [[148, 1, 0.13], [236, 0.8, 0.09], [391, 0.55, 0.06], [640, 0.3, 0.035]], { amp: 1.3, pitch: p, touch: 0.8, at: 520, ms: 16, soft: 0.0015 });
+      knock(x, r, 0.262, STONE, { amp: 0.22, pitch: 0.5, touch: 0.5 });
+    }, { wet: 0.1, t60: 0.3, drive: 1.3 }); }),
     // a skin that snaps: a crack, and the air that shoots out through a hollow that is gone at once
     pop: () => takes(4, (k) => { const r = random(110 + k), p = [1, 1.1, 0.92, 1.04][k]; return played(0.2, (x) => {
       contact(x, { t: 0, f: 2700 * p, amp: 0.5, ms: 1.1, q: 0.8, rnd: r });
@@ -159,6 +214,14 @@ function games() {
       knock(x, r, 0.093, BOX, { amp: 0.2, pitch: 0.9, touch: 0.1 });
     }); }),
     bonus: (r) => [played(0.3, (x) => { drop(x, 0, 'C5', 'F5', { bend: 0.025, t60: 0.16 }); chime(x, r, 0.012, 'F6', 0.28, 0.5); })],
+    // ---- Hive ----
+    // a cell of honey opened: it lets go with a small sticky smack, and a round warm drop hangs on
+    honey: () => takes(3, (k) => { const r = random(190 + k); return played(0.3, (x) => {
+      air(x, { t: 0, from: 900 + 60 * k, to: 1500, bend: 0.018, q: 4, attack: 0.002, t60: 0.03, amp: 0.4, rnd: r });
+      contact(x, { t: 0, f: 1250, amp: 0.25, ms: 2, rnd: r });
+      strike(x, { t: 0.014 + 0.001 * k, f: hz('C5'), modes: [[1, 1, 0.17 + 0.015 * k], [2, 0.3, 0.09], [3.01, 0.1, 0.05]], soft: 0.0025 });
+      strike(x, { t: 0.014, f: hz('C4'), modes: [[1, 0.4, 0.1]], soft: 0.004 });
+    }, { wet: 0.05, top: 4500 }); }),
     // ---- the win screen ----
     star: (r) => [played(0.6, (x) => { block(x, r, 0, 'F5', 0.6, 0.8); chime(x, r, 0, 'F6', 0.8, 1); chime(x, r, 0.0375, 'C7', 0.25, 0.7); }, { wet: 0.16 })],
     stamp: () => takes(3, (k) => {

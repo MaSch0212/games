@@ -12,7 +12,7 @@ import './sounds-page.css';
 const code = Object.fromEntries(Object.entries(import.meta.glob<string>(['../../**/*.{ts,tsx,js}', '!../../**/*.test.*', '!../../**/dev/**'], { query: '?raw', import: 'default', eager: true }))
   .map(([f, s]) => [f.startsWith('../../') ? f.slice(6) : f.replace(/^\.\.\//, 'shared/'), s]));
 const PLACES = placesIn(code, SFX);
-const GROUPS = ['Interface', 'Levels', 'Crates', 'Bubbles', 'Win screen'] as const;
+const GROUPS = ['Interface', 'Levels', 'Crates', 'Bubbles', 'Hive', 'Win screen'] as const;
 const AREAS = ['all', 'Menus', 'Crates', 'Bubbles', 'Hive'] as const;
 
 export default function SoundsPage() {

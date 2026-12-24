@@ -9,18 +9,18 @@ export type Rule = { sfx: Sfx; note?: string } | { silent: string };
 export const SHOT_SOUNDS: Record<string, Rule> = {
   path: { sfx: 'shoot', note: 'and bounce at each wall or peg it turns on' },
   popped: { sfx: 'pop', note: 'up to 8, along the pop wave, rising' },
-  dropped: { sfx: 'fall' },
+  dropped: { sfx: 'drop', note: 'twice, one after the other, when more than six drop' },
   blasts: { sfx: 'blast' },
   bombs: { sfx: 'blast' },
   rows: { sfx: 'blast', note: 'higher and softer: a breaker clears its row' },
   lines: { sfx: 'blast', note: 'like rows, a little lower: a turning breaker clears its line' },
-  turned: { sfx: 'land', note: 'low and heavy, after the pops: a countdown ran out: it and the bubbles around it set as stone' },
+  turned: { sfx: 'stone', note: 'after the pops: a countdown ran out: it and the bubbles around it set as stone' },
   moved: { sfx: 'shoot', note: 'lower: a bomb that lost its hold flies to a new place' },
   reloaded: { sfx: 'swap', note: 'the colour coming up left the board: the cannon changes it' },
   combos: { silent: 'a wild bubble\'s extra groups: their pops are heard with the rest' },
-  melted: { sfx: 'swap', note: 'high and soft, after the pops: ice melts' },
-  tinted: { sfx: 'swap', note: 'a little lower than melting: a glass bubble takes a colour' },
-  painted: { sfx: 'swap', note: 'as tinted: paint colours the bubbles around it' },
+  melted: { sfx: 'melt', note: 'after the pops: ice melts' },
+  tinted: { sfx: 'paint', note: 'a glass bubble takes a colour' },
+  painted: { sfx: 'paint', note: 'as tinted: paint colours the bubbles around it' },
   opened: { sfx: 'click', note: 'locks open, after the pops' },
   freed: { sfx: 'bonus', note: 'high and soft: fireflies fly free' },
   charged: { sfx: 'star', note: 'the power meter is full: a power-up to use' },
@@ -35,7 +35,7 @@ export const SHOT_SOUNDS: Record<string, Rule> = {
 
 /** How each special bubble is heard, for the record (and the test). */
 export const SPECIAL_SOUNDS: Record<string, string> = {
-  stone: 'fall, when it drops (it never pops)',
+  stone: 'drop, when it drops (it never pops)',
   blast: 'blasts',
   bomb: 'bombs, and moved when it flies',
   breaker: 'rows',
