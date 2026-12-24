@@ -50,8 +50,8 @@ export type EditFrameProps = {
   tool: string; onTool: (id: string) => void;
   /** the tool that Erase stands for: its button picks it, and once more the tool before */
   eraser: string;
-  /** names below the tools' pictures */
-  named?: boolean;
+  /** names below the tools' pictures; fill: of many tools, as many beside each other as there is room for */
+  named?: boolean | 'fill';
   /** the sheet's title ("All tiles") */
   toolsTitle: string;
   /** what the row's button chooses, where the row is a choice of its own ("Kind of bubble") */

@@ -25,6 +25,17 @@
 .ui-edit-tile-named[aria-checked="true"] { padding: 5px 0 4px; }
 .ui-edit-group:not(.ui-edit-group-wide) .ui-edit-tiles-named { width: calc(var(--cols) * 84px); max-width: 100%; }
 
+.ui-edit-tiles-fill { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.ui-edit-tiles-fill .ui-edit-tile-named { height: auto; min-height: 78px; justify-content: flex-start; }
+.ui-edit-tiles-fill .ui-edit-tile-name { hyphens: manual; }
+
+/* with a mouse: the name of the tile under it and what it does */
+.ui-edit-about {
+  position: fixed; z-index: 5; box-sizing: border-box; width: 236px; padding: 11px 14px; pointer-events: none; color: var(--ui-text-2); font-size: 14px; font-weight: 500; line-height: 1.35;
+  border: 1px solid var(--ui-panel-line); border-radius: 16px; background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom)); box-shadow: var(--ui-shadow-panel), var(--ui-shine);
+}
+.ui-edit-about strong { display: block; margin-bottom: 2px; color: var(--ui-text); font-size: 15px; font-weight: 700; }
+
 /* the sheet's list scrolls; its lower edge fades, so it is seen that there is more */
 .ui-edit-scroll { min-height: 0; margin: -4px -12px calc(-1 * var(--ui-s5)); padding: 4px 12px 34px; overflow-y: auto; overscroll-behavior: contain; mask-image: linear-gradient(black calc(100% - 34px), transparent); }
 
@@ -50,7 +61,7 @@
 
 /* ---- the panel on larger screens ---- */
 [data-play="tablet"] .ui-edit-groups { --tile: 44px; --gap: 4px; justify-content: space-between; gap: 10px var(--gap); }
-[data-play="tablet"] .ui-edit-tile-named { height: 72px; }
+[data-play="tablet"] .ui-edit-tiles:not(.ui-edit-tiles-fill) .ui-edit-tile-named { height: 72px; }
 /* a choice of its own stands beside all the others, whose tiles are below each other */
 [data-play="tablet"] .ui-edit-groups:has(> .ui-edit-group-own) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 16px; align-items: start; }
 [data-play="tablet"] .ui-edit-group-own { grid-row: 1 / span 9; }
@@ -59,5 +70,5 @@
 [data-play="tablet"] .ui-edit-group-own ~ .ui-edit-group .ui-edit-tiles-named { grid-template-columns: repeat(auto-fill, minmax(67px, 1fr)); gap: 8px 4px; width: auto; }
 [data-play="tablet-side"] .ui-edit-groups { --tile: 42px; --gap: 5px; justify-content: space-between; gap: 14px var(--gap); }
 [data-play="desktop"] .ui-edit-groups { --tile: 40px; --gap: 5px; justify-content: space-between; gap: 14px var(--gap); }
-:is([data-play="tablet-side"], [data-play="desktop"]) .ui-edit-tile-named { height: 74px; }
+:is([data-play="tablet-side"], [data-play="desktop"]) .ui-edit-tiles:not(.ui-edit-tiles-fill) .ui-edit-tile-named { height: 74px; }
 :is([data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .ui-edit-tile:not(.ui-edit-tile-named) { border-radius: 11px; }

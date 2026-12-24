@@ -3,6 +3,7 @@
 import { createEffect, createMemo, createSignal, For, on, onCleanup, onMount, Show, type JSX } from 'solid-js';
 import { Icon } from '../Icon';
 import { playLayout, type Layout } from '../layout';
+import { placeBubble } from '../play/ToolBubble';
 import { stepTo } from '../ui/Choice';
 import { EditDrawer } from './EditDrawer';
 import { t } from './strings';
@@ -14,6 +15,8 @@ export type EditTool = {
   id: string; name: string;
   /** its name away from its group ("Line clue, together"): in a phone's row and said when it is picked there; missing: `name` */
   full?: string;
+  /** a line that says what it does: where the names are not below the pictures, a card beside the tile under the mouse shows both */
+  about?: string;
   /** the address of a picture, or the picture itself; asked for anew when a signal it reads changes (the theme, the chosen colour) */
   picture: () => string | JSX.Element;
 };
@@ -31,10 +34,16 @@ function Picture(props: { of: EditTool }) {
   return <Show when={src()} fallback={made()}>{(address) => <img src={address()} alt="" draggable={false} />}</Show>;
 }
 
-function Tile(props: { tool: EditTool; on: boolean; named?: boolean; stop: boolean; onPick: () => void }) {
+/** The tile whose card is asked for (null: none any more). */
+type OnAbout = (of: { tool: EditTool; tile: HTMLElement } | null) => void;
+
+function Tile(props: { tool: EditTool; on: boolean; named?: boolean; stop: boolean; onAbout?: OnAbout; onPick: () => void }) {
+  const about = () => (props.tool.about ? props.onAbout : undefined);
   return (
     <button type="button" role="radio" class="ui-edit-tile" classList={{ 'ui-edit-tile-named': props.named }} aria-checked={props.on ? 'true' : 'false'} aria-label={props.named ? undefined : props.tool.full ?? props.tool.name}
-      title={props.named ? props.tool.full : props.tool.full ?? props.tool.name} tabIndex={props.stop ? 0 : -1} data-tool={props.tool.id} onClick={() => props.onPick()}>
+      title={about() ? undefined : props.named ? props.tool.full : props.tool.full ?? props.tool.name} aria-description={props.tool.about}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') about()?.({ tool: props.tool, tile: e.currentTarget }); }} onPointerLeave={() => about()?.(null)}
+      tabIndex={props.stop ? 0 : -1} data-tool={props.tool.id} onClick={() => props.onPick()}>
       <span class="ui-edit-pic" aria-hidden="true"><Picture of={props.tool} /></span>
       <Show when={props.named}><span class="ui-edit-tile-name">{props.tool.name}</span></Show>
     </button>
@@ -42,7 +51,7 @@ function Tile(props: { tool: EditTool; on: boolean; named?: boolean; stop: boole
 }
 
 /** Tiles of which one is in use. One stop for the Tab key; arrow keys go from one to the next, Enter picks. */
-function Tiles(props: { label: string; tools: EditTool[]; value: string; named?: boolean; columns?: number; class?: string; onPick: (id: string) => void }) {
+function Tiles(props: { label: string; tools: EditTool[]; value: string; named?: boolean | 'fill'; columns?: number; class?: string; onAbout?: OnAbout; onPick: (id: string) => void }) {
   let box!: HTMLDivElement;
   const stop = () => (props.tools.some((x) => x.id === props.value) ? props.value : props.tools[0]?.id);
   const key = (e: KeyboardEvent) => {
@@ -50,10 +59,12 @@ function Tiles(props: { label: string; tools: EditTool[]; value: string; named?:
     if (to === null) return;
     e.preventDefault();
     all[to].focus();
+    const tool = props.tools[to];
+    if (tool.about) props.onAbout?.({ tool, tile: all[to] });
   };
   return (
-    <div class={`ui-edit-tiles ${props.class ?? ''}`.trim()} classList={{ 'ui-edit-tiles-named': props.named }} style={{ '--cols': props.columns }} role="radiogroup" aria-label={props.label} ref={box} onKeyDown={key}>
-      <For each={props.tools}>{(x) => <Tile tool={x} on={x.id === props.value} named={props.named} stop={x.id === stop()} onPick={() => props.onPick(x.id)} />}</For>
+    <div class={`ui-edit-tiles ${props.class ?? ''}`.trim()} classList={{ 'ui-edit-tiles-named': !!props.named, 'ui-edit-tiles-fill': props.named === 'fill' }} style={{ '--cols': props.columns }} role="radiogroup" aria-label={props.label} ref={box} onKeyDown={key} onFocusOut={() => props.onAbout?.(null)}>
+      <For each={props.tools}>{(x) => <Tile tool={x} on={x.id === props.value} named={!!props.named} stop={x.id === stop()} onAbout={props.onAbout} onPick={() => props.onPick(x.id)} />}</For>
     </div>
   );
 }
@@ -62,24 +73,50 @@ type Tools = {
   groups: ToolGroup[];
   /** the tool in use */
   tool: string; onTool: (id: string) => void;
-  /** the names below the pictures (Bubbles, Hive); without them a name is a tooltip and is said when it is picked */
-  named?: boolean;
+  /** the names below the pictures; without them a name is a tooltip and is said when it is picked. fill: many tools (Crates), as many beside each other as there is room for */
+  named?: boolean | 'fill';
 };
 
+/** What the tile under the mouse is, beside it and over the board. */
+function About(props: { tool: EditTool; tile: HTMLElement }) {
+  let box!: HTMLDivElement;
+  const [at, setAt] = createSignal<{ left: number; top: number }>();
+  createEffect(() => setAt(placeBubble(props.tile.getBoundingClientRect(), { width: box.offsetWidth, height: box.offsetHeight }, { width: innerWidth, height: innerHeight }, true)));
+  return (
+    <div class="ui-edit-about" role="tooltip" ref={box} style={{ left: `${at()?.left ?? 0}px`, top: `${at()?.top ?? 0}px` }}>
+      <strong>{props.tool.full ?? props.tool.name}</strong> {props.tool.about}
+    </div>
+  );
+}
+
+const ABOUT_AFTER = 250; // ms: a mouse on its way across asks for nothing; once a card is open, the next comes at once
+
 /** Every group with its name. */
-export const ToolGroups = (props: Tools) => (
-  <div class="ui-edit-groups">
-    <For each={props.groups}>{(g) => {
-      const columns = () => g.columns?.[playLayout()];
-      return (
-        <section class="ui-edit-group" classList={{ 'ui-edit-group-wide': !columns(), 'ui-edit-group-own': !!g.own }}>
-          <h3>{g.name}</h3>
-          <Tiles label={g.name} tools={g.tools} value={g.own?.value ?? props.tool} named={props.named && !g.own} columns={columns()} onPick={(id) => (g.own ? g.own.onPick(id) : props.onTool(id))} />
-        </section>
-      );
-    }}</For>
-  </div>
-);
+export function ToolGroups(props: Tools) {
+  const [about, setAbout] = createSignal<Parameters<OnAbout>[0]>(null);
+  let timer: ReturnType<typeof setTimeout> | undefined, closed = 0;
+  onCleanup(() => clearTimeout(timer));
+  const ask: OnAbout = (of) => {
+    clearTimeout(timer);
+    if (!of) { if (about()) closed = performance.now(); setAbout(null); return; }
+    if (performance.now() - closed < ABOUT_AFTER && closed) setAbout(of);
+    else timer = setTimeout(() => setAbout(of), ABOUT_AFTER);
+  };
+  return (
+    <div class="ui-edit-groups">
+      <For each={props.groups}>{(g) => {
+        const columns = () => (props.named === 'fill' ? undefined : g.columns?.[playLayout()]);
+        return (
+          <section class="ui-edit-group" classList={{ 'ui-edit-group-wide': !columns(), 'ui-edit-group-own': !!g.own }}>
+            <h3>{g.name}</h3>
+            <Tiles label={g.name} tools={g.tools} value={g.own?.value ?? props.tool} named={g.own ? false : props.named} columns={columns()} onAbout={props.named ? undefined : ask} onPick={(id) => (g.own ? g.own.onPick(id) : props.onTool(id))} />
+          </section>
+        );
+      }}</For>
+      <Show when={about()}>{(of) => <About tool={of().tool} tile={of().tile} />}</Show>
+    </div>
+  );
+}
 
 /** All of them over a phone's board: a tap picks one and closes it. Groups with a choice of their own are in the row, not here. */
 export const ToolSheet = (props: Tools & { title: string; opener?: HTMLElement; onClose: () => void }) => (

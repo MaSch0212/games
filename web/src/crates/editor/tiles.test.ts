@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { draw, drawable, emptyRoom, GROUPS, MAX_H, MAX_W, paint, place, reach, squared, TILES, tileName, trimmed } from './tiles';
+import { draw, drawable, emptyRoom, GROUPS, MAX_H, MAX_W, paint, place, reach, squared, tileAbout, TILES, tileName, trimmed } from './tiles';
 import { parseLevel } from '../core/engine.js';
 
 test('the player and boxes share a cell only with a plain target', () => {
@@ -105,4 +105,8 @@ test('every tile is a known tile of the engine and has a name', () => {
 test('every group is a word, and no tile is in two of them', () => {
   expect(new Set(GROUPS.map((g) => g.id)).size).toBe(GROUPS.length);
   expect(new Set(TILES).size).toBe(TILES.length);
+});
+
+test('every tile says in a line what it does', () => {
+  for (const ch of TILES) expect([ch, tileAbout(ch)]).toEqual([ch, expect.stringMatching(/^[A-Z].{12,75}\.$/)]);
 });

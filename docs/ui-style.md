@@ -516,6 +516,7 @@ The page around an editor: another level is another editor, the first save of a 
 
 An editor's tools in their groups: a panel on larger screens, a row of those used last and a sheet with all on a phone. The picked one is gold and stands first in the row, its name shown for a moment.
 Pictures that say little get their names below (`named`); a name that only says enough in its group has a `full` one for the row. A group with a choice of its own (`own`: Bubbles' colours) takes the row, and on an upright tablet stands beside all the others; `columns` lets short groups stand side by side.
+Many tools with names (`named="fill"`, Crates) stand as many beside each other as fit, and the list scrolls. Without names, `about` shows a card beside the tile under the mouse: its name and a line on what it does.
 
 ### `EditDrawer`
 

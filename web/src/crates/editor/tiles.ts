@@ -4,16 +4,16 @@ import type { ToolGroup } from '../../shared/edit/ToolSheet';
 import { t } from '../i18n';
 
 type Columns = ToolGroup['columns'];
-/** Told apart by `side`: a panel at the side is narrower than one below the board. */
-const columns = (tablet: number, side?: number): Columns => ({ tablet, 'tablet-side': side, desktop: side });
-export const GROUPS: { id: string; tiles: string[]; columns: Columns }[] = [
-  { id: 'gBasics', tiles: ['#', ' ', '@', '$', '.'], columns: columns(3, 3) },
-  { id: 'gFloors', tiles: ['~', 'O', '=', '_', ':', '%'], columns: columns(3, 3) },
-  { id: 'gColours', tiles: ['A', 'B', 'C', 'a', 'b', 'c', 'p', 'q', 'r'], columns: columns(5) },
-  { id: 'gMoving', tiles: ['^', 'v', '<', '>', 'n', 's', 'w', 'e', '/', '\\'], columns: columns(5) },
-  { id: 'gDoors', tiles: ['x', 'y', 'z', 'X', 'Y', 'Z', 'I', 'J', 'K', 'E', 'F', 'G', 'f', 'g', 'h'], columns: columns(8) },
-  { id: 'gTeleporters', tiles: ['1', '2', '3', '4', '5', '6'], columns: columns(3, 3) },
-  { id: 'gItems', tiles: ['k', 'H', 'm', 'U', 'D', 'L', 'R'], columns: columns(4, 4) },
+/** Short groups stand side by side where the tiles have no names below them. */
+const columns = (desktop: number): Columns => ({ desktop });
+export const GROUPS: { id: string; tiles: string[]; columns?: Columns }[] = [
+  { id: 'gBasics', tiles: ['#', ' ', '@', '$', '.'], columns: columns(3) },
+  { id: 'gFloors', tiles: ['~', 'O', '=', '_', ':', '%'], columns: columns(3) },
+  { id: 'gColours', tiles: ['A', 'B', 'C', 'a', 'b', 'c', 'p', 'q', 'r'] },
+  { id: 'gMoving', tiles: ['^', 'v', '<', '>', 'n', 's', 'w', 'e', '/', '\\'] },
+  { id: 'gDoors', tiles: ['x', 'y', 'z', 'X', 'Y', 'Z', 'I', 'J', 'K', 'E', 'F', 'G', 'f', 'g', 'h'] },
+  { id: 'gTeleporters', tiles: ['1', '2', '3', '4', '5', '6'], columns: columns(3) },
+  { id: 'gItems', tiles: ['k', 'H', 'm', 'U', 'D', 'L', 'R'], columns: columns(4) },
 ];
 export const TILES = GROUPS.flatMap((g) => g.tiles);
 
@@ -43,6 +43,9 @@ export function tileName(ch: string): string {
   const [key, part] = NAMES[ch] ?? ['tile.floor'];
   return t(key, { x: part ? (part.length === 1 ? part : t(part)) : '' });
 }
+
+/** What it does, in a line. */
+export const tileAbout = (ch: string): string => t(`about.${(NAMES[ch] ?? NAMES[' '])[0].replace(/^\w+\./, '')}`);
 
 /**
  * The cell after placing `tool` on a cell holding `cell`. The level format has one character per cell, so the player

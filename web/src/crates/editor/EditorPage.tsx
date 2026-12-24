@@ -28,7 +28,7 @@ import { editorGen } from '../state/editor-gen';
 import { choices, tiers } from '../ui/features';
 import { howCards } from './HowScenes';
 import { levelPicture, tileSwatches } from './pictures';
-import { draw, drawable, emptyRoom, GROUPS, MAX_H, MAX_W, squared, tileName, TILES, trimmed } from './tiles';
+import { draw, drawable, emptyRoom, GROUPS, MAX_H, MAX_W, squared, tileAbout, tileName, TILES, trimmed } from './tiles';
 import { between, cellAt, fitView, heldIn, onTheWay, zoomAt, type Area, type View } from './view';
 import './editor.css';
 
@@ -71,12 +71,12 @@ const store: EditStore<string[]> = {
 
 // ---- the tools: made once, so that a tile is not drawn anew and keeps the focus ----
 const GROUP = Object.fromEntries(GROUPS.map((g): [string, ToolGroup] => [g.id, {
-  id: g.id, name: t('ed.' + g.id), columns: g.columns, tools: g.tiles.map((ch) => ({ id: ch, name: tileName(ch), picture: () => tileSwatches(TILES).get(ch) ?? ch })),
+  id: g.id, name: t('ed.' + g.id), columns: g.columns, tools: g.tiles.map((ch) => ({ id: ch, name: tileName(ch), about: tileAbout(ch), picture: () => tileSwatches(TILES).get(ch) ?? ch })),
 }]));
 const inOrder = (ids: string) => ids.split(' ').map((id) => GROUP[id]);
-const SHEET = inOrder('gBasics gColours gFloors gMoving gDoors gTeleporters gItems'), BELOW = inOrder('gBasics gColours gFloors gItems gMoving gDoors gTeleporters'), SIDE = inOrder('gBasics gFloors gColours gMoving gDoors gTeleporters gItems');
-/** What fits beside each other differs. */
-const ORDER: Record<Layout, ToolGroup[]> = { phone: SHEET, 'phone-side': SHEET, tablet: BELOW, 'tablet-side': SIDE, desktop: SIDE };
+const SHEET = inOrder('gBasics gColours gFloors gMoving gDoors gTeleporters gItems'), SIDE = inOrder('gBasics gFloors gColours gMoving gDoors gTeleporters gItems');
+/** With a mouse a card tells what the tile under it is; everywhere else its name stands below it, and the longer list scrolls. */
+const named = () => (playLayout() === 'desktop' ? undefined : 'fill');
 const FIRST = ['#', '$', '.', '@', '~', 'x'];
 
 type Solution = { path: number[]; states: any[]; evs: any[] };
@@ -312,7 +312,7 @@ function Editor(props: { id?: string; made: (id: string) => void }) {
   const [generating, setGenerating] = createSignal(false);
   const replace = (next: string[]) => { fitted = true; ed.history.commit(next); };
   return (
-    <EditFrame game="crates" back={BACK()} editor={ed} result={said()} groups={ORDER[playLayout()]} tool={tool()} onTool={setTool} eraser=" " toolsTitle={t('ed.all')} first={FIRST}
+    <EditFrame game="crates" back={BACK()} editor={ed} result={said()} groups={named() ? SHEET : SIDE} named={named()} tool={tool()} onTool={setTool} eraser=" " toolsTitle={t('ed.all')} first={FIRST}
       play={!complete() ? 'no' : !result() || solvable() ? 'yes' : 'try'}
       share={{ ready: solvable(), picture: () => <img src={levelPicture(rows(), 306, 176, true)} alt="" />, authorKey: 'games.crates.author', author: username() ?? undefined }}
       onGenerate={() => setGenerating(true)} solution={{ ready: solvable(), onOpen: () => void showSolution() }} player={player()}

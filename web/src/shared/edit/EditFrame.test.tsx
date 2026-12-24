@@ -258,3 +258,19 @@ test('a message stands at More until it is closed', async () => {
   fireEvent.click(button('Close message'));
   expect(screen.queryByText('Draw at least 7 cells first.')).toBeNull();
 });
+
+test('with a mouse, a card beside the tile says its name and what it does, and goes with the pointer', async () => {
+  show('desktop');
+  const groups: ToolGroup[] = [{ id: 'g', name: 'Doors', tools: [{ id: 'Plate', name: 'Plate', about: 'Opens doors while something stands on it.', picture: () => <i /> }, { id: 'Door', name: 'Door', about: 'Open while a plate is held.', picture: () => <i /> }] }];
+  await open({ groups });
+  const tile = screen.getByRole('radio', { name: 'Plate' }), point = (type: string, pointerType: string) => tile.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true }), { pointerType }));
+  expect(tile.title).toBe(''); // no second one from the browser
+  point('pointerenter', 'touch');
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  point('pointerenter', 'mouse');
+  expect((await screen.findByRole('tooltip')).textContent).toBe('Plate Opens doors while something stands on it.');
+  point('pointerleave', 'mouse');
+  expect(screen.queryByRole('tooltip')).toBeNull();
+  fireEvent.keyDown(tile, { key: 'ArrowRight' }); // and with the arrow keys
+  expect((await screen.findByRole('tooltip')).textContent).toBe('Door Open while a plate is held.');
+});
