@@ -21,5 +21,5 @@ export const workshop = workshopViews<MyLevel, SharedLevel>({
   shared: sharedLevels, sharedState, refresh: () => void refreshShared(),
   level: (l) => ('par' in l ? sharedDef(l) : playable(l)),
   measure: (l) => (l.par === 1 ? t('moves1') : t('st.okShort', { n: l.par })),
-  picture: (l) => levelPicture(l.rows),
+  picture: (l) => levelPicture(l.rows, undefined, undefined, true), // as it was built, at a holiday too
 });
