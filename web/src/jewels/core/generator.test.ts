@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { isWon, loadLevel, movesOf, play } from './engine.js';
+import { FEATURES, generate, winRate } from './generator.js';
+import { makePuzzle } from './puzzles.js';
+import { replay, solvePuzzle } from './solver.js';
+
+type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+/** The first level the seeds from `from` on give. */
+function first(tier: number, features: string[], from = 1): Any {
+  for (let seed = from; seed < from + 40; seed++) { const l = generate({ tier, features, seed }); if (l) return l; }
+  throw new Error(`no level: tier ${tier}, ${features}`);
+}
+
+describe('generated levels', () => {
+  for (const feature of ['points', ...FEATURES]) {
+    it(`with ${feature} can be won by their own solution`, () => {
+      for (const tier of [1, 3, 5]) {
+        const def = first(tier, feature === 'points' ? [] : [feature]), L = loadLevel(def), end: Any = replay(L, def.solution);
+        expect(end && isWon(L, end)).toBe(true);
+        expect(def.solution.length).toBe(def.par);
+        expect(def.par).toBeLessThanOrEqual(def.moves);
+        expect(def.stars[1]).toBeLessThanOrEqual(def.stars[2]);
+      }
+    });
+  }
+  it('are the same from the same seed', () => {
+    expect(first(2, ['frost'])).toEqual(first(2, ['frost']));
+  });
+  it('are won less often the harder they are', () => {
+    const rate = (tier: number) => [1, 200, 400, 600].reduce((n, s) => n + winRate(first(tier, ['collect'], s), 30), 0) / 4;
+    expect(rate(1)).toBeGreaterThan(rate(5));
+  });
+});
+
+describe('puzzles', () => {
+  it('take exactly their number of swaps', () => {
+    for (let par = 2; par <= 5; par++) {
+      let p: Any = null;
+      for (let seed = 1; !p && seed < 40; seed++) p = makePuzzle({ par, seed });
+      const L = loadLevel(p);
+      expect(isWon(L, replay(L, p.solution) as Any)).toBe(true);
+      expect(solvePuzzle(L, par - 1)).toBeNull();
+    }
+  });
+  it('start with a move and no line of their own', () => {
+    let p: Any = null;
+    for (let seed = 1; !p && seed < 40; seed++) p = makePuzzle({ par: 3, seed });
+    const L = loadLevel(p), st = replay(L, []) as Any;
+    for (const move of movesOf(L, st)) expect((play(L, st, move) as Any).state.moves).toBe(1);
+    expect(movesOf(L, st).length).toBeGreaterThan(0);
+  });
+});
