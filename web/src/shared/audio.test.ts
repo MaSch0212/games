@@ -64,7 +64,7 @@ describe('music', () => {
     const param = () => ({ value: 0, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} });
     const node = () => ({ gain: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: (n: unknown) => n });
     vi.stubGlobal('Audio', FakeAudio);
-    vi.stubGlobal('AudioContext', class { state = 'running'; currentTime = 0; destination = {}; createGain = node; createDynamicsCompressor = node; createMediaElementSource = node; decodeAudioData = () => Promise.resolve({}); });
+    vi.stubGlobal('AudioContext', class extends EventTarget { state = 'running'; close = () => Promise.resolve(); currentTime = 0; destination = {}; createGain = node; createDynamicsCompressor = node; createMediaElementSource = node; decodeAudioData = () => Promise.resolve({}); });
     vi.stubGlobal('fetch', (url: string) => Promise.resolve({ ok: true, blob: () => Promise.resolve(url), arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) }));
     const real = URL.createObjectURL;
     URL.createObjectURL = (b) => String(b);
@@ -93,6 +93,68 @@ describe('music', () => {
       document.dispatchEvent(new Event('pointerdown'));
       await vi.waitFor(() => expect(made.some((e) => e.file.includes('night-shift') && !e.paused && e.currentTime === 78)).toBe(true));
     } finally { URL.createObjectURL = real; vi.unstubAllGlobals(); }
+  });
+
+  /** Stand-ins for a browser: `state` of a new AudioContext, and whether an <audio> may play. */
+  function browser(may: { state: string; play: boolean }) {
+    const made: FakeAudio[] = [];
+    class FakeAudio extends EventTarget {
+      currentTime = 0; duration = 200; readyState = 0; paused = true;
+      constructor() { super(); made.push(this); }
+      set src(_: string) { this.readyState = 4; this.dispatchEvent(new Event('loadedmetadata')); }
+      play() { if (!may.play) return Promise.reject(new Error('NotAllowedError')); this.paused = false; return Promise.resolve(); }
+      pause() { this.paused = true; }
+    }
+    const param = () => ({ value: 0, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} });
+    const node = () => ({ gain: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: (n: unknown) => n });
+    vi.stubGlobal('Audio', FakeAudio);
+    vi.stubGlobal('AudioContext', class extends EventTarget {
+      state = may.state; currentTime = 0; destination = {}; createGain = node; createDynamicsCompressor = node; createMediaElementSource = node;
+      decodeAudioData = () => Promise.resolve({}); resume = () => Promise.resolve(); close = () => { this.state = 'closed'; return Promise.resolve(); };
+    });
+    vi.stubGlobal('fetch', (url: string) => Promise.resolve({ ok: true, blob: () => Promise.resolve(url), arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) }));
+    const real = URL.createObjectURL;
+    URL.createObjectURL = (b) => String(b);
+    return { made, restore: () => { URL.createObjectURL = real; vi.unstubAllGlobals(); } };
+  }
+  const settled = () => new Promise((r) => setTimeout(r, 30));
+
+  it('starts with the page where the browser allows it, without a touch', async () => {
+    const { made, restore } = browser({ state: 'running', play: true });
+    try {
+      const a = await fresh();
+      a.setMusic('menu');
+      a.watchAudio();
+      await vi.waitFor(() => expect(made[0]?.paused).toBe(false));
+    } finally { restore(); }
+  });
+
+  it('waits for a touch where the browser does not allow it, and makes no context before', async () => {
+    const { made, restore } = browser({ state: 'suspended', play: true });
+    try {
+      const a = await fresh();
+      a.watchAudio();
+      a.setMusic('menu');
+      await settled();
+      expect(made).toHaveLength(0);
+      expect(a.audioState().context).toBe('none');
+    } finally { restore(); }
+  });
+
+  it('is tried again with the next touch when the browser refused to play it', async () => {
+    const may = { state: 'running', play: false };
+    const { made, restore } = browser(may);
+    try {
+      const a = await fresh();
+      a.watchAudio();
+      a.setMusic('menu');
+      document.dispatchEvent(new Event('pointerdown')); // the start of a swipe, say: no permission yet
+      await settled();
+      expect(made[0]!.paused).toBe(true);
+      may.play = true;
+      document.dispatchEvent(new Event('touchend'));
+      expect(made[0]!.paused).toBe(false);
+    } finally { restore(); }
   });
 });
 

@@ -4,8 +4,9 @@
 // effects (game sounds, jingles and the interface) start at 50 %, music at 25 %. The volume is the amplitude, as in a
 // browser's media player.
 //
-// Browsers only allow sound after the player touched the page: the AudioContext is made on the first tap, click or key,
-// and nothing plays before (no error, no queue). Effects are small MP3 files, all loaded at that moment and played from
+// Most browsers only allow sound after the player touched the page: the AudioContext is made on the first tap, click or
+// key, and nothing plays before (no error, no queue). Where sound is allowed at once (an installed app, a site often
+// played with sound, the player's own setting) the music starts with the page: `startAtOnce` asks. Effects are small MP3 files, all loaded at that moment and played from
 // memory with Web Audio, so they come at once and may overlap. Music is a looping <audio> per track, fetched whole first
 // (so the service worker can keep it for offline play), routed through Web Audio for its volume (iOS ignores an audio
 // element's own volume) and crossfaded when the page changes to another track. Each track goes on where it left off, also
@@ -341,7 +342,12 @@ function player(t: Track): Player {
 function syncMusic() {
   if (!ctx || ctx.state === 'closed') return;
   const want = level('music') > 0 && !document.hidden ? wanted : null;
-  if (want === current) return;
+  if (want === current) {
+    // the browser refused to play it (a swipe is no permission, a tap is): tried again with every touch
+    const p = want && players.get(want);
+    if (p && p.el.readyState && p.el.paused) fadeIn(p);
+    return;
+  }
   const t = ctx.currentTime;
   if (current) {
     keepPlace(current);
@@ -380,6 +386,27 @@ function unlock() {
   syncMusic();
 }
 
+/**
+ * Starts the music without a touch where the browser allows it. Only trying tells: a context of its own is made, and runs
+ * or stays suspended. The app's own is made only then, so no effect waits in a suspended one to be heard later.
+ */
+function startAtOnce() {
+  const Ctor = AC();
+  if (!Ctor || ctx || level('music') <= 0) return;
+  let probe: AudioContext;
+  try { probe = new Ctor(); } catch { return; }
+  let done = false;
+  const look = () => {
+    if (done || (probe.state !== 'running' && !ctx)) return;
+    end();
+    if (!ctx) unlock();
+  };
+  const end = () => { done = true; clearTimeout(timer); void probe.close().catch(() => { /* closed already */ }); };
+  const timer = setTimeout(() => { if (!done) end(); }, 3000);
+  probe.addEventListener('statechange', look);
+  look();
+}
+
 let watching = false;
 /** Starts listening for the first touch (sound is allowed from then on) and stops the sound while the page is hidden. */
 export function watchAudio() {
@@ -397,6 +424,7 @@ export function watchAudio() {
   });
   window.addEventListener('pagehide', () => { if (current) keepPlace(current); }); // a reload
   document.addEventListener('click', uiClick, { capture: true });
+  startAtOnce();
 }
 
 // ---- the interface ----
