@@ -7,8 +7,8 @@ export type Game = {
   description?: string; /** a few words of it, for smaller screens */ short?: string;
   /** the small picture that stands for the game */
   picture?: string;
-  /** the large picture (16:9), and the one with the light board; coverShift: px it is moved out to the right where the text lies over its left side */
-  cover?: string; coverLight?: string; coverShift?: number;
+  /** the large picture (16:9), and the one for the light look */
+  cover?: string; coverLight?: string;
   i18n?: Record<string, { title?: string; description?: string; short?: string }>;
 };
 

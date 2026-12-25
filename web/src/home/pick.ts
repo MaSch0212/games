@@ -9,7 +9,7 @@ import { answered, openHome, viewOf, type GameHome, type GameView, type Today } 
 
 /** `view`: null while nothing is known of the game, or when its part failed; `waiting`: it is on its way. */
 export type Shown = { game: Game; id: string; title: string; path: string; view: GameView | null; waiting: boolean };
-type TodayNumbers = { solved: number; total: number; none: boolean; marks: Today[]; next: string[] };
+export type TodayNumbers = { solved: number; total: number; none: boolean; marks: Today[]; next: string[] };
 
 /** Home waits this long for the games, then what is missing counts as not there yet. */
 const SETTLE_MS = 2000;

@@ -139,7 +139,8 @@ All of it is off when the player turned decorations off in the settings.
 
 ## Parts
 
-One heading for each file in `web/src/shared/ui/`, `page/`, `play/`, `hub/` and `edit/` (a test checks it).
+One heading for each file in `web/src/shared/ui/`, `page/`, `play/`, `hub/` and `edit/` (a test checks it). Those of the home page
+(`web/src/home/`) that a new game shows up in stand here too: `GameArt`, `GameTile`, `GameIcon`, `EditGames`.
 
 ### `Button`
 
@@ -221,6 +222,30 @@ last, a search from nine games on (then the panel is 720 px wide with three colu
 the page back at its top after a choice. All four arrow keys go along the list, whatever the columns, and from its end to its start. `open` and `onOpen` only where something else opens it too.
 Tabs are for at most four fixed things; games grow in number, so they are never tabs. A second button beside it (a game's boards) is a `Button` with
 the class `ui-picker-button`, its name in a `FitLine` with `cut` and the icon `chevron-down` with `ui-i ui-picker-more`.
+
+### `GameArt`
+
+The picture that stands for a game: `icon` (square, the same dark and light) or `cover` (16:9, one for each). It fills the box it is put in and takes
+over its corners. A game without a picture shows its line icon on its own colour, so a new game is complete without one.
+
+### `GameTile`
+
+A game on the home page from the tablet on: cover, name, how far the player is, and today's challenge. Two links, no more: the upper part opens the game,
+the lower line today's challenge. Six in a row on a desktop, five on a tablet on its side, four on an upright one; up to five games are drawn larger.
+The numbers of the bar stand in its tooltip and in the words for screen readers.
+
+### `GameIcon`
+
+A game on the home page of a phone: its icon, its name, and a sign for today's challenge (a tick, "!" while it waits, nothing while there is none; its
+words are in the link's name). Four in a row upright. The name may be 13 px and take two lines; one long word needs soft hyphens in `games.json`.
+
+Until all is known the home page lays out its content unseen and draws the shapes over it: what comes has its size from the start, and nothing
+moves. All of the page with made-up games: `/dev/ui?home=24` or `?home=5` (`&wait`, `&solved`, `&edit`).
+
+### `EditGames`
+
+The home page's edit view (`/#edit`): a star and an eye for every game, both 44 px. A tap counts at once, but no game changes its place before the view
+is closed, so nothing moves under the finger. A hidden game is dim, its name stays readable. Done and the way back do the same.
 
 ### `Drawer`
 

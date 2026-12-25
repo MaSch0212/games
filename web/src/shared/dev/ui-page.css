@@ -8,3 +8,7 @@
 .ui-page-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 10px; }
 .ui-page-holidays { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px 16px; padding-top: 24px; }
 .ui-page-lights { position: relative; height: 40px; grid-column: 1 / -1; }
+.ui-page-art { position: relative; width: 70px; height: 70px; border-radius: 20px; }
+.ui-page-art-wide { width: 185px; height: 104px; }
+.ui-page-tile { width: 185px; }
+.ui-page-icon { width: 80px; }

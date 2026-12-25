@@ -66,6 +66,13 @@ import { NewsDialog } from '../WhatsNew';
 import { NEWS, type News } from '../news';
 import { achievements } from '../../achievements/store';
 import { UsernameField } from '../UsernameField';
+import { EditGames } from '../../home/EditGames';
+import { GameArt } from '../../home/GameArt';
+import { GameIcon, Games, GameTile } from '../../home/Games';
+import { HomeContent } from '../../home/HomePage';
+import { carryOn, todayOf, type Shown } from '../../home/pick';
+import type { Game } from '../games';
+import type { Today } from '../../home/game';
 import './ui-page.css';
 
 const boardOf = (state: 'ok' | 'failed', names: string[]): SmallBoard => {
@@ -111,6 +118,15 @@ function PickExample(props: { games: number }) {
   const [game, setGame] = createSignal('overall');
   return <GamePicker label="Choose a game" all={PICK_ALL} games={pickGames(props.games)} value={game()} onChange={setGame} />;
 }
+
+/** The same games as Home shows them: the real ones with their pictures, one of them in beta, the made-up ones without; every state a game can be in. */
+const homeGames = (n: number, solved = false): Shown[] => pickGames(n).map(({ id, name, icon }, i) => {
+  const real = i < PICK_REAL.length, today: Today = solved || i % 7 === 0 ? 'solved' : i % 7 === 4 ? 'none' : 'open';
+  const game: Game = { id, title: name, icon, path: '/dev/ui', beta: i === 3, ...(real && { picture: `/game-icons/${id}.svg`, cover: `/covers/${id}.webp`, coverLight: `/covers/${id}-light.webp` }) };
+  return { game, id, title: name, path: game.path, waiting: false, view: i % 11 === 10 ? null : {
+    ready: true, done: (i * 137) % 700, total: 710, next: { href: '/dev/ui', text: String(((i * 137) % 700) + 1) }, today, todayHref: '/dev/ui', tier: ['Easy', 'Medium', 'Hard', 'Expert'][i % 4], streak: i % 3 ? i * 5 : 0,
+  } };
+});
 
 const SECTIONS: { name: string; view: () => JSX.Element }[] = [
   { name: 'Button', view: () => (
@@ -209,6 +225,18 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
     );
   } },
   { name: 'GamePicker (in a page: /dev/ui?picker=24)', view: () => <div class="ui-page-row"><PickExample games={5} /><PickExample games={24} /></div> },
+  { name: 'GameArt', view: () => (
+    <div class="ui-page-row">
+      <For each={homeGames(6).slice(4)}>{(g) => <><span class="ui-page-art"><GameArt game={g.game} shape="icon" /></span><span class="ui-page-art ui-page-art-wide"><GameArt game={g.game} shape="cover" /></span></>}</For>
+    </div>
+  ) },
+  { name: 'GameTile, GameIcon (the whole page: /dev/ui?home=24)', view: () => (
+    <>
+      <div class="ui-page-row"><For each={homeGames(11).filter((_, i) => i < 5 || i > 8)}>{(g) => <div class="ui-page-tile"><GameTile game={g} /></div>}</For></div>
+      <div class="ui-page-row"><For each={homeGames(11).filter((_, i) => i < 5 || i > 8)}>{(g) => <div class="ui-page-icon"><GameIcon game={g} /></div>}</For></div>
+    </>
+  ) },
+  { name: 'Home’s games, 24 of them', view: () => { const games = homeGames(24); return <Games favorites={games.slice(1, 5)} more={games.slice(5)} hidden={2} small={layout() === 'phone' || layout() === 'phone-side'} onEdit={() => {}} />; } },
   { name: 'Dialog, Question', view: () => {
     const [open, setOpen] = createSignal<'' | 'plain' | 'full' | 'won'>('');
     const [answer, setAnswer] = createSignal('');
@@ -430,8 +458,21 @@ function PickerPage(props: { games: number; over: boolean }) {
   );
 }
 
+/** Home with made-up games: /dev/ui?home=5, ?home=24, with &wait (the shapes), &solved (all of today's), &edit (its stars and eyes count and are saved) */
+function HomeExample(props: { games: number; wait: boolean; solved: boolean; edit: boolean }) {
+  const games = homeGames(props.games, props.solved), few = props.games < 9, small = () => layout() === 'phone' || layout() === 'phone-side';
+  return (
+    <PageFrame class="home-page" title="Games" icon="gamepad-2" corner={<Button icon="settings" href="/settings" label="Settings" shape="round" />}>
+      <Show when={!props.edit} fallback={<EditGames games={games.map((g) => g.game)} small={small()} focus={false} onDone={() => {}} />}>
+        <HomeContent favorites={few ? [] : games.slice(1, 5)} more={few ? games : [games[0], ...games.slice(5)]} hidden={few ? 0 : 2} today={todayOf(games)} carry={carryOn(games, {}, 3)} settled={!props.wait} onEdit={() => {}} />
+      </Show>
+    </PageFrame>
+  );
+}
+
 export default function UiPage() {
   const [query] = useSearchParams();
+  if (query.home !== undefined) return <HomeExample games={Number(query.home) || 24} wait={query.wait !== undefined} solved={query.solved !== undefined} edit={query.edit !== undefined} />;
   if (query.picker !== undefined) return <PickerPage games={Number(query.picker) || 24} over={query.over !== undefined} />;
   return <Show when={query.hub === undefined} fallback={<HubExample />}><Show when={query.play === undefined} fallback={<PlayExample />}><Show when={query.edit === undefined} fallback={<EditExample />}><Show when={query.page === undefined} fallback={<Example />}><Parts /></Show></Show></Show></Show>;
 }
