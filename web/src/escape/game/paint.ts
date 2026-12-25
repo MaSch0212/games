@@ -74,9 +74,11 @@ export function boundsOf(v: Pick<View, 'W' | 'H' | 'floor'>) {
   return { x: x0 - RIM, y: y0 - RIM, w: x1 - x0 + 2 * RIM, h: y1 - y0 + 2 * RIM };
 }
 
-/** The outline of a set of cells as a path of round corners, `inset` px inside it (negative: outside), in px of `t` a cell. */
-export function outline(ctx: Ctx, cells: Iterable<number>, W: number, t: number, inset: number, r: number) {
-  const set = new Set(cells), next = new Map<string, [number, number, number][]>();
+/** A corner of an outline, in cells, and the direction its next edge runs in (clockwise, the inside to its right). */
+export type Corner = [x: number, y: number, dir: number];
+/** The outlines of a set of cells: one round each piece, one round each hole. */
+export function loopsOf(cells: Iterable<number>, W: number): Corner[][] {
+  const loops: Corner[][] = [], set = new Set(cells), next = new Map<string, [number, number, number][]>();
   // the edges clockwise round each cell, the inside to their right
   const edge = (x: number, y: number, d: number) => { const k = `${x},${y}`; (next.get(k) ?? next.set(k, []).get(k)!).push([x, y, d]); };
   for (const c of set) {
@@ -97,11 +99,19 @@ export function outline(ctx: Ctx, cells: Iterable<number>, W: number, t: number,
       e = i === undefined ? undefined : out.splice(i, 1)[0];
     }
     if (loop.length > 1 && loop[0]![2] === loop.at(-1)![2]) loop.shift();
-    // each corner moved in along both of its edges' normals
-    const at = loop.map(([x, y, d], i) => {
-      const before = loop[(i + loop.length - 1) % loop.length]![2], nx = DX[(d + 1) % 4]! + DX[(before + 1) % 4]!, ny = DY[(d + 1) % 4]! + DY[(before + 1) % 4]!;
-      return [x * t + nx * inset, y * t + ny * inset] as const;
-    });
+    loops.push(loop);
+  }
+  return loops;
+}
+/** An outline's corners in px of `t` a cell, each moved in along both of its edges' normals. */
+export const cornersAt = (loop: Corner[], t: number, inset: number) => loop.map(([x, y, d], i) => {
+  const before = loop[(i + loop.length - 1) % loop.length]![2], nx = DX[(d + 1) % 4]! + DX[(before + 1) % 4]!, ny = DY[(d + 1) % 4]! + DY[(before + 1) % 4]!;
+  return [x * t + nx * inset, y * t + ny * inset] as const;
+});
+/** The outline of a set of cells as a path of round corners, `inset` px inside it (negative: outside), in px of `t` a cell. */
+export function outline(ctx: Ctx, cells: Iterable<number>, W: number, t: number, inset: number, r: number) {
+  for (const loop of loopsOf(cells, W)) {
+    const at = cornersAt(loop, t, inset);
     at.forEach(([x, y], i) => {
       const [px, py] = at[(i + at.length - 1) % at.length]!, [qx, qy] = at[(i + 1) % at.length]!;
       if (!i) ctx.moveTo((px + x) / 2, (py + y) / 2);
@@ -127,18 +137,22 @@ export function sign(ctx: Ctx, color: number, x: number, y: number, s: number) {
   }
 }
 
+/** What the frame runs round: the floor and what lies enclosed in it (pillars, a ring's middle), which is all wall. */
+export function solidOf(v: Pick<View, 'W' | 'H' | 'floor'>): number[] {
+  const n = v.W * v.H, open = new Set<number>(), q: number[] = [];
+  for (let c = 0; c < n; c++) if (!v.floor[c] && (c % v.W === 0 || c % v.W === v.W - 1 || c < v.W || c >= n - v.W)) { open.add(c); q.push(c); }
+  while (q.length) { const c = q.pop()!; for (let d = 0; d < 4; d++) { const x = c % v.W + DX[d]!, y = Math.floor(c / v.W) + DY[d]!, a = y * v.W + x; if (x >= 0 && y >= 0 && x < v.W && y < v.H && !v.floor[a] && !open.has(a)) { open.add(a); q.push(a); } } }
+  const solid: number[] = [];
+  for (let c = 0; c < n; c++) if (!open.has(c)) solid.push(c);
+  return solid;
+}
+
 /** The floor in its frame, with mats and paint. (0, 0) is the grid's corner. */
 export function drawField(ctx: Ctx, v: View, t: number) {
   const L = look(), n = v.W * v.H, floor: number[] = [];
   for (let c = 0; c < n; c++) if (v.floor[c]) floor.push(c);
   if (!floor.length) return;
-  // the frame runs round the floor; what lies enclosed in it (pillars, a ring's middle) is all wall
-  const open = new Set<number>(), q: number[] = [];
-  for (let c = 0; c < n; c++) if (!v.floor[c] && (c % v.W === 0 || c % v.W === v.W - 1 || c < v.W || c >= n - v.W)) { open.add(c); q.push(c); }
-  while (q.length) { const c = q.pop()!; for (let d = 0; d < 4; d++) { const x = c % v.W + DX[d]!, y = Math.floor(c / v.W) + DY[d]!, a = y * v.W + x; if (x >= 0 && y >= 0 && x < v.W && y < v.H && !v.floor[a] && !open.has(a)) { open.add(a); q.push(a); } } }
-  const solid: number[] = [];
-  for (let c = 0; c < n; c++) if (!open.has(c)) solid.push(c);
-  const rim = 0.46 * t, shape = (cells: number[], dy: number, inset: number, r: number, fill: string | CanvasGradient) => { ctx.save(); ctx.translate(0, dy); ctx.beginPath(); outline(ctx, cells, v.W, t, inset, r); ctx.fillStyle = fill; ctx.fill(); ctx.restore(); };
+  const solid = solidOf(v), rim = 0.46 * t, shape = (cells: number[], dy: number, inset: number, r: number, fill: string | CanvasGradient) => { ctx.save(); ctx.translate(0, dy); ctx.beginPath(); outline(ctx, cells, v.W, t, inset, r); ctx.fillStyle = fill; ctx.fill(); ctx.restore(); };
   shape(solid, 0.13 * t, -rim, 0.42 * t, L.wallEdge);
   shape(solid, 0, -rim, 0.42 * t, L.wallTop);
   shape(solid, 0, -rim + 0.07 * t, 0.36 * t, L.wall);

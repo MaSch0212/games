@@ -11,7 +11,7 @@ export type Lane = { dir: number; exit: number; cells: number[] };
 export type Board = {
   /** what is wrong with the level (then there is nothing else) */
   errors?: string[];
-  W: number; H: number; n: number; rows: string[]; floor: Uint8Array; mat: Uint8Array; paint: Uint8Array; exitAt: Int8Array;
+  W: number; H: number; n: number; rows: string[]; floor: Uint8Array; mat: Uint8Array; paint: Uint8Array; exitAt: Int16Array;
   exits: Exit[]; blocks: Block[]; shapes: { cells: number[]; w: number; h: number; lanes: (Lane[] | null)[] }[];
   need: number; keys: number; shutters: boolean; changes: boolean; counts: boolean; fuses: boolean; paints: boolean; mats: boolean; layers: boolean;
 };

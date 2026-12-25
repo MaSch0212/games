@@ -1417,6 +1417,14 @@ export function drawPlayer(px, py, t, pScale = 1, o = {}) {
   ctx.restore();
 }
 
+/** His arm, from his side (sx, sy) to a hand at (hx, hy), w wide: for what he works with (a lever, a gate). */
+export function drawArm(sx, sy, hx, hy, w) {
+  ctx.strokeStyle = '#3d86e8'; ctx.lineWidth = Math.max(2, w); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + hx) / 2, (sy + hy) / 2 + w / 2, hx, hy); ctx.stroke();
+  ctx.fillStyle = '#5aa9ff';
+  ctx.beginPath(); ctx.arc(hx, hy, w * 0.75, 0, Math.PI * 2); ctx.fill();
+}
+
 // Eyes squeezed shut (>.<), as at a loud bang; a small tight mouth.
 function drawWince(px, cy, rx, ry, t, lookX) {
   const ex = rx * 0.3, ey = cy - ry * 0.08, shift = lookX * rx * 0.1, w = rx * 0.09, h = ry * 0.09;

@@ -1,5 +1,6 @@
 // Escape's board on a canvas. The field and its gates lie in a layer that is drawn again only when something on it
-// changes; frames run only while something moves, else the canvas rests (and the holiday background keeps its own time).
+// changes; frames run only while something moves, else the canvas rests. Pim (pim.ts) has a canvas of his own over it: while
+// he only breathes, his alone is drawn, IDLE_FPS times a second. Without him the holiday background then keeps its own time.
 import { holiday, now as today } from '../../shared/holiday';
 import { boardFrame } from '../../shared/frames';
 import { calm } from '../../shared/motion';
@@ -8,8 +9,11 @@ import { DX, DY } from '../core/board.js';
 import type { Board, Happened, Move, State } from '../core/types';
 import { decorate } from './festive';
 import { boundsOf, drawBlock, drawExit, drawField, TONES, viewOf, type View, type ViewBlock } from './paint';
+import { createPim, type PimMood } from './pim';
 
-const MAX_TILE = 92, LEAVE_MS = 380, STEP_MS = 55, FLASH_MS = 420, SLAT_MS = 240, SHAKE_MS = 320, PULSE_MS = 1400;
+const MAX_TILE = 92, LEAVE_MS = 380, STEP_MS = 55, FLASH_MS = 420, SLAT_MS = 240, SHAKE_MS = 320, PULSE_MS = 1400, IDLE_FPS = 24;
+/** Room above and below the board for Pim's head and hat, cells. */
+const HEADROOM = 0.6;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 const ease = (q: number) => 1 - (1 - q) ** 3;
 
@@ -17,10 +21,10 @@ type Moving = { b: number; path: [number, number][]; t0: number; ms: number };
 type Leaving = { block: ViewBlock; exit: number; dir: number; t0: number; from: [number, number]; home: [number, number]; peeled: boolean };
 type Bit = { x: number; y: number; vx: number; vy: number; color: number; t0: number; ms: number; r: number };
 
-/** `max`: the largest a cell gets, px; `plain`: without a holiday's looks (the help's scenes). */
-export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { max = MAX_TILE, plain = false }: { max?: number; plain?: boolean } = {}) {
-  const ctx = canvas.getContext('2d');
-  let B: Board, S: State, view: View, tile = 40, box = { x: 0, y: 0, w: 1, h: 1 }, layer: HTMLCanvasElement | null = null, raf = 0;
+/** `max`: the largest a cell gets, px; `plain`: without a holiday's looks (the help's scenes); `pim`: the canvas for Pim (none: he is not there). */
+export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { max = MAX_TILE, plain = false, pim: pimCanvas }: { max?: number; plain?: boolean; pim?: HTMLCanvasElement } = {}) {
+  const ctx = canvas.getContext('2d'), pim = pimCanvas && createPim();
+  let B: Board, S: State, view: View, tile = 40, box = { x: 0, y: 0, w: 1, h: 1 }, layer: HTMLCanvasElement | null = null, raf = 0, idle: ReturnType<typeof setTimeout> | undefined, stale = true;
   let held: { b: number; at: () => [number, number]; exits: () => number[] } | null = null, shown: [number, number] | null = null;
   let moving: Moving | null = null, leaving: Leaving[] = [], flashes: { b: number; t0: number }[] = [], shake: { b: number; t0: number } | null = null, bits: Bit[] = [];
   let slats: { was: boolean[]; t0: number } | null = null;
@@ -28,18 +32,27 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
 
   const home = (b: number): [number, number] => [S.pos[b]! % B.W, Math.floor(S.pos[b]! / B.W)];
 
-  function resize() {
+  /** The middle of a block in cells, where it is drawn: in hand, or in its place. */
+  const spotOf = (i: number): [number, number] => { const [x, y] = middle(view.blocks[i]!), [hx, hy] = home(i), [ax, ay] = held?.b === i ? held.at() : [hx, hy]; return [x / tile + ax - hx, y / tile + ay - hy]; };
+  const pointAt = (x: number, y: number): [number, number] => [canvas.offsetLeft + (x - box.x) * tile, canvas.offsetTop + (y - box.y) * tile];
+  /** Pim points at the tip's block, while no block is in hand. */
+  const pimTip = () => pim?.pointAt(tip && !held && view.blocks[tip[0]] ? spotOf(tip[0]) : null);
+
+  function resize(fresh = false) {
     if (!B) return;
     box = boundsOf(B);
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
-    tile = Math.max(12, Math.min(max, Math.floor(Math.min((w - 8) / box.w, (h - 8) / box.h))));
+    tile = Math.max(12, Math.min(max, Math.floor(Math.min((w - 8) / box.w, (h - 8) / (box.h + (pim ? HEADROOM : 0))))));
     const dpr = pixelRatio(), cw = Math.ceil(box.w * tile), ch = Math.ceil(box.h * tile);
     canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
     canvas.style.width = `${cw}px`; canvas.style.height = `${ch}px`;
     stage.style.setProperty('--board', `${cw}px`);
     layer = null;
+    pim?.place(view, tile, fresh);
+    pimTip();
     draw();
+    wake();
   }
 
   /** The field and the gates as they rest. */
@@ -142,6 +155,14 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
 
   function frame(now: number) {
     raf = 0;
+    if (stale) board(now);
+    if (pimCanvas && view) pim!.draw(pimCanvas, now, pixelRatio(), pointAt);
+    boardFrame(now);
+    if (stale || pim?.lively(now)) next();
+    else if (pim && !calm()) idle = setTimeout(next, 1000 / IDLE_FPS);
+  }
+  function board(now: number) {
+    stale = false;
     if (held) { // a little behind the finger, so steps from cell to cell glide
       const [x, y] = held.at();
       shown = shown && !calm() ? [shown[0] + (x - shown[0]) * 0.45, shown[1] + (y - shown[1]) * 0.45] : [x, y];
@@ -154,11 +175,11 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     if (shake && now - shake.t0 >= SHAKE_MS) shake = null;
     if (slats && now - slats.t0 >= SLAT_MS) slats = null;
     draw(now);
-    boardFrame(now);
     const at = held?.at();
-    if (moving || leaving.length || flashes.length || bits.length || shake || slats || (tip && !calm()) || (at && shown && (at[0] !== shown[0] || at[1] !== shown[1]))) wake();
+    if (moving || leaving.length || flashes.length || bits.length || shake || slats || (tip && !calm()) || (at && shown && (at[0] !== shown[0] || at[1] !== shown[1]))) stale = true;
   }
-  function wake() { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
+  function next() { clearTimeout(idle); if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
+  function wake() { stale = true; next(); }
   const awake = () => { if (!document.hidden) wake(); };
 
   /** What of a block changed that is worth a jump: thawed, unlocked, painted, peeled. */
@@ -174,13 +195,13 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     }
   }
 
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => resize()) : null;
   ro?.observe(stage);
-  const offTheme = onThemeChange(() => { layer = null; draw(); });
+  const offTheme = onThemeChange(() => { layer = null; wake(); });
   document.addEventListener('visibilitychange', awake);
 
   return {
-    load(board: Board, state: State) { B = board; S = state; view = viewOf(B, S); moving = null; leaving = []; flashes = []; bits = []; held = null; shown = null; tip = null; resize(); wake(); },
+    load(board: Board, state: State) { B = board; S = state; view = viewOf(B, S); moving = null; leaving = []; flashes = []; bits = []; held = null; shown = null; tip = null; pim?.drop(false); resize(true); wake(); },
     /**
      * Shows a state. After a move (`move`, with what it did): the block goes there, from where it is held or along `path`,
      * and out through its gate.
@@ -198,21 +219,31 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
           burst(block, ev.exit);
         } else if (way.length > 1) moving = { b, path: way, t0: now, ms: from ? 90 : Math.min(420, STEP_MS * (way.length - 1) + 40) };
       } else moving = null;
+      if (ev?.exit !== undefined) pim?.pull(view.exits[ev.exit]!, B.W); else pim?.drop(!!move);
+      if (move && view.blocks.some((b, i) => b?.hot && !before.blocks[i]?.hot)) pim?.startle();
       if (!quick) { changed(before); if (view.exits.some((e, i) => e.open !== was[i])) slats = { was, t0: now }; }
       wake();
     },
-    hold(h: typeof held) { held = h; shown = null; wake(); },
+    hold(h: typeof held) {
+      held = h; shown = null;
+      if (h && pim) {
+        const { color } = view.blocks[h.b]!, fits = new Set(B.shapes[B.blocks[h.b]!.shape]!.lanes.flatMap((l) => l?.map((k) => k.exit) ?? []));
+        pim.take(spotOf(h.b), view.exits.filter((e, i) => e.open && e.color === color && fits.has(i)), B.W);
+      }
+      wake();
+    },
     /** The held block has moved. */
-    moved: wake,
-    letGo() { if (held) { const b = held.b, at = shown ?? held.at(); held = null; shown = null; if (!calm()) moving = { b, path: [at, home(b)], t0: performance.now(), ms: 120 }; wake(); } },
-    refuse(b: number) { if (!calm()) { shake = { b, t0: performance.now() }; wake(); } },
-    setTip(t: Move | null) { tip = t; wake(); },
+    moved() { if (held) { const out = held.exits()[0]; pim?.follow(spotOf(held.b), out === undefined ? null : view.exits[out]!, B.W); } wake(); },
+    letGo() { if (held) { const b = held.b, at = shown ?? held.at(); held = null; shown = null; if (!calm()) moving = { b, path: [at, home(b)], t0: performance.now(), ms: 120 }; pim?.drop(false); pimTip(); wake(); } },
+    refuse(b: number) { pim?.refused(spotOf(b)); if (!calm()) shake = { b, t0: performance.now() }; wake(); },
+    setTip(t: Move | null) { tip = t; pimTip(); wake(); },
+    setMood(m: PimMood) { pim?.setMood(m); wake(); },
     setCursor(b: number) { if (cursor !== b) { cursor = b; wake(); } },
     setOver(on: boolean) { if (over !== on) { over = on; wake(); } },
     /** Where a point of the window is, in cells from the grid's corner. */
     cellAt(x: number, y: number): [number, number] { const r = canvas.getBoundingClientRect(); return [(x - r.left) / tile + box.x, (y - r.top) / tile + box.y]; },
     /** Where a point of the grid is, in px from the stage's corner. */
-    pointAt(x: number, y: number): [number, number] { return [canvas.offsetLeft + (x - box.x) * tile, canvas.offsetTop + (y - box.y) * tile]; },
+    pointAt,
     /** The block at a point of the window, or the nearest one within a third of a cell; -1: none. */
     blockAt(x: number, y: number): number {
       const [cx, cy] = this.cellAt(x, y);
@@ -220,9 +251,9 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       view.blocks.forEach((b, i) => b?.cells.forEach((c) => { const dx = Math.max(0, (c % B.W) - cx, cx - (c % B.W) - 1), dy = Math.max(0, Math.floor(c / B.W) - cy, cy - Math.floor(c / B.W) - 1), d = Math.hypot(dx, dy); if (d < near) { near = d; best = i; } }));
       return best;
     },
-    /** Draws again: a holiday's looks went on or off. */
-    dress() { layer = null; draw(); },
-    destroy() { ro?.disconnect(); offTheme(); document.removeEventListener('visibilitychange', awake); cancelAnimationFrame(raf); },
+    /** Draws again: a holiday's looks went on or off, or Pim wears something else. */
+    dress() { layer = null; wake(); },
+    destroy() { ro?.disconnect(); offTheme(); document.removeEventListener('visibilitychange', awake); cancelAnimationFrame(raf); clearTimeout(idle); },
   };
 }
 export type Renderer = ReturnType<typeof createRenderer>;

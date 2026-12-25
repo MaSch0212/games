@@ -2,7 +2,7 @@
 // the cannon's side when a shot goes off, hops and looks from the reserve to the cannon when the bubbles are swapped or reloaded, follows the
 // aim with its eyes, smiles at a win and is shocked when the run is lost. Positions are in the renderer's canvas units
 // (one bubble = 1); Crates' drawPlayer draws in pixels, so the character is drawn in CSS pixels.
-import { drawPlayer, use } from '../../crates/game/paint.js';
+import { drawArm, drawPlayer, use } from '../../crates/game/paint.js';
 
 export const PULL_MS = 480; // the lever: pulled with the shot, then back up
 export const WIN_MS = 1100; // the happy bounces at a win, as in Crates
@@ -105,10 +105,7 @@ export function drawCrew(ctx, at, now, anim, px, dpr, colors) {
   if (pull.reach > 0.02) {
     const sy = (at.feet - r * (1 - pull.squash) - lift * t) * px, sx = cx + r * 0.75 * px * to;
     ctx.globalAlpha = Math.min(1, pull.reach * 3);
-    ctx.strokeStyle = '#3d86e8'; ctx.lineWidth = Math.max(2, 0.12 * px); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + kx * px) / 2, (sy + ky * px) / 2 + 0.06 * px, kx * px - 0.05 * px * to, ky * px + 0.02 * px); ctx.stroke();
-    ctx.fillStyle = '#5aa9ff';
-    ctx.beginPath(); ctx.arc(kx * px - 0.05 * px * to, ky * px + 0.02 * px, 0.09 * px, 0, Math.PI * 2); ctx.fill();
+    drawArm(sx, sy, kx * px - 0.05 * px * to, ky * px + 0.02 * px, 0.12 * px);
     ctx.globalAlpha = 1;
   }
   ctx.restore();
