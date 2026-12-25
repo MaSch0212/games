@@ -817,7 +817,8 @@ run) and Dig (stones lie at the bottom; once they are low enough the board goes 
 
 - `cells.js` what stands in a cell, and the two characters it is in a level's rows; `engine.js` the rules: `play(L, state, move)` works out a whole
   move at once and returns it as steps, which `game/renderer.js` shows (`game/blasts.js` works out when each jewel of a step goes and
-  how the blast pushes the others, `game/blast-art.js` draws fire, lightning and sunbeams);
+  how the blast pushes the others, `game/blast-art.js` draws fire, lightning and sunbeams). For a phone's battery it draws as little
+  as the other games' boards: see the top of `renderer.js`;
 - `solver.js` a search that sees the jewels to come (tips, solutions) and `stroll`, a player who does not: a keen one who
   looks at every move, or a casual one who overlooks half of them;
 - `generator.js` draws a level and lets such players play it. It is a casual game: the moves and the star lines come from how the casual ones

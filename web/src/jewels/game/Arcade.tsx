@@ -99,14 +99,16 @@ export function Arcade(props: { mode: Mode }) {
   }
 
   // ---- Rush: the clock. It stands while anything lies over the board or the page is hidden. ----
-  let frame = 0, last = 0;
+  // Ten times a second: it shows whole seconds, and a loop at the screen's rate would cost a phone power.
+  const TICK_MS = 100;
+  let clock = 0, last = 0;
   function startClock() {
     setStarted(true);
     last = performance.now();
-    frame = requestAnimationFrame(tick);
+    clock = window.setTimeout(tick, TICK_MS);
   }
-  function tick(now: number) {
-    const dt = Math.max(0, Math.min(100, now - last)); // a long pause does not count at once; a frame's time may lie before the start
+  function tick() {
+    const now = performance.now(), dt = Math.min(500, now - last); // a long pause does not count at once
     last = now;
     if (!blocked() && !document.hidden) {
       const was = run().left, next = rushTick(run(), dt);
@@ -120,7 +122,7 @@ export function Arcade(props: { mode: Mode }) {
         return;
       }
     }
-    frame = requestAnimationFrame(tick);
+    clock = window.setTimeout(tick, TICK_MS);
   }
 
   /** A Rush run that is given up counts with the points it has, like the others'. */
@@ -135,7 +137,7 @@ export function Arcade(props: { mode: Mode }) {
   function show(next: Run) {
     stopJingle();
     clearTimeout(timer);
-    cancelAnimationFrame(frame);
+    clearTimeout(clock);
     if (run().state.moves) sfx('restart');
     moveNo++;
     ended = false;
@@ -185,7 +187,7 @@ export function Arcade(props: { mode: Mode }) {
       moveNo++;
       stopJingle();
       clearTimeout(timer);
-      cancelAnimationFrame(frame);
+      clearTimeout(clock);
       detach();
       renderer!.destroy();
     });

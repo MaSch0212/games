@@ -1,6 +1,10 @@
 // Jewels: the board on a canvas. A tray of wells holds the jewels; Pim stands on the ledge below it. The engine has
 // worked out a whole move (core/engine.js play); this only shows it, phase by phase, and jumps to the end when the next
-// move comes first. It draws at full rate only while something moves, else it idles (Pim breathes, the jewels stir).
+// move comes first.
+// Performance (as the other games' renderers, for a phone's battery): at most MAX_FPS while something moves, IDLE_FPS
+// otherwise, also while a tip stands (Pim breathes, the jewels stir); the tray is kept in a layer that is drawn anew only
+// when its frost, size or theme changes, every jewel is a picture, and the fire and lightning of a special one is drawn
+// CHARGE_FPS times a second; every frame tells shared/frames.js, so that the holiday background draws with it.
 // When what goes in a clearing is worked out in blasts.js; the light of it is drawn by blast-art.js.
 // Units: a cell is 1 wide; the canvas is TW × TH of them.
 import { sfx } from '../../shared/audio';
@@ -17,7 +21,12 @@ import { boltPoints, explosion, FIRE, flare, noise, shard, skyBolt, strokeBolt, 
 import { ARC_MS, KICK_MS, plan, pushed, STRIKE_MS } from './blasts.js';
 import { ICE, paintCell, paintCharge, paintIce, sheen, TONES } from './jewel-art.js';
 
-const IDLE_FPS = 30, MAX_FPS = 60;
+const IDLE_FPS = 24, MAX_FPS = 60, CHARGE_FPS = 15;
+/** Half the width of a special jewel's picture, in cells: its flames and rays reach past the cell. */
+const REACH = 0.8;
+/** So many of them lie side by side in the sheet. */
+const ACROSS = 4;
+const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 export const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const EDGE = 0.28, LEDGE = 1.35;
 const SWAP_MS = 170, CLEAR_MS = 230, BURST_MS = 170, OUT_MS = 260, REFUSE_MS = 260, RISE_MS = 240, DIG_MS = 420, AWAY_MS = 620, SHUFFLE_MS = 420, HOP_MS = 520, FLASH_MS = 420;
@@ -48,14 +57,18 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   let calm = 0, drawnAt = 0, flashAt = -1e9; // calm: how much the jewels stir, from 0 (a move is shown) to 1
   let selected = -1, cursor = -1, tip = null, tipT0 = 0;
   const pim = { mood: null, t0: -1, blinkAt: 0, look: null };
-  const sprites = new Map();
+  const sprites = new Map(), charges = new Map(); // charges: the special jewels shown, each with its place in the sheet
+  const layer = document.createElement('canvas'); // the tray
+  const sheet = document.createElement('canvas'); // the special jewels as they burn just now
+  let burntAt = 0;
+  let layerOf = ''; // what the layer shows
   const colOf = (i) => i % L.cols, rowOf = (i) => Math.floor(i / L.cols);
   const mid = (i) => [EDGE + colOf(i) + 0.5, EDGE + rowOf(i) + 0.5];
   const dress = () => { const h = holiday(); if (!opts.bare) setDeco(h, wardrobe.worn(), h === 'christmas' && christmasDays(today())); };
   dress();
 
   function sprite(v) {
-    const px = Math.ceil(1.12 * scale * Math.min(2, window.devicePixelRatio || 1)), key = `${v}|${px}`;
+    const px = Math.ceil(1.12 * scale * pixelRatio()), key = `${v}|${px}`;
     let pic = sprites.get(key);
     if (!pic) {
       pic = document.createElement('canvas'); pic.width = pic.height = px;
@@ -65,18 +78,52 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     }
     return pic;
   }
+  /** A special jewel with its fire or lightning, `px` wide around (0, 0). `seed`: no two burn alike. */
+  function paintSpecial(g, v, seed, px) {
+    const t = reducedMotion ? undefined : performance.now() / 1000 + seed, k = (px / (2 * REACH)) * R;
+    g.scale(k, k);
+    if (kindOf(v) === PRISM) { paintCell(g, v, t); return; }
+    paintCharge(g, v, t ?? 0.4, true);
+    g.drawImage(sprite(withKind(v, PLAIN)), -0.56 / R, -0.56 / R, 1.12 / R, 1.12 / R);
+    paintCharge(g, v, t ?? 0.4, false);
+  }
+  const slotPx = () => Math.ceil(2 * REACH * scale * pixelRatio());
+  function paintSlot(c) {
+    const g = sheet.getContext('2d'), px = slotPx(), x = (c.slot % ACROSS) * px, y = Math.floor(c.slot / ACROSS) * px;
+    if (!g) return;
+    g.save(); g.beginPath(); g.rect(x, y, px, px); g.clip(); g.clearRect(x, y, px, px); g.translate(x + px / 2, y + px / 2);
+    paintSpecial(g, c.v, c.seed, px); g.restore();
+  }
+  /** Draws the fire and lightning anew, all in one go (one sheet: to change from canvas to canvas costs as much as to draw). Those no longer shown go. */
+  function burn(t) {
+    if (reducedMotion && charges.size > 32) charges.clear(); // (they stand still: only that the sheet does not grow for ever)
+    if (!charges.size || reducedMotion || t - burntAt < 1000 / CHARGE_FPS - 4) return;
+    burntAt = t;
+    let n = 0;
+    for (const [key, c] of charges) { if (c.used) { c.slot = n++; c.used = false; } else charges.delete(key); }
+    for (const c of charges.values()) paintSlot(c);
+  }
+  /** Draws a special jewel around (0, 0). */
+  function special(v, seed) {
+    const key = `${v}|${seed}`, px = slotPx();
+    let c = charges.get(key);
+    if (!c) {
+      const free = new Set([...charges.values()].map((o) => o.slot));
+      let slot = 0;
+      while (free.has(slot)) slot++;
+      charges.set(key, c = { v, seed, slot, used: true });
+      const w = ACROSS * px, h = (Math.floor(slot / ACROSS) + 1) * px;
+      if (sheet.width !== w || sheet.height < h) { sheet.width = w; sheet.height = h; for (const o of charges.values()) paintSlot(o); } else paintSlot(c);
+    }
+    c.used = true;
+    if (sheet.width) ctx.drawImage(sheet, (c.slot % ACROSS) * px, Math.floor(c.slot / ACROSS) * px, px, px, -REACH, -REACH, 2 * REACH, 2 * REACH);
+  }
   /** `o`: how it stirs just now (idle): moved, stretched, turned. */
   function jewel(v, x, y, size = 1, alpha = 1, o = STILL) {
     if (v <= 0 || size <= 0.02 || alpha <= 0) return;
     ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x + o.dx, y + o.dy); ctx.rotate(o.spin); ctx.scale(size * o.sx, size * o.sy);
-    const live = isSpecial(v), t = reducedMotion ? undefined : performance.now() / 1000 + o.seed;
-    const lit = (under) => { ctx.save(); ctx.scale(R, R); paintCharge(ctx, v, t ?? 0.4, under); ctx.restore(); };
-    if (kindOf(v) === PRISM) { ctx.scale(R, R); paintCell(ctx, v, t); }
-    else {
-      if (live) lit(true);
-      ctx.drawImage(sprite(live ? withKind(v, PLAIN) : v), -0.56, -0.56, 1.12, 1.12);
-      if (live) lit(false);
-    }
+    if (isSpecial(v)) special(v, o.seed);
+    else ctx.drawImage(sprite(v), -0.56, -0.56, 1.12, 1.12);
     ctx.restore();
   }
   /** How the jewel in cell i stirs at rest: each kind in a way of its own, and no two at the same moment. */
@@ -105,7 +152,21 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     jewel(v, x, y, size, alpha, o);
   }
 
+  /** The tray and the frost, from the layer. */
   function tray() {
+    const now = `${canvas.width}|${canvas.height}|${theme()}|${frost.join('')}`, g = layerOf === now ? null : layer.getContext('2d');
+    if (g) {
+      const k = canvas.width / TW;
+      layer.width = canvas.width; layer.height = canvas.height; layerOf = now;
+      g.setTransform(k, 0, 0, k, 0, 0); paintTray(g);
+    }
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); if (layer.width && layer.height) ctx.drawImage(layer, 0, 0); ctx.restore();
+    // framed: the lanterns that leave with the next move
+    for (let i = 0; i < cells.length; i++) if (isLantern(cells[i]) && above(L, i) < 0) {
+      ctx.strokeStyle = '#ff5a5f'; ctx.lineWidth = 0.09; ctx.beginPath(); ctx.roundRect(EDGE + colOf(i) + 0.06, EDGE + rowOf(i) + 0.06, 0.88, 0.88, 0.18); ctx.stroke();
+    }
+  }
+  function paintTray(ctx) {
     const h = L.rows + 2 * EDGE, g = ctx.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, C.frame[0]); g.addColorStop(1, C.frame[1]);
     ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(0, 0, TW, h, 0.42); ctx.fill();
@@ -116,7 +177,6 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       const x = EDGE + colOf(i), y = EDGE + rowOf(i);
       ctx.fillStyle = C.well[(colOf(i) + rowOf(i)) % 2]; ctx.beginPath(); ctx.roundRect(x + 0.02, y + 0.02, 0.96, 0.96, 0.2); ctx.fill();
       if (frost[i]) paintIce(ctx, x, y, frost[i], ICE[theme()]);
-      if (isLantern(cells[i]) && above(L, i) < 0) { ctx.strokeStyle = '#ff5a5f'; ctx.lineWidth = 0.09; ctx.beginPath(); ctx.roundRect(x + 0.06, y + 0.06, 0.88, 0.88, 0.18); ctx.stroke(); }
     }
   }
   function ledge(t) {
@@ -452,6 +512,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     calm = playing ? Math.max(0, calm - dt / 140) : Math.min(1, calm + dt / 700);
     shocks = shocks.filter((s) => t - s.t0 < KICK_MS + s.reach * 18);
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.setTransform(k, 0, 0, k, 0, 0);
+    burn(t);
     tray();
     const p = playing && playing.phases[playing.at];
     if (p) p.draw(Math.max(0, Math.min(1, (t - playing.t0) / p.dur))); else rest(new Set());
@@ -459,19 +520,19 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     if (!opts.bare) ledge(t);
     extras(t);
   }
-  const busy = (t) => !!playing || sparks.length > 0 || fx.length > 0 || shocks.length > 0 || floats.length > 0 || !!tip || (pim.t0 >= 0 && t - pim.t0 < HOP_MS);
+  const busy = (t) => !!playing || sparks.length > 0 || fx.length > 0 || shocks.length > 0 || floats.length > 0 || (pim.t0 >= 0 && t - pim.t0 < HOP_MS);
   function loop() { if (!raf && !dead) { clearTimeout(idleTimer); idleTimer = 0; raf = requestAnimationFrame(frame); } }
   function frame(t) {
     raf = 0;
     if (dead) return;
     if (t < due - 2) { loop(); return; }
-    due = t + 1000 / MAX_FPS - 4;
+    due = t - due > 1000 / MAX_FPS ? t + 1000 / MAX_FPS : due + 1000 / MAX_FPS; // (the cadence is kept: a 90 Hz screen draws two frames out of three)
     const now = performance.now();
     while (playing && now - playing.t0 >= playing.phases[playing.at].dur) next(playing.t0 + playing.phases[playing.at].dur);
     draw(now);
     boardFrame(t);
     if (busy(now)) loop();
-    else if (!reducedMotion) idleTimer = setTimeout(() => { idleTimer = 0; loop(); }, 1000 / IDLE_FPS);
+    else if (!reducedMotion) idleTimer = setTimeout(() => { idleTimer = 0; loop(); }, Math.max(0, t + 1000 / IDLE_FPS - performance.now()));
   }
   const wake = () => { if (reducedMotion) { draw(); if (floats.length) setTimeout(() => draw(), 920); } else loop(); };
 
@@ -479,10 +540,10 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
     scale = Math.max(8, Math.min(w / TW, h / TH, 84));
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = pixelRatio();
     canvas.width = Math.round(TW * scale * dpr); canvas.height = Math.round(TH * scale * dpr);
     canvas.style.width = `${TW * scale}px`; canvas.style.height = `${TH * scale}px`;
-    sprites.clear();
+    sprites.clear(); charges.clear(); sheet.width = 0;
     opts.onSize?.({ unit: scale, width: TW * scale, height: TH * scale });
     draw();
   }
