@@ -350,14 +350,25 @@ made by the server, synced progress, daily results, a leaderboard): `docs/game-f
    ```json
    { "id": "name", "title": "Name", "description": "One line.", "short": "A few words.", "i18n": { "de": { "description": "Eine Zeile.", "short": "Ein paar Worte." } }, "path": "/name", "icon": "gamepad-2" }
    ```
-   An optional `"cover": "/covers/<name>.webp"` (16:9, in `web/public/covers/`) shows a picture on the home page card,
-   `"coverLight"` another one in the light look; `"coverShift"` moves it so many px out to the right where the text lies over it. Crates' is drawn with the game's own tile art by `node scripts/crates-cover.cjs
-   web/public/covers/crates.webp` (needs Playwright and `pnpm dev`), Bubbles' and Hive's with the games' own
-   renderers by `node scripts/bubbles-cover.cjs web/public/covers/bubbles.webp` and `node scripts/hive-cover.cjs
-   web/public/covers/hive.webp` (the same; `CHROMIUM=<path>` picks a Chromium when Playwright's own is missing). They draw the dark covers; the light ones
-   (`<name>-light.webp`) show the same scenes and have no script yet, but for Jewels and Escape, whose `node scripts/jewels-cover.cjs
-   <file> [light]` and `scripts/escape-cover.cjs` draw both. `"beta": true` puts a Beta ribbon on the card, for a game still
-   in the works.
+   It also brings two pictures, each drawn for its size (the icon is never a cut or shrunk cover), without text:
+   - `"picture": "/game-icons/<name>.svg"`: its icon, for phones. One object that stands for the game, large on a plain ground in
+     a colour no other game has, to be known at 42 px. An SVG drawn by hand, 256 × 256 and under 6 KB, without text, filters or fonts,
+     square (the app rounds the corners). To look like the others: light from the upper left, a dark edge of 10 units, the object
+     on 70 to 78 % of the square, ids that start with the game's.
+   - `"cover": "/covers/<name>.webp"` and `"coverLight": "/covers/<name>-light.webp"` for the light look: 1200 × 675 (16:9),
+     about 30 to 60 KB, to be known at 170 px. One moment of the game with two to four large things, on the ground of its icon (pale in
+     the light one), calm in the upper left, where the Beta ribbon lies. What's new and the cards of the modes show them too.
+
+   The covers are drawn with the games' own art by a script each, on what `scripts/cover-kit.cjs` gives them all (the ground, dark
+   edges, sparkles). With `pnpm dev` running, for `crates`, `bubbles`, `hive`, `jewels` and `escape`:
+   ```
+   node scripts/<name>-cover.cjs web/public/covers/<name>.webp
+   node scripts/<name>-cover.cjs web/public/covers/<name>-light.webp light
+   ```
+   They need Playwright with a Chromium, which is not a dependency of this project: `NODE_PATH=<folder>` finds a Playwright installed
+   elsewhere, `CHROMIUM=<path>` picks a browser, `DEV_URL=<url>` another address of the dev server.
+
+   `"beta": true` puts a Beta ribbon on the picture, for a game still in the works.
 3. Add `web/src/<name>/home.ts`, what the home page shows of it: the next level, how many are done, today's challenge and
    its streak. Made with `gameHome` (`web/src/home/game.ts`) from the game's own stores, found by the game's id. Each is
    loaded on its own: without the file, or when it fails, the game's card still leads to its page. The game's colour on

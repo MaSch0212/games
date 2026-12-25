@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<radialGradient id="jewels-bg" cx=".3" cy=".15" r="1.05"><stop offset="0" stop-color="#b98bff"/><stop offset="1" stop-color="#4a1ba6"/></radialGradient>
+<linearGradient id="jewels-shine" x2=".75" y2=".8"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".55" stop-color="#fff" stop-opacity=".25"/><stop offset=".56" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>
+<path fill="url(#jewels-bg)" d="M0 0h256v256H0z"/>
+<path d="M119 80L148 42L186 41L214 75L208 127L177 175L139 223L90 188L46 149L26 102L44 61L81 52z" transform="translate(6 11)" fill="#1f0859" opacity=".5"/>
+<path d="M119 80L148 42L186 41L214 75L208 127L177 175L139 223L90 188L46 149L26 102L44 61L81 52z" fill="#4d0526" stroke="#4d0526" stroke-width="20" stroke-linejoin="round"/>
+<g stroke-width="1" stroke-linejoin="round">
+<path d="M119 80L148 42L122 102z" fill="#fdadc9" stroke="#fdadc9"/>
+<path d="M148 42L138 81L122 102z" fill="#f66f9c" stroke="#f66f9c"/>
+<path d="M122 102L138 81L126 130z" fill="#dc2966" stroke="#dc2966"/>
+<path d="M148 42L186 41L138 81z" fill="#fca8c5" stroke="#fca8c5"/>
+<path d="M186 41L160 80L138 81z" fill="#f66b99" stroke="#f66b99"/>
+<path d="M138 81L160 80L126 130z" fill="#f03371" stroke="#f03371"/>
+<path d="M186 41L214 75L160 80z" fill="#f45489" stroke="#f45489"/>
+<path d="M214 75L175 99L160 80z" fill="#ec2e6d" stroke="#ec2e6d"/>
+<path d="M160 80L175 99L126 130z" fill="#f34b82" stroke="#f34b82"/>
+<path d="M214 75L208 127L175 99z" fill="#cc245f" stroke="#cc245f"/>
+<path d="M208 127L172 128L175 99z" fill="#bc1e58" stroke="#bc1e58"/>
+<path d="M175 99L172 128L126 130z" fill="#fb9fbf" stroke="#fb9fbf"/>
+<path d="M208 127L177 175L172 128z" fill="#b41b54" stroke="#b41b54"/>
+<path d="M177 175L154 155L172 128z" fill="#aa1850" stroke="#aa1850"/>
+<path d="M172 128L154 155L126 130z" fill="#fb97b9" stroke="#fb97b9"/>
+<path d="M177 175L139 223L154 155z" fill="#b11a53" stroke="#b11a53"/>
+<path d="M139 223L133 182L154 155z" fill="#a7174f" stroke="#a7174f"/>
+<path d="M154 155L133 182L126 130z" fill="#feb7d0" stroke="#feb7d0"/>
+<path d="M139 223L90 188L133 182z" fill="#db2966" stroke="#db2966"/>
+<path d="M90 188L106 162L133 182z" fill="#c8225d" stroke="#c8225d"/>
+<path d="M133 182L106 162L126 130z" fill="#f774a0" stroke="#f774a0"/>
+<path d="M90 188L46 149L106 162z" fill="#e22b69" stroke="#e22b69"/>
+<path d="M46 149L81 141L106 162z" fill="#ce2460" stroke="#ce2460"/>
+<path d="M106 162L81 141L126 130z" fill="#f98ab0" stroke="#f98ab0"/>
+<path d="M46 149L26 102L81 141z" fill="#f35187" stroke="#f35187"/>
+<path d="M26 102L70 114L81 141z" fill="#ea2e6c" stroke="#ea2e6c"/>
+<path d="M81 141L70 114L126 130z" fill="#f34c83" stroke="#f34c83"/>
+<path d="M26 102L44 61L70 114z" fill="#fb9fbf" stroke="#fb9fbf"/>
+<path d="M44 61L80 91L70 114z" fill="#f56494" stroke="#f56494"/>
+<path d="M70 114L80 91L126 130z" fill="#f13975" stroke="#f13975"/>
+<path d="M44 61L81 52L80 91z" fill="#fdb1cc" stroke="#fdb1cc"/>
+<path d="M81 52L101 86L80 91z" fill="#f7729f" stroke="#f7729f"/>
+<path d="M80 91L101 86L126 130z" fill="#da2865" stroke="#da2865"/>
+<path d="M81 52L119 80L101 86z" fill="#f66f9c" stroke="#f66f9c"/>
+<path d="M119 80L122 102L101 86z" fill="#f13e79" stroke="#f13e79"/>
+<path d="M101 86L122 102L126 130z" fill="#f4578b" stroke="#f4578b"/>
+</g>
+<path d="M122 102L138 81L160 80L175 99L172 128L154 155L133 182L106 162L81 141L70 114L80 91L101 86z" fill="url(#jewels-shine)" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linejoin="round"/>
+<g fill="#fff"><path d="M208 162L212 182L232 186L212 190L208 210L204 190L184 186L204 182z"/></g>
+</svg>

@@ -7,6 +7,7 @@
     "i18n": { "de": { "description": "Schiebe jede Kiste auf ein Ziel. Fahr dich nicht fest!", "short": "Schiebe jede Kiste auf ein Ziel." } },
     "path": "/crates",
     "icon": "package",
+    "picture": "/game-icons/crates.svg",
     "cover": "/covers/crates.webp",
     "coverLight": "/covers/crates-light.webp"
   },
@@ -18,6 +19,7 @@
     "i18n": { "de": { "description": "Schießen, drei gleiche verbinden, ganze Trauben abschneiden. Räume das Feld, bevor die Kanone leer ist.", "short": "Drei gleiche verbinden, ganze Trauben abschneiden." } },
     "path": "/bubbles",
     "icon": "bubbles",
+    "picture": "/game-icons/bubbles.svg",
     "cover": "/covers/bubbles.webp",
     "coverLight": "/covers/bubbles-light.webp"
   },
@@ -29,9 +31,9 @@
     "i18n": { "de": { "description": "Decke die Honigwabe auf: jede Zahl verrät, wie viel Honig um sie liegt. Raten musst du nie.", "short": "Decke die Wabe auf und finde allen Honig." } },
     "path": "/hive",
     "icon": "hexagon",
+    "picture": "/game-icons/hive.svg",
     "cover": "/covers/hive.webp",
-    "coverLight": "/covers/hive-light.webp",
-    "coverShift": 40
+    "coverLight": "/covers/hive-light.webp"
   },
   {
     "id": "jewels",
@@ -41,6 +43,7 @@
     "i18n": { "de": { "description": "Tausche und drehe funkelnde Juwelen, bringe drei in eine Reihe und löse Kettenreaktionen aus. Level, Rätsel und vier Modi.", "short": "Drei in eine Reihe, dann läuft die Kettenreaktion." } },
     "path": "/jewels",
     "icon": "gem",
+    "picture": "/game-icons/jewels.svg",
     "cover": "/covers/jewels.webp",
     "coverLight": "/covers/jewels-light.webp",
     "beta": true
@@ -53,6 +56,7 @@
     "i18n": { "de": { "description": "Schiebe jeden Block aus dem Feld, durch einen Ausgang in seiner Farbe. Achte darauf, wer zuerst muss!", "short": "Schiebe jeden Block durch seinen Ausgang." } },
     "path": "/escape",
     "icon": "door-open",
+    "picture": "/game-icons/escape.svg",
     "cover": "/covers/escape.webp",
     "coverLight": "/covers/escape-light.webp",
     "beta": true

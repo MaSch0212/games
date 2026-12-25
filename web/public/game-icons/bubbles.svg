@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<radialGradient id="bubbles-bg" cx=".3" cy=".15" r="1.05"><stop offset="0" stop-color="#a5e8ff"/><stop offset="1" stop-color="#1583e0"/></radialGradient>
+<radialGradient id="bubbles-red" cx=".34" cy=".3" r=".75"><stop offset="0" stop-color="#ffb9c0"/><stop offset=".45" stop-color="#f04a5e"/><stop offset="1" stop-color="#a81f38"/></radialGradient>
+<radialGradient id="bubbles-gold" cx=".34" cy=".3" r=".75"><stop offset="0" stop-color="#fff3c4"/><stop offset=".45" stop-color="#ffc23f"/><stop offset="1" stop-color="#d07c10"/></radialGradient>
+<radialGradient id="bubbles-green" cx=".3" cy=".35" r=".8"><stop offset="0" stop-color="#e4ffb0"/><stop offset=".45" stop-color="#8bd935"/><stop offset="1" stop-color="#3f8a14"/></radialGradient>
+</defs>
+<path fill="url(#bubbles-bg)" d="M0 0h256v256H0z"/>
+<g fill="#0a4f96" opacity=".35"><circle cx="83" cy="112" r="62"/><circle cx="133" cy="192" r="58"/></g>
+<circle cx="77" cy="102" r="54" fill="url(#bubbles-red)" stroke="#5c0f22" stroke-width="10"/>
+<circle cx="128" cy="182" r="54" fill="url(#bubbles-gold)" stroke="#6b3503" stroke-width="10"/>
+<g fill="#fff"><ellipse cx="58" cy="80" rx="20" ry="12" transform="rotate(-38 58 80)" opacity=".92"/><ellipse cx="109" cy="160" rx="20" ry="12" transform="rotate(-38 109 160)" opacity=".92"/><circle cx="154" cy="209" r="6" opacity=".6"/></g>
+<path d="M170 41a50 50 0 1 0 58 65l-22-7 5-20-21 1 4-21-20 3z" fill="url(#bubbles-green)" stroke="#1d5a10" stroke-width="10" stroke-linejoin="round"/>
+<ellipse cx="152" cy="72" rx="9" ry="14" transform="rotate(32 152 72)" fill="#fff" opacity=".92"/>
+<path d="m202 66 14-14M186 48l6-18M219 82l18-6" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
+<g fill="#a2ea4c" stroke="#1d5a10" stroke-width="8"><circle cx="229" cy="41" r="13"/><circle cx="203" cy="19" r="8"/><circle cx="243" cy="98" r="7"/></g>
+</svg>

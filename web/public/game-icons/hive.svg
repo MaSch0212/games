@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<defs>
+<radialGradient id="hive-bg" cx=".3" cy=".15" r="1.05"><stop offset="0" stop-color="#96592a"/><stop offset="1" stop-color="#3f1e0a"/></radialGradient>
+<linearGradient id="hive-wax" x2=".4" y2="1"><stop offset="0" stop-color="#fff3c8"/><stop offset="1" stop-color="#e0a840"/></linearGradient>
+<radialGradient id="hive-honey" cx=".32" cy=".25" r=".9"><stop offset="0" stop-color="#ffc648"/><stop offset=".55" stop-color="#fa9d12"/><stop offset="1" stop-color="#e07406"/></radialGradient>
+<linearGradient id="hive-bee" x2=".3" y2="1"><stop offset="0" stop-color="#fff37e"/><stop offset="1" stop-color="#ffc814"/></linearGradient>
+<linearGradient id="hive-wing" x2=".5" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#bfe2f7"/></linearGradient>
+<linearGradient id="hive-drip" gradientUnits="userSpaceOnUse" x1="0" y1="194" x2="0" y2="225"><stop offset="0" stop-color="#ee8b0c"/><stop offset="1" stop-color="#ffae24"/></linearGradient>
+<clipPath id="hive-body"><ellipse rx="54" ry="41"/></clipPath>
+</defs>
+<path fill="url(#hive-bg)" d="M0 0h256v256H0z"/>
+<path d="M22 142 73 54h102l51 88-51 88H73z" transform="translate(5 8)" fill="#1d0c02" opacity=".5"/>
+<path d="M22 134 73 46h102l51 88-51 88H73z" fill="url(#hive-wax)" stroke="#2c1303" stroke-width="10" stroke-linejoin="round"/>
+<path d="m42 134 41-71h82l41 71-41 71H83z" fill="url(#hive-honey)" stroke="#8a4706" stroke-width="5" stroke-linejoin="round"/>
+<path d="M84 198h50v21c0 15-20 15-20 1 0-7-9-7-9 0v14c0 15-21 15-21 0z" fill="url(#hive-drip)" stroke="#8a4706" stroke-width="5" stroke-linejoin="round"/>
+<path d="M86.500 192h45v10h-45z" fill="url(#hive-drip)"/>
+<path d="M93 206v24" stroke="#ffe08a" stroke-width="6" stroke-linecap="round"/>
+<path d="m57 134 32-56h22" fill="none" stroke="#fff3c4" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+<g transform="translate(151 122) rotate(-14)" stroke="#2c1303" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-7-32C-46-58-46-104-20-102 6-100 10-60 4-32z" fill="url(#hive-wing)" stroke-width="9"/>
+<path d="M4-32C2-70 24-104 46-93 66-80 44-46 17-28z" fill="url(#hive-wing)" stroke-width="9"/>
+<path d="m-52 0-16 7 17 8z" fill="#2c1303" stroke-width="8"/>
+<ellipse rx="54" ry="41" fill="url(#hive-bee)" stroke-width="11"/>
+<path clip-path="url(#hive-body)" d="M-25-46q-10 46 0 92M5-46q-10 46 0 92" fill="none" stroke-width="15"/>
+<ellipse cx="30" cy="-6" rx="7.500" ry="9.500" fill="#2c1303" stroke="none"/><circle cx="32.500" cy="-10" r="3.500" fill="#fff" stroke="none"/>
+<path d="M29 14q8 7 13-1" fill="none" stroke-width="5"/>
+<path d="M32-36q5-18 19-17M42-29q11-12 23-7" fill="none" stroke-width="6"/>
+</g>
+</svg>
