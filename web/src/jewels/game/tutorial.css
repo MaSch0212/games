@@ -1,0 +1,6 @@
+/* The scenes of Jewels' help (HelpDialog.tsx); the viewer is shared (shared/HelpBook.tsx). */
+.jewels-tut-stage { display: flex; align-items: center; justify-content: center; overflow: hidden; margin: 8px 0; }
+/* the controls: what to do, and how */
+.jewels-tut-controls { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 20px; margin: 0; max-width: 40ch; }
+.jewels-tut-controls dt { color: var(--ui-accent-text); font-weight: 700; }
+.jewels-tut-controls dd { margin: 0; }

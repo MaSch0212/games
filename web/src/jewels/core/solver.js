@@ -104,6 +104,12 @@ function eye(L, st) {
   };
 }
 
+/** A move that lines something up, to show a player who sees none; null when there is none. */
+export function tip(L, st) {
+  const moves = movesOf(L, st, !L.turn); // (every turn is allowed, a swap only when it lines something up)
+  return (L.turn ? moves.find((m) => play(L, st, m).steps.length) : moves[0]) ?? null;
+}
+
 /** Plays a list of moves; null when one of them is not allowed. */
 export function replay(L, moves) {
   let st = initialState(L);

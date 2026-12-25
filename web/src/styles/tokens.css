@@ -70,8 +70,8 @@
   --ui-medal-none-1: #394158; --ui-medal-none-2: #262c3e; --ui-medal-none-edge: #171b27; --ui-medal-none-ink: #98a2ba; --ui-medal-none-line: #66718d;
 
   --ui-beta-top: #8452e8; --ui-beta-bottom: #7045d6; /* the ribbon of a game in beta, with --ui-on-danger */
-  --ui-game-crates: #ffb547; --ui-game-bubbles: #5fd0ff; --ui-game-hive: #ffc93d; /* a game's icon beside the others' */
-  --ui-ring-crates: var(--ui-accent); --ui-ring-bubbles: #5fd0ff; --ui-ring-hive: #ffc93d; /* the ring round it that fills: as bright in both, never text */
+  --ui-game-crates: #ffb547; --ui-game-bubbles: #5fd0ff; --ui-game-hive: #ffc93d; --ui-game-jewels: #ff8fb8; /* a game's icon beside the others' */
+  --ui-ring-crates: var(--ui-accent); --ui-ring-bubbles: #5fd0ff; --ui-ring-hive: #ffc93d; --ui-ring-jewels: #ff6fa3; /* the ring round it that fills: as bright in both, never text */
   --ui-knob-top: #ffffff; --ui-knob-bottom: #dfe5f3; /* a switch's knob, on or off */
   --ui-figure: #7d87a0; --ui-figure-line: #7d87a0; /* a small drawing of a screen that is not chosen */
 
@@ -144,7 +144,7 @@
   --ui-crown: #b87400;
   --ui-medal-none-1: #ffffff; --ui-medal-none-2: #f0f2f6; --ui-medal-none-edge: #b9c2d4; --ui-medal-none-ink: #5a6275; --ui-medal-none-line: #8a94a8;
 
-  --ui-game-crates: #a05500; --ui-game-bubbles: #1668a3; --ui-game-hive: #b87400;
+  --ui-game-crates: #a05500; --ui-game-bubbles: #1668a3; --ui-game-hive: #b87400; --ui-game-jewels: #b81e5a;
   --ui-figure: #9aa6bd; --ui-figure-line: #7b859b;
 
   --ui-shadow: 0 8px 16px rgba(20, 30, 60, 0.15);

@@ -33,6 +33,11 @@ import { HolidayGamePage as HiveHolidayGamePage } from './hive/game/HolidayGameP
 import { LegacyGamePage as HiveLegacyGamePage } from './hive/game/LegacyGamePage';
 import { EditorPage as HiveEditorPage } from './hive/editor/EditorPage';
 import { OwnGamePage as HiveOwnPage, SharedGamePage as HiveSharedPage } from './hive/game/WorkshopGamePage';
+import { HubPage as JewelsHubPage } from './jewels/ui/HubPage';
+import { GamePage as JewelsGamePage } from './jewels/game/GamePage';
+import { DailyGamePage as JewelsDailyPage } from './jewels/game/DailyGamePage';
+import { HolidayGamePage as JewelsHolidayPage } from './jewels/game/HolidayGamePage';
+import { EndlessGamePage as JewelsEndlessPage } from './jewels/game/EndlessGamePage';
 import './styles/base.css';
 import './styles/tokens.css';
 
@@ -87,6 +92,11 @@ export function App() {
         <Route path="/hive/editor/:id?" component={HiveEditorPage} />
         <Route path="/hive/mine/:id" component={HiveOwnPage} />
         <Route path="/hive/shared/:id" component={HiveSharedPage} />
+        <Route path="/jewels" component={JewelsHubPage} />
+        <Route path="/jewels/level/:n" component={JewelsGamePage} />
+        <Route path="/jewels/daily/:date" component={JewelsDailyPage} />
+        <Route path="/jewels/holiday/:id" component={JewelsHolidayPage} />
+        <Route path="/jewels/endless/:id" component={JewelsEndlessPage} />
         {HiveTryPage && <Route path={['/hive/try', '/hive/try/:n']} component={HiveTryPage} />}
         {UiPage && <Route path="/dev/ui" component={UiPage} />}
         <Route path="*" component={() => <Navigate href="/" />} />

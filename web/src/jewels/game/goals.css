@@ -1,0 +1,14 @@
+/* The goals and the points: side by side on a phone, below each other where the bar or a column has the height. */
+.jewels-status { display: flex; align-items: center; gap: 8px; }
+.jewels-status > .ui-star-meter { flex: 1; min-width: 120px; }
+:is([data-play="phone-side"], [data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .jewels-status { flex-direction: column; align-items: stretch; gap: 6px; }
+:is([data-play="phone-side"], [data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]) .jewels-status > .ui-star-meter { flex: none; }
+[data-play="desktop"] .ui-play-meter .jewels-status .ui-star-meter { height: 30px; }
+
+.jewels-goals { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.jewels-goal { display: flex; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; min-height: 32px; min-width: 56px; padding: 0 9px 0 6px; border: 1px solid var(--ui-line); border-radius: 16px; background: linear-gradient(var(--ui-values-top), var(--ui-values-bottom)); color: var(--ui-text); font-size: 17px; font-variant-numeric: tabular-nums; line-height: 1; }
+.jewels-goal b { font-weight: 700; }
+.jewels-goal-sign { width: 24px; height: 24px; flex: none; }
+svg.jewels-goal-sign { width: 19px; height: 19px; color: var(--ui-accent-text); }
+.jewels-goal-done { border-color: var(--ui-ok-text); color: var(--ui-ok-text); }
+.jewels-goal-done > svg:last-child { width: 20px; height: 20px; }

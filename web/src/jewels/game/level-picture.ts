@@ -3,10 +3,10 @@ import { EMPTY, GAP } from '../core/cells.js';
 import { initialState, loadLevel } from '../core/engine.js';
 import { theme } from '../../shared/theme';
 import type { JewelLevel } from '../levels';
-import { paintCell } from './jewel-art.js';
+import { ICE, paintCell, paintIce } from './jewel-art.js';
 
 const cache = new Map<string, string>();
-const WELL = { dark: ['#1b2030', '#d5efff'], light: ['#dfe5f0', '#7fc4ea'] };
+const WELL = { dark: '#1b2030', light: '#dfe5f0' };
 
 export function levelPicture(l: JewelLevel, width: number): string {
   const key = `${l.id}:${width}:${theme()}:${l.rows.join('')}`;
@@ -21,8 +21,9 @@ export function levelPicture(l: JewelLevel, width: number): string {
   st.cells.forEach((v, i) => {
     if (v === GAP) return;
     const x = i % L.cols, y = Math.floor(i / L.cols);
-    g.fillStyle = WELL[theme()][st.frost[i] ? 1 : 0]!;
+    g.fillStyle = WELL[theme()];
     g.beginPath(); g.roundRect(x + 0.03, y + 0.03, 0.94, 0.94, 0.2); g.fill();
+    if (st.frost[i]) paintIce(g, x, y, st.frost[i]!, ICE[theme()]);
     if (v === EMPTY) return;
     g.save(); g.translate(x + 0.5, y + 0.5); g.scale(0.39, 0.39); paintCell(g, v); g.restore();
   });

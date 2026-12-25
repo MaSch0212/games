@@ -1,0 +1,38 @@
+// Jewels in the shared overview (shared/hub/game.ts).
+import { testing } from '../../crates/state/testing';
+import { now } from '../../shared/holiday';
+import type { HubGame } from '../../shared/hub/game';
+import { HolidayCard } from '../../shared/hub/Holidays';
+import { kept } from '../../shared/play/kept';
+import { HELP_FEATURES } from '../game/features';
+import { HelpDialog } from '../game/HelpDialog';
+import { levelPicture } from '../game/level-picture';
+import { t, tr } from '../i18n';
+import { LEVELS } from '../levels';
+import { localToday } from '../../crates/state/daily';
+import { refreshDaily, streak, todaysDaily } from '../state/daily';
+import { missing } from '../state/filters';
+import { save } from '../state/save';
+import { challenges } from './challenges';
+import { endless } from './endless';
+import { holidays } from './holidays';
+
+const play = kept('jewels');
+
+export const jewels: HubGame = {
+  id: 'jewels', title: t('title'), mark: t('beta'), path: '/jewels',
+  badges: { first: t('flawless'), second: t('optimal'), notFirst: t('hubNotFlawless'), whyFirst: t('hubWhyFlawless'), notSecond: t('hubNotOptimal'), whySecond: t('hubWhyOptimal'), goSecond: t('hubGoOptimal') },
+  done: save.isDone,
+  result: (l) => (save.isDone(l) ? { stars: save.starsOf(l), first: save.flawless(l.id), second: save.optimal(l.id) } : null),
+  tier: (l) => ({ tier: l.tier, name: tr('label.', l.label) }),
+  inPlay: (l) => play.has(l.id),
+  picture: (l) => levelPicture(l, 280),
+  missing,
+  levels: () => ({ list: () => LEVELS, state: () => 'ok', retry: () => {}, playable: (i) => testing() || save.isPlayable(LEVELS, i), next: () => save.nextUp(LEVELS) }),
+  season: () => <HolidayCard game={jewels} holidays={holidays} />,
+  today: () => { const today = localToday(now()), l = todaysDaily(today); return l && { waiting: !save.isDone(l), solved: save.isDone(l), days: streak(save.onTime, today) }; },
+  refresh: () => void refreshDaily(),
+  challenges, endless, workshop: [],
+  // the basics and everything met so far (in testing mode, all of it)
+  help: (close) => <HelpDialog basics feats={HELP_FEATURES.filter((f) => testing() || save.seen(f))} review onClose={close} />,
+};
