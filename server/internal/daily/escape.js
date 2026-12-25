@@ -1734,10 +1734,12 @@ var gen = (function(exports) {
 		tier: g.rating.tier,
 		features: g.rating.features
 	});
-	/** The level without extras that do nothing, when it stays of its tier: { level, rating, par, exact } as generate. */
-	function tidy(g, tier, features) {
+	/** The level without extras that do nothing (but for those in `keep`), when it stays of its tier: { level, rating, par, exact } as generate. */
+	function tidy(g, tier, features, keep) {
 		let best = g;
-		for (const f of idle(g.level, { par: g.par }, features, 15e4)) {
+		const useless = idle(g.level, { par: g.par }, features, 15e4);
+		for (const f of useless) {
+			if (keep.includes(f)) continue;
 			const level = without(best.level, f), B = level && compile(level);
 			if (!B || B.errors) continue;
 			const r = solve(B, void 0, { maxStates: 15e4 });
@@ -1753,7 +1755,7 @@ var gen = (function(exports) {
 		}
 		return {
 			...best,
-			exact: best.rating.tier === tier
+			exact: best.rating.tier === tier && !useless.some((f) => keep.includes(f))
 		};
 	}
 	/**
@@ -1784,7 +1786,7 @@ var gen = (function(exports) {
 				...rest
 			});
 			if (!g) continue;
-			if (!g.exact) g = tidy(g, tier, f);
+			if (!g.exact) g = tidy(g, tier, f, features ?? (pick && f.length === 1 ? f : []));
 			if (!best || g.exact && !best.exact || g.exact === best.exact && g.off < best.off) best = g;
 			if (best.exact) break;
 		}

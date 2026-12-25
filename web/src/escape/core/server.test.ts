@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { addDays } from '../../crates/core/dates.js';
 import { compile } from './board.js';
+import { makeLevel } from './level.js';
 import { DAY_TIERS, generateEscapeDaily, generateEscapeHoliday, THEMES, weekTheme } from './server.js';
 import { solve } from './solver.js';
 
@@ -25,6 +26,13 @@ test('a day’s challenge has its date, its weekday’s tier and the week’s ex
     expect(solve(compile(l)).par).toBe(l.par);
   }
 }, 60000);
+
+test('a level asked for with an extra has it, however short the time', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const l = makeLevel({ tier: 3, features: ['count'], seed, timeMs: 700, maxStates: 20000 });
+    if (l) expect([seed, l.features]).toEqual([seed, ['count']]);
+  }
+}, 30000);
 
 test('a holiday level has the plan’s id and days', () => {
   const l = generateEscapeHoliday('christmas', 2026, 1, { budgetMs: 8000 })!;

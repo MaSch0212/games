@@ -15,10 +15,11 @@ import (
 // exits, in the format of web/src/escape/core/board.js.
 
 const (
-	escapeSide   = 16 // the largest field, its walls included
-	escapeBlocks = 40
-	escapeCells  = ".#1234567abcdefgtuvwxyz" // of a field, besides A to Z
-	maxEscapePar = 1000
+	escapeSide       = 16 // the largest field, its walls included
+	escapeBlocks     = 40
+	escapeBlockCells = 9
+	escapeCells      = ".#1234567abcdefgtuvwxyz" // of a field, besides A to Z
+	maxEscapePar     = 1000
 )
 
 var (
@@ -151,6 +152,48 @@ func validEscape(rows, blocks, kinds, exits []string) bool {
 	return true
 }
 
+// playable tells what a draft may still lack: a coloured block, and every block in one piece of at most 9 cells on the
+// floor, inside the walls. l is valid.
+func (l EscapeLevel) playable() bool {
+	w := len(l.Rows[0])
+	cells := map[byte][]int{}
+	for y, row := range l.Rows {
+		for x := range w {
+			floor := row[x] == '.' || (row[x] >= 'a' && row[x] <= 'z')
+			if floor && (x == 0 || y == 0 || x == w-1 || y == len(l.Rows)-1) {
+				return false
+			}
+			if b := l.Blocks[y][x]; b != '.' {
+				if !floor {
+					return false
+				}
+				cells[b] = append(cells[b], y*w+x)
+			}
+		}
+	}
+	coloured := false
+	for _, k := range l.Kinds {
+		if own := cells[k[0]]; len(own) == 0 || len(own) > escapeBlockCells || !connected(own, w) {
+			return false
+		}
+		coloured = coloured || k[1] != '0'
+	}
+	return coloured
+}
+
+// connected: whether the cells, none of them at the edge of the w wide grid, are one piece.
+func connected(cells []int, w int) bool {
+	seen := []int{cells[0]}
+	for i := 0; i < len(seen); i++ {
+		for _, d := range []int{-w, -1, 1, w} {
+			if c := seen[i] + d; slices.Contains(cells, c) && !slices.Contains(seen, c) {
+				seen = append(seen, c)
+			}
+		}
+	}
+	return len(seen) == len(cells)
+}
+
 func (l EscapeLevel) valid() bool {
 	return uuid.MatchString(l.ID) && validEscape(l.Rows, l.Blocks, l.Kinds, l.Exits) && l.UpdatedAt > 0
 }
@@ -191,7 +234,7 @@ func MineEscape(ctx context.Context, d *sql.DB, user int64) ([]EscapeLevel, erro
 // PublishEscape is Publish for Escape: the level must have a solution and is published only once; publishing the
 // same layout again changes nothing.
 func PublishEscape(ctx context.Context, d *sql.DB, user int64, l EscapeLevel) (EscapeLevel, error) {
-	if !l.valid() {
+	if !l.valid() || !l.playable() {
 		return EscapeLevel{}, ErrInvalid
 	}
 	if !l.Check.solvable() {
