@@ -1,4 +1,4 @@
-// A play area in the frame, without a game: /dev/ui?play. More: ?pad (arrow buttons), ?name=…, ?tools=3, ?left, ?won=1..3 (&tip), ?lost, ?under (the board
+// A play area in the frame, without a game: /dev/ui?play. More: ?pad (arrow buttons), ?name=…, ?tools=3, ?left, ?won=1..3 (&tip), ?lost, ?points (a star meter), ?under (the board
 // under everything, with a clock that pauses), ?load=wait|failed|gone (PlayLoad).
 import { useSearchParams } from '@solidjs/router';
 import { createSignal, Show } from 'solid-js';
@@ -11,6 +11,7 @@ import { Gone, PlayLoad } from '../play/PlayLoad';
 import type { PlayMenu } from '../play/PlayMenu';
 import { OverLevel, type LevelPage } from '../play/OverLevel';
 import { ArrowPad } from '../play/ArrowPad';
+import { StarMeter } from '../play/StarMeter';
 import { ToolBubble } from '../play/ToolBubble';
 import { LostCard } from '../play/LostCard';
 import { WinDialog } from '../play/WinDialog';
@@ -23,7 +24,7 @@ type Menu = Parameters<typeof PlayMenu>[0];
 
 export function PlayExample() {
   usePageClass('game', 'Play area');
-  const [q] = useSearchParams<{ pad?: string; name?: string; tools?: string; left?: string; moves?: string; won?: string; tip?: string; run?: string; lost?: string; under?: string; load?: string }>();
+  const [q] = useSearchParams<{ pad?: string; name?: string; tools?: string; left?: string; moves?: string; won?: string; tip?: string; run?: string; lost?: string; under?: string; load?: string; points?: string }>();
   if (q.left !== undefined) setLeftHanded(q.left !== '0');
   const [open, setOpen] = createSignal(false), [over, setOver] = createSignal<LevelPage | null>(null), [note, setNote] = createSignal(false), [tip, setTip] = createSignal<HTMLElement>();
   const others = { ...useOthers(() => null, { result: (r) => `${r.moves} moves`, badges: ['Flawless', 'Optimal'] }), results: () => ({ par: 64, solved: 23, me: entries[3], entries }) };
@@ -38,6 +39,7 @@ export function PlayExample() {
       values={<Show when={q.under === undefined} fallback={<><Value value="1" usual="19" /><Value value="0:42" usual="59:59" sub="/ 1:05" label="Time" onClick={() => setOpen(true)} /></>}><Value name="Moves" value={q.moves ?? '3'} usual="999" /></Show>}
       bar={<Tool icon="rotate-ccw" name="Restart" keys="R" />}
       tools={<><Show when={q.tools === '3'}><Tool icon="magnet" name="Pull" count={2} keys="P" /></Show><Tool icon="lightbulb" name="Tip" count={1} keys="T" ref={setTip} pressed={note()} ring={note() ? 'gold' : undefined} onClick={() => setNote((v) => !v)} /><Tool icon="undo-2" name="Undo" keys="Z" kind="gold" /></>}
+      meter={q.points === undefined ? undefined : <StarMeter value={Number(q.points) || 0} marks={[1000, 2000, 3000]} label="Points" />}
       pad={q.pad === undefined ? undefined : <ArrowPad onStep={() => {}} />}>
       <div class="ui-example-board" />
       <Show when={note()}><ToolBubble anchor={tip()} icon="lightbulb" kind="tip" onClose={() => setNote(false)}>Follow the arrow to the next important move.</ToolBubble></Show>

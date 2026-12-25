@@ -5,7 +5,7 @@ import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
 import { shoot, swapped } from '../core/engine.js';
 import { createRenderer, reducedMotion } from './renderer.js';
 import { t } from '../i18n';
-import { StarMeter } from './StarMeter';
+import { StarMeter } from '../../shared/play/StarMeter';
 import { aimAt, cellOf, METER, SCENES, sceneLevel } from './tutorial-scenes.js';
 import './tutorial.css';
 
@@ -66,7 +66,7 @@ export function TutorialScene(props: { id: string; active: () => boolean }) {
   return (
     <>
       <Show when={props.id === 'stars'}>
-        <StarMeter value={points()} one={METER.one} two={METER.two} three={METER.three} label={t('points')} />
+        <StarMeter value={points()} marks={[METER.one, METER.two, METER.three]} label={t('points')} />
       </Show>
       <div ref={stage} class="bubbles-tut-stage" aria-hidden="true"><canvas ref={canvas} /></div>
     </>

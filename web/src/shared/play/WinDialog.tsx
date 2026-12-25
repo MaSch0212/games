@@ -44,7 +44,7 @@ export type WinProps = {
   /** in the place of how others did (a link to the leaderboard) */
   line?: JSX.Element;
   rate?: JSX.Element;
-  confetti: 'crate' | 'bubble' | 'honey';
+  confetti: 'crate' | 'bubble' | 'honey' | 'jewel';
   pim?: Pick<PimProps, 'hat' | 'outfit'>;
   back: BackTo;
   again: () => void;
