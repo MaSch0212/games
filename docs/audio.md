@@ -36,7 +36,7 @@ were not considered.
 | [Cozy Puzzle In-Game 2](https://opengameart.org/content/cozy-puzzle-in-game-2) | MintoDog | CC0 | Music: a Crates, Hive or Escape level |
 | [Cozy Puzzle In-Game 1](https://opengameart.org/content/cozy-puzzle-in-game-1) | MintoDog | CC0 | Music: a Bubbles or Jewels level |
 
-A loop of our own is a draft (`tools/audio/drafts/six-sides.mjs`, with five leads to choose from; before it `hive-music.mjs`), not in the app: if the app goes that way, all tracks
+A loop of our own is a draft (`tools/audio/drafts/six-sides.mjs`, with six leads to choose from; before it `hive-music.mjs`), not in the app: if the app goes that way, all tracks
 are replaced together, so they sound alike.
 
 ## Measurements

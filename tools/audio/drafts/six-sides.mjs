@@ -107,8 +107,28 @@ function line(b, notes, { tone, rise = 0.045, fall = 0.18, glide = 0.03, vibrato
   }
 }
 const partials = (p, a) => { let s = 0; for (let k = 0; k < a.length; k++) if (a[k]) s += a[k] * Math.sin((k + 1) * p); return s; };
-/** A soft synth: a rounded saw whose tone opens as it gets louder. */
-const synth = (p, e, t, f) => { let s = 0; const c = 700 + 2300 * e; for (let k = 1; k <= 8; k++) s += Math.sin(k * p) / k / (1 + (k * f / c) ** 2); return s; };
+/**
+ * A soft synth, in stereo: three saws a side, a little apart and never quite still, behind a filter that opens with each note
+ * and closes again. No glide and no vibrato, and the filter follows the note: one voice that slides and wobbles, with hardly
+ * a partial left up high, is a theremin (the owner: a UFO). rise, fall, close: seconds; tone: how far it opens.
+ */
+function poly(m, len, vel, { rise = 0.03, fall = 0.25, close = 0.35, tone = 1, hold = 0.6 } = {}) {
+  const f = freq(m), n = Math.round((len + fall * 4) * SR), out = [new Float64Array(n), new Float64Array(n)];
+  for (const x of out) for (const d of [-7, 0.5, 7.5]) {
+    const ph0 = r() * TAU, drift = r() * TAU, cents = d + human(1.2);
+    for (let p = 1; p <= 14 && f * p < 7000; p++) {
+      const w = TAU * f * 2 ** (cents / 1200) * p / SR, o = ph0 * p; let a = 0, to = 0, ph = o;
+      for (let i = 0; i < n; i++) {
+        if (i % 64 === 0) { const t = i / SR, c = 380 + 1.1 * f + tone * vel * (900 + 1.3 * f) * (0.35 + 0.65 * Math.exp(-t / close)); to = 0.3 / p ** 0.9 / Math.sqrt(1 + (f * p / c) ** 4); if (!i) a = to; }
+        a += (to - a) * 0.02;
+        ph += w * (1 + 0.0004 * Math.sin(TAU * 0.6 * i / SR + drift));
+        x[i] += a * Math.sin(ph);
+      }
+    }
+  }
+  for (const x of out) for (let i = 0; i < n; i++) { const t = i / SR; x[i] *= (1 - Math.exp(-t / rise)) * (hold + (1 - hold) * Math.exp(-t / 0.4)) * (t > len ? Math.exp(-(t - len) / fall) : 1) * Math.min(1, (n - i) / 600); }
+  return out;
+}
 /** A clarinet, low: the odd partials. */
 const reed = (p, e) => partials(p, [1, 0.05, 0.42 * (0.5 + e), 0.05, 0.2 * e, 0.03, 0.09 * e]);
 /** An electric piano: a tine that is bright when struck and round after, and goes slowly from side to side. */
@@ -159,7 +179,7 @@ const WOOD = [
 ].join(' / ');
 const bars = (s, name) => { const all = s.split('/').map((b) => b.trim().split(/\s+/).filter(Boolean).map((n) => { const [p, a, l] = n.split(':'); return [midi(p), +a, +l]; })); if (all.length !== BARS) throw new Error(`${name}: ${all.length} bars`); return all; };
 // (B an octave higher than written: the peak of the piece, a D5 when it is sung)
-const tune = bars(TUNE, 'tune').map((bar, b) => (b >= 16 && b < 24 ? bar.map(([m, ...x]) => [m + 12, ...x]) : bar)), low = bars(LOW, 'low'), wood = bars(WOOD, 'wood');
+const deep = bars(TUNE, 'tune'), tune = deep.map((bar, b) => (b >= 16 && b < 24 ? bar.map(([m, ...x]) => [m + 12, ...x]) : bar)), low = bars(LOW, 'low'), wood = bars(WOOD, 'wood');
 const timed = (all, up, vel) => all.flatMap((bar, b) => bar.map(([m, s, len]) => ({ t: b * BAR + s * E8 + human(0.006), m: m + up, len: len * E8, v: vel(b, s) }))).map((n, i, a) => { const next = a[i + 1]; return next && next.t - n.t - n.len < 0.05 ? { ...n, len: next.t - n.t } : n; });
 /** How far the pad is open, in Hz: breathes over eight bars, widest at the end of B and in the last part. */
 const open = (t) => { const b = ((t / BAR) + BARS) % BARS, part = b / 8; return (part < 1 ? 900 : part < 2 ? 1350 : part < 3 ? lerp(700, 2300, (part - 2) ** 1.5) : lerp(2100, 1000, (part - 3) ** 2)) * (1 + 0.28 * Math.sin(TAU * b / 4 - 1)); };
@@ -187,20 +207,22 @@ function band() {
       if (k8 % 4 === 3) put(b, brush(), at + 4.5 * E8 + human(0.004), 0.06 * drums, { pan: 0.2, wet: 0.3 });
     }
   }
-  line(b, timed(low, 0, (bar) => (bar >= 24 ? 0.8 : 0.7)), { tone: (p, e, t, f) => synth(p, 0.45 * e, t, f), rise: 0.16, fall: 0.3, glide: 0.06, detune: 4, amp: 0.085, pan: -0.3, wet: 0.4 });
+  for (const n of timed(low, 0, (bar) => (bar >= 24 ? 0.8 : 0.7))) put(b, poly(n.m, n.len, 0.45, { rise: 0.14, fall: 0.3, close: 1, hold: 0.85 }), n.t, 0.1 * n.v, { pan: -0.3, wet: 0.4 });
   return b;
 }
 const accent = (b, s) => (s === 0 ? 0.85 : s === 3 ? 0.8 : 0.62) * (b % 8 < 4 ? 0.92 : 1) + human(0.04);
 /** Who sings the tune. Each writes into its own place, which is then set as loud beside the band as the others. */
 const LEADS = {
-  synth: (b) => line(b, timed(tune, -12, accent), { tone: synth, glide: 0.035, detune: 5, amp: 1, wet: 0.4, echo: 0.3 }),
+  // (B stays where it is written: nothing above an A4)
+  synth: (b) => { for (const n of timed(deep, -12, accent)) put(b, poly(n.m, n.len, n.v, { rise: 0.022, fall: 0.2 }), n.t, n.v, { wet: 0.35, echo: 0.22 }); },
+  pluck: (b) => { for (const n of timed(deep, -12, accent)) put(b, poly(n.m, Math.min(n.len, 0.5), n.v, { rise: 0.004, fall: 0.28, close: 0.09, tone: 1.5, hold: 0.25 }), n.t, n.v, { wet: 0.35, echo: 0.45 }); },
   tines: (b) => { for (const n of timed(tune, -12, accent)) put(b, tines(n.m, n.len, n.v), n.t, n.v, { wet: 0.32, echo: 0.28 }); },
   clarinet: (b) => line(b, timed(tune, -12, accent), { tone: reed, rise: 0.055, fall: 0.09, glide: 0.012, vibrato: 0.0025, breath: 0.22, amp: 1, pan: 0.1, wet: 0.45, echo: 0.12 }),
   kalimba: (b) => { for (const n of timed(tune, -12, accent)) put(b, kalimba(n.m, n.v), n.t, n.v, { pan: 0.12, wet: 0.38, echo: 0.42 }); },
   // hardly a tune: only its long notes, swelling like a second pad
-  quiet: (b) => line(b, timed(tune.map((bar) => bar.filter(([, , len]) => len >= 3)), -12, () => 0.7), { tone: (p, e, t, f) => synth(p, 0.35 * e, t, f), rise: 0.3, fall: 0.45, glide: 0.08, detune: 7, amp: 1, wet: 0.7, echo: 0.4 }),
+  quiet: (b) => { for (const n of timed(deep.map((bar) => bar.filter(([, , len]) => len >= 3)), -12, () => 0.7)) put(b, poly(n.m, n.len, 0.5, { rise: 0.28, fall: 0.5, close: 1.2, hold: 0.9 }), n.t, n.v, { wet: 0.7, echo: 0.35 }); },
 };
-const BESIDE = { synth: -4.5, tines: -4, clarinet: -4.5, kalimba: -5, quiet: -8 }; // dB against the band
+const BESIDE = { synth: -4.5, pluck: -5, tines: -4, clarinet: -4.5, kalimba: -5, quiet: -8 }; // dB against the band
 
 // ---- the room and the echo ---- the loop goes through twice and the second time is kept
 function room([inL, inR], t60 = 1.9, dark = 0.24) {
