@@ -159,7 +159,7 @@ export function Arcade(props: { mode: Mode }) {
   const closeHelp = () => { for (const f of [mode, ...help()!.feats]) save.markSeen(f); setHelp(null); };
 
   onMount(() => {
-    setMusic('bubbles');
+    setMusic(zen ? 'jewels-zen' : rush ? 'jewels-rush' : 'jewels');
     renderer = createRenderer(canvas, stage, run().L, board.opts);
     renderer.load(run().state);
     createEffect(on(leftHanded, () => renderer!.dress(), { defer: true }));

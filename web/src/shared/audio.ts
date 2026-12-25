@@ -8,7 +8,8 @@
 // and nothing plays before (no error, no queue). Effects are small MP3 files, all loaded at that moment and played from
 // memory with Web Audio, so they come at once and may overlap. Music is a looping <audio> per track, fetched whole first
 // (so the service worker can keep it for offline play), routed through Web Audio for its volume (iOS ignores an audio
-// element's own volume) and crossfaded when the page changes to another track. While the page is hidden nothing plays.
+// element's own volume) and crossfaded when the page changes to another track. Each track goes on where it left off, also
+// after a reload, so nobody hears the same beginning with every level. While the page is hidden nothing plays.
 //
 // A muted phone stays silent: a page cannot read the ringer switch, but it can ask for an "ambient" audio session
 // (navigator.audioSession, Safari 16.4 and later), which iOS silences with the switch, as it does a game app's sounds,
@@ -17,7 +18,16 @@ import { createSignal } from 'solid-js';
 
 export type Channel = 'sfx' | 'music';
 export type Prefs = Record<Channel, { on: boolean; volume: number }>;
-export type Track = 'menu' | 'crates' | 'bubbles';
+/**
+ * The music: a tune for every place, and its file in audio/music/. A changed file needs a new name: the service worker
+ * keeps what it has played and never asks for it again (vite.config.ts).
+ */
+export const MUSIC = {
+  menu: 'front-door', crates: 'night-shift', hive: 'six-sides', escape: 'way-out',
+  bubbles: 'up-they-go', 'bubbles-zen': 'up-they-go-zen', 'bubbles-rush': 'up-they-go-rush',
+  jewels: 'facets', 'jewels-zen': 'facets-zen', 'jewels-rush': 'facets-rush',
+} as const;
+export type Track = keyof typeof MUSIC;
 export type Jingle = 'win' | 'lose';
 /** Every effect there is. What each is for: shared/dev/sounds-used.ts, shown on /dev/sounds. */
 export const SFX = [
@@ -48,7 +58,7 @@ const LEVEL: Partial<Record<Sfx, number>> = { step: 0.3, bounce: 0.35, tap: 0.6,
  * many semitones up, and their pitch does not vary: they would be out of tune. The others are knocks, drops and pops.
  */
 const TUNED: ReadonlySet<Sfx> = new Set<Sfx>(['tap', 'choose', 'on', 'off', 'open', 'close', 'slide', 'found', 'undo', 'restart', 'tip', 'stuck', 'target', 'pickup', 'honey', 'match', 'prism', 'bonus', 'star']);
-const KEY_OF: Record<Track, number> = { menu: 0, crates: 1, bubbles: 2 };
+const KEY_OF: Record<Track, number> = { menu: 0, crates: 1, hive: -2, escape: 0, bubbles: 2, 'bubbles-zen': 2, 'bubbles-rush': 2, jewels: -1, 'jewels-zen': -1, 'jewels-rush': -1 };
 /** The rate that brings a note into the key of the music playing. */
 const inKey = () => 2 ** ((current ? KEY_OF[current] : 0) / 12);
 /** The rate of the k-th of n notes that climb the five notes of the key, at most an octave and a third: a row of any length stays in tune. */
@@ -274,6 +284,29 @@ let wanted: Track | null = null;
 let current: Track | null = null;
 const FADE = 1.2; // s
 
+// Where each track goes on, in seconds: kept on the device, so a reload or the next visit does not start it over.
+const PLACES_KEY = 'games.musicAt';
+function places(): Partial<Record<Track, number>> {
+  try {
+    const s = JSON.parse(localStorage.getItem(PLACES_KEY) ?? 'null');
+    return s && typeof s === 'object' && !Array.isArray(s) ? s : {};
+  } catch { return {}; }
+}
+/** Keeps the place of a track that has played (one still loading keeps its old one). */
+function keepPlace(t: Track) {
+  const at = players.get(t)?.el.currentTime;
+  if (!at) return;
+  try { localStorage.setItem(PLACES_KEY, JSON.stringify({ ...places(), [t]: Math.round(at) })); } catch { /* storage unavailable */ }
+}
+
+function fadeIn(p: Player) {
+  const t = ctx!.currentTime;
+  p.gain.gain.cancelScheduledValues(t);
+  p.gain.gain.setValueAtTime(p.gain.gain.value, t);
+  p.gain.gain.linearRampToValueAtTime(1, t + FADE);
+  void p.el.play().catch(() => { /* not allowed yet */ });
+}
+
 /** The music for the page shown: the menus' track or a game's; null for none. Changes with a crossfade. */
 export function setMusic(t: Track | null) {
   wanted = t;
@@ -292,10 +325,15 @@ function player(t: Track): Player {
   p = { el, gain };
   players.set(t, p);
   // the whole file first: an <audio> asks for ranges, which the service worker cannot keep for offline play
-  void fetch(`/audio/music/${t}.mp3`).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => {
+  void fetch(`/audio/music/${MUSIC[t]}.mp3`).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => {
     p!.url = URL.createObjectURL(b);
+    // to its place before it is heard, and faded in only then: it may be in the middle of the song
+    p!.el.addEventListener('loadedmetadata', () => {
+      const at = Number(places()[t]);
+      if (at > 0 && at < p!.el.duration) p!.el.currentTime = at;
+      if (current === t) fadeIn(p!);
+    }, { once: true });
     p!.el.src = p!.url;
-    if (current === t) void p!.el.play().catch(() => { /* not allowed yet */ });
   }).catch(() => { players.delete(t); if (current === t) current = null; });
   return p;
 }
@@ -306,6 +344,7 @@ function syncMusic() {
   if (want === current) return;
   const t = ctx.currentTime;
   if (current) {
+    keepPlace(current);
     const old = players.get(current);
     if (old) {
       old.gain.gain.cancelScheduledValues(t);
@@ -318,10 +357,7 @@ function syncMusic() {
   current = want;
   if (want) {
     const p = player(want);
-    p.gain.gain.cancelScheduledValues(t);
-    p.gain.gain.setValueAtTime(p.gain.gain.value, t);
-    p.gain.gain.linearRampToValueAtTime(1, t + FADE);
-    if (p.el.src) void p.el.play().catch(() => { /* not allowed yet */ });
+    if (p.el.readyState) fadeIn(p); // else once it is loaded
   }
 }
 
@@ -354,10 +390,12 @@ export function watchAudio() {
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
     if (document.hidden) {
+      if (current) keepPlace(current);
       for (const [t, p] of players) { p.el.pause(); p.gain.gain.cancelScheduledValues(0); p.gain.gain.value = 0; if (t === current) current = null; }
       void ctx.suspend();
     } else void ctx.resume().then(syncMusic, () => { /* needs a touch again: unlock() does it */ });
   });
+  window.addEventListener('pagehide', () => { if (current) keepPlace(current); }); // a reload
   document.addEventListener('click', uiClick, { capture: true });
 }
 

@@ -1,7 +1,7 @@
 // Every sound of the app to listen to, and where it is used (docs/audio.md). Development only: App.tsx leaves the route
 // out of a production build. The words are in sounds-used.ts, the lines of code are read from the source.
 import { createMemo, createSignal, For, Show } from 'solid-js';
-import { audioPrefs, jingle, setMusic, sfx, SFX, takesOf, type Jingle, type Sfx, type Track } from '../audio';
+import { audioPrefs, jingle, MUSIC, setMusic, sfx, SFX, takesOf, type Jingle, type Sfx, type Track } from '../audio';
 import { BackButton } from '../page/BackButton';
 import { Button } from '../ui/Button';
 import { Choice } from '../ui/Choice';
@@ -57,7 +57,7 @@ export default function SoundsPage() {
       <div class="ui-sounds-set">
         <VolumeRow channel="sfx" icon="volume-2" label="Sound effects" />
         <VolumeRow channel="music" icon="music" label="Music" />
-        <Choice label="Music" value={track()} onChange={(t) => { setTrack(t); setMusic(t === 'off' ? null : t); }}
+        <Choice label="Music" columns={3} value={track()} onChange={(t) => { setTrack(t); setMusic(t === 'off' ? null : t); }}
           options={[{ id: 'off' as const, name: 'No music' }, ...(Object.keys(MUSIC_USED) as Track[]).map((id) => ({ id, name: MUSIC_USED[id].name }))]} />
         <Choice label="Used in" value={area()} onChange={setArea} options={AREAS.map((id) => ({ id, name: id === 'all' ? 'All' : id }))} />
       </div>
@@ -76,7 +76,7 @@ export default function SoundsPage() {
         )}</For>
         <For each={(Object.keys(MUSIC_USED) as Track[]).filter((t) => shown(MUSIC_USED[t].uses))}>{(t) => (
           <section class="ui-card ui-sounds-one" aria-label={`Music: ${MUSIC_USED[t].name}`}>
-            <div class="ui-sounds-head"><Button icon="music" sfx="none" label={`Play the music: ${MUSIC_USED[t].name}`} onClick={() => { setTrack(t); setMusic(t); }}>{t}</Button><span>{MUSIC_USED[t].key}<small>MintoDog</small></span></div>
+            <div class="ui-sounds-head"><Button icon="music" sfx="none" label={`Play the music: ${MUSIC_USED[t].name}`} onClick={() => { setTrack(t); setMusic(t); }}>{t}</Button><span>{MUSIC_USED[t].key}<small>{MUSIC[t]}.mp3</small></span></div>
             <Uses uses={MUSIC_USED[t].uses} />
           </section>
         )}</For>

@@ -166,7 +166,7 @@ export function Arcade(props: { mode: Mode }) {
   const closeHelp = () => { save.markSeen(mode); save.markSeen('basic'); setHelp(null); };
 
   onMount(() => {
-    setMusic('bubbles');
+    setMusic(rush ? 'bubbles-rush' : 'bubbles-zen');
     renderer = createRenderer(canvas, stage, L, rush ? { ...board.opts, follow: false, loseRow: LOSE_ROW, depth: () => depth(L, state()) } : board.opts);
     renderer.load(state());
     setAim(90);

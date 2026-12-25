@@ -1,15 +1,11 @@
 Sounds and music in this folder
 
-The sound effects and jingles (sfx/) were made from scratch for this app (tools/audio/made.mjs) and are under its own
-licence.
+The sound effects and jingles (sfx/, tools/audio/made.mjs) and the music (music/, tools/audio/music/) were made from
+scratch for this app and are under its own licence.
 
-The music (music/) is released under CC0 1.0 Universal (public domain dedication):
+The recorded instruments heard in the music (piano, electric piano, marimba, vibraphone, hand chimes, harp, ocarina and small
+percussion) are from the Versilian Community Sample Library, released under CC0 1.0 Universal (public domain dedication):
+https://github.com/sgossner/VCSL
 https://creativecommons.org/publicdomain/zero/1.0/
-It was levelled and converted to MP3 (see docs/audio.md and tools/audio/build.mjs).
 
-Music (music/): MintoDog
-  - menu.mp3     Cozy Puzzle Stage Select     https://opengameart.org/content/cozy-puzzle-stage-select
-  - crates.mp3  Cozy Puzzle In-Game 2        https://opengameart.org/content/cozy-puzzle-in-game-2
-  - bubbles.mp3  Cozy Puzzle In-Game 1        https://opengameart.org/content/cozy-puzzle-in-game-1
-
-Thank you, MintoDog.
+Thank you, Versilian Studios.

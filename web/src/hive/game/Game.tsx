@@ -354,7 +354,7 @@ export function Game(props: { def: HiveLevel; kind?: string; num: string; full?:
   };
 
   onMount(() => {
-    setMusic('crates'); // a calm track (docs/audio.md: no new files without need)
+    setMusic('hive');
     renderer = createRenderer(canvas, stage, board);
     renderer.load(play);
     if (paused()) renderer.setHidden(true, true); // a level resumed from its save opens with the curtain down

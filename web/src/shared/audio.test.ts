@@ -44,6 +44,58 @@ describe('audio settings', () => {
   });
 });
 
+describe('music', () => {
+  it('has a file for every track, and no file without one', async () => {
+    const { MUSIC } = await fresh();
+    const files = Object.keys(import.meta.glob('../../public/audio/music/*.mp3')).map((f) => f.split('/').pop()!.replace('.mp3', ''));
+    expect(files.sort()).toEqual(Object.values(MUSIC).sort());
+  });
+
+  it('goes on where each track left off, also after a reload', async () => {
+    // jsdom has neither Web Audio nor a playing <audio>: stand-ins that note what they are told
+    const made: FakeAudio[] = [];
+    class FakeAudio extends EventTarget {
+      currentTime = 0; duration = 200; readyState = 0; paused = true; loop = false; preload = ''; file = '';
+      constructor() { super(); made.push(this); }
+      set src(v: string) { this.file = v; this.readyState = 4; this.dispatchEvent(new Event('loadedmetadata')); }
+      play() { this.paused = false; return Promise.resolve(); }
+      pause() { this.paused = true; }
+    }
+    const param = () => ({ value: 0, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, setTargetAtTime() {} });
+    const node = () => ({ gain: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: (n: unknown) => n });
+    vi.stubGlobal('Audio', FakeAudio);
+    vi.stubGlobal('AudioContext', class { state = 'running'; currentTime = 0; destination = {}; createGain = node; createDynamicsCompressor = node; createMediaElementSource = node; decodeAudioData = () => Promise.resolve({}); });
+    vi.stubGlobal('fetch', (url: string) => Promise.resolve({ ok: true, blob: () => Promise.resolve(url), arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) }));
+    const real = URL.createObjectURL;
+    URL.createObjectURL = (b) => String(b);
+    try {
+      let a = await fresh();
+      a.watchAudio();
+      a.setMusic('crates');
+      document.dispatchEvent(new Event('pointerdown'));
+      await vi.waitFor(() => expect(made[0]?.paused).toBe(false));
+      expect(made[0]!.file).toBe('/audio/music/night-shift.mp3');
+      expect(made[0]!.currentTime).toBe(0); // the first time from its beginning
+      made[0]!.currentTime = 42.3;
+      a.setMusic('menu'); // out of the level
+      await vi.waitFor(() => expect(made[1]?.paused).toBe(false));
+      expect(made[1]!.currentTime).toBe(0);
+      a.setMusic('crates'); // and into the next one
+      expect(made).toHaveLength(2);
+      expect(made[0]!.currentTime).toBe(42.3);
+
+      made[0]!.currentTime = 77.8;
+      window.dispatchEvent(new Event('pagehide')); // a reload
+      made.length = 0;
+      a = await fresh();
+      a.watchAudio();
+      a.setMusic('crates');
+      document.dispatchEvent(new Event('pointerdown'));
+      await vi.waitFor(() => expect(made.some((e) => e.file.includes('night-shift') && !e.paused && e.currentTime === 78)).toBe(true));
+    } finally { URL.createObjectURL = real; vi.unstubAllGlobals(); }
+  });
+});
+
 describe('interface sounds', () => {
   const html = (s: string) => { document.body.innerHTML = s; return document.body.firstElementChild!; };
 

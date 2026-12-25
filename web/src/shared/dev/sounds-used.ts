@@ -78,8 +78,15 @@ export const JINGLES_USED: Record<Jingle, Use[]> = {
 };
 export const MUSIC_USED: Record<Track, { name: string; key: string; uses: Use[] }> = {
   menu: { name: 'Menus', key: 'F major', uses: [menus('Everywhere outside a level')] },
-  crates: { name: 'Crates', key: 'E♭ minor', uses: [crates('Every level'), hive('Every level'), escape('Every level')] },
-  bubbles: { name: 'Bubbles', key: 'G major', uses: [bubbles('Every level, Rush and Zen'), jewels('Every level and mode')] },
+  crates: { name: 'Crates', key: 'E♭ minor', uses: [crates('Every level')] },
+  bubbles: { name: 'Bubbles', key: 'C, with the notes of G major', uses: [bubbles('Every level')] },
+  'bubbles-zen': { name: 'Bubbles Zen', key: 'C, with the notes of G major', uses: [bubbles('Zen')] },
+  'bubbles-rush': { name: 'Bubbles Rush', key: 'C, with the notes of G major', uses: [bubbles('Rush')] },
+  hive: { name: 'Hive', key: 'F, with the notes of E♭ major', uses: [hive('Every level')] },
+  jewels: { name: 'Jewels', key: 'G♯ minor', uses: [jewels('Every level, and every mode but Zen and Rush')] },
+  'jewels-zen': { name: 'Jewels Zen', key: 'G♯ minor', uses: [jewels('Zen')] },
+  'jewels-rush': { name: 'Jewels Rush', key: 'G♯ minor', uses: [jewels('Rush')] },
+  escape: { name: 'Escape', key: 'D minor, opening into F major', uses: [escape('Every level')] },
 };
 
 /** A line of code that plays a sound. */

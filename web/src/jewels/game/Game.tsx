@@ -227,7 +227,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   if (back) { moves = back.moves; setState(back.state); setSeen(back.state); setHistory(back.history); setUsedUndo(back.undone); setShown(back.state.score); }
 
   onMount(() => {
-    setMusic('bubbles');
+    setMusic('jewels');
     renderer = createRenderer(canvas, stage, L, board.opts);
     renderer.load(state());
     createEffect(on(leftHanded, () => renderer!.dress(), { defer: true }));

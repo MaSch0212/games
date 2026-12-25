@@ -213,7 +213,7 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
   }
 
   onMount(() => {
-    setMusic('crates'); // a calm track (docs/audio.md: no new files without need)
+    setMusic('escape');
     renderer = createRenderer(canvas, stage, { pim, festive: true });
     createEffect(on(holiday, () => renderer?.dress(), { defer: true })); // midnight, or the switch in another tab
     renderer.load(B, session.state());

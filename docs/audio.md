@@ -14,8 +14,8 @@ realistic, gritty or retro-pixel. The sound follows that:
 
 - **Effects are a toy box**: wooden blocks and a small xylophone for the interface and Crates, soft drops for Bubbles,
   cut stones and glass for Jewels, big blocks on stone for Escape, chimes for what is earned. Short, round, a little playful. No hiss, no buzzers, nothing realistic.
-- **Music is a calm, cosy puzzle score**: one composer, one set, the same instruments (soft synth pads, piano, light
-  percussion), different tempos for the menus and each game.
+- **Music is calm electronic music for thinking**: a soft synth pulse, a warm pad and a round bass that never stand still, a
+  real piano or another recorded instrument with the tune on top, parts that come and go. One style, but every place has a tune, chords, tempo and lead of its own.
 - **The win and loss jingles are short** (about 1 s): the xylophone up to a high note over a low one, and slowly down
   again. They fade out as soon as the level is left or played again, so the next level never starts with the last one's.
 - **One loudness for every effect**; steps and bounces that happen all the time are turned down in the code, not in the
@@ -26,18 +26,13 @@ realistic, gritty or retro-pixel. The sound follows that:
 **Every effect and both jingles are made from scratch**, in code, for this app: no recordings, no source, no licence of
 others. (Until December 2026 they were from Kenney's CC0 packs; the list and why each was chosen is in this file's history.)
 
-The music is **CC0** (public domain dedication): free to use, change and publish in an MIT project hosted for free,
-with no attribution needed (it is given anyway in `LICENSE.txt`). Sounds licensed CC-BY-NC or under a store licence
-were not considered.
+**So is the music**, since December 2026: written as scores for [Strudel](https://strudel.cc) and rendered to files
+(`tools/audio/music/`). Its recorded instruments are from the Versilian Community Sample Library, **CC0** (free to use, change and
+publish, no attribution needed; given anyway in `LICENSE.txt`); the rest are Strudel's own synths. Strudel is AGPL: it is a
+tool for making the files, installed outside the app, and no part of it ships. Its other sample sets (the `gm_…` instruments among
+them) have unclear licences and are not used. Before, the music was MintoDog's (Cozy Puzzle, CC0): this file's history.
 
-| Source | Author | Licence | Used for |
-|---|---|---|---|
-| [Cozy Puzzle Stage Select](https://opengameart.org/content/cozy-puzzle-stage-select) | MintoDog | CC0 | Music: start page, overviews, settings |
-| [Cozy Puzzle In-Game 2](https://opengameart.org/content/cozy-puzzle-in-game-2) | MintoDog | CC0 | Music: a Crates, Hive or Escape level |
-| [Cozy Puzzle In-Game 1](https://opengameart.org/content/cozy-puzzle-in-game-1) | MintoDog | CC0 | Music: a Bubbles or Jewels level |
-
-A loop of our own is a draft (`tools/audio/drafts/six-sides.mjs`, with six leads to choose from; before it `hive-music.mjs`; the same piece in Strudel: `strudel/six-sides.js`, two full-length pieces beside it, `six-sides-long.js` for two pianos and the electronic `quiet-machine.js`; and in the style of the latter a tune for every place, `strudel/games/`: menu, Crates, Bubbles, Hive, Jewels, Escape, with Zen and Rush as modes of Bubbles and Jewels), not in the app: if the app goes that way, all tracks
-are replaced together, so they sound alike.
+Studies that led here, not in the app: `tools/audio/drafts/`.
 
 ## Measurements
 
@@ -48,9 +43,7 @@ draws several as one spectrogram to compare their timbre by eye (harmonic lines 
 `tools/audio/contour.mjs` traces the strongest pitch of each note.
 
 - A phone's speaker plays next to nothing below 300 Hz: what is low (bump, blast, stamp) has a part above that too.
-- Music: all MintoDog tracks are mixed alike (−11.2 to −12.1 LUFS, 1–2.4 LU range, centroid 330–480 Hz: warm, little
-  top end) and every loop is a whole number of bars (Stage Select 76.8 s = 128 beats at 100 BPM, In-Game 2 128 s = 192
-  beats at 90 BPM, In-Game 1 130.2 s = 256 beats at 118 BPM), so they loop cleanly.
+- Music: all at −20 LUFS, 3 to 5 LU range (a quiet beginning, quieter parts in between), a whole number of bars and seconds without a seam.
 
 ## The sounds
 
@@ -74,13 +67,13 @@ history (`tools/audio/drafts/menu-sets.mjs`).
 | `slide` (the effects' volume), 3 takes | One short block | A5 |
 | `found` (achievement, new outfit) | Up the chord to a high note that rings on | C5 F5 A5 C6, F6 |
 
-**In tune with the music.** Measured from the files: the menus' track is in F major, Crates' in E flat minor (the notes of
-G flat major), Bubbles' in G major. All are tuned to A = 440 Hz within 4 cents. So every note is written in F major and
-`audio.ts` moves it up one semitone over Crates' track and two over Bubbles' (`KEY_OF`). The sounds that are notes (`TUNED`) do not get
+**In tune with the music.** Every score is written with the notes of F major and moved as a whole (`shift`): menus and Escape 0
+semitones, Crates +1, Bubbles +2, Hive −2, Jewels −1. Every note of an effect is written in F major too, and
+`audio.ts` moves it by the same step as the track playing (`KEY_OF`). The sounds that are notes (`TUNED`) do not get
 the random change of pitch the others have (up to half a semitone, out of tune); takes and a little loudness vary instead.
 Played at another `rate`, a note must land on another of F, G, A, C, D: 1.122 (2 semitones up), 1.26 (4), 1.335 (5), 1.5 (7),
 2 (12), 0.749 (5 down), as fits its own notes. A row of any length climbs with `climb(k, n)`.
-A new track needs its entry in `KEY_OF`.
+A new track needs its entry in `KEY_OF`: its `shift`.
 
 ### Every level
 
@@ -168,12 +161,19 @@ Ice and frozen exits are `melt`, paint `paint`, locks `click`, a bomb `blast`.
 
 ### Music
 
-| Where | Chosen | Alternatives |
-|---|---|---|
-| Start page, overviews, settings, editor | MintoDog Cozy Puzzle Stage Select (100 BPM) | Cozy Puzzle Title (95 BPM, more of an intro) |
-| A Crates, Hive or Escape level | MintoDog Cozy Puzzle In-Game 2 (90 BPM, the calmest: for thinking) | In-Game 3 (108 BPM) |
-| A Bubbles or Jewels level | MintoDog Cozy Puzzle In-Game 1 (118 BPM, the liveliest: an action game) | In-Game 3 (108 BPM) |
-| — | — | CleytonKauffman Snow Theme (CC0, another composer, mixed 20 dB quieter, a different sound: rejected) |
+| Where | Track | Tempo | Length | Heard |
+|---|---|---|---|---|
+| Everywhere outside a level | `front-door` | 104 | 3:42 | Friendly, unhurried: electric piano, answered by the grand piano |
+| Crates | `night-shift` | 96 | 3:40 | Wooden, steady, three–three–two like pushing something: marimba, low piano, soft knocks |
+| Hive | `six-sides` | 105 (6/8) | 3:53 | Patterns of six, a hum of two low voices, harp, a dancing piano |
+| Escape | `way-out` | 112 | 3:43 | Shut in on two notes, opening part by part; notes that slip into place, an ocarina from outside. No ticking clock |
+| Bubbles, Zen, Rush | `up-they-go`, `-zen`, `-rush` | 108, 72, 140 | 3:51, 4:00, 3:39 | Bouncing in threes: vibraphone, small sounds that rise and burst. Zen: no drums, few notes. Rush: a driving beat, runs |
+| Jewels, Zen, Rush | `facets`, `-zen`, `-rush` | 120, 76, 144 | 3:44, 3:47, 3:33 | Cool and clear: hand chimes falling from note to note, wide echoes. Zen and Rush as in Bubbles; the other modes play `facets` |
+
+Zen and Rush play their game's own tune, slower or faster. **A track goes on where it left off** (`games.musicAt` in localStorage), from level
+to level and after a reload, so nobody hears the same beginning again and again; only the very first time starts at the start.
+
+**A changed track needs a new file name**: the service worker keeps a track it has played and never asks for it again.
 
 ## Why these work together
 
@@ -185,7 +185,7 @@ Ice and frozen exits are `melt`, paint `paint`, locks `click`, a bomb `blast`.
 - **Meaning is carried by pitch direction** across both games: rising = good or forward (shoot, open, tip, teleport,
   found), falling = back or away (undo, restart, close, fall, stuck). A player learns it once.
 - **The same event sounds the same in both games**: undo, restart, paint, the win and the interface.
-- **Music from one composer and one set.** The jingles are in the key of the track; the
+- **Music from one band.** The tracks share their instruments (`scores/lib.js`) and their form. The jingles are in the key of the track; the
   music ducks under them for their second and comes back at once when they fade out.
 - **Levelled**: every effect and both jingles at −18 dB (K-weighted, loudest 100 ms, within ±0.5 dB), the music at
   −20 LUFS; the code then sets what happens all the time (steps, bounces) lower.
@@ -227,9 +227,8 @@ once per browser (`games.soundSetup` in localStorage), so players who had the ap
 numbers give the same sound every time. Each is levelled to −18 dB with a peak limiter at −1 dBFS and encoded as mono MP3
 at 96 kbit/s, at least 0.2 s long (very short MP3 files do not open everywhere).
 
-`node tools/audio/build.mjs <download folder> web/public/audio` makes those and the music, from MintoDog's files under
-`music/` in the download folder: linear gain to its LUFS target (keeps the dynamics and the loops), stereo MP3 at
-112 kbit/s. MP3, because every browser decodes it.
+The music: `tools/audio/music/` (`check.mjs`, `render.mjs`, `mix.mjs`, `tuning.mjs`). How to write, render and judge a track is
+in the skill `music-tracks` (`.claude/skills/music-tracks/SKILL.md`).
 
 A new sound: made in `made.mjs` from the parts there, of its place's material, in F major if it is a note (then into
 `TUNED` in `audio.ts`). Compare it with `sheet.mjs` and by ear on `/dev/sounds` with the sounds it stands next to, and add it

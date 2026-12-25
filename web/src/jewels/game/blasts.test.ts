@@ -70,7 +70,7 @@ test('jewels land one after the other, in a column the lower one first, and even
   const board = Array.from({ length: 64 }, (_, i) => ({ col: i % 8, row: Math.floor(i / 8), way: 8 }));
   for (const falls of [[{ col: 0, row: 3, way: 1 }, { col: 0, row: 2, way: 1 }, { col: 1, row: 3, way: 4 }], board]) {
     const r = fall(falls), land = (f: (typeof r.falls)[number]) => f.wait + TOUCH * f.time;
-    r.lands.slice(1).forEach((t, k) => expect(t - r.lands[k]!).toBeGreaterThan(0));
+    r.lands.slice(1).forEach((t: number, k: number) => expect(t - r.lands[k]!).toBeGreaterThan(0));
     for (const a of r.falls) for (const b of r.falls) if (a.col === b.col && a.row > b.row) expect(land(a)).toBeLessThan(land(b));
     expect(r.dur).toBeLessThanOrEqual(130 + 75 * Math.max(...falls.map((f) => f.way)) + 150);
   }

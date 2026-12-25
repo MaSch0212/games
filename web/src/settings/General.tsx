@@ -63,7 +63,6 @@ export function General(props: { sure: () => Promise<boolean> }) {
             options={[{ id: 'device', name: t('device') }, ...LANGUAGES.map((l) => ({ id: l.code, name: l.name }))]} />
         </Part>
       </>}
-      under={<p class="set-note">{t('credits')}</p>}
     />
   );
 }
