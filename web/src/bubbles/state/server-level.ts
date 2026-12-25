@@ -3,8 +3,6 @@
 import { LABELS } from '../core/tiers.js';
 import type { BubbleLevel } from '../levels';
 
-export const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 /** Whether x looks like a playable level. */
 export function isBubbleLevel(x: unknown): x is BubbleLevel {
   const l = x as BubbleLevel;
