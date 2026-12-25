@@ -99,6 +99,10 @@ describe('ok', () => {
     const r = holds(level({ rows: open(8, 8), colors: 7, seed: 5, goals: { points: 10000, collect: { a: 60, b: 60, c: 60 } } }));
     expect([r.tier, r.moves]).toEqual([5, Math.min(100, 2 * r.par)]);
   });
+  test('a level won without a point still has star lines and a result', () => {
+    const l = level({ rows: ['*.*.*.*.*.*.*D', '*.*.bxK.*.beK.', '*.*.*.*.K.*.*.'], seed: 3869418413, turn: true, goals: { keys: true } });
+    expect(holds(l).stars.every((n: number) => n >= 1)).toBe(true);
+  });
   test('the same level always gets the same answer', () => expect(checkLevel(level())).toEqual(checkLevel(level())));
   test('more to do is harder', () => expect(checkLevel(level({ goals: { points: 6000 } })).tier).toBeGreaterThan(checkLevel(level({ goals: { points: 300 } })).tier));
 });
