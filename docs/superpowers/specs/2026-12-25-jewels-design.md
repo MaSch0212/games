@@ -21,17 +21,17 @@ animations, levels and texts are our own.
 
 ## The jewels
 
-Seven, drawn on the canvas in the app's glossy, rounded style, each a silhouette of its own:
+Seven cut gems, faceted and shiny (owner), each a silhouette of its own:
 
 | Char | Id | Shape | Colour |
 |---|---|---|---|
-| `a` | petal | five-petalled flower | raspberry |
-| `b` | drop | teardrop | apricot |
-| `c` | leaf | pointed leaf, tilted | lime |
-| `d` | shell | ribbed fan | turquoise |
-| `e` | moon | crescent | cobalt |
-| `f` | spark | four-pointed star | lilac |
-| `g` | cloud | three-lobed cloud | cream |
+| `a` | heart | heart cut | raspberry |
+| `b` | drop | drop cut | apricot |
+| `c` | navette | pointed oval, tilted | lime |
+| `d` | baguette | upright with cut corners | turquoise |
+| `e` | trillion | triangle, its sides bent out | cobalt |
+| `f` | star | four-pointed star | lilac |
+| `g` | hexagon | hexagon | cream |
 
 ## Rules
 

@@ -36,6 +36,7 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
 
   const onDown = (e: PointerEvent) => {
     if (h.blocked() || e.button > 0) return;
+    h.renderer().finish(); // what is pressed is what stands there once all has fallen
     h.renderer().setCursor(-1);
     cursor = -1;
     const i = h.renderer().cellAt(e.clientX, e.clientY, turn);
@@ -82,6 +83,7 @@ export function attachInput(canvas: HTMLCanvasElement, h: InputHandlers): () => 
       h.renderer().setCursor(cursor);
     } else if ((e.key === ' ' || e.key === 'Enter') && cursor >= 0) {
       e.preventDefault();
+      h.renderer().finish();
       if (turn) h.move({ kind: 'turn', at: cursor });
       else pick(picked === cursor || !h.movable(cursor) ? -1 : cursor);
     } else if (e.key === 'Escape' && picked >= 0) pick(-1);

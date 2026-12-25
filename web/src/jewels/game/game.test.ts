@@ -29,7 +29,7 @@ describe('input', () => {
   /** A board of 4 × 4 cells, 100 px each. */
   function board(turn = false) {
     const canvas = document.body.appendChild(document.createElement('canvas')), move = vi.fn();
-    const r = { select: vi.fn(), setCursor: vi.fn(), cellAt: (x: number, y: number) => (x < 0 || y < 0 || x >= 400 || y >= 400 ? -1 : Math.floor(y / 100) * 4 + Math.floor(x / 100)) };
+    const r = { finish: vi.fn(), select: vi.fn(), setCursor: vi.fn(), cellAt: (x: number, y: number) => (x < 0 || y < 0 || x >= 400 || y >= 400 ? -1 : Math.floor(y / 100) * 4 + Math.floor(x / 100)) };
     stop = attachInput(canvas, { renderer: () => r as never, blocked: () => false, size: { cols: 4, rows: 4, turn }, movable: (i) => i !== 0, move });
     const at = (type: string, x: number, y: number) => canvas.dispatchEvent(Object.assign(new MouseEvent(type, { clientX: x, clientY: y, button: 0 }), { pointerId: 1, pointerType: 'touch' }));
     const key = (k: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k }));

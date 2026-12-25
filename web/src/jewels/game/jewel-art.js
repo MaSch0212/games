@@ -1,90 +1,92 @@
-// The pictures of the jewels: seven silhouettes of our own (flower, drop, leaf, shell, moon, star, cloud), each with its
-// colour, so none needs its colour to be told apart. Glossy and rounded like everything in the app. `outline` gives a
-// jewel's path around (0, 0) with a radius of 1; the board, the help and the small pictures all draw from here.
+// The pictures of the jewels: seven cut gems of our own (heart, drop, navette, baguette, trillion, star, hexagon), each with
+// its own silhouette and colour, so none needs its colour to be told apart. A gem is a polygon: its rim, the flat table in
+// the middle, and between them the facets, each as bright as it faces the light. The board, the help and the small
+// pictures all draw from here.
 import { AURORA, BEACON, chained, colorOf, EMBER, fuseOf, hasTime, holdsOf, isKey, isStone, kindOf, PRISM } from '../core/cells.js';
 
 const TAU = Math.PI * 2;
 /** Light, base and dark tone of each jewel, a to g. */
 export const TONES = [null,
-  ['#ff9cc0', '#e23f7d', '#8c1846'], ['#ffd2a0', '#ff9a4a', '#a8500f'], ['#dcf79a', '#93cf2f', '#456f0c'],
-  ['#9df5ea', '#25c4b8', '#0b6d69'], ['#9db8ff', '#3f68ea', '#1b3192'], ['#e6ccff', '#b47cf0', '#6635a3'], ['#ffffff', '#f3e8cf', '#a8946a']];
+  ['#ffb3cd', '#e8306f', '#7a0b38'], ['#ffe0a8', '#ff9326', '#8f3d05'], ['#e6ffa6', '#86cc22', '#33590a'],
+  ['#b8fff5', '#16bfb2', '#07534f'], ['#b5caff', '#335fee', '#12236f'], ['#f0dcff', '#ab68f2', '#4c1f85'], ['#ffffff', '#f1dfb0', '#80622c']];
 
-/** Traces the jewel of a colour (1-7); `to` takes the path (a canvas context or a Path2D). */
+/** The right half of a shape, from the top round to the bottom, and its mirror image. */
+const mirrored = (half) => [...half, ...half.filter(([x]) => x).reverse().map(([x, y]) => [-x, y])];
+const round = (n, r, from = -Math.PI / 2) => Array.from({ length: n }, (_, k) => { const a = from + (k / n) * TAU, d = typeof r === 'function' ? r(k) : r; return [Math.cos(a) * d, Math.sin(a) * d]; });
+/** The rim of each gem, clockwise, around (0, 0) in a circle of 1. */
+const RIMS = [null,
+  mirrored([[0, -0.5], [0.34, -0.84], [0.72, -0.8], [0.95, -0.42], [0.82, 0.08], [0.44, 0.52], [0, 0.94]]), // heart
+  mirrored([[0, -0.99], [0.34, -0.48], [0.68, 0.04], [0.74, 0.46], [0.46, 0.84], [0, 0.96]]), // drop
+  [[1.06, 0], [0.6, 0.45], [0, 0.64], [-0.6, 0.45], [-1.06, 0], [-0.6, -0.45], [0, -0.64], [0.6, -0.45]].map(([x, y]) => [(x + y) * Math.SQRT1_2, (y - x) * Math.SQRT1_2]), // navette
+  mirrored([[0.36, -0.94], [0.7, -0.62], [0.7, 0.62], [0.36, 0.94]]), // baguette
+  mirrored([[0, -0.94], [0.32, -0.62], [0.7, 0.02], [0.96, 0.6], [0.72, 0.82], [0, 0.88]]), // trillion
+  round(8, (k) => (k % 2 ? 0.5 : 1)), // star
+  round(6, 0.94), // hexagon
+];
+
+/** Traces the jewel of a colour (1-7); `to` takes the path (a canvas context). */
 export function outline(to, color) {
-  if (color === 1) { // petal: five round petals
-    for (let k = 0; k <= 120; k++) { const a = (k / 120) * TAU - Math.PI / 2, r = 0.6 + 0.36 * Math.sqrt(Math.abs(Math.cos(2.5 * (a + Math.PI / 2)))); to[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
-  } else if (color === 2) { // drop
-    to.moveTo(0, -0.98);
-    to.bezierCurveTo(0.26, -0.5, 0.74, -0.2, 0.74, 0.26);
-    to.bezierCurveTo(0.74, 0.7, 0.4, 0.94, 0, 0.94);
-    to.bezierCurveTo(-0.4, 0.94, -0.74, 0.7, -0.74, 0.26);
-    to.bezierCurveTo(-0.74, -0.2, -0.26, -0.5, 0, -0.98);
-  } else if (color === 3) { // leaf, from the lower left to the upper right
-    to.moveTo(-0.8, 0.8);
-    to.bezierCurveTo(-1.08, -0.14, -0.4, -0.9, 0.84, -0.84);
-    to.bezierCurveTo(0.9, 0.4, 0.14, 1.08, -0.8, 0.8);
-  } else if (color === 4) { // shell: a fan of five ribs on a small foot
-    to.moveTo(-0.24, 0.86);
-    to.lineTo(-0.3, 0.6);
-    to.quadraticCurveTo(-0.96, 0.34, -0.94, -0.1);
-    const at = [[-0.94, -0.1], [-0.68, -0.6], [-0.25, -0.84], [0.25, -0.84], [0.68, -0.6], [0.94, -0.1]];
-    for (let k = 1; k < at.length; k++) { const [x0, y0] = at[k - 1], [x1, y1] = at[k]; to.quadraticCurveTo((x0 + x1) * 0.66, (y0 + y1) * 0.62 - 0.08, x1, y1); }
-    to.quadraticCurveTo(0.96, 0.34, 0.3, 0.6);
-    to.lineTo(0.24, 0.86);
-    to.quadraticCurveTo(0, 0.98, -0.24, 0.86);
-  } else if (color === 5) { // moon: a fat crescent open to the right
-    to.moveTo(0.42, -0.86);
-    to.bezierCurveTo(-0.4, -1.16, -1.02, -0.56, -0.96, 0.08);
-    to.bezierCurveTo(-0.9, 0.84, -0.06, 1.18, 0.72, 0.62);
-    to.bezierCurveTo(0.84, 0.52, 0.76, 0.38, 0.6, 0.4);
-    to.bezierCurveTo(-0.02, 0.44, -0.3, -0.24, 0.46, -0.62);
-    to.bezierCurveTo(0.6, -0.7, 0.58, -0.82, 0.42, -0.86);
-  } else if (color === 6) { // spark: four points, waisted
-    for (let k = 0; k < 4; k++) {
-      const a = (k * Math.PI) / 2 - Math.PI / 2, b = a + Math.PI / 2, m = a + Math.PI / 4;
-      if (!k) to.moveTo(Math.cos(a), Math.sin(a));
-      to.quadraticCurveTo(Math.cos(m) * 0.42, Math.sin(m) * 0.42, Math.cos(b), Math.sin(b));
-    }
-  } else { // cloud: three lobes on a flat foot
-    to.moveTo(-0.6, 0.62);
-    to.bezierCurveTo(-1.08, 0.62, -1.12, -0.06, -0.66, -0.1);
-    to.bezierCurveTo(-0.7, -0.82, 0.24, -0.98, 0.42, -0.36);
-    to.bezierCurveTo(0.98, -0.5, 1.2, 0.62, 0.6, 0.62);
-  }
+  RIMS[color].forEach(([x, y], k) => to[k ? 'lineTo' : 'moveTo'](x, y));
   to.closePath();
 }
+/** The same as an SVG path. */
+export const svgPath = (color) => `M${RIMS[color].map((p) => p.map((n) => +n.toFixed(3)).join(' ')).join('L')}Z`;
 
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+/** A tone from dark (-1) over the base (0) to light (1). */
+function shade([light, base, dark], v) {
+  const a = rgb(base), b = rgb(v > 0 ? light : dark), k = Math.min(1, Math.abs(v));
+  return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * k)).join(', ')})`;
+}
 function gloss(g, x, y, rx, ry, a) {
   const l = g.createRadialGradient(x, y, 0, x, y, Math.max(rx, ry));
   l.addColorStop(0, `rgba(255, 255, 255, ${a})`); l.addColorStop(1, 'rgba(255, 255, 255, 0)');
   g.fillStyle = l; g.beginPath(); g.ellipse(x, y, rx, ry, -0.5, 0, TAU); g.fill();
 }
-function body(g, color) {
-  const [light, base, dark] = TONES[color];
-  g.save();
-  g.translate(0, 0.07); g.fillStyle = 'rgba(0, 0, 0, 0.3)'; g.beginPath(); outline(g, color); g.fill(); // what it stands on
-  g.restore();
-  const fill = g.createLinearGradient(-0.4, -1, 0.4, 1);
-  fill.addColorStop(0, light); fill.addColorStop(0.5, base); fill.addColorStop(1, dark);
-  g.fillStyle = fill; g.beginPath(); outline(g, color); g.fill();
-  g.save();
-  g.beginPath(); outline(g, color); g.clip();
-  g.scale(0.68, 0.68); // the raised middle
-  const top = g.createLinearGradient(0, -1, 0, 1);
-  top.addColorStop(0, 'rgba(255, 255, 255, 0.42)'); top.addColorStop(0.55, 'rgba(255, 255, 255, 0.06)'); top.addColorStop(1, 'rgba(0, 0, 0, 0.1)');
-  g.fillStyle = top; g.beginPath(); outline(g, color); g.fill();
-  g.scale(1 / 0.68, 1 / 0.68);
-  gloss(g, -0.3, -0.5, 0.5, 0.3, 0.75);
-  g.restore();
-  g.strokeStyle = dark; g.globalAlpha = 0.65; g.lineWidth = 0.07; g.lineJoin = 'round'; g.beginPath(); outline(g, color); g.stroke(); g.globalAlpha = 1;
+/** A glint of light: four thin rays. */
+export function glint(g, x, y, r, alpha = 1) {
+  g.fillStyle = `rgba(255, 255, 255, ${alpha})`; g.beginPath();
+  round(8, (k) => (k % 2 ? r * 0.16 : r)).forEach(([dx, dy], k) => g[k ? 'lineTo' : 'moveTo'](x + dx, y + dy));
+  g.closePath(); g.fill();
 }
-function prism(g) { // a round of seven wedges in every colour, turning (see drawJewel)
-  for (let k = 0; k < 7; k++) {
-    g.fillStyle = TONES[k + 1][1];
-    g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 0.86, (k / 7) * TAU, ((k + 1) / 7) * TAU); g.closePath(); g.fill();
+function facet(g, points, fill) {
+  g.fillStyle = fill; g.strokeStyle = fill; g.lineWidth = 0.02; g.lineJoin = 'round'; // (the stroke closes the seams between facets)
+  g.beginPath(); points.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fill(); g.stroke();
+}
+const TABLE = 0.54;
+/** A cut gem: `tones` of the facet at each edge of the rim. */
+function gem(g, rim, tones) {
+  const n = rim.length, trace = (k = 1, dy = 0) => { g.beginPath(); rim.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x * k, y * k + dy)); g.closePath(); };
+  g.lineJoin = 'round';
+  g.fillStyle = 'rgba(0, 0, 0, 0.32)'; trace(1, 0.09); g.fill(); // what it stands on
+  const inner = rim.map(([x, y]) => [x * TABLE, y * TABLE]);
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, [x0, y0] = rim[i], [x1, y1] = rim[j], len = Math.hypot(x1 - x0, y1 - y0) || 1;
+    // the outward normal against the light from the upper left
+    const lit = ((y1 - y0) * -0.5 + (x1 - x0) * 0.86) / len, t = tones(i);
+    facet(g, [rim[i], rim[j], inner[i]], shade(t, lit * 0.8 + 0.12));
+    facet(g, [rim[j], inner[j], inner[i]], shade(t, lit * 0.62 - 0.14));
+    facet(g, [inner[i], inner[j], [0, 0]], shade(t, 0.34 - lit * 0.5 + (i % 2 ? 0.12 : -0.08))); // through the table: the far side, lit the other way round
   }
-  g.strokeStyle = 'rgba(255, 255, 255, 0.9)'; g.lineWidth = 0.1; g.beginPath(); g.arc(0, 0, 0.86, 0, TAU); g.stroke();
-  g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, 0.26, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(255, 255, 255, 0.5)'; g.lineWidth = 0.035; trace(TABLE); g.stroke();
+  g.save(); // the light on the table's upper left half
+  trace(TABLE); g.clip();
+  const shine = g.createLinearGradient(-0.5, -0.5, 0.2, 0.25);
+  shine.addColorStop(0, 'rgba(255, 255, 255, 0.85)'); shine.addColorStop(0.55, 'rgba(255, 255, 255, 0.28)'); shine.addColorStop(0.56, 'rgba(255, 255, 255, 0)');
+  g.fillStyle = shine; g.fillRect(-1, -1, 2, 2);
+  g.restore();
+  g.strokeStyle = shade(tones(0), -1); g.globalAlpha = 0.8; g.lineWidth = 0.065; trace(); g.stroke(); g.globalAlpha = 1;
+}
+function body(g, color) {
+  gem(g, RIMS[color], () => TONES[color]);
+  const [x, y] = RIMS[color].reduce((a, b) => (b[0] + b[1] * 1.2 < a[0] + a[1] * 1.2 ? b : a)); // where the light comes from
+  glint(g, x * 0.72, y * 0.72, 0.3, 0.95);
+}
+function prism(g, spin) { // a round gem with every colour in its facets, turning
+  const rim = round(14, 0.92, spin);
+  gem(g, rim, (i) => TONES[(i >> 1) + 1]);
+  gloss(g, 0, 0, 0.42, 0.42, 0.95);
+  glint(g, -0.45, -0.5, 0.36);
 }
 function stone(g, hits) {
   const fill = g.createLinearGradient(0, -1, 0, 1);
@@ -136,7 +138,7 @@ export function paintCell(g, v, spin = 0) {
   const kind = kindOf(v);
   if (isStone(v)) { stone(g, holdsOf(v)); return; }
   if (isKey(v)) { key(g); return; }
-  if (kind === PRISM) { g.save(); g.rotate(spin); prism(g); g.restore(); gloss(g, -0.3, -0.45, 0.45, 0.28, 0.7); return; }
+  if (kind === PRISM) { prism(g, spin); return; }
   if (!colorOf(v)) return;
   body(g, colorOf(v));
   if (kind) mark(g, kind);
