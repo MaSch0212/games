@@ -14,8 +14,8 @@ const MORE = ['drag', 'color', 'moves', 'latch', 'paint'];
 /** On a touch screen the buttons speak for themselves. */
 const controls = () => ['drag', 'out', ...(touchScreen() ? [] : ['keys', 'undo', 'restart', 'tip'])];
 
-/** much: so much is new (a level outside the campaign) that the player is asked first (shared/MuchNew.tsx). */
-export function HelpDialog(props: { basics: boolean; feats: string[]; review?: boolean; much?: Much; onClose: () => void }) {
+/** met: which extras the player has met, when others are listed too: those say so. much: so much is new (a level outside the campaign) that the player is asked first (shared/MuchNew.tsx). */
+export function HelpDialog(props: { basics: boolean; feats: string[]; met?: (f: string) => boolean; review?: boolean; much?: Much; onClose: () => void }) {
   const h = props;
   const [asked, setAsked] = createSignal(!h.much);
   const card = (id: string, prefix: string) => ({ scene: () => <HelpScene id={id} />, body: () => <p>{t(prefix + id)}</p>, about: MORE.includes(id) ? () => <p>{t(`more.${id}`)}</p> : undefined });
@@ -28,7 +28,7 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
           id: 'how', label: t('tut.title'),
           topics: [
             ...(h.basics ? [{ id: 'basics', label: t('tut.basics'), cards: BASICS.map((id) => ({ title: t(`tut.${id}.title`), ...card(id, 'tut.') })) }] : []),
-            ...h.feats.map((f) => ({ id: f, label: t(`feat.${f}.title`), cards: [card(f, 'feat.')] })),
+            ...h.feats.map((f) => ({ id: f, label: t(`feat.${f}.title`), note: !h.met || h.met(f) ? undefined : t('notMet'), cards: [card(f, 'feat.')] })),
             ...(h.basics ? [{
               id: 'controls', label: t('tut.controls'),
               cards: [{

@@ -23,6 +23,12 @@ test('a level with much that is new asks first; "Play anyway" leads to its cards
   expect(done).toHaveBeenCalledOnce();
 });
 
+test('extras not met yet are listed too, and say so', () => {
+  render(() => <HelpDialog basics feats={['ice', 'paint']} met={(f) => f === 'ice'} review onClose={() => {}} />);
+  const topic = (name: string) => [...document.querySelectorAll('.ui-help-topic')].find((b) => b.querySelector('b')?.textContent === name)!.textContent;
+  expect([topic('Ice'), topic('Paint')]).toEqual(['Ice', 'PaintNot met yet']);
+});
+
 test('opened by the player it has the basics, the level’s extras and the controls', () => {
   render(() => <HelpDialog basics feats={['ice']} review onClose={() => {}} />);
   for (const name of [/The basics|Basics/, /Ice/, /Controls/]) expect(screen.getAllByText(name).length).toBeGreaterThan(0);

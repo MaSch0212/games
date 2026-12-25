@@ -39,6 +39,6 @@ export const escape: HubGame = {
   today: () => { const today = localToday(now()), l = todaysDaily(today); return l && { waiting: !save.isDone(l), solved: save.isDone(l), days: streak(save.onTime, today) }; },
   refresh: () => void refreshDaily(),
   challenges, endless, workshop,
-  // the basics and every extra met so far (in testing mode, all of them)
-  help: (close) => <HelpDialog basics feats={FEATURES.filter((f: string) => testing() || save.seen(f))} review onClose={close} />,
+  // the basics and every extra: Endless and the editor offer them all from the start
+  help: (close) => <HelpDialog basics feats={FEATURES} met={(f) => testing() || save.seen(f)} review onClose={close} />,
 };
