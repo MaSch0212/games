@@ -113,6 +113,8 @@ func (s *Service) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/escape/levels/mine", s.signedIn(getOwnLevels(s, community.MineEscape)))
 	mux.HandleFunc("POST /api/escape/levels/mine", s.signedIn(syncOwnLevels(s, community.SyncEscape)))
 	mux.HandleFunc("POST /api/escape/levels/publish", s.signedIn(publishOwnLevel(s, community.PublishEscape)))
+	mux.HandleFunc("GET /api/account/games", s.signedIn(s.getMyGames))
+	mux.HandleFunc("POST /api/account/games", s.signedIn(s.syncMyGames))
 	mux.HandleFunc("GET /api/achievements", s.signedIn(s.getAchievements))
 	mux.HandleFunc("POST /api/achievements", s.signedIn(s.syncAchievements))
 	mux.HandleFunc("GET /api/achievements/stats", s.achievementStats)
@@ -616,6 +618,35 @@ func publishOwnLevel[L any](s *Service, publish func(context.Context, *sql.DB, i
 			writeJSON(w, http.StatusOK, published)
 		}
 	}
+}
+
+func (s *Service) getMyGames(w http.ResponseWriter, r *http.Request, user int64) {
+	m, err := accounts.LoadMyGames(r.Context(), s.db, user)
+	if err != nil {
+		log.Printf("my games: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not read the games")
+		return
+	}
+	writeJSON(w, http.StatusOK, m)
+}
+
+// syncMyGames takes in a device's favorite and hidden games and answers with what counts now.
+func (s *Service) syncMyGames(w http.ResponseWriter, r *http.Request, user int64) {
+	var body accounts.MyGames
+	if !decode(w, r, &body) {
+		return
+	}
+	m, err := accounts.SyncMyGames(r.Context(), s.db, user, body)
+	if errors.Is(err, accounts.ErrMyGamesInvalid) {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err != nil {
+		log.Printf("my games: %v", err)
+		writeError(w, http.StatusInternalServerError, "could not store the games")
+		return
+	}
+	writeJSON(w, http.StatusOK, m)
 }
 
 func (s *Service) getAchievements(w http.ResponseWriter, r *http.Request, user int64) {

@@ -131,6 +131,11 @@ func merge(ctx context.Context, tx *sql.Tx, from, into int64) error {
 			ON CONFLICT (user_id, level_id) DO UPDATE SET updated_at = MAX(updated_at, excluded.updated_at),` + mergeProgress,
 		`INSERT OR IGNORE INTO seen (user_id, feature) SELECT ?2, feature FROM seen WHERE user_id = ?1`,
 		`UPDATE user_levels SET user_id = ?2 WHERE user_id = ?1`,
+		// the lists edited later, with their owner; the other row goes with its user
+		`INSERT INTO my_games (user_id, owner, favorites, hidden, edited_at)
+			SELECT ?2, owner, favorites, hidden, edited_at FROM my_games WHERE user_id = ?1
+			ON CONFLICT (user_id) DO UPDATE SET owner = excluded.owner, favorites = excluded.favorites, hidden = excluded.hidden,
+				edited_at = excluded.edited_at WHERE excluded.edited_at > edited_at`,
 		`UPDATE identities SET user_id = ?2 WHERE user_id = ?1`,
 		`UPDATE sessions SET user_id = ?2 WHERE user_id = ?1`,
 		`UPDATE play_time SET user_id = ?2 WHERE user_id = ?1`,

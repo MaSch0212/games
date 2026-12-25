@@ -154,13 +154,14 @@ func TestDeleteRemovesEverything(t *testing.T) {
 	user := must[int64](t)(SignIn(ctx, d, Identity{Provider: "google", Subject: "g"}, 0))
 	token := must[string](t)(NewSession(ctx, d, user))
 	must[Progress](t)(Merge(ctx, d, user, Progress{Best: map[string]int{levelA: 3}, Seen: []string{"basic"}}))
+	must[MyGames](t)(SyncMyGames(ctx, d, user, MyGames{Favorites: []string{"hive"}, At: 1}))
 	if err := Delete(ctx, d, user); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := Session(ctx, d, token); !errors.Is(err, ErrNoSession) {
 		t.Fatalf("session should be gone: %v", err)
 	}
-	for _, table := range []string{"users", "identities", "sessions", "progress", "seen"} {
+	for _, table := range []string{"users", "identities", "sessions", "progress", "seen", "my_games"} {
 		var n int
 		d.QueryRow(`SELECT COUNT(*) FROM ` + table).Scan(&n)
 		if n != 0 {

@@ -20,6 +20,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -770,6 +771,49 @@ func TestUsernameAndLeaderboard(t *testing.T) {
 	w.signIn(t, other, "google", "return=/", map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-2"}, nil)
 	if status, _ := post(other, "/api/account/username", `{"username":"sokomaster"}`); status != http.StatusConflict {
 		t.Fatalf("taken: %d", status)
+	}
+}
+
+func TestMyGames(t *testing.T) {
+	w := setup(t)
+	send := func(method, body string) (int, map[string]any) {
+		t.Helper()
+		req, err := http.NewRequest(method, w.app.URL+"/api/account/games", strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		res, err := w.client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var got map[string]any
+		json.NewDecoder(res.Body).Decode(&got)
+		return res.StatusCode, got
+	}
+	lists := `{"favorites":["hive","crates"],"hidden":["bubbles"],"at":100,"owner":""}`
+	for _, method := range []string{http.MethodGet, http.MethodPost} {
+		if status, _ := send(method, lists); status != http.StatusUnauthorized {
+			t.Fatalf("%s signed out: %d", method, status)
+		}
+	}
+	w.signIn(t, w.client, "google", "return=/", map[string]any{"iss": w.ends["google"].Issuer, "aud": "g-id", "sub": "g-1"}, nil)
+	status, posted := send(http.MethodPost, lists)
+	if status != http.StatusOK || posted["owner"] == "" {
+		t.Fatalf("post: %d %v", status, posted)
+	}
+	want := map[string]any{"favorites": []any{"hive", "crates"}, "hidden": []any{"bubbles"}, "at": 100.0, "owner": posted["owner"]}
+	if !reflect.DeepEqual(posted, want) {
+		t.Fatalf("post: got %v, want %v", posted, want)
+	}
+	if status, got := send(http.MethodGet, ""); status != http.StatusOK || !reflect.DeepEqual(got, want) {
+		t.Fatalf("get: %d %v", status, got)
+	}
+	for _, body := range []string{`favorites`, `{"favorites":[""],"at":200}`} {
+		if status, _ := send(http.MethodPost, body); status != http.StatusBadRequest {
+			t.Fatalf("%s: %d", body, status)
+		}
 	}
 }
 
