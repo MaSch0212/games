@@ -101,7 +101,7 @@ describe('ok', () => {
     holds(level({ rows: rows.map((r) => r.join('')), colors: 6, goals: { points: 1000 } }));
   });
   test('what only the search wins leaves twice its moves', () => {
-    const r = holds(level({ rows: open(8, 8), colors: 7, seed: 5, goals: { points: 10000, collect: { a: 60, b: 60, c: 60 } } }));
+    const r = holds(level({ rows: open(8, 8), colors: 7, seed: 5, goals: { points: 10000, collect: { a: 70, b: 70, c: 70 } } }));
     expect([r.tier, r.moves]).toEqual([5, Math.min(100, 2 * r.par)]);
   });
   test('a level won without a point still has star lines and a result', () => {

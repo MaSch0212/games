@@ -3,14 +3,14 @@
 // difficulty follows from them. A puzzle's shortest way is searched for instead, and is exact.
 import { chained, colorOf, EMPTY, fuseOf, GAP, hasTreasure, holdsOf, isKey, isLantern, isSpecial, isStone } from './cells.js';
 import { initialState, linesAt, loadLevel } from './engine.js';
-import { FEATURES, outcome, PLAYERS, PUZZLE_STARS, TIERS } from './generator.js';
+import { CASUALS, FEATURES, outcome, PLAYERS, PUZZLE_STARS, TIERS } from './generator.js';
 import { makeRng } from './random.js';
-import { solve, solvePuzzle, stroll } from './solver.js';
+import { CASUAL, solve, solvePuzzle, stroll } from './solver.js';
 
 /** The most moves a level may have (the server takes no more). */
 export const MOST_MOVES = 100;
-/** Up to how many moves of the middle player a level counts as Easy, Medium, Hard, Expert (more: Master); the campaign's are about 10, 18, 23, 29. */
-const MIDDLE = [14, 21, 27, 40];
+/** Up to how many moves of the middle keen player a level counts as Easy, Medium, Hard, Expert (more: Master); the campaign's are about 7, 7, 13, 15. */
+const MIDDLE = [7, 10, 14, 20];
 
 /**
  * What stops a level from being played, as message keys: 'empty' (no jewel), 'goal' (none), 'keys', 'lanterns', 'treasure' and
@@ -72,16 +72,16 @@ function byForesight(L, clock) {
 
 function checkGame(L, clock) {
   const rng = makeRng(L.seed ^ 0x5bd1e995);
-  const wins = [];
-  for (let n = 0; n < PLAYERS; n++) {
+  const wins = [], casual = [];
+  for (let n = 0; n < PLAYERS + CASUALS; n++) {
     if (clock.left() <= 0) return 'unknown';
-    const game = stroll(L, rng, MOST_MOVES);
-    if (game) wins.push(game);
+    const game = n < PLAYERS ? stroll(L, rng, MOST_MOVES) : stroll(L, rng, MOST_MOVES, CASUAL);
+    if (game) (n < PLAYERS ? wins : casual).push(game);
   }
-  if (!wins.length) return byForesight(L, clock);
-  const middle = wins.map((w) => w.moves.length).sort((a, b) => a - b)[PLAYERS / 2] ?? Infinity, needOf = (tier) => Math.ceil(TIERS[tier - 1].wins * PLAYERS);
-  const tier = [1, 2, 3, 4].find((t) => middle <= MIDDLE[t - 1] && wins.length >= needOf(t)) ?? 5;
-  return { ...outcome(wins, Math.min(needOf(tier), wins.length), tier), tier };
+  if (!wins.length && !casual.length) return byForesight(L, clock);
+  const middle = wins.map((w) => w.moves.length).sort((a, b) => a - b)[PLAYERS / 2] ?? Infinity, needOf = (tier) => Math.ceil(TIERS[tier - 1].wins * CASUALS);
+  const tier = [1, 2, 3, 4].find((t) => middle <= MIDDLE[t - 1] && casual.length >= needOf(t)) ?? 5, found = outcome(wins, casual, needOf(tier), tier);
+  return { ...found, moves: Math.min(MOST_MOVES, found.moves), tier };
 }
 
 /**

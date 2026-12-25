@@ -85,7 +85,8 @@ How it fits together: the Jewels section of `README.md`; the rules and why they 
 `docs/superpowers/specs/2026-12-25-jewels-design.md`. It is a game of its own in its genre: no other game's name,
 jewel set, look or words, in text, code or data. After changing `core/`, run `pnpm exec vitest run web/src/jewels`
 (it replays every level's solution), `node tools/jewels/build-levels.mjs` when the levels should follow (never `--fresh` unasked) and
-`node tools/build-daily.mjs` (`pnpm test:daily` checks `server/internal/daily/jewels.js` is current).
+`node tools/build-daily.mjs` (`pnpm test:daily` checks `server/internal/daily/jewels.js` is current). After changing the
+generator or the solver, also run `node tools/jewels/measure.mjs`; what it should show is in the design's Levels part.
 
 ## Bubbles (`web/src/bubbles/`)
 

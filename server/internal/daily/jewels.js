@@ -993,15 +993,35 @@ var gen = (function(exports) {
 		}
 		return null;
 	}
-	/** One game of a player who does not see what comes: its moves and points, or null when it did not win within `most`. */
-	function stroll(L, rng, most) {
+	/** Two players who do not see what comes. The keen one looks at every move; the casual one overlooks half of them (but not what saves a jewel the board warns of), and does not weigh up the rest as well. */
+	var KEEN = {
+		overlooks: 0,
+		noise: 4
+	};
+	var CASUAL = {
+		overlooks: .5,
+		noise: 8
+	};
+	/** With so many moves left, a fuse or a lantern is warned of. */
+	var WARNED = 3;
+	/** One game of such a player: its moves and points, or null when it did not win within `most`. */
+	function stroll(L, rng, most, { overlooks, noise } = KEEN) {
 		const moves = [];
 		let st = initialState(L);
 		while (moves.length < most) {
 			let best = null, chosen = null, top = -1e400;
 			const look = eye(L, st);
+			const warned = (i) => {
+				const v = st.cells[i], fuse = fuseOf(v);
+				return fuse && fuse <= WARNED || isLantern(v) && Math.floor(i / L.cols) < WARNED;
+			};
+			const danger = overlooks > 0 && st.cells.some((_, i) => warned(i));
 			for (const move of movesOf(L, st)) {
-				const r = play(L, st, move), value = look(r.steps[0]) + rng() * 4;
+				const missed = rng() < overlooks;
+				if (missed && best && !danger) continue;
+				const r = play(L, st, move);
+				if (missed && best && !r.steps[0]?.cleared.some(warned)) continue;
+				const value = look(r.steps[0]) + rng() * noise;
 				if (value > top) {
 					top = value;
 					best = r;
@@ -1128,37 +1148,42 @@ var gen = (function(exports) {
 		return null;
 	}
 	// web/src/jewels/core/generator.js
-	/** The five difficulties: colours, how much the goals ask for, and the share of the players that win within the moves. */
+	/** The five difficulties: colours, how much the goals ask for, the share of the casual players that win within the moves, and that get three stars. */
 	var TIERS = [
 		{
 			label: "Easy",
 			colors: 5,
 			ask: .7,
-			wins: .9
+			wins: .95,
+			three: .7
 		},
 		{
 			label: "Medium",
-			colors: 6,
+			colors: 5,
 			ask: .85,
-			wins: .75
+			wins: .94,
+			three: .6
 		},
 		{
 			label: "Hard",
 			colors: 6,
-			ask: 1,
-			wins: .6
+			ask: .9,
+			wins: .9,
+			three: .5
 		},
 		{
 			label: "Expert",
 			colors: 6,
-			ask: 1.2,
-			wins: .45
+			ask: 1,
+			wins: .88,
+			three: .45
 		},
 		{
 			label: "Master",
-			colors: 7,
+			colors: 6,
 			ask: 1.2,
-			wins: .3
+			wins: .85,
+			three: .4
 		}
 	];
 	/** What a level can hold beside plain jewels; `turn` changes how it is played, `puzzle` is a kind of its own. */
@@ -1174,6 +1199,18 @@ var gen = (function(exports) {
 		"lantern",
 		"treasure"
 	];
+	/** What needs a line at one spot of the board, or in time: with a kind of jewel less, or two, such lines turn up often enough. */
+	var EXACT = {
+		frost: 1,
+		fuse: 1,
+		treasure: 1,
+		keys: 2,
+		lantern: 2
+	};
+	/** How many kinds of jewels a level has: never fewer than four. */
+	var colorsOf = (tier, features) => Math.max(4, TIERS[tier - 1].colors - Math.max(0, ...features.map((f) => EXACT[f] ?? 0)));
+	/** Moves on top of what the casual players needed. */
+	var SPARE = 2;
 	var MOST = 70;
 	var SHAPES = [
 		() => false,
@@ -1184,7 +1221,7 @@ var gen = (function(exports) {
 		(x, y) => y === 0 && x > 1 && x < 6
 	];
 	function sketch({ tier, features, seed }) {
-		const rng = makeRng(seed), T = TIERS[tier - 1], has = (f) => features.includes(f);
+		const rng = makeRng(seed), T = TIERS[tier - 1], has = (f) => features.includes(f), colors = colorsOf(tier, features);
 		const gap = pick(rng, SHAPES), size = 8;
 		const grid = Array.from({ length: size }, (_, y) => Array.from({ length: size }, (_, x) => gap(x, y) ? "##" : "*."));
 		/** Free cells in pairs that mirror each other, drawn without repeats. */
@@ -1203,56 +1240,57 @@ var gen = (function(exports) {
 		const goals = {};
 		if (has("stone")) put(2 + tier * 2, () => "S" + randInt(rng, 1, Math.min(3, 1 + Math.floor(tier / 2))), ([, y]) => y > 2);
 		if (has("chain")) put(2 + tier * 2, () => tier > 3 && rng() < .4 ? "*y" : "*x");
-		if (has("fuse")) put(tier > 3 ? 4 : 2, () => "*" + String.fromCharCode(87 - tier * 2));
+		if (has("fuse")) put(tier > 3 ? 4 : 2, () => "*" + String.fromCharCode(90 - tier * 2));
 		if (has("keys")) {
-			put(tier > 3 ? 4 : 2, () => "K.", ([, y]) => y < 1 + Math.ceil((6 - tier) / 2));
+			put(tier > 4 ? 4 : 2, () => "K.", ([, y]) => y > 4 - Math.ceil(tier / 2) && y < 7 - Math.ceil(tier / 2));
 			goals.keys = true;
 		}
 		if (has("lantern")) {
-			put(tier > 3 ? 4 : 2, () => "*l", ([, y]) => y > 5);
-			goals.lanterns = Math.round((7 + randInt(rng, 0, 3)) * T.ask);
+			put(2, () => "*l", ([, y]) => y > 5);
+			goals.lanterns = 3 + tier + randInt(rng, 0, 1);
 		}
 		if (has("treasure")) {
-			put(tier > 3 ? 4 : 2, () => "T" + randInt(rng, tier > 1 ? 2 : 1, tier > 2 ? 3 : 2), ([, y]) => y > 5);
+			put(tier > 4 ? 4 : 2, () => "T" + randInt(rng, 1, tier > 2 ? 2 : 1), ([, y]) => y > 4);
 			put(2 + tier * 2, () => "S" + randInt(rng, 1, tier > 2 ? 2 : 1), ([, y]) => y > 3);
 			goals.treasure = true;
 		}
 		let frost;
 		if (has("frost")) {
-			const thick = tier > 2 ? .25 : 0, share = .2 + tier * .04;
+			const thick = tier > 2 ? .15 : 0, share = .1 + tier * .03;
 			frost = grid.map((r) => r.slice(0, size / 2).map((c) => c !== "##" && rng() < share ? rng() < thick ? 2 : 1 : 0)).map((r) => [...r, ...[...r].reverse()].join(""));
 			if (frost.some((r) => /[12]/.test(r))) goals.frost = true;
 		}
-		if (has("collect")) goals.collect = Object.fromEntries(shuffle(rng, [...JEWELS.slice(0, T.colors)]).slice(0, tier > 2 ? 3 : 2).map((c) => [c, Math.round((12 + randInt(rng, 0, 4)) * T.ask)]));
+		if (has("collect")) goals.collect = Object.fromEntries(shuffle(rng, [...JEWELS.slice(0, colors)]).slice(0, tier > 2 ? 3 : 2).map((c) => [c, Math.round((12 + randInt(rng, 0, 4)) * T.ask)]));
 		if (!Object.keys(goals).length) goals.points = Math.round((1500 * T.ask + randInt(rng, 0, 5) * 100) / 100) * 100;
 		return {
 			rows: grid.map((r) => r.join("")),
 			...goals.frost ? { frost } : {},
-			colors: T.colors,
+			colors,
 			seed,
 			...has("turn") ? { turn: true } : {},
 			goals
 		};
 	}
 	/**
-	* What the players' wins make of a level: the moves with which `need` of them win, par (what the quickest few took), the
-	* star lines from their points (three stars are never more than the best of them had) and the quickest one's game.
+	* What the games make of a level. Moves and star lines come from the casual players' wins: the moves with which `need` of
+	* them win and SPARE more, two stars for nine of ten of those, three for the tier's share. Par (what the quickest few took) and the solution
+	* (the quickest game) come from the keen ones'. Either list may be empty in the editor's check: then the other one stands in.
 	*/
-	function outcome(wins, need, tier) {
-		const sorted = [...wins].sort((a, b) => a.moves.length - b.moves.length);
-		const moves = sorted[need - 1].moves.length + (tier === 1 ? 2 : 0);
-		const totals = sorted.filter((w) => w.moves.length <= moves).map((w) => w.score + (moves - w.moves.length) * 100).sort((a, b) => a - b);
-		const at = (q) => Math.max(1, Math.round(totals[Math.floor(q * totals.length)] / 50) * 50), best = totals[totals.length - 1];
-		const three = Math.max(1, Math.min(best, Math.max(at(.35) + 50, at(.75))));
+	function outcome(keen, casual, need, tier) {
+		const quickest = (list) => [...list].sort((a, b) => a.moves.length - b.moves.length);
+		const best = quickest(keen.length ? keen : casual), usual = quickest(casual.length ? casual : keen);
+		const moves = usual[Math.min(need, usual.length) - 1].moves.length + SPARE;
+		const totals = usual.filter((w) => w.moves.length <= moves).map((w) => w.score + (moves - w.moves.length) * 100).sort((a, b) => a - b);
+		const reachedBy = (share) => Math.max(1, Math.floor(totals[Math.floor((1 - share) * totals.length)] / 50) * 50);
 		return {
 			moves,
-			par: sorted[Math.min(need - 1, Math.floor(3))].moves.length,
+			par: best[Math.min(best.length - 1, Math.floor(3))].moves.length,
 			stars: [
 				1,
-				Math.min(three, at(.35)),
-				three
+				reachedBy(.9),
+				reachedBy(TIERS[tier - 1].three)
 			],
-			solution: sorted[0].moves
+			solution: best[0].moves
 		};
 	}
 	/** A puzzle asks for the few moves alone: solved is solved, whatever points the way there brings. */
@@ -1312,13 +1350,13 @@ var gen = (function(exports) {
 			...def,
 			moves: MOST
 		}), rng = makeRng(seed ^ 0x5bd1e995);
-		const wins = [], need = Math.ceil(T.wins * 20);
-		for (let n = 0; n < 20; n++) {
-			const game = stroll(open, rng, MOST);
-			if (game) wins.push(game);
-			if (n + 1 - wins.length > 20 - need) return null;
+		const casual = [], need = Math.ceil(T.wins * 40);
+		for (let n = 0; n < 40; n++) {
+			const game = stroll(open, rng, MOST, CASUAL);
+			if (game) casual.push(game);
+			if (n + 1 - casual.length > 40 - need) return null;
 		}
-		const found = outcome(wins, need, tier);
+		const found = outcome(Array.from({ length: 20 }, () => stroll(open, rng, MOST)).filter(Boolean), casual, need, tier);
 		return found.moves < 6 || found.moves > 45 || wonAtOnce(open) ? null : {
 			...def,
 			...found,

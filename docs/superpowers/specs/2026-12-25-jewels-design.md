@@ -82,9 +82,23 @@ one to three hits), **fuse** (a jewel that counts down each move and loses the l
 Stars by points (three lines, as in Bubbles), moves left count as points. Flawless: three stars without undo. Optimal:
 won within `par` moves: what the quickest simulated players needed who, like a real one, do not see the jewels to come.
 
-The generator draws a shape, obstacles and a goal for a tier, a solver plays it, and the level is kept when the solver
-wins and its spread of results fits the tier. Moves, star lines and `par` come from what the solver measured. Puzzle
-levels are searched exhaustively, so `par` is exact there.
+**A casual game** (the owner, 2026-12-25: the levels were too hard; easy to win, three stars within reach, as in Bubbles).
+The generator draws a shape, obstacles and a goal for a tier; 40 casual games and 20 keen ones are played on it. The moves
+and the star lines come from the casual player, who overlooks half of the moves; `par` and the solution from the keen one,
+so the Optimal badge is the challenge. A level that too many casual games lose is dropped. Goals that need a line at one spot or in time
+(frost, keys, fuses, treasure, lanterns) have a kind of jewel less, or two: more moves alone did not help, as even the keen
+player waited long for the right line. The simulated player is a guess at a real one, not measured on people.
+Puzzle levels are searched exhaustively, so `par` is exact there; the campaign's take four swaps at most.
+
+The casual player on the campaign (`node tools/jewels/measure.mjs --games 100`), and the same player on the levels before this change:
+
+| tier | win | 2 stars | 3 stars | win before | 3 stars before |
+|---|---|---|---|---|---|
+| Easy | 96 % | 87 % | 69 % | 77 % | 20 % |
+| Medium | 97 % | 89 % | 59 % | 48 % | 11 % |
+| Hard | 92 % | 84 % | 48 % | 35 % | 10 % |
+| Expert | 93 % | 85 % | 43 % | 19 % | 5 % |
+| Master | 92 % | 81 % | 39 % | 13 % | 1 % |
 
 ## Modes
 

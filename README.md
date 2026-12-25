@@ -818,15 +818,17 @@ run) and Dig (stones lie at the bottom; once they are low enough the board goes 
 - `cells.js` what stands in a cell, and the two characters it is in a level's rows; `engine.js` the rules: `play(L, state, move)` works out a whole
   move at once and returns it as steps, which `game/renderer.js` shows (`game/blasts.js` works out when each jewel of a step goes and
   how the blast pushes the others, `game/blast-art.js` draws fire, lightning and sunbeams);
-- `solver.js` a search that sees the jewels to come (tips, solutions) and `stroll`, a player who does not;
-- `generator.js` draws a level and lets such players play it: the moves and the star lines come from how they did, and the quickest
-  one's game goes along as the solution, so every level can be won. `puzzles.js` makes puzzles backwards, with an exact par;
+- `solver.js` a search that sees the jewels to come (tips, solutions) and `stroll`, a player who does not: a keen one who
+  looks at every move, or a casual one who overlooks half of them;
+- `generator.js` draws a level and lets such players play it. It is a casual game: the moves and the star lines come from how the casual ones
+  did, so that about nine of ten games or more are won. The quickest keen one's game goes along as the solution, so every level can be won. `puzzles.js` makes puzzles backwards, with an exact par;
 - `campaign.js` the plan of the 240 levels, `server.js` the daily challenges and holiday levels (bundled by
   `node tools/build-daily.mjs` into `server/internal/daily/jewels.js`), `endless.js` levels on demand in a worker,
   `check.js` the editor's check.
 
 `node tools/jewels/build-levels.mjs` makes `server/internal/catalog/data/jewels.json` and keeps every level whose slot is the
-same and whose solution still wins (`--fresh` makes all anew). The jewels are drawn by `game/jewel-art.js`, for the board, the goals, the help and the
+same and whose solution still wins (`--fresh` makes all anew: needed for a change to the difficulty, which it does not notice).
+`node tools/jewels/measure.mjs` shows how often both players win and get their stars. The jewels are drawn by `game/jewel-art.js`, for the board, the goals, the help and the
 cover alike.
 
 **Workshop** (as the other games'): own levels (`state/mine.ts`) and shared ones (`/api/jewels/levels/…`, collection `jewels-community`).

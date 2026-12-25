@@ -74,15 +74,25 @@ export function solvePuzzle(L, most = L.moves) {
   return null;
 }
 
-/** One game of a player who does not see what comes: its moves and points, or null when it did not win within `most`. */
-export function stroll(L, rng, most) {
+/** Two players who do not see what comes. The keen one looks at every move; the casual one overlooks half of them (but not what saves a jewel the board warns of), and does not weigh up the rest as well. */
+export const KEEN = { overlooks: 0, noise: 4 }, CASUAL = { overlooks: 0.5, noise: 8 };
+/** With so many moves left, a fuse or a lantern is warned of. */
+const WARNED = 3;
+/** One game of such a player: its moves and points, or null when it did not win within `most`. */
+export function stroll(L, rng, most, { overlooks, noise } = KEEN) {
   const moves = [];
   let st = initialState(L);
   while (moves.length < most) {
     let best = null, chosen = null, top = -Infinity;
     const look = eye(L, st);
+    const warned = (i) => { const v = st.cells[i], fuse = fuseOf(v); return (fuse && fuse <= WARNED) || (isLantern(v) && Math.floor(i / L.cols) < WARNED); };
+    const danger = overlooks > 0 && st.cells.some((_, i) => warned(i));
     for (const move of movesOf(L, st)) {
-      const r = play(L, st, move), value = look(r.steps[0]) + rng() * 4;
+      const missed = rng() < overlooks;
+      if (missed && best && !danger) continue;
+      const r = play(L, st, move);
+      if (missed && best && !r.steps[0]?.cleared.some(warned)) continue;
+      const value = look(r.steps[0]) + rng() * noise;
       if (value > top) { top = value; best = r; chosen = move; }
     }
     if (!best) return null;

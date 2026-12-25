@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { isWon, loadLevel, movesOf, play } from './engine.js';
 import { FEATURES, generate, luck, PUZZLE_LUCK, winRate } from './generator.js';
 import { makePuzzle } from './puzzles.js';
 import { replay, solvePuzzle } from './solver.js';
 
+vi.setConfig({ testTimeout: 30_000 }); // sixty games are played for each level
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 /** The first level the seeds from `from` on give. */
 function first(tier: number, features: Any, from = 1): Any {
@@ -26,9 +27,9 @@ describe('generated levels', () => {
   it('are the same from the same seed', () => {
     expect(first(2, ['frost'])).toEqual(first(2, ['frost']));
   });
-  it('are won less often the harder they are', () => {
-    const rate = (tier: number) => [1, 200, 400, 600].reduce((n, s) => n + winRate(first(tier, ['collect'], s), 30), 0) / 4;
-    expect(rate(1)).toBeGreaterThan(rate(5));
+  it('are won by nearly every casual player, also the hardest', () => {
+    const rate = (tier: number, feature: string) => [1, 200, 400].reduce((n, s) => n + winRate(first(tier, [feature], s), 40), 0) / 3;
+    for (const feature of ['collect', 'frost', 'keys', 'lantern', 'fuse']) for (const tier of [1, 5]) expect(rate(tier, feature), `${feature}, tier ${tier}`).toBeGreaterThan(0.75);
   });
 });
 
