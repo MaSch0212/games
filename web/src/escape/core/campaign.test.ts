@@ -6,6 +6,7 @@ import { rate, TIERS } from './classify.js';
 import { FEATURES } from './features.js';
 import { levelId } from './level.js';
 import { isWon, replay } from './play.js';
+import { inBand, weigh } from './seeded.js';
 import { solve } from './solver.js';
 
 type Slot = { key: string; chapter: string; tier: number; aim: number; features: string[]; teach?: string; wave?: number };
@@ -45,6 +46,15 @@ test('the shipped levels: one per slot, each its own board with its id, its tier
   }
   expect(off.length).toBeLessThan(5); // where no seed gave one of the tier
 });
+
+/** Masters still of the easier kind, with one knot: their extras are hard to combine. `build-levels.mjs --redo <slots>` tries them again. */
+const ONE_KNOT = ['wave-20-18', 'wave-23-17', 'wave-23-18', 'wave-24-17', 'wave-24-18', 'wave-26-14', 'wave-27-18', 'wave-28-13', 'wave-29-15', 'wave-29-17', 'wave-30-8'];
+
+test('a Master has several knots, as those of Endless', () => {
+  const masters = LEVELS.filter((l) => l.tier === 5), flat = masters.filter((l) => { const x = weigh(l, 100000); return !x || !inBand(x); });
+  expect(masters.length).toBeGreaterThan(25);
+  expect(flat.map((l) => l.slot)).toEqual(ONE_KNOT);
+}, 60000);
 
 test('levels from all over the campaign are won in exactly their par, and rated as they say', () => {
   for (let i = 0; i < 330; i += 11) {

@@ -865,7 +865,7 @@ game is as it is: `docs/superpowers/specs/2026-12-25-escape-design.md`.
 | `check.js`, `tips.js` | The editor's check and its Generate, and the next move of a shortest way from here (in web workers) |
 
 `node tools/escape/build-levels.mjs` builds `server/internal/catalog/data/escape.json`: a generated level per slot, kept
-by its key, so a run keeps the levels already there (`--redo <key prefix>` makes those slots anew, `--rerate` rates the
+by its key (Masters are grown until they have several knots, `tools/escape/grow.mjs`), so a run keeps the levels already there (`--redo <key prefix>` makes those slots anew, `--rerate` rates the
 kept ones after a change to the difficulty, `--fresh` starts over and changes every level and its id).
 
 The board is drawn on a canvas (`game/paint.ts`, `game/renderer.ts`). Each colour has a sign of its own on its blocks,

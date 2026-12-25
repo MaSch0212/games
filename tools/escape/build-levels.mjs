@@ -14,14 +14,24 @@ import { campaignSlots } from '../../web/src/escape/core/campaign.js';
 import { rate } from '../../web/src/escape/core/classify.js';
 import { generate, PLAN } from '../../web/src/escape/core/generator.js';
 import { levelId, shape } from '../../web/src/escape/core/level.js';
+import { BAND } from '../../web/src/escape/core/seeded.js';
 import { solve } from '../../web/src/escape/core/solver.js';
+import { grow } from './grow.mjs';
 
 try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* run as is */ }
 const SEEDS = 10;
+/** How often a Master is tried, and how hard (`tough`, classify.js knots) the first and the last of them are at least; every try asks a little less. */
+const GROWN = 80, TOUGH = [BAND.from, 43], AIMS = [20.2, 23.5];
 
 /** The level of a slot: the first seed that is of its tier with every extra at work, else the nearest. */
 function make(slot, index, avoid) {
   let best = null;
+  // a Master has several knots, as Endless' have
+  const aim = TOUGH[0] + ((slot.aim - AIMS[0]) / (AIMS[1] - AIMS[0])) * (TOUGH[1] - TOUGH[0]);
+  for (let k = 0; slot.tier === 5 && k < GROWN && !best; k++) {
+    const g = grow(slot.features, 7919 * (index + 1) + k * 104729, Math.max(BAND.from, aim - k));
+    if (g && !avoid.includes(levelId(g.level))) best = { ...g, exact: true };
+  }
   for (let k = 0; k < SEEDS && !best?.exact; k++) {
     const g = generate({ tier: slot.tier, features: slot.features, aim: slot.aim, plan: slot.plan ?? PLAN[slot.tier], seed: 7919 * (index + 1) + k * 104729, timeMs: 5000 + 3000 * slot.tier, maxStates: 40000 });
     if (g && !avoid.includes(levelId(g.level)) && (!best || (g.exact && !best.exact) || (g.exact === best.exact && g.off < best.off))) best = g;

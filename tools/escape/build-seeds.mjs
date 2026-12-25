@@ -7,34 +7,16 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { isMainThread, parentPort, Worker } from 'node:worker_threads';
 import { drawFeatures, FEATURES } from '../../web/src/escape/core/features.js';
-import { change, draftOf, generate, idle, toLevel } from '../../web/src/escape/core/generator.js';
 import { layoutOf } from '../../web/src/escape/core/level.js';
 import { makeRng } from '../../web/src/escape/core/random.js';
-import { BAND, inBand, STATES, weigh } from '../../web/src/escape/core/seeded.js';
+import { BAND } from '../../web/src/escape/core/seeded.js';
+import { grow } from './grow.mjs';
 
 try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* run as is */ }
 /** How many seeds have no extra, one certain extra alone, and extras as drawn. */
 const PLAIN = 12, ALONE = 4, MIXED = 48;
-const SEARCH_MS = 6000, GROW_MS = 40000, STALL_MS = 12000;
 
-/** Grows a level of the band with exactly these extras, or null. */
-function grow(features, seed) {
-  const g = generate({ tier: 5, features, seed, timeMs: SEARCH_MS, maxStates: 30000 });
-  if (!g || !features.every((f) => g.rating.features.includes(f))) return null;
-  const rng = makeRng(seed ^ 0x9e3779b9), t0 = Date.now(), aim = BAND.from + 1 + rng() * 9;
-  let D = draftOf(g.level), cur = weigh(g.level, 45000);
-  let best = cur?.tough ?? 0, since = t0;
-  while (cur && Date.now() - t0 < GROW_MS && Date.now() - since < STALL_MS) {
-    if (cur.tough > best) { best = cur.tough; since = Date.now(); }
-    if (cur.tough >= aim && cur.r.states < STATES && inBand(cur) && !idle(cur.level, cur.r, features, 60000).length) return { ...cur.level, par: cur.r.par, features: cur.rating.features };
-    const next = change(D, rng), x = next && weigh(toLevel(next), 45000);
-    if (!x || x.tough > BAND.to || !features.every((f) => x.rating.features.includes(f))) continue;
-    if (x.tough >= cur.tough || rng() < Math.exp((x.tough - cur.tough) / 0.6)) { cur = x; D = next; }
-  }
-  return null;
-}
-
-if (!isMainThread) parentPort.on('message', ({ features, seed }) => parentPort.postMessage({ level: grow(features, seed) }));
+if (!isMainThread) parentPort.on('message', ({ features, seed }) => { const g = grow(features, seed, BAND.from + 1 + makeRng(seed)() * 9); parentPort.postMessage({ level: g && { ...g.level, par: g.par, features: g.rating.features } }); });
 else {
   const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? +args[i + 1] : d; };
   const OUT = new URL('../../web/src/escape/core/seeds.js', import.meta.url);
