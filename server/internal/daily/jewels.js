@@ -253,6 +253,7 @@ var gen = (function(exports) {
 	var withHolds = (v, n) => v & -193 | n << 6;
 	var withFuse = (v, n) => v & -16129 | n << 8;
 	var withColor = (v, c) => v & -8 | c;
+	var withKind = (v, k) => v & -57 | k << 3;
 	var KIND_CHARS = {
 		e: 1,
 		b: 2,
@@ -628,13 +629,13 @@ var gen = (function(exports) {
 	function calmDown(L, cells) {
 		for (let i = 0; i < cells.length; i++) for (let c = 1; c <= L.colors && inLine(L, cells, i); c++) cells[i] = withColor(cells[i], c);
 	}
-	/** Mixes the plain jewels until there is a move and no line. False when that does not work out. */
+	/** Mixes the jewels until there is a move and no line; when no order has one (a small board), they get new colours. False when that does not work out either. */
 	function mix(L, st) {
 		const at = [];
 		st.cells.forEach((v, i) => {
 			if (movable(v) && !isKey(v)) at.push(i);
 		});
-		const old = at.map((i) => st.cells[i]);
+		const old = at.map((i) => st.cells[i]), good = () => !at.some((i) => inLine(L, st.cells, i)) && hasMove(L, st);
 		for (let n = 0; n < 60; n++) {
 			const next = [...old];
 			for (let i = next.length - 1; i > 0; i--) {
@@ -646,7 +647,18 @@ var gen = (function(exports) {
 			at.forEach((i, k) => {
 				st.cells[i] = next[k];
 			});
-			if (!at.some((i) => inLine(L, st.cells, i)) && hasMove(L, st)) return true;
+			if (good()) return true;
+		}
+		at.forEach((i, k) => {
+			st.cells[i] = old[k];
+		});
+		for (let n = 0; n < 200; n++) {
+			for (const i of at) if (colorOf(st.cells[i])) {
+				const [v, rng] = draw(st.rng);
+				st.rng = rng;
+				st.cells[i] = withColor(st.cells[i], 1 + Math.floor(v * L.colors));
+			}
+			if (good()) return true;
 		}
 		at.forEach((i, k) => {
 			st.cells[i] = old[k];
@@ -755,7 +767,7 @@ var gen = (function(exports) {
 				spent = [a, b];
 				if (isSpecial(cells[a]) && isSpecial(cells[b])) {
 					const two = together(L, Array.from(cells), a, b);
-					for (const i of two.turned) cells[i] = cell(colorOf(cells[i]), two.kind);
+					for (const i of two.turned) cells[i] = withKind(cells[i], two.kind);
 					area = [
 						a,
 						b,
@@ -770,6 +782,7 @@ var gen = (function(exports) {
 					kind: kindOf(cells[i])
 				});
 			}
+			if (chain === 1 && move.kind === "turn") area = at.filter((i) => kindOf(cells[i]) === 3);
 			const groups = linesAt(L, st.cells);
 			if (groups.length || area.length) clear(L, st, step, groups, area, at, spent);
 			settle(L, st, step);
@@ -807,8 +820,6 @@ var gen = (function(exports) {
 		if (st.fused || !Object.keys(L.goals).length) return false;
 		return Object.values(goalsLeft(L, st)).every((v) => typeof v === "number" ? v === 0 : Object.values(v).every((n) => n === 0));
 	}
-	var movesLeft = (L, st) => L.moves - st.moves;
-	var finalScore = (L, st) => st.score + (isWon(L, st) && Number.isFinite(L.moves) ? Math.max(0, movesLeft(L, st)) * 100 : 0);
 	// web/src/jewels/core/solver.js
 	/** The shortest way to clear a puzzle's board (goal `clear`), up to `most` moves; null when there is none. */
 	function solvePuzzle(L, most = L.moves) {
@@ -881,16 +892,6 @@ var gen = (function(exports) {
 			for (const i of step.cleared) sum += worth[i];
 			return sum;
 		};
-	}
-	/** Plays a list of moves; null when one of them is not allowed. */
-	function replay(L, moves) {
-		let st = initialState(L);
-		for (const move of moves) {
-			const r = play(L, st, move);
-			if (!r) return null;
-			st = r.state;
-		}
-		return st;
 	}
 	// web/src/jewels/core/puzzles.js
 	var COLS = 6;
@@ -1106,6 +1107,17 @@ var gen = (function(exports) {
 			solution: sorted[0].moves
 		};
 	}
+	/** A puzzle asks for the few moves alone: solved is solved, whatever points the way there brings. */
+	var PUZZLE_STARS = [
+		1,
+		1,
+		1
+	];
+	/** Whether some first move wins the level at once. */
+	var wonAtOnce = (L) => {
+		const st = initialState(L);
+		return movesOf(L, st).some((m) => isWon(L, play(L, st, m).state));
+	};
 	/** A level of this difficulty with these features; null when the seed gives none. */
 	function generate({ tier, features = [], seed }) {
 		const T = TIERS[tier - 1], named = {
@@ -1119,15 +1131,10 @@ var gen = (function(exports) {
 				seed
 			});
 			if (!p) return null;
-			const score = finalScore(loadLevel(p), replay(loadLevel(p), p.solution));
 			return {
 				...p,
 				...named,
-				stars: [
-					1,
-					score,
-					score
-				]
+				stars: PUZZLE_STARS
 			};
 		}
 		const def = sketch({
@@ -1145,7 +1152,7 @@ var gen = (function(exports) {
 			if (n + 1 - wins.length > 20 - need) return null;
 		}
 		const found = outcome(wins, need, tier);
-		return found.moves < 6 || found.moves > 45 ? null : {
+		return found.moves < 6 || found.moves > 45 || wonAtOnce(open) ? null : {
 			...def,
 			...found,
 			...named
@@ -1208,9 +1215,15 @@ var gen = (function(exports) {
 	function generateJewelsHoliday(holiday, year, n) {
 		const plan = holidayPlan(holiday, year, n), seed = hash(`jewels-${plan.id}`), kinds = FEATURES.filter((f) => f !== "puzzle");
 		const a = kinds[seed % kinds.length], b = kinds[(seed >>> 8) % kinds.length];
-		const level = make({
+		let level = null;
+		for (const features of [
+			[.../* @__PURE__ */ new Set([a, b])],
+			[a],
+			[b],
+			[]
+		]) level ??= make({
 			tier: HOLIDAY_DIFFICULTIES.indexOf(plan.difficulty) + 2,
-			features: [.../* @__PURE__ */ new Set([a, b])],
+			features,
 			seed
 		});
 		return level && {

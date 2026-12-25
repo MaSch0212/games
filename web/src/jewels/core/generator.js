@@ -3,10 +3,10 @@
 // player's game goes along as the level's solution, so every level can be won; `par` (the Optimal badge) is what the
 // quickest few needed. A puzzle's par is exact.
 import { JEWELS } from './cells.js';
-import { finalScore, loadLevel, MOVE_BONUS } from './engine.js';
+import { initialState, isWon, loadLevel, MOVE_BONUS, movesOf, play } from './engine.js';
 import { makePuzzle } from './puzzles.js';
 import { makeRng, pick, randInt, shuffle } from './random.js';
-import { replay, stroll } from './solver.js';
+import { stroll } from './solver.js';
 
 /** The five difficulties: colours, how much the goals ask for, and the share of the players that win within the moves. */
 export const TIERS = [
@@ -83,14 +83,18 @@ export function outcome(wins, need, tier) {
   return { moves, par: sorted[Math.min(need - 1, Math.floor(PLAYERS * 0.15))].moves.length, stars: [1, Math.min(three, at(0.35)), three], solution: sorted[0].moves };
 }
 
+/** A puzzle asks for the few moves alone: solved is solved, whatever points the way there brings. */
+export const PUZZLE_STARS = [1, 1, 1];
+/** Whether some first move wins the level at once. */
+export const wonAtOnce = (L) => { const st = initialState(L); return movesOf(L, st).some((m) => isWon(L, play(L, st, m).state)); };
+
 /** A level of this difficulty with these features; null when the seed gives none. */
 export function generate({ tier, features = [], seed }) {
   const T = TIERS[tier - 1], named = { tier, label: T.label, features };
   if (features.includes('puzzle')) {
     const p = makePuzzle({ par: tier + 1, seed });
     if (!p) return null;
-    const score = finalScore(loadLevel(p), replay(loadLevel(p), p.solution));
-    return { ...p, ...named, stars: [1, score, score] };
+    return { ...p, ...named, stars: PUZZLE_STARS };
   }
   const def = sketch({ tier, features, seed }), open = loadLevel({ ...def, moves: MOST }), rng = makeRng(seed ^ 0x5bd1e995);
   const wins = [], need = Math.ceil(T.wins * PLAYERS);
@@ -100,5 +104,5 @@ export function generate({ tier, features = [], seed }) {
     if (n + 1 - wins.length > PLAYERS - need) return null; // too many have lost already
   }
   const found = outcome(wins, need, tier);
-  return found.moves < 6 || found.moves > 45 ? null : { ...def, ...found, ...named };
+  return found.moves < 6 || found.moves > 45 || wonAtOnce(open) ? null : { ...def, ...found, ...named };
 }

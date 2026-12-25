@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { campaignSlots, CHAPTERS } from './campaign.js';
-import { isWon, loadLevel } from './engine.js';
+import { initialState, isWon, loadLevel, movesOf, play } from './engine.js';
 import { DAY_TIERS, generateJewelsDaily, generateJewelsHoliday, weekTheme } from './server.js';
 import { replay } from './solver.js';
 
@@ -25,6 +25,13 @@ describe('levels the server makes', () => {
     expect(l.id.startsWith('jholiday-')).toBe(true);
     expect(wins(l)).toBe(true);
   });
+});
+it.each([['christmas', 2026, 14], ['easter', 2026, 20], ['newyear', 2027, 14]])('%s %i has its level %i, though its two features do not go together', (holiday, year, n) => {
+  expect(wins(generateJewelsHoliday(holiday, year, n))).toBe(true);
+});
+it('a level is not won by its first move', () => {
+  const L = loadLevel(generateJewelsDaily('2027-03-15') as Any), st = initialState(L);
+  expect(movesOf(L, st).some((m) => isWon(L, (play(L, st, m) as Any).state))).toBe(false);
 });
 describe('the campaign', () => {
   it('has 200 slots, each feature alone before it is mixed', () => {

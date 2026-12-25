@@ -19,13 +19,15 @@ export function missing(L, st) {
   }
   return sum;
 }
-const worth = (L, st) => (isWon(L, st) ? 1000 : 0) - missing(L, st) * 100 + st.score / 2000 - (st.fused ? 1000 : 0);
+/** Short fuses are to go first. */
+const burning = (st) => st.cells.reduce((n, v) => (fuseOf(v) ? n + 60 / fuseOf(v) ** 2 : n), 0);
+const worth = (L, st) => (isWon(L, st) ? 1000 : 0) - missing(L, st) * 100 + st.score / 2000 - (st.fused ? 1000 : 0) - burning(st);
 const key = (st) => st.cells.join() + '|' + st.frost.join('') + '|' + st.rng;
 
-/** A way to win as a list of moves, in as few as it finds (`width`: how many boards it keeps after each move); null for none. */
-export function solve(L, { width = 10 } = {}) {
+/** A way to win as a list of moves, in as few as it finds (`width`: how many boards it keeps after each move); null for none, or when it is `late`. */
+export function solve(L, { width = 10, late = () => false } = {}) {
   let boards = [{ st: initialState(L), moves: [] }];
-  for (let n = 0; n < Math.min(L.moves, 80) && boards.length; n++) {
+  for (let n = 0; n < Math.min(L.moves, 80) && boards.length && !late(); n++) {
     const next = new Map();
     for (const { st, moves } of boards) for (const move of movesOf(L, st)) {
       const r = play(L, st, move);

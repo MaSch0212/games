@@ -54,6 +54,16 @@ describe('special jewels', () => {
     const L = level(['P.a.c.', 'c.d.a.', 'a.c.d.'], { wide: true });
     expect(go(L, swap(0, 1)).steps[0].cleared.sort((a: number, b: number) => a - b)).toEqual([0, 1, 5, 6]);
   });
+  it('a Prism goes off with the block it is turned in, and takes the colour there is most of', () => {
+    const L = level(['P.a.c.', 'c.d.a.', 'a.c.d.', 'd.a.d.'], { wide: true, turn: true }), r = go(L, { kind: 'turn', at: 0 });
+    expect(r.steps[0].fired).toEqual([{ at: 1, kind: PRISM }]);
+    expect(r.steps[0].cleared.sort((a: number, b: number) => a - b)).toEqual([1, 4, 5, 6, 10]);
+    expect(go(L, { kind: 'turn', at: 7 }).steps.flatMap((s: Any) => s.fired)).toEqual([]);
+  });
+  it('a time jewel gives its time also when a Prism turns it into a special one', () => {
+    const L = level(['P.aec.', 'c.d.at', 'atc.d.'], { wide: true });
+    expect(go(L, swap(0, 1)).steps[0].time).toBe(2);
+  });
   it('two Prisms clear the board', () => {
     const L = level(['P.P.c.', 'c.d.a.'], { wide: true });
     expect(go(L, swap(0, 1)).steps[0].cleared).toHaveLength(6);
@@ -104,6 +114,15 @@ describe('turning', () => {
 });
 
 describe('a whole game', () => {
+  it('never gets stuck, not even on the smallest board', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const L = loadLevel({ rows: Array(3).fill('*.*.*.'), colors: 7, seed, goals: { points: 1e6 }, moves: 99 } as Any), rng = makeRng(seed);
+      let st = initialState(L);
+      if (!movesOf(L, st).length) continue;
+      for (let n = 0; n < 40; n++) { const all = movesOf(L, st); st = (play(L, st, all[Math.floor(rng() * all.length)]!) as Any).state; }
+      expect(isLost(L, st)).toBe(false);
+    }
+  });
   const rows = Array.from({ length: 8 }, () => '*.'.repeat(8));
   it('starts without a line and with a move, and plays the same from the same moves', () => {
     for (let seed = 1; seed <= 20; seed++) {

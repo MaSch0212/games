@@ -89,6 +89,16 @@ describe('ok', () => {
     const r = holds(LONG);
     expect([r.moves, r.par, r.solution.length, r.stars[1]]).toEqual([3, 3, 3, r.stars[2]]);
   });
+  test('short fuses that the players miss are found by the search', () => {
+    const rows = Array.from({ length: 8 }, () => Array(8).fill('*.'));
+    for (const i of [0, 15, 19, 52]) rows[i >> 3]![i % 8] = '*E';
+    rows[4]![4] = '*F';
+    holds(level({ rows: rows.map((r) => r.join('')), colors: 6, goals: { points: 1000 } }));
+  });
+  test('what only the search wins leaves twice its moves', () => {
+    const r = holds(level({ rows: open(8, 8), colors: 7, seed: 5, goals: { points: 10000, collect: { a: 60, b: 60, c: 60 } } }));
+    expect([r.tier, r.moves]).toEqual([5, Math.min(100, 2 * r.par)]);
+  });
   test('the same level always gets the same answer', () => expect(checkLevel(level())).toEqual(checkLevel(level())));
   test('more to do is harder', () => expect(checkLevel(level({ goals: { points: 6000 } })).tier).toBeGreaterThan(checkLevel(level({ goals: { points: 300 } })).tier));
 });

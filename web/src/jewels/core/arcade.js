@@ -2,7 +2,7 @@
 // it. Whirl: blocks are turned instead of jewels swapped, fuses fall in, and the run ends when one runs out.
 // A run is a level without goals and its state; what a mode adds stands beside it. No clock here: the page tells how
 // much time went by (rushTick).
-import { cellText, fuseOf, parseCell } from './cells.js';
+import { cellText, colorOf, fuseOf, hasTime, holdsOf, kindOf, parseCell, PRISM } from './cells.js';
 import { hasMove, initialState, loadLevel, play } from './engine.js';
 
 export const MODES = ['classic', 'zen', 'rush', 'whirl'];
@@ -14,12 +14,15 @@ const ROWS = Array.from({ length: 8 }, () => '*.'.repeat(8));
 const SPAWN = {
   classic: () => ({}),
   zen: () => ({}),
-  rush: () => ({ time: 0.02 }),
+  // time jewels get rarer, or quick play would never end
+  rush: (moves) => ({ time: 0.02 / (1 + moves / 40) }),
   // more fuses, and shorter ones, the longer it lasts
   whirl: (moves) => ({ fuse: Math.min(0.06, 0.012 + moves * 0.0004), fuseMoves: Math.max(10, 22 - Math.floor(moves / 15)) }),
 };
-/** The level behind a run; made anew as its fuses change. Classic must not shuffle: it ends there. */
-export const runLevel = (mode, moves = 0) => loadLevel({ rows: ROWS, colors: mode === 'zen' ? 6 : 7, turn: mode === 'whirl', ends: mode === 'classic', spawn: SPAWN[mode](moves) });
+/** Classic: for so many moves a board without a move is shuffled; from then on the run ends there. */
+export const CLASSIC_SAFE = 30;
+/** The level behind a run after so many moves: what falls in changes, and whether Classic still shuffles. */
+export const runLevel = (mode, moves = 0) => loadLevel({ rows: ROWS, colors: mode === 'zen' ? 6 : 7, turn: mode === 'whirl', ends: mode === 'classic' && moves >= CLASSIC_SAFE, spawn: SPAWN[mode](moves) });
 
 export function newRun(mode, seed) {
   const L = runLevel(mode);
@@ -41,7 +44,7 @@ export function playRun(run, move) {
   const quick = run.since <= QUICK_MS, heat = run.mode === 'rush' ? (quick ? Math.min(run.heat + 1, FULL * (MOST - 1)) : Math.max(0, run.heat - FULL)) : 0;
   const points = result.points * multiplier(run);
   const time = result.steps.reduce((n, s) => n + s.time, 0) * TIME_JEWEL_MS;
-  const next = { ...run, L: run.mode === 'whirl' ? runLevel('whirl', result.state.moves) : run.L, state: result.state, points: run.points + points, heat, since: 0, left: Math.min(Math.max(RUSH_MOST_MS, run.left), run.left + time) };
+  const next = { ...run, L: runLevel(run.mode, result.state.moves), state: result.state, points: run.points + points, heat, since: 0, left: Math.min(Math.max(RUSH_MOST_MS, run.left), run.left + time) };
   return { run: next, result, points, time };
 }
 
@@ -61,12 +64,15 @@ export function packRun(run) {
   const { cells, rng, moves } = run.state;
   return { mode: run.mode, cells: Array.from(cells, cellText).join(''), rng, moves, points: run.points };
 }
+/** What a kept board can hold: jewels, special ones, and fuses in Whirl. */
+const fits = (mode, v) => (colorOf(v) > 0 || kindOf(v) === PRISM) && !holdsOf(v) && !hasTime(v) && (mode === 'whirl' || !fuseOf(v));
+const count = (n) => Number.isSafeInteger(n) && n >= 0;
 /** A kept run again; null when it is not one (another version's, or damaged). */
 export function unpackRun(kept) {
-  if (!kept || !MODES.includes(kept.mode) || typeof kept.cells !== 'string' || kept.cells.length !== 128) return null;
+  if (!kept || !MODES.includes(kept.mode) || typeof kept.cells !== 'string' || kept.cells.length !== 128 || ![kept.rng, kept.moves, kept.points].every(count)) return null;
   let cells;
   try { cells = kept.cells.match(/../g).map(parseCell); } catch { return null; }
-  if (cells.some((v) => v <= 0)) return null;
+  if (!cells.every((v) => fits(kept.mode, v))) return null;
   const L = runLevel(kept.mode, kept.moves), run = newRun(kept.mode, 1);
   return { ...run, L, points: kept.points, state: { ...run.state, cells: Int16Array.from(cells), rng: kept.rng >>> 0, moves: kept.moves } };
 }

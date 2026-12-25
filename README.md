@@ -798,16 +798,17 @@ without a guess gets its difficulty, star lines and par time, and can be played 
 
 A match-three game: the player swaps two neighbours, three or more alike in a line are cleared, what lies above falls
 and new jewels come from the top, which can go on in a cascade. Four in a line leave an **Ember** (clears its
-surroundings), an L, T or cross a **Beacon** (its row and column), five in a line a **Prism** (every jewel of the colour it is swapped with),
+surroundings), an L, T or cross a **Beacon** (its row and column), five in a line a **Prism** (every jewel of the colour it is swapped with; where
+blocks are turned, it goes off when turned and takes the commonest colour),
 six or more an **Aurora**; two of them swapped with each other work together. The jewels, their names, the art and the levels are our own; the
 design and its reasons: `docs/superpowers/specs/2026-12-25-jewels-design.md`.
 
 A level has a number of moves and one goal or more: points, jewels of a colour, frost to melt, keys to bring to the
 bottom. Chains hold a jewel in place, stones have to be cracked, a fuse has to be cleared before it runs out. In some levels a 2 × 2 block is **turned** instead of two jewels swapped.
-In a **puzzle** nothing new falls in and the whole board has to be cleared. The moves left at a win are points; points give the stars.
+In a **puzzle** nothing new falls in and the whole board has to be cleared. The moves left at a win are points; points give the stars (a solved puzzle always has three).
 
-**Modes** (`core/arcade.js`, `game/Arcade.tsx`, `state/arcade.ts`): Classic (until no move is left), Zen (never ends; its points
-add up), Rush (one minute, time jewels add to it, quick lines raise the multiplier) and Whirl (blocks are turned,
+**Modes** (`core/arcade.js`, `game/Arcade.tsx`, `state/arcade.ts`): Classic (until no move is left; a board stuck in the first 30 moves is shuffled), Zen (never ends; its points
+add up), Rush (one minute, time jewels add to it and get rarer, quick lines raise the multiplier) and Whirl (blocks are turned,
 fuses fall in). Each has a board on the leaderboard. A run of Classic, Zen and Whirl waits on the device until it is over.
 
 **How it fits together.** `core/` is plain JavaScript like the other games' (no DOM, no clock, every chance from a seed):

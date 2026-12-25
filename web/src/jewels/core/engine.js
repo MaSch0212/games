@@ -3,7 +3,7 @@
 // `play` works out a whole move at once and returns it as steps, one for each time something is cleared and falls; the
 // renderer only shows them. Nothing here draws a random number of its own: new jewels come from the state's generator,
 // so the same moves on the same level always give the same board (undo is exact, a solution can be replayed).
-import { AURORA, BEACON, cell, chained, colorOf, COLORS, EMBER, EMPTY, fuseOf, GAP, hasTime, holdsOf, isKey, isSpecial, isStone, JEWELS, kindOf, movable, parseCell, PLAIN, PRISM, withColor, withFuse, withHolds } from './cells.js';
+import { AURORA, BEACON, cell, chained, colorOf, COLORS, EMBER, EMPTY, fuseOf, GAP, hasTime, holdsOf, isKey, isSpecial, isStone, JEWELS, kindOf, movable, parseCell, PLAIN, PRISM, withColor, withFuse, withHolds, withKind } from './cells.js';
 import { draw } from './random.js';
 
 /** Points: a jewel cleared (times the step of the cascade), making a special jewel (by its kind), a move left at the end. */
@@ -219,16 +219,21 @@ function calmDown(L, cells) {
   for (let i = 0; i < cells.length; i++) for (let c = 1; c <= L.colors && inLine(L, cells, i); c++) cells[i] = withColor(cells[i], c);
 }
 
-/** Mixes the plain jewels until there is a move and no line. False when that does not work out. */
+/** Mixes the jewels until there is a move and no line; when no order has one (a small board), they get new colours. False when that does not work out either. */
 function mix(L, st) {
   const at = [];
   st.cells.forEach((v, i) => { if (movable(v) && !isKey(v)) at.push(i); });
-  const old = at.map((i) => st.cells[i]);
+  const old = at.map((i) => st.cells[i]), good = () => !at.some((i) => inLine(L, st.cells, i)) && hasMove(L, st);
   for (let n = 0; n < 60; n++) {
     const next = [...old];
     for (let i = next.length - 1; i > 0; i--) { const [v, rng] = draw(st.rng); st.rng = rng; const j = Math.floor(v * (i + 1)); [next[i], next[j]] = [next[j], next[i]]; }
     at.forEach((i, k) => { st.cells[i] = next[k]; });
-    if (!at.some((i) => inLine(L, st.cells, i)) && hasMove(L, st)) return true;
+    if (good()) return true;
+  }
+  at.forEach((i, k) => { st.cells[i] = old[k]; });
+  for (let n = 0; n < 200; n++) {
+    for (const i of at) if (colorOf(st.cells[i])) { const [v, rng] = draw(st.rng); st.rng = rng; st.cells[i] = withColor(st.cells[i], 1 + Math.floor(v * L.colors)); }
+    if (good()) return true;
   }
   at.forEach((i, k) => { st.cells[i] = old[k]; });
   return false;
@@ -312,7 +317,7 @@ export function play(L, before, move) {
       spent = [a, b];
       if (isSpecial(cells[a]) && isSpecial(cells[b])) {
         const two = together(L, Array.from(cells), a, b);
-        for (const i of two.turned) cells[i] = cell(colorOf(cells[i]), two.kind);
+        for (const i of two.turned) cells[i] = withKind(cells[i], two.kind);
         area = [a, b, ...two.area];
       } else {
         const prism = kindOf(cells[a]) === PRISM ? a : b;
@@ -320,6 +325,8 @@ export function play(L, before, move) {
       }
       for (const i of spent) if (isSpecial(cells[i])) step.fired.push({ at: i, kind: kindOf(cells[i]) });
     }
+    // a Prism goes off when it is turned: nothing can be swapped with it there
+    if (chain === 1 && move.kind === 'turn') area = at.filter((i) => kindOf(cells[i]) === PRISM);
     const groups = linesAt(L, st.cells);
     if (groups.length || area.length) clear(L, st, step, groups, area, at, spent);
     settle(L, st, step);

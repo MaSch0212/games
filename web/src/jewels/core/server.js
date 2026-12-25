@@ -32,6 +32,8 @@ export function generateJewelsDaily(date) {
 export function generateJewelsHoliday(holiday, year, n) {
   const plan = holidayPlan(holiday, year, n), seed = hash(`jewels-${plan.id}`), kinds = FEATURES.filter((f) => f !== 'puzzle');
   const a = kinds[seed % kinds.length], b = kinds[(seed >>> 8) % kinds.length];
-  const level = make({ tier: HOLIDAY_DIFFICULTIES.indexOf(plan.difficulty) + 2, features: [...new Set([a, b])], seed });
+  // two features may not go together at this difficulty: then one of them alone
+  let level = null;
+  for (const features of [[...new Set([a, b])], [a], [b], []]) level ??= make({ tier: HOLIDAY_DIFFICULTIES.indexOf(plan.difficulty) + 2, features, seed });
   return level && { id: 'j' + plan.id, holiday, year, n, from: plan.from, to: plan.to, day: plan.day, ...level };
 }
