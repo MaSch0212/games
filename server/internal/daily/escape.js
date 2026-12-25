@@ -320,7 +320,7 @@ var gen = (function(exports) {
 	*   W, H, floor (1: floor), mat, paint (colour per cell), exitAt (exit per cell, -1: none)
 	*   exits   [{ cells, color, other, shutter, count, across }] (across: the exit runs from left to right)
 	*   blocks  [{ letter, cells: offsets from its corner, w, h, shape, color, inner, ice, fuse, axis, key, lock, at }]
-	*   shapes  [{ cells, lanes }]: lanes[pos] the ways out from there, [{ dir, exit, cells }] (cells: those that must be free)
+	*   shapes  [{ cells, lanes }]: lanes[pos] the ways out from there, [{ dir, exit, cells }] (cells: those it crosses)
 	* @param {import('./types').Layout} level
 	* @returns {import('./types').Board}
 	*/
@@ -329,7 +329,7 @@ var gen = (function(exports) {
 		const H = rows.length, W = rows[0]?.length ?? 0, n = W * H;
 		const wrong = (e) => ({ errors: e });
 		if (!H || W < 3 || H < 3 || W > 16 || H > 16 || rows.some((r) => r.length !== W) || grid.length !== H || grid.some((r) => r.length !== W)) return wrong(["size"]);
-		const floor = new Uint8Array(n), mat = new Uint8Array(n), paint = new Uint8Array(n), exitAt = new Int8Array(n).fill(-1);
+		const floor = new Uint8Array(n), mat = new Uint8Array(n), paint = new Uint8Array(n), exitAt = new Int16Array(n).fill(-1);
 		const text = rows.join("");
 		const say = (e) => {
 			if (!errors.includes(e)) errors.push(e);
@@ -493,7 +493,7 @@ var gen = (function(exports) {
 			for (const c of own) {
 				let a = c + step;
 				while (floor[a]) {
-					if (!own.has(a)) swept.add(a);
+					swept.add(a);
 					a += step;
 				}
 				const at = d % 2 ? a % W : a / W | 0;
@@ -899,6 +899,7 @@ var gen = (function(exports) {
 		B.blocks.forEach((b, i) => {
 			const k = [
 				b.shape,
+				!b.color,
 				b.axis,
 				b.ice,
 				b.fuse,

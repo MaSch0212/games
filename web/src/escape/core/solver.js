@@ -7,14 +7,14 @@
 // Where nothing can come of waiting (`eager`: no shutters, changing or counted exits, no fuses), a block that can leave
 // for good leaves at once: any solution stays one when that move comes first. That leaves few states.
 //
-// Blocks that are alike (the same shape, and kind but for the colour) are interchangeable: a state keeps them sorted.
+// Blocks that are alike (the same shape, and kind but for the colour; a stone only like a stone) are interchangeable: a state keeps them sorted.
 import { apply, burnt, copy, isWon, movable, occupancy, paintAt, reach, start, waysOut } from './play.js';
 
 /** The groups of blocks that are alike, as lists of block indices. */
 function alike(B) {
   const by = new Map();
   B.blocks.forEach((b, i) => {
-    const k = [b.shape, b.axis, b.ice, b.fuse, b.key, b.lock].join();
+    const k = [b.shape, !b.color, b.axis, b.ice, b.fuse, b.key, b.lock].join();
     if (!by.has(k)) by.set(k, []);
     by.get(k).push(i);
   });
@@ -24,8 +24,8 @@ function alike(B) {
 /** Whether a block that can leave may always do so at once. */
 export const eagerBoard = (B) => !B.shutters && !B.changes && !B.counts && !B.fuses;
 
-/** Whether moves can take something away that is needed (else every level that could be done still can be). */
-export const canGoWrong = (B) => B.counts || B.fuses || B.changes || B.paints || B.layers || B.mats;
+/** Whether a move can lose the level: it takes something away that is needed, or the shutters' beat is missed. */
+export const canGoWrong = (B) => B.counts || B.fuses || B.changes || B.paints || B.layers || B.mats || B.shutters;
 
 /**
  * Searches from state S (default: the start). Returns

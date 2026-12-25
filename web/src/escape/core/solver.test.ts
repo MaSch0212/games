@@ -5,7 +5,7 @@ import { drawFeatures, FEATURES } from './features.js';
 import { generate, without } from './generator.js';
 import { burnt, isWon, apply, movable, occupancy, reach, replay, start, waysOut } from './play.js';
 import { makeRng } from './random.js';
-import { solve } from './solver.js';
+import { canGoWrong, solve } from './solver.js';
 
 /** The fewest moves by plain breadth-first search over the rules, without any of the solver's shortcuts (-1: none). */
 function plainSearch(B: any, limit = 60000): number | null {
@@ -80,3 +80,17 @@ test('a level without one of its extras is still a level', () => {
     expect(rate(B, solve(B)).features).toEqual([]);
   }
 }, 30000);
+
+test('a stone and a block of its shape are not taken for each other where paint lies', () => {
+  const of = (rows: string[], blocks: string[], kinds: string[]) => { const B = compile({ rows, blocks, kinds, exits: [] }), r = solve(B); return [r.status, r.par, plainSearch(B)]; };
+  expect(of(['####', '#..#', '#.t#', '#11#'], ['....', '.BB.', '.AC.', '....'], ['A0', 'B1', 'C1'])).toEqual(['stuck', undefined, -1]);
+  expect(of(['#####', '#...2', '#3.v2', '##2##'], ['.....', '.CAB.', '.....', '.....'], ['A0', 'B0', 'C1'])).toEqual(['solved', 9, 9]);
+  expect(of(['#3###', '#...#', '#.#v#', '###3#'], ['.....', '..BA.', '.C...', '.....'], ['A2', 'B0', 'C0i1'])).toEqual(['solved', 2, 2]);
+});
+
+test('a level that shutters can lose is watched', () => {
+  const B = compile({ rows: ['####', 'A.1#', 'A..#', '####'], blocks: ['....', '.A..', '.BB.', '....'], kinds: ['A1', 'B1'], exits: ['A1o'] });
+  expect(canGoWrong(B)).toBeTruthy();
+  expect(solve(B).par).toBe(2);
+  expect(solve(B, apply(B, start(B), [0, 5, 3])).status).toBe('stuck');
+});
