@@ -16,7 +16,7 @@ import { overlayOpen } from '../../shared/ui/overlay';
 import { ask } from '../../shared/ui/Question';
 import { moveDone } from '../achievements';
 import { t } from '../arcade-strings';
-import { highestLantern, MODES, multiplier, newRun, packRun, playRun, runOver, rushTick, shortestFuse, unpackRun } from '../core/arcade.js';
+import { digLeft, highestLantern, MODES, multiplier, newRun, packRun, playRun, runOver, rushTick, shortestFuse, unpackRun } from '../core/arcade.js';
 import { movable } from '../core/cells.js';
 import { tip } from '../core/solver.js';
 import { fmt } from '../i18n';
@@ -31,7 +31,7 @@ import { createRenderer, reducedMotion } from './renderer.js';
 type Run = ReturnType<typeof newRun>;
 const fresh = (mode: Mode): Run => newRun(mode, Math.floor(Math.random() * 2 ** 31));
 /** What a mode's help has to explain beside its own rules. */
-const featuresOf = (mode: Mode) => (mode === 'whirl' ? ['turn', 'fuse', 'specials'] : ['specials']);
+const featuresOf = (mode: Mode) => ({ whirl: ['turn', 'fuse', 'specials'], dig: ['stone', 'treasure', 'specials'] } as Partial<Record<Mode, string[]>>)[mode] ?? ['specials'];
 /** Rush: from here on each second is heard, in ms. */
 const HURRY_MS = 5000;
 
@@ -196,13 +196,14 @@ export function Arcade(props: { mode: Mode }) {
   const row = () => playLayout() === 'phone' || playLayout() === 'phone-side';
   const Times = () => <Value value={t('factor', { n: multiplier(rush ? run() : seen()) })} usual="×8" label={t('times', { n: multiplier(rush ? run() : seen()) })} />;
   const Points = () => <Value name={t('points')} value={fmt(seen().points)} usual="00,000" />;
-  /** What runs out, in moves: the shortest fuse, the highest lantern's way to the top. */
-  const Danger = (p: { word: string; none: string; left: number }) => (
-    <Value name={t(p.word)} value={p.left ? String(p.left) : '–'} usual="22" label={p.left ? t(p.left === 1 ? `${p.word}Label1` : `${p.word}Label`, { n: p.left }) : t(p.none)} alert={p.left > 0 && p.left <= 3} />
+  /** What runs out, in moves: the shortest fuse, the highest lantern's way to the top, Dig's moves. `none`: what there is to say without any. */
+  const Danger = (p: { word: string; none?: string; left: number }) => (
+    <Value name={t(p.word)} value={p.left || !p.none ? String(p.left) : '–'} usual="22" label={p.left ? t(p.left === 1 ? `${p.word}Label1` : `${p.word}Label`, { n: p.left }) : t(p.none ?? `${p.word}Label`, { n: 0 })} alert={(p.left > 0 || !p.none) && p.left <= 3} />
   );
   const Now = () => {
     if (zen) return <><Value name={t('total')} value={fmt(arcade.total('zen'))} usual="00,000" /><Value name={t('board')} value={fmt(seen().points)} usual="0,000" /></>;
     if (whirl) return <><Points /><Danger word="fuse" none="noFuse" left={shortestFuse(seen())} /></>;
+    if (mode === 'dig') return <><Danger word="moves" left={digLeft(seen())} /><Points /><Value name={t('depth')} value={String(seen().state.depth)} usual="22" label={t('depthLabel', { n: seen().state.depth })} /></>;
     if (mode === 'lanterns') return <><Danger word="room" none="noLantern" left={highestLantern(seen())} /><Points /><Times /></>;
     const left = () => fmtTime(Math.ceil(run().left / 1000) * 1000);
     return <><Show when={rush}><Value value={left()} usual="0:00" label={`${t('time')}: ${left()}`} alert={run().left <= 10_000} /></Show><Points /><Times /></>;

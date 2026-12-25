@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AURORA, BEACON, cellText, EMBER, isLantern, kindOf, PRISM } from './cells.js';
+import { AURORA, BEACON, cellText, EMBER, isLantern, kindOf, parseCell, PRISM } from './cells.js';
 import { finalScore, goalsLeft, initialState, isLost, isWon, JEWEL_POINTS, LANTERN_POINTS, linesAt, loadLevel, MAX_STEPS, movesOf, play, TREASURE_POINTS } from './engine.js';
 import { makeRng } from './random.js';
 
@@ -114,6 +114,27 @@ describe('treasure', () => {
     expect(q.steps[0].found).toEqual([7]);
     expect(q.state.score).toBe(4 * JEWEL_POINTS + TREASURE_POINTS);
     expect(isWon(last, q.state)).toBe(true);
+  });
+});
+
+describe('digging', () => {
+  const deep = (rows: string[], ground: Any = { jewel: 0, treasure: 0, hard: 0 }) => level(rows, { wide: true, spawn: { ground } });
+  it('goes a row deeper once the ground is low enough: all moves up, new ground comes below', () => {
+    const r = go(deep(['c.d.a.e.', 'a.a.c.b.', 'c.d.S1a.', 'S1S1S1S2', 'S1S1S1S1']), swap(2, 6));
+    expect(r.state.depth).toBe(1);
+    const step: Any = r.steps.find((s: Any) => s.dug.length);
+    expect(step.dug).toEqual([16, 17, 18, 19].map((at) => ({ at, cell: parseCell('S1') })));
+    expect(Array.from(r.state.cells.slice(8, 20) as Int16Array, cellText).join('')).toBe('S1S1S1S2S1S1S1S1S1S1S1S1');
+  });
+  it('stays while the ground is three rows high', () => {
+    const r = go(deep(['c.d.a.e.', 'a.a.c.b.', 'c.d.e.S1', 'S1S1S1S2', 'S1S1S1S1']), swap(2, 6));
+    expect(r.state.depth).toBe(0);
+    expect(r.steps.every((s: Any) => !s.dug.length)).toBe(true);
+  });
+  it('brings what the depth has: jewels, treasures, harder stones', () => {
+    const texts = (ground: Any) => { const r = go(deep(['c.d.a.e.', 'a.a.c.b.', 'c.d.S1a.', 'S1S1S1S2', 'S1S1S1S1'], ground), swap(2, 6)); return r.steps.find((s: Any) => s.dug.length).dug.map((d: Any) => cellText(d.cell)); };
+    expect(texts({ jewel: 0, treasure: 1, hard: 1 })).toEqual(['T3', 'T3', 'T3', 'T3']);
+    for (const c of texts({ jewel: 1, treasure: 0, hard: 0 })) expect(c).toMatch(/^[a-g]\.$/);
   });
 });
 

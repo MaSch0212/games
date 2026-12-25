@@ -284,7 +284,7 @@ func Seed(ctx context.Context, d *sql.DB) (int, error) {
 			for _, s := range []struct {
 				game, mode string
 				value      int64
-			}{{"bubbles", "zen", zen}, {"bubbles", "rush", rush}, {"jewels", "classic", zen * 2}, {"jewels", "zen", zen}, {"jewels", "rush", zen / 2}, {"jewels", "whirl", zen}, {"jewels", "lanterns", zen}} {
+			}{{"bubbles", "zen", zen}, {"bubbles", "rush", rush}, {"jewels", "classic", zen * 2}, {"jewels", "zen", zen}, {"jewels", "rush", zen / 2}, {"jewels", "whirl", zen}, {"jewels", "lanterns", zen}, {"jewels", "dig", zen}} {
 				if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO scores (user_id, game, mode, day, value, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
 					users[i], s.game, s.mode, day, s.value, day+"T12:00:00.000Z"); err != nil {
 					return 0, err

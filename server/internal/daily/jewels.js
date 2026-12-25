@@ -335,7 +335,9 @@ var gen = (function(exports) {
 	];
 	/**
 	* A level ready to play. `spawn` (the modes): how likely a new jewel is a time jewel or has a fuse, and that fuse's moves;
-	* how many lanterns light up after a move (0.5: one after every other). `lanterns`: how many there are at the start.
+	* how many lanterns light up after a move (0.5: one after every other); `ground`, where the board goes deeper (a full one,
+	* without gaps): how likely a cell of a new row is a jewel or has a treasure, and how hard the stones are, from 0 to 1.
+	* `lanterns`: how many there are at the start.
 	*/
 	function loadLevel(def) {
 		const start = [], open = [];
@@ -507,6 +509,7 @@ var gen = (function(exports) {
 		rose: [],
 		away: [],
 		lit: [],
+		dug: [],
 		points: 0,
 		time: 0,
 		chain
@@ -660,6 +663,26 @@ var gen = (function(exports) {
 			});
 		}
 	}
+	/** The ground is as many rows high; with less the board goes deeper. */
+	var GROUND = 3;
+	/** Everything goes up a row, the top one leaves, and new ground comes at the bottom. */
+	function dig(L, st, step) {
+		const { cells } = st, { jewel, treasure, hard } = L.spawn.ground, chance = () => {
+			const [v, rng] = draw(st.rng);
+			st.rng = rng;
+			return v;
+		};
+		cells.copyWithin(0, L.cols);
+		for (let at = cells.length - L.cols; at < cells.length; at++) {
+			const what = chance(), hits = 1 + (chance() < hard) + (chance() < hard * hard);
+			cells[at] = what < jewel ? cell(1 + Math.floor(chance() * L.colors)) : cell(0, 6, hits, 0, what < jewel + treasure);
+			step.dug.push({
+				at,
+				cell: cells[at]
+			});
+		}
+		st.depth++;
+	}
 	/** New jewels in every empty cell; `calm`: only such as make no line. */
 	function refill(L, st, step, calm) {
 		const { cells } = st;
@@ -736,6 +759,7 @@ var gen = (function(exports) {
 		collected: new Array(8).fill(0),
 		keys: 0,
 		lanterns: 0,
+		depth: 0,
 		fused: false,
 		escaped: false
 	});
@@ -881,6 +905,12 @@ var gen = (function(exports) {
 			if (!st.escaped) light(L, st, step);
 			if (step.rose.length || step.away.length || step.lit.length) steps.push(step);
 			if (!st.escaped) cascade(L, st, steps);
+		}
+		while (L.spawn.ground && !st.cells.subarray(0, (L.rows - GROUND + 1) * L.cols).some(isStone)) {
+			const step = newStep(1);
+			dig(L, st, step);
+			steps.push(step);
+			cascade(L, st, steps);
 		}
 		return {
 			state: st,

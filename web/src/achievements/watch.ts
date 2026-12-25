@@ -40,7 +40,7 @@ export function watchAchievements() {
     // Hive: its progress and its Endless levels
     createEffect(on([hiveSave.revision, hiveEndless.count], check, { defer: true }));
     // Jewels: its progress, its Endless levels and its modes
-    createEffect(on([jewelsSave.revision, jewelsEndless.count, () => jewelsArcade.total('zen'), ...(['classic', 'rush', 'whirl', 'lanterns'] as const).map((m) => () => jewelsArcade.best(m))], check, { defer: true }));
+    createEffect(on([jewelsSave.revision, jewelsEndless.count, () => jewelsArcade.total('zen'), ...(['classic', 'rush', 'whirl', 'lanterns', 'dig'] as const).map((m) => () => jewelsArcade.best(m))], check, { defer: true }));
     // progress from the account (other devices) came in
     createEffect(on(() => sync().status === 'ok' && sync().at, (ok) => { if (ok) check(); }, { defer: true }));
   });

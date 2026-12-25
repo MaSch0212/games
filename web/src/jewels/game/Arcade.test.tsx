@@ -7,7 +7,7 @@ import { t } from '../arcade-strings';
 import { MODES, newRun, packRun, playRun, RUSH_MS, runOver } from '../core/arcade.js';
 import { tip } from '../core/solver.js';
 import type { Move } from '../levels';
-import { arcade, type Mode } from '../state/arcade';
+import { arcade, type Mode, type SavedRun } from '../state/arcade';
 import { save } from '../state/save';
 import { Arcade } from './Arcade';
 import { HELP_FEATURES } from './features';
@@ -38,7 +38,7 @@ function nearEnd(mode: Mode) {
     let run = newRun(mode, seed);
     for (let k = 0; k < 400; k++) {
       const move = (mode === 'whirl' ? { kind: 'turn', at: (k * 5) % 7 } : tip(run.L, run.state)) as Move, next = playRun(run, move)!.run;
-      if (runOver(next)) return { kept: packRun(run), move, points: next.points };
+      if (runOver(next)) return { kept: packRun(run) as SavedRun, move, points: next.points };
       run = next;
     }
   }
@@ -113,6 +113,18 @@ test('Lanterns: says how long the highest one has, and ends when it gets away', 
   expect(arcade.board('lanterns')).toBeNull();
   expect(arcade.best('lanterns')).toBe(points);
   await wait(6000);
+  expect(screen.getByRole('dialog').textContent).toContain(points.toLocaleString('en'));
+});
+
+test('Dig: says the moves left and the depth, and ends without moves', async () => {
+  const { kept, move, points } = nearEnd('dig');
+  arcade.keep('dig', kept);
+  open('dig');
+  expect(screen.getByRole('img', { name: t('movesLabel1') })).toBeTruthy();
+  expect(screen.getByRole('img', { name: t('depthLabel', { n: kept.depth! }) })).toBeTruthy();
+  input.h.move(move);
+  expect([arcade.board('dig'), arcade.best('dig')]).toEqual([null, points]);
+  await wait(8000);
   expect(screen.getByRole('dialog').textContent).toContain(points.toLocaleString('en'));
 });
 

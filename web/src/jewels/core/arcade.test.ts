@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CAUGHT, CLASSIC_SAFE, FULL, highestLantern, MOST, multiplier, newRun, packRun, playRun, QUICK_MS, runLevel, runOver, RUSH_MS, rushTick, TIME_JEWEL_MS, unpackRun } from './arcade.js';
-import { hasTime, parseCell } from './cells.js';
+import { CAUGHT, CLASSIC_SAFE, DEEP, DIG_MOVES, digLeft, FULL, highestLantern, MOST, multiplier, newRun, packRun, playRun, QUICK_MS, runLevel, runOver, ROW_MOVES, RUSH_MS, rushTick, TIME_JEWEL_MS, unpackRun } from './arcade.js';
+import { hasTime, isStone, parseCell } from './cells.js';
 import { hasMove, movesOf, play } from './engine.js';
 import { makeRng } from './random.js';
 
@@ -37,6 +37,19 @@ describe('the modes', () => {
     expect([0, CAUGHT - 1, CAUGHT, CAUGHT * 100].map((n) => multiplier(at(n)))).toEqual([1, 1, 2, MOST]);
     expect(multiplier(unpackRun(packRun(at(CAUGHT * 2))) as Any)).toBe(3);
   });
+  it('Dig begins on three rows of ground, gives moves for each row deeper and ends without', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const run: Any = newRun('dig', seed), stones = Array.from(run.state.cells as Int16Array, isStone);
+      expect([stones.indexOf(true) >= 40, stones.filter(Boolean).length > 9, digLeft(run)]).toEqual([true, true, DIG_MOVES]);
+    }
+    const run = wander(newRun('dig', 3), 3000);
+    expect(run.state.moves).toBe(DIG_MOVES + run.state.depth * ROW_MOVES);
+    expect(playRun(run, movesOf(run.L, run.state)[0]!)).toBeNull();
+  });
+  it('the depth raises the multiplier', () => {
+    const run: Any = newRun('dig', 3), at = (depth: number) => ({ ...run, state: { ...run.state, depth } });
+    expect([0, DEEP - 1, DEEP, DEEP * 100].map((n) => multiplier(at(n)))).toEqual([1, 1, 2, MOST]);
+  });
   it('tells how many moves the highest lantern has', () => {
     const run: Any = newRun('lanterns', 3), cells = run.state.cells.slice();
     expect(highestLantern(run)).toBe(0);
@@ -72,9 +85,9 @@ describe('the modes', () => {
     expect(multiplier(run)).toBe(1);
   });
   it('a kept run goes on the same', () => {
-    for (const mode of ['classic', 'zen', 'whirl', 'lanterns']) {
+    for (const mode of ['classic', 'zen', 'whirl', 'lanterns', 'dig']) {
       const run = wander(newRun(mode, 8), 12), back = unpackRun(JSON.parse(JSON.stringify(packRun(run))));
-      expect(wander(back, 5).state).toMatchObject({ cells: wander(run, 5).state.cells, lanterns: wander(run, 5).state.lanterns });
+      expect(wander(back, 5).state).toMatchObject((({ cells, lanterns, depth }) => ({ cells, lanterns, depth }))(wander(run, 5).state));
     }
     expect(unpackRun({ mode: 'zen', cells: 'no' })).toBeNull();
   });
@@ -85,6 +98,8 @@ describe('the modes', () => {
     expect(unpackRun({ ...good, mode: 'classic', cells: 'aF' + rest })).toBeNull();
     expect(unpackRun({ ...good, cells: 'al' + rest })).toBeNull();
     expect(unpackRun({ ...packRun(newRun('lanterns', 3)), lanterns: undefined })).toBeNull();
+    expect(unpackRun({ ...good, cells: 'S1' + rest })).toBeNull();
+    expect(unpackRun({ ...packRun(newRun('dig', 3)), depth: -1 })).toBeNull();
   });
   it('Classic does not end in its first moves', () => {
     for (let seed = 1; seed <= 40; seed++) expect(wander(newRun('classic', seed), CLASSIC_SAFE, seed).state.moves).toBe(CLASSIC_SAFE);

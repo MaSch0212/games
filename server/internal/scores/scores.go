@@ -39,6 +39,7 @@ var Modes = []Mode{
 	{Game: "jewels", Mode: "rush", Unit: "points", Max: 10_000_000_000, Combine: Best},
 	{Game: "jewels", Mode: "whirl", Unit: "points", Max: 10_000_000_000, Combine: Best},
 	{Game: "jewels", Mode: "lanterns", Unit: "points", Max: 10_000_000_000, Combine: Best},
+	{Game: "jewels", Mode: "dig", Unit: "points", Max: 10_000_000_000, Combine: Best},
 }
 
 // Find returns the mode, or false when there is none.

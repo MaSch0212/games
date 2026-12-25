@@ -147,7 +147,7 @@ func TestSubmitKeepsTheLargerValueAndBoardsCombineTheDays(t *testing.T) {
 func TestJewelsModes(t *testing.T) {
 	d := setup(t)
 	u := user(t, d, "Ann")
-	for mode, want := range map[string]int64{"classic": 300, "zen": 500, "rush": 300, "whirl": 300, "lanterns": 300} {
+	for mode, want := range map[string]int64{"classic": 300, "zen": 500, "rush": 300, "whirl": 300, "lanterns": 300, "dig": 300} {
 		for day, value := range map[string]int64{"2026-12-16": 300, "2026-12-17": 200} {
 			if err := Submit(ctx, d, u, "jewels", mode, day, value); err != nil {
 				t.Fatalf("%s: %v", mode, err)

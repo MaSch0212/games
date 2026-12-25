@@ -600,4 +600,8 @@
     <path d="M3 11h18v8a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
     <path d="M10 11v2a2 2 0 0 0 4 0v-2" />
   </symbol>
+  <symbol id="pickaxe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13 11 4 20" />
+    <path d="M5 4c5-1 10 0 12.500 2.500S21 14 20 19c-1-4-2.500-7-5-9.500S9 5 5 4z" />
+  </symbol>
 </svg>

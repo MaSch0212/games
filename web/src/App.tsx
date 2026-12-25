@@ -40,7 +40,7 @@ import { HolidayGamePage as JewelsHolidayPage } from './jewels/game/HolidayGameP
 import { EndlessGamePage as JewelsEndlessPage } from './jewels/game/EndlessGamePage';
 import { EditorPage as JewelsEditorPage } from './jewels/editor/EditorPage';
 import { OwnGamePage as JewelsOwnPage, SharedGamePage as JewelsSharedPage } from './jewels/game/WorkshopGamePage';
-import { ClassicPage as JewelsClassicPage, LanternsPage as JewelsLanternsPage, RushPage as JewelsRushPage, WhirlPage as JewelsWhirlPage, ZenPage as JewelsZenPage } from './jewels/game/ArcadePage';
+import { ClassicPage as JewelsClassicPage, DigPage as JewelsDigPage, LanternsPage as JewelsLanternsPage, RushPage as JewelsRushPage, WhirlPage as JewelsWhirlPage, ZenPage as JewelsZenPage } from './jewels/game/ArcadePage';
 import './styles/base.css';
 import './styles/tokens.css';
 
@@ -105,6 +105,7 @@ export function App() {
         <Route path="/jewels/shared/:id" component={JewelsSharedPage} />
         <Route path="/jewels/classic" component={JewelsClassicPage} />
         <Route path="/jewels/zen" component={JewelsZenPage} />
+        <Route path="/jewels/dig" component={JewelsDigPage} />
         <Route path="/jewels/rush" component={JewelsRushPage} />
         <Route path="/jewels/whirl" component={JewelsWhirlPage} />
         <Route path="/jewels/lanterns" component={JewelsLanternsPage} />

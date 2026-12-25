@@ -3,7 +3,7 @@ import { createI18n } from '../shared/i18n';
 export const { t } = createI18n({
   en: {
     overall: 'Overall', boards: 'Boards', loading: 'Loading the leaderboard', you: 'you',
-    'mode.main': 'Levels', 'mode.zen': 'Zen', 'mode.rush': 'Rush', 'mode.classic': 'Classic', 'mode.whirl': 'Whirl', 'mode.lanterns': 'Lanterns', 'mode.legacy': 'Legacy',
+    'mode.main': 'Levels', 'mode.zen': 'Zen', 'mode.rush': 'Rush', 'mode.classic': 'Classic', 'mode.whirl': 'Whirl', 'mode.lanterns': 'Lanterns', 'mode.dig': 'Dig', 'mode.legacy': 'Legacy',
     place: 'Place {n}: {name}', podium: 'The top three', rest: 'Everyone else', more: '{name}, {value}: stars, badges and levels',
     points: '{n} points', point: '1 point', stars: '{n} stars', star: '1 star', badges: '{n} badges', badge: '1 badge', solved: '{n} levels solved', solvedOne: '1 level solved', solvedOf: '{n} of {of} levels solved',
     youAre: 'You are {n}', first: 'Nobody is ahead of you.', toNext: '{n} points to overtake {name}', toNextOne: '1 point to overtake {name}', toNextTime: '{n} more to overtake {name}',
@@ -25,13 +25,14 @@ export const { t } = createI18n({
     'how.jewels-rush': 'The most points a player made in one run of Rush.',
     'how.jewels-whirl': 'The most points a player made in one run of Whirl.',
     'how.jewels-lanterns': 'The most points a player made in one run of Lanterns.',
+    'how.jewels-dig': 'The most points a player made in one run of Dig.',
     'how.bubbles-zen': 'Points from popped and cut-off bubbles in Zen mode, all runs together.',
     'how.bubbles-rush': 'The longest a player survived in Rush mode.',
     'how.hive-legacy': "The levels from before Hive's difficulty was reworked (Challenges, Legacy), scored like Hive's levels by today's rating; Extreme and Unfair count as Master. They add into no other board.",
   },
   de: {
     overall: 'Gesamt', boards: 'Bestenlisten', loading: 'Die Bestenliste wird geladen', you: 'du',
-    'mode.main': 'Level', 'mode.zen': 'Zen', 'mode.rush': 'Rush', 'mode.classic': 'Klassik', 'mode.whirl': 'Wirbel', 'mode.lanterns': 'Laternen', 'mode.legacy': 'Legacy',
+    'mode.main': 'Level', 'mode.zen': 'Zen', 'mode.rush': 'Rush', 'mode.classic': 'Klassik', 'mode.whirl': 'Wirbel', 'mode.lanterns': 'Laternen', 'mode.dig': 'Graben', 'mode.legacy': 'Legacy',
     place: 'Platz {n}: {name}', podium: 'Die besten drei', rest: 'Alle anderen', more: '{name}, {value}: Sterne, Abzeichen und Level',
     points: '{n} Punkte', point: '1 Punkt', stars: '{n} Sterne', star: '1 Stern', badges: '{n} Abzeichen', badge: '1 Abzeichen', solved: '{n} Level gelöst', solvedOne: '1 Level gelöst', solvedOf: '{n} von {of} Level gelöst',
     youAre: 'Du bist auf Platz {rank}', first: 'Niemand ist vor dir.', toNext: 'Noch {n} Punkte bis zu {name}', toNextOne: 'Noch 1 Punkt bis zu {name}', toNextTime: 'Noch {n} bis zu {name}',
@@ -53,6 +54,7 @@ export const { t } = createI18n({
     'how.jewels-rush': 'Die meisten Punkte, die ein Spieler in einem Rush-Lauf geholt hat.',
     'how.jewels-whirl': 'Die meisten Punkte, die ein Spieler in einem Wirbel-Lauf geholt hat.',
     'how.jewels-lanterns': 'Die meisten Punkte, die ein Spieler in einem Laternen-Lauf geholt hat.',
+    'how.jewels-dig': 'Die meisten Punkte, die ein Spieler in einem Graben-Lauf geholt hat.',
     'how.bubbles-zen': 'Punkte aus geplatzten und abgeschnittenen Blasen im Zen-Modus, alle Runden zusammen.',
     'how.bubbles-rush': 'Die längste Zeit, die ein Spieler im Rush-Modus überlebt hat.',
     'how.hive-legacy': 'Die Level aus der Zeit, bevor die Schwierigkeit von Hive überarbeitet wurde (Challenges, Legacy), gewertet wie die Level von Hive nach heutiger Bewertung; Extrem und Unfair zählen als Meister. Sie fließen in keine andere Bestenliste ein.',
@@ -60,4 +62,4 @@ export const { t } = createI18n({
 });
 
 /** Boards with a word on how their score is made; a new game adds its own "how.<id>" text. */
-export const EXPLAINED = ['overall', 'crates', 'bubbles', 'hive', 'jewels', 'bubbles-zen', 'bubbles-rush', 'hive-legacy', 'jewels-classic', 'jewels-zen', 'jewels-rush', 'jewels-whirl', 'jewels-lanterns'];
+export const EXPLAINED = ['overall', 'crates', 'bubbles', 'hive', 'jewels', 'bubbles-zen', 'bubbles-rush', 'hive-legacy', 'jewels-classic', 'jewels-zen', 'jewels-rush', 'jewels-whirl', 'jewels-lanterns', 'jewels-dig'];
