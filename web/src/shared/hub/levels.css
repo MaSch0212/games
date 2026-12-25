@@ -23,3 +23,5 @@
 .ui-hub-views { display: flex; justify-content: center; }
 :is([data-layout="phone-side"], [data-layout="tablet-side"], [data-layout="desktop"]) .ui-hub-views { justify-content: flex-start; }
 [data-layout="tablet"] .ui-page-aside > :is(.ui-hub-views, .ui-testing) { grid-column: 1 / -1; }
+/* five views and more on a phone: smaller, each as wide as its name needs */
+[data-layout="phone"] .ui-hub-views .ui-choice:has(> :nth-child(5)) > .ui-choice-one { flex: 1 1 auto; padding: 0 var(--ui-s1); font-size: 14px; }
