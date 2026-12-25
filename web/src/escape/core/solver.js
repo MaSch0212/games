@@ -10,7 +10,7 @@
 // for good leaves at once: any solution stays one when that move comes first. That leaves few states.
 //
 // Blocks that are alike (the same shape, and kind but for the colour; a stone only like a stone) are interchangeable: a state keeps them sorted.
-import { apply, burnt, copy, isWon, movable, occupancy, paintAt, reach, start, waysOut } from './play.js';
+import { apply, burnt, copy, isWon, movable, occupancy, paintAt, reach, start, wayFree, waysOut } from './play.js';
 
 /** The groups of blocks that are alike, as lists of block indices. */
 function alike(B) {
@@ -126,7 +126,7 @@ export function solve(B, S = start(B), { maxStates = 400000, ms = Infinity, maxE
       occupancy(B, T, occ);
       let gone = false;
       for (let b = 0; b < n && !gone; b++) {
-        if (!(T.skin[b] >> 3) || !movable(B, T, b)) continue;
+        if (!(T.skin[b] >> 3) || !movable(B, T, b) || !wayFree(B, T, b, occ)) continue;
         const lanes = B.shapes[B.blocks[b].shape].lanes;
         for (const p of reach(B, T, b, occ)) {
           if (!lanes[p]) continue;

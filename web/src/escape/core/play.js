@@ -40,8 +40,11 @@ export function exitOpen(B, S, e) {
 
 /** The field with the blocks on it: 0 free, 1 wall, else the block's index + 2. */
 export function occupancy(B, S, into = new Uint8Array(B.n)) {
-  for (let c = 0; c < B.n; c++) into[c] = B.floor[c] ? 0 : 1;
-  for (let b = 0; b < S.pos.length; b++) if (S.pos[b] >= 0) for (const o of B.blocks[b].cells) into[S.pos[b] + o] = b + 2;
+  into.set(B.walls);
+  for (let b = 0; b < S.pos.length; b++) {
+    const p = S.pos[b], { cells } = B.blocks[b];
+    if (p >= 0) for (let i = 0; i < cells.length; i++) into[p + cells[i]] = b + 2;
+  }
   return into;
 }
 
@@ -57,18 +60,20 @@ let stamp = 0;
 export function reach(B, S, b, occ, from = null) {
   const block = B.blocks[b], { cells } = block, { W, mat, mats } = B, me = b + 2, color = colorOf(S, b), out = [S.pos[b]];
   stamp++;
-  const steps = block.axis === 'h' ? [1, -1] : block.axis === 'v' ? [W, -W] : [1, -1, W, -W];
+  // only the cells in front enter new ones (mats: a block painted on one of another colour does not get on there)
+  const { edges } = B.shapes[block.shape], first = block.axis === 'v' ? 2 : 0, last = block.axis === 'h' ? 2 : 4;
   let head = 0, tail = 0;
   queue[tail++] = S.pos[b];
   seen[S.pos[b]] = stamp;
   if (from) from[S.pos[b]] = -1;
   while (head < tail) {
     const p = queue[head++];
-    next: for (const d of steps) {
-      const q = p + d;
+    next: for (let s = first; s < last; s++) {
+      const q = p + (s === 0 ? 1 : s === 1 ? -1 : s === 2 ? W : -W);
       if (q < 0 || seen[q] === stamp) continue;
-      for (let i = 0; i < cells.length; i++) {
-        const c = q + cells[i], o = occ[c];
+      const front = mats ? cells : edges[s];
+      for (let i = 0; i < front.length; i++) {
+        const c = q + front[i], o = occ[c];
         if ((o !== 0 && o !== me) || (mats && mat[c] && mat[c] !== color)) continue next;
       }
       seen[q] = stamp;
@@ -92,6 +97,20 @@ export function waysOut(B, S, b, p, occ) {
     if (exitColor(B, S, l.exit) !== color || !exitOpen(B, S, l.exit)) return false;
     return l.cells.every((c) => (occ[c] === 0 || occ[c] === b + 2) && (!B.mat[c] || B.mat[c] === color));
   });
+}
+
+/** Whether a way out is free for block b, wherever it is: false saves asking how far it can be dragged. */
+export function wayFree(B, S, b, occ) {
+  const block = B.blocks[b], { ways } = B.shapes[block.shape], { cells } = block, color = colorOf(S, b), me = b + 2;
+  next: for (let k = 0; k < ways.length; k++) {
+    const { p, lane } = ways[k], x = B.exits[lane.exit];
+    // (most fail here: what is asked first costs least)
+    if ((x.color !== color && x.other !== color) || (block.axis && (block.axis === 'h') !== (lane.dir % 2 === 1))) continue;
+    for (let i = 0; i < cells.length; i++) { const o = occ[p + cells[i]]; if (o !== 0 && o !== me) continue next; }
+    for (let i = 0; i < lane.cells.length; i++) { const o = occ[lane.cells[i]]; if (o !== 0 && o !== me) continue next; }
+    if (exitColor(B, S, lane.exit) === color && exitOpen(B, S, lane.exit)) return true;
+  }
+  return false;
 }
 
 /** The colour of the paint a block let go at p takes: that under most of its cells (0: none). Stones take none. */

@@ -60,7 +60,8 @@ export const isFloor = (ch) => ch === '.' || (ch >= 'a' && ch <= 'g') || (ch >= 
  *   W, H, floor (1: floor), mat, paint (colour per cell), exitAt (exit per cell, -1: none)
  *   exits   [{ cells, color, other, shutter, count, ice, lock, across }] (across: the exit runs from left to right)
  *   blocks  [{ letter, cells: offsets from its corner, w, h, shape, color, inner, ice, fuse, crate, axis, key, lock, at }]
- *   shapes  [{ cells, lanes }]: lanes[pos] the ways out from there, [{ dir, exit, cells }] (cells: those it crosses)
+ *   shapes  [{ cells, lanes }]: lanes[pos] the ways out from there, [{ dir, exit, cells }] (cells: those it crosses);
+ *           ways: the same as one list, [{ p, lane }]; edges: its cells that enter new ones on a step by 1, -1, W, -W
  * @param {import('./types').Layout} level
  * @returns {import('./types').Board}
  */
@@ -129,7 +130,7 @@ export function compile(level) {
     const x0 = Math.min(...cells.map((c) => c % W)), y0 = Math.min(...cells.map((c) => (c / W) | 0));
     const w = Math.max(...cells.map((c) => c % W)) - x0 + 1, h = Math.max(...cells.map((c) => (c / W) | 0)) - y0 + 1;
     const at = y0 * W + x0, off = cells.map((c) => c - at), id = off.join();
-    if (!byShape.has(id)) { byShape.set(id, shapes.length); shapes.push({ cells: off, w, h, lanes: [] }); }
+    if (!byShape.has(id)) { byShape.set(id, shapes.length); shapes.push({ cells: off, w, h, lanes: [], ways: [], edges: [1, -1, W, -W].map((d) => off.filter((c) => !off.includes(c + d))) }); }
     if (!k.color && (k.inner || k.key || k.fuse)) say('stoneSpecial');
     if (k.crate && (k.color || k.ice || k.axis || k.lock)) say('unknown');
     if (cells.some((c) => mat[c] && mat[c] !== k.color)) say('blockMat');
@@ -140,10 +141,14 @@ export function compile(level) {
   const need = blocks.filter((b) => b.color).length;
   if (blocks.some((b) => (b.ice && b.ice >= need + (b.color ? 0 : 1)) || b.crate > need) || exits.some((e) => e.ice && e.ice >= need)) say('iceForever');
   if (errors.length) return wrong(errors);
-  const B = { W, H, n, rows, floor, mat, paint, exitAt, exits, blocks, shapes, need, keys: blocks.filter((b) => b.key).length,
+  const B = { W, H, n, rows, floor, walls: Uint8Array.from(floor, (x) => (x ? 0 : 1)), mat, paint, exitAt, exits, blocks, shapes, need, keys: blocks.filter((b) => b.key).length,
     shutters: exits.some((e) => e.shutter), changes: exits.some((e) => e.other), counts: exits.some((e) => e.count), fuses: blocks.some((b) => b.fuse),
     paints: paint.some(Boolean), mats: mat.some(Boolean), layers: blocks.some((b) => b.inner) };
-  for (const s of shapes) for (let p = 0; p < n; p++) s.lanes.push(lanesFrom(B, s, p));
+  for (const s of shapes) for (let p = 0; p < n; p++) {
+    const lanes = lanesFrom(B, s, p);
+    s.lanes.push(lanes);
+    for (const lane of lanes ?? []) s.ways.push({ p, lane });
+  }
   return B;
 }
 

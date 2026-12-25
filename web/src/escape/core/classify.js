@@ -2,7 +2,7 @@
 // each has to be thought of, nothing on the board asks for it), how much there is to look at until the next block can leave
 // (`looked`, from simulated games: five single moves are easy, five that only help together are not) and whether the
 // nearest exit is a trap (`fails`), and a little how much there is to keep an eye on. Many blocks alone make a level long.
-import { apply, burnt, isWon, movable, occupancy, reach, start, waysOut } from './play.js';
+import { apply, burnt, isWon, movable, occupancy, reach, start, wayFree, waysOut } from './play.js';
 import { makeRng, shuffle } from './random.js';
 import { canGoWrong } from './solver.js';
 
@@ -25,13 +25,14 @@ const GAMES = 3, SIGHT = 1200, TRIES = 3, LOST = 100;
 export function think(B, seed = 1, games = GAMES) {
   const risky = canGoWrong(B);
   const rng = makeRng(seed), occ = new Uint8Array(B.n), looked = [], fails = [];
-  const key = (S) => String.fromCharCode(...S.pos, ...S.skin, ...S.used, S.moves % 2);
+  const n = B.blocks.length, codes = new Uint16Array(2 * n + B.exits.length + 1);
+  const key = (S) => { codes.set(S.pos); codes.set(S.skin, n); codes.set(S.used, 2 * n); codes[codes.length - 1] = S.moves % 2; return String.fromCharCode.apply(null, codes); };
   /** All moves of S: through exits, or else the others. */
   const moves = (S, exits) => {
     const out = [];
     occupancy(B, S, occ);
     for (let b = 0; b < B.blocks.length; b++) {
-      if ((exits && !B.blocks[b].color) || !movable(B, S, b)) continue;
+      if ((exits && !B.blocks[b].color) || !movable(B, S, b) || (exits && !wayFree(B, S, b, occ))) continue;
       const list = reach(B, S, b, occ);
       if (exits) { for (const p of list) for (const l of waysOut(B, S, b, p, occ)) out.push([b, p, l.dir]); } else for (let i = 1; i < list.length; i++) out.push([b, list[i]]);
     }
