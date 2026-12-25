@@ -11,7 +11,7 @@ import { drawPlayer, setDeco, use } from '../../crates/game/paint.js';
 import { wardrobe } from '../../crates/state/outfit';
 import { AURORA, BEACON, EMBER, EMPTY, GAP, holdsOf, isLantern, kindOf, PRISM, withHolds } from '../core/cells.js';
 import { TIME_JEWEL_MS } from '../core/arcade.js';
-import { blockAt } from '../core/engine.js';
+import { above, blockAt } from '../core/engine.js';
 import { glint, ICE, paintCell, paintIce, TONES } from './jewel-art.js';
 
 const IDLE_FPS = 24, MAX_FPS = 60;
@@ -78,7 +78,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       const x = EDGE + colOf(i), y = EDGE + rowOf(i);
       ctx.fillStyle = C.well[(colOf(i) + rowOf(i)) % 2]; ctx.beginPath(); ctx.roundRect(x + 0.02, y + 0.02, 0.96, 0.96, 0.2); ctx.fill();
       if (frost[i]) paintIce(ctx, x, y, frost[i], ICE[theme()]);
-      if (rowOf(i) === 0 && isLantern(cells[i])) { ctx.strokeStyle = '#ff5a5f'; ctx.lineWidth = 0.09; ctx.beginPath(); ctx.roundRect(x + 0.06, y + 0.06, 0.88, 0.88, 0.18); ctx.stroke(); }
+      if (isLantern(cells[i]) && above(L, i) < 0) { ctx.strokeStyle = '#ff5a5f'; ctx.lineWidth = 0.09; ctx.beginPath(); ctx.roundRect(x + 0.06, y + 0.06, 0.88, 0.88, 0.18); ctx.stroke(); }
     }
   }
   function ledge(t) {
