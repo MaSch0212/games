@@ -35,9 +35,9 @@ Not goals: score modes, a clock, power-ups.
 | Shutter | An exit that opens and shuts with every move |
 | Changing exit | Has two colours; takes the other one each time a block has left the field |
 | Counted exit | Takes only so many blocks, then it is shut for good |
-| Mat | Coloured floor that only blocks of that colour can stand on or cross |
+| Carpet | Coloured floor that only blocks of that colour can stand on or cross |
 | Paint | A block let go on it takes its colour (stones do not) |
-| Fuse (n) | The block must leave within n moves; else the level is lost (undo helps) |
+| Bomb (n) | The block must leave within n moves; else the level is lost (undo helps) |
 
 Skipped: turning blocks (hard to do well with a finger while dragging), linked blocks (the same as one odd block),
 one-way floor (unclear for blocks of several cells), teleporters and boosters (no gain over the above).
@@ -54,5 +54,5 @@ one-way floor (unclear for blocks of several cells), teleporters and boosters (n
 ## Parts
 
 `web/src/escape/` like `web/src/hive/` (`core/`, `state/`, `game/`, `ui/`, `editor/`, `workers/`), `tools/escape/`, the server's
-`daily/escape.go`, `leaderboard/escape.go`, `community/escape.go`. Campaign of 710 levels, as Crates and Hive: a chapter per extra
+`daily/escape.go` and `community/escape.go` (its board counts as Crates' does, in `leaderboard/leaderboard.go`). Campaign of 710 levels, as Crates and Hive: a chapter per extra
 that starts with small lessons, then mixed levels that get harder in waves. In Beta at first.

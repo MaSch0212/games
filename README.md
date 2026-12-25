@@ -9,6 +9,7 @@ A collection of small browser games, built as one [SolidJS](https://www.solidjs.
 | Crates | `web/src/crates/` |
 | Bubbles | `web/src/bubbles/` |
 | Hive | `web/src/hive/` |
+| Escape | `web/src/escape/` |
 
 Crates had another name before, a trademark that is not ours to use. The old name is kept only where it leads to the
 new one: the redirect from its former addresses (`FormerAddress` in `web/src/App.tsx`), the move of the data saved on
@@ -297,7 +298,7 @@ outside the campaign (not one of the player's own) that brings three new things 
 them in the campaign (`shared/MuchNew.tsx`: "To the campaign" or "Play anyway"; each game counts what is new in its
 own words). Next, the arrow keys and a swipe go through a card's steps, then the topic's cards, then the next topic. A game
 only says what its help holds: `crates/game/TutorialDialog.tsx`, `bubbles/game/HelpDialog.tsx`,
-`hive/game/HelpDialog.tsx` with `help-topics.tsx`. (The editors' few tips are cards of their
+`hive/game/HelpDialog.tsx` with `help-topics.tsx`, `escape/game/HelpDialog.tsx`. (The editors' few tips are cards of their
 own: `shared/edit/HowTo.tsx`.)
 
 The words are for someone who has never played such a game: short everyday sentences, one thought each, the same word for
@@ -340,7 +341,7 @@ version put off is offered again when the app is next opened.
 
 ## Adding a game
 
-A game with levels follows the frame Crates, Bubbles and Hive share (campaign, Challenges tab with daily and holiday levels
+A game with levels follows the frame Crates, Bubbles, Hive and Escape share (campaign, Challenges tab with daily and holiday levels
 made by the server, synced progress, daily results, a leaderboard): `docs/game-frame.md` says what that takes.
 
 1. Add the pages under `web/src/<name>/` and their routes in `web/src/App.tsx`.
@@ -353,7 +354,7 @@ made by the server, synced progress, daily results, a leaderboard): `docs/game-f
    web/public/covers/crates.webp` (needs Playwright and `pnpm dev`), Bubbles' and Hive's with the games' own
    renderers by `node scripts/bubbles-cover.cjs web/public/covers/bubbles.webp` and `node scripts/hive-cover.cjs
    web/public/covers/hive.webp` (the same; `CHROMIUM=<path>` picks a Chromium when Playwright's own is missing). They draw the dark covers; the light ones
-   (`<name>-light.webp`) show the same scenes and have no script yet. `"beta": true` puts a Beta ribbon on the card, for a game still
+   (`<name>-light.webp`) show the same scenes and have no script yet; Escape's `scripts/escape-cover.cjs` draws both. `"beta": true` puts a Beta ribbon on the card, for a game still
    in the works.
 3. Add `web/src/<name>/home.ts`, what the home page shows of it: the next level, how many are done, today's challenge and
    its streak. Made with `gameHome` (`web/src/home/game.ts`) from the game's own stores, found by the game's id. Each is
@@ -791,6 +792,45 @@ chosen difficulty and clues (`state/fill.ts`). Every change is checked in a web 
 without a guess gets its difficulty, star lines and par time, and can be played and shared for good
 (`/api/hive/levels/…`, collection `hive-community`). Own levels are kept on the device and synced with the account
 (`state/mine.ts`); shared levels count on no leaderboard.
+
+## Escape
+
+A block puzzle: drag every coloured block off the field through an exit of its own colour. A block goes along any free
+way, round corners too, and stays where it is let go; one drag is one move, however long. There is no clock, and undo is
+free and unlimited. Stars and badges are Crates' (three stars within 20 % of par, two within 60 %; Flawless, Optimal);
+par is the fewest moves there are, proven by the solver. The rules of every extra and why the game is as it is:
+`docs/superpowers/specs/2026-12-25-escape-design.md`.
+
+`core/` is plain JavaScript like the other games' (`tools/escape/*.mjs` import it without a build):
+
+| File | What it does |
+|---|---|
+| `board.js` | The level format (in its header), what makes a level broken, a level made ready for play and search |
+| `play.js` | The rules: where a block can go, which exits take it, what a move changes. The game, the solver and the generator all use these |
+| `solver.js` | The fewest moves: every block needs one move per layer to leave, so the search counts only the moves besides |
+| `classify.js` | The difficulty as one score: the moves that make room, how long somebody wanders who only tries things, and how much there is to watch |
+| `fields.js`, `generator.js` | One level: a field, exits and blocks packed in, changed little by little and solved each time until the score is right; every extra must matter |
+| `features.js`, `campaign.js` | The extras in the order they come, and the campaign's slots: a chapter per extra (three small lessons, then nine levels), then waves that rise |
+| `level.js`, `endless.js`, `server.js` | A level by tier and extras, Endless, and the daily and holiday levels the server makes |
+| `check.js`, `tips.js` | The editor's check and its Generate, and the next move of a shortest way from here (in web workers) |
+
+`node tools/escape/build-levels.mjs` builds `server/internal/catalog/data/escape.json`: a generated level per slot, kept
+by its key, so a run keeps the levels already there (`--redo <key prefix>` makes those slots anew, `--rerate` rates the
+kept ones after a change to the difficulty, `--fresh` starts over and changes every level and its id).
+
+The board is drawn on a canvas (`game/paint.ts`, `game/renderer.ts`). Each colour has a sign of its own on its blocks,
+exits, carpets and paint, so nothing depends on telling colours apart. The held block follows the pointer along free
+ways (`game/drag.ts`). On a keyboard Q and E choose a block, the arrow keys move it and Enter lets go. After every move a
+worker looks whether the level can still be won (`game/stuck.ts`); when not, Undo goes back to the last point from which it can.
+
+The daily challenges and the holiday levels are made by the server (`core/server.js`, bundled by `node
+tools/build-daily.mjs` into `server/internal/daily/escape.js`; `server/internal/daily/escape.go`). A week's theme is one
+extra, or plain blocks; days, tiers and holidays are Crates'.
+
+**Workshop** (as the other games'): the editor (`/escape/editor`, `web/src/escape/editor/`) draws floor, blocks, exits,
+carpets and paint with drags and puts the extras on with taps, or generates a level into the field drawn. A level that
+can be won gets its par and difficulty and can be played and shared for good (`/api/escape/levels/…`, collection
+`escape-community`).
 
 ## Icons
 
