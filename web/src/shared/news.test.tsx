@@ -68,6 +68,26 @@ test('the news of Hive made anew is for those who played Hive, and its box forge
   expect(save.seen('basic')).toBe(true);
 });
 
+test('the news that Bubbles and Hive are out of beta is for those who have played one of them', () => {
+  const news = NEWS.find((n) => n.id === '2026-12-bubbles-hive-released')!;
+  const played = (key: string, value: unknown) => {
+    localStorage.clear();
+    localStorage.setItem(key, JSON.stringify(value));
+    return news.when!();
+  };
+  localStorage.setItem('games.crates.v2', JSON.stringify({ best: { c1: 1 } }));
+  expect(news.when!()).toBe(false);
+  expect(played('games.bubbles.v2', { best: {}, seen: [] })).toBe(false);
+  expect(played('games.bubbles.v2', { best: {}, seen: ['zen-moved'] })).toBe(false); // only its overview
+  expect(played('games.bubbles.v2', { best: {}, seen: ['basics'] })).toBe(true);
+  expect(played('games.bubbles.v2', { best: { b1: 900 } })).toBe(true);
+  expect(played('games.bubbles.arcade.v1', { zen: { days: {}, best: 0, board: null }, rush: { days: {}, best: 0, board: null } })).toBe(false);
+  expect(played('games.bubbles.arcade.v1', { rush: { days: { '2026-12-01': 5000 }, best: 5000, board: null } })).toBe(true);
+  expect(played('games.hive.v1', { best: { h1: 0 } })).toBe(true);
+  // the games' own announcements no longer speak of the beta
+  for (const id of ['2026-12-bubbles', '2026-12-hive']) expect(JSON.stringify(NEWS.find((n) => n.id === id))).not.toMatch(/beta/i);
+});
+
 test('every announcement has a lasting id, a date and its words in both languages', () => {
   expect(new Set(NEWS.map((n) => n.id)).size).toBe(NEWS.length);
   for (const n of NEWS) {
@@ -111,7 +131,7 @@ test('an announcement\'s choice is done when the dialog closes with its box tick
   const { save } = await import('../hive/state/save');
   const open = () => {
     localStorage.setItem('games.soundSetup', 'done');
-    localStorage.setItem('games.newsSeen', JSON.stringify(NEWS.filter((n) => !n.when).map((n) => n.id)));
+    localStorage.setItem('games.newsSeen', JSON.stringify(NEWS.filter((n) => !n.option).map((n) => n.id)));
     localStorage.setItem('games.hive.v1', JSON.stringify({ best: { h1: 0 } }));
     window.history.replaceState(null, '', '/hive');
     return render(() => <Router root={(p) => <>{p.children}<WhatsNew /></>}><Route path="*" component={() => null} /></Router>);

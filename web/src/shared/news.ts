@@ -52,6 +52,16 @@ function playedHive(): boolean {
   } catch { return false; }
 }
 
+/** Whether Bubbles was played on this browser: a level opened (its first help seen) or won, or a run of Zen or Rush. */
+function playedBubbles(): boolean {
+  try {
+    const s = JSON.parse(localStorage.getItem('games.bubbles.v2') ?? 'null'), modes = JSON.parse(localStorage.getItem('games.bubbles.arcade.v1') ?? 'null');
+    return Object.keys(s?.best ?? {}).length > 0
+      || (s?.seen ?? []).some((x: string) => x !== 'zen-moved') // (that one comes from the overview, not from playing)
+      || [modes?.zen, modes?.rush].some((m) => m && (Object.keys(m.days ?? {}).length > 0 || m.best > 0 || !!m.board));
+  } catch { return false; }
+}
+
 export const NEWS: News[] = [
   {
     id: '2026-12-bubbles-hive-released',
@@ -75,6 +85,8 @@ export const NEWS: News[] = [
         'Neue Level kommen immer wieder: jeden Tag eine Herausforderung in jedem Spiel, und Feiertagslevel',
       ],
     },
+    // (the others get the games' own announcements, below, as those of released games)
+    when: () => playedBubbles() || playedHive(),
   },
   {
     id: '2026-12-jewels',
