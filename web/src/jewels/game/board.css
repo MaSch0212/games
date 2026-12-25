@@ -1,3 +1,6 @@
 .jewels-play { position: absolute; inset: 0; display: grid; grid-template: 100% / 100%; place-items: center; }
 [data-play="phone"] .jewels-play { inset: 0 6px; }
 .jewels-play > canvas { grid-area: 1 / 1; touch-action: none; }
+/* on Pim's ledge, beside Pim: it covers no jewel */
+.jewels-play > .ui-play-start { left: 43%; top: calc(50% + var(--board-height) / 2 - 0.82 * var(--unit)); translate: -50% -50%; gap: 8px; padding: 7px 12px; font-size: max(14px, min(16px, 0.34 * var(--unit))); pointer-events: none; }
+.jewels-left-handed > .ui-play-start { left: 57%; }

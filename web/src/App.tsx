@@ -38,6 +38,7 @@ import { GamePage as JewelsGamePage } from './jewels/game/GamePage';
 import { DailyGamePage as JewelsDailyPage } from './jewels/game/DailyGamePage';
 import { HolidayGamePage as JewelsHolidayPage } from './jewels/game/HolidayGamePage';
 import { EndlessGamePage as JewelsEndlessPage } from './jewels/game/EndlessGamePage';
+import { ClassicPage as JewelsClassicPage, RushPage as JewelsRushPage, WhirlPage as JewelsWhirlPage, ZenPage as JewelsZenPage } from './jewels/game/ArcadePage';
 import './styles/base.css';
 import './styles/tokens.css';
 
@@ -97,6 +98,10 @@ export function App() {
         <Route path="/jewels/daily/:date" component={JewelsDailyPage} />
         <Route path="/jewels/holiday/:id" component={JewelsHolidayPage} />
         <Route path="/jewels/endless/:id" component={JewelsEndlessPage} />
+        <Route path="/jewels/classic" component={JewelsClassicPage} />
+        <Route path="/jewels/zen" component={JewelsZenPage} />
+        <Route path="/jewels/rush" component={JewelsRushPage} />
+        <Route path="/jewels/whirl" component={JewelsWhirlPage} />
         {HiveTryPage && <Route path={['/hive/try', '/hive/try/:n']} component={HiveTryPage} />}
         {UiPage && <Route path="/dev/ui" component={UiPage} />}
         <Route path="*" component={() => <Navigate href="/" />} />

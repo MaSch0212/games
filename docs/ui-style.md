@@ -432,6 +432,12 @@ The first of a leaderboard on a game's page, and the player's own place below th
 view asks once (`useBoard('bubbles-rush')`), so the card can change its place with the layout. `places`: 3 on a phone, 5 on an upright tablet, 7
 beside a column. Until it has loaded the card stands there with quiet rows, so nothing jumps. `quiet` on phones: without a connection it shows nothing there, a card says so on larger screens. The three medals are `--ui-medal-1` to `-3`.
 
+### `ModeView`
+
+A mode without levels (Zen, Rush, …) as a view of a tab (`modeAsView`): a large card with the player's best over the game's cover and the way in, the
+first of its leaderboard, and three short rules. `tone`: `rush` is red and in a hurry, `zen` blue and calm. Its results and the board in play are kept by
+`shared/mode-scores.ts`.
+
 ### `Endless`
 
 The Endless tab's levels (`endlessView`): the difficulty bar, New level and Options in one card, below or beside it the levels made so far,

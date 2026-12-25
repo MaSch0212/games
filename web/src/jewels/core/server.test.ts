@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { campaignSlots, CHAPTERS } from './campaign.js';
 import { isWon, loadLevel } from './engine.js';
 import { DAY_TIERS, generateJewelsDaily, generateJewelsHoliday, weekTheme } from './server.js';
 import { replay } from './solver.js';
 
-type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+vi.setConfig({ testTimeout: 30_000 }); // a week of levels is made: seconds, on a busy computer many
+type Any = any;
 const wins = (def: Any) => isWon(loadLevel(def), replay(loadLevel(def), def.solution) as Any);
 
 describe('levels the server makes', () => {

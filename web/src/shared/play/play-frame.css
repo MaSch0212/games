@@ -267,3 +267,7 @@ body:has(.ui-help) .ui-play-lit { display: none; } /* never over the help */
 .ui-play-wait { height: 100%; box-sizing: border-box; padding: var(--ui-s3) 20px; display: grid; place-content: center; justify-items: center; grid-template-columns: minmax(0, 560px); }
 [data-play="phone-side"] .ui-play-wait { grid-template-columns: minmax(0, 500px); }
 .ui-play-wait > .ui-state { width: 100%; }
+
+/* over the board, until a run against the clock has begun: what starts it */
+.ui-play-start { position: absolute; left: 50%; top: 8%; translate: -50% 0; display: flex; align-items: center; gap: 11px; padding: 12px 14px; border: 1px solid var(--ui-accent); border-radius: 16px; background: linear-gradient(var(--ui-panel-top), var(--ui-panel-bottom)); box-shadow: var(--ui-shadow-panel), var(--ui-shine); color: var(--ui-text); font-size: 16px; font-weight: 700; line-height: 1.15; white-space: nowrap; }
+.ui-play-start .ui-i { color: var(--ui-accent-text); }

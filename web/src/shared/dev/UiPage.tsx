@@ -45,6 +45,7 @@ import type { TierRange } from '../tier-range';
 import { HOLIDAYS, HOLIDAY_ICON, type HolidayId } from '../holiday';
 import { AppPage } from '../page/AppPage';
 import { BoardCard, type SmallBoard } from '../hub/BoardCard';
+import { modeView } from '../hub/ModeView';
 import { HolidayBoard } from '../hub/HolidayBoard';
 import { holidaysView } from '../hub/Holidays';
 import { SeasonCard } from '../hub/SeasonCard';
@@ -317,6 +318,11 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
       <BoardCard of={boardOf('failed', [])} name="Rush" places={3} empty="" />
     </div>
   ) },
+  { name: 'ModeView', view: () => {
+    const rules = ['gem', 'clock', 'zap'].map((icon) => ({ icon, title: 'A short rule', text: 'What it means, in a sentence or two.' }));
+    const view = modeView({ game: 'jewels', id: 'rush', name: 'Rush', icon: 'zap', tone: 'rush', label: 'Your best', value: () => '12,340', line: () => 'A line about the mode', empty: '', rules });
+    return <>{view.aside?.()}{view.main()}</>;
+  } },
   { name: 'Endless', view: () => {
     const [options, setOptions] = createSignal<EndlessOptions>({ ...ENDLESS_START, off: ['ice'] }), [range, setRange] = createSignal<TierRange>([2, 6]);
     const list = [3, 2, 1].map((n) => ({ id: String(n), n }));

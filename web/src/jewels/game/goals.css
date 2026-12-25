@@ -12,3 +12,5 @@
 svg.jewels-goal-sign { width: 19px; height: 19px; color: var(--ui-accent-text); }
 .jewels-goal-done { border-color: var(--ui-ok-text); color: var(--ui-ok-text); }
 .jewels-goal-done > svg:last-child { width: 20px; height: 20px; }
+/* an upright tablet: the number of the level needs its room beside the moves */
+[data-play="tablet"] .ui-play-meter:has(> .jewels-status) { width: 240px; }

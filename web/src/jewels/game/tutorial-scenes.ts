@@ -23,6 +23,8 @@ export const SCENES: Record<string, Scene> = {
   keys: { rows: with_({ 3: '*.*.K.*.*.*.' }), seed: 5, moves: [swap(14, 15), swap(26, 27)] },
   fuse: { rows: with_({ 2: '*.*.*.*C*.*.' }), seed: 2, moves: [swap(11, 17), swap(21, 22)] },
   turn: { rows: BOARD, turn: true, seed: 2, moves: [turn(0), turn(10)] },
+  rush: { rows: with_({ 2: '*.*.*.*t*.*.' }), seed: 5, moves: [swap(2, 3)] },
+  whirl: { rows: with_({ 2: '*.*.*C*.*.*.' }), turn: true, seed: 4, moves: [turn(20)] },
   puzzle: { rows: ['____b.______', '____a.a.b.__', 'a.a.b.a.a.__'], seed: 1, goals: { clear: true }, moves: [swap(10, 16), swap(14, 15)] },
 };
 

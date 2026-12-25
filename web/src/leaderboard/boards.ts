@@ -1,6 +1,7 @@
 // The boards as the server sends them (GET /api/leaderboard), and how their values are written. Only players who chose a
 // username are on them, under that name alone; the server never sends anything else about them.
 import { detectLang } from '../shared/i18n';
+import { flushScores } from '../shared/scores';
 
 /** `next`, on the own entry only: the next player ahead and how far it is to them (missing for the first). */
 export type Entry = {
@@ -46,3 +47,7 @@ export async function loadBoards(): Promise<Board[]> {
   if (!Array.isArray(body?.boards)) throw new Error('invalid answer');
   return body.boards;
 }
+/** The player's place on a mode's board once the results waiting on the device are in; 0: none, or it cannot be known now. */
+export const myRank = (game: string, mode: string): Promise<number> => flushScores().then(loadBoards)
+  .then((all) => all.find((b) => b.game === game && b.mode === mode)?.me?.rank ?? 0)
+  .catch((e) => { console.warn(`The place on the leaderboard ${game}-${mode} is not known`, e); return 0; });
