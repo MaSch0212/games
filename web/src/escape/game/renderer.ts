@@ -3,6 +3,7 @@
 // grow warm else); a tip pulses at IDLE_FPS, and without one the canvas rests. Pim (pim.ts) has a canvas of his own over it:
 // while he only breathes, his alone is drawn, IDLE_FPS times a second. Without him the holiday background keeps its own time.
 import { boardFrame } from '../../shared/frames';
+import { holiday } from '../../shared/holiday';
 import { calm } from '../../shared/motion';
 import { createTape, REWIND_MS } from '../../shared/tape';
 import { onThemeChange, theme } from '../../shared/theme';
@@ -24,8 +25,8 @@ type Leaving = { block: ViewBlock; exit: number; dir: number; t0: number; ms: nu
 type Opening = { block: ViewBlock; t0: number };
 type Bit = { x: number; y: number; vx: number; vy: number; tone: readonly string[]; t0: number; ms: number; r: number };
 
-/** `max`: the largest a cell gets, px; `pim`: the canvas for Pim (none: he is not there). */
-export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { max = MAX_TILE, pim: pimCanvas }: { max?: number; pim?: HTMLCanvasElement } = {}) {
+/** `max`: the largest a cell gets, px; `pim`: the canvas for Pim (none: he is not there); `festive`: the board shows the holiday. */
+export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { max = MAX_TILE, pim: pimCanvas, festive = false }: { max?: number; pim?: HTMLCanvasElement; festive?: boolean } = {}) {
   const ctx = canvas.getContext('2d'), pim = pimCanvas && createPim();
   let B: Board, S: State, view: View, tile = 40, box = { x: 0, y: 0, w: 1, h: 1 }, layer: HTMLCanvasElement | null = null, raf = 0, due = 0, idle: ReturnType<typeof setTimeout> | undefined, stale = true;
   /** the blocks that rest, and what the layer was drawn for */
@@ -70,7 +71,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     layer.width = canvas.width; layer.height = canvas.height;
     const g = layer.getContext('2d')!;
     place(g);
-    drawField(g, view, tile);
+    drawField(g, view, tile, festive ? holiday() : null);
     return layer;
   }
   /** The blocks but those in `apart` (they move, or change from frame to frame), in one picture. */
@@ -332,7 +333,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       view.blocks.forEach((b, i) => b?.cells.forEach((c) => { const dx = Math.max(0, (c % B.W) - cx, cx - (c % B.W) - 1), dy = Math.max(0, Math.floor(c / B.W) - cy, cy - Math.floor(c / B.W) - 1), d = Math.hypot(dx, dy); if (d < near) { near = d; best = i; } }));
       return best;
     },
-    /** Draws again: Pim wears something else, or the shapes on the colours went on or off. */
+    /** Draws again: Pim wears something else, a holiday came or went, or the shapes on the colours went on or off. */
     dress() { layer = resting = null; wake(); },
     destroy() { ro?.disconnect(); offTheme(); document.removeEventListener('visibilitychange', awake); fonts?.removeEventListener?.('loadingdone', lettered); cancelAnimationFrame(raf); clearTimeout(idle); },
   };

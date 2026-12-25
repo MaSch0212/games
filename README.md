@@ -846,8 +846,9 @@ A block puzzle: drag every coloured block off the field through an exit of its o
 way, round corners too, and stays where it is let go; one drag is one move, however long. There is no clock, and undo is
 free and unlimited. Stars and badges are Crates' (three stars within 20 % of par, two within 60 %; Flawless, Optimal);
 par is the fewest moves there are, proven by the solver. The frame and the floor are drawn as Crates' walls and floor
-(`game/paint.ts`). On a holiday only Pim dresses up on the board: anything on the frame would look like a gate. The rules of every extra and why the game is as it is:
-`docs/superpowers/specs/2026-12-25-escape-design.md`.
+(`game/paint.ts`). On a holiday the board of a level in play wears a little of it (`game/festive.ts`: snow on the frame,
+pale confetti, a cobweb), pale and still, as a strong colour in the wall is an exit. The rules of every extra and why the
+game is as it is: `docs/superpowers/specs/2026-12-25-escape-design.md`.
 
 `core/` is plain JavaScript like the other games' (`tools/escape/*.mjs` import it without a build):
 

@@ -4,11 +4,13 @@
 // The frame and the floor are Crates' walls and floor: stone lit from above, with a front side below each edge. Each colour
 // has a shape of its own (its sign), on its blocks, gates, mats and paint, for players who turn that on in the settings.
 import { aside, drawFloor, drawWallShadow, room, W_DOWN, W_LEFT, W_RIGHT, W_UP } from '../../crates/game/paint.js';
+import type { HolidayId } from '../../shared/holiday';
 import { colourShapes } from '../../shared/prefs';
 import { theme } from '../../shared/theme';
 import { DX, DY, isFloor, PLAIN_EXIT, readExit, readKind } from '../core/board.js';
 import { burnt, colorOf, exitColor, exitOpen, iceLeft, keysLeft, lockedNow } from '../core/play.js';
 import type { Board, Layout, State } from '../core/types';
+import { festoon } from './festive';
 
 type Ctx = CanvasRenderingContext2D;
 /** light, base, dark, edge of a colour; 0 is stone */
@@ -159,8 +161,8 @@ export function solidOf(v: Pick<View, 'W' | 'H' | 'floor'>): number[] {
   return solid;
 }
 
-/** The floor in its frame, with mats and paint. (0, 0) is the grid's corner. */
-export function drawField(ctx: Ctx, v: View, t: number) {
+/** The floor in its frame, with mats and paint, and what a holiday leaves there. (0, 0) is the grid's corner. */
+export function drawField(ctx: Ctx, v: View, t: number, deco: HolidayId | null = null) {
   const { W, H } = v, R = room(), n = W * H, floor: number[] = [];
   for (let c = 0; c < n; c++) if (v.floor[c]) floor.push(c);
   if (!floor.length) return;
@@ -214,6 +216,7 @@ export function drawField(ctx: Ctx, v: View, t: number) {
       drawWallShadow(x, y, t, (wall(-W) ? W_UP : 0) | (wall(W) ? W_DOWN : 0) | (c % W === 0 || wall(-1) ? W_LEFT : 0) | (c % W === W - 1 || wall(1) ? W_RIGHT : 0));
     }
   });
+  if (deco) festoon(ctx, v, t, deco, solid, FRAME);
 }
 
 function mat(ctx: Ctx, color: number, x: number, y: number, t: number) {

@@ -1,6 +1,6 @@
 // One level of Escape on screen. A new level is a new instance: everything is set up on mount and released on cleanup.
 import { useNavigate } from '@solidjs/router';
-import { createEffect, createSignal, onCleanup, onMount, Show } from 'solid-js';
+import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
 import { achievements } from '../../achievements/store';
 import { t as cratesT } from '../../crates/i18n';
 import { localToday } from '../../crates/state/daily';
@@ -213,7 +213,8 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
 
   onMount(() => {
     setMusic('crates'); // a calm track (docs/audio.md: no new files without need)
-    renderer = createRenderer(canvas, stage, { pim });
+    renderer = createRenderer(canvas, stage, { pim, festive: true });
+    createEffect(on(holiday, () => renderer?.dress(), { defer: true })); // midnight, or the switch in another tab
     renderer.load(B, session.state());
     input = attachInput(stage, {
       session, renderer: () => renderer!, free, make,
