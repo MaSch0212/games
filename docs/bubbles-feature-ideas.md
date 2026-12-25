@@ -27,7 +27,8 @@ Crates is the hard game of this app; Bubbles is the casual one, more about fun t
 - **Lenient shots.** The shot's hit box is smaller than a bubble, so a shot fits through a one-bubble gap.
 - **Levels that look made by hand.** The generator gets many more shapes and patterns and leaves no stretch where the
   level solves itself.
-- **Bubbles is in Beta**: breaking changes (new rules, all levels regenerated with new ids, saves reset) are fine.
+- **Bubbles is released** (since December 2026): no breaking changes (new rules for old levels, all levels regenerated
+  with new ids, saves reset) without asking the owner.
 
 Version 1 of the bubble shooter has plain coloured bubbles, a swap, a shot limit and levels taller than the screen.
 This list is what could come after it. A feature is meant to arrive the way Crates' tiles did: one at a time, each

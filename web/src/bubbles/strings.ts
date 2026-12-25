@@ -1,7 +1,6 @@
 export const STRINGS = {
   en: {
     title: 'Bubbles',
-    beta: 'Beta', betaTitle: 'Still in the works: levels and features may change',
     tabLevels: 'Levels',
     hubNotFlawless: 'Not flawless yet', hubWhyFlawless: 'with an undo, or fewer than 3 stars', hubNotOptimal: 'Not optimal yet', hubWhyOptimal: 'with an undo, or more shots than needed', hubGoOptimal: 'Go for Optimal', hubNewLevels: 'New levels',
     tabEndless: 'Endless', tabZen: 'Zen', tabRush: 'Rush', endless: 'Endless',
@@ -173,7 +172,6 @@ export const STRINGS = {
   },
   de: {
     title: 'Bubbles',
-    beta: 'Beta', betaTitle: 'Noch in Arbeit: Level und Funktionen können sich ändern',
     tabLevels: 'Level',
     hubNotFlawless: 'Noch nicht makellos', hubWhyFlawless: 'mit Rückgängig oder unter 3 Sternen', hubNotOptimal: 'Noch nicht optimal', hubWhyOptimal: 'mit Rückgängig oder mehr Schüssen als nötig', hubGoOptimal: 'Ziel: optimal', hubNewLevels: 'Neue Level',
     tabEndless: 'Endlos', tabZen: 'Zen', tabRush: 'Rush', endless: 'Endlos',

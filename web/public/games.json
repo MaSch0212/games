@@ -19,8 +19,7 @@
     "path": "/bubbles",
     "icon": "bubbles",
     "cover": "/covers/bubbles.webp",
-    "coverLight": "/covers/bubbles-light.webp",
-    "beta": true
+    "coverLight": "/covers/bubbles-light.webp"
   },
   {
     "id": "hive",
@@ -32,8 +31,7 @@
     "icon": "hexagon",
     "cover": "/covers/hive.webp",
     "coverLight": "/covers/hive-light.webp",
-    "coverShift": 40,
-    "beta": true
+    "coverShift": 40
   },
   {
     "id": "jewels",

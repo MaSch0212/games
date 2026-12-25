@@ -843,7 +843,8 @@ Not judged by play yet: whether new players get it now.
 - The campaign's shape as proposed in open decision 1 (the owner, 2026-12-22: "yes, sounds good"). Built that day.
 - The lessons on Hard's and Expert's techniques stay right before those difficulties, after the line that ends the
   introduction (the owner, 2026-12-22: "Keep them there").
-- Hive is in Beta: the campaign may be built anew with new ids.
+- Hive was in Beta then: the campaign could be built anew with new ids. Since its release (the owner, 2026-12-25) it
+  keeps its levels and ids; ask the owner before anything that resets results.
 
 ## The decisions (all made, 2026-12-22)
 

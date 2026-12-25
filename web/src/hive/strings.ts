@@ -1,7 +1,6 @@
 export const STRINGS = {
   en: {
     title: 'Hive',
-    beta: 'Beta',
     tabLevels: 'Levels',
     tabDaily: 'Daily',
     viewHolidays: 'Holidays',
@@ -340,7 +339,6 @@ export const STRINGS = {
   },
   de: {
     title: 'Hive',
-    beta: 'Beta',
     tabLevels: 'Level',
     tabDaily: 'Täglich',
     viewHolidays: 'Feiertage',

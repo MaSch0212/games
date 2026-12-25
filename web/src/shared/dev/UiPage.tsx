@@ -235,7 +235,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
         <Show when={open() === 'help'}><HelpBook title="Help" groups={[how, tech]} contents closable doneLabel="Got it" onClose={close} /></Show>
         <Show when={open() === 'new'}><HelpBook title="Something new" groups={[{ ...how, topics: [how.topics[0]] }]} doneLabel="Let's go" onClose={close} /></Show>
         <Show when={open() === 'much'}><MuchNew much={{ what: '3 kinds of clue and 2 solving techniques', leave: close }} onStay={close} /></Show>
-        <Show when={open() === 'beta'}><BetaDialog game="Hive" onClose={close} /></Show>
+        <Show when={open() === 'beta'}><BetaDialog game="Jewels" onClose={close} /></Show>
       </div>
     );
   } },

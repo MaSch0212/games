@@ -24,7 +24,7 @@ const HELP_FEATURES = CHAPTERS.filter((c) => c !== 'basics');
 const play = kept('bubbles');
 
 export const bubbles: HubGame = {
-  id: 'bubbles', title: t('title'), mark: t('beta'), path: '/bubbles',
+  id: 'bubbles', title: t('title'), path: '/bubbles',
   badges: { first: t('flawless'), second: t('optimal'), notFirst: t('hubNotFlawless'), whyFirst: t('hubWhyFlawless'), notSecond: t('hubNotOptimal'), whySecond: t('hubWhyOptimal'), goSecond: t('hubGoOptimal') },
   done: save.isDone,
   result: (l) => (save.isDone(l) ? { stars: save.starsOf(l), first: save.flawless(l.id), second: save.optimal(l.id) } : null),

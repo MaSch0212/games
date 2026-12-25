@@ -41,6 +41,10 @@ progress synced with the account, results per daily challenge and a leaderboard 
 **`docs/game-frame.md` describes it; a new game follows it, and a change to one game's part of it is made in the
 others' too.**
 
+**Crates, Bubbles and Hive are released**: their levels, ids and rules and the players' saves stay valid; ask the owner
+before anything that breaks them. **Jewels and Escape are in Beta** (not released): breaking changes are fine there, such
+as new rules, every level generated anew (`--fresh`, new ids) or a save format that starts over.
+
 ## Crates (`web/src/crates/`)
 
 The game had another name before, a trademark: do not bring it back, in text, code or data. It is kept only in the
@@ -70,7 +74,7 @@ node tools/verify.mjs
 
 ## Hive (`web/src/hive/`)
 
-Hive is in Beta too (the same freedom as Bubbles below). `core/` stays plain JavaScript (`tools/hive/*.mjs` imports it).
+`core/` stays plain JavaScript (`tools/hive/*.mjs` imports it).
 How it fits together: the Hive section of `README.md`. **Before changing the generator, the solver or the difficulty,
 read `docs/hive-generator.md`** (how it works, what was measured) **and `docs/hive-difficulty.md`** (what the owner
 wants, where the difficulty work stands, the play-test rounds and the open decisions; add new findings to it). After
@@ -80,7 +84,7 @@ changing `core/`, run `pnpm exec vitest run web/src/hive`, then
 
 ## Jewels (`web/src/jewels/`)
 
-Jewels is in Beta too (the same freedom as Bubbles below). `core/` stays plain JavaScript (`tools/jewels/*.mjs` imports it).
+Jewels is in Beta (see above). `core/` stays plain JavaScript (`tools/jewels/*.mjs` imports it).
 How it fits together: the Jewels section of `README.md`; the rules and why they are so:
 `docs/superpowers/specs/2026-12-25-jewels-design.md`. It is a game of its own in its genre: no other game's name,
 jewel set, look or words, in text, code or data. After changing `core/`, run `pnpm exec vitest run web/src/jewels`
@@ -90,16 +94,13 @@ generator or the solver, also run `node tools/jewels/measure.mjs`; what it shoul
 
 ## Escape (`web/src/escape/`)
 
-Escape is in Beta too (the same freedom as Bubbles below). `core/` stays plain JavaScript (`tools/escape/*.mjs` imports it).
+Escape is in Beta (see above). `core/` stays plain JavaScript (`tools/escape/*.mjs` imports it).
 How it fits together: the Escape section of `README.md`; the rules and the ideas left out:
 `docs/superpowers/specs/2026-12-25-escape-design.md`. After changing `core/`, run `pnpm exec vitest run web/src/escape`,
 `node tools/escape/build-levels.mjs` when levels are missing (`--rerate` after a change to `classify.js`; never `--fresh`
 unasked), `node tools/escape/build-seeds.mjs` when a rule or the score changed and `seeded.test.ts` fails and `node tools/build-daily.mjs` (`pnpm test:daily` checks `server/internal/daily/escape.js` is current).
 
 ## Bubbles (`web/src/bubbles/`)
-
-Bubbles is in Beta (not released): breaking changes are fine there, such as new rules, every level generated anew
-(`--fresh`, new ids) or a save format that starts over. This does not apply to Crates, which is released.
 
 `core/` stays plain JavaScript (`tools/bubbles/*.mjs` imports it). How it fits together: the Bubbles section of
 `README.md`. **Ideas for new features: `docs/bubbles-feature-ideas.md`**; read it before adding a special bubble,

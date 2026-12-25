@@ -1,7 +1,7 @@
 // Levels in play, on this device only (never synced): the cells opened, the mistakes, the time so far and the tips
 // (held, the next one's charge, whether one was used), written
 // after every move and cleared at a win or a restart. Each entry carries a hash of the level's layout and is dropped
-// when the level changed (Hive is in Beta: levels may be made anew).
+// when the level changed (a level made anew under its old id).
 import { createSignal } from 'solid-js';
 import { openShelf } from '../../shared/tabs';
 

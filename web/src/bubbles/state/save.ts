@@ -1,5 +1,5 @@
 // Saved progress of Bubbles (shared/levels/scored-save.ts); Optimal takes three stars.
-// v2: scores instead of the bubbles left (Bubbles is in Beta; the old progress starts over).
+// v2: scores instead of the bubbles left (Bubbles was in Beta then: the old progress started over).
 import { createScoredSave } from '../../shared/levels/scored-save';
 import { starsFor } from '../core/engine.js';
 import type { BubbleLevel } from '../levels';

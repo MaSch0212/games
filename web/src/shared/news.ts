@@ -54,6 +54,29 @@ function playedHive(): boolean {
 
 export const NEWS: News[] = [
   {
+    id: '2026-12-bubbles-hive-released',
+    after: '1.11.1',
+    icon: 'sparkles',
+    covers: ['bubbles', 'hive'],
+    title: { en: 'Bubbles and Hive are out of beta', de: 'Bubbles und Hive sind raus aus der Beta' },
+    text: {
+      en: 'Both games are released. The levels are here to stay, and so are your progress and your scores.',
+      de: 'Beide Spiele sind jetzt veröffentlicht. Die Level bleiben, und dein Fortschritt und deine Punkte auch.',
+    },
+    points: {
+      en: [
+        'Bubbles: 2130 levels with 14 special bubbles, and Zen and Rush under Endless',
+        'Hive: 710 levels where you never have to guess, with lessons that teach the solving techniques',
+        'New levels keep coming: a daily challenge in each game, and holiday levels',
+      ],
+      de: [
+        'Bubbles: 2130 Level mit 14 besonderen Bubbles, dazu Zen und Rush unter Endlos',
+        'Hive: 710 Level, in denen du nie raten musst, mit Lektionen, die dir die Lösungstechniken zeigen',
+        'Neue Level kommen immer wieder: jeden Tag eine Herausforderung in jedem Spiel, und Feiertagslevel',
+      ],
+    },
+  },
+  {
     id: '2026-12-jewels',
     after: '1.11.1',
     icon: 'gem',
@@ -173,8 +196,8 @@ export const NEWS: News[] = [
     link: { href: '/hive', label: { en: 'Play Hive', de: 'Hive spielen' } },
     title: { en: 'A new game: Hive', de: 'Ein neues Spiel: Hive' },
     text: {
-      en: 'Uncover the honeycomb: every number tells how much honey lies around it, and you never have to guess. It is in beta: levels may still change.',
-      de: 'Decke die Honigwabe auf: Jede Zahl verrät, wie viel Honig um sie liegt, und raten musst du nie. Es ist in der Beta: Level können sich noch ändern.',
+      en: 'Uncover the honeycomb: every number tells how much honey lies around it, and you never have to guess.',
+      de: 'Decke die Honigwabe auf: Jede Zahl verrät, wie viel Honig um sie liegt, und raten musst du nie.',
     },
     points: {
       en: [
@@ -199,8 +222,8 @@ export const NEWS: News[] = [
     link: { href: '/bubbles', label: { en: 'Play Bubbles', de: 'Bubbles spielen' } },
     title: { en: 'A new game: Bubbles', de: 'Ein neues Spiel: Bubbles' },
     text: {
-      en: 'Shoot bubbles, match three of a colour and cut whole clusters loose. It is in beta: levels may still change.',
-      de: 'Schieß Bubbles, verbinde drei einer Farbe und schneide ganze Trauben ab. Es ist in der Beta: Level können sich noch ändern.',
+      en: 'Shoot bubbles, match three of a colour and cut whole clusters loose.',
+      de: 'Schieß Bubbles, verbinde drei einer Farbe und schneide ganze Trauben ab.',
     },
     points: {
       en: [
