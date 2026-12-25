@@ -2,7 +2,7 @@
 // its own silhouette and colour, so none needs its colour to be told apart. A gem is a polygon: its rim, the flat table in
 // the middle, and between them the facets, each as bright as it faces the light. The board, the help and the small
 // pictures all draw from here.
-import { AURORA, BEACON, chained, colorOf, EMBER, fuseOf, hasTime, holdsOf, isKey, isStone, kindOf, PRISM } from '../core/cells.js';
+import { AURORA, BEACON, chained, colorOf, EMBER, fuseOf, hasTime, holdsOf, isKey, isLantern, isStone, kindOf, PRISM } from '../core/cells.js';
 
 const TAU = Math.PI * 2;
 /** Light, base and dark tone of each jewel, a to g. */
@@ -117,6 +117,22 @@ function mark(g, kind) {
   lines('rgba(30, 14, 0, 0.75)', kind === AURORA ? 0.24 : 0.32);
   lines('#fffbe0', kind === AURORA ? 0.12 : 0.17);
 }
+/** A paper lantern with its jewel inside, which lights it in its colour. */
+function lantern(g, color) {
+  const [light, base, dark] = TONES[color], paper = () => { g.beginPath(); g.ellipse(0, 0, 0.98, 0.84, 0, 0, TAU); };
+  g.fillStyle = 'rgba(0, 0, 0, 0.32)'; g.beginPath(); g.ellipse(0, 0.09, 0.98, 0.84, 0, 0, TAU); g.fill();
+  const glow = g.createRadialGradient(0, 0.05, 0.1, 0, 0, 1);
+  glow.addColorStop(0, '#fffbe6'); glow.addColorStop(0.55, light); glow.addColorStop(1, base);
+  g.fillStyle = glow; paper(); g.fill();
+  g.save(); paper(); g.clip();
+  g.strokeStyle = dark; g.globalAlpha = 0.38; g.lineWidth = 0.05; g.beginPath();
+  for (const rx of [0.34, 0.7]) g.ellipse(0, 0, rx, 0.84, 0, 0, TAU);
+  g.stroke(); g.restore();
+  g.strokeStyle = dark; g.lineWidth = 0.08; paper(); g.stroke();
+  g.fillStyle = '#5b3414'; g.strokeStyle = '#ffcf4d'; g.lineWidth = 0.05;
+  for (const y of [-0.98, 0.74]) { g.beginPath(); g.roundRect(-0.42, y, 0.84, 0.24, 0.1); g.fill(); g.stroke(); }
+  g.save(); g.translate(0, -0.01); g.scale(0.6, 0.6); body(g, color); g.restore();
+}
 function chain(g, links) {
   for (const turn of links > 1 ? [1, -1] : [1]) for (let k = -2; k <= 2; k++) {
     g.save(); g.translate(k * 0.42, k * 0.42 * turn); g.rotate((Math.PI / 4) * turn);
@@ -148,6 +164,7 @@ export function paintCell(g, v, spin = 0) {
   if (isKey(v)) { key(g); return; }
   if (kind === PRISM) { prism(g, spin); return; }
   if (!colorOf(v)) return;
+  if (isLantern(v)) { lantern(g, colorOf(v)); return; }
   body(g, colorOf(v));
   if (kind) mark(g, kind);
   if (chained(v)) chain(g, holdsOf(v));

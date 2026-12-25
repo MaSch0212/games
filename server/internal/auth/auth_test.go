@@ -845,7 +845,7 @@ func TestScores(t *testing.T) {
 		return got.Boards
 	}
 	// listed only with a username (after the games' boards comes the one of Hive's Legacy levels, then the modes')
-	if b := boards(w.client); len(b) != 12 || len(b[6]["entries"].([]any)) != 0 {
+	if b := boards(w.client); len(b) != 13 || len(b[6]["entries"].([]any)) != 0 {
 		t.Fatalf("without a username: %v", b)
 	}
 	if res, err := w.client.Post(w.app.URL+"/api/account/username", "application/json", strings.NewReader(`{"username":"Popper"}`)); err != nil || res.StatusCode != http.StatusOK {

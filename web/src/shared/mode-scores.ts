@@ -1,5 +1,5 @@
-// The modes without levels (Bubbles' Zen and Rush, Jewels' Classic, Zen, Rush and Whirl) on this device: each mode's
-// result per day and its best, and the board in play, so it is there again next time. A mode either adds up ('sum': all
+// The modes without levels (Bubbles' Zen and Rush, Jewels' Classic, Zen, Rush, Whirl and Lanterns) on this device: each
+// mode's result per day and its best, and the board in play, so it is there again next time. A mode either adds up ('sum': all
 // days together are its total) or counts its best run ('best'). Each change is sent to the leaderboards (scores.ts:
 // kept until the player is signed in).
 import { createStore, reconcile, unwrap } from 'solid-js/store';

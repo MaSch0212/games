@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_SAFE, FULL, multiplier, newRun, packRun, playRun, QUICK_MS, runLevel, runOver, RUSH_MS, rushTick, TIME_JEWEL_MS, unpackRun } from './arcade.js';
-import { hasTime } from './cells.js';
+import { CAUGHT, CLASSIC_SAFE, FULL, highestLantern, MOST, multiplier, newRun, packRun, playRun, QUICK_MS, runLevel, runOver, RUSH_MS, rushTick, TIME_JEWEL_MS, unpackRun } from './arcade.js';
+import { hasTime, parseCell } from './cells.js';
 import { hasMove, movesOf, play } from './engine.js';
 import { makeRng } from './random.js';
 
@@ -26,6 +26,22 @@ describe('the modes', () => {
     const run = wander(newRun('whirl', 3), 3000);
     expect(run.state.fused).toBe(true);
     expect(playRun(run, { kind: 'turn', at: 0 })).toBeNull();
+  });
+  it('Lanterns ends when one gets away', () => {
+    const run = wander(newRun('lanterns', 3), 3000);
+    expect(run.state.escaped).toBe(true);
+    expect(playRun(run, movesOf(run.L, run.state)[0]!)).toBeNull();
+  });
+  it('lanterns caught raise the multiplier, also in a run that was kept', () => {
+    const run: Any = newRun('lanterns', 3), at = (lanterns: number) => ({ ...run, state: { ...run.state, lanterns } });
+    expect([0, CAUGHT - 1, CAUGHT, CAUGHT * 100].map((n) => multiplier(at(n)))).toEqual([1, 1, 2, MOST]);
+    expect(multiplier(unpackRun(packRun(at(CAUGHT * 2))) as Any)).toBe(3);
+  });
+  it('tells how many moves the highest lantern has', () => {
+    const run: Any = newRun('lanterns', 3), cells = run.state.cells.slice();
+    expect(highestLantern(run)).toBe(0);
+    cells[60] = parseCell('al'); cells[19] = parseCell('bl');
+    expect(highestLantern({ ...run, state: { ...run.state, cells } })).toBe(3);
   });
   it('Rush ends with its time', () => {
     const run = newRun('rush', 1);
@@ -56,9 +72,9 @@ describe('the modes', () => {
     expect(multiplier(run)).toBe(1);
   });
   it('a kept run goes on the same', () => {
-    for (const mode of ['classic', 'zen', 'whirl']) {
+    for (const mode of ['classic', 'zen', 'whirl', 'lanterns']) {
       const run = wander(newRun(mode, 8), 12), back = unpackRun(JSON.parse(JSON.stringify(packRun(run))));
-      expect(wander(back, 5).state.cells).toEqual(wander(run, 5).state.cells);
+      expect(wander(back, 5).state).toMatchObject({ cells: wander(run, 5).state.cells, lanterns: wander(run, 5).state.lanterns });
     }
     expect(unpackRun({ mode: 'zen', cells: 'no' })).toBeNull();
   });
@@ -67,6 +83,8 @@ describe('the modes', () => {
     expect(unpackRun(good)).not.toBeNull();
     for (const bad of [{ moves: 'x' }, { moves: -1 }, { points: undefined }, { points: '12' }, { rng: null }, { cells: 'K.' + rest }, { cells: 'S1' + rest }, { cells: 'ax' + rest }, { cells: '__' + rest }]) expect(unpackRun({ ...good, ...bad }), JSON.stringify(bad)).toBeNull();
     expect(unpackRun({ ...good, mode: 'classic', cells: 'aF' + rest })).toBeNull();
+    expect(unpackRun({ ...good, cells: 'al' + rest })).toBeNull();
+    expect(unpackRun({ ...packRun(newRun('lanterns', 3)), lanterns: undefined })).toBeNull();
   });
   it('Classic does not end in its first moves', () => {
     for (let seed = 1; seed <= 40; seed++) expect(wander(newRun('classic', seed), CLASSIC_SAFE, seed).state.moves).toBe(CLASSIC_SAFE);

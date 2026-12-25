@@ -67,13 +67,13 @@ export const NEWS: News[] = [
     points: {
       en: [
         '200 levels, with puzzles in between where nothing falls from above',
-        'Classic, Zen, Rush and Whirl, where you turn four jewels at a time',
+        'Classic, Zen, Rush, Whirl (turn four jewels at a time) and Lanterns (catch them before they drift away)',
         'Daily challenges and holiday levels, with their own leaderboard',
         'Endless, and a workshop to build your own levels and share them',
       ],
       de: [
         '200 Level, dazwischen Rätsel, in denen nichts von oben nachfällt',
-        'Klassik, Zen, Rush und Wirbel, wo du vier Juwelen auf einmal drehst',
+        'Klassik, Zen, Rush, Wirbel (dreh vier Juwelen auf einmal) und Laternen (fang sie, bevor sie davonschweben)',
         'Tägliche Herausforderungen und Feiertagslevel, mit eigener Bestenliste',
         'Endlos, und eine Werkstatt, um eigene Level zu bauen und zu teilen',
       ],

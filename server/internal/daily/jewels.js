@@ -243,6 +243,7 @@ var gen = (function(exports) {
 	var hasTime = (v) => v > 0 && (v & TIME) !== 0;
 	var isStone = (v) => kindOf(v) === 6;
 	var isKey = (v) => kindOf(v) === 5;
+	var isLantern = (v) => kindOf(v) === 7;
 	var isSpecial = (v) => {
 		const k = kindOf(v);
 		return k >= 1 && k <= 4;
@@ -257,7 +258,8 @@ var gen = (function(exports) {
 	var KIND_CHARS = {
 		e: 1,
 		b: 2,
-		u: 4
+		u: 4,
+		l: 7
 	};
 	/** Two characters to a cell. `*` has no colour yet: the level draws one (a plain one looks EMPTY until then). */
 	function parseCell(s) {
@@ -287,7 +289,8 @@ var gen = (function(exports) {
 		if (k) return a + {
 			[1]: "e",
 			[2]: "b",
-			[4]: "u"
+			[4]: "u",
+			[7]: "l"
 		}[k];
 		if (chained(v)) return a + (holdsOf(v) > 1 ? "y" : "x");
 		if (hasTime(v)) return a + "t";
@@ -330,7 +333,8 @@ var gen = (function(exports) {
 		100
 	];
 	/**
-	* A level ready to play. `spawn` (the modes): how likely a new jewel is a time jewel or has a fuse, and that fuse's moves.
+	* A level ready to play. `spawn` (the modes): how likely a new jewel is a time jewel or has a fuse, and that fuse's moves;
+	* how many lanterns light up after a move (0.5: one after every other). `lanterns`: how many there are at the start.
 	*/
 	function loadLevel(def) {
 		const start = [], open = [];
@@ -359,7 +363,8 @@ var gen = (function(exports) {
 			turn: !!def.turn,
 			refill: def.refill !== false && !goals.clear,
 			specials: !goals.clear,
-			spawn: def.spawn ?? {}
+			spawn: def.spawn ?? {},
+			lanterns: start.filter(isLantern).length
 		};
 	}
 	var neighbours = (L, a, b) => a % L.cols !== L.cols - 1 && b === a + 1 || b % L.cols !== L.cols - 1 && a === b + 1 || Math.abs(a - b) === L.cols;
@@ -493,9 +498,13 @@ var gen = (function(exports) {
 		made: [],
 		hit: [],
 		thawed: [],
+		caught: [],
 		fell: [],
 		spawned: [],
 		out: [],
+		rose: [],
+		away: [],
+		lit: [],
 		points: 0,
 		time: 0,
 		chain
@@ -562,6 +571,10 @@ var gen = (function(exports) {
 			step.cleared.push(i);
 			st.collected[colorOf(v)]++;
 			if (hasTime(v)) step.time++;
+			if (isLantern(v)) {
+				st.lanterns++;
+				step.caught.push(i);
+			}
 		}
 		for (const i of stones) {
 			const left = holdsOf(before[i]) - 1;
@@ -575,7 +588,7 @@ var gen = (function(exports) {
 				cell: v
 			});
 		}
-		step.points += step.cleared.length * 10 * step.chain;
+		step.points += (step.cleared.length * 10 + step.caught.length * 50) * step.chain;
 	}
 	/** Everything falls as far as it can (over gaps too), keys at the bottom leave. */
 	function settle(L, st, step) {
@@ -597,6 +610,51 @@ var gen = (function(exports) {
 					step.fell.push([from, to]);
 				}
 			}
+		}
+	}
+	/** Every lantern rises a cell and changes places with what lies above it (over gaps too); from the top it drifts away. */
+	function drift(L, st, step) {
+		const { cells } = st, was = Array.from(cells, (_, i) => i);
+		for (let i = 0; i < cells.length; i++) {
+			if (!isLantern(cells[i])) continue;
+			let to = i - L.cols;
+			while (to >= 0 && cells[to] === -1) to -= L.cols;
+			if (to < 0) {
+				cells[i] = 0;
+				st.escaped = true;
+				step.away.push(i);
+				continue;
+			}
+			[cells[to], cells[i]] = [cells[i], cells[to]];
+			[was[to], was[i]] = [was[i], was[to]];
+		}
+		was.forEach((from, to) => {
+			if (from !== to) step.rose.push([from, to]);
+		});
+	}
+	/** New lanterns at the bottom, of the jewels that lie there: in a level as many as it began with, as far as its goal needs them. */
+	function light(L, st, step) {
+		const { cells } = st, chance = () => {
+			const [v, rng] = draw(st.rng);
+			st.rng = rng;
+			return v;
+		};
+		let n = 0;
+		if (L.spawn.lanterns) n = Math.floor(L.spawn.lanterns + chance());
+		else if (L.goals.lanterns) n = cells.filter(isLantern).length < Math.min(L.lanterns, L.goals.lanterns - st.lanterns) ? 1 : 0;
+		const free = [];
+		for (let x = 0; x < L.cols; x++) {
+			let i = (L.rows - 1) * L.cols + x;
+			while (i >= 0 && cells[i] === -1) i -= L.cols;
+			if (i >= 0 && colorOf(cells[i]) && cells[i] === cell(colorOf(cells[i]))) free.push(i);
+		}
+		for (; n > 0 && free.length; n--) {
+			const [at] = free.splice(Math.floor(chance() * free.length), 1);
+			cells[at] = withKind(cells[at], 7);
+			step.lit.push({
+				at,
+				cell: cells[at]
+			});
 		}
 	}
 	/** New jewels in every empty cell; `calm`: only such as make no line. */
@@ -633,7 +691,7 @@ var gen = (function(exports) {
 	function mix(L, st) {
 		const at = [];
 		st.cells.forEach((v, i) => {
-			if (movable(v) && !isKey(v)) at.push(i);
+			if (movable(v) && !isKey(v) && !isLantern(v)) at.push(i);
 		});
 		const old = at.map((i) => st.cells[i]), good = () => !at.some((i) => inLine(L, st.cells, i)) && hasMove(L, st);
 		for (let n = 0; n < 60; n++) {
@@ -665,17 +723,21 @@ var gen = (function(exports) {
 		});
 		return false;
 	}
+	/** A state before the first move. */
+	var stateOf = (cells, frost, seed) => ({
+		cells: Int16Array.from(cells),
+		frost: Uint8Array.from(frost),
+		rng: seed >>> 0,
+		moves: 0,
+		score: 0,
+		collected: new Array(8).fill(0),
+		keys: 0,
+		lanterns: 0,
+		fused: false,
+		escaped: false
+	});
 	function initialState(L) {
-		const st = {
-			cells: Int16Array.from(L.start),
-			frost: Uint8Array.from(L.frost),
-			rng: L.seed >>> 0,
-			moves: 0,
-			score: 0,
-			collected: new Array(8).fill(0),
-			keys: 0,
-			fused: false
-		};
+		const st = stateOf(L.start, L.frost, L.seed);
 		for (let n = 0; L.open.length && n < 200; n++) {
 			for (const i of L.open) st.cells[i] = L.start[i];
 			for (const i of L.open) {
@@ -751,18 +813,17 @@ var gen = (function(exports) {
 		return out;
 	}
 	var hasMove = (L, st) => movesOf(L, st, true).length > 0;
-	/** Makes a move; null when it is not allowed (a swap that lines up nothing). */
-	function play(L, before, move) {
-		const cells = moved(L, before, move);
-		if (!cells || !L.turn && !works(L, cells, move)) return null;
-		const st = copy(before), steps = [];
-		st.cells = cells;
-		st.moves++;
-		let at = move.kind === "turn" ? blockAt(L, move.at) : [move.b, move.a];
+	/**
+	* Clears what stands in line, lets the rest fall and new jewels come, as long as that goes on. `move`: the player's, which
+	* can set off special jewels; without one the board has changed by itself.
+	*/
+	function cascade(L, st, steps, move) {
+		const { cells } = st, first = steps.length;
+		let at = !move ? [] : move.kind === "turn" ? blockAt(L, move.at) : [move.b, move.a];
 		for (let chain = 1; chain <= 60; chain++) {
 			const step = newStep(chain);
 			let area = [], spent = [];
-			if (chain === 1 && move.kind === "swap" && sparks(cells, move.a, move.b)) {
+			if (chain === 1 && move?.kind === "swap" && sparks(cells, move.a, move.b)) {
 				const { a, b } = move;
 				spent = [a, b];
 				if (isSpecial(cells[a]) && isSpecial(cells[b])) {
@@ -782,11 +843,11 @@ var gen = (function(exports) {
 					kind: kindOf(cells[i])
 				});
 			}
-			if (chain === 1 && move.kind === "turn") {
+			if (chain === 1 && move?.kind === "turn") {
 				area = at.filter((i) => kindOf(cells[i]) === 3);
 				if (area.length > 1) area = Array.from(cells, (_, i) => i);
 			}
-			const groups = linesAt(L, st.cells);
+			const groups = linesAt(L, cells);
 			if (groups.length || area.length) clear(L, st, step, groups, area, at, spent);
 			settle(L, st, step);
 			if (L.refill) refill(L, st, step, chain > 50);
@@ -795,17 +856,33 @@ var gen = (function(exports) {
 			steps.push(step);
 			at = [];
 		}
-		if (steps.length === 60) calmDown(L, st.cells);
-		for (let i = 0; i < st.cells.length; i++) {
-			const f = fuseOf(st.cells[i]);
+		if (steps.length - first === 60) calmDown(L, cells);
+	}
+	/** Makes a move; null when it is not allowed (a swap that lines up nothing). */
+	function play(L, before, move) {
+		const cells = moved(L, before, move);
+		if (!cells || !L.turn && !works(L, cells, move)) return null;
+		const st = copy(before), steps = [];
+		st.cells = cells;
+		st.moves++;
+		cascade(L, st, steps, move);
+		for (let i = 0; i < cells.length; i++) {
+			const f = fuseOf(cells[i]);
 			if (!f) continue;
-			st.cells[i] = withFuse(st.cells[i], f - 1);
+			cells[i] = withFuse(cells[i], f - 1);
 			if (f === 1) st.fused = true;
+		}
+		if (!st.fused && !isWon(L, st) && (L.spawn.lanterns || L.goals.lanterns || cells.some(isLantern))) {
+			const step = newStep(1);
+			drift(L, st, step);
+			if (!st.escaped) light(L, st, step);
+			if (step.rose.length || step.away.length || step.lit.length) steps.push(step);
+			if (!st.escaped) cascade(L, st, steps);
 		}
 		return {
 			state: st,
 			steps,
-			shuffled: L.refill && !L.def.ends && !isWon(L, st) && !hasMove(L, st) && mix(L, st),
+			shuffled: L.refill && !L.def.ends && !isOver(L, st) && !hasMove(L, st) && mix(L, st),
 			points: st.score - before.score
 		};
 	}
@@ -816,11 +893,15 @@ var gen = (function(exports) {
 		if (g.collect) out.collect = Object.fromEntries(Object.entries(g.collect).map(([c, n]) => [c, Math.max(0, n - st.collected[JEWELS.indexOf(c) + 1])]));
 		if (g.frost) out.frost = st.frost.reduce((n, v) => n + (v > 0 ? 1 : 0), 0);
 		if (g.keys) out.keys = st.cells.reduce((n, v) => n + (isKey(v) ? 1 : 0), 0);
+		if (g.lanterns) out.lanterns = Math.max(0, g.lanterns - st.lanterns);
 		if (g.clear) out.clear = st.cells.reduce((n, v) => n + (v > 0 ? 1 : 0), 0);
 		return out;
 	}
+	/** Lost whatever comes: a fuse has run out, or a lantern got away. */
+	var doomed = (st) => st.fused || st.escaped;
+	var isOver = (L, st) => doomed(st) || isWon(L, st);
 	function isWon(L, st) {
-		if (st.fused || !Object.keys(L.goals).length) return false;
+		if (doomed(st) || !Object.keys(L.goals).length) return false;
 		return Object.values(goalsLeft(L, st)).every((v) => typeof v === "number" ? v === 0 : Object.values(v).every((n) => n === 0));
 	}
 	// web/src/jewels/core/solver.js
@@ -871,7 +952,7 @@ var gen = (function(exports) {
 			if (!best) return null;
 			st = best.state;
 			moves.push(chosen);
-			if (st.fused) return null;
+			if (doomed(st)) return null;
 			if (isWon(L, st)) return {
 				moves,
 				score: st.score
@@ -887,10 +968,11 @@ var gen = (function(exports) {
 			const v = st.cells[i], fuse = fuseOf(v), c = colorOf(v);
 			if (left.collect && c && left.collect["abcdefg"[c - 1]] > 0) worth[i] += 1.5;
 			if (fuse) worth[i] += 2 + 40 / (fuse * fuse);
+			if (isLantern(v)) worth[i] += 3 + 40 / (Math.floor(i / L.cols) + 1) ** 2;
 			if (left.keys && isKey(v)) for (let k = i + L.cols; k < worth.length; k += L.cols) worth[k] += 4;
 		}
 		return (step) => {
-			if (!step) return -3;
+			if (!step || step.rose.length || step.lit.length) return -3;
 			let sum = step.points / 40 + step.thawed.length * icy + step.hit.length + step.out.length * 8;
 			for (const i of step.cleared) sum += worth[i];
 			return sum;
@@ -909,16 +991,6 @@ var gen = (function(exports) {
 		rows: Array.from({ length: ROWS }, () => "__".repeat(COLS))
 	});
 	var same = (a, b) => a.every((v, i) => v === b[i]);
-	var start = (L, cells) => ({
-		cells: Int16Array.from(cells),
-		frost: new Uint8Array(cells.length),
-		rng: 1,
-		moves: 0,
-		score: 0,
-		collected: new Array(8).fill(0),
-		keys: 0,
-		fused: false
-	});
 	/** The board with one more line in it, so that one swap leads back to `cells`; null when this try does not fit. */
 	function grow(L, cells, rng, colors) {
 		const next = Array.from(cells), c = randInt(rng, 1, colors), flat = rng() < .65;
@@ -951,7 +1023,7 @@ var gen = (function(exports) {
 		if (b < 0 || b >= next.length || Math.abs(a - b) === 1 && Math.floor(a / COLS) !== Math.floor(b / COLS) || next[b] === 0 || next[b] === c) return null;
 		[next[a], next[b]] = [next[b], next[a]];
 		if (linesAt(L, next).length) return null;
-		const r = play(L, start(L, next), {
+		const r = play(L, stateOf(next, L.frost, 1), {
 			kind: "swap",
 			a,
 			b

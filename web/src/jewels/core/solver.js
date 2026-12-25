@@ -1,7 +1,7 @@
 // Plays a level on its own: `solve` looks for a good way through (it sees the jewels to come, as the level's seed gives
 // them), `stroll` plays like somebody who takes what looks best now and does not see them.
-import { colorOf, fuseOf, isKey, JEWELS } from './cells.js';
-import { finalScore, goalsLeft, initialState, isLost, isWon, movesOf, play } from './engine.js';
+import { colorOf, fuseOf, isKey, isLantern, JEWELS } from './cells.js';
+import { doomed, finalScore, goalsLeft, initialState, isLost, isWon, movesOf, play } from './engine.js';
 
 /** How much is still missing, each goal from 1 (all of it) to 0. */
 export function missing(L, st) {
@@ -17,11 +17,12 @@ export function missing(L, st) {
     way = count(st.cells); all = count(L.start);
     sum += way / Math.max(1, all);
   }
+  if (g.lanterns) sum += left.lanterns / g.lanterns;
   return sum;
 }
-/** Short fuses are to go first. */
-const burning = (st) => st.cells.reduce((n, v) => (fuseOf(v) ? n + 60 / fuseOf(v) ** 2 : n), 0);
-const worth = (L, st) => (isWon(L, st) ? 1000 : 0) - missing(L, st) * 100 + st.score / 2000 - (st.fused ? 1000 : 0) - burning(st);
+/** Short fuses and high lanterns are to go first. */
+const burning = (L, st) => st.cells.reduce((n, v, i) => { const left = fuseOf(v) || (isLantern(v) ? Math.floor(i / L.cols) + 1 : 0); return left ? n + 60 / left ** 2 : n; }, 0);
+const worth = (L, st) => (isWon(L, st) ? 1000 : 0) - missing(L, st) * 100 + st.score / 2000 - (doomed(st) ? 1000 : 0) - burning(L, st);
 const key = (st) => st.cells.join() + '|' + st.frost.join('') + '|' + st.rng;
 
 /** A way to win as a list of moves, in as few as it finds (`width`: how many boards it keeps after each move); null for none, or when it is `late`. */
@@ -31,7 +32,7 @@ export function solve(L, { width = 10, late = () => false } = {}) {
     const next = new Map();
     for (const { st, moves } of boards) for (const move of movesOf(L, st)) {
       const r = play(L, st, move);
-      if (!r || r.state.fused) continue;
+      if (!r || doomed(r.state)) continue;
       const k = key(r.state);
       if (!next.has(k)) next.set(k, { st: r.state, moves: [...moves, move], worth: worth(L, r.state) });
     }
@@ -83,7 +84,7 @@ export function stroll(L, rng, most) {
     if (!best) return null;
     st = best.state;
     moves.push(chosen);
-    if (st.fused) return null;
+    if (doomed(st)) return null;
     if (isWon(L, st)) return { moves, score: st.score };
   }
   return null;
@@ -96,10 +97,11 @@ function eye(L, st) {
     const v = st.cells[i], fuse = fuseOf(v), c = colorOf(v);
     if (left.collect && c && left.collect[JEWELS[c - 1]] > 0) worth[i] += 1.5;
     if (fuse) worth[i] += 2 + 40 / (fuse * fuse);
+    if (isLantern(v)) worth[i] += 3 + 40 / (Math.floor(i / L.cols) + 1) ** 2;
     if (left.keys && isKey(v)) for (let k = i + L.cols; k < worth.length; k += L.cols) worth[k] += 4;
   }
   return (step) => {
-    if (!step) return -3;
+    if (!step || step.rose.length || step.lit.length) return -3; // nothing lines up: the lanterns rise all the same
     let sum = step.points / 40 + step.thawed.length * icy + step.hit.length + step.out.length * 8;
     for (const i of step.cleared) sum += worth[i];
     return sum;
@@ -109,7 +111,7 @@ function eye(L, st) {
 /** A move that lines something up, to show a player who sees none; null when there is none. */
 export function tip(L, st) {
   const moves = movesOf(L, st, !L.turn); // (every turn is allowed, a swap only when it lines something up)
-  return (L.turn ? moves.find((m) => play(L, st, m).steps.length) : moves[0]) ?? null;
+  return (L.turn ? moves.find((m) => play(L, st, m).steps.some((s) => s.cleared.length || s.hit.length)) : moves[0]) ?? null;
 }
 
 /** Plays a list of moves; null when one of them is not allowed. */

@@ -3,16 +3,17 @@
 // `play` works out a whole move at once and returns it as steps, one for each time something is cleared and falls; the
 // renderer only shows them. Nothing here draws a random number of its own: new jewels come from the state's generator,
 // so the same moves on the same level always give the same board (undo is exact, a solution can be replayed).
-import { AURORA, BEACON, cell, chained, colorOf, COLORS, EMBER, EMPTY, fuseOf, GAP, hasTime, holdsOf, isKey, isSpecial, isStone, JEWELS, kindOf, movable, parseCell, PLAIN, PRISM, withColor, withFuse, withHolds, withKind } from './cells.js';
+import { AURORA, BEACON, cell, chained, colorOf, COLORS, EMBER, EMPTY, fuseOf, GAP, hasTime, holdsOf, isKey, isLantern, isSpecial, isStone, JEWELS, kindOf, LANTERN, movable, parseCell, PLAIN, PRISM, withColor, withFuse, withHolds, withKind } from './cells.js';
 import { draw } from './random.js';
 
-/** Points: a jewel cleared (times the step of the cascade), making a special jewel (by its kind), a move left at the end. */
-export const JEWEL_POINTS = 10, MADE_POINTS = [0, 20, 40, 60, 100], MOVE_BONUS = 100;
+/** Points: a jewel cleared (times the step of the cascade), making a special jewel (by its kind), a lantern caught, a move left at the end. */
+export const JEWEL_POINTS = 10, MADE_POINTS = [0, 20, 40, 60, 100], LANTERN_POINTS = 50, MOVE_BONUS = 100;
 /** Steps after which a cascade is brought to an end. */
 export const MAX_STEPS = 60;
 
 /**
- * A level ready to play. `spawn` (the modes): how likely a new jewel is a time jewel or has a fuse, and that fuse's moves.
+ * A level ready to play. `spawn` (the modes): how likely a new jewel is a time jewel or has a fuse, and that fuse's moves;
+ * how many lanterns light up after a move (0.5: one after every other). `lanterns`: how many there are at the start.
  */
 export function loadLevel(def) {
   const start = [], open = []; // open: the cells whose jewel is drawn from the seed
@@ -28,7 +29,7 @@ export function loadLevel(def) {
   return {
     def, cols, rows, start, open, frost, goals,
     colors: def.colors ?? COLORS, seed: def.seed ?? 1, moves: def.moves ?? Infinity,
-    turn: !!def.turn, refill: def.refill !== false && !goals.clear, specials: !goals.clear, spawn: def.spawn ?? {},
+    turn: !!def.turn, refill: def.refill !== false && !goals.clear, specials: !goals.clear, spawn: def.spawn ?? {}, lanterns: start.filter(isLantern).length,
   };
 }
 
@@ -129,7 +130,7 @@ function together(L, cells, a, b) {
 }
 
 const copy = (st) => ({ ...st, cells: st.cells.slice(), frost: st.frost.slice(), collected: st.collected.slice() });
-const newStep = (chain) => ({ cleared: [], fired: [], made: [], hit: [], thawed: [], fell: [], spawned: [], out: [], points: 0, time: 0, chain });
+const newStep = (chain) => ({ cleared: [], fired: [], made: [], hit: [], thawed: [], caught: [], fell: [], spawned: [], out: [], rose: [], away: [], lit: [], points: 0, time: 0, chain });
 
 /**
  * Clears `area` (set off by special jewels) and the groups, with every special jewel they reach. `at`: the cells the
@@ -169,6 +170,7 @@ function clear(L, st, step, groups, area, at, spent = []) {
     step.cleared.push(i);
     st.collected[colorOf(v)]++;
     if (hasTime(v)) step.time++;
+    if (isLantern(v)) { st.lanterns++; step.caught.push(i); }
   }
   for (const i of stones) {
     const left = holdsOf(before[i]) - 1;
@@ -176,7 +178,7 @@ function clear(L, st, step, groups, area, at, spent = []) {
     (left > 0 ? step.hit : step.cleared).push(i);
   }
   for (const [i, v] of made) { cells[i] = v; step.made.push({ at: i, cell: v }); }
-  step.points += step.cleared.length * JEWEL_POINTS * step.chain;
+  step.points += (step.cleared.length * JEWEL_POINTS + step.caught.length * LANTERN_POINTS) * step.chain;
 }
 
 /** Everything falls as far as it can (over gaps too), keys at the bottom leave. */
@@ -191,6 +193,38 @@ function settle(L, st, step) {
       while (to > from && cells[to] !== EMPTY) to -= L.cols;
       if (to > from) { cells[to] = cells[from]; cells[from] = EMPTY; step.fell.push([from, to]); }
     }
+  }
+}
+
+/** Every lantern rises a cell and changes places with what lies above it (over gaps too); from the top it drifts away. */
+function drift(L, st, step) {
+  const { cells } = st, was = Array.from(cells, (_, i) => i);
+  for (let i = 0; i < cells.length; i++) {
+    if (!isLantern(cells[i])) continue;
+    let to = i - L.cols;
+    while (to >= 0 && cells[to] === GAP) to -= L.cols;
+    if (to < 0) { cells[i] = EMPTY; st.escaped = true; step.away.push(i); continue; }
+    [cells[to], cells[i]] = [cells[i], cells[to]];
+    [was[to], was[i]] = [was[i], was[to]];
+  }
+  was.forEach((from, to) => { if (from !== to) step.rose.push([from, to]); });
+}
+/** New lanterns at the bottom, of the jewels that lie there: in a level as many as it began with, as far as its goal needs them. */
+function light(L, st, step) {
+  const { cells } = st, chance = () => { const [v, rng] = draw(st.rng); st.rng = rng; return v; };
+  let n = 0;
+  if (L.spawn.lanterns) n = Math.floor(L.spawn.lanterns + chance());
+  else if (L.goals.lanterns) n = cells.filter(isLantern).length < Math.min(L.lanterns, L.goals.lanterns - st.lanterns) ? 1 : 0;
+  const free = [];
+  for (let x = 0; x < L.cols; x++) {
+    let i = (L.rows - 1) * L.cols + x;
+    while (i >= 0 && cells[i] === GAP) i -= L.cols;
+    if (i >= 0 && colorOf(cells[i]) && cells[i] === cell(colorOf(cells[i]))) free.push(i);
+  }
+  for (; n > 0 && free.length; n--) {
+    const [at] = free.splice(Math.floor(chance() * free.length), 1);
+    cells[at] = withKind(cells[at], LANTERN);
+    step.lit.push({ at, cell: cells[at] });
   }
 }
 
@@ -222,7 +256,7 @@ function calmDown(L, cells) {
 /** Mixes the jewels until there is a move and no line; when no order has one (a small board), they get new colours. False when that does not work out either. */
 function mix(L, st) {
   const at = [];
-  st.cells.forEach((v, i) => { if (movable(v) && !isKey(v)) at.push(i); });
+  st.cells.forEach((v, i) => { if (movable(v) && !isKey(v) && !isLantern(v)) at.push(i); });
   const old = at.map((i) => st.cells[i]), good = () => !at.some((i) => inLine(L, st.cells, i)) && hasMove(L, st);
   for (let n = 0; n < 60; n++) {
     const next = [...old];
@@ -239,8 +273,10 @@ function mix(L, st) {
   return false;
 }
 
+/** A state before the first move. */
+export const stateOf = (cells, frost, seed) => ({ cells: Int16Array.from(cells), frost: Uint8Array.from(frost), rng: seed >>> 0, moves: 0, score: 0, collected: new Array(COLORS + 1).fill(0), keys: 0, lanterns: 0, fused: false, escaped: false });
 export function initialState(L) {
-  const st = { cells: Int16Array.from(L.start), frost: Uint8Array.from(L.frost), rng: L.seed >>> 0, moves: 0, score: 0, collected: new Array(COLORS + 1).fill(0), keys: 0, fused: false };
+  const st = stateOf(L.start, L.frost, L.seed);
   for (let n = 0; L.open.length && n < 200; n++) {
     for (const i of L.open) st.cells[i] = L.start[i];
     for (const i of L.open) {
@@ -301,18 +337,17 @@ export function movesOf(L, st, first = false) {
 }
 export const hasMove = (L, st) => movesOf(L, st, true).length > 0;
 
-/** Makes a move; null when it is not allowed (a swap that lines up nothing). */
-export function play(L, before, move) {
-  const cells = moved(L, before, move);
-  if (!cells || (!L.turn && !works(L, cells, move))) return null;
-  const st = copy(before), steps = [];
-  st.cells = cells;
-  st.moves++;
-  let at = move.kind === 'turn' ? blockAt(L, move.at) : [move.b, move.a];
+/**
+ * Clears what stands in line, lets the rest fall and new jewels come, as long as that goes on. `move`: the player's, which
+ * can set off special jewels; without one the board has changed by itself.
+ */
+function cascade(L, st, steps, move) {
+  const { cells } = st, first = steps.length;
+  let at = !move ? [] : move.kind === 'turn' ? blockAt(L, move.at) : [move.b, move.a];
   for (let chain = 1; chain <= MAX_STEPS; chain++) {
     const step = newStep(chain);
     let area = [], spent = [];
-    if (chain === 1 && move.kind === 'swap' && sparks(cells, move.a, move.b)) {
+    if (chain === 1 && move?.kind === 'swap' && sparks(cells, move.a, move.b)) {
       const { a, b } = move;
       spent = [a, b];
       if (isSpecial(cells[a]) && isSpecial(cells[b])) {
@@ -326,11 +361,11 @@ export function play(L, before, move) {
       for (const i of spent) if (isSpecial(cells[i])) step.fired.push({ at: i, kind: kindOf(cells[i]) });
     }
     // a Prism goes off when it is turned: nothing can be swapped with it there; two clear the board, as when swapped
-    if (chain === 1 && move.kind === 'turn') {
+    if (chain === 1 && move?.kind === 'turn') {
       area = at.filter((i) => kindOf(cells[i]) === PRISM);
       if (area.length > 1) area = Array.from(cells, (_, i) => i);
     }
-    const groups = linesAt(L, st.cells);
+    const groups = linesAt(L, cells);
     if (groups.length || area.length) clear(L, st, step, groups, area, at, spent);
     settle(L, st, step);
     if (L.refill) refill(L, st, step, chain > MAX_STEPS - 10);
@@ -339,14 +374,31 @@ export function play(L, before, move) {
     steps.push(step);
     at = [];
   }
-  if (steps.length === MAX_STEPS) calmDown(L, st.cells);
-  for (let i = 0; i < st.cells.length; i++) {
-    const f = fuseOf(st.cells[i]);
+  if (steps.length - first === MAX_STEPS) calmDown(L, cells);
+}
+
+/** Makes a move; null when it is not allowed (a swap that lines up nothing). */
+export function play(L, before, move) {
+  const cells = moved(L, before, move);
+  if (!cells || (!L.turn && !works(L, cells, move))) return null;
+  const st = copy(before), steps = [];
+  st.cells = cells;
+  st.moves++;
+  cascade(L, st, steps, move);
+  for (let i = 0; i < cells.length; i++) {
+    const f = fuseOf(cells[i]);
     if (!f) continue;
-    st.cells[i] = withFuse(st.cells[i], f - 1);
+    cells[i] = withFuse(cells[i], f - 1);
     if (f === 1) st.fused = true;
   }
-  const shuffled = L.refill && !L.def.ends && !isWon(L, st) && !hasMove(L, st) && mix(L, st);
+  if (!st.fused && !isWon(L, st) && (L.spawn.lanterns || L.goals.lanterns || cells.some(isLantern))) {
+    const step = newStep(1);
+    drift(L, st, step);
+    if (!st.escaped) light(L, st, step);
+    if (step.rose.length || step.away.length || step.lit.length) steps.push(step);
+    if (!st.escaped) cascade(L, st, steps);
+  }
+  const shuffled = L.refill && !L.def.ends && !isOver(L, st) && !hasMove(L, st) && mix(L, st);
   return { state: st, steps, shuffled, points: st.score - before.score };
 }
 
@@ -357,15 +409,19 @@ export function goalsLeft(L, st) {
   if (g.collect) out.collect = Object.fromEntries(Object.entries(g.collect).map(([c, n]) => [c, Math.max(0, n - st.collected[JEWELS.indexOf(c) + 1])]));
   if (g.frost) out.frost = st.frost.reduce((n, v) => n + (v > 0 ? 1 : 0), 0);
   if (g.keys) out.keys = st.cells.reduce((n, v) => n + (isKey(v) ? 1 : 0), 0);
+  if (g.lanterns) out.lanterns = Math.max(0, g.lanterns - st.lanterns);
   if (g.clear) out.clear = st.cells.reduce((n, v) => n + (v > 0 ? 1 : 0), 0);
   return out;
 }
+/** Lost whatever comes: a fuse has run out, or a lantern got away. */
+export const doomed = (st) => st.fused || st.escaped;
+const isOver = (L, st) => doomed(st) || isWon(L, st);
 export function isWon(L, st) {
-  if (st.fused || !Object.keys(L.goals).length) return false;
+  if (doomed(st) || !Object.keys(L.goals).length) return false;
   return Object.values(goalsLeft(L, st)).every((v) => (typeof v === 'number' ? v === 0 : Object.values(v).every((n) => n === 0)));
 }
 export const movesLeft = (L, st) => L.moves - st.moves;
-export const isLost = (L, st) => !isWon(L, st) && (st.fused || movesLeft(L, st) <= 0 || !hasMove(L, st));
+export const isLost = (L, st) => !isWon(L, st) && (doomed(st) || movesLeft(L, st) <= 0 || !hasMove(L, st));
 /** The points at the end, with those for the moves left; a win has at least one (a key can drop out without a line). */
 export function finalScore(L, st) {
   if (!isWon(L, st)) return st.score;
