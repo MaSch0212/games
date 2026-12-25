@@ -11,12 +11,12 @@ import { drawPlayer, setDeco, use } from '../../crates/game/paint.js';
 import { wardrobe } from '../../crates/state/outfit';
 import { AURORA, BEACON, EMBER, EMPTY, GAP, holdsOf, kindOf, PRISM, withHolds } from '../core/cells.js';
 import { blockAt } from '../core/engine.js';
-import { paintCell, TONES } from './jewel-art.js';
+import { glint, paintCell, TONES } from './jewel-art.js';
 
 const IDLE_FPS = 24, MAX_FPS = 60;
 export const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const EDGE = 0.28, LEDGE = 1.35;
-const SWAP_MS = 170, CLEAR_MS = 230, FIRE_MS = 330, OUT_MS = 260, REFUSE_MS = 260, SHUFFLE_MS = 420, HOP_MS = 520;
+const SWAP_MS = 170, CLEAR_MS = 230, FIRE_MS = 330, OUT_MS = 260, REFUSE_MS = 260, SHUFFLE_MS = 420, HOP_MS = 520, SHINE_MS = 620;
 const R = 0.41; // a jewel's radius
 const TRAYS = {
   dark: { frame: ['#4b5678', '#2b3249'], rim: '#6f7ca0', bed: '#141824', well: ['#232a3e', '#1c2233'], ledge: ['#5b6587', '#323955'], ice: '#c9ecff' },
@@ -34,7 +34,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   let C = TRAYS[theme()], scale = 40, raf = 0, idleTimer = 0, due = 0, dead = false;
   let cells = new Int16Array(L.cols * L.rows), frost = new Uint8Array(L.cols * L.rows);
   let playing = null; // { phases, at, t0, end, done }
-  let floats = [], sparks = [];
+  let floats = [], sparks = [], shine = { i: -1, t0: 0 }; // shine: the jewel that catches the light just now
   let selected = -1, cursor = -1, tip = null, tipT0 = 0;
   const pim = { mood: null, t0: -1, blinkAt: 0, look: null };
   const sprites = new Map();
@@ -232,6 +232,15 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   }
   function cheer() { if (pim.mood === 'shock') return; pim.mood = 'happy'; pim.t0 = performance.now(); clearTimeout(pim.timer); pim.timer = setTimeout(() => { if (pim.mood === 'happy' && !pim.stays) { pim.mood = null; wake(); } }, 1100); }
 
+  /** Now and then a jewel at rest catches the light. */
+  function twinkle(t) {
+    if (reducedMotion || opts.bare) return;
+    if (t - shine.t0 > SHINE_MS * 2) shine = { i: Math.floor(Math.random() * cells.length), t0: t };
+    const k = (t - shine.t0) / SHINE_MS;
+    if (k > 1 || cells[shine.i] <= 0 || kindOf(cells[shine.i]) > AURORA) return;
+    const [x, y] = mid(shine.i);
+    glint(ctx, x - 0.14, y - 0.16, 0.34 * Math.sin(k * Math.PI), Math.sin(k * Math.PI));
+  }
   function marks(t) {
     const ring = (i, w, h, color, width) => { const x = EDGE + colOf(i), y = EDGE + rowOf(i); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.roundRect(x + 0.04, y + 0.04, w - 0.08, h - 0.08, 0.2); ctx.stroke(); };
     const box = L.turn ? 2 : 1;
@@ -266,7 +275,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     tray();
     const p = playing && playing.phases[playing.at];
     if (p) p.draw(Math.max(0, Math.min(1, (t - playing.t0) / p.dur))); else rest(new Set());
-    if (!playing) marks(t);
+    if (!playing) { twinkle(t); marks(t); }
     if (!opts.bare) ledge(t);
     extras(t);
   }
