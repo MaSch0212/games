@@ -51,7 +51,7 @@ const { t } = createI18n({
     'all-extras.title': 'Alles gesehen', 'all-extras.text': 'Löse Level mit {n} verschiedenen Extras.',
     'x.text': 'Löse {n} Level mit {x}.',
     'x.stone': 'Steinzeit', 'x.arrow': 'Einbahnstraße', 'x.ice': 'Tauwetter', 'x.layer': 'Unter der Haut', 'x.lock': 'Schlüsseldienst', 'x.shutter': 'Ladenschluss', 'x.mat': 'Roter Teppich', 'x.change': 'Wechselhaft', 'x.paint': 'Frisch gestrichen', 'x.count': 'Gästeliste', 'x.fuse': 'Bombenräumer',
-    'n.stone': 'Steinen', 'n.arrow': 'Pfeilblöcken', 'n.ice': 'Eis', 'n.layer': 'zweischichtigen Blöcken', 'n.lock': 'Schlüsseln und Schlössern', 'n.shutter': 'Rolltoren', 'n.mat': 'Teppichen', 'n.change': 'wechselnden Ausgängen', 'n.paint': 'Farbe', 'n.count': 'Ausgängen mit Zahl', 'n.fuse': 'Bomben',
+    'n.stone': 'Steinen', 'n.arrow': 'Pfeilblöcken', 'n.ice': 'Eis', 'n.layer': 'zweischichtigen Blöcken', 'n.lock': 'Schlüsseln und Schlössern', 'n.shutter': 'Rolltoren', 'n.mat': 'Teppichen', 'n.change': 'wechselnden Ausgängen', 'n.paint': 'Farbklecksen', 'n.count': 'Ausgängen mit Zahl', 'n.fuse': 'Bomben',
     'long-way.title': 'Außen herum', 'long-way.text': 'Bewege einen Block mit einem Zug {n} Felder weit.',
     'rush.title': 'Alle raus', 'rush.text': 'Bring mit Zügen in Folge {n} Blöcke hinaus.',
     'last-second.title': 'In letzter Sekunde', 'last-second.text': 'Bring {n} Blöcke mit Bombe mit ihrem letzten Zug hinaus.', 'last-second.text1': 'Bring einen Block mit Bombe mit seinem letzten Zug hinaus.',
@@ -89,8 +89,8 @@ export const DEFS: Def[] = [
   def({ name: 'first-out', group: 'progress', icon: 'door-open', tiers: tiers(1) }),
   def({ name: 'campaign', group: 'progress', icon: 'trophy', tiers: tiers(50, 250, 700) }),
   def({ name: 'starry', group: 'progress', icon: 'star', tiers: tiers(50, 250, 700) }),
-  def({ name: 'master', group: 'progress', icon: 'medal', tiers: tiers(1, 25, 100) }),
 
+  def({ name: 'master', group: 'skill', icon: 'medal', tiers: tiers(1, 25, 100) }),
   def({ name: 'flawless', group: 'skill', icon: 'badge-check', tiers: tiers(1, 50, 250) }),
   def({ name: 'optimal', group: 'skill', icon: 'badge-star', tiers: tiers(1, 25, 150) }),
 

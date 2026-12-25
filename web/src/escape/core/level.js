@@ -19,12 +19,13 @@ export function levelId(l) {
 /** A generated level (generator.js) as it is kept: its layout, par, tier and extras. */
 export const shape = (g) => ({ ...g.level, par: g.par, tier: g.rating.tier, features: g.rating.features });
 
-/** The level without extras that do nothing (but for those in `keep`), when it stays of its tier: { level, rating, par, exact } as generate. */
-function tidy(g, tier, features, keep) {
+/** The level without extras that do nothing (of those asked for, `must`: 'all' or 'one' stays), when it stays of its tier: { level, rating, par, exact } as generate. */
+function tidy(g, tier, features, must) {
   let best = g;
   const useless = idle(g.level, { par: g.par }, features, 150000);
+  const kept = must === 'all' ? useless : must === 'one' && useless.length === features.length ? useless.slice(0, 1) : [];
   for (const f of useless) {
-    if (keep.includes(f)) continue;
+    if (kept.includes(f)) continue;
     const level = without(best.level, f), B = level && compile(level);
     if (!B || B.errors) continue;
     const r = solve(B, undefined, { maxStates: 150000 });
@@ -32,7 +33,7 @@ function tidy(g, tier, features, keep) {
     const rating = rate(B, r);
     if (rating.tier === tier) best = { ...best, level, rating, solution: r.moves, par: r.par };
   }
-  return { ...best, exact: best.rating.tier === tier && !useless.some((f) => keep.includes(f)) };
+  return { ...best, exact: best.rating.tier === tier && !kept.length };
 }
 
 /**
@@ -53,7 +54,7 @@ export function makeLevel({ tier, features = null, allow = null, pick = null, se
     f ??= drawFeatures(rng, tier, allow ?? FEATURES);
     let g = generate({ tier, features: f, seed: s, timeMs: Math.min(left, Math.max(1500, timeMs * 0.45)), ...rest });
     if (!g) continue;
-    if (!g.exact) g = tidy(g, tier, f, features ?? (pick && f.length === 1 ? f : []));
+    if (!g.exact) g = tidy(g, tier, f, features ? 'all' : pick ? 'one' : '');
     if (!best || (g.exact && !best.exact) || (g.exact === best.exact && g.off < best.off)) best = g;
     if (best.exact) break;
   }

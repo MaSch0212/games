@@ -61,7 +61,7 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
   const navigate = useNavigate();
   const session = createSession(def), { B } = session;
   const [win, setWin] = createSignal<Pick<WinProps, 'title' | 'stars' | 'tip' | 'badges' | 'numbers' | 'best' | 'text'> | null>(null);
-  const [lost, setLost] = createSignal(false), [stuckHere, setStuckHere] = createSignal(false);
+  const [lost, setLost] = createSignal(false), [stuckHere, setStuckHere] = createSignal(false), [lostFor, setLostFor] = createSignal(0);
   /** The level cannot be won from here; a level won or lost has its own card. */
   const stuck = () => stuckHere() && !session.won() && session.lost() < 0;
   const [menu, setMenu] = createSignal(false), [over, setOver] = createSignal<LevelPage | null>(null);
@@ -88,12 +88,15 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
 
   // ---- stuck, and tips ----
   const checks = createTipFinder(def), tips = createTipFinder(def);
-  const watch = createStuckWatch(B, (s) => checks.find(s, true), (v) => {
+  const watch = createStuckWatch(B, (s) => checks.find(s, true), (v, back) => {
+    const was = stuckHere();
+    setLostFor(back);
     setStuckHere(v);
+    if (v === was) return;
     if (stuck()) { sfx('stuck'); setNote('stuck'); } else if (note() === 'stuck') setNote(null);
   });
   /** How many moves an undo takes back: to the last position that is not proved lost, else one. */
-  const backBy = () => { session.history(); stuck(); return Math.max(1, watch.back()); };
+  const backBy = () => Math.max(1, lostFor());
   const [tip, setTipSignal] = createSignal<Move | null>(null);
   const [tipBusy, setTipBusy] = createSignal(false), [tipNote, setTipNote] = createSignal<string | null>(null), [tipsTaken, setTipsTaken] = createSignal(0);
   let tipRequest = 0;
@@ -116,6 +119,7 @@ export function Game(props: { def: EscapeLevel; kind?: string; num: string; full
     const r = await tips.find(session.state());
     if (req !== tipRequest) return; // a move, undo or restart came first
     setTipBusy(false);
+    if (stuck()) { setTipNote(null); return; } // the watch was first: its message stays
     if (r.status !== 'ok' || !r.move) { say(t(r.status === 'stuck' ? 'tipStuck' : 'tipFailed')); return; }
     setTipsTaken((n) => n + 1);
     say(t('tipShown'));

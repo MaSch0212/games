@@ -124,3 +124,12 @@ test('a bomb that goes off where the level was lost already says only Boom, and 
   fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
   await waitFor(() => button(/^Stuck/));
 });
+
+test('a tip asked for as the level is lost leaves the message of Stuck, with its ways back', async () => {
+  await open(level({ id: 'race', rows: ['######', '#....A', '2....#', '######'], blocks: ['......', '.A.B..', '......', '......'], kinds: ['A1', 'B1'], exits: ['A1x1'], features: ['count'] }));
+  keys('q', 'ArrowRight', 'ArrowRight', 't');
+  await waitFor(() => button(/^Stuck/), { timeout: 3000 });
+  await new Promise((ok) => setTimeout(ok, 100));
+  expect(screen.queryByText(/No tip from here/)).toBeNull();
+  expect(screen.getAllByRole('button', { name: /^Restart/ }).length).toBeGreaterThan(0);
+});

@@ -7,12 +7,15 @@ import type { Found } from './tips';
 
 type Ask = (state: State) => Promise<Found>;
 
-export function createStuckWatch(B: Board, ask: Ask, onChange: (stuck: boolean) => void) {
+export function createStuckWatch(B: Board, ask: Ask, onChange: (stuck: boolean, back: number) => void) {
   const known = new WeakMap<State, Found['status']>(), watched = canGoWrong(B);
-  let states: State[] = [], stuck = false, busy = false, gone = false;
-  const set = (v: boolean) => { if (v !== stuck) { stuck = v; onChange(v); } };
+  let states: State[] = [], told = '', busy = false, gone = false;
   /** How many moves an undo has to take back to a position that is not proved lost; the first one is always worth a try. */
   const back = () => { let n = 0; while (n < states.length - 1 && known.get(states[states.length - 1 - n]!) === 'stuck') n++; return n; };
+  const tell = () => {
+    const stuck = known.get(states.at(-1)!) === 'stuck', n = back(), now = `${stuck} ${n}`;
+    if (now !== told) { told = now; onChange(stuck, n); }
+  };
   /** The newest position first; when that is lost, the ones before it until one is not. */
   async function work() {
     if (busy || gone) return;
@@ -23,7 +26,7 @@ export function createStuckWatch(B: Board, ask: Ask, onChange: (stuck: boolean) 
     busy = false;
     if (gone) return;
     known.set(next, r.status);
-    set(known.get(states.at(-1)!) === 'stuck');
+    tell();
     void work();
   }
   return {
@@ -33,10 +36,9 @@ export function createStuckWatch(B: Board, ask: Ask, onChange: (stuck: boolean) 
       states = now;
       // a lost position stays lost; a burnt one needs no search
       if (burnt(B, now.at(-1)!) >= 0 || (now.length > 1 && known.get(now.at(-2)!) === 'stuck')) known.set(now.at(-1)!, 'stuck');
-      set(known.get(now.at(-1)!) === 'stuck');
+      tell();
       void work();
     },
-    back,
     destroy() { gone = true; },
   };
 }

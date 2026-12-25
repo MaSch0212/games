@@ -27,7 +27,7 @@ import { extraPictures, extras } from '../ui/extras';
 import { howCards } from './how';
 import { toolPicture, toolSign } from './pictures';
 import { Playback } from './Playback';
-import { blank, blockAt, COLOUR_IDS, COLOURED, cropped, draw, FIELD, floorCells, isTap, MIN_FILL, N, ON_BLOCKS, ON_EXITS, onBlock, onExit, sheetOf, windowOf, type BlockTool, type ExitTool, type FieldTool, type Stroke, type ToolId } from './tools';
+import { blank, blockAt, COLOUR_IDS, COLOURED, cropped, draw, EXITS, FIELD, floorCells, isTap, MIN_FILL, N, ON_BLOCKS, ON_EXITS, onBlock, onExit, sheetOf, windowOf, type BlockTool, type ExitTool, type FieldTool, type Stroke, type ToolId } from './tools';
 import './editor.css';
 
 const CHECK_AFTER = 400; // ms from the last change to its check
@@ -188,7 +188,8 @@ function Board(props: BoardProps) {
   function tapped(c: number, p: Press) {
     const id = props.tool as BlockTool | ExitTool, l = props.sheet;
     const next = (ON_BLOCKS as string[]).includes(id) ? onBlock(l, id as BlockTool, props.colour, c, p.erase) : onExit(l, id as ExitTool, props.colour, c, p.erase);
-    if (next === l) props.say(t('otherColour'));
+    if (next === 'full') props.say(t('fullExits', { n: EXITS.length }));
+    else if (next === l) props.say(t('otherColour'));
     else if (next) props.onTap(next);
     else props.say(blockAt(l, c) && (ON_BLOCKS as string[]).includes(id) ? t('err.stoneSpecial') : t('noTarget'));
   }

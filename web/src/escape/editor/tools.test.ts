@@ -84,7 +84,7 @@ describe('extras', () => {
   });
   it('a tap on an exit changes all of it, and round again it is plain', () => {
     let l = stroke(blank(), 'exit', 4, [at(O, O - 1), at(O + 1, O - 1)]);
-    const tap = (tool: Parameters<typeof onExit>[1], color = 1, back = false) => { l = onExit(l, tool, color, at(O + 1, O - 1), back)!; return [cropped(l).rows[0]!.slice(1, 3), ...l.exits]; };
+    const tap = (tool: Parameters<typeof onExit>[1], color = 1, back = false) => { l = onExit(l, tool, color, at(O + 1, O - 1), back) as Layout; return [cropped(l).rows[0]!.slice(1, 3), ...l.exits]; };
     expect(tap('shutter')).toEqual(['AA', 'A4o']);
     expect(tap('shutter')).toEqual(['AA', 'A4c']);
     expect(tap('shutter')).toEqual(['44']);
@@ -110,4 +110,9 @@ test('an exit or a block does not take its own colour a second time, and keeps w
   expect(onExit(l, 'change', 1, cell(l.rows, 'A'))).toBe(l);
   expect(onBlock(l, 'layer', 1, cell(l.blocks, 'A'))).toBe(l);
   expect((onExit(l, 'change', 3, cell(l.rows, 'A')) as Layout).exits).toEqual(['A13']);
+});
+
+test('a level with 26 special exits takes no more', () => {
+  const l = sheetOf({ rows: ['#ABCDEFGHIJKLMN#', '#..............#', '#OPQRSTUVWXYZ1##'], blocks: Array(3).fill('.'.repeat(16)), kinds: [], exits: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((e) => e + '2x1') });
+  expect(onExit(l, 'count', 1, l.rows.join('').indexOf('1'))).toBe('full');
 });
