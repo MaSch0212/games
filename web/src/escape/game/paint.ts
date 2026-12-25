@@ -438,9 +438,30 @@ function bomb(ctx: Ctx, x: number, y: number, t: number, left: number, hot: bool
   ctx.restore();
 }
 
+/** Whether a gate stands in front of the blocks: one in a wall below the floor, nearer to who looks at it. */
+export const inFront = (e: ViewExit) => e.dir === 2;
+/** Clips what follows to where a block is seen: a wall below the floor stands in front of it and hides its foot and its shadow. */
+export function behindWalls(ctx: Ctx, v: View, t: number) {
+  const far = 99 * t;
+  ctx.beginPath();
+  ctx.rect(-far, -far, 2 * far, 2 * far);
+  for (let c = 0; c < v.W * v.H; c++) {
+    const low = (k: number) => v.floor[k] && !v.floor[k + v.W];
+    if (!low(c) || (c % v.W && low(c - 1))) continue;
+    let n = 1;
+    while ((c + n) % v.W && low(c + n)) n++;
+    ctx.rect((c % v.W) * t, (Math.floor(c / v.W) + 1) * t, n * t, t);
+  }
+  ctx.clip('evenodd');
+}
+
 /** The whole board at once, still. */
 export function drawBoard(ctx: Ctx, v: View, t: number) {
   drawField(ctx, v, t);
-  for (const e of v.exits) drawExit(ctx, v, e, t);
+  for (const e of v.exits) if (!inFront(e)) drawExit(ctx, v, e, t);
+  ctx.save();
+  behindWalls(ctx, v, t);
   for (const b of v.blocks) if (b) drawBlock(ctx, b, v.W, t);
+  ctx.restore();
+  for (const e of v.exits) if (inFront(e)) drawExit(ctx, v, e, t);
 }

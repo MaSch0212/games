@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { compile } from '../core/board.js';
 import { apply, start } from '../core/play.js';
-import { drawBlock, drawExit, viewOf, viewOfLayout } from './paint';
+import { drawBlock, drawBoard, drawExit, inFront, viewOf, viewOfLayout } from './paint';
 
 /** What is written on a canvas while `draw` runs. */
 function texts(draw: (ctx: CanvasRenderingContext2D) => void): string[] {
@@ -31,4 +31,12 @@ test('an exit in a corner of the field is drawn the way it works', () => {
   expect([viewOf(B, start(B)).exits[0]!.dir, viewOfLayout(level).exits[0]!.dir]).toEqual([2, 2]);
   // a run that starts in such a corner is one exit
   expect(viewOfLayout({ ...level, rows: ['######', '#....#', '#..11#', '######'], blocks: Array(4).fill('......') }).exits.map((e) => [e.cells.length, e.dir])).toEqual([[2, 2]]);
+});
+
+test('a gate below the floor is drawn over the blocks, the others under them', () => {
+  const v = viewOfLayout({ rows: ['##2##', '1...3', '##4##'], blocks: ['.....', '.ABC.', '.....'], kinds: ['A5i7', 'B6', 'C7'], exits: [] });
+  expect(v.exits.filter(inFront).map((e) => e.color)).toEqual([4]);
+  // told apart by what is written: the frozen block's 7, and a number on each gate
+  const said = texts((g) => drawBoard(g, { ...v, exits: v.exits.map((e) => ({ ...e, count: e.color })) }, 40));
+  expect([said.slice(0, 3).sort(), said.slice(3)]).toEqual([['1', '2', '3'], ['7', '4']]);
 });

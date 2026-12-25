@@ -8,7 +8,7 @@ import { createTape, REWIND_MS } from '../../shared/tape';
 import { onThemeChange, theme } from '../../shared/theme';
 import { DX, DY } from '../core/board.js';
 import type { Board, Happened, Move, State } from '../core/types';
-import { boundsOf, drawBlock, drawExit, drawField, TONES, viewOf, WOOD, type View, type ViewBlock } from './paint';
+import { behindWalls, boundsOf, drawBlock, drawExit, drawField, inFront, TONES, viewOf, WOOD, type View, type ViewBlock } from './paint';
 import { createPim, type PimMood } from './pim';
 
 const MAX_TILE = 92, LEAVE_MS = 380, RETURN_MS = 200, STEP_MS = 55, FLASH_MS = 420, SLAT_MS = 240, SHAKE_MS = 320, OPEN_MS = 260, PULSE_MS = 1400, IDLE_FPS = 24, MAX_FPS = 60;
@@ -78,6 +78,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     const pic = resting?.pic ?? document.createElement('canvas'), g = pic.getContext('2d')!;
     pic.width = canvas.width; pic.height = canvas.height; // (empties it too)
     place(g);
+    behindWalls(g, view, tile);
     view.blocks.forEach((b, i) => { if (b && !apart.has(i)) drawBlock(g, b, B.W, tile); });
     resting = { pic, view, key };
     return pic;
@@ -109,12 +110,14 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       ctx.restore();
     }
     const takes = new Set(held?.exits() ?? []);
-    view.exits.forEach((e, i) => {
+    const gates = (front: boolean) => view.exits.forEach((e, i) => {
+      if (inFront(e) !== front) return;
       let shut = e.open ? 0 : 1;
       if (slats && slats.was[i] !== e.open) { const q = Math.min(1, (now - slats.t0) / SLAT_MS); shut = e.open ? 1 - q : q; }
       const lit = !held && tip?.[2] !== undefined && tipExit() === i ? 0.4 + 0.6 * pulse : takes.has(i) ? 1 : leaving.some((l) => l.exit === i) ? 1 : 0;
-      drawExit(ctx, view, e, tile, lit, shut);
+      drawExit(ctx!, view, e, tile, lit, shut);
     });
+    gates(false);
     for (const o of opening) {
       const q = Math.min(1, (now - o.t0) / OPEN_MS), [cx, cy] = middle(o.block), k = 1 + 0.12 * q;
       ctx.save(); ctx.globalAlpha = 1 - q; ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy); drawBlock(ctx, o.block, B.W, tile, { shadow: false }); ctx.restore();
@@ -123,6 +126,8 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.drawImage(rest(apart), 0, 0);
     place(ctx);
+    ctx.save();
+    behindWalls(ctx, view, tile);
     // the one that moves over the others, the one in hand over all
     for (const i of [...[...apart].filter((k) => k !== moving?.b && k !== held?.b), moving?.b, held?.b === moving?.b ? undefined : held?.b]) {
       if (i === undefined || returning.includes(i)) continue;
@@ -141,6 +146,8 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       drawBlock(ctx, b, B.W, tile, { lift, ring });
       ctx.restore();
     }
+    ctx.restore();
+    gates(true); // over the blocks, also one that is pushed into it
     if (tip && !held) drawTip(pulse); // out of the way while a block is held
     for (const p of bits) {
       const s = (now - p.t0) / 1000, q = (now - p.t0) / p.ms;
