@@ -1,7 +1,7 @@
 # Room for many games: design
 
 **Screens: [Games: views for many games](https://claude.ai/artifact/31f7vBZrrx6Rs9tXvgLdkp)**, page "Chosen so far" (how to read them: "The designs" below)  
-**Status:** waiting for the owner's approval
+**Status:** approved by the owner on 2026-12-25
 
 ## Why
 
