@@ -34,5 +34,17 @@
     "coverLight": "/covers/hive-light.webp",
     "coverShift": 40,
     "beta": true
+  },
+  {
+    "id": "jewels",
+    "title": "Jewels",
+    "description": "Swap or turn shining jewels, line up three and set off cascades. Levels, puzzles and four modes.",
+    "short": "Line up three and set off cascades.",
+    "i18n": { "de": { "description": "Tausche und drehe funkelnde Juwelen, bringe drei in eine Reihe und löse Kettenreaktionen aus. Level, Rätsel und vier Modi.", "short": "Drei in eine Reihe, dann läuft die Kettenreaktion." } },
+    "path": "/jewels",
+    "icon": "gem",
+    "cover": "/covers/jewels.webp",
+    "coverLight": "/covers/jewels-light.webp",
+    "beta": true
   }
 ]

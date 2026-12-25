@@ -1,16 +1,17 @@
 /* Statistics: the player's own in the settings and the admins' page (stats/). One colour per game everywhere,
    checked for colour-blind separation on both themes; every chart has its numbers as a table too. */
 :root {
-  --series-crates: #338ced; --series-bubbles: #e76624; --series-hive: #00a888; --series-other: #6b7388;
+  --series-crates: #338ced; --series-bubbles: #e76624; --series-hive: #00a888; --series-jewels: #b565d8; --series-other: #6b7388;
   --series-one: #338ced; --series-late: #4d5670;
 }
 :root[data-theme="light"] {
-  --series-crates: #257de0; --series-bubbles: #f47230; --series-hive: #00b894; --series-other: #aab2c3;
+  --series-crates: #257de0; --series-bubbles: #f47230; --series-hive: #00b894; --series-jewels: #a24fc8; --series-other: #aab2c3;
   --series-one: #257de0; --series-late: #b9c2d4;
 }
 [data-series="crates"] { --c: var(--series-crates); }
 [data-series="bubbles"] { --c: var(--series-bubbles); }
 [data-series="hive"] { --c: var(--series-hive); }
+[data-series="jewels"] { --c: var(--series-jewels); }
 [data-series="other"] { --c: var(--series-other); }
 [data-series="one"] { --c: var(--series-one); }
 [data-series="late"] { --c: var(--series-late); }

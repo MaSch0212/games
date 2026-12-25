@@ -27,14 +27,14 @@ designs and the plan behind them: `docs/superpowers/specs/2026-12-23-ui-rework-d
 
 **Every new feature is heard.** A new button gets the interface's tap by itself (`uiSoundFor` in
 `web/src/shared/audio.ts`); give it `data-sfx` when it opens, closes or toggles something, or when it plays its own
-sound (then `data-sfx="none"`). A new Crates tile or move event, or a new Bubbles special or shot result, needs its line in
-`web/src/crates/game/sounds.ts` or `web/src/bubbles/game/sounds.ts`: the sound it makes, or why it makes none.
-Their `sounds.test.ts` fails until it has one. Prefer a sound the app already has (at another pitch or level) over a
+sound (then `data-sfx="none"`). A new Crates tile or move event, a new Bubbles special or shot result, or a new field of a Jewels step, needs its line in
+the game's `game/sounds.ts` (`web/src/crates/`, `bubbles/`, `jewels/`): the sound it makes, or why it makes none.
+A test beside it fails until it has one. Prefer a sound the app already has (at another pitch or level) over a
 new file; a new file follows `docs/audio.md`.
 
 ## Every game with levels
 
-Crates, Bubbles and Hive share one frame: a campaign, a Challenges tab with daily and holiday levels made by the server,
+Crates, Bubbles, Hive and Jewels share one frame: a campaign, a Challenges tab with daily and holiday levels made by the server,
 progress synced with the account, results per daily challenge and a leaderboard that adds into the overall one.
 **`docs/game-frame.md` describes it; a new game follows it, and a change to one game's part of it is made in the
 others' too.**
@@ -75,6 +75,15 @@ wants, where the difficulty work stands, the play-test rounds and the open decis
 changing `core/`, run `pnpm exec vitest run web/src/hive`, then
 `node tools/hive/build-levels.mjs` when the levels should follow (never `--fresh` unasked) and
 `node tools/build-daily.mjs` (`pnpm test:daily` checks `server/internal/daily/hive.js` is current).
+
+## Jewels (`web/src/jewels/`)
+
+Jewels is in Beta too (the same freedom as Bubbles below). `core/` stays plain JavaScript (`tools/jewels/*.mjs` imports it).
+How it fits together: the Jewels section of `README.md`; the rules and why they are so:
+`docs/superpowers/specs/2026-12-25-jewels-design.md`. It is a game of its own in its genre: no other game's name,
+jewel set, look or words, in text, code or data. After changing `core/`, run `pnpm exec vitest run web/src/jewels`
+(it replays every level's solution), `node tools/jewels/build-levels.mjs` when the levels should follow (never `--fresh` unasked) and
+`node tools/build-daily.mjs` (`pnpm test:daily` checks `server/internal/daily/jewels.js` is current).
 
 ## Bubbles (`web/src/bubbles/`)
 

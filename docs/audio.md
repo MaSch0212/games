@@ -125,7 +125,7 @@ varies the pitch a little, so a repeated sound never sounds mechanical.
 |---|---|---|
 | Start page, overviews, settings, editor | MintoDog Cozy Puzzle Stage Select (100 BPM) | Cozy Puzzle Title (95 BPM, more of an intro) |
 | A Crates level | MintoDog Cozy Puzzle In-Game 2 (90 BPM, the calmest: for thinking) | In-Game 3 (108 BPM) |
-| A Bubbles level | MintoDog Cozy Puzzle In-Game 1 (118 BPM, the liveliest: an action game) | In-Game 3 (108 BPM) |
+| A Bubbles or Jewels level | MintoDog Cozy Puzzle In-Game 1 (118 BPM, the liveliest: an action game) | In-Game 3 (108 BPM) |
 | — | — | CleytonKauffman Snow Theme (CC0, another composer, mixed 20 dB quieter, a different sound: rejected) |
 
 ## Why these work together
@@ -165,6 +165,8 @@ once per browser (`games.soundSetup` in localStorage), so players who had the ap
   and shut, crumbling floor as it gives way.
 - **Bubbles**: `web/src/bubbles/game/sounds.ts` lists every field of a shot's result and every special bubble;
   `landSound` in `renderer.js` plays them.
+- **Jewels**: `web/src/jewels/game/sounds.ts` lists every field of a move's step and the moves themselves; it has no sound
+  of its own: lines ring like a box on its target, higher with every step of a cascade.
 - The `sounds.test.ts` next to each reads the engine and fails for anything new without an entry.
 - New mechanics take a sound the app already has where one fits, at another pitch or level (ice: `bounce` up high and
   soft; a belt: `click` low; a row breaker: `blast` higher and softer), so the set stays small and of one style.
