@@ -13,7 +13,7 @@ import (
 )
 
 var jewels = casual{game: games.Jewels, prefix: "j", dayFunc: "generateJewelsDaily", holiFunc: "generateJewelsHoliday",
-	fits: func(l casualLevel) bool { return l.Moves >= l.Par && len(l.Solution) <= l.Moves }}
+	fits: func(l casualLevel) bool { return l.Craft >= 0 && l.Moves >= 1 && len(l.Solution) <= l.Moves }}
 
 // ReleasedJewels lists the Jewels challenges served at the time now, newest first.
 func ReleasedJewels(ctx context.Context, d *sql.DB, now time.Time) ([]json.RawMessage, error) {

@@ -12,7 +12,7 @@ export const { t, lang } = createI18n({
     first: 'Build your first level', account: 'Sign in to have your levels on all your devices and to share them.', signIn: 'Sign in',
     search: 'Search by level or player', searchFor: 'Level or player', filter: 'Filter', difficulty: 'Difficulty', from: 'Easiest difficulty', to: 'Hardest difficulty', all: 'All',
     tier1: 'Easy', tier2: 'Medium', tier3: 'Hard', tier4: 'Expert', tier5: 'Master',
-    result: 'My result', unsolved: 'Not solved yet', solved: 'Solved', noStars: 'No 3 stars yet', notYet: 'Not {name} yet',
+    result: 'My result', unsolved: 'Not solved yet', solved: 'Solved', noStars: 'No 3 stars yet',
     sort: 'Sort by', new: 'Newest', easy: 'Easiest', hard: 'Hardest', newFirst: 'Newest first', easyFirst: 'Easiest first', hardFirst: 'Hardest first',
     reset: 'Reset', show: 'Show {n} levels', show1: 'Show 1 level', count: '{n} levels', count1: '1 level',
     noFit: 'No level fits', noFitText: 'Try fewer filters, or another word.', clear: 'Clear the filter',
@@ -30,7 +30,7 @@ export const { t, lang } = createI18n({
     first: 'Baue dein erstes Level', account: 'Melde dich an, um deine Level auf allen Geräten zu haben und sie zu teilen.', signIn: 'Anmelden',
     search: 'Nach Level oder Spieler suchen', searchFor: 'Level oder Spieler', filter: 'Filter', difficulty: 'Schwierigkeit', from: 'Leichteste Schwierigkeit', to: 'Schwerste Schwierigkeit', all: 'Alle',
     tier1: 'Leicht', tier2: 'Mittel', tier3: 'Schwer', tier4: 'Experte', tier5: 'Meister',
-    result: 'Mein Ergebnis', unsolved: 'Noch nicht gelöst', solved: 'Gelöst', noStars: 'Noch keine 3 Sterne', notYet: 'Noch nicht {name}',
+    result: 'Mein Ergebnis', unsolved: 'Noch nicht gelöst', solved: 'Gelöst', noStars: 'Noch keine 3 Sterne',
     sort: 'Sortieren', new: 'Neueste', easy: 'Leichteste', hard: 'Schwerste', newFirst: 'Neueste zuerst', easyFirst: 'Leichteste zuerst', hardFirst: 'Schwerste zuerst',
     reset: 'Zurücksetzen', show: '{n} Level zeigen', show1: '1 Level zeigen', count: '{n} Level', count1: '1 Level',
     noFit: 'Kein Level passt', noFitText: 'Versuche es mit weniger Filtern oder einem anderen Wort.', clear: 'Filter aufheben',
@@ -46,5 +46,3 @@ export function dayOf(time: number | string, today = new Date()): string {
   return new Intl.DateTimeFormat(dateLang(lang), { day: 'numeric', month: 'long', ...(d.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) }).format(d);
 }
 export const sameDay = (time: number, today = new Date()) => new Date(time).toDateString() === today.toDateString();
-/** A badge's name inside a sentence: German writes it small there. */
-export const inSentence = (name: string) => (lang === 'de' ? name.toLowerCase() : name);

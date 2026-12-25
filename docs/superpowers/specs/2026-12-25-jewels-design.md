@@ -79,16 +79,25 @@ A level has a number of moves and one goal or two:
 Obstacles: **chain** (the jewel cannot be moved until it is in a line), **stone** (fills a cell, breaks beside a line,
 one to three hits), **fuse** (a jewel that counts down each move and loses the level at 0). Each is introduced alone.
 
-Stars by points (three lines, as in Bubbles), moves left count as points. Flawless: three stars without undo. Optimal:
-won within `par` moves: what the quickest simulated players needed who, like a real one, do not see the jewels to come.
+Stars by points (three lines, as in Bubbles), moves left count as points. Flawless: three stars without undo.
+
+**Gem Cutter** (German "Feinschliff"; in the save and on the server still the field `optimal`): won without undo, with
+`craft` special jewels made by the player's own moves. What a swap or turn makes itself counts, what a cascade makes does
+not (`crafted` in the state, `core/engine.js`). `craft` is one for every six moves, two at least, but no more than players
+who go for special jewels manage on that level (`craftOf`, `core/generator.js`); puzzles have none, so no second badge.
+It took the place of Optimal, won within `par` moves, on 2026-12-25 (the owner: it was random). Measured, that was true:
+few moves come from cascades nobody can foresee. A line of points was no better: who played for it reached it no more often.
 
 **A casual game** (the owner, 2026-12-25: the levels were too hard; easy to win, three stars within reach, as in Bubbles).
 The generator draws a shape, obstacles and a goal for a tier; 40 casual games and 20 keen ones are played on it. The moves
-and the star lines come from the casual player, who overlooks half of the moves; `par` and the solution from the keen one,
-so the Optimal badge is the challenge. A level that too many casual games lose is dropped. Goals that need a line at one spot or in time
+and the star lines come from the casual player, who overlooks half of the moves; the solution from the keen one.
+A level that too many casual games lose is dropped. Goals that need a line at one spot or in time
 (frost, keys, fuses, treasure, lanterns) have a kind of jewel less, or two: more moves alone did not help, as even the keen
 player waited long for the right line. The simulated player is a guess at a real one, not measured on people.
-Puzzle levels are searched exhaustively, so `par` is exact there; the campaign's take four swaps at most.
+Puzzle levels are searched exhaustively, so their moves are exact; the campaign's take four swaps at most.
+
+The Gem Cutter badge (the same tool), for players who do not go for special jewels and for the crafty one who does: Easy 29 to
+38 % against 88 %, Medium 26 to 32 % against 87 %, Hard 12 to 19 % against 74 %, Expert 18 to 26 % against 74 %.
 
 The casual player on the campaign (`node tools/jewels/measure.mjs --games 100`), and the same player on the levels before this change:
 

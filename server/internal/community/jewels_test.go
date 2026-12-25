@@ -19,7 +19,7 @@ func turn(n int) JewelsMove    { return JewelsMove{Kind: "turn", At: at(n)} }
 func jewelsLevelOK(id string) JewelsLevel {
 	return JewelsLevel{ID: id, Name: "Shine", Author: "Ann", Rows: []string{"a.*xK.##", "beP.S2__", "cAdt*.*."}, Frost: []string{"0120", "0000", "1000"},
 		Colors: 5, Seed: 4294967295, Goals: JewelsGoals{Collect: map[string]int{"a": 12}, Frost: true, Keys: true}, UpdatedAt: 10,
-		Check: JewelsCheck{Status: "ok", Moves: 9, Par: 4, Stars: []int{1, 600, 800}, Tier: 2, Label: "Medium", Features: []string{"frost"},
+		Check: JewelsCheck{Status: "ok", Moves: 9, Craft: 4, Stars: []int{1, 600, 800}, Tier: 2, Label: "Medium", Features: []string{"frost"},
 			Solution: []JewelsMove{swap(0, 1), swap(1, 5)}}}
 }
 
@@ -124,8 +124,9 @@ func TestJewelsPublish(t *testing.T) {
 	u := user(t, d, "1")
 	for name, change := range map[string]func(*JewelsLevel){
 		"unsolvable":                 func(l *JewelsLevel) { l.Check = JewelsCheck{Status: "unsolvable"} },
-		"no par":                     func(l *JewelsLevel) { l.Check.Par = 0 },
-		"fewer moves than par":       func(l *JewelsLevel) { l.Check.Moves = 3 },
+		"fewer than no jewels":       func(l *JewelsLevel) { l.Check.Craft = -1 },
+		"jewels without end":         func(l *JewelsLevel) { l.Check.Craft = maxJewelCraft + 1 },
+		"no moves":                   func(l *JewelsLevel) { l.Check.Moves = 0 },
 		"too many moves":             func(l *JewelsLevel) { l.Check.Moves = maxJewelMoves + 1 },
 		"two stars":                  func(l *JewelsLevel) { l.Check.Stars = []int{1, 600} },
 		"stars that fall":            func(l *JewelsLevel) { l.Check.Stars = []int{1, 600, 500} },
@@ -201,7 +202,7 @@ func TestJewelsPublish(t *testing.T) {
 	}
 	raw, _ := json.Marshal(list[0])
 	want := `{"id":"` + levelA + `","name":"Shine","author":"Ann","rows":["a.*xK.##","beP.S2__","cAdt*.*."],"frost":["0120","0000","1000"],` +
-		`"colors":5,"seed":4294967295,"goals":{"collect":{"a":12},"frost":true,"keys":true},"moves":9,"par":4,"stars":[1,600,800],"tier":2,"label":"Medium",` +
+		`"colors":5,"seed":4294967295,"goals":{"collect":{"a":12},"frost":true,"keys":true},"moves":9,"craft":4,"stars":[1,600,800],"tier":2,"label":"Medium",` +
 		`"features":["frost"],"solution":[{"kind":"swap","a":0,"b":1},{"kind":"swap","a":1,"b":5}],"publishedAt":"` + p.Published + `"}`
 	if string(raw) != want {
 		t.Fatalf("listed %s\nwant   %s", raw, want)

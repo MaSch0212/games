@@ -1,12 +1,13 @@
 // Makes levels: draws a shape, obstacles and a goal for a difficulty, lets players who cannot see what comes play it
 // (solver.js stroll). The game is a casual one: the number of moves and the star lines come from how the casual players
-// did, so nearly all of them win. The quickest keen player's game goes along as the level's solution, so every level can be won; `par` (the Optimal badge) is what the
-// quickest few needed. A puzzle's par is exact.
+// did, so nearly all of them win. The quickest keen player's game goes along as the level's solution, so every level can be won. `craft` is how many special
+// jewels the player has to make with their own moves for the Gem Cutter badge (craftOf). (Until 2026-12-25 the second
+// badge was Optimal, for few moves: that is luck here, as nobody sees what falls in.)
 import { JEWELS } from './cells.js';
 import { initialState, isWon, loadLevel, MOVE_BONUS, movesOf, play } from './engine.js';
 import { makePuzzle } from './puzzles.js';
 import { makeRng, pick, randInt, shuffle } from './random.js';
-import { CASUAL, stroll } from './solver.js';
+import { CASUAL, CRAFTY, stroll } from './solver.js';
 
 /** The five difficulties: colours, how much the goals ask for, the share of the casual players that win within the moves, and that get three stars. */
 export const TIERS = [
@@ -24,6 +25,8 @@ const EXACT = { frost: 1, fuse: 1, treasure: 1, keys: 2, lantern: 2 };
 const colorsOf = (tier, features) => Math.max(4, TIERS[tier - 1].colors - Math.max(0, ...features.map((f) => EXACT[f] ?? 0)));
 /** How many keen and how many casual players try a level. */
 export const PLAYERS = 20, CASUALS = 40;
+/** How many go for special jewels. */
+const CRAFTERS = 20;
 /** Moves on top of what the casual players needed. */
 const SPARE = 2;
 const MOST = 70;
@@ -86,8 +89,8 @@ export function winRate(def, players = PLAYERS, seed = 77) {
 
 /**
  * What the games make of a level. Moves and star lines come from the casual players' wins: the moves with which `need` of
- * them win and SPARE more, two stars for nine of ten of those, three for the tier's share. Par (what the quickest few took) and the solution
- * (the quickest game) come from the keen ones'. Either list may be empty in the editor's check: then the other one stands in.
+ * them win and SPARE more, two stars for nine of ten of those, three for the tier's share. The solution (the
+ * quickest game) comes from the keen ones'. Either list may be empty in the editor's check: then the other one stands in.
  */
 export function outcome(keen, casual, need, tier) {
   const quickest = (list) => [...list].sort((a, b) => a.moves.length - b.moves.length);
@@ -95,7 +98,19 @@ export function outcome(keen, casual, need, tier) {
   const moves = usual[Math.min(need, usual.length) - 1].moves.length + SPARE;
   const totals = usual.filter((w) => w.moves.length <= moves).map((w) => w.score + (moves - w.moves.length) * MOVE_BONUS).sort((a, b) => a - b);
   const reachedBy = (share) => Math.max(1, Math.floor(totals[Math.floor((1 - share) * totals.length)] / 50) * 50);
-  return { moves, par: best[Math.min(best.length - 1, Math.floor(PLAYERS * 0.15))].moves.length, stars: [1, reachedBy(0.9), reachedBy(TIERS[tier - 1].three)], solution: best[0].moves };
+  return { moves, stars: [1, reachedBy(0.9), reachedBy(TIERS[tier - 1].three)], solution: best[0].moves };
+}
+
+/**
+ * How many special jewels of their own the Gem Cutter badge asks for on a level with so many moves: one for every six,
+ * two at least, but no more than the tier's share of the players who go for them make in a win. 0 (no badge) where that is
+ * none, and in a puzzle.
+ */
+export function craftOf(L, moves, tier) {
+  if (!L.specials) return 0;
+  const rng = makeRng(L.seed ^ 0x1f83d9ab);
+  const made = Array.from({ length: CRAFTERS }, () => stroll(L, rng, moves, CRAFTY)?.crafted ?? 0).sort((a, b) => b - a);
+  return Math.min(Math.max(2, Math.round(moves / 6)), made[Math.ceil(TIERS[tier - 1].three * CRAFTERS) - 1]);
 }
 
 /** A puzzle asks for the few moves alone: solved is solved, whatever points the way there brings. */
@@ -122,7 +137,7 @@ export function generate({ tier, features = [], seed }) {
   if (features.includes('puzzle')) {
     const p = makePuzzle({ par: tier + 1, seed });
     if (!p || luck(p) > PUZZLE_LUCK[tier - 1]) return null;
-    return { ...p, ...named, stars: PUZZLE_STARS };
+    return { ...p, ...named, stars: PUZZLE_STARS, craft: 0 };
   }
   const def = sketch({ tier, features, seed }), open = loadLevel({ ...def, moves: MOST }), rng = makeRng(seed ^ 0x5bd1e995);
   const casual = [], need = Math.ceil(T.wins * CASUALS);
@@ -133,5 +148,7 @@ export function generate({ tier, features = [], seed }) {
   }
   const keen = Array.from({ length: PLAYERS }, () => stroll(open, rng, MOST)).filter(Boolean);
   const found = outcome(keen, casual, need, tier);
-  return found.moves < 6 || found.moves > 45 || wonAtOnce(open) ? null : { ...def, ...found, ...named };
+  if (found.moves < 6 || found.moves > 45 || wonAtOnce(open)) return null;
+  const craft = craftOf(open, found.moves, tier);
+  return craft ? { ...def, ...found, craft, ...named } : null;
 }

@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest';
 import { HubPage } from '../../shared/hub/Hub';
 import { mine } from '../state/mine';
 
-const FOUND = { status: 'ok' as const, moves: 14, par: 9, stars: [1, 900, 1200], tier: 2, label: 'Medium', features: [], solution: [{ kind: 'swap' as const, a: 0, b: 1 }] };
+const FOUND = { status: 'ok' as const, moves: 14, craft: 2, stars: [1, 900, 1200], tier: 2, label: 'Medium', features: [], solution: [{ kind: 'swap' as const, a: 0, b: 1 }] };
 vi.mock('../state/checker', async (orig) => ({ ...(await orig<object>()), check: vi.fn(async () => FOUND) }));
 const { jewels } = await import('./index');
 

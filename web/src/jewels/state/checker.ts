@@ -1,4 +1,4 @@
-// Checks levels from the editor in a web worker (core/check.js): whether a way to win is found, the moves, par, the star
+// Checks levels from the editor in a web worker (core/check.js): whether a way to win is found, the moves, craft, the star
 // lines and the difficulty. Results are kept for the session, so asking again for the same level is instant. As Bubbles'.
 import { checkLevel } from '../core/check.js';
 import { copyLayout, layoutKey, type JewelCheck, type Layout } from './mine';

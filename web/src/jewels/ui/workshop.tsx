@@ -17,7 +17,7 @@ export const workshop = workshopViews<MyJewelLevel, SharedJewelLevel>({
     <ShareOwn game="jewels" level={l} picture={() => <SharePicture level={l} />} find={mine.find} rename={(now, name) => mine.update(now.id, name, now)} publish={mine.publish} onClose={close} />
   ),
   shared: sharedLevels, sharedState, refresh: () => void refreshShared(),
-  level: (l) => ('par' in l ? l : playable(l)),
+  level: (l) => ('moves' in l ? l : playable(l)),
   measure: (l) => t(l.moves === 1 ? 'movesN1' : 'movesN', { n: l.moves }),
   picture: (l) => layoutPicture(l, 160),
 });

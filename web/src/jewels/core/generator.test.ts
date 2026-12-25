@@ -18,8 +18,9 @@ describe('generated levels', () => {
       for (const tier of [1, 3, 5]) {
         const def = first(tier, feature === 'points' ? [] : [feature]), L = loadLevel(def), end: Any = replay(L, def.solution);
         expect(end && isWon(L, end)).toBe(true);
-        expect(def.solution.length).toBeLessThanOrEqual(def.par);
-        expect(def.par).toBeLessThanOrEqual(def.moves);
+        expect(def.solution.length).toBeLessThanOrEqual(def.moves);
+        expect(def.craft > 0).toBe(!def.goals.clear);
+        expect(def.craft).toBeLessThanOrEqual(Math.max(2, Math.round(def.moves / 6)));
         expect(def.stars[1]).toBeLessThanOrEqual(def.stars[2]);
       }
     });

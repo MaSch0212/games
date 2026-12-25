@@ -28,7 +28,8 @@ type casualLevel struct {
 	From     string   `json:"from"`
 	Day      string   `json:"day"`
 	Rows     []string `json:"rows"`
-	Par      int      `json:"par"`
+	Par      int      `json:"par"`   // Bubbles
+	Craft    int      `json:"craft"` // Jewels: the special jewels its second badge asks for
 	Shots    int      `json:"shots"` // Bubbles: the shots the player has
 	Moves    int      `json:"moves"` // Jewels: the moves
 	Tier     int      `json:"tier"`
@@ -45,7 +46,7 @@ type casual struct {
 }
 
 func (c casual) valid(l casualLevel) bool {
-	return len(l.Rows) > 0 && l.Par >= 1 && l.Tier >= 1 && l.Tier <= 5 && len(l.Solution) > 0 && c.fits(l)
+	return len(l.Rows) > 0 && l.Tier >= 1 && l.Tier <= 5 && len(l.Solution) > 0 && c.fits(l)
 }
 
 func (c casual) dailyID(date string) string { return c.prefix + ID(date) }

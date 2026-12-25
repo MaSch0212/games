@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 beforeEach(() => { localStorage.clear(); vi.unstubAllGlobals(); vi.resetModules(); });
 
 const level = {
-  id: 's1', name: 'Icy', author: 'Ann', rows: ['*.*.*.', '*.*.*.', '*.*.*.'], colors: 4, seed: 3, goals: { points: 500 }, moves: 9, par: 5,
+  id: 's1', name: 'Icy', author: 'Ann', rows: ['*.*.*.', '*.*.*.', '*.*.*.'], colors: 4, seed: 3, goals: { points: 500 }, moves: 9, craft: 2,
   stars: [1, 600, 800], tier: 1, label: 'Easy', features: ['turn'], solution: [{ kind: 'turn', at: 0 }], publishedAt: '2026-12-25T00:00:00Z',
 };
 

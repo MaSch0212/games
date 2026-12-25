@@ -20,7 +20,7 @@ export type Layout = { rows: string[]; frost?: string[]; colors: number; seed: n
 
 /** What the editor's check found (core/check.js), as kept with the level (and as the server takes it). */
 export type JewelCheck =
-  | { status: 'ok'; moves: number; par: number; stars: number[]; tier: number; label: string; features: string[]; solution: Move[] }
+  | { status: 'ok'; moves: number; craft: number; stars: number[]; tier: number; label: string; features: string[]; solution: Move[] }
   | { status: 'unsolvable' | 'unknown' | 'invalid' };
 
 export type MyJewelLevel = Layout & {
@@ -63,8 +63,8 @@ function normal(l: MyJewelLevel): MyJewelLevel {
   const out: MyJewelLevel = { ...rest, ...copyLayout(l), ...(copied === true ? { copied } : {}) };
   const c: JewelCheck | undefined = check;
   if (c?.status === 'unsolvable' || c?.status === 'invalid') out.check = { status: c.status };
-  else if (c?.status === 'ok' && [c.moves, c.par, c.tier].every((n) => Number.isInteger(n) && n >= 1) && c.tier <= TIERS.length && Array.isArray(c.stars) && c.stars.length === 3 && Array.isArray(c.solution)) {
-    out.check = { status: 'ok', moves: c.moves, par: c.par, stars: [...c.stars], tier: c.tier, label: TIERS[c.tier - 1].label, features: c.features ?? [] /* the server leaves an empty list out */, solution: c.solution };
+  else if (c?.status === 'ok' && [c.moves, c.tier].every((n) => Number.isInteger(n) && n >= 1) && Number.isInteger(c.craft ?? 0) && (c.craft ?? 0) >= 0 && c.tier <= TIERS.length && Array.isArray(c.stars) && c.stars.length === 3 && Array.isArray(c.solution)) {
+    out.check = { status: 'ok', moves: c.moves, craft: c.craft ?? 0 /* nor 0 */, stars: [...c.stars], tier: c.tier, label: TIERS[c.tier - 1].label, features: c.features ?? [] /* the server leaves an empty list out */, solution: c.solution };
   }
   return out;
 }

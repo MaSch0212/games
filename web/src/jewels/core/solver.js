@@ -76,10 +76,12 @@ export function solvePuzzle(L, most = L.moves) {
 
 /** Two players who do not see what comes. The keen one looks at every move; the casual one overlooks half of them (but not what saves a jewel the board warns of), and does not weigh up the rest as well. */
 export const KEEN = { overlooks: 0, noise: 4 }, CASUAL = { overlooks: 0.5, noise: 8 };
+/** The keen one again, who takes a special jewel wherever a move makes one: for the Gem Cutter badge. */
+export const CRAFTY = { ...KEEN, crafts: 15 };
 /** With so many moves left, a fuse or a lantern is warned of. */
 const WARNED = 3;
-/** One game of such a player: its moves and points, or null when it did not win within `most`. */
-export function stroll(L, rng, most, { overlooks, noise } = KEEN) {
+/** One game of such a player: its moves, points and the special jewels it made itself, or null when it did not win within `most`. */
+export function stroll(L, rng, most, { overlooks, noise, crafts = 0 } = KEEN) {
   const moves = [];
   let st = initialState(L);
   while (moves.length < most) {
@@ -92,14 +94,14 @@ export function stroll(L, rng, most, { overlooks, noise } = KEEN) {
       if (missed && best && !danger) continue;
       const r = play(L, st, move);
       if (missed && best && !r.steps[0]?.cleared.some(warned)) continue;
-      const value = look(r.steps[0]) + rng() * noise;
+      const value = look(r.steps[0]) + rng() * noise + crafts * (r.state.crafted - st.crafted);
       if (value > top) { top = value; best = r; chosen = move; }
     }
     if (!best) return null;
     st = best.state;
     moves.push(chosen);
     if (doomed(st)) return null;
-    if (isWon(L, st)) return { moves, score: st.score };
+    if (isWon(L, st)) return { moves, score: st.score, crafted: st.crafted };
   }
   return null;
 }

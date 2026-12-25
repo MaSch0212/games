@@ -19,6 +19,8 @@ import { PlayFrame, Tool, Value } from '../../shared/play/PlayFrame';
 import { StarMeter } from '../../shared/play/StarMeter';
 import { WinDialog, type WinNumber, type WinProps } from '../../shared/play/WinDialog';
 import { leftHanded } from '../../shared/prefs';
+import { Icon } from '../../shared/Icon';
+import { playLayout } from '../../shared/layout';
 import { overlayOpen } from '../../shared/ui/overlay';
 import { Badges, Stars } from '../../shared/ui/Signs';
 import { movable } from '../core/cells.js';
@@ -32,7 +34,7 @@ import { save } from '../state/save';
 import { sync } from '../state/sync';
 import { Board, useBoard } from './Board';
 import { featuresOf } from './features';
-import { Goals, goalsOf, GoalSign } from './Goals';
+import { CraftSign, Goals, goalsOf, GoalSign } from './Goals';
 import { HelpDialog } from './HelpDialog';
 import { attachInput } from './input';
 import { createRenderer, reducedMotion } from './renderer.js';
@@ -64,7 +66,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   const [lost, setLost] = createSignal<'moves' | 'fuse' | 'lantern' | 'stuck' | null>(null);
   const [menu, setMenu] = createSignal(false), [over, setOver] = createSignal<LevelPage | null>(null);
   const others = signInEnabled() && !props.builtBy && !props.onDevice
-    ? useOthers(() => `/api/jewels/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => t('pointsN', { n: fmt(r.points ?? 0) }), badges: [t('flawless'), t('optimal')] }, sync) : undefined;
+    ? useOthers(() => `/api/jewels/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => t('pointsN', { n: fmt(r.points ?? 0) }), badges: [t('flawless'), t('gemCutter')] }, sync) : undefined;
 
   // the help: the basics on the first level, then a card for each thing the first time a level has it
   const feats = featuresOf(def), fresh = feats.filter((f) => !save.seen(f));
@@ -162,7 +164,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   /** Puts the win into the save (which syncs it). */
   function record() {
     const s = state();
-    const r = save.recordWin(def, finalScore(L, s), s.moves, usedUndo(), !!props.daily && props.daily === localToday(now()));
+    const r = save.recordWin(def, finalScore(L, s), s.crafted, usedUndo(), !!props.daily && props.daily === localToday(now()));
     if (!props.builtBy) levelWon(movesLeft(L, s));
     // Pim's wardrobe is shared by the games: a win on a holiday puts its outfit there, told like an achievement
     const outfit = wardrobe.earn(holiday());
@@ -171,19 +173,19 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   }
   /** Shows the win, once its move has been shown: the moves left count up, then the dialog comes. */
   function showWin(r: ReturnType<typeof record>) {
-    const s = state(), score = finalScore(L, s), clean = r.stars === 3, bonus = score - s.score;
+    const s = state(), score = finalScore(L, s), clean = r.stars === 3, bonus = score - s.score, crafts = def.craft > 0;
     const text = r.beyond ? t('win.textBeyond')
       : r.optimal ? t('win.textBoth')
-      : r.flawless && r.hadOptimal ? t('win.textFlawless')
-      : s.moves <= def.par && !r.hadOptimal ? t('win.textOptimal')
+      : r.flawless && (r.hadOptimal || !crafts) ? t('win.textFlawless')
+      : crafts && s.crafted >= def.craft && !r.hadOptimal ? t('win.textCraft')
       : clean && !r.flawless && !r.hadFlawless ? t('win.textBadge')
-      : clean && !r.hadOptimal ? t('win.textOptimalHint', { n: def.par })
+      : clean && crafts && !r.hadOptimal ? t(def.craft === 1 ? 'win.textCraftHint1' : 'win.textCraftHint', { n: def.craft })
       : !clean ? t('win.textStars', { n: fmt(def.stars[2]!), b: MOVE_BONUS }) : '';
-    const numbers: WinNumber[] = [{ value: `${s.moves} / ${def.par}`, name: t('movesPar'), good: s.moves <= def.par }];
+    const numbers: WinNumber[] = [crafts ? { value: `${s.crafted} / ${def.craft}`, name: t('winCraft'), good: s.crafted >= def.craft } : { value: String(s.moves), name: t('moves') }];
     if (!puzzle) numbers.unshift({ value: fmt(score), name: t('winPoints'), good: clean, count: { to: score, text: fmt } }, { value: fmt(def.stars[2]!), name: t('for3'), good: clean });
     const w = {
-      title: t(r.optimal ? 'win.optimal' : r.flawless ? 'win.flawless' : `win.${r.stars}`), stars: r.stars, best: !puzzle && r.isBest && r.hadBest,
-      badges: { first: r.flawless ? t('flawless') : undefined, second: r.optimal ? t('optimal') : undefined }, numbers,
+      title: t(r.optimal ? 'win.gemCutter' : r.flawless ? 'win.flawless' : `win.${r.stars}`), stars: r.stars, best: !puzzle && r.isBest && r.hadBest,
+      badges: { first: r.flawless ? t('flawless') : undefined, second: r.optimal ? t('gemCutter') : undefined }, numbers,
       text: [text, clean && bonus > 0 ? t(left() === 1 ? 'win.bonus1' : 'win.bonus', { n: left(), p: fmt(bonus) }) : ''].filter(Boolean).join(' '),
     };
     renderer!.setMood('happy');
@@ -234,10 +236,16 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
     navigate(`/jewels/editor/${copy.id}`);
   }
   const goals = () => goalsOf(L, seen());
+  /** The special jewels made so far for the Gem Cutter badge: beside the moves, or with the goals where the level's name needs that room. */
+  const craft = () => ({ text: `${seen().crafted}/${def.craft}`, says: t('craftLabel', { n: seen().crafted, of: def.craft }), done: seen().crafted >= def.craft });
+  const craftBelow = () => ['phone-side', 'tablet'].includes(playLayout());
   return (
     <PlayFrame back={way} level={{ kind: props.kind, name: props.num, full: props.full, by: props.by, tier: def.tier, tierName: tr('label.', def.label) }}
-      values={<Value name={t('moves')} value={String(left())} usual="99" alert={!puzzle && left() <= 3 && !done()} />}
-      meter={<div class="jewels-status"><Goals goals={goals()} /><Show when={!puzzle}><StarMeter value={shown()} marks={def.stars.slice(1)} label={t('points')} /></Show></div>}
+      values={<>
+        <Value name={t('moves')} value={String(left())} usual="99" alert={!puzzle && left() <= 3 && !done()} />
+        <Show when={def.craft && !craftBelow()}><Value icon={<CraftSign done={craft().done} />} value={craft().text} usual="9/9" label={craft().says} /></Show>
+      </>}
+      meter={<div class="jewels-status"><Goals goals={goals()} craft={def.craft && craftBelow() ? craft() : undefined} /><Show when={!puzzle}><StarMeter value={shown()} marks={def.stars.slice(1)} label={t('points')} /></Show></div>}
       bar={<Tool icon="rotate-ccw" name={t('restart')} keys="R" sfx="none" onClick={restart} />}
       tools={<>
         <Show when={!puzzle}><Tool icon="lightbulb" name={t('tip')} label={t('tipLabel')} keys="T" sfx="none" disabled={!!win() || done()} onClick={showTip} /></Show>
@@ -245,9 +253,9 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
       </>}
       menuOpen={menu()} onMenu={setMenu}
       menu={{
-        goals: [...goals().map((g) => ({ icon: <GoalSign sign={g.sign} />, text: g.asks })), ...(puzzle ? [] : [{ icon: <Stars n={3} size={18} />, text: t('pointsN', { n: fmt(def.stars[2]!) }) }])],
+        goals: [...goals().map((g) => ({ icon: <GoalSign sign={g.sign} />, text: g.asks })), ...(puzzle ? [] : [{ icon: <Stars n={3} size={18} />, text: t('pointsN', { n: fmt(def.stars[2]!) }) }]), ...(def.craft ? [{ icon: <Icon name="badge-star" class="ui-i" />, text: t(def.craft === 1 ? 'goal.craft1' : 'goal.craft', { n: def.craft }) }] : [])],
         best: save.best(def.id) == null ? null : {
-          stars: <><Stars n={save.starsOf(def)} size={15} /><Badges size={18} first={save.flawless(def.id) ? t('flawless') : undefined} second={save.optimal(def.id) ? t('optimal') : undefined} /></>,
+          stars: <><Stars n={save.starsOf(def)} size={15} /><Badges size={18} first={save.flawless(def.id) ? t('flawless') : undefined} second={save.optimal(def.id) ? t('gemCutter') : undefined} /></>,
           text: t('pointsN', { n: fmt(save.best(def.id)!) }),
         },
         others, restart: { onRestart: restart, sure: () => history().length > 0 && !win() }, help: () => setHelp({ basics: true, feats, review: true }), edit: canEdit() ? openInEditor : undefined, resume: t('keepPlaying'), onApp: setOver,

@@ -28,7 +28,10 @@ export function goalsOf(L: ReturnType<typeof loadLevel>, st: State): Goal[] {
 
 export const GoalSign = (props: { sign: Goal['sign'] }) => <Show when={props.sign.icon} fallback={<img class="jewels-goal-sign" src={props.sign.picture} alt="" />}>{(n) => <Icon name={n()} class="ui-i jewels-goal-sign" />}</Show>;
 
-export const Goals = (props: { goals: Goal[] }) => (
+export const CraftSign = (props: { done: boolean }) => <Icon name="badge-star" class={`ui-i jewels-craft${props.done ? ' jewels-craft-done' : ''}`} />;
+
+/** craft: the special jewels made for the Gem Cutter badge, where they are not beside the moves. */
+export const Goals = (props: { goals: Goal[]; craft?: { text: string; says: string; done: boolean } }) => (
   <ul class="jewels-goals" aria-label={t('goals')}>
     <For each={props.goals.map((g) => g.id)}>{(id) => {
       const g = () => props.goals.find((x) => x.id === id)!;
@@ -39,5 +42,6 @@ export const Goals = (props: { goals: Goal[] }) => (
         </li>
       );
     }}</For>
+    <Show when={props.craft}>{(c) => <li class="jewels-goal"><CraftSign done={c().done} /><b role="img" aria-label={c().says}>{c().text}</b></li>}</Show>
   </ul>
 );

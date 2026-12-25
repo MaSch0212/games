@@ -13,15 +13,16 @@ import (
 )
 
 func TestJewelsLevelsCheck(t *testing.T) {
-	const good = `{"id":"j","rows":["a.a.a."],"par":2,"moves":3,"tier":1,"solution":[1,2,3]}`
+	const good = `{"id":"j","rows":["a.a.a."],"craft":2,"moves":3,"tier":1,"solution":[1,2,3]}`
 	for raw, want := range map[string]bool{
 		good: true,
-		strings.Replace(good, `["a.a.a."]`, `[]`, 1):     false,
-		strings.Replace(good, `"par":2`, `"par":0`, 1):   false,
-		strings.Replace(good, `"par":2`, `"par":4`, 1):   false,
-		strings.Replace(good, `"tier":1`, `"tier":6`, 1): false,
-		strings.Replace(good, `[1,2,3]`, `[]`, 1):        false,
-		strings.Replace(good, `[1,2,3]`, `[1,2,3,4]`, 1): false,
+		strings.Replace(good, `["a.a.a."]`, `[]`, 1):        false,
+		strings.Replace(good, `"craft":2`, `"craft":0`, 1):  true,
+		strings.Replace(good, `"craft":2`, `"craft":-1`, 1): false,
+		strings.Replace(good, `"moves":3`, `"moves":0`, 1):  false,
+		strings.Replace(good, `"tier":1`, `"tier":6`, 1):    false,
+		strings.Replace(good, `[1,2,3]`, `[]`, 1):           false,
+		strings.Replace(good, `[1,2,3]`, `[1,2,3,4]`, 1):    false,
 	} {
 		var l casualLevel
 		if err := json.Unmarshal([]byte(raw), &l); err != nil {

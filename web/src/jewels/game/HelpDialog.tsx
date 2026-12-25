@@ -25,7 +25,7 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
   const sceneOf = (mode: Mode) => ({ lanterns: 'lantern', dig: 'stone' } as Partial<Record<Mode, string>>)[mode] ?? (SCENES[mode] ? mode : 'swap');
   /** `note`: good to know but not needed, in small print. */
   const card = (scene: string, words: string, title?: string, note?: string) => ({ title, scene: () => <TutorialScene id={scene} />, body: (): JSX.Element => <p>{words}</p>, about: note ? (): JSX.Element => <p>{note}</p> : undefined });
-  const NOTES = ['win', 'frost', 'chain', 'stone', 'turn'], note = (id: string) => (NOTES.includes(id) ? t(`note.${id}`, { b: MOVE_BONUS }) : undefined);
+  const NOTES = [...(h.mode ? [] : ['ember']), 'win', 'frost', 'chain', 'stone', 'turn'], note = (id: string) => (NOTES.includes(id) ? t(`note.${id}`, { b: MOVE_BONUS }) : undefined);
   return (
     <Show when={asked()} fallback={<MuchNew much={h.much!} onStay={() => setAsked(true)} />}>
       <HelpBook

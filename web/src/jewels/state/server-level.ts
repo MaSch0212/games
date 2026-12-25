@@ -7,6 +7,6 @@ const texts = (x: unknown) => Array.isArray(x) && x.length > 0 && x.every((r) =>
 export function isJewelLevel(x: unknown): x is JewelLevel {
   const l = x as JewelLevel;
   return !!l && typeof l.id === 'string' && texts(l.rows) && l.rows[0]!.length % 2 === 0 && (l.frost == null || texts(l.frost)) &&
-    [l.colors, l.seed, l.moves, l.par, l.tier].every(Number.isInteger) && l.par >= 1 && l.tier >= 1 && l.tier <= 5 && typeof l.label === 'string' &&
+    [l.colors, l.seed, l.moves, l.craft, l.tier].every(Number.isInteger) && l.craft >= 0 && l.tier >= 1 && l.tier <= 5 && typeof l.label === 'string' &&
     !!l.goals && typeof l.goals === 'object' && Array.isArray(l.stars) && l.stars.length === 3 && Array.isArray(l.features) && Array.isArray(l.solution);
 }

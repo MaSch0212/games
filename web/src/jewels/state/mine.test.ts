@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import type { JewelCheck, Layout, MyJewelLevel } from './mine';
 
 const board: Layout = { rows: ['*.*.*.', '*.K.*.', '*.*.S1'], frost: ['000', '010', '000'], colors: 5, seed: 7, turn: true, goals: { collect: { c: 9, a: 12 }, frost: true } };
-const ok: JewelCheck = { status: 'ok', moves: 12, par: 8, stars: [1, 900, 1400], tier: 2, label: 'Medium', features: ['collect', 'frost'], solution: [{ kind: 'turn', at: 0 }] };
+const ok: JewelCheck = { status: 'ok', moves: 12, craft: 2, stars: [1, 900, 1400], tier: 2, label: 'Medium', features: ['collect', 'frost'], solution: [{ kind: 'turn', at: 0 }] };
 
 let account: typeof import('../../shared/account');
 let mod: typeof import('./mine');

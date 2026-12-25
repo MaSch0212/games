@@ -18,6 +18,7 @@ const (
 	minJewelColors = 3
 	maxJewelColors = 7
 	maxJewelMoves  = 100
+	maxJewelCraft  = 100
 	maxCollect     = 999
 )
 
@@ -57,11 +58,12 @@ type JewelsMove struct {
 }
 
 // JewelsCheck is what the app's solver found for a board. Status as in Check; when "ok": the moves the player has, the
-// moves for Optimal (par), the points for one to three stars, the difficulty, the features used and a solution.
+// special jewels to make for the Gem Cutter badge (0: none), the points for one
+// to three stars, the difficulty, the features used and a solution.
 type JewelsCheck struct {
 	Status   string       `json:"status"`
 	Moves    int          `json:"moves,omitempty"`
-	Par      int          `json:"par,omitempty"`
+	Craft    int          `json:"craft,omitempty"`
 	Stars    []int        `json:"stars,omitempty"`
 	Tier     int          `json:"tier,omitempty"`
 	Label    string       `json:"label,omitempty"`
@@ -100,7 +102,7 @@ type JewelsShared struct {
 	Turn      bool         `json:"turn,omitempty"`
 	Goals     JewelsGoals  `json:"goals"`
 	Moves     int          `json:"moves"`
-	Par       int          `json:"par"`
+	Craft     int          `json:"craft"`
 	Stars     []int        `json:"stars"`
 	Tier      int          `json:"tier"`
 	Label     string       `json:"label"`
@@ -222,7 +224,7 @@ func (l JewelsLevel) onBoard(m JewelsMove) bool {
 // solvable tells whether the check of the level (a valid one) holds a solution and everything else to play it.
 func (l JewelsLevel) solvable() bool {
 	c := l.Check
-	if c.Status != "ok" || c.Par < 1 || c.Moves < c.Par || c.Moves > maxJewelMoves || c.Tier < 1 || c.Tier > 5 || !labels[c.Label] ||
+	if c.Status != "ok" || c.Craft < 0 || c.Craft > maxJewelCraft || c.Moves < 1 || c.Moves > maxJewelMoves || c.Tier < 1 || c.Tier > 5 || !labels[c.Label] ||
 		len(c.Stars) != 3 || c.Stars[0] < 1 || c.Stars[1] < c.Stars[0] || c.Stars[2] < c.Stars[1] || c.Stars[2] > maxPoints ||
 		len(c.Solution) < 1 || len(c.Solution) > c.Moves {
 		return false
@@ -267,7 +269,7 @@ func jewelsLevel(r record) JewelsLevel {
 
 func jewelsShared(l JewelsLevel) JewelsShared {
 	return JewelsShared{ID: l.ID, Name: l.Name, Author: l.Author, Rows: l.Rows, Frost: l.Frost, Colors: l.Colors, Seed: l.Seed,
-		Turn: l.Turn, Goals: l.Goals, Moves: l.Check.Moves, Par: l.Check.Par, Stars: list(l.Check.Stars), Tier: l.Check.Tier,
+		Turn: l.Turn, Goals: l.Goals, Moves: l.Check.Moves, Craft: l.Check.Craft, Stars: list(l.Check.Stars), Tier: l.Check.Tier,
 		Label: l.Check.Label, Features: list(l.Check.Features), Solution: list(l.Check.Solution), Published: l.Published}
 }
 

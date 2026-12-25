@@ -15,7 +15,7 @@ const checker = vi.hoisted(() => ({ result: null as unknown, known: undefined as
 vi.mock('../state/checker', async (load) => ({ ...(await load<object>()), knownCheck: () => checker.known, check: () => Promise.resolve(checker.result) }));
 vi.mock('../../shared/account', async (load) => ({ ...(await load<object>()), signInEnabled: () => true, signedIn: () => true, username: () => 'Ann' }));
 
-const OK: CheckResult = { status: 'ok', moves: 14, par: 9, stars: [1, 900, 1200], tier: 2, label: 'Medium', features: [], solution: [{ kind: 'swap', a: 0, b: 1 }] };
+const OK: CheckResult = { status: 'ok', moves: 14, craft: 2, stars: [1, 900, 1200], tier: 2, label: 'Medium', features: [], solution: [{ kind: 'swap', a: 0, b: 1 }] };
 const ROW = '*.'.repeat(8), LEVEL: Layout = { rows: Array(8).fill(ROW), colors: 6, seed: 7, goals: { points: 1500 } };
 const was = [innerWidth, innerHeight];
 beforeEach(() => {

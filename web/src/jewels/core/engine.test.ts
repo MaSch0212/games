@@ -269,3 +269,18 @@ describe('a whole game', () => {
     expect(isWon(L, r.state)).toBe(true);
   });
 });
+
+describe('special jewels of the player\'s own', () => {
+  it('count, those of a cascade do not', () => {
+    const L = loadLevel({ rows: Array(8).fill('*.'.repeat(8)), colors: 4, seed: 11, goals: { points: 1e9 }, moves: 99 }) as Any, rng = makeRng(3);
+    let st = initialState(L) as Any, own = 0, luck = 0;
+    for (let n = 0; n < 60; n++) {
+      const all = movesOf(L, st) as Any[], r = play(L, st, all[Math.floor(rng() * all.length)]) as Any;
+      own += r.steps[0].made.length;
+      luck += r.steps.slice(1).reduce((k: number, s: Any) => k + s.made.length, 0);
+      expect(r.state.crafted).toBe(own);
+      st = r.state;
+    }
+    expect([own > 0, luck > 0]).toEqual([true, true]);
+  });
+});

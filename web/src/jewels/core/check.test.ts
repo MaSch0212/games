@@ -28,8 +28,8 @@ function holds(l: Any) {
   const L = loadLevel({ ...l, moves: r.moves }), end: Any = replay(L, r.solution);
   expect(isWon(L, end)).toBe(true);
   expect(finalScore(L, end)).toBeGreaterThan(0);
-  expect(r.par).toBeGreaterThanOrEqual(1);
-  expect(r.moves).toBeGreaterThanOrEqual(r.par);
+  expect(r.craft).toBeGreaterThanOrEqual(0);
+  expect(r.craft).toBeLessThanOrEqual(r.moves);
   expect(r.moves).toBeLessThanOrEqual(100);
   expect(r.stars).toHaveLength(3);
   expect(r.stars[0]).toBeGreaterThanOrEqual(1);
@@ -92,7 +92,7 @@ describe('ok', () => {
   test('special jewels to begin with', () => holds(level({ rows: board([0, 0, 'P.'], [2, 2, 'ae'], [4, 4, '*u']) })));
   test('a puzzle has its exact moves', () => {
     const r = holds(LONG);
-    expect([r.moves, r.par, r.solution.length, r.stars[1]]).toEqual([3, 3, 3, r.stars[2]]);
+    expect([r.moves, r.craft, r.solution.length, r.stars[1]]).toEqual([3, 0, 3, r.stars[2]]);
   });
   test('short fuses that the players miss are found by the search', () => {
     const rows = Array.from({ length: 8 }, () => Array(8).fill('*.'));
@@ -102,7 +102,7 @@ describe('ok', () => {
   });
   test('what only the search wins leaves twice its moves', () => {
     const r = holds(level({ rows: open(8, 8), colors: 7, seed: 5, goals: { points: 10000, collect: { a: 70, b: 70, c: 70 } } }));
-    expect([r.tier, r.moves]).toEqual([5, Math.min(100, 2 * r.par)]);
+    expect([r.tier, r.moves]).toEqual([5, Math.min(100, 2 * r.solution.length)]);
   });
   test('a level won without a point still has star lines and a result', () => {
     const l = level({ rows: ['*.*.*.*.*.*.*D', '*.*.bxK.*.beK.', '*.*.*.*.K.*.*.'], seed: 3869418413, turn: true, goals: { keys: true } });

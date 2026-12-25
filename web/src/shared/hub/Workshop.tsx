@@ -18,7 +18,7 @@ import { VirtualGrid } from '../VirtualGrid';
 import type { AnyLevel, Hub, HubGame, HubView, View } from './game';
 import { ShelfCard } from './ShelfCard';
 import { allTiers, filtered, filtering, NO_FILTER, reset, type Order, type OwnResult, type WorkshopFilter } from './workshop-filter';
-import { dayOf, inSentence, sameDay, t } from './workshop-strings';
+import { dayOf, sameDay, t } from './workshop-strings';
 import './workshop.css';
 
 /** What every game's own level has (its state/mine.ts). */
@@ -164,7 +164,7 @@ const ORDERS: Order[] = ['new', 'easy', 'hard'];
 const STOPS = [1, 2, 3, 4, 5].map((n) => ({ name: t(`tier${n}`), colour: `var(--ui-tier-${n})` }));
 
 const resultName = (game: HubGame, r: OwnResult) =>
-  (r === 'flawless' || r === 'optimal' ? t('notYet', { name: inSentence(r === 'flawless' ? game.badges.first : game.badges.second) }) : t(RESULT_WORDS[r]));
+  (r === 'flawless' || r === 'optimal' ? r === 'flawless' ? game.badges.notFirst : game.badges.notSecond : t(RESULT_WORDS[r]));
 const countText = (n: number) => (n === 1 ? t('count1') : t('count', { n }));
 
 type FilterProps = { game: HubGame; filter: Accessor<WorkshopFilter>; set: Setter<WorkshopFilter> };

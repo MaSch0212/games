@@ -22,7 +22,7 @@ const play = kept('jewels');
 
 export const jewels: HubGame = {
   id: 'jewels', title: t('title'), mark: t('beta'), path: '/jewels',
-  badges: { first: t('flawless'), second: t('optimal'), notFirst: t('hubNotFlawless'), whyFirst: t('hubWhyFlawless'), notSecond: t('hubNotOptimal'), whySecond: t('hubWhyOptimal'), goSecond: t('hubGoOptimal') },
+  badges: { first: t('flawless'), second: t('gemCutter'), notFirst: t('hubNotFlawless'), whyFirst: t('hubWhyFlawless'), notSecond: t('hubNotCutter'), whySecond: t('hubWhyCutter'), goSecond: t('hubGoCutter') },
   done: save.isDone,
   result: (l) => (save.isDone(l) ? { stars: save.starsOf(l), first: save.flawless(l.id), second: save.optimal(l.id) } : null),
   tier: (l) => ({ tier: l.tier, name: tr('label.', l.label) }),

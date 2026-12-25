@@ -3,8 +3,9 @@ import data from '../../../server/internal/catalog/data/jewels.json';
 
 export type Move = { kind: 'swap'; a: number; b: number } | { kind: 'turn'; at: number };
 export type Goals = { points?: number; collect?: Record<string, number>; frost?: boolean; keys?: boolean; lanterns?: number; treasure?: boolean; clear?: boolean };
+/** craft: how many special jewels to make with own moves for the Gem Cutter badge (0: the level has none). */
 export type JewelLevel = {
   id: string; chapter?: string; rows: string[]; frost?: string[]; colors: number; seed: number; turn?: boolean; goals: Goals;
-  moves: number; par: number; stars: number[]; tier: number; label: string; features: string[]; solution: Move[];
+  moves: number; craft: number; stars: number[]; tier: number; label: string; features: string[]; solution: Move[];
 };
 export const LEVELS = data as unknown as JewelLevel[];

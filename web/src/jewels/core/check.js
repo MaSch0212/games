@@ -1,9 +1,9 @@
 // Checks a level built in the editor (the Workshop): whether it can be played at all, then how the players of the
-// generator (solver.js stroll) do on it, which gives its moves, par and star lines as for the campaign's levels. Its
+// generator (solver.js stroll) do on it, which gives its moves, star lines and special jewels to make (craft) as for the campaign's levels. Its
 // difficulty follows from them. A puzzle's shortest way is searched for instead, and is exact.
 import { chained, colorOf, EMPTY, fuseOf, GAP, hasTreasure, holdsOf, isKey, isLantern, isSpecial, isStone } from './cells.js';
 import { initialState, linesAt, loadLevel } from './engine.js';
-import { CASUALS, FEATURES, outcome, PLAYERS, PUZZLE_STARS, TIERS } from './generator.js';
+import { CASUALS, craftOf, FEATURES, outcome, PLAYERS, PUZZLE_STARS, TIERS } from './generator.js';
 import { makeRng } from './random.js';
 import { CASUAL, solve, solvePuzzle, stroll } from './solver.js';
 
@@ -49,7 +49,7 @@ function checkPuzzle(L, clock) {
   for (let depth = 1, last = 1; depth <= most; depth++) {
     const t = clock.now(), found = solvePuzzle(L, depth), took = clock.now() - t;
     if (found) {
-      return { moves: found.par, par: found.par, stars: PUZZLE_STARS, tier: Math.min(5, Math.max(1, found.par - 1)), solution: found.moves };
+      return { moves: found.par, craft: 0, stars: PUZZLE_STARS, tier: Math.min(5, Math.max(1, found.par - 1)), solution: found.moves };
     }
     if (took * Math.max(1, took / last) > clock.left()) return 'unknown';
     last = Math.max(1, took);
@@ -67,7 +67,7 @@ function byForesight(L, clock) {
   for (const width of [10, 60, 300]) found ??= solve(L, { width, late });
   if (!found) return late() ? 'unknown' : 'unsolvable';
   const n = found.moves.length, line = (share) => Math.round((found.score * share) / 50) * 50;
-  return { moves: Math.min(MOST_MOVES, 2 * n), par: n, stars: [1, Math.max(1, line(0.5)), Math.max(1, line(0.8))], tier: 5, solution: found.moves };
+  return { moves: Math.min(MOST_MOVES, 2 * n), craft: 0, stars: [1, Math.max(1, line(0.5)), Math.max(1, line(0.8))], tier: 5, solution: found.moves };
 }
 
 function checkGame(L, clock) {
@@ -81,12 +81,13 @@ function checkGame(L, clock) {
   if (!wins.length && !casual.length) return byForesight(L, clock);
   const middle = wins.map((w) => w.moves.length).sort((a, b) => a - b)[PLAYERS / 2] ?? Infinity, needOf = (tier) => Math.ceil(TIERS[tier - 1].wins * CASUALS);
   const tier = [1, 2, 3, 4].find((t) => middle <= MIDDLE[t - 1] && casual.length >= needOf(t)) ?? 5, found = outcome(wins, casual, needOf(tier), tier);
-  return { ...found, moves: Math.min(MOST_MOVES, found.moves), tier };
+  const moves = Math.min(MOST_MOVES, found.moves);
+  return { ...found, moves, craft: craftOf(L, moves, tier), tier };
 }
 
 /**
  * Checks { rows, frost, colors, seed, turn, goals }: { status: 'invalid', errors } | { status: 'unsolvable' } (no way to
- * win was found) | { status: 'unknown' } (out of time) | { status: 'ok', moves, par, stars, tier, label, features, solution }.
+ * win was found) | { status: 'unknown' } (out of time) | { status: 'ok', moves, craft, stars, tier, label, features, solution }.
  */
 export function checkLevel(level, { now = () => Date.now(), budgetMs = 10000 } = {}) {
   const errors = levelErrors(level);

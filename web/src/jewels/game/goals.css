@@ -14,3 +14,9 @@ svg.jewels-goal-sign { width: 19px; height: 19px; color: var(--ui-accent-text); 
 .jewels-goal-done > svg:last-child { width: 20px; height: 20px; }
 /* an upright tablet: the number of the level needs its room beside the moves */
 [data-play="tablet"] .ui-play-meter:has(> .jewels-status) { width: 240px; }
+/* the special jewels made for the Gem Cutter badge, beside the moves */
+.jewels-craft { width: 20px; height: 20px; color: var(--ui-muted); }
+.jewels-craft-done { color: var(--ui-badge-top); fill: color-mix(in srgb, currentColor 26%, transparent); }
+/* one row in the desktop's bar, however many goals there are */
+[data-play="desktop"] .ui-play-meter:has(> .jewels-status) { width: max-content; min-width: clamp(180px, 21vw, 300px); }
+[data-play="desktop"] .jewels-goals { flex-wrap: nowrap; }

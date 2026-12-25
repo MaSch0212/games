@@ -1,5 +1,5 @@
 // Saved progress of a game whose levels are won with points (Bubbles, Jewels), keyed by level id: the best score of a win,
-// Flawless (three stars without undo), Optimal (in no more moves than par, without undo), the daily challenges won on
+// Flawless (three stars without undo), the second badge without undo (`optimal`: Bubbles' Optimal, Jewels' Gem Cutter), the daily challenges won on
 // their own day (onTime) and the help cards already seen. Synced with the account like Crates' (shared/sync.ts).
 import { createSignal } from 'solid-js';
 import { createStore, unwrap } from 'solid-js/store';
@@ -8,13 +8,14 @@ import { openShelf } from '../tabs';
 type Data = { best: Record<string, number>; flawless: Record<string, boolean>; optimal: Record<string, boolean>; onTime: Record<string, boolean>; seen: string[] };
 
 /** What the save has to know of a level. */
-type Scored = { id: string; par: number };
+type Scored = { id: string };
 
 /**
- * `key`: where it is kept. `starsFor`: the stars of a score. `quick`: Optimal asks only for a win in par without undo,
- * whatever its stars (Bubbles: three of them).
+ * `key`: where it is kept. `starsFor`: the stars of a score. `over`: by how much a win with `count` (Bubbles: shots, Jewels:
+ * special jewels made) is better than the second badge asks for; below 0 it is not earned. `quick`: that badge asks only
+ * for a win without undo, whatever its stars (Bubbles: three of them).
  */
-export function createScoredSave<L extends Scored>({ key: KEY, starsFor, quick = false }: { key: string; starsFor: (lv: L, score: number) => number; quick?: boolean }, storage?: Storage) {
+export function createScoredSave<L extends Scored>({ key: KEY, starsFor, over, quick = false }: { key: string; starsFor: (lv: L, score: number) => number; over: (lv: L, count: number) => number; quick?: boolean }, storage?: Storage) {
   const parse = (stored: unknown): Data => {
     const s = stored as Partial<Data> | null;
     if (s && typeof s === 'object') return { best: s.best || {}, flawless: s.flawless || {}, optimal: s.optimal || {}, onTime: s.onTime || {}, seen: Array.isArray(s.seen) ? s.seen : [] };
@@ -64,7 +65,7 @@ export function createScoredSave<L extends Scored>({ key: KEY, starsFor, quick =
     best,
     isDone,
     flawless: (id: string) => !!data.flawless[id],
-    /** Won in no more moves than par, without undo. Kept once earned. */
+    /** The second badge. Kept once earned. */
     optimal: (id: string) => !!data.optimal[id],
     /** A daily challenge won on its own day. Kept once earned. */
     onTime: (id: string) => !!data.onTime[id],
@@ -72,11 +73,11 @@ export function createScoredSave<L extends Scored>({ key: KEY, starsFor, quick =
     seen: (what: string) => data.seen.includes(what),
     markSeen(what: string) { if (!data.seen.includes(what)) { setData('seen', [...data.seen, what]); persist(); } },
     /**
-     * A win with `score` points in `moves` moves (Bubbles: shots). flawless: three stars without undo; optimal: that (or,
-     * with `quick`, any win without undo) in no more than par; beyond: in fewer. onTime: a daily challenge won on its
+     * A win with `score` points and `count` for the second badge (`over`). flawless: three stars without undo; optimal: that (or,
+     * with `quick`, any win without undo) with the count the badge asks for; beyond: with a better one. onTime: a daily challenge won on its
      * own day.
      */
-    recordWin(lv: L, score: number, moves: number, usedUndo: boolean, onTime = false) {
+    recordWin(lv: L, score: number, count: number, usedUndo: boolean, onTime = false) {
       const stars = starsFor(lv, score);
       if (stars >= 1 && onTime) setData('onTime', lv.id, true);
       const prev = best(lv.id);
@@ -86,11 +87,11 @@ export function createScoredSave<L extends Scored>({ key: KEY, starsFor, quick =
       if (isBest) setData('best', lv.id, score);
       const flawless = stars === 3 && !usedUndo;
       if (flawless) setData('flawless', lv.id, true);
-      const optimal = (quick ? !usedUndo : flawless) && moves <= lv.par;
+      const optimal = (quick ? !usedUndo : flawless) && over(lv, count) >= 0;
       const hadOptimal = !!data.optimal[lv.id];
       if (optimal) setData('optimal', lv.id, true);
       persist();
-      return { stars, isBest, hadBest: prev != null, flawless, hadFlawless, optimal, hadOptimal, beyond: !usedUndo && moves < lv.par };
+      return { stars, isBest, hadBest: prev != null, flawless, hadFlawless, optimal, hadOptimal, beyond: !usedUndo && over(lv, count) > 0 };
     },
     /** Takes in the progress merged on the server (the best of both sides); tells whether anything changed. */
     absorb(other: Partial<Data>): boolean {

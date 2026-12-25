@@ -300,7 +300,7 @@ function mix(L, st) {
 }
 
 /** A state before the first move. */
-export const stateOf = (cells, frost, seed) => ({ cells: Int16Array.from(cells), frost: Uint8Array.from(frost), rng: seed >>> 0, moves: 0, score: 0, collected: new Array(COLORS + 1).fill(0), keys: 0, lanterns: 0, depth: 0, fused: false, escaped: false });
+export const stateOf = (cells, frost, seed) => ({ cells: Int16Array.from(cells), frost: Uint8Array.from(frost), rng: seed >>> 0, moves: 0, score: 0, collected: new Array(COLORS + 1).fill(0), keys: 0, lanterns: 0, crafted: 0, depth: 0, fused: false, escaped: false });
 export function initialState(L) {
   const st = stateOf(L.start, L.frost, L.seed);
   for (let n = 0; L.open.length && n < 200; n++) {
@@ -396,6 +396,7 @@ function cascade(L, st, steps, move) {
     }
     const groups = linesAt(L, cells);
     if (groups.length || area.length) clear(L, st, step, groups, area, at, spent);
+    if (chain === 1 && move) st.crafted += step.made.length; // the player's own: a cascade's special jewels are luck
     settle(L, st, step);
     if (L.refill) refill(L, st, step, chain > MAX_STEPS - 10);
     if (!step.cleared.length && !step.hit.length && !step.out.length && !step.fell.length) break;

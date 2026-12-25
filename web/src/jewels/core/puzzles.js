@@ -46,7 +46,7 @@ export function makePuzzle({ par, seed }) {
     const rows = Array.from({ length: ROWS }, (_, y) => cells.slice(y * COLS, (y + 1) * COLS).map(cellText).join(''));
     const def = { rows, seed, colors, goals: { clear: true }, moves: par };
     const found = solvePuzzle(loadLevel(def), par);
-    if (found?.par === par) return { ...def, par, solution: found.moves };
+    if (found?.par === par) return { ...def, solution: found.moves };
   }
   return null;
 }

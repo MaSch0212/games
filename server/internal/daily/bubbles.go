@@ -15,7 +15,7 @@ import (
 )
 
 var bubbles = casual{game: games.Bubbles, prefix: "b", dayFunc: "generateBubblesDaily", holiFunc: "generateBubblesHoliday",
-	fits: func(l casualLevel) bool { return l.Shots >= l.Par }}
+	fits: func(l casualLevel) bool { return l.Par >= 1 && l.Shots >= l.Par }}
 
 // ReleasedBubbles lists the Bubbles challenges served at the time now, newest first.
 func ReleasedBubbles(ctx context.Context, d *sql.DB, now time.Time) ([]json.RawMessage, error) {
