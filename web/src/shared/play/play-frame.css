@@ -218,10 +218,8 @@ body:has(.ui-help) .ui-play-lit { display: none; } /* never over the help */
 [data-play="tablet"] .ui-play-center { grid-area: tools; justify-self: center; position: relative; z-index: 1; }
 [data-play="tablet"] .ui-play-meter { align-self: center; width: 330px; }
 /* Restart beside More takes the meter's room in the head: it gets a row of its own, as on a phone */
-@media (max-width: 899px) {
-  [data-play="tablet"] .ui-play:has(> .ui-play-meter):has([data-place="restart"]) { grid-template: "back info more" 72px "meter meter meter" auto "board board board" minmax(0, 1fr) "tools tools tools" auto / auto minmax(0, 1fr) auto; }
-  [data-play="tablet"] .ui-play:has([data-place="restart"]) .ui-play-meter { width: 100%; }
-}
+[data-play="tablet"] .ui-play[data-narrow]:has(> .ui-play-meter):has([data-place="restart"]) { grid-template: "back info more" 72px "meter meter meter" auto "board board board" minmax(0, 1fr) "tools tools tools" auto / auto minmax(0, 1fr) auto; }
+[data-play="tablet"] .ui-play[data-narrow]:has([data-place="restart"]) .ui-play-meter { width: 100%; }
 [data-play="tablet"] [data-hand="left"] .ui-play-tools { flex-direction: row-reverse; }
 [data-play="tablet"] .ui-play-pad { grid-area: tools; justify-self: end; }
 [data-play="tablet"] .ui-play:has(> .ui-play-pad) .ui-play-tools { justify-content: flex-start; align-self: end; }

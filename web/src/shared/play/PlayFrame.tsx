@@ -171,6 +171,7 @@ export function PlayFrame(props: {
   // a narrow window with a mouse: the bar gets tighter until the level's name has its room
   const fit = () => {
     delete frame.dataset.tight;
+    frame.toggleAttribute('data-narrow', frame.clientWidth < 900); // a tablet too narrow for the meter and Restart in one row
     fitColumn();
     const name = frame.querySelector('.ui-play-name'), info = frame.querySelector('.ui-play-info');
     if (!desktop() || !name || !info) return;
