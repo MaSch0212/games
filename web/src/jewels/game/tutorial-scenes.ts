@@ -2,13 +2,15 @@
 // shows its rule and little else (scenes.test.ts plays them all).
 import type { Goals, Move } from '../levels';
 
-export type Scene = { rows: string[]; frost?: string[]; seed: number; turn?: boolean; goals?: Goals; moves: Move[] };
+/** refused: two jewels that cannot be swapped; the scene tries it first and shows a red cross. */
+export type Scene = { rows: string[]; frost?: string[]; seed: number; turn?: boolean; goals?: Goals; moves: Move[]; refused?: { a: number; b: number } };
 const swap = (a: number, b: number): Move => ({ kind: 'swap', a, b }), turn = (at: number): Move => ({ kind: 'turn', at });
 const FREE = '*.*.*.*.*.*.', BOARD = [FREE, FREE, FREE, FREE, FREE];
 const with_ = (rows: Record<number, string>) => BOARD.map((r, i) => rows[i] ?? r);
 
 export const SCENES: Record<string, Scene> = {
   swap: { rows: BOARD, seed: 2, moves: [swap(11, 17), swap(13, 19)] },
+  no: { rows: BOARD, seed: 2, moves: [], refused: { a: 14, b: 15 } },
   cascade: { rows: BOARD, seed: 4, moves: [swap(10, 11)] },
   win: { rows: BOARD, seed: 4, moves: [swap(10, 11)] },
   ember: { rows: BOARD, seed: 20, moves: [swap(9, 10), swap(3, 9)] },
@@ -20,7 +22,8 @@ export const SCENES: Record<string, Scene> = {
   collect: { rows: BOARD, seed: 3, moves: [swap(13, 19), swap(1, 7)] },
   frost: { rows: BOARD, frost: ['000000', '000000', '011110', '011110', '000000'], seed: 2, moves: [swap(18, 19), swap(21, 22)] },
   chain: { rows: with_({ 2: '*.*.*x*x*.*.' }), seed: 1, moves: [swap(16, 22), swap(26, 27)] },
-  stone: { rows: with_({ 3: '*.*.S2S2*.*.' }), seed: 20, moves: [swap(10, 16), swap(10, 16)] },
+  chainHeld: { rows: with_({ 2: '*.*.*x*x*.*.' }), seed: 1, moves: [], refused: { a: 14, b: 8 } },
+  stone: { rows: with_({ 3: '*.*.S2S2*.*.' }), seed: 20, moves: [swap(12, 13), swap(13, 14)] },
   keys: { rows: with_({ 3: '*.*.K.*.*.*.' }), seed: 5, moves: [swap(14, 15), swap(26, 27)] },
   fuse: { rows: with_({ 2: '*.*.*.*C*.*.' }), seed: 2, moves: [swap(11, 17), swap(21, 22)] },
   turn: { rows: BOARD, turn: true, seed: 2, moves: [turn(0), turn(10)] },
@@ -32,7 +35,7 @@ export const SCENES: Record<string, Scene> = {
 };
 
 /** The pages of a feature in the help, each a scene with its line (`page.<scene>`); one not listed has the scene of its name. */
-const PAGES: Record<string, string[]> = { specials: ['ember', 'thunder', 'prism', 'aurora', 'pair'] };
+const PAGES: Record<string, string[]> = { specials: ['ember', 'thunder', 'prism', 'aurora', 'pair'], chain: ['chainHeld', 'chain'] };
 /** Where jewels turn, nobody swaps two special ones, and a Prism goes off by being turned. */
 const TURNING: Record<string, string[]> = { specials: ['ember', 'thunder', 'prismTurn', 'aurora'] };
 export const pagesOf = (feature: string, turn = false) => (turn && TURNING[feature]) || (PAGES[feature] ?? [feature]);

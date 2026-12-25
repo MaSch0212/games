@@ -23,6 +23,7 @@ import { EditExample, EditParts } from './EditExample';
 import { Menu, MenuItem, MenuLine } from '../ui/Menu';
 import { Dialog } from '../ui/Dialog';
 import { BetaDialog } from '../BetaNotice';
+import { Icon } from '../Icon';
 import { HelpBook, HelpSwitch, type HelpGroup } from '../HelpBook';
 import { MuchNew } from '../MuchNew';
 import { ask, QuestionHost } from '../ui/Question';
@@ -216,7 +217,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
     const [on, setOn] = createSignal(false);
     const close = () => setOpen('');
     const how: HelpGroup = { id: 'how', label: 'How to play', topics: [
-      { id: 'basics', label: 'Basics', cards: ['Push every box onto a target.', 'Only one box at a time.'].map((text) => ({ scene: () => <Pim size={120} />, body: () => <p>{text}</p> })) },
+      { id: 'basics', label: 'Basics', cards: ['Push every box onto a target.', 'Only one box at a time.'].map((text, i) => ({ scene: () => <div style={{ position: 'relative', padding: '20px 80px' }}><Pim size={120} /><Show when={i}><span class="ui-help-no"><Icon name="x" /></span></Show></div>, body: () => <p>{text}</p> })) },
       { id: 'controls', label: 'Controls', cards: [{ body: () => <><p>A card without a scene.</p><HelpSwitch label="Left-handed" on={on()} onChange={setOn} /></> }] },
     ] };
     const tech: HelpGroup = { id: 'tech', label: 'Solving techniques', short: 'Techniques', more: '3 more techniques come with later levels.', topics: [1, 2, 3, 4, 5].map((tier) => ({

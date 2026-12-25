@@ -139,5 +139,5 @@ export function TutorialScene(props: { id: string; scene?: Scene; active: () => 
     });
     onCleanup(stop);
   });
-  return <div ref={stage} class="crates-tut-stage"><canvas ref={canvas} /><Show when={refused()}><span class="crates-tut-no"><Icon name="x" /></span></Show></div>;
+  return <div ref={stage} class="crates-tut-stage"><canvas ref={canvas} /><Show when={refused()}><span class="ui-help-no"><Icon name="x" /></span></Show></div>;
 }

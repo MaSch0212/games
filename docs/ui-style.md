@@ -234,7 +234,7 @@ A text too long for the screen scrolls and fades out above the buttons by itself
 
 A game's help (`shared/HelpBook.tsx`): topics with cards, each a scene, its words or steps. On a phone the list first, then the card; elsewhere
 the list beside it. A game hands over its topics and never asks for the layout. Purple (`--ui-help-text`) is the colour that explains: the step
-one is on. With `contents` and `closable` it is the help a player opens; without them the game opened it: no list, no cross, Skip (or Escape) and
+one is on. A scene shows a move that does not work with a red cross in its corner (`ui-help-no`, in a positioned box). With `contents` and `closable` it is the help a player opens; without them the game opened it: no list, no cross, Skip (or Escape) and
 a last button that starts the level. A setting on a card is a `HelpSwitch`. How its words are written: "A game's help" in `README.md`. A scene fills its box and draws what glows at its edge inside it.
 In the foot stand Back, a dot for each step and Next; where the dots have no room, "3 / 12" stands there.
 

@@ -70,6 +70,10 @@
 .ui-help-steps li.on { visibility: visible; }
 .ui-help-step-n { color: var(--ui-help-text); font-size: var(--ui-f-small); font-weight: 700; line-height: 1.2; }
 .ui-help-steps p { font-size: 17px; line-height: 1.45; }
+/* a move that does not work: a red cross in the corner of its scene */
+.ui-help-no { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-danger-text); color: var(--ui-panel-top); animation: ui-help-no 0.25s ease-out; }
+.ui-help-no .i { width: 28px; height: 28px; stroke-width: 3; }
+@keyframes ui-help-no { from { transform: scale(0.3); opacity: 0; } }
 .ui-help-about { display: flex; flex-direction: column; gap: var(--ui-s2); color: var(--ui-text-2); font-size: 15px; line-height: 1.45; }
 .ui-help-nav { grid-area: nav; padding: 10px 12px 20px; display: flex; align-items: center; justify-content: center; gap: var(--ui-s3); }
 .ui-help-nav > .ui-btn { flex: none; min-width: 56px; min-height: 52px; border-radius: var(--ui-r-tile); font-size: 17px; }

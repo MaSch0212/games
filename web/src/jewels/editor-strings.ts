@@ -19,12 +19,12 @@ export const en = {
   setColumns: 'Columns', setRows: 'Rows', setColors: 'Kinds of jewels', setFuse: 'Moves of a new fuse',
   setPoints: 'Points', setNone: 'none', setFrost: 'Melt all the frost', setKeys: 'Bring every key to the bottom', setLanterns: 'Lanterns to catch', setTreasure: 'Dig up every treasure',
 
-  'editHow.paint.touch': 'Tap to place what you chose, or drag for a row of it. “Any jewel” is drawn when the level starts.',
-  'editHow.paint.mouse': 'Click to place what you chose, or drag for a row of it. The right button erases. “Any jewel” is drawn when the level starts.',
-  'editHow.more.touch': 'Tap a stone, a treasure, a chain or frost again, and it gets thicker. Chains, fuses, lanterns and special jewels take the kind that lies there.',
-  'editHow.more.mouse': 'Click a stone, a treasure, a chain or frost again, and it gets thicker. Chains, fuses, lanterns and special jewels take the kind that lies there.',
-  'editHow.goals.menu': 'The goals, the size and the kinds of jewels are under More. The number of moves comes from the check.',
-  'editHow.goals.side': 'The goals, the size and the kinds of jewels are below the tools. The number of moves comes from the check.',
+  'editHow.paint.touch': 'Pick something, then tap a cell to place it. Drag to fill several cells. “Any jewel” becomes a random jewel when the level starts.',
+  'editHow.paint.mouse': 'Pick something, then click a cell to place it. Drag to fill several cells. The right button erases. “Any jewel” becomes a random jewel when the level starts.',
+  'editHow.more.touch': 'Tap a stone, a treasure, a chain or frost again, and it takes one more hit. Put a chain, a fuse, a lantern or a special jewel on a jewel, and it keeps its kind.',
+  'editHow.more.mouse': 'Click a stone, a treasure, a chain or frost again, and it takes one more hit. Put a chain, a fuse, a lantern or a special jewel on a jewel, and it keeps its kind.',
+  'editHow.goals.menu': 'Under More you choose the goals, the size and how many kinds of jewels there are. The check works out how many moves the level gets.',
+  'editHow.goals.side': 'Below the tools you choose the goals, the size and how many kinds of jewels there are. The check works out how many moves the level gets.',
 };
 export const de: typeof en = {
   tabWorkshop: 'Werkstatt', workshopIntro: 'Baue eigene Felder, lass sie vom Löser prüfen und teile die, die dir gefallen. Ein geteiltes Level bleibt, wie es ist.',
@@ -46,10 +46,10 @@ export const de: typeof en = {
   setColumns: 'Spalten', setRows: 'Zeilen', setColors: 'Sorten von Juwelen', setFuse: 'Züge einer neuen Lunte',
   setPoints: 'Punkte', setNone: 'keine', setFrost: 'Den ganzen Frost auftauen', setKeys: 'Jeden Schlüssel nach unten bringen', setLanterns: 'Laternen fangen', setTreasure: 'Jeden Schatz ausgraben',
 
-  'editHow.paint.touch': 'Tippe, um zu setzen, was du gewählt hast, oder ziehe für eine ganze Reihe. „Beliebig“ wird beim Start des Levels ausgelost.',
-  'editHow.paint.mouse': 'Klicke, um zu setzen, was du gewählt hast, oder ziehe für eine ganze Reihe. Die rechte Taste radiert. „Beliebig“ wird beim Start des Levels ausgelost.',
-  'editHow.more.touch': 'Tippe einen Stein, einen Schatz, eine Kette oder Frost noch einmal an, dann wird mehr daraus. Ketten, Lunten, Laternen und besondere Juwelen übernehmen die Sorte, die dort liegt.',
-  'editHow.more.mouse': 'Klicke einen Stein, einen Schatz, eine Kette oder Frost noch einmal an, dann wird mehr daraus. Ketten, Lunten, Laternen und besondere Juwelen übernehmen die Sorte, die dort liegt.',
-  'editHow.goals.menu': 'Die Ziele, die Größe und die Sorten der Juwelen stehen unter Mehr. Die Zahl der Züge ergibt sich aus der Prüfung.',
-  'editHow.goals.side': 'Die Ziele, die Größe und die Sorten der Juwelen stehen unter den Werkzeugen. Die Zahl der Züge ergibt sich aus der Prüfung.',
+  'editHow.paint.touch': 'Wähle etwas aus und tippe auf ein Kästchen, um es zu setzen. Zieh, um mehrere zu füllen. „Beliebig“ wird beim Start des Levels zu einem zufälligen Juwel.',
+  'editHow.paint.mouse': 'Wähle etwas aus und klicke auf ein Kästchen, um es zu setzen. Zieh, um mehrere zu füllen. Die rechte Taste radiert. „Beliebig“ wird beim Start des Levels zu einem zufälligen Juwel.',
+  'editHow.more.touch': 'Tippe einen Stein, einen Schatz, eine Kette oder Frost noch einmal an, dann braucht es einen Treffer mehr. Setz eine Kette, eine Lunte, eine Laterne oder ein besonderes Juwel auf ein Juwel, dann bleibt dessen Sorte.',
+  'editHow.more.mouse': 'Klicke einen Stein, einen Schatz, eine Kette oder Frost noch einmal an, dann braucht es einen Treffer mehr. Setz eine Kette, eine Lunte, eine Laterne oder ein besonderes Juwel auf ein Juwel, dann bleibt dessen Sorte.',
+  'editHow.goals.menu': 'Unter Mehr wählst du die Ziele, die Größe und wie viele Sorten Juwelen es gibt. Die Prüfung ermittelt, wie viele Züge das Level bekommt.',
+  'editHow.goals.side': 'Unter den Werkzeugen wählst du die Ziele, die Größe und wie viele Sorten Juwelen es gibt. Die Prüfung ermittelt, wie viele Züge das Level bekommt.',
 };

@@ -303,7 +303,7 @@ own: `shared/edit/HowTo.tsx`.)
 
 The words are for someone who has never played such a game: short everyday sentences, one thought each, the same word for
 the same thing everywhere, and only what the scene beside them shows at that moment. What is good to know but not needed
-stands in small print under them. Where a rule says that something does not work, the scene shows it (a red cross in Crates,
+stands in small print under them. Where a rule says that something does not work, the scene shows it (a red cross in Crates and Jewels,
 the red rim in Hive).
 
 ## What's new and the release notes

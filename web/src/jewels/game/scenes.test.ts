@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { FEATURES } from '../core/generator.js';
 import { initialState, isWon, loadLevel, play } from '../core/engine.js';
-import { AURORA, THUNDER, EMBER, fuseOf, kindOf, PRISM } from '../core/cells.js';
+import { AURORA, THUNDER, EMBER, fuseOf, isStone, kindOf, PRISM } from '../core/cells.js';
+import { STRINGS as MODE_STRINGS } from '../arcade-strings';
 import { STRINGS } from '../strings';
 import { HELP_FEATURES } from './features';
 import { pagesOf, SCENES } from './tutorial-scenes';
@@ -21,6 +22,22 @@ test('every feature has a title, and pages with a scene and a line', () => {
   }
 });
 test('every move of every scene is allowed', () => { for (const id of Object.keys(SCENES)) run(id); });
+test('what a scene tries in vain is not allowed', () => {
+  const tried = Object.entries(SCENES).filter(([, s]) => s.refused);
+  expect(tried.map(([id]) => id)).toEqual(['no', 'chainHeld']);
+  for (const [, s] of tried) { const L = loadLevel({ colors: 6, goals: { points: 1e6 }, ...s }); expect(play(L, initialState(L), { kind: 'swap', ...s.refused! })).toBeNull(); }
+});
+test('a stone breaks by the lines beside it alone', () => {
+  const steps = run('stone').results.flatMap((r) => r.steps);
+  expect(steps.flatMap((s) => [...s.fired, ...s.made])).toEqual([]);
+  expect(run('stone').st.cells.some((c: number) => isStone(c))).toBe(false);
+});
+test('no sentence of the help is long', () => {
+  for (const all of [STRINGS, MODE_STRINGS] as Record<'en' | 'de', Record<string, string>>[]) for (const lang of ['en', 'de'] as const) for (const [key, text] of Object.entries(all[lang])) {
+    if (!/^(basics|page|note|how)\.|\.(help|note|\d\.text)$/.test(key)) continue;
+    for (const s of text.split(/[.!?:]\s/)) expect(s.split(' ').length, `${lang} ${key}: ${s}`).toBeLessThanOrEqual(20);
+  }
+});
 test.each([['ember', EMBER], ['thunder', THUNDER], ['prism', PRISM], ['prismTurn', PRISM], ['aurora', AURORA]] as const)('the first move of "%s" makes one', (id, kind) => {
   expect(run(id).results[0]!.state.cells.some((c: number) => kindOf(c) === kind)).toBe(true);
 });

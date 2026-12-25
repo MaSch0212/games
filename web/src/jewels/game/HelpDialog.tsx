@@ -18,12 +18,14 @@ const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(point
 /** much: so much is new (a level outside the campaign) that the player is asked first. turn: it is played by turning. puzzle: it has no tips. mode: the help of a mode, with its rules first. */
 export function HelpDialog(props: { basics: boolean; feats: string[]; review?: boolean; much?: Much; turn?: boolean; puzzle?: boolean; mode?: Mode; onClose: () => void }) {
   const h = props, [asked, setAsked] = createSignal(!h.much);
-  const controls = () => [h.turn ? 'turn' : 'swap', ...(touchScreen() ? [] : ['keys', ...(h.mode === 'rush' ? ['restart'] : h.mode ? ['tip'] : [...(h.puzzle ? [] : ['tip']), 'undo', 'restart'])])];
+  const controls = () => [h.turn ? 'turn' : 'swap', ...(touchScreen() ? [] : [h.turn ? 'keysTurn' : 'keys', ...(h.mode === 'rush' ? ['restart'] : h.mode ? ['tip'] : [...(h.puzzle ? [] : ['tip']), 'undo', 'restart'])])];
   // a mode has no goal and no moves to run out of, and where jewels turn nobody swaps
-  const basics = () => ['swap', 'cascade', 'win'].filter((s) => !(h.mode && s === 'win') && !(h.turn && s === 'swap'));
+  const basics = () => ['swap', 'no', 'cascade', 'win'].filter((s) => !(h.mode && s === 'win') && !(h.turn && (s === 'swap' || s === 'no')));
   /** A mode without a scene of its own shows its obstacle's, or a swap. */
   const sceneOf = (mode: Mode) => ({ lanterns: 'lantern', dig: 'stone' } as Partial<Record<Mode, string>>)[mode] ?? (SCENES[mode] ? mode : 'swap');
-  const card = (scene: string, words: string, title?: string) => ({ title, scene: () => <TutorialScene id={scene} />, body: (): JSX.Element => <p>{words}</p> });
+  /** `note`: good to know but not needed, in small print. */
+  const card = (scene: string, words: string, title?: string, note?: string) => ({ title, scene: () => <TutorialScene id={scene} />, body: (): JSX.Element => <p>{words}</p>, about: note ? (): JSX.Element => <p>{note}</p> : undefined });
+  const NOTES = ['win', 'frost', 'chain', 'stone', 'turn'], note = (id: string) => (NOTES.includes(id) ? t(`note.${id}`, { b: MOVE_BONUS }) : undefined);
   return (
     <Show when={asked()} fallback={<MuchNew much={h.much!} onStay={() => setAsked(true)} />}>
       <HelpBook
@@ -32,9 +34,9 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
         groups={[{
           id: 'how', label: t('tut.title'),
           topics: [
-            ...(h.mode ? [{ id: h.mode, label: words(h.mode), cards: [card(sceneOf(h.mode), words(`${h.mode}.help`, { s: TIME_JEWEL_MS / 1000, n: CLASSIC_SAFE }))] }] : []),
-            ...(h.basics ? [{ id: 'basics', label: t('tut.basics'), cards: basics().map((s) => card(s, t(`basics.${s}`, { b: MOVE_BONUS }), t(`basics.${s}.title`))) }] : []),
-            ...h.feats.map((f) => ({ id: f, label: t(`feat.${f}.title`), cards: pagesOf(f, h.turn).map((p) => card(p, t(`page.${p}`))) })),
+            ...(h.mode ? [{ id: h.mode, label: words(h.mode), cards: [card(sceneOf(h.mode), words(`${h.mode}.help`, { s: TIME_JEWEL_MS / 1000 }), undefined, h.mode === 'classic' || h.mode === 'rush' ? words(`${h.mode}.note`, { n: CLASSIC_SAFE }) : undefined)] }] : []),
+            ...(h.basics ? [{ id: 'basics', label: t('tut.basics'), cards: basics().map((s) => card(s, t(`basics.${s}`), t(`basics.${s}.title`), note(s))) }] : []),
+            ...h.feats.map((f) => ({ id: f, label: t(`feat.${f}.title`), cards: pagesOf(f, h.turn).map((p) => card(p, t(`page.${p}`), undefined, note(p))) })),
             ...(h.basics ? [{
               id: 'controls', label: t('tut.controls'),
               cards: [{

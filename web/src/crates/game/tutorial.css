@@ -1,9 +1,5 @@
 /* The scenes and lines of Crates' help (TutorialDialog.tsx); the viewer is shared (shared/HelpBook.tsx). */
 .crates-tut-stage { position: relative; display: flex; align-items: center; justify-content: center; }
-/* a move that does not work: a red cross in the corner */
-.crates-tut-no { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-danger-text); color: var(--ui-panel-top); animation: crates-tut-no 0.25s ease-out; }
-.crates-tut-no .i { width: 28px; height: 28px; stroke-width: 3; }
-@keyframes crates-tut-no { from { transform: scale(0.3); opacity: 0; } }
 .crates-tut-controls { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; text-align: left; max-width: 36ch; }
 .crates-tut-controls li { display: flex; gap: 0.7rem; align-items: center; line-height: 1.35; }
 .crates-tut-controls .i { width: 1.3em; height: 1.3em; color: var(--ui-accent-text); }
