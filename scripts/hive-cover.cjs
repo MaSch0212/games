@@ -1,124 +1,81 @@
-// Draws the Hive cover for the home page (web/public/covers/hive.webp) with the game's own art: a comb half uncovered,
-// floating on the night sky as on the play page, and Pim running along a ledge in the corner with the bees behind them.
-// Needs Playwright with a Chromium (not a dependency of this project; CHROMIUM=<path> picks a Chromium of its own) and
-// the dev server running (`pnpm dev`):
+// Draws the Hive covers with the game's own art: Pim as the beekeeper before a few large cells, one of them dripping.
 //   node scripts/hive-cover.cjs web/public/covers/hive.webp
-// Run it again after changing the drawing in web/src/hive/game/renderer.js or keeper.js.
-const { chromium } = require('playwright'); const fs = require('fs');
+//   node scripts/hive-cover.cjs web/public/covers/hive-light.webp light
+// What it needs: scripts/cover-kit.cjs. Run it again after changing web/src/hive/game/keeper.js or drawPlayer in crates/game/paint.js.
+// The cells are drawn here as web/src/hive/game/renderer.js draws them (its `sprite`), which has none this large to give away.
+const { run } = require('./cover-kit.cjs');
 
-/** Runs in the page (also pasted into a browser by hand): resolves to the cover as a webp data URL. */
-async function drawCover() {
-  // --- cover:start
-  const { parse } = await import('/src/hive/core/rules.js');
-  const { solve } = await import('/src/hive/core/solver.js');
-  const { newPlay, stepOf } = await import('/src/hive/core/game.js');
-  const { createRenderer } = await import('/src/hive/game/renderer.js');
-  const { drawBee, drawHat, drawSmokerCan } = await import('/src/hive/game/keeper.js');
+run(async (light) => {
+  const { drawBee, drawHat } = await import('/src/hive/game/keeper.js');
   const { drawPlayer, setDeco, use } = await import('/src/crates/game/paint.js');
-  // a level of its own (it was in the campaign once), so the cover stays when the campaign changes
-  const def = {
-    w: 10, h: 7,
-    rows: ['..........', '...e...h..', '..heeheeE.', '..ehh.e.HE', '...eHhH.he', '...Eheeehh', '....hehee.'],
-    marks: ['..........', '...n......', '...qn.nan.', '..n...n.rn', '...nr....n', '...c.nnn..', '.....a.qn.'],
-    lines: [[4, 2, 'sw', ''], [9, 4, 'sw', ''], [3, 5, 'se', ''], [3, 1, 's', '']],
-  };
-  const board = parse(def), play = newPlay(board), st = stepOf(board, solve(board));
-  const last = Math.max(...st);
-  for (let c = 0; c < board.n; c++) if (st[c] >= 0 && st[c] < last * 0.6) play.open[c] = 1;
-  document.body.innerHTML = '';
-  const stage = document.createElement('div'); stage.style.cssText = 'position:fixed;left:0;top:0;width:720px;height:640px';
-  const cvs = document.createElement('canvas'); cvs.style.cssText = 'width:100%;height:100%;display:block'; stage.appendChild(cvs); document.body.appendChild(stage);
-  const r = createRenderer(cvs, stage, board, { silent: true }); // silent: the comb alone, Pim is drawn below
-  r.load(play);
-  await new Promise((ok) => setTimeout(ok, 600)); // the first frames
-  const W = 1200, H = 675, TAU = Math.PI * 2, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-  const ctx = cv.getContext('2d');
-  // backdrop: night blue with warm honey and violet glows, as the other covers
-  const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#222b4d'); bg.addColorStop(1, '#10131d');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-  for (const [x, y, rr, c] of [[W * 0.61, H * 0.48, 580, 'rgba(255, 176, 60, 0.26)'], [W * 0.05, H * 0.9, 520, 'rgba(169, 124, 255, 0.32)']]) {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, rr); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  }
-  for (let i = 0; i < 70; i++) { const x = (Math.sin(i * 91.7) * 0.5 + 0.5) * W, y = (Math.sin(i * 47.3) * 0.5 + 0.5) * H; ctx.fillStyle = `rgba(255,255,255,${0.15 + 0.35 * ((i * 37) % 10) / 10})`; ctx.beginPath(); ctx.arc(x, y, 0.8 + (i % 3) * 0.6, 0, TAU); ctx.fill(); }
+  const { TAU, start, edged, spark, done } = window.coverKit;
+  const { cv, ctx } = start(light ? { from: '#fffbe9', to: '#f4c862', glow: '255, 255, 255, 0.6' } : { from: '#8f5122', to: '#2b1206', glow: '255, 170, 50, 0.34' });
+  const EDGE = '#2c1303';
 
-  // the comb, tilted, straight on the sky; larger than the frame, it runs out of it
-  const k = 1110 / cvs.height;
-  ctx.save();
-  ctx.translate(824, 380); ctx.rotate(-0.05); ctx.scale(k, k);
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 22;
-  ctx.drawImage(cvs, -cvs.width / 2, -cvs.height / 2);
-  ctx.restore();
-  r.destroy();
+  // --- the cells
+  const hex = (g, x, y, r) => { g.beginPath(); for (let k = 0; k < 6; k++) g.lineTo(x + r * Math.cos((k * TAU) / 6), y + r * Math.sin((k * TAU) / 6)); g.closePath(); };
+  const down = (g, y, r, tones) => { const l = g.createLinearGradient(0, y - r, 0, y + r); tones.forEach((c, k) => l.addColorStop(k / (tones.length - 1), c)); return l; };
+  const drop = (g, x, y, s) => { g.beginPath(); g.moveTo(x, y - s); g.bezierCurveTo(x + s * 0.7, y - s * 0.1, x + s * 0.6, y + s * 0.75, x, y + s * 0.75); g.bezierCurveTo(x - s * 0.6, y + s * 0.75, x - s * 0.7, y - s * 0.1, x, y - s); g.fill(); };
+  const R = 172, RISE = 40;
+  const cell = (kind, x, y) => edged(ctx, (g) => {
+    g.fillStyle = '#7a4d18'; for (let k = 0; k <= RISE; k++) { hex(g, x, y + k, R * 0.95); g.fill(); } // its side
+    hex(g, x, y, R * 0.95); g.fillStyle = kind === 'cap' ? down(g, y, R, ['#fff3cb', '#f0cf7e', '#cf9c45']) : down(g, y, R, ['#f7dc98', '#c08f3e']); g.fill();
+    if (kind === 'cap') { // its wax
+      const s = g.createRadialGradient(x - R * 0.35, y - R * 0.4, 0, x - R * 0.35, y - R * 0.4, R * 0.8); s.addColorStop(0, 'rgba(255, 255, 255, 0.7)'); s.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      hex(g, x, y, R * 0.86); g.fillStyle = s; g.fill(); return;
+    }
+    const q = R * 0.79;
+    hex(g, x, y, q);
+    if (kind === 'honey') {
+      const l = g.createRadialGradient(x - q * 0.3, y - q * 0.35, q * 0.1, x, y, q * 1.05); l.addColorStop(0, '#ffd564'); l.addColorStop(0.6, '#f9a51c'); l.addColorStop(1, '#e0800d');
+      g.fillStyle = l; g.fill();
+    } else {
+      g.fillStyle = down(g, y, q, ['#4d3222', '#3a2417']); g.fill();
+      g.save(); g.clip(); g.fillStyle = 'rgba(0, 0, 0, 0.42)'; g.beginPath(); g.rect(x - R, y - R, 2 * R, 2 * R); for (let k = 5; k >= 0; k--) g.lineTo(x + q * Math.cos((k * TAU) / 6), y + q * 0.24 + q * Math.sin((k * TAU) / 6)); g.fill('evenodd'); g.restore(); // hollow
+    }
+    hex(g, x, y, q); g.strokeStyle = '#7d4710'; g.lineWidth = 7; g.stroke();
+    if (kind === 'honey') {
+      g.fillStyle = 'rgba(255, 255, 255, 0.55)'; g.beginPath(); g.ellipse(x - q * 0.34, y - q * 0.5, q * 0.3, q * 0.11, -0.5, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255, 248, 225, 0.92)'; drop(g, x, y + 4, R * 0.36);
+    }
+  }, EDGE, 7);
+  const cx = 742, cy = 262, dx = R * 1.5, dy = R * 0.866;
+  cell('cap', cx + dx, cy - dy - 8); cell('comb', cx + 2 * dx, cy); cell('honey', cx + dx, cy + dy + 8); cell('honey', cx, cy);
 
-  // the vignette before Pim, who stands in front of it all
-  const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.45)');
-  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  // honey running over the wall of the first cell
+  const y = cy + R * 0.69, amber = `rgb(${ctx.getImageData(cx, y - 16, 1, 1).data.slice(0, 3).join(', ')})`; // the honey's tone where it leaves the cell
+  edged(ctx, (g) => {
+    const l = g.createLinearGradient(0, y, 0, y + 200); l.addColorStop(0, amber); l.addColorStop(0.08, amber); l.addColorStop(1, '#ffb52e');
+    g.fillStyle = l; g.beginPath(); g.moveTo(cx - 60, y);
+    g.bezierCurveTo(cx - 60, y + 40, cx - 64, y + 90, cx - 64, y + 116); g.bezierCurveTo(cx - 62, y + 146, cx - 22, y + 146, cx - 20, y + 116); // a short run
+    g.bezierCurveTo(cx - 20, y + 84, cx + 6, y + 84, cx + 6, y + 116);
+    g.lineTo(cx + 6, y + 190); g.bezierCurveTo(cx - 6, y + 236, cx + 66, y + 236, cx + 54, y + 190); g.lineTo(cx + 54, y + 90); // a long one
+    g.bezierCurveTo(cx + 54, y + 60, cx + 60, y + 40, cx + 60, y); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(255, 246, 200, 0.85)'; g.lineWidth = 11; g.lineCap = 'round'; for (const [x, a, b] of [[cx + 20, 64, 180], [cx - 50, 60, 108]]) { g.beginPath(); g.moveTo(x, y + a); g.lineTo(x, y + b); g.stroke(); }
+  }, '#7a3c04', 6, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = amber; ctx.fillRect(cx - 60, y - 8, 120, 14); // no edge where it leaves the cell
 
-  // Pim's scene, drawn large and set small into the lower left corner: the comb is what the cover is about
-  ctx.save(); ctx.translate(0, H); ctx.scale(0.58, 0.58); ctx.translate(0, -H);
-  // the ledge: the game's wooden step
-  const top = 588, end = 560;
-  const wood = ctx.createLinearGradient(0, top, 0, H);
-  wood.addColorStop(0, '#c48a47'); wood.addColorStop(0.18, '#9a6430'); wood.addColorStop(1, '#6e431c');
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 30; ctx.fillStyle = wood;
-  ctx.beginPath(); ctx.roundRect(-20, top, end + 20, H - top + 30, [0, 16, 0, 0]); ctx.fill(); ctx.restore();
-  ctx.fillStyle = 'rgba(255, 220, 160, 0.4)'; ctx.fillRect(0, top, end - 14, 4);
-  ctx.strokeStyle = 'rgba(50, 25, 6, 0.4)'; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(0, top + 46); ctx.lineTo(end, top + 46); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255, 230, 190, 0.14)'; ctx.lineWidth = 2;
-  for (let i = 0; i < 4; i++) { const y = top + 13 + i * 9; ctx.beginPath(); ctx.moveTo(12 + i * 40, y); ctx.quadraticCurveTo(end * 0.5, y + 5, end - 30 - i * 26, y); ctx.stroke(); }
+  // --- Pim, hat and all, looking up at the honey
+  setDeco(null, null);
+  const S = 4.25, r = 32, px = 318, ground = 628;
+  edged(ctx, (g) => {
+    use(g); g.translate(px, ground); g.scale(S, S); g.translate(0, -r * 0.92);
+    drawPlayer(0, 0, r / 0.33, 1, { lookX: 0.8, lookY: -0.7, sx: 1, sy: 1, tilt: 0.06 });
+    g.translate(0, r); g.rotate(0.06); g.translate(0, -r); drawHat(g, 0, -r, r);
+  }, '#0f1c3a', 6);
 
-  // the smoker at the ledge's end, puffing towards the comb
-  const big = (x, y, s, draw) => { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); draw(); ctx.restore(); };
-  for (const [x, y, rr, a] of [[494, 444, 10, 0.55], [510, 408, 17, 0.38], [490, 360, 25, 0.26], [512, 296, 33, 0.15]]) { ctx.fillStyle = `rgba(235, 235, 230, ${a})`; ctx.beginPath(); ctx.arc(x, y, rr, 0, TAU); ctx.fill(); }
-  big(474, top + 2, 3, () => drawSmokerCan(ctx, 0, 0, 32));
-
-  // Pim, running: off the ground, leaning into it, the hat along with them
-  const R = 32, S = 3.7, lean = 0.2, lift = 0.3;
-  // dust kicked up behind, and the lines of the run
-  const dust = ctx.createLinearGradient(20, 0, 165, 0); dust.addColorStop(0, 'rgba(240, 222, 190, 0.12)'); dust.addColorStop(1, 'rgba(240, 222, 190, 0.6)');
-  ctx.fillStyle = dust; ctx.beginPath(); // one shape: the puffs run into each other
-  for (const [x, y, rr] of [[150, 577, 12], [122, 569, 20], [84, 559, 29], [44, 568, 20]]) { ctx.moveTo(x + rr, y); ctx.arc(x, y, rr, 0, TAU); }
-  ctx.save(); ctx.clip(); ctx.fillRect(0, 0, 200, top); ctx.restore();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)'; ctx.lineWidth = 7; ctx.lineCap = 'round';
-  for (const [x, y, l] of [[108, 392, 58], [84, 440, 74], [104, 488, 50]]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - l, y); ctx.stroke(); }
-  setDeco(null, null); use(ctx);
-  big(248, top - R * S * 0.92, S, () => {
-    const t = R / 0.33, sx = 0.97, sy = 1.05, ry = R * sy;
-    drawPlayer(0, 0, t, 1, { happy: true, lookX: 0.75, lookY: -0.25, sx, sy, lift, tilt: lean });
-    ctx.translate(0, R); ctx.rotate(lean); ctx.translate(0, -R); // the lean drawPlayer gives them, about the feet
-    drawHat(ctx, 0, R - 2 * ry - lift * t, R);
-  });
-
-  // the bees after them, each with a dotted trail of its loops
-  const chase = (x, y, s, a, loop) => {
-    ctx.save(); ctx.strokeStyle = 'rgba(255, 226, 150, 0.5)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.setLineDash([1, 11]);
-    ctx.beginPath(); ctx.moveTo(x - s * 0.8, y); ctx.bezierCurveTo(...loop); ctx.stroke(); ctx.restore();
-    drawBee(ctx, x, y, s, a);
-    // (the renderer's bee is a few pixels: this size needs a head)
-    ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = '#2a1d0e'; ctx.beginPath(); ctx.arc(s * 0.6, -s * 0.03, s * 0.19, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s * 0.66, -s * 0.09, s * 0.055, 0, TAU); ctx.fill(); ctx.restore();
-  };
-  chase(98, 270, 44, 0.25, [20, 200, -10, 330, -20, 180]);
-  chase(172, 148, 36, 0.3, [100, 60, 60, 190, -20, 90]);
-  chase(338, 92, 30, 0.1, [270, 30, 240, 130, 200, 40]);
-  ctx.restore();
-  chase(300, 262, 34, 0.15, [230, 190, 190, 330, 130, 280]);
-
-  // sparkles around the comb
-  const spark = (x, y, rr, col) => { ctx.save(); ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 14; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, q = i % 2 ? rr * 0.3 : rr; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.fill(); ctx.restore(); };
-  for (const [x, y, rr, c] of [[232, 118, 14, '#ffe27a'], [120, 226, 9, '#ffffff'], [404, 600, 10, '#ffe27a'], [1120, 70, 12, '#ffe27a']]) spark(x, y, rr, c);
-  return cv.toDataURL('image/webp', 0.88);
-  // --- cover:end
-}
-
-(async () => {
-  // a pixel ratio of 2: the comb is drawn larger than it lands on the cover
-  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined }); const p = await (await b.newContext({ viewport: { width: 1300, height: 800 }, deviceScaleFactor: 2 })).newPage();
-  await p.goto(process.env.DEV_URL || 'http://localhost:5173/');
-  await p.evaluate(() => { localStorage.setItem('games.holidays', 'off'); localStorage.setItem('games.soundSetup', 'done'); localStorage.setItem('games.theme', 'dark'); });
-  await p.goto(process.env.DEV_URL || 'http://localhost:5173/'); await p.waitForTimeout(400);
-  const url = await p.evaluate(drawCover);
-  fs.writeFileSync(process.argv[2], Buffer.from(url.split(',')[1], 'base64'));
-  await b.close();
-})();
+  // --- a bee on its way there
+  const s = 112, bx = 470, by = 138;
+  ctx.save(); ctx.strokeStyle = light ? 'rgba(120, 66, 10, 0.6)' : 'rgba(255, 226, 150, 0.7)'; ctx.lineWidth = 9; ctx.lineCap = 'round'; ctx.setLineDash([1, 24]);
+  ctx.beginPath(); ctx.moveTo(bx - 96, by + 14); ctx.bezierCurveTo(290, 240, 330, 60, 220, 128); ctx.stroke(); ctx.restore();
+  edged(ctx, (g) => {
+    g.save(); g.translate(bx, by); g.rotate(0.12); g.fillStyle = '#d9ecf8'; // (its wings are see-through: on this ground they would be brown)
+    for (const k of [-1, 1]) { g.beginPath(); g.ellipse(s * (0.025 + k * 0.125), -s * 0.55, s * 0.35, s * 0.2, k * 0.4, 0, TAU); g.fill(); }
+    g.restore();
+    drawBee(g, bx, by, s, 0.12);
+    g.translate(bx, by); g.rotate(0.12); g.fillStyle = '#2a1d0e'; g.beginPath(); g.arc(s * 0.56, -s * 0.03, s * 0.2, 0, TAU); g.fill(); // (at this size it needs a head)
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(s * 0.63, -s * 0.09, s * 0.065, 0, TAU); g.fill();
+  }, EDGE, 6, 'rgba(0, 0, 0, 0.2)');
+  for (const [x, y, q] of [[612, 470, 26], [880, 610, 24]]) spark(ctx, x, y, q, light ? '#ffffff' : '#ffe7a0');
+  return done(cv);
+});

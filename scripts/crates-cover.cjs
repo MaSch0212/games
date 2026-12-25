@@ -1,80 +1,54 @@
-// Draws the Crates cover for the home page (web/public/covers/crates.webp) with the game's own tile art.
-// Needs Playwright with a Chromium (not a dependency of this project) and the dev server running (`pnpm dev`):
+// Draws the Crates covers with the game's own art: Pim pushes one large crate towards its glowing target.
 //   node scripts/crates-cover.cjs web/public/covers/crates.webp
-// Run it again after changing the drawing in web/src/crates/game/paint.js.
-const { chromium } = require('playwright'); const fs = require('fs');
-(async () => {
-  const b = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined }); const p = await (await b.newContext({ viewport: { width: 1300, height: 800 } })).newPage();
-  await p.goto(process.env.DEV_URL || 'http://localhost:5173/');
-  await p.evaluate(() => { localStorage.setItem('games.holidays', 'off'); localStorage.setItem('games.soundSetup', 'done'); localStorage.setItem('games.theme', 'dark'); });
-  await p.goto(process.env.DEV_URL || 'http://localhost:5173/'); await p.waitForTimeout(400);
-  const url = await p.evaluate(async () => {
-    const P = await import('/src/crates/game/paint.js');
-    const W = 1200, H = 675, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    document.body.innerHTML = ''; document.body.appendChild(cv);
-    const ctx = cv.getContext('2d'); P.use(ctx); P.setClock(1650);
-    // backdrop: night blue with warm and violet glows
-    const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1f2747'); bg.addColorStop(1, '#10131d');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-    for (const [x, y, r, c] of [[W * 0.82, H * 0.2, 420, 'rgba(255, 170, 70, 0.28)'], [W * 0.1, H * 0.95, 460, 'rgba(140, 90, 255, 0.3)'], [W * 0.45, H * 0.4, 520, 'rgba(80, 140, 255, 0.18)']]) {
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+//   node scripts/crates-cover.cjs web/public/covers/crates-light.webp light
+// What it needs: scripts/cover-kit.cjs. Run it again after changing drawBox, drawTarget or drawPlayer in web/src/crates/game/paint.js.
+const { run } = require('./cover-kit.cjs');
+
+run(async (light) => {
+  const { drawArm, drawBox, drawPlayer, drawTarget, setClock, setDeco, use } = await import('/src/crates/game/paint.js');
+  const { TAU, start, edged, spark, speed, done } = window.coverKit;
+  const { cv, ctx } = start(light ? { from: '#d9fbf3', to: '#7fd3c8', glow: '255, 255, 255, 0.55' } : { from: '#17857f', to: '#053740', glow: '60, 220, 200, 0.32' });
+  setDeco(null, null); setClock(1650);
+  const t = 340, top = 178; // a tile, and the row's upper edge
+  const turn = (g) => { g.translate(600, 352); g.rotate(-0.045); g.scale(1.06, 1.06); g.translate(-600, -345); };
+  turn(ctx);
+
+  // the path: slabs of stone in the ground's colour, seen from above as the game's floor is
+  const slab = (x) => {
+    ctx.fillStyle = light ? '#58b3a8' : '#04282f'; ctx.beginPath(); ctx.roundRect(x + 8, top + 30, t - 16, t, 34); ctx.fill();
+    const g = ctx.createLinearGradient(0, top, 0, top + t); g.addColorStop(0, light ? '#f2fffb' : '#2a9a92'); g.addColorStop(1, light ? '#c3ece4' : '#14686a');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x + 8, top + 8, t - 16, t - 16, 34); ctx.fill();
+    ctx.strokeStyle = light ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.16)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.roundRect(x + 14, top + 14, t - 28, t - 28, 28); ctx.stroke();
+  };
+  for (const k of [-1, 0, 1, 2]) slab(135 + k * t);
+
+  // the target, with a column of its light
+  const goal = 135 + 2 * t, gx = goal + t / 2, gy = top + t / 2;
+  const beam = ctx.createLinearGradient(0, gy, 0, -60); beam.addColorStop(0, light ? 'rgba(255, 178, 40, 0.75)' : 'rgba(255, 200, 90, 0.75)'); beam.addColorStop(1, 'rgba(255, 200, 90, 0)');
+  ctx.fillStyle = beam; ctx.beginPath(); ctx.moveTo(gx - 118, gy); ctx.lineTo(gx - 150, -60); ctx.lineTo(gx + 150, -60); ctx.lineTo(gx + 118, gy); ctx.ellipse(gx, gy, 118, 118, 0, 0, Math.PI); ctx.fill();
+  use(ctx); drawTarget(goal, top, t, 0); drawTarget(goal, top, t, 0);
+  ctx.strokeStyle = light ? '#ff9d0a' : '#ffc85c'; ctx.lineWidth = 16; ctx.beginPath(); ctx.arc(gx, gy, 112, 0, TAU); ctx.stroke();
+  for (const [x, y, r] of [[gx - 60, 110, 26], [gx + 72, 60, 20], [gx + 84, 196, 16]]) spark(ctx, x, y, r, light ? '#ff9d0a' : '#ffe9a8');
+
+  // Pim, leaning into the crate
+  speed(ctx, [[138, 268, 96], [112, 346, 130], [138, 424, 82]], light ? 'rgba(12, 105, 105, 0.35)' : 'rgba(255, 255, 255, 0.4)');
+  const turned = (g) => { turn(g); use(g); };
+  edged(ctx, (g) => { turned(g); drawPlayer(312, top + t * 0.55, t, 1.2, { lookX: 0.75, lookY: -0.35, sx: 1.03, sy: 0.98, tilt: 0.2 }); }, '#0b2350', 6, 'rgba(0, 0, 0, 0)');
+  // the crate, on its way. At this size its boards are seen: the panel behind the brace is set back, with joints in it
+  const s = t * 1.08, x = 480, y = top - 26, bx = x + s * 0.08, by = y + s * 0.04, i = s * 0.13 + s * 0.0275, w = s * 0.84, h = s * 0.7;
+  edged(ctx, (g) => {
+    turned(g); drawBox(x, y, s, 0, false);
+    const x0 = bx + i, x1 = bx + w - i, y0 = by + i, y1 = by + h - i, b = s * 0.045;
+    for (const [corners, up] of [[[[x0, y0], [x1 - b, y0], [x0, y1 - b * 0.9]], 1], [[[x1, y1], [x0 + b, y1], [x1, y0 + b * 0.9]], 0]]) {
+      g.save(); g.beginPath(); for (const p of corners) g.lineTo(...p); g.closePath(); g.clip();
+      g.fillStyle = 'rgba(70, 32, 4, 0.42)'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+      g.fillStyle = 'rgba(40, 16, 0, 0.4)'; for (const k of [1, 2, 3]) g.fillRect(x0 + ((x1 - x0) * k) / 4 - 3, y0, 6, y1 - y0);
+      if (up) g.fillRect(x0, y0, x1 - x0, 12);
+      g.restore();
     }
-    // stars in the sky
-    for (let i = 0; i < 70; i++) { const x = (Math.sin(i * 91.7) * 0.5 + 0.5) * W, y = (Math.sin(i * 47.3) * 0.5 + 0.5) * H; ctx.fillStyle = `rgba(255,255,255,${0.15 + 0.35 * ((i * 37) % 10) / 10})`; ctx.beginPath(); ctx.arc(x, y, 0.8 + (i % 3) * 0.6, 0, Math.PI * 2); ctx.fill(); }
-    // the room, tilted a little
-    const map = [
-      '############',
-      '#T...#..k..#',
-      '#.$..D..*..#',
-      '#..*_.@$.o.#',
-      '#~~~...>>>T#',
-      '############'];
-    const t = 80, rows = map.length, cols = map[0].length;
-    ctx.save();
-    ctx.translate(W / 2, H / 2 + 18); ctx.rotate(-0.07); ctx.translate(-cols * t / 2, -rows * t / 2);
-    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 60; ctx.shadowOffsetY = 30; ctx.fillStyle = '#10131c'; ctx.fillRect(0, 0, cols * t, rows * t); ctx.restore();
-    const wall = (x, y) => map[y]?.[x] === '#';
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      const c = map[y][x], X = x * t, Y = y * t;
-      if (c === '#') continue;
-      if (c === '~') P.drawIce(X, Y, t, x + y, (map[y][x - 1] === '~' ? 4 : 0) | (map[y][x + 1] === '~' ? 8 : 0)); else P.drawFloor(X, Y, t, x, y);
-      P.drawWallShadow(X, Y, t, (wall(x, y - 1) ? 1 : 0) | (wall(x - 1, y) ? 4 : 0) | (wall(x + 1, y) ? 8 : 0));
-    }
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (wall(x, y)) P.drawWall(x * t, y * t, t, (wall(x, y - 1) ? 1 : 0) | (wall(x, y + 1) ? 2 : 0) | (wall(x - 1, y) ? 4 : 0) | (wall(x + 1, y) ? 8 : 0));
-    const at = (x, y) => [x * t, y * t];
-    P.drawTele(...at(1, 1), t, 1); P.drawTele(...at(10, 4), t, 1);
-    P.drawKey(...at(10, 1), t);
-    P.drawDoor(...at(5, 2), t, 0, true);
-    P.drawPlate(...at(4, 3), t, 0, true);
-    for (let x = 7; x <= 9; x++) P.drawBelt(...at(x, 4), t, 3, x > 7 ? 3 : -1, x === 7, x === 9);
-    P.drawTarget(...at(8, 2), t, 0); P.drawTarget(...at(9, 3), t, 0);
-    P.drawBox(...at(2, 2), t, 2, false);
-    P.drawBox(...at(4, 3), t, 0, false);
-    P.drawBox(...at(3, 3), t, 1, false);
-    P.drawBox(...at(8, 2), t, 0, true, 1, 1, 0.14);
-    P.drawBox(...at(7, 3), t, 0, false);
-    P.drawPlayer(6.5 * t, 3.5 * t, t, 1.05, { happy: true, lift: 0.18, sy: 1.08, sx: 0.95 });
-    // sparkles round the box that just landed
-    const spark = (x, y, r, col) => { ctx.save(); ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 14; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, q = i % 2 ? r * 0.3 : r; ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } ctx.fill(); ctx.restore(); };
-    for (const [dx, dy, r, c] of [[-0.55, -0.5, 13, '#ffe27a'], [0.6, -0.45, 10, '#ffffff'], [0.75, 0.2, 8, '#7ee8b5'], [-0.7, 0.1, 7, '#ffe27a'], [0.1, -0.8, 9, '#ffe27a']]) spark((8.5 + dx) * t, (2.5 + dy) * t, r, c);
-    ctx.strokeStyle = 'rgba(94, 211, 154, 0.5)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(8.5 * t, 2.5 * t, t * 0.62, 0, Math.PI * 2); ctx.stroke();
-    // motion lines behind the player
-    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-    for (const [y, l] of [[3.3, 0.35], [3.55, 0.5], [3.8, 0.3]]) { ctx.beginPath(); ctx.moveTo(5.95 * t, y * t); ctx.lineTo((5.95 - l) * t, y * t); ctx.stroke(); }
-    ctx.restore();
-    // confetti falling across the scene
-    const cols2 = ['#ffb547', '#5ed39a', '#5aa9ff', '#ff7b9c', '#c58bff', '#e8ebf3'];
-    for (let i = 0; i < 46; i++) {
-      const x = (Math.sin(i * 12.9898) * 0.5 + 0.5) * W, y = (Math.sin(i * 78.233) * 0.5 + 0.5) * H * 0.55;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(i); ctx.fillStyle = cols2[i % 6]; ctx.globalAlpha = 0.85;
-      if (i % 4 === 0) { ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill(); } else ctx.fillRect(-7, -3, 14, 6);
-      ctx.restore();
-    }
-    // a gentle vignette
-    const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.4, W / 2, H / 2, W * 0.7); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.45)');
-    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-    return cv.toDataURL('image/webp', 0.86);
-  });
-  fs.writeFileSync(process.argv[2], Buffer.from(url.split(',')[1], 'base64'));
-  await b.close();
-})();
+    g.strokeStyle = 'rgba(70, 32, 4, 0.28)'; g.lineWidth = 4; g.lineCap = 'round'; // grain on the frame
+    for (const [ax, ay, dx] of [[0.2, 0.055, 0.22], [0.52, 0.075, 0.26], [0.16, 0.63, 0.3], [0.56, 0.65, 0.2]]) { g.beginPath(); g.moveTo(bx + ax * w, by + ay * s + 4); g.lineTo(bx + (ax + dx) * w, by + ay * s + 4); g.stroke(); }
+  }, '#3d1d08', 8);
+  edged(ctx, (g) => { turned(g); drawArm(398, 452, 506, 420, 34); }, '#0b2350', 5, 'rgba(0, 0, 0, 0)');
+  return done(cv);
+});
