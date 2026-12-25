@@ -44,7 +44,7 @@ export function copyLayout({ rows, frost, colors, seed, turn, goals: g }: Layout
   const collect = Object.entries(g.collect ?? {}).filter(([, n]) => n > 0).sort(([a], [b]) => (a < b ? -1 : 1));
   return {
     rows: [...rows], ...(frost?.some((r) => /[1-9]/.test(r)) ? { frost: [...frost] } : {}), colors, seed: seed >>> 0, ...(turn ? { turn } : {}),
-    goals: { ...(g.points ? { points: g.points } : {}), ...(collect.length ? { collect: Object.fromEntries(collect) } : {}), ...(g.frost ? { frost: true } : {}), ...(g.keys ? { keys: true } : {}), ...(g.clear ? { clear: true } : {}) },
+    goals: { ...(g.points ? { points: g.points } : {}), ...(collect.length ? { collect: Object.fromEntries(collect) } : {}), ...(g.frost ? { frost: true } : {}), ...(g.keys ? { keys: true } : {}), ...(g.lanterns ? { lanterns: g.lanterns } : {}), ...(g.clear ? { clear: true } : {}) },
   };
 }
 /** The same for two layouts that play alike. */

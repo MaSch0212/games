@@ -61,7 +61,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   const [history, setHistory] = createSignal<State[]>([]);
   const [usedUndo, setUsedUndo] = createSignal(false);
   const [win, setWin] = createSignal<Pick<WinProps, 'title' | 'stars' | 'badges' | 'numbers' | 'best' | 'text'> | null>(null);
-  const [lost, setLost] = createSignal<'moves' | 'fuse' | 'stuck' | null>(null);
+  const [lost, setLost] = createSignal<'moves' | 'fuse' | 'lantern' | 'stuck' | null>(null);
   const [menu, setMenu] = createSignal(false), [over, setOver] = createSignal<LevelPage | null>(null);
   const others = signInEnabled() && !props.builtBy && !props.onDevice
     ? useOthers(() => `/api/jewels/levels/${encodeURIComponent(def.id)}/results`, { result: (r) => t('pointsN', { n: fmt(r.points ?? 0) }), badges: [t('flawless'), t('optimal')] }, sync) : undefined;
@@ -125,7 +125,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
     showScore(result.state.score, 250);
     if (won) showWin(won);
     else if (isLost(L, result.state)) {
-      setLost(result.state.fused ? 'fuse' : left() <= 0 ? 'moves' : 'stuck');
+      setLost(result.state.fused ? 'fuse' : result.state.escaped ? 'lantern' : left() <= 0 ? 'moves' : 'stuck');
       renderer!.setMood('shock');
       jingle('lose');
     }

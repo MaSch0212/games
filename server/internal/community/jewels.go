@@ -22,18 +22,19 @@ const (
 )
 
 var (
-	// 3 to 9 cells: a jewel (a-g, * any) and its mark, a Prism, a key, a stone of 1 to 3 hits, no cell, an empty one
-	jewelRow = regexp.MustCompile(`^(?:[a-g*][.ebuxytA-Z]|P\.|K\.|S[1-3]|##|__){3,9}$`)
+	// 3 to 9 cells: a jewel (a-g, * any) and its mark (l: in a lantern), a Prism, a key, a stone of 1 to 3 hits, no cell, an empty one
+	jewelRow = regexp.MustCompile(`^(?:[a-g*][.ebulxytA-Z]|P\.|K\.|S[1-3]|##|__){3,9}$`)
 	frostRow = regexp.MustCompile(`^[0-2]+$`)
 )
 
 // JewelsGoals is what a level asks for, everything set of it.
 type JewelsGoals struct {
-	Points  int            `json:"points,omitempty"`
-	Collect map[string]int `json:"collect,omitempty"` // per jewel (a to g) how many
-	Frost   bool           `json:"frost,omitempty"`
-	Keys    bool           `json:"keys,omitempty"`
-	Clear   bool           `json:"clear,omitempty"` // a puzzle: the board empty, nothing refilled
+	Points   int            `json:"points,omitempty"`
+	Collect  map[string]int `json:"collect,omitempty"` // per jewel (a to g) how many
+	Frost    bool           `json:"frost,omitempty"`
+	Keys     bool           `json:"keys,omitempty"`
+	Lanterns int            `json:"lanterns,omitempty"` // how many to catch
+	Clear    bool           `json:"clear,omitempty"`    // a puzzle: the board empty, nothing refilled
 }
 
 func (g JewelsGoals) valid() bool {
@@ -42,7 +43,7 @@ func (g JewelsGoals) valid() bool {
 			return false
 		}
 	}
-	return g.Points >= 0 && g.Points <= maxPoints
+	return g.Points >= 0 && g.Points <= maxPoints && g.Lanterns >= 0 && g.Lanterns <= maxCollect
 }
 
 // JewelsMove is a move of a solution: "swap" with the cells A and B, or "turn" with the top left cell At of the block.
@@ -141,6 +142,18 @@ func hasJewelCell(rows []string, chars string) bool {
 	return false
 }
 
+// hasJewelMark tells whether a cell's second character is mark.
+func hasJewelMark(rows []string, mark byte) bool {
+	for _, r := range rows {
+		for x := 1; x < len(r); x += 2 {
+			if r[x] == mark {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // validFrost tells whether frost fits the rows: none at all, or a layer count for each cell.
 func validFrost(rows, frost []string) bool {
 	if len(frost) == 0 {
@@ -162,16 +175,19 @@ func (l JewelsLevel) valid() bool {
 		l.Colors >= minJewelColors && l.Colors <= maxJewelColors && l.Seed >= 0 && l.Seed <= math.MaxUint32 && l.Goals.valid()
 }
 
-// hasGoal tells whether the level (a valid one) asks for something, and has the frost and the keys it asks for.
+// hasGoal tells whether the level (a valid one) asks for something, and has the frost, the keys and the lanterns it asks for.
 func (l JewelsLevel) hasGoal() bool {
 	g := l.Goals
 	if g.Keys && !hasJewelCell(l.Rows, "K") {
 		return false
 	}
+	if g.Lanterns > 0 && !hasJewelMark(l.Rows, 'l') {
+		return false
+	}
 	if g.Frost && !l.frosted() {
 		return false
 	}
-	return g.Points > 0 || len(g.Collect) > 0 || g.Frost || g.Keys || g.Clear
+	return g.Points > 0 || len(g.Collect) > 0 || g.Frost || g.Keys || g.Lanterns > 0 || g.Clear
 }
 
 func (l JewelsLevel) frosted() bool {

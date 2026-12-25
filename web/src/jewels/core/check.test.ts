@@ -44,11 +44,13 @@ describe('invalid', () => {
     ['goal', level({ goals: {} })],
     ['goal', level({ goals: { points: 0, collect: {} } })],
     ['keys', level({ goals: { keys: true } })],
+    ['lanterns', level({ goals: { lanterns: 3 } })],
     ['frost', level({ goals: { frost: true } })],
     ['frost', level({ rows: board([0, 0, '##']), frost: ['100000', ...Array(5).fill('000000')], goals: { frost: true } })],
     ['line', level({ rows: board([1, 2, 'a.'], [2, 2, 'ax'], [3, 2, 'ae']) })],
     ['floating', puzzle(['a.b.', '__b.'])],
     ['specials', puzzle(['a.aeb.', 'b.b.a.'])],
+    ['specials', puzzle(['a.alb.', 'b.b.a.'])],
   ] as [string, Any][])('%s', (why: string, l: Any) => {
     expect(levelErrors(l)).toEqual([why]);
     expect(checkLevel(l)).toEqual({ status: 'invalid', errors: [why] });
@@ -78,6 +80,7 @@ describe('ok', () => {
     ['keys', level({ rows: board([1, 1, 'K.']), goals: { keys: true } })],
     ['fuse', level({ rows: board([2, 2, '*Z']) })],
     ['turn', level({ turn: true })],
+    ['lantern', level({ rows: board([1, 5, '*l'], [4, 5, '*l']), goals: { lanterns: 4 } })],
     ['puzzle', puzzle(TWO)],
   ] as [string, Any][])('%s', (feature: string, l: Any) => expect(holds(l).features).toEqual([feature]));
   test('several, in the order of FEATURES', () => {

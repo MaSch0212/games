@@ -1108,7 +1108,8 @@ var gen = (function(exports) {
 		"keys",
 		"fuse",
 		"turn",
-		"puzzle"
+		"puzzle",
+		"lantern"
 	];
 	var MOST = 70;
 	var SHAPES = [
@@ -1143,6 +1144,10 @@ var gen = (function(exports) {
 		if (has("keys")) {
 			put(tier > 3 ? 4 : 2, () => "K.", ([, y]) => y < 1 + Math.ceil((6 - tier) / 2));
 			goals.keys = true;
+		}
+		if (has("lantern")) {
+			put(tier > 3 ? 4 : 2, () => "*l", ([, y]) => y > 5);
+			goals.lanterns = Math.round((7 + randInt(rng, 0, 3)) * T.ask);
 		}
 		let frost;
 		if (has("frost")) {

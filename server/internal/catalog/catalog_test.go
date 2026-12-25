@@ -136,7 +136,7 @@ func TestEmbeddedFilesImport(t *testing.T) {
 		count(d, `SELECT COUNT(*) FROM levels WHERE collection = 'hive-campaign' AND active = 1`); legacy != 710 || hive == 0 {
 		t.Fatalf("%d legacy and %d campaign levels of Hive", legacy, hive)
 	}
-	if jewels := count(d, `SELECT COUNT(*) FROM levels WHERE collection = 'jewels-campaign' AND active = 1`); jewels != 200 {
+	if jewels := count(d, `SELECT COUNT(*) FROM levels WHERE collection = 'jewels-campaign' AND active = 1`); jewels != 210 {
 		t.Fatalf("%d campaign levels of Jewels", jewels)
 	}
 }
