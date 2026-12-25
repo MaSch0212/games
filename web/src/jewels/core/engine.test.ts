@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AURORA, BEACON, cellText, EMBER, isLantern, kindOf, PRISM } from './cells.js';
-import { finalScore, goalsLeft, initialState, isLost, isWon, JEWEL_POINTS, LANTERN_POINTS, linesAt, loadLevel, MAX_STEPS, movesOf, play } from './engine.js';
+import { finalScore, goalsLeft, initialState, isLost, isWon, JEWEL_POINTS, LANTERN_POINTS, linesAt, loadLevel, MAX_STEPS, movesOf, play, TREASURE_POINTS } from './engine.js';
 import { makeRng } from './random.js';
 
 type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -101,6 +101,19 @@ describe('obstacles', () => {
     const L = level(['c.dAa.', 'a.a.c.', 'cBd.c.'], { wide: true, goals: { points: 9999 }, moves: 5 }), r = go(L, swap(2, 5));
     expect(r.state.fused).toBe(true);
     expect(isLost(L, r.state)).toBe(true);
+  });
+});
+
+describe('treasure', () => {
+  it('comes out with the last hit of its stone, for points of its own', () => {
+    const L = level(['c.d.b.', 'a.a.T1', 'c.d.a.'], { wide: true, refill: false, goals: { treasure: true }, moves: 9 });
+    const deep = level(['c.d.b.a.', 'a.a.c.T2', 'c.d.a.b.'], { wide: true, refill: false, goals: { treasure: true }, moves: 9 }), r = go(deep, swap(6, 10));
+    expect(r.steps[0]).toMatchObject({ hit: [7], found: [] });
+    expect(cellText(r.state.cells[7])).toBe('T1');
+    const last = level(['c.d.b.a.', 'a.a.c.T1', 'c.d.a.b.'], { wide: true, refill: false, goals: { treasure: true }, moves: 9 }), q = go(last, swap(6, 10));
+    expect(q.steps[0].found).toEqual([7]);
+    expect(q.state.score).toBe(4 * JEWEL_POINTS + TREASURE_POINTS);
+    expect(isWon(last, q.state)).toBe(true);
   });
 });
 

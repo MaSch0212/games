@@ -22,8 +22,8 @@ const (
 )
 
 var (
-	// 3 to 9 cells: a jewel (a-g, * any) and its mark (l: in a lantern), a Prism, a key, a stone of 1 to 3 hits, no cell, an empty one
-	jewelRow = regexp.MustCompile(`^(?:[a-g*][.ebulxytA-Z]|P\.|K\.|S[1-3]|##|__){3,9}$`)
+	// 3 to 9 cells: a jewel (a-g, * any) and its mark (l: in a lantern), a Prism, a key, a stone (T: with a treasure) of 1 to 3 hits, no cell, an empty one
+	jewelRow = regexp.MustCompile(`^(?:[a-g*][.ebulxytA-Z]|P\.|K\.|[ST][1-3]|##|__){3,9}$`)
 	frostRow = regexp.MustCompile(`^[0-2]+$`)
 )
 
@@ -34,7 +34,8 @@ type JewelsGoals struct {
 	Frost    bool           `json:"frost,omitempty"`
 	Keys     bool           `json:"keys,omitempty"`
 	Lanterns int            `json:"lanterns,omitempty"` // how many to catch
-	Clear    bool           `json:"clear,omitempty"`    // a puzzle: the board empty, nothing refilled
+	Treasure bool           `json:"treasure,omitempty"`
+	Clear    bool           `json:"clear,omitempty"` // a puzzle: the board empty, nothing refilled
 }
 
 func (g JewelsGoals) valid() bool {
@@ -175,10 +176,13 @@ func (l JewelsLevel) valid() bool {
 		l.Colors >= minJewelColors && l.Colors <= maxJewelColors && l.Seed >= 0 && l.Seed <= math.MaxUint32 && l.Goals.valid()
 }
 
-// hasGoal tells whether the level (a valid one) asks for something, and has the frost, the keys and the lanterns it asks for.
+// hasGoal tells whether the level (a valid one) asks for something, and has the frost, the keys, the lanterns and the treasure it asks for.
 func (l JewelsLevel) hasGoal() bool {
 	g := l.Goals
 	if g.Keys && !hasJewelCell(l.Rows, "K") {
+		return false
+	}
+	if g.Treasure && !hasJewelCell(l.Rows, "T") {
 		return false
 	}
 	if g.Lanterns > 0 && !hasJewelMark(l.Rows, 'l') {
@@ -187,7 +191,7 @@ func (l JewelsLevel) hasGoal() bool {
 	if g.Frost && !l.frosted() {
 		return false
 	}
-	return g.Points > 0 || len(g.Collect) > 0 || g.Frost || g.Keys || g.Lanterns > 0 || g.Clear
+	return g.Points > 0 || len(g.Collect) > 0 || g.Frost || g.Keys || g.Lanterns > 0 || g.Treasure || g.Clear
 }
 
 func (l JewelsLevel) frosted() bool {

@@ -6,7 +6,7 @@ import { Slider } from '../../shared/ui/Slider';
 import { Toggle } from '../../shared/ui/Toggle';
 import { JEWELS } from '../core/cells.js';
 import { GoalSign } from '../game/Goals';
-import { cellPicture, icePicture } from '../game/pictures';
+import { cellPicture, featurePicture, icePicture } from '../game/pictures';
 import { fmt, t } from '../i18n';
 import { asLevel, asPuzzle, colsOf, isPuzzle, LEAST, LEAST_COLORS, MOST, recolor, resize, setGoals, type Draft } from './grid';
 import { MOST_FUSE } from './tools';
@@ -52,6 +52,7 @@ export function Settings(props: { level: Draft; onChange: (l: Draft) => void; on
         <Amount name={t('setLanterns')} value={goals().lanterns ?? 0} max={MOST_LANTERNS} onChange={(lanterns) => draw((d) => setGoals(d, { lanterns }))} onEnd={end} />
         <Switch name={t('setFrost')} picture={icePicture()} on={!!goals().frost} onChange={(frost) => props.onChange(setGoals(l(), { frost }))} />
         <Switch name={t('setKeys')} picture={cellPicture('K.')} on={!!goals().keys} onChange={(keys) => props.onChange(setGoals(l(), { keys }))} />
+        <Switch name={t('setTreasure')} picture={featurePicture('treasure')} on={!!goals().treasure} onChange={(treasure) => props.onChange(setGoals(l(), { treasure }))} />
       </Show>
       <h3>{t('board')}</h3>
       <Choice gold wide label={t('setMove')} value={l().turn ? 'turn' : 'swap'} options={[{ id: 'swap', name: t('how.swap') }, { id: 'turn', name: t('how.turn') }]}

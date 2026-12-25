@@ -10,6 +10,6 @@ test('both languages have the same words, and they replace none of the game’s'
 });
 test('every reason a level is not complete has its words', () => {
   const why = [...String(levelErrors).matchAll(/(?:push\(|return \[)'(\w+)'/g)].map((m) => `err.${m[1]}`);
-  expect(why).toHaveLength(8);
+  expect(why).toHaveLength(9);
   for (const key of why) expect(en).toHaveProperty([key]);
 });

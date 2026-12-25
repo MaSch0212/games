@@ -30,8 +30,8 @@ const { t } = createI18n({
     'flawless.title': 'Without a Scratch', 'flawless.text': 'Earn the Flawless badge on {n} levels.', 'flawless.text1': 'Earn the Flawless badge on a level.',
     'optimal.title': 'Sharp Eye', 'optimal.text': 'Earn the Optimal badge on {n} levels.', 'optimal.text1': 'Earn the Optimal badge on a level.',
     'spare.title': 'Plenty Left', 'spare.text': 'Win a level with {n} moves to spare.',
-    'ft.collect': 'Collector', 'ft.frost': 'Thaw', 'ft.chain': 'Unchained', 'ft.stone': 'Stonebreaker', 'ft.keys': 'Key Keeper', 'ft.fuse': 'Bomb Squad', 'ft.turn': 'Well Turned', 'ft.puzzle': 'Clean Table', 'ft.lantern': 'Night Watch',
-    'ftx.collect': 'Win {n} levels where jewels are collected.', 'ftx.frost': 'Win {n} levels with frost.', 'ftx.chain': 'Win {n} levels with chains.', 'ftx.stone': 'Win {n} levels with stones.', 'ftx.keys': 'Win {n} levels with keys.', 'ftx.fuse': 'Win {n} levels with fuses.', 'ftx.turn': 'Win {n} levels where jewels are turned.', 'ftx.puzzle': 'Win {n} puzzles.', 'ftx.lantern': 'Win {n} levels with lanterns.',
+    'ft.collect': 'Collector', 'ft.frost': 'Thaw', 'ft.chain': 'Unchained', 'ft.stone': 'Stonebreaker', 'ft.keys': 'Key Keeper', 'ft.fuse': 'Bomb Squad', 'ft.turn': 'Well Turned', 'ft.puzzle': 'Clean Table', 'ft.lantern': 'Night Watch', 'ft.treasure': 'Treasure Hunter',
+    'ftx.collect': 'Win {n} levels where jewels are collected.', 'ftx.frost': 'Win {n} levels with frost.', 'ftx.chain': 'Win {n} levels with chains.', 'ftx.stone': 'Win {n} levels with stones.', 'ftx.keys': 'Win {n} levels with keys.', 'ftx.fuse': 'Win {n} levels with fuses.', 'ftx.turn': 'Win {n} levels where jewels are turned.', 'ftx.puzzle': 'Win {n} puzzles.', 'ftx.lantern': 'Win {n} levels with lanterns.', 'ftx.treasure': 'Win {n} levels with treasure.',
     'cascade.title': 'One Thing Leads to Another', 'cascade.text': 'Make a cascade of {n} steps.',
     'sweep.title': 'Clean Sweep', 'sweep.text': 'Clear {n} jewels with a single move.',
     'maker.title': 'Goldsmith', 'maker.text': 'Make {n} special jewels.',
@@ -59,8 +59,8 @@ const { t } = createI18n({
     'flawless.title': 'Ohne Kratzer', 'flawless.text': 'Hole das Abzeichen Makellos in {n} Leveln.', 'flawless.text1': 'Hole das Abzeichen Makellos in einem Level.',
     'optimal.title': 'Scharfes Auge', 'optimal.text': 'Hole das Abzeichen Optimal in {n} Leveln.', 'optimal.text1': 'Hole das Abzeichen Optimal in einem Level.',
     'spare.title': 'Reichlich übrig', 'spare.text': 'Gewinne ein Level und behalte {n} Züge übrig.',
-    'ft.collect': 'Sammler', 'ft.frost': 'Tauwetter', 'ft.chain': 'Entfesselt', 'ft.stone': 'Steinbrecher', 'ft.keys': 'Schlüsselmeister', 'ft.fuse': 'Entschärft', 'ft.turn': 'Gut gedreht', 'ft.puzzle': 'Reiner Tisch', 'ft.lantern': 'Nachtwache',
-    'ftx.collect': 'Gewinne {n} Level, in denen Juwelen gesammelt werden.', 'ftx.frost': 'Gewinne {n} Level mit Frost.', 'ftx.chain': 'Gewinne {n} Level mit Ketten.', 'ftx.stone': 'Gewinne {n} Level mit Steinen.', 'ftx.keys': 'Gewinne {n} Level mit Schlüsseln.', 'ftx.fuse': 'Gewinne {n} Level mit Lunten.', 'ftx.turn': 'Gewinne {n} Level, in denen gedreht wird.', 'ftx.puzzle': 'Gewinne {n} Rätsel.', 'ftx.lantern': 'Gewinne {n} Level mit Laternen.',
+    'ft.collect': 'Sammler', 'ft.frost': 'Tauwetter', 'ft.chain': 'Entfesselt', 'ft.stone': 'Steinbrecher', 'ft.keys': 'Schlüsselmeister', 'ft.fuse': 'Entschärft', 'ft.turn': 'Gut gedreht', 'ft.puzzle': 'Reiner Tisch', 'ft.lantern': 'Nachtwache', 'ft.treasure': 'Schatzsucher',
+    'ftx.collect': 'Gewinne {n} Level, in denen Juwelen gesammelt werden.', 'ftx.frost': 'Gewinne {n} Level mit Frost.', 'ftx.chain': 'Gewinne {n} Level mit Ketten.', 'ftx.stone': 'Gewinne {n} Level mit Steinen.', 'ftx.keys': 'Gewinne {n} Level mit Schlüsseln.', 'ftx.fuse': 'Gewinne {n} Level mit Lunten.', 'ftx.turn': 'Gewinne {n} Level, in denen gedreht wird.', 'ftx.puzzle': 'Gewinne {n} Rätsel.', 'ftx.lantern': 'Gewinne {n} Level mit Laternen.', 'ftx.treasure': 'Gewinne {n} Level mit Schätzen.',
     'cascade.title': 'Eins führt zum anderen', 'cascade.text': 'Löse eine Kettenreaktion mit {n} Schritten aus.',
     'sweep.title': 'Großreinemachen', 'sweep.text': 'Räume mit einem Zug {n} Juwelen ab.',
     'maker.title': 'Goldschmied', 'maker.text': 'Erschaffe {n} besondere Juwelen.',
@@ -92,12 +92,12 @@ function def(s: Spec): Def {
     text: (n) => (n === 1 && t(s.name + '.text1') !== s.name + '.text1' ? t(s.name + '.text1') : t(s.name + '.text', { n: fmt(n) })),
   };
 }
-const ICONS: Record<string, string> = { collect: 'gem', frost: 'snowflake', chain: 'link', stone: 'mountain', keys: 'key-round', fuse: 'flame', turn: 'rotate-cw', puzzle: 'brain', lantern: 'lantern' };
+const ICONS: Record<string, string> = { collect: 'gem', frost: 'snowflake', chain: 'link', stone: 'mountain', keys: 'key-round', fuse: 'flame', turn: 'rotate-cw', puzzle: 'brain', lantern: 'lantern', treasure: 'chest' };
 
 export const DEFS: Def[] = [
   def({ name: 'first-line', group: 'progress', icon: 'gem', tiers: tiers(1) }),
-  def({ name: 'campaign', group: 'progress', icon: 'trophy', tiers: tiers(30, 100, 180) }),
-  def({ name: 'starry', group: 'progress', icon: 'star', tiers: tiers(30, 100, 180) }),
+  def({ name: 'campaign', group: 'progress', icon: 'trophy', tiers: tiers(30, 120, 220) }),
+  def({ name: 'starry', group: 'progress', icon: 'star', tiers: tiers(30, 120, 220) }),
   def({ name: 'master', group: 'progress', icon: 'medal', tiers: tiers(1, 15, 75) }),
 
   def({ name: 'flawless', group: 'skill', icon: 'badge-check', tiers: tiers(1, 50, 200) }),

@@ -37,6 +37,7 @@ test('erasing leaves a jewel of any kind, in a puzzle nothing', () => {
 test('a stroke that begins on the same thing goes one step on: chains, hits and layers', () => {
   expect([nextLevel('chain', cell('a.')), nextLevel('chain', cell('ax')), nextLevel('chain', cell('ay'))]).toEqual([1, 2, 1]);
   expect(['*.', 'S1', 'S2', 'S3'].map((c) => nextLevel('stone', cell(c)))).toEqual([1, 2, 3, 1]);
+  expect([nextLevel('treasure', cell('T1')), nextLevel('treasure', cell('S2')), put('treasure', 'a.', { level: 2 }).text]).toEqual([2, 1, 'T2']);
   expect([0, 1, 2].map((n) => nextLevel('frost', cell('a.', n)))).toEqual([1, 2, 1]);
   expect(nextLevel('ember', cell('ae'))).toBe(1);
   expect([put('chain', 'a.', { level: 2 }).text, put('stone', 'a.', { level: 3 }).text]).toEqual(['ay', 'S3']);

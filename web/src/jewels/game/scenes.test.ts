@@ -32,6 +32,7 @@ test('the scenes show what they are about', () => {
   expect(run('whirl').start.cells.some((c: number) => fuseOf(c))).toBe(true);
   expect(run('whirl').st.cells.some((c: number) => fuseOf(c))).toBe(false);
   expect(run('lantern').results.map((r) => r.state.lanterns)).toEqual([0, 0, 1]);
+  expect(run('treasure').results.map((r) => r.steps[0]!.found.length)).toEqual([0, 1]);
   const puzzle = run('puzzle');
   expect(isWon(puzzle.L, puzzle.st)).toBe(true);
 });

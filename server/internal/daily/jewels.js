@@ -233,15 +233,16 @@ var gen = (function(exports) {
 		};
 	}
 	var JEWELS = "abcdefg";
-	var TIME = 16384;
-	var cell = (color, kind = 0, holds = 0, fuse = 0, time = false) => color | kind << 3 | holds << 6 | fuse << 8 | (time ? TIME : 0);
+	var EXTRA = 16384;
+	var cell = (color, kind = 0, holds = 0, fuse = 0, extra = false) => color | kind << 3 | holds << 6 | fuse << 8 | (extra ? EXTRA : 0);
 	var colorOf = (v) => v > 0 ? v & 7 : 0;
 	var kindOf = (v) => v > 0 ? v >> 3 & 7 : 0;
 	/** Chains on a jewel, or the hits a stone still takes. */
 	var holdsOf = (v) => v > 0 ? v >> 6 & 3 : 0;
 	var fuseOf = (v) => v > 0 ? v >> 8 & 63 : 0;
-	var hasTime = (v) => v > 0 && (v & TIME) !== 0;
 	var isStone = (v) => kindOf(v) === 6;
+	var hasTime = (v) => v > 0 && !isStone(v) && (v & EXTRA) !== 0;
+	var hasTreasure = (v) => isStone(v) && (v & EXTRA) !== 0;
 	var isKey = (v) => kindOf(v) === 5;
 	var isLantern = (v) => kindOf(v) === 7;
 	var isSpecial = (v) => {
@@ -268,7 +269,7 @@ var gen = (function(exports) {
 		if (a === "_") return 0;
 		if (a === "P") return cell(0, 3);
 		if (a === "K") return cell(0, 5);
-		if (a === "S") return cell(0, 6, Math.min(3, Math.max(1, Number(b) || 1)));
+		if (a === "S" || a === "T") return cell(0, 6, Math.min(3, Math.max(1, Number(b) || 1)), 0, a === "T");
 		const color = JEWELS.indexOf(a) + 1;
 		if (!color && a !== "*") throw new Error(`Jewels: unknown cell "${s}"`);
 		if (b === ".") return cell(color);
@@ -284,7 +285,7 @@ var gen = (function(exports) {
 		const k = kindOf(v);
 		if (k === 3) return "P.";
 		if (k === 5) return "K.";
-		if (k === 6) return "S" + holdsOf(v);
+		if (k === 6) return (hasTreasure(v) ? "T" : "S") + holdsOf(v);
 		const a = colorOf(v) ? JEWELS[colorOf(v) - 1] : "*";
 		if (k) return a + {
 			[1]: "e",
@@ -499,6 +500,7 @@ var gen = (function(exports) {
 		hit: [],
 		thawed: [],
 		caught: [],
+		found: [],
 		fell: [],
 		spawned: [],
 		out: [],
@@ -580,6 +582,7 @@ var gen = (function(exports) {
 			const left = holdsOf(before[i]) - 1;
 			cells[i] = left > 0 ? withHolds(before[i], left) : 0;
 			(left > 0 ? step.hit : step.cleared).push(i);
+			if (left <= 0 && hasTreasure(before[i])) step.found.push(i);
 		}
 		for (const [i, v] of made) {
 			cells[i] = v;
@@ -588,7 +591,7 @@ var gen = (function(exports) {
 				cell: v
 			});
 		}
-		step.points += (step.cleared.length * 10 + step.caught.length * 50) * step.chain;
+		step.points += (step.cleared.length * 10 + step.caught.length * 50 + step.found.length * 250) * step.chain;
 	}
 	/** Everything falls as far as it can (over gaps too), keys at the bottom leave. */
 	function settle(L, st, step) {
@@ -894,6 +897,7 @@ var gen = (function(exports) {
 		if (g.frost) out.frost = st.frost.reduce((n, v) => n + (v > 0 ? 1 : 0), 0);
 		if (g.keys) out.keys = st.cells.reduce((n, v) => n + (isKey(v) ? 1 : 0), 0);
 		if (g.lanterns) out.lanterns = Math.max(0, g.lanterns - st.lanterns);
+		if (g.treasure) out.treasure = st.cells.reduce((n, v) => n + (hasTreasure(v) ? 1 : 0), 0);
 		if (g.clear) out.clear = st.cells.reduce((n, v) => n + (v > 0 ? 1 : 0), 0);
 		return out;
 	}
@@ -975,6 +979,9 @@ var gen = (function(exports) {
 			if (!step || step.rose.length || step.lit.length) return -3;
 			let sum = step.points / 40 + step.thawed.length * icy + step.hit.length + step.out.length * 8;
 			for (const i of step.cleared) sum += worth[i];
+			if (left.treasure) {
+				for (const i of [...step.hit, ...step.cleared]) if (hasTreasure(st.cells[i])) sum += 6;
+			}
 			return sum;
 		};
 	}
@@ -1109,7 +1116,8 @@ var gen = (function(exports) {
 		"fuse",
 		"turn",
 		"puzzle",
-		"lantern"
+		"lantern",
+		"treasure"
 	];
 	var MOST = 70;
 	var SHAPES = [
@@ -1148,6 +1156,11 @@ var gen = (function(exports) {
 		if (has("lantern")) {
 			put(tier > 3 ? 4 : 2, () => "*l", ([, y]) => y > 5);
 			goals.lanterns = Math.round((7 + randInt(rng, 0, 3)) * T.ask);
+		}
+		if (has("treasure")) {
+			put(tier > 3 ? 4 : 2, () => "T" + randInt(rng, tier > 1 ? 2 : 1, tier > 2 ? 3 : 2), ([, y]) => y > 5);
+			put(2 + tier * 2, () => "S" + randInt(rng, 1, tier > 2 ? 2 : 1), ([, y]) => y > 3);
+			goals.treasure = true;
 		}
 		let frost;
 		if (has("frost")) {

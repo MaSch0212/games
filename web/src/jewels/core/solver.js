@@ -1,6 +1,6 @@
 // Plays a level on its own: `solve` looks for a good way through (it sees the jewels to come, as the level's seed gives
 // them), `stroll` plays like somebody who takes what looks best now and does not see them.
-import { colorOf, fuseOf, isKey, isLantern, JEWELS } from './cells.js';
+import { colorOf, fuseOf, hasTreasure, holdsOf, isKey, isLantern, JEWELS } from './cells.js';
 import { doomed, finalScore, goalsLeft, initialState, isLost, isWon, movesOf, play } from './engine.js';
 
 /** How much is still missing, each goal from 1 (all of it) to 0. */
@@ -18,6 +18,10 @@ export function missing(L, st) {
     sum += way / Math.max(1, all);
   }
   if (g.lanterns) sum += left.lanterns / g.lanterns;
+  if (g.treasure) { // by the hits it still takes
+    const hits = (cells) => cells.reduce((n, v) => n + (hasTreasure(v) ? holdsOf(v) : 0), 0);
+    sum += hits(st.cells) / Math.max(1, hits(L.start));
+  }
   return sum;
 }
 /** Short fuses and high lanterns are to go first. */
@@ -104,6 +108,7 @@ function eye(L, st) {
     if (!step || step.rose.length || step.lit.length) return -3; // nothing lines up: the lanterns rise all the same
     let sum = step.points / 40 + step.thawed.length * icy + step.hit.length + step.out.length * 8;
     for (const i of step.cleared) sum += worth[i];
+    if (left.treasure) for (const i of [...step.hit, ...step.cleared]) if (hasTreasure(st.cells[i])) sum += 6;
     return sum;
   };
 }

@@ -2,7 +2,7 @@
 // its own silhouette and colour, so none needs its colour to be told apart. A gem is a polygon: its rim, the flat table in
 // the middle, and between them the facets, each as bright as it faces the light. The board, the help and the small
 // pictures all draw from here.
-import { AURORA, BEACON, chained, colorOf, EMBER, fuseOf, hasTime, holdsOf, isKey, isLantern, isStone, kindOf, PRISM } from '../core/cells.js';
+import { AURORA, BEACON, chained, colorOf, EMBER, fuseOf, hasTime, hasTreasure, holdsOf, isKey, isLantern, isStone, kindOf, PRISM } from '../core/cells.js';
 
 const TAU = Math.PI * 2;
 /** Light, base and dark tone of each jewel, a to g. */
@@ -158,9 +158,24 @@ export function paintIce(g, x, y, layers, color) {
 }
 
 /** Paints a cell around (0, 0) with a radius of 1. `spin`: the Prism's turn. */
+/** A golden brooch with a ruby. */
+function treasure(g) {
+  const gold = g.createLinearGradient(-0.5, -0.7, 0.5, 0.7);
+  gold.addColorStop(0, '#fff3b0'); gold.addColorStop(0.45, '#ffc233'); gold.addColorStop(1, '#a85f07');
+  g.fillStyle = gold; g.strokeStyle = '#6b3a04'; g.lineWidth = 0.06; g.lineJoin = 'round';
+  g.beginPath(); round(16, (k) => (k % 2 ? 0.56 : 0.72)).forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); g.fill(); g.stroke();
+  g.save(); g.scale(0.4, 0.4); gem(g, RIMS[7], () => TONES[1]); g.restore();
+  glint(g, -0.36, -0.4, 0.26, 0.95);
+}
 export function paintCell(g, v, spin = 0) {
   const kind = kindOf(v);
-  if (isStone(v)) { stone(g, holdsOf(v)); return; }
+  if (isStone(v)) {
+    const hits = holdsOf(v);
+    if (hits) stone(g, hits);
+    // small in its stone, so the cracks are seen; without a hit left it is the treasure alone
+    if (hasTreasure(v)) { g.save(); if (hits) g.scale(0.66, 0.66); treasure(g); g.restore(); }
+    return;
+  }
   if (isKey(v)) { key(g); return; }
   if (kind === PRISM) { prism(g, spin); return; }
   if (!colorOf(v)) return;

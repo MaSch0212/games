@@ -132,7 +132,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     end() { const was = cells.slice(); for (const [a, b] of pairs) cells[b] = was[a]; },
   });
   function clearing(step) {
-    const gone = new Set(step.cleared), made = new Map(step.made.map((m) => [m.at, m.cell])), hit = new Set(step.hit);
+    const gone = new Set(step.cleared), made = new Map(step.made.map((m) => [m.at, m.cell])), hit = new Set(step.hit), found = new Set(step.found);
     return {
       clears: true, dur: step.fired.length ? FIRE_MS : CLEAR_MS,
       start() {
@@ -143,16 +143,17 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         if (step.thawed.length) sound('bounce', { rate: 1.7, gain: 0.7, delay: 0.05 });
         if (step.time) sound('star', { delay: 0.1 });
         if (step.caught.length) sound('bonus', { rate: 1.45, gain: 0.8, delay: 0.06 });
+        if (step.found.length) { sound('star', { rate: 0.8, delay: 0.06 }); cheer(); }
         if (step.points) {
           const n = step.cleared.length || 1, [x, y] = step.cleared.reduce(([a, b], i) => { const [c, d] = mid(i); return [a + c / n, b + d / n]; }, [0, 0]);
-          floats.push({ text: `+${step.points * times}`, points: step.points * times, x: x || TW / 2, y: y || TH / 2, t0: performance.now(), big: step.chain > 2 || step.fired.length > 0 });
+          floats.push({ text: `+${step.points * times}`, points: step.points * times, x: x || TW / 2, y: y || TH / 2, t0: performance.now(), big: step.chain > 2 || step.fired.length > 0 || step.found.length > 0 });
           pim.look = step.cleared[0] ?? null;
         }
         if (step.time) floats.push({ text: `+${(step.time * TIME_JEWEL_MS) / 1000} s`, x: TW / 2, y: EDGE + 0.9, t0: performance.now(), big: true });
         if (step.chain >= 3 || step.fired.length) cheer();
         if (!reducedMotion) for (const i of step.cleared.slice(0, 24)) for (let k = 0; k < 4; k++) {
           const [x, y] = mid(i), a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2;
-          sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, t0: performance.now(), dur: 380 + Math.random() * 200, color: TONES[cells[i] & 7]?.[0] ?? '#cfd6e6' });
+          sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, t0: performance.now(), dur: 380 + Math.random() * 200, color: TONES[cells[i] & 7]?.[0] ?? (found.has(i) ? '#ffcf4d' : '#cfd6e6') });
         }
       },
       draw(k) {
@@ -161,6 +162,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         for (const i of hit) { const [x, y] = mid(i); jewel(cells[i], x + Math.sin(k * Math.PI * 5) * 0.05 * (1 - k), y); }
         for (const [i, v] of made) jewel(v, ...mid(i), k < 0.6 ? 0.5 + k * 1.2 : 1.22 - (k - 0.6) * 0.55);
         for (const f of step.fired) blaze(f, k);
+        for (const i of found) { const [x, y] = mid(i); jewel(withHolds(cells[i], 0), x, y - k * 0.7, 1 + k * 0.4, 1 - Math.max(0, k - 0.6) * 2.5); }
       },
       end() {
         for (const i of step.thawed) if (frost[i]) frost[i]--;

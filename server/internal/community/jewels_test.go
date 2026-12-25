@@ -33,6 +33,7 @@ func TestJewelsBoards(t *testing.T) {
 		},
 		"no goal yet": func(l *JewelsLevel) { l.Goals = JewelsGoals{} },
 		"lanterns":    func(l *JewelsLevel) { l.Rows[1], l.Goals = "bl*lS2__", JewelsGoals{Lanterns: 9} },
+		"treasure":    func(l *JewelsLevel) { l.Rows[1], l.Goals = "beP.T2__", JewelsGoals{Treasure: true} },
 	} {
 		l := jewelsLevelOK(levelA)
 		if change(&l); !l.valid() {
@@ -157,6 +158,7 @@ func TestJewelsPublish(t *testing.T) {
 		"no goal":                    func(l *JewelsLevel) { l.Goals = JewelsGoals{} },
 		"keys to drop but none":      func(l *JewelsLevel) { l.Rows[0] = "a.*xa.##" },
 		"lanterns to catch but none": func(l *JewelsLevel) { l.Goals.Lanterns = 5 },
+		"treasure to find but none":  func(l *JewelsLevel) { l.Goals.Treasure = true },
 		"frost to clear but none":    func(l *JewelsLevel) { l.Frost = nil },
 		"frost only where no cell":   func(l *JewelsLevel) { l.Frost = []string{"0001", "0000", "0000"} },
 	} {
