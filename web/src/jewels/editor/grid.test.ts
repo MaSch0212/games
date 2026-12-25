@@ -26,7 +26,7 @@ test('with fewer kinds of jewels the others become any, and are not collected', 
 });
 
 test('a puzzle has only jewels one can see, no special ones and no other goal', () => {
-  expect(asPuzzle({ ...draft, rows: ['al*lT2'], frost: undefined }).rows).toEqual(['a.__S2']);
+  expect(asPuzzle({ ...draft, rows: ['al*lT2aT'], frost: undefined }).rows).toEqual(['a.__S2aT']);
   const p = asPuzzle(draft);
   expect(p).toEqual({ rows: ['a.__##', 'g.__S2', '__b.K.'], colors: 7, seed: 5, goals: { clear: true } });
   const l = asLevel(p);
