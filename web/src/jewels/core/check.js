@@ -1,7 +1,7 @@
 // Checks a level built in the editor (the Workshop): whether it can be played at all, then how the players of the
 // generator (solver.js stroll) do on it, which gives its moves, par and star lines as for the campaign's levels. Its
 // difficulty follows from them. A puzzle's shortest way is searched for instead, and is exact.
-import { chained, colorOf, EMPTY, fuseOf, GAP, holdsOf, isKey, isLantern, isSpecial, isStone } from './cells.js';
+import { chained, colorOf, EMPTY, fuseOf, GAP, hasTreasure, holdsOf, isKey, isLantern, isSpecial, isStone } from './cells.js';
 import { initialState, linesAt, loadLevel } from './engine.js';
 import { FEATURES, outcome, PLAYERS, PUZZLE_STARS, TIERS } from './generator.js';
 import { makeRng } from './random.js';
@@ -13,16 +13,17 @@ export const MOST_MOVES = 100;
 const MIDDLE = [14, 21, 27, 40];
 
 /**
- * What stops a level from being played, as message keys: 'empty' (no jewel), 'goal' (none), 'keys', 'lanterns' and 'frost' (the
- * goal without any on the board), 'line' (jewels in a line before the first move), and in a puzzle 'floating' (jewels over an
+ * What stops a level from being played, as message keys: 'empty' (no jewel), 'goal' (none), 'keys', 'lanterns', 'treasure' and
+ * 'frost' (the goal without any on the board), 'line' (jewels in a line before the first move), and in a puzzle 'floating' (jewels over an
  * empty cell) and 'specials' (special jewels and lanterns: solvePuzzle does not know them).
  */
 export function levelErrors(level) {
   const L = loadLevel(level), g = L.goals, errors = [];
   if (!L.open.length && !L.start.some((v) => colorOf(v) || isSpecial(v))) return ['empty'];
-  if (!g.points && !Object.keys(g.collect ?? {}).length && !g.frost && !g.keys && !g.lanterns && !g.clear) errors.push('goal');
+  if (!g.points && !Object.keys(g.collect ?? {}).length && !g.frost && !g.keys && !g.lanterns && !g.treasure && !g.clear) errors.push('goal');
   if (g.keys && !L.start.some(isKey)) errors.push('keys');
   if (g.lanterns && !L.lanterns) errors.push('lanterns');
+  if (g.treasure && !L.start.some(hasTreasure)) errors.push('treasure');
   if (g.frost && !L.frost.some(Boolean)) errors.push('frost');
   if (linesAt(L, L.start).length) errors.push('line');
   if (g.clear) {
@@ -36,7 +37,7 @@ export function levelErrors(level) {
 
 function featuresOf(L) {
   const some = (is) => L.start.some((v) => is(v)), g = L.goals;
-  const has = { collect: !!g.collect, frost: L.frost.some(Boolean), chain: some(chained), stone: some(isStone), keys: some(isKey), fuse: some(fuseOf), turn: L.turn, puzzle: !!g.clear, lantern: some(isLantern) };
+  const has = { collect: !!g.collect, frost: L.frost.some(Boolean), chain: some(chained), stone: some((v) => isStone(v) && !hasTreasure(v)), keys: some(isKey), fuse: some(fuseOf), turn: L.turn, puzzle: !!g.clear, lantern: some(isLantern), treasure: some(hasTreasure) };
   return FEATURES.filter((f) => has[f]);
 }
 

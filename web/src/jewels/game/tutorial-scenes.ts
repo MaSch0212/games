@@ -27,6 +27,7 @@ export const SCENES: Record<string, Scene> = {
   rush: { rows: with_({ 2: '*.*.*.*t*.*.' }), seed: 5, moves: [swap(2, 3)] },
   whirl: { rows: with_({ 2: '*.*.*C*.*.*.' }), turn: true, seed: 4, moves: [turn(20)] },
   lantern: { rows: with_({ 4: '*.*.*l*.*.*.' }), seed: 2, moves: [swap(11, 17), swap(21, 22), swap(7, 13)] },
+  treasure: { rows: with_({ 3: '*.*.T2*.*.*.' }), seed: 5, moves: [swap(14, 15), swap(26, 27)] },
   puzzle: { rows: ['____b.______', '____a.a.b.__', 'a.a.b.a.a.__'], seed: 1, goals: { clear: true }, moves: [swap(10, 16), swap(14, 15)] },
 };
 

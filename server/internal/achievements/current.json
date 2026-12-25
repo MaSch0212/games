@@ -122,6 +122,7 @@
   "jewels.ft-lantern": ["bronze", "silver", "gold"],
   "jewels.ft-puzzle": ["bronze", "silver", "gold"],
   "jewels.ft-stone": ["bronze", "silver", "gold"],
+  "jewels.ft-treasure": ["bronze", "silver", "gold"],
   "jewels.ft-turn": ["bronze", "silver", "gold"],
   "jewels.lanterns": ["bronze", "silver", "gold"],
   "jewels.maker": ["bronze", "silver", "gold"],

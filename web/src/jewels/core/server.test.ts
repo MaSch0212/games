@@ -37,9 +37,9 @@ it('a level is not won by its first move', () => {
   expect(movesOf(L, st).some((m) => isWon(L, (play(L, st, m) as Any).state))).toBe(false);
 });
 describe('the campaign', () => {
-  it('has 210 slots, each feature alone before it is mixed', () => {
+  it('has 240 slots, each feature alone before it is mixed', () => {
     const slots = campaignSlots();
-    expect(slots).toHaveLength(210);
+    expect(slots).toHaveLength(240);
     for (const f of CHAPTERS.slice(1)) expect(slots.find((s) => s.features.includes(f))!.features).toEqual([f]);
   });
 });

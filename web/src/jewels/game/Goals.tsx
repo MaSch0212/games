@@ -4,7 +4,7 @@ import { Icon } from '../../shared/Icon';
 import { goalsLeft, type loadLevel } from '../core/engine.js';
 import { fmt, t } from '../i18n';
 import type { Goals as Asked } from '../levels';
-import { cellPicture, icePicture } from './pictures';
+import { cellPicture, featurePicture, icePicture } from './pictures';
 import './goals.css';
 
 type Goal = { id: string; asks: string; left: number; says: string; sign: { picture?: string; icon?: string } };
@@ -21,6 +21,7 @@ export function goalsOf(L: ReturnType<typeof loadLevel>, st: State): Goal[] {
   if (asked.frost) goal('frost', t('goal.frost'), left.frost!, { picture: icePicture() });
   if (asked.keys) goal('keys', t('goal.keys'), left.keys!, { picture: cellPicture('K.') });
   if (asked.lanterns) goal('lanterns', t('goal.lanterns', { n: asked.lanterns }), left.lanterns!, { picture: cellPicture('bl') });
+  if (asked.treasure) goal('treasure', t('goal.treasure'), left.treasure!, { picture: featurePicture('treasure') });
   if (asked.clear) goal('clear', t('goal.clear'), left.clear!, { icon: 'gem' });
   return out;
 }

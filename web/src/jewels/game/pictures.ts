@@ -36,6 +36,7 @@ export const featurePicture = (id: string): string => {
     case 'keys': return picture('keys', (g) => paintCell(g, cell(0, KEY)));
     case 'fuse': return cellPicture('bE');
     case 'lantern': return cellPicture('bl');
+    case 'treasure': return picture('treasure', (g) => paintCell(g, cell(0, STONE, 0, 0, true)));
     case 'turn': return picture('turn', (g) => { [[-0.52, -0.52, 1], [0.52, -0.52, 5], [0.52, 0.52, 3], [-0.52, 0.52, 2]].forEach(([x, y, c]) => small(g, cell(c!), x!, y!, 0.5)); });
     case 'puzzle': return picture('puzzle', (g) => { [[-0.62, 0.45], [0, -0.45], [0.62, 0.45]].forEach(([x, y]) => small(g, cell(6), x!, y!, 0.54)); });
     case 'collect': return picture('collect', (g) => { [[-0.45, 0.25, 4], [0.45, 0.25, 2], [0, -0.35, 1]].forEach(([x, y, c]) => small(g, cell(c!), x!, y!, 0.62)); });

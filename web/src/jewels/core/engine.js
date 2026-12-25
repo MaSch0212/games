@@ -3,11 +3,11 @@
 // `play` works out a whole move at once and returns it as steps, one for each time something is cleared and falls; the
 // renderer only shows them. Nothing here draws a random number of its own: new jewels come from the state's generator,
 // so the same moves on the same level always give the same board (undo is exact, a solution can be replayed).
-import { AURORA, BEACON, cell, chained, colorOf, COLORS, EMBER, EMPTY, fuseOf, GAP, hasTime, holdsOf, isKey, isLantern, isSpecial, isStone, JEWELS, kindOf, LANTERN, movable, parseCell, PLAIN, PRISM, withColor, withFuse, withHolds, withKind } from './cells.js';
+import { AURORA, BEACON, cell, chained, colorOf, COLORS, EMBER, EMPTY, fuseOf, GAP, hasTime, hasTreasure, holdsOf, isKey, isLantern, isSpecial, isStone, JEWELS, kindOf, LANTERN, movable, parseCell, PLAIN, PRISM, withColor, withFuse, withHolds, withKind } from './cells.js';
 import { draw } from './random.js';
 
-/** Points: a jewel cleared (times the step of the cascade), making a special jewel (by its kind), a lantern caught, a move left at the end. */
-export const JEWEL_POINTS = 10, MADE_POINTS = [0, 20, 40, 60, 100], LANTERN_POINTS = 50, MOVE_BONUS = 100;
+/** Points: a jewel cleared (times the step of the cascade), making a special jewel (by its kind), a lantern caught, a treasure found, a move left at the end. */
+export const JEWEL_POINTS = 10, MADE_POINTS = [0, 20, 40, 60, 100], LANTERN_POINTS = 50, TREASURE_POINTS = 250, MOVE_BONUS = 100;
 /** Steps after which a cascade is brought to an end. */
 export const MAX_STEPS = 60;
 
@@ -130,7 +130,7 @@ function together(L, cells, a, b) {
 }
 
 const copy = (st) => ({ ...st, cells: st.cells.slice(), frost: st.frost.slice(), collected: st.collected.slice() });
-const newStep = (chain) => ({ cleared: [], fired: [], made: [], hit: [], thawed: [], caught: [], fell: [], spawned: [], out: [], rose: [], away: [], lit: [], points: 0, time: 0, chain });
+const newStep = (chain) => ({ cleared: [], fired: [], made: [], hit: [], thawed: [], caught: [], found: [], fell: [], spawned: [], out: [], rose: [], away: [], lit: [], points: 0, time: 0, chain });
 
 /**
  * Clears `area` (set off by special jewels) and the groups, with every special jewel they reach. `at`: the cells the
@@ -176,9 +176,10 @@ function clear(L, st, step, groups, area, at, spent = []) {
     const left = holdsOf(before[i]) - 1;
     cells[i] = left > 0 ? withHolds(before[i], left) : EMPTY;
     (left > 0 ? step.hit : step.cleared).push(i);
+    if (left <= 0 && hasTreasure(before[i])) step.found.push(i);
   }
   for (const [i, v] of made) { cells[i] = v; step.made.push({ at: i, cell: v }); }
-  step.points += (step.cleared.length * JEWEL_POINTS + step.caught.length * LANTERN_POINTS) * step.chain;
+  step.points += (step.cleared.length * JEWEL_POINTS + step.caught.length * LANTERN_POINTS + step.found.length * TREASURE_POINTS) * step.chain;
 }
 
 /** Everything falls as far as it can (over gaps too), keys at the bottom leave. */
@@ -410,6 +411,7 @@ export function goalsLeft(L, st) {
   if (g.frost) out.frost = st.frost.reduce((n, v) => n + (v > 0 ? 1 : 0), 0);
   if (g.keys) out.keys = st.cells.reduce((n, v) => n + (isKey(v) ? 1 : 0), 0);
   if (g.lanterns) out.lanterns = Math.max(0, g.lanterns - st.lanterns);
+  if (g.treasure) out.treasure = st.cells.reduce((n, v) => n + (hasTreasure(v) ? 1 : 0), 0);
   if (g.clear) out.clear = st.cells.reduce((n, v) => n + (v > 0 ? 1 : 0), 0);
   return out;
 }

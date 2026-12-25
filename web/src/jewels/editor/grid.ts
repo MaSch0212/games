@@ -52,9 +52,9 @@ export function recolor(d: Draft, colors: number): Draft {
 
 export const setGoals = (d: Draft, goals: Goals): Draft => copyLayout({ ...d, goals: { ...d.goals, ...goals } });
 
-/** To be cleared, without refill: only jewels one can see, no special ones, no lanterns, no frost. */
+/** To be cleared, without refill: only jewels one can see, no special ones, no lanterns or treasures, no frost. */
 export function asPuzzle(d: Draft): Draft {
-  const text = (t: string) => (t[0] === '*' || t[0] === 'P' ? '__' : t.replace(/^([a-g])[ebul]$/, '$1.'));
+  const text = (t: string) => (t[0] === '*' || t[0] === 'P' ? '__' : t.replace(/^([a-g])[ebul]$/, '$1.').replace('T', 'S'));
   return { ...mapCells(d, (c) => ({ text: text(c.text), frost: 0 })), colors: JEWELS.length, goals: { clear: true } };
 }
 export const asLevel = (d: Draft): Draft => recolor({ ...mapCells(d, (c) => (c.text === '__' ? { ...c, text: '*.' } : c)), goals: { points: POINTS } }, COLORS);

@@ -11,6 +11,7 @@ export const STEP_SOUNDS: Record<string, Rule> = {
   hit: { sfx: 'click', note: 'a chain opens, a stone cracks' },
   thawed: { sfx: 'bounce', note: 'high and soft: frost melts' },
   caught: { sfx: 'bonus', note: 'high: a lantern is caught' },
+  found: { sfx: 'star', note: 'low: a treasure is dug up' },
   fell: { sfx: 'land', note: 'soft, as the jewels come to rest' },
   spawned: { silent: 'new jewels: they land with those that fell' },
   out: { sfx: 'bonus', note: 'a key has reached the bottom' },
