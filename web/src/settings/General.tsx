@@ -4,7 +4,7 @@ import { tr } from '../crates/i18n';
 import { testing } from '../crates/state/testing';
 import { HOLIDAY_ICON, HOLIDAYS, holidaysOn, previewHoliday, previewShown, setHolidaysOn, type Preview } from '../shared/holiday';
 import { chosenLang, LANGUAGES, setLang } from '../shared/i18n';
-import { dpadShown, leftHanded, setDpadShown, setLeftHanded } from '../shared/prefs';
+import { colourShapes, dpadShown, leftHanded, setColourShapes, setDpadShown, setLeftHanded } from '../shared/prefs';
 import { chosenTheme, setTheme, type Theme } from '../shared/theme';
 import { Choice } from '../shared/ui/Choice';
 import { Toggle } from '../shared/ui/Toggle';
@@ -47,6 +47,7 @@ export function General(props: { sure: () => Promise<boolean> }) {
         <Part icon="sun-moon" title={t('look')}>
           <Choice label={t('look')} gold wide value={chosenTheme() ?? 'device'} onChange={(v) => setTheme(v === 'device' ? null : (v as Theme))}
             options={[{ id: 'device', name: t('device'), icon: 'monitor-smartphone' }, { id: 'light', name: t('light'), icon: 'sun-moon' }, { id: 'dark', name: t('dark'), icon: 'moon' }]} />
+          <Row title={t('shapes')} text={t('shapesText')}><Toggle label={t('shapes')} on={colourShapes()} onChange={setColourShapes} /></Row>
           <Row title={t('holidays')} text={t('holidaysText')}><Toggle label={t('holidays')} on={holidaysOn()} onChange={setHolidaysOn} /></Row>
           <Show when={testing()}>
             <Row title={t('preview')} text={t('previewText')}>

@@ -538,6 +538,9 @@ Jewels dresses up only the board's frame and Pim's ledge, never a jewel), the pa
 (at most 30 frames a second, nothing drawn on days without a holiday, a still picture with reduced motion). Players
 switch it all off in the settings ("Holiday decorations").
 
+The settings also have "Shapes on colours" (off at first, `colourShapes` in `web/src/shared/prefs.ts`): a shape on every
+colour of Bubbles and Escape, for players who cannot tell the colours apart. A new game that needs colours follows it.
+
 - **Holiday levels**: the big holidays (at least 14 days each) get 24 levels, Valentine's Day and April Fools' Day 4, a
   quarter each Medium, Hard, Expert and Master in that order (so everyone can solve at least half; the Advent calendar
   builds up to Christmas); the same for everyone, made by the server (`web/src/crates/core/holidays.js`, run with Node
@@ -842,7 +845,8 @@ The editor (`/jewels/editor`, `web/src/jewels/editor/`) checks every change in a
 A block puzzle: drag every coloured block off the field through an exit of its own colour. A block goes along any free
 way, round corners too, and stays where it is let go; one drag is one move, however long. There is no clock, and undo is
 free and unlimited. Stars and badges are Crates' (three stars within 20 % of par, two within 60 %; Flawless, Optimal);
-par is the fewest moves there are, proven by the solver. The rules of every extra and why the game is as it is:
+par is the fewest moves there are, proven by the solver. The frame and the floor are drawn as Crates' walls and floor
+(`game/paint.ts`). On a holiday only Pim dresses up on the board: anything on the frame would look like a gate. The rules of every extra and why the game is as it is:
 `docs/superpowers/specs/2026-12-25-escape-design.md`.
 
 `core/` is plain JavaScript like the other games' (`tools/escape/*.mjs` import it without a build):

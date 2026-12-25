@@ -1,14 +1,12 @@
 // Escape's board on a canvas. The field and its gates lie in a layer that is drawn again only when something on it
 // changes; frames run only while something moves, else the canvas rests. Pim (pim.ts) has a canvas of his own over it: while
 // he only breathes, his alone is drawn, IDLE_FPS times a second. Without him the holiday background then keeps its own time.
-import { holiday, now as today } from '../../shared/holiday';
 import { boardFrame } from '../../shared/frames';
 import { calm } from '../../shared/motion';
 import { createTape, REWIND_MS } from '../../shared/tape';
 import { onThemeChange, theme } from '../../shared/theme';
 import { DX, DY } from '../core/board.js';
 import type { Board, Happened, Move, State } from '../core/types';
-import { decorate } from './festive';
 import { boundsOf, drawBlock, drawExit, drawField, TONES, viewOf, WOOD, type View, type ViewBlock } from './paint';
 import { createPim, type PimMood } from './pim';
 
@@ -25,8 +23,8 @@ type Leaving = { block: ViewBlock; exit: number; dir: number; t0: number; ms: nu
 type Opening = { block: ViewBlock; t0: number };
 type Bit = { x: number; y: number; vx: number; vy: number; tone: readonly string[]; t0: number; ms: number; r: number };
 
-/** `max`: the largest a cell gets, px; `plain`: without a holiday's looks (the help's scenes); `pim`: the canvas for Pim (none: he is not there). */
-export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { max = MAX_TILE, plain = false, pim: pimCanvas }: { max?: number; plain?: boolean; pim?: HTMLCanvasElement } = {}) {
+/** `max`: the largest a cell gets, px; `pim`: the canvas for Pim (none: he is not there). */
+export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { max = MAX_TILE, pim: pimCanvas }: { max?: number; pim?: HTMLCanvasElement } = {}) {
   const ctx = canvas.getContext('2d'), pim = pimCanvas && createPim();
   let B: Board, S: State, view: View, tile = 40, box = { x: 0, y: 0, w: 1, h: 1 }, layer: HTMLCanvasElement | null = null, raf = 0, idle: ReturnType<typeof setTimeout> | undefined, stale = true;
   let held: { b: number; at: () => [number, number]; exits: () => number[] } | null = null, shown: [number, number] | null = null;
@@ -68,7 +66,6 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     const g = layer.getContext('2d')!;
     place(g);
     drawField(g, view, tile);
-    if (!plain) decorate(g, view, tile, holiday(), today());
     return layer;
   }
   const place = (g: CanvasRenderingContext2D) => { const dpr = pixelRatio(); g.setTransform(dpr, 0, 0, dpr, -box.x * tile * dpr, -box.y * tile * dpr); };
@@ -293,7 +290,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       view.blocks.forEach((b, i) => b?.cells.forEach((c) => { const dx = Math.max(0, (c % B.W) - cx, cx - (c % B.W) - 1), dy = Math.max(0, Math.floor(c / B.W) - cy, cy - Math.floor(c / B.W) - 1), d = Math.hypot(dx, dy); if (d < near) { near = d; best = i; } }));
       return best;
     },
-    /** Draws again: a holiday's looks went on or off, or Pim wears something else. */
+    /** Draws again: Pim wears something else, or the shapes on the colours went on or off. */
     dress() { layer = null; wake(); },
     destroy() { ro?.disconnect(); offTheme(); document.removeEventListener('visibilitychange', awake); cancelAnimationFrame(raf); clearTimeout(idle); },
   };

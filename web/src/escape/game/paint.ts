@@ -1,7 +1,10 @@
 // Canvas drawing of an Escape board: the field in its frame, the exits as gates in it, mats and paint on the floor, and the
 // blocks with what is on them. Shared by the board in play, the editor, the small pictures and the help's scenes.
 //
-// Each colour has a sign of its own, on its blocks, gates, mats and paint, so nothing depends on seeing colours alone.
+// The frame and the floor are Crates' walls and floor: stone lit from above, with a front side below each edge. Each colour
+// has a shape of its own (its sign), on its blocks, gates, mats and paint, for players who turn that on in the settings.
+import { aside, drawFloor, drawWallShadow, room, W_DOWN, W_LEFT, W_RIGHT, W_UP } from '../../crates/game/paint.js';
+import { colourShapes } from '../../shared/prefs';
 import { theme } from '../../shared/theme';
 import { DX, DY, isFloor, PLAIN_EXIT, readExit, readKind } from '../core/board.js';
 import { burnt, colorOf, exitColor, exitOpen, iceLeft, keysLeft, lockedNow } from '../core/play.js';
@@ -20,10 +23,10 @@ export const WOOD = ['#dcae70', '#bd8a50', '#976536', '#55361a'] as const;
 const INK = '#1b2130', ICE_INK = '#1c5f94';
 const sheet = () => (theme() === 'dark' ? 'rgba(190,228,255,.62)' : 'rgba(214,240,255,.74)');
 const LOOK = {
-  dark: { wall: '#3b4562', wallTop: '#4d5980', wallEdge: '#141823', floor: '#1d2232', floor2: '#232940', line: 'rgba(255,255,255,.035)', shadow: 'rgba(0,0,0,.42)', shut: '#262c3e' },
-  light: { wall: '#a9b5cd', wallTop: '#c3cde0', wallEdge: '#7886a3', floor: '#e9edf6', floor2: '#dfe5f1', line: 'rgba(27,33,48,.05)', shadow: 'rgba(40,52,84,.28)', shut: '#8a96b0' },
+  dark: { slatEdge: '#141823', shadow: 'rgba(0,0,0,.42)', shut: '#262c3e' },
+  light: { slatEdge: '#7886a3', shadow: 'rgba(40,52,84,.28)', shut: '#8a96b0' },
 };
-export const look = () => LOOK[theme()];
+const look = () => LOOK[theme()];
 
 export type ViewBlock = { cells: number[]; color: number; inner: number; ice: number; fuse: number; crate: number; axis: string; key: boolean; lock: boolean; hot?: boolean };
 /** `seal`: what keeps it shut until `left` more blocks (keys, for a lock) have left. */
@@ -71,13 +74,13 @@ export function viewOfLayout(l: Layout): View {
   return { W, H, floor, mat: Array.from({ length: n }, (_, c) => code(c, 97, 103)), paint: Array.from({ length: n }, (_, c) => code(c, 116, 122)), exits, blocks };
 }
 
-/** The part of the grid that is shown: the floor with half a cell and a bit for the frame. */
-export const RIM = 0.62;
+/** In cells: how wide the frame is, how high its front side, and the part of the grid that is shown round the floor (`FOOT`: more below, for the front side and its shadow). */
+const FRAME = 0.5, LIP = 0.2, RIM = 0.62, FOOT = 0.17;
 export function boundsOf(v: Pick<View, 'W' | 'H' | 'floor'>) {
   let x0 = v.W, y0 = v.H, x1 = 0, y1 = 0;
   for (let c = 0; c < v.W * v.H; c++) if (v.floor[c]) { const x = c % v.W, y = (c / v.W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1); }
   if (x1 <= x0) { x0 = y0 = 0; x1 = v.W; y1 = v.H; }
-  return { x: x0 - RIM, y: y0 - RIM, w: x1 - x0 + 2 * RIM, h: y1 - y0 + 2 * RIM };
+  return { x: x0 - RIM, y: y0 - RIM, w: x1 - x0 + 2 * RIM, h: y1 - y0 + 2 * RIM + FOOT };
 }
 
 /** A corner of an outline, in cells, and the direction its next edge runs in (clockwise, the inside to its right). */
@@ -128,10 +131,11 @@ export function outline(ctx: Ctx, cells: Iterable<number>, W: number, t: number,
   }
 }
 
-/** A colour's sign, `s` px across, as a path round (x, y). */
-export function sign(ctx: Ctx, color: number, x: number, y: number, s: number) {
+/** A colour's sign, `s` px across, as a path round (x, y); an empty path while the shapes are off. */
+function sign(ctx: Ctx, color: number, x: number, y: number, s: number) {
   const h = s / 2, poly = (n: number, turn: number, inner = 1) => { for (let i = 0; i < n; i++) { const a = (i / n) * 2 * Math.PI + turn, q = i % 2 ? inner : 1; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * h * q, y + Math.sin(a) * h * q); } ctx.closePath(); };
   ctx.beginPath();
+  if (!colourShapes()) return;
   switch (color) {
     case 1: ctx.moveTo(x, y + h * 0.95); ctx.bezierCurveTo(x - h * 1.7, y - h * 0.2, x - h * 0.75, y - h * 1.35, x, y - h * 0.4); ctx.bezierCurveTo(x + h * 0.75, y - h * 1.35, x + h * 1.7, y - h * 0.2, x, y + h * 0.95); ctx.closePath(); break;
     case 2: ctx.arc(x, y, h * 0.86, 0, 2 * Math.PI); break;
@@ -155,27 +159,59 @@ export function solidOf(v: Pick<View, 'W' | 'H' | 'floor'>): number[] {
 
 /** The floor in its frame, with mats and paint. (0, 0) is the grid's corner. */
 export function drawField(ctx: Ctx, v: View, t: number) {
-  const L = look(), n = v.W * v.H, floor: number[] = [];
+  const { W, H } = v, R = room(), n = W * H, floor: number[] = [];
   for (let c = 0; c < n; c++) if (v.floor[c]) floor.push(c);
   if (!floor.length) return;
-  const solid = solidOf(v), rim = 0.46 * t, shape = (cells: number[], dy: number, inset: number, r: number, fill: string | CanvasGradient) => { ctx.save(); ctx.translate(0, dy); ctx.beginPath(); outline(ctx, cells, v.W, t, inset, r); ctx.fillStyle = fill; ctx.fill(); ctx.restore(); };
-  shape(solid, 0.13 * t, -rim, 0.42 * t, L.wallEdge);
-  shape(solid, 0, -rim, 0.42 * t, L.wallTop);
-  shape(solid, 0, -rim + 0.07 * t, 0.36 * t, L.wall);
-  shape(floor, 0, -0.05 * t, 0.2 * t, L.wallEdge);
-  shape(floor, 0.06 * t, -0.03 * t, 0.17 * t, L.floor);
-  ctx.save();
-  ctx.beginPath();
-  outline(ctx, floor, v.W, t, 0, 0.14 * t);
-  ctx.clip();
-  for (const c of floor) {
-    const x = (c % v.W) * t, y = Math.floor(c / v.W) * t;
-    ctx.fillStyle = (c % v.W + Math.floor(c / v.W)) % 2 ? L.floor : L.floor2;
-    ctx.fillRect(x, y, t, t);
-    if (v.mat[c]) mat(ctx, v.mat[c]!, x, y, t);
-    if (v.paint[c]) puddle(ctx, v.paint[c]!, x, y, t);
-  }
+  const solid = solidOf(v), inside = new Set(solid), rim = FRAME * t, lip = LIP * t, line = Math.max(1, t * 0.03), at = (c: number) => [(c % W) * t, Math.floor(c / W) * t] as const;
+  const path = (cells: number[], out: number, dx: number, dy: number) => { ctx.save(); ctx.translate(dx, dy); outline(ctx, cells, W, t, -out, out ? 0.08 * t : 0); ctx.restore(); };
+  const shape = (cells: number[], out: number, dy: number, fill: string | CanvasGradient) => { ctx.beginPath(); path(cells, out, 0, dy); ctx.fillStyle = fill; ctx.fill(); };
+  /** The front side below an edge: bricks, darker towards the ground. */
+  const front = (x: number, y: number, w: number, seam: number) => {
+    const g = ctx.createLinearGradient(0, y, 0, y + lip);
+    g.addColorStop(0, R.wallFront[0]!); g.addColorStop(1, R.wallFront[1]!);
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, lip);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)'; ctx.fillRect(x, y, w, line); ctx.fillRect(seam, y, line, lip);
+  };
+  /** What of an outline's edges looks up, left and right: the light along them. */
+  const lights = (cells: number[], out: number) => {
+    for (const [dx, dy, style] of [[Math.max(1, t * 0.04), 0, R.rimSide], [-Math.max(1, t * 0.04), 0, R.rimDark], [0, Math.max(1.5, t * 0.05), R.rim]] as const) {
+      ctx.beginPath(); path(cells, out, 0, 0); path(cells, out, dx, dy); ctx.fillStyle = style; ctx.fill('evenodd');
+    }
+  };
+  const seamAt = (c: number) => ((c % W) + (c % W % 2 ? 0.3 : 0.7)) * t;
+
+  shape(solid, rim, lip + 0.07 * t, look().shadow);
+  shape(solid, rim, lip, R.wallFront[1]!);
+  ctx.save(); // the outer front sides
+  ctx.beginPath(); path(solid, rim, 0, lip); ctx.clip();
+  for (const c of solid) if (!inside.has(c + W)) { const [x, y] = at(c); front(x - rim, y + t + rim, t + 2 * rim, seamAt(c)); }
   ctx.restore();
+
+  const top = ctx.createLinearGradient(0, -rim, 0, H * t); // the top: slabs with a few specks
+  top.addColorStop(0, R.wallTop[0]!); top.addColorStop(1, R.wallTop[1]!);
+  shape(solid, rim, 0, top);
+  ctx.save();
+  ctx.beginPath(); path(solid, rim, 0, 0); ctx.clip();
+  ctx.fillStyle = R.seam;
+  for (let x = 0; x <= W; x++) ctx.fillRect(x * t, -t, Math.max(1, t * 0.025), (H + 2) * t);
+  for (let y = 0; y <= H; y++) ctx.fillRect(-t, y * t, (W + 2) * t, Math.max(1, t * 0.025));
+  ctx.fillStyle = R.wallSpeck;
+  const spot = (x: number, y: number, k: number) => { const q = Math.sin(x * 127.1 + y * 311.7 + k * 74.7) * 43758.5453; return q - Math.floor(q); };
+  for (let y = -1; y <= H; y++) for (let x = -1; x <= W; x++) for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.arc((x + spot(x, y, k)) * t, (y + spot(y, x, k + 5)) * t, t * 0.03, 0, 2 * Math.PI); ctx.fill(); }
+  lights(solid, rim);
+  lights(floor, 0);
+  ctx.restore();
+
+  for (const c of floor) if (!v.floor[c - W]) { const [x, y] = at(c); front(x, y - lip, t, seamAt(c)); } // the inner front sides, over the floor
+  aside(ctx, null, () => {
+    for (const c of floor) {
+      const [x, y] = at(c), wall = (d: number) => !v.floor[c + d];
+      drawFloor(x, y, t, c % W, Math.floor(c / W));
+      if (v.mat[c]) mat(ctx, v.mat[c]!, x, y, t);
+      if (v.paint[c]) puddle(ctx, v.paint[c]!, x, y, t);
+      drawWallShadow(x, y, t, (wall(-W) ? W_UP : 0) | (wall(W) ? W_DOWN : 0) | (c % W === 0 || wall(-1) ? W_LEFT : 0) | (c % W === W - 1 || wall(1) ? W_RIGHT : 0));
+    }
+  });
 }
 
 function mat(ctx: Ctx, color: number, x: number, y: number, t: number) {
@@ -209,19 +245,29 @@ export function drawExit(ctx: Ctx, v: View, e: ViewExit, t: number, glow = 0, sh
   if (glow) { ctx.shadowColor = light; ctx.shadowBlur = 0.5 * t * glow; }
   ctx.fillStyle = edge; box(over, -0.06 * t, len - 2 * over, deep + 0.06 * t, 0.1 * t); ctx.fill();
   ctx.shadowBlur = 0;
+  if (e.dir === 2) { // its front side, as the frame's
+    const f = ctx.createLinearGradient(0, deep, 0, (FRAME + LIP) * t); f.addColorStop(0, dark); f.addColorStop(1, edge);
+    ctx.fillStyle = f; box(over, deep - 0.12 * t, len - 2 * over, (FRAME + LIP + 0.12) * t - deep, 0.05 * t); ctx.fill();
+    ctx.fillStyle = edge; box(over, -0.06 * t, len - 2 * over, deep + 0.06 * t, 0.1 * t); ctx.fill();
+  }
   const g = ctx.createLinearGradient(0, 0, 0, deep); g.addColorStop(0, dark); g.addColorStop(1, light);
   ctx.fillStyle = g; box(over + 0.05 * t, -0.04 * t, len - 2 * over - 0.1 * t, deep - 0.02 * t, 0.08 * t); ctx.fill();
+  if (e.dir === 0) { // the front side looks into the field
+    const f = ctx.createLinearGradient(0, LIP * t, 0, -0.04 * t); f.addColorStop(0, dark); f.addColorStop(1, edge);
+    ctx.fillStyle = f; ctx.fillRect(over, -0.04 * t, len - 2 * over, (LIP + 0.04) * t);
+    ctx.fillStyle = edge; ctx.fillRect(over, LIP * t, len - 2 * over, 0.03 * t);
+  }
   // an arrow out in every cell but the one with the sign; a sealed one shows its sign over the seal
-  const mid = (e.cells.length - 1) / 2, middle = Math.floor(mid), upright = () => ctx.rotate((-(e.dir - 2) * Math.PI) / 2), sealed = !!e.seal && shut > 0.5;
+  const shapes = colourShapes(), my = e.dir === 0 ? 0.35 * t : deep * 0.45, mid = (e.cells.length - 1) / 2, middle = Math.floor(mid), upright = () => ctx.rotate((-(e.dir - 2) * Math.PI) / 2), sealed = !!e.seal && shut > 0.5;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (!sealed) for (let i = 0; i < e.cells.length; i++) {
-    const x = (i + 0.5) * t, y = deep * 0.46;
-    if (i === middle && e.cells.length > 1) continue;
+    const x = (i + 0.5) * t, y = my;
+    if (shapes && i === middle && e.cells.length > 1) continue;
     ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 0.075 * t;
-    const dx = e.cells.length === 1 ? 0.3 * t : 0;
+    const dx = shapes && e.cells.length === 1 ? 0.3 * t : 0;
     for (const at of dx ? [x - dx, x + dx] : [x]) { ctx.beginPath(); ctx.moveTo(at - 0.1 * t, y - 0.06 * t); ctx.lineTo(at, y + 0.06 * t); ctx.lineTo(at + 0.1 * t, y - 0.06 * t); ctx.stroke(); }
   }
-  const signAt = (x: number, ink: string) => { ctx.save(); ctx.translate(x, deep * 0.44); upright(); ctx.fillStyle = ink; sign(ctx, e.color, 0, 0, 0.34 * t); ctx.fill(); ctx.restore(); };
+  const signAt = (x: number, ink: string) => { ctx.save(); ctx.translate(x, my); upright(); ctx.fillStyle = ink; sign(ctx, e.color, 0, 0, (e.dir === 0 ? 0.28 : 0.34) * t); ctx.fill(); ctx.restore(); };
   if (!sealed) signAt((middle + 0.5) * t, '#fff');
   if (e.other) { // the colour it takes next, on a tab of its own
     const [, b2, , e2] = TONES[e.other]!, x = len - 0.24 * t;
@@ -247,10 +293,10 @@ export function drawExit(ctx: Ctx, v: View, e: ViewExit, t: number, glow = 0, sh
   } else if (e.shutter || shut) { // slats that slide in from both sides; a shutter's ends stay in sight when it is open
     const w = (0.12 + 0.38 * shut) * len;
     for (const x of [0, len - w]) {
-      ctx.fillStyle = L.wallEdge; box(x, -0.08 * t, w, deep + 0.1 * t, 0.06 * t); ctx.fill();
+      ctx.fillStyle = L.slatEdge; box(x, -0.08 * t, w, deep + 0.1 * t, 0.06 * t); ctx.fill();
       ctx.fillStyle = L.shut; for (let y = -0.04; y < 0.44; y += 0.125) { box(x + 0.03 * t, y * t, Math.max(0, w - 0.06 * t), 0.09 * t, 0.03 * t); ctx.fill(); }
     }
-    if (shut > 0.5) { ctx.save(); ctx.translate(len / 2, deep * 0.42); upright(); ctx.fillStyle = L.wallEdge; ctx.beginPath(); ctx.arc(0, 0, 0.21 * t, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = base; sign(ctx, e.color, 0, 0, 0.26 * t); ctx.fill(); ctx.restore(); }
+    if (shut > 0.5) { ctx.save(); ctx.translate(len / 2, deep * 0.42); upright(); ctx.fillStyle = L.slatEdge; ctx.beginPath(); ctx.arc(0, 0, 0.21 * t, 0, 2 * Math.PI); ctx.fill(); ctx.fillStyle = base; if (shapes) sign(ctx, e.color, 0, 0, 0.26 * t); else { ctx.beginPath(); ctx.arc(0, 0, 0.14 * t, 0, 2 * Math.PI); } ctx.fill(); ctx.restore(); }
     if (!e.shutter && !e.count) number(0, '#aeb6c8'); // it has taken all it can: shut for good
   }
   ctx.restore();

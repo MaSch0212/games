@@ -11,7 +11,7 @@ import { place } from '../../shared/play/Others';
 import { OverLevel } from '../../shared/play/OverLevel';
 import { PlayFrame, Tool, Value } from '../../shared/play/PlayFrame';
 import { WinDialog, WinLine } from '../../shared/play/WinDialog';
-import { leftHanded } from '../../shared/prefs';
+import { colourShapes, leftHanded } from '../../shared/prefs';
 import { overlayOpen } from '../../shared/ui/overlay';
 import { ask } from '../../shared/ui/Question';
 import { arcadeLevel, boardRows, depth, FAST, grow, LOSE_ROW, newBoard, pointsFor, restoreBoard, rushLost, speedAt, travelAt, V0 } from '../core/arcade.js';
@@ -170,7 +170,7 @@ export function Arcade(props: { mode: Mode }) {
     renderer = createRenderer(canvas, stage, L, rush ? { ...board.opts, follow: false, loseRow: LOSE_ROW, depth: () => depth(L, state()) } : board.opts);
     renderer.load(state());
     setAim(90);
-    createEffect(on(leftHanded, () => renderer!.dress(), { defer: true }));
+    createEffect(on([leftHanded, colourShapes], () => renderer!.dress(), { defer: true }));
     const detach = attachInput(canvas, {
       renderer: () => renderer!, blocked, aim: () => aim, setAim, fire: () => void fire(), swap,
       key: (e) => {

@@ -10,7 +10,7 @@ import { t } from '../i18n';
 export function Playback(props: { level: Layout; moves: Move[]; at: number }) {
   let stage!: HTMLDivElement, canvas!: HTMLCanvasElement;
   onMount(() => {
-    const B = compile(props.level), r = createRenderer(canvas, stage, { plain: true }), states = [start(B)], evs: Happened[] = [];
+    const B = compile(props.level), r = createRenderer(canvas, stage), states = [start(B)], evs: Happened[] = [];
     for (const m of props.moves) { const ev: Happened = {}; states.push(apply(B, states.at(-1)!, m, ev)); evs.push(ev); }
     r.load(B, states[0]!);
     createEffect(on(() => props.at, (k, was = 0) => {

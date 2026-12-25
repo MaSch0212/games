@@ -3,15 +3,18 @@
 import { createSignal } from 'solid-js';
 
 const KEY = 'games.crates.prefs';
-/** dpad: the arrow buttons shown; leftHanded: the most used buttons and the arrows on the left (else the right). */
-type Prefs = { dpad: boolean; leftHanded: boolean };
+/**
+ * dpad: the arrow buttons shown; leftHanded: the most used buttons and the arrows on the left (else the right); shapes: each
+ * colour has a shape as well.
+ */
+type Prefs = { dpad: boolean; leftHanded: boolean; shapes: boolean };
 
 const read = (): Prefs => {
   try {
     const s = JSON.parse(localStorage.getItem(KEY)!);
-    if (s && typeof s === 'object') return { dpad: s.dpad === true, leftHanded: s.leftHanded === true };
+    if (s && typeof s === 'object') return { dpad: s.dpad === true, leftHanded: s.leftHanded === true, shapes: s.shapes === true };
   } catch { /* ignore */ }
-  return { dpad: false, leftHanded: false };
+  return { dpad: false, leftHanded: false, shapes: false };
 };
 const [prefs, setPrefs] = createSignal<Prefs>(read());
 
@@ -28,6 +31,9 @@ export const setDpadShown = (on: boolean) => set({ dpad: on });
  */
 export const leftHanded = () => prefs().leftHanded;
 export const setLeftHanded = (on: boolean) => set({ leftHanded: on });
+/** For players who cannot tell the colours apart: a shape on each colour of Bubbles and Escape. Off until it is wanted. */
+export const colourShapes = () => prefs().shapes;
+export const setColourShapes = (on: boolean) => set({ shapes: on });
 
 /** A touch screen is the main way to play: swipes instead of keys, and the arrow buttons can be shown. */
 export const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;

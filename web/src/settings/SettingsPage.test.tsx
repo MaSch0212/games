@@ -5,7 +5,7 @@ import * as account from '../shared/account';
 import { save } from '../crates/state/save';
 import { setVolume } from '../shared/audio';
 import { previewHoliday } from '../shared/holiday';
-import { dpadShown, leftHanded, setDpadShown, setLeftHanded } from '../shared/prefs';
+import { colourShapes, dpadShown, leftHanded, setColourShapes, setDpadShown, setLeftHanded } from '../shared/prefs';
 import { addTime } from '../shared/playtime';
 import { QuestionHost } from '../shared/ui/Question';
 
@@ -87,6 +87,16 @@ test('the hand, also by the arrow keys, and the arrow buttons', () => {
   fireEvent.click(screen.getByRole('switch', { name: 'Arrow buttons in Crates' }));
   expect(dpadShown()).toBe(true);
   setDpadShown(false); setLeftHanded(false);
+});
+
+test('the shapes on colours are off until they are turned on, and are kept', () => {
+  open();
+  const shapes = screen.getByRole('switch', { name: 'Shapes on colours' });
+  expect([shapes.getAttribute('aria-checked'), colourShapes()]).toEqual(['false', false]);
+  fireEvent.click(shapes);
+  expect([shapes.getAttribute('aria-checked'), colourShapes()]).toEqual(['true', true]);
+  expect(JSON.parse(localStorage.getItem('games.crates.prefs')!).shapes).toBe(true);
+  setColourShapes(false);
 });
 
 test('the look follows the device until one is chosen, and changes at once', () => {

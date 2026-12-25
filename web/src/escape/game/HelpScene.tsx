@@ -16,7 +16,7 @@ export function HelpScene(props: { id: string }) {
   let stage!: HTMLDivElement, canvas!: HTMLCanvasElement;
   const [finger, setFinger] = createSignal<{ x: number; y: number; down: boolean } | null>(null);
   onMount(() => {
-    const s = SCENES[props.id]!, B = compile(s), r = createRenderer(canvas, stage, { max: 46, plain: true });
+    const s = SCENES[props.id]!, B = compile(s), r = createRenderer(canvas, stage, { max: 46 });
     let gone = false;
     const wait = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
     const frames = (ms: number, step: (q: number) => void) => new Promise<void>((ok) => {

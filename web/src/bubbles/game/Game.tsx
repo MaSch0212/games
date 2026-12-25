@@ -14,7 +14,7 @@ import { PlayFrame, RestartTool, Tool, Value } from '../../shared/play/PlayFrame
 import { StarMeter } from '../../shared/play/StarMeter';
 import { ToolBubble } from '../../shared/play/ToolBubble';
 import { WinDialog, type WinProps } from '../../shared/play/WinDialog';
-import { leftHanded } from '../../shared/prefs';
+import { colourShapes, leftHanded } from '../../shared/prefs';
 import { overlayOpen } from '../../shared/ui/overlay';
 import { Badges, Stars } from '../../shared/ui/Signs';
 import { canPower, colorOf, featuresOf, finalScore, initialState, isWon, loadLevel, METER, POWERS, shoot, SHOT_BONUS, shotsLeft, starLimits, starsFor, swapped } from '../core/engine.js';
@@ -363,7 +363,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
     showState(state());
     setAim(90);
     if (back) checkStuck(state());
-    createEffect(on(leftHanded, () => renderer!.dress(), { defer: true }));
+    createEffect(on([leftHanded, colourShapes], () => renderer!.dress(), { defer: true }));
     createEffect(() => renderer!.setOver(lost()));
     const detach = attachInput(canvas, {
       renderer: () => renderer!, blocked, aim: () => aim, setAim, fire: () => void fire(), swap,

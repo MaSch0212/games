@@ -2,7 +2,7 @@
 // the view scrolling). Everything is laid out in level units (one bubble = 1) and scaled to the stage.
 import { sfx } from '../../shared/audio';
 import { christmasDays, holiday, now as today } from '../../shared/holiday';
-import { leftHanded } from '../../shared/prefs';
+import { colourShapes, leftHanded } from '../../shared/prefs';
 import { onThemeChange, theme } from '../../shared/theme';
 import { boardFrame } from '../../shared/frames';
 import { createTape, REWIND_MS } from '../../shared/tape';
@@ -73,8 +73,9 @@ const ROOMS = {
 
 /** The colour of a bit of a popped bubble: its own, or grey for a stone, amber for a blast, white for a wild one. */
 
-/** A small mark inside each colour, so the colours can be told apart without seeing them. */
+/** A small shape inside each colour, so the colours can be told apart without seeing them; only when the settings say so. */
 export function glyph(g, c, x, y, s) {
+  if (!colourShapes()) return;
   g.beginPath();
   if (c === 1) g.arc(x, y, s * 0.5, 0, Math.PI * 2);
   else if (c === 2) { g.moveTo(x, y - s * 0.62); g.lineTo(x + s * 0.58, y + s * 0.42); g.lineTo(x - s * 0.58, y + s * 0.42); g.closePath(); }
@@ -135,7 +136,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   /** The picture of cell value c at radius r; 'bar' + colour: a row breaker's bar alone (drawn level over its bubble). */
   /** A bubble's picture (`t`: the tilt of a Christmas ornament, baked in so its light stays level), drawn once. */
   function sprite(c, r, t = 0) {
-    const dpr = pixelRatio(), px = Math.ceil(2 * r * PAD * scale * dpr) + 2, key = `${c}|${px}|${deco}|${t}`;
+    const dpr = pixelRatio(), px = Math.ceil(2 * r * PAD * scale * dpr) + 2, key = `${c}|${px}|${deco}|${t}|${colourShapes()}`;
     let pic = sprites.get(key);
     if (pic) return pic;
     pic = document.createElement('canvas');
@@ -149,7 +150,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         const col = Number(c.slice(4));
         if (c.startsWith('lite')) paintBubble(g, deco, LITE[col], h, rr, glyph, col, t);
         else if (c.startsWith('beam')) paintBreakerBeam(g, h, rr, COLS[col]);
-        else paintBreaker(g, h, rr, glyph, col, COLS[col]);
+        else paintBreaker(g, h, rr, colourShapes() ? glyph : null, col, COLS[col]);
       }
       else { const col = hueOf(c); paintBubble(g, deco, COLS[col], h, rr, glyph, col, t); }
     }

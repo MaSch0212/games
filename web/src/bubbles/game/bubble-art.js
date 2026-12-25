@@ -362,7 +362,7 @@ export function paintSpecial(g, kind, h, rr) { // also 'cloud' and 'turn' (a tur
 /**
  * A row breaker's bar: a broad double arrow across the bubble with large tips, and the colour's symbol (`glyph(g, col,
  * x, y, size)`) on a plate in its middle, in the colour's dark tone (`cols`: light, base, dark), so the colour can be
- * told without seeing it. Drawn on its own, over the bubble, so a holiday shape that tilts the bubble leaves it level.
+ * told without seeing it (`glyph` null: without it, the shapes are off). Drawn on its own, over the bubble, so a holiday shape that tilts the bubble leaves it level.
  */
 export function paintBreaker(g, h, rr, glyph, col, cols) {
   const y = h + rr * 0.02, w = rr * 1.16, t = rr * 0.15, hl = rr * 0.46, hh = rr * 0.42; // past the bubble's edge
