@@ -65,7 +65,10 @@ export function featuresOf(B) {
   return f;
 }
 
-/** The rating of a solved level (`r`: solver.js solve): { score, tier, extra, wander, features }. */
+/**
+ * The rating of a solved level (`r`: solver.js solve).
+ * @param {import('./types').Board} B @param {{ extra?: number }} r @returns {import('./types').Rating}
+ */
 export function rate(B, r, seed = 1) {
   const w = wander(B, seed), features = featuresOf(B);
   const score = 1.55 * r.extra + 0.95 * Math.log2(1 + w) + 0.14 * B.need + 0.45 * features.length + (B.fuses ? 0.8 : 0);

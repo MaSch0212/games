@@ -30,7 +30,10 @@ export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const KIND = /^([A-Za-z])([0-7])([1-7])?(?:i(\d{1,2}))?(?:f(\d{1,2}))?([hv])?([kl])?$/;
 const EXIT = /^([A-Z])([1-7])(?:([1-7])|([oc])|x(\d))$/;
 
-/** What an entry of `kinds` says: { letter, color, inner, ice, fuse, axis, key, lock }, or null. */
+/**
+ * What an entry of `kinds` says, or null.
+ * @returns {import('./types').Kind | null}
+ */
 export function readKind(text) {
   const m = KIND.exec(text);
   return m && { letter: m[1], color: +m[2], inner: +(m[3] ?? 0), ice: +(m[4] ?? 0), fuse: +(m[5] ?? 0), axis: m[6] ?? '', key: m[7] === 'k', lock: m[7] === 'l' };
@@ -53,11 +56,14 @@ export const isFloor = (ch) => ch === '.' || (ch >= 'a' && ch <= 'g') || (ch >= 
  *   exits   [{ cells, color, other, shutter, count, across }] (across: the exit runs from left to right)
  *   blocks  [{ letter, cells: offsets from its corner, w, h, shape, color, inner, ice, fuse, axis, key, lock, at }]
  *   shapes  [{ cells, lanes }]: lanes[pos] the ways out from there, [{ dir, exit, cells }] (cells: those that must be free)
+ * @param {import('./types').Layout} level
+ * @returns {import('./types').Board}
  */
 export function compile(level) {
   const errors = [], { rows = [], blocks: grid = [], kinds = [], exits: special = [] } = level;
   const H = rows.length, W = rows[0]?.length ?? 0, n = W * H;
-  if (!H || W < 3 || H < 3 || W > MAX_SIDE || H > MAX_SIDE || rows.some((r) => r.length !== W) || grid.length !== H || grid.some((r) => r.length !== W)) return { errors: ['size'] };
+  const wrong = (e) => /** @type {any} */ ({ errors: e });
+  if (!H || W < 3 || H < 3 || W > MAX_SIDE || H > MAX_SIDE || rows.some((r) => r.length !== W) || grid.length !== H || grid.some((r) => r.length !== W)) return wrong(['size']);
   const floor = new Uint8Array(n), mat = new Uint8Array(n), paint = new Uint8Array(n), exitAt = new Int8Array(n).fill(-1);
   const text = rows.join('');
   const say = (e) => { if (!errors.includes(e)) errors.push(e); };
@@ -127,7 +133,7 @@ export function compile(level) {
   if (blocks.some((b) => b.lock) && !blocks.some((b) => b.key)) say('noKey');
   if (blocks.some((b) => b.key && b.ice >= blocks.filter((x) => x.color).length)) say('iceForever');
   if (blocks.some((b) => b.ice && b.ice >= blocks.filter((x) => x.color).length + (b.color ? 0 : 1))) say('iceForever');
-  if (errors.length) return { errors };
+  if (errors.length) return wrong(errors);
   const B = { W, H, n, rows, floor, mat, paint, exitAt, exits, blocks, shapes, need: blocks.filter((b) => b.color).length, keys: blocks.filter((b) => b.key).length,
     shutters: exits.some((e) => e.shutter), changes: exits.some((e) => e.other), counts: exits.some((e) => e.count), fuses: blocks.some((b) => b.fuse),
     paints: paint.some(Boolean), mats: mat.some(Boolean), layers: blocks.some((b) => b.inner) };

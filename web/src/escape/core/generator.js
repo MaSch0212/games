@@ -256,7 +256,10 @@ function change(D0, rng) {
   return D;
 }
 
-/** The level without one of its extras (null: it cannot be without). */
+/**
+ * The level without one of its extras (null: it cannot be without).
+ * @param {import('./types').Layout} level @param {string} feature @returns {import('./types').Layout | null}
+ */
 export function without(level, feature) {
   const swap = (f) => level.kinds.map(f), out = { ...level };
   const letters = (test) => new Set(level.exits.filter(test).map((e) => e[0]));
@@ -311,6 +314,8 @@ function hopeful(B) {
  * cleared was found in the time. `exact`: it is of the tier and every extra matters.
  *   w, h: the field's size without its walls (else one of the tier's); mask: a field drawn already ({ w, h, at })
  *   timeMs: how long to look; maxStates: how large one search may get
+ * @param {{ tier: number, features?: string[], seed?: number, timeMs?: number, w?: number, h?: number, maxStates?: number, outlines?: string[], mask?: any, fill?: number, aim?: number, plan?: import('./types').Plan }} opts
+ * @returns {import('./types').Generated | null}
  */
 export function generate({ tier, features = [], seed = 1, timeMs = 10000, w = 0, h = 0, maxStates = 40000, outlines = Object.keys(OUTLINES), mask = null, fill = 0, aim = AIM[tier - 1], plan = PLAN[tier] }) {
   const rng = makeRng(seed), t0 = Date.now(), over = () => Date.now() - t0 > timeMs;

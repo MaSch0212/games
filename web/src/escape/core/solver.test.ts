@@ -1,0 +1,82 @@
+import { expect, test } from 'vitest';
+import { compile } from './board.js';
+import { rate } from './classify.js';
+import { drawFeatures, FEATURES } from './features.js';
+import { generate, without } from './generator.js';
+import { burnt, isWon, apply, movable, occupancy, reach, replay, start, waysOut } from './play.js';
+import { makeRng } from './random.js';
+import { solve } from './solver.js';
+
+/** The fewest moves by plain breadth-first search over the rules, without any of the solver's shortcuts (-1: none). */
+function plainSearch(B: any, limit = 60000): number | null {
+  const key = (S: any) => [...S.pos, ...S.skin, ...S.used, S.moves % 2].join();
+  let layer = [start(B)];
+  const seen = new Set([key(layer[0])]);
+  for (let n = 1; layer.length; n++) {
+    const next: any[] = [];
+    for (const S of layer) {
+      const occ = occupancy(B, S);
+      for (let b = 0; b < B.blocks.length; b++) {
+        if (!movable(B, S, b)) continue;
+        for (const p of reach(B, S, b, occ)) {
+          const moves = waysOut(B, S, b, p, occ).map((l: any) => [b, p, l.dir]);
+          if (p !== S.pos[b]) moves.push([b, p] as any);
+          for (const m of moves) {
+            const T = apply(B, S, m as any);
+            if (isWon(B, T)) return n;
+            if (burnt(B, T) >= 0 || seen.has(key(T))) continue;
+            seen.add(key(T));
+            next.push(T);
+          }
+        }
+      }
+      if (seen.size > limit) return null;
+    }
+    layer = next;
+  }
+  return -1;
+}
+
+const small = { sides: [[3, 4], [4, 3], [4, 4]], colors: [2, 3], fill: [0.4, 0.6], big: 3 };
+
+test('par is the fewest moves there are, with every extra', () => {
+  let checked = 0;
+  for (const f of [null, ...FEATURES]) for (let seed = 1; seed <= 3; seed++) {
+    const g = generate({ tier: 1, features: f ? [f] : [], seed, timeMs: 400, plan: small, aim: 3 });
+    if (!g) continue;
+    const plain = plainSearch(compile(g.level));
+    if (plain === null) continue;
+    expect([f, seed, g.par]).toEqual([f, seed, plain]);
+    checked++;
+  }
+  expect(checked).toBeGreaterThan(20);
+}, 60000);
+
+test('a solution can be played, and ends with the board clear', () => {
+  for (const [i, tier] of [1, 2, 3].entries()) {
+    const g = generate({ tier, features: drawFeatures(makeRng(i + 5), tier), seed: 40 + i, timeMs: 3000 })!;
+    const B = compile(g.level), states = replay(B, g.solution)!;
+    expect(states).not.toBeNull();
+    expect(isWon(B, states.at(-1)!)).toBe(true);
+    expect(states.length - 1).toBe(g.par);
+    expect(rate(B, solve(B)).tier).toBe(g.rating.tier);
+    // from the middle of it, the rest of it is still the shortest way
+    const half = states[Math.floor(states.length / 2)];
+    expect(solve(B, half).par).toBe(g.par - half.moves);
+  }
+}, 30000);
+
+test('a position that cannot be won is said to be stuck', () => {
+  const B = compile({ rows: ['######', '#t..1#'.replace('1#', '.1'), '######'], blocks: ['......', '..AB..', '......'], kinds: ['A2', 'B0'], exits: [] });
+  // the stone stands between the red block and its exit, for good
+  expect(solve(B).status).toBe('stuck');
+});
+
+test('a level without one of its extras is still a level', () => {
+  for (const f of ['stone', 'arrow', 'ice', 'fuse', 'lock', 'shutter', 'count', 'mat']) {
+    const g = generate({ tier: 2, features: [f], seed: 3, timeMs: 1500 })!;
+    const B = compile(without(g.level, f)!);
+    expect([f, B.errors]).toEqual([f, undefined]);
+    expect(rate(B, solve(B)).features).toEqual([]);
+  }
+}, 30000);
