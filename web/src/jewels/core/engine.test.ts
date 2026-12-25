@@ -83,6 +83,20 @@ describe('special jewels', () => {
     expect(prism[0]).toMatchObject({ at: 1, kind: PRISM, with: EMBER });
     expect(prism.map((f: Any) => f.at)).toContain(7); // the other a became an Ember, and goes off itself
   });
+  // a line of c with an Ember in it goes off beside the Prism (3); there are more d than c
+  it('a Prism takes the colour of the special jewel that sets it off', () => {
+    const { fired, cleared } = go(level(['d.c.d.P.d.', 'c.a.ced.d.', 'd.a.d.d.c.', 'a.d.a.a.d.'], { wide: true }), swap(1, 6)).steps[0];
+    expect(fired.map((f: Any) => [f.at, f.kind])).toEqual([[7, EMBER], [3, PRISM]]);
+    expect(cleared).toContain(14); // the c far away
+    expect(cleared).not.toContain(4); // a d out of the Ember's reach
+  });
+  it('a Prism whose colour is already gone takes the commonest of the others', () => {
+    // swapped with a c, the first Prism clears all c; the Ember among them sets off the second
+    const { fired, cleared } = go(level(['P.c.a.d.d.', 'a.d.d.a.d.', 'd.a.a.ceP.'], { wide: true }), swap(0, 1)).steps[0];
+    expect(fired.map((f: Any) => f.kind)).toEqual([PRISM, EMBER, PRISM]);
+    expect(cleared).toContain(10);
+    expect(cleared).not.toContain(2);
+  });
   it('two Prisms clear the board', () => {
     const L = level(['P.P.c.', 'c.d.a.'], { wide: true });
     expect(go(L, swap(0, 1)).steps[0].cleared).toHaveLength(6);

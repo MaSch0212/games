@@ -101,19 +101,26 @@ function diagonals(L, i) {
   return out;
 }
 const ofColor = (cells, c) => { const out = []; cells.forEach((v, i) => { if (colorOf(v) === c) out.push(i); }); return out; };
-/** The colour most jewels have (the first of several): what a Prism takes that another special jewel sets off. */
-function commonest(cells) {
+/** The colour most jewels have (the first of several), of those not in `gone`; 0 when there is none. */
+function commonest(cells, gone) {
   const n = new Array(COLORS + 1).fill(0);
   for (const v of cells) n[colorOf(v)]++;
-  let best = 1;
-  for (let c = 2; c <= COLORS; c++) if (n[c] > n[best]) best = c;
+  let best = 0, most = 0;
+  for (let c = 1; c <= COLORS; c++) if (n[c] > most && !gone.has(c)) { best = c; most = n[c]; }
   return best;
 }
-function reach(L, cells, i, kind) {
+/**
+ * What a special jewel clears that goes off at `i`. A Prism takes the colour of the special jewel that set it off (at `from`);
+ * the commonest one when it was turned, or when a Prism took that colour already (`gone`, which it adds to).
+ */
+function reach(L, cells, i, kind, from, gone) {
   if (kind === EMBER) return around(L, i, 1);
   if (kind === THUNDER) return cross(L, i, 1);
   if (kind === AURORA) return cross(L, i, 3);
-  return ofColor(cells, commonest(cells));
+  const its = from >= 0 ? colorOf(cells[from]) : 0, c = its && !gone.has(its) ? its : commonest(cells, gone);
+  if (!c) return [];
+  gone.add(c);
+  return ofColor(cells, c);
 }
 
 /** What two special jewels do together: `turned` are jewels that become one of them first (Prism with another). */
@@ -157,7 +164,8 @@ function clear(L, st, step, groups, area, at, spent = []) {
   }
   for (const i of area) queue.push([i, false, area[0]]);
   const taken = (i, from) => { if (from >= 0 && from !== i) step.fired.find((f) => f.at === from)?.took.push(i); };
-  const stones = new Set();
+  const stones = new Set(), gone = new Set(); // colours a Prism has taken
+  if (area.length > 1 && kindOf(before[area[0]]) === PRISM) gone.add(colorOf(before[area[1]])); // the one it was swapped with
   for (let n = 0; n < queue.length; n++) {
     const [i, line, from] = queue[n], v = before[i];
     if (seen.has(i) || v <= 0) continue;
@@ -170,7 +178,7 @@ function clear(L, st, step, groups, area, at, spent = []) {
     if (chained(v)) { cells[i] = withHolds(v, holdsOf(v) - 1); step.hit.push(i); continue; }
     if (isSpecial(v) && !spent.includes(i)) {
       step.fired.push({ at: i, kind: kindOf(v), took: [] });
-      for (const k of reach(L, before, i, kindOf(v))) queue.push([k, false, i]);
+      for (const k of reach(L, before, i, kindOf(v), from, gone)) queue.push([k, false, i]);
     }
     cells[i] = EMPTY;
     step.cleared.push(i);

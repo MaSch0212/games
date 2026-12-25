@@ -800,7 +800,7 @@ without a guess gets its difficulty, star lines and par time, and can be played 
 A match-three game: the player swaps two neighbours, three or more alike in a line are cleared, what lies above falls
 and new jewels come from the top, which can go on in a cascade. Four in a line leave an **Ember** (clears its
 surroundings), an L, T or cross a **Thunder** (its row and column), five in a line a **Prism** (every jewel of the colour it is swapped with; where
-blocks are turned, it goes off when turned and takes the commonest colour),
+blocks are turned, it goes off when turned and takes the commonest colour; set off by another special jewel, that one's colour),
 six or more an **Aurora**; two of them swapped with each other work together. The jewels, their names, the art and the levels are our own; the
 design and its reasons: `docs/superpowers/specs/2026-12-25-jewels-design.md`.
 

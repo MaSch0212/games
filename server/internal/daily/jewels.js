@@ -442,19 +442,29 @@ var gen = (function(exports) {
 		});
 		return out;
 	};
-	/** The colour most jewels have (the first of several): what a Prism takes that another special jewel sets off. */
-	function commonest(cells) {
+	/** The colour most jewels have (the first of several), of those not in `gone`; 0 when there is none. */
+	function commonest(cells, gone) {
 		const n = new Array(8).fill(0);
 		for (const v of cells) n[colorOf(v)]++;
-		let best = 1;
-		for (let c = 2; c <= 7; c++) if (n[c] > n[best]) best = c;
+		let best = 0, most = 0;
+		for (let c = 1; c <= 7; c++) if (n[c] > most && !gone.has(c)) {
+			best = c;
+			most = n[c];
+		}
 		return best;
 	}
-	function reach(L, cells, i, kind) {
+	/**
+	* What a special jewel clears that goes off at `i`. A Prism takes the colour of the special jewel that set it off (at `from`);
+	* the commonest one when it was turned, or when a Prism took that colour already (`gone`, which it adds to).
+	*/
+	function reach(L, cells, i, kind, from, gone) {
 		if (kind === 1) return around(L, i, 1);
 		if (kind === 2) return cross(L, i, 1);
 		if (kind === 4) return cross(L, i, 3);
-		return ofColor(cells, commonest(cells));
+		const its = from >= 0 ? colorOf(cells[from]) : 0, c = its && !gone.has(its) ? its : commonest(cells, gone);
+		if (!c) return [];
+		gone.add(c);
+		return ofColor(cells, c);
 	}
 	/** What two special jewels do together: `turned` are jewels that become one of them first (Prism with another). */
 	function together(L, cells, a, b) {
@@ -551,7 +561,8 @@ var gen = (function(exports) {
 		const taken = (i, from) => {
 			if (from >= 0 && from !== i) step.fired.find((f) => f.at === from)?.took.push(i);
 		};
-		const stones = /* @__PURE__ */ new Set();
+		const stones = /* @__PURE__ */ new Set(), gone = /* @__PURE__ */ new Set();
+		if (area.length > 1 && kindOf(before[area[0]]) === 3) gone.add(colorOf(before[area[1]]));
 		for (let n = 0; n < queue.length; n++) {
 			const [i, line, from] = queue[n], v = before[i];
 			if (seen.has(i) || v <= 0) continue;
@@ -586,7 +597,7 @@ var gen = (function(exports) {
 					kind: kindOf(v),
 					took: []
 				});
-				for (const k of reach(L, before, i, kindOf(v))) queue.push([
+				for (const k of reach(L, before, i, kindOf(v), from, gone)) queue.push([
 					k,
 					false,
 					i
