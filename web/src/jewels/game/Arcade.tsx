@@ -194,7 +194,8 @@ export function Arcade(props: { mode: Mode }) {
   const best = () => (arcade.best(mode) ? fmt(arcade.best(mode)) : '–');
   /** a phone has a row of its own for what runs, the others one line for all; on its side, and on an upright tablet, there is no room for the best (More says it) */
   const row = () => playLayout() === 'phone' || playLayout() === 'phone-side';
-  const Times = () => <Value value={t('factor', { n: multiplier(rush ? run() : seen()) })} usual="×8" label={t('times', { n: multiplier(rush ? run() : seen()) })} />;
+  const factor = () => { const n = multiplier(rush ? run() : seen()); return { short: t('factor', { n }), says: t('times', { n }) }; };
+  const Times = () => <Value value={factor().short} usual="×8" label={factor().says} />;
   const Points = () => <Value name={t('points')} value={fmt(seen().points)} usual="00,000" />;
   /** What runs out, in moves: the shortest fuse, the highest lantern's way to the top, Dig's moves. `none`: what there is to say without any. */
   const Danger = (p: { word: string; none?: string; left: number }) => (
@@ -203,7 +204,7 @@ export function Arcade(props: { mode: Mode }) {
   const Now = () => {
     if (zen) return <><Value name={t('total')} value={fmt(arcade.total('zen'))} usual="00,000" /><Value name={t('board')} value={fmt(seen().points)} usual="0,000" /></>;
     if (whirl) return <><Points /><Danger word="fuse" none="noFuse" left={shortestFuse(seen())} /></>;
-    if (mode === 'dig') return <><Danger word="moves" left={digLeft(seen())} /><Points /><Value name={t('depth')} value={String(seen().state.depth)} usual="22" label={t('depthLabel', { n: seen().state.depth })} /></>;
+    if (mode === 'dig') return <><Danger word="moves" left={digLeft(seen())} /><Points /><Value name={t('depth')} value={String(seen().state.depth)} usual="22" sub={factor().short} label={`${t('depthLabel', { n: seen().state.depth })}. ${factor().says}`} /></>;
     if (mode === 'lanterns') return <><Danger word="room" none="noLantern" left={highestLantern(seen())} /><Points /><Times /></>;
     const left = () => fmtTime(Math.ceil(run().left / 1000) * 1000);
     return <><Show when={rush}><Value value={left()} usual="0:00" label={`${t('time')}: ${left()}`} alert={run().left <= 10_000} /></Show><Points /><Times /></>;

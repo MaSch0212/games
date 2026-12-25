@@ -121,7 +121,7 @@ test('Dig: says the moves left and the depth, and ends without moves', async () 
   arcade.keep('dig', kept);
   open('dig');
   expect(screen.getByRole('img', { name: t('movesLabel1') })).toBeTruthy();
-  expect(screen.getByRole('img', { name: t('depthLabel', { n: kept.depth! }) })).toBeTruthy();
+  expect(screen.getByRole('img', { name: `${t('depthLabel', { n: kept.depth! })}. ${t('times', { n: 1 + Math.floor(kept.depth! / 10) })}` })).toBeTruthy();
   input.h.move(move);
   expect([arcade.board('dig'), arcade.best('dig')]).toEqual([null, points]);
   await wait(8000);

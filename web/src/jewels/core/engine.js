@@ -200,12 +200,17 @@ function settle(L, st, step) {
 }
 
 /** Every lantern rises a cell and changes places with what lies above it (over gaps too); from the top it drifts away. */
+/** The next cell of the board above, past gaps; below 0 at the top. */
+export function above(L, i) {
+  let to = i - L.cols;
+  while (to >= 0 && L.start[to] === GAP) to -= L.cols;
+  return to;
+}
 function drift(L, st, step) {
   const { cells } = st, was = Array.from(cells, (_, i) => i);
   for (let i = 0; i < cells.length; i++) {
     if (!isLantern(cells[i])) continue;
-    let to = i - L.cols;
-    while (to >= 0 && cells[to] === GAP) to -= L.cols;
+    const to = above(L, i);
     if (to < 0) { cells[i] = EMPTY; st.escaped = true; step.away.push(i); continue; }
     [cells[to], cells[i]] = [cells[i], cells[to]];
     [was[to], was[i]] = [was[i], was[to]];

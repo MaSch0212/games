@@ -44,7 +44,7 @@ export const de: typeof en = {
 
   setKind: 'Art des Levels', kindLevel: 'Level', kindPuzzle: 'Rätsel', setMove: 'So wird gespielt',
   setColumns: 'Spalten', setRows: 'Zeilen', setColors: 'Sorten von Juwelen', setFuse: 'Züge einer neuen Lunte',
-  setPoints: 'Punkte', setNone: 'keine', setFrost: 'Den ganzen Frost auftauen', setKeys: 'Jeden Schlüssel nach unten bringen', setLanterns: 'Laternen zu fangen', setTreasure: 'Jeden Schatz ausgraben',
+  setPoints: 'Punkte', setNone: 'keine', setFrost: 'Den ganzen Frost auftauen', setKeys: 'Jeden Schlüssel nach unten bringen', setLanterns: 'Laternen fangen', setTreasure: 'Jeden Schatz ausgraben',
 
   'editHow.paint.touch': 'Tippe, um zu setzen, was du gewählt hast, oder ziehe für eine ganze Reihe. „Beliebig“ wird beim Start des Levels ausgelost.',
   'editHow.paint.mouse': 'Klicke, um zu setzen, was du gewählt hast, oder ziehe für eine ganze Reihe. Die rechte Taste radiert. „Beliebig“ wird beim Start des Levels ausgelost.',

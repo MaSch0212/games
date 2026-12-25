@@ -157,7 +157,6 @@ export function paintIce(g, x, y, layers, color) {
   g.stroke(); g.globalAlpha = 1;
 }
 
-/** Paints a cell around (0, 0) with a radius of 1. `spin`: the Prism's turn. */
 /** A golden brooch with a ruby. */
 function treasure(g) {
   const gold = g.createLinearGradient(-0.5, -0.7, 0.5, 0.7);
@@ -167,6 +166,7 @@ function treasure(g) {
   g.save(); g.scale(0.4, 0.4); gem(g, RIMS[7], () => TONES[1]); g.restore();
   glint(g, -0.36, -0.4, 0.26, 0.95);
 }
+/** Paints a cell around (0, 0) with a radius of 1. `spin`: the Prism's turn. */
 export function paintCell(g, v, spin = 0) {
   const kind = kindOf(v);
   if (isStone(v)) {

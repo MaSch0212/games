@@ -619,12 +619,17 @@ var gen = (function(exports) {
 		}
 	}
 	/** Every lantern rises a cell and changes places with what lies above it (over gaps too); from the top it drifts away. */
+	/** The next cell of the board above, past gaps; below 0 at the top. */
+	function above(L, i) {
+		let to = i - L.cols;
+		while (to >= 0 && L.start[to] === -1) to -= L.cols;
+		return to;
+	}
 	function drift(L, st, step) {
 		const { cells } = st, was = Array.from(cells, (_, i) => i);
 		for (let i = 0; i < cells.length; i++) {
 			if (!isLantern(cells[i])) continue;
-			let to = i - L.cols;
-			while (to >= 0 && cells[to] === -1) to -= L.cols;
+			const to = above(L, i);
 			if (to < 0) {
 				cells[i] = 0;
 				st.escaped = true;

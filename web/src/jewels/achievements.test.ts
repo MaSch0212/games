@@ -47,9 +47,10 @@ test('what was already won counts at once: levels, stars, badges, features, Endl
 
 test('a move and a win raise the counters: the longest cascade, the most cleared, special jewels, moves left, undos', async () => {
   const { store } = storeWith(world());
-  const step = (cleared: number, made: number[] = []) => ({ cleared: Array(cleared).fill(0), made: made.map((c) => ({ at: 0, cell: c })) });
+  const step = (cleared: number, made: number[] = [], chain = 1) => ({ chain, cleared: Array(cleared).fill(0), made: made.map((c) => ({ at: 0, cell: c })) });
   const did = (...steps: ReturnType<typeof step>[]) => moveDone({ steps } as never, store);
-  did(step(5, [cell(1, EMBER)]), step(3), step(0)); // the last only lets something fall
+  did(step(5, [cell(1, EMBER)]), step(3, [], 2), step(0, [], 3)); // the last only lets something fall
+  did(step(3), step(3, [], 2), step(3), step(3, [], 2)); // a second cascade, after lanterns rose
   did(step(12, [cell(2, PRISM), cell(3, EMBER)]));
   did();
   levelWon(7, store); levelWon(2, store); undone(store);
