@@ -19,6 +19,7 @@ import { createSave as hiveSave } from '../hive/state/save';
 import { createEndless as jewelsEndless } from '../jewels/state/endless';
 import { createMine as jewelsMine } from '../jewels/state/mine';
 import { createSave as jewelsSave } from '../jewels/state/save';
+import { createMyGames } from './my-games';
 import { onSynced } from './synced';
 
 beforeEach(() => localStorage.clear());
@@ -161,6 +162,15 @@ test('achievements: what both tabs count adds up, and a streak that ended stays 
   tell('games.achievements.v1');
   expect(a.counter('x.moves')).toBe(5);
   expect(write).not.toHaveBeenCalled(); // no tab answers the other
+});
+
+test('my games: a favorite in each tab, both are there', () => {
+  const a = createMyGames(), b = createMyGames();
+  a.toggleFavorite('crates');
+  b.toggleFavorite('hive');
+  expect(createMyGames().lists().favorites).toEqual(['crates', 'hive']);
+  tell('games.my-games');
+  expect(a.lists().favorites).toEqual(['crates', 'hive']);
 });
 
 test('testing mode: starting its achievements over holds', () => {
