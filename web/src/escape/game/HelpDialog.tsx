@@ -9,6 +9,8 @@ import { t } from '../i18n';
 import { HelpScene } from './HelpScene';
 
 export const BASICS = ['drag', 'color', 'wide', 'room', 'moves'];
+/** The cards with small print under them: good to know, not needed. */
+const MORE = ['drag', 'color', 'moves', 'latch', 'paint'];
 /** On a touch screen the buttons speak for themselves. */
 const controls = () => ['drag', 'out', ...(touchScreen() ? [] : ['keys', 'undo', 'restart', 'tip'])];
 
@@ -16,7 +18,7 @@ const controls = () => ['drag', 'out', ...(touchScreen() ? [] : ['keys', 'undo',
 export function HelpDialog(props: { basics: boolean; feats: string[]; review?: boolean; much?: Much; onClose: () => void }) {
   const h = props;
   const [asked, setAsked] = createSignal(!h.much);
-  const card = (id: string, prefix: string) => ({ scene: () => <HelpScene id={id} />, body: () => <p>{t(prefix + id)}</p> });
+  const card = (id: string, prefix: string) => ({ scene: () => <HelpScene id={id} />, body: () => <p>{t(prefix + id)}</p>, about: MORE.includes(id) ? () => <p>{t(`more.${id}`)}</p> : undefined });
   return (
     <Show when={asked()} fallback={<MuchNew much={h.much!} onStay={() => setAsked(true)} />}>
       <HelpBook

@@ -60,6 +60,10 @@
 /* a game's scene fills the box */
 .ui-help .ui-help-stage > div { flex: 1; min-height: 0; width: 100%; height: auto; }
 .ui-help-stage > canvas { max-width: 90%; max-height: 90%; border-radius: var(--ui-s2); }
+/* on a scene: what is tried there does not work */
+.ui-help-no { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--ui-danger-text); color: var(--ui-panel-top); animation: ui-help-no 0.25s ease-out; }
+.ui-help-no .i { width: 28px; height: 28px; stroke-width: 3; }
+@keyframes ui-help-no { from { transform: scale(0.3); opacity: 0; } }
 .ui-help-text { grid-area: text; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px; font-size: var(--ui-f-card); line-height: 1.5; }
 .ui-help-plain .ui-help-text { justify-content: safe center; align-items: center; }
 .ui-help-text > p { max-width: 62ch; }
