@@ -13,7 +13,7 @@ import { drawFestive } from './festive.js';
 import { christmasDays, holiday, now as today } from '../../shared/holiday';
 import { leftHanded } from '../../shared/prefs';
 import { onThemeChange, theme } from '../../shared/theme';
-import { drawPlayer, setDeco, use } from '../../crates/game/paint.js';
+import { drawPlayer, outfit, setDeco, use } from '../../crates/game/paint.js';
 import { wardrobe } from '../../crates/state/outfit';
 import { AURORA, colorOf, EMBER, EMPTY, GAP, holdsOf, isLantern, isSpecial, isStone, kindOf, movable, PLAIN, PRISM, THUNDER, withHolds, withKind } from '../core/cells.js';
 import { TIME_JEWEL_MS } from '../core/arcade.js';
@@ -189,7 +189,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   }
   function drawPim(t) {
     const top = L.rows + 2 * EDGE, y = top + LEDGE - 0.26;
-    const size = 1.75, r = size * 0.33, x = leftHanded() ? 0.95 : TW - 0.95, dpr = canvas.width / (TW * scale);
+    // smaller with a hat on, which would reach into the last row
+    const size = outfit() ? 1.4 : 1.75, r = size * 0.33, x = leftHanded() ? 0.95 : TW - 0.95, dpr = canvas.width / (TW * scale);
     const o = { sx: 1, sy: 1, lift: 0, lookX: 0, lookY: -0.45, happy: pim.mood === 'happy', shock: pim.mood === 'shock' ? 1 : 0 };
     if (pim.look != null) { const [lx, ly] = mid(pim.look); o.lookX = Math.max(-1, Math.min(1, (lx - x) / 3)); o.lookY = Math.max(-0.8, -Math.abs(top - ly) / 5); }
     if (!reducedMotion) {

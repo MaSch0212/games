@@ -17,6 +17,12 @@
 :root[data-layout="phone-side"]:has(main.ui-page):not(:has(.ui-dialog-room > .ui-dialog:not(.ui-dialog-full))) .ui-pop-place { --top: calc(max(10px, env(safe-area-inset-top)) + 58px); }
 :root[data-layout="phone-side"]:has(.ui-dialog-room > .ui-dialog:not(.ui-dialog-full)) .ui-pop-place { left: max(14px, env(safe-area-inset-left)); }
 
+/* in Jewels at the bottom, over Pim's ledge: at the top it hid the goals and the first row. Not over a result, nor on its side */
+:root:is([data-play="phone"], [data-play="tablet"], [data-play="tablet-side"], [data-play="desktop"]):has(.jewels-play):not(:has(.ui-dialog-room > .ui-dialog)) .ui-pop-place { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--under, 0px)); }
+:root[data-play="phone"] .ui-pop-place { --under: 64px; }
+:root[data-play="tablet"] .ui-pop-place { --under: 84px; }
+:root:not([data-play="phone-side"]):has(.jewels-play):not(:has(.ui-dialog-room > .ui-dialog)) .ui-pop { animation-name: ui-pop-up; }
+
 .ui-pop {
   --line: var(--ui-medal-gold-line); --c: var(--ui-medal-gold-text);
   position: relative; box-sizing: border-box; pointer-events: auto; display: flex; align-items: center; gap: 13px; width: 440px; max-width: 100%; padding: 12px 8px 15px 14px; overflow: hidden;
@@ -45,7 +51,8 @@
 .ui-pop-time { position: absolute; left: 0; bottom: 0; width: 100%; height: 4px; background: var(--c); transform-origin: left; animation: ui-pop-time linear forwards; pointer-events: none; }
 .ui-pop[data-waits] .ui-pop-time { animation-play-state: paused; }
 @keyframes ui-pop-in { from { opacity: 0; transform: translateY(-120%); } }
+@keyframes ui-pop-up { from { opacity: 0; transform: translateY(120%); } }
 @keyframes ui-pop-fade { from { opacity: 0; } }
 @keyframes ui-pop-time { to { transform: scaleX(0); } }
 /* (the line stays: it tells the time left. The medal's sparks stand still in its own style) */
-@media (prefers-reduced-motion: reduce) { .ui-pop { animation: ui-pop-fade 0.2s linear; } }
+@media (prefers-reduced-motion: reduce) { :root .ui-pop-place > .ui-pop { animation: ui-pop-fade 0.2s linear !important; } }
