@@ -293,7 +293,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
     const [news, setNews] = createSignal<News[]>([]);
     const both = (en: string, de: string) => ({ en, de });
     const noted: News = {
-      ...NEWS[0], id: 'example', image: '/covers/bubbles.webp', title: both('With a line for some players', 'Mit einer Zeile für manche'), option: undefined, sound: undefined,
+      ...NEWS[0], id: 'example', image: '/covers/bubbles.webp', title: both('With a line for some players', 'Mit einer Zeile für manche'), option: undefined, sound: undefined, scene: undefined,
       note: { lead: both('Zen has moved.', 'Zen ist umgezogen.'), text: both('You find it in Bubbles, under Endless.', 'Du findest es in Bubbles, unter Endlos.'), when: () => true },
     };
     const earned = (medal: 'bronze' | 'silver' | 'gold') => achievements.push({

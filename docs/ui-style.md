@@ -303,7 +303,7 @@ A sound channel in the settings, at the first start and in an announcement about
 
 ### `What's new`
 
-An announcement is a card in `NewsDialog` (`shared/WhatsNew.tsx`), filled from `NEWS`: picture, title, date, text, points, a blue line for some players only
+An announcement is a card in `NewsDialog` (`shared/WhatsNew.tsx`), filled from `NEWS`: picture (an image, games' covers, or one drawn for it: `scene`), title, date, text, points, a blue line for some players only
 (`note`), the sound effects' and music's `VolumeRow`s (`sound`), a choice, a button. Several have one size, so Next stays where it is: as high as the largest needs (all of them are laid out unseen), up to
 the window; only then the text scrolls.
 

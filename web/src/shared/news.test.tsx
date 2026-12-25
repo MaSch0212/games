@@ -256,6 +256,7 @@ test('the news of the new sounds turns them on right there, and its sliders do n
   setOn('sfx', false); setOn('music', false);
   const news = NEWS.find((n) => n.id === '2026-12-new-sound')!;
   render(() => <NewsDialog news={[news, a]} onClose={() => {}} onGo={() => {}} />);
+  expect(document.querySelectorAll('.sound-picture .ui-pim')).toHaveLength(1);
   fireEvent.click(screen.getByRole('button', { name: 'Turn on: Music' }));
   expect([audioPrefs().music.on, audioPrefs().sfx.on]).toEqual([true, false]);
   fireEvent.click(screen.getByRole('button', { name: 'Turn on: Sound effects' }));

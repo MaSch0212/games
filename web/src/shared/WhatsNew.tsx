@@ -11,6 +11,7 @@ import { createI18n } from './i18n';
 import { Icon } from './Icon';
 import { layout } from './layout';
 import { type Lang, markNewsSeen, type News, unseenNews } from './news';
+import { SoundPicture } from './SoundPicture';
 import { soundSetupOpen } from './SoundSetup';
 import { theme } from './theme';
 import { Button } from './ui/Button';
@@ -131,6 +132,7 @@ export function NewsDialog(props: { news: News[]; onClose: (ticked: News[]) => v
         <>
           <Switch fallback={<span class="news-plate"><Icon name={card().icon} class="ui-i" /></span>}>
             <Match when={card().image}>{(src) => <img class="news-image" src={src()} alt="" width="1200" height="675" />}</Match>
+            <Match when={card().scene === 'sound'}><SoundPicture /></Match>
             <Match when={card().covers}>{(games) => (
               <span class="news-fan" aria-hidden="true">
                 <For each={games()}>{(id) => <img src={`/covers/${id}${theme() === 'light' ? '-light' : ''}.webp`} alt="" width="1200" height="675" />}</For>
@@ -140,7 +142,7 @@ export function NewsDialog(props: { news: News[]; onClose: (ticked: News[]) => v
           </Switch>
           {/* unseen, all of them on top of each other: so the dialog is as high as its largest card needs, whichever is shown */}
           <Show when={n > 1}>
-            <div class="news-room" aria-hidden="true" inert><For each={list}>{(a) => <div><Show when={a.image || a.covers}><span class={a.covers ? 'news-fan' : 'news-image'} /></Show><div class="news-card"><Words a={a} /></div></div>}</For></div>
+            <div class="news-room" aria-hidden="true" inert><For each={list}>{(a) => <div><Show when={a.image || a.covers || a.scene}><span class={a.scene ? 'sound-picture' : a.covers ? 'news-fan' : 'news-image'} /></Show><div class="news-card"><Words a={a} /></div></div>}</For></div>
           </Show>
         </>
       )}

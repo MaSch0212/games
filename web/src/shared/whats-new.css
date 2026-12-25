@@ -12,8 +12,9 @@
 .whats-new .ui-dialog-title > .ui-i { flex: none; color: var(--ui-accent-text); }
 .news-title { flex: 1; min-width: 0; }
 .news-at { flex: none; color: var(--ui-muted); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.whats-new > .ui-dialog-picture > :is(.news-image, .news-fan, .news-plate) { grid-area: picture; min-width: 0; }
+.whats-new > .ui-dialog-picture > :is(.news-image, .news-fan, .news-plate, .sound-picture) { grid-area: picture; min-width: 0; }
 .news-image { display: block; margin-top: 12px; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 18px; }
+.whats-new .sound-picture { margin-top: 12px; width: 100%; }
 /* the games' covers, fanned out over Pim */
 .news-fan { position: relative; display: block; margin-top: 12px; width: 100%; overflow: hidden; container-type: inline-size; aspect-ratio: 324 / 168; border-radius: 18px; background: radial-gradient(circle at 50% 110%, var(--ui-card-lit-top), var(--ui-well) 65%); }
 .news-fan::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--ui-card-line); }
@@ -64,7 +65,7 @@
 /* ---- a phone on its side ---- */
 [data-layout="phone-side"] .ui-dialog.whats-new { --w: 760px; grid-template: "picture title" auto "picture text" minmax(0, 1fr) "actions text" auto / 270px minmax(0, 1fr); gap: 0 22px; }
 [data-layout="phone-side"] .ui-dialog.whats-new-many { height: 360px; }
-[data-layout="phone-side"] :is(.news-image, .news-fan) { align-self: start; margin: 0; }
+[data-layout="phone-side"] .whats-new :is(.news-image, .news-fan, .sound-picture) { align-self: start; margin: 0; }
 [data-layout="phone-side"] .news-plate { display: grid; align-self: center; }
 [data-layout="phone-side"] .news-room { display: none; }
 /* (little room between the buttons) */

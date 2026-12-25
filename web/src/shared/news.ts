@@ -25,6 +25,8 @@ export type News = {
   image?: string;
   /** in its place: the covers of these games fanned out over Pim, the last one in front (in the theme that is shown) */
   covers?: string[];
+  /** in its place: a picture drawn for it; 'sound': Pim with headphones between notes (SoundPicture.tsx) */
+  scene?: 'sound';
   /** a page of the app to go to from the card, and its button (`icon`: another sign than the one for playing) */
   link?: { href: string; label: Record<Lang, string>; icon?: string };
   title: Record<Lang, string>;
@@ -69,7 +71,7 @@ export const NEWS: News[] = [
     id: '2026-12-new-sound',
     after: '1.12.0',
     icon: 'music',
-    covers: ['jewels', 'bubbles', 'crates'],
+    scene: 'sound',
     title: { en: 'New music and new sounds', de: 'Neue Musik und neue Sounds' },
     text: {
       en: 'Every game has its own calm music now, and all sounds are new: wood in Crates, drops in Bubbles, glass in Jewels. Turn on what you would like to hear.',
