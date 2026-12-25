@@ -111,13 +111,18 @@ describe('the page', () => {
     expect([h.today().solved, h.today().next]).toEqual([2, ['b']]);
   });
 
-  test('that no challenge is there yet is no longer said once a late one is, but nothing new is offered', async () => {
+  test('nothing waited when it settled: the first late one that does is offered, and that stays', async () => {
     const h = open();
     await vi.advanceTimersByTimeAsync(2000);
     expect(h.today()).toMatchObject({ solved: 0, none: true, next: [] });
-    await answer.a!(part('open').home);
     await answer.b!(part('solved').home);
     expect(h.today()).toMatchObject({ solved: 1, none: false, next: [] });
+    const c = part('open');
+    await answer.c!(c.home);
+    expect(h.today().next).toEqual(['c']);
+    await answer.a!(part('open').home);
+    c.set({ today: 'solved' });
+    expect(h.today().next).toEqual(['c']);
   });
 
   test('a game that never answers holds nothing up twice, one shown again is waited for', async () => {

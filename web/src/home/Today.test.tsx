@@ -22,7 +22,7 @@ test('a mark for every game, the solved ones first, and what waits as the way on
   const { container } = card(['none', 'open', 'solved', 'open']);
   screen.getByText('1 of 4');
   expect(marks(container)).toEqual(['solved', 'open', 'open', 'none']);
-  const link = screen.getByRole('link', { name: 'Game 1: today’s challenge, waiting. Hard' });
+  const link = screen.getByRole('link', { name: 'Next: Game 1: today’s challenge, waiting. Hard' });
   expect(link.getAttribute('href')).toBe('/x/daily/2026-12-23');
   expect(link.textContent).toContain('Next: Game 1');
   expect(next(container)).toHaveLength(1);
@@ -57,10 +57,9 @@ test('one solved since the page settled keeps its place and says so', () => {
   expect(next(container)).toEqual(['Game 0: today’s challenge, solved', 'Game 1: today’s challenge, waiting. Hard']);
 });
 
-test('challenges that came too late are only counted: no button and no wrong sentence', () => {
-  const { container } = card(['solved', 'open'], { next: [] });
-  screen.getByText('1 of 2');
-  expect(container.querySelector('.home-next')!.textContent).toBe('');
+test.each([['none', false], [null, false], ['none', true]] as [State | null, boolean][])('all solved but one that is %s: it says so (phone: %s)', (last, small) => {
+  const { container } = card(['solved', 'solved', last], {}, small);
+  expect(container.querySelector('.home-next')!.textContent).toBe('The rest is not there yet.');
 });
 
 test.each([

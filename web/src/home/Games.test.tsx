@@ -57,6 +57,7 @@ test('search and filter together; with nothing left it says so and leads back', 
   expect(groups(container)['All games']).toHaveLength(10);
   expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('');
   expect(screen.getByRole('radio', { name: 'All' }).getAttribute('aria-checked')).toBe('true');
+  expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'All' })); // "Show all" is gone
 });
 
 test('the search stays where it is while it leaves only games further down', () => {
@@ -87,6 +88,12 @@ test('a tile leads to the game and to today’s challenge', () => {
   const today = tile.getByRole('link', { name: 'Game 0: today’s challenge, waiting. Hard. 2\u00a0days in a row' });
   expect(today.getAttribute('href')).toBe('/x/daily/2026-12-23');
   expect(today.textContent).toBe('!Hard2');
+});
+
+test('that a game is in beta is heard too', () => {
+  const [g] = shownGames('open');
+  list([{ ...g, game: { ...g.game, beta: true } }]);
+  screen.getByRole('link', { name: 'Game 0, Beta' });
 });
 
 test('a game nothing is known of keeps its tile and both ways', () => {

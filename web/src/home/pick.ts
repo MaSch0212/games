@@ -87,6 +87,14 @@ export function useHome(games: () => Game[]) {
     onCleanup(() => clearTimeout(timer));
   });
 
+  // nothing waited when it settled: the first that does since fills the empty place, once; from then on it stays, too
+  createEffect(() => {
+    const k = kept();
+    if (!k || k.next.length) return;
+    const { next } = todayOf(shown());
+    if (next.length) setKept({ ...k, next });
+  });
+
   // a device without lists of its own takes the account's at once while nothing has settled. An edit made meanwhile
   // must not move the games being edited, and is only counted right after the lists have changed, hence the wait
   if (!myGames.edited()) {

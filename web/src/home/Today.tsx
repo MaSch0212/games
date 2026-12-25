@@ -18,11 +18,11 @@ import { gameColour, sayToday, stateOf, statusOf, TodaySign } from './signs';
 const { t } = createI18n({
   en: {
     title: 'Today’s challenges', count: '{done} of {total}', solved: '{done} of {total} solved', bar: 'Solved today', next: 'Next: {game}',
-    all: 'All solved. New ones come tomorrow.', none: 'Not there yet. Look again in a while.',
+    all: 'All solved. New ones come tomorrow.', none: 'Not there yet. Look again in a while.', rest: 'The rest is not there yet.',
   },
   de: {
     title: 'Tagesaufgaben', count: '{done} von {total}', solved: '{done} von {total} gelöst', bar: 'Heute gelöst', next: 'Nächste: {game}',
-    all: 'Alles gelöst. Morgen gibt es neue.', none: 'Noch nicht da. Schau später noch einmal vorbei.',
+    all: 'Alles gelöst. Morgen gibt es neue.', none: 'Noch nicht da. Schau später noch einmal vorbei.', rest: 'Der Rest ist noch nicht da.',
   },
 });
 
@@ -39,6 +39,8 @@ export function Today(props: { games: Shown[]; today: TodayNumbers; small: boole
   const numbers = () => ({ done: props.today.solved, total: props.today.total });
   const all = () => props.today.total > 0 && props.today.solved === props.today.total;
   const next = () => props.today.next.slice(0, props.small ? NEXT : 1).flatMap((id) => props.games.find((g) => g.id === id) ?? []);
+  /** Its words begin with the ones to be seen, so that it can be called by them. */
+  const say = (g: Shown) => (stateOf(g) !== 'open' ? sayToday(g) : `${props.small ? sayToday(g) : t('next', { game: sayToday(g) })}. ${statusOf(g)}`);
   const Title = () => <FitLine text={t('title')} />;
   return (
     <Card lit class="home-today" label={t('title')} edge={<HolidayEdge />}>
@@ -69,7 +71,7 @@ export function Today(props: { games: Shown[]; today: TodayNumbers; small: boole
           <For each={next()}>{(g) => (
             <span class="home-next-game" data-today={stateOf(g)} style={{ '--game': gameColour(g) }}>
               <Button shape={props.small ? 'tile' : 'pill'} icon={g.game.icon ?? 'gamepad-2'} href={g.view?.todayHref ?? `${g.path}#daily`} state={cameFrom()}
-                label={`${sayToday(g)}${stateOf(g) === 'open' ? `. ${statusOf(g)}` : ''}`}>
+                label={say(g)}>
                 <Show when={props.small} fallback={<>{stateOf(g) === 'open' ? t('next', { game: g.title }) : g.title} <small>{statusOf(g)}</small></>}><FitLine text={g.title} least={13} /></Show>
               </Button>
               <Show when={stateOf(g) === 'solved'}><TodaySign today="solved" /></Show>
@@ -78,6 +80,7 @@ export function Today(props: { games: Shown[]; today: TodayNumbers; small: boole
         }>
           <Match when={all()}><p>{t('all')}</p></Match>
           <Match when={props.today.none}><p>{t('none')}</p></Match>
+          <Match when={!next().length}><p>{t('rest')}</p></Match>
         </Switch>
       </div>
     </Card>

@@ -2,7 +2,7 @@
 // release notes and the code. The games come from web/public/games.json, what is known of each from its own home.ts
 // (home/game.ts), so a new game needs an entry there and that file. What comes first and when it stays put says home/pick.ts.
 import { useLocation, useNavigate } from '@solidjs/router';
-import { createEffect, createMemo, createResource, createSignal, on, Show } from 'solid-js';
+import { createEffect, createMemo, createResource, createSignal, on, Show, untrack } from 'solid-js';
 import { signInEnabled } from '../shared/account';
 import { useCameFrom } from '../shared/back';
 import { fetchGames } from '../shared/games';
@@ -75,47 +75,58 @@ export function HomePage() {
   const games = () => (list.error ? [] : list() ?? []);
   const home = useHome(games);
   const blank = () => list.loading && !games().length;
+  const failed = () => !!list.error && !list.loading;
   const wide = () => layout() === 'tablet-side' || layout() === 'desktop';
 
-  // the edit view has an address, so that the device's way back closes it; opened from here, Done is that way back
-  const editing = () => location.hash === EDIT;
-  let from = 0; // how far down the page was then
-  const edit = () => { from = scrollY; navigate(`/${EDIT}`, { state: { edit: true } }); };
-  const done = () => (location.state?.edit ? navigate(-1) : navigate('/', { replace: true }));
+  // the edit view has an address, so that the device's way back closes it. `inside`: it was opened while this page was
+  // there, whatever led to it (Edit, an announcement), so Done is that way back; `from`: how far down the page was then
+  const view = createMemo<{ editing: boolean; inside: boolean; from: number }>((was) => {
+    const editing = location.hash === EDIT;
+    if (was?.editing === editing) return was;
+    return { editing, inside: editing && !!was, from: editing && was ? scrollY : was?.from ?? 0 };
+  });
+  const editing = () => view().editing;
+  // (the state is for a view opened from here that was loaded anew since)
+  const edit = () => navigate(`/${EDIT}`, { state: { edit: true } });
+  const done = () => (view().inside || location.state?.edit ? navigate(-1) : navigate('/', { replace: true }));
   const [closed, setClosed] = createSignal(false);
   createEffect(on(editing, (now, before) => {
     if (!before || now) return;
     home.rearrange();
     setClosed(true);
   }));
-  // back to where the page was, and the focus to the button that opens the view, once that is in reach
+  // back to where the page was, and the focus to the button that opens the view (or to the one in its place), once that is in reach
   createEffect(() => {
-    if (!closed() || !home.settled()) return;
+    if (!closed() || !(home.settled() || failed())) return;
     setClosed(false);
     queueMicrotask(() => {
+      const { from } = untrack(view);
       if (from) scrollTo(0, from);
-      document.querySelector<HTMLElement>('.home-edit')?.focus({ preventScroll: true });
+      document.querySelector<HTMLElement>('.home-edit, .home-page .ui-state .ui-btn')?.focus({ preventScroll: true });
     });
   });
 
   const corner = (icon: string, name: string, href: string) => (
     <Button icon={icon} href={href} state={cameFrom()} label={name} shape={wide() ? 'pill' : 'round'}>{wide() ? name : undefined}</Button>
   );
+  const Failed = () => <StateCard failed mood="shocked" title={t('failed')} text={t('failedText')} action={{ name: t('again'), icon: 'rotate-ccw', onClick: () => void refetch() }} />;
   /** On phones the edit view fills the screen: its name and Done stand in place of the title and the buttons. */
   const over = () => editing() && isSmall();
   return (
     <PageFrame class={`home-page ${over() ? 'home-page-edit' : ''}`.trim()} title={over() ? editTitle() : t('title')} icon={over() ? undefined : 'gamepad-2'} corner={
-      <Show when={!over()} fallback={<DoneButton onDone={done} />}>
+      <Show when={!over()} fallback={<DoneButton onDone={done} quiet={failed()} />}>
         {corner('medal', t('achievements'), '/achievements')}
         <Show when={signInEnabled()}>{corner('podium', t('leaderboard'), '/leaderboard')}</Show>
         {corner('settings', t('settings'), '/settings')}
       </Show>
     }>
       <Show when={!editing()}><Messages /></Show>
-      <Show when={!list.error || list.loading} fallback={
-        <StateCard failed mood="shocked" title={t('failed')} text={t('failedText')} action={{ name: t('again'), icon: 'rotate-ccw', onClick: () => void refetch() }} />
+      <Show when={!editing()} fallback={
+        <EditGames games={games()} small={isSmall()} focus={view().inside} onDone={done} loading={blank()} failed={failed()}>
+          <Show when={failed()}><Failed /></Show>
+        </EditGames>
       }>
-        <Show when={!editing()} fallback={<EditGames games={games()} small={isSmall()} focus={!!location.state?.edit} onDone={done} />}>
+        <Show when={!failed()} fallback={<Failed />}>
           <Show when={blank() || home.shown().length} fallback={
             <Show when={games().length}><StateCard mood="looking" title={t('hidden')} text={t('hiddenText')} action={{ name: t('edit'), icon: 'pencil', onClick: edit }} /></Show>
           }>

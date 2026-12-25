@@ -29,6 +29,9 @@ const { lang, t } = createI18n({
     betaTitle: 'Noch in Arbeit: Level und Funktionen können sich ändern', progress: '{done} von {total} Leveln', solved: 'Gelöste Level',
   },
 });
+/** The groups' names, here and in the edit view; the rest is all there is without favorites. */
+export const favoritesName = () => t('favorites');
+export const restName = (favorites: boolean) => t(favorites ? 'more' : 'all');
 const number = (n: number) => n.toLocaleString(lang);
 
 const SEARCH_FROM = 9; // games: fewer are seen at a glance
@@ -45,10 +48,11 @@ export function GameTile(props: { game: Shown }) {
   const cameFrom = useCameFrom();
   const g = () => props.game, view = () => props.game.view;
   const far = () => (view()?.done ? `: ${t('progress', { done: number(view()!.done), total: number(view()!.total) })}` : '');
+  const say = () => `${g().title}${g().game.beta ? `, ${t('beta')}` : ''}${far()}`;
   const streak = () => view()?.streak ?? 0;
   return (
     <article class="ui-card home-tile" aria-label={g().title}>
-      <A class="home-tile-game" href={g().path} aria-label={g().title + far()} title={g().title + far()}>
+      <A class="home-tile-game" href={g().path} aria-label={say()} title={g().title + far()}>
         <span class="home-cover">
           <GameArt game={g().game} shape="cover" />
           <Show when={g().game.beta}><span class="home-beta" title={t('betaTitle')}>{t('beta')}</span></Show>
@@ -81,7 +85,7 @@ export const Group = (props: { name: string; title?: string; children: JSX.Eleme
 
 /** `hidden`: how many there are; `small`: as on phones. */
 export function Games(props: { favorites: Shown[]; more: Shown[]; hidden: number; small: boolean; onEdit: () => void }) {
-  let list!: HTMLDivElement;
+  let bar!: HTMLDivElement, list!: HTMLDivElement;
   const [text, setText] = createSignal('');
   /** The games whose challenge waited when "Open today" was tapped, in the order shown; null: all games. */
   const [open, setOpen] = createSignal<string[] | null>(null);
@@ -106,14 +110,19 @@ export function Games(props: { favorites: Shown[]; more: Shown[]; hidden: number
   };
   createEffect(on(layout, () => setHeight(undefined), { defer: true }));
 
+  const showAll = () => {
+    narrow('', null);
+    bar.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')?.focus(); // the button that was tapped is gone
+  };
+
   const fits = (games: Shown[]) => {
     const now = open(), some = now ? now.flatMap((id) => games.find((g) => g.id === id) ?? []) : games;
     return searchGames(some.map((g) => ({ name: g.title, g })), text()).map((x) => x.g);
   };
   const favorites = createMemo(() => fits(props.favorites)), more = createMemo(() => fits(props.more));
-  const moreName = () => t(props.favorites.length ? 'more' : 'all');
+  const moreName = () => restName(props.favorites.length > 0);
   /** The first title stands beside the filter on large screens. */
-  const barTitle = () => (favorites().length ? t('favorites') : more().length ? moreName() : t('all'));
+  const barTitle = () => (favorites().length ? favoritesName() : more().length ? moreName() : restName(false));
 
   const Items = (p: { games: Shown[] }) => (
     <div class={props.small ? 'home-icons' : 'home-tiles'} data-few={isFew(every().length) ? '' : undefined}>
@@ -122,7 +131,7 @@ export function Games(props: { favorites: Shown[]; more: Shown[]; hidden: number
   );
   return (
     <div class="home-games">
-      <div class="home-bar">
+      <div class="home-bar" ref={bar}>
         <Show when={!props.small}><h2>{barTitle()}</h2></Show>
         <Show when={every().length >= SEARCH_FROM}>
           <TextField label={t('find')} hideLabel icon="search" type="search" placeholder={t('find')} value={text()} onInput={(v) => narrow(v, open())} />
@@ -131,10 +140,10 @@ export function Games(props: { favorites: Shown[]; more: Shown[]; hidden: number
         <Button class="home-edit" icon="pencil" shape={props.small ? 'round' : 'pill'} label={t('editGames')} sfx="open" onClick={() => props.onEdit()}>{props.small ? undefined : t('edit')}</Button>
       </div>
       <div class="home-list" ref={list} style={{ 'min-height': height() ? `${height()}px` : undefined }}>
-        <Show when={favorites().length}><Group name={t('favorites')} title={props.small ? t('favorites') : undefined}><Items games={favorites()} /></Group></Show>
+        <Show when={favorites().length}><Group name={favoritesName()} title={props.small ? favoritesName() : undefined}><Items games={favorites()} /></Group></Show>
         <Show when={more().length}><Group name={moreName()} title={props.small || favorites().length ? moreName() : undefined}><Items games={more()} /></Group></Show>
         <Show when={!favorites().length && !more().length}>
-          <div class="home-none"><p role="status">{t('none')}</p><Button icon="x" onClick={() => narrow('', null)}>{t('showAll')}</Button></div>
+          <div class="home-none"><p role="status">{t('none')}</p><Button icon="x" onClick={showAll}>{t('showAll')}</Button></div>
         </Show>
       </div>
       <Show when={props.hidden}>
