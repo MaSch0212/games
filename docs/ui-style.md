@@ -341,8 +341,8 @@ The frame of every play area: way back, level, numbers, More and the tools round
 board and never asks for the layout; only `play-frame.css` moves things, so a phone can be turned in the middle of a level. The tool used most
 is gold and stands last; at most four. `Value` needs `usual`, the longest common value ("59:59"), because nothing may move. A long name gets
 smaller, then takes two lines, then ends in "…"; `full` stands in More. A tool with `ring` has given something that is still on the board (a tip): it stands as before with a ring round it, without its count. With none left and more to come, `waits` makes the count the time until the next (Hive's tip), and a tap says how they come.
-Restart beside the board (Crates, Bubbles) is a `RestartTool` in `again`: it stands beside More, away from the edge, and with arrow buttons on a phone above it. It asks "Sure?"
-as the one in the drawer does; a desktop has Restart in its `bar` instead. `place="float"` makes a tool small and lets it float over the board, above the arrow buttons on a phone (Crates' Pull), so that it costs the board no row.
+Restart beside the board (Crates, Bubbles) is a `RestartTool` in `again`: it stands beside More, away from the edge, with arrow buttons on a phone above it, and in landscape below it. It asks "Sure?"
+as the one in the drawer does; a desktop has Restart in its `bar` instead. `place="float"` makes a tool small and lets it float over the board, above the arrow buttons on a phone and beside the lowest buttons where a landscape window is too low for all (Crates' Pull), so that it costs the board nothing. `PlayFrame` measures that; still too low, all tools get lower.
 A tool whose name changes gets the `other` name too, so its button keeps its width in a desktop's bar.
 `kind="red"` is a tool that says something is wrong or asks "Sure?" (`--ui-alarm-…`). A tool with `onHold` works while it is held and is larger. Numbers that
 run (Rush's time) go into `meter` in a `ui-values` box, two with long names with `ui-values-two`. `under`: the board lies under everything, up to

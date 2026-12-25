@@ -36,7 +36,8 @@ Restart and Help share the row. More on desktop has the same two groups; the ico
 desktop More is at the far right in every game and holds Help; Restart is the first button on the left, in every game.
 
 Crates and Bubbles have Restart beside the board too: next to More, on the side away from the edge, and with arrow
-buttons on a phone above it. It asks like the one in the drawer.
+buttons on a phone above it, in landscape below it. Where a landscape window is too low for all, Pull floats small over
+the board's corner. Restart asks like the one in the drawer.
 
 Restart asks “Sure?” for three seconds once moves would be lost: with touch in every game, on desktop in Hive’s bar
 as today (its clock starts over). Elsewhere on desktop a click or R restarts at once.

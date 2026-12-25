@@ -44,8 +44,8 @@ export type ToolProps = {
   /** a ring round it while what it gave is still on the board (a tip); its count waits until then */
   ring?: 'gold' | 'violet';
   disabled?: boolean;
-  /** `restart`: Restart beside More; `float`: small, over the board above the arrow buttons, on a phone that has them */
-  place?: 'restart' | 'float';
+  /** `restart`: Restart beside More; `float`: small and over the board where there is no room for it (arrow buttons on a phone, a low window on its side); `warn`: it comes and goes, beside the last tool on a phone's side */
+  place?: 'restart' | 'float' | 'warn';
   popup?: 'menu' | 'dialog';
   expanded?: boolean;
   /** 0 to 1: how far the next one is, along its lower edge */
@@ -158,9 +158,20 @@ export function PlayFrame(props: {
   const desktop = () => playLayout() === 'desktop';
   let frame!: HTMLElement;
   let named: { full: () => void; fit: () => void } | undefined;
+  /** On its side: too low for More, Restart and the tools below each other, a `float` tool leaves the column, then all get lower. */
+  const fitColumn = () => {
+    delete frame.dataset.float;
+    delete frame.dataset.short;
+    const foot = frame.querySelector('.ui-play-foot');
+    if (!foot || !playLayout().endsWith('-side')) return;
+    const over = () => foot.scrollHeight > foot.clientHeight + 1;
+    if (over() && foot.querySelector('[data-place="float"]')) frame.dataset.float = '';
+    if (over()) frame.dataset.short = '';
+  };
   // a narrow window with a mouse: the bar gets tighter until the level's name has its room
   const fit = () => {
     delete frame.dataset.tight;
+    fitColumn();
     const name = frame.querySelector('.ui-play-name'), info = frame.querySelector('.ui-play-info');
     if (!desktop() || !name || !info) return;
     named?.full();
@@ -172,7 +183,7 @@ export function PlayFrame(props: {
   onMount(() => {
     if (typeof ResizeObserver === 'undefined') return; // tests (jsdom)
     const ro = new ResizeObserver(fit);
-    for (const el of [frame, ...frame.querySelectorAll('.ui-play-tools')]) ro.observe(el); // (a tool that gets another name, such as Resume)
+    for (const el of [frame, ...frame.querySelectorAll('.ui-play-foot, .ui-play-tools')]) ro.observe(el); // (a tool that gets another name, such as Resume)
     onCleanup(() => ro.disconnect());
   });
   const [lit, setLit] = createSignal<DOMRect>(); // where the numbers are, for their picture over the drawer's veil

@@ -413,7 +413,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
       again={<RestartTool name={t('restartShort')} restart={ask} disabled={!!win() || cleared()} />}
       tools={<>
         <Show when={doomed() && !done()}>
-          <Tool icon="alert" name={t('noWin')} kind="red" popup="dialog" expanded={note() === 'doomed'} sfx={note() === 'doomed' ? 'close' : 'open'} ref={setDoomedBtn} onClick={() => setNote(note() === 'doomed' ? null : 'doomed')} />
+          <Tool icon="alert" place="warn" name={t('noWin')} kind="red" popup="dialog" expanded={note() === 'doomed'} sfx={note() === 'doomed' ? 'close' : 'open'} ref={setDoomedBtn} onClick={() => setNote(note() === 'doomed' ? null : 'doomed')} />
         </Show>
         <Show when={L.powers && playLayout() !== 'desktop'}><Power /></Show>
         <Tool icon="undo-2" name={t('undoShort')} label={t('undo')} keys="Z" kind="gold" disabled={!history().length || !!win() || cleared()} sfx="none" onClick={undo} />
