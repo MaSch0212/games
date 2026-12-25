@@ -384,6 +384,10 @@ A level won, in every game: title, stars, the badges earned, at most three numbe
 how others did, and the way on. The badges' place is always kept. `tip`: silver, without rays and badges. A run without stars gives `big`.
 A game chooses its words and its `confetti`, nothing else; `line` takes a `WinLine` in place of how others did (Rush: its place on the leaderboard). See `/dev/ui?play=1&won=3`.
 
+### `StarMeter`
+
+The points so far against the marks for the stars, in the frame's `meter` (Bubbles, Jewels) and over a help scene. `marks`: one per star that points give, the most last.
+
 ### `LostCard`
 
 A level lost (`--board` around it: the board's width): over what has nothing left to do, or beside the board, so what is left on it can be seen. Undo and Try again (on top

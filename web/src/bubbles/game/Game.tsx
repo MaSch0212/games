@@ -11,6 +11,7 @@ import { LostCard } from '../../shared/play/LostCard';
 import { useOthers } from '../../shared/play/Others';
 import { OverLevel } from '../../shared/play/OverLevel';
 import { PlayFrame, RestartTool, Tool, Value } from '../../shared/play/PlayFrame';
+import { StarMeter } from '../../shared/play/StarMeter';
 import { ToolBubble } from '../../shared/play/ToolBubble';
 import { WinDialog, type WinProps } from '../../shared/play/WinDialog';
 import { leftHanded } from '../../shared/prefs';
@@ -36,7 +37,6 @@ import { HelpDialog } from './HelpDialog';
 import { MUCH, type Much } from '../../shared/MuchNew';
 import { PowerButton, PowerPicker } from './Power';
 import { replay, shotStep, undoStep } from './replay';
-import { StarMeter } from './StarMeter';
 
 type State = ReturnType<typeof initialState>;
 /** The levels left in the middle, by id. `rows`: a level that was changed since starts over. */
@@ -408,7 +408,7 @@ export function Game(props: { def: BubbleLevel; kind?: string; num: string; full
   return (
     <PlayFrame back={way} level={{ kind: props.kind, name: props.num, full: props.full, by: props.by, tier: def.tier, tierName: tr('label.', def.label) }}
       values={L.goal === 'fireflies' ? <Value icon={<i class="bubbles-fly" />} label={`${t('fireflies')}: ${state().left}`} value={String(state().left)} usual={String(initialState(L).left)} /> : undefined}
-      meter={<StarMeter value={shown()} one={limits.one} two={limits.two} three={limits.three} label={t('points')} />}
+      meter={<StarMeter value={shown()} marks={[limits.one, limits.two, limits.three]} label={t('points')} />}
       bar={<Tool icon="rotate-ccw" name={t('restart')} keys="R" sfx="none" onClick={restart} />}
       again={<RestartTool name={t('restartShort')} restart={ask} disabled={!!win() || cleared()} />}
       tools={<>
