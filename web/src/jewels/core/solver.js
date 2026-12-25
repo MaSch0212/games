@@ -113,10 +113,16 @@ function eye(L, st) {
   };
 }
 
-/** A move that lines something up, to show a player who sees none; null when there is none. */
+/** A move that lines something up, to show a player who sees none, and one that does not lose at once if there is any; null when none does. */
 export function tip(L, st) {
-  const moves = movesOf(L, st, !L.turn); // (every turn is allowed, a swap only when it lines something up)
-  return (L.turn ? moves.find((m) => play(L, st, m).steps.some((s) => s.cleared.length || s.hit.length)) : moves[0]) ?? null;
+  let any = null;
+  for (const move of movesOf(L, st)) {
+    const { state, steps: [first] } = play(L, st, move);
+    if (!first?.cleared.length && !first?.hit.length) continue; // (every turn is allowed, a swap only when it lines something up)
+    if (!doomed(state)) return move;
+    any ??= move;
+  }
+  return any;
 }
 
 /** Plays a list of moves; null when one of them is not allowed. */

@@ -168,6 +168,17 @@ describe('lanterns', () => {
     expect(isWon(L, r.state)).toBe(true);
     expect(cellText(r.state.cells[3])).toBe('dl');
   });
+  it('never light up where they would leave with the next move', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const L: Any = loadLevel({ rows: ['*.*.*.*.', '*.*.*.##', '*.*.*.##', '*l*.*.##'], seed, colors: 5, goals: { lanterns: 20 }, moves: 99 });
+      let st: Any = initialState(L);
+      for (let k = 0; k < 20 && !st.escaped; k++) {
+        const r: Any = play(L, st, movesOf(L, st)[0]!);
+        for (const s of r.steps) for (const { at } of s.lit) expect(at).not.toBe(3);
+        st = r.state;
+      }
+    }
+  });
   it('light up anew at the bottom, as many as there were at first but never more than are asked for', () => {
     const rows = [...Array.from({ length: 7 }, () => '*.'.repeat(8)), '*.*l*.*.*.*.*l*.'];
     for (let seed = 1; seed <= 10; seed++) {

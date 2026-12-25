@@ -643,7 +643,7 @@ var gen = (function(exports) {
 			if (from !== to) step.rose.push([from, to]);
 		});
 	}
-	/** New lanterns at the bottom, of the jewels that lie there: in a level as many as it began with, as far as its goal needs them. */
+	/** New lanterns at the bottom, of the jewels that lie there and have a cell above to rise to: in a level as many as it began with, as far as its goal needs them. */
 	function light(L, st, step) {
 		const { cells } = st, chance = () => {
 			const [v, rng] = draw(st.rng);
@@ -657,7 +657,7 @@ var gen = (function(exports) {
 		for (let x = 0; x < L.cols; x++) {
 			let i = (L.rows - 1) * L.cols + x;
 			while (i >= 0 && cells[i] === -1) i -= L.cols;
-			if (i >= 0 && colorOf(cells[i]) && cells[i] === cell(colorOf(cells[i]))) free.push(i);
+			if (above(L, i) >= 0 && colorOf(cells[i]) && cells[i] === cell(colorOf(cells[i]))) free.push(i);
 		}
 		for (; n > 0 && free.length; n--) {
 			const [at] = free.splice(Math.floor(chance() * free.length), 1);
