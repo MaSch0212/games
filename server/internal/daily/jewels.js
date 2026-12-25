@@ -1113,6 +1113,25 @@ var gen = (function(exports) {
 		1,
 		1
 	];
+	/** How often somebody who swaps without a thought may solve a puzzle of each difficulty: more, and it is none. */
+	var PUZZLE_LUCK = [
+		.5,
+		.3,
+		.2,
+		.1,
+		.05
+	];
+	/** The share of such games that solve it (0 to 1). */
+	function luck(def, games = 100) {
+		const L = loadLevel(def), rng = makeRng(L.seed ^ 0x3c6ef372);
+		let won = 0;
+		for (let n = 0; n < games; n++) {
+			let st = initialState(L);
+			for (let moves = movesOf(L, st); moves.length && st.moves < L.moves; moves = movesOf(L, st)) st = play(L, st, pick(rng, moves)).state;
+			if (isWon(L, st)) won++;
+		}
+		return won / games;
+	}
 	/** Whether some first move wins the level at once. */
 	var wonAtOnce = (L) => {
 		const st = initialState(L);
@@ -1130,7 +1149,7 @@ var gen = (function(exports) {
 				par: tier + 1,
 				seed
 			});
-			if (!p) return null;
+			if (!p || luck(p) > PUZZLE_LUCK[tier - 1]) return null;
 			return {
 				...p,
 				...named,

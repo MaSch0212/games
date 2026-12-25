@@ -805,7 +805,8 @@ design and its reasons: `docs/superpowers/specs/2026-12-25-jewels-design.md`.
 
 A level has a number of moves and one goal or more: points, jewels of a colour, frost to melt, keys to bring to the
 bottom. Chains hold a jewel in place, stones have to be cracked, a fuse has to be cleared before it runs out. In some levels a 2 × 2 block is **turned** instead of two jewels swapped.
-In a **puzzle** nothing new falls in and the whole board has to be cleared. The moves left at a win are points; points give the stars (a solved puzzle always has three).
+In a **puzzle** nothing new falls in and the whole board has to be cleared. The moves left at a win are points; points give the stars (a solved puzzle always has three; the
+generator drops a puzzle that swaps made without a thought often solve).
 
 **Modes** (`core/arcade.js`, `game/Arcade.tsx`, `state/arcade.ts`): Classic (until no move is left; a board stuck in the first 30 moves is shuffled), Zen (never ends; its points
 add up), Rush (one minute, time jewels add to it and get rarer, quick lines raise the multiplier) and Whirl (blocks are turned,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isWon, loadLevel, movesOf, play } from './engine.js';
-import { FEATURES, generate, winRate } from './generator.js';
+import { FEATURES, generate, luck, PUZZLE_LUCK, winRate } from './generator.js';
 import { makePuzzle } from './puzzles.js';
 import { replay, solvePuzzle } from './solver.js';
 
@@ -33,6 +33,9 @@ describe('generated levels', () => {
 });
 
 describe('puzzles', () => {
+  it('are not solved by any swaps at all', () => {
+    for (const tier of [1, 3, 5]) for (const from of [1, 100]) expect(luck(first(tier, ['puzzle'], from), 200)).toBeLessThan(PUZZLE_LUCK[tier - 1]! + 0.1);
+  });
   it('take exactly their number of swaps', () => {
     for (let par = 2; par <= 5; par++) {
       let p: Any = null;
@@ -40,7 +43,7 @@ describe('puzzles', () => {
       const L = loadLevel(p);
       expect(isWon(L, replay(L, p.solution) as Any)).toBe(true);
       expect(solvePuzzle(L, par - 1)).toBeNull();
-      expect(generate({ tier: par - 1, features: ['puzzle'] as Any, seed: p.seed })!.stars).toEqual([1, 1, 1]);
+      expect(first(par - 1, ['puzzle']).stars).toEqual([1, 1, 1]);
     }
   });
   it('start with a move and no line of their own', () => {

@@ -85,6 +85,19 @@ export function outcome(wins, need, tier) {
 
 /** A puzzle asks for the few moves alone: solved is solved, whatever points the way there brings. */
 export const PUZZLE_STARS = [1, 1, 1];
+/** How often somebody who swaps without a thought may solve a puzzle of each difficulty: more, and it is none. */
+export const PUZZLE_LUCK = [0.5, 0.3, 0.2, 0.1, 0.05];
+/** The share of such games that solve it (0 to 1). */
+export function luck(def, games = 100) {
+  const L = loadLevel(def), rng = makeRng(L.seed ^ 0x3c6ef372);
+  let won = 0;
+  for (let n = 0; n < games; n++) {
+    let st = initialState(L);
+    for (let moves = movesOf(L, st); moves.length && st.moves < L.moves; moves = movesOf(L, st)) st = play(L, st, pick(rng, moves)).state;
+    if (isWon(L, st)) won++;
+  }
+  return won / games;
+}
 /** Whether some first move wins the level at once. */
 export const wonAtOnce = (L) => { const st = initialState(L); return movesOf(L, st).some((m) => isWon(L, play(L, st, m).state)); };
 
@@ -93,7 +106,7 @@ export function generate({ tier, features = [], seed }) {
   const T = TIERS[tier - 1], named = { tier, label: T.label, features };
   if (features.includes('puzzle')) {
     const p = makePuzzle({ par: tier + 1, seed });
-    if (!p) return null;
+    if (!p || luck(p) > PUZZLE_LUCK[tier - 1]) return null;
     return { ...p, ...named, stars: PUZZLE_STARS };
   }
   const def = sketch({ tier, features, seed }), open = loadLevel({ ...def, moves: MOST }), rng = makeRng(seed ^ 0x5bd1e995);
