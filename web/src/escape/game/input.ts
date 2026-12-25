@@ -63,7 +63,9 @@ export function attachInput(stage: HTMLElement, h: InputHandlers) {
   on<PointerEvent>(stage, 'pointermove', (e) => {
     if (!held || !finger || e.pointerId !== finger.id) return;
     const [x, y] = h.renderer().cellAt(e.clientX, e.clientY), m = held.to(x - finger.x, y - finger.y);
-    if (m) end(m); else slid();
+    if (m) return end(m);
+    slid();
+    if (held.knocks()) h.refuse(held.b);
   });
   on<PointerEvent>(stage, 'pointerup', (e) => { if (held && finger?.id === e.pointerId) end(held.drop()); });
   on<PointerEvent>(stage, 'pointercancel', (e) => { if (held && finger?.id === e.pointerId) end(null); });
@@ -91,7 +93,7 @@ export function attachInput(stage: HTMLElement, h: InputHandlers) {
       e.preventDefault();
       if (!held && !take(chosen)) return;
       const r = held!.step(dir);
-      if (r === 'blocked') h.refuse(-1); else if (r === 'step') slid(); else { choose(-1); end(r); }
+      if (r === 'blocked') h.refuse(held!.atExit(dir) ? held!.b : -1); else if (r === 'step') slid(); else { choose(-1); end(r); }
     } else if ((k === 'Enter' || k === ' ') && held) { e.preventDefault(); end(held.drop()); }
     else if (k === 'Escape' && (held || chosen >= 0)) { e.preventDefault(); cancel(); }
   });

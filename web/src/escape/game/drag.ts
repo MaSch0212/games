@@ -13,13 +13,17 @@ export type Hold = ReturnType<typeof hold>;
 /** Takes hold of block `b`, or null when it cannot move now. */
 export function hold(B: Board, S: State, b: number) {
   if (S.pos[b]! < 0 || !movable(B, S, b)) return null;
-  const { W } = B, occ = occupancy(B, S), from = new Int16Array(B.n).fill(-1), places = new Set(reach(B, S, b, occ, from)), first = S.pos[b]!;
+  const { W } = B, occ = occupancy(B, S), from = new Int16Array(B.n).fill(-1), places = new Set(reach(B, S, b, occ, from)), first = S.pos[b]!, gates = new Set(B.exits.flatMap((e) => e.cells));
   let cur = first;
+  /** pushed into an exit that does not take it, and told so once */
+  let refused = false, knocked = false;
   /** where it is drawn, cells from the grid's corner */
   let at: [number, number] = [cur % W, Math.floor(cur / W)];
   const ways = (p = cur): Lane[] => waysOut(B, S, b, p, occ);
   const out = (dir: number): Move => [b, cur, dir];
   const xy = (p: number): [number, number] => [p % W, Math.floor(p / W)];
+  /** Whether an exit stands right beside the block on that side. */
+  const atExit = (dir: number) => B.blocks[b]!.cells.some((o) => gates.has(cur + o + DX[dir]! + DY[dir]! * W));
   const far = (p: number, x: number, y: number) => Math.hypot((p % W) - x, Math.floor(p / W) - y);
   /** The next place on the way from `cur` towards (x, y): always a neighbour, so it never jumps over anything. */
   function follow(x: number, y: number) {
@@ -41,6 +45,10 @@ export function hold(B: Board, S: State, b: number) {
       const [cx, cy] = xy(cur), dx = x - cx, dy = y - cy;
       const lanes = ways();
       for (const l of lanes) if (dx * DX[l.dir]! + dy * DY[l.dir]! > OUT_AT) return out(l.dir);
+      const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0, push = Math.max(Math.abs(dx), Math.abs(dy));
+      const against = push > OUT_AT && atExit(dir) && !places.has(cur + DX[dir]! + DY[dir]! * W);
+      if (against && !refused) knocked = true;
+      refused = against || (refused && push > OUT_AT / 2); // (once more only after it was pulled back)
       const lean = (d: number, along: number) => { // a little way towards a free place or an exit
         const k = along ? (d > 0 ? 2 : 0) : d > 0 ? 1 : 3;
         return places.has(cur + DX[k]! + DY[k]! * W) || lanes.some((l) => l.dir === k) ? Math.max(-LEAN, Math.min(LEAN, d)) : Math.max(-0.06, Math.min(0.06, d));
@@ -56,6 +64,9 @@ export function hold(B: Board, S: State, b: number) {
       if (places.has(p)) { cur = p; at = xy(p); return 'step'; }
       return ways().some((l) => l.dir === dir) ? out(dir) : 'blocked';
     },
+    /** Whether it was just pushed into an exit that does not take it: said once a push. */
+    knocks: () => { const k = knocked; knocked = false; return k; },
+    atExit,
     /** Let go: the move, or null when it is back where it was. */
     drop: (): Move | null => (cur === first ? null : [b, cur]),
     at: () => at,

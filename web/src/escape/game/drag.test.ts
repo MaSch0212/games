@@ -38,3 +38,15 @@ test('with the keys it goes step by step, an arrow block along its axis only', (
   const a = hold(B, start(B), 0)!;
   expect([a.step(1), a.step(1), a.step(1), a.step(1)]).toEqual(['step', 'step', 'step', [0, at(4, 1), 1]]);
 });
+
+test('pushed into an exit that does not take it, it says so once a push', () => {
+  const C = compile({ rows: ['######', '1....2', '#....#', '####A#'], blocks: ['......', '..A...', '......', '......'], kinds: ['A1'], exits: ['A1c'] });
+  const h = hold(C, start(C), 0)!, said = (x: number, y: number) => { h.to(x, y); return h.knocks(); };
+  expect(said(4, 1)).toBe(false); // beside the exit of another colour
+  expect([said(4.6, 1), said(4.8, 1), said(4.4, 1)]).toEqual([true, false, false]);
+  expect([said(4.1, 1), said(4.7, 1)]).toEqual([false, true]); // pulled back and pushed again
+  expect([said(3, 2), said(3, 2.4)]).toEqual([false, false]);
+  expect([said(4, 2), said(4, 2.7)]).toEqual([false, true]); // its own colour, but the shutter is down
+  expect([said(3, 1), said(3, 0.2)]).toEqual([false, false]); // a plain wall
+  expect([h.atExit(0), h.atExit(1)]).toEqual([false, false]);
+});
