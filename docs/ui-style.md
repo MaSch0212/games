@@ -382,7 +382,7 @@ to the server (four seconds at most). Players without a username are nowhere in 
 ### `WinDialog`
 
 A level won, in every game: title, stars, the badges earned, at most three numbers (the first counts up), one sentence that says what comes next,
-how others did, and the way on. The badges' place is always kept; a tap on them says what both mean (`badgeRules`: name and rule). `tip`: silver, without rays and badges. A run without stars gives `big`.
+how others did, and the way on. The badges' place is always kept; a tap on them says what they mean (`badgeRules`: name and rule; the second is left out in a level without that badge). `tip`: silver, without rays and badges. A run without stars gives `big`.
 A game chooses its words and its `confetti`, nothing else; `line` takes a `WinLine` in place of how others did (Rush: its place on the leaderboard). See `/dev/ui?play=1&won=3`.
 
 ### `StarMeter`

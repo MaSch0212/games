@@ -12,6 +12,7 @@ export const STRINGS = {
     weekTheme: 'Theme of the week: {theme}', 'theme.plain': 'Points',
     'label.Easy': 'Easy', 'label.Medium': 'Medium', 'label.Hard': 'Hard', 'label.Expert': 'Expert', 'label.Master': 'Master',
     flawless: 'Flawless', gemCutter: 'Gem Cutter',
+    flawlessRule: 'Win the level with three stars, without an undo.', flawlessPuzzleRule: 'Solve the puzzle without an undo.', gemCutterRule: 'Make enough special jewels with your own moves, without an undo. The counter at the top shows how many you need.',
     craftLabel: 'Special jewels from your own moves: {n} of {of}', 'goal.craft': 'Gem Cutter: make {n} special jewels with your own moves', 'goal.craft1': 'Gem Cutter: make a special jewel with your own move',
 
     'jewel.a': 'Hearts', 'jewel.b': 'Drops', 'jewel.c': 'Leaves', 'jewel.d': 'Rectangles', 'jewel.e': 'Triangles', 'jewel.f': 'Stars', 'jewel.g': 'Hexagons',
@@ -94,6 +95,7 @@ export const STRINGS = {
     weekTheme: 'Thema der Woche: {theme}', 'theme.plain': 'Punkte',
     'label.Easy': 'Leicht', 'label.Medium': 'Mittel', 'label.Hard': 'Schwer', 'label.Expert': 'Experte', 'label.Master': 'Meister',
     flawless: 'Makellos', gemCutter: 'Feinschliff',
+    flawlessRule: 'Gewinne das Level mit drei Sternen, ohne Rückgängig.', flawlessPuzzleRule: 'Löse das Rätsel ohne Rückgängig.', gemCutterRule: 'Mach genug besondere Juwelen mit eigenen Zügen, ohne Rückgängig. Der Zähler oben zeigt, wie viele du brauchst.',
     craftLabel: 'Besondere Juwelen aus eigenen Zügen: {n} von {of}', 'goal.craft': 'Feinschliff: Mach {n} besondere Juwelen mit eigenen Zügen', 'goal.craft1': 'Feinschliff: Mach ein besonderes Juwel mit einem eigenen Zug',
 
     'jewel.a': 'Herzen', 'jewel.b': 'Tropfen', 'jewel.c': 'Blätter', 'jewel.d': 'Rechtecke', 'jewel.e': 'Dreiecke', 'jewel.f': 'Sterne', 'jewel.g': 'Sechsecke',

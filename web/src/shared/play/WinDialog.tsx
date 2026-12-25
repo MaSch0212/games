@@ -36,8 +36,8 @@ export type WinProps = {
   tip?: boolean;
   /** the names of the badges this win earned */
   badges?: { first?: string; second?: string };
-  /** both badges of the game and how each is earned: a tap on those stamped on shows them */
-  badgeRules?: [BadgeRule, BadgeRule];
+  /** the badges the level has and how each is earned: a tap on those stamped on shows them */
+  badgeRules?: [BadgeRule, BadgeRule?];
   numbers?: WinNumber[];
   /** better than the player's best before */
   best?: boolean;
@@ -139,7 +139,7 @@ export function WinDialog(props: WinProps) {
         <Dialog label={t('badges')} title={t('badges')} class="ui-win-rules" width={400} onClose={() => setRules(false)}
           actions={<Button kind="gold" icon="check" keys="Enter" sfx="close" ref={(el) => { el.dataset.autofocus = ''; }} onClick={() => setRules(false)}>{t('close')}</Button>}>
           <ul>
-            <For each={props.badgeRules}>{(r, i) => (
+            <For each={props.badgeRules?.filter((r) => !!r)}>{(r, i) => (
               <li data-badge={BADGES[i()]}>
                 <Icon name={BADGES[i()]!} class="ui-win-rule-badge" />
                 <span><strong>{r.name}</strong><Show when={badges().some((b) => b.icon === BADGES[i()])}> <em><Icon name="check" class="ui-i" />{t('earned')}</em></Show><small>{r.text}</small></span>

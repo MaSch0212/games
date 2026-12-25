@@ -62,7 +62,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
   const [seen, setSeen] = createSignal<State>(state());
   const [history, setHistory] = createSignal<State[]>([]);
   const [usedUndo, setUsedUndo] = createSignal(false);
-  const [win, setWin] = createSignal<Pick<WinProps, 'title' | 'stars' | 'badges' | 'numbers' | 'best' | 'text'> | null>(null);
+  const [win, setWin] = createSignal<Pick<WinProps, 'title' | 'stars' | 'badges' | 'badgeRules' | 'numbers' | 'best' | 'text'> | null>(null);
   const [lost, setLost] = createSignal<'moves' | 'fuse' | 'lantern' | 'stuck' | null>(null);
   /** The player has ended the level with moves left. */
   const [finished, setFinished] = createSignal(false);
@@ -211,6 +211,7 @@ export function Game(props: { def: JewelLevel; kind?: string; num: string; full?
     const w = {
       title: t(r.optimal ? 'win.gemCutter' : r.flawless ? 'win.flawless' : `win.${r.stars}`), stars: r.stars, best: !puzzle && r.isBest && r.hadBest,
       badges: { first: r.flawless ? t('flawless') : undefined, second: r.optimal ? t('gemCutter') : undefined }, numbers,
+      badgeRules: [{ name: t('flawless'), text: t(puzzle ? 'flawlessPuzzleRule' : 'flawlessRule') }, crafts ? { name: t('gemCutter'), text: t('gemCutterRule') } : undefined] satisfies WinProps['badgeRules'],
       text: [s.fused ? t('win.fuse') : s.escaped ? t('win.lantern') : '', text].filter(Boolean).join(' '),
     };
     setReached(false);
