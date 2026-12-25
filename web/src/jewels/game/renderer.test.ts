@@ -80,3 +80,36 @@ test('a board at rest is drawn at the low rate, also while a tip stands, and its
   expect(await during(500)).toBe(0);
   stop();
 });
+
+test('jewels are heard the moment they touch down, not when all is still', async () => {
+  let now = 0, frames: FrameRequestCallback[] = [];
+  vi.spyOn(performance, 'now').mockImplementation(() => now);
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => frames.push(f));
+  vi.stubGlobal('cancelAnimationFrame', () => {});
+  const gradient = { addColorStop() {} };
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(new Proxy({} as Record<string, unknown>, { get: (o, k) => (k in o ? o[k as string] : () => gradient) }) as never);
+  vi.stubGlobal('Path2D', class { addPath() {} });
+  vi.resetModules();
+  const { createRenderer } = await import('./renderer.js');
+  const stage = document.createElement('div');
+  Object.defineProperties(stage, { clientWidth: { value: 400 }, clientHeight: { value: 400 } });
+  // three in a line go: what stands over them falls one cell, what stood over nothing stays
+  const L = loadLevel({ rows: ['c.d.e.b.', 'd.e.c.d.', 'a.a.c.a.', 'c.d.a.e.'], refill: false }), st = initialState(L);
+  const move = { kind: 'swap', a: 10, b: 14 } as const, result = play(L, st, move)!;
+  const renderer = createRenderer(document.createElement('canvas'), stage, L, {});
+  renderer.load(st);
+  sfx.mockClear();
+  let through = 0;
+  const heard: number[] = [];
+  sfx.mockImplementation((name: string) => { if (name === 'settle') heard.push(now); });
+  void renderer.play(result, move).then(() => { through = now; });
+  for (let i = 0; i < 400 && !through; i++) { now += 10; const f = frames; frames = []; for (const g of f) g(now); await Promise.resolve(); }
+  expect(result.steps).toHaveLength(1);
+  // each on its own, one after the other; the last still bounces for 41 of its 205 ms
+  expect(heard).toHaveLength(result.steps[0]!.fell.length);
+  expect(new Set(heard).size).toBe(heard.length);
+  expect(through - heard.at(-1)!).toBeGreaterThanOrEqual(30);
+  sfx.mockReset();
+  renderer.destroy();
+});

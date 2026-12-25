@@ -10,6 +10,32 @@ export const STRIKE_MS = 90, ARC_MS = 48;
 const FIRE_MS = 28;
 /** From one jewel of a Prism to the next: this, less when there are many. */
 const BEAM_MS = 85, BEAMS_MS = 950;
+/** A falling jewel touches down after this share of its time; the rest is a small bounce. */
+export const TOUCH = 0.8;
+/** Between two touchdowns: this many ms, less when many fall, so that a fall never takes longer than LANDINGS_MS more (the owner: hardly a delay). */
+const LAND_GAP = 22, LANDINGS_MS = 150;
+/**
+ * How jewels fall: one after the other, so each is heard as it lands. `falls`: per jewel its column, the row it comes to
+ * and how many cells it falls. Per jewel the wait before it lets go and the time of its fall (with the bounce), in ms; `lands`:
+ * when they touch down, in order. All speed up alike, and in a column the lower one lands first, so none runs into another.
+ */
+export function fall(falls, random = Math.random) {
+  const far = Math.max(1, ...falls.map((f) => f.way)), gap = Math.min(LAND_GAP, LANDINGS_MS / falls.length);
+  const all = falls.map((f) => ({ ...f, wait: 0, time: (130 + 75 * far) * Math.sqrt(Math.max(1, f.way) / far), turn: random() }));
+  let last = -Infinity;
+  for (const f of [...all].sort((a, b) => a.way - b.way || b.row - a.row || a.turn - b.turn)) {
+    last = Math.max(TOUCH * f.time, last + gap);
+    f.wait = last - TOUCH * f.time;
+  }
+  // past a gap in the board the lower one can fall further: what is above it does not let go before it
+  const under = new Map();
+  for (const f of [...all].sort((a, b) => b.row - a.row)) {
+    const low = under.get(f.col);
+    if (low && f.way < low.way) f.wait = Math.max(f.wait, low.wait);
+    under.set(f.col, f);
+  }
+  return { falls: all, dur: Math.max(0, ...all.map((f) => f.wait + f.time)), lands: all.map((f) => f.wait + TOUCH * f.time).sort((a, b) => a - b) };
+}
 /** Nothing takes longer than that, however many go off. */
 export const LONGEST_MS = 1700;
 

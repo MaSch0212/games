@@ -19,7 +19,7 @@ import { AURORA, colorOf, EMBER, EMPTY, GAP, holdsOf, isLantern, isSpecial, isSt
 import { TIME_JEWEL_MS } from '../core/arcade.js';
 import { above, blockAt } from '../core/engine.js';
 import { boltPoints, explosion, FIRE, flare, noise, shard, skyBolt, strokeBolt, sunbeam, VOLT } from './blast-art.js';
-import { ARC_MS, KICK_MS, plan, pushed, STRIKE_MS } from './blasts.js';
+import { ARC_MS, fall, KICK_MS, plan, pushed, STRIKE_MS, TOUCH } from './blasts.js';
 import { ICE, paintCell, paintCharge, paintIce, sheen, TONES } from './jewel-art.js';
 
 const IDLE_FPS = 24, MAX_FPS = 60, CHARGE_FPS = 15;
@@ -43,8 +43,8 @@ const MADE_RATE = [1, 1.122, 1.26, 1.5, 2];
 const out3 = (t) => 1 - (1 - t) ** 3;
 const inOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
 const STILL = { dx: 0, dy: 0, sx: 1, sy: 1, spin: 0, seed: 0 };
-/** A fall with a small bounce at its end. */
-const drop = (t) => (t < 0.8 ? (t / 0.8) ** 2 : 1 - 0.07 * Math.sin(((t - 0.8) / 0.2) * Math.PI));
+/** A fall that touches down at TOUCH of its time, with a small bounce after it. */
+const drop = (t) => (t < TOUCH ? (t / TOUCH) ** 2 : 1 - 0.07 * Math.sin(((t - TOUCH) / (1 - TOUCH)) * Math.PI));
 
 /** opts.silent: no sound (the help's scenes, the editor). opts.bare: the tray alone, without Pim's ledge. onSize: the board's size in px. */
 export function createRenderer(canvas, stage, L, opts = {}) {
@@ -403,15 +403,25 @@ export function createRenderer(canvas, stage, L, opts = {}) {
     end() { cells.copyWithin(0, L.cols); for (const s of step.dug) cells[s.at] = s.cell; },
   });
   function falling(step) {
-    const far = Math.max(0, ...step.fell.map(([a, b]) => rowOf(b) - rowOf(a)), ...step.spawned.map((s) => rowOf(s.at) + s.above));
+    const to = (i, way) => ({ col: colOf(i), row: rowOf(i), way }), n = step.fell.length;
+    const { falls, dur, lands } = fall([...step.fell.map(([a, b]) => to(b, rowOf(b) - rowOf(a))), ...step.spawned.map((s) => to(s.at, rowOf(s.at) + s.above))]);
+    let due = 0;
+    /** Each jewel is heard as it touches down (one a frame, should several have landed since the last), no two quite alike. */
+    const clink = (ms) => {
+      const was = due;
+      while (due < lands.length && lands[due] <= ms) due++;
+      if (due > was) sound('settle', { gain: 0.8, rate: 0.92 + Math.random() * 0.2 });
+    };
     return {
-      dur: 130 + 75 * far,
+      dur,
+      start() { if (reducedMotion) sound('settle'); }, // (there is no fall to see)
       draw(k) {
+        const ms = k * dur, at = (j) => drop(Math.max(0, Math.min(1, (ms - falls[j].wait) / falls[j].time)));
+        clink(ms);
         rest(new Set(step.fell.map(([a]) => a)));
         ctx.save(); ctx.beginPath(); ctx.rect(0, EDGE - 0.04, TW, L.rows + 0.08); ctx.clip();
-        const at = (way) => drop(Math.min(1, k * Math.sqrt(far / Math.max(1, way))));
-        for (const [a, b] of step.fell) { const [x, y0] = mid(a), [, y1] = mid(b); gem(a, x, y0 + (y1 - y0) * at(rowOf(b) - rowOf(a))); }
-        for (const s of step.spawned) { const [x, y] = mid(s.at), way = rowOf(s.at) + s.above; jewel(s.cell, x, y - way * (1 - at(way))); }
+        step.fell.forEach(([a, b], j) => { const [x, y0] = mid(a), [, y1] = mid(b); gem(a, x, y0 + (y1 - y0) * at(j)); });
+        step.spawned.forEach((s, j) => { const [x, y] = mid(s.at); jewel(s.cell, x, y - falls[n + j].way * (1 - at(n + j))); });
         ctx.restore();
       },
       end() {
@@ -419,7 +429,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         for (const [a] of step.fell) cells[a] = EMPTY;
         for (const [a, b] of step.fell) cells[b] = was[a];
         for (const s of step.spawned) cells[s.at] = s.cell;
-        if (step.fell.length || step.spawned.length) sound('settle');
+        clink(dur);
       },
     };
   }

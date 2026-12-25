@@ -12,7 +12,7 @@ export const STEP_SOUNDS: Record<string, Rule> = {
   thawed: { sfx: 'melt' },
   caught: { sfx: 'bonus', note: 'high: a lantern is caught' },
   found: { sfx: 'star', note: 'low: a treasure is dug up' },
-  fell: { sfx: 'settle', note: 'as the jewels come to rest' },
+  fell: { sfx: 'settle', note: 'each jewel as it touches down' },
   spawned: { silent: 'new jewels: they land with those that fell' },
   out: { sfx: 'pickup', note: 'a key has reached the bottom' },
   rose: { silent: 'the lanterns rise after every move: a sound each time would be too much' },

@@ -251,13 +251,10 @@ function games() {
       strike(x, { t: 0, f: hz('F5'), modes: [[1, 0.5, 0.14]], soft: 0.003 });
       [0.5, 0.75, 1].forEach((a, j) => glass(x, r, j * (0.03 + 0.003 * k), 'F6', a, 0.7 + 0.25 * j));
     }, { wet: 0.12, t60: 0.35 }); }),
-    // jewels clink against each other: two bright glassy rings, one on the other, and a fainter one after. No body under them: that is wood
-    settle: () => takes(3, (k) => { const r = random(230 + k), p = [1, 1.06, 0.95][k]; return played(0.32, (x) => {
-      const clink = (t, f, amp) => {
-        strike(x, { t, f: f * p, modes: [[1, 1, 0.13], [1.013, 0.45, 0.11], [2.32, 0.42, 0.07], [4.25, 0.14, 0.035]].map(([n, a, t60]) => [n, a * (0.85 + r() * 0.3), t60]), amp, soft: 0.0004 });
-        contact(x, { t, f: 4200, amp: 0.12 * amp, ms: 0.8, q: 1.5, rnd: r });
-      };
-      clink(0, 2050, 0.8); clink(0.017 + r() * 0.006, 2640, 1); clink(0.068 + r() * 0.016, 2290, 0.32);
+    // one jewel lands on another: a single glassy clink, as it is heard for each that lands. No body under it: that is wood
+    settle: () => takes(3, (k) => { const r = random(230 + k), f = 2350 * [1, 1.08, 0.93][k]; return played(0.26, (x) => {
+      strike(x, { t: 0, f, modes: [[1, 1, 0.13], [1.013, 0.45, 0.11], [2.32, 0.42, 0.07], [4.25, 0.14, 0.035]].map(([n, a, t60]) => [n, a * (0.85 + r() * 0.3), t60]), soft: 0.0004 });
+      contact(x, { t: 0, f: 4200, amp: 0.12, ms: 0.8, q: 1.5, rnd: r });
     }, { wet: 0.06, t60: 0.25, top: 9000 }); }),
     // lightning: it cracks, and the sky rolls after it
     thunder: () => takes(2, (k) => { const r = random(240 + k), p = [1, 0.92][k]; return played(1.05, (x) => {

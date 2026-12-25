@@ -136,7 +136,7 @@ A new track needs its entry in `KEY_OF`.
 | `gem` (a jewel picked up), 3 takes | One small hard click with a glassy edge; quiet | |
 | `trade` (two swapped, a block turned), 3 takes | Apart, along, and each into its new place; as long as on the board | |
 | `match` (a line cleared), 3 takes | Three glasses ring right after each other, all F: a cascade climbs the key with `climb` | yes |
-| `settle` (they have fallen), 3 takes | Jewels clink against each other: two bright glassy rings and a fainter one; no body under them, that sounds woody; quiet | |
+| `settle` (a jewel touches down), 3 takes | One jewel lands on another: a single glassy clink at the moment it touches down; they fall a little after each other (`fall` in `blasts.js`), so each is heard; no body under it, that sounds woody; quiet | |
 | `thunder` (a Thunder), 2 takes | A crack, and the sky rolls after it | |
 | `prism` (a Prism) | A row of glasses up two octaves; then `match` for each jewel its light reaches | yes |
 | `away` (a lantern gets away) | Paper flutters, each lower, softer and further off | |

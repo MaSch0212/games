@@ -55,7 +55,7 @@ export const SOUNDS_USED: Record<Sfx, SoundInfo> = {
   gem: { group: 'Jewels', what: 'A jewel in hand', uses: [jewels('A jewel picked up')] },
   trade: { group: 'Jewels', what: 'Two change places', uses: [jewels('Two jewels swapped'), jewels('A block of four turned', 0.85)] },
   match: { group: 'Jewels', what: 'A line rings', uses: [jewels('A line cleared, a note higher with each step of a cascade'), jewels('Each jewel a Prism\'s sunbeam reaches, rising', undefined, 0.4), jewels('The daily challenge solved: on its picture')] },
-  settle: { group: 'Jewels', what: 'Jewels clink together', uses: [jewels('The jewels have fallen')] },
+  settle: { group: 'Jewels', what: 'One jewel lands on another', uses: [jewels('A jewel touches down after its fall')] },
   thunder: { group: 'Jewels', what: 'Lightning', uses: [jewels('A Thunder goes off', undefined, 0.9), jewels('An Aurora, or a Thunder with an Ember: with the blast', undefined, 0.7)] },
   prism: { group: 'Jewels', what: 'Light in all colours', uses: [jewels('A Prism goes off', undefined, 0.8)] },
   away: { group: 'Jewels', what: 'It drifts off', uses: [jewels('A lantern gets away')] },
