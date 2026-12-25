@@ -1,5 +1,5 @@
 // The extras a level can have on top of plain blocks and exits, in the order the campaign teaches them.
-export const FEATURES = ['stone', 'arrow', 'ice', 'layer', 'lock', 'shutter', 'mat', 'change', 'paint', 'count', 'fuse'];
+export const FEATURES = ['stone', 'arrow', 'ice', 'layer', 'crate', 'lock', 'shutter', 'frost', 'mat', 'latch', 'change', 'paint', 'count', 'fuse'];
 
 /** The most extras a level of a tier has when they are drawn (index: tier). */
 export const MOST = [0, 1, 2, 3, 3, 4];

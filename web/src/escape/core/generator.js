@@ -5,7 +5,7 @@
 // taken out or put in, an exit shifted) and solved each time: a change that brings it nearer to the wanted score stays
 // (hill climbing, with a step back now and then). At last every extra has to matter: without it the level must be another
 // one, else the next draft is tried.
-import { compile, DX, DY, LETTERS, writeExit, writeKind } from './board.js';
+import { compile, DX, DY, LETTERS, PLAIN_EXIT, writeExit, writeKind } from './board.js';
 import { AIM, featuresOf, rate, tierOf } from './classify.js';
 import { drawField, OUTLINES } from './fields.js';
 import { reach, start } from './play.js';
@@ -66,7 +66,7 @@ function addExit(D, rng, color, len) {
     const at = randInt(rng, 0, r.cells.length - l), cells = r.cells.slice(at, at + l);
     // side by side, two exits of one colour would be one
     if (D.exits.some((e) => e.cells.some((a) => cells.some((b) => (e.color === color || e.other === color ? near(D, a, b) : a === b))))) continue;
-    const e = { cells, dir: r.dir, color, other: 0, shutter: '', count: 0 };
+    const e = { ...PLAIN_EXIT, cells, dir: r.dir, color };
     D.exits.push(e);
     return e;
   }
@@ -89,7 +89,7 @@ function addBlock(D, rng, tries = 40) {
     const at = pick(rng, free), cells = drawShape(rng, D.big).map(([x, y]) => at + y * D.W + x);
     const color = pick(rng, D.colors);
     if (!placeable(D, cells, t, color)) continue;
-    const b = { cells, color, inner: 0, ice: 0, fuse: 0, axis: '', key: false, lock: false };
+    const b = { cells, color, inner: 0, ice: 0, fuse: 0, crate: 0, axis: '', key: false, lock: false };
     if (!D.paints.includes(color) && !fits(D, b, color)) continue;
     D.blocks.push(b);
     return true;
@@ -101,6 +101,8 @@ const plain = (b) => b.color && !b.inner && !b.ice && !b.fuse && !b.axis && !b.k
 /** A coloured block without an extra yet. */
 const onePlain = (D, rng, ok = () => true) => { const l = D.blocks.filter((b) => plain(b) && ok(b)); return l.length ? pick(rng, l) : null; };
 const colored = (D) => D.blocks.filter((b) => b.color).length;
+/** After how many blocks something may thaw or open. */
+const after = (D, rng) => randInt(rng, 1, Math.max(1, Math.min(9, Math.floor(colored(D) * 0.7))));
 
 /** Puts an extra on the draft; false when it does not go. `n`: how much of it (1 to 3). */
 const PUT = {
@@ -116,7 +118,8 @@ const PUT = {
     }
     return k > 0;
   },
-  ice(D, rng, n) { const all = colored(D); if (all < 3) return false; let k = 0; for (let i = 0; i < n; i++) { const b = onePlain(D, rng); if (b) { b.ice = randInt(rng, 1, Math.max(1, Math.min(9, Math.floor(all * 0.7)))); k++; } } return k > 0; },
+  ice(D, rng, n) { if (colored(D) < 3) return false; let k = 0; for (let i = 0; i < n; i++) { const b = onePlain(D, rng); if (b) { b.ice = after(D, rng); k++; } } return k > 0; },
+  crate(D, rng, n) { let k = 0; for (let i = 0; i < n; i++) { const b = onePlain(D, rng); if (b && colored(D) > 2) { b.color = 0; b.crate = after(D, rng); k++; } } return k > 0; },
   layer(D, rng, n) {
     let k = 0;
     for (let i = 0; i < n; i++) { const b = onePlain(D, rng); if (!b) break; const c = shuffle(rng, D.colors.filter((x) => x !== b.color && !D.paints.includes(x) && fits(D, b, x)))[0]; if (c) { b.inner = c; k++; } }
@@ -124,6 +127,15 @@ const PUT = {
   },
   lock(D, rng, n) { const key = onePlain(D, rng); if (!key) return false; key.key = true; let k = 0; for (let i = 0; i < Math.min(2, n); i++) { const b = onePlain(D, rng); if (b) { b.lock = true; k++; } } return k > 0; },
   shutter(D, rng) { const e = D.exits.filter(simple); if (!e.length) return false; pick(rng, e).shutter = pick(rng, ['o', 'c']); return true; },
+  frost(D, rng) { const e = D.exits.filter(simple); if (!e.length || colored(D) < 3) return false; pick(rng, e).ice = after(D, rng); return true; },
+  // the keys are on blocks that do not need the locked exit
+  latch(D, rng, n) {
+    const e = pick(rng, D.exits);
+    if (!simple(e)) return false;
+    e.lock = true;
+    for (let i = 0; i < n; i++) { const b = onePlain(D, rng, (x) => x.color !== e.color); if (b) b.key = true; }
+    return D.blocks.some((b) => b.key);
+  },
   // two colours share one exit: the other colour's own goes
   change(D, rng) {
     if (D.exits.length < 2) return false;
@@ -159,7 +171,7 @@ const PUT = {
   },
   fuse(D, rng, n) { const all = colored(D); let k = 0; for (let i = 0; i < Math.min(2, n); i++) { const b = onePlain(D, rng); if (b) { b.fuse = randInt(rng, 2, Math.max(3, Math.round(all * 0.8))); k++; } } return k > 0; },
 };
-const simple = (e) => !e.other && !e.shutter && !e.count;
+const simple = (e) => !e.other && !e.shutter && !e.count && !e.ice && !e.lock;
 function patch(D, rng, size, ok, put) {
   const free = [...D.floor.keys()].filter((c) => D.floor[c] && ok(c));
   if (!free.length) return false;
@@ -244,12 +256,13 @@ function change(D0, rng) {
     D.exits.splice(D.exits.indexOf(e), 1);
     const n = addExit(D, rng, e.color, e.cells.length);
     if (!n || D.exits.some((x) => x !== n && x.color === e.other && near(D, x.cells[0], n.cells[0]))) return null;
-    Object.assign(n, { other: e.other, shutter: e.shutter, count: e.count });
+    Object.assign(n, { other: e.other, shutter: e.shutter, count: e.count, ice: e.ice, lock: e.lock });
     return D.blocks.every((b) => !b.color || D.paints.includes(b.color) || (fits(D, b, b.color) && (!b.inner || fits(D, b, b.inner)))) ? D : null;
   }
   // an extra's number
-  const b = pick(rng, D.blocks);
-  if (b.ice) b.ice = Math.max(1, b.ice + pick(rng, [-1, 1]));
+  const b = pick(rng, [...D.blocks, ...D.exits.filter((e) => e.ice)]);
+  if (b.crate) b.crate = Math.max(1, b.crate + pick(rng, [-1, 1]));
+  else if (b.ice) b.ice = Math.max(1, b.ice + pick(rng, [-1, 1]));
   else if (b.fuse) b.fuse = Math.max(1, b.fuse + pick(rng, [-2, -1, 1]));
   else if (b.axis && fits(D, { ...b, axis: b.axis === 'h' ? 'v' : 'h' }, b.color)) b.axis = b.axis === 'h' ? 'v' : 'h';
   else return null;
@@ -265,17 +278,21 @@ export function without(level, feature) {
   const letters = (test) => new Set(level.exits.filter(test).map((e) => e[0]));
   const plainExit = (set) => { out.exits = level.exits.filter((e) => !set.has(e[0])); out.rows = level.rows.map((r) => r.replace(/[A-Z]/g, (c) => (set.has(c) ? level.exits.find((e) => e[0] === c)[1] : c))); };
   const clear = (re) => { out.rows = level.rows.map((r) => r.replace(re, '.')); };
-  if (feature === 'stone') {
-    const s = new Set(level.kinds.filter((k) => k[1] === '0').map((k) => k[0]));
+  if (feature === 'stone' || feature === 'crate') {
+    const s = new Set(level.kinds.filter((k) => k[1] === '0' && (k[2] === 'c') === (feature === 'crate')).map((k) => k[0]));
     out.kinds = level.kinds.filter((k) => !s.has(k[0]));
     out.blocks = level.blocks.map((r) => [...r].map((c) => (s.has(c) ? '.' : c)).join(''));
   } else if (feature === 'arrow') out.kinds = swap((k) => k.replace(/[hv]/, (c, at) => (at > 1 ? '' : c)));
   else if (feature === 'ice') out.kinds = swap((k) => k[0] + k.slice(1).replace(/i\d+/, ''));
   else if (feature === 'fuse') out.kinds = swap((k) => k[0] + k.slice(1).replace(/f\d+/, ''));
-  else if (feature === 'lock') out.kinds = swap((k) => k[0] + k.slice(1).replace(/[kl]$/, ''));
+  else if (feature === 'lock') out.kinds = swap((k) => k[0] + k.slice(1).replace(level.exits.some((e) => /l$/.test(e)) ? /l$/ : /[kl]$/, ''));
   else if (feature === 'shutter') plainExit(letters((e) => /[oc]$/.test(e)));
   else if (feature === 'count') plainExit(letters((e) => /x\d$/.test(e)));
-  else if (feature === 'mat') clear(/[a-g]/g);
+  else if (feature === 'frost') plainExit(letters((e) => /i\d+$/.test(e)));
+  else if (feature === 'latch') {
+    plainExit(letters((e) => /l$/.test(e)));
+    if (!level.kinds.some((k) => k.length > 1 && /l$/.test(k))) out.kinds = swap((k) => k[0] + k.slice(1).replace(/k$/, ''));
+  } else if (feature === 'mat') clear(/[a-g]/g);
   else return null;
   return out;
 }

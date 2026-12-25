@@ -5,10 +5,10 @@ import { makeLevel } from './level.js';
 import { DAY_TIERS, generateEscapeDaily, generateEscapeHoliday, THEMES, weekTheme } from './server.js';
 import { solve } from './solver.js';
 
-test('a week has one theme, and every theme comes once in twelve weeks', () => {
+test('a week has one theme, and every theme comes once in fifteen weeks', () => {
   let monday = '2026-12-21';
   const all: string[] = [];
-  for (let w = 0; w < 60; w++, monday = addDays(monday, 7)) {
+  for (let w = 0; w < 75; w++, monday = addDays(monday, 7)) {
     expect(weekTheme(addDays(monday, 6))).toBe(weekTheme(monday));
     all.push(weekTheme(monday));
   }

@@ -8,10 +8,10 @@ import { onThemeChange, theme } from '../../shared/theme';
 import { DX, DY } from '../core/board.js';
 import type { Board, Happened, Move, State } from '../core/types';
 import { decorate } from './festive';
-import { boundsOf, drawBlock, drawExit, drawField, TONES, viewOf, type View, type ViewBlock } from './paint';
+import { boundsOf, drawBlock, drawExit, drawField, TONES, viewOf, WOOD, type View, type ViewBlock } from './paint';
 import { createPim, type PimMood } from './pim';
 
-const MAX_TILE = 92, LEAVE_MS = 380, STEP_MS = 55, FLASH_MS = 420, SLAT_MS = 240, SHAKE_MS = 320, PULSE_MS = 1400, IDLE_FPS = 24;
+const MAX_TILE = 92, LEAVE_MS = 380, STEP_MS = 55, FLASH_MS = 420, SLAT_MS = 240, SHAKE_MS = 320, OPEN_MS = 260, PULSE_MS = 1400, IDLE_FPS = 24;
 /** Room above and below the board for Pim's head and hat, cells. */
 const HEADROOM = 0.6;
 const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
@@ -19,14 +19,16 @@ const ease = (q: number) => 1 - (1 - q) ** 3;
 
 type Moving = { b: number; path: [number, number][]; t0: number; ms: number };
 type Leaving = { block: ViewBlock; exit: number; dir: number; t0: number; from: [number, number]; home: [number, number]; peeled: boolean };
-type Bit = { x: number; y: number; vx: number; vy: number; color: number; t0: number; ms: number; r: number };
+/** A crate that falls apart. */
+type Opening = { block: ViewBlock; t0: number };
+type Bit = { x: number; y: number; vx: number; vy: number; tone: readonly string[]; t0: number; ms: number; r: number };
 
 /** `max`: the largest a cell gets, px; `plain`: without a holiday's looks (the help's scenes); `pim`: the canvas for Pim (none: he is not there). */
 export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { max = MAX_TILE, plain = false, pim: pimCanvas }: { max?: number; plain?: boolean; pim?: HTMLCanvasElement } = {}) {
   const ctx = canvas.getContext('2d'), pim = pimCanvas && createPim();
   let B: Board, S: State, view: View, tile = 40, box = { x: 0, y: 0, w: 1, h: 1 }, layer: HTMLCanvasElement | null = null, raf = 0, idle: ReturnType<typeof setTimeout> | undefined, stale = true;
   let held: { b: number; at: () => [number, number]; exits: () => number[] } | null = null, shown: [number, number] | null = null;
-  let moving: Moving | null = null, leaving: Leaving[] = [], flashes: { b: number; t0: number }[] = [], shake: { b: number; t0: number } | null = null, bits: Bit[] = [];
+  let moving: Moving | null = null, leaving: Leaving[] = [], flashes: { b: number; t0: number }[] = [], shake: { b: number; t0: number } | null = null, bits: Bit[] = [], opening: Opening[] = [];
   let slats: { was: boolean[]; t0: number } | null = null;
   let tip: Move | null = null, cursor = -1, over = false;
 
@@ -99,6 +101,10 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
       const lit = !held && tip?.[2] !== undefined && tipExit() === i ? 0.4 + 0.6 * pulse : takes.has(i) ? 1 : leaving.some((l) => l.exit === i) ? 1 : 0;
       drawExit(ctx, view, e, tile, lit, shut);
     });
+    for (const o of opening) {
+      const q = Math.min(1, (now - o.t0) / OPEN_MS), [cx, cy] = middle(o.block), k = 1 + 0.12 * q;
+      ctx.save(); ctx.globalAlpha = 1 - q; ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy); drawBlock(ctx, o.block, B.W, tile, { shadow: false }); ctx.restore();
+    }
     const order = view.blocks.map((_, i) => i).filter((i) => i !== held?.b && i !== moving?.b);
     for (const i of [...order, moving?.b, held?.b]) {
       if (i === undefined) continue;
@@ -121,7 +127,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     for (const p of bits) {
       const s = (now - p.t0) / 1000, q = (now - p.t0) / p.ms;
       if (q >= 1) continue;
-      ctx.globalAlpha = 1 - q; ctx.fillStyle = TONES[p.color]![q < 0.4 ? 0 : 1];
+      ctx.globalAlpha = 1 - q; ctx.fillStyle = p.tone[q < 0.4 ? 0 : 1]!;
       ctx.beginPath(); ctx.arc(p.x + p.vx * s, p.y + p.vy * s + 260 * s * s, p.r * (1 - q * 0.5), 0, 2 * Math.PI); ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -172,26 +178,32 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
     leaving = leaving.filter((l) => now - l.t0 < LEAVE_MS);
     flashes = flashes.filter((f) => now - f.t0 < FLASH_MS);
     bits = bits.filter((p) => now - p.t0 < p.ms);
+    opening = opening.filter((o) => now - o.t0 < OPEN_MS);
     if (shake && now - shake.t0 >= SHAKE_MS) shake = null;
     if (slats && now - slats.t0 >= SLAT_MS) slats = null;
     draw(now);
     const at = held?.at();
-    if (moving || leaving.length || flashes.length || bits.length || shake || slats || (tip && !calm()) || (at && shown && (at[0] !== shown[0] || at[1] !== shown[1]))) stale = true;
+    if (moving || leaving.length || flashes.length || bits.length || opening.length || shake || slats || (tip && !calm()) || (at && shown && (at[0] !== shown[0] || at[1] !== shown[1]))) stale = true;
   }
   function next() { clearTimeout(idle); if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
   function wake() { stale = true; next(); }
   const awake = () => { if (!document.hidden) wake(); };
 
-  /** What of a block changed that is worth a jump: thawed, unlocked, painted, peeled. */
+  /** What of a block changed that is worth a jump (thawed, unlocked, painted, peeled), and the crates that open. */
   function changed(before: View) {
     const now = performance.now();
-    view.blocks.forEach((b, i) => { const a = before.blocks[i]; if (a && b && ((a.ice && !b.ice) || (a.lock && !b.lock) || a.color !== b.color)) flashes.push({ b: i, t0: now }); });
+    view.blocks.forEach((b, i) => { const a = before.blocks[i]; if (a && b && ((a.ice && !b.ice) || (a.lock && !b.lock) || a.color !== b.color)) flashes.push({ b: i, t0: now }); if (a?.crate && !b) crumble(a); });
+  }
+  function crumble(b: ViewBlock) {
+    const now = performance.now();
+    opening.push({ block: b, t0: now });
+    for (const c of b.cells) for (let k = 0; k < 7; k++) bits.push({ x: ((c % B.W) + Math.random()) * tile, y: (Math.floor(c / B.W) + Math.random()) * tile, vx: (Math.random() - 0.5) * 3 * tile, vy: (Math.random() - 0.8) * 2.4 * tile, tone: WOOD, t0: now, ms: 380 + Math.random() * 260, r: (0.05 + Math.random() * 0.06) * tile });
   }
   function burst(b: ViewBlock, exit: number) {
     const e = view.exits[exit]!, now = performance.now();
     for (const c of e.cells) for (let k = 0; k < 5; k++) {
       const x = ((c % B.W) + 0.2 + Math.random() * 0.6 - DX[e.dir]! * 0.5) * tile, y = (Math.floor(c / B.W) + 0.2 + Math.random() * 0.6 - DY[e.dir]! * 0.5) * tile;
-      bits.push({ x, y, vx: (-DX[e.dir]! + (Math.random() - 0.5) * 1.6) * 2.4 * tile, vy: (-DY[e.dir]! + (Math.random() - 0.5) * 1.6) * 2.4 * tile - 40, color: b.color, t0: now + 60, ms: 380 + Math.random() * 260, r: (0.04 + Math.random() * 0.05) * tile });
+      bits.push({ x, y, vx: (-DX[e.dir]! + (Math.random() - 0.5) * 1.6) * 2.4 * tile, vy: (-DY[e.dir]! + (Math.random() - 0.5) * 1.6) * 2.4 * tile - 40, tone: TONES[b.color]!, t0: now + 60, ms: 380 + Math.random() * 260, r: (0.04 + Math.random() * 0.05) * tile });
     }
   }
 
@@ -201,7 +213,7 @@ export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { 
   document.addEventListener('visibilitychange', awake);
 
   return {
-    load(board: Board, state: State) { B = board; S = state; view = viewOf(B, S); moving = null; leaving = []; flashes = []; bits = []; held = null; shown = null; tip = null; pim?.drop(false); resize(true); wake(); },
+    load(board: Board, state: State) { B = board; S = state; view = viewOf(B, S); moving = null; leaving = []; flashes = []; bits = []; opening = []; held = null; shown = null; tip = null; pim?.drop(false); resize(true); wake(); },
     /**
      * Shows a state. After a move (`move`, with what it did): the block goes there, from where it is held or along `path`,
      * and out through its gate.

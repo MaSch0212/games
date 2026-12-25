@@ -238,9 +238,12 @@ var gen = (function(exports) {
 		"arrow",
 		"ice",
 		"layer",
+		"crate",
 		"lock",
 		"shutter",
+		"frost",
 		"mat",
+		"latch",
 		"change",
 		"paint",
 		"count",
@@ -281,8 +284,8 @@ var gen = (function(exports) {
 		0
 	];
 	var LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
-	var KIND = /^([A-Za-z])([0-7])([1-7])?(?:i(\d{1,2}))?(?:f(\d{1,2}))?([hv])?([kl])?$/;
-	var EXIT = /^([A-Z])([1-7])(?:([1-7])|([oc])|x(\d))$/;
+	var KIND = /^([A-Za-z])([0-7])([1-7])?(?:i(\d{1,2}))?(?:f(\d{1,2}))?(?:c(\d{1,2}))?([hv])?([kl])?$/;
+	var EXIT = /^([A-Z])([1-7])(?:([1-7])|([oc])|x(\d)|i(\d{1,2})|(l))$/;
 	/**
 	* What an entry of `kinds` says, or null.
 	* @returns {import('./types').Kind | null}
@@ -295,13 +298,14 @@ var gen = (function(exports) {
 			inner: +(m[3] ?? 0),
 			ice: +(m[4] ?? 0),
 			fuse: +(m[5] ?? 0),
-			axis: m[6] ?? "",
-			key: m[7] === "k",
-			lock: m[7] === "l"
+			crate: +(m[6] ?? 0),
+			axis: m[7] ?? "",
+			key: m[8] === "k",
+			lock: m[8] === "l"
 		};
 	}
-	var writeKind = (k) => k.letter + k.color + (k.inner || "") + (k.ice ? "i" + k.ice : "") + (k.fuse ? "f" + k.fuse : "") + k.axis + (k.key ? "k" : k.lock ? "l" : "");
-	/** What an entry of `exits` says: { letter, color, other, shutter: '' | 'o' | 'c', count }, or null. */
+	var writeKind = (k) => k.letter + k.color + (k.inner || "") + (k.ice ? "i" + k.ice : "") + (k.fuse ? "f" + k.fuse : "") + (k.crate ? "c" + k.crate : "") + k.axis + (k.key ? "k" : k.lock ? "l" : "");
+	/** What an entry of `exits` says: { letter, color, other, shutter: '' | 'o' | 'c', count, ice, lock }, or null. */
 	function readExit(text) {
 		const m = EXIT.exec(text);
 		return m && {
@@ -309,17 +313,28 @@ var gen = (function(exports) {
 			color: +m[2],
 			other: +(m[3] ?? 0),
 			shutter: m[4] ?? "",
-			count: +(m[5] ?? 0)
+			count: +(m[5] ?? 0),
+			ice: +(m[6] ?? 0),
+			lock: !!m[7]
 		};
 	}
-	var writeExit = (e) => e.letter + e.color + (e.other || e.shutter || "x" + e.count);
+	var writeExit = (e) => e.letter + e.color + (e.other || e.shutter || (e.ice ? "i" + e.ice : e.lock ? "l" : "x" + e.count));
+	/** An exit without an extra. */
+	var PLAIN_EXIT = {
+		letter: "",
+		other: 0,
+		shutter: "",
+		count: 0,
+		ice: 0,
+		lock: false
+	};
 	var isExit = (ch) => ch >= "1" && ch <= "7" || ch >= "A" && ch <= "Z";
 	var isFloor = (ch) => ch === "." || ch >= "a" && ch <= "g" || ch >= "t" && ch <= "z";
 	/**
 	* A level compiled for play and search, or { errors } (level-errors below):
 	*   W, H, floor (1: floor), mat, paint (colour per cell), exitAt (exit per cell, -1: none)
-	*   exits   [{ cells, color, other, shutter, count, across }] (across: the exit runs from left to right)
-	*   blocks  [{ letter, cells: offsets from its corner, w, h, shape, color, inner, ice, fuse, axis, key, lock, at }]
+	*   exits   [{ cells, color, other, shutter, count, ice, lock, across }] (across: the exit runs from left to right)
+	*   blocks  [{ letter, cells: offsets from its corner, w, h, shape, color, inner, ice, fuse, crate, axis, key, lock, at }]
 	*   shapes  [{ cells, lanes }]: lanes[pos] the ways out from there, [{ dir, exit, cells }] (cells: those it crosses)
 	* @param {import('./types').Layout} level
 	* @returns {import('./types').Board}
@@ -348,10 +363,8 @@ var gen = (function(exports) {
 		for (let c = 0; c < n; c++) {
 			if (!isExit(text[c]) || exitAt[c] >= 0) continue;
 			const spec = text[c] <= "7" ? {
-				color: +text[c],
-				other: 0,
-				shutter: "",
-				count: 0
+				...PLAIN_EXIT,
+				color: +text[c]
 			} : specs.get(text[c]);
 			if (!spec) {
 				say("unknown");
@@ -379,11 +392,7 @@ var gen = (function(exports) {
 			if (spec.other === spec.color) say("unknown");
 			if (spec.letter && exits.some((x) => x.letter === spec.letter)) say("exitTwice");
 			exits.push({
-				letter: spec.letter ?? "",
-				color: spec.color,
-				other: spec.other,
-				shutter: spec.shutter,
-				count: spec.count,
+				...spec,
 				cells,
 				across
 			});
@@ -423,6 +432,7 @@ var gen = (function(exports) {
 				});
 			}
 			if (!k.color && (k.inner || k.key || k.fuse)) say("stoneSpecial");
+			if (k.crate && (k.color || k.ice || k.axis || k.lock)) say("unknown");
 			if (cells.some((c) => mat[c] && mat[c] !== k.color)) say("blockMat");
 			blocks.push({
 				...k,
@@ -434,9 +444,9 @@ var gen = (function(exports) {
 			});
 		}
 		if (!blocks.some((b) => b.color)) say("noBlocks");
-		if (blocks.some((b) => b.lock) && !blocks.some((b) => b.key)) say("noKey");
-		if (blocks.some((b) => b.key && b.ice >= blocks.filter((x) => x.color).length)) say("iceForever");
-		if (blocks.some((b) => b.ice && b.ice >= blocks.filter((x) => x.color).length + (b.color ? 0 : 1))) say("iceForever");
+		if ((blocks.some((b) => b.lock) || exits.some((e) => e.lock)) && !blocks.some((b) => b.key)) say("noKey");
+		const need = blocks.filter((b) => b.color).length;
+		if (blocks.some((b) => b.ice && b.ice >= need + (b.color ? 0 : 1) || b.crate > need) || exits.some((e) => e.ice && e.ice >= need)) say("iceForever");
 		if (errors.length) return wrong(errors);
 		const B = {
 			W,
@@ -450,7 +460,7 @@ var gen = (function(exports) {
 			exits,
 			blocks,
 			shapes,
-			need: blocks.filter((b) => b.color).length,
+			need,
 			keys: blocks.filter((b) => b.key).length,
 			shutters: exits.some((e) => e.shutter),
 			changes: exits.some((e) => e.other),
@@ -536,6 +546,7 @@ var gen = (function(exports) {
 	var isWon = (B, S) => S.out === B.need;
 	/** A block whose moves have run out while it is still there: the level is lost. -1: none. */
 	var burnt = (B, S) => B.fuses ? B.blocks.findIndex((b, i) => b.fuse && S.pos[i] >= 0 && S.moves >= b.fuse) : -1;
+	/** How many keys are still on the field. */
 	var keysLeft = (B, S) => {
 		let n = 0;
 		for (let i = 0; i < B.blocks.length; i++) if (B.blocks[i].key && S.pos[i] >= 0) n++;
@@ -544,14 +555,15 @@ var gen = (function(exports) {
 	/** How many more blocks have to leave before the block thaws. */
 	var iceLeft = (B, S, b) => Math.max(0, B.blocks[b].ice - S.out);
 	var lockedNow = (B, S, b) => B.blocks[b].lock && keysLeft(B, S) > 0;
-	/** Whether the block can be moved at all: it is there, not frozen, not locked. */
-	var movable = (B, S, b) => S.pos[b] >= 0 && iceLeft(B, S, b) === 0 && !lockedNow(B, S, b);
+	/** Whether the block can be moved at all: it is there, no crate, not frozen, not locked. */
+	var movable = (B, S, b) => S.pos[b] >= 0 && !B.blocks[b].crate && iceLeft(B, S, b) === 0 && !lockedNow(B, S, b);
 	var exitColor = (B, S, e) => B.exits[e].other && S.out % 2 ? B.exits[e].other : B.exits[e].color;
-	/** Whether an exit lets blocks through now (a shutter that is up, a counted one that still takes some). */
+	/** Whether an exit lets blocks through now (a shutter that is up, a counted one that still takes some, a frozen one that has thawed, a locked one without a key left). */
 	function exitOpen(B, S, e) {
 		const x = B.exits[e];
 		if (x.shutter) return x.shutter === "o" === (S.moves % 2 === 0);
-		return !x.count || S.used[e] < x.count;
+		if (x.lock) return keysLeft(B, S) === 0;
+		return S.out >= x.ice && (!x.count || S.used[e] < x.count);
 	}
 	/** The field with the blocks on it: 0 free, 1 wall, else the block's index + 2. */
 	function occupancy(B, S, into = new Uint8Array(B.n)) {
@@ -646,6 +658,7 @@ var gen = (function(exports) {
 			T.pos[b] = -1;
 			T.out++;
 			if (ev) ev.left = true;
+			for (let i = 0; i < B.blocks.length; i++) if (B.blocks[i].crate && T.out >= B.blocks[i].crate) T.pos[i] = -1;
 		}
 		return T;
 	}
@@ -738,12 +751,15 @@ var gen = (function(exports) {
 	function featuresOf(B) {
 		const f = [];
 		const any = (t) => B.blocks.some(t);
-		if (any((b) => !b.color)) f.push("stone");
+		if (any((b) => !b.color && !b.crate)) f.push("stone");
 		if (any((b) => b.axis)) f.push("arrow");
 		if (any((b) => b.ice)) f.push("ice");
 		if (B.layers) f.push("layer");
+		if (any((b) => b.crate)) f.push("crate");
 		if (any((b) => b.lock)) f.push("lock");
 		if (B.shutters) f.push("shutter");
+		if (B.exits.some((e) => e.ice)) f.push("frost");
+		if (B.exits.some((e) => e.lock)) f.push("latch");
 		if (B.changes) f.push("change");
 		if (B.counts) f.push("count");
 		if (B.mats) f.push("mat");
@@ -870,7 +886,18 @@ var gen = (function(exports) {
 			}
 		}
 	}
-	/** An outline of w × h cells: { w, h, at, kind }. A field that falls apart or loses too much is drawn again, a box at last. */
+	/** The outline without the rows and columns at its sides that were cut away whole. */
+	function trimmed(m, cells) {
+		const xs = cells.map((c) => c % m.w), ys = cells.map((c) => Math.floor(c / m.w)), x0 = Math.min(...xs), y0 = Math.min(...ys);
+		const w = Math.max(...xs) - x0 + 1, h = Math.max(...ys) - y0 + 1;
+		return {
+			w,
+			h,
+			at: Uint8Array.from({ length: w * h }, (_, c) => m.at[(y0 + Math.floor(c / w)) * m.w + x0 + c % w]),
+			kind: m.kind
+		};
+	}
+	/** An outline of at most w × h cells: { w, h, at, kind }. A field that falls apart or loses too much is drawn again, a box at last. */
 	function drawField(rng, w, h, kinds = Object.keys(OUTLINES)) {
 		const may = kinds.filter((k) => OUTLINES[k].min <= Math.min(w, h));
 		for (let t = 0; t < 12 && may.length; t++) {
@@ -883,7 +910,7 @@ var gen = (function(exports) {
 			OUTLINES[kind].cut(m, rng);
 			widen(m);
 			const cells = [...m.at.keys()].filter((c) => m.at[c]);
-			if (cells.length >= w * h * .55 && connected(cells, w)) return m;
+			if (cells.length >= w * h * .55 && connected(cells, w)) return trimmed(m, cells);
 		}
 		return {
 			w,
@@ -903,6 +930,7 @@ var gen = (function(exports) {
 				b.axis,
 				b.ice,
 				b.fuse,
+				b.crate,
 				b.key,
 				b.lock
 			].join();
@@ -964,7 +992,6 @@ var gen = (function(exports) {
 				table[h] = i + 1;
 			}
 		};
-		const goneAtStart = S.pos.filter((p) => p < 0).length;
 		const word = (s, b) => s.pos[b] < 0 ? 0 : s.pos[b] + 1 << 6 | s.skin[b];
 		const write = (s) => {
 			for (let b = 0; b < n; b++) rec[b] = word(s, b);
@@ -997,12 +1024,12 @@ var gen = (function(exports) {
 		};
 		const load = (i) => {
 			const at = i * L;
-			T.out = S.out - goneAtStart;
+			T.out = 0;
 			for (let b = 0; b < n; b++) {
 				const w = pool[at + b];
 				T.pos[b] = w ? (w >> 6) - 1 : -1;
 				T.skin[b] = w & 63;
-				if (!w) T.out++;
+				if (!w && B.blocks[b].color) T.out++;
 			}
 			for (let e = 0; e < E; e++) T.used[e] = pool[at + n + e];
 			T.moves = made[i];
@@ -1242,12 +1269,10 @@ var gen = (function(exports) {
 			const at = randInt(rng, 0, r.cells.length - l), cells = r.cells.slice(at, at + l);
 			if (D.exits.some((e) => e.cells.some((a) => cells.some((b) => e.color === color || e.other === color ? near(D, a, b) : a === b)))) continue;
 			const e = {
+				...PLAIN_EXIT,
 				cells,
 				dir: r.dir,
-				color,
-				other: 0,
-				shutter: "",
-				count: 0
+				color
 			};
 			D.exits.push(e);
 			return e;
@@ -1280,6 +1305,7 @@ var gen = (function(exports) {
 				inner: 0,
 				ice: 0,
 				fuse: 0,
+				crate: 0,
 				axis: "",
 				key: false,
 				lock: false
@@ -1297,6 +1323,8 @@ var gen = (function(exports) {
 		return l.length ? pick(rng, l) : null;
 	};
 	var colored = (D) => D.blocks.filter((b) => b.color).length;
+	/** After how many blocks something may thaw or open. */
+	var after = (D, rng) => randInt(rng, 1, Math.max(1, Math.min(9, Math.floor(colored(D) * .7))));
 	/** Puts an extra on the draft; false when it does not go. `n`: how much of it (1 to 3). */
 	var PUT = {
 		stone(D, rng, n) {
@@ -1323,13 +1351,24 @@ var gen = (function(exports) {
 			return k > 0;
 		},
 		ice(D, rng, n) {
-			const all = colored(D);
-			if (all < 3) return false;
+			if (colored(D) < 3) return false;
 			let k = 0;
 			for (let i = 0; i < n; i++) {
 				const b = onePlain(D, rng);
 				if (b) {
-					b.ice = randInt(rng, 1, Math.max(1, Math.min(9, Math.floor(all * .7))));
+					b.ice = after(D, rng);
+					k++;
+				}
+			}
+			return k > 0;
+		},
+		crate(D, rng, n) {
+			let k = 0;
+			for (let i = 0; i < n; i++) {
+				const b = onePlain(D, rng);
+				if (b && colored(D) > 2) {
+					b.color = 0;
+					b.crate = after(D, rng);
 					k++;
 				}
 			}
@@ -1367,6 +1406,22 @@ var gen = (function(exports) {
 			if (!e.length) return false;
 			pick(rng, e).shutter = pick(rng, ["o", "c"]);
 			return true;
+		},
+		frost(D, rng) {
+			const e = D.exits.filter(simple);
+			if (!e.length || colored(D) < 3) return false;
+			pick(rng, e).ice = after(D, rng);
+			return true;
+		},
+		latch(D, rng, n) {
+			const e = pick(rng, D.exits);
+			if (!simple(e)) return false;
+			e.lock = true;
+			for (let i = 0; i < n; i++) {
+				const b = onePlain(D, rng, (x) => x.color !== e.color);
+				if (b) b.key = true;
+			}
+			return D.blocks.some((b) => b.key);
 		},
 		change(D, rng) {
 			if (D.exits.length < 2) return false;
@@ -1429,7 +1484,7 @@ var gen = (function(exports) {
 			return k > 0;
 		}
 	};
-	var simple = (e) => !e.other && !e.shutter && !e.count;
+	var simple = (e) => !e.other && !e.shutter && !e.count && !e.ice && !e.lock;
 	function patch(D, rng, size, ok, put) {
 		const free = [...D.floor.keys()].filter((c) => D.floor[c] && ok(c));
 		if (!free.length) return false;
@@ -1585,12 +1640,15 @@ var gen = (function(exports) {
 			Object.assign(n, {
 				other: e.other,
 				shutter: e.shutter,
-				count: e.count
+				count: e.count,
+				ice: e.ice,
+				lock: e.lock
 			});
 			return D.blocks.every((b) => !b.color || D.paints.includes(b.color) || fits(D, b, b.color) && (!b.inner || fits(D, b, b.inner))) ? D : null;
 		}
-		const b = pick(rng, D.blocks);
-		if (b.ice) b.ice = Math.max(1, b.ice + pick(rng, [-1, 1]));
+		const b = pick(rng, [...D.blocks, ...D.exits.filter((e) => e.ice)]);
+		if (b.crate) b.crate = Math.max(1, b.crate + pick(rng, [-1, 1]));
+		else if (b.ice) b.ice = Math.max(1, b.ice + pick(rng, [-1, 1]));
 		else if (b.fuse) b.fuse = Math.max(1, b.fuse + pick(rng, [
 			-2,
 			-1,
@@ -1617,17 +1675,21 @@ var gen = (function(exports) {
 		const clear = (re) => {
 			out.rows = level.rows.map((r) => r.replace(re, "."));
 		};
-		if (feature === "stone") {
-			const s = new Set(level.kinds.filter((k) => k[1] === "0").map((k) => k[0]));
+		if (feature === "stone" || feature === "crate") {
+			const s = new Set(level.kinds.filter((k) => k[1] === "0" && k[2] === "c" === (feature === "crate")).map((k) => k[0]));
 			out.kinds = level.kinds.filter((k) => !s.has(k[0]));
 			out.blocks = level.blocks.map((r) => [...r].map((c) => s.has(c) ? "." : c).join(""));
 		} else if (feature === "arrow") out.kinds = swap((k) => k.replace(/[hv]/, (c, at) => at > 1 ? "" : c));
 		else if (feature === "ice") out.kinds = swap((k) => k[0] + k.slice(1).replace(/i\d+/, ""));
 		else if (feature === "fuse") out.kinds = swap((k) => k[0] + k.slice(1).replace(/f\d+/, ""));
-		else if (feature === "lock") out.kinds = swap((k) => k[0] + k.slice(1).replace(/[kl]$/, ""));
+		else if (feature === "lock") out.kinds = swap((k) => k[0] + k.slice(1).replace(level.exits.some((e) => /l$/.test(e)) ? /l$/ : /[kl]$/, ""));
 		else if (feature === "shutter") plainExit(letters((e) => /[oc]$/.test(e)));
 		else if (feature === "count") plainExit(letters((e) => /x\d$/.test(e)));
-		else if (feature === "mat") clear(/[a-g]/g);
+		else if (feature === "frost") plainExit(letters((e) => /i\d+$/.test(e)));
+		else if (feature === "latch") {
+			plainExit(letters((e) => /l$/.test(e)));
+			if (!level.kinds.some((k) => k.length > 1 && /l$/.test(k))) out.kinds = swap((k) => k[0] + k.slice(1).replace(/k$/, ""));
+		} else if (feature === "mat") clear(/[a-g]/g);
 		else return null;
 		return out;
 	}

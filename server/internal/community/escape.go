@@ -23,9 +23,9 @@ const (
 )
 
 var (
-	escapeKind     = regexp.MustCompile(`^[A-Za-z][0-7][1-7]?(i\d{1,2})?(f\d{1,2})?[hv]?[kl]?$`)
-	escapeExit     = regexp.MustCompile(`^[A-Z][1-7]([1-7]|[oc]|x\d)$`)
-	escapeFeatures = []string{"stone", "arrow", "ice", "layer", "lock", "shutter", "mat", "change", "paint", "count", "fuse"}
+	escapeKind     = regexp.MustCompile(`^[A-Za-z][0-7][1-7]?(i\d{1,2})?(f\d{1,2})?(c\d{1,2})?[hv]?[kl]?$`)
+	escapeExit     = regexp.MustCompile(`^[A-Z][1-7]([1-7]|[oc]|x\d|i\d{1,2}|l)$`)
+	escapeFeatures = []string{"stone", "arrow", "ice", "layer", "crate", "lock", "shutter", "frost", "mat", "latch", "change", "paint", "count", "fuse"}
 )
 
 // EscapeCheck is what the app's solver found for a level. Status as in Check; when "ok": the fewest moves, the

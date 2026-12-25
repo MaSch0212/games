@@ -14,7 +14,7 @@ import { apply, burnt, copy, isWon, movable, occupancy, paintAt, reach, start, w
 function alike(B) {
   const by = new Map();
   B.blocks.forEach((b, i) => {
-    const k = [b.shape, !b.color, b.axis, b.ice, b.fuse, b.key, b.lock].join();
+    const k = [b.shape, !b.color, b.axis, b.ice, b.fuse, b.crate, b.key, b.lock].join();
     if (!by.has(k)) by.set(k, []);
     by.get(k).push(i);
   });
@@ -56,7 +56,6 @@ export function solve(B, S = start(B), { maxStates = 400000, ms = Infinity, maxE
     table = new Int32Array(size * 4); mask = table.length - 1;
     for (let i = 0; i < count; i++) { let h = hash(pool, i * L); while (table[h]) h = (h + 1) & mask; table[h] = i + 1; }
   };
-  const goneAtStart = S.pos.filter((p) => p < 0).length;
   const word = (s, b) => (s.pos[b] < 0 ? 0 : ((s.pos[b] + 1) << 6) | s.skin[b]);
   const write = (s) => {
     for (let b = 0; b < n; b++) rec[b] = word(s, b);
@@ -85,12 +84,12 @@ export function solve(B, S = start(B), { maxStates = 400000, ms = Infinity, maxE
   };
   const load = (i) => {
     const at = i * L;
-    T.out = S.out - goneAtStart;
+    T.out = 0;
     for (let b = 0; b < n; b++) {
       const w = pool[at + b];
       T.pos[b] = w ? (w >> 6) - 1 : -1;
       T.skin[b] = w & 63;
-      if (!w) T.out++;
+      if (!w && B.blocks[b].color) T.out++;
     }
     for (let e = 0; e < E; e++) T.used[e] = pool[at + n + e];
     T.moves = made[i];

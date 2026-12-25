@@ -46,6 +46,22 @@ test('ice thaws once enough blocks have left; a lock opens with the last key', (
   expect(movable(B, S, 3)).toBe(true);
 });
 
+test('a crate stands still and keeps its cells until enough blocks have left; it is no block to get out', () => {
+  const B = board(['######', '1....1', '#....#', '######'], ['......', '.A.CB.', '...C..', '......'], ['A1', 'B1', 'C0c1']);
+  const S = start(B), T = apply(B, S, [0, at(B, 1, 1), 3]);
+  expect([movable(B, S, 2), places(B, S, 0).includes(at(B, 4, 2)), B.need]).toEqual([false, false, 2]);
+  expect([T.pos[2], T.out, places(B, T, 1).includes(at(B, 1, 1))]).toEqual([-1, 1, true]);
+  expect(isWon(B, apply(B, T, [1, at(B, 4, 1), 1]))).toBe(true);
+});
+
+test('a frozen exit opens once enough blocks have left, a locked one with the last key', () => {
+  const B = board(['######', '1....A', '1....B', '######'], ['......', '.C..D.', '.E..F.', '......'], ['C1', 'D2', 'E1k', 'F3'], ['A2i1', 'B3l']);
+  const [ice, lock] = ['A', 'B'].map((l) => B.exits.findIndex((e: any) => e.letter === l)), S = start(B);
+  const T = apply(B, S, [0, at(B, 1, 1), 3]), U = apply(B, T, [2, at(B, 1, 2), 3]);
+  expect([S, T, U].map((s) => [exitOpen(B, s, ice), exitOpen(B, s, lock)])).toEqual([[false, false], [true, false], [true, true]]);
+  expect([allowed(B, S, [1, at(B, 4, 1), 1]), allowed(B, T, [1, at(B, 4, 1), 1])]).toEqual([false, true]);
+});
+
 test('an arrow block moves and leaves along its axis only', () => {
   const B = board(['#1###', '#...#', '#...1', '#####'], ['.....', '.A...', '.....', '.....'], ['A1h']);
   const S = start(B);
@@ -99,6 +115,10 @@ test('what a level may not be', () => {
   expect(errors(room, ['.....', '.A.A.', '.....'], ['A1'])).toEqual(['blockSplit']);
   expect(errors(room, ['.....', '.AB..', '.....'], ['A1', 'B1l'])).toEqual(['noKey']);
   expect(errors(room, ['.....', '.AB..', '.....'], ['A1', 'B1i2'])).toEqual(['iceForever']);
+  expect(errors(room, ['.....', '.AB..', '.....'], ['A1', 'B0c2'])).toEqual(['iceForever']);
+  expect(errors(room, ['.....', '.AB..', '.....'], ['A1', 'B1c1'])).toEqual(['unknown']);
+  expect(errors(['#####', '#...A', '#####'], ['.....', '.A...', '.....'], ['A1'], ['A1i1'])).toEqual(['iceForever']);
+  expect(errors(['#####', '#...A', '#####'], ['.....', '.A...', '.....'], ['A1'], ['A1l'])).toEqual(['noKey']);
   expect(errors(['1####', '#...#', '#####'], ['.....', '.A...', '.....'], ['A1'])).toEqual(['exitLoose']);
   expect(errors(['#####', '#.aa1', '#####'], ['.....', '...A.', '.....'], ['A2'])).toEqual(['blockMat']);
   expect(errors(['###'], ['...'], [])).toEqual(['size']);

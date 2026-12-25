@@ -32,15 +32,22 @@ Not goals: score modes, a clock, power-ups.
 | Arrows | The block moves along one axis only |
 | Layers | At an exit of its outer colour the block loses that layer, stays there and has the inner colour |
 | Key and lock | A locked block cannot move until every block with a key has left |
+| Crate (n) | Stands in the way, cannot be moved, and falls apart once n blocks have left |
 | Shutter | An exit that opens and shuts with every move |
 | Changing exit | Has two colours; takes the other one each time a block has left the field |
 | Counted exit | Takes only so many blocks, then it is shut for good |
+| Frozen exit (n) | Shut until n blocks have left |
+| Locked exit | Shut until every block with a key has left |
 | Carpet | Coloured floor that only blocks of that colour can stand on or cross |
 | Paint | A block let go on it takes its colour (stones do not) |
 | Bomb (n) | The block must leave within n moves; else the level is lost (undo helps) |
 
 Skipped: turning blocks (hard to do well with a finger while dragging), linked blocks (the same as one odd block),
 one-way floor (unclear for blocks of several cells), teleporters and boosters (no gain over the above).
+
+Crates, frozen and locked exits came later, from a second look at Shape Escape. Left out of what else it has: blocks whose
+colour is hidden until others have left (guessing, unfair when moves count for stars), screws and screwdrivers (keys in
+several colours), gates that open after another gate was used (hard to show), and coins, chests, spins and event collectibles.
 
 ## Approaches
 

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { compile } from '../core/board.js';
 import { apply, start } from '../core/play.js';
-import { drawExit, viewOf, viewOfLayout } from './paint';
+import { drawBlock, drawExit, viewOf, viewOfLayout } from './paint';
 
 /** What is written on a canvas while `draw` runs. */
 function texts(draw: (ctx: CanvasRenderingContext2D) => void): string[] {
@@ -15,6 +15,13 @@ test('an exit with a number counts down, and says 0 once it is shut for good', (
   const S = start(B), after = apply(B, S, [1, B.W + 3, 1]);
   const said = (s: typeof S) => { const v = viewOf(B, s); return texts((g) => drawExit(g, v, v.exits[0]!, 40)); };
   expect([said(S), said(after)]).toEqual([['1'], ['0']]);
+});
+
+test('a frozen exit, a locked one and a crate say how many still have to leave, until they open', () => {
+  const B = compile({ rows: ['######', '1....A', '1....B', '######'], blocks: ['......', '.C..D.', '.E.GF.', '......'], kinds: ['C1', 'D2', 'E1k', 'F3', 'G0c2'], exits: ['A2i1', 'B3l'] });
+  const S = start(B), T = apply(B, S, [0, B.W + 1, 3]), U = apply(B, T, [2, 2 * B.W + 1, 3]);
+  const said = (s: typeof S) => { const v = viewOf(B, s); return [...v.exits.filter((e) => e.seal).map((e) => texts((g) => drawExit(g, v, e, 40)).join()), v.blocks[4] ? texts((g) => drawBlock(g, v.blocks[4]!, v.W, 40)).join() : 'gone']; };
+  expect([S, T, U].map(said)).toEqual([['1', '1', '2'], ['', '1', '1'], ['', '', 'gone']]);
 });
 
 test('an exit in a corner of the field is drawn the way it works', () => {
