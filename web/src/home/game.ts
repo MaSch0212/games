@@ -1,6 +1,7 @@
 // What the home page shows of a game: how far the player is, the level that comes next and today's challenge. Each game
 // says it in its own web/src/<game>/home.ts (default export, made with gameHome), which is loaded on its own: a game that
 // fails to load keeps its card, and the page never waits for one. Which games there are says web/public/games.json.
+import { createSignal } from 'solid-js';
 import { localToday } from '../crates/state/daily';
 import { now } from '../shared/holiday';
 import { nextUpOf, type NextGoal } from '../shared/LevelFilters';
@@ -13,6 +14,8 @@ export type GameHome = {
   load(): void;
   /** Whether its levels are there: until then nothing is known of its progress. */
   ready(): boolean;
+  /** Whether the server's answer to load() is still on its way: until then a challenge that is "none" may yet come. */
+  asking?(): boolean;
   /** The level to continue with, `text` its number; null once everything is earned, or when there are no levels. */
   next(): { href: string; text: string } | null;
   readonly done: number;
@@ -40,9 +43,16 @@ export function gameHome<L extends { id: string }, D extends Daily>(g: {
 }): GameHome {
   const { save, daily } = g;
   const today = () => daily.of(day());
+  const [asking, setAsking] = createSignal(false);
   return {
-    load() { g.load?.(); void daily.refresh(); },
+    load() {
+      g.load?.();
+      setAsking(true);
+      const answered = () => setAsking(false);
+      Promise.resolve(daily.refresh()).then(answered, answered);
+    },
     ready: () => g.ready?.() ?? true,
+    asking,
     next() {
       const list = g.levels();
       const up = list.length ? nextUpOf(list, save.isDone, save.nextUp(list), g.missing) : null;
@@ -69,6 +79,16 @@ export function viewOf(home: GameHome | null | undefined): GameView | null {
     console.error(e);
     return null;
   }
+}
+
+/**
+ * Whether a game has said all it can for now: its levels are there, and today's challenge or the word that there is none.
+ * One that failed has too; undefined: its part is still loading.
+ */
+export function answered(home: GameHome | null | undefined): boolean {
+  if (home === undefined) return false;
+  const view = viewOf(home);
+  return !view || (view.ready && (view.today !== 'none' || !home?.asking?.()));
 }
 
 const FILES = import.meta.glob<GameHome>('../*/home.ts', { import: 'default' });
