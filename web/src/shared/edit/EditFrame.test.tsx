@@ -274,3 +274,11 @@ test('with a mouse, a card beside the tile says its name and what it does, and g
   fireEvent.keyDown(tile, { key: 'ArrowRight' }); // and with the arrow keys
   expect((await screen.findByRole('tooltip')).textContent).toBe('Door Open while a plate is held.');
 });
+
+test('the result is short where the name has little room', () => {
+  open();
+  for (const [layout, text] of [['phone', 'Solvable in 13 moves'], ['phone-side', '13 moves'], ['tablet', '13 moves'], ['desktop', 'Solvable in 13 moves']] as const) {
+    show(layout);
+    expect(screen.getByTitle('Solvable in 13 moves').textContent, layout).toBe(text);
+  }
+});

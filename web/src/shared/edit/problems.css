@@ -1,4 +1,4 @@
-.ui-edit-result { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 20px; color: var(--ui-text-2); font-size: var(--ui-f-small); font-weight: 600; line-height: 1.15; }
+.ui-edit-result { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; min-height: 20px; color: var(--ui-text-2); font-size: var(--ui-f-small); font-weight: 600; line-height: 1.15; }
 .ui-edit-result > span:not(.ui-tiers) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-edit-result .ui-i { flex: none; width: 17px; height: 17px; }
 .ui-edit-ok { color: var(--ui-ok-text); }
