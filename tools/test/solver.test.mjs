@@ -1,5 +1,6 @@
 // Compares the fast solver with the simple reference solver on the shipped levels and on random levels with all mechanics.
-// Usage: node tools/test/solver.test.mjs [--random 3000] [--seed 1]
+// Usage: node tools/test/solver.test.mjs [--random 3000] [--seed 1] [--levels 1/2]
+//   --levels 1/2   only the first of two shares of the shipped levels, 0/1 none of them (CI runs the shares side by side)
 import { readFileSync } from 'node:fs';
 import { parseLevel, step, isWon } from '../../web/src/crates/core/engine.js';
 import { search } from '../../web/src/crates/core/solver.js';
@@ -66,6 +67,14 @@ function replays(L, start, path) {
 }
 const countPushes = (L, start, path) => { let S = start, n = 0; for (const di of path) { const r = step(L, S, di); if (r.ev.push) n++; S = r.state; } return n; };
 
+// the share of the shipped levels to check: every `shares`-th one, from the `share`-th on
+const at = process.argv.indexOf('--levels');
+const [share, shares] = at > 0 ? (process.argv[at + 1] ?? '').split('/').map(Number) : [1, 1];
+if (!Number.isInteger(share) || !Number.isInteger(shares) || share < 0 || shares < 1 || share > shares) {
+  console.error('--levels takes a share such as 1/2');
+  process.exit(1);
+}
+
 let checked = 0, solvable = 0, bad = 0;
 function check(name, rows, start) {
   const L = parseLevel(rows);
@@ -119,7 +128,7 @@ function checkAreas(name, rows) {
 }
 
 const { levels } = JSON.parse(readFileSync(new URL('../../server/internal/catalog/data/levels.json', import.meta.url), 'utf8'));
-levels.forEach((lv, i) => { check('level ' + (i + 1), lv.rows); checkAreas('level ' + (i + 1), lv.rows); });
+levels.forEach((lv, i) => { if (i % shares !== share - 1) return; check('level ' + (i + 1), lv.rows); checkAreas('level ' + (i + 1), lv.rows); });
 console.log(`shipped levels: ${checked} checked, ${bad} failed`);
 
 const N = arg('random', 3000);
