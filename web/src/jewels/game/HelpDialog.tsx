@@ -5,27 +5,33 @@ import { createSignal, For, Show, type JSX } from 'solid-js';
 import { HelpBook, HelpSwitch } from '../../shared/HelpBook';
 import { type Much, MuchNew } from '../../shared/MuchNew';
 import { leftHanded, setLeftHanded } from '../../shared/prefs';
+import { t as words } from '../arcade-strings';
+import { TIME_JEWEL_MS } from '../core/arcade.js';
 import { MOVE_BONUS } from '../core/engine.js';
 import { t } from '../i18n';
+import type { Mode } from '../state/arcade';
 import { TutorialScene } from './TutorialScene';
-import { pagesOf } from './tutorial-scenes';
+import { pagesOf, SCENES } from './tutorial-scenes';
 
 const touchScreen = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
-/** much: so much is new (a level outside the campaign) that the player is asked first. turn: the level is played by turning. */
-export function HelpDialog(props: { basics: boolean; feats: string[]; review?: boolean; much?: Much; turn?: boolean; onClose: () => void }) {
+/** much: so much is new (a level outside the campaign) that the player is asked first. turn: it is played by turning. mode: the help of a mode, with its rules first. */
+export function HelpDialog(props: { basics: boolean; feats: string[]; review?: boolean; much?: Much; turn?: boolean; mode?: Mode; onClose: () => void }) {
   const h = props, [asked, setAsked] = createSignal(!h.much);
-  const controls = () => [h.turn ? 'turn' : 'swap', ...(touchScreen() ? [] : ['keys', 'tip', 'undo', 'restart'])];
+  const controls = () => [h.turn ? 'turn' : 'swap', ...(touchScreen() ? [] : ['keys', ...(h.mode === 'rush' ? ['restart'] : h.mode ? ['tip'] : ['tip', 'undo', 'restart'])])];
+  // a mode has no goal and no moves to run out of, and where jewels turn nobody swaps
+  const basics = () => ['swap', 'cascade', 'win'].filter((s) => !h.mode || !(s === 'win' || (s === 'swap' && h.turn)));
   const card = (scene: string, words: string, title?: string) => ({ title, scene: () => <TutorialScene id={scene} />, body: (): JSX.Element => <p>{words}</p> });
   return (
     <Show when={asked()} fallback={<MuchNew much={h.much!} onStay={() => setAsked(true)} />}>
       <HelpBook
-        title={h.review || h.basics ? t('tut.title') : h.feats.length === 1 ? t('tut.new1') : t('tut.newN')}
+        title={h.mode ? words(h.mode) : h.review || h.basics ? t('tut.title') : h.feats.length === 1 ? t('tut.new1') : t('tut.newN')}
         contents={h.review} closable={h.review} doneLabel={t('gotIt')} onClose={() => h.onClose()}
         groups={[{
           id: 'how', label: t('tut.title'),
           topics: [
-            ...(h.basics ? [{ id: 'basics', label: t('tut.basics'), cards: ['swap', 'cascade', 'win'].map((s) => card(s, t(`basics.${s}`, { b: MOVE_BONUS }), t(`basics.${s}.title`))) }] : []),
+            ...(h.mode ? [{ id: h.mode, label: words(h.mode), cards: [card(SCENES[h.mode] ? h.mode : 'swap', words(`${h.mode}.help`, { s: TIME_JEWEL_MS / 1000 }))] }] : []),
+            ...(h.basics ? [{ id: 'basics', label: t('tut.basics'), cards: basics().map((s) => card(s, t(`basics.${s}`, { b: MOVE_BONUS }), t(`basics.${s}.title`))) }] : []),
             ...h.feats.map((f) => ({ id: f, label: t(`feat.${f}.title`), cards: pagesOf(f).map((p) => card(p, t(`page.${p}`))) })),
             ...(h.basics ? [{
               id: 'controls', label: t('tut.controls'),

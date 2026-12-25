@@ -1,6 +1,6 @@
 .ui-mode { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
-.ui-mode[data-mode="rush"] { --mode-top: var(--ui-rush-top); --mode-mid: var(--ui-rush-mid); --mode-bottom: var(--ui-rush-bottom); --mode-line: var(--ui-rush-line); --mode-text: var(--ui-danger-text); }
-.ui-mode[data-mode="zen"] { --mode-top: var(--ui-zen-top); --mode-mid: var(--ui-zen-mid); --mode-bottom: var(--ui-zen-bottom); --mode-line: var(--ui-zen-line); --mode-text: var(--ui-info-text); }
+.ui-mode[data-tone="rush"] { --mode-top: var(--ui-rush-top); --mode-mid: var(--ui-rush-mid); --mode-bottom: var(--ui-rush-bottom); --mode-line: var(--ui-rush-line); --mode-text: var(--ui-danger-text); }
+.ui-mode[data-tone="zen"] { --mode-top: var(--ui-zen-top); --mode-mid: var(--ui-zen-mid); --mode-bottom: var(--ui-zen-bottom); --mode-line: var(--ui-zen-line); --mode-text: var(--ui-info-text); }
 [data-layout="tablet"] .ui-page-aside > .ui-mode { grid-column: 1 / -1; }
 
 .ui-card.ui-mode-card { display: flex; min-height: 262px; padding: 0; border-color: var(--mode-line); border-radius: 22px; background: linear-gradient(120deg, var(--mode-top), var(--mode-bottom) 70%); }

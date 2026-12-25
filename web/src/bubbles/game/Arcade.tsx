@@ -1,7 +1,7 @@
 // Zen and Rush on screen: a board without end (core/arcade.js). Zen keeps its board and counts points; Rush slides the
 // board down from the first shot on, faster and faster, and the run ends when a bubble reaches the dashed line.
 import { createEffect, createSignal, on, onCleanup, onMount, Show } from 'solid-js';
-import { loadBoards } from '../../leaderboard/LeaderboardPage';
+import { myRank } from '../../leaderboard/boards';
 import { signInEnabled } from '../../shared/account';
 import { jingle, setMusic, sfx, stopJingle } from '../../shared/audio';
 import { Icon } from '../../shared/Icon';
@@ -12,7 +12,6 @@ import { OverLevel } from '../../shared/play/OverLevel';
 import { PlayFrame, Tool, Value } from '../../shared/play/PlayFrame';
 import { WinDialog, WinLine } from '../../shared/play/WinDialog';
 import { leftHanded } from '../../shared/prefs';
-import { flushScores } from '../../shared/scores';
 import { overlayOpen } from '../../shared/ui/overlay';
 import { ask } from '../../shared/ui/Question';
 import { arcadeLevel, boardRows, depth, FAST, grow, LOSE_ROW, newBoard, pointsFor, restoreBoard, rushLost, speedAt, travelAt, V0 } from '../core/arcade.js';
@@ -140,7 +139,7 @@ export function Arcade(props: { mode: Mode }) {
     cancelAnimationFrame(frame);
     const before = arcade.rushBest(), best = arcade.recordRush(Math.round(ms()));
     overTimer = window.setTimeout(() => setOver({ ms: Math.round(ms()), best, before }), reducedMotion ? 0 : 400);
-    if (signInEnabled()) void flushScores().then(loadBoards).then((all) => setRank(all.find((b) => b.game === 'bubbles' && b.mode === 'rush')?.me?.rank ?? 0)).catch(() => {});
+    if (signInEnabled()) void myRank('bubbles', 'rush').then(setRank);
   }
 
   function restart() {
@@ -218,7 +217,7 @@ export function Arcade(props: { mode: Mode }) {
         help: () => setHelp({ basics: true, review: true }), resume: t('keepPlaying'), onApp: setPage,
       }}>
       <Board size={board.size()} stage={(el) => { stage = el; }} canvas={(el) => { canvas = el; }} ms={rush ? Math.round(ms()) : undefined} canSwap={!help() && !over() && state().cur !== state().next} onSwap={swap}>
-        <Show when={rush && !started() && !over()}><div class="bubbles-start" role="status"><Icon name="zap" class="ui-i" />{t('rushStart')}</div></Show>
+        <Show when={rush && !started() && !over()}><div class="ui-play-start" role="status"><Icon name="zap" class="ui-i" />{t('rushStart')}</div></Show>
       </Board>
 
       <Show when={over()} keyed>{(o) => (

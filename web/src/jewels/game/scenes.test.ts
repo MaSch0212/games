@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { FEATURES } from '../core/generator.js';
 import { initialState, isWon, loadLevel, play } from '../core/engine.js';
-import { AURORA, BEACON, EMBER, kindOf, PRISM } from '../core/cells.js';
+import { AURORA, BEACON, EMBER, fuseOf, kindOf, PRISM } from '../core/cells.js';
 import { STRINGS } from '../strings';
 import { HELP_FEATURES } from './features';
 import { pagesOf, SCENES } from './tutorial-scenes';
@@ -28,6 +28,9 @@ test('the scenes show what they are about', () => {
   expect(run('cascade').results[0]!.steps.length).toBeGreaterThan(1);
   const frost = run('frost');
   expect(frost.st.frost.filter(Boolean).length).toBeLessThan(frost.start.frost.filter(Boolean).length);
+  expect(run('rush').results[0]!.steps[0]!.time).toBe(1);
+  expect(run('whirl').start.cells.some((c: number) => fuseOf(c))).toBe(true);
+  expect(run('whirl').st.cells.some((c: number) => fuseOf(c))).toBe(false);
   const puzzle = run('puzzle');
   expect(isWon(puzzle.L, puzzle.st)).toBe(true);
 });

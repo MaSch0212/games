@@ -10,6 +10,7 @@ import { onThemeChange, theme } from '../../shared/theme';
 import { drawPlayer, setDeco, use } from '../../crates/game/paint.js';
 import { wardrobe } from '../../crates/state/outfit';
 import { AURORA, BEACON, EMBER, EMPTY, GAP, holdsOf, kindOf, PRISM, withHolds } from '../core/cells.js';
+import { TIME_JEWEL_MS } from '../core/arcade.js';
 import { blockAt } from '../core/engine.js';
 import { glint, ICE, paintCell, paintIce, TONES } from './jewel-art.js';
 
@@ -34,6 +35,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   let C = TRAYS[theme()], scale = 40, raf = 0, idleTimer = 0, due = 0, dead = false;
   let cells = new Int16Array(L.cols * L.rows), frost = new Uint8Array(L.cols * L.rows);
   let playing = null; // { phases, at, t0, end, done }
+  let times = 1; // what the points of the move being shown are multiplied with
   let floats = [], sparks = [], shine = { i: -1, t0: 0 }; // shine: the jewel that catches the light just now
   let selected = -1, cursor = -1, tip = null, tipT0 = 0;
   const pim = { mood: null, t0: -1, blinkAt: 0, look: null };
@@ -140,9 +142,10 @@ export function createRenderer(canvas, stage, L, opts = {}) {
         if (step.time) sound('star', { delay: 0.1 });
         if (step.points) {
           const n = step.cleared.length || 1, [x, y] = step.cleared.reduce(([a, b], i) => { const [c, d] = mid(i); return [a + c / n, b + d / n]; }, [0, 0]);
-          floats.push({ text: `+${step.points}`, x: x || TW / 2, y: y || TH / 2, t0: performance.now(), big: step.chain > 2 || step.fired.length > 0 });
+          floats.push({ text: `+${step.points * times}`, x: x || TW / 2, y: y || TH / 2, t0: performance.now(), big: step.chain > 2 || step.fired.length > 0 });
           pim.look = step.cleared[0] ?? null;
         }
+        if (step.time) floats.push({ text: `+${(step.time * TIME_JEWEL_MS) / 1000} s`, x: TW / 2, y: EDGE + 0.9, t0: performance.now(), big: true });
         if (step.chain >= 3 || step.fired.length) cheer();
         if (!reducedMotion) for (const i of step.cleared.slice(0, 24)) for (let k = 0; k < 4; k++) {
           const [x, y] = mid(i), a = Math.random() * Math.PI * 2, v = 1 + Math.random() * 2;
@@ -240,7 +243,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   function marks(t) {
     const ring = (i, w, h, color, width) => { const x = EDGE + colOf(i), y = EDGE + rowOf(i); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.roundRect(x + 0.04, y + 0.04, w - 0.08, h - 0.08, 0.2); ctx.stroke(); };
     const box = L.turn ? 2 : 1;
-    if (cursor >= 0 && (!L.turn || blockAt(L, cursor))) { ring(cursor, box, box, 'rgba(0, 0, 0, 0.45)', 0.11); ring(cursor, box, box, '#ffffff', 0.055); }
+    if (cursor >= 0 && (!L.turn || blockAt(L, cursor))) { ring(cursor, box, box, 'rgba(12, 16, 30, 0.85)', 0.15); ring(cursor, box, box, '#ffffff', 0.07); }
     if (selected >= 0) { ring(selected, 1, 1, 'rgba(60, 30, 0, 0.6)', 0.14); ring(selected, 1, 1, '#ffc768', 0.08); }
     if (tip) {
       const p = reducedMotion ? 1 : 0.55 + 0.45 * Math.sin((t - tipT0) / 200);
@@ -309,8 +312,8 @@ export function createRenderer(canvas, stage, L, opts = {}) {
   return {
     /** Shows a state at once. */
     load(st) { finish(); cells = st.cells.slice(); frost = st.frost.slice(); selected = -1; tip = null; floats = []; sparks = []; pim.stays = false; pim.mood = null; resize(); wake(); },
-    /** Shows a move (the engine's result of it). Resolves once it is through, or at once when something newer cuts it short. */
-    play(result, move) { selected = -1; tip = null; return start(phasesOf(result, move), result.state); },
+    /** Shows a move (the engine's result of it), its points `factor` times. Resolves once it is through, or at once when something newer cuts it short. */
+    play(result, move, factor = 1) { selected = -1; tip = null; times = factor; return start(phasesOf(result, move), result.state); },
     /** A swap that lines up nothing: the two swing out and back. */
     refuse(a, b) {
       sound('bump', { gain: 0.6 }); selected = -1;

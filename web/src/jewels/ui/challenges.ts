@@ -5,5 +5,6 @@ import { holidaysView } from '../../shared/hub/Holidays';
 import { t } from '../i18n';
 import { daily } from './daily';
 import { holidays } from './holidays';
+import { rush, whirl } from './modes';
 
-export const challenges: HubView[] = [dailyView(t('tabDaily'), daily), holidaysView(t('viewHolidays'), holidays)];
+export const challenges: HubView[] = [dailyView(t('tabDaily'), daily), holidaysView(t('viewHolidays'), holidays), rush, whirl];

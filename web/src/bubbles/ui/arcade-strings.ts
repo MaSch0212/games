@@ -3,7 +3,7 @@ import { createI18n } from '../../shared/i18n';
 
 export const { t, lang } = createI18n({
   en: {
-    rush: 'Rush', zen: 'Zen', how: 'How it works', start: 'Start', goOn: 'Continue',
+    rush: 'Rush', zen: 'Zen',
     rushBest: 'Your best', rushLine: 'The board slides down, faster and faster', rushEmpty: 'Play a run and take the top step.',
     'rush.1': 'Last as long as you can', 'rush.1.text': 'Your score is the time you keep the board away.',
     'rush.2': 'Mind the line', 'rush.2.text': 'The run is over when a bubble reaches the line above the cannon.',
@@ -15,7 +15,7 @@ export const { t, lang } = createI18n({
     moved: 'Zen has moved', movedText: 'You find it under Endless now. Your points and your board are still there.', movedGo: 'Go to Zen', movedOk: 'Got it',
   },
   de: {
-    rush: 'Rush', zen: 'Zen', how: 'So geht’s', start: 'Los', goOn: 'Weiterspielen',
+    rush: 'Rush', zen: 'Zen',
     rushBest: 'Deine Bestzeit', rushLine: 'Das Feld rutscht herunter, immer schneller', rushEmpty: 'Spiel einen Lauf und hol dir den ersten Platz.',
     'rush.1': 'Halte durch', 'rush.1.text': 'Es zählt die Zeit, in der du das Feld fernhältst.',
     'rush.2': 'Achte auf die Linie', 'rush.2.text': 'Der Lauf ist vorbei, wenn eine Blase die Linie über der Kanone erreicht.',
@@ -27,3 +27,6 @@ export const { t, lang } = createI18n({
     moved: 'Zen ist umgezogen', movedText: 'Du findest es jetzt unter Endlos. Deine Punkte und dein Feld sind noch da.', movedGo: 'Zu Zen', movedOk: 'Verstanden',
   },
 });
+
+/** The three rules of a mode, with their icons. */
+export const rules = (mode: string, icons: string[]) => icons.map((icon, i) => ({ icon, title: t(`${mode}.${i + 1}`), text: t(`${mode}.${i + 1}.text`) }));

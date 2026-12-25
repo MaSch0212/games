@@ -1,13 +1,9 @@
 // Rush, under Challenges (#rush): the longest run, and the leaderboard of them.
-import type { HubView } from '../../shared/hub/game';
+import { modeAsView } from '../../shared/hub/ModeView';
 import { arcade, clock } from '../state/arcade';
-import { arcadeView } from './arcade';
-import { t } from './arcade-strings';
+import { rules, t } from './arcade-strings';
 
-export const rush: HubView = {
-  id: 'rush', name: t('rush'),
-  make: () => arcadeView({
-    id: 'rush', icon: 'zap', label: t('rushBest'), value: () => (arcade.rushBest() ? clock(arcade.rushBest()) : '–'), line: () => t('rushLine'),
-    play: () => t('start'), rules: ['clock', 'alert', 'zap'],
-  }),
-};
+export const rush = modeAsView({
+  game: 'bubbles', id: 'rush', name: t('rush'), icon: 'zap', tone: 'rush', empty: t('rushEmpty'), rules: rules('rush', ['clock', 'alert', 'zap']),
+  label: t('rushBest'), value: () => (arcade.rushBest() ? clock(arcade.rushBest()) : '–'), line: () => t('rushLine'),
+});
