@@ -113,3 +113,30 @@ func TestEscapeDraftsSyncAndPublish(t *testing.T) {
 		t.Fatalf("stored in %q as %q", collection, hash)
 	}
 }
+
+func TestEscapeSharesOnlyWhatCanBePlayed(t *testing.T) {
+	d := database(t)
+	u := user(t, d, "1")
+	with := func(rows, blocks, kinds []string) EscapeLevel {
+		l := escapeDraft(levelA)
+		l.Rows, l.Blocks, l.Kinds, l.Exits = rows, blocks, kinds, nil
+		return l
+	}
+	rows := []string{"#####", "#...1", "#...#", "#####"}
+	for name, l := range map[string]EscapeLevel{
+		"no blocks":         with(rows, []string{".....", ".....", ".....", "....."}, nil),
+		"stones only":       with(rows, []string{".....", ".A...", ".....", "....."}, []string{"A0"}),
+		"a kind without":    with(rows, []string{".....", ".A...", ".....", "....."}, []string{"A1", "B1"}),
+		"a block in a wall": with(rows, []string{"A....", ".A...", ".....", "....."}, []string{"A1"}),
+		"a split block":     with(rows, []string{".....", ".A...", "..A..", "....."}, []string{"A1"}),
+		"floor at the edge": with([]string{"##.##", "#...1", "#...#", "#####"}, []string{".....", ".A...", ".....", "....."}, []string{"A1"}),
+		"a block too large": with([]string{"#######", "#.....1", "#.....#", "#######"}, []string{".......", ".AAAAA.", ".AAAAA.", "......."}, []string{"A1"}),
+	} {
+		if _, err := SyncEscape(ctx, d, u, []EscapeLevel{l}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := PublishEscape(ctx, d, u, l); !errors.Is(err, ErrInvalid) {
+			t.Errorf("published %s: %v", name, err)
+		}
+	}
+}

@@ -1,6 +1,7 @@
 // The Escape levels other players published (/api/escape/levels/shared). The last list from the server is kept on the
 // device, so they play offline too. As Bubbles'.
 import { createSignal } from 'solid-js';
+import { compile } from '../core/board.js';
 import { LABELS } from '../core/classify.js';
 import type { Layout } from '../core/types';
 import type { EscapeLevel } from '../levels';
@@ -12,7 +13,7 @@ export type SharedEscapeLevel = Layout & { id: string; name: string; author: str
 
 function isShared(x: unknown): x is SharedEscapeLevel {
   const l = x as SharedEscapeLevel;
-  return isLayout(x) && typeof l.id === 'string' && typeof l.name === 'string' && Number.isInteger(l.par) && l.par >= 1 && isTier(l.tier) && Array.isArray(l.features);
+  return isLayout(x) && typeof l.id === 'string' && typeof l.name === 'string' && Number.isInteger(l.par) && l.par >= 1 && isTier(l.tier) && Array.isArray(l.features) && !compile(l).errors;
 }
 
 function read(): SharedEscapeLevel[] {
