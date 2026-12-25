@@ -22,7 +22,7 @@ export function HelpDialog(props: { basics: boolean; feats: string[]; review?: b
   // a mode has no goal and no moves to run out of, and where jewels turn nobody swaps
   const basics = () => ['swap', 'cascade', 'win'].filter((s) => !(h.mode && s === 'win') && !(h.turn && s === 'swap'));
   /** A mode without a scene of its own shows its obstacle's, or a swap. */
-  const sceneOf = (mode: Mode) => (mode === 'lanterns' ? 'lantern' : SCENES[mode] ? mode : 'swap');
+  const sceneOf = (mode: Mode) => ({ lanterns: 'lantern', dig: 'stone' } as Partial<Record<Mode, string>>)[mode] ?? (SCENES[mode] ? mode : 'swap');
   const card = (scene: string, words: string, title?: string) => ({ title, scene: () => <TutorialScene id={scene} />, body: (): JSX.Element => <p>{words}</p> });
   return (
     <Show when={asked()} fallback={<MuchNew much={h.much!} onStay={() => setAsked(true)} />}>

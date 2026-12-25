@@ -17,7 +17,7 @@ import { glint, ICE, paintCell, paintIce, TONES } from './jewel-art.js';
 const IDLE_FPS = 24, MAX_FPS = 60;
 export const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const EDGE = 0.28, LEDGE = 1.35;
-const SWAP_MS = 170, CLEAR_MS = 230, FIRE_MS = 330, OUT_MS = 260, REFUSE_MS = 260, RISE_MS = 240, AWAY_MS = 620, SHUFFLE_MS = 420, HOP_MS = 520, SHINE_MS = 620;
+const SWAP_MS = 170, CLEAR_MS = 230, FIRE_MS = 330, OUT_MS = 260, REFUSE_MS = 260, RISE_MS = 240, DIG_MS = 420, AWAY_MS = 620, SHUFFLE_MS = 420, HOP_MS = 520, SHINE_MS = 620;
 const R = 0.41; // a jewel's radius
 const TRAYS = {
   dark: { frame: ['#4b5678', '#2b3249'], rim: '#6f7ca0', bed: '#141824', well: ['#232a3e', '#1c2233'], ledge: ['#5b6587', '#323955'] },
@@ -193,6 +193,19 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       end() { up.end(); for (const [i, v] of lit) cells[i] = v; },
     };
   }
+  /** The board goes a row deeper: all of it moves up, the top row out of the board and new ground in from below. */
+  const deeper = (step) => ({
+    dur: DIG_MS,
+    start() { sound('land', { rate: 0.6 }); },
+    draw(k) {
+      const up = inOut(k);
+      ctx.save(); ctx.beginPath(); ctx.rect(0, EDGE - 0.04, TW, L.rows + 0.08); ctx.clip();
+      for (let i = 0; i < cells.length; i++) { const [x, y] = mid(i); jewel(cells[i], x, y - up); }
+      for (const s of step.dug) { const [x, y] = mid(s.at); jewel(s.cell, x, y + 1 - up); }
+      ctx.restore();
+    },
+    end() { cells.copyWithin(0, L.cols); for (const s of step.dug) cells[s.at] = s.cell; },
+  });
   function falling(step) {
     const far = Math.max(0, ...step.fell.map(([a, b]) => rowOf(b) - rowOf(a)), ...step.spawned.map((s) => rowOf(s.at) + s.above));
     return {
@@ -223,6 +236,7 @@ export function createRenderer(canvas, stage, L, opts = {}) {
       if (step.out.length) phases.push(leaving(step));
       if (step.fell.length || step.spawned.length) phases.push(falling(step));
       if (step.rose.length || step.away.length || step.lit.length) phases.push(rising(step));
+      if (step.dug.length) phases.push(deeper(step));
     }
     if (result.shuffled) phases.push({ dur: SHUFFLE_MS, start: () => sound('restart'), draw(k) { for (let i = 0; i < cells.length; i++) jewel(k < 0.5 ? cells[i] : result.state.cells[i], ...mid(i), Math.abs(1 - 2 * k)); }, end() {} });
     return phases;

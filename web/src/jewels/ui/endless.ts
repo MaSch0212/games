@@ -6,7 +6,7 @@ import { TIERS } from '../core/generator.js';
 import { featurePicture } from '../game/pictures';
 import { t, tr } from '../i18n';
 import { endless as store } from '../state/endless';
-import { classic, zen } from './modes';
+import { classic, dig, zen } from './modes';
 
 export const endless: HubView[] = [
   endlessView(t('hubNewLevels'), {
@@ -17,5 +17,5 @@ export const endless: HubView[] = [
       pictures: () => Object.fromEntries(CUSTOM.map((id) => [id, featurePicture(id)])),
     },
   }),
-  classic, zen,
+  classic, zen, dig,
 ];

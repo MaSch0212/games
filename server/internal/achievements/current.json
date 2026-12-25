@@ -108,6 +108,7 @@
   "jewels.campaign": ["bronze", "silver", "gold"],
   "jewels.cascade": ["bronze", "silver", "gold"],
   "jewels.classic": ["bronze", "silver", "gold"],
+  "jewels.dig": ["bronze", "silver", "gold"],
   "jewels.endless": ["bronze", "silver", "gold"],
   "jewels.endless-master": ["bronze", "silver", "gold"],
   "jewels.explorer": ["bronze", "silver", "gold"],

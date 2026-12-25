@@ -810,8 +810,8 @@ generator drops a puzzle that swaps made without a thought often solve).
 
 **Modes** (`core/arcade.js`, `game/Arcade.tsx`, `state/arcade.ts`): Classic (until no move is left; a board stuck in the first 30 moves is shuffled), Zen (never ends; its points
 add up), Rush (one minute, time jewels add to it and get rarer, quick lines raise the multiplier), Whirl (blocks are turned,
-fuses fall in) and Lanterns (they light up at the bottom, ever more of them, and rise a cell with every move; one that gets away at the top ends the
-run). Each has a board on the leaderboard. Every run but Rush's waits on the device until it is over.
+fuses fall in), Lanterns (they light up at the bottom, ever more of them, and rise a cell with every move; one that gets away at the top ends the
+run) and Dig (stones lie at the bottom; once they are low enough the board goes a row deeper, which gives more moves). Each has a board on the leaderboard. Every run but Rush's waits on the device until it is over.
 
 **How it fits together.** `core/` is plain JavaScript like the other games' (no DOM, no clock, every chance from a seed):
 
@@ -833,7 +833,7 @@ The editor (`/jewels/editor`, `web/src/jewels/editor/`) checks every change in a
 
 ## Icons
 
-Icons come from [Lucide](https://lucide.dev) (ISC license, see `web/public/icons-LICENSE.txt`), `lantern` and `chest` are our own, and all are bundled in the sprite `web/public/icons.svg`, so nothing is loaded from the internet.
+Icons come from [Lucide](https://lucide.dev) (ISC license, see `web/public/icons-LICENSE.txt`), `lantern`, `chest` and `pickaxe` are our own, and all are bundled in the sprite `web/public/icons.svg`, so nothing is loaded from the internet.
 Use one with `<Icon name="undo-2" />`. To add an icon, copy its `<symbol>` contents from the Lucide SVG into the sprite with the same attributes as the existing entries. The `icon` field in `games.json` is a sprite id.
 
 ## Sound and music

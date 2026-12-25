@@ -3,7 +3,7 @@
 // `play` works out a whole move at once and returns it as steps, one for each time something is cleared and falls; the
 // renderer only shows them. Nothing here draws a random number of its own: new jewels come from the state's generator,
 // so the same moves on the same level always give the same board (undo is exact, a solution can be replayed).
-import { AURORA, BEACON, cell, chained, colorOf, COLORS, EMBER, EMPTY, fuseOf, GAP, hasTime, hasTreasure, holdsOf, isKey, isLantern, isSpecial, isStone, JEWELS, kindOf, LANTERN, movable, parseCell, PLAIN, PRISM, withColor, withFuse, withHolds, withKind } from './cells.js';
+import { AURORA, BEACON, cell, chained, colorOf, COLORS, EMBER, EMPTY, fuseOf, GAP, hasTime, hasTreasure, holdsOf, isKey, isLantern, isSpecial, isStone, JEWELS, kindOf, LANTERN, movable, parseCell, PLAIN, PRISM, STONE, withColor, withFuse, withHolds, withKind } from './cells.js';
 import { draw } from './random.js';
 
 /** Points: a jewel cleared (times the step of the cascade), making a special jewel (by its kind), a lantern caught, a treasure found, a move left at the end. */
@@ -13,7 +13,9 @@ export const MAX_STEPS = 60;
 
 /**
  * A level ready to play. `spawn` (the modes): how likely a new jewel is a time jewel or has a fuse, and that fuse's moves;
- * how many lanterns light up after a move (0.5: one after every other). `lanterns`: how many there are at the start.
+ * how many lanterns light up after a move (0.5: one after every other); `ground`, where the board goes deeper (a full one,
+ * without gaps): how likely a cell of a new row is a jewel or has a treasure, and how hard the stones are, from 0 to 1.
+ * `lanterns`: how many there are at the start.
  */
 export function loadLevel(def) {
   const start = [], open = []; // open: the cells whose jewel is drawn from the seed
@@ -130,7 +132,7 @@ function together(L, cells, a, b) {
 }
 
 const copy = (st) => ({ ...st, cells: st.cells.slice(), frost: st.frost.slice(), collected: st.collected.slice() });
-const newStep = (chain) => ({ cleared: [], fired: [], made: [], hit: [], thawed: [], caught: [], found: [], fell: [], spawned: [], out: [], rose: [], away: [], lit: [], points: 0, time: 0, chain });
+const newStep = (chain) => ({ cleared: [], fired: [], made: [], hit: [], thawed: [], caught: [], found: [], fell: [], spawned: [], out: [], rose: [], away: [], lit: [], dug: [], points: 0, time: 0, chain });
 
 /**
  * Clears `area` (set off by special jewels) and the groups, with every special jewel they reach. `at`: the cells the
@@ -229,6 +231,20 @@ function light(L, st, step) {
   }
 }
 
+/** The ground is as many rows high; with less the board goes deeper. */
+const GROUND = 3;
+/** Everything goes up a row, the top one leaves, and new ground comes at the bottom. */
+function dig(L, st, step) {
+  const { cells } = st, { jewel, treasure, hard } = L.spawn.ground, chance = () => { const [v, rng] = draw(st.rng); st.rng = rng; return v; };
+  cells.copyWithin(0, L.cols);
+  for (let at = cells.length - L.cols; at < cells.length; at++) {
+    const what = chance(), hits = 1 + (chance() < hard) + (chance() < hard * hard);
+    cells[at] = what < jewel ? cell(1 + Math.floor(chance() * L.colors)) : cell(0, STONE, hits, 0, what < jewel + treasure);
+    step.dug.push({ at, cell: cells[at] });
+  }
+  st.depth++;
+}
+
 /** New jewels in every empty cell; `calm`: only such as make no line. */
 function refill(L, st, step, calm) {
   const { cells } = st;
@@ -275,7 +291,7 @@ function mix(L, st) {
 }
 
 /** A state before the first move. */
-export const stateOf = (cells, frost, seed) => ({ cells: Int16Array.from(cells), frost: Uint8Array.from(frost), rng: seed >>> 0, moves: 0, score: 0, collected: new Array(COLORS + 1).fill(0), keys: 0, lanterns: 0, fused: false, escaped: false });
+export const stateOf = (cells, frost, seed) => ({ cells: Int16Array.from(cells), frost: Uint8Array.from(frost), rng: seed >>> 0, moves: 0, score: 0, collected: new Array(COLORS + 1).fill(0), keys: 0, lanterns: 0, depth: 0, fused: false, escaped: false });
 export function initialState(L) {
   const st = stateOf(L.start, L.frost, L.seed);
   for (let n = 0; L.open.length && n < 200; n++) {
@@ -398,6 +414,12 @@ export function play(L, before, move) {
     if (!st.escaped) light(L, st, step);
     if (step.rose.length || step.away.length || step.lit.length) steps.push(step);
     if (!st.escaped) cascade(L, st, steps);
+  }
+  while (L.spawn.ground && !st.cells.subarray(0, (L.rows - GROUND + 1) * L.cols).some(isStone)) {
+    const step = newStep(1);
+    dig(L, st, step);
+    steps.push(step);
+    cascade(L, st, steps);
   }
   const shuffled = L.refill && !L.def.ends && !isOver(L, st) && !hasMove(L, st) && mix(L, st);
   return { state: st, steps, shuffled, points: st.score - before.score };

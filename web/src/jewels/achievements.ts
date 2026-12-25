@@ -3,7 +3,7 @@
 //
 // The goals are fixed numbers, never "every level": a level added later never makes an achievement harder. Those of the
 // modes come from simulated players (2026-12: a run of Classic brings 5,000 to 140,000 points, of Rush 1,400 to 27,000,
-// of Whirl 1,000 to 5,400, of Lanterns 1,000 to 70,000, a move in Zen about 65).
+// of Whirl 1,000 to 5,400, of Lanterns 1,000 to 70,000, of Dig 5,000 to 70,000, a move in Zen about 65).
 // Ids are 'jewels.<name>' and never change once shipped.
 import { achievements as defaultStore, type Achievements, type Context, type Counter, type Def, type Medal, type Source } from '../achievements/store';
 import { createI18n } from '../shared/i18n';
@@ -44,6 +44,7 @@ const { t } = createI18n({
     'rush.title': 'Quick Fingers', 'rush.text': 'Score {n} points in a run of Rush.',
     'whirl.title': 'Whirlwind', 'whirl.text': 'Score {n} points in a run of Whirl.',
     'lanterns.title': 'Lamplighter', 'lanterns.text': 'Score {n} points in a run of Lanterns.',
+    'dig.title': 'Deep Digger', 'dig.text': 'Score {n} points in a run of Dig.',
     'builder.title': 'Gem Setter', 'builder.text': 'Build {n} levels in the editor that can be won.', 'builder.text1': 'Build a level in the editor that can be won.',
     'on-display.title': 'On Display', 'on-display.text': 'Share {n} of your levels.', 'on-display.text1': 'Share one of your levels.',
     'favourite.title': 'Crowd Favourite', 'favourite.text': '{n} other players win one of your shared levels.',
@@ -73,6 +74,7 @@ const { t } = createI18n({
     'rush.title': 'Flinke Finger', 'rush.text': 'Hole {n} Punkte in einem Rush-Lauf.',
     'whirl.title': 'Wirbelwind', 'whirl.text': 'Hole {n} Punkte in einem Wirbel-Lauf.',
     'lanterns.title': 'Laternenfänger', 'lanterns.text': 'Hole {n} Punkte in einem Laternen-Lauf.',
+    'dig.title': 'Tiefbau', 'dig.text': 'Hole {n} Punkte in einem Graben-Lauf.',
     'builder.title': 'Edelsteinfasser', 'builder.text': 'Baue im Editor {n} Level, die sich gewinnen lassen.', 'builder.text1': 'Baue im Editor ein Level, das sich gewinnen lässt.',
     'on-display.title': 'Ausgestellt', 'on-display.text': 'Teile {n} deiner Level.', 'on-display.text1': 'Teile eines deiner Level.',
     'favourite.title': 'Publikumsliebling', 'favourite.text': '{n} andere Spieler gewinnen eines deiner geteilten Level.',
@@ -122,6 +124,7 @@ export const DEFS: Def[] = [
   def({ name: 'rush', group: 'modes', icon: 'zap', tiers: tiers(3000, 12_000, 30_000) }),
   def({ name: 'whirl', group: 'modes', icon: 'rotate-cw', tiers: tiers(2000, 6000, 15_000) }),
   def({ name: 'lanterns', group: 'modes', icon: 'lantern', tiers: tiers(3000, 15_000, 50_000) }),
+  def({ name: 'dig', group: 'modes', icon: 'pickaxe', tiers: tiers(10_000, 30_000, 60_000) }),
 
   // the Workshop: the only achievements a level a player built counts for
   def({ name: 'builder', group: 'workshop', icon: 'hammer', tiers: tiers(1, 5, 20) }),
@@ -181,7 +184,7 @@ export function jewelsSource(world: World = defaultWorld()): Source {
         explorer: world.shared().filter((l) => won(l) && !world.owns(l.id)).length,
       };
       for (const f of FEATURES as string[]) v['ft-' + f] = all.filter((l) => l.features.includes(f)).length;
-      for (const m of ['classic', 'zen', 'rush', 'whirl', 'lanterns'] as const) v[m] = world.mode(m);
+      for (const m of ['classic', 'zen', 'rush', 'whirl', 'lanterns', 'dig'] as const) v[m] = world.mode(m);
       for (const name of Object.values(C)) v[name.slice('jewels.'.length)] = ctx.counter(name);
       return Object.fromEntries(Object.entries(v).map(([name, n]) => ['jewels.' + name, n]));
     },

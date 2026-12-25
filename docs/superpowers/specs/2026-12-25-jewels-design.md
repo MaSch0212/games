@@ -87,6 +87,7 @@ levels are searched exhaustively, so `par` is exact there.
 |---|---|---|---|
 | Classic | Endless tab | until no move is left; the multiplier grows with the points | best run, points |
 | Zen | Endless tab | never ends, there is always a move, the board is kept | points of all days |
+| Dig | Endless tab | three rows of ground (stones, a few jewels, treasures) lie at the bottom; once the third row from the bottom has no stone the board goes a row deeper, for 4 more moves on top of the first 25; stones get harder, the multiplier grows with the depth; ends without moves | best run, points |
 | Rush | Challenges tab | 60 seconds; time jewels add some; quick lines raise a multiplier | best run, points |
 | Whirl | Challenges tab | played by turning; fuses fall in, the run ends when one reaches 0 | best run, points |
 | Lanterns | Challenges tab | lanterns light up at the bottom, more and more of them; the run ends when one gets away at the top; the multiplier grows with those caught | best run, points |

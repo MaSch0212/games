@@ -18,6 +18,7 @@ export const STEP_SOUNDS: Record<string, Rule> = {
   rose: { silent: 'the lanterns rise after every move: a sound each time would be too much' },
   away: { sfx: 'undo', note: 'low: a lantern has got away' },
   lit: { silent: 'a new lantern: it lights up while the others rise' },
+  dug: { sfx: 'land', note: 'low: the board goes a row deeper' },
   time: { sfx: 'star', note: 'a time jewel: more time' },
   points: { silent: 'data: the number floats up' },
   chain: { silent: 'data: how far the cascade is; it raises the pitch of cleared' },
