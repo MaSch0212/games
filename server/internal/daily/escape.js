@@ -1838,6 +1838,7 @@ var gen = (function(exports) {
 		order.sort((a, b) => a.k - b.k);
 		return order[(week % n + n) % n].t;
 	}
+	/** The level without how the search went. @param {import('./types').Made} made */
 	var plainLevel = ({ exact, ...level }) => level;
 	/** The challenge of a date: { id, date, theme, ...the level } or null. opts.budgetMs overrides the search time. */
 	function generateEscapeDaily(date, opts = {}) {

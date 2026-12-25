@@ -40,7 +40,8 @@ export function weekTheme(date) {
   return order[((week % n) + n) % n].t;
 }
 
-const plainLevel = ({ exact, ...level }) => level; // how the search went is not part of the level
+/** The level without how the search went. @param {import('./types').Made} made */
+const plainLevel = ({ exact, ...level }) => level;
 
 /** The challenge of a date: { id, date, theme, ...the level } or null. opts.budgetMs overrides the search time. */
 export function generateEscapeDaily(date, opts = {}) {

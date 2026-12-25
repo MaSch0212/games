@@ -23,7 +23,8 @@ function start() {
     queue = queue.filter((j) => j !== job);
     job?.resolve(e.data.result);
   };
-  worker.onerror = () => {
+  worker.onerror = (e) => {
+    console.error('Escape: the worker that checks levels failed', e.message);
     worker?.terminate();
     worker = null;
     for (const j of queue) j.resolve({ status: 'unknown' });
