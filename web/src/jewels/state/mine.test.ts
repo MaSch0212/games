@@ -105,3 +105,20 @@ test('only a level with a known way to win can be shared, and a shared one never
   expect(mod.mine.update(l.id, 'Changed', board)).toBe(false);
   expect(mod.mine.remove(l.id)).toBe(false);
 });
+
+test('a check that ends late does not win over a newer edit from another device', () => {
+  const l = mod.mine.create('Late', board), theirs = { ...l, name: 'Theirs', updatedAt: l.updatedAt + 500 };
+  vi.spyOn(Date, 'now').mockReturnValue(l.updatedAt + 9000);
+  mod.mine.setCheck(l.id, board, ok);
+  vi.restoreAllMocks();
+  expect(mod.mine.find(l.id)!.updatedAt).toBeGreaterThan(l.updatedAt); // the account hears of it
+  mod.mine.absorb([theirs]);
+  expect(mod.mine.find(l.id)!.name).toBe('Theirs');
+});
+
+test('a check that found nothing is remembered on the device, and is not made again at each start', () => {
+  const l = mod.mine.create('Late', board);
+  mod.mine.setCheck(l.id, board, { status: 'unknown' });
+  mod.mine.reload();
+  expect(mod.mine.find(l.id)!.check).toEqual({ status: 'unknown' });
+});

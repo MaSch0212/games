@@ -104,3 +104,13 @@ test('a copy keeps its copied mark through edits and syncing, and the mark is ne
   mine.reload();
   expect(mine.find(other.id)!.copied).toBe(true);
 });
+
+test('a check that ends late does not win over a newer edit from another device', () => {
+  const l = mod.mine.create('Late', rows), theirs = { ...l, name: 'Theirs', updatedAt: l.updatedAt + 500 };
+  vi.spyOn(Date, 'now').mockReturnValue(l.updatedAt + 9000);
+  mod.mine.setCheck(l.id, rows, ok);
+  vi.restoreAllMocks();
+  expect(mod.mine.find(l.id)!.updatedAt).toBeGreaterThan(l.updatedAt); // the account hears of it
+  mod.mine.absorb([theirs]);
+  expect(mod.mine.find(l.id)!.name).toBe('Theirs');
+});
