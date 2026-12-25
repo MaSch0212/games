@@ -46,5 +46,17 @@
     "cover": "/covers/jewels.webp",
     "coverLight": "/covers/jewels-light.webp",
     "beta": true
+  },
+  {
+    "id": "escape",
+    "title": "Escape",
+    "description": "Slide every block out of the field, through an exit of its own colour. Mind who has to go first!",
+    "short": "Slide every block out through its exit.",
+    "i18n": { "de": { "description": "Schiebe jeden Block aus dem Feld, durch einen Ausgang in seiner Farbe. Achte darauf, wer zuerst muss!", "short": "Schiebe jeden Block durch seinen Ausgang." } },
+    "path": "/escape",
+    "icon": "door-open",
+    "cover": "/covers/escape.webp",
+    "coverLight": "/covers/escape-light.webp",
+    "beta": true
   }
 ]

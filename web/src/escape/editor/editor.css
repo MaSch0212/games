@@ -1,0 +1,6 @@
+/* Escape's board in the shared editor (shared/edit/): the level with the cells round it that can still be drawn on. */
+.escape-edit { position: absolute; inset: 0; display: grid; place-items: center; touch-action: none; cursor: crosshair; }
+.escape-edit[data-still] { cursor: default; }
+.escape-edit canvas { display: block; pointer-events: none; }
+.escape-edit-playback { position: absolute; inset: 0; }
+.escape-how { display: block; max-width: 270px; max-height: 150px; }

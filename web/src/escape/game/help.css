@@ -1,0 +1,9 @@
+/* The scenes of Escape's help and of its editor's cards; the viewer is shared (shared/HelpBook.tsx). */
+.escape-scene { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-height: 150px; }
+.escape-scene canvas { display: block; }
+.escape-finger { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 35%, rgba(255, 255, 255, 0.35) 36% 60%, transparent 62%); box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.75), 0 0 0 4px rgba(0, 0, 0, 0.45); scale: 1.25; opacity: 0.75; transition: scale 0.15s, opacity 0.15s; }
+.escape-finger[data-down] { scale: 1; opacity: 1; }
+/* the controls: what to do, and how */
+.escape-controls { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 20px; margin: 0; max-width: 40ch; }
+.escape-controls dt { color: var(--ui-accent-text); font-weight: 700; }
+.escape-controls dd { margin: 0; }

@@ -29,7 +29,7 @@ const { lang, t } = createI18n({
 const L: Lang = lang === 'de' ? 'de' : 'en';
 
 /** The pages it may show on: the home page and each game's overview. */
-export const NEWS_PAGES = ['/', '/crates', '/bubbles', '/hive', '/jewels'];
+export const NEWS_PAGES = ['/', '/crates', '/bubbles', '/hive', '/jewels', '/escape'];
 
 export function WhatsNew() {
   const location = useLocation();

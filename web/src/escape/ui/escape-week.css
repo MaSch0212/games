@@ -1,0 +1,33 @@
+.escape-week {
+  --field: #1d2232; --rim: #4d5980; --rim-low: #141823; --hollow: rgba(0, 0, 0, 0.28); --shut: #33405c; --shut-low: #222b40; --shut-text: #a3aec8; --solved: #aebbd8;
+  display: grid; grid-template-columns: repeat(12, 1fr); gap: 7px; box-sizing: border-box; width: 100%; max-width: 366px; margin: 6px auto 16px; padding: 9px;
+  border: 7px solid var(--rim); border-radius: 22px; background: var(--field); box-shadow: 0 6px 0 var(--rim-low), inset 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+:root[data-theme="light"] .escape-week { --field: #e9edf6; --rim: #c3cde0; --rim-low: #8c99b4; --hollow: rgba(70, 86, 125, 0.13); --shut: #cfdaeb; --shut-low: #aab8d0; --shut-text: #4d5a78; --solved: #46536f; }
+:is([data-layout="tablet"], [data-layout="tablet-side"], [data-layout="desktop"]) .escape-week { zoom: 1.45; }
+:is([data-layout="tablet-side"], [data-layout="desktop"]) .escape-week { zoom: 1.6; }
+
+.escape-day { height: 84px; grid-column: span 4; border-radius: 14px; --day-text: #ffffff; --day-number: #ffffff; }
+.escape-day:nth-child(1), .escape-day:nth-child(5) { grid-column: span 5; }
+.escape-day:nth-child(2), .escape-day:nth-child(4) { grid-column: span 3; }
+.escape-day:nth-child(7) { grid-column: 1 / -1; }
+.escape-day[data-day="0"] { --colour: #cf3545; --low: #8f1f2f; }
+.escape-day[data-day="1"] { --colour: #2f69d6; --low: #1d4494; }
+.escape-day[data-day="2"] { --colour: #9a6a00; --low: #664600; }
+.escape-day[data-day="3"] { --colour: #1f7d48; --low: #125030; }
+.escape-day[data-day="4"] { --colour: #7d43cf; --low: #522890; }
+.escape-day[data-day="5"] { --colour: #b84d10; --low: #7c3208; }
+.escape-day[data-day="6"] { --colour: #0c747c; --low: #064e54; }
+.escape-day.ui-day:focus-visible { border-radius: 14px; }
+.escape-place, .escape-block { position: absolute; inset: 0; box-sizing: border-box; border-radius: 14px; }
+.escape-place { background: var(--hollow); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2); }
+.escape-block { inset: 0 0 5px; background: linear-gradient(color-mix(in srgb, var(--colour) 82%, #ffffff), var(--colour) 38%); box-shadow: 0 5px 0 var(--low), inset 0 0 0 2px rgba(255, 255, 255, 0.2); }
+.escape-day:is([data-state="locked"], [data-state="none"]) { --day-text: var(--shut-text); --day-number: var(--shut-text); }
+.escape-day:is([data-state="locked"], [data-state="none"]) .escape-block { background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.13) 31% 40%, transparent 41% 56%, rgba(255, 255, 255, 0.1) 57% 61%, transparent 62%), var(--shut); box-shadow: 0 5px 0 var(--shut-low); }
+.escape-day[data-state="solved"] { --day-text: var(--solved); --day-number: var(--solved); }
+.escape-day[data-today]:not([data-state="solved"]) .escape-block { box-shadow: 0 5px 0 var(--low), 0 0 0 3px var(--ui-accent), 0 0 20px color-mix(in srgb, var(--ui-accent) 50%, transparent); }
+
+/* solved just now: the block slides out */
+.escape-day[data-fresh] .escape-block { animation: escape-out 420ms cubic-bezier(0.5, 0, 0.9, 0.5) 700ms forwards; }
+@keyframes escape-out { to { translate: 0 -70%; scale: 0.8; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .escape-day[data-fresh] .escape-block { display: none; } }

@@ -53,6 +53,7 @@ export default defineConfig({
             { name: 'levels-bubbles', test: /catalog[\\/]data[\\/]bubbles\.json/ },
             { name: 'levels-hive', test: /catalog[\\/]data[\\/]hive\.json/ },
             { name: 'levels-jewels', test: /catalog[\\/]data[\\/]jewels\.json/ },
+            { name: 'levels-escape', test: /catalog[\\/]data[\\/]escape\.json/ },
           ],
         },
       },

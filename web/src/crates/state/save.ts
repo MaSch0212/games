@@ -16,7 +16,8 @@ export type Data = {
 const flags = (x: unknown): Record<string, boolean> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, boolean> : {});
 const counts = (x: unknown): Record<string, number> => (x && typeof x === 'object' && !Array.isArray(x) ? x as Record<string, number> : {});
 
-export function createSave(storage?: Storage) {
+/** `key`: where it is kept (Escape saves the same things, under a key of its own). */
+export function createSave(storage?: Storage, key = KEY) {
   const parse = (stored: unknown): Data => {
     const s = stored as Partial<Data> | null;
     if (s && typeof s === 'object') {
@@ -64,7 +65,7 @@ export function createSave(storage?: Storage) {
     return changed;
   };
   // another tab's results: the same merge, so neither tab takes away what the other won
-  const shelf = openShelf(KEY, (stored) => {
+  const shelf = openShelf(key, (stored) => {
     const more = merge(parse(stored));
     if ((stored as Partial<Data>).filled === true) setData('filled', true);
     return more;
@@ -106,7 +107,7 @@ export function createSave(storage?: Storage) {
      * needs a win without undo: it comes only with Flawless.
      * newBest compares with the result shown before. onTime: a daily challenge won on its own day.
      */
-    recordWin(def: LevelDef, moves: number, usedUndo: boolean, usedTip = false, onTime = false) {
+    recordWin(def: Pick<LevelDef, 'id' | 'par'>, moves: number, usedUndo: boolean, usedTip = false, onTime = false) {
       const stars: number = starsFor(moves, def.par);
       if (onTime) setData('onTime', def.id, true);
       if (usedTip) {

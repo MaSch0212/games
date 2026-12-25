@@ -94,7 +94,7 @@ const { lang, t } = createI18n({
   },
 });
 
-const KEYS = ['crates', 'bubbles', 'hive', 'jewels', 'other'];
+const KEYS = ['crates', 'bubbles', 'hive', 'jewels', 'escape', 'other'];
 const fmt = (n: number) => n.toLocaleString(lang);
 const h = (s: number) => hours(s, lang);
 const pct = (a: number, b: number) => percent(a, b, lang);
@@ -325,7 +325,7 @@ function ReportView(props: { r: Report; reload: () => void }) {
             <thead><tr><th scope="col">{t('level')}</th><th scope="col">{t('stars')}</th><th scope="col">{t('votes')}</th></tr></thead>
             <tbody>
               <For each={r().lowRated}>
-                {(l) => <tr><th scope="row">{gameName(l.game || 'other')} · {t(l.collection.replace(/^(bubbles|hive|jewels)-/, ''))} {l.position + 1} <small class="st-muted">{l.id}</small></th>
+                {(l) => <tr><th scope="row">{gameName(l.game || 'other')} · {t(l.collection.replace(/^(bubbles|hive|jewels|escape)-/, ''))} {l.position + 1} <small class="st-muted">{l.id}</small></th>
                   <td>{l.avg.toLocaleString(lang, { maximumFractionDigits: 1 })}</td><td>{fmt(l.votes)}</td></tr>}
               </For>
             </tbody>

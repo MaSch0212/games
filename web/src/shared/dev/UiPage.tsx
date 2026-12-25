@@ -58,6 +58,7 @@ import { WeekPicker } from '../hub/WeekPicker';
 import { CrateWeek } from '../../crates/ui/CrateWeek';
 import { BubbleWeek } from '../../bubbles/ui/BubbleWeek';
 import { JewelWeek } from '../../jewels/ui/JewelWeek';
+import { EscapeWeek } from '../../escape/ui/EscapeWeek';
 import { CombWeek } from '../../hive/ui/CombWeek';
 import { VolumeRow } from '../VolumeRow';
 import { NewsDialog } from '../WhatsNew';
@@ -370,7 +371,7 @@ const SECTIONS: { name: string; view: () => JSX.Element }[] = [
     );
   } },
   { name: 'Workshop, ShelfCard (whole: /dev/ui?hub#workshop)', view: () => <ShelfParts /> },
-  { name: 'Day', view: () => <div class="ui-page-cols"><CrateWeek days={WEEK} /><BubbleWeek days={WEEK} /><CombWeek days={WEEK} /><JewelWeek days={WEEK} /></div> },
+  { name: 'Day', view: () => <div class="ui-page-cols"><CrateWeek days={WEEK} /><BubbleWeek days={WEEK} /><CombWeek days={WEEK} /><JewelWeek days={WEEK} /><EscapeWeek days={WEEK} /></div> },
   { name: 'WeekPicker', view: () => {
     const [week, setWeek] = createSignal('2026-12-21');
     return <WeekPicker weeks={[{ monday: '2026-12-21', solved: 2, onTime: 2 }, { monday: '2026-12-14', solved: 7, onTime: 5 }, { monday: '2026-12-07', solved: 7, onTime: 7 }]} value={week()} year="2026" onPick={setWeek} />;

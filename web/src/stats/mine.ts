@@ -5,7 +5,7 @@ import { GAMES, localDay, playedHere, sendTime } from '../shared/playtime';
 import { daysBefore } from './format';
 
 const { t } = createI18n({
-  en: { 'game.crates': 'Crates', 'game.bubbles': 'Bubbles', 'game.hive': 'Hive', 'game.jewels': 'Jewels', 'game.other': 'Elsewhere in the app' },
+  en: { 'game.crates': 'Crates', 'game.bubbles': 'Bubbles', 'game.hive': 'Hive', 'game.jewels': 'Jewels', 'game.escape': 'Escape', 'game.other': 'Elsewhere in the app' },
   de: { 'game.other': 'Sonst in der App' },
 });
 

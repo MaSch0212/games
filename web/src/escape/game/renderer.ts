@@ -1,0 +1,228 @@
+// Escape's board on a canvas. The field and its gates lie in a layer that is drawn again only when something on it
+// changes; frames run only while something moves, else the canvas rests (and the holiday background keeps its own time).
+import { holiday, now as today } from '../../shared/holiday';
+import { boardFrame } from '../../shared/frames';
+import { calm } from '../../shared/motion';
+import { onThemeChange, theme } from '../../shared/theme';
+import { DX, DY } from '../core/board.js';
+import type { Board, Happened, Move, State } from '../core/types';
+import { decorate } from './festive';
+import { boundsOf, drawBlock, drawExit, drawField, TONES, viewOf, type View, type ViewBlock } from './paint';
+
+const MAX_TILE = 92, LEAVE_MS = 380, STEP_MS = 55, FLASH_MS = 420, SLAT_MS = 240, SHAKE_MS = 320, PULSE_MS = 1400;
+const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
+const ease = (q: number) => 1 - (1 - q) ** 3;
+
+type Moving = { b: number; path: [number, number][]; t0: number; ms: number };
+type Leaving = { block: ViewBlock; exit: number; dir: number; t0: number; from: [number, number]; home: [number, number]; peeled: boolean };
+type Bit = { x: number; y: number; vx: number; vy: number; color: number; t0: number; ms: number; r: number };
+
+/** `max`: the largest a cell gets, px; `plain`: without a holiday's looks (the help's scenes). */
+export function createRenderer(canvas: HTMLCanvasElement, stage: HTMLElement, { max = MAX_TILE, plain = false }: { max?: number; plain?: boolean } = {}) {
+  const ctx = canvas.getContext('2d');
+  let B: Board, S: State, view: View, tile = 40, box = { x: 0, y: 0, w: 1, h: 1 }, layer: HTMLCanvasElement | null = null, raf = 0;
+  let held: { b: number; at: () => [number, number]; exits: () => number[] } | null = null, shown: [number, number] | null = null;
+  let moving: Moving | null = null, leaving: Leaving[] = [], flashes: { b: number; t0: number }[] = [], shake: { b: number; t0: number } | null = null, bits: Bit[] = [];
+  let slats: { was: boolean[]; t0: number } | null = null;
+  let tip: Move | null = null, cursor = -1, over = false;
+
+  const home = (b: number): [number, number] => [S.pos[b]! % B.W, Math.floor(S.pos[b]! / B.W)];
+
+  function resize() {
+    if (!B) return;
+    box = boundsOf(B);
+    const w = stage.clientWidth, h = stage.clientHeight;
+    if (!w || !h) return;
+    tile = Math.max(12, Math.min(max, Math.floor(Math.min((w - 8) / box.w, (h - 8) / box.h))));
+    const dpr = pixelRatio(), cw = Math.ceil(box.w * tile), ch = Math.ceil(box.h * tile);
+    canvas.width = Math.round(cw * dpr); canvas.height = Math.round(ch * dpr);
+    canvas.style.width = `${cw}px`; canvas.style.height = `${ch}px`;
+    stage.style.setProperty('--board', `${cw}px`);
+    layer = null;
+    draw();
+  }
+
+  /** The field and the gates as they rest. */
+  function base(): HTMLCanvasElement {
+    if (layer) return layer;
+    layer = document.createElement('canvas');
+    layer.width = canvas.width; layer.height = canvas.height;
+    const g = layer.getContext('2d')!;
+    place(g);
+    drawField(g, view, tile);
+    if (!plain) decorate(g, view, tile, holiday(), today());
+    return layer;
+  }
+  const place = (g: CanvasRenderingContext2D) => { const dpr = pixelRatio(); g.setTransform(dpr, 0, 0, dpr, -box.x * tile * dpr, -box.y * tile * dpr); };
+
+  function draw(now = performance.now()) {
+    if (!ctx || !view) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(base(), 0, 0);
+    place(ctx);
+    const still = calm(), pulse = still ? 0.6 : 0.5 + 0.5 * Math.sin((now / PULSE_MS) * 2 * Math.PI);
+    // the block that leaves goes under its gate
+    for (const l of leaving) {
+      const q = Math.min(1, (now - l.t0) / LEAVE_MS), e = view.exits[l.exit]!, across = e.dir % 2 === 0, c0 = e.cells[0]!, size = across ? Math.max(...l.block.cells.map((c) => Math.floor(c / B.W))) - Math.min(...l.block.cells.map((c) => Math.floor(c / B.W))) + 1 : Math.max(...l.block.cells.map((c) => c % B.W)) - Math.min(...l.block.cells.map((c) => c % B.W)) + 1;
+      const way = q * q * (size + 0.6);
+      ctx.save();
+      // nothing of it is seen beyond the gate
+      const ex = c0 % B.W, ey = Math.floor(c0 / B.W), big = 99;
+      ctx.beginPath();
+      if (l.dir === 0) ctx.rect(-big * tile, (ey + 0.6) * tile, 2 * big * tile, big * tile); else if (l.dir === 2) ctx.rect(-big * tile, (ey + 0.4 - big) * tile, 2 * big * tile, big * tile);
+      else if (l.dir === 1) ctx.rect((ex + 0.4 - big) * tile, -big * tile, big * tile, 2 * big * tile); else ctx.rect((ex + 0.6) * tile, -big * tile, big * tile, 2 * big * tile);
+      ctx.clip();
+      const back = 1 - ease(Math.min(1, q * 3));
+      ctx.translate(((l.from[0] - l.home[0]) * back + DX[l.dir]! * way) * tile, ((l.from[1] - l.home[1]) * back + DY[l.dir]! * way) * tile);
+      if (l.peeled) ctx.globalAlpha = 1 - q * 0.6;
+      drawBlock(ctx, l.block, B.W, tile);
+      ctx.restore();
+    }
+    const takes = new Set(held?.exits() ?? []);
+    view.exits.forEach((e, i) => {
+      let shut = e.open ? 0 : 1;
+      if (slats && slats.was[i] !== e.open) { const q = Math.min(1, (now - slats.t0) / SLAT_MS); shut = e.open ? 1 - q : q; }
+      const lit = tip?.[2] !== undefined && tipExit() === i ? 0.4 + 0.6 * pulse : takes.has(i) ? 1 : leaving.some((l) => l.exit === i) ? 1 : 0;
+      drawExit(ctx, view, e, tile, lit, shut);
+    });
+    const order = view.blocks.map((_, i) => i).filter((i) => i !== held?.b && i !== moving?.b);
+    for (const i of [...order, moving?.b, held?.b]) {
+      if (i === undefined) continue;
+      const b = view.blocks[i];
+      if (!b) continue;
+      const [hx, hy] = home(i);
+      let [x, y] = [hx, hy], lift = 0;
+      if (held?.b === i) { [x, y] = shown ?? held.at(); lift = 1; }
+      else if (moving?.b === i) [x, y] = along(moving, now);
+      ctx.save();
+      ctx.translate((x - hx) * tile, (y - hy) * tile);
+      if (shake?.b === i) { const q = (now - shake.t0) / SHAKE_MS; if (q < 1) ctx.translate(Math.sin(q * 18) * (1 - q) * 0.09 * tile, 0); }
+      const f = flashes.find((k) => k.b === i);
+      if (f) { const q = Math.min(1, (now - f.t0) / FLASH_MS), [cx, cy] = middle(b), k = 1 + 0.1 * Math.sin(q * Math.PI); ctx.translate(cx, cy); ctx.scale(k, k); ctx.translate(-cx, -cy); }
+      const ring = tip?.[0] === i ? `rgba(255,224,122,${0.45 + 0.55 * pulse})` : cursor === i ? (theme() === 'dark' ? '#ffffff' : '#1b2130') : '';
+      drawBlock(ctx, b, B.W, tile, { lift, ring });
+      ctx.restore();
+    }
+    if (tip) drawTip(pulse);
+    for (const p of bits) {
+      const s = (now - p.t0) / 1000, q = (now - p.t0) / p.ms;
+      if (q >= 1) continue;
+      ctx.globalAlpha = 1 - q; ctx.fillStyle = TONES[p.color]![q < 0.4 ? 0 : 1];
+      ctx.beginPath(); ctx.arc(p.x + p.vx * s, p.y + p.vy * s + 260 * s * s, p.r * (1 - q * 0.5), 0, 2 * Math.PI); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (over) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = theme() === 'dark' ? 'rgba(20,23,31,.5)' : 'rgba(238,241,247,.5)'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.globalCompositeOperation = 'source-over'; }
+  }
+  const middle = (b: ViewBlock) => [(b.cells.reduce((a, c) => a + (c % B.W), 0) / b.cells.length + 0.5) * tile, (b.cells.reduce((a, c) => a + Math.floor(c / B.W), 0) / b.cells.length + 0.5) * tile] as const;
+  const along = (m: Moving, now: number): [number, number] => {
+    const q = Math.min(1, (now - m.t0) / m.ms) * (m.path.length - 1), i = Math.min(m.path.length - 2, Math.floor(q)), k = q - i, [ax, ay] = m.path[i]!, [bx, by] = m.path[i + 1]!;
+    return [ax + (bx - ax) * k, ay + (by - ay) * k];
+  };
+  const tipExit = () => { const [b, p, d] = tip!; return B.shapes[B.blocks[b]!.shape]!.lanes[p]?.find((l) => l.dir === d)?.exit ?? -1; };
+
+  /** Where the tip's block goes: its outline there, or an arrow to the gate. */
+  function drawTip(pulse: number) {
+    const [b, p, d] = tip!, block = view.blocks[b];
+    if (!block || !ctx) return;
+    const cells = B.blocks[b]!.cells.map((o) => p + o), [mx, my] = middle(block), [tx, ty] = middle({ ...block, cells });
+    if (p !== S.pos[b]) { ctx.save(); ctx.globalAlpha = 0.35 + 0.25 * pulse; drawBlock(ctx, { ...block, cells }, B.W, tile, { shadow: false }); ctx.restore(); }
+    const ex = d === undefined ? tx : tx + DX[d]! * tile * 0.95, ey = d === undefined ? ty : ty + DY[d]! * tile * 0.95;
+    if (Math.hypot(ex - mx, ey - my) < tile * 0.4) return;
+    const a = Math.atan2(ey - my, ex - mx), s = 0.2 * tile;
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const [style, w] of [['#5a3500', 0.16], ['#ffe07a', 0.09]] as const) {
+      ctx.strokeStyle = style; ctx.lineWidth = w * tile;
+      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(ex, ey);
+      ctx.moveTo(ex - Math.cos(a - 0.6) * s, ey - Math.sin(a - 0.6) * s); ctx.lineTo(ex, ey); ctx.lineTo(ex - Math.cos(a + 0.6) * s, ey - Math.sin(a + 0.6) * s); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function frame(now: number) {
+    raf = 0;
+    if (held) { // a little behind the finger, so steps from cell to cell glide
+      const [x, y] = held.at();
+      shown = shown && !calm() ? [shown[0] + (x - shown[0]) * 0.45, shown[1] + (y - shown[1]) * 0.45] : [x, y];
+      if (Math.hypot(x - shown[0], y - shown[1]) < 0.01) shown = [x, y];
+    }
+    if (moving && now - moving.t0 >= moving.ms) moving = null;
+    leaving = leaving.filter((l) => now - l.t0 < LEAVE_MS);
+    flashes = flashes.filter((f) => now - f.t0 < FLASH_MS);
+    bits = bits.filter((p) => now - p.t0 < p.ms);
+    if (shake && now - shake.t0 >= SHAKE_MS) shake = null;
+    if (slats && now - slats.t0 >= SLAT_MS) slats = null;
+    draw(now);
+    boardFrame(now);
+    const at = held?.at();
+    if (moving || leaving.length || flashes.length || bits.length || shake || slats || (tip && !calm()) || (at && shown && (at[0] !== shown[0] || at[1] !== shown[1]))) wake();
+  }
+  function wake() { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); }
+  const awake = () => { if (!document.hidden) wake(); };
+
+  /** What of a block changed that is worth a jump: thawed, unlocked, painted, peeled. */
+  function changed(before: View) {
+    const now = performance.now();
+    view.blocks.forEach((b, i) => { const a = before.blocks[i]; if (a && b && ((a.ice && !b.ice) || (a.lock && !b.lock) || a.color !== b.color)) flashes.push({ b: i, t0: now }); });
+  }
+  function burst(b: ViewBlock, exit: number) {
+    const e = view.exits[exit]!, now = performance.now();
+    for (const c of e.cells) for (let k = 0; k < 5; k++) {
+      const x = ((c % B.W) + 0.2 + Math.random() * 0.6 - DX[e.dir]! * 0.5) * tile, y = (Math.floor(c / B.W) + 0.2 + Math.random() * 0.6 - DY[e.dir]! * 0.5) * tile;
+      bits.push({ x, y, vx: (-DX[e.dir]! + (Math.random() - 0.5) * 1.6) * 2.4 * tile, vy: (-DY[e.dir]! + (Math.random() - 0.5) * 1.6) * 2.4 * tile - 40, color: b.color, t0: now + 60, ms: 380 + Math.random() * 260, r: (0.04 + Math.random() * 0.05) * tile });
+    }
+  }
+
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+  ro?.observe(stage);
+  const offTheme = onThemeChange(() => { layer = null; draw(); });
+  document.addEventListener('visibilitychange', awake);
+
+  return {
+    load(board: Board, state: State) { B = board; S = state; view = viewOf(B, S); moving = null; leaving = []; flashes = []; bits = []; held = null; shown = null; tip = null; resize(); wake(); },
+    /**
+     * Shows a state. After a move (`move`, with what it did): the block goes there, from where it is held or along `path`,
+     * and out through its gate.
+     */
+    show(state: State, move?: Move, ev?: Happened, path?: number[]) {
+      const before = view, from: [number, number] | null = move && held?.b === move[0] ? shown ?? held.at() : null, now = performance.now(), quick = calm();
+      const was = before.exits.map((e) => e.open), block = move && before.blocks[move[0]];
+      held = null; shown = null;
+      S = state; view = viewOf(B, S);
+      if (move && block && !quick) {
+        const [b, p, dir] = move, to: [number, number] = [p % B.W, Math.floor(p / B.W)], way = from ? [from, to] : (path ?? []).map((c): [number, number] => [c % B.W, Math.floor(c / B.W)]);
+        if (dir !== undefined && ev?.exit !== undefined) {
+          const cells = B.blocks[b]!.cells.map((o) => p + o);
+          leaving.push({ block: { ...block, cells }, exit: ev.exit, dir, t0: now, from: from ?? to, home: to, peeled: !!ev.peeled });
+          burst(block, ev.exit);
+        } else if (way.length > 1) moving = { b, path: way, t0: now, ms: from ? 90 : Math.min(420, STEP_MS * (way.length - 1) + 40) };
+      } else moving = null;
+      if (!quick) { changed(before); if (view.exits.some((e, i) => e.open !== was[i])) slats = { was, t0: now }; }
+      wake();
+    },
+    hold(h: typeof held) { held = h; shown = null; tip = null; wake(); },
+    /** The held block has moved. */
+    moved: wake,
+    letGo() { if (held) { const b = held.b, at = shown ?? held.at(); held = null; shown = null; if (!calm()) moving = { b, path: [at, home(b)], t0: performance.now(), ms: 120 }; wake(); } },
+    refuse(b: number) { if (!calm()) { shake = { b, t0: performance.now() }; wake(); } },
+    setTip(t: Move | null) { tip = t; wake(); },
+    setCursor(b: number) { if (cursor !== b) { cursor = b; wake(); } },
+    setOver(on: boolean) { if (over !== on) { over = on; wake(); } },
+    /** Where a point of the window is, in cells from the grid's corner. */
+    cellAt(x: number, y: number): [number, number] { const r = canvas.getBoundingClientRect(); return [(x - r.left) / tile + box.x, (y - r.top) / tile + box.y]; },
+    /** Where a point of the grid is, in px from the stage's corner. */
+    pointAt(x: number, y: number): [number, number] { return [canvas.offsetLeft + (x - box.x) * tile, canvas.offsetTop + (y - box.y) * tile]; },
+    /** The block at a point of the window, or the nearest one within a third of a cell; -1: none. */
+    blockAt(x: number, y: number): number {
+      const [cx, cy] = this.cellAt(x, y);
+      let best = -1, near = 0.34;
+      view.blocks.forEach((b, i) => b?.cells.forEach((c) => { const dx = Math.max(0, (c % B.W) - cx, cx - (c % B.W) - 1), dy = Math.max(0, Math.floor(c / B.W) - cy, cy - Math.floor(c / B.W) - 1), d = Math.hypot(dx, dy); if (d < near) { near = d; best = i; } }));
+      return best;
+    },
+    /** Draws again: a holiday's looks went on or off. */
+    dress() { layer = null; draw(); },
+    destroy() { ro?.disconnect(); offTheme(); document.removeEventListener('visibilitychange', awake); cancelAnimationFrame(raf); },
+  };
+}
+export type Renderer = ReturnType<typeof createRenderer>;
