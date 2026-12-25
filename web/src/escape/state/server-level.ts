@@ -4,8 +4,6 @@ import { LABELS } from '../core/classify.js';
 import type { Layout } from '../core/types';
 import type { EscapeLevel } from '../levels';
 
-export const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 const strings = (a: unknown): a is string[] => Array.isArray(a) && a.every((r) => typeof r === 'string');
 /** Whether x has a level's layout (whether the board is a good one, core/board.js compile tells). */
 export const isLayout = (x: unknown): x is Layout => {
