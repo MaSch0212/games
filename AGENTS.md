@@ -9,7 +9,9 @@ daily-challenge bundle, `pnpm test:release` for changesets. Run the full `pnpm c
 
 A change that players or whoever runs the server will notice also gets a changeset, in the same commit:
 `pnpm changeset add <major|minor|patch> <breaking|security|feat|improve|perf|fix> "<what changed, for them>"` (see
-`.changeset/README.md`). Do not edit the version or `CHANGELOG.md` by hand; the Release workflow does that.
+`.changeset/README.md`). The bump is `patch` unless the change is a `feat` (`minor`: something that could not be done
+before) or `breaking` (`major`: ask the owner first); an improvement, however large, is a `patch`. Do not edit the version or
+`CHANGELOG.md` by hand; the Release workflow does that.
 Something big that every player should hear of (a new game, a new mode) also gets an announcement in What's new
 (`NEWS` in `web/src/shared/news.ts`, see the README); ask the owner first, it is not for ordinary changes.
 

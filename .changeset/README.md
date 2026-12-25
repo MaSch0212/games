@@ -4,11 +4,17 @@ One file per change players or whoever runs the server will notice. The Release 
 next version and its entry in `CHANGELOG.md`, then deletes them.
 
 ```
+pnpm changeset add patch improve "The level list shows how many stars you have"
 pnpm changeset add minor feat "Rate levels with one to five stars"
 ```
 
-The bump: `patch` for fixes, `minor` for new things, `major` when something stops working as before (progress or
-ratings lost, changed server settings).
+The bump follows from the type. **`patch` is the default; when in doubt, `patch`.**
+
+| Bump    | When                                                                                                         |
+| ------- | ------------------------------------------------------------------------------------------------------------ |
+| `patch` | Every `fix`, `perf`, `improve` and `security`: an existing feature gets better, clearer, faster, looks different, or something comes back that was there before. However large it is. |
+| `minor` | Only with `feat`: players or whoever runs the server can do something they could not do before (a new game, mode or setting). |
+| `major` | Only with `breaking`: something stops working as before (progress or ratings lost, changed server settings). Ask the owner first. |
 
 The type picks the section of the release notes. A change that fits several takes the first in this order:
 
